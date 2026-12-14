@@ -56,6 +56,7 @@ const NAMES = [
   "reviewFile",
   "gitMergeWorktree",
   "gitOpenPr",
+  "gitOpenPrFolder",
   "gitWorktreeCounts",
   "gitPullMerge",
   "gitMergeEnd",
@@ -444,6 +445,7 @@ const status = (extra: Partial<GitStatus> = {}): GitStatus => ({
   hasCommits: true,
   files: [],
   merging: null,
+  base: null,
   ...extra,
 });
 
@@ -790,6 +792,54 @@ test("opening a PR keeps its link for the session", async () => {
   impl.gitOpenPr = () => "https://github.com/o/r/pull/7";
   await useApp.getState().openPr("s1");
   expect(useApp.getState().prUrls.s1).toBe("https://github.com/o/r/pull/7");
+});
+
+test("ship commits, pushes and opens the worktree's PR in order", async () => {
+  impl.sessionsList = () => [session("s1", { worktreePath: "/w/s1", branch: "nexum/x" })];
+  await useApp.getState().load();
+  const order: string[] = [];
+  impl.gitCommit = () => void order.push("commit");
+  impl.gitPush = () => void order.push("push");
+  impl.gitOpenPr = () => {
+    order.push("pr");
+    return "https://github.com/o/r/pull/7";
+  };
+  const steps: string[] = [];
+  const url = await useApp
+    .getState()
+    .ship({ sessionId: "s1" }, "feat: x", true, (step) => steps.push(step));
+  expect(order).toEqual(["commit", "push", "pr"]);
+  expect(steps).toEqual(["commit", "push", "pr"]);
+  expect(url).toBe("https://github.com/o/r/pull/7");
+  expect(useApp.getState().prUrls.s1).toBe("https://github.com/o/r/pull/7");
+});
+
+test("ship without a PR commits and pushes only", async () => {
+  await useApp.getState().load();
+  const url = await useApp.getState().ship({ projectId: "p1" }, "fix: y", false, () => {});
+  expect(url).toBe("");
+  expect(calls.gitCommit).toEqual([[{ projectId: "p1" }, "fix: y"]]);
+  expect(calls.gitPush).toEqual([[{ projectId: "p1" }]]);
+  expect(calls.gitOpenPrFolder).toBeUndefined();
+});
+
+test("ship opens a project-folder PR through the folder variant", async () => {
+  await useApp.getState().load();
+  impl.gitOpenPrFolder = () => "https://github.com/o/r/pull/8";
+  const url = await useApp.getState().ship({ sessionId: "s2" }, "feat: z", true, () => {});
+  expect(url).toBe("https://github.com/o/r/pull/8");
+  expect(calls.gitOpenPrFolder).toEqual([[{ sessionId: "s2" }]]);
+  expect(calls.gitOpenPr).toBeUndefined();
+});
+
+test("a failing ship step stops the chain, shows its error and keeps the earlier steps", async () => {
+  await useApp.getState().load();
+  impl.gitPush = () => Promise.reject({ code: "git.failed", message: "rejected" });
+  const url = await useApp.getState().ship({ projectId: "p1" }, "fix: y", true, () => {});
+  expect(url).toBeNull();
+  expect(calls.gitCommit).toHaveLength(1);
+  expect(calls.gitOpenPrFolder).toBeUndefined();
+  expect(useApp.getState().gitOutput["p:p1"]).toEqual({ code: "git.failed", message: "rejected" });
 });
 
 test("a second landing action while one runs for the session does nothing", async () => {

@@ -567,6 +567,8 @@ export type GitStatus = {
   files: ChangedFile[];
   /** What is being merged in, while a merge is in progress. */
   merging: string | null;
+  /** The remote's default branch (`origin/HEAD`), a PR's base; null when unknown. */
+  base: string | null;
 };
 /** Lines changed against HEAD, and untracked files. */
 export type DiffCounts = { added: number; removed: number; untracked: number };
@@ -608,6 +610,8 @@ export const gitMergeWorktree = (sessionId: string) =>
   call<boolean>("git_merge_worktree", { sessionId });
 /** Pushes a session's worktree branch and opens a PR with gh; the PR's URL. */
 export const gitOpenPr = (sessionId: string) => call<string>("git_open_pr", { sessionId });
+/** Pushes a folder's checked-out branch and opens a PR into the remote's default branch. */
+export const gitOpenPrFolder = (target: GitTarget) => call<string>("git_open_pr_folder", target);
 /** Pull with a merge commit; true on conflicts. */
 export const gitPullMerge = (target: GitTarget) => call<boolean>("git_pull_merge", target);
 /** Commits (abort false) or aborts the merge in progress. */

@@ -205,6 +205,7 @@ test("a chat in a git repository shows no Git card (the right panel's Changes ha
         hasCommits: true,
         files: [],
         merging: null,
+        base: null,
       },
     },
     counts: { p1: { added: 3, removed: 1, untracked: 0 } },

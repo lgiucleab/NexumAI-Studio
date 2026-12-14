@@ -36,6 +36,7 @@ const repo: GitStatus = {
   behind: 0,
   hasCommits: true,
   merging: null,
+  base: null,
   files: [],
 };
 const session = (id: string, extra: Partial<Session> = {}): Session => ({

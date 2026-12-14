@@ -20,6 +20,7 @@ const status = (extra: Partial<GitStatus> = {}): GitStatus => ({
   hasCommits: true,
   files: [],
   merging: null,
+  base: null,
   ...extra,
 });
 const session: Session = {

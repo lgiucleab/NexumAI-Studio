@@ -53,6 +53,7 @@ beforeEach(() => {
         behind: 0,
         hasCommits: true,
         merging: null,
+        base: null,
         files: [
           { path: "src/a.rs", code: "M", staged: true, unstaged: true },
           { path: "src/done.rs", code: "M", staged: true, unstaged: false },
@@ -133,6 +134,7 @@ const midMerge = (conflict: ConflictFile) => {
         behind: 0,
         hasCommits: true,
         merging: "nexum/x",
+        base: null,
         files: [
           { path: "b.txt", code: "A", staged: true, unstaged: false },
           { path: "a.txt", code: "U", staged: true, unstaged: true },

@@ -74,6 +74,7 @@ const clean = {
   hasCommits: true,
   files: [],
   merging: null,
+  base: null,
 };
 
 test("a committed worktree offers Open PR and Merge into the project's branch", () => {

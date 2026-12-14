@@ -38,6 +38,7 @@ beforeEach(() => {
         behind: 0,
         hasCommits: true,
         merging: null,
+        base: null,
         files: [{ path: "src/changed.ts", code: "M", staged: false, unstaged: true }],
       },
     },

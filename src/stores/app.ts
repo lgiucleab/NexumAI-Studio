@@ -70,6 +70,8 @@ const NEXT_KIND: Partial<Record<LayoutKind, LayoutKind>> = {
   three: "grid",
 };
 
+/** A step of the one-button ship, as `ship` reports it. */
+export type ShipStep = "commit" | "push" | "pr";
 /** Where a message goes: an existing session, or a project's draft (creates the session). */
 export type SendTarget = { sessionId: string } | { draftProjectId: string };
 
@@ -335,6 +337,17 @@ export type Actions = {
   /** Pushes a session's worktree branch and opens a PR with gh; does nothing while
    * another landing action runs for the session. */
   openPr(sessionId: string): Promise<void>;
+  /** One-button ship: commits, pushes and, when `pr`, opens the PR (the
+   * worktree's with `openPr`, else the folder's branch into the remote's
+   * default one). Stops at the first failed step, whose error is in
+   * `gitOutput`; earlier steps stay done. `onStep` hears each step as it
+   * starts. The PR's URL, "" when pushed without a PR, null on a failure. */
+  ship(
+    target: GitTarget,
+    message: string,
+    pr: boolean,
+    onStep: (step: ShipStep) => void,
+  ): Promise<string | null>;
   /** Pull with a merge commit; opens Review on conflicts. */
   pullMerge(target: GitTarget): Promise<void>;
   /** Resolves conflict `index` of the reviewed file (null: the whole file). */
@@ -1761,6 +1774,25 @@ export const useApp = create<State & Actions>()((set, get) => {
         });
         if (ok) set((s) => ({ prUrls: { ...s.prUrls, [sessionId]: url } }));
       });
+    },
+
+    async ship(target, message, pr, onStep) {
+      onStep("commit");
+      if (!(await get().commit(target, message))) return null;
+      onStep("push");
+      if (!(await get().push(target))) return null;
+      if (!pr) return "";
+      onStep("pr");
+      const session = "sessionId" in target ? findSession(get(), target.sessionId) : undefined;
+      if (session?.worktreePath) {
+        await get().openPr(session.id);
+        return get().prUrls[session.id] ?? null;
+      }
+      let url = "";
+      const ok = await gitAction(target, async () => {
+        url = await api.gitOpenPrFolder(target);
+      });
+      return ok ? url : null;
     },
 
     async pullMerge(target) {
