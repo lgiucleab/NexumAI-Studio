@@ -194,3 +194,102 @@ test("Pull and merge shows only when the branch is both ahead and behind", () =>
   fireEvent.click(screen.getByRole("button", { name: "Pull and merge" }));
   expect(pullMerge).toHaveBeenCalledWith({ projectId: "p1" });
 });
+
+/** A change, so there is something to ship. */
+const changed = [{ path: "a.rs", code: "M", staged: false, unstaged: true }] as GitStatus["files"];
+/** Records ship calls; runs every step and returns `url` (null: a step failed after the commit). */
+const shipWith = (url: string | null) =>
+  useApp.setState({
+    ship: async (target, message, pr, onStep) => {
+      calls.push(["ship", target, message, pr]);
+      onStep("commit");
+      onStep("push");
+      return url;
+    },
+  });
+
+test("ship on an empty box only writes the message", async () => {
+  focusSession();
+  shipWith("");
+  useApp.setState({ git: { "s:s1": status({ files: changed }) } });
+  render(<ChangesTab />);
+  expect(screen.getByText("Writes a message, then commit · push")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "✦ Ship with Claude" }));
+  expect(await screen.findByDisplayValue(/feat: add rows/)).toBeInTheDocument();
+  expect(calls).toEqual([["write", "s1"]]);
+  // The message is there now: the next click ships it.
+  expect(screen.getByRole("button", { name: "Commit & push" })).toBeEnabled();
+});
+
+test("ship with a message commits, pushes and opens the worktree's PR", async () => {
+  focusSession();
+  shipWith("https://github.com/o/r/pull/7");
+  useApp.setState({
+    sessions: { p1: [{ ...session, worktreePath: "/w", branch: "nexum/x" }] },
+    git: { "s:s1": status({ branch: "nexum/x", files: changed }) },
+  });
+  render(<ChangesTab />);
+  expect(screen.getByText("Writes a message, then commit · push · open PR")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Commit message"), { target: { value: "feat: x" } });
+  expect(screen.getByText("Edit the message first if you like")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Commit, push & open PR" }));
+  expect(await screen.findByText("Committed and pushed.")).toBeInTheDocument();
+  expect(calls).toEqual([["ship", { sessionId: "s1" }, "feat: x", true]]);
+  expect(screen.getByLabelText("Commit message")).toHaveValue("");
+  // The worktree card shows the link too; the done line has its own.
+  expect(screen.getAllByRole("button", { name: "PR open on GitHub" }).length).toBeGreaterThan(0);
+});
+
+test("on the base branch in the project folder, ship commits and pushes only", async () => {
+  shipWith("");
+  useApp.setState({ git: { "p:p1": status({ base: "main", files: changed }) } });
+  render(<ChangesTab />);
+  expect(screen.getByText("Write a commit message in the box first")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Commit message"), { target: { value: "fix: y" } });
+  expect(screen.getByText("main is the base branch: no pull request")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Commit & push" }));
+  expect(await screen.findByText("Committed and pushed.")).toBeInTheDocument();
+  expect(calls).toEqual([["ship", { projectId: "p1" }, "fix: y", false]]);
+});
+
+test("a project-folder branch other than the base gets the PR step", () => {
+  useApp.setState({
+    git: { "p:p1": status({ branch: "feature", base: "main", files: changed }) },
+  });
+  render(<ChangesTab />);
+  fireEvent.change(screen.getByLabelText("Commit message"), { target: { value: "feat: z" } });
+  expect(screen.getByRole("button", { name: "Commit, push & open PR" })).toBeEnabled();
+});
+
+test("a failed step after the commit empties the box and shows no done line", async () => {
+  shipWith(null);
+  useApp.setState({ git: { "p:p1": status({ files: changed }) } });
+  render(<ChangesTab />);
+  fireEvent.change(screen.getByLabelText("Commit message"), { target: { value: "fix: y" } });
+  fireEvent.click(screen.getByRole("button", { name: "Commit & push" }));
+  await screen.findByDisplayValue("");
+  expect(screen.queryByText("Committed and pushed.")).toBeNull();
+  expect(screen.getByRole("button", { name: "Commit & push" })).toBeDisabled();
+});
+
+test("ship is disabled with no changes, while the chat runs and during a merge", () => {
+  focusSession();
+  const button = () => screen.getByRole("button", { name: "✦ Ship with Claude" });
+  useApp.setState({ git: { "s:s1": status() } });
+  const { unmount } = render(<ChangesTab />);
+  expect(button()).toBeDisabled();
+  unmount();
+  useApp.setState({
+    sessions: { p1: [{ ...session, status: "running" }] },
+    git: { "s:s1": status({ files: changed }) },
+  });
+  const second = render(<ChangesTab />);
+  expect(button()).toBeDisabled();
+  second.unmount();
+  useApp.setState({
+    sessions: { p1: [session] },
+    git: { "s:s1": status({ merging: "nexum/x", files: changed }) },
+  });
+  render(<ChangesTab />);
+  expect(button()).toBeDisabled();
+});

@@ -50,7 +50,9 @@
       "no_changes": "No hay cambios para hacer commit.",
       "no_worktree": "Esta sesión no tiene worktree propio.",
       "uncommitted": "Haz commit de los cambios del worktree primero.",
-      "detached": "La carpeta del proyecto no tiene ninguna rama activa."
+      "detached": "La carpeta del proyecto no tiene ninguna rama activa.",
+      "on_base": "Esta rama es la rama por defecto del remoto, así que no hay pull request que abrir.",
+      "no_base": "No se conoce la rama o la rama por defecto del remoto, así que no se puede abrir una pull request."
     },
     "sync": {
       "signed_out": "Cerraste sesión en tu cuenta de Nexum. Vuelve a iniciar sesión para sincronizar.",
@@ -477,7 +479,20 @@
     "noComposer": "Abre el chat de esta sesión para añadir archivos a un mensaje.",
     "resizePanel": "Cambiar el ancho del panel",
     "sidechat": "Chat lateral",
-    "tasks": "Tareas en segundo plano"
+    "tasks": "Tareas en segundo plano",
+    "shipWrite": "Enviar con {{name}}",
+    "shipPr": "Commit, push y abrir PR",
+    "shipPush": "Commit y push",
+    "shipCommitting": "Haciendo commit…",
+    "shipPushing": "Haciendo push…",
+    "shipOpening": "Abriendo la PR…",
+    "shipHintWritePr": "Escribe un mensaje y luego commit · push · abrir PR",
+    "shipHintWrite": "Escribe un mensaje y luego commit · push",
+    "shipHintEdit": "Edita el mensaje antes si quieres",
+    "shipHintOnBase": "{{branch}} es la rama base: sin pull request",
+    "shipHintNoBase": "No se conoce la rama por defecto del remoto: sin pull request",
+    "shipHintNoChat": "Escribe primero un mensaje de commit en el cuadro",
+    "shipped": "Commit y push hechos."
   },
   "browser": {
     "address": "Dirección",

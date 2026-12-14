@@ -50,7 +50,9 @@
       "no_changes": "There are no changes to commit.",
       "no_worktree": "This session has no worktree of its own.",
       "uncommitted": "Commit the worktree's changes first.",
-      "detached": "The project folder has no branch checked out."
+      "detached": "The project folder has no branch checked out.",
+      "on_base": "This branch is the remote's default branch, so there is no pull request to open.",
+      "no_base": "The branch or the remote's default branch is unknown, so no pull request can be opened."
     },
     "sync": {
       "signed_out": "You're signed out of your Nexum account. Sign in again to sync.",
@@ -477,7 +479,20 @@
     "noComposer": "Open this session's chat to add files to a message.",
     "resizePanel": "Resize panel",
     "sidechat": "Side chat",
-    "tasks": "Background tasks"
+    "tasks": "Background tasks",
+    "shipWrite": "Ship with {{name}}",
+    "shipPr": "Commit, push & open PR",
+    "shipPush": "Commit & push",
+    "shipCommitting": "Committing…",
+    "shipPushing": "Pushing…",
+    "shipOpening": "Opening the PR…",
+    "shipHintWritePr": "Writes a message, then commit · push · open PR",
+    "shipHintWrite": "Writes a message, then commit · push",
+    "shipHintEdit": "Edit the message first if you like",
+    "shipHintOnBase": "{{branch}} is the base branch: no pull request",
+    "shipHintNoBase": "The remote's default branch is unknown: no pull request",
+    "shipHintNoChat": "Write a commit message in the box first",
+    "shipped": "Committed and pushed."
   },
   "browser": {
     "address": "Address",

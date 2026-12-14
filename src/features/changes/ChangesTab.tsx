@@ -1,6 +1,7 @@
 /**
  * The Changes tab of the right panel, for the focused session's folder (its
- * worktree, else the project) or the active project: branch, commit box with
+ * worktree, else the project) or the active project: branch, the one-button
+ * ship (write the message, then commit, push and open the PR), commit box with
  * "Write with <CLI>", changed files, ahead/behind with Pull and Push, git's
  * last error, and the worktree card. A non-repository gets the init offer.
  */
@@ -9,7 +10,7 @@ import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
 import { BranchIcon, CheckIcon, ChevronIcon, XIcon } from "../../components/icons";
 import type { TFunction } from "i18next";
-import type { ApiError, GitTarget } from "../../lib/api";
+import { openLink, type ApiError, type GitTarget } from "../../lib/api";
 import { findSession, panelTarget, targetKey, useApp } from "../../stores/app";
 import { ChangedFiles } from "./ChangedFiles";
 import { WorktreeCard } from "./WorktreeCard";
@@ -17,6 +18,14 @@ import { WorktreeCard } from "./WorktreeCard";
 /** Small bordered button used for Pull, Push and Write. */
 const BUTTON =
   "rounded-[7px] border border-input bg-muted px-2.5 py-1 text-[12px] text-foreground disabled:opacity-40";
+
+/** What the ship button says while each of its steps runs. */
+const SHIP_STEPS: Record<string, string> = {
+  write: "changes.writing",
+  commit: "changes.shipCommitting",
+  push: "changes.shipPushing",
+  pr: "changes.shipOpening",
+};
 
 /** The tab for whatever the panel follows. */
 export function ChangesTab() {
@@ -46,6 +55,7 @@ function Changes({ target }: { target: GitTarget }) {
     openPreview,
     pullMerge,
     endMerge,
+    ship,
   } = useApp(
     useShallow((s) => ({
       refreshGit: s.refreshGit,
@@ -58,10 +68,15 @@ function Changes({ target }: { target: GitTarget }) {
       openPreview: s.openPreview,
       pullMerge: s.pullMerge,
       endMerge: s.endMerge,
+      ship: s.ship,
     })),
   );
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState<string | null>(null);
+  /** The last ship's result: the PR's URL, or "" when it pushed without one. */
+  const [shipped, setShipped] = useState<string | null>(null);
+  // Open PR on the worktree card runs outside the tab's `pending`.
+  const landing = useApp((s) => (sessionId ? !!s.landing[sessionId] : false));
 
   useEffect(() => void refreshGit(target), [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -95,6 +110,56 @@ function Changes({ target }: { target: GitTarget }) {
         )}
       </div>
     );
+
+  const hasMessage = message.trim() !== "";
+  // A worktree's PR goes into the project folder's branch; the folder's own
+  // branch goes into the remote's default one, never from that one itself.
+  const withPr = !!session?.worktreePath || (!!st.branch && !!st.base && st.branch !== st.base);
+  const shipStep = pending?.startsWith("ship:") ? pending.slice(5) : null;
+  const shipOff =
+    st.files.length === 0 ||
+    session?.status === "running" ||
+    !!st.merging ||
+    pending !== null ||
+    landing ||
+    (!hasMessage && !session);
+  const shipLabel = shipStep
+    ? t(SHIP_STEPS[shipStep])
+    : !hasMessage && session
+      ? `✦ ${t("changes.shipWrite", { name: t(`clients.${session.client}`) })}`
+      : t(withPr ? "changes.shipPr" : "changes.shipPush");
+  const shipHint = !hasMessage
+    ? t(
+        !session
+          ? "changes.shipHintNoChat"
+          : withPr
+            ? "changes.shipHintWritePr"
+            : "changes.shipHintWrite",
+      )
+    : withPr
+      ? t("changes.shipHintEdit")
+      : st.branch && st.branch === st.base
+        ? t("changes.shipHintOnBase", { branch: st.branch })
+        : t("changes.shipHintNoBase");
+
+  /** The ship button: an empty box only gets the message written (nothing is
+   * committed with a message the user hasn't seen); a message ships. */
+  function onShip() {
+    setShipped(null);
+    if (!hasMessage && session)
+      return void run("ship:write", async () => {
+        const text = await writeMessage(session.id);
+        if (text) setMessage(text);
+      });
+    void run("ship:commit", async () => {
+      const url = await ship(target, message, withPr, (step) => {
+        setPending(`ship:${step}`);
+        // The commit is in: the box empties as after Commit, even if a later step fails.
+        if (step === "push") setMessage("");
+      });
+      if (url !== null) setShipped(url);
+    });
+  }
 
   const canCommit = message.trim() !== "" && st.files.length > 0 && pending === null;
   const conflicts = st.files.filter((f) => f.code === "U").length;
@@ -149,11 +214,38 @@ function Changes({ target }: { target: GitTarget }) {
           </div>
         </div>
       )}
+      <button
+        type="button"
+        disabled={shipOff}
+        onClick={onShip}
+        className="mx-3 mt-1.5 rounded-[7px] bg-primary px-2.5 py-1.5 text-[12.5px] font-semibold text-primary-foreground disabled:opacity-40"
+      >
+        {shipLabel}
+      </button>
+      {shipped !== null ? (
+        <p className="mx-3 my-1 text-[11px] text-muted-foreground">
+          {t("changes.shipped")}{" "}
+          {shipped && (
+            <button
+              type="button"
+              onClick={() => void openLink(shipped)}
+              className="text-primary underline"
+            >
+              {t("changes.prOpen")}
+            </button>
+          )}
+        </p>
+      ) : (
+        <p className="mx-3 my-1 text-[11px] text-faint">{shipHint}</p>
+      )}
       <textarea
         aria-label={t("changes.message")}
         placeholder={t("changes.message")}
         value={message}
-        onChange={(e) => setMessage(e.target.value)}
+        onChange={(e) => {
+          setMessage(e.target.value);
+          setShipped(null);
+        }}
         rows={3}
         className="mx-3 my-1.5 resize-none rounded-lg border border-input bg-transparent px-2.5 py-2 text-[12.5px] text-foreground outline-none placeholder:text-faint focus:border-attention"
       />
