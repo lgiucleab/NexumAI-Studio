@@ -1,0 +1,219 @@
+<!doctype html>
+<!--
+  Mockup: the one-button ship in the Changes tab (static, not app code).
+  Three states side by side: before the message is written, with the
+  message written (to read and edit), and done (the PR link).
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Ship button</title>
+    <style>
+      :root {
+        --bg: #141413;
+        --card: #1b1b19;
+        --muted: #262624;
+        --border: #2e2e2b;
+        --fg: #ecebe7;
+        --mfg: #a8a69f;
+        --faint: #74726c;
+        --primary: #ecebe7;
+        --green: #7fb77e;
+        --red: #e5736b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 24px;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          13px/1.4 -apple-system,
+          BlinkMacSystemFont,
+          "Inter",
+          sans-serif;
+      }
+      p.note {
+        color: var(--mfg);
+        max-width: 900px;
+        margin: 0 0 16px;
+      }
+      .row {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .panel {
+        width: 300px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding-bottom: 10px;
+      }
+      .cap {
+        font-size: 11px;
+        color: var(--faint);
+        padding: 8px 12px 0;
+      }
+      .head {
+        padding: 8px 12px;
+        font-size: 12px;
+        color: var(--mfg);
+        display: flex;
+        justify-content: space-between;
+      }
+      .ship {
+        margin: 4px 12px;
+        display: flex;
+      }
+      .ship button {
+        flex: 1;
+        height: 30px;
+        border-radius: 7px;
+        border: 0;
+        background: var(--primary);
+        color: #1b1b19;
+        font-weight: 600;
+        font-size: 12.5px;
+      }
+      .ship button.busy {
+        background: var(--muted);
+        color: var(--mfg);
+      }
+      .steps {
+        margin: 2px 12px 6px;
+        font-size: 11px;
+        color: var(--faint);
+      }
+      textarea {
+        display: block;
+        width: calc(100% - 24px);
+        margin: 6px 12px;
+        height: 74px;
+        resize: none;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--fg);
+        font-family: inherit;
+        font-size: 12.5px;
+        line-height: 1.4;
+        padding: 8px 10px;
+      }
+      textarea.on {
+        border-color: #6d8fd6;
+      }
+      .btns {
+        display: flex;
+        gap: 6px;
+        margin: 6px 12px;
+      }
+      .btn {
+        font-size: 12px;
+        padding: 4px 10px;
+        border-radius: 7px;
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--mfg);
+      }
+      .btn.wide {
+        flex: 1;
+      }
+      .files {
+        padding: 6px 14px;
+        font-size: 12px;
+        color: var(--mfg);
+      }
+      .files div {
+        padding: 2px 0;
+        color: var(--fg);
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 11.5px;
+      }
+      .files span.add {
+        color: var(--green);
+      }
+      .files span.del {
+        color: var(--red);
+      }
+      .done {
+        margin: 6px 12px;
+        padding: 8px 10px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-size: 12px;
+        color: var(--mfg);
+      }
+      .done a {
+        color: #8fb0ee;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="note">
+      Mockup: <b>one-button ship</b> at the top of the Changes tab. 1: the button writes the message
+      with the chat's CLI into the existing message box. 2: you read or edit it; the button now
+      commits, pushes and opens the PR (or only commits and pushes when the branch is the base, e.g.
+      main in the project folder). 3: the PR link. Today's Commit, Write with, Pull and Push stay
+      below, unchanged.
+    </p>
+    <div class="row">
+      <div class="panel">
+        <div class="cap">1 · before</div>
+        <div class="head"><span>feature/auth-refactor → main</span><span>3 changes</span></div>
+        <div class="ship"><button>✦ Ship with Claude</button></div>
+        <div class="steps">Writes a message, then commit · push · open PR</div>
+        <textarea placeholder="Commit message"></textarea>
+        <div class="btns">
+          <button class="btn wide">Commit</button><button class="btn">✦ Write with Claude</button>
+        </div>
+        <div class="files">
+          3 changes
+          <div>src/auth.ts <span class="add">+42</span> <span class="del">−7</span></div>
+          <div>src/session.ts <span class="add">+8</span></div>
+          <div>README.md <span class="add">+3</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="cap">2 · message written, yours to edit</div>
+        <div class="head"><span>feature/auth-refactor → main</span><span>3 changes</span></div>
+        <div class="ship"><button>Commit, push &amp; open PR</button></div>
+        <div class="steps">Edit the message first if you like</div>
+        <textarea class="on">
+refactor(auth): move token refresh into the session store
+
+The refresh now runs once per session instead of per request.</textarea>
+        <div class="btns">
+          <button class="btn wide">Commit</button><button class="btn">✦ Write with Claude</button>
+        </div>
+        <div class="files">3 changes</div>
+      </div>
+
+      <div class="panel">
+        <div class="cap">3 · done</div>
+        <div class="head"><span>feature/auth-refactor → main</span><span>no changes</span></div>
+        <div class="done">Committed, pushed and opened <a href="#">pull request #42</a>.</div>
+        <textarea placeholder="Commit message"></textarea>
+        <div class="btns">
+          <button class="btn wide">Commit</button><button class="btn">✦ Write with Claude</button>
+        </div>
+        <div class="files">No changes</div>
+      </div>
+
+      <div class="panel">
+        <div class="cap">on main, in the project folder</div>
+        <div class="head"><span>main</span><span>2 changes</span></div>
+        <div class="ship"><button>Commit &amp; push</button></div>
+        <div class="steps">main is the base branch: no pull request</div>
+        <textarea class="on">fix: correct the footer links</textarea>
+        <div class="btns">
+          <button class="btn wide">Commit</button><button class="btn">✦ Write with Claude</button>
+        </div>
+        <div class="files">2 changes</div>
+      </div>
+    </div>
+  </body>
+</html>
