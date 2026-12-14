@@ -1311,6 +1311,19 @@ pub async fn git_open_pr(state: State<'_, AppState>, session_id: Uuid) -> Result
     Ok(git::pr::open(&path, &branch, &base).await?)
 }
 
+/// Pushes the target folder's checked-out branch and opens a PR into the
+/// remote's default branch (a chat without a worktree, or the project);
+/// returns its URL.
+#[tauri::command]
+pub async fn git_open_pr_folder(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+) -> Result<String, ApiError> {
+    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    Ok(git::pr::open_folder(&dir).await?)
+}
+
 /// Pulls with a merge when a fast-forward isn't possible; true on conflicts.
 #[tauri::command]
 pub async fn git_pull_merge(

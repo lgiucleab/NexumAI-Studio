@@ -29,6 +29,8 @@ pub struct GitStatus {
     pub files: Vec<ChangedFile>,
     /// What is being merged in (branch name), while a merge is in progress.
     pub merging: Option<String>,
+    /// The remote's default branch (`origin/HEAD`), the base a PR goes into.
+    pub base: Option<String>,
 }
 
 /// The letter shown for an entry's `XY` pair: the working-tree change if

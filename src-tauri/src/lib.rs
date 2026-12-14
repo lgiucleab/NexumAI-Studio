@@ -157,6 +157,7 @@ pub fn run() {
             commands::review_file,
             commands::git_merge_worktree,
             commands::git_open_pr,
+            commands::git_open_pr_folder,
             commands::git_pull_merge,
             commands::git_merge_end,
             commands::conflict_file,

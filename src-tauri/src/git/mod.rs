@@ -40,6 +40,10 @@ pub enum GitError {
     NoChanges,
     #[error("the GitHub CLI (gh) is not installed or not on PATH")]
     GhMissing,
+    #[error("the branch is the remote's default branch: no pull request")]
+    OnBase,
+    #[error("the branch or the remote's default branch is unknown")]
+    NoBase,
 }
 
 impl GitError {
@@ -52,6 +56,8 @@ impl GitError {
             Self::Timeout => "git.timeout",
             Self::NoChanges => "git.no_changes",
             Self::GhMissing => "gh.missing",
+            Self::OnBase => "git.on_base",
+            Self::NoBase => "git.no_base",
         }
     }
 }
@@ -263,11 +269,25 @@ pub async fn status(dir: &Path) -> Result<Option<GitStatus>, GitError> {
     {
         Ok(out) => Ok(Some(GitStatus {
             merging: merge::merging(dir).await,
+            base: default_branch(dir).await,
             ..status::parse(&out)
         })),
         Err(GitError::NotRepo) => Ok(None),
         Err(e) => Err(e),
     }
+}
+
+/// The remote's default branch (`origin/HEAD`, set by clone or
+/// `git remote set-head`), without the `origin/` prefix; None when unknown.
+async fn default_branch(dir: &Path) -> Option<String> {
+    let out = run(
+        dir,
+        &["symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"],
+        READ_TIMEOUT,
+    )
+    .await
+    .ok()?;
+    out.trim().strip_prefix("origin/").map(str::to_string)
 }
 
 /// Adds up `git diff --numstat -z` output (binary files count 0).
