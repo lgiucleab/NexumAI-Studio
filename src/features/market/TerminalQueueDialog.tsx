@@ -3,18 +3,18 @@
  * terminal. Each run's exit code becomes that account's result; closing early
  * records the accounts that never ran.
  */
-import type { Channel } from "@tauri-apps/api/core";
-import { useCallback, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { Terminal } from "../../components/LazyTerminal";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../../components/ui/dialog";
+import type { Channel } from '@tauri-apps/api/core'
+import { useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Terminal } from '../../components/LazyTerminal'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog'
 import {
   marketTerminal,
   type Account,
   type PtyMessage,
   type RunResult,
-  type TerminalAction,
-} from "../../lib/api";
+  type TerminalAction
+} from '../../lib/api'
 
 /** The queue for `accounts`; `onDone` gets one result per account. */
 export function TerminalQueueDialog({
@@ -22,28 +22,28 @@ export function TerminalQueueDialog({
   action,
   intro,
   hint,
-  onDone,
+  onDone
 }: {
-  accounts: Account[];
-  action: TerminalAction;
+  accounts: Account[]
+  action: TerminalAction
   /** Shown before the first run, with a Start button. */
-  intro?: string;
-  hint?: string;
-  onDone: (results: RunResult[]) => void;
+  intro?: string
+  hint?: string
+  onDone: (results: RunResult[]) => void
 }) {
-  const { t } = useTranslation();
-  const [started, setStarted] = useState(!intro);
-  const [index, setIndex] = useState(0);
-  const [results, setResults] = useState<RunResult[]>([]);
-  const account = accounts[index];
+  const { t } = useTranslation()
+  const [started, setStarted] = useState(!intro)
+  const [index, setIndex] = useState(0)
+  const [results, setResults] = useState<RunResult[]>([])
+  const account = accounts[index]
   // The current run has exited when its result is in.
-  const exited = results.length > index;
+  const exited = results.length > index
 
   const open = useCallback(
     (cols: number, rows: number, ch: Channel<PtyMessage>) =>
       marketTerminal(account.id, action, cols, rows, ch),
-    [account.id, action],
-  );
+    [account.id, action]
+  )
   const onExit = useCallback(
     (code: number | null) =>
       setResults((r) =>
@@ -54,26 +54,26 @@ export function TerminalQueueDialog({
               {
                 accountId: account.id,
                 ok: code === 0,
-                message: code === 0 ? "" : t("market.exitCode", { code: code ?? "?" }),
-                shownCommand: null,
-              },
-            ],
+                message: code === 0 ? '' : t('market.exitCode', { code: code ?? '?' }),
+                shownCommand: null
+              }
+            ]
       ),
-    [account.id, index, t],
-  );
+    [account.id, index, t]
+  )
 
   /** Ends the queue; accounts without a result are recorded as not run. */
   function finish() {
     const rest = accounts.slice(results.length).map((a) => ({
       accountId: a.id,
       ok: false,
-      message: t("market.notRun"),
-      shownCommand: null,
-    }));
-    onDone([...results, ...rest]);
+      message: t('market.notRun'),
+      shownCommand: null
+    }))
+    onDone([...results, ...rest])
   }
 
-  const last = index === accounts.length - 1;
+  const last = index === accounts.length - 1
   return (
     <Dialog open onOpenChange={(o) => !o && finish()}>
       <DialogContent
@@ -82,11 +82,11 @@ export function TerminalQueueDialog({
         isKeyboardDismissDisabled={started && !exited}
       >
         <DialogTitle>
-          {t("market.terminalTitle", { client: t(`clients.${account.client}`) })}
+          {t('market.terminalTitle', { client: t(`clients.${account.client}`) })}
           {accounts.length > 1 && ` · ${account.name}`}
         </DialogTitle>
         <DialogDescription>
-          {started ? (hint ?? t("market.terminalHint")) : intro}
+          {started ? (hint ?? t('market.terminalHint')) : intro}
         </DialogDescription>
         {started ? (
           <div className="h-[380px] overflow-hidden rounded-lg border border-input bg-background">
@@ -98,7 +98,7 @@ export function TerminalQueueDialog({
             onClick={() => setStarted(true)}
             className="self-start rounded-[7px] bg-primary px-3 py-1.5 font-semibold text-primary-foreground"
           >
-            {t("market.start")}
+            {t('market.start')}
           </button>
         )}
         {exited && (
@@ -107,10 +107,10 @@ export function TerminalQueueDialog({
             onClick={() => (last ? finish() : setIndex(index + 1))}
             className="self-end rounded-[7px] bg-primary px-3 py-1.5 font-semibold text-primary-foreground"
           >
-            {last ? t("market.done") : t("market.next", { name: accounts[index + 1].name })}
+            {last ? t('market.done') : t('market.next', { name: accounts[index + 1].name })}
           </button>
         )}
       </DialogContent>
     </Dialog>
-  );
+  )
 }

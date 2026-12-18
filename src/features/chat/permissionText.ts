@@ -6,80 +6,86 @@
 
 /** What the approval card shows for one request. */
 export type PermissionText = {
-  kind: "command" | "edit" | "web" | "other";
+  kind: 'command' | 'edit' | 'web' | 'other'
   /** The command, path, host and path, or telling field, whole; the tool name when there is none. */
-  subject: string;
+  subject: string
   /** The full address when `subject` shortened a URL (for a tooltip), else null. */
-  detail: string | null;
+  detail: string | null
   /** The agent's own description of why, or null: a reason is never invented. */
-  reason: string | null;
+  reason: string | null
   /** Lines an edit adds and removes, when its input says. */
-  added?: number;
-  removed?: number;
-};
+  added?: number
+  removed?: number
+}
 
 /** Lines added and removed between `before` and `after`: the lines left once
  * the common first and last lines are dropped.
  * shortcut: one changed block only; an edit with several far-apart changes overcounts, use a real diff if that shows. */
 function lineCounts(before: string, after: string): { added: number; removed: number } {
-  const a = before.split("\n");
-  const b = after.split("\n");
-  let start = 0;
-  while (start < a.length && start < b.length && a[start] === b[start]) {start++;}
-  let end = 0;
+  const a = before.split('\n')
+  const b = after.split('\n')
+  let start = 0
+  while (start < a.length && start < b.length && a[start] === b[start]) {
+    start++
+  }
+  let end = 0
   while (
     end < a.length - start &&
     end < b.length - start &&
     a[a.length - 1 - end] === b[b.length - 1 - end]
-  )
-    {end++;}
-  return { added: b.length - start - end, removed: a.length - start - end };
+  ) {
+    end++
+  }
+  return { added: b.length - start - end, removed: a.length - start - end }
 }
 
 /** What the card for `tool` with `input` should say. `client` is the agent's
  * display name, kept in the signature for agent-specific inputs. */
 export function describePermission(_client: string, tool: string, input: unknown): PermissionText {
-  if (typeof input !== "object" || input === null)
-    {return { kind: "other", subject: tool, detail: null, reason: null };}
-  const i = input as Record<string, unknown>;
-  const str = (k: string) => (typeof i[k] === "string" ? (i[k] as string) : null);
-  const description = str("description")?.trim();
-  const reason = description ? description : null;
+  if (typeof input !== 'object' || input === null) {
+    return { kind: 'other', subject: tool, detail: null, reason: null }
+  }
+  const i = input as Record<string, unknown>
+  const str = (k: string) => (typeof i[k] === 'string' ? (i[k] as string) : null)
+  const description = str('description')?.trim()
+  const reason = description ? description : null
 
-  const command = str("command");
-  if (command !== null) {return { kind: "command", subject: command, detail: null, reason };}
+  const command = str('command')
+  if (command !== null) {
+    return { kind: 'command', subject: command, detail: null, reason }
+  }
 
-  const path = str("file_path") ?? str("path") ?? str("filePath");
+  const path = str('file_path') ?? str('path') ?? str('filePath')
   // Claude and Codex send snake_case, OpenCode camelCase.
-  const before = str("old_string") ?? str("oldString");
-  const after = str("new_string") ?? str("newString");
-  const content = str("content");
+  const before = str('old_string') ?? str('oldString')
+  const after = str('new_string') ?? str('newString')
+  const content = str('content')
   if (path !== null && (/edit|write|patch/i.test(tool) || after !== null || content !== null)) {
     const counts =
       before !== null && after !== null
         ? lineCounts(before, after)
         : content !== null
-          ? { added: content.split("\n").length, removed: 0 }
-          : {};
-    return { kind: "edit", subject: path, detail: null, reason, ...counts };
+          ? { added: content.split('\n').length, removed: 0 }
+          : {}
+    return { kind: 'edit', subject: path, detail: null, reason, ...counts }
   }
 
-  const url = str("url");
+  const url = str('url')
   if (url !== null) {
-    let place = url;
+    let place = url
     try {
-      const u = new URL(url);
-      place = u.host + (u.pathname === "/" ? "" : u.pathname);
+      const u = new URL(url)
+      place = u.host + (u.pathname === '/' ? '' : u.pathname)
     } catch {
       // Not a full URL: show it as sent.
     }
-    return { kind: "web", subject: place, detail: place === url ? null : url, reason };
+    return { kind: 'web', subject: place, detail: place === url ? null : url, reason }
   }
 
   const first = Object.entries(i).find(
-    (e): e is [string, string] => e[0] !== "description" && typeof e[1] === "string" && e[1] !== "",
-  )?.[1];
+    (e): e is [string, string] => e[0] !== 'description' && typeof e[1] === 'string' && e[1] !== ''
+  )?.[1]
   return first === undefined
-    ? { kind: "other", subject: tool, detail: null, reason }
-    : { kind: "other", subject: first, detail: null, reason };
+    ? { kind: 'other', subject: tool, detail: null, reason }
+    : { kind: 'other', subject: first, detail: null, reason }
 }

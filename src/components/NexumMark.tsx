@@ -32,5 +32,5 @@ export function NexumMark({ size = 40 }: { size?: number }) {
         </g>
       </g>
     </svg>
-  );
+  )
 }

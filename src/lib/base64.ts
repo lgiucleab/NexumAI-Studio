@@ -6,6 +6,6 @@
 
 /** Decodes a base64 string into raw bytes. */
 export function base64ToBytes(b64: string): Uint8Array {
-  const bin = atob(b64);
-  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  const bin = atob(b64)
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0))
 }

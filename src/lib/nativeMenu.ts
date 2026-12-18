@@ -6,5 +6,5 @@
 
 /** Installs the document-wide listener once, at startup. */
 export function blockNativeMenu(): void {
-  document.addEventListener("contextmenu", (e) => e.preventDefault());
+  document.addEventListener('contextmenu', (e) => e.preventDefault())
 }

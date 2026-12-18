@@ -27,7 +27,7 @@ body:
     id: versions
     attributes:
       label: NexumAI Studio version and CLI versions
-      placeholder: "NexumAI Studio 0.1.0, Claude Code 2.1.x"
+      placeholder: 'NexumAI Studio 0.1.0, Claude Code 2.1.x'
   - type: textarea
     id: logs
     attributes:

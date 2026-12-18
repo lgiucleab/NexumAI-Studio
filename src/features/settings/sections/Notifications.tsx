@@ -1,15 +1,15 @@
 /** Settings → Notifications: a switch per kind of native notification, saved on this device. */
-import { useTranslation } from "react-i18next";
-import { NotificationsPanel } from "../../notifications/NotificationsDialog";
+import { useTranslation } from 'react-i18next'
+import { NotificationsPanel } from '../../notifications/NotificationsDialog'
 
 /** The Notifications section. */
 export function NotificationsSection() {
-  const { t } = useTranslation();
+  const { t } = useTranslation()
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-[13px] text-muted">{t("notify.body")}</p>
+      <p className="text-[13px] text-muted">{t('notify.body')}</p>
       <NotificationsPanel />
-      <p className="text-[13px] text-faint">{t("notify.clickNote")}</p>
+      <p className="text-[13px] text-faint">{t('notify.clickNote')}</p>
     </div>
-  );
+  )
 }

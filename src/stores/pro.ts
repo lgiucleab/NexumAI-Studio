@@ -5,40 +5,40 @@
  * the plan every few seconds until it turns Pro, closes that window and
  * starts sync again.
  */
-import { create } from "zustand";
-import * as api from "../lib/api";
-import type { ApiError, Plan } from "../lib/api";
-import { useApp } from "./app";
-import { useSync } from "./sync";
+import { create } from 'zustand'
+import * as api from '../lib/api'
+import type { ApiError, Plan } from '../lib/api'
+import { useApp } from './app'
+import { useSync } from './sync'
 
 /** How often the plan is re-read while the checkout is open, and for how long. */
-const POLL_MS = 4000;
-const WAIT_MS = 10 * 60 * 1000;
+const POLL_MS = 4000
+const WAIT_MS = 10 * 60 * 1000
 
 /** The Pro store's data. */
 export type ProState = {
-  open: boolean;
-  plan: Plan | null;
+  open: boolean
+  plan: Plan | null
   /** The checkout window is open; the plan is being watched. */
-  waiting: boolean;
+  waiting: boolean
   /** The plan just turned Pro in this window. */
-  welcomed: boolean;
-  busy: boolean;
-};
+  welcomed: boolean
+  busy: boolean
+}
 
 /** The Pro store's actions. */
 export type ProActions = {
-  show(): void;
-  hide(): void;
+  show(): void
+  hide(): void
   /** Re-reads the plan; quiet on failure (signed out, offline). */
-  load(): Promise<void>;
+  load(): Promise<void>
   /** Opens the checkout for `period` and waits for the plan to turn Pro. */
-  buy(period: "monthly" | "yearly"): Promise<void>;
+  buy(period: 'monthly' | 'yearly'): Promise<void>
   /** Stops waiting and closes the checkout window. */
-  stopWaiting(): void;
+  stopWaiting(): void
   /** Opens the subscription page in the browser. */
-  manage(): Promise<void>;
-};
+  manage(): Promise<void>
+}
 
 /** The state on start and in tests. */
 export const initialPro: ProState = {
@@ -46,49 +46,51 @@ export const initialPro: ProState = {
   plan: null,
   waiting: false,
   welcomed: false,
-  busy: false,
-};
+  busy: false
+}
 
 export const usePro = create<ProState & ProActions>()((set, get) => {
-  let timer: ReturnType<typeof setInterval> | null = null;
+  let timer: ReturnType<typeof setInterval> | null = null
   const stop = () => {
-    if (timer) {clearInterval(timer);}
-    timer = null;
-    set({ waiting: false });
-    void api.syncCheckoutClose().catch(() => {});
-  };
+    if (timer) {
+      clearInterval(timer)
+    }
+    timer = null
+    set({ waiting: false })
+    void api.syncCheckoutClose().catch(() => {})
+  }
   /** Runs `f` with `busy` set; errors go to the error bar. */
   const busy = async (f: () => Promise<void>) => {
-    set({ busy: true });
+    set({ busy: true })
     try {
-      await f();
+      await f()
     } catch (e) {
-      useApp.setState({ error: e as ApiError });
+      useApp.setState({ error: e as ApiError })
     } finally {
-      set({ busy: false });
+      set({ busy: false })
     }
-  };
+  }
   return {
     ...initialPro,
 
     show() {
-      set({ open: true, welcomed: false });
-      void get().load();
+      set({ open: true, welcomed: false })
+      void get().load()
     },
 
     hide() {
-      set({ open: false });
+      set({ open: false })
     },
 
     async load() {
       try {
-        const wasPro = get().plan?.pro;
-        const plan = await api.syncPlan();
-        set({ plan });
+        const wasPro = get().plan?.pro
+        const plan = await api.syncPlan()
+        set({ plan })
         if (plan.pro && !wasPro) {
           // Sync stopped on "Pro needed": start it again.
-          useSync.setState({ paused: false });
-          await api.syncResume().catch(() => {});
+          useSync.setState({ paused: false })
+          await api.syncResume().catch(() => {})
         }
       } catch {
         // Signed out or offline: the window shows the plan it last knew.
@@ -97,28 +99,30 @@ export const usePro = create<ProState & ProActions>()((set, get) => {
 
     async buy(period) {
       await busy(async () => {
-        await api.syncCheckout(period);
-        stop();
-        set({ waiting: true });
-        const until = Date.now() + WAIT_MS;
+        await api.syncCheckout(period)
+        stop()
+        set({ waiting: true })
+        const until = Date.now() + WAIT_MS
         timer = setInterval(() => {
-          if (Date.now() > until) {return stop();}
+          if (Date.now() > until) {
+            return stop()
+          }
           void get()
             .load()
             .then(() => {
               if (get().plan?.pro) {
-                stop();
-                set({ welcomed: true });
+                stop()
+                set({ welcomed: true })
               }
-            });
-        }, POLL_MS);
-      });
+            })
+        }, POLL_MS)
+      })
     },
 
     stopWaiting: stop,
 
     async manage() {
-      await busy(api.syncBillingPortal);
-    },
-  };
-});
+      await busy(api.syncBillingPortal)
+    }
+  }
+})

@@ -1,25 +1,25 @@
 /** A small pill in the composer that opens a menu of choices (model, effort, permissions, account). */
-import type { ReactNode } from "react";
+import type { ReactNode } from 'react'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "../../components/ui/dropdown-menu";
-import { cn } from "../../lib/cn";
+  DropdownMenuTrigger
+} from '../../components/ui/dropdown-menu'
+import { cn } from '../../lib/cn'
 
 /** One choice: its value (null = the CLI's default) and its label. */
-export type Choice<V> = { value: V; label: ReactNode };
+export type Choice<V> = { value: V; label: ReactNode }
 
 /** Props: the pill's text, the menu heading, the choices, and what picking one calls. */
 type Props<V> = {
-  label: ReactNode;
-  heading: ReactNode;
-  choices: Choice<V>[];
-  onPick: (value: V) => void;
-  attention?: boolean;
-};
+  label: ReactNode
+  heading: ReactNode
+  choices: Choice<V>[]
+  onPick: (value: V) => void
+  attention?: boolean
+}
 
 /** The pill and its menu. */
 export function OptionPill<V>({ label, heading, choices, onPick, attention }: Props<V>) {
@@ -29,8 +29,8 @@ export function OptionPill<V>({ label, heading, choices, onPick, attention }: Pr
         <button
           type="button"
           className={cn(
-            "rounded-md bg-default px-2 py-0.5 text-[12.5px] whitespace-nowrap text-muted hover:text-foreground",
-            attention && "bg-warn-bg text-warn-text",
+            'rounded-md bg-default px-2 py-0.5 text-[12.5px] whitespace-nowrap text-muted hover:text-foreground',
+            attention && 'bg-warn-bg text-warn-text'
           )}
         >
           {label}
@@ -45,5 +45,5 @@ export function OptionPill<V>({ label, heading, choices, onPick, attention }: Pr
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
-  );
+  )
 }

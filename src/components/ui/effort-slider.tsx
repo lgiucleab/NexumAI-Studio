@@ -5,12 +5,12 @@
  * Copyright (c) 2026 LumeSec Technologies GmbH. Changes: the levels come in as a prop, text comes from react-i18next, the effects go on
  * whatever the last level is, and the accent colours are Nexum's `primary` and `glint` theme tokens.
  */
-import { CircleHelpIcon } from "lucide-react";
-import * as React from "react";
-import { useTranslation } from "react-i18next";
+import { CircleHelpIcon } from 'lucide-react'
+import * as React from 'react'
+import { useTranslation } from 'react-i18next'
 
-import { useCanvas, type CanvasSurface } from "@/lib/lumesec/canvas";
-import { usePalette, type ColorToken, type Palette } from "@/lib/lumesec/color";
+import { useCanvas, type CanvasSurface } from '@/lib/lumesec/canvas'
+import { usePalette, type ColorToken, type Palette } from '@/lib/lumesec/color'
 import {
   clamp,
   easeOutCubic,
@@ -19,46 +19,46 @@ import {
   rgba,
   smoothstep,
   TAU,
-  type RGB,
-} from "@/lib/lumesec/math";
+  type RGB
+} from '@/lib/lumesec/math'
 import {
   prefersReducedMotion,
   springStep,
   useAnimationLoop,
   useLazyRef,
-  useReducedMotion,
-} from "@/lib/lumesec/motion";
-import { ROLL_TIMING } from "@/lib/lumesec/roll-text";
-import { useControllableState } from "@/lib/lumesec/use-controllable-state";
-import { cn } from "@/lib/utils";
+  useReducedMotion
+} from '@/lib/lumesec/motion'
+import { ROLL_TIMING } from '@/lib/lumesec/roll-text'
+import { useControllableState } from '@/lib/lumesec/use-controllable-state'
+import { cn } from '@/lib/utils'
 
 /** Id of an effort level, from fastest to smartest. */
-export type EffortLevel = string;
+export type EffortLevel = string
 
 /** One stop on the slider: its id and its already-translated name. */
 export type EffortLevelInfo = {
-  readonly id: EffortLevel;
-  readonly label: string;
+  readonly id: EffortLevel
+  readonly label: string
 }
 
 export type EffortSliderProps = {
   /** The committed level (controlled). Use with `onValueChange`. */
-  value?: EffortLevel;
+  value?: EffortLevel
   /** The level the slider starts at when uncontrolled. */
-  defaultValue?: EffortLevel;
+  defaultValue?: EffortLevel
   /** Called when the user commits a new level: on pointer release, or on each key press that changes the level. */
-  onValueChange?: (value: EffortLevel) => void;
+  onValueChange?: (value: EffortLevel) => void
   /** Called on press and while dragging, each time the level under the pointer changes. */
-  onValueInput?: (value: EffortLevel) => void;
+  onValueInput?: (value: EffortLevel) => void
   /** The stops, from fastest to smartest. The last one, the top level, gets the trail and glow. */
-  levels: readonly EffortLevelInfo[];
+  levels: readonly EffortLevelInfo[]
   /** The top level's glow colour (any CSS colour); defaults to the theme's `primary`. */
-  accent?: string;
+  accent?: string
   /** The level that gets the taller tick and the "Recommended" caption. */
-  recommended?: EffortLevel;
+  recommended?: EffortLevel
   /** Dims the slider and blocks pointer and keyboard changes. The track and the help button leave the tab order. */
-  disabled?: boolean;
-} & Omit<React.ComponentProps<"div">, "defaultValue">
+  disabled?: boolean
+} & Omit<React.ComponentProps<'div'>, 'defaultValue'>
 
 /**
  * Effort slider. Every level is a plain slider stop until the last one: at the top level a pixel trail
@@ -82,293 +82,324 @@ export function EffortSlider({
   style,
   ...props
 }: EffortSliderProps) {
-  const { t } = useTranslation();
-  const last = levels.length - 1;
-  const recommendedIndex = levelIndex(recommended ?? "", levels, -1);
+  const { t } = useTranslation()
+  const last = levels.length - 1
+  const recommendedIndex = levelIndex(recommended ?? '', levels, -1)
   // An omitted or unknown level must never land on the top level: use the recommended stop, else the first.
-  const fallbackIndex = Math.max(recommendedIndex, 0);
+  const fallbackIndex = Math.max(recommendedIndex, 0)
   const [committed, setCommitted] = useControllableState<EffortLevel>({
     value,
     defaultValue: defaultValue ?? levels[fallbackIndex].id,
-    onChange: onValueChange,
-  });
-  const committedIndex = levelIndex(committed, levels, fallbackIndex);
+    onChange: onValueChange
+  })
+  const committedIndex = levelIndex(committed, levels, fallbackIndex)
   const strings = {
-    effort: t("effort.title"),
-    faster: t("effort.faster"),
-    smarter: t("effort.smarter"),
-    recommended: t("effort.recommended"),
-    help: t("effort.help"),
-    note: t("effort.note"),
-  };
-  const reducedMotion = useReducedMotion();
+    effort: t('effort.title'),
+    faster: t('effort.faster'),
+    smarter: t('effort.smarter'),
+    recommended: t('effort.recommended'),
+    help: t('effort.help'),
+    note: t('effort.note')
+  }
+  const reducedMotion = useReducedMotion()
 
   /** The level under the pointer while dragging, else null. */
-  const [liveIndex, setLiveIndex] = React.useState<number | null>(null);
+  const [liveIndex, setLiveIndex] = React.useState<number | null>(null)
   /** Top-level styling (glowing thumb, dimmed ticks): on while the trail is out. */
-  const [lit, setLit] = React.useState(committedIndex === last);
-  const [noteOpen, setNoteOpen] = React.useState(false);
-  const noteId = React.useId();
-  const [captionHalfWidth, setCaptionHalfWidth] = React.useState(30);
+  const [lit, setLit] = React.useState(committedIndex === last)
+  const [noteOpen, setNoteOpen] = React.useState(false)
+  const noteId = React.useId()
+  const [captionHalfWidth, setCaptionHalfWidth] = React.useState(30)
   // The server markup places the thumb with `left`; the loop moves it from there with a transform.
-  const [thumbOrigin] = React.useState(committedIndex / last);
-  const dragging = liveIndex !== null;
-  const shownIndex = liveIndex ?? committedIndex;
+  const [thumbOrigin] = React.useState(committedIndex / last)
+  const dragging = liveIndex !== null
+  const shownIndex = liveIndex ?? committedIndex
 
-  const panelRef = React.useRef<HTMLDivElement>(null);
-  const dotsRef = React.useRef<HTMLCanvasElement>(null);
-  const effectsRef = React.useRef<HTMLCanvasElement>(null);
-  const thumbRef = React.useRef<HTMLDivElement>(null);
-  const knobRef = React.useRef<HTMLDivElement>(null);
-  const flashRef = React.useRef<HTMLDivElement>(null);
-  const ringRefs = React.useRef<(HTMLDivElement | null)[]>([]);
-  const levelRef = React.useRef<HTMLSpanElement>(null);
-  const captionRef = React.useRef<HTMLSpanElement>(null);
+  const panelRef = React.useRef<HTMLDivElement>(null)
+  const dotsRef = React.useRef<HTMLCanvasElement>(null)
+  const effectsRef = React.useRef<HTMLCanvasElement>(null)
+  const thumbRef = React.useRef<HTMLDivElement>(null)
+  const knobRef = React.useRef<HTMLDivElement>(null)
+  const flashRef = React.useRef<HTMLDivElement>(null)
+  const ringRefs = React.useRef<(HTMLDivElement | null)[]>([])
+  const levelRef = React.useRef<HTMLSpanElement>(null)
+  const captionRef = React.useRef<HTMLSpanElement>(null)
 
-  const motionRef = useLazyRef(() => createMotion(committedIndex, last));
-  const track = React.useRef<TrackLayout>({ width: 0, height: 0, dots: [] });
-  const arrival = React.useRef<Animation[]>([]);
-  const glow = React.useRef<Animation | null>(null);
+  const motionRef = useLazyRef(() => createMotion(committedIndex, last))
+  const track = React.useRef<TrackLayout>({ width: 0, height: 0, dots: [] })
+  const arrival = React.useRef<Animation[]>([])
+  const glow = React.useRef<Animation | null>(null)
 
   function measureCaption() {
-    const half = (captionRef.current?.offsetWidth ?? 0) / 2;
-    if (half) {setCaptionHalfWidth(half);}
+    const half = (captionRef.current?.offsetWidth ?? 0) / 2
+    if (half) {
+      setCaptionHalfWidth(half)
+    }
   }
 
-  const loop = useAnimationLoop(panelRef, step);
-  const colors = usePalette(panelRef, SLIDER_COLORS, () => loop.kick());
+  const loop = useAnimationLoop(panelRef, step)
+  const colors = usePalette(panelRef, SLIDER_COLORS, () => loop.kick())
   const dots = useCanvas(dotsRef, (surface) => {
     track.current = {
       width: surface.width,
       height: surface.height,
-      dots: buildLattice(surface.width, surface.height),
-    };
-    measureCaption();
-    loop.kick();
-  });
-  const effects = useCanvas(effectsRef, () => loop.kick());
+      dots: buildLattice(surface.width, surface.height)
+    }
+    measureCaption()
+    loop.kick()
+  })
+  const effects = useCanvas(effectsRef, () => loop.kick())
 
   const stopGlow = React.useCallback(() => {
-    glow.current?.cancel();
-    glow.current = null;
-  }, []);
+    glow.current?.cancel()
+    glow.current = null
+  }, [])
   const startGlow = React.useCallback((delay: number) => {
-    glow.current?.cancel();
-    const knob = knobRef.current;
+    glow.current?.cancel()
+    const knob = knobRef.current
     glow.current =
-      knob && typeof knob.animate === "function"
+      knob && typeof knob.animate === 'function'
         ? knob.animate(GLOW_KEYFRAMES, { duration: 2600, iterations: Infinity, delay })
-        : null;
-  }, []);
+        : null
+  }, [])
 
   // A committed level that changes from outside (or is refused by a controlled parent) moves the thumb.
   React.useEffect(() => {
-    const state = motionRef.current;
-    if (state.dragging || state.index === committedIndex) {return;}
-    state.index = committedIndex;
-    state.target = committedIndex;
-    if (prefersReducedMotion()) {
-      state.position = committedIndex;
-      state.velocity = 0;
+    const state = motionRef.current
+    if (state.dragging || state.index === committedIndex) {
+      return
     }
-    loop.kick();
-  }, [committedIndex, dragging, motionRef, loop]);
+    state.index = committedIndex
+    state.target = committedIndex
+    if (prefersReducedMotion()) {
+      state.position = committedIndex
+      state.velocity = 0
+    }
+    loop.kick()
+  }, [committedIndex, dragging, motionRef, loop])
 
   // The thumb breathes while the top level is lit. The arrival burst may already have started it with a delay.
   React.useEffect(() => {
-    if (!lit || reducedMotion) {return;}
-    if (!glow.current) {startGlow(0);}
-    return stopGlow;
-  }, [lit, reducedMotion, startGlow, stopGlow]);
+    if (!lit || reducedMotion) {
+      return
+    }
+    if (!glow.current) {
+      startGlow(0)
+    }
+    return stopGlow
+  }, [lit, reducedMotion, startGlow, stopGlow])
 
   // The ambient trail animation stops with reduced motion; restart the loop when that changes.
   React.useEffect(() => {
-    loop.kick();
-  }, [reducedMotion, loop]);
+    loop.kick()
+  }, [reducedMotion, loop])
 
   React.useLayoutEffect(() => {
-    measureCaption();
-  }, [strings.recommended]);
+    measureCaption()
+  }, [strings.recommended])
 
   function step(time: number, delta: number) {
-    const state = motionRef.current;
-    const { width } = track.current;
-    const now = time * 1000;
-    const reduced = prefersReducedMotion();
+    const state = motionRef.current
+    const { width } = track.current
+    const now = time * 1000
+    const reduced = prefersReducedMotion()
 
     if (!state.dragging || state.grabGlide) {
       if (reduced) {
-        state.position = state.target;
-        state.velocity = 0;
+        state.position = state.target
+        state.velocity = 0
       } else {
         // under-damped spring: a small, quick overshoot on snap
-        springStep(state, state.target, delta);
-        state.position = clamp(state.position, -0.15, last + 0.15);
+        springStep(state, state.target, delta)
+        state.position = clamp(state.position, -0.15, last + 0.15)
       }
     }
 
     // Top-level trail: grows out of the thumb toward the left, retracts faster
     const ultraOn = state.dragging
       ? Math.round(clamp(state.position, 0, last)) === last
-      : state.index === last;
-    const thumbX = xFor(clamp(state.position, 0, last), width, last);
-    if (!ultraOn) {state.ultraLive = false;}
-    else if (!state.ultraLive && state.position >= last - 0.12) {fireArrival(now, thumbX);} // the thumb has landed
-    const goal = ultraOn && state.ultraLive ? 1 : 0;
-    if (reduced) {state.ultra = goal;}
-    else if (state.ultra < goal) {state.ultra = Math.min(goal, state.ultra + delta / GROW_SECONDS);}
-    else if (state.ultra > goal)
-      {state.ultra = Math.max(goal, state.ultra - delta / RETRACT_SECONDS);}
-    state.growing = ultraOn;
+      : state.index === last
+    const thumbX = xFor(clamp(state.position, 0, last), width, last)
+    if (!ultraOn) {
+      state.ultraLive = false
+    } else if (!state.ultraLive && state.position >= last - 0.12) {
+      fireArrival(now, thumbX)
+    } // the thumb has landed
+    const goal = ultraOn && state.ultraLive ? 1 : 0
+    if (reduced) {
+      state.ultra = goal
+    } else if (state.ultra < goal) {
+      state.ultra = Math.min(goal, state.ultra + delta / GROW_SECONDS)
+    } else if (state.ultra > goal) {
+      state.ultra = Math.max(goal, state.ultra - delta / RETRACT_SECONDS)
+    }
+    state.growing = ultraOn
     if (state.lit !== (goal === 1)) {
-      state.lit = goal === 1;
+      state.lit = goal === 1
       // stop the glow right away: the arrival burst may have started it before React rendered `lit`
-      if (!state.lit) {stopGlow();}
-      setLit(state.lit);
+      if (!state.lit) {
+        stopGlow()
+      }
+      setLit(state.lit)
     }
 
-    const thumb = thumbRef.current;
+    const thumb = thumbRef.current
     if (thumb && width) {
-      const offset = (clamp(state.position, 0, last) / last - thumbOrigin) * (width - THUMB_WIDTH);
-      thumb.style.transform = `translate3d(${offset.toFixed(2)}px,0,0)`;
+      const offset = (clamp(state.position, 0, last) / last - thumbOrigin) * (width - THUMB_WIDTH)
+      thumb.style.transform = `translate3d(${offset.toFixed(2)}px,0,0)`
     }
 
-    const palette = colors.current;
-    const trail = palette ? trailColors(palette) : null;
-    const dotsSurface = dots.current;
-    if (trail && dotsSurface)
-      {drawTrail(dotsSurface.context, track.current, trail, state, thumbX, now, reduced);}
-    const effectsSurface = effects.current;
+    const palette = colors.current
+    const trail = palette ? trailColors(palette) : null
+    const dotsSurface = dots.current
+    if (trail && dotsSurface) {
+      drawTrail(dotsSurface.context, track.current, trail, state, thumbX, now, reduced)
+    }
+    const effectsSurface = effects.current
     const sparksLive =
       trail && effectsSurface
         ? drawEffects(effectsSurface, track.current, trail, state, thumbX, now, delta)
-        : false;
+        : false
 
-    const bursting = sparksLive || (state.burstStart > 0 && now - state.burstStart < 1300);
+    const bursting = sparksLive || (state.burstStart > 0 && now - state.burstStart < 1300)
     const settled =
       !state.dragging &&
       Math.abs(state.position - state.target) < 0.0005 &&
       Math.abs(state.velocity) < 0.001 &&
-      state.ultra === goal;
-    const ambient = !reduced && state.ultra > 0;
-    return !settled || ambient || bursting;
+      state.ultra === goal
+    const ambient = !reduced && state.ultra > 0
+    return !settled || ambient || bursting
   }
 
   /** The thumb landed on the top level: let the trail out, and play the burst unless motion is reduced. */
   function fireArrival(now: number, thumbX: number) {
-    const state = motionRef.current;
-    state.ultraLive = true;
-    if (prefersReducedMotion()) {return;}
-    state.burstStart = now;
+    const state = motionRef.current
+    state.ultraLive = true
+    if (prefersReducedMotion()) {
+      return
+    }
+    state.burstStart = now
 
-    for (const animation of arrival.current) {animation.cancel();}
-    const played: Animation[] = [];
+    for (const animation of arrival.current) {
+      animation.cancel()
+    }
+    const played: Animation[] = []
     const play = (
       element: Element | null | undefined,
       keyframes: Keyframe[],
-      options: KeyframeAnimationOptions,
+      options: KeyframeAnimationOptions
     ) => {
-      if (element && typeof element.animate === "function")
-        {played.push(element.animate(keyframes, options));}
-    };
-    play(flashRef.current, FLASH_KEYFRAMES, { duration: 550, easing: "cubic-bezier(.1,.8,.3,1)" });
-    RING_TIMINGS.forEach((timing, i) =>
-      play(ringRefs.current[i], RING_KEYFRAMES, { ...timing, easing: "cubic-bezier(.1,.75,.3,1)" }),
-    );
-    play(knobRef.current, POP_KEYFRAMES, { duration: 550 });
-    play(panelRef.current, PANEL_KEYFRAMES, { duration: 1000, easing: "cubic-bezier(.2,.8,.2,1)" });
-    const word = levelRef.current?.lastElementChild;
-    if (word instanceof HTMLElement) {
-      word.style.transformOrigin = "left center";
-      play(word, LEVEL_POP_KEYFRAMES, { duration: 560, easing: "cubic-bezier(.2,.8,.2,1)" });
+      if (element && typeof element.animate === 'function') {
+        played.push(element.animate(keyframes, options))
+      }
     }
-    arrival.current = played;
-    startGlow(550);
+    play(flashRef.current, FLASH_KEYFRAMES, { duration: 550, easing: 'cubic-bezier(.1,.8,.3,1)' })
+    RING_TIMINGS.forEach((timing, i) =>
+      play(ringRefs.current[i], RING_KEYFRAMES, { ...timing, easing: 'cubic-bezier(.1,.75,.3,1)' })
+    )
+    play(knobRef.current, POP_KEYFRAMES, { duration: 550 })
+    play(panelRef.current, PANEL_KEYFRAMES, { duration: 1000, easing: 'cubic-bezier(.2,.8,.2,1)' })
+    const word = levelRef.current?.lastElementChild
+    if (word instanceof HTMLElement) {
+      word.style.transformOrigin = 'left center'
+      play(word, LEVEL_POP_KEYFRAMES, { duration: 560, easing: 'cubic-bezier(.2,.8,.2,1)' })
+    }
+    arrival.current = played
+    startGlow(550)
 
-    const { height } = track.current;
-    state.sparks.push(...arrivalSparks(thumbX + FX_X, height / 2 + FX_Y));
+    const { height } = track.current
+    state.sparks.push(...arrivalSparks(thumbX + FX_X, height / 2 + FX_Y))
   }
 
   function dragTo(trackElement: HTMLElement, clientX: number, first: boolean) {
-    const state = motionRef.current;
-    const position = positionOnTrack(trackElement, clientX, last);
+    const state = motionRef.current
+    const position = positionOnTrack(trackElement, clientX, last)
     if (first && !prefersReducedMotion()) {
       // glide to the press point instead of jumping
-      state.target = position;
-      state.grabGlide = true;
+      state.target = position
+      state.grabGlide = true
     } else {
-      state.grabGlide = false;
-      state.position = position;
-      state.velocity = 0;
+      state.grabGlide = false
+      state.position = position
+      state.velocity = 0
     }
-    const nearest = Math.round(position);
+    const nearest = Math.round(position)
     if (nearest !== state.lastInput) {
-      state.lastInput = nearest;
-      state.index = nearest;
-      setLiveIndex(nearest);
-      onValueInput?.(levels[nearest].id);
+      state.lastInput = nearest
+      state.index = nearest
+      setLiveIndex(nearest)
+      onValueInput?.(levels[nearest].id)
     }
-    loop.kick();
+    loop.kick()
   }
 
   function handlePointerDown(event: React.PointerEvent<HTMLDivElement>) {
-    if (event.button !== 0 || disabled) {return;}
-    event.preventDefault();
-    const trackElement = event.currentTarget;
-    trackElement.focus({ preventScroll: true });
-    trackElement.setPointerCapture(event.pointerId);
-    const state = motionRef.current;
-    state.dragging = true;
-    state.lastInput = state.index;
-    setLiveIndex(state.index);
-    dragTo(trackElement, event.clientX, true);
+    if (event.button !== 0 || disabled) {
+      return
+    }
+    event.preventDefault()
+    const trackElement = event.currentTarget
+    trackElement.focus({ preventScroll: true })
+    trackElement.setPointerCapture(event.pointerId)
+    const state = motionRef.current
+    state.dragging = true
+    state.lastInput = state.index
+    setLiveIndex(state.index)
+    dragTo(trackElement, event.clientX, true)
   }
 
   function handlePointerMove(event: React.PointerEvent<HTMLDivElement>) {
-    if (motionRef.current.dragging) {dragTo(event.currentTarget, event.clientX, false);}
+    if (motionRef.current.dragging) {
+      dragTo(event.currentTarget, event.clientX, false)
+    }
   }
 
   function handlePointerUp(event: React.PointerEvent<HTMLDivElement>) {
-    const state = motionRef.current;
-    if (!state.dragging) {return;}
-    const glide = state.grabGlide;
-    state.dragging = false;
-    state.grabGlide = false;
-    const trackElement = event.currentTarget;
-    if (trackElement.hasPointerCapture(event.pointerId))
-      {trackElement.releasePointerCapture(event.pointerId);}
+    const state = motionRef.current
+    if (!state.dragging) {
+      return
+    }
+    const glide = state.grabGlide
+    state.dragging = false
+    state.grabGlide = false
+    const trackElement = event.currentTarget
+    if (trackElement.hasPointerCapture(event.pointerId)) {
+      trackElement.releasePointerCapture(event.pointerId)
+    }
     // the burst already played during the drag when the thumb entered the last stop
-    const index = clamp(Math.round(glide ? state.target : state.position), 0, last);
-    state.index = index;
-    state.target = index;
-    setLiveIndex(null);
-    setCommitted(levels[index].id);
-    loop.kick();
+    const index = clamp(Math.round(glide ? state.target : state.position), 0, last)
+    state.index = index
+    state.target = index
+    setLiveIndex(null)
+    setCommitted(levels[index].id)
+    loop.kick()
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    const { key } = event;
-    if (disabled || keyTarget(key, 0, last) === null) {return;}
-    event.preventDefault();
+    const { key } = event
+    if (disabled || keyTarget(key, 0, last) === null) {
+      return
+    }
+    event.preventDefault()
     // from the latest committed level, so presses that arrive before a re-render still add up
     setCommitted(
       (previous) =>
         levels[
           clamp(keyTarget(key, levelIndex(previous, levels, fallbackIndex), last) ?? 0, 0, last)
-        ].id,
-    );
+        ].id
+    )
   }
 
   return (
     <div
       data-slot="effort-slider"
-      data-disabled={disabled ? "" : undefined}
+      data-disabled={disabled ? '' : undefined}
       className={cn(
-        "inline-block w-[248px] max-w-full [-webkit-tap-highlight-color:transparent] data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-        className,
+        'inline-block w-[248px] max-w-full [-webkit-tap-highlight-color:transparent] data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+        className
       )}
       // Every top-level effect (CSS and canvas) reads `--color-primary`, so one override recolours them all.
-      style={accent ? ({ ...style, "--color-primary": accent } as React.CSSProperties) : style}
+      style={accent ? ({ ...style, '--color-primary': accent } as React.CSSProperties) : style}
       {...props}
     >
       <div
@@ -416,8 +447,8 @@ export function EffortSlider({
           aria-valuenow={shownIndex}
           aria-valuetext={levels[shownIndex].label}
           aria-disabled={disabled || undefined}
-          data-dragging={dragging ? "" : undefined}
-          data-ultra={lit ? "" : undefined}
+          data-dragging={dragging ? '' : undefined}
+          data-ultra={lit ? '' : undefined}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
@@ -435,8 +466,8 @@ export function EffortSlider({
               <div
                 key={level.id}
                 className={cn(
-                  "absolute top-2 -ml-px h-1.5 w-0.5 rounded-[1px] bg-foreground/24 [transition:opacity_.3s_ease,background-color_.3s_ease] group-data-[ultra]/track:opacity-45",
-                  i === recommendedIndex && "top-1.5 h-2.5 bg-foreground/48",
+                  'absolute top-2 -ml-px h-1.5 w-0.5 rounded-[1px] bg-foreground/24 [transition:opacity_.3s_ease,background-color_.3s_ease] group-data-[ultra]/track:opacity-45',
+                  i === recommendedIndex && 'top-1.5 h-2.5 bg-foreground/48'
                 )}
                 style={{ left: stopOffset(i, last) }}
               />
@@ -460,7 +491,7 @@ export function EffortSlider({
               <div
                 key={timing.duration}
                 ref={(node) => {
-                  ringRefs.current[i] = node;
+                  ringRefs.current[i] = node
                 }}
                 className="absolute inset-0 rounded-[7px] border-2 border-primary opacity-0"
               />
@@ -479,8 +510,8 @@ export function EffortSlider({
               className="absolute top-0 left-[clamp(var(--caption-half),var(--caption-stop),calc(100%_-_var(--caption-half)))] -translate-x-1/2 text-[12.5px] whitespace-nowrap text-muted"
               style={
                 {
-                  "--caption-half": `${captionHalfWidth}px`,
-                  "--caption-stop": stopOffset(recommendedIndex, last),
+                  '--caption-half': `${captionHalfWidth}px`,
+                  '--caption-stop': stopOffset(recommendedIndex, last)
                 } as React.CSSProperties
               }
             >
@@ -490,31 +521,31 @@ export function EffortSlider({
         </div>
       </div>
     </div>
-  );
+  )
 }
 
 /* Level name ---------------------------------------------------------------------------------------- */
 
 type WordMotion = {
   /** 1: toward "Smarter", the wheel scrolls up and the new name rolls in from below. -1: the other way. */
-  direction: number;
-  animate: boolean;
+  direction: number
+  animate: boolean
 }
 
 type LevelWord = {
-  key: number;
-  text: string;
-  ultra: boolean;
-  enter: WordMotion;
+  key: number
+  text: string
+  ultra: boolean
+  enter: WordMotion
   /** Set once a newer name replaces this one. */
-  exit: WordMotion | null;
+  exit: WordMotion | null
 }
 
-const STILL: WordMotion = { direction: 1, animate: false };
+const STILL: WordMotion = { direction: 1, animate: false }
 
 /** Masks the top and bottom 6px so the rolling names fade at the edges, like a scroll wheel window. */
 const LEVEL_MASK =
-  "linear-gradient(to bottom, transparent 0, #000 6px, #000 calc(100% - 6px), transparent 100%)";
+  'linear-gradient(to bottom, transparent 0, #000 6px, #000 calc(100% - 6px), transparent 100%)'
 
 /**
  * Picker-wheel label: names roll on a small drum. The top level does not roll; it materialises, shimmers, and pops
@@ -525,47 +556,47 @@ function LevelName({
   text,
   last,
   reducedMotion,
-  ref,
+  ref
 }: {
-  index: number;
-  text: string;
-  last: number;
-  reducedMotion: boolean;
-  ref: React.Ref<HTMLSpanElement>;
+  index: number
+  text: string
+  last: number
+  reducedMotion: boolean
+  ref: React.Ref<HTMLSpanElement>
 }) {
   const [state, setState] = React.useState<{ index: number; text: string; words: LevelWord[] }>(
     () => ({
       index,
       text,
-      words: [{ key: 0, text, ultra: index === last, enter: STILL, exit: null }],
-    }),
-  );
+      words: [{ key: 0, text, ultra: index === last, enter: STILL, exit: null }]
+    })
+  )
 
   // Derive the word list during render, so the new name is in the first paint after the change.
   if (state.text !== text) {
-    const current = state.words.at(-1)!; // never empty: it starts with the first name
+    const current = state.words.at(-1)! // never empty: it starts with the first name
     // a language change swaps the name in place; reduced motion swaps it too
     const change: WordMotion = {
       direction: index > state.index ? 1 : -1,
-      animate: index !== state.index && !reducedMotion,
-    };
+      animate: index !== state.index && !reducedMotion
+    }
     const next: LevelWord = {
       key: current.key + 1,
       text,
       ultra: index === last,
       enter: change,
-      exit: null,
-    };
+      exit: null
+    }
     // keep at most two outgoing names when the level changes faster than the animation
     const words = change.animate
       ? [...state.words.slice(-2, -1), { ...current, exit: change }, next]
-      : [next];
-    setState({ index, text, words });
+      : [next]
+    setState({ index, text, words })
   }
 
   const removeWord = React.useCallback((key: number) => {
-    setState((value) => ({ ...value, words: value.words.filter((word) => word.key !== key) }));
-  }, []);
+    setState((value) => ({ ...value, words: value.words.filter((word) => word.key !== key) }))
+  }, [])
 
   return (
     <span
@@ -583,251 +614,257 @@ function LevelName({
         />
       ))}
     </span>
-  );
+  )
 }
 
 function LevelNameWord({
   word,
   reducedMotion,
-  onExited,
+  onExited
 }: {
-  word: LevelWord;
-  reducedMotion: boolean;
-  onExited: (key: number) => void;
+  word: LevelWord
+  reducedMotion: boolean
+  onExited: (key: number) => void
 }) {
-  const node = React.useRef<HTMLSpanElement>(null);
-  const { key, ultra, enter, exit } = word;
+  const node = React.useRef<HTMLSpanElement>(null)
+  const { key, ultra, enter, exit } = word
 
   React.useLayoutEffect(() => {
-    const element = node.current;
-    if (!element || !enter.animate || typeof element.animate !== "function") {return;}
+    const element = node.current
+    if (!element || !enter.animate || typeof element.animate !== 'function') {
+      return
+    }
     const animation = ultra
       ? element.animate(ULTRA_ENTER_KEYFRAMES, {
           duration: 220,
-          easing: "cubic-bezier(.2,.8,.2,1)",
+          easing: 'cubic-bezier(.2,.8,.2,1)'
         })
-      : element.animate(rollInKeyframes(enter.direction), ROLL_TIMING);
-    return () => animation.cancel();
-  }, [enter, ultra]);
+      : element.animate(rollInKeyframes(enter.direction), ROLL_TIMING)
+    return () => animation.cancel()
+  }, [enter, ultra])
 
   React.useLayoutEffect(() => {
-    if (!exit) {return;}
-    const element = node.current;
-    if (!element || typeof element.animate !== "function") {
-      onExited(key);
-      return;
+    if (!exit) {
+      return
+    }
+    const element = node.current
+    if (!element || typeof element.animate !== 'function') {
+      onExited(key)
+      return
     }
     // same timing as the incoming name so both ride the drum together
     const animation = ultra
       ? element.animate(ULTRA_EXIT_KEYFRAMES, {
           duration: 200,
-          easing: "ease-out",
-          fill: "forwards",
+          easing: 'ease-out',
+          fill: 'forwards'
         })
-      : element.animate(rollOutKeyframes(exit.direction), { ...ROLL_TIMING, fill: "forwards" });
-    animation.onfinish = () => onExited(key);
+      : element.animate(rollOutKeyframes(exit.direction), { ...ROLL_TIMING, fill: 'forwards' })
+    animation.onfinish = () => onExited(key)
     return () => {
-      animation.onfinish = null;
-      animation.cancel();
-    };
-  }, [exit, ultra, key, onExited]);
+      animation.onfinish = null
+      animation.cancel()
+    }
+  }, [exit, ultra, key, onExited])
 
   React.useEffect(() => {
-    const element = node.current;
-    if (!ultra || reducedMotion || !element || typeof element.animate !== "function") {return;}
-    const animation = element.animate(SHIMMER_KEYFRAMES, { duration: 2600, iterations: Infinity });
-    return () => animation.cancel();
-  }, [ultra, reducedMotion]);
+    const element = node.current
+    if (!ultra || reducedMotion || !element || typeof element.animate !== 'function') {
+      return
+    }
+    const animation = element.animate(SHIMMER_KEYFRAMES, { duration: 2600, iterations: Infinity })
+    return () => animation.cancel()
+  }, [ultra, reducedMotion])
 
   return (
     <span
       ref={node}
       className={cn(
-        "col-start-1 row-start-1 inline-block [transform-origin:50%_50%_-11px] whitespace-nowrap will-change-[transform,opacity] [backface-visibility:hidden]",
+        'col-start-1 row-start-1 inline-block [transform-origin:50%_50%_-11px] whitespace-nowrap will-change-[transform,opacity] [backface-visibility:hidden]',
         ultra &&
-          "bg-[linear-gradient(100deg,var(--color-primary)_0%,var(--color-primary)_38%,var(--color-glint)_50%,var(--color-primary)_62%,var(--color-primary)_100%)] [background-size:260%_100%] bg-clip-text [background-position:100%_0] text-transparent",
+          'bg-[linear-gradient(100deg,var(--color-primary)_0%,var(--color-primary)_38%,var(--color-glint)_50%,var(--color-primary)_62%,var(--color-primary)_100%)] [background-size:260%_100%] bg-clip-text [background-position:100%_0] text-transparent'
       )}
     >
       {word.text}
     </span>
-  );
+  )
 }
 
 /* Constants ------------------------------------------------------------------------------------------ */
 
 // Geometry in CSS pixels
-const THUMB_WIDTH = 16;
-const TRACK_PAD = THUMB_WIDTH / 2;
-const DOT_PITCH = 3.5;
-const DOT_SIZE = 1.5;
+const THUMB_WIDTH = 16
+const TRACK_PAD = THUMB_WIDTH / 2
+const DOT_PITCH = 3.5
+const DOT_SIZE = 1.5
 /** The trail covers three quarters of the track. */
-const TRAIL_LENGTH = 0.75;
+const TRAIL_LENGTH = 0.75
 /** Seconds for the trail to shoot out. */
-const GROW_SECONDS = 0.6;
+const GROW_SECONDS = 0.6
 /** Seconds to pull back into the thumb. */
-const RETRACT_SECONDS = 0.35;
+const RETRACT_SECONDS = 0.35
 /** How far burst sparks may fly past the track. */
-const FX_X = 32;
-const FX_Y = 40;
+const FX_X = 32
+const FX_Y = 40
 
 const SLIDER_COLORS = {
-  accent: ["--color-primary", "#1a1a19"],
-  glint: ["--color-glint", "#b5b2a8"],
-  muted: ["--color-muted", "#71717b"],
-  card: ["--color-surface", "#ffffff"],
-} as const satisfies Record<string, ColorToken>;
+  accent: ['--color-primary', '#1a1a19'],
+  glint: ['--color-glint', '#b5b2a8'],
+  muted: ['--color-muted', '#71717b'],
+  card: ['--color-surface', '#ffffff']
+} as const satisfies Record<string, ColorToken>
 
-const PANEL_SHADOW = "0 10px 30px -10px rgba(20,18,30,.25), 0 2px 6px -2px rgba(20,18,30,.12)";
-const KNOB_DROP = "0 1px 2px rgba(0,0,0,.28)";
+const PANEL_SHADOW = '0 10px 30px -10px rgba(20,18,30,.25), 0 2px 6px -2px rgba(20,18,30,.12)'
+const KNOB_DROP = '0 1px 2px rgba(0,0,0,.28)'
 const accentMix = (percent: number) =>
-  `color-mix(in srgb, var(--color-primary) ${percent}%, transparent)`;
+  `color-mix(in srgb, var(--color-primary) ${percent}%, transparent)`
 
 const GLOW_KEYFRAMES: Keyframe[] = [
   {
     boxShadow: `${KNOB_DROP}, 0 0 0 1px ${accentMix(55)}, 0 0 10px 1px ${accentMix(40)}`,
-    easing: "ease-in-out",
+    easing: 'ease-in-out'
   },
   {
     boxShadow: `${KNOB_DROP}, 0 0 0 1px ${accentMix(75)}, 0 0 18px 4px ${accentMix(60)}`,
-    easing: "ease-in-out",
-    offset: 0.5,
+    easing: 'ease-in-out',
+    offset: 0.5
   },
-  { boxShadow: `${KNOB_DROP}, 0 0 0 1px ${accentMix(55)}, 0 0 10px 1px ${accentMix(40)}` },
-];
+  { boxShadow: `${KNOB_DROP}, 0 0 0 1px ${accentMix(55)}, 0 0 10px 1px ${accentMix(40)}` }
+]
 
-const POP_EASING = "cubic-bezier(.2,1.5,.4,1)";
+const POP_EASING = 'cubic-bezier(.2,1.5,.4,1)'
 const POP_KEYFRAMES: Keyframe[] = [
-  { transform: "scale(.82)", easing: POP_EASING },
-  { transform: "scale(1.28, 1.16)", easing: POP_EASING, offset: 0.4 },
-  { transform: "scale(1)" },
-];
+  { transform: 'scale(.82)', easing: POP_EASING },
+  { transform: 'scale(1.28, 1.16)', easing: POP_EASING, offset: 0.4 },
+  { transform: 'scale(1)' }
+]
 
 /** Three rings ripple out of the thumb, the later ones slower (in DOM order, bottom to top). */
 const RING_TIMINGS = [
   { duration: 900, delay: 80 },
   { duration: 1050, delay: 180 },
-  { duration: 750, delay: 0 },
-];
+  { duration: 750, delay: 0 }
+]
 const RING_KEYFRAMES: Keyframe[] = [
-  { opacity: 1, transform: "scale(1)" },
-  { opacity: 0, transform: "scale(4.2, 2.8)" },
-];
+  { opacity: 1, transform: 'scale(1)' },
+  { opacity: 0, transform: 'scale(4.2, 2.8)' }
+]
 const FLASH_KEYFRAMES: Keyframe[] = [
-  { opacity: 1, transform: "scale(.3)" },
-  { opacity: 0, transform: "scale(1.9)" },
-];
+  { opacity: 1, transform: 'scale(.3)' },
+  { opacity: 0, transform: 'scale(1.9)' }
+]
 const PANEL_KEYFRAMES: Keyframe[] = [
   {
-    borderColor: "var(--color-primary)",
-    boxShadow: `${PANEL_SHADOW}, 0 0 0 1px ${accentMix(60)}, 0 0 48px 6px ${accentMix(38)}`,
+    borderColor: 'var(--color-primary)',
+    boxShadow: `${PANEL_SHADOW}, 0 0 0 1px ${accentMix(60)}, 0 0 48px 6px ${accentMix(38)}`
   },
   {
-    borderColor: "var(--color-border)",
-    boxShadow: `${PANEL_SHADOW}, 0 0 0 0 transparent, 0 0 0 0 transparent`,
-  },
-];
+    borderColor: 'var(--color-border)',
+    boxShadow: `${PANEL_SHADOW}, 0 0 0 0 transparent, 0 0 0 0 transparent`
+  }
+]
 const LEVEL_POP_KEYFRAMES: Keyframe[] = [
-  { transform: "scale(.75)", opacity: 0, filter: "blur(3px)" },
-  { transform: "scale(1.16)", opacity: 1, filter: "blur(0) brightness(1.7)", offset: 0.45 },
-  { transform: "scale(1)", opacity: 1, filter: "blur(0) brightness(1)" },
-];
+  { transform: 'scale(.75)', opacity: 0, filter: 'blur(3px)' },
+  { transform: 'scale(1.16)', opacity: 1, filter: 'blur(0) brightness(1.7)', offset: 0.45 },
+  { transform: 'scale(1)', opacity: 1, filter: 'blur(0) brightness(1)' }
+]
 const SHIMMER_KEYFRAMES: Keyframe[] = [
-  { backgroundPosition: "100% 0", easing: "cubic-bezier(.45,0,.25,1)" },
-  { backgroundPosition: "0% 0", offset: 0.7 },
-  { backgroundPosition: "0% 0" },
-];
+  { backgroundPosition: '100% 0', easing: 'cubic-bezier(.45,0,.25,1)' },
+  { backgroundPosition: '0% 0', offset: 0.7 },
+  { backgroundPosition: '0% 0' }
+]
 const ULTRA_ENTER_KEYFRAMES: Keyframe[] = [
-  { opacity: 0, transform: "scale(.8)", filter: "blur(3px)" },
-  { opacity: 1, transform: "scale(1)", filter: "blur(0)" },
-];
+  { opacity: 0, transform: 'scale(.8)', filter: 'blur(3px)' },
+  { opacity: 1, transform: 'scale(1)', filter: 'blur(0)' }
+]
 const ULTRA_EXIT_KEYFRAMES: Keyframe[] = [
-  { opacity: 1, transform: "scale(1)", filter: "blur(0)" },
-  { opacity: 0, transform: "scale(.85)", filter: "blur(3px)" },
-];
+  { opacity: 1, transform: 'scale(1)', filter: 'blur(0)' },
+  { opacity: 0, transform: 'scale(.85)', filter: 'blur(3px)' }
+]
 
 const rollInKeyframes = (direction: number): Keyframe[] => [
-  { opacity: 0, transform: `rotateX(${-direction * 88}deg)`, filter: "blur(1.2px)", offset: 0 },
-  { opacity: 1, filter: "blur(0)", offset: 0.55 },
-  { opacity: 1, transform: "rotateX(0deg)", filter: "blur(0)", offset: 1 },
-];
+  { opacity: 0, transform: `rotateX(${-direction * 88}deg)`, filter: 'blur(1.2px)', offset: 0 },
+  { opacity: 1, filter: 'blur(0)', offset: 0.55 },
+  { opacity: 1, transform: 'rotateX(0deg)', filter: 'blur(0)', offset: 1 }
+]
 
 const rollOutKeyframes = (direction: number): Keyframe[] => [
-  { opacity: 1, transform: "rotateX(0deg)", filter: "blur(0)", offset: 0 },
+  { opacity: 1, transform: 'rotateX(0deg)', filter: 'blur(0)', offset: 0 },
   { opacity: 0.35, offset: 0.45 },
-  { opacity: 0, transform: `rotateX(${direction * 88}deg)`, filter: "blur(1.2px)", offset: 1 },
-];
+  { opacity: 0, transform: `rotateX(${direction * 88}deg)`, filter: 'blur(1.2px)', offset: 1 }
+]
 
 /* Motion state and drawing --------------------------------------------------------------------------- */
 
 /** A dot of the lattice the trail lights up. */
 type Dot = {
-  x: number;
-  y: number;
+  x: number
+  y: number
   /** Random threshold: the dot shows where the trail's density exceeds it. */
-  density: number;
+  density: number
   /** Offsets the reveal so the growing front looks organic. */
-  jitter: number;
+  jitter: number
   /** Twinkle phase and speed. */
-  phase: number;
-  speed: number;
+  phase: number
+  speed: number
 }
 
 type TrackLayout = {
-  width: number;
-  height: number;
-  dots: Dot[];
+  width: number
+  height: number
+  dots: Dot[]
 }
 
 type TrailSpark = {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  age: number;
-  life: number;
-  size: number;
+  x: number
+  y: number
+  vx: number
+  vy: number
+  age: number
+  life: number
+  size: number
   /** How far toward the glint this spark is tinted. */
-  mix: number;
+  mix: number
 }
 
 type TrailColors = {
-  dot: RGB;
-  accent: RGB;
-  glint: RGB;
+  dot: RGB
+  accent: RGB
+  glint: RGB
 }
 
 /** Everything the animation loop mutates. Lives in a ref, never in React state. */
 type SliderMotion = {
   /** Thumb position in levels: 0 to 5, overshooting slightly on the spring. */
-  position: number;
-  velocity: number;
+  position: number
+  velocity: number
   /** Where the spring pulls the thumb. */
-  target: number;
+  target: number
   /** The level the slider shows: the one under the pointer while dragging, else the committed one. */
-  index: number;
+  index: number
   /** Trail growth, 0 (hidden) to 1 (full length). */
-  ultra: number;
+  ultra: number
   /** Whether the trail may be out: true once the arrival burst fired, or when the slider starts at the top level. */
-  ultraLive: boolean;
+  ultraLive: boolean
   /** Whether the trail is growing (eased) rather than retracting (linear). */
-  growing: boolean;
+  growing: boolean
   /** Time of the last arrival burst in ms, or -1. */
-  burstStart: number;
-  dragging: boolean;
+  burstStart: number
+  dragging: boolean
   /** A press glides the thumb to the press point; moving the pointer then drags it directly. */
-  grabGlide: boolean;
+  grabGlide: boolean
   /** The level `onValueInput` last reported. */
-  lastInput: number;
+  lastInput: number
   /** Mirrors the `lit` state, so the loop sets it only when it changes. */
-  lit: boolean;
-  sparks: TrailSpark[];
+  lit: boolean
+  sparks: TrailSpark[]
   /** Whether the effects canvas has something on it that needs clearing. */
-  fxDirty: boolean;
+  fxDirty: boolean
 }
 
 function createMotion(index: number, last: number): SliderMotion {
   // the trail is already out (no burst) when the slider starts at the top level
-  const atTop = index === last;
+  const atTop = index === last
   return {
     position: index,
     velocity: 0,
@@ -842,82 +879,82 @@ function createMotion(index: number, last: number): SliderMotion {
     lastInput: index,
     lit: atTop,
     sparks: [],
-    fxDirty: false,
-  };
+    fxDirty: false
+  }
 }
 
 function levelIndex(id: string, levels: readonly EffortLevelInfo[], fallback: number) {
-  const index = levels.findIndex((level) => level.id === id);
-  return index !== -1 ? index : fallback;
+  const index = levels.findIndex((level) => level.id === id)
+  return index !== -1 ? index : fallback
 }
 
 /** The level a key moves to from `index` (unclamped), or null for keys the slider ignores. */
 function keyTarget(key: string, index: number, last: number) {
   switch (key) {
-    case "ArrowRight":
-    case "ArrowUp":
-      return index + 1;
-    case "ArrowLeft":
-    case "ArrowDown":
-      return index - 1;
-    case "Home":
-    case "PageDown":
-      return 0;
-    case "End":
-    case "PageUp":
-      return last;
+    case 'ArrowRight':
+    case 'ArrowUp':
+      return index + 1
+    case 'ArrowLeft':
+    case 'ArrowDown':
+      return index - 1
+    case 'Home':
+    case 'PageDown':
+      return 0
+    case 'End':
+    case 'PageUp':
+      return last
     default:
-      return null;
+      return null
   }
 }
 
 /** CSS `left` of a stop on the track: the thumb's centre never leaves the track. */
 const stopOffset = (index: number, last: number) =>
-  `calc(${TRACK_PAD}px + (100% - ${TRACK_PAD * 2}px) * ${index / last})`;
+  `calc(${TRACK_PAD}px + (100% - ${TRACK_PAD * 2}px) * ${index / last})`
 
 const xFor = (position: number, width: number, last: number) =>
-  TRACK_PAD + (position / last) * (width - 2 * TRACK_PAD);
+  TRACK_PAD + (position / last) * (width - 2 * TRACK_PAD)
 
 function positionOnTrack(trackElement: HTMLElement, clientX: number, last: number) {
-  const rect = trackElement.getBoundingClientRect();
-  return clamp((clientX - rect.left - TRACK_PAD) / (rect.width - 2 * TRACK_PAD), 0, 1) * last;
+  const rect = trackElement.getBoundingClientRect()
+  return clamp((clientX - rect.left - TRACK_PAD) / (rect.width - 2 * TRACK_PAD), 0, 1) * last
 }
 
 /** The lattice grey sits a third of the way from the muted text colour to the card, in both themes. */
 const trailColors = (palette: Palette<keyof typeof SLIDER_COLORS>): TrailColors => ({
   dot: mixRgb(palette.muted, palette.card, 1 / 3),
   accent: palette.accent,
-  glint: palette.glint,
-});
+  glint: palette.glint
+})
 
 function buildLattice(width: number, height: number) {
-  const columns = Math.floor((width - 4) / DOT_PITCH);
-  const rows = Math.floor((height - 4) / DOT_PITCH);
-  const left = (width - (columns - 1) * DOT_PITCH) / 2;
-  const top = (height - (rows - 1) * DOT_PITCH) / 2;
-  const dots: Dot[] = [];
+  const columns = Math.floor((width - 4) / DOT_PITCH)
+  const rows = Math.floor((height - 4) / DOT_PITCH)
+  const left = (width - (columns - 1) * DOT_PITCH) / 2
+  const top = (height - (rows - 1) * DOT_PITCH) / 2
+  const dots: Dot[] = []
   for (let column = 0; column < columns; column++) {
     for (let row = 0; row < rows; row++) {
-      const seed = column * 31 + row * 7 + 1;
+      const seed = column * 31 + row * 7 + 1
       dots.push({
         x: left + column * DOT_PITCH,
         y: top + row * DOT_PITCH,
         density: hash(seed),
         jitter: hash(seed + 1.13),
         phase: hash(seed + 0.37) * TAU,
-        speed: 2 + hash(seed + 0.71) * 5,
-      });
+        speed: 2 + hash(seed + 0.71) * 5
+      })
     }
   }
-  return dots;
+  return dots
 }
 
 /** Pixel sparks for the arrival burst: most shoot left along the trail, some spray all around. */
 function arrivalSparks(x: number, y: number): TrailSpark[] {
   return Array.from({ length: 110 }, (_, i) => {
-    const alongTrail = i < 78;
-    const angle = alongTrail ? Math.PI + (Math.random() - 0.5) * 1.3 : Math.random() * TAU;
-    const speed = alongTrail ? 160 + Math.random() * 520 : 70 + Math.random() * 230;
+    const alongTrail = i < 78
+    const angle = alongTrail ? Math.PI + (Math.random() - 0.5) * 1.3 : Math.random() * TAU
+    const speed = alongTrail ? 160 + Math.random() * 520 : 70 + Math.random() * 230
     return {
       x: x + (Math.random() - 0.5) * 6,
       y: y + (Math.random() - 0.5) * 14,
@@ -926,9 +963,9 @@ function arrivalSparks(x: number, y: number): TrailSpark[] {
       age: 0,
       life: 0.45 + Math.random() * 0.75,
       size: Math.random() < 0.25 ? 2.5 : 1.5,
-      mix: Math.random(),
-    };
-  });
+      mix: Math.random()
+    }
+  })
 }
 
 /** The top-level trail on the track's dot lattice. Every other level leaves the track plain. */
@@ -939,78 +976,92 @@ function drawTrail(
   state: SliderMotion,
   thumbX: number,
   now: number,
-  reduced: boolean,
+  reduced: boolean
 ) {
-  const { width, height } = track;
-  if (!width) {return;}
-  context.clearRect(0, 0, width, height);
-  if (state.ultra <= 0) {return;}
-  const growth = state.growing ? easeOutCubic(state.ultra) : state.ultra; // shoots out, then settles
-  const { dot, accent, glint } = colors;
-  const t = now / 1000;
-  const start = thumbX - THUMB_WIDTH / 2; // the trail starts at the thumb's left edge
-  const length = width * TRAIL_LENGTH; // and reaches three quarters of the track
+  const { width, height } = track
+  if (!width) {
+    return
+  }
+  context.clearRect(0, 0, width, height)
+  if (state.ultra <= 0) {
+    return
+  }
+  const growth = state.growing ? easeOutCubic(state.ultra) : state.ultra // shoots out, then settles
+  const { dot, accent, glint } = colors
+  const t = now / 1000
+  const start = thumbX - THUMB_WIDTH / 2 // the trail starts at the thumb's left edge
+  const length = width * TRAIL_LENGTH // and reaches three quarters of the track
 
   // soft violet bloom behind the trail, strongest at the thumb
-  const bloom = context.createLinearGradient(start, 0, start - length, 0);
-  bloom.addColorStop(0, rgba(accent, 0.26 * smoothstep(0, 0.35, growth)));
-  bloom.addColorStop(1, rgba(accent, 0));
-  context.fillStyle = bloom;
-  context.fillRect(Math.max(0, start - length), 0, Math.min(length, start), height);
+  const bloom = context.createLinearGradient(start, 0, start - length, 0)
+  bloom.addColorStop(0, rgba(accent, 0.26 * smoothstep(0, 0.35, growth)))
+  bloom.addColorStop(1, rgba(accent, 0))
+  context.fillStyle = bloom
+  context.fillRect(Math.max(0, start - length), 0, Math.min(length, start), height)
 
   // light pulses, travelling right to left (0 = thumb, 1 = end of trail)
-  const pulses = reduced ? [] : [(t * 0.48) % 1.3, (t * 0.48 + 0.62) % 1.3];
-  const pulseStrength = reduced ? 0 : smoothstep(0.55, 1, growth);
-  const flashWindow = state.growing && !reduced ? 1 - smoothstep(0.9, 1, growth) : 0;
-  const since = now - state.burstStart;
-  const burstGlow = state.burstStart > 0 && since < 1500 && !reduced ? Math.exp(-since / 280) : 0;
+  const pulses = reduced ? [] : [(t * 0.48) % 1.3, (t * 0.48 + 0.62) % 1.3]
+  const pulseStrength = reduced ? 0 : smoothstep(0.55, 1, growth)
+  const flashWindow = state.growing && !reduced ? 1 - smoothstep(0.9, 1, growth) : 0
+  const since = now - state.burstStart
+  const burstGlow = state.burstStart > 0 && since < 1500 && !reduced ? Math.exp(-since / 280) : 0
 
   for (const d of track.dots) {
-    const n = (start - d.x) / length;
-    if (n < 0 || n > 1) {continue;}
+    const n = (start - d.x) / length
+    if (n < 0 || n > 1) {
+      continue
+    }
 
     // procedural reveal: near dots first, with jitter so the front looks organic
-    const threshold = n * 0.82 + d.jitter * 0.18;
-    const appear = clamp((growth - threshold) / 0.07, 0, 1);
-    if (appear <= 0) {continue;}
-
-    let pulse = 0;
-    for (const p of pulses) {
-      const distance = n - p;
-      pulse += Math.exp(-(distance * distance) / (2 * 0.045 * 0.045));
+    const threshold = n * 0.82 + d.jitter * 0.18
+    const appear = clamp((growth - threshold) / 0.07, 0, 1)
+    if (appear <= 0) {
+      continue
     }
-    pulse = Math.min(1, pulse) * pulseStrength * (1 - n * 0.35);
 
-    const density = 0.9 - 0.8 * n ** 0.85 + pulse * 0.25 + burstGlow * 0.75;
-    if (d.density > density) {continue;}
+    let pulse = 0
+    for (const p of pulses) {
+      const distance = n - p
+      pulse += Math.exp(-(distance * distance) / (2 * 0.045 * 0.045))
+    }
+    pulse = Math.min(1, pulse) * pulseStrength * (1 - n * 0.35)
 
-    let alpha = 0.95 - 0.68 * n;
-    let tint = 1 - smoothstep(0.2, 1, n) * 0.85;
-    let white = 0;
+    const density = 0.9 - 0.8 * n ** 0.85 + pulse * 0.25 + burstGlow * 0.75
+    if (d.density > density) {
+      continue
+    }
+
+    let alpha = 0.95 - 0.68 * n
+    let tint = 1 - smoothstep(0.2, 1, n) * 0.85
+    let white = 0
 
     if (flashWindow > 0) {
-      const flash = Math.exp(-(growth - threshold) / 0.05) * flashWindow;
-      alpha += flash * 0.5;
-      white += flash * 0.7;
+      const flash = Math.exp(-(growth - threshold) / 0.05) * flashWindow
+      alpha += flash * 0.5
+      white += flash * 0.7
     }
-    if (!reduced) {alpha *= 0.66 + 0.34 * Math.sin(t * d.speed + d.phase);}
-    alpha += pulse * 0.6 + burstGlow * 0.7;
-    white += pulse * 0.55 + burstGlow * 0.55;
-    alpha *= appear * (1 - smoothstep(0.82, 1, n) * 0.6);
+    if (!reduced) {
+      alpha *= 0.66 + 0.34 * Math.sin(t * d.speed + d.phase)
+    }
+    alpha += pulse * 0.6 + burstGlow * 0.7
+    white += pulse * 0.55 + burstGlow * 0.55
+    alpha *= appear * (1 - smoothstep(0.82, 1, n) * 0.6)
 
-    alpha = clamp(alpha, 0, 1);
-    if (alpha < 0.02) {continue;}
-    tint = clamp(tint, 0, 1);
-    white = clamp(white, 0, 1);
+    alpha = clamp(alpha, 0, 1)
+    if (alpha < 0.02) {
+      continue
+    }
+    tint = clamp(tint, 0, 1)
+    white = clamp(white, 0, 1)
     // lattice grey toward the accent along the trail, then toward the glint where it flashes (inlined: hot loop)
-    const red = (dot[0] + (accent[0] - dot[0]) * tint) * (1 - white) + glint[0] * white;
-    const green = (dot[1] + (accent[1] - dot[1]) * tint) * (1 - white) + glint[1] * white;
-    const blue = (dot[2] + (accent[2] - dot[2]) * tint) * (1 - white) + glint[2] * white;
-    context.globalAlpha = alpha;
-    context.fillStyle = `rgb(${red | 0},${green | 0},${blue | 0})`;
-    context.fillRect(d.x - DOT_SIZE / 2, d.y - DOT_SIZE / 2, DOT_SIZE, DOT_SIZE);
+    const red = (dot[0] + (accent[0] - dot[0]) * tint) * (1 - white) + glint[0] * white
+    const green = (dot[1] + (accent[1] - dot[1]) * tint) * (1 - white) + glint[1] * white
+    const blue = (dot[2] + (accent[2] - dot[2]) * tint) * (1 - white) + glint[2] * white
+    context.globalAlpha = alpha
+    context.fillStyle = `rgb(${red | 0},${green | 0},${blue | 0})`
+    context.fillRect(d.x - DOT_SIZE / 2, d.y - DOT_SIZE / 2, DOT_SIZE, DOT_SIZE)
   }
-  context.globalAlpha = 1;
+  context.globalAlpha = 1
 }
 
 /** The arrival shock streak and sparks, on the canvas that extends past the track. Returns whether anything is alive. */
@@ -1021,62 +1072,64 @@ function drawEffects(
   state: SliderMotion,
   thumbX: number,
   now: number,
-  delta: number,
+  delta: number
 ) {
-  const { context, width, height } = surface;
-  const since = now - state.burstStart;
-  const shock = state.burstStart > 0 && since < 420;
+  const { context, width, height } = surface
+  const since = now - state.burstStart
+  const shock = state.burstStart > 0 && since < 420
   if (!state.sparks.length && !shock) {
     if (state.fxDirty) {
-      context.clearRect(0, 0, width, height);
-      state.fxDirty = false;
+      context.clearRect(0, 0, width, height)
+      state.fxDirty = false
     }
-    return false;
+    return false
   }
-  state.fxDirty = true;
-  const { accent, glint } = colors;
-  context.clearRect(0, 0, width, height);
-  const cx = thumbX + FX_X;
-  const cy = track.height / 2 + FX_Y;
+  state.fxDirty = true
+  const { accent, glint } = colors
+  context.clearRect(0, 0, width, height)
+  const cx = thumbX + FX_X
+  const cy = track.height / 2 + FX_Y
 
   // shock streak: a light beam fired left along the track
   if (shock) {
-    const k = since / 420;
-    const reach = easeOutCubic(k * 1.6) * track.width * 0.9;
-    const alpha = 0.55 * (1 - k);
-    const beam = context.createLinearGradient(cx, 0, cx - reach, 0);
-    beam.addColorStop(0, rgba(glint, alpha));
-    beam.addColorStop(0.25, rgba(accent, alpha * 0.8));
-    beam.addColorStop(1, rgba(accent, 0));
-    context.fillStyle = beam;
-    const thickness = 3 + 8 * (1 - k);
-    context.fillRect(cx - reach, cy - thickness / 2, reach, thickness);
+    const k = since / 420
+    const reach = easeOutCubic(k * 1.6) * track.width * 0.9
+    const alpha = 0.55 * (1 - k)
+    const beam = context.createLinearGradient(cx, 0, cx - reach, 0)
+    beam.addColorStop(0, rgba(glint, alpha))
+    beam.addColorStop(0.25, rgba(accent, alpha * 0.8))
+    beam.addColorStop(1, rgba(accent, 0))
+    context.fillStyle = beam
+    const thickness = 3 + 8 * (1 - k)
+    context.fillRect(cx - reach, cy - thickness / 2, reach, thickness)
   }
 
-  const drag = Math.exp(-delta * 3.4);
-  const alive: TrailSpark[] = [];
+  const drag = Math.exp(-delta * 3.4)
+  const alive: TrailSpark[] = []
   for (const spark of state.sparks) {
-    spark.age += delta;
-    if (spark.age >= spark.life) {continue;}
-    spark.vx *= drag;
-    spark.vy *= drag;
-    spark.x += spark.vx * delta;
-    spark.y += spark.vy * delta;
-    const life = 1 - spark.age / spark.life;
-    const hot = Math.max(0, 1 - spark.age / 0.12);
-    const color = mixRgb(accent, glint, Math.min(1, spark.mix * 0.6 + hot));
-    context.globalAlpha = life ** 1.3;
-    context.fillStyle = `rgb(${color[0] | 0},${color[1] | 0},${color[2] | 0})`;
+    spark.age += delta
+    if (spark.age >= spark.life) {
+      continue
+    }
+    spark.vx *= drag
+    spark.vy *= drag
+    spark.x += spark.vx * delta
+    spark.y += spark.vy * delta
+    const life = 1 - spark.age / spark.life
+    const hot = Math.max(0, 1 - spark.age / 0.12)
+    const color = mixRgb(accent, glint, Math.min(1, spark.mix * 0.6 + hot))
+    context.globalAlpha = life ** 1.3
+    context.fillStyle = `rgb(${color[0] | 0},${color[1] | 0},${color[2] | 0})`
     // snap to the pixel lattice feel: square sparks
     context.fillRect(
       Math.round(spark.x * 2) / 2,
       Math.round(spark.y * 2) / 2,
       spark.size,
-      spark.size,
-    );
-    alive.push(spark);
+      spark.size
+    )
+    alive.push(spark)
   }
-  context.globalAlpha = 1;
-  state.sparks = alive;
-  return alive.length > 0 || shock;
+  context.globalAlpha = 1
+  state.sparks = alive
+  return alive.length > 0 || shock
 }

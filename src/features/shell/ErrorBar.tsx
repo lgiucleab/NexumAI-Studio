@@ -1,25 +1,27 @@
 /** A dismissible card showing the last failed action, translated by its code. */
-import { useTranslation } from "react-i18next";
-import { XIcon } from "../../components/icons";
-import { useApp } from "../../stores/app";
+import { useTranslation } from 'react-i18next'
+import { XIcon } from '../../components/icons'
+import { useApp } from '../../stores/app'
 
 /** Codes whose backend message (git's or a CLI's own words) is shown after the text. */
 const RAW_MESSAGE = new Set([
-  "git.failed",
-  "market.cli_failed",
-  "market.catalog_failed",
-  "shared.copy_failed",
-  "file.failed",
-  "update.failed",
-]);
+  'git.failed',
+  'market.cli_failed',
+  'market.catalog_failed',
+  'shared.copy_failed',
+  'file.failed',
+  'update.failed'
+])
 
 /** The error strip; renders nothing when there is no error. */
 export function ErrorBar() {
-  const { t, i18n } = useTranslation();
-  const error = useApp((s) => s.error);
-  const dismissError = useApp((s) => s.dismissError);
-  if (!error) {return null;}
-  const key = i18n.exists(`errors.${error.code}`) ? `errors.${error.code}` : "errors.unknown";
+  const { t, i18n } = useTranslation()
+  const error = useApp((s) => s.error)
+  const dismissError = useApp((s) => s.dismissError)
+  if (!error) {
+    return null
+  }
+  const key = i18n.exists(`errors.${error.code}`) ? `errors.${error.code}` : 'errors.unknown'
   return (
     <div
       role="alert"
@@ -35,11 +37,11 @@ export function ErrorBar() {
       <button
         type="button"
         onClick={dismissError}
-        aria-label={t("common.close")}
+        aria-label={t('common.close')}
         className="text-faint hover:text-foreground"
       >
         <XIcon />
       </button>
     </div>
-  );
+  )
 }

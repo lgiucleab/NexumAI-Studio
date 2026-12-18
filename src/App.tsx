@@ -6,59 +6,69 @@
  * all of it. A configured build that is signed out shows
  * only the sign-in screen; nothing shows until the first sync status is read.
  */
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
-import { TooltipProvider } from "./components/ui/tooltip";
-import { SetupDevice } from "./features/accounts/SetupDevice";
-import { PaneGrid } from "./features/panes/PaneGrid";
-import { Shell } from "./features/shell/Shell";
-import { StartupError } from "./features/shell/StartupError";
-import { cn } from "./lib/cn";
-import { useQueueRunner } from "./features/queue/useQueueRunner";
-import { watchAddresses } from "./features/browser/addresses";
-import { useApp } from "./stores/app";
-import { useSync } from "./stores/sync";
-import { useSettings } from "./stores/settings";
-import { SignInScreen } from "./features/signin/SignInScreen";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { TooltipProvider } from './components/ui/tooltip'
+import { SetupDevice } from './features/accounts/SetupDevice'
+import { PaneGrid } from './features/panes/PaneGrid'
+import { Shell } from './features/shell/Shell'
+import { StartupError } from './features/shell/StartupError'
+import { cn } from './lib/cn'
+import { useQueueRunner } from './features/queue/useQueueRunner'
+import { watchAddresses } from './features/browser/addresses'
+import { useApp } from './stores/app'
+import { useSync } from './stores/sync'
+import { useSettings } from './stores/settings'
+import { SignInScreen } from './features/signin/SignInScreen'
 
 // Screens opened now and then load the first time they are shown, so a start
 // only reads the code for the chats.
 const ReviewScreen = lazy(() =>
-  import("./features/review/ReviewScreen").then((m) => ({ default: m.ReviewScreen })),
-);
+  import('./features/review/ReviewScreen').then((m) => ({ default: m.ReviewScreen }))
+)
 const SettingsWindow = lazy(() =>
-  import("./features/settings/SettingsWindow").then((m) => ({ default: m.SettingsWindow })),
-);
+  import('./features/settings/SettingsWindow').then((m) => ({ default: m.SettingsWindow }))
+)
 
 /** Top-level application component. */
 export default function App() {
-  const ready = useApp((s) => s.ready);
-  const load = useApp((s) => s.load);
-  const screen = useApp((s) => s.screen);
+  const ready = useApp((s) => s.ready)
+  const load = useApp((s) => s.load)
+  const screen = useApp((s) => s.screen)
   // Settings' code loads the first time it opens; it then stays mounted so it can animate closed.
-  const settingsOpen = useSettings((s) => s.open);
-  const [settingsUsed, setSettingsUsed] = useState(false);
-  if (settingsOpen && !settingsUsed) {setSettingsUsed(true);}
-  const checked = useSync((s) => s.checked);
+  const settingsOpen = useSettings((s) => s.open)
+  const [settingsUsed, setSettingsUsed] = useState(false)
+  if (settingsOpen && !settingsUsed) {
+    setSettingsUsed(true)
+  }
+  const checked = useSync((s) => s.checked)
   // Decided locally (no server call), so an offline start still opens the app.
-  const signInGate = useSync((s) => !!s.status?.configured && !s.status.signedIn);
-  useEffect(() => void load(), [load]);
+  const signInGate = useSync((s) => !!s.status?.configured && !s.status.signedIn)
+  useEffect(() => void load(), [load])
   // Dev-server addresses are collected from the start, so the Browser has them when opened.
-  useEffect(() => watchAddresses(), []);
+  useEffect(() => watchAddresses(), [])
   // Sync events and polling run once the backend is up.
-  useEffect(() => (ready === "ok" ? useSync.getState().init() : undefined), [ready]);
+  useEffect(() => (ready === 'ok' ? useSync.getState().init() : undefined), [ready])
   // Queued prompts wait while the app itself isn't shown.
-  useQueueRunner(ready === "ok" && checked && !signInGate);
-  if (ready === "loading") {return null;}
-  if (ready !== "ok") {return <StartupError error={ready} />;}
+  useQueueRunner(ready === 'ok' && checked && !signInGate)
+  if (ready === 'loading') {
+    return null
+  }
+  if (ready !== 'ok') {
+    return <StartupError error={ready} />
+  }
   // A failed first status read leaves `checked` set and the status null: the app shows.
-  if (!checked) {return null;}
-  if (signInGate) {return <SignInScreen />;}
+  if (!checked) {
+    return null
+  }
+  if (signInGate) {
+    return <SignInScreen />
+  }
   /** A screen, shown at once (no fade: Claude's app switches screens instantly). */
   const fade = (node: ReactNode) => (
     <div key={screen} className="flex min-h-0 flex-1 flex-col">
       <Suspense fallback={null}>{node}</Suspense>
     </div>
-  );
+  )
   return (
     <TooltipProvider>
       <Shell
@@ -66,11 +76,11 @@ export default function App() {
           <>
             <div
               data-testid="pane-grid"
-              className={cn("flex min-h-0 flex-1 flex-col", screen !== "work" && "hidden")}
+              className={cn('flex min-h-0 flex-1 flex-col', screen !== 'work' && 'hidden')}
             >
               <PaneGrid />
             </div>
-            {screen === "review" && fade(<ReviewScreen />)}
+            {screen === 'review' && fade(<ReviewScreen />)}
           </>
         }
       />
@@ -81,5 +91,5 @@ export default function App() {
       )}
       <SetupDevice />
     </TooltipProvider>
-  );
+  )
 }

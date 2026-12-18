@@ -31,61 +31,61 @@ import {
   Square,
   SquareArrowOutUpRight,
   SquareTerminal,
-  X,
-} from "lucide-react";
+  X
+} from 'lucide-react'
 
 /** A Lucide icon at the app's default size, hidden from screen readers (labels sit on the button). */
 function icon(Icon: LucideIcon, extra: LucideProps = {}) {
   /** The icon component. */
-  const Small = (p: LucideProps) => <Icon size={14} aria-hidden="true" {...extra} {...p} />;
-  return Small;
+  const Small = (p: LucideProps) => <Icon size={14} aria-hidden="true" {...extra} {...p} />
+  return Small
 }
 
 /** A cross, for closing. */
-export const XIcon = icon(X);
+export const XIcon = icon(X)
 /** A plus sign, for adding. */
-export const PlusIcon = icon(Plus);
+export const PlusIcon = icon(Plus)
 /** A magnifier, for search. */
-export const SearchIcon = icon(Search);
+export const SearchIcon = icon(Search)
 /** A right chevron; rotate it with a class to point down. */
-export const ChevronIcon = icon(ChevronRight);
+export const ChevronIcon = icon(ChevronRight)
 /** A check mark, for done or allowed. */
-export const CheckIcon = icon(Check);
+export const CheckIcon = icon(Check)
 /** An upward arrow, for sending. */
-export const ArrowUpIcon = icon(ArrowUp);
+export const ArrowUpIcon = icon(ArrowUp)
 /** A clock face, for sending later. */
-export const ClockIcon = icon(Clock);
+export const ClockIcon = icon(Clock)
 /** A filled square, for stopping. */
-export const StopIcon = icon(Square, { fill: "currentColor" });
+export const StopIcon = icon(Square, { fill: 'currentColor' })
 /** Two overlapping sheets, for copying. */
-export const CopyIcon = icon(Copy);
+export const CopyIcon = icon(Copy)
 /** A branch, for git branches. */
-export const BranchIcon = icon(GitBranch);
+export const BranchIcon = icon(GitBranch)
 /** Two columns of dots, for dragging. */
-export const GripIcon = icon(GripVertical);
+export const GripIcon = icon(GripVertical)
 /** A filled right-pointing triangle, for running. */
-export const PlayIcon = icon(Play, { fill: "currentColor" });
+export const PlayIcon = icon(Play, { fill: 'currentColor' })
 /** A terminal prompt, for shells. */
-export const TerminalIcon = icon(SquareTerminal);
+export const TerminalIcon = icon(SquareTerminal)
 /** Three dots in a row, for a menu. */
-export const DotsIcon = icon(Ellipsis);
+export const DotsIcon = icon(Ellipsis)
 /** A puzzle piece, for plugins. */
-export const PuzzleIcon = icon(Puzzle);
+export const PuzzleIcon = icon(Puzzle)
 /** A gauge, for the limits screen. */
-export const GaugeIcon = icon(Gauge);
+export const GaugeIcon = icon(Gauge)
 /** A circular arrow, for refreshing. */
-export const RefreshIcon = icon(RefreshCw);
+export const RefreshIcon = icon(RefreshCw)
 /** A right arrow, for "becomes". */
-export const ArrowRightIcon = icon(ArrowRight);
+export const ArrowRightIcon = icon(ArrowRight)
 /** A padlock, for encryption. */
-export const LockIcon = icon(Lock);
+export const LockIcon = icon(Lock)
 /** A laptop, for devices. */
-export const DeviceIcon = icon(Laptop);
+export const DeviceIcon = icon(Laptop)
 /** An arrow leaving a box, for opening in another app. */
-export const OpenIcon = icon(SquareArrowOutUpRight);
+export const OpenIcon = icon(SquareArrowOutUpRight)
 /** A paperclip, for attaching files. */
-export const ClipIcon = icon(Paperclip);
+export const ClipIcon = icon(Paperclip)
 /** A page, for an attached file. */
-export const FileIcon = icon(File);
+export const FileIcon = icon(File)
 /** Angle brackets, for a changed code file. */
-export const CodeIcon = icon(Code);
+export const CodeIcon = icon(Code)

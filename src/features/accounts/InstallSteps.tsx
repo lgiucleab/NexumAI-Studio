@@ -3,14 +3,14 @@
  * works without admin rights (no curl, no Node 20, or a global npm folder
  * that needs admin). Commands come from the backend's compiled-in table.
  */
-import { Button } from "@/components/ui/button";
-import { useTranslation } from "react-i18next";
-import type { ClientCheck } from "../../lib/api";
-import { isWindows } from "../../lib/platform";
+import { Button } from '@/components/ui/button'
+import { useTranslation } from 'react-i18next'
+import type { ClientCheck } from '../../lib/api'
+import { isWindows } from '../../lib/platform'
 
 /** A command with a copy button. */
 function Command({ text }: { text: string }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation()
   return (
     <div className="mt-1 flex items-center gap-2">
       <code className="flex-1 rounded-[7px] border border-input bg-code px-2.5 py-1.5 font-mono text-[12.5px] break-all text-foreground">
@@ -21,51 +21,55 @@ function Command({ text }: { text: string }) {
         variant="ghost"
         onClick={() => void navigator.clipboard.writeText(text)}
       >
-        {t("setup.copy")}
+        {t('setup.copy')}
       </Button>
     </div>
-  );
+  )
 }
 
 /** The numbered steps for `check`; the last one re-checks through `onCheckAgain`. */
 export function InstallSteps({
   check,
-  onCheckAgain,
+  onCheckAgain
 }: {
-  check: ClientCheck;
-  onCheckAgain: () => void;
+  check: ClientCheck
+  onCheckAgain: () => void
 }) {
-  const { t } = useTranslation();
-  const script = check.commands.find((c) => !c.startsWith("npm "));
-  const npm = check.commands.find((c) => c.startsWith("npm "));
-  const steps: React.ReactNode[] = [];
+  const { t } = useTranslation()
+  const script = check.commands.find((c) => !c.startsWith('npm '))
+  const npm = check.commands.find((c) => c.startsWith('npm '))
+  const steps: React.ReactNode[] = []
   if (script) {
     // A vendor script needs no Node; it is the first choice wherever it exists.
     steps.push(
       <>
-        {t("setup.step.run")}
+        {t('setup.step.run')}
         <Command text={script} />
-      </>,
-    );
+      </>
+    )
   } else if (npm) {
-    if (check.node === "missing" || check.node === "old") {steps.push(t("setup.step.node"));}
-    if (check.node === "not-writable") {
-      if (isWindows) {steps.push(t("setup.step.reinstallNode"));}
-      else
-        {steps.push(
+    if (check.node === 'missing' || check.node === 'old') {
+      steps.push(t('setup.step.node'))
+    }
+    if (check.node === 'not-writable') {
+      if (isWindows) {
+        steps.push(t('setup.step.reinstallNode'))
+      } else {
+        steps.push(
           <>
-            {t("setup.step.prefix")}
+            {t('setup.step.prefix')}
             <Command text="npm config set prefix ~/.npm-global" />
-            <span className="mt-1 block">{t("setup.step.path")}</span>
-          </>,
-        );}
+            <span className="mt-1 block">{t('setup.step.path')}</span>
+          </>
+        )
+      }
     }
     steps.push(
       <>
-        {t("setup.step.run")}
+        {t('setup.step.run')}
         <Command text={npm} />
-      </>,
-    );
+      </>
+    )
   }
   return (
     <ol className="mt-2 flex list-decimal flex-col gap-2 pl-5 text-[13px]">
@@ -74,9 +78,9 @@ export function InstallSteps({
       ))}
       <li>
         <Button type="button" variant="ghost" onClick={onCheckAgain}>
-          {t("setup.checkAgain")}
+          {t('setup.checkAgain')}
         </Button>
       </li>
     </ol>
-  );
+  )
 }

@@ -5,97 +5,103 @@
  * to it with that model), "Effort ›", "More models ›" (older models) and
  * "Switch account ›" (the account switch pane).
  */
-import { ChevronRight } from "lucide-react";
-import { useState, type ReactNode } from "react";
-import { useTranslation } from "react-i18next";
-import { EffortSlider } from "../../components/ui/effort-slider";
-import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui/popover";
-import { AccountListBox } from "../accounts/AccountListBox";
-import { cn } from "../../lib/cn";
-import type { EffortStops } from "./effort";
-import { displayModel } from "./modelName";
-import { MODELS } from "./models";
-import { CLIENT_ORDER, type SwitchTarget } from "./switchTargets";
-import { ClientBadge } from "../../components/ClientBadge";
-import type { ClientKind } from "../../lib/api";
+import { ChevronRight } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { EffortSlider } from '../../components/ui/effort-slider'
+import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover'
+import { AccountListBox } from '../accounts/AccountListBox'
+import { cn } from '../../lib/cn'
+import type { EffortStops } from './effort'
+import { displayModel } from './modelName'
+import { MODELS } from './models'
+import { CLIENT_ORDER, type SwitchTarget } from './switchTargets'
+import { ClientBadge } from '../../components/ClientBadge'
+import type { ClientKind } from '../../lib/api'
 
 /** Props for the model menu. */
 export type ModelMenuProps = {
   /** The button's content: the model name and effort level. */
-  label: ReactNode;
+  label: ReactNode
   /** Greys the button (a hand-off is being written). */
-  disabled?: boolean;
+  disabled?: boolean
   /** The AI this chat runs on. */
-  client: ClientKind;
+  client: ClientKind
   /** Its newest models; null = the CLI's default. */
-  models: (string | null)[];
+  models: (string | null)[]
   /** Its older models, under "More models". */
-  more?: string[];
-  model: string | null;
-  onModel: (m: string | null) => void;
+  more?: string[]
+  model: string | null
+  onModel: (m: string | null) => void
   /** The effort slider's stops; null hides the Effort row. */
-  stops: EffortStops | null;
+  stops: EffortStops | null
   /** The provider's colour for the slider's top-level glow. */
-  accent?: string;
+  accent?: string
   /** The effort stop shown. */
-  effort: string;
+  effort: string
   /** While dragging: the stop under the pointer. */
-  onEffortInput: (id: string) => void;
+  onEffortInput: (id: string) => void
   /** A stop is committed. */
-  onEffortCommit: (id: string) => void;
-  targets: SwitchTarget[];
+  onEffortCommit: (id: string) => void
+  targets: SwitchTarget[]
   /** Hands the chat to an account, with a model if one was picked; absent = not now (mid-reply). */
-  onSwitch?: (accountId: string, model?: string | null) => void;
-};
+  onSwitch?: (accountId: string, model?: string | null) => void
+}
 
 /** The mark beside the model in use. */
-const CHECK = "✓";
+const CHECK = '✓'
 
 /** One menu row's look. */
 const row =
-  "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13.5px] outline-none hover:bg-default focus-visible:bg-default aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-transparent";
+  'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13.5px] outline-none hover:bg-default focus-visible:bg-default aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-transparent'
 
 /** The model button and its menu. */
 export function ModelMenu(p: ModelMenuProps) {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const [pane, setPane] = useState<"effort" | "more" | "switch" | null>(null);
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const [pane, setPane] = useState<'effort' | 'more' | 'switch' | null>(null)
   // The chip sits at the composer's right edge: panes open to its left, or above on narrow windows.
-  const narrow = window.innerWidth < 640;
-  const paneAt = narrow ? "bottom-full right-0 mb-1.5" : "right-full bottom-0 mr-1.5";
+  const narrow = window.innerWidth < 640
+  const paneAt = narrow ? 'bottom-full right-0 mb-1.5' : 'right-full bottom-0 mr-1.5'
 
   /** Opens or closes the menu; a closed menu forgets its open pane. */
   const show = (on: boolean) => {
-    setOpen(on);
-    if (!on) {setPane(null);}
-  };
+    setOpen(on)
+    if (!on) {
+      setPane(null)
+    }
+  }
   /** Picks a model and closes the menu. */
   const pick = (m: string | null) => {
-    p.onModel(m);
-    show(false);
-  };
+    p.onModel(m)
+    show(false)
+  }
   /** Hands the chat to `target`'s account with model `m`, if it can take it now. */
   const handTo = (target: SwitchTarget, m: string | null) => {
-    if (target.state !== "ok" || !p.onSwitch) {return;}
-    p.onSwitch(target.account.id, m);
-    show(false);
-  };
+    if (target.state !== 'ok' || !p.onSwitch) {
+      return
+    }
+    p.onSwitch(target.account.id, m)
+    show(false)
+  }
   // Each other AI with an account: its first usable account, and its newest (and older) models.
   const others = CLIENT_ORDER.filter((c) => c !== p.client).flatMap((client) => {
-    const ts = p.targets.filter((x) => x.account.client === client);
-    if (ts.length === 0) {return [];}
-    const target = ts.find((x) => x.state === "ok") ?? ts[0];
+    const ts = p.targets.filter((x) => x.account.client === client)
+    if (ts.length === 0) {
+      return []
+    }
+    const target = ts.find((x) => x.state === 'ok') ?? ts[0]
     // OpenCode lists its models only once it runs, so its default is offered.
-    const main = client === "open_code" ? [null] : MODELS[client].main.map((m) => m.id);
-    const more = client === "open_code" ? [] : MODELS[client].more.map((m) => m.id);
-    return [{ client, target, main, more }];
-  });
+    const main = client === 'open_code' ? [null] : MODELS[client].main.map((m) => m.id)
+    const more = client === 'open_code' ? [] : MODELS[client].more.map((m) => m.id)
+    return [{ client, target, main, more }]
+  })
   /** One other AI's model row: labelled "AI · model", greyed when it can't take the chat now. */
   const otherRow = (o: (typeof others)[number], m: string | null) => {
-    const off = o.target.state !== "ok" || !p.onSwitch;
+    const off = o.target.state !== 'ok' || !p.onSwitch
     return (
       <button
-        key={`${o.client}:${m ?? ""}`}
+        key={`${o.client}:${m ?? ''}`}
         type="button"
         role="menuitem"
         aria-label={`${t(`clients.${o.client}`)} · ${displayModel(m)}`}
@@ -106,8 +112,8 @@ export function ModelMenu(p: ModelMenuProps) {
       >
         {displayModel(m)}
       </button>
-    );
-  };
+    )
+  }
   /** An AI's heading inside the menu, with "Chat coming soon" when it has no chat yet. */
   const heading = (o: (typeof others)[number]) => (
     <div
@@ -116,11 +122,11 @@ export function ModelMenu(p: ModelMenuProps) {
     >
       <ClientBadge client={o.client} size={13} />
       {t(`clients.${o.client}`)}
-      {o.target.state === "soon" && (
-        <span className="ml-auto text-[11.5px] text-faint">{t("chat.chatSoon")}</span>
+      {o.target.state === 'soon' && (
+        <span className="ml-auto text-[11.5px] text-faint">{t('chat.chatSoon')}</span>
       )}
     </div>
-  );
+  )
 
   return (
     <Popover open={open} onOpenChange={show}>
@@ -129,8 +135,8 @@ export function ModelMenu(p: ModelMenuProps) {
           type="button"
           disabled={p.disabled}
           className={cn(
-            "flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[12.5px] whitespace-nowrap hover:bg-default disabled:opacity-50",
-            open && "bg-default",
+            'flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[12.5px] whitespace-nowrap hover:bg-default disabled:opacity-50',
+            open && 'bg-default'
           )}
         >
           {p.label}
@@ -141,20 +147,20 @@ export function ModelMenu(p: ModelMenuProps) {
         align="end"
         className="w-60 p-1"
         onKeyDown={(e) => {
-          const i = Number(e.key) - 1;
+          const i = Number(e.key) - 1
           if (/^[1-9]$/.test(e.key) && i < p.models.length) {
-            e.preventDefault();
-            pick(p.models[i]);
+            e.preventDefault()
+            pick(p.models[i])
           }
         }}
       >
-        <div role="menu" aria-label={t("chat.options.model")} className="relative">
+        <div role="menu" aria-label={t('chat.options.model')} className="relative">
           {/* Only the model rows scroll: the side panes open outside the menu box and a
               scrolling ancestor would clip them. */}
           <div className="max-h-[55vh] overflow-y-auto">
             {p.models.map((m, i) => (
               <button
-                key={m ?? ""}
+                key={m ?? ''}
                 type="button"
                 role="menuitem"
                 aria-keyshortcuts={i < 9 ? String(i + 1) : undefined}
@@ -164,7 +170,7 @@ export function ModelMenu(p: ModelMenuProps) {
               >
                 {displayModel(m)}
                 <span aria-hidden="true" className="ml-auto text-[12px] text-faint">
-                  {m === p.model ? CHECK : i < 9 ? i + 1 : ""}
+                  {m === p.model ? CHECK : i < 9 ? i + 1 : ''}
                 </span>
               </button>
             ))}
@@ -182,12 +188,12 @@ export function ModelMenu(p: ModelMenuProps) {
               type="button"
               role="menuitem"
               aria-haspopup="true"
-              aria-expanded={pane === "effort"}
-              onMouseEnter={() => setPane("effort")}
-              onClick={() => setPane("effort")}
-              className={cn(row, pane === "effort" && "bg-default")}
+              aria-expanded={pane === 'effort'}
+              onMouseEnter={() => setPane('effort')}
+              onClick={() => setPane('effort')}
+              className={cn(row, pane === 'effort' && 'bg-default')}
             >
-              {t("chat.options.effort")}
+              {t('chat.options.effort')}
               <span className="ml-auto text-muted">{t(`effort.levels.${p.effort}`)}</span>
               <ChevronRight aria-hidden="true" className="size-3.5 text-muted" />
             </button>
@@ -197,12 +203,12 @@ export function ModelMenu(p: ModelMenuProps) {
               type="button"
               role="menuitem"
               aria-haspopup="true"
-              aria-expanded={pane === "more"}
-              onMouseEnter={() => setPane("more")}
-              onClick={() => setPane("more")}
-              className={cn(row, pane === "more" && "bg-default")}
+              aria-expanded={pane === 'more'}
+              onMouseEnter={() => setPane('more')}
+              onClick={() => setPane('more')}
+              className={cn(row, pane === 'more' && 'bg-default')}
             >
-              {t("chat.moreModels")}
+              {t('chat.moreModels')}
               <ChevronRight aria-hidden="true" className="ml-auto size-3.5 text-muted" />
             </button>
           )}
@@ -210,19 +216,19 @@ export function ModelMenu(p: ModelMenuProps) {
             type="button"
             role="menuitem"
             aria-haspopup="true"
-            aria-expanded={pane === "switch"}
-            onMouseEnter={() => setPane("switch")}
-            onClick={() => setPane("switch")}
-            className={cn(row, pane === "switch" && "bg-default")}
+            aria-expanded={pane === 'switch'}
+            onMouseEnter={() => setPane('switch')}
+            onClick={() => setPane('switch')}
+            className={cn(row, pane === 'switch' && 'bg-default')}
           >
-            {t("chat.switchAccount")}
+            {t('chat.switchAccount')}
             <ChevronRight aria-hidden="true" className="ml-auto size-3.5 text-muted" />
           </button>
-          {pane === "more" && (
+          {pane === 'more' && (
             <div
               className={cn(
-                "absolute flex max-h-[60vh] w-[240px] flex-col gap-px overflow-y-auto rounded-xl border border-input bg-overlay p-1.5 text-[13.5px] text-overlay-foreground shadow-md",
-                paneAt,
+                'absolute flex max-h-[60vh] w-[240px] flex-col gap-px overflow-y-auto rounded-xl border border-input bg-overlay p-1.5 text-[13.5px] text-overlay-foreground shadow-md',
+                paneAt
               )}
             >
               {p.more?.map((m) => (
@@ -251,8 +257,8 @@ export function ModelMenu(p: ModelMenuProps) {
                 ))}
             </div>
           )}
-          {pane === "effort" && p.stops && (
-            <div className={cn("absolute", paneAt)}>
+          {pane === 'effort' && p.stops && (
+            <div className={cn('absolute', paneAt)}>
               <EffortSlider
                 accent={p.accent}
                 levels={p.stops.ids.map((id) => ({ id, label: t(`effort.levels.${id}`) }))}
@@ -263,15 +269,15 @@ export function ModelMenu(p: ModelMenuProps) {
               />
             </div>
           )}
-          {pane === "switch" && (
+          {pane === 'switch' && (
             <SwitchPane
               className={paneAt}
               targets={p.targets}
               onSwitch={
                 p.onSwitch &&
                 ((id) => {
-                  p.onSwitch?.(id);
-                  show(false);
+                  p.onSwitch?.(id)
+                  show(false)
                 })
               }
             />
@@ -279,26 +285,26 @@ export function ModelMenu(p: ModelMenuProps) {
         </div>
       </PopoverContent>
     </Popover>
-  );
+  )
 }
 
 /** "Switch account or provider": one group per provider, then the hint. */
 function SwitchPane(p: {
-  className: string;
-  targets: SwitchTarget[];
-  onSwitch?: (accountId: string) => void;
+  className: string
+  targets: SwitchTarget[]
+  onSwitch?: (accountId: string) => void
 }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation()
   return (
     <div
       className={cn(
-        "absolute flex w-[260px] flex-col gap-px rounded-xl border border-input bg-overlay p-1.5 text-[13.5px] text-overlay-foreground shadow-md",
-        p.className,
+        'absolute flex w-[260px] flex-col gap-px rounded-xl border border-input bg-overlay p-1.5 text-[13.5px] text-overlay-foreground shadow-md',
+        p.className
       )}
     >
-      <div className="px-2 py-1 text-muted">{t("chat.switchTitle")}</div>
+      <div className="px-2 py-1 text-muted">{t('chat.switchTitle')}</div>
       <AccountListBox targets={p.targets} onSelect={p.onSwitch} />
-      <p className="px-2 pt-1.5 pb-1 text-[12px] text-faint">{t("chat.switchHint")}</p>
+      <p className="px-2 pt-1.5 pb-1 text-[12px] text-faint">{t('chat.switchHint')}</p>
     </div>
-  );
+  )
 }

@@ -32,7 +32,13 @@ process-wrap = { version = "11.0.0", features = ["tokio1"] }
 rusqlite = { version = "0.43.0", features = ["bundled-sqlcipher-vendored-openssl"] }
 hex = "0.4.3"
 getrandom = "0.4.3"
-keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust", "vendored"] }
+keyring = { version = "3", features = [
+  "apple-native",
+  "windows-native",
+  "sync-secret-service",
+  "crypto-rust",
+  "vendored"
+] }
 tauri-plugin-dialog = "2"
 qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 # Named directly only to pick its crypto provider at start-up (see `lib.rs`).
@@ -51,7 +57,6 @@ tauri-plugin-notification = "2"
 # In-app updates from GitHub Releases, and the relaunch after installing one.
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
-
 
 # Smaller, faster release binaries (https://tauri.app/concept/size/).
 # Dev builds: file:line in backtraces is enough, and dependencies need no debug

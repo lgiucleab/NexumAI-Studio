@@ -3,38 +3,38 @@
  *
  * Copied from LumeSec Elements (https://elements.lumesec.ai), MIT licence, Copyright (c) 2026 LumeSec Technologies GmbH.
  */
-import * as React from "react";
+import * as React from 'react'
 
-import { prefersReducedMotion } from "@/lib/lumesec/motion";
-import { cn } from "@/lib/utils";
+import { prefersReducedMotion } from '@/lib/lumesec/motion'
+import { cn } from '@/lib/utils'
 
 /** Timing shared by every rolling label, with a small overshoot. */
-export const ROLL_TIMING = { duration: 380, easing: "cubic-bezier(.3,1.3,.5,1)" } as const;
+export const ROLL_TIMING = { duration: 380, easing: 'cubic-bezier(.3,1.3,.5,1)' } as const
 
 /** Masks the top and bottom 5px so the rotating text fades at the edges instead of clipping. */
 const EDGE_MASK =
-  "linear-gradient(to bottom, transparent 0, #000 5px, #000 calc(100% - 5px), transparent 100%)";
+  'linear-gradient(to bottom, transparent 0, #000 5px, #000 calc(100% - 5px), transparent 100%)'
 
 type RollItem = {
-  key: number;
-  text: string;
-  direction: number;
+  key: number
+  text: string
+  direction: number
 }
 
 /** Props of {@link RollText}: the text and its roll, plus any `<span>` attribute except children. */
 export type RollTextProps = {
   /** The text to show. Changing it rolls the old text out and the new text in. */
-  text: string;
+  text: string
   /** 1 rolls upward (forward), -1 downward (back). */
-  direction?: number;
+  direction?: number
   /** Set to false to swap the text without animating. */
-  animate?: boolean;
+  animate?: boolean
   /**
    * Other texts this label can show. The slot reserves the width of the widest one, so a button whose
    * label changes never changes size.
    */
-  reserve?: readonly string[];
-} & Omit<React.ComponentProps<"span">, "children">
+  reserve?: readonly string[]
+} & Omit<React.ComponentProps<'span'>, 'children'>
 
 /**
  * A label that rolls between values. Outgoing text is hidden from assistive technology, so screen readers
@@ -51,65 +51,67 @@ export function RollText({
 }: RollTextProps) {
   const [state, setState] = React.useState<{ text: string; items: RollItem[] }>(() => ({
     text,
-    items: [{ key: 0, text, direction }],
-  }));
-  const nodes = React.useRef(new Map<number, HTMLSpanElement>());
+    items: [{ key: 0, text, direction }]
+  }))
+  const nodes = React.useRef(new Map<number, HTMLSpanElement>())
 
   // Derive the item list during render, so the new text is in the first paint after the change.
   if (state.text !== text) {
-    const key = state.items.at(-1)!.key + 1;
+    const key = state.items.at(-1)!.key + 1
     // keep at most two outgoing labels when the text changes faster than the animation
-    setState({ text, items: [...state.items.slice(-2), { key, text, direction }] });
+    setState({ text, items: [...state.items.slice(-2), { key, text, direction }] })
   }
 
-  const current = state.items.at(-1)!; // never empty: it starts with the first text
-  const previous = state.items.length > 1 ? state.items.at(-2)! : null;
+  const current = state.items.at(-1)! // never empty: it starts with the first text
+  const previous = state.items.length > 1 ? state.items.at(-2)! : null
 
   React.useLayoutEffect(() => {
-    if (!previous) {return;}
-    const incoming = nodes.current.get(current.key);
-    const outgoing = nodes.current.get(previous.key);
+    if (!previous) {
+      return
+    }
+    const incoming = nodes.current.get(current.key)
+    const outgoing = nodes.current.get(previous.key)
     const dropOutgoing = () =>
       setState((value) => ({
         ...value,
-        items: value.items.filter((item) => item.key !== previous.key),
-      }));
+        items: value.items.filter((item) => item.key !== previous.key)
+      }))
     if (
       !animate ||
       prefersReducedMotion() ||
       !incoming ||
       !outgoing ||
-      typeof incoming.animate !== "function"
+      typeof incoming.animate !== 'function'
     ) {
-      setState((value) => ({ ...value, items: value.items.slice(-1) }));
-      return;
+      setState((value) => ({ ...value, items: value.items.slice(-1) }))
+      return
     }
-    const sign = current.direction < 0 ? -1 : 1;
+    const sign = current.direction < 0 ? -1 : 1
     const exit = outgoing.animate(
       [
-        { opacity: 1, transform: "rotateX(0deg)" },
+        { opacity: 1, transform: 'rotateX(0deg)' },
         { opacity: 0.35, offset: 0.45 },
-        { opacity: 0, transform: `rotateX(${sign * 88}deg)` },
+        { opacity: 0, transform: `rotateX(${sign * 88}deg)` }
       ],
-      { ...ROLL_TIMING, fill: "forwards" },
-    );
-    exit.onfinish = dropOutgoing;
+      { ...ROLL_TIMING, fill: 'forwards' }
+    )
+    exit.onfinish = dropOutgoing
     incoming.animate(
       [
         { opacity: 0, transform: `rotateX(${-sign * 88}deg)` },
         { opacity: 1, offset: 0.55 },
-        { opacity: 1, transform: "rotateX(0deg)" },
+        { opacity: 1, transform: 'rotateX(0deg)' }
       ],
-      ROLL_TIMING,
-    );
+      ROLL_TIMING
+    )
     // the effect is keyed on the item pair; animations finish on their own
-  }, [current.key, current.direction, previous, animate]);
+  }, [current.key, current.direction, previous, animate])
 
   return (
     <span
       className={cn(
-        "-my-[5px] inline-grid justify-items-start py-[5px] [perspective:180px]",
-        className,
+        '-my-[5px] inline-grid justify-items-start py-[5px] [perspective:180px]',
+        className
       )}
       style={{ maskImage: EDGE_MASK, WebkitMaskImage: EDGE_MASK, ...style }}
       {...props}
@@ -128,8 +130,11 @@ export function RollText({
         <span
           key={item.key}
           ref={(node) => {
-            if (node) {nodes.current.set(item.key, node);}
-            else {nodes.current.delete(item.key);}
+            if (node) {
+              nodes.current.set(item.key, node)
+            } else {
+              nodes.current.delete(item.key)
+            }
           }}
           aria-hidden={item.key === current.key ? undefined : true}
           className="col-start-1 row-start-1 [transform-origin:50%_50%_-10px] whitespace-nowrap [backface-visibility:hidden]"
@@ -138,5 +143,5 @@ export function RollText({
         </span>
       ))}
     </span>
-  );
+  )
 }

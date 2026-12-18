@@ -4,31 +4,31 @@
  * traffic lights and drags the window. At wider sizes the sidebar's top row
  * does both jobs.
  */
-import { MenuIcon } from "lucide-react";
-import { useTranslation } from "react-i18next";
-import { cn } from "../../lib/cn";
-import { isMac } from "../../lib/platform";
+import { MenuIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { cn } from '../../lib/cn'
+import { isMac } from '../../lib/platform'
 
 /** The draggable strip with the drawer's menu button and the app name. */
 export function Titlebar({ onMenu }: { onMenu: () => void }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation()
   return (
     <header
       data-tauri-drag-region
       className={cn(
-        "flex h-10 flex-none items-center gap-2 border-b border-border text-muted",
-        isMac ? "pl-[86px]" : "pr-[var(--wc)] pl-3",
+        'flex h-10 flex-none items-center gap-2 border-b border-border text-muted',
+        isMac ? 'pl-[86px]' : 'pr-[var(--wc)] pl-3'
       )}
     >
       <button
         type="button"
-        aria-label={t("shell.menu")}
+        aria-label={t('shell.menu')}
         onClick={onMenu}
         className="grid h-7 w-7 place-items-center rounded-md hover:bg-default hover:text-foreground"
       >
         <MenuIcon aria-hidden size={16} />
       </button>
-      <span data-tauri-drag-region>{t("app.title")}</span>
+      <span data-tauri-drag-region>{t('app.title')}</span>
     </header>
-  );
+  )
 }

@@ -4,41 +4,43 @@
  * screen; a request the server changed (commitment mismatch) can only be
  * rejected.
  */
-import { Button } from "@/components/ui/button";
-import { useTranslation } from "react-i18next";
-import { Dialog, DialogContent, DialogTitle } from "../../components/ui/dialog";
-import { useSync } from "../../stores/sync";
-import { footer, formatCode } from "./ui";
+import { Button } from '@/components/ui/button'
+import { useTranslation } from 'react-i18next'
+import { Dialog, DialogContent, DialogTitle } from '../../components/ui/dialog'
+import { useSync } from '../../stores/sync'
+import { footer, formatCode } from './ui'
 
 /** The approve dialog for the first pending request, if any. */
 export function ApproveDevice() {
-  const { t } = useTranslation();
-  const request = useSync((s) => s.pending[0]);
-  const approve = useSync((s) => s.approve);
-  const reject = useSync((s) => s.reject);
-  const busy = useSync((s) => s.busy);
-  if (!request) {return null;}
+  const { t } = useTranslation()
+  const request = useSync((s) => s.pending[0])
+  const approve = useSync((s) => s.approve)
+  const reject = useSync((s) => s.reject)
+  const busy = useSync((s) => s.busy)
+  if (!request) {
+    return null
+  }
   return (
     // Closing without a choice leaves the request pending; it reopens on the next poll.
     <Dialog open onOpenChange={() => {}}>
       <DialogContent className="w-[520px]">
-        <DialogTitle className="text-[16px]">{t("sync.approveTitle")}</DialogTitle>
+        <DialogTitle className="text-[16px]">{t('sync.approveTitle')}</DialogTitle>
         {request.tampered ? (
           <p className="rounded-[10px] border border-red/30 bg-red/10 px-3 py-2.5 text-[13px] text-red">
-            {t("sync.tampered")}
+            {t('sync.tampered')}
           </p>
         ) : request.code ? (
           <>
-            <p className="text-muted">{t("sync.approveBody")}</p>
+            <p className="text-muted">{t('sync.approveBody')}</p>
             <p className="py-2.5 text-center font-mono text-[30px] tracking-[0.18em]">
               {formatCode(request.code)}
             </p>
             <p className="rounded-[10px] border border-red/30 bg-red/10 px-3 py-2.5 text-[13px] text-red">
-              {t("sync.approveWarn")}
+              {t('sync.approveWarn')}
             </p>
           </>
         ) : (
-          <p className="text-muted">{t("sync.waitingCode")}</p>
+          <p className="text-muted">{t('sync.waitingCode')}</p>
         )}
         <div className={footer}>
           <Button
@@ -47,7 +49,7 @@ export function ApproveDevice() {
             disabled={busy}
             onClick={() => void reject(request.id)}
           >
-            {t("sync.reject")}
+            {t('sync.reject')}
           </Button>
           {request.code && !request.tampered && (
             <Button
@@ -56,11 +58,11 @@ export function ApproveDevice() {
               disabled={busy}
               onClick={() => void approve(request.id)}
             >
-              {t("sync.approve")}
+              {t('sync.approve')}
             </Button>
           )}
         </div>
       </DialogContent>
     </Dialog>
-  );
+  )
 }

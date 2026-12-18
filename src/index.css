@@ -4,14 +4,14 @@
  * Signal Teal accent (NexumAI's brand colour); the few app-only tokens below (faint, input, primary, attention…) build on them.
  * Contract: DESIGN.md. Mockup: the HeroUI restyle preview (December 2026).
  */
-@import "tailwindcss";
-@import "tw-animate-css";
-@import "@heroui/styles";
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@heroui/styles';
 
 /* HeroUI's tokens, dark (the default): Claude desktop's own colours (main #191919, sidebar
    #272625, message box #303030). Unlayered, so they win over HeroUI's own theme. */
 :root,
-:root[data-theme="dark"] {
+:root[data-theme='dark'] {
   color-scheme: dark;
   --background: #191919;
   --background-secondary: #272625;
@@ -47,7 +47,7 @@
 }
 
 /* The light theme (picked in Settings). */
-:root[data-theme="light"] {
+:root[data-theme='light'] {
   color-scheme: light;
   --background: #faf9f5;
   --background-secondary: #f5f4ed;
@@ -106,8 +106,8 @@
   /* Cautions (plugins that add hooks). */
   --color-caution: var(--caution);
   /* Instrument Sans: a free font close to Anthropic Sans (Claude's own, not licensable). */
-  --font-sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 /* Values behind the app-only tokens. */
@@ -127,7 +127,7 @@
   --warn-text: #f0d3a0;
   --caution: #e0b05a;
 }
-:root[data-theme="light"] {
+:root[data-theme='light'] {
   --primary-soft: rgba(20, 20, 19, 0.06);
   --attention-soft: rgba(11, 116, 113, 0.1);
   --attention-text: #0a6b68;
@@ -219,9 +219,9 @@ body {
 :where(
   button,
   a[href],
-  [role="button"],
-  [role="tab"],
-  [tabindex]:not([tabindex="-1"])
+  [role='button'],
+  [role='tab'],
+  [tabindex]:not([tabindex='-1'])
 ):focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
@@ -266,7 +266,7 @@ body {
   font-style: var(--shiki-dark-font-style);
   font-weight: var(--shiki-dark-font-weight);
 }
-:root[data-theme="light"] .shiki-token {
+:root[data-theme='light'] .shiki-token {
   color: var(--shiki-light);
   font-style: var(--shiki-light-font-style);
   font-weight: var(--shiki-light-font-weight);

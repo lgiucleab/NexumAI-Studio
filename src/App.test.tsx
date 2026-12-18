@@ -2,34 +2,34 @@
  * Tests for the root component: the sign-in gate, and switching between the
  * work grid and the plugins screen.
  */
-import { act, render, screen } from "@testing-library/react";
-import { beforeEach, expect, test, vi } from "vitest";
-import type { SyncStatus } from "./lib/api";
-import "./i18n";
+import { act, render, screen } from '@testing-library/react'
+import { beforeEach, expect, test, vi } from 'vitest'
+import type { SyncStatus } from './lib/api'
+import './i18n'
 
 // The work grid, sidebar and git panel talk to the backend; stand-ins keep this test on the switch.
-vi.mock("./features/panes/PaneGrid", () => ({ PaneGrid: () => <div data-testid="grid-stub" /> }));
-vi.mock("./features/sidebar/Sidebar", () => ({ Sidebar: () => null }));
-vi.mock("./features/changes/RightPanel", () => ({
+vi.mock('./features/panes/PaneGrid', () => ({ PaneGrid: () => <div data-testid="grid-stub" /> }))
+vi.mock('./features/sidebar/Sidebar', () => ({ Sidebar: () => null }))
+vi.mock('./features/changes/RightPanel', () => ({
   RightPanel: () => null,
-  PanelToggle: () => null,
-}));
-vi.mock("./features/changes/useGitRefresh", () => ({ useGitRefresh: () => {} }));
+  PanelToggle: () => null
+}))
+vi.mock('./features/changes/useGitRefresh', () => ({ useGitRefresh: () => {} }))
 // No Tauri runtime in the test DOM: the sync store subscribes to backend events on mount.
-vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => {} }));
+vi.mock('@tauri-apps/api/event', () => ({ listen: async () => () => {} }))
 // The sync commands the gate's store calls; the rest of the API stays real.
 const api = vi.hoisted(() => ({
   syncStatus: vi.fn(),
   syncSignOut: vi.fn(async () => undefined),
-  profileGet: vi.fn(async () => null),
-}));
-vi.mock("./lib/api", async (real) => ({ ...(await real<object>()), ...api }));
+  profileGet: vi.fn(async () => null)
+}))
+vi.mock('./lib/api', async (real) => ({ ...(await real<object>()), ...api }))
 
-const { useApp, initialState } = await import("./stores/app");
-const { useMarket, initialMarket } = await import("./stores/market");
-const { useSync, initialSync } = await import("./stores/sync");
-const { useSettings } = await import("./stores/settings");
-const { default: App } = await import("./App");
+const { useApp, initialState } = await import('./stores/app')
+const { useMarket, initialMarket } = await import('./stores/market')
+const { useSync, initialSync } = await import('./stores/sync')
+const { useSettings } = await import('./stores/settings')
+const { default: App } = await import('./App')
 
 /** A configured build's status. */
 const status = (signedIn: boolean): SyncStatus => ({
@@ -39,72 +39,72 @@ const status = (signedIn: boolean): SyncStatus => ({
   enabled: signedIn,
   deviceReady: signedIn,
   accountHasData: null,
-  syncUrl: "https://sync.example.dev",
-});
+  syncUrl: 'https://sync.example.dev'
+})
 
 beforeEach(() => {
-  vi.clearAllMocks();
-  useApp.setState({ ...initialState, ready: "ok", load: async () => {} });
-  useMarket.setState({ ...initialMarket, load: async () => {}, loadMarketplaces: async () => {} });
+  vi.clearAllMocks()
+  useApp.setState({ ...initialState, ready: 'ok', load: async () => {} })
+  useMarket.setState({ ...initialMarket, load: async () => {}, loadMarketplaces: async () => {} })
   // Signed in by default; the engine events and polling stay off.
-  useSync.setState({ ...initialSync, status: status(true), checked: true, init: () => () => {} });
-});
+  useSync.setState({ ...initialSync, status: status(true), checked: true, init: () => () => {} })
+})
 
-test("gate shows the sign-in screen when signed out", () => {
-  useSync.setState({ status: status(false) });
-  render(<App />);
-  expect(screen.getByRole("heading", { level: 1, name: "Every agent, one place" })).toBeVisible();
-  expect(screen.queryByTestId("pane-grid")).toBeNull();
-});
+test('gate shows the sign-in screen when signed out', () => {
+  useSync.setState({ status: status(false) })
+  render(<App />)
+  expect(screen.getByRole('heading', { level: 1, name: 'Every agent, one place' })).toBeVisible()
+  expect(screen.queryByTestId('pane-grid')).toBeNull()
+})
 
-test("gate shows the app when signed in", () => {
-  render(<App />);
-  expect(screen.getByTestId("pane-grid")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Continue with GitHub" })).toBeNull();
-});
+test('gate shows the app when signed in', () => {
+  render(<App />)
+  expect(screen.getByTestId('pane-grid')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Continue with GitHub' })).toBeNull()
+})
 
 test("gate shows the app when sync isn't configured", () => {
-  useSync.setState({ status: { ...status(false), configured: false, syncUrl: null } });
-  render(<App />);
-  expect(screen.getByTestId("pane-grid")).toBeInTheDocument();
-});
+  useSync.setState({ status: { ...status(false), configured: false, syncUrl: null } })
+  render(<App />)
+  expect(screen.getByTestId('pane-grid')).toBeInTheDocument()
+})
 
-test("gate shows nothing until the status is known", () => {
-  useSync.setState({ status: null, checked: false });
-  const { container } = render(<App />);
-  expect(container).toBeEmptyDOMElement();
-});
+test('gate shows nothing until the status is known', () => {
+  useSync.setState({ status: null, checked: false })
+  const { container } = render(<App />)
+  expect(container).toBeEmptyDOMElement()
+})
 
-test("gate shows the app when the first status check fails", () => {
-  useSync.setState({ status: null, checked: true });
-  render(<App />);
-  expect(screen.getByTestId("pane-grid")).toBeInTheDocument();
-});
+test('gate shows the app when the first status check fails', () => {
+  useSync.setState({ status: null, checked: true })
+  render(<App />)
+  expect(screen.getByTestId('pane-grid')).toBeInTheDocument()
+})
 
-test("gate returns after sign-out", async () => {
-  render(<App />);
-  api.syncStatus.mockResolvedValue(status(false));
-  await act(() => useSync.getState().signOut());
-  expect(api.syncSignOut).toHaveBeenCalled();
-  expect(screen.getByRole("button", { name: "Continue with GitHub" })).toBeInTheDocument();
-});
+test('gate returns after sign-out', async () => {
+  render(<App />)
+  api.syncStatus.mockResolvedValue(status(false))
+  await act(() => useSync.getState().signOut())
+  expect(api.syncSignOut).toHaveBeenCalled()
+  expect(screen.getByRole('button', { name: 'Continue with GitHub' })).toBeInTheDocument()
+})
 
-test("account deleted elsewhere returns to the sign-in screen", async () => {
-  render(<App />);
+test('account deleted elsewhere returns to the sign-in screen', async () => {
+  render(<App />)
   // The engine reports the deletion; the backend has already forgotten the account.
   api.syncStatus
-    .mockRejectedValueOnce({ code: "sync.account_deleted", message: "" })
-    .mockResolvedValue(status(false));
-  await act(() => useSync.getState().refresh());
-  expect(screen.getByRole("button", { name: "Continue with GitHub" })).toBeInTheDocument();
-  expect(screen.getByRole("alert")).toHaveTextContent("Your NexumAI account was deleted.");
-  expect(api.syncSignOut).not.toHaveBeenCalled();
-});
+    .mockRejectedValueOnce({ code: 'sync.account_deleted', message: '' })
+    .mockResolvedValue(status(false))
+  await act(() => useSync.getState().refresh())
+  expect(screen.getByRole('button', { name: 'Continue with GitHub' })).toBeInTheDocument()
+  expect(screen.getByRole('alert')).toHaveTextContent('Your NexumAI account was deleted.')
+  expect(api.syncSignOut).not.toHaveBeenCalled()
+})
 
-test("Settings opens as a window over the pane grid, which stays shown", async () => {
-  render(<App />);
-  act(() => useSettings.getState().show("about"));
-  expect(await screen.findByRole("dialog", { name: "Settings" })).toBeInTheDocument();
-  expect(screen.getByTestId("pane-grid")).not.toHaveClass("hidden");
-  act(() => useSettings.getState().close());
-});
+test('Settings opens as a window over the pane grid, which stays shown', async () => {
+  render(<App />)
+  act(() => useSettings.getState().show('about'))
+  expect(await screen.findByRole('dialog', { name: 'Settings' })).toBeInTheDocument()
+  expect(screen.getByTestId('pane-grid')).not.toHaveClass('hidden')
+  act(() => useSettings.getState().close())
+})

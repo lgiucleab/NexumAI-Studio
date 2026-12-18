@@ -4,60 +4,60 @@
  * hash), the npm warning before an OpenCode install, or a CLI's official
  * install command (new-device setup).
  */
-import { useTranslation } from "react-i18next";
-import type { ShownCommand } from "../../lib/api";
+import { useTranslation } from 'react-i18next'
+import type { ShownCommand } from '../../lib/api'
 
 /** What the box asks about. */
 export type Consent =
-  | { kind: "command"; shown: ShownCommand; changed: boolean }
-  | { kind: "npm" }
-  | { kind: "install"; command: string };
+  | { kind: 'command'; shown: ShownCommand; changed: boolean }
+  | { kind: 'npm' }
+  | { kind: 'install'; command: string }
 
 /** The box; `onConfirm` runs the install, `onCancel` drops it. */
 export function ConsentDialog({
   consent,
   clientName,
   onConfirm,
-  onCancel,
+  onCancel
 }: {
-  consent: Consent;
-  clientName: string;
-  onConfirm: () => void;
-  onCancel: () => void;
+  consent: Consent
+  clientName: string
+  onConfirm: () => void
+  onCancel: () => void
 }) {
-  const { t } = useTranslation();
-  const command = consent.kind !== "npm";
+  const { t } = useTranslation()
+  const command = consent.kind !== 'npm'
   return (
     <div
       role="alertdialog"
-      aria-label={t(command ? "market.consentTitle" : "market.warnTitle")}
+      aria-label={t(command ? 'market.consentTitle' : 'market.warnTitle')}
       className="flex flex-col gap-2 rounded-[10px] border border-warn-line bg-warn-bg px-3 py-3 text-[13px]"
     >
-      <b>{t(command ? "market.consentTitle" : "market.warnTitle")}</b>
-      {consent.kind === "command" && consent.changed && (
-        <span className="text-warn-text">{t("errors.market.command_changed")}</span>
+      <b>{t(command ? 'market.consentTitle' : 'market.warnTitle')}</b>
+      {consent.kind === 'command' && consent.changed && (
+        <span className="text-warn-text">{t('errors.market.command_changed')}</span>
       )}
-      {consent.kind === "install" ? (
+      {consent.kind === 'install' ? (
         <>
-          <span>{t("market.consentInstall")}</span>
+          <span>{t('market.consentInstall')}</span>
           <code className="rounded-[7px] border border-input bg-code px-2.5 py-2 font-mono text-[12.5px] break-all text-foreground">
             {consent.command}
           </code>
         </>
-      ) : consent.kind === "command" ? (
+      ) : consent.kind === 'command' ? (
         <>
-          <span>{t("market.consentBody", { client: clientName })}</span>
+          <span>{t('market.consentBody', { client: clientName })}</span>
           <code className="rounded-[7px] border border-input bg-code px-2.5 py-2 font-mono text-[12.5px] break-all text-foreground">
             {consent.shown.command}
           </code>
           {consent.shown.mode && (
             <span className="text-muted">
-              {t("market.consentMode", { mode: consent.shown.mode })}
+              {t('market.consentMode', { mode: consent.shown.mode })}
             </span>
           )}
         </>
       ) : (
-        <span>{t("market.warnBody")}</span>
+        <span>{t('market.warnBody')}</span>
       )}
       <div className="flex gap-2">
         <button
@@ -65,16 +65,16 @@ export function ConsentDialog({
           onClick={onConfirm}
           className="rounded-[7px] bg-primary px-3 py-1.5 font-semibold text-primary-foreground"
         >
-          {t(command ? "market.runAndInstall" : "market.installAnyway")}
+          {t(command ? 'market.runAndInstall' : 'market.installAnyway')}
         </button>
         <button
           type="button"
           onClick={onCancel}
           className="rounded-[7px] border border-input bg-default px-3 py-1.5"
         >
-          {t("market.cancel")}
+          {t('market.cancel')}
         </button>
       </div>
     </div>
-  );
+  )
 }

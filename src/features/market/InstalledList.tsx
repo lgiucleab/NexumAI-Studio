@@ -5,30 +5,34 @@
  * open folder). Below, plugins from the user's other computers that aren't
  * here yet, each with Install. Every string is untrusted and rendered as text.
  */
-import { useTranslation } from "react-i18next";
-import { Switch } from "../../components/ui/switch";
-import type { MarketItem, SyncedPlugin } from "../../lib/api";
-import { ServiceLogo } from "./ServiceLogo";
+import { useTranslation } from 'react-i18next'
+import { Switch } from '../../components/ui/switch'
+import type { MarketItem, SyncedPlugin } from '../../lib/api'
+import { ServiceLogo } from './ServiceLogo'
 
 /** The groups, in the order shown. */
-const GROUPS = ["connectors", "plugins", "skills"] as const;
-type Group = (typeof GROUPS)[number];
+const GROUPS = ['connectors', 'plugins', 'skills'] as const
+type Group = (typeof GROUPS)[number]
 
 /** Which group an item goes in: a plugin may also bring skills or a connector. */
 function groupOf(item: MarketItem): Group {
-  if (item.kinds.plugin) {return "plugins";}
-  if (item.kinds.connector) {return "connectors";}
-  return "skills";
+  if (item.kinds.plugin) {
+    return 'plugins'
+  }
+  if (item.kinds.connector) {
+    return 'connectors'
+  }
+  return 'skills'
 }
 
 /** The group heading. */
 function Heading({ children }: { children: string }) {
-  return <h3 className="mt-5 mb-0.5 text-[12.5px] font-medium text-muted">{children}</h3>;
+  return <h3 className="mt-5 mb-0.5 text-[12.5px] font-medium text-muted">{children}</h3>
 }
 
 /** Small text button used for Remove and Install. */
 const textButton =
-  "flex-none rounded-md px-2 py-1 text-[13px] text-muted hover:bg-default hover:text-foreground disabled:opacity-50";
+  'flex-none rounded-md px-2 py-1 text-[13px] text-muted hover:bg-default hover:text-foreground disabled:opacity-50'
 
 /** The grouped rows. */
 export function InstalledList({
@@ -38,30 +42,32 @@ export function InstalledList({
   onOpen,
   onToggle,
   onRemove,
-  onInstall,
+  onInstall
 }: {
-  items: MarketItem[];
+  items: MarketItem[]
   /** Plugins on the user's other computers that aren't installed here. */
-  elsewhere: SyncedPlugin[];
-  busy: boolean;
-  onOpen: (item: MarketItem) => void;
-  onToggle: (item: MarketItem) => void;
-  onRemove: (item: MarketItem) => void;
-  onInstall: (plugin: SyncedPlugin) => void;
+  elsewhere: SyncedPlugin[]
+  busy: boolean
+  onOpen: (item: MarketItem) => void
+  onToggle: (item: MarketItem) => void
+  onRemove: (item: MarketItem) => void
+  onInstall: (plugin: SyncedPlugin) => void
 }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation()
   return (
     <div>
       {GROUPS.map((g) => {
-        const rows = items.filter((i) => groupOf(i) === g);
-        if (rows.length === 0) {return null;}
+        const rows = items.filter((i) => groupOf(i) === g)
+        if (rows.length === 0) {
+          return null
+        }
         return (
           <section key={g}>
             <Heading>{t(`market.groups.${g}`)}</Heading>
             <div className="flex flex-col divide-y divide-border">
               {rows.map((item) => {
-                const removable = item.verbs.includes("uninstall") || item.verbs.includes("remove");
-                const toggles = item.verbs.includes("enable") || item.verbs.includes("disable");
+                const removable = item.verbs.includes('uninstall') || item.verbs.includes('remove')
+                const toggles = item.verbs.includes('enable') || item.verbs.includes('disable')
                 return (
                   <div key={item.id} className="flex items-center gap-3 py-[11px]">
                     <ServiceLogo name={item.name} />
@@ -72,16 +78,16 @@ export function InstalledList({
                     >
                       <span className="block truncate">{item.name}</span>
                       <span className="block truncate text-[13px] text-muted">
-                        {[item.description, item.source].filter(Boolean).join(" · ")}
+                        {[item.description, item.source].filter(Boolean).join(' · ')}
                       </span>
                     </button>
                     {item.hooks && (
                       <span
                         data-testid="hooks-flag"
-                        title={t("market.hooksTip")}
+                        title={t('market.hooksTip')}
                         className="flex-none rounded-[5px] bg-caution/10 px-1.5 text-[11.5px] text-caution"
                       >
-                        {t("market.hooks")}
+                        {t('market.hooks')}
                       </span>
                     )}
                     {removable && (
@@ -91,27 +97,27 @@ export function InstalledList({
                         onClick={() => onRemove(item)}
                         className={textButton}
                       >
-                        {t("market.remove")}
+                        {t('market.remove')}
                       </button>
                     )}
                     {toggles && (
                       <Switch
-                        aria-label={t("market.enabledLabel", { name: item.name })}
+                        aria-label={t('market.enabledLabel', { name: item.name })}
                         checked={item.enabled !== false}
                         disabled={busy}
                         onCheckedChange={() => onToggle(item)}
                       />
                     )}
                   </div>
-                );
+                )
               })}
             </div>
           </section>
-        );
+        )
       })}
       {elsewhere.length > 0 && (
         <section>
-          <Heading>{t("market.groups.elsewhere")}</Heading>
+          <Heading>{t('market.groups.elsewhere')}</Heading>
           <div className="flex flex-col divide-y divide-border">
             {elsewhere.map((p) => (
               <div key={p.itemId} className="flex items-center gap-3 py-[11px]">
@@ -123,7 +129,7 @@ export function InstalledList({
                   onClick={() => onInstall(p)}
                   className={textButton}
                 >
-                  {t("market.install")}
+                  {t('market.install')}
                 </button>
               </div>
             ))}
@@ -131,5 +137,5 @@ export function InstalledList({
         </section>
       )}
     </div>
-  );
+  )
 }

@@ -3,7 +3,7 @@
  * `data-theme="light"`, which main.tsx sets from the system), with classes
  * found anywhere in src/.
  */
-@import "../index.css";
+@import '../index.css';
 @source "..";
 
 html,

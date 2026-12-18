@@ -4,26 +4,26 @@
  * branch's side, and a button per choice. A file git couldn't mark line by
  * line (binary, too big, deleted on one side) resolves whole.
  */
-import { Button } from "@/components/ui/button";
-import { useTranslation } from "react-i18next";
-import type { ConflictFile, Side } from "../../lib/api";
-import { cn } from "../../lib/cn";
+import { Button } from '@/components/ui/button'
+import { useTranslation } from 'react-i18next'
+import type { ConflictFile, Side } from '../../lib/api'
+import { cn } from '../../lib/cn'
 
 /** Plain lines kept on each side of a long unchanged run. */
-const CONTEXT = 3;
+const CONTEXT = 3
 
 /** Props: the file, the names of both sides, and the resolve action. */
 type Props = {
-  conflict: ConflictFile;
-  ours: string;
-  theirs: string;
-  busy: boolean;
-  onResolve: (index: number | null, side: Side) => void;
-};
+  conflict: ConflictFile
+  ours: string
+  theirs: string
+  busy: boolean
+  onResolve: (index: number | null, side: Side) => void
+}
 
 /** The file's parts, conflicts as three columns. */
 export function ConflictView({ conflict, ours, theirs, busy, onResolve }: Props) {
-  const { t } = useTranslation();
+  const { t } = useTranslation()
   /** The three choices for conflict `index` (null: the whole file, no "both"). */
   const choices = (index: number | null) => (
     <div className="ml-auto flex gap-2">
@@ -32,9 +32,9 @@ export function ConflictView({ conflict, ours, theirs, busy, onResolve }: Props)
         disabled={busy}
         variant="outline"
         size="sm"
-        onClick={() => onResolve(index, "ours")}
+        onClick={() => onResolve(index, 'ours')}
       >
-        {t("review.use", { side: ours })}
+        {t('review.use', { side: ours })}
       </Button>
       {index !== null && (
         <Button
@@ -42,9 +42,9 @@ export function ConflictView({ conflict, ours, theirs, busy, onResolve }: Props)
           disabled={busy}
           variant="outline"
           size="sm"
-          onClick={() => onResolve(index, "both")}
+          onClick={() => onResolve(index, 'both')}
         >
-          {t("review.useBoth")}
+          {t('review.useBoth')}
         </Button>
       )}
       <Button
@@ -52,50 +52,51 @@ export function ConflictView({ conflict, ours, theirs, busy, onResolve }: Props)
         disabled={busy}
         variant="outline"
         size="sm"
-        onClick={() => onResolve(index, "theirs")}
+        onClick={() => onResolve(index, 'theirs')}
       >
-        {t("review.use", { side: theirs })}
+        {t('review.use', { side: theirs })}
       </Button>
     </div>
-  );
+  )
 
-  if (conflict.segments.length === 0)
-    {return (
+  if (conflict.segments.length === 0) {
+    return (
       <div className="flex flex-col gap-3 text-[13.5px] text-muted">
-        <p>{t("review.wholeFile")}</p>
+        <p>{t('review.wholeFile')}</p>
         <div className="flex">{choices(null)}</div>
       </div>
-    );}
+    )
+  }
 
   // Each conflict's number among the conflicts (what the backend resolves by).
   const numbers = conflict.segments.map(
-    (_, i) => conflict.segments.slice(0, i).filter((x) => x.kind === "conflict").length,
-  );
+    (_, i) => conflict.segments.slice(0, i).filter((x) => x.kind === 'conflict').length
+  )
   return (
     <div className="flex flex-col gap-3 font-mono text-[13px]">
       {conflict.segments.map((s, i) => {
-        if (s.kind === "text") {
+        if (s.kind === 'text') {
           // Long unchanged runs shrink to their ends, so conflicts stay in view.
           const lines =
             s.lines.length > CONTEXT * 2 + 1
-              ? [...s.lines.slice(0, i === 0 ? 0 : CONTEXT), "…", ...s.lines.slice(-CONTEXT)]
-              : s.lines;
+              ? [...s.lines.slice(0, i === 0 ? 0 : CONTEXT), '…', ...s.lines.slice(-CONTEXT)]
+              : s.lines
           return (
             <pre key={i} className="px-3 wrap-break-word whitespace-pre-wrap text-faint">
-              {lines.join("\n")}
+              {lines.join('\n')}
             </pre>
-          );
+          )
         }
-        const n = numbers[i];
+        const n = numbers[i]
         const columns: [string, string[], string][] = [
-          [ours, s.ours, "bg-sky-400/10"],
-          ...(s.base ? [[t("review.base"), s.base, ""] as [string, string[], string]] : []),
-          [theirs, s.theirs, "bg-green/10"],
-        ];
+          [ours, s.ours, 'bg-sky-400/10'],
+          ...(s.base ? [[t('review.base'), s.base, ''] as [string, string[], string]] : []),
+          [theirs, s.theirs, 'bg-green/10']
+        ]
         return (
           <section key={i} className="overflow-hidden rounded-[9px] border border-caution/40">
             <div className="flex items-center gap-2 border-b border-border bg-default px-3 py-1 font-sans">
-              <span className="text-[12.5px] text-caution">{t("review.conflict")}</span>
+              <span className="text-[12.5px] text-caution">{t('review.conflict')}</span>
               {choices(n)}
             </div>
             <div
@@ -108,16 +109,16 @@ export function ConflictView({ conflict, ours, theirs, busy, onResolve }: Props)
                     {label}
                   </div>
                   <pre
-                    className={cn("min-h-6 px-3 py-1 wrap-break-word whitespace-pre-wrap", tint)}
+                    className={cn('min-h-6 px-3 py-1 wrap-break-word whitespace-pre-wrap', tint)}
                   >
-                    {lines.join("\n")}
+                    {lines.join('\n')}
                   </pre>
                 </div>
               ))}
             </div>
           </section>
-        );
+        )
       })}
     </div>
-  );
+  )
 }

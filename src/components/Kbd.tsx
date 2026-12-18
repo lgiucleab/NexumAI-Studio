@@ -1,5 +1,5 @@
 /** A keyboard shortcut hint, e.g. ⌘1. */
-import type { ReactNode } from "react";
+import type { ReactNode } from 'react'
 
 /** Small bordered mono text for a shortcut. */
 export function Kbd({ children }: { children: ReactNode }) {
@@ -7,5 +7,5 @@ export function Kbd({ children }: { children: ReactNode }) {
     <kbd className="rounded border border-input px-1 font-mono text-[11px] text-faint">
       {children}
     </kbd>
-  );
+  )
 }

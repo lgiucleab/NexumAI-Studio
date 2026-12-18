@@ -1,64 +1,64 @@
 /** Tests for "Hand off": the note in the old chat. */
-import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, expect, test } from "vitest";
-import "../../i18n";
-import type { Account, Session } from "../../lib/api";
-import { useApp } from "../../stores/app";
-import { HandedOffNote } from "./HandOff";
+import { fireEvent, render, screen } from '@testing-library/react'
+import { beforeEach, expect, test } from 'vitest'
+import '../../i18n'
+import type { Account, Session } from '../../lib/api'
+import { useApp } from '../../stores/app'
+import { HandedOffNote } from './HandOff'
 
 const acc = (id: string, name: string, extra: Partial<Account> = {}): Account => ({
   id,
-  client: "claude",
+  client: 'claude',
   name,
-  color: "#d97757",
+  color: '#d97757',
   configDir: null,
   icon: null,
   createdAt: 1,
-  ...extra,
-});
+  ...extra
+})
 const session = (id: string, extra: Partial<Session> = {}): Session => ({
   id,
-  projectId: "p1",
-  accountId: "a1",
-  client: "claude",
+  projectId: 'p1',
+  accountId: 'a1',
+  client: 'claude',
   title: id,
   model: null,
-  mode: "chat",
+  mode: 'chat',
   worktreePath: null,
   branch: null,
   cliSessionId: null,
-  status: "stopped",
+  status: 'stopped',
   createdAt: 1,
   effort: null,
   permissionMode: null,
   originDevice: null,
   handedTo: null,
   lastActivityAt: null,
-  ...extra,
-});
-const opened: unknown[] = [];
+  ...extra
+})
+const opened: unknown[] = []
 
 beforeEach(() => {
-  opened.length = 0;
+  opened.length = 0
   useApp.setState({
-    accounts: [acc("a1", "Work"), acc("a2", "Personal", { icon: "●" }), acc("a3", "Old")],
+    accounts: [acc('a1', 'Work'), acc('a2', 'Personal', { icon: '●' }), acc('a3', 'Old')],
     status: {
       a1: { signedIn: true, method: null },
       a2: { signedIn: true, method: null },
-      a3: { signedIn: false, method: null },
+      a3: { signedIn: false, method: null }
     },
     usage: {},
-    sessions: { p1: [session("s1", { handedTo: "s2" }), session("s2", { accountId: "a2" })] },
+    sessions: { p1: [session('s1', { handedTo: 's2' }), session('s2', { accountId: 'a2' })] },
     continuing: null,
     open: async (c: unknown) => {
-      opened.push(c);
-    },
-  });
-});
+      opened.push(c)
+    }
+  })
+})
 
-test("the old chat names where it went and opens it", () => {
-  render(<HandedOffNote session={session("s1", { handedTo: "s2" })} />);
-  expect(screen.getByText(/Handed off to Personal/)).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Open" }));
-  expect(opened).toEqual([{ kind: "session", id: "s2", view: "chat" }]);
-});
+test('the old chat names where it went and opens it', () => {
+  render(<HandedOffNote session={session('s1', { handedTo: 's2' })} />)
+  expect(screen.getByText(/Handed off to Personal/)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Open' }))
+  expect(opened).toEqual([{ kind: 'session', id: 's2', view: 'chat' }])
+})
