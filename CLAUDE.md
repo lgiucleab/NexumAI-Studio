@@ -14,7 +14,7 @@ Nexum is an FSL-1.1-ALv2 (Functional Source License) Tauri 2 desktop app that la
 ## Stack
 
 - Backend: Tauri 2, Rust (tokio, serde, portable-pty, notify, rusqlite with SQLCipher from phase 1); git through the user's `git` CLI (no git2).
-- Frontend: React + TypeScript + Vite, Tailwind, shadcn/ui, Zustand, Monaco, xterm.js, react-i18next.
+- Frontend: React + TypeScript + Vite, Tailwind, shadcn/ui new-york-v4 on Radix (`radix-ui`; Orca's ports in `src/components/ui/`, no HeroUI), Zustand, Monaco, xterm.js, react-i18next.
 - Package manager: **bun**. Tests: `cargo test`, Vitest.
 
 ## Layout
