@@ -9,6 +9,11 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',
+  // Screenshot baselines are per OS (font rendering) and kept for macOS only;
+  // CI still runs the visual specs' steps but skips the image comparison.
+  ignoreSnapshots: !!process.env.CI,
+  // Animations off and the caret hidden, so screenshots are stable.
+  expect: { toHaveScreenshot: { animations: 'disabled', caret: 'hide' } },
   use: { baseURL: 'http://localhost:1420', trace: 'retain-on-failure' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
