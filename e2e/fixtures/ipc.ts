@@ -52,6 +52,10 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
     }))
   ],
   sessions_list: () => [session],
+  // One project file, for the Files tab and the code editor.
+  git_files: () => ['src/login.ts'],
+  files_read: () =>
+    "import { hash } from './hash'\n\n/** Signs a user in. */\nexport async function login(name: string, pw: string) {\n  return hash(pw)\n}\n",
   sync_status: () => syncStatus,
   profile_get: () => profile,
   // Alternating questions and answers, for tests of a long chat.

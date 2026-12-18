@@ -413,17 +413,6 @@ body {
   background-color: color-mix(in srgb, var(--panel-button) 85%, var(--foreground));
 }
 
-.shiki-token {
-  color: var(--shiki-dark);
-  font-style: var(--shiki-dark-font-style);
-  font-weight: var(--shiki-dark-font-weight);
-}
-:root[data-theme='light'] .shiki-token {
-  color: var(--shiki-light);
-  font-style: var(--shiki-light-font-style);
-  font-weight: var(--shiki-light-font-weight);
-}
-
 /* Toasts (Orca's notice surface, ported under MIT, Copyright (c) 2026 Lovecast Inc.): one lifted
    surface so a toast never blends into the canvas under it. */
 :root[data-theme='light'] {

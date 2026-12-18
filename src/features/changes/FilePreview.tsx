@@ -1,17 +1,19 @@
 /**
  * A file shown in a right panel tab, read-only and beside the chat (never in
  * its place): a header with the path and "Open in {editor}", then the
- * file's diff when git sees changes in it, else its text with line numbers.
+ * file's diff when git sees changes in it, else its text in a read-only code
+ * editor (Monaco, loaded the first time a file opens).
  */
-import { useEffect, useState, type CSSProperties } from 'react'
-import type { ThemedToken } from 'shiki'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as api from '../../lib/api'
-import { highlight } from '../../lib/highlight'
 import type { FileDiff, GitTarget } from '../../lib/api'
 import { targetKey, useApp } from '../../stores/app'
 import { DiffBlock } from '../chat/CodeBlock'
 import { useEditor } from '../sidebar/OpenInEditor'
+
+/** Monaco and its workers are big: they load with the first file shown. */
+const CodeEditor = lazy(() => import('../../components/editor/CodeEditor'))
 
 /** What was read: a diff, the text, or null when the file can't be previewed. */
 type Body = { diff: string } | { text: string } | null
@@ -65,54 +67,30 @@ export function FilePreview({ target, path }: Props) {
           </button>
         )}
       </div>
-      <div className="min-h-0 flex-1 overflow-auto p-2">
-        {body === undefined ? (
-          <p className="px-1.5 text-[13px] text-faint">{t('chat.mention.loading')}</p>
-        ) : body === null ? (
-          <p className="px-1.5 text-[13px] text-muted-foreground">{t('changes.noPreview')}</p>
-        ) : 'diff' in body ? (
-          <DiffBlock path={path} unified={body.diff} />
-        ) : (
-          <TextLines text={body.text} path={path} />
-        )}
-      </div>
+      {body && 'text' in body ? (
+        // The editor scrolls itself and draws to the panel's edges.
+        <div className="min-h-0 flex-1">
+          <Suspense fallback={<Loading />}>
+            <CodeEditor path={path} value={body.text} />
+          </Suspense>
+        </div>
+      ) : (
+        <div className="min-h-0 flex-1 overflow-auto p-2">
+          {body === undefined ? (
+            <Loading />
+          ) : body === null ? (
+            <p className="px-1.5 text-[13px] text-muted-foreground">{t('changes.noPreview')}</p>
+          ) : (
+            <DiffBlock path={path} unified={body.diff} />
+          )}
+        </div>
+      )}
     </div>
   )
 }
 
-/** A file's text, one numbered row per line, in mono; coloured once Shiki has read it. */
-// shortcut: every line is a DOM row (files are capped at 1 MiB); virtualize if big files lag.
-function TextLines({ text, path }: { text: string; path: string }) {
-  const lines = text.replace(/\n$/, '').split('\n')
-  // Plain text first, then the coloured tokens when they're ready (null: no known language).
-  // Keyed by the text they came from, so a new file never shows the last file's colours.
-  const [done, setDone] = useState<{ text: string; tokens: ThemedToken[][] | null } | null>(null)
-  useEffect(() => {
-    let live = true
-    highlight(text, path)
-      .catch(() => null)
-      .then((tokens) => live && setDone({ text, tokens }))
-    return () => {
-      live = false
-    }
-  }, [text, path])
-  const tokens = done?.text === text ? done.tokens : null
-  return (
-    <pre className="font-mono text-[13px] leading-[1.6] select-text">
-      {lines.map((l, i) => (
-        <div key={i} className="flex">
-          <span className="w-9 flex-none pr-2.5 text-right text-faint select-none">{i + 1}</span>
-          <span className="whitespace-pre">
-            {tokens?.[i]
-              ? tokens[i].map((tk, j) => (
-                  <span key={j} className="shiki-token" style={tk.htmlStyle as CSSProperties}>
-                    {tk.content}
-                  </span>
-                ))
-              : l || ' '}
-          </span>
-        </div>
-      ))}
-    </pre>
-  )
+/** Shown while the file or the editor loads. */
+function Loading() {
+  const { t } = useTranslation()
+  return <p className="p-2 px-3.5 text-[13px] text-faint">{t('chat.mention.loading')}</p>
 }

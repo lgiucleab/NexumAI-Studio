@@ -25,6 +25,9 @@ export default defineConfig({
     }
   },
   plugins: [react(), tailwindcss()],
+  // Tree-sitter isn't reachable from the app's imports until go-to-definition lands (spec §5.5), so
+  // the dev server would find it late and reload the page; prebundle it from the start.
+  optimizeDeps: { include: ['@vscode/tree-sitter-wasm'] },
   // Keep Rust compiler errors visible in the terminal.
   clearScreen: false,
   // CSS goes through lightningcss (as Orca's renderer does), lowered for the oldest

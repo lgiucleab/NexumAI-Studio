@@ -17,6 +17,14 @@ vi.mock('../../lib/api', async (orig) => ({
   listEditors: async () => [{ id: 'cursor', name: 'Cursor' }],
   openInEditor: async (...args: unknown[]) => void opened.push(args)
 }))
+// Monaco needs a real browser (e2e/file-view.spec.ts); here the editor shows its props.
+vi.mock('../../components/editor/CodeEditor', () => ({
+  default: ({ path, value }: { path: string; value: string }) => (
+    <pre data-testid="code-editor" data-path={path}>
+      {value}
+    </pre>
+  )
+}))
 vi.mock('../terminals/registry', () => ({
   terminals: { subscribe: () => () => {}, isRunning: () => false }
 }))
@@ -44,12 +52,13 @@ beforeEach(() => {
   })
 })
 
-test('a file without changes shows its text with line numbers', async () => {
+test('a file without changes opens in the code editor with its text', async () => {
   read = async () => 'one\ntwo\n'
   render(<FilePreview target={target} path="src/a.ts" />)
   expect(screen.getByText('src/a.ts')).toBeInTheDocument()
-  expect(await screen.findByText('two')).toBeInTheDocument()
-  expect(screen.getByText('2')).toBeInTheDocument()
+  const code = await screen.findByTestId('code-editor')
+  expect(code).toHaveAttribute('data-path', 'src/a.ts')
+  expect(code).toHaveTextContent('one two')
 })
 
 test('a changed file shows its diff', async () => {
