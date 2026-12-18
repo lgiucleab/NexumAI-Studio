@@ -22,7 +22,7 @@ export function AccountPicker({ accounts }: { accounts: Account[] }) {
   const setAccount = useMarket((s) => s.setAccount);
   const setAllAccounts = useMarket((s) => s.setAllAccounts);
   const current = accounts.find((a) => a.id === chosen);
-  if (!current) return null;
+  if (!current) {return null;}
   return (
     <div className="ml-auto flex items-center gap-3 text-[13px] text-muted">
       <span>{t("market.installingInto")}</span>

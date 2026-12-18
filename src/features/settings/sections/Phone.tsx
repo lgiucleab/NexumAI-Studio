@@ -7,7 +7,7 @@ import { PhonePanel } from "../../phone/PhoneDialog";
 export function PhoneSection() {
   const { t } = useTranslation();
   return (
-    <div className={`flex flex-col gap-3`}>
+    <div className="flex flex-col gap-3">
       <p className="text-[13px] text-muted">{t("phone.body")}</p>
       <PhonePanel onSignIn={() => useSettings.getState().show("sync")} />
     </div>

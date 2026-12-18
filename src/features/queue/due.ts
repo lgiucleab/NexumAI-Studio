@@ -24,7 +24,7 @@ export function dueItems(items: QueueItem[], ctx: DueContext, now: number): Queu
   return [...items]
     .sort((a, b) => a.runAfter - b.runAfter)
     .filter((q) => {
-      if (taken.has(q.sessionId)) return false;
+      if (taken.has(q.sessionId)) {return false;}
       taken.add(q.sessionId);
       return ready(q, ctx, now);
     });
@@ -34,11 +34,11 @@ export function dueItems(items: QueueItem[], ctx: DueContext, now: number): Queu
 function ready(q: QueueItem, ctx: DueContext, now: number): boolean {
   const s = ctx.sessions.find((x) => x.id === q.sessionId);
   // The CLI view takes no chat messages (`sessions_send` refuses them).
-  if (!s || s.status === "running" || ctx.running[`cli:${s.id}`]) return false;
+  if (!s || s.status === "running" || ctx.running[`cli:${s.id}`]) {return false;}
   const mine = q.originDevice === null;
-  if (now < q.runAfter + (mine ? 0 : GRACE_MS)) return false;
+  if (now < q.runAfter + (mine ? 0 : GRACE_MS)) {return false;}
   // A chat from another device continues here: that needs the folder and a signed-in account.
-  if (s.originDevice === null) return true;
+  if (s.originDevice === null) {return true;}
   const path = ctx.projects.find((p) => p.id === s.projectId)?.path;
   const st = ctx.status[s.accountId];
   return !!path && st !== "unknown" && st?.signedIn === true;

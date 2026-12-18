@@ -32,23 +32,23 @@ export function Pane({ index, content, focused, single }: Props) {
 
   let body;
   if (content === null || (content.kind === "session" && !session))
-    body = (
+    {body = (
       <div className="m-3 grid flex-1 place-items-center rounded-lg border border-dashed border-input text-faint">
         {single ? t("chat.emptyPick") : t("panes.dropHere")}
       </div>
-    );
+    );}
   else if (content.kind === "session" && content.view === "cli" && !single)
-    body = <TerminalView termKey={`cli:${content.id}`} />;
+    {body = <TerminalView termKey={`cli:${content.id}`} />;}
   else if (content.kind === "session" || content.kind === "draft")
-    body = <ChatView content={content} compact={!single} />;
-  else body = <TerminalView termKey={`${content.kind}:${content.id}`} />;
+    {body = <ChatView content={content} compact={!single} />;}
+  else {body = <TerminalView termKey={`${content.kind}:${content.id}`} />;}
 
   return (
     <section
       data-testid="pane"
       onPointerDownCapture={() => !focused && focusPane(index)}
       onDragOver={(e) => {
-        if (!isPaneDrag(e)) return;
+        if (!isPaneDrag(e)) {return;}
         e.preventDefault();
         setOver(true);
       }}
@@ -56,7 +56,7 @@ export function Pane({ index, content, focused, single }: Props) {
       onDrop={(e) => {
         setOver(false);
         const dropped = droppedContent(e);
-        if (dropped === undefined) return;
+        if (dropped === undefined) {return;}
         e.preventDefault();
         // The right half of a pane puts the chat after it, the left half before.
         const r = e.currentTarget.getBoundingClientRect();

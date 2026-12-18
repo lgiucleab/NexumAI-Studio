@@ -12,7 +12,7 @@ import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 function desktopScope(): string {
   const src = readFileSync("../src-tauri/src/sync/auth.rs", "utf8");
   const m = src.match(/append_pair\("scope", "([^"]+)"\)/);
-  if (!m) throw new Error("no scope found in src-tauri/src/sync/auth.rs");
+  if (!m) {throw new Error("no scope found in src-tauri/src/sync/auth.rs");}
   return m[1];
 }
 

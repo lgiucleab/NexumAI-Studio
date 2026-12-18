@@ -144,9 +144,9 @@ export function ProjectGroup({ project, drafting, onNewSession, children }: Prop
 function Counts({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
   const c = useApp((s) => s.counts[projectId]);
-  if (!c) return null;
+  if (!c) {return null;}
   if (c.added === 0 && c.removed === 0 && c.untracked === 0)
-    return <span className="ml-auto text-[12px] font-normal text-faint">{t("changes.clean")}</span>;
+    {return <span className="ml-auto text-[12px] font-normal text-faint">{t("changes.clean")}</span>;}
   return (
     <span
       className="ml-auto flex gap-1.5 font-mono text-[12px] font-normal"
@@ -166,7 +166,7 @@ function Counts({ projectId }: { projectId: string }) {
 export function SettledFold({ rows, label }: { rows: ReactNode[]; label?: string }) {
   const { t } = useTranslation();
   const [shown, setShown] = useState(false);
-  if (rows.length === 0) return null;
+  if (rows.length === 0) {return null;}
   return (
     <>
       <button

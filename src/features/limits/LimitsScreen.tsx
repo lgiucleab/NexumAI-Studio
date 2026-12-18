@@ -40,20 +40,20 @@ function duration(t: TFunction, ms: number): string {
 /** "just now", "3 min ago", "2 h ago" or "4 d ago". */
 function ago(t: TFunction, ms: number): string {
   const min = Math.floor(ms / 60_000);
-  if (min < 1) return t("limits.ago.now");
-  if (min < 60) return t("limits.ago.min", { n: min });
-  if (min < 1440) return t("limits.ago.hours", { n: Math.floor(min / 60) });
+  if (min < 1) {return t("limits.ago.now");}
+  if (min < 60) {return t("limits.ago.min", { n: min });}
+  if (min < 1440) {return t("limits.ago.hours", { n: Math.floor(min / 60) });}
   return t("limits.ago.days", { n: Math.floor(min / 1440) });
 }
 
 /** One window's label, bar and forecast line. */
 function WindowBar({ k, s, now }: { k: WindowKey; s: WindowState; now: number }) {
   const { t, i18n } = useTranslation();
-  if (s.pct == null) return <div />;
+  if (s.pct == null) {return <div />;}
   let reset: string | null = null;
   if (s.resetsAt != null) {
-    if (s.stale) reset = t("limits.resetAgo", { ago: ago(t, now - s.resetsAt) });
-    else if (k === "five_hour") reset = t("limits.resetsIn", { in: duration(t, s.resetsAt - now) });
+    if (s.stale) {reset = t("limits.resetAgo", { ago: ago(t, now - s.resetsAt) });}
+    else if (k === "five_hour") {reset = t("limits.resetsIn", { in: duration(t, s.resetsAt - now) });}
     else {
       const when = new Intl.DateTimeFormat(i18n.language, {
         weekday: "short",
@@ -65,16 +65,16 @@ function WindowBar({ k, s, now }: { k: WindowKey; s: WindowState; now: number })
   }
   const pct = Math.round(s.pct);
   let note: { text: string; tone?: string } | null = null;
-  if (s.stale) note = { text: t("limits.stale") };
-  else if (pct >= 100) note = { text: t("limits.usedUp"), tone: "text-red" };
-  else if (s.likelyOut) note = { text: t("limits.likelyOut"), tone: "text-red" };
+  if (s.stale) {note = { text: t("limits.stale") };}
+  else if (pct >= 100) {note = { text: t("limits.usedUp"), tone: "text-red" };}
+  else if (s.likelyOut) {note = { text: t("limits.likelyOut"), tone: "text-red" };}
   else if (s.runsOutAt != null)
-    note = {
+    {note = {
       text: t("limits.runsOut", { in: duration(t, s.runsOutAt - now) }),
       tone: "text-caution",
-    };
-  else if (s.safe) note = { text: t("limits.safe") };
-  else if (pct >= 90) note = { text: t("limits.nearly"), tone: "text-red" };
+    };}
+  else if (s.safe) {note = { text: t("limits.safe") };}
+  else if (pct >= 90) {note = { text: t("limits.nearly"), tone: "text-red" };}
   return (
     <div className="min-w-0">
       <div className="mb-1 flex justify-between gap-2 text-[13px] text-muted">
@@ -161,9 +161,7 @@ export function LimitsScreen() {
           cost: u?.costUsd ?? 0,
           // Only readings with a percent count: a bare status says nothing to show.
           lastTs:
-            [...snaps]
-              .reverse()
-              .find((s) => s.usage.five_hour_pct != null || s.usage.seven_day_pct != null)?.ts ??
+            snaps.findLast((s) => s.usage.five_hour_pct != null || s.usage.seven_day_pct != null)?.ts ??
             null,
           windows: Object.fromEntries(
             WINDOWS.map((k) => [k, windowState(snaps, k, now)]),

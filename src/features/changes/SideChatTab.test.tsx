@@ -61,9 +61,9 @@ beforeEach(() => {
 /** Listens as the main composers do (ids s1, s2). */
 function mainComposer(e: Event) {
   const d = (e as CustomEvent<{ id: string; text?: string; received?: boolean }>).detail;
-  if (d.id !== "s1" && d.id !== "s2") return;
+  if (d.id !== "s1" && d.id !== "s2") {return;}
   d.received = true;
-  if (d.text) mainBox.got.push(d.text);
+  if (d.text) {mainBox.got.push(d.text);}
   mainBox.focused++;
 }
 

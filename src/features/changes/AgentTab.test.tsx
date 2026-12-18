@@ -75,7 +75,7 @@ test("shows the focused session's settings, numbers, limits and tools", () => {
   });
   render(<AgentTab />);
   for (const text of ["Work", "claude-opus-4", "nexum/fix", "Accept edits", "62%", "18%", "Read"])
-    expect(screen.getByText(text)).toBeInTheDocument();
+    {expect(screen.getByText(text)).toBeInTheDocument();}
   expect(screen.getByText(/high/)).toBeInTheDocument();
   expect(screen.getByText(/50k of 200k/)).toBeInTheDocument();
   expect(screen.getByText(/\$2\.00 · €1\.84/)).toBeInTheDocument();

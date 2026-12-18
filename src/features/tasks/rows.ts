@@ -82,7 +82,7 @@ const asked = new WeakMap<TimedEvent[], boolean>();
 /** Whether a session waits for a permission answer (as its sidebar card says). */
 function needsYou(state: State, sessionId: string): boolean {
   const events = state.events[sessionId];
-  if (!events) return false;
+  if (!events) {return false;}
   let open = asked.get(events);
   if (open === undefined) {
     open = sessionLine(buildTranscript(events))?.kind === "needs";
@@ -95,7 +95,7 @@ function needsYou(state: State, sessionId: string): boolean {
 function turnStart(state: State, sessionId: string, fallback: number): number {
   const events = state.events[sessionId] ?? [];
   for (let i = events.length - 1; i >= 0; i--)
-    if (events[i].event.type === "user_message") return events[i].at;
+    {if (events[i].event.type === "user_message") {return events[i].at;}}
   return fallback;
 }
 
@@ -111,9 +111,9 @@ function onScreen(state: State) {
   if (state.rightPanel && state.activeProject) {
     const tab = activeTab(state);
     const key = sideKey(state);
-    if (tab.kind === "sidechat" && key) side = shownSideChat(state, key)?.id ?? null;
+    if (tab.kind === "sidechat" && key) {side = shownSideChat(state, key)?.id ?? null;}
     const target = panelTarget(state);
-    if (tab.kind === "terminal" && target) shell = `panel:${targetKey(target)}:${tab.id}`;
+    if (tab.kind === "terminal" && target) {shell = `panel:${targetKey(target)}:${tab.id}`;}
   }
   return { session: (id: string) => panes.has(`session:${id}`) || id === side, panes, shell };
 }
@@ -123,11 +123,11 @@ function sessionRows(state: State, shown: ReturnType<typeof onScreen>): Row[] {
   const rows: Row[] = [];
   const agents = new Map<string, { team: string; role: TeamRole }>();
   for (const team of Object.values(state.teams).flat()) {
-    for (const a of team.agents) agents.set(a.sessionId, { team: team.name, role: a.role });
+    for (const a of team.agents) {agents.set(a.sessionId, { team: team.name, role: a.role });}
     // A hand-over waits in its sender's chat.
     for (const h of team.handovers) {
       const from = team.agents.find((a) => a.role === h.from)?.sessionId;
-      if (!from || shown.session(from)) continue;
+      if (!from || shown.session(from)) {continue;}
       rows.push({
         key: `handover:${h.id}`,
         kind: "handOver",
@@ -144,7 +144,7 @@ function sessionRows(state: State, shown: ReturnType<typeof onScreen>): Row[] {
     }
   }
   for (const s of Object.values(state.sessions).flat()) {
-    if (s.status !== "running" || shown.session(s.id)) continue;
+    if (s.status !== "running" || shown.session(s.id)) {continue;}
     const agent = agents.get(s.id);
     const needs = needsYou(state, s.id);
     rows.push({
@@ -170,7 +170,7 @@ const OPEN_STOP: RowAction[] = ["open", "stop"];
 function terminalRows(state: State, shown: ReturnType<typeof onScreen>): Row[] {
   const rows: Row[] = [];
   for (const [key, on] of Object.entries(state.running)) {
-    if (!on || key === shown.shell) continue;
+    if (!on || key === shown.shell) {continue;}
     const [kind, a, b, tabId] = key.split(":");
     const base = { key, termKey: key, state: "running" as const, actions: OPEN_STOP };
     if (kind === "command") {
@@ -178,27 +178,27 @@ function terminalRows(state: State, shown: ReturnType<typeof onScreen>): Row[] {
         .flat()
         .find((x) => x.id === a);
       if (c && !shown.panes.has(key))
-        rows.push({ ...base, kind: "command", title: c.command, projectId: c.projectId });
+        {rows.push({ ...base, kind: "command", title: c.command, projectId: c.projectId });}
     } else if (kind === "terminal") {
       const p = Object.entries(state.terminalsByProject).find(([, l]) => l.some((t) => t.id === a));
       if (p && !shown.panes.has(key))
-        rows.push({ ...base, kind: "shell", title: "", projectId: p[0] });
+        {rows.push({ ...base, kind: "shell", title: "", projectId: p[0] });}
     } else if (kind === "cli") {
       const s = findSession(state, a);
       if (s && !shown.session(s.id))
-        rows.push({
+        {rows.push({
           ...base,
           kind: "cliView",
           title: s.title,
           projectId: s.projectId,
           sessionId: s.id,
-        });
+        });}
     } else if (kind === "panel") {
       // `panel:<s|p>:<id>:<tab>`: a Terminal tab's shell for a chat or a project.
       const s = a === "s" ? findSession(state, b) : undefined;
       const projectId = a === "p" ? b : s?.projectId;
       if (projectId)
-        rows.push({ ...base, kind: "panelShell", title: "", projectId, sessionId: s?.id, tabId });
+        {rows.push({ ...base, kind: "panelShell", title: "", projectId, sessionId: s?.id, tabId });}
     }
   }
   return rows;
@@ -208,7 +208,7 @@ function terminalRows(state: State, shown: ReturnType<typeof onScreen>): Row[] {
 function queueRows(state: State): Row[] {
   return state.queue.flatMap((item): Row[] => {
     const s = findSession(state, item.sessionId);
-    if (!s) return [];
+    if (!s) {return [];}
     const retry = state.queueRetry[item.id];
     const failed = !!retry && !retry.lost;
     // Another device's item, or one another device is sending: only Cancel (the queue's rule).

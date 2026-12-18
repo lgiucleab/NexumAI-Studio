@@ -118,7 +118,7 @@ const term = {
 vi.mock("../features/terminals/registry", () => ({
   terminals: {
     start: async (key: string, open: (c: number, r: number, ch: unknown) => Promise<string>) => {
-      if (term.live.has(key)) return;
+      if (term.live.has(key)) {return;}
       term.started.push(key);
       term.live.add(key);
       await open(80, 24, {});
@@ -187,7 +187,7 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 beforeEach(() => {
   // Nexum in the background, so notifications go out.
   vi.spyOn(document, "hasFocus").mockReturnValue(false);
-  for (const k of Object.keys(calls)) delete calls[k];
+  for (const k of Object.keys(calls)) {delete calls[k];}
   channels.length = 0;
   term.started = [];
   term.killed = [];
@@ -874,7 +874,7 @@ test("handOff with a model sets it on the new chat", async () => {
   impl.sessionsHandOff = () => ({ session: session("new", { accountId: "a2" }), text: "summary" });
   await useApp.getState().load();
   await useApp.getState().handOff("s1", "a2", "gpt-5.6");
-  expect(calls.sessionsSetOptions?.[calls.sessionsSetOptions.length - 1]?.slice(0, 2)).toEqual([
+  expect(calls.sessionsSetOptions?.at(-1)?.slice(0, 2)).toEqual([
     "new",
     "gpt-5.6",
   ]);
@@ -913,7 +913,7 @@ test("a reply that ends out of sight marks the chat unread; opening it reads it"
   impl.sessionsList = () => [session("s1", { unread: true }), session("s2")];
   await useApp.getState().load();
   await useApp.getState().open({ kind: "session", id: "s1", view: "chat" });
-  expect(calls.sessionsUpdate[calls.sessionsUpdate.length - 1]).toEqual(["s1", { unread: false }]);
+  expect(calls.sessionsUpdate.at(-1)).toEqual(["s1", { unread: false }]);
 });
 
 test("a reply that ends in the chat on screen leaves it read", async () => {
@@ -953,7 +953,7 @@ test("startCompare opens two new chats side by side and sends to both", async ()
     "a1",
     "a2",
   ]);
-  expect((calls.sessionsCreate?.[0]?.[0] as { title: string }).title).toBe("Add rate limiting");
+  expect((calls.sessionsCreate![0]![0] as { title: string }).title).toBe("Add rate limiting");
   expect(s.layouts.p1.kind).toBe("two");
   expect(s.layouts.p1.panes).toEqual([
     { kind: "session", id: "c1", view: "chat" },

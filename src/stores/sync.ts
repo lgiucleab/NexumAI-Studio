@@ -154,11 +154,11 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
   const fail = (e: unknown): string => {
     const err = e as ApiError;
     const stop = STOPPING[err.code];
-    if (err.code === "sync.account_deleted") void accountDeleted();
+    if (err.code === "sync.account_deleted") {void accountDeleted();}
     // No Pro: Sync settings shows "paused", not an error.
-    else if (err.code === "sync.pro_required") set({ paused: true });
-    else if (stop) set({ stopped: stop });
-    else useApp.setState({ error: err });
+    else if (err.code === "sync.pro_required") {set({ paused: true });}
+    else if (stop) {set({ stopped: stop });}
+    else {useApp.setState({ error: err });}
     return err.code;
   };
   /** Runs `f` with `busy` set; errors go to `fail`. */
@@ -180,7 +180,7 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
     await useSettings.getState().loadProfile();
     await get().refresh();
     // The gate now shows the app; sync setup (or "Not now") comes first.
-    if (!get().status?.deviceReady) set({ dialogOpen: true });
+    if (!get().status?.deviceReady) {set({ dialogOpen: true });}
   };
   const ready = () => {
     const s = get().status;
@@ -192,12 +192,12 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
 
     setDialogOpen(dialogOpen) {
       set({ dialogOpen });
-      if (dialogOpen) void get().refresh();
+      if (dialogOpen) {void get().refresh();}
     },
 
     setPageOpen(pageOpen) {
       set({ pageOpen });
-      if (pageOpen) void get().refresh();
+      if (pageOpen) {void get().refresh();}
     },
 
     async refresh() {
@@ -208,7 +208,7 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
           set({ devices: await api.syncDevices() });
           if (get().mergePairs === null) {
             const pairs = await api.syncMergeCandidates();
-            if (pairs.length) set({ mergePairs: pairs });
+            if (pairs.length) {set({ mergePairs: pairs });}
           }
         }
       } catch (e) {
@@ -229,14 +229,14 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
           refusedText: i18n.t("sync.result.refused"),
           retryText: i18n.t("sync.result.retry"),
         });
-        if (mine !== attempt) return;
+        if (mine !== attempt) {return;}
         await signedIn(status);
       } catch (e) {
         const code = (e as ApiError).code;
         // A cancel is the user's own choice: back to the buttons, no error.
-        if (mine === attempt && code !== "sync.cancelled") set({ signInNotice: code });
+        if (mine === attempt && code !== "sync.cancelled") {set({ signInNotice: code });}
       } finally {
-        if (mine === attempt) set({ busy: false, signingIn: null });
+        if (mine === attempt) {set({ busy: false, signingIn: null });}
       }
     },
 
@@ -266,7 +266,7 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
         pageOpen: get().pageOpen,
       });
       // The synced identity must not stay on screen after signing out.
-      if (done) await useSettings.getState().loadProfile();
+      if (done) {await useSettings.getState().loadProfile();}
       await get().refresh();
     },
 
@@ -278,7 +278,7 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
 
     async setup() {
       const key = await busy(api.syncSetup);
-      if (key) set({ recoveryKey: key });
+      if (key) {set({ recoveryKey: key });}
       await get().refresh();
     },
 
@@ -290,7 +290,7 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
         await get().refresh();
         return true;
       } catch (e) {
-        if ((e as ApiError).code === "sync.wrong_recovery_key") return false;
+        if ((e as ApiError).code === "sync.wrong_recovery_key") {return false;}
         fail(e);
         return false;
       } finally {
@@ -318,13 +318,13 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
     },
 
     async loadPending() {
-      if (!ready()) return;
+      if (!ready()) {return;}
       try {
         set({ pending: await api.syncPending() });
       } catch (e) {
         // Signed out by a refused refresh: the gate shows, not the error bar.
-        if ((e as ApiError).code === "sync.signed_out") void get().refresh();
-        else fail(e);
+        if ((e as ApiError).code === "sync.signed_out") {void get().refresh();}
+        else {fail(e);}
       }
     },
 
@@ -347,7 +347,7 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
         await get().refresh();
         return true;
       } catch (e) {
-        if ((e as ApiError).code === "sync.wrong_recovery_key") return false;
+        if ((e as ApiError).code === "sync.wrong_recovery_key") {return false;}
         fail(e);
         return false;
       } finally {
@@ -373,7 +373,7 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
 
     async startAgain() {
       const key = await busy(api.syncStartAgain);
-      if (key) set({ recoveryKey: key, stopped: null });
+      if (key) {set({ recoveryKey: key, stopped: null });}
       await get().refresh();
     },
 
@@ -382,9 +382,9 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
         const pairs = await api.syncMergeCandidates();
         set({ mergeDue: false });
         // Nothing to pair: finish the merge so this device's data uploads.
-        if (pairs.length === 0) await api.syncMerge([]);
+        if (pairs.length === 0) {await api.syncMerge([]);}
         // The open Settings section shows the merge itself; a dialog on top would repeat it.
-        else set({ mergePairs: pairs, dialogOpen: get().dialogOpen || !get().pageOpen });
+        else {set({ mergePairs: pairs, dialogOpen: get().dialogOpen || !get().pageOpen });}
       } catch (e) {
         fail(e);
       }
@@ -392,7 +392,7 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
 
     async synced() {
       set({ lastSync: Date.now(), progress: null });
-      if (get().mergeDue) await get().loadMerge();
+      if (get().mergeDue) {await get().loadMerge();}
       else if (get().setupDue) {
         set({ setupDue: false });
         await useSetup.getState().autoOpen();
@@ -415,8 +415,8 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
           // A refused refresh signed this computer out: re-read the status so
           // the gate shows the sign-in screen. Not the error bar. The engine
           // emits at most once per cycle, so this doesn't loop.
-          if (e.payload.code === "sync.signed_out") void get().refresh();
-          else fail(e.payload);
+          if (e.payload.code === "sync.signed_out") {void get().refresh();}
+          else {fail(e.payload);}
         }),
         listen("sync://changed", () => void useApp.getState().load()),
         listen("sync://synced", () => {
@@ -427,10 +427,10 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
       let tick = 0;
       const timer = setInterval(() => {
         const js = get().joinState;
-        if (js && js.step !== "rejected" && js.step !== "approved") void get().pollJoin();
+        if (js && js.step !== "rejected" && js.step !== "approved") {void get().pollJoin();}
         // Fast while someone is pairing, else every sixth tick (30 s).
         const active = get().dialogOpen || get().pageOpen || get().pending.length > 0;
-        if (active || ++tick % 6 === 0) void get().loadPending();
+        if (active || ++tick % 6 === 0) {void get().loadPending();}
       }, POLL_MS);
       // On start, a signed-in device checks its CLIs once.
       void get()
@@ -438,7 +438,7 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
         .then(() => (ready() ? useSetup.getState().autoOpen() : undefined));
       return () => {
         clearInterval(timer);
-        for (const u of unlisten) void u.then((f) => f());
+        for (const u of unlisten) {void u.then((f) => f());}
       };
     },
   };

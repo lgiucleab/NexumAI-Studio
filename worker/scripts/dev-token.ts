@@ -12,7 +12,7 @@ import { issuerOf, makeAuth, resourceOf } from "../src/auth";
 import type { Env } from "../src/env";
 
 const sub = process.argv[2];
-if (!sub) throw new Error("usage: bun scripts/dev-token.ts <user-id>");
+if (!sub) {throw new Error("usage: bun scripts/dev-token.ts <user-id>");}
 
 // wrangler logs "Using secrets…" on stdout; the token must be the only line there.
 process.env.WRANGLER_LOG = "error";
@@ -32,7 +32,7 @@ try {
     exp: now + 600,
   };
   const { token } = await makeAuth(env).api.signJWT({ body: { payload } });
-  process.stdout.write(token + "\n");
+  process.stdout.write(`${token  }\n`);
 } finally {
   await dispose();
 }

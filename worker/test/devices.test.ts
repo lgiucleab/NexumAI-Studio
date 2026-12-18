@@ -215,9 +215,9 @@ describe("size limits outside the record quota", () => {
 
   it("open pairing requests are capped", async () => {
     for (let i = 0; i < 20; i++)
-      expect(
+      {expect(
         (await call("many", "device_request", { device: pub(DEV), commitment: "Y29tbWl0" })).status,
-      ).toBe(200);
+      ).toBe(200);}
     const r = await call("many", "device_request", { device: pub(DEV), commitment: "Y29tbWl0" });
     expect(r.status).toBe(400);
     expect(r.body.message).toBe("too many pairing requests");

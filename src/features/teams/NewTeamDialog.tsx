@@ -30,7 +30,7 @@ function modes(client: ClientKind): (string | null)[] {
 
 /** A role's starting mode: the Builder edits, the others only plan. */
 function defaultMode(role: TeamRole, client: ClientKind): string | null {
-  if (role !== "builder") return "plan";
+  if (role !== "builder") {return "plan";}
   return client === "open_code" ? "build" : "acceptEdits";
 }
 
@@ -86,7 +86,7 @@ export function NewTeamDialog({ projectId, accounts, noRepo, onCreate, onClose }
       maxRounds: rounds,
     });
     setBusy(false);
-    if (made) onClose();
+    if (made) {onClose();}
   };
 
   return (

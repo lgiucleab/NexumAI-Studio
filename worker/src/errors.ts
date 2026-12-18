@@ -22,27 +22,27 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** `v` as a lower-case UUID, or a 400 naming `what`. */
 export function uuid(v: unknown, what: string): string {
-  if (typeof v !== "string" || !UUID.test(v)) throw invalid(`${what} must be a uuid`);
+  if (typeof v !== "string" || !UUID.test(v)) {throw invalid(`${what} must be a uuid`);}
   return v.toLowerCase();
 }
 
 /** `v` as a safe integer, or a 400 naming `what`. */
 export function int(v: unknown, what: string): number {
   if (typeof v !== "number" || !Number.isSafeInteger(v))
-    throw invalid(`${what} must be an integer`);
+    {throw invalid(`${what} must be an integer`);}
   return v;
 }
 
 /** `v` as a string, or a 400 naming `what`. */
 export function str(v: unknown, what: string): string {
-  if (typeof v !== "string") throw invalid(`${what} must be a string`);
+  if (typeof v !== "string") {throw invalid(`${what} must be a string`);}
   return v;
 }
 
 /** `v` as a plain object, or a 400 naming `what`. */
 export function obj(v: unknown, what: string): Record<string, unknown> {
   if (typeof v !== "object" || v === null || Array.isArray(v))
-    throw invalid(`${what} must be an object`);
+    {throw invalid(`${what} must be an object`);}
   return v as Record<string, unknown>;
 }
 
@@ -52,7 +52,7 @@ export function fromB64(v: unknown, what: string): Uint8Array {
     const bin = atob(str(v, what));
     return Uint8Array.from(bin, (c) => c.charCodeAt(0));
   } catch (e) {
-    if (e instanceof HttpError) throw e;
+    if (e instanceof HttpError) {throw e;}
     throw invalid(`${what} must be base64`);
   }
 }
@@ -63,6 +63,6 @@ export function toB64(bytes: ArrayBuffer | Uint8Array): string {
   let bin = "";
   // Chunks keep String.fromCharCode under the engine's argument limit.
   for (let i = 0; i < u8.length; i += 0x8000)
-    bin += String.fromCharCode(...u8.subarray(i, i + 0x8000));
+    {bin += String.fromCharCode(...u8.subarray(i, i + 0x8000));}
   return btoa(bin);
 }

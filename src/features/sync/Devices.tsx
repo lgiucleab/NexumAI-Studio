@@ -22,7 +22,7 @@ export function Devices() {
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
   /** Saves the draft name and leaves editing. */
   const save = () => {
-    if (editing) void renameDevice(editing.id, editing.name);
+    if (editing) {void renameDevice(editing.id, editing.name);}
     setEditing(null);
   };
   /** A device's label without a name: "This device" or "Device 1a2b3c". */
@@ -48,8 +48,8 @@ export function Devices() {
               onChange={(e) => setEditing({ id: d.id, name: e.target.value })}
               onBlur={save}
               onKeyDown={(e) => {
-                if (e.key === "Enter") save();
-                if (e.key === "Escape") setEditing(null);
+                if (e.key === "Enter") {save();}
+                if (e.key === "Escape") {setEditing(null);}
               }}
               className="max-w-[260px]"
             />

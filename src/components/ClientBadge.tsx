@@ -40,7 +40,7 @@ export function ClientBadge({ client, size = 22 }: { client: ClientKind; size?: 
   }
   return (
     <img
-      alt={""}
+      alt=""
       aria-hidden="true"
       src={LOGO[client]}
       width={size}

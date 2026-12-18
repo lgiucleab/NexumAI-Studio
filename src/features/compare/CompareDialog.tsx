@@ -59,11 +59,11 @@ export function CompareDialog({ projectId, accountId, onClose }: Props) {
 
   /** Starts both chats; the dialog closes once they are open. */
   async function start() {
-    if (!a || !b || same || !text.trim()) return;
+    if (!a || !b || same || !text.trim()) {return;}
     setBusy(true);
     const ok = await startCompare(projectId, [a, b], text.trim());
     setBusy(false);
-    if (ok) onClose();
+    if (ok) {onClose();}
   }
 
   const picker = (label: string, value: string, set: (v: string) => void) => (

@@ -36,7 +36,7 @@ function fromB64(s: string): Uint8Array<ArrayBuffer> | null {
 /** bytes → base64url without padding. */
 function toB64(bytes: Uint8Array): string {
   let s = "";
-  for (const b of bytes) s += String.fromCharCode(b);
+  for (const b of bytes) {s += String.fromCharCode(b);}
   return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
@@ -68,7 +68,7 @@ export class Relay {
   /** The relay for base64url key `b64`; null unless it is 32 bytes. */
   static async fromKey(b64: string): Promise<Relay | null> {
     const k = fromB64(b64);
-    if (!k || k.length !== 32) return null;
+    if (!k || k.length !== 32) {return null;}
     const ch = await hkdf(k, "nexum/v1/relay-channel", 128);
     const channel = [...ch].map((b) => b.toString(16).padStart(2, "0")).join("");
     const raw = await hkdf(k, "nexum/v1/relay-key", 256);
@@ -102,10 +102,10 @@ export class Relay {
   /** Opens a frame sent towards `dir`; null if forged, stale or seen before. Drops `t`. */
   async open(frame: string, dir: Dir = "d", now = Date.now()): Promise<object | null> {
     const bytes = fromB64(frame);
-    if (!bytes || bytes.length < 28) return null;
+    if (!bytes || bytes.length < 28) {return null;}
     const nonce = toB64(bytes.slice(0, 12));
-    for (const [n, at] of this.seen) if (now - at >= REMEMBER_MS) this.seen.delete(n);
-    if (this.seen.has(nonce)) return null;
+    for (const [n, at] of this.seen) {if (now - at >= REMEMBER_MS) {this.seen.delete(n);}}
+    if (this.seen.has(nonce)) {return null;}
     let msg: Record<string, unknown>;
     try {
       const plain = await crypto.subtle.decrypt(
@@ -117,7 +117,7 @@ export class Relay {
     } catch {
       return null;
     }
-    if (typeof msg.t !== "number" || Math.abs(now - msg.t) > MAX_SKEW_MS) return null;
+    if (typeof msg.t !== "number" || Math.abs(now - msg.t) > MAX_SKEW_MS) {return null;}
     this.seen.set(nonce, now);
     delete msg.t;
     return msg;

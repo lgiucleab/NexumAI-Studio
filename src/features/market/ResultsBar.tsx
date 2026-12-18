@@ -22,7 +22,7 @@ export function ResultsBar({ results, accounts }: { results: RunResult[]; accoun
       .filter((s) => s.status === "idle" || s.status === "running")
       .map((s) => s.accountId),
   );
-  if (ok.length === 0 && failed.length === 0) return null;
+  if (ok.length === 0 && failed.length === 0) {return null;}
   return (
     <div className="flex flex-col gap-1.5">
       <div className="text-[12px] tracking-[.04em] text-faint uppercase">

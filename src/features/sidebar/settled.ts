@@ -24,9 +24,9 @@ export function cardState(
   lastTurnEndedAt: number | null,
   now: number,
 ): CardState {
-  if (line?.kind === "needs") return { kind: "approval" };
-  if (s.status === "running") return { kind: "running" };
-  if (lastTurnEndedAt !== null && now - lastTurnEndedAt < DAY_MS) return { kind: "done" };
+  if (line?.kind === "needs") {return { kind: "approval" };}
+  if (s.status === "running") {return { kind: "running" };}
+  if (lastTurnEndedAt !== null && now - lastTurnEndedAt < DAY_MS) {return { kind: "done" };}
   return { kind: "age", ms: Math.max(0, now - (s.lastActivityAt ?? s.createdAt)) };
 }
 
@@ -38,8 +38,8 @@ export function isSettled(s: Session, open: boolean, now: number): boolean {
 /** A compact age: the count `n` of whole minutes, hours or days, or "now" under a minute. */
 export function formatAge(ms: number): { unit: "now" | "m" | "h" | "d"; n: number } {
   const m = Math.floor(ms / 60_000);
-  if (m < 1) return { unit: "now", n: 0 };
-  if (m < 60) return { unit: "m", n: m };
+  if (m < 1) {return { unit: "now", n: 0 };}
+  if (m < 60) {return { unit: "m", n: m };}
   const h = Math.floor(m / 60);
   return h < 24 ? { unit: "h", n: h } : { unit: "d", n: Math.floor(h / 24) };
 }

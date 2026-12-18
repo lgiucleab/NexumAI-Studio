@@ -48,12 +48,12 @@ window.matchMedia ??= ((query: string) => ({
 const computed = window.getComputedStyle.bind(window);
 window.getComputedStyle = ((el: Element, pseudo?: string | null) => {
   const style = computed(el, pseudo);
-  if (style.display) return style;
+  if (style.display) {return style;}
   return new Proxy(style, {
     get(target, key) {
-      if (key === "display") return "inline";
+      if (key === "display") {return "inline";}
       if (key === "getPropertyValue")
-        return (name: string) => (name === "display" ? "inline" : target.getPropertyValue(name));
+        {return (name: string) => (name === "display" ? "inline" : target.getPropertyValue(name));}
       const value = Reflect.get(target, key, target);
       return typeof value === "function" ? value.bind(target) : value;
     },

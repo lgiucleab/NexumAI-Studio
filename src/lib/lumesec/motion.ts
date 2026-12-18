@@ -16,7 +16,7 @@ let reducedQuery: MediaQueryList | null = null;
  * frame, and `matches` of a MediaQueryList follows the setting as it changes. Null on the server.
  */
 function reducedMotionQuery(): MediaQueryList | null {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return null;
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {return null;}
   reducedQuery ??= window.matchMedia(REDUCED_QUERY);
   return reducedQuery;
 }
@@ -28,7 +28,7 @@ export function prefersReducedMotion() {
 
 function subscribeReducedMotion(callback: () => void) {
   const query = reducedMotionQuery();
-  if (!query) return () => {};
+  if (!query) {return () => {};}
   query.addEventListener("change", callback);
   return () => query.removeEventListener("change", callback);
 }
@@ -43,9 +43,9 @@ export function useInView(ref: React.RefObject<Element | null>, rootMargin = "0p
   const [inView, setInView] = React.useState(false);
   React.useEffect(() => {
     const element = ref.current;
-    if (!element) return;
+    if (!element) {return;}
     const observer = new IntersectionObserver(
-      (entries) => setInView(entries[entries.length - 1]?.isIntersecting ?? false),
+      (entries) => setInView(entries.at(-1)?.isIntersecting ?? false),
       { rootMargin },
     );
     observer.observe(element);
@@ -86,17 +86,17 @@ export function useAnimationLoop(ref: React.RefObject<Element | null>, step: Fra
   }, []);
 
   const kick = React.useCallback(() => {
-    if (frame.current || !visible.current) return;
+    if (frame.current || !visible.current) {return;}
     last.current = performance.now();
     frame.current = requestAnimationFrame(tick);
   }, [tick]);
 
   React.useEffect(() => {
     const element = ref.current;
-    if (!element) return;
+    if (!element) {return;}
     const observer = new IntersectionObserver((entries) => {
-      visible.current = entries[entries.length - 1]?.isIntersecting ?? false;
-      if (visible.current) kick();
+      visible.current = entries.at(-1)?.isIntersecting ?? false;
+      if (visible.current) {kick();}
     });
     observer.observe(element);
     return () => {
@@ -120,7 +120,7 @@ export function useInterval(callback: () => void, ms: number, active = true) {
     saved.current = callback;
   });
   React.useEffect(() => {
-    if (!active) return;
+    if (!active) {return;}
     const id = window.setInterval(() => saved.current(), ms);
     return () => window.clearInterval(id);
   }, [ms, active]);
@@ -167,7 +167,7 @@ function lazyRef<T>(init: () => T): React.RefObject<T> {
 }
 
 /** The state of a damped spring, changed in place by springStep, springEuler and settleSpring. */
-export interface Spring {
+export type Spring = {
   /** The current value. */
   position: number;
   /** The rate of change, in units per second. */
@@ -212,7 +212,7 @@ export function springEuler(
 }
 
 /** Options of {@link settleSpring}. */
-export interface SettleSpringOptions {
+export type SettleSpringOptions = {
   /** Spring stiffness. Default 520. */
   stiffness?: number;
   /** Damping as a ratio to critical damping. Default 0.72. */
@@ -258,7 +258,7 @@ export function settleSpring(
 
 /** A short horizontal shake, used to reject invalid input. No-op with reduced motion. */
 export function shake(element: Element | null | undefined) {
-  if (!element || prefersReducedMotion() || !("animate" in element)) return;
+  if (!element || prefersReducedMotion() || !("animate" in element)) {return;}
   element.animate(
     [
       { transform: "translateX(0)" },

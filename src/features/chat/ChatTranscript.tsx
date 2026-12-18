@@ -149,7 +149,7 @@ export function ChatTranscript({
   useLayoutEffect(() => {
     const before = seen.current;
     seen.current = new Set(items.map((i) => i.key));
-    if (!before) return;
+    if (!before) {return;}
     const added = items.filter((i) => !before.has(i.key));
     if (added.length === 1 && added[0].kind === "user") {
       setRisen(added[0].key);
@@ -160,7 +160,7 @@ export function ChatTranscript({
   /** Sizes the room below the pinned message, then follows the bottom if the user is there. */
   const settle = useCallback(() => {
     const el = box.current;
-    if (!el) return;
+    if (!el) {return;}
     const pin = pinned ? el.querySelector<HTMLElement>(`[data-key="${pinned}"]`) : null;
     if (spacer.current) {
       const used = pin && content.current ? content.current.offsetHeight - pin.offsetTop : 0;
@@ -168,7 +168,7 @@ export function ChatTranscript({
         ? `${Math.max(0, el.clientHeight - 2 * PAD - used)}px`
         : "0px";
     }
-    if (following.current && Date.now() > gliding.current) el.scrollTop = el.scrollHeight;
+    if (following.current && Date.now() > gliding.current) {el.scrollTop = el.scrollHeight;}
   }, [pinned]);
 
   useLayoutEffect(settle, [items, settle]);
@@ -176,16 +176,16 @@ export function ChatTranscript({
   // A new pin: glide so the sent message sits near the top.
   useLayoutEffect(() => {
     const el = box.current;
-    if (!pinned || !el) return;
+    if (!pinned || !el) {return;}
     following.current = true;
     gliding.current = Date.now() + GLIDE_MS;
-    if (el.scrollTo) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-    else el.scrollTop = el.scrollHeight;
+    if (el.scrollTo) {el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });}
+    else {el.scrollTop = el.scrollHeight;}
   }, [pinned]);
 
   // Text that grows between item changes (a paced answer, a resize) settles too.
   useEffect(() => {
-    if (!content.current || !box.current || typeof ResizeObserver === "undefined") return;
+    if (!content.current || !box.current || typeof ResizeObserver === "undefined") {return;}
     const ro = new ResizeObserver(settle);
     ro.observe(content.current);
     ro.observe(box.current);
@@ -195,11 +195,11 @@ export function ChatTranscript({
   // A jump (from a search hit): the item holding that event is the last one
   // starting at or before it, since consecutive replies merge into one item.
   useLayoutEffect(() => {
-    if (jumpTo === undefined) return;
+    if (jumpTo === undefined) {return;}
     const before = items.filter((i) => Number(i.key) <= jumpTo);
-    const target = before[before.length - 1];
+    const target = before.at(-1);
     // No such item yet: the history is still loading.
-    if (!target) return;
+    if (!target) {return;}
     following.current = false;
     const el = box.current?.querySelector<HTMLElement>(`[data-key="${target.key}"]`);
     el?.scrollIntoView({ block: "center" });
@@ -214,18 +214,18 @@ export function ChatTranscript({
   let lastUser = -1;
   let lastText = -1;
   items.forEach((i, n) => {
-    if (i.kind === "user") lastUser = n;
-    if (running && i.kind === "text") lastText = n;
+    if (i.kind === "user") {lastUser = n;}
+    if (running && i.kind === "text") {lastText = n;}
   });
   const shown = items.filter((i, n) => !(running && i.kind === "changes" && n > lastUser));
-  const tail = items[items.length - 1];
+  const tail = items.at(-1);
   const thinking = running && (!tail || tail.kind === "user");
 
   return (
     <div
       ref={box}
       onScroll={(e) => {
-        if (Date.now() < gliding.current) return;
+        if (Date.now() < gliding.current) {return;}
         const el = e.currentTarget;
         following.current = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_PX;
       }}

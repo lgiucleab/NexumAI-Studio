@@ -24,7 +24,7 @@ const OFF_KEY = "nexum.setupDevice.off";
 
 /** The row's next step from its CLI check and sign-in status. */
 export function rowState(check: ClientCheck, status: AccountStatus | null): RowState {
-  if (!check.installed) return check.method ? "install" : "steps";
+  if (!check.installed) {return check.method ? "install" : "steps";}
   return status?.signedIn === true ? "signedIn" : "signIn";
 }
 
@@ -89,9 +89,9 @@ export const useSetup = create<SetupStore>()((set, get) => ({
   },
 
   async autoOpen() {
-    if (localStorage.getItem(OFF_KEY) === "1") return;
+    if (localStorage.getItem(OFF_KEY) === "1") {return;}
     await get().load();
-    if (needsSetup(get().rows)) set({ open: true });
+    if (needsSetup(get().rows)) {set({ open: true });}
   },
 
   show() {
@@ -100,7 +100,7 @@ export const useSetup = create<SetupStore>()((set, get) => ({
   },
 
   close(dontShowAgain) {
-    if (dontShowAgain) localStorage.setItem(OFF_KEY, "1");
+    if (dontShowAgain) {localStorage.setItem(OFF_KEY, "1");}
     set({ open: false });
   },
 
@@ -123,7 +123,7 @@ export const useSetup = create<SetupStore>()((set, get) => ({
   },
 
   async readyToSignIn(client) {
-    if ((await api.clientsCheck(client)).installed) return true;
+    if ((await api.clientsCheck(client)).installed) {return true;}
     get().show();
     return false;
   },

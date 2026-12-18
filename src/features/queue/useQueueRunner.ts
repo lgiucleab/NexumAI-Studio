@@ -12,11 +12,11 @@ const TICK_MS = 15_000;
 /** Starts the runner while `active` (the app has loaded). */
 export function useQueueRunner(active: boolean) {
   useEffect(() => {
-    if (!active) return;
+    if (!active) {return;}
     let busy = false;
     const tick = async () => {
       // A send can outlast a tick; the next tick picks up what is left.
-      if (busy) return;
+      if (busy) {return;}
       busy = true;
       try {
         const s = useApp.getState();
@@ -26,7 +26,7 @@ export function useQueueRunner(active: boolean) {
           status: s.status,
           running: s.running,
         };
-        for (const item of dueItems(s.queue, ctx, Date.now())) await s.sendQueued(item);
+        for (const item of dueItems(s.queue, ctx, Date.now())) {await s.sendQueued(item);}
       } finally {
         busy = false;
       }

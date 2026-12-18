@@ -7,7 +7,7 @@ export function clock(ms: number, language: string): string {
 
 /** A send time: the clock time today or tomorrow, the weekday and time further out. */
 export function sendTime(ms: number, language: string, now = Date.now()): string {
-  if (ms - now < 86_400_000) return clock(ms, language);
+  if (ms - now < 86_400_000) {return clock(ms, language);}
   return new Intl.DateTimeFormat(language, {
     weekday: "short",
     hour: "numeric",
@@ -24,7 +24,7 @@ export function duration(ms: number): string {
     [s % 60, "s"],
   ];
   const first = parts.findIndex(([n]) => n > 0);
-  if (first < 0) return "0s";
+  if (first === -1) {return "0s";}
   return parts
     .slice(first, first + 2)
     .filter(([n]) => n > 0)

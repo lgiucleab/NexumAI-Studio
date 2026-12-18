@@ -24,7 +24,7 @@ export function themePref(): ThemePref {
 /** The theme shown now. */
 export function currentTheme(): Theme {
   const pref = themePref();
-  if (pref !== "system") return pref;
+  if (pref !== "system") {return pref;}
   return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
 }
 

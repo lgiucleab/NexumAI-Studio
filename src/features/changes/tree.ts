@@ -21,7 +21,7 @@ export function buildTree(paths: string[]): Node[] {
   }
   const sort = (list: Node[]) => {
     list.sort((a, b) => Number(!a.children) - Number(!b.children) || a.name.localeCompare(b.name));
-    for (const n of list) if (n.children) sort(n.children);
+    for (const n of list) {if (n.children) {sort(n.children);}}
   };
   sort(root.children!);
   return root.children!;
@@ -29,6 +29,6 @@ export function buildTree(paths: string[]): Node[] {
 
 /** One letter for a porcelain status code: "??" (untracked) and conflicts show as U. */
 export function statusLetter(code: string): string {
-  if (code === "??") return "U";
+  if (code === "??") {return "U";}
   return code.replace(/ /g, "")[0] ?? "";
 }

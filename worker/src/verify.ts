@@ -26,7 +26,7 @@ export async function verifyAccess(
   clientId: string,
 ): Promise<Claims> {
   const check = async (refresh: boolean) => {
-    if (!cached || refresh) cached = { keys: createLocalJWKSet(await source()) };
+    if (!cached || refresh) {cached = { keys: createLocalJWKSet(await source()) };}
     return jwtVerify(token, cached.keys, {
       issuer,
       audience,
@@ -39,12 +39,12 @@ export async function verifyAccess(
       result = await check(false);
     } catch (e) {
       // A key rotated since the cache was filled: reload once.
-      if (!(e instanceof errors.JWKSNoMatchingKey)) throw e;
+      if (!(e instanceof errors.JWKSNoMatchingKey)) {throw e;}
       result = await check(true);
     }
     const { sub, exp, azp } = result.payload;
     if (azp !== clientId || typeof sub !== "string" || !sub || typeof exp !== "number")
-      throw new Error("claims");
+      {throw new Error("claims");}
     return { sub, exp };
   } catch {
     throw new HttpError(401, "unauthorized");

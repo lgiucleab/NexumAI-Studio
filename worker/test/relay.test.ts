@@ -15,9 +15,9 @@ const relay = (name: string) => env.RELAY.get(env.RELAY.idFromName(name));
 /** A connected socket that records what it receives and its close code. */
 async function open(name: string, who: "desktop" | "phone", sub = "u1") {
   const headers: Record<string, string> = { Upgrade: "websocket" };
-  if (who === "desktop") Object.assign(headers, { "x-sub": sub, "x-token-exp": EXP() });
+  if (who === "desktop") {Object.assign(headers, { "x-sub": sub, "x-token-exp": EXP() });}
   const r = await relay(name).fetch(`http://do/${who}`, { headers });
-  if (r.status !== 101) return { status: r.status } as const;
+  if (r.status !== 101) {return { status: r.status } as const;}
   const ws = r.webSocket!;
   const got: string[] = [];
   let closed: number | null = null;
@@ -101,7 +101,7 @@ describe("relay", () => {
 
   it("a sixth phone is refused 429", async () => {
     ok(await open("r6", "desktop"));
-    for (let i = 0; i < 5; i++) ok(await open("r6", "phone"));
+    for (let i = 0; i < 5; i++) {ok(await open("r6", "phone"));}
     expect((await open("r6", "phone")).status).toBe(429);
   });
 

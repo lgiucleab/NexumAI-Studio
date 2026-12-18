@@ -61,7 +61,7 @@ export function SharedConfigPanel({ onClose }: { onClose?: () => void }) {
   // Bumped after a copy so the table is read again.
   const [reads, setReads] = useState(0);
   useEffect(() => {
-    if (!source) return;
+    if (!source) {return;}
     let live = true;
     api.sharedConfigStatus(source).then(
       (st) => live && setStatus(st),
@@ -101,7 +101,7 @@ export function SharedConfigPanel({ onClose }: { onClose?: () => void }) {
   const toggle = (set: (f: (s: Set<string>) => Set<string>) => void, key: string) =>
     set((s) => {
       const next = new Set(s);
-      if (!next.delete(key)) next.add(key);
+      if (!next.delete(key)) {next.add(key);}
       return next;
     });
 

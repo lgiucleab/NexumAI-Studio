@@ -20,17 +20,17 @@ export function parseColor(value: string): RGB {
   const key = value.trim();
   const hit = cache.get(key);
   // a copy, so a caller that changes the array cannot change the cached colour
-  if (hit) return [hit[0], hit[1], hit[2]];
-  if (typeof document === "undefined") return [128, 128, 128];
+  if (hit) {return [hit[0], hit[1], hit[2]];}
+  if (typeof document === "undefined") {return [128, 128, 128];}
   probe ??= document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-  if (!probe) return [128, 128, 128];
+  if (!probe) {return [128, 128, 128];}
   probe.clearRect(0, 0, 1, 1);
   probe.fillStyle = "#808080";
   // the canvas ignores a colour it cannot parse, so the grey stays
   probe.fillStyle = key;
   probe.fillRect(0, 0, 1, 1);
   const [r, g, b] = probe.getImageData(0, 0, 1, 1).data;
-  if (cache.size > 256) cache.clear();
+  if (cache.size > 256) {cache.clear();}
   cache.set(key, [r, g, b]);
   return [r, g, b];
 }
@@ -40,7 +40,7 @@ export function parseColor(value: string): RGB {
  * `fallback` is used when the property is not set.
  */
 export function readColor(element: Element, token: string, fallback = "#808080"): RGB {
-  if (!token.startsWith("--")) return parseColor(token);
+  if (!token.startsWith("--")) {return parseColor(token);}
   const value = getComputedStyle(element).getPropertyValue(token).trim();
   return parseColor(value || fallback);
 }
@@ -128,7 +128,7 @@ function watchTheme(): () => void {
  * scheme). Returns an unsubscribe function; the page observer stops with the last subscriber.
  */
 export function onThemeChange(listener: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
+  if (typeof window === "undefined") {return () => {};}
   listeners.add(listener);
   stopWatching ??= watchTheme();
   return () => {
@@ -169,7 +169,7 @@ export function usePalette(
   });
   React.useEffect(() => {
     const element = ref.current;
-    if (!element) return;
+    if (!element) {return;}
     const read = () => {
       palette.current = readPalette(element, latestTokens.current);
       changed.current?.();

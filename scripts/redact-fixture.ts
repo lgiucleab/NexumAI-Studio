@@ -31,11 +31,11 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** Redacts one JSON line; returns null when the whole event must be dropped. */
 export function redactLine(line: string, projectDir: string): string | null {
   const event = JSON.parse(line) as Record<string, unknown>;
-  if (event.type === "system" && DROP_SUBTYPES.has(String(event.subtype))) return null;
+  if (event.type === "system" && DROP_SUBTYPES.has(String(event.subtype))) {return null;}
   // Credential metadata (e.g. expiry) never belongs in a fixture, even if not secret.
-  for (const key of Object.keys(event)) if (key.startsWith("credential")) delete event[key];
+  for (const key of Object.keys(event)) {if (key.startsWith("credential")) {delete event[key];}}
   if (event.type === "system" && event.subtype === "init") {
-    for (const key of Object.keys(event)) if (!INIT_KEEP.has(key)) delete event[key];
+    for (const key of Object.keys(event)) {if (!INIT_KEEP.has(key)) {delete event[key];}}
   }
   return (
     JSON.stringify(event)
@@ -55,5 +55,5 @@ if (!input || !output || !projectDir) {
 }
 const lines = readFileSync(input, "utf8").split("\n").filter(Boolean);
 const kept = lines.map((l) => redactLine(l, projectDir)).filter((l): l is string => l !== null);
-writeFileSync(output, kept.join("\n") + "\n");
+writeFileSync(output, `${kept.join("\n")  }\n`);
 console.log(`${input}: kept ${kept.length} of ${lines.length} lines`);

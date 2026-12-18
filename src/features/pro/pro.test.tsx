@@ -2,6 +2,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import "../../i18n";
+import type * as Api from "../../lib/api";
 import type { Plan } from "../../lib/api";
 import { initialPro, usePro } from "../../stores/pro";
 import { initialSync, useSync } from "../../stores/sync";
@@ -15,7 +16,7 @@ const api = vi.hoisted(() => ({
   close: vi.fn(async () => {}),
 }));
 vi.mock("../../lib/api", async (orig) => ({
-  ...(await orig<typeof import("../../lib/api")>()),
+  ...(await orig<typeof Api>()),
   syncPlan: async () => api.plan,
   syncCheckout: (p: string) => api.checkout(p),
   syncBillingPortal: () => api.portal(),

@@ -23,7 +23,7 @@ function ownerOf(s: State, key: string): { projectId: string; source: string | n
   }
   if (kind === "panel") {
     // `panel:p:<project>:<tab>` or `panel:s:<session>:<tab>` (see `targetKey`).
-    if (rest[0] === "p") return { projectId: rest[1], source: null };
+    if (rest[0] === "p") {return { projectId: rest[1], source: null };}
     const session = Object.values(s.sessions)
       .flat()
       .find((x) => x.id === rest[1]);
@@ -39,12 +39,12 @@ export function watchAddresses(): () => void {
     const urls = localUrls(text)
       .map((u) => browsable(u))
       .filter((u): u is string => u !== null);
-    if (urls.length === 0) return;
+    if (urls.length === 0) {return;}
     const s = useApp.getState();
     const owner = ownerOf(s, key);
-    if (!owner) return;
+    if (!owner) {return;}
     let list = s.addresses[owner.projectId] ?? [];
-    for (const url of urls) list = addAddress(list, { url, source: owner.source });
+    for (const url of urls) {list = addAddress(list, { url, source: owner.source });}
     useApp.setState({ addresses: { ...s.addresses, [owner.projectId]: list } });
   });
 }

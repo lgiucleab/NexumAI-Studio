@@ -3,7 +3,7 @@
  * built-in terminal with the account's own settings folder (rule 2: Nexum
  * never touches the credentials, the CLI does it all).
  */
-import { Channel } from "@tauri-apps/api/core";
+import type { Channel } from "@tauri-apps/api/core";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Terminal } from "../../components/LazyTerminal";
@@ -24,7 +24,7 @@ export function SignInDialog({ account, onClose }: { account: Account; onClose: 
     <Dialog
       open
       onOpenChange={(o) => {
-        if (o) return;
+        if (o) {return;}
         void refreshAccount(account.id);
         onClose();
       }}

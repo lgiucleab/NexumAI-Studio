@@ -5,7 +5,7 @@
  * `DialogClose` inside it.
  */
 import { Drawer, Modal } from "@heroui/react";
-import { createContext, use, type ComponentProps, type ReactNode } from "react";
+import { createContext, use, useMemo, type ComponentProps, type ReactNode } from "react";
 import { cn } from "../../lib/cn";
 
 /** Open state shared from `Dialog` to its parts. */
@@ -14,17 +14,21 @@ const DialogState = createContext<{ open: boolean; onOpenChange: (open: boolean)
   onOpenChange: () => {},
 });
 
+/** Stable default for `onOpenChange`, so the context value only changes with `open`. */
+const noop = () => {};
+
 /** The dialog root; control it with `open` / `onOpenChange`. */
 export function Dialog({
   open = false,
-  onOpenChange = () => {},
+  onOpenChange = noop,
   children,
 }: {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   children: ReactNode;
 }) {
-  return <DialogState value={{ open, onOpenChange }}>{children}</DialogState>;
+  const value = useMemo(() => ({ open, onOpenChange }), [open, onOpenChange]);
+  return <DialogState value={value}>{children}</DialogState>;
 }
 
 /** Props of the centred panel. */

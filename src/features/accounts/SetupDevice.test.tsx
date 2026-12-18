@@ -2,6 +2,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { Account, ClientCheck } from "../../lib/api";
+import type { SetupRow } from "../../stores/setup";
 
 /** Every clientsInstall call. */
 const installs: unknown[][] = [];
@@ -10,7 +11,7 @@ const installError: { next: unknown } = { next: null };
 vi.mock("../../lib/api", () => ({
   clientsInstall: async (...args: unknown[]) => {
     installs.push(args);
-    if (installError.next) throw installError.next;
+    if (installError.next) {throw installError.next;}
     return "pty";
   },
   accountsLogin: async () => "pty",
@@ -40,7 +41,7 @@ vi.mock("../../components/Terminal", async () => {
 await import("../../i18n");
 const { SetupDevice } = await import("./SetupDevice");
 const { useSetup } = await import("../../stores/setup");
-type Row = import("../../stores/setup").SetupRow;
+type Row = SetupRow;
 
 const CMD = "curl -fsSL https://chatgpt.com/codex/install.sh | sh";
 const acct = (id: string, client: Account["client"]): Account => ({

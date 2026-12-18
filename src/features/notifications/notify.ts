@@ -43,7 +43,7 @@ export function shouldNotify(kind: Kind, p: Prefs, focused: boolean): boolean {
 
 /** Sends a `kind` notification if the settings allow it. Never throws. */
 export function send(kind: Kind, title: string, body: string): void {
-  if (!shouldNotify(kind, loadPrefs(), document.hasFocus())) return;
+  if (!shouldNotify(kind, loadPrefs(), document.hasFocus())) {return;}
   void api.notify(title, body).catch(() => undefined);
 }
 
@@ -67,7 +67,7 @@ export function limitsReached(accountId: string, usage: UsageInfo, seen: Set<str
       seen.delete(key);
       continue;
     }
-    if (seen.has(key)) continue;
+    if (seen.has(key)) {continue;}
     seen.add(key);
     out.push({ window: w.window, resetsAt: w.resetsAt });
   }

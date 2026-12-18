@@ -33,7 +33,7 @@ export function MessageHits({ query, search, projectName, onOpen }: MessageHitsP
   const all = allFor === q;
 
   useEffect(() => {
-    if (q.length < MIN_CHARS) return;
+    if (q.length < MIN_CHARS) {return;}
     let live = true;
     // Waits for a pause in typing, so each keystroke doesn't query the database.
     const timer = setTimeout(() => {
@@ -47,7 +47,7 @@ export function MessageHits({ query, search, projectName, onOpen }: MessageHitsP
     };
   }, [q, search]);
 
-  if (q.length < MIN_CHARS || hits.length === 0) return null;
+  if (q.length < MIN_CHARS || hits.length === 0) {return null;}
   const shown = all ? hits : hits.slice(0, FIRST);
   return (
     <section className="mt-2 px-2.5">

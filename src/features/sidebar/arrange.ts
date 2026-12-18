@@ -32,22 +32,22 @@ export function arrange(
   folds: (s: Session) => boolean,
 ): Arranged {
   if (searching)
-    return {
+    {return {
       rows: list.map((session) => ({ session, depth: 0 })),
       settled: [],
       groups: [],
       archived: [],
-    };
+    };}
   const live = list.filter((s) => !s.archivedAt);
   const ids = new Set(live.map((s) => s.id));
   const kids = new Map<string, Session[]>();
   for (const s of live)
-    if (s.nestParentId && ids.has(s.nestParentId))
-      kids.set(s.nestParentId, [...(kids.get(s.nestParentId) ?? []), s]);
+    {if (s.nestParentId && ids.has(s.nestParentId))
+      {kids.set(s.nestParentId, [...(kids.get(s.nestParentId) ?? []), s]);}}
   // A synced loop (each device nested one half) must not recurse forever or show twice.
   const seen = new Set<string>();
   const tree = (s: Session, depth: number): Entry[] => {
-    if (seen.has(s.id)) return [];
+    if (seen.has(s.id)) {return [];}
     seen.add(s.id);
     return [
       { session: s, depth },
@@ -59,7 +59,7 @@ export function arrange(
   const inLoop = (s: Session) => {
     let p = s.nestParentId;
     for (let n = 0; p && n < live.length; n++, p = byId.get(p)?.nestParentId)
-      if (p === s.id) return true;
+      {if (p === s.id) {return true;}}
     return false;
   };
   const roots = pinnedFirst(

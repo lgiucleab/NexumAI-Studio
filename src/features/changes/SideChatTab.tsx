@@ -38,7 +38,7 @@ function mainComposer(s: State): string | null {
 /** Puts the focus back in the main chat's composer. */
 function focusMain() {
   const id = mainComposer(useApp.getState());
-  if (id) fillComposer(id, "");
+  if (id) {fillComposer(id, "");}
 }
 
 /**
@@ -49,7 +49,7 @@ function focusMain() {
 export function sideChatShortcut() {
   const s = useApp.getState();
   const inSide = document.activeElement?.closest("[data-side-chat]");
-  if (s.rightPanel && activeTab(s).kind === "sidechat" && inSide) return focusMain();
+  if (s.rightPanel && activeTab(s).kind === "sidechat" && inSide) {return focusMain();}
   s.panelShortcut("sidechat");
   // The tab is drawn on the next frame.
   requestAnimationFrame(() =>
@@ -89,17 +89,17 @@ function SideChat({ mainKey }: { mainKey: string }) {
   const loadHistory = state.loadHistory;
   const sideId = side?.id;
   useEffect(() => {
-    if (sideId) void loadHistory(sideId);
+    if (sideId) {void loadHistory(sideId);}
   }, [sideId, loadHistory]);
 
   // A draft or a terminal has no chat to sit beside: offer the project's folder instead.
   if (!main && state.sideChats[mainKey] === undefined)
-    return (
+    {return (
       <Empty
         text={t("sidechat.noChat")}
         action={{ label: t("sidechat.startInFolder"), run: () => newSideChat(mainKey) }}
       />
-    );
+    );}
 
   const account = state.accounts.find((a) => a.id === (side ? side.accountId : draft.accountId));
   const options: Options = side
@@ -112,11 +112,11 @@ function SideChat({ mainKey }: { mainKey: string }) {
 
   /** "Ask about this chat": the summary goes into the side composer, unsent. */
   async function ask() {
-    if (!main || !account) return;
+    if (!main || !account) {return;}
     setAsking(true);
     const text = await useApp.getState().sideContext(main.id, account.id);
     setAsking(false);
-    if (text) fillComposer(composerId, text);
+    if (text) {fillComposer(composerId, text);}
   }
 
   return (
@@ -158,7 +158,7 @@ function SideChat({ mainKey }: { mainKey: string }) {
               ? (text) => {
                   // Into the main composer when it is on screen, else its saved prefill.
                   if (!fillComposer(toMain, text))
-                    useApp.setState((s) => ({ prefill: { ...s.prefill, [toMain]: text } }));
+                    {useApp.setState((s) => ({ prefill: { ...s.prefill, [toMain]: text } }));}
                 }
               : undefined
           }
@@ -184,7 +184,7 @@ function SideChat({ mainKey }: { mainKey: string }) {
       {/* Esc (unless the composer's own menu took it) goes back to the main chat. */}
       <div
         onKeyDown={(e) => {
-          if (e.key === "Escape" && !e.defaultPrevented && !e.nativeEvent.isComposing) focusMain();
+          if (e.key === "Escape" && !e.defaultPrevented && !e.nativeEvent.isComposing) {focusMain();}
         }}
       >
         <Composer
@@ -223,7 +223,7 @@ function SideChat({ mainKey }: { mainKey: string }) {
         open={pending !== null}
         onCancel={() => setPending(null)}
         onOk={() => {
-          if (pending && side) void setOptions(side.id, pending);
+          if (pending && side) {void setOptions(side.id, pending);}
           setPending(null);
         }}
       />

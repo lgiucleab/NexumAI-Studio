@@ -68,7 +68,7 @@ export function ChangedFiles({
   const shown = all ? item.list : item.list.slice(0, SHOWN);
 
   const undo = async () => {
-    if (!onUndo) return;
+    if (!onUndo) {return;}
     setState("busy");
     setError(null);
     try {

@@ -35,7 +35,7 @@ import { useSync } from "../../stores/sync";
 import { UserAvatar } from "../settings/sections/Profile";
 
 /** The Settings shortcut as written on this OS ("⌘," or "Ctrl,"). */
-const SETTINGS_KEYS = modLabel + ",";
+const SETTINGS_KEYS = `${modLabel  },`;
 
 /** Nexum's repository: the docs (README), the issue tracker and the releases. */
 const REPO = "https://github.com/lgiucleab/Nexum";
@@ -52,7 +52,7 @@ const ITEM =
 export function useSettingsShortcut() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!modHeld(e) || e.key !== ",") return;
+      if (!modHeld(e) || e.key !== ",") {return;}
       e.preventDefault();
       useSettings.getState().show();
     };
@@ -73,7 +73,7 @@ export function ProfileMenu() {
   useEffect(() => void loadProfile(), [loadProfile]);
   // The menu says "Upgrade to Pro" or "Nexum Pro" from the account's plan.
   useEffect(() => {
-    if (signedIn) void usePro.getState().load();
+    if (signedIn) {void usePro.getState().load();}
   }, [signedIn]);
   useSettingsShortcut();
   const name = profile?.alias || profile?.name || profile?.email || t("settings.profile.noName");

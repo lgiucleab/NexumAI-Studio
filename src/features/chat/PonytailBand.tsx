@@ -19,8 +19,8 @@ const BARS = 12;
 /** `48s`, `14m 06s` or `9h 8m`. */
 export function duration(ms: number): string {
   const s = Math.round(ms / 1000);
-  if (s < 60) return `${s}s`;
-  if (s < 3600) return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
+  if (s < 60) {return `${s}s`;}
+  if (s < 3600) {return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;}
   return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
 }
 
@@ -28,8 +28,8 @@ export function duration(ms: number): string {
 export function testsText(tests: string, t: TFunction): { text: string; ok: boolean } | null {
   const m = /^(\d*)\s*(passed|failed)$/.exec(tests.trim());
   if (m)
-    return { text: t(`ponytail.${m[2]}`, { count: Number(m[1] || 0) }), ok: m[2] === "passed" };
-  if (tests.trim() === "stale") return { text: t("ponytail.stale"), ok: false };
+    {return { text: t(`ponytail.${m[2]}`, { count: Number(m[1] || 0) }), ok: m[2] === "passed" };}
+  if (tests.trim() === "stale") {return { text: t("ponytail.stale"), ok: false };}
   return null;
 }
 
@@ -50,7 +50,7 @@ export function bandMarkdown(b: api.PonytailBand, t: TFunction, lang: string): s
   return ["| | |", "|---|---|", ...rows.map(([k, v]) => `| ${k} | ${v} |`)].join("\n");
 }
 
-interface Props {
+type Props = {
   sessionId: string;
   /** A reply is running: the buttons that send wait, and the numbers reload when it ends. */
   running: boolean;
@@ -108,7 +108,7 @@ export function PonytailBand({ sessionId, running, turnCosts, onSend }: Props) {
 
   // Reload when the chat changes and after each reply (ponytail writes its row at turn end).
   useEffect(() => {
-    if (running) return;
+    if (running) {return;}
     let live = true;
     void api.ponytailBand(sessionId).then(
       (b) => live && setBand(b),
@@ -119,14 +119,14 @@ export function PonytailBand({ sessionId, running, turnCosts, onSend }: Props) {
     };
   }, [sessionId, running]);
 
-  if (!band) return null;
+  if (!band) {return null;}
 
   const toggle = () => {
     localStorage.setItem(COMPACT_KEY, compact ? "0" : "1");
     setCompact(!compact);
   };
   const usd = (v: number) => money(v, "USD", lang);
-  const last = turnCosts[turnCosts.length - 1] as number | undefined;
+  const last = turnCosts.at(-1) as number | undefined;
   const per = (v: number) => (band.turns > 0 ? v / band.turns : 0);
   const tokens = new Intl.NumberFormat(lang, {
     notation: "compact",

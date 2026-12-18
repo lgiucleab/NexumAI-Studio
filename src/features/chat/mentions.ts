@@ -16,16 +16,16 @@ export function activeToken(text: string, caret: number): Token | null {
   const start =
     Math.max(before.lastIndexOf(" "), before.lastIndexOf("\n"), before.lastIndexOf("\t")) + 1;
   const word = before.slice(start);
-  if (word.startsWith("@")) return { kind: "@", query: word.slice(1), start };
+  if (word.startsWith("@")) {return { kind: "@", query: word.slice(1), start };}
   // Commands only make sense as the whole message's first word.
-  if (word.startsWith("/") && start === 0) return { kind: "/", query: word.slice(1), start };
+  if (word.startsWith("/") && start === 0) {return { kind: "/", query: word.slice(1), start };}
   return null;
 }
 
 /** Whether the letters of `query` appear in `s` in order (case ignored). */
 function subsequence(s: string, query: string): boolean {
   let i = 0;
-  for (const c of s.toLowerCase()) if (c === query[i]) i++;
+  for (const c of s.toLowerCase()) {if (c === query[i]) {i++;}}
   return i === query.length;
 }
 
@@ -35,9 +35,9 @@ export function rank(items: string[], query: string): string[] {
   const name: string[] = [];
   const rest: string[] = [];
   for (const item of items) {
-    if (subsequence(item.slice(item.lastIndexOf("/") + 1), q)) name.push(item);
-    else if (subsequence(item, q)) rest.push(item);
-    if (name.length >= MAX_ROWS) break;
+    if (subsequence(item.slice(item.lastIndexOf("/") + 1), q)) {name.push(item);}
+    else if (subsequence(item, q)) {rest.push(item);}
+    if (name.length >= MAX_ROWS) {break;}
   }
   return [...name, ...rest].slice(0, MAX_ROWS);
 }

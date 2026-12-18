@@ -87,8 +87,8 @@ svg{width:15px;height:15px;flex:none;fill:currentColor}#err{color:var(--red)}`;
 export function pickLang(accept: string | null): Lang {
   for (const part of (accept ?? "").split(",")) {
     const tag = part.split(";")[0].trim().toLowerCase();
-    if (tag.startsWith("es")) return "es";
-    if (tag.startsWith("en")) return "en";
+    if (tag.startsWith("es")) {return "es";}
+    if (tag.startsWith("en")) {return "en";}
   }
   return "en";
 }
@@ -127,9 +127,9 @@ ${script}
       "content-type": "text/html; charset=utf-8",
       "content-security-policy":
         `default-src 'none'; script-src 'nonce-${nonce}'${allow ? ` ${allow.script}` : ""}; ` +
-        `style-src 'unsafe-inline'; connect-src 'self'${allow ? ` ${allow.connect}` : ""}; ` +
-        (allow ? `frame-src ${allow.frame}; img-src ${allow.img}; ` : "") +
-        `form-action 'none'; frame-ancestors 'none'`,
+        `style-src 'unsafe-inline'; connect-src 'self'${allow ? ` ${allow.connect}` : ""}; ${ 
+        allow ? `frame-src ${allow.frame}; img-src ${allow.img}; ` : "" 
+        }form-action 'none'; frame-ancestors 'none'`,
       "referrer-policy": "no-referrer",
     },
   });

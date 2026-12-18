@@ -64,8 +64,8 @@ export function addMenu(p: ProjectTabs): ProjectTabs {
 export function close(p: ProjectTabs, id: string): ProjectTabs {
   const i = p.tabs.findIndex((t) => t.id === id);
   const tabs = p.tabs.filter((t) => t.id !== id);
-  if (tabs.length === 0) return addMenu({ tabs, active: "" });
-  if (p.active !== id) return { tabs, active: p.active };
+  if (tabs.length === 0) {return addMenu({ tabs, active: "" });}
+  if (p.active !== id) {return { tabs, active: p.active };}
   return { tabs, active: tabs[Math.min(i, tabs.length - 1)].id };
 }
 

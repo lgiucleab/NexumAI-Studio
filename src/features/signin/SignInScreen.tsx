@@ -115,5 +115,5 @@ function GitHubMark() {
 
 /** Google's four-colour mark (Lobe Icons). */
 function GoogleMark() {
-  return <img aria-hidden alt={""} src={googleLogo} width={17} height={17} />;
+  return <img aria-hidden alt="" src={googleLogo} width={17} height={17} />;
 }

@@ -27,7 +27,7 @@ export function smoothstep(edge0: number, edge1: number, x: number) {
 }
 
 /** Cubic ease-out on `[0, 1]`. */
-export const easeOutCubic = (t: number) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+export const easeOutCubic = (t: number) => 1 - (1 - clamp(t, 0, 1)) ** 3;
 
 /** Deterministic pseudo-random value in `[0, 1)` for a number, for stable flicker and jitter. */
 export function hash(n: number) {

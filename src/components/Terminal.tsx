@@ -78,7 +78,7 @@ export function Terminal({
     let id: string | null = null;
     const channel = new Channel<PtyMessage>();
     channel.onmessage = (m) => {
-      if (m.kind === "data") term.write(base64ToBytes(m.data));
+      if (m.kind === "data") {term.write(base64ToBytes(m.data));}
       else {
         term.write(`\r\n${t("terminal.exited", { code: m.code ?? "?" })}\r\n`);
         exited.current?.(m.code);
@@ -87,7 +87,7 @@ export function Terminal({
 
     open(term.cols, term.rows, channel)
       .then((ptyId) => {
-        if (disposed) return void ptyKill(ptyId);
+        if (disposed) {return void ptyKill(ptyId);}
         id = ptyId;
       })
       .catch((e: { code: string }) =>
@@ -97,7 +97,7 @@ export function Terminal({
     const input = term.onData((data) => id && void ptyWrite(id, data));
     const observer = new ResizeObserver(() => {
       fit.fit();
-      if (id) void ptyResize(id, term.cols, term.rows);
+      if (id) {void ptyResize(id, term.cols, term.rows);}
     });
     observer.observe(host.current!);
 
@@ -105,7 +105,7 @@ export function Terminal({
       disposed = true;
       observer.disconnect();
       input.dispose();
-      if (id) void ptyKill(id);
+      if (id) {void ptyKill(id);}
       term.dispose();
     };
   }, [t, open]);

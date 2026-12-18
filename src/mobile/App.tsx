@@ -21,9 +21,9 @@ const TOAST_MS = 5000;
 /** "now", "5m", "3h", "2d" since `at`. */
 function ago(at: number, now: number, t: TFunction): string {
   const m = Math.floor((now - at) / 60_000);
-  if (m < 1) return t("mobile.now");
-  if (m < 60) return t("mobile.minutes", { n: m });
-  if (m < 60 * 24) return t("mobile.hours", { n: Math.floor(m / 60) });
+  if (m < 1) {return t("mobile.now");}
+  if (m < 60) {return t("mobile.minutes", { n: m });}
+  if (m < 60 * 24) {return t("mobile.hours", { n: Math.floor(m / 60) });}
   return t("mobile.days", { n: Math.floor(m / 1440) });
 }
 
@@ -40,15 +40,15 @@ export function App({ connect }: { connect: Connector | null }) {
   const openRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!connect) return;
+    if (!connect) {return;}
     const onMessage = (m: DeskMsg) => {
-      if (m.type === "sessions") setSessions(m.sessions);
+      if (m.type === "sessions") {setSessions(m.sessions);}
       else if (m.type === "history" && m.id === openRef.current)
-        setEvents(m.events.map((event) => ({ event, at: 0 })));
+        {setEvents(m.events.map((event) => ({ event, at: 0 })));}
       else if (m.type === "event" && m.id === openRef.current)
         // Before the history arrives, the history will hold this event.
-        setEvents((es) => (es ? [...es, { event: m.event, at: Date.now() }] : es));
-      else if (m.type === "error") setError(m.code);
+        {setEvents((es) => (es ? [...es, { event: m.event, at: Date.now() }] : es));}
+      else if (m.type === "error") {setError(m.code);}
     };
     const l = connect({
       onMessage,
@@ -57,7 +57,7 @@ export function App({ connect }: { connect: Connector | null }) {
         if (s === "online") {
           l.send({ type: "sessions" });
           // Reconnected inside a chat: reload it, events may have been missed.
-          if (openRef.current) l.send({ type: "history", id: openRef.current });
+          if (openRef.current) {l.send({ type: "history", id: openRef.current });}
         }
       },
     });
@@ -66,7 +66,7 @@ export function App({ connect }: { connect: Connector | null }) {
   }, [connect]);
 
   useEffect(() => {
-    if (!error) return;
+    if (!error) {return;}
     const timer = setTimeout(() => setError(null), TOAST_MS);
     return () => clearTimeout(timer);
   }, [error]);
@@ -76,16 +76,16 @@ export function App({ connect }: { connect: Connector | null }) {
     openRef.current = id;
     setOpenId(id);
     setEvents(null);
-    if (id) link.current?.send({ type: "history", id });
+    if (id) {link.current?.send({ type: "history", id });}
   };
 
   if (state === "unpaired")
-    return (
+    {return (
       <main className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
         <h1 className="text-[18px] font-semibold">{t("mobile.pairTitle")}</h1>
         <p className="text-muted">{t("mobile.pairBody")}</p>
       </main>
-    );
+    );}
 
   const session = sessions.find((s) => s.id === openId);
   const toast = error && (
@@ -98,7 +98,7 @@ export function App({ connect }: { connect: Connector | null }) {
   );
 
   if (openId)
-    return (
+    {return (
       <main className="flex h-full flex-col">
         <header className="flex items-center gap-2.5 border-b border-border px-3.5 pt-3 pb-2.5">
           <button
@@ -137,7 +137,7 @@ export function App({ connect }: { connect: Connector | null }) {
         />
         {toast}
       </main>
-    );
+    );}
 
   return (
     <main className="flex h-full flex-col">
@@ -188,11 +188,11 @@ function SessionList({
       (a, b) => Number(b.state === "waiting") - Number(a.state === "waiting") || b.at - a.at,
     );
     const by = new Map<string, SessionRow[]>();
-    for (const s of sorted) by.set(s.project, [...(by.get(s.project) ?? []), s]);
+    for (const s of sorted) {by.set(s.project, [...(by.get(s.project) ?? []), s]);}
     return [...by];
   }, [sessions]);
   if (sessions.length === 0)
-    return <p className="p-6 text-center text-faint">{t("mobile.noSessions")}</p>;
+    {return <p className="p-6 text-center text-faint">{t("mobile.noSessions")}</p>;}
   return (
     <div className="flex-1 overflow-y-auto py-1.5">
       {groups.map(([project, rows]) => (
@@ -250,7 +250,7 @@ function Composer(p: { disabled: boolean; placeholder: string; onSend: (text: st
   const [text, setText] = useState("");
   const send = () => {
     const v = text.trim();
-    if (!v || p.disabled) return;
+    if (!v || p.disabled) {return;}
     p.onSend(v);
     setText("");
   };

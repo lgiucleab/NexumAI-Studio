@@ -15,7 +15,7 @@ import { FileTree } from "./FileTree";
 /** The tab, for whatever the focused pane shows. */
 export function FilesTab() {
   const target = useApp(useShallow(panelTarget));
-  if (!target) return null;
+  if (!target) {return null;}
   // Keyed, so folders opened and the filter belong to one target.
   return <Files key={targetKey(target)} target={target} />;
 }

@@ -50,9 +50,9 @@ test("lists every item, Open PR only for a chat with a worktree", () => {
     en.chatMenu.archive,
     en.chatMenu.delete,
   ])
-    expect(screen.getByRole("menuitem", { name: new RegExp(name) })).toBeInTheDocument();
+    {expect(screen.getByRole("menuitem", { name: new RegExp(name) })).toBeInTheDocument();}
   for (const name of [en.chatMenu.openIn, en.chatMenu.moveToSection, en.chatMenu.nestUnder])
-    expect(screen.getByRole("menuitem", { name })).toBeInTheDocument();
+    {expect(screen.getByRole("menuitem", { name })).toBeInTheDocument();}
 });
 
 test("P pins the chat and closes the menu", () => {

@@ -21,7 +21,7 @@ import { isMac } from "./lib/platform";
 applyTheme();
 blockNativeMenu();
 // Windows and Linux draw their own window buttons: `--wc` makes room for them.
-if (!isMac) document.documentElement.classList.add("custom-frame");
+if (!isMac) {document.documentElement.classList.add("custom-frame");}
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

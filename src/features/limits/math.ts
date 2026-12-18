@@ -46,26 +46,26 @@ export function windowState(snaps: UsageSnapshot[], key: WindowKey, now: number)
     const at = s.usage[`${key}_resets_at`];
     return pct == null ? [] : [{ ts: s.ts, pct, resetsAt: at ? Date.parse(at) : null }];
   });
-  const last = points[points.length - 1];
+  const last = points.at(-1);
   const none = { runsOutAt: null, safe: false, likelyOut: false };
-  if (!last) return { pct: null, used: null, resetsAt: null, stale: false, out: false, ...none };
+  if (!last) {return { pct: null, used: null, resetsAt: null, stale: false, out: false, ...none };}
   const stale = last.resetsAt != null && last.resetsAt <= now;
   const out = !stale && last.pct >= 100;
   const base = { pct: last.pct, used: stale ? 0 : last.pct, resetsAt: last.resetsAt, stale, out };
-  if (stale || out || last.resetsAt == null) return { ...base, ...none };
+  if (stale || out || last.resetsAt == null) {return { ...base, ...none };}
 
   const start = last.resetsAt - LENGTH[key];
   const inWindow = points.filter((p) => p.ts >= start);
   // Keep only the run since the last drop.
   let from = 0;
-  for (let i = 1; i < inWindow.length; i++) if (inWindow[i].pct < inWindow[i - 1].pct) from = i;
+  for (let i = 1; i < inWindow.length; i++) {if (inWindow[i].pct < inWindow[i - 1].pct) {from = i;}}
   const run = inWindow.slice(from);
   const first = run[0];
-  if (run.length < 2 || last.ts <= first.ts) return { ...base, ...none };
+  if (run.length < 2 || last.ts <= first.ts) {return { ...base, ...none };}
   const pace = (last.pct - first.pct) / (last.ts - first.ts);
   const runsOut = pace > 0 ? last.ts + (100 - last.pct) / pace : Infinity;
   // Projected from the last reading, so the moment may already be behind us.
-  if (runsOut <= now) return { ...base, ...none, likelyOut: true };
+  if (runsOut <= now) {return { ...base, ...none, likelyOut: true };}
   return runsOut < last.resetsAt
     ? { ...base, ...none, runsOutAt: Math.round(runsOut) }
     : { ...base, ...none, safe: true };
@@ -73,8 +73,8 @@ export function windowState(snaps: UsageSnapshot[], key: WindowKey, now: number)
 
 /** The bar colour for a percent: grey, caution from 60, red from 90. */
 export function barColor(used: number): string {
-  if (used >= 90) return "bg-red";
-  if (used >= 60) return "bg-caution";
+  if (used >= 90) {return "bg-red";}
+  if (used >= 60) {return "bg-caution";}
   return "bg-muted";
 }
 
@@ -93,7 +93,7 @@ export function roomLeft(used: (number | null)[]): number {
 /** The item with the earliest `at`, ignoring unknown ones. */
 export function soonest<T extends { at: number | null }>(items: T[]): T | null {
   return items.reduce<T | null>((best, i) => {
-    if (i.at == null) return best;
+    if (i.at == null) {return best;}
     return best == null || i.at < (best.at as number) ? i : best;
   }, null);
 }

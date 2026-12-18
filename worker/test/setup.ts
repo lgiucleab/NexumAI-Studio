@@ -17,11 +17,11 @@ for (const user of [
   "del-4",
   "del-5",
 ])
-  await env.AUTH_DB.prepare(
+  {await env.AUTH_DB.prepare(
     `INSERT OR IGNORE INTO "subscription" ("userId", "stripeId", "status", "updatedAt") VALUES (?, ?, 'active', 0)`,
   )
     .bind(user, `sub_${user}`)
-    .run();
+    .run();}
 
 const realFetch = globalThis.fetch;
 globalThis.fetch = (input, init) =>

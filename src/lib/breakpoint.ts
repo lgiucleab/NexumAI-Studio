@@ -14,7 +14,7 @@ const TABLET = "(max-width: 1023.98px)";
 
 /** The width class now. */
 function breakpoint(): Breakpoint {
-  if (window.matchMedia(PHONE).matches) return "phone";
+  if (window.matchMedia(PHONE).matches) {return "phone";}
   return window.matchMedia(TABLET).matches ? "tablet" : "desktop";
 }
 

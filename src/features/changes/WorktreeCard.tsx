@@ -57,9 +57,9 @@ export function WorktreeCard({ sessionId }: { sessionId: string }) {
       : false,
   );
   useEffect(() => {
-    if (worktree && projectId) void refreshGit({ projectId });
+    if (worktree && projectId) {void refreshGit({ projectId });}
   }, [worktree, projectId, refreshGit]);
-  if (!session) return null;
+  if (!session) {return null;}
   const card =
     "mx-3 mt-auto mb-3 rounded-[10px] border border-input p-[11px] text-[13px] text-muted";
   if (session.worktreePath && session.branch) {
@@ -136,7 +136,7 @@ export function WorktreeCard({ sessionId }: { sessionId: string }) {
       </div>
     );
   }
-  if (!shared) return null;
+  if (!shared) {return null;}
   return (
     <div className={card}>
       <b className="mb-1 block text-foreground">{t("changes.sharedTitle")}</b>

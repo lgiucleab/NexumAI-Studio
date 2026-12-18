@@ -121,13 +121,13 @@ export function knownService(name: string): SimpleIcon | undefined {
 /** A stable hue for `name`'s letter tile. */
 function hue(name: string): number {
   let h = 0;
-  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  for (const ch of name) {h = (h * 31 + ch.charCodeAt(0)) % 360;}
   return h;
 }
 
 /** Perceived brightness of a `RRGGBB` colour, 0–255. */
 function brightness(hex: string): number {
-  const n = parseInt(hex, 16);
+  const n = Number.parseInt(hex, 16);
   return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000;
 }
 

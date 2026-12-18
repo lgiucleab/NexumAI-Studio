@@ -61,6 +61,6 @@ export const MODELS: Record<Exclude<ClientKind, "open_code">, { main: Model[]; m
 /** The catalogue's name for model `id`, if it has one. */
 export function catalogName(id: string): string | undefined {
   for (const c of Object.values(MODELS))
-    for (const m of [...c.main, ...c.more]) if (m.id === id) return m.name;
+    {for (const m of [...c.main, ...c.more]) {if (m.id === id) {return m.name;}}}
   return undefined;
 }

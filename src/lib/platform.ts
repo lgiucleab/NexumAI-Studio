@@ -13,4 +13,4 @@ export const modLabel = isMac ? "⌘" : "Ctrl+";
 export const modHeld = (e: KeyboardEvent) => (isMac ? e.metaKey : e.ctrlKey);
 
 /** The search shortcut as written on this OS. */
-export const searchShortcut = modLabel + "K";
+export const searchShortcut = `${modLabel  }K`;

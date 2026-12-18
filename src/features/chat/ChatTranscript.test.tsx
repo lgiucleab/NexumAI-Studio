@@ -102,7 +102,7 @@ test("a jump scrolls to the item holding that event and marks it", () => {
     />,
   );
   // Event 5 was merged into the reply that starts at event 4.
-  expect(scrolled[scrolled.length - 1]).toContain("second answer, part one.");
+  expect(scrolled.at(-1)).toContain("second answer, part one.");
   expect(onJumped).toHaveBeenCalled();
   expect(screen.getByText(/second answer, part one/).closest("[data-jumped]")).not.toBeNull();
 });

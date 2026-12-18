@@ -16,8 +16,8 @@ type Group = (typeof GROUPS)[number];
 
 /** Which group an item goes in: a plugin may also bring skills or a connector. */
 function groupOf(item: MarketItem): Group {
-  if (item.kinds.plugin) return "plugins";
-  if (item.kinds.connector) return "connectors";
+  if (item.kinds.plugin) {return "plugins";}
+  if (item.kinds.connector) {return "connectors";}
   return "skills";
 }
 
@@ -54,7 +54,7 @@ export function InstalledList({
     <div>
       {GROUPS.map((g) => {
         const rows = items.filter((i) => groupOf(i) === g);
-        if (rows.length === 0) return null;
+        if (rows.length === 0) {return null;}
         return (
           <section key={g}>
             <Heading>{t(`market.groups.${g}`)}</Heading>

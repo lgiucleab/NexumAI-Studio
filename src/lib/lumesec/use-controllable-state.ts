@@ -7,7 +7,7 @@
 import * as React from "react";
 
 /** Options of {@link useControllableState}. */
-export interface ControllableStateOptions<T> {
+export type ControllableStateOptions<T> = {
   /** The controlled value. When defined, the component renders it and only reports changes. */
   value?: T;
   /** The initial value when uncontrolled. */
@@ -44,7 +44,7 @@ export function useControllableState<T>({
     (next) => {
       const previous = currentRef.current;
       const resolved = typeof next === "function" ? (next as (previous: T) => T)(previous) : next;
-      if (Object.is(resolved, previous)) return;
+      if (Object.is(resolved, previous)) {return;}
       if (!controlled) {
         // several updates in one event build on each other, like React state
         currentRef.current = resolved;
@@ -71,12 +71,12 @@ export function useFormReset(ref: React.RefObject<Element | null>, onReset: () =
   });
   React.useEffect(() => {
     const element = ref.current;
-    if (!element) return;
+    if (!element) {return;}
     const owner =
       "form" in element && element.form instanceof HTMLFormElement
         ? element.form
         : element.closest("form");
-    if (!owner) return;
+    if (!owner) {return;}
     const handleReset = () => onResetRef.current();
     owner.addEventListener("reset", handleReset);
     return () => owner.removeEventListener("reset", handleReset);

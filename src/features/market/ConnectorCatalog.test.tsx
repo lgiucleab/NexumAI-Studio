@@ -36,8 +36,8 @@ const account = (client: "claude" | "open_code") => ({
 beforeEach(() => void (calls.length = 0));
 
 test("every catalogue connector and provider has its own logo", () => {
-  for (const c of KNOWN_CONNECTORS) expect(knownService(c.id), c.id).toBeDefined();
-  for (const p of KNOWN_PROVIDERS) expect(providerLogo(p.id), p.id).toBeDefined();
+  for (const c of KNOWN_CONNECTORS) {expect(knownService(c.id), c.id).toBeDefined();}
+  for (const p of KNOWN_PROVIDERS) {expect(providerLogo(p.id), p.id).toBeDefined();}
 });
 
 test("Add runs the catalogue connector by id; an added one shows Added", async () => {

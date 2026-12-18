@@ -17,7 +17,7 @@ export function ApproveDevice() {
   const approve = useSync((s) => s.approve);
   const reject = useSync((s) => s.reject);
   const busy = useSync((s) => s.busy);
-  if (!request) return null;
+  if (!request) {return null;}
   return (
     // Closing without a choice leaves the request pending; it reopens on the next poll.
     <Dialog open onOpenChange={() => {}}>

@@ -15,7 +15,7 @@ describe("sign-in pages", () => {
       const page = await html(r);
       expect(page).not.toMatch(/https?:\/\//);
       // The only fetches are relative paths on the Worker itself.
-      for (const m of page.matchAll(/post\("([^"]+)"/g)) expect(m[1]).toMatch(/^\/api\//);
+      for (const m of page.matchAll(/post\("([^"]+)"/g)) {expect(m[1]).toMatch(/^\/api\//);}
     }
   });
 

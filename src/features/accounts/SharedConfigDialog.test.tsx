@@ -32,7 +32,7 @@ const acc = (id: string, name: string, configDir: string | null): Account => ({
 });
 
 beforeEach(() => {
-  for (const k of Object.keys(calls)) delete calls[k];
+  for (const k of Object.keys(calls)) {delete calls[k];}
   status = {
     items: [
       { name: "CLAUDE.md", count: 1 },

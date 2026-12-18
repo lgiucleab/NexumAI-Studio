@@ -61,9 +61,9 @@ async function rows(id: string) {
     ["oauthAccessToken", "userId"],
     ["oauthConsent", "userId"],
   ])
-    n += (await env.AUTH_DB.prepare(`SELECT count(*) AS n FROM "${t}" WHERE "${col}" = ?`)
+    {n += (await env.AUTH_DB.prepare(`SELECT count(*) AS n FROM "${t}" WHERE "${col}" = ?`)
       .bind(id)
-      .first<{ n: number }>())!.n;
+      .first<{ n: number }>())!.n;}
   return n;
 }
 

@@ -28,9 +28,9 @@ export function toHtml(md: string): string {
   let para: string[] = [];
   /** Closes the open paragraph and list, if any. */
   const flush = () => {
-    if (para.length) out.push(`<p>${para.join(" ")}</p>`);
+    if (para.length) {out.push(`<p>${para.join(" ")}</p>`);}
     para = [];
-    if (list) out.push("</ul>");
+    if (list) {out.push("</ul>");}
     list = false;
   };
   // HTML comments (the draft notice) are not part of the page.
@@ -40,12 +40,12 @@ export function toHtml(md: string): string {
       flush();
       out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`);
     } else if (line.startsWith("- ")) {
-      if (para.length) flush();
-      if (!list) out.push("<ul>");
+      if (para.length) {flush();}
+      if (!list) {out.push("<ul>");}
       list = true;
       out.push(`<li>${inline(line.slice(2))}</li>`);
-    } else if (line.trim() === "") flush();
-    else para.push(inline(line.trim()));
+    } else if (line.trim() === "") {flush();}
+    else {para.push(inline(line.trim()));}
   }
   flush();
   return out.join("\n");

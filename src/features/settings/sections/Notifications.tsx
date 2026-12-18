@@ -6,7 +6,7 @@ import { NotificationsPanel } from "../../notifications/NotificationsDialog";
 export function NotificationsSection() {
   const { t } = useTranslation();
   return (
-    <div className={`flex flex-col gap-2`}>
+    <div className="flex flex-col gap-2">
       <p className="text-[13px] text-muted">{t("notify.body")}</p>
       <NotificationsPanel />
       <p className="text-[13px] text-faint">{t("notify.clickNote")}</p>

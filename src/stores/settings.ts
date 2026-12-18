@@ -59,6 +59,6 @@ export const useSettings = create<SettingsStore>()((set, get) => ({
   async loadProfile() {
     // The avatar falls back to a glyph, so a failed read only keeps what was shown.
     const profile = await api.profileGet().catch(() => null);
-    if (profile) set({ profile });
+    if (profile) {set({ profile });}
   },
 }));

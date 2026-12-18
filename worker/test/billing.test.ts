@@ -96,9 +96,9 @@ describe("isPro", () => {
     trialEndsAt: null,
   });
   it("trial, paid and retrying count; ended, unpaid and paused don't", () => {
-    for (const s of ["trialing", "active", "past_due"]) expect(isPro(row(s))).toBe(true);
+    for (const s of ["trialing", "active", "past_due"]) {expect(isPro(row(s))).toBe(true);}
     for (const s of ["canceled", "unpaid", "paused", "incomplete"])
-      expect(isPro(row(s))).toBe(false);
+      {expect(isPro(row(s))).toBe(false);}
     expect(isPro(null)).toBe(false);
   });
   it("cancelled stays Pro until its end date", () => {
@@ -189,7 +189,7 @@ describe("Stripe calls", () => {
     calls = [];
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const req = new Request(input, init);
-      if (!req.url.startsWith("https://api.stripe.com/")) return realFetch(input, init);
+      if (!req.url.startsWith("https://api.stripe.com/")) {return realFetch(input, init);}
       calls.push({
         url: req.url,
         method: req.method,
@@ -197,7 +197,7 @@ describe("Stripe calls", () => {
       });
       // A charge lookup (dispute, fraud warning) answers with the customer it names.
       if (req.url.includes("/v1/charges/"))
-        return Response.json({ customer: `cus_${req.url.split("/charges/ch_")[1]}` });
+        {return Response.json({ customer: `cus_${req.url.split("/charges/ch_")[1]}` });}
       return Response.json({
         url: "https://billing.stripe.com/p/session/1",
         client_secret: "cs_1_secret_x",

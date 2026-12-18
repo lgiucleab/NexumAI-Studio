@@ -30,11 +30,11 @@ const day = (iso: string, lang: string) =>
 
 /** One line on the state of a Pro plan (trial end, renewal, cancellation), or null without Pro. */
 export function planLine(plan: Plan | null, t: TFunction, lang: string): string | null {
-  if (!plan?.pro) return null;
-  if (plan.endsAt) return t("pro.line.ends", { date: day(plan.endsAt, lang) });
-  if (plan.status === "past_due") return t("pro.line.pastDue");
-  if (plan.trialEndsAt) return t("pro.line.trial", { date: day(plan.trialEndsAt, lang) });
-  if (plan.renewsAt) return t("pro.line.renews", { date: day(plan.renewsAt, lang) });
+  if (!plan?.pro) {return null;}
+  if (plan.endsAt) {return t("pro.line.ends", { date: day(plan.endsAt, lang) });}
+  if (plan.status === "past_due") {return t("pro.line.pastDue");}
+  if (plan.trialEndsAt) {return t("pro.line.trial", { date: day(plan.trialEndsAt, lang) });}
+  if (plan.renewsAt) {return t("pro.line.renews", { date: day(plan.renewsAt, lang) });}
   return t("pro.line.active");
 }
 
@@ -166,7 +166,7 @@ function ProAction({ period, signedIn }: { period: "monthly" | "yearly"; signedI
   const pro = usePro();
   const plan = pro.plan;
   if (plan?.pro)
-    return (
+    {return (
       <div className="mt-4 flex flex-col gap-2">
         {pro.welcomed && <p className="text-[13.5px] text-green">{t("pro.welcome")}</p>}
         <p className="text-[13.5px]">
@@ -181,9 +181,9 @@ function ProAction({ period, signedIn }: { period: "monthly" | "yearly"; signedI
           {t("pro.manage")}
         </Button>
       </div>
-    );
+    );}
   if (pro.waiting)
-    return (
+    {return (
       <div className="mt-4 flex items-center gap-3 rounded-lg border border-border p-3">
         <LoaderCircleIcon aria-hidden size={18} className="flex-none animate-spin text-primary" />
         <div className="flex-1">
@@ -194,7 +194,7 @@ function ProAction({ period, signedIn }: { period: "monthly" | "yearly"; signedI
           {t("pro.cancel")}
         </Button>
       </div>
-    );
+    );}
   return (
     <div className="mt-4 flex flex-col gap-2">
       <Button

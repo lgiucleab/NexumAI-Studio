@@ -19,18 +19,18 @@ export function UpdateBanner() {
 
   // "Up to date" is an answer to a click: it goes away on its own.
   useEffect(() => {
-    if (phase !== "upToDate") return;
+    if (phase !== "upToDate") {return;}
     const id = setTimeout(() => useUpdates.setState({ phase: "idle" }), 4000);
     return () => clearTimeout(id);
   }, [phase]);
 
   if (phase === "upToDate")
-    return (
+    {return (
       <div role="status" className={strip}>
         {t("updates.upToDate")}
       </div>
-    );
-  if (!update || hidden || phase === "idle") return null;
+    );}
+  if (!update || hidden || phase === "idle") {return null;}
 
   const pct =
     progress === null

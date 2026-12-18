@@ -16,9 +16,9 @@ export function PanelTerminal({ tabId }: { tabId: string }) {
   const key = target && `${targetKey(target)}:${tabId}`;
   // Starting a live key does nothing, so this only opens a shell the first time.
   useEffect(() => {
-    if (target) void startPanelShell(target, tabId);
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!key) return null;
+    if (target) {void startPanelShell(target, tabId);}
+  }, [key]); // oxlint-disable-line react-hooks/exhaustive-deps
+  if (!key) {return null;}
   return (
     <div className="min-h-0 flex-1">
       <TerminalView termKey={`panel:${key}`} />

@@ -98,15 +98,15 @@ export function fromStored(messages: StoredMessage[]): TimedEvent[] {
 
 /** The last path segment, for `/` and `\` separators alike. */
 function fileName(path: string): string {
-  return path.split(/[\\/]/).filter(Boolean).pop() ?? "";
+  return path.split(/[\\/]/).findLast(Boolean) ?? "";
 }
 
 /** What a tool worked on, read from its input when the input says so. */
 export function toolSummary(input: unknown): string {
-  if (typeof input !== "object" || input === null) return "";
+  if (typeof input !== "object" || input === null) {return "";}
   const i = input as Record<string, unknown>;
   for (const field of ["file_path", "notebook_path", "path"]) {
-    if (typeof i[field] === "string") return fileName(i[field]);
+    if (typeof i[field] === "string") {return fileName(i[field]);}
   }
   return typeof i.command === "string" ? i.command : "";
 }
@@ -118,10 +118,10 @@ export function diffCounts(unified: string): { added: number; removed: number } 
   // Headers only come before the first hunk; after it, "---" is a removed "--" line.
   let inHunk = false;
   for (const line of unified.split("\n")) {
-    if (line.startsWith("@@")) inHunk = true;
-    else if (!inHunk && (line.startsWith("+++") || line.startsWith("---"))) continue;
-    else if (line.startsWith("+")) added++;
-    else if (line.startsWith("-")) removed++;
+    if (line.startsWith("@@")) {inHunk = true;}
+    else if (!inHunk && (line.startsWith("+++") || line.startsWith("---"))) {continue;}
+    else if (line.startsWith("+")) {added++;}
+    else if (line.startsWith("-")) {removed++;}
   }
   return { added, removed };
 }
@@ -135,7 +135,7 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
   const permissions = new Map<string, Extract<Item, { kind: "permission" }>>();
   let fiveHourPct: number | null = null;
   let exited = false;
-  const last = () => items[items.length - 1];
+  const last = () => items.at(-1);
 
   // The turn being built: where its items start, its fold, its diffs and its event times.
   let turnStart = 0;
@@ -175,7 +175,7 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
   /** Puts the turn's changed-files card right after its last text (or at its end). */
   const addChanges = () => {
     const diffs = worked?.diffs ?? [];
-    if (!diffs.length) return;
+    if (!diffs.length) {return;}
     let at = items.length;
     for (let i = items.length - 1; i >= turnStart; i--) {
       if (items[i].kind === "text") {
@@ -191,12 +191,12 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
         f.added += c.added;
         f.removed += c.removed;
       } else
-        byPath.set(d.path, {
+        {byPath.set(d.path, {
           path: d.path,
           name: fileName(d.path),
           ...c,
           created: d.unified.startsWith("@@ -0,0 "),
-        });
+        });}
     }
     const list = [...byPath.values()];
     items.splice(at, 0, {
@@ -214,7 +214,7 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
     const key = String(index);
     // A send closes the previous turn only when the CLI owes no turn end
     // (events before any send, or old history without turn ends).
-    if (e.type === "user_message" && openTurns++ === 0) endTurn(null);
+    if (e.type === "user_message" && openTurns++ === 0) {endTurn(null);}
     firstAt ??= at;
     lastAt = at;
     switch (e.type) {
@@ -228,10 +228,10 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
         });
         break;
       case "text_delta": {
-        if (!e.text) break;
+        if (!e.text) {break;}
         const prev = last();
-        if (prev?.kind === "text" && !afterTool) prev.text += e.text;
-        else items.push({ kind: "text", key, text: e.text });
+        if (prev?.kind === "text" && !afterTool) {prev.text += e.text;}
+        else {items.push({ kind: "text", key, text: e.text });}
         afterTool = false;
         break;
       }
@@ -285,7 +285,7 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
         break;
       }
       case "usage":
-        if (e.five_hour_pct !== null) fiveHourPct = e.five_hour_pct;
+        if (e.five_hour_pct !== null) {fiveHourPct = e.five_hour_pct;}
         break;
       case "turn_end": {
         openTurns = Math.max(0, openTurns - 1);
@@ -306,22 +306,22 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
         break;
       case "exited":
         // The CLI is gone: nobody can answer what it asked anymore.
-        for (const p of permissions.values()) if (p.state === "open") p.state = "expired";
+        for (const p of permissions.values()) {if (p.state === "open") {p.state = "expired";}}
         endTurn(null);
         openTurns = 0;
         exited = true;
         break;
       case "cli_view":
         // The conversation goes on in the CLI; its turns are not redrawn here.
-        for (const p of permissions.values()) if (p.state === "open") p.state = "expired";
+        for (const p of permissions.values()) {if (p.state === "open") {p.state = "expired";}}
         endTurn(null);
         openTurns = 0;
         // Opening the CLI again with nothing said since adds no second divider.
-        if (items[items.length - 1]?.kind !== "cliView") items.push({ kind: "cliView", key });
+        if (items.at(-1)?.kind !== "cliView") {items.push({ kind: "cliView", key });}
         exited = false;
         break;
       case "session_started":
-        if (exited) items.push({ kind: "resumed", key, model: e.model });
+        if (exited) {items.push({ kind: "resumed", key, model: e.model });}
         exited = false;
         break;
       case "unknown":
@@ -338,7 +338,7 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
  * Safari (before 15.4) lacks it and Tauri's webview there is that Safari.
  */
 function lastOf<T>(list: T[], test: (t: T) => boolean): T | undefined {
-  for (let i = list.length - 1; i >= 0; i--) if (test(list[i])) return list[i];
+  for (let i = list.length - 1; i >= 0; i--) {if (test(list[i])) {return list[i];}}
 }
 
 /** The sidebar's status line: a pending permission first, else the last reply's first line. */
@@ -346,9 +346,9 @@ export function sessionLine(
   items: Item[],
 ): { kind: "needs"; tool: string } | { kind: "text"; text: string } | null {
   const open = items.find((i) => i.kind === "permission" && i.state === "open");
-  if (open?.kind === "permission") return { kind: "needs", tool: open.tool };
+  if (open?.kind === "permission") {return { kind: "needs", tool: open.tool };}
   const text = lastOf(items, (i) => i.kind === "text");
-  if (text?.kind !== "text") return null;
+  if (text?.kind !== "text") {return null;}
   const line = text.text
     .split("\n")
     .map((l) => l.trim())
@@ -359,6 +359,6 @@ export function sessionLine(
 /** How full the context window is after the last turn, 0..1; null when the CLI did not say. */
 export function contextUse(events: TimedEvent[]): number | null {
   const last = lastOf(events, (t) => t.event.type === "turn_end")?.event;
-  if (last?.type !== "turn_end" || !last.context_tokens || !last.context_window) return null;
+  if (last?.type !== "turn_end" || !last.context_tokens || !last.context_window) {return null;}
   return last.context_tokens / last.context_window;
 }

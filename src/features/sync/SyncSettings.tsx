@@ -41,13 +41,13 @@ export function SyncSettings({ onClose }: { onClose?: () => void }) {
   const { t } = useTranslation();
   const s = useSync();
   const status = s.status;
-  if (!status) return null;
-  if (!status.configured) return <p className="text-muted">{t("sync.notConfigured")}</p>;
-  if (s.stopped) return <Stopped />;
-  if (!status.signedIn) return <SignedOut />;
-  if (s.recoveryKey) return <SetupRecovery />;
+  if (!status) {return null;}
+  if (!status.configured) {return <p className="text-muted">{t("sync.notConfigured")}</p>;}
+  if (s.stopped) {return <Stopped />;}
+  if (!status.signedIn) {return <SignedOut />;}
+  if (s.recoveryKey) {return <SetupRecovery />;}
   if (!status.enabled)
-    return (
+    {return (
       <div className="flex flex-col gap-3">
         <h3 className={heading}>{t("sync.title")}</h3>
         <p className="text-muted">{t("sync.notAllowed")}</p>
@@ -57,15 +57,15 @@ export function SyncSettings({ onClose }: { onClose?: () => void }) {
           </Button>
         </div>
       </div>
-    );
+    );}
   if (s.mergePairs?.length)
-    return <MergeScreen pairs={s.mergePairs} busy={s.busy} onMerge={(p) => void s.merge(p)} />;
+    {return <MergeScreen pairs={s.mergePairs} busy={s.busy} onMerge={(p) => void s.merge(p)} />;}
   if (!status.deviceReady)
-    return status.accountHasData ? (
+    {return status.accountHasData ? (
       <JoinOrRecover onNotNow={onClose} />
     ) : (
       <SetupFirst onNotNow={onClose} />
-    );
+    );}
   return <Synced onClose={onClose} />;
 }
 
@@ -134,7 +134,7 @@ function Synced({ onClose }: { onClose?: () => void }) {
   const word = t("sync.wipeWord");
 
   if (wiping)
-    return (
+    {return (
       <div className="flex flex-col gap-3">
         <h3 className={heading}>{t("sync.wipeTitle")}</h3>
         <p className="text-muted">{t("sync.wipeBody")}</p>
@@ -161,7 +161,7 @@ function Synced({ onClose }: { onClose?: () => void }) {
           </Button>
         </div>
       </div>
-    );
+    );}
 
   return (
     <div className="flex flex-col gap-3.5">
@@ -271,12 +271,12 @@ function PlanRow() {
   const busy = usePro((s) => s.busy);
   useEffect(() => void usePro.getState().load(), []);
   if (paused || (plan && !plan.pro))
-    return (
+    {return (
       <p role="status" className={`${card} border-caution/40 text-[13.5px] text-caution`}>
         {t("sync.paused")}
       </p>
-    );
-  if (!plan) return null;
+    );}
+  if (!plan) {return null;}
   return (
     <div className={`${card} flex items-center gap-3`}>
       <div className="flex-1">

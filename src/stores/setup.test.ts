@@ -50,7 +50,7 @@ const acct = (id: string, client: ClientKind): Account => ({
 });
 
 beforeEach(() => {
-  for (const k of Object.keys(calls)) delete calls[k];
+  for (const k of Object.keys(calls)) {delete calls[k];}
   checks = {};
   statuses = {};
   localStorage.clear();

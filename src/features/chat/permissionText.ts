@@ -25,14 +25,14 @@ function lineCounts(before: string, after: string): { added: number; removed: nu
   const a = before.split("\n");
   const b = after.split("\n");
   let start = 0;
-  while (start < a.length && start < b.length && a[start] === b[start]) start++;
+  while (start < a.length && start < b.length && a[start] === b[start]) {start++;}
   let end = 0;
   while (
     end < a.length - start &&
     end < b.length - start &&
     a[a.length - 1 - end] === b[b.length - 1 - end]
   )
-    end++;
+    {end++;}
   return { added: b.length - start - end, removed: a.length - start - end };
 }
 
@@ -40,14 +40,14 @@ function lineCounts(before: string, after: string): { added: number; removed: nu
  * display name, kept in the signature for agent-specific inputs. */
 export function describePermission(_client: string, tool: string, input: unknown): PermissionText {
   if (typeof input !== "object" || input === null)
-    return { kind: "other", subject: tool, detail: null, reason: null };
+    {return { kind: "other", subject: tool, detail: null, reason: null };}
   const i = input as Record<string, unknown>;
   const str = (k: string) => (typeof i[k] === "string" ? (i[k] as string) : null);
   const description = str("description")?.trim();
   const reason = description ? description : null;
 
   const command = str("command");
-  if (command !== null) return { kind: "command", subject: command, detail: null, reason };
+  if (command !== null) {return { kind: "command", subject: command, detail: null, reason };}
 
   const path = str("file_path") ?? str("path") ?? str("filePath");
   // Claude and Codex send snake_case, OpenCode camelCase.

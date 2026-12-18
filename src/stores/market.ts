@@ -86,7 +86,7 @@ export const initialMarket: MarketState = {
 /** The accounts a run goes to: every account of the provider, or the chosen one. */
 export function targetAccounts(state: MarketState, accounts: Account[]): Account[] {
   const mine = accounts.filter((a) => a.client === state.client);
-  if (state.allAccounts) return mine;
+  if (state.allAccounts) {return mine;}
   return mine.filter((a) => a.id === state.accountByClient[state.client]);
 }
 
@@ -151,15 +151,15 @@ export const useMarket = create<MarketState & MarketActions>()((set, get) => {
       set({ busy: true });
       try {
         const page = await api.marketItems(accountId, view, section, search, refresh);
-        if (my === seq) set({ page, busy: false });
+        if (my === seq) {set({ page, busy: false });}
       } catch (e) {
-        if (my === seq) fail(e, { busy: false });
+        if (my === seq) {fail(e, { busy: false });}
       }
     },
 
     async loadMarketplaces() {
       const accountId = current();
-      if (!accountId) return;
+      if (!accountId) {return;}
       try {
         set({ marketplaces: await api.marketMarketplaces(accountId) });
       } catch (e) {
@@ -176,14 +176,14 @@ export const useMarket = create<MarketState & MarketActions>()((set, get) => {
       try {
         set({ selected: await api.marketDetails(accountId, id) });
       } catch (e) {
-        if (quiet && (e as ApiError)?.code === "market.invalid_id") set({ selected: null });
-        else fail(e);
+        if (quiet && (e as ApiError)?.code === "market.invalid_id") {set({ selected: null });}
+        else {fail(e);}
       }
     },
 
     async run(action, accountIds) {
       const ids = accountIds ?? targetAccounts(get(), useApp.getState().accounts).map((a) => a.id);
-      if (ids.length === 0) return [];
+      if (ids.length === 0) {return [];}
       set({ busy: true });
       let results: RunResult[] = [];
       try {
@@ -199,7 +199,7 @@ export const useMarket = create<MarketState & MarketActions>()((set, get) => {
 
     async openFolder(id) {
       const accountId = current();
-      if (!accountId) return;
+      if (!accountId) {return;}
       try {
         await api.marketOpenFolder(accountId, id);
       } catch (e) {

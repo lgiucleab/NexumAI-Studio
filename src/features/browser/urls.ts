@@ -5,7 +5,7 @@
  */
 
 // Color and cursor codes, which dev servers put even inside the URL.
-// eslint-disable-next-line no-control-regex
+// oxlint-disable-next-line no-control-regex
 const ANSI = /\x1b\[[0-9;?]*[A-Za-z]/g;
 // A port is required and only http: what dev servers print.
 const LOCAL = /http:\/\/(?:localhost|127\.0\.0\.1|\[::1\]):\d+(?:\/[^\s,'")]*)?/g;
@@ -35,10 +35,10 @@ export function localUrls(text: string): string[] {
  */
 export function browsable(input: string, appOrigin = window.location.origin): string | null {
   const text = input.trim();
-  if (!text) return null;
+  if (!text) {return null;}
   // Words, not an address: no scheme, and a space or no dot (and not a local host:port).
   if (!SCHEME.test(text) && !BARE_LOCAL.test(text) && (/\s/.test(text) || !text.includes(".")))
-    return `https://www.google.com/search?${new URLSearchParams({ q: text })}`;
+    {return `https://www.google.com/search?${new URLSearchParams({ q: text })}`;}
   const full = SCHEME.test(text) ? text : `${BARE_LOCAL.test(text) ? "http" : "https"}://${text}`;
   let url: URL;
   try {
@@ -46,8 +46,8 @@ export function browsable(input: string, appOrigin = window.location.origin): st
   } catch {
     return null;
   }
-  if (url.protocol !== "http:" && url.protocol !== "https:") return null;
-  if (url.hostname.endsWith(".localhost") || url.origin === appOrigin) return null;
+  if (url.protocol !== "http:" && url.protocol !== "https:") {return null;}
+  if (url.hostname.endsWith(".localhost") || url.origin === appOrigin) {return null;}
   return url.href;
 }
 

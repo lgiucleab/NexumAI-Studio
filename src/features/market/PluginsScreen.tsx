@@ -97,7 +97,7 @@ export function PluginsScreen() {
   const { setClient, load, loadMarketplaces } = m;
   const hasAccount = accounts.length > 0;
   useEffect(() => {
-    if (!accountId && hasAccount) setClient(m.client);
+    if (!accountId && hasAccount) {setClient(m.client);}
   }, [accountId, hasAccount, m.client, setClient]);
 
   useEffect(() => {
@@ -107,7 +107,7 @@ export function PluginsScreen() {
   const withMarketplaces = m.client === "claude" || m.client === "codex";
   const fromSource = sourceFor === m.client;
   useEffect(() => {
-    if (fromSource && withMarketplaces) void loadMarketplaces();
+    if (fromSource && withMarketplaces) {void loadMarketplaces();}
   }, [loadMarketplaces, fromSource, withMarketplaces, accountId]);
 
   const items = (m.page?.items ?? []).filter((i) => i.installed);
@@ -119,7 +119,7 @@ export function PluginsScreen() {
     void m.run({ kind: item.enabled === false ? "enable" : "disable", id: item.id });
   /** Remove for one row; OpenCode has no uninstall command, so it shows how. */
   const remove = async (item: MarketItem) => {
-    if (m.client === "open_code") return setOcUninstall(item.id);
+    if (m.client === "open_code") {return setOcUninstall(item.id);}
     await m.run(
       item.verbs.includes("remove")
         ? { kind: "connectorRemove", name: item.name }
@@ -277,10 +277,10 @@ export function PluginsScreen() {
               : t(m.client === "claude" ? "market.setupHint" : "market.setupHintAsk")
           }
           onDone={(results) => {
-            if (terminal.kind === "install") m.recordResults(results);
+            if (terminal.kind === "install") {m.recordResults(results);}
             setTerminal(null);
             void load(true);
-            if (m.selected) void m.select(m.selected.item.url ?? m.selected.item.id, true);
+            if (m.selected) {void m.select(m.selected.item.url ?? m.selected.item.id, true);}
           }}
         />
       )}

@@ -48,17 +48,17 @@ export function InstallSteps({
       </>,
     );
   } else if (npm) {
-    if (check.node === "missing" || check.node === "old") steps.push(t("setup.step.node"));
+    if (check.node === "missing" || check.node === "old") {steps.push(t("setup.step.node"));}
     if (check.node === "not-writable") {
-      if (isWindows) steps.push(t("setup.step.reinstallNode"));
+      if (isWindows) {steps.push(t("setup.step.reinstallNode"));}
       else
-        steps.push(
+        {steps.push(
           <>
             {t("setup.step.prefix")}
             <Command text="npm config set prefix ~/.npm-global" />
             <span className="mt-1 block">{t("setup.step.path")}</span>
           </>,
-        );
+        );}
     }
     steps.push(
       <>

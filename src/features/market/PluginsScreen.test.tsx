@@ -2,6 +2,7 @@
 import { act, fireEvent, render as rtlRender, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import "../../i18n";
+import type * as Api from "../../lib/api";
 import { TooltipProvider } from "../../components/ui/tooltip";
 import type { Account, ItemsPage, MarketItem } from "../../lib/api";
 import { initialState, useApp } from "../../stores/app";
@@ -14,7 +15,7 @@ const syncReply = vi.hoisted(() => ({
   synced: [] as { itemId: string; name: string }[],
 }));
 vi.mock("../../lib/api", async (orig) => ({
-  ...(await orig<typeof import("../../lib/api")>()),
+  ...(await orig<typeof Api>()),
   marketSyncGet: async () => syncReply.on,
   marketSynced: async () => syncReply.synced,
 }));

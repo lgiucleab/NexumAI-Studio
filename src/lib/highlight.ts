@@ -85,14 +85,14 @@ const MAX_CHARS = 300_000;
 /** The Shiki language for a path, or null when none fits. */
 export function langFor(path: string): BundledLanguage | null {
   const name = path.split("/").pop()!.toLowerCase();
-  if (BY_NAME[name]) return BY_NAME[name];
+  if (BY_NAME[name]) {return BY_NAME[name];}
   // `.env`, `.env.local`, `.env.production`: all dotenv.
-  if (name === ".env" || name.startsWith(".env.")) return "dotenv";
-  if (name.startsWith("dockerfile.")) return "docker";
+  if (name === ".env" || name.startsWith(".env.")) {return "dotenv";}
+  if (name.startsWith("dockerfile.")) {return "docker";}
   // A dotfile with no other dot (".gitignore") is named by what follows its dot.
   const dot = name.lastIndexOf(".");
-  const ext = dot >= 0 ? name.slice(dot + 1) : "";
-  if (BY_EXT[ext]) return BY_EXT[ext];
+  const ext = dot !== -1 ? name.slice(dot + 1) : "";
+  if (BY_EXT[ext]) {return BY_EXT[ext];}
   return ext && ext in bundledLanguages ? (ext as BundledLanguage) : null;
 }
 
@@ -102,7 +102,7 @@ let shared: Promise<Highlighter> | null = null;
 /** The text's tokens, line by line, or null when the file isn't coloured. */
 export async function highlight(text: string, path: string): Promise<ThemedToken[][] | null> {
   const lang = langFor(path);
-  if (!lang || text.length > MAX_CHARS) return null;
+  if (!lang || text.length > MAX_CHARS) {return null;}
   shared ??= createHighlighter({
     themes: Object.values(THEMES),
     langs: [],

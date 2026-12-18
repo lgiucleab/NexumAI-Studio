@@ -6,7 +6,7 @@ import type { Relay } from "./relay";
 import type { UserSync } from "./user";
 
 /** Bindings, vars and secrets from wrangler.toml and the secret store. */
-export interface Env {
+export type Env = {
   USER: DurableObjectNamespace<UserSync>;
   RELAY: DurableObjectNamespace<Relay>;
   AUTH_DB: D1Database;

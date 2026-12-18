@@ -15,14 +15,14 @@ export const ROLL_TIMING = { duration: 380, easing: "cubic-bezier(.3,1.3,.5,1)" 
 const EDGE_MASK =
   "linear-gradient(to bottom, transparent 0, #000 5px, #000 calc(100% - 5px), transparent 100%)";
 
-interface RollItem {
+type RollItem = {
   key: number;
   text: string;
   direction: number;
 }
 
 /** Props of {@link RollText}: the text and its roll, plus any `<span>` attribute except children. */
-export interface RollTextProps extends Omit<React.ComponentProps<"span">, "children"> {
+export type RollTextProps = {
   /** The text to show. Changing it rolls the old text out and the new text in. */
   text: string;
   /** 1 rolls upward (forward), -1 downward (back). */
@@ -34,7 +34,7 @@ export interface RollTextProps extends Omit<React.ComponentProps<"span">, "child
    * label changes never changes size.
    */
   reserve?: readonly string[];
-}
+} & Omit<React.ComponentProps<"span">, "children">
 
 /**
  * A label that rolls between values. Outgoing text is hidden from assistive technology, so screen readers
@@ -57,16 +57,16 @@ export function RollText({
 
   // Derive the item list during render, so the new text is in the first paint after the change.
   if (state.text !== text) {
-    const key = state.items[state.items.length - 1].key + 1;
+    const key = state.items.at(-1)!.key + 1;
     // keep at most two outgoing labels when the text changes faster than the animation
     setState({ text, items: [...state.items.slice(-2), { key, text, direction }] });
   }
 
-  const current = state.items[state.items.length - 1];
-  const previous = state.items.length > 1 ? state.items[state.items.length - 2] : null;
+  const current = state.items.at(-1)!; // never empty: it starts with the first text
+  const previous = state.items.length > 1 ? state.items.at(-2)! : null;
 
   React.useLayoutEffect(() => {
-    if (!previous) return;
+    if (!previous) {return;}
     const incoming = nodes.current.get(current.key);
     const outgoing = nodes.current.get(previous.key);
     const dropOutgoing = () =>
@@ -128,8 +128,8 @@ export function RollText({
         <span
           key={item.key}
           ref={(node) => {
-            if (node) nodes.current.set(item.key, node);
-            else nodes.current.delete(item.key);
+            if (node) {nodes.current.set(item.key, node);}
+            else {nodes.current.delete(item.key);}
           }}
           aria-hidden={item.key === current.key ? undefined : true}
           className="col-start-1 row-start-1 [transform-origin:50%_50%_-10px] whitespace-nowrap [backface-visibility:hidden]"

@@ -70,10 +70,10 @@ export function AccountsSection() {
   };
   return (
     <>
-      <ul aria-label={t("settings.sections.accounts")} className={`flex flex-col gap-1`}>
+      <ul aria-label={t("settings.sections.accounts")} className="flex flex-col gap-1">
         {CLIENT_ORDER.flatMap((client) => {
           const group = accounts.filter((a) => a.client === client);
-          if (group.length === 0) return [];
+          if (group.length === 0) {return [];}
           return [
             // The provider's heading, as in the accounts list box; not an account row.
             <li
@@ -169,7 +169,7 @@ export function AccountsSection() {
       )}
       {signIn && <SignInDialog account={signIn} onClose={() => setSignIn(null)} />}
       {providers && <ProvidersDialog account={providers} onClose={() => setProviders(null)} />}
-      <div className={`flex items-center gap-3`}>
+      <div className="flex items-center gap-3">
         <p className="flex-1 text-[13.5px] text-muted">{t("settings.accounts.setupBody")}</p>
         <Button
           type="button"
@@ -180,7 +180,7 @@ export function AccountsSection() {
           {t("setup.openFromSettings")}
         </Button>
       </div>
-      <div className={`flex flex-col gap-3`}>
+      <div className="flex flex-col gap-3">
         <h3 className="text-[14px] font-medium">{t("shared.title")}</h3>
         <p className="text-[13px] text-muted">{t("shared.body")}</p>
         <SharedConfigPanel />

@@ -28,7 +28,7 @@ const TONE: Record<RowState, { dot: string; text: string }> = {
 export function TasksBadge() {
   const { t } = useTranslation();
   const { count, needs } = useApp(useShallow(badge));
-  if (count === 0) return null;
+  if (count === 0) {return null;}
   return (
     <span
       role="img"
@@ -53,7 +53,7 @@ export function TasksTab() {
   const groups = useMemo(() => backgroundTasks(state), [state]);
   const { projects, activeProject: active } = state;
   if (groups.length === 0)
-    return <p className="px-3 py-4 text-[13.5px] text-muted">{t("tasks.empty")}</p>;
+    {return <p className="px-3 py-4 text-[13.5px] text-muted">{t("tasks.empty")}</p>;}
   return (
     <div className="min-h-0 flex-1 overflow-y-auto pb-2">
       {groups.map((g) => {
@@ -156,20 +156,20 @@ function run(row: Row, action: RowAction) {
   const id = row.termKey?.split(":")[1] ?? "";
   switch (action) {
     case "open":
-      if (row.kind === "command") return s.open({ kind: "command", id });
-      if (row.kind === "shell") return s.open({ kind: "terminal", id });
+      if (row.kind === "command") {return s.open({ kind: "command", id });}
+      if (row.kind === "shell") {return s.open({ kind: "terminal", id });}
       if (row.kind === "panelShell")
         // A chat's Terminal tab follows the chat: show the chat first, then the tab.
-        return (
+        {return (
           row.sessionId
             ? s.open({ kind: "session", id: row.sessionId, view: "chat" })
             : Promise.resolve()
-        ).then(() => s.showPanelTab(row.projectId!, row.tabId!));
+        ).then(() => s.showPanelTab(row.projectId!, row.tabId!));}
       return s.open({ kind: "session", id: row.sessionId!, view: "chat" });
     case "stop":
-      if (row.kind === "oneShot") return s.stopTask(row.task!.id);
-      if (row.kind === "cliView") return s.closeCli(row.sessionId!);
-      if (row.termKey) return s.killTerminal(row.termKey);
+      if (row.kind === "oneShot") {return s.stopTask(row.task!.id);}
+      if (row.kind === "cliView") {return s.closeCli(row.sessionId!);}
+      if (row.termKey) {return s.killTerminal(row.termKey);}
       // A chat's or a team agent's: only that chat stops.
       return s.stop(row.sessionId!);
     case "sendNow":

@@ -17,7 +17,7 @@ export function CompareBar() {
 
   /** Sends the text to both chats and clears the box. */
   function send() {
-    if (!text.trim()) return;
+    if (!text.trim()) {return;}
     void state.sendBoth(text.trim());
     setText("");
   }

@@ -98,7 +98,7 @@ test("the main rows are the newest models; More models lists the older ones", as
   render(<ModelMenu {...p} />);
   await userEvent.click(screen.getByRole("button", { name: "Model" }));
   for (const name of ["Opus 5.5", "Sonnet 5.5", "Fable 5.2", "Haiku 5.5"])
-    expect(screen.getByRole("menuitem", { name: new RegExp(name) })).toBeInTheDocument();
+    {expect(screen.getByRole("menuitem", { name: new RegExp(name) })).toBeInTheDocument();}
   expect(screen.queryByRole("menuitem", { name: /Opus 4\.8/ })).toBeNull();
   await userEvent.click(screen.getByRole("menuitem", { name: /More models/ }));
   await userEvent.click(screen.getByRole("menuitem", { name: /Opus 4\.8/ }));
@@ -199,6 +199,6 @@ test("the side panes sit outside any scrolling box, so they aren't clipped", asy
     const pane = document.querySelector("[role=menu] > div.absolute");
     expect(pane).not.toBeNull();
     for (let el = pane?.parentElement; el && el !== document.body; el = el.parentElement)
-      expect(el.className).not.toMatch(/overflow-(y-)?(auto|hidden|scroll)/);
+      {expect(el.className).not.toMatch(/overflow-(y-)?(auto|hidden|scroll)/);}
   }
 });

@@ -425,7 +425,7 @@ const RESET_MARGIN_MS = 60_000;
  * in the active project's panes. Its chats then send from the bar. */
 export function compareOpen(state: State): boolean {
   const c = state.compare;
-  if (!c || c.projectId !== state.activeProject) return false;
+  if (!c || c.projectId !== state.activeProject) {return false;}
   const panes = activeLayout(state).panes;
   return c.ids.every((id) => panes.some((p) => p?.kind === "session" && p.id === id));
 }
@@ -464,8 +464,8 @@ export function activeTab(state: State): PanelTab {
 /** What the right panel shows: the focused session, else the active project. */
 export function panelTarget(state: State): GitTarget | null {
   const c = focusedContent(state);
-  if (c?.kind === "session" && findSession(state, c.id)) return { sessionId: c.id };
-  if (c?.kind === "draft") return { projectId: c.projectId };
+  if (c?.kind === "session" && findSession(state, c.id)) {return { sessionId: c.id };}
+  if (c?.kind === "draft") {return { projectId: c.projectId };}
   return state.activeProject ? { projectId: state.activeProject } : null;
 }
 
@@ -475,17 +475,17 @@ export function panelTarget(state: State): GitTarget | null {
  */
 export function sideKey(state: State): string | null {
   const c = focusedContent(state);
-  if (c?.kind === "session" && findSession(state, c.id)) return c.id;
+  if (c?.kind === "session" && findSession(state, c.id)) {return c.id;}
   return state.activeProject ? `p:${state.activeProject}` : null;
 }
 
 /** The side chat shown for `key`: the one picked, else the main chat's newest; null = blank. */
 export function shownSideChat(state: State, key: string): Session | null {
   const picked = state.sideChats[key];
-  if (picked !== undefined) return (picked && findSession(state, picked)) || null;
+  if (picked !== undefined) {return (picked && findSession(state, picked)) || null;}
   const main = findSession(state, key);
   const list = main ? (state.sessions[main.projectId] ?? []) : [];
-  return list.filter((x) => x.parentSessionId === key).pop() ?? null;
+  return list.findLast((x) => x.parentSessionId === key) ?? null;
 }
 
 /** Whether a session has a live CLI: chatting (running or idle) or in the CLI view. */
@@ -524,7 +524,7 @@ export function worktreeDefault(state: State, projectId: string): boolean {
 export function findSession(state: State, id: string): Session | undefined {
   for (const list of Object.values(state.sessions)) {
     const s = list.find((x) => x.id === id);
-    if (s) return s;
+    if (s) {return s;}
   }
 }
 
@@ -541,9 +541,9 @@ export function focusedContent(state: State): PaneContent {
 
 /** The project a pane's content belongs to, if it still exists. */
 function projectOf(state: State, c: PaneContent): string | undefined {
-  if (!c) return undefined;
-  if (c.kind === "draft") return c.projectId;
-  if (c.kind === "session") return findSession(state, c.id)?.projectId;
+  if (!c) {return undefined;}
+  if (c.kind === "draft") {return c.projectId;}
+  if (c.kind === "session") {return findSession(state, c.id)?.projectId;}
   const lists = c.kind === "terminal" ? state.terminalsByProject : state.commands;
   return Object.entries(lists).find(([, list]) => list.some((x) => x.id === c.id))?.[0];
 }
@@ -561,7 +561,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       return await run();
     } catch (e) {
       // A run the user stopped from Background tasks is no error to report.
-      if ((e as ApiError).code !== "task.stopped") set({ error: e as ApiError });
+      if ((e as ApiError).code !== "task.stopped") {set({ error: e as ApiError });}
       return undefined;
     }
   }
@@ -569,35 +569,35 @@ export const useApp = create<State & Actions>()((set, get) => {
   /** Re-reads a project's sessions (status, cli id, options). */
   async function refreshSessions(projectId: string) {
     const list = await attempt(() => api.sessionsList(projectId));
-    if (list) set((s) => ({ sessions: { ...s.sessions, [projectId]: list } }));
+    if (list) {set((s) => ({ sessions: { ...s.sessions, [projectId]: list } }));}
   }
 
   /** Re-reads a project's sidebar sections. */
   async function refreshSections(projectId: string) {
     const list = await attempt(() => api.sectionsList(projectId));
-    if (list) set((s) => ({ sections: { ...s.sections, [projectId]: list } }));
+    if (list) {set((s) => ({ sections: { ...s.sections, [projectId]: list } }));}
   }
 
   /** Loads a session's stored history once. */
   async function loadHistory(id: string) {
-    if (id in get().events || loading.has(id)) return;
+    if (id in get().events || loading.has(id)) {return;}
     loading.add(id);
     const history = await attempt(() => api.sessionsMessages(id)).finally(() => loading.delete(id));
-    if (!history) return;
+    if (!history) {return;}
     // Keep any live event that arrived while the history was loading.
     set((s) => ({
       events: { ...s.events, [id]: [...fromStored(history), ...(s.events[id] ?? [])] },
     }));
     // So `/` works after a restart, before the account runs again (a live list wins).
-    const started = [...history].reverse().find((m) => m.event.type === "session_started")?.event;
-    if (started) rememberCommands(id, started, true);
+    const started = history.findLast((m) => m.event.type === "session_started")?.event;
+    if (started) {rememberCommands(id, started, true);}
   }
 
   /** Keeps the account's `/` commands from a start-up event; `ifMissing` keeps a newer list. */
   function rememberCommands(sessionId: string, event: AgentEvent, ifMissing = false) {
-    if (event.type !== "session_started" || !event.commands) return;
+    if (event.type !== "session_started" || !event.commands) {return;}
     const accountId = findSession(get(), sessionId)?.accountId;
-    if (!accountId || (ifMissing && get().cliCommands[accountId])) return;
+    if (!accountId || (ifMissing && get().cliCommands[accountId])) {return;}
     const list = { names: event.commands, skills: event.skills ?? [] };
     set((s) => ({ cliCommands: { ...s.cliCommands, [accountId]: list } }));
     if (event.models?.length) {
@@ -613,7 +613,7 @@ export const useApp = create<State & Actions>()((set, get) => {
     set((s) => ({ layouts: { ...s.layouts, [projectId]: next } }));
     const stored = toStored(next);
     if (JSON.stringify(stored) !== JSON.stringify(toStored(before)))
-      void attempt(() => api.layoutsSave({ projectId, ...stored }));
+      {void attempt(() => api.layoutsSave({ projectId, ...stored }));}
   }
 
   /**
@@ -625,10 +625,10 @@ export const useApp = create<State & Actions>()((set, get) => {
     projectId = get().activeProject,
     open = true,
   ) {
-    if (!projectId) return;
+    if (!projectId) {return;}
     const panelTabs = { ...get().panelTabs, [projectId]: change(tabsOf(get(), projectId)) };
     localStorage.setItem(TABS_KEY, JSON.stringify(panelTabs));
-    if (open) localStorage.setItem(RIGHT_PANEL_KEY, "true");
+    if (open) {localStorage.setItem(RIGHT_PANEL_KEY, "true");}
     set(open ? { panelTabs, rightPanel: true } : { panelTabs });
   }
 
@@ -642,7 +642,7 @@ export const useApp = create<State & Actions>()((set, get) => {
   function mapPanes(change: (p: PaneContent) => PaneContent) {
     for (const [projectId, l] of Object.entries(get().layouts)) {
       if (l.panes.some((p) => change(p) !== p))
-        setLayout(projectId, (x) => ({ ...x, panes: x.panes.map(change) }));
+        {setLayout(projectId, (x) => ({ ...x, panes: x.panes.map(change) }));}
     }
   }
 
@@ -660,7 +660,7 @@ export const useApp = create<State & Actions>()((set, get) => {
 
   /** A session whose CLI view is still running always shows in it: its chat cannot send. */
   function liveView(content: PaneContent): PaneContent {
-    if (content?.kind !== "session" || !terminals.isRunning(`cli:${content.id}`)) return content;
+    if (content?.kind !== "session" || !terminals.isRunning(`cli:${content.id}`)) {return content;}
     return { ...content, view: "cli" };
   }
 
@@ -678,18 +678,18 @@ export const useApp = create<State & Actions>()((set, get) => {
   terminals.subscribe((key, isRunning, code) => {
     set((s) => ({ running: { ...s.running, [key]: isRunning } }));
     // `code` is set only when the program ended by itself (not killed by Nexum).
-    if (!isRunning && code !== undefined) terminalFinished(key, code);
-    if (isRunning || !key.startsWith("cli:")) return;
+    if (!isRunning && code !== undefined) {terminalFinished(key, code);}
+    if (isRunning || !key.startsWith("cli:")) {return;}
     const sessionId = key.slice(4);
     setView(sessionId, "chat");
     const session = findSession(get(), sessionId);
-    if (session) void refreshSessions(session.projectId);
+    if (session) {void refreshSessions(session.projectId);}
   });
 
   /** Notifies that a shell or saved command (not a CLI view) exited. */
   function terminalFinished(key: string, code: number | null) {
     const [kind, id] = key.split(":");
-    if (kind !== "terminal" && kind !== "command") return;
+    if (kind !== "terminal" && kind !== "command") {return;}
     const s = get();
     const command = Object.values(s.commands)
       .flat()
@@ -716,13 +716,13 @@ export const useApp = create<State & Actions>()((set, get) => {
   /** Sends the notifications a live event calls for. */
   function notifyFor(sessionId: string, event: AgentEvent) {
     const session = findSession(get(), sessionId);
-    if (!session) return;
+    if (!session) {return;}
     const account = get().accounts.find((a) => a.id === session.accountId)?.name ?? "";
     if (event.type === "permission_request") {
       // Nexum answers "Always allow" requests itself right after; only an
       // unanswered one is worth interrupting for.
       setTimeout(() => {
-        if (!findSession(get(), sessionId)) return; // deleted meanwhile
+        if (!findSession(get(), sessionId)) {return;} // deleted meanwhile
         const list = get().events[sessionId] ?? [];
         const at = list.findIndex(
           (t) => t.event.type === "permission_request" && t.event.id === event.id,
@@ -737,18 +737,18 @@ export const useApp = create<State & Actions>()((set, get) => {
               t.event.type === "exited",
           );
         if (!settled)
-          notify(
+          {notify(
             "permission",
             i18n.t("notify.permissionTitle", { account }),
             i18n.t("notify.permissionBody", { title: session.title, tool: event.tool }),
-          );
+          );}
       }, 1500);
     } else if (event.type === "turn_end") {
       // A turn cut short by a limit was already announced by "Limit reached".
       const limited = limitedSessions.delete(sessionId);
-      if (!event.is_error) notify("reply", i18n.t("queue.replyReady"), session.title);
+      if (!event.is_error) {notify("reply", i18n.t("queue.replyReady"), session.title);}
       else if (!limited)
-        notify("failure", i18n.t("notify.failedTitle", { account }), session.title);
+        {notify("failure", i18n.t("notify.failedTitle", { account }), session.title);}
     } else if (event.type === "usage") {
       for (const r of limitsReached(session.accountId, event, limitsSeen)) {
         limitedSessions.add(sessionId);
@@ -781,10 +781,10 @@ export const useApp = create<State & Actions>()((set, get) => {
   /** Stores one live event for its own session, whichever session is on screen. */
   function onEvent(sessionId: string, event: AgentEvent) {
     // `openCli` adds its divider itself; the live copy would duplicate it.
-    if (event.type === "cli_view") return;
+    if (event.type === "cli_view") {return;}
     set((s) => {
       const list = s.events[sessionId] ?? [];
-      const last = list[list.length - 1];
+      const last = list.at(-1);
       const at = Date.now();
       // A reply streams as thousands of small pieces: joined into one event,
       // the list stays short (the transcript joins them the same way, and
@@ -800,9 +800,9 @@ export const useApp = create<State & Actions>()((set, get) => {
     // These change what the backend knows about the session or the account.
     if (event.type === "user_message" || event.type === "turn_end" || event.type === "exited") {
       const session = findSession(get(), sessionId);
-      if (!session) return;
+      if (!session) {return;}
       void refreshSessions(session.projectId);
-      if (event.type !== "user_message") void get().refreshAccount(session.accountId);
+      if (event.type !== "user_message") {void get().refreshAccount(session.accountId);}
       // The agent may have changed files.
       if (event.type === "turn_end") {
         void get().refreshGit({ sessionId });
@@ -810,9 +810,9 @@ export const useApp = create<State & Actions>()((set, get) => {
         // A reply that ended out of sight waits as unread until the chat is opened.
         const shown = focusedContent(get());
         if (!(shown?.kind === "session" && shown.id === sessionId) && !session.unread)
-          void attempt(() => api.sessionsUpdate(sessionId, { unread: true })).then(() =>
+          {void attempt(() => api.sessionsUpdate(sessionId, { unread: true })).then(() =>
             refreshSessions(session.projectId),
-          );
+          );}
       }
     }
   }
@@ -827,22 +827,22 @@ export const useApp = create<State & Actions>()((set, get) => {
     manual: boolean,
   ) {
     const session = findSession(get(), item.sessionId);
-    if (!session) return;
+    if (!session) {return;}
     let won: boolean;
     try {
       won = await api.queueClaim(item.id);
     } catch (e) {
       // Offline: the runner retries quietly; only a click shows the error.
-      if (manual) set({ error: e as ApiError });
+      if (manual) {set({ error: e as ApiError });}
       return failed(item.id, {});
     }
     // Another device is sending it: show that on the card and stop asking.
-    if (!won) return failed(item.id, { lost: true });
+    if (!won) {return failed(item.id, { lost: true });}
     let target = retry?.sessionId ?? session.id;
     let text = retry?.text ?? item.prompt;
     if (session.originDevice !== null && !retry?.sessionId) {
       const r = await attempt(() => api.sessionsContinueHere(session.id, session.accountId));
-      if (!r) return failed(item.id, {});
+      if (!r) {return failed(item.id, {});}
       const p = r.session.projectId;
       set((s) => ({
         sessions: { ...s.sessions, [p]: [...(s.sessions[p] ?? []), r.session] },
@@ -852,7 +852,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       text = `${r.text}\n\n${item.prompt}`;
     }
     if (!(await get().send({ sessionId: target }, text)))
-      return failed(item.id, target === session.id ? {} : { sessionId: target, text });
+      {return failed(item.id, target === session.id ? {} : { sessionId: target, text });}
     await attempt(() => api.queueRemove(item.id));
     set((s) => {
       const queueRetry = { ...s.queueRetry };
@@ -876,7 +876,7 @@ export const useApp = create<State & Actions>()((set, get) => {
     set({ continuing: sessionId });
     const r = await attempt(run);
     set({ continuing: null });
-    if (!r) return;
+    if (!r) {return;}
     const p = r.session.projectId;
     set((s) => ({
       sessions: { ...s.sessions, [p]: [...(s.sessions[p] ?? []), r.session] },
@@ -891,7 +891,7 @@ export const useApp = create<State & Actions>()((set, get) => {
   async function createFromDraft(projectId: string, text: string): Promise<Session | undefined> {
     const { draft, accounts } = get();
     const account = accounts.find((a) => a.id === draft.accountId);
-    if (!account) return undefined;
+    if (!account) {return undefined;}
     const title = (text.split("\n").find((l) => l.trim()) ?? "").trim().slice(0, 60);
     const session = await attempt(() =>
       api.sessionsCreate({
@@ -907,7 +907,7 @@ export const useApp = create<State & Actions>()((set, get) => {
           canWorktree(get(), projectId) && (draft.useWorktree ?? worktreeDefault(get(), projectId)),
       }),
     );
-    if (!session) return undefined;
+    if (!session) {return undefined;}
     set((s) => ({
       sessions: { ...s.sessions, [projectId]: [...(s.sessions[projectId] ?? []), session] },
       events: { ...s.events, [session.id]: [] },
@@ -916,8 +916,8 @@ export const useApp = create<State & Actions>()((set, get) => {
     const content: PaneContent = { kind: "session", id: session.id, view: "chat" };
     const l = get().layouts[projectId] ?? EMPTY_LAYOUT;
     const index = l.panes.findIndex((p) => p?.kind === "draft" && p.projectId === projectId);
-    if (index >= 0) setLayout(projectId, (x) => place(x, index, content));
-    else await get().open(content);
+    if (index !== -1) {setLayout(projectId, (x) => place(x, index, content));}
+    else {await get().open(content);}
     return session;
   }
 
@@ -930,7 +930,7 @@ export const useApp = create<State & Actions>()((set, get) => {
 
   /** Runs a session's landing action unless one already runs for it: `gh pr create` twice opens two PRs. */
   async function landOnce(sessionId: string, which: "pr" | "merge", run: () => Promise<void>) {
-    if (get().landing[sessionId]) return;
+    if (get().landing[sessionId]) {return;}
     set((s) => ({ landing: { ...s.landing, [sessionId]: which } }));
     try {
       await run();
@@ -978,7 +978,7 @@ export const useApp = create<State & Actions>()((set, get) => {
         return;
       }
       const loaded = await attempt(() => Promise.all([api.accountsList(), api.projectsList()]));
-      if (!loaded) return;
+      if (!loaded) {return;}
       // Hand-overs and team ends come from the backend's watcher.
       if (!teamsListening) {
         teamsListening = true;
@@ -1043,7 +1043,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       void get().refreshQueue();
       // Sessions restored into panes need their history.
       for (const l of Object.values(layouts))
-        for (const p of l.panes) if (p?.kind === "session") void loadHistory(p.id);
+        {for (const p of l.panes) {if (p?.kind === "session") {void loadHistory(p.id);}}}
       await Promise.all(accounts.map((a) => get().refreshAccount(a.id)));
     },
 
@@ -1062,7 +1062,7 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     async createTeam(newTeam) {
       const team = await attempt(() => api.teamCreate(newTeam));
-      if (!team) return false;
+      if (!team) {return false;}
       await Promise.all([refreshSessions(team.projectId), get().refreshTeams()]);
       get().openTeam(team);
       return true;
@@ -1075,7 +1075,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       });
       set({ activeProject: team.projectId });
       setLayout(team.projectId, () => ({ kind: "three", panes, focus: 0 }));
-      for (const p of panes) if (p?.kind === "session") void loadHistory(p.id);
+      for (const p of panes) {if (p?.kind === "session") {void loadHistory(p.id);}}
     },
 
     async sendHandOver(id, to, text) {
@@ -1112,54 +1112,54 @@ export const useApp = create<State & Actions>()((set, get) => {
       }
       const content = liveView(requested);
       const projectId = projectOf(get(), content);
-      if (!projectId) return;
+      if (!projectId) {return;}
       // Opening something means showing it, whichever screen is up.
       set({ activeProject: projectId, screen: "work" });
       useSettings.getState().close();
       const l = get().layouts[projectId] ?? EMPTY_LAYOUT;
       // Already on screen: focus it as it is (a CLI view stays a CLI view).
       const shown = l.panes.findIndex((p) => sameThing(p, content));
-      if (shown >= 0) setLayout(projectId, (x) => ({ ...x, focus: shown }));
-      else setLayout(projectId, (x) => place(x, x.focus, content));
+      if (shown !== -1) {setLayout(projectId, (x) => ({ ...x, focus: shown }));}
+      else {setLayout(projectId, (x) => place(x, x.focus, content));}
       if (content?.kind === "session") {
         // Opening a chat reads it.
         if (findSession(get(), content.id)?.unread)
-          void get().updateSession(content.id, { unread: false });
+          {void get().updateSession(content.id, { unread: false });}
         await loadHistory(content.id);
       }
     },
 
     focusPane(index) {
       const id = get().activeProject;
-      if (id) setLayout(id, (l) => ({ ...l, focus: index }));
+      if (id) {setLayout(id, (l) => ({ ...l, focus: index }));}
     },
 
     setLayoutKind(kind) {
       const id = get().activeProject;
-      if (id) setLayout(id, (l) => resize(l, kind));
+      if (id) {setLayout(id, (l) => resize(l, kind));}
     },
 
     placeInPane(index, dropped) {
       const id = get().activeProject;
       const content = liveView(dropped);
       // Another project's item would sit in two layouts at once.
-      if (!id || (content && projectOf(get(), content) !== id)) return;
+      if (!id || (content && projectOf(get(), content) !== id)) {return;}
       setLayout(id, (l) => ({ ...place(l, index, content), focus: index }));
-      if (content?.kind === "session") void loadHistory(content.id);
+      if (content?.kind === "session") {void loadHistory(content.id);}
     },
 
     dropInPane(index, dropped, after) {
       const id = get().activeProject;
       const content = liveView(dropped);
       // Another project's item would sit in two layouts at once.
-      if (!id || !content || projectOf(get(), content) !== id) return;
+      if (!id || !content || projectOf(get(), content) !== id) {return;}
       setLayout(id, (l) => dropInto(l, index, content, after));
-      if (content.kind === "session") void loadHistory(content.id);
+      if (content.kind === "session") {void loadHistory(content.id);}
     },
 
     clearPane(index) {
       const id = get().activeProject;
-      if (id) setLayout(id, (l) => closePane(l, index));
+      if (id) {setLayout(id, (l) => closePane(l, index));}
     },
 
     async openTerminal(projectId) {
@@ -1192,7 +1192,7 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     async addCommand(projectId, command) {
       const saved = await attempt(() => api.commandsAdd(projectId, command));
-      if (!saved) return false;
+      if (!saved) {return false;}
       set((s) => ({
         commands: { ...s.commands, [projectId]: [...(s.commands[projectId] ?? []), saved] },
       }));
@@ -1200,7 +1200,7 @@ export const useApp = create<State & Actions>()((set, get) => {
     },
 
     async removeCommand(id) {
-      if ((await attempt(() => api.commandsRemove(id).then(() => true))) !== true) return;
+      if ((await attempt(() => api.commandsRemove(id).then(() => true))) !== true) {return;}
       clearEverywhere({ kind: "command", id });
       set((s) => ({
         commands: Object.fromEntries(
@@ -1214,10 +1214,10 @@ export const useApp = create<State & Actions>()((set, get) => {
       await get().open({ kind: "command", id });
       const key = `command:${id}`;
       if (!terminals.isRunning(key))
-        await terminals.start(
+        {await terminals.start(
           key,
           reported((c, r, ch) => api.commandsRun(id, c, r, ch)),
-        );
+        );}
     },
 
     async stopCommand(id) {
@@ -1226,7 +1226,7 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     async openCli(sessionId) {
       const session = findSession(get(), sessionId);
-      if (!session) return;
+      if (!session) {return;}
       const key = `cli:${sessionId}`;
       // A CLI view whose pane was closed is still running: just show it again.
       if (!terminals.isRunning(key)) {
@@ -1240,10 +1240,10 @@ export const useApp = create<State & Actions>()((set, get) => {
             }),
           ),
         );
-        if (!opened) return;
+        if (!opened) {return;}
         // The backend stored this divider; adding it here keeps one copy.
         if (sessionId in get().events)
-          set((s) => ({
+          {set((s) => ({
             events: {
               ...s.events,
               [sessionId]: [
@@ -1251,13 +1251,13 @@ export const useApp = create<State & Actions>()((set, get) => {
                 { event: { type: "cli_view" }, at: Date.now() },
               ],
             },
-          }));
+          }));}
       }
       // Switch the panes already showing the session; else show it in the focused pane.
       const content: PaneContent = { kind: "session", id: sessionId, view: "cli" };
       const layout = get().layouts[session.projectId] ?? EMPTY_LAYOUT;
-      if (layout.panes.some((p) => sameThing(p, content))) setView(sessionId, "cli");
-      else await get().open(content);
+      if (layout.panes.some((p) => sameThing(p, content))) {setView(sessionId, "cli");}
+      else {await get().open(content);}
       await refreshSessions(session.projectId);
     },
 
@@ -1266,7 +1266,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       await terminals.kill(`cli:${sessionId}`);
       await attempt(() => api.sessionsCloseCli(sessionId));
       const session = findSession(get(), sessionId);
-      if (session) await refreshSessions(session.projectId);
+      if (session) {await refreshSessions(session.projectId);}
     },
 
     async send(target, text, attachments = []) {
@@ -1274,7 +1274,7 @@ export const useApp = create<State & Actions>()((set, get) => {
         "sessionId" in target
           ? target.sessionId
           : (await createFromDraft(target.draftProjectId, text))?.id;
-      if (!id) return false;
+      if (!id) {return false;}
       const sessionId = id;
       const channel = new Channel<AgentEvent>();
       channel.onmessage = (event) => onEvent(sessionId, event);
@@ -1285,7 +1285,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       if (!sent) {
         // The backend may have marked the session running before the start failed.
         const session = findSession(get(), sessionId);
-        if (session) await refreshSessions(session.projectId);
+        if (session) {await refreshSessions(session.projectId);}
       }
       return sent;
     },
@@ -1297,7 +1297,7 @@ export const useApp = create<State & Actions>()((set, get) => {
     async stop(sessionId) {
       await attempt(() => api.sessionsStop(sessionId));
       const session = findSession(get(), sessionId);
-      if (session) await refreshSessions(session.projectId);
+      if (session) {await refreshSessions(session.projectId);}
     },
 
     async setOptions(sessionId, p) {
@@ -1320,9 +1320,9 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     async addProject() {
       const path = await attempt(() => api.projectsPickFolder());
-      if (!path) return;
+      if (!path) {return;}
       const project = await attempt(() => api.projectsAdd(path));
-      if (!project) return;
+      if (!project) {return;}
       set((s) => ({
         projects: [...s.projects, project],
         sessions: { ...s.sessions, [project.id]: [] },
@@ -1332,7 +1332,7 @@ export const useApp = create<State & Actions>()((set, get) => {
     },
 
     async removeProject(projectId) {
-      if ((await attempt(() => api.projectsRemove(projectId).then(() => true))) !== true) return;
+      if ((await attempt(() => api.projectsRemove(projectId).then(() => true))) !== true) {return;}
       set((s) => {
         const drop = <T>(r: Record<string, T>) =>
           Object.fromEntries(Object.entries(r).filter(([k]) => k !== projectId));
@@ -1350,15 +1350,15 @@ export const useApp = create<State & Actions>()((set, get) => {
     },
 
     async chooseFolder(projectId) {
-      if (!(await attempt(() => api.projectsSetPath(projectId)))) return;
+      if (!(await attempt(() => api.projectsSetPath(projectId)))) {return;}
       const projects = await attempt(() => api.projectsList());
-      if (projects) set({ projects });
+      if (projects) {set({ projects });}
       void get().refreshCounts(projectId);
     },
 
     async refreshQueue() {
       const queue = await attempt(() => api.queueList());
-      if (queue) set({ queue });
+      if (queue) {set({ queue });}
     },
 
     async queuePrompt(sessionId, text, window, runAfter) {
@@ -1376,9 +1376,9 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     async sendQueued(item, now = false) {
       const retry = get().queueRetry[item.id];
-      if (!now && retry && Date.now() - retry.failedAt < RETRY_MS) return;
+      if (!now && retry && Date.now() - retry.failedAt < RETRY_MS) {return;}
       // A click on "Send now" while the runner sends the same item would send it twice.
-      if (sendingQueued.has(item.id)) return;
+      if (sendingQueued.has(item.id)) {return;}
       sendingQueued.add(item.id);
       try {
         await sendQueuedOnce(item, retry, now);
@@ -1396,9 +1396,9 @@ export const useApp = create<State & Actions>()((set, get) => {
       const projectId = findSession(get(), sessionId)?.projectId;
       const next = await summarized(sessionId, () => api.sessionsHandOff(sessionId, accountId));
       // A model picked from another AI's rows goes on the new chat before its first turn.
-      if (next && model !== undefined) await get().setOptions(next.id, { model });
+      if (next && model !== undefined) {await get().setOptions(next.id, { model });}
       // The old chat now records where it went.
-      if (projectId) await refreshSessions(projectId);
+      if (projectId) {await refreshSessions(projectId);}
     },
 
     async startCompare(projectId, accountIds, text) {
@@ -1406,7 +1406,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       const made: Session[] = [];
       for (const id of accountIds) {
         const account = get().accounts.find((a) => a.id === id);
-        if (!account) return false;
+        if (!account) {return false;}
         const session = await attempt(() =>
           api.sessionsCreate({
             projectId,
@@ -1422,7 +1422,7 @@ export const useApp = create<State & Actions>()((set, get) => {
         );
         if (!session) {
           // The first chat (and its worktree) exists: show it in the list.
-          if (made.length > 0) await refreshSessions(projectId);
+          if (made.length > 0) {await refreshSessions(projectId);}
           return false;
         }
         made.push(session);
@@ -1463,7 +1463,7 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     async addAccount(client, name, color, useDefaultLogin) {
       const account = await attempt(() => api.accountsAdd(client, name, color, useDefaultLogin));
-      if (!account) return null;
+      if (!account) {return null;}
       set((s) => ({
         accounts: [...s.accounts, account],
         status: { ...s.status, [account.id]: "unknown" },
@@ -1476,14 +1476,14 @@ export const useApp = create<State & Actions>()((set, get) => {
       if (
         (await attempt(() => api.accountsUpdate(id, name, color, icon).then(() => true))) !== true
       )
-        return;
+        {return;}
       set((s) => ({
         accounts: s.accounts.map((a) => (a.id === id ? { ...a, name, color, icon } : a)),
       }));
     },
 
     async removeAccount(id) {
-      if ((await attempt(() => api.accountsRemove(id).then(() => true))) !== true) return;
+      if ((await attempt(() => api.accountsRemove(id).then(() => true))) !== true) {return;}
       set((s) => ({ accounts: s.accounts.filter((a) => a.id !== id) }));
     },
 
@@ -1493,7 +1493,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       const [status, usage] = await Promise.all([
         // A provider whose CLI isn't installed has an unknown status, not an error at every launch.
         api.accountsStatus(id).catch((e: ApiError) => {
-          if (e?.code !== "cli.missing") set({ error: e });
+          if (e?.code !== "cli.missing") {set({ error: e });}
           return undefined;
         }),
         claude ? attempt(() => api.usageLatest(id)) : null,
@@ -1510,13 +1510,13 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     async refreshGit(target) {
       const key = targetKey(target);
-      if (!(key in get().git)) set((s) => ({ git: { ...s.git, [key]: "loading" } }));
+      if (!(key in get().git)) {set((s) => ({ git: { ...s.git, [key]: "loading" } }));}
       try {
         const st = await api.gitStatus(target);
         const stale = statusErrors.delete(key);
         set((s) => {
           const gitOutput = { ...s.gitOutput };
-          if (stale) delete gitOutput[key];
+          if (stale) {delete gitOutput[key];}
           return { git: { ...s.git, [key]: st }, gitOutput };
         });
         // A worktree's right-panel counts are its own vs base, read whenever its status is.
@@ -1529,7 +1529,7 @@ export const useApp = create<State & Actions>()((set, get) => {
         // Unknown, not "not a repository": null would offer `git init` for a missing git.
         set((s) => {
           const git = { ...s.git };
-          if (git[key] === "loading") delete git[key];
+          if (git[key] === "loading") {delete git[key];}
           return { git, gitOutput: { ...s.gitOutput, [key]: e as ApiError } };
         });
       }
@@ -1568,7 +1568,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       } catch (e) {
         // Stopped from Background tasks: nothing to report.
         if ((e as ApiError).code !== "task.stopped")
-          set((s) => ({ gitOutput: { ...s.gitOutput, [`s:${sessionId}`]: e as ApiError } }));
+          {set((s) => ({ gitOutput: { ...s.gitOutput, [`s:${sessionId}`]: e as ApiError } }));}
         return null;
       }
     },
@@ -1580,7 +1580,7 @@ export const useApp = create<State & Actions>()((set, get) => {
         (x) => x.id === sessionId || (!!x.worktreePath && x.worktreePath === session?.worktreePath),
       );
       const done = await attempt(() => api.sessionsDeleteWorktree(sessionId).then(() => true));
-      if (!done || !session) return;
+      if (!done || !session) {return;}
       // A team ends with its worktree.
       await Promise.all([refreshSessions(session.projectId), get().refreshTeams()]);
       await Promise.all(sharers.map((x) => get().refreshGit({ sessionId: x.id })));
@@ -1602,14 +1602,14 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     closePanelTab(id) {
       editTabs((p) => close(p, id));
-      for (const key of panelShells.get(id) ?? []) void terminals.kill(key);
+      for (const key of panelShells.get(id) ?? []) {void terminals.kill(key);}
       panelShells.delete(id);
     },
 
     panelShortcut(kind) {
       const s = get();
       if (kind !== "sidechat" && s.rightPanel && activeTab(s).kind === kind)
-        return s.toggleRightPanel();
+        {return s.toggleRightPanel();}
       showKind(kind);
     },
 
@@ -1632,12 +1632,12 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     async sendSide(key, options, text, attachments = []) {
       const shown = shownSideChat(get(), key);
-      if (shown) return get().send({ sessionId: shown.id }, text, attachments);
+      if (shown) {return get().send({ sessionId: shown.id }, text, attachments);}
       const account = get().accounts.find((a) => a.id === options.accountId);
       // A draft or a terminal has no main chat: the side chat starts in the project's folder.
       const main = findSession(get(), key);
       const projectId = main?.projectId ?? key.slice(2);
-      if (!account) return false;
+      if (!account) {return false;}
       const session = await attempt(() =>
         api.sessionsCreate({
           projectId,
@@ -1651,7 +1651,7 @@ export const useApp = create<State & Actions>()((set, get) => {
           parentSessionId: main?.id ?? null,
         }),
       );
-      if (!session) return false;
+      if (!session) {return false;}
       set((s) => ({
         sessions: { ...s.sessions, [projectId]: [...(s.sessions[projectId] ?? []), session] },
         events: { ...s.events, [session.id]: [] },
@@ -1671,7 +1671,7 @@ export const useApp = create<State & Actions>()((set, get) => {
     async updateSession(sessionId, patch) {
       const session = findSession(get(), sessionId);
       await attempt(() => api.sessionsUpdate(sessionId, patch));
-      if (session) await refreshSessions(session.projectId);
+      if (session) {await refreshSessions(session.projectId);}
     },
 
     async deleteSession(sessionId, removeWorktree) {
@@ -1680,20 +1680,20 @@ export const useApp = create<State & Actions>()((set, get) => {
         await api.sessionsDelete(sessionId, removeWorktree);
         return true;
       });
-      if (!session) return;
+      if (!session) {return;}
       // A pane that showed the chat goes empty rather than pointing at nothing.
       if (ok)
-        setLayout(session.projectId, (l) => ({
+        {setLayout(session.projectId, (l) => ({
           ...l,
           panes: l.panes.map((c) => (c?.kind === "session" && c.id === sessionId ? null : c)),
-        }));
+        }));}
       await refreshSessions(session.projectId);
     },
 
     async forkSession(sessionId) {
       const source = findSession(get(), sessionId);
       const fork = await attempt(() => api.sessionsFork(sessionId));
-      if (!fork) return;
+      if (!fork) {return;}
       set((s) => ({
         sessions: {
           ...s.sessions,
@@ -1704,7 +1704,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       await get().open({ kind: "session", id: fork.id, view: "chat" });
       // A Claude chat with a CLI conversation resumes it as a copy; any other
       // fork is briefed with a summary in its composer, like a side chat.
-      if (source?.client === "claude" && source.cliSessionId) return;
+      if (source?.client === "claude" && source.cliSessionId) {return;}
       set({ continuing: fork.id });
       const text = await attempt(() => api.sessionsSideContext(fork.id, fork.accountId));
       set((s) => ({
@@ -1732,25 +1732,25 @@ export const useApp = create<State & Actions>()((set, get) => {
     async openAsChat(sessionId) {
       const side = findSession(get(), sessionId);
       if (!side || !(await attempt(() => api.sessionsOpenAsChat(sessionId).then(() => true))))
-        return;
+        {return;}
       // Its main chat shows the newest remaining side chat, or a blank one.
       const parent = side.parentSessionId;
       set((s) => {
         const sideChats = { ...s.sideChats };
-        if (parent) delete sideChats[parent];
+        if (parent) {delete sideChats[parent];}
         return { sideChats };
       });
       await refreshSessions(side.projectId);
       const content: PaneContent = { kind: "session", id: sessionId, view: "chat" };
-      if (get().activeProject !== side.projectId) return get().open(content);
+      if (get().activeProject !== side.projectId) {return get().open(content);}
       // No free pane: grow the layout by one (the focused pane holds the main chat,
       // which must stay on screen); a full grid falls back to the focused pane.
       const l = activeLayout(get());
       const bigger = NEXT_KIND[l.kind];
-      if (!l.panes.includes(null) && bigger) get().setLayoutKind(bigger);
+      if (!l.panes.includes(null) && bigger) {get().setLayoutKind(bigger);}
       const free = activeLayout(get()).panes.indexOf(null);
-      if (free >= 0) get().placeInPane(free, content);
-      else await get().open(content);
+      if (free !== -1) {get().placeInPane(free, content);}
+      else {await get().open(content);}
     },
 
     setBrowserPage(projectId, tabId, page) {
@@ -1793,18 +1793,18 @@ export const useApp = create<State & Actions>()((set, get) => {
         screen: "review",
         review: { target, path: path ?? null, diff: null, conflict: null },
       });
-      if (path) return get().selectReviewFile(path);
+      if (path) {return get().selectReviewFile(path);}
       await get().refreshGit(target);
       const st = get().git[targetKey(target)];
       // Mid-merge, the conflicted files are what needs looking at first.
       const files = st && st !== "loading" ? st.files : [];
       const first = (files.find((f) => f.code === "U") ?? files[0])?.path;
-      if (first) await get().selectReviewFile(first);
+      if (first) {await get().selectReviewFile(first);}
     },
 
     async selectReviewFile(path) {
       const review = get().review;
-      if (!review) return;
+      if (!review) {return;}
       set({ review: { ...review, path, diff: null, conflict: null } });
       const st = get().git[targetKey(review.target)];
       const conflicted =
@@ -1812,13 +1812,13 @@ export const useApp = create<State & Actions>()((set, get) => {
       if (conflicted) {
         const conflict = await attempt(() => api.conflictFile(review.target, path));
         if (conflict && get().review?.path === path)
-          set((s) => ({ review: s.review && { ...s.review, conflict } }));
+          {set((s) => ({ review: s.review && { ...s.review, conflict } }));}
         return;
       }
       const diff = await attempt(() => api.reviewDiff(review.target, path));
       // Another file may have been picked meanwhile.
       if (diff && get().review?.path === path)
-        set((s) => ({ review: s.review && { ...s.review, diff } }));
+        {set((s) => ({ review: s.review && { ...s.review, diff } }));}
     },
 
     closeReview() {
@@ -1827,21 +1827,21 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     async reviewChunk(patch, action) {
       const review = get().review;
-      if (!review?.path) return;
+      if (!review?.path) {return;}
       await gitAction(review.target, () => api.reviewApply(review.target, patch, action));
       await get().selectReviewFile(review.path);
     },
 
     async reviewWholeFile(undo) {
       const review = get().review;
-      if (!review?.path) return;
+      if (!review?.path) {return;}
       await gitAction(review.target, () => api.reviewFile(review.target, review.path!, undo));
       await get().selectReviewFile(review.path);
     },
 
     addComment(c) {
       const key = get().review && targetKey(get().review!.target);
-      if (!key) return;
+      if (!key) {return;}
       set((s) => ({
         reviewComments: { ...s.reviewComments, [key]: [...(s.reviewComments[key] ?? []), c] },
       }));
@@ -1849,7 +1849,7 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     removeComment(index) {
       const key = get().review && targetKey(get().review!.target);
-      if (!key) return;
+      if (!key) {return;}
       set((s) => ({
         reviewComments: {
           ...s.reviewComments,
@@ -1860,30 +1860,30 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     discardComments() {
       const key = get().review && targetKey(get().review!.target);
-      if (key) set((s) => ({ reviewComments: { ...s.reviewComments, [key]: [] } }));
+      if (key) {set((s) => ({ reviewComments: { ...s.reviewComments, [key]: [] } }));}
     },
 
     async sendComments() {
       const target = get().review?.target;
-      if (!target || !("sessionId" in target)) return;
+      if (!target || !("sessionId" in target)) {return;}
       const comments = get().reviewComments[targetKey(target)] ?? [];
-      if (comments.length === 0) return;
+      if (comments.length === 0) {return;}
       if (await get().send({ sessionId: target.sessionId }, commentsPrompt(comments, i18n.t)))
-        get().discardComments();
+        {get().discardComments();}
     },
 
     async mergeWorktree(sessionId) {
       const session = findSession(get(), sessionId);
-      if (!session) return;
+      if (!session) {return;}
       const target = { projectId: session.projectId };
       await landOnce(sessionId, "merge", async () => {
         let conflicts = false;
         const ok = await gitAction({ sessionId }, async () => {
           conflicts = await api.gitMergeWorktree(sessionId);
         });
-        if (!ok) return;
+        if (!ok) {return;}
         await get().refreshGit(target);
-        if (conflicts) await get().openReview(target);
+        if (conflicts) {await get().openReview(target);}
       });
     },
 
@@ -1893,8 +1893,8 @@ export const useApp = create<State & Actions>()((set, get) => {
         const ok = await gitAction({ sessionId }, async () => {
           url = await api.gitOpenPr(sessionId);
         });
-        if (ok) set((s) => ({ prUrls: { ...s.prUrls, [sessionId]: url } }));
-        if (ok && url) void attempt(() => api.openLink(url));
+        if (ok) {set((s) => ({ prUrls: { ...s.prUrls, [sessionId]: url } }));}
+        if (ok && url) {void attempt(() => api.openLink(url));}
       });
     },
 
@@ -1903,12 +1903,12 @@ export const useApp = create<State & Actions>()((set, get) => {
       const ok = await gitAction(target, async () => {
         conflicts = await api.gitPullMerge(target);
       });
-      if (ok && conflicts) await get().openReview(target);
+      if (ok && conflicts) {await get().openReview(target);}
     },
 
     async resolveConflict(index, side) {
       const review = get().review;
-      if (!review?.path) return;
+      if (!review?.path) {return;}
       const path = review.path;
       const conflicts = review.conflict?.segments.filter((x) => x.kind === "conflict") ?? [];
       const shown = index === null ? undefined : conflicts[index];
@@ -1922,7 +1922,7 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     async restartConflicts() {
       const review = get().review;
-      if (!review?.path) return;
+      if (!review?.path) {return;}
       const path = review.path;
       await gitAction(review.target, () => api.conflictRestart(review.target, path));
       await get().selectReviewFile(path);
@@ -1930,7 +1930,7 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     async markResolved() {
       const review = get().review;
-      if (!review?.path) return;
+      if (!review?.path) {return;}
       const path = review.path;
       await gitAction(review.target, () => api.conflictMarkResolved(review.target, path));
       await get().selectReviewFile(path);
@@ -1938,14 +1938,14 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     async endMerge(target, abort) {
       if ((await gitAction(target, () => api.gitMergeEnd(target, abort))) && get().review)
-        get().closeReview();
+        {get().closeReview();}
     },
   };
 });
 
 /** Whether `b` differs from `a` only by its last streamed text piece growing. */
 function onlyTextGrew(a: TimedEvent[] | undefined, b: TimedEvent[] | undefined): boolean {
-  if (!a || !b || a.length !== b.length || a.length === 0) return false;
+  if (!a || !b || a.length !== b.length || a.length === 0) {return false;}
   const n = a.length;
   // The store joins pieces in place, so every earlier entry is the same object.
   return (
@@ -1965,7 +1965,7 @@ export function useAppQuiet(watch: readonly string[]): ReturnType<typeof useApp.
   const kept = useRef<ReturnType<typeof useApp.getState> | null>(null);
   return useApp((s) => {
     const prev = kept.current;
-    if (prev && quietChange(prev, s, watch)) return prev;
+    if (prev && quietChange(prev, s, watch)) {return prev;}
     kept.current = s;
     return s;
   });
@@ -1974,15 +1974,15 @@ export function useAppQuiet(watch: readonly string[]): ReturnType<typeof useApp.
 /** Whether `next` differs from `prev` only by text streaming in unwatched sessions. */
 function quietChange(prev: State, next: State, watch: readonly string[]): boolean {
   for (const key of Object.keys(next) as (keyof State)[]) {
-    if (key !== "events" && !Object.is(prev[key], next[key])) return false;
+    if (key !== "events" && !Object.is(prev[key], next[key])) {return false;}
   }
-  if (prev.events === next.events) return true;
+  if (prev.events === next.events) {return true;}
   const ids = new Set([...Object.keys(prev.events), ...Object.keys(next.events)]);
   for (const id of ids) {
     const a = prev.events[id];
     const b = next.events[id];
-    if (a === b) continue;
-    if (watch.includes(id) || !onlyTextGrew(a, b)) return false;
+    if (a === b) {continue;}
+    if (watch.includes(id) || !onlyTextGrew(a, b)) {return false;}
   }
   return true;
 }

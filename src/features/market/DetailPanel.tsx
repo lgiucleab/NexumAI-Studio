@@ -22,7 +22,7 @@ export function DetailPanel({ onTerminal }: { onTerminal: (action: TerminalActio
   const m = useMarket();
   const [pending, setPending] = useState<Pending | null>(null);
   const [ocUninstall, setOcUninstall] = useState(false);
-  if (!m.selected) return null;
+  if (!m.selected) {return null;}
   const { item, installFlow } = m.selected;
   const targets = targetAccounts(m, accounts);
   const clientName = t(`clients.${m.client}`);
@@ -63,18 +63,18 @@ export function DetailPanel({ onTerminal }: { onTerminal: (action: TerminalActio
     const id = item.id;
     switch (verb) {
       case "install":
-        if (installFlow === "terminal") return onTerminal({ kind: "install", id });
+        if (installFlow === "terminal") {return onTerminal({ kind: "install", id });}
         if (installFlow === "warn")
-          return setPending({
+          {return setPending({
             consent: { kind: "npm" },
             action: { kind: "install", id, accept: null },
-          });
+          });}
         return void go({ kind: "install", id, accept: null });
       case "update":
         return void go({ kind: "update", id, accept: null });
       case "uninstall":
         // OpenCode has no uninstall command: the user edits their config file.
-        if (m.client === "open_code") return setOcUninstall(true);
+        if (m.client === "open_code") {return setOcUninstall(true);}
         return void go({ kind: verb, id });
       case "enable":
       case "disable":
@@ -90,13 +90,13 @@ export function DetailPanel({ onTerminal }: { onTerminal: (action: TerminalActio
 
   /** Confirms the pending consent: the declared command's hash, or the npm warning. */
   function confirm() {
-    if (!pending) return;
+    if (!pending) {return;}
     const { consent, action, accountIds } = pending;
     setPending(null);
-    if (consent.kind === "npm") return void go(action);
-    if (consent.kind !== "command") return;
+    if (consent.kind === "npm") {return void go(action);}
+    if (consent.kind !== "command") {return;}
     if (action.kind === "install" || action.kind === "update")
-      void go({ ...action, accept: consent.shown.sha256 }, accountIds);
+      {void go({ ...action, accept: consent.shown.sha256 }, accountIds);}
   }
 
   /** A verb's button label. */

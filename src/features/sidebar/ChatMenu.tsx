@@ -53,10 +53,10 @@ export function nestTree(list: Session[], id: string): Set<string> {
   for (let grew = true; grew;) {
     grew = false;
     for (const s of list)
-      if (s.nestParentId && out.has(s.nestParentId) && !out.has(s.id)) {
+      {if (s.nestParentId && out.has(s.nestParentId) && !out.has(s.id)) {
         out.add(s.id);
         grew = true;
-      }
+      }}
   }
   return out;
 }
@@ -84,10 +84,10 @@ export function ChatMenu({ session, children }: { session: Session; children: Re
 
   /** A letter runs its item: the item with that `data-key` is clicked, which also closes the menu. */
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) {return;}
     const key = e.key === "Delete" || e.key === "Backspace" ? "Backspace" : e.key.toLowerCase();
     const item = e.currentTarget.querySelector<HTMLElement>(`[data-key="${key}"]`);
-    if (!item || item.dataset.disabled !== undefined) return;
+    if (!item || item.dataset.disabled !== undefined) {return;}
     e.preventDefault();
     item.click();
   };

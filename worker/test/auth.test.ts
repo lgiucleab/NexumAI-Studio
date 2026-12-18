@@ -92,7 +92,7 @@ describe("sign-in", () => {
 
   it("authorize keeps the provider hint for the login page", async () => {
     const r = await SELF.fetch(
-      authorize("http://127.0.0.1:53690/callback") + "&provider=github&prompt=login",
+      `${authorize("http://127.0.0.1:53690/callback")  }&provider=github&prompt=login`,
       {
         redirect: "manual",
       },
@@ -105,7 +105,7 @@ describe("sign-in", () => {
 
   it("the login page goes straight to the picked provider, with no page in between", async () => {
     const r = await SELF.fetch(
-      authorize("http://127.0.0.1:53690/callback") + "&provider=github&prompt=login",
+      `${authorize("http://127.0.0.1:53690/callback")  }&provider=github&prompt=login`,
       { redirect: "manual" },
     );
     const login = await SELF.fetch(new URL(r.headers.get("location")!, BASE), {
@@ -174,9 +174,9 @@ describe("email code sign-in", () => {
     failWith = null;
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const req = new Request(input, init);
-      if (!req.url.startsWith("https://api.resend.com/")) return realFetch(input, init);
+      if (!req.url.startsWith("https://api.resend.com/")) {return realFetch(input, init);}
       if (failWith)
-        return Response.json({ name: "validation_error", message: "nope" }, { status: failWith });
+        {return Response.json({ name: "validation_error", message: "nope" }, { status: failWith });}
       sent.push({ ...(await req.json()), auth: req.headers.get("authorization") });
       return Response.json({ id: "1" });
     });

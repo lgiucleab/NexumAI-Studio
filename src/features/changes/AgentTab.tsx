@@ -67,9 +67,9 @@ export function AgentTab() {
   });
   const stats = useMemo(() => sessionStats(events ?? []), [events]);
 
-  if (!session) return <p className="px-3.5 py-2 text-[13px] text-faint">{t("agent.empty")}</p>;
+  if (!session) {return <p className="px-3.5 py-2 text-[13px] text-faint">{t("agent.empty")}</p>;}
 
-  const last = [...(events ?? [])].reverse().find((e) => e.event.type === "turn_end")?.event;
+  const last = (events ?? []).findLast((e) => e.event.type === "turn_end")?.event;
   const used = contextUse(events ?? []);
   const rate = parseRate(localStorage.getItem(RATE_KEY) ?? DEFAULT_RATE) ?? Number(DEFAULT_RATE);
   const option = (v: string) => t(`chat.options.${v}`);

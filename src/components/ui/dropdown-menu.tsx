@@ -40,7 +40,7 @@ export function DropdownMenuTrigger({
   ...props
 }: Omit<ComponentProps<"button">, "onClick"> & { asChild?: boolean }) {
   if (asChild)
-    return <Pressable>{children as ComponentProps<typeof Pressable>["children"]}</Pressable>;
+    {return <Pressable>{children as ComponentProps<typeof Pressable>["children"]}</Pressable>;}
   return (
     <Dropdown.Trigger className={className} aria-label={props["aria-label"]}>
       {children}
@@ -79,9 +79,9 @@ export function DropdownMenuContent({
 
 /** Plain text of a node, for typeahead and the item's accessible text. */
 function textOf(node: ReactNode): string {
-  if (typeof node === "string" || typeof node === "number") return String(node);
-  if (Array.isArray(node)) return node.map(textOf).join("");
-  if (isValidElement<{ children?: ReactNode }>(node)) return textOf(node.props.children);
+  if (typeof node === "string" || typeof node === "number") {return String(node);}
+  if (Array.isArray(node)) {return node.map(textOf).join("");}
+  if (isValidElement<{ children?: ReactNode }>(node)) {return textOf(node.props.children);}
   return "";
 }
 

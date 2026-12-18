@@ -52,7 +52,7 @@ export const initialPro: ProState = {
 export const usePro = create<ProState & ProActions>()((set, get) => {
   let timer: ReturnType<typeof setInterval> | null = null;
   const stop = () => {
-    if (timer) clearInterval(timer);
+    if (timer) {clearInterval(timer);}
     timer = null;
     set({ waiting: false });
     void api.syncCheckoutClose().catch(() => {});
@@ -102,7 +102,7 @@ export const usePro = create<ProState & ProActions>()((set, get) => {
         set({ waiting: true });
         const until = Date.now() + WAIT_MS;
         timer = setInterval(() => {
-          if (Date.now() > until) return stop();
+          if (Date.now() > until) {return stop();}
           void get()
             .load()
             .then(() => {

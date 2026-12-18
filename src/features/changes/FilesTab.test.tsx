@@ -21,7 +21,7 @@ const { FilesTab } = await import("./FilesTab");
 const session = { id: "s1", projectId: "p1", accountId: "a1", title: "t" } as Session;
 
 beforeEach(() => {
-  for (const k of Object.keys(calls)) delete calls[k];
+  for (const k of Object.keys(calls)) {delete calls[k];}
   files = ["src/a.ts", "src/b.ts", "README.md"];
   useApp.setState({
     ...initialState,

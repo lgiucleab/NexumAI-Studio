@@ -23,8 +23,8 @@ export function agentState(
   session: Session | undefined,
   needs: boolean,
 ): AgentState {
-  if (team.handovers.some((h) => h.from === role)) return "handOver";
-  if (needs) return "waiting";
+  if (team.handovers.some((h) => h.from === role)) {return "handOver";}
+  if (needs) {return "waiting";}
   return session?.status === "running" ? "working" : "idle";
 }
 

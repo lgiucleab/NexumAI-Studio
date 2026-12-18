@@ -54,7 +54,7 @@ function PopoverContent({
           // Keys go to the dialog (it holds focus), above this wrapper, so listen there.
           ref={(el) => {
             const dialog = el?.closest<HTMLElement>("[role=dialog]");
-            if (!dialog || !onKeyDown) return;
+            if (!dialog || !onKeyDown) {return;}
             const handler = (e: globalThis.KeyboardEvent) => onKeyDown(e);
             dialog.addEventListener("keydown", handler);
             return () => dialog.removeEventListener("keydown", handler);

@@ -44,7 +44,7 @@ test("age after 24h", () => {
 
 test("stopped and error count as idle", () => {
   for (const status of ["stopped", "error"] as const)
-    expect(cardState({ ...base, status }, null, now - H, now)).toEqual({ kind: "done" });
+    {expect(cardState({ ...base, status }, null, now - H, now)).toEqual({ kind: "done" });}
 });
 
 test("isSettled", () => {

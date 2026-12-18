@@ -45,7 +45,7 @@ export class Relay extends DurableObject<Env> {
     const sub = req.headers.get("x-sub");
     const owner = await this.ctx.storage.get<string>("owner");
     if (path === "/forget" && req.method === "POST") {
-      if (!sub || sub !== owner) return new Response("forbidden", { status: 403 });
+      if (!sub || sub !== owner) {return new Response("forbidden", { status: 403 });}
       await this.ctx.storage.deleteAll();
       for (const ws of this.ctx.getWebSockets()) {
         try {
@@ -59,31 +59,31 @@ export class Relay extends DurableObject<Env> {
     // The desktop claims the channel when phone control is turned on, so a
     // phone that scans before the desktop's socket is up isn't told to pair again.
     if (path === "/register" && req.method === "POST") {
-      if (!sub) return new Response("unauthorized", { status: 401 });
-      if (owner && owner !== sub) return new Response("forbidden", { status: 403 });
-      if (!owner) await this.ctx.storage.put("owner", sub);
+      if (!sub) {return new Response("unauthorized", { status: 401 });}
+      if (owner && owner !== sub) {return new Response("forbidden", { status: 403 });}
+      if (!owner) {await this.ctx.storage.put("owner", sub);}
       return new Response(null, { status: 204 });
     }
     // Checked before the upgrade, so a phone's plain request learns its channel is gone.
-    if (path === "/phone" && !owner) return new Response("unknown channel", { status: 404 });
+    if (path === "/phone" && !owner) {return new Response("unknown channel", { status: 404 });}
     if (req.headers.get("Upgrade")?.toLowerCase() !== "websocket")
-      return new Response("expected a WebSocket upgrade", { status: 426 });
+      {return new Response("expected a WebSocket upgrade", { status: 426 });}
     let tag: Tag;
     if (path === "/desktop") {
-      if (!sub) return new Response("unauthorized", { status: 401 });
-      if (owner && owner !== sub) return new Response("forbidden", { status: 403 });
-      if (!owner) await this.ctx.storage.put("owner", sub);
+      if (!sub) {return new Response("unauthorized", { status: 401 });}
+      if (owner && owner !== sub) {return new Response("forbidden", { status: 403 });}
+      if (!owner) {await this.ctx.storage.put("owner", sub);}
       tag = { who: "desktop", exp: Number(req.headers.get("x-token-exp")) };
     } else if (path === "/phone") {
       if (this.sockets("phone").length >= PHONES_MAX)
-        return new Response("too many phones", { status: 429 });
+        {return new Response("too many phones", { status: 429 });}
       tag = { who: "phone" };
-    } else return new Response("not found", { status: 404 });
+    } else {return new Response("not found", { status: 404 });}
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server, [tag.who]);
     server.serializeAttachment(tag);
-    if (tag.who === "desktop") this.tell("phone", "online");
-    else server.send(this.sockets("desktop").length > 0 ? "online" : "offline");
+    if (tag.who === "desktop") {this.tell("phone", "online");}
+    else {server.send(this.sockets("desktop").length > 0 ? "online" : "offline");}
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -100,7 +100,7 @@ export class Relay extends DurableObject<Env> {
         return;
       }
       this.tell("phone", msg);
-    } else this.tell("desktop", msg);
+    } else {this.tell("desktop", msg);}
   }
 
   /** Completes the close; phones hear when the last desktop leaves. */
@@ -112,6 +112,6 @@ export class Relay extends DurableObject<Env> {
       // Already closed.
     }
     if (tag.who === "desktop" && this.sockets("desktop").every((s) => s === ws))
-      this.tell("phone", "offline");
+      {this.tell("phone", "offline");}
   }
 }

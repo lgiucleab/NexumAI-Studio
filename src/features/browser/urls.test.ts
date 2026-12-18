@@ -29,7 +29,7 @@ test("refuses other schemes, Tauri's own hosts and the app's own origin", () => 
     APP,
     `${APP}/settings`,
   ])
-    expect(browsable(bad, APP), bad).toBeNull();
+    {expect(browsable(bad, APP), bad).toBeNull();}
 });
 
 test("finds every local address in recorded terminal output, ignoring colours", () => {
@@ -54,7 +54,7 @@ test("keeps distinct addresses newest first, a repeat moves to the front, at mos
   list = addAddress(list, { url: "http://localhost:5173/", source: "bun run dev" });
   expect(list.map((a) => a.url)).toEqual(["http://localhost:5173/", "http://localhost:6006/"]);
   for (const port of [1, 2, 3, 4, 5])
-    list = addAddress(list, { url: `http://localhost:${port}/`, source: null });
+    {list = addAddress(list, { url: `http://localhost:${port}/`, source: null });}
   expect(list).toHaveLength(5);
   expect(list[0].url).toBe("http://localhost:5/");
 });

@@ -83,7 +83,7 @@ test("lists every section in groups, the active one marked", () => {
       .filter((l) => l !== en.settings.sections.language)
       .sort(),
   );
-  for (const i of items) expect(i.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  for (const i of items) {expect(i.querySelector("svg")).toHaveAttribute("aria-hidden", "true");}
   // Only the active section's icon takes the accent color.
   const about = within(nav).getByRole("button", { name: en.settings.sections.about });
   expect(about).toHaveAttribute("aria-current", "page");

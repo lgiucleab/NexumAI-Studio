@@ -52,7 +52,7 @@ const pages = (...list: [string, string | null][]) => ({
 });
 /** A tab's stored address. */
 const urlOf = (project: string, id: string) =>
-  (useApp.getState().panelTabs[project]?.tabs.find((t) => t.id === id) as { url: string | null })
+  (useApp.getState().panelTabs[project]!.tabs.find((t) => t.id === id) as { url: string | null })
     .url;
 
 const dev = { id: "c1", projectId: "p1", command: "bun run dev", createdAt: 1 };
@@ -74,7 +74,7 @@ beforeEach(() => {
 /** The addresses loaded, without the project and tab each load was tagged with. */
 const opened = () =>
   calls.filter(([n]) => n === "open").map(([, u]) => (u as string).replace(/^\S+ /, ""));
-const last = () => calls[calls.length - 1]?.[0];
+const last = () => calls.at(-1)?.[0];
 const address = () => screen.getByRole("textbox", { name: en.browser.address });
 /** Types `text` in the address field and presses Enter. */
 const go = (text: string) => {

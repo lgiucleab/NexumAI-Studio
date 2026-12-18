@@ -41,7 +41,7 @@ const authFor = (env: Env) => (auth ??= makeAuth(env));
 async function caller(req: Request, env: Env): Promise<Claims> {
   const header = req.headers.get("authorization") ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
-  if (!token) throw new HttpError(401, "unauthorized");
+  if (!token) {throw new HttpError(401, "unauthorized");}
   const keys = async () => (await authFor(env).api.getJwks()) as never;
   return verifyAccess(token, keys, issuerOf(env), resourceOf(env), env.NEXUM_CLIENT_ID);
 }
@@ -58,7 +58,7 @@ async function startSocial(req: Request, env: Env, provider: string): Promise<Re
   const url = new URL(req.url);
   const headers = new Headers({ "content-type": "application/json", origin: env.BASE_URL });
   const cookie = req.headers.get("cookie");
-  if (cookie) headers.set("cookie", cookie);
+  if (cookie) {headers.set("cookie", cookie);}
   const r = await authFor(env).handler(
     new Request(`${env.BASE_URL}/api/auth/sign-in/social`, {
       method: "POST",
@@ -67,9 +67,9 @@ async function startSocial(req: Request, env: Env, provider: string): Promise<Re
     }),
   );
   const target = r.ok ? ((await r.json()) as { url?: string }).url : undefined;
-  if (!target) return loginPage(pickLang(req.headers.get("accept-language")));
+  if (!target) {return loginPage(pickLang(req.headers.get("accept-language")));}
   const out = new Headers({ location: target, "referrer-policy": "no-referrer" });
-  for (const c of r.headers.getSetCookie()) out.append("set-cookie", c);
+  for (const c of r.headers.getSetCookie()) {out.append("set-cookie", c);}
   return new Response(null, { status: 302, headers: out });
 }
 
@@ -84,7 +84,7 @@ async function sendEmailCode(req: Request, env: Env): Promise<Response> {
   const refuse = (status: number, message: string) => Response.json({ message }, { status });
   const body = (await req.json().catch(() => ({}))) as { email?: unknown; lang?: unknown };
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return refuse(400, "bad_email");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {return refuse(400, "bad_email");}
   // shortcut: limits one address, not one sender spraying many; add a Rate Limiting binding if abused.
   const last = await env.AUTH_DB.prepare(
     'SELECT "createdAt" FROM verification WHERE identifier = ? ORDER BY "createdAt" DESC LIMIT 1',
@@ -92,7 +92,7 @@ async function sendEmailCode(req: Request, env: Env): Promise<Response> {
     .bind(`sign-in-otp-${email}`)
     .first<{ createdAt: string | number }>();
   const lastAt = last ? new Date(last.createdAt).getTime() : 0;
-  if (Date.now() - lastAt < RESEND_AFTER_MS) return refuse(429, "too_many_tries");
+  if (Date.now() - lastAt < RESEND_AFTER_MS) {return refuse(429, "too_many_tries");}
   const otp = await authFor(env).api.createVerificationOTP({ body: { email, type: "sign-in" } });
   try {
     await sendCode(env, email, otp, typeof body.lang === "string" ? body.lang : "en");
@@ -120,7 +120,7 @@ async function verifyEmail(req: Request, env: Env): Promise<Response> {
   }
   const { email, otp, authorize } = body;
   if (typeof email !== "string" || typeof otp !== "string" || typeof authorize !== "string")
-    return fail("bad_request");
+    {return fail("bad_request");}
   const auth = authFor(env);
   const signedIn = await auth.handler(
     new Request(`${env.BASE_URL}/api/auth/sign-in/email-otp`, {
@@ -169,7 +169,7 @@ async function verifyEmail(req: Request, env: Env): Promise<Response> {
   // Only ever hand back the app's own loopback redirect, never a page or another site.
   const redirect = new URLSearchParams(authorize).get("redirect_uri") ?? "";
   const loopback = URL.canParse(redirect) && new URL(redirect).hostname === "127.0.0.1";
-  if (!loopback || !location.startsWith(`${redirect}?`)) return fail("sign_in_failed");
+  if (!loopback || !location.startsWith(`${redirect}?`)) {return fail("sign_in_failed");}
   return Response.json({ location });
 }
 
@@ -177,34 +177,34 @@ async function verifyEmail(req: Request, env: Env): Promise<Response> {
 async function route(req: Request, env: Env): Promise<Response> {
   const url = new URL(req.url);
   const path = url.pathname;
-  if (path.startsWith("/api/auth/")) return authFor(env).handler(req);
+  if (path.startsWith("/api/auth/")) {return authFor(env).handler(req);}
   if (req.method === "GET" && path === "/login") {
     const provider = url.searchParams.get("provider");
-    if (provider === "github" || provider === "google") return startSocial(req, env, provider);
+    if (provider === "github" || provider === "google") {return startSocial(req, env, provider);}
     return loginPage(pickLang(req.headers.get("accept-language")));
   }
-  if (req.method === "POST" && path === "/email/send") return sendEmailCode(req, env);
-  if (req.method === "POST" && path === "/email/verify") return verifyEmail(req, env);
+  if (req.method === "POST" && path === "/email/send") {return sendEmailCode(req, env);}
+  if (req.method === "POST" && path === "/email/verify") {return verifyEmail(req, env);}
   if (req.method === "GET" && path === "/privacy")
-    return privacyPage(pickLang(req.headers.get("accept-language")));
+    {return privacyPage(pickLang(req.headers.get("accept-language")));}
   if (req.method === "GET" && path === "/consent") {
     // Render only for a query Better Auth signed (it posts it back on Allow).
     const ctx = await authFor(env).$context;
     if (!(await verifyOAuthQueryParams(url.search.slice(1), ctx.secret)))
-      return new Response("invalid request", { status: 400 });
+      {return new Response("invalid request", { status: 400 });}
     return consentPage(pickLang(req.headers.get("accept-language")));
   }
-  if (req.method === "POST" && path === "/billing/webhook") return webhook(req, env);
+  if (req.method === "POST" && path === "/billing/webhook") {return webhook(req, env);}
   if (req.method === "GET" && path === "/billing/done")
-    return billingDonePage(pickLang(req.headers.get("accept-language")));
+    {return billingDonePage(pickLang(req.headers.get("accept-language")));}
   if (req.method === "GET" && path === "/billing/checkout") {
     const key = env.STRIPE_PUBLISHABLE_KEY ?? "";
     // Only a publishable key may go into a public page, never a secret one pasted by mistake.
-    if (!key.startsWith("pk_")) return new Response("billing_not_set_up", { status: 503 });
+    if (!key.startsWith("pk_")) {return new Response("billing_not_set_up", { status: 503 });}
     return billingCheckoutPage(pickLang(req.headers.get("accept-language")), key);
   }
   if (req.method === "GET" && path === "/billing/back")
-    return billingBackPage(pickLang(req.headers.get("accept-language")));
+    {return billingBackPage(pickLang(req.headers.get("accept-language")));}
   if (req.method === "POST" && path === "/v1/plan") {
     const { sub } = await caller(req, env);
     return Response.json(await planFor(env, sub));
@@ -228,7 +228,7 @@ async function route(req: Request, env: Env): Promise<Response> {
   const relayWho = path.match(/^\/v1\/relay\/(desktop|phone|register|forget)$/)?.[1];
   if (relayWho) {
     const channel = url.searchParams.get("channel") ?? "";
-    if (!/^[0-9a-f]{32}$/.test(channel)) throw new HttpError(400, "bad channel");
+    if (!/^[0-9a-f]{32}$/.test(channel)) {throw new HttpError(400, "bad channel");}
     const headers = new Headers(req.headers);
     // Only the Worker sets these: a phone can't claim to be the owner.
     headers.delete("x-sub");
@@ -280,7 +280,7 @@ export default {
       return await route(req, env);
     } catch (e) {
       if (e instanceof HttpError)
-        return Response.json({ message: e.message }, { status: e.status });
+        {return Response.json({ message: e.message }, { status: e.status });}
       throw e;
     }
   },

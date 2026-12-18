@@ -49,7 +49,7 @@ export function ReviewScreen() {
   // One git action at a time: a second click on a stale patch would fail.
   const [busy, setBusy] = useState(false);
   const error = useApp((s) => (s.review ? s.gitOutput[targetKey(s.review.target)] : undefined));
-  if (!review) return null;
+  if (!review) {return null;}
   /** Runs one action, locking the buttons until it ends. */
   const run = (action: () => Promise<void>) => {
     setBusy(true);
@@ -250,7 +250,7 @@ export function ReviewScreen() {
               onClick={() => {
                 const u = undo;
                 if (u)
-                  run(() => (u === "file" ? reviewWholeFile(true) : reviewChunk(u.patch, "undo")));
+                  {run(() => (u === "file" ? reviewWholeFile(true) : reviewChunk(u.patch, "undo")));}
                 setUndo(null);
               }}
               className="rounded-[7px] bg-red px-3 py-1 text-[13px] font-semibold text-background"
@@ -370,7 +370,7 @@ function CommentBox({ path, line, onDone }: { path: string; line: DiffLine; onDo
   const addComment = useApp((s) => s.addComment);
   const [text, setText] = useState("");
   const add = () => {
-    if (!text.trim()) return;
+    if (!text.trim()) {return;}
     addComment({ path, line: lineNo(line), code: line.text, text: text.trim() });
     onDone();
   };
@@ -388,7 +388,7 @@ function CommentBox({ path, line, onDone }: { path: string; line: DiffLine; onDo
             e.preventDefault();
             add();
           }
-          if (e.key === "Escape") onDone();
+          if (e.key === "Escape") {onDone();}
         }}
         className="min-h-0 flex-1 text-[13.5px]"
       />
@@ -414,7 +414,7 @@ function CommentsBar() {
   );
   const discard = useApp((s) => s.discardComments);
   const send = useApp((s) => s.sendComments);
-  if (!comments?.length) return null;
+  if (!comments?.length) {return null;}
   return (
     <footer className="flex items-center gap-3 border-t border-border px-4 py-2 text-[13.5px]">
       <span>{t("review.comments", { count: comments.length })}</span>
@@ -452,9 +452,9 @@ function AskToResolve({ merging, into }: { merging: string; into: string }) {
     return st && st !== "loading" ? st.files : undefined;
   });
   const send = useApp((s) => s.send);
-  if (!session || !folder) return null;
+  if (!session || !folder) {return null;}
   const conflicted = (files ?? []).filter((f) => f.code === "U").map((f) => `- ${f.path}`);
-  if (conflicted.length === 0) return null;
+  if (conflicted.length === 0) {return null;}
   return (
     <Button
       type="button"

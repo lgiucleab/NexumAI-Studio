@@ -18,7 +18,7 @@ const button =
 /** The three window buttons; nothing on macOS. */
 export function WindowControls() {
   const { t } = useTranslation();
-  if (isMac) return null;
+  if (isMac) {return null;}
   const win = getCurrentWindow();
   return (
     <div className="fixed top-0 right-0 z-[100] flex">

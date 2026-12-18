@@ -44,16 +44,16 @@ export function Shell({ main }: { main: ReactNode }) {
   const [drawer, setDrawer] = useState(false);
   useSidebarShortcut();
   // Leaving phone width closes the drawer, so it does not reopen when the window narrows again.
-  if (!phone && drawer) setDrawer(false);
+  if (!phone && drawer) {setDrawer(false);}
   // Picking something in the drawer (a session, a screen, Settings) closes it to show the result.
   useEffect(() => {
     const close = () => setDrawer(false);
     const offApp = useApp.subscribe((s, p) => {
-      if (focusedContent(s) !== focusedContent(p) || s.screen !== p.screen) close();
+      if (focusedContent(s) !== focusedContent(p) || s.screen !== p.screen) {close();}
     });
     // Settings is a window over everything, so it closes the drawer when it opens.
     const offSettings = useSettings.subscribe((s, p) => {
-      if (s.open !== p.open) close();
+      if (s.open !== p.open) {close();}
     });
     return () => {
       offApp();

@@ -46,7 +46,7 @@ export function FilePreview({ target, path }: Props) {
       live = false;
     };
     // `target` is the same folder as long as its key is.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [key, path, changed]);
 
   return (

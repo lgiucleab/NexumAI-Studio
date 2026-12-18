@@ -123,15 +123,15 @@ export function Composer(p: ComposerProps) {
   // A file picked in the Files tab for this composer goes at the end of the text;
   // text from elsewhere (a side chat) goes on its own paragraph.
   useEffect(() => {
-    if (!p.id) return;
+    if (!p.id) {return;}
     const onMention = (e: Event) => {
       const detail = (e as CustomEvent<MentionDetail>).detail;
-      if (detail.id !== p.id) return;
+      if (detail.id !== p.id) {return;}
       detail.received = true;
       const { path, text: added } = detail;
       if (path !== undefined)
-        setText((t) => `${t}${t && !/\s$/.test(t) ? " " : ""}${mentionValue(path)} `);
-      else if (added) setText((t) => (t.trim() ? `${t.trimEnd()}\n\n${added}` : added));
+        {setText((t) => `${t}${t && !/\s$/.test(t) ? " " : ""}${mentionValue(path)} `);}
+      else if (added) {setText((t) => (t.trim() ? `${t.trimEnd()}\n\n${added}` : added));}
       box.current?.focus();
     };
     window.addEventListener(MENTION_EVENT, onMention);
@@ -140,7 +140,7 @@ export function Composer(p: ComposerProps) {
   // Where the caret goes after a pick, applied once the new text is on screen.
   const pendingCaret = useRef<number | null>(null);
   useLayoutEffect(() => {
-    if (pendingCaret.current === null) return;
+    if (pendingCaret.current === null) {return;}
     box.current?.setSelectionRange(pendingCaret.current, pendingCaret.current);
     pendingCaret.current = null;
   }, [text]);
@@ -171,7 +171,7 @@ export function Composer(p: ComposerProps) {
   function follow(next: string, at: number) {
     setCaret(at);
     if (activeToken(next, at)?.kind !== "@") {
-      if (!reading.current) setFileList(undefined);
+      if (!reading.current) {setFileList(undefined);}
     } else if (fileList === undefined && p.files && !reading.current) {
       reading.current = true;
       setFileList("loading");
@@ -206,8 +206,8 @@ export function Composer(p: ComposerProps) {
     let error: string | null = null;
     const ok: Pending[] = [];
     for (const r of results) {
-      if ("error" in r) error = t(r.error, r.values ?? {});
-      else ok.push(r);
+      if ("error" in r) {error = t(r.error, r.values ?? {});}
+      else {ok.push(r);}
     }
     setAttached(({ pending: now }) => {
       const room = Math.max(0, MAX_ATTACHMENTS - now.length);
@@ -225,13 +225,13 @@ export function Composer(p: ComposerProps) {
   /** Removes one pending attachment. */
   function unattach(index: number) {
     const gone = pending[index];
-    if (gone?.preview) URL.revokeObjectURL(gone.preview);
+    if (gone?.preview) {URL.revokeObjectURL(gone.preview);}
     setAttached({ pending: pending.filter((_, i) => i !== index), attachError: null });
   }
 
   /** Sends and clears the box, unless sending failed. */
   async function send() {
-    if (!canSend) return;
+    if (!canSend) {return;}
     if (
       await p.onSend(
         text,
@@ -269,10 +269,10 @@ export function Composer(p: ComposerProps) {
       // Same 760px column as the transcript; 18px side margins on narrow panes.
       className="relative mx-auto mb-3.5 w-[calc(100%-36px)] max-w-[760px]"
       onDragOver={(e) => {
-        if (e.dataTransfer.types.includes("Files")) e.preventDefault();
+        if (e.dataTransfer.types.includes("Files")) {e.preventDefault();}
       }}
       onDrop={(e) => {
-        if (e.dataTransfer.files.length === 0) return;
+        if (e.dataTransfer.files.length === 0) {return;}
         // Files are attachments here, not a pane being moved.
         e.preventDefault();
         e.stopPropagation();
@@ -299,7 +299,7 @@ export function Composer(p: ComposerProps) {
           data-composer=""
           onPaste={(e) => {
             const files = e.clipboardData?.files;
-            if (!files || files.length === 0) return;
+            if (!files || files.length === 0) {return;}
             e.preventDefault();
             void attach(Array.from(files, stagedFrom));
           }}
@@ -316,7 +316,7 @@ export function Composer(p: ComposerProps) {
           onBlur={() => setFocused(false)}
           onKeyDown={(e) => {
             // Keys inside an IME composition belong to the IME (picking a candidate).
-            if (e.nativeEvent.isComposing) return;
+            if (e.nativeEvent.isComposing) {return;}
             if (menu && e.key === "Escape") {
               e.preventDefault();
               setDismissed(true);
@@ -437,7 +437,7 @@ export function Composer(p: ComposerProps) {
             account={p.account?.name ?? ""}
             disabled={text.trim() === ""}
             onPick={async (w, at) => {
-              if (await p.queue?.onQueue(text, w, at)) setText("");
+              if (await p.queue?.onQueue(text, w, at)) {setText("");}
             }}
           />
         )}
@@ -556,7 +556,7 @@ function WorktreePill({ on, disabled, onToggle }: NonNullable<ComposerProps["wor
       {t(on ? "chat.worktreeOn" : "chat.worktreeOff")}
     </button>
   );
-  if (!disabled) return pill;
+  if (!disabled) {return pill;}
   return (
     <Tip label={t("chat.worktreeNeedsCommit")}>
       {/* A disabled button gets no hover events, so the tip sits on a wrapper. */}

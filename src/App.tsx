@@ -37,7 +37,7 @@ export default function App() {
   // Settings' code loads the first time it opens; it then stays mounted so it can animate closed.
   const settingsOpen = useSettings((s) => s.open);
   const [settingsUsed, setSettingsUsed] = useState(false);
-  if (settingsOpen && !settingsUsed) setSettingsUsed(true);
+  if (settingsOpen && !settingsUsed) {setSettingsUsed(true);}
   const checked = useSync((s) => s.checked);
   // Decided locally (no server call), so an offline start still opens the app.
   const signInGate = useSync((s) => !!s.status?.configured && !s.status.signedIn);
@@ -48,11 +48,11 @@ export default function App() {
   useEffect(() => (ready === "ok" ? useSync.getState().init() : undefined), [ready]);
   // Queued prompts wait while the app itself isn't shown.
   useQueueRunner(ready === "ok" && checked && !signInGate);
-  if (ready === "loading") return null;
-  if (ready !== "ok") return <StartupError error={ready} />;
+  if (ready === "loading") {return null;}
+  if (ready !== "ok") {return <StartupError error={ready} />;}
   // A failed first status read leaves `checked` set and the status null: the app shows.
-  if (!checked) return null;
-  if (signInGate) return <SignInScreen />;
+  if (!checked) {return null;}
+  if (signInGate) {return <SignInScreen />;}
   /** A screen, shown at once (no fade: Claude's app switches screens instantly). */
   const fade = (node: ReactNode) => (
     <div key={screen} className="flex min-h-0 flex-1 flex-col">

@@ -46,9 +46,9 @@ export async function fromFile(
   stage: (name: string, bytes: Uint8Array) => Promise<string>,
 ): Promise<Pending | { error: string; values?: Record<string, string> }> {
   const kind = kindOf(file.name);
-  if (!kind) return { error: "chat.attach.type" };
+  if (!kind) {return { error: "chat.attach.type" };}
   if (file.size > kind.limit)
-    return { error: "chat.attach.tooBig", values: { name: file.name, limit: kind.label } };
+    {return { error: "chat.attach.tooBig", values: { name: file.name, limit: kind.label } };}
   let path: string;
   try {
     path = await stage(file.name, new Uint8Array(await file.arrayBuffer()));
@@ -72,19 +72,19 @@ export function fromPath(path: string): Pending | { error: string } {
 function useSavedImage(path: string | undefined, mime: string) {
   const [url, setUrl] = useState<string>();
   useEffect(() => {
-    if (!path || !mime.startsWith("image/")) return;
+    if (!path || !mime.startsWith("image/")) {return;}
     let live = true;
     let made: string | undefined;
     api
       .attachmentsRead(path)
       .then((buf) => {
         made = URL.createObjectURL(new Blob([buf], { type: mime }));
-        if (live) setUrl(made);
+        if (live) {setUrl(made);}
       })
       .catch(() => {});
     return () => {
       live = false;
-      if (made) URL.revokeObjectURL(made);
+      if (made) {URL.revokeObjectURL(made);}
     };
   }, [path, mime]);
   return url;
@@ -111,7 +111,7 @@ function Chip(p: {
     </button>
   );
   if (p.image)
-    return (
+    {return (
       <span className="relative inline-flex">
         <img
           src={p.image}
@@ -123,7 +123,7 @@ function Chip(p: {
           <span className="absolute top-0.5 right-0.5 rounded bg-surface/90 px-0.5">{remove}</span>
         )}
       </span>
-    );
+    );}
   return (
     <span className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-input bg-default px-2 py-1 text-[13px]">
       <FileIcon className="shrink-0 text-muted" />
@@ -139,7 +139,7 @@ function SavedChip({ a }: { a: api.AttachmentRef }) {
   const { t } = useTranslation();
   const image = useSavedImage(a.path, a.mime);
   const [open, setOpen] = useState(false);
-  if (!image) return <Chip name={a.name} mime={a.mime} elsewhere={!a.path} />;
+  if (!image) {return <Chip name={a.name} mime={a.mime} elsewhere={!a.path} />;}
   return (
     <>
       <button
@@ -167,7 +167,7 @@ function SavedChip({ a }: { a: api.AttachmentRef }) {
 
 /** The chips of the composer's pending files. */
 export function PendingChips(p: { items: Pending[]; onRemove: (index: number) => void }) {
-  if (p.items.length === 0) return null;
+  if (p.items.length === 0) {return null;}
   return (
     <div className="flex flex-wrap gap-1.5 pb-1.5">
       {p.items.map((a, i) => (
@@ -185,7 +185,7 @@ export function PendingChips(p: { items: Pending[]; onRemove: (index: number) =>
 
 /** The chips under a sent message. */
 export function SentChips({ items }: { items: api.AttachmentRef[] }) {
-  if (items.length === 0) return null;
+  if (items.length === 0) {return null;}
   return (
     <div className="mt-1.5 flex flex-wrap items-start justify-end gap-1.5">
       {items.map((a, i) => (

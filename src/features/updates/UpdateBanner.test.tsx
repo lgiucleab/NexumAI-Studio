@@ -2,6 +2,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import "../../i18n";
+import type * as Api from "../../lib/api";
 
 const check = vi.fn();
 const relaunch = vi.fn(async () => {});
@@ -9,7 +10,7 @@ const openLink = vi.fn<(url: string) => Promise<void>>(async () => {});
 vi.mock("@tauri-apps/plugin-updater", () => ({ check: () => check() }));
 vi.mock("@tauri-apps/plugin-process", () => ({ relaunch: () => relaunch() }));
 vi.mock("../../lib/api", async (orig) => ({
-  ...(await orig<typeof import("../../lib/api")>()),
+  ...(await orig<typeof Api>()),
   openLink: (url: string) => openLink(url),
 }));
 
@@ -21,7 +22,7 @@ const { UpdateBanner } = await import("./UpdateBanner");
 function found(version = "0.2.0", fail = false) {
   const download = vi.fn(async () => {});
   const install = vi.fn(async () => {
-    if (fail) throw new Error("dpkg failed");
+    if (fail) {throw new Error("dpkg failed");}
   });
   check.mockResolvedValue({ version, download, install });
   return install;

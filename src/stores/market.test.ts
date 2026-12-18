@@ -47,7 +47,7 @@ const page = (total: number): ItemsPage => ({ items: [], total, catalog: null, c
 
 beforeEach(() => {
   appErrors.length = 0;
-  for (const k of Object.keys(calls)) delete calls[k];
+  for (const k of Object.keys(calls)) {delete calls[k];}
   impl = {};
   accounts = [acct("c1", "claude"), acct("c2", "claude"), acct("x1", "codex")];
   useMarket.setState(initialMarket);

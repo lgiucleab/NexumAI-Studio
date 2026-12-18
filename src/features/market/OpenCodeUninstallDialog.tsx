@@ -48,7 +48,7 @@ export function OpenCodeUninstallDialog({
           <button
             type="button"
             onClick={async () => {
-              if (await attempt(() => marketForget(accountId, pkg))) onClose();
+              if (await attempt(() => marketForget(accountId, pkg))) {onClose();}
             }}
             className="rounded-[7px] bg-primary px-3 py-1.5 font-semibold text-primary-foreground"
           >

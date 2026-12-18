@@ -46,7 +46,7 @@ const FORGOTTEN = 4003;
 /** A random id for this phone, kept so the desktop lists it once. */
 function phoneId(): string {
   const saved = localStorage.getItem("nexum.phone");
-  if (saved) return saved;
+  if (saved) {return saved;}
   const id = crypto.randomUUID();
   localStorage.setItem("nexum.phone", id);
   return id;
@@ -87,7 +87,7 @@ export function relayConnector(relay: Relay, origin = location.origin): Connecto
     let retry: ReturnType<typeof setTimeout> | undefined;
 
     const sendRaw = async (msg: object) => {
-      if (ws?.readyState === WebSocket.OPEN) ws.send(await relay.seal(msg));
+      if (ws?.readyState === WebSocket.OPEN) {ws.send(await relay.seal(msg));}
     };
 
     const unpaired = () => {
@@ -97,7 +97,7 @@ export function relayConnector(relay: Relay, origin = location.origin): Connecto
     };
 
     const open = () => {
-      if (closed) return;
+      if (closed) {return;}
       clearTimeout(retry);
       clearInterval(ping);
       h.onState("connecting");
@@ -114,21 +114,21 @@ export function relayConnector(relay: Relay, origin = location.origin): Connecto
         if (text === "online" || text === "offline") {
           h.onState(text);
           // The desktop may have restarted: say hello again so it lists this phone.
-          if (text === "online") void sendRaw({ type: "hello", ...me });
+          if (text === "online") {void sendRaw({ type: "hello", ...me });}
           return;
         }
         const msg = await relay.open(text);
-        if (msg) h.onMessage(msg as DeskMsg);
+        if (msg) {h.onMessage(msg as DeskMsg);}
       };
       ws.onclose = async (e) => {
-        if (closed || ws !== sock) return;
+        if (closed || ws !== sock) {return;}
         clearInterval(ping);
-        if (e.code === FORGOTTEN) return unpaired();
+        if (e.code === FORGOTTEN) {return unpaired();}
         // Browsers hide handshake errors; a plain request tells a forgotten channel apart.
         const probe = await fetch(url).catch(() => null);
         // A newer socket (the tab woke meanwhile) owns reconnecting now.
-        if (closed || ws !== sock) return;
-        if (probe?.status === 404) return unpaired();
+        if (closed || ws !== sock) {return;}
+        if (probe?.status === 404) {return unpaired();}
         h.onState("connecting");
         retry = setTimeout(open, backoff);
         backoff = Math.min(backoff * 2, 30_000);

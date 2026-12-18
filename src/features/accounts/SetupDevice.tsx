@@ -7,7 +7,7 @@
  */
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
-import { Channel } from "@tauri-apps/api/core";
+import type { Channel } from "@tauri-apps/api/core";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Terminal } from "../../components/LazyTerminal";
@@ -48,7 +48,7 @@ function Row({ row }: { row: SetupRow }) {
     (code: number | null) => {
       // Re-check either way: a failed install may still have left a working CLI.
       setFailed(code !== 0);
-      if (code === 0) setOpen(null);
+      if (code === 0) {setOpen(null);}
       void recheck(account.client);
     },
     [account.client, recheck],
@@ -66,7 +66,7 @@ function Row({ row }: { row: SetupRow }) {
 
   let action: React.ReactNode = null;
   if (row.state === "install")
-    action = (
+    {action = (
       <Button
         type="button"
         variant="default"
@@ -77,9 +77,9 @@ function Row({ row }: { row: SetupRow }) {
       >
         {t("setup.install")}
       </Button>
-    );
+    );}
   else if (row.state === "steps")
-    action = (
+    {action = (
       <Button
         type="button"
         variant="ghost"
@@ -87,15 +87,15 @@ function Row({ row }: { row: SetupRow }) {
       >
         {t(open === "steps" ? "setup.hideSteps" : "setup.showSteps")}
       </Button>
-    );
+    );}
   else if (row.state === "signIn")
-    action = (
+    {action = (
       <Button type="button" variant="outline" onClick={() => setSigningIn(true)}>
         {t("setup.signIn")}
       </Button>
-    );
+    );}
   else if (row.state === "signedIn")
-    action = <span className="text-[13px] text-green">{t("setup.done")}</span>;
+    {action = <span className="text-[13px] text-green">{t("setup.done")}</span>;}
 
   return (
     <li className="flex flex-col gap-2 border-b border-border py-2.5 last:border-0">
@@ -135,9 +135,9 @@ function Row({ row }: { row: SetupRow }) {
           onClose={() => {
             setSigningIn(false);
             // Unknown status (Gemini, OpenCode): finishing the sign-in counts as done.
-            if (row.status === null) markSignedIn(account.id);
+            if (row.status === null) {markSignedIn(account.id);}
             else
-              void accountsStatus(account.id).then((s) => s?.signedIn && markSignedIn(account.id));
+              {void accountsStatus(account.id).then((s) => s?.signedIn && markSignedIn(account.id));}
           }}
         />
       )}

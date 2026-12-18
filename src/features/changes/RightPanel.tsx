@@ -72,9 +72,9 @@ const KEYS: Partial<Record<Tab, { key: string; shift: boolean }>> = {
 /** A shortcut as written on this OS: ⇧⌘D on macOS, Ctrl+Shift+D elsewhere. */
 function shortcutLabel(tab: Tab): string | null {
   const k = KEYS[tab];
-  if (!k) return null;
+  if (!k) {return null;}
   const key = k.key.toUpperCase();
-  if (!k.shift) return modLabel + key;
+  if (!k.shift) {return modLabel + key;}
   return isMac ? SHIFT + modLabel + key : modLabel + SHIFT + key;
 }
 
@@ -128,7 +128,7 @@ function ResizeHandle({ width, max }: { width: number; max: number }) {
 
   /** Follows the pointer on the window until the button is released. */
   function start(e: ReactMouseEvent) {
-    if (e.button !== 0) return;
+    if (e.button !== 0) {return;}
     e.preventDefault();
     const [x0, w0] = [e.clientX, width];
     setResizing(true);
@@ -146,7 +146,7 @@ function ResizeHandle({ width, max }: { width: number; max: number }) {
   /** ← widens, → narrows. */
   function step(e: ReactKeyboardEvent) {
     const d = e.key === "ArrowLeft" ? KEY_STEP : e.key === "ArrowRight" ? -KEY_STEP : 0;
-    if (!d) return;
+    if (!d) {return;}
     e.preventDefault();
     setWidth(clampWidth(width + d, window.innerWidth));
   }
@@ -192,9 +192,9 @@ export function RightPanel() {
   usePanelShortcuts();
   // The content stays while the panel slides shut, then leaves (so no hidden terminal runs).
   const [shown, setShown] = useState(open);
-  if (open && !shown) setShown(true);
+  if (open && !shown) {setShown(true);}
   useEffect(() => {
-    if (open) return;
+    if (open) {return;}
     const id = setTimeout(() => setShown(false), SLIDE_MS);
     return () => clearTimeout(id);
   }, [open]);
@@ -300,14 +300,14 @@ function ItemRow({
 function useLabel(tab: PanelTab): { label: string; full: string } {
   const { t } = useTranslation();
   const host = useApp((s) => {
-    if (tab.kind !== "browser") return null;
+    if (tab.kind !== "browser") {return null;}
     const url = shownAddress(s, s.activeProject ?? "", tab.url);
     const ok = url && browsable(url);
     return ok ? new URL(ok).host : null;
   });
   if (tab.kind === "preview")
-    return { label: tab.path.split("/").pop() ?? tab.path, full: tab.path };
-  if (tab.kind === "menu") return { label: t("changes.newTab"), full: t("changes.newTab") };
+    {return { label: tab.path.split("/").pop() ?? tab.path, full: tab.path };}
+  if (tab.kind === "menu") {return { label: t("changes.newTab"), full: t("changes.newTab") };}
   const label = (tab.kind === "browser" && (tab.title || host)) || t(`changes.${tab.kind}`);
   return { label, full: label };
 }
@@ -325,7 +325,7 @@ function TabButton({ tab, active }: { tab: PanelTab; active: boolean }) {
       tabIndex={active ? 0 : -1}
       onClick={() => selectPanelTab(tab.id)}
       onKeyDown={(e) => {
-        if (e.key !== "Enter" && e.key !== " ") return;
+        if (e.key !== "Enter" && e.key !== " ") {return;}
         e.preventDefault();
         selectPanelTab(tab.id);
       }}
@@ -428,7 +428,7 @@ function TabRow() {
 function usePanelShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!modHeld(e) || e.altKey) return;
+      if (!modHeld(e) || e.altKey) {return;}
       // A punctuation key takes Shift on some layouts (";" on Spanish ones), so Shift is
       // only checked for letters.
       const tab = (Object.keys(KEYS) as Tab[]).find(
@@ -436,12 +436,12 @@ function usePanelShortcuts() {
           KEYS[k]!.key === e.key.toLowerCase() &&
           (KEYS[k]!.shift === e.shiftKey || !/[a-z]/.test(KEYS[k]!.key)),
       );
-      if (!tab || useApp.getState().activeProject === null) return;
+      if (!tab || useApp.getState().activeProject === null) {return;}
       // Ctrl+J is a terminal's own key outside macOS; ⌘J never reaches a shell.
-      if (!isMac && (e.target as Element | null)?.closest?.(".xterm")) return;
+      if (!isMac && (e.target as Element | null)?.closest?.(".xterm")) {return;}
       e.preventDefault();
-      if (tab === "sidechat") sideChatShortcut();
-      else useApp.getState().panelShortcut(tab);
+      if (tab === "sidechat") {sideChatShortcut();}
+      else {useApp.getState().panelShortcut(tab);}
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -454,7 +454,7 @@ export function PanelToggle() {
   const open = useApp((s) => s.rightPanel);
   const toggle = useApp((s) => s.toggleRightPanel);
   const hasProject = useApp((s) => s.activeProject !== null);
-  if (!hasProject) return null;
+  if (!hasProject) {return null;}
   // The mirror of the sidebar's button (SidebarToggle): same box, same icon family.
   return (
     <Tip label={t("changes.togglePanel")}>

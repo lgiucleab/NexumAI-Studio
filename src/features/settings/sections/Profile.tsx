@@ -21,11 +21,11 @@ import { DeleteAccount } from "./DeleteAccount";
 export function initials(name: string | null, email: string | null): string {
   const words = (name ?? "").trim().split(/\s+/).filter(Boolean);
   // Spread, not index, so a letter outside the BMP stays whole.
-  const first = (w: string) => [...w][0] ?? "";
+  const first = (w = "") => [...w][0] ?? "";
   if (words.length > 0)
-    return (
-      first(words[0]) + (words.length > 1 ? first(words[words.length - 1]) : "")
-    ).toUpperCase();
+    {return (
+      first(words[0]) + (words.length > 1 ? first(words.at(-1)) : "")
+    ).toUpperCase();}
   return email ? first(email).toUpperCase() : "";
 }
 
@@ -40,7 +40,7 @@ export function UserAvatar({
   const letters = initials(profile?.name ?? null, profile?.email ?? null);
   return (
     <Avatar className={className}>
-      {profile?.photo && <AvatarImage src={profile.photo} alt={""} />}
+      {profile?.photo && <AvatarImage src={profile.photo} alt="" />}
       <AvatarFallback className="text-[12px] font-medium">
         {letters || <UserIcon aria-hidden className="size-[55%]" />}
       </AvatarFallback>
@@ -117,11 +117,11 @@ export function ProfileSection() {
           onChange={(e) => {
             const file = e.target.files?.[0];
             e.target.value = "";
-            if (file) void change(async () => api.profileSetPhoto(await toAvatarPng(file)));
+            if (file) {void change(async () => api.profileSetPhoto(await toAvatarPng(file)));}
           }}
         />
       </div>
-      <div className={ROWS + " border-t border-border"}>
+      <div className={`${ROWS  } border-t border-border`}>
         {profile && <NameFields key={`${profile.name}|${profile.alias}`} profile={profile} />}
         {signedIn && <DeleteAccount />}
       </div>
@@ -153,7 +153,7 @@ function NameFields({ profile }: { profile: Profile }) {
   const [fullName, setFullName] = useState(profile.name ?? "");
   const [alias, setAlias] = useState(profile.alias ?? "");
   const save = () => {
-    if (fullName.trim() === (profile.name ?? "") && alias.trim() === (profile.alias ?? "")) return;
+    if (fullName.trim() === (profile.name ?? "") && alias.trim() === (profile.alias ?? "")) {return;}
     void api.profileSetNames(fullName, alias).then(loadProfile, () => {});
   };
   const input = "w-[260px] max-w-full";

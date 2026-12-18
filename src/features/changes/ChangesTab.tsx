@@ -22,7 +22,7 @@ const BUTTON =
 /** The tab for whatever the panel follows. */
 export function ChangesTab() {
   const target = useApp(useShallow(panelTarget));
-  if (!target) return null;
+  if (!target) {return null;}
   // Keyed, so the commit message belongs to one target.
   return <Changes key={targetKey(target)} target={target} />;
 }
@@ -64,7 +64,7 @@ function Changes({ target }: { target: GitTarget }) {
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState<string | null>(null);
 
-  useEffect(() => void refreshGit(target), [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => void refreshGit(target), [key]); // oxlint-disable-line react-hooks/exhaustive-deps
 
   /** Runs one action at a time, so double clicks don't commit twice. */
   async function run(name: string, action: () => Promise<unknown>) {
@@ -77,11 +77,11 @@ function Changes({ target }: { target: GitTarget }) {
   }
 
   if ((st === undefined || st === "loading") && error)
-    return <GitError text={errorText(error, t)} target={target} />;
+    {return <GitError text={errorText(error, t)} target={target} />;}
   if (st === undefined || st === "loading")
-    return <p className="px-3.5 py-2 text-[13px] text-faint">{t("changes.loading")}</p>;
+    {return <p className="px-3.5 py-2 text-[13px] text-faint">{t("changes.loading")}</p>;}
   if (st === null)
-    return (
+    {return (
       <div className="m-3 flex flex-col gap-2.5 rounded-[10px] border border-dashed border-input p-3 text-[13px] text-muted">
         {t("changes.notRepo")}
         {projectId && (
@@ -95,7 +95,7 @@ function Changes({ target }: { target: GitTarget }) {
           </button>
         )}
       </div>
-    );
+    );}
 
   const canCommit = message.trim() !== "" && st.files.length > 0 && pending === null;
   const conflicts = st.files.filter((f) => f.code === "U").length;
@@ -165,7 +165,7 @@ function Changes({ target }: { target: GitTarget }) {
           disabled={!canCommit}
           onClick={() =>
             void run("commit", async () => {
-              if (await commit(target, message)) setMessage("");
+              if (await commit(target, message)) {setMessage("");}
             })
           }
           className="flex flex-1 items-center justify-center gap-1.5 rounded-[7px] bg-primary px-2.5 py-1 text-[13px] font-semibold text-primary-foreground disabled:opacity-40"
@@ -181,7 +181,7 @@ function Changes({ target }: { target: GitTarget }) {
             onClick={() =>
               void run("write", async () => {
                 const text = await writeMessage(session.id);
-                if (text) setMessage(text);
+                if (text) {setMessage(text);}
               })
             }
             className={BUTTON}

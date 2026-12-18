@@ -113,7 +113,7 @@ function WorktreeNotice({ projectId }: { projectId: string }) {
   const state = useAppQuiet([]);
   const st = state.git[`p:${projectId}`];
   if (st === null)
-    return (
+    {return (
       <div className="mx-[18px] my-2.5 flex items-center gap-2.5 rounded-[10px] border border-dashed border-input px-3 py-2.5 text-[13px] text-muted">
         <span className="flex-1">{t("changes.notRepo")}</span>
         <button
@@ -124,8 +124,8 @@ function WorktreeNotice({ projectId }: { projectId: string }) {
           {t("changes.init")}
         </button>
       </div>
-    );
-  if (worktreeOn(state, projectId) || !anotherActive(state, projectId)) return null;
+    );}
+  if (worktreeOn(state, projectId) || !anotherActive(state, projectId)) {return null;}
   return <p className="mx-[18px] mb-2 text-[12.5px] text-caution">{t("chat.sharedWarning")}</p>;
 }
 
@@ -153,9 +153,7 @@ export function ChatView({ content, compact }: Props) {
   );
   // The model the CLI last said it runs (Claude's `system/init`).
   const reportedModel = useMemo(() => {
-    const started = [...(sessionEvents ?? [])]
-      .reverse()
-      .find((e) => e.event.type === "session_started")?.event;
+    const started = (sessionEvents ?? []).findLast((e) => e.event.type === "session_started")?.event;
     return started?.type === "session_started" ? started.model : null;
   }, [sessionEvents]);
   // Option changes on a running session wait here for the user's OK (they stop the reply).
@@ -166,12 +164,12 @@ export function ChatView({ content, compact }: Props) {
   const refreshGit = state.refreshGit;
   // The worktree choice depends on the project's git state; read it now.
   useEffect(() => {
-    if (draftProject) void refreshGit({ projectId: draftProject });
+    if (draftProject) {void refreshGit({ projectId: draftProject });}
   }, [draftProject, refreshGit]);
 
   // The newest open permission card, which the shortcuts answer.
   const openRequest = useMemo(() => {
-    const open = [...items].reverse().find((i) => i.kind === "permission" && i.state === "open");
+    const open = items.findLast((i) => i.kind === "permission" && i.state === "open");
     return open?.kind === "permission" ? open.id : undefined;
   }, [items]);
   const sessionId = content.kind === "session" && content.view === "chat" ? content.id : null;
@@ -190,34 +188,34 @@ export function ChatView({ content, compact }: Props) {
   useEffect(() => {
     // Another session shown: its cards were never under this one's (request ids may repeat).
     if (keys.current.session !== sessionId)
-      keys.current = { session: sessionId, answered: new Set(), prev: undefined, since: 0 };
+      {keys.current = { session: sessionId, answered: new Set(), prev: undefined, since: 0 };}
     const k = keys.current;
-    if (k.prev && openRequest && k.prev !== openRequest) k.since = Date.now();
+    if (k.prev && openRequest && k.prev !== openRequest) {k.since = Date.now();}
     k.prev = openRequest;
-    if (!sessionId || !openRequest || !takesKeys) return;
+    if (!sessionId || !openRequest || !takesKeys) {return;}
     /** ⌘↵ / Ctrl+Enter allows, Esc denies, unless something else owns the key. */
     const onKey = (e: KeyboardEvent) => {
       const allow = e.key === "Enter" && modHeld(e) && !e.shiftKey;
-      if ((!allow && e.key !== "Escape") || e.isComposing || e.repeat) return;
+      if ((!allow && e.key !== "Escape") || e.isComposing || e.repeat) {return;}
       // Settings or another screen hides the chat (it stays mounted): its card is out of sight.
-      if (useApp.getState().screen !== "work" || useSettings.getState().open) return;
+      if (useApp.getState().screen !== "work" || useSettings.getState().open) {return;}
       // An open Radix menu or dialog owns these keys (Esc closes it).
-      if (document.querySelector('[role="menu"],[role="dialog"]')) return;
+      if (document.querySelector('[role="menu"],[role="dialog"]')) {return;}
       const el = e.target instanceof Element ? e.target : null;
       // In a text field other than this chat's composer, the keys belong to the field.
       if (
         el?.closest("input, textarea, select, [contenteditable]") &&
         !(el.closest("[data-composer]") && root.current?.contains(el))
       )
-        return;
+        {return;}
       // The composer's open @ or / menu owns Esc.
-      if (e.key === "Escape" && el?.getAttribute("aria-controls")) return;
+      if (e.key === "Escape" && el?.getAttribute("aria-controls")) {return;}
       // Capture phase, so the composer never sends the ⌘↵ meant for the card.
       e.preventDefault();
       e.stopPropagation();
       // Answered already, or just slid into view after the card above it was
       // answered: a quick second press must not answer it unseen.
-      if (k.answered.has(openRequest) || Date.now() - k.since < 300) return;
+      if (k.answered.has(openRequest) || Date.now() - k.since < 300) {return;}
       k.answered.add(openRequest);
       void answer(sessionId, openRequest, allow ? "allow" : "deny");
     };
@@ -225,7 +223,7 @@ export function ChatView({ content, compact }: Props) {
     return () => window.removeEventListener("keydown", onKey, true);
   }, [sessionId, openRequest, takesKeys, answer]);
 
-  if (content.kind === "session" && !session) return <Empty text={t("chat.emptyPick")} />;
+  if (content.kind === "session" && !session) {return <Empty text={t("chat.emptyPick")} />;}
 
   const isDraft = content.kind === "draft";
   // The CLI view replaces the transcript and the composer alike.
@@ -443,7 +441,7 @@ export function ChatView({ content, compact }: Props) {
         open={pending !== null}
         onCancel={() => setPending(null)}
         onOk={() => {
-          if (pending) void setOptions(session?.id ?? null, pending);
+          if (pending) {void setOptions(session?.id ?? null, pending);}
           setPending(null);
         }}
       />

@@ -29,7 +29,7 @@ test("no old theme token remains", () => {
   for (const [file, text] of Object.entries({ ...sources, "/src/index.css": css })) {
     for (const re of [OLD_UTILITY, OLD_PLAIN, OLD_VAR]) {
       const m = re.exec(text);
-      if (m) hits.push(`${file}: ${m[0]}`);
+      if (m) {hits.push(`${file}: ${m[0]}`);}
     }
   }
   expect(hits).toEqual([]);
@@ -45,8 +45,8 @@ function blocks(selector: string): Record<string, string> {
       .split(";")
       .pop()!
       .trim();
-    if (sel !== selector) continue;
-    for (const d of m[2].matchAll(/--([\w-]+):\s*([^;]+);/g)) out[d[1]] = d[2].trim();
+    if (sel !== selector) {continue;}
+    for (const d of m[2].matchAll(/--([\w-]+):\s*([^;]+);/g)) {out[d[1]] = d[2].trim();}
   }
   return out;
 }
@@ -63,7 +63,7 @@ const lightDecl = { ...darkDecl, ...blocks(':root[data-theme="light"]') };
 function resolve(decl: Record<string, string>, name: string, raw = false): string {
   // A `var(--x)` reference names the property exactly; a token name may drop its `color-`.
   const value = raw ? decl[name] : (decl[`color-${name}`] ?? decl[name]);
-  if (value === undefined) throw new Error(`missing --${name}`);
+  if (value === undefined) {throw new Error(`missing --${name}`);}
   const ref = /^var\(--([\w-]+)\)$/.exec(value);
   return ref ? resolve(decl, ref[1], true) : value.toLowerCase();
 }
@@ -74,11 +74,11 @@ type Rgba = [number, number, number, number];
 function parse(color: string): Rgba {
   const hex = /^#([0-9a-f]{6})$/i.exec(color);
   if (hex) {
-    const n = parseInt(hex[1], 16);
+    const n = Number.parseInt(hex[1], 16);
     return [n >> 16, (n >> 8) & 255, n & 255, 1];
   }
   const rgba = /^rgba\(([^)]+)\)$/.exec(color);
-  if (!rgba) throw new Error(`cannot parse ${color}`);
+  if (!rgba) {throw new Error(`cannot parse ${color}`);}
   const [r, g, b, a] = rgba[1].split(",").map(Number);
   return [r, g, b, a];
 }
@@ -164,7 +164,7 @@ test("contrast meets AA", () => {
   for (const [theme, decl] of Object.entries(themes)) {
     for (const [fg, bg, min] of pairs) {
       const ratio = contrast(decl, fg, bg);
-      if (ratio < min) fails.push(`${theme} ${fg}/${bg}: ${ratio.toFixed(2)} < ${min}`);
+      if (ratio < min) {fails.push(`${theme} ${fg}/${bg}: ${ratio.toFixed(2)} < ${min}`);}
     }
   }
   expect(fails).toEqual([]);
@@ -201,8 +201,8 @@ test("Settings' fields and buttons match Claude desktop's Settings", () => {
 test("body, muted and faint text meet WCAG AA (4.5:1) on every background they sit on", () => {
   const fails: string[] = [];
   for (const [name, decl] of Object.entries(themes))
-    for (const fg of ["foreground", "muted", "faint"])
-      for (const bg of [
+    {for (const fg of ["foreground", "muted", "faint"])
+      {for (const bg of [
         "background",
         "background-secondary",
         "surface",
@@ -211,8 +211,8 @@ test("body, muted and faint text meet WCAG AA (4.5:1) on every background they s
         "panel-field",
       ]) {
         const ratio = contrast(decl, fg, bg);
-        if (ratio < 4.5) fails.push(`${name} ${fg}/${bg}: ${ratio.toFixed(2)}`);
-      }
+        if (ratio < 4.5) {fails.push(`${name} ${fg}/${bg}: ${ratio.toFixed(2)}`);}
+      }}}
   expect(fails).toEqual([]);
 });
 

@@ -60,7 +60,7 @@ function overlaps(a: DOMRect, b: DOMRect): boolean {
 
 /** Whether anything Nexum draws would sit over `area` (the webview would hide it). */
 function covered(area: DOMRect): boolean {
-  if (document.querySelector(MODALS)) return true;
+  if (document.querySelector(MODALS)) {return true;}
   return [...document.querySelectorAll(POPPERS)].some((el) =>
     overlaps(el.getBoundingClientRect(), area),
   );
@@ -93,7 +93,7 @@ function useWebview(
   const loadedFor = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {return;}
     const id = setTimeout(() => setSettled(true), SETTLE_MS);
     return () => {
       clearTimeout(id);
@@ -117,7 +117,7 @@ function useWebview(
   const visible = open && settled && !hidden && src !== null;
   useEffect(() => {
     const el = area.current;
-    if (!visible || !el || !src) return void reported(browserHide());
+    if (!visible || !el || !src) {return void reported(browserHide());}
     const tag = `${projectId}\n${tabId}`;
     if (src !== loaded.current || tag !== loadedFor.current) {
       loaded.current = src;
@@ -140,7 +140,7 @@ function useWebview(
   const resizing = usePanel((s) => s.resizing);
   useEffect(() => {
     const el = area.current;
-    if (!visible || !resizing || !el) return;
+    if (!visible || !resizing || !el) {return;}
     let sent = "";
     let frame = requestAnimationFrame(function follow() {
       const rect = rectOf(el);
@@ -183,12 +183,12 @@ export function BrowserTab({ tab }: { tab: Page }) {
     // A load started for another project or tab (still reporting after a switch) is not this one's.
     const mine = (r: BrowserTag) => r.project === projectId && r.tab === tabId;
     const offUrl = listen<BrowserReport>("browser://url", (e) => {
-      if (!mine(e.payload)) return;
+      if (!mine(e.payload)) {return;}
       loaded.current = e.payload.url;
       setPage(projectId, tabId, { url: e.payload.url, title: null });
     });
     const offTitle = listen<BrowserTitle>("browser://title", (e) => {
-      if (mine(e.payload)) setPage(projectId, tabId, { title: e.payload.title || null });
+      if (mine(e.payload)) {setPage(projectId, tabId, { title: e.payload.title || null });}
     });
     return () => {
       void offUrl.then((f) => f());
@@ -203,7 +203,7 @@ export function BrowserTab({ tab }: { tab: Page }) {
   function go(text: string) {
     const url = browsable(text);
     setRefused(!url);
-    if (url) pick(url);
+    if (url) {pick(url);}
   }
 
   /** A toolbar button. */
@@ -273,7 +273,7 @@ function AddressField({ value, onGo }: { value: string; onGo: (text: string) => 
       className="min-w-0 flex-1"
       onSubmit={(e) => {
         e.preventDefault();
-        if (text.trim()) onGo(text);
+        if (text.trim()) {onGo(text);}
       }}
     >
       <input

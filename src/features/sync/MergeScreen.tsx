@@ -27,7 +27,7 @@ export function MergeScreen({
   /** Ticks or unticks the pair whose local record is `id`. */
   const toggle = (id: string) => {
     const next = new Set(ticked);
-    if (!next.delete(id)) next.add(id);
+    if (!next.delete(id)) {next.add(id);}
     setTicked(next);
   };
 

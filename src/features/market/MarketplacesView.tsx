@@ -35,7 +35,7 @@ export function MarketplacesView() {
         onSubmit={(e) => {
           e.preventDefault();
           const s = source.trim();
-          if (!s) return;
+          if (!s) {return;}
           setSource("");
           void change({ kind: "marketplaceAdd", source: s });
         }}

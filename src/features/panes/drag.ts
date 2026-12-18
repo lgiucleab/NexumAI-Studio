@@ -20,16 +20,16 @@ export function isPaneDrag(e: DragEvent): boolean {
 
 /** The dropped content, or undefined when the drop is not a valid pane content. */
 export function droppedContent(e: DragEvent): PaneContent | undefined {
-  if (!isPaneDrag(e)) return undefined;
+  if (!isPaneDrag(e)) {return undefined;}
   try {
     const c = JSON.parse(e.dataTransfer.getData(PANE_MIME)) as Record<string, unknown>;
     // Any page could set this type: accept only the shapes Nexum makes.
     if (c.kind === "session" && typeof c.id === "string" && (c.view === "chat" || c.view === "cli"))
-      return { kind: "session", id: c.id, view: c.view };
+      {return { kind: "session", id: c.id, view: c.view };}
     if ((c.kind === "terminal" || c.kind === "command") && typeof c.id === "string")
-      return { kind: c.kind, id: c.id };
+      {return { kind: c.kind, id: c.id };}
     if (c.kind === "draft" && typeof c.projectId === "string")
-      return { kind: "draft", projectId: c.projectId };
+      {return { kind: "draft", projectId: c.projectId };}
   } catch {
     // Not JSON: not ours.
   }

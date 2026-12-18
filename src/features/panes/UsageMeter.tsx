@@ -17,10 +17,10 @@ export function UsageMeter({ usage }: { usage: UsageSnapshot | null | undefined 
     return () => clearInterval(timer);
   }, []);
   const pct = usage?.usage.five_hour_pct;
-  if (pct == null) return null;
+  if (pct == null) {return null;}
   const left = usage?.usage.five_hour_resets_at
     ? Date.parse(usage.usage.five_hour_resets_at) - now
-    : NaN;
+    : Number.NaN;
   const resets =
     left > 0
       ? t("panes.resetsIn", {

@@ -55,13 +55,13 @@ function park(): HTMLDivElement {
 
 /** Tells every subscriber that `key` started or stopped (with its exit code if it ended by itself). */
 function notify(key: string, running: boolean, code?: number | null) {
-  for (const fn of listeners) fn(key, running, code);
+  for (const fn of listeners) {fn(key, running, code);}
 }
 
 /** Fits the terminal to its element and tells the PTY the new size. */
 function refit(e: Entry) {
   e.fit.fit();
-  if (e.id) void ptyResize(e.id, e.term.cols, e.term.rows);
+  if (e.id) {void ptyResize(e.id, e.term.cols, e.term.rows);}
 }
 
 /**
@@ -70,7 +70,7 @@ function refit(e: Entry) {
  */
 function dispose(key: string, e: Entry) {
   const pane = e.host.parentElement;
-  if (pane && pane !== parking) waiting.set(key, pane);
+  if (pane && pane !== parking) {waiting.set(key, pane);}
   e.observer?.disconnect();
   e.term.dispose();
   e.host.remove();
@@ -86,8 +86,8 @@ export const terminals = {
       import("@xterm/addon-fit"),
     ]);
     const old = entries.get(key);
-    if (old?.running) return;
-    if (old) dispose(key, old);
+    if (old?.running) {return;}
+    if (old) {dispose(key, old);}
 
     const term = newXTerm();
     const fit = new FitAddon();
@@ -118,12 +118,12 @@ export const terminals = {
         const cut = text.lastIndexOf("\n") + 1;
         // A program that never ends a line (a progress bar) must not grow this forever.
         partial = text.slice(cut).slice(-2000);
-        if (cut > 0) for (const fn of watchers) fn(key, text.slice(0, cut));
+        if (cut > 0) {for (const fn of watchers) {fn(key, text.slice(0, cut));}}
         return;
       }
       term.write(`\r\n${i18n.t("terminal.exited", { code: m.code ?? "?" })}\r\n`);
       e.id = null;
-      if (!e.running) return;
+      if (!e.running) {return;}
       e.running = false;
       // A PTY Nexum killed (closed terminal, Stop) didn't finish by itself.
       notify(key, false, e.killed ? undefined : (m.code ?? null));
@@ -131,7 +131,7 @@ export const terminals = {
     notify(key, true);
     try {
       const id = await open(term.cols, term.rows, channel);
-      if (e.killed) return void ptyKill(id);
+      if (e.killed) {return void ptyKill(id);}
       e.id = id;
     } catch (err) {
       term.write(
@@ -147,7 +147,7 @@ export const terminals = {
   /** Shows the terminal inside `el` (moves the xterm DOM node; the PTY keeps running). */
   attach(key: string, el: HTMLElement): void {
     const e = entries.get(key);
-    if (!e) return void waiting.set(key, el);
+    if (!e) {return void waiting.set(key, el);}
     e.observer?.disconnect();
     el.appendChild(e.host);
     refit(e);
@@ -159,7 +159,7 @@ export const terminals = {
   /** Takes the terminal off screen without stopping it. */
   detach(key: string): void {
     const e = entries.get(key);
-    if (!e) return void waiting.delete(key);
+    if (!e) {return void waiting.delete(key);}
     e.observer?.disconnect();
     e.observer = null;
     park().appendChild(e.host);
@@ -168,14 +168,14 @@ export const terminals = {
   /** Kills the PTY and forgets the terminal. */
   async kill(key: string): Promise<void> {
     const e = entries.get(key);
-    if (!e) return;
+    if (!e) {return;}
     entries.delete(key);
     e.killed = true;
     const wasRunning = e.running;
     e.running = false;
     dispose(key, e);
-    if (wasRunning) notify(key, false);
-    if (e.id) await ptyKill(e.id);
+    if (wasRunning) {notify(key, false);}
+    if (e.id) {await ptyKill(e.id);}
   },
 
   isRunning(key: string): boolean {

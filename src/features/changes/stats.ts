@@ -22,12 +22,12 @@ export function sessionStats(events: TimedEvent[]): Stats {
   const files = new Set<string>();
   const tools = new Map<string, number>();
   for (const { event: e } of events) {
-    if (e.type === "session_started") model = e.model ?? model;
+    if (e.type === "session_started") {model = e.model ?? model;}
     else if (e.type === "turn_end") {
       turns++;
-      if (e.cost_usd != null) costUsd = (costUsd ?? 0) + e.cost_usd;
-    } else if (e.type === "diff") files.add(e.path);
-    else if (e.type === "tool_call") tools.set(e.name, (tools.get(e.name) ?? 0) + 1);
+      if (e.cost_usd != null) {costUsd = (costUsd ?? 0) + e.cost_usd;}
+    } else if (e.type === "diff") {files.add(e.path);}
+    else if (e.type === "tool_call") {tools.set(e.name, (tools.get(e.name) ?? 0) + 1);}
   }
   return {
     model,

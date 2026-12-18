@@ -15,8 +15,8 @@ export function TurnFooter({ item }: { item: Extract<Item, { kind: "turn" }> }) 
       t("chat.seconds", { value: Math.round(item.durationMs / 1000) }),
     item.fiveHourPct !== null && t("chat.fiveHour", { pct: Math.round(item.fiveHourPct) }),
   ].filter(Boolean);
-  if (item.isError) parts.unshift(t("chat.turnFailed"));
-  if (!parts.length) return null;
+  if (item.isError) {parts.unshift(t("chat.turnFailed"));}
+  if (!parts.length) {return null;}
   return (
     <div
       className={

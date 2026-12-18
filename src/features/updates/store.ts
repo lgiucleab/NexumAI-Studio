@@ -60,26 +60,26 @@ export const useUpdates = create<Updates>()((set, get) => ({
   async checkNow(manual) {
     try {
       const update = await check();
-      if (update) set({ update, phase: "found", hidden: false });
-      else if (manual) set({ phase: "upToDate" });
+      if (update) {set({ update, phase: "found", hidden: false });}
+      else if (manual) {set({ phase: "upToDate" });}
     } catch (e) {
       // At startup people are often offline: only a check they asked for reports.
-      if (manual) fail(e);
+      if (manual) {fail(e);}
     }
   },
 
   async install() {
     const { update } = get();
-    if (!update) return;
+    if (!update) {return;}
     set({ phase: "downloading", progress: null });
     let total = 0;
     let done = 0;
     try {
       await update.download((e) => {
-        if (e.event === "Started") total = e.data.contentLength ?? 0;
+        if (e.event === "Started") {total = e.data.contentLength ?? 0;}
         else if (e.event === "Progress") {
           done += e.data.chunkLength;
-          if (total > 0) set({ progress: Math.min(done / total, 1) });
+          if (total > 0) {set({ progress: Math.min(done / total, 1) });}
         }
       });
       // Work started during an automatic download: leave it to "Restart to update".
@@ -100,7 +100,7 @@ export const useUpdates = create<Updates>()((set, get) => ({
 
   async autoUpdate() {
     await get().checkNow(false);
-    if (!get().update || busy()) return;
+    if (!get().update || busy()) {return;}
     set({ auto: true });
     await get().install();
   },

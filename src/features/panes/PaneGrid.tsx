@@ -40,12 +40,12 @@ export function PaneGrid() {
     );
   });
   if (!hasProjects)
-    return (
+    {return (
       <Empty
         text={t("chat.emptyNoProjects")}
         action={{ label: t("sidebar.addProject"), run: () => void addProject() }}
       />
-    );
+    );}
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* Without a chat header this row is the top bar: it drags the window and holds

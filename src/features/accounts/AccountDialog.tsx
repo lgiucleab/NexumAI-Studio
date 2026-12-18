@@ -50,7 +50,7 @@ export function AccountDialog({ open, editing, client: preset, onOpenChange, onA
 
   /** Saves and closes; adding hands the new account to `onAdded`. */
   async function submit() {
-    if (!name.trim()) return;
+    if (!name.trim()) {return;}
     if (editing) {
       await updateAccount(editing.id, name.trim(), color, icon);
       onOpenChange(false);
@@ -58,7 +58,7 @@ export function AccountDialog({ open, editing, client: preset, onOpenChange, onA
     }
     const account = await addAccount(client, name.trim(), color, useDefault && defaultFree);
     onOpenChange(false);
-    if (account) onAdded(account);
+    if (account) {onAdded(account);}
   }
 
   return (

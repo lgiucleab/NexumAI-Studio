@@ -39,7 +39,7 @@ export function stepOf(tool: ToolEntry | undefined): { key: string; name: string
 export function WorkedFold({ item }: { item: Extract<Item, { kind: "worked" }> }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const step = stepOf(item.tools[item.tools.length - 1]);
+  const step = stepOf(item.tools.at(-1));
   return (
     <div>
       <button

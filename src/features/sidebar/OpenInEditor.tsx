@@ -54,7 +54,7 @@ export function useEditor(): {
   const editors = list ?? [];
   const current = editors.find((e) => e.id === pref) ?? editors[0] ?? null;
   const open = async (target: api.GitTarget, path?: string) => {
-    if (!current) return;
+    if (!current) {return;}
     await api
       .openInEditor(target, current.id, path)
       .catch((e: api.ApiError) => useApp.setState({ error: e }));
@@ -66,7 +66,7 @@ export function useEditor(): {
 export function OpenInEditorItem({ target }: { target: api.GitTarget }) {
   const { t } = useTranslation();
   const { current, loaded, open } = useEditor();
-  if (!loaded) return null;
+  if (!loaded) {return null;}
   return (
     <ContextMenuItem disabled={!current} onSelect={() => void open(target)}>
       {current ? t("sidebar.openIn", { name: current.name }) : t("sidebar.noEditor")}

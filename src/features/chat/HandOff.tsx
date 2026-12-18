@@ -26,7 +26,7 @@ export function HandedOffNote({ session }: { session: Session }) {
   const state = useAppQuiet([]);
   const next = session.handedTo ? findSession(state, session.handedTo) : undefined;
   const account = state.accounts.find((a) => a.id === next?.accountId);
-  if (!next || !account) return null;
+  if (!next || !account) {return null;}
   return (
     <div className="mx-[18px] mb-2 flex items-center gap-2 rounded-lg border border-input px-3 py-1.5 text-[13px] text-muted">
       <AccountDot account={account} />

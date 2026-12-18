@@ -31,7 +31,7 @@ export function AboutSection() {
     getVersion().then(setVersion, () => {});
   }, []);
   return (
-    <div className={`flex flex-col gap-2 text-[13.5px]`}>
+    <div className="flex flex-col gap-2 text-[13.5px]">
       {version && (
         <p className="text-[14px] font-medium">{t("settings.about.version", { version })}</p>
       )}

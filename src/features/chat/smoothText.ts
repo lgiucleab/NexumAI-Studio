@@ -9,7 +9,7 @@ import { prefersReducedMotion } from "../../lib/lumesec/motion";
 
 /** How much of `text` to show next frame, from `n` shown now: ends on a word break. */
 export function nextShown(text: string, n: number): number {
-  if (n >= text.length) return text.length;
+  if (n >= text.length) {return text.length;}
   // At least 3 characters a frame (~180/s), and a tenth of the backlog when behind.
   const next = n + Math.max(3, Math.ceil((text.length - n) / 10));
   const gap = text.slice(next).search(/\s/);
@@ -24,10 +24,10 @@ export function useSmoothText(text: string, live: boolean): { shown: string; pac
   // Where the reveal is, kept across text updates (each restarts the frame loop).
   const at = useRef(0);
   useEffect(() => {
-    if (!paced) return;
+    if (!paced) {return;}
     let frame = 0;
     const tick = () => {
-      if (at.current >= text.length) return;
+      if (at.current >= text.length) {return;}
       at.current = nextShown(text, at.current);
       setCount(at.current);
       frame = requestAnimationFrame(tick);
@@ -49,7 +49,7 @@ type Node = {
 
 /** Wraps every word outside code in a span that fades in when it first appears. */
 function wrap(node: Node): void {
-  if (!node.children || node.tagName === "pre" || node.tagName === "code") return;
+  if (!node.children || node.tagName === "pre" || node.tagName === "code") {return;}
   node.children = node.children.flatMap((child): Node[] => {
     if (child.type !== "text") {
       wrap(child);

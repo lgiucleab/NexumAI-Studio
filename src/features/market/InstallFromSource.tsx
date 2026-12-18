@@ -9,7 +9,7 @@ import type { ClientKind } from "../../lib/api";
 
 /** The backend's `validate_id` rule: not empty, no leading "-", no control characters. */
 export function validSource(s: string): boolean {
-  // eslint-disable-next-line no-control-regex
+  // oxlint-disable-next-line no-control-regex
   return s.length > 0 && !s.startsWith("-") && !/[\u0000-\u001f\u007f]/.test(s);
 }
 
@@ -31,7 +31,7 @@ export function InstallFromSource({
       onSubmit={(e) => {
         e.preventDefault();
         const s = value.trim();
-        if (!validSource(s)) return setInvalid(true);
+        if (!validSource(s)) {return setInvalid(true);}
         setInvalid(false);
         onInstall(s);
       }}

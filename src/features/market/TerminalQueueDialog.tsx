@@ -3,7 +3,7 @@
  * terminal. Each run's exit code becomes that account's result; closing early
  * records the accounts that never ran.
  */
-import { Channel } from "@tauri-apps/api/core";
+import type { Channel } from "@tauri-apps/api/core";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Terminal } from "../../components/LazyTerminal";

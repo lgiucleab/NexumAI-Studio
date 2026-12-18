@@ -31,7 +31,7 @@ async function show(b: Band | null, running = false) {
   const view = render(
     <PonytailBand sessionId="s1" running={running} turnCosts={[0.3, 1, 0.44]} onSend={onSend} />,
   );
-  if (b) await screen.findByTestId("ponytail-band");
+  if (b) {await screen.findByTestId("ponytail-band");}
   return { onSend, view };
 }
 
@@ -57,7 +57,7 @@ test("nothing shows when ponytail is not running in the chat", async () => {
 test("details show every column on one row", async () => {
   await show(band);
   for (const text of ["$3.12", "4.1M", "14m 06s", "71%", "2 open", "12 passed", "5 used · 2 new"])
-    expect(screen.getByText(text)).toBeInTheDocument();
+    {expect(screen.getByText(text)).toBeInTheDocument();}
   expect(screen.getByText("last $0.44 · ⌀ $0.45")).toBeInTheDocument();
 });
 

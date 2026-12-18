@@ -110,10 +110,10 @@ async function sha256Hex(text: string): Promise<string> {
  */
 async function edVerify(signPublic: unknown, sig: unknown, text: string): Promise<boolean> {
   try {
-    if (typeof signPublic !== "string" || typeof sig !== "string") return false;
+    if (typeof signPublic !== "string" || typeof sig !== "string") {return false;}
     const pk = fromB64(signPublic, "key");
     const s = fromB64(sig, "signature");
-    if (pk.length !== SIGN_PUBLIC_LEN || s.length !== SIGNATURE_LEN) return false;
+    if (pk.length !== SIGN_PUBLIC_LEN || s.length !== SIGNATURE_LEN) {return false;}
     const key = await crypto.subtle.importKey("raw", pk.slice(1952), { name: "Ed25519" }, false, [
       "verify",
     ]);
@@ -155,9 +155,9 @@ export class UserSync extends DurableObject<Env> {
    * passes its expiry in `x-token-exp` (unix seconds).
    */
   async fetch(req: Request): Promise<Response> {
-    if (this.deleted()) return Response.json({ message: DELETED }, { status: 401 });
+    if (this.deleted()) {return Response.json({ message: DELETED }, { status: 401 });}
     if (req.headers.get("Upgrade")?.toLowerCase() !== "websocket")
-      return new Response("expected a WebSocket upgrade", { status: 426 });
+      {return new Response("expected a WebSocket upgrade", { status: 426 });}
     const exp = Number(req.headers.get("x-token-exp"));
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server);
@@ -178,7 +178,7 @@ export class UserSync extends DurableObject<Env> {
   ping() {
     for (const ws of this.ctx.getWebSockets()) {
       try {
-        if (!closeIfExpired(ws)) ws.send("pull");
+        if (!closeIfExpired(ws)) {ws.send("pull");}
       } catch {
         // Dead socket: nothing to tell it.
       }
@@ -201,22 +201,22 @@ export class UserSync extends DurableObject<Env> {
    */
   async call(fn: string, args: unknown): Promise<Response> {
     const method = Object.hasOwn(METHODS, fn) ? METHODS[fn] : undefined;
-    if (!method) return Response.json({ message: "no such function" }, { status: 404 });
+    if (!method) {return Response.json({ message: "no such function" }, { status: 404 });}
     try {
       this.refuseIfDeleted();
       const a = args === undefined || args === null ? {} : obj(args, "arguments");
       if (fn !== "push" && JSON.stringify(a).length > ARGS_MAX)
-        throw invalid("arguments too large");
+        {throw invalid("arguments too large");}
       const out = this.ctx.storage.transactionSync(() => method.call(this, a));
       if (
         WRITES.has(fn) &&
         !(fn === "push" && (out as { accepted: string[] }).accepted.length === 0)
       )
-        this.ping();
+        {this.ping();}
       return out === undefined ? new Response(null, { status: 200 }) : Response.json(out);
     } catch (e) {
       if (e instanceof HttpError)
-        return Response.json({ message: e.message }, { status: e.status });
+        {return Response.json({ message: e.message }, { status: e.status });}
       throw e;
     }
   }
@@ -234,10 +234,10 @@ export class UserSync extends DurableObject<Env> {
         return new Response(null, { status: 200 });
       }
       if (DEVICE_BOUND.has(fn) && !(await this.mayWrite(fn, args, device)))
-        throw new HttpError(403, NOT_ENROLLED);
+        {throw new HttpError(403, NOT_ENROLLED);}
     } catch (e) {
       if (e instanceof HttpError)
-        return Response.json({ message: e.message }, { status: e.status });
+        {return Response.json({ message: e.message }, { status: e.status });}
       throw e;
     }
     return this.call(fn, args);
@@ -247,7 +247,7 @@ export class UserSync extends DurableObject<Env> {
   private trustEntries(): Record<string, unknown>[] | null {
     const row = this.sql.exec("SELECT list FROM trust").toArray()[0] as
       { list: string } | undefined;
-    if (!row) return null;
+    if (!row) {return null;}
     const entries = (JSON.parse(row.list) as { entries?: unknown }).entries;
     return Array.isArray(entries) ? (entries as Record<string, unknown>[]) : [];
   }
@@ -257,7 +257,7 @@ export class UserSync extends DurableObject<Env> {
     let key: unknown = null;
     for (const e of this.trustEntries() ?? []) {
       const d = e.device as { id?: unknown; sign?: unknown } | undefined;
-      if (d?.id === id) key = e.state === "Active" ? d.sign : null;
+      if (d?.id === id) {key = e.state === "Active" ? d.sign : null;}
     }
     return key;
   }
@@ -268,16 +268,16 @@ export class UserSync extends DurableObject<Env> {
       const row = this.sql
         .exec("SELECT hash FROM device_secrets WHERE device_id = ?", device.id)
         .toArray()[0] as { hash: string } | undefined;
-      if (row && row.hash === (await sha256Hex(device.key))) return true;
+      if (row && row.hash === (await sha256Hex(device.key))) {return true;}
     }
-    if (fn !== "trust_put") return false;
+    if (fn !== "trust_put") {return false;}
     // The account's first list: no device can be enrolled before it exists.
-    if (this.trustEntries() === null) return true;
+    if (this.trustEntries() === null) {return true;}
     // A device joining with the recovery key adds itself before it can enroll.
     const a = args as { expected_version?: unknown; recovery_proof?: unknown } | null;
     const rec = this.sql.exec("SELECT public_key FROM recovery").toArray()[0] as
       { public_key: string } | undefined;
-    if (!rec || typeof a?.expected_version !== "number") return false;
+    if (!rec || typeof a?.expected_version !== "number") {return false;}
     const sign = (JSON.parse(rec.public_key) as { sign?: unknown }).sign;
     return edVerify(sign, a.recovery_proof, `nexum/v1/recovery-join:${a.expected_version}`);
   }
@@ -290,10 +290,10 @@ export class UserSync extends DurableObject<Env> {
   private async enroll(a: Record<string, unknown>) {
     const device = uuid(a.device, "device");
     const hash = str(a.hash, "hash");
-    if (!/^[0-9a-f]{64}$/.test(hash)) throw invalid("hash must be 64 hex digits");
+    if (!/^[0-9a-f]{64}$/.test(hash)) {throw invalid("hash must be 64 hex digits");}
     const key = this.activeKey(device);
     if (key === null || !(await edVerify(key, a.sig, `nexum/v1/enroll:${device}:${hash}`)))
-      throw new HttpError(403, NOT_ENROLLED);
+      {throw new HttpError(403, NOT_ENROLLED);}
     this.sql.exec(
       "INSERT INTO device_secrets (device_id, hash) VALUES (?, ?) ON CONFLICT DO UPDATE SET hash = excluded.hash",
       device,
@@ -308,7 +308,7 @@ export class UserSync extends DurableObject<Env> {
 
   /** Throws the 401 every request to a deleted account gets. */
   private refuseIfDeleted() {
-    if (this.deleted()) throw new HttpError(401, DELETED);
+    if (this.deleted()) {throw new HttpError(401, DELETED);}
   }
 
   /**
@@ -328,9 +328,9 @@ export class UserSync extends DurableObject<Env> {
         "queue_claims",
         "state",
       ])
-        this.sql.exec(`DELETE FROM ${t}`);
+        {this.sql.exec(`DELETE FROM ${t}`);}
       if (!this.deleted())
-        this.sql.exec("INSERT INTO tombstone (deleted_at) VALUES (?)", Date.now());
+        {this.sql.exec("INSERT INTO tombstone (deleted_at) VALUES (?)", Date.now());}
     });
     for (const ws of this.ctx.getWebSockets()) {
       try {
@@ -358,14 +358,14 @@ export class UserSync extends DurableObject<Env> {
  * slow over-count, reset by wipe); track sizes per row if users hit the cap.
  */
 function charge(self: UserSync, n: number) {
-  if (self.state().bytes + n > QUOTA_BYTES) throw invalid("storage quota");
+  if (self.state().bytes + n > QUOTA_BYTES) {throw invalid("storage quota");}
   self.run("UPDATE state SET bytes = bytes + ?", n);
 }
 
 /** Closes `ws` with 4001 if its token has expired; returns whether it did. */
 function closeIfExpired(ws: WebSocket): boolean {
   const { exp } = (ws.deserializeAttachment() ?? { exp: 0 }) as { exp: number };
-  if (!(Date.now() / 1000 > exp)) return false;
+  if (!(Date.now() / 1000 > exp)) {return false;}
   ws.close(4001, "token expired");
   return true;
 }
@@ -389,14 +389,14 @@ const WRITES = new Set([
 function push(this: UserSync, a: Record<string, unknown>) {
   const records = a.records;
   if (!Array.isArray(records) || records.length > PUSH_MAX)
-    throw invalid("push takes an array of at most 200 records");
+    {throw invalid("push takes an array of at most 200 records");}
   const st = this.state();
   // A wipe since the client last looked: nothing written, a stale device must never re-upload.
   if (int(a.generation, "generation") !== st.generation)
-    throw new HttpError(410, `synced data was wiped (generation ${st.generation})`);
+    {throw new HttpError(410, `synced data was wiped (generation ${st.generation})`);}
   const rows = records.map((r, i) => {
     const o = obj(r, `records[${i}]`);
-    if (typeof o.deleted !== "boolean") throw invalid(`records[${i}].deleted must be a boolean`);
+    if (typeof o.deleted !== "boolean") {throw invalid(`records[${i}].deleted must be a boolean`);}
     return {
       id: uuid(o.id, `records[${i}].id`),
       epoch: int(o.epoch, `records[${i}].epoch`),
@@ -406,19 +406,19 @@ function push(this: UserSync, a: Record<string, unknown>) {
     };
   });
   const incoming = rows.reduce((n, r) => n + r.sealed.length, 0);
-  if (st.bytes + incoming > QUOTA_BYTES) throw invalid("storage quota");
+  if (st.bytes + incoming > QUOTA_BYTES) {throw invalid("storage quota");}
   let { seq, bytes } = st;
   const accepted: string[] = [];
   for (const r of rows) {
     // Only the current epoch may write: a removed device lacks the new key.
-    if (r.epoch !== st.current_epoch) continue;
+    if (r.epoch !== st.current_epoch) {continue;}
     const prev = this.run(
       "SELECT updated_at, deleted, length(sealed) AS size FROM records WHERE id = ?",
       r.id,
     ).toArray()[0] as { updated_at: number; deleted: number; size: number } | undefined;
     if (prev) {
       // Deletion is final, and an older write loses.
-      if ((prev.deleted && !r.deleted) || r.updated_at < prev.updated_at) continue;
+      if ((prev.deleted && !r.deleted) || r.updated_at < prev.updated_at) {continue;}
       // An equal updated_at is the same write repeated: accepted, nothing changes.
       if (r.updated_at > prev.updated_at) {
         seq += 1;
@@ -477,19 +477,19 @@ function pull(this: UserSync, a: Record<string, unknown>) {
       deleted: r.deleted === 1,
       sealed: toB64(r.sealed),
     })),
-    cursor: rows.length ? rows[rows.length - 1].seq : after,
+    cursor: rows.at(-1)?.seq ?? after,
   };
 }
 
 /** Checks a handout list: objects carrying `epoch`, one per device. */
 function handoutList(v: unknown, epoch: number): { device: string; json: string }[] {
-  if (!Array.isArray(v)) throw invalid("handouts must match the epoch, one per device");
+  if (!Array.isArray(v)) {throw invalid("handouts must match the epoch, one per device");}
   const seen = new Set<string>();
   return v.map((h) => {
     const o = obj(h, "handout");
     const device = uuid(o.device, "handout.device");
     if (o.epoch !== epoch || device === NIL || seen.has(device))
-      throw invalid("handouts must match the epoch, one per device");
+      {throw invalid("handouts must match the epoch, one per device");}
     seen.add(device);
     return { device, json: JSON.stringify(h) };
   });
@@ -499,23 +499,23 @@ function handoutList(v: unknown, epoch: number): { device: string; json: string 
 function rotate(this: UserSync, a: Record<string, unknown>) {
   const epoch = int(a.epoch, "epoch");
   const cur = this.state().current_epoch;
-  if (epoch !== cur + 1) throw new HttpError(409, `epoch ${epoch} is not ${cur} + 1`);
+  if (epoch !== cur + 1) {throw new HttpError(409, `epoch ${epoch} is not ${cur} + 1`);}
   const list = handoutList(a.handouts, epoch);
   const rec = obj(a.recovery, "recovery");
   if (rec.epoch !== epoch || uuid(rec.device, "recovery.device") !== NIL)
-    throw invalid("handouts must match the epoch, one per device");
+    {throw invalid("handouts must match the epoch, one per device");}
   const all = [...list, { device: NIL, json: JSON.stringify(rec) }];
   charge(
     this,
     all.reduce((n, h) => n + h.json.length, 0),
   );
   for (const h of all)
-    this.run(
+    {this.run(
       "INSERT INTO device_keys (device_id, epoch, handout) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET handout = excluded.handout",
       h.device,
       epoch,
       h.json,
-    );
+    );}
   this.run("UPDATE state SET current_epoch = ?", epoch);
 }
 
@@ -528,7 +528,7 @@ function state(this: UserSync) {
 /** Deletes everything of the user and bumps the generation (the epoch stays). */
 function wipe(this: UserSync) {
   for (const t of ["records", "trust", "devices", "device_keys", "recovery", "device_secrets"])
-    this.run(`DELETE FROM ${t}`);
+    {this.run(`DELETE FROM ${t}`);}
   this.run("UPDATE state SET generation = generation + 1, bytes = 0");
 }
 
@@ -547,9 +547,9 @@ function trust_put(this: UserSync, a: Record<string, unknown>) {
   const list = obj(a.list, "list");
   const row = this.run("SELECT version FROM trust").toArray()[0] as { version: number } | undefined;
   const cur = row?.version ?? 0;
-  if (cur !== expected) throw new HttpError(409, `trust list is at version ${cur}`);
+  if (cur !== expected) {throw new HttpError(409, `trust list is at version ${cur}`);}
   if (typeof list.version !== "number" || list.version <= cur)
-    throw invalid("trust list must grow");
+    {throw invalid("trust list must grow");}
   const json = JSON.stringify(list);
   charge(this, json.length);
   this.run(
@@ -566,7 +566,7 @@ function device_request(this: UserSync, a: Record<string, unknown>) {
   const open = this.run(
     "SELECT count(*) AS n FROM devices WHERE state NOT IN ('approved', 'rejected')",
   ).one() as { n: number };
-  if (open.n >= OPEN_REQUESTS_MAX) throw invalid("too many pairing requests");
+  if (open.n >= OPEN_REQUESTS_MAX) {throw invalid("too many pairing requests");}
   const json = JSON.stringify(device);
   const commitment = str(a.commitment, "commitment");
   charge(this, json.length + commitment.length);
@@ -593,7 +593,7 @@ function advance(
   const cols = Object.keys(sets).map((k) => `${k} = ?`);
   const cur = self.run("SELECT state FROM devices WHERE id = ?", id).toArray()[0] as
     { state: string } | undefined;
-  if (!cur || cur.state !== from) throw new HttpError(409, message);
+  if (!cur || cur.state !== from) {throw new HttpError(409, message);}
   self.run(`UPDATE devices SET ${cols.join(", ")} WHERE id = ?`, ...Object.values(sets), id);
 }
 
@@ -633,16 +633,16 @@ function device_approve(this: UserSync, a: Record<string, unknown>) {
   const id = uuid(a.request, "request");
   const req = this.run("SELECT device_id, state FROM devices WHERE id = ?", id).toArray()[0] as
     { device_id: string; state: string } | undefined;
-  if (!req) throw new HttpError(409, "no such pairing request");
-  if (req.state === "approved") return;
-  if (req.state !== "revealed") throw new HttpError(409, `pairing request is ${req.state}`);
+  if (!req) {throw new HttpError(409, "no such pairing request");}
+  if (req.state === "approved") {return;}
+  if (req.state !== "revealed") {throw new HttpError(409, `pairing request is ${req.state}`);}
   const bad = invalid("handouts must be for the requesting device, one per epoch");
-  if (!Array.isArray(a.handouts)) throw bad;
+  if (!Array.isArray(a.handouts)) {throw bad;}
   const epochs = new Set<number>();
   const rows = a.handouts.map((h) => {
     const o = obj(h, "handout");
     const epoch = int(o.epoch, "handout.epoch");
-    if (uuid(o.device, "handout.device") !== req.device_id || epochs.has(epoch)) throw bad;
+    if (uuid(o.device, "handout.device") !== req.device_id || epochs.has(epoch)) {throw bad;}
     epochs.add(epoch);
     return { epoch, json: JSON.stringify(h) };
   });
@@ -651,12 +651,12 @@ function device_approve(this: UserSync, a: Record<string, unknown>) {
     rows.reduce((n, r) => n + r.json.length, 0),
   );
   for (const r of rows)
-    this.run(
+    {this.run(
       "INSERT INTO device_keys (device_id, epoch, handout) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET handout = excluded.handout",
       req.device_id,
       r.epoch,
       r.json,
-    );
+    );}
   this.run("UPDATE devices SET state = 'approved' WHERE id = ?", id);
 }
 
@@ -667,13 +667,13 @@ function device_reject(this: UserSync, a: Record<string, unknown>) {
     "UPDATE devices SET state = 'rejected' WHERE id = ? AND state <> 'approved'",
     id,
   ).rowsWritten;
-  if (n === 0) throw new HttpError(409, "pairing request is approved or missing");
+  if (n === 0) {throw new HttpError(409, "pairing request is approved or missing");}
 }
 
 /** Drops a device's requests and handouts (the signed trust list does the rest). */
 function device_remove(this: UserSync, a: Record<string, unknown>) {
   const device = uuid(a.device, "device");
-  if (device === NIL) throw invalid("the recovery entry cannot be removed");
+  if (device === NIL) {throw invalid("the recovery entry cannot be removed");}
   this.run("DELETE FROM devices WHERE device_id = ?", device);
   this.run("DELETE FROM device_keys WHERE device_id = ?", device);
   this.run("DELETE FROM device_secrets WHERE device_id = ?", device);
@@ -709,7 +709,7 @@ function recovery_get(this: UserSync) {
 /** Stores the recovery publics (their id must be the nil uuid). */
 function recovery_put(this: UserSync, a: Record<string, unknown>) {
   const key = obj(a.public_key, "public_key");
-  if (key.id !== NIL) throw invalid("recovery id must be nil");
+  if (key.id !== NIL) {throw invalid("recovery id must be nil");}
   const json = JSON.stringify(key);
   charge(this, json.length);
   this.run(

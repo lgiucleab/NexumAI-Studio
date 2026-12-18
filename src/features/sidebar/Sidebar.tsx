@@ -53,7 +53,7 @@ function useLine(events: TimedEvent[] | undefined) {
 /** Whether a loaded history has an open permission question, cached per events array. */
 const askingCache = new WeakMap<TimedEvent[], boolean>();
 function asking(events: TimedEvent[] | undefined): boolean {
-  if (!events) return false;
+  if (!events) {return false;}
   let v = askingCache.get(events);
   if (v === undefined) {
     v = sessionLine(buildTranscript(events))?.kind === "needs";
@@ -65,7 +65,7 @@ function asking(events: TimedEvent[] | undefined): boolean {
 /** The time of the last turn end in a loaded history, if any. */
 function lastTurnEnd(events: TimedEvent[] | undefined): number | null {
   for (let i = (events?.length ?? 0) - 1; i >= 0; i--)
-    if (events![i].event.type === "turn_end") return events![i].at;
+    {if (events![i].event.type === "turn_end") {return events![i].at;}}
   return null;
 }
 
@@ -170,7 +170,7 @@ function TermsSection(props: {
   shortcut: (kind: "command" | "terminal", id: string) => number | null;
 }) {
   const { t } = useTranslation();
-  if (props.commands.length + props.terminals.length === 0) return null;
+  if (props.commands.length + props.terminals.length === 0) {return null;}
   return (
     <>
       <div className="px-3.5 pt-2.5 pb-1 text-[12px] text-faint">{t("sidebar.terminals")}</div>
@@ -247,7 +247,7 @@ export function Sidebar() {
   const askingIds = useApp(useShallow((s) => stale.filter((id) => asking(s.events[id]))));
   // Make sure every project's branch is known for the cards' second line.
   useEffect(() => {
-    for (const p of projects) if (p.path) void useApp.getState().refreshGit({ projectId: p.id });
+    for (const p of projects) {if (p.path) {void useApp.getState().refreshGit({ projectId: p.id });}}
   }, [projects]);
 
   // Rows in the order shown, filtered by the search text (terminals have no text to match).
@@ -264,7 +264,7 @@ export function Sidebar() {
       const side = (s: Session) => !!s.parentSessionId && ids.has(s.parentSessionId);
       const sideCount = new Map<string, number>();
       for (const s of list.filter(side))
-        sideCount.set(s.parentSessionId!, (sideCount.get(s.parentSessionId!) ?? 0) + 1);
+        {sideCount.set(s.parentSessionId!, (sideCount.get(s.parentSessionId!) ?? 0) + 1);}
       const all = list.filter(
         (s) => !inTeams.has(s.id) && (q ? s.title.toLowerCase().includes(q) : !side(s)),
       );
@@ -299,22 +299,22 @@ export function Sidebar() {
   /** The ⌘n number of a row, or null past the ninth. */
   const shortcut = (kind: Target["kind"], id: string) => {
     const n = firstNine.findIndex((x) => x.kind === kind && x.id === id);
-    return n >= 0 ? n + 1 : null;
+    return n !== -1 ? n + 1 : null;
   };
 
   useEffect(() => {
     /** ⌘K focuses search; ⌘1–9 opens the nth session shown. */
     const onKey = (e: KeyboardEvent) => {
-      if (!modHeld(e)) return;
+      if (!modHeld(e)) {return;}
       if (e.key.toLowerCase() === "k") {
         e.preventDefault();
         search.current?.focus();
       } else if (/^[1-9]$/.test(e.key) && firstNine[Number(e.key) - 1]) {
         e.preventDefault();
         const target = firstNine[Number(e.key) - 1];
-        if (target.kind === "session") void open({ ...target, view: "chat" });
-        else if (target.kind === "command") void runCommand(target.id);
-        else void open(target);
+        if (target.kind === "session") {void open({ ...target, view: "chat" });}
+        else if (target.kind === "command") {void runCommand(target.id);}
+        else {void open(target);}
       }
     };
     window.addEventListener("keydown", onKey);

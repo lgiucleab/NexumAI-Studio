@@ -18,7 +18,7 @@ export function ErrorBar() {
   const { t, i18n } = useTranslation();
   const error = useApp((s) => s.error);
   const dismissError = useApp((s) => s.dismissError);
-  if (!error) return null;
+  if (!error) {return null;}
   const key = i18n.exists(`errors.${error.code}`) ? `errors.${error.code}` : "errors.unknown";
   return (
     <div

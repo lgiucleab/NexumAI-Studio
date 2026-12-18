@@ -8,7 +8,7 @@
 import * as React from "react";
 
 /** A canvas sized to its CSS box. `context` is pre-scaled, so draw in CSS pixels. */
-export interface CanvasSurface {
+export type CanvasSurface = {
   canvas: HTMLCanvasElement;
   context: CanvasRenderingContext2D;
   /** CSS width in pixels. */
@@ -20,7 +20,7 @@ export interface CanvasSurface {
 }
 
 /** Options of sizeCanvas and useCanvas. */
-export interface CanvasOptions {
+export type CanvasOptions = {
   /**
    * Highest device pixel ratio for the backing store. Default 3. Large maps and globes pass 2, which keeps them sharp
    * while drawing up to 2.25 times fewer pixels on 3x screens.
@@ -35,7 +35,7 @@ export function sizeCanvas(
 ): CanvasSurface | null {
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
-  if (!width || !height) return null;
+  if (!width || !height) {return null;}
   const dpr = Math.min(window.devicePixelRatio || 1, options.maxDpr ?? 3);
   const pixelWidth = Math.round(width * dpr);
   const pixelHeight = Math.round(height * dpr);
@@ -44,7 +44,7 @@ export function sizeCanvas(
     canvas.height = pixelHeight;
   }
   const context = canvas.getContext("2d");
-  if (!context) return null;
+  if (!context) {return null;}
   context.setTransform(dpr, 0, 0, dpr, 0, 0);
   return { canvas, context, width, height, dpr };
 }
@@ -87,10 +87,10 @@ export function useCanvas(
   });
   React.useEffect(() => {
     const canvas = ref.current;
-    if (!canvas) return;
+    if (!canvas) {return;}
     const update = () => {
       surface.current = sizeCanvas(canvas, { maxDpr });
-      if (surface.current) resized.current?.(surface.current);
+      if (surface.current) {resized.current?.(surface.current);}
     };
     update();
     const observer = new ResizeObserver(update);
@@ -155,6 +155,6 @@ export function roundRectPath(
   radius: number,
 ) {
   context.beginPath();
-  if (typeof context.roundRect === "function") context.roundRect(x, y, width, height, radius);
-  else context.rect(x, y, width, height);
+  if (typeof context.roundRect === "function") {context.roundRect(x, y, width, height, radius);}
+  else {context.rect(x, y, width, height);}
 }

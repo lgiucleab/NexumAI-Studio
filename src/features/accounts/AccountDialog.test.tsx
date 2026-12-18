@@ -31,7 +31,7 @@ test("offers all four providers and sends the chosen one", async () => {
   const onAdded = vi.fn();
   render(<AccountDialog open editing={null} onOpenChange={() => {}} onAdded={onAdded} />);
   for (const name of ["Claude", "Codex", "Gemini", "OpenCode"])
-    expect(screen.getByRole("radio", { name })).toBeInTheDocument();
+    {expect(screen.getByRole("radio", { name })).toBeInTheDocument();}
   fireEvent.click(screen.getByRole("radio", { name: "Codex" }));
   fireEvent.change(screen.getByRole("textbox"), { target: { value: "Work" } });
   fireEvent.click(screen.getByRole("button", { name: "Add" }));
@@ -87,7 +87,7 @@ test("editing saves the picked icon, and Aa clears it", async () => {
 test("each provider shows its logo, and OpenCode is explained as bring-your-own API key", () => {
   render(<AccountDialog open editing={null} onOpenChange={() => {}} onAdded={() => {}} />);
   for (const name of ["Claude", "Codex", "Gemini", "OpenCode"])
-    expect(screen.getByRole("radio", { name }).querySelector("img, svg")).not.toBeNull();
+    {expect(screen.getByRole("radio", { name }).querySelector("img, svg")).not.toBeNull();}
   expect(screen.queryByText(/your own API key/i)).toBeNull();
   fireEvent.click(screen.getByRole("radio", { name: "OpenCode" }));
   expect(screen.getByText(/your own API key/i)).toBeInTheDocument();

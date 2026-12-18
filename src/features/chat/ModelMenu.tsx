@@ -67,7 +67,7 @@ export function ModelMenu(p: ModelMenuProps) {
   /** Opens or closes the menu; a closed menu forgets its open pane. */
   const show = (on: boolean) => {
     setOpen(on);
-    if (!on) setPane(null);
+    if (!on) {setPane(null);}
   };
   /** Picks a model and closes the menu. */
   const pick = (m: string | null) => {
@@ -76,14 +76,14 @@ export function ModelMenu(p: ModelMenuProps) {
   };
   /** Hands the chat to `target`'s account with model `m`, if it can take it now. */
   const handTo = (target: SwitchTarget, m: string | null) => {
-    if (target.state !== "ok" || !p.onSwitch) return;
+    if (target.state !== "ok" || !p.onSwitch) {return;}
     p.onSwitch(target.account.id, m);
     show(false);
   };
   // Each other AI with an account: its first usable account, and its newest (and older) models.
   const others = CLIENT_ORDER.filter((c) => c !== p.client).flatMap((client) => {
     const ts = p.targets.filter((x) => x.account.client === client);
-    if (ts.length === 0) return [];
+    if (ts.length === 0) {return [];}
     const target = ts.find((x) => x.state === "ok") ?? ts[0];
     // OpenCode lists its models only once it runs, so its default is offered.
     const main = client === "open_code" ? [null] : MODELS[client].main.map((m) => m.id);

@@ -50,7 +50,7 @@ export function EmailSignIn({ buttonClass }: { buttonClass: string }) {
   const type = async (value: string) => {
     const digits = value.replace(/\D/g, "").slice(0, 6);
     setCode(digits);
-    if (digits.length < 6 || !sentTo) return;
+    if (digits.length < 6 || !sentTo) {return;}
     setBusy(true);
     setError(null);
     try {
@@ -79,7 +79,7 @@ export function EmailSignIn({ buttonClass }: { buttonClass: string }) {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (looksLikeEmail(email) && !busy) void send();
+            if (looksLikeEmail(email) && !busy) {void send();}
           }}
         >
           <input

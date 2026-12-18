@@ -60,12 +60,12 @@ export function ConflictView({ conflict, ours, theirs, busy, onResolve }: Props)
   );
 
   if (conflict.segments.length === 0)
-    return (
+    {return (
       <div className="flex flex-col gap-3 text-[13.5px] text-muted">
         <p>{t("review.wholeFile")}</p>
         <div className="flex">{choices(null)}</div>
       </div>
-    );
+    );}
 
   // Each conflict's number among the conflicts (what the backend resolves by).
   const numbers = conflict.segments.map(

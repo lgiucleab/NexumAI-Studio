@@ -18,7 +18,7 @@ export function AddCommandDialog({ projectId, open, onOpenChange }: Props) {
   const command = text.trim();
 
   async function submit() {
-    if (!command) return;
+    if (!command) {return;}
     if (await addCommand(projectId, command)) {
       setText("");
       onOpenChange(false);

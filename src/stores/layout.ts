@@ -24,8 +24,8 @@ export const EMPTY_LAYOUT: ProjectLayout = { kind: "single", panes: [null], focu
 
 /** Whether two contents are the same thing (a session in either view counts once). */
 export function sameThing(a: PaneContent, b: PaneContent): boolean {
-  if (!a || !b || a.kind !== b.kind) return false;
-  if (a.kind === "draft") return a.projectId === (b as typeof a).projectId;
+  if (!a || !b || a.kind !== b.kind) {return false;}
+  if (a.kind === "draft") {return a.projectId === (b as typeof a).projectId;}
   return a.id === (b as { id: string }).id;
 }
 
@@ -48,7 +48,7 @@ const KIND_BY_COUNT: LayoutKind[] = ["single", "single", "two", "three", "grid"]
 /** `panes` without empty ones, as the layout that fits them (one empty pane when none), focused on `focused`. */
 function fit(panes: PaneContent[], focused: PaneContent): ProjectLayout {
   const kept: PaneContent[] = panes.filter((p) => p !== null);
-  if (kept.length === 0) return EMPTY_LAYOUT;
+  if (kept.length === 0) {return EMPTY_LAYOUT;}
   return {
     kind: KIND_BY_COUNT[kept.length],
     panes: kept,
@@ -68,7 +68,7 @@ export function dropInto(
   after: boolean,
 ): ProjectLayout {
   const target = l.panes[index];
-  if (sameThing(target, content)) return { ...l, focus: index };
+  if (sameThing(target, content)) {return { ...l, focus: index };}
   if (target === null || target?.kind === "draft" || l.panes.length >= 4) {
     const panes = l.panes.map((p, i) => (i === index ? content : p));
     return fit(
@@ -94,13 +94,13 @@ function parsePane(
   projectId: string,
   known: { sessions: Set<string>; commands: Set<string> },
 ): PaneContent {
-  if (typeof raw !== "object" || raw === null) return null;
+  if (typeof raw !== "object" || raw === null) {return null;}
   const p = raw as Record<string, unknown>;
   if (p.kind === "session" && typeof p.id === "string" && known.sessions.has(p.id))
-    return { kind: "session", id: p.id, view: "chat" };
+    {return { kind: "session", id: p.id, view: "chat" };}
   if (p.kind === "command" && typeof p.id === "string" && known.commands.has(p.id))
-    return { kind: "command", id: p.id };
-  if (p.kind === "draft" && p.projectId === projectId) return { kind: "draft", projectId };
+    {return { kind: "command", id: p.id };}
+  if (p.kind === "draft" && p.projectId === projectId) {return { kind: "draft", projectId };}
   return null;
 }
 
@@ -109,7 +109,7 @@ export function parseLayout(
   raw: StoredLayout | null,
   known: { sessions: Set<string>; commands: Set<string> },
 ): ProjectLayout {
-  if (!raw || !(raw.kind in PANE_COUNT)) return EMPTY_LAYOUT;
+  if (!raw || !(raw.kind in PANE_COUNT)) {return EMPTY_LAYOUT;}
   const kind = raw.kind as LayoutKind;
   const stored = Array.isArray(raw.panes) ? (raw.panes as unknown[]) : [];
   const panes = Array.from({ length: PANE_COUNT[kind] }, (_, i) =>
@@ -121,8 +121,8 @@ export function parseLayout(
 /** What is saved: CLI views are saved as chat and terminals as null (neither survives a restart). */
 export function toStored(l: ProjectLayout): { kind: LayoutKind; panes: PaneContent[] } {
   const panes = l.panes.map((p): PaneContent => {
-    if (p?.kind === "terminal") return null;
-    if (p?.kind === "session") return { ...p, view: "chat" };
+    if (p?.kind === "terminal") {return null;}
+    if (p?.kind === "session") {return { ...p, view: "chat" };}
     return p;
   });
   return { kind: l.kind, panes };

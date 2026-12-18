@@ -36,13 +36,13 @@ export function AccountListBox({ targets, onSelect, className }: Props) {
       // With single selection a click selects (no action fires): treat the new key as the pick.
       onSelectionChange={(keys) => {
         const key = keys === "all" ? undefined : [...keys][0];
-        if (key !== undefined && key !== current) onSelect?.(String(key));
+        if (key !== undefined && key !== current) {onSelect?.(String(key));}
       }}
       className={cn("w-full", className)}
     >
       {CLIENT_ORDER.map((client) => {
         const list = targets.filter((x) => x.account.client === client);
-        if (list.length === 0) return null;
+        if (list.length === 0) {return null;}
         return (
           <ListBox.Section key={client} aria-label={t(`clients.${client}`)}>
             <Header className="flex items-center gap-2">

@@ -75,7 +75,7 @@ test("a changed file shows its diff", async () => {
 });
 
 test("a file that can't be read says so and still offers the editor on that file", async () => {
-  read = async () => Promise.reject({ code: "file.no_preview", message: "binary" });
+  read = async () => { throw { code: "file.no_preview", message: "binary" }; };
   render(<FilePreview target={target} path="src/a.ts" />);
   expect(await screen.findByText(en.changes.noPreview)).toBeInTheDocument();
   fireEvent.click(await screen.findByRole("button", { name: "Open in Cursor" }));

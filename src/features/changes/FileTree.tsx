@@ -52,7 +52,7 @@ export function FileTree({ target, onPick, onMention, active, note }: Props) {
       live = false;
     };
     // `target` is fixed for this component (it's keyed by it).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [changed]);
 
   const tree = useMemo(() => buildTree(files ?? []), [files]);
@@ -61,7 +61,7 @@ export function FileTree({ target, onPick, onMention, active, note }: Props) {
   const toggle = (path: string) =>
     setOpen((o) => {
       const next = new Set(o);
-      if (!next.delete(path)) next.add(path);
+      if (!next.delete(path)) {next.add(path);}
       return next;
     });
 
@@ -147,7 +147,7 @@ export function FileTree({ target, onPick, onMention, active, note }: Props) {
     );
 
   if (files === null)
-    return <p className="px-3.5 py-2 text-[13px] text-faint">{t("changes.filesNotRepo")}</p>;
+    {return <p className="px-3.5 py-2 text-[13px] text-faint">{t("changes.filesNotRepo")}</p>;}
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="mx-2.5 mb-2 flex items-center gap-1.5">

@@ -24,7 +24,7 @@ applyScheme();
 light.addEventListener("change", applyScheme);
 
 const relay = await keyFromFragment(location.hash);
-if (location.hash) history.replaceState(null, "", location.pathname);
+if (location.hash) {history.replaceState(null, "", location.pathname);}
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

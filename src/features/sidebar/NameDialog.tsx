@@ -21,7 +21,7 @@ export function NameDialog({ title, initial = "", onSave, onClose }: Props) {
   const { t } = useTranslation();
   const [name, setName] = useState(initial);
   const save = () => {
-    if (!name.trim()) return;
+    if (!name.trim()) {return;}
     onSave(name.trim());
     onClose();
   };

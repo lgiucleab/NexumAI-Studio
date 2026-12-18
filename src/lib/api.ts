@@ -3,7 +3,8 @@
  * Types mirror the Rust serde types. Every rejection is an `ApiError` whose
  * `code` is translated with `t(\`errors.${code}\`)`.
  */
-import { Channel, invoke } from "@tauri-apps/api/core";
+import type { Channel} from "@tauri-apps/api/core";
+import { invoke } from "@tauri-apps/api/core";
 
 /** An error from the backend. `message` is English, for logs only. */
 export type ApiError = { code: string; message: string };
@@ -307,7 +308,7 @@ export type PtyMessage = { kind: "data"; data: string } | { kind: "exit"; code: 
 
 /** Turns any rejection into an `ApiError`. */
 function toApiError(e: unknown): ApiError {
-  if (typeof e === "object" && e !== null && "code" in e && "message" in e) return e as ApiError;
+  if (typeof e === "object" && e !== null && "code" in e && "message" in e) {return e as ApiError;}
   return { code: "unknown", message: String(e) };
 }
 
@@ -733,7 +734,7 @@ export const openProjectFile = (
 export const chatUndo = (sessionId: string, diffs: { path: string; unified: string }[]) =>
   call<void>("chat_undo", { sessionId, diffs });
 /** One task's numbers from the ponytail plugin's ledger (`ponytail::Band`). */
-export interface PonytailBand {
+export type PonytailBand = {
   level: string | null;
   costUsd: number;
   turns: number;

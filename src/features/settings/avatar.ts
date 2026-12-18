@@ -27,6 +27,6 @@ export async function toAvatarPng(file: File): Promise<Uint8Array> {
   ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, SIZE, SIZE);
   bitmap.close();
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-  if (!blob) throw new Error("could not encode the picture");
+  if (!blob) {throw new Error("could not encode the picture");}
   return new Uint8Array(await blob.arrayBuffer());
 }

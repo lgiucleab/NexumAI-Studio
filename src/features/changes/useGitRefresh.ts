@@ -16,12 +16,12 @@ export function useGitRefresh(): void {
     const refresh = () => {
       const s = useApp.getState();
       const target = s.rightPanel ? panelTarget(s) : null;
-      if (target) void s.refreshGit(target);
+      if (target) {void s.refreshGit(target);}
       void s.refreshCounts();
     };
     refresh();
     const timer = setInterval(() => {
-      if (document.visibilityState === "visible") refresh();
+      if (document.visibilityState === "visible") {refresh();}
     }, INTERVAL_MS);
     window.addEventListener("focus", refresh);
     return () => {
