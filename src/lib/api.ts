@@ -650,6 +650,9 @@ export const gitStatus = (target: GitTarget) => call<GitStatus | null>('git_stat
 /** A project file's text for the right panel's preview (at most 1 MiB, UTF-8 only). */
 export const filesRead = (target: GitTarget, path: string) =>
   call<string>('files_read', { ...target, path })
+/** A project image's bytes (for a Markdown preview); refused for any other file. */
+export const filesReadImage = (target: GitTarget, path: string) =>
+  call<ArrayBuffer>('files_read_image', { ...target, path })
 /** Project files for the composer's `@` picker; null when not a repository. */
 export const gitFiles = (target: GitTarget) => call<string[] | null>('git_files', target)
 export const gitCounts = (projectId: string) => call<DiffCounts | null>('git_counts', { projectId })

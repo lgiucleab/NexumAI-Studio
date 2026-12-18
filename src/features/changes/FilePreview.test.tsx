@@ -1,5 +1,6 @@
 /** Tests for the right panel's file preview: diff, text with line numbers, error. */
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render as rtlRender, screen } from '@testing-library/react'
+import type { ReactElement } from 'react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import '../../i18n'
 import en from '../../i18n/en.json'
@@ -25,11 +26,21 @@ vi.mock('../../components/editor/CodeEditor', () => ({
     </pre>
   )
 }))
+vi.mock('../../components/editor/MarkdownView', () => ({
+  default: ({ path, value }: { path: string; value: string }) => (
+    <div data-testid="markdown-view" data-path={path}>
+      {value}
+    </div>
+  )
+}))
 vi.mock('../terminals/registry', () => ({
   terminals: { subscribe: () => () => {}, isRunning: () => false }
 }))
 const { useApp, initialState } = await import('../../stores/app')
 const { FilePreview } = await import('./FilePreview')
+const { TooltipProvider } = await import('../../components/ui/tooltip')
+/** Renders inside the app's tooltip provider, as App does. */
+const render = (ui: ReactElement) => rtlRender(<TooltipProvider>{ui}</TooltipProvider>)
 
 const target = { projectId: 'p1' }
 
@@ -91,4 +102,24 @@ test("a file that can't be read says so and still offers the editor on that file
   expect(await screen.findByText(en.changes.noPreview)).toBeInTheDocument()
   fireEvent.click(await screen.findByRole('button', { name: 'Open in Cursor' }))
   expect(opened).toEqual([[target, 'cursor', 'src/a.ts']])
+})
+
+test('a Markdown file opens formatted, and the toggle switches to its source and back', async () => {
+  read = async () => '# Title\n'
+  render(<FilePreview target={target} path="docs/README.md" />)
+  expect(await screen.findByTestId('markdown-view')).toHaveAttribute('data-path', 'docs/README.md')
+  const preview = screen.getByRole('radio', { name: en.changes.preview })
+  expect(preview).toHaveAttribute('aria-checked', 'true')
+  fireEvent.click(screen.getByRole('radio', { name: en.changes.source }))
+  expect(await screen.findByTestId('code-editor')).toHaveTextContent('# Title')
+  expect(screen.queryByTestId('markdown-view')).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('radio', { name: en.changes.preview }))
+  expect(await screen.findByTestId('markdown-view')).toBeInTheDocument()
+})
+
+test('other files have no Source/Preview toggle', async () => {
+  read = async () => 'x'
+  render(<FilePreview target={target} path="src/a.ts" />)
+  await screen.findByTestId('code-editor')
+  expect(screen.queryByRole('radio', { name: en.changes.source })).not.toBeInTheDocument()
 })

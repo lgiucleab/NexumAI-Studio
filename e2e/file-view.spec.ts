@@ -20,7 +20,7 @@ test('a project file opens in Monaco, coloured, on the panel background, offline
   await page.getByText(session.title).first().click()
   await page.getByRole('button', { name: en.changes.newTab }).click()
   await page.getByRole('menuitem', { name: en.changes.files }).click()
-  await page.getByRole('button', { name: 'src' }).click()
+  await page.getByRole('button', { name: 'src', exact: true }).click()
   await page.getByText('login.ts').click()
   const editor = page.locator('.monaco-editor').first()
   await expect(editor).toBeVisible()
@@ -48,7 +48,7 @@ test('in the light theme the editor takes the light background', async ({ page }
   await page.getByText(session.title).first().click()
   await page.getByRole('button', { name: en.changes.newTab }).click()
   await page.getByRole('menuitem', { name: en.changes.files }).click()
-  await page.getByRole('button', { name: 'src' }).click()
+  await page.getByRole('button', { name: 'src', exact: true }).click()
   await page.getByText('login.ts').click()
   await expect(page.locator('.monaco-editor .view-lines')).toContainText('login')
   const bg = await page.evaluate(
@@ -69,4 +69,54 @@ test('tree-sitter loads from the bundle and finds a definition', async ({ page }
     )
   })
   expect(sites).toEqual([{ line: 2, column: 17, endLine: 2, endColumn: 22 }])
+})
+
+test('a Markdown file opens formatted: math, coloured code, project images, links outside', async ({
+  page
+}) => {
+  const errors: string[] = []
+  const external: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  page.on('request', (r) => {
+    if (!/^https?:\/\/(localhost|127\.0\.0\.1)[:/]/.test(r.url()) && r.url().startsWith('http')) {
+      external.push(r.url())
+    }
+  })
+  await page.goto('/e2e/index.html')
+  await page.getByText(session.title).first().click()
+  await page.getByRole('button', { name: en.changes.newTab }).click()
+  await page.getByRole('menuitem', { name: en.changes.files }).click()
+  await page.getByText('README.md').click()
+  const doc = page.locator('.rich-markdown-editor')
+  await expect(doc.getByRole('heading', { name: 'demo-app' })).toBeVisible()
+  await expect(page.getByRole('radio', { name: en.changes.preview })).toHaveAttribute(
+    'aria-checked',
+    'true'
+  )
+  await expect(doc.locator('table')).toContainText('Runs the app')
+  await expect(doc.locator('ul[data-type="taskList"] li')).toHaveCount(2)
+  // KaTeX drew the formula.
+  await expect(doc.locator('.katex')).toBeVisible()
+  // Monaco's tokenizer coloured the code block.
+  await expect(doc.locator('pre code span[class*="mtk"]').first()).toBeAttached()
+  // The project image came through the backend as a blob; the remote one wasn't fetched.
+  await expect(doc.locator('img[alt="logo"]')).toHaveAttribute('src', /^blob:/)
+  expect(
+    await doc.locator('img[alt="logo"]').evaluate((i: HTMLImageElement) => i.naturalWidth)
+  ).toBe(1)
+  await expect(doc.locator('.markdown-image', { hasText: 'remote' })).toBeVisible()
+  await expect(doc.locator('img[alt="remote"]')).toHaveCount(0)
+  // A web link opens outside the app.
+  await doc.getByRole('link', { name: 'the notes' }).click()
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.__ipc.filter((c) => c.cmd === 'open_link').map((c) => c.args))
+    )
+    .toEqual([{ url: 'https://example.com/notes' }])
+  // Source shows the same file in Monaco.
+  await page.getByRole('radio', { name: en.changes.source }).click()
+  await expect(page.locator('.monaco-editor .view-lines')).toContainText('# demo-app')
+  expect(external).toEqual([])
+  expect(errors).toEqual([])
 })

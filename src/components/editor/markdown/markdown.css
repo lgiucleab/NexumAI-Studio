@@ -1,0 +1,382 @@
+/*
+ * The Markdown view's typography (spec step 2.10): Orca's rich-markdown-editor.css, the content
+ * rules only (toolbars, review notes, table and code-block controls come with editing, §5.5).
+ * Orca's tokens are mapped to Nexum's below.
+ * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
+ */
+
+.rich-markdown-editor {
+  --muted-foreground: var(--muted);
+  --text-link: var(--accent);
+  --primary: var(--accent);
+  --primary-foreground: var(--accent-foreground);
+  color: var(--foreground);
+}
+
+/* Tiptap wraps each table cell's text in a paragraph; it takes no extra space there. */
+.rich-markdown-editor :is(th, td) > p {
+  margin: 0;
+}
+
+/* An image that isn't shown (remote, or it couldn't be read): its alt text, muted. */
+.rich-markdown-editor .markdown-image:not(:has(img)) {
+  color: var(--muted-foreground);
+  font-style: italic;
+}
+
+/* The scroller around the document. */
+.markdown-view {
+  height: 100%;
+  overflow-y: auto;
+}
+
+/* A code block, coloured by Monaco's tokenizer with the "nexum" theme. */
+.rich-markdown-editor pre {
+  margin: 0.75em 0;
+  border: 1px solid color-mix(in srgb, var(--foreground) 6%, transparent);
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+
+.rich-markdown-editor {
+  min-height: 100%;
+  padding: 24px 32px 96px;
+  font-size: 14px;
+  line-height: 1.7;
+  outline: none;
+}
+
+.rich-markdown-editor h1,
+.rich-markdown-editor h2,
+.rich-markdown-editor h3,
+.rich-markdown-editor h4,
+.rich-markdown-editor h5,
+.rich-markdown-editor h6 {
+  margin-top: 1.5em;
+  margin-bottom: 0.5em;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.rich-markdown-editor > :first-child {
+  margin-top: 0;
+}
+
+.rich-markdown-editor h1 {
+  font-size: 1.85em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.rich-markdown-editor h2 {
+  font-size: 1.4em;
+}
+
+.rich-markdown-editor h3 {
+  font-size: 1.15em;
+}
+
+.rich-markdown-editor h4 {
+  font-size: 1em;
+}
+
+.rich-markdown-editor h5 {
+  color: var(--muted-foreground);
+  font-size: 0.92em;
+}
+
+.rich-markdown-editor p,
+.rich-markdown-editor ul,
+.rich-markdown-editor ol,
+.rich-markdown-editor blockquote {
+  margin: 0.75em 0;
+}
+
+/* Collapse markdown soft newlines instead of inheriting Tiptap’s editable-root break-spaces. */
+.rich-markdown-editor-shell .rich-markdown-editor p {
+  white-space: normal;
+}
+
+.rich-markdown-editor-shell .rich-markdown-editor p code {
+  white-space: break-spaces;
+}
+
+.rich-markdown-editor .tiptap-mathematics-render {
+  border-radius: 4px;
+}
+
+.rich-markdown-editor .tiptap-mathematics-render[data-type='inline-math'] {
+  padding: 0 2px;
+}
+
+.rich-markdown-editor .tiptap-mathematics-render[data-type='block-math'] {
+  margin: 1em 0;
+  padding: 0.75em 1em;
+  overflow-x: auto;
+  border: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  background: color-mix(in srgb, var(--foreground) 4%, transparent);
+}
+
+.rich-markdown-editor .tiptap-mathematics-render--editable {
+  cursor: default;
+}
+
+.rich-markdown-editor ul,
+.rich-markdown-editor ol {
+  padding-left: 1.5em;
+}
+
+.rich-markdown-editor ul {
+  list-style: disc;
+}
+
+.rich-markdown-editor ol {
+  list-style: decimal;
+}
+
+/* Suppress global paragraph margins on Tiptap list-item wrappers to match preview spacing. */
+.rich-markdown-editor li > p {
+  margin: 0;
+}
+
+.rich-markdown-editor li {
+  margin: 0.15em 0;
+}
+
+.rich-markdown-editor ul[data-type='taskList'] {
+  padding-left: 0;
+  list-style: none;
+}
+
+/* Why: nested task lists inside a task item need left padding so they indent
+   under the parent checkbox, matching how nested bullet/ordered lists look. */
+.rich-markdown-editor ul[data-type='taskList'] ul[data-type='taskList'] {
+  padding-left: 0.75em;
+}
+
+.rich-markdown-editor ul[data-type='taskList'] > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.rich-markdown-editor ul[data-type='taskList'] > li > label {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  height: 1.55em;
+  cursor: pointer;
+  user-select: none;
+}
+
+.rich-markdown-editor ul[data-type='taskList'] > li > label input[type='checkbox'] {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  /* Raise unchecked border opacity from 35% to 55% for dark-background contrast. */
+  border: 1.5px solid color-mix(in srgb, var(--foreground) 55%, transparent);
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.rich-markdown-editor ul[data-type='taskList'] > li > label input[type='checkbox']:checked {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.rich-markdown-editor ul[data-type='taskList'] > li > label input[type='checkbox']:checked::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 1px;
+  width: 5px;
+  height: 9px;
+  /* Use primary-foreground: primary flips per theme, making a fixed white tick invisible in dark mode. */
+  border: solid var(--primary-foreground);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.rich-markdown-editor ul[data-type='taskList'] > li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.rich-markdown-editor ul[data-type='taskList'] > li > div > p {
+  margin: 0;
+}
+
+.rich-markdown-editor ul[data-type='taskList'] > li[data-checked='true'] > div {
+  text-decoration: line-through;
+  color: var(--muted-foreground);
+}
+
+.rich-markdown-editor .markdown-details {
+  margin: 0.85em 0;
+}
+
+.rich-markdown-editor details.markdown-details,
+.rich-markdown-editor .markdown-details[data-type='details'] {
+  padding-left: 0.75em;
+}
+
+.rich-markdown-editor details.markdown-details > summary,
+.rich-markdown-editor .markdown-details[data-type='details'] summary {
+  display: block;
+  list-style: none;
+  min-height: 1.6em;
+  cursor: pointer;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.rich-markdown-editor details.markdown-details > summary::-webkit-details-marker,
+.rich-markdown-editor .markdown-details[data-type='details'] summary::-webkit-details-marker {
+  display: none;
+}
+
+.rich-markdown-editor .markdown-details[data-type='details'] {
+  position: relative;
+  padding-left: 1.65em;
+}
+
+.rich-markdown-editor .markdown-details[data-type='details'] > button {
+  position: absolute;
+  top: 0;
+  left: 0.15em;
+  display: flex;
+  width: 1.2em;
+  height: 1.6em;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.rich-markdown-editor .markdown-details[data-type='details'] > button::before {
+  content: '\203A';
+  font-size: 1.25em;
+  line-height: 1;
+  transition: transform 120ms ease;
+}
+
+.rich-markdown-editor .markdown-details[data-type='details'].is-open > button::before {
+  transform: rotate(90deg);
+}
+
+.rich-markdown-editor details.markdown-details > div[data-type='detailsContent'],
+.rich-markdown-editor .markdown-details[data-type='details'] div[data-type='detailsContent'] {
+  padding-left: 0.15em;
+}
+
+.rich-markdown-editor blockquote {
+  padding: 0.5em 1em;
+  border-left: 3px solid var(--border);
+  border-radius: 0 6px 6px 0;
+  color: var(--muted-foreground);
+  background: color-mix(in srgb, var(--foreground) 2%, transparent);
+}
+
+.rich-markdown-editor table {
+  width: 100%;
+  margin: 1em 0;
+  border-collapse: collapse;
+  font-size: 0.95em;
+  table-layout: auto;
+}
+
+.rich-markdown-editor th,
+.rich-markdown-editor td {
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+/* Why: --border is ~7% white in dark mode, so table grid lines are nearly invisible;
+   mix in foreground (~15% total) while keeping the border token role. */
+.dark .rich-markdown-editor th,
+.dark .rich-markdown-editor td {
+  border-color: color-mix(in srgb, var(--foreground) 8%, var(--border));
+}
+
+.rich-markdown-editor th {
+  font-weight: 600;
+  background: color-mix(in srgb, var(--foreground) 4%, transparent);
+}
+
+/* Tiptap emits tbody with a th-only first row; stripe odd rows to start after the header. */
+.rich-markdown-editor tr:nth-child(odd) td {
+  background: color-mix(in srgb, var(--foreground) 1.5%, transparent);
+}
+
+.rich-markdown-editor code {
+  padding: 0.2em 0.4em;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+  font-size: 0.88em;
+  font-family: var(--markdown-code-font-family, var(--font-mono, monospace));
+}
+
+.rich-markdown-editor pre {
+  padding: 14px 18px;
+  font-family: var(--markdown-code-font-family, var(--font-mono, monospace));
+  border-radius: 8px;
+  overflow-x: auto;
+  line-height: 1.55;
+  background: transparent;
+}
+
+.rich-markdown-editor pre code {
+  padding: 0;
+  background: transparent;
+}
+
+.rich-markdown-editor hr {
+  margin: 1.5em 0;
+  border: none;
+  border-top: 1px solid var(--border);
+}
+
+.rich-markdown-editor a,
+.rich-markdown-editor .ProseMirror a {
+  color: var(--text-link, #0969da);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 0.25em;
+}
+
+.dark .rich-markdown-editor a {
+  color: var(--text-link, #58a6ff);
+}
+
+.rich-markdown-editor sup[data-rich-markdown-html-superscript-link] {
+  line-height: 0;
+}
+
+.rich-markdown-editor .rich-markdown-html-superscript-link {
+  color: var(--text-link, #0969da);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 0.25em;
+}
+
+.dark .rich-markdown-editor .rich-markdown-html-superscript-link {
+  color: var(--text-link, #58a6ff);
+}
+
+.rich-markdown-editor .rich-markdown-html-superscript-link[data-actionable] {
+  cursor: pointer;
+}
+
+.rich-markdown-editor img {
+  max-width: 100%;
+  border-radius: 8px;
+}

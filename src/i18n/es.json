@@ -533,7 +533,10 @@
     "noComposer": "Abre el chat de esta sesión para añadir archivos a un mensaje.",
     "resizePanel": "Cambiar el ancho del panel",
     "sidechat": "Chat lateral",
-    "tasks": "Tareas en segundo plano"
+    "tasks": "Tareas en segundo plano",
+    "source": "Código",
+    "preview": "Vista previa",
+    "viewMode": "Vista de Markdown"
   },
   "browser": {
     "address": "Dirección",

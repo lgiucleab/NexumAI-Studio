@@ -39,6 +39,33 @@ function stream(channel: ChannelArg, events: unknown[]) {
   })
 }
 
+/** The fixture project's files. */
+const LOGIN_TS =
+  "import { hash } from './hash'\n\n/** Signs a user in. */\nexport async function login(name: string, pw: string) {\n  return hash(pw)\n}\n"
+const README = `# demo-app
+
+See [the notes](https://example.com/notes) and run \`bun install\`.
+
+- [x] Password hashing
+- [ ] Rate limits
+
+| Command | What it does |
+| --- | --- |
+| bun dev | Runs the app |
+
+$$
+E = mc^2
+$$
+
+\`\`\`ts
+export const a = 1
+\`\`\`
+
+![logo](docs/logo.png) ![remote](https://example.com/x.png)
+`
+const PIXEL =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+
 const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   app_status: () => null,
   accounts_list: () => [account],
@@ -53,9 +80,10 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   ],
   sessions_list: () => [session],
   // One project file, for the Files tab and the code editor.
-  git_files: () => ['src/login.ts'],
-  files_read: () =>
-    "import { hash } from './hash'\n\n/** Signs a user in. */\nexport async function login(name: string, pw: string) {\n  return hash(pw)\n}\n",
+  git_files: () => ['README.md', 'src/login.ts', 'docs/logo.png'],
+  files_read: (args) => (args.path === 'README.md' ? README : LOGIN_TS),
+  // A 1×1 PNG, for the Markdown view's project image.
+  files_read_image: () => Uint8Array.from(atob(PIXEL), (c) => c.charCodeAt(0)).buffer,
   sync_status: () => syncStatus,
   profile_get: () => profile,
   // Alternating questions and answers, for tests of a long chat.

@@ -533,7 +533,10 @@
     "noComposer": "Open this session's chat to add files to a message.",
     "resizePanel": "Resize panel",
     "sidechat": "Side chat",
-    "tasks": "Background tasks"
+    "tasks": "Background tasks",
+    "source": "Source",
+    "preview": "Preview",
+    "viewMode": "Markdown view"
   },
   "browser": {
     "address": "Address",
