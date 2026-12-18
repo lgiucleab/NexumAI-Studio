@@ -39,10 +39,12 @@ describe("EffortSlider", () => {
     expect(screen.getByText("Recomendado")).toBeInTheDocument();
   });
 
-  // jsdom folds calc(8px + (100% - 16px) * 0.25) into 25% + 4px: stop 1 of 4.
+  // Stop 1 of 4: a quarter of the track past the 8 px pad.
   it("recommended sits under medium", () => {
     render(<EffortSlider levels={claude} recommended="medium" />);
-    expect(screen.getByText("Recommended").style.left).toContain("25% + 4px");
+    expect(screen.getByText("Recommended").style.getPropertyValue("--caption-stop")).toBe(
+      "calc(8px + (100% - 16px) * 0.25)",
+    );
   });
 
   it("omitted default starts at the recommended stop", () => {

@@ -31,7 +31,7 @@ test("addresses printed by a project's saved commands, shells and panel shells b
   watcher("terminal:t1", "listening on http://127.0.0.1:3000\n");
   watcher("panel:s:s1:t1", "storybook at http://[::1]:6006/\n");
   watcher("panel:p:p2:t2", "http://localhost:4000/\n");
-  // The app's own address (jsdom's origin here) and a CLI view never become chips.
+  // The app's own address (the test DOM's origin here) and a CLI view never become chips.
   watcher("command:c1", `${window.location.origin}/\n`);
   watcher("cli:s1", "http://localhost:9999/\n");
   watcher("command:c1", "again http://localhost:5173/\n");

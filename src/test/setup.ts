@@ -10,7 +10,7 @@ import i18n from "../i18n";
 void i18n.changeLanguage("en");
 afterEach(() => cleanup());
 
-// jsdom lacks these browser APIs; Radix (Switch, Select) calls them.
+// happy-dom lacks these browser APIs; Radix (Switch, Select) calls them.
 globalThis.ResizeObserver ??= class {
   observe() {}
   unobserve() {}
@@ -20,7 +20,7 @@ Element.prototype.hasPointerCapture ??= () => false;
 Element.prototype.releasePointerCapture ??= () => {};
 Element.prototype.scrollIntoView ??= () => {};
 
-// The effort slider's animation loop watches visibility and draws on canvases; jsdom has neither.
+// The effort slider's animation loop watches visibility and draws on canvases; happy-dom has neither.
 globalThis.IntersectionObserver ??= class {
   observe() {}
   unobserve() {}
@@ -41,3 +41,21 @@ window.matchMedia ??= ((query: string) => ({
   onchange: null,
   dispatchEvent: () => false,
 })) as unknown as typeof window.matchMedia;
+
+// happy-dom leaves `display` empty for elements its default stylesheet skips (span, b, code…).
+// Accessible-name computation reads an empty display as a block and adds spaces ("/ recap"),
+// so report those elements as inline, as a browser would.
+const computed = window.getComputedStyle.bind(window);
+window.getComputedStyle = ((el: Element, pseudo?: string | null) => {
+  const style = computed(el, pseudo);
+  if (style.display) return style;
+  return new Proxy(style, {
+    get(target, key) {
+      if (key === "display") return "inline";
+      if (key === "getPropertyValue")
+        return (name: string) => (name === "display" ? "inline" : target.getPropertyValue(name));
+      const value = Reflect.get(target, key, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+}) as typeof window.getComputedStyle;

@@ -164,7 +164,13 @@ export function SetupDevice() {
         </ul>
         <div className="mt-4 flex items-center justify-between">
           <label className="flex items-center gap-2 text-[13px]">
-            <Switch size="sm" checked={off} onCheckedChange={setOff} />
+            {/* The switch nests its own label, so it is named directly. */}
+            <Switch
+              size="sm"
+              checked={off}
+              onCheckedChange={setOff}
+              aria-label={t("setup.dontShowAgain")}
+            />
             {t("setup.dontShowAgain")}
           </label>
           <Button type="button" variant="ghost" onClick={close}>

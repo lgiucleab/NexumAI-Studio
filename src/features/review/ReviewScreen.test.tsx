@@ -78,7 +78,10 @@ test("Keep stages a chunk; Undo asks first, then reverts it", async () => {
   expect(actions.reviewChunk).toHaveBeenCalledWith("OPEN", "keep");
   await userEvent.click(screen.getByRole("button", { name: en.review.undo }));
   expect(actions.reviewChunk).toHaveBeenCalledTimes(1);
-  await userEvent.click(screen.getByRole("button", { name: en.review.undoConfirm }));
+  // The confirm button shares the "Undo" label, so look inside the question.
+  await userEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", { name: en.review.undoConfirm }),
+  );
   expect(actions.reviewChunk).toHaveBeenCalledWith("OPEN", "undo");
 });
 

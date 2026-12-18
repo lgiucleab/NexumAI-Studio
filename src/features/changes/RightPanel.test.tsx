@@ -223,7 +223,7 @@ test("the panel button mirrors the sidebar's: same box and the panel-right icon"
 const handle = () => screen.getByRole("separator", { name: en.changes.resizePanel });
 
 test("dragging the left edge sets the width, within 260px and half the window", () => {
-  // jsdom's window is 1024px wide, so at most 512px.
+  // the test window is 1024px wide, so at most 512px.
   const { container } = render(<RightPanel />);
   const aside = container.querySelector("aside")!;
   fireEvent.mouseDown(handle(), { clientX: 700, button: 0 });

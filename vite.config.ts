@@ -29,7 +29,7 @@ export default defineConfig({
   test: {
     include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts"],
     // Components need a DOM; the plain-logic tests run in it just as well.
-    environment: "jsdom",
+    environment: "happy-dom",
     setupFiles: ["src/test/setup.ts"],
   },
 });

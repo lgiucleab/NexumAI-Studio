@@ -475,10 +475,14 @@ export function EffortSlider({
           {recommendedIndex >= 0 && (
             <span
               ref={captionRef}
-              className="absolute top-0 -translate-x-1/2 text-[12.5px] whitespace-nowrap text-muted"
-              style={{
-                left: `clamp(${captionHalfWidth}px, ${stopOffset(recommendedIndex, last)}, calc(100% - ${captionHalfWidth}px))`,
-              }}
+              // The clamp lives in the class and only plain values go inline, so every DOM keeps them.
+              className="absolute top-0 left-[clamp(var(--caption-half),var(--caption-stop),calc(100%_-_var(--caption-half)))] -translate-x-1/2 text-[12.5px] whitespace-nowrap text-muted"
+              style={
+                {
+                  "--caption-half": `${captionHalfWidth}px`,
+                  "--caption-stop": stopOffset(recommendedIndex, last),
+                } as React.CSSProperties
+              }
             >
               {strings.recommended}
             </span>
