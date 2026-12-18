@@ -1,0 +1,6 @@
+# ast-grep project config: Nexum's own lint rules (`bun run lint:strings`)
+# and their tests (`bunx ast-grep test`).
+ruleDirs:
+  - rules
+testConfigs:
+  - testDir: rule-tests

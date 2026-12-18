@@ -1,0 +1,36 @@
+# Rule 5 (CLAUDE.md): every user-visible string comes from t() and the i18n
+# files. Flags text written straight into JSX: JSX text, a string or template
+# literal as a JSX child, and a string value on a prop the user reads.
+id: no-hardcoded-ui-strings
+language: tsx
+severity: error
+message: User-visible text must come from t() (rule 5).
+note: Add the text to src/i18n/en.json and src/i18n/es.json and render t("key").
+files:
+  - src/**/*.tsx
+utils:
+  # A {…} that is a child of an element or fragment (tree-sitter parses <></> as a
+  # jsx_element); in an attribute (className={`…`}) it is not text.
+  child-expression:
+    kind: jsx_expression
+    inside:
+      kind: jsx_element
+rule:
+  any:
+    - kind: jsx_text
+      regex: \S
+    # {" "} only spaces two elements apart: any other character counts as text.
+    - kind: string
+      regex: '[^\s"'']'
+      inside:
+        matches: child-expression
+    - kind: template_string
+      regex: '[^\s`]'
+      inside:
+        matches: child-expression
+    - kind: string
+      inside:
+        kind: jsx_attribute
+        has:
+          kind: property_identifier
+          regex: ^(placeholder|title|alt|aria-label|label)$

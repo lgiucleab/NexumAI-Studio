@@ -1,0 +1,18 @@
+# Fixtures for rules/no-hardcoded-ui-strings.yml: every `invalid` case must be
+# flagged and no `valid` case may be.
+id: no-hardcoded-ui-strings
+valid:
+  - '<p>{t("chat.title")}</p>'
+  - '<input placeholder={t("chat.placeholder")} />'
+  - '<div className="flex gap-2" data-testid="pane" />'
+  - "<span>{count}</span>"
+  - '<p>{t("a")}{" "}<b>{n}</b></p>'
+  - '<b>{x ? t("a") : t("b")}</b>'
+  - "<div className={`flex ${gap}`} key={`${a}|${b}`} />"
+invalid:
+  - "<p>Hello there</p>"
+  - '<span>{"Send"}</span>'
+  - '<>{"Send"}</>'
+  - "<span>{`Send ${n}`}</span>"
+  - '<input placeholder="Search" />'
+  - '<button aria-label="Close" />'
