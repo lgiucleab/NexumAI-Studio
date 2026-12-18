@@ -112,6 +112,7 @@ pub fn run() {
             commands::accounts_login,
             commands::projects_list,
             commands::projects_add,
+            commands::projects_reorder,
             commands::projects_remove,
             commands::editors_list,
             commands::editor_open,

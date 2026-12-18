@@ -237,6 +237,24 @@ fn remote_project_arrives_without_path() {
 }
 
 #[test]
+fn project_order_syncs() {
+    let (a, b) = (Device::new(), Device::new());
+    let p = projects::add(&a.db, &a.dir.path().join("p")).unwrap();
+    let q = projects::add(&a.db, &a.dir.path().join("q")).unwrap();
+    a.ship(&b, p.id, RecordKind::Project);
+    a.ship(&b, q.id, RecordKind::Project);
+    projects::reorder(&a.db, &[q.id, p.id]).unwrap();
+    a.ship(&b, p.id, RecordKind::Project);
+    a.ship(&b, q.id, RecordKind::Project);
+    let names: Vec<_> = projects::list(&b.db)
+        .unwrap()
+        .into_iter()
+        .map(|p| p.name)
+        .collect();
+    assert_eq!(names, ["q", "p"]);
+}
+
+#[test]
 fn message_duplicate_is_skipped() {
     let (a, b) = (Device::new(), Device::new());
     let s = a.session();

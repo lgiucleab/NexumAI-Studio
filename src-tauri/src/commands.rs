@@ -694,6 +694,12 @@ pub fn projects_list(state: State<'_, AppState>) -> Result<Vec<Project>, ApiErro
     Ok(projects::list(&state.ready()?.db)?)
 }
 
+/// Puts the projects in this order (a drag in the sidebar).
+#[tauri::command]
+pub fn projects_reorder(state: State<'_, AppState>, ids: Vec<Uuid>) -> Result<(), ApiError> {
+    Ok(projects::reorder(&state.ready()?.db, &ids)?)
+}
+
 /// Adds a project folder.
 #[tauri::command]
 pub fn projects_add(state: State<'_, AppState>, path: PathBuf) -> Result<Project, ApiError> {

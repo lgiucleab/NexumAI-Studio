@@ -234,6 +234,11 @@ pub const MIGRATIONS: &[&str] = &[
         updated_at INTEGER NOT NULL DEFAULT 0
     );
     "#,
+    // 13: project order in the sidebar. Synced. Every existing project starts at 0, so they keep
+    // their oldest-first order (ties fall back to created_at); a new project goes last.
+    r#"
+    ALTER TABLE projects ADD COLUMN position INTEGER NOT NULL DEFAULT 0;
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

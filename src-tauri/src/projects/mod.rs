@@ -44,8 +44,10 @@ pub fn add(db: &Db, path: &Path) -> Result<Project, StorageError> {
         created_at: now_ms(),
     };
     db.tx(|c| {
+        // Last in the sidebar: one past the highest position.
         c.execute(
-            "INSERT INTO projects (id, name, path, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?4)",
+            "INSERT INTO projects (id, name, path, created_at, updated_at, position)
+             VALUES (?1, ?2, ?3, ?4, ?4, (SELECT COALESCE(MAX(position), -1) + 1 FROM projects))",
             params![p.id.to_string(), p.name, path_text(path)?, p.created_at],
         )?;
         outbox::enqueue(c, p.id, RecordKind::Project, false)
@@ -53,11 +55,12 @@ pub fn add(db: &Db, path: &Path) -> Result<Project, StorageError> {
     Ok(p)
 }
 
-/// Every project, oldest first.
+/// Every project, in the sidebar's order (ties, such as projects from before ordering, oldest first).
 pub fn list(db: &Db) -> Result<Vec<Project>, StorageError> {
     db.with(|c| {
-        let mut st =
-            c.prepare("SELECT id, name, path, created_at FROM projects ORDER BY created_at, id")?;
+        let mut st = c.prepare(
+            "SELECT id, name, path, created_at FROM projects ORDER BY position, created_at, id",
+        )?;
         st.query_map([], row)?.collect()
     })
 }
@@ -72,6 +75,28 @@ pub fn get(db: &Db, id: Uuid) -> Result<Option<Project>, StorageError> {
         )
         .optional()
     })
+}
+
+/// Puts the projects in the order of `ids` (the sidebar's order after a drag). Only projects
+/// whose position changes are stamped and queued for sync; unknown ids are ignored.
+pub fn reorder(db: &Db, ids: &[Uuid]) -> Result<(), StorageError> {
+    db.tx(|c| {
+        let now = now_ms();
+        for (position, id) in ids.iter().enumerate() {
+            // The stamp always moves forward, even within the same millisecond as the last edit,
+            // so a receiving device never takes this change for an older copy.
+            let changed = c.execute(
+                "UPDATE projects SET position = ?2, updated_at = MAX(?3, updated_at + 1)
+                 WHERE id = ?1 AND position != ?2",
+                params![id.to_string(), position as i64, now],
+            )?;
+            if changed > 0 {
+                outbox::enqueue(c, *id, RecordKind::Project, false)?;
+            }
+        }
+        Ok(())
+    })?;
+    Ok(())
 }
 
 /// Sets this device's folder for a project. The path never syncs, so
@@ -122,6 +147,43 @@ mod tests {
             get(&db, p.id).unwrap().unwrap().path.unwrap(),
             Path::new("/code/b")
         );
+    }
+
+    #[test]
+    fn reorder_sets_the_list_order_and_new_projects_go_last() {
+        let (_d, db) = test_db();
+        let a = add(&db, Path::new("/code/a")).unwrap();
+        let b = add(&db, Path::new("/code/b")).unwrap();
+        let c = add(&db, Path::new("/code/c")).unwrap();
+        reorder(&db, &[c.id, a.id, b.id]).unwrap();
+        let names = |db: &Db| {
+            list(db)
+                .unwrap()
+                .into_iter()
+                .map(|p| p.name)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(names(&db), ["c", "a", "b"]);
+        add(&db, Path::new("/code/d")).unwrap();
+        assert_eq!(names(&db), ["c", "a", "b", "d"]);
+    }
+
+    #[test]
+    fn reorder_queues_only_the_projects_that_moved() {
+        let (_d, db) = test_db();
+        db.with(|c| crate::sync::outbox::set_enabled(c, true))
+            .unwrap();
+        let a = add(&db, Path::new("/code/a")).unwrap();
+        let b = add(&db, Path::new("/code/b")).unwrap();
+        let c = add(&db, Path::new("/code/c")).unwrap();
+        db.with(|c| c.execute("DELETE FROM sync_outbox", []))
+            .unwrap();
+        // a stays first; b and c swap.
+        reorder(&db, &[a.id, c.id, b.id]).unwrap();
+        let queued: i64 = db
+            .with(|c| c.query_row("SELECT count(*) FROM sync_outbox", [], |r| r.get(0)))
+            .unwrap();
+        assert_eq!(queued, 2);
     }
 
     #[test]

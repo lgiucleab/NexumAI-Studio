@@ -94,11 +94,14 @@ struct AccountFields {
     icon: Option<String>,
 }
 
-/// Project body: the name only, the folder is per device.
+/// Project body: name and sidebar position; the folder is per device.
 #[derive(Serialize, Deserialize)]
 struct ProjectFields {
     name: String,
     created_at: i64,
+    /// Absent in bodies from builds before project ordering: those read as 0.
+    #[serde(default)]
+    position: i64,
 }
 
 /// Session body. No worktree, CLI conversation id or status.
@@ -248,12 +251,13 @@ pub fn encode(
         )?,
         RecordKind::Project => one(
             conn,
-            "SELECT name, created_at FROM projects WHERE id = ?1",
+            "SELECT name, created_at, position FROM projects WHERE id = ?1",
             id,
             |r| {
                 Ok(ProjectFields {
                     name: r.get(0)?,
                     created_at: r.get(1)?,
+                    position: r.get(2)?,
                 })
             },
         )?,
@@ -722,12 +726,13 @@ fn put_project(
     match local_stamp(conn, "projects", id)? {
         Some(local) if local >= t => return Ok(Applied::Unchanged),
         Some(_) => conn.execute(
-            "UPDATE projects SET name = ?2, updated_at = ?3 WHERE id = ?1",
-            params![id.to_string(), f.name, t],
+            "UPDATE projects SET name = ?2, updated_at = ?3, position = ?4 WHERE id = ?1",
+            params![id.to_string(), f.name, t, f.position],
         )?,
         None => conn.execute(
-            "INSERT INTO projects (id, name, path, created_at, updated_at) VALUES (?1, ?2, NULL, ?3, ?4)",
-            params![id.to_string(), f.name, f.created_at, t],
+            "INSERT INTO projects (id, name, path, created_at, updated_at, position)
+             VALUES (?1, ?2, NULL, ?3, ?4, ?5)",
+            params![id.to_string(), f.name, f.created_at, t, f.position],
         )?,
     };
     Ok(Applied::Written)
