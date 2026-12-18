@@ -5,10 +5,10 @@
  * the plan every few seconds until it turns Pro, closes that window and
  * starts sync again.
  */
+import { toastError } from '../lib/toast'
 import { create } from 'zustand'
 import * as api from '../lib/api'
 import type { ApiError, Plan } from '../lib/api'
-import { useApp } from './app'
 import { useSync } from './sync'
 
 /** How often the plan is re-read while the checkout is open, and for how long. */
@@ -65,7 +65,7 @@ export const usePro = create<ProState & ProActions>()((set, get) => {
     try {
       await f()
     } catch (e) {
-      useApp.setState({ error: e as ApiError })
+      toastError(e as ApiError)
     } finally {
       set({ busy: false })
     }

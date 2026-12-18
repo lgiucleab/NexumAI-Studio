@@ -1352,6 +1352,16 @@
       "title": "Command palette",
       "description": "Search for a command to run.",
       "suggestions": "Suggestions"
+    },
+    "toast": {
+      "notifications": "Notifications",
+      "close": "Close notification"
     }
+  },
+  "toast": {
+    "copied": "Copied",
+    "installed": "{{name}} installed",
+    "removed": "{{name}} removed",
+    "syncOn": "Sync is on"
   }
 }

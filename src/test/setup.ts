@@ -5,10 +5,15 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach } from 'vitest'
+import { toast } from 'sonner'
 import i18n from '../i18n'
 
 void i18n.changeLanguage('en')
-afterEach(() => cleanup())
+// Toasts live in sonner's module state, so each test starts with none on screen.
+afterEach(() => {
+  cleanup()
+  toast.dismiss()
+})
 
 // happy-dom lacks these browser APIs; Radix (Switch, Select) calls them.
 globalThis.ResizeObserver ??= class {

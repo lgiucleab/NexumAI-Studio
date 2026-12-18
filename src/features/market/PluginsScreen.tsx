@@ -6,6 +6,7 @@
  * URL or npm package for Gemini and OpenCode). Banners cover a missing CLI
  * and a provider with no account.
  */
+import { toastError } from '../../lib/toast'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PlusIcon } from '../../components/icons'
@@ -53,7 +54,7 @@ function usePluginSync(client: api.ClientKind) {
           setSynced(list)
         }
       } catch (e) {
-        useApp.setState({ error: e as api.ApiError })
+        toastError(e as api.ApiError)
       }
     })()
     return () => {
@@ -67,7 +68,7 @@ function usePluginSync(client: api.ClientKind) {
       await useMarket.getState().load(true)
       reload()
     } catch (e) {
-      useApp.setState({ error: e as api.ApiError })
+      toastError(e as api.ApiError)
     }
   }
   return { on, synced, reload, toggle }

@@ -20,7 +20,7 @@ import { Sidebar } from '../sidebar/Sidebar'
 import { ApproveDevice } from '../sync/ApproveDevice'
 import { SyncDialog } from '../sync/SyncSettings'
 import { UpgradeDialog } from '../pro/UpgradeDialog'
-import { ErrorBar } from './ErrorBar'
+import { Toaster } from '../../components/ui/sonner'
 import { Titlebar } from './Titlebar'
 import { WindowButtons } from './WindowButtons'
 import { UpdateBanner } from '../updates/UpdateBanner'
@@ -89,7 +89,6 @@ export function Shell({ main }: { main: ReactNode }) {
             data-notices
             className="pointer-events-none absolute inset-x-0 top-[52px] z-30 flex flex-col items-center gap-2 px-4 [&>*]:pointer-events-auto"
           >
-            <ErrorBar />
             <UpdateBanner />
           </div>
           {main}
@@ -100,6 +99,7 @@ export function Shell({ main }: { main: ReactNode }) {
       <SyncDialog />
       <UpgradeDialog />
       <ApproveDevice />
+      <Toaster />
     </div>
   )
 }

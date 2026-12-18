@@ -3,12 +3,12 @@
  * card) and `OpenInEditorItem`, the entry the project and chat right-click
  * menus share (a chat opens its worktree, or the project folder).
  */
+import { toastError } from '../../lib/toast'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ContextMenuItem } from '../../components/ui/context-menu'
 import * as api from '../../lib/api'
 import { useEditorPref } from '../../lib/editor'
-import { useApp } from '../../stores/app'
 
 /** An installed code editor. */
 type Editor = { id: string; name: string }
@@ -57,9 +57,7 @@ export function useEditor(): {
     if (!current) {
       return
     }
-    await api
-      .openInEditor(target, current.id, path)
-      .catch((e: api.ApiError) => useApp.setState({ error: e }))
+    await api.openInEditor(target, current.id, path).catch((e: api.ApiError) => toastError(e))
   }
   return { editors, current, loaded: list !== null, open }
 }

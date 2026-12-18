@@ -1,4 +1,5 @@
 /** Tests for the project heading's diff counts. */
+import { errorToasts } from '../../test/toasts'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 
@@ -96,7 +97,7 @@ test('no editor shows a disabled item', async () => {
   expect(item).toHaveAttribute('data-disabled')
 })
 
-test('open failure reaches the error bar', async () => {
+test('open failure shows an error toast', async () => {
   editors = [{ id: 'cursor', name: 'Cursor' }]
   const error = { code: 'editor.failed', message: 'x' }
   openInEditor.mockRejectedValue(error)
@@ -104,7 +105,7 @@ test('open failure reaches the error bar', async () => {
   await act(async () => {})
   rightClick()
   fireEvent.click(await screen.findByText('Open in Cursor'))
-  await waitFor(() => expect(useApp.getState().error).toEqual(error))
+  await waitFor(() => expect(errorToasts()).toEqual([error.code]))
 })
 
 test('the menu never says no editor before the list has loaded', async () => {

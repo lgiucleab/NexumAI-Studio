@@ -1,4 +1,5 @@
 /** Tests for in-app updates: the check, the banner and restarting into the new version. */
+import { errorToasts } from '../../test/toasts'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import '../../i18n'
@@ -70,7 +71,7 @@ test('a failed install shows the error and a download link', async () => {
   await act(() => useUpdates.getState().checkNow(false))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Restart to update' })))
   expect(relaunch).not.toHaveBeenCalled()
-  expect(useApp.getState().error?.code).toBe('update.failed')
+  expect(errorToasts()).toEqual(['update.failed'])
   fireEvent.click(screen.getByRole('button', { name: 'Download' }))
   expect(openLink).toHaveBeenCalledWith('https://github.com/lgiucleab/Nexum/releases/latest')
 })
@@ -78,13 +79,13 @@ test('a failed install shows the error and a download link', async () => {
 test('a failed startup check stays silent', async () => {
   check.mockRejectedValue(new Error('offline'))
   await useUpdates.getState().checkNow(false)
-  expect(useApp.getState().error).toBeNull()
+  expect(errorToasts()).toEqual([])
 })
 
 test('a failed manual check shows the error', async () => {
   check.mockRejectedValue(new Error('offline'))
   await useUpdates.getState().checkNow(true)
-  expect(useApp.getState().error?.code).toBe('update.failed')
+  expect(errorToasts()).toEqual(['update.failed'])
 })
 
 test('a manual check with nothing new says up to date', async () => {

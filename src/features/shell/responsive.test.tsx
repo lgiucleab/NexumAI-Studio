@@ -2,6 +2,7 @@
  * Tests for the responsive shell: at phone width the rail is hidden and the
  * sidebar opens as a drawer from a menu button in the title bar.
  */
+import { toastError } from '../../lib/toast'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { setWidth } from '../../test/width'
@@ -118,14 +119,11 @@ test('desktop width shows an approval request once', () => {
   expect(screen.getAllByRole('dialog', { name: en.sync.approveTitle })).toHaveLength(1)
 })
 
-test('an error floats below the header row instead of pushing it out from under the window buttons', () => {
+test('an error shows as a toast in the shell, not as a strip in the header row', async () => {
   setWidth(1200)
-  useApp.setState({ error: { code: 'sync.network', message: '' } })
   shell()
-  // In flow, the strip would move every screen's 46px header down while the
-  // panel buttons stay pinned to the window's top corners.
-  const notices = screen.getByRole('alert').closest('[data-notices]')
-  expect(notices).not.toBeNull()
-  expect(notices).toHaveClass('absolute')
-  expect(notices).toHaveClass('top-[52px]')
+  act(() => toastError({ code: 'sync.network', message: '' }))
+  const text = await screen.findByText(en.errors.sync.network)
+  expect(text.closest('[data-sonner-toaster]')).not.toBeNull()
+  expect(screen.queryByRole('alert')).toBeNull()
 })

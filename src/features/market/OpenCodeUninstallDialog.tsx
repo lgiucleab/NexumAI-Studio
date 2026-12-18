@@ -3,10 +3,10 @@
  * their own config file: Nexum opens the file and, once the user says it is
  * done, forgets the package it recorded at install.
  */
+import { toastError } from '../../lib/toast'
 import { useTranslation } from 'react-i18next'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog'
 import { marketForget, marketOpenOpencodeConfig } from '../../lib/api'
-import { useApp } from '../../stores/app'
 
 /** The steps for `pkg` in account `accountId`; `onClose` runs after either way out. */
 export function OpenCodeUninstallDialog({
@@ -25,7 +25,7 @@ export function OpenCodeUninstallDialog({
       await call()
       return true
     } catch (e) {
-      useApp.setState({ error: e as { code: string; message: string } })
+      toastError(e as { code: string; message: string })
       return false
     }
   }

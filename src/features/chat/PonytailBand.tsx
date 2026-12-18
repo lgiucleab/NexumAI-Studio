@@ -4,6 +4,7 @@
  * ponytail's own ledger (it draws its band only on Claude Code's screens).
  * Details by default, one line when compact; all on one row that shrinks to fit.
  */
+import { copyText } from '../../lib/toast'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
@@ -230,7 +231,7 @@ export function PonytailBand({ sessionId, running, turnCosts, onSend }: Props) {
             <button
               type="button"
               className={btn}
-              onClick={() => void navigator.clipboard.writeText(bandMarkdown(band, t, lang))}
+              onClick={() => void copyText(bandMarkdown(band, t, lang))}
             >
               {t('ponytail.copy')}
             </button>

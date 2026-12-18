@@ -49,12 +49,17 @@ test('a chat message goes to the adapter and its reply streams in', async ({ pag
   expect(sent).toMatchObject({ id: session.id, text: 'Why does login fail?' })
 })
 
-// Until step 2.5 brings toasts, a failure shows in the error bar.
 test('a failed send tells the user why', async ({ page }) => {
   await boot(page)
   await page.evaluate(() => {
     window.__fail.sessions_send = { code: 'cli.failed', message: 'exit status 1' }
   })
   await typeInChat(page, 'Why does login fail?')
-  await expect(page.getByRole('alert')).toContainText(en.errors.cli.failed)
+  const toast = page.locator('[data-sonner-toast]', { hasText: en.errors.cli.failed })
+  await expect(toast).toBeVisible()
+  // Errors stay until the user closes them.
+  await page.waitForTimeout(4500)
+  await expect(toast).toBeVisible()
+  await toast.getByRole('button', { name: en.ui.toast.close }).click()
+  await expect(toast).toBeHidden()
 })

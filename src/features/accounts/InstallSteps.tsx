@@ -3,6 +3,7 @@
  * works without admin rights (no curl, no Node 20, or a global npm folder
  * that needs admin). Commands come from the backend's compiled-in table.
  */
+import { copyText } from '../../lib/toast'
 import { Button } from '@/components/ui/button'
 import { useTranslation } from 'react-i18next'
 import type { ClientCheck } from '../../lib/api'
@@ -16,11 +17,7 @@ function Command({ text }: { text: string }) {
       <code className="flex-1 rounded-[7px] border border-input bg-code px-2.5 py-1.5 font-mono text-[12.5px] break-all text-foreground">
         {text}
       </code>
-      <Button
-        type="button"
-        variant="ghost"
-        onClick={() => void navigator.clipboard.writeText(text)}
-      >
+      <Button type="button" variant="ghost" onClick={() => void copyText(text)}>
         {t('setup.copy')}
       </Button>
     </div>

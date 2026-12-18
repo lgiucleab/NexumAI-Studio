@@ -1,4 +1,6 @@
 /** Tests for the sync store's sign-in and sign-out, with the API mocked. */
+import { errorToasts, successToasts } from '../test/toasts'
+import en from '../i18n/en.json'
 import { beforeEach, expect, test, vi } from 'vitest'
 import type { Profile, SyncStatus } from '../lib/api'
 
@@ -24,6 +26,7 @@ vi.mock('../lib/api', () => ({
     deviceReady: false
   }),
   syncSignInCancel: async () => undefined,
+  syncSetupConfirm: async () => undefined,
   syncPending: async () => {
     throw { code: 'sync.signed_out', message: 'signed out' }
   },
@@ -38,7 +41,6 @@ vi.mock('@tauri-apps/api/event', () => ({
 
 const { useSync, initialSync } = await import('./sync')
 const { useSettings } = await import('./settings')
-const { useApp } = await import('./app')
 
 const signedOut: Profile = {
   name: 'Ana',
@@ -102,13 +104,17 @@ test('cancel after the browser answered re-reads the sign-in state', async () =>
   expect(useSync.getState().signingIn).toBeNull()
 })
 
-test('a refused pending check shows the gate, not the error bar', async () => {
-  useApp.setState({ error: null })
+test('a refused pending check shows the gate, not an error', async () => {
   useSync.setState({
     checked: true,
     status: { configured: true, signedIn: true, enabled: true, deviceReady: true } as SyncStatus
   })
   await useSync.getState().loadPending()
   await vi.waitFor(() => expect(useSync.getState().status?.signedIn).toBe(false))
-  expect(useApp.getState().error).toBeNull()
+  expect(errorToasts()).toEqual([])
+})
+
+test('finishing sync setup says sync is on', async () => {
+  expect(await useSync.getState().confirmSetup('g1')).toBe(true)
+  expect(successToasts()).toEqual([en.toast.syncOn])
 })

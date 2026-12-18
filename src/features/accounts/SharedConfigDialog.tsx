@@ -4,6 +4,7 @@
  * about hooks that name the source's folder, and backs up what it replaces.
  * The body is `SharedConfigPanel`, which Settings → Accounts also shows.
  */
+import { toastError } from '../../lib/toast'
 import {
   Select,
   SelectContent,
@@ -68,7 +69,7 @@ export function SharedConfigPanel({ onClose }: { onClose?: () => void }) {
     let live = true
     api.sharedConfigStatus(source).then(
       (st) => live && setStatus(st),
-      (e: ApiError) => useApp.setState({ error: e })
+      (e: ApiError) => toastError(e)
     )
     return () => {
       live = false
@@ -95,7 +96,7 @@ export function SharedConfigPanel({ onClose }: { onClose?: () => void }) {
       setDone(r.backedUp)
       setReads((n) => n + 1)
     } catch (e) {
-      useApp.setState({ error: e as ApiError })
+      toastError(e as ApiError)
     }
     setBusy(false)
   }

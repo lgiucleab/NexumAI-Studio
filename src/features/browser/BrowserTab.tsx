@@ -6,6 +6,7 @@
  * browser), a chip per local address the project's terminals printed, and,
  * while there is nothing to show, a Run button for its saved commands.
  */
+import { toastError } from '../../lib/toast'
 import { listen } from '@tauri-apps/api/event'
 import { ArrowLeftIcon, ArrowRightIcon, ExternalLinkIcon, RotateCwIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -50,7 +51,7 @@ type Page = Extract<PanelTab, { kind: 'browser' }>
 
 /** A failed Browser or open-link call reaches the error bar. */
 function reported(p: Promise<void>) {
-  p.catch((e: ApiError) => useApp.setState({ error: e }))
+  p.catch((e: ApiError) => toastError(e))
 }
 
 /** Whether two rectangles overlap. */

@@ -4,6 +4,7 @@
  * running; otherwise, and for later checks, it waits for "Restart to update".
  * The update is signed with the owner's update key and checked before install.
  */
+import { toastError } from '../../lib/toast'
 import { check, type Update } from '@tauri-apps/plugin-updater'
 import { relaunch } from '@tauri-apps/plugin-process'
 import { create } from 'zustand'
@@ -50,7 +51,7 @@ export function busy(s = useApp.getState()) {
 
 /** Puts an update failure in the window's error bar. */
 function fail(e: unknown) {
-  useApp.setState({ error: { code: 'update.failed', message: String(e) } })
+  toastError({ code: 'update.failed', message: String(e) })
 }
 
 /** The update store. */

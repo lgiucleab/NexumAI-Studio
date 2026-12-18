@@ -2,6 +2,7 @@
  * A code or diff block in the mockup's style: a bar with the file name or
  * language and a copy button, then the code. Diff lines get green/red rows.
  */
+import { copyText as copy } from '../../lib/toast'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CheckIcon, CopyIcon } from '../../components/icons'
@@ -23,7 +24,7 @@ export function CodeBlock({ label, extra, copyText, children }: Props) {
           <button
             type="button"
             aria-label={t(copied ? 'chat.copied' : 'chat.copy')}
-            onClick={() => void navigator.clipboard.writeText(copyText).then(() => setCopied(true))}
+            onClick={() => void copy(copyText).then(() => setCopied(true))}
             className="hover:text-foreground"
           >
             {copied ? <CheckIcon className="text-green" /> : <CopyIcon />}

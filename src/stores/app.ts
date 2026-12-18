@@ -4,6 +4,7 @@
  * the window calls. Components read this store and call its
  * actions; only this file talks to the backend API.
  */
+import { toastError } from '../lib/toast'
 import { listen } from '@tauri-apps/api/event'
 import { Channel } from '@tauri-apps/api/core'
 import { useRef } from 'react'
@@ -132,8 +133,6 @@ export type State = {
   jump: { sessionId: string; index: number } | null
   /** Which screen fills the window: the work grid, the plugin marketplace or the limits. */
   screen: 'work' | 'review'
-  /** The last failed action, shown in the error bar until dismissed. */
-  error: ApiError | null
   /** Text a session's composer starts with ("Continue here" puts its summary there). */
   prefill: Record<string, string>
   /** Each account's `/` commands as its CLI last reported them (memory only). */
@@ -252,7 +251,6 @@ export type Actions = {
   updateAccount(id: string, name: string, color: string, icon: string | null): Promise<void>
   removeAccount(id: string): Promise<void>
   refreshAccount(id: string): Promise<void>
-  dismissError(): void
   refreshGit(target: GitTarget): Promise<void>
   /** Refreshes one project's counts, or every project's. */
   refreshCounts(projectId?: string): Promise<void>
@@ -400,7 +398,6 @@ export const initialState: State = {
   addresses: {},
   jump: null,
   screen: 'work',
-  error: null,
   prefill: {},
   cliCommands: {},
   cliOptions: {},
@@ -573,14 +570,14 @@ export const useApp = create<State & Actions>()((set, get) => {
   /** Sessions whose history is being fetched, so a second select does not load it twice. */
   const loading = new Set<string>()
 
-  /** Runs an action; a rejection lands in the error bar instead of throwing. */
+  /** Runs an action; a rejection shows as an error toast instead of throwing. */
   async function attempt<T>(run: () => Promise<T>): Promise<T | undefined> {
     try {
       return await run()
     } catch (e) {
       // A run the user stopped from Background tasks is no error to report.
       if ((e as ApiError).code !== 'task.stopped') {
-        set({ error: e as ApiError })
+        toastError(e as ApiError)
       }
       return undefined
     }
@@ -706,11 +703,11 @@ export const useApp = create<State & Actions>()((set, get) => {
     return { ...content, view: 'cli' }
   }
 
-  /** Wraps an opener so a failure to start also reaches the error bar. */
+  /** Wraps an opener so a failure to start also shows an error toast. */
   function reported(open: Opener): Opener {
     return (c, r, ch) =>
       open(c, r, ch).catch((e: ApiError) => {
-        set({ error: e })
+        toastError(e)
         throw e
       })
   }
@@ -900,7 +897,7 @@ export const useApp = create<State & Actions>()((set, get) => {
     } catch (e) {
       // Offline: the runner retries quietly; only a click shows the error.
       if (manual) {
-        set({ error: e as ApiError })
+        toastError(e as ApiError)
       }
       return failed(item.id, {})
     }
@@ -1657,7 +1654,7 @@ export const useApp = create<State & Actions>()((set, get) => {
         // A provider whose CLI isn't installed has an unknown status, not an error at every launch.
         api.accountsStatus(id).catch((e: ApiError) => {
           if (e?.code !== 'cli.missing') {
-            set({ error: e })
+            toastError(e)
           }
           return undefined
         }),
@@ -1667,10 +1664,6 @@ export const useApp = create<State & Actions>()((set, get) => {
         status: { ...s.status, [id]: status ?? 'unknown' },
         usage: { ...s.usage, [id]: usage ?? null }
       }))
-    },
-
-    dismissError() {
-      set({ error: null })
     },
 
     async refreshGit(target) {

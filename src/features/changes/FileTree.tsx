@@ -3,6 +3,7 @@
  * shown in the Files tab. Clicking a file calls `onPick`; the @ button calls
  * `onMention`; the open button opens it in the default app.
  */
+import { toastError } from '../../lib/toast'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AtSignIcon } from 'lucide-react'
@@ -109,9 +110,7 @@ export function FileTree({ target, onPick, onMention, active, note }: Props) {
         type="button"
         aria-label={`${t('changes.openFile')} ${path}`}
         title={t('changes.openFile')}
-        onClick={() =>
-          void api.openProjectFile(target, path).catch((e) => useApp.setState({ error: e }))
-        }
+        onClick={() => void api.openProjectFile(target, path).catch(toastError)}
         className="text-faint opacity-0 group-hover:opacity-100 hover:text-foreground focus:opacity-100"
       >
         <OpenIcon width={12} height={12} />

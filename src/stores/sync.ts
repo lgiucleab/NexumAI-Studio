@@ -7,6 +7,8 @@
  * the sign-in's, which the sign-in screen shows. A deletion of the account on
  * another computer signs this one out, back to the sign-in screen.
  */
+import { toast } from 'sonner'
+import { toastError } from '../lib/toast'
 import { listen } from '@tauri-apps/api/event'
 import { create } from 'zustand'
 import i18n from '../i18n'
@@ -163,7 +165,7 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
     } else if (stop) {
       set({ stopped: stop })
     } else {
-      useApp.setState({ error: err })
+      toastError(err)
     }
     return err.code
   }
@@ -311,6 +313,7 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
       try {
         await api.syncSetupConfirm(lastGroup)
         set({ recoveryKey: null })
+        toast.success(i18n.t('toast.syncOn'))
         await get().refresh()
         return true
       } catch (e) {

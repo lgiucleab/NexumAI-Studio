@@ -1352,6 +1352,16 @@
       "title": "Paleta de comandos",
       "description": "Busca un comando para ejecutarlo.",
       "suggestions": "Sugerencias"
+    },
+    "toast": {
+      "notifications": "Notificaciones",
+      "close": "Cerrar notificación"
     }
+  },
+  "toast": {
+    "copied": "Copiado",
+    "installed": "{{name}} instalado",
+    "removed": "{{name}} eliminado",
+    "syncOn": "La sincronización está activada"
   }
 }

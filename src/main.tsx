@@ -2,6 +2,7 @@
  * Frontend entry point: loads the bundled fonts, global styles and i18n, then
  * mounts the React tree.
  */
+import { installBodyOverlayAttributes } from './lib/overlay-interaction/body-overlay-attributes'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
@@ -25,6 +26,8 @@ if (!isMac) {
   document.documentElement.classList.add('custom-frame')
 }
 
+// Toasts and CSS watch a body attribute for an open modal instead of a costly body:has() rule.
+installBodyOverlayAttributes()
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
     <App />

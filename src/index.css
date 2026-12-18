@@ -423,3 +423,68 @@ body {
   font-style: var(--shiki-light-font-style);
   font-weight: var(--shiki-light-font-weight);
 }
+
+/* Toasts (Orca's notice surface, ported under MIT, Copyright (c) 2026 Lovecast Inc.): one lifted
+   surface so a toast never blends into the canvas under it. */
+:root[data-theme='light'] {
+  --notice-surface: var(--overlay);
+  --notice-border: color-mix(in srgb, var(--foreground) 20%, transparent);
+  --notice-shadow: 0 16px 40px -8px rgb(0 0 0 / 0.28), 0 3px 8px rgb(0 0 0 / 0.12);
+}
+
+:root:not([data-theme='light']) {
+  /* Why 15%: enough contrast against the dark chat canvas that a toast can't blend in. */
+  --notice-surface: color-mix(in srgb, var(--foreground) 15%, var(--overlay));
+  --notice-border: color-mix(in srgb, var(--foreground) 22%, transparent);
+  --notice-shadow:
+    0 18px 48px -8px rgb(0 0 0 / 0.7), 0 4px 12px rgb(0 0 0 / 0.35),
+    inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+
+[data-sonner-toaster] {
+  font-family: var(--font-sans);
+  z-index: var(--toaster-z-index, 47) !important;
+}
+
+/* Behind a modal's backdrop (z-50) toasts read as dimmed and inert; toaster-modal-layer.ts raises
+   them above it on a press or a new toast. */
+body[data-modal-overlay-open] [data-sonner-toaster] {
+  --toaster-z-index: 49;
+}
+
+body[data-modal-overlay-open] [data-toasts-raised] [data-sonner-toaster] {
+  --toaster-z-index: 60;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 16px;
+  box-shadow: var(--notice-shadow);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-icon] {
+  margin-top: 2px;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-content] {
+  min-width: 0;
+  flex: 1 1 calc(100% - 30px);
+  gap: 6px;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-description] {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: color-mix(in srgb, var(--foreground) 80%, transparent);
+}
+
+/* The icon carries the kind (as in the approved mockup); the card stays the neutral notice surface. */
+[data-sonner-toaster] [data-sonner-toast][data-type='error'] [data-icon] {
+  color: var(--danger);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type='success'] [data-icon] {
+  color: var(--success);
+}

@@ -1,4 +1,6 @@
 /** Tests for the market store, with the backend API and the app store mocked. */
+import { successToasts } from '../test/toasts'
+import en from '../i18n/en.json'
 import { beforeEach, expect, test, vi } from 'vitest'
 import type { Account, ItemsPage } from '../lib/api'
 
@@ -119,4 +121,16 @@ test('setAccount clears the selected item and results', () => {
   useMarket.getState().setAccount('c2')
   expect(useMarket.getState().selected).toBeNull()
   expect(useMarket.getState().results).toBeNull()
+})
+
+test('an install that worked in every account says so; a partial one leaves it to the results bar', async () => {
+  const ok = { accountId: 'c1', ok: true, message: 'done', shownCommand: null }
+  impl.marketRun = () => [ok]
+  impl.marketItems = () => page(1)
+  useMarket.getState().setClient('claude')
+  await useMarket.getState().run({ kind: 'install', id: 'lint@market', accept: null })
+  expect(successToasts()).toEqual([en.toast.installed.replace('{{name}}', 'lint')])
+  impl.marketRun = () => [ok, { ...ok, accountId: 'c2', ok: false }]
+  await useMarket.getState().run({ kind: 'uninstall', id: 'lint@market' })
+  expect(successToasts()).toEqual([en.toast.installed.replace('{{name}}', 'lint')])
 })

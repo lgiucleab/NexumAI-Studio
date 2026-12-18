@@ -2,6 +2,7 @@
  * The one-time recovery key screen after first setup. Sync starts only once
  * the user types the key's last group back, which shows they saved it.
  */
+import { copyText } from '../../lib/toast'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { useState } from 'react'
@@ -37,7 +38,7 @@ export function SetupRecovery() {
           type="button"
           variant="ghost"
           onClick={() => {
-            void navigator.clipboard?.writeText(key)
+            void copyText(key)
             setCopied(true)
           }}
         >

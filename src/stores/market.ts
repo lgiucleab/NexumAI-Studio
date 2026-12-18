@@ -1,9 +1,12 @@
 /**
  * The plugin marketplace's state: which provider and account it shows, the
  * section, view and search, the current page of items, the selected item and
- * the results of the last run. Errors go to the app store's error bar.
+ * the results of the last run. Errors show as toasts.
  * Only this file and `app.ts` talk to the backend.
  */
+import { toast } from 'sonner'
+import i18n from '../i18n'
+import { toastError } from '../lib/toast'
 import { create } from 'zustand'
 import * as api from '../lib/api'
 import type {
@@ -97,9 +100,9 @@ export const useMarket = create<MarketState & MarketActions>()((set, get) => {
   let seq = 0
   /** The chosen account of the current provider. */
   const current = () => get().accountByClient[get().client]
-  /** Shows a rejection in the window's error bar and applies `extra`. */
+  /** Shows a rejection as an error toast and applies `extra`. */
   const fail = (e: unknown, extra: Partial<MarketState> = {}) => {
-    useApp.setState({ error: e as ApiError })
+    toastError(e as ApiError)
     set(extra)
   }
 
@@ -202,6 +205,13 @@ export const useMarket = create<MarketState & MarketActions>()((set, get) => {
       try {
         results = await api.marketRun(ids, action)
         set({ results })
+        // A partial run is the results bar's to explain; only a clean one gets a toast.
+        const done = { install: 'toast.installed', uninstall: 'toast.removed' }[
+          action.kind as string
+        ]
+        if (done && 'id' in action && results.length > 0 && results.every((r) => r.ok)) {
+          toast.success(i18n.t(done, { name: action.id.split('@')[0] }))
+        }
       } catch (e) {
         fail(e)
       }

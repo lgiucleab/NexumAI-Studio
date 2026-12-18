@@ -1,4 +1,5 @@
 /** Tests for the app store, with the backend API mocked. */
+import { errorToasts } from '../test/toasts'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import i18n from '../i18n'
@@ -305,7 +306,7 @@ test('failed_send_shows_error_and_keeps_draft', async () => {
   await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
   impl.sessionsSend = () => Promise.reject({ code: 'cli.missing', message: 'no claude' })
   expect(await useApp.getState().send({ sessionId: 's1' }, 'hi')).toBe(false)
-  expect(useApp.getState().error?.code).toBe('cli.missing')
+  expect(errorToasts()).toEqual(['cli.missing'])
   expect(focusedContent(useApp.getState())).toEqual({ kind: 'session', id: 's1', view: 'chat' })
 })
 
@@ -343,14 +344,14 @@ test('addProject does nothing when the picker is cancelled', async () => {
   impl.projectsPickFolder = () => null
   await useApp.getState().addProject()
   expect(calls.projectsAdd).toBeUndefined()
-  expect(useApp.getState().error).toBeNull()
+  expect(errorToasts()).toEqual([])
 })
 
 test('removing an account in use shows the error and keeps it', async () => {
   await useApp.getState().load()
   impl.accountsRemove = () => Promise.reject({ code: 'account.in_use', message: 'x' })
   await useApp.getState().removeAccount('a1')
-  expect(useApp.getState().error?.code).toBe('account.in_use')
+  expect(errorToasts()).toEqual(['account.in_use'])
   expect(useApp.getState().accounts).toEqual([account])
 })
 
@@ -539,7 +540,7 @@ test("commit failure keeps git's text for the panel and refreshes nothing else",
     code: 'git.failed',
     message: 'hook rejected'
   })
-  expect(useApp.getState().error).toBeNull()
+  expect(errorToasts()).toEqual([])
   expect(calls.gitStatus).toBeUndefined()
   // A later success clears it and refreshes.
   impl.gitCommit = () => undefined
@@ -624,10 +625,10 @@ test('screen switch', () => {
 
 test('a missing CLI leaves the account status unknown without an error', async () => {
   impl.accountsStatus = () => Promise.reject({ code: 'cli.missing', message: '' })
-  useApp.setState({ accounts: [{ ...account, client: 'codex' }], error: null })
+  useApp.setState({ accounts: [{ ...account, client: 'codex' }] })
   await useApp.getState().refreshAccount('a1')
   expect(useApp.getState().status.a1).toBe('unknown')
-  expect(useApp.getState().error).toBeNull()
+  expect(errorToasts()).toEqual([])
 })
 
 /** A queued prompt in session `sessionId`. */
@@ -715,9 +716,9 @@ test("a claim that can't reach the server shows no error for the runner, but doe
   impl.queueClaim = () => Promise.reject({ code: 'sync.network', message: 'offline' })
   await useApp.getState().load()
   await useApp.getState().sendQueued(queued('s1'))
-  expect(useApp.getState().error).toBeNull()
+  expect(errorToasts()).toEqual([])
   await useApp.getState().sendQueued(queued('s1'), true)
-  expect(useApp.getState().error).toEqual({ code: 'sync.network', message: 'offline' })
+  expect(errorToasts()).toEqual(['sync.network'])
 })
 
 /** A one-chunk diff of `path`. */

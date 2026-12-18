@@ -1,0 +1,44 @@
+/** Tests for error toasts: translated by code, the tool's own words only where they help. */
+import { toast } from 'sonner'
+import { expect, test } from 'vitest'
+import en from '../i18n/en.json'
+import { toastError } from './toast'
+
+/** The one toast on screen, as sonner holds it. */
+const only = () => {
+  const all = toast.getToasts()
+  expect(all).toHaveLength(1)
+  return all[0] as {
+    id: string
+    type: string
+    title: string
+    description?: string
+    duration?: number
+  }
+}
+
+test("a git failure shows git's own message under the translated title", () => {
+  toastError({ code: 'git.failed', message: 'fatal: invalid reference: HEAD' })
+  expect(only()).toMatchObject({
+    id: 'git.failed',
+    type: 'error',
+    title: en.errors.git.failed,
+    description: 'fatal: invalid reference: HEAD'
+  })
+})
+
+test('other codes show only the translated title', () => {
+  toastError({ code: 'cli.failed', message: 'exit status 1' })
+  expect(only()).toMatchObject({ title: en.errors.cli.failed, description: undefined })
+})
+
+test('an unknown code falls back to the generic text', () => {
+  toastError({ code: 'nope.never', message: 'x' })
+  expect(only().title).toBe(en.errors.unknown)
+})
+
+test('errors stay until dismissed, and the same error replaces itself', () => {
+  toastError({ code: 'cli.failed', message: '' })
+  toastError({ code: 'cli.failed', message: '' })
+  expect(only().duration).toBe(Infinity)
+})
