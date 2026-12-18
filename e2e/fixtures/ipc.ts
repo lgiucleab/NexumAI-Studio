@@ -19,6 +19,8 @@ declare global {
     __fail: Record<string, { code: string; message: string }>
     /** How many stored messages the fixture chat has (set by a test before the app loads). */
     __historyLength?: number
+    /** Extra projects the sidebar lists after the fixture one (set by a test before the app loads). */
+    __moreProjects?: string[]
     __TAURI_INTERNALS__: { runCallback: (id: number, data: unknown) => void }
   }
 }
@@ -40,7 +42,15 @@ function stream(channel: ChannelArg, events: unknown[]) {
 const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   app_status: () => null,
   accounts_list: () => [account],
-  projects_list: () => [project],
+  projects_list: () => [
+    project,
+    ...(window.__moreProjects ?? []).map((name, i) => ({
+      ...project,
+      id: `proj-${i + 2}`,
+      name,
+      path: `/projects/${name}`
+    }))
+  ],
   sessions_list: () => [session],
   sync_status: () => syncStatus,
   profile_get: () => profile,

@@ -21,6 +21,7 @@ import { ChevronIcon, PlusIcon } from '../../components/icons'
 import type { Project } from '../../lib/api'
 import { cn } from '../../lib/cn'
 import { useApp } from '../../stores/app'
+import { useProjectDrag } from './ProjectDrag'
 
 /** Props: the project, whether its draft is selected, and its rows as children. */
 type Props = { project: Project; drafting: boolean; onNewSession: () => void; children: ReactNode }
@@ -35,12 +36,16 @@ export function ProjectGroup({ project, drafting, onNewSession, children }: Prop
   const running = useApp((s) => (s.sessions[project.id] ?? []).some((x) => x.status === 'running'))
   // Warm the editor list so the right-click menu already has it when it opens.
   useEffect(() => void loadEditors(), [])
+  // The header is the drag handle and drop target (Space lifts it).
+  const drag = useProjectDrag(project)
   return (
-    <section>
+    <section className={cn(drag.dragging && 'opacity-40')}>
       <ContextMenu>
         <ContextMenuTrigger asChild>
           <button
+            {...drag.handle}
             type="button"
+            data-project-header={project.name}
             onClick={() => setOpen(!open)}
             aria-expanded={open}
             className="flex w-full items-center gap-1 px-3.5 pt-2 pb-1 text-left font-semibold"

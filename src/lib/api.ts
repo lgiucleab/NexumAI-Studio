@@ -401,6 +401,8 @@ export const openInEditor = (target: GitTarget, editorId: string, path?: string)
   call<void>('editor_open', { ...target, editorId, path })
 
 export const projectsRemove = (id: string) => call<void>('projects_remove', { id })
+/** Saves the sidebar's project order (synced). */
+export const projectsReorder = (ids: string[]) => call<void>('projects_reorder', { ids })
 
 export const sessionsList = (projectId: string) => call<Session[]>('sessions_list', { projectId })
 /** Removes a session's worktree and branch, uncommitted work included. */

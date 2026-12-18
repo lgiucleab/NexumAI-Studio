@@ -51,6 +51,7 @@ const NAMES = [
   'sessionsUpdate',
   'sessionsDelete',
   'projectsRemove',
+  'projectsReorder',
   'sessionsFork',
   'sectionsList',
   'sectionsCreate',
@@ -944,6 +945,26 @@ test('removing a project forgets it and its chats', async () => {
   expect(s.sessions.p1).toBeUndefined()
 })
 
+test('moving a project saves the new order and shows it at once', async () => {
+  const other: Project = { id: 'p2', name: 'site', path: '/q', createdAt: 2 }
+  impl.projectsList = () => [project, other]
+  await useApp.getState().load()
+  const done = useApp.getState().moveProject('p2', 0)
+  expect(useApp.getState().projects.map((p) => p.id)).toEqual(['p2', 'p1'])
+  await done
+  expect(calls.projectsReorder).toEqual([[['p2', 'p1']]])
+})
+
+test('a failed project move puts the old order back and says so', async () => {
+  const other: Project = { id: 'p2', name: 'site', path: '/q', createdAt: 2 }
+  impl.projectsList = () => [project, other]
+  impl.projectsReorder = () => Promise.reject({ code: 'storage.io', message: 'disk full' })
+  await useApp.getState().load()
+  await useApp.getState().moveProject('p2', 0)
+  expect(useApp.getState().projects.map((p) => p.id)).toEqual(['p1', 'p2'])
+  expect(errorToasts()).toHaveLength(1)
+})
+
 test('startCompare opens two new chats side by side and sends to both', async () => {
   const made = [session('c1'), session('c2', { accountId: 'a2' })]
   impl.sessionsCreate = () => made.shift()
@@ -1484,4 +1505,21 @@ test('useAppQuiet skips redraws for text streaming in sessions it does not watch
   expect(renders).toBe(start + 2)
   act(() => useApp.setState({ continuing: 's2' }))
   expect(renders).toBe(start + 3)
+})
+
+test('a panel tab moves to a new place and the order is kept', () => {
+  useApp.setState({ activeProject: 'p1', rightPanel: false })
+  useApp.getState().panelShortcut('files')
+  useApp.getState().panelShortcut('terminal')
+  expect(tabKinds()).toEqual(['changes', 'files', 'terminal'])
+  const terminal = activeTab()!.id
+  useApp.getState().movePanelTab(terminal, 1)
+  expect(tabKinds()).toEqual(['changes', 'terminal', 'files'])
+  // The moved tab stays the active one, and the order is saved for the next launch.
+  expect(activeTab()!.id).toBe(terminal)
+  expect(
+    JSON.parse(localStorage.getItem('nexum.panelTabs')!).p1.tabs.map(
+      (t: { kind: string }) => t.kind
+    )
+  ).toEqual(['changes', 'terminal', 'files'])
 })

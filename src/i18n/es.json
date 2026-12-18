@@ -1363,5 +1363,14 @@
     "installed": "{{name}} instalado",
     "removed": "{{name}} eliminado",
     "syncOn": "La sincronización está activada"
+  },
+  "dnd": {
+    "instructions": "Para tomar un elemento, pulsa Espacio. Mientras lo arrastras, usa las flechas para moverlo, Espacio para soltarlo o Escape para cancelar.",
+    "start": "Tomaste {{name}}.",
+    "over": "{{name}} está en la posición {{position}} de {{count}}.",
+    "away": "{{name}} no está sobre una lista.",
+    "end": "Soltaste {{name}} en la posición {{position}} de {{count}}.",
+    "cancel": "Cancelado. {{name}} volvió a su lugar.",
+    "sortable": "reordenable"
   }
 }

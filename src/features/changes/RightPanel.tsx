@@ -54,6 +54,7 @@ import { FilesTab } from './FilesTab'
 import { PanelTerminal } from './PanelTerminal'
 import { SideChatTab, sideChatShortcut } from './SideChatTab'
 import { TasksBadge, TasksTab } from '../tasks/TasksTab'
+import { InsertionBar, TabDragArea, useTabDrag } from './TabDrag'
 
 type Tab = ItemKind
 
@@ -329,35 +330,64 @@ function useLabel(tab: PanelTab): { label: string; full: string } {
   return { label, full: label }
 }
 
-/** One tab: click shows it, × or a middle click closes it (× shows on the active one and on hover). */
+/** A tab's icon and name, as the drag chip shows it. */
+function TabChip({ tab }: { tab: PanelTab }) {
+  const { label } = useLabel(tab)
+  const Icon = ICONS[tab.kind]
+  return (
+    <>
+      <Icon aria-hidden width={12} height={12} className="flex-none text-faint" />
+      <span className="truncate">{label}</span>
+    </>
+  )
+}
+
+/**
+ * One tab: click or Enter shows it, × or a middle click closes it (× shows on the active one and
+ * on hover). Dragging it, or Space and the arrow keys, moves it.
+ */
 function TabButton({ tab, active }: { tab: PanelTab; active: boolean }) {
   const { t } = useTranslation()
   const { label, full } = useLabel(tab)
   const Icon = ICONS[tab.kind]
   const { selectPanelTab, closePanelTab } = useApp.getState()
+  const drag = useTabDrag(tab, label)
   return (
     <div
+      {...drag.handle}
+      onTouchStart={drag.listeners.onTouchStart}
+      // After the drag attributes: a tab keeps its role and the strip's single tab stop, and
+      // aria-selected (not aria-pressed) says which one shows.
       role="tab"
+      aria-pressed={undefined}
       aria-selected={active}
       tabIndex={active ? 0 : -1}
       onClick={() => selectPanelTab(tab.id)}
       onKeyDown={(e) => {
-        if (e.key !== 'Enter' && e.key !== ' ') {
-          return
+        // Space lifts the tab for a keyboard drag; Enter shows it.
+        drag.listeners.onKeyDown?.(e)
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          selectPanelTab(tab.id)
         }
-        e.preventDefault()
-        selectPanelTab(tab.id)
       }}
       // A middle press would start the browser's autoscroll; its click closes the tab.
-      onMouseDown={(e) => e.button === 1 && e.preventDefault()}
+      onMouseDown={(e) => {
+        if (e.button === 1) {
+          e.preventDefault()
+        }
+        drag.listeners.onMouseDown?.(e)
+      }}
       onAuxClick={(e) => e.button === 1 && closePanelTab(tab.id)}
       className={cn(
-        'group flex h-7 max-w-[160px] flex-none cursor-default items-center gap-1.5 rounded-[7px] pr-1 pl-2 text-[13px]',
+        'group relative flex h-7 max-w-[160px] flex-none cursor-default items-center gap-1.5 rounded-[7px] pr-1 pl-2 text-[13px]',
         active
           ? 'bg-default text-foreground'
-          : 'text-muted-foreground hover:bg-default/60 hover:text-foreground'
+          : 'text-muted-foreground hover:bg-default/60 hover:text-foreground',
+        drag.dragging && 'opacity-45'
       )}
     >
+      <InsertionBar side={drag.side} />
       <Icon aria-hidden width={13} height={13} className="flex-none text-faint" />
       <span className="min-w-0 truncate" title={full}>
         {label}
@@ -395,9 +425,11 @@ function TabRow() {
         aria-label={t('changes.tabs')}
         className="flex min-w-0 items-center gap-px overflow-x-auto [scrollbar-width:none]"
       >
-        {tabs.map((tab) => (
-          <TabButton key={tab.id} tab={tab} active={tab.id === active} />
-        ))}
+        <TabDragArea tabs={tabs} chip={(tab) => <TabChip tab={tab} />}>
+          {tabs.map((tab) => (
+            <TabButton key={tab.id} tab={tab} active={tab.id === active} />
+          ))}
+        </TabDragArea>
       </div>
       {/* The small card of items; a pick opens it in a new tab. (A title, not a Tip: a
           tooltip over the Browser's webview would hide the page; the menu hides the webview.) */}

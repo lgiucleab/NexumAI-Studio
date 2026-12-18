@@ -39,6 +39,7 @@ import { ChatMenu, SectionHeading } from './ChatMenu'
 import { arrange, type Entry } from './arrange'
 import { CommandRow, TerminalRow } from './TermRow'
 import { VirtualizedList } from '../../components/ui/virtualized-list'
+import { ProjectDragArea } from './ProjectDrag'
 
 /** What a ⌘n shortcut opens. */
 type Target =
@@ -416,57 +417,59 @@ export function Sidebar() {
         </div>
         {/* Unselectable: a right-click would otherwise select the word under it. */}
         <div ref={setScroller} className="min-h-0 flex-1 overflow-y-auto pb-2 select-none">
-          {shown.map(
-            ({
-              project,
-              rows,
-              settled,
-              groups,
-              archived,
-              sideCount,
-              commands: saved,
-              terminals: shells
-            }) => (
-              <ProjectGroup
-                key={project.id}
-                project={project}
-                drafting={selected?.kind === 'draft' && selected.projectId === project.id}
-                onNewSession={() => void open({ kind: 'draft', projectId: project.id })}
-              >
-                {project.path && !query.trim() && (
-                  <ProjectTeams projectId={project.id} onNew={() => setTeaming(project.id)} />
-                )}
-                <SessionRows
-                  rows={rows}
-                  scroller={scroller}
-                  sideCount={sideCount}
-                  shortcut={(id) => shortcut('session', id)}
-                />
-                <SettledFold rows={settled.map((r) => entryRow(r, sideCount))} />
-                {groups.map(({ section, rows: inSection }) => (
-                  <div key={section.id}>
-                    <SectionHeading section={section} />
-                    <SessionRows
-                      rows={inSection}
-                      scroller={scroller}
-                      sideCount={sideCount}
-                      shortcut={(id) => shortcut('session', id)}
-                    />
-                  </div>
-                ))}
-                <SettledFold
-                  label={t('chatMenu.archived', { count: archived.length })}
-                  rows={archived.map((r) => entryRow(r, sideCount))}
-                />
-                <TermsSection
-                  commands={saved}
-                  terminals={shells}
-                  allTerminals={terminals[project.id] ?? []}
-                  shortcut={shortcut}
-                />
-              </ProjectGroup>
-            )
-          )}
+          <ProjectDragArea projects={projects} enabled={!query.trim()}>
+            {shown.map(
+              ({
+                project,
+                rows,
+                settled,
+                groups,
+                archived,
+                sideCount,
+                commands: saved,
+                terminals: shells
+              }) => (
+                <ProjectGroup
+                  key={project.id}
+                  project={project}
+                  drafting={selected?.kind === 'draft' && selected.projectId === project.id}
+                  onNewSession={() => void open({ kind: 'draft', projectId: project.id })}
+                >
+                  {project.path && !query.trim() && (
+                    <ProjectTeams projectId={project.id} onNew={() => setTeaming(project.id)} />
+                  )}
+                  <SessionRows
+                    rows={rows}
+                    scroller={scroller}
+                    sideCount={sideCount}
+                    shortcut={(id) => shortcut('session', id)}
+                  />
+                  <SettledFold rows={settled.map((r) => entryRow(r, sideCount))} />
+                  {groups.map(({ section, rows: inSection }) => (
+                    <div key={section.id}>
+                      <SectionHeading section={section} />
+                      <SessionRows
+                        rows={inSection}
+                        scroller={scroller}
+                        sideCount={sideCount}
+                        shortcut={(id) => shortcut('session', id)}
+                      />
+                    </div>
+                  ))}
+                  <SettledFold
+                    label={t('chatMenu.archived', { count: archived.length })}
+                    rows={archived.map((r) => entryRow(r, sideCount))}
+                  />
+                  <TermsSection
+                    commands={saved}
+                    terminals={shells}
+                    allTerminals={terminals[project.id] ?? []}
+                    shortcut={shortcut}
+                  />
+                </ProjectGroup>
+              )
+            )}
+          </ProjectDragArea>
           <MessageHits
             query={query}
             search={messagesSearch}

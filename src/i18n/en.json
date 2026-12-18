@@ -1363,5 +1363,14 @@
     "installed": "{{name}} installed",
     "removed": "{{name}} removed",
     "syncOn": "Sync is on"
+  },
+  "dnd": {
+    "instructions": "To pick up an item, press Space. While dragging, use the arrow keys to move it, Space to drop it, or Escape to cancel.",
+    "start": "Picked up {{name}}.",
+    "over": "{{name}} is at position {{position}} of {{count}}.",
+    "away": "{{name}} is not over a list.",
+    "end": "Dropped {{name}} at position {{position}} of {{count}}.",
+    "cancel": "Cancelled. {{name}} went back to its place.",
+    "sortable": "reorderable"
   }
 }

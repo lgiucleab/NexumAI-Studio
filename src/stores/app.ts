@@ -4,6 +4,7 @@
  * the window calls. Components read this store and call its
  * actions; only this file talks to the backend API.
  */
+import { arrayMove } from '@dnd-kit/sortable'
 import { toastError } from '../lib/toast'
 import { listen } from '@tauri-apps/api/event'
 import { Channel } from '@tauri-apps/api/core'
@@ -226,6 +227,8 @@ export type Actions = {
   addProject(): Promise<void>
   /** Forgets a project and its chats on every device (the folder stays). */
   removeProject(projectId: string): Promise<void>
+  /** Moves a project to `index` in the sidebar (a drag) and saves the order; a failure puts it back. */
+  moveProject(projectId: string, index: number): Promise<void>
   /** Picks this device's folder for a synced project that has none. */
   chooseFolder(projectId: string): Promise<void>
   /** Continues a session from another device in a new session on `accountId`. */
@@ -268,6 +271,8 @@ export type Actions = {
   selectPanelTab(id: string): void
   /** Closes a tab of the active project (and a Terminal tab's shells). */
   closePanelTab(id: string): void
+  /** Moves a tab of the active project to `index` (a drag in the tab strip). */
+  movePanelTab(id: string, index: number): void
   /**
    * A menu item's shortcut: switches to an open tab of that kind, else opens
    * one; closes the panel when that kind's tab is already shown (except Side
@@ -1486,6 +1491,22 @@ export const useApp = create<State & Actions>()((set, get) => {
       })
     },
 
+    async moveProject(projectId, index) {
+      const before = get().projects
+      const from = before.findIndex((p) => p.id === projectId)
+      if (from === -1 || from === index) {
+        return
+      }
+      const projects = arrayMove(before, from, index)
+      set({ projects })
+      const saved = await attempt(() =>
+        api.projectsReorder(projects.map((p) => p.id)).then(() => true)
+      )
+      if (!saved) {
+        set({ projects: before })
+      }
+    },
+
     async chooseFolder(projectId) {
       if (!(await attempt(() => api.projectsSetPath(projectId)))) {
         return
@@ -1773,6 +1794,17 @@ export const useApp = create<State & Actions>()((set, get) => {
         void terminals.kill(key)
       }
       panelShells.delete(id)
+    },
+
+    movePanelTab(id, index) {
+      editTabs(
+        (p) => {
+          const from = p.tabs.findIndex((t) => t.id === id)
+          return from === -1 ? p : { ...p, tabs: arrayMove(p.tabs, from, index) }
+        },
+        undefined,
+        false
+      )
     },
 
     panelShortcut(kind) {
