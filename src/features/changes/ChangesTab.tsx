@@ -11,7 +11,10 @@ import { BranchIcon, CheckIcon, ChevronIcon, XIcon } from '../../components/icon
 import type { TFunction } from 'i18next'
 import type { ApiError, GitTarget } from '../../lib/api'
 import { findSession, panelTarget, targetKey, useApp } from '../../stores/app'
-import { Alert, Button as HeroButton, ButtonGroup } from '@heroui/react'
+import { TriangleAlertIcon } from 'lucide-react'
+import { Alert, AlertDescription, AlertTitle } from '../../components/ui/alert'
+import { Button } from '../../components/ui/button'
+import { ButtonGroup } from '../../components/ui/button-group'
 import { ChangedFiles } from './ChangedFiles'
 import { WorktreeCard } from './WorktreeCard'
 
@@ -122,38 +125,38 @@ function Changes({ target }: { target: GitTarget }) {
         <span className="truncate">{st.branch ?? t('changes.detached')}</span>
       </div>
       {st.merging && (
-        <Alert status="warning" className="mx-3 my-1.5 w-auto text-[13px]">
-          <Alert.Indicator />
-          <Alert.Content className="gap-2">
-            <Alert.Title>
-              {t('changes.merging', {
-                from: st.merging,
-                into: st.branch ?? t('changes.detached')
-              })}
-            </Alert.Title>
+        <Alert variant="warning" className="mx-3 my-1.5 w-auto gap-y-2 text-[13px]">
+          <TriangleAlertIcon aria-hidden />
+          <AlertTitle className="line-clamp-none">
+            {t('changes.merging', {
+              from: st.merging,
+              into: st.branch ?? t('changes.detached')
+            })}
+          </AlertTitle>
+          {conflicts > 0 && (
+            <AlertDescription className="text-[13px]">
+              {t('changes.conflicts', { count: conflicts })}
+            </AlertDescription>
+          )}
+          <div className="col-start-2 flex gap-1.5">
             {conflicts > 0 && (
-              <Alert.Description>{t('changes.conflicts', { count: conflicts })}</Alert.Description>
-            )}
-            <div className="flex gap-1.5">
-              {conflicts > 0 && (
-                <button
-                  type="button"
-                  onClick={() => void openReview(target)}
-                  className="rounded-[7px] bg-primary px-2.5 py-1 text-[13px] font-semibold text-primary-foreground"
-                >
-                  {t('changes.resolve')}
-                </button>
-              )}
               <button
                 type="button"
-                disabled={pending !== null}
-                onClick={() => void run('abort', () => endMerge(target, true))}
-                className={BUTTON}
+                onClick={() => void openReview(target)}
+                className="rounded-[7px] bg-primary px-2.5 py-1 text-[13px] font-semibold text-primary-foreground"
               >
-                {t('changes.abortMerge')}
+                {t('changes.resolve')}
               </button>
-            </div>
-          </Alert.Content>
+            )}
+            <button
+              type="button"
+              disabled={pending !== null}
+              onClick={() => void run('abort', () => endMerge(target, true))}
+              className={BUTTON}
+            >
+              {t('changes.abortMerge')}
+            </button>
+          </div>
         </Alert>
       )}
       <textarea
@@ -229,29 +232,35 @@ function Changes({ target }: { target: GitTarget }) {
       )}
       <div className="mx-3 mt-3 flex items-center gap-1.5 text-[13px] text-muted-foreground">
         <span className="mr-auto">{sync}</span>
-        {/* Pull and Push (and Merge when both sides moved on) are one HeroUI button group. */}
-        <ButtonGroup size="sm" variant="outline">
+        {/* Pull and Push (and Merge when both sides moved on) are one button group. */}
+        <ButtonGroup>
           {/* Both sides moved on: a fast-forward pull can't work, a merge can. */}
           {st.ahead > 0 && st.behind > 0 && (
-            <HeroButton
-              isDisabled={pending !== null}
-              onPress={() => void run('pullMerge', () => pullMerge(target))}
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={pending !== null}
+              onClick={() => void run('pullMerge', () => pullMerge(target))}
             >
               {t('changes.pullMerge')}
-            </HeroButton>
+            </Button>
           )}
-          <HeroButton
-            isDisabled={pending !== null}
-            onPress={() => void run('pull', () => pull(target))}
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={pending !== null}
+            onClick={() => void run('pull', () => pull(target))}
           >
             {t('changes.pull')}
-          </HeroButton>
-          <HeroButton
-            isDisabled={pending !== null}
-            onPress={() => void run('push', () => push(target))}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={pending !== null}
+            onClick={() => void run('push', () => push(target))}
           >
             {t('changes.push')}
-          </HeroButton>
+          </Button>
         </ButtonGroup>
       </div>
       {error && <GitError text={errorText(error, t)} target={target} />}

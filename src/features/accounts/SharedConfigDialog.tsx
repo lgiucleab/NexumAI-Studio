@@ -12,6 +12,8 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { TriangleAlertIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -21,7 +23,6 @@ import type { ApiError, ItemState, SharedStatus } from '../../lib/api'
 import { cn } from '../../lib/cn'
 import { useApp } from '../../stores/app'
 import { accountMark } from './mark'
-import { Alert } from '@heroui/react'
 
 const STATE_CLASS: Record<ItemState, string> = {
   same: 'text-faint',
@@ -206,22 +207,23 @@ export function SharedConfigPanel({ onClose }: { onClose?: () => void }) {
         </table>
       )}
       {status && status.hooks.length > 0 && (
-        <Alert status="warning" className="text-[13px]">
-          <Alert.Indicator />
-          <Alert.Content>
-            <Alert.Title>
-              {t('shared.hooksTitle', { count: status.hooks.length, account: sourceName })}
-            </Alert.Title>
-            {status.hooks.map((h) => (
-              <div key={`${h.event} ${h.command}`} className="flex gap-2 font-mono text-[12.5px]">
-                <span className="text-faint">{h.event}</span>
-                <span className="text-foreground">{h.command}</span>
-              </div>
-            ))}
-            <Alert.Description className="mt-1">
-              {t('shared.hooksBody', { account: sourceName })}
-            </Alert.Description>
-          </Alert.Content>
+        <Alert variant="warning" className="text-[13px]">
+          <TriangleAlertIcon aria-hidden />
+          <AlertTitle className="line-clamp-none">
+            {t('shared.hooksTitle', { count: status.hooks.length, account: sourceName })}
+          </AlertTitle>
+          {status.hooks.map((h) => (
+            <div
+              key={`${h.event} ${h.command}`}
+              className="col-start-2 flex gap-2 font-mono text-[12.5px]"
+            >
+              <span className="text-faint">{h.event}</span>
+              <span className="text-foreground">{h.command}</span>
+            </div>
+          ))}
+          <AlertDescription className="mt-1 text-[13px]">
+            {t('shared.hooksBody', { account: sourceName })}
+          </AlertDescription>
         </Alert>
       )}
       {done !== null && (

@@ -9,6 +9,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PlusIcon } from '../../components/icons'
+import { TriangleAlertIcon } from 'lucide-react'
+import { Alert, AlertDescription } from '../../components/ui/alert'
 import { Switch } from '../../components/ui/switch'
 import * as api from '../../lib/api'
 import type { Account, MarketItem, SyncedPlugin, TerminalAction } from '../../lib/api'
@@ -28,7 +30,6 @@ import { MarketplacesView } from './MarketplacesView'
 import { OpenCodeUninstallDialog } from './OpenCodeUninstallDialog'
 import { ProviderTabs } from './ProviderTabs'
 import { TerminalQueueDialog } from './TerminalQueueDialog'
-import { Alert } from '@heroui/react'
 
 /** What plugin sync stores an item by: Gemini installs by URL, the rest by id. */
 const syncKey = (client: api.ClientKind, item: MarketItem) =>
@@ -218,13 +219,11 @@ export function PluginsScreen() {
                 />
               </div>
               {m.page?.cliMissing && (
-                <Alert status="warning" className="mt-3 text-[13px]">
-                  <Alert.Indicator />
-                  <Alert.Content>
-                    <Alert.Description>
-                      {t('market.cliMissing', { client: clientName })}
-                    </Alert.Description>
-                  </Alert.Content>
+                <Alert variant="warning" className="mt-3 text-[13px]">
+                  <TriangleAlertIcon aria-hidden />
+                  <AlertDescription className="text-[13px]">
+                    {t('market.cliMissing', { client: clientName })}
+                  </AlertDescription>
                 </Alert>
               )}
               {current && (

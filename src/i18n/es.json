@@ -447,7 +447,8 @@
       "changed": "{{name}} cambió después de esta respuesta, así que no se deshizo nada.",
       "failed": "No se pudieron deshacer los cambios."
     },
-    "switchAccount": "Cambiar de cuenta"
+    "switchAccount": "Cambiar de cuenta",
+    "breadcrumbs": "Ruta"
   },
   "panes": {
     "dropHere": "Suelta aquí una sesión, terminal o comando",

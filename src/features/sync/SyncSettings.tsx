@@ -6,6 +6,8 @@
  */
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { TriangleAlertIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Dialog, DialogContent, DialogTitle } from '../../components/ui/dialog'
@@ -19,7 +21,6 @@ import { JoinOrRecover } from './JoinOrRecover'
 import { MergeScreen } from './MergeScreen'
 import { SetupRecovery } from './SetupRecovery'
 import { card, footer, heading } from './ui'
-import { Alert } from '@heroui/react'
 
 /** The dialog around `SyncSettings`. */
 export function SyncDialog() {
@@ -251,11 +252,11 @@ function Stopped() {
   return (
     <div className="flex flex-col gap-3">
       <h3 className={heading}>{t('sync.stoppedTitle')}</h3>
-      <Alert status="warning" className="text-[13px]">
-        <Alert.Indicator />
-        <Alert.Content>
-          <Alert.Description>{t(wiped ? 'sync.wiped' : 'sync.removed')}</Alert.Description>
-        </Alert.Content>
+      <Alert variant="warning" className="text-[13px]">
+        <TriangleAlertIcon aria-hidden />
+        <AlertDescription className="text-[13px]">
+          {t(wiped ? 'sync.wiped' : 'sync.removed')}
+        </AlertDescription>
       </Alert>
       {wiped && <p className="text-[13px] text-faint">{t('sync.startAgainNote')}</p>}
       <div className={footer}>
