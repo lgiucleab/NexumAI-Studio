@@ -1,11 +1,13 @@
 /**
- * The CLI's reply as Markdown (GitHub flavor). Fenced code uses CodeBlock;
+ * The CLI's reply as Markdown (GitHub flavor, safe HTML, math) through Orca's plugins.
+ * Fenced code uses CodeBlock;
  * links show their address on hover but do not open (no opener plugin yet).
  */
+import 'katex/dist/katex.min.css'
 import { memo } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
-import remarkGfm from 'remark-gfm'
 import { Tip } from '../../components/ui/tooltip'
+import { CHAT_REMARK_PLUGINS, chatRehypePlugins } from '../../lib/markdown/plugins'
 import { CodeBlock } from './CodeBlock'
 import { rehypeWords } from './smoothText'
 
@@ -46,6 +48,9 @@ const components: Components = {
   )
 }
 
+const REHYPE = chatRehypePlugins()
+const LIVE_REHYPE = chatRehypePlugins([rehypeWords])
+
 /**
  * Renders `text` as Markdown. Memoized on the text: while a reply streams,
  * only the reply that changed is parsed again, not every earlier one.
@@ -56,8 +61,8 @@ export const Markdown = memo(function Markdown({ text, live }: { text: string; l
     // Reading size: 16px with 1.65 line height and 12px between blocks.
     <div className="flex flex-col gap-3 text-[16px] leading-[1.65] select-text">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        rehypePlugins={live ? [rehypeWords] : []}
+        remarkPlugins={CHAT_REMARK_PLUGINS}
+        rehypePlugins={live ? LIVE_REHYPE : REHYPE}
         components={components}
       >
         {text}
