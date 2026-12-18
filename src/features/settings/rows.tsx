@@ -4,6 +4,7 @@
  * by thin lines (`ROWS`), and a segmented control for small choices.
  */
 import type { ReactNode } from 'react'
+import { ToggleGroup, ToggleGroupItem } from '../../components/ui/toggle-group'
 import { cn } from '../../lib/cn'
 
 /** Class for a list of rows: no frame, a line between rows. */
@@ -29,7 +30,7 @@ export function SettingRow(p: {
   )
 }
 
-/** A segmented control: one option on at a time (a radio group). */
+/** A segmented control: one option on at a time (Orca's Radix toggle group; its items are radios). */
 export function Segmented<T extends string>(p: {
   label: string
   value: T
@@ -37,24 +38,20 @@ export function Segmented<T extends string>(p: {
   onChange: (v: T) => void
 }) {
   return (
-    <div role="radiogroup" aria-label={p.label} className="flex rounded-lg bg-panel-field p-0.5">
+    <ToggleGroup
+      type="single"
+      variant="segmented-card"
+      aria-label={p.label}
+      value={p.value}
+      // An empty value is a second click on the current option: a picker always keeps one.
+      onValueChange={(v) => v && p.onChange(v as T)}
+      className="flex w-fit bg-panel-field"
+    >
       {p.options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="radio"
-          aria-checked={o.value === p.value}
-          onClick={() => p.onChange(o.value)}
-          className={cn(
-            'rounded-md px-3 py-1 text-[14px]',
-            o.value === p.value
-              ? 'bg-secondary text-foreground'
-              : 'text-muted-foreground hover:text-foreground'
-          )}
-        >
+        <ToggleGroupItem key={o.value} value={o.value} className="text-[14px]">
           {o.label}
-        </button>
+        </ToggleGroupItem>
       ))}
-    </div>
+    </ToggleGroup>
   )
 }
