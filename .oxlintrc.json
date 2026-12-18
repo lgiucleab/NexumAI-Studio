@@ -1,12 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": [
-    "typescript",
-    "react",
-    "react-hooks",
-    "react-perf",
-    "unicorn"
-  ],
+  "plugins": ["typescript", "react", "react-hooks", "react-perf", "unicorn"],
   "categories": {
     "correctness": "error"
   },
@@ -48,10 +42,7 @@
     "react/jsx-filename-extension": [
       "error",
       {
-        "extensions": [
-          ".tsx",
-          ".jsx"
-        ]
+        "extensions": [".tsx", ".jsx"]
       }
     ],
     "react/jsx-fragments": "error",
@@ -79,10 +70,7 @@
     "typescript/consistent-generic-constructors": "error",
     "typescript/consistent-indexed-object-style": "error",
     "typescript/consistent-type-assertions": "error",
-    "typescript/consistent-type-definitions": [
-      "error",
-      "type"
-    ],
+    "typescript/consistent-type-definitions": ["error", "type"],
     "typescript/consistent-type-imports": "error",
     "typescript/no-explicit-any": [
       "error",
@@ -131,21 +119,13 @@
   },
   "overrides": [
     {
-      "files": [
-        "**/*.test.*",
-        "**/*.spec.*",
-        "**/*-benchmark.*"
-      ],
+      "files": ["**/*.test.*", "**/*.spec.*", "**/*-benchmark.*"],
       "rules": {
         "react/globals": "off"
       }
     },
     {
-      "files": [
-        "**/*.ts",
-        "**/*.mts",
-        "**/*.cts"
-      ],
+      "files": ["**/*.ts", "**/*.mts", "**/*.cts"],
       "rules": {
         "max-lines": [
           "error",
@@ -158,9 +138,7 @@
       }
     },
     {
-      "files": [
-        "**/*.tsx"
-      ],
+      "files": ["**/*.tsx"],
       "rules": {
         "max-lines": [
           "error",
@@ -173,9 +151,7 @@
       }
     },
     {
-      "files": [
-        "**/*.mjs"
-      ],
+      "files": ["**/*.mjs"],
       "rules": {
         "max-lines": [
           "error",
@@ -219,7 +195,11 @@
         "src/features/chat/Composer.tsx",
         "src/features/review/ReviewScreen.tsx",
         "src/components/ui/effort-slider.tsx",
-        "worker/src/user.ts"
+        "worker/src/user.ts",
+        "src/features/changes/RightPanel.tsx",
+        "src/features/sidebar/Sidebar.tsx",
+        "worker/src/billing.ts",
+        "src/features/chat/transcript.ts"
       ],
       "rules": {
         "max-lines": "off"

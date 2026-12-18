@@ -1,7 +1,7 @@
 {
   "name": "nexum",
-  "private": true,
   "version": "0.3.0",
+  "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,8 +9,8 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "test": "vitest run",
-    "lint": "oxlint && prettier --check . && bun run lint:strings",
-    "format": "prettier --write .",
+    "lint": "oxlint && oxfmt --check . && bun run lint:strings",
+    "format": "oxfmt --write .",
     "build:mobile": "vite build --config vite.mobile.config.ts",
     "lint:strings": "ast-grep test --skip-snapshot-tests && ast-grep scan"
   },
@@ -57,7 +57,6 @@
     "happy-dom": "^21.0.4",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
-    "prettier": "^3.10.2",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",
     "vite": "^8.0.16",

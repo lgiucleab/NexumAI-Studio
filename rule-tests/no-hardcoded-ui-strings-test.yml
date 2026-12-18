@@ -5,14 +5,15 @@ valid:
   - '<p>{t("chat.title")}</p>'
   - '<input placeholder={t("chat.placeholder")} />'
   - '<div className="flex gap-2" data-testid="pane" />'
-  - "<span>{count}</span>"
+  - '<span>{count}</span>'
+  - '<img alt="" src={logo} />'
   - '<p>{t("a")}{" "}<b>{n}</b></p>'
   - '<b>{x ? t("a") : t("b")}</b>'
-  - "<div className={`flex ${gap}`} key={`${a}|${b}`} />"
+  - '<div className={`flex ${gap}`} key={`${a}|${b}`} />'
 invalid:
-  - "<p>Hello there</p>"
+  - '<p>Hello there</p>'
   - '<span>{"Send"}</span>'
   - '<>{"Send"}</>'
-  - "<span>{`Send ${n}`}</span>"
+  - '<span>{`Send ${n}`}</span>'
   - '<input placeholder="Search" />'
   - '<button aria-label="Close" />'

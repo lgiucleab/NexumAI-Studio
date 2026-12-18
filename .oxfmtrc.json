@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "singleQuote": true,
+  "semi": false,
+  "printWidth": 100,
+  "trailingComma": "none",
+  "ignorePatterns": [
+    "dist",
+    "src-tauri/target",
+    "src-tauri/gen",
+    "src-tauri/tests/fixtures",
+    "node_modules",
+    "bun.lock",
+    "worker/public",
+    "worker/.wrangler",
+    ".superpowers",
+    ".claude",
+    "docs/superpowers",
+    "docs/research",
+    "docs/HANDOFF.md",
+    "DESIGN.md",
+    "PROMPT.md"
+  ]
+}

@@ -28,7 +28,9 @@ rule:
       regex: '[^\s`]'
       inside:
         matches: child-expression
+    # alt="" (a decorative image) and other empty values carry no text.
     - kind: string
+      regex: '[^\s"'']'
       inside:
         kind: jsx_attribute
         has:
