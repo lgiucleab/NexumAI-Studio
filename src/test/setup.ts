@@ -64,3 +64,12 @@ window.getComputedStyle = ((el: Element, pseudo?: string | null) => {
     }
   })
 }) as typeof window.getComputedStyle
+
+// Browsers mark an animation's `finished` rejection as handled when it is
+// cancelled; happy-dom doesn't, so every cancelled animation (the effort
+// slider's cleanups) would surface as an unhandled rejection.
+const cancel = Animation.prototype.cancel
+Animation.prototype.cancel = function (this: Animation) {
+  this.finished.catch(() => {})
+  cancel.call(this)
+}
