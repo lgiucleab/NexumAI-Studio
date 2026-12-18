@@ -1,0 +1,64 @@
+/**
+ * The mocked Tauri backend: answers each command from the fixture records and
+ * plays the adapter for `sessions_send`. Unknown commands resolve to null, so
+ * a screen that needs one shows its empty state instead of crashing.
+ */
+import type { InvokeArgs } from '@tauri-apps/api/core'
+import { account, profile, project, reply, session, syncStatus } from './data'
+
+/** A Channel as the app passes it to invoke(): only its callback id matters here. */
+type ChannelArg = { id: number }
+
+declare global {
+  // Merges into the DOM's Window, which only an interface can do.
+  // oxlint-disable-next-line typescript/consistent-type-definitions
+  interface Window {
+    /** Every command the app called, in order (read by the tests). */
+    __ipc: { cmd: string; args?: InvokeArgs }[]
+    /** Commands whose next call fails with this backend error (set by the tests). */
+    __fail: Record<string, { code: string; message: string }>
+    __TAURI_INTERNALS__: { runCallback: (id: number, data: unknown) => void }
+  }
+}
+
+window.__ipc = []
+window.__fail = {}
+
+/** Sends `events` to a Channel in order, the way the backend's Channel::send does. */
+function stream(channel: ChannelArg, events: unknown[]) {
+  events.forEach((message, index) => {
+    // A tick apart, as a CLI's output arrives.
+    setTimeout(
+      () => window.__TAURI_INTERNALS__.runCallback(channel.id, { index, message }),
+      index * 20
+    )
+  })
+}
+
+const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
+  app_status: () => null,
+  accounts_list: () => [account],
+  projects_list: () => [project],
+  sessions_list: () => [session],
+  sync_status: () => syncStatus,
+  profile_get: () => profile,
+  sessions_send: (args) => {
+    stream(args.onEvent as ChannelArg, reply)
+    return null
+  }
+}
+
+/** The mockIPC handler. */
+export function handle(cmd: string, args?: InvokeArgs): unknown {
+  window.__ipc.push({ cmd, args })
+  const failure = window.__fail[cmd]
+  if (failure) {
+    delete window.__fail[cmd]
+    throw failure
+  }
+  const reply = replies[cmd]
+  if (reply) {
+    return reply((args ?? {}) as Record<string, unknown>)
+  }
+  return cmd.endsWith('_list') ? [] : null
+}

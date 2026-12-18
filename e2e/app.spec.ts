@@ -1,0 +1,60 @@
+/**
+ * First end-to-end suite (spec step 2.0): the real frontend against the mocked
+ * backend in e2e/fixtures. Text comes from the English catalog, so copy edits
+ * don't break it.
+ */
+import { expect, test, type Page } from '@playwright/test'
+import en from '../src/i18n/en.json' with { type: 'json' }
+import { project, reply, session } from './fixtures/data'
+
+/** The streamed reply's text, as the transcript shows it. */
+const replyText = reply.flatMap((e) => (e.type === 'text_delta' ? [e.text] : [])).join('')
+
+/** Opens the app and waits for the sidebar. */
+async function boot(page: Page) {
+  await page.goto('/e2e/index.html')
+  await expect(page.getByText(project.name)).toBeVisible()
+}
+
+/** Opens the fixture chat and types `text` into its composer. */
+async function typeInChat(page: Page, text: string) {
+  await page.getByText(session.title).first().click()
+  const box = page.getByPlaceholder(en.chat.placeholder)
+  await box.fill(text)
+  await box.press('Enter')
+}
+
+test('the app boots and the sidebar lists the project and its chat', async ({ page }) => {
+  await boot(page)
+  await expect(page.getByText(en.sidebar.projects, { exact: true })).toBeVisible()
+  await expect(page.getByText(session.title)).toBeVisible()
+})
+
+test('Settings opens from the profile menu and switches the theme', async ({ page }) => {
+  await boot(page)
+  await page.getByRole('button', { name: en.profileMenu.open }).click()
+  await page.getByRole('menuitem', { name: en.settings.title }).click()
+  await page.getByText(en.settings.sections.appearance, { exact: true }).click()
+  await page.getByRole('radio', { name: en.settings.light }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await page.getByRole('radio', { name: en.settings.dark }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+})
+
+test('a chat message goes to the adapter and its reply streams in', async ({ page }) => {
+  await boot(page)
+  await typeInChat(page, 'Why does login fail?')
+  await expect(page.getByTestId('pane').getByText(replyText)).toBeVisible()
+  const sent = await page.evaluate(() => window.__ipc.find((c) => c.cmd === 'sessions_send')?.args)
+  expect(sent).toMatchObject({ id: session.id, text: 'Why does login fail?' })
+})
+
+// Until step 2.5 brings toasts, a failure shows in the error bar.
+test('a failed send tells the user why', async ({ page }) => {
+  await boot(page)
+  await page.evaluate(() => {
+    window.__fail.sessions_send = { code: 'cli.failed', message: 'exit status 1' }
+  })
+  await typeInChat(page, 'Why does login fail?')
+  await expect(page.getByRole('alert')).toContainText(en.errors.cli.failed)
+})

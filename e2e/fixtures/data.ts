@@ -1,0 +1,86 @@
+/**
+ * Fixture records the mocked backend serves: one project, one Claude account
+ * and one chat. Invented values only (no real emails, paths or account ids).
+ */
+import type { Account, AgentEvent, Profile, Project, Session, SyncStatus } from '../../src/lib/api'
+
+// Recent, so the chat is listed rather than folded under Settled.
+const now = Date.now()
+
+export const account: Account = {
+  id: 'acc-1',
+  client: 'claude',
+  name: 'Work',
+  color: 'teal',
+  configDir: null,
+  createdAt: 1_765_000_000_000,
+  icon: null
+}
+
+export const project: Project = {
+  id: 'proj-1',
+  name: 'demo-app',
+  path: '/projects/demo-app',
+  createdAt: 1_765_000_000_000
+}
+
+export const session: Session = {
+  id: 'sess-1',
+  projectId: project.id,
+  accountId: account.id,
+  client: 'claude',
+  title: 'Fix the login bug',
+  model: null,
+  mode: 'chat',
+  worktreePath: null,
+  branch: null,
+  cliSessionId: null,
+  status: 'idle',
+  createdAt: now,
+  effort: null,
+  permissionMode: null,
+  originDevice: null,
+  handedTo: null,
+  parentSessionId: null,
+  lastActivityAt: now,
+  pinned: false,
+  unread: false,
+  archivedAt: null,
+  sectionId: null,
+  nestParentId: null,
+  keepAwake: false
+}
+
+/** A build without sync identifiers: no sign-in screen. */
+export const syncStatus: SyncStatus = {
+  configured: false,
+  signedIn: false,
+  email: null,
+  enabled: false,
+  deviceReady: false,
+  accountHasData: null,
+  syncUrl: null
+}
+
+export const profile: Profile = {
+  name: 'Test User',
+  alias: null,
+  email: null,
+  photo: null,
+  source: 'none',
+  needsSignInAgain: false
+}
+
+/** What the mocked adapter streams back for any message: one short turn. */
+export const reply: AgentEvent[] = [
+  { type: 'session_started', cli_session_id: 'cli-1', model: 'claude-sonnet', commands: [] },
+  { type: 'text_delta', text: 'Fixed: the token is now refreshed before it expires.' },
+  {
+    type: 'turn_end',
+    cost_usd: 0.01,
+    is_error: false,
+    duration_ms: 1200,
+    context_tokens: null,
+    context_window: null
+  }
+]

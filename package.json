@@ -12,7 +12,8 @@
     "lint": "oxlint && oxfmt --check . && bun run lint:strings",
     "format": "oxfmt --write .",
     "build:mobile": "vite build --config vite.mobile.config.ts",
-    "lint:strings": "ast-grep test --skip-snapshot-tests && ast-grep scan"
+    "lint:strings": "ast-grep test --skip-snapshot-tests && ast-grep scan",
+    "e2e": "tsc --noEmit -p e2e && playwright test"
   },
   "dependencies": {
     "@fontsource/instrument-sans": "^5.3.1",
@@ -45,6 +46,7 @@
   },
   "devDependencies": {
     "@ast-grep/cli": "^0.51.4",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/vite": "^4.3.5",
     "@tauri-apps/cli": "^2",
     "@testing-library/jest-dom": "^8.0.0",

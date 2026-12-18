@@ -37,3 +37,7 @@ worker/public/
 # Private planning and research (not published)
 docs/superpowers/
 docs/research/
+
+# Playwright output
+test-results/
+playwright-report/
