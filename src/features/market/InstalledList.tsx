@@ -5,7 +5,10 @@
  * open folder). Below, plugins from the user's other computers that aren't
  * here yet, each with Install. Every string is untrusted and rendered as text.
  */
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { VirtualizedList } from '../../components/ui/virtualized-list'
+import { cn } from '../../lib/cn'
 import { Switch } from '../../components/ui/switch'
 import type { MarketItem, SyncedPlugin } from '../../lib/api'
 import { ServiceLogo } from './ServiceLogo'
@@ -34,7 +37,10 @@ function Heading({ children }: { children: string }) {
 const textButton =
   'flex-none rounded-md px-2 py-1 text-[13px] text-muted-foreground hover:bg-default hover:text-foreground disabled:opacity-50'
 
-/** The grouped rows. */
+/** An item's key; module-level so the windowed list sees the same function every render. */
+const itemKey = (item: MarketItem) => item.id
+
+/** The grouped rows; given its scroller, a long group is windowed. */
 export function InstalledList({
   items,
   elsewhere,
@@ -42,9 +48,12 @@ export function InstalledList({
   onOpen,
   onToggle,
   onRemove,
-  onInstall
+  onInstall,
+  scrollElement = null
 }: {
   items: MarketItem[]
+  /** The scroller holding the list, for windowing long groups. */
+  scrollElement?: HTMLDivElement | null
   /** Plugins on the user's other computers that aren't installed here. */
   elsewhere: SyncedPlugin[]
   busy: boolean
@@ -54,63 +63,81 @@ export function InstalledList({
   onInstall: (plugin: SyncedPlugin) => void
 }) {
   const { t } = useTranslation()
+  // Each group's rows, memoized so the windowed list keeps them until the items change.
+  const grouped = useMemo(
+    () => GROUPS.map((g) => [g, items.filter((i) => groupOf(i) === g)] as const),
+    [items]
+  )
   return (
     <div>
-      {GROUPS.map((g) => {
-        const rows = items.filter((i) => groupOf(i) === g)
+      {grouped.map(([g, rows]) => {
         if (rows.length === 0) {
           return null
         }
         return (
           <section key={g}>
             <Heading>{t(`market.groups.${g}`)}</Heading>
-            <div className="flex flex-col divide-y divide-border">
-              {rows.map((item) => {
-                const removable = item.verbs.includes('uninstall') || item.verbs.includes('remove')
-                const toggles = item.verbs.includes('enable') || item.verbs.includes('disable')
-                return (
-                  <div key={item.id} className="flex items-center gap-3 py-[11px]">
-                    <ServiceLogo name={item.name} />
-                    <button
-                      type="button"
-                      onClick={() => onOpen(item)}
-                      className="min-w-0 flex-1 text-left"
+            <div className="flex flex-col">
+              <VirtualizedList
+                rows={rows}
+                getRowKey={itemKey}
+                scrollElement={scrollElement}
+                estimateRowHeightPx={60}
+                renderRow={(item) => {
+                  const removable =
+                    item.verbs.includes('uninstall') || item.verbs.includes('remove')
+                  const toggles = item.verbs.includes('enable') || item.verbs.includes('disable')
+                  return (
+                    // Its own rule above (not divide-y): a windowed row sits in a wrapper div.
+                    <div
+                      key={item.id}
+                      className={cn(
+                        'flex items-center gap-3 py-[11px]',
+                        item.id !== rows[0].id && 'border-t border-border'
+                      )}
                     >
-                      <span className="block truncate">{item.name}</span>
-                      <span className="block truncate text-[13px] text-muted-foreground">
-                        {[item.description, item.source].filter(Boolean).join(' · ')}
-                      </span>
-                    </button>
-                    {item.hooks && (
-                      <span
-                        data-testid="hooks-flag"
-                        title={t('market.hooksTip')}
-                        className="flex-none rounded-[5px] bg-caution/10 px-1.5 text-[11.5px] text-caution"
-                      >
-                        {t('market.hooks')}
-                      </span>
-                    )}
-                    {removable && (
+                      <ServiceLogo name={item.name} />
                       <button
                         type="button"
-                        disabled={busy}
-                        onClick={() => onRemove(item)}
-                        className={textButton}
+                        onClick={() => onOpen(item)}
+                        className="min-w-0 flex-1 text-left"
                       >
-                        {t('market.remove')}
+                        <span className="block truncate">{item.name}</span>
+                        <span className="block truncate text-[13px] text-muted-foreground">
+                          {[item.description, item.source].filter(Boolean).join(' · ')}
+                        </span>
                       </button>
-                    )}
-                    {toggles && (
-                      <Switch
-                        aria-label={t('market.enabledLabel', { name: item.name })}
-                        checked={item.enabled !== false}
-                        disabled={busy}
-                        onCheckedChange={() => onToggle(item)}
-                      />
-                    )}
-                  </div>
-                )
-              })}
+                      {item.hooks && (
+                        <span
+                          data-testid="hooks-flag"
+                          title={t('market.hooksTip')}
+                          className="flex-none rounded-[5px] bg-caution/10 px-1.5 text-[11.5px] text-caution"
+                        >
+                          {t('market.hooks')}
+                        </span>
+                      )}
+                      {removable && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => onRemove(item)}
+                          className={textButton}
+                        >
+                          {t('market.remove')}
+                        </button>
+                      )}
+                      {toggles && (
+                        <Switch
+                          aria-label={t('market.enabledLabel', { name: item.name })}
+                          checked={item.enabled !== false}
+                          disabled={busy}
+                          onCheckedChange={() => onToggle(item)}
+                        />
+                      )}
+                    </div>
+                  )
+                }}
+              />
             </div>
           </section>
         )

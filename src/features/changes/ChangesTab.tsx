@@ -68,6 +68,8 @@ function Changes({ target }: { target: GitTarget }) {
   )
   const [message, setMessage] = useState('')
   const [pending, setPending] = useState<string | null>(null)
+  // The scroller as state: the windowed file list needs it once it is attached.
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
 
   useEffect(() => void refreshGit(target), [key]) // oxlint-disable-line react-hooks/exhaustive-deps
 
@@ -119,7 +121,7 @@ function Changes({ target }: { target: GitTarget }) {
           .join(' · ')
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+    <div ref={setScroller} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <div className="flex items-center gap-1.5 px-3.5 py-1 font-mono text-[13px] text-muted-foreground">
         <BranchIcon />
         <span className="truncate">{st.branch ?? t('changes.detached')}</span>
@@ -220,6 +222,7 @@ function Changes({ target }: { target: GitTarget }) {
       {st.files.length > 0 ? (
         <ChangedFiles
           files={st.files}
+          scrollElement={scroller}
           onOpen={(path) =>
             // A conflicted file opens the Review screen's conflict view; the rest preview here.
             st.files.some((f) => f.path === path && f.code === 'U')

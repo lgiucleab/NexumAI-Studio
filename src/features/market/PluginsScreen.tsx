@@ -7,7 +7,7 @@
  * and a provider with no account.
  */
 import { toastError } from '../../lib/toast'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PlusIcon } from '../../components/icons'
 import { TriangleAlertIcon } from 'lucide-react'
@@ -84,6 +84,8 @@ export function PluginsScreen() {
   const accounts = allAccounts.filter((a) => a.client === m.client)
   const accountId = m.accountByClient[m.client]
   const [adding, setAdding] = useState(false)
+  // The scroller as state: the windowed installed list needs it once it is attached.
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
   // The provider whose "Add from a source" box is open; switching provider closes it.
   const [sourceFor, setSourceFor] = useState<api.ClientKind | null>(null)
   const [signIn, setSignIn] = useState<Account | null>(null)
@@ -116,7 +118,8 @@ export function PluginsScreen() {
     }
   }, [loadMarketplaces, fromSource, withMarketplaces, accountId])
 
-  const items = (m.page?.items ?? []).filter((i) => i.installed)
+  // Memoized: the windowed list keeps the same rows until the page changes.
+  const items = useMemo(() => (m.page?.items ?? []).filter((i) => i.installed), [m.page])
   const here = new Set(items.map((i) => syncKey(m.client, i)))
   const elsewhere = sync.synced.filter((p) => !here.has(p.itemId))
 
@@ -157,7 +160,7 @@ export function PluginsScreen() {
         <ProviderTabs value={m.client} onChange={setClient} />
       </header>
       <div className="flex min-h-0 flex-1">
-        <div className="min-w-0 flex-1 overflow-y-auto px-6 pb-6">
+        <div ref={setScroller} className="min-w-0 flex-1 overflow-y-auto px-6 pb-6">
           {!hasAccount ? (
             <div className="mt-6 flex items-center gap-3 rounded-[10px] border border-input bg-surface px-4 py-3 text-[13.5px] text-muted-foreground">
               {t('market.noAccounts', { client: clientName })}
@@ -248,6 +251,7 @@ export function PluginsScreen() {
                 onToggle={toggle}
                 onRemove={(item) => void remove(item)}
                 onInstall={(p) => void m.select(p.itemId)}
+                scrollElement={scroller}
               />
               {current && m.page && (
                 <ConnectorCatalog

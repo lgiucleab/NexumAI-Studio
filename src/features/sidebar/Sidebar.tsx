@@ -38,6 +38,7 @@ import { SessionRow } from './SessionRow'
 import { ChatMenu, SectionHeading } from './ChatMenu'
 import { arrange, type Entry } from './arrange'
 import { CommandRow, TerminalRow } from './TermRow'
+import { VirtualizedList } from '../../components/ui/virtualized-list'
 
 /** What a ⌘n shortcut opens. */
 type Target =
@@ -208,6 +209,38 @@ const entryRow = (r: Entry, sideCount: Map<string, number>) => (
 )
 
 /** The sidebar column. */
+/** A session row's key; module-level so the windowed list sees the same function every render. */
+const entryKey = (r: Entry) => r.session.id
+
+/**
+ * A run of session rows. Long runs are windowed against the sidebar's one scroller (several
+ * lists can share it; each measures its own offset in it).
+ */
+function SessionRows(props: {
+  rows: Entry[]
+  scroller: HTMLDivElement | null
+  sideCount: Map<string, number>
+  shortcut: (id: string) => number | null
+}) {
+  return (
+    <VirtualizedList
+      rows={props.rows}
+      getRowKey={entryKey}
+      scrollElement={props.scroller}
+      estimateRowHeightPx={52}
+      renderRow={(r) => (
+        <Row
+          key={r.session.id}
+          session={r.session}
+          depth={r.depth}
+          shortcut={props.shortcut(r.session.id)}
+          sideChats={props.sideCount.get(r.session.id)}
+        />
+      )}
+    />
+  )
+}
+
 export function Sidebar() {
   const { t } = useTranslation()
   const projects = useApp((s) => s.projects)
@@ -226,6 +259,8 @@ export function Sidebar() {
   const open = useApp((s) => s.open)
   const addProject = useApp((s) => s.addProject)
   const [query, setQuery] = useState('')
+  // The scroller as state: the windowed session lists need it once it is attached.
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
   const search = useRef<HTMLInputElement>(null)
   // At phone width the sidebar is the drawer, which is never collapsed.
   const phone = useBreakpoint() === 'phone'
@@ -380,7 +415,7 @@ export function Sidebar() {
           </Tip>
         </div>
         {/* Unselectable: a right-click would otherwise select the word under it. */}
-        <div className="min-h-0 flex-1 overflow-y-auto pb-2 select-none">
+        <div ref={setScroller} className="min-h-0 flex-1 overflow-y-auto pb-2 select-none">
           {shown.map(
             ({
               project,
@@ -401,28 +436,22 @@ export function Sidebar() {
                 {project.path && !query.trim() && (
                   <ProjectTeams projectId={project.id} onNew={() => setTeaming(project.id)} />
                 )}
-                {rows.map((r) => (
-                  <Row
-                    key={r.session.id}
-                    session={r.session}
-                    depth={r.depth}
-                    shortcut={shortcut('session', r.session.id)}
-                    sideChats={sideCount.get(r.session.id)}
-                  />
-                ))}
+                <SessionRows
+                  rows={rows}
+                  scroller={scroller}
+                  sideCount={sideCount}
+                  shortcut={(id) => shortcut('session', id)}
+                />
                 <SettledFold rows={settled.map((r) => entryRow(r, sideCount))} />
                 {groups.map(({ section, rows: inSection }) => (
                   <div key={section.id}>
                     <SectionHeading section={section} />
-                    {inSection.map((r) => (
-                      <Row
-                        key={r.session.id}
-                        session={r.session}
-                        depth={r.depth}
-                        shortcut={shortcut('session', r.session.id)}
-                        sideChats={sideCount.get(r.session.id)}
-                      />
-                    ))}
+                    <SessionRows
+                      rows={inSection}
+                      scroller={scroller}
+                      sideCount={sideCount}
+                      shortcut={(id) => shortcut('session', id)}
+                    />
                   </div>
                 ))}
                 <SettledFold

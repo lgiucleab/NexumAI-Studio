@@ -4,6 +4,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import '../../i18n'
 import en from '../../i18n/en.json'
 import type { Session } from '../../lib/api'
+import { mockLayout } from '../../test/layout'
 
 const calls: Record<string, unknown[][]> = {}
 let files: string[] | null = []
@@ -101,4 +102,13 @@ test('@ with no chat composer showing says so', async () => {
   render(<FilesTab />)
   fireEvent.click(await screen.findByRole('button', { name: `${en.changes.mention} README.md` }))
   expect(screen.getByText(en.changes.noComposer)).toBeInTheDocument()
+})
+
+test('a folder of 5,000 files mounts only a window of rows', async () => {
+  mockLayout()
+  files = Array.from({ length: 5000 }, (_, i) => `f${i}.ts`)
+  render(<FilesTab />)
+  await screen.findByText('f0.ts')
+  const rows = screen.getAllByText(/^f\d+\.ts$/).length
+  expect(rows).toBeLessThan(100)
 })
