@@ -52,7 +52,9 @@
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
     "@vitejs/plugin-react": "^6.0.2",
+    "browserslist": "^4.29.6",
     "happy-dom": "^21.0.4",
+    "lightningcss": "1.33.0",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
     "tailwindcss": "^4.3.5",
@@ -60,6 +62,10 @@
     "vite": "^8.0.16",
     "vitest": "^5.1.2"
   },
+  "browserslist": [
+    "safari >= 16",
+    "edge >= 109"
+  ],
   "trustedDependencies": [
     "@ast-grep/cli"
   ]
