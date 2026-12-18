@@ -1346,5 +1346,12 @@
     "footnote": "Pagos con Stripe, revendedor de NexumAI. Los datos de tu tarjeta nunca llegan a NexumAI Studio.",
     "signInFirst": "Primero inicia sesión en tu cuenta de NexumAI (Ajustes → Sincronización y dispositivos).",
     "joined": "{{a}} · {{b}}"
+  },
+  "ui": {
+    "command": {
+      "title": "Paleta de comandos",
+      "description": "Busca un comando para ejecutarlo.",
+      "suggestions": "Sugerencias"
+    }
   }
 }

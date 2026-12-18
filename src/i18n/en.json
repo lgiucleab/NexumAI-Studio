@@ -1346,5 +1346,12 @@
     "footnote": "Payments by Stripe, NexumAI's reseller. Card details never reach NexumAI Studio.",
     "signInFirst": "Sign in to your NexumAI account first (Settings → Sync and devices).",
     "joined": "{{a}} · {{b}}"
+  },
+  "ui": {
+    "command": {
+      "title": "Command palette",
+      "description": "Search for a command to run.",
+      "suggestions": "Suggestions"
+    }
   }
 }
