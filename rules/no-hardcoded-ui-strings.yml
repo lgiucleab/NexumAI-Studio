@@ -8,6 +8,9 @@ message: User-visible text must come from t() (rule 5).
 note: Add the text to src/i18n/en.json and src/i18n/es.json and render t("key").
 files:
   - src/**/*.tsx
+# Tests render made-up text on purpose; only shipped UI must be translated.
+ignores:
+  - src/**/*.test.tsx
 utils:
   # A {…} that is a child of an element or fragment (tree-sitter parses <></> as a
   # jsx_element); in an attribute (className={`…`}) it is not text.
