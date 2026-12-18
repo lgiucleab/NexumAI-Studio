@@ -69,7 +69,7 @@ export function ChatHeader({
       <nav aria-label={t('chat.breadcrumbs')} className="min-w-0">
         <ol className="flex min-w-0 items-center gap-1.5">
           {projectName ? (
-            <li className="flex max-w-[30%] min-w-0 items-center gap-1.5">
+            <li className="flex max-w-48 min-w-0 shrink-[2] items-center gap-1.5">
               <span className="block truncate text-muted-foreground">{projectName}</span>
               <ChevronRight aria-hidden className="size-3 flex-none text-muted-foreground" />
             </li>
