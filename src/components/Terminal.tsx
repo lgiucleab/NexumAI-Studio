@@ -7,10 +7,12 @@ import { Channel } from '@tauri-apps/api/core'
 import { FitAddon } from '@xterm/addon-fit'
 import { Terminal as XTerm } from '@xterm/xterm'
 import '@xterm/xterm/css/xterm.css'
+import './terminal.css'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ptyKill, ptyOpenShell, ptyResize, ptyWrite, type PtyMessage } from '../lib/api'
 import { base64ToBytes } from '../lib/base64'
+import { setupTerminal } from '../lib/terminal/setup'
 import { currentTheme, onThemeChange, xtermTheme } from '../lib/theme'
 
 /** Starts a program in a PTY sized `cols`×`rows`; returns its id. */
@@ -20,7 +22,9 @@ export type OpenPty = (cols: number, rows: number, onOutput: Channel<PtyMessage>
 export const XTERM_OPTIONS: ConstructorParameters<typeof XTerm>[0] = {
   fontFamily: 'JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
   fontSize: 13,
-  cursorBlink: true
+  cursorBlink: true,
+  // Unicode 11 widths (term.unicode) are a proposed API in xterm.js.
+  allowProposedApi: true
 }
 
 /** A new xterm.js terminal in Nexum's style that follows theme changes until disposed. */
@@ -67,6 +71,7 @@ export function Terminal({
     term.loadAddon(fit)
     term.open(host.current!)
     fit.fit()
+    void setupTerminal(term).catch((err) => console.warn('[terminal] addons failed to load:', err))
 
     // React StrictMode mounts effects twice in development; `disposed` stops
     // a PTY that finishes opening after its pane was already torn down.

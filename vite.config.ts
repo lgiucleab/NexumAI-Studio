@@ -13,7 +13,17 @@ import { browserslistToTargets, Features } from 'lightningcss'
 const host = process.env.TAURI_DEV_HOST
 
 export default defineConfig({
-  resolve: { alias: { '@': resolve(import.meta.dirname, 'src') } },
+  resolve: {
+    alias: {
+      '@': resolve(import.meta.dirname, 'src'),
+      // The ligatures addon's ES module imports node:diagnostics_channel, which a webview lacks;
+      // its browser build doesn't (as Orca pins it).
+      '@xterm/addon-ligatures': resolve(
+        import.meta.dirname,
+        'node_modules/@xterm/addon-ligatures/lib/addon-ligatures.js'
+      )
+    }
+  },
   plugins: [react(), tailwindcss()],
   // Keep Rust compiler errors visible in the terminal.
   clearScreen: false,

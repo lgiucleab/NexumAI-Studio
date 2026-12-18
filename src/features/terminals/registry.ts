@@ -6,6 +6,7 @@
  */
 import { Channel } from '@tauri-apps/api/core'
 import type { FitAddon } from '@xterm/addon-fit'
+import type { TerminalAddons } from '../../lib/terminal/setup'
 import type { Terminal as XTerm } from '@xterm/xterm'
 import '@xterm/xterm/css/xterm.css'
 import i18n from '../../i18n'
@@ -26,6 +27,8 @@ type Entry = {
   /** Set by `kill`: a PTY that finishes opening afterwards is killed at once. */
   killed: boolean
   observer: ResizeObserver | null
+  /** Search and serialize, once `setupTerminal` has loaded them. */
+  addons: TerminalAddons | null
 }
 
 const entries = new Map<string, Entry>()
@@ -87,9 +90,10 @@ export const terminals = {
   async start(key: string, open: Opener): Promise<void> {
     // xterm.js loads with the first terminal, not at startup. Awaited before
     // the check below, so two starts of one key still see each other.
-    const [{ newXTerm }, { FitAddon }] = await Promise.all([
+    const [{ newXTerm }, { FitAddon }, { setupTerminal }] = await Promise.all([
       import('../../components/Terminal'),
-      import('@xterm/addon-fit')
+      import('@xterm/addon-fit'),
+      import('../../lib/terminal/setup')
     ])
     const old = entries.get(key)
     if (old?.running) {
@@ -107,8 +111,22 @@ export const terminals = {
     park().appendChild(host)
     term.open(host)
     fit.fit()
-    const e: Entry = { term, fit, host, id: null, running: true, killed: false, observer: null }
+    const e: Entry = {
+      term,
+      fit,
+      host,
+      id: null,
+      running: true,
+      killed: false,
+      observer: null,
+      addons: null
+    }
     entries.set(key, e)
+    // The extras load in the background; the shell starts without waiting for them.
+    void setupTerminal(term).then(
+      (addons) => (e.addons = addons),
+      (err) => console.warn('[terminal] addons failed to load:', err)
+    )
     term.onData((data) => e.id && void ptyWrite(e.id, data))
     const pane = waiting.get(key)
     if (pane) {

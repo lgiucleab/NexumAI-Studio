@@ -27,6 +27,8 @@ vi.mock('@xterm/addon-fit', () => ({
   }
 }))
 vi.mock('@xterm/xterm/css/xterm.css', () => ({}))
+// The addons need a real xterm; their own tests cover them.
+vi.mock('../../lib/terminal/setup', () => ({ setupTerminal: async () => null }))
 vi.mock('@tauri-apps/api/core', () => ({
   Channel: class {
     onmessage: (m: PtyMessage) => void = () => {}

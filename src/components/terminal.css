@@ -1,0 +1,48 @@
+/*
+ * xterm.js overrides for every Nexum terminal (spec step 2.8). The pane chrome in Orca's
+ * assets/terminal.css comes with the tab model (audit #11).
+ * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
+ */
+
+.xterm {
+  height: 100%;
+  width: 100%;
+}
+
+/* xterm 6 draws its own DOM scrollbar; hide the unused native one so Linux classic scrollbars
+   can't take a wider gutter. */
+.xterm .xterm-viewport {
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.xterm .xterm-viewport::-webkit-scrollbar {
+  display: none;
+}
+
+/* xterm.css paints the viewport black, which leaks 1px lines on light terminals at fractional
+   positions; the themed background shows through instead. */
+.xterm:not(.allow-transparency) .xterm-viewport {
+  background-color: transparent;
+}
+
+/* Under forced colors the theme already paints OS colors; opting out keeps the DOM renderer's
+   ANSI colors and cursor, like the WebGL canvas the browser can't recolor. */
+.xterm .xterm-screen {
+  forced-color-adjust: none;
+}
+
+/* Round scrollbar thumbs; xterm's square default has no option. */
+.xterm .xterm-scrollable-element > .xterm-scrollbar > .xterm-slider {
+  border-radius: 4px;
+}
+
+/* xterm's left:auto lets the IME candidate window drift away from the cursor. */
+.xterm .xterm-helpers {
+  left: 0;
+}
+
+/* The webview can still paint the hidden helper textarea's native caret during redraws. */
+.xterm .xterm-helper-textarea {
+  caret-color: transparent;
+}
