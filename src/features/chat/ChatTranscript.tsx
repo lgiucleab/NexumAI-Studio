@@ -3,10 +3,12 @@
  * at the bottom, and stays put when they have scrolled up to read. A message
  * sent here rises into place and the chat glides so it sits near the top,
  * with room below for the reply to grow into (no jumps while it streams).
- * A side chat's answers can carry "Send to main chat".
+ * A side chat's answers can carry "Send to main chat". Long chats are windowed: only the rows
+ * near the viewport are in the DOM.
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { VirtualizedList } from '../../components/ui/virtualized-list'
 import type { ClientKind, PermissionDecision } from '../../lib/api'
 import { cn } from '../../lib/cn'
 import { SentChips } from './Attachments'
@@ -20,10 +22,15 @@ import { WorkedFold } from './WorkedFold'
 
 /** How close to the bottom (px) still counts as "following". */
 const STICK_PX = 40
-/** The list's top and bottom padding (px), kept in step with `py-[18px]`. */
+/** The list's top and bottom padding (px): `pt-[18px]`, and `pb-[6px]` plus the last row's 12px gap. */
 const PAD = 18
 /** How long the glide to a sent message takes (ms); scroll events in it are not the user's. */
 const GLIDE_MS = 450
+/** A chat row's height (px) before it is measured; most rows are a paragraph or two. */
+const ROW_ESTIMATE = 120
+
+/** A row's key; module-level so the windowed list sees the same function every render. */
+const itemKey = (item: Item) => item.key
 
 /** Props: the items to show and what a permission answer calls. */
 type Props = {
@@ -135,6 +142,12 @@ export function ChatTranscript({
 }: Props) {
   const { t } = useTranslation()
   const box = useRef<HTMLDivElement>(null)
+  // The scroller as state too: the windowed list needs it once it is attached.
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
+  const attach = useCallback((el: HTMLDivElement | null) => {
+    box.current = el
+    setScroller(el)
+  }, [])
   const content = useRef<HTMLDivElement>(null)
   const spacer = useRef<HTMLDivElement>(null)
   const following = useRef(true)
@@ -167,7 +180,11 @@ export function ChatTranscript({
     }
     const pin = pinned ? el.querySelector<HTMLElement>(`[data-key="${pinned}"]`) : null
     if (spacer.current) {
-      const used = pin && content.current ? content.current.offsetHeight - pin.offsetTop : 0
+      // Rects, not offsets: a windowed row is placed by a transform, which offsetTop ignores.
+      const used =
+        pin && content.current
+          ? content.current.getBoundingClientRect().bottom - pin.getBoundingClientRect().top
+          : 0
       spacer.current.style.height = pin
         ? `${Math.max(0, el.clientHeight - 2 * PAD - used)}px`
         : '0px'
@@ -207,44 +224,69 @@ export function ChatTranscript({
 
   // A jump (from a search hit): the item holding that event is the last one
   // starting at or before it, since consecutive replies merge into one item.
+  // Its key goes to the windowed list, which mounts that row even far outside the window.
+  const [jumpKey, setJumpKey] = useState<string | undefined>()
   useLayoutEffect(() => {
     if (jumpTo === undefined) {
       return
     }
-    const before = items.filter((i) => Number(i.key) <= jumpTo)
-    const target = before.at(-1)
+    const target = items.findLast((i) => Number(i.key) <= jumpTo)
     // No such item yet: the history is still loading.
     if (!target) {
       return
     }
     following.current = false
-    const el = box.current?.querySelector<HTMLElement>(`[data-key="${target.key}"]`)
-    el?.scrollIntoView({ block: 'center' })
-    // Marked on the element itself (not React state), and unmarked after a moment.
-    el?.setAttribute('data-jumped', '')
-    setTimeout(() => el?.removeAttribute('data-jumped'), 2000)
-    onJumped?.()
-  }, [items, jumpTo, onJumped])
+    setJumpKey(target.key)
+  }, [items, jumpTo])
+
+  // The target row's ref: it runs when the windowed list mounts that row (perhaps a render or
+  // two later, inside the list), then centres it and marks it on the element for a moment.
+  const jumped = useRef<string | undefined>(undefined)
+  const unmark = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const landJump = useCallback(
+    (el: HTMLDivElement | null) => {
+      if (!el || !jumpKey || jumped.current === jumpKey) {
+        return
+      }
+      jumped.current = jumpKey
+      el.scrollIntoView({ block: 'center' })
+      el.setAttribute('data-jumped', '')
+      onJumped?.()
+      unmark.current = setTimeout(() => {
+        el.removeAttribute('data-jumped')
+        jumped.current = undefined
+        setJumpKey(undefined)
+      }, 2000)
+    },
+    [jumpKey, onJumped]
+  )
+  useEffect(() => () => clearTimeout(unmark.current), [])
 
   // While a reply runs: the last answer after the last message is live, and the
   // changed-files cards wait until all work (background follow-ups too) is done.
-  let lastUser = -1
-  let lastText = -1
-  items.forEach((i, n) => {
-    if (i.kind === 'user') {
-      lastUser = n
+  // Memoized: the windowed list needs the same rows array until the items change.
+  const { shown, liveKey } = useMemo(() => {
+    let lastUser = -1
+    let lastText = -1
+    items.forEach((i, n) => {
+      if (i.kind === 'user') {
+        lastUser = n
+      }
+      if (running && i.kind === 'text') {
+        lastText = n
+      }
+    })
+    return {
+      shown: items.filter((i, n) => !(running && i.kind === 'changes' && n > lastUser)),
+      liveKey: lastText > lastUser ? items[lastText].key : undefined
     }
-    if (running && i.kind === 'text') {
-      lastText = n
-    }
-  })
-  const shown = items.filter((i, n) => !(running && i.kind === 'changes' && n > lastUser))
+  }, [items, running])
   const tail = items.at(-1)
   const thinking = running && (!tail || tail.kind === 'user')
 
   return (
     <div
-      ref={box}
+      ref={attach}
       onScroll={(e) => {
         if (Date.now() < gliding.current) {
           return
@@ -253,30 +295,40 @@ export function ChatTranscript({
         following.current = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_PX
       }}
       className={cn(
-        'relative flex min-h-0 flex-1 flex-col overflow-y-auto py-[18px]',
+        // 6px below: each row carries its own 12px gap underneath (a windowed row can't share a gap).
+        'relative flex min-h-0 flex-1 flex-col overflow-y-auto pt-[18px] pb-[6px]',
         compact ? 'px-3.5' : 'px-[22px]'
       )}
     >
-      <div ref={content} className="relative flex flex-col gap-3">
-        {shown.map((item) => (
-          <div
-            key={item.key}
-            data-key={item.key}
-            // Capped and centred so a full-screen chat reads like a column, not a wall.
-            className="mx-auto flex w-full max-w-[760px] flex-col rounded-xl transition-shadow data-jumped:ring-2 data-jumped:ring-primary/60"
-          >
-            <Entry
-              item={item}
-              client={client}
-              onAnswer={onAnswer}
-              onOpenDiff={onOpenDiff}
-              onSendText={onSendText}
-              onUndo={onUndo}
-              live={items.indexOf(item) === lastText && lastText > lastUser}
-              rise={item.key === risen}
-            />
-          </div>
-        ))}
+      <div ref={content} className="relative flex flex-col">
+        <VirtualizedList
+          rows={shown}
+          getRowKey={itemKey}
+          scrollElement={scroller}
+          estimateRowHeightPx={ROW_ESTIMATE}
+          activeRowKey={jumpKey}
+          revealActiveRowOnKeyChangeOnly
+          renderRow={(item) => (
+            <div
+              key={item.key}
+              ref={item.key === jumpKey ? landJump : undefined}
+              data-key={item.key}
+              // Capped and centred so a full-screen chat reads like a column, not a wall.
+              className="mx-auto mb-3 flex w-full max-w-[760px] flex-col rounded-xl transition-shadow data-jumped:ring-2 data-jumped:ring-primary/60"
+            >
+              <Entry
+                item={item}
+                client={client}
+                onAnswer={onAnswer}
+                onOpenDiff={onOpenDiff}
+                onSendText={onSendText}
+                onUndo={onUndo}
+                live={item.key === liveKey}
+                rise={item.key === risen}
+              />
+            </div>
+          )}
+        />
         {thinking && (
           <div className="mx-auto w-full max-w-[760px]">
             <span className="shimmer text-[14.5px]">{t('chat.thinking')}</span>

@@ -223,3 +223,92 @@ test('a message sent in view rises; a loaded history does not', () => {
   rerender(<ChatTranscript items={sent} client="claude" onAnswer={() => {}} />)
   expect(screen.getByText('three').parentElement).toHaveClass('animate-rise')
 })
+
+/** happy-dom has no layout: every element reports these sizes while `fn` runs. */
+function withLayout(fn: () => void) {
+  const height = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollHeight')
+  const client = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight')
+  const offset = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')
+  Object.defineProperty(HTMLElement.prototype, 'scrollHeight', {
+    configurable: true,
+    get: () => 100_000
+  })
+  Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+    configurable: true,
+    get: () => 600
+  })
+  // Each row 120 px tall, as the windowed list measures it.
+  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+    configurable: true,
+    get: () => 120
+  })
+  try {
+    fn()
+  } finally {
+    Object.defineProperty(
+      HTMLElement.prototype,
+      'scrollHeight',
+      height ?? { configurable: true, value: 0 }
+    )
+    Object.defineProperty(
+      HTMLElement.prototype,
+      'clientHeight',
+      client ?? { configurable: true, value: 0 }
+    )
+    Object.defineProperty(
+      HTMLElement.prototype,
+      'offsetHeight',
+      offset ?? { configurable: true, value: 0 }
+    )
+  }
+}
+
+/** 5,000 messages: alternating questions and answers. */
+const longChat = (n = 5000) =>
+  buildTranscript(
+    Array.from({ length: n }, (_, i): AgentEvent =>
+      i % 2 === 0
+        ? { type: 'user_message', text: `question ${i}` }
+        : { type: 'text_delta', text: `answer ${i}` }
+    ).map((event, at) => ({ event, at }))
+  )
+
+test('a 5,000-message transcript keeps only a window of rows in the DOM', () => {
+  withLayout(() => {
+    const { container } = render(
+      <ChatTranscript items={longChat()} client="claude" onAnswer={() => {}} />
+    )
+    const rows = container.querySelectorAll('[data-key]').length
+    expect(rows).toBeGreaterThan(0)
+    expect(rows).toBeLessThan(100)
+  })
+})
+
+test('streaming into a long transcript keeps it at the bottom', () => {
+  withLayout(() => {
+    const first = longChat()
+    const { container, rerender } = render(
+      <ChatTranscript items={first} client="claude" onAnswer={() => {}} running />
+    )
+    const box = container.firstElementChild as HTMLElement
+    box.scrollTop = 0
+    rerender(<ChatTranscript items={longChat(5001)} client="claude" onAnswer={() => {}} running />)
+    expect(box.scrollTop).toBe(100_000)
+  })
+})
+
+test('a jump to a message far above the window mounts and marks it', () => {
+  withLayout(() => {
+    Element.prototype.scrollIntoView = () => {}
+    render(
+      <ChatTranscript
+        items={longChat()}
+        client="claude"
+        onAnswer={() => {}}
+        jumpTo={10}
+        onJumped={() => {}}
+      />
+    )
+    expect(screen.getByText('question 10').closest('[data-jumped]')).not.toBeNull()
+  })
+})

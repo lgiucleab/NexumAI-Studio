@@ -17,6 +17,8 @@ declare global {
     __ipc: { cmd: string; args?: InvokeArgs }[]
     /** Commands whose next call fails with this backend error (set by the tests). */
     __fail: Record<string, { code: string; message: string }>
+    /** How many stored messages the fixture chat has (set by a test before the app loads). */
+    __historyLength?: number
     __TAURI_INTERNALS__: { runCallback: (id: number, data: unknown) => void }
   }
 }
@@ -42,6 +44,17 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   sessions_list: () => [session],
   sync_status: () => syncStatus,
   profile_get: () => profile,
+  // Alternating questions and answers, for tests of a long chat.
+  sessions_messages: () =>
+    Array.from({ length: window.__historyLength ?? 0 }, (_, seq) => ({
+      seq,
+      role: seq % 2 === 0 ? 'user' : 'assistant',
+      event:
+        seq % 2 === 0
+          ? { type: 'user_message', text: `Question ${seq}` }
+          : { type: 'text_delta', text: `Answer ${seq}` },
+      createdAt: seq
+    })),
   sessions_send: (args) => {
     stream(args.onEvent as ChannelArg, reply)
     return null
