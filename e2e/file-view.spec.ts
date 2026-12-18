@@ -90,7 +90,7 @@ test('a Markdown file opens formatted: math, coloured code, project images, link
   await page.getByText('README.md').click()
   const doc = page.locator('.rich-markdown-editor')
   await expect(doc.getByRole('heading', { name: 'demo-app' })).toBeVisible()
-  await expect(page.getByRole('radio', { name: en.changes.preview })).toHaveAttribute(
+  await expect(page.getByRole('radio', { name: en.changes.richEditor })).toHaveAttribute(
     'aria-checked',
     'true'
   )
@@ -117,6 +117,34 @@ test('a Markdown file opens formatted: math, coloured code, project images, link
   // Source shows the same file in Monaco.
   await page.getByRole('radio', { name: en.changes.source }).click()
   await expect(page.locator('.monaco-editor .view-lines')).toContainText('# demo-app')
+  // Open Markdown Preview: its own tab, drawn by react-markdown with Orca's preview CSS.
+  await page.getByRole('button', { name: en.changes.openMarkdownPreview }).click()
+  const preview = page.locator('.markdown-preview')
+  await expect(preview.getByRole('heading', { name: 'demo-app' })).toBeVisible()
+  // The new tab scrolls into view when the strip overflows: its start shows in the strip.
+  const newTab = page.getByRole('tab', {
+    name: en.changes.previewOf.replace('{{name}}', 'README.md')
+  })
+  await expect
+    .poll(() =>
+      newTab.evaluate((t) => {
+        const strip = t.closest('[role="tablist"]')!.getBoundingClientRect()
+        const left = t.getBoundingClientRect().left
+        return left >= strip.left && left < strip.right
+      })
+    )
+    .toBe(true)
+  await expect(preview.locator('.katex')).toBeVisible()
+  await expect(preview.locator('table')).toContainText('Runs the app')
+  await expect(preview.locator('img[alt="logo"]')).toHaveAttribute('src', /^blob:/)
+  await expect(preview.locator('img[alt="remote"]')).toHaveCount(0)
+  // The Contents panel lists the headings.
+  await page.getByRole('button', { name: en.changes.tableOfContents }).click()
+  await expect(
+    page.getByRole('navigation', { name: en.changes.tableOfContents }).getByRole('button', {
+      name: 'demo-app'
+    })
+  ).toBeVisible()
   expect(external).toEqual([])
   expect(errors).toEqual([])
 })

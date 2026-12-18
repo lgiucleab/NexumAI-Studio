@@ -17,7 +17,8 @@ export type PanelTab =
       kind: 'menu' | 'changes' | 'files' | 'terminal' | 'agent' | 'sidechat' | 'tasks'
     }
   | { id: string; kind: 'browser'; url: string | null; title?: string | null }
-  | { id: string; kind: 'preview'; target: GitTarget; path: string }
+  // `markdown`: the file drawn as a Markdown preview (Orca's "Open Markdown Preview").
+  | { id: string; kind: 'preview'; target: GitTarget; path: string; markdown?: boolean }
 
 /** A project's tabs, left to right, and which one shows. */
 export type ProjectTabs = { tabs: PanelTab[]; active: string }

@@ -318,7 +318,7 @@ export type Actions = {
     page: { url?: string; title?: string | null }
   ): void
   /** Shows `path` of `target` in its tab (opening the panel), over the chat, never instead of it. */
-  openPreview(target: GitTarget, path: string): void
+  openPreview(target: GitTarget, path: string, markdown?: boolean): void
   /** Starts a Terminal tab's shell in the target's folder (once; it keeps running). */
   startPanelShell(target: GitTarget, tabId: string): Promise<void>
   /** Opens the right panel on its Changes tab ("Open diff"). */
@@ -1984,15 +1984,25 @@ export const useApp = create<State & Actions>()((set, get) => {
       editTabs((p) => update(p, tabId, page), projectId, false)
     },
 
-    openPreview(target, path) {
+    openPreview(target, path, markdown = false) {
       const key = targetKey(target)
       const open = tabsOf(get(), get().activeProject).tabs.find(
-        (t) => t.kind === 'preview' && t.path === path && targetKey(t.target) === key
+        (t) =>
+          t.kind === 'preview' &&
+          t.path === path &&
+          targetKey(t.target) === key &&
+          !!t.markdown === markdown
       )
       editTabs((p) =>
         open
           ? { ...p, active: open.id }
-          : fill(p, { id: crypto.randomUUID(), kind: 'preview', target, path })
+          : fill(p, {
+              id: crypto.randomUUID(),
+              kind: 'preview',
+              target,
+              path,
+              ...(markdown && { markdown })
+            })
       )
     },
 

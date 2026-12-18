@@ -104,17 +104,30 @@ test("a file that can't be read says so and still offers the editor on that file
   expect(opened).toEqual([[target, 'cursor', 'src/a.ts']])
 })
 
-test('a Markdown file opens formatted, and the toggle switches to its source and back', async () => {
+test('a Markdown file opens in the Rich Editor, and the toggle switches to its source and back', async () => {
   read = async () => '# Title\n'
   render(<FilePreview target={target} path="docs/README.md" />)
   expect(await screen.findByTestId('markdown-view')).toHaveAttribute('data-path', 'docs/README.md')
-  const preview = screen.getByRole('radio', { name: en.changes.preview })
-  expect(preview).toHaveAttribute('aria-checked', 'true')
+  const rich = screen.getByRole('radio', { name: en.changes.richEditor })
+  expect(rich).toHaveAttribute('aria-checked', 'true')
   fireEvent.click(screen.getByRole('radio', { name: en.changes.source }))
   expect(await screen.findByTestId('code-editor')).toHaveTextContent('# Title')
   expect(screen.queryByTestId('markdown-view')).not.toBeInTheDocument()
-  fireEvent.click(screen.getByRole('radio', { name: en.changes.preview }))
+  fireEvent.click(screen.getByRole('radio', { name: en.changes.richEditor }))
   expect(await screen.findByTestId('markdown-view')).toBeInTheDocument()
+})
+
+test('Open Markdown Preview opens the file in a Markdown preview tab', async () => {
+  read = async () => '# Title\n'
+  render(<FilePreview target={target} path="docs/README.md" />)
+  await screen.findByTestId('markdown-view')
+  fireEvent.click(screen.getByRole('button', { name: en.changes.openMarkdownPreview }))
+  const p = useApp.getState().panelTabs.p1!
+  expect(p.tabs.find((t) => t.id === p.active)).toMatchObject({
+    kind: 'preview',
+    path: 'docs/README.md',
+    markdown: true
+  })
 })
 
 test('other files have no Source/Preview toggle', async () => {
@@ -122,4 +135,7 @@ test('other files have no Source/Preview toggle', async () => {
   render(<FilePreview target={target} path="src/a.ts" />)
   await screen.findByTestId('code-editor')
   expect(screen.queryByRole('radio', { name: en.changes.source })).not.toBeInTheDocument()
+  expect(
+    screen.queryByRole('button', { name: en.changes.openMarkdownPreview })
+  ).not.toBeInTheDocument()
 })

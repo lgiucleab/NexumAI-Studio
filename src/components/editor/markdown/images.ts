@@ -1,8 +1,9 @@
 /**
- * Where a Markdown image comes from, for the Markdown view (spec step 2.10): a path inside the
+ * Where a Markdown image comes from, for the Markdown views (Rich Editor and preview): a path inside the
  * project, read through the backend. Remote images are never fetched (privacy; the CSP blocks
  * them too) and show their alt text instead.
  */
+import { filesReadImage, type GitTarget } from '../../../lib/api'
 
 /**
  * The project-relative path of image `src` in the Markdown file at `filePath` (both `/`-separated
@@ -45,4 +46,29 @@ export function imageType(path: string): string {
     ico: 'image/x-icon'
   }
   return types[ext] ?? `image/${ext}`
+}
+
+/**
+ * An image of a Markdown file at `path` as a URL to draw: `data:` images as they are, project
+ * images read through the backend into a Blob URL (the caller revokes it), anything else null.
+ * Remote images are never fetched.
+ */
+export async function loadProjectImage(
+  target: GitTarget,
+  path: string,
+  src: string
+): Promise<string | null> {
+  if (src.startsWith('data:image/')) {
+    return src
+  }
+  const rel = imagePath(path, src)
+  if (!rel) {
+    return null
+  }
+  try {
+    const bytes = await filesReadImage(target, rel)
+    return URL.createObjectURL(new Blob([bytes], { type: imageType(rel) }))
+  } catch {
+    return null
+  }
 }

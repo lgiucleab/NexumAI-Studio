@@ -2,15 +2,17 @@
  * A file shown in a right panel tab, read-only and beside the chat (never in
  * its place): a header with the path and "Open in {editor}", then the
  * file's diff when git sees changes in it, else its text in a read-only code
- * editor (Monaco, loaded the first time a file opens). A Markdown file shows
- * formatted (Tiptap) with a Source/Preview toggle, as Orca's file header has.
+ * editor (Monaco, loaded the first time a file opens). A Markdown file opens in
+ * the Rich Editor (Tiptap) with Orca's Source/Rich Editor toggle, and "Open
+ * Markdown Preview" opens it in a preview tab (react-markdown, with Contents).
  */
-import { lazy, Suspense, useEffect, useState } from 'react'
-import { CodeIcon, EyeIcon } from 'lucide-react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { CodeIcon, EyeIcon, ListTreeIcon, PencilIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ToggleGroup, ToggleGroupItem } from '../../components/ui/toggle-group'
 import { Tip } from '../../components/ui/tooltip'
 import * as api from '../../lib/api'
+import { cn } from '../../lib/utils'
 import type { FileDiff, GitTarget } from '../../lib/api'
 import { targetKey, useApp } from '../../stores/app'
 import { DiffBlock } from '../chat/CodeBlock'
@@ -20,12 +22,14 @@ import { useEditor } from '../sidebar/OpenInEditor'
 const CodeEditor = lazy(() => import('../../components/editor/CodeEditor'))
 /** Tiptap and KaTeX load with the first Markdown file shown. */
 const MarkdownView = lazy(() => import('../../components/editor/MarkdownView'))
+/** react-markdown's preview loads with the first Markdown preview tab. */
+const MarkdownPreview = lazy(() => import('../../components/editor/MarkdownPreview'))
 
 /** Whether a path is a Markdown file (shown formatted by default). */
 const isMarkdown = (path: string) => /\.(md|markdown|mdx)$/i.test(path)
 
 /** How a Markdown file is shown. */
-type Mode = 'preview' | 'source'
+type Mode = 'rich' | 'source'
 
 /** What was read: a diff, the text, or null when the file can't be previewed. */
 type Body = { diff: string } | { text: string } | null
@@ -35,21 +39,24 @@ function unified(d: FileDiff): string {
   return d.hunks.flatMap((h) => [h.header, ...h.lines.map((l) => l.kind + l.text)]).join('\n')
 }
 
-/** Props: the folder and the file (a `/` path relative to it). */
-type Props = { target: GitTarget; path: string }
+/** Props: the folder, the file (a `/` path relative to it), and whether this is its Markdown preview tab. */
+type Props = { target: GitTarget; path: string; markdownPreview?: boolean }
 
 /** The preview of one file. */
-export function FilePreview({ target, path }: Props) {
+export function FilePreview({ target, path, markdownPreview = false }: Props) {
   const { t } = useTranslation()
   const key = targetKey(target)
   // Whether git sees changes in the file: then its diff is what's worth showing.
+  // A Markdown preview draws the file itself, changed or not.
   const changed = useApp((s) => {
     const st = s.git[key]
-    return !!st && st !== 'loading' && st.files.some((f) => f.path === path)
+    return !markdownPreview && !!st && st !== 'loading' && st.files.some((f) => f.path === path)
   })
+  const openPreview = useApp((s) => s.openPreview)
   const editor = useEditor()
   const [body, setBody] = useState<Body | undefined>(undefined)
-  const [mode, setMode] = useState<Mode>('preview')
+  const [mode, setMode] = useState<Mode>('rich')
+  const [contents, setContents] = useState(false)
   const markdown = isMarkdown(path) && !!body && 'text' in body
 
   useEffect(() => {
@@ -71,7 +78,26 @@ export function FilePreview({ target, path }: Props) {
         <span className="min-w-0 flex-1 truncate font-mono text-[13px]" title={path}>
           {path}
         </span>
-        {markdown && <ModeToggle mode={mode} onChange={setMode} />}
+        {markdown && markdownPreview && (
+          <IconButton
+            label={t('changes.tableOfContents')}
+            pressed={contents}
+            onClick={() => setContents(!contents)}
+          >
+            <ListTreeIcon className="size-3.5" />
+          </IconButton>
+        )}
+        {markdown && !markdownPreview && (
+          <>
+            <IconButton
+              label={t('changes.openMarkdownPreview')}
+              onClick={() => openPreview(target, path, true)}
+            >
+              <EyeIcon className="size-3.5" />
+            </IconButton>
+            <ModeToggle mode={mode} onChange={setMode} />
+          </>
+        )}
         {editor.current && (
           <button
             type="button"
@@ -86,7 +112,15 @@ export function FilePreview({ target, path }: Props) {
         // The editor scrolls itself and draws to the panel's edges.
         <div className="min-h-0 flex-1">
           <Suspense fallback={<Loading />}>
-            {markdown && mode === 'preview' ? (
+            {markdown && markdownPreview ? (
+              <MarkdownPreview
+                target={target}
+                path={path}
+                value={body.text}
+                contents={contents}
+                onCloseContents={() => setContents(false)}
+              />
+            ) : markdown && mode === 'rich' ? (
               <MarkdownView target={target} path={path} value={body.text} />
             ) : (
               <CodeEditor path={path} value={body.text} />
@@ -108,12 +142,42 @@ export function FilePreview({ target, path }: Props) {
   )
 }
 
-/** Orca's Source/Preview toggle: two icon buttons, the shown one pressed. */
+/** A header icon button with its name as a tooltip; `pressed` makes it a toggle. */
+function IconButton({
+  label,
+  pressed,
+  onClick,
+  children
+}: {
+  label: string
+  pressed?: boolean
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <Tip label={label}>
+      <button
+        type="button"
+        aria-label={label}
+        aria-pressed={pressed}
+        onClick={onClick}
+        className={cn(
+          'flex-none rounded p-1 text-muted-foreground transition-colors hover:bg-default hover:text-foreground',
+          pressed && 'bg-default text-foreground'
+        )}
+      >
+        {children}
+      </button>
+    </Tip>
+  )
+}
+
+/** Orca's Source/Rich Editor toggle: two icon buttons, the shown one pressed. */
 function ModeToggle({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => void }) {
   const { t } = useTranslation()
   const items: [Mode, string, typeof CodeIcon][] = [
     ['source', t('changes.source'), CodeIcon],
-    ['preview', t('changes.preview'), EyeIcon]
+    ['rich', t('changes.richEditor'), PencilIcon]
   ]
   return (
     <ToggleGroup

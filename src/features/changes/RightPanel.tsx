@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import {
   useEffect,
+  useRef,
   useState,
   useSyncExternalStore,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -251,9 +252,10 @@ export function RightPanel() {
           ) : tab.kind === 'preview' ? (
             // Keyed, so another file starts from "loading" instead of the last one's text.
             <FilePreview
-              key={`${targetKey(tab.target)}:${tab.path}`}
+              key={`${targetKey(tab.target)}:${tab.path}:${!!tab.markdown}`}
               target={tab.target}
               path={tab.path}
+              markdownPreview={tab.markdown}
             />
           ) : tab.kind === 'agent' ? (
             <AgentTab />
@@ -321,7 +323,13 @@ function useLabel(tab: PanelTab): { label: string; full: string } {
     return ok ? new URL(ok).host : null
   })
   if (tab.kind === 'preview') {
-    return { label: tab.path.split('/').pop() ?? tab.path, full: tab.path }
+    const name = tab.path.split('/').pop() ?? tab.path
+    return tab.markdown
+      ? {
+          label: t('changes.previewOf', { name }),
+          full: t('changes.previewOf', { name: tab.path })
+        }
+      : { label: name, full: tab.path }
   }
   if (tab.kind === 'menu') {
     return { label: t('changes.newTab'), full: t('changes.newTab') }
@@ -417,10 +425,18 @@ function TabRow() {
   const { tabs, active } = useApp((s) => tabsOf(s, s.activeProject))
   const openItem = useApp((s) => s.openPanelItem)
   const counts = useTargetCounts(useApp(useShallow(panelTarget)))
+  const strip = useRef<HTMLDivElement>(null)
+  // The shown tab stays in view when the strip overflows (a new one is added at the end).
+  useEffect(() => {
+    strip.current
+      ?.querySelector('[role="tab"][aria-selected="true"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [active, tabs.length])
   return (
     // 46px like the chat header; the right end leaves room for the fixed panel button.
     <div className="flex h-[46px] flex-none items-center gap-px border-b border-border pr-[calc(var(--wc)+2.75rem)] pl-1.5">
       <div
+        ref={strip}
         role="tablist"
         aria-label={t('changes.tabs')}
         className="flex min-w-0 items-center gap-px overflow-x-auto [scrollbar-width:none]"

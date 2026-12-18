@@ -535,8 +535,13 @@
     "sidechat": "Chat lateral",
     "tasks": "Tareas en segundo plano",
     "source": "Código",
-    "preview": "Vista previa",
-    "viewMode": "Vista de Markdown"
+    "viewMode": "Vista de Markdown",
+    "richEditor": "Editor enriquecido",
+    "openMarkdownPreview": "Abrir vista previa de Markdown",
+    "tableOfContents": "Índice",
+    "contents": "Contenido",
+    "previewOf": "Vista previa de {{name}}",
+    "noHeadings": "Sin encabezados"
   },
   "browser": {
     "address": "Dirección",

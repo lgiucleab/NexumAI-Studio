@@ -535,8 +535,13 @@
     "sidechat": "Side chat",
     "tasks": "Background tasks",
     "source": "Source",
-    "preview": "Preview",
-    "viewMode": "Markdown view"
+    "viewMode": "Markdown view",
+    "richEditor": "Rich Editor",
+    "openMarkdownPreview": "Open Markdown Preview",
+    "tableOfContents": "Table of Contents",
+    "contents": "Contents",
+    "previewOf": "Preview {{name}}",
+    "noHeadings": "No headings"
   },
   "browser": {
     "address": "Address",

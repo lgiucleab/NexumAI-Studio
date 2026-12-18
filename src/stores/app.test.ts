@@ -1296,6 +1296,19 @@ test('a file click opens a preview tab, and reuses it when that file is open', (
   expect(tabKinds()).toHaveLength(3)
 })
 
+test('a Markdown preview gets its own tab beside the file tab, and is reused', () => {
+  useApp.setState({ activeProject: 'p1' })
+  useApp.getState().openPreview({ sessionId: 's1' }, 'README.md')
+  useApp.getState().openPreview({ sessionId: 's1' }, 'README.md', true)
+  expect(activeTab()).toMatchObject({ kind: 'preview', path: 'README.md', markdown: true })
+  const md = activeTab()!.id
+  useApp.getState().openPreview({ sessionId: 's1' }, 'README.md')
+  expect(activeTab()!.id).not.toBe(md)
+  useApp.getState().openPreview({ sessionId: 's1' }, 'README.md', true)
+  expect(activeTab()!.id).toBe(md)
+  expect(tabKinds()).toEqual(['changes', 'preview', 'preview'])
+})
+
 test('a shortcut switches to an open tab of its kind, else opens one; a repeat closes the panel', () => {
   useApp.setState({ activeProject: 'p1', rightPanel: false })
   useApp.getState().panelShortcut('changes')
