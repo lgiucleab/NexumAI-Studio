@@ -96,11 +96,8 @@ test('switching the source clears the old table until the new one arrives', asyn
   const pending = new Promise<SharedStatus>((r) => (release = r))
   const api = await import('../../lib/api')
   vi.spyOn(api, 'sharedConfigStatus').mockReturnValueOnce(pending)
-  // The source picker is the only button that opens a list box.
-  const picker = screen
-    .getAllByRole('button')
-    .find((b) => b.getAttribute('aria-haspopup') === 'listbox')
-  await userEvent.click(picker!)
+  // The source picker is the only combobox.
+  await userEvent.click(screen.getByRole('combobox'))
   await userEvent.click(await screen.findByRole('option', { name: 'Personal' }))
   expect(screen.queryByText('differs')).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: /Copy to/ })).toBeDisabled()

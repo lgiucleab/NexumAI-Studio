@@ -1,24 +1,49 @@
 /**
- * Multi-line text primitive with HeroUI v3's field styles.
+ * Textarea: shadcn/ui new-york-v4, on an IME-aware native <textarea>.
+ *
+ * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
 import * as React from 'react'
-import { textAreaVariants } from '@heroui/styles'
-import { cn } from '@/lib/utils'
+import { cva, type VariantProps } from 'class-variance-authority'
 
-/** A full-width textarea that grows with its content. */
-function Textarea({ className, ...props }: React.ComponentProps<'textarea'>) {
+import { cn } from '@/lib/utils'
+import { ImeTextarea } from '@/lib/text-input/ime/ime-text-field'
+
+/** Textarea looks: default, code, a table cell, or a bare composite field. */
+const textareaVariants = cva('', {
+  variants: {
+    variant: {
+      default: '',
+      code: 'font-mono',
+      cell: 'h-full min-h-0 resize-none rounded-none border-0 px-2 py-0 font-mono text-xs shadow-none md:text-xs focus-visible:ring-1 focus-visible:ring-inset',
+      composite:
+        'resize-none rounded-none border-0 p-0 font-mono text-xs leading-5 shadow-none md:text-xs focus-visible:ring-0 dark:bg-transparent'
+    }
+  },
+  defaultVariants: { variant: 'default' }
+})
+
+/** A multi-line text field that grows with its content (Nexum keeps `field-sizing-content`). */
+const Textarea = React.forwardRef<
+  HTMLTextAreaElement,
+  React.ComponentProps<'textarea'> & VariantProps<typeof textareaVariants>
+>(({ className, variant, ...props }, ref) => {
   return (
-    <textarea
+    <ImeTextarea
+      ref={ref}
       data-slot="textarea"
-      data-invalid={props['aria-invalid'] ? 'true' : undefined}
       className={cn(
-        textAreaVariants({ fullWidth: true }),
-        'field-sizing-content min-h-16',
+        'field-sizing-content min-h-16 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30',
+        'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
+        'aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40',
+        textareaVariants({ variant }),
         className
       )}
       {...props}
     />
   )
-}
+})
+
+Textarea.displayName = 'Textarea'
 
 export { Textarea }

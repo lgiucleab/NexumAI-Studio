@@ -4,7 +4,9 @@
     "cancel": "Cancelar",
     "save": "Guardar",
     "delete": "Eliminar",
-    "remove": "Quitar"
+    "remove": "Quitar",
+    "doubleTap": "Doble toque en {{key}}",
+    "minimize": "Minimizar"
   },
   "app": {
     "title": "NexumAI Studio"

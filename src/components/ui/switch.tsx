@@ -1,49 +1,113 @@
 /**
- * On/off switch: HeroUI v3's Switch (React Aria underneath) behind the app's
- * `checked` / `onCheckedChange` API.
+ * Switch: Orca's monochrome shadcn/ui new-york-v4 switch on Radix Switch.
+ *
+ * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
-import { Switch as HeroSwitch } from '@heroui/react'
+import * as React from 'react'
+import * as SwitchPrimitive from 'radix-ui/switch'
+import { Loader2 } from 'lucide-react'
 
-/** Props the app passes; `size` "default" is HeroUI's small, "sm" is smaller still. */
-type Props = {
-  checked?: boolean
-  onCheckedChange?: (checked: boolean) => void
-  disabled?: boolean
-  size?: 'sm' | 'default'
-  className?: string
-  id?: string
-  'aria-label'?: string
-  'aria-labelledby'?: string
+import { cn } from '@/lib/utils'
+
+/** The track: monochrome, the foreground colour when on (owner decision, 2.1 mockup). */
+const trackClassName =
+  'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-transparent p-0.5 transition-colors data-[state=checked]:bg-foreground data-[state=unchecked]:bg-muted-foreground/30'
+/** The sliding thumb. */
+const thumbClassName =
+  'pointer-events-none block size-3.5 translate-x-0 rounded-full bg-background shadow-sm transition-transform data-[state=checked]:translate-x-4'
+const compactTrackClassName = 'h-3.5 w-6 border-0 p-0.5'
+const compactThumbClassName = 'size-2.5 data-[state=checked]:translate-x-2.5'
+
+/** Radix switch props plus size, thumb classes and a pending state. */
+type SwitchProps = React.ComponentProps<typeof SwitchPrimitive.Root> & {
+  /** `sm` is Nexum's slightly smaller switch for dense rows; `compact` is Orca's small one. */
+  size?: 'default' | 'sm' | 'compact'
+  thumbClassName?: string
+  /**
+   * A change waiting to finish: a spinner in the thumb. `turning-on` also shows the track half on,
+   * for a switch shown On before that value is saved.
+   */
+  pending?: 'turning-on' | 'saving'
 }
 
-/** The switch control alone; its label lives in the surrounding row. */
+/** An on/off switch (Radix): `checked` / `onCheckedChange`, Space toggles it. */
 function Switch({
-  checked,
-  onCheckedChange,
-  disabled,
-  size = 'default',
   className,
-  id,
-  ...labels
-}: Props) {
+  size = 'default',
+  thumbClassName: thumbClasses,
+  pending,
+  ...props
+}: SwitchProps) {
   return (
-    <HeroSwitch
-      isSelected={checked}
-      onChange={onCheckedChange}
-      isDisabled={disabled}
-      size="sm"
-      className={size === 'sm' ? `scale-90 ${className ?? ''}` : className}
-      id={id}
-      {...labels}
+    <SwitchPrimitive.Root
+      data-slot="switch"
+      className={cn(
+        trackClassName,
+        size === 'compact' && compactTrackClassName,
+        size === 'sm' && 'scale-90',
+        'cursor-pointer outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed',
+        // A pending switch is unavailable but stays at full strength; its spinner says why.
+        !pending && 'aria-disabled:opacity-50',
+        pending === 'turning-on' && 'data-[state=checked]:bg-foreground/45',
+        className
+      )}
+      aria-busy={pending ? true : undefined}
+      {...props}
     >
-      {/* Content is the pressable part that holds the hidden input; the field passes it the name. */}
-      <HeroSwitch.Content>
-        <HeroSwitch.Control>
-          <HeroSwitch.Thumb />
-        </HeroSwitch.Control>
-      </HeroSwitch.Content>
-    </HeroSwitch>
+      <SwitchPrimitive.Thumb
+        data-slot="switch-thumb"
+        className={cn(
+          thumbClassName,
+          size === 'compact' && compactThumbClassName,
+          pending && 'flex items-center justify-center',
+          thumbClasses
+        )}
+      >
+        {pending ? (
+          <Loader2
+            aria-hidden="true"
+            className={cn(
+              'animate-spin text-muted-foreground motion-reduce:animate-none',
+              size === 'compact' ? 'size-2' : 'size-2.5'
+            )}
+          />
+        ) : null}
+      </SwitchPrimitive.Thumb>
+    </SwitchPrimitive.Root>
   )
 }
 
-export { Switch }
+/** Props of the non-interactive switch picture. */
+type SwitchIndicatorProps = Omit<React.ComponentProps<'span'>, 'children'> & {
+  checked: boolean
+  size?: 'default' | 'compact'
+  thumbClassName?: string
+}
+
+/** A switch's look without its behaviour, for rows whose whole surface toggles. */
+function SwitchIndicator({
+  checked,
+  className,
+  size = 'default',
+  thumbClassName: thumbClasses,
+  ...props
+}: SwitchIndicatorProps) {
+  const state = checked ? 'checked' : 'unchecked'
+  return (
+    <span
+      aria-hidden="true"
+      data-slot="switch-indicator"
+      data-state={state}
+      className={cn(trackClassName, size === 'compact' && compactTrackClassName, className)}
+      {...props}
+    >
+      <span
+        data-slot="switch-thumb"
+        data-state={state}
+        className={cn(thumbClassName, size === 'compact' && compactThumbClassName, thumbClasses)}
+      />
+    </span>
+  )
+}
+
+export { Switch, SwitchIndicator }

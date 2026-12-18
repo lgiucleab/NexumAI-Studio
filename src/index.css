@@ -89,6 +89,14 @@
   --color-theme-accent-foreground: var(--accent-foreground);
   --color-theme-accent-fill: var(--accent);
   --color-theme-accent-fill-hover: color-mix(in srgb, var(--accent) 88%, var(--foreground));
+  /* Orca's floating surfaces (popovers, hover cards, selects, dialogs, sheets) and menu
+     separator, on today's overlay, border and separator colours. */
+  --color-floating-surface: var(--overlay);
+  --color-floating-border: var(--border);
+  --color-dialog-surface: var(--overlay);
+  --color-panel-surface: var(--overlay);
+  --color-panel-border: var(--border);
+  --color-menu-separator: var(--separator);
   --shadow-floating: 0 12px 32px rgba(0, 0, 0, 0.45);
   --text-2xs: 11px;
   --text-2xs--line-height: 14px;
@@ -248,6 +256,53 @@ body {
   outline-offset: 2px;
 }
 
+/* Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.:
+   the helper rules the ported components rely on, from here to "reduce motion". */
+
+/* A pointer-opened overlay keeps real focus on its first button but hides the ring until the
+   keyboard is used (use-suppress-initial-focus-ring.ts). */
+[data-suppress-initial-focus-ring]
+  :is([data-slot='button'], [data-slot='dialog-close'], [data-slot='sheet-close']):focus-visible {
+  --tw-ring-shadow: 0 0 #0000;
+}
+[data-suppress-initial-focus-ring]
+  :is(
+    [data-slot='button'],
+    [data-slot='dialog-close'],
+    [data-slot='sheet-close']
+  ):focus-visible:not(:hover, :active) {
+  outline-style: none;
+}
+
+/* PopoverContent `scrollable`: the content itself scrolls within Radix's available height. */
+.popover-scroll-content {
+  max-height: min(15rem, var(--radix-popover-content-available-height, 15rem));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* LoadingSpinner: stepped rotation on one shared clock (shared-animation-clock.ts), one day per
+   iteration so React gets no per-second animation events; 12 steps a second. */
+@keyframes agent-spinner-rotate {
+  to {
+    transform: rotate(86400turn);
+  }
+}
+.loading-spinner {
+  animation: agent-spinner-rotate 86400s steps(1036800, end) infinite;
+}
+
+/* Animations outside the viewport pause (offscreen-animation-pause.ts); spinners drop theirs so
+   they re-anchor to the shared clock when shown again. */
+[data-animation-offscreen],
+[data-animation-offscreen] * {
+  animation-play-state: paused;
+}
+.loading-spinner[data-animation-offscreen] {
+  animation: none;
+}
+
 /* Respect the OS "reduce motion" setting: no animations or smooth scrolling. */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -273,13 +328,17 @@ body {
 .settings-panel {
   --field-background: var(--panel-field);
 }
-.settings-panel .button--outline,
-.settings-panel .button--secondary {
-  --button-bg: var(--panel-button);
-  --button-bg-hover: color-mix(in srgb, var(--panel-button) 85%, var(--foreground));
-  --button-bg-pressed: var(--button-bg-hover);
-  --button-fg: var(--foreground);
+.settings-panel :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger']) {
+  background-color: var(--field-background);
+}
+.settings-panel [data-slot='button']:is([data-variant='outline'], [data-variant='secondary']) {
+  background-color: var(--panel-button);
   border-color: transparent;
+  color: var(--foreground);
+}
+.settings-panel
+  [data-slot='button']:is([data-variant='outline'], [data-variant='secondary']):hover {
+  background-color: color-mix(in srgb, var(--panel-button) 85%, var(--foreground));
 }
 
 .shiki-token {

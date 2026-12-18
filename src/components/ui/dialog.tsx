@@ -1,108 +1,436 @@
 /**
- * Dialog primitive on HeroUI v3's Modal (React Aria underneath: focus trapping, Escape,
- * screen-reader roles, nested dialogs). Keeps the app's shadcn-style API: `Dialog` with
- * `open` / `onOpenChange`, then `DialogContent`, `DialogTitle`, `DialogDescription` and
- * `DialogClose` inside it.
+ * Dialog: shadcn/ui new-york-v4 on Radix Dialog, with Orca's layout parts, busy state and focus
+ * hand-back. Orca's media and plugin-security surfaces are not ported.
+ *
+ * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
-import { Drawer, Modal } from '@heroui/react'
-import { createContext, use, useMemo, type ComponentProps, type ReactNode } from 'react'
-import { cn } from '../../lib/cn'
+import * as React from 'react'
+import { cva, type VariantProps } from 'class-variance-authority'
+import { Minus, XIcon } from 'lucide-react'
+import * as DialogPrimitive from 'radix-ui/dialog'
+import { useComposedRefs } from 'radix-ui/internal'
 
-/** Open state shared from `Dialog` to its parts. */
-const DialogState = createContext<{ open: boolean; onOpenChange: (open: boolean) => void }>({
-  open: false,
-  onOpenChange: () => {}
-})
+import { usePortalContainer } from './portal-container-context'
+import { useInsidePopover } from './popover-layer-context'
+import { cn } from '@/lib/utils'
+import { handleOverlayCloseAutoFocus } from '@/lib/overlay-interaction/overlay-focus-ownership'
+import { OverlayFocusScope, useOverlayFocusScope } from './use-overlay-focus-scope'
+import { useSuppressInitialFocusRing } from './use-suppress-initial-focus-ring'
+import { handleImeOverlayEscape } from '@/lib/text-input/ime/ime-overlay-escape'
+import { useTranslation } from 'react-i18next'
+import { Button } from './button'
+import { SheetContent } from './sheet'
+import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip'
+import {
+  DialogLayoutContext,
+  isUnifiedDialogSize,
+  useDialogLayout,
+  type DialogLayout,
+  type UnifiedDialogSize
+} from './dialog-layout-context'
 
-/** Stable default for `onOpenChange`, so the context value only changes with `open`. */
-const noop = () => {}
+/** Dialog root (Radix): `open` / `onOpenChange`; focus is trapped while open. */
+function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
+  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+}
 
-/** The dialog root; control it with `open` / `onOpenChange`. */
-export function Dialog({
-  open = false,
-  onOpenChange = noop,
-  children
-}: {
-  open?: boolean
-  onOpenChange?: (open: boolean) => void
-  children: ReactNode
+/** The control that opens the dialog. */
+function DialogTrigger({ ...props }: React.ComponentProps<typeof DialogPrimitive.Trigger>) {
+  return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />
+}
+
+/** Portals the dialog (to the inherited container, if any). */
+function DialogPortal({
+  container,
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Portal>) {
+  const inherited = usePortalContainer()
+  const portalContainer = container === undefined ? (inherited ?? undefined) : container
+  return <DialogPrimitive.Portal data-slot="dialog-portal" container={portalContainer} {...props} />
+}
+
+/** Closes the dialog; `asChild` makes your own button do it. */
+function DialogClose({ ...props }: React.ComponentProps<typeof DialogPrimitive.Close>) {
+  return <DialogPrimitive.Close data-slot="dialog-close" {...props} />
+}
+
+/** The dimmed backdrop; pressing it closes the dialog. */
+function DialogOverlay({
+  className,
+  scrim = 'default',
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Overlay> & {
+  /** `dark` dims the app further, for media. */
+  scrim?: 'default' | 'dark'
 }) {
-  const value = useMemo(() => ({ open, onOpenChange }), [open, onOpenChange])
-  return <DialogState value={value}>{children}</DialogState>
-}
-
-/** Props of the centred panel. */
-type ContentProps = {
-  className?: string
-  children: ReactNode
-  /** Keeps Escape from closing it (a running install in a terminal, for example). */
-  isKeyboardDismissDisabled?: boolean
-  /** Accepted for callers written for Radix; React Aria wires the description itself. */
-  'aria-describedby'?: string
-}
-
-/** The centred panel with a dimmed backdrop and a close button. */
-export function DialogContent({ className, children, isKeyboardDismissDisabled }: ContentProps) {
-  const { open, onOpenChange } = use(DialogState)
+  const insidePopover = useInsidePopover()
   return (
-    <Modal.Backdrop
-      isOpen={open}
-      onOpenChange={onOpenChange}
-      isDismissable
-      isKeyboardDismissDisabled={isKeyboardDismissDisabled}
-    >
-      <Modal.Container>
-        <Modal.Dialog
-          className={cn(
-            'w-[420px] max-w-[90vw] rounded-2xl p-5 text-overlay-foreground',
-            className
-          )}
-        >
-          {children}
-          <Modal.CloseTrigger className="absolute top-3 right-3" />
-        </Modal.Dialog>
-      </Modal.Container>
-    </Modal.Backdrop>
+    <DialogPrimitive.Overlay
+      data-slot="dialog-overlay"
+      className={cn(
+        'fixed inset-0 z-50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0',
+        // Opened from popover content (z-[60]): stack above the popover, below menus (z-[70]).
+        insidePopover && 'z-[65]',
+        scrim === 'dark' ? 'bg-black/80' : 'bg-black/55',
+        className
+      )}
+      {...props}
+    />
   )
 }
 
-/** A side sheet sliding in from the left edge, full height, closed by Escape or the backdrop. */
-export function DialogSheetContent({ className, children }: ContentProps) {
-  const { open, onOpenChange } = use(DialogState)
+/** Panel density and surface. */
+const dialogContentVariants = cva('', {
+  variants: {
+    density: {
+      default: '',
+      compact: 'gap-3.5 p-4'
+    },
+    surface: {
+      default: '',
+      /** The tinted, edge-to-edge panel of the two-column feature tip dialogs. */
+      'feature-tip':
+        'gap-0 bg-[color-mix(in_srgb,var(--foreground)_8%,var(--background))] p-0 dark:bg-[color-mix(in_srgb,var(--foreground)_16%,var(--background))]',
+      /** Edge to edge, for an embedded panel that brings its own header and padding. */
+      panel: 'gap-0 p-0',
+      /** `panel`, opaque: content scrolling under sticky headings (`bg-popover`) must not show through. */
+      'opaque-panel': 'gap-0 bg-popover p-0'
+    }
+  },
+  defaultVariants: { density: 'default', surface: 'default' }
+})
+
+/** The × (or minimize) button in the top-right corner. */
+function DialogContentCloseButton({ variant }: { variant: 'close' | 'minimize' }) {
+  const { t } = useTranslation()
+  const label = variant === 'minimize' ? t('common.minimize') : t('common.close')
+  const button = (
+    <DialogPrimitive.Close
+      data-slot="dialog-close"
+      className="absolute top-4 right-4 rounded-xs opacity-70 outline-none transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+    >
+      {variant === 'minimize' ? <Minus className="size-3.5" /> : <XIcon />}
+      <span className="sr-only">{label}</span>
+    </DialogPrimitive.Close>
+  )
+  return variant === 'minimize' ? (
+    <Tooltip>
+      <TooltipTrigger asChild>{button}</TooltipTrigger>
+      <TooltipContent side="top" sideOffset={4}>
+        {label}
+      </TooltipContent>
+    </Tooltip>
+  ) : (
+    button
+  )
+}
+
+/** Widths of the unified dialog sizes. */
+const unifiedDialogSizeClass: Record<UnifiedDialogSize, string> = {
+  confirm: 'sm:max-w-[420px]',
+  form: 'sm:max-w-[480px]',
+  list: 'sm:max-w-[520px]',
+  // The review keeps its final bounds while the panes fill and the dialog fades in.
+  review:
+    'flex h-[min(28rem,calc(100dvh-3rem))] flex-col sm:max-w-[680px] data-[state=open]:[--tw-enter-scale:1]! data-[state=closed]:[--tw-exit-scale:1]!'
+}
+
+/** The centred panel with a backdrop and a close button. Nexum keeps its 420 px default
+ *  width so callers' own `w-[…]` classes still set it. */
+function DialogContent({
+  className,
+  children,
+  overlayClassName,
+  showCloseButton,
+  closeButtonVariant = 'close',
+  surface,
+  density,
+  size,
+  scrollable = false,
+  phoneSheet = false,
+  busy = false,
+  initialFocus,
+  isKeyboardDismissDisabled = false,
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Content> &
+  VariantProps<typeof dialogContentVariants> & {
+    overlayClassName?: string
+    /** Defaults on, except for the unified sizes, whose footer Cancel closes instead. */
+    showCloseButton?: boolean
+    closeButtonVariant?: 'close' | 'minimize'
+    /** `compact` is a short confirmation's width, like the close prompts. `confirm`, `form` and
+     *  `list` are the unified layout: one padding and type scale, footer with a start slot. */
+    size?: 'default' | 'compact' | 'flush' | UnifiedDialogSize
+    /** The whole dialog scrolls within the viewport instead of growing past it. */
+    scrollable?: boolean
+    /** In a phone-width window it sits on the bottom edge, full width, as a bottom sheet. */
+    phoneSheet?: boolean
+    /** Work is running: Esc, outside presses and `DialogCancel` cannot close the dialog. */
+    busy?: boolean
+    /** `cancel` starts focus on the `DialogCancel`, for destructive and trust decisions. */
+    initialFocus?: 'cancel'
+    /** Keeps Escape from closing it (a running install in a terminal, for example). Nexum's prop. */
+    isKeyboardDismissDisabled?: boolean
+  }) {
+  const insidePopover = useInsidePopover()
+  const { ref: focusScopeRef, scope } = useOverlayFocusScope(props.ref)
+  const { ref: initialFocusRingRef, ...initialFocusRingHandlers } = useSuppressInitialFocusRing({
+    onKeyDownCapture: props.onKeyDownCapture,
+    onBlurCapture: props.onBlurCapture
+  })
+  const contentRef = useComposedRefs(focusScopeRef, initialFocusRingRef)
+  const unified = isUnifiedDialogSize(size)
+  const hasCloseButton = showCloseButton ?? !unified
+  const layout = React.useMemo<DialogLayout>(
+    () => ({ unified, busy, hasCloseButton }),
+    [unified, busy, hasCloseButton]
+  )
+  const { onOpenAutoFocus, onPointerDownOutside, onInteractOutside } = props
   return (
-    <Drawer.Backdrop isOpen={open} onOpenChange={onOpenChange} isDismissable>
-      <Drawer.Content placement="left">
-        <Drawer.Dialog
-          className={cn('flex h-full w-[84%] max-w-[320px] bg-surface p-0', className)}
+    <DialogPortal data-slot="dialog-portal">
+      <DialogOverlay className={overlayClassName} />
+      <DialogPrimitive.Content
+        data-slot="dialog-content"
+        data-size={size}
+        // Match dropdown surface/border/shadow tokens for dark-mode contrast; minmax(0,1fr) prevents long tokens from widening the grid and pushing footers outside.
+        className={cn(
+          'fixed top-[50%] left-[50%] z-50 grid w-[420px] max-w-[90vw] grid-cols-[minmax(0,1fr)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl border border-floating-border bg-dialog-surface p-6 text-foreground shadow-[0_20px_60px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.08)] duration-200 outline-none dark:shadow-[0_24px_72px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.06)] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[size=compact]:max-w-sm data-[size=flush]:gap-0 data-[size=flush]:p-0',
+          insidePopover && 'z-[65]',
+          unified &&
+            cn(
+              'gap-3 rounded-[10px] p-5 [&_[data-slot=checkbox][data-state=unchecked]]:border-muted-foreground',
+              unifiedDialogSizeClass[size]
+            ),
+          dialogContentVariants({ density, surface }),
+          scrollable && 'max-h-[calc(100vh-3rem)] overflow-y-auto scrollbar-sleek',
+          phoneSheet &&
+            'max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none',
+          className
+        )}
+        {...props}
+        {...initialFocusRingHandlers}
+        ref={contentRef}
+        onOpenAutoFocus={(event) => {
+          onOpenAutoFocus?.(event)
+          if (event.defaultPrevented || initialFocus !== 'cancel') {
+            return
+          }
+          const cancel =
+            event.target instanceof HTMLElement
+              ? event.target.querySelector<HTMLElement>('[data-dialog-cancel]')
+              : null
+          if (cancel && !cancel.matches(':disabled')) {
+            event.preventDefault()
+            cancel.focus()
+          }
+        }}
+        onPointerDownOutside={(event) => {
+          if (busy) {
+            event.preventDefault()
+          }
+          onPointerDownOutside?.(event)
+        }}
+        onInteractOutside={(event) => {
+          if (busy) {
+            event.preventDefault()
+          }
+          onInteractOutside?.(event)
+        }}
+        onCloseAutoFocus={(event) => handleOverlayCloseAutoFocus(event, props.onCloseAutoFocus)}
+        onEscapeKeyDown={(event) => {
+          if (busy || isKeyboardDismissDisabled) {
+            event.preventDefault()
+            return
+          }
+          handleImeOverlayEscape(event, props.onEscapeKeyDown)
+        }}
+      >
+        <OverlayFocusScope value={scope}>
+          <DialogLayoutContext.Provider value={layout}>
+            {children}
+            {hasCloseButton && !busy && <DialogContentCloseButton variant={closeButtonVariant} />}
+          </DialogLayoutContext.Provider>
+        </OverlayFocusScope>
+      </DialogPrimitive.Content>
+    </DialogPortal>
+  )
+}
+
+/** Title and description block. */
+function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
+  const { unified, hasCloseButton } = useDialogLayout()
+  return (
+    <div
+      data-slot="dialog-header"
+      className={cn(
+        'flex flex-col gap-2 text-center sm:text-left',
+        unified && 'gap-0.5 text-left',
+        hasCloseButton && '[&>[data-slot=dialog-title]]:pr-8',
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+// Why data-slot: a Radix checkbox is also a <button> and must keep its own box.
+const unifiedFooterButtonClass =
+  '[&>[data-slot=button]]:h-auto [&>[data-slot=button]]:min-h-8 [&>[data-slot=button]]:text-[13px] [&>[data-slot=button]]:max-w-full [&>[data-slot=button]]:py-1.5 [&>[data-slot=button]]:text-center [&>[data-slot=button]]:whitespace-normal [&>[data-slot=button]]:[overflow-wrap:anywhere]'
+
+// Why: a ghost action's text lines up with the dialog's left edge, like the link-style extras.
+const unifiedFooterStartClass = 'has-[>[data-variant=ghost]:first-child]:-ml-3'
+
+/** The action row at the bottom. */
+function DialogFooter({
+  className,
+  showCloseButton = false,
+  start,
+  variant = 'default',
+  children,
+  ...props
+}: React.ComponentProps<'div'> & {
+  showCloseButton?: boolean
+  /** Unified layout only: one extra on the left (a link, a ghost action or "Don't ask again"). */
+  start?: React.ReactNode
+  /** `bar`: a full-width footer strip with a top divider, for edge-to-edge dialogs (p-0). */
+  variant?: 'default' | 'bar'
+}) {
+  const { t } = useTranslation()
+  const { unified } = useDialogLayout()
+  const closeButton = showCloseButton && (
+    <DialogPrimitive.Close asChild>
+      <Button variant="outline" size={unified ? 'sm' : 'default'}>
+        {t('common.close')}
+      </Button>
+    </DialogPrimitive.Close>
+  )
+  if (unified) {
+    // Why one wrapping row: the action group moves below the start item instead of clipping.
+    // A label too long for the row wraps inside its button rather than truncating.
+    return (
+      <div
+        data-slot="dialog-footer"
+        className={cn(
+          'mt-2 flex flex-wrap items-center gap-2',
+          variant === 'bar' && 'mt-0 border-t border-border px-4 py-3',
+          className
+        )}
+        {...props}
+      >
+        {start ? (
+          <div
+            data-slot="dialog-footer-start"
+            className={cn(
+              'flex min-w-0 items-center gap-2',
+              unifiedFooterButtonClass,
+              unifiedFooterStartClass
+            )}
+          >
+            {start}
+          </div>
+        ) : null}
+        <div
+          data-slot="dialog-footer-actions"
+          className={cn(
+            'ml-auto flex max-w-full flex-wrap items-center justify-end gap-2',
+            unifiedFooterButtonClass
+          )}
         >
           {children}
-        </Drawer.Dialog>
-      </Drawer.Content>
-    </Drawer.Backdrop>
+          {closeButton}
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div
+      data-slot="dialog-footer"
+      className={cn(
+        'flex flex-col-reverse gap-2 sm:flex-row sm:justify-end',
+        variant === 'bar' && 'border-t border-border px-4 py-3',
+        className
+      )}
+      {...props}
+    >
+      {children}
+      {closeButton}
+    </div>
   )
 }
 
 /** The dialog's heading (required by screen readers). */
-export function DialogTitle({ className, ...props }: ComponentProps<typeof Modal.Heading>) {
-  return <Modal.Heading className={cn('mb-3 text-[15px] font-semibold', className)} {...props} />
-}
-
-/** Secondary text under the title. */
-export function DialogDescription({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('mb-4 text-[13px] text-muted-foreground', className)} {...props} />
-}
-
-/** A button that closes the dialog. */
-export function DialogClose({ onClick, ...props }: ComponentProps<'button'>) {
-  const { onOpenChange } = use(DialogState)
+function DialogTitle({
+  className,
+  size = 'default',
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Title> & {
+  /** `display` is the large headline of the two-column feature tip dialogs; `compact` is a short
+   *  confirmation's title. */
+  size?: 'default' | 'display' | 'compact'
+}) {
+  const { unified } = useDialogLayout()
   return (
-    <button
-      type="button"
-      onClick={(e) => {
-        onClick?.(e)
-        onOpenChange(false)
-      }}
+    <DialogPrimitive.Title
+      data-slot="dialog-title"
+      data-size={size}
+      className={cn(
+        'text-lg leading-snug font-semibold break-words data-[size=compact]:text-sm data-[size=display]:text-2xl data-[size=display]:leading-tight data-[size=display]:tracking-tight md:data-[size=display]:text-[1.75rem]',
+        unified && 'text-[15px] data-[size=compact]:text-[15px]',
+        className
+      )}
       {...props}
     />
   )
+}
+
+/** Secondary text under the title. */
+function DialogDescription({
+  className,
+  size = 'default',
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Description> & {
+  /** `compact` pairs with a compact title in a short confirmation; in the unified layout it is
+   *  the 12px meta line under the title. */
+  size?: 'default' | 'compact'
+}) {
+  const { unified } = useDialogLayout()
+  return (
+    <DialogPrimitive.Description
+      data-slot="dialog-description"
+      data-size={size}
+      className={cn(
+        'text-sm text-muted-foreground data-[size=compact]:text-xs',
+        unified && 'text-[13px] leading-normal',
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+/** A side sheet sliding in from the left edge inside a `Dialog`, full height, closed by Escape
+ *  or the backdrop. Nexum's mobile drawer; built on the ported `SheetContent`. */
+function DialogSheetContent({ className, ...props }: React.ComponentProps<typeof SheetContent>) {
+  return (
+    <SheetContent
+      side="left"
+      showCloseButton={false}
+      className={cn('w-[84%] max-w-[320px] p-0', className)}
+      {...props}
+    />
+  )
+}
+
+export {
+  Dialog,
+  DialogSheetContent,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogOverlay,
+  DialogPortal,
+  DialogTitle,
+  DialogTrigger
 }

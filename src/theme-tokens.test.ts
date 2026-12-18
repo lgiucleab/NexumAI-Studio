@@ -207,7 +207,7 @@ test("Settings' fields and buttons match Claude desktop's Settings", () => {
   // Scoped to the Settings window: fields take the field colour, outline and secondary buttons fill.
   expect(css).toMatch(/\.settings-panel\s*\{[^}]*--field-background: var\(--panel-field\)/)
   expect(css).toMatch(
-    /\.settings-panel \.button--outline[^{]*\{[^}]*--button-bg: var\(--panel-button\)/
+    /\.settings-panel \[data-slot='button'\]:is\(\[data-variant='outline'\][^{]*\{[^}]*background-color: var\(--panel-button\)/
   )
 })
 

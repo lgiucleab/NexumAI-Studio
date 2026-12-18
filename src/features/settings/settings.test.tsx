@@ -336,11 +336,8 @@ test('editor section lists editors and saves the choice', async () => {
   page('editor')
   // Wait for the editor list to load, so the click lands on the final select.
   await screen.findAllByText('Cursor')
-  // The nav also has an "Editor" button; the picker is the one that opens a list box.
-  const picker = screen
-    .getAllByRole('button')
-    .find((b) => b.getAttribute('aria-haspopup') === 'listbox')
-  await userEvent.click(picker!)
+  // The nav also has an "Editor" button; the picker is the combobox.
+  await userEvent.click(screen.getByRole('combobox'))
   await userEvent.click(await screen.findByRole('option', { name: 'Zed' }))
   expect(localStorage.getItem('nexum.editor')).toBe('zed')
 })

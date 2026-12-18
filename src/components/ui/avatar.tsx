@@ -1,24 +1,49 @@
 /**
- * Avatar primitive on HeroUI v3's Avatar: a round photo with a fallback (initials) while
- * the photo loads or when there is none.
+ * Avatar: shadcn/ui new-york-v4 on Radix Avatar. A round photo with a fallback (initials)
+ * shown while the photo loads, or when there is none or it fails.
  */
-import { Avatar as HeroAvatar } from '@heroui/react'
-import type { ComponentProps } from 'react'
-import { cn } from '../../lib/cn'
+import * as React from 'react'
+import { Avatar as AvatarPrimitive } from 'radix-ui'
+
+import { cn } from '@/lib/utils'
 
 /** The round frame. */
-function Avatar({ className, ...props }: ComponentProps<typeof HeroAvatar>) {
-  return <HeroAvatar className={cn('size-8', className)} {...props} />
+function Avatar({ className, ...props }: React.ComponentProps<typeof AvatarPrimitive.Root>) {
+  return (
+    <AvatarPrimitive.Root
+      data-slot="avatar"
+      className={cn('relative flex size-8 shrink-0 overflow-hidden rounded-full', className)}
+      {...props}
+    />
+  )
 }
 
-/** The photo. */
-function AvatarImage(props: ComponentProps<typeof HeroAvatar.Image>) {
-  return <HeroAvatar.Image {...props} />
+/** The photo; Radix renders it only once it has loaded. */
+function AvatarImage({ className, ...props }: React.ComponentProps<typeof AvatarPrimitive.Image>) {
+  return (
+    <AvatarPrimitive.Image
+      data-slot="avatar-image"
+      className={cn('aspect-square size-full', className)}
+      {...props}
+    />
+  )
 }
 
 /** Shown while the photo loads or when there is none. */
-function AvatarFallback(props: ComponentProps<typeof HeroAvatar.Fallback>) {
-  return <HeroAvatar.Fallback {...props} />
+function AvatarFallback({
+  className,
+  ...props
+}: React.ComponentProps<typeof AvatarPrimitive.Fallback>) {
+  return (
+    <AvatarPrimitive.Fallback
+      data-slot="avatar-fallback"
+      className={cn(
+        'flex size-full items-center justify-center rounded-full bg-secondary',
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 export { Avatar, AvatarFallback, AvatarImage }

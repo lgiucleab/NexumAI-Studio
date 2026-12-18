@@ -1,198 +1,424 @@
 /**
- * Dropdown menu primitive on HeroUI v3's Dropdown (React Aria Menu underneath: keyboard
- * navigation, typeahead, positioning, and it works inside HeroUI modals). Keeps the app's
- * shadcn-style API: `DropdownMenu`, `DropdownMenuTrigger` (`asChild` wraps your own button),
- * `DropdownMenuContent` with items, labels, separators and submenus.
+ * DropdownMenu: shadcn/ui new-york-v4 on Radix DropdownMenu, with Orca's menu rows and surface.
+ *
+ * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
-import { Dropdown, Header, Separator } from '@heroui/react'
-import { Pressable } from 'react-aria-components'
+import * as React from 'react'
+import { cva } from 'class-variance-authority'
+import { CheckIcon, ChevronRightIcon, CircleIcon, MinusIcon } from 'lucide-react'
+import * as DropdownMenuPrimitive from 'radix-ui/dropdown-menu'
+import { useControllableState } from 'radix-ui/internal'
+
+import { cn } from '@/lib/utils'
+import { handleOverlayCloseAutoFocus } from '@/lib/overlay-interaction/overlay-focus-ownership'
+import { OverlayFocusScope, useOverlayFocusScope } from './use-overlay-focus-scope'
+import { handleImeOverlayEscape } from '@/lib/text-input/ime/ime-overlay-escape'
+import { keepItemFromStealingFocus } from './menu-item-focus-guard'
+import { useMenuPointerHighlight } from './menu-pointer-highlight'
+import { MENU_SURFACE_CLASS } from './menu-surface'
 import {
-  Children,
-  isValidElement,
-  type ComponentProps,
-  type ReactElement,
-  type ReactNode
-} from 'react'
-import { cn } from '../../lib/cn'
+  MENU_ITEM_INDICATOR_CLASS,
+  MENU_LABEL_CLASS,
+  MENU_SHORTCUT_CLASS,
+  MENU_SUB_TRIGGER_CHEVRON_CLASS,
+  MenuDensityProvider,
+  menuIndicatorItemVariants,
+  menuItemVariants,
+  menuSeparatorVariants,
+  menuSubTriggerVariants,
+  useMenuDensity,
+  type MenuDensity
+} from './menu-item'
+import { PortalContainerContext, usePortalContainer } from './portal-container-context'
 
-/** The menu root; `open` / `onOpenChange` control it when given. */
-export function DropdownMenu({
-  open,
+/** Closes the menu from inside it (for rows that open something else first). */
+const DropdownMenuCloseContext = React.createContext<() => void>(() => {})
+
+/** The enclosing menu's close function. */
+function useDropdownMenuClose() {
+  return React.useContext(DropdownMenuCloseContext)
+}
+
+/** Menu root (Radix): `open` / `onOpenChange`, or uncontrolled. */
+function DropdownMenu({
+  open: controlledOpen,
+  defaultOpen,
   onOpenChange,
-  children
-}: {
-  open?: boolean
-  onOpenChange?: (open: boolean) => void
-  children: ReactNode
-}) {
-  return (
-    <Dropdown isOpen={open} onOpenChange={onOpenChange}>
-      {children}
-    </Dropdown>
-  )
-}
-
-/** The element that opens the menu; with `asChild` the child (a button) is the trigger. */
-export function DropdownMenuTrigger({
-  asChild,
-  children,
-  className,
   ...props
-}: Omit<ComponentProps<'button'>, 'onClick'> & { asChild?: boolean }) {
-  if (asChild) {
-    return <Pressable>{children as ComponentProps<typeof Pressable>['children']}</Pressable>
-  }
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
+  const [open, setOpen] = useControllableState({
+    prop: controlledOpen,
+    defaultProp: defaultOpen ?? false,
+    onChange: onOpenChange,
+    caller: 'DropdownMenu'
+  })
+  const close = React.useCallback(() => setOpen(false), [setOpen])
   return (
-    <Dropdown.Trigger className={className} aria-label={props['aria-label']}>
-      {children}
-    </Dropdown.Trigger>
+    <DropdownMenuCloseContext value={close}>
+      <DropdownMenuPrimitive.Root
+        data-slot="dropdown-menu"
+        {...props}
+        open={open}
+        onOpenChange={setOpen}
+      />
+    </DropdownMenuCloseContext>
   )
 }
 
-/** Radix-style side and align, as a React Aria placement. */
-function placement(side: 'top' | 'bottom' | 'left' | 'right', align?: 'start' | 'center' | 'end') {
-  return (align && align !== 'center' ? `${side} ${align}` : side) as ComponentProps<
-    typeof Dropdown.Popover
-  >['placement']
+/** Portals menu content. */
+function DropdownMenuPortal({
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Portal>) {
+  return <DropdownMenuPrimitive.Portal data-slot="dropdown-menu-portal" {...props} />
 }
 
-/** The floating list of items. */
-export function DropdownMenuContent({
+/** The control that opens the menu; `asChild` makes your own button the trigger. */
+function DropdownMenuTrigger({
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>) {
+  return <DropdownMenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />
+}
+
+/** The floating list of items: arrow keys, typeahead, Escape. */
+function DropdownMenuContent({
   className,
-  side = 'bottom',
-  align,
-  children
-}: {
-  className?: string
-  side?: 'top' | 'bottom' | 'left' | 'right'
-  align?: 'start' | 'center' | 'end'
-  children: ReactNode
+  sideOffset = 4,
+  portalContainer,
+  style,
+  density = 'default',
+  variant = 'default',
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Content> & {
+  portalContainer?: HTMLElement | null
+  /** Row density for every row in this menu; a row's own `density` overrides it. */
+  density?: MenuDensity
+  /** `picker`: flush content whose own rows run edge to edge. */
+  variant?: 'default' | 'picker'
+  // Radix consumes this at its opening focus scope but omits it from the public Menu props.
+  onOpenAutoFocus?: (event: Event) => void
 }) {
+  const container = usePortalContainer(portalContainer)
+  const pointerHighlight = useMenuPointerHighlight(props)
+  const { ref: focusScopeRef, scope } = useOverlayFocusScope(pointerHighlight.ref)
   return (
-    <Dropdown.Popover
-      placement={placement(side, align)}
-      className={cn('min-w-[200px] text-overlay-foreground', className)}
-    >
-      <Dropdown.Menu className="max-h-[70vh] overflow-y-auto">{children}</Dropdown.Menu>
-    </Dropdown.Popover>
+    <PortalContainerContext value={container}>
+      <DropdownMenuPrimitive.Portal container={container ?? undefined}>
+        <OverlayFocusScope value={scope}>
+          <MenuDensityProvider value={density}>
+            <DropdownMenuPrimitive.Content
+              data-slot="dropdown-menu-content"
+              sideOffset={sideOffset}
+              className={cn(
+                'z-[70] max-h-(--radix-dropdown-menu-content-available-height) min-w-[11rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto',
+                MENU_SURFACE_CLASS,
+                dropdownMenuContentVariants({ density, variant }),
+                'data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in motion-reduce:data-[state=open]:animate-none motion-reduce:data-[state=closed]:animate-none data-[state=open]:fade-in-0 data-[state=open]:duration-150 data-[state=open]:zoom-in-[0.98]',
+                className
+              )}
+              // Disable native dragging: titlebar drag regions intercept menu clicks regardless of z-index.
+              style={{ ...style, WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+              {...props}
+              onCloseAutoFocus={(event) =>
+                handleOverlayCloseAutoFocus(event, props.onCloseAutoFocus)
+              }
+              {...pointerHighlight}
+              ref={focusScopeRef}
+              onEscapeKeyDown={(event) => handleImeOverlayEscape(event, props.onEscapeKeyDown)}
+            />
+          </MenuDensityProvider>
+        </OverlayFocusScope>
+      </DropdownMenuPrimitive.Portal>
+    </PortalContainerContext>
   )
 }
 
-/** Plain text of a node, for typeahead and the item's accessible text. */
-function textOf(node: ReactNode): string {
-  if (typeof node === 'string' || typeof node === 'number') {
-    return String(node)
-  }
-  if (Array.isArray(node)) {
-    return node.map(textOf).join('')
-  }
-  if (isValidElement<{ children?: ReactNode }>(node)) {
-    return textOf(node.props.children)
-  }
-  return ''
+/** One choice; `onSelect` runs when it is picked. */
+function DropdownMenuItem({
+  className,
+  inset,
+  variant = 'default',
+  density,
+  onPointerMove,
+  onPointerLeave,
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Item> & {
+  inset?: boolean
+  /** `launch`: a 36px row with a medium-weight label.
+   *  `sortable`: compact drag-handle rows that lift while `data-dragging` is set. */
+  variant?: 'default' | 'destructive' | 'launch' | 'sortable'
+  density?: MenuDensity
+}) {
+  const rowDensity = useMenuDensity(density)
+  return (
+    <DropdownMenuPrimitive.Item
+      data-slot="dropdown-menu-item"
+      data-inset={inset}
+      data-variant={variant}
+      className={cn(menuItemVariants({ density: rowDensity, menu: 'dropdown' }), className)}
+      onPointerMove={keepItemFromStealingFocus(onPointerMove)}
+      onPointerLeave={keepItemFromStealingFocus(onPointerLeave)}
+      {...props}
+    />
+  )
 }
 
-/** One choice. */
-export function DropdownMenuItem({
+/** A row with a check mark. */
+function DropdownMenuCheckboxItem({
   className,
-  onSelect,
-  disabled,
-  children
-}: {
-  className?: string
-  onSelect?: () => void
-  disabled?: boolean
-  children: ReactNode
+  children,
+  checked,
+  density,
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.CheckboxItem> & {
+  density?: MenuDensity
 }) {
+  const rowDensity = useMenuDensity(density)
   return (
-    <Dropdown.Item
-      onAction={onSelect}
-      isDisabled={disabled}
-      textValue={textOf(children).trim() || undefined}
-      className={cn(
-        'gap-2 [&_svg]:size-[15px] [&_svg]:flex-none [&_svg]:text-muted-foreground',
-        className
-      )}
+    <DropdownMenuPrimitive.CheckboxItem
+      data-slot="dropdown-menu-checkbox-item"
+      className={cn(menuIndicatorItemVariants({ density: rowDensity }), className)}
+      checked={checked}
+      {...props}
     >
+      <span className={MENU_ITEM_INDICATOR_CLASS}>
+        <DropdownMenuPrimitive.ItemIndicator>
+          {checked === 'indeterminate' ? (
+            <MinusIcon className="size-3.5" />
+          ) : (
+            <CheckIcon className="size-3.5" />
+          )}
+        </DropdownMenuPrimitive.ItemIndicator>
+      </span>
       {children}
-    </Dropdown.Item>
+    </DropdownMenuPrimitive.CheckboxItem>
+  )
+}
+
+/** A set of radio rows. */
+function DropdownMenuRadioGroup({
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.RadioGroup>) {
+  return <DropdownMenuPrimitive.RadioGroup data-slot="dropdown-menu-radio-group" {...props} />
+}
+
+/** One radio row (dot or check indicator). */
+function DropdownMenuRadioItem({
+  className,
+  children,
+  density,
+  indicator = 'dot',
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.RadioItem> & {
+  density?: MenuDensity
+  indicator?: 'dot' | 'check'
+}) {
+  const rowDensity = useMenuDensity(density)
+  return (
+    <DropdownMenuPrimitive.RadioItem
+      data-slot="dropdown-menu-radio-item"
+      className={cn(menuIndicatorItemVariants({ density: rowDensity }), className)}
+      {...props}
+    >
+      <span className={MENU_ITEM_INDICATOR_CLASS}>
+        <DropdownMenuPrimitive.ItemIndicator>
+          {indicator === 'check' ? (
+            <CheckIcon className="size-3.5" />
+          ) : (
+            <CircleIcon className="size-2 fill-current" />
+          )}
+        </DropdownMenuPrimitive.ItemIndicator>
+      </span>
+      {children}
+    </DropdownMenuPrimitive.RadioItem>
   )
 }
 
 /** A small heading inside the menu. */
-export function DropdownMenuLabel({
+function DropdownMenuLabel({
   className,
-  children
-}: {
-  className?: string
-  children: ReactNode
+  inset,
+  variant,
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Label> & {
+  inset?: boolean
+  /** `title`: the menu's own heading, in foreground text. */
+  variant?: 'title'
 }) {
   return (
-    <Dropdown.Section aria-label={textOf(children)}>
-      <Header className={cn('px-2 py-1 text-[12px] text-faint', className)}>{children}</Header>
-    </Dropdown.Section>
+    <DropdownMenuPrimitive.Label
+      data-slot="dropdown-menu-label"
+      data-inset={inset}
+      data-variant={variant}
+      className={cn(
+        MENU_LABEL_CLASS,
+        variant === 'title' && 'pb-0 text-sm text-foreground',
+        className
+      )}
+      {...props}
+    />
   )
 }
 
 /** A thin line between groups of items. */
-export function DropdownMenuSeparator({ className }: { className?: string }) {
-  return <Separator className={cn('my-1', className)} />
-}
-
-/** The key hint at the right end of an item ("P", "⌘,"). */
-export function DropdownMenuShortcut({ className, ...props }: ComponentProps<'span'>) {
+function DropdownMenuSeparator({
+  className,
+  density,
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Separator> & {
+  density?: MenuDensity
+}) {
+  const rowDensity = useMenuDensity(density)
   return (
-    <span className={cn('ml-auto pl-4 font-mono text-[12.5px] text-faint', className)} {...props} />
+    <DropdownMenuPrimitive.Separator
+      data-slot="dropdown-menu-separator"
+      className={cn(menuSeparatorVariants({ density: rowDensity }), className)}
+      {...props}
+    />
   )
 }
 
-/** A submenu: its trigger item, then its content. */
-export function DropdownMenuSub({ children }: { children: ReactNode }) {
-  const [trigger, content] = Children.toArray(children) as ReactElement[]
+/** The key hint at the right end of an item. */
+function DropdownMenuShortcut({ className, ...props }: React.ComponentProps<'span'>) {
   return (
-    <Dropdown.SubmenuTrigger>
-      {trigger}
-      {content}
-    </Dropdown.SubmenuTrigger>
+    <span
+      data-slot="dropdown-menu-shortcut"
+      className={cn(MENU_SHORTCUT_CLASS, className)}
+      {...props}
+    />
   )
+}
+
+/** A submenu root: its trigger item, then its content. */
+function DropdownMenuSub({ ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Sub>) {
+  return <DropdownMenuPrimitive.Sub data-slot="dropdown-menu-sub" {...props} />
 }
 
 /** The item that opens a submenu, with a chevron at its right end. */
-export function DropdownMenuSubTrigger({
+function DropdownMenuSubTrigger({
   className,
-  disabled,
-  children
-}: {
-  className?: string
-  disabled?: boolean
-  children: ReactNode
+  inset,
+  children,
+  hideChevron,
+  variant = 'default',
+  density,
+  onPointerMove,
+  onPointerLeave,
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.SubTrigger> & {
+  inset?: boolean
+  density?: MenuDensity
+  // Why: collision-flipped submenus open leftward, where a right-pointing chevron misleads.
+  hideChevron?: boolean
+  variant?: 'default' | 'launch-row' | 'header-chip' | 'icon-row'
 }) {
+  const rowDensity = useMenuDensity(density)
   return (
-    <Dropdown.Item
-      isDisabled={disabled}
-      textValue={textOf(children).trim() || undefined}
+    <DropdownMenuPrimitive.SubTrigger
+      data-slot="dropdown-menu-sub-trigger"
+      data-variant={variant}
+      data-inset={inset}
       className={cn(
-        'gap-2 [&_svg]:size-[15px] [&_svg]:flex-none [&_svg]:text-muted-foreground',
+        menuSubTriggerVariants({
+          density: rowDensity,
+          variant,
+          menu: 'dropdown'
+        }),
         className
       )}
+      onPointerMove={keepItemFromStealingFocus(onPointerMove)}
+      onPointerLeave={keepItemFromStealingFocus(onPointerLeave)}
+      {...props}
     >
-      {children}
-      <Dropdown.SubmenuIndicator />
-    </Dropdown.Item>
+      {hideChevron ? (
+        children
+      ) : (
+        <>
+          {children}
+          <ChevronRightIcon className={MENU_SUB_TRIGGER_CHEVRON_CLASS} />
+        </>
+      )}
+    </DropdownMenuPrimitive.SubTrigger>
   )
 }
 
+/** Menu padding per density, and the flush picker variant. */
+const dropdownMenuContentVariants = cva('', {
+  variants: {
+    density: { default: '', compact: '', comfortable: 'p-2' },
+    variant: { default: '', picker: 'p-0' }
+  },
+  defaultVariants: { density: 'default', variant: 'default' }
+})
+
 /** A submenu's floating list. */
-export function DropdownMenuSubContent({
+function DropdownMenuSubContent({
   className,
-  children
-}: {
-  className?: string
-  children: ReactNode
+  portalContainer,
+  style,
+  alignOffset,
+  scrollable = false,
+  variant = 'default',
+  density,
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.SubContent> & {
+  portalContainer?: HTMLElement | null
+  /** Defaults to the parent menu's density. */
+  density?: MenuDensity
+  scrollable?: boolean
+  variant?: 'default' | 'picker'
 }) {
+  const container = usePortalContainer(portalContainer)
+  const pointerHighlight = useMenuPointerHighlight(props)
+  const { ref: focusScopeRef, scope } = useOverlayFocusScope(pointerHighlight.ref)
+  const subDensity = useMenuDensity(density)
+  const resolvedAlignOffset = alignOffset ?? (subDensity === 'comfortable' ? -9 : -5)
   return (
-    <Dropdown.Popover className={cn('min-w-[180px]', className)}>
-      <Dropdown.Menu className="max-h-[60vh] overflow-y-auto">{children}</Dropdown.Menu>
-    </Dropdown.Popover>
+    <PortalContainerContext value={container}>
+      <DropdownMenuPrimitive.Portal container={container ?? undefined}>
+        <OverlayFocusScope value={scope}>
+          <MenuDensityProvider value={subDensity}>
+            <DropdownMenuPrimitive.SubContent
+              data-slot="dropdown-menu-sub-content"
+              data-variant={variant}
+              // Level the first submenu row with its trigger (border + padding).
+              alignOffset={resolvedAlignOffset}
+              className={cn(
+                'z-[70] min-w-[11rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden',
+                MENU_SURFACE_CLASS,
+                'data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in motion-reduce:data-[state=open]:animate-none motion-reduce:data-[state=closed]:animate-none data-[state=open]:fade-in-0 data-[state=open]:duration-150 data-[state=open]:zoom-in-[0.98]',
+                dropdownMenuContentVariants({ density: subDensity, variant }),
+                scrollable &&
+                  'max-h-(--radix-dropdown-menu-content-available-height) overflow-x-hidden overflow-y-auto',
+                className
+              )}
+              // Disable native dragging where submenu content overlaps the titlebar.
+              style={{ ...style, WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+              {...props}
+              {...pointerHighlight}
+              ref={focusScopeRef}
+              onEscapeKeyDown={(event) => handleImeOverlayEscape(event, props.onEscapeKeyDown)}
+            />
+          </MenuDensityProvider>
+        </OverlayFocusScope>
+      </DropdownMenuPrimitive.Portal>
+    </PortalContainerContext>
   )
+}
+
+export {
+  DropdownMenu,
+  useDropdownMenuClose,
+  DropdownMenuPortal,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuItem,
+  DropdownMenuCheckboxItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuSubContent
 }

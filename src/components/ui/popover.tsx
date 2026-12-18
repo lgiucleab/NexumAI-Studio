@@ -1,72 +1,277 @@
 /**
- * Popover primitive on HeroUI v3's Popover (React Aria underneath: positioning, focus,
- * dismissal, and it works inside HeroUI modals). Keeps the app's API: `Popover` with
- * `open` / `onOpenChange`, `PopoverTrigger asChild` around your button, `PopoverContent`.
+ * Popover: shadcn/ui new-york-v4 on Radix Popover, with Orca's surfaces, focus hand-back and wheel fix.
+ *
+ * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
-import { Popover as HeroPopover } from '@heroui/react'
-import { Pressable } from 'react-aria-components'
-import type { ComponentProps, ReactNode } from 'react'
+import * as React from 'react'
+import * as PopoverPrimitive from 'radix-ui/popover'
+import { useComposedRefs } from 'radix-ui/internal'
+import { cva } from 'class-variance-authority'
+
 import { cn } from '@/lib/utils'
+import { handleOverlayCloseAutoFocus } from '@/lib/overlay-interaction/overlay-focus-ownership'
+import { getWheelScrollDeltaY } from '@/lib/wheel-scroll-delta'
+import { OverlayFocusScope, useOverlayFocusScope } from './use-overlay-focus-scope'
+import { useSuppressInitialFocusRing } from './use-suppress-initial-focus-ring'
+import { handleImeOverlayEscape } from '@/lib/text-input/ime/ime-overlay-escape'
+import { PortalContainerContext, usePortalContainer } from './portal-container-context'
+import { MENU_SURFACE_CLASS } from './menu-surface'
+import { PopoverLayerContext } from './popover-layer-context'
 
-/** The popover root. */
-function Popover({
-  open,
-  onOpenChange,
-  children
-}: {
-  open?: boolean
-  onOpenChange?: (open: boolean) => void
-  children: ReactNode
-}) {
-  return (
-    <HeroPopover isOpen={open} onOpenChange={onOpenChange}>
-      {children}
-    </HeroPopover>
-  )
+/** Wheel events a caller's own handler cancelled (React delegates wheel passively). */
+// React delegates wheel passively, so native defaultPrevented may not reflect synthetic cancellation.
+const consumerPreventedWheelEvents = new WeakSet<WheelEvent>()
+
+/** Popover surfaces: floating card, inverted callout, menu, or opaque panel. */
+type PopoverTone = 'default' | 'inverted' | 'menu' | 'panel'
+
+/** The floating card's lift. */
+const FLOATING_SHADOW =
+  'shadow-[0_16px_36px_rgba(0,0,0,0.24),inset_0_1px_0_rgba(255,255,255,0.14)] dark:shadow-[0_20px_44px_rgba(0,0,0,0.42),inset_0_1px_0_rgba(255,255,255,0.04)]'
+
+/** Classes per tone. */
+const popoverToneVariants = cva('', {
+  variants: {
+    tone: {
+      default: cn(
+        'overflow-hidden rounded-md border border-floating-border bg-floating-surface text-popover-foreground backdrop-blur-2xl',
+        FLOATING_SHADOW
+      ),
+      // The callout arrow sits outside the box.
+      inverted:
+        'overflow-visible rounded-lg bg-foreground p-2.5 text-xs text-background shadow-floating',
+      menu: cn('overflow-hidden', MENU_SURFACE_CLASS),
+      // Opaque floating panel with solid lift and no inner padding, for rich content with sticky headers and scroll fades.
+      // Why --foreground: the fill follows a theme's --popover, so text-foreground labels inside must follow its pair.
+      panel:
+        'overflow-hidden rounded-[10px] border border-panel-border bg-panel-surface p-0 text-popover-foreground [--foreground:var(--popover-foreground)] shadow-[0_22px_52px_rgba(0,0,0,0.16),0_5px_14px_rgba(0,0,0,0.08)] dark:shadow-[0_22px_52px_rgba(0,0,0,0.62),0_5px_14px_rgba(0,0,0,0.38)]'
+    }
+  }
+})
+
+/** Popover root (Radix): `open` / `onOpenChange`, or uncontrolled. */
+function Popover(props: React.ComponentProps<typeof PopoverPrimitive.Root>) {
+  return <PopoverPrimitive.Root data-slot="popover" {...props} />
 }
 
-/** The button that opens it; `asChild` makes your own button the trigger. */
-function PopoverTrigger({ children }: { asChild?: boolean; children: ReactNode }) {
-  return <Pressable>{children as ComponentProps<typeof Pressable>['children']}</Pressable>
+/** The control that opens it; `asChild` makes your own button the trigger. */
+function PopoverTrigger(props: React.ComponentProps<typeof PopoverPrimitive.Trigger>) {
+  return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />
 }
 
-/** The floating panel, placed by Radix-style `side` and `align`. */
+/** Positions the popover against an element other than the trigger. */
+function PopoverAnchor(props: React.ComponentProps<typeof PopoverPrimitive.Anchor>) {
+  return <PopoverPrimitive.Anchor data-slot="popover-anchor" {...props} />
+}
+
+/** Find the nearest scrollable element from the wheel target through popover content, inclusive. */
+function resolvePopoverScroller(
+  target: EventTarget | null,
+  content: HTMLElement
+): HTMLElement | null {
+  let node = target instanceof Node ? target : null
+  while (node && node !== content.parentNode) {
+    if (node instanceof HTMLElement && node.scrollHeight > node.clientHeight) {
+      const overflowY = getComputedStyle(node).overflowY
+      if (overflowY === 'auto' || overflowY === 'scroll') {
+        return node
+      }
+    }
+    node = node.parentNode
+  }
+  return null
+}
+
+/** Scrolls the popover's own scroller by hand when a dialog's scroll lock swallows the wheel. */
+function handlePopoverWheel(event: WheelEvent, content: HTMLDivElement): void {
+  if (
+    event.defaultPrevented ||
+    consumerPreventedWheelEvents.has(event) ||
+    !(event.target instanceof Node) ||
+    !content.contains(event.target)
+  ) {
+    return
+  }
+
+  // Keep shim opt-in separate from popover-scroll-content, which also imposes overflow and max-height.
+  if (
+    !content.classList.contains('popover-scroll-content') &&
+    !content.classList.contains('popover-wheel-scroll')
+  ) {
+    return
+  }
+
+  const el = resolvePopoverScroller(event.target, content)
+  if (!el) {
+    return
+  }
+
+  const delta = getWheelScrollDeltaY(event, el.clientHeight)
+  const maxScrollTop = el.scrollHeight - el.clientHeight
+  const nextScrollTop = Math.max(0, Math.min(maxScrollTop, el.scrollTop + delta))
+
+  // Why: Radix dialog scroll-lock swallows native wheel scrolling in portaled popovers.
+  if (nextScrollTop !== el.scrollTop) {
+    event.preventDefault()
+    el.scrollTop = nextScrollTop
+  }
+}
+
+/** The ref a caller passes to the content. */
+type PopoverContentRef = React.ComponentProps<typeof PopoverPrimitive.Content>['ref']
+
+/** Installs the wheel shim on mounted content and forwards the caller's ref; returns the cleanup. */
+function attachPopoverContent(
+  content: HTMLDivElement,
+  portalContainer: HTMLElement | null | undefined,
+  forwardedRef: PopoverContentRef | undefined
+): () => void {
+  // React delegates portal events here first, preserving onWheel-before-shim ordering.
+  const wheelTarget = portalContainer ?? content.ownerDocument.body
+  const handleWheel = (event: WheelEvent): void => handlePopoverWheel(event, content)
+  wheelTarget.addEventListener('wheel', handleWheel, { passive: false })
+
+  const refCleanup = typeof forwardedRef === 'function' ? forwardedRef(content) : undefined
+  if (forwardedRef && typeof forwardedRef !== 'function') {
+    forwardedRef.current = content
+  }
+
+  return () => {
+    wheelTarget.removeEventListener('wheel', handleWheel)
+    if (typeof refCleanup === 'function') {
+      refCleanup()
+    } else if (typeof forwardedRef === 'function') {
+      forwardedRef(null)
+    } else if (forwardedRef) {
+      forwardedRef.current = null
+    }
+  }
+}
+
+/** The floating panel, placed by `side` and `align` (Nexum keeps its 18rem default width). */
 function PopoverContent({
   className,
-  side = 'bottom',
-  align,
-  onKeyDown,
-  children
-}: {
-  className?: string
-  side?: 'top' | 'bottom' | 'left' | 'right'
-  align?: 'start' | 'center' | 'end'
-  onKeyDown?: (e: { key: string; preventDefault(): void }) => void
-  children: ReactNode
+  align = 'center',
+  sideOffset = 4,
+  scrollable = false,
+  wheelScroll = false,
+  portalContainer,
+  style,
+  onWheel,
+  onWheelCapture,
+  ref: forwardedRef,
+  tone = 'default',
+  ...props
+}: React.ComponentProps<typeof PopoverPrimitive.Content> & {
+  portalContainer?: HTMLElement | null
+  /** Scroll the popover surface itself. Use wheelScroll for a nested scroller. */
+  scrollable?: boolean
+  wheelScroll?: boolean
+  /** `inverted` styles callouts. `menu` matches dropdown menus for search pickers. */
+  tone?: PopoverTone
 }) {
-  const placement = (align && align !== 'center' ? `${side} ${align}` : side) as ComponentProps<
-    typeof HeroPopover.Content
-  >['placement']
+  const container = usePortalContainer(portalContainer)
+  const handleConsumerWheel = React.useCallback(
+    (event: React.WheelEvent<HTMLDivElement>): void => {
+      onWheel?.(event)
+      if (event.defaultPrevented) {
+        consumerPreventedWheelEvents.add(event.nativeEvent)
+      }
+    },
+    [onWheel]
+  )
+  const handleConsumerWheelCapture = React.useCallback(
+    (event: React.WheelEvent<HTMLDivElement>): void => {
+      onWheelCapture?.(event)
+      if (event.defaultPrevented) {
+        consumerPreventedWheelEvents.add(event.nativeEvent)
+      }
+    },
+    [onWheelCapture]
+  )
+
+  const setContentRef = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      if (node) {
+        return attachPopoverContent(node, container, forwardedRef)
+      }
+      if (typeof forwardedRef === 'function') {
+        forwardedRef(null)
+      } else if (forwardedRef) {
+        forwardedRef.current = null
+      }
+      return undefined
+    },
+    [forwardedRef, container]
+  )
+
+  const { ref: focusScopeRef, scope } = useOverlayFocusScope(setContentRef)
+  const { ref: initialFocusRingRef, ...initialFocusRingHandlers } = useSuppressInitialFocusRing({
+    onKeyDownCapture: props.onKeyDownCapture,
+    onBlurCapture: props.onBlurCapture
+  })
+  const contentRef = useComposedRefs(focusScopeRef, initialFocusRingRef)
+
   return (
-    <HeroPopover.Content placement={placement} className={cn('w-72', className)}>
-      <HeroPopover.Dialog className="p-0 outline-none">
-        <div
-          // Keys go to the dialog (it holds focus), above this wrapper, so listen there.
-          ref={(el) => {
-            const dialog = el?.closest<HTMLElement>('[role=dialog]')
-            if (!dialog || !onKeyDown) {
-              return
-            }
-            const handler = (e: globalThis.KeyboardEvent) => onKeyDown(e)
-            dialog.addEventListener('keydown', handler)
-            return () => dialog.removeEventListener('keydown', handler)
-          }}
-        >
-          {children}
-        </div>
-      </HeroPopover.Dialog>
-    </HeroPopover.Content>
+    <PortalContainerContext value={container}>
+      <PopoverPrimitive.Portal container={container ?? undefined}>
+        <OverlayFocusScope value={scope}>
+          <PopoverLayerContext value>
+            <PopoverPrimitive.Content
+              data-slot="popover-content"
+              align={align}
+              sideOffset={sideOffset}
+              // Match dropdown surface/border/shadow tokens so popovers remain distinct from the dark canvas.
+              className={cn(
+                'z-[60] w-72 outline-none data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in motion-reduce:data-[state=open]:animate-none motion-reduce:data-[state=closed]:animate-none data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
+                popoverToneVariants({ tone }),
+                scrollable && 'popover-scroll-content',
+                wheelScroll && 'popover-wheel-scroll',
+                className
+              )}
+              ref={contentRef}
+              // Disable native dragging: titlebar drag regions intercept overlapping popover clicks regardless of z-index.
+              style={
+                {
+                  ...style,
+                  WebkitAppRegion: 'no-drag'
+                } as React.CSSProperties
+              }
+              onWheel={handleConsumerWheel}
+              onWheelCapture={handleConsumerWheelCapture}
+              {...props}
+              {...initialFocusRingHandlers}
+              onCloseAutoFocus={(event) =>
+                handleOverlayCloseAutoFocus(event, props.onCloseAutoFocus)
+              }
+              onEscapeKeyDown={(event) => handleImeOverlayEscape(event, props.onEscapeKeyDown)}
+            />
+          </PopoverLayerContext>
+        </OverlayFocusScope>
+      </PopoverPrimitive.Portal>
+    </PortalContainerContext>
   )
 }
 
-export { Popover, PopoverTrigger, PopoverContent }
+/** An arrow pointing at the trigger. */
+function PopoverArrow({
+  className,
+  style,
+  tone = 'default',
+  ...props
+}: React.ComponentProps<typeof PopoverPrimitive.Arrow> & { tone?: PopoverTone }) {
+  return (
+    <PopoverPrimitive.Arrow
+      data-slot="popover-arrow"
+      className={cn(
+        tone === 'inverted' ? 'fill-foreground' : 'fill-popover',
+        '!visible block overflow-visible',
+        className
+      )}
+      style={{ visibility: 'visible', ...style }}
+      {...props}
+    />
+  )
+}
+
+export { Popover, PopoverAnchor, PopoverArrow, PopoverContent, PopoverTrigger }

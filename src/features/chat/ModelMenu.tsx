@@ -145,7 +145,7 @@ export function ModelMenu(p: ModelMenuProps) {
       <PopoverContent
         side="top"
         align="end"
-        className="w-60 p-1"
+        className="w-60 overflow-visible p-1"
         onKeyDown={(e) => {
           const i = Number(e.key) - 1
           if (/^[1-9]$/.test(e.key) && i < p.models.length) {
