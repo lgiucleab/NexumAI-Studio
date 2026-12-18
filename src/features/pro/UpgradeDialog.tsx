@@ -56,7 +56,8 @@ export function UpgradeDialog() {
   return (
     <Dialog open={open} onOpenChange={(o) => !o && hide()}>
       <DialogContent
-        className="max-h-[90vh] w-[860px] overflow-y-auto p-0"
+        size="flush"
+        className="max-h-[90vh] w-[860px] overflow-y-auto"
         aria-describedby={undefined}
       >
         <DialogTitle className="border-b border-border px-6 py-4 text-[16px] font-medium">

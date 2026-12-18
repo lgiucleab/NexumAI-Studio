@@ -1,15 +1,17 @@
 /*
- * Global styles: Tailwind, HeroUI v3 and NexumAI Studio's theme. HeroUI's semantic tokens
+ * Global styles: Tailwind, shadcn/ui's tokens and NexumAI Studio's theme. The semantic tokens
  * (background, surface, overlay, default, muted, accent…) carry Claude's warm neutrals and the
  * Signal Teal accent (NexumAI's brand colour); the few app-only tokens below (faint, input, primary, attention…) build on them.
- * Contract: DESIGN.md. Mockup: the HeroUI restyle preview (December 2026).
+ * Contract: DESIGN.md.
  */
 @import 'tailwindcss';
 @import 'tw-animate-css';
-@import '@heroui/styles';
 
-/* HeroUI's tokens, dark (the default): Claude desktop's own colours (main #191919, sidebar
-   #272625, message box #303030). Unlayered, so they win over HeroUI's own theme. */
+/* `dark:` follows <html data-theme> (dark unless it says light), not the OS setting. */
+@custom-variant dark (&:where(:root:not([data-theme='light']), :root:not([data-theme='light']) *));
+
+/* The theme's colours, dark (the default): Claude desktop's own colours (main #191919, sidebar
+   #272625, message box #303030). */
 :root,
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -69,6 +71,43 @@
   --panel: #ffffff;
   --panel-field: #f5f4ed;
   --panel-button: #ecebe3;
+}
+
+/* The semantic colour utilities the app uses (bg-default, bg-surface, text-overlay-foreground,
+   shadow-overlay…), as HeroUI's theme declared them: inline, so they follow data-theme. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-background-secondary: var(--background-secondary);
+  --color-surface: var(--surface);
+  --color-surface-foreground: var(--surface-foreground);
+  --color-surface-secondary: var(--surface-secondary);
+  --color-surface-tertiary: var(--surface-tertiary);
+  --color-overlay: var(--overlay);
+  --color-overlay-foreground: var(--overlay-foreground);
+  --color-border: var(--border);
+  --color-border-secondary: var(--border-secondary);
+  --color-separator: var(--separator);
+  --color-separator-secondary: var(--separator-secondary);
+  --color-focus: var(--focus);
+  --color-link: var(--link);
+  --color-default: var(--default);
+  --color-default-foreground: var(--default-foreground);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-foreground: var(--accent-soft-foreground);
+  --color-field: var(--field-background, var(--default));
+  --color-field-foreground: var(--field-foreground, var(--foreground));
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-backdrop: var(--backdrop);
+  --shadow-surface: var(--surface-shadow);
+  --shadow-overlay: var(--overlay-shadow);
+  --shadow-field: var(--field-shadow);
 }
 
 @theme {
@@ -173,9 +212,42 @@
   --caution: #9a5f12;
 }
 
+/* Values HeroUI's theme used to supply: status colours, the backdrop, shadows and the derived
+   hover and divider shades (HeroUI's own dark and light values). */
+:root {
+  --danger: oklch(0.594 0.1967 24.63);
+  --danger-foreground: oklch(0.9911 0 0);
+  --success: oklch(0.7329 0.1935 150.81);
+  --success-foreground: oklch(0.2103 0.0059 285.89);
+  --warning: oklch(0.8203 0.1388 76.34);
+  --warning-foreground: oklch(0.2103 0.0059 285.89);
+  --backdrop: rgba(0, 0, 0, 0.6);
+  --surface-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+  --overlay-shadow: 0 0 1px 0 rgba(255, 255, 255, 0.3) inset;
+  --field-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+  --default-hover: color-mix(in oklab, var(--default) 96%, var(--default-foreground) 4%);
+  --accent-hover: color-mix(in oklab, var(--accent) 90%, var(--accent-foreground) 10%);
+  --separator-secondary: color-mix(in oklab, var(--surface) 85%, var(--surface-foreground) 15%);
+  --border-secondary: color-mix(in oklab, var(--surface) 78%, var(--surface-foreground) 22%);
+}
+:root[data-theme='light'] {
+  --danger: oklch(0.6532 0.2328 25.74);
+  --warning: oklch(0.7819 0.1585 72.33);
+  --backdrop: rgba(0, 0, 0, 0.5);
+  --surface-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+  --overlay-shadow:
+    0 2px 8px 0 rgba(0, 0, 0, 0.06), 0 -6px 12px 0 rgba(0, 0, 0, 0.03),
+    0 14px 28px 0 rgba(0, 0, 0, 0.08);
+  --field-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+}
+
 /* A bare `border` uses the border token, not currentColor. */
 @layer base {
-  * {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
     border-color: var(--color-border);
   }
 }

@@ -54,7 +54,7 @@ export const menuItemVariants = cva(
     ROW_FOCUS,
     ROW_DISABLED,
     'data-[inset]:pl-8',
-    'data-[variant=destructive]:text-[color-mix(in_srgb,var(--destructive)_78%,black)] dark:data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 dark:data-[variant=destructive]:focus:bg-destructive/20',
+    'data-[variant=destructive]:text-[color-mix(in_srgb,var(--color-destructive)_78%,black)] dark:data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 dark:data-[variant=destructive]:focus:bg-destructive/20',
     ROW_ICON,
     'data-[variant=destructive]:*:[svg]:text-current!'
   ],

@@ -202,7 +202,7 @@ function DialogContent({
               unifiedDialogSizeClass[size]
             ),
           dialogContentVariants({ density, surface }),
-          scrollable && 'max-h-[calc(100vh-3rem)] overflow-y-auto scrollbar-sleek',
+          scrollable && 'max-h-[calc(100vh-3rem)] overflow-y-auto',
           phoneSheet &&
             'max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none',
           className
