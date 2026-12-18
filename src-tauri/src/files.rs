@@ -16,6 +16,8 @@ pub enum FileError {
     TooLarge,
     #[error("not a text file")]
     NotText,
+    #[error("not an image")]
+    NotImage,
     #[error(transparent)]
     Io(#[from] io::Error),
 }
@@ -161,6 +163,37 @@ pub fn read_text(
     String::from_utf8(std::fs::read(&path)?).map_err(|_| FileError::NotText)
 }
 
+/// The largest image a Markdown preview shows (10 MiB).
+pub const MAX_IMAGE: u64 = 10 * 1024 * 1024;
+
+/// Extensions of the images a webview can show.
+const IMAGE_EXTENSIONS: [&str; 9] = [
+    "png", "jpg", "jpeg", "gif", "webp", "avif", "svg", "bmp", "ico",
+];
+
+/// A project image's bytes for a Markdown preview: resolved like `resolve` (inside `dir`, links
+/// followed, private files refused), an image by its extension, at most `MAX_IMAGE` bytes.
+pub fn read_image(
+    dir: &Path,
+    rel: &str,
+    home: &Path,
+    extra: &[PathBuf],
+) -> Result<Vec<u8>, FileError> {
+    let path = resolve(dir, rel, home, extra)?;
+    let is_image = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| IMAGE_EXTENSIONS.contains(&e.to_ascii_lowercase().as_str()));
+    let meta = std::fs::metadata(&path)?;
+    if !is_image || !meta.is_file() {
+        return Err(FileError::NotImage);
+    }
+    if meta.len() > MAX_IMAGE {
+        return Err(FileError::TooLarge);
+    }
+    Ok(std::fs::read(&path)?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -170,6 +203,31 @@ mod tests {
     fn read(d: &Path, rel: &str) -> Result<String, FileError> {
         let none: [PathBuf; 0] = [];
         read_text(d, rel, Path::new("/nonexistent-home"), &none)
+    }
+
+    /// `read_image` on `rel` in `d`, with no private folders but the CLIs' own.
+    fn image(d: &Path, rel: &str) -> Result<Vec<u8>, FileError> {
+        let none: [PathBuf; 0] = [];
+        read_image(d, rel, Path::new("/nonexistent-home"), &none)
+    }
+
+    #[test]
+    fn read_image_reads_a_project_image_by_its_extension() {
+        let (_t, d) = setup();
+        fs::write(d.join("logo.PNG"), [0x89, b'P', b'N', b'G']).unwrap();
+        assert_eq!(image(&d, "logo.PNG").unwrap(), vec![0x89, b'P', b'N', b'G']);
+    }
+
+    #[test]
+    fn read_image_refuses_other_files_big_images_and_paths_out_of_the_folder() {
+        let (_t, d) = setup();
+        assert!(matches!(image(&d, "src/a.ts"), Err(FileError::NotImage)));
+        fs::write(d.join("big.png"), vec![0; MAX_IMAGE as usize + 1]).unwrap();
+        assert!(matches!(image(&d, "big.png"), Err(FileError::TooLarge)));
+        assert!(matches!(
+            image(&d, "../outside.png"),
+            Err(FileError::Outside)
+        ));
     }
 
     #[test]
