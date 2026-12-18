@@ -353,7 +353,8 @@ test('attachments can be sent without text', async () => {
 
 /** Drags the open effort slider from the middle to `fraction` of its width and releases it. */
 function dragSlider(fraction: number) {
-  const slider = screen.getByRole('slider')
+  // The track takes the pointer; the role=slider thumb inside it is Radix's focusable handle.
+  const slider = document.querySelector<HTMLElement>('[data-slot="effort-slider-track"]')!
   slider.getBoundingClientRect = () =>
     ({ left: 0, top: 0, width: 200, height: 20, right: 200, bottom: 20, x: 0, y: 0 }) as DOMRect
   slider.setPointerCapture = () => {}

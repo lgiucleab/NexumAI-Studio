@@ -3,9 +3,11 @@
  * trail from the thumb.
  * Adapted from the "Ultracode slider" of LumeSec Elements (https://elements.lumesec.ai), MIT licence,
  * Copyright (c) 2026 LumeSec Technologies GmbH. Changes: the levels come in as a prop, text comes from react-i18next, the effects go on
- * whatever the last level is, and the accent colours are Nexum's `primary` and `glint` theme tokens.
+ * whatever the last level is, the accent colours are Nexum's `primary` and `glint` theme tokens, and the input
+ * (keyboard, ARIA, pointer capture) is the Radix slider; the canvas and spring only draw.
  */
 import { CircleHelpIcon } from 'lucide-react'
+import { Slider as SliderPrimitive } from 'radix-ui'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -128,6 +130,8 @@ export function EffortSlider({
   const motionRef = useLazyRef(() => createMotion(committedIndex, last))
   const track = React.useRef<TrackLayout>({ width: 0, height: 0, dots: [] })
   const arrival = React.useRef<Animation[]>([])
+  // Radix commits key presses and pointer drags alike; a drag is committed by the spring code on release.
+  const fromPointer = React.useRef(false)
   const glow = React.useRef<Animation | null>(null)
 
   function measureCaption() {
@@ -333,14 +337,13 @@ export function EffortSlider({
     loop.kick()
   }
 
-  function handlePointerDown(event: React.PointerEvent<HTMLDivElement>) {
+  // Runs before Radix's own pointer handler, which captures the pointer and focuses the thumb.
+  function handlePointerDown(event: React.PointerEvent<HTMLElement>) {
     if (event.button !== 0 || disabled) {
       return
     }
-    event.preventDefault()
+    fromPointer.current = true
     const trackElement = event.currentTarget
-    trackElement.focus({ preventScroll: true })
-    trackElement.setPointerCapture(event.pointerId)
     const state = motionRef.current
     state.dragging = true
     state.lastInput = state.index
@@ -348,13 +351,13 @@ export function EffortSlider({
     dragTo(trackElement, event.clientX, true)
   }
 
-  function handlePointerMove(event: React.PointerEvent<HTMLDivElement>) {
+  function handlePointerMove(event: React.PointerEvent<HTMLElement>) {
     if (motionRef.current.dragging) {
       dragTo(event.currentTarget, event.clientX, false)
     }
   }
 
-  function handlePointerUp(event: React.PointerEvent<HTMLDivElement>) {
+  function handlePointerUp() {
     const state = motionRef.current
     if (!state.dragging) {
       return
@@ -362,10 +365,6 @@ export function EffortSlider({
     const glide = state.grabGlide
     state.dragging = false
     state.grabGlide = false
-    const trackElement = event.currentTarget
-    if (trackElement.hasPointerCapture(event.pointerId)) {
-      trackElement.releasePointerCapture(event.pointerId)
-    }
     // the burst already played during the drag when the thumb entered the last stop
     const index = clamp(Math.round(glide ? state.target : state.position), 0, last)
     state.index = index
@@ -375,19 +374,11 @@ export function EffortSlider({
     loop.kick()
   }
 
-  function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    const { key } = event
-    if (disabled || keyTarget(key, 0, last) === null) {
-      return
+  /** Radix's commit: a key press moves one level (or to an end); a drag was already committed on release. */
+  function handleValueCommit([index]: number[]) {
+    if (!fromPointer.current) {
+      setCommitted(levels[clamp(index, 0, last)].id)
     }
-    event.preventDefault()
-    // from the latest committed level, so presses that arrive before a re-render still add up
-    setCommitted(
-      (previous) =>
-        levels[
-          clamp(keyTarget(key, levelIndex(previous, levels, fallbackIndex), last) ?? 0, 0, last)
-        ].id
-    )
   }
 
   return (
@@ -438,23 +429,22 @@ export function EffortSlider({
           <span>{strings.faster}</span>
           <span>{strings.smarter}</span>
         </div>
-        <div
-          role="slider"
-          tabIndex={disabled ? -1 : 0}
-          aria-label={strings.effort}
-          aria-valuemin={0}
-          aria-valuemax={last}
-          aria-valuenow={shownIndex}
-          aria-valuetext={levels[shownIndex].label}
-          aria-disabled={disabled || undefined}
+        <SliderPrimitive.Root
+          data-slot="effort-slider-track"
+          value={[shownIndex]}
+          min={0}
+          max={last}
+          step={1}
+          disabled={disabled}
+          onValueCommit={handleValueCommit}
           data-dragging={dragging ? '' : undefined}
           data-ultra={lit ? '' : undefined}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          onKeyDown={handleKeyDown}
-          className="group/track relative h-[22px] cursor-pointer touch-none rounded-lg bg-default outline-none focus-visible:shadow-[0_0_0_2px_var(--color-surface),0_0_0_4px_var(--color-attention)] data-[dragging]:cursor-grabbing"
+          onKeyDown={() => void (fromPointer.current = false)}
+          className="group/track relative block h-[22px] cursor-pointer touch-none rounded-lg bg-default outline-none select-none has-[:focus-visible]:shadow-[0_0_0_2px_var(--color-surface),0_0_0_4px_var(--color-attention)] data-[dragging]:cursor-grabbing"
         >
           <canvas
             ref={dotsRef}
@@ -501,7 +491,13 @@ export function EffortSlider({
               className="absolute inset-0 rounded-md bg-white shadow-[0_1px_2px_rgba(0,0,0,.28),0_0_0_.5px_rgba(0,0,0,.18)] [transition:transform_.18s_cubic-bezier(.2,.8,.2,1),box-shadow_.4s_ease] group-data-[dragging]/track:[transform:scale(.9,.94)] group-data-[ultra]/track:shadow-[0_1px_2px_rgba(0,0,0,.28),0_0_0_1px_color-mix(in_srgb,var(--color-primary)_55%,transparent),0_0_14px_2px_color-mix(in_srgb,var(--color-primary)_50%,transparent)] motion-reduce:transition-none"
             />
           </div>
-        </div>
+          {/* The focusable thumb Radix moves stop by stop; the knob above is what shows. */}
+          <SliderPrimitive.Thumb
+            aria-label={strings.effort}
+            aria-valuetext={levels[shownIndex].label}
+            className="block h-[22px] w-4 opacity-0 outline-none"
+          />
+        </SliderPrimitive.Root>
         <div aria-hidden="true" className="relative h-[15px]">
           {recommendedIndex >= 0 && (
             <span
@@ -886,26 +882,6 @@ function createMotion(index: number, last: number): SliderMotion {
 function levelIndex(id: string, levels: readonly EffortLevelInfo[], fallback: number) {
   const index = levels.findIndex((level) => level.id === id)
   return index !== -1 ? index : fallback
-}
-
-/** The level a key moves to from `index` (unclamped), or null for keys the slider ignores. */
-function keyTarget(key: string, index: number, last: number) {
-  switch (key) {
-    case 'ArrowRight':
-    case 'ArrowUp':
-      return index + 1
-    case 'ArrowLeft':
-    case 'ArrowDown':
-      return index - 1
-    case 'Home':
-    case 'PageDown':
-      return 0
-    case 'End':
-    case 'PageUp':
-      return last
-    default:
-      return null
-  }
 }
 
 /** CSS `left` of a stop on the track: the thumb's centre never leaves the track. */
