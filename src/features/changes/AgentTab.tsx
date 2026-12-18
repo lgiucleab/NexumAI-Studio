@@ -29,7 +29,7 @@ function Section(p: { title: string; children: React.ReactNode; last?: boolean }
 function Row(p: { label: string; value: React.ReactNode; mono?: boolean }) {
   return (
     <div className="flex justify-between gap-3 py-px text-[13.5px]">
-      <span className="text-muted">{p.label}</span>
+      <span className="text-muted-foreground">{p.label}</span>
       <span className={cn('truncate', p.mono && 'font-mono')}>{p.value}</span>
     </div>
   )

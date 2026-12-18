@@ -77,7 +77,7 @@ export function AccountDialog({ open, editing, client: preset, onOpenChange, onA
           }}
         >
           {!editing && (
-            <div className="flex flex-col gap-1 text-[13px] text-muted">
+            <div className="flex flex-col gap-1 text-[13px] text-muted-foreground">
               {t('accounts.provider')}
               <div className="flex gap-1.5" role="radiogroup" aria-label={t('accounts.provider')}>
                 {CLIENTS.map((c) => (
@@ -88,7 +88,7 @@ export function AccountDialog({ open, editing, client: preset, onOpenChange, onA
                     aria-checked={c === client}
                     onClick={() => setClient(c)}
                     className={cn(
-                      'flex items-center gap-1.5 rounded-md border border-input px-2.5 py-1 text-[13px] text-muted',
+                      'flex items-center gap-1.5 rounded-md border border-input px-2.5 py-1 text-[13px] text-muted-foreground',
                       c === client && 'border-primary bg-primary-soft text-foreground'
                     )}
                   >
@@ -103,7 +103,7 @@ export function AccountDialog({ open, editing, client: preset, onOpenChange, onA
               )}
             </div>
           )}
-          <label className="flex flex-col gap-1 text-[13px] text-muted">
+          <label className="flex flex-col gap-1 text-[13px] text-muted-foreground">
             {t('accounts.name')}
             <Input
               autoFocus
@@ -112,7 +112,7 @@ export function AccountDialog({ open, editing, client: preset, onOpenChange, onA
               placeholder={t('accounts.namePlaceholder')}
             />
           </label>
-          <div className="flex flex-col gap-1 text-[13px] text-muted">
+          <div className="flex flex-col gap-1 text-[13px] text-muted-foreground">
             {t('accounts.color')}
             <div className="flex gap-2" role="radiogroup" aria-label={t('accounts.color')}>
               {ACCOUNT_COLORS.map((c) => (
@@ -134,7 +134,7 @@ export function AccountDialog({ open, editing, client: preset, onOpenChange, onA
             </div>
           </div>
           {editing && (
-            <div className="flex flex-col gap-1 text-[13px] text-muted">
+            <div className="flex flex-col gap-1 text-[13px] text-muted-foreground">
               {t('accounts.icon')}
               <div
                 className="grid grid-cols-8 gap-1.5"
@@ -150,7 +150,7 @@ export function AccountDialog({ open, editing, client: preset, onOpenChange, onA
                     aria-label={i ?? t('accounts.iconInitial')}
                     onClick={() => setIcon(i)}
                     className={cn(
-                      'grid h-8 place-items-center rounded-md border border-input text-[15px] text-muted',
+                      'grid h-8 place-items-center rounded-md border border-input text-[15px] text-muted-foreground',
                       i === icon && 'border-primary bg-primary-soft text-primary'
                     )}
                   >

@@ -143,7 +143,7 @@ export function SettingsWindow() {
                           size={16}
                           className={cn(
                             'flex-none',
-                            id === section ? 'text-primary' : 'text-muted'
+                            id === section ? 'text-primary' : 'text-muted-foreground'
                           )}
                         />
                         {t(`settings.sections.${id}`)}
@@ -176,7 +176,7 @@ export function SettingsWindow() {
                         type="button"
                         aria-label={t('settings.back')}
                         onClick={() => setPicked(false)}
-                        className="grid h-6 w-6 place-items-center rounded-md text-muted hover:bg-default hover:text-foreground"
+                        className="grid h-6 w-6 place-items-center rounded-md text-muted-foreground hover:bg-default hover:text-foreground"
                       >
                         <ChevronLeftIcon aria-hidden size={15} />
                       </button>

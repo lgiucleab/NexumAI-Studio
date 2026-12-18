@@ -89,7 +89,7 @@ export function DialogTitle({ className, ...props }: ComponentProps<typeof Modal
 
 /** Secondary text under the title. */
 export function DialogDescription({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('mb-4 text-[13px] text-muted', className)} {...props} />
+  return <div className={cn('mb-4 text-[13px] text-muted-foreground', className)} {...props} />
 }
 
 /** A button that closes the dialog. */

@@ -51,7 +51,7 @@ export function ConsentDialog({
             {consent.shown.command}
           </code>
           {consent.shown.mode && (
-            <span className="text-muted">
+            <span className="text-muted-foreground">
               {t('market.consentMode', { mode: consent.shown.mode })}
             </span>
           )}

@@ -71,7 +71,7 @@ export function UpgradeDialog() {
 /** A check-marked feature list. */
 function Features({ items }: { items: string[] }) {
   return (
-    <ul className="flex flex-col gap-1.5 text-[14px] text-muted">
+    <ul className="flex flex-col gap-1.5 text-[14px] text-muted-foreground">
       {items.map((f) => (
         <li key={f} className="flex gap-2">
           <CheckIcon aria-hidden size={16} className="mt-0.5 flex-none text-faint" />
@@ -105,7 +105,7 @@ function Plans() {
               aria-pressed={period === p}
               onClick={() => setPeriod(p)}
               className={cn(
-                'rounded-md px-3.5 py-1.5 text-[14px] text-muted',
+                'rounded-md px-3.5 py-1.5 text-[14px] text-muted-foreground',
                 period === p && 'bg-background text-foreground shadow-sm'
               )}
             >
@@ -120,9 +120,9 @@ function Plans() {
       <div className="grid w-full max-w-[820px] grid-cols-1 gap-4 md:grid-cols-2">
         <section className={card} aria-label={t('pro.free.name')}>
           <div className={top}>
-            <LaptopIcon aria-hidden size={40} strokeWidth={1.5} className="text-muted" />
+            <LaptopIcon aria-hidden size={40} strokeWidth={1.5} className="text-muted-foreground" />
             <h3 className="mt-3 text-[20px] font-medium">{t('pro.free.name')}</h3>
-            <p className="text-muted">{t('pro.free.tagline')}</p>
+            <p className="text-muted-foreground">{t('pro.free.tagline')}</p>
             <p className="mt-5 text-[34px]">{usd(0, lang)}</p>
             <p className="text-[12.5px] text-faint">{t('pro.free.forever')}</p>
             <div className="flex-1" />
@@ -141,7 +141,7 @@ function Plans() {
           <div className={top}>
             <NexumMark size={40} />
             <h3 className="mt-3 text-[20px] font-medium">{t('pro.name')}</h3>
-            <p className="text-muted">{t('pro.tagline')}</p>
+            <p className="text-muted-foreground">{t('pro.tagline')}</p>
             <p className="mt-5 text-[34px]">
               {usd(period === 'yearly' ? Math.round((YEARLY / 12) * 100) / 100 : MONTHLY, lang)}
             </p>

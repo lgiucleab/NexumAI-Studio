@@ -101,7 +101,7 @@ export function App({ connect }: { connect: Connector | null }) {
     return (
       <main className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
         <h1 className="text-[18px] font-semibold">{t('mobile.pairTitle')}</h1>
-        <p className="text-muted">{t('mobile.pairBody')}</p>
+        <p className="text-muted-foreground">{t('mobile.pairBody')}</p>
       </main>
     )
   }
@@ -249,7 +249,7 @@ function SessionList({
                       ? 'text-attention-text'
                       : s.state === 'working'
                         ? 'text-green'
-                        : 'text-muted'
+                        : 'text-muted-foreground'
                   )}
                 >
                   {s.state === 'waiting'

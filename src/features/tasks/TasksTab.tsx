@@ -38,7 +38,7 @@ export function TasksBadge() {
       data-needs={needs || undefined}
       className={cn(
         'grid h-4 min-w-4 flex-none place-items-center rounded-full px-1 text-[11.5px] font-semibold',
-        needs ? 'bg-attention text-background' : 'bg-default text-muted'
+        needs ? 'bg-attention text-background' : 'bg-default text-muted-foreground'
       )}
     >
       {count}
@@ -55,7 +55,7 @@ export function TasksTab() {
   const groups = useMemo(() => backgroundTasks(state), [state])
   const { projects, activeProject: active } = state
   if (groups.length === 0) {
-    return <p className="px-3 py-4 text-[13.5px] text-muted">{t('tasks.empty')}</p>
+    return <p className="px-3 py-4 text-[13.5px] text-muted-foreground">{t('tasks.empty')}</p>
   }
   return (
     <div className="min-h-0 flex-1 overflow-y-auto pb-2">

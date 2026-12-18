@@ -43,7 +43,7 @@ export function SignInScreen() {
       <p className="mb-[34px] text-center text-[19px] text-foreground/80">{t('signin.tagline')}</p>
       <div className="w-[440px] max-w-[calc(100%-32px)] rounded-[20px] border border-border bg-surface px-7 pt-[26px] pb-5">
         {signingIn ? (
-          <div className="flex flex-col items-center gap-3 pt-[18px] pb-2 text-center text-muted">
+          <div className="flex flex-col items-center gap-3 pt-[18px] pb-2 text-center text-muted-foreground">
             <span
               role="status"
               aria-label={t('signin.waiting')}
@@ -88,7 +88,7 @@ export function SignInScreen() {
                       // Without a server URL the link has nowhere to go; the gate never shows then.
                       disabled={!syncUrl}
                       onClick={() => void api.openLink(`${syncUrl}/privacy`)}
-                      className="rounded text-muted underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                      className="rounded text-muted-foreground underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     />
                   )
                 }}

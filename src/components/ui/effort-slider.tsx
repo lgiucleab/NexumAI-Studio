@@ -407,7 +407,7 @@ export function EffortSlider({
         className="grid gap-2.5 rounded-xl border border-border bg-surface px-3 pt-3 pb-2.5 text-[14px] leading-[1.3] text-foreground shadow-[0_10px_30px_-10px_rgba(20,18,30,.25),0_2px_6px_-2px_rgba(20,18,30,.12)]"
       >
         <div className="flex min-h-[22px] items-center gap-1.5">
-          <span className="text-muted">{strings.effort}</span>
+          <span className="text-muted-foreground">{strings.effort}</span>
           <LevelName
             ref={levelRef}
             index={shownIndex}
@@ -422,7 +422,7 @@ export function EffortSlider({
             aria-controls={noteId}
             disabled={disabled}
             onClick={() => setNoteOpen((open) => !open)}
-            className="ml-auto grid size-[22px] cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-muted outline-none hover:bg-foreground/8 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-attention focus-visible:outline-solid aria-expanded:bg-foreground/8 aria-expanded:text-foreground"
+            className="ml-auto grid size-[22px] cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-foreground/8 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-attention focus-visible:outline-solid aria-expanded:bg-foreground/8 aria-expanded:text-foreground"
           >
             <CircleHelpIcon aria-hidden="true" strokeWidth={1.75} className="size-3.5" />
           </button>
@@ -430,11 +430,11 @@ export function EffortSlider({
         <p
           id={noteId}
           hidden={!noteOpen}
-          className="-mt-1 mb-0 text-[13px] leading-[1.45] text-muted"
+          className="-mt-1 mb-0 text-[13px] leading-[1.45] text-muted-foreground"
         >
           {strings.note}
         </p>
-        <div aria-hidden="true" className="flex justify-between text-[13px] text-muted">
+        <div aria-hidden="true" className="flex justify-between text-[13px] text-muted-foreground">
           <span>{strings.faster}</span>
           <span>{strings.smarter}</span>
         </div>
@@ -507,7 +507,7 @@ export function EffortSlider({
             <span
               ref={captionRef}
               // The clamp lives in the class and only plain values go inline, so every DOM keeps them.
-              className="absolute top-0 left-[clamp(var(--caption-half),var(--caption-stop),calc(100%_-_var(--caption-half)))] -translate-x-1/2 text-[12.5px] whitespace-nowrap text-muted"
+              className="absolute top-0 left-[clamp(var(--caption-half),var(--caption-stop),calc(100%_-_var(--caption-half)))] -translate-x-1/2 text-[12.5px] whitespace-nowrap text-muted-foreground"
               style={
                 {
                   '--caption-half': `${captionHalfWidth}px`,
@@ -710,7 +710,7 @@ const FX_Y = 40
 const SLIDER_COLORS = {
   accent: ['--color-primary', '#1a1a19'],
   glint: ['--color-glint', '#b5b2a8'],
-  muted: ['--color-muted', '#71717b'],
+  muted: ['--color-muted-foreground', '#71717b'],
   card: ['--color-surface', '#ffffff']
 } as const satisfies Record<string, ColorToken>
 

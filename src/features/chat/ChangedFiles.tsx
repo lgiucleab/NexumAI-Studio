@@ -94,11 +94,11 @@ export function ChangedFiles({
         <span>{t('chat.changedFiles', { count: item.files })}</span>
         {onUndo &&
           (state === 'done' ? (
-            <span className="text-muted">{t('chat.undo.done')}</span>
+            <span className="text-muted-foreground">{t('chat.undo.done')}</span>
           ) : (
             <Popover open={confirm} onOpenChange={setConfirm}>
               <PopoverTrigger asChild>
-                <button type="button" className="text-muted hover:text-foreground">
+                <button type="button" className="text-muted-foreground hover:text-foreground">
                   {t('chat.undo.button')}
                 </button>
               </PopoverTrigger>
@@ -134,7 +134,7 @@ export function ChangedFiles({
           <button
             type="button"
             onClick={() => setAll(true)}
-            className="py-1.5 pl-[46px] text-muted hover:text-foreground"
+            className="py-1.5 pl-[46px] text-muted-foreground hover:text-foreground"
           >
             {t('chat.showMore', { count: item.list.length - SHOWN })}
           </button>

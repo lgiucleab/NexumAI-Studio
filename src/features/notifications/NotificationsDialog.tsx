@@ -31,7 +31,7 @@ function Row(p: { name: string; hint: string; on: boolean; onToggle: () => void 
         <span
           className={cn(
             'absolute top-[2px] h-[13px] w-[13px] rounded-full transition-[left]',
-            p.on ? 'left-[15px] bg-primary-foreground' : 'left-[2px] bg-muted'
+            p.on ? 'left-[15px] bg-primary-foreground' : 'left-[2px] bg-muted-foreground'
           )}
         />
       </button>

@@ -71,7 +71,9 @@ export function ReviewScreen() {
         <div className="flex items-center gap-2 border-b border-border bg-warn-bg px-4 py-1.5 text-[13px]">
           <b className="text-warn-text">{t('review.merging', { from: st.merging, into })}</b>
           {unresolved > 0 && (
-            <span className="text-muted">{t('review.conflictsLeft', { count: unresolved })}</span>
+            <span className="text-muted-foreground">
+              {t('review.conflictsLeft', { count: unresolved })}
+            </span>
           )}
           <AskToResolve merging={st.merging} into={into} />
           <div className="ml-auto flex gap-2">

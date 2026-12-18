@@ -10,7 +10,7 @@ export function StartupError({ error }: { error: ApiError }) {
     <div className="grid h-full place-items-center p-8">
       <div className="max-w-md rounded-xl border border-input bg-surface p-5">
         <h1 className="mb-2 font-semibold">{t('shell.startupFailed')}</h1>
-        <p className="text-muted">{t(key)}</p>
+        <p className="text-muted-foreground">{t(key)}</p>
       </div>
     </div>
   )

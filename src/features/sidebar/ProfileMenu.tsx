@@ -46,7 +46,7 @@ const LIST =
 
 /** One menu row; `data-[highlighted]` marks keyboard and hover focus. */
 const ITEM =
-  'flex cursor-default items-center gap-2 rounded-md px-2.5 py-1.5 text-[14px] outline-none data-[highlighted]:bg-default [&_svg]:size-[15px] [&_svg]:flex-none [&_svg]:text-muted'
+  'flex cursor-default items-center gap-2 rounded-md px-2.5 py-1.5 text-[14px] outline-none data-[highlighted]:bg-default [&_svg]:size-[15px] [&_svg]:flex-none [&_svg]:text-muted-foreground'
 
 /** Opens Settings on ⌘, / Ctrl+, from anywhere, like most desktop apps. */
 export function useSettingsShortcut() {

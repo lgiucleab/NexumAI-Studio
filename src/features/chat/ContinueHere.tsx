@@ -29,7 +29,7 @@ export function ContinueHere({ session }: { session: Session }) {
 
   return (
     <div className="mx-3.5 mb-3.5 flex flex-col gap-2.5 rounded-xl border border-input bg-background px-3.5 py-3">
-      <p className="text-muted">{t('chat.remote.body')}</p>
+      <p className="text-muted-foreground">{t('chat.remote.body')}</p>
       {usable.length === 0 ? (
         <p className="text-[13px] text-caution">{t('chat.remote.noAccount', { client })}</p>
       ) : (

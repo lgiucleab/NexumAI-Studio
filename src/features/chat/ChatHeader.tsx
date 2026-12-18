@@ -68,7 +68,7 @@ export function ChatHeader({
       <Breadcrumbs className="min-w-0 flex-nowrap">
         {projectName ? (
           <Breadcrumbs.Item className="max-w-[30%] min-w-0">
-            <span className="block truncate text-muted">{projectName}</span>
+            <span className="block truncate text-muted-foreground">{projectName}</span>
           </Breadcrumbs.Item>
         ) : null}
         <Breadcrumbs.Item className="min-w-0">
@@ -83,7 +83,7 @@ export function ChatHeader({
               variant="outline"
               size="sm"
               aria-label={t('chat.switchTitle')}
-              className="h-6 gap-1.5 px-2 font-mono text-[12.5px] text-muted"
+              className="h-6 gap-1.5 px-2 font-mono text-[12.5px] text-muted-foreground"
             >
               <span style={{ color: account.color }}>{accountMark(account)}</span>
               {account.name}
@@ -96,13 +96,13 @@ export function ChatHeader({
             </Popover.Content>
           </Popover>
         ) : (
-          <span className="flex items-center gap-1.5 rounded-md border border-input px-2 py-px font-mono text-[12.5px] text-muted">
+          <span className="flex items-center gap-1.5 rounded-md border border-input px-2 py-px font-mono text-[12.5px] text-muted-foreground">
             <span style={{ color: account.color }}>{accountMark(account)}</span>
             {account.name}
           </span>
         ))}
       {branch && (
-        <span className="flex items-center gap-1 rounded-md border border-input px-2 py-px font-mono text-[12.5px] text-muted">
+        <span className="flex items-center gap-1 rounded-md border border-input px-2 py-px font-mono text-[12.5px] text-muted-foreground">
           <BranchIcon width="11" height="11" />
           {branch}
         </span>

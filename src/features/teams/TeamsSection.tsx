@@ -104,7 +104,7 @@ export function TeamsSection({ teams, sessions, needs, onNew, onOpenTeam, onOpen
                   key={a.role}
                   type="button"
                   onClick={() => onOpenAgent(a.sessionId)}
-                  className="flex w-full items-center gap-2 py-0.5 pr-4 pl-7 text-left text-muted hover:text-foreground"
+                  className="flex w-full items-center gap-2 py-0.5 pr-4 pl-7 text-left text-muted-foreground hover:text-foreground"
                 >
                   {session && <ClientBadge client={session.client} size={16} />}
                   <span className="flex-1 truncate text-foreground">

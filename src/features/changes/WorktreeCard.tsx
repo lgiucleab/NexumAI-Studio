@@ -65,7 +65,7 @@ export function WorktreeCard({ sessionId }: { sessionId: string }) {
     return null
   }
   const card =
-    'mx-3 mt-auto mb-3 rounded-[10px] border border-input p-[11px] text-[13px] text-muted'
+    'mx-3 mt-auto mb-3 rounded-[10px] border border-input p-[11px] text-[13px] text-muted-foreground'
   if (session.worktreePath && session.branch) {
     const button = (
       <button

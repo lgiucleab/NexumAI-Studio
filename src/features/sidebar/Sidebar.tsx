@@ -373,7 +373,7 @@ export function Sidebar() {
               type="button"
               aria-label={t('sidebar.addProject')}
               onClick={() => void addProject()}
-              className="grid h-6 w-6 place-items-center rounded-md text-muted hover:bg-default hover:text-foreground"
+              className="grid h-6 w-6 place-items-center rounded-md text-muted-foreground hover:bg-default hover:text-foreground"
             >
               <PlusIcon />
             </button>

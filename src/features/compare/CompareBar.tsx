@@ -63,7 +63,7 @@ export function CompareBar() {
             type="button"
             aria-label={t('compare.close')}
             onClick={state.closeCompare}
-            className="grid h-6 w-6 place-items-center rounded-md text-muted hover:bg-default"
+            className="grid h-6 w-6 place-items-center rounded-md text-muted-foreground hover:bg-default"
           >
             <XIcon width="12" height="12" />
           </button>

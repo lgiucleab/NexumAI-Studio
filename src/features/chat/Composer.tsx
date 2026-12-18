@@ -385,7 +385,7 @@ export function Composer(p: ComposerProps) {
                   .pickFiles?.()
                   .then((paths) => attach(paths.map((path) => Promise.resolve(fromPath(path)))))
               }
-              className="grid h-7 w-7 flex-none place-items-center rounded-md text-muted hover:bg-default hover:text-foreground"
+              className="grid h-7 w-7 flex-none place-items-center rounded-md text-muted-foreground hover:bg-default hover:text-foreground"
             >
               <ClipIcon />
             </button>
@@ -399,7 +399,9 @@ export function Composer(p: ComposerProps) {
                 ) : (
                   <>
                     {displayModel(model, p.reportedModel)}
-                    {stops && <span className="text-muted">{t(`effort.levels.${level}`)}</span>}
+                    {stops && (
+                      <span className="text-muted-foreground">{t(`effort.levels.${level}`)}</span>
+                    )}
                   </>
                 )
               }
@@ -537,7 +539,7 @@ function SendLater(
           type="button"
           disabled={p.disabled}
           aria-label={t('queue.sendLater')}
-          className="grid h-7 w-7 place-items-center rounded-full text-muted hover:bg-default hover:text-foreground disabled:opacity-40"
+          className="grid h-7 w-7 place-items-center rounded-full text-muted-foreground hover:bg-default hover:text-foreground disabled:opacity-40"
         >
           <ClockIcon />
         </button>
@@ -576,7 +578,9 @@ function WorktreePill({ on, disabled, onToggle }: NonNullable<ComposerProps['wor
       onClick={onToggle}
       className={cn(
         'flex items-center gap-1 rounded-md px-2 py-0.5 text-[12.5px] whitespace-nowrap disabled:opacity-50',
-        on ? 'bg-primary-soft text-primary' : 'bg-default text-muted hover:text-foreground'
+        on
+          ? 'bg-primary-soft text-primary'
+          : 'bg-default text-muted-foreground hover:text-foreground'
       )}
     >
       <BranchIcon width={12} height={12} />
@@ -652,7 +656,7 @@ function MentionMenu(p: {
                   {main}
                 </span>
                 {p.skills.includes(v) && (
-                  <span className="ml-auto rounded border border-input px-1.5 font-sans text-[11px] text-muted">
+                  <span className="ml-auto rounded border border-input px-1.5 font-sans text-[11px] text-muted-foreground">
                     {t('chat.mention.skill')}
                   </span>
                 )}
@@ -685,7 +689,7 @@ function DraftAccount(p: {
         <button
           type="button"
           className={cn(
-            'rounded-md bg-default px-2 py-0.5 text-[12.5px] whitespace-nowrap text-muted hover:text-foreground',
+            'rounded-md bg-default px-2 py-0.5 text-[12.5px] whitespace-nowrap text-muted-foreground hover:text-foreground',
             !p.account && 'bg-warn-bg text-warn-text'
           )}
         >

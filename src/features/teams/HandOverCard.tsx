@@ -53,12 +53,12 @@ export function HandOverCard({ handOver, team, onSend, onDismiss }: Props) {
           className="mb-1.5 w-full rounded-[7px] border border-border bg-background px-2 py-1.5 text-[13.5px] text-foreground outline-none focus:border-attention"
         />
       ) : (
-        <p className="mb-1.5 line-clamp-4 rounded-[7px] border border-border bg-background px-2 py-1.5 text-[13.5px] whitespace-pre-wrap text-muted">
+        <p className="mb-1.5 line-clamp-4 rounded-[7px] border border-border bg-background px-2 py-1.5 text-[13.5px] whitespace-pre-wrap text-muted-foreground">
           {handOver.text}
         </p>
       )}
       {handOver.withDiff && (
-        <p className="mb-2 text-[12.5px] text-muted">{t('teams.card.withDiff')}</p>
+        <p className="mb-2 text-[12.5px] text-muted-foreground">{t('teams.card.withDiff')}</p>
       )}
       <div className="flex flex-wrap gap-1.5">
         <button

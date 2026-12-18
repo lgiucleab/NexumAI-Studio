@@ -53,7 +53,7 @@ export function PermissionCard({ item, client, onAnswer }: Props) {
     const showSubject = !(d.kind === 'other' && d.subject === item.tool)
     return (
       <div className="max-w-[520px] rounded-[14px] border border-border bg-surface px-4 py-3.5 focus-within:border-attention/60">
-        <p className="text-[15px] leading-[1.55] text-muted select-text">
+        <p className="text-[15px] leading-[1.55] text-muted-foreground select-text">
           {t(said, vars)}{' '}
           {showSubject && (
             <code
@@ -131,7 +131,7 @@ export function PermissionCard({ item, client, onAnswer }: Props) {
   const what =
     d.kind !== 'other' || d.subject === item.tool ? d.subject : item.tool + DOT + d.subject
   return (
-    <div className="flex items-center gap-2 text-[13px] text-muted">
+    <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
       {item.state === 'denied' ? (
         <XIcon className="text-red" />
       ) : (

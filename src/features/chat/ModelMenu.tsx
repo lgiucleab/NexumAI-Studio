@@ -118,7 +118,7 @@ export function ModelMenu(p: ModelMenuProps) {
   const heading = (o: (typeof others)[number]) => (
     <div
       role="presentation"
-      className="flex items-center gap-1.5 px-2 pt-1.5 pb-0.5 text-[12px] text-muted"
+      className="flex items-center gap-1.5 px-2 pt-1.5 pb-0.5 text-[12px] text-muted-foreground"
     >
       <ClientBadge client={o.client} size={13} />
       {t(`clients.${o.client}`)}
@@ -194,8 +194,10 @@ export function ModelMenu(p: ModelMenuProps) {
               className={cn(row, pane === 'effort' && 'bg-default')}
             >
               {t('chat.options.effort')}
-              <span className="ml-auto text-muted">{t(`effort.levels.${p.effort}`)}</span>
-              <ChevronRight aria-hidden="true" className="size-3.5 text-muted" />
+              <span className="ml-auto text-muted-foreground">
+                {t(`effort.levels.${p.effort}`)}
+              </span>
+              <ChevronRight aria-hidden="true" className="size-3.5 text-muted-foreground" />
             </button>
           )}
           {(p.more?.length || others.some((o) => o.more.length > 0)) && (
@@ -209,7 +211,7 @@ export function ModelMenu(p: ModelMenuProps) {
               className={cn(row, pane === 'more' && 'bg-default')}
             >
               {t('chat.moreModels')}
-              <ChevronRight aria-hidden="true" className="ml-auto size-3.5 text-muted" />
+              <ChevronRight aria-hidden="true" className="ml-auto size-3.5 text-muted-foreground" />
             </button>
           )}
           <button
@@ -222,7 +224,7 @@ export function ModelMenu(p: ModelMenuProps) {
             className={cn(row, pane === 'switch' && 'bg-default')}
           >
             {t('chat.switchAccount')}
-            <ChevronRight aria-hidden="true" className="ml-auto size-3.5 text-muted" />
+            <ChevronRight aria-hidden="true" className="ml-auto size-3.5 text-muted-foreground" />
           </button>
           {pane === 'more' && (
             <div
@@ -302,7 +304,7 @@ function SwitchPane(p: {
         p.className
       )}
     >
-      <div className="px-2 py-1 text-muted">{t('chat.switchTitle')}</div>
+      <div className="px-2 py-1 text-muted-foreground">{t('chat.switchTitle')}</div>
       <AccountListBox targets={p.targets} onSelect={p.onSwitch} />
       <p className="px-2 pt-1.5 pb-1 text-[12px] text-faint">{t('chat.switchHint')}</p>
     </div>

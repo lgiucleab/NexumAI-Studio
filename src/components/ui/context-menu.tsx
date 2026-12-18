@@ -33,7 +33,7 @@ export function ContextMenuItem({ className, ...props }: ComponentProps<typeof M
   return (
     <M.Item
       className={cn(
-        'flex cursor-default items-center gap-2 rounded-xl px-2.5 py-1.5 text-[14px] outline-none [&_svg]:size-[15px] [&_svg]:flex-none [&_svg]:text-muted',
+        'flex cursor-default items-center gap-2 rounded-xl px-2.5 py-1.5 text-[14px] outline-none [&_svg]:size-[15px] [&_svg]:flex-none [&_svg]:text-muted-foreground',
         'data-[disabled]:opacity-40 data-[highlighted]:bg-default',
         className
       )}
@@ -66,7 +66,7 @@ export function ContextMenuSubTrigger({
   return (
     <M.SubTrigger
       className={cn(
-        'flex cursor-default items-center gap-2 rounded-xl px-2.5 py-1.5 text-[14px] outline-none [&_svg]:size-[15px] [&_svg]:flex-none [&_svg]:text-muted',
+        'flex cursor-default items-center gap-2 rounded-xl px-2.5 py-1.5 text-[14px] outline-none [&_svg]:size-[15px] [&_svg]:flex-none [&_svg]:text-muted-foreground',
         'data-[disabled]:opacity-40 data-[highlighted]:bg-default data-[state=open]:bg-default',
         className
       )}

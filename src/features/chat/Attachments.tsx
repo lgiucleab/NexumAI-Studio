@@ -136,7 +136,7 @@ function Chip(p: {
   }
   return (
     <span className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-input bg-default px-2 py-1 text-[13px]">
-      <FileIcon className="shrink-0 text-muted" />
+      <FileIcon className="shrink-0 text-muted-foreground" />
       <span className="max-w-48 shrink-0 truncate">{p.name}</span>
       {p.elsewhere && <span className="truncate text-faint">{t('chat.attach.elsewhere')}</span>}
       {remove}

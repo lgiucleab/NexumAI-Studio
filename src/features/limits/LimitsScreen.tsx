@@ -93,7 +93,7 @@ function WindowBar({ k, s, now }: { k: WindowKey; s: WindowState; now: number })
   }
   return (
     <div className="min-w-0">
-      <div className="mb-1 flex justify-between gap-2 text-[13px] text-muted">
+      <div className="mb-1 flex justify-between gap-2 text-[13px] text-muted-foreground">
         <span>{t(`limits.window.${k}`)}</span>
         <span className="truncate">
           <b className="font-semibold text-foreground tabular-nums">
@@ -129,7 +129,7 @@ function Tile({
     <div className="rounded-[10px] border border-border bg-surface px-3.5 py-3">
       <div className="text-[12px] tracking-wide text-faint uppercase">{label}</div>
       <div className={cn('mt-0.5 text-[22px] font-semibold tabular-nums', tone)}>{value}</div>
-      <div className="text-[13px] text-muted">{sub}</div>
+      <div className="text-[13px] text-muted-foreground">{sub}</div>
     </div>
   )
 }
@@ -207,7 +207,7 @@ export function LimitsScreen() {
           {t('limits.updated')}
           {lastTs > 0 && ` · ${t('limits.lastReading', { ago: ago(t, now - lastTs) })}`}
         </span>
-        <label className="ml-auto flex items-center gap-1.5 text-[13px] text-muted">
+        <label className="ml-auto flex items-center gap-1.5 text-[13px] text-muted-foreground">
           {t('limits.rateLabel')}
           <input
             aria-label={t('limits.rate')}
@@ -239,7 +239,7 @@ export function LimitsScreen() {
                 'rounded-md px-3 py-0.5 text-[13px]',
                 p === period
                   ? 'text-foreground shadow-[inset_0_0_0_1.5px_var(--color-primary)]'
-                  : 'text-muted'
+                  : 'text-muted-foreground'
               )}
             >
               {t(`limits.period.${p}`)}

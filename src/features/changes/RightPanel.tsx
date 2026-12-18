@@ -176,8 +176,8 @@ function ResizeHandle({ width, max }: { width: number; max: number }) {
       {/* The hairline over the panel's border: shown on hover, while dragging, and on keyboard focus. */}
       <div
         className={cn(
-          'h-full w-px bg-transparent group-hover:bg-muted/60 group-focus-visible:bg-attention',
-          resizing && 'bg-muted/60'
+          'h-full w-px bg-transparent group-hover:bg-muted-foreground/60 group-focus-visible:bg-attention',
+          resizing && 'bg-muted-foreground/60'
         )}
       />
     </div>
@@ -237,7 +237,7 @@ export function RightPanel() {
                     type="button"
                     onClick={() => openItem(k)}
                     className={cn(
-                      'flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13.5px] text-muted hover:bg-default/60 hover:text-foreground',
+                      'flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13.5px] text-muted-foreground hover:bg-default/60 hover:text-foreground',
                       // The divider above Side chat, as in the + card.
                       k === 'sidechat' && 'mt-1 border-t border-border pt-2'
                     )}
@@ -355,7 +355,7 @@ function TabButton({ tab, active }: { tab: PanelTab; active: boolean }) {
         'group flex h-7 max-w-[160px] flex-none cursor-default items-center gap-1.5 rounded-[7px] pr-1 pl-2 text-[13px]',
         active
           ? 'bg-default text-foreground'
-          : 'text-muted hover:bg-default/60 hover:text-foreground'
+          : 'text-muted-foreground hover:bg-default/60 hover:text-foreground'
       )}
     >
       <Icon aria-hidden width={13} height={13} className="flex-none text-faint" />
@@ -495,7 +495,7 @@ export function PanelToggle() {
         onClick={toggle}
         className={cn(
           'grid h-7 w-7 flex-none place-items-center rounded-md hover:bg-default hover:text-foreground max-sm:hidden',
-          open ? 'text-foreground' : 'text-muted'
+          open ? 'text-foreground' : 'text-muted-foreground'
         )}
       >
         <PanelRightIcon aria-hidden size={16} />

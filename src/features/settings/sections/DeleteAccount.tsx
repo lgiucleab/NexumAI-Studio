@@ -56,7 +56,9 @@ export function DeleteAccount() {
     <div className="flex items-center justify-between gap-6 py-3.5">
       <div className="min-w-0">
         <div className="text-[14px]">{t('settings.deleteAccount.button')}</div>
-        <p className="mt-0.5 text-[13.5px] text-muted">{t('settings.deleteAccount.body')}</p>
+        <p className="mt-0.5 text-[13.5px] text-muted-foreground">
+          {t('settings.deleteAccount.body')}
+        </p>
       </div>
       <Button type="button" size="sm" variant="destructive" onClick={() => toggle(true)}>
         {t('settings.deleteAccount.button')}
@@ -69,7 +71,7 @@ export function DeleteAccount() {
               <AlertDialog.Heading>{t('settings.deleteAccount.title')}</AlertDialog.Heading>
             </AlertDialog.Header>
             <AlertDialog.Body className="space-y-3 text-[13.5px]">
-              <div className="space-y-1.5 text-muted">
+              <div className="space-y-1.5 text-muted-foreground">
                 <p>{t('settings.deleteAccount.goes')}</p>
                 <p>{t('settings.deleteAccount.stays')}</p>
                 <p className="font-medium text-foreground">

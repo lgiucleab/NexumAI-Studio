@@ -209,7 +209,7 @@ export function BrowserTab({ tab }: { tab: Page }) {
   }, [setPage, loaded, projectId, tabId])
 
   const icon =
-    'grid h-6 w-6 flex-none place-items-center rounded-md text-muted hover:bg-default hover:text-foreground disabled:opacity-40'
+    'grid h-6 w-6 flex-none place-items-center rounded-md text-muted-foreground hover:bg-default hover:text-foreground disabled:opacity-40'
 
   /** Loads a typed address, or says why it can't. */
   function go(text: string) {
@@ -239,7 +239,7 @@ export function BrowserTab({ tab }: { tab: Page }) {
         {tool(t('browser.openExternal'), ExternalLinkIcon, () => src && reported(openLink(src)))}
       </div>
       {refused && (
-        <p className="border-b border-border px-3 py-1.5 text-[12.5px] text-muted">
+        <p className="border-b border-border px-3 py-1.5 text-[12.5px] text-muted-foreground">
           {t('browser.refused')}
         </p>
       )}
@@ -260,7 +260,7 @@ export function BrowserTab({ tab }: { tab: Page }) {
                   'max-w-full truncate rounded-md border border-border px-2 py-0.5 font-mono text-[12px]',
                   on
                     ? 'bg-default text-foreground'
-                    : 'text-muted hover:bg-default/60 hover:text-foreground'
+                    : 'text-muted-foreground hover:bg-default/60 hover:text-foreground'
                 )}
               >
                 {new URL(a.url).host}
@@ -344,7 +344,7 @@ function Empty({ projectId }: { projectId: string }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
       <p className="text-[13.5px] text-foreground">{t('browser.emptyTitle')}</p>
-      <p className="text-[12.5px] text-muted">{t('browser.emptyHint')}</p>
+      <p className="text-[12.5px] text-muted-foreground">{t('browser.emptyHint')}</p>
       {commands.length === 1 && (
         <p className="font-mono text-[12px] text-faint">{commands[0].command}</p>
       )}

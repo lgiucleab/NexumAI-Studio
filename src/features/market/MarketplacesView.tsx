@@ -61,7 +61,9 @@ export function MarketplacesView() {
           <li key={mp.name} className="flex items-center gap-3 border-b border-border py-2.5">
             <div className="min-w-0 flex-1">
               <div className="font-semibold">{mp.name}</div>
-              <div className="truncate font-mono text-[12.5px] text-muted">{mp.source}</div>
+              <div className="truncate font-mono text-[12.5px] text-muted-foreground">
+                {mp.source}
+              </div>
             </div>
             <button
               type="button"

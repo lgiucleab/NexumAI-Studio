@@ -25,7 +25,7 @@ export function ConnectorCatalog({ account, installed, onDone }: Props) {
       <h3 id="catalog-title" className="text-[14px] font-medium">
         {t('market.catalog.title')}
       </h3>
-      <p className="mt-0.5 mb-3 text-[13px] text-muted">{t('market.catalog.hint')}</p>
+      <p className="mt-0.5 mb-3 text-[13px] text-muted-foreground">{t('market.catalog.hint')}</p>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-2.5">
         {KNOWN_CONNECTORS.map((c) => (
           <li
@@ -35,10 +35,12 @@ export function ConnectorCatalog({ account, installed, onDone }: Props) {
             <ServiceLogo name={c.id} />
             <div className="min-w-0 flex-1">
               <div className="truncate text-[14px] font-medium">{c.name}</div>
-              <div className="text-[12.5px] text-muted">{t(`market.catalog.about.${c.id}`)}</div>
+              <div className="text-[12.5px] text-muted-foreground">
+                {t(`market.catalog.about.${c.id}`)}
+              </div>
             </div>
             {added.has(c.id) ? (
-              <span className="flex flex-none items-center gap-1.5 py-1 text-[12.5px] text-muted">
+              <span className="flex flex-none items-center gap-1.5 py-1 text-[12.5px] text-muted-foreground">
                 <span aria-hidden className="size-[7px] rounded-full bg-attention" />
                 {t('market.catalog.added')}
               </span>

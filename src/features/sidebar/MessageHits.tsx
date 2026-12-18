@@ -71,7 +71,7 @@ export function MessageHits({ query, search, projectName, onOpen }: MessageHitsP
               {h.title}
               <span className="ml-1.5 text-faint">{projectName(h.projectId)}</span>
             </span>
-            <span className="block truncate text-[13px] text-muted">{h.snippet}</span>
+            <span className="block truncate text-[13px] text-muted-foreground">{h.snippet}</span>
           </span>
         </button>
       ))}
@@ -79,7 +79,7 @@ export function MessageHits({ query, search, projectName, onOpen }: MessageHitsP
         <button
           type="button"
           onClick={() => setAllFor(q)}
-          className="px-1.5 py-1 text-[13px] text-muted hover:text-foreground"
+          className="px-1.5 py-1 text-[13px] text-muted-foreground hover:text-foreground"
         >
           {t('sidebar.showMore', { count: hits.length - FIRST })}
         </button>

@@ -81,7 +81,7 @@ export function AccountsSection() {
             <li
               key={client}
               role="presentation"
-              className="flex items-center gap-2 pt-2 pb-0.5 text-[12px] font-medium text-muted first:pt-0"
+              className="flex items-center gap-2 pt-2 pb-0.5 text-[12px] font-medium text-muted-foreground first:pt-0"
             >
               <ClientBadge client={client} size={13} />
               {t(`clients.${client}`)}
@@ -172,7 +172,9 @@ export function AccountsSection() {
       {signIn && <SignInDialog account={signIn} onClose={() => setSignIn(null)} />}
       {providers && <ProvidersDialog account={providers} onClose={() => setProviders(null)} />}
       <div className="flex items-center gap-3">
-        <p className="flex-1 text-[13.5px] text-muted">{t('settings.accounts.setupBody')}</p>
+        <p className="flex-1 text-[13.5px] text-muted-foreground">
+          {t('settings.accounts.setupBody')}
+        </p>
         <Button
           type="button"
           size="sm"
@@ -184,7 +186,7 @@ export function AccountsSection() {
       </div>
       <div className="flex flex-col gap-3">
         <h3 className="text-[14px] font-medium">{t('shared.title')}</h3>
-        <p className="text-[13px] text-muted">{t('shared.body')}</p>
+        <p className="text-[13px] text-muted-foreground">{t('shared.body')}</p>
         <SharedConfigPanel />
       </div>
     </>

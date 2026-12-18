@@ -45,7 +45,7 @@ export function Empty({
   action?: { label: string; run: () => void }
 }) {
   return (
-    <div className="grid flex-1 place-items-center text-muted">
+    <div className="grid flex-1 place-items-center text-muted-foreground">
       <div className="flex flex-col items-center gap-3">
         {text}
         {action && (
@@ -114,7 +114,7 @@ function WorktreeNotice({ projectId }: { projectId: string }) {
   const st = state.git[`p:${projectId}`]
   if (st === null) {
     return (
-      <div className="mx-[18px] my-2.5 flex items-center gap-2.5 rounded-[10px] border border-dashed border-input px-3 py-2.5 text-[13px] text-muted">
+      <div className="mx-[18px] my-2.5 flex items-center gap-2.5 rounded-[10px] border border-dashed border-input px-3 py-2.5 text-[13px] text-muted-foreground">
         <span className="flex-1">{t('changes.notRepo')}</span>
         <button
           type="button"
@@ -305,7 +305,7 @@ export function ChatView({ content, compact }: Props) {
           onSwitch={onSwitch}
           viewSwitch={
             remote ? (
-              <span className="flex gap-1.5 text-[12px] text-muted">
+              <span className="flex gap-1.5 text-[12px] text-muted-foreground">
                 <span className="rounded-full border border-input px-2 py-px">
                   {t('sidebar.fromOther')}
                 </span>

@@ -132,7 +132,7 @@ export function FileTree({ target, onPick, onMention, active, note }: Props) {
                 type="button"
                 aria-expanded={open.has(n.path)}
                 onClick={() => toggle(n.path)}
-                className="flex min-w-0 flex-1 items-center gap-1.5 py-[2px] text-left text-muted"
+                className="flex min-w-0 flex-1 items-center gap-1.5 py-[2px] text-left text-muted-foreground"
                 style={{ paddingLeft: 6 + depth * 12 }}
               >
                 <ChevronIcon

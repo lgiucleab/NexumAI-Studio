@@ -27,12 +27,12 @@ function groupOf(item: MarketItem): Group {
 
 /** The group heading. */
 function Heading({ children }: { children: string }) {
-  return <h3 className="mt-5 mb-0.5 text-[12.5px] font-medium text-muted">{children}</h3>
+  return <h3 className="mt-5 mb-0.5 text-[12.5px] font-medium text-muted-foreground">{children}</h3>
 }
 
 /** Small text button used for Remove and Install. */
 const textButton =
-  'flex-none rounded-md px-2 py-1 text-[13px] text-muted hover:bg-default hover:text-foreground disabled:opacity-50'
+  'flex-none rounded-md px-2 py-1 text-[13px] text-muted-foreground hover:bg-default hover:text-foreground disabled:opacity-50'
 
 /** The grouped rows. */
 export function InstalledList({
@@ -77,7 +77,7 @@ export function InstalledList({
                       className="min-w-0 flex-1 text-left"
                     >
                       <span className="block truncate">{item.name}</span>
-                      <span className="block truncate text-[13px] text-muted">
+                      <span className="block truncate text-[13px] text-muted-foreground">
                         {[item.description, item.source].filter(Boolean).join(' · ')}
                       </span>
                     </button>

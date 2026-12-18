@@ -71,7 +71,7 @@ export function CompareDialog({ projectId, accountId, onClose }: Props) {
   }
 
   const picker = (label: string, value: string, set: (v: string) => void) => (
-    <label className="flex flex-1 flex-col gap-1 text-[13px] text-muted">
+    <label className="flex flex-1 flex-col gap-1 text-[13px] text-muted-foreground">
       {label}
       <select
         aria-label={label}
@@ -105,7 +105,7 @@ export function CompareDialog({ projectId, accountId, onClose }: Props) {
             {picker(t('compare.b'), b, setB)}
           </div>
           {same && <p className="text-[13px] text-caution">{t('compare.same')}</p>}
-          <label className="flex flex-col gap-1 text-[13px] text-muted">
+          <label className="flex flex-col gap-1 text-[13px] text-muted-foreground">
             {t('compare.prompt')}
             <textarea
               autoFocus

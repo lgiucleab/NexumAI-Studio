@@ -109,7 +109,10 @@ export function DropdownMenuItem({
       onAction={onSelect}
       isDisabled={disabled}
       textValue={textOf(children).trim() || undefined}
-      className={cn('gap-2 [&_svg]:size-[15px] [&_svg]:flex-none [&_svg]:text-muted', className)}
+      className={cn(
+        'gap-2 [&_svg]:size-[15px] [&_svg]:flex-none [&_svg]:text-muted-foreground',
+        className
+      )}
     >
       {children}
     </Dropdown.Item>
@@ -168,7 +171,10 @@ export function DropdownMenuSubTrigger({
     <Dropdown.Item
       isDisabled={disabled}
       textValue={textOf(children).trim() || undefined}
-      className={cn('gap-2 [&_svg]:size-[15px] [&_svg]:flex-none [&_svg]:text-muted', className)}
+      className={cn(
+        'gap-2 [&_svg]:size-[15px] [&_svg]:flex-none [&_svg]:text-muted-foreground',
+        className
+      )}
     >
       {children}
       <Dropdown.SubmenuIndicator />

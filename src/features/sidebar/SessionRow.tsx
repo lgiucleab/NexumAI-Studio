@@ -165,7 +165,9 @@ export function SessionRow({
           </span>
         )}
         {line?.kind === 'text' && (
-          <span className="block truncate pr-3 text-[12.5px] text-muted">{line.text}</span>
+          <span className="block truncate pr-3 text-[12.5px] text-muted-foreground">
+            {line.text}
+          </span>
         )}
         <span className="block truncate font-mono text-[12px] text-faint">
           {[branch, t(`clients.${session.client}`)].filter(Boolean).join(' · ')}

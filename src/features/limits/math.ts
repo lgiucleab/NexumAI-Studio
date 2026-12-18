@@ -91,7 +91,7 @@ export function barColor(used: number): string {
   if (used >= 60) {
     return 'bg-caution'
   }
-  return 'bg-muted'
+  return 'bg-muted-foreground'
 }
 
 /** An account's percent used for room: its fullest known window (a used-up

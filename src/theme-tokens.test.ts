@@ -139,7 +139,7 @@ test("attention is NexumAI's Signal Teal, with readable text on it", () => {
   for (const decl of Object.values(themes)) {
     expect(resolve(decl, 'ring')).toBe(resolve(decl, 'attention'))
     // Button text on the accent: dark text on bright teal, white on the light theme's deep teal.
-    expect(contrast(decl, 'accent-foreground', 'attention')).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(decl, 'theme-accent-foreground', 'attention')).toBeGreaterThanOrEqual(4.5)
     expect(contrast(decl, 'attention-text', 'background')).toBeGreaterThanOrEqual(4.5)
   }
 })
@@ -154,8 +154,8 @@ test('no violet remains', () => {
 test('contrast meets AA', () => {
   const pairs: [string, string, number][] = [
     ['foreground', 'background', 4.5],
-    ['muted', 'background', 4.5],
-    ['muted', 'surface', 4.5],
+    ['muted-foreground', 'background', 4.5],
+    ['muted-foreground', 'surface', 4.5],
     ['attention-text', 'background', 4.5],
     ['foreground', 'secondary', 4.5],
     ['primary-foreground', 'primary', 4.5],
@@ -167,7 +167,7 @@ test('contrast meets AA', () => {
     ['caution', 'background', 4.5],
     ['warn-text', 'warn-bg', 4.5],
     ['faint', 'background-secondary', 3],
-    ['muted', 'background-secondary', 4.5],
+    ['muted-foreground', 'background-secondary', 4.5],
     ['faint', 'default', 3],
     ['attention-text', 'attention-soft', 4.5]
   ]
@@ -214,7 +214,7 @@ test("Settings' fields and buttons match Claude desktop's Settings", () => {
 test('body, muted and faint text meet WCAG AA (4.5:1) on every background they sit on', () => {
   const fails: string[] = []
   for (const [name, decl] of Object.entries(themes)) {
-    for (const fg of ['foreground', 'muted', 'faint']) {
+    for (const fg of ['foreground', 'muted-foreground', 'faint']) {
       for (const bg of [
         'background',
         'background-secondary',

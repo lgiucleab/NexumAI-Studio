@@ -106,7 +106,7 @@ export function EmailSignIn({ buttonClass }: { buttonClass: string }) {
         </form>
       ) : (
         <div className="flex flex-col items-center gap-2.5">
-          <p className="text-center text-[14px] text-muted">
+          <p className="text-center text-[14px] text-muted-foreground">
             {t('signin.codeSent', { email: sentTo })}
           </p>
           <input
@@ -121,7 +121,7 @@ export function EmailSignIn({ buttonClass }: { buttonClass: string }) {
             onChange={(e) => void type(e.target.value)}
             className={`${field} text-center font-mono text-[20px] tracking-[0.4em]`}
           />
-          <div className="flex gap-4 text-[13.5px] text-muted">
+          <div className="flex gap-4 text-[13.5px] text-muted-foreground">
             <button type="button" disabled={busy} onClick={() => void send()} className={link}>
               {t('signin.resend')}
             </button>

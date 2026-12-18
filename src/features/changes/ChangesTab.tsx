@@ -86,7 +86,7 @@ function Changes({ target }: { target: GitTarget }) {
   }
   if (st === null) {
     return (
-      <div className="m-3 flex flex-col gap-2.5 rounded-[10px] border border-dashed border-input p-3 text-[13px] text-muted">
+      <div className="m-3 flex flex-col gap-2.5 rounded-[10px] border border-dashed border-input p-3 text-[13px] text-muted-foreground">
         {t('changes.notRepo')}
         {projectId && (
           <button
@@ -117,7 +117,7 @@ function Changes({ target }: { target: GitTarget }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <div className="flex items-center gap-1.5 px-3.5 py-1 font-mono text-[13px] text-muted">
+      <div className="flex items-center gap-1.5 px-3.5 py-1 font-mono text-[13px] text-muted-foreground">
         <BranchIcon />
         <span className="truncate">{st.branch ?? t('changes.detached')}</span>
       </div>
@@ -201,7 +201,7 @@ function Changes({ target }: { target: GitTarget }) {
           </button>
         )}
       </div>
-      <div className="flex items-center gap-1 px-3.5 pt-2 pb-1 text-[13px] text-muted">
+      <div className="flex items-center gap-1 px-3.5 pt-2 pb-1 text-[13px] text-muted-foreground">
         <ChevronIcon className="rotate-90" />
         {t('changes.changeCount', { count: st.files.length })}
         {st.files.length > 0 && (
@@ -227,7 +227,7 @@ function Changes({ target }: { target: GitTarget }) {
       ) : (
         <p className="px-3.5 py-1 text-[13px] text-faint">{t('changes.noChanges')}</p>
       )}
-      <div className="mx-3 mt-3 flex items-center gap-1.5 text-[13px] text-muted">
+      <div className="mx-3 mt-3 flex items-center gap-1.5 text-[13px] text-muted-foreground">
         <span className="mr-auto">{sync}</span>
         {/* Pull and Push (and Merge when both sides moved on) are one HeroUI button group. */}
         <ButtonGroup size="sm" variant="outline">

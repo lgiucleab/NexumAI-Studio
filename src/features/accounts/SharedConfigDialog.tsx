@@ -26,7 +26,7 @@ import { Alert } from '@heroui/react'
 const STATE_CLASS: Record<ItemState, string> = {
   same: 'text-faint',
   differs: 'text-caution',
-  missing: 'text-muted'
+  missing: 'text-muted-foreground'
 }
 
 /** The dialog; `onClose` hides it. */
@@ -111,7 +111,7 @@ export function SharedConfigPanel({ onClose }: { onClose?: () => void }) {
 
   return (
     <>
-      <label className="flex items-center gap-2 text-[13px] text-muted">
+      <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
         {t('shared.from')}
         <Select
           value={source}
