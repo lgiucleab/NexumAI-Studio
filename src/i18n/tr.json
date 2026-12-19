@@ -1565,5 +1565,52 @@
     "failed": "Bu PDF açılamadı",
     "password": "Bu PDF parola korumalı",
     "zoom": "%{{pct}}"
+  },
+  "tours": {
+    "skip": "Turu atla",
+    "dismiss": "Turu kapat",
+    "back": "Geri",
+    "next": "İleri",
+    "finish": "Bitir",
+    "stepOf": "{{current}} / {{total}}",
+    "stepAria": "Adım {{current}} / {{total}}",
+    "rail": {
+      "workspaces": {
+        "title": "Çalışma alanlarınız",
+        "body": "Her projenin sohbetleri, terminalleri ve dosyaları burada. Aynı anda birkaç işle uğraşmak için sohbetleri bölmelere sürükleyin."
+      },
+      "pages": {
+        "title": "Her sayfa bir tık uzağınızda",
+        "body": "Arka plan görevleri, karşılaştırmalar ve ekiplerin kendi sayfaları var. Esc sizi geri getirir."
+      },
+      "customize": {
+        "title": "Çubuğu kendinize göre ayarlayın",
+        "body": "En çok kullandığınız sayfaları … → Çubuğu özelleştir ile sabitleyin. Gerisi bir tık uzakta."
+      }
+    },
+    "workspace": {
+      "split": {
+        "title": "Bunun yanında bir sohbet açın",
+        "body": "İkisini yan yana görmek için kenar çubuğundan bir sohbeti bunun üzerine sürükleyin."
+      },
+      "parallel": {
+        "title": "Paralel olarak başka bir göreve başlayın",
+        "body": "Her yeni oturum kendi worktree’sini alabilir; böylece ajanlar birbirinin işine karışmaz."
+      }
+    },
+    "compare": {
+      "accounts": {
+        "title": "İki hesaba aynı anda sorun",
+        "body": "Aynı soruyu yanıtlamaları için hesaplarınızdan iki sohbet seçin."
+      },
+      "prompt": {
+        "title": "Tek kutu ikisine de gönderir",
+        "body": "İki yanıt yan yana açılır; daha iyisini tutabilirsiniz."
+      }
+    }
+  },
+  "tips": {
+    "eyebrow": "İpucu",
+    "later": "Belki sonra"
   }
 }

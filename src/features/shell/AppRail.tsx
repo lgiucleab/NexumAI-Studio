@@ -29,6 +29,7 @@ import { useApp } from '../../stores/app'
 import { useSettings } from '../../stores/settings'
 import { openRailPage, RAIL_PAGES, setPinned, usePinnedPages, type RailPageId } from '../rail/pages'
 import { ProfileMenu } from '../sidebar/ProfileMenu'
+import { useTour } from '../tours/useTour'
 
 /** Orca's rail icon size and stroke. */
 const ICON = { size: 15, strokeWidth: 1.75, 'aria-hidden': true } as const
@@ -99,19 +100,27 @@ export function AppRail() {
     useApp.getState().setScreen('work')
   }
   const current = (page: string) => screen === page && !settingsOpen
+  // First-run installs meet the rail through its tour, on the workspaces.
+  useTour('rail', screen === 'work' && !settingsOpen)
   return (
     <nav
       aria-label={t('rail.label')}
       className="flex w-10 flex-none flex-col items-center justify-between bg-shell-frame pt-[calc(var(--app-header-height)+0.5rem)] pb-1"
     >
       <div className="flex flex-col items-center gap-3.5">
-        <RailButton label={t('rail.workspaces')} active={current('work')} onClick={toWorkspaces}>
+        <RailButton
+          label={t('rail.workspaces')}
+          data-rail-item="work"
+          active={current('work')}
+          onClick={toWorkspaces}
+        >
           <LayersIcon {...ICON} />
         </RailButton>
         {pinned.map((page) => (
           <RailButton
             key={page}
             label={t(`rail.pages.${page}`)}
+            data-rail-item={page}
             active={current(page)}
             onClick={() => openRailPage(page)}
           >
@@ -120,7 +129,7 @@ export function AppRail() {
         ))}
         <M.Root>
           <M.Trigger asChild>
-            <RailButton label={t('rail.more')}>
+            <RailButton label={t('rail.more')} data-rail-item="more">
               <EllipsisIcon {...ICON} />
             </RailButton>
           </M.Trigger>

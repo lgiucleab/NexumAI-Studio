@@ -101,7 +101,7 @@ export function CompareForm({ projectId, accountId, onStarted, autoFocus = false
         void start()
       }}
     >
-      <div className="flex gap-3">
+      <div data-tour="compare-accounts" className="flex gap-3">
         {picker(t('compare.a'), a, setA)}
         {picker(t('compare.b'), b, setB)}
       </div>
@@ -109,6 +109,7 @@ export function CompareForm({ projectId, accountId, onStarted, autoFocus = false
       <label className="flex flex-col gap-1 text-[13px] text-muted-foreground">
         {t('compare.prompt')}
         <textarea
+          data-tour="compare-prompt"
           autoFocus={autoFocus}
           rows={4}
           value={text}

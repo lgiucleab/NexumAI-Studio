@@ -1565,5 +1565,52 @@
     "failed": "Não foi possível abrir este PDF",
     "password": "Este PDF é protegido por senha",
     "zoom": "{{pct}}%"
+  },
+  "tours": {
+    "skip": "Pular tour",
+    "dismiss": "Fechar tour",
+    "back": "Voltar",
+    "next": "Próximo",
+    "finish": "Concluir",
+    "stepOf": "{{current}} de {{total}}",
+    "stepAria": "Passo {{current}} de {{total}}",
+    "rail": {
+      "workspaces": {
+        "title": "Seus espaços de trabalho",
+        "body": "Conversas, terminais e arquivos de cada projeto ficam aqui. Arraste conversas para painéis para trabalhar em várias coisas ao mesmo tempo."
+      },
+      "pages": {
+        "title": "Cada página a um clique",
+        "body": "Tarefas em segundo plano, comparações e equipes têm suas próprias páginas. Esc traz você de volta."
+      },
+      "customize": {
+        "title": "Personalize a barra",
+        "body": "Fixe as páginas que você mais usa em … → Personalizar barra. O resto fica a um clique."
+      }
+    },
+    "workspace": {
+      "split": {
+        "title": "Abra uma conversa ao lado",
+        "body": "Arraste uma conversa da barra lateral sobre esta para ver as duas lado a lado."
+      },
+      "parallel": {
+        "title": "Comece outra tarefa em paralelo",
+        "body": "Cada nova sessão pode ter seu próprio worktree, para que os agentes não atrapalhem uns aos outros."
+      }
+    },
+    "compare": {
+      "accounts": {
+        "title": "Pergunte a duas contas de uma vez",
+        "body": "Escolha duas conversas, de qualquer uma das suas contas, para responder à mesma pergunta."
+      },
+      "prompt": {
+        "title": "Uma caixa envia para as duas",
+        "body": "As duas respostas abrem lado a lado para você ficar com a melhor."
+      }
+    }
+  },
+  "tips": {
+    "eyebrow": "Dica",
+    "later": "Talvez depois"
   }
 }

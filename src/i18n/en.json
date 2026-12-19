@@ -1565,5 +1565,52 @@
     "failed": "This PDF couldn't be opened",
     "password": "This PDF is password-protected",
     "zoom": "{{pct}}%"
+  },
+  "tours": {
+    "skip": "Skip tour",
+    "dismiss": "Dismiss tour",
+    "back": "Back",
+    "next": "Next",
+    "finish": "Finish",
+    "stepOf": "{{current}} of {{total}}",
+    "stepAria": "Step {{current}} of {{total}}",
+    "rail": {
+      "workspaces": {
+        "title": "Your workspaces",
+        "body": "Chats, terminals and files for every project live here. Drag chats into panes to work on several things at once."
+      },
+      "pages": {
+        "title": "Every page, one click away",
+        "body": "Background tasks, comparisons and teams have their own pages. Esc brings you back."
+      },
+      "customize": {
+        "title": "Make the rail yours",
+        "body": "Pin the pages you use most with … → Customize rail. The rest stay one click away."
+      }
+    },
+    "workspace": {
+      "split": {
+        "title": "Open a chat beside this one",
+        "body": "Drag a chat from the sidebar onto this one to see both side by side."
+      },
+      "parallel": {
+        "title": "Start another task in parallel",
+        "body": "Each new session can get its own worktree, so agents never step on each other."
+      }
+    },
+    "compare": {
+      "accounts": {
+        "title": "Ask two accounts at once",
+        "body": "Pick two chats, from any of your accounts, to answer the same question."
+      },
+      "prompt": {
+        "title": "One box sends to both",
+        "body": "Both replies open side by side, so you can keep the better one."
+      }
+    }
+  },
+  "tips": {
+    "eyebrow": "Tip",
+    "later": "Maybe later"
   }
 }

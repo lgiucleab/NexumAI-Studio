@@ -1565,5 +1565,52 @@
     "failed": "无法打开此 PDF",
     "password": "此 PDF 受密码保护",
     "zoom": "{{pct}}%"
+  },
+  "tours": {
+    "skip": "跳过导览",
+    "dismiss": "关闭导览",
+    "back": "上一步",
+    "next": "下一步",
+    "finish": "完成",
+    "stepOf": "{{current}} / {{total}}",
+    "stepAria": "第 {{current}} 步，共 {{total}} 步",
+    "rail": {
+      "workspaces": {
+        "title": "你的工作区",
+        "body": "每个项目的聊天、终端和文件都在这里。把聊天拖进窗格，可以同时处理多件事。"
+      },
+      "pages": {
+        "title": "每个页面，一键直达",
+        "body": "后台任务、对比和团队都有自己的页面。按 Esc 返回。"
+      },
+      "customize": {
+        "title": "定制侧栏",
+        "body": "通过 … → 自定义侧栏 固定常用页面，其余页面也只需一键。"
+      }
+    },
+    "workspace": {
+      "split": {
+        "title": "在旁边打开另一个聊天",
+        "body": "从侧边栏把一个聊天拖到这里，即可并排查看。"
+      },
+      "parallel": {
+        "title": "并行开始另一项任务",
+        "body": "每个新会话都可以有自己的 worktree，代理之间互不干扰。"
+      }
+    },
+    "compare": {
+      "accounts": {
+        "title": "同时询问两个账号",
+        "body": "从任意账号选两个聊天来回答同一个问题。"
+      },
+      "prompt": {
+        "title": "一个输入框发给两边",
+        "body": "两个回复并排打开，留下更好的那个。"
+      }
+    }
+  },
+  "tips": {
+    "eyebrow": "提示",
+    "later": "以后再说"
   }
 }

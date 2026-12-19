@@ -1565,5 +1565,52 @@
     "failed": "無法開啟此 PDF",
     "password": "此 PDF 受密碼保護",
     "zoom": "{{pct}}%"
+  },
+  "tours": {
+    "skip": "跳過導覽",
+    "dismiss": "關閉導覽",
+    "back": "上一步",
+    "next": "下一步",
+    "finish": "完成",
+    "stepOf": "{{current}} / {{total}}",
+    "stepAria": "第 {{current}} 步，共 {{total}} 步",
+    "rail": {
+      "workspaces": {
+        "title": "你的工作區",
+        "body": "每個專案的聊天、終端機和檔案都在這裡。把聊天拖進窗格，可以同時處理多件事。"
+      },
+      "pages": {
+        "title": "每個頁面，一鍵直達",
+        "body": "背景工作、比較和團隊都有自己的頁面。按 Esc 返回。"
+      },
+      "customize": {
+        "title": "自訂側欄",
+        "body": "透過 … → 自訂側欄 釘選常用頁面，其餘頁面也只需一鍵。"
+      }
+    },
+    "workspace": {
+      "split": {
+        "title": "在旁邊開啟另一個聊天",
+        "body": "從側邊欄把一個聊天拖到這裡，即可並排檢視。"
+      },
+      "parallel": {
+        "title": "並行開始另一項工作",
+        "body": "每個新工作階段都可以有自己的 worktree，代理之間互不干擾。"
+      }
+    },
+    "compare": {
+      "accounts": {
+        "title": "同時詢問兩個帳號",
+        "body": "從任何帳號選兩個聊天來回答同一個問題。"
+      },
+      "prompt": {
+        "title": "一個輸入框傳給兩邊",
+        "body": "兩個回覆並排開啟，留下更好的那個。"
+      }
+    }
+  },
+  "tips": {
+    "eyebrow": "提示",
+    "later": "以後再說"
   }
 }

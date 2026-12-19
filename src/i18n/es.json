@@ -1565,5 +1565,52 @@
     "failed": "No se pudo abrir este PDF",
     "password": "Este PDF está protegido con contraseña",
     "zoom": "{{pct}} %"
+  },
+  "tours": {
+    "skip": "Saltar recorrido",
+    "dismiss": "Cerrar recorrido",
+    "back": "Atrás",
+    "next": "Siguiente",
+    "finish": "Terminar",
+    "stepOf": "{{current}} de {{total}}",
+    "stepAria": "Paso {{current}} de {{total}}",
+    "rail": {
+      "workspaces": {
+        "title": "Tus espacios de trabajo",
+        "body": "Aquí están los chats, terminales y archivos de cada proyecto. Arrastra chats a paneles para trabajar en varias cosas a la vez."
+      },
+      "pages": {
+        "title": "Cada página, a un clic",
+        "body": "Las tareas en segundo plano, las comparaciones y los equipos tienen su propia página. Esc te devuelve."
+      },
+      "customize": {
+        "title": "Personaliza la barra",
+        "body": "Fija las páginas que más usas con … → Personalizar barra. El resto queda a un clic."
+      }
+    },
+    "workspace": {
+      "split": {
+        "title": "Abre un chat junto a este",
+        "body": "Arrastra un chat de la barra lateral sobre este para verlos uno al lado del otro."
+      },
+      "parallel": {
+        "title": "Empieza otra tarea en paralelo",
+        "body": "Cada sesión nueva puede tener su propio worktree, así los agentes no se pisan."
+      }
+    },
+    "compare": {
+      "accounts": {
+        "title": "Pregunta a dos cuentas a la vez",
+        "body": "Elige dos chats, de cualquiera de tus cuentas, para responder la misma pregunta."
+      },
+      "prompt": {
+        "title": "Un cuadro envía a los dos",
+        "body": "Las dos respuestas se abren lado a lado para que te quedes con la mejor."
+      }
+    }
+  },
+  "tips": {
+    "eyebrow": "Consejo",
+    "later": "Quizás más tarde"
   }
 }

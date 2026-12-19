@@ -41,6 +41,7 @@ import { CompareButton, CompareDialog } from '../compare/CompareDialog'
 import { HandedOffNote } from './HandOff'
 import { switchTargets } from './switchTargets'
 import { buildTranscript, contextUse } from './transcript'
+import { useTour } from '../tours/useTour'
 
 /** A centered empty state for a chat, with an optional action. */
 export function Empty({
@@ -156,6 +157,7 @@ export function ChatView({ content, compact }: Props) {
   const [comparing, setComparing] = useState(false)
   const phone = useBreakpoint() === 'phone'
   const draftProject = content.kind === 'draft' ? content.projectId : null
+  useTour('workspace', !!session && !compact)
   // The folder the chat works in (its worktree, else the project's) and its branch, for the
   // row under the composer.
   const placePath = useApp((s) => {

@@ -509,6 +509,29 @@ body {
   }
 }
 
+/* Orca's contextual-tour callout: a surface lifted a little off the popover, with a firmer border. */
+.tour-panel {
+  --tour-surface: color-mix(in srgb, var(--foreground) 7%, var(--overlay));
+  --tour-border: color-mix(in srgb, var(--foreground) 26%, var(--border));
+  background: var(--tour-surface);
+  border-color: var(--tour-border);
+  box-shadow:
+    inset 0 1px 0 0 color-mix(in srgb, var(--foreground) 10%, transparent),
+    0 10px 24px rgba(0, 0, 0, 0.18);
+}
+:root:not([data-theme='light']) .tour-panel {
+  --tour-surface: color-mix(in srgb, var(--foreground) 17%, var(--overlay));
+  --tour-border: color-mix(in srgb, var(--foreground) 32%, var(--border));
+  box-shadow:
+    inset 0 1px 0 0 color-mix(in srgb, var(--foreground) 5%, transparent),
+    0 10px 24px rgba(0, 0, 0, 0.18);
+}
+.tour-arrow {
+  fill: var(--tour-surface);
+  stroke: var(--tour-border);
+  stroke-width: 1px;
+}
+
 /* Respect the OS "reduce transparency" setting, as Orca does: no blur behind glass surfaces,
    and the translucent ones (the PDF find bar) go solid. */
 @media (prefers-reduced-transparency: reduce) {

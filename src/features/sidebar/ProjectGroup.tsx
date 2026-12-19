@@ -128,6 +128,7 @@ export function ProjectGroup({ project, drafting, onNewSession, children }: Prop
           {project.path && (
             <button
               type="button"
+              data-tour="new-session"
               onClick={onNewSession}
               className={cn(
                 'mx-2 my-px flex w-[calc(100%-16px)] items-center gap-2 rounded-[7px] border border-transparent px-2 py-1 text-left text-muted-foreground hover:text-foreground',

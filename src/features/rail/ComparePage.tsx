@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { findSession, useApp } from '../../stores/app'
 import { CompareForm } from '../compare/CompareDialog'
 import { RailPage, RailPageHeader } from './RailPage'
+import { useTour } from '../tours/useTour'
 
 /** The page. */
 export function ComparePage() {
@@ -16,6 +17,7 @@ export function ComparePage() {
   const [projectId, setProjectId] = useState(
     () => useApp.getState().activeProject ?? projects[0]?.id ?? ''
   )
+  useTour('compare', projects.length > 0)
   return (
     <RailPage
       label={t('rail.pages.compare')}

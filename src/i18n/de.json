@@ -1565,5 +1565,52 @@
     "failed": "Dieses PDF konnte nicht geöffnet werden",
     "password": "Dieses PDF ist passwortgeschützt",
     "zoom": "{{pct}}%"
+  },
+  "tours": {
+    "skip": "Tour überspringen",
+    "dismiss": "Tour schließen",
+    "back": "Zurück",
+    "next": "Weiter",
+    "finish": "Fertig",
+    "stepOf": "{{current}} von {{total}}",
+    "stepAria": "Schritt {{current}} von {{total}}",
+    "rail": {
+      "workspaces": {
+        "title": "Deine Arbeitsbereiche",
+        "body": "Hier liegen Chats, Terminals und Dateien jedes Projekts. Zieh Chats in Bereiche, um an mehreren Dingen gleichzeitig zu arbeiten."
+      },
+      "pages": {
+        "title": "Jede Seite, einen Klick entfernt",
+        "body": "Hintergrundaufgaben, Vergleiche und Teams haben eigene Seiten. Esc bringt dich zurück."
+      },
+      "customize": {
+        "title": "Passe die Leiste an",
+        "body": "Hefte die meistgenutzten Seiten über … → Leiste anpassen an. Der Rest bleibt einen Klick entfernt."
+      }
+    },
+    "workspace": {
+      "split": {
+        "title": "Öffne einen Chat daneben",
+        "body": "Zieh einen Chat aus der Seitenleiste auf diesen, um beide nebeneinander zu sehen."
+      },
+      "parallel": {
+        "title": "Starte parallel eine weitere Aufgabe",
+        "body": "Jede neue Sitzung kann ihren eigenen Worktree bekommen, damit sich Agenten nicht in die Quere kommen."
+      }
+    },
+    "compare": {
+      "accounts": {
+        "title": "Frag zwei Konten gleichzeitig",
+        "body": "Wähle zwei Chats aus beliebigen Konten, die dieselbe Frage beantworten."
+      },
+      "prompt": {
+        "title": "Ein Feld sendet an beide",
+        "body": "Beide Antworten öffnen sich nebeneinander, damit du die bessere behalten kannst."
+      }
+    }
+  },
+  "tips": {
+    "eyebrow": "Tipp",
+    "later": "Vielleicht später"
   }
 }

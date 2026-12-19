@@ -1565,5 +1565,52 @@
     "failed": "Ce PDF n'a pas pu être ouvert",
     "password": "Ce PDF est protégé par un mot de passe",
     "zoom": "{{pct}} %"
+  },
+  "tours": {
+    "skip": "Passer la visite",
+    "dismiss": "Fermer la visite",
+    "back": "Retour",
+    "next": "Suivant",
+    "finish": "Terminer",
+    "stepOf": "{{current}} sur {{total}}",
+    "stepAria": "Étape {{current}} sur {{total}}",
+    "rail": {
+      "workspaces": {
+        "title": "Vos espaces de travail",
+        "body": "Les discussions, terminaux et fichiers de chaque projet sont ici. Glissez des discussions dans des panneaux pour mener plusieurs choses à la fois."
+      },
+      "pages": {
+        "title": "Chaque page à un clic",
+        "body": "Les tâches en arrière-plan, les comparaisons et les équipes ont leur propre page. Échap vous ramène."
+      },
+      "customize": {
+        "title": "Personnalisez la barre",
+        "body": "Épinglez vos pages favorites via … → Personnaliser la barre. Les autres restent à un clic."
+      }
+    },
+    "workspace": {
+      "split": {
+        "title": "Ouvrez une discussion à côté",
+        "body": "Glissez une discussion de la barre latérale sur celle-ci pour les voir côte à côte."
+      },
+      "parallel": {
+        "title": "Lancez une autre tâche en parallèle",
+        "body": "Chaque nouvelle session peut avoir son propre worktree, pour que les agents ne se gênent jamais."
+      }
+    },
+    "compare": {
+      "accounts": {
+        "title": "Interrogez deux comptes à la fois",
+        "body": "Choisissez deux discussions, de n’importe lequel de vos comptes, pour répondre à la même question."
+      },
+      "prompt": {
+        "title": "Une seule zone pour les deux",
+        "body": "Les deux réponses s’ouvrent côte à côte : gardez la meilleure."
+      }
+    }
+  },
+  "tips": {
+    "eyebrow": "Astuce",
+    "later": "Plus tard"
   }
 }
