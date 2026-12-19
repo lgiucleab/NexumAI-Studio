@@ -83,11 +83,11 @@ export function Shell({ main }: { main: ReactNode }) {
           <Sidebar />
         )}
         <main className="relative flex min-w-0 flex-1 flex-col">
-          {/* Notices float below the 46px header row: in flow they would push
+          {/* Notices float below the header row: in flow they would push
               each screen's header down while the window buttons stay pinned. */}
           <div
             data-notices
-            className="pointer-events-none absolute inset-x-0 top-[52px] z-30 flex flex-col items-center gap-2 px-4 [&>*]:pointer-events-auto"
+            className="pointer-events-none absolute inset-x-0 top-[calc(var(--app-header-height)+6px)] z-30 flex flex-col items-center gap-2 px-4 [&>*]:pointer-events-auto"
           >
             <UpdateBanner />
           </div>

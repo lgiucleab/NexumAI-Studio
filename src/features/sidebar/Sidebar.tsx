@@ -387,7 +387,7 @@ export function Sidebar() {
       <div className="flex h-full w-[268px] flex-col max-lg:w-[200px] max-sm:w-full">
         {/* No title strip: this row drags the window and holds the fixed window buttons
             (WindowButtons). Phone width has the strip instead. */}
-        <div data-tauri-drag-region className="h-[46px] flex-none max-sm:hidden" />
+        <div data-tauri-drag-region className="h-app-header flex-none max-sm:hidden" />
         <div className="flex items-center px-2.5 pb-1 max-sm:pt-2.5">
           <label className="flex min-w-0 flex-1 items-center gap-2 rounded-[7px] border border-input px-2.5 py-1.5 text-faint focus-within:border-attention">
             <SearchIcon />

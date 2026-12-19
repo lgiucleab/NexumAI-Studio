@@ -11,9 +11,9 @@ import { useTranslation } from 'react-i18next'
 import { cn } from '../../lib/cn'
 import { isMac } from '../../lib/platform'
 
-/** Each button: 46px square, like the system's own. */
+/** Each button: 46px wide, like the system's own, and as tall as the header row. */
 const button =
-  'grid h-[46px] w-[46px] place-items-center text-muted-foreground outline-none hover:bg-default hover:text-foreground focus-visible:bg-default'
+  'grid h-app-header w-[46px] place-items-center text-muted-foreground outline-none hover:bg-default hover:text-foreground focus-visible:bg-default'
 
 /** The three window buttons; nothing on macOS. */
 export function WindowControls() {

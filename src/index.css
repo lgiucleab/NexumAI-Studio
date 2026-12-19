@@ -237,11 +237,42 @@
   --font-mono:
     'SF Mono', SFMono-Regular, 'Cascadia Mono', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono',
     'DejaVu Sans Mono', ui-monospace, 'Microsoft YaHei', 'Meiryo', 'Malgun Gothic', monospace;
+  /* Orca's radius scale and layout-shell sizes (spec 4.1). */
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --color-shell-frame: var(--shell-frame);
+  --spacing-app-header: var(--app-header-height);
+  --spacing-tab-strip-inset: var(--tab-strip-inset);
+  --spacing-pill: var(--pill-height);
+  --spacing-pane-card-header: var(--pane-card-header-height);
   /* Orca's settings text sizes. */
   --text-settings-detail: 0.78125rem;
   --text-settings-detail--line-height: 1.35;
   --text-settings-heading: 0.9375rem;
   --text-settings-heading--line-height: 1.4;
+}
+
+/* Orca's layout shell (spec 4.1): the header row, rail, sidebar, right sidebar and status bar
+   share the frame colour; the workspace floats on it as a rounded card. */
+:root {
+  --workspace-tab-row-height: 32px;
+  --tab-strip-inset: 6px;
+  --pill-height: 26px;
+  --split-tab-strip-height: 36px;
+  --pane-card-header-height: 24px;
+  /* How far a split divider's invisible grab area reaches past its visible line. */
+  --divider-grab-reach: 7px;
+  --divider-hover-delay: 200ms;
+  --app-header-height: 36px;
+  --shell-frame: var(--background-secondary);
+  --shell-card-radius: var(--radius-md);
+  --shell-card-inset: 6px;
+  --radius: 0.625rem;
 }
 
 /* Values behind the app-only tokens. */

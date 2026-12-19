@@ -433,8 +433,8 @@ function TabRow() {
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [active, tabs.length])
   return (
-    // 46px like the chat header; the right end leaves room for the fixed panel button.
-    <div className="flex h-[46px] flex-none items-center gap-px border-b border-border pr-[calc(var(--wc)+2.75rem)] pl-1.5">
+    // As tall as the chat header; the right end leaves room for the fixed panel button.
+    <div className="flex h-app-header flex-none items-center gap-px border-b border-border pr-[calc(var(--wc)+2.75rem)] pl-1.5">
       <div
         ref={strip}
         role="tablist"

@@ -2,7 +2,7 @@
  * The main area: the active project's panes in a 1, 2 or 2×2 grid (one
  * stacked column at phone width), separated by 1px lines, with the compare bar under them while a compare
  * is open. Shows the add-project hint before any project. With no full chat
- * header on screen (several panes, an empty pane, a terminal), a 46px top row
+ * header on screen (several panes, an empty pane, a terminal), a header-row-tall top row
  * drags the window and sits under the fixed window buttons. Dropping a chat
  * on a pane splits the area (see `dropInto`).
  */
@@ -52,7 +52,7 @@ export function PaneGrid() {
       {/* Without a chat header this row is the top bar: it drags the window and holds
           the fixed window buttons (WindowButtons). */}
       {!chatHeader && !phone && (
-        <div data-tauri-drag-region className="h-[46px] flex-none border-b border-border" />
+        <div data-tauri-drag-region className="h-app-header flex-none border-b border-border" />
       )}
       <div
         className={cn(

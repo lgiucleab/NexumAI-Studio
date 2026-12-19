@@ -38,7 +38,7 @@ type Props = {
   onSwitch?: (accountId: string) => void
 }
 
-/** The 46px header bar. */
+/** The header bar, as tall as the app header row. */
 export function ChatHeader({
   client,
   projectName,
@@ -59,7 +59,7 @@ export function ChatHeader({
       // on macOS, leaves room for the traffic lights.
       data-tauri-drag-region={collapsed || undefined}
       className={cn(
-        'flex h-[46px] flex-none items-center gap-2.5 border-b border-border px-3.5 whitespace-nowrap',
+        'flex h-app-header flex-none items-center gap-2.5 border-b border-border px-3.5 whitespace-nowrap',
         // Room for the fixed sidebar button (and the traffic lights).
         collapsed && (isMac ? 'pl-[120px]' : 'pl-[48px]'),
         panelHidden && 'pr-[calc(var(--wc)+3rem)]'
