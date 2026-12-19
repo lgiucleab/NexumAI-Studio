@@ -272,6 +272,8 @@ export type Actions = {
   toggleRightPanel(): void
   /** Opens a menu item: in the active tab when it is a menu, else in a new tab. */
   openPanelItem(kind: ItemKind): void
+  /** An activity-bar click: shows an open tab of that kind, else opens one. */
+  showPanelItem(kind: ItemKind): void
   selectPanelTab(id: string): void
   /** Closes a tab of the active project (and a Terminal tab's shells). */
   closePanelTab(id: string): void
@@ -1791,6 +1793,10 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     openPanelItem(kind) {
       editTabs((p) => fill(p, newTab(kind)))
+    },
+
+    showPanelItem(kind) {
+      showKind(kind)
     },
 
     selectPanelTab(id) {

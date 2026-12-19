@@ -5,6 +5,7 @@
 import { expect, test } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import { session } from './fixtures/data'
+import { openTool } from './fixtures/panel'
 
 test('a mermaid block in a reply is drawn as a diagram that expands', async ({ page }) => {
   const errors: string[] = []
@@ -57,8 +58,7 @@ test('a PDF opens in the viewer: drawn offline, zoomable, searchable', async ({ 
   })
   await page.goto('/e2e/index.html')
   await page.getByText(session.title).first().click()
-  await page.getByRole('button', { name: en.changes.newTab }).click()
-  await page.getByRole('menuitem', { name: en.changes.files }).click()
+  await openTool(page, en.changes.files)
   await page.getByRole('button', { name: 'docs', exact: true }).click()
   await page.getByText('spec.pdf').click()
   const pageView = page.locator('.pdfViewer .page').first()

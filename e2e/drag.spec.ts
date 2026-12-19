@@ -5,6 +5,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import { project, session } from './fixtures/data'
+import { openTool } from './fixtures/panel'
 
 /** Boots with two more projects in the sidebar. */
 async function boot(page: Page) {
@@ -98,8 +99,7 @@ test('a panel tab moves with the keyboard and the order stays', async ({ page })
   await page.getByText(session.title).first().click()
   const tabs = page.getByRole('tablist', { name: en.changes.tabs })
   for (const item of [en.changes.files, en.changes.tasks]) {
-    await page.getByRole('button', { name: en.changes.newTab }).click()
-    await page.getByRole('menuitem', { name: item }).click()
+    await openTool(page, item)
   }
   const names = () => tabs.getByRole('tab').allInnerTexts()
   await expect.poll(names).toEqual([en.changes.changes, en.changes.files, en.changes.tasks])
@@ -120,8 +120,7 @@ test('a panel tab dragged with the mouse lands where the bar showed', async ({ p
   await boot(page)
   await page.getByText(session.title).first().click()
   const tabs = page.getByRole('tablist', { name: en.changes.tabs })
-  await page.getByRole('button', { name: en.changes.newTab }).click()
-  await page.getByRole('menuitem', { name: en.changes.files }).click()
+  await openTool(page, en.changes.files)
   const a = (await tabs.getByRole('tab', { name: en.changes.files }).boundingBox())!
   const b = (await tabs.getByRole('tab', { name: en.changes.changes }).boundingBox())!
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)

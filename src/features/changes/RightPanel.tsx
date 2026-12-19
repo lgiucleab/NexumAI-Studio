@@ -1,15 +1,17 @@
 /**
- * The right panel beside the pane grid, resizable by its left edge: a row of
- * tabs (each a menu item, a browser page or a file preview, kept per
- * project) with + (a small card of the items: Changes, Browser, Files,
- * Terminal, Agent, then Side chat and Background tasks below a divider, with
- * each item's info, shortcut or badge), the active tab below
- * it (the same items when the last tab was closed), the item shortcuts, and
- * the button that shows or hides the panel.
+ * The right panel beside the pane grid, resizable by its left edge, laid out
+ * as Orca's right sidebar (spec 4.1): an activity bar of the tools (Changes,
+ * Browser, Files, Terminal, Agent, Side chat, Background tasks) where a click
+ * shows that tool's tab (opening one if none is open) and a Ctrl/⌘-click opens
+ * another; a slim row of tabs while more than one is open (browser pages, file
+ * previews, terminals, kept per project); the active tab below (the tool list
+ * when the last tab was closed); the item shortcuts; and the button that
+ * shows or hides the panel.
  */
 import {
   ActivityIcon,
   BotIcon,
+  EllipsisIcon,
   FileDiffIcon,
   FileIcon,
   FolderIcon,
@@ -17,7 +19,6 @@ import {
   LayoutListIcon,
   MessagesSquareIcon,
   PanelRightIcon,
-  PlusIcon,
   XIcon,
   type LucideIcon
 } from 'lucide-react'
@@ -27,7 +28,8 @@ import {
   useState,
   useSyncExternalStore,
   type KeyboardEvent as ReactKeyboardEvent,
-  type MouseEvent as ReactMouseEvent
+  type MouseEvent as ReactMouseEvent,
+  type RefObject
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
@@ -36,7 +38,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '../../components/ui/dropdown-menu'
 import { Tip } from '../../components/ui/tooltip'
@@ -47,6 +48,7 @@ import { clampWidth, MIN_WIDTH, usePanel } from '../../stores/panel'
 import type { ItemKind, PanelTab } from '../../stores/tabs'
 import { BrowserTab } from '../browser/BrowserTab'
 import { browsable } from '../browser/urls'
+import { fitTools } from './activity-bar-overflow'
 import { useTargetCounts } from './counts'
 import { AgentTab } from './AgentTab'
 import { ChangesTab } from './ChangesTab'
@@ -104,10 +106,11 @@ const ICONS: Record<PanelTab['kind'], LucideIcon | typeof TerminalIcon> = {
   menu: LayoutListIcon
 }
 
-/** The menu items, top to bottom; `BELOW` follows them below a divider. */
+/** The tools, top to bottom in the menu tab and left to right in the activity bar; `BELOW`
+ * follows them below a divider in the menu tab. */
 const ITEMS: Tab[] = ['changes', 'browser', 'files', 'terminal', 'agent']
 
-/** The items below the divider. */
+/** The tools after the divider. */
 const BELOW: Tab[] = ['sidechat', 'tasks']
 
 /** How far an arrow key moves the panel's edge. */
@@ -188,6 +191,7 @@ function ResizeHandle({ width, max }: { width: number; max: number }) {
 
 /** The panel at its chosen width; nothing while it is closed or no project is open. */
 export function RightPanel() {
+  const { t } = useTranslation()
   const open = useApp((s) => s.rightPanel && s.activeProject !== null)
   const tab = useApp(activeTab)
   const openItem = useApp((s) => s.openPanelItem)
@@ -229,11 +233,15 @@ export function RightPanel() {
       {open && <ResizeHandle width={width} max={max} />}
       {shown && (
         <div data-panel-content className="flex h-full flex-col" style={{ width }}>
+          <ActivityBar />
           <TabRow />
           {tab.kind === 'menu' ? (
             // Centred in the panel, at a readable width.
             <div className="grid min-h-0 flex-1 place-items-center overflow-y-auto p-3">
-              <nav className="flex w-full max-w-[280px] flex-col gap-px">
+              <nav
+                aria-label={t('changes.items')}
+                className="flex w-full max-w-[280px] flex-col gap-px"
+              >
                 {[...ITEMS, ...BELOW].map((k) => (
                   <button
                     key={k}
@@ -420,12 +428,126 @@ function TabButton({ tab, active }: { tab: PanelTab; active: boolean }) {
   )
 }
 
-/** The active project's tabs, scrolling sideways when they overflow, and +. */
+/** Shows a tool's tab (opening one if none is open), or with Ctrl/⌘ held opens another. */
+function pickTool(k: Tab, e: { metaKey: boolean; ctrlKey: boolean }) {
+  const { showPanelItem, openPanelItem } = useApp.getState()
+  if (isMac ? e.metaKey : e.ctrlKey) {
+    openPanelItem(k)
+  } else {
+    showPanelItem(k)
+  }
+}
+
+/** The width of `el` in px, kept current as it resizes (0 until it is laid out). */
+function useWidth(el: RefObject<HTMLElement | null>): number {
+  const [width, setWidth] = useState(0)
+  useEffect(() => {
+    const node = el.current
+    if (!node) {
+      return
+    }
+    const read = () => setWidth(node.clientWidth)
+    read()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read)
+    observer?.observe(node)
+    return () => observer?.disconnect()
+  }, [el])
+  return width
+}
+
+/**
+ * Orca's top activity bar: one 36 px button per tool, the shown tool's marked; tools that don't
+ * fit beside the panel button go under More (the shown one always stays). A click shows that
+ * tool's tab (opening one if none is open); a Ctrl/⌘-click opens another. (A title, not a Tip:
+ * a tooltip over the Browser's webview would hide the page.)
+ */
+function ActivityBar() {
+  const { t } = useTranslation()
+  const shown = useApp((s) => activeTab(s).kind)
+  const counts = useTargetCounts(useApp(useShallow(panelTarget)))
+  const another = t('changes.openAnother', { key: modLabel })
+  const strip = useRef<HTMLDivElement>(null)
+  const { visible, overflow } = fitTools([...ITEMS, ...BELOW], useWidth(strip), shown)
+  return (
+    // As tall as the chat header; the right end leaves room for the fixed panel button.
+    <div
+      role="toolbar"
+      aria-label={t('changes.tools')}
+      className="flex h-app-header flex-none items-center border-b border-border pr-[calc(var(--wc)+2.75rem)] pl-1"
+    >
+      <div ref={strip} data-tool-strip="" className="flex min-w-0 flex-1 items-center">
+        {visible.map((k) => {
+          const Icon = ICONS[k]
+          const label = t(`changes.${k}`)
+          const shortcut = shortcutLabel(k)
+          const active = k === shown
+          return (
+            <button
+              key={k}
+              type="button"
+              aria-label={label}
+              aria-current={active ? 'page' : undefined}
+              title={[shortcut ? `${label} (${shortcut})` : label, another].join('\n')}
+              onClick={(e) => pickTool(k, e)}
+              className={cn(
+                'group relative grid h-app-header w-9 flex-none place-items-center outline-none',
+                active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              {/* The hit area keeps the strip's full size; the pill inside it marks the shown tool. */}
+              <span
+                className={cn(
+                  'grid size-7 place-items-center rounded-md group-focus-visible:ring-1 group-focus-visible:ring-ring',
+                  active ? 'bg-default' : 'group-hover:bg-default/60'
+                )}
+              >
+                <Icon aria-hidden width={14} height={14} />
+              </span>
+              {k === 'changes' && counts && counts.added + counts.removed > 0 && (
+                <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-muted-foreground" />
+              )}
+              {k === 'tasks' && (
+                <span className="absolute top-0.5 right-0 scale-75">
+                  <TasksBadge />
+                </span>
+              )}
+            </button>
+          )
+        })}
+        {overflow.length > 0 && (
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label={t('changes.moreTools')}
+                title={t('changes.moreTools')}
+                className="grid h-app-header w-8 flex-none place-items-center text-muted-foreground outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                <EllipsisIcon aria-hidden width={14} height={14} />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-44">
+              {overflow.map((k) => {
+                const Icon = ICONS[k]
+                return (
+                  <DropdownMenuItem key={k} onClick={(e) => pickTool(k, e)}>
+                    <Icon aria-hidden width={14} height={14} />
+                    {t(`changes.${k}`)}
+                  </DropdownMenuItem>
+                )
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** The active project's tabs while more than one is open, scrolling sideways when they overflow. */
 function TabRow() {
   const { t } = useTranslation()
   const { tabs, active } = useApp((s) => tabsOf(s, s.activeProject))
-  const openItem = useApp((s) => s.openPanelItem)
-  const counts = useTargetCounts(useApp(useShallow(panelTarget)))
   const strip = useRef<HTMLDivElement>(null)
   // The shown tab stays in view when the strip overflows (a new one is added at the end).
   useEffect(() => {
@@ -433,9 +555,11 @@ function TabRow() {
       ?.querySelector('[role="tab"][aria-selected="true"]')
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [active, tabs.length])
+  if (tabs.length < 2) {
+    return null
+  }
   return (
-    // As tall as the chat header; the right end leaves room for the fixed panel button.
-    <div className="flex h-app-header flex-none items-center gap-px border-b border-border pr-[calc(var(--wc)+2.75rem)] pl-1.5">
+    <div className="flex h-8 flex-none items-center border-b border-border px-1.5">
       <div
         ref={strip}
         role="tablist"
@@ -448,42 +572,6 @@ function TabRow() {
           ))}
         </TabDragArea>
       </div>
-      {/* The small card of items; a pick opens it in a new tab. (A title, not a Tip: a
-          tooltip over the Browser's webview would hide the page; the menu hides the webview.) */}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            aria-label={t('changes.newTab')}
-            title={t('changes.newTab')}
-            className="grid h-7 w-7 flex-none place-items-center rounded-[7px] text-faint hover:bg-default hover:text-foreground data-[state=open]:bg-default aria-expanded:bg-default data-[state=open]:text-foreground aria-expanded:text-foreground"
-          >
-            <PlusIcon aria-hidden size={14} />
-          </button>
-        </DropdownMenuTrigger>
-        {/* Sized like Claude's: about 260px wide, 32px rows, 14px text, 17px icons. */}
-        <DropdownMenuContent align="start" className="min-w-[260px] rounded-2xl p-2">
-          {ITEMS.map((k) => (
-            <DropdownMenuItem
-              key={k}
-              onSelect={() => openItem(k)}
-              className="h-8 gap-3 rounded-lg px-2.5 text-[15px]"
-            >
-              <ItemRow kind={k} counts={counts} size={17} />
-            </DropdownMenuItem>
-          ))}
-          <DropdownMenuSeparator />
-          {BELOW.map((k) => (
-            <DropdownMenuItem
-              key={k}
-              onSelect={() => openItem(k)}
-              className="h-8 gap-3 rounded-lg px-2.5 text-[15px]"
-            >
-              <ItemRow kind={k} counts={counts} size={17} />
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
     </div>
   )
 }

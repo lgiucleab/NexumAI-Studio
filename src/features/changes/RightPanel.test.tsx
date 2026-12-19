@@ -1,5 +1,5 @@
 /** Tests for the right panel: its tabs, the menu, the shortcuts, and the file preview. */
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 import '../../i18n'
@@ -29,8 +29,16 @@ const closeButton = (name: string) =>
 /** The tab row's tabs by their labels. */
 const tabLabels = () => screen.getAllByRole('tab').map((t) => t.textContent)
 
-/** A menu row by its label (the row's name also holds its info and shortcut). */
-const row = (label: string) => screen.getByRole('button', { name: new RegExp(`^${label}`) })
+/** A menu-tab row by its label (the row's name also holds its info and shortcut). */
+const row = (label: string) =>
+  within(screen.getByRole('navigation', { name: en.changes.items })).getByRole('button', {
+    name: new RegExp(`^${label}`)
+  })
+/** The activity bar's button for a tool. */
+const tool = (label: string) =>
+  within(screen.getByRole('toolbar', { name: en.changes.tools })).getByRole('button', {
+    name: label
+  })
 
 /** Presses a shortcut the way this (non-Mac) test browser sends it: Ctrl, maybe Shift. */
 const press = (key: string, shift = false) =>
@@ -60,25 +68,71 @@ test("the menu lists Changes with the target's +/− counts, Files, Terminal and
   // Picking an item fills the new tab.
   fireEvent.click(row(en.changes.agent))
   expect(screen.getByTestId('agent')).toBeInTheDocument()
-  expect(tabLabels()).toEqual([en.changes.agent])
+  expect(screen.queryByRole('tablist')).toBeNull()
 })
 
-test('+ opens a card of the items, a pick adds that tab, and the row switches tabs', async () => {
+test('the activity bar lists the tools in order and marks the one shown', () => {
+  useApp.setState({ panelTabs: tabs('files') })
+  render(<RightPanel />)
+  const bar = screen.getByRole('toolbar', { name: en.changes.tools })
+  expect(
+    within(bar)
+      .getAllByRole('button')
+      .map((b) => b.getAttribute('aria-label'))
+  ).toEqual([
+    en.changes.changes,
+    en.changes.browser,
+    en.changes.files,
+    en.changes.terminal,
+    en.changes.agent,
+    en.changes.sidechat,
+    en.changes.tasks
+  ])
+  expect(tool(en.changes.files)).toHaveAttribute('aria-current', 'page')
+  expect(tool(en.changes.changes)).not.toHaveAttribute('aria-current')
+})
+
+test('a tool click shows its open tab, else opens one; the row switches tabs', () => {
   useApp.setState({ panelTabs: tabs('changes', 'files') })
   render(<RightPanel />)
   expect(screen.getByTestId('changes')).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('tab', { name: en.changes.files }))
+  fireEvent.click(tool(en.changes.files))
   expect(screen.getByTestId('files')).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: en.changes.newTab }))
-  // The card, not a new tab: the row is unchanged until an item is picked.
-  expect(screen.getByRole('menu')).toBeInTheDocument()
-  expect(screen.getAllByRole('tab', { hidden: true })).toHaveLength(2)
-  await userEvent.click(
-    screen.getByRole('menuitem', { name: new RegExp(`^${en.changes.browser}`) })
-  )
+  expect(tabLabels()).toEqual([en.changes.changes, en.changes.files])
+  fireEvent.click(tool(en.changes.browser))
   expect(tabLabels()).toEqual([en.changes.changes, en.changes.files, en.changes.browser])
   expect(screen.getByTestId('browser')).toBeInTheDocument()
-  expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('tab', { name: en.changes.changes }))
+  expect(screen.getByTestId('changes')).toBeInTheDocument()
+})
+
+test('tools that do not fit beside the panel button go under More', async () => {
+  // A 140 px strip: More (32), the shown tool and two more (36 each; activity-bar-overflow).
+  const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
+    this: HTMLElement
+  ) {
+    return this.dataset.toolStrip === undefined ? 0 : 140
+  })
+  useApp.setState({ panelTabs: tabs('tasks') })
+  render(<RightPanel />)
+  const bar = screen.getByRole('toolbar', { name: en.changes.tools })
+  expect(
+    within(bar)
+      .getAllByRole('button')
+      .map((b) => b.getAttribute('aria-label'))
+  ).toEqual([en.changes.changes, en.changes.browser, en.changes.tasks, en.changes.moreTools])
+  await userEvent.click(tool(en.changes.moreTools))
+  await userEvent.click(screen.getByRole('menuitem', { name: en.changes.agent }))
+  expect(screen.getByTestId('agent')).toBeInTheDocument()
+  width.mockRestore()
+})
+
+test('Ctrl-click opens another tab of a tool; the tab row shows while more than one is open', () => {
+  useApp.setState({ panelTabs: tabs('browser') })
+  render(<RightPanel />)
+  expect(screen.queryByRole('tablist')).toBeNull()
+  fireEvent.click(tool(en.changes.browser), { ctrlKey: true })
+  expect(tabLabels()).toEqual([en.changes.browser, en.changes.browser])
 })
 
 test('× and a middle click close tabs; the last one leaves a menu tab', () => {
@@ -91,9 +145,10 @@ test('× and a middle click close tabs; the last one leaves a menu tab', () => {
     screen.getByRole('tab', { name: en.changes.agent }),
     new MouseEvent('auxclick', { bubbles: true, button: 1 })
   )
-  expect(tabLabels()).toEqual([en.changes.files])
-  fireEvent.click(closeButton(en.changes.files))
-  expect(tabLabels()).toEqual([en.changes.newTab])
+  // One tab left: the row hides, and closing that one leaves the menu tab.
+  expect(screen.queryByRole('tablist')).toBeNull()
+  expect(tool(en.changes.files)).toHaveAttribute('aria-current', 'page')
+  act(() => useApp.getState().closePanelTab(activeTab(useApp.getState()).id))
   expect(row(en.changes.changes)).toBeInTheDocument()
 })
 
@@ -268,19 +323,13 @@ test('the slide opens to the stored width and closes to nothing', () => {
   expect(aside).toHaveStyle({ width: '0px' })
 })
 
-test('the + card and the menu list Side chat, then Background tasks, below a divider', async () => {
+test('the menu tab lists Side chat, then Background tasks, last', () => {
   render(<RightPanel />)
   expect(row(en.changes.sidechat)).toHaveTextContent('Ctrl+;')
   // Background tasks has no shortcut.
   expect(row(en.changes.tasks)).not.toHaveTextContent('Ctrl')
-  await userEvent.click(screen.getByRole('button', { name: en.changes.newTab }))
-  const menu = screen.getByRole('menu')
-  const children = Array.from(menu.children)
-  const side = screen.getByRole('menuitem', { name: new RegExp(`^${en.changes.sidechat}`) })
-  const tasks = screen.getByRole('menuitem', { name: new RegExp(`^${en.changes.tasks}`) })
-  expect(side).toHaveTextContent('Ctrl+;')
-  // The last two items, right after the divider.
-  const [divider, ...last] = children.slice(-3)
-  expect(last).toEqual([side, tasks])
-  expect(divider).toHaveAttribute('role', 'separator')
+  const rows = within(screen.getByRole('navigation', { name: en.changes.items })).getAllByRole(
+    'button'
+  )
+  expect(rows.slice(-2)).toEqual([row(en.changes.sidechat), row(en.changes.tasks)])
 })

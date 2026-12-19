@@ -85,13 +85,19 @@ function renderPanel() {
 
 test("the tab shows the focused chat's side chat, and switching panes switches it", () => {
   const { unlisten } = renderPanel()
-  expect(screen.getByRole('tab')).toHaveTextContent(en.changes.sidechat)
+  expect(screen.getByRole('button', { name: en.changes.sidechat })).toHaveAttribute(
+    'aria-current',
+    'page'
+  )
   expect(screen.getByText('Answer one')).toBeInTheDocument()
   act(() => useApp.getState().focusPane(1))
   expect(screen.getByText('Answer two')).toBeInTheDocument()
   expect(screen.queryByText('Answer one')).toBeNull()
   // The label never names the main chat.
-  expect(screen.getByRole('tab')).toHaveTextContent(en.changes.sidechat)
+  expect(screen.getByRole('button', { name: en.changes.sidechat })).toHaveAttribute(
+    'aria-current',
+    'page'
+  )
   unlisten()
 })
 

@@ -2,6 +2,7 @@
 import { expect, test } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import { session } from './fixtures/data'
+import { openTool } from './fixtures/panel'
 
 test('a project file opens in Monaco, coloured, on the panel background, offline', async ({
   page
@@ -18,8 +19,7 @@ test('a project file opens in Monaco, coloured, on the panel background, offline
   })
   await page.goto('/e2e/index.html')
   await page.getByText(session.title).first().click()
-  await page.getByRole('button', { name: en.changes.newTab }).click()
-  await page.getByRole('menuitem', { name: en.changes.files }).click()
+  await openTool(page, en.changes.files)
   await page.getByRole('button', { name: 'src', exact: true }).click()
   await page.getByText('login.ts').click()
   const editor = page.locator('.monaco-editor').first()
@@ -46,8 +46,7 @@ test('in the light theme the editor takes the light background', async ({ page }
   await page.addInitScript(() => localStorage.setItem('nexum.theme', 'light'))
   await page.goto('/e2e/index.html')
   await page.getByText(session.title).first().click()
-  await page.getByRole('button', { name: en.changes.newTab }).click()
-  await page.getByRole('menuitem', { name: en.changes.files }).click()
+  await openTool(page, en.changes.files)
   await page.getByRole('button', { name: 'src', exact: true }).click()
   await page.getByText('login.ts').click()
   await expect(page.locator('.monaco-editor .view-lines')).toContainText('login')
@@ -85,8 +84,7 @@ test('a Markdown file opens formatted: math, coloured code, project images, link
   })
   await page.goto('/e2e/index.html')
   await page.getByText(session.title).first().click()
-  await page.getByRole('button', { name: en.changes.newTab }).click()
-  await page.getByRole('menuitem', { name: en.changes.files }).click()
+  await openTool(page, en.changes.files)
   await page.getByText('README.md').click()
   const doc = page.locator('.rich-markdown-editor')
   await expect(doc.getByRole('heading', { name: 'demo-app' })).toBeVisible()

@@ -2,6 +2,7 @@
 import { expect, test } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import { session } from './fixtures/data'
+import { openTool } from './fixtures/panel'
 
 test('the panel terminal draws with WebGL and loads its addons without errors', async ({
   page
@@ -15,8 +16,7 @@ test('the panel terminal draws with WebGL and loads its addons without errors', 
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto('/e2e/index.html')
   await page.getByText(session.title).first().click()
-  await page.getByRole('button', { name: en.changes.newTab }).click()
-  await page.getByRole('menuitem', { name: en.changes.terminal }).click()
+  await openTool(page, en.changes.terminal)
   // The WebGL renderer draws into its own canvas inside the screen.
   await expect(page.locator('.xterm-screen canvas').first()).toBeAttached()
   // Unicode 11 widths are on.

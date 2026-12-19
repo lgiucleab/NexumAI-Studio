@@ -100,25 +100,25 @@ const row = (name: string) => screen.getByRole('listitem', { name })
 test('the badge counts Running and Needs you only, clay when any needs you', async () => {
   render(<RightPanel />)
   // Running: s2, pl, bu, the command, the one-shot; Needs you: re. Not the queued or done rows.
-  const badge = within(screen.getByRole('tab')).getByRole('img', {
-    name: '6 tasks running or waiting for you'
-  })
+  // On the activity bar's Background tasks button.
+  const tool = screen.getByRole('button', { name: en.changes.tasks })
+  const badge = within(tool).getByRole('img', { name: '6 tasks running or waiting for you' })
   expect(badge).toHaveTextContent('6')
   expect(badge).toHaveClass('bg-attention')
-  // The + card's item shows it too.
-  await userEvent.click(screen.getByRole('button', { name: en.changes.newTab }))
-  const item = screen.getByRole('menuitem', { name: new RegExp(`^${en.changes.tasks}`) })
-  expect(within(item).getByRole('img')).toHaveTextContent('6')
 })
 
 test('without a question the badge is not clay; with nothing running there is none', () => {
   useApp.setState({ events: {} })
   const { unmount } = render(<RightPanel />)
-  expect(within(screen.getByRole('tab')).getByRole('img')).not.toHaveClass('bg-attention')
+  expect(
+    within(screen.getByRole('button', { name: en.changes.tasks })).getByRole('img')
+  ).not.toHaveClass('bg-attention')
   unmount()
   useApp.setState({ sessions: { p1: [session('s1')] }, running: {}, tasks: [] })
   render(<RightPanel />)
-  expect(within(screen.getByRole('tab')).queryByRole('img')).toBeNull()
+  expect(
+    within(screen.getByRole('button', { name: en.changes.tasks })).queryByRole('img')
+  ).toBeNull()
 })
 
 test('clay only on Running and Needs you', () => {
