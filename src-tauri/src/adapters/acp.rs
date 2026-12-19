@@ -1,5 +1,7 @@
 //! A small client for ACP, the Agent Client Protocol: newline-delimited
-//! JSON-RPC 2.0 over a child process's stdin/stdout. It knows nothing about a
+//! JSON-RPC 2.0 over a child process's stdin/stdout. Every request, reply and
+//! notification is one of the `agent-client-protocol` crate's typed messages;
+//! the transport (tokio pipes, one reader task) is Nexum's own. It knows nothing about a
 //! particular CLI (OpenCode today, Gemini later): it matches replies to
 //! requests, turns `session/update` notifications into [`AgentEvent`]s, and
 //! turns `session/request_permission` into a permission card. Every other
@@ -7,6 +9,13 @@
 //! terminal capability and never acts for the agent.
 
 use crate::events::{AgentEvent, PermissionDecision};
+use agent_client_protocol::v1::schema::{
+    ContentBlock, PermissionOption, PermissionOptionKind, RequestPermissionOutcome,
+    RequestPermissionRequest, RequestPermissionResponse, SelectedPermissionOutcome,
+    SessionNotification, SessionUpdate, ToolCallStatus,
+};
+use agent_client_protocol::{JsonRpcMessage, JsonRpcNotification, JsonRpcRequest, JsonRpcResponse};
+use serde::Serialize;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -15,6 +24,8 @@ use tokio::sync::{mpsc, oneshot};
 
 /// JSON-RPC "method not found": the answer to agent requests Nexum doesn't serve.
 const METHOD_NOT_FOUND: i64 = -32601;
+/// JSON-RPC "invalid params": a request Nexum serves, but not in ACP's shape.
+const INVALID_PARAMS: i64 = -32602;
 
 /// What can go wrong talking to the agent.
 #[derive(Debug, thiserror::Error)]
@@ -22,6 +33,9 @@ pub enum AcpError {
     /// The agent answered with a JSON-RPC error (a model failure, a bad request).
     #[error("{message}")]
     Rpc { code: i64, message: String },
+    /// The agent's reply isn't the message ACP defines for the request.
+    #[error("the agent sent an invalid reply: {0}")]
+    Invalid(String),
     /// The agent's stdout closed before it answered: the process is gone.
     #[error("the agent closed the connection")]
     Closed,
@@ -45,7 +59,7 @@ struct Shared {
     /// Requests waiting for their reply, by id.
     waiting: HashMap<u64, oneshot::Sender<Result<Value, AcpError>>>,
     /// Open permission requests: our string id → (the agent's raw id, its options).
-    permissions: HashMap<String, (Value, Value)>,
+    permissions: HashMap<String, (Value, Vec<PermissionOption>)>,
     usage: AcpUsage,
     /// The `/` commands the agent last announced.
     commands: Vec<String>,
@@ -81,8 +95,14 @@ impl AcpClient {
         (client, handle)
     }
 
-    /// Sends a request and waits for its result.
-    pub async fn request(&self, method: &str, params: Value) -> Result<Value, AcpError> {
+    /// Sends `request` and waits for its reply, typed as ACP defines it.
+    pub async fn request<R: JsonRpcRequest + Serialize>(
+        &self,
+        request: R,
+    ) -> Result<R::Response, AcpError> {
+        let method = request.method().to_owned();
+        let params =
+            serde_json::to_value(&request).map_err(|e| AcpError::Invalid(e.to_string()))?;
         let (tx, rx) = oneshot::channel();
         let id = {
             let mut s = self.shared.lock().unwrap();
@@ -96,12 +116,17 @@ impl AcpClient {
         };
         self.write(&json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}))
             .await?;
-        rx.await.unwrap_or(Err(AcpError::Closed))
+        let result = rx.await.unwrap_or(Err(AcpError::Closed))?;
+        R::Response::from_json(&method, result).map_err(|e| AcpError::Invalid(e.to_string()))
     }
 
     /// Sends a notification (no reply expected).
-    pub async fn notify(&self, method: &str, params: Value) -> Result<(), AcpError> {
-        self.write(&json!({"jsonrpc": "2.0", "method": method, "params": params}))
+    pub async fn notify<N: JsonRpcNotification + Serialize>(
+        &self,
+        note: N,
+    ) -> Result<(), AcpError> {
+        let params = serde_json::to_value(&note).map_err(|e| AcpError::Invalid(e.to_string()))?;
+        self.write(&json!({"jsonrpc": "2.0", "method": note.method(), "params": params}))
             .await
     }
 
@@ -122,10 +147,12 @@ impl AcpClient {
                 message: format!("no open permission request {id}"),
             })?;
         let outcome = match permission_option(&options, decision) {
-            Some(option) => json!({"outcome": "selected", "optionId": option}),
-            None => json!({"outcome": "cancelled"}),
+            Some(option) => {
+                RequestPermissionOutcome::Selected(SelectedPermissionOutcome::new(option))
+            }
+            None => RequestPermissionOutcome::Cancelled,
         };
-        self.write(&json!({"jsonrpc": "2.0", "id": raw_id, "result": {"outcome": outcome}}))
+        self.reply(raw_id, RequestPermissionResponse::new(outcome))
             .await
     }
 
@@ -140,9 +167,8 @@ impl AcpClient {
                 .collect()
         };
         for id in open {
-            self.write(&json!({"jsonrpc": "2.0", "id": id,
-                "result": {"outcome": {"outcome": "cancelled"}}}))
-                .await?;
+            let cancelled = RequestPermissionResponse::new(RequestPermissionOutcome::Cancelled);
+            self.reply(id, cancelled).await?;
         }
         Ok(())
     }
@@ -172,6 +198,23 @@ impl AcpClient {
         self.writer.lock().await.take();
     }
 
+    /// Answers the agent's request `id` with `result`.
+    async fn reply(&self, id: Value, result: impl Serialize) -> Result<(), AcpError> {
+        self.write(&json!({"jsonrpc": "2.0", "id": id, "result": result}))
+            .await
+    }
+
+    /// Answers the agent's request `id` with a JSON-RPC error, from its own task:
+    /// the reader must never wait on stdin, or a big prompt being written while
+    /// the agent writes to us could deadlock.
+    fn refuse(&self, id: &Value, code: i64, message: &str) {
+        let (client, reply) = (
+            self.clone(),
+            json!({"jsonrpc": "2.0", "id": id, "error": {"code": code, "message": message}}),
+        );
+        tokio::spawn(async move { client.write(&reply).await });
+    }
+
     /// Writes one JSON line.
     async fn write(&self, msg: &Value) -> Result<(), AcpError> {
         let mut guard = self.writer.lock().await;
@@ -194,7 +237,7 @@ impl AcpClient {
             let Ok(msg) = serde_json::from_slice::<Value>(&buf) else {
                 continue;
             };
-            for event in self.route(&msg).await {
+            for event in self.route(&msg) {
                 // Nobody listening any more: keep draining so the agent never blocks.
                 let _ = events.send(event).await;
             }
@@ -208,9 +251,10 @@ impl AcpClient {
     }
 
     /// Handles one message from the agent; returns the events it produces.
-    async fn route(&self, msg: &Value) -> Vec<AgentEvent> {
+    fn route(&self, msg: &Value) -> Vec<AgentEvent> {
         let method = msg["method"].as_str();
         let id = msg.get("id").filter(|v| !v.is_null());
+        let params = &msg["params"];
         match (method, id) {
             // A reply to one of our requests.
             (None, Some(id)) => {
@@ -229,55 +273,52 @@ impl AcpClient {
                 }
                 vec![]
             }
-            (Some("session/request_permission"), Some(id)) => {
-                let call = &msg["params"]["toolCall"];
+            (Some(m), Some(id)) if RequestPermissionRequest::matches_method(m) => {
+                let Ok(request) = RequestPermissionRequest::parse_message(m, params) else {
+                    // Unanswered, the agent would wait for a card that never comes.
+                    self.refuse(id, INVALID_PARAMS, "not an ACP permission request");
+                    return vec![];
+                };
+                let call = request.tool_call;
                 // JSON-RPC ids start over in every process; the tool call's id
                 // doesn't, so cards from before a restart never match new ones.
-                let key = match (call["toolCallId"].as_str(), id) {
-                    (Some(tool), _) => tool.to_string(),
-                    (None, Value::String(s)) => s.clone(),
-                    (None, other) => other.to_string(),
-                };
+                let key = call.tool_call_id.0.to_string();
                 self.shared
                     .lock()
                     .unwrap()
                     .permissions
-                    .insert(key.clone(), (id.clone(), msg["params"]["options"].clone()));
+                    .insert(key.clone(), (id.clone(), request.options));
                 vec![AgentEvent::PermissionRequest {
                     id: key,
-                    tool: call["title"].as_str().unwrap_or("").to_string(),
-                    input: call["rawInput"].clone(),
+                    tool: call.fields.title.unwrap_or_default(),
+                    input: call.fields.raw_input.unwrap_or(Value::Null),
                 }]
             }
             // Any other request (fs/*, terminal/*): refused, we never act for the agent.
-            // Written from its own task: the reader must never wait on stdin, or a
-            // big prompt being written while the agent writes to us could deadlock.
             (Some(_), Some(id)) => {
-                let (client, reply) = (
-                    self.clone(),
-                    json!({"jsonrpc": "2.0", "id": id, "error": {
-                    "code": METHOD_NOT_FOUND, "message": "not supported by Nexum"}}),
-                );
-                tokio::spawn(async move { client.write(&reply).await });
+                self.refuse(id, METHOD_NOT_FOUND, "not supported by Nexum");
                 vec![]
             }
-            (Some("session/update"), None) => {
-                let update = &msg["params"]["update"];
+            (Some(m), None) if SessionNotification::matches_method(m) => {
+                // An update this crate doesn't know (a newer ACP) shows nothing, as before.
+                let Ok(note) = SessionNotification::parse_message(m, params) else {
+                    return vec![];
+                };
+                let update = note.update;
                 let mut s = self.shared.lock().unwrap();
-                match update["sessionUpdate"].as_str() {
-                    Some("usage_update") => {
+                match &update {
+                    SessionUpdate::UsageUpdate(u) => {
                         s.usage = AcpUsage {
-                            cost: update["cost"]["amount"].as_f64(),
-                            used: update["used"].as_u64(),
-                            size: update["size"].as_u64(),
+                            cost: u.cost.as_ref().map(|c| c.amount),
+                            used: Some(u.used),
+                            size: Some(u.size),
                         };
                     }
-                    Some("available_commands_update") => {
-                        s.commands = update["availableCommands"]
-                            .as_array()
-                            .into_iter()
-                            .flatten()
-                            .filter_map(|c| c["name"].as_str().map(String::from))
+                    SessionUpdate::AvailableCommandsUpdate(u) => {
+                        s.commands = u
+                            .available_commands
+                            .iter()
+                            .map(|c| c.name.clone())
                             .collect();
                         let commands = s.commands.clone();
                         if let Some(AgentEvent::SessionStarted { commands: c, .. }) = &mut s.started
@@ -293,7 +334,7 @@ impl AcpClient {
                 if s.replaying {
                     vec![]
                 } else {
-                    map_update(update)
+                    map_update(&update)
                 }
             }
             _ => vec![],
@@ -303,28 +344,27 @@ impl AcpClient {
 
 /// The events one `session/update` produces (pure, so it can be tested alone).
 /// Thinking, user echoes and bookkeeping updates produce none, like the Claude adapter.
-pub fn map_update(update: &Value) -> Vec<AgentEvent> {
-    let text = |v: &Value| v.as_str().unwrap_or("").to_string();
-    match update["sessionUpdate"].as_str() {
-        Some("agent_message_chunk") => {
-            let t = text(&update["content"]["text"]);
-            if t.is_empty() {
-                vec![]
-            } else {
-                vec![AgentEvent::TextDelta { text: t }]
-            }
-        }
-        Some("tool_call") => vec![AgentEvent::ToolCall {
-            id: text(&update["toolCallId"]),
-            name: text(&update["title"]),
-            input: update["rawInput"].clone(),
-        }],
-        Some("tool_call_update") => match update["status"].as_str() {
-            Some(status @ ("completed" | "failed")) => vec![AgentEvent::ToolResult {
-                id: text(&update["toolCallId"]),
-                output: update["content"].clone(),
-                is_error: status == "failed",
+pub fn map_update(update: &SessionUpdate) -> Vec<AgentEvent> {
+    match update {
+        SessionUpdate::AgentMessageChunk(chunk) => match &chunk.content {
+            ContentBlock::Text(t) if !t.text.is_empty() => vec![AgentEvent::TextDelta {
+                text: t.text.clone(),
             }],
+            _ => vec![],
+        },
+        SessionUpdate::ToolCall(call) => vec![AgentEvent::ToolCall {
+            id: call.tool_call_id.0.to_string(),
+            name: call.title.clone(),
+            input: call.raw_input.clone().unwrap_or(Value::Null),
+        }],
+        SessionUpdate::ToolCallUpdate(u) => match u.fields.status {
+            Some(status @ (ToolCallStatus::Completed | ToolCallStatus::Failed)) => {
+                vec![AgentEvent::ToolResult {
+                    id: u.tool_call_id.0.to_string(),
+                    output: serde_json::to_value(&u.fields.content).unwrap_or(Value::Null),
+                    is_error: status == ToolCallStatus::Failed,
+                }]
+            }
             _ => vec![],
         },
         _ => vec![],
@@ -333,23 +373,38 @@ pub fn map_update(update: &Value) -> Vec<AgentEvent> {
 
 /// The agent's option id for `decision`, chosen by the option's `kind`, with
 /// the usual ids as a fallback. None when the agent offered no matching option.
-pub fn permission_option(options: &Value, decision: PermissionDecision) -> Option<String> {
+pub fn permission_option(
+    options: &[PermissionOption],
+    decision: PermissionDecision,
+) -> Option<String> {
     let (kind, fallback) = match decision {
-        PermissionDecision::Allow => ("allow_once", "once"),
-        PermissionDecision::AlwaysAllow => ("allow_always", "always"),
-        PermissionDecision::Deny => ("reject_once", "reject"),
+        PermissionDecision::Allow => (PermissionOptionKind::AllowOnce, "once"),
+        PermissionDecision::AlwaysAllow => (PermissionOptionKind::AllowAlways, "always"),
+        PermissionDecision::Deny => (PermissionOptionKind::RejectOnce, "reject"),
     };
-    let list = options.as_array()?;
-    list.iter()
-        .find(|o| o["kind"] == kind)
-        .or_else(|| list.iter().find(|o| o["optionId"] == fallback))
-        .and_then(|o| o["optionId"].as_str().map(String::from))
+    options
+        .iter()
+        .find(|o| o.kind == kind)
+        .or_else(|| options.iter().find(|o| &*o.option_id.0 == fallback))
+        .map(|o| o.option_id.0.to_string())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use agent_client_protocol::schema::ProtocolVersion;
+    use agent_client_protocol::v1::schema::{InitializeRequest, PromptRequest};
     use tokio::io::{AsyncReadExt, duplex};
+
+    /// Parses an update as the agent would send it.
+    fn update(v: Value) -> SessionUpdate {
+        serde_json::from_value(v).unwrap()
+    }
+
+    /// Parses permission options as the agent would send them.
+    fn options(v: Value) -> Vec<PermissionOption> {
+        serde_json::from_value(v).unwrap()
+    }
 
     /// The options OpenCode 1.19.6 offers on a permission request (spike, 2026-12-10).
     fn spike_options() -> Value {
@@ -362,19 +417,27 @@ mod tests {
 
     #[test]
     fn text_chunks_become_text_deltas() {
-        let u = json!({"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "one"}});
+        let u = update(
+            json!({"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "one"}}),
+        );
         assert!(matches!(&map_update(&u)[..], [AgentEvent::TextDelta { text }] if text == "one"));
     }
 
     #[test]
     fn tool_call_then_failed_update_maps_to_error_result() {
-        let call = json!({"sessionUpdate": "tool_call", "toolCallId": "c1", "title": "bash", "rawInput": {"command": "ls"}});
+        let call = update(
+            json!({"sessionUpdate": "tool_call", "toolCallId": "c1", "title": "bash", "rawInput": {"command": "ls"}}),
+        );
         assert!(
             matches!(&map_update(&call)[..], [AgentEvent::ToolCall { id, name, .. }] if id == "c1" && name == "bash")
         );
-        let running = json!({"sessionUpdate": "tool_call_update", "toolCallId": "c1", "status": "in_progress"});
+        let running = update(
+            json!({"sessionUpdate": "tool_call_update", "toolCallId": "c1", "status": "in_progress"}),
+        );
         assert!(map_update(&running).is_empty());
-        let failed = json!({"sessionUpdate": "tool_call_update", "toolCallId": "c1", "status": "failed", "content": []});
+        let failed = update(
+            json!({"sessionUpdate": "tool_call_update", "toolCallId": "c1", "status": "failed", "content": []}),
+        );
         assert!(
             matches!(&map_update(&failed)[..], [AgentEvent::ToolResult { id, is_error: true, .. }] if id == "c1")
         );
@@ -382,20 +445,20 @@ mod tests {
 
     #[test]
     fn thoughts_commands_and_user_chunks_are_dropped() {
-        for kind in [
-            "agent_thought_chunk",
-            "available_commands_update",
-            "user_message_chunk",
-            "usage_update",
+        let text = json!({"type": "text", "text": "x"});
+        for u in [
+            json!({"sessionUpdate": "agent_thought_chunk", "content": text}),
+            json!({"sessionUpdate": "user_message_chunk", "content": text}),
+            json!({"sessionUpdate": "available_commands_update", "availableCommands": []}),
+            json!({"sessionUpdate": "usage_update", "used": 1, "size": 2}),
         ] {
-            let u = json!({"sessionUpdate": kind, "content": {"type": "text", "text": "x"}});
-            assert!(map_update(&u).is_empty(), "{kind}");
+            assert!(map_update(&update(u.clone())).is_empty(), "{u}");
         }
     }
 
     #[test]
     fn permission_option_picks_by_kind() {
-        let o = spike_options();
+        let o = options(spike_options());
         assert_eq!(
             permission_option(&o, PermissionDecision::Allow).as_deref(),
             Some("once")
@@ -409,7 +472,8 @@ mod tests {
             Some("reject")
         );
         // Ids alone are enough when an agent leaves `kind` out.
-        let bare = json!([{"optionId": "reject"}]);
+        // An agent's own kinds, with the usual ids: the ids decide.
+        let bare = options(json!([{"optionId": "reject", "name": "No", "kind": "reject_always"}]));
         assert_eq!(
             permission_option(&bare, PermissionDecision::Deny).as_deref(),
             Some("reject")
@@ -457,30 +521,39 @@ mod tests {
     #[tokio::test]
     async fn responses_resolve_matching_requests() {
         let (client, mut agent_reads, mut agent_writes, _rx) = wired();
-        let pending = tokio::spawn(async move { client.request("initialize", json!({})).await });
+        let client_usage = client.clone();
+        let pending = tokio::spawn(async move {
+            client
+                .request(InitializeRequest::new(ProtocolVersion::V1))
+                .await
+        });
         let req: Value = serde_json::from_str(sent(&mut agent_reads).await.trim()).unwrap();
         assert_eq!(req["method"], "initialize");
         let id = req["id"].as_u64().unwrap();
         // An unrelated notification first, then the matching reply.
         agent_writes
-            .write_all(b"{\"jsonrpc\":\"2.0\",\"method\":\"session/update\",\"params\":{\"update\":{\"sessionUpdate\":\"usage_update\",\"used\":1,\"size\":2,\"cost\":{\"amount\":0.5}}}}\n")
+            .write_all(b"{\"jsonrpc\":\"2.0\",\"method\":\"session/update\",\"params\":{\"sessionId\":\"s\",\"update\":{\"sessionUpdate\":\"usage_update\",\"used\":1,\"size\":2,\"cost\":{\"amount\":0.5,\"currency\":\"USD\"}}}}\n")
             .await
             .unwrap();
         agent_writes
             .write_all(
-                format!("{{\"jsonrpc\":\"2.0\",\"id\":{id},\"result\":{{\"ok\":true}}}}\n")
-                    .as_bytes(),
+                format!(
+                    "{{\"jsonrpc\":\"2.0\",\"id\":{id},\"result\":{{\"protocolVersion\":1}}}}\n"
+                )
+                .as_bytes(),
             )
             .await
             .unwrap();
-        assert_eq!(pending.await.unwrap().unwrap()["ok"], true);
+        let reply = pending.await.unwrap().unwrap();
+        assert_eq!(reply.protocol_version, ProtocolVersion::V1);
+        assert_eq!(client_usage.usage().cost, Some(0.5));
     }
 
     #[tokio::test]
     async fn rpc_errors_and_closed_pipes_fail_the_request() {
         let (client, mut agent_reads, mut agent_writes, _rx) = wired();
         let c = client.clone();
-        let pending = tokio::spawn(async move { c.request("session/prompt", json!({})).await });
+        let pending = tokio::spawn(async move { c.request(PromptRequest::new("s", vec![])).await });
         let req: Value = serde_json::from_str(sent(&mut agent_reads).await.trim()).unwrap();
         let id = req["id"].as_u64().unwrap();
         agent_writes
@@ -492,7 +565,7 @@ mod tests {
         );
         // The agent exits: a request waiting for a reply fails instead of hanging.
         let pending =
-            tokio::spawn(async move { client.request("session/prompt", json!({})).await });
+            tokio::spawn(async move { client.request(PromptRequest::new("s", vec![])).await });
         sent(&mut agent_reads).await;
         drop(agent_writes);
         assert!(matches!(pending.await.unwrap(), Err(AcpError::Closed)));
@@ -502,7 +575,7 @@ mod tests {
     async fn permission_requests_become_cards_and_answers_echo_the_option() {
         let (client, mut agent_reads, mut agent_writes, mut rx) = wired();
         let req = json!({"jsonrpc": "2.0", "id": 0, "method": "session/request_permission", "params": {
-            "toolCall": {"toolCallId": "c9", "title": "ls -la", "rawInput": {"command": "ls -la"}}, "options": spike_options()}});
+            "sessionId": "s", "toolCall": {"toolCallId": "c9", "title": "ls -la", "rawInput": {"command": "ls -la"}}, "options": spike_options()}});
         agent_writes
             .write_all(format!("{req}\n").as_bytes())
             .await
@@ -528,7 +601,7 @@ mod tests {
         let (client, _agent_reads, mut agent_writes, mut rx) = wired();
         client.set_replaying(true);
         agent_writes
-            .write_all(b"{\"jsonrpc\":\"2.0\",\"method\":\"session/update\",\"params\":{\"update\":{\"sessionUpdate\":\"agent_message_chunk\",\"content\":{\"text\":\"old\"}}}}\n")
+            .write_all(b"{\"jsonrpc\":\"2.0\",\"method\":\"session/update\",\"params\":{\"sessionId\":\"s\",\"update\":{\"sessionUpdate\":\"agent_message_chunk\",\"content\":{\"type\":\"text\",\"text\":\"old\"}}}}\n")
             .await
             .unwrap();
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;

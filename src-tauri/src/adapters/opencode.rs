@@ -11,9 +11,15 @@ use super::{
 };
 use crate::events::{AgentEvent, PermissionDecision, UsageInfo};
 use crate::process::{RunError, output_within, spawn_tree};
+use agent_client_protocol::v1::schema::{
+    BlobResourceContents, CancelNotification, ContentBlock, EmbeddedResource,
+    EmbeddedResourceResource, ImageContent, InitializeRequest, LoadSessionRequest,
+    NewSessionRequest, PromptRequest, SessionConfigKind, SessionConfigOption,
+    SessionConfigSelectOptions, SetSessionConfigOptionRequest, TextContent, TextResourceContents,
+};
 use async_trait::async_trait;
 use process_wrap::tokio::*;
-use serde_json::{Value, json};
+use serde_json::Value;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -54,22 +60,21 @@ fn acp_err(e: AcpError) -> AdapterError {
 }
 
 /// The `value`s of the session's config option `id` (`model` or `mode`).
-fn option_values(result: &Value, id: &str) -> (Option<String>, Vec<String>) {
-    let option = result["configOptions"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .find(|o| o["id"] == id);
-    let Some(o) = option else {
+fn option_values(options: &[SessionConfigOption], id: &str) -> (Option<String>, Vec<String>) {
+    let Some(SessionConfigKind::Select(select)) =
+        options.iter().find(|o| &*o.id.0 == id).map(|o| &o.kind)
+    else {
         return (None, vec![]);
     };
-    let values = o["options"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|v| v["value"].as_str().map(String::from))
-        .collect();
-    (o["currentValue"].as_str().map(String::from), values)
+    let values = match &select.options {
+        SessionConfigSelectOptions::Ungrouped(list) => list.iter().collect(),
+        SessionConfigSelectOptions::Grouped(groups) => {
+            groups.iter().flat_map(|g| &g.options).collect::<Vec<_>>()
+        }
+        _ => vec![],
+    };
+    let values = values.iter().map(|v| v.value.0.to_string()).collect();
+    (Some(select.current_value.0.to_string()), values)
 }
 
 #[async_trait]
@@ -172,26 +177,22 @@ impl AgentAdapter for OpenCodeAdapter {
 
         let cwd = project_dir.to_string_lossy().to_string();
         let setup = async {
+            // Default client capabilities: no file system, no terminal.
             client
-                .request(
-                    "initialize",
-                    json!({"protocolVersion": 1, "clientCapabilities": {
-                        "fs": {"readTextFile": false, "writeTextFile": false}, "terminal": false}}),
-                )
+                .request(InitializeRequest::new(
+                    agent_client_protocol::schema::ProtocolVersion::V1,
+                ))
                 .await?;
             let mut resumed = None;
             if let Some(id) = &options.resume {
                 // The replayed history is already in Nexum's own store.
                 client.set_replaying(true);
                 let loaded = client
-                    .request(
-                        "session/load",
-                        json!({"sessionId": id, "cwd": cwd, "mcpServers": []}),
-                    )
+                    .request(LoadSessionRequest::new(id.clone(), &cwd))
                     .await;
                 client.set_replaying(false);
                 match loaded {
-                    Ok(result) => resumed = Some((id.clone(), result)),
+                    Ok(r) => resumed = Some((id.clone(), r.config_options.unwrap_or_default())),
                     // Gone (deleted, other machine): say so and start a new conversation.
                     Err(AcpError::Rpc { message, .. }) => {
                         let _ = tx.send(AgentEvent::Error { message }).await;
@@ -202,10 +203,11 @@ impl AgentAdapter for OpenCodeAdapter {
             let (id, result) = match resumed {
                 Some(r) => r,
                 None => {
-                    let r = client
-                        .request("session/new", json!({"cwd": cwd, "mcpServers": []}))
-                        .await?;
-                    (r["sessionId"].as_str().unwrap_or_default().to_string(), r)
+                    let r = client.request(NewSessionRequest::new(&cwd)).await?;
+                    (
+                        r.session_id.0.to_string(),
+                        r.config_options.unwrap_or_default(),
+                    )
                 }
             };
             Ok::<_, AcpError>((id, result))
@@ -230,10 +232,11 @@ impl AgentAdapter for OpenCodeAdapter {
                 continue;
             };
             let set = client
-                .request(
-                    "session/set_config_option",
-                    json!({"sessionId": session_id, "configId": config, "value": value}),
-                )
+                .request(SetSessionConfigOptionRequest::new(
+                    session_id.clone(),
+                    config,
+                    value.as_str(),
+                ))
                 .await;
             match set {
                 Ok(_) if config == "model" => model = Some(value.clone()),
@@ -285,7 +288,7 @@ fn percent_encode(name: &str) -> String {
 /// ACP prompt blocks for attachments: images as `image`, Markdown as an
 /// embedded text `resource`, PDFs as a `resource` blob. Whether the model can
 /// read an image or PDF is up to the model; it says so when it can't.
-fn prompt_blocks(attachments: &[PathBuf]) -> std::io::Result<Vec<Value>> {
+fn prompt_blocks(attachments: &[PathBuf]) -> std::io::Result<Vec<ContentBlock>> {
     use base64::Engine;
     let b64 = |b: &[u8]| base64::engine::general_purpose::STANDARD.encode(b);
     attachments
@@ -299,12 +302,15 @@ fn prompt_blocks(attachments: &[PathBuf]) -> std::io::Result<Vec<Value>> {
             let bytes = crate::sealed::read(path)?;
             // Only the name goes in the uri: the copy's local path means nothing to the model.
             let uri = format!("file:///{}", percent_encode(name));
+            let resource = |r| ContentBlock::Resource(EmbeddedResource::new(r));
             Ok(match mime {
-                "text/markdown" => json!({"type": "resource", "resource": {"uri": uri,
-                    "mimeType": mime, "text": String::from_utf8_lossy(&bytes)}}),
-                "application/pdf" => json!({"type": "resource", "resource": {"uri": uri,
-                    "mimeType": mime, "blob": b64(&bytes)}}),
-                _ => json!({"type": "image", "mimeType": mime, "data": b64(&bytes)}),
+                "text/markdown" => resource(EmbeddedResourceResource::TextResourceContents(
+                    TextResourceContents::new(String::from_utf8_lossy(&bytes), uri).mime_type(mime),
+                )),
+                "application/pdf" => resource(EmbeddedResourceResource::BlobResourceContents(
+                    BlobResourceContents::new(b64(&bytes), uri).mime_type(mime),
+                )),
+                _ => ContentBlock::Image(ImageContent::new(b64(&bytes), mime)),
             })
         })
         .collect()
@@ -357,17 +363,17 @@ impl AgentSession for OpenCodeSession {
         let mut prompt = prompt_blocks(attachments)?;
         // A message may be attachments alone: no empty text block then.
         if !text.is_empty() {
-            prompt.push(json!({"type": "text", "text": text}));
+            prompt.push(ContentBlock::Text(TextContent::new(text)));
         }
         let (client, tx) = (self.client.clone(), self.events.clone());
-        let params = json!({"sessionId": self.session_id, "prompt": prompt});
+        let params = PromptRequest::new(self.session_id.clone(), prompt);
         // The prompt's reply only comes when the turn ends; the events stream meanwhile.
         tokio::spawn(async move {
             let started = Instant::now();
             // usage_update carries the conversation's running cost: a turn's own
             // cost is the difference (Limits sums turns, so totals would double).
             let before = client.usage().cost.unwrap_or(0.0);
-            let result = client.request("session/prompt", params).await;
+            let result = client.request(params).await;
             let usage = client.usage();
             let is_error = match result {
                 Ok(_) => false,
@@ -414,7 +420,7 @@ impl AgentSession for OpenCodeSession {
     async fn interrupt(&mut self) -> Result<(), AdapterError> {
         self.client.cancel_permissions().await.map_err(acp_err)?;
         self.client
-            .notify("session/cancel", json!({"sessionId": self.session_id}))
+            .notify(CancelNotification::new(self.session_id.clone()))
             .await
             .map_err(acp_err)
     }
