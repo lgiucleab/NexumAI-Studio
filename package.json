@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:cef": "bun scripts/cef-dev.ts",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
