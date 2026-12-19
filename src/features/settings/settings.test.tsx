@@ -19,6 +19,7 @@ let telemetry = {
   installId: 'id-1'
 }
 let tracked: unknown[] = []
+let engines: string[] = ['system']
 vi.mock('../../lib/api', async (orig) => ({
   ...(await orig<object>()),
   profileGet: async () => profile,
@@ -27,6 +28,7 @@ vi.mock('../../lib/api', async (orig) => ({
     profile = { ...profile, name: fullName.trim() || null, alias: alias.trim() || null }
   },
   listEditors: async () => editors,
+  browserEngines: async () => engines,
   telemetryStatus: async () => telemetry,
   telemetrySet: async (enabled: boolean) => (telemetry = { ...telemetry, enabled }),
   telemetryResetId: async () => (telemetry = { ...telemetry, installId: 'id-2' }),
@@ -90,8 +92,9 @@ test('lists every section in groups, the active one marked', () => {
   const items = within(nav).getAllByRole('button')
   expect(items.map((i) => i.textContent).sort()).toEqual(
     // Language has no section of its own: it sits in Appearance (the label stays for the profile menu).
+    // Browser shows only in builds with a second engine (Chromium).
     Object.values(en.settings.sections)
-      .filter((l) => l !== en.settings.sections.language)
+      .filter((l) => l !== en.settings.sections.language && l !== en.settings.sections.browser)
       .sort()
   )
   for (const i of items) {
@@ -393,6 +396,31 @@ test('a fixed-choice setting change is recorded for usage data, with no free tex
     event: 'setting_changed',
     properties: { setting: 'use_system_ssh', value: true }
   })
+})
+
+test('browser: no section in a build with only the system engine', async () => {
+  engines = ['system']
+  page('appearance')
+  const nav = screen.getByRole('navigation', { name: en.settings.title })
+  await screen.findByRole('radio', { name: en.settings.dark })
+  expect(within(nav).queryByRole('button', { name: en.settings.sections.browser })).toBeNull()
+})
+
+test('browser: the engine switch starts on System and keeps Chromium on this device', async () => {
+  engines = ['system', 'chromium']
+  localStorage.removeItem('nexum.browserEngine')
+  page('appearance')
+  const nav = screen.getByRole('navigation', { name: en.settings.title })
+  await userEvent.click(
+    await within(nav).findByRole('button', { name: en.settings.sections.browser })
+  )
+  expect(screen.getByRole('radio', { name: en.settings.browser.system })).toBeChecked()
+  await userEvent.click(screen.getByRole('radio', { name: en.settings.browser.chromium }))
+  expect(screen.getByRole('radio', { name: en.settings.browser.chromium })).toBeChecked()
+  expect(localStorage.getItem('nexum.browserEngine')).toBe('chromium')
+  expect(screen.getByText(en.settings.browser.beta)).toBeInTheDocument()
+  engines = ['system']
+  localStorage.removeItem('nexum.browserEngine')
 })
 
 test('editor section says when no editor is found', async () => {

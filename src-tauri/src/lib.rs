@@ -63,6 +63,7 @@ pub fn run() {
         .manage(attachments::Picked::default())
         .manage(relay::client::PhoneControl::default())
         .manage(browser::LoadTag::default())
+        .manage(browser::Current::default())
         .setup(|app| {
             use tauri::{Emitter, Manager};
             let data_dir = app.path().app_data_dir()?;
@@ -197,6 +198,7 @@ pub fn run() {
             commands::conflict_restart,
             commands::conflict_mark_resolved,
             commands::open_link,
+            browser::browser_engines,
             browser::browser_open,
             browser::browser_bounds,
             browser::browser_hide,

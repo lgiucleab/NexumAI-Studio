@@ -14,6 +14,7 @@ import {
   InfoIcon,
   PuzzleIcon,
   RefreshCwIcon,
+  GlobeIcon,
   SearchIcon,
   ShieldIcon,
   ServerIcon,
@@ -35,6 +36,8 @@ import { AppearanceSection } from './sections/Appearance'
 import { EditorSection } from './sections/Editor'
 import { NotificationsSection } from './sections/Notifications'
 import { PhoneSection } from './sections/Phone'
+import { useHasChromium } from '../../lib/browserEngine'
+import { BrowserSection } from './sections/Browser'
 import { PrivacySection } from './sections/Privacy'
 import { ProfileSection } from './sections/Profile'
 import { SshSection } from './sections/Ssh'
@@ -57,6 +60,7 @@ const SECTION: Record<SectionId, { icon: LucideIcon; body: ComponentType }> = {
   appearance: { icon: SunIcon, body: AppearanceSection },
   editor: { icon: CodeIcon, body: EditorSection },
   ssh: { icon: ServerIcon, body: SshSection },
+  browser: { icon: GlobeIcon, body: BrowserSection },
   notifications: { icon: BellIcon, body: NotificationsSection },
   privacy: { icon: ShieldIcon, body: PrivacySection },
   plugins: { icon: PuzzleIcon, body: PluginsScreen },
@@ -83,8 +87,13 @@ export function SettingsWindow() {
   const listOnly = phone && !picked
   const bodyOnly = phone && picked
   const q = query.trim().toLowerCase()
+  const chromium = useHasChromium()
   const groups = SECTION_GROUPS.map((g) =>
-    g.filter((id) => t(`settings.sections.${id}`).toLowerCase().includes(q))
+    g.filter(
+      (id) =>
+        // Browser holds only the engine switch: no section without a second engine.
+        (id !== 'browser' || chromium) && t(`settings.sections.${id}`).toLowerCase().includes(q)
+    )
   ).filter((g) => g.length > 0)
   const Body = SECTION[section].body
   return (

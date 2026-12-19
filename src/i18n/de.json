@@ -129,7 +129,8 @@
     },
     "browser": {
       "refused": "Im Browser lassen sich nur http- und https-Seiten öffnen.",
-      "failed": "Der Browser konnte das nicht ausführen."
+      "failed": "Der Browser konnte das nicht ausführen.",
+      "unavailable": "Dieser Build hat keine Chromium-Engine."
     },
     "ipc": {
       "invalid": "Das Backend von NexumAI Studio hat etwas Unerwartetes gesendet."
@@ -196,6 +197,7 @@
       "appearance": "Darstellung",
       "editor": "Editor",
       "ssh": "SSH",
+      "browser": "Browser",
       "language": "Sprache",
       "accounts": "Konten",
       "sync": "Sync und Geräte",
@@ -280,6 +282,14 @@
         "settingChanged": "Einstellung geändert: welche Einstellung (Design, Sprache, System-SSH verwenden) und ihr neuer Wert",
         "optedIn": "Nutzungsdaten aktiviert"
       }
+    },
+    "browser": {
+      "body": "Wie das Browser-Panel Webseiten anzeigt.",
+      "engine": "Browser-Engine",
+      "engineBody": "Chromium zeigt Seiten wie Google Chrome. System nutzt die Webansicht dieses Computers (die von Safari unter macOS). Offene Seiten laden beim Wechsel neu.",
+      "system": "System",
+      "chromium": "Chromium (Beta)",
+      "beta": "Beta: Manche Websites, Anmeldungen und Downloads funktionieren eventuell noch nicht."
     }
   },
   "layout": {

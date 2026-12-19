@@ -6,6 +6,8 @@ import en from '../../i18n/en.json'
 
 /** Browser API calls the tab made, in order: [name, first argument]. */
 const calls: [string, unknown][] = []
+/** The engines the mocked build has. */
+let engines = ['system']
 /** A page report as the backend tags it. */
 type Report = { project: string; tab: string; url?: string; title?: string }
 /** The page listeners the tab registered, by event name. */
@@ -24,8 +26,9 @@ vi.mock('@tauri-apps/api/event', () => ({
 vi.mock('../../lib/api', async (real) => ({
   ...(await real<object>()),
   openLink: async (url: string) => void calls.push(['openLink', url]),
-  browserOpen: async (url: string, _rect: unknown, project: string, tab: string) =>
-    void calls.push(['open', `${project}/${tab} ${url}`]),
+  browserOpen: async (url: string, _rect: unknown, project: string, tab: string, engine: string) =>
+    void calls.push(['open', `${project}/${tab} ${url}`], ['engine', engine]),
+  browserEngines: async () => engines,
   browserBounds: async (rect: unknown) => void calls.push(['bounds', rect]),
   browserHide: async () => void calls.push(['hide', null]),
   browserGo: async (action: string) => void calls.push(['go', action])
@@ -61,6 +64,8 @@ const runCommand = vi.fn(async () => {})
 
 beforeEach(() => {
   calls.length = 0
+  engines = ['system']
+  localStorage.removeItem('nexum.browserEngine')
   runCommand.mockClear()
   useApp.setState({
     ...initialState,
@@ -103,6 +108,20 @@ test('loads the newest address once the panel has settled, and a chip click load
     'aria-pressed',
     'true'
   )
+})
+
+test('pages open in the chosen engine, and in System when this build has no Chromium', async () => {
+  useApp.setState({ addresses: { p1: [{ url: 'http://localhost:6006/', source: 'dev' }] } })
+  localStorage.setItem('nexum.browserEngine', 'chromium')
+  const first = render(<BrowserTab />)
+  await waitFor(() => expect(opened()).toEqual(['http://localhost:6006/']))
+  expect(calls.filter(([n]) => n === 'engine').map(([, e]) => e)).toEqual(['system'])
+  first.unmount()
+  calls.length = 0
+  engines = ['system', 'chromium']
+  render(<BrowserTab />)
+  await waitFor(() => expect(opened()).toEqual(['http://localhost:6006/']))
+  expect(calls.filter(([n]) => n === 'engine').map(([, e]) => e)).toEqual(['chromium'])
 })
 
 test("a typed address gets its scheme; other schemes and the app's own address are refused", async () => {

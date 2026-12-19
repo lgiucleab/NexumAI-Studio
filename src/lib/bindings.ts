@@ -166,6 +166,13 @@ export type Body = {
 	fields: Value,
 };
 
+/**  Which engine draws the Browser's pages. */
+export type BrowserEngine = 
+/**  The system's own webview (WKWebView, WebView2, WebKitGTK). */
+"system" | 
+/**  Chromium through CEF (beta). */
+"chromium";
+
 /**  The page's address as the main webview receives it. */
 export type BrowserReport = {
 	url: string,

@@ -129,7 +129,8 @@
     },
     "browser": {
       "refused": "Tarayıcıda yalnızca http ve https sayfaları açılır.",
-      "failed": "Tarayıcı bunu yapamadı."
+      "failed": "Tarayıcı bunu yapamadı.",
+      "unavailable": "Bu sürümde Chromium motoru yok."
     },
     "ipc": {
       "invalid": "NexumAI Studio arka ucu beklenmedik bir şey gönderdi."
@@ -196,6 +197,7 @@
       "appearance": "Görünüm",
       "editor": "Düzenleyici",
       "ssh": "SSH",
+      "browser": "Tarayıcı",
       "language": "Dil",
       "accounts": "Hesaplar",
       "sync": "Eşitleme ve cihazlar",
@@ -280,6 +282,14 @@
         "settingChanged": "Ayar değişti: hangi ayar (tema, dil, Sistem SSH'ını kullan) ve yeni değeri",
         "optedIn": "Kullanım verileri açıldı"
       }
+    },
+    "browser": {
+      "body": "Tarayıcı panelinin web sayfalarını nasıl gösterdiği.",
+      "engine": "Tarayıcı motoru",
+      "engineBody": "Chromium sayfaları Google Chrome gibi gösterir. Sistem bu bilgisayarın kendi web görünümünü kullanır (macOS'ta Safari'ninki). Değiştirince açık sayfalar yeniden yüklenir.",
+      "system": "Sistem",
+      "chromium": "Chromium (beta)",
+      "beta": "Beta: bazı siteler, oturum açmalar ve indirmeler henüz çalışmayabilir."
     }
   },
   "layout": {

@@ -129,7 +129,8 @@
     },
     "browser": {
       "refused": "浏览器中只能打开 http 和 https 页面。",
-      "failed": "浏览器无法执行该操作。"
+      "failed": "浏览器无法执行该操作。",
+      "unavailable": "此版本没有 Chromium 引擎。"
     },
     "ipc": {
       "invalid": "NexumAI Studio 后端返回了意外的内容。"
@@ -196,6 +197,7 @@
       "appearance": "外观",
       "editor": "编辑器",
       "ssh": "SSH",
+      "browser": "浏览器",
       "language": "语言",
       "accounts": "账户",
       "sync": "同步和设备",
@@ -280,6 +282,14 @@
         "settingChanged": "更改设置：哪个设置（主题、语言、使用系统 SSH）及其新值",
         "optedIn": "开启使用数据"
       }
+    },
+    "browser": {
+      "body": "浏览器面板如何显示网页。",
+      "engine": "浏览器引擎",
+      "engineBody": "Chromium 像 Google Chrome 一样显示网页。系统使用这台电脑自带的网页视图（macOS 上为 Safari 的）。切换时已打开的页面会重新加载。",
+      "system": "系统",
+      "chromium": "Chromium（测试版）",
+      "beta": "测试版：部分网站、登录和下载可能暂时无法使用。"
     }
   },
   "layout": {

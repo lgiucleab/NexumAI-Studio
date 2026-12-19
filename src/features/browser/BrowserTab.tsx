@@ -29,6 +29,7 @@ import {
   type BrowserTag,
   type SavedCommand
 } from '../../lib/api'
+import { browserEngine } from '../../lib/browserEngine'
 import { cn } from '../../lib/cn'
 import { shownAddress, useApp } from '../../stores/app'
 import { usePanel } from '../../stores/panel'
@@ -128,7 +129,9 @@ function useWebview(
     if (src !== loaded.current || tag !== loadedFor.current) {
       loaded.current = src
       loadedFor.current = tag
-      reported(browserOpen(src, rectOf(el), projectId, tabId))
+      reported(
+        browserEngine().then((engine) => browserOpen(src, rectOf(el), projectId, tabId, engine))
+      )
     }
     reported(browserBounds(rectOf(el)))
     const place = () => reported(browserBounds(rectOf(el)))

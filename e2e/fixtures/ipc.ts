@@ -32,6 +32,8 @@ declare global {
       blockedBy: string | null
       installId: string
     }
+    /** The Browser engines this build has (set by a test before the app loads). */
+    __engines?: string[]
     __TAURI_INTERNALS__: { runCallback: (id: number, data: unknown) => void }
   }
 }
@@ -112,6 +114,7 @@ const SPEC_PDF =
 
 const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   app_status: () => null,
+  browser_engines: () => window.__engines ?? ['system'],
   telemetry_status: () => window.__telemetry,
   telemetry_set: ({ enabled }) =>
     (window.__telemetry = { ...window.__telemetry, enabled: !!enabled }),

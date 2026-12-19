@@ -129,7 +129,8 @@
     },
     "browser": {
       "refused": "ブラウザで開けるのは http と https のページだけです。",
-      "failed": "ブラウザでそれを実行できませんでした。"
+      "failed": "ブラウザでそれを実行できませんでした。",
+      "unavailable": "このビルドには Chromium エンジンがありません。"
     },
     "ipc": {
       "invalid": "NexumAI Studio のバックエンドから予期しない応答がありました。"
@@ -196,6 +197,7 @@
       "appearance": "外観",
       "editor": "エディタ",
       "ssh": "SSH",
+      "browser": "ブラウザー",
       "language": "言語",
       "accounts": "アカウント",
       "sync": "同期とデバイス",
@@ -280,6 +282,14 @@
         "settingChanged": "設定の変更：どの設定か（テーマ、言語、システムの SSH を使う）と新しい値",
         "optedIn": "使用状況データをオンにした"
       }
+    },
+    "browser": {
+      "body": "ブラウザーパネルが Web ページを表示する方法。",
+      "engine": "ブラウザーエンジン",
+      "engineBody": "Chromium は Google Chrome と同じようにページを表示します。システムはこのコンピューターの Web ビュー（macOS では Safari のもの）を使います。切り替えると開いているページは再読み込みされます。",
+      "system": "システム",
+      "chromium": "Chromium（ベータ）",
+      "beta": "ベータ：一部のサイト、サインイン、ダウンロードはまだ動作しない場合があります。"
     }
   },
   "layout": {

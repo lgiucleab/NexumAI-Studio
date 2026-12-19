@@ -1,13 +1,84 @@
-//! The right panel's Browser: one native child webview (label `browser`) in
-//! the main window, laid over the panel's content area. It shows any http or
-//! https page; no capability reaches it (`tests/guard_browser_capability.rs`),
-//! and Nexum injects nothing but back, forward and reload.
+//! The right panel's Browser: one native view in the main window, laid over
+//! the panel's content area, drawn by an engine (spec step 2.22): the system's
+//! own webview (`system.rs`), or Chromium (`chromium.rs`, the `cef` feature,
+//! macOS for now). It shows any http or https page; no capability reaches it
+//! (`tests/guard_browser_capability.rs`), and Nexum injects nothing but back,
+//! forward and reload.
 
 use crate::commands::ApiError;
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
-use tauri::webview::{NewWindowResponse, PageLoadEvent, WebviewBuilder};
-use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Url, WebviewUrl};
+use tauri::{AppHandle, Manager, Url};
+
+mod system;
+
+/// Which engine draws the Browser's pages.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "lowercase")]
+#[serde(rename = "BrowserEngine")] // The UI's name for it; never reaches the JSON.
+pub enum EngineKind {
+    /// The system's own webview (WKWebView, WebView2, WebKitGTK).
+    System,
+    /// Chromium through CEF (beta).
+    Chromium,
+}
+
+/// A Browser move the toolbar asks for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Action {
+    Back,
+    Forward,
+    Reload,
+}
+
+/// One way of drawing the Browser's view. Each engine keeps at most one view,
+/// which the commands below open, place, hide and close.
+pub trait BrowserEngine: Send + Sync {
+    /// Loads `url`, creating the view over `rect` the first time.
+    fn open(&self, app: &AppHandle, url: Url, rect: Rect) -> Result<(), ApiError>;
+    /// Shows the view over `rect`, if there is one.
+    fn bounds(&self, app: &AppHandle, rect: Rect) -> Result<(), ApiError>;
+    /// Hides the view, if there is one.
+    fn hide(&self, app: &AppHandle) -> Result<(), ApiError>;
+    /// Back, forward or reload.
+    fn go(&self, app: &AppHandle, action: Action) -> Result<(), ApiError>;
+    /// Closes the view (the user switched to the other engine).
+    fn close(&self, app: &AppHandle) -> Result<(), ApiError>;
+}
+
+/// The engines this build has, the default first.
+pub fn available() -> Vec<EngineKind> {
+    [EngineKind::System, EngineKind::Chromium]
+        .into_iter()
+        .filter(|k| engine(*k).is_ok())
+        .collect()
+}
+
+/// The engine for `kind`, or `browser.unavailable` when this build lacks it.
+pub fn engine(kind: EngineKind) -> Result<&'static dyn BrowserEngine, ApiError> {
+    match kind {
+        EngineKind::System => Ok(&system::System),
+        EngineKind::Chromium => Err(ApiError::new(
+            "browser.unavailable",
+            "this build has no Chromium engine",
+        )),
+    }
+}
+
+/// The engine whose view is open now, so a switch closes the other one first.
+#[derive(Default)]
+pub struct Current(Mutex<Option<EngineKind>>);
+
+/// The engine the last command used (the System one before any open).
+fn current(app: &AppHandle) -> Result<&'static dyn BrowserEngine, ApiError> {
+    let kind = *app
+        .state::<Current>()
+        .0
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    engine(kind.unwrap_or(EngineKind::System))
+}
 
 /// The Browser webview's label. No capability may match it.
 pub const LABEL: &str = "browser";
@@ -38,13 +109,13 @@ pub fn navigable(url: &Url, app: Option<&Url>) -> bool {
 /// The Safari version the Browser's user agent names.
 // shortcut: a fixed version, update it when Safari's next major release ships
 // (sites that sniff versions start serving old-browser pages to stale ones).
-const SAFARI: &str = "18.5";
+pub(crate) const SAFARI: &str = "18.5";
 
 /// The user agent of the platform's usual browser for `os` and `arch`
 /// (`std::env::consts` values), or None to keep the webview's own. Without
 /// Safari's tokens, the bare WKWebView user agent gets sites' no-JS fallback
 /// pages (Google's basic HTML page, for one).
-fn user_agent(os: &str, arch: &str) -> Option<String> {
+pub(crate) fn user_agent(os: &str, arch: &str) -> Option<String> {
     let platform = match os {
         // WebKit reports this frozen version on every macOS, Intel or Apple silicon.
         "macos" => "Macintosh; Intel Mac OS X 10_15_7".to_string(),
@@ -58,9 +129,9 @@ fn user_agent(os: &str, arch: &str) -> Option<String> {
 }
 
 /// The event that tells the main webview the page's current address.
-const URL_EVENT: &str = "browser://url";
+pub(crate) const URL_EVENT: &str = "browser://url";
 /// The event that tells the main webview the page's title (it names the tab).
-const TITLE_EVENT: &str = "browser://title";
+pub(crate) const TITLE_EVENT: &str = "browser://title";
 
 /// The project and right panel tab a load was started for.
 #[derive(Debug, Clone, Default, Serialize, specta::Type)]
@@ -95,7 +166,7 @@ impl LoadTag {
 /// The page's address as the main webview receives it.
 #[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename = "BrowserReport")] // The UI's name for it; never reaches the JSON.
-struct Report {
+pub(crate) struct Report {
     url: String,
     #[serde(flatten)]
     tag: Tag,
@@ -104,7 +175,7 @@ struct Report {
 /// The page's title as the main webview receives it.
 #[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename = "BrowserTitle")] // The UI's name for it; never reaches the JSON.
-struct TitleReport {
+pub(crate) struct TitleReport {
     title: String,
     #[serde(flatten)]
     tag: Tag,
@@ -112,7 +183,7 @@ struct TitleReport {
 
 /// The report for a page that started loading at `url`; none for a page's
 /// own `about:blank` and the like (only web addresses reach the field).
-fn report(url: &Url, tag: &LoadTag) -> Option<Report> {
+pub(crate) fn report(url: &Url, tag: &LoadTag) -> Option<Report> {
     matches!(url.scheme(), "http" | "https").then(|| Report {
         url: url.to_string(),
         tag: tag.get(),
@@ -120,7 +191,7 @@ fn report(url: &Url, tag: &LoadTag) -> Option<Report> {
 }
 
 /// The report for the page's new title.
-fn title_report(title: &str, tag: &LoadTag) -> TitleReport {
+pub(crate) fn title_report(title: &str, tag: &LoadTag) -> TitleReport {
     TitleReport {
         title: title.to_string(),
         tag: tag.get(),
@@ -132,19 +203,19 @@ fn title_report(title: &str, tag: &LoadTag) -> TitleReport {
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(deny_unknown_fields)] // A command input: a wrong key fails instead of being dropped.
 pub struct Rect {
-    x: f64,
-    y: f64,
-    width: f64,
-    height: f64,
+    pub(crate) x: f64,
+    pub(crate) y: f64,
+    pub(crate) width: f64,
+    pub(crate) height: f64,
 }
 
 /// The main webview's address: Nexum's own, which the Browser never loads.
-fn app_url(app: &AppHandle) -> Option<Url> {
+pub(crate) fn app_url(app: &AppHandle) -> Option<Url> {
     app.get_webview("main")?.url().ok()
 }
 
 /// An error a Browser command returns (shown in the error bar).
-fn failed(e: impl std::fmt::Display) -> ApiError {
+pub(crate) fn failed(e: impl std::fmt::Display) -> ApiError {
     ApiError::new("browser.failed", e.to_string())
 }
 
@@ -156,8 +227,15 @@ fn checked(app: &AppHandle, url: &str) -> Result<Url, ApiError> {
         .ok_or_else(|| ApiError::new("browser.refused", "only http and https pages open here"))
 }
 
-/// Loads `url` in the Browser for `project`'s right panel tab `tab`, creating
-/// its webview over `rect` the first time.
+/// The engines this build has (Settings → Browser shows only when there is a choice).
+#[tauri::command]
+pub async fn browser_engines() -> Vec<EngineKind> {
+    available()
+}
+
+/// Loads `url` in the Browser for `project`'s right panel tab `tab` with
+/// `engine`, creating its view over `rect` the first time. A different engine
+/// than last time closes the old view first.
 // Async: creating a webview from a command running on the main thread deadlocks on Windows.
 #[tauri::command]
 pub async fn browser_open(
@@ -166,89 +244,39 @@ pub async fn browser_open(
     rect: Rect,
     project: String,
     tab: String,
+    engine: EngineKind,
 ) -> Result<(), ApiError> {
     let url = checked(&app, &url)?;
+    let next = self::engine(engine)?;
+    let previous = app
+        .state::<Current>()
+        .0
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .replace(engine);
+    if let Some(old) = previous.filter(|k| *k != engine) {
+        self::engine(old)?.close(&app)?;
+    }
     app.state::<LoadTag>().set(&project, &tab);
-    if let Some(view) = app.get_webview(LABEL) {
-        return view.navigate(url).map_err(failed);
-    }
-    let window = app
-        .get_window("main")
-        .ok_or_else(|| failed("no main window"))?;
-    let own = app_url(&app);
-    let (nav, popup, load) = (own.clone(), own, app.clone());
-    let mut builder = WebviewBuilder::new(LABEL, WebviewUrl::External(url));
-    if let Some(ua) = user_agent(std::env::consts::OS, std::env::consts::ARCH) {
-        builder = builder.user_agent(&ua);
-    }
-    let builder = builder
-        // Every navigation, the first included, is checked again.
-        .on_navigation(move |u| navigable(u, nav.as_ref()))
-        // A link that opens a new window loads here instead.
-        .on_new_window(move |u, _| {
-            if allowed(&u, popup.as_ref())
-                && let Some(view) = load.get_webview(LABEL)
-            {
-                let _ = view.navigate(u);
-            }
-            NewWindowResponse::Deny
-        })
-        .on_page_load(|view, payload| {
-            if payload.event() != PageLoadEvent::Started {
-                return;
-            }
-            if let Some(r) = report(payload.url(), &view.state::<LoadTag>()) {
-                let _ = view.emit_to("main", URL_EVENT, r);
-            }
-        })
-        .on_document_title_changed(|view, title| {
-            let r = title_report(&title, &view.state::<LoadTag>());
-            let _ = view.emit_to("main", TITLE_EVENT, r);
-        });
-    window
-        .add_child(
-            builder,
-            LogicalPosition::new(rect.x, rect.y),
-            LogicalSize::new(rect.width, rect.height),
-        )
-        .map_err(failed)?;
-    Ok(())
+    next.open(&app, url, rect)
 }
 
 /// Shows the Browser over `rect` (after a resize, or when it may show again).
 #[tauri::command]
 pub async fn browser_bounds(app: AppHandle, rect: Rect) -> Result<(), ApiError> {
-    let Some(view) = app.get_webview(LABEL) else {
-        return Ok(());
-    };
-    view.set_position(LogicalPosition::new(rect.x, rect.y))
-        .and_then(|_| view.set_size(LogicalSize::new(rect.width, rect.height)))
-        .and_then(|_| view.show())
-        .map_err(failed)
+    current(&app)?.bounds(&app, rect)
 }
 
 /// Hides the Browser (the panel closed, another item, or something drawn on top).
 #[tauri::command]
 pub async fn browser_hide(app: AppHandle) -> Result<(), ApiError> {
-    match app.get_webview(LABEL) {
-        Some(view) => view.hide().map_err(failed),
-        None => Ok(()),
-    }
+    current(&app)?.hide(&app)
 }
 
-/// Back, forward or reload in the Browser's page: the only script Nexum runs there.
+/// Back, forward or reload in the Browser's page.
 #[tauri::command]
-pub async fn browser_go(app: AppHandle, action: String) -> Result<(), ApiError> {
-    let Some(view) = app.get_webview(LABEL) else {
-        return Ok(());
-    };
-    match action.as_str() {
-        "back" => view.eval("history.back()"),
-        "forward" => view.eval("history.forward()"),
-        "reload" => view.reload(),
-        _ => return Err(failed("unknown action")),
-    }
-    .map_err(failed)
+pub async fn browser_go(app: AppHandle, action: Action) -> Result<(), ApiError> {
+    current(&app)?.go(&app, action)
 }
 
 #[cfg(test)]
@@ -345,6 +373,40 @@ mod tests {
         assert_eq!(report(&page, &tag).unwrap().tag.project, "p2");
         // A page's own `about:blank` never reaches the field.
         assert!(report(&Url::parse("about:blank").unwrap(), &tag).is_none());
+    }
+
+    #[test]
+    fn this_build_offers_the_system_engine_and_chromium_only_when_built_in() {
+        let engines = available();
+        assert_eq!(engines.first(), Some(&EngineKind::System));
+        assert_eq!(
+            engines.contains(&EngineKind::Chromium),
+            engine(EngineKind::Chromium).is_ok()
+        );
+        assert!(engine(EngineKind::System).is_ok());
+        if !engines.contains(&EngineKind::Chromium) {
+            let err = engine(EngineKind::Chromium).err().unwrap();
+            assert_eq!(err.code, "browser.unavailable");
+        }
+    }
+
+    #[test]
+    fn engine_names_and_actions_keep_their_json_spelling() {
+        assert_eq!(
+            serde_json::to_value([EngineKind::System, EngineKind::Chromium]).unwrap(),
+            serde_json::json!(["system", "chromium"])
+        );
+        for (json, action) in [
+            ("back", Action::Back),
+            ("forward", Action::Forward),
+            ("reload", Action::Reload),
+        ] {
+            assert_eq!(
+                serde_json::from_value::<Action>(json.into()).unwrap(),
+                action
+            );
+        }
+        assert!(serde_json::from_value::<Action>("eval".into()).is_err());
     }
 
     #[test]

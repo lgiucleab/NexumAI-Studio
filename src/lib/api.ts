@@ -14,6 +14,7 @@ import type {
   AccountStatus,
   AccountUsage,
   AgentEvent,
+  BrowserEngine,
   ApiError,
   ClientCheck,
   ClientKind,
@@ -69,6 +70,7 @@ export type {
   AgentEvent,
   ApiError,
   AttachmentRef,
+  BrowserEngine,
   BrowserReport,
   BrowserTag,
   BrowserTitle,
@@ -542,8 +544,16 @@ export type BrowserRect = { x: number; y: number; width: number; height: number 
  * Loads `url` in the Browser's webview for `project`'s panel tab `tab`,
  * creating it over `rect` the first time. The page's reports carry both back.
  */
-export const browserOpen = (url: string, rect: BrowserRect, project: string, tab: string) =>
-  call<void>('browser_open', none, { url, rect, project, tab })
+export const browserOpen = (
+  url: string,
+  rect: BrowserRect,
+  project: string,
+  tab: string,
+  engine: BrowserEngine
+) => call<void>('browser_open', none, { url, rect, project, tab, engine })
+/** The engines this build has, System first. */
+export const browserEngines = () =>
+  call<BrowserEngine[]>('browser_engines', z.array(s.browserEngineSchema))
 /** Moves the Browser's webview over `rect` and shows it. */
 export const browserBounds = (rect: BrowserRect) => call<void>('browser_bounds', none, { rect })
 /** Hides the Browser's webview. */

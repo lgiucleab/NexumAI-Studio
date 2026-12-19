@@ -53,6 +53,8 @@ export const authStatusSchema = z.object({
 
 export const recordKindSchema = z.union([z.literal("account"), z.literal("project"), z.literal("session"), z.literal("message"), z.literal("command"), z.literal("layout"), z.literal("queue_item"), z.literal("section"), z.literal("plugin"), z.literal("device_name"), z.literal("trust_list"), z.literal("epoch_keys"), z.literal("unknown")]);
 
+export const browserEngineSchema = z.union([z.literal("system"), z.literal("chromium")]);
+
 export const browserTagSchema = z.object({
     project: z.string(),
     tab: z.string()

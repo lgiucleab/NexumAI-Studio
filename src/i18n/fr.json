@@ -129,7 +129,8 @@
     },
     "browser": {
       "refused": "Seules les pages http et https s'ouvrent dans le navigateur.",
-      "failed": "Le navigateur n'a pas pu faire cela."
+      "failed": "Le navigateur n'a pas pu faire cela.",
+      "unavailable": "Cette version n'a pas le moteur Chromium."
     },
     "ipc": {
       "invalid": "Le moteur de NexumAI Studio a renvoyé quelque chose d'inattendu."
@@ -196,6 +197,7 @@
       "appearance": "Apparence",
       "editor": "Éditeur",
       "ssh": "SSH",
+      "browser": "Navigateur",
       "language": "Langue",
       "accounts": "Comptes",
       "sync": "Synchronisation et appareils",
@@ -280,6 +282,14 @@
         "settingChanged": "Réglage modifié : quel réglage (thème, langue, Utiliser le SSH du système) et sa nouvelle valeur",
         "optedIn": "Données d'utilisation activées"
       }
+    },
+    "browser": {
+      "body": "Comment le panneau navigateur affiche les pages web.",
+      "engine": "Moteur du navigateur",
+      "engineBody": "Chromium affiche les pages comme Google Chrome. Système utilise la vue web de cet ordinateur (celle de Safari sur macOS). Les pages ouvertes se rechargent au changement.",
+      "system": "Système",
+      "chromium": "Chromium (bêta)",
+      "beta": "Bêta : certains sites, connexions et téléchargements peuvent ne pas encore fonctionner."
     }
   },
   "layout": {

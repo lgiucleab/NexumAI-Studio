@@ -74,6 +74,26 @@ test('Settings → SSH: Use system SSH stays on after a reload', async ({ page }
   await expect(page.getByRole('switch', { name: en.settings.ssh.system })).toBeChecked()
 })
 
+test('Settings → Browser: with Chromium in the build, the engine switch keeps its choice', async ({
+  page
+}) => {
+  await page.addInitScript(() => {
+    window.__engines = ['system', 'chromium']
+  })
+  await boot(page)
+  await page.getByRole('button', { name: en.profileMenu.open }).click()
+  await page.getByRole('menuitem', { name: en.settings.title }).click()
+  await page.getByText(en.settings.sections.browser, { exact: true }).click()
+  await expect(page.getByRole('radio', { name: en.settings.browser.system })).toBeChecked()
+  await page.getByRole('radio', { name: en.settings.browser.chromium }).click()
+  await expect(page.getByText(en.settings.browser.beta)).toBeVisible()
+  await page.reload()
+  await page.getByRole('button', { name: en.profileMenu.open }).click()
+  await page.getByRole('menuitem', { name: en.settings.title }).click()
+  await page.getByText(en.settings.sections.browser, { exact: true }).click()
+  await expect(page.getByRole('radio', { name: en.settings.browser.chromium })).toBeChecked()
+})
+
 test('choosing French in Settings loads it, says it is machine-translated, and survives a reload', async ({
   page
 }) => {
