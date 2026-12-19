@@ -13,6 +13,7 @@ import htmlWorker from 'monaco-editor/esm/vs/language/html/html.worker?worker'
 import jsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker'
 import tsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker'
 import { currentTheme, onThemeChange, type Theme } from '../theme'
+import { registerPierreLanguages } from './pierre-languages'
 import { nexumTheme, readToken } from './theme'
 
 globalThis.MonacoEnvironment = {
@@ -62,6 +63,8 @@ for (const defaults of [ts.typescriptDefaults, ts.javascriptDefaults]) {
   defaults.setCompilerOptions({ ...defaults.getCompilerOptions(), jsx: ts.JsxEmit.Preserve })
 }
 
+// Languages Monaco has no tokenizer for are coloured by pierre, as in Orca.
+registerPierreLanguages(monaco)
 loader.config({ monaco })
 
 /** The one Monaco theme name; it is redefined in place when the app's theme changes. */
@@ -79,22 +82,3 @@ onThemeChange(applyTheme)
 // Monaco measures character widths once; if JetBrains Mono finishes loading later, the cursor and
 // selections would sit off the text until it measures again.
 document.fonts.addEventListener('loadingdone', () => monaco.editor.remeasureFonts())
-
-/**
- * `text` coloured by Monaco's tokenizer as HTML (the theme's `mtk` classes), for code blocks in
- * the Markdown view; null when `lang` names no language Monaco knows (by id, alias or extension).
- */
-export async function colorizeCode(text: string, lang: string): Promise<string | null> {
-  const name = lang.trim().toLowerCase()
-  const known = name
-    ? monaco.languages
-        .getLanguages()
-        .find(
-          (l) =>
-            l.id === name ||
-            l.aliases?.some((a) => a.toLowerCase() === name) ||
-            l.extensions?.includes(`.${name}`)
-        )
-    : undefined
-  return known ? monaco.editor.colorize(text, known.id, { tabSize: 2 }) : null
-}
