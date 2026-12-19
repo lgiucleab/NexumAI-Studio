@@ -3164,6 +3164,7 @@ dependencies = [
  "tokio-tungstenite",
  "uuid",
  "which",
+ "window-vibrancy",
  "zeroize",
 ]
 

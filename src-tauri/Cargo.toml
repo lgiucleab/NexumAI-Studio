@@ -17,7 +17,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 # `unstable`: multi-webview (`Window::add_child`) for the right panel's Browser.
-tauri = { version = "2", features = ["unstable"] }
+tauri = { version = "2", features = ["unstable", "macos-private-api"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1.54.1", features = ["full"] }
@@ -71,6 +71,7 @@ specta = { version = "=2.0.0-rc.29", features = [
   "serde_json1",
   "chrono04"
 ] }
+window-vibrancy = "0.8.1"
 
 # Smaller, faster release binaries (https://tauri.app/concept/size/).
 # Dev builds: file:line in backtraces is enough, and dependencies need no debug
