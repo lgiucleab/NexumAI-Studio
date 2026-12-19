@@ -6,6 +6,13 @@ authors = ["Nexum contributors"]
 license = "FSL-1.1-ALv2"
 repository = "https://github.com/lgiucleab/Nexum"
 edition = "2024"
+# Two binaries with the `cef` feature: `cargo run` (and `tauri dev`) start the app.
+default-run = "nexum"
+
+# CEF's child processes on macOS (the Chromium Browser engine, spec 2.22).
+[[bin]]
+name = "nexum-cef-helper"
+required-features = ["cef"]
 
 [lib]
 # The `_lib` suffix keeps the lib name distinct from the bin name (a Windows linker issue, rust-lang/cargo#8519).
@@ -94,7 +101,7 @@ strip = true
 # integration tests and later end-to-end tests of the sync engine.
 fake-sync = []
 # The Browser's Chromium engine (CEF), macOS development builds only for now (spec 2.22).
-cef = []
+cef = ["dep:cef", "dep:objc2", "dep:objc2-app-kit", "dep:objc2-foundation"]
 
 [dev-dependencies]
 tempfile = "3.27.0"
@@ -106,3 +113,14 @@ nexum = { path = ".", features = ["fake-sync"] }
 # Export specta's types as TypeScript, in serde's shapes (src/bindings.rs test).
 specta-typescript = "=0.0.16"
 specta-serde = "=0.0.16"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# The Browser's Chromium engine (the `cef` feature). Pinned: the CEF version is part of the release.
+cef = { version = "=158.1.1", default-features = false, optional = true }
+objc2 = { version = "0.6", optional = true }
+objc2-app-kit = { version = "0.3", optional = true, features = [
+  "NSApplication",
+  "NSResponder",
+  "NSView"
+] }
+objc2-foundation = { version = "0.3", optional = true, features = ["NSGeometry"] }

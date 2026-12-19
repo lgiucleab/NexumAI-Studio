@@ -258,6 +258,7 @@ pub fn run() {
                 use tauri::Manager;
                 app.state::<adapters::pty::PtyService>().kill_all();
                 keep_awake::release();
+                browser::shutdown();
                 if let Ok(ready) = &app.state::<commands::AppState>().0 {
                     tauri::async_runtime::block_on(ready.sessions.shutdown_all());
                 }

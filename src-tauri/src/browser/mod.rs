@@ -10,6 +10,8 @@ use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager, Url};
 
+#[cfg(all(feature = "cef", target_os = "macos"))]
+mod chromium;
 mod system;
 
 /// Which engine draws the Browser's pages.
@@ -59,11 +61,20 @@ pub fn available() -> Vec<EngineKind> {
 pub fn engine(kind: EngineKind) -> Result<&'static dyn BrowserEngine, ApiError> {
     match kind {
         EngineKind::System => Ok(&system::System),
+        #[cfg(all(feature = "cef", target_os = "macos"))]
+        EngineKind::Chromium => Ok(&chromium::Chromium),
+        #[cfg(not(all(feature = "cef", target_os = "macos")))]
         EngineKind::Chromium => Err(ApiError::new(
             "browser.unavailable",
             "this build has no Chromium engine",
         )),
     }
+}
+
+/// Shuts the Chromium engine down on quit, if it started.
+pub fn shutdown() {
+    #[cfg(all(feature = "cef", target_os = "macos"))]
+    chromium::shutdown();
 }
 
 /// The engine whose view is open now, so a switch closes the other one first.
