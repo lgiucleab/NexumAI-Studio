@@ -17,6 +17,7 @@ import {
   compareOpen,
   findSession,
   focusedContent,
+  targetKey,
   useApp,
   useAppQuiet,
   worktreeDefault
@@ -155,6 +156,17 @@ export function ChatView({ content, compact }: Props) {
   const [comparing, setComparing] = useState(false)
   const phone = useBreakpoint() === 'phone'
   const draftProject = content.kind === 'draft' ? content.projectId : null
+  // The folder the chat works in (its worktree, else the project's) and its branch, for the
+  // row under the composer.
+  const placePath = useApp((s) => {
+    const projectId = session?.projectId ?? draftProject
+    return session?.worktreePath ?? s.projects.find((p) => p.id === projectId)?.path ?? null
+  })
+  const placeBranch = useApp((s) => {
+    const st =
+      s.git[targetKey(session ? { sessionId: session.id } : { projectId: draftProject ?? '' })]
+    return st && st !== 'loading' ? st.branch : (session?.branch ?? null)
+  })
   const refreshGit = state.refreshGit
   // The worktree choice depends on the project's git state; read it now.
   useEffect(() => {
@@ -403,6 +415,7 @@ export function ChatView({ content, compact }: Props) {
       {!cli && !remote && !inCompare && (
         <Composer
           key={content.kind === 'session' ? content.id : content.projectId}
+          place={placePath ? { path: placePath, branch: placeBranch } : undefined}
           account={account}
           accounts={chatAccounts(accounts)}
           isDraft={isDraft}

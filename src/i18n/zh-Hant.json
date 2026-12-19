@@ -445,7 +445,7 @@
     "failed": "無法開啟終端機"
   },
   "chat": {
-    "placeholder": "問任何問題。@ 檔案、/ 指令",
+    "placeholder": "隨便問，@ 提及檔案，/ 使用指令",
     "send": "傳送",
     "stop": "停止",
     "pickAccount": "選擇帳號",

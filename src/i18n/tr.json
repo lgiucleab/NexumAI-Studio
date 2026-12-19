@@ -445,7 +445,7 @@
     "failed": "Terminal açılamadı"
   },
   "chat": {
-    "placeholder": "Her şeyi sorun. @ dosyalar, / komutlar",
+    "placeholder": "Her şeyi sorun; dosyalardan bahsetmek için @, komutlar için /",
     "send": "Gönder",
     "stop": "Durdur",
     "pickAccount": "Hesap seç",

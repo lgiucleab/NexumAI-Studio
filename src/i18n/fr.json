@@ -445,7 +445,7 @@
     "failed": "Impossible d'ouvrir le terminal"
   },
   "chat": {
-    "placeholder": "Demandez ce que vous voulez. @ fichiers, / commandes",
+    "placeholder": "Demandez ce que vous voulez, @ pour mentionner des fichiers, / pour les commandes",
     "send": "Envoyer",
     "stop": "Arrêter",
     "pickAccount": "Choisir un compte",

@@ -445,7 +445,7 @@
     "failed": "터미널을 열지 못했습니다"
   },
   "chat": {
-    "placeholder": "무엇이든 물어보세요. @ 파일, / 명령",
+    "placeholder": "무엇이든 물어보세요. @로 파일 언급, /로 명령",
     "send": "보내기",
     "stop": "중지",
     "pickAccount": "계정 선택",

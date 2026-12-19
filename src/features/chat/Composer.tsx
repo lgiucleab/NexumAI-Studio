@@ -1,15 +1,28 @@
 /**
- * The message box: Enter sends, Shift+Enter adds a line. The bar holds attach,
- * the text and Send (or Stop while a reply is running). Below it, the account
- * and worktree pills (new sessions only) and the clock (send later, when a
- * limit resets) sit left; the model button (model, effort, switching account),
- * the permission mode and the context ring sit right. `@` picks a project file
- * and `/` a command; picking only inserts text.
+ * The message box: Enter sends, Shift+Enter adds a line. Its footer, as Orca's: attach (+), the
+ * permission pill, then Nexum's account and worktree pills (new sessions only) and the clock
+ * (send later, when a limit resets) left; the model button (model, effort, switching account),
+ * the context ring and a round Send (or Stop while a reply is running) right. Under the box sit
+ * the folder (a click copies its path) and the branch. `@` picks a project file and `/` a
+ * command; picking only inserts text.
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CLIENT_ACCENT } from '../../components/ClientBadge'
-import { ArrowUpIcon, BranchIcon, ClipIcon, ClockIcon, StopIcon } from '../../components/icons'
+import { BranchIcon, ClockIcon, StopIcon } from '../../components/icons'
+import {
+  ArrowUp,
+  ChevronDown,
+  ClipboardList,
+  FilePenLine,
+  Folder,
+  GitBranch,
+  Hammer,
+  Hand,
+  Plus,
+  type LucideIcon
+} from 'lucide-react'
+import { copyText } from '../../lib/toast'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -91,6 +104,16 @@ export type ComposerProps = {
   onSwitch?: (accountId: string, model?: string | null) => void
   /** This chat is being handed off: the model button says so. */
   handingOff?: boolean
+  /** Where the chat works: its folder (worktree or project) and branch, shown under the box. */
+  place?: { path: string; branch: string | null }
+}
+
+/** Each permission mode's icon in the pill (null = the CLI's default, ask before edits). */
+const MODE_ICONS: Record<string, LucideIcon> = {
+  ask: Hand,
+  acceptEdits: FilePenLine,
+  plan: ClipboardList,
+  build: Hammer
 }
 
 /** Permission modes offered; the modes that skip prompts are left out on purpose. */
@@ -266,6 +289,17 @@ export function Composer(p: ComposerProps) {
   const opencode = client === 'open_code'
   // OpenCode starts in `build`; its modes have no separate "ask" state.
   const cliModeLabel = (m: string | null) => t(`chat.options.${m ?? 'build'}`, m ?? 'build')
+  /** The permission pill's face: the mode's icon, its name and a chevron. */
+  const pillLabel = (mode: string | null, label: string) => {
+    const Icon = MODE_ICONS[mode ?? (opencode ? 'build' : 'ask')] ?? Hand
+    return (
+      <>
+        <Icon aria-hidden className="size-3.5" />
+        {label}
+        <ChevronDown aria-hidden className="size-3" />
+      </>
+    )
+  }
   // A value OpenCode doesn't offer (kept from a Claude account) isn't sent, so show the default.
   const offered = (v: string | null, list: string[] | undefined) =>
     // Before the CLI has reported its list, trust the stored value.
@@ -311,7 +345,10 @@ export function Composer(p: ComposerProps) {
           onPick={(v) => pick(menu, v)}
         />
       )}
-      <div className="rounded-[14px] border border-input bg-background-secondary px-3 py-2.5 shadow-sm">
+      <div
+        data-composer-box
+        className="rounded-[14px] border border-input bg-background-secondary px-3 pt-2.5 pb-1.5 shadow-sm"
+      >
         <PendingChips items={pending} onRemove={unattach} />
         {attachError && <p className="pb-1.5 text-[13px] text-red">{attachError}</p>}
         <textarea
@@ -374,22 +411,66 @@ export function Composer(p: ComposerProps) {
           aria-label={t('chat.placeholder')}
           className="min-h-[3.25rem] w-full resize-none overflow-x-hidden bg-transparent px-0.5 py-1 font-(family-name:--chat-font-family) text-(length:--chat-font-size) leading-(--chat-line-height) outline-none placeholder:text-faint"
         />
-        <div className="flex items-center gap-1.5">
-          {p.pickFiles && (
-            <button
-              type="button"
-              aria-label={t('chat.attach.button')}
-              title={t('chat.attach.button')}
-              onClick={() =>
-                void p
-                  .pickFiles?.()
-                  .then((paths) => attach(paths.map((path) => Promise.resolve(fromPath(path)))))
-              }
-              className="grid h-7 w-7 flex-none place-items-center rounded-md text-muted-foreground hover:bg-default hover:text-foreground"
-            >
-              <ClipIcon />
-            </button>
-          )}
+        <div className="flex flex-wrap items-center gap-2 pt-0.5">
+          <span className="flex min-w-0 flex-wrap items-center gap-0.5">
+            {p.pickFiles && (
+              <Tip label={t('chat.attach.button')}>
+                <button
+                  type="button"
+                  aria-label={t('chat.attach.button')}
+                  onClick={() =>
+                    void p
+                      .pickFiles?.()
+                      .then((paths) => attach(paths.map((path) => Promise.resolve(fromPath(path)))))
+                  }
+                  className="grid size-8 flex-none place-items-center rounded-md text-muted-foreground hover:bg-default hover:text-foreground"
+                >
+                  <Plus className="size-4" />
+                </button>
+              </Tip>
+            )}
+            {opencode ? (
+              <OptionPill
+                label={pillLabel(
+                  p.options.permissionMode,
+                  cliModeLabel(
+                    offered(p.options.permissionMode, p.cliOptions?.modes ?? ['build', 'plan'])
+                  )
+                )}
+                heading={t('chat.options.opencodeMode')}
+                choices={choices(p.cliOptions?.modes ?? ['build', 'plan'], cliModeLabel)}
+                onPick={(permissionMode) => p.onOptions({ permissionMode })}
+              />
+            ) : (
+              <OptionPill
+                label={pillLabel(p.options.permissionMode, modeLabel(p.options.permissionMode))}
+                heading={t('chat.options.mode')}
+                choices={choices(MODES, modeLabel)}
+                onPick={(permissionMode) => p.onOptions({ permissionMode })}
+              />
+            )}
+            {p.isDraft && (
+              <DraftAccount
+                account={p.account}
+                targets={p.targets ?? []}
+                accounts={p.accounts}
+                onPick={p.onAccount}
+              />
+            )}
+            {p.worktree && <WorktreePill {...p.worktree} />}
+            {p.queue && (
+              <SendLater
+                {...p.queue}
+                account={p.account?.name ?? ''}
+                disabled={text.trim() === ''}
+                onPick={async (w, at) => {
+                  if (await p.queue?.onQueue(text, w, at)) {
+                    setText('')
+                  }
+                }}
+              />
+            )}
+          </span>
           <span className="ml-auto flex items-center gap-1.5">
             <ModelMenu
               accent={CLIENT_ACCENT[client]}
@@ -425,72 +506,33 @@ export function Composer(p: ComposerProps) {
               targets={p.targets ?? []}
               onSwitch={p.onSwitch}
             />
-            {p.running ? (
-              <button
-                type="button"
-                onClick={p.onStop}
-                aria-label={t('chat.stop')}
-                className="grid h-[26px] w-[26px] flex-none place-items-center rounded-full bg-default text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-              >
-                <StopIcon />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void send()}
-                disabled={!canSend}
-                aria-label={t('chat.send')}
-                className="grid h-[26px] w-[26px] flex-none place-items-center rounded-full bg-primary text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-40"
-              >
-                <ArrowUpIcon />
-              </button>
-            )}
+            {p.context !== null && <ContextRing use={p.context} />}
+            <span className="pl-1.5">
+              {p.running ? (
+                <button
+                  type="button"
+                  onClick={p.onStop}
+                  aria-label={t('chat.stop')}
+                  className="grid size-8 flex-none place-items-center rounded-full bg-default text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                  <StopIcon />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void send()}
+                  disabled={!canSend}
+                  aria-label={t('chat.send')}
+                  className="grid size-8 flex-none place-items-center rounded-full bg-primary text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:bg-foreground/12 disabled:text-muted-foreground"
+                >
+                  <ArrowUp className="size-4" />
+                </button>
+              )}
+            </span>
           </span>
         </div>
       </div>
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 px-1">
-        {p.isDraft && (
-          <DraftAccount
-            account={p.account}
-            targets={p.targets ?? []}
-            accounts={p.accounts}
-            onPick={p.onAccount}
-          />
-        )}
-        {p.worktree && <WorktreePill {...p.worktree} />}
-        {p.queue && (
-          <SendLater
-            {...p.queue}
-            account={p.account?.name ?? ''}
-            disabled={text.trim() === ''}
-            onPick={async (w, at) => {
-              if (await p.queue?.onQueue(text, w, at)) {
-                setText('')
-              }
-            }}
-          />
-        )}
-        <span className="ml-auto flex items-center gap-1.5">
-          {opencode ? (
-            <OptionPill
-              label={cliModeLabel(
-                offered(p.options.permissionMode, p.cliOptions?.modes ?? ['build', 'plan'])
-              )}
-              heading={t('chat.options.opencodeMode')}
-              choices={choices(p.cliOptions?.modes ?? ['build', 'plan'], cliModeLabel)}
-              onPick={(permissionMode) => p.onOptions({ permissionMode })}
-            />
-          ) : (
-            <OptionPill
-              label={modeLabel(p.options.permissionMode)}
-              heading={t('chat.options.mode')}
-              choices={choices(MODES, modeLabel)}
-              onPick={(permissionMode) => p.onOptions({ permissionMode })}
-            />
-          )}
-          {p.context !== null && <ContextRing use={p.context} />}
-        </span>
-      </div>
+      {p.place && <Place {...p.place} />}
     </div>
   )
 }
@@ -706,5 +748,30 @@ function DraftAccount(p: {
         />
       </PopoverContent>
     </Popover>
+  )
+}
+
+/** The row under the box: the folder the chat works in (a click copies its path) and its branch. */
+function Place({ path, branch }: { path: string; branch: string | null }) {
+  const name = path.split(/[\\/]/).findLast(Boolean) ?? path
+  return (
+    <div className="mt-1 flex h-5.5 min-w-0 items-center gap-3 px-3 text-2xs text-faint">
+      <Tip label={path}>
+        <button
+          type="button"
+          onClick={() => void copyText(path)}
+          className="flex min-w-0 items-center gap-1.5 hover:text-foreground"
+        >
+          <Folder aria-hidden className="size-3 flex-none" />
+          <span className="truncate">{name}</span>
+        </button>
+      </Tip>
+      {branch && (
+        <span className="flex min-w-0 items-center gap-1.5">
+          <GitBranch aria-hidden className="size-3 flex-none" />
+          <span className="truncate font-mono">{branch}</span>
+        </span>
+      )}
+    </div>
   )
 }

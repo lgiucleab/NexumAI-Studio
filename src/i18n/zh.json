@@ -445,7 +445,7 @@
     "failed": "无法打开终端"
   },
   "chat": {
-    "placeholder": "随便问。@ 文件，/ 命令",
+    "placeholder": "随便问，@ 提及文件，/ 使用命令",
     "send": "发送",
     "stop": "停止",
     "pickAccount": "选择账户",

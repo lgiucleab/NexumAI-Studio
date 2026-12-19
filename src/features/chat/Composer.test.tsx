@@ -1,5 +1,5 @@
 /** Tests for the message composer. */
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import en from '../../i18n/en.json'
@@ -344,7 +344,11 @@ test('sending passes the attachments and clears them; a failed send keeps them',
   URL.revokeObjectURL = vi.fn()
   const onSend = vi.fn(async () => false)
   const pickFiles = vi.fn(async () => ['/home/u/notes.md'])
-  render(<Composer {...props({ onSend, pickFiles })} />)
+  render(
+    <TooltipProvider>
+      <Composer {...props({ onSend, pickFiles })} />
+    </TooltipProvider>
+  )
   await userEvent.click(screen.getByRole('button', { name: en.chat.attach.button }))
   await paste([file('shot.png', 'image/png', 10)])
   await userEvent.type(screen.getByRole('textbox'), 'look{Enter}')
@@ -416,7 +420,9 @@ test.each([
 
 test('composer shows the new placeholder and a round send button', () => {
   render(<Composer {...props()} />)
-  expect(screen.getByPlaceholderText('Ask anything. @ files, / commands')).toBeInTheDocument()
+  expect(
+    screen.getByPlaceholderText('Ask anything, @ to mention files, / for commands')
+  ).toBeInTheDocument()
   expect(screen.getByRole('button', { name: en.chat.send })).toHaveClass('rounded-full')
   expect(screen.queryByRole('button', { name: /mic|voice|micr/i })).toBeNull()
 })
@@ -429,4 +435,33 @@ test('the composer lines up with the centred message column', () => {
 test('the message box has an accessible name', () => {
   render(<Composer {...props()} />)
   expect(screen.getByRole('textbox', { name: en.chat.placeholder })).toBeInTheDocument()
+})
+
+test("footer, as Orca's: attach and the permission pill left, the model pill and a round send right", () => {
+  render(
+    <TooltipProvider>
+      <Composer {...props({ pickFiles: vi.fn(async () => []) })} />
+    </TooltipProvider>
+  )
+  expect(screen.getByRole('textbox')).toHaveAttribute('placeholder', en.chat.placeholder)
+  const box = screen.getByRole('textbox').closest<HTMLElement>('[data-composer-box]')!
+  const buttons = within(box).getAllByRole('button')
+  expect(buttons[0]).toHaveAccessibleName(en.chat.attach.button)
+  expect(buttons[1]).toHaveTextContent(en.chat.options.ask)
+  const send = buttons.at(-1)!
+  expect(send).toHaveAccessibleName(en.chat.send)
+  expect(send).toHaveClass('size-8', 'rounded-full')
+})
+
+test('under the box: the folder (a click copies its path) and the branch', async () => {
+  const writeText = vi.fn(async () => {})
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+  render(
+    <TooltipProvider>
+      <Composer {...props({ place: { path: '/repo/demo-app', branch: 'nexum/login-fix' } })} />
+    </TooltipProvider>
+  )
+  await userEvent.click(screen.getByRole('button', { name: 'demo-app' }))
+  expect(writeText).toHaveBeenCalledWith('/repo/demo-app')
+  expect(screen.getByText('nexum/login-fix')).toBeInTheDocument()
 })
