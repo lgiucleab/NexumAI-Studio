@@ -57,6 +57,11 @@ tauri-plugin-notification = "2"
 # In-app updates from GitHub Releases, and the relaunch after installing one.
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
+# SSH (spec step 2.18): the built-in client; "Use system SSH" runs the user's `ssh` instead.
+# Default features: aws-lc-rs, the crypto backend the app already uses.
+russh = "0.66.2"
+# Agent Client Protocol message types, for the generic ACP adapter (adapters/acp.rs).
+agent-client-protocol = "5.9.0"
 # TypeScript types for what the UI receives (src/bindings.rs writes src/lib/bindings.ts).
 # A release candidate, so pinned exactly; specta-typescript and specta-serde match it.
 specta = { version = "=2.0.0-rc.29", features = [
