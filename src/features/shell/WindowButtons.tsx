@@ -9,19 +9,30 @@ import { isMac } from '../../lib/platform'
 import { PanelToggle } from '../changes/RightPanel'
 import { SidebarToggle } from '../sidebar/SidebarToggle'
 
-/** The two fixed buttons; `work` adds the right panel's (it belongs to the work screen). */
-export function WindowButtons({ work }: { work: boolean }) {
+/**
+ * The two fixed buttons; `work` adds the right panel's (it belongs to the work screen), and
+ * `sidebarToggle` is off on rail pages, which hide the sidebar.
+ */
+export function WindowButtons({
+  work,
+  sidebarToggle = true
+}: {
+  work: boolean
+  sidebarToggle?: boolean
+}) {
   return (
     <>
       {/* On macOS it sits just right of the traffic lights. */}
-      <div
-        className={cn(
-          'fixed top-0 z-40 flex h-app-header items-center gap-1.5 max-sm:hidden',
-          isMac ? 'left-[78px]' : 'left-2'
-        )}
-      >
-        <SidebarToggle />
-      </div>
+      {sidebarToggle && (
+        <div
+          className={cn(
+            'fixed top-0 z-40 flex h-app-header items-center gap-1.5 max-sm:hidden',
+            isMac ? 'left-[78px]' : 'left-2'
+          )}
+        >
+          <SidebarToggle />
+        </div>
+      )}
       {work && (
         <div className="fixed top-0 right-[calc(var(--wc)+0.5rem)] z-40 flex h-app-header items-center max-sm:hidden">
           <PanelToggle />

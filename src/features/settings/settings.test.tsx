@@ -87,6 +87,14 @@ const page = (section: SectionId) => {
   return render(<SettingsWindow />)
 }
 
+test('Usage, Plugins and Phone are rail pages now, not Settings sections (spec 4.5)', () => {
+  page('profile')
+  const nav = screen.getByRole('navigation', { name: en.settings.title })
+  for (const gone of [en.rail.pages.usage, en.rail.pages.plugins, en.rail.pages.phone]) {
+    expect(within(nav).queryByRole('button', { name: gone })).toBeNull()
+  }
+})
+
 test('lists every section in groups, the active one marked', () => {
   page('about')
   const nav = screen.getByRole('navigation', { name: en.settings.title })
@@ -112,13 +120,13 @@ test('search narrows the section list', () => {
   page('profile')
   const nav = screen.getByRole('navigation', { name: en.settings.title })
   fireEvent.change(within(nav).getByRole('textbox', { name: en.settings.search }), {
-    target: { value: 'plug' }
+    target: { value: 'priv' }
   })
   expect(
     within(nav)
       .getAllByRole('button')
       .map((b) => b.textContent)
-  ).toEqual([en.settings.sections.plugins])
+  ).toEqual([en.settings.sections.privacy])
   fireEvent.change(within(nav).getByRole('textbox', { name: en.settings.search }), {
     target: { value: 'zzz' }
   })

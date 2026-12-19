@@ -49,6 +49,7 @@ import { terminals, type Opener } from '../features/terminals/registry'
 import type { Address } from '../features/browser/urls'
 import { limitsReached, send as notify } from '../features/notifications/notify'
 import { useSettings } from './settings'
+import type { RailPageId } from '../features/rail/pages'
 import {
   close,
   DEFAULT_TABS,
@@ -136,8 +137,8 @@ export type State = {
   addresses: Record<string, Address[]>
   /** A chat to scroll to one of its events (a search hit), until the chat has done it. */
   jump: { sessionId: string; index: number } | null
-  /** Which screen fills the window: the work grid, the plugin marketplace or the limits. */
-  screen: 'work' | 'review'
+  /** Which screen fills the window: the work grid, the review, or a rail page (spec 4.5). */
+  screen: 'work' | 'review' | RailPageId
   /** Text a session's composer starts with ("Continue here" puts its summary there). */
   prefill: Record<string, string>
   /** Each account's `/` commands as its CLI last reported them (memory only). */

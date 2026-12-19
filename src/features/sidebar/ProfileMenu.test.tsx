@@ -56,11 +56,7 @@ test('the menu holds only the main items; the rest lives in Settings', async () 
   ]) {
     expect(screen.getByRole('menuitem', { name: kept })).toBeInTheDocument()
   }
-  for (const gone of [
-    en.settings.sections.limits,
-    en.settings.sections.plugins,
-    en.profileMenu.more
-  ]) {
+  for (const gone of [en.rail.pages.plugins, en.profileMenu.more]) {
     expect(screen.queryByRole('menuitem', { name: gone })).toBeNull()
   }
 })
@@ -135,4 +131,13 @@ test('an account with no limits reading yet does not claim 0%', () => {
     </TooltipProvider>
   )
   expect(screen.queryAllByText(/0%/)).toHaveLength(0)
+})
+
+test('Usage opens the Usage rail page (spec 4.5)', async () => {
+  useSettings.setState({ open: false, loadProfile: async () => {} })
+  render(<ProfileMenu />)
+  press(screen.getByRole('button', { name: en.profileMenu.open }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: en.profileMenu.usage }))
+  expect(useApp.getState().screen).toBe('usage')
+  expect(useSettings.getState().open).toBe(false)
 })

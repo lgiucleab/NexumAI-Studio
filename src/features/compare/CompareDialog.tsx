@@ -40,11 +40,16 @@ export function CompareButton({ onOpen }: { onOpen: () => void }) {
   return ready ? button : <Tip label={t('compare.needTwo')}>{button}</Tip>
 }
 
-/** Props: the project and the account chat A starts on; `onClose` hides the dialog. */
-type Props = { projectId: string; accountId: string | undefined; onClose: () => void }
+/** Props: the project and the account chat A starts on; `onStarted` runs once both chats are open. */
+type FormProps = {
+  projectId: string
+  accountId: string | undefined
+  onStarted: () => void
+  autoFocus?: boolean
+}
 
-/** The compare dialog. */
-export function CompareDialog({ projectId, accountId, onClose }: Props) {
+/** The compare form: two accounts and one prompt (in the dialog and on the Compare page). */
+export function CompareForm({ projectId, accountId, onStarted, autoFocus = false }: FormProps) {
   const { t } = useTranslation()
   const startCompare = useApp((s) => s.startCompare)
   // An account known to be signed out can't answer.
@@ -57,7 +62,7 @@ export function CompareDialog({ projectId, accountId, onClose }: Props) {
   // With one usable account there is no second one to pick.
   const same = !b || a === b
 
-  /** Starts both chats; the dialog closes once they are open. */
+  /** Starts both chats; `onStarted` runs once they are open. */
   async function start() {
     if (!a || !b || same || !text.trim()) {
       return
@@ -66,7 +71,7 @@ export function CompareDialog({ projectId, accountId, onClose }: Props) {
     const ok = await startCompare(projectId, [a, b], text.trim())
     setBusy(false)
     if (ok) {
-      onClose()
+      onStarted()
     }
   }
 
@@ -89,41 +94,52 @@ export function CompareDialog({ projectId, accountId, onClose }: Props) {
   )
 
   return (
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void start()
+      }}
+    >
+      <div className="flex gap-3">
+        {picker(t('compare.a'), a, setA)}
+        {picker(t('compare.b'), b, setB)}
+      </div>
+      {same && <p className="text-[13px] text-caution">{t('compare.same')}</p>}
+      <label className="flex flex-col gap-1 text-[13px] text-muted-foreground">
+        {t('compare.prompt')}
+        <textarea
+          autoFocus={autoFocus}
+          rows={4}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={t('compare.placeholder')}
+          className="resize-none rounded-md border border-input bg-background px-2 py-1.5 text-[14px] text-foreground outline-none focus:border-attention"
+        />
+      </label>
+      <button
+        type="submit"
+        disabled={busy || same || !a || !b || !text.trim()}
+        className="self-end rounded-[7px] bg-primary px-3 py-1 text-[13px] font-semibold text-primary-foreground disabled:opacity-40"
+      >
+        {t(busy ? 'compare.starting' : 'compare.start')}
+      </button>
+    </form>
+  )
+}
+
+/** Props: the project and the account chat A starts on; `onClose` hides the dialog. */
+type Props = { projectId: string; accountId: string | undefined; onClose: () => void }
+
+/** The compare dialog. */
+export function CompareDialog({ projectId, accountId, onClose }: Props) {
+  const { t } = useTranslation()
+  return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogTitle>{t('compare.title')}</DialogTitle>
         <DialogDescription>{t('compare.body')}</DialogDescription>
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(e) => {
-            e.preventDefault()
-            void start()
-          }}
-        >
-          <div className="flex gap-3">
-            {picker(t('compare.a'), a, setA)}
-            {picker(t('compare.b'), b, setB)}
-          </div>
-          {same && <p className="text-[13px] text-caution">{t('compare.same')}</p>}
-          <label className="flex flex-col gap-1 text-[13px] text-muted-foreground">
-            {t('compare.prompt')}
-            <textarea
-              autoFocus
-              rows={4}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              placeholder={t('compare.placeholder')}
-              className="resize-none rounded-md border border-input bg-background px-2 py-1.5 text-[14px] text-foreground outline-none focus:border-attention"
-            />
-          </label>
-          <button
-            type="submit"
-            disabled={busy || same || !a || !b || !text.trim()}
-            className="self-end rounded-[7px] bg-primary px-3 py-1 text-[13px] font-semibold text-primary-foreground disabled:opacity-40"
-          >
-            {t(busy ? 'compare.starting' : 'compare.start')}
-          </button>
-        </form>
+        <CompareForm projectId={projectId} accountId={accountId} onStarted={onClose} autoFocus />
       </DialogContent>
     </Dialog>
   )

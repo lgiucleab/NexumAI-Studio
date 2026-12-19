@@ -11,7 +11,6 @@ import type { Profile } from '../lib/api'
 export type SectionId =
   | 'profile'
   | 'accounts'
-  | 'limits'
   | 'appearance'
   | 'chat'
   | 'editor'
@@ -19,17 +18,15 @@ export type SectionId =
   | 'browser'
   | 'notifications'
   | 'privacy'
-  | 'plugins'
   | 'sync'
-  | 'phone'
   | 'updates'
   | 'about'
 
 /** The sections in nav order, in groups the nav separates with a line. */
 export const SECTION_GROUPS: SectionId[][] = [
-  ['profile', 'accounts', 'limits'],
+  ['profile', 'accounts'],
   ['appearance', 'chat', 'editor', 'ssh', 'browser', 'notifications', 'privacy'],
-  ['plugins', 'sync', 'phone', 'updates', 'about']
+  ['sync', 'updates', 'about']
 ]
 
 /** Every section, in the order the nav lists them. */

@@ -47,15 +47,25 @@ export function TasksBadge() {
 }
 
 /** The tab: the groups, or one line when nothing runs in the background. */
-export function TasksTab() {
+export function TasksTab({ filter = 'all', page = false }: TasksTabProps = {}) {
   const { t } = useTranslation()
   // The whole state: the rows read most of it, and new row objects would defeat a shallow compare.
   // Streamed text changes no row: rows show state and time, not reply text.
   const state = useAppQuiet([])
-  const groups = useMemo(() => backgroundTasks(state), [state])
+  const groups = useMemo(
+    () =>
+      backgroundTasks(state)
+        .map((g) => ({ ...g, rows: g.rows.filter((r) => filter === 'all' || r.state === filter) }))
+        .filter((g) => g.rows.length > 0),
+    [state, filter]
+  )
   const { projects, activeProject: active } = state
   if (groups.length === 0) {
-    return <p className="px-3 py-4 text-[13.5px] text-muted-foreground">{t('tasks.empty')}</p>
+    return (
+      <p className={cn('py-4 text-[13.5px] text-muted-foreground', page ? 'px-6' : 'px-3')}>
+        {t('tasks.empty')}
+      </p>
+    )
   }
   return (
     <div className="min-h-0 flex-1 overflow-y-auto pb-2">
@@ -64,7 +74,13 @@ export function TasksTab() {
         const hint = g.projectId === active ? t('tasks.activeProject') : ''
         return (
           <section key={g.projectId} aria-label={name}>
-            <div className="flex justify-between px-3 pt-2.5 pb-1 text-[12px] text-faint">
+            <div
+              className={cn(
+                'flex justify-between pt-2.5 pb-1 text-[12px] text-faint',
+                // On the Tasks page rows line up with Orca's 24 px gutter.
+                page ? 'px-6' : 'px-3'
+              )}
+            >
               <span className="truncate">{name}</span>
               <span>{hint}</span>
             </div>
@@ -79,6 +95,12 @@ export function TasksTab() {
     </div>
   )
 }
+
+/** Which rows show: all of them, or one state (the Tasks page's filter pills). */
+export type TaskFilter = 'all' | 'needs' | 'running'
+
+/** Props: the filter, and whether this is the Tasks page (wider gutter) or the panel tool. */
+type TasksTabProps = { filter?: TaskFilter; page?: boolean }
 
 /** A row's title: the user's own text when it has one, else what the tab calls it. */
 function useTitle(row: Row): string {

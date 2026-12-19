@@ -134,7 +134,7 @@ function Tile({
   )
 }
 
-/** The whole screen. */
+/** The whole screen (the Usage rail page). */
 export function LimitsScreen() {
   const { t, i18n } = useTranslation()
   const accounts = useApp((s) => s.accounts)
@@ -201,8 +201,9 @@ export function LimitsScreen() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex items-center gap-3 border-b border-border px-6 py-4">
-        <h2 className="text-[18px] font-semibold">{t('limits.title')}</h2>
+      {/* Orca's rail page band (spec 4.5): 52 px, 24 px gutter, room for the window controls. */}
+      <header className="flex h-13 shrink-0 items-center gap-3 border-b border-border pr-[max(1.5rem,calc(var(--wc)+0.75rem))] pl-6">
+        <h2 className="text-[15px] font-semibold">{t('rail.pages.usage')}</h2>
         <span className="text-[13px] text-faint">
           {t('limits.updated')}
           {lastTs > 0 && ` · ${t('limits.lastReading', { ago: ago(t, now - lastTs) })}`}

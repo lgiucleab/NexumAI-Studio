@@ -37,6 +37,7 @@ import { openLink } from '../../lib/api'
 import { modHeld, modLabel } from '../../lib/platform'
 import { track } from '../../lib/telemetry'
 import { useSettings } from '../../stores/settings'
+import { openRailPage } from '../rail/pages'
 import { usePro } from '../../stores/pro'
 import { useSync } from '../../stores/sync'
 import { UserAvatar } from '../settings/sections/Profile'
@@ -136,7 +137,7 @@ export function ProfileMenu({ compact = false }: { compact?: boolean }) {
             {t('settings.title')}
             <span className="ml-auto pl-4 font-mono text-[12.5px] text-faint">{SETTINGS_KEYS}</span>
           </M.Item>
-          <M.Item className={ITEM} onSelect={() => show('limits')}>
+          <M.Item className={ITEM} onSelect={() => openRailPage('usage')}>
             <GaugeIcon aria-hidden />
             {t('profileMenu.usage')}
           </M.Item>

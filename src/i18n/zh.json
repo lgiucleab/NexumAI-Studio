@@ -202,13 +202,10 @@
       "language": "语言",
       "accounts": "账户",
       "sync": "同步和设备",
-      "phone": "手机",
       "notifications": "通知",
       "privacy": "隐私",
       "updates": "更新",
-      "about": "关于",
-      "limits": "用量和限额",
-      "plugins": "插件"
+      "about": "关于"
     },
     "editor": {
       "body": "“打开方式…”使用的代码编辑器。仅保存在此设备上。",
@@ -405,7 +402,42 @@
   "rail": {
     "label": "页面",
     "workspaces": "工作区",
-    "more": "更多页面"
+    "more": "更多页面",
+    "pages": {
+      "tasks": "任务",
+      "compare": "对比",
+      "teams": "团队",
+      "usage": "用量和限额",
+      "plugins": "插件",
+      "skills": "技能",
+      "phone": "手机"
+    },
+    "customize": "自定义侧栏",
+    "filters": {
+      "label": "显示",
+      "all": "全部",
+      "needs": "需要你",
+      "running": "运行中"
+    },
+    "compare": {
+      "openNow": "当前打开",
+      "new": "新建对比",
+      "project": "项目",
+      "show": "显示",
+      "versus": "{{a}} 对比 {{b}}"
+    },
+    "teams": {
+      "search": "搜索团队",
+      "empty": "还没有团队。团队由规划者、构建者和审阅者共同完成一项任务。",
+      "open": "打开",
+      "round": "第 {{n}}/{{max}} 轮审阅",
+      "auto": "自动交接已开启",
+      "needsYou": "需要你"
+    },
+    "skills": {
+      "search": "搜索技能",
+      "empty": "{{client}} 没有安装技能。"
+    }
   },
   "terminal": {
     "exited": "[进程已退出，退出码 {{code}}]",

@@ -10,6 +10,7 @@ import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { TooltipProvider } from './components/ui/tooltip'
 import { SetupDevice } from './features/accounts/SetupDevice'
 import { PaneGrid } from './features/panes/PaneGrid'
+import { RailPages } from './features/rail/RailPages'
 import { Shell } from './features/shell/Shell'
 import { StartupError } from './features/shell/StartupError'
 import { cn } from './lib/cn'
@@ -81,6 +82,7 @@ export default function App() {
               <PaneGrid />
             </div>
             {screen === 'review' && fade(<ReviewScreen />)}
+            <RailPages />
           </>
         }
       />

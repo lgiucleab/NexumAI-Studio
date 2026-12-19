@@ -1,38 +1,55 @@
 /**
- * The app rail (spec step 4.1; portions ported from Orca, https://github.com/stablyai/orca,
- * MIT, Copyright (c) 2026 Lovecast Inc., `components/app-rail/`): a 40 px column
- * on the shell frame at the window's left edge, below the header row the
- * traffic lights use. Workspaces at the top, then "More" for the pages that
- * still live in Settings; Settings and the profile menu at the foot. The
- * other pages (Activity, Tasks, Automations, Compare, Teams) join as §4.5 and
- * Phase 4 build them.
+ * The app rail (spec steps 4.1 and 4.5; portions ported from Orca, https://github.com/stablyai/orca,
+ * MIT, Copyright (c) 2026 Lovecast Inc., `components/app-rail/`): a 40 px column on the shell
+ * frame at the window's left edge, below the header row the traffic lights use. Workspaces, the
+ * pinned rail pages, then "…" for the others and Customize rail (pin or unpin a page); Settings
+ * and the profile menu at the foot. Activity and Automations join when Phases 3 and 4 build them.
  */
 import { DropdownMenu as M } from 'radix-ui'
 import {
   BlocksIcon,
+  CheckIcon,
+  ChevronRightIcon,
   EllipsisIcon,
   GaugeIcon,
+  GitCompareArrowsIcon,
   LayersIcon,
+  ListTodoIcon,
   SettingsIcon,
-  SmartphoneIcon
+  SlidersHorizontalIcon,
+  SmartphoneIcon,
+  SparklesIcon,
+  UsersRoundIcon
 } from 'lucide-react'
 import type { ComponentPropsWithoutRef, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/ui/tooltip'
 import { cn } from '../../lib/cn'
 import { useApp } from '../../stores/app'
-import { useSettings, type SectionId } from '../../stores/settings'
+import { useSettings } from '../../stores/settings'
+import { openRailPage, RAIL_PAGES, setPinned, usePinnedPages, type RailPageId } from '../rail/pages'
 import { ProfileMenu } from '../sidebar/ProfileMenu'
 
 /** Orca's rail icon size and stroke. */
 const ICON = { size: 15, strokeWidth: 1.75, 'aria-hidden': true } as const
 
-/** The pages "More" opens, in Settings for now. */
-const MORE: { section: SectionId; icon: ReactNode }[] = [
-  { section: 'limits', icon: <GaugeIcon {...ICON} /> },
-  { section: 'plugins', icon: <BlocksIcon {...ICON} /> },
-  { section: 'phone', icon: <SmartphoneIcon {...ICON} /> }
-]
+/** Each page's icon. */
+const PAGE_ICON: Record<RailPageId, ReactNode> = {
+  tasks: <ListTodoIcon {...ICON} />,
+  compare: <GitCompareArrowsIcon {...ICON} />,
+  teams: <UsersRoundIcon {...ICON} />,
+  usage: <GaugeIcon {...ICON} />,
+  plugins: <BlocksIcon {...ICON} />,
+  skills: <SparklesIcon {...ICON} />,
+  phone: <SmartphoneIcon {...ICON} />
+}
+
+/** A menu row's classes. */
+const ITEM =
+  'flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-[13px] outline-none data-highlighted:bg-accent data-[state=open]:bg-accent'
+/** The menus' surface. */
+const SURFACE =
+  'z-50 min-w-[200px] rounded-lg border border-floating-border bg-floating-surface p-1 shadow-floating'
 
 /** One 28 px rail button with its tooltip (Orca's AppRailButton). */
 function RailButton({
@@ -71,27 +88,36 @@ function RailButton({
 /** The rail. */
 export function AppRail() {
   const { t } = useTranslation()
-  const work = useApp((s) => s.screen === 'work')
+  const screen = useApp((s) => s.screen)
   const settingsOpen = useSettings((s) => s.open)
   const show = useSettings((s) => s.show)
+  const pinned = usePinnedPages()
+  const unpinned = RAIL_PAGES.filter((p) => !pinned.includes(p))
   /** Shows the work screen, closing Settings if it is over it. */
   const toWorkspaces = () => {
     useSettings.getState().close()
     useApp.getState().setScreen('work')
   }
+  const current = (page: string) => screen === page && !settingsOpen
   return (
     <nav
       aria-label={t('rail.label')}
       className="flex w-10 flex-none flex-col items-center justify-between bg-shell-frame pt-[calc(var(--app-header-height)+0.5rem)] pb-1"
     >
       <div className="flex flex-col items-center gap-3.5">
-        <RailButton
-          label={t('rail.workspaces')}
-          active={work && !settingsOpen}
-          onClick={toWorkspaces}
-        >
+        <RailButton label={t('rail.workspaces')} active={current('work')} onClick={toWorkspaces}>
           <LayersIcon {...ICON} />
         </RailButton>
+        {pinned.map((page) => (
+          <RailButton
+            key={page}
+            label={t(`rail.pages.${page}`)}
+            active={current(page)}
+            onClick={() => openRailPage(page)}
+          >
+            {PAGE_ICON[page]}
+          </RailButton>
+        ))}
         <M.Root>
           <M.Trigger asChild>
             <RailButton label={t('rail.more')}>
@@ -99,22 +125,56 @@ export function AppRail() {
             </RailButton>
           </M.Trigger>
           <M.Portal>
-            <M.Content
-              side="right"
-              align="start"
-              sideOffset={6}
-              className="z-50 min-w-[200px] rounded-lg border border-floating-border bg-floating-surface p-1 shadow-floating"
-            >
-              {MORE.map(({ section, icon }) => (
+            <M.Content side="right" align="start" sideOffset={6} className={SURFACE}>
+              {unpinned.map((page) => (
                 <M.Item
-                  key={section}
-                  onSelect={() => show(section)}
-                  className="flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-[13px] outline-none data-highlighted:bg-accent"
+                  key={page}
+                  aria-current={current(page) ? 'page' : undefined}
+                  onSelect={() => openRailPage(page)}
+                  className={ITEM}
                 >
-                  {icon}
-                  {t(`settings.sections.${section}`)}
+                  {PAGE_ICON[page]}
+                  {t(`rail.pages.${page}`)}
                 </M.Item>
               ))}
+              {unpinned.length > 0 && <M.Separator className="my-1 h-px bg-border" />}
+              <M.Sub>
+                <M.SubTrigger className={ITEM}>
+                  <SlidersHorizontalIcon {...ICON} />
+                  {t('rail.customize')}
+                  <ChevronRightIcon
+                    aria-hidden
+                    className="ml-auto size-3.5 text-muted-foreground"
+                  />
+                </M.SubTrigger>
+                <M.Portal>
+                  <M.SubContent sideOffset={6} className={SURFACE}>
+                    {RAIL_PAGES.map((page) => {
+                      const on = pinned.includes(page)
+                      return (
+                        // Orca: one checkbox row per page; toggling keeps the menu open.
+                        <M.Item
+                          key={page}
+                          role="menuitemcheckbox"
+                          aria-checked={on}
+                          onSelect={(e) => {
+                            e.preventDefault()
+                            setPinned(page, !on)
+                          }}
+                          className={ITEM}
+                        >
+                          {PAGE_ICON[page]}
+                          <span className="min-w-0 flex-1 truncate">{t(`rail.pages.${page}`)}</span>
+                          <CheckIcon
+                            aria-hidden
+                            className={cn('size-3.5 text-muted-foreground', !on && 'invisible')}
+                          />
+                        </M.Item>
+                      )
+                    })}
+                  </M.SubContent>
+                </M.Portal>
+              </M.Sub>
             </M.Content>
           </M.Portal>
         </M.Root>

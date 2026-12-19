@@ -10,22 +10,19 @@ import {
   ChevronLeftIcon,
   CodeIcon,
   DownloadIcon,
-  GaugeIcon,
   InfoIcon,
-  PuzzleIcon,
   RefreshCwIcon,
   GlobeIcon,
   MessageSquareIcon,
   SearchIcon,
   ShieldIcon,
   ServerIcon,
-  SmartphoneIcon,
   SunIcon,
   UserIcon,
   UsersIcon,
   type LucideIcon
 } from 'lucide-react'
-import { lazy, Suspense, useState, type ComponentType } from 'react'
+import { Suspense, useState, type ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useBreakpoint } from '../../lib/breakpoint'
@@ -37,7 +34,6 @@ import { AppearanceSection } from './sections/Appearance'
 import { ChatSection } from './sections/Chat'
 import { EditorSection } from './sections/Editor'
 import { NotificationsSection } from './sections/Notifications'
-import { PhoneSection } from './sections/Phone'
 import { useHasChromium } from '../../lib/browserEngine'
 import { BrowserSection } from './sections/Browser'
 import { PrivacySection } from './sections/Privacy'
@@ -46,19 +42,10 @@ import { SshSection } from './sections/Ssh'
 import { SyncSection } from './sections/Sync'
 import { UpdatesSection } from './sections/Updates'
 
-// The two big screens load the first time their section opens.
-const LimitsScreen = lazy(() =>
-  import('../limits/LimitsScreen').then((m) => ({ default: m.LimitsScreen }))
-)
-const PluginsScreen = lazy(() =>
-  import('../market/PluginsScreen').then((m) => ({ default: m.PluginsScreen }))
-)
-
 /** Each section's nav icon and body. */
 const SECTION: Record<SectionId, { icon: LucideIcon; body: ComponentType }> = {
   profile: { icon: UserIcon, body: ProfileSection },
   accounts: { icon: UsersIcon, body: AccountsSection },
-  limits: { icon: GaugeIcon, body: LimitsScreen },
   appearance: { icon: SunIcon, body: AppearanceSection },
   chat: { icon: MessageSquareIcon, body: ChatSection },
   editor: { icon: CodeIcon, body: EditorSection },
@@ -66,15 +53,10 @@ const SECTION: Record<SectionId, { icon: LucideIcon; body: ComponentType }> = {
   browser: { icon: GlobeIcon, body: BrowserSection },
   notifications: { icon: BellIcon, body: NotificationsSection },
   privacy: { icon: ShieldIcon, body: PrivacySection },
-  plugins: { icon: PuzzleIcon, body: PluginsScreen },
   sync: { icon: RefreshCwIcon, body: SyncSection },
-  phone: { icon: SmartphoneIcon, body: PhoneSection },
   updates: { icon: DownloadIcon, body: UpdatesSection },
   about: { icon: InfoIcon, body: AboutSection }
 }
-
-/** Limits and Plugins are whole screens: they get the section's full width. */
-const WIDE: SectionId[] = ['limits', 'plugins']
 
 /** The window; renders nothing while closed. */
 export function SettingsWindow() {
@@ -181,28 +163,21 @@ export function SettingsWindow() {
               {/* Keyed by section so each opens scrolled to the top; shown at once. */}
               <div
                 key={section}
-                className={cn(
-                  'flex flex-col gap-2 px-7 py-[22px]',
-                  !WIDE.includes(section) && 'max-w-[720px]',
-                  WIDE.includes(section) && 'min-h-full p-0',
-                  phone && 'p-4'
-                )}
+                className={cn('flex max-w-[720px] flex-col gap-2 px-7 py-[22px]', phone && 'p-4')}
               >
-                {(!WIDE.includes(section) || bodyOnly) && (
-                  <h2 className="flex items-center gap-1 text-settings-heading font-semibold">
-                    {bodyOnly && (
-                      <button
-                        type="button"
-                        aria-label={t('settings.back')}
-                        onClick={() => setPicked(false)}
-                        className="grid h-6 w-6 place-items-center rounded-md text-muted-foreground hover:bg-default hover:text-foreground"
-                      >
-                        <ChevronLeftIcon aria-hidden size={15} />
-                      </button>
-                    )}
-                    {t(`settings.sections.${section}`)}
-                  </h2>
-                )}
+                <h2 className="flex items-center gap-1 text-settings-heading font-semibold">
+                  {bodyOnly && (
+                    <button
+                      type="button"
+                      aria-label={t('settings.back')}
+                      onClick={() => setPicked(false)}
+                      className="grid h-6 w-6 place-items-center rounded-md text-muted-foreground hover:bg-default hover:text-foreground"
+                    >
+                      <ChevronLeftIcon aria-hidden size={15} />
+                    </button>
+                  )}
+                  {t(`settings.sections.${section}`)}
+                </h2>
                 <Suspense fallback={null}>
                   <Body />
                 </Suspense>

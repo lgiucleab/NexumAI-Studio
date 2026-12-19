@@ -202,13 +202,10 @@
       "language": "語言",
       "accounts": "帳號",
       "sync": "同步與裝置",
-      "phone": "手機",
       "notifications": "通知",
       "privacy": "隱私",
       "updates": "更新",
-      "about": "關於",
-      "limits": "用量與限額",
-      "plugins": "外掛程式"
+      "about": "關於"
     },
     "editor": {
       "body": "「在…中開啟」所使用的程式碼編輯器。僅儲存於此裝置。",
@@ -405,7 +402,42 @@
   "rail": {
     "label": "頁面",
     "workspaces": "工作區",
-    "more": "更多頁面"
+    "more": "更多頁面",
+    "pages": {
+      "tasks": "任務",
+      "compare": "比較",
+      "teams": "團隊",
+      "usage": "用量與限額",
+      "plugins": "外掛程式",
+      "skills": "技能",
+      "phone": "手機"
+    },
+    "customize": "自訂側欄",
+    "filters": {
+      "label": "顯示",
+      "all": "全部",
+      "needs": "需要你",
+      "running": "執行中"
+    },
+    "compare": {
+      "openNow": "目前開啟",
+      "new": "新增比較",
+      "project": "專案",
+      "show": "顯示",
+      "versus": "{{a}} 對比 {{b}}"
+    },
+    "teams": {
+      "search": "搜尋團隊",
+      "empty": "還沒有團隊。團隊由規劃者、建構者和審閱者共同完成一項任務。",
+      "open": "開啟",
+      "round": "第 {{n}}/{{max}} 輪審閱",
+      "auto": "自動交接已開啟",
+      "needsYou": "需要你"
+    },
+    "skills": {
+      "search": "搜尋技能",
+      "empty": "{{client}} 沒有安裝技能。"
+    }
   },
   "terminal": {
     "exited": "[處理程序已結束，結束碼 {{code}}]",

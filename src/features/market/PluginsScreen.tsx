@@ -74,9 +74,14 @@ function usePluginSync(client: api.ClientKind) {
   return { on, synced, reload, toggle }
 }
 
-/** The whole screen. */
-export function PluginsScreen() {
+/**
+ * The whole screen: the Plugins rail page, or with `only="skills"` the Skills page, which lists
+ * the installed skills with a search and leaves browsing and plugin sync to Plugins (spec 4.5).
+ */
+export function PluginsScreen({ only }: { only?: 'skills' } = {}) {
   const { t } = useTranslation()
+  const skillsOnly = only === 'skills'
+  const [query, setQuery] = useState('')
   const allAccounts = useApp((s) => s.accounts)
   const refreshAccount = useApp((s) => s.refreshAccount)
   const syncReady = useSync((s) => !!s.status?.enabled && !!s.status.deviceReady)
@@ -119,9 +124,19 @@ export function PluginsScreen() {
   }, [loadMarketplaces, fromSource, withMarketplaces, accountId])
 
   // Memoized: the windowed list keeps the same rows until the page changes.
-  const items = useMemo(() => (m.page?.items ?? []).filter((i) => i.installed), [m.page])
+  const q = query.trim().toLowerCase()
+  const items = useMemo(
+    () =>
+      (m.page?.items ?? []).filter(
+        (i) =>
+          i.installed &&
+          (!skillsOnly ||
+            (!i.kinds.plugin && !i.kinds.connector && i.name.toLowerCase().includes(q)))
+      ),
+    [m.page, skillsOnly, q]
+  )
   const here = new Set(items.map((i) => syncKey(m.client, i)))
-  const elsewhere = sync.synced.filter((p) => !here.has(p.itemId))
+  const elsewhere = skillsOnly ? [] : sync.synced.filter((p) => !here.has(p.itemId))
 
   /** On/off for one row. */
   const toggle = (item: MarketItem) =>
@@ -141,11 +156,24 @@ export function PluginsScreen() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="border-b border-border px-6 pt-4">
-        <div className="mb-3 flex items-center gap-3">
-          <h2 className="text-[18px] font-semibold">{t('market.title')}</h2>
+      {/* Orca's rail page band (spec 4.5), then the provider tabs. */}
+      <header className="border-b border-border">
+        <div className="flex h-13 shrink-0 items-center gap-3 border-b border-border pr-[max(1.5rem,calc(var(--wc)+0.75rem))] pl-6">
+          <h2 className="text-[15px] font-semibold">
+            {skillsOnly ? t('rail.pages.skills') : t('rail.pages.plugins')}
+          </h2>
           <AccountPicker accounts={accounts} />
-          {hasAccount && (
+          {skillsOnly && (
+            <input
+              type="search"
+              aria-label={t('rail.skills.search')}
+              placeholder={t('rail.skills.search')}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="ml-auto h-7 w-56 rounded-md border border-input bg-transparent px-2 text-[12.5px] outline-none placeholder:text-faint focus:border-muted-foreground"
+            />
+          )}
+          {hasAccount && !skillsOnly && (
             <button
               type="button"
               aria-expanded={fromSource}
@@ -157,7 +185,9 @@ export function PluginsScreen() {
             </button>
           )}
         </div>
-        <ProviderTabs value={m.client} onChange={setClient} />
+        <div className="px-6">
+          <ProviderTabs value={m.client} onChange={setClient} />
+        </div>
       </header>
       <div className="flex min-h-0 flex-1">
         <div ref={setScroller} className="min-w-0 flex-1 overflow-y-auto px-6 pb-6">
@@ -205,23 +235,25 @@ export function PluginsScreen() {
                   />
                 </div>
               )}
-              <div className="flex items-center gap-3.5 border-b border-border py-3.5">
-                <div className="min-w-0 flex-1">
-                  {t('market.syncTitle')}
-                  <span className="ml-1.5 rounded-[5px] border border-primary/40 px-1.5 text-[11px] font-semibold text-primary">
-                    {t('market.pro')}
-                  </span>
-                  <p className="mt-0.5 text-[13.5px] text-muted-foreground">
-                    {syncReady ? t('market.syncBody') : t('market.syncOff')}
-                  </p>
+              {!skillsOnly && (
+                <div className="flex items-center gap-3.5 border-b border-border py-3.5">
+                  <div className="min-w-0 flex-1">
+                    {t('market.syncTitle')}
+                    <span className="ml-1.5 rounded-[5px] border border-primary/40 px-1.5 text-[11px] font-semibold text-primary">
+                      {t('market.pro')}
+                    </span>
+                    <p className="mt-0.5 text-[13.5px] text-muted-foreground">
+                      {syncReady ? t('market.syncBody') : t('market.syncOff')}
+                    </p>
+                  </div>
+                  <Switch
+                    aria-label={t('market.syncTitle')}
+                    checked={sync.on}
+                    disabled={!syncReady && !sync.on}
+                    onCheckedChange={(v) => void sync.toggle(v)}
+                  />
                 </div>
-                <Switch
-                  aria-label={t('market.syncTitle')}
-                  checked={sync.on}
-                  disabled={!syncReady && !sync.on}
-                  onCheckedChange={(v) => void sync.toggle(v)}
-                />
-              </div>
+              )}
               {m.page?.cliMissing && (
                 <Alert variant="warning" className="mt-3 text-[13px]">
                   <TriangleAlertIcon aria-hidden />
@@ -230,7 +262,7 @@ export function PluginsScreen() {
                   </AlertDescription>
                 </Alert>
               )}
-              {current && (
+              {current && !skillsOnly && (
                 <div className="mt-3 flex justify-end">
                   <ConnectorActions account={current} onDone={() => void load(true)} />
                 </div>
@@ -240,7 +272,9 @@ export function PluginsScreen() {
               )}
               {m.page && items.length === 0 && elsewhere.length === 0 && (
                 <p className="py-6 text-[13.5px] text-faint">
-                  {t('market.emptyInstalled', { client: clientName })}
+                  {skillsOnly
+                    ? t('rail.skills.empty', { client: clientName })
+                    : t('market.emptyInstalled', { client: clientName })}
                 </p>
               )}
               <InstalledList
@@ -253,7 +287,7 @@ export function PluginsScreen() {
                 onInstall={(p) => void m.select(p.itemId)}
                 scrollElement={scroller}
               />
-              {current && m.page && (
+              {current && m.page && !skillsOnly && (
                 <ConnectorCatalog
                   account={current}
                   installed={items}

@@ -4,7 +4,7 @@
  * "More" menu for the pages kept in Settings, and Settings and the profile
  * menu at its foot.
  */
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 
 vi.mock('@tauri-apps/api/event', () => ({ listen: async () => () => {} }))
@@ -16,6 +16,7 @@ const { TooltipProvider } = await import('../../components/ui/tooltip')
 const { AppRail } = await import('./AppRail')
 
 beforeEach(() => {
+  localStorage.clear()
   useApp.setState({ ...initialState, ready: 'ok', screen: 'review' })
   useSettings.setState({ open: false, section: 'profile' })
 })
@@ -52,10 +53,63 @@ test('Settings opens the Settings window, and the profile menu sits at the foot'
   expect(screen.getByRole('button', { name: en.profileMenu.open })).toBeInTheDocument()
 })
 
-test('More opens the pages kept in Settings: usage and limits, plugins, phone', async () => {
+test('the pinned pages follow Workspaces, in order, and open as the current page', () => {
   rail()
-  const more = screen.getByRole('button', { name: en.rail.more })
-  fireEvent.pointerDown(more, { button: 0, pointerType: 'mouse' })
-  fireEvent.click(await screen.findByRole('menuitem', { name: en.settings.sections.plugins }))
-  expect(useSettings.getState()).toMatchObject({ open: true, section: 'plugins' })
+  const nav = screen.getByRole('navigation', { name: en.rail.label })
+  const labels = within(nav)
+    .getAllByRole('button')
+    .map((b) => b.getAttribute('aria-label'))
+  expect(labels.slice(0, 5)).toEqual([
+    en.rail.workspaces,
+    en.rail.pages.tasks,
+    en.rail.pages.compare,
+    en.rail.pages.teams,
+    en.rail.more
+  ])
+  fireEvent.click(screen.getByRole('button', { name: en.rail.pages.teams }))
+  expect(useApp.getState().screen).toBe('teams')
+  expect(screen.getByRole('button', { name: en.rail.pages.teams })).toHaveAttribute(
+    'aria-current',
+    'page'
+  )
+})
+
+test('More lists the pages not pinned and opens them', async () => {
+  rail()
+  fireEvent.pointerDown(screen.getByRole('button', { name: en.rail.more }), {
+    button: 0,
+    pointerType: 'mouse'
+  })
+  const items = (await screen.findAllByRole('menuitem')).map((i) => i.textContent)
+  expect(items).toEqual([
+    en.rail.pages.usage,
+    en.rail.pages.plugins,
+    en.rail.pages.skills,
+    en.rail.pages.phone,
+    en.rail.customize
+  ])
+  fireEvent.click(screen.getByRole('menuitem', { name: en.rail.pages.plugins }))
+  expect(useApp.getState().screen).toBe('plugins')
+  expect(useSettings.getState().open).toBe(false)
+})
+
+test('Customize pins a page to the rail and keeps the menu open', async () => {
+  rail()
+  fireEvent.pointerDown(screen.getByRole('button', { name: en.rail.more }), {
+    button: 0,
+    pointerType: 'mouse'
+  })
+  const customize = await screen.findByRole('menuitem', { name: en.rail.customize })
+  fireEvent.keyDown(customize, { key: 'ArrowRight' })
+  const skills = await screen.findByRole('menuitemcheckbox', { name: en.rail.pages.skills })
+  expect(skills).toHaveAttribute('aria-checked', 'false')
+  fireEvent.click(skills)
+  expect(screen.getByRole('menuitemcheckbox', { name: en.rail.pages.skills })).toHaveAttribute(
+    'aria-checked',
+    'true'
+  )
+  // The open menu hides the rest of the page from the accessibility tree.
+  expect(
+    screen.getByRole('button', { name: en.rail.pages.skills, hidden: true })
+  ).toBeInTheDocument()
 })

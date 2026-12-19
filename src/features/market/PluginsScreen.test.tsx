@@ -2,6 +2,7 @@
 import { act, fireEvent, render as rtlRender, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import '../../i18n'
+import en from '../../i18n/en.json'
 import type * as Api from '../../lib/api'
 import { TooltipProvider } from '../../components/ui/tooltip'
 import type { Account, ItemsPage, MarketItem } from '../../lib/api'
@@ -51,8 +52,8 @@ const item = (id: string, extra: Partial<MarketItem> = {}): MarketItem => ({
   verbs: ['uninstall', 'disable'],
   ...extra
 })
-/** Shows `page` with the store's loaders stubbed. */
-function show(page: Partial<ItemsPage>, accounts: Account[] = [account]) {
+/** Shows `page` with the store's loaders stubbed; `only` picks the Skills page. */
+function show(page: Partial<ItemsPage>, accounts: Account[] = [account], only?: 'skills') {
   useApp.setState({ ...initialState, ready: 'ok', accounts })
   useMarket.setState({
     ...initialMarket,
@@ -61,7 +62,7 @@ function show(page: Partial<ItemsPage>, accounts: Account[] = [account]) {
     load: async () => {},
     loadMarketplaces: async () => {}
   })
-  render(<PluginsScreen />)
+  render(<PluginsScreen only={only} />)
 }
 
 /** The actions the screen ran. */
@@ -169,4 +170,20 @@ test('while the first page loads, the list says so', () => {
   show({})
   act(() => useMarket.setState({ page: null, busy: true }))
   expect(screen.getByText('Loading…')).toBeInTheDocument()
+})
+
+test('the Skills page lists only the installed skills, with a search box (spec 4.5)', () => {
+  const skill = (id: string) =>
+    item(id, { kinds: { plugin: false, skill: true, connector: false } })
+  show({ items: [item('big-plugin'), skill('pdf-tools'), skill('review-pr')] }, [account], 'skills')
+  expect(screen.getByRole('heading', { level: 2, name: en.rail.pages.skills })).toBeInTheDocument()
+  expect(screen.queryByText('big-plugin')).toBeNull()
+  expect(screen.getByText('pdf-tools')).toBeInTheDocument()
+  fireEvent.change(screen.getByRole('searchbox', { name: en.rail.skills.search }), {
+    target: { value: 'review' }
+  })
+  expect(screen.queryByText('pdf-tools')).toBeNull()
+  expect(screen.getByText('review-pr')).toBeInTheDocument()
+  // Browsing and plugin sync stay on the Plugins page.
+  expect(screen.queryByRole('switch', { name: en.market.syncTitle })).toBeNull()
 })

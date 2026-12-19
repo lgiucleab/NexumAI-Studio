@@ -202,13 +202,10 @@
       "language": "Language",
       "accounts": "Accounts",
       "sync": "Sync and devices",
-      "phone": "Phone",
       "notifications": "Notifications",
       "privacy": "Privacy",
       "updates": "Updates",
-      "about": "About",
-      "limits": "Usage and limits",
-      "plugins": "Plugins"
+      "about": "About"
     },
     "editor": {
       "body": "The code editor that \"Open in…\" uses. Saved on this device only.",
@@ -405,7 +402,42 @@
   "rail": {
     "label": "Pages",
     "workspaces": "Workspaces",
-    "more": "More pages"
+    "more": "More pages",
+    "pages": {
+      "tasks": "Tasks",
+      "compare": "Compare",
+      "teams": "Teams",
+      "usage": "Usage and limits",
+      "plugins": "Plugins",
+      "skills": "Skills",
+      "phone": "Phone"
+    },
+    "customize": "Customize rail",
+    "filters": {
+      "label": "Show",
+      "all": "All",
+      "needs": "Needs you",
+      "running": "Running"
+    },
+    "compare": {
+      "openNow": "Open now",
+      "new": "New comparison",
+      "project": "Project",
+      "show": "Show",
+      "versus": "{{a}} vs {{b}}"
+    },
+    "teams": {
+      "search": "Search teams",
+      "empty": "No teams yet. A team is a planner, a builder and a reviewer working on one task.",
+      "open": "Open",
+      "round": "review round {{n}} of {{max}}",
+      "auto": "auto hand-over on",
+      "needsYou": "Needs you"
+    },
+    "skills": {
+      "search": "Search skills",
+      "empty": "No skills installed for {{client}}."
+    }
   },
   "terminal": {
     "exited": "[process exited with code {{code}}]",

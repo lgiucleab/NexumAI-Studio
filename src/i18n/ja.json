@@ -202,13 +202,10 @@
       "language": "言語",
       "accounts": "アカウント",
       "sync": "同期とデバイス",
-      "phone": "スマートフォン",
       "notifications": "通知",
       "privacy": "プライバシー",
       "updates": "アップデート",
-      "about": "情報",
-      "limits": "使用量と上限",
-      "plugins": "プラグイン"
+      "about": "情報"
     },
     "editor": {
       "body": "「Open in…」で使うコードエディタです。このデバイスにのみ保存されます。",
@@ -405,7 +402,42 @@
   "rail": {
     "label": "ページ",
     "workspaces": "ワークスペース",
-    "more": "その他のページ"
+    "more": "その他のページ",
+    "pages": {
+      "tasks": "タスク",
+      "compare": "比較",
+      "teams": "チーム",
+      "usage": "使用量と上限",
+      "plugins": "プラグイン",
+      "skills": "スキル",
+      "phone": "スマートフォン"
+    },
+    "customize": "レールをカスタマイズ",
+    "filters": {
+      "label": "表示",
+      "all": "すべて",
+      "needs": "対応待ち",
+      "running": "実行中"
+    },
+    "compare": {
+      "openNow": "開いている比較",
+      "new": "新しい比較",
+      "project": "プロジェクト",
+      "show": "表示",
+      "versus": "{{a}} 対 {{b}}"
+    },
+    "teams": {
+      "search": "チームを検索",
+      "empty": "チームはまだありません。チームはプランナー、ビルダー、レビュアーが1つのタスクに取り組むものです。",
+      "open": "開く",
+      "round": "レビュー {{n}} / {{max}} 回目",
+      "auto": "自動引き継ぎオン",
+      "needsYou": "対応待ち"
+    },
+    "skills": {
+      "search": "スキルを検索",
+      "empty": "{{client}} にインストールされたスキルはありません。"
+    }
   },
   "terminal": {
     "exited": "[プロセスがコード {{code}} で終了しました]",

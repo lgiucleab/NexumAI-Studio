@@ -202,13 +202,10 @@
       "language": "Langue",
       "accounts": "Comptes",
       "sync": "Synchronisation et appareils",
-      "phone": "Téléphone",
       "notifications": "Notifications",
       "privacy": "Confidentialité",
       "updates": "Mises à jour",
-      "about": "À propos",
-      "limits": "Utilisation et limites",
-      "plugins": "Plugins"
+      "about": "À propos"
     },
     "editor": {
       "body": "L'éditeur de code utilisé par « Ouvrir dans… ». Enregistré sur cet appareil uniquement.",
@@ -405,7 +402,42 @@
   "rail": {
     "label": "Pages",
     "workspaces": "Espaces de travail",
-    "more": "Autres pages"
+    "more": "Autres pages",
+    "pages": {
+      "tasks": "Tâches",
+      "compare": "Comparer",
+      "teams": "Équipes",
+      "usage": "Utilisation et limites",
+      "plugins": "Plugins",
+      "skills": "Skills",
+      "phone": "Téléphone"
+    },
+    "customize": "Personnaliser la barre",
+    "filters": {
+      "label": "Afficher",
+      "all": "Toutes",
+      "needs": "Vous attendent",
+      "running": "En cours"
+    },
+    "compare": {
+      "openNow": "Ouverte maintenant",
+      "new": "Nouvelle comparaison",
+      "project": "Projet",
+      "show": "Afficher",
+      "versus": "{{a}} contre {{b}}"
+    },
+    "teams": {
+      "search": "Rechercher des équipes",
+      "empty": "Pas encore d’équipe. Une équipe, c’est un planificateur, un développeur et un relecteur sur une même tâche.",
+      "open": "Ouvrir",
+      "round": "tour de relecture {{n}} sur {{max}}",
+      "auto": "passage automatique activé",
+      "needsYou": "Vous attendent"
+    },
+    "skills": {
+      "search": "Rechercher des skills",
+      "empty": "Aucun skill installé pour {{client}}."
+    }
   },
   "terminal": {
     "exited": "[processus terminé avec le code {{code}}]",

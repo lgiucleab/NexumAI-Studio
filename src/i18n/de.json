@@ -202,13 +202,10 @@
       "language": "Sprache",
       "accounts": "Konten",
       "sync": "Sync und Geräte",
-      "phone": "Smartphone",
       "notifications": "Benachrichtigungen",
       "privacy": "Datenschutz",
       "updates": "Updates",
-      "about": "Über",
-      "limits": "Nutzung und Limits",
-      "plugins": "Plugins"
+      "about": "Über"
     },
     "editor": {
       "body": "Der Code-Editor, den „Öffnen in…“ verwendet. Wird nur auf diesem Gerät gespeichert.",
@@ -405,7 +402,42 @@
   "rail": {
     "label": "Seiten",
     "workspaces": "Arbeitsbereiche",
-    "more": "Weitere Seiten"
+    "more": "Weitere Seiten",
+    "pages": {
+      "tasks": "Aufgaben",
+      "compare": "Vergleichen",
+      "teams": "Teams",
+      "usage": "Nutzung und Limits",
+      "plugins": "Plugins",
+      "skills": "Skills",
+      "phone": "Smartphone"
+    },
+    "customize": "Leiste anpassen",
+    "filters": {
+      "label": "Anzeigen",
+      "all": "Alle",
+      "needs": "Braucht dich",
+      "running": "Läuft"
+    },
+    "compare": {
+      "openNow": "Gerade offen",
+      "new": "Neuer Vergleich",
+      "project": "Projekt",
+      "show": "Anzeigen",
+      "versus": "{{a}} gegen {{b}}"
+    },
+    "teams": {
+      "search": "Teams suchen",
+      "empty": "Noch keine Teams. Ein Team besteht aus Planer, Entwickler und Prüfer, die an einer Aufgabe arbeiten.",
+      "open": "Öffnen",
+      "round": "Prüfrunde {{n}} von {{max}}",
+      "auto": "automatische Übergabe an",
+      "needsYou": "Braucht dich"
+    },
+    "skills": {
+      "search": "Skills suchen",
+      "empty": "Keine Skills für {{client}} installiert."
+    }
   },
   "terminal": {
     "exited": "[Prozess mit Code {{code}} beendet]",

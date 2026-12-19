@@ -25,6 +25,7 @@ import { SyncDialog } from '../sync/SyncSettings'
 import { UpgradeDialog } from '../pro/UpgradeDialog'
 import { Toaster } from '../../components/ui/sonner'
 import { AppRail } from './AppRail'
+import { isRailPage } from '../rail/pages'
 import { StatusBar } from './StatusBar'
 import { Titlebar } from './Titlebar'
 import { WindowButtons } from './WindowButtons'
@@ -73,11 +74,13 @@ export function Shell({ main }: { main: ReactNode }) {
   }, [])
   const work = useApp((s) => s.screen === 'work')
   const rightOpen = useApp((s) => s.rightPanel && s.activeProject !== null) && work && !phone
-  const sidebarShown = !useSidebar((s) => s.collapsed) && !phone
+  // A rail page fills the card and hides the workspace list (Orca); leaving it restores the list as it was.
+  const railPage = useApp((s) => isRailPage(s.screen))
+  const sidebarShown = !useSidebar((s) => s.collapsed) && !phone && !railPage
   return (
     <div className="flex h-full flex-col">
       {phone && <Titlebar onMenu={() => setDrawer(true)} />}
-      {!phone && <WindowButtons work={work} />}
+      {!phone && <WindowButtons work={work} sidebarToggle={!railPage} />}
       <div data-shell-card className="flex min-h-0 flex-1 flex-col bg-shell-frame">
         <div className={cn('flex min-h-0 flex-1', !rightOpen && 'pr-(--shell-card-inset)')}>
           {!phone && <AppRail />}
@@ -89,7 +92,7 @@ export function Shell({ main }: { main: ReactNode }) {
               </DialogSheetContent>
             </Dialog>
           ) : (
-            <Sidebar />
+            !railPage && <Sidebar />
           )}
           {/* The card: flush at the top, joined to the open right panel's seam, inset from
             the frame's left edge when no sidebar shows (Orca's [data-shell-card] rules). */}

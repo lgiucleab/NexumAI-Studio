@@ -202,13 +202,10 @@
       "language": "Idioma",
       "accounts": "Contas",
       "sync": "Sincronização e dispositivos",
-      "phone": "Celular",
       "notifications": "Notificações",
       "privacy": "Privacidade",
       "updates": "Atualizações",
-      "about": "Sobre",
-      "limits": "Uso e limites",
-      "plugins": "Plugins"
+      "about": "Sobre"
     },
     "editor": {
       "body": "O editor de código usado por “Abrir em…”. Salvo apenas neste dispositivo.",
@@ -405,7 +402,42 @@
   "rail": {
     "label": "Páginas",
     "workspaces": "Espaços de trabalho",
-    "more": "Mais páginas"
+    "more": "Mais páginas",
+    "pages": {
+      "tasks": "Tarefas",
+      "compare": "Comparar",
+      "teams": "Equipes",
+      "usage": "Uso e limites",
+      "plugins": "Plugins",
+      "skills": "Skills",
+      "phone": "Celular"
+    },
+    "customize": "Personalizar a barra",
+    "filters": {
+      "label": "Mostrar",
+      "all": "Todas",
+      "needs": "Precisam de você",
+      "running": "Em execução"
+    },
+    "compare": {
+      "openNow": "Aberta agora",
+      "new": "Nova comparação",
+      "project": "Projeto",
+      "show": "Mostrar",
+      "versus": "{{a}} vs {{b}}"
+    },
+    "teams": {
+      "search": "Buscar equipes",
+      "empty": "Ainda não há equipes. Uma equipe é um planejador, um construtor e um revisor trabalhando numa tarefa.",
+      "open": "Abrir",
+      "round": "rodada de revisão {{n}} de {{max}}",
+      "auto": "passagem automática ativada",
+      "needsYou": "Precisam de você"
+    },
+    "skills": {
+      "search": "Buscar skills",
+      "empty": "Nenhuma skill instalada para {{client}}."
+    }
   },
   "terminal": {
     "exited": "[processo encerrado com código {{code}}]",

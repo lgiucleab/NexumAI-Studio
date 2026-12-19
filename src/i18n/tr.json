@@ -202,13 +202,10 @@
       "language": "Dil",
       "accounts": "Hesaplar",
       "sync": "Eşitleme ve cihazlar",
-      "phone": "Telefon",
       "notifications": "Bildirimler",
       "privacy": "Gizlilik",
       "updates": "Güncellemeler",
-      "about": "Hakkında",
-      "limits": "Kullanım ve limitler",
-      "plugins": "Eklentiler"
+      "about": "Hakkında"
     },
     "editor": {
       "body": "\"Şununla aç…\" seçeneğinin kullandığı kod düzenleyici. Yalnızca bu cihazda saklanır.",
@@ -405,7 +402,42 @@
   "rail": {
     "label": "Sayfalar",
     "workspaces": "Çalışma alanları",
-    "more": "Diğer sayfalar"
+    "more": "Diğer sayfalar",
+    "pages": {
+      "tasks": "Görevler",
+      "compare": "Karşılaştır",
+      "teams": "Ekipler",
+      "usage": "Kullanım ve limitler",
+      "plugins": "Eklentiler",
+      "skills": "Beceriler",
+      "phone": "Telefon"
+    },
+    "customize": "Çubuğu özelleştir",
+    "filters": {
+      "label": "Göster",
+      "all": "Tümü",
+      "needs": "Seni bekliyor",
+      "running": "Çalışıyor"
+    },
+    "compare": {
+      "openNow": "Şu an açık",
+      "new": "Yeni karşılaştırma",
+      "project": "Proje",
+      "show": "Göster",
+      "versus": "{{a}} - {{b}}"
+    },
+    "teams": {
+      "search": "Ekip ara",
+      "empty": "Henüz ekip yok. Ekip; bir görev üzerinde çalışan bir planlayıcı, bir geliştirici ve bir gözden geçirenden oluşur.",
+      "open": "Aç",
+      "round": "inceleme turu {{n}}/{{max}}",
+      "auto": "otomatik devir açık",
+      "needsYou": "Seni bekliyor"
+    },
+    "skills": {
+      "search": "Beceri ara",
+      "empty": "{{client}} için yüklü beceri yok."
+    }
   },
   "terminal": {
     "exited": "[işlem {{code}} koduyla çıktı]",
