@@ -6,6 +6,7 @@
  */
 import { useSyncExternalStore } from 'react'
 import { uiSetZoom } from './api'
+import { stepChatFontSize } from './chat-appearance'
 import { isMac } from './platform'
 
 /** One press of zoom in or out (Orca's UI_ZOOM_STEP). */
@@ -59,8 +60,9 @@ export function useZoomLevel(): number {
 }
 
 /**
- * Handles ⌘/Ctrl = or + (in), − (out) and 0 (reset); returns whether `e` was a zoom key. Not
- * inside a terminal, which keeps the keys (Orca: "when not in a terminal pane").
+ * Handles ⌘/Ctrl = or + (in), − (out) and 0 (reset); returns whether `e` was a zoom key. Inside
+ * a chat they size its text; not inside a terminal, which keeps the keys (Orca: "when not in a
+ * terminal pane").
  */
 export function zoomKey(e: KeyboardEvent): boolean {
   const mod = isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey
@@ -79,7 +81,12 @@ export function zoomKey(e: KeyboardEvent): boolean {
     return false
   }
   e.preventDefault()
-  setZoom(step === null ? 0 : zoomLevel() + step)
+  // Inside a chat the keys size the chat's text instead (Orca).
+  if (e.target instanceof Element && e.target.closest('[data-chat-root]')) {
+    stepChatFontSize(step === null ? 'reset' : step > 0 ? 'in' : 'out')
+  } else {
+    setZoom(step === null ? 0 : zoomLevel() + step)
+  }
   return true
 }
 

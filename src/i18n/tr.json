@@ -195,6 +195,7 @@
     "sections": {
       "profile": "Profil",
       "appearance": "Görünüm",
+      "chat": "Sohbet",
       "editor": "Düzenleyici",
       "ssh": "SSH",
       "browser": "Tarayıcı",
@@ -298,6 +299,40 @@
       "zoomOut": "Uzaklaştır",
       "reset": "Sıfırla",
       "percent": "{{pct}}%"
+    },
+    "chat": {
+      "title": "Sohbet arayüzü",
+      "matchTerminal": "Terminal arayüzüne uy",
+      "matchTerminalDescription": "Sohbet yazı tiplerini ve renklerini terminalle eşit tut.",
+      "contrast": "Kontrast",
+      "contrastDescription": "Metnin sohbet arka planına göre parlaklığını ayarlar.",
+      "softer": "Daha yumuşak",
+      "sharper": "Daha keskin",
+      "fontFamily": "Yazı tipi",
+      "fontFamilyDescription": "Mesajlar, etkinlik ve mesaj kutusu için yazı tipi.",
+      "sameAsInterface": "Arayüz yazı tipiyle aynı",
+      "previewLabel": "Sohbet yazı tipi önizlemesi",
+      "preview": "Pijamalı hasta yağız şoföre çabucak güvendi.",
+      "previewLines": "Uzun yanıtlar seçtiğin satır yüksekliğinde düzgünce kayar.",
+      "textSize": "Metin boyutu",
+      "textSizeDescription": "Mesajlar, etkinlik ve girişe uygulanır. Sohbette {{increase}} veya {{decrease}} ile ayarla.",
+      "codeTextSize": "Kod metni boyutu",
+      "codeTextSizeDescription": "Kod blokları, satır içi kod, komutlar ve araç çıktısı.",
+      "lineHeight": "Satır yüksekliği",
+      "lineHeightDescription": "Paragraf ve listelerde satır aralığı.",
+      "width": "Genişlik",
+      "widthDescription": "Mesajların ve mesaj kutusunun genişliğini sınırlar.",
+      "comfortable": "Rahat",
+      "wide": "Geniş",
+      "full": "Tam",
+      "resetTitle": "Sohbet görünümünü sıfırla",
+      "resetDescription": "Yukarıdaki varsayılanları geri yükler.",
+      "reset": "Sıfırla",
+      "px": "px",
+      "pxValue": "{{n}} px",
+      "terminalControlled": "Terminal arayüzü belirler.",
+      "increase": "Yazıyı büyüt",
+      "decrease": "Yazıyı küçült"
     }
   },
   "layout": {
@@ -523,7 +558,8 @@
       "failed": "Değişiklikler geri alınamadı."
     },
     "switchAccount": "Hesap değiştir",
-    "breadcrumbs": "Gezinti yolu"
+    "breadcrumbs": "Gezinti yolu",
+    "settings": "Sohbet ayarları"
   },
   "panes": {
     "dropHere": "Buraya bir oturum, terminal veya komut bırakın",

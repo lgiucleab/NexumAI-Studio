@@ -69,7 +69,9 @@ const components: Components = {
   pre: CodePre,
   code({ children }) {
     return (
-      <code className="rounded-[5px] bg-code px-1 py-px font-mono text-[14px]">{children}</code>
+      <code className="rounded-[5px] bg-code px-1 py-px font-mono text-(length:--chat-code-font-size)">
+        {children}
+      </code>
     )
   },
   a({ href, children }) {
@@ -81,11 +83,11 @@ const components: Components = {
   },
   ul: ({ children }) => <ul className="list-disc space-y-1 pl-5">{children}</ul>,
   ol: ({ children }) => <ol className="list-decimal space-y-1 pl-5">{children}</ol>,
-  h1: ({ children }) => <h1 className="mt-1 text-[19px] font-semibold">{children}</h1>,
-  h2: ({ children }) => <h2 className="mt-1 text-[17.5px] font-semibold">{children}</h2>,
+  h1: ({ children }) => <h1 className="mt-1 text-[1.19em] font-semibold">{children}</h1>,
+  h2: ({ children }) => <h2 className="mt-1 text-[1.09em] font-semibold">{children}</h2>,
   h3: ({ children }) => <h3 className="font-semibold">{children}</h3>,
   table: ({ children }) => (
-    <table className="border-collapse text-[14px] [&_td]:border [&_td]:border-input [&_td]:px-2 [&_th]:border [&_th]:border-input [&_th]:px-2">
+    <table className="border-collapse text-[0.875em] [&_td]:border [&_td]:border-input [&_td]:px-2 [&_th]:border [&_th]:border-input [&_th]:px-2">
       {children}
     </table>
   )
@@ -115,7 +117,7 @@ const LIVE_REHYPE = chatRehypePlugins([rehypeWords])
 export const Markdown = memo(function Markdown({ text, live }: { text: string; live?: boolean }) {
   return (
     // Reading size: 16px with 1.65 line height and 12px between blocks.
-    <div className="flex flex-col gap-3 text-[16px] leading-[1.65] select-text">
+    <div className="flex flex-col gap-3 text-(length:--chat-font-size) leading-(--chat-line-height) font-(family-name:--chat-font-family) text-chat-foreground select-text">
       <ReactMarkdown
         remarkPlugins={CHAT_REMARK_PLUGINS}
         rehypePlugins={live ? LIVE_REHYPE : REHYPE}

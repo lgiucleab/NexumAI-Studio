@@ -195,6 +195,7 @@
     "sections": {
       "profile": "Profile",
       "appearance": "Appearance",
+      "chat": "Chat",
       "editor": "Editor",
       "ssh": "SSH",
       "browser": "Browser",
@@ -298,6 +299,40 @@
       "zoomOut": "Zoom out",
       "reset": "Reset",
       "percent": "{{pct}}%"
+    },
+    "chat": {
+      "title": "Chat UI",
+      "matchTerminal": "Match terminal interface",
+      "matchTerminalDescription": "Keep chat fonts and colors in sync with your terminal.",
+      "contrast": "Contrast",
+      "contrastDescription": "Adjust text brightness against the chat background.",
+      "softer": "Softer",
+      "sharper": "Sharper",
+      "fontFamily": "Font family",
+      "fontFamilyDescription": "Font used for messages, activity, and the message box.",
+      "sameAsInterface": "Same as interface font",
+      "previewLabel": "Chat font preview",
+      "preview": "The quick brown fox jumps over the lazy dog.",
+      "previewLines": "Longer replies wrap cleanly at your chosen line height.",
+      "textSize": "Text size",
+      "textSizeDescription": "Applies to messages, activity and input. Adjust in chat with {{increase}} or {{decrease}}.",
+      "codeTextSize": "Code text size",
+      "codeTextSizeDescription": "Code blocks, inline code, commands and tool output.",
+      "lineHeight": "Line height",
+      "lineHeightDescription": "Line spacing for message paragraphs and lists.",
+      "width": "Width",
+      "widthDescription": "Limit the width of messages and the message box.",
+      "comfortable": "Comfortable",
+      "wide": "Wide",
+      "full": "Full",
+      "resetTitle": "Reset chat appearance",
+      "resetDescription": "Restore the defaults above.",
+      "reset": "Reset",
+      "px": "px",
+      "pxValue": "{{n}} px",
+      "terminalControlled": "Set by terminal interface.",
+      "increase": "Increase font size",
+      "decrease": "Decrease font size"
     }
   },
   "layout": {
@@ -523,7 +558,8 @@
       "failed": "Could not undo the changes."
     },
     "switchAccount": "Switch account",
-    "breadcrumbs": "Breadcrumb"
+    "breadcrumbs": "Breadcrumb",
+    "settings": "Chat settings"
   },
   "panes": {
     "dropHere": "Drop a session, terminal or command here",

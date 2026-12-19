@@ -135,6 +135,13 @@
 /* The semantic colour utilities the app uses (bg-default, bg-surface, text-overlay-foreground,
    shadow-overlay…), as HeroUI's theme declared them: inline, so they follow data-theme. */
 @theme inline {
+  /* Chat body text: the foreground mixed toward the background by the contrast setting; with
+     Match terminal interface the chat view sets the terminal's colours as --chat-fg/--chat-bg. */
+  --color-chat-foreground: color-mix(
+    in srgb,
+    var(--chat-fg, var(--foreground)) var(--chat-foreground-mix),
+    var(--chat-bg, var(--background))
+  );
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-background-secondary: var(--background-secondary);
@@ -274,6 +281,17 @@
   --shell-card-radius: var(--radius-md);
   --shell-card-inset: 6px;
   --radius: 0.625rem;
+}
+
+/* The chat's appearance (spec 4.4, Orca's Chat UI settings). These are Orca's defaults;
+   lib/chat-appearance writes the user's choices over them on the page. */
+:root {
+  --chat-font-size: 13px;
+  --chat-code-font-size: 12px;
+  --chat-line-height: 20px;
+  --chat-content-max-width: 46rem;
+  --chat-font-family: var(--font-sans);
+  --chat-foreground-mix: 88%;
 }
 
 /* Values behind the app-only tokens. */

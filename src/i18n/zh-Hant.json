@@ -195,6 +195,7 @@
     "sections": {
       "profile": "個人資料",
       "appearance": "外觀",
+      "chat": "聊天",
       "editor": "編輯器",
       "ssh": "SSH",
       "browser": "瀏覽器",
@@ -298,6 +299,40 @@
       "zoomOut": "縮小",
       "reset": "重設",
       "percent": "{{pct}}%"
+    },
+    "chat": {
+      "title": "聊天介面",
+      "matchTerminal": "配合終端機介面",
+      "matchTerminalDescription": "讓聊天的字型和顏色與終端機保持一致。",
+      "contrast": "對比",
+      "contrastDescription": "調整文字相對聊天背景的亮度。",
+      "softer": "更柔和",
+      "sharper": "更清晰",
+      "fontFamily": "字型",
+      "fontFamilyDescription": "用於訊息、活動和輸入框的字型。",
+      "sameAsInterface": "與介面字型相同",
+      "previewLabel": "聊天字型預覽",
+      "preview": "敏捷的棕色狐狸跳過了那隻懶狗。",
+      "previewLines": "較長的回覆會依所選行高整齊換行。",
+      "textSize": "文字大小",
+      "textSizeDescription": "套用於訊息、活動和輸入。在聊天中用 {{increase}} 或 {{decrease}} 調整。",
+      "codeTextSize": "程式碼文字大小",
+      "codeTextSizeDescription": "程式碼區塊、行內程式碼、指令和工具輸出。",
+      "lineHeight": "行高",
+      "lineHeightDescription": "段落和清單的行距。",
+      "width": "寬度",
+      "widthDescription": "限制訊息和輸入框的寬度。",
+      "comfortable": "舒適",
+      "wide": "寬",
+      "full": "全寬",
+      "resetTitle": "重設聊天外觀",
+      "resetDescription": "恢復以上預設值。",
+      "reset": "重設",
+      "px": "px",
+      "pxValue": "{{n}} px",
+      "terminalControlled": "由終端機介面設定。",
+      "increase": "放大字型",
+      "decrease": "縮小字型"
     }
   },
   "layout": {
@@ -523,7 +558,8 @@
       "failed": "無法復原變更。"
     },
     "switchAccount": "切換帳號",
-    "breadcrumbs": "階層路徑"
+    "breadcrumbs": "階層路徑",
+    "settings": "聊天設定"
   },
   "panes": {
     "dropHere": "將工作階段、終端機或指令拖放到此處",

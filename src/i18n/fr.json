@@ -195,6 +195,7 @@
     "sections": {
       "profile": "Profil",
       "appearance": "Apparence",
+      "chat": "Chat",
       "editor": "Éditeur",
       "ssh": "SSH",
       "browser": "Navigateur",
@@ -298,6 +299,40 @@
       "zoomOut": "Zoom arrière",
       "reset": "Réinitialiser",
       "percent": "{{pct}}%"
+    },
+    "chat": {
+      "title": "Interface du chat",
+      "matchTerminal": "Suivre l'interface du terminal",
+      "matchTerminalDescription": "Garder les polices et couleurs du chat alignées sur votre terminal.",
+      "contrast": "Contraste",
+      "contrastDescription": "Régler la luminosité du texte sur le fond du chat.",
+      "softer": "Plus doux",
+      "sharper": "Plus net",
+      "fontFamily": "Police",
+      "fontFamilyDescription": "Police des messages, de l’activité et de la zone de saisie.",
+      "sameAsInterface": "Comme la police de l’interface",
+      "previewLabel": "Aperçu de la police du chat",
+      "preview": "Portez ce vieux whisky au juge blond qui fume.",
+      "previewLines": "Les longues réponses se replient proprement à la hauteur de ligne choisie.",
+      "textSize": "Taille du texte",
+      "textSizeDescription": "S’applique aux messages, à l’activité et à la saisie. Ajustez dans le chat avec {{increase}} ou {{decrease}}.",
+      "codeTextSize": "Taille du code",
+      "codeTextSizeDescription": "Blocs de code, code en ligne, commandes et sorties d’outils.",
+      "lineHeight": "Hauteur de ligne",
+      "lineHeightDescription": "Interligne des paragraphes et des listes.",
+      "width": "Largeur",
+      "widthDescription": "Limiter la largeur des messages et de la zone de saisie.",
+      "comfortable": "Confortable",
+      "wide": "Large",
+      "full": "Pleine",
+      "resetTitle": "Réinitialiser l’apparence du chat",
+      "resetDescription": "Rétablir les valeurs par défaut ci-dessus.",
+      "reset": "Réinitialiser",
+      "px": "px",
+      "pxValue": "{{n}} px",
+      "terminalControlled": "Défini par l’interface du terminal.",
+      "increase": "Agrandir le texte",
+      "decrease": "Réduire le texte"
     }
   },
   "layout": {
@@ -523,7 +558,8 @@
       "failed": "Impossible d'annuler les modifications."
     },
     "switchAccount": "Changer de compte",
-    "breadcrumbs": "Fil d'Ariane"
+    "breadcrumbs": "Fil d'Ariane",
+    "settings": "Réglages du chat"
   },
   "panes": {
     "dropHere": "Déposez une session, un terminal ou une commande ici",

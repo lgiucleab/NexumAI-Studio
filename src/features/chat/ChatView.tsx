@@ -3,7 +3,7 @@
  * store to the header, transcript and composer. ⌘↵ (Ctrl+Enter)
  * allows and Esc denies the newest open permission card.
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as api from '../../lib/api'
 import { useSettings } from '../../stores/settings'
@@ -27,6 +27,9 @@ import { HandOverCard } from '../teams/HandOverCard'
 import { TerminalView } from '../terminals/TerminalView'
 import { ViewSwitch } from '../panes/ViewSwitch'
 import { ChatHeader } from './ChatHeader'
+import { ChatSettingsMenu } from './ChatSettingsMenu'
+import { useChatAppearance } from '../../lib/chat-appearance'
+import { useTheme, xtermTheme } from '../../lib/theme'
 import { Composer, type Options } from './Composer'
 import { ChatTranscript } from './ChatTranscript'
 import { ContinueHere } from './ContinueHere'
@@ -183,6 +186,17 @@ export function ChatView({ content, compact }: Props) {
   const focused = focusedContent(state)
   const takesKeys = !compact || (focused?.kind === 'session' && focused.id === sessionId)
   const root = useRef<HTMLDivElement>(null)
+  // Match terminal interface paints the chat in the terminal's colours (Orca).
+  const matchTerminal = useChatAppearance().matchTerminal
+  const term = xtermTheme(useTheme())
+  const terminalColors = matchTerminal
+    ? ({
+        background: term.background,
+        color: term.foreground,
+        '--chat-fg': term.foreground,
+        '--chat-bg': term.background
+      } as CSSProperties)
+    : undefined
   // Cards already answered by a shortcut (the CLI confirms later), and when the
   // newest card last changed to one that was underneath an answered card; for one session.
   const keys = useRef({
@@ -292,7 +306,13 @@ export function ChatView({ content, compact }: Props) {
     running ? setPending(p) : void setOptions(session?.id ?? null, p)
 
   return (
-    <div ref={root} className="flex min-h-0 flex-1 flex-col">
+    <div
+      ref={root}
+      // The zoom keys size the chat's text while focus is in here (lib/zoom).
+      data-chat-root=""
+      className="flex min-h-0 flex-1 flex-col"
+      style={terminalColors}
+    >
       {!compact && (
         <ChatHeader
           client={account?.client ?? 'claude'}
@@ -300,7 +320,12 @@ export function ChatView({ content, compact }: Props) {
           title={session?.title ?? t('chat.newSession')}
           account={account}
           branch={session?.branch ?? null}
-          actions={!remote && projectId && <CompareButton onOpen={() => setComparing(true)} />}
+          actions={
+            <>
+              {!remote && projectId && <CompareButton onOpen={() => setComparing(true)} />}
+              <ChatSettingsMenu />
+            </>
+          }
           targets={remote ? undefined : targets}
           onSwitch={onSwitch}
           viewSwitch={

@@ -195,6 +195,7 @@
     "sections": {
       "profile": "Perfil",
       "appearance": "Aparência",
+      "chat": "Chat",
       "editor": "Editor",
       "ssh": "SSH",
       "browser": "Navegador",
@@ -298,6 +299,40 @@
       "zoomOut": "Diminuir zoom",
       "reset": "Redefinir",
       "percent": "{{pct}}%"
+    },
+    "chat": {
+      "title": "Interface do chat",
+      "matchTerminal": "Igualar a interface do terminal",
+      "matchTerminalDescription": "Manter as fontes e cores do chat iguais às do terminal.",
+      "contrast": "Contraste",
+      "contrastDescription": "Ajusta o brilho do texto sobre o fundo do chat.",
+      "softer": "Mais suave",
+      "sharper": "Mais nítido",
+      "fontFamily": "Fonte",
+      "fontFamilyDescription": "Fonte das mensagens, da atividade e da caixa de mensagem.",
+      "sameAsInterface": "Igual à fonte da interface",
+      "previewLabel": "Prévia da fonte do chat",
+      "preview": "Um pequeno jabuti xereta viu dez cegonhas felizes.",
+      "previewLines": "Respostas longas quebram bem na altura de linha escolhida.",
+      "textSize": "Tamanho do texto",
+      "textSizeDescription": "Vale para mensagens, atividade e entrada. Ajuste no chat com {{increase}} ou {{decrease}}.",
+      "codeTextSize": "Tamanho do código",
+      "codeTextSizeDescription": "Blocos de código, código inline, comandos e saída de ferramentas.",
+      "lineHeight": "Altura da linha",
+      "lineHeightDescription": "Espaçamento de parágrafos e listas.",
+      "width": "Largura",
+      "widthDescription": "Limita a largura das mensagens e da caixa de mensagem.",
+      "comfortable": "Confortável",
+      "wide": "Larga",
+      "full": "Total",
+      "resetTitle": "Redefinir a aparência do chat",
+      "resetDescription": "Restaura os padrões acima.",
+      "reset": "Redefinir",
+      "px": "px",
+      "pxValue": "{{n}} px",
+      "terminalControlled": "Definido pela interface do terminal.",
+      "increase": "Aumentar a fonte",
+      "decrease": "Diminuir a fonte"
     }
   },
   "layout": {
@@ -523,7 +558,8 @@
       "failed": "Não foi possível desfazer as alterações."
     },
     "switchAccount": "Trocar de conta",
-    "breadcrumbs": "Trilha de navegação"
+    "breadcrumbs": "Trilha de navegação",
+    "settings": "Configurações do chat"
   },
   "panes": {
     "dropHere": "Solte aqui uma sessão, terminal ou comando",

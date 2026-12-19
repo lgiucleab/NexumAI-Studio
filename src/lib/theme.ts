@@ -63,6 +63,11 @@ export function useThemePref(): ThemePref {
   return useSyncExternalStore(onThemeChange, themePref)
 }
 
+/** The theme shown now, re-rendering when it changes. */
+export function useTheme(): Theme {
+  return useSyncExternalStore(onThemeChange, currentTheme)
+}
+
 /** xterm.js colors for a theme. */
 export function xtermTheme(theme: Theme) {
   return theme === 'light'

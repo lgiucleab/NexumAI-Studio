@@ -195,6 +195,7 @@
     "sections": {
       "profile": "Perfil",
       "appearance": "Apariencia",
+      "chat": "Chat",
       "editor": "Editor",
       "ssh": "SSH",
       "browser": "Navegador",
@@ -298,6 +299,40 @@
       "zoomOut": "Alejar",
       "reset": "Restablecer",
       "percent": "{{pct}}%"
+    },
+    "chat": {
+      "title": "Interfaz del chat",
+      "matchTerminal": "Igualar la interfaz del terminal",
+      "matchTerminalDescription": "Mantén las fuentes y colores del chat iguales a los de tu terminal.",
+      "contrast": "Contraste",
+      "contrastDescription": "Ajusta el brillo del texto sobre el fondo del chat.",
+      "softer": "Más suave",
+      "sharper": "Más nítido",
+      "fontFamily": "Fuente",
+      "fontFamilyDescription": "Fuente de los mensajes, la actividad y el cuadro de mensaje.",
+      "sameAsInterface": "Igual que la fuente de la interfaz",
+      "previewLabel": "Vista previa de la fuente del chat",
+      "preview": "El veloz murciélago hindú comía feliz cardillo y kiwi.",
+      "previewLines": "Las respuestas largas se ajustan bien a la altura de línea elegida.",
+      "textSize": "Tamaño del texto",
+      "textSizeDescription": "Se aplica a los mensajes, la actividad y la entrada. Ajústalo en el chat con {{increase}} o {{decrease}}.",
+      "codeTextSize": "Tamaño del código",
+      "codeTextSizeDescription": "Bloques de código, código en línea, comandos y salida de herramientas.",
+      "lineHeight": "Altura de línea",
+      "lineHeightDescription": "Interlineado de los párrafos y listas de los mensajes.",
+      "width": "Ancho",
+      "widthDescription": "Limita el ancho de los mensajes y del cuadro de mensaje.",
+      "comfortable": "Cómodo",
+      "wide": "Amplio",
+      "full": "Completo",
+      "resetTitle": "Restablecer el aspecto del chat",
+      "resetDescription": "Vuelve a los valores predeterminados de arriba.",
+      "reset": "Restablecer",
+      "px": "px",
+      "pxValue": "{{n}} px",
+      "terminalControlled": "Lo define la interfaz del terminal.",
+      "increase": "Aumentar el tamaño de letra",
+      "decrease": "Reducir el tamaño de letra"
     }
   },
   "layout": {
@@ -523,7 +558,8 @@
       "failed": "No se pudieron deshacer los cambios."
     },
     "switchAccount": "Cambiar de cuenta",
-    "breadcrumbs": "Ruta"
+    "breadcrumbs": "Ruta",
+    "settings": "Ajustes del chat"
   },
   "panes": {
     "dropHere": "Suelta aquí una sesión, terminal o comando",

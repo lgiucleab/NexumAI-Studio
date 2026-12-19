@@ -195,6 +195,7 @@
     "sections": {
       "profile": "Профиль",
       "appearance": "Оформление",
+      "chat": "Чат",
       "editor": "Редактор",
       "ssh": "SSH",
       "browser": "Браузер",
@@ -298,6 +299,40 @@
       "zoomOut": "Уменьшить",
       "reset": "Сбросить",
       "percent": "{{pct}}%"
+    },
+    "chat": {
+      "title": "Интерфейс чата",
+      "matchTerminal": "Как в терминале",
+      "matchTerminalDescription": "Шрифты и цвета чата совпадают с терминалом.",
+      "contrast": "Контраст",
+      "contrastDescription": "Яркость текста относительно фона чата.",
+      "softer": "Мягче",
+      "sharper": "Чётче",
+      "fontFamily": "Шрифт",
+      "fontFamilyDescription": "Шрифт сообщений, активности и поля ввода.",
+      "sameAsInterface": "Как шрифт интерфейса",
+      "previewLabel": "Предпросмотр шрифта чата",
+      "preview": "Съешь же ещё этих мягких французских булок.",
+      "previewLines": "Длинные ответы аккуратно переносятся при выбранной высоте строки.",
+      "textSize": "Размер текста",
+      "textSizeDescription": "Для сообщений, активности и ввода. В чате: {{increase}} или {{decrease}}.",
+      "codeTextSize": "Размер кода",
+      "codeTextSizeDescription": "Блоки кода, встроенный код, команды и вывод инструментов.",
+      "lineHeight": "Высота строки",
+      "lineHeightDescription": "Межстрочный интервал абзацев и списков.",
+      "width": "Ширина",
+      "widthDescription": "Ограничивает ширину сообщений и поля ввода.",
+      "comfortable": "Удобная",
+      "wide": "Широкая",
+      "full": "Во всю ширину",
+      "resetTitle": "Сбросить вид чата",
+      "resetDescription": "Вернуть значения по умолчанию.",
+      "reset": "Сбросить",
+      "px": "px",
+      "pxValue": "{{n}} px",
+      "terminalControlled": "Задаётся интерфейсом терминала.",
+      "increase": "Увеличить шрифт",
+      "decrease": "Уменьшить шрифт"
     }
   },
   "layout": {
@@ -545,7 +580,8 @@
       "failed": "Не удалось отменить изменения."
     },
     "switchAccount": "Сменить аккаунт",
-    "breadcrumbs": "Навигационная цепочка"
+    "breadcrumbs": "Навигационная цепочка",
+    "settings": "Настройки чата"
   },
   "panes": {
     "dropHere": "Перетащите сюда сессию, терминал или команду",

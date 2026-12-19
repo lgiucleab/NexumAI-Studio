@@ -284,7 +284,7 @@ export function Composer(p: ComposerProps) {
   return (
     <div
       // Same 760px column as the transcript; 18px side margins on narrow panes.
-      className="relative mx-auto mb-3.5 w-[calc(100%-36px)] max-w-[760px]"
+      className="relative mx-auto mb-3.5 w-[calc(100%-36px)] max-w-(--chat-content-max-width)"
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes('Files')) {
           e.preventDefault()
@@ -372,7 +372,7 @@ export function Composer(p: ComposerProps) {
           }}
           placeholder={t('chat.placeholder')}
           aria-label={t('chat.placeholder')}
-          className="min-h-[3.25rem] w-full resize-none overflow-x-hidden bg-transparent px-0.5 py-1 outline-none placeholder:text-faint"
+          className="min-h-[3.25rem] w-full resize-none overflow-x-hidden bg-transparent px-0.5 py-1 font-(family-name:--chat-font-family) text-(length:--chat-font-size) leading-(--chat-line-height) outline-none placeholder:text-faint"
         />
         <div className="flex items-center gap-1.5">
           {p.pickFiles && (

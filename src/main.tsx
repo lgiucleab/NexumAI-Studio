@@ -9,7 +9,8 @@ import App from './App'
 import { WindowControls } from './features/shell/WindowControls'
 import './i18n'
 import './index.css'
-import { applyTheme } from './lib/theme'
+import { applyChatAppearance } from './lib/chat-appearance'
+import { applyTheme, onThemeChange } from './lib/theme'
 import { applyZoom, installZoomKeys } from './lib/zoom'
 import { blockNativeMenu } from './lib/nativeMenu'
 import { isMac } from './lib/platform'
@@ -17,6 +18,9 @@ import { isMac } from './lib/platform'
 // Before the first render, so a light theme doesn't flash dark.
 applyTheme()
 applyZoom()
+// Contrast differs between the themes, so the chat's look follows the theme.
+applyChatAppearance()
+onThemeChange(applyChatAppearance)
 installZoomKeys()
 blockNativeMenu()
 // Windows and Linux draw their own window buttons: `--wc` makes room for them.

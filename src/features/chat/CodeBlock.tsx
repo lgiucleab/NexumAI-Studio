@@ -23,7 +23,7 @@ export function CodeBlock({ label, extra, copyText, children, pre = true }: Prop
   const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
   return (
-    <div className="overflow-hidden rounded-[9px] border border-input bg-code font-mono text-[13px] leading-[1.6]">
+    <div className="overflow-hidden rounded-[9px] border border-input bg-code font-mono text-(length:--chat-code-font-size) leading-[1.5]">
       <div className="flex items-center justify-between gap-2 border-b border-border px-2.5 py-1 text-[12px] text-faint">
         <span className="truncate">{label}</span>
         <span className="flex items-center gap-2">

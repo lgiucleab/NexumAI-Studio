@@ -162,7 +162,7 @@ export function PonytailBand({ sessionId, running, turnCosts, onSend }: Props) {
   return (
     <div
       data-testid="ponytail-band"
-      className="@container mx-auto mb-2 w-[calc(100%-36px)] max-w-[760px] rounded-2xl bg-bubble px-3 pt-2.5 pb-3"
+      className="@container mx-auto mb-2 w-[calc(100%-36px)] max-w-(--chat-content-max-width) rounded-2xl bg-bubble px-3 pt-2.5 pb-3"
     >
       {compact ? (
         <div className="flex items-center gap-[clamp(6px,1.6cqi,14px)] text-[clamp(11px,1.8cqi,13px)] whitespace-nowrap">

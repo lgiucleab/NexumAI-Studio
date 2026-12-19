@@ -423,7 +423,7 @@ test('composer shows the new placeholder and a round send button', () => {
 
 test('the composer lines up with the centred message column', () => {
   const { container } = render(<Composer {...props()} />)
-  expect(container.firstElementChild).toHaveClass('mx-auto', 'max-w-[760px]')
+  expect(container.firstElementChild).toHaveClass('mx-auto', 'max-w-(--chat-content-max-width)')
 })
 
 test('the message box has an accessible name', () => {

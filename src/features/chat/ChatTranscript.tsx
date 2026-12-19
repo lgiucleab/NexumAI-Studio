@@ -80,7 +80,7 @@ function Entry({
               {t('teams.from', { role: t(`teams.roles.${item.from}`) })}
             </span>
           )}
-          <div className="rounded-2xl bg-bubble px-3.5 py-2 text-[16px] leading-[1.55] whitespace-pre-wrap select-text">
+          <div className="rounded-2xl bg-bubble px-3.5 py-2 text-(length:--chat-font-size) leading-(--chat-line-height) font-(family-name:--chat-font-family) text-chat-foreground whitespace-pre-wrap select-text">
             {item.text}
           </div>
           <SentChips items={item.attachments} />
@@ -314,7 +314,7 @@ export function ChatTranscript({
               ref={item.key === jumpKey ? landJump : undefined}
               data-key={item.key}
               // Capped and centred so a full-screen chat reads like a column, not a wall.
-              className="mx-auto mb-3 flex w-full max-w-[760px] flex-col rounded-xl transition-shadow data-jumped:ring-2 data-jumped:ring-primary/60"
+              className="mx-auto mb-3 flex w-full max-w-(--chat-content-max-width) flex-col rounded-xl transition-shadow data-jumped:ring-2 data-jumped:ring-primary/60"
             >
               <Entry
                 item={item}
@@ -330,7 +330,7 @@ export function ChatTranscript({
           )}
         />
         {thinking && (
-          <div className="mx-auto w-full max-w-[760px]">
+          <div className="mx-auto w-full max-w-(--chat-content-max-width)">
             <span className="shimmer text-[14.5px]">{t('chat.thinking')}</span>
           </div>
         )}

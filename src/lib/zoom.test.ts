@@ -5,6 +5,7 @@ const sent: number[] = []
 vi.mock('./api', () => ({ uiSetZoom: async (level: number) => void sent.push(level) }))
 vi.mock('./platform', () => ({ isMac: true, modLabel: '⌘' }))
 const { applyZoom, setZoom, zoomKey, zoomLevel, zoomPercent } = await import('./zoom')
+const { chatAppearance } = await import('./chat-appearance')
 
 beforeEach(() => {
   localStorage.clear()
@@ -59,4 +60,17 @@ test('⌘ = and ⌘ + zoom in, ⌘ − out, ⌘ 0 resets; plain keys and termina
   expect(zoomKey(key('=', { metaKey: true }, inner))).toBe(false)
   expect(zoomLevel()).toBe(0)
   term.remove()
+})
+
+test('inside a chat the keys step the chat text size instead (Orca)', () => {
+  const chat = document.createElement('div')
+  chat.dataset.chatRoot = ''
+  const box = chat.appendChild(document.createElement('textarea'))
+  document.body.append(chat)
+  expect(zoomKey(key('=', { metaKey: true }, box))).toBe(true)
+  expect(chatAppearance().fontSize).toBe(14)
+  expect(zoomLevel()).toBe(0)
+  zoomKey(key('0', { metaKey: true }, box))
+  expect(chatAppearance().fontSize).toBe(13)
+  chat.remove()
 })

@@ -195,6 +195,7 @@
     "sections": {
       "profile": "Profil",
       "appearance": "Darstellung",
+      "chat": "Chat",
       "editor": "Editor",
       "ssh": "SSH",
       "browser": "Browser",
@@ -298,6 +299,40 @@
       "zoomOut": "Verkleinern",
       "reset": "Zurücksetzen",
       "percent": "{{pct}}%"
+    },
+    "chat": {
+      "title": "Chat-Oberfläche",
+      "matchTerminal": "Terminal-Oberfläche übernehmen",
+      "matchTerminalDescription": "Schriften und Farben des Chats an dein Terminal anpassen.",
+      "contrast": "Kontrast",
+      "contrastDescription": "Texthelligkeit gegenüber dem Chat-Hintergrund anpassen.",
+      "softer": "Weicher",
+      "sharper": "Schärfer",
+      "fontFamily": "Schriftart",
+      "fontFamilyDescription": "Schrift für Nachrichten, Aktivität und das Eingabefeld.",
+      "sameAsInterface": "Wie die Oberflächenschrift",
+      "previewLabel": "Vorschau der Chat-Schrift",
+      "preview": "Franz jagt im komplett verwahrlosten Taxi quer durch Bayern.",
+      "previewLines": "Längere Antworten brechen sauber bei der gewählten Zeilenhöhe um.",
+      "textSize": "Textgröße",
+      "textSizeDescription": "Gilt für Nachrichten, Aktivität und Eingabe. Im Chat mit {{increase}} oder {{decrease}} anpassen.",
+      "codeTextSize": "Codegröße",
+      "codeTextSizeDescription": "Codeblöcke, Inline-Code, Befehle und Werkzeugausgaben.",
+      "lineHeight": "Zeilenhöhe",
+      "lineHeightDescription": "Zeilenabstand für Absätze und Listen.",
+      "width": "Breite",
+      "widthDescription": "Breite der Nachrichten und des Eingabefelds begrenzen.",
+      "comfortable": "Angenehm",
+      "wide": "Breit",
+      "full": "Voll",
+      "resetTitle": "Chat-Darstellung zurücksetzen",
+      "resetDescription": "Die obigen Standardwerte wiederherstellen.",
+      "reset": "Zurücksetzen",
+      "px": "px",
+      "pxValue": "{{n}} px",
+      "terminalControlled": "Von der Terminal-Oberfläche festgelegt.",
+      "increase": "Schrift vergrößern",
+      "decrease": "Schrift verkleinern"
     }
   },
   "layout": {
@@ -523,7 +558,8 @@
       "failed": "Die Änderungen konnten nicht rückgängig gemacht werden."
     },
     "switchAccount": "Konto wechseln",
-    "breadcrumbs": "Brotkrumennavigation"
+    "breadcrumbs": "Brotkrumennavigation",
+    "settings": "Chat-Einstellungen"
   },
   "panes": {
     "dropHere": "Sitzung, Terminal oder Befehl hier ablegen",

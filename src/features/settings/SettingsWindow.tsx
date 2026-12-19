@@ -15,6 +15,7 @@ import {
   PuzzleIcon,
   RefreshCwIcon,
   GlobeIcon,
+  MessageSquareIcon,
   SearchIcon,
   ShieldIcon,
   ServerIcon,
@@ -33,6 +34,7 @@ import { SECTION_GROUPS, useSettings, type SectionId } from '../../stores/settin
 import { AboutSection } from './sections/About'
 import { AccountsSection } from './sections/Accounts'
 import { AppearanceSection } from './sections/Appearance'
+import { ChatSection } from './sections/Chat'
 import { EditorSection } from './sections/Editor'
 import { NotificationsSection } from './sections/Notifications'
 import { PhoneSection } from './sections/Phone'
@@ -58,6 +60,7 @@ const SECTION: Record<SectionId, { icon: LucideIcon; body: ComponentType }> = {
   accounts: { icon: UsersIcon, body: AccountsSection },
   limits: { icon: GaugeIcon, body: LimitsScreen },
   appearance: { icon: SunIcon, body: AppearanceSection },
+  chat: { icon: MessageSquareIcon, body: ChatSection },
   editor: { icon: CodeIcon, body: EditorSection },
   ssh: { icon: ServerIcon, body: SshSection },
   browser: { icon: GlobeIcon, body: BrowserSection },

@@ -195,6 +195,7 @@
     "sections": {
       "profile": "个人资料",
       "appearance": "外观",
+      "chat": "聊天",
       "editor": "编辑器",
       "ssh": "SSH",
       "browser": "浏览器",
@@ -298,6 +299,40 @@
       "zoomOut": "缩小",
       "reset": "重置",
       "percent": "{{pct}}%"
+    },
+    "chat": {
+      "title": "聊天界面",
+      "matchTerminal": "匹配终端界面",
+      "matchTerminalDescription": "让聊天的字体和颜色与终端保持一致。",
+      "contrast": "对比度",
+      "contrastDescription": "调整文字相对聊天背景的亮度。",
+      "softer": "更柔和",
+      "sharper": "更清晰",
+      "fontFamily": "字体",
+      "fontFamilyDescription": "用于消息、活动和输入框的字体。",
+      "sameAsInterface": "与界面字体相同",
+      "previewLabel": "聊天字体预览",
+      "preview": "敏捷的棕色狐狸跳过了那只懒狗。",
+      "previewLines": "较长的回复会按所选行高整齐换行。",
+      "textSize": "文字大小",
+      "textSizeDescription": "适用于消息、活动和输入。在聊天中用 {{increase}} 或 {{decrease}} 调整。",
+      "codeTextSize": "代码文字大小",
+      "codeTextSizeDescription": "代码块、行内代码、命令和工具输出。",
+      "lineHeight": "行高",
+      "lineHeightDescription": "段落和列表的行距。",
+      "width": "宽度",
+      "widthDescription": "限制消息和输入框的宽度。",
+      "comfortable": "舒适",
+      "wide": "宽",
+      "full": "全宽",
+      "resetTitle": "重置聊天外观",
+      "resetDescription": "恢复以上默认值。",
+      "reset": "重置",
+      "px": "px",
+      "pxValue": "{{n}} px",
+      "terminalControlled": "由终端界面设定。",
+      "increase": "增大字号",
+      "decrease": "减小字号"
     }
   },
   "layout": {
@@ -523,7 +558,8 @@
       "failed": "无法撤销更改。"
     },
     "switchAccount": "切换账户",
-    "breadcrumbs": "面包屑"
+    "breadcrumbs": "面包屑",
+    "settings": "聊天设置"
   },
   "panes": {
     "dropHere": "将会话、终端或命令拖到这里",

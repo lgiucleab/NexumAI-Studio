@@ -195,6 +195,7 @@
     "sections": {
       "profile": "プロフィール",
       "appearance": "外観",
+      "chat": "チャット",
       "editor": "エディタ",
       "ssh": "SSH",
       "browser": "ブラウザー",
@@ -298,6 +299,40 @@
       "zoomOut": "縮小",
       "reset": "リセット",
       "percent": "{{pct}}%"
+    },
+    "chat": {
+      "title": "チャットUI",
+      "matchTerminal": "ターミナルのUIに合わせる",
+      "matchTerminalDescription": "チャットのフォントと色をターミナルと同期します。",
+      "contrast": "コントラスト",
+      "contrastDescription": "チャット背景に対する文字の明るさを調整します。",
+      "softer": "柔らかく",
+      "sharper": "くっきり",
+      "fontFamily": "フォント",
+      "fontFamilyDescription": "メッセージ、アクティビティ、入力欄のフォント。",
+      "sameAsInterface": "インターフェースのフォントと同じ",
+      "previewLabel": "チャットフォントのプレビュー",
+      "preview": "いろはにほへと ちりぬるを",
+      "previewLines": "長い返答も選んだ行の高さできれいに折り返されます。",
+      "textSize": "文字サイズ",
+      "textSizeDescription": "メッセージ、アクティビティ、入力に適用されます。チャットでは {{increase}} / {{decrease}} で調整。",
+      "codeTextSize": "コードの文字サイズ",
+      "codeTextSizeDescription": "コードブロック、インラインコード、コマンド、ツール出力。",
+      "lineHeight": "行の高さ",
+      "lineHeightDescription": "段落とリストの行間。",
+      "width": "幅",
+      "widthDescription": "メッセージと入力欄の幅を制限します。",
+      "comfortable": "標準",
+      "wide": "広い",
+      "full": "全幅",
+      "resetTitle": "チャットの外観をリセット",
+      "resetDescription": "上記を既定値に戻します。",
+      "reset": "リセット",
+      "px": "px",
+      "pxValue": "{{n}} px",
+      "terminalControlled": "ターミナルのUIで設定されています。",
+      "increase": "文字を大きく",
+      "decrease": "文字を小さく"
     }
   },
   "layout": {
@@ -523,7 +558,8 @@
       "failed": "変更を元に戻せませんでした。"
     },
     "switchAccount": "アカウントを切り替え",
-    "breadcrumbs": "パンくずリスト"
+    "breadcrumbs": "パンくずリスト",
+    "settings": "チャットの設定"
   },
   "panes": {
     "dropHere": "セッション、ターミナル、コマンドをここにドロップ",

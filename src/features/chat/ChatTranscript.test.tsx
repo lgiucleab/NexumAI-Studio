@@ -232,7 +232,7 @@ test('on a wide window the messages sit in a centred column', () => {
     <ChatTranscript items={items('hello')} client="claude" onAnswer={() => {}} />
   )
   const entry = container.querySelector('[data-key]')
-  expect(entry).toHaveClass('mx-auto', 'w-full', 'max-w-[760px]')
+  expect(entry).toHaveClass('mx-auto', 'w-full', 'max-w-(--chat-content-max-width)')
 })
 
 test("a side chat's answer has Send to main chat, which hands over its text", async () => {
