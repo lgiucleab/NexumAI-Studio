@@ -1,18 +1,25 @@
 /**
  * A code or diff block in the mockup's style: a bar with the file name or
- * language and a copy button, then the code. Diff lines get green/red rows.
+ * language and a copy button, then the code. A diff's body is drawn by the diff view.
  */
 import { copyText as copy } from '../../lib/toast'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CheckIcon, CopyIcon } from '../../components/icons'
-import { cn } from '../../lib/cn'
+import { DiffView } from '../../components/diff'
+import { diffCounts } from './transcript'
 
-/** Props: what the bar says, the raw text to copy, and the rendered body. */
-type Props = { label: string; extra?: string; copyText: string; children: ReactNode }
+/** Props: what the bar says, the raw text to copy, the rendered body, and whether it is preformatted text. */
+type Props = {
+  label: string
+  extra?: string
+  copyText: string
+  children: ReactNode
+  pre?: boolean
+}
 
 /** The framed block. */
-export function CodeBlock({ label, extra, copyText, children }: Props) {
+export function CodeBlock({ label, extra, copyText, children, pre = true }: Props) {
   const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
   return (
@@ -31,32 +38,17 @@ export function CodeBlock({ label, extra, copyText, children }: Props) {
           </button>
         </span>
       </div>
-      <pre className="overflow-x-auto px-2.5 py-2 select-text">{children}</pre>
+      {pre ? <pre className="overflow-x-auto px-2.5 py-2 select-text">{children}</pre> : children}
     </div>
   )
 }
 
-/** A unified diff for one file, with +/− counts in the bar. */
-export function DiffBlock({ path, unified }: { path: string; unified: string }) {
-  const lines = unified.replace(/\n$/, '').split('\n')
-  // Header lines (+++ / ---) are not changes.
-  const added = lines.filter((l) => l.startsWith('+') && !l.startsWith('+++')).length
-  const removed = lines.filter((l) => l.startsWith('-') && !l.startsWith('---')).length
+/** One file's edit diff, with +/− counts in the bar. */
+export function DiffCard({ path, unified }: { path: string; unified: string }) {
+  const { added, removed } = diffCounts(unified)
   return (
-    <CodeBlock label={path} extra={`+${added} −${removed}`} copyText={unified}>
-      {lines.map((l, i) => (
-        <span
-          key={i}
-          className={cn(
-            'block',
-            l.startsWith('+') && !l.startsWith('+++') && 'bg-green/10 text-green-text',
-            l.startsWith('-') && !l.startsWith('---') && 'bg-red/10 text-red-text',
-            l.startsWith('@@') && 'text-faint'
-          )}
-        >
-          {l || ' '}
-        </span>
-      ))}
+    <CodeBlock label={path} extra={`+${added} −${removed}`} copyText={unified} pre={false}>
+      <DiffView path={path} patch={unified} className="py-1" />
     </CodeBlock>
   )
 }

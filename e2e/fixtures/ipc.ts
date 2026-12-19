@@ -19,6 +19,10 @@ declare global {
     __fail: Record<string, { code: string; message: string }>
     /** How many stored messages the fixture chat has (set by a test before the app loads). */
     __historyLength?: number
+    /** Stored chat events, in place of the generated questions and answers (set by a test). */
+    __history?: unknown[]
+    /** Whether git sees `src/login.ts` changed, for the diff views (set by a test). */
+    __loginChanged?: boolean
     /** Extra projects the sidebar lists after the fixture one (set by a test before the app loads). */
     __moreProjects?: string[]
     __TAURI_INTERNALS__: { runCallback: (id: number, data: unknown) => void }
@@ -42,6 +46,29 @@ function stream(channel: ChannelArg, events: unknown[]) {
 /** The fixture project's files. */
 const LOGIN_TS =
   "import { hash } from './hash'\n\n/** Signs a user in. */\nexport async function login(name: string, pw: string) {\n  return hash(pw)\n}\n"
+/** The one review chunk of `src/login.ts` when it is changed: `pw` renamed `password`. */
+const LOGIN_HUNK = {
+  header: '@@ -4,3 +4,3 @@',
+  kept: false,
+  patch: 'LOGIN',
+  lines: [
+    {
+      kind: '-',
+      old: 4,
+      new: null,
+      text: 'export async function login(name: string, pw: string) {'
+    },
+    { kind: '-', old: 5, new: null, text: '  return hash(pw)' },
+    {
+      kind: '+',
+      old: null,
+      new: 4,
+      text: 'export async function login(name: string, password: string) {'
+    },
+    { kind: '+', old: null, new: 5, text: '  return hash(password)' },
+    { kind: ' ', old: 6, new: 6, text: '}' }
+  ]
+}
 const README = `# demo-app
 
 See [the notes](https://example.com/notes) and run \`bun install\`.
@@ -88,6 +115,7 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   profile_get: () => profile,
   // Alternating questions and answers, for tests of a long chat.
   sessions_messages: () =>
+    window.__history?.map((event, seq) => ({ seq, role: 'assistant', event, createdAt: seq })) ??
     Array.from({ length: window.__historyLength ?? 0 }, (_, seq) => ({
       seq,
       role: seq % 2 === 0 ? 'user' : 'assistant',
@@ -97,6 +125,24 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
           : { type: 'text_delta', text: `Answer ${seq}` },
       createdAt: seq
     })),
+  git_status: () =>
+    window.__loginChanged
+      ? {
+          branch: 'main',
+          upstream: null,
+          ahead: 0,
+          behind: 0,
+          hasCommits: true,
+          merging: null,
+          files: [{ path: 'src/login.ts', code: 'M', staged: false, unstaged: true }]
+        }
+      : null,
+  review_diff: (args) => ({
+    path: args.path,
+    binary: false,
+    untracked: false,
+    hunks: [LOGIN_HUNK]
+  }),
   sessions_send: (args) => {
     stream(args.onEvent as ChannelArg, reply)
     return null

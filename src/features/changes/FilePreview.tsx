@@ -13,9 +13,10 @@ import { ToggleGroup, ToggleGroupItem } from '../../components/ui/toggle-group'
 import { Tip } from '../../components/ui/tooltip'
 import * as api from '../../lib/api'
 import { cn } from '../../lib/utils'
-import type { FileDiff, GitTarget } from '../../lib/api'
+import type { GitTarget } from '../../lib/api'
 import { targetKey, useApp } from '../../stores/app'
-import { DiffBlock } from '../chat/CodeBlock'
+import { DiffView } from '../../components/diff'
+import { hunkPatch } from '../../components/diff/patch'
 import { useEditor } from '../sidebar/OpenInEditor'
 
 /** Monaco and its workers are big: they load with the first file shown. */
@@ -33,11 +34,6 @@ type Mode = 'rich' | 'source'
 
 /** What was read: a diff, the text, or null when the file can't be previewed. */
 type Body = { diff: string } | { text: string } | null
-
-/** A review diff's chunks as one unified diff, for `DiffBlock`. */
-function unified(d: FileDiff): string {
-  return d.hunks.flatMap((h) => [h.header, ...h.lines.map((l) => l.kind + l.text)]).join('\n')
-}
 
 /** Props: the folder, the file (a `/` path relative to it), and whether this is its Markdown preview tab. */
 type Props = { target: GitTarget; path: string; markdownPreview?: boolean }
@@ -62,7 +58,9 @@ export function FilePreview({ target, path, markdownPreview = false }: Props) {
   useEffect(() => {
     let live = true
     const read: Promise<Body> = changed
-      ? api.reviewDiff(target, path).then((d) => (d.binary ? null : { diff: unified(d) }))
+      ? api
+          .reviewDiff(target, path)
+          .then((d) => (d.binary ? null : { diff: d.hunks.map(hunkPatch).join('') }))
       : api.filesRead(target, path).then((text) => ({ text }))
     read.catch(() => null).then((b) => live && setBody(b))
     return () => {
@@ -134,7 +132,9 @@ export function FilePreview({ target, path, markdownPreview = false }: Props) {
           ) : body === null ? (
             <p className="px-1.5 text-[13px] text-muted-foreground">{t('changes.noPreview')}</p>
           ) : (
-            <DiffBlock path={path} unified={body.diff} />
+            <div className="overflow-hidden rounded-[9px] border border-input bg-code py-1">
+              <DiffView path={path} patch={body.diff} />
+            </div>
           )}
         </div>
       )}

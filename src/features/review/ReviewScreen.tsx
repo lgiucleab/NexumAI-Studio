@@ -5,7 +5,7 @@
  */
 import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
-import { useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Dialog,
@@ -17,15 +17,15 @@ import {
 import { CheckIcon, XIcon } from '../../components/icons'
 import { GitError, errorText } from '../changes/ChangesTab'
 import { ConflictView } from './ConflictView'
+import type { ReviewComment } from './prompt'
+import { DiffView, type DiffLineTarget } from '../../components/diff'
+import { hunkPatch } from '../../components/diff/patch'
 import type { DiffLine, Hunk } from '../../lib/api'
 import { cn } from '../../lib/cn'
 import { findSession, targetKey, useApp } from '../../stores/app'
 
 const BTN =
   'rounded-[7px] border border-input bg-default px-2.5 py-0.5 text-[13px] disabled:opacity-40'
-
-/** Line background and sign color per diff line kind. */
-const LINE: Record<string, string> = { '+': 'bg-green/10', '-': 'bg-red/10' }
 
 /** The whole screen; renders nothing when no review is open. */
 export function ReviewScreen() {
@@ -283,6 +283,31 @@ type ChunkProps = {
 function Chunk({ hunk, path, untracked, busy, onKeep, onUndo }: ChunkProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState<DiffLine | null>(null)
+  const all = useApp((s) => (s.review ? s.reviewComments[targetKey(s.review.target)] : undefined))
+  const remove = useApp((s) => s.removeComment)
+  const patch = useMemo(() => hunkPatch(hunk), [hunk])
+  // The line under a clicked number: removed lines count on the old side.
+  const onLine = useCallback(
+    ({ lineNumber, side }: DiffLineTarget) => {
+      const line = hunk.lines.find((l) =>
+        side === 'deletions'
+          ? l.kind === '-' && l.old === lineNumber
+          : l.kind !== '-' && l.new === lineNumber
+      )
+      if (line) {
+        setOpen(line)
+      }
+    },
+    [hunk]
+  )
+  // This chunk's comments (matched by line and code, as they were added) and the open box.
+  const annotations = useMemo(() => {
+    const notes = (all ?? []).flatMap((comment, index) => {
+      const line = hunk.lines.find((l) => lineNo(l) === comment.line && l.text === comment.code)
+      return comment.path === path && line ? [{ ...at(line), metadata: { comment, index } }] : []
+    })
+    return open ? [...notes, { ...at(open), metadata: { box: open } }] : notes
+  }, [all, hunk, path, open])
   return (
     <section
       className={cn(
@@ -311,15 +336,19 @@ function Chunk({ hunk, path, untracked, busy, onKeep, onUndo }: ChunkProps) {
           )}
         </div>
       </div>
-      <div className="font-mono text-[13px]">
-        {hunk.lines.map((l, i) => (
-          <div key={i}>
-            <Row line={l} onComment={() => setOpen(l)} />
-            <LineComments path={path} line={l} />
-            {open === l && <CommentBox path={path} line={l} onDone={() => setOpen(null)} />}
-          </div>
-        ))}
-      </div>
+      <DiffView<Note>
+        path={path}
+        patch={patch}
+        annotations={annotations}
+        onLineNumberClick={onLine}
+        renderAnnotation={({ metadata: n }) =>
+          'box' in n ? (
+            <CommentBox path={path} line={n.box} onDone={() => setOpen(null)} />
+          ) : (
+            <CommentNote comment={n.comment} onRemove={() => remove(n.index)} />
+          )
+        }
+      />
     </section>
   )
 }
@@ -327,45 +356,28 @@ function Chunk({ hunk, path, untracked, busy, onKeep, onUndo }: ChunkProps) {
 /** The number a comment points at: the new side, or the old one for a removed line. */
 const lineNo = (l: DiffLine) => l.new ?? l.old ?? 0
 
-/** One diff line; its number is the button that opens a comment. */
-function Row({ line, onComment }: { line: DiffLine; onComment: () => void }) {
+/** What sits under a line: a saved comment (with its index for Remove) or the open input. */
+type Note = { comment: ReviewComment; index: number } | { box: DiffLine }
+
+/** Where a line's notes go in the diff: removed lines on the old side, the rest on the new. */
+const at = (l: DiffLine) => ({
+  side: l.kind === '-' ? ('deletions' as const) : ('additions' as const),
+  lineNumber: lineNo(l)
+})
+
+/** A comment already added on a line, with Remove. */
+function CommentNote({ comment, onRemove }: { comment: ReviewComment; onRemove: () => void }) {
   const { t } = useTranslation()
   return (
-    <div className={cn('flex', LINE[line.kind])}>
-      <button
-        type="button"
-        aria-label={t('review.comment', { line: lineNo(line) })}
-        onClick={onComment}
-        className="w-12 shrink-0 pr-2 text-right text-faint hover:text-foreground"
-      >
-        {lineNo(line)}
-      </button>
-      <span className="w-4 shrink-0 text-faint">{line.kind}</span>
-      <span className="wrap-break-word whitespace-pre-wrap">{line.text}</span>
-    </div>
-  )
-}
-
-/** Comments already added on this line, each with Remove. */
-function LineComments({ path, line }: { path: string; line: DiffLine }) {
-  const { t } = useTranslation()
-  const all = useApp((s) => (s.review ? s.reviewComments[targetKey(s.review.target)] : undefined))
-  const remove = useApp((s) => s.removeComment)
-  return (all ?? []).map((c, i) =>
-    c.path === path && c.line === lineNo(line) && c.code === line.text ? (
-      <div
-        key={i}
-        className="mx-3 my-1 rounded-[7px] border border-border bg-default px-3 py-1.5 font-sans"
-      >
-        <div className="flex items-center text-[12px] text-faint">
-          {t('review.yourComment', { line: c.line })}
-          <button type="button" className="ml-auto" onClick={() => remove(i)}>
-            {t('review.remove')}
-          </button>
-        </div>
-        <div className="text-[13.5px]">{c.text}</div>
+    <div className="mx-3 my-1 rounded-[7px] border border-border bg-default px-3 py-1.5 font-sans">
+      <div className="flex items-center text-[12px] text-faint">
+        {t('review.yourComment', { line: comment.line })}
+        <button type="button" className="ml-auto" onClick={onRemove}>
+          {t('review.remove')}
+        </button>
       </div>
-    ) : null
+      <div className="text-[13.5px]">{comment.text}</div>
+    </div>
   )
 }
 

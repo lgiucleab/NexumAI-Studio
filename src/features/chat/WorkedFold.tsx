@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronIcon } from '../../components/icons'
 import { cn } from '../../lib/cn'
-import { DiffBlock } from './CodeBlock'
+import { DiffCard } from './CodeBlock'
 import { duration } from './format'
 import { ToolRow } from './ToolRow'
 import type { Item, ToolEntry } from './transcript'
@@ -66,7 +66,7 @@ export function WorkedFold({ item }: { item: Extract<Item, { kind: 'worked' }> }
           ))}
           {item.diffs.map((d) => (
             <div key={d.key} className="max-w-[78%]">
-              <DiffBlock path={d.path} unified={d.unified} />
+              <DiffCard path={d.path} unified={d.unified} />
             </div>
           ))}
         </div>

@@ -1,9 +1,11 @@
 /** Tests for the scrolling transcript. */
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import en from '../../i18n/en.json'
 import { expect, test, vi } from 'vitest'
 import type { AgentEvent } from '../../lib/api'
+import { ensurePierreHighlightsLoaded } from '../../lib/syntax/pierre-loader'
+import { servePierreWasm } from '../../test/pierre'
 import { ChatTranscript } from './ChatTranscript'
 import { buildTranscript } from './transcript'
 
@@ -137,6 +139,28 @@ test('fold is closed when the turn ended and opens on click', async () => {
   await userEvent.click(fold)
   expect(fold).toHaveAttribute('aria-expanded', 'true')
   expect(screen.getByText('a.rs')).toBeInTheDocument()
+})
+
+test("an edit's diff in the open fold is drawn by the diff view, with its counts", async () => {
+  servePierreWasm()
+  await ensurePierreHighlightsLoaded()
+  const items = buildTranscript(
+    (
+      [
+        { type: 'user_message', text: 'question' },
+        { type: 'diff', path: 'src/a.ts', unified: '@@ -1 +1 @@\n-let b = 2\n+let b = 3\n' },
+        { type: 'text_delta', text: 'answer' },
+        { type: 'turn_end', cost_usd: null, is_error: false, duration_ms: 1000 }
+      ] as AgentEvent[]
+    ).map((event, at) => ({ event, at }))
+  )
+  render(<ChatTranscript items={items} client="claude" onAnswer={() => {}} />)
+  await userEvent.click(screen.getByRole('button', { name: /Worked for/ }))
+  expect(screen.getByText('+1 −1')).toBeInTheDocument()
+  await waitFor(() => {
+    const root = document.querySelector('diffs-container')?.shadowRoot
+    expect(root?.querySelectorAll('[data-line]')).toHaveLength(2)
+  })
 })
 
 test('answer has no bubble, user message has one', () => {

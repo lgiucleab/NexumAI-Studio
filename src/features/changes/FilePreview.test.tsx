@@ -1,10 +1,12 @@
 /** Tests for the right panel's file preview: diff, text with line numbers, error. */
-import { fireEvent, render as rtlRender, screen } from '@testing-library/react'
+import { fireEvent, render as rtlRender, screen, waitFor } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import '../../i18n'
 import en from '../../i18n/en.json'
 import type { FileDiff } from '../../lib/api'
+import { ensurePierreHighlightsLoaded } from '../../lib/syntax/pierre-loader'
+import { servePierreWasm } from '../../test/pierre'
 
 let read: (path: string) => Promise<string> = async () => ''
 let diff: (path: string) => Promise<FileDiff> = async () => {
@@ -89,9 +91,19 @@ test('a changed file shows its diff', async () => {
       }
     ]
   })
+  servePierreWasm()
+  await ensurePierreHighlightsLoaded()
   render(<FilePreview target={target} path="src/changed.ts" />)
-  expect(await screen.findByText('+new line')).toBeInTheDocument()
-  expect(screen.getByText('-old line')).toBeInTheDocument()
+  // Drawn by @pierre/diffs, in its shadow root.
+  await waitFor(() => {
+    const root = document.querySelector('diffs-container')?.shadowRoot
+    expect(root?.querySelector('[data-line][data-line-type="change-addition"]')).toHaveTextContent(
+      'new line'
+    )
+    expect(root?.querySelector('[data-line][data-line-type="change-deletion"]')).toHaveTextContent(
+      'old line'
+    )
+  })
 })
 
 test("a file that can't be read says so and still offers the editor on that file", async () => {

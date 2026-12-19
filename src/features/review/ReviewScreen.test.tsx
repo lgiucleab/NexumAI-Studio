@@ -1,10 +1,12 @@
 /** Tests for the Review screen: files, chunks, keep/undo, comments. */
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, expect, test, vi } from 'vitest'
+import { beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import en from '../../i18n/en.json'
 import type { ConflictFile, FileDiff } from '../../lib/api'
+import { ensurePierreHighlightsLoaded } from '../../lib/syntax/pierre-loader'
 import { initialState, useApp } from '../../stores/app'
+import { servePierreWasm } from '../../test/pierre'
 import { ReviewScreen } from './ReviewScreen'
 
 const diff: FileDiff = {
@@ -38,6 +40,30 @@ const actions = {
   sendComments: vi.fn(async () => {})
 }
 
+beforeAll(async () => {
+  servePierreWasm()
+  await ensurePierreHighlightsLoaded()
+})
+
+/** The chunks' diffs (@pierre/diffs draws each in a shadow root), once their rows are drawn. */
+async function chunkDiffs() {
+  return waitFor(() => {
+    const roots = [...document.querySelectorAll('diffs-container')].map((d) => d.shadowRoot!)
+    expect(roots).toHaveLength(2)
+    roots.forEach((r) => expect(r.querySelector('[data-line]')).not.toBeNull())
+    return roots
+  })
+}
+
+/** Clicks line `n`'s number on one side of a drawn diff, as a pointer would. */
+function clickLineNumber(root: ShadowRoot, n: number, type: 'change-addition' | 'change-deletion') {
+  const cell = root.querySelector(`[data-column-number="${n}"][data-line-type="${type}"]`)!
+  for (const e of ['pointerdown', 'pointerup']) {
+    cell.dispatchEvent(new PointerEvent(e, { bubbles: true, composed: true, button: 0 }))
+  }
+  cell.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, button: 0 }))
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
   useApp.setState({
@@ -62,12 +88,13 @@ beforeEach(() => {
   })
 })
 
-test('lists the files, marks a fully kept one, and shows the chunks', () => {
+test('lists the files, marks a fully kept one, and shows the chunks', async () => {
   render(<ReviewScreen />)
+  const [, open] = await chunkDiffs()
+  expect(open!.textContent).toContain('new();')
   expect(
     within(screen.getByText('done.rs').closest('button')!).getByLabelText(en.review.kept)
   ).toBeInTheDocument()
-  expect(screen.getByText('new();')).toBeInTheDocument()
   expect(screen.getByText(en.review.kept)).toBeInTheDocument()
   expect(screen.getByText('1 chunk left')).toBeInTheDocument()
 })
@@ -87,9 +114,13 @@ test('Keep stages a chunk; Undo asks first, then reverts it', async () => {
 
 test('a line number opens a comment box that adds the comment with its code', async () => {
   render(<ReviewScreen />)
-  // Line 9 is both the removed and the added line; the added one comes second.
-  await userEvent.click(screen.getAllByRole('button', { name: 'Comment on line 9' })[1])
-  await userEvent.type(screen.getByPlaceholderText(en.review.commentPlaceholder), 'Rename it')
+  const [, open] = await chunkDiffs()
+  // Line 9 is both the removed and the added line: click the added one.
+  clickLineNumber(open!, 9, 'change-addition')
+  await userEvent.type(
+    await screen.findByPlaceholderText(en.review.commentPlaceholder),
+    'Rename it'
+  )
   await userEvent.click(screen.getByRole('button', { name: en.review.addComment }))
   expect(actions.addComment).toHaveBeenCalledWith({
     path: 'src/a.rs',
@@ -97,6 +128,21 @@ test('a line number opens a comment box that adds the comment with its code', as
     code: 'new();',
     text: 'Rename it'
   })
+})
+
+test('a comment shows under its line in the diff and can be removed', async () => {
+  const removeComment = vi.fn()
+  useApp.setState({
+    removeComment,
+    reviewComments: { 'p:p1': [{ path: 'src/a.rs', line: 9, code: 'old();', text: 'Why?' }] }
+  })
+  render(<ReviewScreen />)
+  await chunkDiffs()
+  // Slotted into the diff, under the removed line it is about.
+  const note = await screen.findByText('Why?')
+  expect(note.closest('[slot]')).not.toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: en.review.remove }))
+  expect(removeComment).toHaveBeenCalledWith(0)
 })
 
 test("a failed action shows git's error on the screen", () => {
