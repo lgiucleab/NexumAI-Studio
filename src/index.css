@@ -509,6 +509,19 @@ body {
   }
 }
 
+/* Respect the OS "reduce transparency" setting, as Orca does: no blur behind glass surfaces,
+   and the translucent ones (the PDF find bar) go solid. */
+@media (prefers-reduced-transparency: reduce) {
+  *,
+  *::before,
+  *::after {
+    backdrop-filter: none !important;
+  }
+  .bg-background\/95 {
+    background-color: var(--background) !important;
+  }
+}
+
 /* Width of Nexum's own window buttons (Windows and Linux, see WindowControls). */
 :root {
   --wc: 0px;

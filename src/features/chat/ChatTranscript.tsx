@@ -19,6 +19,7 @@ import { useSmoothText } from './smoothText'
 import { TurnFooter } from './TurnFooter'
 import type { Item } from './transcript'
 import { WorkedFold } from './WorkedFold'
+import { prefersReducedMotion } from '../../lib/lumesec/motion'
 
 /** How close to the bottom (px) still counts as "following". */
 const STICK_PX = 40
@@ -205,7 +206,7 @@ export function ChatTranscript({
     following.current = true
     gliding.current = Date.now() + GLIDE_MS
     if (el.scrollTo) {
-      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+      el.scrollTo({ top: el.scrollHeight, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
     } else {
       el.scrollTop = el.scrollHeight
     }
