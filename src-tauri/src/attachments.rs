@@ -19,6 +19,7 @@ pub const MAX_MD: u64 = 1024 * 1024;
 /// bytes they pasted (a screenshot has no file).
 #[derive(Debug, Clone, Deserialize)]
 #[serde(untagged)]
+#[serde(deny_unknown_fields)] // A command input: a wrong key fails instead of being dropped.
 pub enum AttachmentSource {
     Path { path: PathBuf },
     Bytes { name: String, bytes: Vec<u8> },

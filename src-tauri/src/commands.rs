@@ -1643,6 +1643,7 @@ pub fn ponytail_board(app: tauri::AppHandle) -> Result<(), ApiError> {
 
 /// One recorded edit of a reply, for `chat_undo`.
 #[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)] // A command input: a wrong key fails instead of being dropped.
 pub struct UndoDiff {
     path: String,
     unified: String,

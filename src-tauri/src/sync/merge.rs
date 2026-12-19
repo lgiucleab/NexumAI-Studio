@@ -33,6 +33,7 @@ pub enum MergeKind {
 
 /// A local record and the synced record it probably duplicates.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(deny_unknown_fields)] // A command input: a wrong key fails instead of being dropped.
 pub struct MergePair {
     pub kind: MergeKind,
     /// This device's record (removed by the merge).

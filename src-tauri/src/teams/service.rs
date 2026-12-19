@@ -19,6 +19,7 @@ pub const MAX_ROUNDS: u32 = 10;
 /// One agent the owner picked in New team.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[serde(deny_unknown_fields)] // A command input: a wrong key fails instead of being dropped.
 pub struct NewAgent {
     pub role: Role,
     pub account_id: Uuid,
@@ -29,6 +30,7 @@ pub struct NewAgent {
 /// What New team submits.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[serde(deny_unknown_fields)] // A command input: a wrong key fails instead of being dropped.
 pub struct NewTeam {
     pub project_id: Uuid,
     pub name: String,

@@ -147,6 +147,7 @@ fn write(dir: &Path, name: &str, bytes: &[u8]) -> Result<(), ProfileError> {
 /// The full name and alias the user typed; each wins over the sign-in name.
 #[derive(Debug, Default, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
+#[serde(deny_unknown_fields)] // A command input: a wrong key fails instead of being dropped.
 pub struct Names {
     pub full_name: Option<String>,
     pub alias: Option<String>,

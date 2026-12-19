@@ -87,6 +87,7 @@ pub struct Session {
 /// What the caller chooses when creating a session.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[serde(deny_unknown_fields)] // A command input: a wrong key fails instead of being dropped.
 pub struct NewSession {
     pub project_id: Uuid,
     pub account_id: Uuid,
@@ -250,6 +251,7 @@ pub fn delete(db: &Db, id: Uuid) -> Result<(), StorageError> {
 /// nullable ids, an explicit `null` clears them and an absent key keeps them.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[serde(deny_unknown_fields)] // A command input: a wrong key fails instead of being dropped.
 pub struct SessionPatch {
     pub title: Option<String>,
     pub pinned: Option<bool>,
@@ -694,6 +696,14 @@ mod tests {
         assert_eq!(get(&db, b.id).unwrap().unwrap().nest_parent_id, Some(a.id));
         update(&db, b.id, nest(None)).unwrap();
         assert_eq!(get(&db, b.id).unwrap().unwrap().nest_parent_id, None);
+    }
+
+    #[test]
+    fn command_inputs_refuse_unknown_fields() {
+        // A misspelt key from the UI fails loudly instead of being silently dropped.
+        assert!(serde_json::from_str::<SessionPatch>(r#"{"titel":"x"}"#).is_err());
+        let new = r#"{"projectId":"00000000-0000-0000-0000-000000000000","accountId":"00000000-0000-0000-0000-000000000000","client":"claude","title":"t","model":null,"extra":1}"#;
+        assert!(serde_json::from_str::<NewSession>(new).is_err());
     }
 
     #[test]

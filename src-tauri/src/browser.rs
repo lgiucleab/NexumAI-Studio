@@ -130,6 +130,7 @@ fn title_report(title: &str, tag: &LoadTag) -> TitleReport {
 /// Where the webview goes: the panel's content area in CSS pixels of the main
 /// window, which are Tauri's logical pixels (the scale factor is applied for us).
 #[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(deny_unknown_fields)] // A command input: a wrong key fails instead of being dropped.
 pub struct Rect {
     x: f64,
     y: f64,
