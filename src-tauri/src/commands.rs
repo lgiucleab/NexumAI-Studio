@@ -712,7 +712,13 @@ pub fn projects_add(state: State<'_, AppState>, path: PathBuf) -> Result<Project
             format!("not a folder: {}", path.display()),
         ));
     }
-    Ok(projects::add(&state.ready()?.db, &path)?)
+    let project = projects::add(&state.ready()?.db, &path)?;
+    crate::telemetry::track(crate::telemetry::Event::ProjectAdded {
+        method: crate::telemetry::AddMethod::Folder,
+        // The folder or one above it holds the repository (a project may be a subfolder).
+        is_git_repo: path.ancestors().any(|a| a.join(".git").exists()),
+    });
+    Ok(project)
 }
 
 /// A code editor installed on this machine, as the UI lists it.

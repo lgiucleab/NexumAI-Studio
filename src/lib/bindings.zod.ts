@@ -19,6 +19,8 @@ export const accountSchema = z.object({
     icon: z.string().nullable()
 });
 
+export const addMethodSchema = z.literal("folder");
+
 export const valueSchema: z.ZodSchema<Value> = z.lazy(() => z.union([z.boolean(), z.number(), z.string(), z.array(valueSchema), z.any()]).nullable());
 
 export const usageInfoSchema = z.object({
@@ -145,6 +147,8 @@ export const editorInfoSchema = z.object({
 
 export const entryStateSchema = z.union([z.literal("Active"), z.literal("Removed")]);
 
+export const errorClassSchema = z.union([z.literal("sign_in"), z.literal("limit"), z.literal("network"), z.literal("crash"), z.literal("other")]);
+
 export const hunkSchema = z.object({
     header: z.string(),
     lines: z.array(diffLineSchema),
@@ -195,6 +199,8 @@ export const kindsSchema = z.object({
     skill: z.boolean(),
     connector: z.boolean()
 });
+
+export const languageChoiceSchema = z.union([z.literal("system"), z.literal("en"), z.literal("zh"), z.literal("zh-Hant"), z.literal("ko"), z.literal("ja"), z.literal("es"), z.literal("fr"), z.literal("pt"), z.literal("ru"), z.literal("tr"), z.literal("de")]);
 
 export const layoutFieldsSchema = z.object({
     project_id: z.string(),
@@ -456,6 +462,8 @@ export const sessionSchema = z.object({
     nestParentId: z.string().nullable(),
     keepAwake: z.boolean()
 });
+
+export const themeChoiceSchema = z.union([z.literal("system"), z.literal("dark"), z.literal("light")]);
 
 export const sharedCopiedSchema = z.object({
     backedUp: z.number()
@@ -866,6 +874,8 @@ export const agentEventSchema = z.union([z.object({
         unified: z.never().optional()
     }))]);
 
+export const surfaceSchema = z.union([z.literal("chat"), z.literal("terminal")]);
+
 export const syncStatusSchema = z.object({
     configured: z.boolean(),
     deviceReady: z.boolean(),
@@ -897,6 +907,24 @@ export const taskSchema = z.object({
 export const teamAgentSchema = z.object({
     role: teamRoleSchema,
     sessionId: z.string()
+});
+
+export const settingChangeSchema = z.union([z.object({
+        setting: z.literal("theme"),
+        value: themeChoiceSchema
+    }), z.object({
+        setting: z.literal("language"),
+        value: languageChoiceSchema
+    }), z.object({
+        setting: z.literal("use_system_ssh"),
+        value: z.boolean()
+    })]);
+
+export const telemetryStatusSchema = z.object({
+    enabled: z.boolean(),
+    available: z.boolean(),
+    blockedBy: z.string().nullable(),
+    installId: z.string()
 });
 
 export const terminalActionSchema = z.union([z.object({
@@ -1075,6 +1103,48 @@ export const teamSchema = z.object({
     agents: z.array(teamAgentSchema),
     handovers: z.array(handOverSchema)
 });
+
+export const telemetryEventSchema = z.union([z.object({
+        event: z.literal("app_opened")
+    }), z.object({
+        event: z.literal("session_created"),
+        properties: z.object({
+            agent_kind: clientKindSchema
+        })
+    }), z.object({
+        event: z.literal("agent_started"),
+        properties: z.object({
+            agent_kind: clientKindSchema,
+            surface: surfaceSchema
+        })
+    }), z.object({
+        event: z.literal("message_sent"),
+        properties: z.object({
+            agent_kind: clientKindSchema
+        })
+    }), z.object({
+        event: z.literal("agent_error"),
+        properties: z.object({
+            agent_kind: clientKindSchema,
+            error_class: errorClassSchema
+        })
+    }), z.object({
+        event: z.literal("project_added"),
+        properties: z.object({
+            method: addMethodSchema,
+            is_git_repo: z.boolean()
+        })
+    }), z.object({
+        event: z.literal("pane_split"),
+        properties: z.object({
+            panes: z.number()
+        })
+    }), z.object({
+        event: z.literal("setting_changed"),
+        properties: settingChangeSchema
+    }), z.object({
+        event: z.literal("telemetry_opted_in")
+    })]);
 
 export const cacheSchema = z.object({
     fetchedAt: z.string(),

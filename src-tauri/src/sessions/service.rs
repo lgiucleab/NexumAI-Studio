@@ -10,7 +10,7 @@ use crate::events::{AgentEvent, PermissionDecision};
 use crate::git::{self, worktree};
 use crate::storage::{Db, StorageError};
 use crate::tasks::{NewTask, Stopped, TaskKind, Tasks};
-use crate::{accounts, projects, sessions, usage};
+use crate::{accounts, projects, sessions, telemetry, usage};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -276,7 +276,9 @@ impl SessionService {
             new.permission_mode = new.permission_mode.or(Some(SIDE_MODE.into()));
         }
         if !new.use_worktree {
-            return Ok(sessions::create(&self.db, new)?);
+            let session = sessions::create(&self.db, new)?;
+            created(&session);
+            return Ok(session);
         }
         let repo = projects::get(&self.db, new.project_id)?
             .and_then(|p| p.path)
@@ -310,7 +312,10 @@ impl SessionService {
         });
         new.branch = Some(branch.clone());
         match sessions::create(&self.db, new) {
-            Ok(session) => Ok(session),
+            Ok(session) => {
+                created(&session);
+                Ok(session)
+            }
             Err(e) => {
                 let _ = worktree::remove(&repo, &path, &branch).await;
                 Err(e.into())
@@ -593,6 +598,9 @@ impl SessionService {
         };
         messages::append(&self.db, session_id, "user", &user)?;
         live.emit(&user);
+        telemetry::track(telemetry::Event::MessageSent {
+            agent_kind: session.client,
+        });
         sessions::set_status(&self.db, session_id, SessionStatus::Running)?;
         if let Some(p) = process.as_mut() {
             live.turns.fetch_add(1, Ordering::SeqCst);
@@ -608,9 +616,17 @@ impl SessionService {
             Err(e) => {
                 live.turns.store(0, Ordering::SeqCst);
                 sessions::set_status(&self.db, session_id, SessionStatus::Error)?;
+                telemetry::track(telemetry::Event::AgentError {
+                    agent_kind: session.client,
+                    error_class: telemetry::ErrorClass::of(&e.to_string()),
+                });
                 return Err(e);
             }
         };
+        telemetry::track(telemetry::Event::AgentStarted {
+            agent_kind: session.client,
+            surface: telemetry::Surface::Chat,
+        });
         *process = Some(proc_);
         let pump = Pump {
             db: self.db.clone(),
@@ -800,6 +816,10 @@ impl SessionService {
             self.close_cli(session_id, Some(token)).await?;
             return Err(e);
         }
+        telemetry::track(telemetry::Event::AgentStarted {
+            agent_kind: session.client,
+            surface: telemetry::Surface::Terminal,
+        });
         Ok(CliLaunch { spec, cwd, token })
     }
 
@@ -1045,6 +1065,13 @@ impl Pump {
         let store = |e: &AgentEvent, role: &str| {
             let _ = messages::append(&self.db, id, role, e);
         };
+        if let AgentEvent::Error { message } = &e {
+            // Only the category leaves the computer, never the message.
+            telemetry::track(telemetry::Event::AgentError {
+                agent_kind: self.session.client,
+                error_class: telemetry::ErrorClass::of(message),
+            });
+        }
         match &e {
             AgentEvent::SessionStarted { cli_session_id, .. } => {
                 let _ = sessions::set_cli_session_id(&self.db, id, Some(cli_session_id));
@@ -1106,6 +1133,12 @@ impl Pump {
                 // Checked under the lock: a newer process may have started meanwhile.
                 if self.current() {
                     let crashed = self.live.turns.swap(0, Ordering::SeqCst) > 0;
+                    if crashed {
+                        telemetry::track(telemetry::Event::AgentError {
+                            agent_kind: self.session.client,
+                            error_class: telemetry::ErrorClass::Crash,
+                        });
+                    }
                     let status = if crashed {
                         SessionStatus::Error
                     } else {
@@ -1131,4 +1164,11 @@ impl Pump {
         self.emit(&e);
         true
     }
+}
+
+/// Records a new session for usage data (only which CLI it uses).
+fn created(session: &Session) {
+    telemetry::track(telemetry::Event::SessionCreated {
+        agent_kind: session.client,
+    });
 }

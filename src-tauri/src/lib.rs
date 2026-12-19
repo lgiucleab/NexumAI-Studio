@@ -30,6 +30,7 @@ pub mod storage;
 pub mod sync;
 pub mod tasks;
 pub mod teams;
+pub mod telemetry;
 pub mod undo;
 pub mod usage;
 
@@ -64,6 +65,7 @@ pub fn run() {
         .setup(|app| {
             use tauri::{Emitter, Manager};
             let data_dir = app.path().app_data_dir()?;
+            telemetry::start(&data_dir);
             app.manage(commands::AppState::open(data_dir));
             if let Ok(r) = &app.state::<commands::AppState>().0 {
                 let handle = app.handle().clone();
@@ -80,6 +82,10 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app_status,
+            telemetry::commands::telemetry_status,
+            telemetry::commands::telemetry_set,
+            telemetry::commands::telemetry_reset_id,
+            telemetry::commands::telemetry_track,
             market_commands::market_items,
             market_commands::market_details,
             market_commands::market_marketplaces,

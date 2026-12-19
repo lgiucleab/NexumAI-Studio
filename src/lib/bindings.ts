@@ -44,6 +44,9 @@ export type Account = {
 	icon: string | null,
 };
 
+/**  How a project was added. */
+export type AddMethod = "folder";
+
 /**
  *  One thing that happened in an agent session, in CLI-independent form.
  *  Serialized with a `type` tag (e.g. `{"type":"text_delta","text":"hi"}`)
@@ -303,6 +306,9 @@ export type EntryState =
 /**  The device leaves the list; nothing it signs afterwards is accepted. */
 "Removed";
 
+/**  What kind of error an agent hit; never its message. */
+export type ErrorClass = "sign_in" | "limit" | "network" | "crash" | "other";
+
 /**  One file's changes, kept chunks first. `binary` files have no chunks. */
 export type FileDiff = {
 	path: string,
@@ -424,6 +430,9 @@ export type Kinds = {
 	skill: boolean,
 	connector: boolean,
 };
+
+/**  The interface language choices. */
+export type LanguageChoice = "system" | "en" | "zh" | "zh-Hant" | "ko" | "ja" | "es" | "fr" | "pt" | "ru" | "tr" | "de";
 
 /**  Layout body; the panes are the frontend's JSON. */
 export type LayoutFields = {
@@ -844,6 +853,9 @@ export type Session = {
 	keepAwake: boolean,
 };
 
+/**  A setting and its new value, for settings with fixed choices only. */
+export type SettingChange = { setting: "theme"; value: ThemeChoice } | { setting: "language"; value: LanguageChoice } | { setting: "use_system_ssh"; value: boolean };
+
 /**  How a copy went: how many replaced items were backed up. */
 export type SharedCopied = {
 	backedUp: number,
@@ -913,6 +925,9 @@ export type StoredMessage = {
 	event: AgentEvent,
 	createdAt: number,
 };
+
+/**  Where an agent runs. */
+export type Surface = "chat" | "terminal";
 
 /**  What the sync settings show. */
 export type SyncStatus = {
@@ -994,6 +1009,37 @@ export type TeamAgent = {
 /**  A role in the built-in template. */
 export type TeamRole = "planner" | "builder" | "reviewer";
 
+/**  One thing that happened, with only enum, number or yes/no details. */
+export type TelemetryEvent = { event: "app_opened" } | { event: "session_created"; properties: {
+	agent_kind: ClientKind,
+} } | { event: "agent_started"; properties: {
+	agent_kind: ClientKind,
+	surface: Surface,
+} } | { event: "message_sent"; properties: {
+	agent_kind: ClientKind,
+} } | { event: "agent_error"; properties: {
+	agent_kind: ClientKind,
+	error_class: ErrorClass,
+} } | { event: "project_added"; properties: {
+	method: AddMethod,
+	is_git_repo: boolean,
+} } | 
+/**  How many panes are open after the split (2 to 4). */
+{ event: "pane_split"; properties: {
+	panes: number,
+} } | { event: "setting_changed"; properties: SettingChange } | { event: "telemetry_opted_in" };
+
+/**  What the Privacy settings show. */
+export type TelemetryStatus = {
+	/**  The user's choice. */
+	enabled: boolean,
+	/**  Whether this build and this computer can send at all. */
+	available: boolean,
+	/**  The environment variable that turned it off on this computer, if one did. */
+	blockedBy: string | null,
+	installId: string,
+};
+
 /**  A run in the built-in terminal, for what needs the user's own input. */
 export type TerminalAction = 
 /**  A Gemini install, where Gemini asks its own questions. */
@@ -1006,6 +1052,9 @@ export type TerminalAction =
 { kind: "addKnownConnector"; id: string } | 
 /**  `opencode auth login` for one of the built-in AI providers. */
 { kind: "providerLogin"; id: string };
+
+/**  The theme choices. */
+export type ThemeChoice = "system" | "dark" | "light";
 
 /**
  *  One signed, appended change to the trust list. The recovery entry is an
