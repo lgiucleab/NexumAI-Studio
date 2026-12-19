@@ -12,6 +12,7 @@ import remarkFrontmatter from 'remark-frontmatter'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import type { PluggableList } from 'unified'
+import { rehypePierreHighlight } from '../syntax/code-highlight'
 import { remarkChatMath, remarkSingleDollarMath } from './chat-math'
 import { MARKDOWN_MATH_KATEX_SETTINGS } from './math-rules'
 
@@ -83,10 +84,11 @@ export const PREVIEW_REMARK_PLUGINS: PluggableList = [
   remarkSingleDollarMath
 ]
 
-/** Preview: raw HTML, sanitized before heading ids and math are added. */
+/** Preview: raw HTML, sanitized before heading ids, code colours and math are added. */
 export const PREVIEW_REHYPE_PLUGINS: PluggableList = [
   rehypeRaw,
   [rehypeSanitize, previewSanitizeSchema],
   rehypeSlug,
+  rehypePierreHighlight,
   [rehypeKatex, MARKDOWN_MATH_KATEX_SETTINGS]
 ]

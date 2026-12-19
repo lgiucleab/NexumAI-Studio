@@ -6,7 +6,6 @@
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
 import type { AnyExtension } from '@tiptap/core'
-import CodeBlock from '@tiptap/extension-code-block'
 import { Details, DetailsContent, DetailsSummary } from '@tiptap/extension-details'
 import Image from '@tiptap/extension-image'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
@@ -14,6 +13,7 @@ import { BlockMath, InlineMath } from '@tiptap/extension-mathematics'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import { Markdown } from '@tiptap/markdown'
 import StarterKit from '@tiptap/starter-kit'
+import { RichMarkdownCodeBlockLowlight } from './code-block'
 
 /** Gives an image's displayable URL (a blob: URL), or null to show its alt text. */
 export type ImageLoader = (src: string) => Promise<string | null>
@@ -29,32 +29,7 @@ export function markdownExtensions({ loadImage }: { loadImage: ImageLoader }): A
       link: { openOnClick: false, autolink: false },
       codeBlock: false
     }),
-    CodeBlock.extend({
-      /** A <pre><code> coloured by Monaco once its tokenizer has loaded; plain text until then. */
-      addNodeView() {
-        return ({ node }) => {
-          const pre = document.createElement('pre')
-          const code = document.createElement('code')
-          code.textContent = node.textContent
-          pre.append(code)
-          const lang = String(node.attrs.language ?? '')
-          if (lang) {
-            pre.dataset.language = lang
-            void import('../../../lib/editor/monaco')
-              .then(({ colorizeCode }) => colorizeCode(node.textContent, lang))
-              .then((html) => {
-                // Monaco escapes the text; the HTML is only its spans.
-                if (html) {
-                  code.innerHTML = html
-                }
-              })
-              .catch(() => {})
-          }
-          // Read-only: the colouring is the only change, and ProseMirror must leave it alone.
-          return { dom: pre, ignoreMutation: () => true }
-        }
-      }
-    }),
+    RichMarkdownCodeBlockLowlight,
     TaskList,
     TaskItem.configure({ nested: true }),
     Table,

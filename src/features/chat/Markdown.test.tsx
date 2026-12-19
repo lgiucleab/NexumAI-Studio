@@ -1,6 +1,8 @@
 /** Tests for chat replies as Markdown: Orca's sanitizing, safe HTML and math. */
 import { render } from '@testing-library/react'
-import { expect, test } from 'vitest'
+import { beforeAll, expect, test } from 'vitest'
+import { ensurePierreHighlightsLoaded } from '../../lib/syntax/pierre-loader'
+import { servePierreWasm } from '../../test/pierre'
 import { TooltipProvider } from '../../components/ui/tooltip'
 import { Markdown } from './Markdown'
 
@@ -11,6 +13,9 @@ const reply = (text: string) =>
       <Markdown text={text} />
     </TooltipProvider>
   ).container
+
+// Every parse may start the highlighter's WASM load; it must find the file.
+beforeAll(servePierreWasm)
 
 test('HTML that could run code is removed from agent text', () => {
   const c = reply(
@@ -35,4 +40,11 @@ test('math renders with KaTeX, and dollar amounts stay text', () => {
   expect(c.querySelectorAll('.katex')).toHaveLength(2)
   expect(c.querySelector('.katex-display')).not.toBeNull()
   expect(c).toHaveTextContent('costs $5 and $10.')
+})
+
+test('fenced code is coloured by the shared highlighter', async () => {
+  await ensurePierreHighlightsLoaded()
+  const c = reply('```ts\nconst a = "x"\n```')
+  expect(c.querySelectorAll('pre .code-hl').length).toBeGreaterThan(1)
+  expect(c.querySelector('pre')).toHaveTextContent('const a = "x"')
 })

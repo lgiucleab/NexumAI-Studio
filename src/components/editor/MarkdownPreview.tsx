@@ -6,11 +6,23 @@
  */
 import 'katex/dist/katex.min.css'
 import { ListTreeIcon, XIcon } from 'lucide-react'
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import type { GitTarget } from '../../lib/api'
 import { PREVIEW_REHYPE_PLUGINS, PREVIEW_REMARK_PLUGINS } from '../../lib/markdown/plugins'
+import {
+  isPierreHighlightsReady,
+  subscribePierreHighlightsReady
+} from '../../lib/syntax/pierre-loader'
 import { loadProjectImage } from './markdown/images'
 import { onLinkClick } from './markdown/links'
 import './markdown/markdown-preview.css'
@@ -31,6 +43,8 @@ type Heading = { id: string; text: string; level: number }
 /** The preview, with the Contents panel at its left when `contents` is on. */
 export default function MarkdownPreview({ target, path, value, contents, onCloseContents }: Props) {
   const body = useRef<HTMLDivElement>(null)
+  // Code is drawn plain until the highlighter's WASM loads; then the document is drawn again.
+  const highlighted = useSyncExternalStore(subscribePierreHighlightsReady, isPierreHighlightsReady)
   const [headings, setHeadings] = useState<Heading[]>([])
   // Images resolve against this file; `target` is the same project while the tab is open.
   // oxlint-disable-next-line react-hooks/exhaustive-deps
@@ -62,20 +76,21 @@ export default function MarkdownPreview({ target, path, value, contents, onClose
       {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the links inside are the focusable elements; this only routes their clicks */}
       <div className="markdown-preview" onClick={onLinkClick}>
         <div ref={body} className="markdown-body">
-          <Document value={value} components={components} />
+          <Document value={value} components={components} highlighted={highlighted} />
         </div>
       </div>
     </div>
   )
 }
 
-/** The document itself, parsed again only when its text changes. */
+/** The document itself, parsed again only when its text changes or code colours become ready. */
 const Document = memo(function Document({
   value,
   components
 }: {
   value: string
   components: Components
+  highlighted: boolean
 }) {
   return (
     <ReactMarkdown

@@ -98,8 +98,8 @@ test('a Markdown file opens formatted: math, coloured code, project images, link
   await expect(doc.locator('ul[data-type="taskList"] li')).toHaveCount(2)
   // KaTeX drew the formula.
   await expect(doc.locator('.katex')).toBeVisible()
-  // Monaco's tokenizer coloured the code block.
-  await expect(doc.locator('pre code span[class*="mtk"]').first()).toBeAttached()
+  // The shared highlighter coloured the code block.
+  await expect(doc.locator('pre .code-hl').first()).toBeAttached()
   // The project image came through the backend as a blob; the remote one wasn't fetched.
   await expect(doc.locator('img[alt="logo"]')).toHaveAttribute('src', /^blob:/)
   expect(
@@ -135,6 +135,7 @@ test('a Markdown file opens formatted: math, coloured code, project images, link
     )
     .toBe(true)
   await expect(preview.locator('.katex')).toBeVisible()
+  await expect(preview.locator('pre .code-hl').first()).toBeAttached()
   await expect(preview.locator('table')).toContainText('Runs the app')
   await expect(preview.locator('img[alt="logo"]')).toHaveAttribute('src', /^blob:/)
   await expect(preview.locator('img[alt="remote"]')).toHaveCount(0)

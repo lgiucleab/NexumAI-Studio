@@ -4,12 +4,51 @@
  * links show their address on hover but do not open (no opener plugin yet).
  */
 import 'katex/dist/katex.min.css'
-import { memo } from 'react'
+import { memo, useSyncExternalStore, type CSSProperties } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import { Tip } from '../../components/ui/tooltip'
 import { CHAT_REMARK_PLUGINS, chatRehypePlugins } from '../../lib/markdown/plugins'
+import { highlightCodeSpans } from '../../lib/syntax/code-highlight'
+import {
+  isPierreHighlightsReady,
+  subscribePierreHighlightsReady
+} from '../../lib/syntax/pierre-loader'
 import { CodeBlock } from './CodeBlock'
 import { rehypeWords } from './smoothText'
+
+/** Fenced code coloured by the shared highlighter; plain until its WASM has loaded. */
+function HighlightedCode({ language, text }: { language: string; text: string }) {
+  // Subscribing redraws the block when the highlighter becomes ready.
+  useSyncExternalStore(subscribePierreHighlightsReady, isPierreHighlightsReady)
+  const spans = highlightCodeSpans(language, text)
+  if (!spans) {
+    return text
+  }
+  return spans.map((span, i) =>
+    span.style ? (
+      <span key={i} className="code-hl" style={styleOf(span.style)}>
+        {span.text}
+      </span>
+    ) : (
+      span.text
+    )
+  )
+}
+
+/** A span's `--hl-light:…;--hl-dark:…;font-style:…` string as a React style object. */
+function styleOf(css: string): CSSProperties {
+  return Object.fromEntries(
+    css.split(';').map((part) => {
+      const at = part.indexOf(':')
+      const name = part.slice(0, at)
+      // Custom properties keep their name; others become camelCase (font-style → fontStyle).
+      const key = name.startsWith('--')
+        ? name
+        : name.replace(/-(\w)/g, (_, c: string) => c.toUpperCase())
+      return [key, part.slice(at + 1)]
+    })
+  )
+}
 
 /** Element overrides: Nexum's code blocks, inert links, compact spacing. */
 const components: Components = {
@@ -20,7 +59,7 @@ const components: Components = {
     const language = code?.className?.replace('language-', '') ?? ''
     return (
       <CodeBlock label={language} copyText={text}>
-        {text}
+        <HighlightedCode language={language} text={text} />
       </CodeBlock>
     )
   },

@@ -51,3 +51,22 @@ test('the Contents panel lists the headings and scrolls to the one clicked', () 
   expect(scroll).toHaveBeenCalled()
   expect(within(panel).getByRole('button', { name: 'demo-app' })).toBeInTheDocument()
 })
+
+test('fenced code is coloured once the highlighter has loaded', async () => {
+  const { servePierreWasm } = await import('../../test/pierre')
+  const { ensurePierreHighlightsLoaded } = await import('../../lib/syntax/pierre-loader')
+  servePierreWasm()
+  const { container } = render(
+    <MarkdownPreview
+      target={{ projectId: 'p1' }}
+      path="README.md"
+      value={'```ts\nconst a = 1\n```'}
+      contents={false}
+      onCloseContents={() => {}}
+    />
+  )
+  await ensurePierreHighlightsLoaded()
+  await vi.waitFor(() =>
+    expect(container.querySelectorAll('pre .code-hl').length).toBeGreaterThan(1)
+  )
+})
