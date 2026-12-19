@@ -16,6 +16,7 @@ import { cn } from '../../lib/utils'
 import type { GitTarget } from '../../lib/api'
 import { targetKey, useApp } from '../../stores/app'
 import { DiffView } from '../../components/diff'
+import { isMermaidFile, MermaidFile } from '../../components/diagrams'
 import { hunkPatch } from '../../components/diff/patch'
 import { useEditor } from '../sidebar/OpenInEditor'
 
@@ -118,6 +119,8 @@ export function FilePreview({ target, path, markdownPreview = false }: Props) {
                 contents={contents}
                 onCloseContents={() => setContents(false)}
               />
+            ) : isMermaidFile(path) ? (
+              <MermaidFile content={body.text} />
             ) : markdown && mode === 'rich' ? (
               <MarkdownView target={target} path={path} value={body.text} />
             ) : (

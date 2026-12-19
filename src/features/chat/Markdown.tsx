@@ -4,8 +4,9 @@
  * links show their address on hover but do not open (no opener plugin yet).
  */
 import 'katex/dist/katex.min.css'
-import { memo, useSyncExternalStore, type CSSProperties } from 'react'
+import { memo, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
+import { MermaidDiagram } from '../../components/diagrams'
 import { Tip } from '../../components/ui/tooltip'
 import { CHAT_REMARK_PLUGINS, chatRehypePlugins } from '../../lib/markdown/plugins'
 import { highlightCodeSpans } from '../../lib/syntax/code-highlight'
@@ -51,18 +52,21 @@ function styleOf(css: string): CSSProperties {
 }
 
 /** Element overrides: Nexum's code blocks, inert links, compact spacing. */
+/** A fenced code block, coloured, with its language label and Copy. */
+function CodePre({ children }: { children?: ReactNode }) {
+  // react-markdown wraps fenced code as <pre><code class="language-x">.
+  const code = (children as { props?: { className?: string; children?: unknown } })?.props
+  const text = String(code?.children ?? '').replace(/\n$/, '')
+  const language = code?.className?.replace('language-', '') ?? ''
+  return (
+    <CodeBlock label={language} copyText={text}>
+      <HighlightedCode language={language} text={text} />
+    </CodeBlock>
+  )
+}
+
 const components: Components = {
-  pre({ children }) {
-    // react-markdown wraps fenced code as <pre><code class="language-x">.
-    const code = (children as { props?: { className?: string; children?: unknown } })?.props
-    const text = String(code?.children ?? '').replace(/\n$/, '')
-    const language = code?.className?.replace('language-', '') ?? ''
-    return (
-      <CodeBlock label={language} copyText={text}>
-        <HighlightedCode language={language} text={text} />
-      </CodeBlock>
-    )
-  },
+  pre: CodePre,
   code({ children }) {
     return (
       <code className="rounded-[5px] bg-code px-1 py-px font-mono text-[14px]">{children}</code>
@@ -87,6 +91,19 @@ const components: Components = {
   )
 }
 
+/** A finished reply also draws ```mermaid blocks as diagrams; while it streams they stay code. */
+const doneComponents: Components = {
+  ...components,
+  pre({ children }) {
+    const code = (children as { props?: { className?: string; children?: unknown } })?.props
+    if (code?.className !== 'language-mermaid') {
+      return <CodePre>{children}</CodePre>
+    }
+    const text = String(code.children ?? '').replace(/\n$/, '')
+    return <MermaidDiagram content={text} expandable fallback={<CodePre>{children}</CodePre>} />
+  }
+}
+
 const REHYPE = chatRehypePlugins()
 const LIVE_REHYPE = chatRehypePlugins([rehypeWords])
 
@@ -102,7 +119,7 @@ export const Markdown = memo(function Markdown({ text, live }: { text: string; l
       <ReactMarkdown
         remarkPlugins={CHAT_REMARK_PLUGINS}
         rehypePlugins={live ? LIVE_REHYPE : REHYPE}
-        components={components}
+        components={live ? components : doneComponents}
       >
         {text}
       </ReactMarkdown>

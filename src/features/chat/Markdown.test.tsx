@@ -1,5 +1,5 @@
 /** Tests for chat replies as Markdown: Orca's sanitizing, safe HTML and math. */
-import { render } from '@testing-library/react'
+import { render, waitFor } from '@testing-library/react'
 import { beforeAll, expect, test } from 'vitest'
 import { ensurePierreHighlightsLoaded } from '../../lib/syntax/pierre-loader'
 import { servePierreWasm } from '../../test/pierre'
@@ -47,4 +47,22 @@ test('fenced code is coloured by the shared highlighter', async () => {
   const c = reply('```ts\nconst a = "x"\n```')
   expect(c.querySelectorAll('pre .code-hl').length).toBeGreaterThan(1)
   expect(c.querySelector('pre')).toHaveTextContent('const a = "x"')
+})
+
+test('a mermaid block is drawn as a diagram once the reply is done, and stays code while it streams', async () => {
+  const md = '```mermaid\nflowchart LR\n  A[Start] --> B[End]\n```'
+  const live = render(
+    <TooltipProvider>
+      <Markdown text={md} live />
+    </TooltipProvider>
+  )
+  expect(live.container.querySelector('svg.pele')).toBeNull()
+  expect(live.container.querySelector('pre')).toHaveTextContent('A[Start]')
+  live.unmount()
+  const done = render(
+    <TooltipProvider>
+      <Markdown text={md} />
+    </TooltipProvider>
+  )
+  await waitFor(() => expect(done.container.querySelector('svg.pele')).not.toBeNull())
 })

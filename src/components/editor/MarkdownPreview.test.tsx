@@ -70,3 +70,16 @@ test('fenced code is coloured once the highlighter has loaded', async () => {
     expect(container.querySelectorAll('pre .code-hl').length).toBeGreaterThan(1)
   )
 })
+
+test('a mermaid block is drawn as a diagram', async () => {
+  const { container } = render(
+    <MarkdownPreview
+      target={{ projectId: 'p1' }}
+      path="README.md"
+      value={'```mermaid\nflowchart LR\n  A[Start] --> B[End]\n```'}
+      contents={false}
+      onCloseContents={() => {}}
+    />
+  )
+  await vi.waitFor(() => expect(container.querySelector('.mermaid-block svg.pele')).not.toBeNull())
+})

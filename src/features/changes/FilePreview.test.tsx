@@ -151,3 +151,11 @@ test('other files have no Source/Preview toggle', async () => {
     screen.queryByRole('button', { name: en.changes.openMarkdownPreview })
   ).not.toBeInTheDocument()
 })
+
+test('a .mmd file opens as its diagram', async () => {
+  read = async () => 'flowchart LR\n  A[Start] --> B[End]'
+  const { container } = render(<FilePreview target={target} path="docs/flow.mmd" />)
+  await waitFor(() => expect(container.querySelector('.mermaid-block svg.pele')).not.toBeNull())
+  expect(screen.queryByTestId('code-editor')).toBeNull()
+})
+

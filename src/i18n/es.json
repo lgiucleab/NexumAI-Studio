@@ -1380,5 +1380,15 @@
     "end": "Soltaste {{name}} en la posición {{position}} de {{count}}.",
     "cancel": "Cancelado. {{name}} volvió a su lugar.",
     "sortable": "reordenable"
+  },
+  "diagrams": {
+    "error": "Error en el diagrama:",
+    "invalid": "Sintaxis de Mermaid no válida",
+    "expand": "Ampliar diagrama",
+    "title": "Diagrama",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar",
+    "fit": "Ajustar a la ventana",
+    "zoom": "{{pct}} %"
   }
 }

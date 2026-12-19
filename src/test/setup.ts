@@ -4,7 +4,7 @@
  */
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
-import { afterEach } from 'vitest'
+import { afterEach, vi } from 'vitest'
 import { toast } from 'sonner'
 import i18n from '../i18n'
 
@@ -78,3 +78,7 @@ Animation.prototype.cancel = function (this: Animation) {
   this.finished.catch(() => {})
   cancel.call(this)
 }
+
+// happy-dom's parser drops an <svg> root inside DOMPurify (Chromium keeps it), so diagrams would lose
+// their <svg>. Pass markup through here; the e2e tests run the real sanitizer in Chromium.
+vi.mock('dompurify', () => ({ default: { sanitize: (markup: string) => markup } }))

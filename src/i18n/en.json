@@ -1380,5 +1380,15 @@
     "end": "Dropped {{name}} at position {{position}} of {{count}}.",
     "cancel": "Cancelled. {{name}} went back to its place.",
     "sortable": "reorderable"
+  },
+  "diagrams": {
+    "error": "Diagram error:",
+    "invalid": "Invalid Mermaid syntax",
+    "expand": "Expand diagram",
+    "title": "Diagram",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fit": "Fit to window",
+    "zoom": "{{pct}}%"
   }
 }

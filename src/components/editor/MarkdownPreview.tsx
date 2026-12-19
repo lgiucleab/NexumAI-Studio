@@ -18,6 +18,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import type { GitTarget } from '../../lib/api'
+import { MermaidDiagram } from '../diagrams'
 import { PREVIEW_REHYPE_PLUGINS, PREVIEW_REMARK_PLUGINS } from '../../lib/markdown/plugins'
 import {
   isPierreHighlightsReady,
@@ -103,9 +104,23 @@ const Document = memo(function Document({
   )
 })
 
-/** react-markdown's `img`: the file's project images, never a remote fetch. */
+/** react-markdown's `img` (the file's project images, never a remote fetch) and `pre` (diagrams). */
 function imageComponents(target: GitTarget, path: string): Components {
   return {
+    // ```mermaid fences reach here unhighlighted (rehypePierreHighlight skips them).
+    pre: ({ children, node: _node, ...rest }) => {
+      const code = (children as { props?: { className?: string; children?: unknown } })?.props
+      const fallback = <pre {...rest}>{children}</pre>
+      return code?.className === 'language-mermaid' ? (
+        <MermaidDiagram
+          content={String(code.children ?? '').replace(/\n$/, '')}
+          expandable
+          fallback={fallback}
+        />
+      ) : (
+        fallback
+      )
+    },
     img: ({ src, alt, title }) => (
       <ProjectImage target={target} path={path} src={String(src ?? '')} alt={alt} title={title} />
     )

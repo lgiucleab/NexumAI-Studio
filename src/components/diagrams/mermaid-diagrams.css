@@ -1,0 +1,40 @@
+/*
+ * Mermaid diagram styles: pele's colour variables mapped to Nexum's theme tokens, so a theme switch
+ * recolours a diagram without redrawing it.
+ * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
+ */
+.mermaid-block svg {
+  max-width: 100%;
+  height: auto;
+}
+.pele {
+  --pele-bg: var(--background);
+  --pele-fg: var(--foreground);
+  --pele-muted: var(--muted);
+  --pele-line: var(--muted);
+  --pele-surface: var(--background-secondary);
+  --pele-surface-alt: var(--default);
+  --pele-border: color-mix(in srgb, var(--foreground) 28%, transparent);
+  --pele-accent: var(--accent);
+  --pele-critical: var(--red);
+}
+.mermaid-error {
+  color: var(--warning);
+  font-size: 0.85em;
+  margin-bottom: 0.5em;
+}
+/* A whole .mmd file: centred with room from the panel edges. */
+.mermaid-viewer-canvas {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 100%;
+  padding: 32px 24px;
+}
+.mermaid-viewer-canvas .mermaid-block {
+  width: 100%;
+}
+.mermaid-viewer-canvas .mermaid-block svg {
+  width: 100%;
+  height: auto;
+}
