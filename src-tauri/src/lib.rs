@@ -25,6 +25,7 @@ pub mod queue;
 pub mod relay;
 pub mod sealed;
 pub mod sessions;
+pub mod ssh;
 pub mod storage;
 pub mod sync;
 pub mod tasks;
