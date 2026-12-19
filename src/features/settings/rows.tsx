@@ -20,9 +20,9 @@ export function SettingRow(p: {
   return (
     <div className={cn('flex flex-wrap items-center gap-x-6 gap-y-2 py-3.5', p.className)}>
       <div className="min-w-0 flex-1">
-        <div className="text-[14px] text-foreground">{p.title}</div>
+        <div className="text-sm/[1.4] text-foreground">{p.title}</div>
         {p.description && (
-          <div className="mt-0.5 text-[13.5px] text-muted-foreground">{p.description}</div>
+          <div className="mt-0.5 text-settings-detail text-muted-foreground">{p.description}</div>
         )}
       </div>
       {p.children && <div className="flex flex-none items-center gap-2">{p.children}</div>}

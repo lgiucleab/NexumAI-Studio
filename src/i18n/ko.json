@@ -248,7 +248,8 @@
       "lobe": "Lobe Icons: MIT 라이선스, AI 클라이언트 및 제공자 로고에 사용.",
       "simpleIcons": "Simple Icons: CC0, GitHub 및 Google 마크에 사용.",
       "magicUi": "Magic UI: MIT 라이선스, BlurFade 모션에 사용.",
-      "version": "NexumAI Studio {{version}}"
+      "version": "NexumAI Studio {{version}}",
+      "geist": "Geist: SIL Open Font License 1.1, Copyright 2024 The Geist Project Authors, 인터페이스 글꼴."
     },
     "search": "검색",
     "noMatch": "일치하는 섹션이 없습니다.",

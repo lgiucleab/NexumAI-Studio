@@ -130,7 +130,8 @@ test('a Markdown file opens formatted: math, coloured code, project images, link
       newTab.evaluate((t) => {
         const strip = t.closest('[role="tablist"]')!.getBoundingClientRect()
         const left = t.getBoundingClientRect().left
-        return left >= strip.left && left < strip.right
+        // Up to a pixel of slack: fractional text widths leave sub-pixel offsets.
+        return left >= strip.left - 1 && left < strip.right
       })
     )
     .toBe(true)

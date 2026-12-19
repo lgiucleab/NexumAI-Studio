@@ -28,7 +28,9 @@ const OPTIONS: editor.IStandaloneEditorConstructionOptions = {
   smoothScrolling: true,
   cursorSmoothCaretAnimation: 'off',
   padding: { top: 6 },
-  fontSize: 13,
+  // Orca's code size: 12 px on a 1.5 line height.
+  fontSize: 12,
+  lineHeight: 18,
   fontLigatures: true
 }
 
@@ -49,7 +51,7 @@ export default function CodeEditor({ path, value }: Props) {
       defaultValue={value}
       theme={MONACO_THEME}
       loading={t('chat.mention.loading')}
-      // With the app's mono font (JetBrains Mono, bundled), read when the editor mounts.
+      // With the app's mono stack, read when the editor mounts.
       options={options}
       saveViewState={false}
     />

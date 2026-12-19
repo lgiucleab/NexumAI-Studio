@@ -79,6 +79,6 @@ function applyTheme(theme: Theme) {
 applyTheme(currentTheme())
 onThemeChange(applyTheme)
 
-// Monaco measures character widths once; if JetBrains Mono finishes loading later, the cursor and
+// Monaco measures character widths once; if a web font finishes loading later, the cursor and
 // selections would sit off the text until it measures again.
 document.fonts.addEventListener('loadingdone', () => monaco.editor.remeasureFonts())

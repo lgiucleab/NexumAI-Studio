@@ -248,7 +248,8 @@
       "lobe": "Lobe Icons：MIT 授權，用於 AI 用戶端和供應商標誌。",
       "simpleIcons": "Simple Icons：CC0，用於 GitHub 和 Google 標誌。",
       "magicUi": "Magic UI：MIT 授權，用於 BlurFade 動態效果。",
-      "version": "NexumAI Studio {{version}}"
+      "version": "NexumAI Studio {{version}}",
+      "geist": "Geist：SIL Open Font License 1.1，Copyright 2024 The Geist Project Authors，用於介面字型。"
     },
     "search": "搜尋",
     "noMatch": "沒有符合的區段。",

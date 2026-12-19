@@ -248,7 +248,8 @@
       "lobe": "Lobe Icons: licença MIT, para os logotipos de clientes e provedores de IA.",
       "simpleIcons": "Simple Icons: CC0, para as marcas do GitHub e do Google.",
       "magicUi": "Magic UI: licença MIT, para o movimento BlurFade.",
-      "version": "NexumAI Studio {{version}}"
+      "version": "NexumAI Studio {{version}}",
+      "geist": "Geist: SIL Open Font License 1.1, Copyright 2024 The Geist Project Authors, para a fonte da interface."
     },
     "search": "Buscar",
     "noMatch": "Nenhuma seção corresponde.",

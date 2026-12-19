@@ -248,7 +248,8 @@
       "lobe": "Lobe Icons: MIT lisansı, yapay zekâ istemcisi ve sağlayıcı logoları için.",
       "simpleIcons": "Simple Icons: CC0, GitHub ve Google işaretleri için.",
       "magicUi": "Magic UI: MIT lisansı, BlurFade hareketi için.",
-      "version": "NexumAI Studio {{version}}"
+      "version": "NexumAI Studio {{version}}",
+      "geist": "Geist: SIL Open Font License 1.1, Copyright 2024 The Geist Project Authors, arayüz yazı tipi için."
     },
     "search": "Ara",
     "noMatch": "Eşleşen bölüm yok.",

@@ -12,6 +12,7 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ptyKill, ptyOpenShell, ptyResize, ptyWrite, type PtyMessage } from '../lib/api'
 import { base64ToBytes } from '../lib/base64'
+import { readToken } from '../lib/editor/theme'
 import { setupTerminal } from '../lib/terminal/setup'
 import { currentTheme, onThemeChange, xtermTheme } from '../lib/theme'
 
@@ -20,7 +21,6 @@ export type OpenPty = (cols: number, rows: number, onOutput: Channel<PtyMessage>
 
 /** How every Nexum terminal looks (this one and the registry's). */
 export const XTERM_OPTIONS: ConstructorParameters<typeof XTerm>[0] = {
-  fontFamily: 'JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
   fontSize: 13,
   cursorBlink: true,
   // Unicode 11 widths (term.unicode) are a proposed API in xterm.js.
@@ -29,7 +29,12 @@ export const XTERM_OPTIONS: ConstructorParameters<typeof XTerm>[0] = {
 
 /** A new xterm.js terminal in Nexum's style that follows theme changes until disposed. */
 export function newXTerm(): XTerm {
-  const term = new XTerm({ ...XTERM_OPTIONS, theme: xtermTheme(currentTheme()) })
+  const term = new XTerm({
+    ...XTERM_OPTIONS,
+    // The app's mono stack, read when the terminal opens (the stylesheet has loaded by then).
+    fontFamily: readToken('--font-mono'),
+    theme: xtermTheme(currentTheme())
+  })
   const stop = onThemeChange((theme) => {
     term.options.theme = xtermTheme(theme)
   })

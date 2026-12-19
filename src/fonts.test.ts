@@ -1,0 +1,57 @@
+/**
+ * Guards the fonts (spec step 2.21): Geist for the interface, Orca's mono stack
+ * (plus Linux fallbacks) for code, Orca's sizes, and no trace of the fonts they
+ * replaced (Instrument Sans, JetBrains Mono).
+ */
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
+import { expect, test } from 'vitest'
+import en from './i18n/en.json'
+
+/** Vitest blanks CSS imports, so the files are read directly (tests run from the repo root). */
+const css = readFileSync('src/index.css', 'utf8')
+const main = readFileSync('src/main.tsx', 'utf8')
+const pkg = readFileSync('package.json', 'utf8')
+// Read as text: importing them would load Monaco and xterm.
+const editor = readFileSync('src/components/editor/CodeEditor.tsx', 'utf8')
+const terminal = readFileSync('src/components/Terminal.tsx', 'utf8')
+
+/** Collapses whitespace so a value wrapped over lines still matches. */
+const flat = (s: string) => s.replace(/\s+/g, ' ')
+
+const MONO =
+  "'SF Mono', SFMono-Regular, 'Cascadia Mono', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', 'DejaVu Sans Mono', ui-monospace, 'Microsoft YaHei', 'Meiryo', 'Malgun Gothic', monospace"
+
+test('the interface uses Geist and code uses Orca’s mono stack', () => {
+  expect(flat(css)).toContain(
+    "--app-font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;"
+  )
+  expect(flat(css)).toContain('--font-sans: var(--app-font-family);')
+  expect(flat(css)).toContain(`--font-mono: ${MONO};`)
+  expect(css).toContain("font-family: 'Geist';")
+  expect(css).toContain("url('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2')")
+  // The terminal and the editor read the same token, so they follow the stack above.
+  expect(terminal).toContain("fontFamily: readToken('--font-mono')")
+  expect(editor).toContain("fontFamily: readToken('--font-mono')")
+})
+
+test('sizes follow Orca: 13 px interface, 12 px / 1.5 code, its settings text tokens', () => {
+  expect(css).toMatch(/body \{[^}]*font-size: 13px;/)
+  expect(editor).toMatch(/fontSize: 12,\s+lineHeight: 18,/)
+  expect(css).toContain('--text-settings-detail: 0.78125rem;')
+  expect(css).toContain('--text-settings-detail--line-height: 1.35;')
+  expect(css).toContain('--text-settings-heading: 0.9375rem;')
+  expect(css).toContain('--text-settings-heading--line-height: 1.4;')
+  const rows = readFileSync('src/features/settings/rows.tsx', 'utf8')
+  const window = readFileSync('src/features/settings/SettingsWindow.tsx', 'utf8')
+  expect(rows).toContain('text-settings-detail text-muted-foreground')
+  expect(window).toContain('text-settings-heading font-semibold')
+})
+
+test('the replaced fonts are gone and Geist is credited', () => {
+  for (const text of [css, main, pkg, editor, terminal]) {
+    expect(text).not.toMatch(/Instrument Sans|instrument-sans|JetBrains|jetbrains-mono/)
+  }
+  expect(en.settings.about.geist).toContain('Geist')
+  expect(en.settings.about.geist).toContain('SIL Open Font License')
+})

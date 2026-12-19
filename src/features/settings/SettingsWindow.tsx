@@ -177,7 +177,7 @@ export function SettingsWindow() {
                 )}
               >
                 {(!WIDE.includes(section) || bodyOnly) && (
-                  <h2 className="flex items-center gap-1 text-[15px] font-semibold">
+                  <h2 className="flex items-center gap-1 text-settings-heading font-semibold">
                     {bodyOnly && (
                       <button
                         type="button"
