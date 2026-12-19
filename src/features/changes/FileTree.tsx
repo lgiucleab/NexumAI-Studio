@@ -26,10 +26,10 @@ type Props = {
 }
 
 /** One visible row of the tree: a folder or a file, at its depth. */
-type Row = { kind: 'dir' | 'file'; path: string; label: string; depth: number }
+type TreeRow = { kind: 'dir' | 'file'; path: string; label: string; depth: number }
 
 /** A row's key; module-level so the windowed list sees the same function every render. */
-const rowKey = (row: Row) => row.path
+const rowKey = (row: TreeRow) => row.path
 
 /** The tree for one target (key it by the target: it reads the list once per change set). */
 export function FileTree({ target, onPick, onMention, active, note }: Props) {
@@ -69,7 +69,7 @@ export function FileTree({ target, onPick, onMention, active, note }: Props) {
 
   // The visible rows, flat: a filter's ranked paths, or the open folders' rows in tree order.
   // Memoized so the windowed list keeps the same rows until the tree, filter or folders change.
-  const visible = useMemo((): Row[] => {
+  const visible = useMemo((): TreeRow[] => {
     if (!files) {
       return []
     }
@@ -79,8 +79,8 @@ export function FileTree({ target, onPick, onMention, active, note }: Props) {
         .slice(0, MAX_ROWS)
         .map((path) => ({ kind: 'file', path, label: path, depth: 0 }))
     }
-    const walk = (nodes: Node[], depth: number): Row[] =>
-      nodes.flatMap((n): Row[] =>
+    const walk = (nodes: Node[], depth: number): TreeRow[] =>
+      nodes.flatMap((n): TreeRow[] =>
         n.children
           ? [
               { kind: 'dir', path: n.path, label: n.name, depth },

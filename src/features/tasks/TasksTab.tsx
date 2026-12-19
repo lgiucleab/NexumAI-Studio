@@ -142,16 +142,21 @@ function useMeta(row: Row): string {
         at !== null ? age(at) : null
       )
       break
-    default:
+    default: {
+      // Cast for i18next-cli, which doesn't narrow a switch; `satisfies` keeps it honest.
       parts.push(
-        t(`tasks.kind.${row.kind}`),
+        t(`tasks.kind.${row.kind satisfies PlainKind as PlainKind}`),
         account,
         row.state === 'needs' ? t('tasks.waiting') : null,
         at !== null && row.state === 'running' ? age(at) : null
       )
+    }
   }
   return parts.filter(Boolean).join(' · ')
 }
+
+/** The row kinds the meta line names by kind alone (the others are handled case by case). */
+type PlainKind = 'chat' | 'agent' | 'command' | 'shell' | 'cliView' | 'panelShell'
 
 /** What each action does, from the store's existing actions. */
 function run(row: Row, action: RowAction) {
