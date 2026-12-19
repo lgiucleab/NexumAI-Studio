@@ -57,6 +57,15 @@ tauri-plugin-notification = "2"
 # In-app updates from GitHub Releases, and the relaunch after installing one.
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
+# TypeScript types for what the UI receives (src/bindings.rs writes src/lib/bindings.ts).
+# A release candidate, so pinned exactly; specta-typescript and specta-serde match it.
+specta = { version = "=2.0.0-rc.29", features = [
+  "derive",
+  "collect",
+  "uuid1",
+  "serde_json1",
+  "chrono04"
+] }
 
 # Smaller, faster release binaries (https://tauri.app/concept/size/).
 # Dev builds: file:line in backtraces is enough, and dependencies need no debug
@@ -86,3 +95,6 @@ tokio = { version = "1.54.1", features = ["test-util"] }
 # Turns `fake-sync` on for this crate's own tests, so a plain `cargo test`
 # runs tests/sync_contract.rs.
 nexum = { path = ".", features = ["fake-sync"] }
+# Export specta's types as TypeScript, in serde's shapes (src/bindings.rs test).
+specta-typescript = "=0.0.16"
+specta-serde = "=0.0.16"
