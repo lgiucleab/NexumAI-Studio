@@ -11,6 +11,7 @@ import en from './i18n/en.json'
 /** Vitest blanks CSS imports, so the files are read directly (tests run from the repo root). */
 const css = readFileSync('src/index.css', 'utf8')
 const main = readFileSync('src/main.tsx', 'utf8')
+const mobile = readFileSync('src/mobile/main.tsx', 'utf8')
 const pkg = readFileSync('package.json', 'utf8')
 // Read as text: importing them would load Monaco and xterm.
 const editor = readFileSync('src/components/editor/CodeEditor.tsx', 'utf8')
@@ -49,7 +50,7 @@ test('sizes follow Orca: 13 px interface, 12 px / 1.5 code, its settings text to
 })
 
 test('the replaced fonts are gone and Geist is credited', () => {
-  for (const text of [css, main, pkg, editor, terminal]) {
+  for (const text of [css, main, mobile, pkg, editor, terminal]) {
     expect(text).not.toMatch(/Instrument Sans|instrument-sans|JetBrains|jetbrains-mono/)
   }
   expect(en.settings.about.geist).toContain('Geist')
