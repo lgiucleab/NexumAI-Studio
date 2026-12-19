@@ -58,6 +58,22 @@ test('Settings → Privacy: usage data is off until turned on, and the id can be
   await expect(page.getByText('00000000-0000-4000-8000-000000000002')).toBeVisible()
 })
 
+test('Settings → SSH: Use system SSH stays on after a reload', async ({ page }) => {
+  await boot(page)
+  await page.getByRole('button', { name: en.profileMenu.open }).click()
+  await page.getByRole('menuitem', { name: en.settings.title }).click()
+  await page.getByText(en.settings.sections.ssh, { exact: true }).click()
+  const system = page.getByRole('switch', { name: en.settings.ssh.system })
+  await expect(system).not.toBeChecked()
+  await system.click()
+  await expect(system).toBeChecked()
+  await page.reload()
+  await page.getByRole('button', { name: en.profileMenu.open }).click()
+  await page.getByRole('menuitem', { name: en.settings.title }).click()
+  await page.getByText(en.settings.sections.ssh, { exact: true }).click()
+  await expect(page.getByRole('switch', { name: en.settings.ssh.system })).toBeChecked()
+})
+
 test('choosing French in Settings loads it, says it is machine-translated, and survives a reload', async ({
   page
 }) => {
