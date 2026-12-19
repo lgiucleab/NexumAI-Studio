@@ -364,7 +364,6 @@
   },
   "shell": {
     "startupFailed": "NexumAI Studio не удалось запустить",
-    "rail": "Аккаунты",
     "menu": "Открыть меню",
     "navigation": "Навигация"
   },
@@ -373,6 +372,11 @@
     "synced": "Синхронизировано",
     "syncing": "Синхронизация…",
     "version": "v{{version}}"
+  },
+  "rail": {
+    "label": "Страницы",
+    "workspaces": "Рабочие области",
+    "more": "Другие страницы"
   },
   "terminal": {
     "exited": "[процесс завершился с кодом {{code}}]",

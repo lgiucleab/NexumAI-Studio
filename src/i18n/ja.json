@@ -350,7 +350,6 @@
   },
   "shell": {
     "startupFailed": "NexumAI Studio を起動できませんでした",
-    "rail": "アカウント",
     "menu": "メニューを開く",
     "navigation": "ナビゲーション"
   },
@@ -359,6 +358,11 @@
     "synced": "同期済み",
     "syncing": "同期中…",
     "version": "v{{version}}"
+  },
+  "rail": {
+    "label": "ページ",
+    "workspaces": "ワークスペース",
+    "more": "その他のページ"
   },
   "terminal": {
     "exited": "[プロセスがコード {{code}} で終了しました]",

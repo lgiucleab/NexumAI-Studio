@@ -71,7 +71,7 @@ export function useSettingsShortcut() {
 }
 
 /** The button and its menu. */
-export function ProfileMenu() {
+export function ProfileMenu({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation()
   const profile = useSettings((s) => s.profile)
   const loadProfile = useSettings((s) => s.loadProfile)
@@ -90,28 +90,44 @@ export function ProfileMenu() {
   return (
     <M.Root>
       <M.Trigger asChild>
-        <button
-          type="button"
-          aria-label={t('profileMenu.open')}
-          className="mx-2 my-2 flex w-[calc(100%-16px)] items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-default data-[state=open]:bg-default"
-        >
-          <UserAvatar profile={profile} className="size-7 flex-none" />
-          <span className="min-w-0 flex-1 truncate text-[14px]">
-            <span className="font-medium">{name}</span>
-            {/* The plan beside the name, as Claude's desktop app does. */}
-            {signedIn && (
-              <span className="text-faint">
-                {t('profileMenu.withPlan', {
-                  plan: isPro ? t('profileMenu.planPro') : t('profileMenu.planFree')
-                })}
-              </span>
-            )}
-          </span>
-          <ChevronsUpDownIcon aria-hidden size={14} className="flex-none text-faint" />
-        </button>
+        {compact ? (
+          // The app rail's foot: the avatar alone (Orca's AppRailAccountMenu).
+          <button
+            type="button"
+            aria-label={t('profileMenu.open')}
+            className="grid size-7 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-muted-foreground"
+          >
+            <UserAvatar profile={profile} className="size-6" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            aria-label={t('profileMenu.open')}
+            className="mx-2 my-2 flex w-[calc(100%-16px)] items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-default data-[state=open]:bg-default"
+          >
+            <UserAvatar profile={profile} className="size-7 flex-none" />
+            <span className="min-w-0 flex-1 truncate text-[14px]">
+              <span className="font-medium">{name}</span>
+              {/* The plan beside the name, as Claude's desktop app does. */}
+              {signedIn && (
+                <span className="text-faint">
+                  {t('profileMenu.withPlan', {
+                    plan: isPro ? t('profileMenu.planPro') : t('profileMenu.planFree')
+                  })}
+                </span>
+              )}
+            </span>
+            <ChevronsUpDownIcon aria-hidden size={14} className="flex-none text-faint" />
+          </button>
+        )}
       </M.Trigger>
       <M.Portal>
-        <M.Content side="top" align="start" sideOffset={6} className={`${LIST} w-[260px]`}>
+        <M.Content
+          side={compact ? 'right' : 'top'}
+          align={compact ? 'end' : 'start'}
+          sideOffset={6}
+          className={`${LIST} w-[260px]`}
+        >
           {profile?.email && (
             <M.Label className="truncate px-2 py-1 text-[12px] text-faint">{profile.email}</M.Label>
           )}

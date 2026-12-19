@@ -350,7 +350,6 @@
   },
   "shell": {
     "startupFailed": "NexumAI Studio başlatılamadı",
-    "rail": "Hesaplar",
     "menu": "Menüyü aç",
     "navigation": "Gezinme"
   },
@@ -359,6 +358,11 @@
     "synced": "Eşitlendi",
     "syncing": "Eşitleniyor…",
     "version": "v{{version}}"
+  },
+  "rail": {
+    "label": "Sayfalar",
+    "workspaces": "Çalışma alanları",
+    "more": "Diğer sayfalar"
   },
   "terminal": {
     "exited": "[işlem {{code}} koduyla çıktı]",

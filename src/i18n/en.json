@@ -350,7 +350,6 @@
   },
   "shell": {
     "startupFailed": "NexumAI Studio could not start",
-    "rail": "Accounts",
     "menu": "Open menu",
     "navigation": "Navigation"
   },
@@ -359,6 +358,11 @@
     "synced": "Synced",
     "syncing": "Syncing…",
     "version": "v{{version}}"
+  },
+  "rail": {
+    "label": "Pages",
+    "workspaces": "Workspaces",
+    "more": "More pages"
   },
   "terminal": {
     "exited": "[process exited with code {{code}}]",

@@ -350,7 +350,6 @@
   },
   "shell": {
     "startupFailed": "NexumAI Studio 无法启动",
-    "rail": "账户",
     "menu": "打开菜单",
     "navigation": "导航"
   },
@@ -359,6 +358,11 @@
     "synced": "已同步",
     "syncing": "正在同步…",
     "version": "v{{version}}"
+  },
+  "rail": {
+    "label": "页面",
+    "workspaces": "工作区",
+    "more": "更多页面"
   },
   "terminal": {
     "exited": "[进程已退出，退出码 {{code}}]",

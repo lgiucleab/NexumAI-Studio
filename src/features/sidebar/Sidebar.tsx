@@ -487,9 +487,12 @@ export function Sidebar() {
             onClose={() => setTeaming(null)}
           />
         )}
-        <div className="border-t border-border">
-          <ProfileMenu />
-        </div>
+        {/* Wider windows have it at the app rail's foot. */}
+        {phone && (
+          <div className="border-t border-border">
+            <ProfileMenu />
+          </div>
+        )}
       </div>
     </aside>
   )

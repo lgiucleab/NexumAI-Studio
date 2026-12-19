@@ -24,6 +24,7 @@ import { ApproveDevice } from '../sync/ApproveDevice'
 import { SyncDialog } from '../sync/SyncSettings'
 import { UpgradeDialog } from '../pro/UpgradeDialog'
 import { Toaster } from '../../components/ui/sonner'
+import { AppRail } from './AppRail'
 import { StatusBar } from './StatusBar'
 import { Titlebar } from './Titlebar'
 import { WindowButtons } from './WindowButtons'
@@ -79,6 +80,7 @@ export function Shell({ main }: { main: ReactNode }) {
       {!phone && <WindowButtons work={work} />}
       <div data-shell-card className="flex min-h-0 flex-1 flex-col bg-shell-frame">
         <div className={cn('flex min-h-0 flex-1', !rightOpen && 'pr-(--shell-card-inset)')}>
+          {!phone && <AppRail />}
           {phone ? (
             <Dialog open={drawer} onOpenChange={setDrawer}>
               <DialogSheetContent aria-describedby={undefined}>
