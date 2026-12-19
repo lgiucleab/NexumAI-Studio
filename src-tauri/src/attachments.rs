@@ -26,7 +26,7 @@ pub enum AttachmentSource {
 
 /// A saved attachment, as stored on the user message. `path` is the copy in
 /// Nexum's data folder; it is left out of sync, so other devices get none.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 pub struct AttachmentRef {
     pub name: String,
     pub mime: String,

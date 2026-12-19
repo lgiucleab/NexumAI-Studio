@@ -126,7 +126,7 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
       role: seq % 2 === 0 ? 'user' : 'assistant',
       event:
         seq % 2 === 0
-          ? { type: 'user_message', text: `Question ${seq}` }
+          ? { type: 'user_message', text: `Question ${seq}`, attachments: [] }
           : { type: 'text_delta', text: `Answer ${seq}` },
       createdAt: seq
     })),
@@ -148,6 +148,9 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
     untracked: false,
     hunks: [LOGIN_HUNK]
   }),
+  // The terminal's id, and a staged attachment's path: never null in Rust.
+  pty_open_shell: () => 'pty-1',
+  attachments_stage: () => 'attachments/staged.jpg',
   sessions_send: (args) => {
     stream(args.onEvent as ChannelArg, reply)
     return null

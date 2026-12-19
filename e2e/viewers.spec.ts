@@ -11,12 +11,19 @@ test('a mermaid block in a reply is drawn as a diagram that expands', async ({ p
   page.on('pageerror', (e) => errors.push(e.message))
   await page.addInitScript(() => {
     window.__history = [
-      { type: 'user_message', text: 'Draw it' },
+      { type: 'user_message', text: 'Draw it', attachments: [] },
       {
         type: 'text_delta',
         text: '```mermaid\nflowchart LR\n  A[Request] --> B{Cache hit}\n  B --> C[Reply]\n```'
       },
-      { type: 'turn_end', cost_usd: null, is_error: false, duration_ms: 3000 }
+      {
+        type: 'turn_end',
+        cost_usd: null,
+        is_error: false,
+        duration_ms: 3000,
+        context_tokens: null,
+        context_window: null
+      }
     ]
   })
   await page.goto('/e2e/index.html')

@@ -130,6 +130,9 @@
     "browser": {
       "refused": "浏览器中只能打开 http 和 https 页面。",
       "failed": "浏览器无法执行该操作。"
+    },
+    "ipc": {
+      "invalid": "NexumAI Studio 后端返回了意外的内容。"
     }
   },
   "clients": {
@@ -1391,7 +1394,8 @@
     "copied": "已复制",
     "installed": "{{name}} 已安装",
     "removed": "{{name}} 已移除",
-    "syncOn": "同步已开启"
+    "syncOn": "同步已开启",
+    "ipcInvalid": "{{command}} 返回了意外的内容"
   },
   "dnd": {
     "instructions": "要拿起一个项目，请按空格键。拖动时，用方向键移动，按空格键放下，或按 Esc 取消。",

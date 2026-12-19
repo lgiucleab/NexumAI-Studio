@@ -130,6 +130,9 @@
     "browser": {
       "refused": "브라우저에서는 http 및 https 페이지만 열립니다.",
       "failed": "브라우저가 해당 작업을 수행하지 못했습니다."
+    },
+    "ipc": {
+      "invalid": "NexumAI Studio 백엔드에서 예상치 못한 응답을 받았습니다."
     }
   },
   "clients": {
@@ -1391,7 +1394,8 @@
     "copied": "복사됨",
     "installed": "{{name}} 설치됨",
     "removed": "{{name}} 제거됨",
-    "syncOn": "동기화 켜짐"
+    "syncOn": "동기화 켜짐",
+    "ipcInvalid": "{{command}}에서 예상치 못한 응답을 받았습니다"
   },
   "dnd": {
     "instructions": "항목을 집으려면 Space를 누르세요. 드래그하는 동안 화살표 키로 이동하고, Space로 놓거나 Escape로 취소할 수 있습니다.",

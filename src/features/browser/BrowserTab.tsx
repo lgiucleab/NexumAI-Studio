@@ -7,7 +7,8 @@
  * while there is nothing to show, a Run button for its saved commands.
  */
 import { toastError } from '../../lib/toast'
-import { listen } from '@tauri-apps/api/event'
+import * as s from '../../lib/bindings.zod'
+import { listenTo } from '../../lib/ipc'
 import { ArrowLeftIcon, ArrowRightIcon, ExternalLinkIcon, RotateCwIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -25,9 +26,7 @@ import {
   browserOpen,
   openLink,
   type ApiError,
-  type BrowserReport,
   type BrowserTag,
-  type BrowserTitle,
   type SavedCommand
 } from '../../lib/api'
 import { cn } from '../../lib/cn'
@@ -191,16 +190,16 @@ export function BrowserTab({ tab }: { tab: Page }) {
   useEffect(() => {
     // A load started for another project or tab (still reporting after a switch) is not this one's.
     const mine = (r: BrowserTag) => r.project === projectId && r.tab === tabId
-    const offUrl = listen<BrowserReport>('browser://url', (e) => {
-      if (!mine(e.payload)) {
+    const offUrl = listenTo('browser://url', s.browserReportSchema, (report) => {
+      if (!mine(report)) {
         return
       }
-      loaded.current = e.payload.url
-      setPage(projectId, tabId, { url: e.payload.url, title: null })
+      loaded.current = report.url
+      setPage(projectId, tabId, { url: report.url, title: null })
     })
-    const offTitle = listen<BrowserTitle>('browser://title', (e) => {
-      if (mine(e.payload)) {
-        setPage(projectId, tabId, { title: e.payload.title || null })
+    const offTitle = listenTo('browser://title', s.browserTitleSchema, (report) => {
+      if (mine(report)) {
+        setPage(projectId, tabId, { title: report.title || null })
       }
     })
     return () => {

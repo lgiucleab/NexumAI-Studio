@@ -63,7 +63,7 @@ export function arrange(
   /** Whether following parents from `s` comes back to it (a loop has no top otherwise). */
   const inLoop = (s: Session) => {
     let p = s.nestParentId
-    for (let n = 0; p && n < live.length; n++, p = byId.get(p)?.nestParentId) {
+    for (let n = 0; p && n < live.length; n++, p = byId.get(p)?.nestParentId ?? null) {
       if (p === s.id) {
         return true
       }

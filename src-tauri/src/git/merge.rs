@@ -16,7 +16,7 @@ const MAX_FILE: u64 = 2_000_000;
 
 /// One part of a conflicted file: plain lines, or a conflict with both sides
 /// and the base when the markers have it. Lines come without their endings.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Segment {
     Text {
@@ -31,7 +31,7 @@ pub enum Segment {
 
 /// A conflicted file: its parts, or none when it has no readable markers
 /// (binary, too big, deleted on one side), which then resolves whole.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 pub struct ConflictFile {
     pub path: String,
     pub segments: Vec<Segment>,

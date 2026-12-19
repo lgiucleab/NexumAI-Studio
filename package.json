@@ -10,6 +10,7 @@
     "tauri": "tauri",
     "test": "vitest run",
     "lint": "oxlint && oxfmt --check . && bun run lint:strings && bun run lint:keys",
+    "gen:schemas": "ts-to-zod --skipValidation src/lib/bindings.ts src/lib/bindings.zod.ts",
     "lint:keys": "i18next-cli extract --config config/i18next.config.ts --ci --dry-run",
     "format": "oxfmt --write .",
     "build:mobile": "vite build --config vite.mobile.config.ts",

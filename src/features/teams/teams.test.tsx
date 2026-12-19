@@ -42,7 +42,14 @@ const session = (id: string, status: Session['status'] = 'idle'): Session => ({
   permissionMode: null,
   originDevice: null,
   handedTo: null,
-  lastActivityAt: null
+  lastActivityAt: null,
+  parentSessionId: null,
+  pinned: false,
+  unread: false,
+  archivedAt: null,
+  sectionId: null,
+  nestParentId: null,
+  keepAwake: false
 })
 const hand = (over: Partial<HandOver> = {}): HandOver => ({
   id: 'h1',
@@ -162,8 +169,11 @@ test('a handed-over message says which agent it came from', async () => {
   const { ChatTranscript } = await import('../chat/ChatTranscript')
   const { buildTranscript } = await import('../chat/transcript')
   const items = buildTranscript([
-    { event: { type: 'user_message', text: 'Plan: step 1', from: 'planner' }, at: 1 },
-    { event: { type: 'user_message', text: 'mine' }, at: 2 }
+    {
+      event: { type: 'user_message', text: 'Plan: step 1', from: 'planner', attachments: [] },
+      at: 1
+    },
+    { event: { type: 'user_message', text: 'mine', attachments: [] }, at: 2 }
   ])
   render(<ChatTranscript items={items} client="claude" onAnswer={() => {}} />)
   expect(screen.getAllByText('From Planner')).toHaveLength(1)

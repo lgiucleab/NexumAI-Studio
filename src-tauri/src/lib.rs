@@ -5,6 +5,8 @@
 pub mod accounts;
 pub mod adapters;
 pub mod attachments;
+#[cfg(test)]
+mod bindings;
 pub mod browser;
 pub mod commands;
 pub mod editors;

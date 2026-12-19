@@ -14,7 +14,7 @@ use crate::commands::{ApiError, AppState, Ready};
 use crate::sync::transport::TokenSource;
 
 /// What the Phone settings show.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct PhoneStatus {
     /// Whether phone control is on.

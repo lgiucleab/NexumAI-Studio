@@ -130,6 +130,9 @@
     "browser": {
       "refused": "瀏覽器中只能開啟 http 和 https 頁面。",
       "failed": "瀏覽器無法執行該操作。"
+    },
+    "ipc": {
+      "invalid": "NexumAI Studio 後端傳回了非預期的內容。"
     }
   },
   "clients": {
@@ -1391,7 +1394,8 @@
     "copied": "已複製",
     "installed": "已安裝 {{name}}",
     "removed": "已移除 {{name}}",
-    "syncOn": "同步已開啟"
+    "syncOn": "同步已開啟",
+    "ipcInvalid": "{{command}} 傳回了非預期的內容"
   },
   "dnd": {
     "instructions": "若要拿起項目，請按空白鍵。拖曳時，使用方向鍵移動，按空白鍵放下，或按 Escape 取消。",

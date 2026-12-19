@@ -52,7 +52,7 @@ struct Phone {
 }
 
 /// A phone as the desktop's settings show it.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct PhoneInfo {
     pub name: String,

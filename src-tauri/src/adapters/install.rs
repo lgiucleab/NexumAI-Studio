@@ -17,8 +17,9 @@ use std::process::{Command, Stdio};
 use std::time::Duration;
 
 /// One way to install a CLI, as shown in consent and run.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(tag = "kind", rename_all = "camelCase")]
+#[serde(rename = "InstallMethod")] // The UI's name for it; never reaches the JSON.
 pub enum Method {
     /// The vendor's install script; `command` is the exact shell text.
     Script { command: String },
@@ -30,7 +31,7 @@ pub enum Method {
 }
 
 /// Whether npm installs can work here.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "kebab-case")]
 pub enum NodeState {
     Ok,

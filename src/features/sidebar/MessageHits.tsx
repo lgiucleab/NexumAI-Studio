@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ClientBadge } from '../../components/ClientBadge'
-import type { SearchHit } from '../../lib/api'
+import type { ClientKind, SearchHit } from '../../lib/api'
 
 /** Hits shown before "Show N more". */
 const FIRST = 5
@@ -65,7 +65,8 @@ export function MessageHits({ query, search, projectName, onOpen }: MessageHitsP
           onClick={() => onOpen(h.sessionId, h.seq)}
           className="flex w-full gap-2 rounded-md px-1.5 py-1.5 text-left hover:bg-default"
         >
-          <ClientBadge client={h.client} size={16} />
+          {/* The backend stores a ClientKind's name here, as a string. */}
+          <ClientBadge client={h.client as ClientKind} size={16} />
           <span className="min-w-0 flex-1">
             <span className="block truncate">
               {h.title}

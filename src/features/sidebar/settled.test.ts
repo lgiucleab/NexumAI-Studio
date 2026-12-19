@@ -22,7 +22,14 @@ const base: Session = {
   permissionMode: null,
   originDevice: null,
   handedTo: null,
-  lastActivityAt: null
+  lastActivityAt: null,
+  parentSessionId: null,
+  pinned: false,
+  unread: false,
+  archivedAt: null,
+  sectionId: null,
+  nestParentId: null,
+  keepAwake: false
 }
 const needs = { kind: 'needs', tool: 'Edit' } as const
 

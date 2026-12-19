@@ -19,7 +19,7 @@ mod tests;
 pub const EXPIRY_MS: i64 = 60 * 60 * 1000;
 
 /// What a task is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum TaskKind {
     /// "Continue here": a summary for a new chat.
@@ -33,7 +33,7 @@ pub enum TaskKind {
 }
 
 /// Where a task stands.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum TaskState {
     Running,
@@ -43,7 +43,7 @@ pub enum TaskState {
 }
 
 /// One entry, as the frontend gets it.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Task {
     pub id: Uuid,

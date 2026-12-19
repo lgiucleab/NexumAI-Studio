@@ -1,5 +1,6 @@
 /** Tests for the split-grid layout helpers. */
 import { expect, test } from 'vitest'
+import type { StoredLayout } from '../lib/api'
 import {
   closePane,
   dropInto,
@@ -45,7 +46,7 @@ test('stale_layout_entries_become_empty_panes', () => {
     panes: [null, null],
     focus: 0
   })
-  const raw = {
+  const raw: StoredLayout = {
     projectId: 'p',
     kind: 'grid',
     panes: [

@@ -181,7 +181,7 @@ pub fn start(app: &AppHandle) {
 }
 
 /// What the sync settings show.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SyncStatus {
     /// This build has a sync server configured (`sync.toml`).

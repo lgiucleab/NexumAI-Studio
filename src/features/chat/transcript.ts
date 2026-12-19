@@ -271,7 +271,9 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
       case 'tool_result': {
         const entry = tools.get(e.id)
         if (entry) {
-          entry.output = e.output
+          // Usually text; any other JSON is shown as JSON.
+          entry.output =
+            typeof e.output === 'string' || e.output === null ? e.output : JSON.stringify(e.output)
           entry.isError = e.is_error
         }
         break

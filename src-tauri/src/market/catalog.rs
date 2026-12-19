@@ -41,7 +41,7 @@ impl CatalogId {
 }
 
 /// Where a list came from and how fresh it is, for the screen's source line.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct CatalogInfo {
     pub source: String,
@@ -83,7 +83,7 @@ impl Fetcher for HttpFetcher {
 }
 
 /// The cache file's content.
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 struct Cache {
     fetched_at: DateTime<Utc>,

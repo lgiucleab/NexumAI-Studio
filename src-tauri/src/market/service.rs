@@ -32,7 +32,7 @@ pub const PAGE_LIMIT: usize = 200;
 const INSTALLED_TTL: Duration = Duration::from_secs(30);
 
 /// One page of a marketplace list.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ItemsPage {
     pub items: Vec<Item>,
@@ -44,15 +44,16 @@ pub struct ItemsPage {
 }
 
 /// What the detail panel shows about one item.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
+#[serde(rename = "MarketDetails")] // The UI's name for it; never reaches the JSON.
 pub struct Details {
     pub item: Item,
     pub install_flow: InstallFlow,
 }
 
 /// A run in the built-in terminal, for what needs the user's own input.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum TerminalAction {
     /// A Gemini install, where Gemini asks its own questions.

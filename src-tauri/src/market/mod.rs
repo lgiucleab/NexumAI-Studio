@@ -28,7 +28,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 /// The main navigation of a provider's marketplace.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum Section {
     All,
@@ -38,7 +38,7 @@ pub enum Section {
 }
 
 /// What can be installed, or what the account already has.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum View {
     Discover,
@@ -46,7 +46,7 @@ pub enum View {
 }
 
 /// Which sections an item shows up in.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Kinds {
     pub plugin: bool,
@@ -56,7 +56,7 @@ pub struct Kinds {
 
 /// How popular a catalog entry is: GitHub stars (Gemini), weekly npm
 /// downloads (OpenCode) or installs (Claude Code marketplaces).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(tag = "kind", content = "value", rename_all = "camelCase")]
 pub enum Popularity {
     Stars(u64),
@@ -65,7 +65,7 @@ pub enum Popularity {
 }
 
 /// A button an item offers. The backend decides them, per provider.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum Verb {
     Install,
@@ -80,8 +80,9 @@ pub enum Verb {
 
 /// One row of a marketplace: a plugin, extension, npm package, skill or
 /// connector. All text is untrusted display data (plain text only).
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
+#[serde(rename = "MarketItem")] // The UI's name for it; never reaches the JSON.
 pub struct Item {
     /// What the CLI installs it by (`name@marketplace`, a repository URL,
     /// an npm package name, a connector name).
@@ -108,7 +109,7 @@ pub struct Item {
 }
 
 /// How an install gets the user's consent, per provider.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum InstallFlow {
     /// Runs at once; a declared command the CLI refuses comes back as a
@@ -121,7 +122,7 @@ pub enum InstallFlow {
 }
 
 /// A marketplace source configured in a CLI (Claude Code, Codex).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Marketplace {
     pub name: String,
@@ -130,12 +131,13 @@ pub struct Marketplace {
 }
 
 /// A write the user asked for. It runs in one account, or once per account.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(
     tag = "kind",
     rename_all = "camelCase",
     rename_all_fields = "camelCase"
 )]
+#[serde(rename = "MarketAction")] // The UI's name for it; never reaches the JSON.
 pub enum Action {
     /// `accept` is the `sha256` the CLI reported with the declared command
     /// the user saw and confirmed (`ShownCommand`).
@@ -173,7 +175,7 @@ pub enum Action {
 /// A command a marketplace declares for an install, which the CLI refused to
 /// run until a person confirms it. `sha256` is the CLI's own fingerprint of
 /// it (command, mode and catalog revision), passed back to accept it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ShownCommand {
     pub command: String,
@@ -182,7 +184,7 @@ pub struct ShownCommand {
 }
 
 /// How one account's run of an action went.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct RunResult {
     pub account_id: Uuid,

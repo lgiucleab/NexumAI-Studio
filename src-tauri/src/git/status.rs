@@ -5,7 +5,7 @@ use serde::Serialize;
 
 /// One changed file: its path (the new one for a rename) and one letter:
 /// M modified, A added, D deleted, R renamed, U conflict, ? untracked.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 pub struct ChangedFile {
     pub path: String,
     pub code: char,
@@ -16,7 +16,7 @@ pub struct ChangedFile {
 }
 
 /// A working folder's git state.
-#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct GitStatus {
     /// None when HEAD is detached.

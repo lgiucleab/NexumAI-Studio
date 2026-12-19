@@ -9,8 +9,9 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 /// A section as the UI sees it.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
+#[serde(rename = "SidebarSection")] // The exported TS name; a struct's name never reaches JSON.
 pub struct Section {
     pub id: Uuid,
     pub project_id: Uuid,

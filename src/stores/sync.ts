@@ -10,6 +10,9 @@
 import { toast } from 'sonner'
 import { toastError } from '../lib/toast'
 import { listen } from '@tauri-apps/api/event'
+import { z } from 'zod'
+import * as s from '../lib/bindings.zod'
+import { listenTo } from '../lib/ipc'
 import { create } from 'zustand'
 import i18n from '../i18n'
 import * as api from '../lib/api'
@@ -449,19 +452,21 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
     },
 
     init() {
+      /** How far a push has got (`sync://progress`). */
+      const progress = z.object({ pushed: z.number(), total: z.number() })
       const unlisten = [
-        listen<{ pushed: number; total: number }>('sync://progress', (e) =>
-          set({ progress: e.payload.pushed >= e.payload.total ? null : e.payload })
+        listenTo('sync://progress', progress, (p) =>
+          set({ progress: p.pushed >= p.total ? null : p })
         ),
         listen('sync://warning', () => set({ clockSkew: true })),
-        listen<ApiError>('sync://error', (e) => {
+        listenTo('sync://error', s.apiErrorSchema, (error) => {
           // A refused refresh signed this computer out: re-read the status so
           // the gate shows the sign-in screen. Not the error bar. The engine
           // emits at most once per cycle, so this doesn't loop.
-          if (e.payload.code === 'sync.signed_out') {
+          if (error.code === 'sync.signed_out') {
             void get().refresh()
           } else {
-            fail(e.payload)
+            fail(error)
           }
         }),
         listen('sync://changed', () => void useApp.getState().load()),

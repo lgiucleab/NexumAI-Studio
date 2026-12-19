@@ -130,6 +130,9 @@
     "browser": {
       "refused": "Only http and https pages open in the Browser.",
       "failed": "The Browser couldn't do that."
+    },
+    "ipc": {
+      "invalid": "NexumAI Studio's backend sent something unexpected."
     }
   },
   "clients": {
@@ -1391,7 +1394,8 @@
     "copied": "Copied",
     "installed": "{{name}} installed",
     "removed": "{{name}} removed",
-    "syncOn": "Sync is on"
+    "syncOn": "Sync is on",
+    "ipcInvalid": "Something unexpected came back from {{command}}"
   },
   "dnd": {
     "instructions": "To pick up an item, press Space. While dragging, use the arrow keys to move it, Space to drop it, or Escape to cancel.",

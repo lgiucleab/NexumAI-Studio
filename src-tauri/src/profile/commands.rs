@@ -13,7 +13,7 @@ impl From<ProfileError> for ApiError {
 }
 
 /// What the profile shows.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Profile {
     /// The full name: the user's own, else the sign-in one.

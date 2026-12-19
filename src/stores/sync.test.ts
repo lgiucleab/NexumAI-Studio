@@ -85,7 +85,7 @@ test('a sync.signed_out event refreshes and shows the gate', async () => {
   await vi.waitFor(() => expect(listeners['sync://error']).toBeDefined())
   // The engine's refresh was refused: the backend is signed out now.
   backendSignedIn = false
-  listeners['sync://error']({ payload: { code: 'sync.signed_out' } })
+  listeners['sync://error']({ payload: { code: 'sync.signed_out', message: '' } })
   await vi.waitFor(() => expect(useSync.getState().status?.signedIn).toBe(false))
   stop()
 })

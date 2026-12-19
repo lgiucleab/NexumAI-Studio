@@ -22,7 +22,7 @@ pub const ITEMS: [&str; 6] = [
 pub const BACKUP_DIR: &str = "nexum-backup";
 
 /// How a target's copy of an item compares with the source's.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum ItemState {
     Same,
@@ -31,7 +31,7 @@ pub enum ItemState {
 }
 
 /// A hook command that names the source account's own folder.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
 pub struct HookWarning {
     pub event: String,
     pub command: String,

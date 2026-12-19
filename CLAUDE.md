@@ -32,6 +32,7 @@ bun run lint                 # oxlint + oxfmt check + ast-grep (rule 5: no hard-
 bun run format               # oxfmt --write
 bun run test                 # Vitest (happy-dom)
 bun run e2e                  # Playwright: the frontend on Vite with Tauri IPC mocked (e2e/fixtures)
+bun run gen:schemas          # src/lib/bindings.zod.ts from bindings.ts (after `NEXUM_BLESS=1 cargo test --lib bindings`)
 cd src-tauri
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings

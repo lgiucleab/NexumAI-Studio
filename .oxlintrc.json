@@ -215,6 +215,8 @@
     "src-tauri/gen",
     ".superpowers",
     "docs/superpowers",
-    "rule-tests"
+    "rule-tests",
+    "src/lib/bindings.ts",
+    "src/lib/bindings.zod.ts"
   ]
 }

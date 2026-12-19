@@ -84,7 +84,7 @@ impl EpochKeys {
 // --------------------------------------------------------------- trust list
 
 /// Whether an entry adds a device or removes it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub enum EntryState {
     /// The device joins the list.
     Active,
@@ -95,7 +95,7 @@ pub enum EntryState {
 /// One signed, appended change to the trust list. The recovery entry is an
 /// entry whose device id is `Uuid::nil()` and whose keys are the recovery
 /// publics, so devices can wrap epoch keys for recovery.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct TrustEntry {
     /// The device being added or removed.
     pub device: DevicePublic,
@@ -109,7 +109,7 @@ pub struct TrustEntry {
 
 /// The append-only device trust list. `version` equals the entry count, so a
 /// device that pins it can spot a server serving an older (truncated) list.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct TrustList {
     /// The entries in append order.
     pub entries: Vec<TrustEntry>,
@@ -196,7 +196,7 @@ impl VerifiedTrust {
 
 /// What a device remembers about the last list it accepted: its length and
 /// the hash of its last entry. A later list must extend exactly that history.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct TrustPin {
     /// Entry count of the accepted list.
     pub version: u64,
@@ -342,7 +342,7 @@ impl TrustList {
 // ----------------------------------------------------------------- handouts
 
 /// One epoch key wrapped to one device and signed by a trusted key.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct Handout {
     /// Recipient device id (`Uuid::nil()` for recovery).
     pub device: Uuid,

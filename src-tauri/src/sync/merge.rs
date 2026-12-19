@@ -24,7 +24,7 @@ use crate::storage::{Db, now_ms};
 const LOCAL_KEY: &str = "merge_local";
 
 /// What a merge pair joins.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum MergeKind {
     Project,
@@ -32,7 +32,7 @@ pub enum MergeKind {
 }
 
 /// A local record and the synced record it probably duplicates.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct MergePair {
     pub kind: MergeKind,
     /// This device's record (removed by the merge).

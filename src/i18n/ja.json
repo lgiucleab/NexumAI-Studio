@@ -130,6 +130,9 @@
     "browser": {
       "refused": "ブラウザで開けるのは http と https のページだけです。",
       "failed": "ブラウザでそれを実行できませんでした。"
+    },
+    "ipc": {
+      "invalid": "NexumAI Studio のバックエンドから予期しない応答がありました。"
     }
   },
   "clients": {
@@ -1391,7 +1394,8 @@
     "copied": "コピーしました",
     "installed": "{{name}} をインストールしました",
     "removed": "{{name}} を削除しました",
-    "syncOn": "同期はオンです"
+    "syncOn": "同期はオンです",
+    "ipcInvalid": "{{command}} から予期しない応答がありました"
   },
   "dnd": {
     "instructions": "項目を持ち上げるには Space を押します。ドラッグ中は、矢印キーで移動、Space でドロップ、Escape でキャンセルできます。",

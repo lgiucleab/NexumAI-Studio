@@ -130,6 +130,9 @@
     "browser": {
       "refused": "Im Browser lassen sich nur http- und https-Seiten öffnen.",
       "failed": "Der Browser konnte das nicht ausführen."
+    },
+    "ipc": {
+      "invalid": "Das Backend von NexumAI Studio hat etwas Unerwartetes gesendet."
     }
   },
   "clients": {
@@ -1391,7 +1394,8 @@
     "copied": "Kopiert",
     "installed": "{{name}} installiert",
     "removed": "{{name}} entfernt",
-    "syncOn": "Sync ist an"
+    "syncOn": "Sync ist an",
+    "ipcInvalid": "Unerwartete Antwort von {{command}}"
   },
   "dnd": {
     "instructions": "Drücke die Leertaste, um ein Element aufzunehmen. Beim Ziehen verschiebst du es mit den Pfeiltasten, legst es mit der Leertaste ab oder brichst mit Escape ab.",

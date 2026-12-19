@@ -63,7 +63,8 @@ const URL_EVENT: &str = "browser://url";
 const TITLE_EVENT: &str = "browser://title";
 
 /// The project and right panel tab a load was started for.
-#[derive(Debug, Clone, Default, Serialize)]
+#[derive(Debug, Clone, Default, Serialize, specta::Type)]
+#[serde(rename = "BrowserTag")] // The UI's name for it; never reaches the JSON.
 struct Tag {
     project: String,
     tab: String,
@@ -92,7 +93,8 @@ impl LoadTag {
 }
 
 /// The page's address as the main webview receives it.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(rename = "BrowserReport")] // The UI's name for it; never reaches the JSON.
 struct Report {
     url: String,
     #[serde(flatten)]
@@ -100,7 +102,8 @@ struct Report {
 }
 
 /// The page's title as the main webview receives it.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(rename = "BrowserTitle")] // The UI's name for it; never reaches the JSON.
 struct TitleReport {
     title: String,
     #[serde(flatten)]

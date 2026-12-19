@@ -145,7 +145,7 @@ fn write(dir: &Path, name: &str, bytes: &[u8]) -> Result<(), ProfileError> {
 }
 
 /// The full name and alias the user typed; each wins over the sign-in name.
-#[derive(Debug, Default, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Default, Clone, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Names {
     pub full_name: Option<String>,

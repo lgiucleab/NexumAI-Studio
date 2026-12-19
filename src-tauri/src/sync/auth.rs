@@ -402,7 +402,7 @@ impl Tokens {
 }
 
 /// What the settings screen shows about the Nexum account.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct AuthStatus {
     pub signed_in: bool,

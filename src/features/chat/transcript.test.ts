@@ -1,6 +1,7 @@
 /** Tests for the transcript reducer shared by live events and stored history. */
 import { expect, test } from 'vitest'
 import type { AgentEvent, StoredMessage } from '../../lib/api'
+import type { Value } from '../../lib/bindings'
 import {
   buildTranscript,
   contextUse,
@@ -14,9 +15,9 @@ import {
 /** Wraps events with increasing times. */
 const timed = (...events: AgentEvent[]): TimedEvent[] =>
   events.map((event, i) => ({ event, at: 1000 + i }))
-const user = (text: string): AgentEvent => ({ type: 'user_message', text })
+const user = (text: string): AgentEvent => ({ type: 'user_message', text, attachments: [] })
 const delta = (text: string): AgentEvent => ({ type: 'text_delta', text })
-const call = (id: string, name: string, input: unknown): AgentEvent => ({
+const call = (id: string, name: string, input: Value): AgentEvent => ({
   type: 'tool_call',
   id,
   name,
@@ -28,7 +29,7 @@ const result = (id: string, output: string, is_error = false): AgentEvent => ({
   output,
   is_error
 })
-const request = (id: string, tool: string, input: unknown = {}): AgentEvent => ({
+const request = (id: string, tool: string, input: Value = {}): AgentEvent => ({
   type: 'permission_request',
   id,
   tool,
@@ -38,6 +39,9 @@ const turnEnd = (extra: Partial<Extract<AgentEvent, { type: 'turn_end' }>> = {})
   type: 'turn_end',
   cost_usd: null,
   is_error: false,
+  duration_ms: null,
+  context_tokens: null,
+  context_window: null,
   ...extra
 })
 const usage = (pct: number | null): AgentEvent => ({
@@ -146,7 +150,11 @@ test('resumed divider appears only after an exit', () => {
   const started = (model: string): AgentEvent => ({
     type: 'session_started',
     cli_session_id: 'c',
-    model
+    model,
+    commands: [],
+    skills: [],
+    models: [],
+    modes: []
   })
   const items = buildTranscript(
     timed(started('opus'), delta('a'), { type: 'exited', code: 0 }, started('sonnet'))
@@ -207,7 +215,15 @@ test('contextUse reads the last turn_end', () => {
 })
 
 test('cli_view events become a divider', () => {
-  const started: AgentEvent = { type: 'session_started', cli_session_id: 'c', model: 'opus' }
+  const started: AgentEvent = {
+    type: 'session_started',
+    cli_session_id: 'c',
+    model: 'opus',
+    commands: [],
+    skills: [],
+    models: [],
+    modes: []
+  }
   const items = buildTranscript(
     timed(
       started,
@@ -370,7 +386,15 @@ test('a send ends a turn that never got its end when no turn is open', () => {
 })
 
 test('back-to-back cli_view events with no message between them show one divider', () => {
-  const started: AgentEvent = { type: 'session_started', cli_session_id: 'c', model: 'opus' }
+  const started: AgentEvent = {
+    type: 'session_started',
+    cli_session_id: 'c',
+    model: 'opus',
+    commands: [],
+    skills: [],
+    models: [],
+    modes: []
+  }
   const items = buildTranscript(
     timed(user('hi'), { type: 'cli_view' }, started, { type: 'cli_view' }, { type: 'cli_view' })
   )

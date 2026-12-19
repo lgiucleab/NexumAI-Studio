@@ -73,7 +73,15 @@ export const profile: Profile = {
 
 /** What the mocked adapter streams back for any message: one short turn. */
 export const reply: AgentEvent[] = [
-  { type: 'session_started', cli_session_id: 'cli-1', model: 'claude-sonnet', commands: [] },
+  {
+    type: 'session_started',
+    cli_session_id: 'cli-1',
+    model: 'claude-sonnet',
+    commands: [],
+    skills: [],
+    models: [],
+    modes: []
+  },
   { type: 'text_delta', text: 'Fixed: the token is now refreshed before it expires.' },
   {
     type: 'turn_end',

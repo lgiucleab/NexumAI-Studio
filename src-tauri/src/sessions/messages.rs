@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 /// One stored event.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct StoredMessage {
     pub seq: i64,
@@ -131,7 +131,7 @@ pub fn turn_reply(db: &Db, session_id: Uuid) -> Result<String, StorageError> {
 const SEARCH_LIMIT: usize = 50;
 
 /// A session whose conversation mentions the searched text.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchHit {
     pub session_id: Uuid,

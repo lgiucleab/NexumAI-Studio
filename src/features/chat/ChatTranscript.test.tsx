@@ -27,7 +27,17 @@ const items = (...texts: string[]) =>
   buildTranscript(
     texts.flatMap((text, i): { event: AgentEvent; at: number }[] => [
       { event: { type: 'text_delta', text }, at: i },
-      { event: { type: 'turn_end', cost_usd: null, is_error: false }, at: i }
+      {
+        event: {
+          type: 'turn_end',
+          cost_usd: null,
+          is_error: false,
+          duration_ms: null,
+          context_tokens: null,
+          context_window: null
+        },
+        at: i
+      }
     ])
   )
 
@@ -86,10 +96,17 @@ test('a jump scrolls to the item holding that event and marks it', () => {
     scrolled.push(this.textContent ?? '')
   }
   const events: AgentEvent[] = [
-    { type: 'user_message', text: 'first question' },
+    { type: 'user_message', text: 'first question', attachments: [] },
     { type: 'text_delta', text: 'first answer' },
-    { type: 'turn_end', cost_usd: null, is_error: false },
-    { type: 'user_message', text: 'second question' },
+    {
+      type: 'turn_end',
+      cost_usd: null,
+      is_error: false,
+      duration_ms: null,
+      context_tokens: null,
+      context_window: null
+    },
+    { type: 'user_message', text: 'second question', attachments: [] },
     { type: 'text_delta', text: 'second answer, part one. ' },
     { type: 'text_delta', text: 'Part two.' }
   ]
@@ -122,11 +139,18 @@ const workedTurn = () =>
   buildTranscript(
     (
       [
-        { type: 'user_message', text: 'question' },
+        { type: 'user_message', text: 'question', attachments: [] },
         { type: 'tool_call', id: 't1', name: 'Read', input: { file_path: '/p/a.rs' } },
         { type: 'tool_result', id: 't1', output: 'fn a()', is_error: false },
         { type: 'text_delta', text: 'answer' },
-        { type: 'turn_end', cost_usd: null, is_error: false, duration_ms: 134000 }
+        {
+          type: 'turn_end',
+          cost_usd: null,
+          is_error: false,
+          duration_ms: 134000,
+          context_tokens: null,
+          context_window: null
+        }
       ] as AgentEvent[]
     ).map((event, at) => ({ event, at }))
   )
@@ -147,10 +171,17 @@ test("an edit's diff in the open fold is drawn by the diff view, with its counts
   const items = buildTranscript(
     (
       [
-        { type: 'user_message', text: 'question' },
+        { type: 'user_message', text: 'question', attachments: [] },
         { type: 'diff', path: 'src/a.ts', unified: '@@ -1 +1 @@\n-let b = 2\n+let b = 3\n' },
         { type: 'text_delta', text: 'answer' },
-        { type: 'turn_end', cost_usd: null, is_error: false, duration_ms: 1000 }
+        {
+          type: 'turn_end',
+          cost_usd: null,
+          is_error: false,
+          duration_ms: 1000,
+          context_tokens: null,
+          context_window: null
+        }
       ] as AgentEvent[]
     ).map((event, at) => ({ event, at }))
   )
@@ -174,7 +205,14 @@ test('the changed-files card sums the turn and opens the diff', async () => {
   const events: AgentEvent[] = [
     { type: 'diff', path: 'a.rs', unified: '@@ -1 +1,2 @@\n+a\n+b\n-c' },
     { type: 'text_delta', text: 'done' },
-    { type: 'turn_end', cost_usd: null, is_error: false }
+    {
+      type: 'turn_end',
+      cost_usd: null,
+      is_error: false,
+      duration_ms: null,
+      context_tokens: null,
+      context_window: null
+    }
   ]
   render(
     <ChatTranscript
@@ -219,9 +257,19 @@ test("an ordinary chat's answers have no Send to main chat", () => {
 test('while a reply runs, its changed-files card waits and Thinking shows after a send', () => {
   const ev = (event: AgentEvent, at: number) => ({ event, at })
   const done = buildTranscript([
-    ev({ type: 'user_message', text: 'go' } as AgentEvent, 0),
+    ev({ type: 'user_message', text: 'go', attachments: [] } as AgentEvent, 0),
     ev({ type: 'diff', path: 'a.rs', unified: '@@ -1 +1 @@\n+a\n-b' }, 1),
-    ev({ type: 'turn_end', cost_usd: null, is_error: false }, 2)
+    ev(
+      {
+        type: 'turn_end',
+        cost_usd: null,
+        is_error: false,
+        duration_ms: null,
+        context_tokens: null,
+        context_window: null
+      },
+      2
+    )
   ])
   const { rerender } = render(
     <ChatTranscript items={done} client="claude" onAnswer={() => {}} running />
@@ -229,14 +277,16 @@ test('while a reply runs, its changed-files card waits and Thinking shows after 
   expect(screen.queryByText('Changed 1 file')).toBeNull()
   rerender(<ChatTranscript items={done} client="claude" onAnswer={() => {}} running={false} />)
   expect(screen.getByText('Changed 1 file')).toBeInTheDocument()
-  const sent = buildTranscript([ev({ type: 'user_message', text: 'go' } as AgentEvent, 0)])
+  const sent = buildTranscript([
+    ev({ type: 'user_message', text: 'go', attachments: [] } as AgentEvent, 0)
+  ])
   rerender(<ChatTranscript items={sent} client="claude" onAnswer={() => {}} running />)
   expect(screen.getByText(en.chat.thinking)).toBeInTheDocument()
 })
 
 test('a message sent in view rises; a loaded history does not', () => {
   const ev = (text: string, at: number) => ({
-    event: { type: 'user_message', text } as AgentEvent,
+    event: { type: 'user_message', text, attachments: [] } as AgentEvent,
     at
   })
   const { rerender } = render(<ChatTranscript items={[]} client="claude" onAnswer={() => {}} />)
@@ -292,7 +342,7 @@ const longChat = (n = 5000) =>
   buildTranscript(
     Array.from({ length: n }, (_, i): AgentEvent =>
       i % 2 === 0
-        ? { type: 'user_message', text: `question ${i}` }
+        ? { type: 'user_message', text: `question ${i}`, attachments: [] }
         : { type: 'text_delta', text: `answer ${i}` }
     ).map((event, at) => ({ event, at }))
   )

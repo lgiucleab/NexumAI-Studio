@@ -29,6 +29,13 @@ const session = (extra: Partial<Session>): Session => ({
   originDevice: null,
   handedTo: null,
   lastActivityAt: null,
+  parentSessionId: null,
+  pinned: false,
+  unread: false,
+  archivedAt: null,
+  sectionId: null,
+  nestParentId: null,
+  keepAwake: false,
   ...extra
 })
 let deleted: string[] = []

@@ -8,14 +8,21 @@ test('an edit in the chat shows its diff, coloured, with counts', async ({ page 
   page.on('pageerror', (e) => errors.push(e.message))
   await page.addInitScript(() => {
     window.__history = [
-      { type: 'user_message', text: 'Rename it' },
+      { type: 'user_message', text: 'Rename it', attachments: [] },
       {
         type: 'diff',
         path: 'src/login.ts',
         unified: '@@ -5 +5 @@\n-  return hash(pw)\n+  return hash(password)\n'
       },
       { type: 'text_delta', text: 'Done.' },
-      { type: 'turn_end', cost_usd: null, is_error: false, duration_ms: 3000 }
+      {
+        type: 'turn_end',
+        cost_usd: null,
+        is_error: false,
+        duration_ms: 3000,
+        context_tokens: null,
+        context_window: null
+      }
     ]
   })
   await page.goto('/e2e/index.html')

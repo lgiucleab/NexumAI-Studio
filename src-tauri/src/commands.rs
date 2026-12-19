@@ -35,7 +35,7 @@ use tauri::ipc::Channel;
 use uuid::Uuid;
 
 /// An error as the frontend receives it.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 pub struct ApiError {
     pub code: String,
     pub message: String,
@@ -259,7 +259,7 @@ pub fn add_account(
 
 /// A message on a PTY channel. Bytes are base64 because terminal output is
 /// not guaranteed to be valid UTF-8 at chunk boundaries.
-#[derive(Clone, Serialize)]
+#[derive(Clone, Serialize, specta::Type)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum PtyMessage {
     Data { data: String },
@@ -434,7 +434,7 @@ pub fn accounts_update(
 
 /// One shared-config item as the source has it: its file count, or None
 /// when the source lacks it.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SharedItem {
     name: &'static str,
@@ -443,7 +443,7 @@ pub struct SharedItem {
 
 /// How each of a target account's items compares with the source's
 /// (None where the source lacks the item), in `ITEMS` order.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SharedTarget {
     account_id: Uuid,
@@ -451,7 +451,7 @@ pub struct SharedTarget {
 }
 
 /// What the "Share config" dialog shows for one source account.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SharedStatus {
     items: Vec<SharedItem>,
@@ -518,7 +518,7 @@ pub fn shared_config_status(
 }
 
 /// How a copy went: how many replaced items were backed up.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SharedCopied {
     backed_up: usize,
@@ -584,7 +584,7 @@ pub async fn accounts_status(
 }
 
 /// What the setup dialog needs to know about one CLI on this device.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ClientCheck {
     pub installed: bool,
@@ -716,7 +716,7 @@ pub fn projects_add(state: State<'_, AppState>, path: PathBuf) -> Result<Project
 }
 
 /// A code editor installed on this machine, as the UI lists it.
-#[derive(Serialize)]
+#[derive(Serialize, specta::Type)]
 pub struct EditorInfo {
     pub id: &'static str,
     pub name: &'static str,
@@ -876,7 +876,7 @@ pub async fn sessions_delete_worktree(
 }
 
 /// What `sessions_continue_here` returns: the new session and its first message.
-#[derive(serde::Serialize)]
+#[derive(serde::Serialize, specta::Type)]
 pub struct Continued {
     pub session: Session,
     pub text: String,

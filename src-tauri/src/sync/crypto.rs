@@ -118,6 +118,12 @@ macro_rules! serde_as_base64 {
                 Self::from_bytes(&bytes).map_err(de::Error::custom)
             }
         }
+        impl specta::Type for $t {
+            /// A base64 string, as serialized above.
+            fn definition(types: &mut specta::Types) -> specta::datatype::DataType {
+                <String as specta::Type>::definition(types)
+            }
+        }
     )*};
 }
 
@@ -659,7 +665,7 @@ impl RecoveryKey {
 // ------------------------------------------------------------- verification
 
 /// A device's public identity: its id and hybrid public keys.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct DevicePublic {
     /// The device id.
     pub id: Uuid,

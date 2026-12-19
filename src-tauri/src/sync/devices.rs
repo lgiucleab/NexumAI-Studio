@@ -52,7 +52,7 @@ const KEY_ROWS: [&str; 6] = [
 const DEVICE_SECRET: &str = "device_secret";
 
 /// Where the joining device stands.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum JoinStep {
     /// No existing device has answered yet.
@@ -66,7 +66,7 @@ pub enum JoinStep {
 }
 
 /// What the joining device shows.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
 pub struct JoinState {
     pub step: JoinStep,
     /// The 8-digit code, once an existing device answered.
@@ -74,7 +74,8 @@ pub struct JoinState {
 }
 
 /// A device waiting for approval, as an existing device sees it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename = "PendingDevice")] // The UI's name for it; never reaches the JSON.
 pub struct Pending {
     /// The request id.
     pub id: Uuid,
@@ -86,7 +87,7 @@ pub struct Pending {
 }
 
 /// A trusted device.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct DeviceInfo {
     pub id: Uuid,

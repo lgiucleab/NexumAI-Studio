@@ -19,6 +19,8 @@
     "docs/research",
     "docs/HANDOFF.md",
     "DESIGN.md",
-    "PROMPT.md"
+    "PROMPT.md",
+    "src/lib/bindings.ts",
+    "src/lib/bindings.zod.ts"
   ]
 }

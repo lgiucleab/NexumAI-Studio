@@ -156,7 +156,14 @@ function seedSidebar(selectedId?: string, extra: Record<string, unknown> = {}) {
     permissionMode: null,
     originDevice: null,
     handedTo: null,
-    lastActivityAt: at
+    lastActivityAt: at,
+    parentSessionId: null,
+    pinned: false,
+    unread: false,
+    archivedAt: null,
+    sectionId: null,
+    nestParentId: null,
+    keepAwake: false
   })
   const stopped = extra.stoppedS1
     ? { status: 'stopped' as const, lastActivityAt: Date.now() - 3_600_000 }
@@ -276,7 +283,13 @@ test('side chats get no row and no place in Settled; their main chat shows the m
     originDevice: null,
     handedTo: null,
     lastActivityAt: at,
-    parentSessionId: parent ?? null
+    parentSessionId: parent ?? null,
+    pinned: false,
+    unread: false,
+    archivedAt: null,
+    sectionId: null,
+    nestParentId: null,
+    keepAwake: false
   })
   useApp.setState({
     projects: [project],

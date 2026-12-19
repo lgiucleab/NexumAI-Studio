@@ -57,7 +57,7 @@ impl GitError {
 }
 
 /// Lines added and removed against HEAD, and untracked files.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, specta::Type)]
 pub struct DiffCounts {
     pub added: u32,
     pub removed: u32,
@@ -190,7 +190,8 @@ pub async fn files(dir: &Path) -> Result<Option<Vec<String>>, GitError> {
 pub const MAX_MATCHES: usize = 500;
 
 /// One line that matched a search, with its 1-based line number.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, specta::Type)]
+#[serde(rename = "SearchMatch")] // The UI's name for it; never reaches the JSON.
 pub struct Match {
     pub path: String,
     pub line: u32,

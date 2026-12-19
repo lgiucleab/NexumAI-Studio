@@ -7,8 +7,9 @@ const invoke = vi.fn()
 /** What the mocked `invoke` does; a plain function so rejections stay ordinary promises. */
 let reply: () => Promise<unknown> = async () => undefined
 vi.mock('@tauri-apps/api/core', () => ({
-  invoke: (...args: unknown[]) => {
-    invoke(...args)
+  // Records the command and its args; `call` also passes `options`, which these tests don't check.
+  invoke: (command: string, args?: unknown) => {
+    invoke(command, args)
     return reply()
   },
   Channel: class {}
@@ -22,7 +23,8 @@ beforeEach(() => {
 })
 
 test('accountsAdd sends camelCase args', async () => {
-  await api.accountsAdd('claude', 'Work', '#d97757', true)
+  // The empty reply fails the schema; only the sent args matter here.
+  await api.accountsAdd('claude', 'Work', '#d97757', true).catch(() => {})
   expect(invoke).toHaveBeenCalledWith('accounts_add', {
     client: 'claude',
     name: 'Work',
@@ -56,16 +58,17 @@ test('every backend error code has en and es text', () => {
         (node, part) => (node as Record<string, unknown>)?.[part],
         (file as { errors: object }).errors
       )
-  for (const code of [...api.ERROR_CODES, 'unknown']) {
+  // The last two are made by the frontend itself.
+  for (const code of [...api.ERROR_CODES, 'unknown', 'ipc.invalid']) {
     expect(lookup(en, code), `en ${code}`).toBeTypeOf('string')
     expect(lookup(es, code), `es ${code}`).toBeTypeOf('string')
   }
 })
 
 test('usageLatest and sessionsSetOptions send camelCase args', async () => {
-  await api.usageLatest('a1')
+  await api.usageLatest('a1').catch(() => {})
   expect(invoke).toHaveBeenCalledWith('usage_latest', { accountId: 'a1' })
-  await api.sessionsSetOptions('s1', 'opus', 'high', 'plan')
+  await api.sessionsSetOptions('s1', 'opus', 'high', 'plan').catch(() => {})
   expect(invoke).toHaveBeenCalledWith('sessions_set_options', {
     id: 's1',
     model: 'opus',

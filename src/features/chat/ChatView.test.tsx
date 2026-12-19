@@ -89,7 +89,17 @@ test('the changed-files card offers View changes only where the right panel show
     events: {
       s1: [
         { event: { type: 'diff', path: 'a.rs', unified: '@@ -1 +1 @@\n+a\n-b' }, at: 1 },
-        { event: { type: 'turn_end', cost_usd: null, is_error: false }, at: 2 }
+        {
+          event: {
+            type: 'turn_end',
+            cost_usd: null,
+            is_error: false,
+            duration_ms: null,
+            context_tokens: null,
+            context_window: null
+          },
+          at: 2
+        }
       ]
     }
   })

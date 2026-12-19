@@ -130,6 +130,9 @@
     "browser": {
       "refused": "Seules les pages http et https s'ouvrent dans le navigateur.",
       "failed": "Le navigateur n'a pas pu faire cela."
+    },
+    "ipc": {
+      "invalid": "Le moteur de NexumAI Studio a renvoyé quelque chose d'inattendu."
     }
   },
   "clients": {
@@ -1391,7 +1394,8 @@
     "copied": "Copié",
     "installed": "{{name}} installé",
     "removed": "{{name}} retiré",
-    "syncOn": "La synchronisation est activée"
+    "syncOn": "La synchronisation est activée",
+    "ipcInvalid": "Réponse inattendue de {{command}}"
   },
   "dnd": {
     "instructions": "Pour saisir un élément, appuyez sur Espace. Pendant le glissement, utilisez les flèches pour le déplacer, Espace pour le déposer ou Échap pour annuler.",

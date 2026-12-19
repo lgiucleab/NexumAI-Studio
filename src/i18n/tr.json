@@ -130,6 +130,9 @@
     "browser": {
       "refused": "Tarayıcıda yalnızca http ve https sayfaları açılır.",
       "failed": "Tarayıcı bunu yapamadı."
+    },
+    "ipc": {
+      "invalid": "NexumAI Studio arka ucu beklenmedik bir şey gönderdi."
     }
   },
   "clients": {
@@ -1391,7 +1394,8 @@
     "copied": "Kopyalandı",
     "installed": "{{name}} yüklendi",
     "removed": "{{name}} kaldırıldı",
-    "syncOn": "Eşitleme açık"
+    "syncOn": "Eşitleme açık",
+    "ipcInvalid": "{{command}} beklenmedik bir yanıt döndürdü"
   },
   "dnd": {
     "instructions": "Bir öğeyi almak için Boşluk'a basın. Sürüklerken taşımak için ok tuşlarını, bırakmak için Boşluk'u, iptal etmek için Escape'i kullanın.",

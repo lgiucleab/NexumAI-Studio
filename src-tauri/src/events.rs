@@ -9,7 +9,7 @@ use std::path::PathBuf;
 /// One thing that happened in an agent session, in CLI-independent form.
 /// Serialized with a `type` tag (e.g. `{"type":"text_delta","text":"hi"}`)
 /// because the frontend and the `messages` table consume it as JSON.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum AgentEvent {
     /// The CLI started (or resumed) a conversation; `cli_session_id` is what `--resume` needs.
@@ -102,7 +102,7 @@ pub enum AgentEvent {
 
 /// Rate-limit windows reported by the CLI. Every field is optional because
 /// not every client (or every CLI version) reports every window.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, specta::Type)]
 pub struct UsageInfo {
     pub five_hour_pct: Option<f64>,
     pub five_hour_resets_at: Option<DateTime<Utc>>,
@@ -111,7 +111,7 @@ pub struct UsageInfo {
 }
 
 /// The user's answer to a permission request.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum PermissionDecision {
     Allow,

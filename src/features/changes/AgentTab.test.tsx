@@ -45,7 +45,18 @@ beforeEach(() => {
     },
     events: {
       s1: [
-        { at: 0, event: { type: 'session_started', cli_session_id: 'c', model: 'claude-opus-4' } },
+        {
+          at: 0,
+          event: {
+            type: 'session_started',
+            cli_session_id: 'c',
+            model: 'claude-opus-4',
+            commands: [],
+            skills: [],
+            models: [],
+            modes: []
+          }
+        },
         { at: 0, event: { type: 'tool_call', id: '1', name: 'Read', input: {} } },
         {
           at: 0,
@@ -54,7 +65,8 @@ beforeEach(() => {
             cost_usd: 2,
             is_error: false,
             context_tokens: 50_000,
-            context_window: 200_000
+            context_window: 200_000,
+            duration_ms: null
           }
         }
       ]

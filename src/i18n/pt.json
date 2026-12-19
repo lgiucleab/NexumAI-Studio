@@ -130,6 +130,9 @@
     "browser": {
       "refused": "Só páginas http e https abrem no Navegador.",
       "failed": "O Navegador não conseguiu fazer isso."
+    },
+    "ipc": {
+      "invalid": "O backend do NexumAI Studio enviou algo inesperado."
     }
   },
   "clients": {
@@ -1391,7 +1394,8 @@
     "copied": "Copiado",
     "installed": "{{name}} instalado",
     "removed": "{{name}} removido",
-    "syncOn": "Sincronização ativada"
+    "syncOn": "Sincronização ativada",
+    "ipcInvalid": "Algo inesperado veio de {{command}}"
   },
   "dnd": {
     "instructions": "Para pegar um item, pressione Espaço. Ao arrastar, use as setas para movê-lo, Espaço para soltá-lo ou Esc para cancelar.",

@@ -7,6 +7,9 @@
 import { arrayMove } from '@dnd-kit/sortable'
 import { toastError } from '../lib/toast'
 import { listen } from '@tauri-apps/api/event'
+import { z } from 'zod'
+import * as s from '../lib/bindings.zod'
+import { listenTo } from '../lib/ipc'
 import { Channel } from '@tauri-apps/api/core'
 import { useRef } from 'react'
 import { create } from 'zustand'
@@ -831,6 +834,8 @@ export const useApp = create<State & Actions>()((set, get) => {
   /** Whether `load` already listens for session events from the phone. */
   let remoteListening = false
   /** Whether `load` already listens for team changes. */
+  /** A turn the phone started (`session://event`): which chat, and the event. */
+  const remoteEvent = z.object({ sessionId: z.string(), event: s.agentEventSchema })
   let teamsListening = false
   /** Whether `load` already listens for background limits readings. */
   let usageListening = false
@@ -1075,20 +1080,18 @@ export const useApp = create<State & Actions>()((set, get) => {
       // The backend read an account's limits in the background.
       if (!usageListening) {
         usageListening = true
-        void listen<string>('usage://updated', (e) => void get().refreshAccount(e.payload))
+        void listenTo('usage://updated', z.string(), (id) => void get().refreshAccount(id))
       }
       // One-shot runs and limits readings, for Background tasks.
       if (!tasksListening) {
         tasksListening = true
-        void listen<Task[]>('tasks://changed', (e) => set({ tasks: e.payload }))
+        void listenTo('tasks://changed', z.array(s.taskSchema), (tasks) => set({ tasks }))
         void attempt(() => api.tasksList()).then((tasks) => tasks && set({ tasks }))
       }
       // Turns the phone starts stream here, so an open chat shows them live.
       if (!remoteListening) {
         remoteListening = true
-        void listen<{ sessionId: string; event: AgentEvent }>('session://event', (e) =>
-          onEvent(e.payload.sessionId, e.payload.event)
-        )
+        void listenTo('session://event', remoteEvent, (e) => onEvent(e.sessionId, e.event))
       }
       const [accounts, projects] = loaded
       const perProject = await Promise.all(

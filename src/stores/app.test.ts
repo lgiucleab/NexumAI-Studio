@@ -182,6 +182,13 @@ const session = (id: string, extra: Partial<Session> = {}): Session => ({
   originDevice: null,
   handedTo: null,
   lastActivityAt: null,
+  parentSessionId: null,
+  pinned: false,
+  unread: false,
+  archivedAt: null,
+  sectionId: null,
+  nestParentId: null,
+  keepAwake: false,
   ...extra
 })
 const delta = (text: string): AgentEvent => ({ type: 'text_delta', text })
@@ -274,11 +281,25 @@ test('streamed text pieces in a row are kept as one event', async () => {
   const before = useApp.getState().events.s1
   channels[0].onmessage(delta('Hel'))
   channels[0].onmessage(delta('lo'))
-  channels[0].onmessage({ type: 'turn_end', cost_usd: null, is_error: false })
+  channels[0].onmessage({
+    type: 'turn_end',
+    cost_usd: null,
+    is_error: false,
+    duration_ms: null,
+    context_tokens: null,
+    context_window: null
+  })
   channels[0].onmessage(delta('again'))
   expect(useApp.getState().events.s1.map((t) => t.event)).toEqual([
     delta('Hello'),
-    { type: 'turn_end', cost_usd: null, is_error: false },
+    {
+      type: 'turn_end',
+      cost_usd: null,
+      is_error: false,
+      duration_ms: null,
+      context_tokens: null,
+      context_window: null
+    },
     delta('again')
   ])
   // The earlier array is left as it was, so memoized views still see a change.
@@ -289,15 +310,15 @@ test('send_during_running_turn_appends_in_order', async () => {
   await useApp.getState().load()
   await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
   await useApp.getState().send({ sessionId: 's1' }, 'one')
-  channels[0].onmessage({ type: 'user_message', text: 'one' })
+  channels[0].onmessage({ type: 'user_message', text: 'one', attachments: [] })
   channels[0].onmessage(delta('a'))
   await useApp.getState().send({ sessionId: 's1' }, 'two')
-  channels[1].onmessage({ type: 'user_message', text: 'two' })
+  channels[1].onmessage({ type: 'user_message', text: 'two', attachments: [] })
   channels[0].onmessage(delta('b'))
   expect(useApp.getState().events.s1.map((t) => t.event)).toEqual([
-    { type: 'user_message', text: 'one' },
+    { type: 'user_message', text: 'one', attachments: [] },
     delta('a'),
-    { type: 'user_message', text: 'two' },
+    { type: 'user_message', text: 'two', attachments: [] },
     delta('b')
   ])
 })
@@ -318,7 +339,14 @@ test('turn_end refreshes sessions and account usage', async () => {
   const before = { sessions: calls.sessionsList.length, usage: calls.usageLatest.length }
   impl.sessionsList = () => [session('s1', { status: 'idle' }), session('s2')]
   impl.usageLatest = () => ({ ts: 1, status: null, usage: {}, costUsd: 0.04 })
-  channels[0].onmessage({ type: 'turn_end', cost_usd: 0.04, is_error: false })
+  channels[0].onmessage({
+    type: 'turn_end',
+    cost_usd: 0.04,
+    is_error: false,
+    duration_ms: null,
+    context_tokens: null,
+    context_window: null
+  })
   await flush()
   expect(calls.sessionsList.length).toBe(before.sessions + 1)
   expect(calls.usageLatest.length).toBe(before.usage + 1)
@@ -329,14 +357,19 @@ test('turn_end refreshes sessions and account usage', async () => {
 test('history is loaded once per session', async () => {
   await useApp.getState().load()
   impl.sessionsMessages = () => [
-    { seq: 1, role: 'user', event: { type: 'user_message', text: 'old' }, createdAt: 5 }
+    {
+      seq: 1,
+      role: 'user',
+      event: { type: 'user_message', text: 'old', attachments: [] },
+      createdAt: 5
+    }
   ]
   await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
   await useApp.getState().open({ kind: 'session', id: 's2', view: 'chat' })
   await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
   expect(calls.sessionsMessages.map((c) => c[0])).toEqual(['s1', 's2'])
   expect(useApp.getState().events.s1).toEqual([
-    { event: { type: 'user_message', text: 'old' }, at: 5 }
+    { event: { type: 'user_message', text: 'old', attachments: [] }, at: 5 }
   ])
 })
 
@@ -359,7 +392,12 @@ test('removing an account in use shows the error and keeps it', async () => {
 test('selecting a session twice while its history loads keeps one copy', async () => {
   await useApp.getState().load()
   impl.sessionsMessages = () => [
-    { seq: 1, role: 'user', event: { type: 'user_message', text: 'old' }, createdAt: 5 }
+    {
+      seq: 1,
+      role: 'user',
+      event: { type: 'user_message', text: 'old', attachments: [] },
+      createdAt: 5
+    }
   ]
   await Promise.all([
     useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' }),
@@ -490,7 +528,14 @@ test("turn_end refreshes the session's git status and project counts", async () 
   impl.gitCounts = () => ({ added: 3, removed: 1, untracked: 0 })
   delete calls.gitStatus
   delete calls.gitCounts
-  channels[0].onmessage({ type: 'turn_end', cost_usd: 0, is_error: false })
+  channels[0].onmessage({
+    type: 'turn_end',
+    cost_usd: 0,
+    is_error: false,
+    duration_ms: null,
+    context_tokens: null,
+    context_window: null
+  })
   await flush()
   expect(calls.gitStatus).toEqual([[{ sessionId: 's1' }]])
   expect(calls.gitCounts).toEqual([['p1']])
@@ -910,7 +955,14 @@ test('a reply that ends out of sight marks the chat unread; opening it reads it'
   await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
   await useApp.getState().send({ sessionId: 's1' }, 'hi')
   await useApp.getState().open({ kind: 'session', id: 's2', view: 'chat' })
-  channels[0].onmessage({ type: 'turn_end', cost_usd: null, is_error: false })
+  channels[0].onmessage({
+    type: 'turn_end',
+    cost_usd: null,
+    is_error: false,
+    duration_ms: null,
+    context_tokens: null,
+    context_window: null
+  })
   await flush()
   expect(calls.sessionsUpdate).toEqual([['s1', { unread: true }]])
   impl.sessionsList = () => [session('s1', { unread: true }), session('s2')]
@@ -923,7 +975,14 @@ test('a reply that ends in the chat on screen leaves it read', async () => {
   await useApp.getState().load()
   await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
   await useApp.getState().send({ sessionId: 's1' }, 'hi')
-  channels[0].onmessage({ type: 'turn_end', cost_usd: null, is_error: false })
+  channels[0].onmessage({
+    type: 'turn_end',
+    cost_usd: null,
+    is_error: false,
+    duration_ms: null,
+    context_tokens: null,
+    context_window: null
+  })
   await flush()
   expect(calls.sessionsUpdate).toBeUndefined()
 })
@@ -1039,7 +1098,9 @@ test("the CLI's command list is kept per account from its start-up event", async
     cli_session_id: 'c',
     model: null,
     commands: ['recap', 'sp:go'],
-    skills: ['sp:go']
+    skills: ['sp:go'],
+    models: [],
+    modes: []
   })
   const account = Object.values(useApp.getState().sessions)
     .flat()
@@ -1082,7 +1143,9 @@ test("the command list also comes from a session's stored history", async () => 
         cli_session_id: 'c',
         model: null,
         commands: ['recap'],
-        skills: []
+        skills: [],
+        models: [],
+        modes: []
       },
       createdAt: 1
     }
@@ -1127,7 +1190,14 @@ test('a permission request notifies after a moment, unless it was answered autom
 
 test('a failed turn notifies as a failure, not as a reply', async () => {
   await liveS1()
-  channels[0].onmessage({ type: 'turn_end', cost_usd: null, is_error: true })
+  channels[0].onmessage({
+    type: 'turn_end',
+    cost_usd: null,
+    is_error: true,
+    duration_ms: null,
+    context_tokens: null,
+    context_window: null
+  })
   await flush()
   expect(calls.notify).toHaveLength(1)
   expect(calls.notify[0][0]).toBe(i18n.t('notify.failedTitle', { account: 'Work' }))
@@ -1167,7 +1237,14 @@ test('a turn that fails right after a limit is reached sends one notification, n
     seven_day_pct: 10,
     seven_day_resets_at: null
   })
-  channels[0].onmessage({ type: 'turn_end', cost_usd: null, is_error: true })
+  channels[0].onmessage({
+    type: 'turn_end',
+    cost_usd: null,
+    is_error: true,
+    duration_ms: null,
+    context_tokens: null,
+    context_window: null
+  })
   expect(calls.notify).toHaveLength(1)
 })
 
@@ -1176,7 +1253,14 @@ test("a permission request whose turn ended before the delay doesn't notify", as
   vi.useFakeTimers()
   try {
     channels[0].onmessage({ type: 'permission_request', id: 'r1', tool: 'Bash', input: {} })
-    channels[0].onmessage({ type: 'turn_end', cost_usd: null, is_error: false })
+    channels[0].onmessage({
+      type: 'turn_end',
+      cost_usd: null,
+      is_error: false,
+      duration_ms: null,
+      context_tokens: null,
+      context_window: null
+    })
     delete calls.notify // the "Reply ready" one
     await vi.advanceTimersByTimeAsync(2000)
   } finally {
@@ -1211,12 +1295,16 @@ test('opening a search hit opens the chat and asks it to jump to that message', 
 test("session events from the phone land in that session's chat", async () => {
   await useApp.getState().load()
   listeners.get('session://event')?.({
-    payload: { sessionId: 's1', event: { type: 'user_message', text: 'from the phone' } }
+    payload: {
+      sessionId: 's1',
+      event: { type: 'user_message', text: 'from the phone', attachments: [] }
+    }
   })
   const events = useApp.getState().events['s1'] ?? []
   expect(events.map((e) => e.event)).toContainEqual({
     type: 'user_message',
-    text: 'from the phone'
+    text: 'from the phone',
+    attachments: []
   })
 })
 

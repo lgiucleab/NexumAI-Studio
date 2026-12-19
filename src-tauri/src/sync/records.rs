@@ -27,7 +27,7 @@ pub const BODY_VERSION: u32 = 1;
 /// `updated_at` are repeated here because the header copies are not
 /// authenticated: the server could flip `deleted` or bump `updated_at` on a
 /// replayed ciphertext. `apply` trusts only these and refuses a mismatch.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 pub struct Body {
     pub v: u32,
     /// `Unknown` for a kind from a newer Nexum.
@@ -54,7 +54,7 @@ pub fn record_aad(id: Uuid, epoch: u32) -> Vec<u8> {
 
 /// A record as the server stores it: everything but `sealed` is visible to
 /// (and changeable by) the server. Deletion markers are sealed too.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 pub struct RemoteRecord {
     pub id: Uuid,
     pub epoch: u32,
@@ -82,7 +82,7 @@ pub enum Applied {
 
 /// Account body. `default_login` = the encoding device uses the CLI's own
 /// default login; the folder itself never leaves the device.
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, specta::Type)]
 struct AccountFields {
     client: ClientKind,
     name: String,
@@ -95,7 +95,7 @@ struct AccountFields {
 }
 
 /// Project body: name and sidebar position; the folder is per device.
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, specta::Type)]
 struct ProjectFields {
     name: String,
     created_at: i64,
@@ -105,7 +105,7 @@ struct ProjectFields {
 }
 
 /// Session body. No worktree, CLI conversation id or status.
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, specta::Type)]
 struct SessionFields {
     project_id: Uuid,
     account_id: Uuid,
@@ -137,7 +137,7 @@ struct SessionFields {
 }
 
 /// Sidebar section body.
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, specta::Type)]
 struct SectionFields {
     project_id: Uuid,
     name: String,
@@ -146,7 +146,7 @@ struct SectionFields {
 }
 
 /// Synced plugin body (`crate::market::synced`).
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, specta::Type)]
 struct PluginFields {
     client: ClientKind,
     item_id: String,
@@ -155,13 +155,13 @@ struct PluginFields {
 }
 
 /// Device name body (`sync::names`).
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, specta::Type)]
 struct DeviceNameFields {
     name: String,
 }
 
 /// Message body: one stored event, append-only.
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, specta::Type)]
 struct MessageFields {
     session_id: Uuid,
     seq: i64,
@@ -172,7 +172,7 @@ struct MessageFields {
 }
 
 /// Saved command body.
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, specta::Type)]
 struct CommandFields {
     project_id: Uuid,
     command: String,
@@ -180,7 +180,7 @@ struct CommandFields {
 }
 
 /// Layout body; the panes are the frontend's JSON.
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, specta::Type)]
 struct LayoutFields {
     project_id: Uuid,
     kind: String,
@@ -189,7 +189,7 @@ struct LayoutFields {
 
 /// Queued prompt body. `origin_device` is the device that queued it, which
 /// sends it first.
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, specta::Type)]
 struct QueueItemFields {
     session_id: Uuid,
     prompt: String,
@@ -200,7 +200,7 @@ struct QueueItemFields {
 }
 
 /// A parked record, kept in `sync_state` as JSON.
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, specta::Type)]
 struct Parked {
     remote: RemoteRecord,
     body: Body,

@@ -39,7 +39,14 @@ const session: Session = {
   permissionMode: null,
   originDevice: null,
   handedTo: null,
-  lastActivityAt: null
+  lastActivityAt: null,
+  parentSessionId: null,
+  pinned: false,
+  unread: false,
+  archivedAt: null,
+  sectionId: null,
+  nestParentId: null,
+  keepAwake: false
 }
 let calls: unknown[][] = []
 

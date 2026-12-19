@@ -13,7 +13,8 @@ use std::path::{Path, PathBuf};
 const MAX_NEW_FILE: u64 = 1_000_000;
 
 /// One diff line: `kind` is ' ', '+' or '-'; line numbers in the old and new text.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename = "DiffLine")] // The UI's name for it; never reaches the JSON.
 pub struct Line {
     pub kind: char,
     pub old: Option<u32>,
@@ -23,7 +24,7 @@ pub struct Line {
 
 /// One chunk: its `@@` header, its lines, whether it is kept (staged), and
 /// the patch (file header + this chunk) that keeps, unkeeps or undoes it.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 pub struct Hunk {
     pub header: String,
     pub lines: Vec<Line>,
@@ -32,7 +33,7 @@ pub struct Hunk {
 }
 
 /// One file's changes, kept chunks first. `binary` files have no chunks.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 pub struct FileDiff {
     pub path: String,
     pub binary: bool,

@@ -13,8 +13,9 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 /// A role in the built-in template.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "lowercase")]
+#[serde(rename = "TeamRole")] // The UI's name for it; never reaches the JSON.
 pub enum Role {
     Planner,
     Builder,
@@ -64,7 +65,7 @@ impl Role {
 }
 
 /// One agent of a team: a session playing a role.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct TeamAgent {
     pub role: Role,
@@ -72,7 +73,7 @@ pub struct TeamAgent {
 }
 
 /// Work waiting to go from one agent to the next.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct HandOver {
     pub id: Uuid,
@@ -86,7 +87,7 @@ pub struct HandOver {
 }
 
 /// A team and its state.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Team {
     pub id: Uuid,

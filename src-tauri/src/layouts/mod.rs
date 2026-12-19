@@ -9,8 +9,9 @@ use uuid::Uuid;
 
 /// A project's split grid: the layout kind (e.g. "one", "two", "grid") and
 /// the pane contents, which only the frontend interprets.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
+#[serde(rename = "StoredLayout")] // The UI's name for it; never reaches the JSON.
 pub struct Layout {
     pub project_id: Uuid,
     pub kind: String,

@@ -9,8 +9,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// One task's numbers, as ponytail's ledger row has them.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
+#[serde(rename = "PonytailBand")] // The UI's name for it; never reaches the JSON.
 pub struct Band {
     /// `off`, `lite`, `full` or `ultra`, from ponytail's flag file.
     pub level: Option<String>,

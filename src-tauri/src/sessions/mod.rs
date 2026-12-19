@@ -18,7 +18,7 @@ use std::path::PathBuf;
 use uuid::Uuid;
 
 /// Which view the session was last shown in.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum SessionMode {
     Chat,
@@ -26,7 +26,7 @@ pub enum SessionMode {
 }
 
 /// Whether a CLI process is working on the session.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum SessionStatus {
     /// A process is up and waiting for the next message.
@@ -40,7 +40,7 @@ pub enum SessionStatus {
 }
 
 /// A session as the UI sees it.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Session {
     pub id: Uuid,

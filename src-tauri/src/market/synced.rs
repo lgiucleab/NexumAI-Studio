@@ -18,7 +18,7 @@ use uuid::Uuid;
 const ON_KEY: &str = "plugins_sync";
 
 /// One plugin installed on some computer of the user's.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SyncedPlugin {
     /// What the CLI installs it by (the market item id, or a Gemini URL).

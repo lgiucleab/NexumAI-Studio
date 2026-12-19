@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 /// One stored reading.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct UsageSnapshot {
     pub ts: i64,
@@ -90,7 +90,7 @@ pub fn latest(db: &Db, account_id: Uuid) -> Result<Option<UsageSnapshot>, Storag
 }
 
 /// What the limits screen needs for one account.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct AccountUsage {
     pub account_id: Uuid,
