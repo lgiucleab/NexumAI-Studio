@@ -192,6 +192,7 @@
       "profile": "프로필",
       "appearance": "모양",
       "editor": "편집기",
+      "ssh": "SSH",
       "language": "언어",
       "accounts": "계정",
       "sync": "동기화 및 기기",
@@ -248,7 +249,12 @@
     "search": "검색",
     "noMatch": "일치하는 섹션이 없습니다.",
     "languageSystem": "시스템",
-    "machineTranslated": "기계 번역: 일부 텍스트가 부정확할 수 있습니다."
+    "machineTranslated": "기계 번역: 일부 텍스트가 부정확할 수 있습니다.",
+    "ssh": {
+      "body": "NexumAI Studio가 원격 호스트에 연결하는 방식입니다.",
+      "system": "시스템 SSH 사용",
+      "systemBody": "내장 SSH 대신 이 컴퓨터에 설치된 ssh 프로그램으로 연결합니다. 프록시, 점프 호스트 또는 보안 키를 쓰는 호스트는 항상 이 방식을 씁니다."
+    }
   },
   "layout": {
     "panes_one": "창 1개",

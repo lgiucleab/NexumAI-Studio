@@ -15,6 +15,7 @@ import {
   PuzzleIcon,
   RefreshCwIcon,
   SearchIcon,
+  ServerIcon,
   SmartphoneIcon,
   SunIcon,
   UserIcon,
@@ -34,6 +35,7 @@ import { EditorSection } from './sections/Editor'
 import { NotificationsSection } from './sections/Notifications'
 import { PhoneSection } from './sections/Phone'
 import { ProfileSection } from './sections/Profile'
+import { SshSection } from './sections/Ssh'
 import { SyncSection } from './sections/Sync'
 import { UpdatesSection } from './sections/Updates'
 
@@ -52,6 +54,7 @@ const SECTION: Record<SectionId, { icon: LucideIcon; body: ComponentType }> = {
   limits: { icon: GaugeIcon, body: LimitsScreen },
   appearance: { icon: SunIcon, body: AppearanceSection },
   editor: { icon: CodeIcon, body: EditorSection },
+  ssh: { icon: ServerIcon, body: SshSection },
   notifications: { icon: BellIcon, body: NotificationsSection },
   plugins: { icon: PuzzleIcon, body: PluginsScreen },
   sync: { icon: RefreshCwIcon, body: SyncSection },

@@ -192,6 +192,7 @@
       "profile": "Perfil",
       "appearance": "Apariencia",
       "editor": "Editor",
+      "ssh": "SSH",
       "language": "Idioma",
       "accounts": "Cuentas",
       "sync": "Sincronización y dispositivos",
@@ -248,7 +249,12 @@
     "search": "Buscar",
     "noMatch": "Ninguna sección coincide.",
     "languageSystem": "Sistema",
-    "machineTranslated": "Traducción automática: algunos textos pueden ser inexactos."
+    "machineTranslated": "Traducción automática: algunos textos pueden ser inexactos.",
+    "ssh": {
+      "body": "Cómo se conecta NexumAI Studio a los equipos remotos.",
+      "system": "Usar el SSH del sistema",
+      "systemBody": "Conecta con el programa ssh instalado en este ordenador en lugar del SSH integrado. Los equipos que usan un proxy, un host de salto o una llave de seguridad siempre lo usan."
+    }
   },
   "layout": {
     "panes_one": "1 panel",

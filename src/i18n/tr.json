@@ -192,6 +192,7 @@
       "profile": "Profil",
       "appearance": "Görünüm",
       "editor": "Düzenleyici",
+      "ssh": "SSH",
       "language": "Dil",
       "accounts": "Hesaplar",
       "sync": "Eşitleme ve cihazlar",
@@ -248,7 +249,12 @@
     "search": "Ara",
     "noMatch": "Eşleşen bölüm yok.",
     "languageSystem": "Sistem",
-    "machineTranslated": "Makine çevirisi: bazı metinler hatalı olabilir."
+    "machineTranslated": "Makine çevirisi: bazı metinler hatalı olabilir.",
+    "ssh": {
+      "body": "NexumAI Studio'nun uzak sunuculara nasıl bağlandığı.",
+      "system": "Sistem SSH'ını kullan",
+      "systemBody": "Yerleşik SSH yerine bu bilgisayarda kurulu ssh programıyla bağlan. Proxy, atlama sunucusu veya güvenlik anahtarı kullanan sunucular her zaman bunu kullanır."
+    }
   },
   "layout": {
     "panes_one": "1 bölme",

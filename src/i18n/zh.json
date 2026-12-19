@@ -192,6 +192,7 @@
       "profile": "个人资料",
       "appearance": "外观",
       "editor": "编辑器",
+      "ssh": "SSH",
       "language": "语言",
       "accounts": "账户",
       "sync": "同步和设备",
@@ -248,7 +249,12 @@
     "search": "搜索",
     "noMatch": "没有匹配的分区。",
     "languageSystem": "系统",
-    "machineTranslated": "机器翻译：部分文字可能不准确。"
+    "machineTranslated": "机器翻译：部分文字可能不准确。",
+    "ssh": {
+      "body": "NexumAI Studio 连接远程主机的方式。",
+      "system": "使用系统 SSH",
+      "systemBody": "使用此电脑上安装的 ssh 程序连接，而不是内置 SSH。使用代理、跳板主机或安全密钥的主机始终使用它。"
+    }
   },
   "layout": {
     "panes_one": "1 个窗格",

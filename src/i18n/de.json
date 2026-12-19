@@ -192,6 +192,7 @@
       "profile": "Profil",
       "appearance": "Darstellung",
       "editor": "Editor",
+      "ssh": "SSH",
       "language": "Sprache",
       "accounts": "Konten",
       "sync": "Sync und Geräte",
@@ -248,7 +249,12 @@
     "search": "Suchen",
     "noMatch": "Kein Bereich passt.",
     "languageSystem": "System",
-    "machineTranslated": "Maschinelle Übersetzung: Manche Texte sind womöglich ungenau."
+    "machineTranslated": "Maschinelle Übersetzung: Manche Texte sind womöglich ungenau.",
+    "ssh": {
+      "body": "Wie NexumAI Studio sich mit entfernten Hosts verbindet.",
+      "system": "System-SSH verwenden",
+      "systemBody": "Mit dem auf diesem Computer installierten ssh-Programm statt des integrierten SSH verbinden. Hosts mit Proxy oder Jump-Host oder mit Sicherheitsschlüssel verwenden es immer."
+    }
   },
   "layout": {
     "panes_one": "1 Bereich",

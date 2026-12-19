@@ -192,6 +192,7 @@
       "profile": "Profile",
       "appearance": "Appearance",
       "editor": "Editor",
+      "ssh": "SSH",
       "language": "Language",
       "accounts": "Accounts",
       "sync": "Sync and devices",
@@ -248,7 +249,12 @@
     "search": "Search",
     "noMatch": "No section matches.",
     "languageSystem": "System",
-    "machineTranslated": "Machine translation: some text may be inaccurate."
+    "machineTranslated": "Machine translation: some text may be inaccurate.",
+    "ssh": {
+      "body": "How NexumAI Studio connects to remote hosts.",
+      "system": "Use system SSH",
+      "systemBody": "Connect with the ssh program installed on this computer instead of the built-in SSH. Hosts that use a proxy or jump host, or a security key, always use it."
+    }
   },
   "layout": {
     "panes_one": "1 pane",

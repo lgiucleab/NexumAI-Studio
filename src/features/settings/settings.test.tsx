@@ -330,6 +330,18 @@ test('editor section lists editors and saves the choice', async () => {
   expect(localStorage.getItem('nexum.editor')).toBe('zed')
 })
 
+test('ssh section turns the system ssh on and off, saved on this device', async () => {
+  localStorage.removeItem('nexum.systemSsh')
+  page('ssh')
+  const toggle = screen.getByRole('switch', { name: en.settings.ssh.system })
+  expect(toggle).not.toBeChecked()
+  await userEvent.click(toggle)
+  expect(toggle).toBeChecked()
+  expect(localStorage.getItem('nexum.systemSsh')).toBe('true')
+  await userEvent.click(toggle)
+  expect(localStorage.getItem('nexum.systemSsh')).toBe('false')
+})
+
 test('editor section says when no editor is found', async () => {
   editors = []
   page('editor')

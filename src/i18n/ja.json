@@ -192,6 +192,7 @@
       "profile": "プロフィール",
       "appearance": "外観",
       "editor": "エディタ",
+      "ssh": "SSH",
       "language": "言語",
       "accounts": "アカウント",
       "sync": "同期とデバイス",
@@ -248,7 +249,12 @@
     "search": "検索",
     "noMatch": "一致するセクションがありません。",
     "languageSystem": "システム",
-    "machineTranslated": "機械翻訳です。不正確な部分がある場合があります。"
+    "machineTranslated": "機械翻訳です。不正確な部分がある場合があります。",
+    "ssh": {
+      "body": "NexumAI Studio がリモートホストに接続する方法。",
+      "system": "システムの SSH を使う",
+      "systemBody": "内蔵 SSH の代わりに、このコンピューターにインストールされている ssh プログラムで接続します。プロキシ、踏み台ホスト、セキュリティキーを使うホストは常にこちらを使います。"
+    }
   },
   "layout": {
     "panes_one": "1 ペイン",

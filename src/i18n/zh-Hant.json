@@ -192,6 +192,7 @@
       "profile": "個人資料",
       "appearance": "外觀",
       "editor": "編輯器",
+      "ssh": "SSH",
       "language": "語言",
       "accounts": "帳號",
       "sync": "同步與裝置",
@@ -248,7 +249,12 @@
     "search": "搜尋",
     "noMatch": "沒有符合的區段。",
     "languageSystem": "系統",
-    "machineTranslated": "機器翻譯：部分文字可能不準確。"
+    "machineTranslated": "機器翻譯：部分文字可能不準確。",
+    "ssh": {
+      "body": "NexumAI Studio 連線到遠端主機的方式。",
+      "system": "使用系統 SSH",
+      "systemBody": "使用這台電腦上安裝的 ssh 程式連線，而不是內建 SSH。使用代理、跳板主機或安全金鑰的主機一律使用它。"
+    }
   },
   "layout": {
     "panes_one": "1 個窗格",
