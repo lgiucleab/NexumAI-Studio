@@ -36,8 +36,8 @@ test('a project file opens in Monaco, coloured, on the panel background, offline
     getComputedStyle(document.querySelector('.monaco-editor-background')!).backgroundColor,
     getComputedStyle(document.documentElement).getPropertyValue('--background').trim()
   ])
-  expect(bg).toBe('rgb(25, 25, 25)')
-  expect(token).toBe('#191919')
+  expect(bg).toBe('rgb(12, 11, 10)')
+  expect(token).toBe('#0c0b0a')
   expect(external).toEqual([])
   expect(errors).toEqual([])
 })
@@ -53,7 +53,7 @@ test('in the light theme the editor takes the light background', async ({ page }
   const bg = await page.evaluate(
     () => getComputedStyle(document.querySelector('.monaco-editor-background')!).backgroundColor
   )
-  expect(bg).toBe('rgb(250, 249, 245)')
+  expect(bg).toBe('rgb(255, 255, 255)')
 })
 
 test('tree-sitter loads from the bundle and finds a definition', async ({ page }) => {

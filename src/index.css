@@ -68,31 +68,32 @@
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* The theme's colours, dark (the default): Claude desktop's own colours (main #191919, sidebar
-   #272625, message box #303030). */
+/* The theme's colours, dark (the default): Orca's dark with its surfaces warmed ~2% (spec 4.2):
+   background #0c0b0a, card/popover/sidebar #191817, secondary #272625, accent #3f3d3b; Orca's
+   text, white-alpha borders and inputs as they are. Nexum teal is the one accent. */
 :root,
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --background: #191919;
-  --background-secondary: #272625;
-  --foreground: #faf9f5;
-  --surface: #303030;
+  --background: #0c0b0a;
+  --background-secondary: #191817;
+  --foreground: #f0f0f0;
+  --surface: #191817;
   --surface-foreground: var(--foreground);
-  --surface-secondary: #252525;
-  --surface-tertiary: #3a3a37;
-  --overlay: #303030;
+  --surface-secondary: #272625;
+  --surface-tertiary: #3f3d3b;
+  --overlay: #191817;
   --overlay-foreground: var(--foreground);
-  --default: #3a3a37;
+  --default: #272625;
   --default-foreground: var(--foreground);
-  --muted: #a6a39a;
-  --border: #3d3b3a;
-  --separator: #34342f;
-  --field-background: #303030;
+  --muted: #acacac;
+  --border: rgba(255, 255, 255, 0.07);
+  --separator: rgba(255, 255, 255, 0.07);
+  --field-background: #191817;
   --field-foreground: var(--foreground);
   --field-placeholder: #8a887f;
   /* Signal Teal: bright, so its button text is dark. */
   --accent: #2dd8d3;
-  --accent-foreground: #001317;
+  --accent-foreground: #0a0a0a;
   /* Subtle accent: HeroUI's "soft accent" (secondary buttons, chips) stays neutral with white
      text, so teal shows only on primary actions, focus, toggles and live status. */
   --accent-soft: var(--default);
@@ -100,26 +101,26 @@
   --accent-soft-foreground: var(--foreground);
   --focus: var(--accent);
   --link: #7daee2;
-  /* Claude desktop's Settings window background. */
-  --panel: #1f1f1f;
-  --panel-field: #2a2a2a;
-  --panel-button: #404040;
+  /* Settings: a card on Orca's popover colour, its fields secondary, its buttons accent. */
+  --panel: #191817;
+  --panel-field: #272625;
+  --panel-button: #3f3d3b;
 }
 
-/* The light theme (picked in Settings). */
+/* The light theme (picked in Settings): Orca's light as it is, with Nexum's deep teal. */
 :root[data-theme='light'] {
   color-scheme: light;
-  --background: #faf9f5;
-  --background-secondary: #f5f4ed;
-  --foreground: #141413;
+  --background: #ffffff;
+  --background-secondary: #fafafa;
+  --foreground: #0a0a0a;
   --surface: #ffffff;
-  --surface-secondary: #f5f4ed;
-  --surface-tertiary: #ecebe3;
+  --surface-secondary: #f5f5f5;
+  --surface-tertiary: #f5f5f5;
   --overlay: #ffffff;
-  --default: #ecebe3;
-  --muted: #5d5c57;
-  --border: #e5e3da;
-  --separator: #ecebe3;
+  --default: #f5f5f5;
+  --muted: #696969;
+  --border: #e5e5e5;
+  --separator: #e5e5e5;
   --field-background: #ffffff;
   --field-placeholder: #9c9a92;
   /* A deeper teal on light backgrounds, so links read and buttons take white text. */
@@ -127,8 +128,8 @@
   --accent-foreground: #ffffff;
   --link: #2f6fb5;
   --panel: #ffffff;
-  --panel-field: #f5f4ed;
-  --panel-button: #ecebe3;
+  --panel-field: #f5f5f5;
+  --panel-button: #f5f5f5;
 }
 
 /* The semantic colour utilities the app uses (bg-default, bg-surface, text-overlay-foreground,
@@ -281,7 +282,7 @@
   --attention-soft: rgba(45, 216, 211, 0.13);
   --attention-text: #4eddd8;
   --faint: #99978e;
-  --input: rgba(255, 255, 255, 0.12);
+  --input: rgba(255, 255, 255, 0.15);
   --glint: #ffffff;
   --green: #7bab7f;
   --red: #e07a6e;
@@ -297,7 +298,7 @@
   --attention-soft: rgba(11, 116, 113, 0.1);
   --attention-text: #0a6b68;
   --faint: #706e68;
-  --input: #d9d6cc;
+  --input: #e5e5e5;
   --glint: #b5b2a8;
   --green: #337546;
   --red: #c2463a;
@@ -309,15 +310,16 @@
   --caution: #9a5f12;
 }
 
-/* Values HeroUI's theme used to supply: status colours, the backdrop, shadows and the derived
-   hover and divider shades (HeroUI's own dark and light values). */
+/* Status colours (Orca's: amber waiting on you, green done, red failed), the backdrop, shadows
+   and the derived hover and divider shades (HeroUI's own dark and light values). */
 :root {
-  --danger: oklch(0.594 0.1967 24.63);
-  --danger-foreground: oklch(0.9911 0 0);
-  --success: oklch(0.7329 0.1935 150.81);
-  --success-foreground: oklch(0.2103 0.0059 285.89);
-  --warning: oklch(0.8203 0.1388 76.34);
-  --warning-foreground: oklch(0.2103 0.0059 285.89);
+  --danger: #ff6568;
+  /* Dark red is light, so its label takes dark ink to clear AA (Orca's). */
+  --danger-foreground: #450a0a;
+  --success: #86efac;
+  --success-foreground: #0a0a0a;
+  --warning: #eab308;
+  --warning-foreground: #0a0a0a;
   --backdrop: rgba(0, 0, 0, 0.6);
   --surface-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
   --overlay-shadow: 0 0 1px 0 rgba(255, 255, 255, 0.3) inset;
@@ -328,8 +330,11 @@
   --border-secondary: color-mix(in oklab, var(--surface) 78%, var(--surface-foreground) 22%);
 }
 :root[data-theme='light'] {
-  --danger: oklch(0.6532 0.2328 25.74);
-  --warning: oklch(0.7819 0.1585 72.33);
+  --danger: #e40014;
+  --danger-foreground: #ffffff;
+  --success: #147638;
+  --success-foreground: #ffffff;
+  --warning: #ca8a04;
   --backdrop: rgba(0, 0, 0, 0.5);
   --surface-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.04);
   --overlay-shadow:

@@ -1,7 +1,7 @@
 /**
- * Guards the theme tokens: no code may still use a pre-redesign colour name,
- * the stylesheet carries Claude's warm neutrals on HeroUI's tokens (monochrome primary, Clay
- * accent), every listed text pair meets WCAG AA, and no serif is left.
+ * Guards the theme tokens: no code may still use a pre-redesign colour name, the stylesheet
+ * carries Orca's colours (dark warmed ~2%, light as is) on Nexum's tokens with Nexum's teal as the
+ * one accent, every listed text pair meets WCAG AA, and no serif is left.
  */
 /// <reference types="node" />
 import { expect, test } from 'vitest'
@@ -190,21 +190,82 @@ test('no serif', () => {
   expect(css.replace(/(?:ui-)?sans-serif/g, '')).not.toMatch(/serif/)
 })
 
-test("the dark theme uses Claude desktop's background colours", () => {
-  expect(resolve(darkDecl, 'background')).toBe('#191919')
-  expect(resolve(darkDecl, 'background-secondary')).toBe('#272625')
-  expect(resolve(darkDecl, 'surface')).toBe('#303030')
+test("the dark theme is Orca's dark, its surfaces warmed ~2% (spec 4.2, owner's pick B)", () => {
+  const want = {
+    background: '#0c0b0a',
+    // Orca's card, popover and sidebar: the shell frame, cards, menus and Settings.
+    'background-secondary': '#191817',
+    surface: '#191817',
+    overlay: '#191817',
+    panel: '#191817',
+    // Orca's secondary and muted.
+    default: '#272625',
+    'surface-secondary': '#272625',
+    'panel-field': '#272625',
+    // Orca's accent.
+    'surface-tertiary': '#3f3d3b',
+    'panel-button': '#3f3d3b',
+    foreground: '#f0f0f0',
+    'muted-foreground': '#acacac',
+    // Borders and inputs keep Orca's white alpha.
+    border: 'rgba(255, 255, 255, 0.07)',
+    separator: 'rgba(255, 255, 255, 0.07)',
+    input: 'rgba(255, 255, 255, 0.15)',
+    'theme-accent-foreground': '#0a0a0a'
+  }
+  expect(Object.fromEntries(Object.keys(want).map((k) => [k, resolve(darkDecl, k)]))).toEqual(want)
 })
 
-test("Settings' panel matches Claude desktop's Settings background", () => {
-  expect(resolve(darkDecl, 'panel')).toBe('#1f1f1f')
+test("the light theme is Orca's light", () => {
+  const want = {
+    background: '#ffffff',
+    'background-secondary': '#fafafa',
+    surface: '#ffffff',
+    overlay: '#ffffff',
+    panel: '#ffffff',
+    default: '#f5f5f5',
+    'surface-secondary': '#f5f5f5',
+    'panel-field': '#f5f5f5',
+    'surface-tertiary': '#f5f5f5',
+    foreground: '#0a0a0a',
+    'muted-foreground': '#696969',
+    border: '#e5e5e5',
+    separator: '#e5e5e5',
+    input: '#e5e5e5',
+    'theme-accent-foreground': '#ffffff'
+  }
+  expect(Object.fromEntries(Object.keys(want).map((k) => [k, resolve(lightDecl, k)]))).toEqual(want)
+})
+
+test("status colours are Orca's: amber waiting, green done, red failed", () => {
+  expect([
+    resolve(darkDecl, 'warning'),
+    resolve(darkDecl, 'success'),
+    resolve(darkDecl, 'danger')
+  ]).toEqual(['#eab308', '#86efac', '#ff6568'])
+  expect([
+    resolve(lightDecl, 'warning'),
+    resolve(lightDecl, 'success'),
+    resolve(lightDecl, 'danger')
+  ]).toEqual(['#ca8a04', '#147638', '#e40014'])
+})
+
+test('text on every status fill clears AA (dark red takes dark ink, as Orca)', () => {
+  const fails: string[] = []
+  for (const [name, decl] of Object.entries(themes)) {
+    for (const k of ['danger', 'success', 'warning']) {
+      const ratio = contrast(decl, `${k}-foreground`, k)
+      if (ratio < 4.5) {
+        fails.push(`${name} ${k}: ${ratio.toFixed(2)}`)
+      }
+    }
+  }
+  expect(fails).toEqual([])
+})
+
+test('Settings keeps its panel tokens, scoped to the Settings window', () => {
   expect(css).toMatch(/--color-panel: var\(--panel\)/)
-})
-
-test("Settings' fields and buttons match Claude desktop's Settings", () => {
-  expect(resolve(darkDecl, 'panel-field')).toBe('#2a2a2a')
-  expect(resolve(darkDecl, 'panel-button')).toBe('#404040')
-  // Scoped to the Settings window: fields take the field colour, outline and secondary buttons fill.
+  // Fields take the field colour, outline and secondary buttons fill.
   expect(css).toMatch(/\.settings-panel\s*\{[^}]*--field-background: var\(--panel-field\)/)
   expect(css).toMatch(
     /\.settings-panel \[data-slot='button'\]:is\(\[data-variant='outline'\][^{]*\{[^}]*background-color: var\(--panel-button\)/
