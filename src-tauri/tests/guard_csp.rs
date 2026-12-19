@@ -18,3 +18,20 @@ fn csp_blocks_objects_and_base() {
         assert!(csp.contains(directive), "CSP lacks {directive}: {csp}");
     }
 }
+
+#[test]
+fn csp_scripts_allow_webassembly_but_never_eval_or_inline() {
+    let csp = csp();
+    let scripts = csp
+        .split(';')
+        .map(str::trim)
+        .find(|d| d.starts_with("script-src "))
+        .expect("CSP has a script-src");
+    assert!(scripts.contains("'wasm-unsafe-eval'"), "{scripts}");
+    for refused in ["'unsafe-eval'", "'unsafe-inline'"] {
+        assert!(
+            !scripts.contains(refused),
+            "script-src allows {refused}: {scripts}"
+        );
+    }
+}
