@@ -286,6 +286,11 @@ export const accountsLogin = (
 export const projectsList = () => call<Project[]>('projects_list', z.array(s.projectSchema))
 export const projectsAdd = (path: string) =>
   call<Project>('projects_add', s.projectSchema, { path })
+/** Shows `count` on the dock or taskbar icon; `null` clears it (Windows shows none). */
+export const appSetBadge = (count: number | null) => call<void>('app_set_badge', none, { count })
+/** Zooms the interface to Orca's zoom `level` (-3 to 5, 0 is 100%); returns the level used. */
+export const uiSetZoom = (level: number) => call<number>('ui_set_zoom', z.number(), { level })
+
 /** What Settings → Privacy shows: the choice, whether it can send here, and the install id. */
 export const telemetryStatus = () =>
   call<TelemetryStatus>('telemetry_status', s.telemetryStatusSchema)

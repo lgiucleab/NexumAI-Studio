@@ -4,6 +4,7 @@
 
 pub mod accounts;
 pub mod adapters;
+pub mod app_window;
 pub mod attachments;
 #[cfg(test)]
 mod bindings;
@@ -82,6 +83,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app_status,
+            app_window::app_set_badge,
+            app_window::ui_set_zoom,
             telemetry::commands::telemetry_status,
             telemetry::commands::telemetry_set,
             telemetry::commands::telemetry_reset_id,
