@@ -797,6 +797,9 @@ export type SessionFields = {
 	archived_at: number | null,
 	section_id: string | null,
 	nest_parent_id: string | null,
+	/**  Activity's read state and clear cutoff; missing in records from before Activity. */
+	unread: boolean,
+	activity_cleared_at: number | null,
 };
 
 /**  Which view the session was last shown in. */
@@ -848,7 +851,7 @@ export type Session = {
 	lastActivityAt: number | null,
 	/**  Shown first in its project. Synced. */
 	pinned: boolean,
-	/**  Shows an unread dot until opened. This device only. */
+	/**  Shows an unread dot until opened; Activity's read state. Synced. */
 	unread: boolean,
 	/**  When the chat was archived (Unix ms); None = not archived. Synced. */
 	archivedAt: number | null,
@@ -858,6 +861,8 @@ export type Session = {
 	nestParentId: string | null,
 	/**  Keeps the computer awake while this chat runs. This device only. */
 	keepAwake: boolean,
+	/**  Activity: what happened at or before this time (Unix ms) is cleared from the inbox. Synced. */
+	activityClearedAt: number | null,
 };
 
 /**  A setting and its new value, for settings with fixed choices only. */

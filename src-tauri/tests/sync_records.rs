@@ -722,3 +722,46 @@ fn a_side_chats_link_travels_and_its_clearing_too() {
     a.ship(&b, side.id, RecordKind::Session);
     assert_eq!(got(&b).parent_session_id, None);
 }
+
+#[test]
+fn activity_read_and_cleared_state_travels() {
+    // Phase 3 item 1: the Activity inbox's read and cleared state syncs.
+    let (a, b) = (Device::new(), Device::new());
+    let s = a.session();
+    for (id, kind) in [
+        (s.account_id, RecordKind::Account),
+        (s.project_id, RecordKind::Project),
+        (s.id, RecordKind::Session),
+    ] {
+        a.ship(&b, id, kind);
+    }
+    let got = |b: &Device| sessions::get(&b.db, s.id).unwrap().unwrap();
+    assert!(!got(&b).unread);
+    sessions::update(
+        &a.db,
+        s.id,
+        sessions::SessionPatch {
+            unread: Some(true),
+            activity_cleared_at: Some(Some(1_234)),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(a.ship(&b, s.id, RecordKind::Session), Applied::Written);
+    assert!(got(&b).unread);
+    assert_eq!(got(&b).activity_cleared_at, Some(1_234));
+    // Undo of "Clear completed" sends the old cutoff back (here: none).
+    sessions::update(
+        &a.db,
+        s.id,
+        sessions::SessionPatch {
+            unread: Some(false),
+            activity_cleared_at: Some(None),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    a.ship(&b, s.id, RecordKind::Session);
+    assert!(!got(&b).unread);
+    assert_eq!(got(&b).activity_cleared_at, None);
+}

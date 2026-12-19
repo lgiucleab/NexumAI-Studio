@@ -191,7 +191,7 @@ export const ERROR_CODES = [
 
 /**
  * A chat-menu change (`sessions::SessionPatch`): absent keys stay as they
- * are; for `sectionId` and `nestParentId`, null clears.
+ * are; for `sectionId`, `nestParentId` and `activityClearedAt`, null clears.
  */
 export type SessionPatch = {
   title?: string
@@ -202,6 +202,8 @@ export type SessionPatch = {
   sectionId?: string | null
   nestParentId?: string | null
   keepAwake?: boolean
+  /** Activity's clear cutoff (Unix ms); null = nothing cleared. Synced. */
+  activityClearedAt?: number | null
 }
 
 /** What a new session needs. */

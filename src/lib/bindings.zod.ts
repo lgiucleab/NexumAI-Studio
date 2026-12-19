@@ -462,7 +462,8 @@ export const sessionSchema = z.object({
     archivedAt: z.number().nullable(),
     sectionId: z.string().nullable(),
     nestParentId: z.string().nullable(),
-    keepAwake: z.boolean()
+    keepAwake: z.boolean(),
+    activityClearedAt: z.number().nullable()
 });
 
 export const themeChoiceSchema = z.union([z.literal("system"), z.literal("dark"), z.literal("light")]);
@@ -1078,7 +1079,9 @@ export const sessionFieldsSchema = z.object({
     pinned: z.boolean(),
     archived_at: z.number().nullable(),
     section_id: z.string().nullable(),
-    nest_parent_id: z.string().nullable()
+    nest_parent_id: z.string().nullable(),
+    unread: z.boolean(),
+    activity_cleared_at: z.number().nullable()
 });
 
 export const sharedStatusSchema = z.object({

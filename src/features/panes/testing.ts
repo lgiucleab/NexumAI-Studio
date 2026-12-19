@@ -37,5 +37,6 @@ export const session = (id: string, extra: Partial<Session> = {}): Session => ({
   sectionId: null,
   nestParentId: null,
   keepAwake: false,
+  activityClearedAt: null,
   ...extra
 })

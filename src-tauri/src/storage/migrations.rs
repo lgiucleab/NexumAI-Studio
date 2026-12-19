@@ -239,6 +239,11 @@ pub const MIGRATIONS: &[&str] = &[
     r#"
     ALTER TABLE projects ADD COLUMN position INTEGER NOT NULL DEFAULT 0;
     "#,
+    // 14: the Activity inbox (Phase 3 item 1). Synced: events at or before this time are
+    // cleared from the inbox and the Agents list. `unread` starts syncing too (no schema change).
+    r#"
+    ALTER TABLE sessions ADD COLUMN activity_cleared_at INTEGER;
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

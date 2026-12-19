@@ -72,7 +72,7 @@ pub struct Session {
     pub last_activity_at: Option<i64>,
     /// Shown first in its project. Synced.
     pub pinned: bool,
-    /// Shows an unread dot until opened. This device only.
+    /// Shows an unread dot until opened; Activity's read state. Synced.
     pub unread: bool,
     /// When the chat was archived (Unix ms); None = not archived. Synced.
     pub archived_at: Option<i64>,
@@ -82,6 +82,8 @@ pub struct Session {
     pub nest_parent_id: Option<Uuid>,
     /// Keeps the computer awake while this chat runs. This device only.
     pub keep_awake: bool,
+    /// Activity: what happened at or before this time (Unix ms) is cleared from the inbox. Synced.
+    pub activity_cleared_at: Option<i64>,
 }
 
 /// What the caller chooses when creating a session.
@@ -110,12 +112,12 @@ pub struct NewSession {
     pub parent_session_id: Option<Uuid>,
 }
 
-const COLUMNS: &str = "id, project_id, account_id, client, title, model, mode, worktree_path, branch, cli_session_id, status, created_at, effort, permission_mode, origin_device, handed_to, parent_session_id, pinned, unread, archived_at, section_id, nest_parent_id, keep_awake";
+const COLUMNS: &str = "id, project_id, account_id, client, title, model, mode, worktree_path, branch, cli_session_id, status, created_at, effort, permission_mode, origin_device, handed_to, parent_session_id, pinned, unread, archived_at, section_id, nest_parent_id, keep_awake, activity_cleared_at";
 
 /// `COLUMNS` plus the computed last-activity time, for reads (not for INSERT).
 /// The newest message by `seq` walks the UNIQUE(session_id, seq) index instead
 /// of scanning every message of the session.
-const SELECT: &str = "id, project_id, account_id, client, title, model, mode, worktree_path, branch, cli_session_id, status, created_at, effort, permission_mode, origin_device, handed_to, parent_session_id, pinned, unread, archived_at, section_id, nest_parent_id, keep_awake, (SELECT created_at FROM messages WHERE session_id = sessions.id ORDER BY seq DESC LIMIT 1)";
+const SELECT: &str = "id, project_id, account_id, client, title, model, mode, worktree_path, branch, cli_session_id, status, created_at, effort, permission_mode, origin_device, handed_to, parent_session_id, pinned, unread, archived_at, section_id, nest_parent_id, keep_awake, activity_cleared_at, (SELECT created_at FROM messages WHERE session_id = sessions.id ORDER BY seq DESC LIMIT 1)";
 
 /// Maps a row of `SELECT {SELECT}`.
 fn row(r: &rusqlite::Row) -> rusqlite::Result<Session> {
@@ -152,7 +154,8 @@ fn row(r: &rusqlite::Row) -> rusqlite::Result<Session> {
         section_id: opt_uuid(r, 20)?,
         nest_parent_id: opt_uuid(r, 21)?,
         keep_awake: r.get(22)?,
-        last_activity_at: r.get(23)?,
+        activity_cleared_at: r.get(23)?,
+        last_activity_at: r.get(24)?,
     })
 }
 
@@ -190,11 +193,12 @@ pub fn create(db: &Db, new: NewSession) -> Result<Session, StorageError> {
         section_id: None,
         nest_parent_id: None,
         keep_awake: false,
+        activity_cleared_at: None,
     };
     db.tx(|c| {
         let wt = s.worktree_path.as_deref().map(path_text).transpose()?;
         c.execute(
-            &format!("INSERT INTO sessions ({COLUMNS}, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, NULL, NULL, ?15, 0, 0, NULL, NULL, NULL, 0, ?12)"),
+            &format!("INSERT INTO sessions ({COLUMNS}, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, NULL, NULL, ?15, 0, 0, NULL, NULL, NULL, 0, NULL, ?12)"),
             params![
                 s.id.to_string(),
                 s.project_id.to_string(),
@@ -263,6 +267,9 @@ pub struct SessionPatch {
     #[serde(default, deserialize_with = "present")]
     pub nest_parent_id: Option<Option<Uuid>>,
     pub keep_awake: Option<bool>,
+    /// Activity's clear cutoff (Unix ms); an explicit `null` restores "nothing cleared".
+    #[serde(default, deserialize_with = "present")]
+    pub activity_cleared_at: Option<Option<i64>>,
 }
 
 /// Marks a key that is present (even as `null`) as `Some`, so a patch can
@@ -276,7 +283,7 @@ where
 }
 
 /// Applies a chat-menu change in one transaction. Synced fields stamp
-/// `updated_at` and queue the session; `unread` and `keep_awake` stay here.
+/// `updated_at` and queue the session; `keep_awake` stays here.
 /// Nesting is refused under itself, under a chat of another project, or
 /// under one of its own nested chats (a cycle).
 pub fn update(db: &Db, id: Uuid, patch: SessionPatch) -> Result<(), StorageError> {
@@ -289,12 +296,6 @@ pub fn update(db: &Db, id: Uuid, patch: SessionPatch) -> Result<(), StorageError
     }
     let key = id.to_string();
     db.tx(|c| {
-        if let Some(v) = patch.unread {
-            c.execute(
-                "UPDATE sessions SET unread = ?2 WHERE id = ?1",
-                params![key, v],
-            )?;
-        }
         if let Some(v) = patch.keep_awake {
             c.execute(
                 "UPDATE sessions SET keep_awake = ?2 WHERE id = ?1",
@@ -302,6 +303,8 @@ pub fn update(db: &Db, id: Uuid, patch: SessionPatch) -> Result<(), StorageError
             )?;
         }
         let synced = patch.title.is_some()
+            || patch.unread.is_some()
+            || patch.activity_cleared_at.is_some()
             || patch.pinned.is_some()
             || patch.archived.is_some()
             || patch.section_id.is_some()
@@ -317,7 +320,8 @@ pub fn update(db: &Db, id: Uuid, patch: SessionPatch) -> Result<(), StorageError
         let text = |u: Option<Uuid>| u.map(|u| u.to_string());
         c.execute(
             "UPDATE sessions SET title = ?2, pinned = ?3, archived_at = ?4, section_id = ?5,
-                 nest_parent_id = ?6, updated_at = ?7 WHERE id = ?1",
+                 nest_parent_id = ?6, updated_at = ?7, unread = ?8, activity_cleared_at = ?9
+             WHERE id = ?1",
             params![
                 key,
                 patch.title.as_deref().unwrap_or(&s.title),
@@ -325,7 +329,9 @@ pub fn update(db: &Db, id: Uuid, patch: SessionPatch) -> Result<(), StorageError
                 archived_at,
                 text(patch.section_id.unwrap_or(s.section_id)),
                 text(patch.nest_parent_id.unwrap_or(s.nest_parent_id)),
-                next_stamp(c, "sessions", "id", &key)?
+                next_stamp(c, "sessions", "id", &key)?,
+                patch.unread.unwrap_or(s.unread),
+                patch.activity_cleared_at.unwrap_or(s.activity_cleared_at)
             ],
         )?;
         outbox::enqueue(c, id, RecordKind::Session, false)

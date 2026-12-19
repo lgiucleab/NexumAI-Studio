@@ -29,7 +29,8 @@ const base: Session = {
   archivedAt: null,
   sectionId: null,
   nestParentId: null,
-  keepAwake: false
+  keepAwake: false,
+  activityClearedAt: null
 }
 const needs = { kind: 'needs', tool: 'Edit' } as const
 

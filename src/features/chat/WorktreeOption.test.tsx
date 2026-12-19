@@ -44,7 +44,8 @@ const running: Session = {
   archivedAt: null,
   sectionId: null,
   nestParentId: null,
-  keepAwake: false
+  keepAwake: false,
+  activityClearedAt: null
 }
 const draft = <ChatView content={{ kind: 'draft', projectId: 'p1' }} compact={false} />
 let inits: string[] = []

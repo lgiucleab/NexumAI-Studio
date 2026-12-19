@@ -49,7 +49,8 @@ const session = (id: string, status: Session['status'] = 'idle'): Session => ({
   archivedAt: null,
   sectionId: null,
   nestParentId: null,
-  keepAwake: false
+  keepAwake: false,
+  activityClearedAt: null
 })
 const hand = (over: Partial<HandOver> = {}): HandOver => ({
   id: 'h1',
