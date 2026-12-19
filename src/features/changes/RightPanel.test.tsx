@@ -166,8 +166,9 @@ test('a long label is shortened and shows the full name on hover', () => {
   })
   render(<RightPanel />)
   const label = screen.getByText('a-long-name.ts')
-  expect(label).toHaveClass('truncate')
-  expect(label).toHaveAttribute('title', 'src/a-long-name.ts')
+  expect(label).toHaveClass('truncate', 'tab-label')
+  // The full path is in the tab's hover card (tab-hover-card.test.tsx), not a native title.
+  expect(label).not.toHaveAttribute('title')
   // A page shows its host and port until its title comes.
   expect(screen.getByRole('tab', { name: 'localhost:5173' })).toBeInTheDocument()
   act(() => useApp.getState().setBrowserPage('p1', 't1', { title: 'Pricing' }))

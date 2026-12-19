@@ -58,6 +58,7 @@ import { PanelTerminal } from './PanelTerminal'
 import { SideChatTab, sideChatShortcut } from './SideChatTab'
 import { TasksBadge, TasksTab } from '../tasks/TasksTab'
 import { InsertionBar, TabDragArea, useTabDrag } from './TabDrag'
+import { TabHoverCard } from '../../components/ui/tab-hover-card'
 
 type Tab = ItemKind
 
@@ -370,61 +371,68 @@ function TabButton({ tab, active }: { tab: PanelTab; active: boolean }) {
   const { selectPanelTab, closePanelTab } = useApp.getState()
   const drag = useTabDrag(tab, label)
   return (
-    <div
-      {...drag.handle}
-      onTouchStart={drag.listeners.onTouchStart}
-      // After the drag attributes: a tab keeps its role and the strip's single tab stop, and
-      // aria-selected (not aria-pressed) says which one shows.
-      role="tab"
-      aria-pressed={undefined}
-      aria-selected={active}
-      tabIndex={active ? 0 : -1}
-      onClick={() => selectPanelTab(tab.id)}
-      onKeyDown={(e) => {
-        // Space lifts the tab for a keyboard drag; Enter shows it.
-        drag.listeners.onKeyDown?.(e)
-        if (e.key === 'Enter') {
-          e.preventDefault()
-          selectPanelTab(tab.id)
-        }
+    <TabHoverCard
+      title={label}
+      description={full === label ? undefined : full}
+      program={{
+        icon: <Icon width={14} height={14} />,
+        name: t(`changes.${tab.kind}`)
       }}
-      // A middle press would start the browser's autoscroll; its click closes the tab.
-      onMouseDown={(e) => {
-        if (e.button === 1) {
-          e.preventDefault()
-        }
-        drag.listeners.onMouseDown?.(e)
-      }}
-      onAuxClick={(e) => e.button === 1 && closePanelTab(tab.id)}
-      className={cn(
-        'group relative flex h-7 max-w-[160px] flex-none cursor-default items-center gap-1.5 rounded-[7px] pr-1 pl-2 text-[13px]',
-        active
-          ? 'bg-default text-foreground'
-          : 'text-muted-foreground hover:bg-default/60 hover:text-foreground',
-        drag.dragging && 'opacity-45'
-      )}
     >
-      <InsertionBar side={drag.side} />
-      <Icon aria-hidden width={13} height={13} className="flex-none text-faint" />
-      <span className="min-w-0 truncate" title={full}>
-        {label}
-      </span>
-      {tab.kind === 'tasks' && <TasksBadge />}
-      <button
-        type="button"
-        aria-label={t('changes.closeTab', { name: label })}
-        onClick={(e) => {
-          e.stopPropagation()
-          closePanelTab(tab.id)
+      <div
+        {...drag.handle}
+        onTouchStart={drag.listeners.onTouchStart}
+        // After the drag attributes: a tab keeps its role and the strip's single tab stop, and
+        // aria-selected (not aria-pressed) says which one shows.
+        role="tab"
+        aria-pressed={undefined}
+        aria-selected={active}
+        tabIndex={active ? 0 : -1}
+        onClick={() => selectPanelTab(tab.id)}
+        onKeyDown={(e) => {
+          // Space lifts the tab for a keyboard drag; Enter shows it.
+          drag.listeners.onKeyDown?.(e)
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            selectPanelTab(tab.id)
+          }
         }}
+        // A middle press would start the browser's autoscroll; its click closes the tab.
+        onMouseDown={(e) => {
+          if (e.button === 1) {
+            e.preventDefault()
+          }
+          drag.listeners.onMouseDown?.(e)
+        }}
+        onAuxClick={(e) => e.button === 1 && closePanelTab(tab.id)}
         className={cn(
-          'grid h-4 w-4 flex-none place-items-center rounded text-faint hover:bg-default hover:text-foreground focus-visible:opacity-100',
-          !active && 'opacity-0 group-hover:opacity-100'
+          'group relative flex h-7 max-w-[160px] flex-none cursor-default items-center gap-1.5 rounded-[7px] pr-1 pl-2 text-[13px]',
+          active
+            ? 'bg-default text-foreground'
+            : 'text-muted-foreground hover:bg-default/60 hover:text-foreground',
+          drag.dragging && 'opacity-45'
         )}
       >
-        <XIcon aria-hidden size={11} />
-      </button>
-    </div>
+        <InsertionBar side={drag.side} />
+        <Icon aria-hidden width={13} height={13} className="flex-none text-faint" />
+        <span className="tab-label min-w-0 truncate">{label}</span>
+        {tab.kind === 'tasks' && <TasksBadge />}
+        <button
+          type="button"
+          aria-label={t('changes.closeTab', { name: label })}
+          onClick={(e) => {
+            e.stopPropagation()
+            closePanelTab(tab.id)
+          }}
+          className={cn(
+            'grid h-4 w-4 flex-none place-items-center rounded text-faint hover:bg-default hover:text-foreground focus-visible:opacity-100',
+            !active && 'opacity-0 group-hover:opacity-100'
+          )}
+        >
+          <XIcon aria-hidden size={11} />
+        </button>
+      </div>
+    </TabHoverCard>
   )
 }
 
