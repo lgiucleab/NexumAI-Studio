@@ -331,6 +331,10 @@
       "terminalControlled": "Von der Terminal-Oberfläche festgelegt.",
       "increase": "Schrift vergrößern",
       "decrease": "Schrift verkleinern"
+    },
+    "pet": {
+      "title": "Haustier",
+      "description": "Ein kleines Nexum-Logo schwebt über der App und zeigt, was deine Agenten tun. Zieh es, wohin du willst."
     }
   },
   "layout": {
@@ -1657,6 +1661,20 @@
       "accounts": "Konten öffnen",
       "project": "Projekt hinzufügen",
       "sync": "Synchronisierung einrichten"
+    }
+  },
+  "pet": {
+    "label": "Haustier",
+    "menu": "Haustier-Menü",
+    "hide": "Haustier ausblenden",
+    "show": "Haustier zeigen",
+    "size": "Größe",
+    "settings": "Haustier-Einstellungen",
+    "moods": {
+      "idle": "Untätig",
+      "running": "Agenten arbeiten",
+      "waiting": "Ein Agent wartet auf dich",
+      "review": "Eine Antwort ist bereit"
     }
   }
 }

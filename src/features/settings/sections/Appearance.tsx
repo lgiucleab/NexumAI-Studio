@@ -33,6 +33,8 @@ import {
   ZOOM_MIN,
   ZOOM_STEP
 } from '../../../lib/zoom'
+import { Switch } from '@/components/ui/switch'
+import { setPet, usePet } from '../../pet/settings'
 import { ROWS, Segmented, SettingRow } from '../rows'
 
 /** The Appearance section. */
@@ -98,7 +100,23 @@ export function AppearanceSection() {
       >
         <ZoomControl />
       </SettingRow>
+      <SettingRow title={t('settings.pet.title')} description={t('settings.pet.description')}>
+        <PetSwitch />
+      </SettingRow>
     </div>
+  )
+}
+
+/** The pet's on/off switch (off by default). */
+function PetSwitch() {
+  const { t } = useTranslation()
+  const enabled = usePet((s) => s.enabled)
+  return (
+    <Switch
+      aria-label={t('settings.pet.title')}
+      checked={enabled}
+      onCheckedChange={(on) => setPet({ enabled: on, hidden: false })}
+    />
   )
 }
 

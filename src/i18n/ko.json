@@ -331,6 +331,10 @@
       "terminalControlled": "터미널 인터페이스가 정합니다.",
       "increase": "글자 크게",
       "decrease": "글자 작게"
+    },
+    "pet": {
+      "title": "펫",
+      "description": "작은 Nexum 마크가 앱 위에 떠서 에이전트가 하는 일을 보여 줍니다. 원하는 곳으로 끌어다 놓으세요."
     }
   },
   "layout": {
@@ -1657,6 +1661,20 @@
       "accounts": "계정 열기",
       "project": "프로젝트 추가",
       "sync": "동기화 설정"
+    }
+  },
+  "pet": {
+    "label": "펫",
+    "menu": "펫 메뉴",
+    "hide": "펫 숨기기",
+    "show": "펫 보이기",
+    "size": "크기",
+    "settings": "펫 설정",
+    "moods": {
+      "idle": "대기 중",
+      "running": "에이전트가 작업 중",
+      "waiting": "에이전트가 기다리고 있습니다",
+      "review": "읽을 답변이 있습니다"
     }
   }
 }

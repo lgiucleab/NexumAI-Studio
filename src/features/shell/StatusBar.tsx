@@ -12,6 +12,7 @@ import { BranchIcon } from '../../components/icons'
 import { findSession, focusedContent, panelTarget, targetKey, useApp } from '../../stores/app'
 import { useSync } from '../../stores/sync'
 import { UsageMeter } from '../panes/UsageMeter'
+import { PetStatusSegment } from '../pet/Pet'
 
 /** The status bar. */
 export function StatusBar() {
@@ -54,6 +55,7 @@ export function StatusBar() {
       <span className="ml-auto flex items-center gap-4">
         {signedIn && <span>{syncing ? t('statusBar.syncing') : t('statusBar.synced')}</span>}
         {version && <span>{t('statusBar.version', { version })}</span>}
+        <PetStatusSegment />
       </span>
     </footer>
   )

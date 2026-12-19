@@ -80,7 +80,7 @@ const RANK: Record<RowState, number> = {
 const asked = new WeakMap<TimedEvent[], boolean>()
 
 /** Whether a session waits for a permission answer (as its sidebar card says). */
-function needsYou(state: State, sessionId: string): boolean {
+export function needsYou(state: State, sessionId: string): boolean {
   const events = state.events[sessionId]
   if (!events) {
     return false

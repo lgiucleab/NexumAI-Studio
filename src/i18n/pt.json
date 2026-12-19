@@ -331,6 +331,10 @@
       "terminalControlled": "Definido pela interface do terminal.",
       "increase": "Aumentar a fonte",
       "decrease": "Diminuir a fonte"
+    },
+    "pet": {
+      "title": "Mascote",
+      "description": "Uma pequena marca Nexum flutua sobre o app e mostra o que seus agentes estão fazendo. Arraste para onde quiser."
     }
   },
   "layout": {
@@ -1657,6 +1661,20 @@
       "accounts": "Abrir contas",
       "project": "Adicionar um projeto",
       "sync": "Configurar sincronização"
+    }
+  },
+  "pet": {
+    "label": "Mascote",
+    "menu": "Menu do mascote",
+    "hide": "Ocultar mascote",
+    "show": "Mostrar mascote",
+    "size": "Tamanho",
+    "settings": "Configurações do mascote",
+    "moods": {
+      "idle": "Ocioso",
+      "running": "Agentes trabalhando",
+      "waiting": "Um agente está esperando você",
+      "review": "Uma resposta está pronta para ler"
     }
   }
 }

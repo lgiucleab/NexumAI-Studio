@@ -331,6 +331,10 @@
       "terminalControlled": "Terminal arayüzü belirler.",
       "increase": "Yazıyı büyüt",
       "decrease": "Yazıyı küçült"
+    },
+    "pet": {
+      "title": "Evcil hayvan",
+      "description": "Küçük bir Nexum logosu uygulamanın üzerinde durur ve ajanlarınızın ne yaptığını gösterir. İstediğiniz yere sürükleyin."
     }
   },
   "layout": {
@@ -1657,6 +1661,20 @@
       "accounts": "Hesapları aç",
       "project": "Proje ekle",
       "sync": "Eşitlemeyi kur"
+    }
+  },
+  "pet": {
+    "label": "Evcil hayvan",
+    "menu": "Evcil hayvan menüsü",
+    "hide": "Evcil hayvanı gizle",
+    "show": "Evcil hayvanı göster",
+    "size": "Boyut",
+    "settings": "Evcil hayvan ayarları",
+    "moods": {
+      "idle": "Boşta",
+      "running": "Ajanlar çalışıyor",
+      "waiting": "Bir ajan sizi bekliyor",
+      "review": "Okunacak bir yanıt hazır"
     }
   }
 }

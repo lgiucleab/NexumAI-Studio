@@ -644,3 +644,50 @@ body[data-modal-overlay-open] [data-toasts-raised] [data-sonner-toaster] {
 :root:not([data-theme='light']) .code-hl {
   color: var(--hl-dark);
 }
+
+/* The pet (spec 4.6): a slow bob, a jump on hover, and a pace for each mood. */
+@keyframes pet-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6%);
+  }
+}
+@keyframes pet-wiggle {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(6deg);
+  }
+}
+.pet {
+  animation: pet-bob 3.2s ease-in-out infinite;
+  filter: drop-shadow(0 6px 12px rgb(0 0 0 / 0.3));
+  transition: transform 160ms ease-out;
+}
+.pet[data-mood='running'] {
+  animation-duration: 1.1s;
+}
+.pet[data-mood='waiting'] {
+  animation: pet-wiggle 0.9s ease-in-out infinite;
+}
+.pet[data-mood='review'] {
+  animation-duration: 2s;
+}
+.pet:hover {
+  animation: none;
+  transform: translateY(-12%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pet,
+  .pet[data-mood] {
+    animation: none;
+  }
+}

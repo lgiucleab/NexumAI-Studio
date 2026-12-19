@@ -331,6 +331,10 @@
       "terminalControlled": "Défini par l’interface du terminal.",
       "increase": "Agrandir le texte",
       "decrease": "Réduire le texte"
+    },
+    "pet": {
+      "title": "Compagnon",
+      "description": "Un petit logo Nexum flotte au-dessus de l’app et montre ce que font vos agents. Déplacez-le où vous voulez."
     }
   },
   "layout": {
@@ -1657,6 +1661,20 @@
       "accounts": "Ouvrir les comptes",
       "project": "Ajouter un projet",
       "sync": "Configurer la synchronisation"
+    }
+  },
+  "pet": {
+    "label": "Compagnon",
+    "menu": "Menu du compagnon",
+    "hide": "Masquer le compagnon",
+    "show": "Afficher le compagnon",
+    "size": "Taille",
+    "settings": "Réglages du compagnon",
+    "moods": {
+      "idle": "Au repos",
+      "running": "Des agents travaillent",
+      "waiting": "Un agent vous attend",
+      "review": "Une réponse est prête à lire"
     }
   }
 }

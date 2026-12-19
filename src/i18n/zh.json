@@ -331,6 +331,10 @@
       "terminalControlled": "由终端界面设定。",
       "increase": "增大字号",
       "decrease": "减小字号"
+    },
+    "pet": {
+      "title": "宠物",
+      "description": "一个小小的 Nexum 标志浮在应用上方，显示代理在做什么。可以拖到任何位置。"
     }
   },
   "layout": {
@@ -1657,6 +1661,20 @@
       "accounts": "打开账号",
       "project": "添加项目",
       "sync": "设置同步"
+    }
+  },
+  "pet": {
+    "label": "宠物",
+    "menu": "宠物菜单",
+    "hide": "隐藏宠物",
+    "show": "显示宠物",
+    "size": "大小",
+    "settings": "宠物设置",
+    "moods": {
+      "idle": "空闲",
+      "running": "代理正在工作",
+      "waiting": "有代理在等你",
+      "review": "有回复可以查看"
     }
   }
 }

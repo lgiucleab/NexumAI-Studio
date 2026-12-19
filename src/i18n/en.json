@@ -331,6 +331,10 @@
       "terminalControlled": "Set by terminal interface.",
       "increase": "Increase font size",
       "decrease": "Decrease font size"
+    },
+    "pet": {
+      "title": "Pet",
+      "description": "A small Nexum mark floats over the app and shows what your agents are doing. Drag it anywhere."
     }
   },
   "layout": {
@@ -1657,6 +1661,20 @@
       "accounts": "Open accounts",
       "project": "Add a project",
       "sync": "Set up sync"
+    }
+  },
+  "pet": {
+    "label": "Pet",
+    "menu": "Pet menu",
+    "hide": "Hide pet",
+    "show": "Show pet",
+    "size": "Size",
+    "settings": "Pet settings",
+    "moods": {
+      "idle": "Idle",
+      "running": "Agents are working",
+      "waiting": "An agent is waiting for you",
+      "review": "A reply is ready to read"
     }
   }
 }
