@@ -354,6 +354,12 @@
     "menu": "打开菜单",
     "navigation": "导航"
   },
+  "statusBar": {
+    "label": "状态栏",
+    "synced": "已同步",
+    "syncing": "正在同步…",
+    "version": "v{{version}}"
+  },
   "terminal": {
     "exited": "[进程已退出，退出码 {{code}}]",
     "failed": "无法打开终端"

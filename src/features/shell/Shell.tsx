@@ -1,13 +1,15 @@
 /**
- * The main window: sidebar, the main area with the error bar above whatever
- * `main` shows, and the right panel (hidden on the review screen, which has
- * its own diff). There is no title strip: the sidebar's top row drags the
+ * The main window, laid out as Orca's shell (spec 4.1): the sidebar, the right
+ * panel and the status bar sit on one frame colour, and the main area (with
+ * the notices above whatever `main` shows) floats on it as a rounded card. The
+ * right panel is hidden on the review screen, which has its own diff. There is no title strip: the sidebar's top row drags the
  * window and leaves room for the macOS traffic lights. At phone width the
  * sidebar moves into a drawer opened from a small strip with a menu button.
  * The sync and device-approval dialogs live here, outside the drawer, so
  * they open at every width.
  */
 import { useEffect, useState, type ReactNode } from 'react'
+import { cn } from '../../lib/cn'
 import { useTranslation } from 'react-i18next'
 import { Dialog, DialogSheetContent, DialogTitle } from '../../components/ui/dialog'
 import { useBreakpoint } from '../../lib/breakpoint'
@@ -16,11 +18,13 @@ import { useGitRefresh } from '../changes/useGitRefresh'
 import { focusedContent, useApp } from '../../stores/app'
 import { useSidebarShortcut } from '../sidebar/SidebarToggle'
 import { useSettings } from '../../stores/settings'
+import { useSidebar } from '../../stores/sidebar'
 import { Sidebar } from '../sidebar/Sidebar'
 import { ApproveDevice } from '../sync/ApproveDevice'
 import { SyncDialog } from '../sync/SyncSettings'
 import { UpgradeDialog } from '../pro/UpgradeDialog'
 import { Toaster } from '../../components/ui/sonner'
+import { StatusBar } from './StatusBar'
 import { Titlebar } from './Titlebar'
 import { WindowButtons } from './WindowButtons'
 import { UpdateBanner } from '../updates/UpdateBanner'
@@ -67,34 +71,49 @@ export function Shell({ main }: { main: ReactNode }) {
     }
   }, [])
   const work = useApp((s) => s.screen === 'work')
+  const rightOpen = useApp((s) => s.rightPanel && s.activeProject !== null) && work && !phone
+  const sidebarShown = !useSidebar((s) => s.collapsed) && !phone
   return (
     <div className="flex h-full flex-col">
       {phone && <Titlebar onMenu={() => setDrawer(true)} />}
       {!phone && <WindowButtons work={work} />}
-      <div className="flex min-h-0 flex-1">
-        {phone ? (
-          <Dialog open={drawer} onOpenChange={setDrawer}>
-            <DialogSheetContent aria-describedby={undefined}>
-              <DialogTitle className="sr-only">{t('shell.navigation')}</DialogTitle>
-              <Sidebar />
-            </DialogSheetContent>
-          </Dialog>
-        ) : (
-          <Sidebar />
-        )}
-        <main className="relative flex min-w-0 flex-1 flex-col">
-          {/* Notices float below the header row: in flow they would push
-              each screen's header down while the window buttons stay pinned. */}
-          <div
-            data-notices
-            className="pointer-events-none absolute inset-x-0 top-[calc(var(--app-header-height)+6px)] z-30 flex flex-col items-center gap-2 px-4 [&>*]:pointer-events-auto"
+      <div data-shell-card className="flex min-h-0 flex-1 flex-col bg-shell-frame">
+        <div className={cn('flex min-h-0 flex-1', !rightOpen && 'pr-(--shell-card-inset)')}>
+          {phone ? (
+            <Dialog open={drawer} onOpenChange={setDrawer}>
+              <DialogSheetContent aria-describedby={undefined}>
+                <DialogTitle className="sr-only">{t('shell.navigation')}</DialogTitle>
+                <Sidebar />
+              </DialogSheetContent>
+            </Dialog>
+          ) : (
+            <Sidebar />
+          )}
+          {/* The card: flush at the top, joined to the open right panel's seam, inset from
+            the frame's left edge when no sidebar shows (Orca's [data-shell-card] rules). */}
+          <main
+            data-workspace-shell-content
+            className={cn(
+              'relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-b-(--shell-card-radius) border border-t-0 border-border bg-background',
+              rightOpen && 'rounded-br-none border-r-0',
+              !sidebarShown && 'ml-(--shell-card-inset)',
+              phone && 'm-0 rounded-none border-0'
+            )}
           >
-            <UpdateBanner />
-          </div>
-          {main}
-        </main>
-        {/* Beside the main area it would leave ~75px at phone width. */}
-        {work && !phone && <RightPanel />}
+            {/* Notices float below the header row: in flow they would push
+              each screen's header down while the window buttons stay pinned. */}
+            <div
+              data-notices
+              className="pointer-events-none absolute inset-x-0 top-[calc(var(--app-header-height)+6px)] z-30 flex flex-col items-center gap-2 px-4 [&>*]:pointer-events-auto"
+            >
+              <UpdateBanner />
+            </div>
+            {main}
+          </main>
+          {/* Beside the main area it would leave ~75px at phone width. */}
+          {work && !phone && <RightPanel />}
+        </div>
+        {!phone && <StatusBar />}
       </div>
       <SyncDialog />
       <UpgradeDialog />

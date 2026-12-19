@@ -220,7 +220,8 @@ export function RightPanel() {
       inert={!open}
       style={{ width: open ? width : 0 }}
       className={cn(
-        'relative flex-none overflow-hidden border-l border-border bg-background',
+        // On the shell frame, as Orca's right sidebar; the left border is the card's seam.
+        'relative flex-none overflow-hidden border-l border-border bg-shell-frame',
         !open && 'border-l-0',
         resizing && 'transition-none'
       )}

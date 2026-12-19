@@ -354,6 +354,12 @@
     "menu": "開啟選單",
     "navigation": "導覽"
   },
+  "statusBar": {
+    "label": "狀態列",
+    "synced": "已同步",
+    "syncing": "正在同步…",
+    "version": "v{{version}}"
+  },
   "terminal": {
     "exited": "[處理程序已結束，結束碼 {{code}}]",
     "failed": "無法開啟終端機"

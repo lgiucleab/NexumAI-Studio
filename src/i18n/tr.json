@@ -354,6 +354,12 @@
     "menu": "Menüyü aç",
     "navigation": "Gezinme"
   },
+  "statusBar": {
+    "label": "Durum çubuğu",
+    "synced": "Eşitlendi",
+    "syncing": "Eşitleniyor…",
+    "version": "v{{version}}"
+  },
   "terminal": {
     "exited": "[işlem {{code}} koduyla çıktı]",
     "failed": "Terminal açılamadı"

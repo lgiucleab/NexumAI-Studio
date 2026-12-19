@@ -354,6 +354,12 @@
     "menu": "Open menu",
     "navigation": "Navigation"
   },
+  "statusBar": {
+    "label": "Status bar",
+    "synced": "Synced",
+    "syncing": "Syncing…",
+    "version": "v{{version}}"
+  },
   "terminal": {
     "exited": "[process exited with code {{code}}]",
     "failed": "Could not open the terminal"

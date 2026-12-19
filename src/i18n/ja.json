@@ -354,6 +354,12 @@
     "menu": "メニューを開く",
     "navigation": "ナビゲーション"
   },
+  "statusBar": {
+    "label": "ステータスバー",
+    "synced": "同期済み",
+    "syncing": "同期中…",
+    "version": "v{{version}}"
+  },
   "terminal": {
     "exited": "[プロセスがコード {{code}} で終了しました]",
     "failed": "ターミナルを開けませんでした"

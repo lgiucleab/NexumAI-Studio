@@ -380,8 +380,9 @@ export function Sidebar() {
     <aside
       inert={collapsed}
       className={cn(
-        'flex-none overflow-hidden border-r border-border bg-background-secondary max-sm:min-w-0 max-sm:flex-1 max-sm:border-r-0',
-        collapsed ? 'w-0 border-r-0' : 'w-[268px] max-lg:w-[200px] max-sm:w-auto'
+        // On the shell frame: the workspace card's own border is the seam.
+        'flex-none overflow-hidden bg-shell-frame max-sm:min-w-0 max-sm:flex-1 max-sm:bg-background-secondary',
+        collapsed ? 'w-0' : 'w-[268px] max-lg:w-[200px] max-sm:w-auto'
       )}
     >
       <div className="flex h-full w-[268px] flex-col max-lg:w-[200px] max-sm:w-full">
