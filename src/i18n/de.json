@@ -205,7 +205,8 @@
       "notifications": "Benachrichtigungen",
       "privacy": "Datenschutz",
       "updates": "Updates",
-      "about": "Über"
+      "about": "Über",
+      "start": "Erste Schritte"
     },
     "editor": {
       "body": "Der Code-Editor, den „Öffnen in…“ verwendet. Wird nur auf diesem Gerät gespeichert.",
@@ -1612,5 +1613,50 @@
   "tips": {
     "eyebrow": "Tipp",
     "later": "Vielleicht später"
+  },
+  "onboarding": {
+    "title": "Erste Schritte",
+    "description": "Schließe die Grundschritte ab, mit denen NexumAI Studio Agenten parallel arbeiten lässt.",
+    "setup": "Einrichtung",
+    "milestones": "Meilensteine",
+    "hide": "Ausblenden",
+    "count": "{{done}}/{{total}}",
+    "progress": "{{done}} von {{total}} Schritten erledigt",
+    "done": "Erledigt",
+    "steps": {
+      "cli": {
+        "title": "Installiere eine Coding-CLI",
+        "body": "NexumAI Studio startet die offizielle CLI, die du installierst: Claude Code, Codex, Gemini oder OpenCode."
+      },
+      "signIn": {
+        "title": "Melde ein Konto an",
+        "body": "Jedes Konto meldet sich über seine eigene CLI im eingebauten Terminal an."
+      },
+      "project": {
+        "title": "Füge ein Projekt hinzu",
+        "body": "Gib NexumAI Studio einen Ordner. Jeder Chat kann seinen eigenen Worktree bekommen, damit sich Agenten nicht in die Quere kommen."
+      },
+      "sync": {
+        "title": "Schalte die Synchronisierung ein",
+        "body": "Halte Projekte, Chats und Einstellungen auf all deinen Computern aktuell, Ende-zu-Ende-verschlüsselt."
+      },
+      "chat": {
+        "title": "Starte einen Chat",
+        "body": "Bitte einen Agenten, deinen Code zu lesen, zu erklären oder zu ändern."
+      },
+      "worktree": {
+        "title": "Arbeite in einem Worktree",
+        "body": "Starte eine Sitzung in einem eigenen Worktree, um etwas auszuprobieren, ohne deinen Branch anzufassen."
+      },
+      "review": {
+        "title": "Prüfe einen Diff",
+        "body": "Öffne die Änderungen eines Chats in der Prüfung, um jede Zeile vor dem Commit zu lesen."
+      }
+    },
+    "actions": {
+      "accounts": "Konten öffnen",
+      "project": "Projekt hinzufügen",
+      "sync": "Synchronisierung einrichten"
+    }
   }
 }

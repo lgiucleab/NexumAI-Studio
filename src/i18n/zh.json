@@ -205,7 +205,8 @@
       "notifications": "通知",
       "privacy": "隐私",
       "updates": "更新",
-      "about": "关于"
+      "about": "关于",
+      "start": "入门"
     },
     "editor": {
       "body": "“打开方式…”使用的代码编辑器。仅保存在此设备上。",
@@ -1612,5 +1613,50 @@
   "tips": {
     "eyebrow": "提示",
     "later": "以后再说"
+  },
+  "onboarding": {
+    "title": "入门",
+    "description": "完成这些基本步骤，用 NexumAI Studio 并行运行代理。",
+    "setup": "设置",
+    "milestones": "里程碑",
+    "hide": "隐藏",
+    "count": "{{done}}/{{total}}",
+    "progress": "已完成 {{done}}/{{total}} 步",
+    "done": "已完成",
+    "steps": {
+      "cli": {
+        "title": "安装编程 CLI",
+        "body": "NexumAI Studio 运行你安装的官方 CLI：Claude Code、Codex、Gemini 或 OpenCode。"
+      },
+      "signIn": {
+        "title": "登录一个账号",
+        "body": "每个账号都在内置终端里通过自己的 CLI 登录。"
+      },
+      "project": {
+        "title": "添加项目",
+        "body": "给 NexumAI Studio 指定一个文件夹。每个聊天都可以有自己的 worktree，代理之间互不干扰。"
+      },
+      "sync": {
+        "title": "开启同步",
+        "body": "在你的所有电脑上保留项目、聊天和设置，端到端加密。"
+      },
+      "chat": {
+        "title": "开始聊天",
+        "body": "让代理阅读、解释或修改你的代码。"
+      },
+      "worktree": {
+        "title": "在 worktree 中工作",
+        "body": "在独立的 worktree 中开始会话，尝试改动而不碰你的分支。"
+      },
+      "review": {
+        "title": "审查差异",
+        "body": "在审查中打开聊天的改动，提交前逐行查看。"
+      }
+    },
+    "actions": {
+      "accounts": "打开账号",
+      "project": "添加项目",
+      "sync": "设置同步"
+    }
   }
 }

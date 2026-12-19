@@ -22,6 +22,7 @@ import { useSettings } from './stores/settings'
 import { SignInScreen } from './features/signin/SignInScreen'
 import { TourOverlay } from './features/tours/TourOverlay'
 import { decideEligibility } from './features/tours/store'
+import { trackReviewMilestone } from './features/onboarding/checklist'
 
 // Screens opened now and then load the first time they are shown, so a start
 // only reads the code for the chats.
@@ -51,6 +52,7 @@ export default function App() {
   useEffect(() => watchAddresses(), [])
   // Sync events and polling run once the backend is up.
   useEffect(() => (ready === 'ok' ? useSync.getState().init() : undefined), [ready])
+  useEffect(() => trackReviewMilestone(), [])
   // Tours show on their own only to first-run installs, decided once the projects are known.
   useEffect(() => {
     if (ready === 'ok') {

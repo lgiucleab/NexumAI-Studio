@@ -205,7 +205,8 @@
       "notifications": "Bildirimler",
       "privacy": "Gizlilik",
       "updates": "Güncellemeler",
-      "about": "Hakkında"
+      "about": "Hakkında",
+      "start": "Başlarken"
     },
     "editor": {
       "body": "\"Şununla aç…\" seçeneğinin kullandığı kod düzenleyici. Yalnızca bu cihazda saklanır.",
@@ -1612,5 +1613,50 @@
   "tips": {
     "eyebrow": "İpucu",
     "later": "Belki sonra"
+  },
+  "onboarding": {
+    "title": "Başlarken",
+    "description": "NexumAI Studio’da ajanları paralel çalıştırmak için temel adımları tamamlayın.",
+    "setup": "Kurulum",
+    "milestones": "Kilometre taşları",
+    "hide": "Gizle",
+    "count": "{{done}}/{{total}}",
+    "progress": "{{total}} adımdan {{done}} tanesi tamam",
+    "done": "Tamam",
+    "steps": {
+      "cli": {
+        "title": "Bir kodlama CLI’si kurun",
+        "body": "NexumAI Studio, kurduğunuz resmî CLI’yi çalıştırır: Claude Code, Codex, Gemini veya OpenCode."
+      },
+      "signIn": {
+        "title": "Bir hesapla oturum açın",
+        "body": "Her hesap, yerleşik terminalde kendi CLI’siyle oturum açar."
+      },
+      "project": {
+        "title": "Bir proje ekleyin",
+        "body": "NexumAI Studio’ya bir klasör gösterin. Her sohbet kendi worktree’sini alabilir; böylece ajanlar birbirinin işine karışmaz."
+      },
+      "sync": {
+        "title": "Eşitlemeyi açın",
+        "body": "Projeleriniz, sohbetleriniz ve ayarlarınız tüm bilgisayarlarınızda, uçtan uca şifreli."
+      },
+      "chat": {
+        "title": "Bir sohbet başlatın",
+        "body": "Bir ajandan kodunuzu okumasını, açıklamasını veya değiştirmesini isteyin."
+      },
+      "worktree": {
+        "title": "Bir worktree’de çalışın",
+        "body": "Dalınıza dokunmadan bir şey denemek için oturumu kendi worktree’sinde başlatın."
+      },
+      "review": {
+        "title": "Bir diff’i inceleyin",
+        "body": "Commit etmeden önce bir sohbetin değişikliklerini İnceleme’de açıp her satırı okuyun."
+      }
+    },
+    "actions": {
+      "accounts": "Hesapları aç",
+      "project": "Proje ekle",
+      "sync": "Eşitlemeyi kur"
+    }
   }
 }

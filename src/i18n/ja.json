@@ -205,7 +205,8 @@
       "notifications": "通知",
       "privacy": "プライバシー",
       "updates": "アップデート",
-      "about": "情報"
+      "about": "情報",
+      "start": "はじめに"
     },
     "editor": {
       "body": "「Open in…」で使うコードエディタです。このデバイスにのみ保存されます。",
@@ -1612,5 +1613,50 @@
   "tips": {
     "eyebrow": "ヒント",
     "later": "あとで"
+  },
+  "onboarding": {
+    "title": "はじめに",
+    "description": "NexumAI Studio でエージェントを並行して動かすための基本ステップを完了しましょう。",
+    "setup": "セットアップ",
+    "milestones": "マイルストーン",
+    "hide": "非表示",
+    "count": "{{done}}/{{total}}",
+    "progress": "{{total}} ステップ中 {{done}} 完了",
+    "done": "完了",
+    "steps": {
+      "cli": {
+        "title": "コーディング CLI をインストール",
+        "body": "NexumAI Studio は、インストールした公式 CLI（Claude Code、Codex、Gemini、OpenCode）を実行します。"
+      },
+      "signIn": {
+        "title": "アカウントにサインイン",
+        "body": "各アカウントは、内蔵ターミナルで自分の CLI からサインインします。"
+      },
+      "project": {
+        "title": "プロジェクトを追加",
+        "body": "NexumAI Studio にフォルダーを指定します。チャットごとに専用の worktree を使えるので、エージェント同士がぶつかりません。"
+      },
+      "sync": {
+        "title": "同期をオンにする",
+        "body": "プロジェクト、チャット、設定をすべてのコンピューターで、エンドツーエンド暗号化して保てます。"
+      },
+      "chat": {
+        "title": "チャットを始める",
+        "body": "エージェントにコードの読解、説明、変更を頼みましょう。"
+      },
+      "worktree": {
+        "title": "worktree で作業する",
+        "body": "専用の worktree でセッションを始めれば、ブランチに触れずに試せます。"
+      },
+      "review": {
+        "title": "差分をレビュー",
+        "body": "コミット前に、チャットの変更をレビューで開いて全行を確認しましょう。"
+      }
+    },
+    "actions": {
+      "accounts": "アカウントを開く",
+      "project": "プロジェクトを追加",
+      "sync": "同期を設定"
+    }
   }
 }

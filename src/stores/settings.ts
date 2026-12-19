@@ -21,6 +21,8 @@ export type SectionId =
   | 'sync'
   | 'updates'
   | 'about'
+  /** Getting started: reached from the row under the section list, not listed in a group. */
+  | 'start'
 
 /** The sections in nav order, in groups the nav separates with a line. */
 export const SECTION_GROUPS: SectionId[][] = [

@@ -205,7 +205,8 @@
       "notifications": "알림",
       "privacy": "개인정보",
       "updates": "업데이트",
-      "about": "정보"
+      "about": "정보",
+      "start": "시작하기"
     },
     "editor": {
       "body": "\"다음에서 열기…\"에 사용할 코드 편집기입니다. 이 기기에만 저장됩니다.",
@@ -1612,5 +1613,50 @@
   "tips": {
     "eyebrow": "팁",
     "later": "나중에"
+  },
+  "onboarding": {
+    "title": "시작하기",
+    "description": "NexumAI Studio에서 에이전트를 병렬로 실행하기 위한 기본 단계를 마치세요.",
+    "setup": "설정",
+    "milestones": "마일스톤",
+    "hide": "숨기기",
+    "count": "{{done}}/{{total}}",
+    "progress": "{{total}}단계 중 {{done}}단계 완료",
+    "done": "완료",
+    "steps": {
+      "cli": {
+        "title": "코딩 CLI 설치",
+        "body": "NexumAI Studio는 설치한 공식 CLI(Claude Code, Codex, Gemini, OpenCode)를 실행합니다."
+      },
+      "signIn": {
+        "title": "계정에 로그인",
+        "body": "각 계정은 내장 터미널에서 자체 CLI로 로그인합니다."
+      },
+      "project": {
+        "title": "프로젝트 추가",
+        "body": "NexumAI Studio에 폴더를 지정하세요. 채팅마다 별도의 worktree를 쓸 수 있어 에이전트끼리 충돌하지 않습니다."
+      },
+      "sync": {
+        "title": "동기화 켜기",
+        "body": "프로젝트, 채팅, 설정을 모든 컴퓨터에 종단 간 암호화로 유지하세요."
+      },
+      "chat": {
+        "title": "채팅 시작",
+        "body": "에이전트에게 코드를 읽고, 설명하고, 바꿔 달라고 요청하세요."
+      },
+      "worktree": {
+        "title": "worktree에서 작업",
+        "body": "별도 worktree에서 세션을 시작하면 브랜치를 건드리지 않고 시도할 수 있습니다."
+      },
+      "review": {
+        "title": "diff 검토",
+        "body": "커밋하기 전에 채팅의 변경 사항을 검토에서 열어 모든 줄을 읽으세요."
+      }
+    },
+    "actions": {
+      "accounts": "계정 열기",
+      "project": "프로젝트 추가",
+      "sync": "동기화 설정"
+    }
   }
 }

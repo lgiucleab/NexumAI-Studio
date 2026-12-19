@@ -205,7 +205,8 @@
       "notifications": "Notifications",
       "privacy": "Privacy",
       "updates": "Updates",
-      "about": "About"
+      "about": "About",
+      "start": "Getting started"
     },
     "editor": {
       "body": "The code editor that \"Open in…\" uses. Saved on this device only.",
@@ -1612,5 +1613,50 @@
   "tips": {
     "eyebrow": "Tip",
     "later": "Maybe later"
+  },
+  "onboarding": {
+    "title": "Getting started",
+    "description": "Finish the core steps that make NexumAI Studio useful for running agents in parallel.",
+    "setup": "Setup",
+    "milestones": "Milestones",
+    "hide": "Hide",
+    "count": "{{done}}/{{total}}",
+    "progress": "{{done}} of {{total}} steps done",
+    "done": "Done",
+    "steps": {
+      "cli": {
+        "title": "Install a coding CLI",
+        "body": "NexumAI Studio runs the official Claude Code, Codex, Gemini or OpenCode CLI you install."
+      },
+      "signIn": {
+        "title": "Sign in an account",
+        "body": "Each account signs in through its own CLI, in the built-in terminal."
+      },
+      "project": {
+        "title": "Add a project",
+        "body": "Point NexumAI Studio at a folder. Each chat can get its own worktree so agents never step on each other."
+      },
+      "sync": {
+        "title": "Turn on sync",
+        "body": "Keep your projects, chats and settings on all your computers, end-to-end encrypted."
+      },
+      "chat": {
+        "title": "Start a chat",
+        "body": "Ask an agent to read, explain or change your code."
+      },
+      "worktree": {
+        "title": "Work in a worktree",
+        "body": "Start a session in its own worktree to try something without touching your branch."
+      },
+      "review": {
+        "title": "Review a diff",
+        "body": "Open a chat's changes in Review to read every line before you commit."
+      }
+    },
+    "actions": {
+      "accounts": "Open accounts",
+      "project": "Add a project",
+      "sync": "Set up sync"
+    }
   }
 }

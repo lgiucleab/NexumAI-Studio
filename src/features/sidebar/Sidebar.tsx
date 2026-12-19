@@ -40,6 +40,7 @@ import { arrange, type Entry } from './arrange'
 import { CommandRow, TerminalRow } from './TermRow'
 import { VirtualizedList } from '../../components/ui/virtualized-list'
 import { ProjectDragArea } from './ProjectDrag'
+import { GettingStartedRow } from '../onboarding/GettingStarted'
 
 /** What a ⌘n shortcut opens. */
 type Target =
@@ -477,6 +478,9 @@ export function Sidebar() {
             projectName={(id) => projects.find((p) => p.id === id)?.name ?? ''}
             onOpen={(id, seq) => void openAt(id, seq)}
           />
+        </div>
+        <div className="flex-none pb-1.5">
+          <GettingStartedRow />
         </div>
         {teaming && (
           <NewTeamDialog

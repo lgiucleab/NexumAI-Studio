@@ -98,12 +98,22 @@ test('Usage, Plugins and Phone are rail pages now, not Settings sections (spec 4
 test('lists every section in groups, the active one marked', () => {
   page('about')
   const nav = screen.getByRole('navigation', { name: en.settings.title })
-  const items = within(nav).getAllByRole('button')
+  // Getting started is the row under the list (with its ring and count), not a listed section.
+  const footer = within(nav).getByRole('button', { name: new RegExp(en.onboarding.title) })
+  expect(footer).toHaveTextContent(/\d+\/\d+/)
+  const items = within(nav)
+    .getAllByRole('button')
+    .filter((b) => b !== footer)
   expect(items.map((i) => i.textContent).sort()).toEqual(
     // Language has no section of its own: it sits in Appearance (the label stays for the profile menu).
     // Browser shows only in builds with a second engine (Chromium).
     Object.values(en.settings.sections)
-      .filter((l) => l !== en.settings.sections.language && l !== en.settings.sections.browser)
+      .filter(
+        (l) =>
+          l !== en.settings.sections.language &&
+          l !== en.settings.sections.browser &&
+          l !== en.settings.sections.start
+      )
       .sort()
   )
   for (const i of items) {
@@ -126,6 +136,7 @@ test('search narrows the section list', () => {
     within(nav)
       .getAllByRole('button')
       .map((b) => b.textContent)
+      .filter((text) => !text?.startsWith(en.onboarding.title))
   ).toEqual([en.settings.sections.privacy])
   fireEvent.change(within(nav).getByRole('textbox', { name: en.settings.search }), {
     target: { value: 'zzz' }

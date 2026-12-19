@@ -205,7 +205,8 @@
       "notifications": "Notificaciones",
       "privacy": "Privacidad",
       "updates": "Actualizaciones",
-      "about": "Acerca de"
+      "about": "Acerca de",
+      "start": "Primeros pasos"
     },
     "editor": {
       "body": "El editor de código que usa «Abrir en…». Se guarda solo en este dispositivo.",
@@ -1612,5 +1613,50 @@
   "tips": {
     "eyebrow": "Consejo",
     "later": "Quizás más tarde"
+  },
+  "onboarding": {
+    "title": "Primeros pasos",
+    "description": "Completa los pasos básicos para sacar partido a NexumAI Studio con agentes en paralelo.",
+    "setup": "Configuración",
+    "milestones": "Hitos",
+    "hide": "Ocultar",
+    "count": "{{done}}/{{total}}",
+    "progress": "{{done}} de {{total}} pasos hechos",
+    "done": "Hecho",
+    "steps": {
+      "cli": {
+        "title": "Instala una CLI de programación",
+        "body": "NexumAI Studio usa la CLI oficial que instales: Claude Code, Codex, Gemini u OpenCode."
+      },
+      "signIn": {
+        "title": "Inicia sesión en una cuenta",
+        "body": "Cada cuenta inicia sesión con su propia CLI, en la terminal integrada."
+      },
+      "project": {
+        "title": "Añade un proyecto",
+        "body": "Elige una carpeta para NexumAI Studio. Cada chat puede tener su propio worktree para que los agentes no se pisen."
+      },
+      "sync": {
+        "title": "Activa la sincronización",
+        "body": "Ten tus proyectos, chats y ajustes en todos tus ordenadores, con cifrado de extremo a extremo."
+      },
+      "chat": {
+        "title": "Empieza un chat",
+        "body": "Pide a un agente que lea, explique o cambie tu código."
+      },
+      "worktree": {
+        "title": "Trabaja en un worktree",
+        "body": "Inicia una sesión en su propio worktree para probar algo sin tocar tu rama."
+      },
+      "review": {
+        "title": "Revisa un diff",
+        "body": "Abre los cambios de un chat en Revisión para leer cada línea antes de hacer commit."
+      }
+    },
+    "actions": {
+      "accounts": "Abrir cuentas",
+      "project": "Añadir un proyecto",
+      "sync": "Configurar la sincronización"
+    }
   }
 }

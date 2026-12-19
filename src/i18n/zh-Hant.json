@@ -205,7 +205,8 @@
       "notifications": "通知",
       "privacy": "隱私",
       "updates": "更新",
-      "about": "關於"
+      "about": "關於",
+      "start": "入門"
     },
     "editor": {
       "body": "「在…中開啟」所使用的程式碼編輯器。僅儲存於此裝置。",
@@ -1612,5 +1613,50 @@
   "tips": {
     "eyebrow": "提示",
     "later": "以後再說"
+  },
+  "onboarding": {
+    "title": "入門",
+    "description": "完成這些基本步驟，用 NexumAI Studio 並行執行代理。",
+    "setup": "設定",
+    "milestones": "里程碑",
+    "hide": "隱藏",
+    "count": "{{done}}/{{total}}",
+    "progress": "已完成 {{done}}/{{total}} 步",
+    "done": "已完成",
+    "steps": {
+      "cli": {
+        "title": "安裝程式設計 CLI",
+        "body": "NexumAI Studio 執行你安裝的官方 CLI：Claude Code、Codex、Gemini 或 OpenCode。"
+      },
+      "signIn": {
+        "title": "登入一個帳號",
+        "body": "每個帳號都在內建終端機裡透過自己的 CLI 登入。"
+      },
+      "project": {
+        "title": "新增專案",
+        "body": "給 NexumAI Studio 指定一個資料夾。每個聊天都可以有自己的 worktree，代理之間互不干擾。"
+      },
+      "sync": {
+        "title": "開啟同步",
+        "body": "在你的所有電腦上保留專案、聊天和設定，端對端加密。"
+      },
+      "chat": {
+        "title": "開始聊天",
+        "body": "讓代理閱讀、解釋或修改你的程式碼。"
+      },
+      "worktree": {
+        "title": "在 worktree 中工作",
+        "body": "在獨立的 worktree 中開始工作階段，嘗試改動而不碰你的分支。"
+      },
+      "review": {
+        "title": "審查差異",
+        "body": "在審查中開啟聊天的改動，提交前逐行查看。"
+      }
+    },
+    "actions": {
+      "accounts": "開啟帳號",
+      "project": "新增專案",
+      "sync": "設定同步"
+    }
   }
 }

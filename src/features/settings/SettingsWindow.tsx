@@ -41,6 +41,7 @@ import { ProfileSection } from './sections/Profile'
 import { SshSection } from './sections/Ssh'
 import { SyncSection } from './sections/Sync'
 import { UpdatesSection } from './sections/Updates'
+import { GettingStartedFooter, GettingStartedSection } from '../onboarding/GettingStarted'
 
 /** Each section's nav icon and body. */
 const SECTION: Record<SectionId, { icon: LucideIcon; body: ComponentType }> = {
@@ -55,7 +56,8 @@ const SECTION: Record<SectionId, { icon: LucideIcon; body: ComponentType }> = {
   privacy: { icon: ShieldIcon, body: PrivacySection },
   sync: { icon: RefreshCwIcon, body: SyncSection },
   updates: { icon: DownloadIcon, body: UpdatesSection },
-  about: { icon: InfoIcon, body: AboutSection }
+  about: { icon: InfoIcon, body: AboutSection },
+  start: { icon: InfoIcon, body: GettingStartedSection }
 }
 
 /** The window; renders nothing while closed. */
@@ -156,6 +158,16 @@ export function SettingsWindow() {
               {groups.length === 0 && (
                 <p className="px-2.5 py-2 text-[13.5px] text-faint">{t('settings.noMatch')}</p>
               )}
+              {/* Orca keeps the checklist's row at the foot of the section list. */}
+              <div className="mt-auto border-t border-border pt-1.5">
+                <GettingStartedFooter
+                  current={section === 'start' && !listOnly}
+                  onOpen={() => {
+                    show('start')
+                    setPicked(true)
+                  }}
+                />
+              </div>
             </nav>
           )}
           {!listOnly && (

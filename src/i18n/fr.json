@@ -205,7 +205,8 @@
       "notifications": "Notifications",
       "privacy": "Confidentialité",
       "updates": "Mises à jour",
-      "about": "À propos"
+      "about": "À propos",
+      "start": "Bien démarrer"
     },
     "editor": {
       "body": "L'éditeur de code utilisé par « Ouvrir dans… ». Enregistré sur cet appareil uniquement.",
@@ -1612,5 +1613,50 @@
   "tips": {
     "eyebrow": "Astuce",
     "later": "Plus tard"
+  },
+  "onboarding": {
+    "title": "Bien démarrer",
+    "description": "Terminez les étapes de base pour faire travailler des agents en parallèle avec NexumAI Studio.",
+    "setup": "Configuration",
+    "milestones": "Étapes clés",
+    "hide": "Masquer",
+    "count": "{{done}}/{{total}}",
+    "progress": "{{done}} étapes sur {{total}} terminées",
+    "done": "Terminé",
+    "steps": {
+      "cli": {
+        "title": "Installez une CLI de code",
+        "body": "NexumAI Studio lance la CLI officielle que vous installez : Claude Code, Codex, Gemini ou OpenCode."
+      },
+      "signIn": {
+        "title": "Connectez un compte",
+        "body": "Chaque compte se connecte avec sa propre CLI, dans le terminal intégré."
+      },
+      "project": {
+        "title": "Ajoutez un projet",
+        "body": "Indiquez un dossier à NexumAI Studio. Chaque discussion peut avoir son propre worktree pour que les agents ne se gênent jamais."
+      },
+      "sync": {
+        "title": "Activez la synchronisation",
+        "body": "Retrouvez vos projets, discussions et réglages sur tous vos ordinateurs, chiffrés de bout en bout."
+      },
+      "chat": {
+        "title": "Lancez une discussion",
+        "body": "Demandez à un agent de lire, d’expliquer ou de modifier votre code."
+      },
+      "worktree": {
+        "title": "Travaillez dans un worktree",
+        "body": "Lancez une session dans son propre worktree pour essayer sans toucher à votre branche."
+      },
+      "review": {
+        "title": "Relisez un diff",
+        "body": "Ouvrez les modifications d’une discussion dans Relecture pour lire chaque ligne avant de valider."
+      }
+    },
+    "actions": {
+      "accounts": "Ouvrir les comptes",
+      "project": "Ajouter un projet",
+      "sync": "Configurer la synchronisation"
+    }
   }
 }
