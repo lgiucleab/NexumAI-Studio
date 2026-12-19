@@ -4,6 +4,7 @@
  * another computer may have no `ssh`.
  */
 import { useSyncExternalStore } from 'react'
+import { track } from './telemetry'
 
 const STORAGE_KEY = 'nexum.systemSsh'
 const listeners = new Set<() => void>()
@@ -17,6 +18,7 @@ export function systemSsh(): boolean {
 export function setSystemSsh(on: boolean) {
   localStorage.setItem(STORAGE_KEY, String(on))
   listeners.forEach((l) => l())
+  track({ event: 'setting_changed', properties: { setting: 'use_system_ssh', value: on } })
 }
 
 /** The setting, re-rendering when it changes. */

@@ -133,6 +133,9 @@
     },
     "ipc": {
       "invalid": "NexumAI Studio 后端返回了意外的内容。"
+    },
+    "telemetry": {
+      "unavailable": "使用数据未在运行。"
     }
   },
   "clients": {
@@ -198,6 +201,7 @@
       "sync": "同步和设备",
       "phone": "手机",
       "notifications": "通知",
+      "privacy": "隐私",
       "updates": "更新",
       "about": "关于",
       "limits": "用量和限额",
@@ -254,6 +258,27 @@
       "body": "NexumAI Studio 连接远程主机的方式。",
       "system": "使用系统 SSH",
       "systemBody": "使用此电脑上安装的 ssh 程序连接，而不是内置 SSH。使用代理、跳板主机或安全密钥的主机始终使用它。"
+    },
+    "privacy": {
+      "body": "NexumAI Studio 共享的内容，仅在你允许时。",
+      "share": "共享匿名使用数据",
+      "shareBody": "帮助我们了解哪些功能被使用、哪里出了问题。绝不包括你的代码、提示词、回复、文件或项目名称、路径、账户 ID 或邮箱。",
+      "blocked": "已在此电脑上被 {{name}} 关闭。",
+      "noKey": "此版本无法使用使用数据。",
+      "id": "匿名 ID",
+      "reset": "重置",
+      "sent": {
+        "title": "发送的全部内容",
+        "common": "每个事件附带：应用版本、操作系统及版本、处理器类型、随机安装 ID 和本次启动的随机 ID",
+        "appOpened": "打开应用",
+        "agentStarted": "会话启动或创建：哪个 CLI（Claude Code、Codex、Gemini、OpenCode），聊天或终端",
+        "messageSent": "发送消息：哪个 CLI",
+        "agentError": "代理错误：哪个 CLI 及类别（登录、限额、网络、崩溃、其他）",
+        "projectAdded": "添加项目：方式（文件夹）以及是否为 Git 仓库",
+        "paneSplit": "拆分窗格：打开了几个窗格",
+        "settingChanged": "更改设置：哪个设置（主题、语言、使用系统 SSH）及其新值",
+        "optedIn": "开启使用数据"
+      }
     }
   },
   "layout": {

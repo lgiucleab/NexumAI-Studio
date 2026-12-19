@@ -42,6 +42,22 @@ test('Settings opens from the profile menu and switches the theme', async ({ pag
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 })
 
+test('Settings → Privacy: usage data is off until turned on, and the id can be reset', async ({
+  page
+}) => {
+  await boot(page)
+  await page.getByRole('button', { name: en.profileMenu.open }).click()
+  await page.getByRole('menuitem', { name: en.settings.title }).click()
+  await page.getByText(en.settings.sections.privacy, { exact: true }).click()
+  const share = page.getByRole('switch', { name: en.settings.privacy.share })
+  await expect(share).not.toBeChecked()
+  await expect(page.getByText(en.settings.privacy.sent.title)).toBeVisible()
+  await share.click()
+  await expect(share).toBeChecked()
+  await page.getByRole('button', { name: en.settings.privacy.reset }).click()
+  await expect(page.getByText('00000000-0000-4000-8000-000000000002')).toBeVisible()
+})
+
 test('choosing French in Settings loads it, says it is machine-translated, and survives a reload', async ({
   page
 }) => {

@@ -2,7 +2,7 @@
 
 # Política de privacidad de NexumAI Studio
 
-Versión 2026-12-16
+Versión 2026-12-19
 
 Esta política cubre el servicio de inicio de sesión y sincronización que usa la aplicación de escritorio de NexumAI Studio. NexumAI Studio se ejecuta en tu ordenador; el servicio solo existe para que puedas iniciar sesión y sincronizar tus dispositivos.
 
@@ -36,11 +36,29 @@ Tus datos se guardan hasta que elimines tu cuenta. Cerrar sesión no elimina la 
 
 En la aplicación, ve a Ajustes → Perfil → Eliminar cuenta. Esto cancela una suscripción activa a Studio Pro y borra del servidor tu inicio de sesión, el estado de tu suscripción, tus datos sincronizados cifrados y tus dispositivos y móviles emparejados. Stripe conserva sus propios registros de pagos anteriores, como exige la ley. Todo lo que hay en tus ordenadores, y tus inicios de sesión en las CLI, se queda donde está.
 
+## Datos de uso anónimos (desactivados salvo que los actives)
+
+La aplicación no envía nada sobre cómo la usas salvo que actives Ajustes → Privacidad → «Compartir datos de uso anónimos». Viene desactivado, y sigue desactivado en un ordenador donde esté definido `DO_NOT_TRACK` o `NEXUM_TELEMETRY_DISABLED`, o en ejecuciones automáticas (CI).
+
+Si lo activas, la aplicación envía estos eventos, y nada más, a la nube europea de PostHog, sin localizarte por tu dirección IP y sin perfiles de personas:
+
+- Con cada evento: la versión de la aplicación, el sistema operativo y su versión, el tipo de procesador, un id de instalación aleatorio y un id aleatorio para esta ejecución.
+- Aplicación abierta.
+- Sesión iniciada o creada: qué CLI (Claude Code, Codex, Gemini, OpenCode), y chat o terminal.
+- Mensaje enviado: qué CLI.
+- Error del agente: qué CLI y una categoría (inicio de sesión, límite, red, cierre inesperado, otro).
+- Proyecto añadido: cómo (una carpeta) y si es un repositorio Git.
+- Panel dividido: cuántos paneles hay abiertos.
+- Ajuste cambiado: qué ajuste (tema, idioma, Usar el SSH del sistema) y su nuevo valor.
+- Datos de uso activados.
+
+Nunca incluye tu código, instrucciones, respuestas, salida del terminal, nombres de archivos o proyectos, rutas, nombres de ramas, ids de cuenta ni correos. El id de instalación es aleatorio y solo está en tu ordenador; Ajustes → Privacidad → Restablecer lo sustituye, así que los eventos posteriores no se pueden relacionar con los anteriores. Al desactivarlos, el envío se detiene en el acto; no se envía nada para avisarlo.
+
 ## Qué no hace nunca NexumAI Studio
 
 - Ni anuncios.
 - Ni venta de datos.
-- Ni analítica.
+- Ni analítica, salvo que actives los datos de uso anónimos (ver arriba).
 
 ## Cambios
 

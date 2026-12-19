@@ -12,6 +12,13 @@ import type { SectionId } from '../../stores/settings'
 let profile: Profile
 let saved: [string, string][] = []
 let editors: { id: string; name: string }[] = []
+let telemetry = {
+  enabled: false,
+  available: true,
+  blockedBy: null as string | null,
+  installId: 'id-1'
+}
+let tracked: unknown[] = []
 vi.mock('../../lib/api', async (orig) => ({
   ...(await orig<object>()),
   profileGet: async () => profile,
@@ -20,6 +27,10 @@ vi.mock('../../lib/api', async (orig) => ({
     profile = { ...profile, name: fullName.trim() || null, alias: alias.trim() || null }
   },
   listEditors: async () => editors,
+  telemetryStatus: async () => telemetry,
+  telemetrySet: async (enabled: boolean) => (telemetry = { ...telemetry, enabled }),
+  telemetryResetId: async () => (telemetry = { ...telemetry, installId: 'id-2' }),
+  telemetryTrack: async (event: unknown) => void tracked.push(event),
   sharedConfigStatus: async () => ({ items: [], targets: [], hooks: [] }),
   syncMergeCandidates: async () => [{ kind: 'project', local: 'l', remote: 'r', name: 'nexum' }]
 }))
@@ -340,6 +351,48 @@ test('ssh section turns the system ssh on and off, saved on this device', async 
   expect(localStorage.getItem('nexum.systemSsh')).toBe('true')
   await userEvent.click(toggle)
   expect(localStorage.getItem('nexum.systemSsh')).toBe('false')
+})
+
+test('privacy: off by default, lists what is sent, can be turned on and the id reset', async () => {
+  telemetry = { enabled: false, available: true, blockedBy: null, installId: 'id-1' }
+  page('privacy')
+  const toggle = await screen.findByRole('switch', { name: en.settings.privacy.share })
+  expect(toggle).not.toBeChecked()
+  expect(screen.getByText(en.settings.privacy.sent.title)).toBeInTheDocument()
+  expect(screen.getByText(en.settings.privacy.sent.messageSent)).toBeInTheDocument()
+  expect(screen.getByText('id-1')).toBeInTheDocument()
+  await userEvent.click(toggle)
+  await waitFor(() => expect(toggle).toBeChecked())
+  expect(telemetry.enabled).toBe(true)
+  await userEvent.click(screen.getByRole('button', { name: en.settings.privacy.reset }))
+  expect(await screen.findByText('id-2')).toBeInTheDocument()
+})
+
+test('privacy: blocked on this computer, the switch is off and says why', async () => {
+  telemetry = { enabled: true, available: false, blockedBy: 'DO_NOT_TRACK', installId: 'id-1' }
+  page('privacy')
+  const toggle = await screen.findByRole('switch', { name: en.settings.privacy.share })
+  expect(toggle).toBeDisabled()
+  expect(toggle).not.toBeChecked()
+  expect(
+    screen.getByText(en.settings.privacy.blocked.replace('{{name}}', 'DO_NOT_TRACK'))
+  ).toBeInTheDocument()
+})
+
+test('privacy: a build without a key says usage data is not available', async () => {
+  telemetry = { enabled: false, available: false, blockedBy: null, installId: 'id-1' }
+  page('privacy')
+  expect(await screen.findByText(en.settings.privacy.noKey)).toBeInTheDocument()
+})
+
+test('a fixed-choice setting change is recorded for usage data, with no free text', async () => {
+  tracked = []
+  page('ssh')
+  await userEvent.click(screen.getByRole('switch', { name: en.settings.ssh.system }))
+  expect(tracked).toContainEqual({
+    event: 'setting_changed',
+    properties: { setting: 'use_system_ssh', value: true }
+  })
 })
 
 test('editor section says when no editor is found', async () => {

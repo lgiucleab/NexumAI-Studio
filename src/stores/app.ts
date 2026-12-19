@@ -10,6 +10,7 @@ import { listen } from '@tauri-apps/api/event'
 import { z } from 'zod'
 import * as s from '../lib/bindings.zod'
 import { listenTo } from '../lib/ipc'
+import { track } from '../lib/telemetry'
 import { Channel } from '@tauri-apps/api/core'
 import { useRef } from 'react'
 import { create } from 'zustand'
@@ -1271,7 +1272,12 @@ export const useApp = create<State & Actions>()((set, get) => {
       if (!id || !content || projectOf(get(), content) !== id) {
         return
       }
+      const before = get().layouts[id]?.panes.length ?? 1
       setLayout(id, (l) => dropInto(l, index, content, after))
+      const panes = get().layouts[id]?.panes.length ?? before
+      if (panes > before) {
+        track({ event: 'pane_split', properties: { panes } })
+      }
       if (content.kind === 'session') {
         void loadHistory(content.id)
       }

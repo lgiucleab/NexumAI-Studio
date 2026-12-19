@@ -133,6 +133,9 @@
     },
     "ipc": {
       "invalid": "NexumAI Studio arka ucu beklenmedik bir şey gönderdi."
+    },
+    "telemetry": {
+      "unavailable": "Kullanım verileri çalışmıyor."
     }
   },
   "clients": {
@@ -198,6 +201,7 @@
       "sync": "Eşitleme ve cihazlar",
       "phone": "Telefon",
       "notifications": "Bildirimler",
+      "privacy": "Gizlilik",
       "updates": "Güncellemeler",
       "about": "Hakkında",
       "limits": "Kullanım ve limitler",
@@ -254,6 +258,27 @@
       "body": "NexumAI Studio'nun uzak sunuculara nasıl bağlandığı.",
       "system": "Sistem SSH'ını kullan",
       "systemBody": "Yerleşik SSH yerine bu bilgisayarda kurulu ssh programıyla bağlan. Proxy, atlama sunucusu veya güvenlik anahtarı kullanan sunucular her zaman bunu kullanır."
+    },
+    "privacy": {
+      "body": "NexumAI Studio'nun paylaştıkları, yalnızca izin verirseniz.",
+      "share": "Anonim kullanım verilerini paylaş",
+      "shareBody": "Hangi özelliklerin kullanıldığını ve neyin bozulduğunu görmemize yardımcı olur. Asla kodunuz, istemleriniz, yanıtlar, dosya veya proje adları, yollar, hesap kimlikleri ya da e-postalar değil.",
+      "blocked": "Bu bilgisayarda {{name}} tarafından kapatıldı.",
+      "noKey": "Kullanım verileri bu sürümde kullanılamıyor.",
+      "id": "Anonim kimlik",
+      "reset": "Sıfırla",
+      "sent": {
+        "title": "Tam olarak gönderilenler",
+        "common": "Her olayla: uygulama sürümü, işletim sistemi ve sürümü, işlemci türü, rastgele bir kurulum kimliği ve bu açılış için rastgele bir kimlik",
+        "appOpened": "Uygulama açıldı",
+        "agentStarted": "Oturum başlatıldı veya oluşturuldu: hangi CLI (Claude Code, Codex, Gemini, OpenCode), sohbet veya terminal",
+        "messageSent": "Mesaj gönderildi: hangi CLI",
+        "agentError": "Ajan hatası: hangi CLI ve bir kategori (oturum açma, limit, ağ, çökme, diğer)",
+        "projectAdded": "Proje eklendi: nasıl (bir klasör) ve bir Git deposu olup olmadığı",
+        "paneSplit": "Bölme ayrıldı: kaç bölme açık",
+        "settingChanged": "Ayar değişti: hangi ayar (tema, dil, Sistem SSH'ını kullan) ve yeni değeri",
+        "optedIn": "Kullanım verileri açıldı"
+      }
     }
   },
   "layout": {

@@ -133,6 +133,9 @@
     },
     "ipc": {
       "invalid": "Das Backend von NexumAI Studio hat etwas Unerwartetes gesendet."
+    },
+    "telemetry": {
+      "unavailable": "Nutzungsdaten laufen nicht."
     }
   },
   "clients": {
@@ -198,6 +201,7 @@
       "sync": "Sync und Geräte",
       "phone": "Smartphone",
       "notifications": "Benachrichtigungen",
+      "privacy": "Datenschutz",
       "updates": "Updates",
       "about": "Über",
       "limits": "Nutzung und Limits",
@@ -254,6 +258,27 @@
       "body": "Wie NexumAI Studio sich mit entfernten Hosts verbindet.",
       "system": "System-SSH verwenden",
       "systemBody": "Mit dem auf diesem Computer installierten ssh-Programm statt des integrierten SSH verbinden. Hosts mit Proxy oder Jump-Host oder mit Sicherheitsschlüssel verwenden es immer."
+    },
+    "privacy": {
+      "body": "Was NexumAI Studio teilt, nur wenn du es erlaubst.",
+      "share": "Anonyme Nutzungsdaten teilen",
+      "shareBody": "Hilft uns zu sehen, welche Funktionen genutzt werden und was nicht funktioniert. Niemals dein Code, Prompts, Antworten, Datei- oder Projektnamen, Pfade, Konto-IDs oder E-Mails.",
+      "blocked": "Auf diesem Computer durch {{name}} deaktiviert.",
+      "noKey": "Nutzungsdaten sind in diesem Build nicht verfügbar.",
+      "id": "Anonyme ID",
+      "reset": "Zurücksetzen",
+      "sent": {
+        "title": "Genau das wird gesendet",
+        "common": "Mit jedem Ereignis: App-Version, Betriebssystem und Version, Prozessortyp, eine zufällige Installations-ID und eine zufällige ID für diesen Start",
+        "appOpened": "App geöffnet",
+        "agentStarted": "Sitzung gestartet oder erstellt: welche CLI (Claude Code, Codex, Gemini, OpenCode), Chat oder Terminal",
+        "messageSent": "Nachricht gesendet: welche CLI",
+        "agentError": "Agentenfehler: welche CLI und eine Kategorie (Anmeldung, Limit, Netzwerk, Absturz, Sonstiges)",
+        "projectAdded": "Projekt hinzugefügt: wie (ein Ordner) und ob es ein Git-Repository ist",
+        "paneSplit": "Bereich geteilt: wie viele Bereiche offen sind",
+        "settingChanged": "Einstellung geändert: welche Einstellung (Design, Sprache, System-SSH verwenden) und ihr neuer Wert",
+        "optedIn": "Nutzungsdaten aktiviert"
+      }
     }
   },
   "layout": {

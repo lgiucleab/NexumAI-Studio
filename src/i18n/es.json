@@ -133,6 +133,9 @@
     },
     "ipc": {
       "invalid": "El backend de NexumAI Studio envió algo inesperado."
+    },
+    "telemetry": {
+      "unavailable": "Los datos de uso no están en marcha."
     }
   },
   "clients": {
@@ -198,6 +201,7 @@
       "sync": "Sincronización y dispositivos",
       "phone": "Teléfono",
       "notifications": "Notificaciones",
+      "privacy": "Privacidad",
       "updates": "Actualizaciones",
       "about": "Acerca de",
       "limits": "Uso y límites",
@@ -254,6 +258,27 @@
       "body": "Cómo se conecta NexumAI Studio a los equipos remotos.",
       "system": "Usar el SSH del sistema",
       "systemBody": "Conecta con el programa ssh instalado en este ordenador en lugar del SSH integrado. Los equipos que usan un proxy, un host de salto o una llave de seguridad siempre lo usan."
+    },
+    "privacy": {
+      "body": "Lo que NexumAI Studio comparte, solo si lo permites.",
+      "share": "Compartir datos de uso anónimos",
+      "shareBody": "Nos ayuda a ver qué funciones se usan y qué falla. Nunca tu código, instrucciones, respuestas, nombres de archivos o proyectos, rutas, ids de cuenta ni correos.",
+      "blocked": "Desactivado en este ordenador por {{name}}.",
+      "noKey": "Los datos de uso no están disponibles en esta compilación.",
+      "id": "Id anónimo",
+      "reset": "Restablecer",
+      "sent": {
+        "title": "Exactamente lo que se envía",
+        "common": "Con cada evento: versión de la app, sistema operativo y versión, tipo de procesador, un id de instalación aleatorio y un id aleatorio para esta ejecución",
+        "appOpened": "App abierta",
+        "agentStarted": "Sesión iniciada o creada: qué CLI (Claude Code, Codex, Gemini, OpenCode), chat o terminal",
+        "messageSent": "Mensaje enviado: qué CLI",
+        "agentError": "Error del agente: qué CLI y una categoría (inicio de sesión, límite, red, cierre inesperado, otro)",
+        "projectAdded": "Proyecto añadido: cómo (una carpeta) y si es un repositorio Git",
+        "paneSplit": "Panel dividido: cuántos paneles hay abiertos",
+        "settingChanged": "Ajuste cambiado: qué ajuste (tema, idioma, Usar el SSH del sistema) y su nuevo valor",
+        "optedIn": "Datos de uso activados"
+      }
     }
   },
   "layout": {

@@ -5,6 +5,7 @@
  * colors, listen with `onThemeChange`.
  */
 import { useSyncExternalStore } from 'react'
+import { track } from './telemetry'
 
 /** What the user picked. */
 export type ThemePref = 'dark' | 'light' | 'system'
@@ -48,6 +49,7 @@ export function applyTheme() {
 export function setTheme(pref: ThemePref) {
   localStorage.setItem(STORAGE_KEY, pref)
   applyTheme()
+  track({ event: 'setting_changed', properties: { setting: 'theme', value: pref } })
 }
 
 /** Calls `fn` with each new theme; returns the unsubscribe. */

@@ -133,6 +133,9 @@
     },
     "ipc": {
       "invalid": "NexumAI Studio 後端傳回了非預期的內容。"
+    },
+    "telemetry": {
+      "unavailable": "使用資料未在執行。"
     }
   },
   "clients": {
@@ -198,6 +201,7 @@
       "sync": "同步與裝置",
       "phone": "手機",
       "notifications": "通知",
+      "privacy": "隱私",
       "updates": "更新",
       "about": "關於",
       "limits": "用量與限額",
@@ -254,6 +258,27 @@
       "body": "NexumAI Studio 連線到遠端主機的方式。",
       "system": "使用系統 SSH",
       "systemBody": "使用這台電腦上安裝的 ssh 程式連線，而不是內建 SSH。使用代理、跳板主機或安全金鑰的主機一律使用它。"
+    },
+    "privacy": {
+      "body": "NexumAI Studio 分享的內容，僅在你允許時。",
+      "share": "分享匿名使用資料",
+      "shareBody": "幫助我們了解哪些功能被使用、哪裡出了問題。絕不包括你的程式碼、提示詞、回覆、檔案或專案名稱、路徑、帳戶 ID 或電子郵件。",
+      "blocked": "已在這台電腦上被 {{name}} 關閉。",
+      "noKey": "此版本無法使用使用資料。",
+      "id": "匿名 ID",
+      "reset": "重設",
+      "sent": {
+        "title": "傳送的全部內容",
+        "common": "每個事件附帶：應用程式版本、作業系統及版本、處理器類型、隨機安裝 ID 和本次啟動的隨機 ID",
+        "appOpened": "開啟應用程式",
+        "agentStarted": "工作階段啟動或建立：哪個 CLI（Claude Code、Codex、Gemini、OpenCode），聊天或終端機",
+        "messageSent": "傳送訊息：哪個 CLI",
+        "agentError": "代理錯誤：哪個 CLI 及類別（登入、限額、網路、當機、其他）",
+        "projectAdded": "新增專案：方式（資料夾）以及是否為 Git 儲存庫",
+        "paneSplit": "分割窗格：開啟了幾個窗格",
+        "settingChanged": "變更設定：哪個設定（主題、語言、使用系統 SSH）及其新值",
+        "optedIn": "開啟使用資料"
+      }
     }
   },
   "layout": {

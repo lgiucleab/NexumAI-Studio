@@ -133,6 +133,9 @@
     },
     "ipc": {
       "invalid": "NexumAI Studio's backend sent something unexpected."
+    },
+    "telemetry": {
+      "unavailable": "Usage data isn't running."
     }
   },
   "clients": {
@@ -198,6 +201,7 @@
       "sync": "Sync and devices",
       "phone": "Phone",
       "notifications": "Notifications",
+      "privacy": "Privacy",
       "updates": "Updates",
       "about": "About",
       "limits": "Usage and limits",
@@ -254,6 +258,27 @@
       "body": "How NexumAI Studio connects to remote hosts.",
       "system": "Use system SSH",
       "systemBody": "Connect with the ssh program installed on this computer instead of the built-in SSH. Hosts that use a proxy or jump host, or a security key, always use it."
+    },
+    "privacy": {
+      "body": "What NexumAI Studio shares, only if you allow it.",
+      "share": "Share anonymous usage data",
+      "shareBody": "Helps us see which features are used and what breaks. Never your code, prompts, replies, file or project names, paths, account ids or emails.",
+      "blocked": "Turned off on this computer by {{name}}.",
+      "noKey": "Usage data isn't available in this build.",
+      "id": "Anonymous id",
+      "reset": "Reset",
+      "sent": {
+        "title": "Exactly what is sent",
+        "common": "With every event: app version, operating system and version, processor type, a random install id and a random id for this launch",
+        "appOpened": "App opened",
+        "agentStarted": "Session started or created: which CLI (Claude Code, Codex, Gemini, OpenCode), chat or terminal",
+        "messageSent": "Message sent: which CLI",
+        "agentError": "Agent error: which CLI and a category (sign-in, limit, network, crash, other)",
+        "projectAdded": "Project added: how (a folder) and whether it is a Git repository",
+        "paneSplit": "Pane split: how many panes are open",
+        "settingChanged": "Setting changed: which setting (theme, language, Use system SSH) and its new value",
+        "optedIn": "Usage data turned on"
+      }
     }
   },
   "layout": {

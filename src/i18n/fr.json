@@ -133,6 +133,9 @@
     },
     "ipc": {
       "invalid": "Le moteur de NexumAI Studio a renvoyé quelque chose d'inattendu."
+    },
+    "telemetry": {
+      "unavailable": "Les données d'utilisation ne sont pas actives."
     }
   },
   "clients": {
@@ -198,6 +201,7 @@
       "sync": "Synchronisation et appareils",
       "phone": "Téléphone",
       "notifications": "Notifications",
+      "privacy": "Confidentialité",
       "updates": "Mises à jour",
       "about": "À propos",
       "limits": "Utilisation et limites",
@@ -254,6 +258,27 @@
       "body": "Comment NexumAI Studio se connecte aux hôtes distants.",
       "system": "Utiliser le SSH du système",
       "systemBody": "Se connecter avec le programme ssh installé sur cet ordinateur au lieu du SSH intégré. Les hôtes qui passent par un proxy ou un hôte de rebond, ou qui utilisent une clé de sécurité, l'utilisent toujours."
+    },
+    "privacy": {
+      "body": "Ce que NexumAI Studio partage, seulement si vous l'autorisez.",
+      "share": "Partager des données d'utilisation anonymes",
+      "shareBody": "Nous aide à voir quelles fonctions sont utilisées et ce qui ne marche pas. Jamais votre code, vos prompts, les réponses, les noms de fichiers ou de projets, les chemins, les identifiants de compte ni les e-mails.",
+      "blocked": "Désactivé sur cet ordinateur par {{name}}.",
+      "noKey": "Les données d'utilisation ne sont pas disponibles dans cette version.",
+      "id": "Identifiant anonyme",
+      "reset": "Réinitialiser",
+      "sent": {
+        "title": "Exactement ce qui est envoyé",
+        "common": "Avec chaque événement : version de l'app, système d'exploitation et version, type de processeur, un identifiant d'installation aléatoire et un identifiant aléatoire pour ce lancement",
+        "appOpened": "App ouverte",
+        "agentStarted": "Session démarrée ou créée : quel CLI (Claude Code, Codex, Gemini, OpenCode), chat ou terminal",
+        "messageSent": "Message envoyé : quel CLI",
+        "agentError": "Erreur de l'agent : quel CLI et une catégorie (connexion, limite, réseau, plantage, autre)",
+        "projectAdded": "Projet ajouté : comment (un dossier) et s'il s'agit d'un dépôt Git",
+        "paneSplit": "Volet divisé : combien de volets sont ouverts",
+        "settingChanged": "Réglage modifié : quel réglage (thème, langue, Utiliser le SSH du système) et sa nouvelle valeur",
+        "optedIn": "Données d'utilisation activées"
+      }
     }
   },
   "layout": {

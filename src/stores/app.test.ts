@@ -77,7 +77,8 @@ const NAMES = [
   'teamsList',
   'teamCreate',
   'teamSendHandover',
-  'teamDismissHandover'
+  'teamDismissHandover',
+  'telemetryTrack'
 ]
 vi.mock('../lib/api', () =>
   Object.fromEntries(
@@ -505,6 +506,15 @@ test("dropping another project's session is ignored", async () => {
   await useApp.getState().load()
   useApp.getState().placeInPane(0, { kind: 'session', id: 's9', view: 'chat' })
   expect(useApp.getState().layouts.p1.panes).toEqual([null])
+})
+
+test('a drop that splits the area records how many panes are open, nothing else', async () => {
+  impl.sessionsList = () => [session('s1'), session('s2')]
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  useApp.getState().dropInPane(0, { kind: 'session', id: 's2', view: 'chat' }, true)
+  expect(useApp.getState().layouts.p1.panes).toHaveLength(2)
+  expect(calls.telemetryTrack).toEqual([[{ event: 'pane_split', properties: { panes: 2 } }]])
 })
 
 /** A git status with overrides. */

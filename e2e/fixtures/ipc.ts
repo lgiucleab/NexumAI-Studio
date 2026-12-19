@@ -25,12 +25,25 @@ declare global {
     __loginChanged?: boolean
     /** Extra projects the sidebar lists after the fixture one (set by a test before the app loads). */
     __moreProjects?: string[]
+    /** The Privacy settings' state, as the backend reports it. */
+    __telemetry: {
+      enabled: boolean
+      available: boolean
+      blockedBy: string | null
+      installId: string
+    }
     __TAURI_INTERNALS__: { runCallback: (id: number, data: unknown) => void }
   }
 }
 
 window.__ipc = []
 window.__fail = {}
+window.__telemetry = {
+  enabled: false,
+  available: true,
+  blockedBy: null,
+  installId: '00000000-0000-4000-8000-000000000001'
+}
 
 /** Sends `events` to a Channel in order, the way the backend's Channel::send does. */
 function stream(channel: ChannelArg, events: unknown[]) {
@@ -99,6 +112,15 @@ const SPEC_PDF =
 
 const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   app_status: () => null,
+  telemetry_status: () => window.__telemetry,
+  telemetry_set: ({ enabled }) =>
+    (window.__telemetry = { ...window.__telemetry, enabled: !!enabled }),
+  telemetry_reset_id: () =>
+    (window.__telemetry = {
+      ...window.__telemetry,
+      installId: '00000000-0000-4000-8000-000000000002'
+    }),
+  telemetry_track: () => null,
   accounts_list: () => [account],
   projects_list: () => [
     project,

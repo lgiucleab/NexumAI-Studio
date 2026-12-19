@@ -2,7 +2,7 @@
 
 # NexumAI Studio Privacy Policy
 
-Version 2026-12-16
+Version 2026-12-19
 
 This policy covers the sign-in and sync service that the NexumAI Studio desktop app uses. NexumAI Studio itself runs on your computer; the service only exists so you can sign in and sync between your devices.
 
@@ -36,11 +36,29 @@ Your data is kept until you delete your account. Signing out does not delete you
 
 In the app, go to Settings → Profile → Delete account. This cancels a running Studio Pro subscription and erases your sign-in, your subscription status, your encrypted synced data, and your paired devices and phones from the server. Stripe keeps its own records of past payments, as the law requires. Everything on your computers, and your CLI logins, stays where it is.
 
+## Anonymous usage data (off unless you turn it on)
+
+The app sends nothing about how you use it unless you turn on Settings → Privacy → "Share anonymous usage data". It is off by default, and it stays off on a computer where `DO_NOT_TRACK` or `NEXUM_TELEMETRY_DISABLED` is set, or in automated (CI) runs.
+
+When it is on, the app sends these events, and nothing else, to PostHog's EU Cloud, with location lookup from your IP address turned off and no person profiles:
+
+- With every event: the app version, the operating system and its version, the processor type, a random install id, and a random id for this launch.
+- App opened.
+- Session started or created: which CLI (Claude Code, Codex, Gemini, OpenCode), and chat or terminal.
+- Message sent: which CLI.
+- Agent error: which CLI and a category (sign-in, limit, network, crash, other).
+- Project added: how (a folder), and whether it is a Git repository.
+- Pane split: how many panes are open.
+- Setting changed: which setting (theme, language, Use system SSH) and its new value.
+- Usage data turned on.
+
+It never includes your code, prompts, replies, terminal output, file or project names, paths, branch names, account ids or emails. The install id is random and only on your computer; Settings → Privacy → Reset replaces it, so later events can't be linked to earlier ones. Turning usage data off stops it at once; nothing is sent to say so.
+
 ## What NexumAI Studio never does
 
 - No ads.
 - No selling of data.
-- No analytics.
+- No analytics unless you turn on anonymous usage data (see above).
 
 ## Changes
 

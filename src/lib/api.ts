@@ -55,6 +55,8 @@ import type {
   Task,
   Team,
   TeamRole,
+  TelemetryEvent,
+  TelemetryStatus,
   TerminalAction,
   UsageSnapshot,
   View
@@ -121,6 +123,8 @@ export type {
   TaskKind,
   Team,
   TeamRole,
+  TelemetryEvent,
+  TelemetryStatus,
   TerminalAction,
   UsageInfo,
   UsageSnapshot,
@@ -282,6 +286,19 @@ export const accountsLogin = (
 export const projectsList = () => call<Project[]>('projects_list', z.array(s.projectSchema))
 export const projectsAdd = (path: string) =>
   call<Project>('projects_add', s.projectSchema, { path })
+/** What Settings → Privacy shows: the choice, whether it can send here, and the install id. */
+export const telemetryStatus = () =>
+  call<TelemetryStatus>('telemetry_status', s.telemetryStatusSchema)
+/** Turns "Share anonymous usage data" on or off. */
+export const telemetrySet = (enabled: boolean) =>
+  call<TelemetryStatus>('telemetry_set', s.telemetryStatusSchema, { enabled })
+/** Makes a new random install id. */
+export const telemetryResetId = () =>
+  call<TelemetryStatus>('telemetry_reset_id', s.telemetryStatusSchema)
+/** Records an event only the interface sees (sent only if the user turned usage data on). */
+export const telemetryTrack = (event: TelemetryEvent) =>
+  call<void>('telemetry_track', none, { event })
+
 /** The code editors installed on this machine. */
 export const listEditors = () => call<EditorInfo[]>('editors_list', z.array(s.editorInfoSchema))
 

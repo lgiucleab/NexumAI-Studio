@@ -16,6 +16,7 @@ export type SectionId =
   | 'editor'
   | 'ssh'
   | 'notifications'
+  | 'privacy'
   | 'plugins'
   | 'sync'
   | 'phone'
@@ -25,7 +26,7 @@ export type SectionId =
 /** The sections in nav order, in groups the nav separates with a line. */
 export const SECTION_GROUPS: SectionId[][] = [
   ['profile', 'accounts', 'limits'],
-  ['appearance', 'editor', 'ssh', 'notifications'],
+  ['appearance', 'editor', 'ssh', 'notifications', 'privacy'],
   ['plugins', 'sync', 'phone', 'updates', 'about']
 ]
 

@@ -17,6 +17,7 @@ import {
   setLanguage,
   type LanguageChoice
 } from '../../../i18n'
+import { track } from '../../../lib/telemetry'
 import { setTheme, useThemePref, type ThemePref } from '../../../lib/theme'
 import { ROWS, Segmented, SettingRow } from '../rows'
 
@@ -30,6 +31,10 @@ export function AppearanceSection() {
   const choose = (v: string) => {
     setChoice(v as LanguageChoice)
     void setLanguage(v as LanguageChoice)
+    track({
+      event: 'setting_changed',
+      properties: { setting: 'language', value: v as LanguageChoice }
+    })
   }
   return (
     <div className={ROWS}>

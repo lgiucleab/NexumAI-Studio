@@ -133,6 +133,9 @@
     },
     "ipc": {
       "invalid": "O backend do NexumAI Studio enviou algo inesperado."
+    },
+    "telemetry": {
+      "unavailable": "Os dados de uso não estão em execução."
     }
   },
   "clients": {
@@ -198,6 +201,7 @@
       "sync": "Sincronização e dispositivos",
       "phone": "Celular",
       "notifications": "Notificações",
+      "privacy": "Privacidade",
       "updates": "Atualizações",
       "about": "Sobre",
       "limits": "Uso e limites",
@@ -254,6 +258,27 @@
       "body": "Como o NexumAI Studio se conecta a hosts remotos.",
       "system": "Usar o SSH do sistema",
       "systemBody": "Conecta com o programa ssh instalado neste computador em vez do SSH integrado. Hosts que usam proxy, host de salto ou chave de segurança sempre o usam."
+    },
+    "privacy": {
+      "body": "O que o NexumAI Studio compartilha, só se você permitir.",
+      "share": "Compartilhar dados de uso anônimos",
+      "shareBody": "Ajuda a ver quais recursos são usados e o que falha. Nunca seu código, prompts, respostas, nomes de arquivos ou projetos, caminhos, ids de conta ou e-mails.",
+      "blocked": "Desativado neste computador por {{name}}.",
+      "noKey": "Os dados de uso não estão disponíveis nesta versão.",
+      "id": "Id anônimo",
+      "reset": "Redefinir",
+      "sent": {
+        "title": "Exatamente o que é enviado",
+        "common": "Com cada evento: versão do app, sistema operacional e versão, tipo de processador, um id de instalação aleatório e um id aleatório para esta execução",
+        "appOpened": "App aberto",
+        "agentStarted": "Sessão iniciada ou criada: qual CLI (Claude Code, Codex, Gemini, OpenCode), chat ou terminal",
+        "messageSent": "Mensagem enviada: qual CLI",
+        "agentError": "Erro do agente: qual CLI e uma categoria (login, limite, rede, falha, outro)",
+        "projectAdded": "Projeto adicionado: como (uma pasta) e se é um repositório Git",
+        "paneSplit": "Painel dividido: quantos painéis estão abertos",
+        "settingChanged": "Configuração alterada: qual configuração (tema, idioma, Usar o SSH do sistema) e seu novo valor",
+        "optedIn": "Dados de uso ativados"
+      }
     }
   },
   "layout": {

@@ -35,6 +35,7 @@ import {
 } from '../../i18n'
 import { openLink } from '../../lib/api'
 import { modHeld, modLabel } from '../../lib/platform'
+import { track } from '../../lib/telemetry'
 import { useSettings } from '../../stores/settings'
 import { usePro } from '../../stores/pro'
 import { useSync } from '../../stores/sync'
@@ -133,7 +134,13 @@ export function ProfileMenu() {
               <M.SubContent className={`${LIST} min-w-[160px]`}>
                 <M.RadioGroup
                   value={languageChoice()}
-                  onValueChange={(v) => void setLanguage(v as LanguageChoice)}
+                  onValueChange={(v) => {
+                    void setLanguage(v as LanguageChoice)
+                    track({
+                      event: 'setting_changed',
+                      properties: { setting: 'language', value: v as LanguageChoice }
+                    })
+                  }}
                 >
                   {(['system', ...LANGUAGES] as const).map((lng) => (
                     <M.RadioItem key={lng} value={lng} className={ITEM}>
