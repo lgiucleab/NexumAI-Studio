@@ -290,6 +290,14 @@
       "system": "系統",
       "chromium": "Chromium（測試版）",
       "beta": "測試版：部分網站、登入和下載可能暫時無法使用。"
+    },
+    "uiZoom": {
+      "title": "介面縮放",
+      "description": "不在終端機窗格中時按 {{zoomIn}} / {{zoomOut}}。",
+      "zoomIn": "放大",
+      "zoomOut": "縮小",
+      "reset": "重設",
+      "percent": "{{pct}}%"
     }
   },
   "layout": {

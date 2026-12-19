@@ -290,6 +290,14 @@
       "system": "Sistem",
       "chromium": "Chromium (beta)",
       "beta": "Beta: bazı siteler, oturum açmalar ve indirmeler henüz çalışmayabilir."
+    },
+    "uiZoom": {
+      "title": "Arayüz yakınlaştırma",
+      "description": "Terminal bölmesi dışında {{zoomIn}} / {{zoomOut}}.",
+      "zoomIn": "Yakınlaştır",
+      "zoomOut": "Uzaklaştır",
+      "reset": "Sıfırla",
+      "percent": "{{pct}}%"
     }
   },
   "layout": {

@@ -29,6 +29,7 @@ vi.mock('../../lib/api', async (orig) => ({
   },
   listEditors: async () => editors,
   browserEngines: async () => engines,
+  uiSetZoom: async (level: number) => level,
   telemetryStatus: async () => telemetry,
   telemetrySet: async (enabled: boolean) => (telemetry = { ...telemetry, enabled }),
   telemetryResetId: async () => (telemetry = { ...telemetry, installId: 'id-2' }),
@@ -404,6 +405,19 @@ test('browser: no section in a build with only the system engine', async () => {
   const nav = screen.getByRole('navigation', { name: en.settings.title })
   await screen.findByRole('radio', { name: en.settings.dark })
   expect(within(nav).queryByRole('button', { name: en.settings.sections.browser })).toBeNull()
+})
+
+test("appearance: UI zoom steps by Orca's levels; Reset is off at 100%", async () => {
+  localStorage.removeItem('nexum.uiZoom')
+  page('appearance')
+  const reset = await screen.findByRole('button', { name: en.settings.uiZoom.reset })
+  expect(reset).toBeDisabled()
+  expect(screen.getByText('100%')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: en.settings.uiZoom.zoomIn }))
+  expect(screen.getByText('110%')).toBeInTheDocument()
+  expect(reset).toBeEnabled()
+  await userEvent.click(reset)
+  expect(screen.getByText('100%')).toBeInTheDocument()
 })
 
 test('browser: the engine switch starts on System and keeps Chromium on this device', async () => {

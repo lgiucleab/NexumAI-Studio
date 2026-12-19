@@ -1,4 +1,8 @@
-/** Settings → Appearance: the theme (match system, dark or light) and the language, kept on this device. */
+/**
+ * Settings → Appearance: the theme (match system, dark or light), the language and the UI zoom
+ * (Orca's), all kept on this device.
+ */
+import { MinusIcon, PlusIcon, RotateCcwIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -8,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { Button } from '@/components/ui/button'
 import {
   LANGUAGES,
   NATIVE_NAMES,
@@ -18,7 +23,16 @@ import {
   type LanguageChoice
 } from '../../../i18n'
 import { track } from '../../../lib/telemetry'
+import { isMac, modLabel } from '../../../lib/platform'
 import { setTheme, useThemePref, type ThemePref } from '../../../lib/theme'
+import {
+  setZoom,
+  useZoomLevel,
+  zoomPercent,
+  ZOOM_MAX,
+  ZOOM_MIN,
+  ZOOM_STEP
+} from '../../../lib/zoom'
 import { ROWS, Segmented, SettingRow } from '../rows'
 
 /** The Appearance section. */
@@ -74,6 +88,57 @@ export function AppearanceSection() {
           )}
         </div>
       </SettingRow>
+      <SettingRow
+        title={t('settings.uiZoom.title')}
+        description={t('settings.uiZoom.description', {
+          // "⌘ =" on a Mac, "Ctrl+=" elsewhere (modLabel already ends in + there).
+          zoomIn: `${modLabel}${isMac ? ' ' : ''}=`,
+          zoomOut: `${modLabel}${isMac ? ' ' : ''}−`
+        })}
+      >
+        <ZoomControl />
+      </SettingRow>
+    </div>
+  )
+}
+
+/** Orca's zoom control: −, the percentage, + and Reset (off at 100%). */
+function ZoomControl() {
+  const { t } = useTranslation()
+  const level = useZoomLevel()
+  return (
+    <div className="flex items-center gap-2">
+      <Button
+        variant="outline"
+        size="icon-sm"
+        aria-label={t('settings.uiZoom.zoomOut')}
+        disabled={level <= ZOOM_MIN}
+        onClick={() => setZoom(level - ZOOM_STEP)}
+      >
+        <MinusIcon className="size-3" />
+      </Button>
+      <span className="w-14 text-center text-sm text-foreground tabular-nums">
+        {t('settings.uiZoom.percent', { pct: zoomPercent(level) })}
+      </span>
+      <Button
+        variant="outline"
+        size="icon-sm"
+        aria-label={t('settings.uiZoom.zoomIn')}
+        disabled={level >= ZOOM_MAX}
+        onClick={() => setZoom(level + ZOOM_STEP)}
+      >
+        <PlusIcon className="size-3" />
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        className="ml-1 gap-1.5"
+        disabled={level === 0}
+        onClick={() => setZoom(0)}
+      >
+        <RotateCcwIcon className="size-3" />
+        {t('settings.uiZoom.reset')}
+      </Button>
     </div>
   )
 }

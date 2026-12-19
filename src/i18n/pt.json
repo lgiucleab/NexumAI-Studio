@@ -290,6 +290,14 @@
       "system": "Sistema",
       "chromium": "Chromium (beta)",
       "beta": "Beta: alguns sites, logins e downloads podem ainda não funcionar."
+    },
+    "uiZoom": {
+      "title": "Zoom da interface",
+      "description": "{{zoomIn}} / {{zoomOut}} fora de um painel de terminal.",
+      "zoomIn": "Aumentar zoom",
+      "zoomOut": "Diminuir zoom",
+      "reset": "Redefinir",
+      "percent": "{{pct}}%"
     }
   },
   "layout": {

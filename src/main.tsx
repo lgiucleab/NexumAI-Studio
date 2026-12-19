@@ -10,11 +10,14 @@ import { WindowControls } from './features/shell/WindowControls'
 import './i18n'
 import './index.css'
 import { applyTheme } from './lib/theme'
+import { applyZoom, installZoomKeys } from './lib/zoom'
 import { blockNativeMenu } from './lib/nativeMenu'
 import { isMac } from './lib/platform'
 
 // Before the first render, so a light theme doesn't flash dark.
 applyTheme()
+applyZoom()
+installZoomKeys()
 blockNativeMenu()
 // Windows and Linux draw their own window buttons: `--wc` makes room for them.
 if (!isMac) {

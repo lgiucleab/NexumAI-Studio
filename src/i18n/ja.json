@@ -290,6 +290,14 @@
       "system": "システム",
       "chromium": "Chromium（ベータ）",
       "beta": "ベータ：一部のサイト、サインイン、ダウンロードはまだ動作しない場合があります。"
+    },
+    "uiZoom": {
+      "title": "UIズーム",
+      "description": "ターミナルペイン以外で {{zoomIn}} / {{zoomOut}}。",
+      "zoomIn": "拡大",
+      "zoomOut": "縮小",
+      "reset": "リセット",
+      "percent": "{{pct}}%"
     }
   },
   "layout": {
