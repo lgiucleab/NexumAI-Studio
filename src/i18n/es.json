@@ -416,7 +416,10 @@
       "tooBig": "{{name}} pesa más de {{limit}}",
       "tooMany": "Hasta 10 archivos por mensaje",
       "elsewhere": "adjuntado en otro dispositivo",
-      "open": "Abrir imagen"
+      "open": "Abrir imagen",
+      "pages": "{{name}} tiene varias páginas, así que no se puede enviar como una sola imagen",
+      "convertFailed": "{{name}} no se pudo convertir a JPEG. Puede que la imagen esté dañada",
+      "convertTooBig": "{{name}} es demasiado grande para convertirla (más de 64 MB)"
     },
     "moreModels": "Más modelos",
     "switchTitle": "Cambiar de cuenta o proveedor",

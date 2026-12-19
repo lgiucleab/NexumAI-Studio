@@ -6,6 +6,16 @@ import en from '../../i18n/en.json'
 import type { Account } from '../../lib/api'
 import { TooltipProvider } from '../../components/ui/tooltip'
 import { Composer, type ComposerProps } from './Composer'
+import { ConvertError } from './image-convert/convert'
+import type * as Convert from './image-convert/convert'
+
+// Workers don't run in happy-dom (e2e/viewers.spec.ts decodes a real TIFF): the converter is swapped.
+let convertBytes: (bytes: ArrayBuffer) => Promise<ArrayBuffer> = async () =>
+  new Uint8Array([0xff, 0xd8, 0xff, 0xd9]).buffer
+vi.mock('./image-convert/convert', async (orig) => {
+  const real = await orig<typeof Convert>()
+  return { ...real, convertForAgent: (f: File) => real.convertForAgent(f, (b) => convertBytes(b)) }
+})
 
 const account: Account = {
   id: 'a1',
@@ -311,6 +321,22 @@ test('too big and unsupported files are refused with the reason', async () => {
   await paste([file('a.docx', 'application/msword', 10, 'PK')])
   expect(await screen.findByText(en.chat.attach.type)).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull()
+})
+
+test('a pasted TIFF attaches as a JPEG; a multi-page one is refused with the reason', async () => {
+  URL.createObjectURL = vi.fn(() => 'blob:x')
+  const p = props()
+  render(<Composer {...p} />)
+  await paste([file('scan.tiff', 'image/tiff', 20, 'II*\x00')])
+  expect(await screen.findByRole('button', { name: 'Remove scan.jpg' })).toBeInTheDocument()
+  expect(p.stageFile).toHaveBeenCalledWith('scan.jpg', new Uint8Array([0xff, 0xd8, 0xff, 0xd9]))
+  convertBytes = async () => {
+    throw new ConvertError('pages')
+  }
+  await paste([file('pages.tif', 'image/tiff', 20, 'II*\x00')])
+  expect(
+    await screen.findByText(en.chat.attach.pages.replace('{{name}}', 'pages.tif'))
+  ).toBeInTheDocument()
 })
 
 test('sending passes the attachments and clears them; a failed send keeps them', async () => {

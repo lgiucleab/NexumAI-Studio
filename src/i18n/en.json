@@ -416,7 +416,10 @@
       "tooBig": "{{name}} is larger than {{limit}}",
       "tooMany": "Up to 10 files per message",
       "elsewhere": "attached on another device",
-      "open": "Open image"
+      "open": "Open image",
+      "pages": "{{name}} has several pages, so it can't be sent as one image",
+      "convertFailed": "{{name}} couldn't be converted to JPEG. The image may be damaged",
+      "convertTooBig": "{{name}} is too large to convert (over 64 MB)"
     },
     "moreModels": "More models",
     "switchTitle": "Switch account or provider",

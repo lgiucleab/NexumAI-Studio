@@ -38,13 +38,24 @@ export const baseName = (path: string) => path.split(/[\\/]/).pop() ?? path
 const kindOf = (name: string) => KINDS[name.split('.').pop()?.toLowerCase() ?? '']
 
 /**
- * Turns a pasted or dropped file into a pending attachment, or the reason it
- * can't be one (an i18n key with its values).
+ * Turns a pasted or dropped file into a pending attachment (a HEIC/HEIF or TIFF
+ * photo converted to JPEG first), or the reason it can't be one (an i18n key
+ * with its values).
  */
 export async function fromFile(
   file: File,
   stage: (name: string, bytes: Uint8Array) => Promise<string>
 ): Promise<Pending | { error: string; values?: Record<string, string> }> {
+  // A HEIC/HEIF or TIFF photo becomes a JPEG first: the CLIs can't read those formats.
+  // Loaded with the first dropped or pasted file.
+  const { ConvertError, convertForAgent } = await import('./image-convert/convert')
+  try {
+    file = await convertForAgent(file)
+  } catch (e) {
+    const reason = e instanceof ConvertError ? e.reason : 'failed'
+    const key = { pages: 'pages', tooBig: 'convertTooBig', failed: 'convertFailed' }[reason]
+    return { error: `chat.attach.${key}`, values: { name: file.name } }
+  }
   const kind = kindOf(file.name)
   if (!kind) {
     return { error: 'chat.attach.type' }
