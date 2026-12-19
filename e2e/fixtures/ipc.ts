@@ -115,6 +115,7 @@ const SPEC_PDF =
 const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   app_status: () => null,
   browser_engines: () => window.__engines ?? ['system'],
+  system_fonts: () => ['Arial', 'Georgia', 'Menlo'],
   telemetry_status: () => window.__telemetry,
   telemetry_set: ({ enabled }) =>
     (window.__telemetry = { ...window.__telemetry, enabled: !!enabled }),

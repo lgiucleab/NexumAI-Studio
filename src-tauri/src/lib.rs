@@ -13,6 +13,7 @@ pub mod commands;
 pub mod editors;
 pub mod events;
 pub mod files;
+pub mod fonts;
 pub mod git;
 pub mod keep_awake;
 pub mod layouts;
@@ -199,6 +200,7 @@ pub fn run() {
             commands::conflict_mark_resolved,
             commands::open_link,
             browser::browser_engines,
+            fonts::system_fonts,
             browser::browser_open,
             browser::browser_bounds,
             browser::browser_hide,

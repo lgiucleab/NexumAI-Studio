@@ -551,6 +551,8 @@ export const browserOpen = (
   tab: string,
   engine: BrowserEngine
 ) => call<void>('browser_open', none, { url, rect, project, tab, engine })
+/** The installed font families, sorted (font field suggestions). */
+export const systemFonts = () => call<string[]>('system_fonts', z.array(z.string()))
 /** The engines this build has, System first. */
 export const browserEngines = () =>
   call<BrowserEngine[]>('browser_engines', z.array(s.browserEngineSchema))
