@@ -428,11 +428,12 @@
     },
     "teams": {
       "search": "Rechercher des équipes",
-      "empty": "Pas encore d’équipe. Une équipe, c’est un planificateur, un développeur et un relecteur sur une même tâche.",
+      "empty": "Une équipe, c’est un planificateur, un développeur et un relecteur sur une même tâche.",
       "open": "Ouvrir",
       "round": "tour de relecture {{n}} sur {{max}}",
       "auto": "passage automatique activé",
-      "needsYou": "Vous attendent"
+      "needsYou": "Vous attendent",
+      "emptyTitle": "Pas encore d'équipe"
     },
     "skills": {
       "search": "Rechercher des skills",
@@ -1046,7 +1047,8 @@
       "cancel": "Annuler",
       "retry": "Réessayer",
       "dismiss": "Ignorer"
-    }
+    },
+    "emptyHint": "Les discussions que vous ne regardez pas, les messages en attente et les terminaux apparaissent ici."
   },
   "queue": {
     "sendLater": "Envoyer plus tard",

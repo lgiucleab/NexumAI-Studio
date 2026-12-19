@@ -9,6 +9,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MONACO_THEME } from '../../lib/editor/monaco'
 import { readToken } from '../../lib/editor/theme'
+import { DelayedLoadingStatus } from '../ui/DelayedLoadingStatus'
 
 /** Lines longer than this aren't coloured: Monaco's tokenizer can stall on minified files. */
 const MAX_TOKENIZATION_LINE_LENGTH = 20_000
@@ -50,7 +51,7 @@ export default function CodeEditor({ path, value }: Props) {
       path={`file:///${path}`}
       defaultValue={value}
       theme={MONACO_THEME}
-      loading={t('chat.mention.loading')}
+      loading={<DelayedLoadingStatus label={t('chat.mention.loading')} />}
       // With the app's mono stack, read when the editor mounts.
       options={options}
       saveViewState={false}

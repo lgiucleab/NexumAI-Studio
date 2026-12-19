@@ -17,6 +17,7 @@ import { Button } from '../../components/ui/button'
 import { ButtonGroup } from '../../components/ui/button-group'
 import { ChangedFiles } from './ChangedFiles'
 import { WorktreeCard } from './WorktreeCard'
+import { DelayedLoadingStatus } from '../../components/ui/DelayedLoadingStatus'
 
 /** Small bordered button used for Write and Abort. */
 const BUTTON =
@@ -87,7 +88,7 @@ function Changes({ target }: { target: GitTarget }) {
     return <GitError text={errorText(error, t)} target={target} />
   }
   if (st === undefined || st === 'loading') {
-    return <p className="px-3.5 py-2 text-[13px] text-faint">{t('changes.loading')}</p>
+    return <DelayedLoadingStatus label={t('changes.loading')} className="px-3.5 py-2" />
   }
   if (st === null) {
     return (

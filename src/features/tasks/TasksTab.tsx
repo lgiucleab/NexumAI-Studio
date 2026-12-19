@@ -13,6 +13,8 @@ import { useApp, useAppQuiet } from '../../stores/app'
 import { sendTime } from '../chat/format'
 import { formatAge, useNow } from '../sidebar/settled'
 import { backgroundTasks, badge, type Row, type RowAction, type RowState } from './rows'
+import { ListTodo } from 'lucide-react'
+import { EmptyState } from '../../components/ui/empty-state'
 
 /** The dot's and the state's colour: teal only for Running and Needs you. */
 const TONE: Record<RowState, { dot: string; text: string }> = {
@@ -62,9 +64,7 @@ export function TasksTab({ filter = 'all', page = false }: TasksTabProps = {}) {
   const { projects, activeProject: active } = state
   if (groups.length === 0) {
     return (
-      <p className={cn('py-4 text-[13.5px] text-muted-foreground', page ? 'px-6' : 'px-3')}>
-        {t('tasks.empty')}
-      </p>
+      <EmptyState icon={ListTodo} title={t('tasks.empty')} description={t('tasks.emptyHint')} />
     )
   }
   return (

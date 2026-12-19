@@ -166,10 +166,11 @@ test('nothing installed says so', () => {
   expect(screen.getByText(/Nothing installed for Claude yet/)).toBeInTheDocument()
 })
 
-test('while the first page loads, the list says so', () => {
+test('while the first page loads, the list says so after 200 ms', async () => {
   show({})
   act(() => useMarket.setState({ page: null, busy: true }))
-  expect(screen.getByText('Loading…')).toBeInTheDocument()
+  expect(screen.queryByText('Loading…')).toBeNull()
+  expect(await screen.findByText('Loading…')).toBeInTheDocument()
 })
 
 test('the Skills page lists only the installed skills, with a search box (spec 4.5)', () => {

@@ -12,6 +12,8 @@ import { money, percent } from '../../lib/numbers'
 import { DEFAULT_RATE, RATE_KEY, barColor, parseRate } from '../limits/math'
 import { findSession, panelTarget, targetKey, useApp } from '../../stores/app'
 import { sessionStats } from './stats'
+import { Bot } from 'lucide-react'
+import { EmptyState } from '../../components/ui/empty-state'
 
 /** A small section with a heading. */
 function Section(p: { title: string; children: React.ReactNode; last?: boolean }) {
@@ -68,7 +70,7 @@ export function AgentTab() {
   const stats = useMemo(() => sessionStats(events ?? []), [events])
 
   if (!session) {
-    return <p className="px-3.5 py-2 text-[13px] text-faint">{t('agent.empty')}</p>
+    return <EmptyState icon={Bot} title={t('agent.empty')} />
   }
 
   const last = (events ?? []).findLast((e) => e.event.type === 'turn_end')?.event

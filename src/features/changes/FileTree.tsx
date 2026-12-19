@@ -15,6 +15,7 @@ import { cn } from '../../lib/cn'
 import { targetKey, useApp } from '../../stores/app'
 import { MAX_ROWS, rank } from '../chat/mentions'
 import { buildTree, statusLetter, type Node } from './tree'
+import { DelayedLoadingStatus } from '../../components/ui/DelayedLoadingStatus'
 
 /** Props: the folder's target, what a file click and its @ button do, the file shown now, and a note above the count. */
 type Props = {
@@ -187,7 +188,7 @@ export function FileTree({ target, onPick, onMention, active, note }: Props) {
       </div>
       <div ref={setScroller} className="min-h-0 flex-1 overflow-y-auto px-1.5 text-[13.5px]">
         {files === undefined ? (
-          <p className="px-2 text-[13px] text-faint">{t('chat.mention.loading')}</p>
+          <DelayedLoadingStatus label={t('chat.mention.loading')} className="px-2" />
         ) : (
           <VirtualizedList
             rows={visible}

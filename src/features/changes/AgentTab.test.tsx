@@ -76,7 +76,7 @@ beforeEach(() => {
 
 test('nothing focused shows the empty state', () => {
   render(<AgentTab />)
-  expect(screen.getByText(en.agent.empty)).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: en.agent.empty })).toBeInTheDocument()
 })
 
 test("shows the focused session's settings, numbers, limits and tools", () => {

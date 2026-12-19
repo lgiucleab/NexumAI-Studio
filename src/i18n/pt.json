@@ -428,11 +428,12 @@
     },
     "teams": {
       "search": "Buscar equipes",
-      "empty": "Ainda não há equipes. Uma equipe é um planejador, um construtor e um revisor trabalhando numa tarefa.",
+      "empty": "Uma equipe é um planejador, um construtor e um revisor trabalhando em uma tarefa.",
       "open": "Abrir",
       "round": "rodada de revisão {{n}} de {{max}}",
       "auto": "passagem automática ativada",
-      "needsYou": "Precisam de você"
+      "needsYou": "Precisam de você",
+      "emptyTitle": "Nenhuma equipe ainda"
     },
     "skills": {
       "search": "Buscar skills",
@@ -1046,7 +1047,8 @@
       "cancel": "Cancelar",
       "retry": "Tentar de novo",
       "dismiss": "Dispensar"
-    }
+    },
+    "emptyHint": "Conversas que você não está vendo, mensagens na fila e shells aparecem aqui."
   },
   "queue": {
     "sendLater": "Enviar depois",

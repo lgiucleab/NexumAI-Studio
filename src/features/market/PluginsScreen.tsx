@@ -10,7 +10,9 @@ import { toastError } from '../../lib/toast'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PlusIcon } from '../../components/icons'
-import { TriangleAlertIcon } from 'lucide-react'
+import { Blocks, Sparkles, TriangleAlertIcon } from 'lucide-react'
+import { DelayedLoadingStatus } from '../../components/ui/DelayedLoadingStatus'
+import { EmptyState } from '../../components/ui/empty-state'
 import { Alert, AlertDescription } from '../../components/ui/alert'
 import { Switch } from '../../components/ui/switch'
 import * as api from '../../lib/api'
@@ -268,14 +270,17 @@ export function PluginsScreen({ only }: { only?: 'skills' } = {}) {
                 </div>
               )}
               {!m.page && m.busy && (
-                <p className="py-6 text-[13.5px] text-faint">{t('market.loading')}</p>
+                <DelayedLoadingStatus label={t('market.loading')} className="py-6" />
               )}
               {m.page && items.length === 0 && elsewhere.length === 0 && (
-                <p className="py-6 text-[13.5px] text-faint">
-                  {skillsOnly
-                    ? t('rail.skills.empty', { client: clientName })
-                    : t('market.emptyInstalled', { client: clientName })}
-                </p>
+                <EmptyState
+                  icon={skillsOnly ? Sparkles : Blocks}
+                  title={
+                    skillsOnly
+                      ? t('rail.skills.empty', { client: clientName })
+                      : t('market.emptyInstalled', { client: clientName })
+                  }
+                />
               )}
               <InstalledList
                 items={items}

@@ -32,6 +32,8 @@ import { useChatAppearance } from '../../lib/chat-appearance'
 import { useTheme, xtermTheme } from '../../lib/theme'
 import { Composer, type Options } from './Composer'
 import { ChatTranscript } from './ChatTranscript'
+import { MessageSquare } from 'lucide-react'
+import { EmptyState } from '../../components/ui/empty-state'
 import { ContinueHere } from './ContinueHere'
 import { PonytailBand } from './PonytailBand'
 import { CompareButton, CompareDialog } from '../compare/CompareDialog'
@@ -39,7 +41,7 @@ import { HandedOffNote } from './HandOff'
 import { switchTargets } from './switchTargets'
 import { buildTranscript, contextUse } from './transcript'
 
-/** A centered hint, with an optional action. */
+/** A centered empty state for a chat, with an optional action. */
 export function Empty({
   text,
   action
@@ -47,22 +49,7 @@ export function Empty({
   text: string
   action?: { label: string; run: () => void }
 }) {
-  return (
-    <div className="grid flex-1 place-items-center text-muted-foreground">
-      <div className="flex flex-col items-center gap-3">
-        {text}
-        {action && (
-          <button
-            type="button"
-            onClick={action.run}
-            className="rounded-[7px] bg-primary px-3 py-1 text-[13px] font-semibold text-primary-foreground"
-          >
-            {action.label}
-          </button>
-        )}
-      </div>
-    </div>
-  )
+  return <EmptyState icon={MessageSquare} title={text} action={action} />
 }
 
 /** Asks before an option change that would stop the running reply. */

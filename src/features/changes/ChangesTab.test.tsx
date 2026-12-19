@@ -1,5 +1,5 @@
 /** Tests for the Changes tab: init offer, commit, Write with Claude, file rows. */
-import { fireEvent, render as rtlRender, screen } from '@testing-library/react'
+import { act, fireEvent, render as rtlRender, screen } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import type { GitStatus, Session } from '../../lib/api'
 
@@ -214,4 +214,17 @@ test('an openable changed file is a keyboard-reachable button', () => {
   fireEvent.keyDown(row, { key: 'Enter' })
   fireEvent.click(row)
   expect(onOpen).toHaveBeenCalledWith('src/a.ts')
+})
+
+test('git status loading shows only after 200 ms, in a status region', () => {
+  vi.useFakeTimers()
+  try {
+    useApp.setState({ git: { 'p:p1': 'loading' } })
+    render(<ChangesTab />)
+    expect(screen.queryByText('Reading git status…')).toBeNull()
+    act(() => vi.advanceTimersByTime(200))
+    expect(screen.getByRole('status')).toHaveTextContent('Reading git status…')
+  } finally {
+    vi.useRealTimers()
+  }
 })

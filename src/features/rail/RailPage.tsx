@@ -88,7 +88,9 @@ export function RailPage({
     <section aria-label={label} className="flex min-h-0 flex-1 flex-col">
       {header}
       {toolbar}
-      <div className={cn('min-h-0 flex-1 overflow-y-auto', className)}>{children}</div>
+      <div className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto', className)}>
+        {children}
+      </div>
     </section>
   )
 }

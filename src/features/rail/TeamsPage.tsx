@@ -13,6 +13,8 @@ import { chatAccounts, noRepo, useApp } from '../../stores/app'
 import { buildTranscript, sessionLine } from '../chat/transcript'
 import { NewTeamDialog } from '../teams/NewTeamDialog'
 import { RailPage, RailPageHeader, RailPageSearch, RailPageToolbar } from './RailPage'
+import { UsersRound } from 'lucide-react'
+import { EmptyState } from '../../components/ui/empty-state'
 
 /** The page. */
 export function TeamsPage() {
@@ -55,7 +57,11 @@ export function TeamsPage() {
       }
     >
       {total === 0 && (
-        <p className="px-6 py-4 text-[13.5px] text-muted-foreground">{t('rail.teams.empty')}</p>
+        <EmptyState
+          icon={UsersRound}
+          title={t('rail.teams.emptyTitle')}
+          description={t('rail.teams.empty')}
+        />
       )}
       {groups.map((g) => (
         <section key={g.project.id} aria-label={g.project.name}>

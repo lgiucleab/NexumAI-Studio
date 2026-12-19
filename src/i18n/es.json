@@ -428,11 +428,12 @@
     },
     "teams": {
       "search": "Buscar equipos",
-      "empty": "Todavía no hay equipos. Un equipo es un planificador, un constructor y un revisor trabajando en una tarea.",
+      "empty": "Un equipo es un planificador, un constructor y un revisor trabajando en una tarea.",
       "open": "Abrir",
       "round": "ronda de revisión {{n}} de {{max}}",
       "auto": "traspaso automático activado",
-      "needsYou": "Te necesitan"
+      "needsYou": "Te necesitan",
+      "emptyTitle": "Aún no hay equipos"
     },
     "skills": {
       "search": "Buscar skills",
@@ -1046,7 +1047,8 @@
       "cancel": "Cancelar",
       "retry": "Reintentar",
       "dismiss": "Descartar"
-    }
+    },
+    "emptyHint": "Aquí aparecen los chats que no estás mirando, los mensajes en cola y las terminales."
   },
   "queue": {
     "sendLater": "Enviar más tarde",

@@ -428,11 +428,12 @@
     },
     "teams": {
       "search": "Ekip ara",
-      "empty": "Henüz ekip yok. Ekip; bir görev üzerinde çalışan bir planlayıcı, bir geliştirici ve bir gözden geçirenden oluşur.",
+      "empty": "Ekip, tek bir görev üzerinde çalışan bir planlayıcı, bir geliştirici ve bir gözden geçirendir.",
       "open": "Aç",
       "round": "inceleme turu {{n}}/{{max}}",
       "auto": "otomatik devir açık",
-      "needsYou": "Seni bekliyor"
+      "needsYou": "Seni bekliyor",
+      "emptyTitle": "Henüz ekip yok"
     },
     "skills": {
       "search": "Beceri ara",
@@ -1046,7 +1047,8 @@
       "cancel": "İptal",
       "retry": "Yeniden dene",
       "dismiss": "Kapat"
-    }
+    },
+    "emptyHint": "Bakmadığınız sohbetler, sıradaki mesajlar ve kabuklar burada görünür."
   },
   "queue": {
     "sendLater": "Sonra gönder",

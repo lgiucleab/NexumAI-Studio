@@ -160,5 +160,6 @@ test("each action calls the store's own action", async () => {
 test('with nothing in the background, one line says so', () => {
   useApp.setState({ sessions: { p1: [] }, teams: {}, running: {}, queue: [], tasks: [] })
   render(<RightPanel />)
-  expect(screen.getByText(en.tasks.empty)).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: en.tasks.empty })).toBeInTheDocument()
+  expect(screen.getByText(en.tasks.emptyHint)).toBeInTheDocument()
 })

@@ -428,11 +428,12 @@
     },
     "teams": {
       "search": "Search teams",
-      "empty": "No teams yet. A team is a planner, a builder and a reviewer working on one task.",
+      "empty": "A team is a planner, a builder and a reviewer working on one task.",
       "open": "Open",
       "round": "review round {{n}} of {{max}}",
       "auto": "auto hand-over on",
-      "needsYou": "Needs you"
+      "needsYou": "Needs you",
+      "emptyTitle": "No teams yet"
     },
     "skills": {
       "search": "Search skills",
@@ -1046,7 +1047,8 @@
       "cancel": "Cancel",
       "retry": "Retry",
       "dismiss": "Dismiss"
-    }
+    },
+    "emptyHint": "Chats you aren't looking at, queued prompts and shells show up here."
   },
   "queue": {
     "sendLater": "Send later",

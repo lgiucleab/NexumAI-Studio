@@ -428,11 +428,12 @@
     },
     "teams": {
       "search": "Teams suchen",
-      "empty": "Noch keine Teams. Ein Team besteht aus Planer, Entwickler und Prüfer, die an einer Aufgabe arbeiten.",
+      "empty": "Ein Team besteht aus Planer, Entwickler und Prüfer, die an einer Aufgabe arbeiten.",
       "open": "Öffnen",
       "round": "Prüfrunde {{n}} von {{max}}",
       "auto": "automatische Übergabe an",
-      "needsYou": "Braucht dich"
+      "needsYou": "Braucht dich",
+      "emptyTitle": "Noch keine Teams"
     },
     "skills": {
       "search": "Skills suchen",
@@ -1046,7 +1047,8 @@
       "cancel": "Abbrechen",
       "retry": "Wiederholen",
       "dismiss": "Verwerfen"
-    }
+    },
+    "emptyHint": "Hier erscheinen Chats, die du gerade nicht ansiehst, Nachrichten in der Warteschlange und Shells."
   },
   "queue": {
     "sendLater": "Später senden",

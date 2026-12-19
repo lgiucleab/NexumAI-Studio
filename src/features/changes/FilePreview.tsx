@@ -19,6 +19,7 @@ import { DiffView } from '../../components/diff'
 import { isMermaidFile, MermaidFile } from '../../components/diagrams'
 import { hunkPatch } from '../../components/diff/patch'
 import { useEditor } from '../sidebar/OpenInEditor'
+import { DelayedLoadingStatus } from '../../components/ui/DelayedLoadingStatus'
 
 /** Monaco and its workers are big: they load with the first file shown. */
 const CodeEditor = lazy(() => import('../../components/editor/CodeEditor'))
@@ -224,5 +225,5 @@ function ModeToggle({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => 
 /** Shown while the file or the editor loads. */
 function Loading() {
   const { t } = useTranslation()
-  return <p className="p-2 px-3.5 text-[13px] text-faint">{t('chat.mention.loading')}</p>
+  return <DelayedLoadingStatus label={t('chat.mention.loading')} className="p-2 px-3.5" />
 }
