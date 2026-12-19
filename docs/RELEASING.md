@@ -50,6 +50,24 @@ Without these, macOS warns on first open: people right-click the app, choose **O
 
 Setting `APPLE_CERTIFICATE` is what switches signing on. Set all six together.
 
+## The Chromium Browser engine (beta, development builds only)
+
+Settings → Browser offers a Chromium engine only in builds made with the `cef` cargo feature. Release builds don't have it yet: bundling, signing, the sandbox, Linux and Windows are later steps.
+
+| What        | Value                                                                                         |
+| ----------- | --------------------------------------------------------------------------------------------- |
+| CEF         | 158.0.7 (Chromium 158.0.8127.108), through the `cef` crate `=158.1.1`. Upgrade both together. |
+| Size        | The framework is about 340 MB unpacked on macOS arm64 (the minimal distribution).             |
+| Build tools | CMake and Ninja (`brew install cmake ninja`).                                                 |
+
+To run it on macOS:
+
+1. Export CEF once, outside the repository: `cargo install export-cef-dir --version 158.1.1+158.0.7`, then `export-cef-dir --force <folder>`.
+2. `CEF_PATH=<folder> bun run dev:cef`. It builds the `cef` feature, puts the app in a dev bundle (`src-tauri/target/debug/cef-dev/nexum.app`, with the framework and the five `nexum Helper` apps CEF starts for its child processes), and runs it against the Vite dev server.
+3. The dev bundle is a new unsigned app, so macOS asks once per build to let it read NexumAI Studio's database key from the keychain. The app waits until you answer.
+
+Notes for the release step: every helper app must be signed and notarized with the main app, with the hardened-runtime entitlements CEF documents (JIT for the renderer). The spike runs with CEF's sandbox off.
+
 ## Windows signing (not wired yet)
 
 Without signing, Windows SmartScreen shows "Windows protected your PC": people click **More info**, then **Run anyway**. Pick a provider, then add the matching setting to `src-tauri/tauri.conf.json` under `bundle.windows`, plus its secrets in the workflow:
