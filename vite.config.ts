@@ -9,6 +9,10 @@ import process from 'node:process'
 import { resolve } from 'node:path'
 import browserslist from 'browserslist'
 import { browserslistToTargets, Features } from 'lightningcss'
+import {
+  createPierreDiffsShikiStubPlugin,
+  createPierreHighlightsCoreAliasPlugin
+} from './config/pierre-plugins'
 
 const host = process.env.TAURI_DEV_HOST
 
@@ -24,7 +28,12 @@ export default defineConfig({
       )
     }
   },
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    createPierreHighlightsCoreAliasPlugin(),
+    createPierreDiffsShikiStubPlugin()
+  ],
   // Tree-sitter isn't reachable from the app's imports until go-to-definition lands (spec §5.5), so
   // the dev server would find it late and reload the page; prebundle it from the start.
   optimizeDeps: { include: ['@vscode/tree-sitter-wasm'] },
