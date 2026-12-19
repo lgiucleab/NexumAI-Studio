@@ -653,6 +653,9 @@ export const filesRead = (target: GitTarget, path: string) =>
 /** A project image's bytes (for a Markdown preview); refused for any other file. */
 export const filesReadImage = (target: GitTarget, path: string) =>
   call<ArrayBuffer>('files_read_image', { ...target, path })
+/** A project PDF's bytes (for the file panel's viewer); refused for any other file. */
+export const filesReadPdf = (target: GitTarget, path: string) =>
+  call<ArrayBuffer>('files_read_pdf', { ...target, path })
 /** Project files for the composer's `@` picker; null when not a repository. */
 export const gitFiles = (target: GitTarget) => call<string[] | null>('git_files', target)
 export const gitCounts = (projectId: string) => call<DiffCounts | null>('git_counts', { projectId })

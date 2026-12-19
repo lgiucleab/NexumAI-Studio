@@ -26,15 +26,20 @@ const CodeEditor = lazy(() => import('../../components/editor/CodeEditor'))
 const MarkdownView = lazy(() => import('../../components/editor/MarkdownView'))
 /** react-markdown's preview loads with the first Markdown preview tab. */
 const MarkdownPreview = lazy(() => import('../../components/editor/MarkdownPreview'))
+/** pdf.js and its viewer load with the first PDF shown. */
+const PdfViewer = lazy(() => import('../../components/pdf/PdfViewer'))
 
 /** Whether a path is a Markdown file (shown formatted by default). */
 const isMarkdown = (path: string) => /\.(md|markdown|mdx)$/i.test(path)
 
+/** Whether a path is a PDF (drawn by pdf.js, changed or not: a binary diff shows nothing). */
+const isPdf = (path: string) => /\.pdf$/i.test(path)
+
 /** How a Markdown file is shown. */
 type Mode = 'rich' | 'source'
 
-/** What was read: a diff, the text, or null when the file can't be previewed. */
-type Body = { diff: string } | { text: string } | null
+/** What was read: a diff, the text, a PDF's bytes, or null when the file can't be previewed. */
+type Body = { diff: string } | { text: string } | { pdf: Uint8Array } | null
 
 /** Props: the folder, the file (a `/` path relative to it), and whether this is its Markdown preview tab. */
 type Props = { target: GitTarget; path: string; markdownPreview?: boolean }
@@ -58,11 +63,13 @@ export function FilePreview({ target, path, markdownPreview = false }: Props) {
 
   useEffect(() => {
     let live = true
-    const read: Promise<Body> = changed
-      ? api
-          .reviewDiff(target, path)
-          .then((d) => (d.binary ? null : { diff: d.hunks.map(hunkPatch).join('') }))
-      : api.filesRead(target, path).then((text) => ({ text }))
+    const read: Promise<Body> = isPdf(path)
+      ? api.filesReadPdf(target, path).then((bytes) => ({ pdf: new Uint8Array(bytes) }))
+      : changed
+        ? api
+            .reviewDiff(target, path)
+            .then((d) => (d.binary ? null : { diff: d.hunks.map(hunkPatch).join('') }))
+        : api.filesRead(target, path).then((text) => ({ text }))
     read.catch(() => null).then((b) => live && setBody(b))
     return () => {
       live = false
@@ -107,7 +114,13 @@ export function FilePreview({ target, path, markdownPreview = false }: Props) {
           </button>
         )}
       </div>
-      {body && 'text' in body ? (
+      {body && 'pdf' in body ? (
+        <div className="min-h-0 flex-1">
+          <Suspense fallback={<Loading />}>
+            <PdfViewer name={path.split('/').pop() ?? path} bytes={body.pdf} />
+          </Suspense>
+        </div>
+      ) : body && 'text' in body ? (
         // The editor scrolls itself and draws to the panel's edges.
         <div className="min-h-0 flex-1">
           <Suspense fallback={<Loading />}>

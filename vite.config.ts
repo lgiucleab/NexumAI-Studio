@@ -13,6 +13,7 @@ import {
   createPierreDiffsShikiStubPlugin,
   createPierreHighlightsCoreAliasPlugin
 } from './config/pierre-plugins'
+import { createPdfjsViewerAssetsPlugin } from './config/pdfjs-assets'
 
 const host = process.env.TAURI_DEV_HOST
 
@@ -32,11 +33,21 @@ export default defineConfig({
     react(),
     tailwindcss(),
     createPierreHighlightsCoreAliasPlugin(),
-    createPierreDiffsShikiStubPlugin()
+    createPierreDiffsShikiStubPlugin(),
+    createPdfjsViewerAssetsPlugin()
   ],
   // Tree-sitter isn't reachable from the app's imports until go-to-definition lands (spec §5.5), so
   // the dev server would find it late and reload the page; prebundle it from the start.
-  optimizeDeps: { include: ['@vscode/tree-sitter-wasm'] },
+  // pdf.js and the image converter's decoders likewise: found late, they would reload the page.
+  optimizeDeps: {
+    include: [
+      '@vscode/tree-sitter-wasm',
+      'pdfjs-dist',
+      'pdfjs-dist/web/pdf_viewer.mjs',
+      'utif2',
+      'heic-to/csp'
+    ]
+  },
   // Keep Rust compiler errors visible in the terminal.
   clearScreen: false,
   // CSS goes through lightningcss (as Orca's renderer does), lowered for the oldest

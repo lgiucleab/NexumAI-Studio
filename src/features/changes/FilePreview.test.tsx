@@ -13,9 +13,14 @@ let diff: (path: string) => Promise<FileDiff> = async () => {
   throw new Error('no diff')
 }
 const opened: unknown[][] = []
+const pdfReads: string[] = []
 vi.mock('../../lib/api', async (orig) => ({
   ...(await orig<object>()),
   filesRead: (_t: unknown, path: string) => read(path),
+  filesReadPdf: async (_t: unknown, path: string) => {
+    pdfReads.push(path)
+    return new Uint8Array([37, 80, 68, 70]).buffer
+  },
   reviewDiff: (_t: unknown, path: string) => diff(path),
   listEditors: async () => [{ id: 'cursor', name: 'Cursor' }],
   openInEditor: async (...args: unknown[]) => void opened.push(args)
@@ -33,6 +38,12 @@ vi.mock('../../components/editor/MarkdownView', () => ({
     <div data-testid="markdown-view" data-path={path}>
       {value}
     </div>
+  )
+}))
+// pdf.js needs a real browser (e2e/viewers.spec.ts); here the viewer shows what it was given.
+vi.mock('../../components/pdf/PdfViewer', () => ({
+  default: ({ name, bytes }: { name: string; bytes: Uint8Array }) => (
+    <div data-testid="pdf-viewer" data-name={name} data-size={bytes.length} />
   )
 }))
 vi.mock('../terminals/registry', () => ({
@@ -159,3 +170,11 @@ test('a .mmd file opens as its diagram', async () => {
   expect(screen.queryByTestId('code-editor')).toBeNull()
 })
 
+test('a PDF is read as bytes and opens in the PDF viewer', async () => {
+  render(<FilePreview target={target} path="docs/spec.pdf" />)
+  const viewer = await screen.findByTestId('pdf-viewer')
+  expect(viewer).toHaveAttribute('data-name', 'spec.pdf')
+  expect(viewer).toHaveAttribute('data-size', '4')
+  expect(pdfReads).toEqual(['docs/spec.pdf'])
+  expect(screen.queryByTestId('code-editor')).toBeNull()
+})

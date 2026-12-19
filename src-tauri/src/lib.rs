@@ -195,6 +195,7 @@ pub fn run() {
             commands::ponytail_board,
             commands::files_read,
             commands::files_read_image,
+            commands::files_read_pdf,
             commands::search_project,
             sync::commands::sync_sign_in,
             sync::commands::sync_sign_out,

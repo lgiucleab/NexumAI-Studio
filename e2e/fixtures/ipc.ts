@@ -93,6 +93,10 @@ export const a = 1
 const PIXEL =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
 
+/** A one-page PDF whose text says "cache" twice (step 2.14's viewer). */
+const SPEC_PDF =
+  'JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA1IDAgUiA+PiA+PiAvQ29udGVudHMgNCAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCAxMjUgPj4Kc3RyZWFtCkJUIC9GMSAxOCBUZiA3MiA3MjAgVGQgKDEuIENhY2hpbmcpIFRqIDAgLTI4IFRkIC9GMSAxMiBUZiAoRXZlcnkgcmVxdWVzdCBmaXJzdCBhc2tzIHRoZSBjYWNoZS4gQSBtaXNzIGZpbGxzIHRoZSBjYWNoZS4pIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgPj4KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAwMDAgbiAKMDAwMDAwMDI0MSAwMDAwMCBuIAowMDAwMDAwNDE3IDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNDg3CiUlRU9GCg=='
+
 const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   app_status: () => null,
   accounts_list: () => [account],
@@ -107,10 +111,11 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   ],
   sessions_list: () => [session],
   // One project file, for the Files tab and the code editor.
-  git_files: () => ['README.md', 'src/login.ts', 'docs/logo.png'],
+  git_files: () => ['README.md', 'src/login.ts', 'docs/logo.png', 'docs/spec.pdf'],
   files_read: (args) => (args.path === 'README.md' ? README : LOGIN_TS),
   // A 1×1 PNG, for the Markdown view's project image.
   files_read_image: () => Uint8Array.from(atob(PIXEL), (c) => c.charCodeAt(0)).buffer,
+  files_read_pdf: () => Uint8Array.from(atob(SPEC_PDF), (c) => c.charCodeAt(0)).buffer,
   sync_status: () => syncStatus,
   profile_get: () => profile,
   // Alternating questions and answers, for tests of a long chat.

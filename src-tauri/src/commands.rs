@@ -79,9 +79,10 @@ impl From<files::FileError> for ApiError {
         let code = match e {
             files::FileError::Outside => "command.bad_path",
             files::FileError::Private => "file.private",
-            files::FileError::TooLarge | files::FileError::NotText | files::FileError::NotImage => {
-                "file.no_preview"
-            }
+            files::FileError::TooLarge
+            | files::FileError::NotText
+            | files::FileError::NotImage
+            | files::FileError::NotPdf => "file.no_preview",
             files::FileError::Io(_) => "file.failed",
         };
         Self::new(code, e)
@@ -1574,6 +1575,19 @@ pub fn files_read_image(
 ) -> Result<tauri::ipc::Response, ApiError> {
     let (dir, extra) = project_folder(state.ready()?, session_id, project_id)?;
     let bytes = files::read_image(&dir, &path, &home_dir(), &extra)?;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
+/// A project PDF's bytes for the file panel's viewer (as raw bytes, not JSON).
+#[tauri::command]
+pub fn files_read_pdf(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    path: String,
+) -> Result<tauri::ipc::Response, ApiError> {
+    let (dir, extra) = project_folder(state.ready()?, session_id, project_id)?;
+    let bytes = files::read_pdf(&dir, &path, &home_dir(), &extra)?;
     Ok(tauri::ipc::Response::new(bytes))
 }
 

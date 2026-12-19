@@ -1390,5 +1390,21 @@
     "zoomOut": "Alejar",
     "fit": "Ajustar a la ventana",
     "zoom": "{{pct}} %"
+  },
+  "pdf": {
+    "preview": "Vista previa del PDF",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar",
+    "fit": "Ajustar al ancho",
+    "find": "Buscar en el PDF",
+    "findPlaceholder": "Buscar en la página…",
+    "matches": "{{current}} de {{total}}",
+    "noMatches": "Sin coincidencias",
+    "previous": "Coincidencia anterior",
+    "next": "Coincidencia siguiente",
+    "closeFind": "Cerrar",
+    "failed": "No se pudo abrir este PDF",
+    "password": "Este PDF está protegido con contraseña",
+    "zoom": "{{pct}} %"
   }
 }

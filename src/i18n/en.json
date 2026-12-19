@@ -1390,5 +1390,21 @@
     "zoomOut": "Zoom out",
     "fit": "Fit to window",
     "zoom": "{{pct}}%"
+  },
+  "pdf": {
+    "preview": "PDF preview",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fit": "Fit to width",
+    "find": "Find in PDF",
+    "findPlaceholder": "Find in page…",
+    "matches": "{{current}} of {{total}}",
+    "noMatches": "No matches",
+    "previous": "Previous match",
+    "next": "Next match",
+    "closeFind": "Close",
+    "failed": "This PDF couldn't be opened",
+    "password": "This PDF is password-protected",
+    "zoom": "{{pct}}%"
   }
 }

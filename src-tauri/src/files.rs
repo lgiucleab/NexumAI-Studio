@@ -18,6 +18,8 @@ pub enum FileError {
     NotText,
     #[error("not an image")]
     NotImage,
+    #[error("not a PDF")]
+    NotPdf,
     #[error(transparent)]
     Io(#[from] io::Error),
 }
@@ -180,18 +182,43 @@ pub fn read_image(
     extra: &[PathBuf],
 ) -> Result<Vec<u8>, FileError> {
     let path = resolve(dir, rel, home, extra)?;
-    let is_image = path
+    read_kind(&path, &IMAGE_EXTENSIONS, MAX_IMAGE, FileError::NotImage)
+}
+
+/// The largest PDF the file panel shows (64 MiB): pdf.js gets the whole file at once.
+pub const MAX_PDF: u64 = 64 * 1024 * 1024;
+
+/// A project PDF's bytes for the file panel's viewer, resolved and checked like `read_image`.
+pub fn read_pdf(
+    dir: &Path,
+    rel: &str,
+    home: &Path,
+    extra: &[PathBuf],
+) -> Result<Vec<u8>, FileError> {
+    let path = resolve(dir, rel, home, extra)?;
+    read_kind(&path, &["pdf"], MAX_PDF, FileError::NotPdf)
+}
+
+/// `path`'s bytes when it is a file with one of `extensions` (any case) of at most `max` bytes;
+/// `wrong` when it isn't that kind of file.
+fn read_kind(
+    path: &Path,
+    extensions: &[&str],
+    max: u64,
+    wrong: FileError,
+) -> Result<Vec<u8>, FileError> {
+    let fits = path
         .extension()
         .and_then(|e| e.to_str())
-        .is_some_and(|e| IMAGE_EXTENSIONS.contains(&e.to_ascii_lowercase().as_str()));
-    let meta = std::fs::metadata(&path)?;
-    if !is_image || !meta.is_file() {
-        return Err(FileError::NotImage);
+        .is_some_and(|e| extensions.contains(&e.to_ascii_lowercase().as_str()));
+    let meta = std::fs::metadata(path)?;
+    if !fits || !meta.is_file() {
+        return Err(wrong);
     }
-    if meta.len() > MAX_IMAGE {
+    if meta.len() > max {
         return Err(FileError::TooLarge);
     }
-    Ok(std::fs::read(&path)?)
+    Ok(std::fs::read(path)?)
 }
 
 #[cfg(test)]
@@ -226,6 +253,23 @@ mod tests {
         assert!(matches!(image(&d, "big.png"), Err(FileError::TooLarge)));
         assert!(matches!(
             image(&d, "../outside.png"),
+            Err(FileError::Outside)
+        ));
+    }
+
+    #[test]
+    fn read_pdf_reads_a_project_pdf_and_refuses_other_files() {
+        let (_t, d) = setup();
+        let none: [PathBuf; 0] = [];
+        let home = Path::new("/nonexistent-home");
+        fs::write(d.join("spec.PDF"), b"%PDF-1.7").unwrap();
+        assert_eq!(read_pdf(&d, "spec.PDF", home, &none).unwrap(), b"%PDF-1.7");
+        assert!(matches!(
+            read_pdf(&d, "src/a.ts", home, &none),
+            Err(FileError::NotPdf)
+        ));
+        assert!(matches!(
+            read_pdf(&d, "../outside.pdf", home, &none),
             Err(FileError::Outside)
         ));
     }
