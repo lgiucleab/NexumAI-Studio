@@ -1,4 +1,7 @@
 {
+  "_meta": {
+    "reviewed": true
+  },
   "common": {
     "close": "Close",
     "cancel": "Cancel",
@@ -177,8 +180,6 @@
     "back": "Back",
     "title": "Settings",
     "language": "Language",
-    "en": "English",
-    "es": "Español",
     "theme": "Theme",
     "system": "Match system",
     "dark": "Dark",
@@ -242,7 +243,9 @@
       "version": "NexumAI Studio {{version}}"
     },
     "search": "Search",
-    "noMatch": "No section matches."
+    "noMatch": "No section matches.",
+    "languageSystem": "System",
+    "machineTranslated": "Machine translation: some text may be inaccurate."
   },
   "layout": {
     "panes_one": "1 pane",

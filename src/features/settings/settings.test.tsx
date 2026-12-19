@@ -171,18 +171,6 @@ test('theme section offers system dark light', () => {
   localStorage.removeItem('nexum.theme')
 })
 
-test('Appearance holds the language and marks the one in use', () => {
-  page('appearance')
-  expect(screen.getByRole('radio', { name: en.settings.en })).toHaveAttribute(
-    'aria-checked',
-    'true'
-  )
-  expect(screen.getByRole('radio', { name: en.settings.es })).toHaveAttribute(
-    'aria-checked',
-    'false'
-  )
-})
-
 test('accounts section has shared config and open setup', () => {
   const show = vi.fn()
   useSetup.setState({ show })

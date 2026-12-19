@@ -13,6 +13,7 @@ const { AboutSection } = await import('../settings/sections/About')
 const { account } = await import('../panes/testing')
 const { default: en } = await import('../../i18n/en.json')
 const { useSettings } = await import('../../stores/settings')
+const { LANGUAGES, NATIVE_NAMES } = await import('../../i18n')
 
 beforeEach(() => useApp.setState({ ...initialState, accounts: [account] }))
 
@@ -61,6 +62,18 @@ test('the menu holds only the main items; the rest lives in Settings', async () 
     en.profileMenu.more
   ]) {
     expect(screen.queryByRole('menuitem', { name: gone })).toBeNull()
+  }
+})
+
+test('the Language submenu lists System and every language by its own name', async () => {
+  useSettings.setState({ open: false, loadProfile: async () => {} })
+  render(<ProfileMenu />)
+  press(screen.getByRole('button', { name: en.profileMenu.open }))
+  const sub = await screen.findByRole('menuitem', { name: en.settings.sections.language })
+  fireEvent.keyDown(sub, { key: 'ArrowRight' })
+  await screen.findByRole('menuitemradio', { name: en.settings.languageSystem })
+  for (const l of LANGUAGES) {
+    expect(screen.getByRole('menuitemradio', { name: NATIVE_NAMES[l] })).toBeInTheDocument()
   }
 })
 

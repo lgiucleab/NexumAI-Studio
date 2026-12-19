@@ -26,7 +26,13 @@ import {
 import { DropdownMenu as M } from 'radix-ui'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { setLanguage } from '../../i18n'
+import {
+  LANGUAGES,
+  NATIVE_NAMES,
+  languageChoice,
+  setLanguage,
+  type LanguageChoice
+} from '../../i18n'
 import { openLink } from '../../lib/api'
 import { modHeld, modLabel } from '../../lib/platform'
 import { useSettings } from '../../stores/settings'
@@ -65,8 +71,7 @@ export function useSettingsShortcut() {
 
 /** The button and its menu. */
 export function ProfileMenu() {
-  const { t, i18n } = useTranslation()
-  const language = i18n.language.startsWith('es') ? 'es' : 'en'
+  const { t } = useTranslation()
   const profile = useSettings((s) => s.profile)
   const loadProfile = useSettings((s) => s.loadProfile)
   const show = useSettings((s) => s.show)
@@ -126,12 +131,19 @@ export function ProfileMenu() {
             </M.SubTrigger>
             <M.Portal>
               <M.SubContent className={`${LIST} min-w-[160px]`}>
-                {(['en', 'es'] as const).map((lng) => (
-                  <M.Item key={lng} className={ITEM} onSelect={() => setLanguage(lng)}>
-                    {t(`settings.${lng}`)}
-                    {language === lng && <CheckIcon aria-hidden className="ml-auto" />}
-                  </M.Item>
-                ))}
+                <M.RadioGroup
+                  value={languageChoice()}
+                  onValueChange={(v) => void setLanguage(v as LanguageChoice)}
+                >
+                  {(['system', ...LANGUAGES] as const).map((lng) => (
+                    <M.RadioItem key={lng} value={lng} className={ITEM}>
+                      {lng === 'system' ? t('settings.languageSystem') : NATIVE_NAMES[lng]}
+                      <M.ItemIndicator className="ml-auto">
+                        <CheckIcon aria-hidden />
+                      </M.ItemIndicator>
+                    </M.RadioItem>
+                  ))}
+                </M.RadioGroup>
               </M.SubContent>
             </M.Portal>
           </M.Sub>

@@ -5,6 +5,7 @@
  */
 import { expect, test, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
+import fr from '../src/i18n/fr.json' with { type: 'json' }
 import { project, reply, session } from './fixtures/data'
 
 /** The streamed reply's text, as the transcript shows it. */
@@ -39,6 +40,20 @@ test('Settings opens from the profile menu and switches the theme', async ({ pag
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await page.getByRole('radio', { name: en.settings.dark }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+})
+
+test('choosing French in Settings loads it, says it is machine-translated, and survives a reload', async ({
+  page
+}) => {
+  await boot(page)
+  await page.getByRole('button', { name: en.profileMenu.open }).click()
+  await page.getByRole('menuitem', { name: en.settings.title }).click()
+  await page.getByText(en.settings.sections.appearance, { exact: true }).click()
+  await page.getByRole('combobox', { name: en.settings.language }).click()
+  await page.getByRole('option', { name: 'Français' }).click()
+  await expect(page.getByText(fr.settings.machineTranslated)).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('button', { name: fr.profileMenu.open })).toBeVisible()
 })
 
 test('a chat message goes to the adapter and its reply streams in', async ({ page }) => {

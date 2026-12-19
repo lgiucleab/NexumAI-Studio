@@ -14,8 +14,8 @@ Why: Nexum is under the Functional Source License (FSL-1.1-ALv2), and the CLA le
 2. Never read, copy, move or send credentials or tokens. Sign-in is always done by the official CLI, in the built-in terminal. Two exceptions: (a) Usage and limits: Nexum may read a CLI's own sign-in token in memory and send it only to that provider's own usage endpoint. The token is never stored, logged, copied or sent anywhere else. (b) The built-in browser (Chromium) may import cookies from the user's Chrome and keep saved passwords. All browser data is encrypted on disk and, when synced, end-to-end encrypted with post-quantum keys (hybrid ML-KEM-768); it never leaves the device unencrypted.
 3. Switching accounts can be automatic when a limit is reached.
 4. macOS, Windows and Linux: paths through `std::path`, nothing that assumes bash.
-5. No hard-coded user-visible strings: everything goes through `src/i18n/en.json` and `src/i18n/es.json`.
-6. Code, comments, commits and docs are in English (only the Spanish translation files are in Spanish).
+5. English and Spanish are complete and reviewed; other languages may be machine-translated; no hard-coded strings anywhere. Add new strings to `src/i18n/en.json` and `src/i18n/es.json`; `bun run lint:keys` catches a key missing from English.
+6. Code, comments, commits and docs are in English (only `src/i18n/*.json` (non-English), `README.es.md` and `docs/PRIVACY.es.md` are in other languages).
 
 ## Workflow
 

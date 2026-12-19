@@ -1,4 +1,7 @@
 {
+  "_meta": {
+    "reviewed": true
+  },
   "common": {
     "close": "Cerrar",
     "cancel": "Cancelar",
@@ -177,8 +180,6 @@
     "back": "Atrás",
     "title": "Ajustes",
     "language": "Idioma",
-    "en": "English",
-    "es": "Español",
     "theme": "Tema",
     "system": "Como el sistema",
     "dark": "Oscuro",
@@ -242,7 +243,9 @@
       "version": "NexumAI Studio {{version}}"
     },
     "search": "Buscar",
-    "noMatch": "Ninguna sección coincide."
+    "noMatch": "Ninguna sección coincide.",
+    "languageSystem": "Sistema",
+    "machineTranslated": "Traducción automática: algunos textos pueden ser inexactos."
   },
   "layout": {
     "panes_one": "1 panel",
