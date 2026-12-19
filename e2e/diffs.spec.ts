@@ -49,9 +49,38 @@ test('Review: a click on a line number opens a comment that shows under the line
   )
   await added.click()
   const box = page.getByPlaceholder(en.review.commentPlaceholder)
+  await expect(box).toBeFocused()
   await box.fill('Keep the old name too')
   // Enter adds it (another "Add" button sits elsewhere on the screen).
   await box.press('Enter')
   await expect(page.getByText('Keep the old name too')).toBeVisible()
   await expect(page.getByText(en.review.yourComment.replace('{{line}}', '5'))).toBeVisible()
+})
+
+test('Review: the keyboard reaches a comment button per line, shown while it has focus', async ({
+  page
+}) => {
+  await page.addInitScript(() => {
+    window.__loginChanged = true
+  })
+  await page.goto('/e2e/index.html')
+  await page.getByText(session.title).first().click()
+  await page.getByRole('button', { name: en.review.open }).click()
+  await page
+    .getByRole('button', { name: /login\.ts/ })
+    .first()
+    .click()
+  await expect(page.locator('diffs-container [data-line]')).toHaveCount(5)
+  const line6 = page.getByRole('button', { name: en.review.comment.replace('{{line}}', '6') })
+  await expect(line6).not.toBeInViewport()
+  // Tab from the chunk's Keep button lands on the first line's button.
+  await page.getByRole('button', { name: en.review.keep, exact: true }).last().focus()
+  await page.keyboard.press('Tab')
+  await expect(
+    page.getByRole('button', { name: en.review.comment.replace('{{line}}', '4') }).first()
+  ).toBeFocused()
+  await expect(line6).toBeVisible()
+  await line6.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByPlaceholder(en.review.commentPlaceholder)).toBeFocused()
 })

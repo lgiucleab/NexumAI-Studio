@@ -5,7 +5,7 @@
  */
 import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Dialog,
@@ -336,6 +336,24 @@ function Chunk({ hunk, path, untracked, busy, onKeep, onUndo }: ChunkProps) {
           )}
         </div>
       </div>
+      {/* The diff's line numbers take only the pointer: these give the keyboard and screen
+          readers a button per line, out of sight until one has focus. */}
+      <div className="sr-only flex-wrap gap-1 border-b border-border px-3 py-1.5 focus-within:not-sr-only focus-within:flex">
+        {hunk.lines.map((l, i) => (
+          <Button
+            key={i}
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-label={t('review.comment', { line: lineNo(l) })}
+            onClick={() => setOpen(l)}
+            className="font-mono"
+          >
+            {l.kind.trim() || ' '}
+            {lineNo(l)}
+          </Button>
+        ))}
+      </div>
       <DiffView<Note>
         path={path}
         patch={patch}
@@ -386,6 +404,12 @@ function CommentBox({ path, line, onDone }: { path: string; line: DiffLine; onDo
   const { t } = useTranslation()
   const addComment = useApp((s) => s.addComment)
   const [text, setText] = useState('')
+  const input = useRef<HTMLTextAreaElement>(null)
+  // The diff slots this box in after it mounts, so autoFocus would land on nothing: focus next frame.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => input.current?.focus())
+    return () => cancelAnimationFrame(frame)
+  }, [])
   const add = () => {
     if (!text.trim()) {
       return
@@ -396,7 +420,7 @@ function CommentBox({ path, line, onDone }: { path: string; line: DiffLine; onDo
   return (
     <div className="mx-3 my-1 flex gap-2 font-sans">
       <Textarea
-        autoFocus
+        ref={input}
         rows={2}
         value={text}
         placeholder={t('review.commentPlaceholder')}

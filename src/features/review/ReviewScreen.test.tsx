@@ -130,6 +130,25 @@ test('a line number opens a comment box that adds the comment with its code', as
   })
 })
 
+test('from the keyboard, Tab reaches each line of a chunk and Enter opens its comment box', async () => {
+  render(<ReviewScreen />)
+  await chunkDiffs()
+  // Line 9 is both the removed and the added line: the added one comes second.
+  const added = screen.getAllByRole('button', { name: 'Comment on line 9' })[1]!
+  added.focus()
+  await userEvent.keyboard('{Enter}')
+  await userEvent.type(
+    await screen.findByPlaceholderText(en.review.commentPlaceholder),
+    'Rename it{Enter}'
+  )
+  expect(actions.addComment).toHaveBeenCalledWith({
+    path: 'src/a.rs',
+    line: 9,
+    code: 'new();',
+    text: 'Rename it'
+  })
+})
+
 test('a comment shows under its line in the diff and can be removed', async () => {
   const removeComment = vi.fn()
   useApp.setState({
