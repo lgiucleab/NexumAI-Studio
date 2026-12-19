@@ -477,3 +477,12 @@ body[data-modal-overlay-open] [data-toasts-raised] [data-sonner-toaster] {
 [data-sonner-toaster] [data-sonner-toast][data-type='success'] [data-icon] {
   color: var(--success);
 }
+
+/* Code coloured by the shared highlighter (src/lib/syntax/code-highlight.ts): each span carries
+   its Light+ and Dark+ colours, and the app theme picks one, as Orca's .orca-hl does. */
+:root[data-theme='light'] .code-hl {
+  color: var(--hl-light);
+}
+:root:not([data-theme='light']) .code-hl {
+  color: var(--hl-dark);
+}
