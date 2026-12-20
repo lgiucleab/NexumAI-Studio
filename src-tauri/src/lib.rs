@@ -4,6 +4,7 @@
 
 pub mod accounts;
 pub mod adapters;
+pub mod app_menu;
 pub mod app_window;
 pub mod attachments;
 #[cfg(test)]
@@ -60,6 +61,8 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        // Clicks on Nexum's own menu items go to the frontend (macOS menu bar).
+        .on_menu_event(app_menu::on_event)
         .manage(adapters::pty::PtyService::default())
         .manage(market::service::MarketState::default())
         .manage(attachments::Picked::default())
@@ -89,6 +92,7 @@ pub fn run() {
             app_window::app_set_badge,
             keep_awake::keep_awake_set,
             ports::scan::ports_scan,
+            app_menu::app_menu_set,
             app_window::ui_set_zoom,
             telemetry::commands::telemetry_status,
             telemetry::commands::telemetry_set,

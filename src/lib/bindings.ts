@@ -510,6 +510,15 @@ export type Marketplace = {
 	updated: string | null,
 };
 
+/**  One entry of the menu. */
+export type MenuNode = 
+/**  One of Nexum's items; `checked` makes it a checkbox. */
+{ kind: "item"; id: string; label: string; accel: string | null; checked: boolean | null } | 
+/**  A system item, with its translated label. */
+{ kind: "native"; role: NativeRole; label: string } | { kind: "separator" } | 
+/**  A submenu; `window` marks macOS's Window menu (it adds Bring All to Front). */
+{ kind: "submenu"; label: string; items: MenuNode[]; window: boolean };
+
 /**  What a merge pair joins. */
 export type MergeKind = "project" | "account";
 
@@ -539,6 +548,9 @@ export type Names = {
 	fullName: string | null,
 	alias: string | null,
 };
+
+/**  A system menu item, which the OS runs itself. */
+export type NativeRole = "services" | "hide" | "hideOthers" | "showAll" | "quit" | "undo" | "redo" | "cut" | "copy" | "paste" | "selectAll" | "minimize" | "zoom" | "fullscreen";
 
 /**  Whether npm installs can work here. */
 export type NodeState = "ok" | "missing" | 

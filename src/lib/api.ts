@@ -14,6 +14,7 @@ import type {
   AccountStatus,
   AwakeMode,
   AwakeStatus,
+  MenuNode,
   PortScan,
   AccountUsage,
   AgentEvent,
@@ -70,6 +71,8 @@ export type {
   Account,
   AwakeMode,
   AwakeStatus,
+  MenuNode,
+  NativeRole,
   Port,
   PortScan,
   AccountStatus,
@@ -302,6 +305,8 @@ export const appSetBadge = (count: number | null) => call<void>('app_set_badge',
 /** Keeps the computer awake by `mode` (and the screen when `screen`); returns what is held now. */
 export const keepAwakeSet = (mode: AwakeMode, screen: boolean) =>
   call<AwakeStatus>('keep_awake_set', s.awakeStatusSchema, { mode, screen })
+/** Replaces the macOS menu bar with `menu` (already translated). */
+export const appMenuSet = (menu: MenuNode[]) => call<null>('app_menu_set', z.null(), { menu })
 /** Every listening TCP port on this computer, each with its project when it has one. */
 export const portsScan = () => call<PortScan>('ports_scan', s.portScanSchema)
 /** Zooms the interface to Orca's zoom `level` (-3 to 5, 0 is 100%); returns the level used. */
