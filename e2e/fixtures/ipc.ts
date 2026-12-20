@@ -34,6 +34,10 @@ declare global {
     }
     /** The Browser engines this build has (set by a test before the app loads). */
     __engines?: string[]
+    /** The folder the Add project picker returns (set by a test; none = cancelled). */
+    __pickFolder?: string
+    /** What `clients_check` reports for every CLI (set by a test; none = no reply). */
+    __clientCheck?: unknown
     __TAURI_INTERNALS__: { runCallback: (id: number, data: unknown) => void }
   }
 }
@@ -128,6 +132,14 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
     }),
   telemetry_track: () => null,
   accounts_list: () => [account],
+  projects_pick_folder: () => window.__pickFolder ?? null,
+  projects_add: ({ path }) => ({
+    ...project,
+    id: 'proj-new',
+    name: String(path).split('/').pop(),
+    path
+  }),
+  clients_check: () => window.__clientCheck ?? null,
   projects_list: () => [
     project,
     ...(window.__moreProjects ?? []).map((name, i) => ({
