@@ -1,0 +1,99 @@
+/** Tests for the adaptive button and its menu, in Orca's order. */
+import { expect, test } from 'vitest'
+import { decide, menuItems, type ScmInput } from './decision'
+
+const base: ScmInput = {
+  staged: 0,
+  stageable: false,
+  conflicts: false,
+  message: false,
+  busy: null,
+  branch: 'fix',
+  upstream: 'origin/fix',
+  ahead: 0,
+  behind: 0,
+  patchEquivalent: false,
+  pr: null,
+  prLoading: false,
+  base: 'main',
+  headPushed: false,
+  hasCommits: true
+}
+const at = (p: Partial<ScmInput>) => decide({ ...base, ...p })
+
+test('staged files: Commit, or why it waits for a message', () => {
+  expect(at({ staged: 2, message: true })).toEqual({
+    kind: 'commit',
+    disabled: false,
+    reason: 'commitStaged'
+  })
+  expect(at({ staged: 2 })).toMatchObject({
+    kind: 'commit',
+    disabled: true,
+    reason: 'enterMessage'
+  })
+})
+
+test('nothing staged but changes: Stage All; conflicts block first', () => {
+  expect(at({ stageable: true })).toMatchObject({ kind: 'stage', disabled: false })
+  expect(at({ stageable: true, conflicts: true })).toMatchObject({
+    kind: 'commit',
+    disabled: true,
+    reason: 'conflicts'
+  })
+})
+
+test('clean tree: Publish, Push, Pull, Sync, Force Push by upstream state', () => {
+  expect(at({ upstream: null })).toMatchObject({ kind: 'publish', disabled: false })
+  expect(at({ upstream: null, branch: null })).toMatchObject({ disabled: true, reason: 'noBranch' })
+  expect(at({ ahead: 2 })).toMatchObject({ kind: 'push', reason: 'pushCount', count: 2 })
+  expect(at({ behind: 3 })).toMatchObject({ kind: 'pull', reason: 'pullCount', count: 3 })
+  expect(at({ ahead: 2, behind: 3 })).toMatchObject({ kind: 'sync', ahead: 2, behind: 3 })
+  expect(at({ ahead: 2, behind: 2, patchEquivalent: true })).toMatchObject({
+    kind: 'forcePush',
+    count: 2
+  })
+})
+
+test('pushed and clean: Create PR, unless a PR exists, is loading, or this is the base', () => {
+  expect(at({})).toMatchObject({ kind: 'createPr', disabled: false })
+  const pr = { number: 4, url: 'u', state: 'open', checks: 'none' } as const
+  expect(at({ pr })).toMatchObject({ kind: 'commit', disabled: true, reason: 'upToDate' })
+  expect(at({ prLoading: true })).toMatchObject({ kind: 'commit', disabled: true })
+  expect(at({ branch: 'main' })).toMatchObject({
+    kind: 'commit',
+    disabled: true,
+    reason: 'upToDate'
+  })
+  expect(at({ upstream: null, pr: { ...pr, state: 'merged' } })).toMatchObject({
+    disabled: true,
+    reason: 'merged'
+  })
+})
+
+test('a running operation disables the button and names itself', () => {
+  expect(at({ busy: 'push', ahead: 2 })).toMatchObject({
+    kind: 'push',
+    disabled: true,
+    reason: 'inProgress'
+  })
+  expect(at({ busy: 'commit', staged: 1, message: true })).toMatchObject({
+    kind: 'commit',
+    disabled: true,
+    reason: 'committing'
+  })
+})
+
+test('the menu lists what can run, minus the primary, with hints on the rest', () => {
+  const input = { ...base, staged: 1, message: true, ahead: 1 }
+  const items = menuItems(input, decide(input))
+  const ids = items.map((i) => i.id)
+  expect(ids).not.toContain('commit')
+  expect(ids.slice(0, 3)).toEqual(['commitPush', 'commitSync', 'amend'])
+  expect(items.find((i) => i.id === 'pull')).toMatchObject({ disabled: true, hint: 'upToDate' })
+  expect(items.find((i) => i.id === 'publish')).toMatchObject({ disabled: true, hint: 'published' })
+  expect(ids.slice(-2)).toEqual(['forcePush', 'fetch'])
+  // Amend needs a commit to amend.
+  const fresh = { ...input, hasCommits: false }
+  expect(menuItems(fresh, decide(fresh)).find((i) => i.id === 'amend')?.disabled).toBe(true)
+})

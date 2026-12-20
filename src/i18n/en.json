@@ -60,7 +60,8 @@
       "no_changes": "There are no changes to commit.",
       "no_worktree": "This session has no worktree of its own.",
       "uncommitted": "Commit the worktree's changes first.",
-      "detached": "The project folder has no branch checked out."
+      "detached": "The project folder has no branch checked out.",
+      "pr_incomplete": "A pull request needs a title and a base branch."
     },
     "sync": {
       "signed_out": "You're signed out of your NexumAI account. Sign in again to sync.",
@@ -1130,7 +1131,8 @@
       "continue_here": "Continue here",
       "hand_off": "Hand off",
       "commit_message": "Write a commit message",
-      "side_context": "Ask about this chat"
+      "side_context": "Ask about this chat",
+      "pr_details": "Write a pull request"
     },
     "shell": "Shell",
     "quoted": "“{{text}}”",
@@ -1994,5 +1996,147 @@
     "report": "Report a Problem…",
     "explore": "Explore {{app}}",
     "gettingStarted": "Getting Started"
+  },
+  "scm": {
+    "changes": "Changes",
+    "staged": "Staged",
+    "asTree": "View as tree",
+    "asList": "View as list",
+    "discardAll": "Discard all",
+    "stageAll": "Stage all",
+    "unstageAll": "Unstage all",
+    "discard": "Discard",
+    "stage": "Stage",
+    "unstage": "Unstage",
+    "discardFolder": "Discard folder",
+    "deleteFolder": "Delete untracked in folder",
+    "stageFolder": "Stage folder",
+    "unstageFolder": "Unstage folder",
+    "expand": "Expand {{name}}",
+    "collapse": "Collapse {{name}}",
+    "message": "Message (⌘Enter to commit)",
+    "messageCtrl": "Message (Ctrl+Enter to commit)",
+    "generate": "Write the message with {{name}}",
+    "generating": "Writing…",
+    "generateNoStaged": "Stage at least one file to generate a message.",
+    "generateClear": "Clear the message to regenerate.",
+    "generateBusy": "The chat is busy.",
+    "more": "More actions",
+    "ahead": "{{n}} to push",
+    "behind": "{{n}} to pull",
+    "aheadShort": "↑{{n}}",
+    "behindShort": "↓{{n}}",
+    "action": {
+      "commit": "Commit",
+      "stage": "Stage All",
+      "publish": "Publish Branch",
+      "push": "Push",
+      "pull": "Pull",
+      "sync": "Sync",
+      "forcePush": "Force Push",
+      "createPr": "Create PR",
+      "fastForward": "Fast-forward",
+      "fetch": "Fetch",
+      "commitPush": "Commit & Push",
+      "commitSync": "Commit & Sync",
+      "amend": "Amend Last Commit"
+    },
+    "reason": {
+      "committing": "Committing…",
+      "inProgress": "In progress…",
+      "conflicts": "Resolve conflicts before committing",
+      "commitStaged": "Commit staged changes",
+      "enterMessage": "Enter a commit message to commit",
+      "stageAll": "Stage all changes",
+      "noBranch": "Check out a branch to publish it",
+      "checkingPr": "Checking for a pull request…",
+      "merged": "This branch's pull request is merged",
+      "publish": "Publish this branch to origin",
+      "forcePush_one": "The remote only has older copies of these commits. Force push {{count}} branch commit with lease to update {{upstream}}.",
+      "forcePush_other": "The remote only has older copies of these commits. Force push {{count}} branch commits with lease to update {{upstream}}.",
+      "syncCounts": "Pull {{behind}}, push {{ahead}}",
+      "pullCount_one": "Pull {{count}} commit",
+      "pullCount_other": "Pull {{count}} commits",
+      "pushCount_one": "Push {{count}} commit",
+      "pushCount_other": "Push {{count}} commits",
+      "createPr": "Create a pull request for this branch",
+      "upToDate": "Nothing to commit. Branch is up to date."
+    },
+    "hint": {
+      "nothingStaged": "Nothing staged",
+      "needsMessage": "Needs a message",
+      "conflicts": "Conflicts",
+      "notPublished": "Not published",
+      "upToDate": "Up to date",
+      "published": "Published",
+      "pullFirst": "Pull first",
+      "noCommit": "No commits yet"
+    },
+    "pr": {
+      "link": "PR #{{n}}",
+      "checks": {
+        "none": "No checks",
+        "pending": "Checks pending",
+        "passing": "Checks passed",
+        "failing": "Checks failed"
+      },
+      "state": {
+        "open": "Open",
+        "draft": "Draft",
+        "merged": "Merged",
+        "closed": "Closed"
+      },
+      "heading": "New PR",
+      "generate": "Generate",
+      "title": "Title",
+      "body": "Description (optional)",
+      "base": "Base branch",
+      "draft": "Create as draft",
+      "cancel": "Cancel",
+      "submit": "Create PR",
+      "pushSubmit": "Push & Create PR",
+      "needTitle": "Enter a PR title.",
+      "needBase": "Choose a base branch.",
+      "creating": "Creating…"
+    },
+    "discardDialog": {
+      "file": "Discard changes to “{{name}}”?",
+      "fileText": "This will revert the unstaged changes to this file. This cannot be undone.",
+      "untracked": "Delete “{{name}}”?",
+      "untrackedText": "This file isn't tracked by git, so it will be deleted. This cannot be undone.",
+      "deleted": "Restore “{{name}}”?",
+      "deletedText": "This will bring back the deleted file.",
+      "all": "Discard all unstaged changes?",
+      "allText_one": "This will discard the unstaged changes to {{count}} file. Untracked files are deleted. This cannot be undone.",
+      "allText_other": "This will discard the unstaged changes to {{count}} files. Untracked files are deleted. This cannot be undone.",
+      "folderUntracked": "Delete untracked files in “{{name}}”?",
+      "discard": "Discard",
+      "delete": "Delete",
+      "restore": "Restore",
+      "cancel": "Cancel"
+    },
+    "force": {
+      "title": "Force push to {{upstream}}?",
+      "text": "This can overwrite other people’s commits on {{upstream}}.",
+      "skip": "Don't ask again",
+      "confirm": "Force Push",
+      "cancel": "Cancel"
+    },
+    "amend": {
+      "title": "Amend a pushed commit?",
+      "text": "The last commit is already on {{upstream}}. Amending rewrites it, so the next push must be a Force Push.",
+      "confirm": "Amend",
+      "cancel": "Cancel"
+    },
+    "failure": {
+      "commit": "Commit blocked",
+      "push": "Push failed",
+      "other": "Git failed",
+      "hook": "Hook",
+      "lint": "Lint",
+      "details": "Details",
+      "hide": "Hide details",
+      "dismiss": "Dismiss"
+    }
   }
 }

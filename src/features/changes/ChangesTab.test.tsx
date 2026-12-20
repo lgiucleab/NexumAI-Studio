@@ -1,15 +1,22 @@
-/** Tests for the Changes tab: init offer, commit, Write with Claude, file rows. */
-import { act, fireEvent, render as rtlRender, screen } from '@testing-library/react'
+/** Tests for the Changes tab (Orca's Source Control): init offer, commit box, adaptive button, rows, confirms, PR. */
+import { act, fireEvent, render as rtlRender, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
-import type { GitStatus, Session } from '../../lib/api'
+import type { ChangedFile, GitStatus, Session } from '../../lib/api'
 
 vi.mock('../terminals/registry', () => ({
   terminals: { subscribe: () => () => {}, isRunning: () => false }
 }))
+const scm = vi.hoisted(() => ({
+  scmCommit: vi.fn(async (..._a: unknown[]) => {}),
+  scmPaths: vi.fn(async (..._a: unknown[]) => {}),
+  scmPush: vi.fn(async (..._a: unknown[]) => {}),
+  scmPrInfo: vi.fn(async (..._a: unknown[]): Promise<unknown> => null),
+  scmPrBase: vi.fn(async (..._a: unknown[]) => 'main')
+}))
+vi.mock('../../lib/api', async (orig) => ({ ...(await orig<object>()), ...scm }))
 const { useApp, initialState } = await import('../../stores/app')
 const { TooltipProvider } = await import('../../components/ui/tooltip')
 const { ChangesTab } = await import('./ChangesTab')
-const { ChangedFiles } = await import('./ChangedFiles')
 
 const render = (ui: React.ReactElement) => rtlRender(<TooltipProvider>{ui}</TooltipProvider>)
 const status = (extra: Partial<GitStatus> = {}): GitStatus => ({
@@ -53,16 +60,16 @@ let calls: unknown[][] = []
 
 beforeEach(() => {
   calls = []
+  for (const f of Object.values(scm)) {
+    f.mockClear()
+  }
+  localStorage.clear()
   useApp.setState({
     ...initialState,
     refreshGit: async () => {},
     activeProject: 'p1',
     sessions: { p1: [session] },
     initGit: async (id) => void calls.push(['init', id]),
-    commit: async (target, message) => {
-      calls.push(['commit', target, message])
-      return true
-    },
     writeMessage: async (id) => {
       calls.push(['write', id])
       return 'feat: add rows\n\nBody'
@@ -86,86 +93,11 @@ test('not a repo shows the init offer', () => {
   expect(calls).toEqual([['init', 'p1']])
 })
 
-test('commit is disabled without a message or without changes', () => {
-  useApp.setState({ git: { 'p:p1': status() } })
-  const { unmount } = render(<ChangesTab />)
-  const box = () => screen.getByLabelText('Commit message')
-  const button = () => screen.getByRole('button', { name: 'Commit' })
-  fireEvent.change(box(), { target: { value: 'feat: x' } })
-  expect(button()).toBeDisabled() // no changes
-  unmount()
-  useApp.setState({
-    git: {
-      'p:p1': status({ files: [{ path: 'a.rs', code: 'M', staged: false, unstaged: true }] })
-    }
-  })
-  render(<ChangesTab />)
-  expect(button()).toBeDisabled() // no message
-  fireEvent.change(box(), { target: { value: 'feat: x' } })
-  fireEvent.click(button())
-  expect(calls).toEqual([['commit', { projectId: 'p1' }, 'feat: x']])
-})
-
-test('write with Claude fills the message', async () => {
-  focusSession()
-  useApp.setState({
-    git: {
-      's:s1': status({ files: [{ path: 'a.rs', code: 'M', staged: false, unstaged: true }] })
-    }
-  })
-  render(<ChangesTab />)
-  fireEvent.click(screen.getByRole('button', { name: /Write with Claude/ }))
-  expect(await screen.findByDisplayValue(/feat: add rows/)).toBeInTheDocument()
-  expect(calls).toEqual([['write', 's1']])
-})
-
-test('files show name, folder and status letter', () => {
-  render(
-    <ChangedFiles
-      files={[
-        { path: 'src/a b/é.ts', code: 'M', staged: false, unstaged: true },
-        { path: 'top.md', code: '?', staged: false, unstaged: true }
-      ]}
-    />
-  )
-  expect(screen.getByText('é.ts')).toBeInTheDocument()
-  expect(screen.getByText('src/a b')).toBeInTheDocument()
-  expect(screen.getByText('M')).toHaveClass('text-primary')
-  expect(screen.getByText('?')).toHaveClass('text-green')
-})
-
 test('git errors show their text instead of the init offer', () => {
   useApp.setState({ gitOutput: { 'p:p1': { code: 'git.missing', message: 'spawn failed' } } })
   render(<ChangesTab />)
   expect(screen.getByText(/Git isn't installed/)).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Initialize git' })).toBeNull()
-})
-
-test('Review opens the Review screen, a file row its preview; kept changes rename Commit', () => {
-  const openReview = vi.fn(async () => {})
-  const openPreview = vi.fn()
-  useApp.setState({
-    openReview,
-    openPreview,
-    git: {
-      'p:p1': status({
-        files: [
-          { path: 'src/a.rs', code: 'M', staged: true, unstaged: false },
-          { path: 'b.rs', code: 'U', staged: true, unstaged: true }
-        ]
-      })
-    }
-  })
-  render(<ChangesTab />)
-  expect(screen.getByRole('button', { name: 'Commit kept changes' })).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Review' }))
-  expect(openReview).toHaveBeenLastCalledWith({ projectId: 'p1' })
-  fireEvent.click(screen.getByText('a.rs'))
-  expect(openPreview).toHaveBeenLastCalledWith({ projectId: 'p1' }, 'src/a.rs')
-  // A conflicted file needs the Review screen's conflict view.
-  fireEvent.click(screen.getByText('b.rs'))
-  expect(openReview).toHaveBeenLastCalledWith({ projectId: 'p1' }, 'b.rs')
-  expect(openPreview).toHaveBeenCalledTimes(1)
 })
 
 test('during a merge the tab shows the banner with Resolve and Abort', () => {
@@ -190,33 +122,6 @@ test('during a merge the tab shows the banner with Resolve and Abort', () => {
   expect(endMerge).toHaveBeenCalledWith({ projectId: 'p1' }, true)
 })
 
-test('Pull and merge shows only when the branch is both ahead and behind', () => {
-  const pullMerge = vi.fn(async () => {})
-  useApp.setState({ pullMerge, git: { 'p:p1': status({ ahead: 1, behind: 0 }) } })
-  const { unmount } = render(<ChangesTab />)
-  expect(screen.queryByRole('button', { name: 'Pull and merge' })).toBeNull()
-  unmount()
-  useApp.setState({ git: { 'p:p1': status({ ahead: 1, behind: 2 }) } })
-  render(<ChangesTab />)
-  fireEvent.click(screen.getByRole('button', { name: 'Pull and merge' }))
-  expect(pullMerge).toHaveBeenCalledWith({ projectId: 'p1' })
-})
-
-test('an openable changed file is a keyboard-reachable button', () => {
-  const onOpen = vi.fn()
-  render(
-    <ChangedFiles
-      files={[{ path: 'src/a.ts', code: 'M', staged: false, unstaged: true }]}
-      onOpen={onOpen}
-    />
-  )
-  const row = screen.getByRole('button', { name: /a\.ts/ })
-  row.focus()
-  fireEvent.keyDown(row, { key: 'Enter' })
-  fireEvent.click(row)
-  expect(onOpen).toHaveBeenCalledWith('src/a.ts')
-})
-
 test('git status loading shows only after 200 ms, in a status region', () => {
   vi.useFakeTimers()
   try {
@@ -228,4 +133,121 @@ test('git status loading shows only after 200 ms, in a status region', () => {
   } finally {
     vi.useRealTimers()
   }
+})
+
+/** A changed file with its sides (undefined = no change on that side). */
+const file = (path: string, index?: string, work?: string): ChangedFile => ({
+  path,
+  code: work === '?' ? '?' : (index ?? work ?? 'M'),
+  staged: !!index,
+  unstaged: !!work,
+  index,
+  work
+})
+
+test('Commit waits for a staged file and a message, then commits the staged side', async () => {
+  useApp.setState({ git: { 'p:p1': status({ files: [file('a.rs', 'M')] }) } })
+  render(<ChangesTab />)
+  const button = screen.getByRole('button', { name: 'Commit' })
+  expect(button).toBeDisabled()
+  fireEvent.change(screen.getByLabelText(/^Message/), { target: { value: 'feat: x' } })
+  fireEvent.click(button)
+  await waitFor(() =>
+    expect(scm.scmCommit).toHaveBeenCalledWith({ projectId: 'p1' }, 'feat: x', false)
+  )
+})
+
+test('nothing staged: Stage All stages every unstaged path', async () => {
+  useApp.setState({
+    git: {
+      'p:p1': status({ files: [file('a.rs', undefined, 'M'), file('new.txt', undefined, '?')] })
+    }
+  })
+  render(<ChangesTab />)
+  fireEvent.click(screen.getByRole('button', { name: 'Stage All' }))
+  await waitFor(() =>
+    expect(scm.scmPaths).toHaveBeenCalledWith('stage', { projectId: 'p1' }, ['a.rs', 'new.txt'])
+  )
+})
+
+test('✦ writes the message with the chat CLI once something is staged', async () => {
+  focusSession()
+  useApp.setState({ git: { 's:s1': status({ files: [file('a.rs', 'M')] }) } })
+  render(<ChangesTab />)
+  fireEvent.click(screen.getByRole('button', { name: 'Write the message with Claude' }))
+  expect(await screen.findByDisplayValue(/feat: add rows/)).toBeInTheDocument()
+  expect(calls).toEqual([['write', 's1']])
+})
+
+test('rows open the preview, conflicts the Review screen; Review opens it', () => {
+  const openReview = vi.fn(async () => {})
+  const openPreview = vi.fn()
+  useApp.setState({
+    openReview,
+    openPreview,
+    git: {
+      'p:p1': status({
+        files: [file('src/a.rs', 'M'), { ...file('b.rs', undefined, 'U'), code: 'U' }]
+      })
+    }
+  })
+  render(<ChangesTab />)
+  fireEvent.click(screen.getByRole('button', { name: 'Review' }))
+  expect(openReview).toHaveBeenLastCalledWith({ projectId: 'p1' })
+  fireEvent.click(screen.getByText('a.rs'))
+  expect(openPreview).toHaveBeenLastCalledWith({ projectId: 'p1' }, 'src/a.rs')
+  fireEvent.click(screen.getByText('b.rs'))
+  expect(openReview).toHaveBeenLastCalledWith({ projectId: 'p1' }, 'b.rs')
+})
+
+test("Discard asks first with Orca's copy, then discards", async () => {
+  useApp.setState({ git: { 'p:p1': status({ files: [file('src/a.rs', undefined, 'M')] }) } })
+  render(<ChangesTab />)
+  fireEvent.click(screen.getByRole('button', { name: 'Discard src/a.rs' }))
+  expect(await screen.findByText('Discard changes to “a.rs”?')).toBeInTheDocument()
+  expect(scm.scmPaths).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
+  await waitFor(() =>
+    expect(scm.scmPaths).toHaveBeenCalledWith('discard', { projectId: 'p1' }, ['src/a.rs'])
+  )
+})
+
+test('after a rebase Force Push asks first, then pushes with lease', async () => {
+  useApp.setState({ git: { 'p:p1': status({ ahead: 2, behind: 2, behindPatchEquivalent: true }) } })
+  render(<ChangesTab />)
+  fireEvent.click(screen.getByRole('button', { name: 'Force Push' }))
+  expect(await screen.findByText('Force push to origin/main?')).toBeInTheDocument()
+  fireEvent.click(screen.getAllByRole('button', { name: 'Force Push' }).at(-1)!)
+  await waitFor(() =>
+    expect(scm.scmPush).toHaveBeenCalledWith({ projectId: 'p1' }, 'forceWithLease')
+  )
+})
+
+test('the branch row links the PR, with its checks', async () => {
+  scm.scmPrInfo.mockResolvedValueOnce({
+    number: 42,
+    url: 'https://x/pull/42',
+    state: 'open',
+    checks: 'pending'
+  })
+  useApp.setState({ git: { 'p:p1': status() } })
+  render(<ChangesTab />)
+  expect(await screen.findByRole('button', { name: 'PR #42' })).toBeInTheDocument()
+  // Pushed, clean, PR open: nothing to do.
+  expect(screen.getByRole('button', { name: 'Commit' })).toBeDisabled()
+})
+
+test('a blocked commit shows the failure card with its pill', async () => {
+  scm.scmCommit.mockRejectedValueOnce({
+    code: 'git.failed',
+    message: 'husky - pre-commit hook failed\neslint: 2 problems\na\nb'
+  })
+  useApp.setState({ git: { 'p:p1': status({ files: [file('a.rs', 'M')] }) } })
+  render(<ChangesTab />)
+  fireEvent.change(screen.getByLabelText(/^Message/), { target: { value: 'feat: x' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Commit' }))
+  expect(await screen.findByText('Commit blocked')).toBeInTheDocument()
+  expect(screen.getByText('Lint')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Details' }))
+  expect(document.querySelector('pre')?.textContent).toContain('a\nb')
 })

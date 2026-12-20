@@ -12,6 +12,10 @@ import { none, parsed, rawBytes } from './ipc'
 import type {
   Account,
   AccountStatus,
+  NewPr,
+  PrInfo,
+  PushMode,
+  Remote,
   AwakeMode,
   AwakeStatus,
   MenuNode,
@@ -69,6 +73,11 @@ import type {
 
 export type {
   Account,
+  LineCount,
+  NewPr,
+  PrInfo,
+  PushMode,
+  Remote,
   AwakeMode,
   AwakeStatus,
   MenuNode,
@@ -512,10 +521,6 @@ export const gitCounts = (projectId: string) =>
 /** Lines a worktree session changed since it left the project folder's branch. */
 export const gitWorktreeCounts = (sessionId: string) =>
   call<DiffCounts | null>('git_worktree_counts', s.diffCountsSchema.nullable(), { sessionId })
-/** Commits the kept changes if any, else every change (untracked files included). */
-export const gitCommit = (target: GitTarget, message: string) =>
-  call<void>('git_commit', none, { ...target, message })
-export const gitPull = (target: GitTarget) => call<void>('git_pull', none, target)
 export const reviewDiff = (target: GitTarget, path: string) =>
   call<FileDiff>('review_diff', s.fileDiffSchema, { ...target, path })
 export const reviewApply = (target: GitTarget, patch: string, action: ChunkAction) =>
@@ -523,17 +528,35 @@ export const reviewApply = (target: GitTarget, patch: string, action: ChunkActio
 /** Keeps a whole file, or undoes it (`undo`: back to HEAD, or deleted if new). */
 export const reviewFile = (target: GitTarget, path: string, undo: boolean) =>
   call<void>('review_file', none, { ...target, path, undo })
-export const gitPush = (target: GitTarget) => call<void>('git_push', none, target)
 export type Side = 'ours' | 'theirs' | 'both'
+/** Source Control: stages, unstages or discards (unstaged side; untracked deleted) chosen paths. */
+export const scmPaths = (op: 'stage' | 'unstage' | 'discard', target: GitTarget, paths: string[]) =>
+  call<void>(`scm_${op}`, none, { ...target, paths })
+/** Commits the staged side, or amends the last commit (empty message: keeps its message). */
+export const scmCommit = (target: GitTarget, message: string, amend: boolean) =>
+  call<void>('scm_commit', none, { ...target, message, amend })
+export const scmPush = (target: GitTarget, mode: PushMode) =>
+  call<void>('scm_push', none, { ...target, mode })
+/** Pull, fast-forward, fetch or sync (fetch, pull, push). */
+export const scmRemote = (target: GitTarget, op: Remote) =>
+  call<void>('scm_remote', none, { ...target, op })
+/** The branch's PR through gh; null when none, or gh is missing or signed out. */
+export const scmPrInfo = (target: GitTarget) =>
+  call<PrInfo | null>('scm_pr_info', s.prInfoSchema.nullable(), target)
+/** The base a new PR proposes. */
+export const scmPrBase = (target: GitTarget) => call<string>('scm_pr_base', z.string(), target)
+/** Pushes and opens a PR; its URL. */
+export const scmPrCreate = (target: GitTarget, pr: NewPr) =>
+  call<string>('scm_pr_create', z.string(), { ...target, pr })
+/** A PR title (first line) and description, from the session's CLI. */
+export const scmWritePr = (sessionId: string, base: string) =>
+  call<string>('scm_write_pr', z.string(), { sessionId, base })
 /** Merges a session's worktree branch into the project folder; true on conflicts. */
 export const gitMergeWorktree = (sessionId: string) =>
   call<boolean>('git_merge_worktree', z.boolean(), { sessionId })
 /** Pushes a session's worktree branch and opens a PR with gh; the PR's URL. */
 export const gitOpenPr = (sessionId: string) =>
   call<string>('git_open_pr', z.string(), { sessionId })
-/** Pull with a merge commit; true on conflicts. */
-export const gitPullMerge = (target: GitTarget) =>
-  call<boolean>('git_pull_merge', z.boolean(), target)
 /** Commits (abort false) or aborts the merge in progress. */
 export const gitMergeEnd = (target: GitTarget, abort: boolean) =>
   call<void>('git_merge_end', none, { ...target, abort })

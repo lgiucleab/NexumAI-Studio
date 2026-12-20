@@ -262,10 +262,8 @@ export type Actions = {
   refreshGit(target: GitTarget): Promise<void>
   /** Refreshes one project's counts, or every project's. */
   refreshCounts(projectId?: string): Promise<void>
-  /** Commits every change. False when git refused (its text is in `gitOutput`). */
-  commit(target: GitTarget, message: string): Promise<boolean>
-  pull(target: GitTarget): Promise<boolean>
-  push(target: GitTarget): Promise<boolean>
+  /** Runs a git operation, then refreshes the target; false when git refused (text in `gitOutput`). */
+  gitRun(target: GitTarget, run: () => Promise<unknown>): Promise<boolean>
   initGit(projectId: string): Promise<void>
   /** A commit message from the session's CLI; null when it failed. */
   writeMessage(sessionId: string): Promise<string | null>
@@ -366,8 +364,6 @@ export type Actions = {
   /** Pushes a session's worktree branch and opens a PR with gh; does nothing while
    * another landing action runs for the session. */
   openPr(sessionId: string): Promise<void>
-  /** Pull with a merge commit; opens Review on conflicts. */
-  pullMerge(target: GitTarget): Promise<void>
   /** Resolves conflict `index` of the reviewed file (null: the whole file). */
   resolveConflict(index: number | null, side: Side): Promise<void>
   /** Brings the reviewed file's conflicts back. */
@@ -1748,17 +1744,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       )
     },
 
-    commit(target, message) {
-      return gitAction(target, () => api.gitCommit(target, message))
-    },
-
-    pull(target) {
-      return gitAction(target, () => api.gitPull(target))
-    },
-
-    push(target) {
-      return gitAction(target, () => api.gitPush(target))
-    },
+    gitRun: gitAction,
 
     async initGit(projectId) {
       await gitAction({ projectId }, () => api.gitInit(projectId))
@@ -2187,16 +2173,6 @@ export const useApp = create<State & Actions>()((set, get) => {
           void attempt(() => api.openLink(url))
         }
       })
-    },
-
-    async pullMerge(target) {
-      let conflicts = false
-      const ok = await gitAction(target, async () => {
-        conflicts = await api.gitPullMerge(target)
-      })
-      if (ok && conflicts) {
-        await get().openReview(target)
-      }
     },
 
     async resolveConflict(index, side) {

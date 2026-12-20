@@ -167,9 +167,20 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
           behind: 0,
           hasCommits: true,
           merging: null,
-          files: [{ path: 'src/login.ts', code: 'M', staged: false, unstaged: true }]
+          files: [
+            {
+              path: 'src/login.ts',
+              code: 'M',
+              staged: false,
+              unstaged: true,
+              work: 'M',
+              linesWork: { added: 2, removed: 1 }
+            }
+          ]
         }
       : null,
+  scm_pr_info: () => null,
+  scm_pr_base: () => 'main',
   review_diff: (args) => ({
     path: args.path,
     binary: false,

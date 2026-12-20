@@ -1,25 +1,29 @@
 /**
- * The Changes tab of the right panel, for the focused session's folder (its
- * worktree, else the project) or the active project: branch, commit box with
- * "Write with <CLI>", changed files, ahead/behind with Pull and Push, git's
- * last error, and the worktree card. A non-repository gets the init offer.
+ * The Changes tab of the right panel: Orca's Source Control for the focused
+ * session's folder (its worktree, else the project) or the active project.
+ * Branch row with the PR, commit box with the adaptive button (or the Create
+ * PR composer), the failure card, Changes and Staged, and the worktree card.
+ * A non-repository gets the init offer.
  */
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
-import { BranchIcon, CheckIcon, ChevronIcon, XIcon } from '../../components/icons'
+import { XIcon } from '../../components/icons'
 import type { TFunction } from 'i18next'
 import type { ApiError, GitTarget } from '../../lib/api'
 import { findSession, panelTarget, targetKey, useApp } from '../../stores/app'
 import { TriangleAlertIcon } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '../../components/ui/alert'
-import { Button } from '../../components/ui/button'
-import { ButtonGroup } from '../../components/ui/button-group'
-import { ChangedFiles } from './ChangedFiles'
+import { decide, menuItems, type ScmInput } from '../scm/decision'
+import { useScm } from '../scm/useScm'
+import { CommitBox } from '../scm/CommitBox'
+import { ScmFiles } from '../scm/ScmFiles'
+import { BranchRow, FailureCard, PrComposer } from '../scm/ScmParts'
+import { ConfirmDialog } from '../scm/ConfirmDialog'
 import { WorktreeCard } from './WorktreeCard'
 import { DelayedLoadingStatus } from '../../components/ui/DelayedLoadingStatus'
 
-/** Small bordered button used for Write and Abort. */
+/** Small bordered button used for Init and Abort. */
 const BUTTON =
   'rounded-[7px] border border-input bg-default px-2.5 py-1 text-[13px] text-foreground disabled:opacity-40'
 
@@ -42,47 +46,22 @@ function Changes({ target }: { target: GitTarget }) {
   const sessionId = 'sessionId' in target ? target.sessionId : null
   const session = useApp((s) => (sessionId ? findSession(s, sessionId) : undefined))
   const projectId = session?.projectId ?? ('projectId' in target ? target.projectId : null)
-  const {
-    refreshGit,
-    commit,
-    pull,
-    push,
-    initGit,
-    writeMessage,
-    openReview,
-    openPreview,
-    pullMerge,
-    endMerge
-  } = useApp(
+  const { refreshGit, initGit, openReview, openPreview, endMerge } = useApp(
     useShallow((s) => ({
       refreshGit: s.refreshGit,
-      commit: s.commit,
-      pull: s.pull,
-      push: s.push,
       initGit: s.initGit,
-      writeMessage: s.writeMessage,
       openReview: s.openReview,
       openPreview: s.openPreview,
-      pullMerge: s.pullMerge,
       endMerge: s.endMerge
     }))
   )
   const [message, setMessage] = useState('')
-  const [pending, setPending] = useState<string | null>(null)
+  const repo = st === undefined || st === 'loading' ? null : st
+  const scm = useScm(target, repo, message, () => setMessage(''))
   // The scroller as state: the windowed file list needs it once it is attached.
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
 
   useEffect(() => void refreshGit(target), [key]) // oxlint-disable-line react-hooks/exhaustive-deps
-
-  /** Runs one action at a time, so double clicks don't commit twice. */
-  async function run(name: string, action: () => Promise<unknown>) {
-    setPending(name)
-    try {
-      await action()
-    } finally {
-      setPending(null)
-    }
-  }
 
   if ((st === undefined || st === 'loading') && error) {
     return <GitError text={errorText(error, t)} target={target} />
@@ -97,8 +76,8 @@ function Changes({ target }: { target: GitTarget }) {
         {projectId && (
           <button
             type="button"
-            disabled={pending !== null}
-            onClick={() => void run('init', () => initGit(projectId))}
+            disabled={scm.busy !== null}
+            onClick={() => void scm.run('files', () => initGit(projectId))}
             className={`${BUTTON} self-start`}
           >
             {t('changes.init')}
@@ -108,25 +87,42 @@ function Changes({ target }: { target: GitTarget }) {
     )
   }
 
-  const canCommit = message.trim() !== '' && st.files.length > 0 && pending === null
   const conflicts = st.files.filter((f) => f.code === 'U').length
-  const sync = !st.upstream
-    ? t('changes.noUpstream')
-    : st.ahead === 0 && st.behind === 0
-      ? t('changes.upToDate')
-      : [
-          st.ahead > 0 && t('changes.toPush', { count: st.ahead }),
-          st.behind > 0 && t('changes.toPull', { count: st.behind })
-        ]
-          .filter(Boolean)
-          .join(' · ')
+  const input: ScmInput = {
+    staged: st.files.filter((f) => f.index).length,
+    stageable: st.files.some((f) => f.work),
+    conflicts: conflicts > 0,
+    message: message.trim() !== '',
+    busy: scm.busy === 'files' ? null : scm.busy,
+    branch: st.branch,
+    upstream: st.upstream,
+    ahead: st.ahead,
+    behind: st.behind,
+    patchEquivalent: st.behindPatchEquivalent ?? false,
+    pr: scm.pr,
+    prLoading: scm.prLoading,
+    base: scm.base,
+    headPushed: st.headPushed ?? false,
+    hasCommits: st.hasCommits
+  }
+  const decided = decide(input)
+  // Staging or discarding files holds the button too, with its usual label.
+  const primary =
+    scm.busy === 'files' ? { ...decided, disabled: true, reason: 'inProgress' as const } : decided
+  const dismiss = () =>
+    useApp.setState((s) => {
+      const rest = { ...s.gitOutput }
+      delete rest[key]
+      return { gitOutput: rest }
+    })
 
   return (
     <div ref={setScroller} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <div className="flex items-center gap-1.5 px-3.5 py-1 font-mono text-[13px] text-muted-foreground">
-        <BranchIcon />
-        <span className="truncate">{st.branch ?? t('changes.detached')}</span>
-      </div>
+      <BranchRow
+        st={st}
+        pr={scm.pr}
+        onCreate={st.upstream && !scm.prLoading ? () => scm.setComposer(true) : undefined}
+      />
       {st.merging && (
         <Alert variant="warning" className="mx-3 my-1.5 w-auto gap-y-2 text-[13px]">
           <TriangleAlertIcon aria-hidden />
@@ -153,8 +149,8 @@ function Changes({ target }: { target: GitTarget }) {
             )}
             <button
               type="button"
-              disabled={pending !== null}
-              onClick={() => void run('abort', () => endMerge(target, true))}
+              disabled={scm.busy !== null}
+              onClick={() => void scm.run('files', () => endMerge(target, true))}
               className={BUTTON}
             >
               {t('changes.abortMerge')}
@@ -162,112 +158,39 @@ function Changes({ target }: { target: GitTarget }) {
           </div>
         </Alert>
       )}
-      <textarea
-        aria-label={t('changes.message')}
-        placeholder={t('changes.message')}
-        value={message}
-        onChange={(e) => setMessage(e.target.value)}
-        rows={3}
-        className="mx-3 my-1.5 resize-none rounded-lg border border-input bg-transparent px-2.5 py-2 text-[13.5px] text-foreground outline-none placeholder:text-faint focus:border-attention"
-      />
-      <div className="mx-3 my-1.5 flex gap-1.5">
-        <button
-          type="button"
-          disabled={!canCommit}
-          onClick={() =>
-            void run('commit', async () => {
-              if (await commit(target, message)) {
-                setMessage('')
-              }
-            })
-          }
-          className="flex flex-1 items-center justify-center gap-1.5 rounded-[7px] bg-primary px-2.5 py-1 text-[13px] font-semibold text-primary-foreground disabled:opacity-40"
-        >
-          <CheckIcon />
-          {/* Kept (staged) changes are all a commit takes once there are any. */}
-          {t(st.files.some((f) => f.staged) ? 'changes.commitKept' : 'changes.commit')}
-        </button>
-        {session && (
-          <button
-            type="button"
-            disabled={pending !== null || session.status === 'running' || st.files.length === 0}
-            onClick={() =>
-              void run('write', async () => {
-                const text = await writeMessage(session.id)
-                if (text) {
-                  setMessage(text)
-                }
-              })
-            }
-            className={BUTTON}
-          >
-            {pending === 'write'
-              ? t('changes.writing')
-              : `✦ ${t('changes.write', { name: t(`clients.${session.client}`) })}`}
-          </button>
-        )}
-      </div>
-      <div className="flex items-center gap-1 px-3.5 pt-2 pb-1 text-[13px] text-muted-foreground">
-        <ChevronIcon className="rotate-90" />
-        {t('changes.changeCount', { count: st.files.length })}
-        {st.files.length > 0 && (
-          <button
-            type="button"
-            onClick={() => void openReview(target)}
-            className={`${BUTTON} ml-auto py-0.5`}
-          >
-            {t('review.open')}
-          </button>
-        )}
-      </div>
+      {scm.composer ? (
+        <PrComposer target={target} st={st} session={session} scm={scm} />
+      ) : (
+        <CommitBox
+          message={message}
+          setMessage={setMessage}
+          session={session}
+          staged={input.staged}
+          upstream={st.upstream}
+          primary={primary}
+          items={menuItems(input, primary)}
+          busy={scm.busy !== null}
+          act={scm.act}
+        />
+      )}
+      {error && <FailureCard op={scm.lastOp} text={errorText(error, t)} onDismiss={dismiss} />}
       {st.files.length > 0 ? (
-        <ChangedFiles
+        <ScmFiles
           files={st.files}
           scrollElement={scroller}
-          onOpen={(path) =>
+          busy={scm.busy !== null}
+          onOpen={(f) =>
             // A conflicted file opens the Review screen's conflict view; the rest preview here.
-            st.files.some((f) => f.path === path && f.code === 'U')
-              ? void openReview(target, path)
-              : openPreview(target, path)
+            f.code === 'U' ? void openReview(target, f.path) : openPreview(target, f.path)
           }
+          onPaths={scm.paths}
+          ask={scm.setConfirm}
+          onReview={() => void openReview(target)}
         />
       ) : (
         <p className="px-3.5 py-1 text-[13px] text-faint">{t('changes.noChanges')}</p>
       )}
-      <div className="mx-3 mt-3 flex items-center gap-1.5 text-[13px] text-muted-foreground">
-        <span className="mr-auto">{sync}</span>
-        {/* Pull and Push (and Merge when both sides moved on) are one button group. */}
-        <ButtonGroup>
-          {/* Both sides moved on: a fast-forward pull can't work, a merge can. */}
-          {st.ahead > 0 && st.behind > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={pending !== null}
-              onClick={() => void run('pullMerge', () => pullMerge(target))}
-            >
-              {t('changes.pullMerge')}
-            </Button>
-          )}
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={pending !== null}
-            onClick={() => void run('pull', () => pull(target))}
-          >
-            {t('changes.pull')}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={pending !== null}
-            onClick={() => void run('push', () => push(target))}
-          >
-            {t('changes.push')}
-          </Button>
-        </ButtonGroup>
-      </div>
-      {error && <GitError text={errorText(error, t)} target={target} />}
+      <ConfirmDialog confirm={scm.confirm} onClose={() => scm.setConfirm(null)} />
       {sessionId && <WorktreeCard sessionId={sessionId} />}
     </div>
   )

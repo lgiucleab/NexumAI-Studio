@@ -38,9 +38,7 @@ const NAMES = [
   'layoutsSave',
   'gitStatus',
   'gitCounts',
-  'gitCommit',
-  'gitPull',
-  'gitPush',
+  'scmCommit',
   'gitInit',
   'gitWriteMessage',
   'sessionsDeleteWorktree',
@@ -68,7 +66,6 @@ const NAMES = [
   'gitMergeWorktree',
   'gitOpenPr',
   'gitWorktreeCounts',
-  'gitPullMerge',
   'gitMergeEnd',
   'conflictFile',
   'conflictResolve',
@@ -589,10 +586,15 @@ test('draft sends its explicit worktree choice over the default', async () => {
 })
 
 test("commit failure keeps git's text for the panel and refreshes nothing else", async () => {
+  const api = await import('../lib/api')
   await useApp.getState().load()
-  impl.gitCommit = () => Promise.reject({ code: 'git.failed', message: 'hook rejected' })
+  impl.scmCommit = () => Promise.reject({ code: 'git.failed', message: 'hook rejected' })
   delete calls.gitStatus
-  expect(await useApp.getState().commit({ sessionId: 's1' }, 'feat: x')).toBe(false)
+  expect(
+    await useApp
+      .getState()
+      .gitRun({ sessionId: 's1' }, () => api.scmCommit({ sessionId: 's1' }, 'feat: x', false))
+  ).toBe(false)
   expect(useApp.getState().gitOutput['s:s1']).toEqual({
     code: 'git.failed',
     message: 'hook rejected'
@@ -600,8 +602,12 @@ test("commit failure keeps git's text for the panel and refreshes nothing else",
   expect(errorToasts()).toEqual([])
   expect(calls.gitStatus).toBeUndefined()
   // A later success clears it and refreshes.
-  impl.gitCommit = () => undefined
-  expect(await useApp.getState().commit({ sessionId: 's1' }, 'feat: x')).toBe(true)
+  impl.scmCommit = () => undefined
+  expect(
+    await useApp
+      .getState()
+      .gitRun({ sessionId: 's1' }, () => api.scmCommit({ sessionId: 's1' }, 'feat: x', false))
+  ).toBe(true)
   expect(useApp.getState().gitOutput['s:s1']).toBeUndefined()
   expect(calls.gitStatus).toEqual([[{ sessionId: 's1' }]])
 })
