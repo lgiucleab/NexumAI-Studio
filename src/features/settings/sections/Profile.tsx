@@ -94,7 +94,7 @@ export function ProfileSection() {
             <div className="text-[12.5px] text-faint">{t('settings.profile.fromSignIn')}</div>
           )}
         </div>
-        <div className="flex gap-1.5">
+        <div data-setting="photo" className="flex gap-1.5">
           <Button type="button" size="sm" disabled={busy} onClick={() => picker.current?.click()}>
             {t('settings.profile.choosePhoto')}
           </Button>
@@ -168,7 +168,10 @@ function NameFields({ profile }: { profile: Profile }) {
   const input = 'w-[260px] max-w-full'
   return (
     <>
-      <SettingRow title={<label htmlFor="full-name">{t('settings.profile.fullName')}</label>}>
+      <SettingRow
+        id="fullName"
+        title={<label htmlFor="full-name">{t('settings.profile.fullName')}</label>}
+      >
         <Input
           id="full-name"
           className={input}
@@ -179,6 +182,7 @@ function NameFields({ profile }: { profile: Profile }) {
         />
       </SettingRow>
       <SettingRow
+        id="alias"
         title={<label htmlFor="alias">{t('settings.profile.alias')}</label>}
         description={<span id="alias-hint">{t('settings.profile.aliasHint')}</span>}
       >

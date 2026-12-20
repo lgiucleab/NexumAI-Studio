@@ -1,8 +1,10 @@
 /**
  * The Settings window: a large dialog over the app with a search box and the
  * section list on the left (grouped, on a darker strip, as in Claude's
- * settings) and the chosen section on the right, shown at once. ✕ or Esc
- * closes it. At phone width it fills the screen and the list is its own
+ * settings) and the chosen section on the right, shown at once. Typing in the
+ * box replaces the list with matching settings from every section (Orca's
+ * search); opening one shows its section and tints its row. Esc clears the
+ * search first, then closes. At phone width it fills the screen and the list is its own
  * view: picking a section shows it alone, with a back button to the list.
  */
 import {
@@ -14,7 +16,6 @@ import {
   RefreshCwIcon,
   GlobeIcon,
   MessageSquareIcon,
-  SearchIcon,
   ShieldIcon,
   ServerIcon,
   SunIcon,
@@ -22,7 +23,14 @@ import {
   UsersIcon,
   type LucideIcon
 } from 'lucide-react'
-import { Suspense, useState, type ComponentType } from 'react'
+import {
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type KeyboardEvent
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useBreakpoint } from '../../lib/breakpoint'
@@ -42,6 +50,10 @@ import { SshSection } from './sections/Ssh'
 import { SyncSection } from './sections/Sync'
 import { UpdatesSection } from './sections/Updates'
 import { GettingStartedFooter, GettingStartedSection } from '../onboarding/GettingStarted'
+import type { SearchableSection } from './search/entries'
+import { settingsResults, type SettingsResult } from './search/results'
+import { SearchBox, SearchResults } from './SettingsSearch'
+import { useTargetHighlight } from './highlight'
 
 /** Each section's nav icon and body. */
 const SECTION: Record<SectionId, { icon: LucideIcon; body: ComponentType }> = {
@@ -73,21 +85,59 @@ export function SettingsWindow() {
   const [picked, setPicked] = useState(false)
   const listOnly = phone && !picked
   const bodyOnly = phone && picked
-  const q = query.trim().toLowerCase()
   const chromium = useHasChromium()
-  const groups = SECTION_GROUPS.map((g) =>
-    g.filter(
-      (id) =>
-        // Browser holds only the engine switch: no section without a second engine.
-        (id !== 'browser' || chromium) && t(`settings.sections.${id}`).toLowerCase().includes(q)
-    )
-  ).filter((g) => g.length > 0)
+  // Browser holds only the engine switch: no section without a second engine.
+  const groups = SECTION_GROUPS.map((g) => g.filter((id) => id !== 'browser' || chromium))
+  const searching = query.trim() !== ''
+  const { shown, hidden } = searching
+    ? settingsResults(query, t, groups.flat() as SearchableSection[])
+    : { shown: [], hidden: 0 }
+  const [selected, setSelected] = useState(0)
+  // A new query starts again at the best result.
+  useEffect(() => setSelected(0), [query])
+  const input = useRef<HTMLInputElement>(null)
+  const highlight = useTargetHighlight()
   const Body = SECTION[section].body
+
+  /** Shows a result's section; a row result is scrolled to and tinted. */
+  const openResult = (r: SettingsResult) => {
+    show(r.section)
+    setPicked(true)
+    highlight(r.id)
+  }
+  /** ↑ ↓ through results, Enter opens the selected one. */
+  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (!searching || shown.length === 0) {
+      return
+    }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      const step = e.key === 'ArrowDown' ? 1 : -1
+      setSelected((i) => (i + step + shown.length) % shown.length)
+    } else if (e.key === 'Enter') {
+      e.preventDefault()
+      openResult(shown[Math.min(selected, shown.length - 1)])
+    }
+  }
   return (
     <Dialog open={open} onOpenChange={(o) => !o && close()}>
       <DialogContent
         aria-describedby={undefined}
         size="flush"
+        // "⌘, then type": the box has the cursor when Settings opens.
+        onOpenAutoFocus={(e) => {
+          if (input.current) {
+            e.preventDefault()
+            input.current.focus()
+          }
+        }}
+        // The first Esc clears the search; the next one closes.
+        onEscapeKeyDown={(e) => {
+          if (query) {
+            e.preventDefault()
+            setQuery('')
+          }
+        }}
         className={cn(
           // The panel on Orca's card colour (--panel), the section list on the main background.
           'settings-panel w-[1040px] max-w-[94vw] bg-panel',
@@ -106,58 +156,71 @@ export function SettingsWindow() {
                 listOnly && 'w-full border-r-0'
               )}
             >
-              <label className="mb-1.5 flex items-center gap-2 rounded-md bg-surface-secondary px-2.5 py-1.5 text-faint">
-                <SearchIcon aria-hidden size={14} />
-                <input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={t('settings.search')}
-                  aria-label={t('settings.search')}
-                  className="min-w-0 flex-1 bg-transparent text-[14px] text-foreground outline-none placeholder:text-faint"
+              <SearchBox
+                inputRef={input}
+                query={query}
+                onQuery={setQuery}
+                activeId={searching && shown.length ? `settings-result-${selected}` : undefined}
+                onKeyDown={onKeyDown}
+              />
+              {searching && (
+                <SearchResults
+                  query={query}
+                  results={shown}
+                  hidden={hidden}
+                  selected={selected}
+                  sectionName={(r) => t(`settings.sections.${r.section}`)}
+                  icon={(r) => {
+                    const Icon = SECTION[r.section].icon
+                    return <Icon aria-hidden size={15} />
+                  }}
+                  onOpen={openResult}
+                  onClear={() => {
+                    setQuery('')
+                    input.current?.focus()
+                  }}
                 />
-              </label>
-              {groups.map((group, i) => (
-                <div
-                  key={group[0]}
-                  className={cn(
-                    'flex flex-col gap-0.5',
-                    i > 0 && 'mt-1 border-t border-border pt-1.5'
-                  )}
-                >
-                  {group.map((id) => {
-                    const Icon = SECTION[id].icon
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        aria-current={id === section ? 'page' : undefined}
-                        onClick={() => {
-                          show(id)
-                          setPicked(true)
-                        }}
-                        className={cn(
-                          'flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-left text-[14px] text-foreground hover:bg-default/60',
-                          id === section && !listOnly && 'bg-default text-foreground',
-                          listOnly && 'py-2.5 text-[15px]'
-                        )}
-                      >
-                        <Icon
-                          aria-hidden
-                          size={16}
-                          className={cn(
-                            'flex-none',
-                            id === section ? 'text-primary' : 'text-muted-foreground'
-                          )}
-                        />
-                        {t(`settings.sections.${id}`)}
-                      </button>
-                    )
-                  })}
-                </div>
-              ))}
-              {groups.length === 0 && (
-                <p className="px-2.5 py-2 text-[13.5px] text-faint">{t('settings.noMatch')}</p>
               )}
+              {!searching &&
+                groups.map((group, i) => (
+                  <div
+                    key={group[0]}
+                    className={cn(
+                      'flex flex-col gap-0.5',
+                      i > 0 && 'mt-1 border-t border-border pt-1.5'
+                    )}
+                  >
+                    {group.map((id) => {
+                      const Icon = SECTION[id].icon
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          aria-current={id === section ? 'page' : undefined}
+                          onClick={() => {
+                            show(id)
+                            setPicked(true)
+                          }}
+                          className={cn(
+                            'flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-left text-[14px] text-foreground hover:bg-default/60',
+                            id === section && !listOnly && 'bg-default text-foreground',
+                            listOnly && 'py-2.5 text-[15px]'
+                          )}
+                        >
+                          <Icon
+                            aria-hidden
+                            size={16}
+                            className={cn(
+                              'flex-none',
+                              id === section ? 'text-primary' : 'text-muted-foreground'
+                            )}
+                          />
+                          {t(`settings.sections.${id}`)}
+                        </button>
+                      )
+                    })}
+                  </div>
+                ))}
               {/* Orca keeps the checklist's row at the foot of the section list. */}
               <div className="mt-auto border-t border-border pt-1.5">
                 <GettingStartedFooter

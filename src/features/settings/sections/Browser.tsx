@@ -16,6 +16,7 @@ export function BrowserSection() {
       <p className="text-[13px] text-muted-foreground">{t('settings.browser.body')}</p>
       <div className={ROWS}>
         <SettingRow
+          id="engine"
           title={t('settings.browser.engine')}
           description={
             <>

@@ -256,8 +256,7 @@
       "version": "NexumAI Studio {{version}}",
       "geist": "Geist: SIL Open Font License 1.1, Copyright 2024 The Geist Project Authors, para la fuente de la interfaz."
     },
-    "search": "Buscar",
-    "noMatch": "Ninguna sección coincide.",
+    "search": "Buscar ajustes",
     "languageSystem": "Sistema",
     "machineTranslated": "Traducción automática: algunos textos pueden ser inexactos.",
     "ssh": {
@@ -339,7 +338,11 @@
     "pet": {
       "title": "Mascota",
       "description": "Un pequeño logo de Nexum flota sobre la app y muestra lo que hacen tus agentes. Arrástralo a donde quieras."
-    }
+    },
+    "results": "Resultados de la búsqueda de ajustes",
+    "noResults": "Ningún ajuste coincide con «{{query}}»",
+    "clearSearch": "Borrar búsqueda",
+    "moreResults": "{{n}} más · sigue escribiendo para acotar"
   },
   "layout": {
     "panes_one": "1 panel",

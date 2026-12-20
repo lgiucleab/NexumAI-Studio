@@ -54,6 +54,7 @@ export function PrivacySection() {
       <p className="text-[13px] text-muted-foreground">{t('settings.privacy.body')}</p>
       <div className={ROWS}>
         <SettingRow
+          id="share"
           title={t('settings.privacy.share')}
           description={
             <>
@@ -82,6 +83,7 @@ export function PrivacySection() {
           </div>
         </div>
         <SettingRow
+          id="installId"
           title={t('settings.privacy.id')}
           description={<span className="font-mono text-[12.5px]">{status?.installId}</span>}
         >

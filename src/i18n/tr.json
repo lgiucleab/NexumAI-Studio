@@ -256,8 +256,7 @@
       "version": "NexumAI Studio {{version}}",
       "geist": "Geist: SIL Open Font License 1.1, Copyright 2024 The Geist Project Authors, arayüz yazı tipi için."
     },
-    "search": "Ara",
-    "noMatch": "Eşleşen bölüm yok.",
+    "search": "Ayarlarda ara",
     "languageSystem": "Sistem",
     "machineTranslated": "Makine çevirisi: bazı metinler hatalı olabilir.",
     "ssh": {
@@ -339,7 +338,11 @@
     "pet": {
       "title": "Evcil hayvan",
       "description": "Küçük bir Nexum logosu uygulamanın üzerinde durur ve ajanlarınızın ne yaptığını gösterir. İstediğiniz yere sürükleyin."
-    }
+    },
+    "results": "Ayar arama sonuçları",
+    "noResults": "“{{query}}” ile eşleşen ayar yok",
+    "clearSearch": "Aramayı temizle",
+    "moreResults": "{{n}} tane daha · daraltmak için yazmaya devam edin"
   },
   "layout": {
     "panes_one": "1 bölme",

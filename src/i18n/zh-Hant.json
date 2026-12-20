@@ -256,8 +256,7 @@
       "version": "NexumAI Studio {{version}}",
       "geist": "Geist：SIL Open Font License 1.1，Copyright 2024 The Geist Project Authors，用於介面字型。"
     },
-    "search": "搜尋",
-    "noMatch": "沒有符合的區段。",
+    "search": "搜尋設定",
     "languageSystem": "系統",
     "machineTranslated": "機器翻譯：部分文字可能不準確。",
     "ssh": {
@@ -339,7 +338,11 @@
     "pet": {
       "title": "寵物",
       "description": "一個小小的 Nexum 標誌浮在應用程式上方，顯示代理在做什麼。可以拖到任何位置。"
-    }
+    },
+    "results": "設定搜尋結果",
+    "noResults": "沒有符合「{{query}}」的設定",
+    "clearSearch": "清除搜尋",
+    "moreResults": "還有 {{n}} 項 · 繼續輸入以縮小範圍"
   },
   "layout": {
     "panes_one": "1 個窗格",

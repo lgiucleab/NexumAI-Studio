@@ -12,7 +12,11 @@ export function SshSection() {
     <div className="flex flex-col gap-2">
       <p className="text-[13px] text-muted-foreground">{t('settings.ssh.body')}</p>
       <div className={ROWS}>
-        <SettingRow title={t('settings.ssh.system')} description={t('settings.ssh.systemBody')}>
+        <SettingRow
+          id="systemSsh"
+          title={t('settings.ssh.system')}
+          description={t('settings.ssh.systemBody')}
+        >
           <Switch
             checked={on}
             onCheckedChange={setSystemSsh}

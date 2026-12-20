@@ -139,3 +139,26 @@ test('a failed send tells the user why', async ({ page }) => {
   await toast.getByRole('button', { name: en.ui.toast.close }).click()
   await expect(toast).toBeHidden()
 })
+
+test('Settings search: type, pick a result, land on the tinted row (spec 3.13)', async ({
+  page
+}) => {
+  await boot(page)
+  await page.getByRole('button', { name: en.profileMenu.open }).click()
+  await page.getByRole('menuitem', { name: en.settings.title }).click()
+  const box = page.getByRole('combobox', { name: en.settings.search })
+  await expect(box).toBeFocused()
+  await page.keyboard.type('font')
+  const first = page.getByRole('option').first()
+  await expect(first).toContainText(en.settings.chat.fontFamily)
+  await page.keyboard.press('Enter')
+  await expect(
+    page
+      .getByRole('dialog', { name: en.settings.title })
+      .getByRole('heading', { name: en.settings.sections.chat, exact: true })
+  ).toBeVisible()
+  await expect(page.locator('[data-setting="fontFamily"]')).toHaveClass(/settings-target-highlight/)
+  await page.keyboard.press('Escape')
+  await expect(box).toHaveValue('')
+  await expect(page.getByRole('dialog', { name: en.settings.title })).toBeVisible()
+})

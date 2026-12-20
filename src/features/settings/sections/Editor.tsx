@@ -17,7 +17,11 @@ export function EditorSection() {
   const { editors, current, loaded } = useEditor()
   return (
     <div className={ROWS}>
-      <SettingRow title={t('settings.sections.editor')} description={t('settings.editor.body')}>
+      <SettingRow
+        id="editor"
+        title={t('settings.sections.editor')}
+        description={t('settings.editor.body')}
+      >
         {current ? (
           <Select value={current.id} onValueChange={setEditorPref}>
             <SelectTrigger size="sm" aria-label={t('settings.sections.editor')}>

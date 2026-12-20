@@ -49,7 +49,9 @@ export function AboutSection() {
           </Button>
         ))}
       </div>
-      <h3 className="mt-2 text-[14px] font-medium">{t('settings.about.credits')}</h3>
+      <h3 data-setting="credits" className="mt-2 text-[14px] font-medium">
+        {t('settings.about.credits')}
+      </h3>
       <ul className="flex flex-col gap-1 text-muted-foreground">
         {CREDITS.map((c) => (
           <li key={c}>{t(`settings.about.${c}`)}</li>

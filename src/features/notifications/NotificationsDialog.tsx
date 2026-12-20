@@ -10,9 +10,12 @@ import { cn } from '../../lib/cn'
 import { KINDS, loadPrefs, savePrefs, type Prefs } from './notify'
 
 /** One row: its label, hint and switch. */
-function Row(p: { name: string; hint: string; on: boolean; onToggle: () => void }) {
+function Row(p: { id: string; name: string; hint: string; on: boolean; onToggle: () => void }) {
   return (
-    <div className="flex items-center gap-3 border-b border-border py-2 last:border-b-0">
+    <div
+      data-setting={p.id}
+      className="flex items-center gap-3 border-b border-border py-2 last:border-b-0"
+    >
       <div className="flex-1">
         <div className="text-[14px] font-medium">{p.name}</div>
         <div className="text-[12.5px] text-faint">{p.hint}</div>
@@ -80,6 +83,7 @@ export function NotificationsPanel() {
       {[...KINDS, 'onlyUnfocused' as const].map((k) => (
         <Row
           key={k}
+          id={k}
           name={t(`notify.${k}`)}
           hint={t(`notify.${k}Hint`)}
           on={prefs[k]}
@@ -87,6 +91,7 @@ export function NotificationsPanel() {
         />
       ))}
       <Row
+        id="dockBadge"
         name={t('activity.dockBadge')}
         hint={t('activity.dockBadgeDescription')}
         on={prefs.dockBadge}

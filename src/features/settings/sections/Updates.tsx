@@ -9,7 +9,11 @@ export function UpdatesSection() {
   const { t } = useTranslation()
   return (
     <div className={ROWS}>
-      <SettingRow title={t('updates.menu')} description={t('settings.updates.body')}>
+      <SettingRow
+        id="checkUpdates"
+        title={t('updates.menu')}
+        description={t('settings.updates.body')}
+      >
         <Button
           type="button"
           size="sm"

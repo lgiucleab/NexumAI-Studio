@@ -256,8 +256,7 @@
       "version": "NexumAI Studio {{version}}",
       "geist": "Geist: SIL Open Font License 1.1, Copyright 2024 The Geist Project Authors, 인터페이스 글꼴."
     },
-    "search": "검색",
-    "noMatch": "일치하는 섹션이 없습니다.",
+    "search": "설정 검색",
     "languageSystem": "시스템",
     "machineTranslated": "기계 번역: 일부 텍스트가 부정확할 수 있습니다.",
     "ssh": {
@@ -339,7 +338,11 @@
     "pet": {
       "title": "펫",
       "description": "작은 Nexum 마크가 앱 위에 떠서 에이전트가 하는 일을 보여 줍니다. 원하는 곳으로 끌어다 놓으세요."
-    }
+    },
+    "results": "설정 검색 결과",
+    "noResults": "“{{query}}”와 일치하는 설정이 없습니다",
+    "clearSearch": "검색 지우기",
+    "moreResults": "{{n}}개 더 · 계속 입력해 범위를 좁히세요"
   },
   "layout": {
     "panes_one": "창 1개",

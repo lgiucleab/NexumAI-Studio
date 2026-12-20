@@ -10,15 +10,19 @@ import { cn } from '../../lib/cn'
 /** Class for a list of rows: no frame, a line between rows. */
 export const ROWS = 'flex flex-col divide-y divide-border'
 
-/** One setting: title and optional description, then its control. */
+/** One setting: title and optional description, then its control. `id` is what search opens. */
 export function SettingRow(p: {
   title: ReactNode
   description?: ReactNode
   children?: ReactNode
   className?: string
+  id?: string
 }) {
   return (
-    <div className={cn('flex flex-wrap items-center gap-x-6 gap-y-2 py-3.5', p.className)}>
+    <div
+      data-setting={p.id}
+      className={cn('flex flex-wrap items-center gap-x-6 gap-y-2 py-3.5', p.className)}
+    >
       <div className="min-w-0 flex-1">
         <div className="text-sm/[1.4] text-foreground">{p.title}</div>
         {p.description && (

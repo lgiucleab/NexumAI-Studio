@@ -256,8 +256,7 @@
       "version": "NexumAI Studio {{version}}",
       "geist": "Geist: SIL Open Font License 1.1, Copyright 2024 The Geist Project Authors, шрифт интерфейса."
     },
-    "search": "Поиск",
-    "noMatch": "Нет подходящих разделов.",
+    "search": "Поиск настроек",
     "languageSystem": "Системный",
     "machineTranslated": "Машинный перевод: часть текста может быть неточной.",
     "ssh": {
@@ -339,7 +338,11 @@
     "pet": {
       "title": "Питомец",
       "description": "Небольшой значок Nexum парит над приложением и показывает, чем заняты агенты. Перетащите его куда угодно."
-    }
+    },
+    "results": "Результаты поиска настроек",
+    "noResults": "Нет настроек, подходящих под «{{query}}»",
+    "clearSearch": "Очистить поиск",
+    "moreResults": "Ещё {{n}} · продолжайте вводить, чтобы сузить"
   },
   "layout": {
     "panes_one": "{{count}} панель",

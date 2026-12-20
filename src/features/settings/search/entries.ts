@@ -1,0 +1,133 @@
+/**
+ * What settings search finds: each section's settings, by i18n key. An
+ * entry's `id` is the `data-setting` of the row it opens (a test checks every
+ * one is rendered). Keywords are extra English words, matched in every
+ * language as in Orca; they are search terms, never shown.
+ */
+import type { SectionId } from '../../../stores/settings'
+
+/** One searchable setting: its row id, title and description keys, and extra words. */
+export type SettingEntry = { id: string; title: string; description?: string; keywords?: string[] }
+
+/** Settings sections that hold searchable rows. */
+export type SearchableSection = Exclude<SectionId, 'start'>
+
+/** Extra words for a whole section. */
+export const SECTION_KEYWORDS: Partial<Record<SearchableSection, string[]>> = {
+  accounts: ['sign in', 'login', 'claude', 'codex', 'gemini', 'opencode', 'cli'],
+  sync: ['devices', 'encryption', 'recovery key', 'backup'],
+  about: ['version', 'licenses'],
+  privacy: ['telemetry', 'analytics'],
+  updates: ['version', 'upgrade']
+}
+
+/** Each section's searchable rows, in the order they show. */
+export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>> = {
+  profile: [
+    { id: 'fullName', title: 'settings.profile.fullName', keywords: ['name'] },
+    {
+      id: 'alias',
+      title: 'settings.profile.alias',
+      description: 'settings.profile.aliasHint',
+      keywords: ['nickname']
+    },
+    { id: 'photo', title: 'settings.profile.choosePhoto', keywords: ['avatar', 'picture'] },
+    {
+      id: 'deleteAccount',
+      title: 'settings.deleteAccount.button',
+      description: 'settings.deleteAccount.body'
+    }
+  ],
+  accounts: [
+    { id: 'addAccount', title: 'accounts.add', description: 'settings.accounts.addBody' },
+    { id: 'sharedConfig', title: 'shared.title' }
+  ],
+  appearance: [
+    { id: 'theme', title: 'settings.theme', keywords: ['dark mode', 'light mode', 'colors'] },
+    { id: 'language', title: 'settings.language', keywords: ['locale', 'translation'] },
+    { id: 'zoom', title: 'settings.uiZoom.title', keywords: ['scale', 'size'] },
+    { id: 'pet', title: 'settings.pet.title', description: 'settings.pet.description' }
+  ],
+  chat: [
+    {
+      id: 'matchTerminal',
+      title: 'settings.chat.matchTerminal',
+      description: 'settings.chat.matchTerminalDescription'
+    },
+    {
+      id: 'contrast',
+      title: 'settings.chat.contrast',
+      description: 'settings.chat.contrastDescription'
+    },
+    { id: 'textSize', title: 'settings.chat.textSize', keywords: ['font size'] },
+    {
+      id: 'codeTextSize',
+      title: 'settings.chat.codeTextSize',
+      description: 'settings.chat.codeTextSizeDescription'
+    },
+    {
+      id: 'lineHeight',
+      title: 'settings.chat.lineHeight',
+      description: 'settings.chat.lineHeightDescription'
+    },
+    { id: 'width', title: 'settings.chat.width', description: 'settings.chat.widthDescription' },
+    {
+      id: 'reset',
+      title: 'settings.chat.resetTitle',
+      description: 'settings.chat.resetDescription'
+    },
+    {
+      id: 'fontFamily',
+      title: 'settings.chat.fontFamily',
+      description: 'settings.chat.fontFamilyDescription',
+      keywords: ['typeface']
+    }
+  ],
+  editor: [
+    {
+      id: 'editor',
+      title: 'settings.sections.editor',
+      description: 'settings.editor.body',
+      keywords: ['vscode', 'cursor', 'zed', 'open in']
+    }
+  ],
+  ssh: [{ id: 'systemSsh', title: 'settings.ssh.system', description: 'settings.ssh.systemBody' }],
+  browser: [
+    {
+      id: 'engine',
+      title: 'settings.browser.engine',
+      description: 'settings.browser.engineBody',
+      keywords: ['chromium', 'webview']
+    }
+  ],
+  notifications: [
+    { id: 'reply', title: 'notify.reply', description: 'notify.replyHint' },
+    { id: 'permission', title: 'notify.permission', description: 'notify.permissionHint' },
+    { id: 'failure', title: 'notify.failure', description: 'notify.failureHint' },
+    { id: 'terminal', title: 'notify.terminal', description: 'notify.terminalHint' },
+    { id: 'queued', title: 'notify.queued', description: 'notify.queuedHint' },
+    { id: 'onlyUnfocused', title: 'notify.onlyUnfocused', description: 'notify.onlyUnfocusedHint' },
+    {
+      id: 'dockBadge',
+      title: 'activity.dockBadge',
+      description: 'activity.dockBadgeDescription'
+    }
+  ],
+  privacy: [
+    {
+      id: 'share',
+      title: 'settings.privacy.share',
+      description: 'settings.privacy.shareBody'
+    },
+    { id: 'installId', title: 'settings.privacy.id' }
+  ],
+  updates: [
+    {
+      id: 'checkUpdates',
+      title: 'updates.menu',
+      description: 'settings.updates.body',
+      keywords: ['auto update']
+    }
+  ],
+  about: [{ id: 'credits', title: 'settings.about.credits', keywords: ['licenses'] }]
+}

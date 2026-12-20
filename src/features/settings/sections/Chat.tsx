@@ -40,6 +40,7 @@ export function ChatSection() {
       </h3>
       <div className={ROWS}>
         <SettingRow
+          id="matchTerminal"
           title={t('settings.chat.matchTerminal')}
           description={t('settings.chat.matchTerminalDescription')}
         >
@@ -50,6 +51,7 @@ export function ChatSection() {
           />
         </SettingRow>
         <SettingRow
+          id="contrast"
           title={t('settings.chat.contrast')}
           description={matching ? held : t('settings.chat.contrastDescription')}
         >
@@ -57,6 +59,7 @@ export function ChatSection() {
         </SettingRow>
         <FontFamilyRow value={a.fontFamily} disabled={matching} />
         <SettingRow
+          id="textSize"
           title={t('settings.chat.textSize')}
           description={
             matching
@@ -73,6 +76,7 @@ export function ChatSection() {
           />
         </SettingRow>
         <SettingRow
+          id="codeTextSize"
           title={t('settings.chat.codeTextSize')}
           description={matching ? held : t('settings.chat.codeTextSizeDescription')}
         >
@@ -85,6 +89,7 @@ export function ChatSection() {
           />
         </SettingRow>
         <SettingRow
+          id="lineHeight"
           title={t('settings.chat.lineHeight')}
           description={t('settings.chat.lineHeightDescription')}
         >
@@ -97,6 +102,7 @@ export function ChatSection() {
           />
         </SettingRow>
         <SettingRow
+          id="width"
           title={t('settings.chat.width')}
           description={t('settings.chat.widthDescription')}
         >
@@ -111,6 +117,7 @@ export function ChatSection() {
           />
         </SettingRow>
         <SettingRow
+          id="reset"
           title={t('settings.chat.resetTitle')}
           description={t('settings.chat.resetDescription')}
         >
@@ -226,6 +233,7 @@ function FontFamilyRow({ value, disabled }: { value: string; disabled: boolean }
   return (
     <div className="py-3.5">
       <SettingRow
+        id="fontFamily"
         className="py-0"
         title={t('settings.chat.fontFamily')}
         description={

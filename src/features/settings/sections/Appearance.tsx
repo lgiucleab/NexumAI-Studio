@@ -55,7 +55,7 @@ export function AppearanceSection() {
   }
   return (
     <div className={ROWS}>
-      <SettingRow title={t('settings.theme')}>
+      <SettingRow id="theme" title={t('settings.theme')}>
         <Segmented
           label={t('settings.theme')}
           value={theme}
@@ -66,7 +66,7 @@ export function AppearanceSection() {
           }))}
         />
       </SettingRow>
-      <SettingRow title={t('settings.language')}>
+      <SettingRow id="language" title={t('settings.language')}>
         <div className="flex flex-col items-end gap-1.5">
           <Select value={choice} onValueChange={choose}>
             <SelectTrigger size="sm" aria-label={t('settings.language')} className="min-w-[190px]">
@@ -92,6 +92,7 @@ export function AppearanceSection() {
         </div>
       </SettingRow>
       <SettingRow
+        id="zoom"
         title={t('settings.uiZoom.title')}
         description={t('settings.uiZoom.description', {
           // "⌘ =" on a Mac, "Ctrl+=" elsewhere (modLabel already ends in + there).
@@ -101,7 +102,11 @@ export function AppearanceSection() {
       >
         <ZoomControl />
       </SettingRow>
-      <SettingRow title={t('settings.pet.title')} description={t('settings.pet.description')}>
+      <SettingRow
+        id="pet"
+        title={t('settings.pet.title')}
+        description={t('settings.pet.description')}
+      >
         <PetSwitch />
       </SettingRow>
       <BarSettings />

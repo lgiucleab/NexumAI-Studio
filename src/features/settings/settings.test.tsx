@@ -126,22 +126,101 @@ test('lists every section in groups, the active one marked', () => {
   expect(items[0].querySelector('svg')).not.toHaveClass('text-primary')
 })
 
-test('search narrows the section list', () => {
+/** Types `value` in the settings search box. */
+function search(value: string) {
+  const box = screen.getByRole('combobox', { name: en.settings.search })
+  fireEvent.change(box, { target: { value } })
+  return box
+}
+
+test('search lists matching settings from every section, with their section', () => {
   page('profile')
-  const nav = screen.getByRole('navigation', { name: en.settings.title })
-  fireEvent.change(within(nav).getByRole('textbox', { name: en.settings.search }), {
-    target: { value: 'priv' }
-  })
-  expect(
-    within(nav)
-      .getAllByRole('button')
-      .map((b) => b.textContent)
-      .filter((text) => !text?.startsWith(en.onboarding.title))
-  ).toEqual([en.settings.sections.privacy])
-  fireEvent.change(within(nav).getByRole('textbox', { name: en.settings.search }), {
-    target: { value: 'zzz' }
-  })
-  expect(within(nav).getByText(en.settings.noMatch)).toBeInTheDocument()
+  search('font')
+  const list = screen.getByRole('listbox', { name: en.settings.results })
+  const options = within(list).getAllByRole('option')
+  expect(options[0]).toHaveTextContent(en.settings.chat.fontFamily)
+  expect(options[0]).toHaveTextContent(en.settings.sections.chat)
+  expect(options[0]).toHaveAttribute('aria-selected', 'true')
+  expect(options.map((o) => o.textContent)).toContainEqual(
+    expect.stringContaining(en.settings.chat.matchTerminal)
+  )
+  // The matched letters are bold.
+  expect(options[0].querySelector('mark')).toHaveTextContent('Font')
+  // The section list is replaced while searching.
+  expect(screen.queryByRole('button', { name: en.settings.sections.about })).toBeNull()
+})
+
+test('a section name matches its section, opening it at the top', async () => {
+  page('profile')
+  search('priv')
+  const option = screen.getAllByRole('option')[0]
+  expect(option).toHaveTextContent(en.settings.sections.privacy)
+  fireEvent.click(option)
+  expect(useSettings.getState().section).toBe('privacy')
+})
+
+test('arrows move through results; Enter opens the setting and tints its row', async () => {
+  page('profile')
+  const box = search('theme')
+  fireEvent.keyDown(box, { key: 'ArrowDown' })
+  fireEvent.keyDown(box, { key: 'ArrowUp' })
+  expect(screen.getAllByRole('option')[0]).toHaveAttribute('aria-selected', 'true')
+  fireEvent.keyDown(box, { key: 'Enter' })
+  expect(useSettings.getState().section).toBe('appearance')
+  await waitFor(() =>
+    expect(document.querySelector('[data-setting="theme"]')).toHaveClass(
+      'settings-target-highlight'
+    )
+  )
+  // The search stays, so the next result is one click away.
+  expect(box).toHaveValue('theme')
+})
+
+test('no match offers to clear the search; Esc clears first, then closes', () => {
+  page('profile')
+  const box = search('kubernetes')
+  expect(screen.getByRole('status')).toHaveTextContent(
+    en.settings.noResults.replace('{{query}}', 'kubernetes')
+  )
+  // The box's ✕ has the same name; this is the one under the message.
+  fireEvent.click(
+    within(screen.getByRole('status').parentElement!).getByRole('button', {
+      name: en.settings.clearSearch
+    })
+  )
+  expect(box).toHaveValue('')
+  expect(screen.getByRole('button', { name: en.settings.sections.about })).toBeInTheDocument()
+  search('x')
+  fireEvent.keyDown(box, { key: 'Escape' })
+  expect(box).toHaveValue('')
+  expect(useSettings.getState().open).toBe(true)
+  fireEvent.keyDown(box, { key: 'Escape' })
+  expect(useSettings.getState().open).toBe(false)
+})
+
+test('Settings opens with the cursor in the search box', async () => {
+  page('profile')
+  await waitFor(() =>
+    expect(screen.getByRole('combobox', { name: en.settings.search })).toHaveFocus()
+  )
+})
+
+test('every search entry points at a row its section shows', async () => {
+  const { SETTING_ENTRIES } = await import('./search/entries')
+  // Delete account shows only when signed in to sync.
+  useSync.setState({ ...initialSync, status: synced, refresh: async () => {} })
+  for (const [section, entries] of Object.entries(SETTING_ENTRIES)) {
+    const { unmount } = page(section as SectionId)
+    for (const e of entries) {
+      await waitFor(() =>
+        expect(
+          document.querySelector(`[data-setting="${e.id}"]`),
+          `${section}/${e.id}`
+        ).not.toBeNull()
+      )
+    }
+    unmount()
+  }
 })
 
 test('closing the window clears the open flag', () => {
@@ -358,8 +437,11 @@ test('editor section lists editors and saves the choice', async () => {
   page('editor')
   // Wait for the editor list to load, so the click lands on the final select.
   await screen.findAllByText('Cursor')
-  // The nav also has an "Editor" button; the picker is the combobox.
-  await userEvent.click(screen.getByRole('combobox'))
+  // The nav also has an "Editor" button and the search box; the picker is the other combobox.
+  const picker = screen
+    .getAllByRole('combobox')
+    .find((c) => c.getAttribute('aria-label') !== en.settings.search)!
+  await userEvent.click(picker)
   await userEvent.click(await screen.findByRole('option', { name: 'Zed' }))
   expect(localStorage.getItem('nexum.editor')).toBe('zed')
 })

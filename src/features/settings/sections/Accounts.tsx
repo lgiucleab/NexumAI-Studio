@@ -146,7 +146,10 @@ export function AccountsSection() {
             ))
           ]
         })}
-        <li className="flex items-center gap-3 border-t border-border pt-2.5">
+        <li
+          data-setting="addAccount"
+          className="flex items-center gap-3 border-t border-border pt-2.5"
+        >
           <div className="min-w-0 flex-1">
             <div className="text-[14px] font-medium">{t('accounts.add')}</div>
             <div className="text-[12.5px] text-faint">{t('settings.accounts.addBody')}</div>
@@ -173,7 +176,7 @@ export function AccountsSection() {
       {signIn && <SignInDialog account={signIn} onClose={() => setSignIn(null)} />}
       {providers && <ProvidersDialog account={providers} onClose={() => setProviders(null)} />}
       <DeviceSetup />
-      <div className="flex flex-col gap-3">
+      <div data-setting="sharedConfig" className="flex flex-col gap-3">
         <h3 className="text-[14px] font-medium">{t('shared.title')}</h3>
         <p className="text-[13px] text-muted-foreground">{t('shared.body')}</p>
         <SharedConfigPanel />
