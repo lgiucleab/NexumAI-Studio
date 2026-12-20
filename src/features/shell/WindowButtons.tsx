@@ -6,11 +6,12 @@
  */
 import { cn } from '../../lib/cn'
 import { isMac } from '../../lib/platform'
+import { AppMenuButton } from '../appmenu/AppMenuButton'
 import { PanelToggle } from '../changes/RightPanel'
 import { SidebarToggle } from '../sidebar/SidebarToggle'
 
 /**
- * The two fixed buttons; `work` adds the right panel's (it belongs to the work screen), and
+ * The fixed buttons (and, off macOS, the app menu's ≡); `work` adds the right panel's (it belongs to the work screen), and
  * `sidebarToggle` is off on rail pages, which hide the sidebar.
  */
 export function WindowButtons({
@@ -22,15 +23,16 @@ export function WindowButtons({
 }) {
   return (
     <>
-      {/* On macOS it sits just right of the traffic lights. */}
-      {sidebarToggle && (
+      {/* On macOS it sits just right of the traffic lights; elsewhere the app menu's ≡ comes first. */}
+      {(sidebarToggle || !isMac) && (
         <div
           className={cn(
             'fixed top-0 z-40 flex h-app-header items-center gap-1.5 max-sm:hidden',
             isMac ? 'left-[78px]' : 'left-2'
           )}
         >
-          <SidebarToggle />
+          {!isMac && <AppMenuButton />}
+          {sidebarToggle && <SidebarToggle />}
         </div>
       )}
       {work && (

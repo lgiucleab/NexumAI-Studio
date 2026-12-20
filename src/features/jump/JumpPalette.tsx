@@ -6,6 +6,7 @@
  *
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
+import { JUMP_EVENT } from '../appmenu/actions'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CommandDialog, CommandInput, CommandList } from '../../components/ui/command'
@@ -196,8 +197,14 @@ export function JumpPalette() {
         setOpen((o) => !o)
       }
     }
+    // View › Open Jump Palette in the app menu.
+    const onMenu = () => setOpen((o) => !o)
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener(JUMP_EVENT, onMenu)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener(JUMP_EVENT, onMenu)
+    }
   }, [])
   return open ? <OpenPalette close={() => setOpen(false)} /> : null
 }

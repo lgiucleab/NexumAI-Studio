@@ -29,6 +29,7 @@ import { isRailPage } from '../rail/pages'
 import { StatusBar } from './StatusBar'
 import { startAwake } from '../statusbar/awake'
 import { startPorts } from '../statusbar/portScan'
+import { startAppMenu } from '../appmenu/native'
 import { Titlebar } from './Titlebar'
 import { WindowButtons } from './WindowButtons'
 import { UpdateBanner } from '../updates/UpdateBanner'
@@ -43,6 +44,7 @@ export function Shell({ main }: { main: ReactNode }) {
   // The keep-awake choice reaches the backend even with the status bar hidden.
   useEffect(startAwake, [])
   useEffect(startPorts, [])
+  useEffect(startAppMenu, [])
   useEffect(() => {
     const id = setTimeout(() => void useUpdates.getState().autoUpdate(), 10_000)
     const again = setInterval(() => void useUpdates.getState().checkNow(false), 6 * 60 * 60 * 1000)
