@@ -60,7 +60,8 @@
       "no_changes": "コミットする変更がありません。",
       "no_worktree": "このセッションには専用のワークツリーがありません。",
       "uncommitted": "先にワークツリーの変更をコミットしてください。",
-      "detached": "プロジェクトフォルダでブランチがチェックアウトされていません。"
+      "detached": "プロジェクトフォルダでブランチがチェックアウトされていません。",
+      "pr_incomplete": "プルリクエストにはタイトルとベースブランチが必要です。"
     },
     "sync": {
       "signed_out": "NexumAI アカウントからサインアウトしています。同期するには再度サインインしてください。",
@@ -1130,7 +1131,8 @@
       "continue_here": "ここで続ける",
       "hand_off": "引き継ぐ",
       "commit_message": "コミットメッセージを作成",
-      "side_context": "このチャットについて質問"
+      "side_context": "このチャットについて質問",
+      "pr_details": "プルリクエストを作成"
     },
     "shell": "シェル",
     "quoted": "「{{text}}」",
@@ -1988,5 +1990,143 @@
     "report": "問題を報告…",
     "explore": "{{app}}を探索",
     "gettingStarted": "はじめに"
+  },
+  "scm": {
+    "changes": "変更",
+    "staged": "ステージ済み",
+    "asTree": "ツリー表示",
+    "asList": "リスト表示",
+    "discardAll": "すべて破棄",
+    "stageAll": "すべてステージ",
+    "unstageAll": "すべてアンステージ",
+    "discard": "破棄",
+    "stage": "ステージ",
+    "unstage": "アンステージ",
+    "discardFolder": "フォルダーを破棄",
+    "deleteFolder": "フォルダー内の未追跡ファイルを削除",
+    "stageFolder": "フォルダーをステージ",
+    "unstageFolder": "フォルダーをアンステージ",
+    "expand": "{{name}} を展開",
+    "collapse": "{{name}} を折りたたむ",
+    "message": "メッセージ（⌘Enter でコミット）",
+    "messageCtrl": "メッセージ（Ctrl+Enter でコミット）",
+    "generate": "{{name}} でメッセージを作成",
+    "generating": "作成中…",
+    "generateNoStaged": "メッセージを生成するには、1 つ以上のファイルをステージしてください。",
+    "generateClear": "再生成するにはメッセージを消去してください。",
+    "generateBusy": "チャットは処理中です。",
+    "more": "その他の操作",
+    "ahead": "プッシュ待ち {{n}}",
+    "behind": "プル待ち {{n}}",
+    "aheadShort": "↑{{n}}",
+    "behindShort": "↓{{n}}",
+    "action": {
+      "commit": "コミット",
+      "stage": "すべてステージ",
+      "publish": "ブランチを公開",
+      "push": "プッシュ",
+      "pull": "プル",
+      "sync": "同期",
+      "forcePush": "強制プッシュ",
+      "createPr": "PR を作成",
+      "fastForward": "早送りマージ",
+      "fetch": "フェッチ",
+      "commitPush": "コミットしてプッシュ",
+      "commitSync": "コミットして同期",
+      "amend": "直前のコミットを修正"
+    },
+    "reason": {
+      "committing": "コミット中…",
+      "inProgress": "処理中…",
+      "conflicts": "コミットする前にコンフリクトを解決してください",
+      "commitStaged": "ステージ済みの変更をコミット",
+      "enterMessage": "コミットするにはコミットメッセージを入力してください",
+      "stageAll": "すべての変更をステージ",
+      "noBranch": "公開するにはブランチをチェックアウトしてください",
+      "checkingPr": "プルリクエストを確認中…",
+      "merged": "このブランチのプルリクエストはマージ済みです",
+      "publish": "このブランチを origin に公開",
+      "forcePush_other": "リモートにはこれらのコミットの古いコピーしかありません。{{upstream}} を更新するため、ブランチの {{count}} 件のコミットを lease 付きで強制プッシュします。",
+      "syncCounts": "{{behind}} 件プル、{{ahead}} 件プッシュ",
+      "pullCount_other": "{{count}} 件のコミットをプル",
+      "pushCount_other": "{{count}} 件のコミットをプッシュ",
+      "createPr": "このブランチのプルリクエストを作成",
+      "upToDate": "コミットする内容はありません。ブランチは最新です。"
+    },
+    "hint": {
+      "nothingStaged": "ステージ済みなし",
+      "needsMessage": "メッセージが必要",
+      "conflicts": "コンフリクト",
+      "notPublished": "未公開",
+      "upToDate": "最新",
+      "published": "公開済み",
+      "pullFirst": "先にプル",
+      "noCommit": "コミットなし"
+    },
+    "pr": {
+      "link": "PR #{{n}}",
+      "checks": {
+        "none": "チェックなし",
+        "pending": "チェック待ち",
+        "passing": "チェック成功",
+        "failing": "チェック失敗"
+      },
+      "state": {
+        "open": "オープン",
+        "draft": "ドラフト",
+        "merged": "マージ済み",
+        "closed": "クローズ"
+      },
+      "heading": "新規 PR",
+      "generate": "生成",
+      "title": "タイトル",
+      "body": "説明（任意）",
+      "base": "ベースブランチ",
+      "draft": "ドラフトとして作成",
+      "cancel": "キャンセル",
+      "submit": "PR を作成",
+      "pushSubmit": "プッシュして PR を作成",
+      "needTitle": "PR のタイトルを入力してください。",
+      "needBase": "ベースブランチを選択してください。",
+      "creating": "作成中…"
+    },
+    "discardDialog": {
+      "file": "「{{name}}」の変更を破棄しますか？",
+      "fileText": "このファイルのステージされていない変更が元に戻されます。この操作は取り消せません。",
+      "untracked": "「{{name}}」を削除しますか？",
+      "untrackedText": "このファイルは git で追跡されていないため、削除されます。この操作は取り消せません。",
+      "deleted": "「{{name}}」を復元しますか？",
+      "deletedText": "削除されたファイルが復元されます。",
+      "all": "ステージされていないすべての変更を破棄しますか？",
+      "allText_other": "{{count}} 個のファイルのステージされていない変更が破棄されます。未追跡ファイルは削除されます。この操作は取り消せません。",
+      "folderUntracked": "「{{name}}」内の未追跡ファイルを削除しますか？",
+      "discard": "破棄",
+      "delete": "削除",
+      "restore": "復元",
+      "cancel": "キャンセル"
+    },
+    "force": {
+      "title": "{{upstream}} に強制プッシュしますか？",
+      "text": "{{upstream}} 上の他のユーザーのコミットが上書きされる可能性があります。",
+      "skip": "今後は確認しない",
+      "confirm": "強制プッシュ",
+      "cancel": "キャンセル"
+    },
+    "amend": {
+      "title": "プッシュ済みのコミットを修正しますか？",
+      "text": "直前のコミットはすでに {{upstream}} にあります。修正すると書き換えられるため、次のプッシュは強制プッシュになります。",
+      "confirm": "修正",
+      "cancel": "キャンセル"
+    },
+    "failure": {
+      "commit": "コミットがブロックされました",
+      "push": "プッシュに失敗しました",
+      "other": "Git が失敗しました",
+      "hook": "フック",
+      "lint": "Lint",
+      "details": "詳細",
+      "hide": "詳細を隠す",
+      "dismiss": "閉じる"
+    }
   }
 }

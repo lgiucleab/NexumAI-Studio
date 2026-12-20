@@ -60,7 +60,8 @@
       "no_changes": "Não há alterações para commitar.",
       "no_worktree": "Esta sessão não tem um worktree próprio.",
       "uncommitted": "Faça commit das alterações do worktree primeiro.",
-      "detached": "A pasta do projeto não tem nenhuma branch em checkout."
+      "detached": "A pasta do projeto não tem nenhuma branch em checkout.",
+      "pr_incomplete": "Um pull request precisa de um título e de uma branch base."
     },
     "sync": {
       "signed_out": "Você saiu da sua conta NexumAI. Entre de novo para sincronizar.",
@@ -1130,7 +1131,8 @@
       "continue_here": "Continuar aqui",
       "hand_off": "Transferir",
       "commit_message": "Escrever uma mensagem de commit",
-      "side_context": "Perguntar sobre este chat"
+      "side_context": "Perguntar sobre este chat",
+      "pr_details": "Escrever um pull request"
     },
     "shell": "Shell",
     "quoted": "“{{text}}”",
@@ -1994,5 +1996,147 @@
     "report": "Relatar um problema…",
     "explore": "Explorar o {{app}}",
     "gettingStarted": "Primeiros passos"
+  },
+  "scm": {
+    "changes": "Alterações",
+    "staged": "Staged",
+    "asTree": "Ver como árvore",
+    "asList": "Ver como lista",
+    "discardAll": "Descartar tudo",
+    "stageAll": "Fazer stage de tudo",
+    "unstageAll": "Remover tudo do stage",
+    "discard": "Descartar",
+    "stage": "Fazer stage",
+    "unstage": "Remover do stage",
+    "discardFolder": "Descartar pasta",
+    "deleteFolder": "Excluir não rastreados na pasta",
+    "stageFolder": "Fazer stage da pasta",
+    "unstageFolder": "Remover a pasta do stage",
+    "expand": "Expandir {{name}}",
+    "collapse": "Recolher {{name}}",
+    "message": "Mensagem (⌘Enter para commitar)",
+    "messageCtrl": "Mensagem (Ctrl+Enter para commitar)",
+    "generate": "Escrever a mensagem com {{name}}",
+    "generating": "Escrevendo…",
+    "generateNoStaged": "Faça stage de pelo menos um arquivo para gerar uma mensagem.",
+    "generateClear": "Limpe a mensagem para gerar de novo.",
+    "generateBusy": "O chat está ocupado.",
+    "more": "Mais ações",
+    "ahead": "{{n}} para enviar",
+    "behind": "{{n}} para receber",
+    "aheadShort": "↑{{n}}",
+    "behindShort": "↓{{n}}",
+    "action": {
+      "commit": "Commit",
+      "stage": "Stage de tudo",
+      "publish": "Publicar branch",
+      "push": "Push",
+      "pull": "Pull",
+      "sync": "Sincronizar",
+      "forcePush": "Force push",
+      "createPr": "Criar PR",
+      "fastForward": "Fast-forward",
+      "fetch": "Fetch",
+      "commitPush": "Commit e push",
+      "commitSync": "Commit e sincronizar",
+      "amend": "Corrigir último commit"
+    },
+    "reason": {
+      "committing": "Fazendo commit…",
+      "inProgress": "Em andamento…",
+      "conflicts": "Resolva os conflitos antes de fazer commit",
+      "commitStaged": "Fazer commit das alterações em stage",
+      "enterMessage": "Digite uma mensagem de commit para fazer commit",
+      "stageAll": "Fazer stage de todas as alterações",
+      "noBranch": "Faça checkout de uma branch para publicá-la",
+      "checkingPr": "Procurando um pull request…",
+      "merged": "O pull request desta branch foi mesclado",
+      "publish": "Publicar esta branch em origin",
+      "forcePush_one": "O remoto só tem cópias antigas desses commits. Faça force push de {{count}} commit da branch com lease para atualizar {{upstream}}.",
+      "forcePush_other": "O remoto só tem cópias antigas desses commits. Faça force push de {{count}} commits da branch com lease para atualizar {{upstream}}.",
+      "syncCounts": "Pull de {{behind}}, push de {{ahead}}",
+      "pullCount_one": "Pull de {{count}} commit",
+      "pullCount_other": "Pull de {{count}} commits",
+      "pushCount_one": "Push de {{count}} commit",
+      "pushCount_other": "Push de {{count}} commits",
+      "createPr": "Criar um pull request para esta branch",
+      "upToDate": "Nada para commitar. A branch está atualizada."
+    },
+    "hint": {
+      "nothingStaged": "Nada em stage",
+      "needsMessage": "Falta a mensagem",
+      "conflicts": "Conflitos",
+      "notPublished": "Não publicada",
+      "upToDate": "Atualizada",
+      "published": "Publicada",
+      "pullFirst": "Faça pull antes",
+      "noCommit": "Nenhum commit ainda"
+    },
+    "pr": {
+      "link": "PR #{{n}}",
+      "checks": {
+        "none": "Sem verificações",
+        "pending": "Verificações pendentes",
+        "passing": "Verificações aprovadas",
+        "failing": "Verificações com falha"
+      },
+      "state": {
+        "open": "Aberto",
+        "draft": "Rascunho",
+        "merged": "Mesclado",
+        "closed": "Fechado"
+      },
+      "heading": "Novo PR",
+      "generate": "Gerar",
+      "title": "Título",
+      "body": "Descrição (opcional)",
+      "base": "Branch base",
+      "draft": "Criar como rascunho",
+      "cancel": "Cancelar",
+      "submit": "Criar PR",
+      "pushSubmit": "Push e criar PR",
+      "needTitle": "Digite um título para o PR.",
+      "needBase": "Escolha uma branch base.",
+      "creating": "Criando…"
+    },
+    "discardDialog": {
+      "file": "Descartar as alterações em “{{name}}”?",
+      "fileText": "Isso reverterá as alterações fora do stage neste arquivo. Não é possível desfazer.",
+      "untracked": "Excluir “{{name}}”?",
+      "untrackedText": "Este arquivo não é rastreado pelo git, então será excluído. Não é possível desfazer.",
+      "deleted": "Restaurar “{{name}}”?",
+      "deletedText": "Isso trará de volta o arquivo excluído.",
+      "all": "Descartar todas as alterações fora do stage?",
+      "allText_one": "Isso descartará as alterações fora do stage de {{count}} arquivo. Arquivos não rastreados são excluídos. Não é possível desfazer.",
+      "allText_other": "Isso descartará as alterações fora do stage de {{count}} arquivos. Arquivos não rastreados são excluídos. Não é possível desfazer.",
+      "folderUntracked": "Excluir os arquivos não rastreados em “{{name}}”?",
+      "discard": "Descartar",
+      "delete": "Excluir",
+      "restore": "Restaurar",
+      "cancel": "Cancelar"
+    },
+    "force": {
+      "title": "Force push para {{upstream}}?",
+      "text": "Isso pode sobrescrever commits de outras pessoas em {{upstream}}.",
+      "skip": "Não perguntar novamente",
+      "confirm": "Force push",
+      "cancel": "Cancelar"
+    },
+    "amend": {
+      "title": "Corrigir um commit já enviado?",
+      "text": "O último commit já está em {{upstream}}. Corrigi-lo o reescreve, então o próximo push precisará ser um force push.",
+      "confirm": "Corrigir",
+      "cancel": "Cancelar"
+    },
+    "failure": {
+      "commit": "Commit bloqueado",
+      "push": "Falha no push",
+      "other": "Falha no git",
+      "hook": "Hook",
+      "lint": "Lint",
+      "details": "Detalhes",
+      "hide": "Ocultar detalhes",
+      "dismiss": "Dispensar"
+    }
   }
 }

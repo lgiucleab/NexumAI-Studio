@@ -60,7 +60,8 @@
       "no_changes": "没有可提交的更改。",
       "no_worktree": "此会话没有自己的工作树。",
       "uncommitted": "请先提交工作树中的更改。",
-      "detached": "项目文件夹没有检出任何分支。"
+      "detached": "项目文件夹没有检出任何分支。",
+      "pr_incomplete": "拉取请求需要标题和基础分支。"
     },
     "sync": {
       "signed_out": "你已退出 NexumAI 账户。请重新登录以同步。",
@@ -1130,7 +1131,8 @@
       "continue_here": "在此继续",
       "hand_off": "移交",
       "commit_message": "撰写提交信息",
-      "side_context": "询问此聊天"
+      "side_context": "询问此聊天",
+      "pr_details": "撰写拉取请求"
     },
     "shell": "Shell",
     "quoted": "“{{text}}”",
@@ -1988,5 +1990,143 @@
     "report": "报告问题…",
     "explore": "探索{{app}}",
     "gettingStarted": "开始使用"
+  },
+  "scm": {
+    "changes": "更改",
+    "staged": "已暂存",
+    "asTree": "以树形查看",
+    "asList": "以列表查看",
+    "discardAll": "全部放弃",
+    "stageAll": "全部暂存",
+    "unstageAll": "全部取消暂存",
+    "discard": "放弃",
+    "stage": "暂存",
+    "unstage": "取消暂存",
+    "discardFolder": "放弃文件夹",
+    "deleteFolder": "删除文件夹中未跟踪的文件",
+    "stageFolder": "暂存文件夹",
+    "unstageFolder": "取消暂存文件夹",
+    "expand": "展开 {{name}}",
+    "collapse": "折叠 {{name}}",
+    "message": "信息（⌘Enter 提交）",
+    "messageCtrl": "信息（Ctrl+Enter 提交）",
+    "generate": "用 {{name}} 撰写信息",
+    "generating": "撰写中…",
+    "generateNoStaged": "请至少暂存一个文件以生成信息。",
+    "generateClear": "清空信息后可重新生成。",
+    "generateBusy": "聊天正忙。",
+    "more": "更多操作",
+    "ahead": "{{n}} 待推送",
+    "behind": "{{n}} 待拉取",
+    "aheadShort": "↑{{n}}",
+    "behindShort": "↓{{n}}",
+    "action": {
+      "commit": "提交",
+      "stage": "全部暂存",
+      "publish": "发布分支",
+      "push": "推送",
+      "pull": "拉取",
+      "sync": "同步",
+      "forcePush": "强制推送",
+      "createPr": "创建 PR",
+      "fastForward": "快进",
+      "fetch": "获取",
+      "commitPush": "提交并推送",
+      "commitSync": "提交并同步",
+      "amend": "修改上次提交"
+    },
+    "reason": {
+      "committing": "正在提交…",
+      "inProgress": "进行中…",
+      "conflicts": "提交前请先解决冲突",
+      "commitStaged": "提交已暂存的更改",
+      "enterMessage": "请输入提交信息后再提交",
+      "stageAll": "暂存所有更改",
+      "noBranch": "请先检出一个分支再发布",
+      "checkingPr": "正在检查拉取请求…",
+      "merged": "此分支的拉取请求已合并",
+      "publish": "将此分支发布到 origin",
+      "forcePush_other": "远程仓库只有这些提交的旧副本。使用 lease 强制推送分支的 {{count}} 个提交，以更新 {{upstream}}。",
+      "syncCounts": "拉取 {{behind}} 个，推送 {{ahead}} 个",
+      "pullCount_other": "拉取 {{count}} 个提交",
+      "pushCount_other": "推送 {{count}} 个提交",
+      "createPr": "为此分支创建拉取请求",
+      "upToDate": "没有可提交的内容。分支已是最新。"
+    },
+    "hint": {
+      "nothingStaged": "没有已暂存的内容",
+      "needsMessage": "需要填写信息",
+      "conflicts": "冲突",
+      "notPublished": "未发布",
+      "upToDate": "已是最新",
+      "published": "已发布",
+      "pullFirst": "请先拉取",
+      "noCommit": "尚无提交"
+    },
+    "pr": {
+      "link": "PR #{{n}}",
+      "checks": {
+        "none": "无检查",
+        "pending": "检查进行中",
+        "passing": "检查通过",
+        "failing": "检查失败"
+      },
+      "state": {
+        "open": "已打开",
+        "draft": "草稿",
+        "merged": "已合并",
+        "closed": "已关闭"
+      },
+      "heading": "新建 PR",
+      "generate": "生成",
+      "title": "标题",
+      "body": "描述（可选）",
+      "base": "基础分支",
+      "draft": "创建为草稿",
+      "cancel": "取消",
+      "submit": "创建 PR",
+      "pushSubmit": "推送并创建 PR",
+      "needTitle": "请输入 PR 标题。",
+      "needBase": "请选择基础分支。",
+      "creating": "正在创建…"
+    },
+    "discardDialog": {
+      "file": "放弃对“{{name}}”的更改？",
+      "fileText": "这将还原此文件中未暂存的更改。此操作无法撤销。",
+      "untracked": "删除“{{name}}”？",
+      "untrackedText": "此文件未被 git 跟踪，因此会被删除。此操作无法撤销。",
+      "deleted": "恢复“{{name}}”？",
+      "deletedText": "这将恢复已删除的文件。",
+      "all": "放弃所有未暂存的更改？",
+      "allText_other": "这将放弃 {{count}} 个文件中未暂存的更改。未跟踪的文件会被删除。此操作无法撤销。",
+      "folderUntracked": "删除“{{name}}”中未跟踪的文件？",
+      "discard": "放弃",
+      "delete": "删除",
+      "restore": "恢复",
+      "cancel": "取消"
+    },
+    "force": {
+      "title": "强制推送到 {{upstream}}？",
+      "text": "这可能会覆盖 {{upstream}} 上其他人的提交。",
+      "skip": "不再询问",
+      "confirm": "强制推送",
+      "cancel": "取消"
+    },
+    "amend": {
+      "title": "修改已推送的提交？",
+      "text": "上次提交已在 {{upstream}} 上。修改会重写该提交，因此下次推送必须是强制推送。",
+      "confirm": "修改",
+      "cancel": "取消"
+    },
+    "failure": {
+      "commit": "提交被阻止",
+      "push": "推送失败",
+      "other": "Git 失败",
+      "hook": "钩子",
+      "lint": "Lint",
+      "details": "详情",
+      "hide": "隐藏详情",
+      "dismiss": "关闭"
+    }
   }
 }

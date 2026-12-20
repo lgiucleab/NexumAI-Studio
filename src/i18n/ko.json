@@ -60,7 +60,8 @@
       "no_changes": "커밋할 변경 사항이 없습니다.",
       "no_worktree": "이 세션에는 자체 워크트리가 없습니다.",
       "uncommitted": "먼저 워크트리의 변경 사항을 커밋하세요.",
-      "detached": "프로젝트 폴더에 체크아웃된 브랜치가 없습니다."
+      "detached": "프로젝트 폴더에 체크아웃된 브랜치가 없습니다.",
+      "pr_incomplete": "풀 리퀘스트에는 제목과 기준 브랜치가 필요합니다."
     },
     "sync": {
       "signed_out": "NexumAI 계정에서 로그아웃되었습니다. 동기화하려면 다시 로그인하세요.",
@@ -1130,7 +1131,8 @@
       "continue_here": "여기서 계속",
       "hand_off": "넘기기",
       "commit_message": "커밋 메시지 작성",
-      "side_context": "이 채팅에 대해 질문"
+      "side_context": "이 채팅에 대해 질문",
+      "pr_details": "풀 리퀘스트 작성"
     },
     "shell": "셸",
     "quoted": "“{{text}}”",
@@ -1988,5 +1990,143 @@
     "report": "문제 신고…",
     "explore": "{{app}} 둘러보기",
     "gettingStarted": "시작하기"
+  },
+  "scm": {
+    "changes": "변경 사항",
+    "staged": "스테이지됨",
+    "asTree": "트리로 보기",
+    "asList": "목록으로 보기",
+    "discardAll": "모두 취소",
+    "stageAll": "모두 스테이지",
+    "unstageAll": "모두 스테이지 해제",
+    "discard": "변경 취소",
+    "stage": "스테이지",
+    "unstage": "스테이지 해제",
+    "discardFolder": "폴더 변경 취소",
+    "deleteFolder": "폴더의 추적되지 않는 파일 삭제",
+    "stageFolder": "폴더 스테이지",
+    "unstageFolder": "폴더 스테이지 해제",
+    "expand": "{{name}} 펼치기",
+    "collapse": "{{name}} 접기",
+    "message": "메시지 (⌘Enter로 커밋)",
+    "messageCtrl": "메시지 (Ctrl+Enter로 커밋)",
+    "generate": "{{name}}(으)로 메시지 작성",
+    "generating": "작성 중…",
+    "generateNoStaged": "메시지를 생성하려면 파일을 하나 이상 스테이지하세요.",
+    "generateClear": "다시 생성하려면 메시지를 지우세요.",
+    "generateBusy": "채팅이 사용 중입니다.",
+    "more": "더 보기",
+    "ahead": "푸시할 {{n}}개",
+    "behind": "풀할 {{n}}개",
+    "aheadShort": "↑{{n}}",
+    "behindShort": "↓{{n}}",
+    "action": {
+      "commit": "커밋",
+      "stage": "모두 스테이지",
+      "publish": "브랜치 게시",
+      "push": "푸시",
+      "pull": "풀",
+      "sync": "동기화",
+      "forcePush": "강제 푸시",
+      "createPr": "PR 만들기",
+      "fastForward": "빨리 감기",
+      "fetch": "페치",
+      "commitPush": "커밋 및 푸시",
+      "commitSync": "커밋 및 동기화",
+      "amend": "마지막 커밋 수정"
+    },
+    "reason": {
+      "committing": "커밋 중…",
+      "inProgress": "진행 중…",
+      "conflicts": "커밋하기 전에 충돌을 해결하세요",
+      "commitStaged": "스테이지된 변경 사항 커밋",
+      "enterMessage": "커밋하려면 커밋 메시지를 입력하세요",
+      "stageAll": "모든 변경 사항 스테이지",
+      "noBranch": "게시하려면 브랜치를 체크아웃하세요",
+      "checkingPr": "풀 리퀘스트 확인 중…",
+      "merged": "이 브랜치의 풀 리퀘스트가 병합되었습니다",
+      "publish": "이 브랜치를 origin에 게시",
+      "forcePush_other": "원격에는 이 커밋들의 이전 사본만 있습니다. {{upstream}}을(를) 업데이트하려면 브랜치 커밋 {{count}}개를 lease와 함께 강제 푸시하세요.",
+      "syncCounts": "{{behind}}개 풀, {{ahead}}개 푸시",
+      "pullCount_other": "커밋 {{count}}개 풀",
+      "pushCount_other": "커밋 {{count}}개 푸시",
+      "createPr": "이 브랜치의 풀 리퀘스트 만들기",
+      "upToDate": "커밋할 내용이 없습니다. 브랜치가 최신 상태입니다."
+    },
+    "hint": {
+      "nothingStaged": "스테이지된 항목 없음",
+      "needsMessage": "메시지 필요",
+      "conflicts": "충돌",
+      "notPublished": "게시되지 않음",
+      "upToDate": "최신 상태",
+      "published": "게시됨",
+      "pullFirst": "먼저 풀",
+      "noCommit": "커밋 없음"
+    },
+    "pr": {
+      "link": "PR #{{n}}",
+      "checks": {
+        "none": "검사 없음",
+        "pending": "검사 대기 중",
+        "passing": "검사 통과",
+        "failing": "검사 실패"
+      },
+      "state": {
+        "open": "열림",
+        "draft": "초안",
+        "merged": "병합됨",
+        "closed": "닫힘"
+      },
+      "heading": "새 PR",
+      "generate": "생성",
+      "title": "제목",
+      "body": "설명 (선택)",
+      "base": "기준 브랜치",
+      "draft": "초안으로 만들기",
+      "cancel": "취소",
+      "submit": "PR 만들기",
+      "pushSubmit": "푸시 및 PR 만들기",
+      "needTitle": "PR 제목을 입력하세요.",
+      "needBase": "기준 브랜치를 선택하세요.",
+      "creating": "만드는 중…"
+    },
+    "discardDialog": {
+      "file": "“{{name}}”의 변경 사항을 취소할까요?",
+      "fileText": "이 파일의 스테이지되지 않은 변경 사항이 되돌려집니다. 이 작업은 되돌릴 수 없습니다.",
+      "untracked": "“{{name}}”을(를) 삭제할까요?",
+      "untrackedText": "이 파일은 git에서 추적되지 않으므로 삭제됩니다. 이 작업은 되돌릴 수 없습니다.",
+      "deleted": "“{{name}}”을(를) 복원할까요?",
+      "deletedText": "삭제된 파일이 복원됩니다.",
+      "all": "스테이지되지 않은 모든 변경 사항을 취소할까요?",
+      "allText_other": "파일 {{count}}개의 스테이지되지 않은 변경 사항이 취소됩니다. 추적되지 않는 파일은 삭제됩니다. 이 작업은 되돌릴 수 없습니다.",
+      "folderUntracked": "“{{name}}”의 추적되지 않는 파일을 삭제할까요?",
+      "discard": "변경 취소",
+      "delete": "삭제",
+      "restore": "복원",
+      "cancel": "취소"
+    },
+    "force": {
+      "title": "{{upstream}}에 강제 푸시할까요?",
+      "text": "{{upstream}}에 있는 다른 사람의 커밋을 덮어쓸 수 있습니다.",
+      "skip": "다시 묻지 않기",
+      "confirm": "강제 푸시",
+      "cancel": "취소"
+    },
+    "amend": {
+      "title": "이미 푸시한 커밋을 수정할까요?",
+      "text": "마지막 커밋은 이미 {{upstream}}에 있습니다. 수정하면 커밋이 다시 작성되므로 다음 푸시는 강제 푸시여야 합니다.",
+      "confirm": "수정",
+      "cancel": "취소"
+    },
+    "failure": {
+      "commit": "커밋이 차단됨",
+      "push": "푸시 실패",
+      "other": "Git 실패",
+      "hook": "훅",
+      "lint": "Lint",
+      "details": "세부 정보",
+      "hide": "세부 정보 숨기기",
+      "dismiss": "닫기"
+    }
   }
 }

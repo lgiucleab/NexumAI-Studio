@@ -60,7 +60,8 @@
       "no_changes": "Commit edilecek değişiklik yok.",
       "no_worktree": "Bu oturumun kendi worktree'si yok.",
       "uncommitted": "Önce worktree'nin değişikliklerini commit edin.",
-      "detached": "Proje klasöründe checkout edilmiş bir dal yok."
+      "detached": "Proje klasöründe checkout edilmiş bir dal yok.",
+      "pr_incomplete": "Bir pull request için başlık ve hedef dal gerekir."
     },
     "sync": {
       "signed_out": "NexumAI hesabınızdan çıkış yaptınız. Eşitlemek için yeniden giriş yapın.",
@@ -1130,7 +1131,8 @@
       "continue_here": "Burada devam et",
       "hand_off": "Devret",
       "commit_message": "Commit mesajı yaz",
-      "side_context": "Bu sohbet hakkında sor"
+      "side_context": "Bu sohbet hakkında sor",
+      "pr_details": "Pull request yaz"
     },
     "shell": "Kabuk",
     "quoted": "“{{text}}”",
@@ -1994,5 +1996,147 @@
     "report": "Sorun Bildir…",
     "explore": "{{app}} Uygulamasını Keşfet",
     "gettingStarted": "Başlarken"
+  },
+  "scm": {
+    "changes": "Değişiklikler",
+    "staged": "Hazırlananlar",
+    "asTree": "Ağaç olarak göster",
+    "asList": "Liste olarak göster",
+    "discardAll": "Tümünden vazgeç",
+    "stageAll": "Tümünü hazırla",
+    "unstageAll": "Tümünü hazırlıktan çıkar",
+    "discard": "Vazgeç",
+    "stage": "Hazırla",
+    "unstage": "Hazırlıktan çıkar",
+    "discardFolder": "Klasörden vazgeç",
+    "deleteFolder": "Klasördeki izlenmeyenleri sil",
+    "stageFolder": "Klasörü hazırla",
+    "unstageFolder": "Klasörü hazırlıktan çıkar",
+    "expand": "{{name}} öğesini genişlet",
+    "collapse": "{{name}} öğesini daralt",
+    "message": "Mesaj (commit için ⌘Enter)",
+    "messageCtrl": "Mesaj (commit için Ctrl+Enter)",
+    "generate": "Mesajı {{name}} ile yaz",
+    "generating": "Yazılıyor…",
+    "generateNoStaged": "Mesaj oluşturmak için en az bir dosyayı hazırlayın.",
+    "generateClear": "Yeniden oluşturmak için mesajı temizleyin.",
+    "generateBusy": "Sohbet meşgul.",
+    "more": "Diğer eylemler",
+    "ahead": "{{n}} gönderilecek",
+    "behind": "{{n}} alınacak",
+    "aheadShort": "↑{{n}}",
+    "behindShort": "↓{{n}}",
+    "action": {
+      "commit": "Commit",
+      "stage": "Tümünü hazırla",
+      "publish": "Dalı yayınla",
+      "push": "Gönder",
+      "pull": "Al",
+      "sync": "Eşitle",
+      "forcePush": "Zorla gönder",
+      "createPr": "PR oluştur",
+      "fastForward": "Fast-forward",
+      "fetch": "Fetch",
+      "commitPush": "Commit et ve gönder",
+      "commitSync": "Commit et ve eşitle",
+      "amend": "Son commit'i düzelt"
+    },
+    "reason": {
+      "committing": "Commit ediliyor…",
+      "inProgress": "Sürüyor…",
+      "conflicts": "Commit etmeden önce çakışmaları çözün",
+      "commitStaged": "Hazırlanan değişiklikleri commit et",
+      "enterMessage": "Commit etmek için bir commit mesajı girin",
+      "stageAll": "Tüm değişiklikleri hazırla",
+      "noBranch": "Yayınlamak için bir dala geçin",
+      "checkingPr": "Pull request aranıyor…",
+      "merged": "Bu dalın pull request'i birleştirildi",
+      "publish": "Bu dalı origin'e yayınla",
+      "forcePush_one": "Uzak depoda bu commit'lerin yalnızca eski kopyaları var. {{upstream}} dalını güncellemek için dalın {{count}} commit'ini lease ile zorla gönderin.",
+      "forcePush_other": "Uzak depoda bu commit'lerin yalnızca eski kopyaları var. {{upstream}} dalını güncellemek için dalın {{count}} commit'ini lease ile zorla gönderin.",
+      "syncCounts": "{{behind}} al, {{ahead}} gönder",
+      "pullCount_one": "{{count}} commit al",
+      "pullCount_other": "{{count}} commit al",
+      "pushCount_one": "{{count}} commit gönder",
+      "pushCount_other": "{{count}} commit gönder",
+      "createPr": "Bu dal için bir pull request oluştur",
+      "upToDate": "Commit edilecek bir şey yok. Dal güncel."
+    },
+    "hint": {
+      "nothingStaged": "Hazırlanan yok",
+      "needsMessage": "Mesaj gerekli",
+      "conflicts": "Çakışmalar",
+      "notPublished": "Yayınlanmadı",
+      "upToDate": "Güncel",
+      "published": "Yayınlandı",
+      "pullFirst": "Önce al",
+      "noCommit": "Henüz commit yok"
+    },
+    "pr": {
+      "link": "PR #{{n}}",
+      "checks": {
+        "none": "Kontrol yok",
+        "pending": "Kontroller bekliyor",
+        "passing": "Kontroller geçti",
+        "failing": "Kontroller başarısız"
+      },
+      "state": {
+        "open": "Açık",
+        "draft": "Taslak",
+        "merged": "Birleştirildi",
+        "closed": "Kapalı"
+      },
+      "heading": "Yeni PR",
+      "generate": "Oluştur",
+      "title": "Başlık",
+      "body": "Açıklama (isteğe bağlı)",
+      "base": "Hedef dal",
+      "draft": "Taslak olarak oluştur",
+      "cancel": "İptal",
+      "submit": "PR oluştur",
+      "pushSubmit": "Gönder ve PR oluştur",
+      "needTitle": "Bir PR başlığı girin.",
+      "needBase": "Bir hedef dal seçin.",
+      "creating": "Oluşturuluyor…"
+    },
+    "discardDialog": {
+      "file": "“{{name}}” dosyasındaki değişikliklerden vazgeçilsin mi?",
+      "fileText": "Bu dosyadaki hazırlanmamış değişiklikler geri alınır. Bu işlem geri alınamaz.",
+      "untracked": "“{{name}}” silinsin mi?",
+      "untrackedText": "Bu dosya git tarafından izlenmiyor, bu yüzden silinecek. Bu işlem geri alınamaz.",
+      "deleted": "“{{name}}” geri yüklensin mi?",
+      "deletedText": "Bu işlem silinen dosyayı geri getirir.",
+      "all": "Hazırlanmamış tüm değişikliklerden vazgeçilsin mi?",
+      "allText_one": "{{count}} dosyadaki hazırlanmamış değişikliklerden vazgeçilecek. İzlenmeyen dosyalar silinir. Bu işlem geri alınamaz.",
+      "allText_other": "{{count}} dosyadaki hazırlanmamış değişikliklerden vazgeçilecek. İzlenmeyen dosyalar silinir. Bu işlem geri alınamaz.",
+      "folderUntracked": "“{{name}}” içindeki izlenmeyen dosyalar silinsin mi?",
+      "discard": "Vazgeç",
+      "delete": "Sil",
+      "restore": "Geri yükle",
+      "cancel": "İptal"
+    },
+    "force": {
+      "title": "{{upstream}} dalına zorla gönderilsin mi?",
+      "text": "Bu işlem {{upstream}} üzerindeki başkalarının commit'lerinin üzerine yazabilir.",
+      "skip": "Bir daha sorma",
+      "confirm": "Zorla gönder",
+      "cancel": "İptal"
+    },
+    "amend": {
+      "title": "Gönderilmiş bir commit düzeltilsin mi?",
+      "text": "Son commit zaten {{upstream}} üzerinde. Düzeltmek onu yeniden yazar, bu yüzden bir sonraki gönderim zorla gönderim olmalıdır.",
+      "confirm": "Düzelt",
+      "cancel": "İptal"
+    },
+    "failure": {
+      "commit": "Commit engellendi",
+      "push": "Gönderim başarısız",
+      "other": "Git başarısız oldu",
+      "hook": "Hook",
+      "lint": "Lint",
+      "details": "Ayrıntılar",
+      "hide": "Ayrıntıları gizle",
+      "dismiss": "Kapat"
+    }
   }
 }

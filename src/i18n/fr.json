@@ -60,7 +60,8 @@
       "no_changes": "Il n'y a aucune modification à valider.",
       "no_worktree": "Cette session n'a pas de worktree à elle.",
       "uncommitted": "Validez d'abord les modifications du worktree.",
-      "detached": "Aucune branche n'est extraite dans le dossier du projet."
+      "detached": "Aucune branche n'est extraite dans le dossier du projet.",
+      "pr_incomplete": "Une pull request nécessite un titre et une branche de base."
     },
     "sync": {
       "signed_out": "Vous êtes déconnecté de votre compte NexumAI. Reconnectez-vous pour synchroniser.",
@@ -1130,7 +1131,8 @@
       "continue_here": "Continuer ici",
       "hand_off": "Transmettre",
       "commit_message": "Rédiger un message de commit",
-      "side_context": "Poser une question sur cette conversation"
+      "side_context": "Poser une question sur cette conversation",
+      "pr_details": "Rédiger une pull request"
     },
     "shell": "Shell",
     "quoted": "« {{text}} »",
@@ -1994,5 +1996,147 @@
     "report": "Signaler un problème…",
     "explore": "Découvrir {{app}}",
     "gettingStarted": "Premiers pas"
+  },
+  "scm": {
+    "changes": "Modifications",
+    "staged": "Indexées",
+    "asTree": "Afficher en arborescence",
+    "asList": "Afficher en liste",
+    "discardAll": "Tout abandonner",
+    "stageAll": "Tout indexer",
+    "unstageAll": "Tout désindexer",
+    "discard": "Abandonner",
+    "stage": "Indexer",
+    "unstage": "Désindexer",
+    "discardFolder": "Abandonner le dossier",
+    "deleteFolder": "Supprimer les fichiers non suivis du dossier",
+    "stageFolder": "Indexer le dossier",
+    "unstageFolder": "Désindexer le dossier",
+    "expand": "Développer {{name}}",
+    "collapse": "Réduire {{name}}",
+    "message": "Message (⌘Entrée pour commiter)",
+    "messageCtrl": "Message (Ctrl+Entrée pour commiter)",
+    "generate": "Rédiger le message avec {{name}}",
+    "generating": "Rédaction…",
+    "generateNoStaged": "Indexez au moins un fichier pour générer un message.",
+    "generateClear": "Effacez le message pour le régénérer.",
+    "generateBusy": "Le chat est occupé.",
+    "more": "Autres actions",
+    "ahead": "{{n}} à pousser",
+    "behind": "{{n}} à récupérer",
+    "aheadShort": "↑{{n}}",
+    "behindShort": "↓{{n}}",
+    "action": {
+      "commit": "Commit",
+      "stage": "Tout indexer",
+      "publish": "Publier la branche",
+      "push": "Push",
+      "pull": "Pull",
+      "sync": "Synchroniser",
+      "forcePush": "Force push",
+      "createPr": "Créer une PR",
+      "fastForward": "Fast-forward",
+      "fetch": "Fetch",
+      "commitPush": "Commit et push",
+      "commitSync": "Commit et synchroniser",
+      "amend": "Modifier le dernier commit"
+    },
+    "reason": {
+      "committing": "Commit en cours…",
+      "inProgress": "En cours…",
+      "conflicts": "Résolvez les conflits avant de commiter",
+      "commitStaged": "Commiter les modifications indexées",
+      "enterMessage": "Saisissez un message de commit pour commiter",
+      "stageAll": "Indexer toutes les modifications",
+      "noBranch": "Basculez sur une branche pour la publier",
+      "checkingPr": "Recherche d'une pull request…",
+      "merged": "La pull request de cette branche est fusionnée",
+      "publish": "Publier cette branche sur origin",
+      "forcePush_one": "Le dépôt distant n'a que d'anciennes copies de ces commits. Force push de {{count}} commit de la branche avec lease pour mettre à jour {{upstream}}.",
+      "forcePush_other": "Le dépôt distant n'a que d'anciennes copies de ces commits. Force push de {{count}} commits de la branche avec lease pour mettre à jour {{upstream}}.",
+      "syncCounts": "Pull {{behind}}, push {{ahead}}",
+      "pullCount_one": "Pull de {{count}} commit",
+      "pullCount_other": "Pull de {{count}} commits",
+      "pushCount_one": "Push de {{count}} commit",
+      "pushCount_other": "Push de {{count}} commits",
+      "createPr": "Créer une pull request pour cette branche",
+      "upToDate": "Rien à commiter. La branche est à jour."
+    },
+    "hint": {
+      "nothingStaged": "Rien d'indexé",
+      "needsMessage": "Message requis",
+      "conflicts": "Conflits",
+      "notPublished": "Non publiée",
+      "upToDate": "À jour",
+      "published": "Publiée",
+      "pullFirst": "Pull d'abord",
+      "noCommit": "Aucun commit"
+    },
+    "pr": {
+      "link": "PR #{{n}}",
+      "checks": {
+        "none": "Aucune vérification",
+        "pending": "Vérifications en attente",
+        "passing": "Vérifications réussies",
+        "failing": "Vérifications échouées"
+      },
+      "state": {
+        "open": "Ouverte",
+        "draft": "Brouillon",
+        "merged": "Fusionnée",
+        "closed": "Fermée"
+      },
+      "heading": "Nouvelle PR",
+      "generate": "Générer",
+      "title": "Titre",
+      "body": "Description (facultatif)",
+      "base": "Branche de base",
+      "draft": "Créer comme brouillon",
+      "cancel": "Annuler",
+      "submit": "Créer la PR",
+      "pushSubmit": "Push et créer la PR",
+      "needTitle": "Saisissez un titre de PR.",
+      "needBase": "Choisissez une branche de base.",
+      "creating": "Création…"
+    },
+    "discardDialog": {
+      "file": "Abandonner les modifications de « {{name}} » ?",
+      "fileText": "Les modifications non indexées de ce fichier seront annulées. Cette action est irréversible.",
+      "untracked": "Supprimer « {{name}} » ?",
+      "untrackedText": "Ce fichier n'est pas suivi par git, il sera donc supprimé. Cette action est irréversible.",
+      "deleted": "Restaurer « {{name}} » ?",
+      "deletedText": "Le fichier supprimé sera restauré.",
+      "all": "Abandonner toutes les modifications non indexées ?",
+      "allText_one": "Les modifications non indexées de {{count}} fichier seront abandonnées. Les fichiers non suivis sont supprimés. Cette action est irréversible.",
+      "allText_other": "Les modifications non indexées de {{count}} fichiers seront abandonnées. Les fichiers non suivis sont supprimés. Cette action est irréversible.",
+      "folderUntracked": "Supprimer les fichiers non suivis de « {{name}} » ?",
+      "discard": "Abandonner",
+      "delete": "Supprimer",
+      "restore": "Restaurer",
+      "cancel": "Annuler"
+    },
+    "force": {
+      "title": "Force push vers {{upstream}} ?",
+      "text": "Cela peut écraser les commits d'autres personnes sur {{upstream}}.",
+      "skip": "Ne plus demander",
+      "confirm": "Force push",
+      "cancel": "Annuler"
+    },
+    "amend": {
+      "title": "Modifier un commit déjà poussé ?",
+      "text": "Le dernier commit est déjà sur {{upstream}}. Le modifier le réécrit : le prochain push devra être un force push.",
+      "confirm": "Modifier",
+      "cancel": "Annuler"
+    },
+    "failure": {
+      "commit": "Commit bloqué",
+      "push": "Échec du push",
+      "other": "Échec de git",
+      "hook": "Hook",
+      "lint": "Lint",
+      "details": "Détails",
+      "hide": "Masquer les détails",
+      "dismiss": "Fermer"
+    }
   }
 }

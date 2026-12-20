@@ -60,7 +60,8 @@
       "no_changes": "Es gibt keine Änderungen zum Committen.",
       "no_worktree": "Diese Sitzung hat keinen eigenen Worktree.",
       "uncommitted": "Committe zuerst die Änderungen des Worktrees.",
-      "detached": "Im Projektordner ist kein Branch ausgecheckt."
+      "detached": "Im Projektordner ist kein Branch ausgecheckt.",
+      "pr_incomplete": "Ein Pull Request braucht einen Titel und einen Basis-Branch."
     },
     "sync": {
       "signed_out": "Du bist von deinem NexumAI-Konto abgemeldet. Melde dich erneut an, um zu synchronisieren.",
@@ -1130,7 +1131,8 @@
       "continue_here": "Hier fortsetzen",
       "hand_off": "Übergeben",
       "commit_message": "Commit-Nachricht schreiben",
-      "side_context": "Zu diesem Chat fragen"
+      "side_context": "Zu diesem Chat fragen",
+      "pr_details": "Einen Pull Request schreiben"
     },
     "shell": "Shell",
     "quoted": "„{{text}}“",
@@ -1994,5 +1996,147 @@
     "report": "Problem melden…",
     "explore": "{{app}} entdecken",
     "gettingStarted": "Erste Schritte"
+  },
+  "scm": {
+    "changes": "Änderungen",
+    "staged": "Staged",
+    "asTree": "Als Baum anzeigen",
+    "asList": "Als Liste anzeigen",
+    "discardAll": "Alle verwerfen",
+    "stageAll": "Alle stagen",
+    "unstageAll": "Alle unstagen",
+    "discard": "Verwerfen",
+    "stage": "Stagen",
+    "unstage": "Unstagen",
+    "discardFolder": "Ordner verwerfen",
+    "deleteFolder": "Nicht verfolgte Dateien im Ordner löschen",
+    "stageFolder": "Ordner stagen",
+    "unstageFolder": "Ordner unstagen",
+    "expand": "{{name}} aufklappen",
+    "collapse": "{{name}} zuklappen",
+    "message": "Nachricht (⌘Enter zum Committen)",
+    "messageCtrl": "Nachricht (Ctrl+Enter zum Committen)",
+    "generate": "Nachricht mit {{name}} schreiben",
+    "generating": "Schreibe …",
+    "generateNoStaged": "Stage mindestens eine Datei, um eine Nachricht zu erzeugen.",
+    "generateClear": "Leere die Nachricht, um sie neu zu erzeugen.",
+    "generateBusy": "Der Chat ist beschäftigt.",
+    "more": "Weitere Aktionen",
+    "ahead": "{{n}} zu pushen",
+    "behind": "{{n}} zu pullen",
+    "aheadShort": "↑{{n}}",
+    "behindShort": "↓{{n}}",
+    "action": {
+      "commit": "Committen",
+      "stage": "Alle stagen",
+      "publish": "Branch veröffentlichen",
+      "push": "Push",
+      "pull": "Pull",
+      "sync": "Synchronisieren",
+      "forcePush": "Force Push",
+      "createPr": "PR erstellen",
+      "fastForward": "Fast-forward",
+      "fetch": "Fetch",
+      "commitPush": "Committen & pushen",
+      "commitSync": "Committen & synchronisieren",
+      "amend": "Letzten Commit ändern"
+    },
+    "reason": {
+      "committing": "Committe …",
+      "inProgress": "In Arbeit …",
+      "conflicts": "Löse die Konflikte vor dem Committen",
+      "commitStaged": "Gestagte Änderungen committen",
+      "enterMessage": "Gib eine Commit-Nachricht ein, um zu committen",
+      "stageAll": "Alle Änderungen stagen",
+      "noBranch": "Checke einen Branch aus, um ihn zu veröffentlichen",
+      "checkingPr": "Suche nach einem Pull Request …",
+      "merged": "Der Pull Request dieses Branches ist gemergt",
+      "publish": "Diesen Branch auf origin veröffentlichen",
+      "forcePush_one": "Das Remote hat nur ältere Kopien dieser Commits. Force Push von {{count}} Branch-Commit mit Lease, um {{upstream}} zu aktualisieren.",
+      "forcePush_other": "Das Remote hat nur ältere Kopien dieser Commits. Force Push von {{count}} Branch-Commits mit Lease, um {{upstream}} zu aktualisieren.",
+      "syncCounts": "{{behind}} pullen, {{ahead}} pushen",
+      "pullCount_one": "{{count}} Commit pullen",
+      "pullCount_other": "{{count}} Commits pullen",
+      "pushCount_one": "{{count}} Commit pushen",
+      "pushCount_other": "{{count}} Commits pushen",
+      "createPr": "Einen Pull Request für diesen Branch erstellen",
+      "upToDate": "Nichts zu committen. Der Branch ist auf dem neuesten Stand."
+    },
+    "hint": {
+      "nothingStaged": "Nichts gestaged",
+      "needsMessage": "Nachricht fehlt",
+      "conflicts": "Konflikte",
+      "notPublished": "Nicht veröffentlicht",
+      "upToDate": "Aktuell",
+      "published": "Veröffentlicht",
+      "pullFirst": "Zuerst pullen",
+      "noCommit": "Noch keine Commits"
+    },
+    "pr": {
+      "link": "PR #{{n}}",
+      "checks": {
+        "none": "Keine Checks",
+        "pending": "Checks ausstehend",
+        "passing": "Checks bestanden",
+        "failing": "Checks fehlgeschlagen"
+      },
+      "state": {
+        "open": "Offen",
+        "draft": "Entwurf",
+        "merged": "Gemergt",
+        "closed": "Geschlossen"
+      },
+      "heading": "Neuer PR",
+      "generate": "Erzeugen",
+      "title": "Titel",
+      "body": "Beschreibung (optional)",
+      "base": "Basis-Branch",
+      "draft": "Als Entwurf erstellen",
+      "cancel": "Abbrechen",
+      "submit": "PR erstellen",
+      "pushSubmit": "Pushen & PR erstellen",
+      "needTitle": "Gib einen PR-Titel ein.",
+      "needBase": "Wähle einen Basis-Branch.",
+      "creating": "Erstelle …"
+    },
+    "discardDialog": {
+      "file": "Änderungen an „{{name}}“ verwerfen?",
+      "fileText": "Dadurch werden die nicht gestageten Änderungen an dieser Datei zurückgesetzt. Das kann nicht rückgängig gemacht werden.",
+      "untracked": "„{{name}}“ löschen?",
+      "untrackedText": "Diese Datei wird nicht von Git verfolgt und wird daher gelöscht. Das kann nicht rückgängig gemacht werden.",
+      "deleted": "„{{name}}“ wiederherstellen?",
+      "deletedText": "Dadurch wird die gelöschte Datei wiederhergestellt.",
+      "all": "Alle nicht gestageten Änderungen verwerfen?",
+      "allText_one": "Dadurch werden die nicht gestageten Änderungen an {{count}} Datei verworfen. Nicht verfolgte Dateien werden gelöscht. Das kann nicht rückgängig gemacht werden.",
+      "allText_other": "Dadurch werden die nicht gestageten Änderungen an {{count}} Dateien verworfen. Nicht verfolgte Dateien werden gelöscht. Das kann nicht rückgängig gemacht werden.",
+      "folderUntracked": "Nicht verfolgte Dateien in „{{name}}“ löschen?",
+      "discard": "Verwerfen",
+      "delete": "Löschen",
+      "restore": "Wiederherstellen",
+      "cancel": "Abbrechen"
+    },
+    "force": {
+      "title": "Force Push nach {{upstream}}?",
+      "text": "Dadurch können Commits anderer Personen auf {{upstream}} überschrieben werden.",
+      "skip": "Nicht mehr fragen",
+      "confirm": "Force Push",
+      "cancel": "Abbrechen"
+    },
+    "amend": {
+      "title": "Einen gepushten Commit ändern?",
+      "text": "Der letzte Commit ist bereits auf {{upstream}}. Das Ändern schreibt ihn neu, daher muss der nächste Push ein Force Push sein.",
+      "confirm": "Ändern",
+      "cancel": "Abbrechen"
+    },
+    "failure": {
+      "commit": "Commit blockiert",
+      "push": "Push fehlgeschlagen",
+      "other": "Git fehlgeschlagen",
+      "hook": "Hook",
+      "lint": "Lint",
+      "details": "Details",
+      "hide": "Details ausblenden",
+      "dismiss": "Schließen"
+    }
   }
 }
