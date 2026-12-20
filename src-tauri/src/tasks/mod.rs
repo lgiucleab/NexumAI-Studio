@@ -28,6 +28,8 @@ pub enum TaskKind {
     HandOff,
     /// "Write with <CLI>": a commit message.
     CommitMessage,
+    /// Create PR's Generate: a pull request's title and description.
+    PrDetails,
     /// A side chat's "Ask about this chat": a summary of the main chat.
     SideContext,
 }

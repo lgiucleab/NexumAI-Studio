@@ -1,0 +1,152 @@
+//! The Source Control panel's commands (Orca's panel): stage, unstage and
+//! discard chosen files, commit or amend the staged side, push (plainly or
+//! with lease), the menu's remote operations, and the branch's pull request.
+//! Each acts on a session's folder (its worktree, else its project) or a project's.
+
+use crate::commands::{ApiError, AppState, git_dir, project_dir};
+use crate::git::source_control::{self as sc, NewPr, PrInfo, PushMode, Remote};
+use crate::git::{self};
+use crate::sessions;
+use tauri::State;
+use uuid::Uuid;
+
+/// Stages the given repository-relative paths.
+#[tauri::command]
+pub async fn scm_stage(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    paths: Vec<String>,
+) -> Result<(), ApiError> {
+    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    Ok(sc::stage(&dir, &paths).await?)
+}
+
+/// Unstages the given paths, keeping their working copies.
+#[tauri::command]
+pub async fn scm_unstage(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    paths: Vec<String>,
+) -> Result<(), ApiError> {
+    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    Ok(sc::unstage(&dir, &paths).await?)
+}
+
+/// Throws away the unstaged side of the given paths (untracked ones are deleted).
+#[tauri::command]
+pub async fn scm_discard(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    paths: Vec<String>,
+) -> Result<(), ApiError> {
+    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    Ok(sc::discard(&dir, &paths).await?)
+}
+
+/// Commits the staged side, or amends the last commit with it.
+#[tauri::command]
+pub async fn scm_commit(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    message: String,
+    amend: bool,
+) -> Result<(), ApiError> {
+    if message.trim().is_empty() && !amend {
+        return Err(ApiError::new("git.empty_message", "empty commit message"));
+    }
+    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    Ok(sc::commit(&dir, &message, amend).await?)
+}
+
+/// Pushes HEAD to origin, plainly or with `--force-with-lease`.
+#[tauri::command]
+pub async fn scm_push(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    mode: PushMode,
+) -> Result<(), ApiError> {
+    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    Ok(sc::push(&dir, mode).await?)
+}
+
+/// Pull, fast-forward, fetch or sync.
+#[tauri::command]
+pub async fn scm_remote(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    op: Remote,
+) -> Result<(), ApiError> {
+    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    Ok(sc::remote(&dir, op).await?)
+}
+
+/// The branch's pull request, if gh knows one.
+#[tauri::command]
+pub async fn scm_pr_info(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+) -> Result<Option<PrInfo>, ApiError> {
+    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    Ok(sc::pr_info(&dir).await)
+}
+
+/// The base a new PR proposes: for a session in its own worktree, the
+/// project folder's branch (as Open PR did); else origin's default branch.
+#[tauri::command]
+pub async fn scm_pr_base(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+) -> Result<String, ApiError> {
+    let ready = state.ready()?;
+    if let Some(id) = session_id
+        && let Some(s) = sessions::get(&ready.db, id)?
+        && s.worktree_path.is_some()
+        && let Some(branch) = git::status(&project_dir(ready, s.project_id)?)
+            .await?
+            .and_then(|st| st.branch)
+    {
+        return Ok(branch);
+    }
+    let dir = git_dir(ready, session_id, project_id)?;
+    Ok(sc::default_base(&dir).await)
+}
+
+/// Pushes the branch and opens a pull request; returns its URL.
+#[tauri::command]
+pub async fn scm_pr_create(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    pr: NewPr,
+) -> Result<String, ApiError> {
+    if pr.title.trim().is_empty() || pr.base.trim().is_empty() {
+        return Err(ApiError::new(
+            "git.pr_incomplete",
+            "a PR needs a title and a base",
+        ));
+    }
+    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    Ok(sc::pr_create(&dir, &pr).await?)
+}
+
+/// A PR title (first line) and description from the session's CLI.
+#[tauri::command]
+pub async fn scm_write_pr(
+    state: State<'_, AppState>,
+    session_id: Uuid,
+    base: String,
+) -> Result<String, ApiError> {
+    Ok(state
+        .ready()?
+        .sessions
+        .write_pr_details(session_id, &base)
+        .await?)
+}

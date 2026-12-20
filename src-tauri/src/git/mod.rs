@@ -6,6 +6,7 @@
 pub mod merge;
 pub mod pr;
 pub mod review;
+pub mod source_control;
 pub mod status;
 pub mod worktree;
 
@@ -132,7 +133,11 @@ pub(super) async fn run_full(
     if out.status.success() {
         return Ok(String::from_utf8_lossy(&out.stdout).into_owned());
     }
-    let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+    let mut err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+    // Some hooks and `git commit` itself ("nothing to commit") speak on stdout.
+    if err.is_empty() {
+        err = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    }
     Err(if err.contains("not a git repository") {
         GitError::NotRepo
     } else {
@@ -382,38 +387,15 @@ fn truncate(mut text: String) -> String {
     text
 }
 
-/// Commits the kept (staged) changes if there are any, else stages and
-/// commits everything. The message goes through stdin so newlines and quotes
-/// reach git untouched.
+/// Test helper: commits the kept (staged) changes if there are any, else
+/// stages and commits everything (the panel commits through `source_control`).
+#[cfg(test)]
 pub async fn commit_all(dir: &Path, message: &str) -> Result<(), GitError> {
     if !review::has_kept(dir).await? {
         run(dir, &["add", "-A"], WRITE_TIMEOUT).await?;
     }
     let args: Vec<&OsStr> = ["commit", "-q", "-F", "-"].iter().map(OsStr::new).collect();
     run_full(OsStr::new(GIT), dir, &args, WRITE_TIMEOUT, Some(message))
-        .await
-        .map(|_| ())
-}
-
-/// `git pull --ff-only`: never makes a merge commit on its own.
-pub async fn pull(dir: &Path) -> Result<(), GitError> {
-    run(dir, &["pull", "--ff-only"], NETWORK_TIMEOUT)
-        .await
-        .map(|_| ())
-}
-
-/// The push arguments: set the upstream on the first push.
-pub fn push_args(upstream: Option<&str>) -> Vec<&'static str> {
-    match upstream {
-        Some(_) => vec!["push"],
-        None => vec!["push", "-u", "origin", "HEAD"],
-    }
-}
-
-/// Pushes the current branch.
-pub async fn push(dir: &Path) -> Result<(), GitError> {
-    let st = status(dir).await?.ok_or(GitError::NotRepo)?;
-    run(dir, &push_args(st.upstream.as_deref()), NETWORK_TIMEOUT)
         .await
         .map(|_| ())
 }
@@ -636,12 +618,6 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(log.trim(), "feat: add \"new\"\n\nBody line");
-    }
-
-    #[test]
-    fn push_without_upstream_sets_it() {
-        assert_eq!(push_args(None), ["push", "-u", "origin", "HEAD"]);
-        assert_eq!(push_args(Some("origin/main")), ["push"]);
     }
 
     #[test]

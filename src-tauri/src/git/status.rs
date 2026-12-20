@@ -3,9 +3,17 @@
 
 use serde::Serialize;
 
+/// Lines added and removed in one side of a file (binary files count 0).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, specta::Type)]
+pub struct LineCount {
+    pub added: u32,
+    pub removed: u32,
+}
+
 /// One changed file: its path (the new one for a rename) and one letter:
 /// M modified, A added, D deleted, R renamed, U conflict, ? untracked.
 #[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
 pub struct ChangedFile {
     pub path: String,
     pub code: char,
@@ -13,6 +21,18 @@ pub struct ChangedFile {
     pub staged: bool,
     /// Review: something of it isn't kept yet (unstaged or untracked).
     pub unstaged: bool,
+    /// Source Control: the staged side's letter (A, M, D, R), if staged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub index: Option<char>,
+    /// Source Control: the working side's letter (M, D; `?` untracked; `U` conflict), if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub work: Option<char>,
+    /// Lines of the staged side, filled by `status_full`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lines_staged: Option<LineCount>,
+    /// Lines of the working side (tracked files), filled by `status_full`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lines_work: Option<LineCount>,
 }
 
 /// A working folder's git state.
@@ -29,6 +49,13 @@ pub struct GitStatus {
     pub files: Vec<ChangedFile>,
     /// What is being merged in (branch name), while a merge is in progress.
     pub merging: Option<String>,
+    /// HEAD is already on the upstream (Amend then asks first); filled by `status_full`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub head_pushed: bool,
+    /// Every commit only the upstream has is a copy of a local one (after a
+    /// rebase): Force Push with lease is the way on. Filled by `status_full`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub behind_patch_equivalent: bool,
 }
 
 /// The letter shown for an entry's `XY` pair: the working-tree change if
@@ -41,6 +68,17 @@ fn letter(xy: &str) -> char {
         'D' => 'D',
         'R' => 'R',
         _ => 'M',
+    }
+}
+
+/// One side's letter of an `XY` pair ('.' is none).
+fn side(c: char) -> Option<char> {
+    match c {
+        '.' => None,
+        'A' | 'C' => Some('A'),
+        'D' => Some('D'),
+        'R' => Some('R'),
+        _ => Some('M'),
     }
 }
 
@@ -96,11 +134,22 @@ pub fn parse(out: &str) -> GitStatus {
             Some("?") => ('?', &entry[2..]),
             _ => continue,
         };
+        let mut c = xy.chars();
+        let (x, y) = (c.next().unwrap_or('.'), c.next().unwrap_or('.'));
+        let (index, work) = match code {
+            'U' => (None, Some('U')),
+            '?' => (None, Some('?')),
+            _ => (side(x), side(y)),
+        };
         s.files.push(ChangedFile {
             path: path.into(),
             code,
             staged: !xy.starts_with('.'),
             unstaged: !xy.ends_with('.'),
+            index,
+            work,
+            lines_staged: None,
+            lines_work: None,
         });
     }
     s
@@ -109,6 +158,34 @@ pub fn parse(out: &str) -> GitStatus {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_side_gets_its_own_letter() {
+        let out = [
+            "1 MM N... 100644 100644 100644 aaa bbb both.rs",
+            "1 A. N... 000000 100644 100644 000 ccc added.rs",
+            "1 .D N... 100644 100644 000000 ddd ddd gone.rs",
+            "u UU N... 100644 100644 100644 100644 f g h conflict.rs",
+            "? new.txt",
+            "",
+        ]
+        .join("\0");
+        let sides: Vec<(Option<char>, Option<char>)> = parse(&out)
+            .files
+            .iter()
+            .map(|f| (f.index, f.work))
+            .collect();
+        assert_eq!(
+            sides,
+            [
+                (Some('M'), Some('M')),
+                (Some('A'), None),
+                (None, Some('D')),
+                (None, Some('U')),
+                (None, Some('?')),
+            ]
+        );
+    }
 
     #[test]
     fn parse_reads_branch_ahead_behind_and_files() {

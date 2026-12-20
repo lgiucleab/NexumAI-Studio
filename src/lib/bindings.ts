@@ -235,7 +235,18 @@ export type ChangedFile = {
 	staged: boolean,
 	/**  Review: something of it isn't kept yet (unstaged or untracked). */
 	unstaged: boolean,
+	/**  Source Control: the staged side's letter (A, M, D, R), if staged. */
+	index?: string,
+	/**  Source Control: the working side's letter (M, D; `?` untracked; `U` conflict), if any. */
+	work?: string,
+	/**  Lines of the staged side, filled by `status_full`. */
+	linesStaged?: LineCount,
+	/**  Lines of the working side (tracked files), filled by `status_full`. */
+	linesWork?: LineCount,
 };
+
+/**  The rolled-up state of a PR's checks. */
+export type Checks = "none" | "pending" | "passing" | "failing";
 
 /**  What the setup dialog needs to know about one CLI on this device. */
 export type ClientCheck = {
@@ -346,6 +357,13 @@ export type GitStatus = {
 	files: ChangedFile[],
 	/**  What is being merged in (branch name), while a merge is in progress. */
 	merging: string | null,
+	/**  HEAD is already on the upstream (Amend then asks first); filled by `status_full`. */
+	headPushed?: boolean,
+	/**
+	 *  Every commit only the upstream has is a copy of a local one (after a
+	 *  rebase): Force Push with lease is the way on. Filled by `status_full`.
+	 */
+	behindPatchEquivalent?: boolean,
 };
 
 /**  Work waiting to go from one agent to the next. */
@@ -458,6 +476,12 @@ export type LayoutFields = {
 	panes: Value,
 };
 
+/**  Lines added and removed in one side of a file (binary files count 0). */
+export type LineCount = {
+	added: number,
+	removed: number,
+};
+
 /**  A write the user asked for. It runs in one account, or once per account. */
 export type MarketAction = 
 /**
@@ -551,6 +575,14 @@ export type Names = {
 
 /**  A system menu item, which the OS runs itself. */
 export type NativeRole = "services" | "hide" | "hideOthers" | "showAll" | "quit" | "undo" | "redo" | "cut" | "copy" | "paste" | "selectAll" | "minimize" | "zoom" | "fullscreen";
+
+/**  What the Create PR composer sends. */
+export type NewPr = {
+	title: string,
+	body: string,
+	base: string,
+	draft: boolean,
+};
 
 /**  Whether npm installs can work here. */
 export type NodeState = "ok" | "missing" | 
@@ -670,6 +702,17 @@ export type Port = {
 	owner: PortOwner | null,
 };
 
+/**  The branch's pull request. */
+export type PrInfo = {
+	number: number,
+	url: string,
+	state: PrState,
+	checks: Checks,
+};
+
+/**  A pull request's state as the panel shows it. */
+export type PrState = "open" | "draft" | "merged" | "closed";
+
 /**  What the profile shows. */
 export type Profile = {
 	/**  The full name: the user's own, else the sign-in one. */
@@ -707,6 +750,9 @@ export type Project = {
  *  not guaranteed to be valid UTF-8 at chunk boundaries.
  */
 export type PtyMessage = { kind: "data"; data: string } | { kind: "exit"; code: number | null };
+
+/**  How a push goes: plain, or replacing the upstream with `--force-with-lease`. */
+export type PushMode = "plain" | "forceWithLease";
 
 /**
  *  Queued prompt body. `origin_device` is the device that queued it, which
@@ -751,6 +797,15 @@ export type RecordKind = "account" | "project" | "session" | "message" | "comman
 "epoch_keys" | 
 /**  A kind from a newer Nexum, read from a remote body. Never queued. */
 "unknown";
+
+/**  The remote operations of the button's menu. */
+export type Remote = 
+/**  `git pull` as the user configured it (merge or rebase). */
+"pull" | 
+/**  `git pull --ff-only`. */
+"fastForward" | "fetch" | 
+/**  Fetch, pull, then push (Orca's Sync). */
+"sync";
 
 /**
  *  A record as the server stores it: everything but `sealed` is visible to
@@ -1019,6 +1074,8 @@ export type TaskKind =
 "hand_off" | 
 /**  "Write with <CLI>": a commit message. */
 "commit_message" | 
+/**  Create PR's Generate: a pull request's title and description. */
+"pr_details" | 
 /**  A side chat's "Ask about this chat": a summary of the main chat. */
 "side_context";
 

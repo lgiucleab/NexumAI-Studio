@@ -87,12 +87,12 @@ export const catalogInfoSchema = z.object({
     error: z.string().nullable()
 });
 
-export const changedFileSchema = z.object({
-    path: z.string(),
-    code: z.string(),
-    staged: z.boolean(),
-    unstaged: z.boolean()
+export const lineCountSchema = z.object({
+    added: z.number(),
+    removed: z.number()
 });
+
+export const checksSchema = z.union([z.literal("none"), z.literal("pending"), z.literal("passing"), z.literal("failing")]);
 
 export const installMethodSchema = z.union([z.object({
         kind: z.literal("script"),
@@ -166,14 +166,15 @@ export const hunkSchema = z.object({
     patch: z.string()
 });
 
-export const gitStatusSchema = z.object({
-    branch: z.string().nullable(),
-    upstream: z.string().nullable(),
-    ahead: z.number(),
-    behind: z.number(),
-    hasCommits: z.boolean(),
-    files: z.array(changedFileSchema),
-    merging: z.string().nullable()
+export const changedFileSchema = z.object({
+    path: z.string(),
+    code: z.string(),
+    staged: z.boolean(),
+    unstaged: z.boolean(),
+    index: z.string().optional(),
+    work: z.string().optional(),
+    linesStaged: lineCountSchema.optional(),
+    linesWork: lineCountSchema.optional()
 });
 
 export const handOverSchema = z.object({
@@ -312,6 +313,13 @@ export const namesSchema = z.object({
     alias: z.string().nullable()
 });
 
+export const newPrSchema = z.object({
+    title: z.string(),
+    body: z.string(),
+    base: z.string(),
+    draft: z.boolean()
+});
+
 export const remoteRecordSchema = z.object({
     id: z.string(),
     epoch: z.number(),
@@ -390,6 +398,8 @@ export const portSchema = z.object({
     owner: portOwnerSchema.nullable()
 });
 
+export const prStateSchema = z.union([z.literal("open"), z.literal("draft"), z.literal("merged"), z.literal("closed")]);
+
 export const profileSchema = z.object({
     name: z.string().nullable(),
     alias: z.string().nullable(),
@@ -420,6 +430,8 @@ export const ptyMessageSchema = z.union([z.object({
         code: z.number().nullable()
     })]);
 
+export const pushModeSchema = z.union([z.literal("plain"), z.literal("forceWithLease")]);
+
 export const queueItemFieldsSchema = z.object({
     session_id: z.string(),
     prompt: z.string(),
@@ -438,6 +450,8 @@ export const queueItemSchema = z.object({
     originDevice: z.string().nullable(),
     createdAt: z.number()
 });
+
+export const remoteSchema = z.union([z.literal("pull"), z.literal("fastForward"), z.literal("fetch"), z.literal("sync")]);
 
 export const shownCommandSchema = z.object({
     command: z.string(),
@@ -934,7 +948,7 @@ export const syncedPluginSchema = z.object({
     name: z.string()
 });
 
-export const taskKindSchema = z.union([z.literal("continue_here"), z.literal("hand_off"), z.literal("commit_message"), z.literal("side_context")]);
+export const taskKindSchema = z.union([z.literal("continue_here"), z.literal("hand_off"), z.literal("commit_message"), z.literal("pr_details"), z.literal("side_context")]);
 
 export const taskStateSchema = z.union([z.literal("running"), z.literal("done"), z.literal("failed"), z.literal("stopped")]);
 
@@ -1076,6 +1090,18 @@ export const fileDiffSchema = z.object({
     hunks: z.array(hunkSchema)
 });
 
+export const gitStatusSchema = z.object({
+    branch: z.string().nullable(),
+    upstream: z.string().nullable(),
+    ahead: z.number(),
+    behind: z.number(),
+    hasCommits: z.boolean(),
+    files: z.array(changedFileSchema),
+    merging: z.string().nullable(),
+    headPushed: z.boolean().optional(),
+    behindPatchEquivalent: z.boolean().optional()
+});
+
 export const itemsPageSchema = z.object({
     items: z.array(marketItemSchema),
     total: z.number(),
@@ -1101,6 +1127,13 @@ export const parkedSchema = z.object({
 export const portScanSchema = z.object({
     ports: z.array(portSchema),
     unavailable: z.string().nullable()
+});
+
+export const prInfoSchema = z.object({
+    number: z.number(),
+    url: z.string(),
+    state: prStateSchema,
+    checks: checksSchema
 });
 
 export const runResultSchema = z.object({

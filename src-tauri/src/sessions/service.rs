@@ -147,6 +147,9 @@ pub struct CliLaunch {
 /// The instruction for "Write with Claude"; the changes arrive on stdin.
 pub const COMMIT_PROMPT: &str = "Write a git commit message for the changes on stdin. Use the Conventional Commits format: a subject line of at most 72 characters, a blank line, then a short body if useful. Reply with the message only.";
 
+/// The one-shot prompt for Create PR's Generate; the branch's commits and diff come on stdin.
+pub const PR_PROMPT: &str = "Write a pull request title and description for the branch whose commits and diff are on stdin. Reply with the title (at most 72 characters) on the first line, a blank line, then the description in Markdown: what changed and why, briefly. Reply with these only.";
+
 /// The one-shot prompt for "Continue here"; the conversation comes on stdin.
 pub const SUMMARY_PROMPT: &str = "The conversation on stdin happened on another computer. Summarize it so the work can continue in a new conversation: the goal, what was decided, what was done (files and commands), and what is left. Be concise and concrete. Reply with the summary only.";
 
@@ -344,6 +347,34 @@ impl SessionService {
         };
         let who = account.to_ref();
         let run = adapter.one_shot(&who, &dir, COMMIT_PROMPT, &diff);
+        self.one_shot(task, run).await
+    }
+
+    /// A pull request's title (first line) and description, written by the
+    /// session's CLI from the branch's commits and diff against `base`.
+    pub async fn write_pr_details(
+        &self,
+        session_id: Uuid,
+        base: &str,
+    ) -> Result<String, ServiceError> {
+        let session =
+            sessions::get(&self.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
+        let account = accounts::get(&self.db, session.account_id)?
+            .ok_or(ServiceError::NotFound(session.account_id))?;
+        let dir = self.work_dir(&session)?;
+        let context = git::source_control::pr_context(&dir, base).await?;
+        if context.is_empty() {
+            return Err(git::GitError::NoChanges.into());
+        }
+        let adapter = (self.adapters)(session.client)?;
+        let task = NewTask {
+            kind: TaskKind::PrDetails,
+            session_id: Some(session_id),
+            project_id: Some(session.project_id),
+            account_id: Some(account.id),
+        };
+        let who = account.to_ref();
+        let run = adapter.one_shot(&who, &dir, PR_PROMPT, &context);
         self.one_shot(task, run).await
     }
 

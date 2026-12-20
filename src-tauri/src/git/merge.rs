@@ -5,7 +5,7 @@
 //! rewriting the file; a file with no markers left is staged.
 
 use super::review::{spec, top_for};
-use super::{GitError, NETWORK_TIMEOUT, READ_TIMEOUT, WRITE_TIMEOUT, run};
+use super::{GitError, READ_TIMEOUT, WRITE_TIMEOUT, run};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -202,18 +202,6 @@ pub async fn merge(dir: &Path, branch: &str) -> Result<bool, GitError> {
         dir,
         &["-c", DIFF3, "merge", "--no-ff", "--no-edit", branch],
         WRITE_TIMEOUT,
-    )
-    .await;
-    outcome(dir, r).await
-}
-
-/// Pulls and merges when a fast-forward isn't possible.
-pub async fn pull_merge(dir: &Path) -> Result<bool, GitError> {
-    not_merging(dir).await?;
-    let r = run(
-        dir,
-        &["-c", DIFF3, "pull", "--no-rebase", "--no-edit"],
-        NETWORK_TIMEOUT,
     )
     .await;
     outcome(dir, r).await

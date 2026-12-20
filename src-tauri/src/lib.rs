@@ -27,6 +27,7 @@ pub mod profile;
 pub mod projects;
 pub mod queue;
 pub mod relay;
+pub mod scm_commands;
 pub mod sealed;
 pub mod sessions;
 pub mod ssh;
@@ -93,6 +94,16 @@ pub fn run() {
             keep_awake::keep_awake_set,
             ports::scan::ports_scan,
             app_menu::app_menu_set,
+            scm_commands::scm_stage,
+            scm_commands::scm_unstage,
+            scm_commands::scm_discard,
+            scm_commands::scm_commit,
+            scm_commands::scm_push,
+            scm_commands::scm_remote,
+            scm_commands::scm_pr_info,
+            scm_commands::scm_pr_base,
+            scm_commands::scm_pr_create,
+            scm_commands::scm_write_pr,
             app_window::ui_set_zoom,
             telemetry::commands::telemetry_status,
             telemetry::commands::telemetry_set,
@@ -189,9 +200,6 @@ pub fn run() {
             commands::git_files,
             commands::git_counts,
             commands::git_worktree_counts,
-            commands::git_commit,
-            commands::git_pull,
-            commands::git_push,
             commands::git_init,
             commands::git_write_message,
             commands::review_diff,
@@ -199,7 +207,6 @@ pub fn run() {
             commands::review_file,
             commands::git_merge_worktree,
             commands::git_open_pr,
-            commands::git_pull_merge,
             commands::git_merge_end,
             commands::conflict_file,
             commands::conflict_resolve,

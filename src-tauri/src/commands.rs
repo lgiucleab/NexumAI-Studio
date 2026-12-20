@@ -330,7 +330,7 @@ pub fn app_status(state: State<'_, AppState>) -> Result<(), ApiError> {
 }
 
 /// The folder a project's terminals start in.
-fn project_dir(ready: &Ready, id: Uuid) -> Result<PathBuf, ApiError> {
+pub(crate) fn project_dir(ready: &Ready, id: Uuid) -> Result<PathBuf, ApiError> {
     Ok(projects::get(&ready.db, id)?
         .and_then(|p| p.path)
         .ok_or(ServiceError::NotFound(id))?)
@@ -1180,7 +1180,7 @@ pub async fn sessions_close_cli(state: State<'_, AppState>, id: Uuid) -> Result<
 
 /// The folder a git command works in: the session's (its worktree, else
 /// its project) when one is given, else the project's.
-fn git_dir(
+pub(crate) fn git_dir(
     ready: &Ready,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
@@ -1201,7 +1201,7 @@ pub async fn git_status(
     project_id: Option<Uuid>,
 ) -> Result<Option<git::GitStatus>, ApiError> {
     let dir = git_dir(state.ready()?, session_id, project_id)?;
-    Ok(git::status(&dir).await?)
+    Ok(git::source_control::status_full(&dir).await?)
 }
 
 /// The project files the composer's `@` picker offers; None if not a repo.
@@ -1242,43 +1242,6 @@ pub async fn git_worktree_counts(
         .await?
         .and_then(|s| s.branch);
     Ok(git::diff_counts(&dir, base.as_deref()).await?)
-}
-
-/// Commits every change in the target folder.
-#[tauri::command]
-pub async fn git_commit(
-    state: State<'_, AppState>,
-    session_id: Option<Uuid>,
-    project_id: Option<Uuid>,
-    message: String,
-) -> Result<(), ApiError> {
-    if message.trim().is_empty() {
-        return Err(ApiError::new("git.empty_message", "empty commit message"));
-    }
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
-    Ok(git::commit_all(&dir, &message).await?)
-}
-
-/// Fast-forwards the target folder from its upstream.
-#[tauri::command]
-pub async fn git_pull(
-    state: State<'_, AppState>,
-    session_id: Option<Uuid>,
-    project_id: Option<Uuid>,
-) -> Result<(), ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
-    Ok(git::pull(&dir).await?)
-}
-
-/// Pushes the target folder's branch.
-#[tauri::command]
-pub async fn git_push(
-    state: State<'_, AppState>,
-    session_id: Option<Uuid>,
-    project_id: Option<Uuid>,
-) -> Result<(), ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
-    Ok(git::push(&dir).await?)
 }
 
 /// A commit message for a session's changes, written by its CLI.
@@ -1409,17 +1372,6 @@ pub async fn git_open_pr(state: State<'_, AppState>, session_id: Uuid) -> Result
             )
         })?;
     Ok(git::pr::open(&path, &branch, &base).await?)
-}
-
-/// Pulls with a merge when a fast-forward isn't possible; true on conflicts.
-#[tauri::command]
-pub async fn git_pull_merge(
-    state: State<'_, AppState>,
-    session_id: Option<Uuid>,
-    project_id: Option<Uuid>,
-) -> Result<bool, ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
-    Ok(git::merge::pull_merge(&dir).await?)
 }
 
 /// Finishes (`abort` false: commits) or aborts the merge in progress.

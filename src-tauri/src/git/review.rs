@@ -110,7 +110,7 @@ pub fn parse(out: &str, kept: bool) -> (bool, Vec<Hunk>) {
 }
 
 /// The repository's top folder: patches and status paths are relative to it.
-async fn top(dir: &Path) -> Result<PathBuf, GitError> {
+pub(super) async fn top(dir: &Path) -> Result<PathBuf, GitError> {
     Ok(PathBuf::from(
         run(dir, &["rev-parse", "--show-toplevel"], READ_TIMEOUT)
             .await?
