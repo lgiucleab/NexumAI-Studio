@@ -1772,6 +1772,7 @@
     "showRead": "Gelesene Aktivität anzeigen",
     "rowMeta": "{{status}} · {{place}}",
     "dockBadge": "Anzahl ungelesener Chats am Dock-Symbol",
-    "dockBadgeDescription": "Zeigt an, wie viele Chats ungelesen sind. Das Öffnen eines Chats setzt die Anzeige zurück."
+    "dockBadgeDescription": "Zeigt an, wie viele Chats ungelesen sind. Das Öffnen eines Chats setzt die Anzeige zurück.",
+    "newActivity": "Neue Aktivität"
   }
 }

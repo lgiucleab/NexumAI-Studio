@@ -10,6 +10,7 @@ import { useEscToWorkspaces } from './RailPage'
 import { PhonePage } from './PhonePage'
 import { TasksPage } from './TasksPage'
 import { TeamsPage } from './TeamsPage'
+import { ActivityInbox } from '../activity/ActivityInbox'
 
 const LimitsScreen = lazy(() =>
   import('../limits/LimitsScreen').then((m) => ({ default: m.LimitsScreen }))
@@ -20,6 +21,7 @@ const PluginsScreen = lazy(() =>
 
 /** Each page's body. */
 const PAGE: Record<RailPageId, () => React.ReactNode> = {
+  activity: () => <ActivityInbox />,
   tasks: () => <TasksPage />,
   compare: () => <ComparePage />,
   teams: () => <TeamsPage />,

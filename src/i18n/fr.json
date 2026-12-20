@@ -1772,6 +1772,7 @@
     "showRead": "Afficher l’activité lue",
     "rowMeta": "{{status}} · {{place}}",
     "dockBadge": "Nombre de non lus sur l’icône du Dock",
-    "dockBadgeDescription": "Affiche le nombre de chats non lus. Ouvrir un chat le retire du compte."
+    "dockBadgeDescription": "Affiche le nombre de chats non lus. Ouvrir un chat le retire du compte.",
+    "newActivity": "Nouvelle activité"
   }
 }

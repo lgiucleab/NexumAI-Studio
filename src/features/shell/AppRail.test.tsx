@@ -59,8 +59,9 @@ test('the pinned pages follow Workspaces, in order, and open as the current page
   const labels = within(nav)
     .getAllByRole('button')
     .map((b) => b.getAttribute('aria-label'))
-  expect(labels.slice(0, 5)).toEqual([
+  expect(labels.slice(0, 6)).toEqual([
     en.rail.workspaces,
+    en.rail.pages.activity,
     en.rail.pages.tasks,
     en.rail.pages.compare,
     en.rail.pages.teams,

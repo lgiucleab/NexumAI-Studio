@@ -1766,6 +1766,7 @@
     "showRead": "既読のアクティビティを表示",
     "rowMeta": "{{status}} · {{place}}",
     "dockBadge": "Dock アイコンに未読数を表示",
-    "dockBadgeDescription": "未読のチャットの数を表示します。チャットを開くと消えます。"
+    "dockBadgeDescription": "未読のチャットの数を表示します。チャットを開くと消えます。",
+    "newActivity": "新しいアクティビティ"
   }
 }

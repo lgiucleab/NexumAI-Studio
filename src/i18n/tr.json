@@ -1772,6 +1772,7 @@
     "showRead": "Okunmuş etkinliği göster",
     "rowMeta": "{{status}} · {{place}}",
     "dockBadge": "Dock simgesinde okunmamış sayısı",
-    "dockBadgeDescription": "Kaç sohbetin okunmadığını gösterir. Bir sohbeti açmak sayıyı azaltır."
+    "dockBadgeDescription": "Kaç sohbetin okunmadığını gösterir. Bir sohbeti açmak sayıyı azaltır.",
+    "newActivity": "Yeni etkinlik"
   }
 }

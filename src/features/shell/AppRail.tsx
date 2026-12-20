@@ -30,12 +30,14 @@ import { useSettings } from '../../stores/settings'
 import { openRailPage, RAIL_PAGES, setPinned, usePinnedPages, type RailPageId } from '../rail/pages'
 import { ProfileMenu } from '../sidebar/ProfileMenu'
 import { useTour } from '../tours/useTour'
+import { ActivityRailIcon } from '../activity/ActivityHeader'
 
 /** Orca's rail icon size and stroke. */
 const ICON = { size: 15, strokeWidth: 1.75, 'aria-hidden': true } as const
 
 /** Each page's icon. */
 const PAGE_ICON: Record<RailPageId, ReactNode> = {
+  activity: <ActivityRailIcon {...ICON} />,
   tasks: <ListTodoIcon {...ICON} />,
   compare: <GitCompareArrowsIcon {...ICON} />,
   teams: <UsersRoundIcon {...ICON} />,

@@ -1772,6 +1772,7 @@
     "showRead": "Mostrar actividad leída",
     "rowMeta": "{{status}} · {{place}}",
     "dockBadge": "Número de no leídos en el icono del Dock",
-    "dockBadgeDescription": "Muestra cuántos chats están sin leer. Al abrir un chat se descuenta."
+    "dockBadgeDescription": "Muestra cuántos chats están sin leer. Al abrir un chat se descuenta.",
+    "newActivity": "Actividad nueva"
   }
 }

@@ -1766,6 +1766,7 @@
     "showRead": "显示已读动态",
     "rowMeta": "{{status}} · {{place}}",
     "dockBadge": "在 Dock 图标上显示未读数",
-    "dockBadgeDescription": "显示未读聊天的数量。打开聊天后即清除。"
+    "dockBadgeDescription": "显示未读聊天的数量。打开聊天后即清除。",
+    "newActivity": "新动态"
   }
 }

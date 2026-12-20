@@ -9,20 +9,37 @@ beforeEach(() => {
   useApp.setState({ ...initialState, ready: 'ok' })
 })
 
-test("Nexum's pages in the spec's order; Tasks, Compare and Teams pinned at first", () => {
-  expect(RAIL_PAGES).toEqual(['tasks', 'compare', 'teams', 'usage', 'plugins', 'skills', 'phone'])
-  expect(pinnedPages()).toEqual(['tasks', 'compare', 'teams'])
+test("Nexum's pages in the spec's order; Activity, Tasks, Compare and Teams pinned at first", () => {
+  expect(RAIL_PAGES).toEqual([
+    'activity',
+    'tasks',
+    'compare',
+    'teams',
+    'usage',
+    'plugins',
+    'skills',
+    'phone'
+  ])
+  expect(pinnedPages()).toEqual(['activity', 'tasks', 'compare', 'teams'])
 })
 
 test('pinning keeps the rail order and is saved on this device', () => {
   setPinned('skills', true)
   setPinned('tasks', false)
-  expect(pinnedPages()).toEqual(['compare', 'teams', 'skills'])
+  expect(pinnedPages()).toEqual(['activity', 'compare', 'teams', 'skills'])
   expect(JSON.parse(localStorage.getItem('nexum.railPinned')!)).toEqual([
+    'activity',
     'compare',
     'teams',
     'skills'
   ])
+})
+
+test('Activity joins pins saved before it existed, until it is unpinned', () => {
+  localStorage.setItem('nexum.railPinned', JSON.stringify(['teams']))
+  expect(pinnedPages()).toEqual(['activity', 'teams'])
+  setPinned('activity', false)
+  expect(pinnedPages()).toEqual(['teams'])
 })
 
 test('opening a page closes Settings and shows the page', () => {

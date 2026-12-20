@@ -178,3 +178,23 @@ export function AgentsOptions() {
   const sideChats = useActivityPrefs((s) => s.sideChats)
   return <ActivityOptions threads={useThreads(sideChats)} />
 }
+
+/** The rail's Activity bell: a blue dot while an agent waits, or a finished turn is unread. */
+export function ActivityRailIcon(props: { size: number; strokeWidth: number }) {
+  const { t } = useTranslation()
+  const { dot } = attention(useThreads())
+  return (
+    <span className="relative inline-flex">
+      <Bell aria-hidden {...props} />
+      {dot && (
+        <>
+          <span
+            data-activity-dot
+            className="pointer-events-none absolute -top-0.5 -right-0.5 size-[7px] rounded-full bg-blue-500 ring-2 ring-shell-frame"
+          />
+          <span className="sr-only">{t('activity.newActivity')}</span>
+        </>
+      )}
+    </span>
+  )
+}

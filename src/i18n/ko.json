@@ -1766,6 +1766,7 @@
     "showRead": "읽은 활동 표시",
     "rowMeta": "{{status}} · {{place}}",
     "dockBadge": "Dock 아이콘에 읽지 않은 수 표시",
-    "dockBadgeDescription": "읽지 않은 채팅 수를 표시합니다. 채팅을 열면 사라집니다."
+    "dockBadgeDescription": "읽지 않은 채팅 수를 표시합니다. 채팅을 열면 사라집니다.",
+    "newActivity": "새 활동"
   }
 }

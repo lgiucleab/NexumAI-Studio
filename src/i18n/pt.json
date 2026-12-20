@@ -1772,6 +1772,7 @@
     "showRead": "Mostrar atividade lida",
     "rowMeta": "{{status}} · {{place}}",
     "dockBadge": "Contagem de não lidos no ícone do Dock",
-    "dockBadgeDescription": "Mostra quantos chats não foram lidos. Abrir um chat remove a contagem."
+    "dockBadgeDescription": "Mostra quantos chats não foram lidos. Abrir um chat remove a contagem.",
+    "newActivity": "Nova atividade"
   }
 }
