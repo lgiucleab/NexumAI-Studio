@@ -1774,5 +1774,94 @@
     "dockBadge": "Dock simgesinde okunmamış sayısı",
     "dockBadgeDescription": "Kaç sohbetin okunmadığını gösterir. Bir sohbeti açmak sayıyı azaltır.",
     "newActivity": "Yeni etkinlik"
+  },
+  "jump": {
+    "title": "Şuraya git...",
+    "description": "Sohbetlerde, terminallerde, projelerde, ayarlarda ve eylemlerde ara",
+    "placeholder": "Şuraya git...",
+    "sections": {
+      "recent": "Son Sohbetler ve Terminaller",
+      "recentProjects": "Son Projeler",
+      "chats": "Sohbetler ve Terminaller",
+      "projects": "Projeler",
+      "actions": "Eylemler ve Ayarlar"
+    },
+    "more": "{{n}} tane daha",
+    "seeMore": "Daha fazla göster",
+    "create": "Bir worktree'de yeni sohbet \"{{text}}\"",
+    "current": "Geçerli",
+    "badge": {
+      "project": "Proje",
+      "settings": "Ayarlar",
+      "action": "Eylem"
+    },
+    "lastActive": "{{age}} önce etkindi",
+    "age": {
+      "underMinute": "<1dk",
+      "minutes": "{{n}}dk",
+      "hours": "{{n}}sa",
+      "days": "{{n}}g"
+    },
+    "settingsOf": "{{name}} ayarları",
+    "pageHint": "Bu sayfayı aç",
+    "actions": {
+      "newChat": {
+        "title": "Yeni sohbet",
+        "description": "Geçerli projede bir sohbet başlat.",
+        "keywords": "yeni sohbet, yeni oturum, sohbet başlat, sohbet oluştur"
+      },
+      "newWorktreeChat": {
+        "title": "Yeni worktree sohbeti",
+        "description": "Kendi git worktree'sinde bir sohbet başlat.",
+        "keywords": "yeni worktree, worktree oluştur, worktree ekle"
+      },
+      "newTerminal": {
+        "title": "Yeni terminal",
+        "description": "Geçerli projede bir terminal aç.",
+        "keywords": "yeni terminal, yeni kabuk, terminal sekmesi, terminal aç"
+      },
+      "addProject": {
+        "title": "Proje ekle",
+        "description": "Bir klasörü proje olarak ekle.",
+        "keywords": "proje ekle, klasör aç, yeni proje"
+      },
+      "openPr": {
+        "title": "Pull request aç",
+        "description": "Bu worktree'nin dalını gönder ve bir pull request aç.",
+        "keywords": "pull request, pr aç, pr oluştur"
+      }
+    },
+    "footer": {
+      "open": "Aç",
+      "close": "Kapat",
+      "move": "Gezin",
+      "filter": "Filtre"
+    },
+    "keys": {
+      "enter": "Enter",
+      "esc": "Esc",
+      "tab": "Tab"
+    },
+    "filter": {
+      "button": "Filtre",
+      "trigger": "Sonuçları filtrele",
+      "projects": "Projeler",
+      "search": "Projeleri filtrele...",
+      "none": "Eşleşen proje yok",
+      "clear": "Tümünü temizle",
+      "active": "{{n}} etkin",
+      "scopedTo": "Kapsam",
+      "remove": "{{name}} filtresini kaldır"
+    },
+    "empty": {
+      "filtered": "Etkin filtreyle eşleşen sonuç yok",
+      "filteredHint": "Yukarıdaki filtreyi temizleyin veya daha fazla projeye genişletin.",
+      "noMatches": "Eşleşme yok",
+      "noOthers": "Geçilecek başka sohbet veya proje yok",
+      "noOthersHint": "Sohbetlerde, projelerde, ayarlarda ve eylemlerde aramak için yazın.",
+      "nothing": "Henüz sohbet, proje veya eylem yok",
+      "nothingHint": "Başlamak için bir proje ekleyin veya bir sohbet başlatın."
+    },
+    "results": "Sonuçlar: {{n}}"
   }
 }

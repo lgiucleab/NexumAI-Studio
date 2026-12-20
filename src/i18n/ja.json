@@ -1768,5 +1768,94 @@
     "dockBadge": "Dock アイコンに未読数を表示",
     "dockBadgeDescription": "未読のチャットの数を表示します。チャットを開くと消えます。",
     "newActivity": "新しいアクティビティ"
+  },
+  "jump": {
+    "title": "移動...",
+    "description": "チャット、ターミナル、プロジェクト、設定、アクションを検索",
+    "placeholder": "移動...",
+    "sections": {
+      "recent": "最近のチャットとターミナル",
+      "recentProjects": "最近のプロジェクト",
+      "chats": "チャットとターミナル",
+      "projects": "プロジェクト",
+      "actions": "アクションと設定"
+    },
+    "more": "さらに{{n}}件",
+    "seeMore": "もっと見る",
+    "create": "worktreeで新しいチャット「{{text}}」",
+    "current": "現在",
+    "badge": {
+      "project": "プロジェクト",
+      "settings": "設定",
+      "action": "アクション"
+    },
+    "lastActive": "{{age}}前に操作",
+    "age": {
+      "underMinute": "1分未満",
+      "minutes": "{{n}}分",
+      "hours": "{{n}}時間",
+      "days": "{{n}}日"
+    },
+    "settingsOf": "{{name}}の設定",
+    "pageHint": "このページを開く",
+    "actions": {
+      "newChat": {
+        "title": "新しいチャット",
+        "description": "現在のプロジェクトでチャットを開始します。",
+        "keywords": "新しいチャット, 新規セッション, チャット開始, チャット作成, new chat"
+      },
+      "newWorktreeChat": {
+        "title": "新しいworktreeチャット",
+        "description": "専用のgit worktreeでチャットを開始します。",
+        "keywords": "新しいworktree, worktree作成, worktree追加, new worktree"
+      },
+      "newTerminal": {
+        "title": "新しいターミナル",
+        "description": "現在のプロジェクトでターミナルを開きます。",
+        "keywords": "新しいターミナル, 新規シェル, ターミナルタブ, ターミナルを開く, new terminal"
+      },
+      "addProject": {
+        "title": "プロジェクトを追加",
+        "description": "フォルダをプロジェクトとして追加します。",
+        "keywords": "プロジェクト追加, フォルダを開く, 新規プロジェクト, add project"
+      },
+      "openPr": {
+        "title": "プルリクエストを開く",
+        "description": "このworktreeのブランチをプッシュしてプルリクエストを開きます。",
+        "keywords": "プルリクエスト, pull request, PRを開く, PR作成"
+      }
+    },
+    "footer": {
+      "open": "開く",
+      "close": "閉じる",
+      "move": "移動",
+      "filter": "絞り込み"
+    },
+    "keys": {
+      "enter": "Enter",
+      "esc": "Esc",
+      "tab": "Tab"
+    },
+    "filter": {
+      "button": "絞り込み",
+      "trigger": "結果を絞り込む",
+      "projects": "プロジェクト",
+      "search": "プロジェクトを絞り込み...",
+      "none": "一致するプロジェクトはありません",
+      "clear": "すべてクリア",
+      "active": "{{n}}件有効",
+      "scopedTo": "対象範囲",
+      "remove": "フィルター{{name}}を削除"
+    },
+    "empty": {
+      "filtered": "有効なフィルターに一致する結果はありません",
+      "filteredHint": "上のフィルターをクリアするか、対象のプロジェクトを増やしてください。",
+      "noMatches": "一致なし",
+      "noOthers": "切り替え先の他のチャットやプロジェクトはありません",
+      "noOthersHint": "入力してチャット、プロジェクト、設定、アクションを検索します。",
+      "nothing": "チャット、プロジェクト、アクションはまだありません",
+      "nothingHint": "プロジェクトを追加するかチャットを開始してください。"
+    },
+    "results": "結果: {{n}}件"
   }
 }

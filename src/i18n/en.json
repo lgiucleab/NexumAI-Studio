@@ -1774,5 +1774,94 @@
     "dockBadge": "Unread count on Dock icon",
     "dockBadgeDescription": "Shows how many chats are unread. Opening a chat clears it.",
     "newActivity": "New activity"
+  },
+  "jump": {
+    "title": "Jump to...",
+    "description": "Search chats, terminals, projects, settings and actions",
+    "placeholder": "Jump to...",
+    "sections": {
+      "recent": "Recent Chats & Terminals",
+      "recentProjects": "Recent Projects",
+      "chats": "Chats & Terminals",
+      "projects": "Projects",
+      "actions": "Actions & Settings"
+    },
+    "more": "{{n}} more",
+    "seeMore": "See more",
+    "create": "New chat in a worktree \"{{text}}\"",
+    "current": "Current",
+    "badge": {
+      "project": "Project",
+      "settings": "Settings",
+      "action": "Action"
+    },
+    "lastActive": "Last active {{age}} ago",
+    "age": {
+      "underMinute": "<1m",
+      "minutes": "{{n}}m",
+      "hours": "{{n}}h",
+      "days": "{{n}}d"
+    },
+    "settingsOf": "{{name}} settings",
+    "pageHint": "Open this page",
+    "actions": {
+      "newChat": {
+        "title": "New chat",
+        "description": "Start a chat in the current project.",
+        "keywords": "new chat, new session, start chat, create chat"
+      },
+      "newWorktreeChat": {
+        "title": "New worktree chat",
+        "description": "Start a chat in its own git worktree.",
+        "keywords": "new worktree, create worktree, add worktree"
+      },
+      "newTerminal": {
+        "title": "New terminal",
+        "description": "Open a terminal in the current project.",
+        "keywords": "new terminal, new shell, terminal tab, open terminal"
+      },
+      "addProject": {
+        "title": "Add project",
+        "description": "Add a folder as a project.",
+        "keywords": "add project, open folder, new project"
+      },
+      "openPr": {
+        "title": "Open pull request",
+        "description": "Push this worktree's branch and open a pull request.",
+        "keywords": "pull request, open pr, create pr"
+      }
+    },
+    "footer": {
+      "open": "Open",
+      "close": "Close",
+      "move": "Move",
+      "filter": "Filter"
+    },
+    "keys": {
+      "enter": "Enter",
+      "esc": "Esc",
+      "tab": "Tab"
+    },
+    "filter": {
+      "button": "Filter",
+      "trigger": "Filter results",
+      "projects": "Projects",
+      "search": "Filter projects...",
+      "none": "No matching projects",
+      "clear": "Clear all",
+      "active": "{{n}} active",
+      "scopedTo": "Scoped to",
+      "remove": "Remove filter {{name}}"
+    },
+    "empty": {
+      "filtered": "No results match the active filter",
+      "filteredHint": "Clear the filter above, or widen it to more projects.",
+      "noMatches": "No matches",
+      "noOthers": "No other chats or projects to switch to",
+      "noOthersHint": "Type to search chats, projects, settings and actions.",
+      "nothing": "No chats, projects or actions yet",
+      "nothingHint": "Add a project or start a chat to get started."
+    },
+    "results": "Results: {{n}}"
   }
 }

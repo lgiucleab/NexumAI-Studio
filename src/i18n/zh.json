@@ -1768,5 +1768,94 @@
     "dockBadge": "在 Dock 图标上显示未读数",
     "dockBadgeDescription": "显示未读聊天的数量。打开聊天后即清除。",
     "newActivity": "新动态"
+  },
+  "jump": {
+    "title": "跳转到...",
+    "description": "搜索聊天、终端、项目、设置和操作",
+    "placeholder": "跳转到...",
+    "sections": {
+      "recent": "最近的聊天和终端",
+      "recentProjects": "最近的项目",
+      "chats": "聊天和终端",
+      "projects": "项目",
+      "actions": "操作和设置"
+    },
+    "more": "另外 {{n}} 项",
+    "seeMore": "查看更多",
+    "create": "在 worktree 中新建聊天“{{text}}”",
+    "current": "当前",
+    "badge": {
+      "project": "项目",
+      "settings": "设置",
+      "action": "操作"
+    },
+    "lastActive": "{{age}}前活跃",
+    "age": {
+      "underMinute": "<1分钟",
+      "minutes": "{{n}}分钟",
+      "hours": "{{n}}小时",
+      "days": "{{n}}天"
+    },
+    "settingsOf": "{{name}}的设置",
+    "pageHint": "打开此页面",
+    "actions": {
+      "newChat": {
+        "title": "新建聊天",
+        "description": "在当前项目中开始一个聊天。",
+        "keywords": "新建聊天, 新会话, 开始聊天, 创建聊天"
+      },
+      "newWorktreeChat": {
+        "title": "新建 worktree 聊天",
+        "description": "在独立的 git worktree 中开始一个聊天。",
+        "keywords": "新建 worktree, 创建 worktree, 添加 worktree"
+      },
+      "newTerminal": {
+        "title": "新建终端",
+        "description": "在当前项目中打开一个终端。",
+        "keywords": "新建终端, 新 shell, 终端标签页, 打开终端"
+      },
+      "addProject": {
+        "title": "添加项目",
+        "description": "将文件夹添加为项目。",
+        "keywords": "添加项目, 打开文件夹, 新建项目"
+      },
+      "openPr": {
+        "title": "打开拉取请求",
+        "description": "推送此 worktree 的分支并打开拉取请求。",
+        "keywords": "拉取请求, pull request, 打开 PR, 创建 PR"
+      }
+    },
+    "footer": {
+      "open": "打开",
+      "close": "关闭",
+      "move": "移动",
+      "filter": "筛选"
+    },
+    "keys": {
+      "enter": "Enter",
+      "esc": "Esc",
+      "tab": "Tab"
+    },
+    "filter": {
+      "button": "筛选",
+      "trigger": "筛选结果",
+      "projects": "项目",
+      "search": "筛选项目...",
+      "none": "没有匹配的项目",
+      "clear": "全部清除",
+      "active": "{{n}} 个已启用",
+      "scopedTo": "范围限定为",
+      "remove": "移除筛选 {{name}}"
+    },
+    "empty": {
+      "filtered": "没有符合当前筛选条件的结果",
+      "filteredHint": "清除上方的筛选，或将其扩大到更多项目。",
+      "noMatches": "无匹配项",
+      "noOthers": "没有其他可切换的聊天或项目",
+      "noOthersHint": "输入以搜索聊天、项目、设置和操作。",
+      "nothing": "还没有聊天、项目或操作",
+      "nothingHint": "添加项目或开始聊天即可开始。"
+    },
+    "results": "结果：{{n}}"
   }
 }

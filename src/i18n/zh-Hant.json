@@ -1768,5 +1768,94 @@
     "dockBadge": "在 Dock 圖示上顯示未讀數",
     "dockBadgeDescription": "顯示未讀聊天的數量。開啟聊天後即清除。",
     "newActivity": "新動態"
+  },
+  "jump": {
+    "title": "跳至...",
+    "description": "搜尋聊天、終端機、專案、設定與動作",
+    "placeholder": "跳至...",
+    "sections": {
+      "recent": "最近的聊天與終端機",
+      "recentProjects": "最近的專案",
+      "chats": "聊天與終端機",
+      "projects": "專案",
+      "actions": "動作與設定"
+    },
+    "more": "另外 {{n}} 項",
+    "seeMore": "顯示更多",
+    "create": "在 worktree 中新增聊天「{{text}}」",
+    "current": "目前",
+    "badge": {
+      "project": "專案",
+      "settings": "設定",
+      "action": "動作"
+    },
+    "lastActive": "{{age}}前活躍",
+    "age": {
+      "underMinute": "<1分鐘",
+      "minutes": "{{n}}分鐘",
+      "hours": "{{n}}小時",
+      "days": "{{n}}天"
+    },
+    "settingsOf": "{{name}}的設定",
+    "pageHint": "開啟此頁面",
+    "actions": {
+      "newChat": {
+        "title": "新增聊天",
+        "description": "在目前專案中開始聊天。",
+        "keywords": "新增聊天, 新工作階段, 開始聊天, 建立聊天"
+      },
+      "newWorktreeChat": {
+        "title": "新增 worktree 聊天",
+        "description": "在獨立的 git worktree 中開始聊天。",
+        "keywords": "新增 worktree, 建立 worktree, 加入 worktree"
+      },
+      "newTerminal": {
+        "title": "新增終端機",
+        "description": "在目前專案中開啟終端機。",
+        "keywords": "新增終端機, 新 shell, 終端機分頁, 開啟終端機"
+      },
+      "addProject": {
+        "title": "新增專案",
+        "description": "將資料夾新增為專案。",
+        "keywords": "新增專案, 開啟資料夾, 新專案"
+      },
+      "openPr": {
+        "title": "開啟 pull request",
+        "description": "推送此 worktree 的分支並開啟 pull request。",
+        "keywords": "pull request, 開啟 PR, 建立 PR, 合併請求"
+      }
+    },
+    "footer": {
+      "open": "開啟",
+      "close": "關閉",
+      "move": "移動",
+      "filter": "篩選"
+    },
+    "keys": {
+      "enter": "Enter",
+      "esc": "Esc",
+      "tab": "Tab"
+    },
+    "filter": {
+      "button": "篩選",
+      "trigger": "篩選結果",
+      "projects": "專案",
+      "search": "篩選專案...",
+      "none": "沒有相符的專案",
+      "clear": "全部清除",
+      "active": "{{n}} 個已啟用",
+      "scopedTo": "範圍限定為",
+      "remove": "移除篩選 {{name}}"
+    },
+    "empty": {
+      "filtered": "沒有符合目前篩選條件的結果",
+      "filteredHint": "請清除上方的篩選，或擴大到更多專案。",
+      "noMatches": "沒有相符項目",
+      "noOthers": "沒有其他可切換的聊天或專案",
+      "noOthersHint": "輸入以搜尋聊天、專案、設定與動作。",
+      "nothing": "尚無聊天、專案或動作",
+      "nothingHint": "新增專案或開始聊天即可開始。"
+    },
+    "results": "結果：{{n}}"
   }
 }

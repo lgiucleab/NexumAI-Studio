@@ -1768,5 +1768,94 @@
     "dockBadge": "Dock 아이콘에 읽지 않은 수 표시",
     "dockBadgeDescription": "읽지 않은 채팅 수를 표시합니다. 채팅을 열면 사라집니다.",
     "newActivity": "새 활동"
+  },
+  "jump": {
+    "title": "이동...",
+    "description": "채팅, 터미널, 프로젝트, 설정, 작업 검색",
+    "placeholder": "이동...",
+    "sections": {
+      "recent": "최근 채팅 및 터미널",
+      "recentProjects": "최근 프로젝트",
+      "chats": "채팅 및 터미널",
+      "projects": "프로젝트",
+      "actions": "작업 및 설정"
+    },
+    "more": "{{n}}개 더",
+    "seeMore": "더 보기",
+    "create": "worktree에서 새 채팅 \"{{text}}\"",
+    "current": "현재",
+    "badge": {
+      "project": "프로젝트",
+      "settings": "설정",
+      "action": "작업"
+    },
+    "lastActive": "{{age}} 전 활동",
+    "age": {
+      "underMinute": "1분 미만",
+      "minutes": "{{n}}분",
+      "hours": "{{n}}시간",
+      "days": "{{n}}일"
+    },
+    "settingsOf": "{{name}} 설정",
+    "pageHint": "이 페이지 열기",
+    "actions": {
+      "newChat": {
+        "title": "새 채팅",
+        "description": "현재 프로젝트에서 채팅을 시작합니다.",
+        "keywords": "새 채팅, 새 세션, 채팅 시작, 채팅 만들기, new chat"
+      },
+      "newWorktreeChat": {
+        "title": "새 worktree 채팅",
+        "description": "자체 git worktree에서 채팅을 시작합니다.",
+        "keywords": "새 worktree, worktree 만들기, worktree 추가, new worktree"
+      },
+      "newTerminal": {
+        "title": "새 터미널",
+        "description": "현재 프로젝트에서 터미널을 엽니다.",
+        "keywords": "새 터미널, 새 셸, 터미널 탭, 터미널 열기, new terminal"
+      },
+      "addProject": {
+        "title": "프로젝트 추가",
+        "description": "폴더를 프로젝트로 추가합니다.",
+        "keywords": "프로젝트 추가, 폴더 열기, 새 프로젝트, add project"
+      },
+      "openPr": {
+        "title": "풀 리퀘스트 열기",
+        "description": "이 worktree의 브랜치를 푸시하고 풀 리퀘스트를 엽니다.",
+        "keywords": "풀 리퀘스트, pull request, PR 열기, PR 만들기"
+      }
+    },
+    "footer": {
+      "open": "열기",
+      "close": "닫기",
+      "move": "이동",
+      "filter": "필터"
+    },
+    "keys": {
+      "enter": "Enter",
+      "esc": "Esc",
+      "tab": "Tab"
+    },
+    "filter": {
+      "button": "필터",
+      "trigger": "결과 필터링",
+      "projects": "프로젝트",
+      "search": "프로젝트 필터링...",
+      "none": "일치하는 프로젝트 없음",
+      "clear": "모두 지우기",
+      "active": "{{n}}개 활성",
+      "scopedTo": "범위",
+      "remove": "필터 {{name}} 제거"
+    },
+    "empty": {
+      "filtered": "활성 필터와 일치하는 결과가 없습니다",
+      "filteredHint": "위의 필터를 지우거나 더 많은 프로젝트로 넓혀 보세요.",
+      "noMatches": "일치 항목 없음",
+      "noOthers": "전환할 다른 채팅이나 프로젝트가 없습니다",
+      "noOthersHint": "입력하여 채팅, 프로젝트, 설정, 작업을 검색하세요.",
+      "nothing": "아직 채팅, 프로젝트, 작업이 없습니다",
+      "nothingHint": "프로젝트를 추가하거나 채팅을 시작해 보세요."
+    },
+    "results": "결과: {{n}}개"
   }
 }

@@ -357,15 +357,12 @@ export function Sidebar() {
   }
 
   useEffect(() => {
-    /** ⌘K focuses search; ⌘1–9 opens the nth session shown. */
+    /** ⌘1–9 opens the nth session shown (⌘K is the Jump palette's). */
     const onKey = (e: KeyboardEvent) => {
       if (!modHeld(e)) {
         return
       }
-      if (e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        search.current?.focus()
-      } else if (/^[1-9]$/.test(e.key) && firstNine[Number(e.key) - 1]) {
+      if (/^[1-9]$/.test(e.key) && firstNine[Number(e.key) - 1]) {
         e.preventDefault()
         const target = firstNine[Number(e.key) - 1]
         if (target.kind === 'session') {

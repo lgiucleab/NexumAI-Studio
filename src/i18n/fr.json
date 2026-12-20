@@ -1774,5 +1774,94 @@
     "dockBadge": "Nombre de non lus sur l’icône du Dock",
     "dockBadgeDescription": "Affiche le nombre de chats non lus. Ouvrir un chat le retire du compte.",
     "newActivity": "Nouvelle activité"
+  },
+  "jump": {
+    "title": "Aller à...",
+    "description": "Rechercher des chats, terminaux, projets, réglages et actions",
+    "placeholder": "Aller à...",
+    "sections": {
+      "recent": "Chats et terminaux récents",
+      "recentProjects": "Projets récents",
+      "chats": "Chats et terminaux",
+      "projects": "Projets",
+      "actions": "Actions et réglages"
+    },
+    "more": "{{n}} de plus",
+    "seeMore": "Voir plus",
+    "create": "Nouveau chat dans un worktree « {{text}} »",
+    "current": "Actuel",
+    "badge": {
+      "project": "Projet",
+      "settings": "Réglages",
+      "action": "Action"
+    },
+    "lastActive": "Actif il y a {{age}}",
+    "age": {
+      "underMinute": "<1 min",
+      "minutes": "{{n}} min",
+      "hours": "{{n}} h",
+      "days": "{{n}} j"
+    },
+    "settingsOf": "Réglages de {{name}}",
+    "pageHint": "Ouvrir cette page",
+    "actions": {
+      "newChat": {
+        "title": "Nouveau chat",
+        "description": "Démarrer un chat dans le projet actuel.",
+        "keywords": "nouveau chat, nouvelle session, démarrer un chat, créer un chat"
+      },
+      "newWorktreeChat": {
+        "title": "Nouveau chat worktree",
+        "description": "Démarrer un chat dans son propre worktree git.",
+        "keywords": "nouveau worktree, créer un worktree, ajouter un worktree"
+      },
+      "newTerminal": {
+        "title": "Nouveau terminal",
+        "description": "Ouvrir un terminal dans le projet actuel.",
+        "keywords": "nouveau terminal, nouveau shell, onglet terminal, ouvrir un terminal"
+      },
+      "addProject": {
+        "title": "Ajouter un projet",
+        "description": "Ajouter un dossier comme projet.",
+        "keywords": "ajouter un projet, ouvrir un dossier, nouveau projet"
+      },
+      "openPr": {
+        "title": "Ouvrir une pull request",
+        "description": "Pousser la branche de ce worktree et ouvrir une pull request.",
+        "keywords": "pull request, ouvrir une pr, créer une pr"
+      }
+    },
+    "footer": {
+      "open": "Ouvrir",
+      "close": "Fermer",
+      "move": "Naviguer",
+      "filter": "Filtrer"
+    },
+    "keys": {
+      "enter": "Entrée",
+      "esc": "Échap",
+      "tab": "Tab"
+    },
+    "filter": {
+      "button": "Filtrer",
+      "trigger": "Filtrer les résultats",
+      "projects": "Projets",
+      "search": "Filtrer les projets...",
+      "none": "Aucun projet correspondant",
+      "clear": "Tout effacer",
+      "active": "{{n}} actif(s)",
+      "scopedTo": "Limité à",
+      "remove": "Retirer le filtre {{name}}"
+    },
+    "empty": {
+      "filtered": "Aucun résultat pour le filtre actif",
+      "filteredHint": "Effacez le filtre ci-dessus ou élargissez-le à plus de projets.",
+      "noMatches": "Aucune correspondance",
+      "noOthers": "Aucun autre chat ni projet vers lequel basculer",
+      "noOthersHint": "Saisissez pour rechercher des chats, projets, réglages et actions.",
+      "nothing": "Aucun chat, projet ni action pour l'instant",
+      "nothingHint": "Ajoutez un projet ou démarrez un chat pour commencer."
+    },
+    "results": "Résultats : {{n}}"
   }
 }
