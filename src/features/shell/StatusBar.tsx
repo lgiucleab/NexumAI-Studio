@@ -1,62 +1,67 @@
 /**
- * The 24 px status bar along the window's bottom edge (spec step 4.1, Orca's
- * `components/status-bar/`): on the shell frame, the focused chat's branch,
- * account and five-hour usage on the left, sync state and the app version on
- * the right. Phase 4 adds Orca's other segments.
+ * The 24 px status bar along the window's bottom edge (Orca's
+ * `components/status-bar/`, Phase 3 item 3): the usage roster takes the spare
+ * width on the left; on the right a strip of segments that scrolls sideways
+ * when narrow (keep-awake, ports, sync, the pet), then the attention pill
+ * (updates),
+ * which never shrinks. Right-click empty space or the chips to hide items.
+ * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
-import { getVersion } from '@tauri-apps/api/app'
-import { useEffect, useState } from 'react'
+import { useState, type MouseEvent } from 'react'
+import { Cloud } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useShallow } from 'zustand/react/shallow'
-import { BranchIcon } from '../../components/icons'
-import { findSession, focusedContent, panelTarget, targetKey, useApp } from '../../stores/app'
 import { useSync } from '../../stores/sync'
-import { UsageMeter } from '../panes/UsageMeter'
 import { PetStatusSegment } from '../pet/Pet'
+import { AttentionPill } from '../statusbar/AttentionPill'
+import { BarMenu, type MenuPoint } from '../statusbar/BarMenu'
+import { KeepAwake } from '../statusbar/KeepAwake'
+import { PortsSegment } from '../statusbar/PortsSegment'
+import { useBar } from '../statusbar/prefs'
+import { UsageArea } from '../statusbar/UsageArea'
 
-/** The status bar. */
+/** The status bar, or nothing when hidden. */
 export function StatusBar() {
   const { t } = useTranslation()
-  const target = useApp(useShallow(panelTarget))
-  const branch = useApp((s) => {
-    const git = target ? s.git[targetKey(target)] : null
-    return git && git !== 'loading' ? git.branch : null
-  })
-  const session = useApp((s) => {
-    const c = focusedContent(s)
-    return c?.kind === 'session' ? findSession(s, c.id) : undefined
-  })
-  const account = useApp((s) => s.accounts.find((a) => a.id === session?.accountId))
-  const usage = useApp((s) => (session ? s.usage[session.accountId] : undefined))
+  const visible = useBar((s) => s.visible)
+  const items = useBar((s) => s.items)
   const signedIn = useSync((s) => !!s.status?.signedIn)
   const syncing = useSync((s) => s.progress !== null)
-  const [version, setVersion] = useState<string | null>(null)
-  useEffect(() => {
-    getVersion().then(setVersion, () => {})
-  }, [])
-
+  const [point, setPoint] = useState<MenuPoint>(null)
+  if (!visible) {
+    return null
+  }
+  /** Opens the item menu at the pointer, except over a segment's own controls. */
+  const onContextMenu = (e: MouseEvent<HTMLElement>) => {
+    if ((e.target as HTMLElement).closest('[data-bar-exempt]')) {
+      return
+    }
+    e.preventDefault()
+    const box = e.currentTarget.getBoundingClientRect()
+    setPoint({ x: e.clientX - box.left, y: e.clientY - box.top })
+  }
   return (
     <footer
       aria-label={t('statusBar.label')}
-      className="flex h-6 min-h-6 flex-none items-center gap-4 overflow-hidden bg-shell-frame px-3.5 text-xs whitespace-nowrap text-muted-foreground select-none"
+      data-orca-status-bar
+      onContextMenu={onContextMenu}
+      className="relative flex h-6 min-h-6 flex-none items-center gap-4 overflow-clip px-3.5 text-xs whitespace-nowrap text-muted-foreground select-none bg-shell-frame [overflow-clip-margin:3px]"
     >
-      {branch && (
-        <span className="flex items-center gap-1 font-mono">
-          <BranchIcon width="10" height="10" />
-          {branch}
-        </span>
-      )}
-      {account && <span>{account.name}</span>}
-      {usage && (
-        <span className="flex items-center">
-          <UsageMeter usage={usage} />
-        </span>
-      )}
-      <span className="ml-auto flex items-center gap-4">
-        {signedIn && <span>{syncing ? t('statusBar.syncing') : t('statusBar.synced')}</span>}
-        {version && <span>{t('statusBar.version', { version })}</span>}
-        <PetStatusSegment />
-      </span>
+      <UsageArea />
+      <div className="-mx-1 flex min-w-0 items-center self-stretch overflow-x-auto scrollbar-none">
+        <div className="flex w-max items-center gap-3 px-1">
+          <KeepAwake />
+          {items.includes('ports') && <PortsSegment />}
+          {signedIn && items.includes('sync') && (
+            <span className="inline-flex items-center gap-1.5">
+              <Cloud className="size-3" />
+              {syncing ? t('statusBar.syncing') : t('statusBar.synced')}
+            </span>
+          )}
+          <PetStatusSegment />
+        </div>
+      </div>
+      <AttentionPill />
+      <BarMenu point={point} onClose={() => setPoint(null)} />
     </footer>
   )
 }

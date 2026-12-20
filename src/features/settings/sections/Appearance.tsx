@@ -35,6 +35,7 @@ import {
 } from '../../../lib/zoom'
 import { Switch } from '@/components/ui/switch'
 import { setPet, usePet } from '../../pet/settings'
+import { BarSettings } from '../../statusbar/BarSettings'
 import { ROWS, Segmented, SettingRow } from '../rows'
 
 /** The Appearance section. */
@@ -103,6 +104,7 @@ export function AppearanceSection() {
       <SettingRow title={t('settings.pet.title')} description={t('settings.pet.description')}>
         <PetSwitch />
       </SettingRow>
+      <BarSettings />
     </div>
   )
 }

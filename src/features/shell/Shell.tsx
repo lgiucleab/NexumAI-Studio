@@ -27,6 +27,8 @@ import { Toaster } from '../../components/ui/sonner'
 import { AppRail } from './AppRail'
 import { isRailPage } from '../rail/pages'
 import { StatusBar } from './StatusBar'
+import { startAwake } from '../statusbar/awake'
+import { startPorts } from '../statusbar/portScan'
 import { Titlebar } from './Titlebar'
 import { WindowButtons } from './WindowButtons'
 import { UpdateBanner } from '../updates/UpdateBanner'
@@ -38,6 +40,9 @@ export function Shell({ main }: { main: ReactNode }) {
   useGitRefresh()
   // Update by itself shortly after launch, once startup work has settled; a window
   // left open for days looks again every 6 hours and offers the banner.
+  // The keep-awake choice reaches the backend even with the status bar hidden.
+  useEffect(startAwake, [])
+  useEffect(startPorts, [])
   useEffect(() => {
     const id = setTimeout(() => void useUpdates.getState().autoUpdate(), 10_000)
     const again = setInterval(() => void useUpdates.getState().checkNow(false), 6 * 60 * 60 * 1000)

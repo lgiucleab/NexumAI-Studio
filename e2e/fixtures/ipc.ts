@@ -116,6 +116,8 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   app_status: () => null,
   browser_engines: () => window.__engines ?? ['system'],
   system_fonts: () => ['Arial', 'Georgia', 'Menlo'],
+  keep_awake_set: ({ mode, screen }) => ({ mode, screen, active: mode === 'on' }),
+  ports_scan: () => ({ ports: [], unavailable: null }),
   telemetry_status: () => window.__telemetry,
   telemetry_set: ({ enabled }) =>
     (window.__telemetry = { ...window.__telemetry, enabled: !!enabled }),

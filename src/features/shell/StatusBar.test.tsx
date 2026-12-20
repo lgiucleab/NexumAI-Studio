@@ -1,11 +1,11 @@
 /**
  * Tests for the layout shell's frame and status bar (spec step 4.1): the
  * workspace sits in a card on the frame, and the 24 px status bar shows the
- * focused chat's branch and account, sync state and the app version.
+ * usage roster, sync state and the item menu (Phase 3 item 3).
  */
-import { render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
-import type { Account, GitStatus, Session } from '../../lib/api'
+import type { Account, GitStatus, Session, UsageSnapshot } from '../../lib/api'
 
 vi.mock('../sidebar/Sidebar', () => ({ Sidebar: () => <div data-testid="sidebar-stub" /> }))
 vi.mock('../changes/RightPanel', () => ({
@@ -22,12 +22,29 @@ const { useSync, initialSync } = await import('../../stores/sync')
 const { TooltipProvider } = await import('../../components/ui/tooltip')
 const { Shell } = await import('./Shell')
 const { StatusBar } = await import('./StatusBar')
+const { loadBar, setBar, toggleItem, useBar } = await import('../statusbar/prefs')
 
 const session = { id: 's1', projectId: 'p1', accountId: 'a1', branch: null } as Session
 const account = { id: 'a1', name: 'Work', client: 'claude' } as Account
 const git = { branch: 'fix/sidebar-drag', files: [] } as unknown as GitStatus
 
+/** A reading with `pct` used in the five-hour window. */
+const reading = (pct: number) =>
+  ({
+    ts: 0,
+    status: null,
+    costUsd: null,
+    usage: {
+      five_hour_pct: pct,
+      five_hour_resets_at: null,
+      seven_day_pct: null,
+      seven_day_resets_at: null
+    }
+  }) as UsageSnapshot
+
 beforeEach(() => {
+  localStorage.clear()
+  useBar.setState(loadBar())
   useApp.setState({ ...initialState, ready: 'ok' })
   useSync.setState(initialSync)
 })
@@ -57,20 +74,48 @@ test('the workspace sits in a card on the shell frame, with the status bar below
   expect(frame).toContainElement(screen.getByRole('contentinfo', { name: en.statusBar.label }))
 })
 
-test('the status bar shows the focused chat’s branch and account', () => {
+test('the bar shows one usage chip per CLI, worst first, and no branch, account or version', async () => {
   focus()
+  useApp.setState({
+    accounts: [account, { id: 'x1', name: 'Personal', client: 'codex' } as Account],
+    usage: { a1: reading(42), x1: reading(86) }
+  })
   render(<StatusBar />)
-  expect(screen.getByText('fix/sidebar-drag')).toBeInTheDocument()
-  expect(screen.getByText('Work')).toBeInTheDocument()
+  const chips = screen.getAllByTitle(/% used$/)
+  expect(chips.map((c) => c.title)).toEqual(['Codex 86% used', 'Claude 42% used'])
+  expect(screen.queryByText('fix/sidebar-drag')).toBeNull()
+  expect(screen.queryByText('Work')).toBeNull()
+  await Promise.resolve()
+  expect(screen.queryByText('v9.8.7')).toBeNull()
 })
 
-test('the status bar shows the app version, and sync only when signed in', async () => {
+test('sync shows only when signed in and its item is on', () => {
   const { rerender } = render(<StatusBar />)
-  expect(await screen.findByText('v9.8.7')).toBeInTheDocument()
   expect(screen.queryByText(en.statusBar.synced)).toBeNull()
   useSync.setState({
     status: { configured: true, signedIn: true } as NonNullable<(typeof initialSync)['status']>
   })
   rerender(<StatusBar />)
   expect(screen.getByText(en.statusBar.synced)).toBeInTheDocument()
+  act(() => toggleItem('sync'))
+  expect(screen.queryByText(en.statusBar.synced)).toBeNull()
+})
+
+test('the whole bar can be hidden', () => {
+  setBar({ visible: false })
+  render(<StatusBar />)
+  expect(screen.queryByRole('contentinfo')).toBeNull()
+})
+
+test('right-clicking the bar opens a checkbox per item; unchecking hides that chip', async () => {
+  focus()
+  useApp.setState({ usage: { a1: reading(42) } })
+  render(<StatusBar />)
+  fireEvent.contextMenu(screen.getByRole('contentinfo'))
+  const item = await screen.findByRole('menuitemcheckbox', {
+    name: en.statusBar.item.usage.replace('{{name}}', 'Claude')
+  })
+  expect(item).toHaveAttribute('aria-checked', 'true')
+  fireEvent.click(item)
+  expect(screen.queryByTitle('Claude 42% used')).toBeNull()
 })

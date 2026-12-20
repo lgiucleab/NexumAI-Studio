@@ -1,0 +1,170 @@
+/**
+ * The 🔌 segment (Orca's `PortsStatusSegment`): the number of ports your
+ * projects listen on; its popover lists them by project, then the rest under
+ * a folded "External Ports". A row opens its address in a browser tab of the
+ * active project, or copies it.
+ * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
+ */
+import { ChevronDown, ChevronRight, Copy, ExternalLink, LoaderCircle, Plug } from 'lucide-react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover'
+import type { Port } from '../../lib/api'
+import { copyText } from '../../lib/toast'
+import { tabsOf, useApp } from '../../stores/app'
+import { scanPorts, usePorts } from './portScan'
+
+/** The address without its scheme, as Orca shows and copies it. */
+const address = (p: Port) => p.url.replace(/^https?:\/\//, '')
+
+/** Opens `url` in a new browser tab of the active project's right panel. */
+function openInBrowser(url: string) {
+  const app = useApp.getState()
+  const projectId = app.activeProject
+  if (!projectId) {
+    return
+  }
+  app.openPanelItem('browser')
+  app.setBrowserPage(projectId, tabsOf(useApp.getState(), projectId).active, { url })
+  if (!useApp.getState().rightPanel) {
+    app.toggleRightPanel()
+  }
+}
+
+/** The segment and its popover. */
+export function PortsSegment() {
+  const { t } = useTranslation()
+  const { scan, busy } = usePorts()
+  const [open, setOpen] = useState(false)
+  const [external, setExternal] = useState(false)
+  const ports = scan?.ports ?? []
+  const mine = ports.filter((p) => p.owner)
+  const others = ports.filter((p) => !p.owner)
+  const groups = new Map<string, Port[]>()
+  for (const p of mine) {
+    const label = p.owner?.label ?? ''
+    groups.set(label, [...(groups.get(label) ?? []), p])
+  }
+  const tooltip = t(others.length ? 'statusBar.ports.tooltipExternal' : 'statusBar.ports.tooltip', {
+    n: mine.length,
+    m: others.length
+  })
+  /** One port's row, with Open and Copy on hover. */
+  const row = (p: Port) => (
+    <div key={p.id} className="group grid grid-cols-[56px_1fr_auto] items-center gap-2 px-3 py-1.5">
+      <span className="font-mono font-semibold">{p.port}</span>
+      <span className="min-w-0">
+        <span className="block truncate">
+          {p.process ??
+            (p.pid ? t('statusBar.ports.pid', { pid: p.pid }) : t('statusBar.ports.unknown'))}
+        </span>
+        <span className="block truncate text-[11px] text-muted-foreground">
+          {p.owner ? address(p) : t('statusBar.ports.externalKind')}
+        </span>
+      </span>
+      <span className="flex gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
+        <button
+          type="button"
+          aria-label={t('statusBar.ports.open')}
+          title={t('statusBar.ports.open')}
+          className="rounded p-1 hover:bg-accent"
+          onClick={() => {
+            openInBrowser(p.url)
+            setOpen(false)
+          }}
+        >
+          <ExternalLink className="size-3.5" />
+        </button>
+        <button
+          type="button"
+          aria-label={t('statusBar.ports.copy')}
+          title={t('statusBar.ports.copy')}
+          className="rounded p-1 hover:bg-accent"
+          onClick={() => void copyText(address(p))}
+        >
+          <Copy className="size-3.5" />
+        </button>
+      </span>
+    </div>
+  )
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o)
+        if (o) {
+          void scanPorts()
+        }
+      }}
+    >
+      <PopoverTrigger
+        data-bar-exempt
+        aria-label={t('statusBar.ports.aria', { n: mine.length })}
+        title={tooltip}
+        className="inline-flex cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 hover:bg-accent/70"
+      >
+        {busy ? (
+          <LoaderCircle className="size-3 animate-spin" />
+        ) : (
+          <Plug className="-mx-0.5 size-3" />
+        )}
+        <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
+          {mine.length}
+        </span>
+      </PopoverTrigger>
+      <PopoverContent
+        side="top"
+        align="end"
+        sideOffset={8}
+        className="w-[24rem] p-0 text-xs"
+        data-bar-exempt
+      >
+        <div className="flex items-center gap-1.5 border-b border-border px-3 py-1.5 text-[11px]">
+          <Plug className="size-3" />
+          {t('statusBar.ports.title')}
+          <span className="ml-auto text-muted-foreground">
+            {t('statusBar.ports.counts', { n: mine.length, m: others.length })}
+          </span>
+        </div>
+        {scan?.unavailable && (
+          <p className="px-3 py-2 text-[11px] text-muted-foreground">
+            {scan.unavailable === 'timeout'
+              ? t('statusBar.ports.timeout')
+              : t('statusBar.ports.failed')}
+          </p>
+        )}
+        <div className="max-h-[28rem] overflow-y-auto">
+          {mine.length === 0 && (
+            <p className="px-3 py-3 text-muted-foreground">
+              {busy || !scan ? t('statusBar.ports.scanning') : t('statusBar.ports.none')}
+            </p>
+          )}
+          {[...groups].map(([label, list]) => (
+            <div key={label}>
+              <div className="sticky top-0 flex justify-between bg-popover px-3 pt-2 pb-1 text-[11px] font-medium">
+                {label}
+                <span className="font-mono text-muted-foreground">{list.length}</span>
+              </div>
+              {list.map(row)}
+            </div>
+          ))}
+          <button
+            type="button"
+            onClick={() => setExternal(!external)}
+            className="sticky top-0 flex w-full items-center gap-1 border-t border-border bg-popover px-3 py-1.5 text-[11px] tracking-[0.05em] text-muted-foreground uppercase"
+          >
+            {external ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
+            {t('statusBar.ports.external')}
+            <span className="ml-auto font-mono">{others.length}</span>
+          </button>
+          {external &&
+            (others.length ? (
+              others.map(row)
+            ) : (
+              <p className="px-3 py-2 text-muted-foreground">{t('statusBar.ports.noExternal')}</p>
+            ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
+}
