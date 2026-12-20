@@ -2,6 +2,7 @@
 import { act, fireEvent, render as rtlRender, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import type { ChangedFile, GitStatus, Session } from '../../lib/api'
+import { layoutOf } from '../../stores/layout'
 
 vi.mock('../terminals/registry', () => ({
   terminals: { subscribe: () => () => {}, isRunning: () => false }
@@ -81,7 +82,7 @@ beforeEach(() => {
 const focusSession = () =>
   useApp.setState({
     layouts: {
-      p1: { kind: 'single', focus: 0, panes: [{ kind: 'session', id: 's1', view: 'chat' }] }
+      p1: layoutOf({ kind: 'session', id: 's1', view: 'chat' })
     }
   })
 

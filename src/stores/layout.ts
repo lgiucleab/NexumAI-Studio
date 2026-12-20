@@ -1,149 +1,315 @@
 /**
- * Split-grid layouts: which session, draft, terminal or command each pane of
- * a project shows. Pure helpers; the app store owns the state and saves it.
+ * Tab-group layouts, Orca's tab model: a project's main area is a tree of
+ * splits whose leaves are tab groups; each group holds tabs (one chat, draft,
+ * terminal, command, browser page or file preview each) and shows its active
+ * one. Pure helpers; the app store owns the state and saves it (layoutStorage.ts).
  */
-import type { StoredLayout } from '../lib/api'
+import type { GitTarget } from '../lib/api'
 
-/** What one pane shows; null is an empty pane. */
-export type PaneContent =
+/** What one tab shows. */
+export type TabContent =
   | { kind: 'session'; id: string; view: 'chat' | 'cli' }
   | { kind: 'draft'; projectId: string }
   | { kind: 'terminal'; id: string }
   | { kind: 'command'; id: string }
-  | null
+  | { kind: 'browser'; id: string; url: string | null; title?: string | null }
+  // `markdown`: the file drawn as a Markdown preview (Orca's "Open Markdown Preview").
+  | { kind: 'preview'; id: string; target: GitTarget; path: string; markdown?: boolean }
 
-export type LayoutKind = 'single' | 'two' | 'three' | 'grid'
+/** A tab's content, or null where nothing shows (an empty group). */
+export type PaneContent = TabContent | null
 
-/** A project's grid and which pane has the focus. */
-export type ProjectLayout = { kind: LayoutKind; panes: PaneContent[]; focus: number }
+/** A strip of tabs: their order, the shown one, and the order they were shown in (most recent first). */
+export type TabGroup = { id: string; tabs: TabContent[]; active: string | null; recent: string[] }
 
-export const PANE_COUNT: Record<LayoutKind, number> = { single: 1, two: 2, three: 3, grid: 4 }
+/** A leaf names a group; a split puts `a` left of (`row`) or above (`column`) `b`, `ratio` being `a`'s share. */
+export type LayoutNode =
+  | { group: string }
+  | { dir: 'row' | 'column'; a: LayoutNode; b: LayoutNode; ratio: number }
 
-/** One pane, the single layout every project starts with. */
-export const EMPTY_LAYOUT: ProjectLayout = { kind: 'single', panes: [null], focus: 0 }
+/** A project's split tree, its groups, and the focused group's id. */
+export type ProjectLayout = { root: LayoutNode; groups: Record<string, TabGroup>; focus: string }
 
-/** Whether two contents are the same thing (a session in either view counts once). */
+/** Where a split puts the new group, beside the target one. */
+export type Edge = 'right' | 'left' | 'down' | 'up'
+
+/** One empty group, the layout every project starts with. */
+export const EMPTY_LAYOUT: ProjectLayout = {
+  root: { group: 'g0' },
+  groups: { g0: { id: 'g0', tabs: [], active: null, recent: [] } },
+  focus: 'g0'
+}
+
+/** A tab's identity: a session counts once in either view. */
+export function tabKey(c: TabContent): string {
+  return c.kind === 'draft' ? `draft:${c.projectId}` : `${c.kind}:${c.id}`
+}
+
+/** Whether two contents are the same thing. */
 export function sameThing(a: PaneContent, b: PaneContent): boolean {
-  if (!a || !b || a.kind !== b.kind) {
-    return false
-  }
-  if (a.kind === 'draft') {
-    return a.projectId === (b as typeof a).projectId
-  }
-  return a.id === (b as { id: string }).id
+  return !!a && !!b && tabKey(a) === tabKey(b)
 }
 
-/** Puts `content` in pane `index`; if the same session/terminal/command is in another pane, that pane empties. */
-export function place(l: ProjectLayout, index: number, content: PaneContent): ProjectLayout {
-  const panes = l.panes.map((p, i) => (i === index ? content : sameThing(p, content) ? null : p))
-  return { ...l, panes }
+/** A group with `tabs`, the first shown. */
+function group(tabs: TabContent[]): TabGroup {
+  const active = tabs[0] ? tabKey(tabs[0]) : null
+  return { id: crypto.randomUUID(), tabs, active, recent: active ? [active] : [] }
 }
 
-/** Changes the layout kind, keeping panes in order; extra panes drop off, missing ones are null; focus is clamped. */
-export function resize(l: ProjectLayout, kind: LayoutKind): ProjectLayout {
-  const n = PANE_COUNT[kind]
-  const panes = Array.from({ length: n }, (_, i) => l.panes[i] ?? null)
-  return { kind, panes, focus: Math.min(l.focus, n - 1) }
+/** One group holding `tabs`, the first shown. */
+export function layoutOf(...tabs: TabContent[]): ProjectLayout {
+  const g = group(tabs)
+  return { root: { group: g.id }, groups: { [g.id]: g }, focus: g.id }
 }
 
-/** The layout kind for 1–4 panes. */
-const KIND_BY_COUNT: LayoutKind[] = ['single', 'single', 'two', 'three', 'grid']
-
-/** `panes` without empty ones, as the layout that fits them (one empty pane when none), focused on `focused`. */
-function fit(panes: PaneContent[], focused: PaneContent): ProjectLayout {
-  const kept: PaneContent[] = panes.filter((p) => p !== null)
-  if (kept.length === 0) {
-    return EMPTY_LAYOUT
-  }
+/** Each tab in its own group, side by side in equal widths, the first focused. */
+export function columns(...tabs: TabContent[]): ProjectLayout {
+  const groups = tabs.map((t) => group([t]))
+  const build = (i: number): LayoutNode =>
+    i === groups.length - 1
+      ? { group: groups[i].id }
+      : { dir: 'row', a: { group: groups[i].id }, b: build(i + 1), ratio: 1 / (groups.length - i) }
   return {
-    kind: KIND_BY_COUNT[kept.length],
-    panes: kept,
-    focus: Math.max(0, kept.indexOf(focused))
+    root: build(0),
+    groups: Object.fromEntries(groups.map((g) => [g.id, g])),
+    focus: groups[0].id
   }
+}
+
+/** Every group's id, in tree order (left to right, top to bottom). */
+export function groupOrder(node: LayoutNode): string[] {
+  return 'group' in node ? [node.group] : [...groupOrder(node.a), ...groupOrder(node.b)]
+}
+
+/** Every tab of every group, in tree order. */
+export function allTabs(l: ProjectLayout): TabContent[] {
+  return groupOrder(l.root).flatMap((id) => l.groups[id].tabs)
+}
+
+/** The shown tab of each group, in tree order. */
+export function shownTabs(l: ProjectLayout): TabContent[] {
+  return groupOrder(l.root).flatMap((id) => {
+    const shown = activeOf(l.groups[id])
+    return shown ? [shown] : []
+  })
+}
+
+/** A group's shown tab. */
+export function activeOf(g: TabGroup): TabContent | null {
+  return g.tabs.find((t) => tabKey(t) === g.active) ?? null
+}
+
+/** The focused group's shown tab. */
+export function focusedTab(l: ProjectLayout): TabContent | null {
+  return activeOf(l.groups[l.focus])
+}
+
+/** The group holding the tab `key`. */
+export function groupOf(l: ProjectLayout, key: string): TabGroup | undefined {
+  return Object.values(l.groups).find((g) => g.tabs.some((t) => tabKey(t) === key))
+}
+
+/** `g` with `key` shown (and first in its recent list). */
+export function show(g: TabGroup, key: string | null): TabGroup {
+  return { ...g, active: key, recent: key ? [key, ...g.recent.filter((k) => k !== key)] : g.recent }
+}
+
+/** `l` with group `g` replaced. */
+export function put(l: ProjectLayout, g: TabGroup): ProjectLayout {
+  return { ...l, groups: { ...l.groups, [g.id]: g } }
+}
+
+/** Shows tab `key` and focuses its group. */
+export function activateTab(l: ProjectLayout, key: string): ProjectLayout {
+  const g = groupOf(l, key)
+  return g ? { ...put(l, show(g, key)), focus: g.id } : l
+}
+
+/** Focuses group `id`. */
+export function focusGroup(l: ProjectLayout, id: string): ProjectLayout {
+  return l.groups[id] ? { ...l, focus: id } : l
 }
 
 /**
- * Drops `content` on pane `index`: an empty pane or a new-chat draft takes it;
- * otherwise the area splits, putting it before or `after` that pane, up to a
- * 2 × 2 grid, where it replaces the pane. The same chat elsewhere moves here.
+ * Opens `content`: something already open is shown where it is (taking the
+ * new content, e.g. a CLI view); else it becomes a tab after group `at`'s
+ * shown one (the focused group by default).
  */
-export function dropInto(
+export function openTab(l: ProjectLayout, content: TabContent, at = l.focus): ProjectLayout {
+  const key = tabKey(content)
+  const open = groupOf(l, key)
+  if (open) {
+    const tabs = open.tabs.map((t) => (tabKey(t) === key ? content : t))
+    return activateTab(put(l, { ...open, tabs }), key)
+  }
+  const g = l.groups[at] ?? l.groups[l.focus]
+  const index = g.tabs.findIndex((t) => tabKey(t) === g.active) + 1
+  const tabs = [...g.tabs.slice(0, index), content, ...g.tabs.slice(index)]
+  return { ...put(l, show({ ...g, tabs }, key)), focus: g.id }
+}
+
+/** `g` without tab `key`; the tab shown before it shows next. */
+function without(g: TabGroup, key: string): TabGroup {
+  const index = g.tabs.findIndex((t) => tabKey(t) === key)
+  const tabs = g.tabs.filter((t) => tabKey(t) !== key)
+  const recent = g.recent.filter((k) => k !== key && tabs.some((t) => tabKey(t) === k))
+  if (g.active !== key) {
+    return { ...g, tabs, recent }
+  }
+  const next =
+    recent[0] ??
+    (tabs[Math.min(index, tabs.length - 1)] ? tabKey(tabs[Math.min(index, tabs.length - 1)]) : null)
+  return show({ ...g, tabs, recent }, next)
+}
+
+/** The tree without group `id`'s leaf: its sibling takes the parent's place. */
+export function prune(node: LayoutNode, id: string): LayoutNode | null {
+  if ('group' in node) {
+    return node.group === id ? null : node
+  }
+  const a = prune(node.a, id)
+  const b = prune(node.b, id)
+  return !a ? b : !b ? a : { ...node, a, b }
+}
+
+/** Removes group `id` (with its tabs) unless it is the last one; focus moves to the first group left. */
+function dropGroup(l: ProjectLayout, id: string): ProjectLayout {
+  const root = prune(l.root, id)
+  if (!root || !l.groups[id]) {
+    return l
+  }
+  const groups = { ...l.groups }
+  delete groups[id]
+  return { root, groups, focus: l.focus === id ? groupOrder(root)[0] : l.focus }
+}
+
+/** Closes tab `key`; a group left empty closes too, unless it is the last one. */
+export function closeTab(l: ProjectLayout, key: string): ProjectLayout {
+  const g = groupOf(l, key)
+  if (!g) {
+    return l
+  }
+  const next = without(g, key)
+  return next.tabs.length === 0 && Object.keys(l.groups).length > 1
+    ? dropGroup(l, g.id)
+    : put(l, next)
+}
+
+/** Closes group `id` and its tabs ("Close split pane"); the last group stays. */
+export function closeGroup(l: ProjectLayout, id: string): ProjectLayout {
+  return dropGroup(l, id)
+}
+
+/** Moves tab `key` to position `index` of group `to` (reorder, or move between groups), shown and focused there. */
+export function moveTab(l: ProjectLayout, key: string, to: string, index: number): ProjectLayout {
+  const from = groupOf(l, key)
+  const content = from?.tabs.find((t) => tabKey(t) === key)
+  if (!from || !content || !l.groups[to]) {
+    return l
+  }
+  let next = from.id === to ? l : closeTab(l, key)
+  const g = from.id === to ? without(from, key) : next.groups[to]
+  const at = Math.max(0, Math.min(index, g.tabs.length))
+  const tabs = [...g.tabs.slice(0, at), content, ...g.tabs.slice(at)]
+  next = put(next, show({ ...g, tabs }, key))
+  return { ...next, focus: to }
+}
+
+/** The tree with group `id`'s leaf replaced by `make(leaf)`. */
+function replaceLeaf(
+  node: LayoutNode,
+  id: string,
+  make: (leaf: LayoutNode) => LayoutNode
+): LayoutNode {
+  if ('group' in node) {
+    return node.group === id ? make(node) : node
+  }
+  return { ...node, a: replaceLeaf(node.a, id, make), b: replaceLeaf(node.b, id, make) }
+}
+
+/**
+ * Splits group `at`: a new group holding `content` goes on its `edge`
+ * (taken from where it was, if open). A group's only tab can't split off itself.
+ */
+export function splitWith(
   l: ProjectLayout,
-  index: number,
-  content: PaneContent,
-  after: boolean
+  content: TabContent,
+  at: string,
+  edge: Edge
 ): ProjectLayout {
-  const target = l.panes[index]
-  if (sameThing(target, content)) {
-    return { ...l, focus: index }
+  const key = tabKey(content)
+  const from = groupOf(l, key)
+  if (!l.groups[at] || (from?.id === at && from.tabs.length === 1)) {
+    return l
   }
-  if (target === null || target?.kind === 'draft' || l.panes.length >= 4) {
-    const panes = l.panes.map((p, i) => (i === index ? content : p))
-    return fit(
-      panes.filter((p, i) => i === index || !sameThing(p, content)),
-      content
-    )
-  }
-  const rest = l.panes.filter((p) => !sameThing(p, content))
-  const at = rest.indexOf(target) + (after ? 1 : 0)
-  return fit([...rest.slice(0, at), content, ...rest.slice(at)], content)
+  const base = from ? closeTab(l, key) : l
+  // Closing the tab may have closed `at` itself only if it was `from`, ruled out above.
+  const g = group([content])
+  const dir = edge === 'right' || edge === 'left' ? 'row' : 'column'
+  const first = edge === 'left' || edge === 'up'
+  const root = replaceLeaf(base.root, at, (leaf) => ({
+    dir,
+    a: first ? { group: g.id } : leaf,
+    b: first ? leaf : { group: g.id },
+    ratio: 0.5
+  }))
+  return { root, groups: { ...base.groups, [g.id]: g }, focus: g.id }
 }
 
-/** Closes pane `index`; the others close up. Closing the last one leaves an empty pane. */
-export function closePane(l: ProjectLayout, index: number): ProjectLayout {
-  const panes = l.panes.filter((_, i) => i !== index)
-  const focused = l.focus === index ? panes[Math.min(index, panes.length - 1)] : l.panes[l.focus]
-  return fit(panes, focused ?? null)
+/** Sets the ratio of the split at `path` ('' the root, then 'a'/'b' per level), kept within 10–90%. */
+export function setRatio(l: ProjectLayout, path: string, ratio: number): ProjectLayout {
+  const clamped = Math.min(0.9, Math.max(0.1, ratio))
+  const walk = (node: LayoutNode, rest: string): LayoutNode => {
+    if ('group' in node) {
+      return node
+    }
+    if (rest === '') {
+      return { ...node, ratio: clamped }
+    }
+    const side = rest[0] as 'a' | 'b'
+    return { ...node, [side]: walk(node[side], rest.slice(1)) }
+  }
+  return { ...l, root: walk(l.root, path) }
 }
 
-/** One stored pane, or null when it is broken or points at something gone. */
-function parsePane(
-  raw: unknown,
-  projectId: string,
-  known: { sessions: Set<string>; commands: Set<string> }
-): PaneContent {
-  if (typeof raw !== 'object' || raw === null) {
-    return null
-  }
-  const p = raw as Record<string, unknown>
-  if (p.kind === 'session' && typeof p.id === 'string' && known.sessions.has(p.id)) {
-    return { kind: 'session', id: p.id, view: 'chat' }
-  }
-  if (p.kind === 'command' && typeof p.id === 'string' && known.commands.has(p.id)) {
-    return { kind: 'command', id: p.id }
-  }
-  if (p.kind === 'draft' && p.projectId === projectId) {
-    return { kind: 'draft', projectId }
-  }
-  return null
-}
-
-/** Parses a stored layout; unknown, broken or stale entries (ids not in `known`) become null. Never throws. */
-export function parseLayout(
-  raw: StoredLayout | null,
-  known: { sessions: Set<string>; commands: Set<string> }
+/** Applies `change` to every tab: a new content replaces it, null closes it. */
+export function mapTabs(
+  l: ProjectLayout,
+  change: (c: TabContent) => TabContent | null
 ): ProjectLayout {
-  if (!raw || !(raw.kind in PANE_COUNT)) {
-    return EMPTY_LAYOUT
+  let next = l
+  for (const g of Object.values(l.groups)) {
+    for (const t of g.tabs) {
+      const c = change(t)
+      if (c === null) {
+        next = closeTab(next, tabKey(t))
+      } else if (c !== t) {
+        const now = groupOf(next, tabKey(t))
+        if (now) {
+          next = put(next, { ...now, tabs: now.tabs.map((x) => (x === t ? c : x)) })
+        }
+      }
+    }
   }
-  const kind = raw.kind as LayoutKind
-  const stored = Array.isArray(raw.panes) ? (raw.panes as unknown[]) : []
-  const panes = Array.from({ length: PANE_COUNT[kind] }, (_, i) =>
-    parsePane(stored[i], raw.projectId, known)
-  )
-  return { kind, panes, focus: 0 }
+  return next
 }
 
-/** What is saved: CLI views are saved as chat and terminals as null (neither survives a restart). */
-export function toStored(l: ProjectLayout): { kind: LayoutKind; panes: PaneContent[] } {
-  const panes = l.panes.map((p): PaneContent => {
-    if (p?.kind === 'terminal') {
-      return null
-    }
-    if (p?.kind === 'session') {
-      return { ...p, view: 'chat' }
-    }
-    return p
-  })
-  return { kind: l.kind, panes }
+/** Shows the focused group's next (`step` 1) or previous (-1) tab, of the same kind only when `sameKind`; it wraps. */
+export function cycleTab(l: ProjectLayout, step: 1 | -1, sameKind: boolean): ProjectLayout {
+  const g = l.groups[l.focus]
+  const current = activeOf(g)
+  const tabs = sameKind && current ? g.tabs.filter((t) => t.kind === current.kind) : g.tabs
+  if (tabs.length < 2) {
+    return l
+  }
+  const index = current ? tabs.findIndex((t) => tabKey(t) === g.active) : -1
+  const next = tabs[(index + step + tabs.length) % tabs.length]
+  return put(l, show(g, tabKey(next)))
+}
+
+/** Shows the focused group's previously shown tab (Ctrl-Tab). */
+export function recentTab(l: ProjectLayout): ProjectLayout {
+  const g = l.groups[l.focus]
+  const previous = g.recent[1]
+  return previous ? put(l, show(g, previous)) : l
 }

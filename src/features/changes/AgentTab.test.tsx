@@ -4,6 +4,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import '../../i18n'
 import en from '../../i18n/en.json'
 import type { Account, Session } from '../../lib/api'
+import { layoutOf } from '../../stores/layout'
 
 vi.mock('../terminals/registry', () => ({
   terminals: { subscribe: () => () => {}, isRunning: () => false }
@@ -82,7 +83,7 @@ test('nothing focused shows the empty state', () => {
 test("shows the focused session's settings, numbers, limits and tools", () => {
   useApp.setState({
     layouts: {
-      p1: { kind: 'single', focus: 0, panes: [{ kind: 'session', id: 's1', view: 'chat' }] }
+      p1: layoutOf({ kind: 'session', id: 's1', view: 'chat' })
     }
   })
   render(<AgentTab />)
@@ -97,7 +98,7 @@ test("shows the focused session's settings, numbers, limits and tools", () => {
 test('a limit at 90% or more has a red bar, like the Limits screen', () => {
   useApp.setState({
     layouts: {
-      p1: { kind: 'single', focus: 0, panes: [{ kind: 'session', id: 's1', view: 'chat' }] }
+      p1: layoutOf({ kind: 'session', id: 's1', view: 'chat' })
     }
   })
   const { container } = render(<AgentTab />)

@@ -698,9 +698,6 @@
     "settings": "Réglages du chat"
   },
   "panes": {
-    "dropHere": "Déposez une session, un terminal ou une commande ici",
-    "close": "Fermer le volet",
-    "move": "Faites glisser pour déplacer",
     "terminal": "Terminal",
     "resetsIn": "{{h}} h {{m}} min",
     "percent": "{{pct}} %",
@@ -807,7 +804,8 @@
     "emptyTitle": "Pas encore de serveur de dev",
     "emptyHint": "Démarrez le serveur de dev du projet et son adresse locale s'affichera ici, ou saisissez-en une ci-dessus.",
     "run": "Exécuter",
-    "addCommand": "Ajouter une commande"
+    "addCommand": "Ajouter une commande",
+    "elsewhere": "La page s’affiche dans un autre volet. Cliquez ici pour l’afficher dans celui-ci."
   },
   "market": {
     "title": "Plugins",
@@ -1130,8 +1128,7 @@
       "handOver": "Passation",
       "command": "Commande enregistrée",
       "shell": "Terminal",
-      "cliView": "Vue CLI",
-      "panelShell": "Onglet de terminal"
+      "cliView": "Vue CLI"
     },
     "oneShot": {
       "continue_here": "Continuer ici",
@@ -2155,5 +2152,29 @@
       "hide": "Masquer les détails",
       "dismiss": "Fermer"
     }
+  },
+  "tabs": {
+    "strip": "Onglets",
+    "file": "Fichier",
+    "close": "Fermer",
+    "closeOthers": "Fermer les autres",
+    "rename": "Renommer…",
+    "moveToSplit": "Déplacer l’onglet dans une division",
+    "right": "Droite",
+    "left": "Gauche",
+    "down": "Bas",
+    "splitTerminalRight": "Diviser le terminal à droite",
+    "splitTerminalDown": "Diviser le terminal vers le bas",
+    "closeSplit": "Fermer le volet divisé",
+    "closePane": "Fermer le volet",
+    "new": "Nouvel onglet",
+    "newChat": "Nouveau chat",
+    "search": "Rechercher des agents et des fichiers",
+    "noMatch": "Aucun résultat",
+    "chats": "Chats",
+    "open": "Ouvrir",
+    "files": "Fichiers",
+    "divider": "Redimensionner la division",
+    "lifted": "Onglet saisi. Les flèches le déplacent, Espace le dépose, Échap le remet en place."
   }
 }

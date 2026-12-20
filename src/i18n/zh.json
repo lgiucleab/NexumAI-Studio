@@ -698,9 +698,6 @@
     "settings": "聊天设置"
   },
   "panes": {
-    "dropHere": "将会话、终端或命令拖到这里",
-    "close": "关闭窗格",
-    "move": "拖动以移动",
     "terminal": "终端",
     "resetsIn": "{{h}}h {{m}}m",
     "percent": "{{pct}}%",
@@ -807,7 +804,8 @@
     "emptyTitle": "尚无开发服务器",
     "emptyHint": "启动项目的开发服务器后，其本地地址会显示在这里，或在上方输入一个。",
     "run": "运行",
-    "addCommand": "添加命令"
+    "addCommand": "添加命令",
+    "elsewhere": "该页面显示在另一个窗格中。点击此处在此窗格中显示。"
   },
   "market": {
     "title": "插件",
@@ -1129,8 +1127,7 @@
       "handOver": "交接",
       "command": "已保存的命令",
       "shell": "终端",
-      "cliView": "CLI 视图",
-      "panelShell": "终端标签页"
+      "cliView": "CLI 视图"
     },
     "oneShot": {
       "continue_here": "在此继续",
@@ -2144,5 +2141,29 @@
       "hide": "隐藏详情",
       "dismiss": "关闭"
     }
+  },
+  "tabs": {
+    "strip": "标签页",
+    "file": "文件",
+    "close": "关闭",
+    "closeOthers": "关闭其他",
+    "rename": "重命名…",
+    "moveToSplit": "将标签页移到拆分",
+    "right": "右侧",
+    "left": "左侧",
+    "down": "下方",
+    "splitTerminalRight": "向右拆分终端",
+    "splitTerminalDown": "向下拆分终端",
+    "closeSplit": "关闭拆分窗格",
+    "closePane": "关闭窗格",
+    "new": "新建标签页",
+    "newChat": "新建聊天",
+    "search": "搜索代理和文件",
+    "noMatch": "无匹配项",
+    "chats": "聊天",
+    "open": "打开",
+    "files": "文件",
+    "divider": "调整拆分大小",
+    "lifted": "已拿起标签页。方向键移动，空格键放下，Esc 放回原处。"
   }
 }

@@ -698,9 +698,6 @@
     "settings": "채팅 설정"
   },
   "panes": {
-    "dropHere": "세션, 터미널 또는 명령을 여기에 놓으세요",
-    "close": "창 닫기",
-    "move": "드래그하여 이동",
     "terminal": "터미널",
     "resetsIn": "{{h}}시간 {{m}}분",
     "percent": "{{pct}}%",
@@ -807,7 +804,8 @@
     "emptyTitle": "아직 개발 서버가 없습니다",
     "emptyHint": "프로젝트의 개발 서버를 시작하면 로컬 주소가 여기에 표시됩니다. 위에 직접 입력할 수도 있습니다.",
     "run": "실행",
-    "addCommand": "명령 추가"
+    "addCommand": "명령 추가",
+    "elsewhere": "페이지가 다른 창에 표시되어 있습니다. 여기를 클릭하면 이 창에 표시합니다."
   },
   "market": {
     "title": "플러그인",
@@ -1129,8 +1127,7 @@
       "handOver": "인계",
       "command": "저장된 명령",
       "shell": "터미널",
-      "cliView": "CLI 보기",
-      "panelShell": "터미널 탭"
+      "cliView": "CLI 보기"
     },
     "oneShot": {
       "continue_here": "여기서 계속",
@@ -2144,5 +2141,29 @@
       "hide": "세부 정보 숨기기",
       "dismiss": "닫기"
     }
+  },
+  "tabs": {
+    "strip": "탭",
+    "file": "파일",
+    "close": "닫기",
+    "closeOthers": "다른 탭 닫기",
+    "rename": "이름 바꾸기…",
+    "moveToSplit": "탭을 분할로 이동",
+    "right": "오른쪽",
+    "left": "왼쪽",
+    "down": "아래",
+    "splitTerminalRight": "터미널을 오른쪽으로 분할",
+    "splitTerminalDown": "터미널을 아래로 분할",
+    "closeSplit": "분할 창 닫기",
+    "closePane": "창 닫기",
+    "new": "새 탭",
+    "newChat": "새 채팅",
+    "search": "에이전트 및 파일 검색",
+    "noMatch": "일치하는 항목 없음",
+    "chats": "채팅",
+    "open": "열기",
+    "files": "파일",
+    "divider": "분할 크기 조정",
+    "lifted": "탭을 집었습니다. 화살표 키로 이동하고 Space로 놓고 Escape로 되돌립니다."
   }
 }

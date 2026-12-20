@@ -8,12 +8,7 @@ import en from '../../i18n/en.json'
 vi.mock('./AgentTab', () => ({ AgentTab: () => <p data-testid="agent" /> }))
 vi.mock('./ChangesTab', () => ({ ChangesTab: () => <p data-testid="changes" /> }))
 vi.mock('./FilesTab', () => ({ FilesTab: () => <p data-testid="files" /> }))
-vi.mock('./PanelTerminal', () => ({
-  PanelTerminal: ({ tabId }: { tabId: string }) => <p data-testid="terminal" data-tab={tabId} />
-}))
-vi.mock('../browser/BrowserTab', () => ({ BrowserTab: () => <p data-testid="browser" /> }))
-vi.mock('./FilePreview', () => ({ FilePreview: () => <p data-testid="preview" /> }))
-const { useApp, initialState, activeTab } = await import('../../stores/app')
+const { useApp, initialState, activeTab, focusedContent } = await import('../../stores/app')
 const { RightPanel } = await import('./RightPanel')
 const { usePanel } = await import('../../stores/panel')
 const { TooltipProvider } = await import('../../components/ui/tooltip')
@@ -99,9 +94,10 @@ test('a tool click shows its open tab, else opens one; the row switches tabs', (
   fireEvent.click(tool(en.changes.files))
   expect(screen.getByTestId('files')).toBeInTheDocument()
   expect(tabLabels()).toEqual([en.changes.changes, en.changes.files])
+  // Browser opens a main-area tab; the panel keeps its tools.
   fireEvent.click(tool(en.changes.browser))
-  expect(tabLabels()).toEqual([en.changes.changes, en.changes.files, en.changes.browser])
-  expect(screen.getByTestId('browser')).toBeInTheDocument()
+  expect(tabLabels()).toEqual([en.changes.changes, en.changes.files])
+  expect(focusedContent(useApp.getState())?.kind).toBe('browser')
   fireEvent.click(screen.getByRole('tab', { name: en.changes.changes }))
   expect(screen.getByTestId('changes')).toBeInTheDocument()
 })
@@ -128,11 +124,11 @@ test('tools that do not fit beside the panel button go under More', async () => 
 })
 
 test('Ctrl-click opens another tab of a tool; the tab row shows while more than one is open', () => {
-  useApp.setState({ panelTabs: tabs('browser') })
+  useApp.setState({ panelTabs: tabs('files') })
   render(<RightPanel />)
   expect(screen.queryByRole('tablist')).toBeNull()
-  fireEvent.click(tool(en.changes.browser), { ctrlKey: true })
-  expect(tabLabels()).toEqual([en.changes.browser, en.changes.browser])
+  fireEvent.click(tool(en.changes.files), { ctrlKey: true })
+  expect(tabLabels()).toEqual([en.changes.files, en.changes.files])
 })
 
 test('× and a middle click close tabs; the last one leaves a menu tab', () => {
@@ -152,42 +148,9 @@ test('× and a middle click close tabs; the last one leaves a menu tab', () => {
   expect(row(en.changes.changes)).toBeInTheDocument()
 })
 
-test('a long label is shortened and shows the full name on hover', () => {
-  useApp.setState({
-    panelTabs: {
-      p1: {
-        tabs: [
-          { id: 't0', kind: 'preview', target: { projectId: 'p1' }, path: 'src/a-long-name.ts' },
-          { id: 't1', kind: 'browser', url: 'http://localhost:5173/x', title: null }
-        ],
-        active: 't0'
-      }
-    }
-  })
-  render(<RightPanel />)
-  const label = screen.getByText('a-long-name.ts')
-  expect(label).toHaveClass('truncate', 'tab-label')
-  // The full path is in the tab's hover card (tab-hover-card.test.tsx), not a native title.
-  expect(label).not.toHaveAttribute('title')
-  // A page shows its host and port until its title comes.
-  expect(screen.getByRole('tab', { name: 'localhost:5173' })).toBeInTheDocument()
-  act(() => useApp.getState().setBrowserPage('p1', 't1', { title: 'Pricing' }))
-  expect(screen.getByRole('tab', { name: 'Pricing' })).toBeInTheDocument()
-})
-
-test('each Terminal tab shows its own shell', () => {
-  useApp.setState({ panelTabs: tabs('terminal', 'terminal') })
-  render(<RightPanel />)
-  expect(screen.getByTestId('terminal')).toHaveAttribute('data-tab', 't0')
-  fireEvent.click(screen.getAllByRole('tab')[1])
-  expect(screen.getByTestId('terminal')).toHaveAttribute('data-tab', 't1')
-})
-
 test.each([
   ['d', true, 'changes', 'changes'],
-  ['b', true, 'browser', 'browser'],
-  ['f', true, 'files', 'files'],
-  ['j', false, 'terminal', 'terminal']
+  ['f', true, 'files', 'files']
 ] as const)(
   'the %s shortcut opens its item, and closes the panel there',
   (key, shift, tab, body) => {
@@ -210,7 +173,16 @@ test('Browser sits between Changes and Files with Ctrl+Shift+B', () => {
   expect(at(en.changes.files)).toBe(at(en.changes.browser) + 1)
   expect(row(en.changes.browser)).toHaveTextContent('Ctrl+Shift+B')
   fireEvent.click(row(en.changes.browser))
-  expect(screen.getByTestId('browser')).toBeInTheDocument()
+  expect(focusedContent(useApp.getState())?.kind).toBe('browser')
+})
+
+test('Ctrl+Shift+B shows the open browser tab in the main area, else opens one', () => {
+  render(<RightPanel />)
+  press('b', true)
+  const first = focusedContent(useApp.getState())
+  expect(first?.kind).toBe('browser')
+  press('b', true)
+  expect(focusedContent(useApp.getState())).toEqual(first)
 })
 
 test('showChanges switches to Changes even when the panel is open on another tab', () => {
@@ -220,13 +192,16 @@ test('showChanges switches to Changes even when the panel is open on another tab
   expect(screen.getByTestId('changes')).toBeInTheDocument()
 })
 
-test('a preview opens in its own tab without leaving the work screen', () => {
+test('a preview opens as a main-area tab; the panel stays on its tool', () => {
   useApp.setState({ panelTabs: tabs('files') })
   render(<RightPanel />)
   act(() => useApp.getState().openPreview({ projectId: 'p1' }, 'src/a.ts'))
-  expect(screen.getByTestId('preview')).toBeInTheDocument()
-  expect(screen.queryByTestId('files')).toBeNull()
-  expect(tabLabels()).toEqual([en.changes.files, 'a.ts'])
+  expect(screen.getByTestId('files')).toBeInTheDocument()
+  expect(focusedContent(useApp.getState())).toMatchObject({ kind: 'preview', path: 'src/a.ts' })
+  // Opening it again shows the same tab.
+  const id = (focusedContent(useApp.getState()) as { id: string }).id
+  act(() => useApp.getState().openPreview({ projectId: 'p1' }, 'src/a.ts'))
+  expect(focusedContent(useApp.getState())).toMatchObject({ id })
   expect(useApp.getState().screen).toBe('work')
 })
 

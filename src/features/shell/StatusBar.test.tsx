@@ -6,6 +6,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import type { Account, GitStatus, Session, UsageSnapshot } from '../../lib/api'
+import { layoutOf } from '../../stores/layout'
 
 vi.mock('../sidebar/Sidebar', () => ({ Sidebar: () => <div data-testid="sidebar-stub" /> }))
 vi.mock('../changes/RightPanel', () => ({
@@ -57,7 +58,7 @@ const focus = () =>
     accounts: [account],
     git: { 's:s1': git },
     layouts: {
-      p1: { kind: 'single', focus: 0, panes: [{ kind: 'session', id: 's1', view: 'chat' }] }
+      p1: layoutOf({ kind: 'session', id: 's1', view: 'chat' })
     }
   })
 

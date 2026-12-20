@@ -1,82 +1,147 @@
 /**
- * One pane of the split grid: a session (chat or CLI view), a draft, a
- * terminal, a command, or an empty drop target. Clicking it focuses it;
- * dropping pane content on it puts that content here.
+ * One tab group of the main area: its strip and its shown tab (a chat or its
+ * CLI view, a draft, a terminal, a command, a browser page or a file preview),
+ * or Orca's empty-pane search when it has none. A press focuses it. Dropping a
+ * tab or a sidebar row on its right half splits it side by side, on its bottom
+ * half stacked, and anywhere else adds the tab to it.
  */
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '../../lib/cn'
-import { findSession, useApp } from '../../stores/app'
-import type { PaneContent } from '../../stores/layout'
+import { activeLayout, findSession, targetKey, useApp } from '../../stores/app'
+import { activeOf, type TabContent } from '../../stores/layout'
+import { BrowserTab } from '../browser/BrowserTab'
+import { FilePreview } from '../changes/FilePreview'
 import { ChatView } from '../chat/ChatView'
 import { TerminalView } from '../terminals/TerminalView'
 import { droppedContent, isPaneDrag } from './drag'
+import { EmptyGroup } from './EmptyGroup'
 import { PaneFooter } from './PaneFooter'
-import { PaneHeader } from './PaneHeader'
+import { TabStrip } from './TabStrip'
 
-/** Props: position in the grid, content, focus, and whether it is the only pane. */
-type Props = { index: number; content: PaneContent; focused: boolean; single: boolean }
+/** Where a drop lands in a group. */
+type Zone = 'right' | 'down' | 'center'
 
-/** A pane. */
-export function Pane({ index, content, focused, single }: Props) {
-  const { t } = useTranslation()
-  const focusPane = useApp((s) => s.focusPane)
-  const dropInPane = useApp((s) => s.dropInPane)
-  const session = useApp((s) =>
-    content?.kind === 'session' ? findSession(s, content.id) : undefined
-  )
-  const [over, setOver] = useState(false)
-  // The single layout keeps 1b's full chat header; terminals still need a title bar.
-  const chrome =
-    content !== null && (!single || content.kind === 'terminal' || content.kind === 'command')
-
-  let body
-  if (content === null || (content.kind === 'session' && !session)) {
-    body = (
-      <div className="m-3 grid flex-1 place-items-center rounded-lg border border-dashed border-input text-faint">
-        {single ? t('chat.emptyPick') : t('panes.dropHere')}
-      </div>
-    )
-  } else if (content.kind === 'session' && content.view === 'cli' && !single) {
-    body = <TerminalView termKey={`cli:${content.id}`} />
-  } else if (content.kind === 'session' || content.kind === 'draft') {
-    body = <ChatView content={content} compact={!single} />
-  } else {
-    body = <TerminalView termKey={`${content.kind}:${content.id}`} />
+/** The zone under the pointer: the right half splits beside, the bottom half below, the rest adds a tab. */
+function zoneAt(e: React.DragEvent<HTMLElement>): Zone {
+  const r = e.currentTarget.getBoundingClientRect()
+  const x = r.width ? (e.clientX - r.left) / r.width : 0
+  const y = r.height ? (e.clientY - r.top) / r.height : 0
+  if (x > 0.5 && x - 0.5 >= y - 0.5) {
+    return 'right'
   }
+  return y > 0.5 ? 'down' : 'center'
+}
+
+/** Props: the group's id; whether its strip is the window's top bar; whether there are several groups. */
+type Props = { id: string; top: boolean; several: boolean }
+
+/** A tab group. */
+export function Pane({ id, top, several }: Props) {
+  const group = useApp((s) => activeLayout(s).groups[id])
+  const focused = useApp((s) => activeLayout(s).focus === id)
+  const focusGroup = useApp((s) => s.focusGroup)
+  const [zone, setZone] = useState<Zone | null>(null)
+  if (!group) {
+    return null
+  }
+  const shown = activeOf(group)
 
   return (
     <section
-      data-testid="pane"
-      onPointerDownCapture={() => !focused && focusPane(index)}
-      onDragOver={(e) => {
-        if (!isPaneDrag(e)) {
-          return
-        }
-        e.preventDefault()
-        setOver(true)
-      }}
-      onDragLeave={() => setOver(false)}
-      onDrop={(e) => {
-        setOver(false)
-        const dropped = droppedContent(e)
-        if (dropped === undefined) {
-          return
-        }
-        e.preventDefault()
-        // The right half of a pane puts the chat after it, the left half before.
-        const r = e.currentTarget.getBoundingClientRect()
-        dropInPane(index, dropped, e.clientX > r.left + r.width / 2)
-      }}
-      className={cn(
-        'flex min-h-0 min-w-0 flex-col bg-background',
-        !single && focused && 'ring-1 ring-primary ring-inset',
-        over && 'ring-1 ring-primary/50 ring-inset'
-      )}
+      data-group={id}
+      onPointerDownCapture={() => !focused && focusGroup(id)}
+      className="flex min-h-0 min-w-0 flex-1 flex-col bg-background"
     >
-      {chrome && <PaneHeader index={index} content={content} session={session} />}
-      <div className="flex min-h-0 flex-1 flex-col">{body}</div>
-      {chrome && content.kind !== 'draft' && <PaneFooter content={content} session={session} />}
+      <TabStrip group={group} focused={focused} top={top} />
+      <div
+        data-testid="pane"
+        className="relative flex min-h-0 flex-1 flex-col"
+        onDragOver={(e) => {
+          if (isPaneDrag(e)) {
+            e.preventDefault()
+            setZone(zoneAt(e))
+          }
+        }}
+        onDragLeave={() => setZone(null)}
+        onDrop={(e) => {
+          setZone(null)
+          const dropped = droppedContent(e)
+          if (!dropped) {
+            return
+          }
+          e.preventDefault()
+          const at = zoneAt(e)
+          const app = useApp.getState()
+          if (at === 'center') {
+            app.moveTab(dropped, id, group.tabs.length)
+          } else {
+            app.splitTab(dropped, id, at)
+          }
+        }}
+      >
+        {shown ? (
+          <TabBody content={shown} compact={several} />
+        ) : (
+          <EmptyGroup id={id} several={several} focused={focused} />
+        )}
+        {zone && (
+          <div
+            aria-hidden
+            className={cn(
+              'pointer-events-none absolute rounded-md border-2 border-theme-accent bg-theme-accent/15',
+              zone === 'right'
+                ? 'inset-y-1 right-1 left-1/2'
+                : zone === 'down'
+                  ? 'inset-x-1 bottom-1 top-1/2'
+                  : 'inset-1'
+            )}
+          />
+        )}
+      </div>
     </section>
+  )
+}
+
+/** What a tab shows; `compact` in a split (chats lose their full header and get a footer). */
+function TabBody({ content, compact }: { content: TabContent; compact: boolean }) {
+  const { t } = useTranslation()
+  const session = useApp((s) =>
+    content.kind === 'session' ? findSession(s, content.id) : undefined
+  )
+  if (content.kind === 'session' && !session) {
+    return <div className="grid flex-1 place-items-center text-faint">{t('chat.emptyPick')}</div>
+  }
+  if (content.kind === 'browser') {
+    return <BrowserTab tab={content} />
+  }
+  if (content.kind === 'preview') {
+    // Keyed, so another file starts from "loading" instead of the last one's text.
+    return (
+      <FilePreview
+        key={`${targetKey(content.target)}:${content.path}:${!!content.markdown}`}
+        target={content.target}
+        path={content.path}
+        markdownPreview={content.markdown}
+      />
+    )
+  }
+  let body
+  if (content.kind === 'session' && content.view === 'cli' && compact) {
+    body = <TerminalView termKey={`cli:${content.id}`} />
+  } else if (content.kind === 'session' || content.kind === 'draft') {
+    body = <ChatView content={content} compact={compact} />
+  } else {
+    body = <TerminalView termKey={`${content.kind}:${content.id}`} />
+  }
+  const footer =
+    content.kind === 'terminal' ||
+    content.kind === 'command' ||
+    (compact && content.kind === 'session')
+  return (
+    <>
+      <div className="flex min-h-0 flex-1 flex-col">{body}</div>
+      {footer && <PaneFooter content={content} session={session} />}
+    </>
   )
 }

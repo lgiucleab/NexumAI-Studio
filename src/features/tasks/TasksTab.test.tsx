@@ -5,6 +5,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import '../../i18n'
 import en from '../../i18n/en.json'
 import type { AgentEvent, QueueItem, Task, Team } from '../../lib/api'
+import { layoutOf } from '../../stores/layout'
 
 vi.mock('../terminals/registry', () => ({
   terminals: { subscribe: () => () => {}, isRunning: () => false, attach() {}, detach() {} }
@@ -88,7 +89,7 @@ beforeEach(() => {
     running: { 'command:c1': true },
     queue: [item],
     tasks: [oneShot('t1', 'running'), oneShot('t2', 'done')],
-    layouts: { p1: { kind: 'single', panes: [pane('s1')], focus: 0 } },
+    layouts: { p1: layoutOf(pane('s1')) },
     rightPanel: true,
     panelTabs: { p1: { tabs: [{ id: 'b', kind: 'tasks' }], active: 'b' } }
   })

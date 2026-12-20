@@ -1,27 +1,49 @@
 /**
- * The main area: the active project's panes in a 1, 2 or 2×2 grid (one
- * stacked column at phone width), separated by 1px lines, with the compare bar under them while a compare
- * is open. Shows the add-project hint before any project. With no full chat
- * header on screen (several panes, an empty pane, a terminal), a header-row-tall top row
- * drags the window and sits under the fixed window buttons. Dropping a chat
- * on a pane splits the area (see `dropInto`).
+ * The main area: the active project's tab groups, laid out by its split tree
+ * (Orca's tab model, spec item 3.11), with a divider between the two sides of
+ * each split and the compare bar under them while a compare is open. At phone
+ * width only the focused group shows. A single group's strip is the window's
+ * top bar; with splits a header-row-tall row above them drags the window and
+ * sits under the fixed window buttons. Also owns the tab keys: ⌘⇧] / ⌘⇧[
+ * next / previous tab, ⌘⌥] / ⌘⌥[ the same kind, Ctrl-Tab the last one used
+ * (Ctrl for ⌘ off macOS).
  */
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { cn } from '../../lib/cn'
 import { useBreakpoint } from '../../lib/breakpoint'
-import { activeLayout, compareOpen, findSession, useApp } from '../../stores/app'
+import { isMac } from '../../lib/platform'
+import { activeLayout, compareOpen, useApp } from '../../stores/app'
+import type { LayoutNode } from '../../stores/layout'
 import { Empty } from '../chat/ChatView'
 import { CompareBar } from '../compare/CompareBar'
 import { Pane } from './Pane'
 
-const COLUMNS = {
-  single: 'grid-cols-1',
-  two: 'grid-cols-2',
-  three: 'grid-cols-3',
-  grid: 'grid-cols-2 grid-rows-2'
+/** A keyboard nudge of a divider. */
+const STEP = 0.05
+
+/** The tab keys, while the work screen shows. */
+function useTabKeys() {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const app = useApp.getState()
+      const mod = isMac ? e.metaKey : e.ctrlKey
+      if (e.code === 'Tab' && e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+        e.preventDefault()
+        return app.recentTab()
+      }
+      const step = e.code === 'BracketRight' ? 1 : e.code === 'BracketLeft' ? -1 : 0
+      if (!mod || !step || e.shiftKey === e.altKey) {
+        return
+      }
+      e.preventDefault()
+      app.cycleTab(step, e.altKey)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 }
 
-/** The pane grid. */
+/** The main area. */
 export function PaneGrid() {
   const { t } = useTranslation()
   const hasProjects = useApp((s) => s.projects.length > 0)
@@ -30,15 +52,7 @@ export function PaneGrid() {
   const comparing = useApp(compareOpen)
   // The phone layout has its own title strip.
   const phone = useBreakpoint() === 'phone'
-  // Only one pane showing a chat or draft has ChatHeader, which carries the buttons itself.
-  const chatHeader = useApp((s) => {
-    const l = activeLayout(s)
-    const c = l.panes[0]
-    return (
-      l.kind === 'single' &&
-      (c?.kind === 'draft' || (c?.kind === 'session' && !!findSession(s, c.id)))
-    )
-  })
+  useTabKeys()
   if (!hasProjects) {
     return (
       <Empty
@@ -47,32 +61,99 @@ export function PaneGrid() {
       />
     )
   }
+  const single = 'group' in layout.root
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {/* Without a chat header this row is the top bar: it drags the window and holds
-          the fixed window buttons (WindowButtons). */}
-      {!chatHeader && !phone && (
+      {/* With splits this row is the top bar: it drags the window and holds the fixed
+          window buttons (WindowButtons). */}
+      {!single && !phone && (
         <div data-tauri-drag-region className="h-app-header flex-none border-b border-border" />
       )}
-      <div
-        className={cn(
-          'grid min-h-0 flex-1 gap-px bg-border',
-          COLUMNS[layout.kind],
-          // Phone width: the panes stack in one column, each an equal share of the height.
-          'max-sm:auto-rows-fr max-sm:grid-cols-1 max-sm:grid-rows-none'
+      <div className="flex min-h-0 flex-1">
+        {phone ? (
+          <Pane id={layout.focus} top={false} several={!single} />
+        ) : (
+          <Node node={layout.root} path="" single={single} />
         )}
-      >
-        {layout.panes.map((content, i) => (
-          <Pane
-            key={i}
-            index={i}
-            content={content}
-            focused={i === layout.focus}
-            single={layout.kind === 'single'}
-          />
-        ))}
       </div>
       {comparing && <CompareBar />}
+    </div>
+  )
+}
+
+/** A node of the split tree: a group, or two sides with a divider. */
+function Node({ node, path, single }: { node: LayoutNode; path: string; single: boolean }) {
+  if ('group' in node) {
+    return <Pane id={node.group} top={single} several={!single} />
+  }
+  const row = node.dir === 'row'
+  return (
+    <div className={row ? 'flex min-h-0 min-w-0 flex-1' : 'flex min-h-0 min-w-0 flex-1 flex-col'}>
+      <div className="flex min-h-0 min-w-0" style={{ flex: `0 0 ${node.ratio * 100}%` }}>
+        <Node node={node.a} path={`${path}a`} single={single} />
+      </div>
+      <Divider path={path} row={row} ratio={node.ratio} />
+      <div className="flex min-h-0 min-w-0 flex-1">
+        <Node node={node.b} path={`${path}b`} single={single} />
+      </div>
+    </div>
+  )
+}
+
+/**
+ * The line between a split's sides: 1px drawn, a 7px grab area, highlighted
+ * after a 200ms hover (spec §4.1). Drag it, or use the arrow keys.
+ */
+function Divider({ path, row, ratio }: { path: string; row: boolean; ratio: number }) {
+  const { t } = useTranslation()
+  const setRatio = useApp((s) => s.setSplitRatio)
+  const ref = useRef<HTMLDivElement>(null)
+  return (
+    <div
+      ref={ref}
+      role="separator"
+      tabIndex={0}
+      aria-label={t('tabs.divider')}
+      aria-orientation={row ? 'vertical' : 'horizontal'}
+      aria-valuemin={10}
+      aria-valuemax={90}
+      aria-valuenow={Math.round(ratio * 100)}
+      onKeyDown={(e) => {
+        const less = row ? 'ArrowLeft' : 'ArrowUp'
+        const more = row ? 'ArrowRight' : 'ArrowDown'
+        if (e.key === less || e.key === more) {
+          e.preventDefault()
+          setRatio(path, Math.round((ratio + (e.key === more ? STEP : -STEP)) * 100) / 100)
+        }
+      }}
+      onPointerDown={(e) => {
+        const parent = ref.current?.parentElement
+        if (!parent || e.button !== 0) {
+          return
+        }
+        e.preventDefault()
+        const box = parent.getBoundingClientRect()
+        const move = (m: PointerEvent) =>
+          setRatio(
+            path,
+            row ? (m.clientX - box.left) / box.width : (m.clientY - box.top) / box.height
+          )
+        const up = () => {
+          window.removeEventListener('pointermove', move)
+          window.removeEventListener('pointerup', up)
+        }
+        window.addEventListener('pointermove', move)
+        window.addEventListener('pointerup', up)
+      }}
+      className={
+        row
+          ? 'group relative z-10 -mx-[3px] w-[7px] flex-none cursor-col-resize'
+          : 'group relative z-10 -my-[3px] h-[7px] flex-none cursor-row-resize'
+      }
+    >
+      <div
+        className={`${row ? 'absolute inset-y-0 left-[3px] w-px' : 'absolute inset-x-0 top-[3px] h-px'} bg-border transition-colors delay-0 group-hover:bg-theme-accent group-hover:delay-200 group-focus-visible:bg-theme-accent`}
+      />
     </div>
   )
 }

@@ -42,8 +42,8 @@ test('closing moves the active tab to its neighbour; the last one leaves a menu 
 test('stored tabs are read back; broken entries are dropped', () => {
   const good: ProjectTabs = {
     tabs: [
-      { id: 'a', kind: 'browser', url: 'http://localhost:5173/' },
-      { id: 'b', kind: 'preview', target: { projectId: 'p1' }, path: 'src/a.ts' }
+      { id: 'a', kind: 'changes' },
+      { id: 'b', kind: 'files' }
     ],
     active: 'b'
   }
@@ -56,6 +56,24 @@ test('stored tabs are read back; broken entries are dropped', () => {
   expect(parseTabs(raw)).toEqual({ p1: good })
   expect(parseTabs('not json')).toEqual({})
   expect(parseTabs(null)).toEqual({})
+})
+
+test('browser, file preview and terminal tabs saved before item 3.11 leave the panel', () => {
+  const raw = JSON.stringify({
+    p1: {
+      tabs: [
+        { id: 'a', kind: 'browser', url: 'http://localhost:5173/' },
+        { id: 'b', kind: 'files' },
+        { id: 'c', kind: 'terminal' }
+      ],
+      active: 'a'
+    },
+    p2: {
+      tabs: [{ id: 'v', kind: 'preview', target: { projectId: 'p2' }, path: 'a' }],
+      active: 'v'
+    }
+  })
+  expect(parseTabs(raw)).toEqual({ p1: { tabs: [{ id: 'b', kind: 'files' }], active: 'b' } })
 })
 
 test('a Side chat tab is saved and read back like the others', () => {

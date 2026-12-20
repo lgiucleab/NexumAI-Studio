@@ -6,6 +6,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import '../../i18n'
 import en from '../../i18n/en.json'
 import type { AgentEvent } from '../../lib/api'
+import { columns, groupOrder, layoutOf } from '../../stores/layout'
 
 vi.mock('../terminals/registry', () => ({
   terminals: { subscribe: () => () => {}, isRunning: () => false, attach() {}, detach() {} }
@@ -49,7 +50,7 @@ beforeEach(() => {
       ]
     },
     events: { s1: [], s2: [], x1: answered('Answer one'), x2: answered('Answer two') },
-    layouts: { p1: { kind: 'two', panes: [pane('s1'), pane('s2')], focus: 0 } },
+    layouts: { p1: columns(pane('s1'), pane('s2')) },
     rightPanel: true,
     panelTabs: { p1: { tabs: [{ id: 't', kind: 'sidechat' }], active: 't' } },
     sendSide,
@@ -90,7 +91,7 @@ test("the tab shows the focused chat's side chat, and switching panes switches i
     'page'
   )
   expect(screen.getByText('Answer one')).toBeInTheDocument()
-  act(() => useApp.getState().focusPane(1))
+  act(() => useApp.getState().focusGroup(groupOrder(useApp.getState().layouts.p1.root)[1]))
   expect(screen.getByText('Answer two')).toBeInTheDocument()
   expect(screen.queryByText('Answer one')).toBeNull()
   // The label never names the main chat.
@@ -157,7 +158,7 @@ test('Ctrl+; opens the tab and focuses the side composer; again, or Esc, goes ba
 
 test("for a draft pane the tab offers to start in the project's folder", async () => {
   useApp.setState({
-    layouts: { p1: { kind: 'single', panes: [{ kind: 'draft', projectId: 'p1' }], focus: 0 } }
+    layouts: { p1: layoutOf({ kind: 'draft', projectId: 'p1' }) }
   })
   const { unlisten } = renderPanel()
   expect(screen.getByText(en.sidechat.noChat)).toBeInTheDocument()

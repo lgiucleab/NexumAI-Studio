@@ -1,4 +1,4 @@
-/** Tests for a pane's footer (usage meter) and header (its own Chat/CLI switch). */
+/** Tests for a tab's footer in a split: usage meter and its own Chat/CLI switch. */
 import { render as rtlRender, screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 
@@ -11,7 +11,6 @@ const { TooltipProvider } = await import('../../components/ui/tooltip')
 /** Renders inside the tooltip provider, as the app does. */
 const render = (ui: React.ReactElement) => rtlRender(<TooltipProvider>{ui}</TooltipProvider>)
 const { PaneFooter } = await import('./PaneFooter')
-const { PaneHeader } = await import('./PaneHeader')
 const { account, session } = await import('./testing')
 
 /** Puts one account with `fiveHourPct` used, resetting in 3h 12m, in the store. */
@@ -45,22 +44,13 @@ test('pane footer shows usage and time to reset', () => {
   expect(screen.getByText('Work')).toBeInTheDocument()
 })
 
-test("each chat pane's header has its own Chat/CLI switch, disabled while a turn runs", () => {
+test("each chat's footer in a split has its own Chat/CLI switch, disabled while a turn runs", () => {
   withUsage(0)
   render(
-    <PaneHeader
-      index={0}
+    <PaneFooter
       content={{ kind: 'session', id: 's1', view: 'chat' }}
       session={session('s1', { status: 'running' })}
     />
   )
   expect(screen.getByRole('button', { name: 'Terminal' })).toBeDisabled()
-})
-
-test('the footer no longer carries the switch', () => {
-  withUsage(0)
-  render(
-    <PaneFooter content={{ kind: 'session', id: 's1', view: 'chat' }} session={session('s1')} />
-  )
-  expect(screen.queryByRole('button', { name: 'Terminal' })).toBeNull()
 })

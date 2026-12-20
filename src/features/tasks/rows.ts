@@ -10,12 +10,11 @@ import {
   activeLayout,
   activeTab,
   findSession,
-  panelTarget,
   shownSideChat,
   sideKey,
-  targetKey,
   type State
 } from '../../stores/app'
+import { shownTabs } from '../../stores/layout'
 import { buildTranscript, sessionLine, type TimedEvent } from '../chat/transcript'
 
 /** Where a row stands. Only Running and Needs you are teal and count in the badge. */
@@ -33,7 +32,6 @@ export type RowKind =
   | 'command'
   | 'shell'
   | 'cliView'
-  | 'panelShell'
   | 'oneShot'
 
 /** One listed task and what its actions need. */
@@ -53,8 +51,6 @@ export type Row = {
   task?: Task
   /** A terminal's registry key. */
   termKey?: string
-  /** A panel shell's tab. */
-  tabId?: string
   team?: string
   role?: TeamRole
   /** A hand-over's receiver. */
@@ -104,25 +100,23 @@ function turnStart(state: State, sessionId: string, fallback: number): number {
   return fallback
 }
 
-/** What is on screen: the active project's panes, the Side chat tab's chat, the Terminal tab's shell. */
+/** What is on screen: the shown tab of each of the active project's groups, and the Side chat tab's chat. */
 function onScreen(state: State) {
   const panes = new Set(
-    activeLayout(state).panes.flatMap((p) => (p && p.kind !== 'draft' ? [`${p.kind}:${p.id}`] : []))
+    shownTabs(activeLayout(state)).flatMap((p) =>
+      p.kind === 'draft' || p.kind === 'browser' || p.kind === 'preview'
+        ? []
+        : [`${p.kind}:${p.id}`]
+    )
   )
   let side: string | null = null
-  let shell: string | null = null
   if (state.rightPanel && state.activeProject) {
-    const tab = activeTab(state)
     const key = sideKey(state)
-    if (tab.kind === 'sidechat' && key) {
+    if (activeTab(state).kind === 'sidechat' && key) {
       side = shownSideChat(state, key)?.id ?? null
     }
-    const target = panelTarget(state)
-    if (tab.kind === 'terminal' && target) {
-      shell = `panel:${targetKey(target)}:${tab.id}`
-    }
   }
-  return { session: (id: string) => panes.has(`session:${id}`) || id === side, panes, shell }
+  return { session: (id: string) => panes.has(`session:${id}`) || id === side, panes }
 }
 
 /** Rows for the chats and team agents that run or wait off screen. */
@@ -179,14 +173,14 @@ function sessionRows(state: State, shown: ReturnType<typeof onScreen>): Row[] {
 /** A running terminal's actions. */
 const OPEN_STOP: RowAction[] = ['open', 'stop']
 
-/** Rows for the shells, saved commands, CLI views and panel shells running off screen. */
+/** Rows for the shells, saved commands and CLI views running off screen. */
 function terminalRows(state: State, shown: ReturnType<typeof onScreen>): Row[] {
   const rows: Row[] = []
   for (const [key, on] of Object.entries(state.running)) {
-    if (!on || key === shown.shell) {
+    if (!on) {
       continue
     }
-    const [kind, a, b, tabId] = key.split(':')
+    const [kind, a] = key.split(':')
     const base = { key, termKey: key, state: 'running' as const, actions: OPEN_STOP }
     if (kind === 'command') {
       const c = Object.values(state.commands)
@@ -210,13 +204,6 @@ function terminalRows(state: State, shown: ReturnType<typeof onScreen>): Row[] {
           projectId: s.projectId,
           sessionId: s.id
         })
-      }
-    } else if (kind === 'panel') {
-      // `panel:<s|p>:<id>:<tab>`: a Terminal tab's shell for a chat or a project.
-      const s = a === 's' ? findSession(state, b) : undefined
-      const projectId = a === 'p' ? b : s?.projectId
-      if (projectId) {
-        rows.push({ ...base, kind: 'panelShell', title: '', projectId, sessionId: s?.id, tabId })
       }
     }
   }

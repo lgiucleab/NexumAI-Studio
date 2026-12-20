@@ -698,9 +698,6 @@
     "settings": "Chat settings"
   },
   "panes": {
-    "dropHere": "Drop a session, terminal or command here",
-    "close": "Close pane",
-    "move": "Drag to move",
     "terminal": "Terminal",
     "resetsIn": "{{h}}h {{m}}m",
     "percent": "{{pct}}%",
@@ -807,7 +804,8 @@
     "emptyTitle": "No dev server yet",
     "emptyHint": "Start the project's dev server and its local address shows here, or type one above.",
     "run": "Run",
-    "addCommand": "Add a command"
+    "addCommand": "Add a command",
+    "elsewhere": "The page shows in another pane. Click here to show it in this one."
   },
   "market": {
     "title": "Plugins",
@@ -1130,8 +1128,7 @@
       "handOver": "Hand-over",
       "command": "Saved command",
       "shell": "Terminal",
-      "cliView": "CLI view",
-      "panelShell": "Terminal tab"
+      "cliView": "CLI view"
     },
     "oneShot": {
       "continue_here": "Continue here",
@@ -2155,5 +2152,29 @@
       "hide": "Hide details",
       "dismiss": "Dismiss"
     }
+  },
+  "tabs": {
+    "strip": "Tabs",
+    "file": "File",
+    "close": "Close",
+    "closeOthers": "Close Others",
+    "rename": "Rename…",
+    "moveToSplit": "Move Tab to Split",
+    "right": "Right",
+    "left": "Left",
+    "down": "Down",
+    "splitTerminalRight": "Split terminal right",
+    "splitTerminalDown": "Split terminal down",
+    "closeSplit": "Close split pane",
+    "closePane": "Close pane",
+    "new": "New tab",
+    "newChat": "New chat",
+    "search": "Search agents and files",
+    "noMatch": "Nothing matches",
+    "chats": "Chats",
+    "open": "Open",
+    "files": "Files",
+    "divider": "Resize the split",
+    "lifted": "Tab picked up. Arrow keys move it, Space drops it, Escape puts it back."
   }
 }

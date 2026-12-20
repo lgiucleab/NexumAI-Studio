@@ -112,7 +112,6 @@ function useTitle(row: Row): string {
     case 'handOver':
       return `${row.team} · ${t(`teams.roles.${row.role}`)}`
     case 'shell':
-    case 'panelShell':
       return t('tasks.shell')
     case 'oneShot':
       return t(`tasks.oneShot.${row.task!.kind}`)
@@ -178,7 +177,7 @@ function useMeta(row: Row): string {
 }
 
 /** The row kinds the meta line names by kind alone (the others are handled case by case). */
-type PlainKind = 'chat' | 'agent' | 'command' | 'shell' | 'cliView' | 'panelShell'
+type PlainKind = 'chat' | 'agent' | 'command' | 'shell' | 'cliView'
 
 /** What each action does, from the store's existing actions. */
 function run(row: Row, action: RowAction) {
@@ -191,15 +190,6 @@ function run(row: Row, action: RowAction) {
       }
       if (row.kind === 'shell') {
         return s.open({ kind: 'terminal', id })
-      }
-      if (row.kind === 'panelShell')
-      // A chat's Terminal tab follows the chat: show the chat first, then the tab.
-      {
-        return (
-          row.sessionId
-            ? s.open({ kind: 'session', id: row.sessionId, view: 'chat' })
-            : Promise.resolve()
-        ).then(() => s.showPanelTab(row.projectId!, row.tabId!))
       }
       return s.open({ kind: 'session', id: row.sessionId!, view: 'chat' })
     case 'stop':

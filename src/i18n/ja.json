@@ -698,9 +698,6 @@
     "settings": "チャットの設定"
   },
   "panes": {
-    "dropHere": "セッション、ターミナル、コマンドをここにドロップ",
-    "close": "ペインを閉じる",
-    "move": "ドラッグして移動",
     "terminal": "ターミナル",
     "resetsIn": "{{h}}時間 {{m}}分",
     "percent": "{{pct}}%",
@@ -807,7 +804,8 @@
     "emptyTitle": "開発サーバーはまだありません",
     "emptyHint": "プロジェクトの開発サーバーを起動するとローカルアドレスがここに表示されます。上で入力することもできます。",
     "run": "実行",
-    "addCommand": "コマンドを追加"
+    "addCommand": "コマンドを追加",
+    "elsewhere": "このページは別のペインに表示されています。ここをクリックするとこのペインに表示します。"
   },
   "market": {
     "title": "プラグイン",
@@ -1129,8 +1127,7 @@
       "handOver": "引き継ぎ",
       "command": "保存済みコマンド",
       "shell": "ターミナル",
-      "cliView": "CLI ビュー",
-      "panelShell": "ターミナルタブ"
+      "cliView": "CLI ビュー"
     },
     "oneShot": {
       "continue_here": "ここで続ける",
@@ -2144,5 +2141,29 @@
       "hide": "詳細を隠す",
       "dismiss": "閉じる"
     }
+  },
+  "tabs": {
+    "strip": "タブ",
+    "file": "ファイル",
+    "close": "閉じる",
+    "closeOthers": "他を閉じる",
+    "rename": "名前を変更…",
+    "moveToSplit": "タブを分割に移動",
+    "right": "右",
+    "left": "左",
+    "down": "下",
+    "splitTerminalRight": "ターミナルを右に分割",
+    "splitTerminalDown": "ターミナルを下に分割",
+    "closeSplit": "分割ペインを閉じる",
+    "closePane": "ペインを閉じる",
+    "new": "新しいタブ",
+    "newChat": "新しいチャット",
+    "search": "エージェントとファイルを検索",
+    "noMatch": "一致するものがありません",
+    "chats": "チャット",
+    "open": "開く",
+    "files": "ファイル",
+    "divider": "分割のサイズを変更",
+    "lifted": "タブを持ち上げました。矢印キーで移動、スペースで置く、Escapeで元に戻します。"
   }
 }

@@ -698,9 +698,6 @@
     "settings": "Configurações do chat"
   },
   "panes": {
-    "dropHere": "Solte aqui uma sessão, terminal ou comando",
-    "close": "Fechar painel",
-    "move": "Arraste para mover",
     "terminal": "Terminal",
     "resetsIn": "{{h}}h {{m}}min",
     "percent": "{{pct}}%",
@@ -807,7 +804,8 @@
     "emptyTitle": "Nenhum servidor de desenvolvimento ainda",
     "emptyHint": "Inicie o servidor de desenvolvimento do projeto e o endereço local aparece aqui, ou digite um acima.",
     "run": "Executar",
-    "addCommand": "Adicionar um comando"
+    "addCommand": "Adicionar um comando",
+    "elsewhere": "A página aparece em outro painel. Clique aqui para mostrá-la neste."
   },
   "market": {
     "title": "Plugins",
@@ -1130,8 +1128,7 @@
       "handOver": "Transferência",
       "command": "Comando salvo",
       "shell": "Terminal",
-      "cliView": "Visualização CLI",
-      "panelShell": "Aba de terminal"
+      "cliView": "Visualização CLI"
     },
     "oneShot": {
       "continue_here": "Continuar aqui",
@@ -2155,5 +2152,29 @@
       "hide": "Ocultar detalhes",
       "dismiss": "Dispensar"
     }
+  },
+  "tabs": {
+    "strip": "Abas",
+    "file": "Arquivo",
+    "close": "Fechar",
+    "closeOthers": "Fechar as outras",
+    "rename": "Renomear…",
+    "moveToSplit": "Mover a aba para uma divisão",
+    "right": "Direita",
+    "left": "Esquerda",
+    "down": "Abaixo",
+    "splitTerminalRight": "Dividir o terminal à direita",
+    "splitTerminalDown": "Dividir o terminal para baixo",
+    "closeSplit": "Fechar o painel dividido",
+    "closePane": "Fechar o painel",
+    "new": "Nova aba",
+    "newChat": "Novo chat",
+    "search": "Pesquisar agentes e arquivos",
+    "noMatch": "Nenhum resultado",
+    "chats": "Chats",
+    "open": "Abrir",
+    "files": "Arquivos",
+    "divider": "Redimensionar a divisão",
+    "lifted": "Aba selecionada. As setas a movem, Espaço a solta e Esc a devolve ao lugar."
   }
 }

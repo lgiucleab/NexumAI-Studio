@@ -29,7 +29,7 @@ async function openAppearance(page: Page) {
 
 test('start screen', async ({ page }) => {
   await page.goto('/e2e/index.html')
-  await expect(page.getByText(session.title)).toBeVisible()
+  await expect(page.getByRole('complementary').getByText(session.title)).toBeVisible()
   await expect(page).toHaveScreenshot('start.png', SAME)
 })
 

@@ -3,7 +3,9 @@ import { errorToasts, successToasts } from '../test/toasts'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import i18n from '../i18n'
-import type { Account, AgentEvent, GitStatus, Project, Session } from '../lib/api'
+import type { Account, AgentEvent, GitStatus, Project, Session, StoredLayout } from '../lib/api'
+import { allTabs, columns, groupOrder, layoutOf } from './layout'
+import { parseLayout } from './layoutStorage'
 
 /** Every API call made, by wrapper name. */
 const calls: Record<string, unknown[][]> = {}
@@ -148,8 +150,15 @@ const {
   claudeAccounts,
   compareOpen,
   sideKey,
-  shownSideChat
+  shownSideChat,
+  activeLayout
 } = await import('./app')
+
+/** Project `id`'s groups' tabs, in tree order. */
+const groupsOf = (id: string) => {
+  const l = useApp.getState().layouts[id]
+  return groupOrder(l.root).map((g) => l.groups[g].tabs)
+}
 
 const account: Account = {
   id: 'a1',
@@ -432,8 +441,8 @@ test('opening a session from another project switches the active project', async
   await useApp.getState().open({ kind: 'session', id: 's9', view: 'chat' })
   const s = useApp.getState()
   expect(s.activeProject).toBe('p2')
-  expect(s.layouts.p2.panes[0]).toEqual({ kind: 'session', id: 's9', view: 'chat' })
-  expect(s.layouts.p1?.panes[0] ?? null).toBeNull()
+  expect(allTabs(s.layouts.p2)).toEqual([{ kind: 'session', id: 's9', view: 'chat' }])
+  expect(s.layouts.p1 ? allTabs(s.layouts.p1) : []).toEqual([])
 })
 
 test('cli_exit_returns_pane_to_chat', async () => {
@@ -464,25 +473,29 @@ test('runCommand starts once and opens the pane', async () => {
 })
 
 test('every layout change is saved', async () => {
+  impl.sessionsList = () => [session('s1'), session('s2')]
   await useApp.getState().load()
   const app = useApp.getState()
   await app.open({ kind: 'session', id: 's1', view: 'chat' })
-  app.setLayoutKind('two')
-  app.placeInPane(1, { kind: 'session', id: 's2', view: 'chat' })
-  app.clearPane(0)
-  expect(calls.layoutsSave).toHaveLength(4)
-  expect(calls.layoutsSave[3][0]).toEqual({
-    projectId: 'p1',
-    kind: 'single',
-    panes: [{ kind: 'session', id: 's2', view: 'chat' }]
-  })
+  app.splitTab(
+    { kind: 'session', id: 's2', view: 'chat' },
+    activeLayout(useApp.getState()).focus,
+    'right'
+  )
+  app.closeTab('session:s1')
+  expect(calls.layoutsSave).toHaveLength(3)
+  const saved = calls.layoutsSave[2][0] as StoredLayout
+  expect(saved.kind).toBe('tabs')
+  expect(allTabs(parseLayout(saved, { sessions: new Set(['s2']), commands: new Set() }))).toEqual([
+    { kind: 'session', id: 's2', view: 'chat' }
+  ])
 })
 
 test('openCli on a CLI that is still running shows it again', async () => {
   await useApp.getState().load()
   await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
   await useApp.getState().openCli('s1')
-  useApp.getState().clearPane(0)
+  useApp.getState().closeTab('session:s1')
   await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
   await useApp.getState().openCli('s1')
   expect(calls.sessionsOpenCli).toHaveLength(1)
@@ -493,13 +506,15 @@ test('a session whose CLI view still runs opens in the CLI view', async () => {
   await useApp.getState().load()
   await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
   await useApp.getState().openCli('s1')
-  useApp.getState().clearPane(0)
+  useApp.getState().closeTab('session:s1')
   await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
   expect(focusedContent(useApp.getState())).toEqual({ kind: 'session', id: 's1', view: 'cli' })
-  useApp.getState().setLayoutKind('two')
-  useApp.getState().placeInPane(1, { kind: 'session', id: 's1', view: 'chat' })
-  expect(useApp.getState().layouts.p1.panes).toEqual([
-    null,
+  // Dragged in as a chat, it still comes as the CLI view.
+  useApp.getState().closeTab('session:s1')
+  useApp
+    .getState()
+    .moveTab({ kind: 'session', id: 's1', view: 'chat' }, activeLayout(useApp.getState()).focus, 0)
+  expect(allTabs(useApp.getState().layouts.p1)).toEqual([
     { kind: 'session', id: 's1', view: 'cli' }
   ])
 })
@@ -510,16 +525,22 @@ test("dropping another project's session is ignored", async () => {
   impl.sessionsList = (projectId) =>
     projectId === 'p2' ? [session('s9', { projectId: 'p2' })] : [session('s1')]
   await useApp.getState().load()
-  useApp.getState().placeInPane(0, { kind: 'session', id: 's9', view: 'chat' })
-  expect(useApp.getState().layouts.p1.panes).toEqual([null])
+  useApp.getState().moveTab({ kind: 'session', id: 's9', view: 'chat' }, 'g0', 0)
+  expect(allTabs(activeLayout(useApp.getState()))).toEqual([])
 })
 
 test('a drop that splits the area records how many panes are open, nothing else', async () => {
   impl.sessionsList = () => [session('s1'), session('s2')]
   await useApp.getState().load()
   await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
-  useApp.getState().dropInPane(0, { kind: 'session', id: 's2', view: 'chat' }, true)
-  expect(useApp.getState().layouts.p1.panes).toHaveLength(2)
+  useApp
+    .getState()
+    .splitTab(
+      { kind: 'session', id: 's2', view: 'chat' },
+      activeLayout(useApp.getState()).focus,
+      'right'
+    )
+  expect(Object.keys(useApp.getState().layouts.p1.groups)).toHaveLength(2)
   expect(calls.telemetryTrack).toEqual([[{ event: 'pane_split', properties: { panes: 2 } }]])
 })
 
@@ -626,7 +647,8 @@ test('panel follows the focused pane', async () => {
   expect(panelTarget(useApp.getState())).toEqual({ sessionId: 's1' })
   await useApp.getState().open({ kind: 'draft', projectId: 'p1' })
   expect(panelTarget(useApp.getState())).toEqual({ projectId: 'p1' })
-  useApp.getState().placeInPane(useApp.getState().layouts.p1.focus, null)
+  useApp.getState().closeTab('draft:p1')
+  useApp.getState().closeTab('session:s1')
   expect(panelTarget(useApp.getState())).toEqual({ projectId: 'p1' })
   useApp.setState({ activeProject: null })
   expect(panelTarget(useApp.getState())).toBeNull()
@@ -1061,10 +1083,9 @@ test('startCompare opens two new chats side by side and sends to both', async ()
     'a2'
   ])
   expect((calls.sessionsCreate![0]![0] as { title: string }).title).toBe('Add rate limiting')
-  expect(s.layouts.p1.kind).toBe('two')
-  expect(s.layouts.p1.panes).toEqual([
-    { kind: 'session', id: 'c1', view: 'chat' },
-    { kind: 'session', id: 'c2', view: 'chat' }
+  expect(groupsOf('p1')).toEqual([
+    [{ kind: 'session', id: 'c1', view: 'chat' }],
+    [{ kind: 'session', id: 'c2', view: 'chat' }]
   ])
   expect(s.compare).toEqual({ projectId: 'p1', ids: ['c1', 'c2'] })
   expect(calls.sessionsSend?.map((c) => c.slice(0, 2))).toEqual([
@@ -1093,10 +1114,10 @@ test('the compare bar shows only while both compared chats are on screen', async
   useApp.setState({
     compare: { projectId: 'p1', ids: ['s1', 's2'] },
     activeProject: 'p1',
-    layouts: { p1: { kind: 'two', panes: [pane('s1'), pane('s2')], focus: 0 } }
+    layouts: { p1: columns(pane('s1'), pane('s2')) }
   })
   expect(compareOpen(useApp.getState())).toBe(true)
-  useApp.setState({ layouts: { p1: { kind: 'two', panes: [pane('s1'), null], focus: 0 } } })
+  useApp.setState({ layouts: { p1: layoutOf(pane('s1')) } })
   expect(compareOpen(useApp.getState())).toBe(false)
 })
 
@@ -1362,10 +1383,10 @@ test('a new team opens its three agents side by side, the Planner focused', asyn
     maxRounds: 3
   })
   expect(made).toBe(true)
-  const l = useApp.getState().layouts['p1']
-  expect(l.kind).toBe('three')
-  expect(l.panes).toEqual(['t1', 't2', 't3'].map((id) => ({ kind: 'session', id, view: 'chat' })))
-  expect(l.focus).toBe(0)
+  expect(groupsOf('p1')).toEqual(
+    ['t1', 't2', 't3'].map((id) => [{ kind: 'session', id, view: 'chat' }])
+  )
+  expect(focusedContent(useApp.getState())).toEqual({ kind: 'session', id: 't1', view: 'chat' })
   expect(useApp.getState().teams['p1']).toEqual([team])
 })
 
@@ -1390,36 +1411,41 @@ const activeTab = () => {
   return p?.tabs.find((t) => t.id === p.active)
 }
 
-test('a file click opens a preview tab, and reuses it when that file is open', () => {
+/** The active project's main-area tabs. */
+const mainTabs = () => allTabs(activeLayout(useApp.getState()))
+/** The active project's focused tab. */
+const shownTab = () => focusedContent(useApp.getState()) as { id: string } | null
+
+test('a file click opens a preview tab in the main area, and reuses it when that file is open', () => {
   useApp.setState({ activeProject: 'p1', rightPanel: false, screen: 'work' })
   useApp.getState().openPreview({ sessionId: 's1' }, 'src/a.rs')
   const s = useApp.getState()
   expect(s.screen).toBe('work')
-  expect(s.rightPanel).toBe(true)
-  expect(activeTab()).toMatchObject({
+  expect(s.rightPanel).toBe(false)
+  expect(shownTab()).toMatchObject({
     kind: 'preview',
     target: { sessionId: 's1' },
     path: 'src/a.rs'
   })
-  const first = activeTab()!.id
+  const first = shownTab()!.id
   useApp.getState().openPreview({ sessionId: 's1' }, 'src/b.rs')
-  expect(tabKinds()).toEqual(['changes', 'preview', 'preview'])
+  expect(mainTabs().map((t) => t.kind)).toEqual(['preview', 'preview'])
   useApp.getState().openPreview({ sessionId: 's1' }, 'src/a.rs')
-  expect(activeTab()!.id).toBe(first)
-  expect(tabKinds()).toHaveLength(3)
+  expect(shownTab()!.id).toBe(first)
+  expect(mainTabs()).toHaveLength(2)
 })
 
 test('a Markdown preview gets its own tab beside the file tab, and is reused', () => {
   useApp.setState({ activeProject: 'p1' })
   useApp.getState().openPreview({ sessionId: 's1' }, 'README.md')
   useApp.getState().openPreview({ sessionId: 's1' }, 'README.md', true)
-  expect(activeTab()).toMatchObject({ kind: 'preview', path: 'README.md', markdown: true })
-  const md = activeTab()!.id
+  expect(shownTab()).toMatchObject({ kind: 'preview', path: 'README.md', markdown: true })
+  const md = shownTab()!.id
   useApp.getState().openPreview({ sessionId: 's1' }, 'README.md')
-  expect(activeTab()!.id).not.toBe(md)
+  expect(shownTab()!.id).not.toBe(md)
   useApp.getState().openPreview({ sessionId: 's1' }, 'README.md', true)
-  expect(activeTab()!.id).toBe(md)
-  expect(tabKinds()).toEqual(['changes', 'preview', 'preview'])
+  expect(shownTab()!.id).toBe(md)
+  expect(mainTabs()).toHaveLength(2)
 })
 
 test('a shortcut switches to an open tab of its kind, else opens one; a repeat closes the panel', () => {
@@ -1441,8 +1467,8 @@ test('a shortcut switches to an open tab of its kind, else opens one; a repeat c
   useApp.setState({
     panelTabs: { p1: { tabs: [...p1.tabs, { id: 'm', kind: 'menu' }], active: 'm' } }
   })
-  useApp.getState().panelShortcut('terminal')
-  expect(tabKinds()).toEqual(['changes', 'files', 'terminal'])
+  useApp.getState().panelShortcut('agent')
+  expect(tabKinds()).toEqual(['changes', 'files', 'agent'])
   expect(useApp.getState().rightPanel).toBe(true)
 })
 
@@ -1461,10 +1487,10 @@ test('tabs are kept per project, and come back after a reload without missing pr
   localStorage.clear()
   await useApp.getState().load()
   useApp.setState({ activeProject: 'p1' })
-  useApp.getState().openPanelItem('browser')
+  useApp.getState().openPanelItem('agent')
   useApp.setState({ activeProject: 'p2' })
   useApp.getState().openPanelItem('files')
-  expect(tabKinds()).toEqual(['changes', 'browser'])
+  expect(tabKinds()).toEqual(['changes', 'agent'])
   expect(useApp.getState().panelTabs.p2.tabs.map((t) => t.kind)).toEqual(['changes', 'files'])
   const saved = useApp.getState().panelTabs.p1
   // A restart: the store starts over and loads; p2 no longer exists.
@@ -1473,20 +1499,17 @@ test('tabs are kept per project, and come back after a reload without missing pr
   expect(useApp.getState().panelTabs).toEqual({ p1: saved })
 })
 
-test('each Terminal tab has its own shell, and closing the tab ends it', async () => {
-  useApp.setState({ activeProject: 'p1' })
+test("the Terminal tool opens a shell tab in the focused chat's folder", async () => {
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  const panel = useApp.getState().panelTabs
   useApp.getState().openPanelItem('terminal')
-  const a = activeTab()!.id
-  useApp.getState().openPanelItem('terminal')
-  const b = activeTab()!.id
-  await useApp.getState().startPanelShell({ projectId: 'p1' }, a)
-  await useApp.getState().startPanelShell({ projectId: 'p1' }, b)
-  expect(term.started).toEqual([`panel:p:p1:${a}`, `panel:p:p1:${b}`])
-  expect(calls.ptyOpenShell?.[0]?.[0]).toEqual({ projectId: 'p1' })
-  useApp.getState().closePanelTab(a)
   await flush()
-  expect(term.killed).toEqual([`panel:p:p1:${a}`])
-  expect(term.live.has(`panel:p:p1:${b}`)).toBe(true)
+  const shown = focusedContent(useApp.getState())
+  expect(shown?.kind).toBe('terminal')
+  expect(term.started).toEqual([`terminal:${(shown as { id: string }).id}`])
+  expect(calls.ptyOpenShell?.[0]?.[0]).toEqual({ sessionId: 's1' })
+  expect(useApp.getState().panelTabs).toBe(panel)
 })
 
 /** The side chat the Side chat tab shows now, by id (null: a blank one). */
@@ -1531,19 +1554,19 @@ test('the side chat follows the focused chat; New side chat starts a blank one',
   await useApp.getState().load()
   useApp.setState({
     activeProject: 'p1',
-    layouts: { p1: { kind: 'two', panes: [chatPane('s1'), chatPane('s2')], focus: 0 } }
+    layouts: { p1: columns(chatPane('s1'), chatPane('s2')) }
   })
   // The newest side chat of the focused chat.
   expect(shownSide()).toBe('x1')
-  useApp.getState().focusPane(1)
+  useApp.getState().focusGroup(groupOrder(useApp.getState().layouts.p1.root)[1])
   expect(shownSide()).toBe('x2')
   useApp.getState().newSideChat('s2')
   expect(shownSide()).toBeNull()
-  useApp.getState().focusPane(0)
+  useApp.getState().focusGroup(groupOrder(useApp.getState().layouts.p1.root)[0])
   expect(shownSide()).toBe('x1')
   // A draft pane has the project as its key.
   useApp.setState({
-    layouts: { p1: { kind: 'single', panes: [{ kind: 'draft', projectId: 'p1' }], focus: 0 } }
+    layouts: { p1: layoutOf({ kind: 'draft', projectId: 'p1' }) }
   })
   expect(sideKey(useApp.getState())).toBe('p:p1')
 })
@@ -1565,13 +1588,13 @@ test('Open as chat clears the link and puts the side chat in a free pane', async
   await useApp.getState().load()
   useApp.setState({
     activeProject: 'p1',
-    layouts: { p1: { kind: 'two', panes: [chatPane('s1'), null], focus: 0 } }
+    layouts: { p1: layoutOf(chatPane('s1')) }
   })
   impl.sessionsList = () => [session('s1'), session('s2'), session('x1')]
   await useApp.getState().openAsChat('x1')
   expect(calls.sessionsOpenAsChat[0]).toEqual(['x1'])
-  expect(useApp.getState().layouts.p1.panes).toEqual([chatPane('s1'), chatPane('x1')])
-  useApp.getState().focusPane(0)
+  expect(groupsOf('p1')).toEqual([[chatPane('s1')], [chatPane('x1')]])
+  useApp.getState().focusGroup(groupOrder(useApp.getState().layouts.p1.root)[0])
   expect(shownSide()).toBeNull()
 })
 
@@ -1580,13 +1603,11 @@ test('Open as chat with no free pane adds a pane, keeping the main chat on scree
   await useApp.getState().load()
   useApp.setState({
     activeProject: 'p1',
-    layouts: { p1: { kind: 'single', panes: [chatPane('s1')], focus: 0 } }
+    layouts: { p1: layoutOf(chatPane('s1')) }
   })
   impl.sessionsList = () => [session('s1'), session('x1')]
   await useApp.getState().openAsChat('x1')
-  const l = useApp.getState().layouts.p1
-  expect(l.kind).toBe('two')
-  expect(l.panes).toEqual([chatPane('s1'), chatPane('x1')])
+  expect(groupsOf('p1')).toEqual([[chatPane('s1')], [chatPane('x1')]])
 })
 
 test('Ask about this chat returns the summary and sends nothing', async () => {
@@ -1636,16 +1657,16 @@ test('useAppQuiet skips redraws for text streaming in sessions it does not watch
 test('a panel tab moves to a new place and the order is kept', () => {
   useApp.setState({ activeProject: 'p1', rightPanel: false })
   useApp.getState().panelShortcut('files')
-  useApp.getState().panelShortcut('terminal')
-  expect(tabKinds()).toEqual(['changes', 'files', 'terminal'])
-  const terminal = activeTab()!.id
-  useApp.getState().movePanelTab(terminal, 1)
-  expect(tabKinds()).toEqual(['changes', 'terminal', 'files'])
+  useApp.getState().panelShortcut('agent')
+  expect(tabKinds()).toEqual(['changes', 'files', 'agent'])
+  const agent = activeTab()!.id
+  useApp.getState().movePanelTab(agent, 1)
+  expect(tabKinds()).toEqual(['changes', 'agent', 'files'])
   // The moved tab stays the active one, and the order is saved for the next launch.
-  expect(activeTab()!.id).toBe(terminal)
+  expect(activeTab()!.id).toBe(agent)
   expect(
     JSON.parse(localStorage.getItem('nexum.panelTabs')!).p1.tabs.map(
       (t: { kind: string }) => t.kind
     )
-  ).toEqual(['changes', 'terminal', 'files'])
+  ).toEqual(['changes', 'agent', 'files'])
 })

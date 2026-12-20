@@ -49,7 +49,7 @@ vi.mock('../../components/pdf/PdfViewer', () => ({
 vi.mock('../terminals/registry', () => ({
   terminals: { subscribe: () => () => {}, isRunning: () => false }
 }))
-const { useApp, initialState } = await import('../../stores/app')
+const { useApp, initialState, focusedContent } = await import('../../stores/app')
 const { FilePreview } = await import('./FilePreview')
 const { TooltipProvider } = await import('../../components/ui/tooltip')
 /** Renders inside the app's tooltip provider, as App does. */
@@ -145,8 +145,7 @@ test('Open Markdown Preview opens the file in a Markdown preview tab', async () 
   render(<FilePreview target={target} path="docs/README.md" />)
   await screen.findByTestId('markdown-view')
   fireEvent.click(screen.getByRole('button', { name: en.changes.openMarkdownPreview }))
-  const p = useApp.getState().panelTabs.p1!
-  expect(p.tabs.find((t) => t.id === p.active)).toMatchObject({
+  expect(focusedContent(useApp.getState())).toMatchObject({
     kind: 'preview',
     path: 'docs/README.md',
     markdown: true

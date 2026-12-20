@@ -17,6 +17,14 @@ async function boot(page: Page) {
   await expect(page.getByText(project.name)).toBeVisible()
 }
 
+/** Clicks a section in the open Settings dialog (the empty tab group also offers a Browser). */
+async function settingsSection(page: Page, name: string) {
+  await page
+    .getByRole('dialog', { name: en.settings.title })
+    .getByRole('button', { name, exact: true })
+    .click()
+}
+
 /** Opens the fixture chat and types `text` into its composer. */
 async function typeInChat(page: Page, text: string) {
   await page.getByText(session.title).first().click()
@@ -28,7 +36,8 @@ async function typeInChat(page: Page, text: string) {
 test('the app boots and the sidebar lists the project and its chat', async ({ page }) => {
   await boot(page)
   await expect(page.getByText(en.sidebar.projects, { exact: true })).toBeVisible()
-  await expect(page.getByText(session.title)).toBeVisible()
+  // The empty tab group lists the chat too; this checks the sidebar's row.
+  await expect(page.getByRole('complementary').getByText(session.title)).toBeVisible()
 })
 
 test('Settings opens from the profile menu and switches the theme', async ({ page }) => {
@@ -83,14 +92,14 @@ test('Settings → Browser: with Chromium in the build, the engine switch keeps 
   await boot(page)
   await page.getByRole('button', { name: en.profileMenu.open }).click()
   await page.getByRole('menuitem', { name: en.settings.title }).click()
-  await page.getByText(en.settings.sections.browser, { exact: true }).click()
+  await settingsSection(page, en.settings.sections.browser)
   await expect(page.getByRole('radio', { name: en.settings.browser.system })).toBeChecked()
   await page.getByRole('radio', { name: en.settings.browser.chromium }).click()
   await expect(page.getByText(en.settings.browser.beta)).toBeVisible()
   await page.reload()
   await page.getByRole('button', { name: en.profileMenu.open }).click()
   await page.getByRole('menuitem', { name: en.settings.title }).click()
-  await page.getByText(en.settings.sections.browser, { exact: true }).click()
+  await settingsSection(page, en.settings.sections.browser)
   await expect(page.getByRole('radio', { name: en.settings.browser.chromium })).toBeChecked()
 })
 

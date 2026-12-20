@@ -1,6 +1,7 @@
 /** Tests for the Background tasks selector: what is listed, its state, its actions, and the order. */
 import { beforeEach, expect, test, vi } from 'vitest'
 import type { AgentEvent, QueueItem, Task, Team } from '../../lib/api'
+import { columns, layoutOf } from '../../stores/layout'
 
 vi.mock('../terminals/registry', () => ({
   terminals: { subscribe: () => () => {}, isRunning: () => false }
@@ -27,7 +28,7 @@ beforeEach(() => {
     projects: [other, project],
     accounts: [account],
     sessions: { p1: [], p2: [] },
-    layouts: { p1: { kind: 'single', panes: [pane('s1')], focus: 0 } }
+    layouts: { p1: layoutOf(pane('s1')) }
   }
 })
 
@@ -64,28 +65,17 @@ test('a side chat shown in the Side chat tab is not listed', () => {
   expect(keys(state)).toEqual([])
 })
 
-test('a shell shown in a Terminal tab is not listed; one in another tab is', () => {
-  state.sessions.p1 = [session('s1')]
-  state.rightPanel = true
-  state.panelTabs = {
-    p1: {
-      tabs: [
-        { id: 't1', kind: 'terminal' },
-        { id: 't2', kind: 'terminal' }
-      ],
-      active: 't1'
-    }
-  }
-  state.running = { 'panel:s:s1:t1': true, 'panel:s:s1:t2': true }
-  const rows = backgroundTasks(state)[0].rows
-  expect(rows.map((r) => r.key)).toEqual(['panel:s:s1:t2'])
-  expect(rows[0]).toMatchObject({ kind: 'panelShell', tabId: 't2', sessionId: 's1' })
+test("a shell shown in its group is not listed; one in a group's hidden tab is", () => {
+  state.terminalsByProject = { p1: [{ id: 't1' }, { id: 't2' }] }
+  state.layouts.p1 = layoutOf({ kind: 'terminal', id: 't1' }, { kind: 'terminal', id: 't2' })
+  state.running = { 'terminal:t1': true, 'terminal:t2': true }
+  expect(backgroundTasks(state)[0].rows.map((r) => r.key)).toEqual(['terminal:t2'])
 })
 
 test('commands and shells in a pane are not listed; off-screen ones are, with Stop', () => {
   state.commands = { p1: [{ id: 'c1', projectId: 'p1', command: 'bun run dev', createdAt: 1 }] }
   state.terminalsByProject = { p1: [{ id: 't1' }, { id: 't2' }] }
-  state.layouts.p1 = { kind: 'two', panes: [pane('s1'), { kind: 'terminal', id: 't1' }], focus: 0 }
+  state.layouts.p1 = columns(pane('s1'), { kind: 'terminal', id: 't1' })
   state.running = { 'command:c1': true, 'terminal:t1': true, 'terminal:t2': true, 'cli:s9': false }
   const rows = backgroundTasks(state)[0].rows
   expect(rows.map((r) => [r.key, r.title])).toEqual([

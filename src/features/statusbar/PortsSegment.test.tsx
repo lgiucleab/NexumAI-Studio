@@ -56,16 +56,13 @@ test('the segment counts project ports; the popover groups them and folds extern
 })
 
 test('Open shows the address in a browser tab of the active project; Copy copies it', async () => {
-  const setBrowserPage = vi.fn()
-  useApp.setState({ setBrowserPage })
+  const openBrowser = vi.fn()
+  useApp.setState({ openBrowser })
   const user = userEvent.setup()
   render(<PortsSegment />)
   await user.click(screen.getByRole('button', { name: /Ports, 2/ }))
   await user.click(screen.getAllByRole('button', { name: en.statusBar.ports.open })[0])
-  expect(setBrowserPage).toHaveBeenCalledWith('p1', expect.any(String), {
-    url: 'http://localhost:3000'
-  })
-  expect(useApp.getState().rightPanel).toBe(true)
+  expect(openBrowser).toHaveBeenCalledWith('http://localhost:3000')
   await user.click(screen.getByRole('button', { name: /Ports, 2/ }))
   await user.click(screen.getAllByRole('button', { name: en.statusBar.ports.copy })[1])
   expect(copyText).toHaveBeenCalledWith('localhost:5173')

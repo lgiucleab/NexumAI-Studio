@@ -2,6 +2,7 @@
 import { errorToasts } from '../../test/toasts'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
+import { columns, layoutOf } from '../../stores/layout'
 
 let editors: { id: string; name: string }[] = []
 let editorsGate: Promise<void> = Promise.resolve()
@@ -184,11 +185,7 @@ function seedSidebar(selectedId?: string, extra: Record<string, unknown> = {}) {
       ? {
           activeProject: 'p1',
           layouts: {
-            p1: {
-              kind: 'single',
-              panes: [{ kind: 'session', id: selectedId, view: 'chat' }],
-              focus: 0
-            }
+            p1: layoutOf({ kind: 'session', id: selectedId, view: 'chat' })
           }
         }
       : {})
@@ -232,14 +229,10 @@ test('a session open in an unfocused pane never folds', () => {
   seedSidebar(undefined, {
     activeProject: 'p1',
     layouts: {
-      p1: {
-        kind: 'two',
-        panes: [
-          { kind: 'session', id: 's1', view: 'chat' },
-          { kind: 'session', id: 's2', view: 'chat' }
-        ],
-        focus: 0
-      }
+      p1: columns(
+        { kind: 'session', id: 's1', view: 'chat' },
+        { kind: 'session', id: 's2', view: 'chat' }
+      )
     }
   })
   expect(screen.getByText('old two')).toBeInTheDocument()

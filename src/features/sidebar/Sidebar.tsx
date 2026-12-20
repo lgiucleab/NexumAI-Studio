@@ -28,6 +28,7 @@ import {
   type Team
 } from '../../lib/api'
 import { chatAccounts, focusedContent, noRepo, targetKey, useApp } from '../../stores/app'
+import { allTabs } from '../../stores/layout'
 import { NewTeamDialog } from '../teams/NewTeamDialog'
 import { TeamsSection, teamSessionIds } from '../teams/TeamsSection'
 import { dragContent } from '../panes/drag'
@@ -275,12 +276,12 @@ export function Sidebar() {
   const collapsed = useSidebar((s) => s.collapsed) && !phone
 
   const now = useNow()
-  // Sessions that must stay visible: open in any pane (focused or not) or with a queued prompt
+  // Sessions that must stay visible: open in any tab (focused or not) or with a queued prompt
   // (folding would hide its clock).
   const keep = useApp(
     useShallow((s) => [
       ...Object.values(s.layouts).flatMap((l) =>
-        l.panes.flatMap((c) => (c?.kind === 'session' ? [c.id] : []))
+        allTabs(l).flatMap((c) => (c.kind === 'session' ? [c.id] : []))
       ),
       ...s.queue.map((q) => q.sessionId)
     ])

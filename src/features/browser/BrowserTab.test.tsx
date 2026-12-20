@@ -1,4 +1,4 @@
-/** Tests for the right panel's Browser: the native webview's placement, the address field, chips and Run. */
+/** Tests for a Browser tab: the native webview's placement, the address field, chips and Run. */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import '../../i18n'
@@ -33,14 +33,15 @@ vi.mock('../../lib/api', async (real) => ({
   browserHide: async () => void calls.push(['hide', null]),
   browserGo: async (action: string) => void calls.push(['go', action])
 }))
-const { useApp, initialState, activeTab } = await import('../../stores/app')
+const { useApp, initialState, focusedContent } = await import('../../stores/app')
+const { allTabs, columns, layoutOf } = await import('../../stores/layout')
 const { BrowserTab: Tab } = await import('./BrowserTab')
 const { TooltipProvider } = await import('../../components/ui/tooltip')
 const { usePanel } = await import('../../stores/panel')
 
 /** The active project's shown Browser tab, with the tooltip context the app gives it. */
 const BrowserTab = () => {
-  const tab = useApp(activeTab)
+  const tab = useApp(focusedContent)
   return (
     <TooltipProvider>
       <Tab tab={tab as Extract<typeof tab, { kind: 'browser' }>} />
@@ -48,15 +49,16 @@ const BrowserTab = () => {
   )
 }
 
-/** Browser tabs for a project, the first shown: [tab id, its address]. */
-const pages = (...list: [string, string | null][]) => ({
-  tabs: list.map(([id, url]) => ({ id, kind: 'browser' as const, url })),
-  active: list[0][0]
-})
+/** Browser tabs for a project in one group, the first shown: [tab id, its address]. */
+const pages = (...list: [string, string | null][]) =>
+  layoutOf(...list.map(([id, url]) => ({ id, kind: 'browser' as const, url })))
 /** A tab's stored address. */
 const urlOf = (project: string, id: string) =>
-  (useApp.getState().panelTabs[project]!.tabs.find((t) => t.id === id) as { url: string | null })
-    .url
+  (
+    allTabs(useApp.getState().layouts[project]!).find((t) => 'id' in t && t.id === id) as {
+      url: string | null
+    }
+  ).url
 
 const dev = { id: 'c1', projectId: 'p1', command: 'bun run dev', createdAt: 1 }
 const book = { id: 'c2', projectId: 'p1', command: 'bun run storybook', createdAt: 2 }
@@ -72,7 +74,7 @@ beforeEach(() => {
     activeProject: 'p1',
     rightPanel: true,
     runCommand,
-    panelTabs: { p1: pages(['b1', null]) }
+    layouts: { p1: pages(['b1', null]) }
   })
 })
 
@@ -87,7 +89,7 @@ const go = (text: string) => {
   fireEvent.submit(address())
 }
 
-test('loads the newest address once the panel has settled, and a chip click loads another', async () => {
+test('loads the newest address, and a chip click loads another', async () => {
   useApp.setState({
     addresses: {
       p1: [
@@ -97,8 +99,6 @@ test('loads the newest address once the panel has settled, and a chip click load
     }
   })
   render(<BrowserTab />)
-  // Not while the panel may still be sliding.
-  expect(opened()).toEqual([])
   await waitFor(() => expect(opened()).toEqual(['http://localhost:6006/']))
   fireEvent.click(screen.getByRole('button', { name: /localhost:5173/ }))
   await waitFor(() =>
@@ -139,7 +139,7 @@ test("a typed address gets its scheme; other schemes and the app's own address a
 })
 
 test("the field shows the page's real address, without loading it again", async () => {
-  useApp.setState({ panelTabs: { p1: pages(['b1', 'http://localhost:5173/']) } })
+  useApp.setState({ layouts: { p1: pages(['b1', 'http://localhost:5173/']) } })
   render(<BrowserTab />)
   await waitFor(() => expect(opened()).toHaveLength(1))
   act(() =>
@@ -153,7 +153,7 @@ test("the field shows the page's real address, without loading it again", async 
 
 test('a page report that was loaded for another project is dropped', async () => {
   useApp.setState({
-    panelTabs: {
+    layouts: {
       p1: pages(['b1', 'http://localhost:5173/']),
       p2: pages(['b2', 'http://localhost:4000/'])
     }
@@ -172,18 +172,18 @@ test('a page report that was loaded for another project is dropped', async () =>
 
 test("switching between two browser tabs loads each one's address; a late report for the other is dropped", async () => {
   useApp.setState({
-    panelTabs: { p1: pages(['b1', 'http://localhost:5173/'], ['b2', 'https://example.com/']) }
+    layouts: { p1: pages(['b1', 'http://localhost:5173/'], ['b2', 'https://example.com/']) }
   })
   render(<BrowserTab />)
   await waitFor(() => expect(calls).toContainEqual(['open', 'p1/b1 http://localhost:5173/']))
-  act(() => useApp.getState().selectPanelTab('b2'))
+  act(() => useApp.getState().activateTab('browser:b2'))
   await waitFor(() => expect(calls).toContainEqual(['open', 'p1/b2 https://example.com/']))
   expect(address()).toHaveValue('https://example.com/')
   // b1's page was still loading when b2 took the webview.
   act(() => reported({ payload: { url: 'http://localhost:5173/late', project: 'p1', tab: 'b1' } }))
   expect(urlOf('p1', 'b1')).toBe('http://localhost:5173/')
   expect(urlOf('p1', 'b2')).toBe('https://example.com/')
-  act(() => useApp.getState().selectPanelTab('b1'))
+  act(() => useApp.getState().activateTab('browser:b1'))
   await waitFor(() =>
     expect(opened()).toEqual([
       'http://localhost:5173/',
@@ -194,17 +194,17 @@ test("switching between two browser tabs loads each one's address; a late report
 })
 
 test("the page's title names its tab; one from another tab is dropped", async () => {
-  useApp.setState({ panelTabs: { p1: pages(['b1', 'https://example.com/'], ['b2', null]) } })
+  useApp.setState({ layouts: { p1: pages(['b1', 'https://example.com/'], ['b2', null]) } })
   render(<BrowserTab />)
   const title = (payload: Report) => act(() => listeners.get('browser://title')?.({ payload }))
   title({ title: 'Example', project: 'p1', tab: 'b1' })
   title({ title: 'Other', project: 'p1', tab: 'b2' })
-  const tabs = useApp.getState().panelTabs.p1.tabs as { title?: string | null }[]
+  const tabs = allTabs(useApp.getState().layouts.p1) as { title?: string | null }[]
   expect(tabs.map((t) => t.title)).toEqual(['Example', undefined])
 })
 
 test("while the panel's edge is dragged, the webview follows on every frame", async () => {
-  useApp.setState({ panelTabs: { p1: pages(['b1', 'https://example.com/']) } })
+  useApp.setState({ layouts: { p1: pages(['b1', 'https://example.com/']) } })
   const { container, unmount } = render(<BrowserTab />)
   await waitFor(() => expect(opened()).toHaveLength(1))
   const area = container.querySelector<HTMLElement>('[data-webview-area]')!
@@ -225,7 +225,7 @@ test("while the panel's edge is dragged, the webview follows on every frame", as
 })
 
 test('the webview hides while a dialog is open and when the tab goes away', async () => {
-  useApp.setState({ panelTabs: { p1: pages(['b1', 'https://example.com/']) } })
+  useApp.setState({ layouts: { p1: pages(['b1', 'https://example.com/']) } })
   const { unmount } = render(<BrowserTab />)
   await waitFor(() => expect(opened()).toHaveLength(1))
   const dialog = document.createElement('div')
@@ -234,16 +234,29 @@ test('the webview hides while a dialog is open and when the tab goes away', asyn
   await waitFor(() => expect(last()).toBe('hide'))
   dialog.remove()
   await waitFor(() => expect(last()).toBe('bounds'))
-  act(() => useApp.setState({ rightPanel: false }))
-  await waitFor(() => expect(last()).toBe('hide'))
-  act(() => useApp.setState({ rightPanel: true }))
-  await waitFor(() => expect(last()).toBe('bounds'))
   unmount()
   expect(last()).toBe('hide')
 })
 
+test("with two browser tabs on screen, the focused group's has the webview; the other asks for a click", async () => {
+  const b1 = { kind: 'browser' as const, id: 'b1', url: 'https://example.com/' }
+  const b2 = { kind: 'browser' as const, id: 'b2', url: 'http://localhost:5173/' }
+  const l = columns(b1, b2)
+  useApp.setState({ layouts: { p1: { ...l, focus: Object.keys(l.groups)[1] } } })
+  render(
+    <TooltipProvider>
+      <Tab tab={b1} />
+    </TooltipProvider>
+  )
+  expect(screen.getByText(en.browser.elsewhere)).toBeInTheDocument()
+  await new Promise((r) => setTimeout(r, 20))
+  expect(opened()).toEqual([])
+  act(() => useApp.getState().focusGroup(Object.keys(l.groups)[0]))
+  await waitFor(() => expect(opened()).toEqual(['https://example.com/']))
+})
+
 test('back, forward, reload and ↗ act on the page', async () => {
-  useApp.setState({ panelTabs: { p1: pages(['b1', 'https://example.com/']) } })
+  useApp.setState({ layouts: { p1: pages(['b1', 'https://example.com/']) } })
   render(<BrowserTab />)
   fireEvent.click(screen.getByRole('button', { name: en.browser.back }))
   fireEvent.click(screen.getByRole('button', { name: en.browser.forward }))

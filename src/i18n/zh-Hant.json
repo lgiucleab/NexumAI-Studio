@@ -698,9 +698,6 @@
     "settings": "聊天設定"
   },
   "panes": {
-    "dropHere": "將工作階段、終端機或指令拖放到此處",
-    "close": "關閉窗格",
-    "move": "拖曳以移動",
     "terminal": "終端機",
     "resetsIn": "{{h}} 小時 {{m}} 分",
     "percent": "{{pct}}%",
@@ -807,7 +804,8 @@
     "emptyTitle": "尚無開發伺服器",
     "emptyHint": "啟動專案的開發伺服器後，其本機位址會顯示在此，或在上方輸入一個。",
     "run": "執行",
-    "addCommand": "新增指令"
+    "addCommand": "新增指令",
+    "elsewhere": "此頁面顯示在另一個窗格中。按一下這裡即可在此窗格中顯示。"
   },
   "market": {
     "title": "外掛程式",
@@ -1129,8 +1127,7 @@
       "handOver": "交接",
       "command": "已儲存的指令",
       "shell": "終端機",
-      "cliView": "CLI 檢視",
-      "panelShell": "終端機分頁"
+      "cliView": "CLI 檢視"
     },
     "oneShot": {
       "continue_here": "在此繼續",
@@ -2144,5 +2141,29 @@
       "hide": "隱藏詳細資料",
       "dismiss": "關閉"
     }
+  },
+  "tabs": {
+    "strip": "分頁",
+    "file": "檔案",
+    "close": "關閉",
+    "closeOthers": "關閉其他",
+    "rename": "重新命名…",
+    "moveToSplit": "將分頁移到分割",
+    "right": "右側",
+    "left": "左側",
+    "down": "下方",
+    "splitTerminalRight": "向右分割終端機",
+    "splitTerminalDown": "向下分割終端機",
+    "closeSplit": "關閉分割窗格",
+    "closePane": "關閉窗格",
+    "new": "新增分頁",
+    "newChat": "新增聊天",
+    "search": "搜尋代理程式和檔案",
+    "noMatch": "沒有相符項目",
+    "chats": "聊天",
+    "open": "開啟",
+    "files": "檔案",
+    "divider": "調整分割大小",
+    "lifted": "已拿起分頁。方向鍵移動，空白鍵放下，Esc 放回原位。"
   }
 }

@@ -698,9 +698,6 @@
     "settings": "Sohbet ayarları"
   },
   "panes": {
-    "dropHere": "Buraya bir oturum, terminal veya komut bırakın",
-    "close": "Bölmeyi kapat",
-    "move": "Taşımak için sürükleyin",
     "terminal": "Terminal",
     "resetsIn": "{{h}} sa {{m}} dk",
     "percent": "%{{pct}}",
@@ -807,7 +804,8 @@
     "emptyTitle": "Henüz geliştirme sunucusu yok",
     "emptyHint": "Projenin geliştirme sunucusunu başlatın, yerel adresi burada görünür; ya da yukarıya bir adres yazın.",
     "run": "Çalıştır",
-    "addCommand": "Komut ekle"
+    "addCommand": "Komut ekle",
+    "elsewhere": "Sayfa başka bir panelde gösteriliyor. Bu panelde göstermek için buraya tıklayın."
   },
   "market": {
     "title": "Eklentiler",
@@ -1130,8 +1128,7 @@
       "handOver": "Devir",
       "command": "Kayıtlı komut",
       "shell": "Terminal",
-      "cliView": "CLI görünümü",
-      "panelShell": "Terminal sekmesi"
+      "cliView": "CLI görünümü"
     },
     "oneShot": {
       "continue_here": "Burada devam et",
@@ -2155,5 +2152,29 @@
       "hide": "Ayrıntıları gizle",
       "dismiss": "Kapat"
     }
+  },
+  "tabs": {
+    "strip": "Sekmeler",
+    "file": "Dosya",
+    "close": "Kapat",
+    "closeOthers": "Diğerlerini kapat",
+    "rename": "Yeniden adlandır…",
+    "moveToSplit": "Sekmeyi bir bölmeye taşı",
+    "right": "Sağ",
+    "left": "Sol",
+    "down": "Aşağı",
+    "splitTerminalRight": "Terminali sağa böl",
+    "splitTerminalDown": "Terminali aşağı böl",
+    "closeSplit": "Bölünmüş paneli kapat",
+    "closePane": "Paneli kapat",
+    "new": "Yeni sekme",
+    "newChat": "Yeni sohbet",
+    "search": "Ajan ve dosya ara",
+    "noMatch": "Eşleşme yok",
+    "chats": "Sohbetler",
+    "open": "Aç",
+    "files": "Dosyalar",
+    "divider": "Bölmeyi yeniden boyutlandır",
+    "lifted": "Sekme alındı. Ok tuşları taşır, Boşluk bırakır, Escape geri koyar."
   }
 }

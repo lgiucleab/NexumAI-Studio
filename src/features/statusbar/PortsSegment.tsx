@@ -11,24 +11,15 @@ import { useTranslation } from 'react-i18next'
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover'
 import type { Port } from '../../lib/api'
 import { copyText } from '../../lib/toast'
-import { tabsOf, useApp } from '../../stores/app'
+import { useApp } from '../../stores/app'
 import { scanPorts, usePorts } from './portScan'
 
 /** The address without its scheme, as Orca shows and copies it. */
 const address = (p: Port) => p.url.replace(/^https?:\/\//, '')
 
-/** Opens `url` in a new browser tab of the active project's right panel. */
+/** Opens `url` in a new browser tab of the active project. */
 function openInBrowser(url: string) {
-  const app = useApp.getState()
-  const projectId = app.activeProject
-  if (!projectId) {
-    return
-  }
-  app.openPanelItem('browser')
-  app.setBrowserPage(projectId, tabsOf(useApp.getState(), projectId).active, { url })
-  if (!useApp.getState().rightPanel) {
-    app.toggleRightPanel()
-  }
+  useApp.getState().openBrowser(url)
 }
 
 /** The segment and its popover. */

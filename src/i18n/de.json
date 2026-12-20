@@ -698,9 +698,6 @@
     "settings": "Chat-Einstellungen"
   },
   "panes": {
-    "dropHere": "Sitzung, Terminal oder Befehl hier ablegen",
-    "close": "Bereich schließen",
-    "move": "Zum Verschieben ziehen",
     "terminal": "Terminal",
     "resetsIn": "{{h}}h {{m}}m",
     "percent": "{{pct}}%",
@@ -807,7 +804,8 @@
     "emptyTitle": "Noch kein Dev-Server",
     "emptyHint": "Starte den Dev-Server des Projekts und seine lokale Adresse erscheint hier, oder gib oben eine ein.",
     "run": "Ausführen",
-    "addCommand": "Befehl hinzufügen"
+    "addCommand": "Befehl hinzufügen",
+    "elsewhere": "Die Seite wird in einem anderen Bereich angezeigt. Hier klicken, um sie in diesem anzuzeigen."
   },
   "market": {
     "title": "Plugins",
@@ -1130,8 +1128,7 @@
       "handOver": "Übergabe",
       "command": "Gespeicherter Befehl",
       "shell": "Terminal",
-      "cliView": "CLI-Ansicht",
-      "panelShell": "Terminal-Tab"
+      "cliView": "CLI-Ansicht"
     },
     "oneShot": {
       "continue_here": "Hier fortsetzen",
@@ -2155,5 +2152,29 @@
       "hide": "Details ausblenden",
       "dismiss": "Schließen"
     }
+  },
+  "tabs": {
+    "strip": "Tabs",
+    "file": "Datei",
+    "close": "Schließen",
+    "closeOthers": "Andere schließen",
+    "rename": "Umbenennen…",
+    "moveToSplit": "Tab in eine Teilung verschieben",
+    "right": "Rechts",
+    "left": "Links",
+    "down": "Unten",
+    "splitTerminalRight": "Terminal rechts teilen",
+    "splitTerminalDown": "Terminal unten teilen",
+    "closeSplit": "Geteilten Bereich schließen",
+    "closePane": "Bereich schließen",
+    "new": "Neuer Tab",
+    "newChat": "Neuer Chat",
+    "search": "Agenten und Dateien suchen",
+    "noMatch": "Keine Treffer",
+    "chats": "Chats",
+    "open": "Öffnen",
+    "files": "Dateien",
+    "divider": "Teilung anpassen",
+    "lifted": "Tab aufgenommen. Pfeiltasten verschieben ihn, Leertaste legt ihn ab, Escape setzt ihn zurück."
   }
 }

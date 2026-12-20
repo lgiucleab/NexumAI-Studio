@@ -57,31 +57,29 @@ import {
   fill,
   newTab,
   parseTabs,
-  update,
   type ItemKind,
+  type MainKind,
   type PanelTab,
   type ProjectTabs
 } from './tabs'
+import * as tabs from './layout'
 import {
+  allTabs,
+  columns,
   EMPTY_LAYOUT,
-  parseLayout,
-  place,
-  resize,
+  focusedTab,
+  groupOf,
+  mapTabs,
+  openTab,
   sameThing,
-  toStored,
-  type LayoutKind,
+  splitWith,
+  tabKey,
+  type Edge,
   type PaneContent,
   type ProjectLayout,
-  closePane,
-  dropInto
+  type TabContent
 } from './layout'
-
-/** The layout one pane bigger, for "Open as chat" when every pane is taken. */
-const NEXT_KIND: Partial<Record<LayoutKind, LayoutKind>> = {
-  single: 'two',
-  two: 'three',
-  three: 'grid'
-}
+import { parseLayout, toStored } from './layoutStorage'
 
 /** Where a message goes: an existing session, or a project's draft (creates the session). */
 export type SendTarget = { sessionId: string } | { draftProjectId: string }
@@ -114,7 +112,7 @@ export type State = {
   events: Record<string, TimedEvent[]>
   /** The project whose panes are on screen. */
   activeProject: string | null
-  /** Pane layouts by project id; a project without one shows a single empty pane. */
+  /** Tab-group layouts by project id; a project without one shows one empty group. */
   layouts: Record<string, ProjectLayout>
   /** Open shells by project id (they live until closed, not across restarts). */
   terminalsByProject: Record<string, { id: string }[]>
@@ -187,7 +185,7 @@ export type State = {
 /** What the window can do. */
 export type Actions = {
   load(): Promise<void>
-  /** Shows `content` in the focused pane of its project, which becomes the active one. */
+  /** Shows `content` as a tab of its project (where it already is, else in the focused group); the project becomes the active one. */
   open(content: PaneContent): Promise<void>
   /** Re-reads every project's teams. */
   refreshTeams(): Promise<void>
@@ -205,15 +203,35 @@ export type Actions = {
   clearJump(): void
   /** Loads a session's stored history once (a side chat shown in the panel, not in a pane). */
   loadHistory(id: string): Promise<void>
-  focusPane(index: number): void
-  setLayoutKind(kind: LayoutKind): void
-  /** Puts `content` in pane `index` of the active project (moving it if shown elsewhere). */
-  placeInPane(index: number, content: PaneContent): void
-  /** Drops `content` on pane `index`, splitting the area beside it (before or `after`) up to 2 × 2. */
-  dropInPane(index: number, content: PaneContent, after: boolean): void
-  /** Closes pane `index`; the others close up. */
-  clearPane(index: number): void
-  openTerminal(projectId: string): Promise<void>
+  /** Focuses group `id` of the active project. */
+  focusGroup(id: string): void
+  /** Shows tab `key` of the active project. */
+  activateTab(key: string): void
+  /** Closes tab `key` of the active project (a terminal or command keeps running). */
+  closeTab(key: string): void
+  /** Closes the other tabs of `key`'s group. */
+  closeOtherTabs(key: string): void
+  /** Puts `content` (a tab, or a dragged sidebar row) at position `index` of group `groupId`. */
+  moveTab(content: TabContent, groupId: string, index: number): void
+  /** Puts `content` in a new group on `edge` of group `groupId`. */
+  splitTab(content: TabContent, groupId: string, edge: Edge): void
+  /** "Close split pane": closes group `id` and its tabs. */
+  closeGroup(id: string): void
+  /** Sets the active project's split at `path` ('' the root, then 'a'/'b') to `ratio`. */
+  setSplitRatio(path: string, ratio: number): void
+  /** The focused group's next or previous tab (of the same kind only when `sameKind`). */
+  cycleTab(step: 1 | -1, sameKind: boolean): void
+  /** Ctrl-Tab: the focused group's previously shown tab. */
+  recentTab(): void
+  /**
+   * Opens a shell in `target`'s folder (a chat's worktree; the project by
+   * default) as a tab, or in a new group on `split.edge` of `split.group`.
+   */
+  openTerminal(
+    projectId: string,
+    target?: GitTarget,
+    split?: { group: string; edge: Edge }
+  ): Promise<void>
   closeTerminal(id: string): Promise<void>
   addCommand(projectId: string, command: string): Promise<boolean>
   removeCommand(id: string): Promise<void>
@@ -285,9 +303,7 @@ export type Actions = {
    * chat, whose second press moves focus instead; see `SideChatTab`).
    */
   panelShortcut(kind: ItemKind): void
-  /** Shows project `projectId`'s panel tab `tabId` (a Terminal tab's shell, from Background tasks). */
-  showPanelTab(projectId: string, tabId: string): void
-  /** Kills a terminal (shell, saved command or panel shell) by its registry key. */
+  /** Kills a terminal (shell or saved command) by its registry key. */
   killTerminal(key: string): Promise<void>
   /** Stops a running one-shot (Background tasks' Stop). */
   stopTask(id: string): Promise<void>
@@ -317,16 +333,16 @@ export type Actions = {
   renameSection(projectId: string, id: string, name: string): Promise<void>
   /** Deletes a section; its chats go back to the project. */
   deleteSection(projectId: string, id: string): Promise<void>
+  /** Opens a browser tab in the active project, on `url` (else the newest address its terminals printed). */
+  openBrowser(url?: string): void
   /** What a browser tab's page reported (its address, its title) or the user picked. */
   setBrowserPage(
     projectId: string,
     tabId: string,
     page: { url?: string; title?: string | null }
   ): void
-  /** Shows `path` of `target` in its tab (opening the panel), over the chat, never instead of it. */
+  /** Shows `path` of `target` as a tab of the active project, beside the chat, never instead of it. */
   openPreview(target: GitTarget, path: string, markdown?: boolean): void
-  /** Starts a Terminal tab's shell in the target's folder (once; it keeps running). */
-  startPanelShell(target: GitTarget, tabId: string): Promise<void>
   /** Opens the right panel on its Changes tab ("Open diff"). */
   showChanges(): void
   /** Shows the work grid or the plugin marketplace. */
@@ -379,8 +395,6 @@ export type Actions = {
 const RIGHT_PANEL_KEY = 'nexum.rightPanel'
 /** Where the right panel's tabs are kept (by project id). */
 const TABS_KEY = 'nexum.panelTabs'
-/** The registry keys of each Terminal tab's shells (one per folder it was shown for), by tab id. */
-const panelShells = new Map<string, Set<string>>()
 
 /** The state before `load`, also used by tests to reset the store. */
 export const initialState: State = {
@@ -434,8 +448,8 @@ export function compareOpen(state: State): boolean {
   if (!c || c.projectId !== state.activeProject) {
     return false
   }
-  const panes = activeLayout(state).panes
-  return c.ids.every((id) => panes.some((p) => p?.kind === 'session' && p.id === id))
+  const open = allTabs(activeLayout(state))
+  return c.ids.every((id) => open.some((p) => p.kind === 'session' && p.id === id))
 }
 
 /** The accounts a new chat session may use: Claude and OpenCode have chat adapters. */
@@ -551,10 +565,9 @@ export function activeLayout(state: State): ProjectLayout {
   return (state.activeProject && state.layouts[state.activeProject]) || EMPTY_LAYOUT
 }
 
-/** What the active project's focused pane shows. */
+/** What the active project's focused group shows. */
 export function focusedContent(state: State): PaneContent {
-  const l = activeLayout(state)
-  return l.panes[l.focus] ?? null
+  return focusedTab(activeLayout(state))
 }
 
 /** The project a pane's content belongs to, if it still exists. */
@@ -567,6 +580,9 @@ function projectOf(state: State, c: PaneContent): string | undefined {
   }
   if (c.kind === 'session') {
     return findSession(state, c.id)?.projectId
+  }
+  if (c.kind === 'browser' || c.kind === 'preview') {
+    return state.activeProject ?? undefined
   }
   const lists = c.kind === 'terminal' ? state.terminalsByProject : state.commands
   return Object.entries(lists).find(([, list]) => list.some((x) => x.id === c.id))?.[0]
@@ -679,33 +695,59 @@ export const useApp = create<State & Actions>()((set, get) => {
 
   /** Switches to the active project's first tab of `kind`, or opens one. */
   function showKind(kind: ItemKind) {
+    if (kind === 'browser' || kind === 'terminal') {
+      return showMain(kind)
+    }
     const open = tabsOf(get(), get().activeProject).tabs.find((t) => t.kind === kind)
     editTabs((p) => (open ? { ...p, active: open.id } : fill(p, newTab(kind))))
   }
 
-  /** Applies `change` to every pane of every project, saving the layouts it alters. */
-  function mapPanes(change: (p: PaneContent) => PaneContent) {
+  /** Applies `change` to every tab of every project (null closes it), saving the layouts it alters. */
+  function mapPanes(change: (c: TabContent) => TabContent | null) {
     for (const [projectId, l] of Object.entries(get().layouts)) {
-      if (l.panes.some((p) => change(p) !== p)) {
-        setLayout(projectId, (x) => ({ ...x, panes: x.panes.map(change) }))
+      if (allTabs(l).some((c) => change(c) !== c)) {
+        setLayout(projectId, (x) => mapTabs(x, change))
       }
     }
   }
 
-  /** Sets which view the panes showing a session use. */
+  /** Sets which view the tabs showing a session use. */
   function setView(sessionId: string, view: 'chat' | 'cli') {
     mapPanes((p) =>
-      p?.kind === 'session' && p.id === sessionId && p.view !== view ? { ...p, view } : p
+      p.kind === 'session' && p.id === sessionId && p.view !== view ? { ...p, view } : p
     )
   }
 
-  /** Empties every pane that shows `content`. */
+  /** Closes every tab that shows `content`. */
   function clearEverywhere(content: PaneContent) {
     mapPanes((p) => (sameThing(p, content) ? null : p))
   }
 
+  /** Runs `change` on the active project's layout. */
+  function editActive(change: (l: ProjectLayout) => ProjectLayout) {
+    const id = get().activeProject
+    if (id) {
+      setLayout(id, change)
+    }
+  }
+
+  /** A main-area tool (Browser, Terminal): shows an open tab of that kind, else opens one. */
+  function showMain(kind: MainKind) {
+    const open = allTabs(activeLayout(get())).find((t) => t.kind === kind)
+    if (open) {
+      return editActive((l) => tabs.activateTab(l, tabKey(open)))
+    }
+    if (kind === 'browser') {
+      return get().openBrowser()
+    }
+    const s = get()
+    if (s.activeProject) {
+      void s.openTerminal(s.activeProject, panelTarget(s) ?? undefined)
+    }
+  }
+
   /** A session whose CLI view is still running always shows in it: its chat cannot send. */
-  function liveView(content: PaneContent): PaneContent {
+  function liveView<C extends PaneContent>(content: C): C {
     if (content?.kind !== 'session' || !terminals.isRunning(`cli:${content.id}`)) {
       return content
     }
@@ -999,12 +1041,18 @@ export const useApp = create<State & Actions>()((set, get) => {
       sessions: { ...s.sessions, [projectId]: [...(s.sessions[projectId] ?? []), session] },
       events: { ...s.events, [session.id]: [] }
     }))
-    // The draft's pane becomes the new session's pane.
-    const content: PaneContent = { kind: 'session', id: session.id, view: 'chat' }
+    // The draft's tab becomes the new session's tab.
+    const content: TabContent = { kind: 'session', id: session.id, view: 'chat' }
     const l = get().layouts[projectId] ?? EMPTY_LAYOUT
-    const index = l.panes.findIndex((p) => p?.kind === 'draft' && p.projectId === projectId)
-    if (index !== -1) {
-      setLayout(projectId, (x) => place(x, index, content))
+    const draftKey = `draft:${projectId}`
+    const g = groupOf(l, draftKey)
+    if (g) {
+      setLayout(projectId, (x) =>
+        tabs.activateTab(
+          mapTabs(x, (c) => (tabKey(c) === draftKey ? content : c)),
+          tabKey(content)
+        )
+      )
     } else {
       await get().open(content)
     }
@@ -1135,8 +1183,8 @@ export const useApp = create<State & Actions>()((set, get) => {
       void get().refreshQueue()
       // Sessions restored into panes need their history.
       for (const l of Object.values(layouts)) {
-        for (const p of l.panes) {
-          if (p?.kind === 'session') {
+        for (const p of allTabs(l)) {
+          if (p.kind === 'session') {
             void loadHistory(p.id)
           }
         }
@@ -1168,14 +1216,16 @@ export const useApp = create<State & Actions>()((set, get) => {
     },
 
     openTeam(team) {
-      const panes: PaneContent[] = ['planner', 'builder', 'reviewer'].map((role) => {
+      const panes = ['planner', 'builder', 'reviewer'].flatMap((role): TabContent[] => {
         const id = team.agents.find((a) => a.role === role)?.sessionId
-        return id ? { kind: 'session', id, view: 'chat' } : null
+        return id ? [{ kind: 'session', id, view: 'chat' }] : []
       })
       set({ activeProject: team.projectId })
-      setLayout(team.projectId, () => ({ kind: 'three', panes, focus: 0 }))
+      if (panes.length) {
+        setLayout(team.projectId, () => columns(...panes))
+      }
       for (const p of panes) {
-        if (p?.kind === 'session') {
+        if (p.kind === 'session') {
           void loadHistory(p.id)
         }
       }
@@ -1215,21 +1265,19 @@ export const useApp = create<State & Actions>()((set, get) => {
       }
       const content = liveView(requested)
       const projectId = projectOf(get(), content)
-      if (!projectId) {
+      if (!projectId || !content) {
         return
       }
       // Opening something means showing it, whichever screen is up.
       set({ activeProject: projectId, screen: 'work' })
       useSettings.getState().close()
       const l = get().layouts[projectId] ?? EMPTY_LAYOUT
-      // Already on screen: focus it as it is (a CLI view stays a CLI view).
-      const shown = l.panes.findIndex((p) => sameThing(p, content))
-      if (shown !== -1) {
-        setLayout(projectId, (x) => ({ ...x, focus: shown }))
-      } else {
-        setLayout(projectId, (x) => place(x, x.focus, content))
-      }
-      if (content?.kind === 'session') {
+      // Already open: show it as it is (a CLI view stays a CLI view).
+      const open = groupOf(l, tabKey(content))
+      setLayout(projectId, (x) =>
+        open ? tabs.activateTab(x, tabKey(content)) : openTab(x, content)
+      )
+      if (content.kind === 'session') {
         // Opening a chat reads it.
         if (findSession(get(), content.id)?.unread) {
           void get().updateSession(content.id, { unread: false })
@@ -1238,59 +1286,78 @@ export const useApp = create<State & Actions>()((set, get) => {
       }
     },
 
-    focusPane(index) {
-      const id = get().activeProject
-      if (id) {
-        setLayout(id, (l) => ({ ...l, focus: index }))
-      }
+    focusGroup(id) {
+      editActive((l) => tabs.focusGroup(l, id))
     },
 
-    setLayoutKind(kind) {
-      const id = get().activeProject
-      if (id) {
-        setLayout(id, (l) => resize(l, kind))
-      }
+    activateTab(key) {
+      editActive((l) => tabs.activateTab(l, key))
     },
 
-    placeInPane(index, dropped) {
+    closeTab(key) {
+      editActive((l) => tabs.closeTab(l, key))
+    },
+
+    closeOtherTabs(key) {
+      editActive((l) => {
+        const g = groupOf(l, key)
+        return (g?.tabs ?? []).reduce(
+          (x, t) => (tabKey(t) === key ? x : tabs.closeTab(x, tabKey(t))),
+          l
+        )
+      })
+    },
+
+    moveTab(dropped, groupId, index) {
       const id = get().activeProject
       const content = liveView(dropped)
       // Another project's item would sit in two layouts at once.
-      if (!id || (content && projectOf(get(), content) !== id)) {
+      if (!id || projectOf(get(), content) !== id) {
         return
       }
-      setLayout(id, (l) => ({ ...place(l, index, content), focus: index }))
-      if (content?.kind === 'session') {
+      const key = tabKey(content)
+      editActive((l) =>
+        tabs.moveTab(groupOf(l, key) ? l : openTab(l, content, groupId), key, groupId, index)
+      )
+      if (content.kind === 'session') {
         void loadHistory(content.id)
       }
     },
 
-    dropInPane(index, dropped, after) {
+    splitTab(dropped, groupId, edge) {
       const id = get().activeProject
       const content = liveView(dropped)
-      // Another project's item would sit in two layouts at once.
-      if (!id || !content || projectOf(get(), content) !== id) {
+      if (!id || projectOf(get(), content) !== id) {
         return
       }
-      const before = get().layouts[id]?.panes.length ?? 1
-      setLayout(id, (l) => dropInto(l, index, content, after))
-      const panes = get().layouts[id]?.panes.length ?? before
-      if (panes > before) {
-        track({ event: 'pane_split', properties: { panes } })
+      const before = Object.keys(activeLayout(get()).groups).length
+      editActive((l) => splitWith(l, content, groupId, edge))
+      const groups = Object.keys(activeLayout(get()).groups).length
+      if (groups > before) {
+        track({ event: 'pane_split', properties: { panes: groups } })
       }
       if (content.kind === 'session') {
         void loadHistory(content.id)
       }
     },
 
-    clearPane(index) {
-      const id = get().activeProject
-      if (id) {
-        setLayout(id, (l) => closePane(l, index))
-      }
+    closeGroup(id) {
+      editActive((l) => tabs.closeGroup(l, id))
     },
 
-    async openTerminal(projectId) {
+    setSplitRatio(path, ratio) {
+      editActive((l) => tabs.setRatio(l, path, ratio))
+    },
+
+    cycleTab(step, sameKind) {
+      editActive((l) => tabs.cycleTab(l, step, sameKind))
+    },
+
+    recentTab() {
+      editActive(tabs.recentTab)
+    },
+
+    async openTerminal(projectId, target, split) {
       const id = crypto.randomUUID()
       set((s) => ({
         terminalsByProject: {
@@ -1298,10 +1365,16 @@ export const useApp = create<State & Actions>()((set, get) => {
           [projectId]: [...(s.terminalsByProject[projectId] ?? []), { id }]
         }
       }))
-      await get().open({ kind: 'terminal', id })
+      const content: TabContent = { kind: 'terminal', id }
+      if (split) {
+        set({ activeProject: projectId, screen: 'work' })
+        setLayout(projectId, (l) => splitWith(l, content, split.group, split.edge))
+      } else {
+        await get().open(content)
+      }
       await terminals.start(
         `terminal:${id}`,
-        reported((c, r, ch) => api.ptyOpenShell({ projectId }, c, r, ch))
+        reported((c, r, ch) => api.ptyOpenShell(target ?? { projectId }, c, r, ch))
       )
     },
 
@@ -1388,10 +1461,10 @@ export const useApp = create<State & Actions>()((set, get) => {
           }))
         }
       }
-      // Switch the panes already showing the session; else show it in the focused pane.
-      const content: PaneContent = { kind: 'session', id: sessionId, view: 'cli' }
+      // Switch the tab already showing the session; else open it in the focused group.
+      const content: TabContent = { kind: 'session', id: sessionId, view: 'cli' }
       const layout = get().layouts[session.projectId] ?? EMPTY_LAYOUT
-      if (layout.panes.some((p) => sameThing(p, content))) {
+      if (groupOf(layout, tabKey(content))) {
         setView(sessionId, 'cli')
       } else {
         await get().open(content)
@@ -1626,14 +1699,12 @@ export const useApp = create<State & Actions>()((set, get) => {
         activeProject: projectId,
         screen: 'work'
       }))
-      setLayout(projectId, () => ({
-        kind: 'two',
-        panes: [
+      setLayout(projectId, () =>
+        columns(
           { kind: 'session', id: a.id, view: 'chat' },
           { kind: 'session', id: b.id, view: 'chat' }
-        ],
-        focus: 0
-      }))
+        )
+      )
       await get().sendBoth(text)
       return true
     },
@@ -1786,6 +1857,15 @@ export const useApp = create<State & Actions>()((set, get) => {
     },
 
     openPanelItem(kind) {
+      if (kind === 'browser') {
+        return get().openBrowser()
+      }
+      if (kind === 'terminal') {
+        const s = get()
+        return void (
+          s.activeProject && s.openTerminal(s.activeProject, panelTarget(s) ?? undefined)
+        )
+      }
       editTabs((p) => fill(p, newTab(kind)))
     },
 
@@ -1799,10 +1879,6 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     closePanelTab(id) {
       editTabs((p) => close(p, id))
-      for (const key of panelShells.get(id) ?? []) {
-        void terminals.kill(key)
-      }
-      panelShells.delete(id)
     },
 
     movePanelTab(id, index) {
@@ -1818,15 +1894,13 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     panelShortcut(kind) {
       const s = get()
+      if (kind === 'browser' || kind === 'terminal') {
+        return showMain(kind)
+      }
       if (kind !== 'sidechat' && s.rightPanel && activeTab(s).kind === kind) {
         return s.toggleRightPanel()
       }
       showKind(kind)
-    },
-
-    showPanelTab(projectId, tabId) {
-      set({ activeProject: projectId, screen: 'work' })
-      editTabs((p) => ({ ...p, active: tabId }), projectId)
     },
 
     async killTerminal(key) {
@@ -1902,12 +1976,11 @@ export const useApp = create<State & Actions>()((set, get) => {
       if (!session) {
         return
       }
-      // A pane that showed the chat goes empty rather than pointing at nothing.
+      // A tab that showed the chat closes rather than pointing at nothing.
       if (ok) {
-        setLayout(session.projectId, (l) => ({
-          ...l,
-          panes: l.panes.map((c) => (c?.kind === 'session' && c.id === sessionId ? null : c))
-        }))
+        setLayout(session.projectId, (l) =>
+          mapTabs(l, (c) => (c.kind === 'session' && c.id === sessionId ? null : c))
+        )
       }
       await refreshSessions(session.projectId)
     },
@@ -1970,57 +2043,48 @@ export const useApp = create<State & Actions>()((set, get) => {
         return { sideChats }
       })
       await refreshSessions(side.projectId)
-      const content: PaneContent = { kind: 'session', id: sessionId, view: 'chat' }
+      const content: TabContent = { kind: 'session', id: sessionId, view: 'chat' }
       if (get().activeProject !== side.projectId) {
         return get().open(content)
       }
-      // No free pane: grow the layout by one (the focused pane holds the main chat,
-      // which must stay on screen); a full grid falls back to the focused pane.
-      const l = activeLayout(get())
-      const bigger = NEXT_KIND[l.kind]
-      if (!l.panes.includes(null) && bigger) {
-        get().setLayoutKind(bigger)
-      }
-      const free = activeLayout(get()).panes.indexOf(null)
-      if (free !== -1) {
-        get().placeInPane(free, content)
-      } else {
-        await get().open(content)
-      }
+      // Beside the focused group, so the main chat stays on screen.
+      get().splitTab(content, activeLayout(get()).focus, 'right')
+    },
+
+    openBrowser(url) {
+      const id = crypto.randomUUID()
+      editActive((l) => openTab(l, { kind: 'browser', id, url: url ?? null }))
     },
 
     setBrowserPage(projectId, tabId, page) {
-      editTabs((p) => update(p, tabId, page), projectId, false)
+      const layout = get().layouts[projectId]
+      if (!layout || !groupOf(layout, `browser:${tabId}`)) {
+        return
+      }
+      setLayout(projectId, (l) =>
+        mapTabs(l, (c) => (c.kind === 'browser' && c.id === tabId ? { ...c, ...page } : c))
+      )
     },
 
     openPreview(target, path, markdown = false) {
       const key = targetKey(target)
-      const open = tabsOf(get(), get().activeProject).tabs.find(
+      const open = allTabs(activeLayout(get())).find(
         (t) =>
           t.kind === 'preview' &&
           t.path === path &&
           targetKey(t.target) === key &&
           !!t.markdown === markdown
       )
-      editTabs((p) =>
+      editActive((l) =>
         open
-          ? { ...p, active: open.id }
-          : fill(p, {
-              id: crypto.randomUUID(),
+          ? tabs.activateTab(l, tabKey(open))
+          : openTab(l, {
               kind: 'preview',
+              id: crypto.randomUUID(),
               target,
               path,
               ...(markdown && { markdown })
             })
-      )
-    },
-
-    async startPanelShell(target, tabId) {
-      const key = `panel:${targetKey(target)}:${tabId}`
-      panelShells.set(tabId, (panelShells.get(tabId) ?? new Set()).add(key))
-      await terminals.start(
-        key,
-        reported((c, r, ch) => api.ptyOpenShell(target, c, r, ch))
       )
     },
 

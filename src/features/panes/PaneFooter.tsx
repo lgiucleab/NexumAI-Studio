@@ -1,6 +1,7 @@
 /**
- * A pane's footer: for a session the mini Chat/CLI switch, branch, account
- * and usage; for a terminal its label; for a command its line and run/stop.
+ * A tab's footer: in a split, for a session its own mini Chat/CLI switch,
+ * branch, account and usage; for a terminal its label; for a command its
+ * line and run/stop.
  */
 import { useTranslation } from 'react-i18next'
 import { BranchIcon, PlayIcon, StopIcon } from '../../components/icons'
@@ -8,6 +9,7 @@ import type { Session } from '../../lib/api'
 import { useApp } from '../../stores/app'
 import type { PaneContent } from '../../stores/layout'
 import { UsageMeter } from './UsageMeter'
+import { ViewSwitch } from './ViewSwitch'
 
 /** Props: what the pane shows, and its session when it shows one. */
 type Props = { content: NonNullable<PaneContent>; session?: Session }
@@ -34,6 +36,8 @@ export function PaneFooter({ content, session }: Props) {
     <footer className="flex h-[30px] flex-none items-center gap-2.5 border-t border-border px-2.5 text-[12px] whitespace-nowrap text-faint">
       {content.kind === 'session' && session && (
         <>
+          {/* Another device's chat is read-only: no switch. */}
+          {!session.originDevice && <ViewSwitch session={session} view={content.view} mini />}
           {session.branch && (
             <span className="flex items-center gap-1 font-mono">
               <BranchIcon width="10" height="10" />

@@ -1,137 +1,231 @@
-/** Tests for the split-grid layout helpers. */
-import { expect, test } from 'vitest'
+/** Tests for the tab-group layout helpers (Orca's tab model, spec item 3.11). */
+import { describe, expect, it } from 'vitest'
 import type { StoredLayout } from '../lib/api'
 import {
-  closePane,
-  dropInto,
-  parseLayout,
-  place,
-  resize,
-  toStored,
-  type ProjectLayout
+  activateTab,
+  allTabs,
+  closeGroup,
+  closeTab,
+  columns,
+  cycleTab,
+  EMPTY_LAYOUT,
+  focusedTab,
+  layoutOf,
+  mapTabs,
+  moveTab,
+  openTab,
+  recentTab,
+  sameThing,
+  setRatio,
+  splitWith,
+  tabKey,
+  type LayoutNode,
+  type ProjectLayout,
+  type TabContent
 } from './layout'
+import { parseLayout, toStored } from './layoutStorage'
 
-const s = (id: string, view: 'chat' | 'cli' = 'chat') => ({ kind: 'session' as const, id, view })
-const known = { sessions: new Set(['s1', 's2']), commands: new Set(['c1']) }
+const chat = (id: string): TabContent => ({ kind: 'session', id, view: 'chat' })
+const term = (id: string): TabContent => ({ kind: 'terminal', id })
+const known = { sessions: new Set(['a', 'b', 'c']), commands: new Set(['k']) }
 
-test('placing_moves_instead_of_duplicating', () => {
-  const l: ProjectLayout = { kind: 'grid', panes: [s('s1'), null, s('s2'), null], focus: 0 }
-  const next = place(l, 3, s('s1', 'cli'))
-  expect(next.panes).toEqual([null, null, s('s2'), s('s1', 'cli')])
-  // Terminals and commands move too; drafts of one project are one draft.
-  const t = place({ ...l, panes: [{ kind: 'terminal', id: 't' }, null, null, null] }, 1, {
-    kind: 'terminal',
-    id: 't'
+/** The tab keys of each group, in tree order. */
+function shape(l: ProjectLayout): string[][] {
+  const walk = (n: LayoutNode): string[][] =>
+    'group' in n ? [l.groups[n.group].tabs.map(tabKey)] : [...walk(n.a), ...walk(n.b)]
+  return walk(l.root)
+}
+
+describe('tabs in one group', () => {
+  it('opens a tab after the active one and activates it', () => {
+    let l = openTab(EMPTY_LAYOUT, chat('a'))
+    l = openTab(l, chat('b'))
+    l = activateTab(l, tabKey(chat('a')))
+    l = openTab(l, term('t'))
+    expect(shape(l)).toEqual([['session:a', 'terminal:t', 'session:b']])
+    expect(focusedTab(l)).toEqual(term('t'))
   })
-  expect(t.panes).toEqual([null, { kind: 'terminal', id: 't' }, null, null])
-  expect(l.panes[0]).toEqual(s('s1')) // the input is not mutated
-})
 
-test('resize keeps panes in order and clamps focus', () => {
-  const l: ProjectLayout = { kind: 'grid', panes: [s('s1'), null, s('s2'), null], focus: 3 }
-  expect(resize(l, 'two')).toEqual({ kind: 'two', panes: [s('s1'), null], focus: 1 })
-  expect(resize(resize(l, 'single'), 'grid')).toEqual({
-    kind: 'grid',
-    panes: [s('s1'), null, null, null],
-    focus: 0
+  it('opening something already open shows it where it is, with the new view', () => {
+    let l = columns(chat('a'), chat('b'))
+    l = openTab(l, { kind: 'session', id: 'b', view: 'cli' })
+    expect(shape(l)).toEqual([['session:a'], ['session:b']])
+    expect(focusedTab(l)).toEqual({ kind: 'session', id: 'b', view: 'cli' })
   })
-})
 
-test('stale_layout_entries_become_empty_panes', () => {
-  const empty = { kind: 'single', panes: [null], focus: 0 }
-  expect(parseLayout(null, known)).toEqual(empty)
-  expect(parseLayout({ projectId: 'p', kind: 'weird', panes: [] }, known)).toEqual(empty)
-  expect(parseLayout({ projectId: 'p', kind: 'two', panes: 'nope' }, known)).toEqual({
-    kind: 'two',
-    panes: [null, null],
-    focus: 0
+  it('closing the active tab shows the one used before it', () => {
+    let l = layoutOf(chat('a'), chat('b'), chat('c'))
+    l = activateTab(l, 'session:c')
+    l = activateTab(l, 'session:b')
+    l = closeTab(l, 'session:b')
+    expect(focusedTab(l)).toEqual(chat('c'))
   })
-  const raw: StoredLayout = {
-    projectId: 'p',
-    kind: 'grid',
-    panes: [
-      { kind: 'session', id: 'gone', view: 'chat' },
-      { kind: 'command', id: 'deleted' },
-      { kind: 'session', id: 's2', view: 'chat' },
-      { kind: 'command', id: 'c1' },
-      { kind: 'session', id: 's1', view: 'chat' } // one too many: dropped
-    ]
-  }
-  expect(parseLayout(raw, known).panes).toEqual([
-    null,
-    null,
-    s('s2'),
-    { kind: 'command', id: 'c1' }
-  ])
-  expect(
-    parseLayout({ projectId: 'p', kind: 'two', panes: [42, { kind: 'draft' }] }, known).panes
-  ).toEqual([null, null])
-})
 
-test('toStored saves cli as chat and drops terminals', () => {
-  const l: ProjectLayout = {
-    kind: 'grid',
-    panes: [s('s1', 'cli'), { kind: 'terminal', id: 't' }, { kind: 'draft', projectId: 'p' }, null],
-    focus: 2
-  }
-  expect(toStored(l)).toEqual({
-    kind: 'grid',
-    panes: [s('s1'), null, { kind: 'draft', projectId: 'p' }, null]
+  it('closing the last tab of the only group leaves an empty group', () => {
+    const l = closeTab(layoutOf(chat('a')), 'session:a')
+    expect(shape(l)).toEqual([[]])
+    expect(focusedTab(l)).toBeNull()
+  })
+
+  it('moves a tab to another place in its strip', () => {
+    const l = layoutOf(chat('a'), chat('b'), chat('c'))
+    expect(shape(moveTab(l, 'session:a', l.focus, 2))).toEqual([
+      ['session:b', 'session:c', 'session:a']
+    ])
+  })
+
+  it('cycles tabs, and tabs of the same kind, and goes back to the recent one', () => {
+    let l = layoutOf(chat('a'), term('t'), chat('b'))
+    l = cycleTab(l, 1, false)
+    expect(focusedTab(l)).toEqual(term('t'))
+    l = cycleTab(l, -1, false)
+    expect(focusedTab(l)).toEqual(chat('a'))
+    l = cycleTab(l, 1, true)
+    expect(focusedTab(l)).toEqual(chat('b'))
+    l = cycleTab(l, 1, false)
+    expect(focusedTab(l)).toEqual(chat('a'))
+    l = recentTab(l)
+    expect(focusedTab(l)).toEqual(chat('b'))
   })
 })
 
-test('a pane stored with the removed ide view opens as chat', () => {
-  const raw = {
-    projectId: 'p',
-    kind: 'single',
-    panes: [{ kind: 'session', id: 's1', view: 'ide' }]
-  }
-  expect(parseLayout(raw, known).panes).toEqual([{ kind: 'session', id: 's1', view: 'chat' }])
-})
-
-const chat = (id: string) => ({ kind: 'session' as const, id, view: 'chat' as const })
-
-test('dropping a chat beside another splits the area, up to a 2 x 2 grid', () => {
-  let l: ProjectLayout = { kind: 'single', panes: [chat('a')], focus: 0 }
-  l = dropInto(l, 0, chat('b'), true)
-  expect(l).toEqual({ kind: 'two', panes: [chat('a'), chat('b')], focus: 1 })
-  l = dropInto(l, 0, chat('c'), false)
-  expect(l).toEqual({ kind: 'three', panes: [chat('c'), chat('a'), chat('b')], focus: 0 })
-  l = dropInto(l, 2, chat('d'), true)
-  expect(l.kind).toBe('grid')
-  expect(l.panes).toEqual([chat('c'), chat('a'), chat('b'), chat('d')])
-  // A full grid: the drop replaces the pane it lands on.
-  l = dropInto(l, 1, chat('e'), true)
-  expect(l.panes).toEqual([chat('c'), chat('e'), chat('b'), chat('d')])
-})
-
-test('a drop on an empty pane or a new-chat draft fills it, and a shown chat moves', () => {
-  const draft = { kind: 'draft' as const, projectId: 'p' }
-  expect(dropInto({ kind: 'single', panes: [null], focus: 0 }, 0, chat('a'), true).panes).toEqual([
-    chat('a')
-  ])
-  expect(dropInto({ kind: 'single', panes: [draft], focus: 0 }, 0, chat('a'), true).panes).toEqual([
-    chat('a')
-  ])
-  const two: ProjectLayout = { kind: 'two', panes: [chat('a'), chat('b')], focus: 0 }
-  expect(dropInto(two, 0, chat('b'), false)).toEqual({
-    kind: 'two',
-    panes: [chat('b'), chat('a')],
-    focus: 0
+describe('splits', () => {
+  it('splits right and down, nesting', () => {
+    let l = layoutOf(chat('a'), chat('b'))
+    const first = l.focus
+    l = splitWith(l, chat('b'), first, 'right')
+    expect(shape(l)).toEqual([['session:a'], ['session:b']])
+    expect(l.root).toMatchObject({ dir: 'row', ratio: 0.5 })
+    l = splitWith(l, term('t'), first, 'down')
+    expect(shape(l)).toEqual([['session:a'], ['terminal:t'], ['session:b']])
+    expect(l.root).toMatchObject({ dir: 'row', a: { dir: 'column' } })
+    expect(focusedTab(l)).toEqual(term('t'))
   })
-  expect(dropInto(two, 0, chat('a'), true)).toEqual({ ...two, focus: 0 })
+
+  it('splits left and up, putting the new group first', () => {
+    let l = layoutOf(chat('a'))
+    l = splitWith(l, chat('b'), l.focus, 'left')
+    expect(shape(l)).toEqual([['session:b'], ['session:a']])
+    l = splitWith(l, chat('c'), l.focus, 'up')
+    expect(shape(l)).toEqual([['session:c'], ['session:b'], ['session:a']])
+  })
+
+  it('a group emptied by a move closes and its sibling takes its place', () => {
+    let l = columns(chat('a'), chat('b'))
+    const left = (l.root as { a: { group: string } }).a.group
+    l = moveTab(l, 'session:b', left, 1)
+    expect(shape(l)).toEqual([['session:a', 'session:b']])
+    expect('group' in l.root).toBe(true)
+  })
+
+  it('splitting a group with its only tab changes nothing', () => {
+    const l = layoutOf(chat('a'))
+    expect(splitWith(l, chat('a'), l.focus, 'right')).toEqual(l)
+  })
+
+  it('closes a group with its tabs, never the last one', () => {
+    let l = columns(chat('a'), chat('b'))
+    const right = (l.root as { b: { group: string } }).b.group
+    l = closeGroup(l, right)
+    expect(shape(l)).toEqual([['session:a']])
+    expect(closeGroup(l, l.focus)).toEqual(l)
+  })
+
+  it('sets a split ratio by path, kept between 10% and 90%', () => {
+    let l = columns(chat('a'), chat('b'), chat('c'))
+    l = setRatio(l, 'b', 0.25)
+    expect(l.root).toMatchObject({ b: { ratio: 0.25 } })
+    l = setRatio(l, '', 2)
+    expect(l.root).toMatchObject({ ratio: 0.9 })
+  })
+
+  it('columns lays tabs out side by side in equal widths', () => {
+    const l = columns(chat('a'), chat('b'), chat('c'))
+    expect(shape(l)).toEqual([['session:a'], ['session:b'], ['session:c']])
+    expect(l.root).toMatchObject({ dir: 'row', ratio: 1 / 3, b: { dir: 'row', ratio: 0.5 } })
+  })
 })
 
-test('closing a pane shrinks the area; the last one empties', () => {
-  const three: ProjectLayout = {
-    kind: 'three',
-    panes: [chat('a'), chat('b'), chat('c')],
-    focus: 2
-  }
-  expect(closePane(three, 1)).toEqual({ kind: 'two', panes: [chat('a'), chat('c')], focus: 1 })
-  expect(closePane({ kind: 'single', panes: [chat('a')], focus: 0 }, 0)).toEqual({
-    kind: 'single',
-    panes: [null],
-    focus: 0
+describe('mapTabs', () => {
+  it('replaces and removes tabs, closing groups left empty', () => {
+    const l = mapTabs(columns(chat('a'), chat('b')), (c) =>
+      c.kind === 'session' && c.id === 'b' ? null : ({ ...c, view: 'cli' } as TabContent)
+    )
+    expect(allTabs(l)).toEqual([{ kind: 'session', id: 'a', view: 'cli' }])
+    expect(shape(l)).toHaveLength(1)
+  })
+})
+
+it('sameThing counts a session once in either view', () => {
+  expect(sameThing(chat('a'), { kind: 'session', id: 'a', view: 'cli' })).toBe(true)
+  expect(sameThing(chat('a'), null)).toBe(false)
+})
+
+describe('saving and loading', () => {
+  it('round-trips, saving CLI views as chat and dropping terminals', () => {
+    let l = columns(chat('a'), { kind: 'session', id: 'b', view: 'cli' })
+    l = activateTab(l, 'session:b')
+    l = openTab(l, term('t'))
+    l = openTab(l, { kind: 'browser', id: 'w', url: 'http://localhost:5173/', title: 'App' })
+    const stored = { projectId: 'p', ...toStored(l) }
+    const back = parseLayout(stored, known)
+    expect(shape(back)).toEqual([['session:a'], ['session:b', 'browser:w']])
+    expect(allTabs(back)[1]).toEqual(chat('b'))
+  })
+
+  it('drops stale, foreign and broken tabs and never throws', () => {
+    const raw = {
+      projectId: 'p',
+      kind: 'tabs',
+      panes: {
+        root: { group: 'g' },
+        groups: [
+          {
+            id: 'g',
+            tabs: [
+              chat('gone'),
+              { kind: 'draft', projectId: 'other' },
+              { kind: 'command', id: 'k' },
+              { kind: 'preview', id: 'v', target: { projectId: 'p' }, path: 'README.md' },
+              { kind: 'preview', id: 'x', target: { sessionId: 'gone' }, path: 'a' },
+              42
+            ],
+            active: 'command:k'
+          }
+        ],
+        focus: 'g'
+      }
+    }
+    const l = parseLayout(raw as unknown as StoredLayout, known)
+    expect(shape(l)).toEqual([['command:k', 'preview:v']])
+    expect(focusedTab(l)).toEqual({ kind: 'command', id: 'k' })
+    expect(parseLayout({ projectId: 'p', kind: 'tabs', panes: { root: 7 } }, known)).toEqual(
+      EMPTY_LAYOUT
+    )
+    expect(parseLayout(null, known)).toEqual(EMPTY_LAYOUT)
+  })
+
+  it('a tree whose groups are all gone loads as one empty group', () => {
+    const raw = {
+      projectId: 'p',
+      kind: 'tabs',
+      panes: {
+        root: { dir: 'row', ratio: 0.5, a: { group: 'g' }, b: { group: 'h' } },
+        groups: [{ id: 'g', tabs: [chat('a')], active: 'session:a' }],
+        focus: 'h'
+      }
+    }
+    const l = parseLayout(raw, known)
+    expect(shape(l)).toEqual([['session:a']])
+    expect(focusedTab(l)).toEqual(chat('a'))
+  })
+
+  it('an old 1/2/2×2 layout becomes one group with its chats as tabs', () => {
+    const raw = {
+      projectId: 'p',
+      kind: 'grid',
+      panes: [chat('a'), null, { kind: 'command', id: 'k' }, chat('gone')]
+    }
+    expect(shape(parseLayout(raw, known))).toEqual([['session:a', 'command:k']])
   })
 })

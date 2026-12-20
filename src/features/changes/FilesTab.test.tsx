@@ -5,6 +5,7 @@ import '../../i18n'
 import en from '../../i18n/en.json'
 import type { Session } from '../../lib/api'
 import { mockLayout } from '../../test/layout'
+import { layoutOf } from '../../stores/layout'
 
 const calls: Record<string, unknown[][]> = {}
 let files: string[] | null = []
@@ -16,7 +17,7 @@ vi.mock('../../lib/api', async (orig) => ({
 vi.mock('../terminals/registry', () => ({
   terminals: { subscribe: () => () => {}, isRunning: () => false }
 }))
-const { useApp, initialState, activeTab } = await import('../../stores/app')
+const { useApp, initialState, focusedContent } = await import('../../stores/app')
 const { FilesTab } = await import('./FilesTab')
 
 const session = { id: 's1', projectId: 'p1', accountId: 'a1', title: 't' } as Session
@@ -31,7 +32,7 @@ beforeEach(() => {
     activeProject: 'p1',
     sessions: { p1: [session] },
     layouts: {
-      p1: { kind: 'single', focus: 0, panes: [{ kind: 'session', id: 's1', view: 'chat' }] }
+      p1: layoutOf({ kind: 'session', id: 's1', view: 'chat' })
     },
     git: {
       's:s1': {
@@ -54,10 +55,10 @@ test('shows the tree with git letters; folders open on click', async () => {
   expect(screen.getByText('3 files')).toBeInTheDocument()
 })
 
-test('a file click opens its preview in the panel, the work screen stays', async () => {
+test('a file click opens its preview as a main-area tab, the work screen stays', async () => {
   render(<FilesTab />)
   fireEvent.click(await screen.findByRole('button', { name: 'README.md' }))
-  expect(activeTab(useApp.getState())).toMatchObject({
+  expect(focusedContent(useApp.getState())).toMatchObject({
     kind: 'preview',
     target: { sessionId: 's1' },
     path: 'README.md'

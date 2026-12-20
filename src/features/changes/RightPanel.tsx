@@ -3,8 +3,9 @@
  * as Orca's right sidebar (spec 4.1): an activity bar of the tools (Changes,
  * Browser, Files, Terminal, Agent, Side chat, Background tasks) where a click
  * shows that tool's tab (opening one if none is open) and a Ctrl/⌘-click opens
- * another; a slim row of tabs while more than one is open (browser pages, file
- * previews, terminals, kept per project); the active tab below (the tool list
+ * another; Browser and Terminal open tabs in the main area instead (Orca's tab
+ * model, spec 3.11), as do file previews. A slim row of tabs shows while more
+ * than one is open (kept per project); the active tab below (the tool list
  * when the last tab was closed); the item shortcuts; and the button that
  * shows or hides the panel.
  */
@@ -13,7 +14,6 @@ import {
   BotIcon,
   EllipsisIcon,
   FileDiffIcon,
-  FileIcon,
   FolderIcon,
   GlobeIcon,
   LayoutListIcon,
@@ -43,18 +43,14 @@ import {
 import { Tip } from '../../components/ui/tooltip'
 import { cn } from '../../lib/cn'
 import { isMac, modHeld, modLabel } from '../../lib/platform'
-import { activeTab, panelTarget, shownAddress, tabsOf, targetKey, useApp } from '../../stores/app'
+import { activeTab, panelTarget, tabsOf, useApp } from '../../stores/app'
 import { clampWidth, MIN_WIDTH, usePanel } from '../../stores/panel'
 import type { ItemKind, PanelTab } from '../../stores/tabs'
-import { BrowserTab } from '../browser/BrowserTab'
-import { browsable } from '../browser/urls'
 import { fitTools } from './activity-bar-overflow'
 import { useTargetCounts } from './counts'
 import { AgentTab } from './AgentTab'
 import { ChangesTab } from './ChangesTab'
-import { FilePreview } from './FilePreview'
 import { FilesTab } from './FilesTab'
-import { PanelTerminal } from './PanelTerminal'
 import { SideChatTab, sideChatShortcut } from './SideChatTab'
 import { TasksBadge, TasksTab } from '../tasks/TasksTab'
 import { InsertionBar, TabDragArea, useTabDrag } from './TabDrag'
@@ -95,7 +91,7 @@ const MINUS = '−'
 const SLIDE_MS = 300
 
 /** Each tab kind's icon. */
-const ICONS: Record<PanelTab['kind'], LucideIcon | typeof TerminalIcon> = {
+const ICONS: Record<ItemKind | 'menu', LucideIcon | typeof TerminalIcon> = {
   changes: FileDiffIcon,
   browser: GlobeIcon,
   files: FolderIcon,
@@ -103,7 +99,6 @@ const ICONS: Record<PanelTab['kind'], LucideIcon | typeof TerminalIcon> = {
   agent: BotIcon,
   sidechat: MessagesSquareIcon,
   tasks: ActivityIcon,
-  preview: FileIcon,
   menu: LayoutListIcon
 }
 
@@ -259,23 +254,10 @@ export function RightPanel() {
                 ))}
               </nav>
             </div>
-          ) : tab.kind === 'preview' ? (
-            // Keyed, so another file starts from "loading" instead of the last one's text.
-            <FilePreview
-              key={`${targetKey(tab.target)}:${tab.path}:${!!tab.markdown}`}
-              target={tab.target}
-              path={tab.path}
-              markdownPreview={tab.markdown}
-            />
           ) : tab.kind === 'agent' ? (
             <AgentTab />
           ) : tab.kind === 'changes' ? (
             <ChangesTab />
-          ) : tab.kind === 'browser' ? (
-            // Not keyed: the one native webview stays and loads the tab it is given.
-            <BrowserTab tab={tab} />
-          ) : tab.kind === 'terminal' ? (
-            <PanelTerminal key={tab.id} tabId={tab.id} />
           ) : tab.kind === 'sidechat' ? (
             <SideChatTab />
           ) : tab.kind === 'tasks' ? (
@@ -321,30 +303,11 @@ function ItemRow({
   )
 }
 
-/** A tab's label: a file's name, a page's title (else its host and port), or the item's name. */
+/** A tab's label: the tool's name, or "New tab" for the menu. */
 function useLabel(tab: PanelTab): { label: string; full: string } {
   const { t } = useTranslation()
-  const host = useApp((s) => {
-    if (tab.kind !== 'browser') {
-      return null
-    }
-    const url = shownAddress(s, s.activeProject ?? '', tab.url)
-    const ok = url && browsable(url)
-    return ok ? new URL(ok).host : null
-  })
-  if (tab.kind === 'preview') {
-    const name = tab.path.split('/').pop() ?? tab.path
-    return tab.markdown
-      ? {
-          label: t('changes.previewOf', { name }),
-          full: t('changes.previewOf', { name: tab.path })
-        }
-      : { label: name, full: tab.path }
-  }
-  if (tab.kind === 'menu') {
-    return { label: t('changes.newTab'), full: t('changes.newTab') }
-  }
-  const label = (tab.kind === 'browser' && (tab.title || host)) || t(`changes.${tab.kind}`)
+  const { kind } = tab
+  const label = kind === 'menu' ? t('changes.newTab') : t(`changes.${kind satisfies ItemKind}`)
   return { label, full: label }
 }
 

@@ -1,7 +1,8 @@
 /**
- * A right panel Browser tab: any web page, in the one native webview that
- * Nexum lays over the panel's content area (see `src-tauri/src/browser.rs`)
- * for whichever browser tab is shown,
+ * A Browser tab of the main area: any web page, in the one native webview
+ * that Nexum lays over the tab's content area (see `src-tauri/src/browser.rs`)
+ * for one shown browser tab at a time (the focused group's, else the first
+ * shown one; another shown one asks for a click),
  * with a toolbar (back, forward, reload, the address, open in the system
  * browser), a chip per local address the project's terminals printed, and,
  * while there is nothing to show, a Run button for its saved commands.
@@ -31,27 +32,33 @@ import {
 } from '../../lib/api'
 import { browserEngine } from '../../lib/browserEngine'
 import { cn } from '../../lib/cn'
-import { shownAddress, useApp } from '../../stores/app'
+import { activeLayout, shownAddress, useApp } from '../../stores/app'
 import { usePanel } from '../../stores/panel'
-import type { PanelTab } from '../../stores/tabs'
+import { focusedTab, shownTabs, type TabContent } from '../../stores/layout'
 import { AddCommandDialog } from '../sidebar/AddCommandDialog'
 import { browsable } from './urls'
 
 /** Between a chip's address and the command that printed it: punctuation, not a string. */
 const DOT = ' · '
-/** The right panel's 250ms slide, plus slack: the webview waits it out (it can't slide). */
-const SETTLE_MS = 300
 /** What a native webview can't draw under: modal dialogs, and menus or popovers (checked for overlap). */
 const MODALS = '[role="dialog"], [role="alertdialog"]'
 const POPPERS = '[data-radix-popper-content-wrapper]'
 const NONE: never[] = []
 
 /** A browser tab. */
-type Page = Extract<PanelTab, { kind: 'browser' }>
+type Page = Extract<TabContent, { kind: 'browser' }>
 
 /** A failed Browser or open-link call reaches the error bar. */
 function reported(p: Promise<void>) {
   p.catch((e: ApiError) => toastError(e))
+}
+
+/** The browser tab that has the webview: the focused group's shown one, else the first shown one. */
+export function webviewTab(state: Parameters<typeof activeLayout>[0]): string | null {
+  const l = activeLayout(state)
+  const focused = focusedTab(l)
+  const tab = focused?.kind === 'browser' ? focused : shownTabs(l).find((t) => t.kind === 'browser')
+  return tab?.kind === 'browser' ? tab.id : null
 }
 
 /** Whether two rectangles overlap. */
@@ -78,33 +85,21 @@ function rectOf(el: HTMLElement) {
 /**
  * Keeps the native webview over `area` showing `src` for tab `tabId`: loaded
  * when either changes (unless the page itself just reported it), moved on every resize,
- * hidden while the panel is closed or sliding, while something covers it, and
+ * hidden while another tab has the webview (`live` false), while something covers it, and
  * once the tab goes away.
  */
 function useWebview(
   area: React.RefObject<HTMLDivElement | null>,
   src: string | null,
   projectId: string,
-  tabId: string
+  tabId: string,
+  live: boolean
 ) {
-  const open = useApp((s) => s.rightPanel)
-  const [settled, setSettled] = useState(false)
   const [hidden, setHidden] = useState(false)
   /** The address the webview has (loaded by us, or reported by the page). */
   const loaded = useRef<string | null>(null)
   /** The project and tab the webview's current load was started for (its reports are tagged with them). */
   const loadedFor = useRef<string | null>(null)
-
-  useEffect(() => {
-    if (!open) {
-      return
-    }
-    const id = setTimeout(() => setSettled(true), SETTLE_MS)
-    return () => {
-      clearTimeout(id)
-      setSettled(false)
-    }
-  }, [open])
 
   // Radix mounts dialogs, menus and popovers in portals under <body>.
   useEffect(() => {
@@ -119,7 +114,7 @@ function useWebview(
     return () => observer.disconnect()
   }, [area])
 
-  const visible = open && settled && !hidden && src !== null
+  const visible = live && !hidden && src !== null
   useEffect(() => {
     const el = area.current
     if (!visible || !el || !src) {
@@ -144,7 +139,7 @@ function useWebview(
     }
   }, [visible, src, area, projectId, tabId])
 
-  // While the panel's edge is dragged the area moves every frame, faster than a ResizeObserver
+  // While the right panel's edge is dragged the area moves every frame, faster than a ResizeObserver
   // reports (and a move alone isn't reported at all): follow it frame by frame.
   const resizing = usePanel((s) => s.resizing)
   useEffect(() => {
@@ -165,13 +160,13 @@ function useWebview(
     return () => cancelAnimationFrame(frame)
   }, [visible, resizing, area])
 
-  // Gone with the tab (another item, a file preview, Settings): the webview must not linger on top.
+  // Gone with the tab (another tab shown, Settings): the webview must not linger on top.
   useEffect(() => () => reported(browserHide()), [])
 
   return loaded
 }
 
-/** Browser tab `tab` of the active project (the right panel only shows with one). */
+/** Browser tab `tab` of the active project. */
 export function BrowserTab({ tab }: { tab: Page }) {
   const { t } = useTranslation()
   const projectId = useApp((s) => s.activeProject ?? '')
@@ -187,7 +182,8 @@ export function BrowserTab({ tab }: { tab: Page }) {
   const pick = (url: string) => setPage(projectId, tabId, { url, title: null })
   const [refused, setRefused] = useState(false)
   const area = useRef<HTMLDivElement>(null)
-  const loaded = useWebview(area, src, projectId, tabId)
+  const live = useApp((s) => webviewTab(s) === tabId)
+  const loaded = useWebview(area, src, projectId, tabId, live)
 
   // The page reports each address it lands on (links, redirects) and its title: this tab's now.
   useEffect(() => {
@@ -276,6 +272,7 @@ export function BrowserTab({ tab }: { tab: Page }) {
       {/* The native webview is laid over this area; it stays empty in the DOM. */}
       <div ref={area} data-webview-area className="flex min-h-0 flex-1 flex-col">
         {!src && <Empty projectId={projectId} />}
+        {src && !live && <p className="m-auto text-[13px] text-faint">{t('browser.elsewhere')}</p>}
       </div>
     </div>
   )
