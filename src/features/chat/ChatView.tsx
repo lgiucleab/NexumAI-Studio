@@ -416,12 +416,17 @@ export function ChatView({ content, compact }: Props) {
       )}
       {!cli && !remote && !inCompare && (
         <Composer
-          key={content.kind === 'session' ? content.id : content.projectId}
+          // A draft remounts when the Jump palette prefills it.
+          key={
+            content.kind === 'session'
+              ? content.id
+              : `${content.projectId}:${state.prefill[content.projectId] ?? ''}`
+          }
           place={placePath ? { path: placePath, branch: placeBranch } : undefined}
           account={account}
           accounts={chatAccounts(accounts)}
           isDraft={isDraft}
-          initialText={content.kind === 'session' ? state.prefill[content.id] : undefined}
+          initialText={state.prefill[content.kind === 'session' ? content.id : content.projectId]}
           id={content.kind === 'session' ? content.id : content.projectId}
           running={running}
           options={options}

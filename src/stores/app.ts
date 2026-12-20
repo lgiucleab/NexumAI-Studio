@@ -1420,6 +1420,11 @@ export const useApp = create<State & Actions>()((set, get) => {
       if (!id) {
         return false
       }
+      if ('draftProjectId' in target && target.draftProjectId in get().prefill) {
+        // The draft's prefilled text (the Jump palette's Create row) is used once.
+        const { [target.draftProjectId]: _used, ...prefill } = get().prefill
+        set({ prefill })
+      }
       const sessionId = id
       const channel = new Channel<AgentEvent>()
       channel.onmessage = (event) => onEvent(sessionId, event)
