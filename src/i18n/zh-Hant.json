@@ -415,7 +415,8 @@
       "usage": "用量與限額",
       "plugins": "外掛程式",
       "skills": "技能",
-      "phone": "手機"
+      "phone": "手機",
+      "activity": "動態"
     },
     "customize": "自訂側欄",
     "filters": {
@@ -1676,5 +1677,95 @@
       "waiting": "有代理在等你",
       "review": "有回覆可以查看"
     }
+  },
+  "activity": {
+    "agents": "代理",
+    "title": "動態",
+    "status": {
+      "permission": "需要處理",
+      "failed": "失敗",
+      "working": "工作中",
+      "done": "已完成"
+    },
+    "unreadStatus": "{{status}} · 未讀",
+    "viewActivity": "檢視動態",
+    "hideActivity": "關閉動態檢視",
+    "needsYou": "需要你：{{n}}",
+    "workingCount": "工作中：{{n}}",
+    "options": "動態選項",
+    "optionsActive_other": "動態選項（{{count}} 個篩選條件）",
+    "filters": "篩選",
+    "unreadOnly": "僅顯示未讀",
+    "sideChats": "顯示側邊聊天",
+    "view": "檢視",
+    "groupBy": "分組方式",
+    "group": {
+      "none": "無",
+      "status": "狀態",
+      "project": "專案",
+      "agent": "代理"
+    },
+    "compact": "精簡模式",
+    "showSearch": "顯示搜尋",
+    "markAllRead": "全部標為已讀",
+    "clearCompleted": "清除已完成",
+    "filter": "篩選...",
+    "search": "搜尋",
+    "noMatch": "沒有符合這些篩選條件的代理動態。",
+    "menu": {
+      "label": "代理",
+      "open": "開啟",
+      "goToProject": "前往專案",
+      "copyPath": "拷貝路徑",
+      "copyTitle": "拷貝標題",
+      "markRead": "標為已讀",
+      "markUnread": "標為未讀",
+      "clear": "從列表中清除",
+      "markManyRead_other": "將 {{count}} 個代理標為已讀",
+      "markManyUnread_other": "將 {{count}} 個代理標為未讀",
+      "clearMany_other": "從列表中清除 {{count}} 個代理"
+    },
+    "markThreadRead": "將對話串標為已讀",
+    "markThreadUnread": "將對話串標為未讀",
+    "cleared_other": "已清除 {{count}} 個已完成的代理",
+    "undo": "復原",
+    "time": {
+      "now": "剛剛",
+      "minutes": "{{n}} 分鐘",
+      "hours": "{{n}} 小時",
+      "days": "{{n}} 天"
+    },
+    "count_other": "{{count}} 項",
+    "selectRows": "選取列",
+    "selectBy": "選取方式",
+    "all": "全部",
+    "none": "無",
+    "read": "已讀",
+    "unread": "未讀",
+    "unreads": "未讀項目",
+    "filterStatus": "依狀態篩選",
+    "filterActive": "篩選：{{status}}",
+    "statusFilter": {
+      "all": "所有狀態",
+      "needs": "需要你",
+      "done": "已完成",
+      "failed": "失敗"
+    },
+    "searchActivity": "搜尋動態",
+    "filterActivity": "篩選動態…",
+    "clearSearch": "清除搜尋",
+    "selected": "已選 {{n}} 項",
+    "markAsRead": "標為已讀",
+    "markAsUnread": "標為未讀",
+    "clear": "清除",
+    "todo": "待辦",
+    "caughtUp": "你已全部處理完畢",
+    "caughtUpDetail": "等待你處理的代理和已完成的工作會顯示在這裡。執行中的代理保留在側邊欄。",
+    "noMatchingActivity": "沒有符合的動態",
+    "clearFilters": "清除篩選",
+    "showRead": "顯示已讀動態",
+    "rowMeta": "{{status}} · {{place}}",
+    "dockBadge": "在 Dock 圖示上顯示未讀數",
+    "dockBadgeDescription": "顯示未讀聊天的數量。開啟聊天後即清除。"
   }
 }

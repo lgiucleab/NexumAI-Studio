@@ -41,6 +41,9 @@ import { CommandRow, TerminalRow } from './TermRow'
 import { VirtualizedList } from '../../components/ui/virtualized-list'
 import { ProjectDragArea } from './ProjectDrag'
 import { GettingStartedRow } from '../onboarding/GettingStarted'
+import { ActivityBell, AgentsOptions } from '../activity/ActivityHeader'
+import { AgentsList } from '../activity/AgentsList'
+import { useActivityPrefs } from '../activity/prefs'
 
 /** What a ⌘n shortcut opens. */
 type Target =
@@ -264,6 +267,8 @@ export function Sidebar() {
   // The scroller as state: the windowed session lists need it once it is attached.
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
   const search = useRef<HTMLInputElement>(null)
+  // The sidebar bell swaps the project list for the Agents list (Orca's activity view).
+  const agents = useActivityPrefs((p) => p.body === 'agents')
   // At phone width the sidebar is the drawer, which is never collapsed.
   const phone = useBreakpoint() === 'phone'
   const collapsed = useSidebar((s) => s.collapsed) && !phone
@@ -406,6 +411,8 @@ export function Sidebar() {
         </div>
         <div className="flex items-center px-3.5 pt-2 text-[12px] text-faint">
           <span className="flex-1">{t('sidebar.projects')}</span>
+          <ActivityBell />
+          {agents && <AgentsOptions />}
           <Tip label={t('sidebar.addProject')}>
             <button
               type="button"
@@ -417,8 +424,12 @@ export function Sidebar() {
             </button>
           </Tip>
         </div>
+        {agents && <AgentsList />}
         {/* Unselectable: a right-click would otherwise select the word under it. */}
-        <div ref={setScroller} className="min-h-0 flex-1 overflow-y-auto pb-2 select-none">
+        <div
+          ref={setScroller}
+          className={cn('min-h-0 flex-1 overflow-y-auto pb-2 select-none', agents && 'hidden')}
+        >
           <ProjectDragArea projects={projects} enabled={!query.trim()}>
             {shown.map(
               ({

@@ -415,7 +415,8 @@
       "usage": "使用量と上限",
       "plugins": "プラグイン",
       "skills": "スキル",
-      "phone": "スマートフォン"
+      "phone": "スマートフォン",
+      "activity": "アクティビティ"
     },
     "customize": "レールをカスタマイズ",
     "filters": {
@@ -1676,5 +1677,95 @@
       "waiting": "エージェントがあなたを待っています",
       "review": "返信を読めます"
     }
+  },
+  "activity": {
+    "agents": "エージェント",
+    "title": "アクティビティ",
+    "status": {
+      "permission": "確認が必要",
+      "failed": "失敗",
+      "working": "作業中",
+      "done": "完了"
+    },
+    "unreadStatus": "{{status}} · 未読",
+    "viewActivity": "アクティビティを表示",
+    "hideActivity": "アクティビティ表示をオフにする",
+    "needsYou": "対応待ち: {{n}}",
+    "workingCount": "作業中: {{n}}",
+    "options": "アクティビティのオプション",
+    "optionsActive_other": "アクティビティのオプション（フィルター {{count}} 件）",
+    "filters": "フィルター",
+    "unreadOnly": "未読のみ表示",
+    "sideChats": "サイドチャットを表示",
+    "view": "表示",
+    "groupBy": "グループ化",
+    "group": {
+      "none": "なし",
+      "status": "ステータス",
+      "project": "プロジェクト",
+      "agent": "エージェント"
+    },
+    "compact": "コンパクトモード",
+    "showSearch": "検索を表示",
+    "markAllRead": "すべて既読にする",
+    "clearCompleted": "完了したものを消去",
+    "filter": "絞り込み...",
+    "search": "検索",
+    "noMatch": "これらのフィルターに一致するエージェントのアクティビティはありません。",
+    "menu": {
+      "label": "エージェント",
+      "open": "開く",
+      "goToProject": "プロジェクトへ移動",
+      "copyPath": "パスをコピー",
+      "copyTitle": "タイトルをコピー",
+      "markRead": "既読にする",
+      "markUnread": "未読にする",
+      "clear": "リストから消去",
+      "markManyRead_other": "{{count}} 件のエージェントを既読にする",
+      "markManyUnread_other": "{{count}} 件のエージェントを未読にする",
+      "clearMany_other": "{{count}} 件のエージェントをリストから消去"
+    },
+    "markThreadRead": "スレッドを既読にする",
+    "markThreadUnread": "スレッドを未読にする",
+    "cleared_other": "完了したエージェント {{count}} 件を消去しました",
+    "undo": "元に戻す",
+    "time": {
+      "now": "今",
+      "minutes": "{{n}}分",
+      "hours": "{{n}}時間",
+      "days": "{{n}}日"
+    },
+    "count_other": "{{count}} 件",
+    "selectRows": "行を選択",
+    "selectBy": "選択条件",
+    "all": "すべて",
+    "none": "なし",
+    "read": "既読",
+    "unread": "未読",
+    "unreads": "未読",
+    "filterStatus": "ステータスで絞り込み",
+    "filterActive": "フィルター: {{status}}",
+    "statusFilter": {
+      "all": "すべてのステータス",
+      "needs": "対応待ち",
+      "done": "完了",
+      "failed": "失敗"
+    },
+    "searchActivity": "アクティビティを検索",
+    "filterActivity": "アクティビティを絞り込み…",
+    "clearSearch": "検索をクリア",
+    "selected": "{{n}} 件選択中",
+    "markAsRead": "既読にする",
+    "markAsUnread": "未読にする",
+    "clear": "消去",
+    "todo": "未対応",
+    "caughtUp": "すべて確認済みです",
+    "caughtUpDetail": "あなたの対応を待っているエージェントと完了した作業がここに表示されます。実行中のエージェントはサイドバーに表示されます。",
+    "noMatchingActivity": "一致するアクティビティはありません",
+    "clearFilters": "フィルターをクリア",
+    "showRead": "既読のアクティビティを表示",
+    "rowMeta": "{{status}} · {{place}}",
+    "dockBadge": "Dock アイコンに未読数を表示",
+    "dockBadgeDescription": "未読のチャットの数を表示します。チャットを開くと消えます。"
   }
 }

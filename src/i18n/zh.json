@@ -415,7 +415,8 @@
       "usage": "用量和限额",
       "plugins": "插件",
       "skills": "技能",
-      "phone": "手机"
+      "phone": "手机",
+      "activity": "动态"
     },
     "customize": "自定义侧栏",
     "filters": {
@@ -1676,5 +1677,95 @@
       "waiting": "有代理在等你",
       "review": "有回复可以查看"
     }
+  },
+  "activity": {
+    "agents": "智能体",
+    "title": "动态",
+    "status": {
+      "permission": "需要处理",
+      "failed": "失败",
+      "working": "工作中",
+      "done": "已完成"
+    },
+    "unreadStatus": "{{status}} · 未读",
+    "viewActivity": "查看动态",
+    "hideActivity": "关闭动态视图",
+    "needsYou": "需要你：{{n}}",
+    "workingCount": "工作中：{{n}}",
+    "options": "动态选项",
+    "optionsActive_other": "动态选项（{{count}} 个筛选条件）",
+    "filters": "筛选",
+    "unreadOnly": "仅显示未读",
+    "sideChats": "显示侧边聊天",
+    "view": "视图",
+    "groupBy": "分组方式",
+    "group": {
+      "none": "无",
+      "status": "状态",
+      "project": "项目",
+      "agent": "智能体"
+    },
+    "compact": "紧凑模式",
+    "showSearch": "显示搜索",
+    "markAllRead": "全部标为已读",
+    "clearCompleted": "清除已完成",
+    "filter": "筛选...",
+    "search": "搜索",
+    "noMatch": "没有符合这些筛选条件的智能体动态。",
+    "menu": {
+      "label": "智能体",
+      "open": "打开",
+      "goToProject": "转到项目",
+      "copyPath": "复制路径",
+      "copyTitle": "复制标题",
+      "markRead": "标为已读",
+      "markUnread": "标为未读",
+      "clear": "从列表中清除",
+      "markManyRead_other": "将 {{count}} 个智能体标为已读",
+      "markManyUnread_other": "将 {{count}} 个智能体标为未读",
+      "clearMany_other": "从列表中清除 {{count}} 个智能体"
+    },
+    "markThreadRead": "将会话标为已读",
+    "markThreadUnread": "将会话标为未读",
+    "cleared_other": "已清除 {{count}} 个已完成的智能体",
+    "undo": "撤销",
+    "time": {
+      "now": "刚刚",
+      "minutes": "{{n}} 分钟",
+      "hours": "{{n}} 小时",
+      "days": "{{n}} 天"
+    },
+    "count_other": "{{count}} 项",
+    "selectRows": "选择行",
+    "selectBy": "选择方式",
+    "all": "全部",
+    "none": "无",
+    "read": "已读",
+    "unread": "未读",
+    "unreads": "未读项",
+    "filterStatus": "按状态筛选",
+    "filterActive": "筛选：{{status}}",
+    "statusFilter": {
+      "all": "所有状态",
+      "needs": "需要你",
+      "done": "已完成",
+      "failed": "失败"
+    },
+    "searchActivity": "搜索动态",
+    "filterActivity": "筛选动态…",
+    "clearSearch": "清除搜索",
+    "selected": "已选 {{n}} 项",
+    "markAsRead": "标为已读",
+    "markAsUnread": "标为未读",
+    "clear": "清除",
+    "todo": "待办",
+    "caughtUp": "你已全部处理完毕",
+    "caughtUpDetail": "等待你处理的智能体和已完成的工作会显示在这里。运行中的智能体保留在侧边栏。",
+    "noMatchingActivity": "没有匹配的动态",
+    "clearFilters": "清除筛选",
+    "showRead": "显示已读动态",
+    "rowMeta": "{{status}} · {{place}}",
+    "dockBadge": "在 Dock 图标上显示未读数",
+    "dockBadgeDescription": "显示未读聊天的数量。打开聊天后即清除。"
   }
 }
