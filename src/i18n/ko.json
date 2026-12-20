@@ -555,7 +555,11 @@
     "newSession": "새 세션",
     "emptyNoProjects": "시작하려면 프로젝트를 추가하세요",
     "emptyPick": "세션을 선택하거나 새로 시작하세요",
-    "emptyDraft": "계정을 선택하고 첫 메시지를 작성하세요.",
+    "empty": {
+      "title": "{{agent}}와 채팅 시작",
+      "subtitle": "{{agent}}에게 코드 검사, 출력 설명, 변경을 요청하세요.",
+      "agent": "에이전트"
+    },
     "resumed": "✳ 세션 재개됨",
     "resumedModel": "✳ 세션 재개됨 · {{model}}",
     "turnFailed": "턴이 오류로 종료되었습니다",

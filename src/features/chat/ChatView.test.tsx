@@ -223,3 +223,19 @@ test("a chat in a git repository shows no Git card (the right panel's Changes ha
   expect(screen.queryByText('Uncommitted changes')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Git actions' })).toBeNull()
 })
+
+test("a new chat shows Orca's empty state for the chosen account's CLI", () => {
+  useApp.setState({ draft: { ...useApp.getState().draft, accountId: 'a1' } })
+  render(<ChatView content={{ kind: 'draft', projectId: 'p1' }} compact={false} />)
+  expect(screen.getByText('Start a chat with Claude')).toBeTruthy()
+})
+
+test('a loaded chat with no messages shows the empty state; one with messages does not', () => {
+  useApp.setState({ events: { s1: [] } })
+  const { unmount } = render(view)
+  expect(screen.getByText('Start a chat with Claude')).toBeTruthy()
+  unmount()
+  useApp.setState({ events: { s1: [request('r1')] } })
+  render(view)
+  expect(screen.queryByText('Start a chat with Claude')).toBeNull()
+})

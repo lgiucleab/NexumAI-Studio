@@ -555,7 +555,11 @@
     "newSession": "Nouvelle session",
     "emptyNoProjects": "Ajoutez un projet pour commencer",
     "emptyPick": "Choisissez une session ou commencez-en une nouvelle",
-    "emptyDraft": "Choisissez un compte et écrivez votre premier message.",
+    "empty": {
+      "title": "Démarrer un chat avec {{agent}}",
+      "subtitle": "Demandez à {{agent}} d’inspecter du code, d’expliquer une sortie ou de faire une modification.",
+      "agent": "l’agent"
+    },
     "resumed": "✳ Session reprise",
     "resumedModel": "✳ Session reprise · {{model}}",
     "turnFailed": "Le tour s'est terminé par une erreur",

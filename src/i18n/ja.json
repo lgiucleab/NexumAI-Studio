@@ -555,7 +555,11 @@
     "newSession": "新規セッション",
     "emptyNoProjects": "プロジェクトを追加して開始",
     "emptyPick": "セッションを選ぶか、新しく開始してください",
-    "emptyDraft": "アカウントを選んで、最初のメッセージを書いてください。",
+    "empty": {
+      "title": "{{agent}} とチャットを始める",
+      "subtitle": "{{agent}} にコードの確認、出力の説明、変更を頼めます。",
+      "agent": "エージェント"
+    },
     "resumed": "✳ セッションを再開しました",
     "resumedModel": "✳ セッションを再開しました · {{model}}",
     "turnFailed": "ターンがエラーで終了しました",

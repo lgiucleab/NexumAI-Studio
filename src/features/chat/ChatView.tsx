@@ -35,6 +35,7 @@ import { Composer, type Options } from './Composer'
 import { ChatTranscript } from './ChatTranscript'
 import { MessageSquare } from 'lucide-react'
 import { EmptyState } from '../../components/ui/empty-state'
+import { ChatEmpty } from './ChatEmpty'
 import { ContinueHere } from './ContinueHere'
 import { PonytailBand } from './PonytailBand'
 import { CompareButton, CompareDialog } from '../compare/CompareDialog'
@@ -348,7 +349,9 @@ export function ChatView({ content, compact }: Props) {
       {cli ? (
         <TerminalView termKey={`cli:${content.id}`} />
       ) : isDraft ? (
-        <Empty text={t('chat.emptyDraft')} />
+        <ChatEmpty client={account?.client} />
+      ) : sessionEvents && items.length === 0 && !running ? (
+        <ChatEmpty client={session?.client} />
       ) : (
         <div className="flex min-h-0 flex-1">
           <ChatTranscript

@@ -555,7 +555,11 @@
     "newSession": "新增工作階段",
     "emptyNoProjects": "新增專案以開始",
     "emptyPick": "選擇一個工作階段，或開始新的",
-    "emptyDraft": "選擇帳號並撰寫你的第一則訊息。",
+    "empty": {
+      "title": "開始與 {{agent}} 聊天",
+      "subtitle": "請 {{agent}} 檢查程式碼、解釋輸出或進行修改。",
+      "agent": "代理程式"
+    },
     "resumed": "✳ 已恢復工作階段",
     "resumedModel": "✳ 已恢復工作階段 · {{model}}",
     "turnFailed": "此回合以錯誤結束",

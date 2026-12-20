@@ -555,7 +555,11 @@
     "newSession": "Yeni oturum",
     "emptyNoProjects": "Başlamak için bir proje ekleyin",
     "emptyPick": "Bir oturum seçin veya yenisini başlatın",
-    "emptyDraft": "Bir hesap seçin ve ilk mesajınızı yazın.",
+    "empty": {
+      "title": "{{agent}} ile sohbet başlat",
+      "subtitle": "{{agent}}'dan kodu incelemesini, çıktıyı açıklamasını veya bir değişiklik yapmasını isteyin.",
+      "agent": "ajan"
+    },
     "resumed": "✳ Oturum sürdürüldü",
     "resumedModel": "✳ Oturum sürdürüldü · {{model}}",
     "turnFailed": "Tur bir hatayla sona erdi",

@@ -1,0 +1,15 @@
+/* Orca's native-chat-empty-state.css: short panes (a split) drop the icon and tighten. */
+.chat-empty {
+  container: chat-empty / size;
+}
+
+@container chat-empty (height < 12rem) {
+  .chat-empty div:has(> [data-empty-icon]) {
+    gap: calc(var(--spacing) * 2);
+    padding-block: calc(var(--spacing) * 2);
+  }
+
+  .chat-empty [data-empty-icon] {
+    display: none;
+  }
+}

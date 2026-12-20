@@ -555,7 +555,11 @@
     "newSession": "Neue Sitzung",
     "emptyNoProjects": "Füge ein Projekt hinzu, um zu starten",
     "emptyPick": "Wähle eine Sitzung oder starte eine neue",
-    "emptyDraft": "Wähle ein Konto und schreibe deine erste Nachricht.",
+    "empty": {
+      "title": "Starte einen Chat mit {{agent}}",
+      "subtitle": "Bitte {{agent}}, Code zu prüfen, eine Ausgabe zu erklären oder etwas zu ändern.",
+      "agent": "dem Agenten"
+    },
     "resumed": "✳ Sitzung fortgesetzt",
     "resumedModel": "✳ Sitzung fortgesetzt · {{model}}",
     "turnFailed": "Der Durchlauf endete mit einem Fehler",

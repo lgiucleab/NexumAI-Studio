@@ -555,7 +555,11 @@
     "newSession": "新会话",
     "emptyNoProjects": "添加项目以开始",
     "emptyPick": "选择一个会话，或新建一个",
-    "emptyDraft": "选择账户并写下你的第一条消息。",
+    "empty": {
+      "title": "开始与 {{agent}} 聊天",
+      "subtitle": "让 {{agent}} 检查代码、解释输出或进行修改。",
+      "agent": "智能体"
+    },
     "resumed": "✳ 已恢复会话",
     "resumedModel": "✳ 已恢复会话 · {{model}}",
     "turnFailed": "本轮因错误而结束",
