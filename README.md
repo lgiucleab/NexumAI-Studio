@@ -1,52 +1,92 @@
+<div align="center">
+
+<img src="src-tauri/icons/128x128@2x.png" width="96" alt="NexumAI Studio logo">
+
 # NexumAI Studio
 
-[Español](README.es.md)
+**Claude Code, Codex, Gemini CLI and OpenCode, with all your accounts, in one desktop app.**
 
-NexumAI Studio is an open source desktop app for coding with several AI coding clients and several accounts at once, from a single interface.
+[![Latest release](https://img.shields.io/github/v/release/lgiucleab/NexumAI-Studio?label=release)](https://github.com/lgiucleab/NexumAI-Studio/releases/latest)
+[![License: FSL-1.1-ALv2](https://img.shields.io/badge/license-FSL--1.1--ALv2-blue)](LICENSE)
+![macOS · Windows · Linux](https://img.shields.io/badge/platform-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-lightgrey)
 
-It does not talk to any model provider itself. It launches the official CLIs you already have installed (Claude Code, Codex CLI, Gemini CLI, OpenCode) and shows them as a chat or a terminal. Each account lives in its own config folder, so two accounts can work at the same time, on different projects or on the same one (each session gets its own git worktree).
+[Download](https://github.com/lgiucleab/NexumAI-Studio/releases/latest) · [Privacy](docs/PRIVACY.md) · [Contributing](CONTRIBUTING.md) · [Español](README.es.md)
 
-> **Status:** first release, 0.1.0. Built so far: the core app (chat and terminal views, several accounts at once, split panes), a plugin marketplace for each provider, end-to-end encrypted sync between your devices, phone control, prompt queues for usage limits, agent teams and self-updating installers. See [docs/DESIGN.md](docs/DESIGN.md) and [docs/SPIKES.md](docs/SPIKES.md).
+<img src="docs/images/chat.png" alt="NexumAI Studio: a chat with Claude Code, its diff, and Source Control" width="860">
 
-## Principles
+</div>
 
-1. No AI provider APIs and no AI provider API keys. Only the official CLIs. The one exception is each provider's own usage endpoint, to show your usage and limits.
-2. NexumAI Studio never reads, copies, moves or sends your credentials. Sign-in is always done by the official CLI, in the built-in terminal. Two exceptions: to show usage and limits, it reads a CLI's sign-in token in memory and sends it only to that provider's usage endpoint; and the built-in browser can import your Chrome cookies and keep saved passwords, encrypted on disk and end-to-end encrypted with post-quantum keys when synced.
-3. Switching accounts can be automatic when a limit is reached.
-4. macOS, Windows and Linux.
-5. English and Spanish interface.
+## What it is
+
+NexumAI Studio runs the official AI coding CLIs you already have installed and shows each one as a chat or a terminal. Every account gets its own config folder, so you can run several accounts side by side, on different projects or on the same one, each session in its own git worktree.
+
+It never calls a model API and never asks for an API key. Your CLI sign-ins stay where the CLIs keep them.
+
+## Features
+
+- **Every CLI, every account.** Claude Code, Codex CLI, Gemini CLI and OpenCode, with as many accounts as you have. When one hits its limit, the chat can move to the account with the most left.
+- **Chat or terminal.** A readable chat with diffs, Markdown and diagrams, or the CLI's own terminal, for the same session.
+- **Tabs and splits.** Drag chats, terminals, files and the browser into side-by-side or stacked groups.
+- **Source Control.** Stage, commit, push and open a pull request without leaving the app.
+- **Code and files.** A Monaco editor, a file tree, Markdown, PDF and image viewers, and a built-in browser.
+- **Activity and usage.** See which agents need you, and how much of each limit is left, from the sidebar and the status bar.
+- **Teams and queues.** Hand work between agents, and queue prompts for when a limit resets.
+- **Sync and phone.** End-to-end encrypted sync between your devices, and control from your phone.
+- **Jump anywhere.** ⌘K / Ctrl+K finds any chat, file or action; settings are searchable too.
+- **12 languages.** English and Spanish reviewed by hand; the rest machine-translated.
 
 ## Install
 
-Download the installer for your system from the [Releases page](https://github.com/lgiucleab/Nexum/releases/latest): `.dmg` for macOS, `.msi` or `.exe` for Windows, `.AppImage` or `.deb` for Linux. NexumAI Studio then updates itself: when a new version is out, a banner offers "Restart to update".
+Download the installer for your system from the [latest release](https://github.com/lgiucleab/NexumAI-Studio/releases/latest):
 
-Early builds are not code-signed yet, so the first open needs one extra step:
+| System  | File                  |
+| ------- | --------------------- |
+| macOS   | `.dmg`                |
+| Windows | `.msi` or `.exe`      |
+| Linux   | `.AppImage` or `.deb` |
+
+The app updates itself: when a new version is out, a banner offers **Restart to update**.
+
+Builds are not code-signed yet, so the first launch needs one extra step:
 
 - **macOS:** right-click NexumAI Studio in Applications, choose **Open**, then **Open** again.
-- **Windows:** if SmartScreen says "Windows protected your PC", click **More info**, then **Run anyway**.
+- **Windows:** if SmartScreen appears, click **More info**, then **Run anyway**.
 
-On first launch NexumAI Studio asks you to sign in with GitHub or Google; sign-in finishes in your browser. Your AI CLI logins stay on your computer and never sync. See the [privacy policy](docs/PRIVACY.md).
+You also need at least one of the CLIs. NexumAI Studio can install them for you from **Settings → Accounts → This device**.
+
+## Privacy and principles
+
+1. **No AI provider APIs or API keys.** Only the official CLIs. The one exception is each provider's own usage endpoint, to show your limits.
+2. **Your credentials stay put.** Sign-in always happens in the official CLI, in the built-in terminal. To show usage, the app reads a CLI's token in memory and sends it only to that provider's usage endpoint. Browser data you choose to sync is end-to-end encrypted with post-quantum keys.
+3. **Account switching only changes folders.** It points the CLI at another account's config folder and never copies credentials.
+4. **Anonymous usage data is off** until you turn it on.
+
+Read the full [privacy policy](docs/PRIVACY.md).
 
 ## Build from source
 
-Requirements: [Rust](https://rustup.rs) (stable), [bun](https://bun.sh), and the [Tauri 2 prerequisites](https://tauri.app/start/prerequisites/) for your OS.
+You need [Rust](https://rustup.rs) (stable), [bun](https://bun.sh) and the [Tauri 2 prerequisites](https://tauri.app/start/prerequisites/) for your system.
 
 ```bash
 bun install
 bun run tauri dev
 ```
 
-Checks:
+Run the checks:
 
 ```bash
-bun run lint && bun run test
+bun run lint && bun run test && bun run e2e
 cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Contributions require signing the [CLA](CLA.md).
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md); contributions need the [CLA](CLA.md) signed.
+
+## Acknowledgements
+
+Much of the interface follows [Orca](https://github.com/stablyai/orca) (MIT), and some of its code is ported here; see [LICENSES/orca.txt](LICENSES/orca.txt).
 
 ## License
 
-[Functional Source License 1.1, Apache 2.0 future license](LICENSE) (FSL-1.1-ALv2): you may read, use, change and share the code for anything except a product that competes with NexumAI Studio, and each version becomes Apache 2.0 two years after its release. Versions up to 0.2.0 stay under AGPL-3.0.
+[Functional Source License 1.1, Apache 2.0 future license](LICENSE) (FSL-1.1-ALv2). You may use, change and share the code for anything except a competing product, and each version becomes Apache 2.0 two years after its release. Versions up to 0.2.0 remain under AGPL-3.0.

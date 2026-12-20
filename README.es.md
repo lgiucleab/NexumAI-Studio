@@ -1,52 +1,92 @@
+<div align="center">
+
+<img src="src-tauri/icons/128x128@2x.png" width="96" alt="Logo de NexumAI Studio">
+
 # NexumAI Studio
 
-[English](README.md)
+**Claude Code, Codex, Gemini CLI y OpenCode, con todas tus cuentas, en una sola app de escritorio.**
 
-NexumAI Studio es una aplicación de escritorio de código abierto para programar con varios clientes de IA y varias cuentas a la vez, desde una sola interfaz.
+[![Última versión](https://img.shields.io/github/v/release/lgiucleab/NexumAI-Studio?label=versión)](https://github.com/lgiucleab/NexumAI-Studio/releases/latest)
+[![Licencia: FSL-1.1-ALv2](https://img.shields.io/badge/licencia-FSL--1.1--ALv2-blue)](LICENSE)
+![macOS · Windows · Linux](https://img.shields.io/badge/plataforma-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-lightgrey)
 
-No habla con ningún proveedor de modelos por su cuenta. Lanza las CLI oficiales que ya tienes instaladas (Claude Code, Codex CLI, Gemini CLI, OpenCode) y las muestra como un chat o una terminal. Cada cuenta vive en su propia carpeta de configuración, así que dos cuentas pueden trabajar a la vez, en proyectos distintos o en el mismo (cada sesión tiene su propio git worktree).
+[Descargar](https://github.com/lgiucleab/NexumAI-Studio/releases/latest) · [Privacidad](docs/PRIVACY.es.md) · [Contribuir](CONTRIBUTING.md) · [English](README.md)
 
-> **Estado:** primera versión, 0.1.0. Ya incluye: la app principal (vistas de chat y terminal, varias cuentas a la vez, paneles divididos), un marketplace de plugins para cada proveedor, sincronización cifrada de extremo a extremo entre tus dispositivos, control desde el móvil, colas de mensajes para los límites de uso, equipos de agentes e instaladores que se actualizan solos. Consulta [docs/DESIGN.md](docs/DESIGN.md) y [docs/SPIKES.md](docs/SPIKES.md) (en inglés).
+<img src="docs/images/chat.png" alt="NexumAI Studio: un chat con Claude Code, su diff y el control de código" width="860">
 
-## Principios
+</div>
 
-1. Sin APIs de proveedores de IA ni claves de API de proveedores de IA. Solo las CLI oficiales. La única excepción es el endpoint de uso de cada proveedor, para mostrar tu uso y tus límites.
-2. NexumAI Studio nunca lee, copia, mueve ni envía tus credenciales. El inicio de sesión lo hace siempre la CLI oficial, en la terminal integrada. Dos excepciones: para mostrar el uso y los límites, lee en memoria el token de sesión de una CLI y lo envía solo al endpoint de uso de ese proveedor; y el navegador integrado puede importar tus cookies de Chrome y guardar contraseñas, cifradas en disco y cifradas de extremo a extremo con claves poscuánticas al sincronizar.
-3. El cambio de cuenta puede ser automático cuando se alcanza un límite.
-4. macOS, Windows y Linux.
-5. Interfaz en inglés y español.
+## Qué es
+
+NexumAI Studio ejecuta las CLI oficiales de programación con IA que ya tienes instaladas y muestra cada una como un chat o una terminal. Cada cuenta tiene su propia carpeta de configuración, así que puedes usar varias cuentas a la vez, en proyectos distintos o en el mismo, cada sesión en su propio git worktree.
+
+Nunca llama a la API de un modelo ni te pide una clave de API. Tus inicios de sesión de las CLI se quedan donde las CLI los guardan.
+
+## Funciones
+
+- **Todas las CLI, todas las cuentas.** Claude Code, Codex CLI, Gemini CLI y OpenCode, con todas las cuentas que tengas. Cuando una llega a su límite, el chat puede pasar a la cuenta con más margen.
+- **Chat o terminal.** Un chat legible con diffs, Markdown y diagramas, o la terminal de la propia CLI, para la misma sesión.
+- **Pestañas y divisiones.** Arrastra chats, terminales, archivos y el navegador a grupos lado a lado o apilados.
+- **Control de código.** Prepara, confirma, sube y abre un pull request sin salir de la app.
+- **Código y archivos.** Editor Monaco, árbol de archivos, visores de Markdown, PDF e imágenes, y un navegador integrado.
+- **Actividad y uso.** Mira qué agentes te necesitan y cuánto queda de cada límite, desde la barra lateral y la barra de estado.
+- **Equipos y colas.** Pasa trabajo entre agentes y deja mensajes en cola para cuando se renueve un límite.
+- **Sincronización y móvil.** Sincronización cifrada de extremo a extremo entre tus dispositivos, y control desde el móvil.
+- **Salta a cualquier sitio.** ⌘K / Ctrl+K encuentra cualquier chat, archivo o acción; los ajustes también se pueden buscar.
+- **12 idiomas.** Inglés y español revisados a mano; el resto, traducción automática.
 
 ## Instalar
 
-Descarga el instalador para tu sistema desde la [página de versiones](https://github.com/lgiucleab/Nexum/releases/latest): `.dmg` para macOS, `.msi` o `.exe` para Windows, `.AppImage` o `.deb` para Linux. Después NexumAI Studio se actualiza solo: cuando sale una versión nueva, un aviso ofrece «Reiniciar para actualizar».
+Descarga el instalador para tu sistema desde la [última versión](https://github.com/lgiucleab/NexumAI-Studio/releases/latest):
 
-Las primeras versiones aún no están firmadas, así que la primera vez hace falta un paso más:
+| Sistema | Archivo              |
+| ------- | -------------------- |
+| macOS   | `.dmg`               |
+| Windows | `.msi` o `.exe`      |
+| Linux   | `.AppImage` o `.deb` |
 
-- **macOS:** clic derecho sobre NexumAI Studio en Aplicaciones, elige **Abrir** y luego **Abrir** otra vez.
-- **Windows:** si SmartScreen dice «Windows protegió su PC», pulsa **Más información** y luego **Ejecutar de todas formas**.
+La app se actualiza sola: cuando sale una versión nueva, un aviso ofrece **Reiniciar para actualizar**.
 
-En el primer arranque NexumAI Studio te pide iniciar sesión con GitHub o Google; el inicio de sesión termina en tu navegador. Los inicios de sesión de tus CLI de IA se quedan en tu equipo y nunca se sincronizan. Consulta la [política de privacidad](docs/PRIVACY.es.md).
+Las versiones aún no están firmadas, así que la primera apertura necesita un paso más:
+
+- **macOS:** haz clic derecho en NexumAI Studio en Aplicaciones, elige **Abrir** y luego **Abrir** otra vez.
+- **Windows:** si aparece SmartScreen, haz clic en **Más información** y luego en **Ejecutar de todas formas**.
+
+También necesitas al menos una de las CLI. NexumAI Studio puede instalarlas desde **Ajustes → Cuentas → Este dispositivo**.
+
+## Privacidad y principios
+
+1. **Sin APIs ni claves de API de proveedores de IA.** Solo las CLI oficiales. La única excepción es el endpoint de uso de cada proveedor, para mostrar tus límites.
+2. **Tus credenciales no se mueven.** El inicio de sesión siempre lo hace la CLI oficial, en la terminal integrada. Para mostrar el uso, la app lee en memoria el token de una CLI y lo envía solo al endpoint de uso de ese proveedor. Los datos del navegador que decidas sincronizar van cifrados de extremo a extremo con claves poscuánticas.
+3. **Cambiar de cuenta solo cambia de carpeta.** La CLI pasa a usar la carpeta de configuración de otra cuenta y nunca se copian credenciales.
+4. **Los datos de uso anónimos están desactivados** hasta que los actives.
+
+Lee la [política de privacidad](docs/PRIVACY.es.md) completa.
 
 ## Compilar desde el código
 
-Requisitos: [Rust](https://rustup.rs) (stable), [bun](https://bun.sh) y los [requisitos de Tauri 2](https://tauri.app/start/prerequisites/) de tu sistema.
+Necesitas [Rust](https://rustup.rs) (estable), [bun](https://bun.sh) y los [requisitos de Tauri 2](https://tauri.app/start/prerequisites/) para tu sistema.
 
 ```bash
 bun install
 bun run tauri dev
 ```
 
-Comprobaciones:
+Ejecuta las comprobaciones:
 
 ```bash
-bun run lint && bun run test
+bun run lint && bun run test && bun run e2e
 cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
 ## Contribuir
 
-Consulta [CONTRIBUTING.md](CONTRIBUTING.md) (en inglés). Para contribuir hay que firmar el [CLA](CLA.md).
+Los issues y pull requests son bienvenidos. Consulta [CONTRIBUTING.md](CONTRIBUTING.md); las contribuciones requieren firmar el [CLA](CLA.md).
+
+## Agradecimientos
+
+Gran parte de la interfaz sigue a [Orca](https://github.com/stablyai/orca) (MIT), y parte de su código está portado aquí; consulta [LICENSES/orca.txt](LICENSES/orca.txt).
 
 ## Licencia
 
-[Functional Source License 1.1 con licencia futura Apache 2.0](LICENSE) (FSL-1.1-ALv2): puedes leer, usar, cambiar y compartir el código para todo salvo un producto que compita con NexumAI Studio, y cada versión pasa a Apache 2.0 dos años después de publicarse. Las versiones hasta la 0.2.0 siguen bajo AGPL-3.0.
+[Functional Source License 1.1, con licencia futura Apache 2.0](LICENSE) (FSL-1.1-ALv2). Puedes usar, modificar y compartir el código para cualquier fin excepto un producto competidor, y cada versión pasa a Apache 2.0 dos años después de publicarse. Las versiones hasta la 0.2.0 siguen bajo AGPL-3.0.
