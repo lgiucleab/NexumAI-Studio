@@ -21,7 +21,6 @@ test('a first-run install gets the rail tour once', async ({ page }) => {
   const button = await page.locator('[data-rail-item="work"]').boundingBox()
   const panel = await tour.boundingBox()
   expect(panel!.x).toBeGreaterThan(button!.x + button!.width)
-  await page.screenshot({ path: '/private/tmp/claude-501/s/451445878066/scratchpad/peek-tour.png' })
   await tour.getByRole('button', { name: en.tours.next }).click()
   await expect(page.getByRole('dialog', { name: r.pages.title })).toBeVisible()
   await page.keyboard.press('Escape')
