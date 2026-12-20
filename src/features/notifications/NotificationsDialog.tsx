@@ -86,6 +86,12 @@ export function NotificationsPanel() {
           onToggle={() => toggle(k)}
         />
       ))}
+      <Row
+        name={t('activity.dockBadge')}
+        hint={t('activity.dockBadgeDescription')}
+        on={prefs.dockBadge}
+        onToggle={() => toggle('dockBadge')}
+      />
     </div>
   )
 }

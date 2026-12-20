@@ -24,6 +24,7 @@ import { TourOverlay } from './features/tours/TourOverlay'
 import { decideEligibility } from './features/tours/store'
 import { trackReviewMilestone } from './features/onboarding/checklist'
 import { Pet } from './features/pet/Pet'
+import { DockBadge } from './features/activity/DockBadge'
 
 // Screens opened now and then load the first time they are shown, so a start
 // only reads the code for the chats.
@@ -105,6 +106,7 @@ export default function App() {
       <SetupDevice />
       <TourOverlay />
       <Pet />
+      <DockBadge />
     </TooltipProvider>
   )
 }

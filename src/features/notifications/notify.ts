@@ -9,20 +9,24 @@ import type { UsageInfo } from '../../lib/api'
 export const KINDS = ['reply', 'permission', 'failure', 'terminal', 'queued'] as const
 export type Kind = (typeof KINDS)[number]
 
-/** A switch per kind, plus the focus rule. */
-export type Prefs = Record<Kind, boolean> & { onlyUnfocused: boolean }
+/** A switch per kind, the focus rule, and the Dock badge (Activity's unread count). */
+export type Prefs = Record<Kind, boolean> & { onlyUnfocused: boolean; dockBadge: boolean }
 
 const KEY = 'nexum.notifications'
+/** Fired on `window` when the settings are saved. */
+export const PREFS_EVENT = 'nexum:notify-prefs'
 const DEFAULTS: Prefs = {
   reply: true,
   permission: true,
   failure: true,
   terminal: true,
   queued: true,
-  onlyUnfocused: true
+  onlyUnfocused: true,
+  // Off by default, as in Orca.
+  dockBadge: false
 }
 
-/** The saved settings; anything missing or unreadable is on. */
+/** The saved settings; anything missing or unreadable takes its default. */
 export function loadPrefs(): Prefs {
   try {
     return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Prefs>) }
@@ -34,6 +38,7 @@ export function loadPrefs(): Prefs {
 /** Saves the settings on this device. */
 export function savePrefs(p: Prefs): void {
   localStorage.setItem(KEY, JSON.stringify(p))
+  window.dispatchEvent(new Event(PREFS_EVENT))
 }
 
 /** Whether a `kind` notification goes out, given the settings and whether Nexum has focus. */
