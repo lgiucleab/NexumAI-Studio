@@ -5,7 +5,8 @@
  *
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { VirtualizedList } from '../../components/ui/virtualized-list'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, CheckCheck, MessageSquareDot, X } from 'lucide-react'
 import { ClientBadge } from '../../components/ClientBadge'
@@ -153,12 +154,16 @@ function InboxRow({
   )
 }
 
+/** A thread's row key in the inbox. */
+const threadKey = (x: Thread) => x.id
+
 /** The Activity page. */
 export function ActivityInbox() {
   const { t } = useTranslation()
   useEscToWorkspaces()
   const { inboxUnreads, inboxStatus } = useActivityPrefs()
-  const threads = inboxEntries(useThreads())
+  const all = useThreads()
+  const threads = useMemo(() => inboxEntries(all), [all])
   const [opened, setOpened] = useState<string | null>(null)
   const [ticks, setTicks] = useState<Set<string>>(() => new Set())
   const [searching, setSearching] = useState(false)
@@ -167,6 +172,18 @@ export function ActivityInbox() {
   const groups = useRef(new Map<string, { at: number; first: boolean }>())
   const anchor = useRef<string | null>(null)
   const list = useRef<HTMLDivElement>(null)
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
+  // The row J/K moved to: kept mounted by the windowed list, then focused.
+  const [focusKey, setFocusKey] = useState<string | undefined>()
+  useEffect(() => {
+    if (focusKey) {
+      list.current
+        ?.querySelector<HTMLElement>(
+          `[data-activity-inbox-key="${CSS.escape(focusKey)}"] button[data-row]`
+        )
+        ?.focus()
+    }
+  }, [focusKey])
 
   const firstGroup = (x: Thread) => {
     const seen = groups.current.get(x.id)
@@ -177,14 +194,21 @@ export function ActivityInbox() {
     groups.current.set(x.id, { at: x.at, first })
     return first
   }
-  const shown = sortInbox(
-    threads.filter(
-      (x) =>
-        (!inboxUnreads || x.unread || x.todo || x.id === opened) &&
-        statusMatch(x, inboxStatus) &&
-        searchMatch(x, query)
-    ),
-    firstGroup
+  // The windowed list needs the same rows between renders.
+  const shown = useMemo(
+    () =>
+      sortInbox(
+        threads.filter(
+          (x) =>
+            (!inboxUnreads || x.unread || x.todo || x.id === opened) &&
+            statusMatch(x, inboxStatus) &&
+            searchMatch(x, query)
+        ),
+        firstGroup
+      ),
+    // firstGroup reads a ref that only ever records first sightings.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [threads, inboxUnreads, inboxStatus, query, opened]
   )
   const pickable = shown.filter((x) => !x.todo)
   const ticked = pickable.filter((x) => ticks.has(x.id))
@@ -215,15 +239,15 @@ export function ActivityInbox() {
     if (!row || e.metaKey || e.ctrlKey || e.altKey) {
       return
     }
-    const rows = [
-      ...(list.current?.querySelectorAll<HTMLElement>('[data-activity-inbox-key]') ?? [])
-    ]
-    const i = rows.indexOf(row as HTMLElement)
-    const x = shown.find((s) => s.id === row.getAttribute('data-activity-inbox-key'))
-    const focus = (j: number) =>
-      rows[Math.min(Math.max(j, 0), rows.length - 1)]
-        ?.querySelector<HTMLElement>('button[data-row]')
-        ?.focus()
+    // By position in `shown`, not in the DOM: a windowed list mounts only part of it.
+    const i = shown.findIndex((s) => s.id === row.getAttribute('data-activity-inbox-key'))
+    const x = shown[i]
+    const focus = (j: number) => {
+      const next = shown[Math.min(Math.max(j, 0), shown.length - 1)]
+      if (next) {
+        setFocusKey(next.id)
+      }
+    }
     const key = e.key.toLowerCase()
     if (key === 'j' || e.key === 'ArrowDown') {
       focus(i + 1)
@@ -250,6 +274,7 @@ export function ActivityInbox() {
   const filtered = inboxStatus !== 'all' || !!query.trim()
   return (
     <RailPage
+      scrollRef={setScroller}
       label={t('activity.title')}
       header={
         <RailPageHeader
@@ -292,17 +317,26 @@ export function ActivityInbox() {
           onKeyDown={onKey}
           className="flex flex-col px-1.5 pb-2 outline-none"
         >
-          {shown.map((x) => (
-            <InboxRow
-              key={x.id}
-              thread={x}
-              current={x.id === opened}
-              ticked={ticks.has(x.id)}
-              picking={ticked.length > 0}
-              onOpen={() => open(x)}
-              onTick={(range) => tick(x, range)}
-            />
-          ))}
+          {/* Orca's activity-thread-list-pane: windowed, overscan past 50 rows. */}
+          <VirtualizedList
+            rows={shown}
+            getRowKey={threadKey}
+            scrollElement={scroller}
+            estimateRowHeightPx={56}
+            activeRowKey={focusKey}
+            revealActiveRowOnKeyChangeOnly
+            renderRow={(x) => (
+              <InboxRow
+                key={x.id}
+                thread={x}
+                current={x.id === opened}
+                ticked={ticks.has(x.id)}
+                picking={ticked.length > 0}
+                onOpen={() => open(x)}
+                onTick={(range) => tick(x, range)}
+              />
+            )}
+          />
         </div>
         {shown.length === 0 && (
           <div className="flex flex-col items-center gap-1.5 px-6 py-10 text-center">

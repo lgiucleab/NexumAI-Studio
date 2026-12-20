@@ -5,17 +5,21 @@
  *
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, ListFilter, X } from 'lucide-react'
 import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover'
+import { VirtualizedList } from '../../components/ui/virtualized-list'
 import { cn } from '../../lib/cn'
 
 type Project = { id: string; name: string }
 /** The separator between chips (punctuation, not words). */
 const SEP = '·'
+
+/** A project's row key in the filter menu. */
+const projectKey = (p: Project) => p.id
 
 /** The Filter button and its menu. */
 export function FilterMenu({
@@ -33,7 +37,12 @@ export function FilterMenu({
 }) {
   const { t } = useTranslation()
   const [q, setQ] = useState('')
-  const shown = projects.filter((p) => p.name.toLowerCase().includes(q.trim().toLowerCase()))
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
+  // The windowed list needs stable rows between renders.
+  const shown = useMemo(
+    () => projects.filter((p) => p.name.toLowerCase().includes(q.trim().toLowerCase())),
+    [projects, q]
+  )
   const toggle = (id: string) =>
     setFilter(filter.includes(id) ? filter.filter((x) => x !== id) : [...filter, id].toSorted())
   return (
@@ -72,30 +81,38 @@ export function FilterMenu({
           />
         </div>
         <div
+          ref={setScroller}
           role="menu"
           aria-label={t('jump.filter.projects')}
           className="max-h-64 overflow-y-auto p-1"
         >
-          {shown.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              role="menuitemcheckbox"
-              aria-checked={filter.includes(p.id)}
-              onClick={() => toggle(p.id)}
-              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
-            >
-              <span
-                className={cn(
-                  'grid size-3.5 place-items-center rounded-[3px] border border-input',
-                  filter.includes(p.id) && 'border-primary bg-primary text-primary-foreground'
-                )}
+          {/* Orca's PaletteFilterFieldOptions: windowed, overscan 8. */}
+          <VirtualizedList
+            rows={shown}
+            getRowKey={projectKey}
+            scrollElement={scroller}
+            estimateRowHeightPx={32}
+            renderRow={(p) => (
+              <button
+                key={p.id}
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={filter.includes(p.id)}
+                onClick={() => toggle(p.id)}
+                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
               >
-                {filter.includes(p.id) && <Check className="size-2.5" />}
-              </span>
-              <span className="truncate">{p.name}</span>
-            </button>
-          ))}
+                <span
+                  className={cn(
+                    'grid size-3.5 place-items-center rounded-[3px] border border-input',
+                    filter.includes(p.id) && 'border-primary bg-primary text-primary-foreground'
+                  )}
+                >
+                  {filter.includes(p.id) && <Check className="size-2.5" />}
+                </span>
+                <span className="truncate">{p.name}</span>
+              </button>
+            )}
+          />
           {shown.length === 0 && (
             <div className="px-2 py-3 text-center text-xs text-muted-foreground">
               {t('jump.filter.none')}

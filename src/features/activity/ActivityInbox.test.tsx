@@ -6,6 +6,7 @@ import { TooltipProvider } from '../../components/ui/tooltip'
 import '../../i18n'
 import en from '../../i18n/en.json'
 import type { Session } from '../../lib/api'
+import { mockLayout } from '../../test/layout'
 
 vi.mock('../terminals/registry', () => ({
   terminals: { subscribe: () => () => {}, isRunning: () => false, attach() {}, detach() {} }
@@ -135,4 +136,24 @@ test('nothing to show: all caught up', () => {
   useApp.setState({ sessions: { p1: [] } })
   wrap()
   expect(screen.getByText(a.caughtUp)).toBeInTheDocument()
+})
+
+test('a long inbox renders a window, and J keeps moving past it (Orca virtualizes it)', () => {
+  mockLayout()
+  const many = Array.from({ length: 300 }, (_, i) =>
+    chat(`c${i}`, { lastActivityAt: now - 1_000 * (i + 1) })
+  )
+  useApp.setState({ sessions: { p1: many }, events: {} })
+  wrap()
+  const list = screen.getByRole('list', { name: a.title })
+  expect(within(list).getAllByRole('listitem').length).toBeLessThan(100)
+  const first = list.querySelector<HTMLElement>('[data-activity-inbox-key="c0"] button[data-row]')
+  first?.focus()
+  for (let i = 0; i < 80; i++) {
+    fireEvent.keyDown(document.activeElement ?? list, { key: 'j' })
+  }
+  expect(document.activeElement?.closest('[data-activity-inbox-key]')).toHaveAttribute(
+    'data-activity-inbox-key',
+    'c80'
+  )
 })

@@ -76,19 +76,25 @@ export function RailPage({
   header,
   toolbar,
   children,
-  className
+  className,
+  scrollRef
 }: {
   label: string
   header: ReactNode
   toolbar?: ReactNode
   children: ReactNode
   className?: string
+  /** Gets the body's scroller, for pages whose lists are windowed. */
+  scrollRef?: (el: HTMLDivElement | null) => void
 }) {
   return (
     <section aria-label={label} className="flex min-h-0 flex-1 flex-col">
       {header}
       {toolbar}
-      <div className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto', className)}>
+      <div
+        ref={scrollRef}
+        className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto', className)}
+      >
         {children}
       </div>
     </section>

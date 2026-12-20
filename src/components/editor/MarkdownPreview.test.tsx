@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import '../../i18n'
 import en from '../../i18n/en.json'
+import { mockLayout } from '../../test/layout'
 import MarkdownPreview from './MarkdownPreview'
 
 const DOC = [
@@ -82,4 +83,22 @@ test('a mermaid block is drawn as a diagram', async () => {
     />
   )
   await vi.waitFor(() => expect(container.querySelector('.mermaid-block svg.pele')).not.toBeNull())
+})
+
+test('a long Contents panel renders only a window of headings (Orca virtualizes it)', () => {
+  mockLayout()
+  const doc = Array.from({ length: 300 }, (_, i) => `## Part ${i}`).join('\n\n')
+  render(
+    <MarkdownPreview
+      target={{ projectId: 'p1' }}
+      path="LONG.md"
+      value={doc}
+      contents
+      onCloseContents={() => {}}
+    />
+  )
+  const panel = screen.getByRole('navigation', { name: en.changes.tableOfContents })
+  const shown = within(panel).getAllByRole('button', { name: /^Part / }).length
+  expect(shown).toBeGreaterThan(0)
+  expect(shown).toBeLessThan(100)
 })

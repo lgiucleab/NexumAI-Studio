@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import type { GitTarget } from '../../lib/api'
 import { MermaidDiagram } from '../diagrams'
+import { VirtualizedList } from '../ui/virtualized-list'
 import { PREVIEW_REHYPE_PLUGINS, PREVIEW_REMARK_PLUGINS } from '../../lib/markdown/plugins'
 import {
   isPierreHighlightsReady,
@@ -168,6 +169,9 @@ function ProjectImage({
   )
 }
 
+/** A heading's row key in the Contents panel. */
+const headingKey = (h: Heading) => h.id
+
 /** Orca's Contents panel: the headings, indented by level; a click scrolls to one. */
 function Contents({
   headings,
@@ -179,6 +183,7 @@ function Contents({
   onNavigate: (id: string) => void
 }) {
   const { t } = useTranslation()
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
   const top = Math.min(...headings.map((h) => h.level))
   return (
     <nav className="markdown-toc-panel" aria-label={t('changes.tableOfContents')}>
@@ -194,25 +199,32 @@ function Contents({
           <XIcon className="size-3.5" />
         </button>
       </div>
-      <div className="markdown-toc-list">
+      <div ref={setScroller} className="markdown-toc-list">
         {headings.length === 0 ? (
           <p className="markdown-toc-empty">{t('changes.noHeadings')}</p>
         ) : (
-          headings.map((h) => (
-            <div
-              key={h.id}
-              className="markdown-toc-row"
-              style={{ paddingLeft: 4 + (h.level - top) * 14 }}
-            >
-              <button
-                type="button"
-                className="markdown-toc-title-button"
-                onClick={() => onNavigate(h.id)}
+          // Orca's VirtualMarkdownTableOfContents: 28 px rows, windowed past 50.
+          <VirtualizedList
+            rows={headings}
+            getRowKey={headingKey}
+            scrollElement={scroller}
+            estimateRowHeightPx={28}
+            renderRow={(h) => (
+              <div
+                key={h.id}
+                className="markdown-toc-row"
+                style={{ paddingLeft: 4 + (h.level - top) * 14 }}
               >
-                <span className="markdown-toc-title">{h.text}</span>
-              </button>
-            </div>
-          ))
+                <button
+                  type="button"
+                  className="markdown-toc-title-button"
+                  onClick={() => onNavigate(h.id)}
+                >
+                  <span className="markdown-toc-title">{h.text}</span>
+                </button>
+              </div>
+            )}
+          />
         )}
       </div>
     </nav>
