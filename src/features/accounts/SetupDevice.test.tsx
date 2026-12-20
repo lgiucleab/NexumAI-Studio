@@ -41,7 +41,7 @@ vi.mock('../../components/Terminal', async () => {
 })
 
 await import('../../i18n')
-const { SetupDevice } = await import('./SetupDevice')
+const { DeviceSetup } = await import('./SetupDevice')
 const { useSetup } = await import('../../stores/setup')
 type Row = SetupRow
 
@@ -77,19 +77,16 @@ const recheck = vi.fn(async (client: string) =>
       .rows.map((r) => (r.account.client === client ? { ...r, state: 'install' as const } : r))
   })
 )
-const close = vi.fn()
-
-/** Opens the dialog with `rows`. */
-function show(rows: Row[]) {
-  useSetup.setState({ open: true, rows, recheck, close, load: async () => {} })
-  render(<SetupDevice />)
+/** Shows "This device" with `rows`. */
+function show(rows: Row[], focus = false) {
+  useSetup.setState({ rows, recheck, focus, load: async () => {} })
+  render(<DeviceSetup />)
 }
 
 beforeEach(() => {
   installs.length = 0
   installError.next = null
   recheck.mockClear()
-  close.mockClear()
 })
 
 test('each row state renders its button', () => {
@@ -152,9 +149,12 @@ test('steps start with Node when it is missing', () => {
   expect(screen.getByRole('button', { name: 'Check again' })).toBeInTheDocument()
 })
 
-test('Later with the box ticked turns auto-open off', () => {
-  show([{ account: acct('Gem', 'gemini'), check: noNode, status: null, state: 'steps' }])
-  fireEvent.click(screen.getByRole('switch', { name: "Don't show again" }))
-  fireEvent.click(screen.getByRole('button', { name: 'Later' }))
-  expect(close).toHaveBeenCalledWith(true)
+test('it is a section of the page, not a dialog, and scrolls into view when asked', () => {
+  const scroll = vi.fn()
+  Element.prototype.scrollIntoView = scroll
+  show([{ account: acct('Gem', 'gemini'), check: noNode, status: null, state: 'steps' }], true)
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.getByRole('heading', { name: 'This device' })).toBeInTheDocument()
+  expect(scroll).toHaveBeenCalled()
+  expect(useSetup.getState().focus).toBe(false)
 })

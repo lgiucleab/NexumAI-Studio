@@ -10,7 +10,8 @@ const none: ChecklistInput = {
   worktrees: 0,
   reviewed: false,
   pro: false,
-  syncOn: false
+  syncOn: false,
+  deviceNeedsSetup: false
 }
 const done = (input: ChecklistInput) =>
   checklistSteps(input)
@@ -40,8 +41,17 @@ test('each step is done when the app shows it happened', () => {
       worktrees: 1,
       reviewed: true,
       pro: true,
-      syncOn: true
+      syncOn: true,
+      deviceNeedsSetup: false
     })
-  ).toEqual(['cli', 'signIn', 'project', 'sync', 'chat', 'worktree', 'review'])
+  ).toEqual(['cli', 'signIn', 'project', 'sync', 'device', 'chat', 'worktree', 'review'])
   expect(done({ ...none, projects: 1, chats: 1 })).toEqual(['project', 'chat'])
+})
+
+test('"Set up this device" is listed once sync is on, done when no account needs anything', () => {
+  expect(checklistSteps({ ...none, pro: true }).map((s) => s.id)).not.toContain('device')
+  const on = { ...none, pro: true, syncOn: true }
+  expect(checklistSteps(on).map((s) => `${s.section}:${s.id}`)).toContain('setup:device')
+  expect(done({ ...on, deviceNeedsSetup: true })).toEqual(['sync'])
+  expect(done(on)).toEqual(['sync', 'device'])
 })

@@ -236,7 +236,6 @@
       "cancel": "Cancel"
     },
     "accounts": {
-      "setupBody": "Install the CLIs this device is missing and sign each account in.",
       "addBody": "Claude Code, Codex CLI, Gemini CLI or OpenCode.",
       "addButton": "Add"
     },
@@ -1028,7 +1027,7 @@
   },
   "setup": {
     "title": "Set up this device",
-    "intro": "Your accounts are synced. Sign in to each one here.",
+    "intro": "Your accounts are synced. Install each CLI and sign in here.",
     "installed": "Installed",
     "notInstalled": "Not installed",
     "needsNode": "Needs Node.js",
@@ -1038,8 +1037,6 @@
     "showSteps": "Show steps",
     "hideSteps": "Hide steps",
     "signIn": "Sign in",
-    "later": "Later",
-    "dontShowAgain": "Don't show again",
     "installFailed": "The install didn't finish. Check the terminal output, then try again or follow the steps.",
     "checkAgain": "Check again",
     "copy": "Copy",
@@ -1052,7 +1049,12 @@
       "path": "Then add ~/.npm-global/bin to your PATH in your shell profile and open a new terminal.",
       "reinstallNode": "Reinstall Node.js for your user only (not for all users), so npm can install without admin rights."
     },
-    "done": "Done"
+    "done": "Done",
+    "section": "This device",
+    "notice_one": "{{count}} account needs its CLI installed or a sign-in here.",
+    "notice_other": "{{count}} accounts need their CLI installed or a sign-in here.",
+    "setUp": "Set up",
+    "dismiss": "Dismiss"
   },
   "limits": {
     "title": "Limits",
@@ -1744,6 +1746,10 @@
         "title": "Turn on sync",
         "body": "Keep your projects, chats and settings on all your computers, end-to-end encrypted."
       },
+      "device": {
+        "title": "Set up this device",
+        "body": "Your accounts came from another device. Install each one's CLI here and sign in, in the built-in terminal."
+      },
       "chat": {
         "title": "Start a chat",
         "body": "Ask an agent to read, explain or change your code."
@@ -1760,7 +1766,8 @@
     "actions": {
       "accounts": "Open accounts",
       "project": "Add a project",
-      "sync": "Set up sync"
+      "sync": "Set up sync",
+      "device": "Set up this device"
     }
   },
   "pet": {

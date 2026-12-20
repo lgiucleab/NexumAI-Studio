@@ -236,7 +236,6 @@
       "cancel": "İptal"
     },
     "accounts": {
-      "setupBody": "Bu cihazda eksik olan CLI'ları yükleyin ve her hesaba giriş yapın.",
       "addBody": "Claude Code, Codex CLI, Gemini CLI veya OpenCode.",
       "addButton": "Ekle"
     },
@@ -1028,7 +1027,7 @@
   },
   "setup": {
     "title": "Bu cihazı kur",
-    "intro": "Hesaplarınız eşitlendi. Her birine burada giriş yapın.",
+    "intro": "Hesaplarınız eşitlendi. Her CLI'ı buraya kurun ve oturum açın.",
     "installed": "Yüklü",
     "notInstalled": "Yüklü değil",
     "needsNode": "Node.js gerekir",
@@ -1038,8 +1037,6 @@
     "showSteps": "Adımları göster",
     "hideSteps": "Adımları gizle",
     "signIn": "Giriş yap",
-    "later": "Sonra",
-    "dontShowAgain": "Bir daha gösterme",
     "installFailed": "Kurulum tamamlanmadı. Terminal çıktısını kontrol edip tekrar deneyin veya adımları izleyin.",
     "checkAgain": "Tekrar denetle",
     "copy": "Kopyala",
@@ -1052,7 +1049,12 @@
       "path": "Sonra kabuk profilinizdeki PATH'e ~/.npm-global/bin ekleyin ve yeni bir terminal açın.",
       "reinstallNode": "npm'in yönetici hakkı olmadan yükleyebilmesi için Node.js'i yalnızca kullanıcınız için (tüm kullanıcılar için değil) yeniden yükleyin."
     },
-    "done": "Bitti"
+    "done": "Bitti",
+    "section": "Bu cihaz",
+    "notice_one": "{{count}} hesabın burada CLI kurulumuna veya oturum açmaya ihtiyacı var.",
+    "notice_other": "{{count}} hesabın burada CLI kurulumuna veya oturum açmaya ihtiyacı var.",
+    "setUp": "Kur",
+    "dismiss": "Kapat"
   },
   "limits": {
     "title": "Limitler",
@@ -1744,6 +1746,10 @@
         "title": "Eşitlemeyi açın",
         "body": "Projeleriniz, sohbetleriniz ve ayarlarınız tüm bilgisayarlarınızda, uçtan uca şifreli."
       },
+      "device": {
+        "title": "Bu cihazı kur",
+        "body": "Hesaplarınız başka bir cihazdan geldi. Her birinin CLI'ını buraya kurun ve yerleşik terminalde oturum açın."
+      },
       "chat": {
         "title": "Bir sohbet başlatın",
         "body": "Bir ajandan kodunuzu okumasını, açıklamasını veya değiştirmesini isteyin."
@@ -1760,7 +1766,8 @@
     "actions": {
       "accounts": "Hesapları aç",
       "project": "Proje ekle",
-      "sync": "Eşitlemeyi kur"
+      "sync": "Eşitlemeyi kur",
+      "device": "Bu cihazı kur"
     }
   },
   "pet": {

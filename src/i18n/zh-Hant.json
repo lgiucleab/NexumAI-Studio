@@ -236,7 +236,6 @@
       "cancel": "取消"
     },
     "accounts": {
-      "setupBody": "安裝此裝置缺少的 CLI，並登入每個帳號。",
       "addBody": "Claude Code、Codex CLI、Gemini CLI 或 OpenCode。",
       "addButton": "新增"
     },
@@ -1028,7 +1027,7 @@
   },
   "setup": {
     "title": "設定此裝置",
-    "intro": "你的帳號已同步。請在此逐一登入。",
+    "intro": "你的帳戶已同步。在這裡安裝每個 CLI 並登入。",
     "installed": "已安裝",
     "notInstalled": "未安裝",
     "needsNode": "需要 Node.js",
@@ -1038,8 +1037,6 @@
     "showSteps": "顯示步驟",
     "hideSteps": "隱藏步驟",
     "signIn": "登入",
-    "later": "稍後",
-    "dontShowAgain": "不再顯示",
     "installFailed": "安裝未完成。請檢查終端機輸出，然後再試一次或依照步驟操作。",
     "checkAgain": "重新檢查",
     "copy": "複製",
@@ -1052,7 +1049,11 @@
       "path": "接著將 ~/.npm-global/bin 加入你 shell 設定檔中的 PATH，並開啟新的終端機。",
       "reinstallNode": "僅為你的使用者重新安裝 Node.js（不要為所有使用者安裝），這樣 npm 就能在沒有管理員權限的情況下安裝。"
     },
-    "done": "完成"
+    "done": "完成",
+    "section": "此裝置",
+    "notice_other": "{{count}} 個帳戶需要在此安裝 CLI 或登入。",
+    "setUp": "設定",
+    "dismiss": "忽略"
   },
   "limits": {
     "title": "限額",
@@ -1744,6 +1745,10 @@
         "title": "開啟同步",
         "body": "在你的所有電腦上保留專案、聊天和設定，端對端加密。"
       },
+      "device": {
+        "title": "設定此裝置",
+        "body": "你的帳戶來自另一台裝置。在這裡安裝每個帳戶的 CLI，並在內建終端機中登入。"
+      },
       "chat": {
         "title": "開始聊天",
         "body": "讓代理閱讀、解釋或修改你的程式碼。"
@@ -1760,7 +1765,8 @@
     "actions": {
       "accounts": "開啟帳號",
       "project": "新增專案",
-      "sync": "設定同步"
+      "sync": "設定同步",
+      "device": "設定此裝置"
     }
   },
   "pet": {

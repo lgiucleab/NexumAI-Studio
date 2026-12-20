@@ -1,17 +1,15 @@
 /**
- * "Set up this device": after a join or recovery the accounts are synced,
+ * "This device" (Settings → Accounts): after a join or recovery the accounts are synced,
  * but each CLI must be installed here and signed in by hand (rule 2: the
  * CLI does the sign-in, Nexum never moves credentials). One row per
  * account: Install (official command, consent, visible terminal), Show
  * steps (when no method works without admin), or Sign in.
  */
-import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
 import type { Channel } from '@tauri-apps/api/core'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Terminal } from '../../components/LazyTerminal'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog'
 import { accountsStatus, clientsInstall, type PtyMessage } from '../../lib/api'
 import { useSetup, type SetupRow } from '../../stores/setup'
 import { ConsentDialog } from '../market/ConsentDialog'
@@ -150,39 +148,33 @@ function Row({ row }: { row: SetupRow }) {
   )
 }
 
-/** The dialog; opened by the setup store. */
-export function SetupDevice() {
+/** Settings → Accounts → "This device": one row per account (spec 3.8: a section, never a modal). */
+export function DeviceSetup() {
   const { t } = useTranslation()
-  const open = useSetup((s) => s.open)
   const rows = useSetup((s) => s.rows)
-  const [off, setOff] = useState(false)
-  const close = () => useSetup.getState().close(off)
+  const focus = useSetup((s) => s.focus)
+  const ref = useRef<HTMLElement>(null)
+  useEffect(() => {
+    void useSetup.getState().load()
+  }, [])
+  useEffect(() => {
+    // "Set up" (notice, checklist, a sign-in with no CLI) lands here: bring it into view once.
+    if (focus) {
+      ref.current?.scrollIntoView({ block: 'start' })
+      useSetup.setState({ focus: false })
+    }
+  }, [focus])
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && close()}>
-      <DialogContent className="w-[640px]">
-        <DialogTitle>{t('setup.title')}</DialogTitle>
-        <DialogDescription>{t('setup.intro')}</DialogDescription>
-        <ul className="max-h-[60vh] overflow-y-auto">
-          {rows.map((r) => (
-            <Row key={r.account.id} row={r} />
-          ))}
-        </ul>
-        <div className="mt-4 flex items-center justify-between">
-          <label className="flex items-center gap-2 text-[13px]">
-            {/* The switch nests its own label, so it is named directly. */}
-            <Switch
-              size="sm"
-              checked={off}
-              onCheckedChange={setOff}
-              aria-label={t('setup.dontShowAgain')}
-            />
-            {t('setup.dontShowAgain')}
-          </label>
-          <Button type="button" variant="ghost" onClick={close}>
-            {t('setup.later')}
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <section ref={ref} aria-labelledby="device-setup" className="flex flex-col gap-1">
+      <h3 id="device-setup" className="text-[14px] font-medium">
+        {t('setup.section')}
+      </h3>
+      <p className="text-[13.5px] text-muted-foreground">{t('setup.intro')}</p>
+      <ul>
+        {rows.map((r) => (
+          <Row key={r.account.id} row={r} />
+        ))}
+      </ul>
+    </section>
   )
 }

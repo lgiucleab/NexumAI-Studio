@@ -236,7 +236,6 @@
       "cancel": "Cancelar"
     },
     "accounts": {
-      "setupBody": "Instala las CLI que faltan en este dispositivo e inicia sesión en cada cuenta.",
       "addBody": "Claude Code, Codex CLI, Gemini CLI u OpenCode.",
       "addButton": "Añadir"
     },
@@ -1028,7 +1027,7 @@
   },
   "setup": {
     "title": "Configura este dispositivo",
-    "intro": "Tus cuentas están sincronizadas. Inicia sesión en cada una aquí.",
+    "intro": "Tus cuentas están sincronizadas. Instala cada CLI e inicia sesión aquí.",
     "installed": "Instalado",
     "notInstalled": "No instalado",
     "needsNode": "Necesita Node.js",
@@ -1038,8 +1037,6 @@
     "showSteps": "Ver pasos",
     "hideSteps": "Ocultar pasos",
     "signIn": "Iniciar sesión",
-    "later": "Más tarde",
-    "dontShowAgain": "No volver a mostrar",
     "installFailed": "La instalación no terminó. Revisa la salida del terminal y vuelve a intentarlo o sigue los pasos.",
     "checkAgain": "Comprobar de nuevo",
     "copy": "Copiar",
@@ -1052,7 +1049,12 @@
       "path": "Después añade ~/.npm-global/bin a tu PATH en el perfil de tu shell y abre un terminal nuevo.",
       "reinstallNode": "Reinstala Node.js solo para tu usuario (no para todos), para que npm pueda instalar sin permisos de administrador."
     },
-    "done": "Listo"
+    "done": "Listo",
+    "section": "Este dispositivo",
+    "notice_one": "{{count}} cuenta necesita instalar su CLI o iniciar sesión aquí.",
+    "notice_other": "{{count}} cuentas necesitan instalar su CLI o iniciar sesión aquí.",
+    "setUp": "Configurar",
+    "dismiss": "Descartar"
   },
   "limits": {
     "title": "Límites",
@@ -1744,6 +1746,10 @@
         "title": "Activa la sincronización",
         "body": "Ten tus proyectos, chats y ajustes en todos tus ordenadores, con cifrado de extremo a extremo."
       },
+      "device": {
+        "title": "Configura este dispositivo",
+        "body": "Tus cuentas vienen de otro dispositivo. Instala aquí la CLI de cada una e inicia sesión en el terminal integrado."
+      },
       "chat": {
         "title": "Empieza un chat",
         "body": "Pide a un agente que lea, explique o cambie tu código."
@@ -1760,7 +1766,8 @@
     "actions": {
       "accounts": "Abrir cuentas",
       "project": "Añadir un proyecto",
-      "sync": "Configurar la sincronización"
+      "sync": "Configurar la sincronización",
+      "device": "Configurar este dispositivo"
     }
   },
   "pet": {

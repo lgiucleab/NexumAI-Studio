@@ -1,13 +1,14 @@
 /**
  * New-device setup: for every account, is its CLI installed here and is it
- * signed in? Drives the "Set up this device" dialog. It opens on its own
- * after a join or recovery (once the merge is done) and on start, unless the
- * user ticked "Don't show again"; Settings can always open it.
+ * signed in? Drives Settings → Accounts → "This device", the sidebar notice
+ * (spec 3.8: Orca's non-blocking notices, never a modal) and the getting-started step.
+ * Rows load after a join or recovery (once the merge is done) and on start.
  */
 import { create } from 'zustand'
 import * as api from '../lib/api'
 import type { Account, AccountStatus, ClientCheck, ClientKind } from '../lib/api'
 import { useApp } from './app'
+import { useSettings } from './settings'
 
 /** What a row offers next. */
 export type RowState = 'install' | 'steps' | 'installing' | 'signIn' | 'signedIn'
@@ -19,7 +20,7 @@ export type SetupRow = {
   state: RowState
 }
 
-/** Set when the user ticks "Don't show again". */
+/** Set when the user dismisses the sidebar notice. */
 const OFF_KEY = 'nexum.setupDevice.off'
 
 /** The row's next step from its CLI check and sign-in status. */
@@ -40,27 +41,35 @@ export function needsSetup(rows: SetupRow[]): boolean {
 
 /** The setup store's data and actions. */
 export type SetupStore = {
-  open: boolean
   rows: SetupRow[]
+  /** The sidebar notice was dismissed on this device. */
+  dismissed: boolean
+  /** Settings should scroll "This device" into view (set by `show`, cleared by the section). */
+  focus: boolean
   /** Checks each distinct CLI once, and asks sign-in status only where the CLI is installed. */
   load(): Promise<void>
-  /** Loads, then opens if something needs the user and "Don't show again" is off. */
-  autoOpen(): Promise<void>
-  /** Opens the dialog (from Settings), ignoring "Don't show again". */
+  /** Loads the rows after a join, a recovery or a start; the notice shows itself if needed. */
+  check(): Promise<void>
+  /** Opens Settings → Accounts at "This device". */
   show(): void
-  close(dontShowAgain: boolean): void
-  /** Marks a sign-in as done; closes the dialog when every row is signed in. */
+  /** Hides the sidebar notice for good on this device. */
+  dismiss(): void
+  /** Marks a sign-in as done. */
   markSignedIn(accountId: string): void
   /** Re-checks one CLI (after an install ends) and updates its rows. */
   recheck(client: ClientKind): Promise<void>
   /**
    * Before a sign-in: true if `client`'s CLI is installed here. If not, opens
-   * this dialog (where it can be installed) and returns false.
+   * "This device" (where it can be installed) and returns false.
    */
   readyToSignIn(client: ClientKind): Promise<boolean>
   /** Sets a CLI's rows to `installing` while its install terminal runs. */
   setInstalling(client: ClientKind): void
 }
+
+/** Whether the sidebar notice shows: something needs the user and it wasn't dismissed. */
+export const showNotice = (s: Pick<SetupStore, 'rows' | 'dismissed'>): boolean =>
+  !s.dismissed && needsSetup(s.rows)
 
 /** Status for an account whose CLI is installed; failures count as unknown. */
 const statusOf = (check: ClientCheck, id: string) =>
@@ -78,8 +87,9 @@ async function rowsFor(accounts: Account[], checks: Map<ClientKind, ClientCheck>
 }
 
 export const useSetup = create<SetupStore>()((set, get) => ({
-  open: false,
   rows: [],
+  dismissed: localStorage.getItem(OFF_KEY) === '1',
+  focus: false,
 
   async load() {
     const accounts = useApp.getState().accounts
@@ -90,33 +100,26 @@ export const useSetup = create<SetupStore>()((set, get) => ({
     set({ rows: await rowsFor(accounts, checks) })
   },
 
-  async autoOpen() {
-    if (localStorage.getItem(OFF_KEY) === '1') {
-      return
-    }
-    await get().load()
-    if (needsSetup(get().rows)) {
-      set({ open: true })
-    }
+  check() {
+    return get().load()
   },
 
   show() {
-    set({ open: true })
+    useSettings.getState().show('accounts')
+    set({ focus: true })
     void get().load()
   },
 
-  close(dontShowAgain) {
-    if (dontShowAgain) {
-      localStorage.setItem(OFF_KEY, '1')
-    }
-    set({ open: false })
+  dismiss() {
+    localStorage.setItem(OFF_KEY, '1')
+    set({ dismissed: true })
   },
 
   markSignedIn(accountId) {
     const rows = get().rows.map((r) =>
       r.account.id === accountId ? { ...r, state: 'signedIn' as const } : r
     )
-    set({ rows, open: get().open && !rows.every((r) => r.state === 'signedIn') })
+    set({ rows })
   },
 
   async recheck(client) {

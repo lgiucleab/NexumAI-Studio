@@ -25,7 +25,8 @@ vi.mock('../lib/api', () => {
 })
 vi.mock('@tauri-apps/api/event', () => ({ listen: async () => () => {} }))
 
-const { rowState, needsSetup, useSetup } = await import('./setup')
+const { rowState, needsSetup, showNotice, useSetup } = await import('./setup')
+const { useSettings } = await import('./settings')
 const { useSync } = await import('./sync')
 const { useApp } = await import('./app')
 
@@ -56,7 +57,8 @@ beforeEach(() => {
   checks = {}
   statuses = {}
   localStorage.clear()
-  useSetup.setState({ open: false, rows: [] })
+  useSetup.setState({ rows: [], dismissed: false, focus: false })
+  useSettings.setState({ open: false })
   useSync.setState({ mergeDue: false, setupDue: false })
 })
 
@@ -93,50 +95,51 @@ test('unknown status alone does not trigger', async () => {
   expect(needsSetup(useSetup.getState().rows)).toBe(false)
 })
 
-test("don't show again skips auto open, but show still opens", async () => {
+test('dismiss hides the notice for good on this device; Set up still opens Settings there', async () => {
   useApp.setState({ accounts: [acct('a', 'codex')] })
   checks = { codex: missing }
-  useSetup.getState().close(true)
+  await useSetup.getState().check()
+  expect(showNotice(useSetup.getState())).toBe(true)
+  useSetup.getState().dismiss()
   expect(localStorage.getItem(OFF)).toBe('1')
-  await useSetup.getState().autoOpen()
-  expect(useSetup.getState().open).toBe(false)
+  expect(showNotice(useSetup.getState())).toBe(false)
   useSetup.getState().show()
-  expect(useSetup.getState().open).toBe(true)
+  expect(useSettings.getState()).toMatchObject({ open: true, section: 'accounts' })
+  expect(useSetup.getState().focus).toBe(true)
 })
 
-test('opens after the merge, not before', async () => {
+test('the notice appears after the merge, not before, and nothing opens on its own', async () => {
   useApp.setState({ accounts: [acct('a', 'codex')] })
   checks = { codex: missing }
   useSync.setState({ mergeDue: true, setupDue: true })
   await useSync.getState().synced()
   expect(calls.syncMergeCandidates).toHaveLength(1)
-  expect(useSetup.getState().open).toBe(false)
+  expect(showNotice(useSetup.getState())).toBe(false)
   await useSync.getState().synced()
-  expect(useSetup.getState().open).toBe(true)
+  expect(showNotice(useSetup.getState())).toBe(true)
   expect(useSync.getState().setupDue).toBe(false)
+  expect(useSettings.getState().open).toBe(false)
 })
 
-test('closes when every account is signed in', async () => {
+test('the notice goes once every account is signed in', async () => {
   useApp.setState({ accounts: [acct('a', 'claude'), acct('g', 'gemini')] })
   checks = { claude: installed, gemini: installed }
   statuses = { a: { signedIn: false, method: null }, g: null }
-  await useSetup.getState().load()
-  useSetup.getState().show()
+  await useSetup.getState().check()
+  expect(showNotice(useSetup.getState())).toBe(true)
   useSetup.getState().markSignedIn('a')
-  expect(useSetup.getState().open).toBe(true)
-  useSetup.getState().markSignedIn('g')
-  expect(useSetup.getState().open).toBe(false)
+  expect(showNotice(useSetup.getState())).toBe(false)
 })
 
-test('signing in with a missing CLI opens setup instead', async () => {
+test('signing in with a missing CLI opens Settings at This device instead', async () => {
   useApp.setState({ accounts: [acct('a', 'codex')] })
   checks = { codex: missing }
   expect(await useSetup.getState().readyToSignIn('codex')).toBe(false)
-  expect(useSetup.getState().open).toBe(true)
+  expect(useSettings.getState()).toMatchObject({ open: true, section: 'accounts' })
 })
 
 test('signing in with an installed CLI goes ahead', async () => {
   checks = { claude: installed }
   expect(await useSetup.getState().readyToSignIn('claude')).toBe(true)
-  expect(useSetup.getState().open).toBe(false)
+  expect(useSettings.getState().open).toBe(false)
 })

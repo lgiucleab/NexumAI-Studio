@@ -236,7 +236,6 @@
       "cancel": "취소"
     },
     "accounts": {
-      "setupBody": "이 기기에 없는 CLI를 설치하고 각 계정에 로그인하세요.",
       "addBody": "Claude Code, Codex CLI, Gemini CLI 또는 OpenCode.",
       "addButton": "추가"
     },
@@ -1028,7 +1027,7 @@
   },
   "setup": {
     "title": "이 기기 설정",
-    "intro": "계정이 동기화되었습니다. 여기서 각 계정에 로그인하세요.",
+    "intro": "계정이 동기화되었습니다. 여기서 각 CLI를 설치하고 로그인하세요.",
     "installed": "설치됨",
     "notInstalled": "설치되지 않음",
     "needsNode": "Node.js 필요",
@@ -1038,8 +1037,6 @@
     "showSteps": "단계 보기",
     "hideSteps": "단계 숨기기",
     "signIn": "로그인",
-    "later": "나중에",
-    "dontShowAgain": "다시 표시 안 함",
     "installFailed": "설치가 완료되지 않았습니다. 터미널 출력을 확인한 뒤 다시 시도하거나 안내 단계를 따르세요.",
     "checkAgain": "다시 확인",
     "copy": "복사",
@@ -1052,7 +1049,11 @@
       "path": "그런 다음 셸 프로필의 PATH에 ~/.npm-global/bin을 추가하고 새 터미널을 여세요.",
       "reinstallNode": "npm이 관리자 권한 없이 설치할 수 있도록 Node.js를 모든 사용자용이 아닌 현재 사용자 전용으로 다시 설치하세요."
     },
-    "done": "완료"
+    "done": "완료",
+    "section": "이 기기",
+    "notice_other": "계정 {{count}}개에 이 기기에서 CLI 설치 또는 로그인이 필요합니다.",
+    "setUp": "설정",
+    "dismiss": "닫기"
   },
   "limits": {
     "title": "한도",
@@ -1744,6 +1745,10 @@
         "title": "동기화 켜기",
         "body": "프로젝트, 채팅, 설정을 모든 컴퓨터에 종단 간 암호화로 유지하세요."
       },
+      "device": {
+        "title": "이 기기 설정",
+        "body": "계정이 다른 기기에서 왔습니다. 여기서 각 계정의 CLI를 설치하고 내장 터미널에서 로그인하세요."
+      },
       "chat": {
         "title": "채팅 시작",
         "body": "에이전트에게 코드를 읽고, 설명하고, 바꿔 달라고 요청하세요."
@@ -1760,7 +1765,8 @@
     "actions": {
       "accounts": "계정 열기",
       "project": "프로젝트 추가",
-      "sync": "동기화 설정"
+      "sync": "동기화 설정",
+      "device": "이 기기 설정"
     }
   },
   "pet": {

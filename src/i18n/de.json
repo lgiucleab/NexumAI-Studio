@@ -236,7 +236,6 @@
       "cancel": "Abbrechen"
     },
     "accounts": {
-      "setupBody": "Installiere die CLIs, die auf diesem Gerät fehlen, und melde jedes Konto an.",
       "addBody": "Claude Code, Codex CLI, Gemini CLI oder OpenCode.",
       "addButton": "Hinzufügen"
     },
@@ -1028,7 +1027,7 @@
   },
   "setup": {
     "title": "Dieses Gerät einrichten",
-    "intro": "Deine Konten sind synchronisiert. Melde dich hier bei jedem an.",
+    "intro": "Deine Konten sind synchronisiert. Installiere hier jede CLI und melde dich an.",
     "installed": "Installiert",
     "notInstalled": "Nicht installiert",
     "needsNode": "Braucht Node.js",
@@ -1038,8 +1037,6 @@
     "showSteps": "Schritte anzeigen",
     "hideSteps": "Schritte ausblenden",
     "signIn": "Anmelden",
-    "later": "Später",
-    "dontShowAgain": "Nicht mehr anzeigen",
     "installFailed": "Die Installation wurde nicht abgeschlossen. Prüfe die Terminalausgabe und versuche es erneut oder folge den Schritten.",
     "checkAgain": "Erneut prüfen",
     "copy": "Kopieren",
@@ -1052,7 +1049,12 @@
       "path": "Füge dann ~/.npm-global/bin in deinem Shell-Profil zu deinem PATH hinzu und öffne ein neues Terminal.",
       "reinstallNode": "Installiere Node.js nur für deinen Benutzer neu (nicht für alle Benutzer), damit npm ohne Admin-Rechte installieren kann."
     },
-    "done": "Fertig"
+    "done": "Fertig",
+    "section": "Dieses Gerät",
+    "notice_one": "{{count}} Konto braucht hier seine CLI oder eine Anmeldung.",
+    "notice_other": "{{count}} Konten brauchen hier ihre CLI oder eine Anmeldung.",
+    "setUp": "Einrichten",
+    "dismiss": "Ausblenden"
   },
   "limits": {
     "title": "Limits",
@@ -1744,6 +1746,10 @@
         "title": "Schalte die Synchronisierung ein",
         "body": "Halte Projekte, Chats und Einstellungen auf all deinen Computern aktuell, Ende-zu-Ende-verschlüsselt."
       },
+      "device": {
+        "title": "Dieses Gerät einrichten",
+        "body": "Deine Konten stammen von einem anderen Gerät. Installiere hier die CLI jedes Kontos und melde dich im integrierten Terminal an."
+      },
       "chat": {
         "title": "Starte einen Chat",
         "body": "Bitte einen Agenten, deinen Code zu lesen, zu erklären oder zu ändern."
@@ -1760,7 +1766,8 @@
     "actions": {
       "accounts": "Konten öffnen",
       "project": "Projekt hinzufügen",
-      "sync": "Synchronisierung einrichten"
+      "sync": "Synchronisierung einrichten",
+      "device": "Dieses Gerät einrichten"
     }
   },
   "pet": {

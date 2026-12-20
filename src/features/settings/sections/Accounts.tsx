@@ -5,6 +5,7 @@
  * account's config with the others. This is where the old rail's account
  * rings and their menus live now.
  */
+import { DeviceSetup } from '../../accounts/SetupDevice'
 import { Button } from '@/components/ui/button'
 import { EllipsisIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -171,19 +172,7 @@ export function AccountsSection() {
       )}
       {signIn && <SignInDialog account={signIn} onClose={() => setSignIn(null)} />}
       {providers && <ProvidersDialog account={providers} onClose={() => setProviders(null)} />}
-      <div className="flex items-center gap-3">
-        <p className="flex-1 text-[13.5px] text-muted-foreground">
-          {t('settings.accounts.setupBody')}
-        </p>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={() => useSetup.getState().show()}
-        >
-          {t('setup.openFromSettings')}
-        </Button>
-      </div>
+      <DeviceSetup />
       <div className="flex flex-col gap-3">
         <h3 className="text-[14px] font-medium">{t('shared.title')}</h3>
         <p className="text-[13px] text-muted-foreground">{t('shared.body')}</p>

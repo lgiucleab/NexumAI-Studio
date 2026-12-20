@@ -236,7 +236,6 @@
       "cancel": "Cancelar"
     },
     "accounts": {
-      "setupBody": "Instale as CLIs que faltam neste dispositivo e entre em cada conta.",
       "addBody": "Claude Code, Codex CLI, Gemini CLI ou OpenCode.",
       "addButton": "Adicionar"
     },
@@ -1028,7 +1027,7 @@
   },
   "setup": {
     "title": "Configurar este dispositivo",
-    "intro": "Suas contas estão sincronizadas. Entre em cada uma aqui.",
+    "intro": "Suas contas estão sincronizadas. Instale cada CLI e entre aqui.",
     "installed": "Instalado",
     "notInstalled": "Não instalado",
     "needsNode": "Requer Node.js",
@@ -1038,8 +1037,6 @@
     "showSteps": "Mostrar passos",
     "hideSteps": "Ocultar passos",
     "signIn": "Entrar",
-    "later": "Depois",
-    "dontShowAgain": "Não mostrar de novo",
     "installFailed": "A instalação não foi concluída. Verifique a saída do terminal e tente de novo ou siga os passos.",
     "checkAgain": "Verificar de novo",
     "copy": "Copiar",
@@ -1052,7 +1049,12 @@
       "path": "Depois adicione ~/.npm-global/bin ao seu PATH no perfil do shell e abra um novo terminal.",
       "reinstallNode": "Reinstale o Node.js apenas para o seu usuário (não para todos), para que o npm instale sem direitos de administrador."
     },
-    "done": "Concluído"
+    "done": "Concluído",
+    "section": "Este dispositivo",
+    "notice_one": "{{count}} conta precisa instalar a CLI ou entrar aqui.",
+    "notice_other": "{{count}} contas precisam instalar a CLI ou entrar aqui.",
+    "setUp": "Configurar",
+    "dismiss": "Dispensar"
   },
   "limits": {
     "title": "Limites",
@@ -1744,6 +1746,10 @@
         "title": "Ative a sincronização",
         "body": "Mantenha projetos, conversas e configurações em todos os seus computadores, com criptografia de ponta a ponta."
       },
+      "device": {
+        "title": "Configurar este dispositivo",
+        "body": "Suas contas vieram de outro dispositivo. Instale aqui a CLI de cada uma e entre no terminal integrado."
+      },
       "chat": {
         "title": "Comece uma conversa",
         "body": "Peça a um agente para ler, explicar ou alterar seu código."
@@ -1760,7 +1766,8 @@
     "actions": {
       "accounts": "Abrir contas",
       "project": "Adicionar um projeto",
-      "sync": "Configurar sincronização"
+      "sync": "Configurar sincronização",
+      "device": "Configurar este dispositivo"
     }
   },
   "pet": {

@@ -13,6 +13,9 @@ const { AboutSection } = await import('../settings/sections/About')
 const { account } = await import('../panes/testing')
 const { default: en } = await import('../../i18n/en.json')
 const { useSettings } = await import('../../stores/settings')
+const { useSetup } = await import('../../stores/setup')
+// Settings › Accounts loads "This device" on mount; the CLI checks aren't part of these tests.
+useSetup.setState({ load: async () => {} })
 const { LANGUAGES, NATIVE_NAMES } = await import('../../i18n')
 
 beforeEach(() => useApp.setState({ ...initialState, accounts: [account] }))

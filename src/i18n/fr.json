@@ -236,7 +236,6 @@
       "cancel": "Annuler"
     },
     "accounts": {
-      "setupBody": "Installez les CLI manquants sur cet appareil et connectez chaque compte.",
       "addBody": "Claude Code, Codex CLI, Gemini CLI ou OpenCode.",
       "addButton": "Ajouter"
     },
@@ -1028,7 +1027,7 @@
   },
   "setup": {
     "title": "Configurer cet appareil",
-    "intro": "Vos comptes sont synchronisés. Connectez-vous à chacun ici.",
+    "intro": "Vos comptes sont synchronisés. Installez chaque CLI et connectez-vous ici.",
     "installed": "Installé",
     "notInstalled": "Non installé",
     "needsNode": "Nécessite Node.js",
@@ -1038,8 +1037,6 @@
     "showSteps": "Afficher les étapes",
     "hideSteps": "Masquer les étapes",
     "signIn": "Se connecter",
-    "later": "Plus tard",
-    "dontShowAgain": "Ne plus afficher",
     "installFailed": "L'installation n'a pas abouti. Consultez la sortie du terminal, puis réessayez ou suivez les étapes.",
     "checkAgain": "Vérifier à nouveau",
     "copy": "Copier",
@@ -1052,7 +1049,12 @@
       "path": "Ajoutez ensuite ~/.npm-global/bin à votre PATH dans le profil de votre shell et ouvrez un nouveau terminal.",
       "reinstallNode": "Réinstallez Node.js pour votre utilisateur uniquement (pas pour tous les utilisateurs), afin que npm puisse installer sans droits d'administrateur."
     },
-    "done": "Terminé"
+    "done": "Terminé",
+    "section": "Cet appareil",
+    "notice_one": "{{count}} compte doit installer sa CLI ou se connecter ici.",
+    "notice_other": "{{count}} comptes doivent installer leur CLI ou se connecter ici.",
+    "setUp": "Configurer",
+    "dismiss": "Ignorer"
   },
   "limits": {
     "title": "Limites",
@@ -1744,6 +1746,10 @@
         "title": "Activez la synchronisation",
         "body": "Retrouvez vos projets, discussions et réglages sur tous vos ordinateurs, chiffrés de bout en bout."
       },
+      "device": {
+        "title": "Configurer cet appareil",
+        "body": "Vos comptes viennent d’un autre appareil. Installez ici la CLI de chacun et connectez-vous dans le terminal intégré."
+      },
       "chat": {
         "title": "Lancez une discussion",
         "body": "Demandez à un agent de lire, d’expliquer ou de modifier votre code."
@@ -1760,7 +1766,8 @@
     "actions": {
       "accounts": "Ouvrir les comptes",
       "project": "Ajouter un projet",
-      "sync": "Configurer la synchronisation"
+      "sync": "Configurer la synchronisation",
+      "device": "Configurer cet appareil"
     }
   },
   "pet": {

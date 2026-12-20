@@ -441,7 +441,7 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
         await get().loadMerge()
       } else if (get().setupDue) {
         set({ setupDue: false })
-        await useSetup.getState().autoOpen()
+        await useSetup.getState().check()
       }
     },
 
@@ -490,7 +490,7 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
       // On start, a signed-in device checks its CLIs once.
       void get()
         .refresh()
-        .then(() => (ready() ? useSetup.getState().autoOpen() : undefined))
+        .then(() => (ready() ? useSetup.getState().check() : undefined))
       return () => {
         clearInterval(timer)
         for (const u of unlisten) {

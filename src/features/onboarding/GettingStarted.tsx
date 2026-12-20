@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../com
 import { cn } from '../../lib/cn'
 import { useApp } from '../../stores/app'
 import { useSettings } from '../../stores/settings'
+import { useSetup } from '../../stores/setup'
 import {
   hideChecklistRow,
   useChecklist,
@@ -71,6 +72,8 @@ function useStepAction(id: StepId): { label: string; run: () => void } | null {
       }
     case 'sync':
       return { label: t('onboarding.actions.sync'), run: settings('sync') }
+    case 'device':
+      return { label: t('onboarding.actions.device'), run: () => useSetup.getState().show() }
     default:
       return null
   }

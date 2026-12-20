@@ -8,6 +8,7 @@
  * first nine: sessions first, then terminals and commands), and the profile
  * button. Every chat row has the chat right-click menu.
  */
+import { SetupNotice } from '../accounts/SetupNotice'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
@@ -406,6 +407,7 @@ export function Sidebar() {
             <Kbd>{searchShortcut}</Kbd>
           </label>
         </div>
+        <SetupNotice />
         <div className="flex items-center px-3.5 pt-2 text-[12px] text-faint">
           <span className="flex-1">{t('sidebar.projects')}</span>
           <ActivityBell />

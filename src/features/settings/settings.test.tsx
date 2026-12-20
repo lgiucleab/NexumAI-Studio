@@ -205,14 +205,14 @@ test('theme section offers system dark light', () => {
   localStorage.removeItem('nexum.theme')
 })
 
-test('accounts section has shared config and open setup', () => {
-  const show = vi.fn()
-  useSetup.setState({ show })
+test('accounts section has shared config and This device inline', () => {
+  const load = vi.fn(async () => {})
+  useSetup.setState({ load, rows: [] })
   page('accounts')
   expect(screen.getByText(en.shared.title)).toBeInTheDocument()
   expect(screen.getByText(en.shared.from)).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: en.setup.openFromSettings }))
-  expect(show).toHaveBeenCalled()
+  expect(screen.getByRole('heading', { name: en.setup.section })).toBeInTheDocument()
+  expect(load).toHaveBeenCalled()
 })
 
 test('updates section checks for updates', () => {
