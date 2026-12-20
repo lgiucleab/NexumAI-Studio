@@ -12,6 +12,9 @@ import { none, parsed, rawBytes } from './ipc'
 import type {
   Account,
   AccountStatus,
+  AwakeMode,
+  AwakeStatus,
+  PortScan,
   AccountUsage,
   AgentEvent,
   BrowserEngine,
@@ -65,6 +68,10 @@ import type {
 
 export type {
   Account,
+  AwakeMode,
+  AwakeStatus,
+  Port,
+  PortScan,
   AccountStatus,
   AccountUsage,
   AgentEvent,
@@ -292,6 +299,11 @@ export const projectsAdd = (path: string) =>
   call<Project>('projects_add', s.projectSchema, { path })
 /** Shows `count` on the dock or taskbar icon; `null` clears it (Windows shows none). */
 export const appSetBadge = (count: number | null) => call<void>('app_set_badge', none, { count })
+/** Keeps the computer awake by `mode` (and the screen when `screen`); returns what is held now. */
+export const keepAwakeSet = (mode: AwakeMode, screen: boolean) =>
+  call<AwakeStatus>('keep_awake_set', s.awakeStatusSchema, { mode, screen })
+/** Every listening TCP port on this computer, each with its project when it has one. */
+export const portsScan = () => call<PortScan>('ports_scan', s.portScanSchema)
 /** Zooms the interface to Orca's zoom `level` (-3 to 5, 0 is 100%); returns the level used. */
 export const uiSetZoom = (level: number) => call<number>('ui_set_zoom', z.number(), { level })
 

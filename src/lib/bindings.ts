@@ -145,6 +145,16 @@ export type AuthStatus = {
 	enabled: boolean,
 };
 
+/**  When the computer is kept awake. Off by default (as Orca). */
+export type AwakeMode = "on" | "agent" | "off";
+
+/**  The mode, whether the screen stays on too, and whether a request is held now. */
+export type AwakeStatus = {
+	mode: AwakeMode,
+	screen: boolean,
+	active: boolean,
+};
+
 /**
  *  The plaintext of one record, sealed with the epoch key under the AAD
  *  `"nexum/v1/record" || id || epoch`. The kind lives here, inside the
@@ -624,6 +634,29 @@ export type PonytailBand = {
  *  downloads (OpenCode) or installs (Claude Code marketplaces).
  */
 export type Popularity = { kind: "stars"; value: number } | { kind: "weeklyDownloads"; value: number } | { kind: "installs"; value: number };
+
+/**  The project a port belongs to. */
+export type PortOwner = {
+	projectId: string,
+	label: string,
+};
+
+/**  A scan's ports, or why it could not run (`timeout` or `failed`). */
+export type PortScan = {
+	ports: Port[],
+	unavailable: string | null,
+};
+
+/**  A listening port; `owner` None = external. */
+export type Port = {
+	id: string,
+	port: number,
+	pid: number | null,
+	process: string | null,
+	/**  Where to open it: `http(s)://host:port`. */
+	url: string,
+	owner: PortOwner | null,
+};
 
 /**  What the profile shows. */
 export type Profile = {

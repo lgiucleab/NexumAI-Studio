@@ -358,14 +358,33 @@ fn nest_allowed(db: &Db, s: &Session, parent: Uuid) -> Result<(), StorageError> 
     Err(bad)
 }
 
-/// Whether a chat marked "keep awake" is running right now.
-pub fn any_awake_running(db: &Db) -> Result<bool, StorageError> {
+/// Whether any chat is running, and whether a chat marked "keep awake" is.
+pub fn running_awake(db: &Db) -> Result<(bool, bool), StorageError> {
     db.with(|c| {
         c.query_row(
-            "SELECT EXISTS (SELECT 1 FROM sessions WHERE keep_awake = 1 AND status = 'running')",
+            "SELECT EXISTS (SELECT 1 FROM sessions WHERE status = 'running'), \
+                    EXISTS (SELECT 1 FROM sessions WHERE keep_awake = 1 AND status = 'running')",
             [],
-            |r| r.get(0),
+            |r| Ok((r.get(0)?, r.get(1)?)),
         )
+    })
+}
+
+/// Each live worktree once: its project, folder and branch (for the port scan).
+pub fn worktree_roots(db: &Db) -> Result<Vec<(Uuid, PathBuf, Option<String>)>, StorageError> {
+    db.with(|c| {
+        let mut stmt = c.prepare(
+            "SELECT project_id, worktree_path, MAX(branch) FROM sessions \
+             WHERE worktree_path IS NOT NULL AND archived_at IS NULL GROUP BY project_id, worktree_path",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok((
+                uuid_from(&r.get::<_, String>(0)?)?,
+                PathBuf::from(r.get::<_, String>(1)?),
+                r.get(2)?,
+            ))
+        })?;
+        rows.collect()
     })
 }
 

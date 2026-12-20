@@ -51,6 +51,14 @@ export const authStatusSchema = z.object({
     enabled: z.boolean()
 });
 
+export const awakeModeSchema = z.union([z.literal("on"), z.literal("agent"), z.literal("off")]);
+
+export const awakeStatusSchema = z.object({
+    mode: awakeModeSchema,
+    screen: z.boolean(),
+    active: z.boolean()
+});
+
 export const recordKindSchema = z.union([z.literal("account"), z.literal("project"), z.literal("session"), z.literal("message"), z.literal("command"), z.literal("layout"), z.literal("queue_item"), z.literal("section"), z.literal("plugin"), z.literal("device_name"), z.literal("trust_list"), z.literal("epoch_keys"), z.literal("unknown")]);
 
 export const browserEngineSchema = z.union([z.literal("system"), z.literal("chromium")]);
@@ -345,6 +353,20 @@ export const ponytailBandSchema = z.object({
     created: z.number(),
     callersOpen: z.number(),
     tests: z.string()
+});
+
+export const portOwnerSchema = z.object({
+    projectId: z.string(),
+    label: z.string()
+});
+
+export const portSchema = z.object({
+    id: z.string(),
+    port: z.number(),
+    pid: z.number().nullable(),
+    process: z.string().nullable(),
+    url: z.string(),
+    owner: portOwnerSchema.nullable()
 });
 
 export const profileSchema = z.object({
@@ -1053,6 +1075,11 @@ export const marketDetailsSchema = z.object({
 export const parkedSchema = z.object({
     remote: remoteRecordSchema,
     body: bodySchema
+});
+
+export const portScanSchema = z.object({
+    ports: z.array(portSchema),
+    unavailable: z.string().nullable()
 });
 
 export const runResultSchema = z.object({

@@ -20,6 +20,7 @@ pub mod layouts;
 pub mod market;
 pub mod market_commands;
 pub mod ponytail;
+pub mod ports;
 pub mod process;
 pub mod profile;
 pub mod projects;
@@ -86,6 +87,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::app_status,
             app_window::app_set_badge,
+            keep_awake::keep_awake_set,
+            ports::scan::ports_scan,
             app_window::ui_set_zoom,
             telemetry::commands::telemetry_status,
             telemetry::commands::telemetry_set,
