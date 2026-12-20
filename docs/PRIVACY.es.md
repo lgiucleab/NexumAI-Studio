@@ -8,7 +8,7 @@ Esta política cubre el servicio de inicio de sesión y sincronización que usa 
 
 ## Quién gestiona el servicio
 
-El proyecto NexumAI Studio. Para contactarnos, abre una incidencia en el repositorio: [https://github.com/lgiucleab/Nexum](https://github.com/lgiucleab/Nexum)
+El proyecto NexumAI Studio. Para contactarnos, abre una incidencia en el repositorio: [https://github.com/lgiucleab/NexumAI-Studio](https://github.com/lgiucleab/NexumAI-Studio)
 
 ## Qué guarda el servidor
 

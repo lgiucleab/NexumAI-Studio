@@ -46,7 +46,7 @@ import { UserAvatar } from '../settings/sections/Profile'
 const SETTINGS_KEYS = `${modLabel},`
 
 /** Nexum's repository: the docs (README), the issue tracker and the releases. */
-const REPO = 'https://github.com/lgiucleab/Nexum'
+const REPO = 'https://github.com/lgiucleab/NexumAI-Studio'
 
 /** The floating list's look, for the menu and its submenus. */
 const LIST =

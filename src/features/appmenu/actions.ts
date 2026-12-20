@@ -17,7 +17,7 @@ import { useUpdates } from '../updates/store'
 /** The window event that toggles the Jump palette (it owns its open state). */
 export const JUMP_EVENT = 'nexum:jump'
 /** Where problems are reported (the profile menu's Report a problem). */
-const ISSUES = 'https://github.com/lgiucleab/Nexum/issues/new'
+const ISSUES = 'https://github.com/lgiucleab/NexumAI-Studio/issues/new'
 
 /** Runs one of Nexum's items by id; unknown ids do nothing. */
 export function runMenuAction(id: string): void {

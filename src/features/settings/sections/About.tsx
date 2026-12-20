@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { openLink } from '../../../lib/api'
 
 /** Nexum's repository: the docs (README), the issue tracker and the releases. */
-const REPO = 'https://github.com/lgiucleab/Nexum'
+const REPO = 'https://github.com/lgiucleab/NexumAI-Studio'
 
 /** The help links, as [label key, URL]. */
 const LINKS = [

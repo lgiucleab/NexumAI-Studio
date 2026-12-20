@@ -11,7 +11,7 @@ import { create } from 'zustand'
 import { useApp } from '../../stores/app'
 
 /** Where people download an installer by hand when an update can't install. */
-export const RELEASES_URL = 'https://github.com/lgiucleab/Nexum/releases/latest'
+export const RELEASES_URL = 'https://github.com/lgiucleab/NexumAI-Studio/releases/latest'
 
 /** Where an update stands. `failed`: the install broke, offer the download page. */
 export type Phase = 'idle' | 'found' | 'downloading' | 'upToDate' | 'failed'

@@ -73,7 +73,9 @@ test('a failed install shows the error and a download link', async () => {
   expect(relaunch).not.toHaveBeenCalled()
   expect(errorToasts()).toEqual(['update.failed'])
   fireEvent.click(screen.getByRole('button', { name: 'Download' }))
-  expect(openLink).toHaveBeenCalledWith('https://github.com/lgiucleab/Nexum/releases/latest')
+  expect(openLink).toHaveBeenCalledWith(
+    'https://github.com/lgiucleab/NexumAI-Studio/releases/latest'
+  )
 })
 
 test('a failed startup check stays silent', async () => {

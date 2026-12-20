@@ -8,7 +8,7 @@ This policy covers the sign-in and sync service that the NexumAI Studio desktop 
 
 ## Who runs the service
 
-The NexumAI runs it. To contact us, open an issue in the repository: [https://github.com/lgiucleab/Nexum](https://github.com/lgiucleab/Nexum)
+The NexumAI runs it. To contact us, open an issue in the repository: [https://github.com/lgiucleab/NexumAI-Studio](https://github.com/lgiucleab/NexumAI-Studio)
 
 ## What the server stores
 
