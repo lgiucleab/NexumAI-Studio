@@ -1636,7 +1636,13 @@
     "installed": "{{name}} instalado",
     "removed": "{{name}} eliminado",
     "syncOn": "La sincronización está activada",
-    "ipcInvalid": "Llegó algo inesperado de {{command}}"
+    "ipcInvalid": "Llegó algo inesperado de {{command}}",
+    "projectAdded": "Proyecto añadido",
+    "updated": "{{name}} actualizado",
+    "signedIn": "Sesión iniciada en {{client}}",
+    "prOpened": "Pull request #{{n}} abierta",
+    "prOpenedNoNumber": "Pull request abierta",
+    "view": "Ver"
   },
   "dnd": {
     "instructions": "Para tomar un elemento, pulsa Espacio. Mientras lo arrastras, usa las flechas para moverlo, Espacio para soltarlo o Escape para cancelar.",

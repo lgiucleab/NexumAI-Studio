@@ -1,5 +1,5 @@
 /** Tests for the app store, with the backend API mocked. */
-import { errorToasts } from '../test/toasts'
+import { errorToasts, successToasts } from '../test/toasts'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import i18n from '../i18n'
@@ -370,6 +370,14 @@ test('history is loaded once per session', async () => {
   expect(useApp.getState().events.s1).toEqual([
     { event: { type: 'user_message', text: 'old', attachments: [] }, at: 5 }
   ])
+})
+
+test('adding a project says so (Orca: "Project added")', async () => {
+  await useApp.getState().load()
+  impl.projectsPickFolder = () => '/q'
+  impl.projectsAdd = () => ({ ...project, id: 'p2', path: '/q' })
+  await useApp.getState().addProject()
+  expect(successToasts()).toContain(i18n.t('toast.projectAdded'))
 })
 
 test('addProject does nothing when the picker is cancelled', async () => {

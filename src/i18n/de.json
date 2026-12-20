@@ -1636,7 +1636,13 @@
     "installed": "{{name}} installiert",
     "removed": "{{name}} entfernt",
     "syncOn": "Sync ist an",
-    "ipcInvalid": "Unerwartete Antwort von {{command}}"
+    "ipcInvalid": "Unerwartete Antwort von {{command}}",
+    "projectAdded": "Projekt hinzugefügt",
+    "updated": "{{name}} aktualisiert",
+    "signedIn": "Bei {{client}} angemeldet",
+    "prOpened": "Pull Request #{{n}} geöffnet",
+    "prOpenedNoNumber": "Pull Request geöffnet",
+    "view": "Ansehen"
   },
   "dnd": {
     "instructions": "Drücke die Leertaste, um ein Element aufzunehmen. Beim Ziehen verschiebst du es mit den Pfeiltasten, legst es mit der Leertaste ab oder brichst mit Escape ab.",

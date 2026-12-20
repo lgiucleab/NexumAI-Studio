@@ -134,3 +134,11 @@ test('an install that worked in every account says so; a partial one leaves it t
   await useMarket.getState().run({ kind: 'uninstall', id: 'lint@market' })
   expect(successToasts()).toEqual([en.toast.installed.replace('{{name}}', 'lint')])
 })
+
+test('an update that worked in every account says so (Orca: "{name} updated")', async () => {
+  impl.marketRun = () => [{ accountId: 'c1', ok: true, message: 'done', shownCommand: null }]
+  impl.marketItems = () => page(1)
+  useMarket.getState().setClient('claude')
+  await useMarket.getState().run({ kind: 'update', id: 'lint@market', accept: null })
+  expect(successToasts()).toContain('lint updated')
+})

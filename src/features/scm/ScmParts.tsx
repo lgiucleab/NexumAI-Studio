@@ -4,6 +4,7 @@
  * failed commit or push leaves (title, Hook/Lint pill, first lines, Details).
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
+import { toastPrOpened } from './prToast'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
@@ -106,10 +107,12 @@ export function PrComposer({
   const field =
     'w-full rounded-md border border-input bg-transparent px-2 py-1 text-[13px] text-foreground outline-none placeholder:text-faint focus:border-attention'
   const submit = async () => {
-    const ok = await scm.run('createPr', () =>
-      api.scmPrCreate(target, { title, body, base, draft })
-    )
+    let url = ''
+    const ok = await scm.run('createPr', async () => {
+      url = await api.scmPrCreate(target, { title, body, base, draft })
+    })
     if (ok) {
+      toastPrOpened(url)
       scm.setComposer(false)
       await scm.loadPr()
     }

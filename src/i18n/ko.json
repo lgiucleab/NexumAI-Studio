@@ -1635,7 +1635,13 @@
     "installed": "{{name}} 설치됨",
     "removed": "{{name}} 제거됨",
     "syncOn": "동기화 켜짐",
-    "ipcInvalid": "{{command}}에서 예상치 못한 응답을 받았습니다"
+    "ipcInvalid": "{{command}}에서 예상치 못한 응답을 받았습니다",
+    "projectAdded": "프로젝트를 추가했습니다",
+    "updated": "{{name}} 업데이트됨",
+    "signedIn": "{{client}}에 로그인했습니다",
+    "prOpened": "풀 리퀘스트 #{{n}}을(를) 열었습니다",
+    "prOpenedNoNumber": "풀 리퀘스트를 열었습니다",
+    "view": "보기"
   },
   "dnd": {
     "instructions": "항목을 집으려면 Space를 누르세요. 드래그하는 동안 화살표 키로 이동하고, Space로 놓거나 Escape로 취소할 수 있습니다.",

@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import type { Account, ClientCheck } from '../../lib/api'
 import type { SetupRow } from '../../stores/setup'
+import { successToasts } from '../../test/toasts'
 
 /** Every clientsInstall call. */
 const installs: unknown[][] = []
@@ -117,6 +118,7 @@ test('exit 0 re-checks the CLI', async () => {
   term.exit(0)
   await vi.waitFor(() => expect(recheck).toHaveBeenCalledWith('codex'))
   expect(screen.queryByText(/didn't finish/)).toBeNull()
+  expect(successToasts()).toContain('Codex installed')
 })
 
 test('a failed install shows the error and brings Install back', async () => {

@@ -1636,7 +1636,13 @@
     "installed": "{{name}} installé",
     "removed": "{{name}} retiré",
     "syncOn": "La synchronisation est activée",
-    "ipcInvalid": "Réponse inattendue de {{command}}"
+    "ipcInvalid": "Réponse inattendue de {{command}}",
+    "projectAdded": "Projet ajouté",
+    "updated": "{{name}} mis à jour",
+    "signedIn": "Connecté à {{client}}",
+    "prOpened": "Pull request #{{n}} ouverte",
+    "prOpenedNoNumber": "Pull request ouverte",
+    "view": "Voir"
   },
   "dnd": {
     "instructions": "Pour saisir un élément, appuyez sur Espace. Pendant le glissement, utilisez les flèches pour le déplacer, Espace pour le déposer ou Échap pour annuler.",

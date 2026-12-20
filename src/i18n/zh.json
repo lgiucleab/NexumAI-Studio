@@ -1635,7 +1635,13 @@
     "installed": "{{name}} 已安装",
     "removed": "{{name}} 已移除",
     "syncOn": "同步已开启",
-    "ipcInvalid": "{{command}} 返回了意外的内容"
+    "ipcInvalid": "{{command}} 返回了意外的内容",
+    "projectAdded": "已添加项目",
+    "updated": "已更新 {{name}}",
+    "signedIn": "已登录 {{client}}",
+    "prOpened": "已创建拉取请求 #{{n}}",
+    "prOpenedNoNumber": "已创建拉取请求",
+    "view": "查看"
   },
   "dnd": {
     "instructions": "要拿起一个项目，请按空格键。拖动时，用方向键移动，按空格键放下，或按 Esc 取消。",

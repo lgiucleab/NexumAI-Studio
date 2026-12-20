@@ -1635,7 +1635,13 @@
     "installed": "{{name}} をインストールしました",
     "removed": "{{name}} を削除しました",
     "syncOn": "同期はオンです",
-    "ipcInvalid": "{{command}} から予期しない応答がありました"
+    "ipcInvalid": "{{command}} から予期しない応答がありました",
+    "projectAdded": "プロジェクトを追加しました",
+    "updated": "{{name}} を更新しました",
+    "signedIn": "{{client}} にサインインしました",
+    "prOpened": "プルリクエスト #{{n}} を作成しました",
+    "prOpenedNoNumber": "プルリクエストを作成しました",
+    "view": "表示"
   },
   "dnd": {
     "instructions": "項目を持ち上げるには Space を押します。ドラッグ中は、矢印キーで移動、Space でドロップ、Escape でキャンセルできます。",

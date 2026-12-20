@@ -206,9 +206,11 @@ export const useMarket = create<MarketState & MarketActions>()((set, get) => {
         results = await api.marketRun(ids, action)
         set({ results })
         // A partial run is the results bar's to explain; only a clean one gets a toast.
-        const done = { install: 'toast.installed', uninstall: 'toast.removed' }[
-          action.kind as string
-        ]
+        const done = {
+          install: 'toast.installed',
+          uninstall: 'toast.removed',
+          update: 'toast.updated'
+        }[action.kind as string]
         if (done && 'id' in action && results.length > 0 && results.every((r) => r.ok)) {
           toast.success(i18n.t(done, { name: action.id.split('@')[0] }))
         }

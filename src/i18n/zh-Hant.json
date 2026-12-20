@@ -1635,7 +1635,13 @@
     "installed": "已安裝 {{name}}",
     "removed": "已移除 {{name}}",
     "syncOn": "同步已開啟",
-    "ipcInvalid": "{{command}} 傳回了非預期的內容"
+    "ipcInvalid": "{{command}} 傳回了非預期的內容",
+    "projectAdded": "已新增專案",
+    "updated": "已更新 {{name}}",
+    "signedIn": "已登入 {{client}}",
+    "prOpened": "已建立拉取請求 #{{n}}",
+    "prOpenedNoNumber": "已建立拉取請求",
+    "view": "檢視"
   },
   "dnd": {
     "instructions": "若要拿起項目，請按空白鍵。拖曳時，使用方向鍵移動，按空白鍵放下，或按 Escape 取消。",

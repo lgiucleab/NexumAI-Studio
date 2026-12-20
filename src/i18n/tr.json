@@ -1636,7 +1636,13 @@
     "installed": "{{name}} yüklendi",
     "removed": "{{name}} kaldırıldı",
     "syncOn": "Eşitleme açık",
-    "ipcInvalid": "{{command}} beklenmedik bir yanıt döndürdü"
+    "ipcInvalid": "{{command}} beklenmedik bir yanıt döndürdü",
+    "projectAdded": "Proje eklendi",
+    "updated": "{{name}} güncellendi",
+    "signedIn": "{{client}} oturumu açıldı",
+    "prOpened": "#{{n}} numaralı pull request açıldı",
+    "prOpenedNoNumber": "Pull request açıldı",
+    "view": "Görüntüle"
   },
   "dnd": {
     "instructions": "Bir öğeyi almak için Boşluk'a basın. Sürüklerken taşımak için ok tuşlarını, bırakmak için Boşluk'u, iptal etmek için Escape'i kullanın.",

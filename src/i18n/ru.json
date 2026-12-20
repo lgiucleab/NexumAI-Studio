@@ -1706,7 +1706,13 @@
     "installed": "{{name}} установлен",
     "removed": "{{name}} убран",
     "syncOn": "Синхронизация включена",
-    "ipcInvalid": "Неожиданный ответ от {{command}}"
+    "ipcInvalid": "Неожиданный ответ от {{command}}",
+    "projectAdded": "Проект добавлен",
+    "updated": "{{name}} обновлён",
+    "signedIn": "Вход в {{client}} выполнен",
+    "prOpened": "Pull request #{{n}} открыт",
+    "prOpenedNoNumber": "Pull request открыт",
+    "view": "Открыть"
   },
   "dnd": {
     "instructions": "Чтобы поднять элемент, нажмите пробел. При перетаскивании двигайте его стрелками, пробел — опустить, Escape — отменить.",

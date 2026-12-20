@@ -5,6 +5,8 @@
  * account: Install (official command, consent, visible terminal), Show
  * steps (when no method works without admin), or Sign in.
  */
+import { toast } from 'sonner'
+import i18n from '../../i18n'
 import { Button } from '@/components/ui/button'
 import type { Channel } from '@tauri-apps/api/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -48,6 +50,7 @@ function Row({ row }: { row: SetupRow }) {
       setFailed(code !== 0)
       if (code === 0) {
         setOpen(null)
+        toast.success(i18n.t('toast.installed', { name: i18n.t(`clients.${account.client}`) }))
       }
       void recheck(account.client)
     },

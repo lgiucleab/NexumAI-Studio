@@ -1636,7 +1636,13 @@
     "installed": "{{name}} installed",
     "removed": "{{name}} removed",
     "syncOn": "Sync is on",
-    "ipcInvalid": "Something unexpected came back from {{command}}"
+    "ipcInvalid": "Something unexpected came back from {{command}}",
+    "projectAdded": "Project added",
+    "updated": "{{name}} updated",
+    "signedIn": "Signed in to {{client}}",
+    "prOpened": "Pull request #{{n}} opened",
+    "prOpenedNoNumber": "Pull request opened",
+    "view": "View"
   },
   "dnd": {
     "instructions": "To pick up an item, press Space. While dragging, use the arrow keys to move it, Space to drop it, or Escape to cancel.",

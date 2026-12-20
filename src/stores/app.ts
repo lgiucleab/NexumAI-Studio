@@ -5,6 +5,7 @@
  * actions; only this file talks to the backend API.
  */
 import { arrayMove } from '@dnd-kit/sortable'
+import { toast } from 'sonner'
 import { toastError } from '../lib/toast'
 import { listen } from '@tauri-apps/api/event'
 import { z } from 'zod'
@@ -1483,6 +1484,7 @@ export const useApp = create<State & Actions>()((set, get) => {
         commands: { ...s.commands, [project.id]: [] }
       }))
       await get().open({ kind: 'draft', projectId: project.id })
+      toast.success(i18n.t('toast.projectAdded'))
     },
 
     async removeProject(projectId) {

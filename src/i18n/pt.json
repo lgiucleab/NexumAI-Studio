@@ -1636,7 +1636,13 @@
     "installed": "{{name}} instalado",
     "removed": "{{name}} removido",
     "syncOn": "Sincronização ativada",
-    "ipcInvalid": "Algo inesperado veio de {{command}}"
+    "ipcInvalid": "Algo inesperado veio de {{command}}",
+    "projectAdded": "Projeto adicionado",
+    "updated": "{{name}} atualizado",
+    "signedIn": "Conectado ao {{client}}",
+    "prOpened": "Pull request #{{n}} aberta",
+    "prOpenedNoNumber": "Pull request aberta",
+    "view": "Ver"
   },
   "dnd": {
     "instructions": "Para pegar um item, pressione Espaço. Ao arrastar, use as setas para movê-lo, Espaço para soltá-lo ou Esc para cancelar.",
