@@ -138,6 +138,10 @@
     },
     "telemetry": {
       "unavailable": "Usage data isn't running."
+    },
+    "drop": {
+      "too_big": "That file is too big to drop on a terminal (256 MB at most).",
+      "failed": "The dropped file couldn't be copied."
     }
   },
   "clients": {
@@ -541,7 +545,40 @@
   },
   "terminal": {
     "exited": "[process exited with code {{code}}]",
-    "failed": "Could not open the terminal"
+    "failed": "Could not open the terminal",
+    "find": {
+      "label": "Find in terminal",
+      "placeholder": "Search…",
+      "caseSensitive": "Case sensitive",
+      "regex": "Regex",
+      "previous": "Previous match",
+      "next": "Next match",
+      "close": "Close",
+      "noResults": "No results"
+    },
+    "link": {
+      "builtin": "Open in built-in browser",
+      "system": "Open in system browser",
+      "copy": "Copy link"
+    },
+    "menu": {
+      "copy": "Copy",
+      "paste": "Paste",
+      "selectAll": "Select All",
+      "find": "Find",
+      "splitRight": "Split Terminal Right",
+      "splitDown": "Split Terminal Down",
+      "clear": "Clear Screen",
+      "reset": "Reset Terminal",
+      "close": "Close"
+    },
+    "drop": {
+      "hint": "Drop to type its path",
+      "folder": "Folders can't be dropped from outside NexumAI Studio. Drop the files instead."
+    },
+    "images": {
+      "pasted": "Pasted image"
+    }
   },
   "chat": {
     "placeholder": "Ask anything, @ to mention files, / for commands",

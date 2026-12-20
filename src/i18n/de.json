@@ -138,6 +138,10 @@
     },
     "telemetry": {
       "unavailable": "Nutzungsdaten laufen nicht."
+    },
+    "drop": {
+      "too_big": "Diese Datei ist zu groß, um sie auf einem Terminal abzulegen (höchstens 256 MB).",
+      "failed": "Die abgelegte Datei konnte nicht kopiert werden."
     }
   },
   "clients": {
@@ -541,7 +545,40 @@
   },
   "terminal": {
     "exited": "[Prozess mit Code {{code}} beendet]",
-    "failed": "Das Terminal konnte nicht geöffnet werden"
+    "failed": "Das Terminal konnte nicht geöffnet werden",
+    "find": {
+      "label": "Im Terminal suchen",
+      "placeholder": "Suchen…",
+      "caseSensitive": "Groß-/Kleinschreibung",
+      "regex": "Regulärer Ausdruck",
+      "previous": "Vorheriger Treffer",
+      "next": "Nächster Treffer",
+      "close": "Schließen",
+      "noResults": "Keine Treffer"
+    },
+    "link": {
+      "builtin": "Im integrierten Browser öffnen",
+      "system": "Im Systembrowser öffnen",
+      "copy": "Link kopieren"
+    },
+    "menu": {
+      "copy": "Kopieren",
+      "paste": "Einfügen",
+      "selectAll": "Alles auswählen",
+      "find": "Suchen",
+      "splitRight": "Terminal rechts teilen",
+      "splitDown": "Terminal unten teilen",
+      "clear": "Bildschirm leeren",
+      "reset": "Terminal zurücksetzen",
+      "close": "Schließen"
+    },
+    "drop": {
+      "hint": "Ablegen, um den Pfad einzugeben",
+      "folder": "Ordner von außerhalb von NexumAI Studio können nicht abgelegt werden. Lege stattdessen die Dateien ab."
+    },
+    "images": {
+      "pasted": "Eingefügtes Bild"
+    }
   },
   "chat": {
     "placeholder": "Frag einfach, @ um Dateien zu erwähnen, / für Befehle",

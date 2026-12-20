@@ -1097,6 +1097,31 @@ pub async fn attachments_stage(
     Ok(path)
 }
 
+/// Copies a file dropped or pasted on a terminal from outside Nexum into the
+/// drop folder (the webview has its bytes, not its path) and returns the copy's
+/// path, which the terminal types at the prompt. Bytes and name come as in
+/// [`attachments_stage`]; any type, up to [`crate::drops::MAX_DROP`].
+#[tauri::command]
+pub async fn terminal_drop_stage(request: tauri::ipc::Request<'_>) -> Result<PathBuf, ApiError> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err(ApiError::new(
+            "command.bad_path",
+            "expected the file's bytes",
+        ));
+    };
+    if bytes.len() > crate::drops::MAX_DROP {
+        return Err(ApiError::new("drop.too_big", "the file is too big to drop"));
+    }
+    let name = request
+        .headers()
+        .get("x-name")
+        .and_then(|v| v.to_str().ok())
+        .map(crate::attachments::percent_decode)
+        .unwrap_or_default();
+    crate::drops::stage(&crate::drops::root(), &name, bytes)
+        .map_err(|e| ApiError::new("drop.failed", e.to_string()))
+}
+
 /// An attachment's bytes, for showing it in the chat. Only files in Nexum's
 /// attachments folder can be read.
 #[tauri::command]

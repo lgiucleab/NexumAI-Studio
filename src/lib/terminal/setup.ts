@@ -106,11 +106,15 @@ export type TerminalAddons = {
 /**
  * Loads Nexum's addons into `term`. Call it after `term.open`: WebGL needs the element. Addons
  * load from their own chunks, so xterm's extras cost nothing until the first terminal opens.
- * `webgl: false` keeps the DOM renderer (tests, where there is no GPU).
+ * `webgl: false` keeps the DOM renderer (tests, where there is no GPU). `onLink` hears link
+ * clicks; without it a click opens the system browser.
  */
 export async function setupTerminal(
   term: Terminal,
-  { webgl = true }: { webgl?: boolean } = {}
+  {
+    webgl = true,
+    onLink = (_event, uri) => void openLink(uri)
+  }: { webgl?: boolean; onLink?: (event: MouseEvent, uri: string) => void } = {}
 ): Promise<TerminalAddons> {
   const [unicode, links, search, serialize, image] = await Promise.all([
     import('@xterm/addon-unicode11'),
@@ -121,8 +125,8 @@ export async function setupTerminal(
   ])
   term.loadAddon(new unicode.Unicode11Addon())
   term.unicode.activeVersion = '11'
-  // A click opens the link in the user's browser, through the backend (never in this webview).
-  term.loadAddon(new links.WebLinksAddon((_event, uri) => void openLink(uri)))
+  // Links never load in this webview: the handler picks the built-in tab or the system browser.
+  term.loadAddon(new links.WebLinksAddon(onLink))
   const searchAddon = new search.SearchAddon()
   const serializeAddon = new serialize.SerializeAddon()
   term.loadAddon(searchAddon)

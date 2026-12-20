@@ -10,8 +10,9 @@ import type { TerminalAddons } from '../../lib/terminal/setup'
 import type { Terminal as XTerm } from '@xterm/xterm'
 import '@xterm/xterm/css/xterm.css'
 import i18n from '../../i18n'
-import { ptyKill, ptyResize, ptyWrite, type PtyMessage } from '../../lib/api'
+import { openLink, ptyKill, ptyResize, ptyWrite, type PtyMessage } from '../../lib/api'
 import { base64ToBytes } from '../../lib/base64'
+import { termImages } from './images'
 
 /** Starts a program in a PTY; returns its id. */
 export type Opener = (cols: number, rows: number, ch: Channel<PtyMessage>) => Promise<string>
@@ -35,6 +36,9 @@ const entries = new Map<string, Entry>()
 /** Called with (key, running, code); `code` only when the program exited by itself. */
 type Listener = (key: string, running: boolean, code?: number | null) => void
 const listeners = new Set<Listener>()
+/** Link-click handlers of the views showing a terminal, by key. */
+type LinkHandler = (event: MouseEvent, uri: string) => void
+const linkHandlers = new Map<string, LinkHandler>()
 /** Called with (key, text): a terminal's output, whole lines only (for the Browser's addresses). */
 type Watcher = (key: string, text: string) => void
 const watchers = new Set<Watcher>()
@@ -123,7 +127,9 @@ export const terminals = {
     }
     entries.set(key, e)
     // The extras load in the background; the shell starts without waiting for them.
-    void setupTerminal(term).then(
+    const onLink: LinkHandler = (event, uri) =>
+      (linkHandlers.get(key) ?? ((_e, u) => void openLink(u)))(event, uri)
+    void setupTerminal(term, { onLink }).then(
       (addons) => (e.addons = addons),
       (err) => console.warn('[terminal] addons failed to load:', err)
     )
@@ -216,11 +222,57 @@ export const terminals = {
     const wasRunning = e.running
     e.running = false
     dispose(key, e)
+    termImages.clear(key)
     if (wasRunning) {
       notify(key, false)
     }
     if (e.id) {
       await ptyKill(e.id)
+    }
+  },
+
+  /** Types `text` at the prompt as a paste (bracketed when the program asked for that). */
+  paste(key: string, text: string): void {
+    entries.get(key)?.term.paste(text)
+  },
+
+  /** Resets the terminal's modes and screen (Reset Terminal); the program keeps running. */
+  reset(key: string): void {
+    entries.get(key)?.term.reset()
+  },
+
+  /** Clears the scrollback, keeping the prompt line (Clear Screen). */
+  clear(key: string): void {
+    entries.get(key)?.term.clear()
+  },
+
+  /** Selects everything in the buffer. */
+  selectAll(key: string): void {
+    entries.get(key)?.term.selectAll()
+  },
+
+  /** The selected text, or ''. */
+  selection(key: string): string {
+    return entries.get(key)?.term.getSelection() ?? ''
+  },
+
+  /** Gives the terminal the keyboard. */
+  focus(key: string): void {
+    entries.get(key)?.term.focus()
+  },
+
+  /** The terminal's search addon, once its addons have loaded. */
+  search(key: string): TerminalAddons['search'] | null {
+    return entries.get(key)?.addons?.search ?? null
+  },
+
+  /** Routes `key`'s link clicks to `fn` (the view showing it). Returns the unsubscribe. */
+  onLink(key: string, fn: LinkHandler): () => void {
+    linkHandlers.set(key, fn)
+    return () => {
+      if (linkHandlers.get(key) === fn) {
+        linkHandlers.delete(key)
+      }
     }
   },
 

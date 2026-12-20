@@ -138,6 +138,10 @@
     },
     "telemetry": {
       "unavailable": "Kullanım verileri çalışmıyor."
+    },
+    "drop": {
+      "too_big": "Bu dosya bir terminale bırakmak için çok büyük (en fazla 256 MB).",
+      "failed": "Bırakılan dosya kopyalanamadı."
     }
   },
   "clients": {
@@ -541,7 +545,40 @@
   },
   "terminal": {
     "exited": "[işlem {{code}} koduyla çıktı]",
-    "failed": "Terminal açılamadı"
+    "failed": "Terminal açılamadı",
+    "find": {
+      "label": "Terminalde bul",
+      "placeholder": "Ara…",
+      "caseSensitive": "Büyük/küçük harf duyarlı",
+      "regex": "Normal ifade",
+      "previous": "Önceki eşleşme",
+      "next": "Sonraki eşleşme",
+      "close": "Kapat",
+      "noResults": "Sonuç yok"
+    },
+    "link": {
+      "builtin": "Yerleşik tarayıcıda aç",
+      "system": "Sistem tarayıcısında aç",
+      "copy": "Bağlantıyı kopyala"
+    },
+    "menu": {
+      "copy": "Kopyala",
+      "paste": "Yapıştır",
+      "selectAll": "Tümünü seç",
+      "find": "Bul",
+      "splitRight": "Terminali sağa böl",
+      "splitDown": "Terminali aşağı böl",
+      "clear": "Ekranı temizle",
+      "reset": "Terminali sıfırla",
+      "close": "Kapat"
+    },
+    "drop": {
+      "hint": "Yolunu yazmak için bırakın",
+      "folder": "NexumAI Studio dışından klasör bırakılamaz. Bunun yerine dosyaları bırakın."
+    },
+    "images": {
+      "pasted": "Yapıştırılan görsel"
+    }
   },
   "chat": {
     "placeholder": "Her şeyi sorun; dosyalardan bahsetmek için @, komutlar için /",

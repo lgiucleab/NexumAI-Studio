@@ -138,6 +138,10 @@
     },
     "telemetry": {
       "unavailable": "Os dados de uso não estão em execução."
+    },
+    "drop": {
+      "too_big": "Esse arquivo é grande demais para soltar em um terminal (no máximo 256 MB).",
+      "failed": "Não foi possível copiar o arquivo solto."
     }
   },
   "clients": {
@@ -541,7 +545,40 @@
   },
   "terminal": {
     "exited": "[processo encerrado com código {{code}}]",
-    "failed": "Não foi possível abrir o terminal"
+    "failed": "Não foi possível abrir o terminal",
+    "find": {
+      "label": "Buscar no terminal",
+      "placeholder": "Buscar…",
+      "caseSensitive": "Diferenciar maiúsculas",
+      "regex": "Expressão regular",
+      "previous": "Resultado anterior",
+      "next": "Próximo resultado",
+      "close": "Fechar",
+      "noResults": "Nenhum resultado"
+    },
+    "link": {
+      "builtin": "Abrir no navegador integrado",
+      "system": "Abrir no navegador do sistema",
+      "copy": "Copiar link"
+    },
+    "menu": {
+      "copy": "Copiar",
+      "paste": "Colar",
+      "selectAll": "Selecionar tudo",
+      "find": "Buscar",
+      "splitRight": "Dividir o terminal à direita",
+      "splitDown": "Dividir o terminal para baixo",
+      "clear": "Limpar tela",
+      "reset": "Redefinir terminal",
+      "close": "Fechar"
+    },
+    "drop": {
+      "hint": "Solte para digitar o caminho",
+      "folder": "Não é possível soltar pastas de fora do NexumAI Studio. Solte os arquivos."
+    },
+    "images": {
+      "pasted": "Imagem colada"
+    }
   },
   "chat": {
     "placeholder": "Pergunte qualquer coisa, @ para mencionar arquivos, / para comandos",

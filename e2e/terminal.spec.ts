@@ -25,3 +25,27 @@ test('the panel terminal draws with WebGL and loads its addons without errors', 
     .toBe('mounted')
   expect(errors).toEqual([])
 })
+
+test('⌘F / Ctrl+F opens terminal find; the right-click menu offers the terminal actions', async ({
+  page
+}) => {
+  await page.goto('/e2e/index.html')
+  await page.getByText(session.title).first().click()
+  await openTool(page, en.changes.terminal)
+  const term = page.getByTestId('terminal')
+  await term.click()
+  // Keys reach the terminal once xterm's input has focus.
+  await expect(term.locator('.xterm-helper-textarea')).toBeFocused()
+  // The Desktop Chrome device reports Windows, so the shortcut is Ctrl on every host.
+  await page.keyboard.press('Control+f')
+  const field = page.getByRole('textbox', { name: en.terminal.find.label })
+  await expect(field).toBeFocused()
+  await field.fill('zzz')
+  await expect(page.getByText(en.terminal.find.noResults)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(field).toBeHidden()
+  await term.click({ button: 'right' })
+  for (const item of ['copy', 'paste', 'selectAll', 'splitRight', 'clear', 'reset'] as const) {
+    await expect(page.getByRole('menuitem', { name: en.terminal.menu[item] })).toBeVisible()
+  }
+})

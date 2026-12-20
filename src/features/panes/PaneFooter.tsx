@@ -1,13 +1,14 @@
 /**
  * A tab's footer: in a split, for a session its own mini Chat/CLI switch,
  * branch, account and usage; for a terminal its label; for a command its
- * line and run/stop.
+ * line and run/stop. A terminal's recent images show as chips at the right.
  */
 import { useTranslation } from 'react-i18next'
 import { BranchIcon, PlayIcon, StopIcon } from '../../components/icons'
 import type { Session } from '../../lib/api'
 import { useApp } from '../../stores/app'
 import type { PaneContent } from '../../stores/layout'
+import { TerminalImages } from '../terminals/TerminalImages'
 import { UsageMeter } from './UsageMeter'
 import { ViewSwitch } from './ViewSwitch'
 
@@ -61,6 +62,10 @@ export function PaneFooter({ content, session }: Props) {
             {running ? <StopIcon width="12" height="12" /> : <PlayIcon width="12" height="12" />}
           </button>
         </>
+      )}
+      {content.kind === 'terminal' && <TerminalImages termKey={`terminal:${content.id}`} />}
+      {content.kind === 'session' && content.view === 'cli' && (
+        <TerminalImages termKey={`cli:${content.id}`} />
       )}
     </footer>
   )

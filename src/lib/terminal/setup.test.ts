@@ -3,6 +3,20 @@ import { Terminal } from '@xterm/xterm'
 import { expect, test, vi } from 'vitest'
 import { attachWebgl, hasLigatures, setupTerminal } from './setup'
 
+/** The handler the web-links addon was made with. */
+let linkHandler: ((e: MouseEvent, uri: string) => void) | undefined
+vi.mock('@xterm/addon-web-links', () => ({
+  WebLinksAddon: class {
+    constructor(fn: typeof linkHandler) {
+      linkHandler = fn
+    }
+    activate() {}
+    dispose() {}
+  }
+}))
+const opened: string[] = []
+vi.mock('../api', () => ({ openLink: async (url: string) => void opened.push(url) }))
+
 /** A terminal stand-in that records the addons it was given. */
 function fakeTerm() {
   return {
@@ -78,4 +92,16 @@ test('ligatures only for a font that has them', () => {
   expect(hasLigatures('Fira Code, monospace')).toBe(true)
   expect(hasLigatures('Menlo, monospace')).toBe(false)
   expect(hasLigatures(undefined)).toBe(false)
+})
+
+test("a link click goes to the caller's handler, else to the system browser", async () => {
+  const term = new Terminal({ allowProposedApi: true })
+  const seen: string[] = []
+  await setupTerminal(term, { webgl: false, onLink: (_e, uri) => seen.push(uri) })
+  linkHandler!(new MouseEvent('click'), 'https://a.dev/')
+  expect(seen).toEqual(['https://a.dev/'])
+  await setupTerminal(term, { webgl: false })
+  linkHandler!(new MouseEvent('click'), 'https://b.dev/')
+  expect(opened).toEqual(['https://b.dev/'])
+  term.dispose()
 })

@@ -138,6 +138,10 @@
     },
     "telemetry": {
       "unavailable": "使用数据未在运行。"
+    },
+    "drop": {
+      "too_big": "该文件太大，无法拖放到终端（最大 256 MB）。",
+      "failed": "无法复制拖放的文件。"
     }
   },
   "clients": {
@@ -541,7 +545,40 @@
   },
   "terminal": {
     "exited": "[进程已退出，退出码 {{code}}]",
-    "failed": "无法打开终端"
+    "failed": "无法打开终端",
+    "find": {
+      "label": "在终端中查找",
+      "placeholder": "搜索…",
+      "caseSensitive": "区分大小写",
+      "regex": "正则表达式",
+      "previous": "上一个匹配",
+      "next": "下一个匹配",
+      "close": "关闭",
+      "noResults": "无结果"
+    },
+    "link": {
+      "builtin": "在内置浏览器中打开",
+      "system": "在系统浏览器中打开",
+      "copy": "复制链接"
+    },
+    "menu": {
+      "copy": "复制",
+      "paste": "粘贴",
+      "selectAll": "全选",
+      "find": "查找",
+      "splitRight": "向右拆分终端",
+      "splitDown": "向下拆分终端",
+      "clear": "清屏",
+      "reset": "重置终端",
+      "close": "关闭"
+    },
+    "drop": {
+      "hint": "松开以输入其路径",
+      "folder": "无法从 NexumAI Studio 外部拖放文件夹。请改为拖放文件。"
+    },
+    "images": {
+      "pasted": "粘贴的图片"
+    }
   },
   "chat": {
     "placeholder": "随便问，@ 提及文件，/ 使用命令",

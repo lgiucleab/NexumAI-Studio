@@ -8,8 +8,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '../../lib/cn'
-import { activeLayout, findSession, targetKey, useApp } from '../../stores/app'
-import { activeOf, type TabContent } from '../../stores/layout'
+import { activeLayout, findSession, panelTarget, targetKey, useApp } from '../../stores/app'
+import { activeOf, tabKey, type TabContent } from '../../stores/layout'
 import { BrowserTab } from '../browser/BrowserTab'
 import { FilePreview } from '../changes/FilePreview'
 import { ChatView } from '../chat/ChatView'
@@ -81,7 +81,7 @@ export function Pane({ id, top, several }: Props) {
         }}
       >
         {shown ? (
-          <TabBody content={shown} compact={several} />
+          <TabBody content={shown} compact={several} group={id} />
         ) : (
           <EmptyGroup id={id} several={several} focused={focused} />
         )}
@@ -103,8 +103,24 @@ export function Pane({ id, top, several }: Props) {
   )
 }
 
+/** A new shell in a group on `edge` of group `group` (a terminal's Split Terminal). */
+function splitShell(group: string, edge: 'right' | 'down') {
+  const s = useApp.getState()
+  if (s.activeProject) {
+    void s.openTerminal(s.activeProject, panelTarget(s) ?? undefined, { group, edge })
+  }
+}
+
 /** What a tab shows; `compact` in a split (chats lose their full header and get a footer). */
-function TabBody({ content, compact }: { content: TabContent; compact: boolean }) {
+function TabBody({
+  content,
+  compact,
+  group
+}: {
+  content: TabContent
+  compact: boolean
+  group: string
+}) {
   const { t } = useTranslation()
   const session = useApp((s) =>
     content.kind === 'session' ? findSession(s, content.id) : undefined
@@ -126,13 +142,21 @@ function TabBody({ content, compact }: { content: TabContent; compact: boolean }
       />
     )
   }
+  /** A terminal body with this tab's split and close. */
+  const terminal = (termKey: string) => (
+    <TerminalView
+      termKey={termKey}
+      onSplit={(edge) => splitShell(group, edge)}
+      onClose={() => useApp.getState().closeTab(tabKey(content))}
+    />
+  )
   let body
   if (content.kind === 'session' && content.view === 'cli' && compact) {
-    body = <TerminalView termKey={`cli:${content.id}`} />
+    body = terminal(`cli:${content.id}`)
   } else if (content.kind === 'session' || content.kind === 'draft') {
     body = <ChatView content={content} compact={compact} />
   } else {
-    body = <TerminalView termKey={`${content.kind}:${content.id}`} />
+    body = terminal(`${content.kind}:${content.id}`)
   }
   const footer =
     content.kind === 'terminal' ||

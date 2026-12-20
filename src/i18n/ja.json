@@ -138,6 +138,10 @@
     },
     "telemetry": {
       "unavailable": "使用状況データは動作していません。"
+    },
+    "drop": {
+      "too_big": "このファイルはターミナルにドロップするには大きすぎます（最大 256 MB）。",
+      "failed": "ドロップしたファイルをコピーできませんでした。"
     }
   },
   "clients": {
@@ -541,7 +545,40 @@
   },
   "terminal": {
     "exited": "[プロセスがコード {{code}} で終了しました]",
-    "failed": "ターミナルを開けませんでした"
+    "failed": "ターミナルを開けませんでした",
+    "find": {
+      "label": "ターミナル内を検索",
+      "placeholder": "検索…",
+      "caseSensitive": "大文字と小文字を区別",
+      "regex": "正規表現",
+      "previous": "前の一致",
+      "next": "次の一致",
+      "close": "閉じる",
+      "noResults": "結果なし"
+    },
+    "link": {
+      "builtin": "内蔵ブラウザで開く",
+      "system": "システムのブラウザで開く",
+      "copy": "リンクをコピー"
+    },
+    "menu": {
+      "copy": "コピー",
+      "paste": "貼り付け",
+      "selectAll": "すべて選択",
+      "find": "検索",
+      "splitRight": "ターミナルを右に分割",
+      "splitDown": "ターミナルを下に分割",
+      "clear": "画面をクリア",
+      "reset": "ターミナルをリセット",
+      "close": "閉じる"
+    },
+    "drop": {
+      "hint": "ドロップしてパスを入力",
+      "folder": "NexumAI Studio の外からフォルダーはドロップできません。ファイルをドロップしてください。"
+    },
+    "images": {
+      "pasted": "貼り付けた画像"
+    }
   },
   "chat": {
     "placeholder": "何でも質問できます。@ でファイルを指定、/ でコマンド",

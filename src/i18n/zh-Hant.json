@@ -138,6 +138,10 @@
     },
     "telemetry": {
       "unavailable": "使用資料未在執行。"
+    },
+    "drop": {
+      "too_big": "這個檔案太大，無法拖放到終端機（最多 256 MB）。",
+      "failed": "無法複製拖放的檔案。"
     }
   },
   "clients": {
@@ -541,7 +545,40 @@
   },
   "terminal": {
     "exited": "[處理程序已結束，結束碼 {{code}}]",
-    "failed": "無法開啟終端機"
+    "failed": "無法開啟終端機",
+    "find": {
+      "label": "在終端機中尋找",
+      "placeholder": "搜尋…",
+      "caseSensitive": "區分大小寫",
+      "regex": "規則運算式",
+      "previous": "上一個相符項目",
+      "next": "下一個相符項目",
+      "close": "關閉",
+      "noResults": "沒有結果"
+    },
+    "link": {
+      "builtin": "在內建瀏覽器中開啟",
+      "system": "在系統瀏覽器中開啟",
+      "copy": "複製連結"
+    },
+    "menu": {
+      "copy": "複製",
+      "paste": "貼上",
+      "selectAll": "全選",
+      "find": "尋找",
+      "splitRight": "向右分割終端機",
+      "splitDown": "向下分割終端機",
+      "clear": "清除畫面",
+      "reset": "重設終端機",
+      "close": "關閉"
+    },
+    "drop": {
+      "hint": "放開以輸入其路徑",
+      "folder": "無法從 NexumAI Studio 外部拖放資料夾。請改為拖放檔案。"
+    },
+    "images": {
+      "pasted": "貼上的圖片"
+    }
   },
   "chat": {
     "placeholder": "隨便問，@ 提及檔案，/ 使用指令",

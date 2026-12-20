@@ -1,11 +1,47 @@
 /**
- * Drag and drop of pane contents: sidebar rows and pane grips carry a
- * `PaneContent` as JSON under Nexum's own MIME type; panes accept it.
+ * Drag and drop of pane contents: sidebar rows and tabs carry a `PaneContent`
+ * as JSON under Nexum's own MIME type; tab groups accept it. A Files-tool row
+ * also carries its file, which a terminal takes as a path.
  */
 import type { DragEvent } from 'react'
+import type { GitTarget } from '../../lib/api'
 import type { PaneContent } from '../../stores/layout'
 
 export const PANE_MIME = 'application/x-nexum-pane'
+export const FILE_MIME = 'application/x-nexum-file'
+
+/** A project file being dragged. */
+export type DraggedFile = { target: GitTarget; path: string }
+
+/** A file target from untrusted JSON, or null. */
+function targetOf(t: unknown): GitTarget | null {
+  const o = (typeof t === 'object' && t ? t : {}) as Record<string, unknown>
+  if (typeof o.sessionId === 'string') {
+    return { sessionId: o.sessionId }
+  }
+  return typeof o.projectId === 'string' ? { projectId: o.projectId } : null
+}
+
+/** Starts dragging a Files-tool row: a preview tab for groups, the file for terminals. */
+export function dragFile(e: DragEvent, file: DraggedFile) {
+  dragContent(e, { kind: 'preview', id: crypto.randomUUID(), ...file })
+  e.dataTransfer.setData(FILE_MIME, JSON.stringify(file))
+  e.dataTransfer.effectAllowed = 'copyMove'
+}
+
+/** The dragged project file, or undefined. */
+export function droppedFile(e: DragEvent): DraggedFile | undefined {
+  if (!Array.from(e.dataTransfer.types).includes(FILE_MIME)) {
+    return undefined
+  }
+  try {
+    const f = JSON.parse(e.dataTransfer.getData(FILE_MIME)) as Record<string, unknown>
+    const target = targetOf(f.target)
+    return target && typeof f.path === 'string' ? { target, path: f.path } : undefined
+  } catch {
+    return undefined
+  }
+}
 
 /** Starts dragging `content`. */
 export function dragContent(e: DragEvent, content: PaneContent) {
@@ -38,6 +74,28 @@ export function droppedContent(e: DragEvent): PaneContent | undefined {
     }
     if (c.kind === 'draft' && typeof c.projectId === 'string') {
       return { kind: 'draft', projectId: c.projectId }
+    }
+    if (
+      c.kind === 'browser' &&
+      typeof c.id === 'string' &&
+      (c.url === null || typeof c.url === 'string')
+    ) {
+      return {
+        kind: 'browser',
+        id: c.id,
+        url: c.url,
+        title: typeof c.title === 'string' ? c.title : null
+      }
+    }
+    const target = targetOf(c.target)
+    if (c.kind === 'preview' && typeof c.id === 'string' && typeof c.path === 'string' && target) {
+      return {
+        kind: 'preview',
+        id: c.id,
+        target,
+        path: c.path,
+        ...(c.markdown === true && { markdown: true })
+      }
     }
   } catch {
     // Not JSON: not ours.

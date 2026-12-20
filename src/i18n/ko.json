@@ -138,6 +138,10 @@
     },
     "telemetry": {
       "unavailable": "사용 데이터가 실행 중이 아닙니다."
+    },
+    "drop": {
+      "too_big": "이 파일은 터미널에 놓기에는 너무 큽니다(최대 256MB).",
+      "failed": "놓은 파일을 복사할 수 없습니다."
     }
   },
   "clients": {
@@ -541,7 +545,40 @@
   },
   "terminal": {
     "exited": "[프로세스가 코드 {{code}}(으)로 종료됨]",
-    "failed": "터미널을 열지 못했습니다"
+    "failed": "터미널을 열지 못했습니다",
+    "find": {
+      "label": "터미널에서 찾기",
+      "placeholder": "검색…",
+      "caseSensitive": "대소문자 구분",
+      "regex": "정규식",
+      "previous": "이전 일치",
+      "next": "다음 일치",
+      "close": "닫기",
+      "noResults": "결과 없음"
+    },
+    "link": {
+      "builtin": "내장 브라우저에서 열기",
+      "system": "시스템 브라우저에서 열기",
+      "copy": "링크 복사"
+    },
+    "menu": {
+      "copy": "복사",
+      "paste": "붙여넣기",
+      "selectAll": "모두 선택",
+      "find": "찾기",
+      "splitRight": "터미널을 오른쪽으로 분할",
+      "splitDown": "터미널을 아래로 분할",
+      "clear": "화면 지우기",
+      "reset": "터미널 재설정",
+      "close": "닫기"
+    },
+    "drop": {
+      "hint": "놓으면 경로가 입력됩니다",
+      "folder": "NexumAI Studio 외부의 폴더는 놓을 수 없습니다. 파일을 놓으세요."
+    },
+    "images": {
+      "pasted": "붙여넣은 이미지"
+    }
   },
   "chat": {
     "placeholder": "무엇이든 물어보세요. @로 파일 언급, /로 명령",

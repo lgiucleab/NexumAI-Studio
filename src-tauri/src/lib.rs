@@ -11,6 +11,7 @@ pub mod attachments;
 mod bindings;
 pub mod browser;
 pub mod commands;
+pub mod drops;
 pub mod editors;
 pub mod events;
 pub mod files;
@@ -74,6 +75,8 @@ pub fn run() {
             use tauri::{Emitter, Manager};
             let data_dir = app.path().app_data_dir()?;
             telemetry::start(&data_dir);
+            // Drops from the last run: their terminals are gone with it.
+            drops::clear(&drops::root());
             app.manage(commands::AppState::open(data_dir));
             if let Ok(r) = &app.state::<commands::AppState>().0 {
                 let handle = app.handle().clone();
@@ -169,6 +172,7 @@ pub fn run() {
             commands::attachments_read,
             commands::attachments_pick,
             commands::attachments_stage,
+            commands::terminal_drop_stage,
             commands::sessions_answer_permission,
             commands::sessions_stop,
             commands::sessions_set_options,

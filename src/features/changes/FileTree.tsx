@@ -1,7 +1,8 @@
 /**
  * A project folder's files as a tree with git status letters and a filter,
  * shown in the Files tab. Clicking a file calls `onPick`; the @ button calls
- * `onMention`; the open button opens it in the default app.
+ * `onMention`; the open button opens it in the default app. A file row drags
+ * as a preview tab, or onto a terminal as its path.
  */
 import { toastError } from '../../lib/toast'
 import { useEffect, useMemo, useState } from 'react'
@@ -15,6 +16,7 @@ import { cn } from '../../lib/cn'
 import { targetKey, useApp } from '../../stores/app'
 import { MAX_ROWS, rank } from '../chat/mentions'
 import { buildTree, statusLetter, type Node } from './tree'
+import { dragFile } from '../panes/drag'
 import { DelayedLoadingStatus } from '../../components/ui/DelayedLoadingStatus'
 
 /** Props: the folder's target, what a file click and its @ button do, the file shown now, and a note above the count. */
@@ -115,6 +117,9 @@ export function FileTree({ target, onPick, onMention, active, note }: Props) {
       <button
         type="button"
         onClick={() => onPick(path)}
+        // Onto a tab group it opens a preview; onto a terminal it types the path.
+        draggable
+        onDragStart={(e) => dragFile(e, { target, path })}
         className="flex min-w-0 flex-1 items-center gap-1.5 py-[2px] text-left"
       >
         <span className="flex-1 truncate font-mono">{label}</span>

@@ -12,6 +12,8 @@ import { beforeEach, expect, test, vi } from 'vitest'
 
 vi.mock('../terminals/registry', () => ({
   terminals: {
+    onLink: () => () => {},
+    search: () => null,
     subscribe: () => () => {},
     attach() {},
     detach() {},

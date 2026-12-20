@@ -3,7 +3,14 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { PtyMessage } from '../../lib/api'
 
 /** PTY calls the registry made, recorded by the mocked API. */
-const calls = { killed: [] as string[], resized: [] as string[] }
+const calls = {
+  killed: [] as string[],
+  resized: [] as string[],
+  term: [] as string[],
+  links: [] as string[]
+}
+/** The link handler the registry gave `setupTerminal`. */
+let linkHandler: ((e: MouseEvent, uri: string) => void) | undefined
 
 vi.mock('@xterm/xterm', () => ({
   Terminal: class {
@@ -14,6 +21,21 @@ vi.mock('@xterm/xterm', () => ({
     }
     write() {}
     focus() {}
+    paste(text: string) {
+      calls.term.push(`paste ${text}`)
+    }
+    reset() {
+      calls.term.push('reset')
+    }
+    clear() {
+      calls.term.push('clear')
+    }
+    selectAll() {
+      calls.term.push('selectAll')
+    }
+    getSelection() {
+      return 'picked'
+    }
     loadAddon() {}
     onData() {
       return { dispose() {} }
@@ -28,7 +50,12 @@ vi.mock('@xterm/addon-fit', () => ({
 }))
 vi.mock('@xterm/xterm/css/xterm.css', () => ({}))
 // The addons need a real xterm; their own tests cover them.
-vi.mock('../../lib/terminal/setup', () => ({ setupTerminal: async () => null }))
+vi.mock('../../lib/terminal/setup', () => ({
+  setupTerminal: async (_t: unknown, o: { onLink?: typeof linkHandler }) => {
+    linkHandler = o.onLink
+    return { search: { tag: 'search' }, serialize: null, renderer: () => 'dom' }
+  }
+}))
 vi.mock('@tauri-apps/api/core', () => ({
   Channel: class {
     onmessage: (m: PtyMessage) => void = () => {}
@@ -37,7 +64,8 @@ vi.mock('@tauri-apps/api/core', () => ({
 vi.mock('../../lib/api', () => ({
   ptyKill: async (id: string) => void calls.killed.push(id),
   ptyResize: async (id: string) => void calls.resized.push(id),
-  ptyWrite: async () => {}
+  ptyWrite: async () => {},
+  openLink: async (url: string) => void calls.links.push(url)
 }))
 
 const { terminals } = await import('./registry')
@@ -63,6 +91,8 @@ beforeEach(() => {
   } as unknown as typeof ResizeObserver
   calls.killed = []
   calls.resized = []
+  calls.term = []
+  calls.links = []
 })
 afterEach(async () => {
   await terminals.kill('terminal:a')
@@ -147,4 +177,32 @@ test('watchers get the output as whole lines, even when a chunk splits a line or
   o.channel!.onmessage({ kind: 'data', data: b64(all.slice(14)) })
   off()
   expect(seen).toEqual([['terminal:a', '➜ http://localhost:5173/\n']])
+})
+
+test("a terminal's actions reach its xterm; an unknown key is a no-op", async () => {
+  await terminals.start('terminal:a', opener().open)
+  terminals.paste('terminal:a', "'/a b' ")
+  terminals.reset('terminal:a')
+  terminals.clear('terminal:a')
+  terminals.selectAll('terminal:a')
+  terminals.paste('terminal:zz', 'x')
+  expect(calls.term).toEqual(["paste '/a b' ", 'reset', 'clear', 'selectAll'])
+  expect(terminals.selection('terminal:a')).toBe('picked')
+  expect(terminals.selection('terminal:zz')).toBe('')
+  await vi.waitFor(() => expect(terminals.search('terminal:a')).toEqual({ tag: 'search' }))
+})
+
+test("a link click goes to the view's handler; with no view showing it, to the system browser", async () => {
+  await terminals.start('terminal:a', opener().open)
+  await vi.waitFor(() => expect(linkHandler).toBeDefined())
+  const click = new MouseEvent('click')
+  linkHandler!(click, 'https://a.dev/')
+  expect(calls.links).toEqual(['https://a.dev/'])
+  const seen: string[] = []
+  const off = terminals.onLink('terminal:a', (_e, uri) => seen.push(uri))
+  linkHandler!(click, 'https://b.dev/')
+  off()
+  linkHandler!(click, 'https://c.dev/')
+  expect(seen).toEqual(['https://b.dev/'])
+  expect(calls.links).toEqual(['https://a.dev/', 'https://c.dev/'])
 })

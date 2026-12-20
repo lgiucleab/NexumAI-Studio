@@ -138,6 +138,10 @@
     },
     "telemetry": {
       "unavailable": "Les données d'utilisation ne sont pas actives."
+    },
+    "drop": {
+      "too_big": "Ce fichier est trop volumineux pour être déposé sur un terminal (256 Mo maximum).",
+      "failed": "Le fichier déposé n’a pas pu être copié."
     }
   },
   "clients": {
@@ -541,7 +545,40 @@
   },
   "terminal": {
     "exited": "[processus terminé avec le code {{code}}]",
-    "failed": "Impossible d'ouvrir le terminal"
+    "failed": "Impossible d'ouvrir le terminal",
+    "find": {
+      "label": "Rechercher dans le terminal",
+      "placeholder": "Rechercher…",
+      "caseSensitive": "Respecter la casse",
+      "regex": "Expression régulière",
+      "previous": "Résultat précédent",
+      "next": "Résultat suivant",
+      "close": "Fermer",
+      "noResults": "Aucun résultat"
+    },
+    "link": {
+      "builtin": "Ouvrir dans le navigateur intégré",
+      "system": "Ouvrir dans le navigateur du système",
+      "copy": "Copier le lien"
+    },
+    "menu": {
+      "copy": "Copier",
+      "paste": "Coller",
+      "selectAll": "Tout sélectionner",
+      "find": "Rechercher",
+      "splitRight": "Diviser le terminal à droite",
+      "splitDown": "Diviser le terminal vers le bas",
+      "clear": "Effacer l’écran",
+      "reset": "Réinitialiser le terminal",
+      "close": "Fermer"
+    },
+    "drop": {
+      "hint": "Déposez pour saisir son chemin",
+      "folder": "Impossible de déposer des dossiers venant de l’extérieur de NexumAI Studio. Déposez plutôt les fichiers."
+    },
+    "images": {
+      "pasted": "Image collée"
+    }
   },
   "chat": {
     "placeholder": "Demandez ce que vous voulez, @ pour mentionner des fichiers, / pour les commandes",

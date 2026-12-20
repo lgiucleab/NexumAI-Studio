@@ -381,6 +381,14 @@ export const attachmentsStage = (name: string, bytes: Uint8Array) =>
   call<string>('attachments_stage', z.string(), bytes, {
     headers: { 'x-name': encodeURIComponent(name) }
   })
+/**
+ * Copies a file dropped or pasted on a terminal into the drop folder; returns
+ * the copy's path. The bytes go as the raw request body, like attachmentsStage.
+ */
+export const terminalDropStage = (name: string, bytes: Uint8Array) =>
+  call<string>('terminal_drop_stage', z.string(), bytes, {
+    headers: { 'x-name': encodeURIComponent(name) }
+  })
 /** Opens the OS file picker for attachments; empty when cancelled. */
 export const attachmentsPick = () => call<string[]>('attachments_pick', z.array(z.string()))
 /** A saved attachment's bytes (only files in Nexum's attachments folder). */
