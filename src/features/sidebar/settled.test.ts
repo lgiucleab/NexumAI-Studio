@@ -31,7 +31,8 @@ const base: Session = {
   nestParentId: null,
   keepAwake: false,
   activityClearedAt: null,
-  base: null
+  base: null,
+  link: null
 }
 const needs = { kind: 'needs', tool: 'Edit' } as const
 

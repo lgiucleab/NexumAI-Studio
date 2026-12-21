@@ -603,10 +603,10 @@ impl SessionService {
         let old = sessions::get(&self.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
         let account =
             accounts::get(&self.db, account_id)?.ok_or(ServiceError::NotFound(account_id))?;
-        let (worktree_path, branch) = if hand_off {
-            (old.worktree_path, old.branch)
+        let (worktree_path, branch, base) = if hand_off {
+            (old.worktree_path, old.branch, old.base)
         } else {
-            (None, None)
+            (None, None, None)
         };
         let session = sessions::create(
             &self.db,
@@ -618,7 +618,9 @@ impl SessionService {
                 model: None,
                 worktree_path,
                 branch,
-                base: old.base.clone(),
+                base,
+                link: old.link,
+                nest_parent_id: None,
                 effort: None,
                 permission_mode: None,
                 use_worktree: false,
@@ -1021,6 +1023,8 @@ impl SessionService {
                 worktree_path: old.worktree_path,
                 branch: old.branch,
                 base: old.base.clone(),
+                link: old.link.clone(),
+                nest_parent_id: None,
                 effort: old.effort,
                 permission_mode: old.permission_mode,
                 use_worktree: false,

@@ -257,6 +257,10 @@ pub const MIGRATIONS: &[&str] = &[
     r#"
     ALTER TABLE sessions ADD COLUMN base TEXT;
     "#,
+    // 17: the linked issue or pull request (Phase 4 §6.1.5), a web address. Local only.
+    r#"
+    ALTER TABLE sessions ADD COLUMN link TEXT;
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

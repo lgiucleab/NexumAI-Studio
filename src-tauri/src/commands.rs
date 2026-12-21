@@ -1461,6 +1461,18 @@ pub async fn git_branches(
     Ok(git::branches::list(&dir).await?)
 }
 
+/// The title of the issue or pull request at `url`, from the user's gh or glab; None when
+/// they can't tell.
+#[tauri::command]
+pub async fn link_title(
+    state: State<'_, AppState>,
+    project_id: Uuid,
+    url: String,
+) -> Result<Option<String>, ApiError> {
+    let dir = project_dir(state.ready()?, project_id)?;
+    Ok(git::links::title(&dir, &url).await)
+}
+
 /// Pushes a session's worktree branch and opens a PR into the branch it was made from, or
 /// the project folder's, with gh; returns the PR's URL.
 #[tauri::command]
@@ -1527,7 +1539,7 @@ pub async fn conflict_resolve(
 
 /// Whether `url` may be opened: a web address (http or https with a host),
 /// never `file:`, `javascript:` or another app's scheme.
-fn link_allowed(url: &str) -> bool {
+pub(crate) fn link_allowed(url: &str) -> bool {
     tauri::Url::parse(url)
         .map(|u| matches!(u.scheme(), "http" | "https") && u.host().is_some())
         .unwrap_or(false)

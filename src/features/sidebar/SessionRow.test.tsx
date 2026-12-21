@@ -40,7 +40,8 @@ const session: Session = {
   nestParentId: null,
   keepAwake: false,
   activityClearedAt: null,
-  base: null
+  base: null,
+  link: null
 }
 
 afterEach(() => act(() => void i18n.changeLanguage('en')))

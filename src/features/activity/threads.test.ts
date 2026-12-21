@@ -24,6 +24,7 @@ const chat = (id: string, extra: Partial<Session> = {}) =>
     lastActivityAt: at(1),
     activityClearedAt: null,
     base: null,
+    link: null,
     createdAt: at(0),
     branch: null,
     worktreePath: null,

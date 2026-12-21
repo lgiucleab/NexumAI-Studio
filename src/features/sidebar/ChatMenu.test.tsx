@@ -78,3 +78,24 @@ test('⌫ asks before deleting, and can remove the worktree too', async () => {
   fireEvent.click(screen.getByRole('button', { name: en.common.delete }))
   expect(deleteSession).toHaveBeenCalledWith('s1', true)
 })
+
+test('a chat can be linked to an issue: only an issue address is taken', async () => {
+  openMenu()
+  fireEvent.click(screen.getByRole('menuitem', { name: en.links.link }))
+  const box = await screen.findByRole('textbox', { name: en.links.title })
+  fireEvent.change(box, { target: { value: 'https://example.com' } })
+  fireEvent.click(screen.getByRole('button', { name: en.common.save }))
+  expect(screen.getByRole('alert')).toHaveTextContent(en.links.bad)
+  expect(updateSession).not.toHaveBeenCalled()
+  const link = 'https://linear.app/acme/issue/ENG-214'
+  fireEvent.change(box, { target: { value: link } })
+  fireEvent.click(screen.getByRole('button', { name: en.common.save }))
+  expect(updateSession).toHaveBeenCalledWith('s1', { link })
+})
+
+test('a linked chat offers to open and unlink it', () => {
+  openMenu({ link: 'https://github.com/o/r/pull/7' })
+  expect(screen.getByRole('menuitem', { name: 'Open #7' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('menuitem', { name: en.links.unlink }))
+  expect(updateSession).toHaveBeenCalledWith('s1', { link: null })
+})

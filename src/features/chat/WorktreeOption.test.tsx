@@ -6,6 +6,11 @@ import type { GitStatus, Session } from '../../lib/api'
 vi.mock('../terminals/registry', () => ({
   terminals: { subscribe: () => () => {}, isRunning: () => false, attach() {}, detach() {} }
 }))
+const titleOf = vi.fn()
+vi.mock('../../lib/api', async (original) => ({
+  ...(await original<object>()),
+  linkTitleOf: (...a: unknown[]) => titleOf(...a)
+}))
 const { useApp, initialState } = await import('../../stores/app')
 const { TooltipProvider } = await import('../../components/ui/tooltip')
 const { ChatView } = await import('./ChatView')
@@ -46,7 +51,8 @@ const running: Session = {
   nestParentId: null,
   keepAwake: false,
   activityClearedAt: null,
-  base: null
+  base: null,
+  link: null
 }
 const draft = <ChatView content={{ kind: 'draft', projectId: 'p1' }} compact={false} />
 let inits: string[] = []
@@ -89,4 +95,18 @@ test('a repo without commits disables the pill', () => {
   useApp.setState({ git: { 'p:p1': { ...repo, hasCommits: false } } })
   render(draft)
   expect(screen.getByRole('button', { name: /Same folder/ })).toBeDisabled()
+})
+
+test('a pasted issue address becomes a chip, titled once gh answers', async () => {
+  const url = 'https://github.com/o/r/issues/482'
+  titleOf.mockResolvedValue('Login fails')
+  render(draft)
+  const box = screen.getByRole('textbox')
+  fireEvent.paste(box, { clipboardData: { files: [], getData: () => url } })
+  expect(screen.getByText('#482')).toBeInTheDocument()
+  expect(await screen.findByText('Login fails')).toBeInTheDocument()
+  expect(titleOf).toHaveBeenCalledWith('p1', url)
+  expect(box).toHaveValue('')
+  fireEvent.click(screen.getByRole('button', { name: 'Remove link' }))
+  expect(useApp.getState().draft.link).toBeNull()
 })

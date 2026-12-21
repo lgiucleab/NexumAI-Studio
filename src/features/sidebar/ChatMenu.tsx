@@ -38,6 +38,7 @@ import { Dialog, DialogContent, DialogTitle } from '../../components/ui/dialog'
 import type { Session, SidebarSection } from '../../lib/api'
 import { useApp } from '../../stores/app'
 import { switchTargets } from '../chat/switchTargets'
+import { LinkDialog, LinkItems } from '../links/LinkMark'
 import { NameDialog } from './NameDialog'
 import { OpenInEditorItem } from './OpenInEditor'
 
@@ -65,7 +66,7 @@ export function nestTree(list: Session[], id: string): Set<string> {
 /** Wraps a session row (`children`) in its right-click menu. */
 export function ChatMenu({ session, children }: { session: Session; children: ReactNode }) {
   const { t } = useTranslation()
-  const [dialog, setDialog] = useState<'rename' | 'delete' | 'section' | null>(null)
+  const [dialog, setDialog] = useState<'rename' | 'delete' | 'section' | 'link' | null>(null)
   const [removeWorktree, setRemoveWorktree] = useState(false)
   const sections = useApp((s) => s.sections[session.projectId] ?? NO_SECTIONS)
   const siblings = useApp((s) => s.sessions[session.projectId] ?? NO_SESSIONS)
@@ -224,6 +225,7 @@ export function ChatMenu({ session, children }: { session: Session; children: Re
               ))}
             </ContextMenuSubContent>
           </ContextMenuSub>
+          <LinkItems session={session} onEdit={() => setDialog('link')} />
           <ContextMenuItem onSelect={() => update({ keepAwake: !session.keepAwake })}>
             <CoffeeIcon aria-hidden />
             {t('chatMenu.keepAwake')}
@@ -257,6 +259,7 @@ export function ChatMenu({ session, children }: { session: Session; children: Re
           onClose={() => setDialog(null)}
         />
       )}
+      {dialog === 'link' && <LinkDialog session={session} onClose={() => setDialog(null)} />}
       {dialog === 'section' && (
         <NameDialog
           title={t('sectionMenu.title')}

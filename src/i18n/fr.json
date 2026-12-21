@@ -2334,5 +2334,14 @@
     "isDefault": "Valeur par défaut actuelle",
     "addEmoji": "Ajouter un emoji",
     "emoji": "Emojis"
+  },
+  "links": {
+    "remove": "Retirer le lien",
+    "open": "Ouvrir {{label}}",
+    "link": "Lier un ticket ou une PR…",
+    "change": "Modifier le lien…",
+    "unlink": "Délier",
+    "title": "Adresse du ticket ou de la pull request",
+    "bad": "Collez l’adresse d’un ticket ou d’une pull request GitHub, GitLab, Linear ou Jira."
   }
 }

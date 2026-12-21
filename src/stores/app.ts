@@ -65,6 +65,7 @@ import {
   type ProjectTabs
 } from './tabs'
 import { drawCreature, hasEmoji, loadEmoji, suggestedBranch } from '../features/worktree/names'
+import { parseLink } from '../features/links/links'
 import * as tabs from './layout'
 import {
   allTabs,
@@ -88,6 +89,28 @@ import { parseLayout, toStored } from './layoutStorage'
 export const draftTitle = (text: string) =>
   (text.split('\n').find((l) => l.trim()) ?? '').trim().slice(0, 60)
 
+/** What the shared draft holds for one project: another project's choices don't apply. */
+export const draftParts = (draft: Draft, projectId: string) => ({
+  choice: draft.worktree?.projectId === projectId ? draft.worktree : null,
+  link: draft.link?.projectId === projectId ? draft.link : null
+})
+
+/**
+ * What a draft's chat and branch are called: as typed, else after the linked issue
+ * ("#482 Login fails" → `nexum/482-login-fails`), else after the message.
+ */
+export function draftNames(choice: WorktreeChoice | null, link: DraftLink | null, text: string) {
+  const first = draftTitle(text)
+  const label = (link && parseLink(link.url)?.label) ?? ''
+  const name = choice?.name.trim()
+  return {
+    title: name || link?.title || first || label,
+    branch:
+      choice?.branch.trim() ||
+      suggestedBranch(name || [label, link?.title ?? first].filter(Boolean).join(' '))
+  }
+}
+
 /** Where a message goes: an existing session, or a project's draft (creates the session). */
 export type SendTarget = { sessionId: string } | { draftProjectId: string }
 
@@ -103,6 +126,17 @@ export type Draft = {
   runSetup: boolean | null
   /** What was chosen for the new worktree under "Branch from"; null = the defaults. */
   worktree: WorktreeChoice | null
+  /** The issue or pull request pasted into it. */
+  link: DraftLink | null
+}
+
+/** A draft's linked issue or pull request. */
+export type DraftLink = {
+  /** The draft is shared by every project, but the link belongs to this one. */
+  projectId: string
+  url: string
+  /** From the address, gh or glab; null = not known (yet). */
+  title: string | null
 }
 
 /** A new worktree's name, branch and start, as chosen in one project's draft. */
@@ -346,7 +380,7 @@ export type Actions = {
    * side chat with `options` on the first message. False when it failed. */
   sendSide(
     key: string,
-    options: Omit<Draft, 'useWorktree' | 'runSetup' | 'worktree'> & { accountId: string },
+    options: Omit<Draft, 'useWorktree' | 'runSetup' | 'worktree' | 'link'> & { accountId: string },
     text: string,
     attachments?: api.AttachmentSource[]
   ): Promise<boolean>
@@ -452,7 +486,8 @@ export const initialState: State = {
     permissionMode: null,
     useWorktree: null,
     runSetup: null,
-    worktree: null
+    worktree: null,
+    link: null
   },
   git: {},
   gitOutput: {},
@@ -1094,20 +1129,21 @@ export const useApp = create<State & Actions>()((set, get) => {
     }
     const useWorktree =
       canWorktree(get(), projectId) && (draft.useWorktree ?? worktreeDefault(get(), projectId))
-    const choice = useWorktree && draft.worktree?.projectId === projectId ? draft.worktree : null
-    const title = choice?.name.trim() || draftTitle(text)
+    const { choice, link } = draftParts(draft, projectId)
+    const names = draftNames(useWorktree ? choice : null, link, text)
     return {
       projectId,
       accountId: account.id,
       client: account.client,
-      title,
+      title: names.title,
+      link: link?.url ?? null,
       model: draft.model,
       effort: draft.effort,
       permissionMode: draft.permissionMode,
       // The draft is shared by every project: a choice made elsewhere can't force one here.
       useWorktree,
       ...(useWorktree && {
-        branch: choice?.branch.trim() || suggestedBranch(title),
+        branch: names.branch,
         base: choice?.base ?? null
       })
     }
@@ -1579,13 +1615,17 @@ export const useApp = create<State & Actions>()((set, get) => {
       let sessionId: string
       if ('draftProjectId' in target) {
         const projectId = target.draftProjectId
+        const { link } = draftParts(get().draft, projectId)
         // An emoji is spelled out in the branch's name.
-        if (hasEmoji(text) || hasEmoji(get().draft.worktree?.name ?? '')) {
+        if (hasEmoji([text, get().draft.worktree?.name, link?.title].join(' '))) {
           await loadEmoji()
         }
         const request = draftRequest(projectId, text)
         if (!request) {
           return false
+        }
+        if (link) {
+          text = text.trim() ? `${text}\n\n${link.url}` : link.url
         }
         // A new worktree takes a while: it is made in the background, holding the message.
         if (request.useWorktree) {
@@ -1593,7 +1633,7 @@ export const useApp = create<State & Actions>()((set, get) => {
             .getState()
             .start(request, get().draft.runSetup, { text, attachments }, get().draft.worktree)
           drawCreature()
-          set((s) => ({ draft: { ...s.draft, worktree: null } }))
+          set((s) => ({ draft: { ...s.draft, worktree: null, link: null } }))
           // The draft's prefilled text (the Jump palette's Create row) is used once.
           get().clearPrefill(projectId)
           await replaceDraft(projectId, { kind: 'creating', id })
@@ -1604,6 +1644,7 @@ export const useApp = create<State & Actions>()((set, get) => {
           return false
         }
         get().addSession(session)
+        set((s) => ({ draft: { ...s.draft, link: null } }))
         get().clearPrefill(projectId)
         await replaceDraft(projectId, { kind: 'session', id: session.id, view: 'chat' })
         sessionId = session.id

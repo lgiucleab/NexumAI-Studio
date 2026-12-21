@@ -238,6 +238,8 @@ export type SessionPatch = {
   keepAwake?: boolean
   /** Activity's clear cutoff (Unix ms); null = nothing cleared. Synced. */
   activityClearedAt?: number | null
+  /** The linked issue or pull request's address; null unlinks it. This device only. */
+  link?: string | null
 }
 
 /** What a new session needs. */
@@ -255,6 +257,10 @@ export type NewSession = {
   branch?: string
   /** With `useWorktree`: what the branch starts from (a full ref or a commit id; null = the project's default). */
   base?: string | null
+  /** The issue or pull request it is about (a web address). */
+  link?: string | null
+  /** The chat it starts nested under. */
+  nestParentId?: string | null
   /** Makes a side chat of this main chat (its folder, Plan mode by default). */
   parentSessionId?: string | null
 }
@@ -490,6 +496,9 @@ export const sessionsUpdate = (id: string, patch: SessionPatch) =>
 export const sessionsDelete = (id: string, removeWorktree: boolean, archive: ArchiveChoice) =>
   call<void>('sessions_delete', none, { id, removeWorktree, ...archive })
 
+/** A linked issue or pull request's title, from the user's gh or glab; null = unknown. */
+export const linkTitleOf = (projectId: string, url: string) =>
+  call<string | null>('link_title', z.string().nullable(), { projectId, url })
 /** The branches a new worktree of the project can start from, newest first. */
 export const gitBranches = (projectId: string) =>
   call<Branch[]>('git_branches', z.array(s.branchSchema), { projectId })

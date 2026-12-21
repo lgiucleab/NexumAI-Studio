@@ -2323,5 +2323,14 @@
     "isDefault": "현재 기본값",
     "addEmoji": "이모지 추가",
     "emoji": "이모지"
+  },
+  "links": {
+    "remove": "링크 제거",
+    "open": "{{label}} 열기",
+    "link": "이슈 또는 PR 연결…",
+    "change": "링크 변경…",
+    "unlink": "연결 해제",
+    "title": "이슈 또는 풀 리퀘스트 주소",
+    "bad": "GitHub, GitLab, Linear 또는 Jira의 이슈나 풀 리퀘스트 주소를 붙여넣으세요."
   }
 }

@@ -1066,6 +1066,8 @@ export type Session = {
 	 *  branch the project had checked out. This device only.
 	 */
 	base: string | null,
+	/**  The issue or pull request it is about (a web address). This device only. */
+	link: string | null,
 };
 
 /**  A setting and its new value, for settings with fixed choices only. */

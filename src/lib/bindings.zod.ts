@@ -573,7 +573,8 @@ export const sessionSchema = z.object({
     nestParentId: z.string().nullable(),
     keepAwake: z.boolean(),
     activityClearedAt: z.number().nullable(),
-    base: z.string().nullable()
+    base: z.string().nullable(),
+    link: z.string().nullable()
 });
 
 export const themeChoiceSchema = z.union([z.literal("system"), z.literal("dark"), z.literal("light")]);

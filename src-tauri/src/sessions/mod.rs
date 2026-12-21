@@ -87,6 +87,8 @@ pub struct Session {
     /// What its worktree started from ("Branch from": a full ref or a commit id); None = the
     /// branch the project had checked out. This device only.
     pub base: Option<String>,
+    /// The issue or pull request it is about (a web address). This device only.
+    pub link: Option<String>,
 }
 
 /// What the caller chooses when creating a session.
@@ -108,6 +110,12 @@ pub struct NewSession {
     /// the project's setting, else the branch checked out.
     #[serde(default)]
     pub base: Option<String>,
+    /// The issue or pull request it is about.
+    #[serde(default)]
+    pub link: Option<String>,
+    /// The chat it starts nested under.
+    #[serde(default)]
+    pub nest_parent_id: Option<Uuid>,
     #[serde(default)]
     pub effort: Option<String>,
     #[serde(default)]
@@ -120,12 +128,12 @@ pub struct NewSession {
     pub parent_session_id: Option<Uuid>,
 }
 
-const COLUMNS: &str = "id, project_id, account_id, client, title, model, mode, worktree_path, branch, cli_session_id, status, created_at, effort, permission_mode, origin_device, handed_to, parent_session_id, pinned, unread, archived_at, section_id, nest_parent_id, keep_awake, activity_cleared_at, base";
+const COLUMNS: &str = "id, project_id, account_id, client, title, model, mode, worktree_path, branch, cli_session_id, status, created_at, effort, permission_mode, origin_device, handed_to, parent_session_id, pinned, unread, archived_at, section_id, nest_parent_id, keep_awake, activity_cleared_at, base, link";
 
 /// `COLUMNS` plus the computed last-activity time, for reads (not for INSERT).
 /// The newest message by `seq` walks the UNIQUE(session_id, seq) index instead
 /// of scanning every message of the session.
-const SELECT: &str = "id, project_id, account_id, client, title, model, mode, worktree_path, branch, cli_session_id, status, created_at, effort, permission_mode, origin_device, handed_to, parent_session_id, pinned, unread, archived_at, section_id, nest_parent_id, keep_awake, activity_cleared_at, base, (SELECT created_at FROM messages WHERE session_id = sessions.id ORDER BY seq DESC LIMIT 1)";
+const SELECT: &str = "id, project_id, account_id, client, title, model, mode, worktree_path, branch, cli_session_id, status, created_at, effort, permission_mode, origin_device, handed_to, parent_session_id, pinned, unread, archived_at, section_id, nest_parent_id, keep_awake, activity_cleared_at, base, link, (SELECT created_at FROM messages WHERE session_id = sessions.id ORDER BY seq DESC LIMIT 1)";
 
 /// Maps a row of `SELECT {SELECT}`.
 fn row(r: &rusqlite::Row) -> rusqlite::Result<Session> {
@@ -164,7 +172,8 @@ fn row(r: &rusqlite::Row) -> rusqlite::Result<Session> {
         keep_awake: r.get(22)?,
         activity_cleared_at: r.get(23)?,
         base: r.get(24)?,
-        last_activity_at: r.get(25)?,
+        link: r.get(25)?,
+        last_activity_at: r.get(26)?,
     })
 }
 
@@ -200,15 +209,20 @@ pub fn create(db: &Db, new: NewSession) -> Result<Session, StorageError> {
         unread: false,
         archived_at: None,
         section_id: None,
-        nest_parent_id: None,
+        nest_parent_id: new.nest_parent_id,
         keep_awake: false,
         activity_cleared_at: None,
         base: new.base,
+        link: new.link,
     };
+    if let Some(parent) = s.nest_parent_id {
+        nest_allowed(db, &s, parent)?;
+    }
+    check_link(s.link.as_deref())?;
     db.tx(|c| {
         let wt = s.worktree_path.as_deref().map(path_text).transpose()?;
         c.execute(
-            &format!("INSERT INTO sessions ({COLUMNS}, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, NULL, NULL, ?15, 0, 0, NULL, NULL, NULL, 0, NULL, ?16, ?12)"),
+            &format!("INSERT INTO sessions ({COLUMNS}, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, NULL, NULL, ?15, 0, 0, NULL, NULL, ?17, 0, NULL, ?16, ?18, ?12)"),
             params![
                 s.id.to_string(),
                 s.project_id.to_string(),
@@ -225,7 +239,9 @@ pub fn create(db: &Db, new: NewSession) -> Result<Session, StorageError> {
                 s.effort,
                 s.permission_mode,
                 s.parent_session_id.map(|u| u.to_string()),
-                s.base
+                s.base,
+                s.nest_parent_id.map(|u| u.to_string()),
+                s.link
             ],
         )?;
         outbox::enqueue(c, s.id, RecordKind::Session, false)
@@ -281,6 +297,19 @@ pub struct SessionPatch {
     /// Activity's clear cutoff (Unix ms); an explicit `null` restores "nothing cleared".
     #[serde(default, deserialize_with = "present")]
     pub activity_cleared_at: Option<Option<i64>>,
+    /// The linked issue or pull request; an explicit `null` unlinks it.
+    #[serde(default, deserialize_with = "present")]
+    pub link: Option<Option<String>>,
+}
+
+/// Refuses a link that is not a web address: the row's chip opens it.
+fn check_link(link: Option<&str>) -> Result<(), StorageError> {
+    match link {
+        Some(l) if !crate::commands::link_allowed(l) => {
+            Err(StorageError::Refused("command.bad_link"))
+        }
+        _ => Ok(()),
+    }
 }
 
 /// Marks a key that is present (even as `null`) as `Some`, so a patch can
@@ -294,7 +323,7 @@ where
 }
 
 /// Applies a chat-menu change in one transaction. Synced fields stamp
-/// `updated_at` and queue the session; `keep_awake` stays here.
+/// `updated_at` and queue the session; `keep_awake` and `link` stay here.
 /// Nesting is refused under itself, under a chat of another project, or
 /// under one of its own nested chats (a cycle).
 pub fn update(db: &Db, id: Uuid, patch: SessionPatch) -> Result<(), StorageError> {
@@ -305,11 +334,18 @@ pub fn update(db: &Db, id: Uuid, patch: SessionPatch) -> Result<(), StorageError
     if let Some(Some(parent)) = patch.nest_parent_id {
         nest_allowed(db, &s, parent)?;
     }
+    check_link(patch.link.as_ref().and_then(|l| l.as_deref()))?;
     let key = id.to_string();
     db.tx(|c| {
         if let Some(v) = patch.keep_awake {
             c.execute(
                 "UPDATE sessions SET keep_awake = ?2 WHERE id = ?1",
+                params![key, v],
+            )?;
+        }
+        if let Some(v) = &patch.link {
+            c.execute(
+                "UPDATE sessions SET link = ?2 WHERE id = ?1",
                 params![key, v],
             )?;
         }
@@ -569,6 +605,8 @@ pub(crate) mod fixture {
                 worktree_path: None,
                 branch: None,
                 base: None,
+                link: None,
+                nest_parent_id: None,
                 effort: None,
                 permission_mode: None,
                 use_worktree: false,
@@ -642,6 +680,8 @@ mod tests {
                 worktree_path: None,
                 branch: None,
                 base: None,
+                link: None,
+                nest_parent_id: None,
                 effort: None,
                 permission_mode: None,
                 use_worktree: false,
@@ -671,6 +711,8 @@ mod tests {
                 worktree_path: None,
                 branch: None,
                 base: None,
+                link: None,
+                nest_parent_id: None,
                 effort: None,
                 permission_mode: None,
                 use_worktree: false,
@@ -779,5 +821,46 @@ mod tests {
         assert_eq!(list(&db, s.project_id).unwrap(), vec![got]);
         set_cli_session_id(&db, s.id, None).unwrap();
         assert_eq!(get(&db, s.id).unwrap().unwrap().cli_session_id, None);
+    }
+
+    #[test]
+    fn a_link_must_be_a_web_address_and_a_nested_chat_can_be_made() {
+        let (_d, db) = test_db();
+        let parent = fixture::session(&db);
+        let link = |l: Option<&str>| SessionPatch {
+            link: Some(l.map(Into::into)),
+            ..Default::default()
+        };
+        let url = "https://github.com/o/r/issues/4";
+        update(&db, parent.id, link(Some(url))).unwrap();
+        assert_eq!(get(&db, parent.id).unwrap().unwrap().link.unwrap(), url);
+        assert!(update(&db, parent.id, link(Some("file:///etc/passwd"))).is_err());
+        update(&db, parent.id, link(None)).unwrap();
+        assert_eq!(get(&db, parent.id).unwrap().unwrap().link, None);
+
+        let new = NewSession {
+            project_id: parent.project_id,
+            account_id: parent.account_id,
+            client: parent.client,
+            title: "child".into(),
+            model: None,
+            worktree_path: None,
+            branch: None,
+            base: None,
+            link: Some(url.into()),
+            nest_parent_id: Some(parent.id),
+            effort: None,
+            permission_mode: None,
+            use_worktree: false,
+            parent_session_id: None,
+        };
+        let child = create(&db, new.clone()).unwrap();
+        assert_eq!(get(&db, child.id).unwrap().unwrap(), child);
+        assert_eq!(child.nest_parent_id, Some(parent.id));
+        let stray = NewSession {
+            nest_parent_id: Some(Uuid::now_v7()),
+            ..new
+        };
+        assert!(create(&db, stray).is_err());
     }
 }

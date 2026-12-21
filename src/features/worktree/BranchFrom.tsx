@@ -31,10 +31,9 @@ import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/pop
 import * as api from '../../lib/api'
 import type { ApiError, Branch, Session } from '../../lib/api'
 import { toastError } from '../../lib/toast'
-import { draftTitle, useApp, type WorktreeChoice } from '../../stores/app'
+import { draftNames, draftParts, useApp, type WorktreeChoice } from '../../stores/app'
 import { useHooks } from '../../stores/hooks'
 import { EmojiInput } from './EmojiInput'
-import { suggestedBranch } from './names'
 
 /** The most branches listed at once; searching finds the rest. */
 const MAX_ROWS = 50
@@ -53,16 +52,15 @@ type Props = { projectId: string; message: string }
 export function BranchFrom({ projectId, message }: Props) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
-  const draft = useApp((s) => s.draft.worktree)
+  const draft = useApp((s) => s.draft)
   const git = useApp((s) => s.git[`p:${projectId}`])
   const defaultRef = useHooks((s) => s.views[projectId]?.settings.baseRef ?? null)
-  const choice: WorktreeChoice =
-    draft?.projectId === projectId ? draft : { projectId, name: '', branch: '', base: null }
+  const parts = draftParts(draft, projectId)
+  const choice = parts.choice ?? { projectId, name: '', branch: '', base: null }
   const set = (change: Partial<WorktreeChoice>) =>
     void useApp.getState().setOptions(null, { worktree: { ...choice, ...change } })
   const current = git && git !== 'loading' ? git.branch : null
   const usual = defaultRef ? baseLabel(defaultRef) : (current ?? 'HEAD')
-  const title = draftTitle(message)
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -82,7 +80,7 @@ export function BranchFrom({ projectId, message }: Props) {
             <EmojiInput
               label={t('branchFrom.name')}
               value={choice.name}
-              placeholder={title}
+              placeholder={draftNames(null, parts.link, message).title}
               onChange={(name) => set({ name })}
             />
           </Field>
@@ -90,7 +88,7 @@ export function BranchFrom({ projectId, message }: Props) {
             <Input
               aria-label={t('branchFrom.branchName')}
               value={choice.branch}
-              placeholder={suggestedBranch(choice.name.trim() || title)}
+              placeholder={draftNames({ ...choice, branch: '' }, parts.link, message).branch}
               onChange={(e) => set({ branch: e.target.value })}
               spellCheck={false}
               className="h-8 font-mono text-[12.5px]"

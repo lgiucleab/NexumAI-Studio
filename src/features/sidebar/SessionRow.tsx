@@ -14,6 +14,7 @@ import { Kbd } from '../../components/Kbd'
 import type { Account, Session } from '../../lib/api'
 import { cn } from '../../lib/cn'
 import { modLabel } from '../../lib/platform'
+import { LinkMark } from '../links/LinkMark'
 import { clock } from '../chat/format'
 import type { sessionLine } from '../chat/transcript'
 import { cardState, formatAge, useNow } from './settled'
@@ -169,8 +170,11 @@ export function SessionRow({
             {line.text}
           </span>
         )}
-        <span className="block truncate font-mono text-[12px] text-faint">
-          {[branch, t(`clients.${session.client}`)].filter(Boolean).join(' · ')}
+        <span className="flex items-center gap-2 text-faint">
+          <span className="truncate font-mono text-[12px] text-faint">
+            {[branch, t(`clients.${session.client}`)].filter(Boolean).join(' · ')}
+          </span>
+          {session.link && <LinkMark url={session.link} />}
         </span>
       </span>
     </button>

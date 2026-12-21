@@ -2323,5 +2323,14 @@
     "isDefault": "現在の既定",
     "addEmoji": "絵文字を追加",
     "emoji": "絵文字"
+  },
+  "links": {
+    "remove": "リンクを削除",
+    "open": "{{label}} を開く",
+    "link": "Issue か PR をリンク…",
+    "change": "リンクを変更…",
+    "unlink": "リンクを解除",
+    "title": "Issue またはプルリクエストのアドレス",
+    "bad": "GitHub、GitLab、Linear、Jira の issue またはプルリクエストのアドレスを貼り付けてください。"
   }
 }

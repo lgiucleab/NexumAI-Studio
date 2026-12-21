@@ -48,6 +48,7 @@ import { CreatingBody } from '../creating/CreatingBody'
 import { useCreating } from '../../stores/creating'
 import { useHooks } from '../../stores/hooks'
 import { BranchFrom } from '../worktree/BranchFrom'
+import { draftLink } from '../links/draftLink'
 import type { HooksView } from '../../lib/api'
 
 /** A centered empty state for a chat, with an optional action. */
@@ -553,6 +554,7 @@ export function ChatView({ content, compact }: Props) {
                 }
               : undefined
           }
+          link={draftProject ? draftLink(draftProject, state.draft) : undefined}
           worktree={
             draftProject && state.git[`p:${draftProject}`] !== null
               ? {

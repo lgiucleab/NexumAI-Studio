@@ -12,16 +12,24 @@ import { Input } from '../../components/ui/input'
 type Props = {
   title: string
   initial?: string
+  /** Why the text can't be saved (shown on saving); null = it can. */
+  check?: (name: string) => string | null
   onSave: (name: string) => void
   onClose: () => void
 }
 
 /** The dialog, open while mounted. */
-export function NameDialog({ title, initial = '', onSave, onClose }: Props) {
+export function NameDialog({ title, initial = '', check, onSave, onClose }: Props) {
   const { t } = useTranslation()
   const [name, setName] = useState(initial)
+  const [error, setError] = useState<string | null>(null)
   const save = () => {
     if (!name.trim()) {
+      return
+    }
+    const wrong = check?.(name.trim()) ?? null
+    if (wrong) {
+      setError(wrong)
       return
     }
     onSave(name.trim())
@@ -41,10 +49,19 @@ export function NameDialog({ title, initial = '', onSave, onClose }: Props) {
           <Input
             autoFocus
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value)
+              setError(null)
+            }}
             aria-label={title}
+            aria-invalid={error !== null}
             onFocus={(e) => e.target.select()}
           />
+          {error && (
+            <p role="alert" className="text-[13px] text-red">
+              {error}
+            </p>
+          )}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" size="sm" onClick={onClose}>
               {t('common.cancel')}

@@ -122,3 +122,31 @@ test('a picked start and a typed name reach the request', async ({ page }) => {
     }
   })
 })
+
+test('a pasted issue address becomes a chip and goes with the message', async ({ page }) => {
+  await page.addInitScript(() => void (window.__loginChanged = true))
+  await page.goto('/e2e/index.html')
+  await page.getByRole('button', { name: en.sidebar.newSession, exact: true }).click()
+  const box = page.getByRole('textbox', { name: en.chat.placeholder })
+  await box.fill('Fix this one please')
+  await page.getByRole('button', { name: en.chat.pickAccount }).click()
+  await page.getByRole('option', { name: account.name }).click()
+  await box.evaluate((el) => {
+    const clipboardData = new DataTransfer()
+    clipboardData.setData('text/plain', 'https://github.com/o/r/issues/482')
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true }))
+  })
+  await expect(page.getByText('Login fails after token refresh')).toBeVisible()
+  await box.press('Enter')
+  await expect(page.getByText(c.steps.worktree)).toBeVisible()
+  const asked = await page.evaluate(
+    () => window.__ipc.find((i) => i.cmd === 'sessions_create_worktree')?.args
+  )
+  expect(asked).toMatchObject({
+    new: {
+      title: 'Login fails after token refresh',
+      branch: 'nexum/482-login-fails-after-token-refresh',
+      link: 'https://github.com/o/r/issues/482'
+    }
+  })
+})

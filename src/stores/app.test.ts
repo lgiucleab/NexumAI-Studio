@@ -201,6 +201,7 @@ const session = (id: string, extra: Partial<Session> = {}): Session => ({
   keepAwake: false,
   activityClearedAt: null,
   base: null,
+  link: null,
   ...extra
 })
 const delta = (text: string): AgentEvent => ({ type: 'text_delta', text })
@@ -277,6 +278,7 @@ test('send from a draft creates the session titled by the first line', async () 
     model: 'opus',
     effort: null,
     permissionMode: null,
+    link: null,
     useWorktree: false
   })
   expect(focusedContent(useApp.getState())).toEqual({ kind: 'session', id: 's3', view: 'chat' })
@@ -355,6 +357,35 @@ test('a worktree chat gets the name, branch and start chosen in its project', as
     base: 'refs/heads/dev'
   })
   expect(useApp.getState().draft.worktree).toBeNull()
+  started.mockRestore()
+})
+
+test('a linked issue names the chat and its branch, and its address goes with the message', async () => {
+  const started = vi.spyOn(useCreating.getState(), 'start').mockReturnValue('c1')
+  const url = 'https://github.com/o/r/issues/482'
+  const link = { projectId: 'p1', url, title: 'Login fails' }
+  useApp.setState((s) => ({
+    accounts: [account],
+    git: { 'p:p1': { branch: 'main', hasCommits: true } as GitStatus },
+    draft: { ...s.draft, accountId: 'a1', useWorktree: true, link }
+  }))
+  await useApp.getState().send({ draftProjectId: 'p1' }, 'Fix this')
+  const [request, , first] = started.mock.lastCall!
+  expect(request).toMatchObject({
+    title: 'Login fails',
+    branch: 'nexum/482-login-fails',
+    link: url
+  })
+  expect(first.text).toBe(`Fix this\n\n${url}`)
+  expect(useApp.getState().draft.link).toBeNull()
+
+  // No title: the message names the chat, and the number still starts the branch.
+  useApp.setState((s) => ({ draft: { ...s.draft, link: { ...link, title: null } } }))
+  await useApp.getState().send({ draftProjectId: 'p1' }, 'Fix this')
+  expect(started.mock.lastCall?.[0]).toMatchObject({
+    title: 'Fix this',
+    branch: 'nexum/482-fix-this'
+  })
   started.mockRestore()
 })
 

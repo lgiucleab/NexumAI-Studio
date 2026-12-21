@@ -132,6 +132,8 @@ pub async fn create(
             worktree_path: None,
             branch: None,
             base: None,
+            link: None,
+            nest_parent_id: None,
             effort: new.effort.clone(),
             permission_mode: a.permission_mode.clone(),
             use_worktree: false,
@@ -156,6 +158,8 @@ pub async fn create(
                     worktree_path: planner.worktree_path.clone(),
                     branch: planner.branch.clone(),
                     base: None,
+                    link: None,
+                    nest_parent_id: None,
                     ..request(r)
                 },
             )?);

@@ -176,6 +176,7 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
     { full: 'refs/heads/nexum/fix-login-bug', name: 'nexum/fix-login-bug', remote: false },
     { full: 'refs/remotes/origin/new-auth', name: 'origin/new-auth', remote: true }
   ],
+  link_title: () => 'Login fails after token refresh',
   hooks_get: () => ({
     settings: hookSettings,
     fileName: null,

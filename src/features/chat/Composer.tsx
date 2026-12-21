@@ -32,6 +32,8 @@ import {
 } from '../../components/ui/dropdown-menu'
 import { Checkbox } from '../../components/ui/checkbox'
 import { Tip } from '../../components/ui/tooltip'
+import { LinkChip } from '../links/LinkMark'
+import type { DraftLink } from '../../stores/app'
 import { cn } from '../../lib/cn'
 import type { Account, AttachmentSource, QueueWindow } from '../../lib/api'
 import { fromFile, fromPath, MAX_ATTACHMENTS, PendingChips, type Pending } from './Attachments'
@@ -99,6 +101,13 @@ export type ComposerProps = {
     /** The "from main" button beside it, given what is typed. */
     from: (message: string) => ReactNode
   }
+  /** Drafts: the linked issue or pull request. */
+  link?: {
+    current: DraftLink | null
+    /** Offers pasted text; true = it was an address and became the link. */
+    onPaste: (text: string) => boolean
+    onRemove: () => void
+  }
   /** A new worktree in a project with a setup script: whether to run it (Phase 4 §6.1.1). */
   setup?: { on: boolean; onToggle: () => void }
   /** Lists the project's files for `@` (null: not a git repository). */
@@ -149,7 +158,9 @@ export function Composer(p: ComposerProps) {
     attachError: null
   }))
   const canSend =
-    !p.blocked && (text.trim() !== '' || pending.length > 0) && !(p.isDraft && !p.account)
+    !p.blocked &&
+    (text.trim() !== '' || pending.length > 0 || !!p.link?.current) &&
+    !(p.isDraft && !p.account)
   const { onTyped } = p
   useEffect(() => {
     onTyped?.(
@@ -381,6 +392,7 @@ export function Composer(p: ComposerProps) {
         data-composer-box
         className="rounded-[14px] border border-input bg-background-secondary px-3 pt-2.5 pb-1.5 shadow-sm"
       >
+        {p.link?.current && <LinkChip link={p.link.current} onRemove={p.link.onRemove} />}
         <PendingChips items={pending} onRemove={unattach} />
         {attachError && <p className="pb-1.5 text-[13px] text-red">{attachError}</p>}
         <textarea
@@ -390,6 +402,9 @@ export function Composer(p: ComposerProps) {
           onPaste={(e) => {
             const files = e.clipboardData?.files
             if (!files || files.length === 0) {
+              if (p.link?.onPaste(e.clipboardData?.getData('text/plain') ?? '')) {
+                e.preventDefault()
+              }
               return
             }
             e.preventDefault()

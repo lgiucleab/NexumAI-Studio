@@ -216,6 +216,7 @@ pub fn run() {
             commands::sessions_delete_worktree,
             commands::git_status,
             commands::git_branches,
+            commands::link_title,
             commands::git_files,
             commands::git_counts,
             commands::git_worktree_counts,

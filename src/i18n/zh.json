@@ -2323,5 +2323,14 @@
     "isDefault": "当前默认值",
     "addEmoji": "添加表情符号",
     "emoji": "表情符号"
+  },
+  "links": {
+    "remove": "移除链接",
+    "open": "打开 {{label}}",
+    "link": "关联议题或 PR…",
+    "change": "更改关联…",
+    "unlink": "取消关联",
+    "title": "议题或拉取请求的地址",
+    "bad": "请粘贴 GitHub、GitLab、Linear 或 Jira 的议题或拉取请求地址。"
   }
 }

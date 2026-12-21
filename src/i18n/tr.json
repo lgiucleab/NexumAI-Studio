@@ -2334,5 +2334,14 @@
     "isDefault": "Geçerli varsayılan",
     "addEmoji": "Emoji ekle",
     "emoji": "Emojiler"
+  },
+  "links": {
+    "remove": "Bağlantıyı kaldır",
+    "open": "{{label}} aç",
+    "link": "Issue veya PR bağla…",
+    "change": "Bağlantıyı değiştir…",
+    "unlink": "Bağlantıyı kes",
+    "title": "Issue veya pull request adresi",
+    "bad": "GitHub, GitLab, Linear veya Jira'daki bir issue ya da pull request adresini yapıştırın."
   }
 }

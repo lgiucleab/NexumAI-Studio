@@ -2334,5 +2334,14 @@
     "isDefault": "Padrão atual",
     "addEmoji": "Adicionar um emoji",
     "emoji": "Emojis"
+  },
+  "links": {
+    "remove": "Remover link",
+    "open": "Abrir {{label}}",
+    "link": "Vincular issue ou PR…",
+    "change": "Alterar link…",
+    "unlink": "Desvincular",
+    "title": "Endereço da issue ou do pull request",
+    "bad": "Cole o endereço de uma issue ou pull request do GitHub, GitLab, Linear ou Jira."
   }
 }
