@@ -48,6 +48,7 @@ import { CreatingBody } from '../creating/CreatingBody'
 import { useCreating } from '../../stores/creating'
 import { useHooks } from '../../stores/hooks'
 import { BranchFrom } from '../worktree/BranchFrom'
+import { ParentChip } from '../sidebar/ParentChip'
 import { draftLink } from '../links/draftLink'
 import type { HooksView } from '../../lib/api'
 
@@ -554,6 +555,7 @@ export function ChatView({ content, compact }: Props) {
                 }
               : undefined
           }
+          above={draftProject && <ParentChip projectId={draftProject} />}
           link={draftProject ? draftLink(draftProject, state.draft) : undefined}
           worktree={
             draftProject && state.git[`p:${draftProject}`] !== null

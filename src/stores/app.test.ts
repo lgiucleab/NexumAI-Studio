@@ -279,6 +279,7 @@ test('send from a draft creates the session titled by the first line', async () 
     effort: null,
     permissionMode: null,
     link: null,
+    nestParentId: null,
     useWorktree: false
   })
   expect(focusedContent(useApp.getState())).toEqual({ kind: 'session', id: 's3', view: 'chat' })
@@ -386,6 +387,31 @@ test('a linked issue names the chat and its branch, and its address goes with th
     title: 'Fix this',
     branch: 'nexum/482-fix-this'
   })
+  started.mockRestore()
+})
+
+test('a child chat starts from its parent’s branch, nested under it', async () => {
+  const started = vi.spyOn(useCreating.getState(), 'start').mockReturnValue('c1')
+  useApp.setState((s) => ({
+    accounts: [account],
+    git: { 'p:p1': { branch: 'main', hasCommits: true } as GitStatus },
+    sessions: { p1: [session('s9', { branch: 'nexum/parent' })] },
+    draft: { ...s.draft, accountId: 'a1' }
+  }))
+  await useApp.getState().newChildChat('s9')
+  expect(useApp.getState().draft.parent).toEqual({ projectId: 'p1', sessionId: 's9' })
+  await useApp.getState().send({ draftProjectId: 'p1' }, 'Payment form')
+  expect(started.mock.lastCall?.[0]).toMatchObject({
+    nestParentId: 's9',
+    base: 'refs/heads/nexum/parent',
+    branch: 'nexum/payment-form',
+    useWorktree: true
+  })
+  expect(useApp.getState().draft.parent).toBeNull()
+
+  await useApp.getState().newChildChat('s9')
+  useApp.getState().detachDraft()
+  expect(useApp.getState().draft).toMatchObject({ parent: null, worktree: null, useWorktree: null })
   started.mockRestore()
 })
 

@@ -6,8 +6,8 @@
  */
 import type { Session, SidebarSection } from '../../lib/api'
 
-/** A chat row and how deep it is nested. */
-export type Entry = { session: Session; depth: number }
+/** A chat row, how deep it is nested, and how many chats are nested under it (at any depth). */
+export type Entry = { session: Session; depth: number; kids: number }
 
 /** A project's rows, ready to render. */
 export type Arranged = {
@@ -29,11 +29,13 @@ export function arrange(
   list: Session[],
   sections: SidebarSection[],
   searching: boolean,
-  folds: (s: Session) => boolean
+  folds: (s: Session) => boolean,
+  /** Parents whose child chats are hidden. */
+  folded: string[] = []
 ): Arranged {
   if (searching) {
     return {
-      rows: list.map((session) => ({ session, depth: 0 })),
+      rows: list.map((session) => ({ session, depth: 0, kids: 0 })),
       settled: [],
       groups: [],
       archived: []
@@ -54,10 +56,9 @@ export function arrange(
       return []
     }
     seen.add(s.id)
-    return [
-      { session: s, depth },
-      ...pinnedFirst(kids.get(s.id) ?? []).flatMap((c) => tree(c, depth + 1))
-    ]
+    const under = pinnedFirst(kids.get(s.id) ?? []).flatMap((c) => tree(c, depth + 1))
+    const inside = under.reduce((n, e) => n + (e.depth === depth + 1 ? 1 + e.kids : 0), 0)
+    return [{ session: s, depth, kids: inside }, ...(folded.includes(s.id) ? [] : under)]
   }
   const byId = new Map(live.map((s) => [s.id, s]))
   /** Whether following parents from `s` comes back to it (a loop has no top otherwise). */
@@ -84,6 +85,6 @@ export function arrange(
       section,
       rows: roots.filter((s) => s.sectionId === section.id).flatMap((s) => tree(s, 0))
     })),
-    archived: list.filter((s) => s.archivedAt).map((session) => ({ session, depth: 0 }))
+    archived: list.filter((s) => s.archivedAt).map((session) => ({ session, depth: 0, kids: 0 }))
   }
 }

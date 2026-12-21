@@ -7,22 +7,27 @@ vi.mock('../terminals/registry', () => ({
 }))
 const { useApp, initialState } = await import('../../stores/app')
 const { ChatMenu } = await import('./ChatMenu')
+const { useSelection } = await import('./selection')
 const { account, project, session } = await import('../panes/testing')
 const { default: en } = await import('../../i18n/en.json')
 
 const updateSession = vi.fn(async () => {})
-const deleteSession = vi.fn(async () => {})
+const deleteSessions = vi.fn(async () => {})
+const sleep = vi.fn(async () => {})
 
 beforeEach(() => {
   updateSession.mockClear()
-  deleteSession.mockClear()
+  deleteSessions.mockClear()
+  sleep.mockClear()
+  useSelection.setState({ ids: [], folded: [] })
   useApp.setState({
     ...initialState,
     projects: [project],
     accounts: [account],
     sessions: { p1: [session('s1', { worktreePath: '/w' })] },
     updateSession,
-    deleteSession
+    deleteSessions,
+    sleep
   })
 })
 
@@ -73,10 +78,10 @@ test('a pinned chat offers Unpin', () => {
 test('⌫ asks before deleting, and can remove the worktree too', async () => {
   const menu = openMenu()
   fireEvent.keyDown(menu, { key: 'Backspace' })
-  expect(deleteSession).not.toHaveBeenCalled()
+  expect(deleteSessions).not.toHaveBeenCalled()
   fireEvent.click(await screen.findByRole('checkbox', { name: en.chatMenu.removeWorktree }))
   fireEvent.click(screen.getByRole('button', { name: en.common.delete }))
-  expect(deleteSession).toHaveBeenCalledWith('s1', true)
+  expect(deleteSessions).toHaveBeenCalledWith(['s1'], true)
 })
 
 test('a chat can be linked to an issue: only an issue address is taken', async () => {
@@ -98,4 +103,35 @@ test('a linked chat offers to open and unlink it', () => {
   expect(screen.getByRole('menuitem', { name: 'Open #7' })).toBeInTheDocument()
   fireEvent.click(screen.getByRole('menuitem', { name: en.links.unlink }))
   expect(updateSession).toHaveBeenCalledWith('s1', { link: null })
+})
+
+test('a parent chat sleeps or is deleted alone or with its children', async () => {
+  useApp.setState({
+    sessions: { p1: [session('s1'), session('s2', { nestParentId: 's1', worktreePath: '/w2' })] }
+  })
+  const menu = openMenu({ worktreePath: null })
+  fireEvent.click(screen.getByRole('menuitem', { name: en.multi.sleep }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'With children (1)' }))
+  expect(sleep).toHaveBeenCalledWith(['s1', 's2'])
+
+  fireEvent.contextMenu(screen.getByRole('button', { name: 'Title s1' }))
+  fireEvent.keyDown(menu.isConnected ? menu : screen.getByRole('menu'), { key: 'Backspace' })
+  expect(screen.queryByRole('checkbox')).toBeNull()
+  fireEvent.click(await screen.findByRole('radio', { name: 'With children (1)' }))
+  expect(screen.getByRole('checkbox', { name: en.multi.removeWorktrees })).not.toBeChecked()
+  fireEvent.click(screen.getByRole('button', { name: en.common.delete }))
+  expect(deleteSessions).toHaveBeenCalledWith(['s1', 's2'], false)
+})
+
+test('several selected chats share one menu, and an action ends the selection', async () => {
+  useApp.setState({ sessions: { p1: [session('s1'), session('s2')] } })
+  useSelection.setState({ ids: ['s1', 's2'] })
+  openMenu()
+  expect(screen.queryByRole('menuitem', { name: new RegExp(en.chatMenu.rename) })).toBeNull()
+  fireEvent.click(screen.getByRole('menuitem', { name: en.chatMenu.pin }))
+  expect(updateSession.mock.calls).toEqual([
+    ['s1', { pinned: true }],
+    ['s2', { pinned: true }]
+  ])
+  expect(useSelection.getState().ids).toEqual([])
 })

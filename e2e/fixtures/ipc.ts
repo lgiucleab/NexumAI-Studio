@@ -3,6 +3,7 @@
  * plays the adapter for `sessions_send`. Unknown commands resolve to null, so
  * a screen that needs one shows its empty state instead of crashing.
  */
+import type { Session } from '../../src/lib/api'
 import type { InvokeArgs } from '@tauri-apps/api/core'
 import { account, profile, project, reply, session, syncStatus } from './data'
 
@@ -25,6 +26,8 @@ declare global {
     __loginChanged?: boolean
     /** Extra projects the sidebar lists after the fixture one (set by a test before the app loads). */
     __moreProjects?: string[]
+    /** Chats listed after the fixture one (set by a test before the app loads). */
+    __sessions?: Session[]
     /** The Privacy settings' state, as the backend reports it. */
     __telemetry: {
       enabled: boolean
@@ -170,7 +173,7 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
       path: `/projects/${name}`
     }))
   ],
-  sessions_list: () => [session, ...created],
+  sessions_list: () => [session, ...(window.__sessions ?? []), ...created],
   git_branches: () => [
     { full: 'refs/heads/main', name: 'main', remote: false },
     { full: 'refs/heads/nexum/fix-login-bug', name: 'nexum/fix-login-bug', remote: false },

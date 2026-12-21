@@ -2332,5 +2332,24 @@
     "unlink": "リンクを解除",
     "title": "Issue またはプルリクエストのアドレス",
     "bad": "GitHub、GitLab、Linear、Jira の issue またはプルリクエストのアドレスを貼り付けてください。"
+  },
+  "multi": {
+    "selected": "選択中のチャット: {{n}}",
+    "sleep": "スリープ",
+    "delete": "{{n}} 件を削除…",
+    "deleteTitle": "これらのチャットを削除しますか？（{{n}}）",
+    "deleteBody": "チャットとそのメッセージはすべてのデバイスの NexumAI Studio から削除されます。元に戻せません。",
+    "removeWorktrees": "worktree のフォルダーも削除"
+  },
+  "childChats": {
+    "new": "新しい子チャット",
+    "count": "子チャット: {{n}}",
+    "hide": "子チャットを隠す",
+    "show": "子チャットを表示",
+    "this": "このチャット",
+    "with": "子チャットも含む（{{n}}）",
+    "scope": "削除する範囲",
+    "under": "{{title}} の子",
+    "detach": "子にしない"
   }
 }

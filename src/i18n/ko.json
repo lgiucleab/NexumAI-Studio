@@ -2332,5 +2332,24 @@
     "unlink": "연결 해제",
     "title": "이슈 또는 풀 리퀘스트 주소",
     "bad": "GitHub, GitLab, Linear 또는 Jira의 이슈나 풀 리퀘스트 주소를 붙여넣으세요."
+  },
+  "multi": {
+    "selected": "선택한 채팅: {{n}}",
+    "sleep": "재우기",
+    "delete": "{{n}}개 삭제…",
+    "deleteTitle": "이 채팅을 삭제할까요? ({{n}})",
+    "deleteBody": "채팅과 메시지가 모든 기기의 NexumAI Studio에서 삭제됩니다. 되돌릴 수 없습니다.",
+    "removeWorktrees": "워크트리 폴더도 제거"
+  },
+  "childChats": {
+    "new": "새 하위 채팅",
+    "count": "하위 채팅: {{n}}",
+    "hide": "하위 채팅 숨기기",
+    "show": "하위 채팅 표시",
+    "this": "이 채팅",
+    "with": "하위 포함 ({{n}})",
+    "scope": "삭제할 항목",
+    "under": "{{title}}의 하위",
+    "detach": "하위로 두지 않기"
   }
 }

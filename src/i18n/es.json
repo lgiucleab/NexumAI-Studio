@@ -2343,5 +2343,24 @@
     "unlink": "Desenlazar",
     "title": "Dirección de la incidencia o pull request",
     "bad": "Pega la dirección de una incidencia o pull request de GitHub, GitLab, Linear o Jira."
+  },
+  "multi": {
+    "selected": "Chats seleccionados: {{n}}",
+    "sleep": "Dormir",
+    "delete": "Eliminar {{n}}…",
+    "deleteTitle": "¿Eliminar estos chats? ({{n}})",
+    "deleteBody": "Los chats y sus mensajes se eliminan de NexumAI Studio en todos los dispositivos. No se puede deshacer.",
+    "removeWorktrees": "Eliminar también las carpetas de sus worktrees"
+  },
+  "childChats": {
+    "new": "Nuevo chat hijo",
+    "count": "Chats hijos: {{n}}",
+    "hide": "Ocultar los chats hijos",
+    "show": "Mostrar los chats hijos",
+    "this": "Este chat",
+    "with": "Con los hijos ({{n}})",
+    "scope": "Qué eliminar",
+    "under": "Hijo de {{title}}",
+    "detach": "No anidarlo"
   }
 }

@@ -101,6 +101,8 @@ export type ComposerProps = {
     /** The "from main" button beside it, given what is typed. */
     from: (message: string) => ReactNode
   }
+  /** Shown above the text: what a draft belongs to. */
+  above?: ReactNode
   /** Drafts: the linked issue or pull request. */
   link?: {
     current: DraftLink | null
@@ -392,6 +394,7 @@ export function Composer(p: ComposerProps) {
         data-composer-box
         className="rounded-[14px] border border-input bg-background-secondary px-3 pt-2.5 pb-1.5 shadow-sm"
       >
+        {p.above}
         {p.link?.current && <LinkChip link={p.link.current} onRemove={p.link.onRemove} />}
         <PendingChips items={pending} onRemove={unattach} />
         {attachError && <p className="pb-1.5 text-[13px] text-red">{attachError}</p>}

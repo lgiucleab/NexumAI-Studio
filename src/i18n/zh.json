@@ -2332,5 +2332,24 @@
     "unlink": "取消关联",
     "title": "议题或拉取请求的地址",
     "bad": "请粘贴 GitHub、GitLab、Linear 或 Jira 的议题或拉取请求地址。"
+  },
+  "multi": {
+    "selected": "已选聊天：{{n}}",
+    "sleep": "休眠",
+    "delete": "删除 {{n}} 个…",
+    "deleteTitle": "删除这些聊天？（{{n}}）",
+    "deleteBody": "这些聊天及其消息将从所有设备上的 NexumAI Studio 中删除。此操作无法撤销。",
+    "removeWorktrees": "同时移除它们的工作树文件夹"
+  },
+  "childChats": {
+    "new": "新建子聊天",
+    "count": "子聊天：{{n}}",
+    "hide": "隐藏子聊天",
+    "show": "显示子聊天",
+    "this": "此聊天",
+    "with": "包含子聊天（{{n}}）",
+    "scope": "删除范围",
+    "under": "{{title}} 的子聊天",
+    "detach": "不作为子聊天"
   }
 }

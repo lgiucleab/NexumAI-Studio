@@ -2343,5 +2343,24 @@
     "unlink": "Bağlantıyı kes",
     "title": "Issue veya pull request adresi",
     "bad": "GitHub, GitLab, Linear veya Jira'daki bir issue ya da pull request adresini yapıştırın."
+  },
+  "multi": {
+    "selected": "Seçilen sohbetler: {{n}}",
+    "sleep": "Uyut",
+    "delete": "{{n}} sohbeti sil…",
+    "deleteTitle": "Bu sohbetler silinsin mi? ({{n}})",
+    "deleteBody": "Sohbetler ve mesajları tüm cihazlarda NexumAI Studio'dan kaldırılır. Bu geri alınamaz.",
+    "removeWorktrees": "Worktree klasörlerini de kaldır"
+  },
+  "childChats": {
+    "new": "Yeni alt sohbet",
+    "count": "Alt sohbetler: {{n}}",
+    "hide": "Alt sohbetleri gizle",
+    "show": "Alt sohbetleri göster",
+    "this": "Bu sohbet",
+    "with": "Alt sohbetlerle ({{n}})",
+    "scope": "Silinecekler",
+    "under": "{{title}} altında",
+    "detach": "İç içe yerleştirme"
   }
 }

@@ -92,7 +92,8 @@ export const draftTitle = (text: string) =>
 /** What the shared draft holds for one project: another project's choices don't apply. */
 export const draftParts = (draft: Draft, projectId: string) => ({
   choice: draft.worktree?.projectId === projectId ? draft.worktree : null,
-  link: draft.link?.projectId === projectId ? draft.link : null
+  link: draft.link?.projectId === projectId ? draft.link : null,
+  parent: draft.parent?.projectId === projectId ? draft.parent : null
 })
 
 /**
@@ -128,6 +129,8 @@ export type Draft = {
   worktree: WorktreeChoice | null
   /** The issue or pull request pasted into it. */
   link: DraftLink | null
+  /** "New child chat": the chat it will be nested under. */
+  parent: { projectId: string; sessionId: string } | null
 }
 
 /** A draft's linked issue or pull request. */
@@ -380,7 +383,9 @@ export type Actions = {
    * side chat with `options` on the first message. False when it failed. */
   sendSide(
     key: string,
-    options: Omit<Draft, 'useWorktree' | 'runSetup' | 'worktree' | 'link'> & { accountId: string },
+    options: Omit<Draft, 'useWorktree' | 'runSetup' | 'worktree' | 'link' | 'parent'> & {
+      accountId: string
+    },
     text: string,
     attachments?: api.AttachmentSource[]
   ): Promise<boolean>
@@ -394,6 +399,14 @@ export type Actions = {
   updateSession(sessionId: string, patch: SessionPatch): Promise<void>
   /** Deletes a chat and its messages; `removeWorktree` also removes its own worktree. */
   deleteSession(sessionId: string, removeWorktree: boolean): Promise<void>
+  /** Deletes several chats, one after the other. */
+  deleteSessions(ids: string[], removeWorktrees: boolean): Promise<void>
+  /** Ends the chats' agents; each chat's next message resumes it. */
+  sleep(ids: string[]): Promise<void>
+  /** Opens a draft whose chat will be nested under this one, its worktree starting at its branch. */
+  newChildChat(sessionId: string): Promise<void>
+  /** Makes the draft a plain one again. */
+  detachDraft(): void
   /** "Fork": opens a new chat that starts with this one's conversation. */
   forkSession(sessionId: string): Promise<void>
   createSection(projectId: string, name: string): Promise<SidebarSection | undefined>
@@ -487,7 +500,8 @@ export const initialState: State = {
     useWorktree: null,
     runSetup: null,
     worktree: null,
-    link: null
+    link: null,
+    parent: null
   },
   git: {},
   gitOutput: {},
@@ -1129,7 +1143,7 @@ export const useApp = create<State & Actions>()((set, get) => {
     }
     const useWorktree =
       canWorktree(get(), projectId) && (draft.useWorktree ?? worktreeDefault(get(), projectId))
-    const { choice, link } = draftParts(draft, projectId)
+    const { choice, link, parent } = draftParts(draft, projectId)
     const names = draftNames(useWorktree ? choice : null, link, text)
     return {
       projectId,
@@ -1137,6 +1151,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       client: account.client,
       title: names.title,
       link: link?.url ?? null,
+      nestParentId: parent && findSession(get(), parent.sessionId) ? parent.sessionId : null,
       model: draft.model,
       effort: draft.effort,
       permissionMode: draft.permissionMode,
@@ -1633,7 +1648,7 @@ export const useApp = create<State & Actions>()((set, get) => {
             .getState()
             .start(request, get().draft.runSetup, { text, attachments }, get().draft.worktree)
           drawCreature()
-          set((s) => ({ draft: { ...s.draft, worktree: null, link: null } }))
+          set((s) => ({ draft: { ...s.draft, worktree: null, link: null, parent: null } }))
           // The draft's prefilled text (the Jump palette's Create row) is used once.
           get().clearPrefill(projectId)
           await replaceDraft(projectId, { kind: 'creating', id })
@@ -1644,7 +1659,7 @@ export const useApp = create<State & Actions>()((set, get) => {
           return false
         }
         get().addSession(session)
-        set((s) => ({ draft: { ...s.draft, link: null } }))
+        set((s) => ({ draft: { ...s.draft, link: null, parent: null } }))
         get().clearPrefill(projectId)
         await replaceDraft(projectId, { kind: 'session', id: session.id, view: 'chat' })
         sessionId = session.id
@@ -2151,6 +2166,49 @@ export const useApp = create<State & Actions>()((set, get) => {
         )
       }
       await refreshSessions(session.projectId)
+    },
+
+    async deleteSessions(ids, removeWorktrees) {
+      for (const id of ids) {
+        await get().deleteSession(id, removeWorktrees)
+      }
+    },
+
+    async sleep(ids) {
+      await Promise.all(
+        ids.map((id) => (terminals.isRunning(`cli:${id}`) ? get().closeCli(id) : get().stop(id)))
+      )
+    },
+
+    async newChildChat(sessionId) {
+      const parent = findSession(get(), sessionId)
+      if (!parent) {
+        return
+      }
+      const { projectId } = parent
+      const git = get().git[targetKey({ projectId })]
+      const branch = parent.branch ?? (git && git !== 'loading' ? git.branch : null)
+      set((s) => ({
+        draft: {
+          ...s.draft,
+          useWorktree: true,
+          parent: { projectId, sessionId },
+          worktree: {
+            projectId,
+            name: '',
+            branch: '',
+            base: branch ? `refs/heads/${branch}` : null
+          }
+        }
+      }))
+      await get().open({ kind: 'draft', projectId })
+    },
+
+    detachDraft() {
+      if (get().draft.parent) {
+        // Its worktree choice was made for the child chat.
+        set((s) => ({ draft: { ...s.draft, parent: null, useWorktree: null, worktree: null } }))
+      }
     },
 
     async forkSession(sessionId) {

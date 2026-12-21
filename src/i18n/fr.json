@@ -2343,5 +2343,24 @@
     "unlink": "Délier",
     "title": "Adresse du ticket ou de la pull request",
     "bad": "Collez l’adresse d’un ticket ou d’une pull request GitHub, GitLab, Linear ou Jira."
+  },
+  "multi": {
+    "selected": "Chats sélectionnés : {{n}}",
+    "sleep": "Mettre en veille",
+    "delete": "Supprimer {{n}}…",
+    "deleteTitle": "Supprimer ces chats ? ({{n}})",
+    "deleteBody": "Les chats et leurs messages sont supprimés de NexumAI Studio sur tous les appareils. Cette action est irréversible.",
+    "removeWorktrees": "Supprimer aussi leurs dossiers de worktree"
+  },
+  "childChats": {
+    "new": "Nouveau chat enfant",
+    "count": "Chats enfants : {{n}}",
+    "hide": "Masquer les chats enfants",
+    "show": "Afficher les chats enfants",
+    "this": "Ce chat",
+    "with": "Avec les enfants ({{n}})",
+    "scope": "Éléments à supprimer",
+    "under": "Enfant de {{title}}",
+    "detach": "Ne pas l’imbriquer"
   }
 }

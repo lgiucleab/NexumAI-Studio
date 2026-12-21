@@ -6,10 +6,10 @@
  * Then the status line (teal when waiting for a permission answer), and a
  * last line with the branch and the agent in faint mono.
  */
-import type { DragEvent } from 'react'
+import type { DragEvent, MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CoffeeIcon, MessagesSquareIcon, PinIcon } from 'lucide-react'
-import { ClockIcon } from '../../components/icons'
+import { ChevronIcon, ClockIcon } from '../../components/icons'
 import { Kbd } from '../../components/Kbd'
 import type { Account, Session } from '../../lib/api'
 import { cn } from '../../lib/cn'
@@ -26,7 +26,7 @@ type Props = {
   line: ReturnType<typeof sessionLine>
   shortcut: number | null
   active: boolean
-  onSelect: () => void
+  onSelect: (e: MouseEvent) => void
   /** Starts dragging the session onto a pane. */
   onDragStart?: (e: DragEvent) => void
   /** The earliest queued prompt's send time (Unix ms), if any. */
@@ -39,6 +39,12 @@ type Props = {
   sideChats?: number
   /** How deep the chat is nested under others (0 at the top). */
   depth?: number
+  /** How many chats are nested under it, and whether they are hidden. */
+  kids?: number
+  folded?: boolean
+  onFold?: () => void
+  /** Part of a selection of several chats. */
+  selected?: boolean
   /** The clock, injectable for tests. */
   now?: number
 }
@@ -57,6 +63,10 @@ export function SessionRow({
   lastTurnEndedAt = null,
   sideChats = 0,
   depth = 0,
+  kids = 0,
+  folded = false,
+  onFold,
+  selected = false,
   now
 }: Props) {
   const clockNow = useNow()
@@ -69,6 +79,7 @@ export function SessionRow({
     <button
       type="button"
       onClick={onSelect}
+      aria-pressed={selected || undefined}
       draggable={onDragStart !== undefined}
       onDragStart={onDragStart}
       // Nested chats step in 14 px a level.
@@ -79,7 +90,8 @@ export function SessionRow({
       }
       className={cn(
         'mx-2 my-px flex w-[calc(100%-16px)] items-start gap-2.5 rounded-[7px] border border-transparent px-2.5 py-1.5 text-left',
-        active ? 'border-input bg-default' : 'hover:bg-default/60'
+        active ? 'border-input bg-default' : 'hover:bg-default/60',
+        selected && 'border-primary/40 bg-primary/12'
       )}
     >
       <span className="min-w-0 flex-1">
@@ -127,6 +139,25 @@ export function SessionRow({
             >
               <MessagesSquareIcon aria-hidden size={11} />
               {sideChats}
+            </span>
+          )}
+          {kids > 0 && (
+            // A click folds (from the keyboard: the chat menu's item).
+            <span
+              title={t('childChats.count', { n: kids })}
+              onClick={(e) => {
+                e.stopPropagation()
+                onFold?.()
+              }}
+              className="flex flex-none items-center gap-0.5 rounded-full border border-input px-1.5 font-mono text-[11.5px] text-muted-foreground hover:text-foreground"
+            >
+              <ChevronIcon
+                aria-hidden
+                width={9}
+                height={9}
+                className={cn('transition-transform', !folded && 'rotate-90')}
+              />
+              {kids}
             </span>
           )}
           {queuedAt != null && (

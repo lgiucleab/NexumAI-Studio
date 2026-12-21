@@ -38,7 +38,9 @@ import { MessageHits } from './MessageHits'
 import { ProjectGroup, SettledFold } from './ProjectGroup'
 import { isSettled, useNow } from './settled'
 import { SessionRow } from './SessionRow'
-import { ChatMenu, SectionHeading } from './ChatMenu'
+import { ChatMenu } from './ChatMenu'
+import { SectionHeading } from './SectionHeading'
+import { useSelection } from './selection'
 import { arrange, type Entry } from './arrange'
 import { CommandRow, TerminalRow } from './TermRow'
 import { VirtualizedList } from '../../components/ui/virtualized-list'
@@ -89,7 +91,10 @@ function Row(props: {
   shortcut: number | null
   sideChats?: number
   depth?: number
+  kids?: number
 }) {
+  const selected = useSelection((s) => s.ids.includes(props.session.id))
+  const folded = useSelection((s) => s.folded.includes(props.session.id))
   // Narrow selectors: a row re-renders only when its own session's events change.
   const sessionEvents = useApp((s) => s.events[props.session.id])
   const account = useApp((s) => s.accounts.find((a) => a.id === props.session.accountId))
@@ -125,7 +130,15 @@ function Row(props: {
           lastTurnEndedAt={endedAt}
           sideChats={props.sideChats}
           active={active}
-          onSelect={() => void open({ kind: 'session', id: props.session.id, view: 'chat' })}
+          kids={props.kids}
+          folded={folded}
+          onFold={() => useSelection.getState().toggleFold(props.session.id)}
+          selected={selected}
+          onSelect={(e) => {
+            if (!useSelection.getState().click(props.session.id, e)) {
+              void open({ kind: 'session', id: props.session.id, view: 'chat' })
+            }
+          }}
           // A side chat (listed by a search) opens in its main chat's panel, never in a pane.
           onDragStart={
             props.session.parentSessionId
@@ -211,6 +224,7 @@ const entryRow = (r: Entry, sideCount: Map<string, number>) => (
     key={r.session.id}
     session={r.session}
     depth={r.depth}
+    kids={r.kids}
     shortcut={null}
     sideChats={sideCount.get(r.session.id)}
   />
@@ -241,6 +255,7 @@ function SessionRows(props: {
           key={r.session.id}
           session={r.session}
           depth={r.depth}
+          kids={r.kids}
           shortcut={props.shortcut(r.session.id)}
           sideChats={props.sideCount.get(r.session.id)}
         />
@@ -306,6 +321,7 @@ export function Sidebar() {
     }
   }, [projects])
 
+  const folded = useSelection((s) => s.folded)
   // Rows in the order shown, filtered by the search text (terminals have no text to match).
   // Old idle sessions fold into "Settled" unless searching or selected.
   const shown = useMemo(() => {
@@ -329,13 +345,25 @@ export function Sidebar() {
         !keep.includes(s.id) && isSettled(s, askingIds.includes(s.id), now)
       return {
         project: p,
-        ...arrange(all, sections[p.id] ?? NO_SECTIONS, !!q, folds),
+        ...arrange(all, sections[p.id] ?? NO_SECTIONS, !!q, folds, folded),
         sideCount,
         commands: (commands[p.id] ?? []).filter((c) => !q || c.command.toLowerCase().includes(q)),
         terminals: q ? [] : (terminals[p.id] ?? [])
       }
     })
-  }, [projects, sessions, sections, commands, terminals, teams, query, keep, askingIds, now])
+  }, [
+    projects,
+    sessions,
+    sections,
+    commands,
+    terminals,
+    teams,
+    query,
+    keep,
+    askingIds,
+    now,
+    folded
+  ])
   // ⌘1–9: every session shown first, then terminals and commands.
   const firstNine = useMemo<Target[]>(
     () =>
@@ -353,6 +381,13 @@ export function Sidebar() {
       ].slice(0, 9),
     [shown]
   )
+  // A Shift-click's range follows the rows on screen (not the closed folds).
+  useEffect(() => {
+    const order = shown.map((g) =>
+      [...g.rows, ...g.groups.flatMap((x) => x.rows)].map((r) => r.session.id)
+    )
+    useSelection.setState({ order })
+  }, [shown])
   /** The ⌘n number of a row, or null past the ninth. */
   const shortcut = (kind: Target['kind'], id: string) => {
     const n = firstNine.findIndex((x) => x.kind === kind && x.id === id)
@@ -360,8 +395,12 @@ export function Sidebar() {
   }
 
   useEffect(() => {
-    /** ⌘1–9 opens the nth session shown (⌘K is the Jump palette's). */
+    /** Esc clears the selection; ⌘1–9 opens the nth session shown (⌘K is the Jump palette's). */
     const onKey = (e: KeyboardEvent) => {
+      // An open menu or dialog takes its own Esc.
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        useSelection.getState().clear()
+      }
       if (!modHeld(e)) {
         return
       }
@@ -447,7 +486,11 @@ export function Sidebar() {
                   key={project.id}
                   project={project}
                   drafting={selected?.kind === 'draft' && selected.projectId === project.id}
-                  onNewSession={() => void open({ kind: 'draft', projectId: project.id })}
+                  onNewSession={() => {
+                    // A child chat's draft given up for a plain one.
+                    useApp.getState().detachDraft()
+                    void open({ kind: 'draft', projectId: project.id })
+                  }}
                 >
                   {project.path && !query.trim() && (
                     <ProjectTeams projectId={project.id} onNew={() => setTeaming(project.id)} />
