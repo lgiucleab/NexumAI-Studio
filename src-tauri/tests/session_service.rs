@@ -679,6 +679,41 @@ async fn create_with_worktree_copies_the_listed_ignored_files() {
     assert_eq!(std::fs::read_to_string(copy).unwrap(), "KEY=1");
 }
 
+/// Settings' "Shared paths" reach the worktree, and what can't be copied is reported.
+#[cfg(unix)]
+#[tokio::test]
+async fn create_with_worktree_shares_own_paths_and_reports_what_is_left_out() {
+    use std::os::unix::fs::PermissionsExt;
+    let e = env_with(&["multi_turn.jsonl"], &[]);
+    let new = e.worktree_request(false);
+    let folder = projects::get(&e.db, new.project_id)
+        .unwrap()
+        .and_then(|p| p.path)
+        .unwrap();
+    std::fs::write(folder.join(".gitignore"), ".env\nlocked\n").unwrap();
+    std::fs::write(folder.join(".worktreeinclude"), "locked\n").unwrap();
+    std::fs::write(folder.join(".env"), "KEY=1").unwrap();
+    std::fs::write(folder.join("locked"), "x").unwrap();
+    std::fs::set_permissions(folder.join("locked"), PermissionsExt::from_mode(0o000)).unwrap();
+    projects::hooks::save_settings(
+        &e.db,
+        new.project_id,
+        &projects::hooks::HookSettings {
+            shared_paths: vec![".env".into()],
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let (tx, rx) = std::sync::mpsc::channel();
+    let tx = std::sync::Mutex::new(tx);
+    let told = Box::new(move |paths| tx.lock().unwrap().send(paths).unwrap());
+    assert!(e.svc.on_left_out.set(told).is_ok());
+    let s = e.svc.create(new, e._dir.path()).await.unwrap();
+    let copy = s.worktree_path.unwrap().join(".env");
+    assert_eq!(std::fs::read_to_string(copy).unwrap(), "KEY=1");
+    assert_eq!(rx.try_recv().unwrap(), ["locked"]);
+}
+
 #[tokio::test]
 async fn failed_worktree_creates_no_session() {
     let e = env(&[]);

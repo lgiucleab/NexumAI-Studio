@@ -145,7 +145,8 @@
     },
     "hooks": {
       "untrusted": "Dieses Skript muss erst genehmigt werden.",
-      "archive_failed": "Das Archivierungsskript ist fehlgeschlagen, der Worktree wurde behalten."
+      "archive_failed": "Das Archivierungsskript ist fehlgeschlagen, der Worktree wurde behalten.",
+      "bad_path": "Verwende einen Pfad im Projekt, etwa .env oder node_modules."
     }
   },
   "clients": {
@@ -2280,7 +2281,22 @@
       "sourceLocal": "Nur lokal",
       "sourceLocalHint": "{{file}} ignorieren; nur deine lokalen Befehle ausführen.",
       "sourceBoth": "Beide ausführen",
-      "sourceBothHint": "Zuerst {{file}}, dann deine lokalen Befehle."
+      "sourceBothHint": "Zuerst {{file}}, dann deine lokalen Befehle.",
+      "shared": {
+        "title": "Geteilte Pfade",
+        "hint": "Dateien und Ordner, die neue Worktrees aus dem Haupt-Checkout erhalten. Unter macOS werden sie wenn möglich sofort kopiert, sonst verlinkt, sodass Änderungen geteilt werden.",
+        "add": "Pfad hinzufügen",
+        "placeholder": "Pfad eingeben, etwa .env oder node_modules…",
+        "added": "hinzugefügt",
+        "addTyped": "{{path}} hinzufügen",
+        "remove": "{{path}} entfernen",
+        "empty": "Keine geteilten Pfade für dieses Projekt.",
+        "team": "Nur auf diesem Computer gespeichert. Um eine Liste mit deinem Team zu teilen, committe eine .worktreeinclude-Datei (kopiert) oder sharedDirectories in nexum.yaml (verlinkt)."
+      }
+    },
+    "leftOut": {
+      "title": "Einige Dateien wurden nicht in den neuen Worktree kopiert",
+      "body": "Nicht kopiert: {{paths}}. Kopien enden bei 2 GB oder 50.000 Dateien. Kopiere von Hand, was dieser Worktree braucht."
     }
   }
 }

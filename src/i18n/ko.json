@@ -145,7 +145,8 @@
     },
     "hooks": {
       "untrusted": "이 스크립트는 실행 전에 승인이 필요합니다.",
-      "archive_failed": "보관 스크립트가 실패하여 워크트리를 유지했습니다."
+      "archive_failed": "보관 스크립트가 실패하여 워크트리를 유지했습니다.",
+      "bad_path": ".env나 node_modules처럼 프로젝트 안의 경로를 사용하세요."
     }
   },
   "clients": {
@@ -2269,7 +2270,22 @@
       "sourceLocal": "로컬만",
       "sourceLocalHint": "{{file}}을(를) 무시하고 로컬 명령만 실행합니다.",
       "sourceBoth": "둘 다 실행",
-      "sourceBothHint": "먼저 {{file}}, 그다음 로컬 명령."
+      "sourceBothHint": "먼저 {{file}}, 그다음 로컬 명령.",
+      "shared": {
+        "title": "공유 경로",
+        "hint": "새 워크트리가 메인 체크아웃에서 받는 파일과 폴더입니다. macOS에서는 가능하면 즉시 복사되고, 그렇지 않으면 링크되어 편집 내용이 공유됩니다.",
+        "add": "경로 추가",
+        "placeholder": ".env나 node_modules 같은 경로 입력…",
+        "added": "추가됨",
+        "addTyped": "{{path}} 추가",
+        "remove": "{{path}} 제거",
+        "empty": "이 프로젝트에는 공유 경로가 없습니다.",
+        "team": "이 컴퓨터에만 저장됩니다. 팀과 목록을 공유하려면 .worktreeinclude 파일(복사) 또는 nexum.yaml의 sharedDirectories(링크)를 커밋하세요."
+      }
+    },
+    "leftOut": {
+      "title": "일부 파일이 새 워크트리에 복사되지 않았습니다",
+      "body": "복사되지 않음: {{paths}}. 복사는 2GB 또는 파일 50,000개까지입니다. 이 워크트리에 필요한 것은 직접 복사하세요."
     }
   }
 }

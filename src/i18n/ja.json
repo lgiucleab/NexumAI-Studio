@@ -145,7 +145,8 @@
     },
     "hooks": {
       "untrusted": "このスクリプトは実行前に承認が必要です。",
-      "archive_failed": "アーカイブスクリプトが失敗したため、ワークツリーは残されました。"
+      "archive_failed": "アーカイブスクリプトが失敗したため、ワークツリーは残されました。",
+      "bad_path": ".env や node_modules など、プロジェクト内のパスを指定してください。"
     }
   },
   "clients": {
@@ -2269,7 +2270,22 @@
       "sourceLocal": "ローカルのみ",
       "sourceLocalHint": "{{file}} を無視し、ローカルのコマンドのみ実行します。",
       "sourceBoth": "両方を実行",
-      "sourceBothHint": "先に {{file}}、次にローカルのコマンド。"
+      "sourceBothHint": "先に {{file}}、次にローカルのコマンド。",
+      "shared": {
+        "title": "共有パス",
+        "hint": "新しいワークツリーがメインのチェックアウトから受け取るファイルとフォルダー。macOS では可能なら瞬時にコピーされ、それ以外はリンクされるため編集が共有されます。",
+        "add": "パスを追加",
+        "placeholder": ".env や node_modules などのパスを入力…",
+        "added": "追加済み",
+        "addTyped": "{{path}} を追加",
+        "remove": "{{path}} を削除",
+        "empty": "このプロジェクトに共有パスはありません。",
+        "team": "このコンピューターにのみ保存されます。チームと共有するには、.worktreeinclude ファイル（コピー）または nexum.yaml の sharedDirectories（リンク）をコミットしてください。"
+      }
+    },
+    "leftOut": {
+      "title": "一部のファイルは新しいワークツリーにコピーされませんでした",
+      "body": "コピーされなかったもの: {{paths}}。コピーは 2 GB または 50,000 ファイルまでです。このワークツリーに必要なものは手動でコピーしてください。"
     }
   }
 }

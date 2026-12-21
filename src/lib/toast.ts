@@ -29,6 +29,19 @@ export function toastError(error: ApiError): void {
   })
 }
 
+/** How many paths the left-out toast names. */
+const NAMED = 5
+
+/** Says which listed paths a new worktree did not get (too big to copy, or the copy failed). */
+export function toastLeftOut(paths: string[]): void {
+  const more = paths.length > NAMED ? ` +${paths.length - NAMED}` : ''
+  toast.warning(i18n.t('hooks.leftOut.title'), {
+    description: i18n.t('hooks.leftOut.body', { paths: paths.slice(0, NAMED).join(', ') + more }),
+    duration: Infinity,
+    closeButton: true
+  })
+}
+
 /** Copies text and confirms it with a short "Copied" toast. */
 export async function copyText(text: string): Promise<void> {
   await navigator.clipboard.writeText(text)

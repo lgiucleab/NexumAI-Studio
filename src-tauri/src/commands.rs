@@ -141,6 +141,7 @@ pub const ERROR_CODES: &[&str] = &[
     "session.busy",
     "hooks.untrusted",
     "hooks.archive_failed",
+    "hooks.bad_path",
     "cli.missing",
     "cli.failed",
     "git.missing",

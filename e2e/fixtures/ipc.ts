@@ -116,6 +116,18 @@ const PIXEL =
 const SPEC_PDF =
   'JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA1IDAgUiA+PiA+PiAvQ29udGVudHMgNCAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCAxMjUgPj4Kc3RyZWFtCkJUIC9GMSAxOCBUZiA3MiA3MjAgVGQgKDEuIENhY2hpbmcpIFRqIDAgLTI4IFRkIC9GMSAxMiBUZiAoRXZlcnkgcmVxdWVzdCBmaXJzdCBhc2tzIHRoZSBjYWNoZS4gQSBtaXNzIGZpbGxzIHRoZSBjYWNoZS4pIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgPj4KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAwMDAgbiAKMDAwMDAwMDI0MSAwMDAwMCBuIAowMDAwMDAwNDE3IDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNDg3CiUlRU9GCg=='
 
+/** The projects' hook settings, as saved. */
+let hookSettings: unknown = {
+  setupPolicy: 'run',
+  waitForSetup: null,
+  source: null,
+  localSetup: null,
+  localArchive: null,
+  alwaysTrust: false,
+  approved: [],
+  sharedPaths: ['node_modules']
+}
+
 const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   app_status: () => null,
   browser_engines: () => window.__engines ?? ['system'],
@@ -150,6 +162,25 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
     }))
   ],
   sessions_list: () => [session],
+  hooks_get: () => ({
+    settings: hookSettings,
+    fileName: null,
+    file: null,
+    fileError: null,
+    setupTrusted: true,
+    archiveTrusted: true,
+    setupHash: null,
+    archiveHash: null,
+    entries: [
+      { name: '.cache', isFolder: true },
+      { name: 'node_modules', isFolder: true },
+      { name: '.env', isFolder: false }
+    ]
+  }),
+  hooks_save: ({ settings }) => {
+    hookSettings = settings
+    return null
+  },
   // One project file, for the Files tab and the code editor.
   git_files: () => ['README.md', 'src/login.ts', 'docs/logo.png', 'docs/spec.pdf'],
   files_read: (args) => (args.path === 'README.md' ? README : LOGIN_TS),

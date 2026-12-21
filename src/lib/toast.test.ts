@@ -2,7 +2,7 @@
 import { toast } from 'sonner'
 import { expect, test } from 'vitest'
 import en from '../i18n/en.json'
-import { toastError } from './toast'
+import { toastError, toastLeftOut } from './toast'
 
 /** The one toast on screen, as sonner holds it. */
 const only = () => {
@@ -35,6 +35,15 @@ test('other codes show only the translated title', () => {
 test('an unknown code falls back to the generic text', () => {
   toastError({ code: 'nope.never', message: 'x' })
   expect(only().title).toBe(en.errors.unknown)
+})
+
+test('paths a new worktree did not get are named, five at most', () => {
+  toastLeftOut(['datasets', 'b', 'c', 'd', 'e', 'f', 'g'])
+  expect(only()).toMatchObject({
+    type: 'warning',
+    title: en.hooks.leftOut.title,
+    description: en.hooks.leftOut.body.replace('{{paths}}', 'datasets, b, c, d, e +2')
+  })
 })
 
 test('errors stay until dismissed, and the same error replaces itself', () => {

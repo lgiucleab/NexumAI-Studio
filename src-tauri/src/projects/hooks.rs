@@ -79,6 +79,9 @@ pub struct HookSettings {
     pub always_trust: bool,
     /// Hashes of repo-file scripts the user approved ("Always trust" for one content).
     pub approved: Vec<String>,
+    /// "Shared paths": files and folders new worktrees get from the main checkout, relative
+    /// to its root.
+    pub shared_paths: Vec<String>,
 }
 
 /// A hook ready to run: the whole script, and the repo-file part that needs approval.
@@ -659,6 +662,7 @@ mod tests {
             local_archive: None,
             always_trust: false,
             approved: vec!["h".into()],
+            shared_paths: vec![".env".into()],
         };
         save_settings(&db, p.id, &s).unwrap();
         assert_eq!(settings(&db, p.id).unwrap(), s);

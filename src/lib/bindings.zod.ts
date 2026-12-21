@@ -218,13 +218,19 @@ export const hookSettingsSchema = z.object({
     localSetup: z.string().nullable(),
     localArchive: z.string().nullable(),
     alwaysTrust: z.boolean(),
-    approved: z.array(z.string())
+    approved: z.array(z.string()),
+    sharedPaths: z.array(z.string())
 });
 
 export const repoHooksSchema = z.object({
     setup: z.string().nullable(),
     archive: z.string().nullable(),
     waitForSetup: z.boolean().nullable()
+});
+
+export const topEntrySchema = z.object({
+    name: z.string(),
+    isFolder: z.boolean()
 });
 
 export const installFlowSchema = z.union([z.literal("direct"), z.literal("terminal"), z.literal("warn")]);
@@ -1147,7 +1153,8 @@ export const hooksViewSchema = z.object({
     setupTrusted: z.boolean(),
     archiveTrusted: z.boolean(),
     setupHash: z.string().nullable(),
-    archiveHash: z.string().nullable()
+    archiveHash: z.string().nullable(),
+    entries: z.array(topEntrySchema)
 });
 
 export const itemsPageSchema = z.object({

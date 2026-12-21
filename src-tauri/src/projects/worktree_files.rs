@@ -35,9 +35,12 @@ impl Default for Budget {
     }
 }
 
+/// Clones a file or folder, or fails leaving nothing.
+type CloneFn = fn(&Path, &Path) -> io::Result<()>;
+
 /// `raw` as a path under the repository's root with `/` separators, or `None` when it could
 /// point outside it or into `.git`.
-pub(super) fn clean_path(raw: &str) -> Option<String> {
+pub fn clean_path(raw: &str) -> Option<String> {
     let path = raw.trim().replace('\\', "/");
     let path = path.strip_prefix("./").unwrap_or(&path);
     let path = path.trim_end_matches('/');
@@ -59,28 +62,99 @@ fn parse_include(text: &str) -> Vec<String> {
         .collect()
 }
 
-/// Fills the new `worktree` from the checkout `project` is in. Returns the listed paths that
+/// Fills the new `worktree` from the checkout `project` is in: `own` (Settings' "Shared
+/// paths"), then the repo file's shared folders, then `.worktreeinclude`. Returns the listed paths that
 /// could not be copied (over the budget, or a failed copy).
-pub async fn fill(project: &Path, worktree: &Path) -> Vec<String> {
-    let Ok(top) = git::run(project, &["rev-parse", "--show-toplevel"], READ_TIMEOUT).await else {
+pub async fn fill(project: &Path, worktree: &Path, own: &[String]) -> Vec<String> {
+    fill_with(project, worktree, own, clone).await
+}
+
+/// An entry at the top of a project's checkout, offered as a shared path.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TopEntry {
+    pub name: String,
+    pub is_folder: bool,
+}
+
+/// What is at the top of the checkout `project` is in, folders first; empty when unreadable.
+pub async fn top_entries(project: &Path) -> Vec<TopEntry> {
+    let Some(root) = top_level(project).await else {
         return Vec::new();
     };
-    let root = PathBuf::from(top.trim_end_matches(['\r', '\n']));
+    let mut entries: Vec<TopEntry> = std::fs::read_dir(&root)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| TopEntry {
+            name: e.file_name().to_string_lossy().into_owned(),
+            is_folder: e.path().is_dir(),
+        })
+        .filter(|e| e.name != ".git")
+        .collect();
+    entries.sort_by(|a, b| (!a.is_folder, &a.name).cmp(&(!b.is_folder, &b.name)));
+    entries
+}
+
+/// The root of the checkout `project` is in.
+async fn top_level(project: &Path) -> Option<PathBuf> {
+    let top = git::run(project, &["rev-parse", "--show-toplevel"], READ_TIMEOUT).await;
+    Some(PathBuf::from(top.ok()?.trim_end_matches(['\r', '\n'])))
+}
+
+/// [`fill`], with the function that clones a file or folder.
+async fn fill_with(project: &Path, worktree: &Path, own: &[String], clone: CloneFn) -> Vec<String> {
+    let Some(root) = top_level(project).await else {
+        return Vec::new();
+    };
     let shared = match hooks::read_repo_file(&root) {
         Ok(Some((_, file))) => file.shared_directories,
         _ => Vec::new(),
     };
+    let own = present(&root, own.to_vec(), false);
     let shared = usable(&root, shared, true).await;
     let include = usable(&root, read_include(&root), false).await;
-    if shared.is_empty() && include.is_empty() {
+
+    // The user's own list first: cloned, else linked, else copied.
+    let mut copies = own_paths(&root, worktree, own, clone).await;
+    share_all(&root, worktree, &shared).await;
+    copies.extend(include);
+    if copies.is_empty() {
         return Vec::new();
     }
-    share_all(&root, worktree, &shared).await;
     let worktree = worktree.to_path_buf();
-    let listed = include.clone();
-    tokio::task::spawn_blocking(move || copy_all(&root, &worktree, &include, Budget::default()))
+    let listed = copies.clone();
+    tokio::task::spawn_blocking(move || copy_all(&root, &worktree, &copies, Budget::default()))
         .await
         .unwrap_or(listed)
+}
+
+/// Clones each of the user's own `paths` into `worktree`, or links it. Returns those to copy
+/// instead: git doesn't ignore them, so their link could be committed, or linking failed.
+async fn own_paths(
+    root: &Path,
+    worktree: &Path,
+    paths: Vec<String>,
+    clone: CloneFn,
+) -> Vec<String> {
+    let (from, to) = (root.to_path_buf(), worktree.to_path_buf());
+    let all = paths.clone();
+    // Cloning a big folder takes a while.
+    let rest = tokio::task::spawn_blocking(move || {
+        let mut rest = paths;
+        rest.retain(|rel| match free_target(&to, rel) {
+            Ok(Some(target)) => clone(&from.join(rel), &target).is_err(),
+            Ok(None) => false,
+            Err(_) => true,
+        });
+        rest
+    })
+    .await
+    .unwrap_or(all);
+    let ignored = ignored(root, &rest).await;
+    let (link, mut copy): (Vec<_>, Vec<_>) = rest.into_iter().partition(|p| ignored.contains(p));
+    copy.extend(share_all(root, worktree, &link).await);
+    copy
 }
 
 /// The entries of `root`'s `.worktreeinclude`; none when it is missing, a link or too big.
@@ -96,13 +170,19 @@ fn read_include(root: &Path) -> Vec<String> {
 
 /// The `paths` that exist in `root`, are reached without a link and are ignored by git (an
 /// unignored one would show up as a change); only folders when `folders`.
-async fn usable(root: &Path, mut paths: Vec<String>, folders: bool) -> Vec<String> {
+async fn usable(root: &Path, paths: Vec<String>, folders: bool) -> Vec<String> {
+    let mut paths = present(root, paths, folders);
+    let ignored = ignored(root, &paths).await;
+    paths.retain(|p| ignored.contains(p));
+    paths
+}
+
+/// The `paths` that exist in `root` and are reached without a link; only folders when `folders`.
+fn present(root: &Path, mut paths: Vec<String>, folders: bool) -> Vec<String> {
     paths.retain(|p| {
         let full = root.join(p);
         no_link_above(root, p) && full.exists() && (!folders || full.is_dir())
     });
-    let ignored = ignored(root, &paths).await;
-    paths.retain(|p| ignored.contains(p));
     paths
 }
 
@@ -149,14 +229,15 @@ fn free_target(worktree: &Path, rel: &str) -> io::Result<Option<PathBuf>> {
     Ok(Some(target))
 }
 
-/// Links each shared folder into `worktree`, and keeps the links out of git's sight.
-async fn share_all(root: &Path, worktree: &Path, paths: &[String]) {
-    let mut linked = Vec::new();
+/// Links each of `paths` into `worktree`, and keeps the links out of git's sight. Returns
+/// those it could not link.
+async fn share_all(root: &Path, worktree: &Path, paths: &[String]) -> Vec<String> {
+    let (mut linked, mut failed) = (Vec::new(), Vec::new());
     for rel in paths {
-        if let Ok(Some(target)) = free_target(worktree, rel)
-            && link_dir(&root.join(rel), &target).is_ok()
-        {
-            linked.push(rel.clone());
+        match free_target(worktree, rel) {
+            Ok(None) => {}
+            Ok(Some(target)) if link(&root.join(rel), &target).is_ok() => linked.push(rel.clone()),
+            _ => failed.push(rel.clone()),
         }
     }
     let ignored = ignored(worktree, &linked).await;
@@ -166,7 +247,9 @@ async fn share_all(root: &Path, worktree: &Path, paths: &[String]) {
         for rel in &linked {
             let _ = git::worktree::unlink(&worktree.join(rel));
         }
+        failed.append(&mut linked);
     }
+    failed
 }
 
 /// Adds `paths` to the repository's own `info/exclude`. An ignore pattern like
@@ -211,16 +294,19 @@ async fn exclude(root: &Path, paths: &[String]) -> io::Result<()> {
     io::Write::write_all(&mut f, text.as_bytes())
 }
 
-/// Links the folder `source` at `target`.
+/// Links the file or folder `source` at `target`.
 #[cfg(unix)]
-fn link_dir(source: &Path, target: &Path) -> io::Result<()> {
+fn link(source: &Path, target: &Path) -> io::Result<()> {
     std::os::unix::fs::symlink(source, target)
 }
 
-/// Links the folder `source` at `target`: a junction, which needs no special rights, else a
-/// symlink (network folders).
+/// Links `source` at `target`: a folder through a junction, which needs no special rights,
+/// else a symlink (files, network folders).
 #[cfg(windows)]
-fn link_dir(source: &Path, target: &Path) -> io::Result<()> {
+fn link(source: &Path, target: &Path) -> io::Result<()> {
+    if !source.is_dir() {
+        return std::os::windows::fs::symlink_file(source, target);
+    }
     junction::create(source, target).or_else(|_| {
         // A failed junction can leave its empty folder behind.
         let _ = std::fs::remove_dir(target);
@@ -334,7 +420,7 @@ fn copy_tree(source: &Path, target: &Path) -> io::Result<()> {
         std::os::unix::fs::symlink(to, target)?;
         #[cfg(windows)]
         if source.is_dir() {
-            link_dir(&source.canonicalize().unwrap_or(to), target)?;
+            link(&source.canonicalize().unwrap_or(to), target)?;
         } else {
             std::os::windows::fs::symlink_file(to, target)?;
         }
@@ -373,7 +459,7 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let wt = d.path().join("wt");
         worktree::add(repo, &wt, "nexum/x").await.unwrap();
-        let left = fill(repo, &wt).await;
+        let left = fill(repo, &wt, &[]).await;
         (d, wt, left)
     }
 
@@ -428,7 +514,7 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let wt = d.path().join("wt");
         worktree::add(repo.path(), &wt, "nexum/x").await.unwrap();
-        fill(&repo.path().join("app"), &wt).await;
+        fill(&repo.path().join("app"), &wt, &[]).await;
         assert_eq!(fs::read_to_string(wt.join("app/.env")).unwrap(), "A");
     }
 
@@ -535,6 +621,73 @@ mod tests {
         worktree::remove(repo.path(), &wt, "nexum/x").await.unwrap();
         assert!(!wt.exists());
         assert!(main.exists());
+    }
+
+    /// Stands in for a file system without clones.
+    fn no_clone(_: &Path, _: &Path) -> io::Result<()> {
+        Err(io::ErrorKind::Unsupported.into())
+    }
+
+    /// The user's own list where nothing can be cloned: ignored paths are linked, but one git
+    /// doesn't ignore is copied, since its link could be committed.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn own_paths_are_linked_when_they_cannot_be_cloned() {
+        let repo = repo_with(
+            "node_modules/\n.env\n",
+            &[
+                (".env", "K"),
+                ("node_modules/i.js", "1"),
+                ("notes/n", "not ignored"),
+            ],
+        );
+        let d = tempfile::tempdir().unwrap();
+        let wt = d.path().join("wt");
+        worktree::add(repo.path(), &wt, "nexum/x").await.unwrap();
+        let own = [".env", "node_modules", "notes", "a.txt", "missing"].map(String::from);
+        let left = fill_with(repo.path(), &wt, &own, no_clone).await;
+        assert!(left.is_empty(), "{left:?}");
+        assert!(wt.join(".env").is_symlink());
+        assert!(wt.join("node_modules").is_symlink());
+        assert!(!wt.join("notes").is_symlink());
+        assert!(wt.join("notes/n").exists());
+        assert!(!wt.join("a.txt").is_symlink(), "a tracked file is kept");
+        let status = git::run(&wt, &["status", "--porcelain"], READ_TIMEOUT)
+            .await
+            .unwrap();
+        assert_eq!(status, "?? notes/\n");
+    }
+
+    /// On APFS the user's own list is cloned: edits stay in the worktree.
+    #[cfg(target_os = "macos")]
+    #[tokio::test]
+    async fn own_paths_are_cloned_on_apfs() {
+        let repo = repo_with("node_modules/\n", &[("node_modules/i.js", "1")]);
+        let d = tempfile::tempdir().unwrap();
+        let wt = d.path().join("wt");
+        worktree::add(repo.path(), &wt, "nexum/x").await.unwrap();
+        fill(repo.path(), &wt, &["node_modules".into()]).await;
+        assert!(!wt.join("node_modules").is_symlink());
+        fs::write(wt.join("node_modules/i.js"), "2").unwrap();
+        let main = repo.path().join("node_modules/i.js");
+        assert_eq!(fs::read_to_string(main).unwrap(), "1");
+    }
+
+    #[tokio::test]
+    async fn top_entries_come_from_the_root_folders_first() {
+        let repo = repo_with(".env\n", &[(".env", "k"), ("app/x", "1")]);
+        let names: Vec<_> = top_entries(&repo.path().join("app"))
+            .await
+            .into_iter()
+            .map(|e| (e.name, e.is_folder))
+            .collect();
+        let want = [
+            ("app", true),
+            (".env", false),
+            (".gitignore", false),
+            ("a.txt", false),
+        ];
+        assert_eq!(names, want.map(|(n, f)| (n.to_owned(), f)));
     }
 
     #[tokio::test]

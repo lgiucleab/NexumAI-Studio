@@ -6,6 +6,7 @@ use crate::adapters::pty::PtyService;
 use crate::commands::{ApiError, AppState, PtyMessage, default_shell, open_pty, project_dir};
 use crate::git;
 use crate::projects::hooks::{self, HookKind, HookPlan, HookSettings, RepoHooks, SetupPolicy};
+use crate::projects::worktree_files::{self, TopEntry};
 use crate::sessions::{self, service::ServiceError};
 use serde::Serialize;
 use std::ffi::OsString;
@@ -30,6 +31,8 @@ pub struct HooksView {
     /// Hashes of the file's scripts, for "Approve".
     pub setup_hash: Option<String>,
     pub archive_hash: Option<String>,
+    /// What is at the top of the repository, offered as shared paths.
+    pub entries: Vec<TopEntry>,
 }
 
 /// A hook about to run for a session, and how.
@@ -57,10 +60,15 @@ fn repo_file(dir: &Path) -> (Option<String>, Option<RepoHooks>, Option<String>) 
 
 /// A project's hook settings, its repo file and what is approved.
 #[tauri::command]
-pub fn hooks_get(state: State<'_, AppState>, project_id: Uuid) -> Result<HooksView, ApiError> {
+pub async fn hooks_get(
+    state: State<'_, AppState>,
+    project_id: Uuid,
+) -> Result<HooksView, ApiError> {
     let ready = state.ready()?;
     let settings = hooks::settings(&ready.db, project_id)?;
-    let (file_name, file, file_error) = repo_file(&project_dir(ready, project_id)?);
+    let dir = project_dir(ready, project_id)?;
+    let entries = worktree_files::top_entries(&dir).await;
+    let (file_name, file, file_error) = repo_file(&dir);
     // Trust is judged on the file's own scripts, whatever the command source.
     let file_only = HookSettings {
         source: Some(hooks::CommandSource::File),
@@ -79,6 +87,7 @@ pub fn hooks_get(state: State<'_, AppState>, project_id: Uuid) -> Result<HooksVi
         file_name,
         file,
         file_error,
+        entries,
     })
 }
 
@@ -92,9 +101,18 @@ pub fn hooks_save(
 ) -> Result<(), ApiError> {
     let db = &state.ready()?.db;
     let old = hooks::settings(db, project_id)?;
+    let mut shared_paths: Vec<String> = Vec::new();
+    for raw in &settings.shared_paths {
+        let path = worktree_files::clean_path(raw)
+            .ok_or_else(|| ApiError::new("hooks.bad_path", raw.clone()))?;
+        if !shared_paths.contains(&path) {
+            shared_paths.push(path);
+        }
+    }
     let s = HookSettings {
         always_trust: old.always_trust,
         approved: old.approved,
+        shared_paths,
         ..settings
     };
     Ok(hooks::save_settings(db, project_id, &s)?)

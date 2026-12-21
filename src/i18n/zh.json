@@ -145,7 +145,8 @@
     },
     "hooks": {
       "untrusted": "该脚本需要你批准后才能运行。",
-      "archive_failed": "归档脚本失败，因此保留了工作树。"
+      "archive_failed": "归档脚本失败，因此保留了工作树。",
+      "bad_path": "请使用项目内的路径，例如 .env 或 node_modules。"
     }
   },
   "clients": {
@@ -2269,7 +2270,22 @@
       "sourceLocal": "仅本地",
       "sourceLocalHint": "忽略 {{file}}；只运行你的本地命令。",
       "sourceBoth": "两者都运行",
-      "sourceBothHint": "先运行 {{file}}，再运行你的本地命令。"
+      "sourceBothHint": "先运行 {{file}}，再运行你的本地命令。",
+      "shared": {
+        "title": "共享路径",
+        "hint": "新工作树从主检出获得的文件和文件夹。在 macOS 上会尽可能即时复制；否则使用链接，编辑会共享。",
+        "add": "添加路径",
+        "placeholder": "输入路径，例如 .env 或 node_modules…",
+        "added": "已添加",
+        "addTyped": "添加 {{path}}",
+        "remove": "移除 {{path}}",
+        "empty": "此项目没有共享路径。",
+        "team": "仅保存在此电脑上。要与团队共享列表，请提交 .worktreeinclude 文件（复制）或 nexum.yaml 中的 sharedDirectories（链接）。"
+      }
+    },
+    "leftOut": {
+      "title": "部分文件未复制到新工作树",
+      "body": "未复制：{{paths}}。复制上限为 2 GB 或 50,000 个文件。请手动复制此工作树需要的内容。"
     }
   }
 }

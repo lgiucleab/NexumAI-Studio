@@ -2,7 +2,8 @@
  * Settings → Projects → a project: its worktree hooks (Phase 4 §6.1.1, Orca's per-repo
  * setup and archive scripts). Shows the repo file's scripts (nexum.yaml or orca.yaml) and
  * whether they are approved, local scripts kept on this computer, when setup runs, whether
- * the agent waits for it, and where the commands come from.
+ * the agent waits for it, and where the commands come from. Below, the shared paths new
+ * worktrees get from the main checkout (§6.1.2).
  */
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -24,6 +25,7 @@ import { toastError } from '../../../lib/toast'
 import { useHooks } from '../../../stores/hooks'
 import { useSettings } from '../../../stores/settings'
 import { ROWS, Segmented, SettingRow } from '../rows'
+import { SharedPaths } from './SharedPaths'
 
 /** The repo file named in the texts when the project has none yet. */
 const DEFAULT_FILE = 'nexum.yaml'
@@ -124,6 +126,11 @@ function Hooks({ projectId, view }: { projectId: string; view: HooksView }) {
       </div>
       <Advanced file={file} source={s.source} onSave={save} />
       <Variables />
+      <SharedPaths
+        paths={s.sharedPaths}
+        entries={view.entries}
+        onChange={(sharedPaths) => void save({ sharedPaths })}
+      />
     </>
   )
 }

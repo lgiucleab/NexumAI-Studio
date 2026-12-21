@@ -145,7 +145,8 @@
     },
     "hooks": {
       "untrusted": "Bu betik çalışmadan önce onayınızı gerektiriyor.",
-      "archive_failed": "Arşiv betiği başarısız oldu, bu yüzden worktree korundu."
+      "archive_failed": "Arşiv betiği başarısız oldu, bu yüzden worktree korundu.",
+      "bad_path": "Proje içinde bir yol kullanın, örneğin .env veya node_modules."
     }
   },
   "clients": {
@@ -2280,7 +2281,22 @@
       "sourceLocal": "Yalnızca yerel",
       "sourceLocalHint": "{{file}} dosyasını yok say; yalnızca yerel komutlarınızı çalıştır.",
       "sourceBoth": "İkisini de çalıştır",
-      "sourceBothHint": "Önce {{file}}, sonra yerel komutlarınız."
+      "sourceBothHint": "Önce {{file}}, sonra yerel komutlarınız.",
+      "shared": {
+        "title": "Paylaşılan yollar",
+        "hint": "Yeni worktree'lerin ana kopyadan aldığı dosya ve klasörler. macOS'ta mümkünse anında kopyalanır; aksi halde bağlanır ve değişiklikler paylaşılır.",
+        "add": "Yol ekle",
+        "placeholder": "Bir yol yazın, örneğin .env veya node_modules…",
+        "added": "eklendi",
+        "addTyped": "{{path}} ekle",
+        "remove": "{{path}} kaldır",
+        "empty": "Bu projede paylaşılan yol yok.",
+        "team": "Yalnızca bu bilgisayarda saklanır. Listeyi ekibinizle paylaşmak için bir .worktreeinclude dosyası (kopyalanır) veya nexum.yaml içinde sharedDirectories (bağlanır) commit edin."
+      }
+    },
+    "leftOut": {
+      "title": "Bazı dosyalar yeni worktree'ye kopyalanmadı",
+      "body": "Kopyalanmadı: {{paths}}. Kopyalama 2 GB veya 50.000 dosyada durur. Bu worktree'nin ihtiyaç duyduklarını elle kopyalayın."
     }
   }
 }

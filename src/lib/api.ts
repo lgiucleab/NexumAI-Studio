@@ -156,6 +156,7 @@ export type {
   TelemetryEvent,
   TelemetryStatus,
   TerminalAction,
+  TopEntry,
   UsageInfo,
   UsageSnapshot,
   Verb,

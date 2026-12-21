@@ -17,7 +17,8 @@ const settings: HookSettings = {
   localSetup: null,
   localArchive: 'docker compose down',
   alwaysTrust: false,
-  approved: []
+  approved: [],
+  sharedPaths: ['node_modules']
 }
 const view: HooksView = {
   settings,
@@ -27,7 +28,11 @@ const view: HooksView = {
   setupTrusted: false,
   archiveTrusted: true,
   setupHash: 'h1',
-  archiveHash: null
+  archiveHash: null,
+  entries: [
+    { name: 'node_modules', isFolder: true },
+    { name: '.env', isFolder: false }
+  ]
 }
 const save = vi.fn(async () => {})
 const approve = vi.fn(async () => {})
@@ -72,6 +77,36 @@ test('when to run, wait and command source are saved', async () => {
   await userEvent.click(screen.getByRole('button', { name: new RegExp(h.advanced) }))
   await userEvent.click(screen.getByRole('radio', { name: new RegExp(h.sourceBoth) }))
   expect(save).toHaveBeenLastCalledWith('p1', { ...settings, source: 'both' })
+})
+
+test('a shared path is picked from the project or typed, and removed', async () => {
+  render(<ProjectSection />)
+  await userEvent.click(screen.getByRole('button', { name: h.shared.add }))
+  expect(screen.getByRole('option', { name: /node_modules/ })).toHaveAttribute(
+    'aria-disabled',
+    'true'
+  )
+  await userEvent.click(screen.getByRole('option', { name: '.env' }))
+  expect(save).toHaveBeenLastCalledWith('p1', {
+    ...settings,
+    sharedPaths: ['node_modules', '.env']
+  })
+  await userEvent.click(screen.getByRole('button', { name: h.shared.add }))
+  await userEvent.type(screen.getByRole('combobox'), 'packages/ui/dist{Enter}')
+  expect(save).toHaveBeenLastCalledWith('p1', {
+    ...settings,
+    sharedPaths: ['node_modules', 'packages/ui/dist']
+  })
+  await userEvent.click(
+    screen.getByRole('button', { name: h.shared.remove.replace('{{path}}', 'node_modules') })
+  )
+  expect(save).toHaveBeenLastCalledWith('p1', { ...settings, sharedPaths: [] })
+})
+
+test('a project with no shared paths says so', () => {
+  useHooks.setState({ views: { p1: { ...view, settings: { ...settings, sharedPaths: [] } } } })
+  render(<ProjectSection />)
+  expect(screen.getByText(h.shared.empty)).toBeInTheDocument()
 })
 
 test('a project with no repo file says so', () => {

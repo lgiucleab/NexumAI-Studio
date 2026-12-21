@@ -145,7 +145,8 @@
     },
     "hooks": {
       "untrusted": "此指令碼需要你核准後才能執行。",
-      "archive_failed": "封存指令碼失敗，因此保留了工作樹。"
+      "archive_failed": "封存指令碼失敗，因此保留了工作樹。",
+      "bad_path": "請使用專案內的路徑，例如 .env 或 node_modules。"
     }
   },
   "clients": {
@@ -2269,7 +2270,22 @@
       "sourceLocal": "僅本機",
       "sourceLocalHint": "忽略 {{file}}；只執行你的本機命令。",
       "sourceBoth": "兩者都執行",
-      "sourceBothHint": "先執行 {{file}}，再執行你的本機命令。"
+      "sourceBothHint": "先執行 {{file}}，再執行你的本機命令。",
+      "shared": {
+        "title": "共用路徑",
+        "hint": "新工作樹從主要簽出取得的檔案和資料夾。在 macOS 上會盡可能立即複製；否則使用連結，編輯會共用。",
+        "add": "新增路徑",
+        "placeholder": "輸入路徑，例如 .env 或 node_modules…",
+        "added": "已新增",
+        "addTyped": "新增 {{path}}",
+        "remove": "移除 {{path}}",
+        "empty": "此專案沒有共用路徑。",
+        "team": "僅儲存在這台電腦上。若要與團隊共用清單，請提交 .worktreeinclude 檔案（複製）或 nexum.yaml 中的 sharedDirectories（連結）。"
+      }
+    },
+    "leftOut": {
+      "title": "部分檔案未複製到新工作樹",
+      "body": "未複製：{{paths}}。複製上限為 2 GB 或 50,000 個檔案。請手動複製此工作樹需要的內容。"
     }
   }
 }

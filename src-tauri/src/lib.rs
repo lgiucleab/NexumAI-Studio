@@ -84,6 +84,10 @@ pub fn run() {
                 r.sessions.tasks.set_listener(Box::new(move |list| {
                     let _ = handle.emit("tasks://changed", list);
                 }));
+                let handle = app.handle().clone();
+                let _ = r.sessions.on_left_out.set(Box::new(move |paths| {
+                    let _ = handle.emit("worktree://left-out", paths);
+                }));
             }
             sync::commands::start(app.handle());
             relay::client::start_saved(app.handle());

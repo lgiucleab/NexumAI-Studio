@@ -420,6 +420,11 @@ export type HookSettings = {
 	alwaysTrust: boolean,
 	/**  Hashes of repo-file scripts the user approved ("Always trust" for one content). */
 	approved: string[],
+	/**
+	 *  "Shared paths": files and folders new worktrees get from the main checkout, relative
+	 *  to its root.
+	 */
+	sharedPaths: string[],
 };
 
 /**  A hook command that names the source account's own folder. */
@@ -442,6 +447,8 @@ export type HooksView = {
 	/**  Hashes of the file's scripts, for "Approve". */
 	setupHash: string | null,
 	archiveHash: string | null,
+	/**  What is at the top of the repository, offered as shared paths. */
+	entries: TopEntry[],
 };
 
 /**
@@ -1238,6 +1245,12 @@ export type TerminalAction =
 
 /**  The theme choices. */
 export type ThemeChoice = "system" | "dark" | "light";
+
+/**  An entry at the top of a project's checkout, offered as a shared path. */
+export type TopEntry = {
+	name: string,
+	isFolder: boolean,
+};
 
 /**
  *  One signed, appended change to the trust list. The recovery entry is an

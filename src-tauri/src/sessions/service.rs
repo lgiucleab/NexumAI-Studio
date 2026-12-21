@@ -15,7 +15,7 @@ use serde_json::Value;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex as StdMutex};
+use std::sync::{Arc, Mutex as StdMutex, OnceLock};
 use std::time::Duration;
 use uuid::Uuid;
 
@@ -221,6 +221,8 @@ pub struct SessionService {
     feed: EventFeed,
     /// The one-shot runs (and the limits reading) for Background tasks.
     pub tasks: Tasks,
+    /// Told the listed paths a new worktree did not get (too big, or a failed copy).
+    pub on_left_out: OnceLock<Box<dyn Fn(Vec<String>) + Send + Sync>>,
 }
 
 impl SessionService {
@@ -235,6 +237,7 @@ impl SessionService {
             // A slow observer loses old events (and resyncs), never blocks a session.
             feed: tokio::sync::broadcast::channel(1024).0,
             tasks: Tasks::default(),
+            on_left_out: OnceLock::new(),
         }
     }
 
@@ -311,7 +314,16 @@ impl SessionService {
         // subfolder of the worktree, not at the checkout's root.
         let prefix = git::run(&repo, &["rev-parse", "--show-prefix"], git::READ_TIMEOUT).await?;
         worktree::add(&repo, &path, &branch).await?;
-        projects::worktree_files::fill(&repo, &path).await;
+        // Unreadable settings must not stop the worktree; they show in Settings.
+        let own = projects::hooks::settings(&self.db, new.project_id)
+            .unwrap_or_default()
+            .shared_paths;
+        let left_out = projects::worktree_files::fill(&repo, &path, &own).await;
+        if !left_out.is_empty()
+            && let Some(tell) = self.on_left_out.get()
+        {
+            tell(left_out);
+        }
         let prefix = prefix.trim().trim_end_matches('/');
         new.worktree_path = Some(if prefix.is_empty() {
             path.clone()

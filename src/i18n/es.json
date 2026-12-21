@@ -145,7 +145,8 @@
     },
     "hooks": {
       "untrusted": "Ese script necesita tu aprobación antes de ejecutarse.",
-      "archive_failed": "El script de archivado falló, así que el worktree se conservó."
+      "archive_failed": "El script de archivado falló, así que el worktree se conservó.",
+      "bad_path": "Usa una ruta dentro del proyecto, como .env o node_modules."
     }
   },
   "clients": {
@@ -2280,7 +2281,22 @@
       "sourceLocal": "Solo locales",
       "sourceLocalHint": "Ignorar {{file}}; ejecutar solo tus comandos locales.",
       "sourceBoth": "Ejecutar ambos",
-      "sourceBothHint": "Primero {{file}}, después tus comandos locales."
+      "sourceBothHint": "Primero {{file}}, después tus comandos locales.",
+      "shared": {
+        "title": "Rutas compartidas",
+        "hint": "Archivos y carpetas que los nuevos worktrees reciben de la copia principal. En macOS se copian al instante cuando es posible; si no, se enlazan y los cambios se comparten.",
+        "add": "Añadir ruta",
+        "placeholder": "Escribe una ruta, como .env o node_modules…",
+        "added": "añadida",
+        "addTyped": "Añadir {{path}}",
+        "remove": "Quitar {{path}}",
+        "empty": "Este proyecto no tiene rutas compartidas.",
+        "team": "Se guarda solo en este ordenador. Para compartir una lista con tu equipo, confirma un archivo .worktreeinclude (se copia) o sharedDirectories en nexum.yaml (se enlaza)."
+      }
+    },
+    "leftOut": {
+      "title": "Algunos archivos no se copiaron al nuevo worktree",
+      "body": "Sin copiar: {{paths}}. Las copias se detienen en 2 GB o 50.000 archivos. Copia a mano lo que necesite este worktree."
     }
   }
 }

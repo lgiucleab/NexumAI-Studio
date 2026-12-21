@@ -6,7 +6,7 @@
  */
 import { arrayMove } from '@dnd-kit/sortable'
 import { toast } from 'sonner'
-import { toastError } from '../lib/toast'
+import { toastError, toastLeftOut } from '../lib/toast'
 import { listen } from '@tauri-apps/api/event'
 import { z } from 'zod'
 import * as s from '../lib/bindings.zod'
@@ -912,6 +912,8 @@ export const useApp = create<State & Actions>()((set, get) => {
   let usageListening = false
   /** Whether `load` already listens for background task changes. */
   let tasksListening = false
+  /** Whether the event for paths a new worktree did not get is listened to. */
+  let leftOutListening = false
 
   /** Stores one live event for its own session, whichever session is on screen. */
   function onEvent(sessionId: string, event: AgentEvent) {
@@ -1164,6 +1166,10 @@ export const useApp = create<State & Actions>()((set, get) => {
         tasksListening = true
         void listenTo('tasks://changed', z.array(s.taskSchema), (tasks) => set({ tasks }))
         void attempt(() => api.tasksList()).then((tasks) => tasks && set({ tasks }))
+      }
+      if (!leftOutListening) {
+        leftOutListening = true
+        void listenTo('worktree://left-out', z.array(z.string()), toastLeftOut)
       }
       // Turns the phone starts stream here, so an open chat shows them live.
       if (!remoteListening) {
