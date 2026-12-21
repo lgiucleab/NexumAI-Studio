@@ -19,7 +19,7 @@ use crate::projects::commands::{self as saved, SavedCommand};
 use crate::projects::{self, Project};
 use crate::queue;
 use crate::sessions::messages::{self, StoredMessage};
-use crate::sessions::service::{ServiceError, SessionService};
+use crate::sessions::service::{CreationProgress, ServiceError, SessionService};
 use crate::sessions::{self, NewSession, Session, sections};
 use crate::storage::key::{OsKeyStore, open_or_create};
 use crate::storage::{Db, StorageError};
@@ -873,6 +873,32 @@ pub async fn sessions_create(
 ) -> Result<Session, ApiError> {
     let r = state.ready()?;
     Ok(r.sessions.create(new, &r.data_dir).await?)
+}
+
+/// Creates a session with a new worktree, telling `on_progress` how far it is.
+/// `sessions_create_cancel` with the same `key` stops it.
+#[tauri::command]
+pub async fn sessions_create_worktree(
+    state: State<'_, AppState>,
+    new: NewSession,
+    key: String,
+    on_progress: Channel<CreationProgress>,
+) -> Result<Session, ApiError> {
+    let r = state.ready()?;
+    // A closed window no longer listens; the creation goes on.
+    let tell = move |p| {
+        let _ = on_progress.send(p);
+    };
+    Ok(r.sessions
+        .create_watched(new, &r.data_dir, &key, tell)
+        .await?)
+}
+
+/// Stops the creation `key` and clears away what it made.
+#[tauri::command]
+pub fn sessions_create_cancel(state: State<'_, AppState>, key: String) -> Result<(), ApiError> {
+    state.ready()?.sessions.cancel_create(&key);
+    Ok(())
 }
 
 /// Removes a session's worktree and branch (refused while it runs), after the project's

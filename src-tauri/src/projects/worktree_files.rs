@@ -6,6 +6,7 @@
 
 use super::hooks;
 use crate::git::{self, READ_TIMEOUT};
+use crate::process::StopSignal;
 use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::io;
@@ -23,14 +24,18 @@ struct Budget {
     entries: u64,
     /// Files looked at while measuring; refused folders use it up too.
     walk: u64,
+    /// Raised when the worktree is no longer wanted.
+    stop: StopSignal,
 }
 
-impl Default for Budget {
-    fn default() -> Self {
+impl Budget {
+    /// Orca's limits, for a copy `stop` can end.
+    fn new(stop: StopSignal) -> Self {
         Self {
             bytes: 2 * 1024 * 1024 * 1024,
             entries: 50_000,
             walk: 250_000,
+            stop,
         }
     }
 }
@@ -64,9 +69,16 @@ fn parse_include(text: &str) -> Vec<String> {
 
 /// Fills the new `worktree` from the checkout `project` is in: `own` (Settings' "Shared
 /// paths"), then the repo file's shared folders, then `.worktreeinclude`. Returns the listed paths that
-/// could not be copied (over the budget, or a failed copy).
-pub async fn fill(project: &Path, worktree: &Path, own: &[String]) -> Vec<String> {
-    fill_with(project, worktree, own, clone).await
+/// could not be copied (over the budget, or a failed copy). `begin` is told when there is
+/// anything to bring over; once `stop` is raised the rest is left out.
+pub async fn fill(
+    project: &Path,
+    worktree: &Path,
+    own: &[String],
+    stop: &StopSignal,
+    begin: &(dyn Fn() + Send + Sync),
+) -> Vec<String> {
+    fill_with(project, worktree, own, stop, begin, clone).await
 }
 
 /// An entry at the top of a project's checkout, offered as a shared path.
@@ -103,7 +115,14 @@ async fn top_level(project: &Path) -> Option<PathBuf> {
 }
 
 /// [`fill`], with the function that clones a file or folder.
-async fn fill_with(project: &Path, worktree: &Path, own: &[String], clone: CloneFn) -> Vec<String> {
+async fn fill_with(
+    project: &Path,
+    worktree: &Path,
+    own: &[String],
+    stop: &StopSignal,
+    begin: &(dyn Fn() + Send + Sync),
+    clone: CloneFn,
+) -> Vec<String> {
     let Some(root) = top_level(project).await else {
         return Vec::new();
     };
@@ -114,9 +133,12 @@ async fn fill_with(project: &Path, worktree: &Path, own: &[String], clone: Clone
     let own = present(&root, own.to_vec(), false);
     let shared = usable(&root, shared, true).await;
     let include = usable(&root, read_include(&root), false).await;
+    if !(own.is_empty() && shared.is_empty() && include.is_empty()) {
+        begin();
+    }
 
     // The user's own list first: cloned, else linked, else copied.
-    let mut copies = own_paths(&root, worktree, own, clone).await;
+    let mut copies = own_paths(&root, worktree, own, stop, clone).await;
     share_all(&root, worktree, &shared).await;
     copies.extend(include);
     if copies.is_empty() {
@@ -124,7 +146,8 @@ async fn fill_with(project: &Path, worktree: &Path, own: &[String], clone: Clone
     }
     let worktree = worktree.to_path_buf();
     let listed = copies.clone();
-    tokio::task::spawn_blocking(move || copy_all(&root, &worktree, &copies, Budget::default()))
+    let budget = Budget::new(stop.clone());
+    tokio::task::spawn_blocking(move || copy_all(&root, &worktree, &copies, budget))
         .await
         .unwrap_or(listed)
 }
@@ -135,14 +158,17 @@ async fn own_paths(
     root: &Path,
     worktree: &Path,
     paths: Vec<String>,
+    stop: &StopSignal,
     clone: CloneFn,
 ) -> Vec<String> {
     let (from, to) = (root.to_path_buf(), worktree.to_path_buf());
     let all = paths.clone();
+    let stop = stop.clone();
     // Cloning a big folder takes a while.
     let rest = tokio::task::spawn_blocking(move || {
         let mut rest = paths;
         rest.retain(|rel| match free_target(&to, rel) {
+            _ if *stop.borrow() => true,
             Ok(Some(target)) => clone(&from.join(rel), &target).is_err(),
             Ok(None) => false,
             Err(_) => true,
@@ -355,7 +381,7 @@ fn measure(source: &Path, budget: &mut Budget) -> io::Result<Option<u64>> {
     let mut todo = vec![source.to_path_buf()];
     while let Some(path) = todo.pop() {
         entries += 1;
-        if budget.walk == 0 || entries > budget.entries {
+        if budget.walk == 0 || entries > budget.entries || *budget.stop.borrow() {
             return Ok(None);
         }
         budget.walk -= 1;
@@ -398,18 +424,21 @@ fn plain_copy(source: &Path, target: &Path, bytes: u64, budget: &mut Budget) -> 
         return Ok(false);
     }
     budget.bytes -= bytes;
-    copy_tree(source, target)?;
+    copy_tree(source, target, &budget.stop)?;
     Ok(true)
 }
 
 /// Copies a file or folder; links inside it stay links, and sockets and pipes are skipped.
-fn copy_tree(source: &Path, target: &Path) -> io::Result<()> {
+fn copy_tree(source: &Path, target: &Path, stop: &StopSignal) -> io::Result<()> {
+    if *stop.borrow() {
+        return Err(io::ErrorKind::Interrupted.into());
+    }
     let meta = source.symlink_metadata()?;
     if meta.is_dir() {
         std::fs::create_dir(target)?;
         for entry in std::fs::read_dir(source)? {
             let entry = entry?;
-            copy_tree(&entry.path(), &target.join(entry.file_name()))?;
+            copy_tree(&entry.path(), &target.join(entry.file_name()), stop)?;
         }
         std::fs::set_permissions(target, meta.permissions())?;
     } else if meta.is_file() {
@@ -435,6 +464,22 @@ mod tests {
     use crate::git::worktree;
     use std::fs;
 
+    /// A stop signal nobody raises.
+    fn on() -> StopSignal {
+        tokio::sync::watch::channel(false).1
+    }
+
+    #[test]
+    fn a_raised_stop_ends_the_copy() {
+        let (a, b) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        put(a.path(), "d/one", "1");
+        let stop = tokio::sync::watch::channel(true).1;
+        let left = copy_all(a.path(), b.path(), &["d".into()], Budget::new(stop.clone()));
+        assert_eq!(left, ["d"]);
+        assert!(copy_tree(&a.path().join("d"), &b.path().join("d"), &stop).is_err());
+        assert!(!b.path().join("d").exists());
+    }
+
     /// Writes `text` to `root/rel`, making its folders.
     fn put(root: &Path, rel: &str, text: &str) {
         let p = root.join(rel);
@@ -459,7 +504,7 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let wt = d.path().join("wt");
         worktree::add(repo, &wt, "nexum/x").await.unwrap();
-        let left = fill(repo, &wt, &[]).await;
+        let left = fill(repo, &wt, &[], &on(), &|| {}).await;
         (d, wt, left)
     }
 
@@ -514,7 +559,7 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let wt = d.path().join("wt");
         worktree::add(repo.path(), &wt, "nexum/x").await.unwrap();
-        fill(&repo.path().join("app"), &wt, &[]).await;
+        fill(&repo.path().join("app"), &wt, &[], &on(), &|| {}).await;
         assert_eq!(fs::read_to_string(wt.join("app/.env")).unwrap(), "A");
     }
 
@@ -523,7 +568,7 @@ mod tests {
         let (a, b) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
         put(a.path(), ".env", "main");
         put(b.path(), ".env", "mine");
-        assert!(copy_all(a.path(), b.path(), &[".env".into()], Budget::default()).is_empty());
+        assert!(copy_all(a.path(), b.path(), &[".env".into()], Budget::new(on())).is_empty());
         assert_eq!(fs::read_to_string(b.path().join(".env")).unwrap(), "mine");
     }
 
@@ -536,7 +581,7 @@ mod tests {
         put(a.path(), ".env", "k");
         let budget = Budget {
             entries: 10,
-            ..Default::default()
+            ..Budget::new(on())
         };
         let left = copy_all(a.path(), b.path(), &["big".into(), ".env".into()], budget);
         assert_eq!(left, ["big"]);
@@ -550,7 +595,7 @@ mod tests {
         put(a.path(), "d/f", "12345");
         let mut budget = Budget {
             bytes: 7,
-            ..Default::default()
+            ..Budget::new(on())
         };
         assert!(plain_copy(&a.path().join("d"), &b.path().join("1"), 5, &mut budget).unwrap());
         assert!(!plain_copy(&a.path().join("d"), &b.path().join("2"), 5, &mut budget).unwrap());
@@ -573,7 +618,7 @@ mod tests {
             a.path(),
             b.path(),
             &["in/secret".into(), "to/new".into()],
-            Budget::default(),
+            Budget::new(on()),
         );
         assert!(!b.path().join("in").exists());
         assert!(!out.path().join("new").exists());
@@ -586,7 +631,7 @@ mod tests {
         let (a, b) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
         put(a.path(), "real", "r");
         std::os::unix::fs::symlink("real", a.path().join(".env")).unwrap();
-        copy_all(a.path(), b.path(), &[".env".into()], Budget::default());
+        copy_all(a.path(), b.path(), &[".env".into()], Budget::new(on()));
         assert!(!b.path().join(".env").is_symlink());
         assert_eq!(fs::read_to_string(b.path().join(".env")).unwrap(), "r");
     }
@@ -645,7 +690,7 @@ mod tests {
         let wt = d.path().join("wt");
         worktree::add(repo.path(), &wt, "nexum/x").await.unwrap();
         let own = [".env", "node_modules", "notes", "a.txt", "missing"].map(String::from);
-        let left = fill_with(repo.path(), &wt, &own, no_clone).await;
+        let left = fill_with(repo.path(), &wt, &own, &on(), &|| {}, no_clone).await;
         assert!(left.is_empty(), "{left:?}");
         assert!(wt.join(".env").is_symlink());
         assert!(wt.join("node_modules").is_symlink());
@@ -666,7 +711,7 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let wt = d.path().join("wt");
         worktree::add(repo.path(), &wt, "nexum/x").await.unwrap();
-        fill(repo.path(), &wt, &["node_modules".into()]).await;
+        fill(repo.path(), &wt, &["node_modules".into()], &on(), &|| {}).await;
         assert!(!wt.join("node_modules").is_symlink());
         fs::write(wt.join("node_modules/i.js"), "2").unwrap();
         let main = repo.path().join("node_modules/i.js");

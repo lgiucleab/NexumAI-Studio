@@ -123,6 +123,8 @@ export const segmentSchema = z.union([z.object({
         theirs: z.array(z.string())
     })]);
 
+export const creationStepSchema = z.union([z.literal("worktree"), z.literal("files")]);
+
 export const deviceInfoSchema = z.object({
     id: z.string(),
     thisDevice: z.boolean(),
@@ -1124,6 +1126,11 @@ export const conflictFileSchema = z.object({
 export const continuedSchema = z.object({
     session: sessionSchema,
     text: z.string()
+});
+
+export const creationProgressSchema = z.object({
+    step: creationStepSchema,
+    percent: z.number().nullable()
 });
 
 export const fileDiffSchema = z.object({

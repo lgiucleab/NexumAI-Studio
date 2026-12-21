@@ -286,6 +286,20 @@ export type Continued = {
 	text: string,
 };
 
+/**  How far a worktree's creation is. */
+export type CreationProgress = {
+	step: CreationStep,
+	/**  Git's checkout percentage; None before it says one (a small project never does). */
+	percent: number | null,
+};
+
+/**  What a worktree's creation is doing. */
+export type CreationStep = 
+/**  Git writes the new checkout. */
+"worktree" | 
+/**  The ignored files the project lists are brought over. */
+"files";
+
 /**  A trusted device. */
 export type DeviceInfo = {
 	id: string,

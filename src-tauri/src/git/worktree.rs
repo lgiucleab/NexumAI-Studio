@@ -1,7 +1,8 @@
 //! Git worktrees for sessions: each one gets its own folder and a `nexum/`
 //! branch, so agents working in parallel never touch the same files.
 
-use super::{GitError, READ_TIMEOUT, WRITE_TIMEOUT, run};
+use super::{GIT, GitError, READ_TIMEOUT, WRITE_TIMEOUT, run, run_watched};
+use crate::process::{StopSignal, Watch};
 use std::ffi::OsStr;
 use std::path::Path;
 
@@ -47,27 +48,120 @@ pub async fn branch_exists(repo: &Path, branch: &str) -> bool {
     .is_ok()
 }
 
-/// Creates a worktree at `path` on a new `branch` from HEAD. If git fails
-/// after making the branch (a checkout error, a timeout), the branch and
-/// any partial folder are removed again; an existing branch is never touched.
-pub async fn add(repo: &Path, path: &Path, branch: &str) -> Result<(), GitError> {
-    if branch_exists(repo, branch).await {
-        return Err(GitError::Failed(format!("branch {branch} already exists")));
+/// Creates `branch` at HEAD; fails, changing nothing, when it already exists.
+pub async fn new_branch(repo: &Path, branch: &str) -> Result<(), GitError> {
+    run(
+        repo,
+        &["branch", "--no-track", branch, "HEAD"],
+        READ_TIMEOUT,
+    )
+    .await
+    .map(|_| ())
+}
+
+/// Git's checkout percentage, read from its "Updating files:  42% (42/100)" records.
+#[derive(Default)]
+struct Percent {
+    line: Vec<u8>,
+    last: Option<u8>,
+}
+
+impl Percent {
+    /// Takes the next piece of stderr; the newest percentage in it, when it went up.
+    fn feed(&mut self, bytes: &[u8]) -> Option<u8> {
+        let mut news = None;
+        for &b in bytes {
+            if b != b'\r' && b != b'\n' {
+                self.line.push(b);
+                continue;
+            }
+            let line = String::from_utf8_lossy(&self.line);
+            let percent = line
+                .strip_prefix(PROGRESS)
+                .and_then(|rest| rest.split('%').next()?.trim().parse::<u8>().ok());
+            if percent > self.last {
+                self.last = percent;
+                news = percent;
+            }
+            self.line.clear();
+        }
+        news
     }
-    let args: [&OsStr; 6] = [
+}
+
+/// How git's checkout progress records start.
+const PROGRESS: &str = "Updating files:";
+
+/// What git said about a failed checkout, without its progress lines.
+fn reason(said: &str) -> String {
+    let lines: Vec<&str> = said
+        .split(['\r', '\n'])
+        .map(str::trim_end)
+        .filter(|l| {
+            !l.is_empty() && !l.starts_with(PROGRESS) && !l.starts_with("Preparing worktree")
+        })
+        .collect();
+    if lines.is_empty() {
+        return said.to_owned();
+    }
+    lines.join("\n")
+}
+
+/// Checks out `branch`, made by the caller for it, in a new worktree at `path`, telling
+/// `percent` how far git is. If git fails (a checkout error, a timeout) or `stop` is raised,
+/// the branch and any partial folder are removed again.
+pub async fn check_out(
+    repo: &Path,
+    path: &Path,
+    branch: &str,
+    stop: &StopSignal,
+    percent: &(dyn Fn(u8) + Send + Sync),
+) -> Result<(), GitError> {
+    let args: [&OsStr; 4] = [
         "worktree".as_ref(),
         "add".as_ref(),
-        "-b".as_ref(),
-        branch.as_ref(),
         path.as_os_str(),
-        "HEAD".as_ref(),
+        branch.as_ref(),
     ];
-    if let Err(e) = run(repo, &args, WRITE_TIMEOUT).await {
-        let _ = remove(repo, path, branch).await;
-        let _ = std::fs::remove_dir_all(path);
-        return Err(e);
+    let mut read = Percent::default();
+    let mut stderr = |bytes: &[u8]| {
+        if let Some(p) = read.feed(bytes) {
+            percent(p);
+        }
+    };
+    let watch = Watch {
+        stderr: &mut stderr,
+        stop: stop.clone(),
+    };
+    let made = run_watched(GIT.as_ref(), repo, &args, WRITE_TIMEOUT, None, Some(watch)).await;
+    if let Err(e) = made {
+        discard(repo, path, branch).await;
+        return Err(match e {
+            GitError::Failed(said) => GitError::Failed(reason(&said)),
+            e => e,
+        });
     }
     Ok(())
+}
+
+/// A new branch and its worktree, followed by nobody.
+#[cfg(test)]
+pub async fn add(repo: &Path, path: &Path, branch: &str) -> Result<(), GitError> {
+    new_branch(repo, branch).await?;
+    let stop = tokio::sync::watch::channel(false).1;
+    check_out(repo, path, branch, &stop, &|_| {}).await
+}
+
+/// Clears away a worktree that was never finished, with its branch.
+pub async fn discard(repo: &Path, path: &Path, branch: &str) {
+    // Git keeps a worktree locked while it makes it, and a killed git leaves the lock.
+    let unlock: [&OsStr; 3] = ["worktree".as_ref(), "unlock".as_ref(), path.as_os_str()];
+    let _ = run(repo, &unlock, READ_TIMEOUT).await;
+    if remove(repo, path, branch).await.is_err() {
+        // Too incomplete for git to know it as a worktree.
+        let _ = std::fs::remove_dir_all(path);
+        let _ = remove(repo, path, branch).await;
+    }
 }
 
 /// Removes every link (symlink or junction) under `dir`, without following any.
@@ -111,12 +205,12 @@ pub async fn remove(repo: &Path, path: &Path, branch: &str) -> Result<(), GitErr
         ];
         run(repo, &args, WRITE_TIMEOUT).await?;
     }
+    // Before the branch: git keeps one that a worktree still claims, even a vanished one.
+    run(repo, &["worktree", "prune"], READ_TIMEOUT).await?;
     if branch_exists(repo, branch).await {
         run(repo, &["branch", "-D", branch], READ_TIMEOUT).await?;
     }
-    run(repo, &["worktree", "prune"], READ_TIMEOUT)
-        .await
-        .map(|_| ())
+    Ok(())
 }
 
 #[cfg(test)]
@@ -159,6 +253,34 @@ mod tests {
         );
         let long = branch_name(&"abcdefghij ".repeat(6), free);
         assert!(long.len() <= 46 && !long.ends_with('-'), "{long}");
+    }
+
+    #[test]
+    fn percent_reads_gits_records_across_pieces() {
+        let mut p = Percent::default();
+        assert_eq!(
+            p.feed(b"Preparing worktree (checking out 'x')\nUpdating fi"),
+            None
+        );
+        assert_eq!(p.feed(b"les:   7% (7/100)\rUpdating files:  8"), Some(7));
+        assert_eq!(p.feed(b"% (8/100)\rUpdating files:  9% (9/100)\r"), Some(9));
+        // A repeated percentage is no news.
+        assert_eq!(p.feed(b"Updating files:   9% (9/100)\r"), None);
+        assert_eq!(
+            p.feed(b"Updating files: 100% (100/100), done.\n"),
+            Some(100)
+        );
+    }
+
+    #[test]
+    fn a_failure_keeps_only_gits_reason() {
+        let said = "Preparing worktree (checking out 'x')\nUpdating files:  10% (1/10)\rerror: unable to write file a\nfatal: No space left on device";
+        assert_eq!(
+            reason(said),
+            "error: unable to write file a\nfatal: No space left on device"
+        );
+        // Nothing else was said: better the progress than nothing.
+        assert_eq!(reason("Preparing worktree"), "Preparing worktree");
     }
 
     /// Adds a worktree under `parent` and removes it again.

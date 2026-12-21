@@ -6,7 +6,7 @@ mod common;
 use nexum_lib::adapters::claude::ClaudeAdapter;
 use nexum_lib::adapters::{AgentAdapter, ClientKind};
 use nexum_lib::events::{AgentEvent, PermissionDecision};
-use nexum_lib::sessions::service::{EventSink, SessionService};
+use nexum_lib::sessions::service::{CreationProgress, CreationStep, EventSink, SessionService};
 use nexum_lib::sessions::{self, NewSession, Session, messages, rules};
 use nexum_lib::storage::Db;
 use nexum_lib::tasks::{TaskKind, TaskState};
@@ -712,6 +712,163 @@ async fn create_with_worktree_shares_own_paths_and_reports_what_is_left_out() {
     let copy = s.worktree_path.unwrap().join(".env");
     assert_eq!(std::fs::read_to_string(copy).unwrap(), "KEY=1");
     assert_eq!(rx.try_recv().unwrap(), ["locked"]);
+}
+
+/// What a watched creation reported, as `step percent`.
+type Reports = Arc<Mutex<Vec<(CreationStep, Option<u8>)>>>;
+
+/// Collects a creation's progress.
+fn reports() -> (Reports, impl Fn(CreationProgress) + Send + Sync) {
+    let seen = Reports::default();
+    let into = seen.clone();
+    (seen, move |p: CreationProgress| {
+        into.lock().unwrap().push((p.step, p.percent))
+    })
+}
+
+/// The repository folder a request is for.
+fn folder_of(e: &Env, new: &NewSession) -> PathBuf {
+    let project = projects::get(&e.db, new.project_id).unwrap().unwrap();
+    project.path.unwrap()
+}
+
+/// The repository's `nexum/` branches and its worktrees besides the main one.
+#[cfg(unix)]
+fn left_in_git(folder: &std::path::Path) -> (String, usize) {
+    let out = |args: &[&str]| {
+        let out = std::process::Command::new("git")
+            .args(args)
+            .current_dir(folder)
+            .output()
+            .unwrap();
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let worktrees = out(&["worktree", "list", "--porcelain"]);
+    (
+        out(&["branch", "--list", "nexum/*"]),
+        worktrees.matches("worktree ").count() - 1,
+    )
+}
+
+/// Writes the repository's post-checkout hook, which `git worktree add` runs.
+#[cfg(unix)]
+fn checkout_hook(folder: &std::path::Path, script: &str) {
+    use std::os::unix::fs::PermissionsExt;
+    let hook = folder.join(".git/hooks/post-checkout");
+    std::fs::create_dir_all(hook.parent().unwrap()).unwrap();
+    std::fs::write(&hook, format!("#!/bin/sh\n{script}\n")).unwrap();
+    std::fs::set_permissions(&hook, PermissionsExt::from_mode(0o755)).unwrap();
+}
+
+/// Git's checkout percentage reaches the caller, then the files step when there are any.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_watched_creation_reports_its_steps() {
+    let e = env(&[]);
+    let new = e.worktree_request(false);
+    let folder = folder_of(&e, &new);
+    std::fs::write(folder.join(".gitignore"), ".env\n").unwrap();
+    std::fs::write(folder.join(".worktreeinclude"), ".env\n").unwrap();
+    std::fs::write(folder.join(".env"), "KEY=1").unwrap();
+    checkout_hook(
+        &folder,
+        "printf 'Updating files:  42%% (42/100)\\r' >&2; sleep 0.2; printf 'Updating files: 100%% (100/100), done.\\n' >&2",
+    );
+    let (seen, tell) = reports();
+    e.svc
+        .create_watched(new, e._dir.path(), "c1", tell)
+        .await
+        .unwrap();
+    assert_eq!(
+        *seen.lock().unwrap(),
+        [
+            (CreationStep::Worktree, Some(42)),
+            (CreationStep::Worktree, Some(100)),
+            (CreationStep::Files, None),
+        ]
+    );
+}
+
+/// Starts a creation, cancels it once `ready` exists, and returns its error's code.
+#[cfg(unix)]
+async fn cancelled(e: &Env, new: NewSession, ready: &std::path::Path) -> &'static str {
+    let made = e.svc.create_watched(new, e._dir.path(), "c1", |_| {});
+    let cancel = async {
+        while !ready.exists() {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        e.svc.cancel_create("c1");
+    };
+    let (made, ()) = tokio::time::timeout(Duration::from_secs(20), async {
+        tokio::join!(made, cancel)
+    })
+    .await
+    .expect("cancelling did not stop git");
+    made.unwrap_err().code()
+}
+
+/// Cancel stops git midway, even while it still holds its lock on the new worktree.
+#[cfg(unix)]
+#[tokio::test]
+async fn cancelling_a_creation_leaves_nothing_behind() {
+    let e = env(&[]);
+    let new = e.worktree_request(false);
+    let (folder, project) = (folder_of(&e, &new), new.project_id);
+    let ready = e._dir.path().join("ready");
+    git(&folder, &["config", "filter.slow.clean", "cat"]);
+    let smudge = format!("touch '{}'; sleep 30; cat", ready.display());
+    std::fs::write(folder.join(".gitattributes"), "*.txt filter=slow\n").unwrap();
+    git(&folder, &["add", "-A"]);
+    git(&folder, &["commit", "-q", "-m", "attrs"]);
+    git(&folder, &["config", "filter.slow.smudge", &smudge]);
+    assert_eq!(cancelled(&e, new, &ready).await, "task.stopped");
+    assert!(sessions::list(&e.db, project).unwrap().is_empty());
+    assert_eq!(e.worktree_entries(), 0);
+    assert_eq!(left_in_git(&folder), (String::new(), 0));
+}
+
+/// Two chats with the same first line, started together, get a branch each.
+#[tokio::test]
+async fn creations_at_the_same_time_get_their_own_branches() {
+    let e = env(&[]);
+    let new = e.worktree_request(false);
+    let (a, b, c) = tokio::join!(
+        e.svc.create(new.clone(), e._dir.path()),
+        e.svc.create(new.clone(), e._dir.path()),
+        e.svc.create(new, e._dir.path()),
+    );
+    let mut branches = [a, b, c].map(|s| s.unwrap().branch.unwrap());
+    branches.sort();
+    assert_eq!(
+        branches,
+        [
+            "nexum/fix-the-thing",
+            "nexum/fix-the-thing-2",
+            "nexum/fix-the-thing-3"
+        ]
+    );
+}
+
+/// Quitting stops a creation instead of leaving its folder half made.
+#[cfg(unix)]
+#[tokio::test]
+async fn quitting_clears_away_an_unfinished_worktree() {
+    let e = env(&[]);
+    let new = e.worktree_request(false);
+    let folder = folder_of(&e, &new);
+    let ready = e._dir.path().join("ready");
+    checkout_hook(&folder, &format!("touch '{}'; sleep 30", ready.display()));
+    let made = e.svc.create_watched(new, e._dir.path(), "c1", |_| {});
+    let quit = async {
+        while !ready.exists() {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        e.svc.shutdown_all().await;
+        assert_eq!(e.worktree_entries(), 0);
+    };
+    let (made, ()) = tokio::join!(made, quit);
+    assert!(made.is_err());
+    assert_eq!(left_in_git(&folder), (String::new(), 0));
 }
 
 #[tokio::test]

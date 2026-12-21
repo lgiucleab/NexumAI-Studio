@@ -170,6 +170,8 @@ pub fn run() {
             commands::notify,
             commands::sessions_list,
             commands::sessions_create,
+            commands::sessions_create_worktree,
+            commands::sessions_create_cancel,
             commands::sessions_messages,
             commands::sessions_send,
             commands::messages_search,

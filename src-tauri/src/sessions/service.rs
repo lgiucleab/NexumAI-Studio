@@ -8,9 +8,11 @@ use crate::adapters::{
 };
 use crate::events::{AgentEvent, PermissionDecision};
 use crate::git::{self, worktree};
+use crate::process::StopSignal;
 use crate::storage::{Db, StorageError};
 use crate::tasks::{NewTask, Stopped, TaskKind, Tasks};
 use crate::{accounts, projects, sessions, telemetry, usage};
+use serde::Serialize;
 use serde_json::Value;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -82,6 +84,27 @@ impl ServiceError {
         }
     }
 }
+
+/// What a worktree's creation is doing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum CreationStep {
+    /// Git writes the new checkout.
+    Worktree,
+    /// The ignored files the project lists are brought over.
+    Files,
+}
+
+/// How far a worktree's creation is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+pub struct CreationProgress {
+    pub step: CreationStep,
+    /// Git's checkout percentage; None before it says one (a small project never does).
+    pub percent: Option<u8>,
+}
+
+/// How long quitting waits for unfinished worktrees to be cleared away.
+const CLEAR_LIMIT: Duration = Duration::from_secs(10);
 
 /// Every live event, tagged with its session, for observers (phone control).
 pub type EventFeed = tokio::sync::broadcast::Sender<(Uuid, AgentEvent)>;
@@ -223,6 +246,8 @@ pub struct SessionService {
     pub tasks: Tasks,
     /// Told the listed paths a new worktree did not get (too big, or a failed copy).
     pub on_left_out: OnceLock<Box<dyn Fn(Vec<String>) + Send + Sync>>,
+    /// The sessions being created, by their caller's key: raising one stops it.
+    creating: StdMutex<HashMap<String, tokio::sync::watch::Sender<bool>>>,
 }
 
 impl SessionService {
@@ -238,6 +263,7 @@ impl SessionService {
             feed: tokio::sync::broadcast::channel(1024).0,
             tasks: Tasks::default(),
             on_left_out: OnceLock::new(),
+            creating: StdMutex::new(HashMap::new()),
         }
     }
 
@@ -274,8 +300,43 @@ impl SessionService {
     /// unless another mode was picked.
     pub async fn create(
         &self,
+        new: sessions::NewSession,
+        data_dir: &Path,
+    ) -> Result<Session, ServiceError> {
+        let key = Uuid::now_v7().to_string();
+        self.create_watched(new, data_dir, &key, |_| {}).await
+    }
+
+    /// [`Self::create`], telling `tell` how far it is; `cancel_create(key)` stops it.
+    pub async fn create_watched(
+        &self,
+        new: sessions::NewSession,
+        data_dir: &Path,
+        key: &str,
+        tell: impl Fn(CreationProgress) + Send + Sync,
+    ) -> Result<Session, ServiceError> {
+        let (raise, stop) = tokio::sync::watch::channel(false);
+        self.creating.lock().unwrap().insert(key.into(), raise);
+        let made = self.create_until(new, data_dir, &stop, &tell).await;
+        self.creating.lock().unwrap().remove(key);
+        made
+    }
+
+    /// Stops the creation `key`, which then ends as `Stopped` with nothing left behind. One
+    /// that has already ended stays as it is.
+    pub fn cancel_create(&self, key: &str) {
+        if let Some(raise) = self.creating.lock().unwrap().get(key) {
+            raise.send_replace(true);
+        }
+    }
+
+    /// Creates a session unless `stop` is raised first.
+    async fn create_until(
+        &self,
         mut new: sessions::NewSession,
         data_dir: &Path,
+        stop: &StopSignal,
+        tell: &(dyn Fn(CreationProgress) + Send + Sync),
     ) -> Result<Session, ServiceError> {
         if let Some(parent) = new.parent_session_id {
             let main = sessions::get(&self.db, parent)?.ok_or(ServiceError::NotFound(parent))?;
@@ -296,7 +357,7 @@ impl SessionService {
         let path = data_dir.join("worktrees").join(Uuid::now_v7().to_string());
         std::fs::create_dir_all(data_dir.join("worktrees")).map_err(StorageError::from)?;
         // Listed once, so the name check needs no git call per candidate.
-        let taken: std::collections::HashSet<String> = git::run(
+        let mut taken: std::collections::HashSet<String> = git::run(
             &repo,
             &[
                 "for-each-ref",
@@ -309,16 +370,46 @@ impl SessionService {
         .lines()
         .map(str::to_string)
         .collect();
-        let branch = worktree::branch_name(&new.title, |b| taken.contains(b));
         // A project in a subfolder of its repository works in the same
         // subfolder of the worktree, not at the checkout's root.
         let prefix = git::run(&repo, &["rev-parse", "--show-prefix"], git::READ_TIMEOUT).await?;
-        worktree::add(&repo, &path, &branch).await?;
+        let branch = loop {
+            let name = worktree::branch_name(&new.title, |b| taken.contains(b));
+            match worktree::new_branch(&repo, &name).await {
+                Ok(()) => break name,
+                // Another creation took the name since the list was read: try the next one.
+                Err(_) if worktree::branch_exists(&repo, &name).await => taken.insert(name),
+                Err(e) => return Err(e.into()),
+            };
+        };
+        let percent = |p| {
+            tell(CreationProgress {
+                step: CreationStep::Worktree,
+                percent: Some(p),
+            })
+        };
+        if let Err(e) = worktree::check_out(&repo, &path, &branch, stop, &percent).await {
+            return Err(if *stop.borrow() {
+                ServiceError::Stopped
+            } else {
+                e.into()
+            });
+        }
         // Unreadable settings must not stop the worktree; they show in Settings.
         let own = projects::hooks::settings(&self.db, new.project_id)
             .unwrap_or_default()
             .shared_paths;
-        let left_out = projects::worktree_files::fill(&repo, &path, &own).await;
+        let begin = || {
+            tell(CreationProgress {
+                step: CreationStep::Files,
+                percent: None,
+            })
+        };
+        let left_out = projects::worktree_files::fill(&repo, &path, &own, stop, &begin).await;
+        if *stop.borrow() {
+            worktree::discard(&repo, &path, &branch).await;
+            return Err(ServiceError::Stopped);
+        }
         if !left_out.is_empty()
             && let Some(tell) = self.on_left_out.get()
         {
@@ -997,6 +1088,10 @@ impl SessionService {
     /// Ends every CLI process (app quit), in parallel, and waits until their
     /// events are stored.
     pub async fn shutdown_all(&self) {
+        // Worktrees still being made are cleared away, not left half done.
+        for raise in self.creating.lock().unwrap().values() {
+            raise.send_replace(true);
+        }
         let all: Vec<(Uuid, Arc<Live>)> = self
             .live
             .lock()
@@ -1017,6 +1112,12 @@ impl SessionService {
             });
         }
         tasks.join_all().await;
+        let cleared = async {
+            while !self.creating.lock().unwrap().is_empty() {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        };
+        let _ = tokio::time::timeout(CLEAR_LIMIT, cleared).await;
     }
 }
 

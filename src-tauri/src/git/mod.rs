@@ -10,7 +10,7 @@ pub mod source_control;
 pub mod status;
 pub mod worktree;
 
-use crate::process::{RunError, output_within};
+use crate::process::{RunError, Watch, output_watched};
 use serde::Serialize;
 pub use status::{ChangedFile, GitStatus};
 use std::ffi::OsStr;
@@ -113,6 +113,18 @@ pub(crate) async fn run_full(
     timeout: Duration,
     stdin: Option<&str>,
 ) -> Result<String, GitError> {
+    run_watched(program, dir, args, timeout, stdin, None).await
+}
+
+/// [`run_full`], followed by `watch` when given (stopped by it, it ends as a `Timeout`).
+pub(crate) async fn run_watched(
+    program: &OsStr,
+    dir: &Path,
+    args: &[&OsStr],
+    timeout: Duration,
+    stdin: Option<&str>,
+    watch: Option<Watch<'_>>,
+) -> Result<String, GitError> {
     // Spawning in a missing folder also fails with NotFound: not "git is missing".
     if !dir.is_dir() {
         return Err(GitError::Failed(format!(
@@ -123,7 +135,7 @@ pub(crate) async fn run_full(
     // As a process tree, so a timeout also stops git's ssh/https helpers and
     // hooks, which could otherwise keep holding locks.
     let cmd = command_for(program, dir, args);
-    let out = output_within(cmd, stdin.map(str::to_string), timeout)
+    let out = output_watched(cmd, stdin.map(str::to_string), timeout, watch)
         .await
         .map_err(|e| match e {
             RunError::Spawn(e) if e.kind() == std::io::ErrorKind::NotFound => GitError::Missing,
