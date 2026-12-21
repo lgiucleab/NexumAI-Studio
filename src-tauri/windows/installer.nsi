@@ -201,6 +201,10 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 !else if "${UNINSTALLERHEADERIMAGE}" != ""
   !define MUI_HEADERIMAGE
 !endif
+; Nexum: the header art is drawn for the right, beside Windows' black page title.
+!ifdef MUI_HEADERIMAGE
+  !define MUI_HEADERIMAGE_RIGHT
+!endif
 
 ; Installer header image
 !if "${HEADERIMAGE}" != ""

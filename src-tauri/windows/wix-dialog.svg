@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="493" height="312" viewBox="0 0 493 312">
+  <!-- The .msi installer's welcome and finish background. WiX writes black text from x = 164, so that part stays white. -->
+  <defs>
+    <linearGradient id="db" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232220"/><stop offset="1" stop-color="#0f0e0d"/></linearGradient>
+    <radialGradient id="dg" cx="50%" cy="35%" r="55%"><stop offset="0" stop-color="#2dd8d3" stop-opacity=".16"/><stop offset="1" stop-color="#2dd8d3" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="493" height="312" fill="#fff"/>
+  <rect width="164" height="312" fill="url(#db)"/>
+  <rect width="164" height="312" fill="url(#dg)"/>
+  <g stroke="#f2f1ec" stroke-opacity=".08"><line x1="14" y1="250" x2="60" y2="220"/><line x1="60" y1="220" x2="40" y2="290"/><line x1="60" y1="220" x2="120" y2="262"/><line x1="120" y1="262" x2="150" y2="230"/></g>
+  <g fill="#2dd8d3" fill-opacity=".3"><circle cx="14" cy="250" r="2.5"/><circle cx="60" cy="220" r="2.5"/><circle cx="40" cy="290" r="2.5"/><circle cx="120" cy="262" r="2.5"/><circle cx="150" cy="230" r="2.5"/></g>
+  <g transform="translate(50 70)"><rect width="64" height="64" rx="15" fill="#2a2927" stroke="#fff" stroke-opacity=".08"/><g transform="translate(32 32) scale(.8) translate(-32 -32)"><g stroke="#f2f1ec" stroke-width="3.5" stroke-linecap="round"><line x1="32" y1="32" x2="17" y2="17"/><line x1="32" y1="32" x2="47" y2="17"/><line x1="32" y1="32" x2="47" y2="47"/><line x1="32" y1="32" x2="17" y2="47"/></g><circle cx="32" cy="32" r="8.5" fill="#f2f1ec"/><g fill="#2dd8d3"><circle cx="16" cy="16" r="5.5"/><circle cx="48" cy="16" r="5.5"/><circle cx="48" cy="48" r="5.5"/><circle cx="16" cy="48" r="5.5"/></g></g></g>
+  <text x="82" y="160" text-anchor="middle" font-family="Geist, sans-serif" font-size="15" font-weight="600" fill="#f2f1ec">NexumAI</text>
+  <text x="82" y="178" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" fill="#2dd8d3">Studio</text>
+</svg>

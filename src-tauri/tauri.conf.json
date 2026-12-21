@@ -43,6 +43,8 @@
     ],
     "shortDescription": "Several AI coding CLIs and accounts in one app",
     "license": "FSL-1.1-ALv2",
+    "publisher": "NexumAI",
+    "copyright": "© 2026 NexumAI",
     "macOS": {
       "dmg": {
         "background": "macos/dmg-background.png",
@@ -64,7 +66,13 @@
       "nsis": {
         "template": "windows/installer.nsi",
         "installMode": "currentUser",
-        "installerIcon": "icons/icon.ico"
+        "installerIcon": "icons/icon.ico",
+        "headerImage": "windows/nsis-header.bmp",
+        "uninstallerHeaderImage": "windows/nsis-header.bmp"
+      },
+      "wix": {
+        "bannerPath": "windows/wix-banner.bmp",
+        "dialogImagePath": "windows/wix-dialog.bmp"
       }
     }
   },

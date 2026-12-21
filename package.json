@@ -16,7 +16,8 @@
     "format": "oxfmt --write .",
     "build:mobile": "vite build --config vite.mobile.config.ts",
     "lint:strings": "ast-grep test --skip-snapshot-tests && ast-grep scan",
-    "e2e": "tsc --noEmit -p e2e && playwright test"
+    "e2e": "tsc --noEmit -p e2e && playwright test",
+    "art:installer": "bun scripts/installer-art.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
