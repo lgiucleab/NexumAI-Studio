@@ -2298,5 +2298,24 @@
       "title": "Algunos archivos no se copiaron al nuevo worktree",
       "body": "Sin copiar: {{paths}}. Las copias se detienen en 2 GB o 50.000 archivos. Copia a mano lo que necesite este worktree."
     }
+  },
+  "creating": {
+    "working": "Creando worktree",
+    "copying": "Copiando archivos compartidos",
+    "percent": "{{percent}} %",
+    "failed": "No se pudo crear: {{reason}}",
+    "stopped": "No se pudo crear",
+    "queued": "En cola",
+    "retry": "Reintentar",
+    "dismiss": "Descartar",
+    "cancelNamed": "Cancelar la creación de {{title}}",
+    "dismissNamed": "Descartar {{title}}",
+    "placeholder": "Pregunta lo que quieras. Lo que envíes ahora esperará su turno",
+    "retryToSend": "Reintenta crear el worktree para poder enviar",
+    "steps": {
+      "worktree": "Crear worktree",
+      "files": "Copiar archivos compartidos",
+      "start": "Iniciar {{agent}}"
+    }
   }
 }

@@ -72,6 +72,14 @@ export type ComposerProps = {
   context: number | null
   /** What the box starts with ("Continue here" puts its summary there). */
   initialText?: string
+  /** Files it starts with, attached. */
+  initialFiles?: string[]
+  /** Told what the box holds as it changes (a chat being created keeps it). */
+  onTyped?: (text: string, attachments: AttachmentSource[]) => void
+  /** The box's hint, instead of the usual one. */
+  placeholder?: string
+  /** Nothing can be sent now (the hint says why); typing still works. */
+  blocked?: boolean
   /** The session id (or a draft's project id) the Files tab's `@` targets. */
   id?: string
   /** Sends the text and attachments; resolves false when it failed (both are kept). */
@@ -130,8 +138,19 @@ export function Composer(p: ComposerProps) {
   const [{ pending, attachError }, setAttached] = useState<{
     pending: Pending[]
     attachError: string | null
-  }>({ pending: [], attachError: null })
-  const canSend = (text.trim() !== '' || pending.length > 0) && !(p.isDraft && !p.account)
+  }>(() => ({
+    pending: (p.initialFiles ?? []).map(fromPath).filter((f) => 'source' in f),
+    attachError: null
+  }))
+  const canSend =
+    !p.blocked && (text.trim() !== '' || pending.length > 0) && !(p.isDraft && !p.account)
+  const { onTyped } = p
+  useEffect(() => {
+    onTyped?.(
+      text,
+      pending.map((a) => a.source)
+    )
+  }, [onTyped, text, pending])
   const box = useRef<HTMLTextAreaElement>(null)
   const listId = useId()
   const [caret, setCaret] = useState(text.length)
@@ -158,7 +177,11 @@ export function Composer(p: ComposerProps) {
         return
       }
       detail.received = true
-      const { path, text: added } = detail
+      const { path, text: added, attach: paths = [] } = detail
+      if (paths.length > 0) {
+        const files = paths.map(fromPath).filter((f) => 'source' in f)
+        setAttached((now) => ({ ...now, pending: [...now.pending, ...files] }))
+      }
       if (path !== undefined) {
         setText((t) => `${t}${t && !/\s$/.test(t) ? ' ' : ''}${mentionValue(path)} `)
       } else if (added) {
@@ -410,8 +433,8 @@ export function Composer(p: ComposerProps) {
               void send()
             }
           }}
-          placeholder={t('chat.placeholder')}
-          aria-label={t('chat.placeholder')}
+          placeholder={p.placeholder ?? t('chat.placeholder')}
+          aria-label={p.placeholder ?? t('chat.placeholder')}
           className="min-h-[3.25rem] w-full resize-none overflow-x-hidden bg-transparent px-0.5 py-1 font-(family-name:--chat-font-family) text-(length:--chat-font-size) leading-(--chat-line-height) outline-none placeholder:text-faint"
         />
         <div className="flex flex-wrap items-center gap-2 pt-0.5">

@@ -69,7 +69,10 @@ export function droppedContent(e: DragEvent): PaneContent | undefined {
     ) {
       return { kind: 'session', id: c.id, view: c.view }
     }
-    if ((c.kind === 'terminal' || c.kind === 'command') && typeof c.id === 'string') {
+    if (
+      (c.kind === 'terminal' || c.kind === 'command' || c.kind === 'creating') &&
+      typeof c.id === 'string'
+    ) {
       return { kind: c.kind, id: c.id }
     }
     if (c.kind === 'draft' && typeof c.projectId === 'string') {

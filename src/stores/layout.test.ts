@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { StoredLayout } from '../lib/api'
 import {
   activateTab,
+  addBehind,
   allTabs,
   closeGroup,
   closeTab,
@@ -18,6 +19,7 @@ import {
   sameThing,
   setRatio,
   splitWith,
+  swapTab,
   tabKey,
   type LayoutNode,
   type ProjectLayout,
@@ -229,5 +231,39 @@ describe('saving and loading', () => {
       panes: [chat('a'), null, { kind: 'command', id: 'k' }, chat('gone')]
     }
     expect(shape(parseLayout(raw, known))).toEqual([['session:a', 'command:k']])
+  })
+})
+
+describe('swapping a tab in place', () => {
+  const draft: TabContent = { kind: 'draft', projectId: 'p1' }
+  const making: TabContent = { kind: 'creating', id: 'c1' }
+  const chat: TabContent = { kind: 'session', id: 's1', view: 'chat' }
+  const shell: TabContent = { kind: 'terminal', id: 't1' }
+
+  it('keeps its place, whether it shows, and the focus', () => {
+    const shown = swapTab(layoutOf(making, shell), 'creating:c1', chat)
+    expect(allTabs(shown)).toEqual([chat, shell])
+    expect(focusedTab(shown)).toEqual(chat)
+    const hidden = swapTab(layoutOf(shell, making), 'creating:c1', chat)
+    expect(allTabs(hidden)).toEqual([shell, chat])
+    expect(focusedTab(hidden)).toEqual(shell)
+  })
+
+  it('goes to the tab already open instead of making a second one', () => {
+    const shown = swapTab(layoutOf(making, draft), 'creating:c1', draft)
+    expect(allTabs(shown)).toEqual([draft])
+    expect(focusedTab(shown)).toEqual(draft)
+    const hidden = swapTab(layoutOf(shell, making, draft), 'creating:c1', draft)
+    expect(focusedTab(hidden)).toEqual(shell)
+  })
+
+  it('adds a tab behind another without showing it', () => {
+    const l = addBehind(layoutOf(chat, shell), 'session:s1', { kind: 'setup', id: 's1' })
+    expect(allTabs(l)).toEqual([chat, { kind: 'setup', id: 's1' }, shell])
+    expect(focusedTab(l)).toEqual(chat)
+    // No such tab: nothing to add it behind.
+    expect(allTabs(addBehind(layoutOf(shell), 'session:s1', { kind: 'setup', id: 's1' }))).toEqual([
+      shell
+    ])
   })
 })

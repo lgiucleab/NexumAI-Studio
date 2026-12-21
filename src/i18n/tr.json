@@ -2298,5 +2298,24 @@
       "title": "Bazı dosyalar yeni worktree'ye kopyalanmadı",
       "body": "Kopyalanmadı: {{paths}}. Kopyalama 2 GB veya 50.000 dosyada durur. Bu worktree'nin ihtiyaç duyduklarını elle kopyalayın."
     }
+  },
+  "creating": {
+    "working": "Worktree oluşturuluyor",
+    "copying": "Paylaşılan dosyalar kopyalanıyor",
+    "percent": "%{{percent}}",
+    "failed": "Oluşturulamadı: {{reason}}",
+    "stopped": "Oluşturulamadı",
+    "queued": "Sırada",
+    "retry": "Yeniden dene",
+    "dismiss": "Kapat",
+    "cancelNamed": "{{title}} oluşturmayı iptal et",
+    "dismissNamed": "{{title}} öğesini kapat",
+    "placeholder": "İstediğini sor. Şimdi gönderdiğin mesajlar sırasını bekler",
+    "retryToSend": "Göndermek için worktree oluşturmayı yeniden dene",
+    "steps": {
+      "worktree": "Worktree oluştur",
+      "files": "Paylaşılan dosyaları kopyala",
+      "start": "{{agent}} başlat"
+    }
   }
 }

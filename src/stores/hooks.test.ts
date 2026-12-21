@@ -39,7 +39,7 @@ vi.mock('../features/terminals/registry', () => ({
 /** Fake app store: what was opened, activated and sent. */
 const app = {
   opened: [] as unknown[],
-  activated: [] as string[],
+  behind: [] as unknown[],
   sent: [] as [unknown, string][],
   projects: [{ id: 'p1', name: 'demo-app', path: '/code/demo', createdAt: 0 }]
 }
@@ -48,7 +48,8 @@ vi.mock('./app', () => ({
     getState: () => ({
       projects: app.projects,
       open: async (c: unknown) => void app.opened.push(c),
-      activateTab: (k: string) => void app.activated.push(k),
+      openBehind: (projectId: string, key: string, c: unknown) =>
+        void app.behind.push([projectId, key, c]),
       send: async (target: unknown, text: string) => {
         app.sent.push([target, text])
         return true
@@ -82,7 +83,7 @@ beforeEach(() => {
   }
   started.length = 0
   app.opened.length = 0
-  app.activated.length = 0
+  app.behind.length = 0
   app.sent.length = 0
   useHooks.setState({ setup: {}, pending: {}, trust: null, views: {} })
 })
@@ -101,8 +102,8 @@ describe('runSetup', () => {
     expect(started).toEqual(['setup:s1'])
     expect(calls.hooksRunSetup[0][0]).toBe('s1')
     expect(calls.hooksRunSetup[0][1]).toBeNull()
-    expect(app.opened).toEqual([{ kind: 'setup', id: 's1' }])
-    expect(app.activated).toEqual(['session:s1'])
+    expect(app.opened).toEqual([])
+    expect(app.behind).toEqual([['p1', 'session:s1', { kind: 'setup', id: 's1' }]])
     expect(useHooks.getState().setup.s1).toEqual({ state: 'running' })
   })
 

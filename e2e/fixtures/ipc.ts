@@ -34,6 +34,12 @@ declare global {
     }
     /** The Browser engines this build has (set by a test before the app loads). */
     __engines?: string[]
+    /** The worktree chat being created, for a test to report on and answer. */
+    __creation?: {
+      report: (progress: unknown) => void
+      done: (session: unknown) => void
+      fail: (error: unknown) => void
+    }
     /** The folder the Add project picker returns (set by a test; none = cancelled). */
     __pickFolder?: string
     /** What `clients_check` reports for every CLI (set by a test; none = no reply). */
@@ -43,6 +49,8 @@ declare global {
 }
 
 window.__ipc = []
+/** The chats made by `sessions_create_worktree`. */
+const created: unknown[] = []
 window.__fail = {}
 window.__telemetry = {
   enabled: false,
@@ -161,7 +169,7 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
       path: `/projects/${name}`
     }))
   ],
-  sessions_list: () => [session],
+  sessions_list: () => [session, ...created],
   hooks_get: () => ({
     settings: hookSettings,
     fileName: null,
@@ -233,6 +241,22 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   // The terminal's id, and a staged attachment's path: never null in Rust.
   pty_open_shell: () => 'pty-1',
   attachments_stage: () => 'attachments/staged.jpg',
+  sessions_create_worktree: (args) =>
+    new Promise((done, fail) => {
+      let index = 0
+      window.__creation = {
+        report: (message) =>
+          window.__TAURI_INTERNALS__.runCallback((args.onProgress as ChannelArg).id, {
+            index: index++,
+            message
+          }),
+        done: (made) => {
+          created.push(made)
+          done(made)
+        },
+        fail
+      }
+    }),
   sessions_send: (args) => {
     stream(args.onEvent as ChannelArg, reply)
     return null

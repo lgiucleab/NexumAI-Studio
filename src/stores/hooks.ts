@@ -40,8 +40,8 @@ export type HooksStore = {
   views: Record<string, HooksView>
   /** Setup runs, by session. */
   setup: Record<string, SetupState>
-  /** First messages waiting for their session's setup to finish. */
-  pending: Record<string, { text: string; attachments: AttachmentSource[] }>
+  /** Messages waiting, in order, for their session's setup to finish. */
+  pending: Record<string, { text: string; attachments: AttachmentSource[] }[]>
   /** The approval prompt, while one is open. */
   trust: (TrustRequest & { resolve: (c: TrustChoice) => void }) | null
   /** Reads a project's hooks. */
@@ -61,9 +61,9 @@ export type HooksStore = {
    * box; null = the project's policy) says so. True when the first message must wait for it.
    */
   runSetup(session: Session, run: boolean | null): Promise<boolean>
-  /** Keeps a session's first message until its setup finishes. */
+  /** Keeps a session's message until its setup finishes. */
   hold(sessionId: string, text: string, attachments: AttachmentSource[]): void
-  /** "Start anyway" after a failed setup: sends the held message. */
+  /** "Start anyway" after a failed setup: sends the held messages. */
   startAnyway(sessionId: string): Promise<void>
   /** Shows a session's Setup tab. */
   openSetup(sessionId: string): Promise<void>
@@ -116,7 +116,7 @@ export const useHooks = create<HooksStore>()((set, get) => {
     }
   })
 
-  /** Sends a session's held first message, if any. */
+  /** Sends a session's held messages, if any. */
   async function send(sessionId: string) {
     const held = get().pending[sessionId]
     if (!held) {
@@ -126,7 +126,9 @@ export const useHooks = create<HooksStore>()((set, get) => {
       const { [sessionId]: _sent, ...pending } = s.pending
       return { pending }
     })
-    await useApp.getState().send({ sessionId }, held.text, held.attachments)
+    for (const m of held) {
+      await useApp.getState().send({ sessionId }, m.text, m.attachments)
+    }
   }
 
   return {
@@ -180,10 +182,10 @@ export const useHooks = create<HooksStore>()((set, get) => {
         return false
       }
       set((s) => ({ setup: { ...s.setup, [session.id]: { state: 'running' } } }))
-      const app = useApp.getState()
-      // The Setup tab opens beside the chat; the chat stays in front.
-      await app.open({ kind: 'setup', id: session.id })
-      app.activateTab(`session:${session.id}`)
+      // The Setup tab opens behind the chat's: the user may be anywhere by now.
+      useApp
+        .getState()
+        .openBehind(session.projectId, `session:${session.id}`, { kind: 'setup', id: session.id })
       await terminals.start(`setup:${session.id}`, (c, r, ch) =>
         api.hooksRunSetup(session.id, ok.approvedOnce, c, r, ch)
       )
@@ -191,7 +193,12 @@ export const useHooks = create<HooksStore>()((set, get) => {
     },
 
     hold(sessionId, text, attachments) {
-      set((s) => ({ pending: { ...s.pending, [sessionId]: { text, attachments } } }))
+      set((s) => ({
+        pending: {
+          ...s.pending,
+          [sessionId]: [...(s.pending[sessionId] ?? []), { text, attachments }]
+        }
+      }))
     },
 
     async startAnyway(sessionId) {

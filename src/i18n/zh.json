@@ -2287,5 +2287,24 @@
       "title": "部分文件未复制到新工作树",
       "body": "未复制：{{paths}}。复制上限为 2 GB 或 50,000 个文件。请手动复制此工作树需要的内容。"
     }
+  },
+  "creating": {
+    "working": "正在创建工作树",
+    "copying": "正在复制共享文件",
+    "percent": "{{percent}}%",
+    "failed": "创建失败：{{reason}}",
+    "stopped": "创建失败",
+    "queued": "排队中",
+    "retry": "重试",
+    "dismiss": "关闭",
+    "cancelNamed": "取消创建 {{title}}",
+    "dismissNamed": "关闭 {{title}}",
+    "placeholder": "随便问。现在发送的消息会排队等候",
+    "retryToSend": "重试创建工作树后才能发送",
+    "steps": {
+      "worktree": "创建工作树",
+      "files": "复制共享文件",
+      "start": "启动 {{agent}}"
+    }
   }
 }

@@ -50,6 +50,7 @@ import { terminals, type Opener } from '../features/terminals/registry'
 import type { Address } from '../features/browser/urls'
 import { limitsReached, send as notify } from '../features/notifications/notify'
 import { useSettings } from './settings'
+import { useCreating } from './creating'
 import { useHooks } from './hooks'
 import type { RailPageId } from '../features/rail/pages'
 import {
@@ -143,6 +144,8 @@ export type State = {
   screen: 'work' | 'review' | RailPageId
   /** Text a session's composer starts with ("Continue here" puts its summary there). */
   prefill: Record<string, string>
+  /** Files attached to that starting text, by the same id. */
+  prefillFiles: Record<string, string[]>
   /** Each account's `/` commands as its CLI last reported them (memory only). */
   cliCommands: Record<string, { names: string[]; skills: string[] }>
   /** Models and modes a CLI offers (OpenCode), by account; Claude uses Nexum's own lists. */
@@ -210,6 +213,14 @@ export type Actions = {
   focusGroup(id: string): void
   /** Shows tab `key` of the active project. */
   activateTab(key: string): void
+  /** Turns tab `key` into `content` where it is, moving neither the focus nor the screen. */
+  swapTab(projectId: string, key: string, content: TabContent): void
+  /** Adds a tab right after tab `key`, without showing it. */
+  openBehind(projectId: string, key: string, content: TabContent): void
+  /** Adds a chat just created, with its empty history. */
+  addSession(session: Session): void
+  /** Forgets the text a composer starts with, once it is sent. */
+  clearPrefill(id: string): void
   /** Closes tab `key` of the active project (a terminal or command keeps running). */
   closeTab(key: string): void
   /** Closes the other tabs of `key`'s group. */
@@ -432,6 +443,7 @@ export const initialState: State = {
   jump: null,
   screen: 'work',
   prefill: {},
+  prefillFiles: {},
   cliCommands: {},
   cliOptions: {},
   continuing: null,
@@ -588,6 +600,9 @@ function projectOf(state: State, c: PaneContent): string | undefined {
   if (c.kind === 'draft') {
     return c.projectId
   }
+  if (c.kind === 'creating') {
+    return useCreating.getState().list[c.id]?.request.projectId
+  }
   if (c.kind === 'session' || c.kind === 'setup') {
     return findSession(state, c.id)?.projectId
   }
@@ -636,9 +651,17 @@ export const useApp = create<State & Actions>()((set, get) => {
     }
   }
 
+  /** How many chats this window has added; a list read before the last one is out of date. */
+  let added = 0
+
   /** Re-reads a project's sessions (status, cli id, options). */
-  async function refreshSessions(projectId: string) {
+  async function refreshSessions(projectId: string): Promise<void> {
+    const before = added
     const list = await attempt(() => api.sessionsList(projectId))
+    if (list && added !== before) {
+      // Read before a chat that has been added since: it would drop that chat.
+      return refreshSessions(projectId)
+    }
     if (list) {
       set((s) => ({ sessions: { ...s.sessions, [projectId]: list } }))
     }
@@ -1042,51 +1065,37 @@ export const useApp = create<State & Actions>()((set, get) => {
     return r.session
   }
 
-  /** Creates the draft's session; undefined when the draft is incomplete or creation failed. */
-  async function createFromDraft(projectId: string, text: string): Promise<Session | undefined> {
+  /** What the draft asks for, titled by its first line; undefined without an account. */
+  function draftRequest(projectId: string, text: string): api.NewSession | undefined {
     const { draft, accounts } = get()
     const account = accounts.find((a) => a.id === draft.accountId)
     if (!account) {
       return undefined
     }
-    const title = (text.split('\n').find((l) => l.trim()) ?? '').trim().slice(0, 60)
-    const session = await attempt(() =>
-      api.sessionsCreate({
-        projectId,
-        accountId: account.id,
-        client: account.client,
-        title,
-        model: draft.model,
-        effort: draft.effort,
-        permissionMode: draft.permissionMode,
-        // The draft is shared by every project: a choice made elsewhere can't force one here.
-        useWorktree:
-          canWorktree(get(), projectId) && (draft.useWorktree ?? worktreeDefault(get(), projectId))
-      })
-    )
-    if (!session) {
-      return undefined
+    return {
+      projectId,
+      accountId: account.id,
+      client: account.client,
+      title: (text.split('\n').find((l) => l.trim()) ?? '').trim().slice(0, 60),
+      model: draft.model,
+      effort: draft.effort,
+      permissionMode: draft.permissionMode,
+      // The draft is shared by every project: a choice made elsewhere can't force one here.
+      useWorktree:
+        canWorktree(get(), projectId) && (draft.useWorktree ?? worktreeDefault(get(), projectId))
     }
-    set((s) => ({
-      sessions: { ...s.sessions, [projectId]: [...(s.sessions[projectId] ?? []), session] },
-      events: { ...s.events, [session.id]: [] }
-    }))
-    // The draft's tab becomes the new session's tab.
-    const content: TabContent = { kind: 'session', id: session.id, view: 'chat' }
-    const l = get().layouts[projectId] ?? EMPTY_LAYOUT
+  }
+
+  /** Shows `content` in place of the project's draft tab. */
+  async function replaceDraft(projectId: string, content: TabContent) {
     const draftKey = `draft:${projectId}`
-    const g = groupOf(l, draftKey)
-    if (g) {
-      setLayout(projectId, (x) =>
-        tabs.activateTab(
-          mapTabs(x, (c) => (tabKey(c) === draftKey ? content : c)),
-          tabKey(content)
-        )
+    if (groupOf(get().layouts[projectId] ?? EMPTY_LAYOUT, draftKey)) {
+      setLayout(projectId, (l) =>
+        tabs.activateTab(tabs.swapTab(l, draftKey, content), tabKey(content))
       )
     } else {
       await get().open(content)
     }
-    return session
   }
 
   /** The project a git target's folder belongs to. */
@@ -1328,6 +1337,29 @@ export const useApp = create<State & Actions>()((set, get) => {
       editActive((l) => tabs.activateTab(l, key))
     },
 
+    swapTab(projectId, key, content) {
+      setLayout(projectId, (l) => tabs.swapTab(l, key, content))
+    },
+
+    openBehind(projectId, key, content) {
+      setLayout(projectId, (l) => tabs.addBehind(l, key, content))
+    },
+
+    addSession(session) {
+      const p = session.projectId
+      added += 1
+      set((s) => ({
+        sessions: { ...s.sessions, [p]: [...(s.sessions[p] ?? []), session] },
+        events: { ...s.events, [session.id]: [] }
+      }))
+    },
+
+    clearPrefill(id) {
+      const { [id]: _text, ...prefill } = get().prefill
+      const { [id]: _files, ...prefillFiles } = get().prefillFiles
+      set({ prefill, prefillFiles })
+    },
+
     closeTab(key) {
       editActive((l) => tabs.closeTab(l, key))
     },
@@ -1517,27 +1549,34 @@ export const useApp = create<State & Actions>()((set, get) => {
     },
 
     async send(target, text, attachments = []) {
-      const id =
-        'sessionId' in target
-          ? target.sessionId
-          : (await createFromDraft(target.draftProjectId, text))?.id
-      if (!id) {
-        return false
-      }
+      let sessionId: string
       if ('draftProjectId' in target) {
-        // A new worktree runs its setup first; a project that waits for it holds the message.
-        const session = findSession(get(), id)
-        if (session && (await useHooks.getState().runSetup(session, get().draft.runSetup))) {
-          useHooks.getState().hold(id, text, attachments)
+        const projectId = target.draftProjectId
+        const request = draftRequest(projectId, text)
+        if (!request) {
+          return false
+        }
+        // A new worktree takes a while: it is made in the background, holding the message.
+        if (request.useWorktree) {
+          const id = useCreating
+            .getState()
+            .start(request, get().draft.runSetup, { text, attachments })
+          // The draft's prefilled text (the Jump palette's Create row) is used once.
+          get().clearPrefill(projectId)
+          await replaceDraft(projectId, { kind: 'creating', id })
           return true
         }
+        const session = await attempt(() => api.sessionsCreate(request))
+        if (!session) {
+          return false
+        }
+        get().addSession(session)
+        get().clearPrefill(projectId)
+        await replaceDraft(projectId, { kind: 'session', id: session.id, view: 'chat' })
+        sessionId = session.id
+      } else {
+        sessionId = target.sessionId
       }
-      if ('draftProjectId' in target && target.draftProjectId in get().prefill) {
-        // The draft's prefilled text (the Jump palette's Create row) is used once.
-        const { [target.draftProjectId]: _used, ...prefill } = get().prefill
-        set({ prefill })
-      }
-      const sessionId = id
       const channel = new Channel<AgentEvent>()
       channel.onmessage = (event) => onEvent(sessionId, event)
       const sent =
@@ -1606,6 +1645,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       if ((await attempt(() => api.projectsRemove(projectId).then(() => true))) !== true) {
         return
       }
+      useCreating.getState().forget(projectId)
       set((s) => {
         const drop = <T>(r: Record<string, T>) =>
           Object.fromEntries(Object.entries(r).filter(([k]) => k !== projectId))

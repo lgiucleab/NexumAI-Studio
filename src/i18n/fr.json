@@ -2298,5 +2298,24 @@
       "title": "Certains fichiers n'ont pas été copiés dans le nouveau worktree",
       "body": "Non copié : {{paths}}. Les copies s'arrêtent à 2 Go ou 50 000 fichiers. Copiez à la main ce dont ce worktree a besoin."
     }
+  },
+  "creating": {
+    "working": "Création du worktree",
+    "copying": "Copie des fichiers partagés",
+    "percent": "{{percent}} %",
+    "failed": "Échec de la création : {{reason}}",
+    "stopped": "Échec de la création",
+    "queued": "En attente",
+    "retry": "Réessayer",
+    "dismiss": "Ignorer",
+    "cancelNamed": "Annuler la création de {{title}}",
+    "dismissNamed": "Ignorer {{title}}",
+    "placeholder": "Demandez ce que vous voulez. Les messages envoyés maintenant attendront leur tour",
+    "retryToSend": "Réessayez de créer le worktree pour envoyer",
+    "steps": {
+      "worktree": "Créer le worktree",
+      "files": "Copier les fichiers partagés",
+      "start": "Démarrer {{agent}}"
+    }
   }
 }

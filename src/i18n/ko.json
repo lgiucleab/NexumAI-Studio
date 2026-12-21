@@ -2287,5 +2287,24 @@
       "title": "일부 파일이 새 워크트리에 복사되지 않았습니다",
       "body": "복사되지 않음: {{paths}}. 복사는 2GB 또는 파일 50,000개까지입니다. 이 워크트리에 필요한 것은 직접 복사하세요."
     }
+  },
+  "creating": {
+    "working": "워크트리 만드는 중",
+    "copying": "공유 파일 복사 중",
+    "percent": "{{percent}}%",
+    "failed": "만들지 못했습니다: {{reason}}",
+    "stopped": "만들지 못했습니다",
+    "queued": "대기 중",
+    "retry": "다시 시도",
+    "dismiss": "닫기",
+    "cancelNamed": "{{title}} 만들기 취소",
+    "dismissNamed": "{{title}} 닫기",
+    "placeholder": "무엇이든 물어보세요. 지금 보낸 메시지는 차례를 기다립니다",
+    "retryToSend": "보내려면 워크트리 만들기를 다시 시도하세요",
+    "steps": {
+      "worktree": "워크트리 만들기",
+      "files": "공유 파일 복사",
+      "start": "{{agent}} 시작"
+    }
   }
 }

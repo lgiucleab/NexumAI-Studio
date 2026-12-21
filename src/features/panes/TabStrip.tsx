@@ -11,6 +11,7 @@ import {
   LoaderCircleIcon,
   PlayIcon,
   SquareTerminalIcon,
+  TriangleAlertIcon,
   XCircleIcon
 } from 'lucide-react'
 import { useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react'
@@ -38,6 +39,7 @@ import { cn } from '../../lib/cn'
 import { isMac } from '../../lib/platform'
 import { findSession, panelTarget, shownAddress, useApp } from '../../stores/app'
 import { tabKey, type Edge, type TabContent, type TabGroup } from '../../stores/layout'
+import { useCreating } from '../../stores/creating'
 import { useHooks } from '../../stores/hooks'
 import { useSidebar } from '../../stores/sidebar'
 import { dragContent, droppedContent, isPaneDrag } from './drag'
@@ -57,6 +59,7 @@ function useTabLabel(c: TabContent): { label: string; icon: ReactNode; kind: str
     c.kind === 'browser' ? shownAddress(s, s.activeProject ?? '', c.url) : null
   )
   const setup = useHooks((s) => (c.kind === 'setup' ? s.setup[c.id]?.state : undefined))
+  const making = useCreating((s) => (c.kind === 'creating' ? s.list[c.id] : undefined))
   const small = { width: 13, height: 13, 'aria-hidden': true, className: 'flex-none text-faint' }
   switch (c.kind) {
     case 'session':
@@ -67,6 +70,16 @@ function useTabLabel(c: TabContent): { label: string; icon: ReactNode; kind: str
       }
     case 'draft':
       return { label: t('chat.newSession'), icon: null, kind: t('chat.newSession') }
+    case 'creating':
+      return {
+        label: making?.request.title ?? '',
+        icon: making?.error ? (
+          <TriangleAlertIcon {...small} className="flex-none text-destructive" />
+        ) : (
+          <LoaderCircleIcon {...small} className="flex-none animate-spin text-primary" />
+        ),
+        kind: t(making?.error ? 'creating.stopped' : 'creating.working')
+      }
     case 'terminal':
       return {
         label: t('panes.terminal'),

@@ -2298,5 +2298,24 @@
       "title": "Some files were not copied to the new worktree",
       "body": "Left out: {{paths}}. Copies stop at 2 GB or 50,000 files. Copy by hand what this worktree needs."
     }
+  },
+  "creating": {
+    "working": "Creating worktree",
+    "copying": "Copying shared files",
+    "percent": "{{percent}}%",
+    "failed": "Creation failed: {{reason}}",
+    "stopped": "Creation failed",
+    "queued": "Queued",
+    "retry": "Retry",
+    "dismiss": "Dismiss",
+    "cancelNamed": "Cancel creating {{title}}",
+    "dismissNamed": "Dismiss {{title}}",
+    "placeholder": "Ask anything. Messages you send now wait their turn",
+    "retryToSend": "Retry creating the worktree to send",
+    "steps": {
+      "worktree": "Create worktree",
+      "files": "Copy shared files",
+      "start": "Start {{agent}}"
+    }
   }
 }

@@ -33,6 +33,7 @@ import { NewTeamDialog } from '../teams/NewTeamDialog'
 import { TeamsSection, teamSessionIds } from '../teams/TeamsSection'
 import { dragContent } from '../panes/drag'
 import { buildTranscript, sessionLine, type TimedEvent } from '../chat/transcript'
+import { CreatingRows } from '../creating/CreatingRows'
 import { MessageHits } from './MessageHits'
 import { ProjectGroup, SettledFold } from './ProjectGroup'
 import { isSettled, useNow } from './settled'
@@ -451,6 +452,7 @@ export function Sidebar() {
                   {project.path && !query.trim() && (
                     <ProjectTeams projectId={project.id} onNew={() => setTeaming(project.id)} />
                   )}
+                  {!query.trim() && <CreatingRows projectId={project.id} />}
                   <SessionRows
                     rows={rows}
                     scroller={scroller}

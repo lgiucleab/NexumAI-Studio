@@ -11,13 +11,13 @@ import { useTranslation } from 'react-i18next'
 import { VirtualizedList } from '../../components/ui/virtualized-list'
 import type { ClientKind, PermissionDecision } from '../../lib/api'
 import { cn } from '../../lib/cn'
-import { SentChips } from './Attachments'
 import { ChangedFiles } from './ChangedFiles'
 import { Markdown } from './Markdown'
 import { PermissionCard } from './PermissionCard'
 import { useSmoothText } from './smoothText'
 import { TurnFooter } from './TurnFooter'
 import type { Item } from './transcript'
+import { UserBubble } from './UserBubble'
 import { WorkedFold } from './WorkedFold'
 import { prefersReducedMotion } from '../../lib/lumesec/motion'
 
@@ -75,17 +75,18 @@ function Entry({
   switch (item.kind) {
     case 'user':
       return (
-        <div className={cn('flex max-w-[75%] flex-col items-end self-end', rise && 'animate-rise')}>
-          {item.from && (
-            <span className="mb-0.5 text-[12px] text-primary">
-              {t('teams.from', { role: t(`teams.roles.${item.from}`) })}
-            </span>
-          )}
-          <div className="rounded-2xl bg-bubble px-3.5 py-2 text-(length:--chat-font-size) leading-(--chat-line-height) font-(family-name:--chat-font-family) text-chat-foreground whitespace-pre-wrap select-text">
-            {item.text}
-          </div>
-          <SentChips items={item.attachments} />
-        </div>
+        <UserBubble
+          text={item.text}
+          attachments={item.attachments}
+          rise={rise}
+          above={
+            item.from && (
+              <span className="mb-0.5 text-[12px] text-primary">
+                {t('teams.from', { role: t(`teams.roles.${item.from}`) })}
+              </span>
+            )
+          }
+        />
       )
     case 'text':
       // The agent's answer is plain text; only the user's messages keep a bubble.

@@ -23,7 +23,7 @@ test('nothing shows without a held message', () => {
 test('while setup runs: waiting, with Open Setup', async () => {
   useHooks.setState({
     setup: { s1: { state: 'running' } },
-    pending: { s1: { text: 'fix it', attachments: [] } }
+    pending: { s1: [{ text: 'fix it', attachments: [] }] }
   })
   render(<SetupNotice sessionId="s1" />)
   expect(screen.getByRole('status')).toHaveTextContent(en.hooks.waiting)
@@ -34,7 +34,7 @@ test('while setup runs: waiting, with Open Setup', async () => {
 test('after a failure: the exit code, Open Setup and Start anyway', async () => {
   useHooks.setState({
     setup: { s1: { state: 'failed', code: 1 } },
-    pending: { s1: { text: 'fix it', attachments: [] } }
+    pending: { s1: [{ text: 'fix it', attachments: [] }] }
   })
   render(<SetupNotice sessionId="s1" />)
   expect(screen.getByRole('alert')).toHaveTextContent(en.hooks.failed.replace('{{code}}', '1'))

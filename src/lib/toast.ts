@@ -14,6 +14,14 @@ const RAW_MESSAGE = new Set([
   'hooks.archive_failed'
 ])
 
+/** A failure in one line of text: the tool's own words where they say more, else its translation. */
+export function errorText(error: ApiError): string {
+  if (RAW_MESSAGE.has(error.code) && error.message) {
+    return error.message
+  }
+  return i18n.t(i18n.exists(`errors.${error.code}`) ? `errors.${error.code}` : 'errors.unknown')
+}
+
 /**
  * Shows a failed action, translated by its code. It stays until closed, and the code is its id,
  * so the same failure twice shows one toast instead of a pile.

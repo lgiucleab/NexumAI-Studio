@@ -13,6 +13,7 @@ import type {
   HookSettings,
   HooksView,
   RunPlan,
+  CreationProgress,
   Account,
   AccountStatus,
   NewPr,
@@ -79,6 +80,8 @@ export type {
   HookSettings,
   HooksView,
   RunPlan,
+  CreationProgress,
+  CreationStep,
   SetupPolicy,
   CommandSource,
   Account,
@@ -367,6 +370,15 @@ export const sessionsDeleteWorktree = (id: string, archive: ArchiveChoice) =>
   call<void>('sessions_delete_worktree', none, { id, ...archive })
 export const sessionsCreate = (session: NewSession) =>
   call<Session>('sessions_create', s.sessionSchema, { new: session })
+/** `sessionsCreate` with a new worktree, telling `onProgress` how far it is; `key` cancels it. */
+export const sessionsCreateWorktree = (
+  session: NewSession,
+  key: string,
+  onProgress: Channel<CreationProgress>
+) => call<Session>('sessions_create_worktree', s.sessionSchema, { new: session, key, onProgress })
+/** Stops the creation `key` and clears away what it made. */
+export const sessionsCreateCancel = (key: string) =>
+  call<void>('sessions_create_cancel', none, { key })
 export const sessionsMessages = (id: string) =>
   call<StoredMessage[]>('sessions_messages', z.array(s.storedMessageSchema), { id })
 /** Sends a message; the session's live events arrive on `onEvent`. */

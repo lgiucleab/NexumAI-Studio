@@ -44,6 +44,8 @@ import { switchTargets } from './switchTargets'
 import { buildTranscript, contextUse } from './transcript'
 import { useTour } from '../tours/useTour'
 import { SetupNotice } from '../hooks/SetupNotice'
+import { CreatingBody } from '../creating/CreatingBody'
+import { useCreating } from '../../stores/creating'
 import { useHooks } from '../../stores/hooks'
 import type { HooksView } from '../../lib/api'
 
@@ -138,6 +140,7 @@ type Props = {
   content:
     | { kind: 'session'; id: string; view: 'chat' | 'cli' }
     | { kind: 'draft'; projectId: string }
+    | { kind: 'creating'; id: string }
   /** In a split pane: no full header (the pane has its own header and footer). */
   compact: boolean
 }
@@ -146,6 +149,10 @@ type Props = {
 export function ChatView({ content, compact }: Props) {
   const { t } = useTranslation()
   const state = useAppQuiet(content.kind === 'session' ? [content.id] : [])
+  // A worktree chat still being made; it becomes a session in this same view.
+  const creation = useCreating((s) =>
+    content.kind === 'creating' ? s.list[content.id] : undefined
+  )
   const { accounts, draft, events, send, stop, answer, setOptions, jump, clearJump } = state
   const session = content.kind === 'session' ? findSession(state, content.id) : undefined
   const sessionEvents = session ? events[session.id] : undefined
@@ -166,6 +173,19 @@ export function ChatView({ content, compact }: Props) {
   const [comparing, setComparing] = useState(false)
   const phone = useBreakpoint() === 'phone'
   const draftProject = content.kind === 'draft' ? content.projectId : null
+  // Whose composer this is: a chat's, or its project's until it exists. A new chat's keeps its
+  // creation's key, so what is being typed stays, with the caret, when the chat takes over.
+  const composerId = content.kind === 'draft' ? content.projectId : content.id
+  const composerKey = useCreating((s) => s.composers[composerId] ?? composerId)
+  const creationId = creation?.id
+  const onTyped = useMemo(
+    () =>
+      creationId
+        ? (text: string, attachments: api.AttachmentSource[]) =>
+            useCreating.getState().typed(creationId, { text, attachments })
+        : undefined,
+    [creationId]
+  )
   useTour('workspace', !!session && !compact)
   // The folder the chat works in (its worktree, else the project's) and its branch, for the
   // row under the composer.
@@ -280,14 +300,15 @@ export function ChatView({ content, compact }: Props) {
     return () => window.removeEventListener('keydown', onKey, true)
   }, [sessionId, openRequest, takesKeys, answer])
 
-  if (content.kind === 'session' && !session) {
+  if ((content.kind === 'session' && !session) || (content.kind === 'creating' && !creation)) {
     return <Empty text={t('chat.emptyPick')} />
   }
 
   const isDraft = content.kind === 'draft'
   // The CLI view replaces the transcript and the composer alike.
   const cli = content.kind === 'session' && content.view === 'cli'
-  const account = accounts.find((a) => a.id === (session ? session.accountId : draft.accountId))
+  const made = session ?? creation?.request
+  const account = accounts.find((a) => a.id === (made ?? draft).accountId)
   const running = session?.status === 'running'
   const handingOff = !!session && state.continuing === session.id
   // Made on another device: read-only here, no CLI view.
@@ -309,22 +330,27 @@ export function ChatView({ content, compact }: Props) {
   }
   // A compared chat sends from the compare bar while it is open.
   const inCompare = !!session && compareOpen(state) && !!state.compare?.ids.includes(session.id)
-  const projectId = session?.projectId ?? draftProject
-  const options: Options = session
-    ? { model: session.model, effort: session.effort, permissionMode: session.permissionMode }
-    : { model: draft.model, effort: draft.effort, permissionMode: draft.permissionMode }
+  const projectId = made?.projectId ?? draftProject
+  const { model, effort, permissionMode } = made ?? draft
+  const options: Options = { model, effort, permissionMode }
   const targets = switchTargets(accounts, state.status, account?.id ?? '', state.usage)
   // A saved chat is handed off (not mid-reply: the summary would miss its end);
   // a draft just changes its account.
-  const onSwitch = session
-    ? running || handingOff
-      ? undefined
+  const onSwitch = creation
+    ? undefined
+    : session
+      ? running || handingOff
+        ? undefined
+        : (accountId: string, model?: string | null) =>
+            void state.handOff(session.id, accountId, model)
       : (accountId: string, model?: string | null) =>
-          void state.handOff(session.id, accountId, model)
-    : (accountId: string, model?: string | null) =>
-        void setOptions(null, model === undefined ? { accountId } : { accountId, model })
+          void setOptions(null, model === undefined ? { accountId } : { accountId, model })
   const onOptions = (p: Partial<Options>) =>
-    running ? setPending(p) : void setOptions(session?.id ?? null, p)
+    creation
+      ? useCreating.getState().setOptions(creation.id, p)
+      : running
+        ? setPending(p)
+        : void setOptions(session?.id ?? null, p)
 
   return (
     <div
@@ -338,16 +364,18 @@ export function ChatView({ content, compact }: Props) {
         <ChatHeader
           client={account?.client ?? 'claude'}
           projectName={state.projects.find((p) => p.id === projectId)?.name ?? ''}
-          title={session?.title ?? t('chat.newSession')}
+          title={made?.title ?? t('chat.newSession')}
           account={account}
           branch={session?.branch ?? null}
           actions={
             <>
-              {!remote && projectId && <CompareButton onOpen={() => setComparing(true)} />}
+              {!remote && !creation && projectId && (
+                <CompareButton onOpen={() => setComparing(true)} />
+              )}
               <ChatSettingsMenu />
             </>
           }
-          targets={remote ? undefined : targets}
+          targets={remote || creation ? undefined : targets}
           onSwitch={onSwitch}
           viewSwitch={
             remote ? (
@@ -367,6 +395,8 @@ export function ChatView({ content, compact }: Props) {
       )}
       {cli ? (
         <TerminalView termKey={`cli:${content.id}`} />
+      ) : creation ? (
+        <CreatingBody creation={creation} />
       ) : isDraft ? (
         <ChatEmpty client={account?.client} />
       ) : sessionEvents && items.length === 0 && !running ? (
@@ -441,36 +471,48 @@ export function ChatView({ content, compact }: Props) {
         <Composer
           // A draft remounts when the Jump palette prefills it.
           key={
-            content.kind === 'session'
-              ? content.id
-              : `${content.projectId}:${state.prefill[content.projectId] ?? ''}`
+            content.kind === 'draft'
+              ? `${content.projectId}:${state.prefill[content.projectId] ?? ''}`
+              : composerKey
           }
           place={placePath ? { path: placePath, branch: placeBranch } : undefined}
           account={account}
           accounts={chatAccounts(accounts)}
           isDraft={isDraft}
-          initialText={state.prefill[content.kind === 'session' ? content.id : content.projectId]}
-          id={content.kind === 'session' ? content.id : content.projectId}
+          initialText={creation ? creation.typed.text : state.prefill[composerId]}
+          initialFiles={
+            creation
+              ? creation.typed.attachments.flatMap((a) => ('path' in a ? [a.path] : []))
+              : state.prefillFiles[composerId]
+          }
+          onTyped={onTyped}
+          placeholder={
+            creation && t(creation.error ? 'creating.retryToSend' : 'creating.placeholder')
+          }
+          blocked={!!creation?.error}
+          id={composerId}
           running={running}
           options={options}
           context={context}
-          onSend={(text, attachments) =>
-            send(
-              content.kind === 'draft'
-                ? { draftProjectId: content.projectId }
-                : { sessionId: content.id },
-              text,
-              attachments
-            )
-          }
+          onSend={async (text, attachments) => {
+            if (creation) {
+              useCreating.getState().queue(creation.id, { text, attachments })
+              return true
+            }
+            if (content.kind === 'draft') {
+              return send({ draftProjectId: content.projectId }, text, attachments)
+            }
+            const sent = await send({ sessionId: content.id }, text, attachments)
+            if (sent) {
+              // Used once, or it would be back after a look at another tab.
+              state.clearPrefill(content.id)
+            }
+            return sent
+          }}
           pickFiles={api.attachmentsPick}
           stageFile={api.attachmentsStage}
           files={() =>
-            api.gitFiles(
-              content.kind === 'session'
-                ? { sessionId: content.id }
-                : { projectId: content.projectId }
-            )
+            api.gitFiles(session ? { sessionId: session.id } : { projectId: projectId ?? '' })
           }
           // Claude and OpenCode report their commands; for the others there is no `/` menu.
           commands={
@@ -480,7 +522,7 @@ export function ChatView({ content, compact }: Props) {
           }
           cliOptions={account ? state.cliOptions[account.id] : undefined}
           reportedModel={reportedModel}
-          targets={targets}
+          targets={creation ? undefined : targets}
           onSwitch={onSwitch}
           handingOff={handingOff}
           onStop={() => session && void stop(session.id)}

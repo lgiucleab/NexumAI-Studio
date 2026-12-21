@@ -1,6 +1,6 @@
 /**
  * One tab group of the main area: its strip and its shown tab (a chat or its
- * CLI view, a draft, a terminal, a command, a browser page or a file preview),
+ * CLI view, a draft or a chat being created, a terminal, a command, a browser page or a file preview),
  * or Orca's empty-pane search when it has none. A press focuses it. Dropping a
  * tab or a sidebar row on its right half splits it side by side, on its bottom
  * half stacked, and anywhere else adds the tab to it.
@@ -153,7 +153,11 @@ function TabBody({
   let body
   if (content.kind === 'session' && content.view === 'cli' && compact) {
     body = terminal(`cli:${content.id}`)
-  } else if (content.kind === 'session' || content.kind === 'draft') {
+  } else if (
+    content.kind === 'session' ||
+    content.kind === 'draft' ||
+    content.kind === 'creating'
+  ) {
     body = <ChatView content={content} compact={compact} />
   } else {
     body = terminal(`${content.kind}:${content.id}`)

@@ -2287,5 +2287,24 @@
       "title": "部分檔案未複製到新工作樹",
       "body": "未複製：{{paths}}。複製上限為 2 GB 或 50,000 個檔案。請手動複製此工作樹需要的內容。"
     }
+  },
+  "creating": {
+    "working": "正在建立工作樹",
+    "copying": "正在複製共用檔案",
+    "percent": "{{percent}}%",
+    "failed": "建立失敗：{{reason}}",
+    "stopped": "建立失敗",
+    "queued": "排隊中",
+    "retry": "重試",
+    "dismiss": "關閉",
+    "cancelNamed": "取消建立 {{title}}",
+    "dismissNamed": "關閉 {{title}}",
+    "placeholder": "隨便問。現在傳送的訊息會排隊等候",
+    "retryToSend": "重試建立工作樹後才能傳送",
+    "steps": {
+      "worktree": "建立工作樹",
+      "files": "複製共用檔案",
+      "start": "啟動 {{agent}}"
+    }
   }
 }

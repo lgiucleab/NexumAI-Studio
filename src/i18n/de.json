@@ -2298,5 +2298,24 @@
       "title": "Einige Dateien wurden nicht in den neuen Worktree kopiert",
       "body": "Nicht kopiert: {{paths}}. Kopien enden bei 2 GB oder 50.000 Dateien. Kopiere von Hand, was dieser Worktree braucht."
     }
+  },
+  "creating": {
+    "working": "Worktree wird erstellt",
+    "copying": "Geteilte Dateien werden kopiert",
+    "percent": "{{percent}} %",
+    "failed": "Erstellen fehlgeschlagen: {{reason}}",
+    "stopped": "Erstellen fehlgeschlagen",
+    "queued": "Wartet",
+    "retry": "Erneut versuchen",
+    "dismiss": "Verwerfen",
+    "cancelNamed": "Erstellen von {{title}} abbrechen",
+    "dismissNamed": "{{title}} verwerfen",
+    "placeholder": "Frag etwas. Jetzt gesendete Nachrichten warten, bis sie dran sind",
+    "retryToSend": "Erstelle den Worktree erneut, um zu senden",
+    "steps": {
+      "worktree": "Worktree erstellen",
+      "files": "Geteilte Dateien kopieren",
+      "start": "{{agent}} starten"
+    }
   }
 }
