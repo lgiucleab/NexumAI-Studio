@@ -116,7 +116,13 @@ nexum = { path = ".", features = ["fake-sync"] }
 specta-typescript = "=0.0.16"
 specta-serde = "=0.0.16"
 
+[target.'cfg(windows)'.dependencies]
+# Links shared folders into worktrees without special rights (projects/worktree_files.rs).
+junction = "2.1.0"
+
 [target.'cfg(target_os = "macos")'.dependencies]
+# `clonefile`, for instant copies into worktrees (projects/worktree_files.rs).
+libc = "0.2"
 # The Browser's Chromium engine (the `cef` feature). Pinned: the CEF version is part of the release.
 cef = { version = "=158.1.1", default-features = false, optional = true }
 objc2 = { version = "0.6", optional = true }

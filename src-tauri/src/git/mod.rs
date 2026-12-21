@@ -66,7 +66,7 @@ pub struct DiffCounts {
 }
 
 /// The git executable, looked up on PATH.
-const GIT: &str = "git";
+pub(crate) const GIT: &str = "git";
 
 /// `git <args>` in `dir`, set up never to ask for input.
 pub fn command<I, S>(dir: &Path, args: I) -> tokio::process::Command
@@ -106,7 +106,7 @@ where
 }
 
 /// Runs `program` (git) and returns stdout; `stdin` is written to it when given.
-pub(super) async fn run_full(
+pub(crate) async fn run_full(
     program: &OsStr,
     dir: &Path,
     args: &[&OsStr],

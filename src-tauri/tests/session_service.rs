@@ -662,6 +662,23 @@ async fn create_with_worktree_records_path_and_branch() {
     );
 }
 
+/// The project's `.worktreeinclude` is applied to a new session's worktree.
+#[tokio::test]
+async fn create_with_worktree_copies_the_listed_ignored_files() {
+    let e = env_with(&["multi_turn.jsonl"], &[]);
+    let new = e.worktree_request(false);
+    let folder = projects::get(&e.db, new.project_id)
+        .unwrap()
+        .and_then(|p| p.path)
+        .unwrap();
+    std::fs::write(folder.join(".gitignore"), ".env\n").unwrap();
+    std::fs::write(folder.join(".worktreeinclude"), ".env\n").unwrap();
+    std::fs::write(folder.join(".env"), "KEY=1").unwrap();
+    let s = e.svc.create(new, e._dir.path()).await.unwrap();
+    let copy = s.worktree_path.unwrap().join(".env");
+    assert_eq!(std::fs::read_to_string(copy).unwrap(), "KEY=1");
+}
+
 #[tokio::test]
 async fn failed_worktree_creates_no_session() {
     let e = env(&[]);

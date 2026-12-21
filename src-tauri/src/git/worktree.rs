@@ -70,10 +70,39 @@ pub async fn add(repo: &Path, path: &Path, branch: &str) -> Result<(), GitError>
     Ok(())
 }
 
+/// Removes every link (symlink or junction) under `dir`, without following any.
+fn unlink_all(dir: &Path) -> std::io::Result<()> {
+    for entry in std::fs::read_dir(dir)? {
+        let entry = entry?;
+        let kind = entry.file_type()?;
+        if kind.is_symlink() {
+            unlink(&entry.path())?;
+        } else if kind.is_dir() {
+            unlink_all(&entry.path())?;
+        }
+    }
+    Ok(())
+}
+
+/// Removes one link, never what it points to. (Windows removes folder links as folders.)
+pub fn unlink(link: &Path) -> std::io::Result<()> {
+    std::fs::remove_file(link).or_else(|e| {
+        if cfg!(windows) {
+            std::fs::remove_dir(link)
+        } else {
+            Err(e)
+        }
+    })
+}
+
 /// Removes the worktree at `path` and deletes its branch, uncommitted work
 /// included. Parts already gone are skipped.
 pub async fn remove(repo: &Path, path: &Path, branch: &str) -> Result<(), GitError> {
     if path.exists() {
+        // Git on Windows may delete through a junction, taking a shared folder's contents.
+        if cfg!(windows) {
+            unlink_all(path).map_err(|e| GitError::Failed(e.to_string()))?;
+        }
         let args: [&OsStr; 4] = [
             "worktree".as_ref(),
             "remove".as_ref(),
@@ -175,6 +204,21 @@ mod tests {
                 .is_err()
         );
         assert!(has_branch(repo.path(), "nexum/x"));
+    }
+
+    /// Windows' git may delete through a junction, so links go first there.
+    #[cfg(unix)]
+    #[test]
+    fn unlinking_keeps_what_links_point_to() {
+        let (d, out) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        std::fs::write(out.path().join("keep"), "k").unwrap();
+        std::fs::create_dir_all(d.path().join("a/b")).unwrap();
+        std::fs::write(d.path().join("a/f"), "f").unwrap();
+        std::os::unix::fs::symlink(out.path(), d.path().join("a/b/link")).unwrap();
+        unlink_all(d.path()).unwrap();
+        assert!(!d.path().join("a/b/link").is_symlink());
+        assert!(d.path().join("a/f").exists());
+        assert!(out.path().join("keep").exists());
     }
 
     #[tokio::test]

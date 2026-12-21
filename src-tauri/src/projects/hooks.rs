@@ -18,6 +18,8 @@ pub const REPO_FILES: [&str; 2] = ["nexum.yaml", "orca.yaml"];
 /// Orca's parse limits: a bigger file is refused, a longer string field is skipped.
 const MAX_FILE: u64 = 256 * 1024;
 const MAX_STRING: usize = 64 * 1024;
+/// Shared folders read from the file; later ones are ignored.
+const MAX_SHARED: usize = 100;
 /// The longest an archive script may run before the deletion gives up on it.
 const ARCHIVE_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 
@@ -37,6 +39,10 @@ pub struct RepoHooks {
     pub archive: Option<String>,
     /// `setupAgentStartupPolicy`: `wait-for-setup` is true, `start-immediately` false.
     pub wait_for_setup: Option<bool>,
+    /// `worktree.sharedDirectories`: ignored folders linked into new worktrees (not shown in
+    /// the UI, so not in the bindings).
+    #[serde(skip)]
+    pub shared_directories: Vec<String>,
 }
 
 /// When a new worktree runs setup by default.
@@ -105,6 +111,15 @@ pub fn parse_repo_file(text: &str) -> Result<RepoHooks, String> {
             Some("start-immediately") => Some(false),
             _ => None,
         },
+        shared_directories: root
+            .get("worktree")
+            .and_then(|w| w.get("sharedDirectories"))
+            .and_then(Value::as_sequence)
+            .into_iter()
+            .flatten()
+            .take(MAX_SHARED)
+            .filter_map(|v| super::worktree_files::clean_path(v.as_str()?))
+            .collect(),
     })
 }
 

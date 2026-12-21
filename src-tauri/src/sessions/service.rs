@@ -311,6 +311,7 @@ impl SessionService {
         // subfolder of the worktree, not at the checkout's root.
         let prefix = git::run(&repo, &["rev-parse", "--show-prefix"], git::READ_TIMEOUT).await?;
         worktree::add(&repo, &path, &branch).await?;
+        projects::worktree_files::fill(&repo, &path).await;
         let prefix = prefix.trim().trim_end_matches('/');
         new.worktree_path = Some(if prefix.is_empty() {
             path.clone()
