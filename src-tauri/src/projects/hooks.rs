@@ -82,6 +82,8 @@ pub struct HookSettings {
     /// "Shared paths": files and folders new worktrees get from the main checkout, relative
     /// to its root.
     pub shared_paths: Vec<String>,
+    /// What new worktrees start from: a branch's full ref; `None` = the branch checked out.
+    pub base_ref: Option<String>,
 }
 
 /// A hook ready to run: the whole script, and the repo-file part that needs approval.
@@ -663,6 +665,7 @@ mod tests {
             always_trust: false,
             approved: vec!["h".into()],
             shared_paths: vec![".env".into()],
+            base_ref: None,
         };
         save_settings(&db, p.id, &s).unwrap();
         assert_eq!(settings(&db, p.id).unwrap(), s);

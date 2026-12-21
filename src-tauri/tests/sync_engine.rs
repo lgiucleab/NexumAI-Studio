@@ -168,6 +168,7 @@ async fn server_never_sees_plaintext() {
             model: None,
             worktree_path: None,
             branch: None,
+            base: None,
             effort: None,
             permission_mode: None,
             use_worktree: false,

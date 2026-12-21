@@ -39,7 +39,8 @@ const session: Session = {
   sectionId: null,
   nestParentId: null,
   keepAwake: false,
-  activityClearedAt: null
+  activityClearedAt: null,
+  base: null
 }
 
 afterEach(() => act(() => void i18n.changeLanguage('en')))

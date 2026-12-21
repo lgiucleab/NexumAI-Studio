@@ -41,6 +41,7 @@ function show(extra: Partial<Creation> = {}) {
     began: { worktree: Date.now() },
     error: null,
     changed: {},
+    choice: null,
     ...extra
   }
   useCreating.setState({ list: { c1: creation }, composers: {}, cancel, retry })

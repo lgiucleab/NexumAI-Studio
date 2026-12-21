@@ -84,6 +84,9 @@ pub struct Session {
     pub keep_awake: bool,
     /// Activity: what happened at or before this time (Unix ms) is cleared from the inbox. Synced.
     pub activity_cleared_at: Option<i64>,
+    /// What its worktree started from ("Branch from": a full ref or a commit id); None = the
+    /// branch the project had checked out. This device only.
+    pub base: Option<String>,
 }
 
 /// What the caller chooses when creating a session.
@@ -98,8 +101,13 @@ pub struct NewSession {
     pub model: Option<String>,
     #[serde(default)]
     pub worktree_path: Option<PathBuf>,
+    /// With `use_worktree`, the name its new branch should get; None = made from the title.
     #[serde(default)]
     pub branch: Option<String>,
+    /// With `use_worktree`, what the branch starts from: a full ref or a commit id; None =
+    /// the project's setting, else the branch checked out.
+    #[serde(default)]
+    pub base: Option<String>,
     #[serde(default)]
     pub effort: Option<String>,
     #[serde(default)]
@@ -112,12 +120,12 @@ pub struct NewSession {
     pub parent_session_id: Option<Uuid>,
 }
 
-const COLUMNS: &str = "id, project_id, account_id, client, title, model, mode, worktree_path, branch, cli_session_id, status, created_at, effort, permission_mode, origin_device, handed_to, parent_session_id, pinned, unread, archived_at, section_id, nest_parent_id, keep_awake, activity_cleared_at";
+const COLUMNS: &str = "id, project_id, account_id, client, title, model, mode, worktree_path, branch, cli_session_id, status, created_at, effort, permission_mode, origin_device, handed_to, parent_session_id, pinned, unread, archived_at, section_id, nest_parent_id, keep_awake, activity_cleared_at, base";
 
 /// `COLUMNS` plus the computed last-activity time, for reads (not for INSERT).
 /// The newest message by `seq` walks the UNIQUE(session_id, seq) index instead
 /// of scanning every message of the session.
-const SELECT: &str = "id, project_id, account_id, client, title, model, mode, worktree_path, branch, cli_session_id, status, created_at, effort, permission_mode, origin_device, handed_to, parent_session_id, pinned, unread, archived_at, section_id, nest_parent_id, keep_awake, activity_cleared_at, (SELECT created_at FROM messages WHERE session_id = sessions.id ORDER BY seq DESC LIMIT 1)";
+const SELECT: &str = "id, project_id, account_id, client, title, model, mode, worktree_path, branch, cli_session_id, status, created_at, effort, permission_mode, origin_device, handed_to, parent_session_id, pinned, unread, archived_at, section_id, nest_parent_id, keep_awake, activity_cleared_at, base, (SELECT created_at FROM messages WHERE session_id = sessions.id ORDER BY seq DESC LIMIT 1)";
 
 /// Maps a row of `SELECT {SELECT}`.
 fn row(r: &rusqlite::Row) -> rusqlite::Result<Session> {
@@ -155,7 +163,8 @@ fn row(r: &rusqlite::Row) -> rusqlite::Result<Session> {
         nest_parent_id: opt_uuid(r, 21)?,
         keep_awake: r.get(22)?,
         activity_cleared_at: r.get(23)?,
-        last_activity_at: r.get(24)?,
+        base: r.get(24)?,
+        last_activity_at: r.get(25)?,
     })
 }
 
@@ -194,11 +203,12 @@ pub fn create(db: &Db, new: NewSession) -> Result<Session, StorageError> {
         nest_parent_id: None,
         keep_awake: false,
         activity_cleared_at: None,
+        base: new.base,
     };
     db.tx(|c| {
         let wt = s.worktree_path.as_deref().map(path_text).transpose()?;
         c.execute(
-            &format!("INSERT INTO sessions ({COLUMNS}, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, NULL, NULL, ?15, 0, 0, NULL, NULL, NULL, 0, NULL, ?12)"),
+            &format!("INSERT INTO sessions ({COLUMNS}, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, NULL, NULL, ?15, 0, 0, NULL, NULL, NULL, 0, NULL, ?16, ?12)"),
             params![
                 s.id.to_string(),
                 s.project_id.to_string(),
@@ -214,7 +224,8 @@ pub fn create(db: &Db, new: NewSession) -> Result<Session, StorageError> {
                 s.created_at,
                 s.effort,
                 s.permission_mode,
-                s.parent_session_id.map(|u| u.to_string())
+                s.parent_session_id.map(|u| u.to_string()),
+                s.base
             ],
         )?;
         outbox::enqueue(c, s.id, RecordKind::Session, false)
@@ -498,7 +509,7 @@ pub fn set_options(
 pub fn clear_worktree(db: &Db, id: Uuid) -> Result<(), StorageError> {
     db.with(|c| {
         c.execute(
-            "UPDATE sessions SET worktree_path = NULL, branch = NULL, cli_session_id = NULL, fork_from = NULL WHERE id = ?1",
+            "UPDATE sessions SET worktree_path = NULL, branch = NULL, base = NULL, cli_session_id = NULL, fork_from = NULL WHERE id = ?1",
             [id.to_string()],
         )
     })?;
@@ -557,6 +568,7 @@ pub(crate) mod fixture {
                 model: None,
                 worktree_path: None,
                 branch: None,
+                base: None,
                 effort: None,
                 permission_mode: None,
                 use_worktree: false,
@@ -629,6 +641,7 @@ mod tests {
                 model: None,
                 worktree_path: None,
                 branch: None,
+                base: None,
                 effort: None,
                 permission_mode: None,
                 use_worktree: false,
@@ -657,6 +670,7 @@ mod tests {
                 model: None,
                 worktree_path: None,
                 branch: None,
+                base: None,
                 effort: None,
                 permission_mode: None,
                 use_worktree: false,

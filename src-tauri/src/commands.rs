@@ -150,6 +150,7 @@ pub const ERROR_CODES: &[&str] = &[
     "git.timeout",
     "git.empty_message",
     "git.no_changes",
+    "git.no_base",
     "market.invalid_id",
     "market.unsupported",
     "market.command_changed",
@@ -1311,11 +1312,15 @@ pub async fn git_worktree_counts(
     let session =
         sessions::get(&ready.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
     let dir = ready.sessions.work_dir(&session)?;
-    // The base is the project folder's branch, as for Open PR and Merge. Detached (no branch):
-    // the worktree's own HEAD counts instead, so only uncommitted work shows.
-    let base = git::status(&project_dir(ready, session.project_id)?)
-        .await?
-        .and_then(|s| s.branch);
+    // What the worktree started from, while that is still there; else the project folder's
+    // branch, as for Open PR and Merge. Detached (no branch): the worktree's own HEAD counts
+    // instead, so only uncommitted work shows.
+    let base = match &session.base {
+        Some(b) if git::branches::commit_of(&dir, b).await.is_some() => Some(b.clone()),
+        _ => git::status(&project_dir(ready, session.project_id)?)
+            .await?
+            .and_then(|s| s.branch),
+    };
     Ok(git::diff_counts(&dir, base.as_deref()).await?)
 }
 
@@ -1432,20 +1437,42 @@ pub async fn git_merge_worktree(
     Ok(git::merge::merge(&project, &branch).await?)
 }
 
-/// Pushes a session's worktree branch and opens a PR into the project
-/// folder's branch with gh; returns the PR's URL.
+/// The branch a worktree session's pull request goes into: the one it was made from, else the
+/// project folder's; None when neither is a branch.
+pub(crate) async fn pr_base(
+    ready: &Ready,
+    session_id: Uuid,
+    project: &Path,
+) -> Result<Option<String>, ApiError> {
+    let made_from = sessions::get(&ready.db, session_id)?.and_then(|s| s.base);
+    if let Some(branch) = made_from.as_deref().and_then(git::branches::branch_of) {
+        return Ok(Some(branch.to_owned()));
+    }
+    Ok(git::status(project).await?.and_then(|s| s.branch))
+}
+
+/// The branches a new worktree of the project can start from, newest first.
+#[tauri::command]
+pub async fn git_branches(
+    state: State<'_, AppState>,
+    project_id: Uuid,
+) -> Result<Vec<git::branches::Branch>, ApiError> {
+    let dir = project_dir(state.ready()?, project_id)?;
+    Ok(git::branches::list(&dir).await?)
+}
+
+/// Pushes a session's worktree branch and opens a PR into the branch it was made from, or
+/// the project folder's, with gh; returns the PR's URL.
 #[tauri::command]
 pub async fn git_open_pr(state: State<'_, AppState>, session_id: Uuid) -> Result<String, ApiError> {
-    let (branch, path, project) = worktree_parts(state.ready()?, session_id).await?;
-    let base = git::status(&project)
-        .await?
-        .and_then(|s| s.branch)
-        .ok_or_else(|| {
-            ApiError::new(
-                "git.detached",
-                "the project folder has no branch checked out",
-            )
-        })?;
+    let ready = state.ready()?;
+    let (branch, path, project) = worktree_parts(ready, session_id).await?;
+    let base = pr_base(ready, session_id, &project).await?.ok_or_else(|| {
+        ApiError::new(
+            "git.detached",
+            "the project folder has no branch checked out",
+        )
+    })?;
     Ok(git::pr::open(&path, &branch, &base).await?)
 }
 

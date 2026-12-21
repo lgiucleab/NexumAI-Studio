@@ -64,6 +64,7 @@ import {
   type PanelTab,
   type ProjectTabs
 } from './tabs'
+import { drawCreature, hasEmoji, loadEmoji, suggestedBranch } from '../features/worktree/names'
 import * as tabs from './layout'
 import {
   allTabs,
@@ -83,6 +84,10 @@ import {
 } from './layout'
 import { parseLayout, toStored } from './layoutStorage'
 
+/** A chat's title from its first message: the first line with text. */
+export const draftTitle = (text: string) =>
+  (text.split('\n').find((l) => l.trim()) ?? '').trim().slice(0, 60)
+
 /** Where a message goes: an existing session, or a project's draft (creates the session). */
 export type SendTarget = { sessionId: string } | { draftProjectId: string }
 
@@ -96,6 +101,20 @@ export type Draft = {
   useWorktree: boolean | null
   /** Run the project's setup script in the new worktree; null = its setup policy. */
   runSetup: boolean | null
+  /** What was chosen for the new worktree under "Branch from"; null = the defaults. */
+  worktree: WorktreeChoice | null
+}
+
+/** A new worktree's name, branch and start, as chosen in one project's draft. */
+export type WorktreeChoice = {
+  /** The draft is shared by every project, but these fit only this one. */
+  projectId: string
+  /** The chat's name; '' = the message's first line. */
+  name: string
+  /** The branch's name; '' = made from the chat's. */
+  branch: string
+  /** A full ref or a commit id; null = the project's default. */
+  base: string | null
 }
 
 /** The store's data. */
@@ -327,7 +346,7 @@ export type Actions = {
    * side chat with `options` on the first message. False when it failed. */
   sendSide(
     key: string,
-    options: Omit<Draft, 'useWorktree' | 'runSetup'> & { accountId: string },
+    options: Omit<Draft, 'useWorktree' | 'runSetup' | 'worktree'> & { accountId: string },
     text: string,
     attachments?: api.AttachmentSource[]
   ): Promise<boolean>
@@ -432,7 +451,8 @@ export const initialState: State = {
     effort: null,
     permissionMode: null,
     useWorktree: null,
-    runSetup: null
+    runSetup: null,
+    worktree: null
   },
   git: {},
   gitOutput: {},
@@ -1072,17 +1092,24 @@ export const useApp = create<State & Actions>()((set, get) => {
     if (!account) {
       return undefined
     }
+    const useWorktree =
+      canWorktree(get(), projectId) && (draft.useWorktree ?? worktreeDefault(get(), projectId))
+    const choice = useWorktree && draft.worktree?.projectId === projectId ? draft.worktree : null
+    const title = choice?.name.trim() || draftTitle(text)
     return {
       projectId,
       accountId: account.id,
       client: account.client,
-      title: (text.split('\n').find((l) => l.trim()) ?? '').trim().slice(0, 60),
+      title,
       model: draft.model,
       effort: draft.effort,
       permissionMode: draft.permissionMode,
       // The draft is shared by every project: a choice made elsewhere can't force one here.
-      useWorktree:
-        canWorktree(get(), projectId) && (draft.useWorktree ?? worktreeDefault(get(), projectId))
+      useWorktree,
+      ...(useWorktree && {
+        branch: choice?.branch.trim() || suggestedBranch(title),
+        base: choice?.base ?? null
+      })
     }
   }
 
@@ -1552,6 +1579,10 @@ export const useApp = create<State & Actions>()((set, get) => {
       let sessionId: string
       if ('draftProjectId' in target) {
         const projectId = target.draftProjectId
+        // An emoji is spelled out in the branch's name.
+        if (hasEmoji(text) || hasEmoji(get().draft.worktree?.name ?? '')) {
+          await loadEmoji()
+        }
         const request = draftRequest(projectId, text)
         if (!request) {
           return false
@@ -1560,7 +1591,9 @@ export const useApp = create<State & Actions>()((set, get) => {
         if (request.useWorktree) {
           const id = useCreating
             .getState()
-            .start(request, get().draft.runSetup, { text, attachments })
+            .start(request, get().draft.runSetup, { text, attachments }, get().draft.worktree)
+          drawCreature()
+          set((s) => ({ draft: { ...s.draft, worktree: null } }))
           // The draft's prefilled text (the Jump palette's Create row) is used once.
           get().clearPrefill(projectId)
           await replaceDraft(projectId, { kind: 'creating', id })

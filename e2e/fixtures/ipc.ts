@@ -133,7 +133,8 @@ let hookSettings: unknown = {
   localArchive: null,
   alwaysTrust: false,
   approved: [],
-  sharedPaths: ['node_modules']
+  sharedPaths: ['node_modules'],
+  baseRef: null
 }
 
 const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
@@ -170,6 +171,11 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
     }))
   ],
   sessions_list: () => [session, ...created],
+  git_branches: () => [
+    { full: 'refs/heads/main', name: 'main', remote: false },
+    { full: 'refs/heads/nexum/fix-login-bug', name: 'nexum/fix-login-bug', remote: false },
+    { full: 'refs/remotes/origin/new-auth', name: 'origin/new-auth', remote: true }
+  ],
   hooks_get: () => ({
     settings: hookSettings,
     fileName: null,

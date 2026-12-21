@@ -18,7 +18,8 @@ const settings: HookSettings = {
   localArchive: 'docker compose down',
   alwaysTrust: false,
   approved: [],
-  sharedPaths: ['node_modules']
+  sharedPaths: ['node_modules'],
+  baseRef: null
 }
 const view: HooksView = {
   settings,

@@ -252,6 +252,11 @@ pub const MIGRATIONS: &[&str] = &[
         settings TEXT NOT NULL
     );
     "#,
+    // 16: "Branch from" (Phase 4 §6.1.4): what a worktree chat's branch started from. Local only,
+    // like the worktree's folder.
+    r#"
+    ALTER TABLE sessions ADD COLUMN base TEXT;
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

@@ -61,6 +61,12 @@ export const awakeStatusSchema = z.object({
 
 export const recordKindSchema = z.union([z.literal("account"), z.literal("project"), z.literal("session"), z.literal("message"), z.literal("command"), z.literal("layout"), z.literal("queue_item"), z.literal("section"), z.literal("plugin"), z.literal("device_name"), z.literal("trust_list"), z.literal("epoch_keys"), z.literal("unknown")]);
 
+export const branchSchema = z.object({
+    full: z.string(),
+    name: z.string(),
+    remote: z.boolean()
+});
+
 export const browserEngineSchema = z.union([z.literal("system"), z.literal("chromium")]);
 
 export const browserTagSchema = z.object({
@@ -221,7 +227,8 @@ export const hookSettingsSchema = z.object({
     localArchive: z.string().nullable(),
     alwaysTrust: z.boolean(),
     approved: z.array(z.string()),
-    sharedPaths: z.array(z.string())
+    sharedPaths: z.array(z.string()),
+    baseRef: z.string().nullable()
 });
 
 export const repoHooksSchema = z.object({
@@ -565,7 +572,8 @@ export const sessionSchema = z.object({
     sectionId: z.string().nullable(),
     nestParentId: z.string().nullable(),
     keepAwake: z.boolean(),
-    activityClearedAt: z.number().nullable()
+    activityClearedAt: z.number().nullable(),
+    base: z.string().nullable()
 });
 
 export const themeChoiceSchema = z.union([z.literal("system"), z.literal("dark"), z.literal("light")]);

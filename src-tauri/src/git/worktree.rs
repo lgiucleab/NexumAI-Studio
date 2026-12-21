@@ -9,10 +9,9 @@ use std::path::Path;
 /// The longest slug kept from a session title.
 const MAX_SLUG: usize = 40;
 
-/// `nexum/<slug of title>`, with `-2`, `-3`, … appended while `taken` says
-/// the name is in use. The slug keeps lowercase ASCII letters and digits;
+/// `nexum/<slug of title>`. The slug keeps lowercase ASCII letters and digits;
 /// every other run of characters becomes one `-`.
-pub fn branch_name(title: &str, taken: impl Fn(&str) -> bool) -> String {
+pub fn branch_name(title: &str) -> String {
     let mut slug = String::new();
     for c in title.chars().map(|c| c.to_ascii_lowercase()) {
         if c.is_ascii_lowercase() || c.is_ascii_digit() {
@@ -26,8 +25,12 @@ pub fn branch_name(title: &str, taken: impl Fn(&str) -> bool) -> String {
         "" => "session",
         s => s,
     };
-    let base = format!("nexum/{slug}");
-    let mut name = base.clone();
+    format!("nexum/{slug}")
+}
+
+/// `base`, with `-2`, `-3`, … appended while `taken` says the name is in use.
+pub fn free_name(base: &str, taken: impl Fn(&str) -> bool) -> String {
+    let mut name = base.to_owned();
     let mut n = 2;
     while taken(&name) {
         name = format!("{base}-{n}");
@@ -48,11 +51,11 @@ pub async fn branch_exists(repo: &Path, branch: &str) -> bool {
     .is_ok()
 }
 
-/// Creates `branch` at HEAD; fails, changing nothing, when it already exists.
-pub async fn new_branch(repo: &Path, branch: &str) -> Result<(), GitError> {
+/// Creates `branch` at `commit`; fails, changing nothing, when it already exists.
+pub async fn new_branch(repo: &Path, branch: &str, commit: &str) -> Result<(), GitError> {
     run(
         repo,
-        &["branch", "--no-track", branch, "HEAD"],
+        &["branch", "--no-track", "--end-of-options", branch, commit],
         READ_TIMEOUT,
     )
     .await
@@ -147,7 +150,7 @@ pub async fn check_out(
 /// A new branch and its worktree, followed by nobody.
 #[cfg(test)]
 pub async fn add(repo: &Path, path: &Path, branch: &str) -> Result<(), GitError> {
-    new_branch(repo, branch).await?;
+    new_branch(repo, branch, "HEAD").await?;
     let stop = tokio::sync::watch::channel(false).1;
     check_out(repo, path, branch, &stop, &|_| {}).await
 }
@@ -236,22 +239,21 @@ mod tests {
 
     #[test]
     fn branch_name_slugs_and_dedupes() {
-        let free = |_: &str| false;
         assert_eq!(
-            branch_name("Fix PATH on Finder launch!", free),
+            branch_name("Fix PATH on Finder launch!"),
             "nexum/fix-path-on-finder-launch"
         );
-        assert_eq!(branch_name("¿Qué?", free), "nexum/qu");
-        assert_eq!(branch_name("", free), "nexum/session");
+        assert_eq!(branch_name("¿Qué?"), "nexum/qu");
+        assert_eq!(branch_name(""), "nexum/session");
         assert_eq!(
-            branch_name("fix", |b: &str| b == "nexum/fix"),
+            free_name("nexum/fix", |b: &str| b == "nexum/fix"),
             "nexum/fix-2"
         );
         assert_eq!(
-            branch_name("fix", |b: &str| b != "nexum/fix-3"),
+            free_name("nexum/fix", |b: &str| b != "nexum/fix-3"),
             "nexum/fix-3"
         );
-        let long = branch_name(&"abcdefghij ".repeat(6), free);
+        let long = branch_name(&"abcdefghij ".repeat(6));
         assert!(long.len() <= 46 && !long.ends_with('-'), "{long}");
     }
 

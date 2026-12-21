@@ -3,6 +3,7 @@
 //! and has a timeout, so a missing login or a dead remote fails instead of
 //! hanging.
 
+pub mod branches;
 pub mod merge;
 pub mod pr;
 pub mod review;
@@ -39,6 +40,9 @@ pub enum GitError {
     Timeout,
     #[error("nothing to commit")]
     NoChanges,
+    /// The branch or commit a worktree should start from is not there.
+    #[error("not found: {0}")]
+    NoBase(String),
     #[error("the GitHub CLI (gh) is not installed or not on PATH")]
     GhMissing,
 }
@@ -52,6 +56,7 @@ impl GitError {
             Self::Failed(_) => "git.failed",
             Self::Timeout => "git.timeout",
             Self::NoChanges => "git.no_changes",
+            Self::NoBase(_) => "git.no_base",
             Self::GhMissing => "gh.missing",
         }
     }

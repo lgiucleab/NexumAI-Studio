@@ -47,6 +47,7 @@ import { SetupNotice } from '../hooks/SetupNotice'
 import { CreatingBody } from '../creating/CreatingBody'
 import { useCreating } from '../../stores/creating'
 import { useHooks } from '../../stores/hooks'
+import { BranchFrom } from '../worktree/BranchFrom'
 import type { HooksView } from '../../lib/api'
 
 /** A centered empty state for a chat, with an optional action. */
@@ -558,7 +559,8 @@ export function ChatView({ content, compact }: Props) {
                   on: worktreeOn(state, draftProject),
                   disabled: !canWorktree(state, draftProject),
                   onToggle: () =>
-                    void setOptions(null, { useWorktree: !worktreeOn(state, draftProject) })
+                    void setOptions(null, { useWorktree: !worktreeOn(state, draftProject) }),
+                  from: (message) => <BranchFrom projectId={draftProject} message={message} />
                 }
               : undefined
           }

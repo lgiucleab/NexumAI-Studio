@@ -61,7 +61,8 @@
       "no_worktree": "此工作階段沒有專屬的工作樹。",
       "uncommitted": "請先提交工作樹的變更。",
       "detached": "專案資料夾沒有簽出任何分支。",
-      "pr_incomplete": "拉取請求需要標題和基礎分支。"
+      "pr_incomplete": "拉取請求需要標題和基礎分支。",
+      "no_base": "找不到作為起點的分支或提交。請在「分支起點」中另選一個。"
     },
     "sync": {
       "signed_out": "你已登出 NexumAI 帳號。請重新登入以同步。",
@@ -2306,5 +2307,21 @@
       "files": "複製共用檔案",
       "start": "啟動 {{agent}}"
     }
+  },
+  "branchFrom": {
+    "from": "基於 {{branch}}",
+    "name": "名稱",
+    "branchName": "分支名稱",
+    "title": "分支起點",
+    "search": "搜尋分支或貼上提交",
+    "default": "預設",
+    "local": "本機分支",
+    "remote": "遠端分支",
+    "commit": "提交 {{id}}",
+    "none": "沒有相符的分支",
+    "setDefault": "設為此專案的預設值",
+    "isDefault": "目前預設值",
+    "addEmoji": "加入表情符號",
+    "emoji": "表情符號"
   }
 }

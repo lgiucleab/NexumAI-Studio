@@ -91,3 +91,34 @@ test('a failure can be retried, and a cancel gives the message back', async ({ p
   )
   await expect(page.getByText(c.working)).toHaveCount(0)
 })
+
+test('a picked start and a typed name reach the request', async ({ page }) => {
+  await page.addInitScript(() => void (window.__loginChanged = true))
+  await page.goto('/e2e/index.html')
+  await expect(page.getByText(session.title).first()).toBeVisible()
+  await page.getByRole('button', { name: en.sidebar.newSession, exact: true }).click()
+  const box = page.getByRole('textbox', { name: en.chat.placeholder })
+  await box.fill('Add rate limiting')
+  await page.getByRole('button', { name: en.chat.pickAccount }).click()
+  await page.getByRole('option', { name: account.name }).click()
+  await page.getByRole('button', { name: 'from main' }).click()
+  const name = page.getByRole('textbox', { name: en.branchFrom.name, exact: true })
+  await name.pressSequentially(':rocke')
+  await expect(page.getByRole('option', { name: ':rocket:' })).toBeVisible()
+  await name.press('Enter')
+  await name.pressSequentially(' limits')
+  await expect(name).toHaveValue('🚀 limits')
+  await page.getByRole('option', { name: 'origin/new-auth' }).click()
+  await box.press('Enter')
+  await expect(page.getByText(c.steps.worktree)).toBeVisible()
+  const asked = await page.evaluate(
+    () => window.__ipc.find((i) => i.cmd === 'sessions_create_worktree')?.args
+  )
+  expect(asked).toMatchObject({
+    new: {
+      title: '🚀 limits',
+      branch: 'nexum/rocket-limits',
+      base: 'refs/remotes/origin/new-auth'
+    }
+  })
+})

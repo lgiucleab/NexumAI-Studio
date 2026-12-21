@@ -61,7 +61,8 @@
       "no_worktree": "此会话没有自己的工作树。",
       "uncommitted": "请先提交工作树中的更改。",
       "detached": "项目文件夹没有检出任何分支。",
-      "pr_incomplete": "拉取请求需要标题和基础分支。"
+      "pr_incomplete": "拉取请求需要标题和基础分支。",
+      "no_base": "找不到作为起点的分支或提交。请在“分支起点”中另选一个。"
     },
     "sync": {
       "signed_out": "你已退出 NexumAI 账户。请重新登录以同步。",
@@ -2306,5 +2307,21 @@
       "files": "复制共享文件",
       "start": "启动 {{agent}}"
     }
+  },
+  "branchFrom": {
+    "from": "基于 {{branch}}",
+    "name": "名称",
+    "branchName": "分支名称",
+    "title": "分支起点",
+    "search": "搜索分支或粘贴提交",
+    "default": "默认",
+    "local": "本地分支",
+    "remote": "远程分支",
+    "commit": "提交 {{id}}",
+    "none": "没有匹配的分支",
+    "setDefault": "设为此项目的默认值",
+    "isDefault": "当前默认值",
+    "addEmoji": "添加表情符号",
+    "emoji": "表情符号"
   }
 }

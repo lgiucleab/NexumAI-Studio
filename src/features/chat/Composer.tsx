@@ -6,7 +6,7 @@
  * the folder (a click copies its path) and the branch. `@` picks a project file and `/` a
  * command; picking only inserts text.
  */
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CLIENT_ACCENT } from '../../components/ClientBadge'
 import { BranchIcon, ClockIcon, StopIcon } from '../../components/icons'
@@ -92,7 +92,13 @@ export type ComposerProps = {
   onOptions: (p: Partial<Options>) => void
   onAccount: (id: string) => void
   /** New sessions in a git repository: whether to work in a new worktree. */
-  worktree?: { on: boolean; disabled: boolean; onToggle: () => void }
+  worktree?: {
+    on: boolean
+    disabled: boolean
+    onToggle: () => void
+    /** The "from main" button beside it, given what is typed. */
+    from: (message: string) => ReactNode
+  }
   /** A new worktree in a project with a setup script: whether to run it (Phase 4 §6.1.1). */
   setup?: { on: boolean; onToggle: () => void }
   /** Lists the project's files for `@` (null: not a git repository). */
@@ -484,6 +490,7 @@ export function Composer(p: ComposerProps) {
               />
             )}
             {p.worktree && <WorktreePill {...p.worktree} />}
+            {p.worktree?.on && p.worktree.from(text)}
             {p.setup && (
               <label className="flex items-center gap-1.5 text-[12.5px] whitespace-nowrap text-muted-foreground">
                 <Checkbox size="sm" checked={p.setup.on} onCheckedChange={p.setup.onToggle} />

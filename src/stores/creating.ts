@@ -17,7 +17,7 @@ import type {
   Session
 } from '../lib/api'
 import { toastError } from '../lib/toast'
-import { useApp } from './app'
+import { useApp, type WorktreeChoice } from './app'
 import { useHooks } from './hooks'
 
 /** A message as the composer sends it. */
@@ -45,6 +45,8 @@ export type Creation = {
   error: ApiError | null
   /** Options changed since git started, which the chat gets before its first message. */
   changed: Options
+  /** What the draft had chosen for the worktree, given back with the messages. */
+  choice: WorktreeChoice | null
 }
 
 /** The store's data and actions. */
@@ -54,7 +56,12 @@ type CreatingStore = {
   /** The creation each new chat came from: its composer keeps that key, so it keeps its text and focus. */
   composers: Record<string, string>
   /** Starts creating `request`'s chat, with its first message; returns the creation's id. */
-  start(request: NewSession, runSetup: boolean | null, first: Message): string
+  start(
+    request: NewSession,
+    runSetup: boolean | null,
+    first: Message,
+    choice?: WorktreeChoice | null
+  ): string
   /** Runs a failed creation's request again. */
   retry(id: string): void
   /** Stops (or dismisses) a creation; its messages go back to the project's draft. */
@@ -166,7 +173,7 @@ export const useCreating = create<CreatingStore>()((set, get) => {
     list: {},
     composers: {},
 
-    start(request, runSetup, first) {
+    start(request, runSetup, first, choice = null) {
       const id = crypto.randomUUID()
       const creation: Creation = {
         id,
@@ -178,7 +185,8 @@ export const useCreating = create<CreatingStore>()((set, get) => {
         percent: null,
         began: { worktree: Date.now() },
         error: null,
-        changed: {}
+        changed: {},
+        choice
       }
       set((s) => ({ list: { ...s.list, [id]: creation } }))
       void run(id, request)
@@ -211,6 +219,9 @@ export const useCreating = create<CreatingStore>()((set, get) => {
         api.sessionsCreateCancel(id).catch(toastError)
       }
       giveBack(projectId, [...c.messages, c.typed])
+      if (c.choice) {
+        void useApp.getState().setOptions(null, { worktree: c.choice })
+      }
       useApp.getState().swapTab(projectId, `creating:${id}`, { kind: 'draft', projectId })
     },
 

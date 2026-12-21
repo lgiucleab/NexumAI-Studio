@@ -176,6 +176,15 @@ export type Body = {
 	fields: Value,
 };
 
+/**  One branch a worktree can start from. */
+export type Branch = {
+	/**  The full ref, which is never ambiguous: `refs/heads/main`, `refs/remotes/origin/main`. */
+	full: string,
+	/**  As people say it: `main`, `origin/main`. */
+	name: string,
+	remote: boolean,
+};
+
 /**  Which engine draws the Browser's pages. */
 export type BrowserEngine = 
 /**  The system's own webview (WKWebView, WebView2, WebKitGTK). */
@@ -439,6 +448,8 @@ export type HookSettings = {
 	 *  to its root.
 	 */
 	sharedPaths: string[],
+	/**  What new worktrees start from: a branch's full ref; `None` = the branch checked out. */
+	baseRef: string | null,
 };
 
 /**  A hook command that names the source account's own folder. */
@@ -1050,6 +1061,11 @@ export type Session = {
 	keepAwake: boolean,
 	/**  Activity: what happened at or before this time (Unix ms) is cleared from the inbox. Synced. */
 	activityClearedAt: number | null,
+	/**
+	 *  What its worktree started from ("Branch from": a full ref or a commit id); None = the
+	 *  branch the project had checked out. This device only.
+	 */
+	base: string | null,
 };
 
 /**  A setting and its new value, for settings with fixed choices only. */

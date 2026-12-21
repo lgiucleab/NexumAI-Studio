@@ -3,9 +3,8 @@
 //! with lease), the menu's remote operations, and the branch's pull request.
 //! Each acts on a session's folder (its worktree, else its project) or a project's.
 
-use crate::commands::{ApiError, AppState, git_dir, project_dir};
+use crate::commands::{ApiError, AppState, git_dir, pr_base, project_dir};
 use crate::git::source_control::{self as sc, NewPr, PrInfo, PushMode, Remote};
-use crate::git::{self};
 use crate::sessions;
 use tauri::State;
 use uuid::Uuid;
@@ -98,7 +97,7 @@ pub async fn scm_pr_info(
 }
 
 /// The base a new PR proposes: for a session in its own worktree, the
-/// project folder's branch (as Open PR did); else origin's default branch.
+/// branch it was made from or the project folder's; else origin's default branch.
 #[tauri::command]
 pub async fn scm_pr_base(
     state: State<'_, AppState>,
@@ -109,9 +108,7 @@ pub async fn scm_pr_base(
     if let Some(id) = session_id
         && let Some(s) = sessions::get(&ready.db, id)?
         && s.worktree_path.is_some()
-        && let Some(branch) = git::status(&project_dir(ready, s.project_id)?)
-            .await?
-            .and_then(|st| st.branch)
+        && let Some(branch) = pr_base(ready, id, &project_dir(ready, s.project_id)?).await?
     {
         return Ok(branch);
     }

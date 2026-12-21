@@ -131,6 +131,7 @@ pub async fn create(
             model: None,
             worktree_path: None,
             branch: None,
+            base: None,
             effort: new.effort.clone(),
             permission_mode: a.permission_mode.clone(),
             use_worktree: false,
@@ -154,6 +155,7 @@ pub async fn create(
                 NewSession {
                     worktree_path: planner.worktree_path.clone(),
                     branch: planner.branch.clone(),
+                    base: None,
                     ..request(r)
                 },
             )?);

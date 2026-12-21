@@ -30,7 +30,8 @@ const base: Session = {
   sectionId: null,
   nestParentId: null,
   keepAwake: false,
-  activityClearedAt: null
+  activityClearedAt: null,
+  base: null
 }
 const needs = { kind: 'needs', tool: 'Edit' } as const
 

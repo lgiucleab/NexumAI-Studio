@@ -49,7 +49,8 @@ export const session: Session = {
   sectionId: null,
   nestParentId: null,
   keepAwake: false,
-  activityClearedAt: null
+  activityClearedAt: null,
+  base: null
 }
 
 /** A build without sync identifiers: no sign-in screen. */

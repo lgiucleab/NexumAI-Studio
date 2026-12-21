@@ -55,7 +55,8 @@ const session: Session = {
   sectionId: null,
   nestParentId: null,
   keepAwake: false,
-  activityClearedAt: null
+  activityClearedAt: null,
+  base: null
 }
 let calls: unknown[][] = []
 

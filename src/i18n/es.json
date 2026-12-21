@@ -61,7 +61,8 @@
       "no_worktree": "Esta sesión no tiene worktree propio.",
       "uncommitted": "Haz commit de los cambios del worktree primero.",
       "detached": "La carpeta del proyecto no tiene ninguna rama activa.",
-      "pr_incomplete": "Una pull request necesita un título y una rama base."
+      "pr_incomplete": "Una pull request necesita un título y una rama base.",
+      "no_base": "No se encontró la rama o el commit de partida. Elige otro en «Crear la rama desde»."
     },
     "sync": {
       "signed_out": "Cerraste sesión en tu cuenta de NexumAI. Vuelve a iniciar sesión para sincronizar.",
@@ -2317,5 +2318,21 @@
       "files": "Copiar archivos compartidos",
       "start": "Iniciar {{agent}}"
     }
+  },
+  "branchFrom": {
+    "from": "desde {{branch}}",
+    "name": "Nombre",
+    "branchName": "Nombre de la rama",
+    "title": "Crear la rama desde",
+    "search": "Busca ramas o pega un commit",
+    "default": "predeterminada",
+    "local": "Ramas locales",
+    "remote": "Ramas remotas",
+    "commit": "Commit {{id}}",
+    "none": "Ninguna rama coincide",
+    "setDefault": "Usar siempre en este proyecto",
+    "isDefault": "Predeterminada actual",
+    "addEmoji": "Añadir un emoji",
+    "emoji": "Emojis"
   }
 }

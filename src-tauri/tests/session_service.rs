@@ -90,6 +90,7 @@ impl Env {
                 model: None,
                 worktree_path: None,
                 branch: None,
+                base: None,
                 effort: None,
                 permission_mode: None,
                 use_worktree: false,
@@ -618,6 +619,7 @@ impl Env {
             model: None,
             worktree_path: None,
             branch: None,
+            base: None,
             effort: None,
             permission_mode: None,
             use_worktree: true,
@@ -712,6 +714,51 @@ async fn create_with_worktree_shares_own_paths_and_reports_what_is_left_out() {
     let copy = s.worktree_path.unwrap().join(".env");
     assert_eq!(std::fs::read_to_string(copy).unwrap(), "KEY=1");
     assert_eq!(rx.try_recv().unwrap(), ["locked"]);
+}
+
+/// "Branch from": the worktree starts at the picked branch under the asked name, or at the
+/// project's default, and the chat remembers which.
+#[tokio::test]
+async fn create_with_worktree_starts_from_the_picked_base() {
+    let e = env_with(&["multi_turn.jsonl"], &[]);
+    let mut new = e.worktree_request(false);
+    let folder = projects::get(&e.db, new.project_id)
+        .unwrap()
+        .and_then(|p| p.path)
+        .unwrap();
+    git(&folder, &["checkout", "-q", "-b", "feature"]);
+    std::fs::write(folder.join("b.txt"), "b\n").unwrap();
+    git(&folder, &["add", "-A"]);
+    git(&folder, &["commit", "-q", "-m", "second"]);
+    git(&folder, &["checkout", "-q", "main"]);
+
+    new.base = Some("refs/heads/feature".into());
+    new.branch = Some("nexum/stacked".into());
+    let s = e.svc.create(new.clone(), e._dir.path()).await.unwrap();
+    assert!(s.worktree_path.unwrap().join("b.txt").exists());
+    assert_eq!(s.branch.as_deref(), Some("nexum/stacked"));
+    assert_eq!(s.base.as_deref(), Some("refs/heads/feature"));
+
+    // The name is taken now, and the project's default applies when nothing is picked.
+    new.base = None;
+    projects::hooks::save_settings(
+        &e.db,
+        new.project_id,
+        &projects::hooks::HookSettings {
+            base_ref: Some("refs/heads/feature".into()),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let s = e.svc.create(new.clone(), e._dir.path()).await.unwrap();
+    assert!(s.worktree_path.unwrap().join("b.txt").exists());
+    assert_eq!(s.branch.as_deref(), Some("nexum/stacked-2"));
+
+    new.base = Some("refs/heads/gone".into());
+    let before = e.worktree_entries();
+    let failed = e.svc.create(new, e._dir.path()).await.unwrap_err();
+    assert_eq!(failed.code(), "git.no_base");
+    assert_eq!(e.worktree_entries(), before);
 }
 
 /// What a watched creation reported, as `step percent`.
@@ -1779,6 +1826,7 @@ async fn a_side_chat_starts_in_plan_mode_in_the_main_chats_folder() {
                 model: None,
                 worktree_path: None,
                 branch: None,
+                base: None,
                 effort: None,
                 permission_mode: None,
                 // Asked for, but a side chat never gets a worktree of its own.
@@ -1815,6 +1863,7 @@ async fn a_side_chat_keeps_a_mode_picked_before_its_first_message() {
                 model: None,
                 worktree_path: None,
                 branch: None,
+                base: None,
                 effort: None,
                 permission_mode: Some("acceptEdits".into()),
                 use_worktree: false,

@@ -359,11 +359,7 @@ impl SessionService {
         // Listed once, so the name check needs no git call per candidate.
         let mut taken: std::collections::HashSet<String> = git::run(
             &repo,
-            &[
-                "for-each-ref",
-                "--format=%(refname:short)",
-                "refs/heads/nexum/",
-            ],
+            &["for-each-ref", "--format=%(refname:short)", "refs/heads/"],
             git::READ_TIMEOUT,
         )
         .await?
@@ -373,9 +369,26 @@ impl SessionService {
         // A project in a subfolder of its repository works in the same
         // subfolder of the worktree, not at the checkout's root.
         let prefix = git::run(&repo, &["rev-parse", "--show-prefix"], git::READ_TIMEOUT).await?;
+        let wanted = match new.branch.take() {
+            Some(b) if !b.trim().is_empty() => b.trim().to_owned(),
+            _ => worktree::branch_name(&new.title),
+        };
+        // Unreadable settings must not stop the worktree; they show in Settings.
+        let settings = projects::hooks::settings(&self.db, new.project_id).unwrap_or_default();
+        new.base = new.base.or(settings.base_ref);
+        let commit = match &new.base {
+            Some(base) => {
+                let commit = git::branches::start(&repo, base, stop).await;
+                if *stop.borrow() {
+                    return Err(ServiceError::Stopped);
+                }
+                commit?
+            }
+            None => "HEAD".into(),
+        };
         let branch = loop {
-            let name = worktree::branch_name(&new.title, |b| taken.contains(b));
-            match worktree::new_branch(&repo, &name).await {
+            let name = worktree::free_name(&wanted, |b| taken.contains(b));
+            match worktree::new_branch(&repo, &name, &commit).await {
                 Ok(()) => break name,
                 // Another creation took the name since the list was read: try the next one.
                 Err(_) if worktree::branch_exists(&repo, &name).await => taken.insert(name),
@@ -395,10 +408,7 @@ impl SessionService {
                 e.into()
             });
         }
-        // Unreadable settings must not stop the worktree; they show in Settings.
-        let own = projects::hooks::settings(&self.db, new.project_id)
-            .unwrap_or_default()
-            .shared_paths;
+        let own = settings.shared_paths;
         let begin = || {
             tell(CreationProgress {
                 step: CreationStep::Files,
@@ -608,6 +618,7 @@ impl SessionService {
                 model: None,
                 worktree_path,
                 branch,
+                base: old.base.clone(),
                 effort: None,
                 permission_mode: None,
                 use_worktree: false,
@@ -1009,6 +1020,7 @@ impl SessionService {
                 model: old.model,
                 worktree_path: old.worktree_path,
                 branch: old.branch,
+                base: old.base.clone(),
                 effort: old.effort,
                 permission_mode: old.permission_mode,
                 use_worktree: false,

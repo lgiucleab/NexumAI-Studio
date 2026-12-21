@@ -11,6 +11,7 @@ import * as s from './bindings.zod'
 import { none, parsed, rawBytes } from './ipc'
 import type {
   HookSettings,
+  Branch,
   HooksView,
   RunPlan,
   CreationProgress,
@@ -76,6 +77,7 @@ import type {
 } from './bindings'
 
 export type {
+  Branch,
   HookKind,
   HookSettings,
   HooksView,
@@ -249,6 +251,10 @@ export type NewSession = {
   permissionMode: string | null
   /** Work in a new git worktree on its own `nexum/` branch. */
   useWorktree?: boolean
+  /** With `useWorktree`: its new branch's name (absent = made from the title). */
+  branch?: string
+  /** With `useWorktree`: what the branch starts from (a full ref or a commit id; null = the project's default). */
+  base?: string | null
   /** Makes a side chat of this main chat (its folder, Plan mode by default). */
   parentSessionId?: string | null
 }
@@ -484,6 +490,9 @@ export const sessionsUpdate = (id: string, patch: SessionPatch) =>
 export const sessionsDelete = (id: string, removeWorktree: boolean, archive: ArchiveChoice) =>
   call<void>('sessions_delete', none, { id, removeWorktree, ...archive })
 
+/** The branches a new worktree of the project can start from, newest first. */
+export const gitBranches = (projectId: string) =>
+  call<Branch[]>('git_branches', z.array(s.branchSchema), { projectId })
 /** A project's worktree hooks: settings, its repo file and what is approved. */
 export const hooksGet = (projectId: string) =>
   call<HooksView>('hooks_get', s.hooksViewSchema, { projectId })

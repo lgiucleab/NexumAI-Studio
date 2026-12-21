@@ -61,7 +61,8 @@
       "no_worktree": "This session has no worktree of its own.",
       "uncommitted": "Commit the worktree's changes first.",
       "detached": "The project folder has no branch checked out.",
-      "pr_incomplete": "A pull request needs a title and a base branch."
+      "pr_incomplete": "A pull request needs a title and a base branch.",
+      "no_base": "The branch or commit to start from was not found. Pick another one under “Branch from”."
     },
     "sync": {
       "signed_out": "You're signed out of your NexumAI account. Sign in again to sync.",
@@ -2317,5 +2318,21 @@
       "files": "Copy shared files",
       "start": "Start {{agent}}"
     }
+  },
+  "branchFrom": {
+    "from": "from {{branch}}",
+    "name": "Name",
+    "branchName": "Branch name",
+    "title": "Branch from",
+    "search": "Search branches or paste a commit",
+    "default": "default",
+    "local": "Local branches",
+    "remote": "Remote branches",
+    "commit": "Commit {{id}}",
+    "none": "No matching branches",
+    "setDefault": "Set as default for this project",
+    "isDefault": "Current default",
+    "addEmoji": "Add an emoji",
+    "emoji": "Emoji"
   }
 }

@@ -61,7 +61,8 @@
       "no_worktree": "Bu oturumun kendi worktree'si yok.",
       "uncommitted": "Önce worktree'nin değişikliklerini commit edin.",
       "detached": "Proje klasöründe checkout edilmiş bir dal yok.",
-      "pr_incomplete": "Bir pull request için başlık ve hedef dal gerekir."
+      "pr_incomplete": "Bir pull request için başlık ve hedef dal gerekir.",
+      "no_base": "Başlangıç dalı veya commit'i bulunamadı. “Dalın başlangıcı” altından başka birini seçin."
     },
     "sync": {
       "signed_out": "NexumAI hesabınızdan çıkış yaptınız. Eşitlemek için yeniden giriş yapın.",
@@ -2317,5 +2318,21 @@
       "files": "Paylaşılan dosyaları kopyala",
       "start": "{{agent}} başlat"
     }
+  },
+  "branchFrom": {
+    "from": "{{branch}} dalından",
+    "name": "Ad",
+    "branchName": "Dal adı",
+    "title": "Dalın başlangıcı",
+    "search": "Dal ara veya commit yapıştır",
+    "default": "varsayılan",
+    "local": "Yerel dallar",
+    "remote": "Uzak dallar",
+    "commit": "Commit {{id}}",
+    "none": "Eşleşen dal yok",
+    "setDefault": "Bu proje için varsayılan yap",
+    "isDefault": "Geçerli varsayılan",
+    "addEmoji": "Emoji ekle",
+    "emoji": "Emojiler"
   }
 }

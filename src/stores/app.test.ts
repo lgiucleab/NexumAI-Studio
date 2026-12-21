@@ -155,6 +155,7 @@ const {
   shownSideChat,
   activeLayout
 } = await import('./app')
+const { useCreating } = await import('./creating')
 
 /** Project `id`'s groups' tabs, in tree order. */
 const groupsOf = (id: string) => {
@@ -199,6 +200,7 @@ const session = (id: string, extra: Partial<Session> = {}): Session => ({
   nestParentId: null,
   keepAwake: false,
   activityClearedAt: null,
+  base: null,
   ...extra
 })
 const delta = (text: string): AgentEvent => ({ type: 'text_delta', text })
@@ -331,6 +333,29 @@ test('send_during_running_turn_appends_in_order', async () => {
     { type: 'user_message', text: 'two', attachments: [] },
     delta('b')
   ])
+})
+
+test('a worktree chat gets the name, branch and start chosen in its project', async () => {
+  const started = vi.spyOn(useCreating.getState(), 'start').mockReturnValue('c1')
+  const worktree = { projectId: 'p1', name: '🚀 Launch', branch: '', base: 'refs/heads/dev' }
+  const git = { branch: 'main', hasCommits: true } as GitStatus
+  useApp.setState((s) => ({
+    accounts: [account],
+    git: { 'p:p1': git, 'p:p2': git },
+    draft: { ...s.draft, accountId: 'a1', useWorktree: true, worktree }
+  }))
+  // Chosen for another project: this one gets its defaults.
+  await useApp.getState().send({ draftProjectId: 'p2' }, 'Fix it')
+  expect(started.mock.lastCall?.[0]).toMatchObject({ branch: 'nexum/fix-it', base: null })
+  useApp.setState((s) => ({ draft: { ...s.draft, worktree } }))
+  await useApp.getState().send({ draftProjectId: 'p1' }, 'Fix it')
+  expect(started.mock.lastCall?.[0]).toMatchObject({
+    title: '🚀 Launch',
+    branch: 'nexum/rocket-launch',
+    base: 'refs/heads/dev'
+  })
+  expect(useApp.getState().draft.worktree).toBeNull()
+  started.mockRestore()
 })
 
 test('failed_send_shows_error_and_keeps_draft', async () => {

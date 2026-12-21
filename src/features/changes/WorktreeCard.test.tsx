@@ -37,6 +37,7 @@ const session = (extra: Partial<Session>): Session => ({
   nestParentId: null,
   keepAwake: false,
   activityClearedAt: null,
+  base: null,
   ...extra
 })
 let deleted: string[] = []
