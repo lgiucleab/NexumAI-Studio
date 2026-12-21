@@ -10,6 +10,11 @@ import { z } from 'zod'
 import * as s from './bindings.zod'
 import { none, parsed, rawBytes } from './ipc'
 import type {
+  CleanupRules,
+  CleanupView,
+  KeptBranch,
+  Removal,
+  Worktree,
   HookSettings,
   Branch,
   HooksView,
@@ -77,6 +82,13 @@ import type {
 } from './bindings'
 
 export type {
+  CleanupRules,
+  CleanupView,
+  KeptBranch,
+  ProjectCleanup,
+  Removal,
+  Rule,
+  Worktree,
   Branch,
   HookKind,
   HookSettings,
@@ -377,9 +389,31 @@ export const sessionsList = (projectId: string) =>
  * the hash a "Run once" approved (anything else needs the project's trust).
  */
 export type ArchiveChoice = { runArchive: boolean; approvedOnce: string | null }
-/** Removes a session's worktree and branch, uncommitted work included, after the archive script. */
+/** What a deletion returns: the branches kept for their unmerged commits. */
+const kept = z.array(s.keptBranchSchema)
+/**
+ * Removes a session's worktree, uncommitted work included, after the archive script. Returns
+ * its branch when that was kept.
+ */
 export const sessionsDeleteWorktree = (id: string, archive: ArchiveChoice) =>
-  call<void>('sessions_delete_worktree', none, { id, ...archive })
+  call<KeptBranch[]>('sessions_delete_worktree', kept, { id, ...archive })
+/** The app's cleanup rules and what they removed. */
+export const cleanupGet = () => call<CleanupView>('cleanup_get', s.cleanupViewSchema)
+export const cleanupSave = (rules: CleanupRules) => call<void>('cleanup_save', none, { rules })
+/** A project's worktrees (null = every project's) and which of `rules` would remove each. */
+export const cleanupScan = (projectId: string | null, rules: CleanupRules) =>
+  call<Worktree[]>('cleanup_scan', z.array(s.worktreeSchema), { projectId, rules })
+/** The bytes a chat's worktree takes. */
+export const cleanupSize = (sessionId: string) =>
+  call<number>('cleanup_size', z.number(), { sessionId })
+/** Removes a chat's worktree and archives its chats; `changes`: its uncommitted work may go. */
+export const cleanupRemove = (sessionId: string, changes: boolean, archive: ArchiveChoice) =>
+  call<KeptBranch[]>('cleanup_remove', kept, { sessionId, changes, ...archive })
+/** Runs the cleanup rules now; returns what they removed. */
+export const cleanupRun = () => call<Removal[]>('cleanup_run', z.array(s.removalSchema))
+/** Deletes kept branches with their commits. */
+export const branchesDelete = (branches: KeptBranch[]) =>
+  call<void>('branches_delete', none, { branches })
 export const sessionsCreate = (session: NewSession) =>
   call<Session>('sessions_create', s.sessionSchema, { new: session })
 /** `sessionsCreate` with a new worktree, telling `onProgress` how far it is; `key` cancels it. */
@@ -494,7 +528,7 @@ export const sessionsUpdate = (id: string, patch: SessionPatch) =>
   call<void>('sessions_update', none, { id, patch })
 /** Deletes a chat and its messages (stops its CLI); optionally its own worktree, after the archive script. */
 export const sessionsDelete = (id: string, removeWorktree: boolean, archive: ArchiveChoice) =>
-  call<void>('sessions_delete', none, { id, removeWorktree, ...archive })
+  call<KeptBranch[]>('sessions_delete', kept, { id, removeWorktree, ...archive })
 
 /** A linked issue or pull request's title, from the user's gh or glab; null = unknown. */
 export const linkTitleOf = (projectId: string, url: string) =>

@@ -261,6 +261,18 @@ pub const MIGRATIONS: &[&str] = &[
     r#"
     ALTER TABLE sessions ADD COLUMN link TEXT;
     "#,
+    // 18: worktree cleanup (Phase 4 §6.1.7): the rules (one row of JSON) and what they removed.
+    // Local only, like the worktrees.
+    r#"
+    CREATE TABLE cleanup_rules (id INTEGER PRIMARY KEY CHECK (id = 1), rules TEXT NOT NULL);
+    CREATE TABLE cleanup_log (
+        id INTEGER PRIMARY KEY,
+        at INTEGER NOT NULL,
+        rule TEXT NOT NULL,
+        removed INTEGER NOT NULL,
+        bytes INTEGER NOT NULL
+    );
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

@@ -148,6 +148,9 @@
       "untrusted": "このスクリプトは実行前に承認が必要です。",
       "archive_failed": "アーカイブスクリプトが失敗したため、ワークツリーは残されました。",
       "bad_path": ".env や node_modules など、プロジェクト内のパスを指定してください。"
+    },
+    "cleanup": {
+      "changed": "この worktree には他にない新しい変更があるため、残しました。"
     }
   },
   "clients": {
@@ -218,7 +221,8 @@
       "updates": "アップデート",
       "about": "情報",
       "start": "はじめに",
-      "project": "プロジェクト"
+      "project": "プロジェクト",
+      "cleanup": "worktree の整理"
     },
     "editor": {
       "body": "「Open in…」で使うコードエディタです。このデバイスにのみ保存されます。",
@@ -2351,5 +2355,71 @@
     "scope": "削除する範囲",
     "under": "{{title}} の子",
     "detach": "子にしない"
+  },
+  "cleanup": {
+    "auto": "自動で削除",
+    "autoHint": "アプリを開いている間、1 時間ごとに確認します。チャットはアーカイブされ、会話は引き続き読めます。ベースにないコミットがあるブランチは残ります。",
+    "rule": {
+      "merged": "マージ済み",
+      "unchanged": "変更なし",
+      "inactive": "非アクティブ",
+      "mergedHint": "ブランチはすでにベースブランチに含まれています。",
+      "unchangedHint": "この日数を過ぎてもコミットや編集がない",
+      "inactiveHint": "この日数アクティビティがない"
+    },
+    "days": "日数: {{rule}}",
+    "match": "現在 {{n}} 件が該当",
+    "protection": "保護",
+    "always": "常に残すもの",
+    "alwaysHint": "ピン留めしたチャット、実行中のエージェントとターミナル、未コミットの変更、未プッシュのコミット",
+    "ignored": "無視されたファイルも残す",
+    "ignoredHint": ".env など git が無視するファイルがある worktree を残します",
+    "activity": "アクティビティ",
+    "noActivity": "まだ何も削除していません。",
+    "removed": "削除した worktree: {{n}}",
+    "freed": "{{size}} を解放",
+    "runNow": "今すぐ実行",
+    "nothing": "ルールに該当する worktree はありません。",
+    "open": "worktree を整理…",
+    "title": "worktree を整理",
+    "confirmTitle": "これらの worktree を今すぐ削除しますか？",
+    "confirmBody": "この変更でルールに該当します。今後該当するものは確認なしで削除されます。",
+    "confirm": "オンにして削除",
+    "filter": {
+      "all": "すべて",
+      "merged": "マージ済み",
+      "idle": "アイドル",
+      "clean": "変更なし",
+      "changed": "変更あり"
+    },
+    "tag": {
+      "changes": "未コミットの変更: {{n}}",
+      "unpushed": "未プッシュのコミット: {{n}}",
+      "inUse": "使用中"
+    },
+    "search": "worktree を検索",
+    "selectAll": "すべて選択",
+    "none": "worktree はありません。",
+    "selected": "{{n}} 件選択中",
+    "frees": "{{size}} を解放",
+    "remove": "worktree を削除（{{n}}）",
+    "loseTitle": "選択した worktree の一部には他にない変更があります。次の変更は失われます:",
+    "loseConfirm": "それでも削除",
+    "archives": "フォルダーはディスクから削除され、チャットはアーカイブされます。会話は引き続き読めます。",
+    "kept": {
+      "toReview": "確認するブランチ: {{n}}",
+      "review": "確認",
+      "title": "残したブランチ",
+      "body": "どこにもマージされていないコミットがある可能性があります。",
+      "commits": "{{base}} にないコミット: {{n}}",
+      "keep": "すべて残す",
+      "delete": "選択したものを削除"
+    },
+    "project": {
+      "hint": "このプロジェクトの worktree を削除するルール。",
+      "follow": "アプリのルール",
+      "off": "オフ",
+      "custom": "独自"
+    }
   }
 }

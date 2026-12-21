@@ -15,6 +15,7 @@ import {
   FolderIcon,
   InfoIcon,
   RefreshCwIcon,
+  GitBranchIcon,
   GlobeIcon,
   MessageSquareIcon,
   ShieldIcon,
@@ -42,6 +43,7 @@ import { AboutSection } from './sections/About'
 import { AccountsSection } from './sections/Accounts'
 import { AppearanceSection } from './sections/Appearance'
 import { ChatSection } from './sections/Chat'
+import { CleanupSection } from './sections/Cleanup'
 import { EditorSection } from './sections/Editor'
 import { NotificationsSection } from './sections/Notifications'
 import { useHasChromium } from '../../lib/browserEngine'
@@ -67,6 +69,7 @@ const SECTION: Record<SectionId, { icon: LucideIcon; body: ComponentType }> = {
   editor: { icon: CodeIcon, body: EditorSection },
   ssh: { icon: ServerIcon, body: SshSection },
   browser: { icon: GlobeIcon, body: BrowserSection },
+  cleanup: { icon: GitBranchIcon, body: CleanupSection },
   notifications: { icon: BellIcon, body: NotificationsSection },
   privacy: { icon: ShieldIcon, body: PrivacySection },
   sync: { icon: RefreshCwIcon, body: SyncSection },

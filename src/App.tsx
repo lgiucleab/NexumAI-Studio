@@ -25,6 +25,7 @@ import { trackReviewMilestone } from './features/onboarding/checklist'
 import { Pet } from './features/pet/Pet'
 import { DockBadge } from './features/activity/DockBadge'
 import { JumpPalette } from './features/jump/JumpPalette'
+import { CleanupDialogs } from './features/cleanup/CleanupDialogs'
 import { HookTrustDialog } from './features/hooks/HookTrustDialog'
 
 // Screens opened now and then load the first time they are shown, so a start
@@ -109,6 +110,7 @@ export default function App() {
       <DockBadge />
       <JumpPalette />
       <HookTrustDialog />
+      <CleanupDialogs />
     </TooltipProvider>
   )
 }

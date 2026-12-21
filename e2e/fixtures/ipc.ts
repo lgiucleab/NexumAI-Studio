@@ -3,7 +3,7 @@
  * plays the adapter for `sessions_send`. Unknown commands resolve to null, so
  * a screen that needs one shows its empty state instead of crashing.
  */
-import type { Session } from '../../src/lib/api'
+import type { KeptBranch, Removal, Session, Worktree } from '../../src/lib/api'
 import type { InvokeArgs } from '@tauri-apps/api/core'
 import { account, profile, project, reply, session, syncStatus } from './data'
 
@@ -26,6 +26,9 @@ declare global {
     __loginChanged?: boolean
     /** Extra projects the sidebar lists after the fixture one (set by a test before the app loads). */
     __moreProjects?: string[]
+    /** The worktrees cleanup finds, and what its rules removed (set by a test before loading). */
+    __worktrees?: Worktree[]
+    __cleanupLog?: Removal[]
     /** Chats listed after the fixture one (set by a test before the app loads). */
     __sessions?: Session[]
     /** The Privacy settings' state, as the backend reports it. */
@@ -137,7 +140,36 @@ let hookSettings: unknown = {
   alwaysTrust: false,
   approved: [],
   sharedPaths: ['node_modules'],
-  baseRef: null
+  baseRef: null,
+  cleanup: 'follow',
+  cleanupRules: {
+    merged: false,
+    unchanged: false,
+    unchangedDays: 1,
+    inactive: false,
+    inactiveDays: 30,
+    keepIgnored: false
+  }
+}
+
+/** The branch that stays when the fixture chat `old` loses its worktree. */
+const KEPT: KeptBranch = {
+  repo: '/tmp/demo-app',
+  name: 'nexum/old-spike',
+  commit: 'c1',
+  commits: 4,
+  base: 'main',
+  committedAt: 0
+}
+
+/** The app's cleanup rules, as saved. */
+let cleanupRules: unknown = {
+  merged: false,
+  unchanged: false,
+  unchangedDays: 1,
+  inactive: false,
+  inactiveDays: 30,
+  keepIgnored: false
 }
 
 const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
@@ -195,6 +227,22 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
       { name: '.env', isFolder: false }
     ]
   }),
+  cleanup_get: () => ({ rules: cleanupRules, log: window.__cleanupLog ?? [] }),
+  cleanup_save: ({ rules }) => {
+    cleanupRules = rules
+    return null
+  },
+  // Only the rules asked about count, as in the backend.
+  cleanup_scan: ({ rules }) =>
+    (window.__worktrees ?? []).map((w) => ({
+      ...w,
+      rules: w.rules.filter((r) => (rules as Record<string, unknown>)[r])
+    })),
+  cleanup_size: ({ sessionId }) => (sessionId === 'old' ? 1_440_000_000 : 212_000_000),
+  cleanup_remove: ({ sessionId }) => (sessionId === 'old' ? [KEPT] : []),
+  cleanup_run: () => [],
+  sessions_delete: ({ id }) => (id === 'old' ? [KEPT] : []),
+  sessions_delete_worktree: () => [],
   hooks_save: ({ settings }) => {
     hookSettings = settings
     return null

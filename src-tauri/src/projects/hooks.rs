@@ -84,6 +84,9 @@ pub struct HookSettings {
     pub shared_paths: Vec<String>,
     /// What new worktrees start from: a branch's full ref; `None` = the branch checked out.
     pub base_ref: Option<String>,
+    /// Worktree cleanup: the app's rules, none, or the project's own (`cleanup_rules`).
+    pub cleanup: crate::cleanup::ProjectCleanup,
+    pub cleanup_rules: crate::cleanup::CleanupRules,
 }
 
 /// A hook ready to run: the whole script, and the repo-file part that needs approval.
@@ -666,6 +669,11 @@ mod tests {
             approved: vec!["h".into()],
             shared_paths: vec![".env".into()],
             base_ref: None,
+            cleanup: crate::cleanup::ProjectCleanup::Custom,
+            cleanup_rules: crate::cleanup::CleanupRules {
+                merged: true,
+                ..Default::default()
+            },
         };
         save_settings(&db, p.id, &s).unwrap();
         assert_eq!(settings(&db, p.id).unwrap(), s);

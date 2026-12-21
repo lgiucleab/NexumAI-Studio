@@ -102,7 +102,7 @@ pub async fn start(repo: &Path, base: &str, stop: &StopSignal) -> Result<String,
 }
 
 /// A base as people say it: a ref without its `refs/…/`.
-fn branch_name(base: &str) -> &str {
+pub(super) fn branch_name(base: &str) -> &str {
     base.strip_prefix(LOCAL)
         .or_else(|| base.strip_prefix(REMOTE))
         .unwrap_or(base)

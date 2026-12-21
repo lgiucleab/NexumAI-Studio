@@ -39,6 +39,8 @@ struct PtyHandle {
     // Shared with the waiter thread. A cloned killer handle is not used
     // because killing through it fails on Windows ("The handle is invalid").
     child: SharedChild,
+    /// The folder it was started in.
+    cwd: std::path::PathBuf,
 }
 
 /// The child process, shared between the waiter thread and `kill`.
@@ -98,6 +100,7 @@ impl PtyService {
                 master: pair.master,
                 writer,
                 child: child.clone(),
+                cwd: cwd.into(),
             },
         );
 
@@ -142,6 +145,12 @@ impl PtyService {
             sink(PtyEvent::Exit(code));
         });
         Ok(id)
+    }
+
+    /// Whether a program is open that was started in `dir` or below it.
+    pub fn any_in(&self, dir: &Path) -> bool {
+        let ptys = self.ptys.lock().unwrap();
+        ptys.values().any(|p| p.cwd.starts_with(dir))
     }
 
     /// Runs `f` on the PTY `id`, or fails if it does not exist (any more).

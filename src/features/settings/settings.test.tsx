@@ -19,6 +19,14 @@ let telemetry = {
   installId: 'id-1'
 }
 let tracked: unknown[] = []
+const cleanupRules = {
+  merged: false,
+  unchanged: false,
+  unchangedDays: 1,
+  inactive: false,
+  inactiveDays: 30,
+  keepIgnored: false
+}
 let engines: string[] = ['system']
 vi.mock('../../lib/api', async (orig) => ({
   ...(await orig<object>()),
@@ -34,6 +42,8 @@ vi.mock('../../lib/api', async (orig) => ({
   telemetrySet: async (enabled: boolean) => (telemetry = { ...telemetry, enabled }),
   telemetryResetId: async () => (telemetry = { ...telemetry, installId: 'id-2' }),
   telemetryTrack: async (event: unknown) => void tracked.push(event),
+  cleanupGet: async () => ({ rules: cleanupRules, log: [] }),
+  cleanupScan: async () => [],
   sharedConfigStatus: async () => ({ items: [], targets: [], hooks: [] }),
   syncMergeCandidates: async () => [{ kind: 'project', local: 'l', remote: 'r', name: 'nexum' }]
 }))

@@ -19,7 +19,16 @@ const settings: HookSettings = {
   alwaysTrust: false,
   approved: [],
   sharedPaths: ['node_modules'],
-  baseRef: null
+  baseRef: null,
+  cleanup: 'follow',
+  cleanupRules: {
+    merged: false,
+    unchanged: false,
+    unchangedDays: 1,
+    inactive: false,
+    inactiveDays: 30,
+    keepIgnored: false
+  }
 }
 const view: HooksView = {
   settings,

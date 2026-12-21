@@ -985,6 +985,31 @@ async fn a_failing_archive_script_keeps_the_worktree() {
 }
 
 #[tokio::test]
+async fn delete_worktree_keeps_a_branch_with_unmerged_commits() {
+    let e = env(&["multi_turn.jsonl"]);
+    let s = e
+        .svc
+        .create(e.worktree_request(false), e._dir.path())
+        .await
+        .unwrap();
+    let wt = s.worktree_path.clone().unwrap();
+    std::fs::write(wt.join("b.txt"), "b").unwrap();
+    git(&wt, &["add", "-A"]);
+    git(&wt, &["commit", "-q", "-m", "work"]);
+    let kept = e.svc.delete(s.id, true, None).await.unwrap();
+    assert!(!wt.exists());
+    assert_eq!(kept.len(), 1);
+    assert_eq!(
+        (
+            kept[0].name.as_str(),
+            kept[0].commits,
+            kept[0].base.as_str()
+        ),
+        ("nexum/fix-the-thing", 1, "main")
+    );
+}
+
+#[tokio::test]
 async fn delete_worktree_clears_session_fields() {
     let e = env(&["multi_turn.jsonl"]);
     let s = e

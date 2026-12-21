@@ -4,6 +4,7 @@
 //! hanging.
 
 pub mod branches;
+pub mod leftover;
 pub mod links;
 pub mod merge;
 pub mod pr;

@@ -100,6 +100,22 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
       keywords: ['chromium', 'webview']
     }
   ],
+  cleanup: [
+    {
+      id: 'cleanup-merged',
+      title: 'cleanup.rule.merged',
+      description: 'cleanup.rule.mergedHint',
+      keywords: ['delete', 'disk space', 'auto']
+    },
+    { id: 'cleanup-unchanged', title: 'cleanup.rule.unchanged' },
+    { id: 'cleanup-inactive', title: 'cleanup.rule.inactive', keywords: ['idle', 'old'] },
+    {
+      id: 'cleanup-ignored',
+      title: 'cleanup.ignored',
+      description: 'cleanup.ignoredHint',
+      keywords: ['gitignore', 'env']
+    }
+  ],
   notifications: [
     { id: 'reply', title: 'notify.reply', description: 'notify.replyHint' },
     { id: 'permission', title: 'notify.permission', description: 'notify.permissionHint' },

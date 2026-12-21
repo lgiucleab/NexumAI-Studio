@@ -10,6 +10,7 @@ pub mod attachments;
 #[cfg(test)]
 mod bindings;
 pub mod browser;
+pub mod cleanup;
 pub mod commands;
 pub mod drops;
 pub mod editors;
@@ -94,6 +95,7 @@ pub fn run() {
             teams::commands::start_watcher(app.handle());
             usage::probe::start(app.handle());
             keep_awake::start(app.handle());
+            cleanup::commands::start(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -102,6 +104,13 @@ pub fn run() {
             keep_awake::keep_awake_set,
             ports::scan::ports_scan,
             app_menu::app_menu_set,
+            cleanup::commands::cleanup_get,
+            cleanup::commands::cleanup_save,
+            cleanup::commands::cleanup_scan,
+            cleanup::commands::cleanup_size,
+            cleanup::commands::cleanup_remove,
+            cleanup::commands::cleanup_run,
+            cleanup::commands::branches_delete,
             hooks_commands::hooks_get,
             hooks_commands::hooks_save,
             hooks_commands::hooks_approve,

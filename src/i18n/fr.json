@@ -148,6 +148,9 @@
       "untrusted": "Ce script doit être approuvé avant de s'exécuter.",
       "archive_failed": "Le script d'archivage a échoué, le worktree a donc été conservé.",
       "bad_path": "Utilisez un chemin dans le projet, comme .env ou node_modules."
+    },
+    "cleanup": {
+      "changed": "Ce worktree contient de nouvelles modifications qui n’existent nulle part ailleurs : il a été conservé."
     }
   },
   "clients": {
@@ -218,7 +221,8 @@
       "updates": "Mises à jour",
       "about": "À propos",
       "start": "Bien démarrer",
-      "project": "Projet"
+      "project": "Projet",
+      "cleanup": "Nettoyage des worktrees"
     },
     "editor": {
       "body": "L'éditeur de code utilisé par « Ouvrir dans… ». Enregistré sur cet appareil uniquement.",
@@ -2362,5 +2366,71 @@
     "scope": "Éléments à supprimer",
     "under": "Enfant de {{title}}",
     "detach": "Ne pas l’imbriquer"
+  },
+  "cleanup": {
+    "auto": "Supprimer automatiquement",
+    "autoHint": "Vérifié toutes les heures quand l’app est ouverte. Le chat est archivé : la conversation reste lisible. Une branche dont des commits manquent à la base est conservée.",
+    "rule": {
+      "merged": "Fusionnés",
+      "unchanged": "Inchangés",
+      "inactive": "Inactifs",
+      "mergedHint": "La branche est déjà dans la branche de base.",
+      "unchangedHint": "Aucun commit ni modification après ce nombre de jours",
+      "inactiveHint": "Aucune activité depuis ce nombre de jours"
+    },
+    "days": "Jours : {{rule}}",
+    "match": "{{n}} correspondent",
+    "protection": "Protection",
+    "always": "Toujours conservés",
+    "alwaysHint": "Chats épinglés, agents et terminaux en cours, modifications non validées, commits non poussés",
+    "ignored": "Conserver aussi les fichiers ignorés",
+    "ignoredHint": "Conserve un worktree contenant des fichiers ignorés par git, comme .env",
+    "activity": "Activité",
+    "noActivity": "Rien n’a encore été supprimé.",
+    "removed": "Worktrees supprimés : {{n}}",
+    "freed": "{{size}} libérés",
+    "runNow": "Lancer maintenant",
+    "nothing": "Aucun worktree ne correspond aux règles.",
+    "open": "Nettoyer les worktrees…",
+    "title": "Nettoyer les worktrees",
+    "confirmTitle": "Supprimer ces worktrees maintenant ?",
+    "confirmBody": "Avec ce changement, les règles les incluent. Les suivants seront supprimés sans demander.",
+    "confirm": "Activer et supprimer",
+    "filter": {
+      "all": "Tous",
+      "merged": "Fusionnés",
+      "idle": "Inactifs",
+      "clean": "Sans modification",
+      "changed": "Avec modifications"
+    },
+    "tag": {
+      "changes": "Modifications non validées : {{n}}",
+      "unpushed": "Commits non poussés : {{n}}",
+      "inUse": "En cours d’utilisation"
+    },
+    "search": "Rechercher des worktrees",
+    "selectAll": "Tout sélectionner",
+    "none": "Aucun worktree ici.",
+    "selected": "{{n}} sélectionnés",
+    "frees": "libère {{size}}",
+    "remove": "Supprimer les worktrees ({{n}})",
+    "loseTitle": "Certains worktrees sélectionnés ont des modifications qui n’existent nulle part ailleurs. Elles seront perdues :",
+    "loseConfirm": "Supprimer quand même",
+    "archives": "Le dossier est supprimé du disque et le chat archivé : la conversation reste lisible.",
+    "kept": {
+      "toReview": "Branches à vérifier : {{n}}",
+      "review": "Vérifier",
+      "title": "Branches conservées",
+      "body": "Elles peuvent contenir des commits qui ne sont fusionnés nulle part.",
+      "commits": "Commits absents de {{base}} : {{n}}",
+      "keep": "Tout conserver",
+      "delete": "Supprimer la sélection"
+    },
+    "project": {
+      "hint": "Les règles qui suppriment les worktrees de ce projet.",
+      "follow": "Règles de l’app",
+      "off": "Désactivé",
+      "custom": "Propres au projet"
+    }
   }
 }

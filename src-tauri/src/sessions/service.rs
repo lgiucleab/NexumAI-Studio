@@ -7,6 +7,7 @@ use crate::adapters::{
     AdapterError, AgentAdapter, AgentSession, ClientKind, SpawnOptions, Spawned,
 };
 use crate::events::{AgentEvent, PermissionDecision};
+use crate::git::leftover::{self, KeptBranch};
 use crate::git::{self, worktree};
 use crate::process::StopSignal;
 use crate::storage::{Db, StorageError};
@@ -630,18 +631,30 @@ impl SessionService {
         Ok((session, text))
     }
 
-    /// Removes a session's worktree and branch, uncommitted work included.
+    /// Whether a chat's CLI is up (idle or replying) or its CLI view is open.
+    pub fn is_up(&self, session_id: Uuid) -> bool {
+        // A held lock is a CLI starting, answering or stopping.
+        self.in_cli.lock().unwrap().contains_key(&session_id)
+            || self
+                .live(session_id)
+                .process
+                .try_lock()
+                .map_or(true, |p| p.is_some())
+    }
+
+    /// Removes a session's worktree, uncommitted work included, and its branch unless it has
+    /// commits its base lacks: that one is kept and returned.
     /// Refused while its CLI runs or its CLI view is open. `archive`, the project's
     /// archive script, runs first in the worktree; if it fails the worktree is kept.
     pub async fn delete_worktree(
         &self,
         session_id: Uuid,
         archive: Option<&str>,
-    ) -> Result<(), ServiceError> {
+    ) -> Result<Vec<KeptBranch>, ServiceError> {
         let session =
             sessions::get(&self.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
         let (Some(path), Some(branch)) = (&session.worktree_path, &session.branch) else {
-            return Ok(());
+            return Ok(Vec::new());
         };
         // A handed-off chat shares its worktree: every chat in it must be idle.
         let sharers: Vec<Uuid> = sessions::list(&self.db, session.project_id)?
@@ -673,7 +686,9 @@ impl SessionService {
                 .await
                 .map_err(ServiceError::ArchiveFailed)?;
         }
-        worktree::remove(&repo, &root, branch).await?;
+        let default = crate::projects::hooks::settings(&self.db, session.project_id)?.base_ref;
+        let base = session.base.as_deref();
+        let kept = leftover::remove(&repo, &root, branch, base, default.as_deref()).await?;
         for id in &sharers {
             sessions::clear_worktree(&self.db, *id)?;
             // A team lives as long as its worktree; its sessions stay as plain ones.
@@ -681,7 +696,7 @@ impl SessionService {
                 crate::teams::delete(&self.db, team.id)?;
             }
         }
-        Ok(())
+        Ok(kept.into_iter().collect())
     }
 
     /// Sends `text` to a session, starting (or resuming) its CLI if needed.
@@ -1055,24 +1070,25 @@ impl SessionService {
         session_id: Uuid,
         remove_worktree: bool,
         archive: Option<&str>,
-    ) -> Result<(), ServiceError> {
+    ) -> Result<Vec<KeptBranch>, ServiceError> {
         let session =
             sessions::get(&self.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
         if self.in_cli.lock().unwrap().contains_key(&session_id) {
             return Err(ServiceError::InCliView(session_id));
         }
         stop_live(&self.db, session_id, &self.live(session_id)).await?;
+        let mut kept = Vec::new();
         if remove_worktree && let Some(path) = &session.worktree_path {
             let shared = sessions::list(&self.db, session.project_id)?
                 .iter()
                 .any(|s| s.id != session_id && s.worktree_path.as_ref() == Some(path));
             if !shared {
-                self.delete_worktree(session_id, archive).await?;
+                kept = self.delete_worktree(session_id, archive).await?;
             }
         }
         sessions::delete(&self.db, session_id)?;
         self.live.lock().unwrap().remove(&session_id);
-        Ok(())
+        Ok(kept)
     }
 
     /// Ends a session's CLI process; the next message resumes it.

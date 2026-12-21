@@ -148,6 +148,9 @@
       "untrusted": "Bu betik çalışmadan önce onayınızı gerektiriyor.",
       "archive_failed": "Arşiv betiği başarısız oldu, bu yüzden worktree korundu.",
       "bad_path": "Proje içinde bir yol kullanın, örneğin .env veya node_modules."
+    },
+    "cleanup": {
+      "changed": "Bu worktree'de başka hiçbir yerde olmayan yeni değişiklikler var, bu yüzden korundu."
     }
   },
   "clients": {
@@ -218,7 +221,8 @@
       "updates": "Güncellemeler",
       "about": "Hakkında",
       "start": "Başlarken",
-      "project": "Proje"
+      "project": "Proje",
+      "cleanup": "Worktree temizliği"
     },
     "editor": {
       "body": "\"Şununla aç…\" seçeneğinin kullandığı kod düzenleyici. Yalnızca bu cihazda saklanır.",
@@ -2362,5 +2366,71 @@
     "scope": "Silinecekler",
     "under": "{{title}} altında",
     "detach": "İç içe yerleştirme"
+  },
+  "cleanup": {
+    "auto": "Otomatik kaldır",
+    "autoHint": "Uygulama açıkken her saat denetlenir. Sohbet arşivlenir, konuşma okunabilir kalır. Tabanda olmayan commit'leri olan dal korunur.",
+    "rule": {
+      "merged": "Birleştirilmiş",
+      "unchanged": "Değişmemiş",
+      "inactive": "Etkin olmayan",
+      "mergedHint": "Dal zaten temel dalda.",
+      "unchangedHint": "Bu kadar gün sonra commit veya düzenleme yok",
+      "inactiveHint": "Bu kadar gündür etkinlik yok"
+    },
+    "days": "Gün: {{rule}}",
+    "match": "Şu an eşleşen: {{n}}",
+    "protection": "Koruma",
+    "always": "Her zaman korunur",
+    "alwaysHint": "Sabitlenmiş sohbetler, çalışan aracılar ve terminaller, commit edilmemiş değişiklikler, gönderilmemiş commit'ler",
+    "ignored": "Yok sayılan dosyaları da koru",
+    "ignoredHint": "Git'in yok saydığı dosyaları (.env gibi) olan worktree'yi koru",
+    "activity": "Etkinlik",
+    "noActivity": "Henüz bir şey kaldırılmadı.",
+    "removed": "Kaldırılan worktree: {{n}}",
+    "freed": "{{size}} boşaltıldı",
+    "runNow": "Şimdi çalıştır",
+    "nothing": "Kurallara uyan worktree yok.",
+    "open": "Worktree'leri temizle…",
+    "title": "Worktree'leri temizle",
+    "confirmTitle": "Bu worktree'ler şimdi kaldırılsın mı?",
+    "confirmBody": "Bu değişiklikle kurallar bunlarla eşleşiyor. Sonraki eşleşmeler sorulmadan kaldırılır.",
+    "confirm": "Aç ve kaldır",
+    "filter": {
+      "all": "Tümü",
+      "merged": "Birleştirilmiş",
+      "idle": "Boşta",
+      "clean": "Değişiklik yok",
+      "changed": "Değişiklik var"
+    },
+    "tag": {
+      "changes": "Commit edilmemiş: {{n}}",
+      "unpushed": "Gönderilmemiş commit: {{n}}",
+      "inUse": "Kullanımda"
+    },
+    "search": "Worktree ara",
+    "selectAll": "Tümünü seç",
+    "none": "Burada worktree yok.",
+    "selected": "{{n}} seçili",
+    "frees": "{{size}} boşaltır",
+    "remove": "Worktree'leri kaldır ({{n}})",
+    "loseTitle": "Seçilen bazı worktree'lerde başka hiçbir yerde olmayan değişiklikler var. Kaybolacaklar:",
+    "loseConfirm": "Yine de kaldır",
+    "archives": "Klasör diskten kaldırılır ve sohbet arşivlenir: konuşma okunabilir kalır.",
+    "kept": {
+      "toReview": "İncelenecek dal: {{n}}",
+      "review": "İncele",
+      "title": "Korunan dallar",
+      "body": "Hiçbir yerde birleştirilmemiş commit'leri olabilir.",
+      "commits": "{{base}} içinde olmayan commit: {{n}}",
+      "keep": "Tümünü koru",
+      "delete": "Seçilenleri sil"
+    },
+    "project": {
+      "hint": "Bu projenin worktree'lerini hangi kuralların kaldıracağı.",
+      "follow": "Uygulama kuralları",
+      "off": "Kapalı",
+      "custom": "Kendine özel"
+    }
   }
 }

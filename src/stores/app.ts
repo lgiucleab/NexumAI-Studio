@@ -18,6 +18,7 @@ import { create } from 'zustand'
 import * as api from '../lib/api'
 import i18n from '../i18n'
 import type {
+  KeptBranch,
   Account,
   AccountStatus,
   AgentEvent,
@@ -51,6 +52,7 @@ import type { Address } from '../features/browser/urls'
 import { limitsReached, send as notify } from '../features/notifications/notify'
 import { useSettings } from './settings'
 import { useCreating } from './creating'
+import { announceRemoved } from './cleanup'
 import { useHooks } from './hooks'
 import type { RailPageId } from '../features/rail/pages'
 import {
@@ -357,6 +359,11 @@ export type Actions = {
   /** A commit message from the session's CLI; null when it failed. */
   writeMessage(sessionId: string): Promise<string | null>
   deleteWorktree(sessionId: string): Promise<void>
+  /**
+   * Cleanup: removes a chat's worktree and archives its chats; `changes`: uncommitted work may
+   * go. The branches kept, or null when it failed.
+   */
+  cleanWorktree(sessionId: string, changes: boolean): Promise<KeptBranch[] | null>
   toggleRightPanel(): void
   /** Opens a menu item: in the active tab when it is a menu, else in a new tab. */
   openPanelItem(kind: ItemKind): void
@@ -398,7 +405,7 @@ export type Actions = {
   /** A chat-menu change (rename, pin, unread, archive, section, nest, keep awake). */
   updateSession(sessionId: string, patch: SessionPatch): Promise<void>
   /** Deletes a chat and its messages; `removeWorktree` also removes its own worktree. */
-  deleteSession(sessionId: string, removeWorktree: boolean): Promise<void>
+  deleteSession(sessionId: string, removeWorktree: boolean): Promise<KeptBranch[]>
   /** Deletes several chats, one after the other. */
   deleteSessions(ids: string[], removeWorktrees: boolean): Promise<void>
   /** Ends the chats' agents; each chat's next message resumes it. */
@@ -703,18 +710,18 @@ export const useApp = create<State & Actions>()((set, get) => {
   }
 
   /** Runs a worktree deletion; while the archive script runs, a toast says so. */
-  async function archived(
+  async function archived<T>(
     projectId: string | undefined,
     archive: api.ArchiveChoice,
-    run: () => Promise<void>
-  ) {
+    run: () => Promise<T>
+  ): Promise<T> {
     if (!archive.runArchive) {
       return run()
     }
     const project = get().projects.find((p) => p.id === projectId)?.name ?? ''
     const id = toast.loading(i18n.t('hooks.archiveRunning', { project }))
     try {
-      await run()
+      return await run()
     } finally {
       toast.dismiss(id)
     }
@@ -1257,6 +1264,10 @@ export const useApp = create<State & Actions>()((set, get) => {
       if (!leftOutListening) {
         leftOutListening = true
         void listenTo('worktree://left-out', z.array(z.string()), toastLeftOut)
+        // The cleanup rules archived chats.
+        void listen('cleanup://ran', () =>
+          get().projects.forEach((p) => void refreshSessions(p.id))
+        )
       }
       // Turns the phone starts stream here, so an open chat shows them live.
       if (!remoteListening) {
@@ -2014,10 +2025,9 @@ export const useApp = create<State & Actions>()((set, get) => {
       )
       const done = await attempt(async () => {
         const archive = await useHooks.getState().archiveChoice(sessionId, session?.projectId ?? '')
-        await archived(session?.projectId, archive, () =>
+        return archived(session?.projectId, archive, () =>
           api.sessionsDeleteWorktree(sessionId, archive)
         )
-        return true
       })
       if (!done || !session) {
         return
@@ -2025,6 +2035,19 @@ export const useApp = create<State & Actions>()((set, get) => {
       // A team ends with its worktree.
       await Promise.all([refreshSessions(session.projectId), get().refreshTeams()])
       await Promise.all(sharers.map((x) => get().refreshGit({ sessionId: x.id })))
+      announceRemoved(1, done)
+    },
+
+    async cleanWorktree(sessionId, changes) {
+      const projectId = findSession(get(), sessionId)?.projectId
+      const kept = await attempt(async () => {
+        const archive = await useHooks.getState().archiveChoice(sessionId, projectId ?? '')
+        return archived(projectId, archive, () => api.cleanupRemove(sessionId, changes, archive))
+      })
+      if (kept && projectId) {
+        await Promise.all([refreshSessions(projectId), get().refreshTeams()])
+      }
+      return kept ?? null
     },
 
     toggleRightPanel() {
@@ -2146,31 +2169,40 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     async deleteSession(sessionId, removeWorktree) {
       const session = findSession(get(), sessionId)
-      const ok = await attempt(async () => {
+      const kept = await attempt(async () => {
         const archive =
           removeWorktree && session?.worktreePath
             ? await useHooks.getState().archiveChoice(sessionId, session.projectId)
             : { runArchive: false, approvedOnce: null }
-        await archived(session?.projectId, archive, () =>
+        return archived(session?.projectId, archive, () =>
           api.sessionsDelete(sessionId, removeWorktree, archive)
         )
-        return true
       })
       if (!session) {
-        return
+        return []
       }
       // A tab that showed the chat closes rather than pointing at nothing.
-      if (ok) {
+      if (kept) {
         setLayout(session.projectId, (l) =>
           mapTabs(l, (c) => (c.kind === 'session' && c.id === sessionId ? null : c))
         )
       }
       await refreshSessions(session.projectId)
+      return kept ?? []
     },
 
     async deleteSessions(ids, removeWorktrees) {
+      const folders = () =>
+        new Set(Object.values(get().sessions).flatMap((l) => l.map((s) => s.worktreePath ?? '')))
+      const before = folders()
+      const kept: KeptBranch[] = []
       for (const id of ids) {
-        await get().deleteSession(id, removeWorktrees)
+        kept.push(...(await get().deleteSession(id, removeWorktrees)))
+      }
+      if (removeWorktrees) {
+        // A worktree that another chat still uses is not gone.
+        const after = folders()
+        announceRemoved([...before].filter((f) => f && !after.has(f)).length, kept)
       }
     },
 

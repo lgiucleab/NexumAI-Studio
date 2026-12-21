@@ -13,7 +13,7 @@ use crate::adapters::pty::{PtyEvent, PtyService, command_args};
 use crate::adapters::{AdapterError, AgentAdapter, ClientKind};
 use crate::events::{AgentEvent, PermissionDecision};
 use crate::files;
-use crate::git;
+use crate::git::{self, leftover::KeptBranch};
 use crate::layouts::{self, Layout};
 use crate::projects::commands::{self as saved, SavedCommand};
 use crate::projects::{self, Project};
@@ -140,6 +140,7 @@ pub const ERROR_CODES: &[&str] = &[
     "session.not_found",
     "session.busy",
     "hooks.untrusted",
+    "cleanup.changed",
     "hooks.archive_failed",
     "hooks.bad_path",
     "cli.missing",
@@ -806,7 +807,7 @@ pub fn notify(app: tauri::AppHandle, title: String, body: String) {
 }
 
 /// Pushes a local change soon, so other devices see it without waiting for a poll.
-fn local_change(ready: &Ready) {
+pub(crate) fn local_change(ready: &Ready) {
     if let Some(p) = &ready.sync {
         p.signal(crate::sync::engine::Signal::LocalChange);
     }
@@ -910,7 +911,7 @@ pub async fn sessions_delete_worktree(
     id: Uuid,
     run_archive: bool,
     approved_once: Option<String>,
-) -> Result<(), ApiError> {
+) -> Result<Vec<KeptBranch>, ApiError> {
     let archive =
         crate::hooks_commands::archive_script(&state, id, run_archive, approved_once.as_deref())
             .await?;
@@ -1004,7 +1005,7 @@ pub async fn sessions_delete(
     remove_worktree: bool,
     run_archive: bool,
     approved_once: Option<String>,
-) -> Result<(), ApiError> {
+) -> Result<Vec<KeptBranch>, ApiError> {
     let archive = if remove_worktree {
         crate::hooks_commands::archive_script(&state, id, run_archive, approved_once.as_deref())
             .await?
@@ -1012,12 +1013,12 @@ pub async fn sessions_delete(
         None
     };
     let ready = state.ready()?;
-    ready
+    let kept = ready
         .sessions
         .delete(id, remove_worktree, archive.as_deref())
         .await?;
     local_change(ready);
-    Ok(())
+    Ok(kept)
 }
 
 /// "Fork": a new chat that starts with this chat's conversation.

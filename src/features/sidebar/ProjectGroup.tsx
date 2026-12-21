@@ -5,7 +5,7 @@
  */
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FolderPlusIcon, Trash2Icon } from 'lucide-react'
+import { BrushCleaningIcon, FolderPlusIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '../../components/ui/button'
 import {
   ContextMenu,
@@ -21,6 +21,7 @@ import { ChevronIcon, PlusIcon } from '../../components/icons'
 import type { Project } from '../../lib/api'
 import { cn } from '../../lib/cn'
 import { useApp } from '../../stores/app'
+import { useCleanup } from '../../stores/cleanup'
 import { useProjectDrag } from './ProjectDrag'
 
 /** Props: the project, whether its draft is selected, and its rows as children. */
@@ -68,6 +69,12 @@ export function ProjectGroup({ project, drafting, onNewSession, children }: Prop
             <FolderPlusIcon aria-hidden />
             {t('projectMenu.newSection')}
           </ContextMenuItem>
+          {project.path && (
+            <ContextMenuItem onSelect={() => useCleanup.getState().open(project.id)}>
+              <BrushCleaningIcon aria-hidden />
+              {t('cleanup.open')}
+            </ContextMenuItem>
+          )}
           <ContextMenuSeparator />
           <ContextMenuItem
             disabled={running}

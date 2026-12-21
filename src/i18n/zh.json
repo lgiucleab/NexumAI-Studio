@@ -148,6 +148,9 @@
       "untrusted": "该脚本需要你批准后才能运行。",
       "archive_failed": "归档脚本失败，因此保留了工作树。",
       "bad_path": "请使用项目内的路径，例如 .env 或 node_modules。"
+    },
+    "cleanup": {
+      "changed": "此工作树有别处没有的新更改，因此已保留。"
     }
   },
   "clients": {
@@ -218,7 +221,8 @@
       "updates": "更新",
       "about": "关于",
       "start": "入门",
-      "project": "项目"
+      "project": "项目",
+      "cleanup": "工作树清理"
     },
     "editor": {
       "body": "“打开方式…”使用的代码编辑器。仅保存在此设备上。",
@@ -2351,5 +2355,71 @@
     "scope": "删除范围",
     "under": "{{title}} 的子聊天",
     "detach": "不作为子聊天"
+  },
+  "cleanup": {
+    "auto": "自动移除",
+    "autoHint": "应用打开时每小时检查一次。聊天会被归档，对话仍可阅读。含有基础分支所没有的提交的分支会保留。",
+    "rule": {
+      "merged": "已合并",
+      "unchanged": "无更改",
+      "inactive": "不活跃",
+      "mergedHint": "分支已在基础分支中。",
+      "unchangedHint": "超过此天数仍无提交或编辑",
+      "inactiveHint": "超过此天数没有活动"
+    },
+    "days": "天数：{{rule}}",
+    "match": "当前匹配 {{n}} 个",
+    "protection": "保护",
+    "always": "始终保留",
+    "alwaysHint": "置顶聊天、运行中的代理和终端、未提交的更改、未推送的提交",
+    "ignored": "同时保留被忽略的文件",
+    "ignoredHint": "保留含有 git 忽略文件（如 .env）的工作树",
+    "activity": "活动",
+    "noActivity": "尚未移除任何内容。",
+    "removed": "已移除工作树：{{n}}",
+    "freed": "已释放 {{size}}",
+    "runNow": "立即运行",
+    "nothing": "没有工作树符合规则。",
+    "open": "清理工作树…",
+    "title": "清理工作树",
+    "confirmTitle": "现在移除这些工作树？",
+    "confirmBody": "此更改后它们符合规则。以后符合的将直接移除，不再询问。",
+    "confirm": "开启并移除",
+    "filter": {
+      "all": "全部",
+      "merged": "已合并",
+      "idle": "闲置",
+      "clean": "无更改",
+      "changed": "有更改"
+    },
+    "tag": {
+      "changes": "未提交的更改：{{n}}",
+      "unpushed": "未推送的提交：{{n}}",
+      "inUse": "使用中"
+    },
+    "search": "搜索工作树",
+    "selectAll": "全选",
+    "none": "这里没有工作树。",
+    "selected": "已选 {{n}} 个",
+    "frees": "可释放 {{size}}",
+    "remove": "移除工作树（{{n}}）",
+    "loseTitle": "部分所选工作树有别处没有的更改，这些更改将丢失：",
+    "loseConfirm": "仍然移除",
+    "archives": "文件夹将从磁盘移除，聊天会被归档：对话仍可阅读。",
+    "kept": {
+      "toReview": "待检查的分支：{{n}}",
+      "review": "检查",
+      "title": "已保留的分支",
+      "body": "它们可能含有尚未合并到任何地方的提交。",
+      "commits": "不在 {{base}} 中的提交：{{n}}",
+      "keep": "全部保留",
+      "delete": "删除所选"
+    },
+    "project": {
+      "hint": "哪些规则会移除此项目的工作树。",
+      "follow": "应用规则",
+      "off": "关闭",
+      "custom": "自有规则"
+    }
   }
 }

@@ -100,6 +100,15 @@ export const lineCountSchema = z.object({
 
 export const checksSchema = z.union([z.literal("none"), z.literal("pending"), z.literal("passing"), z.literal("failing")]);
 
+export const cleanupRulesSchema = z.object({
+    merged: z.boolean(),
+    unchanged: z.boolean(),
+    unchangedDays: z.number(),
+    inactive: z.boolean(),
+    inactiveDays: z.number(),
+    keepIgnored: z.boolean()
+});
+
 export const installMethodSchema = z.union([z.object({
         kind: z.literal("script"),
         command: z.string()
@@ -214,6 +223,8 @@ export const hookPlanSchema = z.object({
 
 export const setupPolicySchema = z.union([z.literal("ask"), z.literal("run"), z.literal("skip")]);
 
+export const projectCleanupSchema = z.union([z.literal("follow"), z.literal("off"), z.literal("custom")]);
+
 export const hookWarningSchema = z.object({
     event: z.string(),
     command: z.string()
@@ -228,7 +239,9 @@ export const hookSettingsSchema = z.object({
     alwaysTrust: z.boolean(),
     approved: z.array(z.string()),
     sharedPaths: z.array(z.string()),
-    baseRef: z.string().nullable()
+    baseRef: z.string().nullable(),
+    cleanup: projectCleanupSchema,
+    cleanupRules: cleanupRulesSchema
 });
 
 export const repoHooksSchema = z.object({
@@ -247,6 +260,15 @@ export const installFlowSchema = z.union([z.literal("direct"), z.literal("termin
 export const itemStateSchema = z.union([z.literal("same"), z.literal("differs"), z.literal("missing")]);
 
 export const joinStepSchema = z.union([z.literal("waiting"), z.literal("code"), z.literal("approved"), z.literal("rejected")]);
+
+export const keptBranchSchema = z.object({
+    repo: z.string(),
+    name: z.string(),
+    commit: z.string(),
+    commits: z.number(),
+    base: z.string(),
+    committedAt: z.number()
+});
 
 export const kindsSchema = z.object({
     plugin: z.boolean(),
@@ -495,6 +517,8 @@ export const queueItemSchema = z.object({
 });
 
 export const remoteSchema = z.union([z.literal("pull"), z.literal("fastForward"), z.literal("fetch"), z.literal("sync")]);
+
+export const ruleSchema = z.union([z.literal("merged"), z.literal("unchanged"), z.literal("inactive")]);
 
 export const runPlanSchema = z.object({
     plan: hookPlanSchema,
@@ -1083,6 +1107,19 @@ export const usageSnapshotSchema = z.object({
 
 export const viewSchema = z.union([z.literal("discover"), z.literal("installed")]);
 
+export const worktreeSchema = z.object({
+    sessionId: z.string(),
+    projectId: z.string(),
+    title: z.string(),
+    activeAt: z.number(),
+    changes: z.number(),
+    unpushed: z.number(),
+    merged: z.boolean(),
+    untouched: z.boolean(),
+    inUse: z.boolean(),
+    rules: z.array(ruleSchema)
+});
+
 export const accountFieldsSchema = z.object({
     client: clientKindSchema,
     name: z.string(),
@@ -1118,6 +1155,13 @@ export const marketItemSchema = z.object({
     installed: z.boolean(),
     enabled: z.boolean().nullable(),
     verbs: z.array(verbSchema)
+});
+
+export const removalSchema = z.object({
+    at: z.number(),
+    rule: ruleSchema,
+    removed: z.number(),
+    bytes: z.number()
 });
 
 export const clientCheckSchema = z.object({
@@ -1306,4 +1350,9 @@ export const telemetryEventSchema = z.union([z.object({
 export const cacheSchema = z.object({
     fetchedAt: z.string(),
     items: z.array(marketItemSchema)
+});
+
+export const cleanupViewSchema = z.object({
+    rules: cleanupRulesSchema,
+    log: z.array(removalSchema)
 });

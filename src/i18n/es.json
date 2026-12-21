@@ -148,6 +148,9 @@
       "untrusted": "Ese script necesita tu aprobación antes de ejecutarse.",
       "archive_failed": "El script de archivado falló, así que el worktree se conservó.",
       "bad_path": "Usa una ruta dentro del proyecto, como .env o node_modules."
+    },
+    "cleanup": {
+      "changed": "Este worktree tiene cambios nuevos que no están en ningún otro sitio, así que se conservó."
     }
   },
   "clients": {
@@ -218,7 +221,8 @@
       "updates": "Actualizaciones",
       "about": "Acerca de",
       "start": "Primeros pasos",
-      "project": "Proyecto"
+      "project": "Proyecto",
+      "cleanup": "Limpieza de worktrees"
     },
     "editor": {
       "body": "El editor de código que usa «Abrir en…». Se guarda solo en este dispositivo.",
@@ -2362,5 +2366,71 @@
     "scope": "Qué eliminar",
     "under": "Hijo de {{title}}",
     "detach": "No anidarlo"
+  },
+  "cleanup": {
+    "auto": "Eliminar automáticamente",
+    "autoHint": "Se revisa cada hora mientras la app está abierta. El chat se archiva, así que la conversación se puede seguir leyendo. Una rama con commits que no están en la base se conserva.",
+    "rule": {
+      "merged": "Fusionados",
+      "unchanged": "Sin cambios",
+      "inactive": "Inactivos",
+      "mergedHint": "La rama ya está en la rama base.",
+      "unchangedHint": "Sin commits ni ediciones tras estos días",
+      "inactiveHint": "Sin actividad durante estos días"
+    },
+    "days": "Días: {{rule}}",
+    "match": "{{n}} coinciden ahora",
+    "protection": "Protección",
+    "always": "Siempre se conservan",
+    "alwaysHint": "Chats fijados, agentes y terminales en marcha, cambios sin confirmar, commits sin subir",
+    "ignored": "Conservar también los archivos ignorados",
+    "ignoredHint": "Conserva un worktree que tenga archivos que git ignora, como .env",
+    "activity": "Actividad",
+    "noActivity": "Todavía no se ha eliminado nada.",
+    "removed": "Worktrees eliminados: {{n}}",
+    "freed": "{{size}} liberados",
+    "runNow": "Ejecutar ahora",
+    "nothing": "Ningún worktree cumple las reglas.",
+    "open": "Limpiar worktrees…",
+    "title": "Limpiar worktrees",
+    "confirmTitle": "¿Eliminar estos worktrees ahora?",
+    "confirmBody": "Con este cambio, las reglas los incluyen. Los que coincidan más adelante se eliminan sin preguntar.",
+    "confirm": "Activar y eliminar",
+    "filter": {
+      "all": "Todos",
+      "merged": "Fusionados",
+      "idle": "Inactivos",
+      "clean": "Sin cambios",
+      "changed": "Con cambios"
+    },
+    "tag": {
+      "changes": "Cambios sin confirmar: {{n}}",
+      "unpushed": "Commits sin subir: {{n}}",
+      "inUse": "En uso"
+    },
+    "search": "Buscar worktrees",
+    "selectAll": "Seleccionar todos",
+    "none": "No hay worktrees aquí.",
+    "selected": "{{n}} seleccionados",
+    "frees": "libera {{size}}",
+    "remove": "Eliminar worktrees ({{n}})",
+    "loseTitle": "Algunos worktrees seleccionados tienen cambios que no están en ningún otro sitio. Se perderán:",
+    "loseConfirm": "Eliminar de todos modos",
+    "archives": "La carpeta se borra del disco y el chat se archiva: la conversación se puede seguir leyendo.",
+    "kept": {
+      "toReview": "Ramas por revisar: {{n}}",
+      "review": "Revisar",
+      "title": "Ramas conservadas",
+      "body": "Pueden tener commits que no se han fusionado en ningún sitio.",
+      "commits": "Commits que no están en {{base}}: {{n}}",
+      "keep": "Conservar todas",
+      "delete": "Eliminar seleccionadas"
+    },
+    "project": {
+      "hint": "Qué reglas eliminan los worktrees de este proyecto.",
+      "follow": "Reglas de la app",
+      "off": "Desactivada",
+      "custom": "Propias"
+    }
   }
 }

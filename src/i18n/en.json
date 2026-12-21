@@ -148,6 +148,9 @@
       "untrusted": "That script needs your approval before it runs.",
       "archive_failed": "The archive script failed, so the worktree was kept.",
       "bad_path": "Use a path inside the project, like .env or node_modules."
+    },
+    "cleanup": {
+      "changed": "This worktree has new changes that exist nowhere else, so it was kept."
     }
   },
   "clients": {
@@ -218,7 +221,8 @@
       "updates": "Updates",
       "about": "About",
       "start": "Getting started",
-      "project": "Project"
+      "project": "Project",
+      "cleanup": "Worktree cleanup"
     },
     "editor": {
       "body": "The code editor that \"Open in…\" uses. Saved on this device only.",
@@ -2362,5 +2366,71 @@
     "scope": "What to delete",
     "under": "Child of {{title}}",
     "detach": "Don’t nest it"
+  },
+  "cleanup": {
+    "auto": "Remove automatically",
+    "autoHint": "Checked every hour while the app is open. The chat is archived, so its conversation stays readable. A branch with commits that are not in the base is kept.",
+    "rule": {
+      "merged": "Merged",
+      "unchanged": "Unchanged",
+      "inactive": "Inactive",
+      "mergedHint": "The branch is already in the base branch.",
+      "unchangedHint": "No commits or edits after this many days",
+      "inactiveHint": "No activity for this many days"
+    },
+    "days": "Days: {{rule}}",
+    "match": "{{n}} match now",
+    "protection": "Protection",
+    "always": "Always kept",
+    "alwaysHint": "Pinned chats, running agents and terminals, uncommitted changes, commits not pushed",
+    "ignored": "Also keep ignored files",
+    "ignoredHint": "Keep a worktree that has files git ignores, such as .env",
+    "activity": "Activity",
+    "noActivity": "Nothing removed yet.",
+    "removed": "Worktrees removed: {{n}}",
+    "freed": "{{size}} freed",
+    "runNow": "Run now",
+    "nothing": "No worktree matches the rules.",
+    "open": "Clean up worktrees…",
+    "title": "Clean up worktrees",
+    "confirmTitle": "Remove these worktrees now?",
+    "confirmBody": "With this change the rules match them. Later matches are removed without asking.",
+    "confirm": "Turn on and remove",
+    "filter": {
+      "all": "All",
+      "merged": "Merged",
+      "idle": "Idle",
+      "clean": "No changes",
+      "changed": "Has changes"
+    },
+    "tag": {
+      "changes": "Changes not committed: {{n}}",
+      "unpushed": "Commits not pushed: {{n}}",
+      "inUse": "In use"
+    },
+    "search": "Search worktrees",
+    "selectAll": "Select all",
+    "none": "No worktrees here.",
+    "selected": "{{n}} selected",
+    "frees": "frees {{size}}",
+    "remove": "Remove worktrees ({{n}})",
+    "loseTitle": "Some selected worktrees have changes that exist nowhere else. They will be lost:",
+    "loseConfirm": "Remove anyway",
+    "archives": "The folder is removed from disk and the chat is archived: its conversation stays readable.",
+    "kept": {
+      "toReview": "Branches to review: {{n}}",
+      "review": "Review",
+      "title": "Branches kept",
+      "body": "These may have commits that are not merged anywhere.",
+      "commits": "Commits not in {{base}}: {{n}}",
+      "keep": "Keep all",
+      "delete": "Delete selected"
+    },
+    "project": {
+      "hint": "Which rules remove this project's worktrees.",
+      "follow": "App rules",
+      "off": "Off",
+      "custom": "Its own"
+    }
   }
 }

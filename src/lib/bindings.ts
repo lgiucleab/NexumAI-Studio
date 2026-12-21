@@ -257,6 +257,23 @@ export type ChangedFile = {
 /**  The rolled-up state of a PR's checks. */
 export type Checks = "none" | "pending" | "passing" | "failing";
 
+/**  Which worktrees are removed automatically. */
+export type CleanupRules = {
+	merged: boolean,
+	unchanged: boolean,
+	unchangedDays: number,
+	inactive: boolean,
+	inactiveDays: number,
+	/**  Also keep a worktree that has files git ignores. */
+	keepIgnored: boolean,
+};
+
+/**  Settings → Worktree cleanup: the app's rules and what they removed. */
+export type CleanupView = {
+	rules: CleanupRules,
+	log: Removal[],
+};
+
 /**  What the setup dialog needs to know about one CLI on this device. */
 export type ClientCheck = {
 	installed: boolean,
@@ -450,6 +467,9 @@ export type HookSettings = {
 	sharedPaths: string[],
 	/**  What new worktrees start from: a branch's full ref; `None` = the branch checked out. */
 	baseRef: string | null,
+	/**  Worktree cleanup: the app's rules, none, or the project's own (`cleanup_rules`). */
+	cleanup: ProjectCleanup,
+	cleanupRules: CleanupRules,
 };
 
 /**  A hook command that names the source account's own folder. */
@@ -536,6 +556,21 @@ export type JoinStep =
 "approved" | 
 /**  The existing device rejected the request. */
 "rejected";
+
+/**  A branch kept after its worktree was removed: it has commits its base lacks. */
+export type KeptBranch = {
+	/**  The repository it is in. */
+	repo: string,
+	name: string,
+	/**  Its commit when it was listed: a branch that moved since is not deleted. */
+	commit: string,
+	/**  How many commits the base lacks. */
+	commits: number,
+	/**  The base, as people say it. */
+	base: string,
+	/**  When its last commit was made (Unix ms). */
+	committedAt: number,
+};
 
 /**  Which sections an item shows up in. */
 export type Kinds = {
@@ -806,6 +841,13 @@ export type Profile = {
 	needsSignInAgain: boolean,
 };
 
+/**  Which rules a project follows. */
+export type ProjectCleanup = 
+/**  The app's. */
+"follow" | "off" | 
+/**  Its own. */
+"custom";
+
 /**  Project body: name and sidebar position; the folder is per device. */
 export type ProjectFields = {
 	name: string,
@@ -897,6 +939,14 @@ export type RemoteRecord = {
 	sealed: number[],
 };
 
+/**  Removals a rule made in one run. */
+export type Removal = {
+	at: number,
+	rule: Rule,
+	removed: number,
+	bytes: number,
+};
+
 /**  What the repo file says. Every field is optional; an invalid one is skipped. */
 export type RepoHooks = {
 	setup: string | null,
@@ -904,6 +954,15 @@ export type RepoHooks = {
 	/**  `setupAgentStartupPolicy`: `wait-for-setup` is true, `start-immediately` false. */
 	waitForSetup: boolean | null,
 };
+
+/**  Why a rule removes a worktree. */
+export type Rule = 
+/**  Its branch is already in the base branch. */
+"merged" | 
+/**  No commits or edits since it was made. */
+"unchanged" | 
+/**  No activity for a while. */
+"inactive";
 
 /**  A hook about to run for a session, and how. */
 export type RunPlan = {
@@ -1349,3 +1408,25 @@ export type Verb = "install" | "uninstall" | "enable" | "disable" | "update" | "
 
 /**  What can be installed, or what the account already has. */
 export type View = "discover" | "installed";
+
+/**  A chat's worktree and what cleaning it up would mean. */
+export type Worktree = {
+	/**  The newest chat that works in it. */
+	sessionId: string,
+	projectId: string,
+	title: string,
+	/**  The newest activity of its chats (Unix ms). */
+	activeAt: number,
+	/**  Changes that exist nowhere else: files not committed, and commits on no branch. */
+	changes: number,
+	/**  Commits neither pushed nor in the base. */
+	unpushed: number,
+	/**  It had commits, and they are all in the base. */
+	merged: boolean,
+	/**  No commits and no edits. */
+	untouched: boolean,
+	/**  A pinned chat, a running agent or a terminal is in it. */
+	inUse: boolean,
+	/**  The rules, of those asked about, that would remove it. */
+	rules: Rule[],
+};

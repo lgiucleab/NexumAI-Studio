@@ -192,9 +192,18 @@ pub fn unlink(link: &Path) -> std::io::Result<()> {
     })
 }
 
-/// Removes the worktree at `path` and deletes its branch, uncommitted work
-/// included. Parts already gone are skipped.
+/// Removes the worktree at `path` and deletes its branch, uncommitted and unmerged work
+/// included: for one that was never used. Parts already gone are skipped.
 pub async fn remove(repo: &Path, path: &Path, branch: &str) -> Result<(), GitError> {
+    remove_folder(repo, path).await?;
+    if branch_exists(repo, branch).await {
+        run(repo, &["branch", "-D", branch], READ_TIMEOUT).await?;
+    }
+    Ok(())
+}
+
+/// Removes the worktree at `path`, uncommitted work included; its branch stays.
+pub async fn remove_folder(repo: &Path, path: &Path) -> Result<(), GitError> {
     if path.exists() {
         // Git on Windows may delete through a junction, taking a shared folder's contents.
         if cfg!(windows) {
@@ -209,11 +218,9 @@ pub async fn remove(repo: &Path, path: &Path, branch: &str) -> Result<(), GitErr
         run(repo, &args, WRITE_TIMEOUT).await?;
     }
     // Before the branch: git keeps one that a worktree still claims, even a vanished one.
-    run(repo, &["worktree", "prune"], READ_TIMEOUT).await?;
-    if branch_exists(repo, branch).await {
-        run(repo, &["branch", "-D", branch], READ_TIMEOUT).await?;
-    }
-    Ok(())
+    run(repo, &["worktree", "prune"], READ_TIMEOUT)
+        .await
+        .map(|_| ())
 }
 
 #[cfg(test)]

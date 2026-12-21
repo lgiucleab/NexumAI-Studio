@@ -1121,6 +1121,7 @@ test('a reply that ends in the chat on screen leaves it read', async () => {
 test('deleting a chat empties the pane that showed it', async () => {
   await useApp.getState().load()
   await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  impl.sessionsDelete = async () => []
   await useApp.getState().deleteSession('s1', false)
   expect(calls.sessionsDelete).toEqual([['s1', false, { runArchive: false, approvedOnce: null }]])
   expect(focusedContent(useApp.getState())).toBeNull()

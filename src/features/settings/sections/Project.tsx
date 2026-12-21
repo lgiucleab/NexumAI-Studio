@@ -25,6 +25,7 @@ import { toastError } from '../../../lib/toast'
 import { useHooks } from '../../../stores/hooks'
 import { useSettings } from '../../../stores/settings'
 import { ROWS, Segmented, SettingRow } from '../rows'
+import { ProjectCleanup } from '../../cleanup/ProjectCleanup'
 import { SharedPaths } from './SharedPaths'
 
 /** The repo file named in the texts when the project has none yet. */
@@ -131,6 +132,7 @@ function Hooks({ projectId, view }: { projectId: string; view: HooksView }) {
         entries={view.entries}
         onChange={(sharedPaths) => void save({ sharedPaths })}
       />
+      <ProjectCleanup projectId={projectId} settings={s} onSave={save} />
     </>
   )
 }
