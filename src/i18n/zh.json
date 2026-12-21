@@ -2421,5 +2421,20 @@
       "off": "关闭",
       "custom": "自有规则"
     }
+  },
+  "taskRepos": {
+    "count": "仓库：{{n}}",
+    "title": "仓库",
+    "hint": "此文件夹包含多个仓库。拥有独立 worktree 的聊天会为所需的每个仓库各获得一个，且位于同一分支。在这里选择新聊天默认使用哪些仓库、分支推送到哪里以及从哪里开始。AGENTS.md 等零散文件以链接方式提供：编辑它们会更改原文件。",
+    "noCommits": "尚无提交",
+    "remote": "远程",
+    "base": "基础分支",
+    "inNewChats": "在新聊天中使用",
+    "all": "所有仓库",
+    "commit": "提交到 {{n}} 个仓库",
+    "stagedOnly": "已有暂存的更改，因此只会提交这些更改。",
+    "conflicts": "冲突",
+    "prs": "PR {{open}}/{{total}}",
+    "createPrs": "创建缺少的 PR：{{repos}}"
   }
 }

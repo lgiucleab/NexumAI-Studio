@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Tip } from '../../components/ui/tooltip'
+import { cn } from '../../lib/cn'
 import { openLink } from '../../lib/api'
 import { anotherActive, findSession, isBusy, useApp } from '../../stores/app'
 import { DeleteWorktreeDialog } from './DeleteWorktreeDialog'
@@ -97,7 +98,8 @@ export function WorktreeCard({ sessionId }: { sessionId: string }) {
             {t('changes.prOpen')}
           </button>
         )}
-        <div className="mt-2.5 flex flex-wrap gap-1.5">
+        {/* Several repositories: their pull requests are in the list above. */}
+        <div className={cn('mt-2.5 flex flex-wrap gap-1.5', session.repos.length > 0 && 'hidden')}>
           {!prUrl && (
             <button
               type="button"

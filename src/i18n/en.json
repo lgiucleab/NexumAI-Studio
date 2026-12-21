@@ -2432,5 +2432,20 @@
       "off": "Off",
       "custom": "Its own"
     }
+  },
+  "taskRepos": {
+    "count": "Repos: {{n}}",
+    "title": "Repositories",
+    "hint": "This folder holds several repositories. A chat with its own worktree gets one of each repository it needs, on the same branch. Here you choose which ones new chats start with, where branches are pushed and what they start from. Loose files such as AGENTS.md are linked: editing them changes the originals.",
+    "noCommits": "no commits yet",
+    "remote": "Remote",
+    "base": "Base branch",
+    "inNewChats": "Use in new chats",
+    "all": "All repos",
+    "commit": "Commit to {{n}} repos",
+    "stagedOnly": "Something is staged, so only staged changes are committed.",
+    "conflicts": "Conflicts",
+    "prs": "{{open}}/{{total}} PRs",
+    "createPrs": "Create missing PRs: {{repos}}"
   }
 }

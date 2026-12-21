@@ -2432,5 +2432,20 @@
       "off": "Désactivé",
       "custom": "Propres au projet"
     }
+  },
+  "taskRepos": {
+    "count": "Dépôts : {{n}}",
+    "title": "Dépôts",
+    "hint": "Ce dossier contient plusieurs dépôts. Une discussion avec son propre worktree en reçoit un pour chaque dépôt nécessaire, sur la même branche. Choisissez ici les dépôts des nouvelles discussions, où les branches sont poussées et d'où elles partent. Les fichiers isolés comme AGENTS.md sont liés : les modifier change les originaux.",
+    "noCommits": "aucun commit",
+    "remote": "Distant",
+    "base": "Branche de base",
+    "inNewChats": "Utiliser dans les nouvelles discussions",
+    "all": "Tous les dépôts",
+    "commit": "Committer dans {{n}} dépôts",
+    "stagedOnly": "Des modifications sont indexées : seules celles-ci seront validées.",
+    "conflicts": "Conflits",
+    "prs": "{{open}}/{{total}} PR",
+    "createPrs": "Créer les PR manquantes : {{repos}}"
   }
 }

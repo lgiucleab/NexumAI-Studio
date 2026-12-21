@@ -169,6 +169,7 @@ pub fn run() {
             commands::projects_list,
             commands::projects_add,
             commands::projects_reorder,
+            commands::projects_repos,
             commands::projects_remove,
             commands::editors_list,
             commands::editor_open,

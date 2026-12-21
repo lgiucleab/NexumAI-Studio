@@ -13,6 +13,7 @@ import type {
   CleanupRules,
   CleanupView,
   KeptBranch,
+  ProjectRepo,
   Removal,
   Worktree,
   HookSettings,
@@ -86,6 +87,8 @@ export type {
   CleanupView,
   KeptBranch,
   ProjectCleanup,
+  ProjectRepo,
+  RepoSettings,
   Removal,
   Rule,
   Worktree,
@@ -269,6 +272,8 @@ export type NewSession = {
   branch?: string
   /** With `useWorktree`: what the branch starts from (a full ref or a commit id; null = the project's default). */
   base?: string | null
+  /** With `useWorktree`, in a folder of several repositories: those it needs (none = the project's usual ones). */
+  repos?: { name: string; base: string | null }[]
   /** The issue or pull request it is about (a web address). */
   link?: string | null
   /** The chat it starts nested under. */
@@ -380,6 +385,9 @@ export const openInEditor = (target: GitTarget, editorId: string, path?: string)
 
 export const projectsRemove = (id: string) => call<void>('projects_remove', none, { id })
 /** Saves the sidebar's project order (synced). */
+/** The repositories in a project's folder; none when it is a repository itself. */
+export const projectsRepos = (projectId: string) =>
+  call<ProjectRepo[]>('projects_repos', z.array(s.projectRepoSchema), { projectId })
 export const projectsReorder = (ids: string[]) => call<void>('projects_reorder', none, { ids })
 
 export const sessionsList = (projectId: string) =>
@@ -534,8 +542,8 @@ export const sessionsDelete = (id: string, removeWorktree: boolean, archive: Arc
 export const linkTitleOf = (projectId: string, url: string) =>
   call<string | null>('link_title', z.string().nullable(), { projectId, url })
 /** The branches a new worktree of the project can start from, newest first. */
-export const gitBranches = (projectId: string) =>
-  call<Branch[]>('git_branches', z.array(s.branchSchema), { projectId })
+export const gitBranches = (projectId: string, repo?: string) =>
+  call<Branch[]>('git_branches', z.array(s.branchSchema), { projectId, repo })
 /** A project's worktree hooks: settings, its repo file and what is approved. */
 export const hooksGet = (projectId: string) =>
   call<HooksView>('hooks_get', s.hooksViewSchema, { projectId })
@@ -613,7 +621,10 @@ export const layoutsSave = (layout: StoredLayout) => call<void>('layouts_save', 
 /** What a chunk's patch does. */
 export type ChunkAction = 'keep' | 'unkeep' | 'undo'
 /** Which folder a git command works in: a session's, or a project's own. */
-export type GitTarget = { sessionId: string } | { projectId: string }
+export type GitTarget = ({ sessionId: string } | { projectId: string }) & {
+  /** One repository of a folder that holds several (a task folder), by its path in it. */
+  repo?: string
+}
 /** The folder's git state; null when it is not a repository. */
 export const gitStatus = (target: GitTarget) =>
   call<GitStatus | null>('git_status', s.gitStatusSchema.nullable(), target)
@@ -662,8 +673,8 @@ export const scmPrBase = (target: GitTarget) => call<string>('scm_pr_base', z.st
 export const scmPrCreate = (target: GitTarget, pr: NewPr) =>
   call<string>('scm_pr_create', z.string(), { ...target, pr })
 /** A PR title (first line) and description, from the session's CLI. */
-export const scmWritePr = (sessionId: string, base: string) =>
-  call<string>('scm_write_pr', z.string(), { sessionId, base })
+export const scmWritePr = (sessionId: string, base: string, repo?: string) =>
+  call<string>('scm_write_pr', z.string(), { sessionId, base, repo })
 /** Merges a session's worktree branch into the project folder; true on conflicts. */
 export const gitMergeWorktree = (sessionId: string) =>
   call<boolean>('git_merge_worktree', z.boolean(), { sessionId })
@@ -743,8 +754,8 @@ export const ponytailBand = (sessionId: string) =>
 /** Opens ponytail's board of every task in the default app. */
 export const ponytailBoard = () => call<void>('ponytail_board', none)
 /** A commit message for the session's changes, from a one-shot CLI run. */
-export const gitWriteMessage = (sessionId: string) =>
-  call<string>('git_write_message', z.string(), { sessionId })
+export const gitWriteMessage = (sessionId: string, repo?: string) =>
+  call<string>('git_write_message', z.string(), { sessionId, repo })
 export const gitInit = (projectId: string) => call<void>('git_init', none, { projectId })
 export const ptyWrite = (id: string, data: string) => call<void>('pty_write', none, { id, data })
 export const ptyResize = (id: string, cols: number, rows: number) =>

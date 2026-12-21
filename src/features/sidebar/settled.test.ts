@@ -32,7 +32,8 @@ const base: Session = {
   keepAwake: false,
   activityClearedAt: null,
   base: null,
-  link: null
+  link: null,
+  repos: []
 }
 const needs = { kind: 'needs', tool: 'Edit' } as const
 

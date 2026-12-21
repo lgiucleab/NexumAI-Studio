@@ -11,7 +11,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { XIcon } from '../../components/icons'
 import type { TFunction } from 'i18next'
 import type { ApiError, GitTarget } from '../../lib/api'
-import { findSession, panelTarget, targetKey, useApp } from '../../stores/app'
+import { findSession, panelTarget, repoNames, targetKey, useApp } from '../../stores/app'
 import { TriangleAlertIcon } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '../../components/ui/alert'
 import { decide, menuItems, type ScmInput } from '../scm/decision'
@@ -19,6 +19,7 @@ import { useScm } from '../scm/useScm'
 import { CommitBox } from '../scm/CommitBox'
 import { ScmFiles } from '../scm/ScmFiles'
 import { BranchRow, FailureCard, PrComposer } from '../scm/ScmParts'
+import { RepoChanges } from '../scm/RepoChanges'
 import { ConfirmDialog } from '../scm/ConfirmDialog'
 import { WorktreeCard } from './WorktreeCard'
 import { DelayedLoadingStatus } from '../../components/ui/DelayedLoadingStatus'
@@ -27,14 +28,26 @@ import { DelayedLoadingStatus } from '../../components/ui/DelayedLoadingStatus'
 const BUTTON =
   'rounded-[7px] border border-input bg-default px-2.5 py-1 text-[13px] text-foreground disabled:opacity-40'
 
+const NO_NAMES: string[] = []
+
 /** The tab for whatever the panel follows. */
 export function ChangesTab() {
   const target = useApp(useShallow(panelTarget))
+  const names = useApp(useShallow((s) => (target ? repoNames(s, target) : NO_NAMES)))
   if (!target) {
     return null
   }
   // Keyed, so the commit message belongs to one target.
-  return <Changes key={targetKey(target)} target={target} />
+  return names.length > 0 ? (
+    <RepoChanges
+      key={targetKey(target)}
+      target={target}
+      names={names}
+      one={(repo) => <Changes key={repo.repo} target={repo} />}
+    />
+  ) : (
+    <Changes key={targetKey(target)} target={target} />
+  )
 }
 
 /** The tab's content for one target. */
@@ -73,7 +86,7 @@ function Changes({ target }: { target: GitTarget }) {
     return (
       <div className="m-3 flex flex-col gap-2.5 rounded-[10px] border border-dashed border-input p-3 text-[13px] text-muted-foreground">
         {t('changes.notRepo')}
-        {projectId && (
+        {projectId && !target.repo && (
           <button
             type="button"
             disabled={scm.busy !== null}
@@ -171,6 +184,7 @@ function Changes({ target }: { target: GitTarget }) {
           items={menuItems(input, primary)}
           busy={scm.busy !== null}
           act={scm.act}
+          repo={target.repo}
         />
       )}
       {error && <FailureCard op={scm.lastOp} text={errorText(error, t)} onDismiss={dismiss} />}

@@ -103,6 +103,8 @@ export type ComposerProps = {
   }
   /** Shown above the text: what a draft belongs to. */
   above?: ReactNode
+  /** Shown under the text: the repositories a draft's chat works in. */
+  below?: ReactNode
   /** Drafts: the linked issue or pull request. */
   link?: {
     current: DraftLink | null
@@ -461,6 +463,7 @@ export function Composer(p: ComposerProps) {
           aria-label={p.placeholder ?? t('chat.placeholder')}
           className="min-h-[3.25rem] w-full resize-none overflow-x-hidden bg-transparent px-0.5 py-1 font-(family-name:--chat-font-family) text-(length:--chat-font-size) leading-(--chat-line-height) outline-none placeholder:text-faint"
         />
+        {p.below}
         <div className="flex flex-wrap items-center gap-2 pt-0.5">
           <span className="flex min-w-0 flex-wrap items-center gap-0.5">
             {p.pickFiles && (

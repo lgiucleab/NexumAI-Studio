@@ -203,7 +203,9 @@ export function SessionRow({
         )}
         <span className="flex items-center gap-2 text-faint">
           <span className="truncate font-mono text-[12px] text-faint">
-            {[branch, t(`clients.${session.client}`)].filter(Boolean).join(' · ')}
+            {[branch, session.repos.join(', ') || t(`clients.${session.client}`)]
+              .filter(Boolean)
+              .join(' · ')}
           </span>
           {session.link && <LinkMark url={session.link} />}
         </span>

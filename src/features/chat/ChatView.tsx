@@ -47,6 +47,7 @@ import { SetupNotice } from '../hooks/SetupNotice'
 import { CreatingBody } from '../creating/CreatingBody'
 import { useCreating } from '../../stores/creating'
 import { useHooks } from '../../stores/hooks'
+import { RepoChips } from '../worktree/RepoChips'
 import { BranchFrom } from '../worktree/BranchFrom'
 import { ParentChip } from '../sidebar/ParentChip'
 import { draftLink } from '../links/draftLink'
@@ -118,7 +119,7 @@ function WorktreeNotice({ projectId }: { projectId: string }) {
   const { t } = useTranslation()
   const state = useAppQuiet([])
   const st = state.git[`p:${projectId}`]
-  if (st === null) {
+  if (st === null && !state.repos[projectId]?.length) {
     return (
       <div className="mx-[18px] my-2.5 flex items-center gap-2.5 rounded-[10px] border border-dashed border-input px-3 py-2.5 text-[13px] text-muted-foreground">
         <span className="flex-1">{t('changes.notRepo')}</span>
@@ -555,10 +556,15 @@ export function ChatView({ content, compact }: Props) {
                 }
               : undefined
           }
+          below={
+            draftProject &&
+            worktreeOn(state, draftProject) && <RepoChips projectId={draftProject} />
+          }
           above={draftProject && <ParentChip projectId={draftProject} />}
           link={draftProject ? draftLink(draftProject, state.draft) : undefined}
           worktree={
-            draftProject && state.git[`p:${draftProject}`] !== null
+            draftProject &&
+            (state.git[`p:${draftProject}`] !== null || state.repos[draftProject]?.length)
               ? {
                   on: worktreeOn(state, draftProject),
                   disabled: !canWorktree(state, draftProject),

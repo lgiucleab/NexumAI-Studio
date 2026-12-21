@@ -59,6 +59,10 @@ type Props = {
   items: MenuItem[]
   busy: boolean
   act: (id: ScmOp | MenuItem['id']) => void
+  /** The button's text, when the action's own doesn't say enough. */
+  label?: string
+  /** The repository the message is for, in a folder that holds several. */
+  repo?: string
 }
 
 /** Message, ✦ and the split button. */
@@ -71,7 +75,9 @@ export function CommitBox({
   primary,
   items,
   busy,
-  act
+  act,
+  label,
+  repo
 }: Props) {
   const { t } = useTranslation()
   const writeMessage = useApp((s) => s.writeMessage)
@@ -119,7 +125,7 @@ export function CommitBox({
                 disabled={!!why || writing}
                 onClick={() => {
                   setWriting(true)
-                  void writeMessage(session.id)
+                  void writeMessage(session.id, repo)
                     .then((text) => text && setMessage(text))
                     .finally(() => setWriting(false))
                 }}
@@ -142,31 +148,36 @@ export function CommitBox({
               type="button"
               disabled={primary.disabled}
               onClick={() => act(primary.kind)}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-l-[7px] bg-primary px-2.5 py-1 text-[13px] font-semibold text-primary-foreground disabled:opacity-40 [&_svg]:size-3.5"
+              className={cn(
+                'flex flex-1 items-center justify-center gap-1.5 rounded-l-[7px] bg-primary px-2.5 py-1 text-[13px] font-semibold text-primary-foreground disabled:opacity-40 [&_svg]:size-3.5',
+                items.length === 0 && 'rounded-r-[7px]'
+              )}
             >
               {primary.reason === 'inProgress' || primary.reason === 'committing' ? (
                 <LoaderCircleIcon className="animate-spin" />
               ) : (
                 ICONS[primary.kind]
               )}
-              {actionLabel(t, primary.kind)}
+              {label ?? actionLabel(t, primary.kind)}
             </button>
           </span>
         </Tip>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            aria-label={t('scm.more')}
-            disabled={busy}
-            className="rounded-r-[7px] border-l border-primary-foreground/25 bg-primary px-1.5 text-primary-foreground disabled:opacity-40"
-          >
-            <ChevronDownIcon className="size-3.5" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-56">
-            {items.map((item) => (
-              <MenuRow key={item.id} item={item} act={act} />
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {items.length > 0 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label={t('scm.more')}
+              disabled={busy}
+              className="rounded-r-[7px] border-l border-primary-foreground/25 bg-primary px-1.5 text-primary-foreground disabled:opacity-40"
+            >
+              <ChevronDownIcon className="size-3.5" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-56">
+              {items.map((item) => (
+                <MenuRow key={item.id} item={item} act={act} />
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </div>
     </div>
   )

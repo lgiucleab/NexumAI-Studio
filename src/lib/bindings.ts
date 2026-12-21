@@ -470,6 +470,11 @@ export type HookSettings = {
 	/**  Worktree cleanup: the app's rules, none, or the project's own (`cleanup_rules`). */
 	cleanup: ProjectCleanup,
 	cleanupRules: CleanupRules,
+	/**
+	 *  Choices for the repositories of a folder that holds several; one not listed has the
+	 *  defaults.
+	 */
+	repos: RepoSettings[],
 };
 
 /**  A hook command that names the source account's own folder. */
@@ -856,6 +861,20 @@ export type ProjectFields = {
 	position: number,
 };
 
+/**  One of a project's repositories, as the UI lists it. */
+export type ProjectRepo = {
+	name: string,
+	/**  The branch checked out. */
+	branch: string | null,
+	hasCommits: boolean,
+	/**
+	 *  What new worktrees start from by the project's settings (a full ref); `None` = the branch
+	 *  checked out.
+	 */
+	base: string | null,
+	remotes: string[],
+};
+
 /**  A project as the UI sees it. */
 export type Project = {
 	id: string,
@@ -953,6 +972,21 @@ export type RepoHooks = {
 	archive: string | null,
 	/**  `setupAgentStartupPolicy`: `wait-for-setup` is true, `start-immediately` false. */
 	waitForSetup: boolean | null,
+};
+
+/**  What the user chose for one of a project's repositories. This device only. */
+export type RepoSettings = {
+	/**  Its folder, relative to the project's, with `/`. */
+	name: string,
+	/**  New chats start without it. */
+	unticked: boolean,
+	/**  The remote its branches are pushed to; `None` = origin. */
+	remote: string | null,
+	/**
+	 *  What its worktrees start from (a full ref); `None` = the remote's default branch when a
+	 *  remote was chosen, else the branch checked out.
+	 */
+	baseRef: string | null,
 };
 
 /**  Why a rule removes a worktree. */
@@ -1127,6 +1161,11 @@ export type Session = {
 	base: string | null,
 	/**  The issue or pull request it is about (a web address). This device only. */
 	link: string | null,
+	/**
+	 *  The repositories of its task folder (a worktree of each); empty = an ordinary chat.
+	 *  Computed on read. This device only.
+	 */
+	repos: string[],
 };
 
 /**  A setting and its new value, for settings with fixed choices only. */

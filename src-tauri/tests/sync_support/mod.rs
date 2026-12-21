@@ -177,6 +177,7 @@ impl Dev {
         sessions::create(
             &self.db,
             NewSession {
+                repos: Vec::new(),
                 project_id: p.id,
                 account_id: a.id,
                 client: ClientKind::Claude,

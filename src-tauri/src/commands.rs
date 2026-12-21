@@ -16,7 +16,7 @@ use crate::files;
 use crate::git::{self, leftover::KeptBranch};
 use crate::layouts::{self, Layout};
 use crate::projects::commands::{self as saved, SavedCommand};
-use crate::projects::{self, Project};
+use crate::projects::{self, Project, repos};
 use crate::queue;
 use crate::sessions::messages::{self, StoredMessage};
 use crate::sessions::service::{CreationProgress, ServiceError, SessionService};
@@ -354,7 +354,7 @@ pub fn pty_open_shell(
     on_output: Channel<PtyMessage>,
 ) -> Result<String, ApiError> {
     let cwd = if session_id.is_some() || project_id.is_some() {
-        git_dir(state.ready()?, session_id, project_id)?
+        git_dir(state.ready()?, session_id, project_id, None)?
     } else {
         home_dir()
     };
@@ -753,11 +753,12 @@ pub fn editor_open(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     editor_id: String,
     path: Option<String>,
 ) -> Result<(), ApiError> {
     // Same folder the git commands use: a session's worktree, else the project's folder.
-    let (dir, extra) = project_folder(state.ready()?, session_id, project_id)?;
+    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
     crate::editors::open(&editor_id, &dir, path.as_deref(), &home_dir(), &extra)
 }
 
@@ -1261,13 +1262,41 @@ pub(crate) fn git_dir(
     ready: &Ready,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<&str>,
 ) -> Result<PathBuf, ApiError> {
-    if let Some(id) = session_id {
+    let dir = if let Some(id) = session_id {
         let session = sessions::get(&ready.db, id)?.ok_or(ServiceError::NotFound(id))?;
-        return Ok(ready.sessions.work_dir(&session)?);
+        ready.sessions.work_dir(&session)?
+    } else {
+        let id = project_id.ok_or_else(|| ApiError::new("session.not_found", "no target"))?;
+        project_dir(ready, id)?
+    };
+    match repo {
+        Some(name) => Ok(repos::inside(&dir, name).ok_or(git::GitError::NotRepo)?),
+        None => Ok(dir),
     }
-    let id = project_id.ok_or_else(|| ApiError::new("session.not_found", "no target"))?;
-    project_dir(ready, id)
+}
+
+/// The repositories in a folder that is not one: a task folder's, or a project folder's.
+fn repos_in(ready: &Ready, session_id: Option<Uuid>, dir: &Path) -> Result<Vec<String>, ApiError> {
+    if let Some(id) = session_id
+        && let Some(s) = sessions::get(&ready.db, id)?
+        && !s.repos.is_empty()
+    {
+        return Ok(s.repos);
+    }
+    Ok(repos::find(dir))
+}
+
+/// The repositories in a project's folder; none when it is a repository itself.
+#[tauri::command]
+pub async fn projects_repos(
+    state: State<'_, AppState>,
+    project_id: Uuid,
+) -> Result<Vec<repos::ProjectRepo>, ApiError> {
+    let ready = state.ready()?;
+    let chosen = projects::hooks::settings(&ready.db, project_id)?.repos;
+    Ok(repos::list(&project_dir(ready, project_id)?, &chosen).await)
 }
 
 /// The git state of a session's or a project's folder; None if not a repo.
@@ -1276,8 +1305,9 @@ pub async fn git_status(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
 ) -> Result<Option<git::GitStatus>, ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
     Ok(git::source_control::status_full(&dir).await?)
 }
 
@@ -1287,9 +1317,23 @@ pub async fn git_files(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
 ) -> Result<Option<Vec<String>>, ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
-    Ok(git::files(&dir).await?)
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
+    if let Some(found) = git::files(&dir).await? {
+        return Ok(Some(found));
+    }
+    let names = repos_in(state.ready()?, session_id, &dir)?;
+    if names.is_empty() {
+        return Ok(None);
+    }
+    let mut all = Vec::new();
+    for name in names {
+        let found = git::files(&dir.join(&name)).await?.unwrap_or_default();
+        all.extend(found.into_iter().map(|f| format!("{name}/{f}")));
+    }
+    all.truncate(git::MAX_FILES);
+    Ok(Some(all))
 }
 
 /// Lines changed in a project's own folder, for the sidebar.
@@ -1299,7 +1343,17 @@ pub async fn git_counts(
     project_id: Uuid,
 ) -> Result<Option<git::DiffCounts>, ApiError> {
     let dir = project_dir(state.ready()?, project_id)?;
-    Ok(git::diff_counts(&dir, None).await?)
+    if let Some(counts) = git::diff_counts(&dir, None).await? {
+        return Ok(Some(counts));
+    }
+    let names = repos::find(&dir);
+    let mut all = git::DiffCounts::default();
+    for name in &names {
+        if let Some(one) = git::diff_counts(&dir.join(name), None).await? {
+            all.add(&one);
+        }
+    }
+    Ok((!names.is_empty()).then_some(all))
 }
 
 /// Lines changed in a session's worktree since it left the project folder's
@@ -1312,6 +1366,20 @@ pub async fn git_worktree_counts(
     let ready = state.ready()?;
     let session =
         sessions::get(&ready.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
+    if !session.repos.is_empty() {
+        let mut all = git::DiffCounts::default();
+        let project = project_dir(ready, session.project_id)?;
+        for c in repos::checkouts(&ready.db, &session, &project)? {
+            let base = match c.base {
+                Some(b) => Some(b),
+                None => git::status(&c.repo).await?.and_then(|s| s.branch),
+            };
+            if let Some(one) = git::diff_counts(&c.path, base.as_deref()).await? {
+                all.add(&one);
+            }
+        }
+        return Ok(Some(all));
+    }
     let dir = ready.sessions.work_dir(&session)?;
     // What the worktree started from, while that is still there; else the project folder's
     // branch, as for Open PR and Merge. Detached (no branch): the worktree's own HEAD counts
@@ -1330,11 +1398,12 @@ pub async fn git_worktree_counts(
 pub async fn git_write_message(
     state: State<'_, AppState>,
     session_id: Uuid,
+    repo: Option<String>,
 ) -> Result<String, ApiError> {
     Ok(state
         .ready()?
         .sessions
-        .write_commit_message(session_id)
+        .write_commit_message(session_id, repo.as_deref())
         .await?)
 }
 
@@ -1364,9 +1433,10 @@ pub async fn review_diff(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     path: String,
 ) -> Result<git::review::FileDiff, ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
     Ok(git::review::file_diff(&dir, &path).await?)
 }
 
@@ -1376,10 +1446,11 @@ pub async fn review_apply(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     patch: String,
     action: git::review::Action,
 ) -> Result<(), ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
     Ok(git::review::apply(&dir, &patch, action).await?)
 }
 
@@ -1389,10 +1460,11 @@ pub async fn review_file(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     path: String,
     undo: bool,
 ) -> Result<(), ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
     if undo {
         git::review::undo_file(&dir, &path).await?;
     } else {
@@ -1457,8 +1529,9 @@ pub(crate) async fn pr_base(
 pub async fn git_branches(
     state: State<'_, AppState>,
     project_id: Uuid,
+    repo: Option<String>,
 ) -> Result<Vec<git::branches::Branch>, ApiError> {
-    let dir = project_dir(state.ready()?, project_id)?;
+    let dir = git_dir(state.ready()?, None, Some(project_id), repo.as_deref())?;
     Ok(git::branches::list(&dir).await?)
 }
 
@@ -1495,9 +1568,10 @@ pub async fn git_merge_end(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     abort: bool,
 ) -> Result<(), ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
     if abort {
         git::merge::abort(&dir).await?;
     } else {
@@ -1512,25 +1586,28 @@ pub async fn conflict_file(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     path: String,
 ) -> Result<git::merge::ConflictFile, ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
     Ok(git::merge::conflict_file(&dir, &path).await?)
 }
 
 /// Resolves conflict `index` of a file (or, with no index, the whole file)
 /// with one side.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn conflict_resolve(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     path: String,
     index: Option<usize>,
     seen: Option<git::merge::Seen>,
     side: git::merge::Side,
 ) -> Result<(), ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
     match index {
         Some(i) => git::merge::resolve(&dir, &path, i, seen, side).await?,
         None => git::merge::resolve_file(&dir, &path, side).await?,
@@ -1568,9 +1645,10 @@ fn project_file(
     r: &Ready,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<&str>,
     path: &str,
 ) -> Result<PathBuf, ApiError> {
-    let (dir, extra) = project_folder(r, session_id, project_id)?;
+    let (dir, extra) = project_folder(r, session_id, project_id, repo)?;
     Ok(files::resolve(&dir, path, &home_dir(), &extra)?)
 }
 
@@ -1580,8 +1658,9 @@ fn project_folder(
     r: &Ready,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<&str>,
 ) -> Result<(PathBuf, Vec<PathBuf>), ApiError> {
-    let dir = git_dir(r, session_id, project_id)?;
+    let dir = git_dir(r, session_id, project_id, repo)?;
     let mut extra = vec![r.data_dir.clone()];
     extra.extend(
         accounts::list(&r.db)?
@@ -1598,9 +1677,10 @@ pub async fn search_project(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     query: String,
 ) -> Result<Option<Vec<git::Match>>, ApiError> {
-    let (dir, extra) = project_folder(state.ready()?, session_id, project_id)?;
+    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
     if query.trim().is_empty() {
         return Ok(Some(Vec::new()));
     }
@@ -1610,8 +1690,28 @@ pub async fn search_project(
     }
     // git never opens a CLI's folder; the filter below is a second guard (rule 2).
     let exclude = files::private_within(&dir, &home, &extra);
-    let Some(found) = git::grep(&dir, &query, &exclude).await? else {
-        return Ok(None);
+    let found = match git::grep(&dir, &query, &exclude).await? {
+        Some(found) => found,
+        None => {
+            let names = repos_in(state.ready()?, session_id, &dir)?;
+            if names.is_empty() {
+                return Ok(None);
+            }
+            let mut all = Vec::new();
+            for name in names {
+                let repo = dir.join(&name);
+                let exclude = files::private_within(&repo, &home, &extra);
+                let found = git::grep(&repo, &query, &exclude)
+                    .await?
+                    .unwrap_or_default();
+                all.extend(found.into_iter().map(|m| git::Match {
+                    path: format!("{name}/{}", m.path),
+                    ..m
+                }));
+            }
+            all.truncate(git::MAX_MATCHES);
+            all
+        }
     };
     let mut private = std::collections::HashMap::new();
     Ok(Some(
@@ -1632,9 +1732,10 @@ pub fn files_read(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     path: String,
 ) -> Result<String, ApiError> {
-    let (dir, extra) = project_folder(state.ready()?, session_id, project_id)?;
+    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
     Ok(files::read_text(&dir, &path, &home_dir(), &extra)?)
 }
 
@@ -1644,9 +1745,10 @@ pub fn files_read_image(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     path: String,
 ) -> Result<tauri::ipc::Response, ApiError> {
-    let (dir, extra) = project_folder(state.ready()?, session_id, project_id)?;
+    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
     let bytes = files::read_image(&dir, &path, &home_dir(), &extra)?;
     Ok(tauri::ipc::Response::new(bytes))
 }
@@ -1657,9 +1759,10 @@ pub fn files_read_pdf(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     path: String,
 ) -> Result<tauri::ipc::Response, ApiError> {
-    let (dir, extra) = project_folder(state.ready()?, session_id, project_id)?;
+    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
     let bytes = files::read_pdf(&dir, &path, &home_dir(), &extra)?;
     Ok(tauri::ipc::Response::new(bytes))
 }
@@ -1671,10 +1774,17 @@ pub fn open_project_file(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     path: String,
 ) -> Result<(), ApiError> {
     use tauri_plugin_opener::OpenerExt;
-    let file = project_file(state.ready()?, session_id, project_id, &path)?;
+    let file = project_file(
+        state.ready()?,
+        session_id,
+        project_id,
+        repo.as_deref(),
+        &path,
+    )?;
     app.opener()
         .open_path(file.to_string_lossy(), None::<&str>)
         .map_err(|e| ApiError::new("unknown", e.to_string()))
@@ -1732,7 +1842,7 @@ pub fn chat_undo(
     diffs: Vec<UndoDiff>,
 ) -> Result<(), ApiError> {
     let r = state.ready()?;
-    let (dir, extra) = project_folder(r, Some(session_id), None)?;
+    let (dir, extra) = project_folder(r, Some(session_id), None, None)?;
     let root = dir.canonicalize().map_err(|_| files::FileError::Outside)?;
     let home = home_dir();
     let mut checked = Vec::new();
@@ -1759,9 +1869,10 @@ pub async fn conflict_mark_resolved(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     path: String,
 ) -> Result<(), ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
     Ok(git::merge::mark_resolved(&dir, &path).await?)
 }
 
@@ -1771,9 +1882,10 @@ pub async fn conflict_restart(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     path: String,
 ) -> Result<(), ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
     Ok(git::merge::restart(&dir, &path).await?)
 }
 

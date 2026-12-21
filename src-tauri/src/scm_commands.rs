@@ -5,7 +5,8 @@
 
 use crate::commands::{ApiError, AppState, git_dir, pr_base, project_dir};
 use crate::git::source_control::{self as sc, NewPr, PrInfo, PushMode, Remote};
-use crate::sessions;
+use crate::projects::repos;
+use crate::{git, sessions};
 use tauri::State;
 use uuid::Uuid;
 
@@ -15,9 +16,10 @@ pub async fn scm_stage(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     paths: Vec<String>,
 ) -> Result<(), ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
     Ok(sc::stage(&dir, &paths).await?)
 }
 
@@ -27,9 +29,10 @@ pub async fn scm_unstage(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     paths: Vec<String>,
 ) -> Result<(), ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
     Ok(sc::unstage(&dir, &paths).await?)
 }
 
@@ -39,9 +42,10 @@ pub async fn scm_discard(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     paths: Vec<String>,
 ) -> Result<(), ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
     Ok(sc::discard(&dir, &paths).await?)
 }
 
@@ -51,13 +55,14 @@ pub async fn scm_commit(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     message: String,
     amend: bool,
 ) -> Result<(), ApiError> {
     if message.trim().is_empty() && !amend {
         return Err(ApiError::new("git.empty_message", "empty commit message"));
     }
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
     Ok(sc::commit(&dir, &message, amend).await?)
 }
 
@@ -67,9 +72,10 @@ pub async fn scm_push(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     mode: PushMode,
 ) -> Result<(), ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
     Ok(sc::push(&dir, mode).await?)
 }
 
@@ -79,9 +85,10 @@ pub async fn scm_remote(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     op: Remote,
 ) -> Result<(), ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
     Ok(sc::remote(&dir, op).await?)
 }
 
@@ -91,8 +98,9 @@ pub async fn scm_pr_info(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
 ) -> Result<Option<PrInfo>, ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
     Ok(sc::pr_info(&dir).await)
 }
 
@@ -103,16 +111,35 @@ pub async fn scm_pr_base(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
 ) -> Result<String, ApiError> {
     let ready = state.ready()?;
+    if let (Some(id), Some(name)) = (session_id, &repo)
+        && let Some(s) = sessions::get(&ready.db, id)?
+        && !s.repos.is_empty()
+    {
+        let project = project_dir(ready, s.project_id)?;
+        let all = repos::checkouts(&ready.db, &s, &project)?;
+        if let Some(c) = all.into_iter().find(|c| c.repo == project.join(name)) {
+            let made_from = c.base.as_deref().and_then(git::branches::branch_of);
+            let branch = match made_from {
+                Some(b) => Some(b.to_owned()),
+                None => git::status(&c.repo).await?.and_then(|s| s.branch),
+            };
+            if let Some(b) = branch {
+                return Ok(b);
+            }
+        }
+    }
     if let Some(id) = session_id
+        && repo.is_none()
         && let Some(s) = sessions::get(&ready.db, id)?
         && s.worktree_path.is_some()
         && let Some(branch) = pr_base(ready, id, &project_dir(ready, s.project_id)?).await?
     {
         return Ok(branch);
     }
-    let dir = git_dir(ready, session_id, project_id)?;
+    let dir = git_dir(ready, session_id, project_id, repo.as_deref())?;
     Ok(sc::default_base(&dir).await)
 }
 
@@ -122,6 +149,7 @@ pub async fn scm_pr_create(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     pr: NewPr,
 ) -> Result<String, ApiError> {
     if pr.title.trim().is_empty() || pr.base.trim().is_empty() {
@@ -130,7 +158,7 @@ pub async fn scm_pr_create(
             "a PR needs a title and a base",
         ));
     }
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
     Ok(sc::pr_create(&dir, &pr).await?)
 }
 
@@ -139,11 +167,12 @@ pub async fn scm_pr_create(
 pub async fn scm_write_pr(
     state: State<'_, AppState>,
     session_id: Uuid,
+    repo: Option<String>,
     base: String,
 ) -> Result<String, ApiError> {
     Ok(state
         .ready()?
         .sessions
-        .write_pr_details(session_id, &base)
+        .write_pr_details(session_id, repo.as_deref(), &base)
         .await?)
 }

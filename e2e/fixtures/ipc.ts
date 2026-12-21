@@ -3,7 +3,15 @@
  * plays the adapter for `sessions_send`. Unknown commands resolve to null, so
  * a screen that needs one shows its empty state instead of crashing.
  */
-import type { KeptBranch, Removal, Session, Worktree } from '../../src/lib/api'
+import type {
+  GitStatus,
+  KeptBranch,
+  PrInfo,
+  ProjectRepo,
+  Removal,
+  Session,
+  Worktree
+} from '../../src/lib/api'
 import type { InvokeArgs } from '@tauri-apps/api/core'
 import { account, profile, project, reply, session, syncStatus } from './data'
 
@@ -29,6 +37,10 @@ declare global {
     /** The worktrees cleanup finds, and what its rules removed (set by a test before loading). */
     __worktrees?: Worktree[]
     __cleanupLog?: Removal[]
+    /** A project folder of several repositories: them, and each one's status and pull request. */
+    __repos?: ProjectRepo[]
+    __repoStatus?: Record<string, GitStatus>
+    __repoPrs?: Record<string, PrInfo>
     /** Chats listed after the fixture one (set by a test before the app loads). */
     __sessions?: Session[]
     /** The Privacy settings' state, as the backend reports it. */
@@ -141,6 +153,7 @@ let hookSettings: unknown = {
   approved: [],
   sharedPaths: ['node_modules'],
   baseRef: null,
+  repos: [],
   cleanup: 'follow',
   cleanupRules: {
     merged: false,
@@ -211,6 +224,7 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
     { full: 'refs/heads/nexum/fix-login-bug', name: 'nexum/fix-login-bug', remote: false },
     { full: 'refs/remotes/origin/new-auth', name: 'origin/new-auth', remote: true }
   ],
+  projects_repos: () => window.__repos ?? [],
   link_title: () => 'Login fails after token refresh',
   hooks_get: () => ({
     settings: hookSettings,
@@ -267,8 +281,9 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
           : { type: 'text_delta', text: `Answer ${seq}` },
       createdAt: seq
     })),
-  git_status: () =>
-    window.__loginChanged
+  git_status: ({ repo }) =>
+    window.__repoStatus?.[String(repo)] ??
+    (window.__loginChanged
       ? {
           branch: 'main',
           upstream: null,
@@ -287,8 +302,8 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
             }
           ]
         }
-      : null,
-  scm_pr_info: () => null,
+      : null),
+  scm_pr_info: ({ repo }) => window.__repoPrs?.[String(repo)] ?? null,
   scm_pr_base: () => 'main',
   review_diff: (args) => ({
     path: args.path,

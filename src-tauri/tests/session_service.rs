@@ -6,13 +6,14 @@ mod common;
 use nexum_lib::adapters::claude::ClaudeAdapter;
 use nexum_lib::adapters::{AgentAdapter, ClientKind};
 use nexum_lib::events::{AgentEvent, PermissionDecision};
+use nexum_lib::projects::repos::RepoPick;
 use nexum_lib::sessions::service::{CreationProgress, CreationStep, EventSink, SessionService};
 use nexum_lib::sessions::{self, NewSession, Session, messages, rules};
 use nexum_lib::storage::Db;
 use nexum_lib::tasks::{TaskKind, TaskState};
 use nexum_lib::{accounts, projects, usage};
 use std::ffi::OsString;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -83,6 +84,7 @@ impl Env {
         sessions::create(
             &self.db,
             NewSession {
+                repos: Vec::new(),
                 project_id: p.id,
                 account_id: a.id,
                 client: ClientKind::Claude,
@@ -614,6 +616,7 @@ impl Env {
         let p = projects::add(&self.db, &folder).unwrap();
         let a = accounts::create(&self.db, ClientKind::Claude, "Work", "#fff", None).unwrap();
         NewSession {
+            repos: Vec::new(),
             project_id: p.id,
             account_id: a.id,
             client: ClientKind::Claude,
@@ -635,6 +638,113 @@ impl Env {
     fn worktree_entries(&self) -> usize {
         std::fs::read_dir(self._dir.path().join("worktrees")).map_or(0, |d| d.count())
     }
+}
+
+/// A project folder holding the repositories `api`, `web` and `infra` (on `main`) and a loose
+/// `AGENTS.md`, and a request for a chat over the first two.
+fn task_request(e: &Env) -> (PathBuf, NewSession) {
+    let mut new = e.worktree_request(false);
+    let one = projects::get(&e.db, new.project_id)
+        .unwrap()
+        .unwrap()
+        .path
+        .unwrap();
+    let folder = e._dir.path().join("platform");
+    std::fs::create_dir_all(&folder).unwrap();
+    for name in ["api", "web", "infra"] {
+        git(&folder, &["clone", "-q", one.to_str().unwrap(), name]);
+        git(&folder.join(name), &["config", "user.name", "Nexum Test"]);
+        git(
+            &folder.join(name),
+            &["config", "user.email", "test@example.invalid"],
+        );
+        git(&folder.join(name), &["config", "commit.gpgsign", "false"]);
+    }
+    std::fs::write(folder.join("AGENTS.md"), "rules").unwrap();
+    new.project_id = projects::add(&e.db, &folder).unwrap().id;
+    let pick = |name: &str, base: Option<&str>| RepoPick {
+        name: name.into(),
+        base: base.map(str::to_owned),
+    };
+    new.repos = vec![pick("web", None), pick("api", None)];
+    (folder, new)
+}
+
+/// The branches of `repo`, one per line.
+fn branches_of(repo: &Path) -> String {
+    let out = std::process::Command::new("git")
+        .args(["branch", "--format=%(refname:short)"])
+        .current_dir(repo)
+        .output()
+        .unwrap();
+    String::from_utf8(out.stdout).unwrap()
+}
+
+#[tokio::test]
+async fn a_task_folder_has_a_worktree_of_each_picked_repository() {
+    let e = env(&["multi_turn.jsonl"]);
+    let (folder, mut new) = task_request(&e);
+    // The name is taken in one repository, so both get the next free one.
+    git(&folder.join("web"), &["branch", "nexum/fix-the-thing"]);
+    git(&folder.join("web"), &["checkout", "-q", "-b", "develop"]);
+    std::fs::write(folder.join("web/dev.txt"), "d").unwrap();
+    git(&folder.join("web"), &["add", "-A"]);
+    git(&folder.join("web"), &["commit", "-q", "-m", "dev"]);
+    git(&folder.join("web"), &["checkout", "-q", "main"]);
+    new.repos[0].base = Some("refs/heads/develop".into());
+    let s = e.svc.create(new, e._dir.path()).await.unwrap();
+    let path = s.worktree_path.clone().unwrap();
+    assert_eq!(s.branch.as_deref(), Some("nexum/fix-the-thing-2"));
+    assert!(path.join("api/a.txt").exists() && path.join("web/dev.txt").exists());
+    assert!(!path.join("infra").exists());
+    assert_eq!(
+        std::fs::read_to_string(path.join("AGENTS.md")).unwrap(),
+        "rules"
+    );
+    let stored = sessions::get(&e.db, s.id).unwrap().unwrap();
+    assert_eq!(stored.repos, ["api", "web"]);
+    // An unmerged commit keeps its branch in that repository only.
+    std::fs::write(path.join("api/new.txt"), "n").unwrap();
+    git(&path.join("api"), &["add", "-A"]);
+    git(&path.join("api"), &["commit", "-q", "-m", "work"]);
+    let kept = e.svc.delete_worktree(s.id, None).await.unwrap();
+    assert_eq!(kept.len(), 1);
+    assert!(branches_of(&folder.join("api")).contains("nexum/fix-the-thing-2"));
+    assert!(!branches_of(&folder.join("web")).contains("nexum/fix-the-thing-2"));
+    assert!(!path.exists());
+    assert_eq!(
+        std::fs::read_to_string(folder.join("AGENTS.md")).unwrap(),
+        "rules"
+    );
+    let stored = sessions::get(&e.db, s.id).unwrap().unwrap();
+    assert!(stored.repos.is_empty() && stored.worktree_path.is_none());
+}
+
+#[tokio::test]
+async fn a_task_folder_that_fails_leaves_nothing_in_any_repository() {
+    let e = env(&["multi_turn.jsonl"]);
+    let (folder, mut new) = task_request(&e);
+    // A repository with no commit has nothing to check out.
+    std::fs::create_dir_all(folder.join("empty")).unwrap();
+    git(&folder.join("empty"), &["init", "-q"]);
+    new.repos.push(RepoPick {
+        name: "empty".into(),
+        base: None,
+    });
+    assert!(e.svc.create(new.clone(), e._dir.path()).await.is_err());
+    assert_eq!(e.worktree_entries(), 0);
+    assert_eq!(branches_of(&folder.join("web")).trim(), "main");
+    assert!(sessions::list(&e.db, new.project_id).unwrap().is_empty());
+    // Nothing picked: every repository with a commit.
+    new.repos = Vec::new();
+    let s = e.svc.create(new.clone(), e._dir.path()).await.unwrap();
+    assert_eq!(s.repos, ["api", "infra", "web"]);
+    // A name that leads outside the project is refused.
+    new.repos = vec![RepoPick {
+        name: "../platform/api".into(),
+        base: None,
+    }];
+    assert!(e.svc.create(new, e._dir.path()).await.is_err());
 }
 
 #[tokio::test]
@@ -1040,7 +1150,7 @@ async fn write_commit_message_returns_cli_text() {
         .await
         .unwrap();
     std::fs::write(s.worktree_path.as_ref().unwrap().join("a.txt"), "changed\n").unwrap();
-    let msg = e.svc.write_commit_message(s.id).await.unwrap();
+    let msg = e.svc.write_commit_message(s.id, None).await.unwrap();
     assert_eq!(
         msg,
         "Fix PATH lookup when launched from Finder\n\nRead the login shell's PATH at startup."
@@ -1078,7 +1188,7 @@ async fn stop_cancels_a_one_shot() {
         }
     };
     let (msg, ()) = tokio::time::timeout(Duration::from_secs(10), async {
-        tokio::join!(e.svc.write_commit_message(s.id), stop)
+        tokio::join!(e.svc.write_commit_message(s.id, None), stop)
     })
     .await
     .expect("the stop ended the run");
@@ -1094,7 +1204,7 @@ async fn write_commit_message_without_changes() {
         .create(e.worktree_request(false), e._dir.path())
         .await
         .unwrap();
-    let err = e.svc.write_commit_message(s.id).await.unwrap_err();
+    let err = e.svc.write_commit_message(s.id, None).await.unwrap_err();
     assert_eq!(err.code(), "git.no_changes");
     assert!(!e._dir.path().join("count").exists(), "the CLI ran");
 }
@@ -1114,6 +1224,7 @@ async fn worktree_for_a_subfolder_project_starts_in_the_subfolder() {
     git(&root, &["commit", "-q", "-m", "app"]);
     let sub = projects::add(&e.db, &root.join("packages/app")).unwrap();
     let req = NewSession {
+        repos: Vec::new(),
         project_id: sub.id,
         ..req
     };
@@ -1848,6 +1959,7 @@ async fn a_side_chat_starts_in_plan_mode_in_the_main_chats_folder() {
         .svc
         .create(
             NewSession {
+                repos: Vec::new(),
                 project_id: main.project_id,
                 account_id: picked.id,
                 client: ClientKind::Claude,
@@ -1887,6 +1999,7 @@ async fn a_side_chat_keeps_a_mode_picked_before_its_first_message() {
         .svc
         .create(
             NewSession {
+                repos: Vec::new(),
                 project_id: main.project_id,
                 account_id: main.account_id,
                 client: ClientKind::Claude,
@@ -1953,6 +2066,7 @@ async fn a_side_chat_of_a_team_agent_gets_no_handover() {
         .svc
         .create(
             NewSession {
+                repos: Vec::new(),
                 use_worktree: false,
                 parent_session_id: Some(planner),
                 ..req.clone()

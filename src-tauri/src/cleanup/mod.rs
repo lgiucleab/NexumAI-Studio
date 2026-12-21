@@ -6,6 +6,7 @@
 pub mod commands;
 
 use crate::git::{self, GitError, READ_TIMEOUT, branches, leftover};
+use crate::projects::repos::{self, Checkout};
 use crate::projects::{self, Project, hooks};
 use crate::sessions::{self, Session, SessionStatus};
 use crate::storage::{Db, StorageError, now_ms};
@@ -195,7 +196,8 @@ fn rules_for(
 /// One worktree and every chat that works in it, the newest first.
 #[derive(Debug, Clone)]
 pub struct Shared {
-    pub repo: PathBuf,
+    /// Its worktree, or one per repository of a task folder.
+    pub checkouts: Vec<Checkout>,
     pub path: PathBuf,
     pub branch: String,
     pub chats: Vec<Session>,
@@ -222,7 +224,7 @@ pub fn worktrees(db: &Db, project: &Project) -> Result<Vec<Shared>, StorageError
         match found.iter_mut().find(|w| w.path == path) {
             Some(w) => w.chats.push(s),
             None if path.exists() => found.push(Shared {
-                repo: repo.clone(),
+                checkouts: repos::checkouts(db, &s, repo)?,
                 path,
                 branch,
                 chats: vec![s],
@@ -254,32 +256,37 @@ async fn has_ignored(path: &Path) -> Result<bool, GitError> {
         .any(|f| !path.join(f.trim_end_matches('/')).is_symlink()))
 }
 
-/// Looks at a worktree and says which of `rules` would remove it. `up` says whether an agent or
-/// a terminal runs in it.
-pub async fn look(
-    w: &Shared,
-    default_base: Option<&str>,
-    rules: Option<&CleanupRules>,
-    up: bool,
-) -> Result<Worktree, GitError> {
-    let status = git::status(&w.path).await?.ok_or(GitError::NotRepo)?;
-    let made_from = w.chats.iter().find_map(|s| s.base.as_deref());
-    let bases = leftover::bases(&w.repo, made_from, default_base).await;
-    let head = branches::commit_of(&w.path, "HEAD").await;
-    let tip = branches::commit_of(&w.repo, &format!("refs/heads/{}", w.branch)).await;
+/// What one checkout has that would be lost or is not merged.
+#[derive(Debug, Default)]
+struct Work {
+    /// Files not committed, and commits no branch has.
+    changes: u32,
+    unpushed: u32,
+    /// Everything on its branch is in a base.
+    merged: bool,
+    /// Its branch has moved since it was made.
+    moved: bool,
+}
+
+/// Looks at one checkout, whose branch is `branch`.
+async fn work(c: &Checkout, branch: &str) -> Result<Work, GitError> {
+    let status = git::status(&c.path).await?.ok_or(GitError::NotRepo)?;
+    let bases = leftover::bases(&c.repo, c.base.as_deref(), c.default.as_deref()).await;
+    let head = branches::commit_of(&c.path, "HEAD").await;
+    let tip = branches::commit_of(&c.repo, &format!("refs/heads/{branch}")).await;
     let (mut unpushed, mut merged, mut moved) = (0, false, false);
     if let Some(tip) = &tip {
-        moved = leftover::moved(&w.repo, &w.branch, tip).await;
-        merged = leftover::merged(&w.repo, tip, &bases).await?;
+        moved = leftover::moved(&c.repo, branch, tip).await;
+        merged = leftover::merged(&c.repo, tip, &bases).await?;
         if !merged {
-            unpushed = leftover::ahead(&w.repo, &[tip], &bases, true).await?;
+            unpushed = leftover::ahead(&c.repo, &[tip], &bases, true).await?;
         }
     }
     // The agent may have left the worktree on another branch, or on none.
     let mut loose = 0;
     if let Some(head) = head.as_deref().filter(|h| Some(*h) != tip.as_deref()) {
         moved = true;
-        unpushed += leftover::ahead(&w.repo, &[head], &bases, true).await?;
+        unpushed += leftover::ahead(&c.repo, &[head], &bases, true).await?;
         let args = [
             "rev-list",
             "--count",
@@ -289,8 +296,43 @@ pub async fn look(
             "--tags",
             "--remotes",
         ];
-        let out = git::run(&w.repo, &args, READ_TIMEOUT).await?;
+        let out = git::run(&c.repo, &args, READ_TIMEOUT).await?;
         loose = out.trim().parse().unwrap_or(1);
+    }
+    Ok(Work {
+        changes: status.files.len() as u32 + loose,
+        unpushed,
+        merged,
+        moved,
+    })
+}
+
+/// Looks at a worktree and says which of `rules` would remove it. `up` says whether an agent or
+/// a terminal runs in it.
+pub async fn look(
+    w: &Shared,
+    rules: Option<&CleanupRules>,
+    up: bool,
+) -> Result<Worktree, GitError> {
+    let mut all = Work {
+        merged: true,
+        ..Default::default()
+    };
+    let mut ignored = false;
+    let made_from = w.chats.iter().find_map(|s| s.base.as_ref());
+    for c in &w.checkouts {
+        let mut c = c.clone();
+        c.base = c.base.or_else(|| made_from.cloned());
+        let one = work(&c, &w.branch).await?;
+        all.changes += one.changes;
+        all.unpushed += one.unpushed;
+        all.merged &= one.merged;
+        all.moved |= one.moved;
+        ignored |= rules.is_some_and(|r| r.keep_ignored && r.any()) && has_ignored(&c.path).await?;
+    }
+    let members: Vec<PathBuf> = w.checkouts.iter().map(|c| c.path.clone()).collect();
+    if members != [w.path.clone()] {
+        all.changes += repos::loose_work(&w.path, &members);
     }
     let first = &w.chats[0];
     let mut found = Worktree {
@@ -298,10 +340,10 @@ pub async fn look(
         project_id: first.project_id,
         title: first.title.clone(),
         active_at: w.active_at(),
-        changes: status.files.len() as u32 + loose,
-        unpushed,
-        merged: merged && moved,
-        untouched: !moved && status.files.is_empty(),
+        changes: all.changes,
+        unpushed: all.unpushed,
+        merged: all.merged && all.moved,
+        untouched: !all.moved && all.changes == 0,
         in_use: up
             || w.chats
                 .iter()
@@ -309,10 +351,7 @@ pub async fn look(
         rules: Vec::new(),
     };
     if let Some(r) = rules {
-        let kept = found.in_use
-            || found.changes > 0
-            || found.unpushed > 0
-            || (r.keep_ignored && r.any() && has_ignored(&w.path).await?);
+        let kept = found.in_use || found.changes > 0 || found.unpushed > 0 || ignored;
         if !kept {
             let idle = |days: u32| now_ms() - found.active_at >= i64::from(days) * DAY;
             let all = [
@@ -383,7 +422,12 @@ mod tests {
         chat.last_activity_at = Some(now_ms() - days * DAY - 1000);
         chat.status = SessionStatus::Stopped;
         let w = Shared {
-            repo: repo.path().into(),
+            checkouts: vec![Checkout {
+                repo: repo.path().into(),
+                path: path.clone(),
+                base: None,
+                default: None,
+            }],
             path,
             branch: "nexum/x".into(),
             chats: vec![chat],
@@ -404,7 +448,7 @@ mod tests {
         let rules = every();
         let see = |w: Shared| {
             let rules = rules.clone();
-            async move { look(&w, None, Some(&rules), false).await.unwrap() }
+            async move { look(&w, Some(&rules), false).await.unwrap() }
         };
         // Never used: unchanged and inactive, but not "merged".
         let seen = see(w.clone()).await;
@@ -427,13 +471,7 @@ mod tests {
         let seen = see(w.clone()).await;
         assert!(seen.merged && !seen.untouched);
         assert_eq!(seen.rules, [Rule::Merged, Rule::Inactive]);
-        assert!(
-            look(&w, None, Some(&rules), true)
-                .await
-                .unwrap()
-                .rules
-                .is_empty()
-        );
+        assert!(look(&w, Some(&rules), true).await.unwrap().rules.is_empty());
         w.chats[0].pinned = true;
         assert!(see(w).await.rules.is_empty());
     }
@@ -443,7 +481,7 @@ mod tests {
         let (_repo, _d, w) = shared(40).await;
         git(&w.path, &["checkout", "-q", "--detach"]);
         commit(&w.path, "loose.txt");
-        let seen = look(&w, None, Some(&every()), false).await.unwrap();
+        let seen = look(&w, Some(&every()), false).await.unwrap();
         assert_eq!((seen.changes, seen.rules.len()), (1, 0));
     }
 
@@ -454,7 +492,7 @@ mod tests {
         std::fs::write(w.path.join(".env"), "A=1").unwrap();
         let mut rules = every();
         assert!(
-            !look(&w, None, Some(&rules), false)
+            !look(&w, Some(&rules), false)
                 .await
                 .unwrap()
                 .rules
@@ -462,7 +500,7 @@ mod tests {
         );
         rules.keep_ignored = true;
         assert!(
-            look(&w, None, Some(&rules), false)
+            look(&w, Some(&rules), false)
                 .await
                 .unwrap()
                 .rules

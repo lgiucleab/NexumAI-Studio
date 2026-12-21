@@ -2432,5 +2432,20 @@
       "off": "Kapalı",
       "custom": "Kendine özel"
     }
+  },
+  "taskRepos": {
+    "count": "Depo: {{n}}",
+    "title": "Depolar",
+    "hint": "Bu klasörde birden çok depo var. Kendi worktree'si olan bir sohbet, gereken her depo için aynı dalda bir worktree alır. Yeni sohbetlerin hangileriyle başlayacağını, dalların nereye gönderileceğini ve nereden başlayacağını burada seçersiniz. AGENTS.md gibi tek dosyalar bağlanır: düzenlemek asıllarını değiştirir.",
+    "noCommits": "henüz commit yok",
+    "remote": "Uzak depo",
+    "base": "Temel dal",
+    "inNewChats": "Yeni sohbetlerde kullan",
+    "all": "Tüm depolar",
+    "commit": "{{n}} depoya commit et",
+    "stagedOnly": "Hazırlanmış değişiklikler var, bu yüzden yalnızca onlar commit edilir.",
+    "conflicts": "Çakışmalar",
+    "prs": "{{open}}/{{total}} PR",
+    "createPrs": "Eksik PR'leri oluştur: {{repos}}"
   }
 }

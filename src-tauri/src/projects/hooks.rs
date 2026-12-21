@@ -13,6 +13,8 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 use uuid::Uuid;
 
+pub use super::repos::RepoSettings;
+
 /// The repo files read, first match wins: Nexum's own, then Orca's (same schema).
 pub const REPO_FILES: [&str; 2] = ["nexum.yaml", "orca.yaml"];
 /// Orca's parse limits: a bigger file is refused, a longer string field is skipped.
@@ -87,6 +89,9 @@ pub struct HookSettings {
     /// Worktree cleanup: the app's rules, none, or the project's own (`cleanup_rules`).
     pub cleanup: crate::cleanup::ProjectCleanup,
     pub cleanup_rules: crate::cleanup::CleanupRules,
+    /// Choices for the repositories of a folder that holds several; one not listed has the
+    /// defaults.
+    pub repos: Vec<RepoSettings>,
 }
 
 /// A hook ready to run: the whole script, and the repo-file part that needs approval.
@@ -674,6 +679,11 @@ mod tests {
                 merged: true,
                 ..Default::default()
             },
+            repos: vec![RepoSettings {
+                name: "api".into(),
+                remote: Some("fork".into()),
+                ..Default::default()
+            }],
         };
         save_settings(&db, p.id, &s).unwrap();
         assert_eq!(settings(&db, p.id).unwrap(), s);

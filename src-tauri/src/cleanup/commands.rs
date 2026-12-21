@@ -59,12 +59,7 @@ async fn look(
     w: &Shared,
     rules: Option<&CleanupRules>,
 ) -> Option<Worktree> {
-    let base = hooks::settings(&ready.db, w.chats[0].project_id)
-        .ok()?
-        .base_ref;
-    super::look(w, base.as_deref(), rules, up(ready, pty, w))
-        .await
-        .ok()
+    super::look(w, rules, up(ready, pty, w)).await.ok()
 }
 
 /// The worktrees of a project, or of all, and which of `rules` would remove each. Over all

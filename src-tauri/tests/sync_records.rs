@@ -109,6 +109,7 @@ impl Device {
         sessions::create(
             &self.db,
             NewSession {
+                repos: Vec::new(),
                 project_id: p.id,
                 account_id: a.id,
                 client: ClientKind::Claude,
@@ -607,6 +608,7 @@ fn account_icon_and_hand_off_link_travel() {
     let next = sessions::create(
         &a.db,
         NewSession {
+            repos: Vec::new(),
             project_id: s.project_id,
             account_id: s.account_id,
             client: ClientKind::Claude,
@@ -700,6 +702,7 @@ fn a_side_chats_link_travels_and_its_clearing_too() {
     let side = sessions::create(
         &a.db,
         NewSession {
+            repos: Vec::new(),
             project_id: main.project_id,
             account_id: main.account_id,
             client: ClientKind::Claude,

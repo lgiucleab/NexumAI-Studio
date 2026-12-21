@@ -26,6 +26,7 @@ import { useHooks } from '../../../stores/hooks'
 import { useSettings } from '../../../stores/settings'
 import { ROWS, Segmented, SettingRow } from '../rows'
 import { ProjectCleanup } from '../../cleanup/ProjectCleanup'
+import { ProjectRepos } from './ProjectRepos'
 import { SharedPaths } from './SharedPaths'
 
 /** The repo file named in the texts when the project has none yet. */
@@ -132,6 +133,7 @@ function Hooks({ projectId, view }: { projectId: string; view: HooksView }) {
         entries={view.entries}
         onChange={(sharedPaths) => void save({ sharedPaths })}
       />
+      <ProjectRepos projectId={projectId} chosen={s.repos} onSave={save} />
       <ProjectCleanup projectId={projectId} settings={s} onSave={save} />
     </>
   )

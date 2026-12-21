@@ -202,6 +202,7 @@ const session = (id: string, extra: Partial<Session> = {}): Session => ({
   activityClearedAt: null,
   base: null,
   link: null,
+  repos: [],
   ...extra
 })
 const delta = (text: string): AgentEvent => ({ type: 'text_delta', text })

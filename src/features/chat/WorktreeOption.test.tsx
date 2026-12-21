@@ -52,7 +52,8 @@ const running: Session = {
   keepAwake: false,
   activityClearedAt: null,
   base: null,
-  link: null
+  link: null,
+  repos: []
 }
 const draft = <ChatView content={{ kind: 'draft', projectId: 'p1' }} compact={false} />
 let inits: string[] = []

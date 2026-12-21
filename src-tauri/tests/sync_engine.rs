@@ -161,6 +161,7 @@ async fn server_never_sees_plaintext() {
     let s = sessions::create(
         &a.db,
         NewSession {
+            repos: Vec::new(),
             project_id: p.id,
             account_id: acc.id,
             client: ClientKind::Claude,

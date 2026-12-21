@@ -124,6 +124,7 @@ pub async fn create(
     let request = |r: Role| {
         let a = agent(r);
         NewSession {
+            repos: Vec::new(),
             project_id: new.project_id,
             account_id: a.account_id,
             client: a.client,
@@ -143,6 +144,7 @@ pub async fn create(
     let planner = svc
         .create(
             NewSession {
+                repos: Vec::new(),
                 use_worktree: true,
                 ..request(Role::Planner)
             },
@@ -155,6 +157,7 @@ pub async fn create(
             made.push(sessions::create(
                 db,
                 NewSession {
+                    repos: Vec::new(),
                     worktree_path: planner.worktree_path.clone(),
                     branch: planner.branch.clone(),
                     base: None,

@@ -34,16 +34,11 @@ import { toastError } from '../../lib/toast'
 import { draftNames, draftParts, useApp, type WorktreeChoice } from '../../stores/app'
 import { useHooks } from '../../stores/hooks'
 import { EmojiInput } from './EmojiInput'
+import { baseLabel, repoRows, withRepo } from './repos'
 
 /** The most branches listed at once; searching finds the rest. */
 const MAX_ROWS = 50
 const NO_SESSIONS: Session[] = []
-
-/** A base as shown: a ref without its `refs/…/`, a commit shortened. */
-export function baseLabel(base: string): string {
-  const ref = /^refs\/(?:heads|remotes)\/(.+)$/.exec(base)
-  return ref ? ref[1] : base.slice(0, 7)
-}
 
 /** Props: the draft's project, and the message being typed (it names the chat). */
 type Props = { projectId: string; message: string }
@@ -59,8 +54,17 @@ export function BranchFrom({ projectId, message }: Props) {
   const choice = parts.choice ?? { projectId, name: '', branch: '', base: null }
   const set = (change: Partial<WorktreeChoice>) =>
     void useApp.getState().setOptions(null, { worktree: { ...choice, ...change } })
+  const inside = useApp((s) => s.repos[projectId])
+  const chosen = useHooks((s) => s.views[projectId]?.settings.repos)
+  // Several repositories: each chip under the message has its own list.
+  const rows = repoRows(inside, chosen, parts.choice).filter((r) => r.on)
   const current = git && git !== 'loading' ? git.branch : null
   const usual = defaultRef ? baseLabel(defaultRef) : (current ?? 'HEAD')
+  const from = rows.length
+    ? [...new Set(rows.map((r) => r.from))].join(', ')
+    : choice.base
+      ? baseLabel(choice.base)
+      : usual
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -68,9 +72,7 @@ export function BranchFrom({ projectId, message }: Props) {
           type="button"
           className="flex max-w-52 items-center gap-1 rounded-md bg-default px-2 py-0.5 text-[12.5px] whitespace-nowrap text-muted-foreground hover:text-foreground"
         >
-          <span className="truncate">
-            {t('branchFrom.from', { branch: choice.base ? baseLabel(choice.base) : usual })}
-          </span>
+          <span className="truncate">{t('branchFrom.from', { branch: from })}</span>
           <ChevronDownIcon aria-hidden size={12} className="flex-none" />
         </button>
       </PopoverTrigger>
@@ -95,17 +97,23 @@ export function BranchFrom({ projectId, message }: Props) {
             />
           </Field>
         </div>
-        <div className="px-3 pb-1 text-[12px] text-muted-foreground">{t('branchFrom.title')}</div>
-        <BranchList
-          projectId={projectId}
-          picked={choice.base}
-          usual={usual}
-          defaultRef={defaultRef ?? (current && `refs/heads/${current}`)}
-          onPick={(base) => {
-            set({ base })
-            setOpen(false)
-          }}
-        />
+        {rows.length === 0 && (
+          <>
+            <div className="px-3 pb-1 text-[12px] text-muted-foreground">
+              {t('branchFrom.title')}
+            </div>
+            <BranchList
+              projectId={projectId}
+              picked={choice.base}
+              usual={usual}
+              defaultRef={defaultRef ?? (current && `refs/heads/${current}`)}
+              onPick={(base) => {
+                set({ base })
+                setOpen(false)
+              }}
+            />
+          </>
+        )}
       </PopoverContent>
     </Popover>
   )
@@ -126,6 +134,8 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 /** The searchable branches: the default first, then local and remote ones. */
 export function BranchList(p: {
   projectId: string
+  /** One repository of a project that holds several. */
+  repo?: string
   /** The base chosen; null = the default. */
   picked: string | null
   /** The default's label. */
@@ -141,11 +151,11 @@ export function BranchList(p: {
   useEffect(() => {
     let gone = false
     api
-      .gitBranches(p.projectId)
+      .gitBranches(p.projectId, p.repo)
       .then((list) => gone || setBranches(list))
       .catch((e: ApiError) => toastError(e))
     return () => void (gone = true)
-  }, [p.projectId])
+  }, [p.projectId, p.repo])
 
   const typed = query.trim()
   const commit = /^[0-9a-f]{7,40}$/i.test(typed) ? typed : null
@@ -162,7 +172,13 @@ export function BranchList(p: {
   const makeDefault = (full: string) => {
     const settings = useHooks.getState().views[p.projectId]?.settings
     if (settings) {
-      void useHooks.getState().save(p.projectId, { ...settings, baseRef: full })
+      const change = p.repo
+        ? { repos: withRepo(settings.repos, p.repo, { baseRef: full }) }
+        : { baseRef: full }
+      void useHooks
+        .getState()
+        .save(p.projectId, { ...settings, ...change })
+        .then(() => useApp.getState().refreshGit({ projectId: p.projectId }))
     }
   }
 

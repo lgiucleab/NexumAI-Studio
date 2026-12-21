@@ -2432,5 +2432,20 @@
       "off": "Desactivada",
       "custom": "Propias"
     }
+  },
+  "taskRepos": {
+    "count": "Repos: {{n}}",
+    "title": "Repositorios",
+    "hint": "Esta carpeta contiene varios repositorios. Un chat con su propio worktree recibe uno de cada repositorio que necesita, en la misma rama. Aquí eliges con cuáles empiezan los chats nuevos, a dónde se suben las ramas y de dónde parten. Los archivos sueltos como AGENTS.md se enlazan: editarlos cambia los originales.",
+    "noCommits": "aún sin commits",
+    "remote": "Remoto",
+    "base": "Rama base",
+    "inNewChats": "Usar en chats nuevos",
+    "all": "Todos los repos",
+    "commit": "Hacer commit en {{n}} repos",
+    "stagedOnly": "Hay cambios preparados, así que solo se incluyen esos en el commit.",
+    "conflicts": "Conflictos",
+    "prs": "{{open}}/{{total}} PR",
+    "createPrs": "Crear los PR que faltan: {{repos}}"
   }
 }

@@ -225,6 +225,13 @@ export const setupPolicySchema = z.union([z.literal("ask"), z.literal("run"), z.
 
 export const projectCleanupSchema = z.union([z.literal("follow"), z.literal("off"), z.literal("custom")]);
 
+export const repoSettingsSchema = z.object({
+    name: z.string(),
+    unticked: z.boolean(),
+    remote: z.string().nullable(),
+    baseRef: z.string().nullable()
+});
+
 export const hookWarningSchema = z.object({
     event: z.string(),
     command: z.string()
@@ -241,7 +248,8 @@ export const hookSettingsSchema = z.object({
     sharedPaths: z.array(z.string()),
     baseRef: z.string().nullable(),
     cleanup: projectCleanupSchema,
-    cleanupRules: cleanupRulesSchema
+    cleanupRules: cleanupRulesSchema,
+    repos: z.array(repoSettingsSchema)
 });
 
 export const repoHooksSchema = z.object({
@@ -480,6 +488,14 @@ export const projectFieldsSchema = z.object({
     position: z.number()
 });
 
+export const projectRepoSchema = z.object({
+    name: z.string(),
+    branch: z.string().nullable(),
+    hasCommits: z.boolean(),
+    base: z.string().nullable(),
+    remotes: z.array(z.string())
+});
+
 export const projectSchema = z.object({
     id: z.string(),
     name: z.string(),
@@ -598,7 +614,8 @@ export const sessionSchema = z.object({
     keepAwake: z.boolean(),
     activityClearedAt: z.number().nullable(),
     base: z.string().nullable(),
-    link: z.string().nullable()
+    link: z.string().nullable(),
+    repos: z.array(z.string())
 });
 
 export const themeChoiceSchema = z.union([z.literal("system"), z.literal("dark"), z.literal("light")]);

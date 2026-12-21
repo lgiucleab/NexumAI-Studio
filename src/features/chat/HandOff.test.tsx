@@ -44,6 +44,7 @@ const session = (id: string, extra: Partial<Session> = {}): Session => ({
   activityClearedAt: null,
   base: null,
   link: null,
+  repos: [],
   ...extra
 })
 const opened: unknown[] = []

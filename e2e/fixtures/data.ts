@@ -51,7 +51,8 @@ export const session: Session = {
   keepAwake: false,
   activityClearedAt: null,
   base: null,
-  link: null
+  link: null,
+  repos: []
 }
 
 /** A build without sync identifiers: no sign-in screen. */

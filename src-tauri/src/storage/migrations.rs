@@ -273,6 +273,16 @@ pub const MIGRATIONS: &[&str] = &[
         bytes INTEGER NOT NULL
     );
     "#,
+    // 19: task folders (Phase 4 §6.1.8): the repositories a chat's folder has a worktree of, and
+    // what each started from. Local only, like the folder.
+    r#"
+    CREATE TABLE task_repos (
+        folder TEXT NOT NULL,
+        name TEXT NOT NULL,
+        base TEXT,
+        PRIMARY KEY (folder, name)
+    );
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

@@ -303,6 +303,15 @@ pub async fn status(dir: &Path) -> Result<Option<GitStatus>, GitError> {
     }
 }
 
+impl DiffCounts {
+    /// Adds another folder's counts to these.
+    pub fn add(&mut self, other: &DiffCounts) {
+        self.added += other.added;
+        self.removed += other.removed;
+        self.untracked += other.untracked;
+    }
+}
+
 /// Adds up `git diff --numstat -z` output (binary files count 0).
 fn add_numstat(out: &str, c: &mut DiffCounts) {
     let mut tokens = out.split('\0');

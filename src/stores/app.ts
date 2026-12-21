@@ -27,6 +27,7 @@ import type {
   DiffCounts,
   GitStatus,
   GitTarget,
+  ProjectRepo,
   PermissionDecision,
   ChunkAction,
   ConflictFile,
@@ -67,6 +68,7 @@ import {
   type ProjectTabs
 } from './tabs'
 import { drawCreature, hasEmoji, loadEmoji, suggestedBranch } from '../features/worktree/names'
+import { repoRows } from '../features/worktree/repos'
 import { parseLink } from '../features/links/links'
 import * as tabs from './layout'
 import {
@@ -154,7 +156,12 @@ export type WorktreeChoice = {
   branch: string
   /** A full ref or a commit id; null = the project's default. */
   base: string | null
+  /** In a folder of several repositories: what was changed about each, by its path. */
+  repos?: Record<string, RepoChoice>
 }
+
+/** A repository in the draft: whether the chat gets a worktree of it, and its base. */
+export type RepoChoice = { on: boolean; base: string | null }
 
 /** The store's data. */
 export type State = {
@@ -185,6 +192,8 @@ export type State = {
   draft: Draft
   /** Git status per target (`targetKey`); null = not a repository. */
   git: Record<string, GitStatus | null | 'loading'>
+  /** The repositories in each project's folder, when it holds several and is not one itself. */
+  repos: Record<string, ProjectRepo[]>
   /** The last failed git action per target, shown in the Changes panel. */
   gitOutput: Record<string, ApiError>
   /** Lines changed in each project's own folder (by project id), and in each worktree
@@ -357,7 +366,7 @@ export type Actions = {
   gitRun(target: GitTarget, run: () => Promise<unknown>): Promise<boolean>
   initGit(projectId: string): Promise<void>
   /** A commit message from the session's CLI; null when it failed. */
-  writeMessage(sessionId: string): Promise<string | null>
+  writeMessage(sessionId: string, repo?: string): Promise<string | null>
   deleteWorktree(sessionId: string): Promise<void>
   /**
    * Cleanup: removes a chat's worktree and archives its chats; `changes`: uncommitted work may
@@ -511,6 +520,7 @@ export const initialState: State = {
     parent: null
   },
   git: {},
+  repos: {},
   gitOutput: {},
   counts: {},
   rightPanel: localStorage.getItem(RIGHT_PANEL_KEY) !== 'false',
@@ -562,7 +572,8 @@ export function claudeAccounts(accounts: Account[]): Account[] {
 
 /** The key a git target's state is stored under. */
 export function targetKey(target: GitTarget): string {
-  return 'sessionId' in target ? `s:${target.sessionId}` : `p:${target.projectId}`
+  const key = 'sessionId' in target ? `s:${target.sessionId}` : `p:${target.projectId}`
+  return target.repo ? `${key}:${target.repo}` : key
 }
 
 /** The address a browser tab shows: its own, else the newest its project's terminals printed. */
@@ -579,6 +590,19 @@ export function tabsOf(state: State, projectId: string | null): ProjectTabs {
 export function activeTab(state: State): PanelTab {
   const p = tabsOf(state, state.activeProject)
   return p.tabs.find((t) => t.id === p.active) ?? p.tabs[0]
+}
+
+/** The repositories in a target's folder, when it holds several: a task folder's, or the project's. */
+export function repoNames(state: State, target: GitTarget): string[] {
+  if (target.repo) {
+    return []
+  }
+  const session = 'sessionId' in target ? findSession(state, target.sessionId) : undefined
+  if (session?.worktreePath) {
+    return session.repos
+  }
+  const projectId = 'projectId' in target ? target.projectId : session?.projectId
+  return (projectId && state.repos[projectId]?.map((r) => r.name)) || []
 }
 
 /** What the right panel shows: the focused session, else the active project. */
@@ -633,13 +657,19 @@ export function anotherActive(state: State, projectId: string, except?: string):
 /** Whether the project is a repository with a commit to branch a worktree from. */
 export function canWorktree(state: State, projectId: string): boolean {
   const st = state.git[`p:${projectId}`]
-  return typeof st === 'object' && !!st?.hasCommits
+  return (typeof st === 'object' && !!st?.hasCommits) || holdsRepos(state, projectId)
+}
+
+/** Whether the project's folder holds repositories a chat can get worktrees of. */
+function holdsRepos(state: State, projectId: string): boolean {
+  return !!state.repos[projectId]?.some((r) => r.hasCommits)
 }
 
 /** Whether the project is known to have no worktree to give (no repository, or no commit yet). */
 export function noRepo(state: State, projectId: string): boolean {
   const st = state.git[`p:${projectId}`]
-  return st === null || (typeof st === 'object' && !st.hasCommits)
+  const none = st === null || (typeof st === 'object' && !st.hasCommits)
+  return none && !holdsRepos(state, projectId)
 }
 
 /** A new session gets a worktree by default when another one is active and
@@ -1152,6 +1182,8 @@ export const useApp = create<State & Actions>()((set, get) => {
       canWorktree(get(), projectId) && (draft.useWorktree ?? worktreeDefault(get(), projectId))
     const { choice, link, parent } = draftParts(draft, projectId)
     const names = draftNames(useWorktree ? choice : null, link, text)
+    const settings = useHooks.getState().views[projectId]?.settings.repos
+    const rows = repoRows(get().repos[projectId], settings, choice)
     return {
       projectId,
       accountId: account.id,
@@ -1166,7 +1198,10 @@ export const useApp = create<State & Actions>()((set, get) => {
       useWorktree,
       ...(useWorktree && {
         branch: names.branch,
-        base: choice?.base ?? null
+        base: choice?.base ?? null,
+        ...(rows.length > 0 && {
+          repos: rows.filter((r) => r.on).map(({ name, base }) => ({ name, base }))
+        })
       })
     }
   }
@@ -1962,16 +1997,31 @@ export const useApp = create<State & Actions>()((set, get) => {
       }
       try {
         const st = await api.gitStatus(target)
+        // Read with the status, so nothing offers to make a folder of repositories one.
+        const inside =
+          st === null && 'projectId' in target && !target.repo
+            ? {
+                [target.projectId]:
+                  (await api.projectsRepos(target.projectId).catch(() => [])) ?? []
+              }
+            : null
         const stale = statusErrors.delete(key)
         set((s) => {
           const gitOutput = { ...s.gitOutput }
           if (stale) {
             delete gitOutput[key]
           }
-          return { git: { ...s.git, [key]: st }, gitOutput }
+          return { git: { ...s.git, [key]: st }, gitOutput, repos: { ...s.repos, ...inside } }
         })
+        await Promise.all(
+          repoNames(get(), target).map((repo) => get().refreshGit({ ...target, repo }))
+        )
         // A worktree's right-panel counts are its own vs base, read whenever its status is.
-        if ('sessionId' in target && findSession(get(), target.sessionId)?.worktreePath) {
+        if (
+          'sessionId' in target &&
+          !target.repo &&
+          findSession(get(), target.sessionId)?.worktreePath
+        ) {
           const c = await api.gitWorktreeCounts(target.sessionId).catch(() => null)
           set((s) => ({ counts: { ...s.counts, [key]: c ?? null } }))
         }
@@ -2005,13 +2055,14 @@ export const useApp = create<State & Actions>()((set, get) => {
       await gitAction({ projectId }, () => api.gitInit(projectId))
     },
 
-    async writeMessage(sessionId) {
+    async writeMessage(sessionId, repo) {
       try {
-        return await api.gitWriteMessage(sessionId)
+        return await api.gitWriteMessage(sessionId, repo)
       } catch (e) {
         // Stopped from Background tasks: nothing to report.
         if ((e as ApiError).code !== 'task.stopped') {
-          set((s) => ({ gitOutput: { ...s.gitOutput, [`s:${sessionId}`]: e as ApiError } }))
+          const key = targetKey({ sessionId, repo })
+          set((s) => ({ gitOutput: { ...s.gitOutput, [key]: e as ApiError } }))
         }
         return null
       }
@@ -2229,7 +2280,16 @@ export const useApp = create<State & Actions>()((set, get) => {
             projectId,
             name: '',
             branch: '',
-            base: branch ? `refs/heads/${branch}` : null
+            base: branch ? `refs/heads/${branch}` : null,
+            // A task folder's child works in the same repositories, on the parent's branch.
+            ...(parent.repos.length > 0 && {
+              repos: Object.fromEntries(
+                (get().repos[projectId] ?? []).map(({ name }) => {
+                  const on = parent.repos.includes(name)
+                  return [name, { on, base: on ? `refs/heads/${branch}` : null }]
+                })
+              )
+            })
           }
         }
       }))
@@ -2324,7 +2384,10 @@ export const useApp = create<State & Actions>()((set, get) => {
       )
     },
 
-    openPreview(target, path, markdown = false) {
+    openPreview(from, file, markdown = false) {
+      // A repository's file is opened as one of the whole folder.
+      const { repo, ...target } = from
+      const path = repo ? `${repo}/${file}` : file
       const key = targetKey(target)
       const open = allTabs(activeLayout(get())).find(
         (t) =>

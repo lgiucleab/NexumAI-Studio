@@ -20,6 +20,7 @@ const settings: HookSettings = {
   approved: [],
   sharedPaths: ['node_modules'],
   baseRef: null,
+  repos: [],
   cleanup: 'follow',
   cleanupRules: {
     merged: false,

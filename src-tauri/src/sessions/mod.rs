@@ -7,6 +7,7 @@ pub mod sections;
 pub mod service;
 
 use crate::adapters::ClientKind;
+use crate::projects::repos::RepoPick;
 use crate::storage::{
     Db, StorageError, enum_from, enum_text, next_stamp, now_ms, path_text, uuid_from,
 };
@@ -89,6 +90,9 @@ pub struct Session {
     pub base: Option<String>,
     /// The issue or pull request it is about (a web address). This device only.
     pub link: Option<String>,
+    /// The repositories of its task folder (a worktree of each); empty = an ordinary chat.
+    /// Computed on read. This device only.
+    pub repos: Vec<String>,
 }
 
 /// What the caller chooses when creating a session.
@@ -110,6 +114,10 @@ pub struct NewSession {
     /// the project's setting, else the branch checked out.
     #[serde(default)]
     pub base: Option<String>,
+    /// With `use_worktree`, in a folder of several repositories: those the chat needs, each of
+    /// which gets a worktree on the new branch.
+    #[serde(default)]
+    pub repos: Vec<RepoPick>,
     /// The issue or pull request it is about.
     #[serde(default)]
     pub link: Option<String>,
@@ -133,7 +141,7 @@ const COLUMNS: &str = "id, project_id, account_id, client, title, model, mode, w
 /// `COLUMNS` plus the computed last-activity time, for reads (not for INSERT).
 /// The newest message by `seq` walks the UNIQUE(session_id, seq) index instead
 /// of scanning every message of the session.
-const SELECT: &str = "id, project_id, account_id, client, title, model, mode, worktree_path, branch, cli_session_id, status, created_at, effort, permission_mode, origin_device, handed_to, parent_session_id, pinned, unread, archived_at, section_id, nest_parent_id, keep_awake, activity_cleared_at, base, link, (SELECT created_at FROM messages WHERE session_id = sessions.id ORDER BY seq DESC LIMIT 1)";
+const SELECT: &str = "id, project_id, account_id, client, title, model, mode, worktree_path, branch, cli_session_id, status, created_at, effort, permission_mode, origin_device, handed_to, parent_session_id, pinned, unread, archived_at, section_id, nest_parent_id, keep_awake, activity_cleared_at, base, link, (SELECT created_at FROM messages WHERE session_id = sessions.id ORDER BY seq DESC LIMIT 1), (SELECT json_group_array(name) FROM (SELECT name FROM task_repos WHERE folder = sessions.worktree_path ORDER BY name))";
 
 /// Maps a row of `SELECT {SELECT}`.
 fn row(r: &rusqlite::Row) -> rusqlite::Result<Session> {
@@ -174,6 +182,7 @@ fn row(r: &rusqlite::Row) -> rusqlite::Result<Session> {
         base: r.get(24)?,
         link: r.get(25)?,
         last_activity_at: r.get(26)?,
+        repos: serde_json::from_str(&r.get::<_, String>(27)?).unwrap_or_default(),
     })
 }
 
@@ -214,6 +223,7 @@ pub fn create(db: &Db, new: NewSession) -> Result<Session, StorageError> {
         activity_cleared_at: None,
         base: new.base,
         link: new.link,
+        repos: new.repos.into_iter().map(|r| r.name).collect(),
     };
     if let Some(parent) = s.nest_parent_id {
         nest_allowed(db, &s, parent)?;
@@ -597,6 +607,7 @@ pub(crate) mod fixture {
         create(
             db,
             NewSession {
+                repos: Vec::new(),
                 project_id: p.id,
                 account_id: a.id,
                 client: ClientKind::Claude,
@@ -672,6 +683,7 @@ mod tests {
         let side = create(
             &db,
             NewSession {
+                repos: Vec::new(),
                 project_id: main.project_id,
                 account_id: main.account_id,
                 client: ClientKind::Claude,
@@ -703,6 +715,7 @@ mod tests {
         create(
             db,
             NewSession {
+                repos: Vec::new(),
                 project_id: s.project_id,
                 account_id: s.account_id,
                 client: ClientKind::Claude,
@@ -839,6 +852,7 @@ mod tests {
         assert_eq!(get(&db, parent.id).unwrap().unwrap().link, None);
 
         let new = NewSession {
+            repos: Vec::new(),
             project_id: parent.project_id,
             account_id: parent.account_id,
             client: parent.client,
@@ -858,6 +872,7 @@ mod tests {
         assert_eq!(get(&db, child.id).unwrap().unwrap(), child);
         assert_eq!(child.nest_parent_id, Some(parent.id));
         let stray = NewSession {
+            repos: Vec::new(),
             nest_parent_id: Some(Uuid::now_v7()),
             ..new
         };

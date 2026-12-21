@@ -210,13 +210,24 @@ pub enum PushMode {
     ForceWithLease,
 }
 
-/// Pushes HEAD to origin, setting the upstream (Orca's push).
+/// The remote the branch is pushed to: its `pushRemote` (a task folder's repository can have
+/// one, and users set it for forks), else origin.
+async fn push_remote(dir: &Path) -> String {
+    let branch = run(dir, &["symbolic-ref", "--short", "HEAD"], READ_TIMEOUT).await;
+    let key = format!("branch.{}.pushRemote", branch.unwrap_or_default().trim());
+    run(dir, &["config", "--get", &key], READ_TIMEOUT)
+        .await
+        .map_or_else(|_| "origin".into(), |r| r.trim().to_owned())
+}
+
+/// Pushes HEAD to its remote, setting the upstream (Orca's push).
 pub async fn push(dir: &Path, mode: PushMode) -> Result<(), GitError> {
     let mut args = vec!["push"];
     if mode == PushMode::ForceWithLease {
         args.push("--force-with-lease");
     }
-    args.extend(["--set-upstream", "origin", "HEAD"]);
+    let remote = push_remote(dir).await;
+    args.extend(["--set-upstream", &remote, "HEAD"]);
     run(dir, &args, NETWORK_TIMEOUT).await.map(|_| ())
 }
 
@@ -362,17 +373,19 @@ pub async fn pr_info(dir: &Path) -> Option<PrInfo> {
     parse_pr(&out)
 }
 
-/// The branch a new PR goes into by default: origin's default branch, else `main`.
+/// The branch a new PR goes into by default: its remote's default branch, else `main`.
 pub async fn default_base(dir: &Path) -> String {
-    run(
-        dir,
-        &["symbolic-ref", "--short", "refs/remotes/origin/HEAD"],
-        READ_TIMEOUT,
-    )
-    .await
-    .ok()
-    .and_then(|r| r.trim().strip_prefix("origin/").map(str::to_string))
-    .unwrap_or_else(|| "main".into())
+    let remote = push_remote(dir).await;
+    let head = format!("refs/remotes/{remote}/HEAD");
+    run(dir, &["symbolic-ref", "--short", &head], READ_TIMEOUT)
+        .await
+        .ok()
+        .and_then(|r| {
+            r.trim()
+                .strip_prefix(&format!("{remote}/"))
+                .map(str::to_string)
+        })
+        .unwrap_or_else(|| "main".into())
 }
 
 /// What the Create PR composer sends.

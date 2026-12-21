@@ -167,7 +167,8 @@ function seedSidebar(selectedId?: string, extra: Record<string, unknown> = {}) {
     keepAwake: false,
     activityClearedAt: null,
     base: null,
-    link: null
+    link: null,
+    repos: []
   })
   const stopped = extra.stoppedS1
     ? { status: 'stopped' as const, lastActivityAt: Date.now() - 3_600_000 }
@@ -288,7 +289,8 @@ test('side chats get no row and no place in Settled; their main chat shows the m
     keepAwake: false,
     activityClearedAt: null,
     base: null,
-    link: null
+    link: null,
+    repos: []
   })
   useApp.setState({
     projects: [project],

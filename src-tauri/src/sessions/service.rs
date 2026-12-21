@@ -357,6 +357,13 @@ impl SessionService {
             .ok_or(ServiceError::NotFound(new.project_id))?;
         let path = data_dir.join("worktrees").join(Uuid::now_v7().to_string());
         std::fs::create_dir_all(data_dir.join("worktrees")).map_err(StorageError::from)?;
+        if new.repos.is_empty() && !projects::repos::find(&repo).is_empty() {
+            let chosen = projects::hooks::settings(&self.db, new.project_id).unwrap_or_default();
+            new.repos = projects::repos::usual(&repo, &chosen.repos).await;
+        }
+        if !new.repos.is_empty() {
+            return self.create_in_repos(new, &repo, path, stop, tell).await;
+        }
         // Listed once, so the name check needs no git call per candidate.
         let mut taken: std::collections::HashSet<String> = git::run(
             &repo,
@@ -445,15 +452,170 @@ impl SessionService {
         }
     }
 
+    /// [`Self::create_until`] for a folder of several repositories: a worktree of each one
+    /// picked, on the same new branch, in the task folder `folder`.
+    async fn create_in_repos(
+        &self,
+        mut new: sessions::NewSession,
+        project: &Path,
+        folder: PathBuf,
+        stop: &StopSignal,
+        tell: &(dyn Fn(CreationProgress) + Send + Sync),
+    ) -> Result<Session, ServiceError> {
+        let settings = projects::hooks::settings(&self.db, new.project_id).unwrap_or_default();
+        let mut taken = std::collections::HashSet::new();
+        // Each repository, the commit its branch starts at, and the remote it is pushed to.
+        let mut repos: Vec<(PathBuf, String, Option<String>)> = Vec::new();
+        for pick in &mut new.repos {
+            let repo =
+                projects::repos::inside(project, &pick.name).ok_or(git::GitError::NotRepo)?;
+            let chosen = settings.repos.iter().find(|r| r.name == pick.name);
+            if pick.base.is_none() {
+                pick.base = projects::repos::usual_base(&repo, chosen).await;
+            }
+            let commit = match &pick.base {
+                Some(base) => git::branches::start(&repo, base, stop).await,
+                None => Ok("HEAD".into()),
+            };
+            if *stop.borrow() {
+                return Err(ServiceError::Stopped);
+            }
+            let args = ["for-each-ref", "--format=%(refname:short)", "refs/heads/"];
+            let names = git::run(&repo, &args, git::READ_TIMEOUT).await?;
+            taken.extend(names.lines().map(str::to_string));
+            repos.push((repo, commit?, chosen.and_then(|c| c.remote.clone())));
+        }
+        let wanted = match new.branch.take() {
+            Some(b) if !b.trim().is_empty() => b.trim().to_owned(),
+            _ => worktree::branch_name(&new.title),
+        };
+        // shortcut: a branch made by something else since the lists were read fails the
+        // creation (Retry works); loop as `create_until` does if that ever shows up.
+        let branch = worktree::free_name(&wanted, |b| taken.contains(b));
+        let names: Vec<String> = new.repos.iter().map(|r| r.name.clone()).collect();
+        let mut made = 0;
+        let done = async {
+            for (repo, commit, remote) in &repos {
+                worktree::new_branch(repo, &branch, commit).await?;
+                made += 1;
+                if let Some(remote) = remote {
+                    let key = format!("branch.{branch}.pushRemote");
+                    git::run(repo, &["config", &key, remote], git::READ_TIMEOUT).await?;
+                }
+            }
+            let mut left_out = Vec::new();
+            for (i, (repo, ..)) in repos.iter().enumerate() {
+                let path = folder.join(&names[i]);
+                let percent = |p: u8| {
+                    tell(CreationProgress {
+                        step: CreationStep::Worktree,
+                        percent: Some(((i * 100 + usize::from(p)) / repos.len()) as u8),
+                    })
+                };
+                worktree::check_out(repo, &path, &branch, stop, &percent).await?;
+                // Settings' "Shared paths" are relative to the project's folder.
+                let prefix = format!("{}/", names[i]);
+                let own: Vec<String> = settings
+                    .shared_paths
+                    .iter()
+                    .filter_map(|p| p.strip_prefix(&prefix).map(str::to_owned))
+                    .collect();
+                let begin = || {
+                    tell(CreationProgress {
+                        step: CreationStep::Files,
+                        percent: None,
+                    })
+                };
+                let out = projects::worktree_files::fill(repo, &path, &own, stop, &begin).await;
+                left_out.extend(out.into_iter().map(|p| format!("{prefix}{p}")));
+            }
+            Ok::<_, git::GitError>(left_out)
+        }
+        .await;
+        let done = match done {
+            _ if *stop.borrow() => Err(ServiceError::Stopped),
+            Err(e) => Err(e.into()),
+            Ok(left_out) => {
+                let (from, to) = (project.to_path_buf(), folder.clone());
+                let _ = tokio::task::spawn_blocking(move || {
+                    projects::repos::link_loose(&from, &to, &names)
+                })
+                .await;
+                if !left_out.is_empty()
+                    && let Some(tell) = self.on_left_out.get()
+                {
+                    tell(left_out);
+                }
+                new.worktree_path = Some(folder.clone());
+                new.branch = Some(branch.clone());
+                projects::repos::record(&self.db, &folder, &new.repos)
+                    .and_then(|()| sessions::create(&self.db, new))
+                    .map_err(ServiceError::from)
+            }
+        };
+        if done.is_err() {
+            for (repo, ..) in &repos[..made] {
+                let name = repo.strip_prefix(project).unwrap_or(repo);
+                worktree::discard(repo, &folder.join(name), &branch).await;
+            }
+            let _ = std::fs::remove_dir_all(&folder);
+            let _ = projects::repos::forget(&self.db, &folder);
+        }
+        done.inspect(created)
+    }
+
+    /// The folders a chat's changes are in: its own, or each repository of its task folder (of
+    /// its project's folder, when that holds several); only `repo` when given.
+    fn change_dirs(
+        &self,
+        session: &Session,
+        repo: Option<&str>,
+    ) -> Result<Vec<PathBuf>, ServiceError> {
+        let dir = self.work_dir(session)?;
+        if let Some(name) = repo {
+            let found = projects::repos::inside(&dir, name).ok_or(git::GitError::NotRepo)?;
+            return Ok(vec![found]);
+        }
+        let names = if session.repos.is_empty() {
+            projects::repos::find(&dir)
+        } else {
+            session.repos.clone()
+        };
+        if names.is_empty() {
+            return Ok(vec![dir]);
+        }
+        Ok(names.iter().map(|n| dir.join(n)).collect())
+    }
+
     /// Asks the session's CLI, in a separate one-shot run on the same
     /// account and folder, for a commit message for the folder's changes.
-    pub async fn write_commit_message(&self, session_id: Uuid) -> Result<String, ServiceError> {
+    pub async fn write_commit_message(
+        &self,
+        session_id: Uuid,
+        repo: Option<&str>,
+    ) -> Result<String, ServiceError> {
         let session =
             sessions::get(&self.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
         let account = accounts::get(&self.db, session.account_id)?
             .ok_or(ServiceError::NotFound(session.account_id))?;
         let dir = self.work_dir(&session)?;
-        let diff = git::diff_for_message(&dir).await?;
+        let mut dirs = self.change_dirs(&session, repo)?;
+        // Once something is staged anywhere, only that is committed.
+        if dirs.len() > 1 {
+            let mut staged = Vec::new();
+            for d in &dirs {
+                if git::review::has_kept(d).await? {
+                    staged.push(d.clone());
+                }
+            }
+            if !staged.is_empty() {
+                dirs = staged;
+            }
+        }
+        let mut diff = String::new();
+        for d in &dirs {
+            diff += &git::diff_for_message(d).await?;
+        }
         if diff.is_empty() {
             return Err(git::GitError::NoChanges.into());
         }
@@ -474,6 +636,7 @@ impl SessionService {
     pub async fn write_pr_details(
         &self,
         session_id: Uuid,
+        repo: Option<&str>,
         base: &str,
     ) -> Result<String, ServiceError> {
         let session =
@@ -481,7 +644,8 @@ impl SessionService {
         let account = accounts::get(&self.db, session.account_id)?
             .ok_or(ServiceError::NotFound(session.account_id))?;
         let dir = self.work_dir(&session)?;
-        let context = git::source_control::pr_context(&dir, base).await?;
+        let changed = self.change_dirs(&session, repo)?.remove(0);
+        let context = git::source_control::pr_context(&changed, base).await?;
         if context.is_empty() {
             return Err(git::GitError::NoChanges.into());
         }
@@ -612,6 +776,7 @@ impl SessionService {
         let session = sessions::create(
             &self.db,
             sessions::NewSession {
+                repos: Vec::new(),
                 project_id: old.project_id,
                 account_id,
                 client: account.client,
@@ -675,20 +840,29 @@ impl SessionService {
         let repo = projects::get(&self.db, session.project_id)?
             .and_then(|p| p.path)
             .ok_or(ServiceError::NotFound(session.project_id))?;
-        // The stored folder may be a subfolder of the checkout (see `create`).
-        let root = match git::run(path, &["rev-parse", "--show-toplevel"], git::READ_TIMEOUT).await
-        {
-            Ok(top) => PathBuf::from(top.trim()),
-            Err(_) => path.clone(),
-        };
         if let Some(script) = archive {
             crate::projects::hooks::run_archive(script, &repo, path)
                 .await
                 .map_err(ServiceError::ArchiveFailed)?;
         }
-        let default = crate::projects::hooks::settings(&self.db, session.project_id)?.base_ref;
-        let base = session.base.as_deref();
-        let kept = leftover::remove(&repo, &root, branch, base, default.as_deref()).await?;
+        let mut kept = Vec::new();
+        for c in projects::repos::checkouts(&self.db, &session, &repo)? {
+            // The stored folder may be a subfolder of the checkout (see `create`).
+            let top = ["rev-parse", "--show-toplevel"];
+            let root = match git::run(&c.path, &top, git::READ_TIMEOUT).await {
+                Ok(top) => PathBuf::from(top.trim()),
+                Err(_) => c.path.clone(),
+            };
+            let (base, default) = (c.base.as_deref(), c.default.as_deref());
+            kept.extend(leftover::remove(&c.repo, &root, branch, base, default).await?);
+        }
+        if !session.repos.is_empty() {
+            // What is left are links (never followed) and loose files.
+            if path.exists() {
+                std::fs::remove_dir_all(path).map_err(StorageError::from)?;
+            }
+            projects::repos::forget(&self.db, path)?;
+        }
         for id in &sharers {
             sessions::clear_worktree(&self.db, *id)?;
             // A team lives as long as its worktree; its sessions stay as plain ones.
@@ -696,7 +870,7 @@ impl SessionService {
                 crate::teams::delete(&self.db, team.id)?;
             }
         }
-        Ok(kept.into_iter().collect())
+        Ok(kept)
     }
 
     /// Sends `text` to a session, starting (or resuming) its CLI if needed.
@@ -1030,6 +1204,7 @@ impl SessionService {
         let new = sessions::create(
             &self.db,
             sessions::NewSession {
+                repos: Vec::new(),
                 project_id: old.project_id,
                 account_id: old.account_id,
                 client: old.client,

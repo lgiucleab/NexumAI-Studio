@@ -35,6 +35,7 @@ export function ProjectGroup({ project, drafting, onNewSession, children }: Prop
   const [dialog, setDialog] = useState<'section' | 'remove' | null>(null)
   // Removing a project ends its chats, so not while one is replying.
   const running = useApp((s) => (s.sessions[project.id] ?? []).some((x) => x.status === 'running'))
+  const repos = useApp((s) => s.repos[project.id]?.length ?? 0)
   // Warm the editor list so the right-click menu already has it when it opens.
   useEffect(() => void loadEditors(), [])
   // The header is the drag handle and drop target (Space lifts it).
@@ -54,6 +55,11 @@ export function ProjectGroup({ project, drafting, onNewSession, children }: Prop
           >
             <ChevronIcon className={cn('text-faint transition-transform', open && 'rotate-90')} />
             <span className="truncate">{project.name}</span>
+            {repos > 0 && (
+              <span className="ml-1 flex-none rounded-full border border-input px-1.5 text-[11.5px] font-normal text-muted-foreground">
+                {t('taskRepos.count', { n: repos })}
+              </span>
+            )}
             <Counts projectId={project.id} />
           </button>
         </ContextMenuTrigger>

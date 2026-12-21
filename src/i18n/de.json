@@ -2432,5 +2432,20 @@
       "off": "Aus",
       "custom": "Eigene"
     }
+  },
+  "taskRepos": {
+    "count": "Repos: {{n}}",
+    "title": "Repositorys",
+    "hint": "Dieser Ordner enthält mehrere Repositorys. Ein Chat mit eigenem Worktree erhält einen für jedes benötigte Repository, auf demselben Branch. Hier wählst du, womit neue Chats starten, wohin Branches gepusht werden und wovon sie ausgehen. Lose Dateien wie AGENTS.md werden verknüpft: Änderungen ändern die Originale.",
+    "noCommits": "noch keine Commits",
+    "remote": "Remote",
+    "base": "Basis-Branch",
+    "inNewChats": "In neuen Chats verwenden",
+    "all": "Alle Repos",
+    "commit": "In {{n}} Repos committen",
+    "stagedOnly": "Es sind Änderungen gestagt, daher werden nur diese committet.",
+    "conflicts": "Konflikte",
+    "prs": "{{open}}/{{total}} PRs",
+    "createPrs": "Fehlende PRs erstellen: {{repos}}"
   }
 }

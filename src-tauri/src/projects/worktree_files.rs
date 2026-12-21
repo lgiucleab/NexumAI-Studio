@@ -232,7 +232,7 @@ async fn ignored(dir: &Path, paths: &[String]) -> HashSet<String> {
 }
 
 /// Whether no folder on the way from `root` to `rel` is a link, which could lead outside.
-fn no_link_above(root: &Path, rel: &str) -> bool {
+pub(super) fn no_link_above(root: &Path, rel: &str) -> bool {
     let mut dir = root.to_path_buf();
     let mut parts: Vec<&str> = rel.split('/').collect();
     parts.pop();

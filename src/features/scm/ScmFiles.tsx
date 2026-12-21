@@ -204,6 +204,35 @@ function RowBody({
   )
 }
 
+/** A changed file in a list without sections: name, folder and letter; a click opens it. */
+export function FileName({ file, onOpen }: { file: ChangedFile; onOpen: () => void }) {
+  const { t } = useTranslation()
+  const letter = sideLetter(file, file.work ? 'changes' : 'staged')
+  const at = file.path.lastIndexOf('/')
+  return (
+    <button
+      type="button"
+      title={file.path}
+      onClick={onOpen}
+      className="flex min-w-0 flex-1 items-center gap-2 py-1 pr-3.5 text-left text-[13px] outline-none hover:bg-default focus-visible:bg-default"
+    >
+      <span className="shrink-0 truncate font-mono">{file.path.slice(at + 1)}</span>
+      <span className="min-w-0 truncate font-mono text-[12px] text-faint">
+        {file.path.slice(0, Math.max(0, at))}
+      </span>
+      <span
+        aria-label={statusLabel(t, letter)}
+        className={cn(
+          'ml-auto w-3 text-center font-mono text-[12px]',
+          COLOR[letter] ?? 'text-primary'
+        )}
+      >
+        {letter}
+      </span>
+    </button>
+  )
+}
+
 /** `+A -R`, nothing for binary or unknown counts. */
 function Lines({ lines }: { lines?: LineCount }) {
   const { t } = useTranslation()

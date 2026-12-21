@@ -129,7 +129,7 @@ export function PrComposer({
             onClick={() => {
               setWriting(true)
               void api
-                .scmWritePr(session.id, base)
+                .scmWritePr(session.id, base, target.repo)
                 .then((text) => {
                   const [first, ...rest] = text.trim().split('\n')
                   setTitle(first.replace(/^#+\s*/, ''))
@@ -206,11 +206,14 @@ export function PrComposer({
 export function FailureCard({
   op,
   text,
-  onDismiss
+  onDismiss,
+  repo
 }: {
   op: string | null
   text: string
   onDismiss: () => void
+  /** The repository that failed, when several are listed. */
+  repo?: string
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
@@ -225,7 +228,7 @@ export function FailureCard({
   return (
     <div className="mx-3 mt-2.5 flex flex-col gap-1 rounded-md border border-red/40 bg-red/5 p-2 text-[12.5px]">
       <div className="flex items-center gap-1.5 font-semibold text-red">
-        {title}
+        {[repo, title].filter(Boolean).join(' · ')}
         {kind && (
           <span className="rounded-full border border-red/40 px-1.5 text-[11px] font-normal">
             {kind === 'lint' ? t('scm.failure.lint') : t('scm.failure.hook')}
