@@ -709,6 +709,19 @@ export type NodeState = "ok" | "missing" |
 /**  The global npm folder needs admin rights. */
 "not-writable";
 
+/**  A worktree made outside Nexum. */
+export type OtherWorktree = {
+	/**  Where a chat works in it: the project's own subfolder, when it has one. */
+	path: string,
+	/**  Its folder's name. */
+	name: string,
+	/**  Its folder as shown: from the main checkout when it is in or beside it. */
+	place: string,
+	/**  The branch checked out; `None` when detached. */
+	branch: string | null,
+	source: WorktreeSource,
+};
+
 /**  A parked record, kept in `sync_state` as JSON. */
 export type Parked = {
 	remote: RemoteRecord,
@@ -1166,6 +1179,11 @@ export type Session = {
 	 *  Computed on read. This device only.
 	 */
 	repos: string[],
+	/**
+	 *  Its worktree was made by another tool, so Nexum never deletes it. Computed on read.
+	 *  This device only.
+	 */
+	outside: boolean,
 };
 
 /**  A setting and its new value, for settings with fixed choices only. */
@@ -1469,3 +1487,10 @@ export type Worktree = {
 	/**  The rules, of those asked about, that would remove it. */
 	rules: Rule[],
 };
+
+/**  Which tool made a worktree, told by the folder it is in. */
+export type WorktreeSource = 
+/**  `.claude/worktrees/` in a checkout of the repository. */
+"claude" | 
+/**  `.gsd-workspaces/` in one. */
+"gsd" | "other";

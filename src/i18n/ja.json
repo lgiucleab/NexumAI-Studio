@@ -151,6 +151,10 @@
     },
     "cleanup": {
       "changed": "この worktree には他にない新しい変更があるため、残しました。"
+    },
+    "worktree": {
+      "gone": "その worktree はもうありません。",
+      "outside": "この worktree は別のツールが作成したため、Nexum は削除しません。"
     }
   },
   "clients": {
@@ -2436,5 +2440,23 @@
     "conflicts": "競合",
     "prs": "PR {{open}}/{{total}}",
     "createPrs": "不足している PR を作成: {{repos}}"
+  },
+  "otherWorktrees": {
+    "hidden": "非表示の worktree: {{n}}",
+    "manage": "その他の worktree",
+    "title": "{{project}} のその他の worktree",
+    "hint": "別のツールが作成したものです。表示すると、そこでチャットを開始できます。Nexum が削除することはありません。",
+    "show": "表示",
+    "hide": "非表示",
+    "start": "{{name}} で新しいチャット",
+    "in": "{{name}} 内",
+    "after": "。別のツールが作成したため、Nexum が削除することはありません。",
+    "settings": "別のツールが作成した worktree",
+    "settingsHint": "これらを既定でサイドバーに表示します。個別の worktree の「表示」「非表示」が優先されます。Nexum が削除することはありません。",
+    "source": {
+      "claude": "Claude Code",
+      "gsd": "GSD",
+      "other": "その他"
+    }
   }
 }

@@ -198,6 +198,7 @@ const session = (id: string, extra: Partial<Session> = {}): Session => ({
   archivedAt: null,
   sectionId: null,
   nestParentId: null,
+  outside: false,
   keepAwake: false,
   activityClearedAt: null,
   base: null,

@@ -52,7 +52,8 @@ export const session: Session = {
   activityClearedAt: null,
   base: null,
   link: null,
-  repos: []
+  repos: [],
+  outside: false
 }
 
 /** A build without sync identifiers: no sign-in screen. */
@@ -96,3 +97,27 @@ export const reply: AgentEvent[] = [
     context_window: null
   }
 ]
+
+/** The one review chunk of `src/login.ts` when it is changed: `pw` renamed `password`. */
+export const LOGIN_HUNK = {
+  header: '@@ -4,3 +4,3 @@',
+  kept: false,
+  patch: 'LOGIN',
+  lines: [
+    {
+      kind: '-',
+      old: 4,
+      new: null,
+      text: 'export async function login(name: string, pw: string) {'
+    },
+    { kind: '-', old: 5, new: null, text: '  return hash(pw)' },
+    {
+      kind: '+',
+      old: null,
+      new: 4,
+      text: 'export async function login(name: string, password: string) {'
+    },
+    { kind: '+', old: null, new: 5, text: '  return hash(password)' },
+    { kind: ' ', old: 6, new: 6, text: '}' }
+  ]
+}

@@ -42,7 +42,8 @@ const session: Session = {
   activityClearedAt: null,
   base: null,
   link: null,
-  repos: []
+  repos: [],
+  outside: false
 }
 
 afterEach(() => act(() => void i18n.changeLanguage('en')))

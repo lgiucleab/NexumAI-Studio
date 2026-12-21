@@ -139,6 +139,8 @@ pub const ERROR_CODES: &[&str] = &[
     "account.in_use",
     "session.not_found",
     "session.busy",
+    "worktree.gone",
+    "worktree.outside",
     "hooks.untrusted",
     "cleanup.changed",
     "hooks.archive_failed",
@@ -1297,6 +1299,17 @@ pub async fn projects_repos(
     let ready = state.ready()?;
     let chosen = projects::hooks::settings(&ready.db, project_id)?.repos;
     Ok(repos::list(&project_dir(ready, project_id)?, &chosen).await)
+}
+
+/// The project's worktrees that Nexum didn't make.
+#[tauri::command]
+pub async fn projects_other_worktrees(
+    state: State<'_, AppState>,
+    project_id: Uuid,
+) -> Result<Vec<git::others::OtherWorktree>, ApiError> {
+    let ready = state.ready()?;
+    let own = ready.data_dir.join("worktrees");
+    Ok(git::others::list(&project_dir(ready, project_id)?, &own).await?)
 }
 
 /// The git state of a session's or a project's folder; None if not a repo.

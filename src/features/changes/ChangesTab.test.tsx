@@ -58,7 +58,8 @@ const session: Session = {
   activityClearedAt: null,
   base: null,
   link: null,
-  repos: []
+  repos: [],
+  outside: false
 }
 let calls: unknown[][] = []
 

@@ -217,7 +217,11 @@ pub fn worktrees(db: &Db, project: &Project) -> Result<Vec<Shared>, StorageError
         return Ok(Vec::new());
     };
     let mut found: Vec<Shared> = Vec::new();
-    for s in sessions::list(db, project.id)? {
+    // Never another tool's.
+    for s in sessions::list(db, project.id)?
+        .into_iter()
+        .filter(|s| !s.outside)
+    {
         let (Some(path), Some(branch)) = (s.worktree_path.clone(), s.branch.clone()) else {
             continue;
         };

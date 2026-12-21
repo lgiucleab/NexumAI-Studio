@@ -10,6 +10,7 @@ import { fileSize } from '../../../lib/format'
 import { toastError } from '../../../lib/toast'
 import { useCleanup } from '../../../stores/cleanup'
 import { RulesForm } from '../../cleanup/RulesForm'
+import { OtherSources } from './OtherSources'
 
 /** When a run happened, in the app's language. */
 const when = (at: number) =>
@@ -45,6 +46,7 @@ export function CleanupSection() {
         rules={view.rules}
         onSave={(rules) => api.cleanupSave(rules).then(load)}
       />
+      <OtherSources />
       <h3 className="mt-2 text-sm font-medium">{t('cleanup.activity')}</h3>
       {view.log.length === 0 ? (
         <p className="text-settings-detail text-muted-foreground">{t('cleanup.noActivity')}</p>

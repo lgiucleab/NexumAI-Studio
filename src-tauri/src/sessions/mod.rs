@@ -15,7 +15,7 @@ use crate::sync::outbox::{self, RecordKind};
 use crate::sync::records;
 use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
 /// Which view the session was last shown in.
@@ -93,6 +93,9 @@ pub struct Session {
     /// The repositories of its task folder (a worktree of each); empty = an ordinary chat.
     /// Computed on read. This device only.
     pub repos: Vec<String>,
+    /// Its worktree was made by another tool, so Nexum never deletes it. Computed on read.
+    /// This device only.
+    pub outside: bool,
 }
 
 /// What the caller chooses when creating a session.
@@ -105,6 +108,7 @@ pub struct NewSession {
     pub client: ClientKind,
     pub title: String,
     pub model: Option<String>,
+    /// A worktree to work in that exists already: another chat's, or one made by another tool.
     #[serde(default)]
     pub worktree_path: Option<PathBuf>,
     /// With `use_worktree`, the name its new branch should get; None = made from the title.
@@ -141,7 +145,7 @@ const COLUMNS: &str = "id, project_id, account_id, client, title, model, mode, w
 /// `COLUMNS` plus the computed last-activity time, for reads (not for INSERT).
 /// The newest message by `seq` walks the UNIQUE(session_id, seq) index instead
 /// of scanning every message of the session.
-const SELECT: &str = "id, project_id, account_id, client, title, model, mode, worktree_path, branch, cli_session_id, status, created_at, effort, permission_mode, origin_device, handed_to, parent_session_id, pinned, unread, archived_at, section_id, nest_parent_id, keep_awake, activity_cleared_at, base, link, (SELECT created_at FROM messages WHERE session_id = sessions.id ORDER BY seq DESC LIMIT 1), (SELECT json_group_array(name) FROM (SELECT name FROM task_repos WHERE folder = sessions.worktree_path ORDER BY name))";
+const SELECT: &str = "id, project_id, account_id, client, title, model, mode, worktree_path, branch, cli_session_id, status, created_at, effort, permission_mode, origin_device, handed_to, parent_session_id, pinned, unread, archived_at, section_id, nest_parent_id, keep_awake, activity_cleared_at, base, link, (SELECT created_at FROM messages WHERE session_id = sessions.id ORDER BY seq DESC LIMIT 1), (SELECT json_group_array(name) FROM (SELECT name FROM task_repos WHERE folder = sessions.worktree_path ORDER BY name)), EXISTS (SELECT 1 FROM outside_worktrees WHERE path = sessions.worktree_path)";
 
 /// Maps a row of `SELECT {SELECT}`.
 fn row(r: &rusqlite::Row) -> rusqlite::Result<Session> {
@@ -183,6 +187,7 @@ fn row(r: &rusqlite::Row) -> rusqlite::Result<Session> {
         link: r.get(25)?,
         last_activity_at: r.get(26)?,
         repos: serde_json::from_str(&r.get::<_, String>(27)?).unwrap_or_default(),
+        outside: r.get(28)?,
     })
 }
 
@@ -195,7 +200,7 @@ fn opt_uuid(r: &rusqlite::Row, i: usize) -> rusqlite::Result<Option<Uuid>> {
 
 /// Creates a session in chat mode, stopped (no process until the first message).
 pub fn create(db: &Db, new: NewSession) -> Result<Session, StorageError> {
-    let s = Session {
+    let mut s = Session {
         id: Uuid::now_v7(),
         project_id: new.project_id,
         account_id: new.account_id,
@@ -224,6 +229,7 @@ pub fn create(db: &Db, new: NewSession) -> Result<Session, StorageError> {
         base: new.base,
         link: new.link,
         repos: new.repos.into_iter().map(|r| r.name).collect(),
+        outside: false,
     };
     if let Some(parent) = s.nest_parent_id {
         nest_allowed(db, &s, parent)?;
@@ -231,6 +237,11 @@ pub fn create(db: &Db, new: NewSession) -> Result<Session, StorageError> {
     check_link(s.link.as_deref())?;
     db.tx(|c| {
         let wt = s.worktree_path.as_deref().map(path_text).transpose()?;
+        s.outside = c.query_row(
+            "SELECT EXISTS (SELECT 1 FROM outside_worktrees WHERE path = ?1)",
+            [&wt],
+            |r| r.get(0),
+        )?;
         c.execute(
             &format!("INSERT INTO sessions ({COLUMNS}, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, NULL, NULL, ?15, 0, 0, NULL, NULL, ?17, 0, NULL, ?16, ?18, ?12)"),
             params![
@@ -257,6 +268,18 @@ pub fn create(db: &Db, new: NewSession) -> Result<Session, StorageError> {
         outbox::enqueue(c, s.id, RecordKind::Session, false)
     })?;
     Ok(s)
+}
+
+/// Remembers that the worktree at `path` was made by another tool.
+pub fn mark_outside(db: &Db, path: &Path) -> Result<(), StorageError> {
+    let path = path_text(path)?;
+    db.with(|c| {
+        c.execute(
+            "INSERT OR IGNORE INTO outside_worktrees (path) VALUES (?1)",
+            [path],
+        )
+    })?;
+    Ok(())
 }
 
 /// Deletes a session and its history, and tells sync it is gone (with its

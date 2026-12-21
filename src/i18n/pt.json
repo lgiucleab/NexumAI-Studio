@@ -151,6 +151,10 @@
     },
     "cleanup": {
       "changed": "Este worktree tem alterações novas que não existem em outro lugar, por isso foi mantido."
+    },
+    "worktree": {
+      "gone": "Esse worktree não existe mais.",
+      "outside": "Outra ferramenta criou este worktree, então o Nexum não o exclui."
     }
   },
   "clients": {
@@ -2447,5 +2451,23 @@
     "conflicts": "Conflitos",
     "prs": "{{open}}/{{total}} PRs",
     "createPrs": "Criar os PRs que faltam: {{repos}}"
+  },
+  "otherWorktrees": {
+    "hidden": "Worktrees ocultos: {{n}}",
+    "manage": "Outros worktrees",
+    "title": "Outros worktrees em {{project}}",
+    "hint": "Criados por outras ferramentas. Mostre um para iniciar chats nele. O Nexum nunca os exclui.",
+    "show": "Mostrar",
+    "hide": "Ocultar",
+    "start": "Novo chat em {{name}}",
+    "in": "Em {{name}}",
+    "after": ". Outra ferramenta o criou, então o Nexum nunca o exclui.",
+    "settings": "Worktrees criados por outras ferramentas",
+    "settingsHint": "Mostrar estes na barra lateral por padrão. Mostrar ou Ocultar em um worktree específico prevalece. O Nexum nunca os exclui.",
+    "source": {
+      "claude": "Claude Code",
+      "gsd": "GSD",
+      "other": "Outros"
+    }
   }
 }

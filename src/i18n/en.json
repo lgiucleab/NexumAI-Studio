@@ -151,6 +151,10 @@
     },
     "cleanup": {
       "changed": "This worktree has new changes that exist nowhere else, so it was kept."
+    },
+    "worktree": {
+      "gone": "That worktree is not there any more.",
+      "outside": "Another tool made this worktree, so Nexum doesn't delete it."
     }
   },
   "clients": {
@@ -2447,5 +2451,23 @@
     "conflicts": "Conflicts",
     "prs": "{{open}}/{{total}} PRs",
     "createPrs": "Create missing PRs: {{repos}}"
+  },
+  "otherWorktrees": {
+    "hidden": "Hidden worktrees: {{n}}",
+    "manage": "Other worktrees",
+    "title": "Other worktrees in {{project}}",
+    "hint": "Made by other tools. Show one to start chats in it. Nexum never deletes them.",
+    "show": "Show",
+    "hide": "Hide",
+    "start": "New chat in {{name}}",
+    "in": "In {{name}}",
+    "after": ". Another tool made it, so Nexum never deletes it.",
+    "settings": "Worktrees made by other tools",
+    "settingsHint": "Show these in the sidebar by default. Show or Hide on a single worktree wins. Nexum never deletes them.",
+    "source": {
+      "claude": "Claude Code",
+      "gsd": "GSD",
+      "other": "Other"
+    }
   }
 }

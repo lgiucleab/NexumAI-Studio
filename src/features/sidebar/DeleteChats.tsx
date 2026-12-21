@@ -47,7 +47,7 @@ export function DeleteChats({ chats, nested = NONE, onClose }: Props) {
             ))}
           </div>
         )}
-        {all.some((s) => s.worktreePath) && (
+        {all.some((s) => s.worktreePath && !s.outside) && (
           <label className="flex items-center gap-2 text-[14px]">
             <input
               type="checkbox"

@@ -40,6 +40,7 @@ const session = (extra: Partial<Session>): Session => ({
   base: null,
   link: null,
   repos: [],
+  outside: false,
   ...extra
 })
 let deleted: string[] = []

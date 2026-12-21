@@ -393,6 +393,8 @@ export const newPrSchema = z.object({
     draft: z.boolean()
 });
 
+export const worktreeSourceSchema = z.union([z.literal("claude"), z.literal("gsd"), z.literal("other")]);
+
 export const remoteRecordSchema = z.object({
     id: z.string(),
     epoch: z.number(),
@@ -615,7 +617,8 @@ export const sessionSchema = z.object({
     activityClearedAt: z.number().nullable(),
     base: z.string().nullable(),
     link: z.string().nullable(),
-    repos: z.array(z.string())
+    repos: z.array(z.string()),
+    outside: z.boolean()
 });
 
 export const themeChoiceSchema = z.union([z.literal("system"), z.literal("dark"), z.literal("light")]);
@@ -1249,6 +1252,14 @@ export const joinStateSchema = z.object({
 export const marketDetailsSchema = z.object({
     item: marketItemSchema,
     installFlow: installFlowSchema
+});
+
+export const otherWorktreeSchema = z.object({
+    path: z.string(),
+    name: z.string(),
+    place: z.string(),
+    branch: z.string().nullable(),
+    source: worktreeSourceSchema
 });
 
 export const parkedSchema = z.object({

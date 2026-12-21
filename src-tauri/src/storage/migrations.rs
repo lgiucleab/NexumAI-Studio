@@ -283,6 +283,11 @@ pub const MIGRATIONS: &[&str] = &[
         PRIMARY KEY (folder, name)
     );
     "#,
+    // 20: worktrees made by other tools (Phase 4 §6.1.9) that chats work in: never Nexum's to
+    // delete. Local only, like the folders.
+    r#"
+    CREATE TABLE outside_worktrees (path TEXT PRIMARY KEY);
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

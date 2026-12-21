@@ -53,7 +53,8 @@ const session = (id: string, status: Session['status'] = 'idle'): Session => ({
   activityClearedAt: null,
   base: null,
   link: null,
-  repos: []
+  repos: [],
+  outside: false
 })
 const hand = (over: Partial<HandOver> = {}): HandOver => ({
   id: 'h1',

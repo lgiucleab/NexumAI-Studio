@@ -2137,3 +2137,39 @@ async fn delete_removes_the_chat_and_its_messages() {
     assert!(sessions::get(&e.db, s.id).unwrap().is_none());
     assert!(messages::list(&e.db, s.id).unwrap().is_empty());
 }
+
+#[tokio::test]
+async fn a_chat_in_another_tools_worktree_never_deletes_it() {
+    let e = env(&["multi_turn.jsonl"]);
+    let (folder, mut new) = task_request(&e);
+    let repo = folder.join("api");
+    git(
+        &repo,
+        &["worktree", "add", "-q", "../hotfix", "-b", "hotfix"],
+    );
+    new.project_id = projects::add(&e.db, &repo).unwrap().id;
+    new.repos = Vec::new();
+    new.use_worktree = false;
+    let data = e._dir.path().join("data");
+    let own = data.join("worktrees");
+    let path = nexum_lib::git::others::list(&repo, &own).await.unwrap()[0]
+        .path
+        .clone();
+    new.worktree_path = Some(path.clone());
+    let s = e.svc.create(new.clone(), &data).await.unwrap();
+    assert!(s.outside && s.branch.as_deref() == Some("hotfix"));
+    assert_eq!(e.svc.work_dir(&s).unwrap(), path);
+    // Neither asked for directly, nor by a rule, nor with the chat.
+    let refused = e.svc.delete_worktree(s.id, None).await.unwrap_err();
+    assert_eq!(refused.code(), "worktree.outside");
+    let project = projects::get(&e.db, new.project_id).unwrap().unwrap();
+    let up = nexum_lib::cleanup::worktrees(&e.db, &project).unwrap();
+    assert!(up.is_empty());
+    let kept = e.svc.delete(s.id, true, None).await.unwrap();
+    assert!(kept.is_empty() && path.join("a.txt").exists());
+    assert!(branches_of(&repo).contains("hotfix"));
+    // Any other folder is refused.
+    new.worktree_path = Some(folder.clone());
+    let refused = e.svc.create(new, &data).await.unwrap_err();
+    assert_eq!(refused.code(), "worktree.gone");
+}

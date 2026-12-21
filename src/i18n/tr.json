@@ -151,6 +151,10 @@
     },
     "cleanup": {
       "changed": "Bu worktree'de başka hiçbir yerde olmayan yeni değişiklikler var, bu yüzden korundu."
+    },
+    "worktree": {
+      "gone": "Bu worktree artık yok.",
+      "outside": "Bu worktree'yi başka bir araç oluşturdu, bu yüzden Nexum onu silmez."
     }
   },
   "clients": {
@@ -2447,5 +2451,23 @@
     "conflicts": "Çakışmalar",
     "prs": "{{open}}/{{total}} PR",
     "createPrs": "Eksik PR'leri oluştur: {{repos}}"
+  },
+  "otherWorktrees": {
+    "hidden": "Gizli worktree: {{n}}",
+    "manage": "Diğer worktree'ler",
+    "title": "{{project}} içindeki diğer worktree'ler",
+    "hint": "Başka araçlar tarafından oluşturuldu. İçinde sohbet başlatmak için birini gösterin. Nexum bunları asla silmez.",
+    "show": "Göster",
+    "hide": "Gizle",
+    "start": "{{name}} içinde yeni sohbet",
+    "in": "{{name}} içinde",
+    "after": ". Başka bir araç oluşturdu, bu yüzden Nexum onu asla silmez.",
+    "settings": "Başka araçların oluşturduğu worktree'ler",
+    "settingsHint": "Bunları varsayılan olarak kenar çubuğunda göster. Tek bir worktree için Göster veya Gizle seçimi önceliklidir. Nexum bunları asla silmez.",
+    "source": {
+      "claude": "Claude Code",
+      "gsd": "GSD",
+      "other": "Diğer"
+    }
   }
 }

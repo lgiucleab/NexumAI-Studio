@@ -13,6 +13,7 @@ import type {
   CleanupRules,
   CleanupView,
   KeptBranch,
+  OtherWorktree,
   ProjectRepo,
   Removal,
   Worktree,
@@ -87,6 +88,7 @@ export type {
   CleanupView,
   KeptBranch,
   ProjectCleanup,
+  OtherWorktree,
   ProjectRepo,
   RepoSettings,
   Removal,
@@ -274,6 +276,8 @@ export type NewSession = {
   base?: string | null
   /** With `useWorktree`, in a folder of several repositories: those it needs (none = the project's usual ones). */
   repos?: { name: string; base: string | null }[]
+  /** Without `useWorktree`: a worktree another tool made, to work in. */
+  worktreePath?: string
   /** The issue or pull request it is about (a web address). */
   link?: string | null
   /** The chat it starts nested under. */
@@ -430,6 +434,9 @@ export const sessionsCreateWorktree = (
   key: string,
   onProgress: Channel<CreationProgress>
 ) => call<Session>('sessions_create_worktree', s.sessionSchema, { new: session, key, onProgress })
+/** The project's worktrees that Nexum didn't make. */
+export const projectsOtherWorktrees = (projectId: string) =>
+  call<OtherWorktree[]>('projects_other_worktrees', z.array(s.otherWorktreeSchema), { projectId })
 /** Stops the creation `key` and clears away what it made. */
 export const sessionsCreateCancel = (key: string) =>
   call<void>('sessions_create_cancel', none, { key })

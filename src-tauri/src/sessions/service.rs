@@ -53,6 +53,11 @@ pub enum ServiceError {
     /// The archive script failed; the worktree was kept. Carries the script's last output.
     #[error("{0}")]
     ArchiveFailed(String),
+    /// Another tool's worktree: not there (any more), or asked to be deleted.
+    #[error("not a worktree of this project: {0}")]
+    NoWorktree(PathBuf),
+    #[error("another tool made this worktree: {0}")]
+    Outside(PathBuf),
 }
 
 impl From<Stopped> for ServiceError {
@@ -82,6 +87,8 @@ impl ServiceError {
             Self::NotPending(_) => "session.already_answered",
             Self::Stopped => "task.stopped",
             Self::ArchiveFailed(_) => "hooks.archive_failed",
+            Self::NoWorktree(_) => "worktree.gone",
+            Self::Outside(_) => "worktree.outside",
         }
     }
 }
@@ -348,6 +355,7 @@ impl SessionService {
             new.permission_mode = new.permission_mode.or(Some(SIDE_MODE.into()));
         }
         if !new.use_worktree {
+            self.adopt(&mut new, data_dir).await?;
             let session = sessions::create(&self.db, new)?;
             created(&session);
             return Ok(session);
@@ -450,6 +458,34 @@ impl SessionService {
                 Err(e.into())
             }
         }
+    }
+
+    /// Before a chat starts in a worktree that exists: one no chat of Nexum's own has must be
+    /// one of the project's that another tool made, and is remembered as such.
+    async fn adopt(
+        &self,
+        new: &mut sessions::NewSession,
+        data_dir: &Path,
+    ) -> Result<(), ServiceError> {
+        let Some(path) = &new.worktree_path else {
+            return Ok(());
+        };
+        let ours = sessions::list(&self.db, new.project_id)?
+            .iter()
+            .any(|s| !s.outside && s.worktree_path.as_ref() == Some(path));
+        if ours {
+            return Ok(());
+        }
+        let repo = projects::get(&self.db, new.project_id)?
+            .and_then(|p| p.path)
+            .ok_or(ServiceError::NotFound(new.project_id))?;
+        let found = git::others::list(&repo, &data_dir.join("worktrees")).await?;
+        let Some(w) = found.into_iter().find(|w| &w.path == path) else {
+            return Err(ServiceError::NoWorktree(path.clone()));
+        };
+        sessions::mark_outside(&self.db, path)?;
+        new.branch = w.branch;
+        Ok(())
     }
 
     /// [`Self::create_until`] for a folder of several repositories: a worktree of each one
@@ -818,6 +854,9 @@ impl SessionService {
     ) -> Result<Vec<KeptBranch>, ServiceError> {
         let session =
             sessions::get(&self.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
+        if let (true, Some(path)) = (session.outside, &session.worktree_path) {
+            return Err(ServiceError::Outside(path.clone()));
+        }
         let (Some(path), Some(branch)) = (&session.worktree_path, &session.branch) else {
             return Ok(Vec::new());
         };
@@ -1253,7 +1292,10 @@ impl SessionService {
         }
         stop_live(&self.db, session_id, &self.live(session_id)).await?;
         let mut kept = Vec::new();
-        if remove_worktree && let Some(path) = &session.worktree_path {
+        if remove_worktree
+            && !session.outside
+            && let Some(path) = &session.worktree_path
+        {
             let shared = sessions::list(&self.db, session.project_id)?
                 .iter()
                 .any(|s| s.id != session_id && s.worktree_path.as_ref() == Some(path));

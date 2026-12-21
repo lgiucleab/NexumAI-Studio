@@ -151,6 +151,10 @@
     },
     "cleanup": {
       "changed": "Dieser Worktree hat neue Änderungen, die es nirgends sonst gibt, und wurde behalten."
+    },
+    "worktree": {
+      "gone": "Dieser Worktree ist nicht mehr da.",
+      "outside": "Ein anderes Werkzeug hat diesen Worktree erstellt, daher löscht Nexum ihn nicht."
     }
   },
   "clients": {
@@ -2447,5 +2451,23 @@
     "conflicts": "Konflikte",
     "prs": "{{open}}/{{total}} PRs",
     "createPrs": "Fehlende PRs erstellen: {{repos}}"
+  },
+  "otherWorktrees": {
+    "hidden": "Ausgeblendete Worktrees: {{n}}",
+    "manage": "Andere Worktrees",
+    "title": "Andere Worktrees in {{project}}",
+    "hint": "Von anderen Werkzeugen erstellt. Blende einen ein, um Chats darin zu starten. Nexum löscht sie nie.",
+    "show": "Einblenden",
+    "hide": "Ausblenden",
+    "start": "Neuer Chat in {{name}}",
+    "in": "In {{name}}",
+    "after": ". Ein anderes Werkzeug hat ihn erstellt, daher löscht Nexum ihn nie.",
+    "settings": "Von anderen Werkzeugen erstellte Worktrees",
+    "settingsHint": "Diese standardmäßig in der Seitenleiste einblenden. Einblenden oder Ausblenden bei einem einzelnen Worktree hat Vorrang. Nexum löscht sie nie.",
+    "source": {
+      "claude": "Claude Code",
+      "gsd": "GSD",
+      "other": "Andere"
+    }
   }
 }

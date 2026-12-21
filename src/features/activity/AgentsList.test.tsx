@@ -32,6 +32,7 @@ const chat = (id: string, extra: Partial<Session> = {}) =>
     base: null,
     link: null,
     repos: [],
+    outside: false,
     createdAt: 0,
     branch: 'main',
     worktreePath: null,

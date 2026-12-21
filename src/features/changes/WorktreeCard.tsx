@@ -88,7 +88,7 @@ export function WorktreeCard({ sessionId }: { sessionId: string }) {
         <b className="mb-1 block text-foreground">{t('changes.worktreeTitle')}</b>
         {t('changes.worktreeBefore')}{' '}
         <span className="font-mono text-foreground">{session.branch}</span>
-        {t('changes.worktreeAfter')}
+        {session.outside ? t('otherWorktrees.after') : t('changes.worktreeAfter')}
         {prUrl && (
           <button
             type="button"
@@ -123,7 +123,7 @@ export function WorktreeCard({ sessionId }: { sessionId: string }) {
             {base ? t('changes.mergeInto', { branch: base }) : t('changes.mergeIntoProject')}
           </button>
         </div>
-        <div>
+        <div className={cn(session.outside && 'hidden')}>
           {busy ? (
             <Tip label={t('changes.stopFirst')}>
               {/* A disabled button gets no hover events, so the tip sits on a wrapper. */}
@@ -142,7 +142,7 @@ export function WorktreeCard({ sessionId }: { sessionId: string }) {
       </div>
     )
   }
-  if (!shared) {
+  if (!shared || session.worktreePath) {
     return null
   }
   return (

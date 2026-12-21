@@ -13,14 +13,15 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../com
 import {
   anotherActive,
   canWorktree,
+  draftParts,
+  draftWorktree,
   chatAccounts,
   compareOpen,
   findSession,
   focusedContent,
   targetKey,
   useApp,
-  useAppQuiet,
-  worktreeDefault
+  useAppQuiet
 } from '../../stores/app'
 import { dueItems } from '../queue/due'
 import { QueuedCard } from '../queue/QueuedCard'
@@ -106,19 +107,15 @@ function hasSetup(view: HooksView | undefined): boolean {
   return !!view && (!!view.file?.setup || !!view.settings.localSetup?.trim())
 }
 
-/** Whether the draft for `projectId` will get a worktree. */
-function worktreeOn(state: ReturnType<typeof useApp.getState>, projectId: string): boolean {
-  return (
-    canWorktree(state, projectId) && (state.draft.useWorktree ?? worktreeDefault(state, projectId))
-  )
-}
-
 /** Above a draft's composer: the shared-folder warning, or the init offer
  * when the project is not a git repository. */
 function WorktreeNotice({ projectId }: { projectId: string }) {
   const { t } = useTranslation()
   const state = useAppQuiet([])
   const st = state.git[`p:${projectId}`]
+  if (draftParts(state.draft, projectId).choice?.at) {
+    return null
+  }
   if (st === null && !state.repos[projectId]?.length) {
     return (
       <div className="mx-[18px] my-2.5 flex items-center gap-2.5 rounded-[10px] border border-dashed border-input px-3 py-2.5 text-[13px] text-muted-foreground">
@@ -133,7 +130,7 @@ function WorktreeNotice({ projectId }: { projectId: string }) {
       </div>
     )
   }
-  if (worktreeOn(state, projectId) || !anotherActive(state, projectId)) {
+  if (draftWorktree(state, projectId) || !anotherActive(state, projectId)) {
     return null
   }
   return <p className="mx-[18px] mb-2 text-[12.5px] text-caution">{t('chat.sharedWarning')}</p>
@@ -544,7 +541,7 @@ export function ChatView({ content, compact }: Props) {
               : undefined
           }
           setup={
-            draftProject && worktreeOn(state, draftProject) && hasSetup(hooksView)
+            draftProject && draftWorktree(state, draftProject) && hasSetup(hooksView)
               ? {
                   on: state.draft.runSetup ?? hooksView?.settings.setupPolicy !== 'skip',
                   onToggle: () =>
@@ -558,18 +555,19 @@ export function ChatView({ content, compact }: Props) {
           }
           below={
             draftProject &&
-            worktreeOn(state, draftProject) && <RepoChips projectId={draftProject} />
+            draftWorktree(state, draftProject) && <RepoChips projectId={draftProject} />
           }
           above={draftProject && <ParentChip projectId={draftProject} />}
           link={draftProject ? draftLink(draftProject, state.draft) : undefined}
           worktree={
             draftProject &&
+            !draftParts(draft, draftProject).choice?.at &&
             (state.git[`p:${draftProject}`] !== null || state.repos[draftProject]?.length)
               ? {
-                  on: worktreeOn(state, draftProject),
+                  on: draftWorktree(state, draftProject),
                   disabled: !canWorktree(state, draftProject),
                   onToggle: () =>
-                    void setOptions(null, { useWorktree: !worktreeOn(state, draftProject) }),
+                    void setOptions(null, { useWorktree: !draftWorktree(state, draftProject) }),
                   from: (message) => <BranchFrom projectId={draftProject} message={message} />
                 }
               : undefined

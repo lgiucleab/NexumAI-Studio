@@ -151,6 +151,10 @@
     },
     "cleanup": {
       "changed": "此工作树有别处没有的新更改，因此已保留。"
+    },
+    "worktree": {
+      "gone": "该 worktree 已不存在。",
+      "outside": "此 worktree 由其他工具创建，因此 Nexum 不会删除它。"
     }
   },
   "clients": {
@@ -2436,5 +2440,23 @@
     "conflicts": "冲突",
     "prs": "PR {{open}}/{{total}}",
     "createPrs": "创建缺少的 PR：{{repos}}"
+  },
+  "otherWorktrees": {
+    "hidden": "隐藏的 worktree：{{n}}",
+    "manage": "其他 worktree",
+    "title": "{{project}} 中的其他 worktree",
+    "hint": "由其他工具创建。显示后即可在其中开始聊天。Nexum 绝不会删除它们。",
+    "show": "显示",
+    "hide": "隐藏",
+    "start": "在 {{name}} 中新建聊天",
+    "in": "在 {{name}} 中",
+    "after": "。它由其他工具创建，因此 Nexum 绝不会删除它。",
+    "settings": "由其他工具创建的 worktree",
+    "settingsHint": "默认在侧边栏中显示这些 worktree。对单个 worktree 的“显示”或“隐藏”优先。Nexum 绝不会删除它们。",
+    "source": {
+      "claude": "Claude Code",
+      "gsd": "GSD",
+      "other": "其他"
+    }
   }
 }

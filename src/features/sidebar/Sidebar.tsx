@@ -35,6 +35,7 @@ import { dragContent } from '../panes/drag'
 import { buildTranscript, sessionLine, type TimedEvent } from '../chat/transcript'
 import { CreatingRows } from '../creating/CreatingRows'
 import { MessageHits } from './MessageHits'
+import { OtherWorktrees } from './OtherWorktrees'
 import { ProjectGroup, SettledFold } from './ProjectGroup'
 import { isSettled, useNow } from './settled'
 import { SessionRow } from './SessionRow'
@@ -502,6 +503,7 @@ export function Sidebar() {
                     sideCount={sideCount}
                     shortcut={(id) => shortcut('session', id)}
                   />
+                  {project.path && !query.trim() && <OtherWorktrees projectId={project.id} />}
                   <SettledFold rows={settled.map((r) => entryRow(r, sideCount))} />
                   {groups.map(({ section, rows: inSection }) => (
                     <div key={section.id}>

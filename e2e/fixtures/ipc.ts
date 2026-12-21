@@ -1,11 +1,11 @@
 /**
- * The mocked Tauri backend: answers each command from the fixture records and
- * plays the adapter for `sessions_send`. Unknown commands resolve to null, so
- * a screen that needs one shows its empty state instead of crashing.
+ * The mocked Tauri backend: answers each command from the fixture records and plays the adapter
+ * for `sessions_send`. Unknown commands resolve to null, so a screen shows its empty state.
  */
 import type {
   GitStatus,
   KeptBranch,
+  OtherWorktree,
   PrInfo,
   ProjectRepo,
   Removal,
@@ -13,7 +13,7 @@ import type {
   Worktree
 } from '../../src/lib/api'
 import type { InvokeArgs } from '@tauri-apps/api/core'
-import { account, profile, project, reply, session, syncStatus } from './data'
+import { account, LOGIN_HUNK, profile, project, reply, session, syncStatus } from './data'
 
 /** A Channel as the app passes it to invoke(): only its callback id matters here. */
 type ChannelArg = { id: number }
@@ -41,6 +41,7 @@ declare global {
     __repos?: ProjectRepo[]
     __repoStatus?: Record<string, GitStatus>
     __repoPrs?: Record<string, PrInfo>
+    __others?: OtherWorktree[]
     /** Chats listed after the fixture one (set by a test before the app loads). */
     __sessions?: Session[]
     /** The Privacy settings' state, as the backend reports it. */
@@ -91,29 +92,6 @@ function stream(channel: ChannelArg, events: unknown[]) {
 /** The fixture project's files. */
 const LOGIN_TS =
   "import { hash } from './hash'\n\n/** Signs a user in. */\nexport async function login(name: string, pw: string) {\n  return hash(pw)\n}\n"
-/** The one review chunk of `src/login.ts` when it is changed: `pw` renamed `password`. */
-const LOGIN_HUNK = {
-  header: '@@ -4,3 +4,3 @@',
-  kept: false,
-  patch: 'LOGIN',
-  lines: [
-    {
-      kind: '-',
-      old: 4,
-      new: null,
-      text: 'export async function login(name: string, pw: string) {'
-    },
-    { kind: '-', old: 5, new: null, text: '  return hash(pw)' },
-    {
-      kind: '+',
-      old: null,
-      new: 4,
-      text: 'export async function login(name: string, password: string) {'
-    },
-    { kind: '+', old: null, new: 5, text: '  return hash(password)' },
-    { kind: ' ', old: 6, new: 6, text: '}' }
-  ]
-}
 const README = `# demo-app
 
 See [the notes](https://example.com/notes) and run \`bun install\`.
@@ -224,6 +202,7 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
     { full: 'refs/heads/nexum/fix-login-bug', name: 'nexum/fix-login-bug', remote: false },
     { full: 'refs/remotes/origin/new-auth', name: 'origin/new-auth', remote: true }
   ],
+  projects_other_worktrees: () => window.__others ?? [],
   projects_repos: () => window.__repos ?? [],
   link_title: () => 'Login fails after token refresh',
   hooks_get: () => ({

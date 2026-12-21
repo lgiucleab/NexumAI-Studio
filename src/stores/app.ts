@@ -158,6 +158,8 @@ export type WorktreeChoice = {
   base: string | null
   /** In a folder of several repositories: what was changed about each, by its path. */
   repos?: Record<string, RepoChoice>
+  /** No new worktree: the chat works in this one, made by another tool. */
+  at?: { path: string; name: string }
 }
 
 /** A repository in the draft: whether the chat gets a worktree of it, and its base. */
@@ -421,6 +423,8 @@ export type Actions = {
   sleep(ids: string[]): Promise<void>
   /** Opens a draft whose chat will be nested under this one, its worktree starting at its branch. */
   newChildChat(sessionId: string): Promise<void>
+  /** Opens a draft whose chat will work in a worktree another tool made. */
+  newChatAt(projectId: string, at: { path: string; name: string }): Promise<void>
   /** Makes the draft a plain one again. */
   detachDraft(): void
   /** "Fork": opens a new chat that starts with this one's conversation. */
@@ -676,6 +680,15 @@ export function noRepo(state: State, projectId: string): boolean {
  * the project can have worktrees. */
 export function worktreeDefault(state: State, projectId: string): boolean {
   return anotherActive(state, projectId) && canWorktree(state, projectId)
+}
+
+/** Whether the draft for `projectId` will get a worktree of its own. */
+export function draftWorktree(state: State, projectId: string): boolean {
+  return (
+    !draftParts(state.draft, projectId).choice?.at &&
+    canWorktree(state, projectId) &&
+    (state.draft.useWorktree ?? worktreeDefault(state, projectId))
+  )
 }
 
 /** A session found in any project. */
@@ -1178,8 +1191,7 @@ export const useApp = create<State & Actions>()((set, get) => {
     if (!account) {
       return undefined
     }
-    const useWorktree =
-      canWorktree(get(), projectId) && (draft.useWorktree ?? worktreeDefault(get(), projectId))
+    const useWorktree = draftWorktree(get(), projectId)
     const { choice, link, parent } = draftParts(draft, projectId)
     const names = draftNames(useWorktree ? choice : null, link, text)
     const settings = useHooks.getState().views[projectId]?.settings.repos
@@ -1190,6 +1202,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       client: account.client,
       title: names.title,
       link: link?.url ?? null,
+      ...(choice?.at && { worktreePath: choice.at.path }),
       nestParentId: parent && findSession(get(), parent.sessionId) ? parent.sessionId : null,
       model: draft.model,
       effort: draft.effort,
@@ -1705,7 +1718,14 @@ export const useApp = create<State & Actions>()((set, get) => {
           return false
         }
         get().addSession(session)
-        set((s) => ({ draft: { ...s.draft, link: null, parent: null } }))
+        set((s) => ({
+          draft: {
+            ...s.draft,
+            link: null,
+            parent: null,
+            worktree: s.draft.worktree?.at ? null : s.draft.worktree
+          }
+        }))
         get().clearPrefill(projectId)
         await replaceDraft(projectId, { kind: 'session', id: session.id, view: 'chat' })
         sessionId = session.id
@@ -2222,7 +2242,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       const session = findSession(get(), sessionId)
       const kept = await attempt(async () => {
         const archive =
-          removeWorktree && session?.worktreePath
+          removeWorktree && session?.worktreePath && !session.outside
             ? await useHooks.getState().archiveChoice(sessionId, session.projectId)
             : { runArchive: false, approvedOnce: null }
         return archived(session?.projectId, archive, () =>
@@ -2244,7 +2264,11 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     async deleteSessions(ids, removeWorktrees) {
       const folders = () =>
-        new Set(Object.values(get().sessions).flatMap((l) => l.map((s) => s.worktreePath ?? '')))
+        new Set(
+          Object.values(get().sessions).flatMap((l) =>
+            l.map((s) => (s.outside ? '' : (s.worktreePath ?? '')))
+          )
+        )
       const before = folders()
       const kept: KeptBranch[] = []
       for (const id of ids) {
@@ -2296,9 +2320,21 @@ export const useApp = create<State & Actions>()((set, get) => {
       await get().open({ kind: 'draft', projectId })
     },
 
+    async newChatAt(projectId, { path, name }) {
+      set((s) => ({
+        draft: {
+          ...s.draft,
+          useWorktree: null,
+          parent: null,
+          worktree: { projectId, name: '', branch: '', base: null, at: { path, name } }
+        }
+      }))
+      await get().open({ kind: 'draft', projectId })
+    },
+
     detachDraft() {
-      if (get().draft.parent) {
-        // Its worktree choice was made for the child chat.
+      if (get().draft.parent || get().draft.worktree?.at) {
+        // Its worktree choice was made for the child chat, or is another tool's worktree.
         set((s) => ({ draft: { ...s.draft, parent: null, useWorktree: null, worktree: null } }))
       }
     },

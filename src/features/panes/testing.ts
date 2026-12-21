@@ -41,5 +41,6 @@ export const session = (id: string, extra: Partial<Session> = {}): Session => ({
   base: null,
   link: null,
   repos: [],
+  outside: false,
   ...extra
 })
