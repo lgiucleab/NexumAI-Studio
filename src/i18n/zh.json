@@ -142,6 +142,10 @@
     "drop": {
       "too_big": "该文件太大，无法拖放到终端（最大 256 MB）。",
       "failed": "无法复制拖放的文件。"
+    },
+    "hooks": {
+      "untrusted": "该脚本需要你批准后才能运行。",
+      "archive_failed": "归档脚本失败，因此保留了工作树。"
     }
   },
   "clients": {
@@ -211,7 +215,8 @@
       "privacy": "隐私",
       "updates": "更新",
       "about": "关于",
-      "start": "入门"
+      "start": "入门",
+      "project": "项目"
     },
     "editor": {
       "body": "“打开方式…”使用的代码编辑器。仅保存在此设备上。",
@@ -342,7 +347,8 @@
     "results": "设置搜索结果",
     "noResults": "没有与“{{query}}”匹配的设置",
     "clearSearch": "清除搜索",
-    "moreResults": "还有 {{n}} 项 · 继续输入以缩小范围"
+    "moreResults": "还有 {{n}} 项 · 继续输入以缩小范围",
+    "projects": "项目"
   },
   "layout": {
     "panes_one": "1 个窗格",
@@ -2205,5 +2211,65 @@
     "files": "文件",
     "divider": "调整拆分大小",
     "lifted": "已拿起标签页。方向键移动，空格键放下，Esc 放回原处。"
+  },
+  "hooks": {
+    "runSetup": "运行设置脚本",
+    "setupTab": "设置",
+    "waiting": "正在等待设置… 完成后会发送你的消息。",
+    "failed": "设置失败 · 退出码 {{code}}",
+    "stopped": "设置已停止",
+    "openSetup": "打开设置",
+    "startAnyway": "仍然开始",
+    "archiveRunning": "正在运行 {{project}} 的归档脚本…",
+    "trust": {
+      "setupTitle": "运行 {{project}} 的设置脚本？",
+      "archiveTitle": "运行 {{project}} 的归档脚本？",
+      "setupChangedTitle": "{{project}} 的设置脚本已更改：运行新版本？",
+      "archiveChangedTitle": "{{project}} 的归档脚本已更改：运行新版本？",
+      "setupBody": "此仓库的 {{file}} 会在创建此工作树时在你的电脑上运行。仅在你信任 {{project}} 时运行。",
+      "archiveBody": "此仓库的 {{file}} 会在删除此工作树前在你的电脑上运行。仅在你信任 {{project}} 时运行。",
+      "changedBody": "自你上次批准后，{{file}} 已更改。请在运行前检查。",
+      "setupScript": "设置脚本",
+      "archiveScript": "归档脚本",
+      "alwaysScope": "“始终信任”会在不询问的情况下运行 {{project}} 中 {{file}} 今后的更改。",
+      "skip": "不运行",
+      "once": "运行一次",
+      "always": "始终信任"
+    },
+    "settings": {
+      "title": "工作树钩子",
+      "intro": "在创建或删除工作树时运行。本地脚本只保存在这台电脑上。你的团队共享 {{file}}。",
+      "noFolder": "此项目在这台设备上还没有文件夹。",
+      "noFile": "此项目中没有 {{file}}。添加一个即可与团队共享脚本。",
+      "fileError": "无法读取仓库文件：{{error}}",
+      "found": "已找到",
+      "needsApproval": "需要批准",
+      "approved": "已批准",
+      "approve": "批准",
+      "revoke": "撤销批准",
+      "local": "本地",
+      "localHint": "仅保存在这台电脑上。作为一个 shell 脚本运行。",
+      "addLocal": "添加本地脚本",
+      "removeLocal": "移除本地脚本",
+      "save": "保存",
+      "variables": "可用变量",
+      "varRoot": "主检出目录的路径。便于将 .env 等共享文件复制到工作树。",
+      "varWorktree": "正在创建的工作树的路径。设置从这里运行。",
+      "varName": "工作树文件夹的名称。",
+      "whenToRun": "何时运行设置",
+      "whenToRunHint": "创建新工作树时的默认行为。",
+      "policyAsk": "每次询问",
+      "policyRun": "默认运行",
+      "policySkip": "默认跳过",
+      "wait": "启动代理前等待设置完成",
+      "advanced": "高级",
+      "advancedHint": "命令来源和 {{file}} 详情",
+      "sourceFile": "仅 {{file}}",
+      "sourceFileHint": "只运行仓库中的命令；忽略本地命令。",
+      "sourceLocal": "仅本地",
+      "sourceLocalHint": "忽略 {{file}}；只运行你的本地命令。",
+      "sourceBoth": "两者都运行",
+      "sourceBothHint": "先运行 {{file}}，再运行你的本地命令。"
+    }
   }
 }

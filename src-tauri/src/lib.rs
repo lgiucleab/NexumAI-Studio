@@ -17,6 +17,7 @@ pub mod events;
 pub mod files;
 pub mod fonts;
 pub mod git;
+pub mod hooks_commands;
 pub mod keep_awake;
 pub mod layouts;
 pub mod market;
@@ -97,6 +98,13 @@ pub fn run() {
             keep_awake::keep_awake_set,
             ports::scan::ports_scan,
             app_menu::app_menu_set,
+            hooks_commands::hooks_get,
+            hooks_commands::hooks_save,
+            hooks_commands::hooks_approve,
+            hooks_commands::hooks_revoke,
+            hooks_commands::hooks_setup_plan,
+            hooks_commands::hooks_archive_plan,
+            hooks_commands::hooks_run_setup,
             scm_commands::scm_stage,
             scm_commands::scm_unstage,
             scm_commands::scm_discard,

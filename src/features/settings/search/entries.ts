@@ -10,7 +10,7 @@ import type { SectionId } from '../../../stores/settings'
 export type SettingEntry = { id: string; title: string; description?: string; keywords?: string[] }
 
 /** Settings sections that hold searchable rows. */
-export type SearchableSection = Exclude<SectionId, 'start'>
+export type SearchableSection = Exclude<SectionId, 'start' | 'project'>
 
 /** Extra words for a whole section. */
 export const SECTION_KEYWORDS: Partial<Record<SearchableSection, string[]>> = {

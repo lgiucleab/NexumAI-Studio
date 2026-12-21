@@ -162,10 +162,12 @@ it('sameThing counts a session once in either view', () => {
 })
 
 describe('saving and loading', () => {
-  it('round-trips, saving CLI views as chat and dropping terminals', () => {
+  it('round-trips, saving CLI views as chat and dropping terminals and setup runs', () => {
     let l = columns(chat('a'), { kind: 'session', id: 'b', view: 'cli' })
     l = activateTab(l, 'session:b')
     l = openTab(l, term('t'))
+    // A setup run ends with the app: its tab is not saved either.
+    l = openTab(l, { kind: 'setup', id: 'b' })
     l = openTab(l, { kind: 'browser', id: 'w', url: 'http://localhost:5173/', title: 'App' })
     const stored = { projectId: 'p', ...toStored(l) }
     const back = parseLayout(stored, known)

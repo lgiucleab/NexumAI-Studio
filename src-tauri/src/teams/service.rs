@@ -181,7 +181,7 @@ pub async fn create(
     })();
     if result.is_err() {
         // Best effort: the worktree goes first (it checks the sessions are idle, and they are new).
-        let _ = svc.delete_worktree(planner.id).await;
+        let _ = svc.delete_worktree(planner.id, None).await;
         for s in &made {
             let _ = sessions::delete(db, s.id);
         }

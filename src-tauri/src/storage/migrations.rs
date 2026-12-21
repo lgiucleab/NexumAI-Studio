@@ -244,6 +244,14 @@ pub const MIGRATIONS: &[&str] = &[
     r#"
     ALTER TABLE sessions ADD COLUMN activity_cleared_at INTEGER;
     "#,
+    // 15: worktree hooks (Phase 4 §6.1.1). Local only: a project's setup/archive settings,
+    // local scripts and approvals stay on this device. Goes with its project.
+    r#"
+    CREATE TABLE project_hooks (
+        project_id TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+        settings TEXT NOT NULL
+    );
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

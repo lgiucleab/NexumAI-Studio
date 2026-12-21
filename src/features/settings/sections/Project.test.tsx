@@ -1,0 +1,83 @@
+/** Settings → Projects → a project: its worktree hooks (Phase 4 §6.1.1). */
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, expect, test, vi } from 'vitest'
+import '../../../i18n'
+import en from '../../../i18n/en.json'
+import type { HookSettings, HooksView } from '../../../lib/api'
+import { useHooks } from '../../../stores/hooks'
+import { useSettings } from '../../../stores/settings'
+import { ProjectSection } from './Project'
+
+const h = en.hooks.settings
+const settings: HookSettings = {
+  setupPolicy: 'run',
+  waitForSetup: null,
+  source: null,
+  localSetup: null,
+  localArchive: 'docker compose down',
+  alwaysTrust: false,
+  approved: []
+}
+const view: HooksView = {
+  settings,
+  fileName: 'nexum.yaml',
+  file: { setup: 'bun install', archive: null, waitForSetup: true },
+  fileError: null,
+  setupTrusted: false,
+  archiveTrusted: true,
+  setupHash: 'h1',
+  archiveHash: null
+}
+const save = vi.fn(async () => {})
+const approve = vi.fn(async () => {})
+const load = vi.fn(async () => {})
+
+beforeEach(() => {
+  save.mockClear()
+  approve.mockClear()
+  useHooks.setState({ views: { p1: view }, save, approve, load, revoke: vi.fn(async () => {}) })
+  useSettings.setState({ projectId: 'p1' })
+})
+
+test('the repo setup script needs approval; Approve approves its content', async () => {
+  render(<ProjectSection />)
+  const setup = screen.getByRole('group', { name: en.hooks.trust.setupScript })
+  expect(within(setup).getByText('bun install')).toBeInTheDocument()
+  expect(within(setup).getByText('nexum.yaml')).toBeInTheDocument()
+  expect(within(setup).getByText(h.needsApproval)).toBeInTheDocument()
+  await userEvent.click(within(setup).getByRole('button', { name: h.approve }))
+  expect(approve).toHaveBeenCalledWith('p1', 'h1', false)
+})
+
+test('a local archive script is shown and saved on this computer', async () => {
+  render(<ProjectSection />)
+  const archive = screen.getByRole('group', { name: en.hooks.trust.archiveScript })
+  const box = within(archive).getByRole('textbox')
+  expect(box).toHaveValue('docker compose down')
+  fireEvent.change(box, { target: { value: 'make clean' } })
+  await userEvent.click(within(archive).getByRole('button', { name: h.save }))
+  expect(save).toHaveBeenCalledWith('p1', { ...settings, localArchive: 'make clean' })
+})
+
+test('when to run, wait and command source are saved', async () => {
+  render(<ProjectSection />)
+  await userEvent.click(screen.getByRole('radio', { name: h.policyAsk }))
+  expect(save).toHaveBeenLastCalledWith('p1', { ...settings, setupPolicy: 'ask' })
+  // The file asks to wait, and no local value overrides it.
+  const wait = screen.getByRole('switch', { name: h.wait })
+  expect(wait).toBeChecked()
+  await userEvent.click(wait)
+  expect(save).toHaveBeenLastCalledWith('p1', { ...settings, waitForSetup: false })
+  await userEvent.click(screen.getByRole('button', { name: new RegExp(h.advanced) }))
+  await userEvent.click(screen.getByRole('radio', { name: new RegExp(h.sourceBoth) }))
+  expect(save).toHaveBeenLastCalledWith('p1', { ...settings, source: 'both' })
+})
+
+test('a project with no repo file says so', () => {
+  useHooks.setState({
+    views: { p1: { ...view, fileName: null, file: null, setupHash: null, setupTrusted: true } }
+  })
+  render(<ProjectSection />)
+  expect(screen.getByText(h.noFile.replace('{{file}}', 'nexum.yaml'))).toBeInTheDocument()
+})

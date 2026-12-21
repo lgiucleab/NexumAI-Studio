@@ -30,6 +30,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger
 } from '../../components/ui/dropdown-menu'
+import { Checkbox } from '../../components/ui/checkbox'
 import { Tip } from '../../components/ui/tooltip'
 import { cn } from '../../lib/cn'
 import type { Account, AttachmentSource, QueueWindow } from '../../lib/api'
@@ -84,6 +85,8 @@ export type ComposerProps = {
   onAccount: (id: string) => void
   /** New sessions in a git repository: whether to work in a new worktree. */
   worktree?: { on: boolean; disabled: boolean; onToggle: () => void }
+  /** A new worktree in a project with a setup script: whether to run it (Phase 4 §6.1.1). */
+  setup?: { on: boolean; onToggle: () => void }
   /** Lists the project's files for `@` (null: not a git repository). */
   files?: () => Promise<string[] | null>
   /** Models and modes the account's CLI offers (OpenCode); undefined = Claude's own lists. */
@@ -458,6 +461,12 @@ export function Composer(p: ComposerProps) {
               />
             )}
             {p.worktree && <WorktreePill {...p.worktree} />}
+            {p.setup && (
+              <label className="flex items-center gap-1.5 text-[12.5px] whitespace-nowrap text-muted-foreground">
+                <Checkbox size="sm" checked={p.setup.on} onCheckedChange={p.setup.onToggle} />
+                {t('hooks.runSetup')}
+              </label>
+            )}
             {p.queue && (
               <SendLater
                 {...p.queue}

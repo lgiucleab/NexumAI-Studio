@@ -43,6 +43,9 @@ import { HandedOffNote } from './HandOff'
 import { switchTargets } from './switchTargets'
 import { buildTranscript, contextUse } from './transcript'
 import { useTour } from '../tours/useTour'
+import { SetupNotice } from '../hooks/SetupNotice'
+import { useHooks } from '../../stores/hooks'
+import type { HooksView } from '../../lib/api'
 
 /** A centered empty state for a chat, with an optional action. */
 export function Empty({
@@ -90,6 +93,11 @@ export function ConfirmStop({
       </DialogContent>
     </Dialog>
   )
+}
+
+/** Whether a project's hooks include a setup script, from its repo file or a local one. */
+function hasSetup(view: HooksView | undefined): boolean {
+  return !!view && (!!view.file?.setup || !!view.settings.localSetup?.trim())
 }
 
 /** Whether the draft for `projectId` will get a worktree. */
@@ -177,6 +185,17 @@ export function ChatView({ content, compact }: Props) {
       void refreshGit({ projectId: draftProject })
     }
   }, [draftProject, refreshGit])
+  // Whether the draft's project has a setup script (for the composer's box), read once shown.
+  const hooksView = useHooks((s) => (draftProject ? s.views[draftProject] : undefined))
+  useEffect(() => {
+    if (draftProject) {
+      // A project with no folder here has no hooks to show: the box just stays hidden.
+      useHooks
+        .getState()
+        .load(draftProject)
+        .catch(() => {})
+    }
+  }, [draftProject])
 
   // The newest open permission card, which the shortcuts answer.
   const openRequest = useMemo(() => {
@@ -375,6 +394,7 @@ export function ChatView({ content, compact }: Props) {
         </div>
       )}
       {draftProject && <WorktreeNotice projectId={draftProject} />}
+      {session && <SetupNotice sessionId={session.id} />}
       {!cli && team && handOver && (
         <HandOverCard
           key={handOver.id}
@@ -474,6 +494,19 @@ export function ChatView({ content, compact }: Props) {
                     { window: 'seven_day', resetsAt: resetOf('seven_day') }
                   ],
                   onQueue: (text, w, at) => state.queuePrompt(session.id, text, w, at)
+                }
+              : undefined
+          }
+          setup={
+            draftProject && worktreeOn(state, draftProject) && hasSetup(hooksView)
+              ? {
+                  on: state.draft.runSetup ?? hooksView?.settings.setupPolicy !== 'skip',
+                  onToggle: () =>
+                    void setOptions(null, {
+                      runSetup: !(
+                        state.draft.runSetup ?? hooksView?.settings.setupPolicy !== 'skip'
+                      )
+                    })
                 }
               : undefined
           }

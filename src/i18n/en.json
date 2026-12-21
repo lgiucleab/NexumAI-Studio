@@ -142,6 +142,10 @@
     "drop": {
       "too_big": "That file is too big to drop on a terminal (256 MB at most).",
       "failed": "The dropped file couldn't be copied."
+    },
+    "hooks": {
+      "untrusted": "That script needs your approval before it runs.",
+      "archive_failed": "The archive script failed, so the worktree was kept."
     }
   },
   "clients": {
@@ -211,7 +215,8 @@
       "privacy": "Privacy",
       "updates": "Updates",
       "about": "About",
-      "start": "Getting started"
+      "start": "Getting started",
+      "project": "Project"
     },
     "editor": {
       "body": "The code editor that \"Open in…\" uses. Saved on this device only.",
@@ -342,7 +347,8 @@
     "results": "Settings search results",
     "noResults": "No settings match “{{query}}”",
     "clearSearch": "Clear search",
-    "moreResults": "{{n}} more · keep typing to narrow"
+    "moreResults": "{{n}} more · keep typing to narrow",
+    "projects": "Projects"
   },
   "layout": {
     "panes_one": "1 pane",
@@ -2216,5 +2222,65 @@
     "files": "Files",
     "divider": "Resize the split",
     "lifted": "Tab picked up. Arrow keys move it, Space drops it, Escape puts it back."
+  },
+  "hooks": {
+    "runSetup": "Run setup script",
+    "setupTab": "Setup",
+    "waiting": "Waiting for setup… your message is sent when it finishes.",
+    "failed": "Setup failed · exit code {{code}}",
+    "stopped": "Setup stopped",
+    "openSetup": "Open Setup",
+    "startAnyway": "Start anyway",
+    "archiveRunning": "Running archive script for {{project}}…",
+    "trust": {
+      "setupTitle": "Run setup script from {{project}}?",
+      "archiveTitle": "Run archive script from {{project}}?",
+      "setupChangedTitle": "{{project}}'s setup script changed: run the new version?",
+      "archiveChangedTitle": "{{project}}'s archive script changed: run the new version?",
+      "setupBody": "This repository's {{file}} runs on your machine when this worktree is created. Only run it if you trust {{project}}.",
+      "archiveBody": "This repository's {{file}} runs on your machine before this worktree is deleted. Only run it if you trust {{project}}.",
+      "changedBody": "{{file}} changed since you last approved it. Review it before it runs.",
+      "setupScript": "Setup script",
+      "archiveScript": "Archive script",
+      "alwaysScope": "Always trust runs future {{file}} changes in {{project}} without asking.",
+      "skip": "Don't run",
+      "once": "Run once",
+      "always": "Always trust"
+    },
+    "settings": {
+      "title": "Worktree hooks",
+      "intro": "Run when creating or deleting worktrees. Local scripts stay on this computer. Your team shares {{file}}.",
+      "noFolder": "This project has no folder on this device yet.",
+      "noFile": "No {{file}} in this project. Add one to share scripts with your team.",
+      "fileError": "The repo file could not be read: {{error}}",
+      "found": "found",
+      "needsApproval": "Needs approval",
+      "approved": "Approved",
+      "approve": "Approve",
+      "revoke": "Revoke approvals",
+      "local": "local",
+      "localHint": "Saved on this computer only. Runs as one shell script.",
+      "addLocal": "Add local script",
+      "removeLocal": "Remove local script",
+      "save": "Save",
+      "variables": "Available variables",
+      "varRoot": "Path to the main checkout. Useful for copying shared files, like .env, into the worktree.",
+      "varWorktree": "Path to the worktree being created. Setup runs from here.",
+      "varName": "Name of the worktree's folder.",
+      "whenToRun": "When to run setup",
+      "whenToRunHint": "The default when a new worktree is created.",
+      "policyAsk": "Ask every time",
+      "policyRun": "Run by default",
+      "policySkip": "Skip by default",
+      "wait": "Wait for setup to complete before starting agent",
+      "advanced": "Advanced",
+      "advancedHint": "Command source and {{file}} details",
+      "sourceFile": "{{file}} only",
+      "sourceFileHint": "Run only committed repo commands; ignore local commands.",
+      "sourceLocal": "Local only",
+      "sourceLocalHint": "Ignore {{file}}; run only your local commands.",
+      "sourceBoth": "Run both",
+      "sourceBothHint": "{{file}} first, then your local commands."
+    }
   }
 }

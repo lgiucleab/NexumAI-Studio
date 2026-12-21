@@ -139,6 +139,8 @@ pub const ERROR_CODES: &[&str] = &[
     "account.in_use",
     "session.not_found",
     "session.busy",
+    "hooks.untrusted",
+    "hooks.archive_failed",
     "cli.missing",
     "cli.failed",
     "git.missing",
@@ -872,13 +874,23 @@ pub async fn sessions_create(
     Ok(r.sessions.create(new, &r.data_dir).await?)
 }
 
-/// Removes a session's worktree and branch (refused while it runs).
+/// Removes a session's worktree and branch (refused while it runs), after the project's
+/// archive script when `run_archive` (`approved_once`: a "Run once" approval's hash).
 #[tauri::command]
 pub async fn sessions_delete_worktree(
     state: State<'_, AppState>,
     id: Uuid,
+    run_archive: bool,
+    approved_once: Option<String>,
 ) -> Result<(), ApiError> {
-    Ok(state.ready()?.sessions.delete_worktree(id).await?)
+    let archive =
+        crate::hooks_commands::archive_script(&state, id, run_archive, approved_once.as_deref())
+            .await?;
+    Ok(state
+        .ready()?
+        .sessions
+        .delete_worktree(id, archive.as_deref())
+        .await?)
 }
 
 /// What `sessions_continue_here` returns: the new session and its first message.
@@ -962,9 +974,20 @@ pub async fn sessions_delete(
     state: State<'_, AppState>,
     id: Uuid,
     remove_worktree: bool,
+    run_archive: bool,
+    approved_once: Option<String>,
 ) -> Result<(), ApiError> {
+    let archive = if remove_worktree {
+        crate::hooks_commands::archive_script(&state, id, run_archive, approved_once.as_deref())
+            .await?
+    } else {
+        None
+    };
     let ready = state.ready()?;
-    ready.sessions.delete(id, remove_worktree).await?;
+    ready
+        .sessions
+        .delete(id, remove_worktree, archive.as_deref())
+        .await?;
     local_change(ready);
     Ok(())
 }

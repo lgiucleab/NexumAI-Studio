@@ -142,6 +142,10 @@
     "drop": {
       "too_big": "Bu dosya bir terminale bırakmak için çok büyük (en fazla 256 MB).",
       "failed": "Bırakılan dosya kopyalanamadı."
+    },
+    "hooks": {
+      "untrusted": "Bu betik çalışmadan önce onayınızı gerektiriyor.",
+      "archive_failed": "Arşiv betiği başarısız oldu, bu yüzden worktree korundu."
     }
   },
   "clients": {
@@ -211,7 +215,8 @@
       "privacy": "Gizlilik",
       "updates": "Güncellemeler",
       "about": "Hakkında",
-      "start": "Başlarken"
+      "start": "Başlarken",
+      "project": "Proje"
     },
     "editor": {
       "body": "\"Şununla aç…\" seçeneğinin kullandığı kod düzenleyici. Yalnızca bu cihazda saklanır.",
@@ -342,7 +347,8 @@
     "results": "Ayar arama sonuçları",
     "noResults": "“{{query}}” ile eşleşen ayar yok",
     "clearSearch": "Aramayı temizle",
-    "moreResults": "{{n}} tane daha · daraltmak için yazmaya devam edin"
+    "moreResults": "{{n}} tane daha · daraltmak için yazmaya devam edin",
+    "projects": "Projeler"
   },
   "layout": {
     "panes_one": "1 bölme",
@@ -2216,5 +2222,65 @@
     "files": "Dosyalar",
     "divider": "Bölmeyi yeniden boyutlandır",
     "lifted": "Sekme alındı. Ok tuşları taşır, Boşluk bırakır, Escape geri koyar."
+  },
+  "hooks": {
+    "runSetup": "Kurulum betiğini çalıştır",
+    "setupTab": "Kurulum",
+    "waiting": "Kurulum bekleniyor… mesajınız bitince gönderilecek.",
+    "failed": "Kurulum başarısız · çıkış kodu {{code}}",
+    "stopped": "Kurulum durduruldu",
+    "openSetup": "Kurulumu aç",
+    "startAnyway": "Yine de başla",
+    "archiveRunning": "{{project}} için arşiv betiği çalışıyor…",
+    "trust": {
+      "setupTitle": "{{project}} kurulum betiği çalıştırılsın mı?",
+      "archiveTitle": "{{project}} arşiv betiği çalıştırılsın mı?",
+      "setupChangedTitle": "{{project}} kurulum betiği değişti: yeni sürüm çalıştırılsın mı?",
+      "archiveChangedTitle": "{{project}} arşiv betiği değişti: yeni sürüm çalıştırılsın mı?",
+      "setupBody": "Bu deponun {{file}} dosyası, bu worktree oluşturulurken bilgisayarınızda çalışır. Yalnızca {{project}} projesine güveniyorsanız çalıştırın.",
+      "archiveBody": "Bu deponun {{file}} dosyası, bu worktree silinmeden önce bilgisayarınızda çalışır. Yalnızca {{project}} projesine güveniyorsanız çalıştırın.",
+      "changedBody": "{{file}} son onayınızdan sonra değişti. Çalışmadan önce gözden geçirin.",
+      "setupScript": "Kurulum betiği",
+      "archiveScript": "Arşiv betiği",
+      "alwaysScope": "Her zaman güven, {{project}} içindeki gelecekteki {{file}} değişikliklerini sormadan çalıştırır.",
+      "skip": "Çalıştırma",
+      "once": "Bir kez çalıştır",
+      "always": "Her zaman güven"
+    },
+    "settings": {
+      "title": "Worktree kancaları",
+      "intro": "Worktree oluşturulurken veya silinirken çalışır. Yerel betikler bu bilgisayarda kalır. Ekibiniz {{file}} dosyasını paylaşır.",
+      "noFolder": "Bu projenin bu cihazda henüz bir klasörü yok.",
+      "noFile": "Bu projede {{file}} yok. Betikleri ekibinizle paylaşmak için bir tane ekleyin.",
+      "fileError": "Depo dosyası okunamadı: {{error}}",
+      "found": "bulundu",
+      "needsApproval": "Onay gerekiyor",
+      "approved": "Onaylandı",
+      "approve": "Onayla",
+      "revoke": "Onayları geri al",
+      "local": "yerel",
+      "localHint": "Yalnızca bu bilgisayarda kaydedilir. Tek bir kabuk betiği olarak çalışır.",
+      "addLocal": "Yerel betik ekle",
+      "removeLocal": "Yerel betiği kaldır",
+      "save": "Kaydet",
+      "variables": "Kullanılabilir değişkenler",
+      "varRoot": "Ana kopyanın yolu. .env gibi paylaşılan dosyaları worktree'ye kopyalamak için kullanışlı.",
+      "varWorktree": "Oluşturulan worktree'nin yolu. Kurulum buradan çalışır.",
+      "varName": "Worktree klasörünün adı.",
+      "whenToRun": "Kurulum ne zaman çalışsın",
+      "whenToRunHint": "Yeni bir worktree oluşturulduğundaki varsayılan.",
+      "policyAsk": "Her seferinde sor",
+      "policyRun": "Varsayılan olarak çalıştır",
+      "policySkip": "Varsayılan olarak atla",
+      "wait": "Ajanı başlatmadan önce kurulumun bitmesini bekle",
+      "advanced": "Gelişmiş",
+      "advancedHint": "Komut kaynağı ve {{file}} ayrıntıları",
+      "sourceFile": "Yalnızca {{file}}",
+      "sourceFileHint": "Yalnızca depodaki komutları çalıştır; yerel komutları yok say.",
+      "sourceLocal": "Yalnızca yerel",
+      "sourceLocalHint": "{{file}} dosyasını yok say; yalnızca yerel komutlarınızı çalıştır.",
+      "sourceBoth": "İkisini de çalıştır",
+      "sourceBothHint": "Önce {{file}}, sonra yerel komutlarınız."
+    }
   }
 }

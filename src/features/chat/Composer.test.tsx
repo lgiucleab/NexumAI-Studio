@@ -465,3 +465,15 @@ test('under the box: the folder (a click copies its path) and the branch', async
   expect(writeText).toHaveBeenCalledWith('/repo/demo-app')
   expect(screen.getByText('nexum/login-fix')).toBeInTheDocument()
 })
+
+test('a new worktree with a setup script offers a Run setup script box', async () => {
+  const onToggle = vi.fn()
+  const p = props({ isDraft: true, setup: { on: true, onToggle } })
+  render(<Composer {...p} />)
+  const box = screen.getByRole('checkbox', { name: en.hooks.runSetup })
+  expect(box).toBeChecked()
+  await userEvent.click(box)
+  expect(onToggle).toHaveBeenCalled()
+  render(<Composer {...props({ isDraft: true })} />)
+  expect(screen.getAllByRole('checkbox', { name: en.hooks.runSetup })).toHaveLength(1)
+})

@@ -47,6 +47,9 @@ pub enum ServiceError {
     /// A one-shot run ended by Stop in Background tasks.
     #[error("stopped")]
     Stopped,
+    /// The archive script failed; the worktree was kept. Carries the script's last output.
+    #[error("{0}")]
+    ArchiveFailed(String),
 }
 
 impl From<Stopped> for ServiceError {
@@ -75,6 +78,7 @@ impl ServiceError {
             Self::Busy(_) => "session.busy",
             Self::NotPending(_) => "session.already_answered",
             Self::Stopped => "task.stopped",
+            Self::ArchiveFailed(_) => "hooks.archive_failed",
         }
     }
 }
@@ -510,8 +514,13 @@ impl SessionService {
     }
 
     /// Removes a session's worktree and branch, uncommitted work included.
-    /// Refused while its CLI runs or its CLI view is open.
-    pub async fn delete_worktree(&self, session_id: Uuid) -> Result<(), ServiceError> {
+    /// Refused while its CLI runs or its CLI view is open. `archive`, the project's
+    /// archive script, runs first in the worktree; if it fails the worktree is kept.
+    pub async fn delete_worktree(
+        &self,
+        session_id: Uuid,
+        archive: Option<&str>,
+    ) -> Result<(), ServiceError> {
         let session =
             sessions::get(&self.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
         let (Some(path), Some(branch)) = (&session.worktree_path, &session.branch) else {
@@ -542,6 +551,11 @@ impl SessionService {
             Ok(top) => PathBuf::from(top.trim()),
             Err(_) => path.clone(),
         };
+        if let Some(script) = archive {
+            crate::projects::hooks::run_archive(script, &repo, path)
+                .await
+                .map_err(ServiceError::ArchiveFailed)?;
+        }
         worktree::remove(&repo, &root, branch).await?;
         for id in &sharers {
             sessions::clear_worktree(&self.db, *id)?;
@@ -920,6 +934,7 @@ impl SessionService {
         &self,
         session_id: Uuid,
         remove_worktree: bool,
+        archive: Option<&str>,
     ) -> Result<(), ServiceError> {
         let session =
             sessions::get(&self.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
@@ -932,7 +947,7 @@ impl SessionService {
                 .iter()
                 .any(|s| s.id != session_id && s.worktree_path.as_ref() == Some(path));
             if !shared {
-                self.delete_worktree(session_id).await?;
+                self.delete_worktree(session_id, archive).await?;
             }
         }
         sessions::delete(&self.db, session_id)?;

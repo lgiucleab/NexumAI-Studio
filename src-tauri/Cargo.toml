@@ -80,6 +80,7 @@ specta = { version = "=2.0.0-rc.29", features = [
 ] }
 window-vibrancy = "0.8.1"
 fontdb = { version = "0.24.0", default-features = false, features = ["fs", "memmap"] }
+serde_yaml_ng = "0.10.0"
 
 # Smaller, faster release binaries (https://tauri.app/concept/size/).
 # Dev builds: file:line in backtraces is enough, and dependencies need no debug

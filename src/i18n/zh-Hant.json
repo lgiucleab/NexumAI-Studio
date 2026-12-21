@@ -142,6 +142,10 @@
     "drop": {
       "too_big": "這個檔案太大，無法拖放到終端機（最多 256 MB）。",
       "failed": "無法複製拖放的檔案。"
+    },
+    "hooks": {
+      "untrusted": "此指令碼需要你核准後才能執行。",
+      "archive_failed": "封存指令碼失敗，因此保留了工作樹。"
     }
   },
   "clients": {
@@ -211,7 +215,8 @@
       "privacy": "隱私",
       "updates": "更新",
       "about": "關於",
-      "start": "入門"
+      "start": "入門",
+      "project": "專案"
     },
     "editor": {
       "body": "「在…中開啟」所使用的程式碼編輯器。僅儲存於此裝置。",
@@ -342,7 +347,8 @@
     "results": "設定搜尋結果",
     "noResults": "沒有符合「{{query}}」的設定",
     "clearSearch": "清除搜尋",
-    "moreResults": "還有 {{n}} 項 · 繼續輸入以縮小範圍"
+    "moreResults": "還有 {{n}} 項 · 繼續輸入以縮小範圍",
+    "projects": "專案"
   },
   "layout": {
     "panes_one": "1 個窗格",
@@ -2205,5 +2211,65 @@
     "files": "檔案",
     "divider": "調整分割大小",
     "lifted": "已拿起分頁。方向鍵移動，空白鍵放下，Esc 放回原位。"
+  },
+  "hooks": {
+    "runSetup": "執行設定指令碼",
+    "setupTab": "設定",
+    "waiting": "正在等待設定… 完成後會傳送你的訊息。",
+    "failed": "設定失敗 · 結束代碼 {{code}}",
+    "stopped": "設定已停止",
+    "openSetup": "開啟設定",
+    "startAnyway": "仍然開始",
+    "archiveRunning": "正在執行 {{project}} 的封存指令碼…",
+    "trust": {
+      "setupTitle": "執行 {{project}} 的設定指令碼？",
+      "archiveTitle": "執行 {{project}} 的封存指令碼？",
+      "setupChangedTitle": "{{project}} 的設定指令碼已變更：執行新版本？",
+      "archiveChangedTitle": "{{project}} 的封存指令碼已變更：執行新版本？",
+      "setupBody": "此存放庫的 {{file}} 會在建立此工作樹時於你的電腦上執行。僅在你信任 {{project}} 時執行。",
+      "archiveBody": "此存放庫的 {{file}} 會在刪除此工作樹前於你的電腦上執行。僅在你信任 {{project}} 時執行。",
+      "changedBody": "自你上次核准後，{{file}} 已變更。請在執行前檢查。",
+      "setupScript": "設定指令碼",
+      "archiveScript": "封存指令碼",
+      "alwaysScope": "「一律信任」會在不詢問的情況下執行 {{project}} 中 {{file}} 日後的變更。",
+      "skip": "不要執行",
+      "once": "執行一次",
+      "always": "一律信任"
+    },
+    "settings": {
+      "title": "工作樹掛鉤",
+      "intro": "在建立或刪除工作樹時執行。本機指令碼只會留在這台電腦。你的團隊共用 {{file}}。",
+      "noFolder": "此專案在這台裝置上還沒有資料夾。",
+      "noFile": "此專案中沒有 {{file}}。新增一個即可與團隊共用指令碼。",
+      "fileError": "無法讀取存放庫檔案：{{error}}",
+      "found": "已找到",
+      "needsApproval": "需要核准",
+      "approved": "已核准",
+      "approve": "核准",
+      "revoke": "撤銷核准",
+      "local": "本機",
+      "localHint": "只儲存在這台電腦。以單一 shell 指令碼執行。",
+      "addLocal": "新增本機指令碼",
+      "removeLocal": "移除本機指令碼",
+      "save": "儲存",
+      "variables": "可用變數",
+      "varRoot": "主要簽出目錄的路徑。方便將 .env 等共用檔案複製到工作樹。",
+      "varWorktree": "正在建立的工作樹路徑。設定會從這裡執行。",
+      "varName": "工作樹資料夾的名稱。",
+      "whenToRun": "何時執行設定",
+      "whenToRunHint": "建立新工作樹時的預設行為。",
+      "policyAsk": "每次詢問",
+      "policyRun": "預設執行",
+      "policySkip": "預設略過",
+      "wait": "啟動代理程式前等待設定完成",
+      "advanced": "進階",
+      "advancedHint": "命令來源與 {{file}} 詳細資訊",
+      "sourceFile": "僅 {{file}}",
+      "sourceFileHint": "只執行存放庫中的命令；忽略本機命令。",
+      "sourceLocal": "僅本機",
+      "sourceLocalHint": "忽略 {{file}}；只執行你的本機命令。",
+      "sourceBoth": "兩者都執行",
+      "sourceBothHint": "先執行 {{file}}，再執行你的本機命令。"
+    }
   }
 }

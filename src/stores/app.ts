@@ -50,6 +50,7 @@ import { terminals, type Opener } from '../features/terminals/registry'
 import type { Address } from '../features/browser/urls'
 import { limitsReached, send as notify } from '../features/notifications/notify'
 import { useSettings } from './settings'
+import { useHooks } from './hooks'
 import type { RailPageId } from '../features/rail/pages'
 import {
   close,
@@ -92,6 +93,8 @@ export type Draft = {
   permissionMode: string | null
   /** Work in a new git worktree; null = the default (see `worktreeDefault`). */
   useWorktree: boolean | null
+  /** Run the project's setup script in the new worktree; null = its setup policy. */
+  runSetup: boolean | null
 }
 
 /** The store's data. */
@@ -313,7 +316,7 @@ export type Actions = {
    * side chat with `options` on the first message. False when it failed. */
   sendSide(
     key: string,
-    options: Omit<Draft, 'useWorktree'> & { accountId: string },
+    options: Omit<Draft, 'useWorktree' | 'runSetup'> & { accountId: string },
     text: string,
     attachments?: api.AttachmentSource[]
   ): Promise<boolean>
@@ -412,7 +415,14 @@ export const initialState: State = {
   terminalsByProject: {},
   commands: {},
   running: {},
-  draft: { accountId: null, model: null, effort: null, permissionMode: null, useWorktree: null },
+  draft: {
+    accountId: null,
+    model: null,
+    effort: null,
+    permissionMode: null,
+    useWorktree: null,
+    runSetup: null
+  },
   git: {},
   gitOutput: {},
   counts: {},
@@ -578,7 +588,7 @@ function projectOf(state: State, c: PaneContent): string | undefined {
   if (c.kind === 'draft') {
     return c.projectId
   }
-  if (c.kind === 'session') {
+  if (c.kind === 'session' || c.kind === 'setup') {
     return findSession(state, c.id)?.projectId
   }
   if (c.kind === 'browser' || c.kind === 'preview') {
@@ -605,6 +615,24 @@ export const useApp = create<State & Actions>()((set, get) => {
         toastError(e as ApiError)
       }
       return undefined
+    }
+  }
+
+  /** Runs a worktree deletion; while the archive script runs, a toast says so. */
+  async function archived(
+    projectId: string | undefined,
+    archive: api.ArchiveChoice,
+    run: () => Promise<void>
+  ) {
+    if (!archive.runArchive) {
+      return run()
+    }
+    const project = get().projects.find((p) => p.id === projectId)?.name ?? ''
+    const id = toast.loading(i18n.t('hooks.archiveRunning', { project }))
+    try {
+      await run()
+    } finally {
+      toast.dismiss(id)
     }
   }
 
@@ -1490,6 +1518,14 @@ export const useApp = create<State & Actions>()((set, get) => {
       if (!id) {
         return false
       }
+      if ('draftProjectId' in target) {
+        // A new worktree runs its setup first; a project that waits for it holds the message.
+        const session = findSession(get(), id)
+        if (session && (await useHooks.getState().runSetup(session, get().draft.runSetup))) {
+          useHooks.getState().hold(id, text, attachments)
+          return true
+        }
+      }
       if ('draftProjectId' in target && target.draftProjectId in get().prefill) {
         // The draft's prefilled text (the Jump palette's Create row) is used once.
         const { [target.draftProjectId]: _used, ...prefill } = get().prefill
@@ -1841,7 +1877,13 @@ export const useApp = create<State & Actions>()((set, get) => {
       const sharers = (session ? (get().sessions[session.projectId] ?? []) : []).filter(
         (x) => x.id === sessionId || (!!x.worktreePath && x.worktreePath === session?.worktreePath)
       )
-      const done = await attempt(() => api.sessionsDeleteWorktree(sessionId).then(() => true))
+      const done = await attempt(async () => {
+        const archive = await useHooks.getState().archiveChoice(sessionId, session?.projectId ?? '')
+        await archived(session?.projectId, archive, () =>
+          api.sessionsDeleteWorktree(sessionId, archive)
+        )
+        return true
+      })
       if (!done || !session) {
         return
       }
@@ -1970,7 +2012,13 @@ export const useApp = create<State & Actions>()((set, get) => {
     async deleteSession(sessionId, removeWorktree) {
       const session = findSession(get(), sessionId)
       const ok = await attempt(async () => {
-        await api.sessionsDelete(sessionId, removeWorktree)
+        const archive =
+          removeWorktree && session?.worktreePath
+            ? await useHooks.getState().archiveChoice(sessionId, session.projectId)
+            : { runArchive: false, approvedOnce: null }
+        await archived(session?.projectId, archive, () =>
+          api.sessionsDelete(sessionId, removeWorktree, archive)
+        )
         return true
       })
       if (!session) {

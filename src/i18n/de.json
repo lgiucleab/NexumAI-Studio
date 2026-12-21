@@ -142,6 +142,10 @@
     "drop": {
       "too_big": "Diese Datei ist zu groß, um sie auf einem Terminal abzulegen (höchstens 256 MB).",
       "failed": "Die abgelegte Datei konnte nicht kopiert werden."
+    },
+    "hooks": {
+      "untrusted": "Dieses Skript muss erst genehmigt werden.",
+      "archive_failed": "Das Archivierungsskript ist fehlgeschlagen, der Worktree wurde behalten."
     }
   },
   "clients": {
@@ -211,7 +215,8 @@
       "privacy": "Datenschutz",
       "updates": "Updates",
       "about": "Über",
-      "start": "Erste Schritte"
+      "start": "Erste Schritte",
+      "project": "Projekt"
     },
     "editor": {
       "body": "Der Code-Editor, den „Öffnen in…“ verwendet. Wird nur auf diesem Gerät gespeichert.",
@@ -342,7 +347,8 @@
     "results": "Suchergebnisse der Einstellungen",
     "noResults": "Keine Einstellung passt zu „{{query}}“",
     "clearSearch": "Suche löschen",
-    "moreResults": "{{n}} weitere · weitertippen zum Eingrenzen"
+    "moreResults": "{{n}} weitere · weitertippen zum Eingrenzen",
+    "projects": "Projekte"
   },
   "layout": {
     "panes_one": "1 Bereich",
@@ -2216,5 +2222,65 @@
     "files": "Dateien",
     "divider": "Teilung anpassen",
     "lifted": "Tab aufgenommen. Pfeiltasten verschieben ihn, Leertaste legt ihn ab, Escape setzt ihn zurück."
+  },
+  "hooks": {
+    "runSetup": "Setup-Skript ausführen",
+    "setupTab": "Setup",
+    "waiting": "Warte auf das Setup… deine Nachricht wird danach gesendet.",
+    "failed": "Setup fehlgeschlagen · Exit-Code {{code}}",
+    "stopped": "Setup gestoppt",
+    "openSetup": "Setup öffnen",
+    "startAnyway": "Trotzdem starten",
+    "archiveRunning": "Archivierungsskript für {{project}} läuft…",
+    "trust": {
+      "setupTitle": "Setup-Skript von {{project}} ausführen?",
+      "archiveTitle": "Archivierungsskript von {{project}} ausführen?",
+      "setupChangedTitle": "Das Setup-Skript von {{project}} hat sich geändert: neue Version ausführen?",
+      "archiveChangedTitle": "Das Archivierungsskript von {{project}} hat sich geändert: neue Version ausführen?",
+      "setupBody": "Die Datei {{file}} dieses Repositorys läuft auf deinem Rechner, wenn dieser Worktree erstellt wird. Führe sie nur aus, wenn du {{project}} vertraust.",
+      "archiveBody": "Die Datei {{file}} dieses Repositorys läuft auf deinem Rechner, bevor dieser Worktree gelöscht wird. Führe sie nur aus, wenn du {{project}} vertraust.",
+      "changedBody": "{{file}} hat sich seit deiner letzten Genehmigung geändert. Prüfe es, bevor es läuft.",
+      "setupScript": "Setup-Skript",
+      "archiveScript": "Archivierungsskript",
+      "alwaysScope": "Immer vertrauen führt künftige Änderungen an {{file}} in {{project}} ohne Nachfrage aus.",
+      "skip": "Nicht ausführen",
+      "once": "Einmal ausführen",
+      "always": "Immer vertrauen"
+    },
+    "settings": {
+      "title": "Worktree-Hooks",
+      "intro": "Laufen beim Erstellen oder Löschen von Worktrees. Lokale Skripte bleiben auf diesem Computer. Dein Team teilt {{file}}.",
+      "noFolder": "Dieses Projekt hat auf diesem Gerät noch keinen Ordner.",
+      "noFile": "Kein {{file}} in diesem Projekt. Füge eine hinzu, um Skripte mit deinem Team zu teilen.",
+      "fileError": "Die Repository-Datei konnte nicht gelesen werden: {{error}}",
+      "found": "gefunden",
+      "needsApproval": "Genehmigung nötig",
+      "approved": "Genehmigt",
+      "approve": "Genehmigen",
+      "revoke": "Genehmigungen widerrufen",
+      "local": "lokal",
+      "localHint": "Nur auf diesem Computer gespeichert. Läuft als ein Shell-Skript.",
+      "addLocal": "Lokales Skript hinzufügen",
+      "removeLocal": "Lokales Skript entfernen",
+      "save": "Speichern",
+      "variables": "Verfügbare Variablen",
+      "varRoot": "Pfad zum Haupt-Checkout. Nützlich, um geteilte Dateien wie .env in den Worktree zu kopieren.",
+      "varWorktree": "Pfad zum neuen Worktree. Das Setup läuft von hier aus.",
+      "varName": "Name des Worktree-Ordners.",
+      "whenToRun": "Wann das Setup läuft",
+      "whenToRunHint": "Die Vorgabe beim Erstellen eines neuen Worktrees.",
+      "policyAsk": "Jedes Mal fragen",
+      "policyRun": "Standardmäßig ausführen",
+      "policySkip": "Standardmäßig überspringen",
+      "wait": "Vor dem Start des Agenten auf das Setup warten",
+      "advanced": "Erweitert",
+      "advancedHint": "Befehlsquelle und Details zu {{file}}",
+      "sourceFile": "Nur {{file}}",
+      "sourceFileHint": "Nur die Befehle aus dem Repository ausführen; lokale ignorieren.",
+      "sourceLocal": "Nur lokal",
+      "sourceLocalHint": "{{file}} ignorieren; nur deine lokalen Befehle ausführen.",
+      "sourceBoth": "Beide ausführen",
+      "sourceBothHint": "Zuerst {{file}}, dann deine lokalen Befehle."
+    }
   }
 }

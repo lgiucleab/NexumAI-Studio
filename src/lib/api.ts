@@ -10,6 +10,9 @@ import { z } from 'zod'
 import * as s from './bindings.zod'
 import { none, parsed, rawBytes } from './ipc'
 import type {
+  HookSettings,
+  HooksView,
+  RunPlan,
   Account,
   AccountStatus,
   NewPr,
@@ -72,6 +75,12 @@ import type {
 } from './bindings'
 
 export type {
+  HookKind,
+  HookSettings,
+  HooksView,
+  RunPlan,
+  SetupPolicy,
+  CommandSource,
   Account,
   LineCount,
   NewPr,
@@ -347,9 +356,14 @@ export const projectsReorder = (ids: string[]) => call<void>('projects_reorder',
 
 export const sessionsList = (projectId: string) =>
   call<Session[]>('sessions_list', z.array(s.sessionSchema), { projectId })
-/** Removes a session's worktree and branch, uncommitted work included. */
-export const sessionsDeleteWorktree = (id: string) =>
-  call<void>('sessions_delete_worktree', none, { id })
+/**
+ * Whether to run the project's archive script before a worktree goes: `approvedOnce` is
+ * the hash a "Run once" approved (anything else needs the project's trust).
+ */
+export type ArchiveChoice = { runArchive: boolean; approvedOnce: string | null }
+/** Removes a session's worktree and branch, uncommitted work included, after the archive script. */
+export const sessionsDeleteWorktree = (id: string, archive: ArchiveChoice) =>
+  call<void>('sessions_delete_worktree', none, { id, ...archive })
 export const sessionsCreate = (session: NewSession) =>
   call<Session>('sessions_create', s.sessionSchema, { new: session })
 export const sessionsMessages = (id: string) =>
@@ -453,9 +467,35 @@ export const sessionsOpenAsChat = (id: string) => call<void>('sessions_open_as_c
 /** A chat-menu change: rename, pin, unread, archive, section, nest, keep awake. */
 export const sessionsUpdate = (id: string, patch: SessionPatch) =>
   call<void>('sessions_update', none, { id, patch })
-/** Deletes a chat and its messages (stops its CLI); optionally its own worktree. */
-export const sessionsDelete = (id: string, removeWorktree: boolean) =>
-  call<void>('sessions_delete', none, { id, removeWorktree })
+/** Deletes a chat and its messages (stops its CLI); optionally its own worktree, after the archive script. */
+export const sessionsDelete = (id: string, removeWorktree: boolean, archive: ArchiveChoice) =>
+  call<void>('sessions_delete', none, { id, removeWorktree, ...archive })
+
+/** A project's worktree hooks: settings, its repo file and what is approved. */
+export const hooksGet = (projectId: string) =>
+  call<HooksView>('hooks_get', s.hooksViewSchema, { projectId })
+/** Saves a project's hook settings (approvals are kept). */
+export const hooksSave = (projectId: string, settings: HookSettings) =>
+  call<void>('hooks_save', none, { projectId, settings })
+/** Approves one repo-file script content (`hash`), or the project's file for good (`always`). */
+export const hooksApprove = (projectId: string, hash: string | null, always: boolean) =>
+  call<void>('hooks_approve', none, { projectId, hash, always })
+/** Forgets every approval of a project's repo file. */
+export const hooksRevoke = (projectId: string) => call<void>('hooks_revoke', none, { projectId })
+/** What setup would run in a new worktree session, if anything. */
+export const hooksSetupPlan = (sessionId: string) =>
+  call<RunPlan | null>('hooks_setup_plan', s.runPlanSchema.nullable(), { sessionId })
+/** What the archive script would run before a session's worktree goes, if anything. */
+export const hooksArchivePlan = (sessionId: string) =>
+  call<RunPlan | null>('hooks_archive_plan', s.runPlanSchema.nullable(), { sessionId })
+/** Runs a worktree session's setup script in a terminal; returns the PTY id. */
+export const hooksRunSetup = (
+  sessionId: string,
+  approvedOnce: string | null,
+  cols: number,
+  rows: number,
+  onOutput: Channel<PtyMessage>
+) => call<string>('hooks_run_setup', z.string(), { sessionId, approvedOnce, cols, rows, onOutput })
 /** "Fork": a new chat that starts with this chat's conversation. */
 export const sessionsFork = (id: string) => call<Session>('sessions_fork', s.sessionSchema, { id })
 /** A project's sidebar sections, in order. */

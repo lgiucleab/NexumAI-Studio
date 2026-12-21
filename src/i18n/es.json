@@ -142,6 +142,10 @@
     "drop": {
       "too_big": "Ese archivo es demasiado grande para soltarlo en una terminal (256 MB como máximo).",
       "failed": "No se pudo copiar el archivo soltado."
+    },
+    "hooks": {
+      "untrusted": "Ese script necesita tu aprobación antes de ejecutarse.",
+      "archive_failed": "El script de archivado falló, así que el worktree se conservó."
     }
   },
   "clients": {
@@ -211,7 +215,8 @@
       "privacy": "Privacidad",
       "updates": "Actualizaciones",
       "about": "Acerca de",
-      "start": "Primeros pasos"
+      "start": "Primeros pasos",
+      "project": "Proyecto"
     },
     "editor": {
       "body": "El editor de código que usa «Abrir en…». Se guarda solo en este dispositivo.",
@@ -342,7 +347,8 @@
     "results": "Resultados de la búsqueda de ajustes",
     "noResults": "Ningún ajuste coincide con «{{query}}»",
     "clearSearch": "Borrar búsqueda",
-    "moreResults": "{{n}} más · sigue escribiendo para acotar"
+    "moreResults": "{{n}} más · sigue escribiendo para acotar",
+    "projects": "Proyectos"
   },
   "layout": {
     "panes_one": "1 panel",
@@ -2216,5 +2222,65 @@
     "files": "Archivos",
     "divider": "Cambiar el tamaño de la división",
     "lifted": "Pestaña seleccionada. Las flechas la mueven, Espacio la suelta y Escape la devuelve a su sitio."
+  },
+  "hooks": {
+    "runSetup": "Ejecutar script de preparación",
+    "setupTab": "Preparación",
+    "waiting": "Esperando la preparación… tu mensaje se envía cuando termine.",
+    "failed": "La preparación falló · código de salida {{code}}",
+    "stopped": "Preparación detenida",
+    "openSetup": "Abrir Preparación",
+    "startAnyway": "Empezar igualmente",
+    "archiveRunning": "Ejecutando el script de archivado de {{project}}…",
+    "trust": {
+      "setupTitle": "¿Ejecutar el script de preparación de {{project}}?",
+      "archiveTitle": "¿Ejecutar el script de archivado de {{project}}?",
+      "setupChangedTitle": "El script de preparación de {{project}} cambió: ¿ejecutar la nueva versión?",
+      "archiveChangedTitle": "El script de archivado de {{project}} cambió: ¿ejecutar la nueva versión?",
+      "setupBody": "El {{file}} de este repositorio se ejecuta en tu equipo al crear este worktree. Ejecútalo solo si confías en {{project}}.",
+      "archiveBody": "El {{file}} de este repositorio se ejecuta en tu equipo antes de borrar este worktree. Ejecútalo solo si confías en {{project}}.",
+      "changedBody": "{{file}} cambió desde la última vez que lo aprobaste. Revísalo antes de que se ejecute.",
+      "setupScript": "Script de preparación",
+      "archiveScript": "Script de archivado",
+      "alwaysScope": "Confiar siempre ejecuta los cambios futuros de {{file}} en {{project}} sin preguntar.",
+      "skip": "No ejecutar",
+      "once": "Ejecutar una vez",
+      "always": "Confiar siempre"
+    },
+    "settings": {
+      "title": "Hooks de worktree",
+      "intro": "Se ejecutan al crear o borrar worktrees. Los scripts locales se quedan en este equipo. Tu equipo comparte {{file}}.",
+      "noFolder": "Este proyecto aún no tiene carpeta en este dispositivo.",
+      "noFile": "Este proyecto no tiene {{file}}. Añade uno para compartir scripts con tu equipo.",
+      "fileError": "No se pudo leer el archivo del repositorio: {{error}}",
+      "found": "encontrado",
+      "needsApproval": "Necesita aprobación",
+      "approved": "Aprobado",
+      "approve": "Aprobar",
+      "revoke": "Retirar aprobaciones",
+      "local": "local",
+      "localHint": "Guardado solo en este equipo. Se ejecuta como un único script de shell.",
+      "addLocal": "Añadir script local",
+      "removeLocal": "Quitar script local",
+      "save": "Guardar",
+      "variables": "Variables disponibles",
+      "varRoot": "Ruta de la copia principal. Útil para copiar archivos compartidos, como .env, al worktree.",
+      "varWorktree": "Ruta del worktree que se está creando. La preparación se ejecuta desde aquí.",
+      "varName": "Nombre de la carpeta del worktree.",
+      "whenToRun": "Cuándo ejecutar la preparación",
+      "whenToRunHint": "Lo predeterminado al crear un worktree nuevo.",
+      "policyAsk": "Preguntar siempre",
+      "policyRun": "Ejecutar por defecto",
+      "policySkip": "Omitir por defecto",
+      "wait": "Esperar a que termine la preparación antes de iniciar el agente",
+      "advanced": "Avanzado",
+      "advancedHint": "Origen de los comandos y detalles de {{file}}",
+      "sourceFile": "Solo {{file}}",
+      "sourceFileHint": "Ejecutar solo los comandos guardados en el repositorio; ignorar los locales.",
+      "sourceLocal": "Solo locales",
+      "sourceLocalHint": "Ignorar {{file}}; ejecutar solo tus comandos locales.",
+      "sourceBoth": "Ejecutar ambos",
+      "sourceBothHint": "Primero {{file}}, después tus comandos locales."
+    }
   }
 }

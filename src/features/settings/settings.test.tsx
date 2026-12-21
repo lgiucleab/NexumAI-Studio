@@ -95,6 +95,21 @@ test('Usage, Plugins and Phone are rail pages now, not Settings sections (spec 4
   }
 })
 
+test("lists each project under Projects; a click opens its hooks, titled by the project's name", async () => {
+  const { project } = await import('../panes/testing')
+  const { useHooks } = await import('../../stores/hooks')
+  const load = vi.fn(async () => {})
+  useHooks.setState({ load })
+  useApp.setState({ projects: [project] })
+  page('profile')
+  const nav = screen.getByRole('navigation', { name: en.settings.title })
+  expect(within(nav).getByText(en.settings.projects)).toBeInTheDocument()
+  await userEvent.click(within(nav).getByRole('button', { name: project.name }))
+  expect(useSettings.getState()).toMatchObject({ section: 'project', projectId: 'p1' })
+  expect(screen.getByRole('heading', { level: 2, name: project.name })).toBeInTheDocument()
+  expect(load).toHaveBeenCalledWith('p1')
+})
+
 test('lists every section in groups, the active one marked', () => {
   page('about')
   const nav = screen.getByRole('navigation', { name: en.settings.title })
@@ -112,7 +127,9 @@ test('lists every section in groups, the active one marked', () => {
         (l) =>
           l !== en.settings.sections.language &&
           l !== en.settings.sections.browser &&
-          l !== en.settings.sections.start
+          l !== en.settings.sections.start &&
+          // A project's page is listed by its name, under Projects.
+          l !== en.settings.sections.project
       )
       .sort()
   )

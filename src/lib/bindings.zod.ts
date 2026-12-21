@@ -111,6 +111,8 @@ export const commandFieldsSchema = z.object({
     created_at: z.number()
 });
 
+export const commandSourceSchema = z.union([z.literal("file"), z.literal("local"), z.literal("both")]);
+
 export const segmentSchema = z.union([z.object({
         kind: z.literal("text"),
         lines: z.array(z.string())
@@ -194,9 +196,35 @@ export const handoutSchema = z.object({
     sig: z.string()
 });
 
+export const hookKindSchema = z.union([z.literal("setup"), z.literal("archive")]);
+
+export const hookPlanSchema = z.object({
+    script: z.string(),
+    fileScript: z.string().nullable(),
+    hash: z.string().nullable()
+});
+
+export const setupPolicySchema = z.union([z.literal("ask"), z.literal("run"), z.literal("skip")]);
+
 export const hookWarningSchema = z.object({
     event: z.string(),
     command: z.string()
+});
+
+export const hookSettingsSchema = z.object({
+    setupPolicy: setupPolicySchema,
+    waitForSetup: z.boolean().nullable(),
+    source: commandSourceSchema.nullable(),
+    localSetup: z.string().nullable(),
+    localArchive: z.string().nullable(),
+    alwaysTrust: z.boolean(),
+    approved: z.array(z.string())
+});
+
+export const repoHooksSchema = z.object({
+    setup: z.string().nullable(),
+    archive: z.string().nullable(),
+    waitForSetup: z.boolean().nullable()
 });
 
 export const installFlowSchema = z.union([z.literal("direct"), z.literal("terminal"), z.literal("warn")]);
@@ -452,6 +480,15 @@ export const queueItemSchema = z.object({
 });
 
 export const remoteSchema = z.union([z.literal("pull"), z.literal("fastForward"), z.literal("fetch"), z.literal("sync")]);
+
+export const runPlanSchema = z.object({
+    plan: hookPlanSchema,
+    trusted: z.boolean(),
+    changed: z.boolean(),
+    policy: setupPolicySchema,
+    wait: z.boolean(),
+    fileName: z.string().nullable()
+});
 
 export const shownCommandSchema = z.object({
     command: z.string(),
@@ -1100,6 +1137,17 @@ export const gitStatusSchema = z.object({
     merging: z.string().nullable(),
     headPushed: z.boolean().optional(),
     behindPatchEquivalent: z.boolean().optional()
+});
+
+export const hooksViewSchema = z.object({
+    settings: hookSettingsSchema,
+    fileName: z.string().nullable(),
+    file: repoHooksSchema.nullable(),
+    fileError: z.string().nullable(),
+    setupTrusted: z.boolean(),
+    archiveTrusted: z.boolean(),
+    setupHash: z.string().nullable(),
+    archiveHash: z.string().nullable()
 });
 
 export const itemsPageSchema = z.object({

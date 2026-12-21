@@ -131,12 +131,14 @@ export function parseLayout(raw: StoredLayout | null, known: Known): ProjectLayo
   }
 }
 
-/** What is saved: CLI views are saved as chat; terminals are left out (they don't survive a restart). */
+/** What is saved: CLI views are saved as chat; terminals and setup runs are left out (they don't survive a restart). */
 export function toStored(l: ProjectLayout): { kind: 'tabs'; panes: StoredLayout['panes'] } {
   const groups = Object.values(l.groups).map((g) => ({
     id: g.id,
     tabs: g.tabs.flatMap((t) =>
-      t.kind === 'terminal' ? [] : [t.kind === 'session' ? { ...t, view: 'chat' } : t]
+      t.kind === 'terminal' || t.kind === 'setup'
+        ? []
+        : [t.kind === 'session' ? { ...t, view: 'chat' } : t]
     ),
     active: g.active
   }))

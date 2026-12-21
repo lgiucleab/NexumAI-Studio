@@ -142,6 +142,10 @@
     "drop": {
       "too_big": "Ce fichier est trop volumineux pour être déposé sur un terminal (256 Mo maximum).",
       "failed": "Le fichier déposé n’a pas pu être copié."
+    },
+    "hooks": {
+      "untrusted": "Ce script doit être approuvé avant de s'exécuter.",
+      "archive_failed": "Le script d'archivage a échoué, le worktree a donc été conservé."
     }
   },
   "clients": {
@@ -211,7 +215,8 @@
       "privacy": "Confidentialité",
       "updates": "Mises à jour",
       "about": "À propos",
-      "start": "Bien démarrer"
+      "start": "Bien démarrer",
+      "project": "Projet"
     },
     "editor": {
       "body": "L'éditeur de code utilisé par « Ouvrir dans… ». Enregistré sur cet appareil uniquement.",
@@ -342,7 +347,8 @@
     "results": "Résultats de la recherche",
     "noResults": "Aucun réglage ne correspond à « {{query}} »",
     "clearSearch": "Effacer la recherche",
-    "moreResults": "{{n}} de plus · continuez à taper pour affiner"
+    "moreResults": "{{n}} de plus · continuez à taper pour affiner",
+    "projects": "Projets"
   },
   "layout": {
     "panes_one": "1 volet",
@@ -2216,5 +2222,65 @@
     "files": "Fichiers",
     "divider": "Redimensionner la division",
     "lifted": "Onglet saisi. Les flèches le déplacent, Espace le dépose, Échap le remet en place."
+  },
+  "hooks": {
+    "runSetup": "Exécuter le script de préparation",
+    "setupTab": "Préparation",
+    "waiting": "En attente de la préparation… votre message sera envoyé à la fin.",
+    "failed": "La préparation a échoué · code de sortie {{code}}",
+    "stopped": "Préparation arrêtée",
+    "openSetup": "Ouvrir Préparation",
+    "startAnyway": "Démarrer quand même",
+    "archiveRunning": "Exécution du script d'archivage de {{project}}…",
+    "trust": {
+      "setupTitle": "Exécuter le script de préparation de {{project}} ?",
+      "archiveTitle": "Exécuter le script d'archivage de {{project}} ?",
+      "setupChangedTitle": "Le script de préparation de {{project}} a changé : exécuter la nouvelle version ?",
+      "archiveChangedTitle": "Le script d'archivage de {{project}} a changé : exécuter la nouvelle version ?",
+      "setupBody": "Le fichier {{file}} de ce dépôt s'exécute sur votre machine à la création de ce worktree. Ne l'exécutez que si vous faites confiance à {{project}}.",
+      "archiveBody": "Le fichier {{file}} de ce dépôt s'exécute sur votre machine avant la suppression de ce worktree. Ne l'exécutez que si vous faites confiance à {{project}}.",
+      "changedBody": "{{file}} a changé depuis votre dernière approbation. Vérifiez-le avant qu'il ne s'exécute.",
+      "setupScript": "Script de préparation",
+      "archiveScript": "Script d'archivage",
+      "alwaysScope": "Toujours faire confiance exécute les futures modifications de {{file}} dans {{project}} sans demander.",
+      "skip": "Ne pas exécuter",
+      "once": "Exécuter une fois",
+      "always": "Toujours faire confiance"
+    },
+    "settings": {
+      "title": "Hooks de worktree",
+      "intro": "S'exécutent à la création ou à la suppression des worktrees. Les scripts locaux restent sur cet ordinateur. Votre équipe partage {{file}}.",
+      "noFolder": "Ce projet n'a pas encore de dossier sur cet appareil.",
+      "noFile": "Aucun {{file}} dans ce projet. Ajoutez-en un pour partager des scripts avec votre équipe.",
+      "fileError": "Impossible de lire le fichier du dépôt : {{error}}",
+      "found": "trouvé",
+      "needsApproval": "Approbation requise",
+      "approved": "Approuvé",
+      "approve": "Approuver",
+      "revoke": "Retirer les approbations",
+      "local": "local",
+      "localHint": "Enregistré uniquement sur cet ordinateur. S'exécute comme un seul script shell.",
+      "addLocal": "Ajouter un script local",
+      "removeLocal": "Supprimer le script local",
+      "save": "Enregistrer",
+      "variables": "Variables disponibles",
+      "varRoot": "Chemin de la copie principale. Utile pour copier des fichiers partagés, comme .env, dans le worktree.",
+      "varWorktree": "Chemin du worktree en cours de création. La préparation s'exécute ici.",
+      "varName": "Nom du dossier du worktree.",
+      "whenToRun": "Quand exécuter la préparation",
+      "whenToRunHint": "Le comportement par défaut à la création d'un worktree.",
+      "policyAsk": "Demander à chaque fois",
+      "policyRun": "Exécuter par défaut",
+      "policySkip": "Ignorer par défaut",
+      "wait": "Attendre la fin de la préparation avant de démarrer l'agent",
+      "advanced": "Avancé",
+      "advancedHint": "Source des commandes et détails de {{file}}",
+      "sourceFile": "{{file}} uniquement",
+      "sourceFileHint": "N'exécuter que les commandes du dépôt ; ignorer les commandes locales.",
+      "sourceLocal": "Local uniquement",
+      "sourceLocalHint": "Ignorer {{file}} ; n'exécuter que vos commandes locales.",
+      "sourceBoth": "Exécuter les deux",
+      "sourceBothHint": "{{file}} d'abord, puis vos commandes locales."
+    }
   }
 }

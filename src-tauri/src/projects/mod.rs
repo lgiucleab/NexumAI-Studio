@@ -1,6 +1,7 @@
 //! Projects: folders the user works on. One row per folder.
 
 pub mod commands;
+pub mod hooks;
 
 use crate::storage::{Db, StorageError, now_ms, path_text, uuid_from};
 use crate::sync::outbox::{self, RecordKind};

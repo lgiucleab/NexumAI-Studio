@@ -5,7 +5,14 @@
  * strip to move, or onto a group's edge to split; from the keyboard Space
  * picks one up, arrows move it and Space drops it. The + opens a new tab.
  */
-import { FileTextIcon, GlobeIcon, PlayIcon, SquareTerminalIcon } from 'lucide-react'
+import {
+  FileTextIcon,
+  GlobeIcon,
+  LoaderCircleIcon,
+  PlayIcon,
+  SquareTerminalIcon,
+  XCircleIcon
+} from 'lucide-react'
 import { useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ClientBadge } from '../../components/ClientBadge'
@@ -31,6 +38,7 @@ import { cn } from '../../lib/cn'
 import { isMac } from '../../lib/platform'
 import { findSession, panelTarget, shownAddress, useApp } from '../../stores/app'
 import { tabKey, type Edge, type TabContent, type TabGroup } from '../../stores/layout'
+import { useHooks } from '../../stores/hooks'
 import { useSidebar } from '../../stores/sidebar'
 import { dragContent, droppedContent, isPaneDrag } from './drag'
 
@@ -48,6 +56,7 @@ function useTabLabel(c: TabContent): { label: string; icon: ReactNode; kind: str
   const address = useApp((s) =>
     c.kind === 'browser' ? shownAddress(s, s.activeProject ?? '', c.url) : null
   )
+  const setup = useHooks((s) => (c.kind === 'setup' ? s.setup[c.id]?.state : undefined))
   const small = { width: 13, height: 13, 'aria-hidden': true, className: 'flex-none text-faint' }
   switch (c.kind) {
     case 'session':
@@ -66,6 +75,20 @@ function useTabLabel(c: TabContent): { label: string; icon: ReactNode; kind: str
       }
     case 'command':
       return { label: command ?? '', icon: <PlayIcon {...small} />, kind: t('panes.terminal') }
+    case 'setup':
+      // A spinner while setup runs, a red ✕ once it failed.
+      return {
+        label: t('hooks.setupTab'),
+        icon:
+          setup === 'running' ? (
+            <LoaderCircleIcon {...small} className="flex-none animate-spin text-primary" />
+          ) : setup === 'failed' ? (
+            <XCircleIcon {...small} className="flex-none text-destructive" />
+          ) : (
+            <SquareTerminalIcon {...small} />
+          ),
+        kind: t('hooks.setupTab')
+      }
     case 'browser': {
       let host = ''
       try {

@@ -685,17 +685,43 @@ async fn delete_worktree_refuses_busy_session() {
     let (sink, _got) = collector();
     e.svc.send(s.id, "hang", sink).await.unwrap();
     assert_eq!(
-        e.svc.delete_worktree(s.id).await.unwrap_err().code(),
+        e.svc.delete_worktree(s.id, None).await.unwrap_err().code(),
         "session.busy"
     );
     assert!(wt.exists());
     e.svc.stop(s.id).await.unwrap();
     e.svc.open_cli(s.id).await.unwrap();
     assert_eq!(
-        e.svc.delete_worktree(s.id).await.unwrap_err().code(),
+        e.svc.delete_worktree(s.id, None).await.unwrap_err().code(),
         "session.busy"
     );
     assert!(wt.exists());
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_failing_archive_script_keeps_the_worktree() {
+    let e = env(&[]);
+    let s = e
+        .svc
+        .create(e.worktree_request(false), e._dir.path())
+        .await
+        .unwrap();
+    let wt = s.worktree_path.clone().unwrap();
+    let err = e
+        .svc
+        .delete_worktree(s.id, Some("echo cannot stop db\nexit 2"))
+        .await
+        .unwrap_err();
+    assert_eq!(err.code(), "hooks.archive_failed");
+    assert!(err.to_string().contains("cannot stop db"), "{err}");
+    assert!(wt.exists());
+    // A passing script runs in the worktree, then the worktree goes.
+    let marker = e._dir.path().join("archived");
+    let script = format!("touch '{}'", marker.display());
+    e.svc.delete_worktree(s.id, Some(&script)).await.unwrap();
+    assert!(marker.exists());
+    assert!(!wt.exists());
 }
 
 #[tokio::test]
@@ -711,7 +737,7 @@ async fn delete_worktree_clears_session_fields() {
     e.svc.send(s.id, "hi", sink).await.unwrap();
     assert!(wait_for(&got, 10, turn_ended(1)).await, "no TurnEnd");
     e.svc.stop(s.id).await.unwrap();
-    e.svc.delete_worktree(s.id).await.unwrap();
+    e.svc.delete_worktree(s.id, None).await.unwrap();
     let after = sessions::get(&e.db, s.id).unwrap().unwrap();
     assert_eq!(
         (after.worktree_path, after.branch, after.cli_session_id),
@@ -810,7 +836,7 @@ async fn worktree_for_a_subfolder_project_starts_in_the_subfolder() {
     let wt = s.worktree_path.clone().unwrap();
     assert!(wt.ends_with("packages/app"), "{wt:?}");
     assert!(wt.join("main.rs").exists());
-    e.svc.delete_worktree(s.id).await.unwrap();
+    e.svc.delete_worktree(s.id, None).await.unwrap();
     assert_eq!(e.worktree_entries(), 0);
 }
 
@@ -908,12 +934,16 @@ async fn shared_worktree_waits_for_every_chat_and_clears_them_all() {
     let (sink, _got) = collector();
     e.svc.send(new.id, "hang", sink).await.unwrap();
     assert_eq!(
-        e.svc.delete_worktree(old.id).await.unwrap_err().code(),
+        e.svc
+            .delete_worktree(old.id, None)
+            .await
+            .unwrap_err()
+            .code(),
         "session.busy"
     );
     assert!(wt.exists());
     e.svc.stop(new.id).await.unwrap();
-    e.svc.delete_worktree(old.id).await.unwrap();
+    e.svc.delete_worktree(old.id, None).await.unwrap();
     assert!(!wt.exists());
     for id in [old.id, new.id] {
         assert_eq!(
@@ -936,7 +966,7 @@ async fn hand_off_ends_the_old_chats_idle_cli_so_the_worktree_can_go() {
     assert!(wait_for(&got, 10, turn_ended(1)).await, "no TurnEnd");
     let other = accounts::create(&e.db, ClientKind::Claude, "Home", "#000", None).unwrap();
     let (new, _) = e.svc.hand_off(old.id, other.id).await.unwrap();
-    e.svc.delete_worktree(new.id).await.unwrap();
+    e.svc.delete_worktree(new.id, None).await.unwrap();
     assert_eq!(
         sessions::get(&e.db, old.id).unwrap().unwrap().worktree_path,
         None
@@ -1184,7 +1214,7 @@ async fn a_team_shares_one_worktree_and_bad_requests_leave_nothing() {
 
     // Deleting the worktree ends the team; its sessions stay.
     e.svc
-        .delete_worktree(team.agent(Role::Builder).unwrap())
+        .delete_worktree(team.agent(Role::Builder).unwrap(), None)
         .await
         .unwrap();
     assert!(teams::list(&e.db, req.project_id).unwrap().is_empty());
@@ -1698,7 +1728,7 @@ async fn delete_removes_the_chat_and_its_messages() {
     let (sink, got) = collector();
     e.svc.send(s.id, "hi", sink).await.unwrap();
     assert!(wait_for(&got, 10, turn_ended(1)).await);
-    e.svc.delete(s.id, false).await.unwrap();
+    e.svc.delete(s.id, false, None).await.unwrap();
     assert!(sessions::get(&e.db, s.id).unwrap().is_none());
     assert!(messages::list(&e.db, s.id).unwrap().is_empty());
 }

@@ -268,6 +268,9 @@ export type CommandFields = {
 	created_at: number,
 };
 
+/**  Which scripts run when both the repo file and a local script exist. */
+export type CommandSource = "file" | "local" | "both";
+
 /**
  *  A conflicted file: its parts, or none when it has no readable markers
  *  (binary, too big, deleted on one side), which then resolves whole.
@@ -392,10 +395,53 @@ export type Handout = {
 	sig: string,
 };
 
+/**  Which hook. */
+export type HookKind = "setup" | "archive";
+
+/**  A hook ready to run: the whole script, and the repo-file part that needs approval. */
+export type HookPlan = {
+	script: string,
+	/**  The repo file's script when it is part of `script`; it runs only once approved. */
+	fileScript: string | null,
+	/**  [`content_hash`] of `file_script`, the value an approval names. */
+	hash: string | null,
+};
+
+/**  A project's hook settings on this device (never synced: local scripts stay here). */
+export type HookSettings = {
+	setupPolicy: SetupPolicy,
+	/**  `None` follows the repo file (else don't wait); a value here wins, as in Orca. */
+	waitForSetup: boolean | null,
+	/**  `None` = Orca's default: local scripts when one exists, else the repo file. */
+	source: CommandSource | null,
+	localSetup: string | null,
+	localArchive: string | null,
+	/**  "Always trust": run any content of this project's repo file without asking. */
+	alwaysTrust: boolean,
+	/**  Hashes of repo-file scripts the user approved ("Always trust" for one content). */
+	approved: string[],
+};
+
 /**  A hook command that names the source account's own folder. */
 export type HookWarning = {
 	event: string,
 	command: string,
+};
+
+/**  A project's hooks as Settings shows them. */
+export type HooksView = {
+	settings: HookSettings,
+	/**  `nexum.yaml` or `orca.yaml` when the project's checkout has one. */
+	fileName: string | null,
+	file: RepoHooks | null,
+	/**  Why the repo file could not be read (not YAML, too large). */
+	fileError: string | null,
+	/**  Whether the file's setup / archive script may run without asking (true when it has none). */
+	setupTrusted: boolean,
+	archiveTrusted: boolean,
+	/**  Hashes of the file's scripts, for "Approve". */
+	setupHash: string | null,
+	archiveHash: string | null,
 };
 
 /**
@@ -819,6 +865,26 @@ export type RemoteRecord = {
 	sealed: number[],
 };
 
+/**  What the repo file says. Every field is optional; an invalid one is skipped. */
+export type RepoHooks = {
+	setup: string | null,
+	archive: string | null,
+	/**  `setupAgentStartupPolicy`: `wait-for-setup` is true, `start-immediately` false. */
+	waitForSetup: boolean | null,
+};
+
+/**  A hook about to run for a session, and how. */
+export type RunPlan = {
+	plan: HookPlan,
+	trusted: boolean,
+	/**  Untrusted, though an earlier content of the file was approved: "changed — run the new version?" */
+	changed: boolean,
+	policy: SetupPolicy,
+	wait: boolean,
+	/**  `nexum.yaml` or `orca.yaml`, for the approval prompt. */
+	fileName: string | null,
+};
+
 /**  How one account's run of an action went. */
 export type RunResult = {
 	accountId: string,
@@ -967,6 +1033,9 @@ export type Session = {
 
 /**  A setting and its new value, for settings with fixed choices only. */
 export type SettingChange = { setting: "theme"; value: ThemeChoice } | { setting: "language"; value: LanguageChoice } | { setting: "use_system_ssh"; value: boolean };
+
+/**  When a new worktree runs setup by default. */
+export type SetupPolicy = "ask" | "run" | "skip";
 
 /**  How a copy went: how many replaced items were backed up. */
 export type SharedCopied = {

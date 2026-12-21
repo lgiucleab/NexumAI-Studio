@@ -12,6 +12,7 @@ import {
   ChevronLeftIcon,
   CodeIcon,
   DownloadIcon,
+  FolderIcon,
   InfoIcon,
   RefreshCwIcon,
   GlobeIcon,
@@ -36,6 +37,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useBreakpoint } from '../../lib/breakpoint'
 import { cn } from '../../lib/cn'
 import { SECTION_GROUPS, useSettings, type SectionId } from '../../stores/settings'
+import { useApp } from '../../stores/app'
 import { AboutSection } from './sections/About'
 import { AccountsSection } from './sections/Accounts'
 import { AppearanceSection } from './sections/Appearance'
@@ -46,6 +48,7 @@ import { useHasChromium } from '../../lib/browserEngine'
 import { BrowserSection } from './sections/Browser'
 import { PrivacySection } from './sections/Privacy'
 import { ProfileSection } from './sections/Profile'
+import { ProjectSection } from './sections/Project'
 import { SshSection } from './sections/Ssh'
 import { SyncSection } from './sections/Sync'
 import { UpdatesSection } from './sections/Updates'
@@ -69,7 +72,8 @@ const SECTION: Record<SectionId, { icon: LucideIcon; body: ComponentType }> = {
   sync: { icon: RefreshCwIcon, body: SyncSection },
   updates: { icon: DownloadIcon, body: UpdatesSection },
   about: { icon: InfoIcon, body: AboutSection },
-  start: { icon: InfoIcon, body: GettingStartedSection }
+  start: { icon: InfoIcon, body: GettingStartedSection },
+  project: { icon: FolderIcon, body: ProjectSection }
 }
 
 /** The window; renders nothing while closed. */
@@ -79,6 +83,9 @@ export function SettingsWindow() {
   const section = useSettings((s) => s.section)
   const show = useSettings((s) => s.show)
   const close = useSettings((s) => s.close)
+  const showProject = useSettings((s) => s.showProject)
+  const projectId = useSettings((s) => s.projectId)
+  const projects = useApp((s) => s.projects)
   const [query, setQuery] = useState('')
   const phone = useBreakpoint() === 'phone'
   // Phone width only: whether a section was picked (shown alone) or the list is showing.
@@ -221,6 +228,42 @@ export function SettingsWindow() {
                     })}
                   </div>
                 ))}
+              {!searching && projects.length > 0 && (
+                <div className="mt-1 flex flex-col gap-0.5 border-t border-border pt-1.5">
+                  <div className="px-2.5 pt-1 pb-0.5 text-[12px] font-medium text-muted-foreground">
+                    {t('settings.projects')}
+                  </div>
+                  {projects.map((p) => {
+                    const current = section === 'project' && p.id === projectId
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        aria-current={current ? 'page' : undefined}
+                        onClick={() => {
+                          showProject(p.id)
+                          setPicked(true)
+                        }}
+                        className={cn(
+                          'flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-left text-[14px] text-foreground hover:bg-default/60',
+                          current && !listOnly && 'bg-default text-foreground',
+                          listOnly && 'py-2.5 text-[15px]'
+                        )}
+                      >
+                        <FolderIcon
+                          aria-hidden
+                          size={16}
+                          className={cn(
+                            'flex-none',
+                            current ? 'text-primary' : 'text-muted-foreground'
+                          )}
+                        />
+                        <span className="truncate">{p.name}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
               {/* Orca keeps the checklist's row at the foot of the section list. */}
               <div className="mt-auto border-t border-border pt-1.5">
                 <GettingStartedFooter
@@ -237,7 +280,7 @@ export function SettingsWindow() {
             <div className="min-w-0 flex-1 overflow-auto">
               {/* Keyed by section so each opens scrolled to the top; shown at once. */}
               <div
-                key={section}
+                key={section === 'project' ? `project:${projectId}` : section}
                 className={cn('flex max-w-[720px] flex-col gap-2 px-7 py-[22px]', phone && 'p-4')}
               >
                 <h2 className="flex items-center gap-1 text-settings-heading font-semibold">
@@ -251,7 +294,10 @@ export function SettingsWindow() {
                       <ChevronLeftIcon aria-hidden size={15} />
                     </button>
                   )}
-                  {t(`settings.sections.${section}`)}
+                  {section === 'project'
+                    ? (projects.find((p) => p.id === projectId)?.name ??
+                      t('settings.sections.project'))
+                    : t(`settings.sections.${section}`)}
                 </h2>
                 <Suspense fallback={null}>
                   <Body />
