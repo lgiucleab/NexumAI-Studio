@@ -799,7 +799,19 @@
     },
     "switchAccount": "切換帳號",
     "breadcrumbs": "階層路徑",
-    "settings": "聊天設定"
+    "settings": "聊天設定",
+    "fork": "從此回覆分叉",
+    "own": {
+      "plan": "先規劃，暫不變更",
+      "fork": "在新分頁中開啟此聊天的副本",
+      "btw": "在此聊天旁邊另問一個問題",
+      "side": "在此聊天旁邊另問一個問題",
+      "planChip": "規劃",
+      "planOff": "離開規劃模式",
+      "sideChip": "側邊聊天",
+      "sideOff": "改為傳送到此聊天",
+      "sidePlaceholder": "另問一個問題"
+    }
   },
   "panes": {
     "terminal": "終端機",

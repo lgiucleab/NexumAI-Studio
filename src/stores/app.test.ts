@@ -1079,6 +1079,34 @@ test('forkSession does not brief a copy the CLI made itself', async () => {
   expect(calls.sessionsSideContext).toBeUndefined()
 })
 
+test('a fork from an answer ends before the next message and is not briefed', async () => {
+  impl.sessionsList = () => [session('s1')]
+  impl.sessionsFork = () => session('f1')
+  await useApp.getState().load()
+  await useApp.getState().forkSession('s1', [1, 'second'])
+  expect(calls.sessionsFork.at(-1)).toEqual(['s1', false, [1, 'second']])
+  expect(calls.sessionsSideContext).toBeUndefined()
+})
+
+test('a side question opens a side chat that knows the chat, up to the turn in progress', async () => {
+  impl.sessionsList = () => [session('s1', { status: 'running' })]
+  impl.sessionsFork = () => session('x1', { parentSessionId: 's1' })
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  const sent = (text: string, at: number) => ({
+    event: { type: 'user_message' as const, text, attachments: [] },
+    at
+  })
+  useApp.setState({ events: { s1: [sent('one', 1), sent('two', 2)] } })
+  expect(await useApp.getState().askSide('s1', 'Why?\nReally', [])).toBe(true)
+  expect(calls.sessionsFork.at(-1)).toEqual(['s1', false, [1, 'two'], 'Why?'])
+  expect(calls.sessionsSend.at(-1)?.slice(0, 2)).toEqual(['x1', 'Why?\nReally'])
+  const s = useApp.getState()
+  expect(s.sideChats.s1).toBe('x1')
+  expect(s.rightPanel).toBe(true)
+  expect(activeTab()!.kind).toBe('sidechat')
+})
+
 test('Continue in terminal opens an exact copy in its CLI, and in chat in a chat', async () => {
   impl.sessionsList = () => [session('s1', { cliSessionId: 'c-1' })]
   impl.sessionsFork = () => session('f1')

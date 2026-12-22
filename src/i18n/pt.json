@@ -799,7 +799,19 @@
     },
     "switchAccount": "Trocar de conta",
     "breadcrumbs": "Trilha de navegação",
-    "settings": "Configurações do chat"
+    "settings": "Configurações do chat",
+    "fork": "Bifurcar a partir desta resposta",
+    "own": {
+      "plan": "Planejar primeiro, sem mudar nada ainda",
+      "fork": "Abrir uma cópia deste chat em nova aba",
+      "btw": "Fazer uma pergunta à parte, ao lado deste chat",
+      "side": "Fazer uma pergunta à parte, ao lado deste chat",
+      "planChip": "Plano",
+      "planOff": "Sair do modo de plano",
+      "sideChip": "Chat lateral",
+      "sideOff": "Enviar para este chat em vez disso",
+      "sidePlaceholder": "Faça uma pergunta à parte"
+    }
   },
   "panes": {
     "terminal": "Terminal",

@@ -115,8 +115,8 @@ test("a blank side chat preselects the main chat's account and Plan mode; Ask fi
   useApp.getState().newSideChat('s1')
   const { unlisten } = renderPanel()
   expect(screen.getByText(en.sidechat.empty)).toBeInTheDocument()
-  // The composer's mode pill says Plan.
-  expect(screen.getByText(en.chat.options.plan)).toBeInTheDocument()
+  // The composer's chip says Plan.
+  expect(screen.getByText(en.chat.own.planChip)).toBeInTheDocument()
   // The account pill shows the main chat's account (Home), picked by hand only.
   expect(screen.getAllByText('Home').length).toBeGreaterThan(0)
   await userEvent.click(screen.getByRole('button', { name: en.sidechat.ask }))

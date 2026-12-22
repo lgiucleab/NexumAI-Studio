@@ -13,6 +13,7 @@ use nexum_lib::adapters::codex::CodexAdapter;
 use nexum_lib::adapters::pi::PiAdapter;
 use nexum_lib::adapters::{AccountRef, AgentAdapter, ClientKind, SpawnOptions, Spawned, Steer};
 use nexum_lib::events::{AgentEvent, PermissionDecision};
+use nexum_lib::sessions::fork::Fork;
 use nexum_lib::sessions::service::SessionService;
 use nexum_lib::sessions::{self, NewSession};
 use nexum_lib::storage::Db;
@@ -464,10 +465,18 @@ fn service(
     (SessionService::new(db.clone(), factory), db, session.id, d)
 }
 
+/// A fork that must be the CLI's own copy.
+fn exact() -> Fork {
+    Fork {
+        exact: true,
+        ..Fork::default()
+    }
+}
+
 #[tokio::test]
 async fn a_codex_fork_is_a_copy_the_cli_made() {
     let (svc, _db, id, d) = service(ClientKind::Codex, "codex/app_turn.jsonl");
-    let fork = svc.fork(id, true).await.unwrap();
+    let fork = svc.fork(id, exact()).await.unwrap();
     assert!(fork.cli_session_id.is_some_and(|c| c != "old"));
     assert!(logged(d.path(), r#""method":"thread/fork""#).await);
     // The copy opens in the terminal under its own id; the original keeps its own.
@@ -493,12 +502,15 @@ async fn an_agent_that_cannot_copy_is_not_forked_exactly() {
     let (svc, db, id, _d) = service(ClientKind::Gemini, fixture.to_str().unwrap());
     let project = sessions::get(&db, id).unwrap().unwrap().project_id;
     assert_eq!(
-        svc.fork(id, true).await.unwrap_err().code(),
+        svc.fork(id, exact()).await.unwrap_err().code(),
         "session.no_copy"
     );
     assert_eq!(sessions::list(&db, project).unwrap().len(), 1);
     // A plain fork still works: the UI briefs it with a summary.
-    assert_eq!(svc.fork(id, false).await.unwrap().cli_session_id, None);
+    assert_eq!(
+        svc.fork(id, Fork::default()).await.unwrap().cli_session_id,
+        None
+    );
 }
 
 #[tokio::test]

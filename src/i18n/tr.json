@@ -799,7 +799,19 @@
     },
     "switchAccount": "Hesap değiştir",
     "breadcrumbs": "Gezinti yolu",
-    "settings": "Sohbet ayarları"
+    "settings": "Sohbet ayarları",
+    "fork": "Bu yanıttan çatalla",
+    "own": {
+      "plan": "Önce planla, henüz değiştirme",
+      "fork": "Bu sohbetin kopyasını yeni sekmede aç",
+      "btw": "Bu sohbetin yanında ek bir soru sor",
+      "side": "Bu sohbetin yanında ek bir soru sor",
+      "planChip": "Plan",
+      "planOff": "Plan modundan çık",
+      "sideChip": "Yan sohbet",
+      "sideOff": "Bunun yerine bu sohbete gönder",
+      "sidePlaceholder": "Ek bir soru sor"
+    }
   },
   "panes": {
     "terminal": "Terminal",

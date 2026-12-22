@@ -22,6 +22,7 @@ import {
   Hand,
   Pencil,
   Plus,
+  X,
   type LucideIcon
 } from 'lucide-react'
 import { modHeld, modLabel } from '../../lib/platform'
@@ -56,6 +57,7 @@ import { MODELS } from './models'
 import { ModelMenu } from './ModelMenu'
 import { displayModel } from './modelName'
 import { OptionPill, type Choice } from './OptionPill'
+import { planModeOf, takeCommand, type OwnCommand } from './ownCommands'
 import type { SwitchTarget } from './switchTargets'
 import { AccountListBox } from '../accounts/AccountListBox'
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover'
@@ -144,6 +146,10 @@ export type ComposerProps = {
     /** Sends the first waiting message now. */
     onSteerFirst: () => void
   }
+  /** `/fork`; absent = there is nothing to fork yet. */
+  onFork?: () => void
+  /** `/btw` and `/side`: asks in a side chat; resolves false when it failed (the text is kept). */
+  onSide?: (text: string, attachments: AttachmentSource[]) => Promise<boolean>
   /** The model id the CLI last reported, if any ("claude-opus-5-5"). */
   reportedModel?: string | null
   /** The accounts "More models" offers. */
@@ -281,10 +287,45 @@ export function Composer(p: ComposerProps) {
     pendingCaret.current = null
   }, [text])
 
+  const client = p.account?.client ?? 'claude'
+  // Claude's options are known here; every other CLI reports its own.
+  const fromCli = client !== 'claude'
+  const cliModes = (p.cliOptions?.modes ?? KNOWN_MODES[client] ?? []).filter((m) => !SKIPS.test(m))
+  const planMode = fromCli ? planModeOf(cliModes) : 'plan'
+  const planOn = !!planMode && p.options.permissionMode === planMode
+  // The mode plan mode was turned on from, which its chip goes back to.
+  const [beforePlan, setBeforePlan] = useState<string | null>(null)
+  /** Changes the permission mode, noting what plan mode replaces. */
+  function setMode(permissionMode: string | null) {
+    if (permissionMode === planMode && !planOn) {
+      setBeforePlan(p.options.permissionMode)
+    }
+    p.onOptions({ permissionMode })
+  }
+  // The next message goes to a side chat (`/btw`).
+  const [aside, setAside] = useState(false)
+  const own: OwnCommand[] = editing
+    ? []
+    : [
+        ...(planMode ? (['plan'] as const) : []),
+        ...(p.onFork ? (['fork'] as const) : []),
+        ...(p.onSide ? (['btw', 'side'] as const) : [])
+      ]
+  const ownKey = own.join()
+
   const token = focused && !dismissed ? activeToken(text, caret) : null
   // `@` needs a file source; `/` a CLI that reports commands (undefined = it doesn't).
-  const menu = token && (token.kind === '@' ? p.files : p.commands !== undefined) ? token : null
-  const list = menu?.kind === '@' ? fileList : menu ? p.commands?.names : undefined
+  const menu =
+    token && (token.kind === '@' ? p.files : own.length > 0 || p.commands !== undefined)
+      ? token
+      : null
+  const names = p.commands?.names
+  // Nexum's own commands come first, instead of the CLI's of the same name.
+  const commands = useMemo(
+    () => [...new Set([...ownKey.split(',').filter(Boolean), ...(names ?? [])])],
+    [ownKey, names]
+  )
+  const list = menu?.kind === '@' ? fileList : menu ? commands : undefined
   const query = menu?.query
   // Ranking 20 000 paths is too slow to redo on every arrow press.
   const rows = useMemo(
@@ -319,8 +360,25 @@ export function Composer(p: ComposerProps) {
     }
   }
 
+  /** Runs the command of ours `next` starts with, and returns the text and caret without it. */
+  function command(next: string, at: number): { text: string; caret: number } {
+    const took = takeCommand(next, own)
+    if (!took) {
+      return { text: next, caret: at }
+    }
+    if (took.command !== 'plan') {
+      setAside(true)
+    } else if (!planOn && planMode) {
+      setMode(planMode)
+    }
+    const caret = Math.max(0, at - (next.length - took.rest.length))
+    pendingCaret.current = caret
+    return { text: took.rest, caret }
+  }
+
   /** Takes in typed text: a fresh menu (Esc undone, first row chosen). */
-  function edit(next: string, at: number) {
+  function edit(typed: string, end: number) {
+    const { text: next, caret: at } = command(typed, end)
     setText(next)
     setDismissed(false)
     setSelected(0)
@@ -329,7 +387,8 @@ export function Composer(p: ComposerProps) {
 
   /** Inserts the picked row in place of the token. */
   function pick(t: Token, value: string) {
-    const r = insertPick(text, caret, t, value)
+    const picked = insertPick(text, caret, t, value)
+    const r = command(picked.text, picked.caret)
     pendingCaret.current = r.caret
     setText(r.text)
     setCaret(r.caret)
@@ -373,7 +432,7 @@ export function Composer(p: ComposerProps) {
   }
 
   // While the agent works, Enter queues or sends into the turn; ⌘Enter does the other.
-  const working = p.running ? p.followUps : undefined
+  const working = p.running && !aside ? p.followUps : undefined
   /** Queues, saves or sends, and clears the box unless that failed. `other`: ⌘Enter. */
   async function send(other = false) {
     if (!canSend) {
@@ -382,12 +441,24 @@ export function Composer(p: ComposerProps) {
       }
       return
     }
+    if (own.includes('fork') && text.trim() === '/fork') {
+      setText('')
+      p.onFork?.()
+      return
+    }
     const files = pending.map((a) => a.source)
     if (editing) {
       await p.followUps?.onSave(editing.id, text, files)
       return
     }
-    if (await (working && working.queues !== other ? working.onQueue : p.onSend)(text, files)) {
+    const go =
+      aside && p.onSide
+        ? p.onSide
+        : working && working.queues !== other
+          ? working.onQueue
+          : p.onSend
+    if (await go(text, files)) {
+      setAside(false)
       setText('')
       pending.forEach((a) => a.preview && URL.revokeObjectURL(a.preview))
       setAttached({ pending: [], attachError: null })
@@ -395,19 +466,24 @@ export function Composer(p: ComposerProps) {
   }
 
   const placeholder =
-    p.placeholder ?? t(working?.queues ? 'followUps.placeholder' : 'chat.placeholder')
+    p.placeholder ??
+    t(
+      aside
+        ? 'chat.own.sidePlaceholder'
+        : working?.queues
+          ? 'followUps.placeholder'
+          : 'chat.placeholder'
+    )
   /** What ⌘Enter does now. */
   const hint = !working?.queues ? 'hintQueue' : working.steers ? 'hintSteer' : 'hintInterrupt'
   const modeLabel = (m: string | null) => t(`chat.options.${m ?? 'ask'}`)
-  const client = p.account?.client ?? 'claude'
-  // Claude's options are known here; every other CLI reports its own.
-  const fromCli = client !== 'claude'
   // OpenCode starts in `build`; the others start as their own settings say.
   const cliDefault = client === 'open_code' ? 'build' : 'defaultModel'
   const cliModeLabel = (m: string | null) =>
     // Some name a mode by a URL ending in `#name`.
     t(`chat.options.${m ?? cliDefault}`, { defaultValue: m?.slice(m.lastIndexOf('#') + 1) })
-  const cliModes = (p.cliOptions?.modes ?? KNOWN_MODES[client] ?? []).filter((m) => !SKIPS.test(m))
+  // While planning, the pill shows the mode that comes back; the chip beside it says Plan.
+  const mode = planOn ? beforePlan : p.options.permissionMode
   /** The permission pill's face: the mode's icon, its name and a chevron. */
   const pillLabel = (mode: string | null, label: string) => {
     const Icon = MODE_ICONS[mode ?? (client === 'open_code' ? 'build' : 'ask')] ?? Hand
@@ -458,6 +534,7 @@ export function Composer(p: ComposerProps) {
           kind={menu.kind}
           rows={rows}
           skills={p.commands?.skills ?? []}
+          own={menu.kind === '/' ? own : []}
           selected={current}
           empty={empty}
           id={listId}
@@ -526,6 +603,11 @@ export function Composer(p: ComposerProps) {
               p.followUps?.onCancelEdit()
               return
             }
+            if (aside && (e.key === 'Escape' || (e.key === 'Backspace' && text === ''))) {
+              e.preventDefault()
+              setAside(false)
+              return
+            }
             if (menu && rows.length > 0) {
               const move = { ArrowDown: 1, ArrowUp: -1 }[e.key]
               if (move) {
@@ -576,25 +658,40 @@ export function Composer(p: ComposerProps) {
               // An agent without modes has no pill.
               cliModes.length > 0 && (
                 <OptionPill
-                  label={pillLabel(
-                    offered(p.options.permissionMode, cliModes),
-                    cliModeLabel(offered(p.options.permissionMode, cliModes))
-                  )}
+                  label={pillLabel(offered(mode, cliModes), cliModeLabel(offered(mode, cliModes)))}
                   heading={t('chat.options.opencodeMode')}
                   // OpenCode's default is one of its modes; the others can go back to their own.
                   choices={choices(
                     client === 'open_code' ? cliModes : [null, ...cliModes],
                     cliModeLabel
                   )}
-                  onPick={(permissionMode) => p.onOptions({ permissionMode })}
+                  onPick={setMode}
                 />
               )
             ) : (
               <OptionPill
-                label={pillLabel(p.options.permissionMode, modeLabel(p.options.permissionMode))}
+                label={pillLabel(mode, modeLabel(mode))}
                 heading={t('chat.options.mode')}
                 choices={choices(MODES, modeLabel)}
-                onPick={(permissionMode) => p.onOptions({ permissionMode })}
+                onPick={setMode}
+              />
+            )}
+            {planOn && (
+              <FooterChip
+                label={t('chat.own.planChip')}
+                icon={<ClipboardList aria-hidden className="size-3" />}
+                off={t('chat.own.planOff')}
+                onOff={() => setMode(beforePlan)}
+              />
+            )}
+            {aside && (
+              <FooterChip
+                label={t('chat.own.sideChip')}
+                off={t('chat.own.sideOff')}
+                onOff={() => {
+                  setAside(false)
+                  box.current?.focus()
+                }}
               />
             )}
             {p.isDraft && (
@@ -674,7 +771,7 @@ export function Composer(p: ComposerProps) {
                   <StopIcon />
                 </button>
               )}
-              {(!p.running || editing || (working && canSend)) && (
+              {(!p.running || editing || ((working || aside) && canSend)) && (
                 <button
                   type="button"
                   onClick={() => void send()}
@@ -697,6 +794,26 @@ export function Composer(p: ComposerProps) {
       </div>
       {p.place && <Place {...p.place} />}
     </div>
+  )
+}
+
+/** A chip in the footer for something the next message is sent with, and the × that takes it off. */
+function FooterChip(p: { label: string; icon?: ReactNode; off: string; onOff: () => void }) {
+  return (
+    <span className="inline-flex h-6 items-center gap-1 rounded-md bg-primary-soft pr-0.5 pl-2 text-xs whitespace-nowrap text-primary">
+      {p.icon}
+      {p.label}
+      <Tip label={p.off}>
+        <button
+          type="button"
+          aria-label={p.off}
+          onClick={p.onOff}
+          className="grid size-5 place-items-center rounded hover:bg-primary/15"
+        >
+          <X aria-hidden className="size-3" />
+        </button>
+      </Tip>
+    </span>
   )
 }
 
@@ -808,8 +925,10 @@ function MentionMenu(p: {
   kind: '@' | '/'
   rows: string[]
   skills: string[]
+  /** Nexum's own commands among the rows, shown with what they do. */
+  own: readonly string[]
   selected: number
-  /** Shown instead of rows (loading, no repository, no command list yet). */
+  /** Shown under the rows, if any (loading, no repository, no command list yet). */
   empty: string | null
   /** The listbox id; row `i` is `${id}-${i}` (the textarea points at it). */
   id: string
@@ -831,10 +950,10 @@ function MentionMenu(p: {
       <div className="px-3 pt-2 pb-1 text-[11.5px] tracking-[.06em] text-faint uppercase">
         {t(p.kind === '@' ? 'chat.mention.files' : 'chat.mention.commands')}
       </div>
-      {p.empty ? (
-        <p className="px-3 py-2.5 text-[13px] text-faint">{p.empty}</p>
-      ) : p.rows.length === 0 ? (
-        <p className="px-3 py-2.5 text-[13px] text-faint">{t('chat.mention.noMatch')}</p>
+      {p.rows.length === 0 ? (
+        !p.empty && (
+          <p className="px-3 py-2.5 text-[13px] text-faint">{t('chat.mention.noMatch')}</p>
+        )
       ) : (
         <ul ref={list} id={p.id} role="listbox" className="max-h-[240px] overflow-y-auto">
           {p.rows.map((v, i) => {
@@ -860,7 +979,12 @@ function MentionMenu(p: {
                   <span className="text-faint">{dim}</span>
                   {main}
                 </span>
-                {p.skills.includes(v) && (
+                {p.own.includes(v) && (
+                  <span className="ml-auto truncate font-sans text-[12px] text-faint">
+                    {t(`chat.own.${v}`)}
+                  </span>
+                )}
+                {!p.own.includes(v) && p.skills.includes(v) && (
                   <span className="ml-auto rounded border border-input px-1.5 font-sans text-[11px] text-muted-foreground">
                     {t('chat.mention.skill')}
                   </span>
@@ -870,6 +994,7 @@ function MentionMenu(p: {
           })}
         </ul>
       )}
+      {p.empty && <p className="px-3 py-2.5 text-[13px] text-faint">{p.empty}</p>}
       <div className="border-t border-border px-3 py-1.5 text-[11.5px] text-faint">
         {t('chat.mention.help')}
       </div>

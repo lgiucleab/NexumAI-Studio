@@ -799,7 +799,19 @@
     },
     "switchAccount": "Switch account",
     "breadcrumbs": "Breadcrumb",
-    "settings": "Chat settings"
+    "settings": "Chat settings",
+    "fork": "Fork from this response",
+    "own": {
+      "plan": "Plan first, change nothing yet",
+      "fork": "Open a copy of this chat in a new tab",
+      "btw": "Ask a side question beside this chat",
+      "side": "Ask a side question beside this chat",
+      "planChip": "Plan",
+      "planOff": "Leave plan mode",
+      "sideChip": "Side chat",
+      "sideOff": "Send to this chat instead",
+      "sidePlaceholder": "Ask a side question"
+    }
   },
   "panes": {
     "terminal": "Terminal",

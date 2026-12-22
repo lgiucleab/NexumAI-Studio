@@ -227,7 +227,7 @@ pub const SIDE_PREFIX: &str = "Context from the main chat:";
 
 /// The permission mode a side chat starts in: read only, so it can't edit
 /// files beside its main chat. Both Claude and OpenCode call it `plan`.
-const SIDE_MODE: &str = "plan";
+pub(super) const SIDE_MODE: &str = "plan";
 
 /// Most recent history characters sent for a summary.
 // shortcut: a very long chat keeps only its tail; summarize in chunks if users miss early context.
@@ -1116,13 +1116,12 @@ impl SessionService {
             Some(_) => sessions::local(&self.db, session.id, Local::ForkAt)?,
             None => None,
         };
-        let recapped = if at.is_some()
-            || (resume.is_none() && sessions::local(&self.db, session.id, Local::Recap)?.is_some())
-        {
-            rewind::recap(&self.db, session.id, text)?
-        } else {
-            text.to_string()
-        };
+        let recapped =
+            if at.is_some() || sessions::local(&self.db, session.id, Local::Recap)?.is_some() {
+                rewind::recap(&self.db, session.id, text)?
+            } else {
+                text.to_string()
+            };
         if resume.is_none() {
             let mut fresh = self.spawn(session, None, false, None).await?;
             fresh.session.send_message(&recapped, paths).await?;
@@ -1161,7 +1160,7 @@ impl SessionService {
                 let _ = spawned.session.shutdown().await;
                 messages::append(&self.db, session.id, "system", &e)?;
                 live.emit(&e);
-                return self.start_over(session, text, paths).await;
+                return self.start_over(session, &recapped, paths).await;
             }
             let started = matches!(e, AgentEvent::SessionStarted { .. });
             early.push(e);
@@ -1189,7 +1188,7 @@ impl SessionService {
 
     /// Launches the session's CLI, resuming `resume` if given (as a new
     /// copy of it with `fork`, which ends at `at` if given).
-    async fn spawn(
+    pub(super) async fn spawn(
         &self,
         session: &Session,
         resume: Option<String>,
@@ -1355,93 +1354,6 @@ impl SessionService {
         Ok(())
     }
 
-    /// "Fork": a new chat in the same project, account, options and folder
-    /// (a shared worktree, like a hand-off), titled "<title> (fork)", with
-    /// the stored messages copied so its transcript shows. A Claude chat
-    /// with a CLI conversation resumes it with `--fork-session` on the first
-    /// send; another CLI that can copy its conversation does so now; any other chat starts a fresh conversation (the UI briefs it).
-    /// With `exact`, a chat whose conversation can't be copied is not forked.
-    pub async fn fork(&self, session_id: Uuid, exact: bool) -> Result<Session, ServiceError> {
-        let old = sessions::get(&self.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
-        let new = sessions::create(
-            &self.db,
-            sessions::NewSession {
-                repos: Vec::new(),
-                project_id: old.project_id,
-                account_id: old.account_id,
-                client: old.client,
-                title: format!("{} (fork)", old.title),
-                model: old.model,
-                worktree_path: old.worktree_path,
-                branch: old.branch,
-                base: old.base.clone(),
-                link: old.link.clone(),
-                nest_parent_id: None,
-                effort: old.effort,
-                permission_mode: old.permission_mode,
-                use_worktree: false,
-                parent_session_id: None,
-            },
-        )?;
-        let copied: Result<(), ServiceError> = async {
-            messages::copy(&self.db, session_id, new.id)?;
-            let from = match old.cli_session_id {
-                Some(cli) => Some(cli),
-                None => sessions::fork_from(&self.db, session_id)?,
-            };
-            // A chat just taken back: its copy starts there too.
-            let at = sessions::local(&self.db, session_id, Local::ForkAt)?;
-            let recap = sessions::local(&self.db, session_id, Local::Recap)?;
-            sessions::set_local(&self.db, new.id, Local::Recap, recap.as_deref())?;
-            match (old.client, from) {
-                (ClientKind::Claude, Some(cli)) => {
-                    sessions::set_fork_from(&self.db, new.id, Some(&cli))?;
-                    sessions::set_local(&self.db, new.id, Local::ForkAt, at.as_deref())?;
-                }
-                (_, Some(cli)) => match self.copy_conversation(&new, cli, at.as_deref()).await {
-                    Ok(id) => sessions::set_cli_session_id(&self.db, new.id, Some(&id))?,
-                    Err(e) if exact => return Err(e),
-                    Err(_) => {}
-                },
-                (_, None) if exact => return Err(ServiceError::NoCopy),
-                _ => {}
-            }
-            Ok(())
-        }
-        .await;
-        if let Err(e) = copied {
-            let _ = sessions::delete(&self.db, new.id);
-            return Err(e);
-        }
-        sessions::get(&self.db, new.id)?.ok_or(ServiceError::NotFound(new.id))
-    }
-
-    /// Has the CLI copy its conversation `from`, for `session`; returns the
-    /// copy's id.
-    async fn copy_conversation(
-        &self,
-        session: &Session,
-        from: String,
-        at: Option<&str>,
-    ) -> Result<String, ServiceError> {
-        let mut spawned = match self.spawn(session, Some(from), true, at).await {
-            // It answered, so it runs: it just can't do this.
-            Err(ServiceError::Adapter(
-                AdapterError::Protocol(_) | AdapterError::Unsupported(_),
-            )) => return Err(ServiceError::NoCopy),
-            r => r?,
-        };
-        let mut id = None;
-        while let Ok(Some(e)) = tokio::time::timeout(RESUME_CHECK, spawned.events.recv()).await {
-            if let AgentEvent::SessionStarted { cli_session_id, .. } = e {
-                id = Some(cli_session_id);
-                break;
-            }
-        }
-        let _ = spawned.session.shutdown().await;
-        id.ok_or(ServiceError::NoCopy)
-    }
-
     /// Deletes a chat: stops its CLI, optionally removes its worktree (only
     /// when no other chat shares it), then deletes the row, its messages and
     /// queued prompts, un-nests chats nested under it and tells sync.
@@ -1581,7 +1493,7 @@ type Started = (
 );
 
 /// How long a resumed CLI gets to report whether it found the conversation.
-const RESUME_CHECK: Duration = Duration::from_secs(30);
+pub(super) const RESUME_CHECK: Duration = Duration::from_secs(30);
 
 /// Claude's message when `--resume` names a conversation it does not have.
 const MISSING_CONVERSATION: &str = "No conversation found";

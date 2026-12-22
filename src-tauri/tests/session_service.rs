@@ -7,6 +7,7 @@ use nexum_lib::adapters::claude::ClaudeAdapter;
 use nexum_lib::adapters::{AgentAdapter, ClientKind};
 use nexum_lib::events::{AgentEvent, PermissionDecision};
 use nexum_lib::projects::repos::RepoPick;
+use nexum_lib::sessions::fork::Fork;
 use nexum_lib::sessions::service::{CreationProgress, CreationStep, EventSink, SessionService};
 use nexum_lib::sessions::{self, NewSession, Session, messages, rules};
 use nexum_lib::storage::Db;
@@ -2163,7 +2164,7 @@ async fn fork_copies_the_transcript_and_resumes_with_fork_session() {
     e.svc.send(s.id, "hi", sink.clone()).await.unwrap();
     assert!(wait_for(&got, 10, turn_ended(1)).await);
     e.svc.stop(s.id).await.unwrap();
-    let fork = e.svc.fork(s.id, false).await.unwrap();
+    let fork = e.svc.fork(s.id, Fork::default()).await.unwrap();
     assert_eq!(fork.title, "t (fork)");
     assert_eq!(fork.project_id, s.project_id);
     assert_eq!(kinds(&e.db, &fork), kinds(&e.db, &s));
@@ -2179,6 +2180,88 @@ async fn fork_copies_the_transcript_and_resumes_with_fork_session() {
     assert!(last.contains("--fork-session"), "{argv}");
     // Once it has its own conversation, the fork no longer starts from the source.
     assert_eq!(sessions::fork_from(&e.db, fork.id).unwrap(), None);
+}
+
+/// A chat with two finished turns, "first" and "second".
+async fn two_turns(e: &Env) -> Session {
+    let s = e.session();
+    let (sink, got) = collector();
+    e.svc.send(s.id, "first", sink.clone()).await.unwrap();
+    assert!(wait_for(&got, 10, turn_ended(1)).await);
+    e.svc.send(s.id, "second", sink).await.unwrap();
+    assert!(wait_for(&got, 10, turn_ended(2)).await);
+    sessions::get(&e.db, s.id).unwrap().unwrap()
+}
+
+#[tokio::test]
+async fn a_fork_from_an_answer_ends_there() {
+    let e = env(&["multi_turn.jsonl", "resume.jsonl"]);
+    let s = two_turns(&e).await;
+    let from = |text: &str| Fork {
+        before: Some((1, text.into())),
+        ..Fork::default()
+    };
+    assert!(e.svc.fork(s.id, from("another")).await.is_err());
+    let fork = e.svc.fork(s.id, from("second")).await.unwrap();
+    assert_eq!(sent(&e, &fork), ["first"]);
+    assert_eq!(sent(&e, &s), ["first", "second"]);
+    let (sink, got) = collector();
+    e.svc.send(fork.id, "other", sink).await.unwrap();
+    assert!(wait_for(&got, 10, turn_ended(1)).await);
+    let argv = std::fs::read_to_string(&e.argv).unwrap();
+    let last = argv.lines().last().unwrap();
+    assert!(last.contains("--fork-session"), "{last}");
+    assert!(
+        last.contains("--resume-session-at 33eeef9a-fcd2-4ce6-ae49-4696c984e5da"),
+        "{last}"
+    );
+}
+
+#[tokio::test]
+async fn a_side_question_knows_the_chat_but_starts_blank() {
+    let e = env(&["multi_turn.jsonl", "resume.jsonl"]);
+    let s = two_turns(&e).await;
+    let side = |title: &str| Fork {
+        side: Some(title.into()),
+        ..Fork::default()
+    };
+    let chat = e.svc.fork(s.id, side("Why?")).await.unwrap();
+    assert_eq!(chat.title, "Why?");
+    assert_eq!(chat.parent_session_id, Some(s.id));
+    assert_eq!(chat.permission_mode.as_deref(), Some("plan"));
+    assert!(messages::list(&e.db, chat.id).unwrap().is_empty());
+    let (sink, got) = collector();
+    e.svc.send(chat.id, "Why?", sink).await.unwrap();
+    assert!(wait_for(&got, 10, turn_ended(1)).await);
+    let argv = std::fs::read_to_string(&e.argv).unwrap();
+    assert!(
+        argv.lines().last().unwrap().contains("--fork-session"),
+        "{argv}"
+    );
+}
+
+#[tokio::test]
+async fn a_side_question_the_cli_cannot_copy_for_gets_the_chat_as_text() {
+    let e = env(&["multi_turn.jsonl", "multi_turn.jsonl"]);
+    let s = two_turns(&e).await;
+    sessions::set_cli_session_id(&e.db, s.id, None).unwrap();
+    let side = Fork {
+        side: Some("Why?".into()),
+        ..Fork::default()
+    };
+    let chat = e.svc.fork(s.id, side).await.unwrap();
+    let (sink, got) = collector();
+    e.svc.send(chat.id, "Why?", sink).await.unwrap();
+    assert!(wait_for(&got, 10, turn_ended(1)).await);
+    let stdin = std::fs::read_to_string(&e.stdin).unwrap();
+    let last = stdin.lines().last().unwrap();
+    assert!(last.contains("User: second"), "{last}");
+    assert!(
+        last.contains("Why?") && !last.contains("taken back"),
+        "{last}"
+    );
+    // Only the message itself shows.
+    assert_eq!(sent(&e, &chat), ["Why?"]);
 }
 
 #[tokio::test]
@@ -2354,7 +2437,7 @@ async fn a_working_chat_or_folder_cannot_be_rewound() {
     e.svc.send(s.id, "first", sink.clone()).await.unwrap();
     assert!(wait_for(&got, 10, turn_ended(1)).await);
     // Another chat works in the same folder.
-    let other = e.svc.fork(s.id, false).await.unwrap();
+    let other = e.svc.fork(s.id, Fork::default()).await.unwrap();
     sessions::set_status(&e.db, other.id, sessions::SessionStatus::Running).unwrap();
     let check = e.svc.rewind_check(s.id, 0, "first").await.unwrap();
     assert_eq!(check.kept, Some(sessions::rewind::FilesKept::Busy));

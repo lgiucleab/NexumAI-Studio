@@ -58,7 +58,7 @@ También necesitas al menos una de las CLI. NexumAI Studio puede instalarlas des
 
 1. **Sin APIs ni claves de API de proveedores de IA.** Solo las CLI oficiales. La única excepción es el endpoint de uso de cada proveedor, para mostrar tus límites.
 2. **Tus credenciales no se mueven.** El inicio de sesión siempre lo hace la CLI oficial, en la terminal integrada. Para mostrar el uso, la app lee en memoria el token de una CLI y lo envía solo al endpoint de uso de ese proveedor. Los datos del navegador que decidas sincronizar van cifrados de extremo a extremo con claves poscuánticas.
-3. **Cambiar de cuenta solo cambia de carpeta.** La CLI pasa a usar la carpeta de configuración de otra cuenta y nunca se copian credenciales.
+3. **Cambiar de cuenta solo cambia de carpeta.** La CLI pasa a usar la carpeta de configuración de otra cuenta, con una copia de esa única conversación para poder seguirla, y nunca se copian credenciales.
 4. **Los datos de uso anónimos están desactivados** hasta que los actives.
 
 Lee la [política de privacidad](docs/PRIVACY.es.md) completa.

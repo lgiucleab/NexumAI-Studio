@@ -21,6 +21,7 @@ use crate::projects::commands::{self as saved, SavedCommand};
 use crate::projects::{self, Project, repos};
 use crate::queue;
 use crate::sessions::followups::{self, FollowUp};
+use crate::sessions::fork::Fork;
 use crate::sessions::messages::{self, StoredMessage};
 use crate::sessions::service::{CreationProgress, ServiceError, SessionService};
 use crate::sessions::{self, NewSession, Session, rewind, sections};
@@ -1093,15 +1094,24 @@ pub async fn sessions_delete(
 }
 
 /// "Fork": a new chat that starts with this chat's conversation. `exact`:
-/// fail when the CLI can't copy it (Continue in terminal / in chat).
+/// fail when the CLI can't copy it (Continue in terminal / in chat). `before`:
+/// only up to that sent message (its number and text). `side`: a side chat
+/// with that title, for a question about this one.
 #[tauri::command]
 pub async fn sessions_fork(
     state: State<'_, AppState>,
     id: Uuid,
     exact: bool,
+    before: Option<(usize, String)>,
+    side: Option<String>,
 ) -> Result<Session, ApiError> {
     let ready = state.ready()?;
-    let session = ready.sessions.fork(id, exact).await?;
+    let how = Fork {
+        exact,
+        before,
+        side,
+    };
+    let session = ready.sessions.fork(id, how).await?;
     local_change(ready);
     Ok(session)
 }

@@ -75,15 +75,16 @@ pub fn list(db: &Db, session_id: Uuid) -> Result<Vec<StoredMessage>, StorageErro
 }
 
 /// Copies every stored message of `from` into `to` under new ids (a fork's
-/// transcript), keeping their order and times. Each copy is synced.
-pub fn copy(db: &Db, from: Uuid, to: Uuid) -> Result<(), StorageError> {
+/// transcript), keeping their order and times; only those before seq `before`,
+/// if given. Each copy is synced.
+pub fn copy(db: &Db, from: Uuid, to: Uuid, before: Option<i64>) -> Result<(), StorageError> {
     db.tx(|c| {
         let rows: Vec<(i64, String, String, String, i64)> = c
             .prepare(
                 "SELECT seq, role, kind, payload_json, created_at FROM messages
-                 WHERE session_id = ?1 ORDER BY seq",
+                 WHERE session_id = ?1 AND seq < ?2 ORDER BY seq",
             )?
-            .query_map([from.to_string()], |r| {
+            .query_map(params![from.to_string(), before.unwrap_or(i64::MAX)], |r| {
                 Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
             })?
             .collect::<rusqlite::Result<_>>()?;

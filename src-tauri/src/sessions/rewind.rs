@@ -41,10 +41,10 @@ pub struct RewindCheck {
 }
 
 /// What is known about the moment before a message.
-struct Point {
+pub(super) struct Point {
     trees: Option<Trees>,
-    cli_session_id: Option<String>,
-    cli_point: Option<String>,
+    pub(super) cli_session_id: Option<String>,
+    pub(super) cli_point: Option<String>,
 }
 
 /// A removed message: seq, role, kind, payload, time.
@@ -67,29 +67,45 @@ pub(super) struct Undo {
 /// Starts a new conversation's first message after a rewind the CLI could not follow.
 const RECAP_PREFIX: &str = "This conversation was taken back to an earlier point. What was said up to there, as the user and you wrote it (tool calls are only named):";
 
+/// Starts a side chat whose CLI has no copy of the main chat.
+const SIDE_PREFIX: &str = "This is a side question about another conversation. What was said there so far, as the user and the agent wrote it (tool calls are only named):";
+
 /// Between that history and the user's new message.
 const RECAP_THEN: &str = "The user's new message:";
 
-/// `text` after the chat's history so far. The last stored message is `text` itself.
+/// `text` after the chat's history so far (the last stored message is `text` itself), or, in a
+/// side chat, after its main chat's.
 pub(super) fn recap(db: &Db, session_id: Uuid, text: &str) -> Result<String, StorageError> {
-    let mut history = messages::list(db, session_id)?;
-    if let Some(last) = history
-        .iter()
-        .rposition(|m| matches!(m.event, AgentEvent::UserMessage { .. }))
+    let main = sessions::local(db, session_id, Local::Recap)?.and_then(|v| v.parse().ok());
+    let mut history = messages::list(db, main.unwrap_or(session_id))?;
+    if main.is_none()
+        && let Some(last) = history
+            .iter()
+            .rposition(|m| matches!(m.event, AgentEvent::UserMessage { .. }))
     {
         history.truncate(last);
     }
     let history = super::service::history_text(&history);
+    let prefix = if main.is_some() {
+        SIDE_PREFIX
+    } else {
+        RECAP_PREFIX
+    };
     Ok(if history.is_empty() {
         text.to_string()
     } else {
-        format!("{RECAP_PREFIX}\n\n{history}\n\n{RECAP_THEN}\n\n{text}")
+        format!("{prefix}\n\n{history}\n\n{RECAP_THEN}\n\n{text}")
     })
 }
 
 /// The seq of the chat's message number `index` (counting sent messages from 0). `text` must be
 /// its text: the chat on screen may have missed a change.
-fn find(db: &Db, session_id: Uuid, index: usize, text: &str) -> Result<i64, ServiceError> {
+pub(super) fn find(
+    db: &Db,
+    session_id: Uuid,
+    index: usize,
+    text: &str,
+) -> Result<i64, ServiceError> {
     messages::list(db, session_id)?
         .iter()
         .filter_map(|m| match &m.event {
@@ -103,7 +119,7 @@ fn find(db: &Db, session_id: Uuid, index: usize, text: &str) -> Result<i64, Serv
 }
 
 /// What was kept for a message.
-fn point(db: &Db, session_id: Uuid, seq: i64) -> Result<Point, StorageError> {
+pub(super) fn point(db: &Db, session_id: Uuid, seq: i64) -> Result<Point, StorageError> {
     let found = db.with(|c| {
         c.query_row(
             "SELECT trees, cli_session_id, cli_point FROM rewind_points WHERE session_id = ?1 AND seq = ?2",

@@ -612,8 +612,17 @@ export const rewindRun = (sessionId: string, index: number, text: string, files:
   call<string[]>('rewind_run', z.array(z.string()), { sessionId, index, text, files })
 /** Undoes the chat's last rewind, until another message is sent. */
 export const rewindUndo = (sessionId: string) => call<void>('rewind_undo', none, { sessionId })
-export const sessionsFork = (id: string, exact = false) =>
-  call<Session>('sessions_fork', s.sessionSchema, { id, exact })
+/** A sent message: its number among the chat's sent ones (from 0), and its text. */
+export type SentAt = [index: number, text: string]
+/** A new chat that goes on from this one's conversation: up to just before the sent message
+ * `before`, if given. `side`: a side chat with that title, blank but knowing this chat. */
+export const sessionsFork = (id: string, exact = false, before?: SentAt, side?: string) =>
+  call<Session>('sessions_fork', s.sessionSchema, {
+    id,
+    exact,
+    before: before ?? null,
+    side: side ?? null
+  })
 /** A project's sidebar sections, in order. */
 export const sectionsList = (projectId: string) =>
   call<SidebarSection[]>('sections_list', z.array(s.sidebarSectionSchema), { projectId })

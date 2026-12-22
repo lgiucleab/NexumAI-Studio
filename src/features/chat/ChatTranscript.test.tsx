@@ -390,3 +390,20 @@ test('a jump to a message far above the window mounts and marks it', () => {
     expect(screen.getByText('question 10').closest('[data-jumped]')).not.toBeNull()
   })
 })
+
+test('each finished turn’s last answer offers Fork, given its key', async () => {
+  const onFork = vi.fn()
+  const list = items('first', 'second')
+  const { rerender } = render(
+    <ChatTranscript items={list} client="claude" onAnswer={() => {}} onFork={onFork} />
+  )
+  const forks = screen.getAllByRole('button', { name: en.chat.fork })
+  expect(forks).toHaveLength(2)
+  await userEvent.click(forks[0])
+  expect(onFork).toHaveBeenCalledExactlyOnceWith(list.find((i) => i.kind === 'text')?.key)
+  // The answer being written can't be forked from yet.
+  rerender(
+    <ChatTranscript items={list} client="claude" onAnswer={() => {}} onFork={onFork} running />
+  )
+  expect(screen.getAllByRole('button', { name: en.chat.fork })).toHaveLength(1)
+})

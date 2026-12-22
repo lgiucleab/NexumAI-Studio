@@ -8,9 +8,12 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Copy, GitFork } from 'lucide-react'
+import { Button } from '../../components/ui/button'
 import { VirtualizedList } from '../../components/ui/virtualized-list'
 import type { ClientKind, PermissionDecision } from '../../lib/api'
 import { cn } from '../../lib/cn'
+import { copyText } from '../../lib/toast'
 import { ChangedFiles } from './ChangedFiles'
 import { Markdown } from './Markdown'
 import { PermissionCard } from './PermissionCard'
@@ -54,12 +57,33 @@ type Props = {
   onUndo?: (diffs: { path: string; unified: string }[]) => Promise<void>
   /** "Rewind to here" on a sent message, given its item key; absent = none can be. */
   onRewind?: (key: string) => void
+  /** "Fork from this response" under a finished turn's last answer, given its item key. */
+  onFork?: (key: string) => void
 }
 
 /** An answer: paced and fading in while it streams, plain once it is history. */
 function Answer({ text, live }: { text: string; live: boolean }) {
   const { shown, paced } = useSmoothText(text, live)
   return <Markdown text={shown} live={paced} />
+}
+
+/** What can be done with an answer, under it while the pointer or the focus is on it. */
+function AnswerActions({ text, onFork }: { text: string; onFork?: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <div className="mt-1 -ml-2 flex gap-1 text-muted-foreground opacity-0 transition-opacity group-focus-within/answer:opacity-100 group-hover/answer:opacity-100 [@media(hover:none)]:opacity-100">
+      <Button variant="ghost" size="xs" onClick={() => void copyText(text)}>
+        <Copy aria-hidden />
+        {t('chat.copy')}
+      </Button>
+      {onFork && (
+        <Button variant="ghost" size="xs" onClick={onFork}>
+          <GitFork aria-hidden />
+          {t('chat.fork')}
+        </Button>
+      )}
+    </div>
+  )
 }
 
 /** One item. */
@@ -71,9 +95,11 @@ function Entry({
   onSendText,
   onUndo,
   onRewind,
+  onFork,
   live,
+  last,
   rise
-}: { item: Item; live: boolean; rise: boolean } & Omit<Props, 'items'>) {
+}: { item: Item; live: boolean; last: boolean; rise: boolean } & Omit<Props, 'items'>) {
   const { t } = useTranslation()
   switch (item.kind) {
     case 'user':
@@ -95,7 +121,7 @@ function Entry({
     case 'text':
       // The agent's answer is plain text; only the user's messages keep a bubble.
       return (
-        <div className={onSendText ? undefined : 'max-w-[78%]'}>
+        <div className={cn('group/answer', !onSendText && 'max-w-[78%]')}>
           <Answer text={item.text} live={live} />
           {onSendText && (
             <button
@@ -106,6 +132,7 @@ function Entry({
               {t('sidechat.sendToMain')}
             </button>
           )}
+          {last && <AnswerActions text={item.text} onFork={onFork && (() => onFork(item.key))} />}
         </div>
       )
     case 'worked':
@@ -153,7 +180,8 @@ export function ChatTranscript({
   compact,
   running = false,
   onUndo,
-  onRewind
+  onRewind,
+  onFork
 }: Props) {
   const { t } = useTranslation()
   const box = useRef<HTMLDivElement>(null)
@@ -280,20 +308,37 @@ export function ChatTranscript({
   // While a reply runs: the last answer after the last message is live, and the
   // changed-files cards wait until all work (background follow-ups too) is done.
   // Memoized: the windowed list needs the same rows array until the items change.
-  const { shown, liveKey } = useMemo(() => {
+  const { shown, liveKey, last } = useMemo(() => {
     let lastUser = -1
     let lastText = -1
+    // Each finished turn's last answer: the ones with actions under them.
+    const ends = new Set<string>()
+    let answer: string | undefined
     items.forEach((i, n) => {
       if (i.kind === 'user') {
         lastUser = n
+      }
+      if (i.kind === 'text') {
+        answer = i.key
+      } else if (answer && (i.kind === 'user' || i.kind === 'turn')) {
+        ends.add(answer)
+        answer = undefined
       }
       if (running && i.kind === 'text') {
         lastText = n
       }
     })
+    const now = running ? items[lastText]?.key : undefined
+    if (answer && !running) {
+      ends.add(answer)
+    }
+    if (now && lastText > lastUser) {
+      ends.delete(now)
+    }
     return {
+      last: ends,
       shown: items.filter((i, n) => !(running && i.kind === 'changes' && n > lastUser)),
-      liveKey: lastText > lastUser ? items[lastText].key : undefined
+      liveKey: lastText > lastUser ? now : undefined
     }
   }, [items, running])
   const tail = items.at(-1)
@@ -339,7 +384,9 @@ export function ChatTranscript({
                 onSendText={onSendText}
                 onUndo={onUndo}
                 onRewind={running ? undefined : onRewind}
+                onFork={onFork}
                 live={item.key === liveKey}
+                last={last.has(item.key)}
                 rise={item.key === risen}
               />
             </div>

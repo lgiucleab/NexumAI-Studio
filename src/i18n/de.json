@@ -799,7 +799,19 @@
     },
     "switchAccount": "Konto wechseln",
     "breadcrumbs": "Brotkrumennavigation",
-    "settings": "Chat-Einstellungen"
+    "settings": "Chat-Einstellungen",
+    "fork": "Ab dieser Antwort verzweigen",
+    "own": {
+      "plan": "Erst planen, noch nichts ändern",
+      "fork": "Kopie dieses Chats in neuem Tab öffnen",
+      "btw": "Nebenfrage neben diesem Chat stellen",
+      "side": "Nebenfrage neben diesem Chat stellen",
+      "planChip": "Plan",
+      "planOff": "Planmodus verlassen",
+      "sideChip": "Seitenchat",
+      "sideOff": "Stattdessen an diesen Chat senden",
+      "sidePlaceholder": "Nebenfrage stellen"
+    }
   },
   "panes": {
     "terminal": "Terminal",

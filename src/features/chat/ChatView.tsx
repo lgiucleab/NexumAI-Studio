@@ -18,6 +18,7 @@ import {
   compareOpen,
   findSession,
   focusedContent,
+  sentMessages,
   targetKey,
   useApp,
   useAppQuiet
@@ -316,6 +317,7 @@ export function ChatView({ content, compact }: Props) {
   const made = session ?? creation?.request
   const account = accounts.find((a) => a.id === (made ?? draft).accountId)
   const running = session?.status === 'running'
+  const sentCount = items.filter((i) => i.kind === 'user').length
   const handingOff = !!session && state.continuing === session.id
   // Made on another device: read-only here, no CLI view.
   const remote = session?.originDevice ? session : null
@@ -432,6 +434,16 @@ export function ChatView({ content, compact }: Props) {
                   }
                 : undefined
             }
+            onFork={
+              session && !remote && !phone
+                ? (key) => {
+                    // The copy ends at this answer: just before the next message, if there is one.
+                    const at = items.findIndex((i) => i.key === key)
+                    const index = items.slice(0, at).filter((i) => i.kind === 'user').length
+                    void state.forkSession(session.id, sentMessages(sessionEvents)[index])
+                  }
+                : undefined
+            }
             onAnswer={(id, d) => session && void answer(session.id, id, d)}
             // The right panel the diff opens in is not drawn at phone width.
             onOpenDiff={phone ? undefined : () => useApp.getState().showChanges()}
@@ -543,6 +555,21 @@ export function ChatView({ content, compact }: Props) {
           targets={creation ? undefined : targets}
           onSwitch={onSwitch}
           handingOff={handingOff}
+          onFork={
+            session && !phone && !handingOff && (running ? sentCount > 1 : sentCount > 0)
+              ? () =>
+                  // The turn in progress is left out: only finished turns can be copied.
+                  void state.forkSession(
+                    session.id,
+                    running ? sentMessages(sessionEvents).at(-1) : undefined
+                  )
+              : undefined
+          }
+          onSide={
+            session && !phone
+              ? (text, attachments) => state.askSide(session.id, text, attachments)
+              : undefined
+          }
           onStop={() => session && void stop(session.id)}
           onOptions={onOptions}
           onAccount={(accountId) => void setOptions(null, { accountId })}

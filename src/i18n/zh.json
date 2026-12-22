@@ -799,7 +799,19 @@
     },
     "switchAccount": "切换账户",
     "breadcrumbs": "面包屑",
-    "settings": "聊天设置"
+    "settings": "聊天设置",
+    "fork": "从此回复分叉",
+    "own": {
+      "plan": "先计划，暂不更改",
+      "fork": "在新标签页中打开此聊天的副本",
+      "btw": "在此聊天旁边另问一个问题",
+      "side": "在此聊天旁边另问一个问题",
+      "planChip": "计划",
+      "planOff": "退出计划模式",
+      "sideChip": "侧边聊天",
+      "sideOff": "改为发送到此聊天",
+      "sidePlaceholder": "另问一个问题"
+    }
   },
   "panes": {
     "terminal": "终端",

@@ -434,7 +434,10 @@ export type Actions = {
   /** Makes the draft a plain one again. */
   detachDraft(): void
   /** "Fork": opens a new chat that starts with this one's conversation. */
-  forkSession(sessionId: string): Promise<void>
+  /** Opens a copy of a chat, up to just before the sent message `before`, if given. */
+  forkSession(sessionId: string, before?: api.SentAt): Promise<void>
+  /** `/btw`: asks in a new side chat that knows the chat so far. False when it failed. */
+  askSide(sessionId: string, text: string, attachments: api.AttachmentSource[]): Promise<boolean>
   /** "Continue in terminal" / "in chat": a new tab with a copy of the conversation, shown as `view`. */
   continueIn(sessionId: string, view: 'chat' | 'cli'): Promise<void>
   /** Stops the agent in a session's terminal and starts it again on the same conversation. */
@@ -636,6 +639,13 @@ export function sideKey(state: State): string | null {
     return c.id
   }
   return state.activeProject ? `p:${state.activeProject}` : null
+}
+
+/** A chat's sent messages, in order. */
+export function sentMessages(events: TimedEvent[] | undefined): api.SentAt[] {
+  return (events ?? [])
+    .flatMap(({ event }) => (event.type === 'user_message' ? [event.text] : []))
+    .map((text, index) => [index, text])
 }
 
 /** The side chat shown for `key`: the one picked, else the main chat's newest; null = blank. */
@@ -2282,7 +2292,7 @@ export const useApp = create<State & Actions>()((set, get) => {
           projectId,
           accountId: account.id,
           client: account.client,
-          title: (text.split('\n').find((l) => l.trim()) ?? '').trim().slice(0, 60),
+          title: draftTitle(text),
           model: options.model,
           effort: options.effort,
           permissionMode: options.permissionMode,
@@ -2418,17 +2428,39 @@ export const useApp = create<State & Actions>()((set, get) => {
       }
     },
 
-    async forkSession(sessionId) {
+    async askSide(sessionId, text, attachments) {
+      const main = findSession(get(), sessionId)
+      // The turn in progress is not in the CLI's conversation yet.
+      const before =
+        main?.status === 'running' ? sentMessages(get().events[sessionId]).at(-1) : undefined
+      const side = await attempt(() =>
+        api.sessionsFork(sessionId, false, before, draftTitle(text) || i18n.t('changes.sidechat'))
+      )
+      if (!side) {
+        return false
+      }
+      listCopy(side)
+      set((s) => ({
+        events: { ...s.events, [side.id]: [] },
+        sideChats: { ...s.sideChats, [sessionId]: side.id }
+      }))
+      showKind('sidechat')
+      return get().send({ sessionId: side.id }, text, attachments)
+    },
+
+    async forkSession(sessionId, before) {
       const source = findSession(get(), sessionId)
-      const fork = await attempt(() => api.sessionsFork(sessionId))
+      const fork = await attempt(() =>
+        before ? api.sessionsFork(sessionId, false, before) : api.sessionsFork(sessionId)
+      )
       if (!fork) {
         return
       }
       listCopy(fork)
       await get().open({ kind: 'session', id: fork.id, view: 'chat' })
-      // A CLI that copied its conversation goes on from it; any other fork is
-      // briefed with a summary in its composer, like a side chat.
-      if (fork.cliSessionId || (source?.client === 'claude' && source.cliSessionId)) {
+      // A CLI that copied its conversation goes on from it, and a part of a chat brings its own
+      // history; any other fork is briefed with a summary in its composer, like a side chat.
+      if (before || fork.cliSessionId || (source?.client === 'claude' && source.cliSessionId)) {
         return
       }
       set({ continuing: fork.id })

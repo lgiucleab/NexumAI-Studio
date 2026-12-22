@@ -2,6 +2,7 @@
 //! is the stored record; `service` runs the live CLI process behind it.
 
 pub mod followups;
+pub mod fork;
 pub mod limits;
 pub mod messages;
 pub mod rewind;

@@ -799,7 +799,19 @@
     },
     "switchAccount": "계정 전환",
     "breadcrumbs": "이동 경로",
-    "settings": "채팅 설정"
+    "settings": "채팅 설정",
+    "fork": "이 응답에서 포크",
+    "own": {
+      "plan": "먼저 계획만, 아직 변경 안 함",
+      "fork": "이 채팅의 사본을 새 탭에서 열기",
+      "btw": "이 채팅 옆에서 별도 질문하기",
+      "side": "이 채팅 옆에서 별도 질문하기",
+      "planChip": "계획",
+      "planOff": "계획 모드 종료",
+      "sideChip": "사이드 채팅",
+      "sideOff": "대신 이 채팅으로 보내기",
+      "sidePlaceholder": "별도 질문 입력"
+    }
   },
   "panes": {
     "terminal": "터미널",

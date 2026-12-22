@@ -16,7 +16,7 @@ import type {
 import type { InvokeArgs } from '@tauri-apps/api/core'
 import { followUpReplies } from './followUps'
 import { accountReplies, turn } from './limits'
-import { rewindReplies } from './rewind'
+import { forks, rewindReplies } from './rewind'
 import { LOGIN_HUNK, profile, project, session, syncStatus } from './data'
 
 /** A Channel as the app passes it to invoke(): only its callback id matters here. */
@@ -202,7 +202,7 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
       path: `/projects/${name}`
     }))
   ],
-  sessions_list: () => [session, ...(window.__sessions ?? []), ...created],
+  sessions_list: () => [session, ...(window.__sessions ?? []), ...created, ...forks],
   git_branches: () => [
     { full: 'refs/heads/main', name: 'main', remote: false },
     { full: 'refs/heads/nexum/fix-login-bug', name: 'nexum/fix-login-bug', remote: false },

@@ -178,7 +178,8 @@ test("/ lists the account's commands, marks skills, and arrows move the choice",
   const box = screen.getByRole('textbox')
   await userEvent.type(box, '/')
   expect(screen.getByRole('option', { name: /sp:review/ })).toHaveTextContent(en.chat.mention.skill)
-  await userEvent.type(box, '{ArrowDown}{Tab}')
+  // Nexum's own /plan comes first.
+  await userEvent.type(box, '{ArrowDown}{ArrowDown}{Tab}')
   expect(box).toHaveValue('/sp:review ')
 })
 
@@ -217,8 +218,10 @@ test('moving the caret into an @ word without typing still loads the files', asy
   expect(await screen.findByRole('option', { name: 'src/main.rs' })).toBeInTheDocument()
 })
 
-test("no / menu for accounts whose CLI doesn't report commands", async () => {
-  render(<Composer {...props({ commands: undefined })} />)
+test('no / menu where neither the CLI nor Nexum has commands', async () => {
+  // Without modes there is no plan mode either.
+  const pi: Account = { ...account, client: 'pi' }
+  render(<Composer {...props({ account: pi, accounts: [pi], commands: undefined })} />)
   await userEvent.type(screen.getByRole('textbox'), '/')
   expect(screen.queryByText(en.chat.mention.commands)).not.toBeInTheDocument()
 })
@@ -574,4 +577,52 @@ test('editing a queued message borrows the box and gives back what was typed', a
   rerender(<Composer {...props({ running: true, followUps: followUps() })} />)
   expect(box).toHaveValue('my draft')
   expect(screen.queryByText('a.png')).toBeNull()
+})
+
+test('/plan turns plan mode on and keeps the prompt; the chip goes back to the mode before', async () => {
+  const p = props({ options: { model: null, effort: null, permissionMode: 'acceptEdits' } })
+  const { rerender } = render(<Composer {...p} />, { wrapper: TooltipProvider })
+  const box = screen.getByRole('textbox')
+  await userEvent.type(box, '/plan Add a cache')
+  expect(p.onOptions).toHaveBeenCalledExactlyOnceWith({ permissionMode: 'plan' })
+  expect(box).toHaveValue('Add a cache')
+  rerender(<Composer {...p} options={{ ...p.options, permissionMode: 'plan' }} />)
+  // The permission pill keeps the mode that is waiting.
+  expect(screen.getByRole('button', { name: en.chat.options.acceptEdits })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: en.chat.own.planOff }))
+  expect(p.onOptions).toHaveBeenLastCalledWith({ permissionMode: 'acceptEdits' })
+})
+
+test('/btw sends to a side chat until its chip is closed; the chat gets nothing', async () => {
+  const onSide = vi.fn(async () => true)
+  const p = props({ onSide, running: true, commands: null })
+  render(<Composer {...p} />, { wrapper: TooltipProvider })
+  const box = screen.getByRole('textbox')
+  await userEvent.type(box, '/bt{Enter}')
+  expect(box).toHaveValue('')
+  expect(screen.getByText(en.chat.own.sideChip)).toBeInTheDocument()
+  await userEvent.type(box, 'Why?{Enter}')
+  expect(onSide).toHaveBeenCalledWith('Why?', [])
+  expect(p.onSend).not.toHaveBeenCalled()
+  expect(box).toHaveValue('')
+  expect(screen.queryByText(en.chat.own.sideChip)).toBeNull()
+  await userEvent.type(box, '/side ')
+  await userEvent.click(screen.getByRole('button', { name: en.chat.own.sideOff }))
+  await userEvent.type(box, '/side {Backspace}Go{Enter}')
+  expect(p.onSend).toHaveBeenCalledWith('Go', [])
+})
+
+test('/fork forks; where it cannot, it is the agent’s own', async () => {
+  const onFork = vi.fn()
+  const p = props({ onFork })
+  const { unmount } = render(<Composer {...p} />, { wrapper: TooltipProvider })
+  await userEvent.type(screen.getByRole('textbox'), '/fork{Enter}{Enter}')
+  expect(onFork).toHaveBeenCalledOnce()
+  expect(p.onSend).not.toHaveBeenCalled()
+  expect(screen.getByRole('textbox')).toHaveValue('')
+  unmount()
+  const q = props()
+  render(<Composer {...q} />, { wrapper: TooltipProvider })
+  await userEvent.type(screen.getByRole('textbox'), '/fork{Enter}')
+  expect(q.onSend).toHaveBeenCalledWith('/fork', [])
 })

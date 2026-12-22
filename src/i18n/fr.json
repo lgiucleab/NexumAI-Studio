@@ -799,7 +799,19 @@
     },
     "switchAccount": "Changer de compte",
     "breadcrumbs": "Fil d'Ariane",
-    "settings": "Réglages du chat"
+    "settings": "Réglages du chat",
+    "fork": "Dupliquer à partir de cette réponse",
+    "own": {
+      "plan": "Planifier d'abord, sans rien modifier",
+      "fork": "Ouvrir une copie de ce chat dans un nouvel onglet",
+      "btw": "Poser une question à part, à côté de ce chat",
+      "side": "Poser une question à part, à côté de ce chat",
+      "planChip": "Plan",
+      "planOff": "Quitter le mode plan",
+      "sideChip": "Chat annexe",
+      "sideOff": "Envoyer plutôt dans ce chat",
+      "sidePlaceholder": "Posez une question à part"
+    }
   },
   "panes": {
     "terminal": "Terminal",
