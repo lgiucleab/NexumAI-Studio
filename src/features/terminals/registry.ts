@@ -197,7 +197,13 @@ export const terminals = {
     refit(e)
     e.observer = new ResizeObserver(() => refit(e))
     e.observer.observe(el)
-    e.term.focus()
+    // A terminal can be ready late: it must not take the keyboard from a menu opened meanwhile,
+    // which would close it.
+    if (
+      !document.querySelector('[role="menu"][data-state="open"],[role="dialog"][data-state="open"]')
+    ) {
+      e.term.focus()
+    }
   },
 
   /** Takes the terminal off screen without stopping it. */

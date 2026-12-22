@@ -187,6 +187,7 @@ pub fn run() {
             commands::sessions_messages,
             commands::sessions_send,
             commands::sessions_cut_off,
+            commands::sessions_mcp,
             commands::follow_ups_list,
             commands::follow_ups_add,
             commands::follow_ups_update,

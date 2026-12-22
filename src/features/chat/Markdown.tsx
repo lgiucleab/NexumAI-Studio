@@ -14,6 +14,8 @@ import {
   isPierreHighlightsReady,
   subscribePierreHighlightsReady
 } from '../../lib/syntax/pierre-loader'
+import { parseChart } from './chart'
+import { ChartBlock } from './ChartBlock'
 import { CodeBlock } from './CodeBlock'
 import { rehypeWords } from './smoothText'
 
@@ -93,15 +95,19 @@ const components: Components = {
   )
 }
 
-/** A finished reply also draws ```mermaid blocks as diagrams; while it streams they stay code. */
+/** A finished reply also draws ```mermaid and ```chart blocks; while it streams they stay code. */
 const doneComponents: Components = {
   ...components,
   pre({ children }) {
     const code = (children as { props?: { className?: string; children?: unknown } })?.props
+    const text = String(code?.children ?? '').replace(/\n$/, '')
+    const chart = code?.className === 'language-chart' ? parseChart(text) : null
+    if (chart) {
+      return <ChartBlock chart={chart} />
+    }
     if (code?.className !== 'language-mermaid') {
       return <CodePre>{children}</CodePre>
     }
-    const text = String(code.children ?? '').replace(/\n$/, '')
     return <MermaidDiagram content={text} expandable fallback={<CodePre>{children}</CodePre>} />
   }
 }

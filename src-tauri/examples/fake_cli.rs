@@ -157,10 +157,32 @@ fn main() {
     let mut delay: Option<u64> = std::env::var("FAKE_CLI_START_DELAY_MS")
         .ok()
         .and_then(|d| d.parse().ok());
+    let control: Option<serde_json::Value> = std::env::var_os("FAKE_CLI_CONTROL")
+        .map(|p| serde_json::from_slice(&std::fs::read(p).unwrap()).unwrap());
     for input in std::io::stdin().lock().lines() {
         let Ok(input) = input else { break };
         if let Some(ms) = delay.take() {
             std::thread::sleep(std::time::Duration::from_millis(ms));
+        }
+        // One of Nexum's own questions (`mcp_status`…), not a message: answered from the file
+        // `FAKE_CLI_CONTROL`, a JSON object from question to answer (`{"error": …}` = refused).
+        if let Some(answers) = &control
+            && input.contains(r#""type":"control_request""#)
+        {
+            let ask: serde_json::Value = serde_json::from_str(&input).unwrap();
+            let answer = &answers[ask["request"]["subtype"].as_str().unwrap()];
+            let reply = match answer.get("error") {
+                Some(e) => serde_json::json!({"subtype": "error", "error": e}),
+                None => serde_json::json!({"subtype": "success", "response": answer}),
+            };
+            let mut line = serde_json::json!({"type": "control_response", "response": reply});
+            line["response"]["request_id"] = ask["request_id"].clone();
+            writeln!(out, "{line}").unwrap();
+            out.flush().unwrap();
+            if let Some(f) = log.as_mut() {
+                writeln!(f, "{input}").unwrap();
+            }
+            continue;
         }
         if mode == "crash" {
             writeln!(out, "{}", lines.next().unwrap_or_default()).unwrap();

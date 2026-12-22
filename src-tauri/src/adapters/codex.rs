@@ -4,6 +4,7 @@
 //! 0.174.0 generates (`codex app-server generate-ts`).
 
 use super::child::{self, Piped, SharedChild, Wire};
+use super::mcp::McpHandle;
 use super::{
     AccountRef, AdapterError, AgentAdapter, AgentSession, Capabilities, ClientKind, SpawnOptions,
     Spawned, Steer,
@@ -219,7 +220,12 @@ impl AgentAdapter for CodexAdapter {
             })
             .await;
         Ok(Spawned {
-            session: Box::new(CodexSession { child, wire, state }),
+            session: Box::new(CodexSession {
+                child,
+                dir: project_dir.into(),
+                wire,
+                state,
+            }),
             events: rx,
         })
     }
@@ -610,6 +616,8 @@ fn input(text: &str, attachments: &[PathBuf]) -> Result<Vec<Value>, AdapterError
 /// One running `codex app-server` with one open thread.
 pub struct CodexSession {
     child: SharedChild,
+    /// The chat's folder.
+    dir: PathBuf,
     wire: Wire,
     state: Arc<Mutex<State>>,
 }
@@ -703,6 +711,14 @@ impl AgentSession for CodexSession {
         self.wire
             .write(&json!({"id": raw, "result": {"answers": given}}))
             .await
+    }
+
+    fn mcp(&self) -> Option<McpHandle> {
+        Some(McpHandle::Codex {
+            wire: self.wire.clone(),
+            thread: self.thread(),
+            dir: self.dir.clone(),
+        })
     }
 
     fn usage(&self) -> Option<UsageInfo> {

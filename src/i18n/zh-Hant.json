@@ -163,6 +163,9 @@
       "changed": "聊天此後已變更，因此未執行任何動作。",
       "files_failed": "無法回溯檔案，因此未做任何變更。",
       "send_first": "此聊天剛剛回溯。請先傳送一則訊息，再在終端機中開啟。"
+    },
+    "mcp": {
+      "failed": "MCP 伺服器沒有回應"
     }
   },
   "clients": {
@@ -813,7 +816,8 @@
       "planOff": "離開規劃模式",
       "sideChip": "側邊聊天",
       "sideOff": "改為傳送到此聊天",
-      "sidePlaceholder": "另問一個問題"
+      "sidePlaceholder": "另問一個問題",
+      "mcp": "顯示此聊天的 MCP 伺服器"
     },
     "find": {
       "label": "在聊天中尋找",
@@ -886,6 +890,25 @@
         "shell": "Shell",
         "monitor": "監視器",
         "other": "工作"
+      }
+    },
+    "mcp": {
+      "title": "MCP 伺服器",
+      "close": "關閉 MCP 伺服器",
+      "loading": "正在詢問代理…",
+      "none": "此代理沒有 MCP 伺服器。",
+      "notRunning": "代理未執行。先傳送一則訊息，其伺服器就會顯示在這裡。",
+      "connected": "已連線 · 工具：{{n}}",
+      "signingIn": "請在瀏覽器中完成登入",
+      "signIn": "登入",
+      "reconnect": "重新連線",
+      "use": "使用 {{name}}",
+      "status": {
+        "connected": "已連線",
+        "needs_auth": "需要登入",
+        "failed": "連線失敗",
+        "pending": "正在連線…",
+        "disabled": "已關閉"
       }
     }
   },
@@ -2662,5 +2685,9 @@
     "terminal": "{{client}} 在終端機中因錯誤而結束。",
     "button": "重新啟動",
     "asked": "NexumAI Studio 已在重新啟動後請代理程式繼續。"
+  },
+  "chart": {
+    "title": "圖表",
+    "expand": "放大圖表"
   }
 }

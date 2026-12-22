@@ -163,6 +163,9 @@
       "changed": "Sohbet o zamandan beri değişti, bu yüzden hiçbir şey yapılmadı.",
       "files_failed": "Dosyalar geri sarılamadı, bu yüzden hiçbir şey değiştirilmedi.",
       "send_first": "Bu sohbet az önce geri sarıldı. Terminalde açmadan önce bir mesaj gönder."
+    },
+    "mcp": {
+      "failed": "MCP sunucusu yanıt vermedi"
     }
   },
   "clients": {
@@ -813,7 +816,8 @@
       "planOff": "Plan modundan çık",
       "sideChip": "Yan sohbet",
       "sideOff": "Bunun yerine bu sohbete gönder",
-      "sidePlaceholder": "Ek bir soru sor"
+      "sidePlaceholder": "Ek bir soru sor",
+      "mcp": "Bu sohbetin MCP sunucularını göster"
     },
     "find": {
       "label": "Sohbette bul",
@@ -886,6 +890,25 @@
         "shell": "Kabuk",
         "monitor": "İzleyici",
         "other": "Görev"
+      }
+    },
+    "mcp": {
+      "title": "MCP sunucuları",
+      "close": "MCP sunucularını kapat",
+      "loading": "Temsilciye soruluyor…",
+      "none": "Bu temsilcinin MCP sunucusu yok.",
+      "notRunning": "Temsilci çalışmıyor. Önce bir mesaj gönder, sunucuları burada görünür.",
+      "connected": "Bağlı · Araçlar: {{n}}",
+      "signingIn": "Tarayıcında oturum açmayı tamamla",
+      "signIn": "Oturum aç",
+      "reconnect": "Yeniden bağlan",
+      "use": "{{name}} kullan",
+      "status": {
+        "connected": "Bağlı",
+        "needs_auth": "Oturum açılması gerekiyor",
+        "failed": "Bağlantı başarısız",
+        "pending": "Bağlanıyor…",
+        "disabled": "Kapalı"
       }
     }
   },
@@ -2673,5 +2696,9 @@
     "terminal": "{{client}} terminalde bir hatayla sona erdi.",
     "button": "Yeniden başlat",
     "asked": "NexumAI Studio, yeniden başlatmanın ardından ajandan devam etmesini istedi."
+  },
+  "chart": {
+    "title": "Grafik",
+    "expand": "Grafiği genişlet"
   }
 }

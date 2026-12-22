@@ -368,6 +368,32 @@ export const marketplaceSchema = z.object({
     updated: z.string().nullable()
 });
 
+export const mcpActionSchema = z.union([z.object({
+        type: z.literal("list")
+    }), z.object({
+        type: z.literal("sign_in"),
+        server: z.string()
+    }), z.object({
+        type: z.literal("reconnect"),
+        server: z.string()
+    }), z.object({
+        type: z.literal("toggle"),
+        server: z.string(),
+        enabled: z.boolean()
+    })]);
+
+export const mcpStatusSchema = z.union([z.literal("connected"), z.literal("needs_auth"), z.literal("failed"), z.literal("pending"), z.literal("disabled")]);
+
+export const mcpServerSchema = z.object({
+    name: z.string(),
+    status: mcpStatusSchema,
+    tools: z.number().nullable(),
+    error: z.string().nullable(),
+    can_sign_in: z.boolean(),
+    can_reconnect: z.boolean(),
+    can_toggle: z.boolean()
+});
+
 export const nativeRoleSchema = z.union([z.literal("services"), z.literal("hide"), z.literal("hideOthers"), z.literal("showAll"), z.literal("quit"), z.literal("undo"), z.literal("redo"), z.literal("cut"), z.literal("copy"), z.literal("paste"), z.literal("selectAll"), z.literal("minimize"), z.literal("zoom"), z.literal("fullscreen")]);
 
 export const menuNodeSchema: z.ZodSchema<MenuNode> = z.lazy(() => z.union([z.object({
@@ -1666,6 +1692,11 @@ export const joinStateSchema = z.object({
 export const marketDetailsSchema = z.object({
     item: marketItemSchema,
     installFlow: installFlowSchema
+});
+
+export const mcpServersSchema = z.object({
+    servers: z.array(mcpServerSchema),
+    url: z.string().nullable()
 });
 
 export const otherWorktreeSchema = z.object({

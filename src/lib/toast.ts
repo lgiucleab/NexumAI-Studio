@@ -11,7 +11,8 @@ const RAW_MESSAGE = new Set([
   'shared.copy_failed',
   'file.failed',
   'update.failed',
-  'hooks.archive_failed'
+  'hooks.archive_failed',
+  'mcp.failed'
 ])
 
 /** A failure in one line of text: the tool's own words where they say more, else its translation. */

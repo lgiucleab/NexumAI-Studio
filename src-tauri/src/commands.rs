@@ -10,6 +10,7 @@ use crate::adapters::acp_agent::AcpAdapter;
 use crate::adapters::claude::ClaudeAdapter;
 use crate::adapters::codex::CodexAdapter;
 use crate::adapters::discovery::{account_env, find_cli};
+use crate::adapters::mcp::{McpAction, McpServers};
 use crate::adapters::pi::PiAdapter;
 use crate::adapters::pty::{PtyEvent, PtyService, command_args};
 use crate::adapters::{AdapterError, AgentAdapter, ClientKind, agents, child, install};
@@ -153,6 +154,7 @@ pub const ERROR_CODES: &[&str] = &[
     "hooks.untrusted",
     "cleanup.changed",
     "hooks.archive_failed",
+    "mcp.failed",
     "hooks.bad_path",
     "cli.missing",
     "cli.failed",
@@ -1234,6 +1236,22 @@ pub fn sessions_messages(
 #[tauri::command]
 pub fn sessions_cut_off(state: State<'_, AppState>) -> Result<Vec<Uuid>, ApiError> {
     Ok(std::mem::take(&mut *state.ready()?.cut_off.lock().unwrap()))
+}
+
+/// Runs `action` on a chat's MCP servers (`/mcp`) and lists them; `None` = its CLI isn't running.
+#[tauri::command]
+pub async fn sessions_mcp(
+    state: State<'_, AppState>,
+    id: Uuid,
+    action: McpAction,
+) -> Result<Option<McpServers>, ApiError> {
+    match state.ready()?.sessions.mcp(id, &action).await {
+        // The CLI's own words say what is wrong with the server.
+        Err(ServiceError::Adapter(AdapterError::Protocol(m))) => {
+            Err(ApiError::new("mcp.failed", m))
+        }
+        other => Ok(other?),
+    }
 }
 
 /// Sends a message; the session's events stream to `on_event`.

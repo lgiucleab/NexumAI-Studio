@@ -153,6 +153,8 @@ export type ComposerProps = {
   }
   /** `/fork`; absent = there is nothing to fork yet. */
   onFork?: () => void
+  /** `/mcp`: shows the chat's MCP servers. */
+  onMcp?: () => void
   /** `/btw` and `/side`: asks in a side chat; resolves false when it failed (the text is kept). */
   onSide?: (text: string, attachments: AttachmentSource[]) => Promise<boolean>
   /** The message being answered: its quote goes before the text (Phase 4 §6.2.7). */
@@ -360,7 +362,8 @@ export function Composer(p: ComposerProps) {
     : [
         ...(planMode ? (['plan'] as const) : []),
         ...(p.onFork ? (['fork'] as const) : []),
-        ...(p.onSide ? (['btw', 'side'] as const) : [])
+        ...(p.onSide ? (['btw', 'side'] as const) : []),
+        ...(p.onMcp ? (['mcp'] as const) : [])
       ]
   const ownKey = own.join()
 
@@ -534,6 +537,11 @@ export function Composer(p: ComposerProps) {
     if (own.includes('fork') && text.trim() === '/fork') {
       setText('')
       p.onFork?.()
+      return
+    }
+    if (own.includes('mcp') && text.trim() === '/mcp') {
+      setText('')
+      p.onMcp?.()
       return
     }
     const files = pending.map((a) => a.source)

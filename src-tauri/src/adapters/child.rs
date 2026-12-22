@@ -252,9 +252,14 @@ impl Wire {
 
     /// Writes one JSON line.
     pub async fn write(&self, msg: &Value) -> Result<(), AdapterError> {
+        self.write_line(&format!("{msg}\n")).await
+    }
+
+    /// Writes one line that is already encoded.
+    pub async fn write_line(&self, line: &str) -> Result<(), AdapterError> {
         let mut guard = self.writer.lock().await;
         let stdin = guard.as_mut().ok_or_else(closed)?;
-        stdin.write_all(format!("{msg}\n").as_bytes()).await?;
+        stdin.write_all(line.as_bytes()).await?;
         stdin.flush().await?;
         Ok(())
     }
@@ -293,6 +298,11 @@ impl Wire {
         }
     }
 
+    /// The CLI is gone: every waiting request fails.
+    pub fn end(&self) {
+        self.waiting.lock().unwrap().take();
+    }
+
     /// Closes stdin, which asks the CLI to exit.
     pub async fn close(&self) {
         self.writer.lock().await.take();
@@ -308,11 +318,11 @@ impl Wire {
         tx: mpsc::Sender<AgentEvent>,
         mut route: impl FnMut(Value) -> Vec<AgentEvent> + Send + 'static,
     ) {
-        let waiting = self.waiting.clone();
+        let wire = self.clone();
         tokio::spawn(async move {
             let each = |line: &str| serde_json::from_str(line).map_or(vec![], &mut route);
             for_each_line(stdout, each, &tx).await;
-            waiting.lock().unwrap().take();
+            wire.end();
             let code = exit_code(&child).await;
             let _ = tx.send(AgentEvent::Exited { code }).await;
         });

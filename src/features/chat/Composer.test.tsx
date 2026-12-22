@@ -627,6 +627,16 @@ test('/fork forks; where it cannot, it is the agent’s own', async () => {
   expect(q.onSend).toHaveBeenCalledWith('/fork', [])
 })
 
+test('/mcp shows the servers instead of being sent', async () => {
+  const onMcp = vi.fn()
+  const p = props({ onMcp })
+  render(<Composer {...p} />, { wrapper: TooltipProvider })
+  await userEvent.type(screen.getByRole('textbox'), '/mcp{Enter}{Enter}')
+  expect(onMcp).toHaveBeenCalledOnce()
+  expect(p.onSend).not.toHaveBeenCalled()
+  expect(screen.getByRole('textbox')).toHaveValue('')
+})
+
 test('Up brings back earlier messages in an empty box, Down goes on to empty', async () => {
   render(<Composer {...props({ sent: ['one', 'two', 'two', ''] })} />)
   const box = screen.getByRole('textbox')

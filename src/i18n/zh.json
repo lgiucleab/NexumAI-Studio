@@ -163,6 +163,9 @@
       "changed": "聊天此后已更改，因此未执行任何操作。",
       "files_failed": "无法回退文件，因此未做任何更改。",
       "send_first": "此聊天刚刚回退。请先发送一条消息，再在终端中打开。"
+    },
+    "mcp": {
+      "failed": "MCP 服务器没有响应"
     }
   },
   "clients": {
@@ -813,7 +816,8 @@
       "planOff": "退出计划模式",
       "sideChip": "侧边聊天",
       "sideOff": "改为发送到此聊天",
-      "sidePlaceholder": "另问一个问题"
+      "sidePlaceholder": "另问一个问题",
+      "mcp": "显示此聊天的 MCP 服务器"
     },
     "find": {
       "label": "在聊天中查找",
@@ -886,6 +890,25 @@
         "shell": "Shell",
         "monitor": "监视器",
         "other": "任务"
+      }
+    },
+    "mcp": {
+      "title": "MCP 服务器",
+      "close": "关闭 MCP 服务器",
+      "loading": "正在询问代理…",
+      "none": "此代理没有 MCP 服务器。",
+      "notRunning": "代理未运行。先发送一条消息，其服务器就会显示在这里。",
+      "connected": "已连接 · 工具：{{n}}",
+      "signingIn": "请在浏览器中完成登录",
+      "signIn": "登录",
+      "reconnect": "重新连接",
+      "use": "使用 {{name}}",
+      "status": {
+        "connected": "已连接",
+        "needs_auth": "需要登录",
+        "failed": "连接失败",
+        "pending": "正在连接…",
+        "disabled": "已关闭"
       }
     }
   },
@@ -2662,5 +2685,9 @@
     "terminal": "{{client}} 在终端中因错误而结束。",
     "button": "重新启动",
     "asked": "NexumAI Studio 已在重启后请智能体继续。"
+  },
+  "chart": {
+    "title": "图表",
+    "expand": "放大图表"
   }
 }

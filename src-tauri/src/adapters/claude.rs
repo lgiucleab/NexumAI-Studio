@@ -16,7 +16,8 @@
 //!   `control_request` (`subtype: "can_use_tool"`) and are answered with a
 //!   `control_response` line on stdin.
 
-use super::child::{self, SharedChild, exit_code, for_each_line};
+use super::child::{self, SharedChild, Wire, exit_code, for_each_line};
+use super::mcp::McpHandle;
 use super::{
     AccountRef, AdapterError, AgentAdapter, AgentSession, Capabilities, ClientKind, SpawnOptions,
     Spawned, Steer, discovery,
@@ -29,8 +30,6 @@ use std::collections::HashMap;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use tokio::io::AsyncWriteExt;
-use tokio::process::ChildStdin;
 use tokio::sync::mpsc;
 
 /// Launches Claude Code sessions.
@@ -116,7 +115,7 @@ impl AgentAdapter for ClaudeAdapter {
         let mut cmd = build_command(&cli, account, project_dir, &options);
         cmd.envs(self.extra_env.iter().map(|(k, v)| (k, v)));
         let mut child = spawn_tree(cmd).map_err(|e| AdapterError::Spawn(e.to_string()))?;
-        let stdin = child.stdin().take();
+        let wire = Wire::new(child.stdin().take().expect("stdin is piped"));
         let stdout = child.stdout().take().expect("stdout is piped");
         let stderr = child.stderr().take().expect("stderr is piped");
         let child: SharedChild = Arc::new(tokio::sync::Mutex::new(child));
@@ -129,13 +128,19 @@ impl AgentAdapter for ClaudeAdapter {
         // without the caller tracking events; permission inputs are kept because
         // an "allow" reply must echo the tool input back to the CLI. When stdout
         // closes, the CLI is gone: report its exit so the UI never waits forever.
-        let (out_tx, out_usage, out_pending, out_child) =
-            (tx.clone(), usage.clone(), pending.clone(), child.clone());
+        let (out_tx, out_usage, out_pending, out_child, out_wire) = (
+            tx.clone(),
+            usage.clone(),
+            pending.clone(),
+            child.clone(),
+            wire.clone(),
+        );
         tokio::spawn(async move {
             let mut last: Option<String> = None;
             for_each_line(
                 stdout,
                 |line| {
+                    settle(&out_wire, line);
                     let mut events = parse_line(line);
                     last = point(line).or(last.take());
                     // Known just before the turn ends, so the session keeps it with the turn.
@@ -164,6 +169,7 @@ impl AgentAdapter for ClaudeAdapter {
                 &out_tx,
             )
             .await;
+            out_wire.end();
             let code = exit_code(&out_child).await;
             let _ = out_tx.send(AgentEvent::Exited { code }).await;
         });
@@ -188,7 +194,7 @@ impl AgentAdapter for ClaudeAdapter {
         Ok(Spawned {
             session: Box::new(ClaudeSession {
                 child,
-                stdin,
+                wire,
                 usage,
                 pending,
                 next_request: 0,
@@ -201,25 +207,35 @@ impl AgentAdapter for ClaudeAdapter {
 /// One running `claude -p` process.
 pub struct ClaudeSession {
     child: SharedChild,
-    /// `None` after shutdown started (closing stdin tells the CLI to finish).
-    stdin: Option<ChildStdin>,
+    wire: Wire,
     usage: Arc<Mutex<Option<UsageInfo>>>,
     /// Open permission requests: request id → tool input.
     pending: Arc<Mutex<HashMap<String, Value>>>,
-    /// Counter for control-request ids.
+    /// Counter for the ids of stop requests, which nothing waits for.
     next_request: u64,
 }
 
-impl ClaudeSession {
-    /// Writes one raw line to the CLI's stdin.
-    async fn write_line(&mut self, line: &str) -> Result<(), AdapterError> {
-        let stdin = self
-            .stdin
-            .as_mut()
-            .ok_or(AdapterError::Protocol("session is shut down".into()))?;
-        stdin.write_all(line.as_bytes()).await?;
-        stdin.flush().await?;
-        Ok(())
+/// Hands the reply to one of our control requests (`nexum-<id>`) to whoever waits for it.
+fn settle(wire: &Wire, line: &str) {
+    // Most lines are streamed pieces: only the few that can match are parsed again.
+    if !line.contains(r#""control_response""#) {
+        return;
+    }
+    let Ok(v) = serde_json::from_str::<Value>(line) else {
+        return;
+    };
+    let r = &v["response"];
+    let id = r["request_id"]
+        .as_str()
+        .and_then(|id| id.strip_prefix("nexum-")?.parse::<u64>().ok());
+    if let (true, Some(id)) = (v["type"] == "control_response", id) {
+        let result = match r["subtype"].as_str() {
+            Some("success") => Ok(r["response"].clone()),
+            _ => Err(AdapterError::Protocol(
+                r["error"].as_str().unwrap_or_default().into(),
+            )),
+        };
+        wire.settle(&id.into(), result);
     }
 }
 
@@ -230,7 +246,8 @@ impl AgentSession for ClaudeSession {
         text: &str,
         attachments: &[PathBuf],
     ) -> Result<(), AdapterError> {
-        self.write_line(&encode_user_message_with(text, attachments)?)
+        self.wire
+            .write_line(&encode_user_message_with(text, attachments)?)
             .await
     }
 
@@ -250,7 +267,8 @@ impl AgentSession for ClaudeSession {
             self.pending.lock().unwrap().remove(id).ok_or_else(|| {
                 AdapterError::Protocol(format!("no open permission request {id}"))
             })?;
-        self.write_line(&encode_permission_response(id, decision, &input))
+        self.wire
+            .write_line(&encode_permission_response(id, decision, &input))
             .await
     }
 
@@ -266,12 +284,17 @@ impl AgentSession for ClaudeSession {
             .remove(id)
             .ok_or_else(|| AdapterError::Protocol(format!("no open question {id}")))?;
         let input = with_answers(input, answers);
-        self.write_line(&encode_permission_response(
-            id,
-            PermissionDecision::Allow,
-            &input,
-        ))
-        .await
+        self.wire
+            .write_line(&encode_permission_response(
+                id,
+                PermissionDecision::Allow,
+                &input,
+            ))
+            .await
+    }
+
+    fn mcp(&self) -> Option<McpHandle> {
+        Some(McpHandle::Claude(self.wire.clone()))
     }
 
     fn usage(&self) -> Option<UsageInfo> {
@@ -282,10 +305,10 @@ impl AgentSession for ClaudeSession {
         self.next_request += 1;
         let req = serde_json::json!({
             "type": "control_request",
-            "request_id": format!("nexum-{}", self.next_request),
+            "request_id": format!("nexum-stop-{}", self.next_request),
             "request": { "subtype": "interrupt" },
         });
-        self.write_line(&format!("{req}\n")).await
+        self.wire.write(&req).await
     }
 
     async fn shutdown(&mut self) -> Result<(), AdapterError> {
@@ -293,7 +316,7 @@ impl AgentSession for ClaudeSession {
         //    tools included, carry on). Best effort: the CLI may be gone already.
         let _ = self.interrupt().await;
         // 2. Closing stdin asks the CLI to exit; then the whole tree goes.
-        self.stdin.take();
+        self.wire.close().await;
         child::stop(&self.child).await;
         Ok(())
     }
@@ -308,6 +331,10 @@ pub fn one_shot_args(prompt: &str) -> Vec<OsString> {
         .map(OsString::from)
         .to_vec()
 }
+
+/// Tells the chat's Claude how to show a chart; the shape is `src/features/chat/chart.ts`'s. The
+/// other CLIs have no way to add to their instructions without replacing the user's own.
+const CHART_NOTE: &str = r#"This chat can draw charts. When numbers over time or across categories are clearer as a chart, write a fenced code block with the language `chart` holding only JSON: {"type":"bar" or "line","title":"…","unit":"ms","x":["Mon","Tue"],"series":[{"name":"p50","data":[12,15]}]}. Each series has one number (or null) per x; at most 8 series. Mermaid blocks are drawn too."#;
 
 /// Arguments that put Claude Code in multi-turn stream-json mode.
 pub fn build_args(opts: &SpawnOptions) -> Vec<OsString> {
@@ -324,6 +351,8 @@ pub fn build_args(opts: &SpawnOptions) -> Vec<OsString> {
         // socket or extra process is needed.
         "--permission-prompt-tool",
         "stdio",
+        "--append-system-prompt",
+        CHART_NOTE,
     ]
     .into_iter()
     .map(OsString::from)

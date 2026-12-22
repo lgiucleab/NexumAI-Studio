@@ -144,6 +144,7 @@ export function FindBar({ items, box, mount, find }: Props) {
     <div
       role="search"
       className="absolute top-2 right-4 z-20 flex w-[340px] max-w-[calc(100%-2rem)] items-center gap-1 rounded-lg border border-border bg-popover/95 py-1 pr-1 pl-2.5 text-popover-foreground shadow-lg backdrop-blur-sm"
+      data-esc
       onKeyDown={(e) => {
         if (e.key === 'Escape' && !e.nativeEvent.isComposing) {
           e.preventDefault()

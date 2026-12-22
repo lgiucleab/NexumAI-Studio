@@ -336,3 +336,39 @@ async fn dropped_run_kills_whole_process_tree() {
     tokio::time::sleep(Duration::from_millis(300)).await;
     assert!(!process_alive(pid), "grandchild {pid} survived the cancel");
 }
+
+#[tokio::test]
+async fn the_mcp_servers_are_asked_of_the_running_cli() {
+    use nexum_lib::adapters::mcp::{McpAction, McpStatus};
+    let dir = tempfile::tempdir().unwrap();
+    let (answers, stdin) = (dir.path().join("control.json"), dir.path().join("stdin"));
+    std::fs::write(
+        &answers,
+        r#"{"mcp_status": {"mcpServers": [{"name": "figma", "status": "needs-auth", "config": {"type": "http"}}]},
+            "mcp_authenticate": {"authUrl": "https://figma.test/in", "callbackExpected": true},
+            "mcp_reconnect": {"error": "Server not found: nope"}}"#,
+    )
+    .unwrap();
+    let mut adapter = adapter("replay");
+    adapter.extra_env.extend([
+        ("FAKE_CLI_CONTROL".into(), answers.into_os_string()),
+        ("FAKE_CLI_STDIN_LOG".into(), stdin.clone().into_os_string()),
+    ]);
+    let mut spawned = adapter
+        .spawn(&account(), dir.path(), SpawnOptions::default())
+        .await
+        .unwrap();
+    let mcp = spawned.session.mcp().unwrap();
+    let server = "figma".to_string();
+    let got = mcp.run(&McpAction::SignIn { server }).await.unwrap();
+    assert_eq!(got.url.as_deref(), Some("https://figma.test/in"));
+    assert_eq!(got.servers[0].status, McpStatus::NeedsAuth);
+    let server = "nope".to_string();
+    let refused = mcp.run(&McpAction::Reconnect { server }).await.unwrap_err();
+    assert!(refused.to_string().contains("Server not found"));
+    let sent = std::fs::read_to_string(&stdin).unwrap();
+    assert!(sent.contains(r#""serverName":"figma""#), "{sent}");
+    // A question left open when the CLI goes away is refused, not waited for.
+    spawned.session.shutdown().await.unwrap();
+    assert!(mcp.run(&McpAction::List).await.is_err());
+}

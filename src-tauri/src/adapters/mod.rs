@@ -16,6 +16,7 @@ pub mod codex;
 pub mod discovery;
 pub mod install;
 pub mod limit;
+pub mod mcp;
 pub mod pi;
 pub mod pty;
 
@@ -217,6 +218,10 @@ pub trait AgentSession: Send {
         _answers: &[Vec<String>],
     ) -> Result<(), AdapterError> {
         Err(AdapterError::Protocol(format!("no open question {id}")))
+    }
+    /// The CLI's MCP servers, for `/mcp`; `None` when it can't tell.
+    fn mcp(&self) -> Option<mcp::McpHandle> {
+        None
     }
     /// Latest limits data seen in this session, if any.
     fn usage(&self) -> Option<UsageInfo>;

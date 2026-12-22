@@ -731,6 +731,33 @@ export type Marketplace = {
 	updated: string | null,
 };
 
+/**  What to do before listing the servers. */
+export type McpAction = { type: "list" } | { type: "sign_in"; server: string } | { type: "reconnect"; server: string } | { type: "toggle"; server: string; enabled: boolean };
+
+/**  One MCP server of a chat. Its configuration is left out: it can hold secrets. */
+export type McpServer = {
+	name: string,
+	status: McpStatus,
+	/**  How many tools it has, once connected. */
+	tools: number | null,
+	error: string | null,
+	can_sign_in: boolean,
+	can_reconnect: boolean,
+	can_toggle: boolean,
+};
+
+/**  The servers after the action. */
+export type McpServers = {
+	servers: McpServer[],
+	/**  The page to sign in on, after `SignIn`. */
+	url: string | null,
+};
+
+/**  How a server is doing. */
+export type McpStatus = "connected" | "needs_auth" | "failed" | 
+/**  Connecting now. */
+"pending" | "disabled";
+
 /**  One entry of the menu. */
 export type MenuNode = 
 /**  One of Nexum's items; `checked` makes it a checkbox. */

@@ -163,6 +163,9 @@
       "changed": "Der Chat hat sich seitdem geändert, daher ist nichts passiert.",
       "files_failed": "Die Dateien ließen sich nicht zurückspulen, daher wurde nichts geändert.",
       "send_first": "Dieser Chat wurde gerade zurückgespult. Sende eine Nachricht, bevor du ihn im Terminal öffnest."
+    },
+    "mcp": {
+      "failed": "Der MCP-Server hat nicht geantwortet"
     }
   },
   "clients": {
@@ -813,7 +816,8 @@
       "planOff": "Planmodus verlassen",
       "sideChip": "Seitenchat",
       "sideOff": "Stattdessen an diesen Chat senden",
-      "sidePlaceholder": "Nebenfrage stellen"
+      "sidePlaceholder": "Nebenfrage stellen",
+      "mcp": "MCP-Server dieses Chats anzeigen"
     },
     "find": {
       "label": "Im Chat suchen",
@@ -886,6 +890,25 @@
         "shell": "Shell",
         "monitor": "Monitor",
         "other": "Aufgabe"
+      }
+    },
+    "mcp": {
+      "title": "MCP-Server",
+      "close": "MCP-Server schließen",
+      "loading": "Agent wird gefragt…",
+      "none": "Dieser Agent hat keine MCP-Server.",
+      "notRunning": "Der Agent läuft nicht. Sende zuerst eine Nachricht, dann erscheinen seine Server hier.",
+      "connected": "Verbunden · Tools: {{n}}",
+      "signingIn": "Schließe die Anmeldung im Browser ab",
+      "signIn": "Anmelden",
+      "reconnect": "Neu verbinden",
+      "use": "{{name}} verwenden",
+      "status": {
+        "connected": "Verbunden",
+        "needs_auth": "Anmeldung nötig",
+        "failed": "Verbindung fehlgeschlagen",
+        "pending": "Verbindet…",
+        "disabled": "Aus"
       }
     }
   },
@@ -2673,5 +2696,9 @@
     "terminal": "{{client}} wurde im Terminal mit einem Fehler beendet.",
     "button": "Neu starten",
     "asked": "NexumAI Studio hat den Agenten gebeten, nach dem Neustart weiterzumachen."
+  },
+  "chart": {
+    "title": "Diagramm",
+    "expand": "Diagramm vergrößern"
   }
 }

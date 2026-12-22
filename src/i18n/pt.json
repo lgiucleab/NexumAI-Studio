@@ -163,6 +163,9 @@
       "changed": "O chat mudou desde então, então nada foi feito.",
       "files_failed": "Não foi possível voltar os arquivos, então nada foi alterado.",
       "send_first": "Este chat acabou de voltar. Envie uma mensagem antes de abri-lo no terminal."
+    },
+    "mcp": {
+      "failed": "O servidor MCP não respondeu"
     }
   },
   "clients": {
@@ -813,7 +816,8 @@
       "planOff": "Sair do modo de plano",
       "sideChip": "Chat lateral",
       "sideOff": "Enviar para este chat em vez disso",
-      "sidePlaceholder": "Faça uma pergunta à parte"
+      "sidePlaceholder": "Faça uma pergunta à parte",
+      "mcp": "Mostrar os servidores MCP deste chat"
     },
     "find": {
       "label": "Buscar no chat",
@@ -886,6 +890,25 @@
         "shell": "Shell",
         "monitor": "Monitor",
         "other": "Tarefa"
+      }
+    },
+    "mcp": {
+      "title": "Servidores MCP",
+      "close": "Fechar servidores MCP",
+      "loading": "A perguntar ao agente…",
+      "none": "Este agente não tem servidores MCP.",
+      "notRunning": "O agente não está em execução. Envie primeiro uma mensagem e os servidores aparecem aqui.",
+      "connected": "Ligado · Ferramentas: {{n}}",
+      "signingIn": "Conclua o início de sessão no navegador",
+      "signIn": "Iniciar sessão",
+      "reconnect": "Voltar a ligar",
+      "use": "Usar {{name}}",
+      "status": {
+        "connected": "Ligado",
+        "needs_auth": "Falta iniciar sessão",
+        "failed": "Falha na ligação",
+        "pending": "A ligar…",
+        "disabled": "Desligado"
       }
     }
   },
@@ -2673,5 +2696,9 @@
     "terminal": "{{client}} terminou com um erro no terminal.",
     "button": "Reiniciar",
     "asked": "O NexumAI Studio pediu ao agente que continuasse após o reinício."
+  },
+  "chart": {
+    "title": "Gráfico",
+    "expand": "Ampliar gráfico"
   }
 }

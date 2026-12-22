@@ -62,6 +62,8 @@ import type {
   PtyMessage,
   FollowUp,
   QueueItem,
+  McpAction,
+  McpServers,
   RewindCheck,
   RunResult,
   SavedCommand,
@@ -162,6 +164,8 @@ export type {
   PtyMessage,
   FollowUp,
   QueueItem,
+  McpAction,
+  McpServer,
   RewindCheck,
   RunResult,
   SavedCommand,
@@ -463,6 +467,9 @@ export const messagesSearch = (query: string) =>
   call<SearchHit[]>('messages_search', z.array(s.searchHitSchema), { query })
 /** The chats that were working when the app last ended; told once. */
 export const sessionsCutOff = () => call<string[]>('sessions_cut_off', z.array(z.string()))
+/** Runs `action` on a chat's MCP servers and lists them; null = its CLI isn't running. */
+export const sessionsMcp = (id: string, action: McpAction) =>
+  call<McpServers | null>('sessions_mcp', s.mcpServersSchema.nullable(), { id, action })
 /** A file to attach: one picked from disk, or bytes that were pasted or dropped. */
 export type AttachmentSource = { path: string } | { name: string; bytes: number[] }
 export const sessionsSend = (

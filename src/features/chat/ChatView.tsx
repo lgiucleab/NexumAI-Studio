@@ -48,6 +48,7 @@ import { RewindDialog } from './RewindDialog'
 import { CompareButton, CompareDialog } from '../compare/CompareDialog'
 import { HandedOffNote } from './HandOff'
 import { LimitBar } from './LimitBar'
+import { McpTray } from './McpTray'
 import { RestartBar } from './RestartBar'
 import { RESTART_PROMPT } from './restartPrompt'
 import { switchTargets } from './switchTargets'
@@ -189,6 +190,8 @@ export function ChatView({ content, compact }: Props) {
   // Option changes on a running session wait here for the user's OK (they stop the reply).
   const [pending, setPending] = useState<Partial<Options> | null>(null)
   const [comparing, setComparing] = useState(false)
+  // The chat whose `/mcp` list is open.
+  const [mcpFor, setMcpFor] = useState<string | null>(null)
   const [rewinding, setRewinding] = useState<RewindTarget | null>(null)
   const phone = useBreakpoint() === 'phone'
   const draftProject = content.kind === 'draft' ? content.projectId : null
@@ -318,8 +321,8 @@ export function ChatView({ content, compact }: Props) {
       ) {
         return
       }
-      // The composer's open @ or / menu owns Esc.
-      if (e.key === 'Escape' && el?.getAttribute('aria-controls')) {
+      // The composer's open @ or / menu owns Esc, and so does a bar that Esc closes.
+      if (e.key === 'Escape' && (el?.getAttribute('aria-controls') || el?.closest('[data-esc]'))) {
         return
       }
       // Capture phase, so the composer never sends the ⌘↵ meant for the card.
@@ -580,6 +583,14 @@ export function ChatView({ content, compact }: Props) {
       {remote && !cli && <ContinueHere session={remote} />}
       {session && !cli && !remote && <LimitBar session={session} />}
       {session && !cli && !remote && <RestartBar session={session} />}
+      {session && !cli && mcpFor === session.id && (
+        <McpTray
+          key={`mcp-${session.id}`}
+          sessionId={session.id}
+          running={running}
+          onClose={() => setMcpFor(null)}
+        />
+      )}
       {session && !cli && !remote && <HandedOffNote session={session} />}
       {session && account?.client === 'claude' && !cli && !remote && !inCompare && (
         <PonytailBand
@@ -662,6 +673,11 @@ export function ChatView({ content, compact }: Props) {
                     session.id,
                     running ? sentMessages(sessionEvents).at(-1) : undefined
                   )
+              : undefined
+          }
+          onMcp={
+            session && !phone && (session.client === 'claude' || session.client === 'codex')
+              ? () => setMcpFor(session.id)
               : undefined
           }
           onSide={

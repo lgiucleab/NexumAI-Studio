@@ -4,6 +4,7 @@
 
 use super::{Local, Session, SessionStatus, followups, messages, rewind, rules};
 use crate::adapters::limit;
+use crate::adapters::mcp::{McpAction, McpServers};
 use crate::adapters::{
     AdapterError, AgentAdapter, AgentSession, ClientKind, SpawnOptions, Spawned, Steer,
 };
@@ -1295,6 +1296,21 @@ impl SessionService {
         messages::append(&self.db, session_id, "user", &answered)?;
         live.emit(&answered);
         Ok(())
+    }
+
+    /// Runs `action` on the MCP servers of a running chat and lists them; `None` when its CLI
+    /// isn't running or has none to tell of. The chat goes on meanwhile.
+    pub async fn mcp(
+        &self,
+        session_id: Uuid,
+        action: &McpAction,
+    ) -> Result<Option<McpServers>, ServiceError> {
+        let live = self.live(session_id);
+        let handle = live.process.lock().await.as_ref().and_then(|p| p.mcp());
+        match handle {
+            Some(h) => Ok(Some(h.run(action).await?)),
+            None => Ok(None),
+        }
     }
 
     /// Hands the session to the CLI view: stops the chat's process, makes
