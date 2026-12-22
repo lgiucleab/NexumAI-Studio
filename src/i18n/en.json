@@ -859,6 +859,32 @@
       "failed": "The picture couldn't be read or saved. Try another one.",
       "videoFailed": "This video can't be played here. Try an MP4 (H.264).",
       "open": "Annotate {{name}}"
+    },
+    "activity": {
+      "progress": "Progress",
+      "of": "{{done}} of {{total}}",
+      "pending": "Pending",
+      "running": "Running",
+      "done": "Done",
+      "failed": "Failed",
+      "stopped": "Stopped",
+      "agent": "Subagent",
+      "open": "Read its transcript",
+      "back": "Back to main agent",
+      "esc": "Esc",
+      "background": "Running in the background",
+      "count": {
+        "agent": "Agents: {{n}}",
+        "shell": "Shells: {{n}}",
+        "monitor": "Monitors: {{n}}",
+        "other": "Other tasks: {{n}}"
+      },
+      "kind": {
+        "agent": "Subagent",
+        "shell": "Shell",
+        "monitor": "Monitor",
+        "other": "Task"
+      }
     }
   },
   "panes": {

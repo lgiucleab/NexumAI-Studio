@@ -380,6 +380,18 @@ pub fn map_update(update: &SessionUpdate) -> Vec<AgentEvent> {
             }
             _ => vec![],
         },
+        // The whole plan each time, in the shape Codex's has.
+        SessionUpdate::Plan(plan) => {
+            let step = |e| {
+                let e = serde_json::to_value(e).unwrap_or(Value::Null);
+                json!({"step": e["content"], "status": e["status"]})
+            };
+            vec![AgentEvent::ToolCall {
+                id: format!("plan-{}", uuid::Uuid::now_v7()),
+                name: "update_plan".into(),
+                input: json!({"plan": plan.entries.iter().map(step).collect::<Vec<_>>()}),
+            }]
+        }
         _ => vec![],
     }
 }
@@ -434,6 +446,17 @@ mod tests {
             json!({"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "one"}}),
         );
         assert!(matches!(&map_update(&u)[..], [AgentEvent::TextDelta { text }] if text == "one"));
+    }
+
+    #[test]
+    fn a_plan_becomes_a_checklist() {
+        let u = update(json!({"sessionUpdate": "plan", "entries": [
+            {"content": "Read", "priority": "high", "status": "in_progress"}]}));
+        assert!(
+            matches!(&map_update(&u)[..], [AgentEvent::ToolCall { name, input, .. }]
+            if name == "update_plan"
+                && *input == json!({"plan": [{"step": "Read", "status": "in_progress"}]}))
+        );
     }
 
     #[test]

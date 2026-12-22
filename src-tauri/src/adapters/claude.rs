@@ -21,7 +21,7 @@ use super::{
     AccountRef, AdapterError, AgentAdapter, AgentSession, Capabilities, ClientKind, SpawnOptions,
     Spawned, Steer, discovery,
 };
-use crate::events::{AgentEvent, PermissionDecision, UsageInfo};
+use crate::events::{AgentEvent, BackgroundEnd, BackgroundKind, PermissionDecision, UsageInfo};
 use crate::process::{RunError, output_within, spawn_tree};
 use async_trait::async_trait;
 use serde_json::Value;
@@ -411,6 +411,8 @@ pub fn build_command(
     cmd.envs(child_env(cli, account));
     // Reports when it is done with every message, not only with each turn.
     cmd.env("CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS", "1");
+    // A subagent's words, not only its tool calls (an older CLI ignores this).
+    cmd.env("CLAUDE_CODE_FORWARD_SUBAGENT_TEXT", "1");
     cmd
 }
 
@@ -541,12 +543,18 @@ pub fn parse_line(line: &str) -> Vec<AgentEvent> {
                 }]
             }
             Some("session_state_changed") if v["state"] == "idle" => vec![AgentEvent::Idle],
+            Some("task_started" | "task_updated" | "task_notification") => {
+                task_event(&v).into_iter().collect()
+            }
             // status, hooks, commands_changed, post_turn_summary: nothing for the UI yet.
             _ => vec![],
         },
         Some("stream_event") => {
             let delta = &v["event"]["delta"];
-            if v["event"]["type"] == "content_block_delta" && delta["type"] == "text_delta" {
+            // A subagent's words come whole, in its own messages.
+            if !v["parent_tool_use_id"].is_null() {
+                vec![]
+            } else if v["event"]["type"] == "content_block_delta" && delta["type"] == "text_delta" {
                 str_of(&delta["text"])
                     .map(|text| vec![AgentEvent::TextDelta { text }])
                     .unwrap_or_default()
@@ -554,23 +562,33 @@ pub fn parse_line(line: &str) -> Vec<AgentEvent> {
                 vec![]
             }
         }
-        Some("assistant") => content_blocks(&v)
-            .filter(|b| b["type"] == "tool_use")
-            .map(|b| AgentEvent::ToolCall {
-                id: str_of(&b["id"]).unwrap_or_default(),
-                name: str_of(&b["name"]).unwrap_or_default(),
-                input: b["input"].clone(),
-            })
-            .collect(),
+        Some("assistant") => {
+            let own = v["parent_tool_use_id"].is_null();
+            let events = content_blocks(&v).filter_map(|b| match b["type"].as_str() {
+                Some("tool_use") => Some(AgentEvent::ToolCall {
+                    id: str_of(&b["id"]).unwrap_or_default(),
+                    name: str_of(&b["name"]).unwrap_or_default(),
+                    input: b["input"].clone(),
+                }),
+                // The chat's own words were streamed already.
+                Some("text") if !own => {
+                    str_of(&b["text"]).map(|text| AgentEvent::TextDelta { text })
+                }
+                _ => None,
+            });
+            events.map(|e| placed(&v, e)).collect()
+        }
         Some("user") => {
-            let mut out: Vec<AgentEvent> = content_blocks(&v)
-                .filter(|b| b["type"] == "tool_result")
+            let results = content_blocks(&v).filter(|b| b["type"] == "tool_result");
+            let mut out: Vec<AgentEvent> = results
                 .map(|b| AgentEvent::ToolResult {
                     id: str_of(&b["tool_use_id"]).unwrap_or_default(),
                     output: b["content"].clone(),
                     is_error: b["is_error"].as_bool().unwrap_or(false),
                 })
+                .map(|e| placed(&v, e))
                 .collect();
+            // A file a subagent changed is one the turn changed.
             out.extend(diff_from_tool_result(&v["tool_use_result"]));
             out
         }
@@ -653,6 +671,52 @@ pub fn parse_line(line: &str) -> Vec<AgentEvent> {
     }
 }
 
+/// `event` as the chat's own, or inside the subagent whose message `v` is.
+fn placed(v: &Value, event: AgentEvent) -> AgentEvent {
+    match v["parent_tool_use_id"].as_str() {
+        Some(parent) => AgentEvent::Subagent {
+            parent: parent.into(),
+            model: v["message"]["model"].as_str().map(String::from),
+            event: Box::new(event),
+        },
+        None => event,
+    }
+}
+
+/// The start or end of a background task, from a `task_*` line.
+fn task_event(v: &Value) -> Option<AgentEvent> {
+    let id = v["task_id"].as_str()?.to_string();
+    if v["subtype"] == "task_started" {
+        // The CLI's own housekeeping, which it does not show either.
+        if v["ambient"] == true || v["skip_transcript"] == true {
+            return None;
+        }
+        let kind = match v["task_type"].as_str() {
+            Some("local_agent" | "local_subagent" | "subagent" | "teammate") => {
+                BackgroundKind::Agent
+            }
+            Some("local_bash" | "shell" | "background_shell") => BackgroundKind::Shell,
+            Some("monitor") => BackgroundKind::Monitor,
+            None if v["subagent_type"].is_string() => BackgroundKind::Agent,
+            _ => BackgroundKind::Other,
+        };
+        return Some(AgentEvent::TaskStarted {
+            id,
+            tool: v["tool_use_id"].as_str().map(String::from),
+            kind,
+            title: v["description"].as_str().unwrap_or_default().into(),
+        });
+    }
+    // `task_updated` carries what changed in `patch`, `task_notification` the end itself.
+    let state = match v["patch"]["status"].as_str().or(v["status"].as_str())? {
+        "completed" => BackgroundEnd::Done,
+        "failed" => BackgroundEnd::Failed,
+        "killed" | "stopped" => BackgroundEnd::Stopped,
+        _ => return None,
+    };
+    Some(AgentEvent::TaskEnded { id, state })
+}
+
 /// Iterates the content blocks of an `assistant`/`user` message (empty when
 /// the content is a plain string).
 fn content_blocks(v: &Value) -> impl Iterator<Item = &Value> {
@@ -717,8 +781,10 @@ mod tests {
     const TOOL_USE: &str = include_str!("../../tests/fixtures/claude/tool_use.jsonl");
     const PERM_ALLOW: &str = include_str!("../../tests/fixtures/claude/perm_allow.jsonl");
     const PERM_DENY: &str = include_str!("../../tests/fixtures/claude/perm_deny.jsonl");
+    const SUBAGENTS: &str = include_str!("../../tests/fixtures/claude/subagents.jsonl");
     const RESUME_MISSING: &str = include_str!("../../tests/fixtures/claude/resume_missing.jsonl");
-    const ALL_FIXTURES: [(&str, &str); 6] = [
+    const ALL_FIXTURES: [(&str, &str); 7] = [
+        ("subagents", SUBAGENTS),
         ("multi_turn", MULTI_TURN),
         ("resume", RESUME),
         ("tool_use", TOOL_USE),
@@ -887,6 +953,76 @@ mod tests {
         assert_eq!(req.1, "Write");
         assert_eq!(req.2["content"], "ok");
         assert!(req.2["file_path"].as_str().unwrap().ends_with("perm.txt"));
+    }
+
+    #[test]
+    fn a_subagents_work_is_told_apart_from_the_chats() {
+        let events = parse_all(SUBAGENTS);
+        let inner: Vec<(&str, &AgentEvent)> = events
+            .iter()
+            .filter_map(|e| match e {
+                AgentEvent::Subagent { parent, event, .. } => Some((parent.as_str(), &**event)),
+                _ => None,
+            })
+            .collect();
+        // Its reads are inside it, with the call that started it as the parent.
+        assert!(inner.iter().any(|(p, e)| *p == "toolu_7"
+            && matches!(e, AgentEvent::ToolCall { name, .. } if name == "Read")));
+        assert!(
+            inner
+                .iter()
+                .any(|(_, e)| matches!(e, AgentEvent::ToolResult { id, .. } if id == "toolu_9"))
+        );
+        assert!(inner.iter().any(|(p, e)| *p == "toolu_14"
+            && matches!(e, AgentEvent::TextDelta { text } if text == "Starting now.")));
+        // None of them is the chat's own.
+        assert!(
+            !events
+                .iter()
+                .any(|e| matches!(e, AgentEvent::ToolCall { name, .. } if name == "Read"))
+        );
+        assert!(events.iter().any(|e| matches!(e,
+            AgentEvent::Subagent { model: Some(m), .. } if m == "claude-haiku-5-5")));
+    }
+
+    #[test]
+    fn background_tasks_start_and_end() {
+        let events = parse_all(SUBAGENTS);
+        assert!(events.contains(&AgentEvent::TaskStarted {
+            id: "bpc16rg7e".into(),
+            tool: Some("toolu_8".into()),
+            kind: BackgroundKind::Shell,
+            title: "Sleep for 6 seconds in background".into(),
+        }));
+        assert!(events.iter().any(|e| matches!(e,
+            AgentEvent::TaskStarted { kind: BackgroundKind::Agent, tool: Some(t), .. } if t == "toolu_7")));
+        assert!(events.contains(&AgentEvent::TaskEnded {
+            id: "bpc16rg7e".into(),
+            state: BackgroundEnd::Done,
+        }));
+        let line = |extra: &str| {
+            parse_line(&format!(
+                r#"{{"type":"system","subtype":"task_started","task_id":"t","task_type":"monitor"{extra}}}"#
+            ))
+        };
+        assert!(matches!(
+            line("")[..],
+            [AgentEvent::TaskStarted {
+                kind: BackgroundKind::Monitor,
+                ..
+            }]
+        ));
+        // The CLI's own housekeeping is no work of the chat.
+        assert!(line(r#","ambient":true"#).is_empty());
+        let end =
+            r#"{"type":"system","subtype":"task_notification","task_id":"t","status":"killed"}"#;
+        assert_eq!(
+            parse_line(end),
+            vec![AgentEvent::TaskEnded {
+                id: "t".into(),
+                state: BackgroundEnd::Stopped
+            }]
+        );
     }
 
     #[test]

@@ -32,6 +32,8 @@ import { allTabs } from '../../stores/layout'
 import { NewTeamDialog } from '../teams/NewTeamDialog'
 import { TeamsSection, teamSessionIds } from '../teams/TeamsSection'
 import { dragContent } from '../panes/drag'
+import { activity } from '../chat/activity'
+import { AgentRow, useAgentView } from '../chat/ActivityViews'
 import { buildTranscript, sessionLine, type TimedEvent } from '../chat/transcript'
 import { CreatingRows } from '../creating/CreatingRows'
 import { MessageHits } from './MessageHits'
@@ -107,6 +109,14 @@ function Row(props: {
   // The queue is sorted by send time, so the first match is the earliest.
   const queuedAt = useApp((s) => s.queue.find((q) => q.sessionId === props.session.id)?.runAfter)
   const line = useLine(sessionEvents)
+  const alive = props.session.status === 'running' || props.session.status === 'idle'
+  const subagents = useMemo(
+    () =>
+      alive && sessionEvents
+        ? activity(sessionEvents).agents.filter((a) => a.state === 'running')
+        : [],
+    [alive, sessionEvents]
+  )
   // The branch Nexum already reads for the project, for sessions in the main checkout.
   const projectBranch = useApp((s) => {
     const g = s.git[targetKey({ projectId: props.session.projectId })]
@@ -147,6 +157,17 @@ function Row(props: {
               : (e) => dragContent(e, { kind: 'session', id: props.session.id, view: 'chat' })
           }
         />
+        {subagents.map((a) => (
+          <AgentRow
+            key={a.id}
+            agent={a}
+            className="mx-2 w-[calc(100%-16px)] pl-7 text-[12.5px]"
+            onOpen={() => {
+              useAgentView.getState().show(props.session.id, a.id)
+              void open({ kind: 'session', id: props.session.id, view: 'chat' })
+            }}
+          />
+        ))}
       </div>
     </ChatMenu>
   )

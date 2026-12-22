@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronIcon } from '../../components/icons'
 import { cn } from '../../lib/cn'
+import { AgentRows } from './ActivityViews'
 import { DiffCard } from './CodeBlock'
 import { duration } from './format'
 import { ToolRow } from './ToolRow'
@@ -71,6 +72,7 @@ export function WorkedFold({ item }: { item: Extract<Item, { kind: 'worked' }> }
           ))}
         </div>
       )}
+      {item.agents && <AgentRows ids={item.agents} />}
     </div>
   )
 }

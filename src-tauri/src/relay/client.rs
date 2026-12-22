@@ -266,7 +266,7 @@ async fn connection(
                 let frames = match ev {
                     Ok((id, e)) => {
                         let mut f = Vec::new();
-                        if watch.wants(id) {
+                        if watch.wants(id) && !protocol::behind(&e) {
                             f.push(json!({"type": "event", "id": id, "event": protocol::for_phone(&e)}));
                         }
                         if changes_state(&e) {

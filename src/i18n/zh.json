@@ -859,6 +859,32 @@
       "failed": "无法读取或保存图片。请换一张。",
       "videoFailed": "无法在此播放该视频。请尝试 MP4 (H.264)。",
       "open": "标注 {{name}}"
+    },
+    "activity": {
+      "progress": "进度",
+      "of": "{{done}} / {{total}}",
+      "pending": "待处理",
+      "running": "运行中",
+      "done": "完成",
+      "failed": "失败",
+      "stopped": "已停止",
+      "agent": "子代理",
+      "open": "查看其记录",
+      "back": "返回主代理",
+      "esc": "Esc",
+      "background": "后台运行",
+      "count": {
+        "agent": "代理：{{n}}",
+        "shell": "Shell：{{n}}",
+        "monitor": "监视器：{{n}}",
+        "other": "其他任务：{{n}}"
+      },
+      "kind": {
+        "agent": "子代理",
+        "shell": "Shell",
+        "monitor": "监视器",
+        "other": "任务"
+      }
     }
   },
   "panes": {

@@ -859,6 +859,32 @@
       "failed": "画像を読み込みまたは保存できませんでした。別の画像をお試しください。",
       "videoFailed": "この動画はここで再生できません。MP4（H.264）をお試しください。",
       "open": "{{name}} に注釈を付ける"
+    },
+    "activity": {
+      "progress": "進捗",
+      "of": "{{done}} / {{total}}",
+      "pending": "未着手",
+      "running": "実行中",
+      "done": "完了",
+      "failed": "失敗",
+      "stopped": "停止",
+      "agent": "サブエージェント",
+      "open": "やり取りを読む",
+      "back": "メインエージェントに戻る",
+      "esc": "Esc",
+      "background": "バックグラウンドで実行中",
+      "count": {
+        "agent": "エージェント: {{n}}",
+        "shell": "シェル: {{n}}",
+        "monitor": "モニター: {{n}}",
+        "other": "その他のタスク: {{n}}"
+      },
+      "kind": {
+        "agent": "サブエージェント",
+        "shell": "シェル",
+        "monitor": "モニター",
+        "other": "タスク"
+      }
     }
   },
   "panes": {

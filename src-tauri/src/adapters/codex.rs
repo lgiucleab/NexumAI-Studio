@@ -9,7 +9,7 @@ use super::{
     Spawned, Steer,
 };
 use crate::accounts::claude::LaunchSpec;
-use crate::events::{AgentEvent, PermissionDecision, UsageInfo};
+use crate::events::{AgentEvent, BackgroundEnd, BackgroundKind, PermissionDecision, UsageInfo};
 use async_trait::async_trait;
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -250,13 +250,14 @@ fn route(wire: &Wire, state: &Mutex<State>, msg: &Value) -> Vec<AgentEvent> {
     let mut s = state.lock().unwrap();
     // A subagent runs in a thread of its own; its words are not this chat's.
     let thread = params["threadId"].as_str();
-    if thread.is_some() && s.thread.is_some() && thread != s.thread.as_deref() {
+    if let Some(thread) = thread.filter(|t| s.thread.as_deref().is_some_and(|own| own != *t)) {
         // Its approvals still need an answer, and nobody here sees them.
         if let Some(id) = id {
             wire.write_later(json!({"id": id, "error":
                 {"code": -32601, "message": "not supported by Nexum"}}));
+            return vec![];
         }
-        return vec![];
+        return subagent(thread, method, params);
     }
     if let Some(id) = id {
         return ask(wire, &mut s, method, id, params);
@@ -266,8 +267,16 @@ fn route(wire: &Wire, state: &Mutex<State>, msg: &Value) -> Vec<AgentEvent> {
             Some(text) if !text.is_empty() => vec![AgentEvent::TextDelta { text: text.into() }],
             _ => vec![],
         },
-        "item/started" => tool_call(&params["item"]).into_iter().collect(),
-        "item/completed" => tool_result(&params["item"]),
+        "item/started" => {
+            let mut events: Vec<_> = tool_call(&params["item"]).into_iter().collect();
+            events.extend(started_agents(&params["item"]));
+            events
+        }
+        "item/completed" => {
+            let mut events = tool_result(&params["item"]);
+            events.extend(started_agents(&params["item"]));
+            events
+        }
         "turn/plan/updated" => vec![AgentEvent::ToolCall {
             id: format!("plan-{}", uuid::Uuid::now_v7()),
             name: "update_plan".into(),
@@ -394,6 +403,67 @@ fn ask(
 /// The questions of an `item/tool/requestUserInput`.
 fn questions(params: &Value) -> &[Value] {
     params["questions"].as_array().map_or(&[], Vec::as_slice)
+}
+
+/// What a subagent's own `thread` says, told as its work and not the chat's.
+fn subagent(thread: &str, method: &str, params: &Value) -> Vec<AgentEvent> {
+    let events = match method {
+        "item/agentMessage/delta" => match params["delta"].as_str() {
+            Some(text) if !text.is_empty() => vec![AgentEvent::TextDelta { text: text.into() }],
+            _ => vec![],
+        },
+        "item/started" => tool_call(&params["item"]).into_iter().collect(),
+        "item/completed" => tool_result(&params["item"]),
+        "turn/completed" => {
+            return vec![AgentEvent::TaskEnded {
+                id: thread.into(),
+                state: match params["turn"]["status"].as_str() {
+                    Some("failed") => BackgroundEnd::Failed,
+                    Some("interrupted") => BackgroundEnd::Stopped,
+                    _ => BackgroundEnd::Done,
+                },
+            }];
+        }
+        _ => vec![],
+    };
+    let inside = |event| match event {
+        // A file it changed is one the turn changed.
+        AgentEvent::Diff { .. } => event,
+        event => AgentEvent::Subagent {
+            parent: thread.into(),
+            model: None,
+            event: Box::new(event),
+        },
+    };
+    events.into_iter().map(inside).collect()
+}
+
+/// The subagents an item says were started, by thread. An item may say so twice, or two items.
+fn started_agents(item: &Value) -> Vec<AgentEvent> {
+    let started = |id: &Value, title: &Value| {
+        Some(AgentEvent::TaskStarted {
+            id: id.as_str()?.into(),
+            tool: id.as_str().map(String::from),
+            kind: BackgroundKind::Agent,
+            title: title
+                .as_str()
+                .and_then(|t| t.lines().next())
+                .unwrap_or_default()
+                .into(),
+        })
+    };
+    match item["type"].as_str() {
+        Some("collabAgentToolCall") if item["tool"] == "spawnAgent" => {
+            let ids = item["receiverThreadIds"].as_array().into_iter().flatten();
+            ids.filter_map(|id| started(id, &item["prompt"])).collect()
+        }
+        Some("subAgentActivity") if item["kind"] == "started" => {
+            started(&item["agentThreadId"], &item["agentPath"])
+                .into_iter()
+                .collect()
+        }
+        _ => vec![],
+    }
 }
 
 /// The tool call an item starts, under the names the chat already knows.
@@ -653,5 +723,50 @@ impl AgentSession for CodexSession {
         self.wire.close().await;
         child::stop(&self.child).await;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_subagents_thread_is_told_as_its_own_work() {
+        let spawn = json!({"type": "collabAgentToolCall", "tool": "spawnAgent",
+            "receiverThreadIds": ["t2"], "prompt": "Find the callers\nof login"});
+        assert_eq!(
+            started_agents(&spawn),
+            vec![AgentEvent::TaskStarted {
+                id: "t2".into(),
+                tool: Some("t2".into()),
+                kind: BackgroundKind::Agent,
+                title: "Find the callers".into(),
+            }]
+        );
+        // Waiting for one starts none.
+        let wait =
+            json!({"type": "collabAgentToolCall", "tool": "wait", "receiverThreadIds": ["t2"]});
+        assert!(started_agents(&wait).is_empty());
+        let said = subagent("t2", "item/agentMessage/delta", &json!({"delta": "Hi"}));
+        assert_eq!(
+            said,
+            vec![AgentEvent::Subagent {
+                parent: "t2".into(),
+                model: None,
+                event: Box::new(AgentEvent::TextDelta { text: "Hi".into() }),
+            }]
+        );
+        let end = subagent(
+            "t2",
+            "turn/completed",
+            &json!({"turn": {"status": "failed"}}),
+        );
+        assert_eq!(
+            end,
+            vec![AgentEvent::TaskEnded {
+                id: "t2".into(),
+                state: BackgroundEnd::Failed
+            }]
+        );
     }
 }

@@ -859,6 +859,32 @@
       "failed": "이미지를 읽거나 저장할 수 없습니다. 다른 이미지를 사용해 보세요.",
       "videoFailed": "이 동영상은 여기서 재생할 수 없습니다. MP4(H.264)를 사용해 보세요.",
       "open": "{{name}}에 주석 달기"
+    },
+    "activity": {
+      "progress": "진행 상황",
+      "of": "{{done}} / {{total}}",
+      "pending": "대기 중",
+      "running": "실행 중",
+      "done": "완료",
+      "failed": "실패",
+      "stopped": "중지됨",
+      "agent": "하위 에이전트",
+      "open": "대화 기록 보기",
+      "back": "메인 에이전트로 돌아가기",
+      "esc": "Esc",
+      "background": "백그라운드에서 실행 중",
+      "count": {
+        "agent": "에이전트: {{n}}",
+        "shell": "셸: {{n}}",
+        "monitor": "모니터: {{n}}",
+        "other": "기타 작업: {{n}}"
+      },
+      "kind": {
+        "agent": "하위 에이전트",
+        "shell": "셸",
+        "monitor": "모니터",
+        "other": "작업"
+      }
     }
   },
   "panes": {

@@ -859,6 +859,32 @@
       "failed": "Impossible de lire ou d’enregistrer l’image. Essayez-en une autre.",
       "videoFailed": "Cette vidéo ne peut pas être lue ici. Essayez un MP4 (H.264).",
       "open": "Annoter {{name}}"
+    },
+    "activity": {
+      "progress": "Progression",
+      "of": "{{done}} sur {{total}}",
+      "pending": "En attente",
+      "running": "En cours",
+      "done": "Terminé",
+      "failed": "Échec",
+      "stopped": "Arrêté",
+      "agent": "Sous-agent",
+      "open": "Lire sa transcription",
+      "back": "Retour à l’agent principal",
+      "esc": "Esc",
+      "background": "En arrière-plan",
+      "count": {
+        "agent": "Agents : {{n}}",
+        "shell": "Shells : {{n}}",
+        "monitor": "Moniteurs : {{n}}",
+        "other": "Autres tâches : {{n}}"
+      },
+      "kind": {
+        "agent": "Sous-agent",
+        "shell": "Shell",
+        "monitor": "Moniteur",
+        "other": "Tâche"
+      }
     }
   },
   "panes": {

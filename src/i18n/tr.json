@@ -859,6 +859,32 @@
       "failed": "Resim okunamadı veya kaydedilemedi. Başka birini dene.",
       "videoFailed": "Bu video burada oynatılamıyor. MP4 (H.264) dene.",
       "open": "{{name}} için not ekle"
+    },
+    "activity": {
+      "progress": "İlerleme",
+      "of": "{{done}} / {{total}}",
+      "pending": "Bekliyor",
+      "running": "Çalışıyor",
+      "done": "Bitti",
+      "failed": "Başarısız",
+      "stopped": "Durduruldu",
+      "agent": "Alt ajan",
+      "open": "Dökümünü oku",
+      "back": "Ana ajana dön",
+      "esc": "Esc",
+      "background": "Arka planda çalışanlar",
+      "count": {
+        "agent": "Ajanlar: {{n}}",
+        "shell": "Kabuklar: {{n}}",
+        "monitor": "İzleyiciler: {{n}}",
+        "other": "Diğer görevler: {{n}}"
+      },
+      "kind": {
+        "agent": "Alt ajan",
+        "shell": "Kabuk",
+        "monitor": "İzleyici",
+        "other": "Görev"
+      }
     }
   },
   "panes": {

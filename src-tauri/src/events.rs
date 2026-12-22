@@ -74,6 +74,23 @@ pub enum AgentEvent {
     /// Claude is done with everything it was sent. A message sent into a running
     /// turn may join it or get a turn of its own; only this says which it was.
     Idle,
+    /// Something a subagent did, in a conversation of its own.
+    Subagent {
+        /// The tool call that started it (Claude), or its own thread (Codex).
+        parent: String,
+        model: Option<String>,
+        event: Box<AgentEvent>,
+    },
+    /// Work that goes on beside the conversation started: a subagent, a shell or a monitor.
+    TaskStarted {
+        id: String,
+        /// The tool call that started it, when the CLI says.
+        tool: Option<String>,
+        kind: BackgroundKind,
+        title: String,
+    },
+    /// That work ended.
+    TaskEnded { id: String, state: BackgroundEnd },
     /// The CLI process ended (crash, expired login, normal exit). No more
     /// events follow for this session.
     Exited { code: Option<i32> },
@@ -130,6 +147,26 @@ pub struct UsageInfo {
     pub five_hour_resets_at: Option<DateTime<Utc>>,
     pub seven_day_pct: Option<f64>,
     pub seven_day_resets_at: Option<DateTime<Utc>>,
+}
+
+/// What a background task is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum BackgroundKind {
+    Agent,
+    Shell,
+    Monitor,
+    /// A kind this version does not know.
+    Other,
+}
+
+/// How a background task ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum BackgroundEnd {
+    Done,
+    Failed,
+    Stopped,
 }
 
 /// The tool name of a `PermissionRequest` that asks the user something. Its input is Claude's:

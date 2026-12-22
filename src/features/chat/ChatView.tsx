@@ -24,6 +24,8 @@ import {
   useAppQuiet
 } from '../../stores/app'
 import { dueItems } from '../queue/due'
+import { activity, agentTranscript } from './activity'
+import { AgentBar, BackgroundStrip, ChatAgents, ProgressPanel, useAgentView } from './ActivityViews'
 import { FollowUpList, useComposerQueue } from '../queue/FollowUps'
 import { QueuedCard } from '../queue/QueuedCard'
 import { HandOverCard } from '../teams/HandOverCard'
@@ -166,6 +168,11 @@ export function ChatView({ content, compact }: Props) {
   const followUps = useComposerQueue(session)
   const sessionEvents = session ? events[session.id] : undefined
   const items = useMemo(() => buildTranscript(sessionEvents ?? []), [sessionEvents])
+  // What goes on beside the chat, and the subagent whose transcript is shown instead of it.
+  const beside = useMemo(() => activity(sessionEvents ?? []), [sessionEvents])
+  const shownAgent = useAgentView((s) => (session ? s.open[session.id] : undefined))
+  const agent = beside.agents.find((a) => a.id === shownAgent)
+  const agentItems = useMemo(() => agent && agentTranscript(agent), [agent])
   const context = useMemo(() => contextUse(sessionEvents ?? []), [sessionEvents])
   // Each finished turn's cost, for the ponytail band's chart.
   const turnCosts = useMemo(
@@ -227,13 +234,17 @@ export function ChatView({ content, compact }: Props) {
     }
   }, [draftProject])
 
-  // The newest open permission card, which the shortcuts answer (a question has its own keys).
+  // The newest open permission card, which the shortcuts answer (a question has its own keys);
+  // none while a subagent's transcript hides it.
   const openRequest = useMemo(() => {
+    if (agent) {
+      return undefined
+    }
     const open = items.findLast(
       (i) => i.kind === 'permission' && i.state === 'open' && !questionsOf(i.tool, i.input)
     )
     return open?.kind === 'permission' ? open.id : undefined
-  }, [items])
+  }, [items, agent])
   const sessionId = content.kind === 'session' && content.view === 'chat' ? content.id : null
   // In a split, only the focused pane's chat takes the shortcuts.
   const focused = focusedContent(state)
@@ -320,6 +331,34 @@ export function ChatView({ content, compact }: Props) {
     return () => window.removeEventListener('keydown', onKey, true)
   }, [sessionId, openRequest, takesKeys, answer])
 
+  // Esc leads from a subagent's transcript back to the chat, unless a menu or dialog owns it.
+  const shownSession = agent && takesKeys ? sessionId : null
+  useEffect(() => {
+    if (!shownSession) {
+      return
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (
+        e.key === 'Escape' &&
+        !e.defaultPrevented &&
+        useApp.getState().screen === 'work' &&
+        !useSettings.getState().open &&
+        !document.querySelector('[role="menu"],[role="dialog"]')
+      ) {
+        useAgentView.getState().show(shownSession, null)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [shownSession])
+  const chatAgents = useMemo(
+    () => ({
+      agents: beside.agents,
+      onOpen: (id: string) => sessionId && useAgentView.getState().show(sessionId, id)
+    }),
+    [beside.agents, sessionId]
+  )
+
   if ((content.kind === 'session' && !session) || (content.kind === 'creating' && !creation)) {
     return <Empty text={t('chat.emptyPick')} />
   }
@@ -330,6 +369,10 @@ export function ChatView({ content, compact }: Props) {
   const made = session ?? creation?.request
   const account = accounts.find((a) => a.id === (made ?? draft).accountId)
   const running = session?.status === 'running'
+  // A finished checklist goes with its turn; a chat whose CLI is gone has nothing running.
+  const steps = running || beside.steps.some((x) => x.state !== 'done') ? beside.steps : []
+  const alive = running || session?.status === 'idle'
+  const tasks = alive ? beside.tasks : []
   const sentCount = items.filter((i) => i.kind === 'user').length
   const handingOff = !!session && state.continuing === session.id
   // Made on another device: read-only here, no CLI view.
@@ -423,55 +466,76 @@ export function ChatView({ content, compact }: Props) {
       ) : sessionEvents && items.length === 0 && !running ? (
         <ChatEmpty client={session?.client} />
       ) : (
-        <div className="flex min-h-0 flex-1">
-          <ChatTranscript
-            items={items}
-            jumpTo={jump?.sessionId === content.id ? jump.index : undefined}
-            onJumped={clearJump}
-            client={session?.client ?? 'claude'}
-            running={running}
-            onUndo={
-              session && !remote
-                ? async (diffs) => {
-                    await api.chatUndo(session.id, diffs)
-                    void refreshGit({ sessionId: session.id })
-                  }
-                : undefined
-            }
-            onRewind={
-              session && !remote && !handingOff
-                ? (key) => {
-                    const sent = items.filter((i) => i.kind === 'user')
-                    const index = sent.findIndex((i) => i.key === key)
-                    setRewinding({ sessionId: session.id, index, text: sent[index].text })
-                  }
-                : undefined
-            }
-            onFork={
-              session && !remote && !phone
-                ? (key) => {
-                    // The copy ends at this answer: just before the next message, if there is one.
-                    const at = items.findIndex((i) => i.key === key)
-                    const index = items.slice(0, at).filter((i) => i.kind === 'user').length
-                    void state.forkSession(session.id, sentMessages(sessionEvents)[index])
-                  }
-                : undefined
-            }
-            onReply={
-              session && !remote && !inCompare
-                ? ({ own, text }) =>
-                    setReply({
-                      sessionId: session.id,
-                      target: { agent: own ? null : t(`clients.${session.client}`), text }
-                    })
-                : undefined
-            }
-            find={find}
-            onAnswer={(id, d, a) => session && void answer(session.id, id, d, a)}
-            // The right panel the diff opens in is not drawn at phone width.
-            onOpenDiff={phone ? undefined : () => useApp.getState().showChanges()}
-          />
-        </div>
+        <ChatAgents value={chatAgents}>
+          {agent && session && !cli && agentItems ? (
+            <div className="flex min-h-0 flex-1 flex-col">
+              <AgentBar
+                agent={agent}
+                onBack={() => useAgentView.getState().show(session.id, null)}
+              />
+              <div className="flex min-h-0 flex-1">
+                <ChatTranscript
+                  key={agent.id}
+                  items={agentItems}
+                  client={session.client}
+                  running={agent.state === 'running'}
+                  find={find}
+                  onAnswer={() => {}}
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="flex min-h-0 flex-1">
+              <ChatTranscript
+                items={items}
+                jumpTo={jump?.sessionId === content.id ? jump.index : undefined}
+                onJumped={clearJump}
+                client={session?.client ?? 'claude'}
+                running={running}
+                onUndo={
+                  session && !remote
+                    ? async (diffs) => {
+                        await api.chatUndo(session.id, diffs)
+                        void refreshGit({ sessionId: session.id })
+                      }
+                    : undefined
+                }
+                onRewind={
+                  session && !remote && !handingOff
+                    ? (key) => {
+                        const sent = items.filter((i) => i.kind === 'user')
+                        const index = sent.findIndex((i) => i.key === key)
+                        setRewinding({ sessionId: session.id, index, text: sent[index].text })
+                      }
+                    : undefined
+                }
+                onFork={
+                  session && !remote && !phone
+                    ? (key) => {
+                        // The copy ends at this answer: just before the next message, if there is one.
+                        const at = items.findIndex((i) => i.key === key)
+                        const index = items.slice(0, at).filter((i) => i.kind === 'user').length
+                        void state.forkSession(session.id, sentMessages(sessionEvents)[index])
+                      }
+                    : undefined
+                }
+                onReply={
+                  session && !remote && !inCompare
+                    ? ({ own, text }) =>
+                        setReply({
+                          sessionId: session.id,
+                          target: { agent: own ? null : t(`clients.${session.client}`), text }
+                        })
+                    : undefined
+                }
+                find={find}
+                onAnswer={(id, d, a) => session && void answer(session.id, id, d, a)}
+                // The right panel the diff opens in is not drawn at phone width.
+                onOpenDiff={phone ? undefined : () => useApp.getState().showChanges()}
+              />
+            </div>
+          )}
+        </ChatAgents>
       )}
       {draftProject && <WorktreeNotice projectId={draftProject} />}
       {session && <SetupNotice sessionId={session.id} />}
@@ -517,6 +581,10 @@ export function ChatView({ content, compact }: Props) {
           turnCosts={turnCosts}
           onSend={(text) => void send({ sessionId: session.id }, text, [])}
         />
+      )}
+      {!cli && steps.length > 0 && <ProgressPanel steps={steps} />}
+      {session && !cli && tasks.length > 0 && (
+        <BackgroundStrip tasks={tasks} agents={beside.agents} onOpen={chatAgents.onOpen} />
       )}
       {session && !cli && !remote && !inCompare && <FollowUpList session={session} />}
       {!cli && !remote && !inCompare && (

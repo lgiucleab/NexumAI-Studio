@@ -859,6 +859,32 @@
       "failed": "無法讀取或儲存圖片。請換一張。",
       "videoFailed": "無法在此播放此影片。請嘗試 MP4 (H.264)。",
       "open": "標註 {{name}}"
+    },
+    "activity": {
+      "progress": "進度",
+      "of": "{{done}} / {{total}}",
+      "pending": "待處理",
+      "running": "執行中",
+      "done": "完成",
+      "failed": "失敗",
+      "stopped": "已停止",
+      "agent": "子代理",
+      "open": "檢視其記錄",
+      "back": "返回主代理",
+      "esc": "Esc",
+      "background": "背景執行",
+      "count": {
+        "agent": "代理：{{n}}",
+        "shell": "Shell：{{n}}",
+        "monitor": "監視器：{{n}}",
+        "other": "其他工作：{{n}}"
+      },
+      "kind": {
+        "agent": "子代理",
+        "shell": "Shell",
+        "monitor": "監視器",
+        "other": "工作"
+      }
     }
   },
   "panes": {

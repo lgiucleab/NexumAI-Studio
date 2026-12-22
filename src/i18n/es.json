@@ -859,6 +859,32 @@
       "failed": "No se pudo leer o guardar la imagen. Prueba con otra.",
       "videoFailed": "Este vídeo no se puede reproducir aquí. Prueba con un MP4 (H.264).",
       "open": "Anotar {{name}}"
+    },
+    "activity": {
+      "progress": "Progreso",
+      "of": "{{done}} de {{total}}",
+      "pending": "Pendiente",
+      "running": "En curso",
+      "done": "Hecho",
+      "failed": "Falló",
+      "stopped": "Detenido",
+      "agent": "Subagente",
+      "open": "Leer su transcripción",
+      "back": "Volver al agente principal",
+      "esc": "Esc",
+      "background": "En segundo plano",
+      "count": {
+        "agent": "Agentes: {{n}}",
+        "shell": "Terminales: {{n}}",
+        "monitor": "Monitores: {{n}}",
+        "other": "Otras tareas: {{n}}"
+      },
+      "kind": {
+        "agent": "Subagente",
+        "shell": "Terminal",
+        "monitor": "Monitor",
+        "other": "Tarea"
+      }
     }
   },
   "panes": {

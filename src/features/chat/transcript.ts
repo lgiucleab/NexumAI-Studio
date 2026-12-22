@@ -55,6 +55,8 @@ export type Item =
       tools: ToolEntry[]
       /** The files the turn's tools changed, one diff per edit, after the tool rows. */
       diffs: { key: string; path: string; unified: string }[]
+      /** The subagents it started, by id (`activity` has the rest). */
+      agents?: string[]
     }
   | {
       kind: 'permission'
@@ -150,6 +152,8 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
   let fiveHourPct: number | null = null
   let exited = false
   const last = () => items.at(-1)
+  // Subagents already in a fold: by the call that started them and by their task.
+  const agents = new Set<string>()
 
   // The turn being built: where its items start, its fold, its diffs and its event times.
   let turnStart = 0
@@ -184,6 +188,15 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
       items.push(worked)
     }
     return worked
+  }
+
+  /** Notes a subagent in the current turn's fold, unless one of its `ids` is in one already. */
+  const addAgent = (key: string, ids: string[]) => {
+    if (!ids.some((id) => agents.has(id))) {
+      const f = fold(key)
+      f.agents = [...(f.agents ?? []), ids[0]]
+    }
+    ids.forEach((id) => agents.add(id))
   }
 
   /** Puts the turn's changed-files card right after its last text (or at its end). */
@@ -283,6 +296,14 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
         }
         break
       }
+      case 'subagent':
+        addAgent(key, [e.parent])
+        break
+      case 'task_started':
+        if (e.kind === 'agent') {
+          addAgent(key, [e.tool ?? e.id, e.id])
+        }
+        break
       case 'diff':
         afterTool = true
         fold(key).diffs.push({ key, path: e.path, unified: e.unified })
@@ -377,6 +398,7 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
         }
         exited = false
         break
+      case 'task_ended':
       case 'unknown':
         break
     }

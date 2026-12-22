@@ -89,7 +89,8 @@ pub async fn handle(desk: &dyn Desk, msg: &Value) -> Vec<Value> {
         Some("sessions") => vec![json!({"type": "sessions", "sessions": desk.sessions()})],
         Some("history") => {
             let Some(id) = id() else { return vec![] };
-            let all = desk.history(id);
+            let mut all = desk.history(id);
+            all.retain(|e| !behind(e));
             let tail = &all[all.len().saturating_sub(HISTORY_MAX)..];
             // Newest first until the byte budget is spent, then back in order.
             let mut events = Vec::new();
@@ -136,6 +137,14 @@ pub async fn handle(desk: &dyn Desk, msg: &Value) -> Vec<Value> {
         }
         _ => vec![],
     }
+}
+
+/// Work beside the conversation, which the phone's page does not show.
+pub fn behind(event: &AgentEvent) -> bool {
+    matches!(
+        event,
+        AgentEvent::Subagent { .. } | AgentEvent::TaskStarted { .. } | AgentEvent::TaskEnded { .. }
+    )
 }
 
 /// `event` as the phone gets it.

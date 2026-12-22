@@ -859,6 +859,32 @@
       "failed": "Das Bild konnte nicht gelesen oder gespeichert werden. Versuche ein anderes.",
       "videoFailed": "Dieses Video kann hier nicht abgespielt werden. Versuche ein MP4 (H.264).",
       "open": "{{name}} kommentieren"
+    },
+    "activity": {
+      "progress": "Fortschritt",
+      "of": "{{done}} von {{total}}",
+      "pending": "Ausstehend",
+      "running": "Läuft",
+      "done": "Fertig",
+      "failed": "Fehlgeschlagen",
+      "stopped": "Gestoppt",
+      "agent": "Unteragent",
+      "open": "Verlauf lesen",
+      "back": "Zurück zum Hauptagenten",
+      "esc": "Esc",
+      "background": "Im Hintergrund",
+      "count": {
+        "agent": "Agenten: {{n}}",
+        "shell": "Shells: {{n}}",
+        "monitor": "Monitore: {{n}}",
+        "other": "Andere Aufgaben: {{n}}"
+      },
+      "kind": {
+        "agent": "Unteragent",
+        "shell": "Shell",
+        "monitor": "Monitor",
+        "other": "Aufgabe"
+      }
     }
   },
   "panes": {
