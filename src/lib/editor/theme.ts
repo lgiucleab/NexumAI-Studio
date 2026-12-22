@@ -18,6 +18,15 @@ const FROM_TOKENS: [string, string][] = [
   ['editorWidget.background', '--background-secondary'],
   ['editorWidget.border', '--border'],
   ['editor.inactiveSelectionBackground', '--default'],
+  ['menu.background', '--overlay'],
+  ['menu.foreground', '--foreground'],
+  ['menu.border', '--border'],
+  ['menu.separatorBackground', '--border'],
+  ['menu.selectionBackground', '--default'],
+  ['menu.selectionForeground', '--foreground'],
+  ['quickInput.background', '--overlay'],
+  ['quickInputList.focusBackground', '--default'],
+  ['quickInputList.focusForeground', '--foreground'],
   ['scrollbar.shadow', '--background']
 ]
 

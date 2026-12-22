@@ -3028,6 +3028,8 @@
     "saving": "Kaydediliyor…",
     "saved": "Kaydedildi",
     "notSaved": "Kaydedilmedi",
-    "reloaded": "Diskten yeniden yüklendi. Kaydedilmemiş düzenlemeleriniz bırakıldı."
+    "reloaded": "Diskten yeniden yüklendi. Kaydedilmemiş düzenlemeleriniz bırakıldı.",
+    "back": "Geri",
+    "forward": "İleri"
   }
 }

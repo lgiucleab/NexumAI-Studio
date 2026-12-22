@@ -42,6 +42,7 @@ import type {
   AccountUsage,
   AgentEdit,
   FileDraft,
+  SearchHow,
   AgentEvent,
   BrowserEngine,
   ApiError,
@@ -157,6 +158,7 @@ export type {
   AccountUsage,
   AgentEdit,
   FileDraft,
+  SearchHow,
   AgentEvent,
   ApiError,
   AttachmentRef,
@@ -953,14 +955,12 @@ export const browserHide = () => call<void>('browser_hide', none)
 export const browserGo = (action: 'back' | 'forward' | 'reload') =>
   call<void>('browser_go', none, { action })
 
-/** Lines containing `query` (any case) in the project's files; null if not a repository. */
-export const searchProject = (
-  target: { sessionId: string } | { projectId: string },
-  query: string
-) =>
+/** Lines containing `query` in the project's files (any case unless `how` says); null if not a repository. */
+export const searchProject = (target: GitTarget, query: string, how?: Partial<SearchHow>) =>
   call<SearchMatch[] | null>('search_project', z.array(s.searchMatchSchema).nullable(), {
     ...target,
-    query
+    query,
+    how: how ?? null
   })
 
 /** Opens a file of the target's folder (`path` relative to it) in the default app. */

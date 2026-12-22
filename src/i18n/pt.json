@@ -3028,6 +3028,8 @@
     "saving": "Salvando…",
     "saved": "Salvo",
     "notSaved": "Não salvo",
-    "reloaded": "Recarregado do disco. Suas alterações não salvas foram descartadas."
+    "reloaded": "Recarregado do disco. Suas alterações não salvas foram descartadas.",
+    "back": "Voltar",
+    "forward": "Avançar"
   }
 }

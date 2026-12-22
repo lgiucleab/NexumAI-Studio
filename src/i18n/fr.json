@@ -3028,6 +3028,8 @@
     "saving": "Enregistrement…",
     "saved": "Enregistré",
     "notSaved": "Non enregistré",
-    "reloaded": "Rechargé depuis le disque. Vos modifications non enregistrées ont été abandonnées."
+    "reloaded": "Rechargé depuis le disque. Vos modifications non enregistrées ont été abandonnées.",
+    "back": "Retour",
+    "forward": "Suivant"
   }
 }

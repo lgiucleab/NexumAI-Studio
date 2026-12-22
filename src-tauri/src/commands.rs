@@ -2016,7 +2016,9 @@ pub async fn search_project(
     project_id: Option<Uuid>,
     repo: Option<String>,
     query: String,
+    how: Option<git::SearchHow>,
 ) -> Result<Option<Vec<git::Match>>, ApiError> {
+    let mut how = how.unwrap_or_default();
     let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
     if query.trim().is_empty() {
         return Ok(Some(Vec::new()));
@@ -2027,7 +2029,7 @@ pub async fn search_project(
     }
     // git never opens a CLI's folder; the filter below is a second guard (rule 2).
     let exclude = files::private_within(&dir, &home, &extra);
-    let found = match git::grep(&dir, &query, &exclude).await? {
+    let found = match git::grep(&dir, &query, &how, &exclude).await? {
         Some(found) => found,
         None => {
             let names = repos_in(state.ready()?, session_id, &dir)?;
@@ -2035,10 +2037,20 @@ pub async fn search_project(
                 return Ok(None);
             }
             let mut all = Vec::new();
+            // A folder's path starts with its repository's name here.
+            let folder = how.folder.take();
             for name in names {
+                how.folder = match folder
+                    .as_deref()
+                    .map(|f| f.split_once('/').unwrap_or((f, "")))
+                {
+                    Some((repo, _)) if repo != name => continue,
+                    Some((_, rest)) if !rest.is_empty() => Some(rest.to_string()),
+                    _ => None,
+                };
                 let repo = dir.join(&name);
                 let exclude = files::private_within(&repo, &home, &extra);
-                let found = git::grep(&repo, &query, &exclude)
+                let found = git::grep(&repo, &query, &how, &exclude)
                     .await?
                     .unwrap_or_default();
                 all.extend(found.into_iter().map(|m| git::Match {

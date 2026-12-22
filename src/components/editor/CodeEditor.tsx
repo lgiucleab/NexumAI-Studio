@@ -10,6 +10,9 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MONACO_THEME } from '../../lib/editor/monaco'
 import { readToken } from '../../lib/editor/theme'
+import type { GitTarget } from '../../lib/api'
+import { goHistory, useReveal } from '../../features/files/open'
+import { registerModel } from './navigation'
 import { modelUri, plain, setText, textOf } from './model'
 import { DelayedLoadingStatus } from '../ui/DelayedLoadingStatus'
 
@@ -35,9 +38,19 @@ const OPTIONS: monaco.editor.IStandaloneEditorConstructionOptions = {
   fontLigatures: true
 }
 
-/** Props: the open file (`id`), its path (which picks the language) and its text. */
+/** Back and Forward's keys: VS Code's on each system. */
+const MAC = /mac/i.test(navigator.userAgent)
+const BACK = MAC
+  ? monaco.KeyMod.WinCtrl | monaco.KeyCode.Minus
+  : monaco.KeyMod.Alt | monaco.KeyCode.LeftArrow
+const FORWARD = MAC
+  ? monaco.KeyMod.WinCtrl | monaco.KeyMod.Shift | monaco.KeyCode.Minus
+  : monaco.KeyMod.Alt | monaco.KeyCode.RightArrow
+
+/** Props: the open file (`id`), its folder, its path (which picks the language) and its text. */
 type Props = {
   id: string
+  target: GitTarget
   path: string
   value: string
   /** The user changed the text. */
@@ -49,7 +62,8 @@ type Props = {
 }
 
 /** The file in Monaco. */
-export default function CodeEditor({ id, path, value, onChange, onSave, onAddToChat }: Props) {
+export default function CodeEditor(props: Props) {
+  const { id, target, path, value, onChange, onSave, onAddToChat } = props
   const { t } = useTranslation()
   const editor = useRef<monaco.editor.IStandaloneCodeEditor | null>(null)
   const latest = useRef({ value, onChange, onSave, onAddToChat })
@@ -70,6 +84,19 @@ export default function CodeEditor({ id, path, value, onChange, onSave, onAddToC
   }
   useEffect(sync, [value])
 
+  /** Goes to the place a jump or a search asked for in this file. */
+  const reveal = () => {
+    const { at } = useReveal.getState()
+    if (editor.current && at?.key === id) {
+      useReveal.setState({ at: null })
+      const place = { lineNumber: at.line, column: at.column }
+      editor.current.setPosition(place)
+      editor.current.revealPositionInCenter(place)
+      editor.current.focus()
+    }
+  }
+  useEffect(() => useReveal.subscribe(reveal))
+
   return (
     <Editor
       key={id}
@@ -84,7 +111,9 @@ export default function CodeEditor({ id, path, value, onChange, onSave, onAddToC
       keepCurrentModel
       onMount={(e) => {
         editor.current = e
+        registerModel(e.getModel()!, target, path)
         sync()
+        reveal()
         e.onDidChangeModelContent(() => {
           const model = e.getModel()
           if (model && !applying.current) {
@@ -96,6 +125,22 @@ export default function CodeEditor({ id, path, value, onChange, onSave, onAddToC
           label: t('common.save'),
           keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS],
           run: () => latest.current.onSave()
+        })
+        e.addAction({
+          id: 'nexum.back',
+          label: t('editor.back'),
+          keybindings: [BACK],
+          contextMenuGroupId: 'navigation',
+          contextMenuOrder: 8,
+          run: () => goHistory(-1)
+        })
+        e.addAction({
+          id: 'nexum.forward',
+          label: t('editor.forward'),
+          keybindings: [FORWARD],
+          contextMenuGroupId: 'navigation',
+          contextMenuOrder: 9,
+          run: () => goHistory(1)
         })
         if (!latest.current.onAddToChat) {
           return

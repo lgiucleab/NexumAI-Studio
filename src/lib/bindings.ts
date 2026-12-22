@@ -1446,6 +1446,22 @@ export type SearchHit = {
 	seq: number,
 };
 
+/**  How to search a project's files. The default is any case, as plain text, everywhere. */
+export type SearchHow = {
+	/**  Upper and lower case differ. */
+	case: boolean,
+	/**  Whole words only. */
+	word: boolean,
+	/**  `query` is an (extended) regular expression. */
+	regex: boolean,
+	/**  Only the first match of each file. */
+	first: boolean,
+	/**  Only this folder. */
+	folder: string | null,
+	/**  Only files of these globs (`**\/*.ts`); not used with `folder`. */
+	globs: string[],
+};
+
 /**  One line that matched a search, with its 1-based line number. */
 export type SearchMatch = {
 	path: string,

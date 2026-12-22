@@ -774,6 +774,15 @@ export const searchHitSchema = z.object({
     seq: z.number()
 });
 
+export const searchHowSchema = z.object({
+    case: z.boolean(),
+    word: z.boolean(),
+    regex: z.boolean(),
+    first: z.boolean(),
+    folder: z.string().nullable(),
+    globs: z.array(z.string())
+});
+
 export const searchMatchSchema = z.object({
     path: z.string(),
     line: z.number(),

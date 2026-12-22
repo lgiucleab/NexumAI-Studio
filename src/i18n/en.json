@@ -3028,6 +3028,8 @@
     "saving": "Saving…",
     "saved": "Saved",
     "notSaved": "Not saved",
-    "reloaded": "Reloaded from disk. Your unsaved edits were dropped."
+    "reloaded": "Reloaded from disk. Your unsaved edits were dropped.",
+    "back": "Back",
+    "forward": "Forward"
   }
 }

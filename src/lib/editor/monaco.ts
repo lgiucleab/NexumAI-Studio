@@ -57,7 +57,9 @@ for (const defaults of [ts.typescriptDefaults, ts.javascriptDefaults]) {
     hovers: false,
     inlayHints: false,
     documentHighlights: false,
-    codeActions: false
+    codeActions: false,
+    // It would rename in this file only, and break the others.
+    rename: false
   })
   // TSX and JSX share these defaults: keep JSX parsed, never emitted.
   defaults.setCompilerOptions({ ...defaults.getCompilerOptions(), jsx: ts.JsxEmit.Preserve })

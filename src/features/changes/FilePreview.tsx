@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 import { ToggleGroup, ToggleGroupItem } from '../../components/ui/toggle-group'
 import { Tip } from '../../components/ui/tooltip'
 import * as api from '../../lib/api'
+import { withMonaco } from '../../lib/editor/nls'
 import { useEditorPrefs } from '../../lib/editor-prefs'
 import { cn } from '../../lib/utils'
 import type { GitTarget } from '../../lib/api'
@@ -19,8 +20,9 @@ import { isMermaidFile, MermaidFile } from '../../components/diagrams'
 import { hunkPatch } from '../../components/diff/patch'
 import { addToChat } from '../chat/addToChat'
 import { SelectionQuote } from '../chat/SelectionQuote'
-import { editBuffer, saveBuffer, unsaved, type FileBuffer } from '../files/buffers'
+import { bufferKey, editBuffer, saveBuffer, unsaved, type FileBuffer } from '../files/buffers'
 import { ConflictBar } from '../files/ConflictBar'
+import { useReveal } from '../files/open'
 import { useFile } from '../files/useFile'
 import { Pictures, isPicture } from '../review/Pictures'
 import { Segmented } from '../settings/rows'
@@ -28,7 +30,7 @@ import { useEditor } from '../sidebar/OpenInEditor'
 import { DelayedLoadingStatus } from '../../components/ui/DelayedLoadingStatus'
 
 /** Monaco and its workers are big: they load with the first file shown. */
-const CodeEditor = lazy(() => import('../../components/editor/CodeEditor'))
+const CodeEditor = lazy(() => withMonaco(() => import('../../components/editor/CodeEditor')))
 /** Tiptap and KaTeX load with the first Markdown file shown. */
 const MarkdownView = lazy(() => import('../../components/editor/MarkdownView'))
 /** react-markdown's preview loads with the first Markdown preview tab. */
@@ -72,6 +74,11 @@ export function FilePreview({ target, path, markdownPreview = false, showChanges
   const editor = useEditor()
   const [mode, setMode] = useState<Mode>('rich')
   const [contents, setContents] = useState(false)
+  // A line to show is a line of the source.
+  const toLine = useReveal((s) => s.at?.key === bufferKey(target, path))
+  if (toLine && mode === 'rich') {
+    setMode('source')
+  }
   // A deleted file has only its changes; a picture is compared with the one before.
   const changes = !!code && (showChanges || code === 'D' || drawn(path))
   const { key, buffer } = useFile(target, path, !changes && !isPdf(path))
@@ -155,6 +162,7 @@ export function FilePreview({ target, path, markdownPreview = false, showChanges
             ) : (
               <CodeEditor
                 id={key}
+                target={target}
                 path={path}
                 value={buffer.text}
                 onChange={(text) => editBuffer(key, text)}

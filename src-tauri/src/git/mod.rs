@@ -246,33 +246,54 @@ pub struct Match {
     pub text: String,
 }
 
-/// Lines containing `query` (any case, as plain text) in tracked files and new
-/// files that aren't ignored, binary files skipped. None when `dir` is not a
-/// repository. `exclude` are pathspecs git must not search at all.
+/// How to search a project's files. The default is any case, as plain text, everywhere.
+#[derive(Debug, Clone, Default, serde::Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SearchHow {
+    /// Upper and lower case differ.
+    pub case: bool,
+    /// Whole words only.
+    pub word: bool,
+    /// `query` is an (extended) regular expression.
+    pub regex: bool,
+    /// Only the first match of each file.
+    pub first: bool,
+    /// Only this folder.
+    pub folder: Option<String>,
+    /// Only files of these globs (`**/*.ts`); not used with `folder`.
+    pub globs: Vec<String>,
+}
+
+/// Lines containing `query` in tracked files and new files that aren't
+/// ignored, binary files skipped. None when `dir` is not a repository.
+/// `exclude` are pathspecs git must not search at all.
 pub async fn grep(
     dir: &Path,
     query: &str,
+    how: &SearchHow,
     exclude: &[String],
 ) -> Result<Option<Vec<Match>>, GitError> {
     // shortcut: git still prints every match before the cut (20 per file);
     // stream and stop at MAX_MATCHES if huge repos make searches slow.
-    let args = vec![
-        "grep",
-        "-n",
-        "-I",
-        "-i",
-        "-F",
-        "-z",
-        "--untracked",
-        "--max-count=20",
-        "-e",
-        query,
-        "--",
-    ];
-    let args: Vec<&str> = args
-        .into_iter()
-        .chain(exclude.iter().map(String::as_str))
-        .collect();
+    let mut args = vec!["grep", "-n", "-I", "-z", "--untracked"];
+    args.push(if how.regex { "-E" } else { "-F" });
+    args.push(if how.first {
+        "--max-count=1"
+    } else {
+        "--max-count=20"
+    });
+    if !how.case {
+        args.push("-i");
+    }
+    if how.word {
+        args.push("-w");
+    }
+    args.extend(["-e", query, "--"]);
+    let only: Vec<String> = match &how.folder {
+        Some(folder) => vec![format!(":(literal){folder}")],
+        None => how.globs.iter().map(|g| format!(":(glob){g}")).collect(),
+    };
+    args.extend(only.iter().chain(exclude).map(String::as_str));
     let out = match run(dir, &args, READ_TIMEOUT).await {
         Ok(out) => out,
         Err(GitError::NotRepo) => return Ok(None),
@@ -539,10 +560,15 @@ mod tests {
         std::fs::write(d.path().join("new.ts"), "x\nconst ok = verify(a);\n").unwrap();
         std::fs::create_dir_all(d.path().join("secret")).unwrap();
         std::fs::write(d.path().join("secret/k.txt"), "verify\n").unwrap();
-        let got = grep(d.path(), "VERIFY", &[":(exclude)secret".into()])
-            .await
-            .unwrap()
-            .unwrap();
+        let got = grep(
+            d.path(),
+            "VERIFY",
+            &SearchHow::default(),
+            &[":(exclude)secret".into()],
+        )
+        .await
+        .unwrap()
+        .unwrap();
         assert_eq!(
             got,
             [Match {
@@ -552,14 +578,67 @@ mod tests {
             }]
         );
         assert!(
-            grep(d.path(), "nothing-like-this", &[])
+            grep(d.path(), "nothing-like-this", &SearchHow::default(), &[])
                 .await
                 .unwrap()
                 .unwrap()
                 .is_empty()
         );
         let plain = tempfile::tempdir().unwrap();
-        assert_eq!(grep(plain.path(), "x", &[]).await.unwrap(), None);
+        assert_eq!(
+            grep(plain.path(), "x", &SearchHow::default(), &[])
+                .await
+                .unwrap(),
+            None
+        );
+    }
+
+    #[tokio::test]
+    async fn grep_can_ask_for_words_case_expressions_folders_and_kinds() {
+        let d = repo_with_commit();
+        for (path, text) in [
+            ("a.ts", "login\nlogin again\n"),
+            ("lib/b.ts", "loginUser\nLogin\n"),
+            ("lib/c.py", "login\n"),
+        ] {
+            let path = d.path().join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        }
+        let found = async |query: &str, how: SearchHow| {
+            grep(d.path(), query, &how, &[]).await.map(|m| {
+                m.unwrap()
+                    .into_iter()
+                    .map(|m| (m.path, m.line))
+                    .collect::<Vec<_>>()
+            })
+        };
+        let at = |p: &str, l: u32| (p.to_string(), l);
+        let word = SearchHow {
+            case: true,
+            word: true,
+            first: true,
+            globs: vec!["**/*.ts".into()],
+            ..Default::default()
+        };
+        assert_eq!(found("login", word).await.unwrap(), [at("a.ts", 1)]);
+        let regex = SearchHow {
+            regex: true,
+            folder: Some("lib".into()),
+            ..Default::default()
+        };
+        assert_eq!(
+            found("^login(User)?$", regex.clone()).await.unwrap(),
+            [at("lib/b.ts", 1), at("lib/b.ts", 2), at("lib/c.py", 1)]
+        );
+        // A broken expression is an error, not "nothing found".
+        assert!(found("(", regex).await.is_err());
+        // A folder outside the repository is refused by git.
+        let out = SearchHow {
+            folder: Some("../".into()),
+            ..Default::default()
+        };
+        assert!(found("login", out).await.is_err());
     }
 
     #[tokio::test]

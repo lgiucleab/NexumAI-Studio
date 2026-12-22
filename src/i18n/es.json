@@ -3028,6 +3028,8 @@
     "saving": "Guardando…",
     "saved": "Guardado",
     "notSaved": "Sin guardar",
-    "reloaded": "Recargado del disco. Se descartaron tus cambios sin guardar."
+    "reloaded": "Recargado del disco. Se descartaron tus cambios sin guardar.",
+    "back": "Atrás",
+    "forward": "Adelante"
   }
 }

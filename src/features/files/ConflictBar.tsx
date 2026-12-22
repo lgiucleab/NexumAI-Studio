@@ -7,9 +7,10 @@ import { TriangleAlertIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog'
+import { withMonaco } from '../../lib/editor/nls'
 import { keepEdits, readDisk, reloadBuffer, saveBuffer, type FileBuffer } from './buffers'
 
-const CompareEditor = lazy(() => import('../../components/editor/CompareEditor'))
+const CompareEditor = lazy(() => withMonaco(() => import('../../components/editor/CompareEditor')))
 
 /** The bar, for the open file `id`. */
 export function ConflictBar({ id, buffer }: { id: string; buffer: FileBuffer }) {

@@ -3028,6 +3028,8 @@
     "saving": "Wird gespeichert…",
     "saved": "Gespeichert",
     "notSaved": "Nicht gespeichert",
-    "reloaded": "Vom Datenträger neu geladen. Deine ungespeicherten Änderungen wurden verworfen."
+    "reloaded": "Vom Datenträger neu geladen. Deine ungespeicherten Änderungen wurden verworfen.",
+    "back": "Zurück",
+    "forward": "Vorwärts"
   }
 }
