@@ -842,6 +842,23 @@
     "quote": {
       "add": "Adicionar ao chat",
       "noChat": "Abra um chat primeiro e depois adicione o texto."
+    },
+    "annotate": {
+      "title": "Anotar",
+      "hint": "Clique para pôr um número ou arraste uma caixa e escreva a nota.",
+      "videoHint": "Pause o vídeo no quadro que quer anotar.",
+      "pin": "Número",
+      "box": "Caixa",
+      "mark": "Marca {{n}}",
+      "note": "O que deve mudar aqui?",
+      "noteFor": "Nota {{n}}",
+      "remove": "Remover a marca {{n}}",
+      "add": "Adicionar à mensagem",
+      "take": "Anotar este quadro",
+      "otherFrame": "Outro quadro",
+      "failed": "Não foi possível ler ou salvar a imagem. Tente outra.",
+      "videoFailed": "Este vídeo não pode ser reproduzido aqui. Tente um MP4 (H.264).",
+      "open": "Anotar {{name}}"
     }
   },
   "panes": {

@@ -842,6 +842,23 @@
     "quote": {
       "add": "Añadir al chat",
       "noChat": "Abre primero un chat y luego añade el texto."
+    },
+    "annotate": {
+      "title": "Anotar",
+      "hint": "Haz clic para poner un número o arrastra un recuadro y escribe su nota.",
+      "videoHint": "Pausa el vídeo en el fotograma que quieras anotar.",
+      "pin": "Número",
+      "box": "Recuadro",
+      "mark": "Marca {{n}}",
+      "note": "¿Qué debería cambiar aquí?",
+      "noteFor": "Nota {{n}}",
+      "remove": "Quitar la marca {{n}}",
+      "add": "Añadir al mensaje",
+      "take": "Anotar este fotograma",
+      "otherFrame": "Otro fotograma",
+      "failed": "No se pudo leer o guardar la imagen. Prueba con otra.",
+      "videoFailed": "Este vídeo no se puede reproducir aquí. Prueba con un MP4 (H.264).",
+      "open": "Anotar {{name}}"
     }
   },
   "panes": {

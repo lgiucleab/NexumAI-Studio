@@ -1414,13 +1414,25 @@ pub async fn terminal_drop_stage(request: tauri::ipc::Request<'_>) -> Result<Pat
 }
 
 /// An attachment's bytes, for showing it in the chat. Only files in Nexum's
-/// attachments folder can be read.
+/// attachments folder, and images the user picked, can be read.
 #[tauri::command]
 pub async fn attachments_read(
     state: State<'_, AppState>,
+    picked: State<'_, crate::attachments::Picked>,
     path: PathBuf,
 ) -> Result<tauri::ipc::Response, ApiError> {
-    let bytes = crate::attachments::read(&state.ready()?.data_dir, &path)?;
+    let data_dir = &state.ready()?.data_dir;
+    let bytes = match crate::attachments::read(data_dir, &path) {
+        // The user picked this one from disk: its thumbnail, before it is sent.
+        Err(crate::attachments::AttachmentError::Outside)
+            if picked
+                .check(&[crate::attachments::AttachmentSource::Path { path: path.clone() }])
+                .is_ok() =>
+        {
+            crate::attachments::read_picked(&path)?
+        }
+        read => read?,
+    };
     Ok(tauri::ipc::Response::new(bytes))
 }
 

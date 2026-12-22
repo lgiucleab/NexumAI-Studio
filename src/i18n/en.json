@@ -842,6 +842,23 @@
     "quote": {
       "add": "Add to chat",
       "noChat": "Open a chat first, then add the text to it."
+    },
+    "annotate": {
+      "title": "Annotate",
+      "hint": "Click to put a numbered pin, or drag a box, then write its note.",
+      "videoHint": "Pause the video on the frame you want to annotate.",
+      "pin": "Pin",
+      "box": "Box",
+      "mark": "Mark {{n}}",
+      "note": "What should change here?",
+      "noteFor": "Note {{n}}",
+      "remove": "Remove mark {{n}}",
+      "add": "Add to message",
+      "take": "Annotate this frame",
+      "otherFrame": "Another frame",
+      "failed": "The picture couldn't be read or saved. Try another one.",
+      "videoFailed": "This video can't be played here. Try an MP4 (H.264).",
+      "open": "Annotate {{name}}"
     }
   },
   "panes": {

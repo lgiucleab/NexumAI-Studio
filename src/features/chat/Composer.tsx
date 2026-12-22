@@ -43,6 +43,7 @@ import { useSetup } from '../../stores/setup'
 import { cn } from '../../lib/cn'
 import type { Account, AttachmentSource, ClientKind, FollowUp, QueueWindow } from '../../lib/api'
 import { fromFile, fromPath, MAX_ATTACHMENTS, PendingChips, type Pending } from './Attachments'
+import { AnnotateDialog } from './AnnotateDialog'
 import { effortStops, levelFromStored } from './effort'
 import { sendTime } from './format'
 import {
@@ -472,6 +473,45 @@ export function Composer(p: ComposerProps) {
   const stagedFrom = (file: File) =>
     fromFile(file, p.stageFile ?? (() => Promise.reject(new Error('no staging'))))
 
+  // The picture or video open for notes; `index`: the attachment the marked picture replaces.
+  const [annotating, setAnnotating] = useState<{
+    source: { name: string; url: string; video: boolean }
+    index?: number
+  } | null>(null)
+  /** Attaches files; a video can't be sent, so one opens for its frames to be annotated. */
+  function take(files: FileList) {
+    const all = Array.from(files)
+    const video = all.find((f) => f.type.startsWith('video/'))
+    if (video) {
+      setAnnotating({ source: { name: video.name, url: URL.createObjectURL(video), video: true } })
+    }
+    void attach(all.filter((f) => !f.type.startsWith('video/')).map(stagedFrom))
+  }
+  /** Closes the notes; a video's URL was made for them. */
+  function closeNotes() {
+    if (annotating?.source.video) {
+      URL.revokeObjectURL(annotating.source.url)
+    }
+    setAnnotating(null)
+  }
+  /** Puts the marked picture in the message (in place of the plain one) and its notes in the text. */
+  async function addNotes(picture: File, notes: string) {
+    const marked = await stagedFrom(picture)
+    if ('error' in marked) {
+      throw new Error(marked.error)
+    }
+    const index = annotating?.index
+    if (index === undefined) {
+      await attach([Promise.resolve(marked)])
+    } else {
+      setAttached(({ pending: now }) => ({
+        pending: now.map((a, i) => (i === index ? marked : a)),
+        attachError: null
+      }))
+    }
+    setText((now) => (now.trim() ? `${now.trimEnd()}\n\n${notes}\n` : `${notes}\n`))
+  }
+
   /** Removes one pending attachment. */
   function unattach(index: number) {
     const gone = pending[index]
@@ -581,7 +621,7 @@ export function Composer(p: ComposerProps) {
         // Files are attachments here, not a pane being moved.
         e.preventDefault()
         e.stopPropagation()
-        void attach(Array.from(e.dataTransfer.files, stagedFrom))
+        take(e.dataTransfer.files)
       }}
     >
       {menu && (
@@ -629,7 +669,16 @@ export function Composer(p: ComposerProps) {
           </div>
         )}
         {p.link?.current && <LinkChip link={p.link.current} onRemove={p.link.onRemove} />}
-        <PendingChips items={pending} onRemove={unattach} />
+        <PendingChips
+          items={pending}
+          onRemove={unattach}
+          onAnnotate={(index, url) =>
+            setAnnotating({ source: { name: pending[index].name, url, video: false }, index })
+          }
+        />
+        {annotating && (
+          <AnnotateDialog source={annotating.source} onAdd={addNotes} onClose={closeNotes} />
+        )}
         {attachError && <p className="pb-1.5 text-[13px] text-red">{attachError}</p>}
         <textarea
           ref={box}
@@ -644,7 +693,7 @@ export function Composer(p: ComposerProps) {
               return
             }
             e.preventDefault()
-            void attach(Array.from(files, stagedFrom))
+            take(files)
           }}
           value={text}
           rows={Math.max(2, Math.min(8, text.split('\n').length))}

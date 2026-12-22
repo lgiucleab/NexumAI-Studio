@@ -842,6 +842,23 @@
     "quote": {
       "add": "Sohbete ekle",
       "noChat": "Önce bir sohbet aç, sonra metni ekle."
+    },
+    "annotate": {
+      "title": "Not ekle",
+      "hint": "Numara koymak için tıkla ya da bir kutu çiz, sonra notunu yaz.",
+      "videoHint": "Videoyu not eklemek istediğin karede duraklat.",
+      "pin": "Numara",
+      "box": "Kutu",
+      "mark": "İşaret {{n}}",
+      "note": "Burada ne değişmeli?",
+      "noteFor": "Not {{n}}",
+      "remove": "{{n}} numaralı işareti kaldır",
+      "add": "Mesaja ekle",
+      "take": "Bu kareye not ekle",
+      "otherFrame": "Başka kare",
+      "failed": "Resim okunamadı veya kaydedilemedi. Başka birini dene.",
+      "videoFailed": "Bu video burada oynatılamıyor. MP4 (H.264) dene.",
+      "open": "{{name}} için not ekle"
     }
   },
   "panes": {
