@@ -47,10 +47,13 @@ impl Recognizer {
         if is_silent(samples, rate) {
             return Ok(String::new());
         }
+        // Without a pause after it, Whisper can leave out the last word.
+        let mut heard = samples.to_vec();
+        heard.resize(samples.len() + rate as usize / 2, 0.0);
         let text = self.with(root, model, |r| {
             let stream = r.create_stream();
             // sherpa-onnx resamples to the model's 16 kHz itself.
-            stream.accept_waveform(rate as i32, samples);
+            stream.accept_waveform(rate as i32, &heard);
             r.decode(&stream);
             stream.get_result().map(|r| r.text.trim().to_string())
         })?;
