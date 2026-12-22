@@ -141,8 +141,9 @@ test('a Markdown file opens formatted: math, coloured code, project images, link
   ).toBe(1)
   await expect(doc.locator('.markdown-image', { hasText: 'remote' })).toBeVisible()
   await expect(doc.locator('img[alt="remote"]')).toHaveCount(0)
-  // A web link opens outside the app.
-  await doc.getByRole('link', { name: 'the notes' }).click()
+  // A web link opens outside the app, with Ctrl (⌘) held: a plain click puts the caret in it.
+  // Sent as an event: Chromium on a Mac turns a Ctrl click into a right click.
+  await doc.getByRole('link', { name: 'the notes' }).dispatchEvent('click', { ctrlKey: true })
   await expect
     .poll(() =>
       page.evaluate(() => window.__ipc.filter((c) => c.cmd === 'open_link').map((c) => c.args))

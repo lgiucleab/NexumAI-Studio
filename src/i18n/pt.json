@@ -3091,5 +3091,52 @@
     },
     "dragHint": "Arraste para mover. Solte arquivos de fora para copiá-los aqui.",
     "discard": "Descartar alterações…"
+  },
+  "rich": {
+    "toolbar": "Formatação",
+    "bold": "Negrito",
+    "italic": "Itálico",
+    "code": "Código",
+    "link": "Link",
+    "address": "Endereço do link e depois Enter",
+    "bullets": "Lista com marcadores",
+    "numbers": "Lista numerada",
+    "todo": "Lista de tarefas",
+    "table": "Tabela",
+    "rowAdd": "Adicionar linha abaixo",
+    "columnAdd": "Adicionar coluna à direita",
+    "rowDelete": "Excluir linha",
+    "columnDelete": "Excluir coluna",
+    "tableDelete": "Excluir tabela",
+    "hint": "/ para inserir · [[ para vincular um arquivo",
+    "insert": "Inserir",
+    "linkFile": "Vincular um arquivo",
+    "heading1": "Título 1",
+    "heading2": "Título 2",
+    "heading3": "Título 3",
+    "codeBlock": "Bloco de código",
+    "quote": "Citação",
+    "callout": {
+      "note": "Destaque: Nota",
+      "tip": "Destaque: Dica",
+      "important": "Destaque: Importante",
+      "warning": "Destaque: Aviso",
+      "caution": "Destaque: Cuidado"
+    },
+    "mermaid": "Diagrama Mermaid",
+    "toggle": "Seção recolhível",
+    "divider": "Divisor",
+    "picture": "Imagem…",
+    "expand": "Expandir",
+    "collapse": "Recolher",
+    "front": "Configurações do arquivo",
+    "frontHint": "Altere em Código-fonte",
+    "refused": {
+      "html": "Edite este arquivo em Código-fonte: o HTML da linha {{line}} se perderia no editor rico.",
+      "references": "Edite este arquivo em Código-fonte: a nota de rodapé ou referência de link da linha {{line}} se perderia no editor rico.",
+      "endings": "Edite este arquivo em Código-fonte: ele mistura dois tipos de fim de linha.",
+      "other": "Edite este arquivo em Código-fonte: o editor rico mudaria o que diz a linha {{line}}.",
+      "big": "Edite este arquivo em Código-fonte: ele é grande demais para o editor rico."
+    }
   }
 }

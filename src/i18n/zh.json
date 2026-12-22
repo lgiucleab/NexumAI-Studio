@@ -3080,5 +3080,52 @@
     },
     "dragHint": "拖动即可移动。从外部拖入文件即可复制进来。",
     "discard": "放弃更改…"
+  },
+  "rich": {
+    "toolbar": "格式",
+    "bold": "粗体",
+    "italic": "斜体",
+    "code": "代码",
+    "link": "链接",
+    "address": "输入链接地址后按 Enter",
+    "bullets": "无序列表",
+    "numbers": "有序列表",
+    "todo": "待办列表",
+    "table": "表格",
+    "rowAdd": "在下方添加行",
+    "columnAdd": "在右侧添加列",
+    "rowDelete": "删除行",
+    "columnDelete": "删除列",
+    "tableDelete": "删除表格",
+    "hint": "/ 插入 · [[ 链接文件",
+    "insert": "插入",
+    "linkFile": "链接文件",
+    "heading1": "标题 1",
+    "heading2": "标题 2",
+    "heading3": "标题 3",
+    "codeBlock": "代码块",
+    "quote": "引用",
+    "callout": {
+      "note": "标注：说明",
+      "tip": "标注：提示",
+      "important": "标注：重要",
+      "warning": "标注：警告",
+      "caution": "标注：注意"
+    },
+    "mermaid": "Mermaid 图",
+    "toggle": "折叠块",
+    "divider": "分隔线",
+    "picture": "图片…",
+    "expand": "展开",
+    "collapse": "收起",
+    "front": "文件设置",
+    "frontHint": "在源码视图中修改",
+    "refused": {
+      "html": "请在源码视图中编辑此文件：第 {{line}} 行的 HTML 会在富文本编辑器中丢失。",
+      "references": "请在源码视图中编辑此文件：第 {{line}} 行的脚注或链接引用会在富文本编辑器中丢失。",
+      "endings": "请在源码视图中编辑此文件：它混用了两种换行符。",
+      "other": "请在源码视图中编辑此文件：富文本编辑器会改变第 {{line}} 行的内容。",
+      "big": "请在源码视图中编辑此文件：它对富文本编辑器来说太大。"
+    }
   }
 }

@@ -3091,5 +3091,52 @@
     },
     "dragHint": "Faites glisser pour déplacer. Déposez des fichiers de l'extérieur pour les copier ici.",
     "discard": "Abandonner les modifications…"
+  },
+  "rich": {
+    "toolbar": "Mise en forme",
+    "bold": "Gras",
+    "italic": "Italique",
+    "code": "Code",
+    "link": "Lien",
+    "address": "Adresse du lien, puis Entrée",
+    "bullets": "Liste à puces",
+    "numbers": "Liste numérotée",
+    "todo": "Liste de tâches",
+    "table": "Tableau",
+    "rowAdd": "Ajouter une ligne dessous",
+    "columnAdd": "Ajouter une colonne à droite",
+    "rowDelete": "Supprimer la ligne",
+    "columnDelete": "Supprimer la colonne",
+    "tableDelete": "Supprimer le tableau",
+    "hint": "/ pour insérer · [[ pour lier un fichier",
+    "insert": "Insérer",
+    "linkFile": "Lier un fichier",
+    "heading1": "Titre 1",
+    "heading2": "Titre 2",
+    "heading3": "Titre 3",
+    "codeBlock": "Bloc de code",
+    "quote": "Citation",
+    "callout": {
+      "note": "Encadré : Note",
+      "tip": "Encadré : Astuce",
+      "important": "Encadré : Important",
+      "warning": "Encadré : Avertissement",
+      "caution": "Encadré : Attention"
+    },
+    "mermaid": "Diagramme Mermaid",
+    "toggle": "Section repliable",
+    "divider": "Séparateur",
+    "picture": "Image…",
+    "expand": "Développer",
+    "collapse": "Réduire",
+    "front": "Paramètres du fichier",
+    "frontHint": "À modifier dans Source",
+    "refused": {
+      "html": "Modifiez ce fichier dans Source : le HTML de la ligne {{line}} serait perdu dans l'éditeur riche.",
+      "references": "Modifiez ce fichier dans Source : la note ou la référence de lien de la ligne {{line}} serait perdue dans l'éditeur riche.",
+      "endings": "Modifiez ce fichier dans Source : il mélange deux types de fins de ligne.",
+      "other": "Modifiez ce fichier dans Source : l'éditeur riche changerait le sens de la ligne {{line}}.",
+      "big": "Modifiez ce fichier dans Source : il est trop volumineux pour l'éditeur riche."
+    }
   }
 }

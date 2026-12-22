@@ -1,6 +1,6 @@
 /*
  * The Markdown view's typography (spec step 2.10): Orca's rich-markdown-editor.css, the content
- * rules only (toolbars, review notes, table and code-block controls come with editing, §5.5).
+ * rules only.
  * Orca's tokens are mapped to Nexum's below.
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
@@ -379,4 +379,43 @@
 .rich-markdown-editor img {
   max-width: 100%;
   border-radius: 8px;
+}
+
+/* GitHub's callouts: the quote with its kind's colour and word. */
+.rich-markdown-editor blockquote[data-callout] {
+  --callout: var(--accent);
+  border-left-color: var(--callout);
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--callout) 7%, transparent);
+}
+.rich-markdown-editor blockquote[data-callout]::before {
+  content: attr(data-callout);
+  color: var(--callout);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.rich-markdown-editor blockquote[data-callout] > p {
+  margin: 0.25em 0;
+}
+.rich-markdown-editor blockquote[data-callout='TIP'] {
+  --callout: var(--green);
+}
+.rich-markdown-editor blockquote[data-callout='WARNING'] {
+  --callout: var(--warning);
+}
+.rich-markdown-editor blockquote[data-callout='CAUTION'] {
+  --callout: var(--red);
+}
+
+/* The settings a file starts with: shown, changed in Source. */
+.markdown-front {
+  margin: 16px 32px 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--foreground) 4%, transparent);
+  color: var(--muted);
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  white-space: pre-wrap;
 }

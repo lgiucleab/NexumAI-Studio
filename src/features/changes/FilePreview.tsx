@@ -19,6 +19,7 @@ import { DiffView } from '../../components/diff'
 import { isMermaidFile, MermaidFile } from '../../components/diagrams'
 import { hunkPatch } from '../../components/diff/patch'
 import { addToChat } from '../chat/addToChat'
+import type { Refusal } from '../../components/editor/markdown/keep'
 import { SelectionQuote } from '../chat/SelectionQuote'
 import { bufferKey, editBuffer, saveBuffer, unsaved, type FileBuffer } from '../files/buffers'
 import { ConflictBar } from '../files/ConflictBar'
@@ -79,6 +80,8 @@ export function FilePreview({ target, path, markdownPreview = false, showChanges
   if (toLine && mode === 'rich') {
     setMode('source')
   }
+  // Why the Rich Editor sent this file to Source.
+  const [refused, setRefused] = useState<Refusal | null>(null)
   // A deleted file has only its changes; a picture is compared with the one before.
   const changes = !!code && (showChanges || code === 'D' || drawn(path))
   const { key, buffer } = useFile(target, path, !changes && !isPdf(path))
@@ -121,7 +124,14 @@ export function FilePreview({ target, path, markdownPreview = false, showChanges
             >
               <EyeIcon className="size-3.5" />
             </IconButton>
-            <ModeToggle mode={mode} onChange={setMode} />
+            <ModeToggle
+              mode={mode}
+              // Asked for again: the text may be fine by now.
+              onChange={(m) => {
+                setRefused(null)
+                setMode(m)
+              }}
+            />
           </>
         )}
         {editor.current && (
@@ -135,6 +145,14 @@ export function FilePreview({ target, path, markdownPreview = false, showChanges
         )}
       </div>
       {!changes && buffer?.conflict && <ConflictBar id={key} buffer={buffer} />}
+      {markdown && !markdownPreview && refused && mode === 'source' && (
+        <p
+          role="status"
+          className="border-b border-border px-3 py-1.5 text-[12.5px] text-muted-foreground"
+        >
+          {t(`rich.refused.${refused.why}`, { line: refused.line })}
+        </p>
+      )}
       {isPdf(path) ? (
         <PdfFile target={target} path={path} />
       ) : changes ? (
@@ -157,7 +175,17 @@ export function FilePreview({ target, path, markdownPreview = false, showChanges
               <MermaidFile content={buffer.text} />
             ) : markdown && mode === 'rich' ? (
               <SelectionQuote onAdd={(text) => addToChat({ path }, text)}>
-                <MarkdownView target={target} path={path} value={buffer.text} />
+                <MarkdownView
+                  target={target}
+                  path={path}
+                  value={buffer.text}
+                  onChange={(text) => editBuffer(key, text)}
+                  onSave={() => void saveBuffer(key)}
+                  onRefuse={(why) => {
+                    setRefused(why)
+                    setMode('source')
+                  }}
+                />
               </SelectionQuote>
             ) : (
               <CodeEditor

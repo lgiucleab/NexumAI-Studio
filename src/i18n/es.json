@@ -3091,5 +3091,52 @@
     },
     "dragHint": "Arrastra para mover. Suelta archivos de fuera para copiarlos aquí.",
     "discard": "Descartar cambios…"
+  },
+  "rich": {
+    "toolbar": "Formato",
+    "bold": "Negrita",
+    "italic": "Cursiva",
+    "code": "Código",
+    "link": "Enlace",
+    "address": "Dirección del enlace y luego Intro",
+    "bullets": "Lista con viñetas",
+    "numbers": "Lista numerada",
+    "todo": "Lista de tareas",
+    "table": "Tabla",
+    "rowAdd": "Añadir fila debajo",
+    "columnAdd": "Añadir columna a la derecha",
+    "rowDelete": "Eliminar fila",
+    "columnDelete": "Eliminar columna",
+    "tableDelete": "Eliminar tabla",
+    "hint": "/ para insertar · [[ para enlazar un archivo",
+    "insert": "Insertar",
+    "linkFile": "Enlazar un archivo",
+    "heading1": "Título 1",
+    "heading2": "Título 2",
+    "heading3": "Título 3",
+    "codeBlock": "Bloque de código",
+    "quote": "Cita",
+    "callout": {
+      "note": "Aviso: Nota",
+      "tip": "Aviso: Consejo",
+      "important": "Aviso: Importante",
+      "warning": "Aviso: Advertencia",
+      "caution": "Aviso: Precaución"
+    },
+    "mermaid": "Diagrama Mermaid",
+    "toggle": "Desplegable",
+    "divider": "Separador",
+    "picture": "Imagen…",
+    "expand": "Desplegar",
+    "collapse": "Contraer",
+    "front": "Ajustes del archivo",
+    "frontHint": "Se cambian en Código",
+    "refused": {
+      "html": "Edita este archivo en Código: el HTML de la línea {{line}} se perdería en el editor enriquecido.",
+      "references": "Edita este archivo en Código: la nota al pie o referencia de enlace de la línea {{line}} se perdería en el editor enriquecido.",
+      "endings": "Edita este archivo en Código: mezcla dos tipos de fin de línea.",
+      "other": "Edita este archivo en Código: el editor enriquecido cambiaría lo que dice la línea {{line}}.",
+      "big": "Edita este archivo en Código: es demasiado grande para el editor enriquecido."
+    }
   }
 }

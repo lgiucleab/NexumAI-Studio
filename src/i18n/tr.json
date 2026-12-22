@@ -3091,5 +3091,52 @@
     },
     "dragHint": "Taşımak için sürükleyin. Kopyalamak için dışarıdan dosya bırakın.",
     "discard": "Değişiklikleri at…"
+  },
+  "rich": {
+    "toolbar": "Biçimlendirme",
+    "bold": "Kalın",
+    "italic": "İtalik",
+    "code": "Kod",
+    "link": "Bağlantı",
+    "address": "Bağlantı adresi, ardından Enter",
+    "bullets": "Madde işaretli liste",
+    "numbers": "Numaralı liste",
+    "todo": "Yapılacaklar listesi",
+    "table": "Tablo",
+    "rowAdd": "Alta satır ekle",
+    "columnAdd": "Sağa sütun ekle",
+    "rowDelete": "Satırı sil",
+    "columnDelete": "Sütunu sil",
+    "tableDelete": "Tabloyu sil",
+    "hint": "Eklemek için / · dosya bağlamak için [[",
+    "insert": "Ekle",
+    "linkFile": "Dosya bağla",
+    "heading1": "Başlık 1",
+    "heading2": "Başlık 2",
+    "heading3": "Başlık 3",
+    "codeBlock": "Kod bloğu",
+    "quote": "Alıntı",
+    "callout": {
+      "note": "Bilgi kutusu: Not",
+      "tip": "Bilgi kutusu: İpucu",
+      "important": "Bilgi kutusu: Önemli",
+      "warning": "Bilgi kutusu: Uyarı",
+      "caution": "Bilgi kutusu: Dikkat"
+    },
+    "mermaid": "Mermaid diyagramı",
+    "toggle": "Açılır bölüm",
+    "divider": "Ayırıcı",
+    "picture": "Resim…",
+    "expand": "Genişlet",
+    "collapse": "Daralt",
+    "front": "Dosya ayarları",
+    "frontHint": "Kaynak görünümünde değiştirin",
+    "refused": {
+      "html": "Bu dosyayı Kaynak görünümünde düzenleyin: {{line}}. satırdaki HTML zengin düzenleyicide kaybolur.",
+      "references": "Bu dosyayı Kaynak görünümünde düzenleyin: {{line}}. satırdaki dipnot veya bağlantı başvurusu zengin düzenleyicide kaybolur.",
+      "endings": "Bu dosyayı Kaynak görünümünde düzenleyin: iki farklı satır sonu türü içeriyor.",
+      "other": "Bu dosyayı Kaynak görünümünde düzenleyin: zengin düzenleyici {{line}}. satırın içeriğini değiştirir.",
+      "big": "Bu dosyayı Kaynak görünümünde düzenleyin: zengin düzenleyici için çok büyük."
+    }
   }
 }

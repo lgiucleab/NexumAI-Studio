@@ -3091,5 +3091,52 @@
     },
     "dragHint": "Drag to move. Drop files from outside to copy them in.",
     "discard": "Discard Changes…"
+  },
+  "rich": {
+    "toolbar": "Formatting",
+    "bold": "Bold",
+    "italic": "Italic",
+    "code": "Code",
+    "link": "Link",
+    "address": "Link address, then Enter",
+    "bullets": "Bulleted list",
+    "numbers": "Numbered list",
+    "todo": "To-do list",
+    "table": "Table",
+    "rowAdd": "Add a row below",
+    "columnAdd": "Add a column to the right",
+    "rowDelete": "Delete row",
+    "columnDelete": "Delete column",
+    "tableDelete": "Delete table",
+    "hint": "/ to insert · [[ to link a file",
+    "insert": "Insert",
+    "linkFile": "Link a file",
+    "heading1": "Heading 1",
+    "heading2": "Heading 2",
+    "heading3": "Heading 3",
+    "codeBlock": "Code block",
+    "quote": "Quote",
+    "callout": {
+      "note": "Callout: Note",
+      "tip": "Callout: Tip",
+      "important": "Callout: Important",
+      "warning": "Callout: Warning",
+      "caution": "Callout: Caution"
+    },
+    "mermaid": "Mermaid diagram",
+    "toggle": "Toggle",
+    "divider": "Divider",
+    "picture": "Picture…",
+    "expand": "Expand",
+    "collapse": "Collapse",
+    "front": "File settings",
+    "frontHint": "Change these in Source",
+    "refused": {
+      "html": "Edit this file in Source: the HTML at line {{line}} would be lost in the Rich Editor.",
+      "references": "Edit this file in Source: the footnote or link reference at line {{line}} would be lost in the Rich Editor.",
+      "endings": "Edit this file in Source: it mixes two kinds of line endings.",
+      "other": "Edit this file in Source: the Rich Editor would change what line {{line}} says.",
+      "big": "Edit this file in Source: it is too big for the Rich Editor."
+    }
   }
 }

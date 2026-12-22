@@ -3091,5 +3091,52 @@
     },
     "dragHint": "Zum Verschieben ziehen. Dateien von außen ablegen, um sie hierher zu kopieren.",
     "discard": "Änderungen verwerfen…"
+  },
+  "rich": {
+    "toolbar": "Formatierung",
+    "bold": "Fett",
+    "italic": "Kursiv",
+    "code": "Code",
+    "link": "Link",
+    "address": "Linkadresse, dann Enter",
+    "bullets": "Aufzählung",
+    "numbers": "Nummerierte Liste",
+    "todo": "Aufgabenliste",
+    "table": "Tabelle",
+    "rowAdd": "Zeile darunter einfügen",
+    "columnAdd": "Spalte rechts einfügen",
+    "rowDelete": "Zeile löschen",
+    "columnDelete": "Spalte löschen",
+    "tableDelete": "Tabelle löschen",
+    "hint": "/ zum Einfügen · [[ für einen Dateilink",
+    "insert": "Einfügen",
+    "linkFile": "Datei verlinken",
+    "heading1": "Überschrift 1",
+    "heading2": "Überschrift 2",
+    "heading3": "Überschrift 3",
+    "codeBlock": "Codeblock",
+    "quote": "Zitat",
+    "callout": {
+      "note": "Hinweisbox: Notiz",
+      "tip": "Hinweisbox: Tipp",
+      "important": "Hinweisbox: Wichtig",
+      "warning": "Hinweisbox: Warnung",
+      "caution": "Hinweisbox: Vorsicht"
+    },
+    "mermaid": "Mermaid-Diagramm",
+    "toggle": "Aufklappbereich",
+    "divider": "Trennlinie",
+    "picture": "Bild…",
+    "expand": "Aufklappen",
+    "collapse": "Zuklappen",
+    "front": "Dateieinstellungen",
+    "frontHint": "Im Quelltext ändern",
+    "refused": {
+      "html": "Diese Datei im Quelltext bearbeiten: Das HTML in Zeile {{line}} ginge im Rich-Editor verloren.",
+      "references": "Diese Datei im Quelltext bearbeiten: Die Fußnote oder Linkreferenz in Zeile {{line}} ginge im Rich-Editor verloren.",
+      "endings": "Diese Datei im Quelltext bearbeiten: Sie mischt zwei Arten von Zeilenenden.",
+      "other": "Diese Datei im Quelltext bearbeiten: Der Rich-Editor würde den Inhalt von Zeile {{line}} ändern.",
+      "big": "Diese Datei im Quelltext bearbeiten: Sie ist zu groß für den Rich-Editor."
+    }
   }
 }
