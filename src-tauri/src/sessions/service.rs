@@ -2,7 +2,7 @@
 //! event, applies "always allow" rules, records usage, and restarts the CLI
 //! with `--resume` when a message is sent to a session that has no process.
 
-use super::{Session, SessionStatus, followups, messages, rules};
+use super::{Local, Session, SessionStatus, followups, messages, rewind, rules};
 use crate::adapters::{
     AdapterError, AgentAdapter, AgentSession, ClientKind, SpawnOptions, Spawned, Steer,
 };
@@ -61,6 +61,18 @@ pub enum ServiceError {
     /// The CLI has no copy of this chat's conversation to go on from.
     #[error("the agent cannot copy this conversation")]
     NoCopy,
+    /// "Rewind to here" needs the agents in the folder to be idle.
+    #[error("an agent is working in this folder")]
+    Working,
+    /// The chat is no longer as the user saw it when they asked to rewind it (or undo that).
+    #[error("the chat has changed")]
+    Changed,
+    /// The files could not be taken back; the chat was left alone.
+    #[error("files not restored: {0}")]
+    FilesKept(crate::git::GitError),
+    /// A chat just taken back has no conversation a terminal could open yet.
+    #[error("send a message before opening the terminal")]
+    JustRewound,
 }
 
 impl From<Stopped> for ServiceError {
@@ -94,6 +106,10 @@ impl ServiceError {
             Self::NoWorktree(_) => "worktree.gone",
             Self::Outside(_) => "worktree.outside",
             Self::NoCopy => "session.no_copy",
+            Self::Working => "rewind.working",
+            Self::Changed => "rewind.changed",
+            Self::FilesKept(_) => "rewind.files_failed",
+            Self::JustRewound => "rewind.send_first",
         }
     }
 }
@@ -218,7 +234,7 @@ const HISTORY_MAX: usize = 200_000;
 
 /// A stored history as plain "User:" / "Assistant:" text for the summary.
 /// Tool calls are named only: their inputs and outputs would crowd it out.
-fn history_text(msgs: &[messages::StoredMessage]) -> String {
+pub(super) fn history_text(msgs: &[messages::StoredMessage]) -> String {
     let mut out = String::new();
     let mut last = "";
     for m in msgs {
@@ -245,12 +261,14 @@ fn history_text(msgs: &[messages::StoredMessage]) -> String {
 
 /// Owns every live CLI process.
 pub struct SessionService {
-    db: Arc<Db>,
+    pub(super) db: Arc<Db>,
     adapters: AdapterFactory,
     live: StdMutex<HashMap<Uuid, Arc<Live>>>,
     /// Sessions whose CLI view is open. In memory only: after a restart no
     /// terminal is running, so nothing may stay blocked.
-    in_cli: StdMutex<HashMap<Uuid, u64>>,
+    pub(super) in_cli: StdMutex<HashMap<Uuid, u64>>,
+    /// What the last rewind of a chat removed, until its next message.
+    pub(super) rewound: StdMutex<HashMap<Uuid, rewind::Undo>>,
     /// The last CLI-view token handed out.
     cli_tokens: AtomicU64,
     /// Every live event, for observers.
@@ -271,6 +289,7 @@ impl SessionService {
             adapters,
             live: StdMutex::new(HashMap::new()),
             in_cli: StdMutex::new(HashMap::new()),
+            rewound: StdMutex::new(HashMap::new()),
             cli_tokens: AtomicU64::new(0),
             // A slow observer loses old events (and resyncs), never blocks a session.
             feed: tokio::sync::broadcast::channel(1024).0,
@@ -607,7 +626,7 @@ impl SessionService {
 
     /// The folders a chat's changes are in: its own, or each repository of its task folder (of
     /// its project's folder, when that holds several); only `repo` when given.
-    fn change_dirs(
+    pub(super) fn change_dirs(
         &self,
         session: &Session,
         repo: Option<&str>,
@@ -1016,12 +1035,14 @@ impl SessionService {
             attachments,
             from,
         };
-        messages::append(&self.db, session_id, "user", &user)?;
+        let seq = messages::append(&self.db, session_id, "user", &user)?;
         live.emit(&user);
         telemetry::track(telemetry::Event::MessageSent {
             agent_kind: session.client,
         });
         sessions::set_status(&self.db, session_id, SessionStatus::Running)?;
+        let mid_turn = live.turns.load(Ordering::SeqCst) > 0;
+        self.keep_point(&session, seq, mid_turn).await;
         if let Some(p) = process.as_mut() {
             // Counted first: the turn may end before the CLI answers.
             let busy = live.turns.fetch_add(1, Ordering::SeqCst) > 0;
@@ -1089,28 +1110,57 @@ impl SessionService {
             None => sessions::fork_from(&self.db, session.id)?,
         };
         let resume = session.cli_session_id.clone().or(fork_from.clone());
-        let mut spawned = self
-            .spawn(session, resume.clone(), fork_from.is_some())
-            .await?;
+        // After a rewind: where the copy ends, or that the CLI has no copy to make.
+        let at = match fork_from {
+            Some(_) => sessions::local(&self.db, session.id, Local::ForkAt)?,
+            None => None,
+        };
+        let recapped = if at.is_some()
+            || (resume.is_none() && sessions::local(&self.db, session.id, Local::Recap)?.is_some())
+        {
+            rewind::recap(&self.db, session.id, text)?
+        } else {
+            text.to_string()
+        };
+        if resume.is_none() {
+            let mut fresh = self.spawn(session, None, false, None).await?;
+            fresh.session.send_message(&recapped, paths).await?;
+            return Ok((fresh.session, fresh.events, Vec::new()));
+        }
+        let opened = self
+            .spawn(session, resume.clone(), fork_from.is_some(), at.as_deref())
+            .await;
+        let mut spawned = match opened {
+            Err(ServiceError::Adapter(AdapterError::Protocol(_))) if at.is_some() => {
+                return self.start_over(session, &recapped, paths).await;
+            }
+            r => r?,
+        };
         spawned.session.send_message(text, paths).await?;
         let mut early = Vec::new();
-        if resume.is_none() {
-            return Ok((spawned.session, spawned.events, early));
-        }
         loop {
             let next = tokio::time::timeout(RESUME_CHECK, spawned.events.recv()).await;
             let Ok(Some(e)) = next else { break }; // quiet or ended: let the pump see the rest
+            // The CLI no longer knows the place the chat went back to: the history as text will do.
+            if at.is_some()
+                && match &e {
+                    AgentEvent::Error { message } => {
+                        message.contains(MISSING_CONVERSATION) || message.contains(MISSING_POINT)
+                    }
+                    AgentEvent::Exited { .. } => true,
+                    _ => false,
+                }
+            {
+                let _ = spawned.session.shutdown().await;
+                return self.start_over(session, &recapped, paths).await;
+            }
             if let AgentEvent::Error { message } = &e
                 && message.contains(MISSING_CONVERSATION)
             {
                 let _ = spawned.session.shutdown().await;
                 messages::append(&self.db, session.id, "system", &e)?;
                 live.emit(&e);
-                sessions::set_cli_session_id(&self.db, session.id, None)?;
-                sessions::set_fork_from(&self.db, session.id, None)?;
-                let mut fresh = self.spawn(session, None, false).await?;
-                fresh.session.send_message(text, paths).await?;
-                return Ok((fresh.session, fresh.events, Vec::new()));
+                return self.start_over(session, text, paths).await;
             }
             let started = matches!(e, AgentEvent::SessionStarted { .. });
             early.push(e);
@@ -1121,13 +1171,29 @@ impl SessionService {
         Ok((spawned.session, spawned.events, early))
     }
 
+    /// Forgets the session's old conversation and starts a new one with `text`.
+    async fn start_over(
+        &self,
+        session: &Session,
+        text: &str,
+        paths: &[PathBuf],
+    ) -> Result<Started, ServiceError> {
+        sessions::set_cli_session_id(&self.db, session.id, None)?;
+        sessions::set_fork_from(&self.db, session.id, None)?;
+        sessions::set_local(&self.db, session.id, Local::ForkAt, None)?;
+        let mut fresh = self.spawn(session, None, false, None).await?;
+        fresh.session.send_message(text, paths).await?;
+        Ok((fresh.session, fresh.events, Vec::new()))
+    }
+
     /// Launches the session's CLI, resuming `resume` if given (as a new
-    /// copy of it with `fork`).
+    /// copy of it with `fork`, which ends at `at` if given).
     async fn spawn(
         &self,
         session: &Session,
         resume: Option<String>,
         fork: bool,
+        at: Option<&str>,
     ) -> Result<Spawned, ServiceError> {
         let account = accounts::get(&self.db, session.account_id)?
             .ok_or(ServiceError::NotFound(session.account_id))?;
@@ -1136,6 +1202,7 @@ impl SessionService {
             model: session.model.clone(),
             resume,
             fork,
+            at: at.map(String::from),
             effort: session.effort.clone(),
             permission_mode: session.permission_mode.clone(),
             ..Default::default()
@@ -1203,6 +1270,12 @@ impl SessionService {
         let account = accounts::get(&self.db, session.account_id)?
             .ok_or(ServiceError::NotFound(session.account_id))?;
         let cwd = self.work_dir(&session)?;
+        // A terminal can't start from the middle of a conversation; the chat's next message can.
+        for what in [Local::ForkAt, Local::Recap] {
+            if sessions::local(&self.db, session_id, what)?.is_some() {
+                return Err(ServiceError::JustRewound);
+            }
+        }
         let new_id = match session.cli_session_id {
             None if session.client == ClientKind::Claude => Some(Uuid::now_v7().to_string()),
             // The others name their conversations themselves.
@@ -1236,6 +1309,8 @@ impl SessionService {
                 sessions::set_cli_session_id(&self.db, session_id, Some(id))?;
             }
             sessions::set_mode(&self.db, session_id, sessions::SessionMode::Cli)?;
+            // What is said in the terminal is not in the chat, so its place is unknown.
+            sessions::set_local(&self.db, session_id, Local::CliPoint, None)?;
             let e = AgentEvent::CliView;
             messages::append(&self.db, session_id, "system", &e)?;
             live.emit(&e);
@@ -1307,11 +1382,16 @@ impl SessionService {
                 Some(cli) => Some(cli),
                 None => sessions::fork_from(&self.db, session_id)?,
             };
+            // A chat just taken back: its copy starts there too.
+            let at = sessions::local(&self.db, session_id, Local::ForkAt)?;
+            let recap = sessions::local(&self.db, session_id, Local::Recap)?;
+            sessions::set_local(&self.db, new.id, Local::Recap, recap.as_deref())?;
             match (old.client, from) {
                 (ClientKind::Claude, Some(cli)) => {
                     sessions::set_fork_from(&self.db, new.id, Some(&cli))?;
+                    sessions::set_local(&self.db, new.id, Local::ForkAt, at.as_deref())?;
                 }
-                (_, Some(cli)) => match self.copy_conversation(&new, cli).await {
+                (_, Some(cli)) => match self.copy_conversation(&new, cli, at.as_deref()).await {
                     Ok(id) => sessions::set_cli_session_id(&self.db, new.id, Some(&id))?,
                     Err(e) if exact => return Err(e),
                     Err(_) => {}
@@ -1335,8 +1415,9 @@ impl SessionService {
         &self,
         session: &Session,
         from: String,
+        at: Option<&str>,
     ) -> Result<String, ServiceError> {
-        let mut spawned = match self.spawn(session, Some(from), true).await {
+        let mut spawned = match self.spawn(session, Some(from), true, at).await {
             // It answered, so it runs: it just can't do this.
             Err(ServiceError::Adapter(
                 AdapterError::Protocol(_) | AdapterError::Unsupported(_),
@@ -1393,6 +1474,13 @@ impl SessionService {
         stop_live(&self.db, session_id, &self.live(session_id)).await
     }
 
+    /// [`Self::stop`], returning only once the last of the process's events are stored.
+    pub(super) async fn stop_fully(&self, session_id: Uuid) -> Result<(), ServiceError> {
+        self.stop(session_id).await?;
+        drain(&self.live(session_id)).await;
+        Ok(())
+    }
+
     /// Changes the model, effort or permission mode. A running CLI is stopped,
     /// because these are start-up flags: the next message resumes the same
     /// conversation with the new ones.
@@ -1432,11 +1520,7 @@ impl SessionService {
             let db = self.db.clone();
             tasks.spawn(async move {
                 let _ = stop_live(&db, id, &live).await;
-                let pumps: Vec<_> = live.pumps.lock().unwrap().drain(..).collect();
-                for pump in pumps {
-                    // A pump ends at the process's exit; don't let one hang the quit.
-                    let _ = tokio::time::timeout(PUMP_DRAIN, pump).await;
-                }
+                drain(&live).await;
             });
         }
         tasks.join_all().await;
@@ -1446,6 +1530,15 @@ impl SessionService {
             }
         };
         let _ = tokio::time::timeout(CLEAR_LIMIT, cleared).await;
+    }
+}
+
+/// Waits for a stopped session's pumps to store their last events.
+async fn drain(live: &Live) {
+    let pumps: Vec<_> = live.pumps.lock().unwrap().drain(..).collect();
+    for pump in pumps {
+        // A pump ends at the process's exit; don't let one hang the quit.
+        let _ = tokio::time::timeout(PUMP_DRAIN, pump).await;
     }
 }
 
@@ -1476,11 +1569,14 @@ const RESUME_CHECK: Duration = Duration::from_secs(30);
 /// Claude's message when `--resume` names a conversation it does not have.
 const MISSING_CONVERSATION: &str = "No conversation found";
 
+/// Claude's message when `--resume-session-at` names a message it does not have.
+const MISSING_POINT: &str = "No message found";
+
 /// Streamed text is stored once the CLI has been quiet this long, so a reply
 /// survives Nexum being killed mid-turn.
 const TEXT_FLUSH: Duration = Duration::from_millis(500);
 
-/// How long quitting waits for a pump to store its last events.
+/// How long quitting (or a rewind) waits for a pump to store its last events.
 const PUMP_DRAIN: Duration = Duration::from_secs(3);
 
 /// Reads one process's events: stores, applies rules, forwards.
@@ -1563,6 +1659,12 @@ impl Pump {
         match &e {
             AgentEvent::SessionStarted { cli_session_id, .. } => {
                 let _ = sessions::set_cli_session_id(&self.db, id, Some(cli_session_id));
+            }
+            AgentEvent::Point { id: at } => {
+                if self.current() {
+                    let _ = sessions::set_local(&self.db, id, Local::CliPoint, Some(at));
+                }
+                return true;
             }
             AgentEvent::PermissionRequest {
                 id: req,

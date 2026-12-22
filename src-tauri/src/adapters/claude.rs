@@ -132,10 +132,21 @@ impl AgentAdapter for ClaudeAdapter {
         let (out_tx, out_usage, out_pending, out_child) =
             (tx.clone(), usage.clone(), pending.clone(), child.clone());
         tokio::spawn(async move {
+            let mut last: Option<String> = None;
             for_each_line(
                 stdout,
                 |line| {
-                    let events = parse_line(line);
+                    let mut events = parse_line(line);
+                    last = point(line).or(last.take());
+                    // Known just before the turn ends, so the session keeps it with the turn.
+                    if let (Some(id), Some(i)) = (
+                        &last,
+                        events
+                            .iter()
+                            .position(|e| matches!(e, AgentEvent::TurnEnd { .. })),
+                    ) {
+                        events.insert(i, AgentEvent::Point { id: id.clone() });
+                    }
                     for event in &events {
                         match event {
                             AgentEvent::Usage(u) => *out_usage.lock().unwrap() = Some(u.clone()),
@@ -311,9 +322,27 @@ pub fn build_args(opts: &SpawnOptions) -> Vec<OsString> {
     flag("--effort", &Some(effort));
     if opts.fork && opts.resume.is_some() {
         args.push("--fork-session".into());
+        if let Some(at) = &opts.at {
+            args.push("--resume-session-at".into());
+            args.push(at.into());
+        }
     }
     args.extend(opts.extra_args.iter().map(OsString::from));
     args
+}
+
+/// The id of a message Claude itself wrote (not a subagent), which a rewound
+/// conversation can end at.
+fn point(line: &str) -> Option<String> {
+    // Most lines are streamed pieces: only the few that can match are parsed again.
+    if !line.contains(r#""assistant""#) {
+        return None;
+    }
+    let v: Value = serde_json::from_str(line).ok()?;
+    if v["type"] != "assistant" || !v["parent_tool_use_id"].is_null() {
+        return None;
+    }
+    v["uuid"].as_str().map(String::from)
 }
 
 /// Arguments for the interactive CLI (the CLI view, in a PTY): no print
@@ -967,6 +996,32 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    #[test]
+    fn a_rewound_copy_ends_at_a_message_of_claudes_own() {
+        let opts = SpawnOptions {
+            resume: Some("c1".into()),
+            fork: true,
+            at: Some("m1".into()),
+            ..Default::default()
+        };
+        let args = build_args(&opts);
+        let i = args.iter().position(|a| a == "--resume-session-at");
+        assert_eq!(args[i.unwrap() + 1], "m1");
+        assert_eq!(
+            point(r#"{"type":"assistant","parent_tool_use_id":null,"uuid":"m1"}"#),
+            Some("m1".into())
+        );
+        // A subagent's message is not in the main conversation; a user's can't end it.
+        assert_eq!(
+            point(r#"{"type":"assistant","parent_tool_use_id":"t1","uuid":"m2"}"#),
+            None
+        );
+        assert_eq!(
+            point(r#"{"type":"user","uuid":"m3","x":"assistant"}"#),
+            None
+        );
     }
 
     #[test]

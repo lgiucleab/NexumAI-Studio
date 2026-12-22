@@ -157,6 +157,12 @@
     "worktree": {
       "gone": "Ce worktree n'existe plus.",
       "outside": "Un autre outil a créé ce worktree : Nexum ne le supprime pas."
+    },
+    "rewind": {
+      "working": "Un agent travaille dans ce dossier. Arrêtez-le d’abord.",
+      "changed": "La discussion a changé depuis, rien n’a été fait.",
+      "files_failed": "Impossible de revenir en arrière pour les fichiers, rien n’a été modifié.",
+      "send_first": "Cette discussion vient de revenir en arrière. Envoyez un message avant de l’ouvrir dans le terminal."
     }
   },
   "clients": {
@@ -2533,5 +2539,25 @@
     "queueButton": "Mettre en attente",
     "editing": "Modification d'un message en attente",
     "save": "Enregistrer le message"
+  },
+  "rewind": {
+    "action": "Revenir ici",
+    "copy": "Copier le message",
+    "title": "Revenir ici ?",
+    "body": "Tout ce qui suit ce message quitte la discussion, et son texte revient dans la zone de saisie.",
+    "files": "Revenir aussi en arrière pour les fichiers",
+    "count": "Fichiers modifiés depuis : {{n}}. Vos propres modifications sont annulées aussi.",
+    "none": "Aucun fichier n’a changé depuis.",
+    "checking": "Vérification des fichiers…",
+    "kept": {
+      "not_git": "Les fichiers restent tels quels : ce dossier n’est pas un dépôt git.",
+      "busy": "Les fichiers restent tels quels : une autre discussion travaille dans ce dossier.",
+      "no_snapshot": "Les fichiers restent tels quels : il n’y a pas d’instantané d’avant ce message."
+    },
+    "run": "Revenir en arrière",
+    "runFiles": "Revenir : discussion et fichiers",
+    "done": "La discussion est revenue en arrière.",
+    "doneFiles": "La discussion et ses fichiers sont revenus en arrière.",
+    "undo": "Annuler"
   }
 }

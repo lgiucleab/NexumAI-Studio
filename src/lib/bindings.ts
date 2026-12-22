@@ -89,6 +89,11 @@ context_tokens: number | null;
 /**  The model's context window size. */
 context_window: number | null }) & { attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; decision?: never; from?: never; id?: never; input?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
 /**
+ *  The CLI's own name for where the conversation stands, which a copy can
+ *  end at (`SpawnOptions::at`). Kept by the session, never shown.
+ */
+({ type: "point"; id: string }) & { attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; input?: never; is_error?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
+/**
  *  Claude is done with everything it was sent. A message sent into a running
  *  turn may join it or get a turn of its own; only this says which it was.
  */
@@ -410,6 +415,15 @@ export type FileDiff = {
 	untracked: boolean,
 	hunks: Hunk[],
 };
+
+/**  Why a chat's files can't go back with it. */
+export type FilesKept = 
+/**  The folder is not a git repository. */
+"not_git" | 
+/**  Another chat is working in the folder. */
+"busy" | 
+/**  No snapshot was made for this message, or git has cleared it away. */
+"no_snapshot";
 
 /**  One waiting message. */
 export type FollowUp = {
@@ -1034,6 +1048,13 @@ export type RepoSettings = {
 	 *  remote was chosen, else the branch checked out.
 	 */
 	baseRef: string | null,
+};
+
+/**  What rewinding to a message would do to the files. */
+export type RewindCheck = {
+	/**  How many files would change; None when they can't go back. */
+	files: number | null,
+	kept: FilesKept | null,
 };
 
 /**  Why a rule removes a worktree. */

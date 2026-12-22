@@ -5,6 +5,7 @@ import { expect, test, vi } from 'vitest'
 import en from '../../i18n/en.json'
 import '../../i18n'
 import type { Account, HandOver, Session, Team } from '../../lib/api'
+import { TooltipProvider } from '../../components/ui/tooltip'
 import { HandOverCard } from './HandOverCard'
 import { NewTeamDialog } from './NewTeamDialog'
 import { TeamsSection, teamSessionIds } from './TeamsSection'
@@ -180,6 +181,8 @@ test('a handed-over message says which agent it came from', async () => {
     },
     { event: { type: 'user_message', text: 'mine', attachments: [] }, at: 2 }
   ])
-  render(<ChatTranscript items={items} client="claude" onAnswer={() => {}} />)
+  render(<ChatTranscript items={items} client="claude" onAnswer={() => {}} />, {
+    wrapper: TooltipProvider
+  })
   expect(screen.getAllByText('From Planner')).toHaveLength(1)
 })

@@ -2228,3 +2228,138 @@ async fn a_chat_in_another_tools_worktree_never_deletes_it() {
     let refused = e.svc.create(new, &data).await.unwrap_err();
     assert_eq!(refused.code(), "worktree.gone");
 }
+
+/// Makes `s`'s folder a repository holding `a.txt` = "one", and returns it.
+fn in_repo(e: &Env, s: &Session) -> PathBuf {
+    let dir = projects::get(&e.db, s.project_id)
+        .unwrap()
+        .unwrap()
+        .path
+        .unwrap();
+    std::fs::write(dir.join("a.txt"), "one").unwrap();
+    git(&dir, &["init", "-q", "-b", "main"]);
+    dir
+}
+
+/// The texts of the messages the user sent in `s`.
+fn sent(e: &Env, s: &Session) -> Vec<String> {
+    messages::list(&e.db, s.id)
+        .unwrap()
+        .into_iter()
+        .filter_map(|m| match m.event {
+            AgentEvent::UserMessage { text, .. } => Some(text),
+            _ => None,
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn rewind_takes_the_chat_and_its_files_back_and_undo_returns_them() {
+    let e = env(&["multi_turn.jsonl", "resume.jsonl", "resume.jsonl"]);
+    let s = e.session();
+    let dir = in_repo(&e, &s);
+    let (sink, got) = collector();
+    e.svc.send(s.id, "first", sink.clone()).await.unwrap();
+    assert!(wait_for(&got, 10, turn_ended(1)).await);
+    e.svc.send(s.id, "second", sink.clone()).await.unwrap();
+    assert!(wait_for(&got, 10, turn_ended(2)).await);
+    std::fs::write(dir.join("a.txt"), "two").unwrap();
+    std::fs::write(dir.join("new.txt"), "x").unwrap();
+
+    // Only the message the user pointed at.
+    assert!(e.svc.rewind(s.id, 1, "another", true).await.is_err());
+    let check = e.svc.rewind_check(s.id, 1, "second").await.unwrap();
+    assert_eq!((check.files, check.kept), (Some(2), None));
+    let all = kinds(&e.db, &s);
+    e.svc.rewind(s.id, 1, "second", true).await.unwrap();
+    assert_eq!(sent(&e, &s), ["first"]);
+    assert_eq!(std::fs::read_to_string(dir.join("a.txt")).unwrap(), "one");
+    assert!(!dir.join("new.txt").exists());
+
+    e.svc.rewind_undo(s.id).await.unwrap();
+    // (Stopping the CLI for the rewind added its exit.)
+    assert!(kinds(&e.db, &s).starts_with(&all));
+    assert_eq!(std::fs::read_to_string(dir.join("a.txt")).unwrap(), "two");
+    assert!(dir.join("new.txt").exists());
+    assert!(e.svc.rewind_undo(s.id).await.is_err(), "undone only once");
+
+    // The chat alone, then on: Claude goes on from a copy that ends at the first turn.
+    e.svc.rewind(s.id, 1, "second", false).await.unwrap();
+    assert_eq!(std::fs::read_to_string(dir.join("a.txt")).unwrap(), "two");
+    e.svc.send(s.id, "other", sink).await.unwrap();
+    assert!(wait_for(&got, 10, turn_ended(3)).await);
+    let argv = std::fs::read_to_string(&e.argv).unwrap();
+    let last = argv.lines().last().unwrap();
+    assert!(last.contains("--resume a3f1a58a-747b-4804-a9f4-5fd38450585f"));
+    assert!(last.contains("--fork-session"), "{last}");
+    assert!(
+        last.contains("--resume-session-at 33eeef9a-fcd2-4ce6-ae49-4696c984e5da"),
+        "{last}"
+    );
+    assert_eq!(sent(&e, &s), ["first", "other"]);
+    assert!(e.svc.rewind_undo(s.id).await.is_err(), "too late to undo");
+}
+
+#[tokio::test]
+async fn a_rewound_chat_the_cli_cannot_follow_goes_on_with_its_history_as_text() {
+    let e = env(&[
+        "multi_turn.jsonl",
+        "resume_missing.jsonl",
+        "multi_turn.jsonl",
+    ]);
+    let s = e.session();
+    let (sink, got) = collector();
+    e.svc.send(s.id, "first", sink.clone()).await.unwrap();
+    assert!(wait_for(&got, 10, turn_ended(1)).await);
+    e.svc.send(s.id, "second", sink.clone()).await.unwrap();
+    assert!(wait_for(&got, 10, turn_ended(2)).await);
+    // Not a repository: the chat can go back, its files can't.
+    let check = e.svc.rewind_check(s.id, 1, "second").await.unwrap();
+    assert_eq!(check.kept, Some(sessions::rewind::FilesKept::NotGit));
+    assert!(e.svc.rewind(s.id, 1, "second", true).await.is_err());
+    assert_eq!(sent(&e, &s), ["first", "second"]);
+
+    e.svc.rewind(s.id, 1, "second", false).await.unwrap();
+    e.svc.send(s.id, "other", sink).await.unwrap();
+    assert!(wait_for(&got, 10, turn_ended(3)).await);
+    let argv = std::fs::read_to_string(&e.argv).unwrap();
+    assert!(!argv.lines().last().unwrap().contains("--resume"), "{argv}");
+    let stdin = std::fs::read_to_string(&e.stdin).unwrap();
+    let last = stdin.lines().last().unwrap();
+    assert!(last.contains("User: first"), "{last}");
+    assert!(last.contains("other") && !last.contains("second"), "{last}");
+}
+
+#[tokio::test]
+async fn rewinding_to_the_first_message_starts_over() {
+    let e = env(&["multi_turn.jsonl", "multi_turn.jsonl"]);
+    let s = e.session();
+    let (sink, got) = collector();
+    e.svc.send(s.id, "first", sink.clone()).await.unwrap();
+    assert!(wait_for(&got, 10, turn_ended(1)).await);
+    e.svc.rewind(s.id, 0, "first", false).await.unwrap();
+    assert!(messages::list(&e.db, s.id).unwrap().is_empty());
+    e.svc.send(s.id, "again", sink).await.unwrap();
+    assert!(wait_for(&got, 10, turn_ended(2)).await);
+    let stdin = std::fs::read_to_string(&e.stdin).unwrap();
+    assert!(!stdin.contains("taken back"), "{stdin}");
+}
+
+#[tokio::test]
+async fn a_working_chat_or_folder_cannot_be_rewound() {
+    let e = env(&["multi_turn.jsonl", "hang"]);
+    let s = e.session();
+    in_repo(&e, &s);
+    let (sink, got) = collector();
+    e.svc.send(s.id, "first", sink.clone()).await.unwrap();
+    assert!(wait_for(&got, 10, turn_ended(1)).await);
+    // Another chat works in the same folder.
+    let other = e.svc.fork(s.id, false).await.unwrap();
+    sessions::set_status(&e.db, other.id, sessions::SessionStatus::Running).unwrap();
+    let check = e.svc.rewind_check(s.id, 0, "first").await.unwrap();
+    assert_eq!(check.kept, Some(sessions::rewind::FilesKept::Busy));
+    assert!(e.svc.rewind(s.id, 0, "first", true).await.is_err());
+    sessions::set_status(&e.db, s.id, sessions::SessionStatus::Running).unwrap();
+    assert!(e.svc.rewind(s.id, 0, "first", false).await.is_err());
+    assert_eq!(sent(&e, &s), ["first"]);
+}

@@ -79,6 +79,8 @@ export type MentionDetail = {
   path?: string
   text?: string
   attach?: string[]
+  /** Takes `text` and the `attach` files out again, if the box still holds just that text. */
+  drop?: boolean
   received?: boolean
 }
 
@@ -96,4 +98,10 @@ export function fillComposer(id: string, text: string, attach?: string[]): boole
   const detail: MentionDetail = { id, text, attach }
   window.dispatchEvent(new CustomEvent(MENTION_EVENT, { detail }))
   return !!detail.received
+}
+
+/** Takes back what `fillComposer` added, unless the user has changed the text since. */
+export function dropFromComposer(id: string, text: string, attach: string[]) {
+  const detail: MentionDetail = { id, text, attach, drop: true }
+  window.dispatchEvent(new CustomEvent(MENTION_EVENT, { detail }))
 }

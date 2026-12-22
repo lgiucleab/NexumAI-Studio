@@ -62,6 +62,7 @@ import type {
   PtyMessage,
   FollowUp,
   QueueItem,
+  RewindCheck,
   RunResult,
   SavedCommand,
   SearchHit,
@@ -161,6 +162,7 @@ export type {
   PtyMessage,
   FollowUp,
   QueueItem,
+  RewindCheck,
   RunResult,
   SavedCommand,
   SearchHit,
@@ -602,6 +604,14 @@ export const hooksRunSetup = (
 ) => call<string>('hooks_run_setup', z.string(), { sessionId, approvedOnce, cols, rows, onOutput })
 /** "Fork": a new chat that starts with this chat's conversation. */
 /** Forks a chat; `exact` fails when its CLI can't copy the conversation. */
+/** What `rewindRun` on the chat's sent message number `index` would do to the files. */
+export const rewindCheck = (sessionId: string, index: number, text: string) =>
+  call<RewindCheck>('rewind_check', s.rewindCheckSchema, { sessionId, index, text })
+/** Takes the chat back to just before that message; returns the paths of its attachments. */
+export const rewindRun = (sessionId: string, index: number, text: string, files: boolean) =>
+  call<string[]>('rewind_run', z.array(z.string()), { sessionId, index, text, files })
+/** Undoes the chat's last rewind, until another message is sent. */
+export const rewindUndo = (sessionId: string) => call<void>('rewind_undo', none, { sessionId })
 export const sessionsFork = (id: string, exact = false) =>
   call<Session>('sessions_fork', s.sessionSchema, { id, exact })
 /** A project's sidebar sections, in order. */

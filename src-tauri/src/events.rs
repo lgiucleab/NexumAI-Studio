@@ -68,6 +68,9 @@ pub enum AgentEvent {
         #[serde(default)]
         context_window: Option<u64>,
     },
+    /// The CLI's own name for where the conversation stands, which a copy can
+    /// end at (`SpawnOptions::at`). Kept by the session, never shown.
+    Point { id: String },
     /// Claude is done with everything it was sent. A message sent into a running
     /// turn may join it or get a turn of its own; only this says which it was.
     Idle,

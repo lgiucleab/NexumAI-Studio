@@ -1,5 +1,6 @@
 //! Chat history: every normalized event of a session, in order. Append-only
-//! (sync groundwork): rows are never updated or renumbered.
+//! (sync groundwork): rows are never updated or renumbered; "Rewind to here"
+//! (`rewind`) only removes them, and their numbers are not used again.
 
 use crate::events::AgentEvent;
 use crate::storage::{Db, StorageError, now_ms};
@@ -33,9 +34,18 @@ pub fn append(
         // One statement, so the next seq is computed and taken atomically.
         let seq = c.query_row(
             "INSERT INTO messages (id, session_id, seq, role, kind, payload_json, created_at)
-             SELECT ?1, ?2, COALESCE(MAX(seq), 0) + 1, ?3, ?4, ?5, ?6 FROM messages WHERE session_id = ?2
+             SELECT ?1, ?2, MAX(COALESCE(MAX(seq), 0),
+                 COALESCE((SELECT last_seq FROM sessions WHERE id = ?2), 0)) + 1, ?3, ?4, ?5, ?6
+             FROM messages WHERE session_id = ?2
              RETURNING seq",
-            params![id.to_string(), session_id.to_string(), role, kind, payload.to_string(), now_ms()],
+            params![
+                id.to_string(),
+                session_id.to_string(),
+                role,
+                kind,
+                payload.to_string(),
+                now_ms()
+            ],
             |r| r.get(0),
         )?;
         outbox::enqueue(c, id, RecordKind::Message, false)?;

@@ -3,6 +3,7 @@
 
 pub mod followups;
 pub mod messages;
+pub mod rewind;
 pub mod rules;
 pub mod sections;
 pub mod service;
@@ -488,6 +489,46 @@ pub fn set_fork_from(db: &Db, id: Uuid, cli_id: Option<&str>) -> Result<(), Stor
     set(db, id, "fork_from", cli_id.map(str::to_string), false)
 }
 
+/// What this device keeps about a session's CLI conversation beside its id.
+#[derive(Debug, Clone, Copy)]
+pub enum Local {
+    /// Where the conversation stands after its last turn.
+    CliPoint,
+    /// Where the copy of `fork_from` ends; None = it is a full copy.
+    ForkAt,
+    /// Set: the next conversation starts with the chat's history as text.
+    Recap,
+}
+
+impl Local {
+    /// Its column.
+    fn column(self) -> &'static str {
+        match self {
+            Self::CliPoint => "cli_point",
+            Self::ForkAt => "fork_at",
+            Self::Recap => "recap",
+        }
+    }
+}
+
+/// Reads one of [`Local`]. This device only.
+pub fn local(db: &Db, id: Uuid, what: Local) -> Result<Option<String>, StorageError> {
+    db.with(|c| {
+        c.query_row(
+            &format!("SELECT {} FROM sessions WHERE id = ?1", what.column()),
+            [id.to_string()],
+            |r| r.get(0),
+        )
+        .optional()
+        .map(Option::flatten)
+    })
+}
+
+/// Records (or clears) one of [`Local`]. Never synced.
+pub fn set_local(db: &Db, id: Uuid, what: Local, value: Option<&str>) -> Result<(), StorageError> {
+    set(db, id, what.column(), value.map(str::to_string), false)
+}
+
 /// A project's sessions, oldest first.
 pub fn list(db: &Db, project_id: Uuid) -> Result<Vec<Session>, StorageError> {
     db.with(|c| {
@@ -515,6 +556,8 @@ pub fn get(db: &Db, id: Uuid) -> Result<Option<Session>, StorageError> {
 pub fn set_cli_session_id(db: &Db, id: Uuid, cli_id: Option<&str>) -> Result<(), StorageError> {
     if cli_id.is_some() {
         set_fork_from(db, id, None)?;
+        set_local(db, id, Local::ForkAt, None)?;
+        set_local(db, id, Local::Recap, None)?;
     }
     set(db, id, "cli_session_id", cli_id.map(str::to_string), false)
 }

@@ -9,6 +9,7 @@ import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { ClientBadge } from '../components/ClientBadge'
 import { ArrowUpIcon, ChevronIcon } from '../components/icons'
+import { TooltipProvider } from '../components/ui/tooltip'
 import { ChatTranscript } from '../features/chat/ChatTranscript'
 import { buildTranscript, type TimedEvent } from '../features/chat/transcript'
 import type { PermissionDecision } from '../lib/api'
@@ -137,13 +138,15 @@ export function App({ connect }: { connect: Connector | null }) {
           <StatePill state={state} />
         </header>
         {events ? (
-          <ChatTranscript
-            items={buildTranscript(events)}
-            client={session?.client ?? 'claude'}
-            onAnswer={(requestId: string, decision: PermissionDecision) =>
-              link.current?.send({ type: 'answer', id: openId, requestId, decision })
-            }
-          />
+          <TooltipProvider>
+            <ChatTranscript
+              items={buildTranscript(events)}
+              client={session?.client ?? 'claude'}
+              onAnswer={(requestId: string, decision: PermissionDecision) =>
+                link.current?.send({ type: 'answer', id: openId, requestId, decision })
+              }
+            />
+          </TooltipProvider>
         ) : (
           <p className="flex-1 p-6 text-center text-faint">{t('mobile.loading')}</p>
         )}

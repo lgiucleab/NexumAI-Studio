@@ -23,7 +23,7 @@ use crate::queue;
 use crate::sessions::followups::{self, FollowUp};
 use crate::sessions::messages::{self, StoredMessage};
 use crate::sessions::service::{CreationProgress, ServiceError, SessionService};
-use crate::sessions::{self, NewSession, Session, sections};
+use crate::sessions::{self, NewSession, Session, rewind, sections};
 use crate::storage::key::{OsKeyStore, open_or_create};
 use crate::storage::{Db, StorageError};
 use crate::sync::commands::SyncParts;
@@ -143,6 +143,10 @@ pub const ERROR_CODES: &[&str] = &[
     "session.not_found",
     "session.busy",
     "session.no_copy",
+    "rewind.working",
+    "rewind.changed",
+    "rewind.files_failed",
+    "rewind.send_first",
     "worktree.gone",
     "worktree.outside",
     "hooks.untrusted",
@@ -1100,6 +1104,51 @@ pub async fn sessions_fork(
     let session = ready.sessions.fork(id, exact).await?;
     local_change(ready);
     Ok(session)
+}
+
+/// What "Rewind to here" on the chat's sent message number `index` (its text
+/// is `text`) would do to the files.
+#[tauri::command]
+pub async fn rewind_check(
+    state: State<'_, AppState>,
+    session_id: Uuid,
+    index: u32,
+    text: String,
+) -> Result<rewind::RewindCheck, ApiError> {
+    let sessions = &state.ready()?.sessions;
+    Ok(sessions
+        .rewind_check(session_id, index as usize, &text)
+        .await?)
+}
+
+/// Takes the chat back to just before that message, with its files when
+/// `files`. Returns the paths of what was attached to it, which may be sent again.
+#[tauri::command]
+pub async fn rewind_run(
+    state: State<'_, AppState>,
+    picked: State<'_, crate::attachments::Picked>,
+    session_id: Uuid,
+    index: u32,
+    text: String,
+    files: bool,
+) -> Result<Vec<PathBuf>, ApiError> {
+    let ready = state.ready()?;
+    let attached = ready
+        .sessions
+        .rewind(session_id, index as usize, &text, files)
+        .await?;
+    picked.grant(attached.clone());
+    local_change(ready);
+    Ok(attached)
+}
+
+/// Undoes the chat's last rewind, until another message is sent.
+#[tauri::command]
+pub async fn rewind_undo(state: State<'_, AppState>, session_id: Uuid) -> Result<(), ApiError> {
+    let ready = state.ready()?;
+    ready.sessions.rewind_undo(session_id).await?;
+    local_change(ready);
+    Ok(())
 }
 
 /// A project's sidebar sections, in order.

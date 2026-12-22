@@ -174,6 +174,9 @@ impl AgentAdapter for CodexAdapter {
                     p["threadId"] = json!(id);
                     // The history is already in Nexum's own store.
                     p["excludeTurns"] = json!(true);
+                    if let (true, Some(at)) = (options.fork, &options.at) {
+                        p["lastTurnId"] = json!(at);
+                    }
                     match request(&wire, method, p).await {
                         Ok(r) => Some(r),
                         // Gone (deleted, other machine): say so and start a new conversation.
@@ -301,6 +304,9 @@ fn route(wire: &Wire, state: &Mutex<State>, msg: &Value) -> Vec<AgentEvent> {
                 events.push(AgentEvent::Error {
                     message: message.into(),
                 });
+            }
+            if let Some(id) = turn["id"].as_str() {
+                events.push(AgentEvent::Point { id: id.into() });
             }
             events.push(AgentEvent::TurnEnd {
                 cost_usd: None,

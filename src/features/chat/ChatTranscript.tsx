@@ -52,6 +52,8 @@ type Props = {
   running?: boolean
   /** Undo for the changed-files cards; absent = no Undo. */
   onUndo?: (diffs: { path: string; unified: string }[]) => Promise<void>
+  /** "Rewind to here" on a sent message, given its item key; absent = none can be. */
+  onRewind?: (key: string) => void
 }
 
 /** An answer: paced and fading in while it streams, plain once it is history. */
@@ -68,6 +70,7 @@ function Entry({
   onOpenDiff,
   onSendText,
   onUndo,
+  onRewind,
   live,
   rise
 }: { item: Item; live: boolean; rise: boolean } & Omit<Props, 'items'>) {
@@ -79,6 +82,7 @@ function Entry({
           text={item.text}
           attachments={item.attachments}
           rise={rise}
+          onRewind={onRewind && (() => onRewind(item.key))}
           above={
             item.from && (
               <span className="mb-0.5 text-[12px] text-primary">
@@ -140,7 +144,8 @@ export function ChatTranscript({
   onSendText,
   compact,
   running = false,
-  onUndo
+  onUndo,
+  onRewind
 }: Props) {
   const { t } = useTranslation()
   const box = useRef<HTMLDivElement>(null)
@@ -325,6 +330,7 @@ export function ChatTranscript({
                 onOpenDiff={onOpenDiff}
                 onSendText={onSendText}
                 onUndo={onUndo}
+                onRewind={running ? undefined : onRewind}
                 live={item.key === liveKey}
                 rise={item.key === risen}
               />

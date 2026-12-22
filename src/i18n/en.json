@@ -157,6 +157,12 @@
     "worktree": {
       "gone": "That worktree is not there any more.",
       "outside": "Another tool made this worktree, so Nexum doesn't delete it."
+    },
+    "rewind": {
+      "working": "An agent is working in this folder. Stop it first.",
+      "changed": "The chat has changed since then, so nothing was done.",
+      "files_failed": "The files couldn't be taken back, so nothing was changed.",
+      "send_first": "This chat was just rewound. Send a message before opening it in the terminal."
     }
   },
   "clients": {
@@ -2533,5 +2539,25 @@
     "queueButton": "Queue message",
     "editing": "Editing a queued message",
     "save": "Save message"
+  },
+  "rewind": {
+    "action": "Rewind to here",
+    "copy": "Copy message",
+    "title": "Rewind to here?",
+    "body": "Everything after this message leaves the chat, and its text goes back to the composer.",
+    "files": "Also rewind workspace files",
+    "count": "Files changed since then: {{n}}. Your own edits are undone too.",
+    "none": "No files have changed since then.",
+    "checking": "Checking the files…",
+    "kept": {
+      "not_git": "The files stay as they are: this folder isn't a git repository.",
+      "busy": "The files stay as they are: another chat is working in this folder.",
+      "no_snapshot": "The files stay as they are: there is no snapshot from before this message."
+    },
+    "run": "Rewind chat",
+    "runFiles": "Rewind chat & files",
+    "done": "The chat went back.",
+    "doneFiles": "The chat and its files went back.",
+    "undo": "Undo"
   }
 }

@@ -1,5 +1,5 @@
 /** Tests for the scrolling transcript. */
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render as rtlRender, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import en from '../../i18n/en.json'
 import { expect, test, vi } from 'vitest'
@@ -8,6 +8,10 @@ import { ensurePierreHighlightsLoaded } from '../../lib/syntax/pierre-loader'
 import { servePierreWasm } from '../../test/pierre'
 import { ChatTranscript } from './ChatTranscript'
 import { buildTranscript } from './transcript'
+import { TooltipProvider } from '../../components/ui/tooltip'
+
+/** Renders with the app's tooltip provider around it. */
+const render = (ui: React.ReactElement) => rtlRender(ui, { wrapper: TooltipProvider })
 
 vi.mock('../../lib/api', () => ({
   attachmentsRead: vi.fn(async () => new Uint8Array([1, 2, 3]).buffer)

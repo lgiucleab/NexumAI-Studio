@@ -197,6 +197,8 @@ export const hunkSchema = z.object({
     patch: z.string()
 });
 
+export const filesKeptSchema = z.union([z.literal("not_git"), z.literal("busy"), z.literal("no_snapshot")]);
+
 export const followUpSchema = z.object({
     id: z.string(),
     sessionId: z.string(),
@@ -558,6 +560,11 @@ export const remoteSchema = z.union([z.literal("pull"), z.literal("fastForward")
 
 export const ruleSchema = z.union([z.literal("merged"), z.literal("unchanged"), z.literal("inactive")]);
 
+export const rewindCheckSchema = z.object({
+    files: z.number().nullable(),
+    kept: filesKeptSchema.nullable()
+});
+
 export const runPlanSchema = z.object({
     plan: hookPlanSchema,
     trusted: z.boolean(),
@@ -864,6 +871,35 @@ export const agentEventSchema = z.union([z.object({
         from: z.never().optional(),
         id: z.never().optional(),
         input: z.never().optional(),
+        message: z.never().optional(),
+        model: z.never().optional(),
+        models: z.never().optional(),
+        modes: z.never().optional(),
+        name: z.never().optional(),
+        output: z.never().optional(),
+        path: z.never().optional(),
+        raw: z.never().optional(),
+        skills: z.never().optional(),
+        text: z.never().optional(),
+        tool: z.never().optional(),
+        unified: z.never().optional()
+    })), z.object({
+        type: z.literal("point"),
+        id: z.string()
+    }).and(z.object({
+        attachments: z.never().optional(),
+        automatic: z.never().optional(),
+        cli_session_id: z.never().optional(),
+        code: z.never().optional(),
+        commands: z.never().optional(),
+        context_tokens: z.never().optional(),
+        context_window: z.never().optional(),
+        cost_usd: z.never().optional(),
+        decision: z.never().optional(),
+        duration_ms: z.never().optional(),
+        from: z.never().optional(),
+        input: z.never().optional(),
+        is_error: z.never().optional(),
         message: z.never().optional(),
         model: z.never().optional(),
         models: z.never().optional(),

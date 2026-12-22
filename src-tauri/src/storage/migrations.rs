@@ -301,6 +301,23 @@ pub const MIGRATIONS: &[&str] = &[
     );
     CREATE INDEX follow_ups_by_session ON follow_ups (session_id, pos);
     "#,
+    // 22: "Rewind to here" (Phase 4 §6.2.3). All local.
+    r#"
+    -- Before each sent message: the files (JSON: folder -> git tree), and the CLI's
+    -- conversation and place in it, when known.
+    CREATE TABLE rewind_points (
+        session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+        seq INTEGER NOT NULL,
+        trees TEXT,
+        cli_session_id TEXT,
+        cli_point TEXT,
+        PRIMARY KEY (session_id, seq)
+    );
+    ALTER TABLE sessions ADD COLUMN cli_point TEXT;   -- where the CLI's conversation stands after its last turn
+    ALTER TABLE sessions ADD COLUMN fork_at TEXT;     -- with fork_from: where the copy ends
+    ALTER TABLE sessions ADD COLUMN recap TEXT;       -- '1': the next conversation starts with the chat's history as text
+    ALTER TABLE sessions ADD COLUMN last_seq INTEGER; -- the highest seq a rewind removed: never used twice, sync tells rows by it
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

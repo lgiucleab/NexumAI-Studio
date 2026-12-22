@@ -553,7 +553,23 @@ async fn codex_takes_a_message_into_the_running_turn() {
     );
     assert!(logged(dir.path(), r#""method":"turn/steer""#).await);
     assert!(logged(dir.path(), r#""expectedTurnId":"t1""#).await);
-    until(&mut s, turn_end).await;
+    // Where the conversation stands then, for "Rewind to here".
+    let events = until(&mut s, turn_end).await;
+    assert!(events.contains(&AgentEvent::Point { id: "t1".into() }));
+}
+
+#[tokio::test]
+async fn a_rewound_codex_copy_ends_at_a_turn() {
+    let options = SpawnOptions {
+        resume: Some("old".into()),
+        fork: true,
+        at: Some("t1".into()),
+        ..Default::default()
+    };
+    let (_s, dir) = codex("codex/app_turn.jsonl", options).await;
+    let log = std::fs::read_to_string(dir.path().join("stdin.log")).unwrap();
+    assert!(log.contains(r#""method":"thread/fork""#), "{log}");
+    assert!(log.contains(r#""lastTurnId":"t1""#), "{log}");
 }
 
 #[tokio::test]

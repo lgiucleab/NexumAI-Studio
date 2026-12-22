@@ -157,6 +157,12 @@
     "worktree": {
       "gone": "Bu worktree artık yok.",
       "outside": "Bu worktree'yi başka bir araç oluşturdu, bu yüzden Nexum onu silmez."
+    },
+    "rewind": {
+      "working": "Bu klasörde bir ajan çalışıyor. Önce onu durdur.",
+      "changed": "Sohbet o zamandan beri değişti, bu yüzden hiçbir şey yapılmadı.",
+      "files_failed": "Dosyalar geri sarılamadı, bu yüzden hiçbir şey değiştirilmedi.",
+      "send_first": "Bu sohbet az önce geri sarıldı. Terminalde açmadan önce bir mesaj gönder."
     }
   },
   "clients": {
@@ -2533,5 +2539,25 @@
     "queueButton": "Sıraya ekle",
     "editing": "Sıradaki mesaj düzenleniyor",
     "save": "Mesajı kaydet"
+  },
+  "rewind": {
+    "action": "Buraya geri sar",
+    "copy": "Mesajı kopyala",
+    "title": "Buraya geri sarılsın mı?",
+    "body": "Bu mesajdan sonraki her şey sohbetten çıkar, metni de yazma alanına döner.",
+    "files": "Çalışma dosyalarını da geri sar",
+    "count": "O zamandan beri değişen dosya: {{n}}. Kendi düzenlemelerin de geri alınır.",
+    "none": "O zamandan beri hiçbir dosya değişmedi.",
+    "checking": "Dosyalar denetleniyor…",
+    "kept": {
+      "not_git": "Dosyalar olduğu gibi kalır: bu klasör bir git deposu değil.",
+      "busy": "Dosyalar olduğu gibi kalır: başka bir sohbet bu klasörde çalışıyor.",
+      "no_snapshot": "Dosyalar olduğu gibi kalır: bu mesajdan öncesine ait bir kopya yok."
+    },
+    "run": "Sohbeti geri sar",
+    "runFiles": "Sohbeti ve dosyaları geri sar",
+    "done": "Sohbet geri sarıldı.",
+    "doneFiles": "Sohbet ve dosyaları geri sarıldı.",
+    "undo": "Geri al"
   }
 }

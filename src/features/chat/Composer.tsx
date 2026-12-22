@@ -251,6 +251,12 @@ export function Composer(p: ComposerProps) {
       }
       detail.received = true
       const { path, text: added, attach: paths = [] } = detail
+      if (detail.drop) {
+        setText((t) => (t === added ? '' : t))
+        const gone = (a: Pending) => 'path' in a.source && paths.includes(a.source.path)
+        setAttached((now) => ({ ...now, pending: now.pending.filter((a) => !gone(a)) }))
+        return
+      }
       if (paths.length > 0) {
         const files = paths.map(fromPath).filter((f) => 'source' in f)
         setAttached((now) => ({ ...now, pending: [...now.pending, ...files] }))

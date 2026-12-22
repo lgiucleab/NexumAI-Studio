@@ -157,6 +157,12 @@
     "worktree": {
       "gone": "Ese worktree ya no existe.",
       "outside": "Otra herramienta creó este worktree, así que Nexum no lo elimina."
+    },
+    "rewind": {
+      "working": "Un agente está trabajando en esta carpeta. Detenlo primero.",
+      "changed": "El chat ha cambiado desde entonces, así que no se hizo nada.",
+      "files_failed": "No se pudieron volver atrás los archivos, así que no se cambió nada.",
+      "send_first": "Este chat acaba de volver atrás. Envía un mensaje antes de abrirlo en la terminal."
     }
   },
   "clients": {
@@ -2533,5 +2539,25 @@
     "queueButton": "Poner en cola",
     "editing": "Editando un mensaje en cola",
     "save": "Guardar mensaje"
+  },
+  "rewind": {
+    "action": "Volver a este punto",
+    "copy": "Copiar mensaje",
+    "title": "¿Volver a este punto?",
+    "body": "Todo lo posterior a este mensaje sale del chat y su texto vuelve al cuadro de escritura.",
+    "files": "Volver atrás también los archivos",
+    "count": "Archivos cambiados desde entonces: {{n}}. También se deshacen tus propios cambios.",
+    "none": "Ningún archivo ha cambiado desde entonces.",
+    "checking": "Comprobando los archivos…",
+    "kept": {
+      "not_git": "Los archivos se quedan como están: esta carpeta no es un repositorio de git.",
+      "busy": "Los archivos se quedan como están: otro chat está trabajando en esta carpeta.",
+      "no_snapshot": "Los archivos se quedan como están: no hay una copia de antes de este mensaje."
+    },
+    "run": "Volver atrás el chat",
+    "runFiles": "Volver atrás chat y archivos",
+    "done": "El chat volvió atrás.",
+    "doneFiles": "El chat y sus archivos volvieron atrás.",
+    "undo": "Deshacer"
   }
 }

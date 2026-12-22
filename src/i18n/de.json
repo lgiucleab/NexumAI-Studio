@@ -157,6 +157,12 @@
     "worktree": {
       "gone": "Dieser Worktree ist nicht mehr da.",
       "outside": "Ein anderes Werkzeug hat diesen Worktree erstellt, daher löscht Nexum ihn nicht."
+    },
+    "rewind": {
+      "working": "Ein Agent arbeitet in diesem Ordner. Stoppe ihn zuerst.",
+      "changed": "Der Chat hat sich seitdem geändert, daher ist nichts passiert.",
+      "files_failed": "Die Dateien ließen sich nicht zurückspulen, daher wurde nichts geändert.",
+      "send_first": "Dieser Chat wurde gerade zurückgespult. Sende eine Nachricht, bevor du ihn im Terminal öffnest."
     }
   },
   "clients": {
@@ -2533,5 +2539,25 @@
     "queueButton": "In die Warteschlange",
     "editing": "Nachricht in der Warteschlange wird bearbeitet",
     "save": "Nachricht speichern"
+  },
+  "rewind": {
+    "action": "Hierher zurückspulen",
+    "copy": "Nachricht kopieren",
+    "title": "Hierher zurückspulen?",
+    "body": "Alles nach dieser Nachricht verlässt den Chat, und ihr Text kommt zurück ins Eingabefeld.",
+    "files": "Auch die Dateien zurückspulen",
+    "count": "Seitdem geänderte Dateien: {{n}}. Auch deine eigenen Änderungen werden rückgängig gemacht.",
+    "none": "Seitdem hat sich keine Datei geändert.",
+    "checking": "Dateien werden geprüft…",
+    "kept": {
+      "not_git": "Die Dateien bleiben, wie sie sind: Dieser Ordner ist kein Git-Repository.",
+      "busy": "Die Dateien bleiben, wie sie sind: Ein anderer Chat arbeitet in diesem Ordner.",
+      "no_snapshot": "Die Dateien bleiben, wie sie sind: Es gibt keinen Stand von vor dieser Nachricht."
+    },
+    "run": "Chat zurückspulen",
+    "runFiles": "Chat & Dateien zurückspulen",
+    "done": "Der Chat wurde zurückgespult.",
+    "doneFiles": "Der Chat und seine Dateien wurden zurückgespult.",
+    "undo": "Rückgängig"
   }
 }

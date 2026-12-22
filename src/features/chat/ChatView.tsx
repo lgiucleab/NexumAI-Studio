@@ -39,6 +39,8 @@ import { EmptyState } from '../../components/ui/empty-state'
 import { ChatEmpty } from './ChatEmpty'
 import { ContinueHere } from './ContinueHere'
 import { PonytailBand } from './PonytailBand'
+import type { RewindTarget } from './rewind'
+import { RewindDialog } from './RewindDialog'
 import { CompareButton, CompareDialog } from '../compare/CompareDialog'
 import { HandedOffNote } from './HandOff'
 import { switchTargets } from './switchTargets'
@@ -173,6 +175,7 @@ export function ChatView({ content, compact }: Props) {
   // Option changes on a running session wait here for the user's OK (they stop the reply).
   const [pending, setPending] = useState<Partial<Options> | null>(null)
   const [comparing, setComparing] = useState(false)
+  const [rewinding, setRewinding] = useState<RewindTarget | null>(null)
   const phone = useBreakpoint() === 'phone'
   const draftProject = content.kind === 'draft' ? content.projectId : null
   // Whose composer this is: a chat's, or its project's until it exists. A new chat's keeps its
@@ -419,6 +422,15 @@ export function ChatView({ content, compact }: Props) {
                   }
                 : undefined
             }
+            onRewind={
+              session && !remote && !handingOff
+                ? (key) => {
+                    const sent = items.filter((i) => i.kind === 'user')
+                    const index = sent.findIndex((i) => i.key === key)
+                    setRewinding({ sessionId: session.id, index, text: sent[index].text })
+                  }
+                : undefined
+            }
             onAnswer={(id, d) => session && void answer(session.id, id, d)}
             // The right panel the diff opens in is not drawn at phone width.
             onOpenDiff={phone ? undefined : () => useApp.getState().showChanges()}
@@ -584,6 +596,7 @@ export function ChatView({ content, compact }: Props) {
           onClose={() => setComparing(false)}
         />
       )}
+      {rewinding && <RewindDialog target={rewinding} onClose={() => setRewinding(null)} />}
       <ConfirmStop
         open={pending !== null}
         onCancel={() => setPending(null)}

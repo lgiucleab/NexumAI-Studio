@@ -10,6 +10,7 @@ pub mod merge;
 pub mod others;
 pub mod pr;
 pub mod review;
+pub mod snapshot;
 pub mod source_control;
 pub mod status;
 pub mod worktree;
