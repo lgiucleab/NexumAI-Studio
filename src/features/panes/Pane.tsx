@@ -11,6 +11,7 @@ import { cn } from '../../lib/cn'
 import { activeLayout, findSession, panelTarget, targetKey, useApp } from '../../stores/app'
 import { activeOf, tabKey, type TabContent } from '../../stores/layout'
 import { BrowserTab } from '../browser/BrowserTab'
+import { GitGraph } from '../graph/GitGraph'
 import { FilePreview } from '../changes/FilePreview'
 import { ChatView } from '../chat/ChatView'
 import { TerminalView } from '../terminals/TerminalView'
@@ -130,6 +131,9 @@ function TabBody({
   }
   if (content.kind === 'browser') {
     return <BrowserTab tab={content} />
+  }
+  if (content.kind === 'graph') {
+    return <GitGraph key={targetKey(content.target)} target={content.target} />
   }
   if (content.kind === 'preview') {
     // Keyed, so another file starts from "loading" instead of the last one's text.

@@ -62,10 +62,11 @@
       "empty_message": "Escreva uma mensagem de commit primeiro.",
       "no_changes": "Não há alterações para commitar.",
       "no_worktree": "Esta sessão não tem um worktree próprio.",
-      "uncommitted": "Faça commit das alterações do worktree primeiro.",
+      "uncommitted": "Primeiro faça commit das alterações ou desfaça-as, e termine qualquer merge em andamento.",
       "detached": "A pasta do projeto não tem nenhuma branch em checkout.",
       "pr_incomplete": "Um pull request precisa de um título e de uma branch base.",
-      "no_base": "O branch ou commit de partida não foi encontrado. Escolha outro em “Criar o branch a partir de”."
+      "no_base": "O branch ou commit de partida não foi encontrado. Escolha outro em “Criar o branch a partir de”.",
+      "branch_name": "Esse não é um nome de branch válido."
     },
     "sync": {
       "signed_out": "Você saiu da sua conta NexumAI. Entre de novo para sincronizar.",
@@ -2915,5 +2916,33 @@
       "rebase": "Rebase e mesclar"
     },
     "number": "#{{n}}"
+  },
+  "graph": {
+    "title": "Grafo do Git",
+    "show": "Commits exibidos",
+    "allBranches": "Todas as branches",
+    "thisBranch": "Esta branch",
+    "refresh": "Atualizar",
+    "empty": "Ainda não há commits.",
+    "more": "Mostrar mais",
+    "idFiles": "{{id}} · arquivos: {{n}}",
+    "switchTo": "Mudar para {{name}}",
+    "checkOut": "Mudar para este commit",
+    "branchHere": "Criar branch aqui…",
+    "cherryPick": "Cherry-pick",
+    "revert": "Reverter",
+    "copyId": "Copiar id do commit",
+    "checkedOut": "Agora em {{name}}",
+    "branchMade": "{{name}} criada em {{id}}",
+    "picked": "Cherry-pick de {{id}} feito",
+    "reverted": "{{id}} revertido",
+    "nothingToPick": "Já aplicado, nada a trazer",
+    "nothingToRevert": "Nada a reverter, já está desfeito",
+    "conflicts": "Parou por conflitos. Resolva-os aqui ou cancele.",
+    "newBranch": "Nova branch",
+    "newBranchAt": "Começa em {{id}}, {{subject}}, sem mudar para ela.",
+    "branchName": "Nome da branch",
+    "cancel": "Cancelar",
+    "create": "Criar"
   }
 }

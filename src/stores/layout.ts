@@ -19,6 +19,8 @@ export type TabContent =
   | { kind: 'browser'; id: string; url: string | null; title?: string | null }
   // `markdown`: the file drawn as a Markdown preview (Orca's "Open Markdown Preview").
   | { kind: 'preview'; id: string; target: GitTarget; path: string; markdown?: boolean }
+  // The Git graph of a folder (Phase 4 §6.4.6).
+  | { kind: 'graph'; id: string; target: GitTarget }
 
 /** A tab's content, or null where nothing shows (an empty group). */
 export type PaneContent = TabContent | null

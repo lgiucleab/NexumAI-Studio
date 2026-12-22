@@ -62,10 +62,11 @@
       "empty_message": "먼저 커밋 메시지를 작성하세요.",
       "no_changes": "커밋할 변경 사항이 없습니다.",
       "no_worktree": "이 세션에는 자체 워크트리가 없습니다.",
-      "uncommitted": "먼저 워크트리의 변경 사항을 커밋하세요.",
+      "uncommitted": "먼저 변경 사항을 커밋하거나 취소하고 진행 중인 병합을 끝내세요.",
       "detached": "프로젝트 폴더에 체크아웃된 브랜치가 없습니다.",
       "pr_incomplete": "풀 리퀘스트에는 제목과 기준 브랜치가 필요합니다.",
-      "no_base": "시작할 브랜치나 커밋을 찾을 수 없습니다. ‘브랜치 시작점’에서 다른 것을 선택하세요."
+      "no_base": "시작할 브랜치나 커밋을 찾을 수 없습니다. ‘브랜치 시작점’에서 다른 것을 선택하세요.",
+      "branch_name": "올바른 브랜치 이름이 아닙니다."
     },
     "sync": {
       "signed_out": "NexumAI 계정에서 로그아웃되었습니다. 동기화하려면 다시 로그인하세요.",
@@ -2904,5 +2905,33 @@
       "rebase": "리베이스 후 병합"
     },
     "number": "#{{n}}"
+  },
+  "graph": {
+    "title": "Git 그래프",
+    "show": "표시할 커밋",
+    "allBranches": "모든 브랜치",
+    "thisBranch": "이 브랜치",
+    "refresh": "새로 고침",
+    "empty": "아직 커밋이 없습니다.",
+    "more": "더 보기",
+    "idFiles": "{{id}} · 파일: {{n}}",
+    "switchTo": "{{name}}(으)로 전환",
+    "checkOut": "커밋 체크아웃",
+    "branchHere": "여기에 브랜치 만들기…",
+    "cherryPick": "Cherry-pick",
+    "revert": "되돌리기",
+    "copyId": "커밋 ID 복사",
+    "checkedOut": "현재 {{name}}",
+    "branchMade": "{{id}}에 {{name}} 생성됨",
+    "picked": "{{id}} 체리픽 완료",
+    "reverted": "{{id}} 되돌림",
+    "nothingToPick": "이미 적용되어 가져올 내용이 없습니다",
+    "nothingToRevert": "되돌릴 내용이 없습니다. 이미 취소되었습니다",
+    "conflicts": "충돌로 중단되었습니다. 여기서 해결하거나 중단하세요.",
+    "newBranch": "새 브랜치",
+    "newBranchAt": "{{id}}, {{subject}}에서 시작하며 전환하지 않습니다.",
+    "branchName": "브랜치 이름",
+    "cancel": "취소",
+    "create": "만들기"
   }
 }

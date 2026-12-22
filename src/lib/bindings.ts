@@ -404,6 +404,12 @@ export type CommandInput = {
 /**  Which scripts run when both the repo file and a local script exist. */
 export type CommandSource = "file" | "local" | "both";
 
+/**  One commit's whole message and files (a merge's, against its first parent). */
+export type CommitDetails = {
+	message: string,
+	files: ComparedFile[],
+};
+
 /**  A file that differs, with git's letter for how (`?` when git doesn't know it yet). */
 export type ComparedFile = {
 	path: string,
@@ -540,6 +546,51 @@ export type GitStatus = {
 	 *  rebase): Force Push with lease is the way on. Filled by `status_full`.
 	 */
 	behindPatchEquivalent?: boolean,
+};
+
+/**  What to do from a commit. */
+export type GraphAction = { kind: "checkOut" } | 
+/**  Checks out a branch that is there. */
+{ kind: "switch"; name: string } | 
+/**  A new branch there, not checked out. */
+{ kind: "branch"; name: string } | { kind: "cherryPick" } | { kind: "revert" };
+
+/**  One commit. */
+export type GraphCommit = {
+	id: string,
+	parents: string[],
+	refs: GraphRef[],
+	author: string,
+	/**  Unix milliseconds. */
+	at: number,
+	subject: string,
+};
+
+/**  How it ended. */
+export type GraphOutcome = "done" | 
+/**  The branch has those changes already (or they are undone already). */
+"empty" | 
+/**  Stopped on conflicts, to resolve in Review. */
+"conflicts";
+
+/**  A branch or tag on a commit. */
+export type GraphRef = {
+	name: string,
+	kind: GraphRefKind,
+};
+
+/**  What a name on a commit is. */
+export type GraphRefKind = 
+/**  The branch checked out. */
+"current" | "branch" | "remote" | "tag";
+
+/**  The commits, children before their parents. */
+export type Graph = {
+	commits: GraphCommit[],
+	/**  The commit checked out; None before the first one. */
+	head: string | null,
+	/**  Older ones were left out. */
+	more: boolean,
 };
 
 /**  Work waiting to go from one agent to the next. */

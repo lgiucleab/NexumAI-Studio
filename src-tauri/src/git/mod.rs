@@ -5,6 +5,7 @@
 
 pub mod branches;
 pub mod compare;
+pub mod graph;
 pub mod leftover;
 pub mod links;
 pub mod merge;
@@ -48,6 +49,11 @@ pub enum GitError {
     /// The branch or commit a worktree should start from is not there.
     #[error("not found: {0}")]
     NoBase(String),
+    /// Something that could lose work was asked for over it.
+    #[error("there are uncommitted changes")]
+    Uncommitted,
+    #[error("not a valid branch name")]
+    BranchName,
     #[error("the GitHub CLI (gh) is not installed or not on PATH")]
     GhMissing,
 }
@@ -62,6 +68,8 @@ impl GitError {
             Self::Timeout => "git.timeout",
             Self::NoChanges => "git.no_changes",
             Self::NoBase(_) => "git.no_base",
+            Self::Uncommitted => "git.uncommitted",
+            Self::BranchName => "git.branch_name",
             Self::GhMissing => "gh.missing",
         }
     }

@@ -7,7 +7,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import { SparklesIcon, XIcon } from 'lucide-react'
+import { GitGraphIcon, SparklesIcon, XIcon } from 'lucide-react'
 import { BranchIcon } from '../../components/icons'
 import * as api from '../../lib/api'
 import type { GitStatus, GitTarget, PrInfo } from '../../lib/api'
@@ -24,11 +24,13 @@ const DOT = { none: 'bg-faint', pending: 'bg-primary', passing: 'bg-green', fail
 export function BranchRow({
   st,
   pr,
-  onCreate
+  onCreate,
+  onGraph
 }: {
   st: GitStatus
   pr: PrInfo | null
   onCreate?: () => void
+  onGraph: () => void
 }) {
   const { t } = useTranslation()
   return (
@@ -58,7 +60,7 @@ export function BranchRow({
         )
       )}
       {st.upstream && (
-        <span className="ml-auto flex shrink-0 gap-1.5 text-[12px]">
+        <span className="flex shrink-0 gap-1.5 text-[12px]">
           <span aria-label={t('scm.ahead', { n: st.ahead })}>
             {t('scm.aheadShort', { n: st.ahead })}
           </span>
@@ -67,6 +69,16 @@ export function BranchRow({
           </span>
         </span>
       )}
+      <Tip label={t('graph.title')}>
+        <button
+          type="button"
+          aria-label={t('graph.title')}
+          onClick={onGraph}
+          className="ml-auto shrink-0 rounded p-0.5 hover:bg-default hover:text-foreground"
+        >
+          <GitGraphIcon aria-hidden className="size-3.5" />
+        </button>
+      </Tip>
     </div>
   )
 }

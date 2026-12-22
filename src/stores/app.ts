@@ -478,6 +478,8 @@ export type Actions = {
   /** Shows `path` of `target` as a tab of the active project, beside the chat, never instead of it. */
   openPreview(target: GitTarget, path: string, markdown?: boolean): void
   /** Opens the right panel on its Changes tab ("Open diff"). */
+  /** Shows a folder's Git graph, in its tab when it has one. */
+  openGraph(target: GitTarget): void
   showChanges(): void
   /** Shows the work grid or the plugin marketplace. */
   setScreen(screen: State['screen']): void
@@ -765,7 +767,7 @@ function projectOf(state: State, c: PaneContent): string | undefined {
   if (c.kind === 'session' || c.kind === 'setup') {
     return findSession(state, c.id)?.projectId
   }
-  if (c.kind === 'browser' || c.kind === 'preview') {
+  if (c.kind === 'browser' || c.kind === 'preview' || c.kind === 'graph') {
     return state.activeProject ?? undefined
   }
   const lists: Record<string, { id: string }[]> =
@@ -2704,6 +2706,18 @@ export const useApp = create<State & Actions>()((set, get) => {
               path,
               ...(markdown && { markdown })
             })
+      )
+    },
+
+    openGraph(target) {
+      const key = targetKey(target)
+      const open = allTabs(activeLayout(get())).find(
+        (t) => t.kind === 'graph' && targetKey(t.target) === key
+      )
+      editActive((l) =>
+        open
+          ? tabs.activateTab(l, tabKey(open))
+          : openTab(l, { kind: 'graph', id: crypto.randomUUID(), target })
       )
     },
 

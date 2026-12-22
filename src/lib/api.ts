@@ -48,7 +48,11 @@ import type {
   DeviceInfo,
   DiffCounts,
   EditorInfo,
+  CommitDetails,
   ComparedFile,
+  Graph,
+  GraphAction,
+  GraphOutcome,
   FileDiff,
   RefHit,
   GitStatus,
@@ -156,7 +160,13 @@ export type {
   DeviceInfo,
   DiffCounts,
   DiffLine,
+  CommitDetails,
   ComparedFile,
+  Graph,
+  GraphAction,
+  GraphCommit,
+  GraphOutcome,
+  GraphRef,
   FileDiff,
   RefHit,
   GitStatus,
@@ -786,6 +796,15 @@ export const reviewText = (target: GitTarget, path: string, kept: boolean) =>
 /** A changed picture before (at `base`, else the last commit) or now; empty when not there. */
 export const reviewPicture = (target: GitTarget, path: string, before: boolean, base?: string) =>
   call<ArrayBuffer>('review_picture', rawBytes, { ...target, path, before, base })
+/** The latest `count` commits: of every branch, or the one checked out. */
+export const graphLog = (target: GitTarget, all: boolean, count: number) =>
+  call<Graph>('graph_log', s.graphSchema, { ...target, all, count })
+/** What one commit says and changes. */
+export const graphDetails = (target: GitTarget, id: string) =>
+  call<CommitDetails>('graph_details', s.commitDetailsSchema, { ...target, id })
+/** Checks a commit out, starts a branch there, cherry-picks or reverts it. */
+export const graphAct = (target: GitTarget, id: string, action: GraphAction) =>
+  call<GraphOutcome>('graph_act', s.graphOutcomeSchema, { ...target, id, action })
 export const reviewApply = (target: GitTarget, patch: string, action: ChunkAction) =>
   call<void>('review_apply', none, { ...target, patch, action })
 /** Keeps a whole file, or undoes it (`undo`: back to HEAD, or deleted if new). */

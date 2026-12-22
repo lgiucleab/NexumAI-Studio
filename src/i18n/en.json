@@ -62,10 +62,11 @@
       "empty_message": "Write a commit message first.",
       "no_changes": "There are no changes to commit.",
       "no_worktree": "This session has no worktree of its own.",
-      "uncommitted": "Commit the worktree's changes first.",
+      "uncommitted": "Commit or undo your changes first, and finish any merge in progress.",
       "detached": "The project folder has no branch checked out.",
       "pr_incomplete": "A pull request needs a title and a base branch.",
-      "no_base": "The branch or commit to start from was not found. Pick another one under “Branch from”."
+      "no_base": "The branch or commit to start from was not found. Pick another one under “Branch from”.",
+      "branch_name": "That is not a valid branch name."
     },
     "sync": {
       "signed_out": "You're signed out of your NexumAI account. Sign in again to sync.",
@@ -2915,5 +2916,33 @@
       "rebase": "Rebase and merge"
     },
     "number": "#{{n}}"
+  },
+  "graph": {
+    "title": "Git graph",
+    "show": "Commits to show",
+    "allBranches": "All branches",
+    "thisBranch": "This branch",
+    "refresh": "Refresh",
+    "empty": "No commits yet.",
+    "more": "Show more",
+    "idFiles": "{{id}} · files: {{n}}",
+    "switchTo": "Check out {{name}}",
+    "checkOut": "Check out commit",
+    "branchHere": "Create branch here…",
+    "cherryPick": "Cherry-pick",
+    "revert": "Revert",
+    "copyId": "Copy commit id",
+    "checkedOut": "Now on {{name}}",
+    "branchMade": "Created {{name}} at {{id}}",
+    "picked": "Cherry-picked {{id}}",
+    "reverted": "Reverted {{id}}",
+    "nothingToPick": "Already applied, nothing to cherry-pick",
+    "nothingToRevert": "Nothing to revert, it is already undone",
+    "conflicts": "It stopped on conflicts. Resolve them here, or abort.",
+    "newBranch": "New branch",
+    "newBranchAt": "It starts at {{id}}, {{subject}}, and is not checked out.",
+    "branchName": "Branch name",
+    "cancel": "Cancel",
+    "create": "Create"
   }
 }

@@ -62,10 +62,11 @@
       "empty_message": "Schreibe zuerst eine Commit-Nachricht.",
       "no_changes": "Es gibt keine Änderungen zum Committen.",
       "no_worktree": "Diese Sitzung hat keinen eigenen Worktree.",
-      "uncommitted": "Committe zuerst die Änderungen des Worktrees.",
+      "uncommitted": "Committe oder verwirf zuerst deine Änderungen und beende laufende Merges.",
       "detached": "Im Projektordner ist kein Branch ausgecheckt.",
       "pr_incomplete": "Ein Pull Request braucht einen Titel und einen Basis-Branch.",
-      "no_base": "Der Branch oder Commit für den Start wurde nicht gefunden. Wähle unter „Branch erstellen von“ einen anderen."
+      "no_base": "Der Branch oder Commit für den Start wurde nicht gefunden. Wähle unter „Branch erstellen von“ einen anderen.",
+      "branch_name": "Das ist kein gültiger Branch-Name."
     },
     "sync": {
       "signed_out": "Du bist von deinem NexumAI-Konto abgemeldet. Melde dich erneut an, um zu synchronisieren.",
@@ -2915,5 +2916,33 @@
       "rebase": "Rebase und Merge"
     },
     "number": "#{{n}}"
+  },
+  "graph": {
+    "title": "Git-Graph",
+    "show": "Angezeigte Commits",
+    "allBranches": "Alle Branches",
+    "thisBranch": "Dieser Branch",
+    "refresh": "Aktualisieren",
+    "empty": "Noch keine Commits.",
+    "more": "Mehr anzeigen",
+    "idFiles": "{{id}} · Dateien: {{n}}",
+    "switchTo": "Zu {{name}} wechseln",
+    "checkOut": "Commit auschecken",
+    "branchHere": "Branch hier erstellen…",
+    "cherryPick": "Cherry-pick",
+    "revert": "Rückgängig machen",
+    "copyId": "Commit-ID kopieren",
+    "checkedOut": "Jetzt auf {{name}}",
+    "branchMade": "{{name}} bei {{id}} erstellt",
+    "picked": "Cherry-Pick von {{id}} erledigt",
+    "reverted": "{{id}} rückgängig gemacht",
+    "nothingToPick": "Schon enthalten, nichts zu übernehmen",
+    "nothingToRevert": "Nichts rückgängig zu machen, schon geschehen",
+    "conflicts": "Wegen Konflikten angehalten. Löse sie hier oder brich ab.",
+    "newBranch": "Neuer Branch",
+    "newBranchAt": "Er beginnt bei {{id}}, {{subject}}, und wird nicht ausgecheckt.",
+    "branchName": "Branch-Name",
+    "cancel": "Abbrechen",
+    "create": "Erstellen"
   }
 }

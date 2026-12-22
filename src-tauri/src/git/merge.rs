@@ -5,12 +5,13 @@
 //! rewriting the file; a file with no markers left is staged.
 
 use super::review::{spec, top_for};
-use super::{GitError, READ_TIMEOUT, WRITE_TIMEOUT, run};
+use super::{GIT, GitError, READ_TIMEOUT, WRITE_TIMEOUT, run, run_full};
 use serde::{Deserialize, Serialize};
+use std::ffi::OsStr;
 use std::path::Path;
 
 /// Merges started here write the common base into the markers.
-const DIFF3: &str = "merge.conflictStyle=diff3";
+pub(super) const DIFF3: &str = "merge.conflictStyle=diff3";
 /// The biggest file read for conflicts (bigger ones resolve whole).
 const MAX_FILE: u64 = 2_000_000;
 
@@ -155,15 +156,50 @@ fn read_text(file: &Path) -> Option<String> {
     String::from_utf8(std::fs::read(file).ok()?).ok()
 }
 
-/// The name of what is being merged in, when a merge is in progress.
+/// What git leaves behind while something waits for its conflicts.
+const UNFINISHED: [(&str, &str); 3] = [
+    ("MERGE_HEAD", "merge"),
+    ("CHERRY_PICK_HEAD", "cherry-pick"),
+    ("REVERT_HEAD", "revert"),
+];
+
+/// Which of git's own `names` (files or folders in its folder) are there.
+async fn in_git(dir: &Path, names: &[&str]) -> Result<Vec<bool>, GitError> {
+    let mut args = vec!["rev-parse"];
+    for name in names {
+        args.extend(["--git-path", name]);
+    }
+    let out = run(dir, &args, READ_TIMEOUT).await?;
+    Ok(out.lines().map(|l| dir.join(l).exists()).collect())
+}
+
+/// The merge, cherry-pick or revert in progress: its file and its command. Not a rebase's own
+/// picks, which only `git rebase` can end.
+async fn operation(dir: &Path) -> Option<(&'static str, &'static str)> {
+    let names = ["rebase-merge", "rebase-apply"];
+    let mut all = names.to_vec();
+    all.extend(UNFINISHED.map(|(file, _)| file));
+    let there = in_git(dir, &all).await.ok()?;
+    let (rebasing, there) = there.split_at_checked(names.len())?;
+    let found = UNFINISHED.iter().zip(there).find(|(_, t)| **t)?.0;
+    (found.0 == "MERGE_HEAD" || !rebasing.contains(&true)).then_some(*found)
+}
+
+/// Whether anything at all waits to be finished, a rebase included.
+pub(super) async fn unfinished(dir: &Path) -> Result<bool, GitError> {
+    let mut names = vec!["rebase-merge", "rebase-apply"];
+    names.extend(UNFINISHED.map(|(file, _)| file));
+    Ok(in_git(dir, &names).await?.contains(&true))
+}
+
+/// The name of what is being merged in, when a merge is in progress; a commit's short id while
+/// it is cherry-picked or reverted, whose conflicts are resolved the same way.
 pub async fn merging(dir: &Path) -> Option<String> {
-    run(
-        dir,
-        &["rev-parse", "-q", "--verify", "MERGE_HEAD"],
-        READ_TIMEOUT,
-    )
-    .await
-    .ok()?;
+    let (file, _) = operation(dir).await?;
+    if file != "MERGE_HEAD" {
+        let id = run(dir, &["rev-parse", "--short=7", file], READ_TIMEOUT).await;
+        return Some(id.ok()?.trim().into());
+    }
     let name = run(
         dir,
         &[
@@ -207,16 +243,27 @@ pub async fn merge(dir: &Path, branch: &str) -> Result<bool, GitError> {
     outcome(dir, r).await
 }
 
-/// Cancels the merge in progress, back to before it started.
+/// Cancels the merge, cherry-pick or revert in progress, back to before it started.
 pub async fn abort(dir: &Path) -> Result<(), GitError> {
-    run(dir, &["merge", "--abort"], WRITE_TIMEOUT)
-        .await
-        .map(|_| ())
+    let op = operation(dir).await.map_or("merge", |(_, op)| op);
+    run(dir, &[op, "--abort"], WRITE_TIMEOUT).await.map(|_| ())
 }
 
-/// Commits the merge once every conflict is resolved.
+/// Commits the merge, cherry-pick or revert once every conflict is resolved, with the message
+/// git prepared less its list of conflicts (which it only takes out in an editor).
 pub async fn finish(dir: &Path) -> Result<(), GitError> {
-    run(dir, &["commit", "-q", "--no-edit"], WRITE_TIMEOUT)
+    let file = run(dir, &["rev-parse", "--git-path", "MERGE_MSG"], READ_TIMEOUT).await?;
+    let text = std::fs::read(dir.join(file.trim_end())).unwrap_or_default();
+    let text = String::from_utf8_lossy(&text);
+    // Behind whatever the repository's comment character is.
+    let listed = |l: &str| {
+        l.strip_suffix(" Conflicts:")
+            .is_some_and(|c| c.chars().count() == 1)
+    };
+    let message: Vec<&str> = text.lines().take_while(|l| !listed(l)).collect();
+    let args = ["commit", "-q", "--cleanup=whitespace", "-F", "-"].map(OsStr::new);
+    let message = message.join("\n");
+    run_full(OsStr::new(GIT), dir, &args, WRITE_TIMEOUT, Some(&message))
         .await
         .map(|_| ())
 }

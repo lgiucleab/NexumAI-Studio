@@ -62,10 +62,11 @@
       "empty_message": "請先撰寫提交訊息。",
       "no_changes": "沒有可提交的變更。",
       "no_worktree": "此工作階段沒有專屬的工作樹。",
-      "uncommitted": "請先提交工作樹的變更。",
+      "uncommitted": "請先提交或復原變更，並完成進行中的合併。",
       "detached": "專案資料夾沒有簽出任何分支。",
       "pr_incomplete": "拉取請求需要標題和基礎分支。",
-      "no_base": "找不到作為起點的分支或提交。請在「分支起點」中另選一個。"
+      "no_base": "找不到作為起點的分支或提交。請在「分支起點」中另選一個。",
+      "branch_name": "這不是有效的分支名稱。"
     },
     "sync": {
       "signed_out": "你已登出 NexumAI 帳號。請重新登入以同步。",
@@ -2904,5 +2905,33 @@
       "rebase": "重定基底並合併"
     },
     "number": "#{{n}}"
+  },
+  "graph": {
+    "title": "Git 圖",
+    "show": "顯示的提交",
+    "allBranches": "所有分支",
+    "thisBranch": "目前分支",
+    "refresh": "重新整理",
+    "empty": "還沒有提交。",
+    "more": "顯示更多",
+    "idFiles": "{{id}} · 檔案：{{n}}",
+    "switchTo": "切換到 {{name}}",
+    "checkOut": "簽出此提交",
+    "branchHere": "在此建立分支…",
+    "cherryPick": "Cherry-pick",
+    "revert": "還原",
+    "copyId": "複製提交 ID",
+    "checkedOut": "目前位於 {{name}}",
+    "branchMade": "已在 {{id}} 建立 {{name}}",
+    "picked": "已 cherry-pick {{id}}",
+    "reverted": "已還原 {{id}}",
+    "nothingToPick": "已套用，沒有可揀選的變更",
+    "nothingToRevert": "沒有可還原的內容，已被復原",
+    "conflicts": "因衝突而停止。請在此解決或中止。",
+    "newBranch": "新分支",
+    "newBranchAt": "從 {{id}}（{{subject}}）開始，不會切換過去。",
+    "branchName": "分支名稱",
+    "cancel": "取消",
+    "create": "建立"
   }
 }

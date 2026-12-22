@@ -119,7 +119,7 @@ pub async fn files(dir: &Path, base: &str) -> Result<Vec<ComparedFile>, GitError
 }
 
 /// `letter NUL path NUL …`.
-fn read_status(out: &str) -> Vec<ComparedFile> {
+pub(super) fn read_status(out: &str) -> Vec<ComparedFile> {
     let mut parts = out.split('\0');
     let mut files = Vec::new();
     while let (Some(code), Some(path)) = (parts.next(), parts.next()) {

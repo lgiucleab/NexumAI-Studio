@@ -62,10 +62,11 @@
       "empty_message": "Escribe primero un mensaje de commit.",
       "no_changes": "No hay cambios para hacer commit.",
       "no_worktree": "Esta sesión no tiene worktree propio.",
-      "uncommitted": "Haz commit de los cambios del worktree primero.",
+      "uncommitted": "Primero haz commit de tus cambios o deshazlos, y termina el merge en curso si lo hay.",
       "detached": "La carpeta del proyecto no tiene ninguna rama activa.",
       "pr_incomplete": "Una pull request necesita un título y una rama base.",
-      "no_base": "No se encontró la rama o el commit de partida. Elige otro en «Crear la rama desde»."
+      "no_base": "No se encontró la rama o el commit de partida. Elige otro en «Crear la rama desde».",
+      "branch_name": "Ese no es un nombre de rama válido."
     },
     "sync": {
       "signed_out": "Cerraste sesión en tu cuenta de NexumAI. Vuelve a iniciar sesión para sincronizar.",
@@ -2915,5 +2916,33 @@
       "rebase": "Rebase y fusionar"
     },
     "number": "#{{n}}"
+  },
+  "graph": {
+    "title": "Grafo de Git",
+    "show": "Commits que se muestran",
+    "allBranches": "Todas las ramas",
+    "thisBranch": "Esta rama",
+    "refresh": "Actualizar",
+    "empty": "Todavía no hay commits.",
+    "more": "Mostrar más",
+    "idFiles": "{{id}} · archivos: {{n}}",
+    "switchTo": "Cambiar a {{name}}",
+    "checkOut": "Cambiar a este commit",
+    "branchHere": "Crear una rama aquí…",
+    "cherryPick": "Cherry-pick",
+    "revert": "Revertir",
+    "copyId": "Copiar el id del commit",
+    "checkedOut": "Ahora en {{name}}",
+    "branchMade": "Rama {{name}} creada en {{id}}",
+    "picked": "Cherry-pick de {{id}} hecho",
+    "reverted": "{{id}} revertido",
+    "nothingToPick": "Ya estaba aplicado: no hay nada que traer",
+    "nothingToRevert": "No hay nada que revertir: ya está deshecho",
+    "conflicts": "Se detuvo por conflictos. Resuélvelos aquí o cancela.",
+    "newBranch": "Rama nueva",
+    "newBranchAt": "Empieza en {{id}}, {{subject}}, y no se cambia a ella.",
+    "branchName": "Nombre de la rama",
+    "cancel": "Cancelar",
+    "create": "Crear"
   }
 }

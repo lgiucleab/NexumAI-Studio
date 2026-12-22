@@ -13,6 +13,7 @@ use crate::sync::outbox::{self, RecordKind};
 use rusqlite::{OptionalExtension, params};
 use serde::Serialize;
 use std::collections::BTreeMap;
+use std::path::Path;
 use std::path::PathBuf;
 use uuid::Uuid;
 
@@ -176,14 +177,23 @@ impl SessionService {
 
     /// Whether another chat is working in one of this chat's folders.
     fn folder_busy(&self, session: &Session) -> Result<bool, ServiceError> {
-        let mine = self.work_dir(session)?;
+        self.others_in(&self.work_dir(session)?, Some(session.id))
+    }
+
+    /// Whether any chat is working in folder `dir`.
+    pub fn busy_in(&self, dir: &Path) -> Result<bool, ServiceError> {
+        self.others_in(dir, None)
+    }
+
+    /// Whether a chat other than `except` is working in folder `dir`.
+    fn others_in(&self, dir: &Path, except: Option<Uuid>) -> Result<bool, ServiceError> {
         for project in crate::projects::list(&self.db)? {
             for other in sessions::list(&self.db, project.id)? {
                 let working = other.status == SessionStatus::Running
                     || self.in_cli.lock().unwrap().contains_key(&other.id);
-                if other.id != session.id
+                if Some(other.id) != except
                     && working
-                    && self.work_dir(&other).is_ok_and(|d| d == mine)
+                    && self.work_dir(&other).is_ok_and(|d| d == dir)
                 {
                     return Ok(true);
                 }

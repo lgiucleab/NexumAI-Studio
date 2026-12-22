@@ -172,6 +172,8 @@ pub const ERROR_CODES: &[&str] = &[
     "git.empty_message",
     "git.no_changes",
     "git.no_base",
+    "git.uncommitted",
+    "git.branch_name",
     "market.invalid_id",
     "market.unsupported",
     "market.command_changed",

@@ -19,6 +19,7 @@ pub mod files;
 pub mod fonts;
 pub mod git;
 pub mod github;
+pub mod graph_commands;
 pub mod hooks_commands;
 pub mod keep_awake;
 pub mod layouts;
@@ -293,6 +294,9 @@ pub fn run() {
             review_commands::review_files,
             review_commands::review_text,
             review_commands::review_picture,
+            graph_commands::graph_log,
+            graph_commands::graph_details,
+            graph_commands::graph_act,
             commands::git_merge_worktree,
             commands::git_open_pr,
             commands::git_merge_end,

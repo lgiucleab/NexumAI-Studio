@@ -8,6 +8,7 @@
  */
 import {
   FileTextIcon,
+  GitGraphIcon,
   GlobeIcon,
   LoaderCircleIcon,
   PlayIcon,
@@ -126,6 +127,8 @@ function useTabLabel(c: TabContent): { label: string; icon: ReactNode; kind: str
         kind: t('changes.browser')
       }
     }
+    case 'graph':
+      return { label: t('graph.title'), icon: <GitGraphIcon {...small} />, kind: t('graph.title') }
     case 'preview': {
       const name = c.path.split('/').pop() ?? c.path
       return {

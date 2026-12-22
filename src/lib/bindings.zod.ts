@@ -245,6 +245,24 @@ export const changedFileSchema = z.object({
     linesWork: lineCountSchema.optional()
 });
 
+export const graphActionSchema = z.union([z.object({
+        kind: z.literal("checkOut")
+    }), z.object({
+        kind: z.literal("switch"),
+        name: z.string()
+    }), z.object({
+        kind: z.literal("branch"),
+        name: z.string()
+    }), z.object({
+        kind: z.literal("cherryPick")
+    }), z.object({
+        kind: z.literal("revert")
+    })]);
+
+export const graphOutcomeSchema = z.union([z.literal("done"), z.literal("empty"), z.literal("conflicts")]);
+
+export const graphRefKindSchema = z.union([z.literal("current"), z.literal("branch"), z.literal("remote"), z.literal("tag")]);
+
 export const handOverSchema = z.object({
     id: z.string(),
     from: teamRoleSchema,
@@ -1878,6 +1896,11 @@ export const clientCheckSchema = z.object({
     commands: z.array(z.string())
 });
 
+export const commitDetailsSchema = z.object({
+    message: z.string(),
+    files: z.array(comparedFileSchema)
+});
+
 export const conflictFileSchema = z.object({
     path: z.string(),
     segments: z.array(segmentSchema)
@@ -1910,6 +1933,20 @@ export const gitStatusSchema = z.object({
     merging: z.string().nullable(),
     headPushed: z.boolean().optional(),
     behindPatchEquivalent: z.boolean().optional()
+});
+
+export const graphRefSchema = z.object({
+    name: z.string(),
+    kind: graphRefKindSchema
+});
+
+export const graphCommitSchema = z.object({
+    id: z.string(),
+    parents: z.array(z.string()),
+    refs: z.array(graphRefSchema),
+    author: z.string(),
+    at: z.number(),
+    subject: z.string()
 });
 
 export const hooksViewSchema = z.object({
@@ -2093,6 +2130,12 @@ export const cacheSchema = z.object({
 export const cleanupViewSchema = z.object({
     rules: cleanupRulesSchema,
     log: z.array(removalSchema)
+});
+
+export const graphSchema = z.object({
+    commits: z.array(graphCommitSchema),
+    head: z.string().nullable(),
+    more: z.boolean()
 });
 
 export const prStackSchema = z.object({

@@ -20,6 +20,16 @@ import {
 /** Ids a stored layout may point at. */
 export type Known = { sessions: Set<string>; commands: Set<string> }
 
+/** A stored tab's folder, or null when it is broken or gone. */
+function parseTarget(raw: unknown, projectId: string, known: Known): GitTarget | null {
+  const t = (typeof raw === 'object' && raw ? raw : {}) as Record<string, unknown>
+  const repo = typeof t.repo === 'string' ? { repo: t.repo } : {}
+  if (typeof t.sessionId === 'string' && known.sessions.has(t.sessionId)) {
+    return { sessionId: t.sessionId, ...repo }
+  }
+  return t.projectId === projectId ? { projectId, ...repo } : null
+}
+
 /** One stored tab, or null when it is broken or points at something gone. */
 function parseTab(raw: unknown, projectId: string, known: Known): TabContent | null {
   if (typeof raw !== 'object' || raw === null) {
@@ -39,29 +49,18 @@ function parseTab(raw: unknown, projectId: string, known: Known): TabContent | n
   if (p.kind === 'browser' && str(p.id) && (p.url === null || str(p.url))) {
     return { kind: 'browser', id: p.id, url: p.url, title: str(p.title) ? p.title : null }
   }
-  if (
-    p.kind === 'preview' &&
-    str(p.id) &&
-    str(p.path) &&
-    typeof p.target === 'object' &&
-    p.target
-  ) {
-    const t = p.target as Record<string, unknown>
-    const target: GitTarget | null =
-      str(t.sessionId) && known.sessions.has(t.sessionId)
-        ? { sessionId: t.sessionId }
-        : t.projectId === projectId
-          ? { projectId }
-          : null
-    return target
-      ? {
-          kind: 'preview',
-          id: p.id,
-          target,
-          path: p.path,
-          ...(p.markdown === true && { markdown: true })
-        }
-      : null
+  const target = parseTarget(p.target, projectId, known)
+  if (p.kind === 'graph' && str(p.id) && target) {
+    return { kind: 'graph', id: p.id, target }
+  }
+  if (p.kind === 'preview' && str(p.id) && str(p.path) && target) {
+    return {
+      kind: 'preview',
+      id: p.id,
+      target,
+      path: p.path,
+      ...(p.markdown === true && { markdown: true })
+    }
   }
   return null
 }

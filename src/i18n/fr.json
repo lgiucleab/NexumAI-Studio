@@ -62,10 +62,11 @@
       "empty_message": "Écrivez d'abord un message de commit.",
       "no_changes": "Il n'y a aucune modification à valider.",
       "no_worktree": "Cette session n'a pas de worktree à elle.",
-      "uncommitted": "Validez d'abord les modifications du worktree.",
+      "uncommitted": "Validez ou annulez d’abord vos modifications, et terminez toute fusion en cours.",
       "detached": "Aucune branche n'est extraite dans le dossier du projet.",
       "pr_incomplete": "Une pull request nécessite un titre et une branche de base.",
-      "no_base": "La branche ou le commit de départ est introuvable. Choisissez-en un autre sous « Créer la branche depuis »."
+      "no_base": "La branche ou le commit de départ est introuvable. Choisissez-en un autre sous « Créer la branche depuis ».",
+      "branch_name": "Ce nom de branche n’est pas valide."
     },
     "sync": {
       "signed_out": "Vous êtes déconnecté de votre compte NexumAI. Reconnectez-vous pour synchroniser.",
@@ -2915,5 +2916,33 @@
       "rebase": "Rebaser et fusionner"
     },
     "number": "#{{n}}"
+  },
+  "graph": {
+    "title": "Graphe Git",
+    "show": "Commits à afficher",
+    "allBranches": "Toutes les branches",
+    "thisBranch": "Cette branche",
+    "refresh": "Actualiser",
+    "empty": "Aucun commit pour l’instant.",
+    "more": "Afficher plus",
+    "idFiles": "{{id}} · fichiers : {{n}}",
+    "switchTo": "Basculer sur {{name}}",
+    "checkOut": "Basculer sur ce commit",
+    "branchHere": "Créer une branche ici…",
+    "cherryPick": "Cherry-pick",
+    "revert": "Annuler ce commit",
+    "copyId": "Copier l’id du commit",
+    "checkedOut": "Maintenant sur {{name}}",
+    "branchMade": "{{name}} créée sur {{id}}",
+    "picked": "Cherry-pick de {{id}} effectué",
+    "reverted": "{{id}} annulé",
+    "nothingToPick": "Déjà appliqué, rien à reprendre",
+    "nothingToRevert": "Rien à annuler, c’est déjà fait",
+    "conflicts": "Arrêt sur des conflits. Résolvez-les ici ou abandonnez.",
+    "newBranch": "Nouvelle branche",
+    "newBranchAt": "Elle part de {{id}}, {{subject}}, sans y basculer.",
+    "branchName": "Nom de la branche",
+    "cancel": "Annuler",
+    "create": "Créer"
   }
 }

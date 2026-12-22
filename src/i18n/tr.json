@@ -62,10 +62,11 @@
       "empty_message": "Önce bir commit mesajı yazın.",
       "no_changes": "Commit edilecek değişiklik yok.",
       "no_worktree": "Bu oturumun kendi worktree'si yok.",
-      "uncommitted": "Önce worktree'nin değişikliklerini commit edin.",
+      "uncommitted": "Önce değişikliklerinizi commit edin ya da geri alın ve süren birleştirmeyi bitirin.",
       "detached": "Proje klasöründe checkout edilmiş bir dal yok.",
       "pr_incomplete": "Bir pull request için başlık ve hedef dal gerekir.",
-      "no_base": "Başlangıç dalı veya commit'i bulunamadı. “Dalın başlangıcı” altından başka birini seçin."
+      "no_base": "Başlangıç dalı veya commit'i bulunamadı. “Dalın başlangıcı” altından başka birini seçin.",
+      "branch_name": "Bu geçerli bir dal adı değil."
     },
     "sync": {
       "signed_out": "NexumAI hesabınızdan çıkış yaptınız. Eşitlemek için yeniden giriş yapın.",
@@ -2915,5 +2916,33 @@
       "rebase": "Rebase yap ve birleştir"
     },
     "number": "#{{n}}"
+  },
+  "graph": {
+    "title": "Git grafiği",
+    "show": "Gösterilecek commit’ler",
+    "allBranches": "Tüm dallar",
+    "thisBranch": "Bu dal",
+    "refresh": "Yenile",
+    "empty": "Henüz commit yok.",
+    "more": "Daha fazla göster",
+    "idFiles": "{{id}} · dosyalar: {{n}}",
+    "switchTo": "{{name}} dalına geç",
+    "checkOut": "Commit’e geç",
+    "branchHere": "Burada dal oluştur…",
+    "cherryPick": "Cherry-pick",
+    "revert": "Geri al",
+    "copyId": "Commit kimliğini kopyala",
+    "checkedOut": "Şimdi {{name}} üzerinde",
+    "branchMade": "{{name}}, {{id}} üzerinde oluşturuldu",
+    "picked": "{{id}} için cherry-pick yapıldı",
+    "reverted": "{{id}} geri alındı",
+    "nothingToPick": "Zaten uygulanmış, yapılacak bir şey yok",
+    "nothingToRevert": "Geri alınacak bir şey yok, zaten geri alınmış",
+    "conflicts": "Çakışmalarda durdu. Burada çözün ya da iptal edin.",
+    "newBranch": "Yeni dal",
+    "newBranchAt": "{{id}}, {{subject}} noktasında başlar; o dala geçilmez.",
+    "branchName": "Dal adı",
+    "cancel": "İptal",
+    "create": "Oluştur"
   }
 }

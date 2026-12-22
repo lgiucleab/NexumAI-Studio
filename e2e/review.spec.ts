@@ -3,11 +3,16 @@ import { expect, test, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import { session } from './fixtures/data'
 
-/** Opens Review on the one changed file. */
-async function openReview(page: Page) {
+/** Opens the chat, whose folder has one changed file. */
+async function openChat(page: Page) {
   await page.addInitScript(() => void (window.__loginChanged = true))
   await page.goto('/e2e/index.html')
   await page.getByText(session.title).first().click()
+}
+
+/** Opens Review on the one changed file. */
+async function openReview(page: Page) {
+  await openChat(page)
   await page.getByRole('button', { name: en.review.open }).click()
   await expect(page.locator('diffs-container [data-line]')).toHaveCount(5)
 }
@@ -69,4 +74,17 @@ test('C comments on a picked line; the comment is sent after a look at the messa
   await expect(page.getByText(en.review.sentMark, { exact: true })).toBeVisible()
   await page.getByRole('button', { name: en.review.resolve }).click()
   await expect(page.getByText('Salt it first')).toHaveCount(0)
+})
+
+test('the Git graph opens from Changes, shows a commit and goes to its branch', async ({
+  page
+}) => {
+  await openChat(page)
+  await page.getByRole('button', { name: en.graph.title }).click()
+  await page.getByRole('button', { name: /Limit login attempts/ }).click()
+  await expect(page.getByText('src/auth/limit.ts')).toBeVisible()
+  await page.getByRole('button', { name: /Limit login attempts/ }).click({ button: 'right' })
+  await expect(page.getByRole('menuitem', { name: en.graph.revert })).toBeVisible()
+  await page.getByRole('menuitem', { name: 'Check out nexum/login-fix' }).click()
+  await expect(page.getByText('Now on nexum/login-fix')).toBeVisible()
 })
