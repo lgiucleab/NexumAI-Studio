@@ -1,5 +1,5 @@
-/** Tests for the Review screen: files, chunks, keep/undo, comments. */
-import { render, screen, waitFor, within } from '@testing-library/react'
+/** Tests for the Review screen: files, chunks, keep/undo, comparing, folding, comments. */
+import { fireEvent, render as draw, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import en from '../../i18n/en.json'
@@ -7,7 +7,20 @@ import type { ConflictFile, FileDiff } from '../../lib/api'
 import { ensurePierreHighlightsLoaded } from '../../lib/syntax/pierre-loader'
 import { initialState, useApp } from '../../stores/app'
 import { servePierreWasm } from '../../test/pierre'
+import { TooltipProvider } from '../../components/ui/tooltip'
 import { ReviewScreen } from './ReviewScreen'
+import { setReviewView } from './view'
+
+const api = vi.hoisted(() => ({
+  reviewText: vi.fn(async (): Promise<string | null> => null),
+  reviewRefs: vi.fn(async () => [
+    { full: 'refs/remotes/origin/main', name: 'origin/main', kind: 'branch', subject: '' }
+  ])
+}))
+vi.mock('../../lib/api', async (original) => ({ ...(await original<object>()), ...api }))
+
+/** Draws it where tooltips can show. */
+const render = (ui: React.ReactElement) => draw(ui, { wrapper: TooltipProvider })
 
 const diff: FileDiff = {
   path: 'src/a.rs',
@@ -66,6 +79,7 @@ function clickLineNumber(root: ShadowRoot, n: number, type: 'change-addition' | 
 
 beforeEach(() => {
   vi.clearAllMocks()
+  setReviewView({ spaces: false, ignoreSpace: false, fold: true })
   useApp.setState({
     ...initialState,
     ...actions,
@@ -110,6 +124,75 @@ test('Keep stages a chunk; Undo asks first, then reverts it', async () => {
     within(screen.getByRole('dialog')).getByRole('button', { name: en.review.undoConfirm })
   )
   expect(actions.reviewChunk).toHaveBeenCalledWith('OPEN', 'undo')
+})
+
+test('the lines between the changes are folded, and open on a click', async () => {
+  api.reviewText.mockImplementation(async () => 'l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nnew();\n')
+  render(<ReviewScreen />)
+  // Eight before the open change; the text is the same for the kept one, which leaves eight after.
+  const folds = await screen.findAllByRole('button', { name: 'Unchanged lines: 8' })
+  expect(folds).toHaveLength(2)
+  expect(folds[1]).toHaveAttribute('aria-expanded', 'false')
+  await userEvent.click(folds[1]!)
+  expect(folds[1]).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getAllByRole('button', { name: 'Comment on line 8' })).toHaveLength(1)
+})
+
+test('F7 goes round the changes', async () => {
+  render(<ReviewScreen />)
+  await chunkDiffs()
+  const change = (i: number) => document.querySelectorAll('[data-change]')[i]
+  fireEvent.keyDown(window, { key: 'F7' })
+  expect(change(0)).toHaveFocus()
+  fireEvent.keyDown(window, { key: 'F7' })
+  expect(change(1)).toHaveFocus()
+  fireEvent.keyDown(window, { key: 'F7' })
+  expect(change(0)).toHaveFocus()
+  await userEvent.click(screen.getByRole('button', { name: en.review.previousChange }))
+  expect(change(1)).toHaveFocus()
+})
+
+test('comparing with a branch is read-only and lists what differs', async () => {
+  const compareReview = vi.fn(async () => {})
+  useApp.setState({ compareReview })
+  const { rerender } = render(<ReviewScreen />)
+  await userEvent.click(screen.getByRole('button', { name: /^Compare with/ }))
+  await userEvent.click(await screen.findByText('origin/main'))
+  expect(compareReview).toHaveBeenCalledWith(expect.objectContaining({ name: 'origin/main' }))
+  const files = [{ path: 'src/other.rs', code: 'A' }]
+  useApp.setState((s) => ({
+    review: { ...s.review!, compare: { base: 'abc', name: 'origin/main', files } }
+  }))
+  rerender(<ReviewScreen />)
+  expect(screen.getByRole('button', { name: 'Compare with: origin/main' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /other\.rs/ })).toBeInTheDocument()
+  expect(screen.queryByText('done.rs')).toBeNull()
+  for (const name of [en.review.keep, en.review.undo, en.review.keepFile, en.review.undoFile]) {
+    expect(screen.queryByRole('button', { name })).toBeNull()
+  }
+})
+
+test('without space changes a chunk has no Keep, and the screen says why', async () => {
+  setReviewView({ ignoreSpace: true })
+  render(<ReviewScreen />)
+  expect(screen.queryByRole('button', { name: en.review.keep })).toBeNull()
+  expect(screen.getByText(en.review.spacesIgnored)).toBeInTheDocument()
+  // The whole file still can be.
+  expect(screen.getByRole('button', { name: en.review.keepFile })).toBeEnabled()
+})
+
+test('spaces and tabs can be shown', async () => {
+  setReviewView({ spaces: true })
+  useApp.setState((s) => {
+    const [kept, open] = s.review!.diff!.hunks
+    const lines = open!.lines.map((l) => ({ ...l, text: `\t${l.text}` }))
+    return {
+      review: { ...s.review!, diff: { ...diff, hunks: [kept!, { ...open!, lines }] } }
+    }
+  })
+  render(<ReviewScreen />)
+  const [, open] = await chunkDiffs()
+  expect(open!.querySelector('[data-ws="→"]')).not.toBeNull()
 })
 
 test('a line number opens a comment box that adds the comment with its code', async () => {

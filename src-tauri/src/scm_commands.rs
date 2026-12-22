@@ -3,7 +3,7 @@
 //! with lease), the menu's remote operations, and the branch's pull request.
 //! Each acts on a session's folder (its worktree, else its project) or a project's.
 
-use crate::commands::{ApiError, AppState, git_dir, pr_base, project_dir};
+use crate::commands::{ApiError, AppState, Ready, git_dir, pr_base, project_dir};
 use crate::git::source_control::{self as sc, NewPr, PushMode, Remote};
 use crate::github::{self, BranchPr, MergeMethod, PrInfo, PrStack, StackParent};
 use crate::projects::repos;
@@ -201,15 +201,13 @@ pub async fn scm_stack_merge(
 
 /// The base a new PR proposes: for a session in its own worktree, the
 /// branch it was made from or the project folder's; else origin's default branch.
-#[tauri::command]
-pub async fn scm_pr_base(
-    state: State<'_, AppState>,
+pub(crate) async fn base_branch(
+    ready: &Ready,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
-    repo: Option<String>,
+    repo: Option<&str>,
 ) -> Result<String, ApiError> {
-    let ready = state.ready()?;
-    if let (Some(id), Some(name)) = (session_id, &repo)
+    if let (Some(id), Some(name)) = (session_id, repo)
         && let Some(s) = sessions::get(&ready.db, id)?
         && !s.repos.is_empty()
     {
@@ -234,8 +232,19 @@ pub async fn scm_pr_base(
     {
         return Ok(branch);
     }
-    let dir = git_dir(ready, session_id, project_id, repo.as_deref())?;
+    let dir = git_dir(ready, session_id, project_id, repo)?;
     Ok(sc::default_base(&dir).await)
+}
+
+/// [`base_branch`] for the composer.
+#[tauri::command]
+pub async fn scm_pr_base(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    repo: Option<String>,
+) -> Result<String, ApiError> {
+    base_branch(state.ready()?, session_id, project_id, repo.as_deref()).await
 }
 
 /// Pushes the branch and opens a pull request; returns its URL.

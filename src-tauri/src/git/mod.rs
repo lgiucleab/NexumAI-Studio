@@ -4,6 +4,7 @@
 //! hanging.
 
 pub mod branches;
+pub mod compare;
 pub mod leftover;
 pub mod links;
 pub mod merge;
@@ -134,6 +135,19 @@ pub(crate) async fn run_watched(
     stdin: Option<&str>,
     watch: Option<Watch<'_>>,
 ) -> Result<String, GitError> {
+    let out = run_bytes(program, dir, args, timeout, stdin, watch).await?;
+    Ok(String::from_utf8_lossy(&out).into_owned())
+}
+
+/// [`run_watched`] with stdout as it came (a picture is no text).
+async fn run_bytes(
+    program: &OsStr,
+    dir: &Path,
+    args: &[&OsStr],
+    timeout: Duration,
+    stdin: Option<&str>,
+    watch: Option<Watch<'_>>,
+) -> Result<Vec<u8>, GitError> {
     // Spawning in a missing folder also fails with NotFound: not "git is missing".
     if !dir.is_dir() {
         return Err(GitError::Failed(format!(
@@ -152,7 +166,7 @@ pub(crate) async fn run_watched(
             RunError::Timeout => GitError::Timeout,
         })?;
     if out.status.success() {
-        return Ok(String::from_utf8_lossy(&out.stdout).into_owned());
+        return Ok(out.stdout);
     }
     let mut err = String::from_utf8_lossy(&out.stderr).trim().to_string();
     // Some hooks and `git commit` itself ("nothing to commit") speak on stdout.

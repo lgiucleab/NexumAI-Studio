@@ -1489,7 +1489,32 @@
     "resolvePrompt": "A mesclagem de {{from}} em {{into}} parou por conflitos em {{folder}}. Resolva os marcadores de conflito nestes arquivos, mantendo o que ambos os lados pretendiam, e não faça commit:\n{{files}}",
     "conflictFiles": "Conflitos",
     "mergedFiles": "Mesclados sem conflito",
-    "markResolved": "Marcar como resolvido"
+    "markResolved": "Marcar como resolvido",
+    "compareWith": "Comparar com: {{name}}",
+    "uncommitted": "Alterações sem commit",
+    "branchStart": "Onde a branch começou",
+    "searchRefs": "Qualquer branch, tag ou commit…",
+    "noRefs": "Nada encontrado.",
+    "noDifference": "Nenhuma diferença.",
+    "viewOptions": "Opções de exibição",
+    "showSpaces": "Mostrar espaços e tabulações",
+    "ignoreSpaces": "Ignorar mudanças de espaços",
+    "spacesIgnored": "As mudanças de espaços estão ocultas, então não é possível manter ou desfazer mudanças avulsas aqui.",
+    "fold": "Recolher linhas sem alterações",
+    "unchanged": "Linhas sem alterações: {{n}}",
+    "nextChange": "Próxima alteração",
+    "previousChange": "Alteração anterior",
+    "picture": {
+      "mode": "Como comparar as imagens",
+      "side": "Lado a lado",
+      "swipe": "Deslizar",
+      "overlay": "Sobrepor",
+      "before": "Antes",
+      "after": "Depois",
+      "sized": "{{side}} · {{size}}",
+      "hint": "Arraste ou use as setas"
+    },
+    "uncommittedShort": "Sem commit"
   },
   "compare": {
     "button": "Comparar",

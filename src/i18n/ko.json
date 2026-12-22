@@ -1488,7 +1488,32 @@
     "resolvePrompt": "{{from}}을(를) {{into}}에 병합하던 중 {{folder}}에서 충돌로 멈췄습니다. 이 파일들의 충돌 마커를 양쪽의 의도를 살려 해결하고, 커밋은 하지 마세요:\n{{files}}",
     "conflictFiles": "충돌",
     "mergedFiles": "깔끔하게 병합됨",
-    "markResolved": "해결됨으로 표시"
+    "markResolved": "해결됨으로 표시",
+    "compareWith": "비교 대상: {{name}}",
+    "uncommitted": "커밋하지 않은 변경",
+    "branchStart": "브랜치가 시작된 곳",
+    "searchRefs": "브랜치, 태그 또는 커밋…",
+    "noRefs": "찾은 항목이 없습니다.",
+    "noDifference": "차이가 없습니다.",
+    "viewOptions": "보기 옵션",
+    "showSpaces": "공백과 탭 표시",
+    "ignoreSpaces": "공백 변경 무시",
+    "spacesIgnored": "공백 변경이 숨겨져 있어 여기서는 변경을 하나씩 유지하거나 되돌릴 수 없습니다.",
+    "fold": "변경되지 않은 줄 접기",
+    "unchanged": "변경되지 않은 줄: {{n}}",
+    "nextChange": "다음 변경",
+    "previousChange": "이전 변경",
+    "picture": {
+      "mode": "이미지 비교 방법",
+      "side": "나란히",
+      "swipe": "밀어서 비교",
+      "overlay": "겹쳐 보기",
+      "before": "이전",
+      "after": "이후",
+      "sized": "{{side}} · {{size}}",
+      "hint": "끌거나 화살표 키를 사용하세요"
+    },
+    "uncommittedShort": "커밋 안 됨"
   },
   "compare": {
     "button": "비교",

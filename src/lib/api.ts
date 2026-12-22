@@ -48,7 +48,9 @@ import type {
   DeviceInfo,
   DiffCounts,
   EditorInfo,
+  ComparedFile,
   FileDiff,
+  RefHit,
   GitStatus,
   ItemsPage,
   JoinState,
@@ -154,7 +156,9 @@ export type {
   DeviceInfo,
   DiffCounts,
   DiffLine,
+  ComparedFile,
   FileDiff,
+  RefHit,
   GitStatus,
   HandOver,
   Hunk,
@@ -765,8 +769,23 @@ export const gitCounts = (projectId: string) =>
 /** Lines a worktree session changed since it left the project folder's branch. */
 export const gitWorktreeCounts = (sessionId: string) =>
   call<DiffCounts | null>('git_worktree_counts', s.diffCountsSchema.nullable(), { sessionId })
-export const reviewDiff = (target: GitTarget, path: string) =>
-  call<FileDiff>('review_diff', s.fileDiffSchema, { ...target, path })
+/** A file's changes; since commit `base` when given. */
+export const reviewDiff = (target: GitTarget, path: string, base?: string, ignoreSpace = false) =>
+  call<FileDiff>('review_diff', s.fileDiffSchema, { ...target, path, base, ignoreSpace })
+/** The commit where the branch started. */
+export const reviewStart = (target: GitTarget) => call<string>('review_start', z.string(), target)
+/** Branches, tags and commits to compare with. */
+export const reviewRefs = (target: GitTarget, query: string) =>
+  call<RefHit[]>('review_refs', z.array(s.refHitSchema), { ...target, query })
+/** The files that differ from `base`. */
+export const reviewFiles = (target: GitTarget, base: string) =>
+  call<ComparedFile[]>('review_files', z.array(s.comparedFileSchema), { ...target, base })
+/** A changed file's whole text, or what is staged of it; null when it has none. */
+export const reviewText = (target: GitTarget, path: string, kept: boolean) =>
+  call<string | null>('review_text', z.string().nullable(), { ...target, path, kept })
+/** A changed picture before (at `base`, else the last commit) or now; empty when not there. */
+export const reviewPicture = (target: GitTarget, path: string, before: boolean, base?: string) =>
+  call<ArrayBuffer>('review_picture', rawBytes, { ...target, path, before, base })
 export const reviewApply = (target: GitTarget, patch: string, action: ChunkAction) =>
   call<void>('review_apply', none, { ...target, patch, action })
 /** Keeps a whole file, or undoes it (`undo`: back to HEAD, or deleted if new). */

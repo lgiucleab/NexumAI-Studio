@@ -212,7 +212,7 @@ pub enum PushMode {
 
 /// The remote the branch is pushed to: its `pushRemote` (a task folder's repository can have
 /// one, and users set it for forks), else origin.
-async fn push_remote(dir: &Path) -> String {
+pub(in crate::git) async fn push_remote(dir: &Path) -> String {
     let branch = run(dir, &["symbolic-ref", "--short", "HEAD"], READ_TIMEOUT).await;
     let key = format!("branch.{}.pushRemote", branch.unwrap_or_default().trim());
     run(dir, &["config", "--get", &key], READ_TIMEOUT)

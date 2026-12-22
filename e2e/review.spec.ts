@@ -1,0 +1,51 @@
+/** Review in a real browser: comparing, unchanged lines, marks on spaces, F7 and pictures. */
+import { expect, test, type Page } from '@playwright/test'
+import en from '../src/i18n/en.json' with { type: 'json' }
+import { session } from './fixtures/data'
+
+/** Opens Review on the one changed file. */
+async function openReview(page: Page) {
+  await page.addInitScript(() => void (window.__loginChanged = true))
+  await page.goto('/e2e/index.html')
+  await page.getByText(session.title).first().click()
+  await page.getByRole('button', { name: en.review.open }).click()
+  await expect(page.locator('diffs-container [data-line]')).toHaveCount(5)
+}
+
+test('unchanged lines open, spaces are marked, F7 finds the change', async ({ page }) => {
+  await openReview(page)
+  await page.getByRole('button', { name: 'Unchanged lines: 3' }).first().click()
+  await page.getByRole('button', { name: 'Unchanged lines: 3' }).last().click()
+  await expect(page.getByText('Signs a person in.')).toBeVisible()
+  await page.getByRole('button', { name: en.review.viewOptions }).click()
+  await page.getByRole('menuitemcheckbox', { name: en.review.showSpaces }).click()
+  await expect(page.locator('diffs-container [data-ws="→"]')).toHaveCount(1)
+  await expect(page.locator('diffs-container [data-ws="··"]').first()).toBeAttached()
+  await page.keyboard.press('F7')
+  await expect(page.locator('[data-change]')).toBeFocused()
+})
+
+test('a comparison shows a picture on both sides, swiped and overlaid', async ({ page }) => {
+  await openReview(page)
+  await page.getByRole('button', { name: /^Compare with/ }).click()
+  await page.getByPlaceholder(en.review.searchRefs).fill('auth')
+  await expect(page.getByText('origin/main')).toBeHidden()
+  await page.getByText('Add auth API').click()
+  await expect(page.getByRole('button', { name: 'Compare with: 3f9c1ab' })).toBeVisible()
+  await expect(page.getByRole('button', { name: en.review.keep, exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: /logo\.svg/ }).click()
+  await expect(page.getByRole('img', { name: en.review.picture.before })).toBeVisible()
+  await page.getByRole('radio', { name: en.review.picture.swipe }).click()
+  const edge = page.getByRole('slider')
+  await edge.press('ArrowRight')
+  await expect(edge).toHaveAttribute('aria-valuenow', '55')
+  const box = (await edge.locator('..').boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 4, box.y + 20)
+  await page.mouse.up()
+  await expect(edge).toHaveAttribute('aria-valuenow', '25')
+  await page.getByRole('radio', { name: en.review.picture.overlay }).click()
+  await page.getByRole('slider').press('ArrowRight')
+  await expect(page.getByRole('slider')).toHaveAttribute('aria-valuenow', '55')
+})

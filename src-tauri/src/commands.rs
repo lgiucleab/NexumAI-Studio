@@ -1806,52 +1806,6 @@ pub fn tasks_dismiss(state: State<'_, AppState>, id: Uuid) -> Result<(), ApiErro
     Ok(())
 }
 
-/// One changed file's chunks in the target folder, for the Review screen.
-#[tauri::command]
-pub async fn review_diff(
-    state: State<'_, AppState>,
-    session_id: Option<Uuid>,
-    project_id: Option<Uuid>,
-    repo: Option<String>,
-    path: String,
-) -> Result<git::review::FileDiff, ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
-    Ok(git::review::file_diff(&dir, &path).await?)
-}
-
-/// Keeps, unkeeps or undoes one chunk with the patch `review_diff` gave it.
-#[tauri::command]
-pub async fn review_apply(
-    state: State<'_, AppState>,
-    session_id: Option<Uuid>,
-    project_id: Option<Uuid>,
-    repo: Option<String>,
-    patch: String,
-    action: git::review::Action,
-) -> Result<(), ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
-    Ok(git::review::apply(&dir, &patch, action).await?)
-}
-
-/// Keeps (`undo` false) or undoes a whole file.
-#[tauri::command]
-pub async fn review_file(
-    state: State<'_, AppState>,
-    session_id: Option<Uuid>,
-    project_id: Option<Uuid>,
-    repo: Option<String>,
-    path: String,
-    undo: bool,
-) -> Result<(), ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
-    if undo {
-        git::review::undo_file(&dir, &path).await?;
-    } else {
-        git::review::keep_file(&dir, &path).await?;
-    }
-    Ok(())
-}
-
 /// A session's worktree branch, its folder and its project's folder; fails
 /// for a session without its own worktree or with uncommitted work there.
 async fn worktree_parts(

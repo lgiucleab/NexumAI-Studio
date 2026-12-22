@@ -20,6 +20,7 @@ import { isMermaidFile, MermaidFile } from '../../components/diagrams'
 import { hunkPatch } from '../../components/diff/patch'
 import { addToChat } from '../chat/addToChat'
 import { SelectionQuote } from '../chat/SelectionQuote'
+import { Pictures, isPicture } from '../review/Pictures'
 import { useEditor } from '../sidebar/OpenInEditor'
 import { DelayedLoadingStatus } from '../../components/ui/DelayedLoadingStatus'
 
@@ -41,8 +42,8 @@ const isPdf = (path: string) => /\.pdf$/i.test(path)
 /** How a Markdown file is shown. */
 type Mode = 'rich' | 'source'
 
-/** What was read: a diff, the text, a PDF's bytes, or null when the file can't be previewed. */
-type Body = { diff: string } | { text: string } | { pdf: Uint8Array } | null
+/** What was read: a diff, the text, a PDF's bytes, a picture to show on both sides, or null when the file can't be previewed. */
+type Body = { diff: string } | { text: string } | { pdf: Uint8Array } | { picture: true } | null
 
 /** Props: the folder, the file (a `/` path relative to it), and whether this is its Markdown preview tab. */
 type Props = { target: GitTarget; path: string; markdownPreview?: boolean }
@@ -69,9 +70,11 @@ export function FilePreview({ target, path, markdownPreview = false }: Props) {
     const read: Promise<Body> = isPdf(path)
       ? api.filesReadPdf(target, path).then((bytes) => ({ pdf: new Uint8Array(bytes) }))
       : changed
-        ? api
-            .reviewDiff(target, path)
-            .then((d) => (d.binary ? null : { diff: d.hunks.map(hunkPatch).join('') }))
+        ? isPicture(path) && !/\.svg$/i.test(path)
+          ? Promise.resolve({ picture: true as const })
+          : api
+              .reviewDiff(target, path)
+              .then((d) => (d.binary ? null : { diff: d.hunks.map(hunkPatch).join('') }))
         : api.filesRead(target, path).then((text) => ({ text }))
     read.catch(() => null).then((b) => live && setBody(b))
     return () => {
@@ -158,6 +161,8 @@ export function FilePreview({ target, path, markdownPreview = false }: Props) {
             <Loading />
           ) : body === null ? (
             <p className="px-1.5 text-[13px] text-muted-foreground">{t('changes.noPreview')}</p>
+          ) : 'picture' in body ? (
+            <Pictures target={target} path={path} />
           ) : (
             <div className="overflow-hidden rounded-[9px] border border-input bg-code py-1">
               <DiffView path={path} patch={body.diff} />

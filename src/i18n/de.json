@@ -1489,7 +1489,32 @@
     "resolvePrompt": "Das Mergen von {{from}} in {{into}} ist bei Konflikten in {{folder}} stehen geblieben. Löse die Konfliktmarkierungen in diesen Dateien und behalte, was beide Seiten gemeint haben. Committe nicht:\n{{files}}",
     "conflictFiles": "Konflikte",
     "mergedFiles": "Sauber gemergt",
-    "markResolved": "Als gelöst markieren"
+    "markResolved": "Als gelöst markieren",
+    "compareWith": "Vergleichen mit: {{name}}",
+    "uncommitted": "Nicht committete Änderungen",
+    "branchStart": "Wo der Branch begann",
+    "searchRefs": "Branch, Tag oder Commit…",
+    "noRefs": "Nichts gefunden.",
+    "noDifference": "Keine Unterschiede.",
+    "viewOptions": "Ansichtsoptionen",
+    "showSpaces": "Leerzeichen und Tabs anzeigen",
+    "ignoreSpaces": "Leerzeichen-Änderungen ignorieren",
+    "spacesIgnored": "Leerzeichen-Änderungen sind ausgeblendet, daher lassen sich einzelne Änderungen hier nicht behalten oder rückgängig machen.",
+    "fold": "Unveränderte Zeilen einklappen",
+    "unchanged": "Unveränderte Zeilen: {{n}}",
+    "nextChange": "Nächste Änderung",
+    "previousChange": "Vorherige Änderung",
+    "picture": {
+      "mode": "Bilder vergleichen als",
+      "side": "Nebeneinander",
+      "swipe": "Wischen",
+      "overlay": "Überlagern",
+      "before": "Vorher",
+      "after": "Nachher",
+      "sized": "{{side}} · {{size}}",
+      "hint": "Ziehen oder Pfeiltasten verwenden"
+    },
+    "uncommittedShort": "Nicht committet"
   },
   "compare": {
     "button": "Vergleichen",

@@ -1488,7 +1488,32 @@
     "resolvePrompt": "将 {{from}} 合并到 {{into}} 时，因 {{folder}} 中的冲突而停止。请解决这些文件中的冲突标记，保留双方的意图，并且不要提交：\n{{files}}",
     "conflictFiles": "冲突",
     "mergedFiles": "已干净合并",
-    "markResolved": "标记为已解决"
+    "markResolved": "标记为已解决",
+    "compareWith": "对比：{{name}}",
+    "uncommitted": "未提交的更改",
+    "branchStart": "分支的起点",
+    "searchRefs": "任意分支、标签或提交…",
+    "noRefs": "未找到任何内容。",
+    "noDifference": "没有差异。",
+    "viewOptions": "视图选项",
+    "showSpaces": "显示空格和制表符",
+    "ignoreSpaces": "忽略空格更改",
+    "spacesIgnored": "已隐藏空格更改，因此无法在此单独保留或撤销某处更改。",
+    "fold": "折叠未更改的行",
+    "unchanged": "未更改的行：{{n}}",
+    "nextChange": "下一处更改",
+    "previousChange": "上一处更改",
+    "picture": {
+      "mode": "图片对比方式",
+      "side": "并排",
+      "swipe": "滑动",
+      "overlay": "叠加",
+      "before": "之前",
+      "after": "之后",
+      "sized": "{{side}} · {{size}}",
+      "hint": "拖动或使用方向键"
+    },
+    "uncommittedShort": "未提交"
   },
   "compare": {
     "button": "对比",

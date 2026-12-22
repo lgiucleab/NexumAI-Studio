@@ -162,6 +162,11 @@ export const commandInputSchema = z.object({
 
 export const commandSourceSchema = z.union([z.literal("file"), z.literal("local"), z.literal("both")]);
 
+export const comparedFileSchema = z.object({
+    path: z.string(),
+    code: z.string()
+});
+
 export const segmentSchema = z.union([z.object({
         kind: z.literal("text"),
         lines: z.array(z.string())
@@ -633,6 +638,8 @@ export const queueItemSchema = z.object({
     originDevice: z.string().nullable(),
     createdAt: z.number()
 });
+
+export const refKindSchema = z.union([z.literal("branch"), z.literal("tag"), z.literal("commit")]);
 
 export const remoteSchema = z.union([z.literal("pull"), z.literal("fastForward"), z.literal("fetch"), z.literal("sync")]);
 
@@ -1962,6 +1969,13 @@ export const stackEntrySchema = z.object({
     title: z.string(),
     url: z.string(),
     status: stackStatusSchema
+});
+
+export const refHitSchema = z.object({
+    full: z.string(),
+    name: z.string(),
+    kind: refKindSchema,
+    subject: z.string()
 });
 
 export const runResultSchema = z.object({

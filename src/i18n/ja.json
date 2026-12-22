@@ -1488,7 +1488,32 @@
     "resolvePrompt": "{{from}} を {{into}} にマージしましたが、{{folder}} の競合で止まりました。これらのファイルの競合マーカーを、両側の意図を残して解決し、コミットはしないでください:\n{{files}}",
     "conflictFiles": "競合",
     "mergedFiles": "問題なくマージされました",
-    "markResolved": "解決済みにする"
+    "markResolved": "解決済みにする",
+    "compareWith": "比較対象: {{name}}",
+    "uncommitted": "未コミットの変更",
+    "branchStart": "ブランチの開始点",
+    "searchRefs": "ブランチ、タグ、コミット…",
+    "noRefs": "見つかりません。",
+    "noDifference": "違いはありません。",
+    "viewOptions": "表示オプション",
+    "showSpaces": "スペースとタブを表示",
+    "ignoreSpaces": "空白の変更を無視",
+    "spacesIgnored": "空白の変更を除いているため、ここでは個別の変更を保持したり元に戻したりできません。",
+    "fold": "変更のない行を折りたたむ",
+    "unchanged": "変更のない行: {{n}}",
+    "nextChange": "次の変更",
+    "previousChange": "前の変更",
+    "picture": {
+      "mode": "画像の比較方法",
+      "side": "並べて表示",
+      "swipe": "スワイプ",
+      "overlay": "重ね合わせ",
+      "before": "変更前",
+      "after": "変更後",
+      "sized": "{{side}} · {{size}}",
+      "hint": "ドラッグするか矢印キーを使用"
+    },
+    "uncommittedShort": "未コミット"
   },
   "compare": {
     "button": "比較",

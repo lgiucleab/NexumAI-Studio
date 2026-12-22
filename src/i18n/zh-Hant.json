@@ -1488,7 +1488,32 @@
     "resolvePrompt": "將 {{from}} 合併到 {{into}} 時，在 {{folder}} 因衝突而停止。請解決這些檔案中的衝突標記，保留雙方的本意，且不要提交：\n{{files}}",
     "conflictFiles": "衝突",
     "mergedFiles": "已順利合併",
-    "markResolved": "標示為已解決"
+    "markResolved": "標示為已解決",
+    "compareWith": "比較對象：{{name}}",
+    "uncommitted": "未提交的變更",
+    "branchStart": "分支的起點",
+    "searchRefs": "任何分支、標籤或提交…",
+    "noRefs": "找不到任何項目。",
+    "noDifference": "沒有差異。",
+    "viewOptions": "檢視選項",
+    "showSpaces": "顯示空格與定位字元",
+    "ignoreSpaces": "忽略空格變更",
+    "spacesIgnored": "已隱藏空格變更，因此無法在此單獨保留或復原某處變更。",
+    "fold": "摺疊未變更的行",
+    "unchanged": "未變更的行：{{n}}",
+    "nextChange": "下一處變更",
+    "previousChange": "上一處變更",
+    "picture": {
+      "mode": "圖片比較方式",
+      "side": "並排",
+      "swipe": "滑動",
+      "overlay": "疊加",
+      "before": "之前",
+      "after": "之後",
+      "sized": "{{side}} · {{size}}",
+      "hint": "拖曳或使用方向鍵"
+    },
+    "uncommittedShort": "未提交"
   },
   "compare": {
     "button": "比較",

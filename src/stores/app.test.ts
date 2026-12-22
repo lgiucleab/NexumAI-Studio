@@ -75,6 +75,8 @@ const NAMES = [
   'queueClaim',
   'notify',
   'reviewDiff',
+  'reviewFiles',
+  'reviewStart',
   'reviewApply',
   'reviewFile',
   'gitMergeWorktree',
@@ -1000,7 +1002,25 @@ test("openReview shows the review screen with the file's chunks", async () => {
   expect(s.screen).toBe('review')
   expect(s.review?.path).toBe('src/a.rs')
   expect(s.review?.diff?.hunks).toHaveLength(1)
-  expect(calls.reviewDiff).toEqual([[{ sessionId: 's1' }, 'src/a.rs']])
+  expect(calls.reviewDiff).toEqual([[{ sessionId: 's1' }, 'src/a.rs', undefined, false]])
+})
+
+test('a comparison lists what differs, reads it from there, and goes back', async () => {
+  impl.reviewDiff = (_t: unknown, path: unknown) => fileDiff(path as string)
+  impl.reviewStart = () => 'abc'
+  impl.reviewFiles = () => [
+    { path: 'src/a.rs', code: 'M' },
+    { path: 'src/b.rs', code: 'A' }
+  ]
+  await useApp.getState().load()
+  await useApp.getState().openReview({ sessionId: 's1' }, 'src/b.rs')
+  await useApp.getState().compareReview('start')
+  const { review } = useApp.getState()
+  expect(review?.compare).toMatchObject({ base: 'abc', name: null })
+  expect(review?.path).toBe('src/b.rs')
+  expect(calls.reviewDiff?.at(-1)).toEqual([{ sessionId: 's1' }, 'src/b.rs', 'abc', false])
+  await useApp.getState().compareReview(null)
+  expect(useApp.getState().review?.compare).toBeUndefined()
 })
 
 test('keeping a chunk applies its patch and reloads the file', async () => {

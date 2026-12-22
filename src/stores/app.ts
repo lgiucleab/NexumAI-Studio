@@ -32,6 +32,7 @@ import type {
   ProjectRepo,
   PermissionDecision,
   ChunkAction,
+  ComparedFile,
   ConflictFile,
   FileDiff,
   Side,
@@ -51,6 +52,7 @@ import type {
 import { questionsOf } from '../features/chat/questions'
 import { fromStored, type TimedEvent } from '../features/chat/transcript'
 import { commentsPrompt, type ReviewComment } from '../features/review/prompt'
+import { useReviewView } from '../features/review/view'
 import { terminals, type Opener } from '../features/terminals/registry'
 import type { Address } from '../features/browser/urls'
 import { limitsReached, send as notify } from '../features/notifications/notify'
@@ -247,6 +249,9 @@ export type State = {
     diff: FileDiff | null
     /** The selected file's conflicts, when it is conflicted (code U). */
     conflict: ConflictFile | null
+    /** What it is compared with (null: where the branch started) and what differs; else the
+     * last commit and what is staged. */
+    compare?: { base: string; name: string | null; files: ComparedFile[] }
   } | null
   /** The PR opened for a session's worktree branch, by session id. */
   // shortcut: in memory only, lost on restart; upgrade by asking `gh pr view` when the card shows.
@@ -496,6 +501,8 @@ export type Actions = {
   sendQueued(item: QueueItem, now?: boolean): Promise<void>
   /** Opens the Review screen for `target`, on `path` or its first changed file. */
   openReview(target: GitTarget, path?: string): Promise<void>
+  /** Compares the review with something else; null goes back to the uncommitted changes. */
+  compareReview(to: { full: string; name: string } | 'start' | null): Promise<void>
   selectReviewFile(path: string): Promise<void>
   closeReview(): void
   /** Keeps, unkeeps or undoes one chunk of the reviewed file. */
@@ -2735,6 +2742,33 @@ export const useApp = create<State & Actions>()((set, get) => {
       }
     },
 
+    async compareReview(to) {
+      const review = get().review
+      if (!review) {
+        return
+      }
+      const { target, path } = review
+      if (!to) {
+        await get().refreshGit(target)
+        const st = get().git[targetKey(target)]
+        const still = st && st !== 'loading' && st.files.some((f) => f.path === path)
+        return get().openReview(target, still && path ? path : undefined)
+      }
+      const compare = await attempt(async () => {
+        const base = to === 'start' ? await api.reviewStart(target) : to.full
+        const files = await api.reviewFiles(target, base)
+        return { base, name: to === 'start' ? null : to.name, files }
+      })
+      if (!compare || get().review?.target !== target) {
+        return
+      }
+      set({ review: { target, path: null, diff: null, conflict: null, compare } })
+      const next = compare.files.find((f) => f.path === path) ?? compare.files[0]
+      if (next) {
+        await get().selectReviewFile(next.path)
+      }
+    },
+
     async selectReviewFile(path) {
       const review = get().review
       if (!review) {
@@ -2743,7 +2777,10 @@ export const useApp = create<State & Actions>()((set, get) => {
       set({ review: { ...review, path, diff: null, conflict: null } })
       const st = get().git[targetKey(review.target)]
       const conflicted =
-        st && st !== 'loading' && st.files.some((f) => f.path === path && f.code === 'U')
+        !review.compare &&
+        st &&
+        st !== 'loading' &&
+        st.files.some((f) => f.path === path && f.code === 'U')
       if (conflicted) {
         const conflict = await attempt(() => api.conflictFile(review.target, path))
         if (conflict && get().review?.path === path) {
@@ -2751,9 +2788,17 @@ export const useApp = create<State & Actions>()((set, get) => {
         }
         return
       }
-      const diff = await attempt(() => api.reviewDiff(review.target, path))
-      // Another file may have been picked meanwhile.
-      if (diff && get().review?.path === path) {
+      const diff = await attempt(() =>
+        api.reviewDiff(
+          review.target,
+          path,
+          review.compare?.base,
+          useReviewView.getState().ignoreSpace
+        )
+      )
+      // Another file, or another comparison, may have been picked meanwhile.
+      const now = get().review
+      if (diff && now?.path === path && now.compare === review.compare) {
         set((s) => ({ review: s.review && { ...s.review, diff } }))
       }
     },

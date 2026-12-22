@@ -1489,7 +1489,32 @@
     "resolvePrompt": "{{from}} dalının {{into}} dalına birleştirilmesi {{folder}} içindeki çakışmalarda durdu. Bu dosyalardaki çakışma işaretlerini, iki tarafın da amacını koruyarak çözün ve commit etmeyin:\n{{files}}",
     "conflictFiles": "Çakışmalar",
     "mergedFiles": "Sorunsuz birleştirildi",
-    "markResolved": "Çözüldü olarak işaretle"
+    "markResolved": "Çözüldü olarak işaretle",
+    "compareWith": "Karşılaştır: {{name}}",
+    "uncommitted": "Commit edilmemiş değişiklikler",
+    "branchStart": "Dalın başladığı yer",
+    "searchRefs": "Herhangi bir dal, etiket veya commit…",
+    "noRefs": "Hiçbir şey bulunamadı.",
+    "noDifference": "Fark yok.",
+    "viewOptions": "Görünüm seçenekleri",
+    "showSpaces": "Boşlukları ve sekmeleri göster",
+    "ignoreSpaces": "Boşluk değişikliklerini yok say",
+    "spacesIgnored": "Boşluk değişiklikleri gizli; bu yüzden burada tek tek değişiklikler tutulamaz veya geri alınamaz.",
+    "fold": "Değişmeyen satırları katla",
+    "unchanged": "Değişmeyen satırlar: {{n}}",
+    "nextChange": "Sonraki değişiklik",
+    "previousChange": "Önceki değişiklik",
+    "picture": {
+      "mode": "Resimleri karşılaştırma biçimi",
+      "side": "Yan yana",
+      "swipe": "Kaydır",
+      "overlay": "Üst üste",
+      "before": "Önce",
+      "after": "Sonra",
+      "sized": "{{side}} · {{size}}",
+      "hint": "Sürükleyin veya ok tuşlarını kullanın"
+    },
+    "uncommittedShort": "Commit edilmemiş"
   },
   "compare": {
     "button": "Karşılaştır",

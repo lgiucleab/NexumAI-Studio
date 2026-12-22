@@ -1489,7 +1489,32 @@
     "resolvePrompt": "La fusion de {{from}} dans {{into}} s'est arrêtée sur des conflits dans {{folder}}. Résolvez les marqueurs de conflit dans ces fichiers en conservant ce que voulaient les deux côtés, et ne faites pas de commit :\n{{files}}",
     "conflictFiles": "Conflits",
     "mergedFiles": "Fusionnés sans conflit",
-    "markResolved": "Marquer comme résolu"
+    "markResolved": "Marquer comme résolu",
+    "compareWith": "Comparer avec : {{name}}",
+    "uncommitted": "Modifications non validées",
+    "branchStart": "Le début de la branche",
+    "searchRefs": "Une branche, un tag ou un commit…",
+    "noRefs": "Aucun résultat.",
+    "noDifference": "Aucune différence.",
+    "viewOptions": "Options d’affichage",
+    "showSpaces": "Afficher les espaces et tabulations",
+    "ignoreSpaces": "Ignorer les changements d’espaces",
+    "spacesIgnored": "Les changements d’espaces sont masqués : on ne peut donc pas garder ou annuler un seul changement ici.",
+    "fold": "Replier les lignes inchangées",
+    "unchanged": "Lignes inchangées : {{n}}",
+    "nextChange": "Modification suivante",
+    "previousChange": "Modification précédente",
+    "picture": {
+      "mode": "Comment comparer les images",
+      "side": "Côte à côte",
+      "swipe": "Balayage",
+      "overlay": "Superposition",
+      "before": "Avant",
+      "after": "Après",
+      "sized": "{{side}} · {{size}}",
+      "hint": "Faites glisser ou utilisez les flèches"
+    },
+    "uncommittedShort": "Non validé"
   },
   "compare": {
     "button": "Comparer",

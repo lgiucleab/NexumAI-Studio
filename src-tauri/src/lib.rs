@@ -32,7 +32,8 @@ pub mod profile;
 pub mod projects;
 pub mod queue;
 pub mod relay;
-pub mod scm_commands;
+pub mod review_commands;
+mod scm_commands;
 pub mod sealed;
 pub mod sessions;
 pub mod shell_history;
@@ -284,9 +285,14 @@ pub fn run() {
             commands::git_worktree_counts,
             commands::git_init,
             commands::git_write_message,
-            commands::review_diff,
-            commands::review_apply,
-            commands::review_file,
+            review_commands::review_diff,
+            review_commands::review_apply,
+            review_commands::review_file,
+            review_commands::review_start,
+            review_commands::review_refs,
+            review_commands::review_files,
+            review_commands::review_text,
+            review_commands::review_picture,
             commands::git_merge_worktree,
             commands::git_open_pr,
             commands::git_merge_end,

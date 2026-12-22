@@ -16,6 +16,7 @@ import {
 import { currentTheme, onThemeChange } from '../../lib/theme'
 import { PlainPatch } from './PlainPatch'
 import { toFileDiff } from './file-diff'
+import { SPACES_CSS, markSpaces } from './spaces'
 
 const LIGHT_THEME = 'nexum-light-plus'
 const DARK_THEME = 'nexum-dark-plus'
@@ -104,6 +105,8 @@ export type DiffViewProps<A> = {
   annotations?: DiffLineAnnotation<A>[]
   renderAnnotation?: (annotation: DiffLineAnnotation<A>) => ReactNode
   onLineNumberClick?: (line: DiffLineTarget) => void
+  /** Spaces and tabs drawn as marks. */
+  spaces?: boolean
   className?: string
 }
 
@@ -121,6 +124,7 @@ export default function DiffView<A>({
   annotations,
   renderAnnotation,
   onLineNumberClick,
+  spaces = false,
   className
 }: DiffViewProps<A>) {
   const ready = useSyncExternalStore(subscribePierreHighlightsReady, isPierreHighlightsReady)
@@ -130,12 +134,14 @@ export default function DiffView<A>({
     () => ({
       ...OPTIONS,
       themeType: theme,
+      unsafeCSS: spaces ? OPTIONS.unsafeCSS + SPACES_CSS : OPTIONS.unsafeCSS,
+      onPostRender: spaces ? (node: HTMLElement) => markSpaces(node.shadowRoot ?? node) : undefined,
       onLineNumberClick: onLineNumberClick
         ? (p: { lineNumber: number; annotationSide: AnnotationSide }) =>
             onLineNumberClick({ lineNumber: p.lineNumber, side: p.annotationSide })
         : undefined
     }),
-    [theme, onLineNumberClick]
+    [theme, spaces, onLineNumberClick]
   )
   // Diffs tokenize only once the shared highlighter is up (the library uses its module).
   useEffect(() => void ensurePierreHighlightsLoaded().catch(() => {}), [])
@@ -144,6 +150,8 @@ export default function DiffView<A>({
   }
   return (
     <FileDiff<A, undefined>
+      // Its marks go only with the drawn lines themselves.
+      key={String(spaces)}
       fileDiff={fileDiff}
       options={options}
       style={STYLE}

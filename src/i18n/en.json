@@ -1489,7 +1489,32 @@
     "resolvePrompt": "Merging {{from}} into {{into}} stopped on conflicts in {{folder}}. Resolve the conflict markers in these files, keeping what both sides meant, and don't commit:\n{{files}}",
     "conflictFiles": "Conflicts",
     "mergedFiles": "Merged cleanly",
-    "markResolved": "Mark resolved"
+    "markResolved": "Mark resolved",
+    "compareWith": "Compare with: {{name}}",
+    "uncommitted": "Uncommitted changes",
+    "branchStart": "Where the branch started",
+    "searchRefs": "Any branch, tag or commit…",
+    "noRefs": "Nothing found.",
+    "noDifference": "No differences.",
+    "viewOptions": "View options",
+    "showSpaces": "Show spaces and tabs",
+    "ignoreSpaces": "Ignore space changes",
+    "spacesIgnored": "Space changes are left out, so single changes can’t be kept or undone here.",
+    "fold": "Fold unchanged lines",
+    "unchanged": "Unchanged lines: {{n}}",
+    "nextChange": "Next change",
+    "previousChange": "Previous change",
+    "picture": {
+      "mode": "How to compare the pictures",
+      "side": "Side by side",
+      "swipe": "Swipe",
+      "overlay": "Overlay",
+      "before": "Before",
+      "after": "After",
+      "sized": "{{side}} · {{size}}",
+      "hint": "Drag, or use the arrow keys"
+    },
+    "uncommittedShort": "Uncommitted"
   },
   "compare": {
     "button": "Compare",

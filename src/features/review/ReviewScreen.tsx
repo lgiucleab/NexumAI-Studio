@@ -3,9 +3,10 @@
  * chunks on the right with Keep / Unkeep / Undo, and comments on lines that
  * go to the chat as one prompt. Kept means staged in git.
  */
-import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Tip } from '@/components/ui/tooltip'
+import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Dialog,
@@ -17,15 +18,26 @@ import {
 import { CheckIcon, XIcon } from '../../components/icons'
 import { GitError, errorText } from '../changes/ChangesTab'
 import { ConflictView } from './ConflictView'
-import type { ReviewComment } from './prompt'
-import { DiffView, type DiffLineTarget } from '../../components/diff'
-import { hunkPatch } from '../../components/diff/patch'
-import type { DiffLine, Hunk } from '../../lib/api'
+import { CompareMenu } from './CompareMenu'
+import { FileChanges } from './FileChanges'
+import { ViewMenu } from './ViewMenu'
 import { cn } from '../../lib/cn'
 import { findSession, targetKey, useApp } from '../../stores/app'
 
 const BTN =
   'rounded-[7px] border border-input bg-default px-2.5 py-0.5 text-[13px] disabled:opacity-40'
+
+/** A file in the list; a comparison knows nothing of what is kept. */
+type Listed = { path: string; code: string; staged?: boolean; unstaged?: boolean }
+
+/** Focuses the change `by` steps from the focused one, round the ends. */
+function goToChange(main: HTMLElement, by: 1 | -1): void {
+  const all = [...main.querySelectorAll<HTMLElement>('[data-change]')]
+  const at = all.findIndex((c) => c.contains(document.activeElement))
+  const next = at === -1 ? (by === 1 ? 0 : all.length - 1) : (at + by + all.length) % all.length
+  all[next]?.focus({ preventScroll: true })
+  all[next]?.scrollIntoView?.({ block: 'start' })
+}
 
 /** The whole screen; renders nothing when no review is open. */
 export function ReviewScreen() {
@@ -49,6 +61,18 @@ export function ReviewScreen() {
   // One git action at a time: a second click on a stale patch would fail.
   const [busy, setBusy] = useState(false)
   const error = useApp((s) => (s.review ? s.gitOutput[targetKey(s.review.target)] : undefined))
+  const main = useRef<HTMLElement>(null)
+  useEffect(() => {
+    /** F7 goes to the next change, Shift+F7 back. */
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'F7' && main.current) {
+        e.preventDefault()
+        goToChange(main.current, e.shiftKey ? -1 : 1)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   if (!review) {
     return null
   }
@@ -62,13 +86,15 @@ export function ReviewScreen() {
   const conflict = review.conflict
   const unresolved = files?.filter((f) => f.code === 'U').length ?? 0
   // Conflicted files first: they are what a merge is waiting on.
-  const listed = [...(files ?? [])].sort((a, b) => +(b.code === 'U') - +(a.code === 'U'))
+  const compare = review.compare
+  const listed: Listed[] =
+    compare?.files ?? [...(files ?? [])].sort((a, b) => +(b.code === 'U') - +(a.code === 'U'))
   const into = st?.branch ?? t('changes.detached')
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {st?.merging && (
-        <div className="flex items-center gap-2 border-b border-border bg-warn-bg px-4 py-1.5 text-[13px]">
+        <div className="flex items-center gap-2 border-b border-border bg-warn-bg py-1.5 pr-[calc(1rem+var(--wc))] pl-4 text-[13px]">
           <b className="text-warn-text">{t('review.merging', { from: st.merging, into })}</b>
           {unresolved > 0 && (
             <span className="text-muted-foreground">
@@ -98,15 +124,38 @@ export function ReviewScreen() {
           </div>
         </div>
       )}
-      <header className="flex items-center gap-2 border-b border-border px-4 py-2">
+      <header className="flex items-center gap-2 border-b border-border py-2 pr-[calc(1rem+var(--wc))] pl-4">
         <h1 className="text-[14px] font-semibold">{t('review.title')}</h1>
         {review.path && <span className="truncate font-mono text-[13px]">{review.path}</span>}
-        {diff && diff.hunks.length > 0 && (
+        {diff && diff.hunks.length > 0 && !compare && (
           <span className="text-[12.5px] text-faint">
             {left ? t('review.chunksLeft', { count: left }) : t('review.allKept')}
           </span>
         )}
-        <div className="ml-auto flex gap-2">
+        {!st?.merging && <CompareMenu target={review.target} />}
+        <div className="ml-auto flex items-center gap-2">
+          {diff && diff.hunks.length > 0 && (
+            <>
+              {([-1, 1] as const).map((by) => {
+                const label = t(by === 1 ? 'review.nextChange' : 'review.previousChange')
+                const Icon = by === 1 ? ArrowDownIcon : ArrowUpIcon
+                return (
+                  <Tip key={by} label={`${label} (${by === 1 ? 'F7' : 'Shift+F7'})`}>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={label}
+                      onClick={() => main.current && goToChange(main.current, by)}
+                    >
+                      <Icon aria-hidden />
+                    </Button>
+                  </Tip>
+                )
+              })}
+            </>
+          )}
+          {diff && <ViewMenu />}
           {conflict && (
             <>
               <Button
@@ -130,7 +179,7 @@ export function ReviewScreen() {
               </Button>
             </>
           )}
-          {review.path && !conflict && (
+          {review.path && !conflict && !compare && (
             <>
               <Button
                 type="button"
@@ -152,12 +201,7 @@ export function ReviewScreen() {
               </Button>
             </>
           )}
-          <Button
-            type="button"
-            variant="outline"
-            className="flex items-center gap-1"
-            onClick={close}
-          >
+          <Button type="button" variant="outline" size="sm" onClick={close}>
             <XIcon />
             {t('review.close')}
           </Button>
@@ -201,9 +245,11 @@ export function ReviewScreen() {
           ))}
         </nav>
 
-        <main className="min-w-0 flex-1 overflow-y-auto p-4">
-          {files?.length === 0 ? (
-            <p className="text-[13.5px] text-faint">{t('review.noChanges')}</p>
+        <main ref={main} className="min-w-0 flex-1 overflow-y-auto p-4">
+          {(compare?.files ?? files)?.length === 0 ? (
+            <p className="text-[13.5px] text-faint">
+              {t(compare ? 'review.noDifference' : 'review.noChanges')}
+            </p>
           ) : !review.path ? (
             <p className="text-[13.5px] text-faint">{t('review.pick')}</p>
           ) : conflict ? (
@@ -214,26 +260,24 @@ export function ReviewScreen() {
               busy={busy}
               onResolve={(index, side) => run(() => resolveConflict(index, side))}
             />
-          ) : diff?.binary ? (
-            <p className="text-[13.5px] text-faint">{t('review.binary')}</p>
           ) : (
-            diff?.hunks.map((h) => (
-              <Chunk
-                key={h.header + h.kept}
-                hunk={h}
-                path={review.path!}
-                untracked={diff.untracked}
+            diff && (
+              <FileChanges
+                key={diff.path}
+                target={review.target}
+                diff={diff}
+                base={compare?.base}
                 busy={busy}
-                onKeep={() =>
+                onKeep={(h) =>
                   run(() =>
                     diff.untracked
                       ? reviewWholeFile(false)
                       : reviewChunk(h.patch, h.kept ? 'unkeep' : 'keep')
                   )
                 }
-                onUndo={() => setUndo(diff.untracked ? 'file' : { patch: h.patch })}
+                onUndo={(h) => setUndo(diff.untracked ? 'file' : { patch: h.patch })}
               />
-            ))
+            )
           )}
         </main>
       </div>
@@ -265,186 +309,6 @@ export function ReviewScreen() {
           </div>
         </DialogContent>
       </Dialog>
-    </div>
-  )
-}
-
-/** Props of one chunk card. An untracked file's single chunk acts on the whole file. */
-type ChunkProps = {
-  hunk: Hunk
-  path: string
-  untracked: boolean
-  busy: boolean
-  onKeep: () => void
-  onUndo: () => void
-}
-
-/** One chunk: its header, Keep or Unkeep, Undo, and the lines with comments. */
-function Chunk({ hunk, path, untracked, busy, onKeep, onUndo }: ChunkProps) {
-  const { t } = useTranslation()
-  const [open, setOpen] = useState<DiffLine | null>(null)
-  const all = useApp((s) => (s.review ? s.reviewComments[targetKey(s.review.target)] : undefined))
-  const remove = useApp((s) => s.removeComment)
-  const patch = useMemo(() => hunkPatch(hunk), [hunk])
-  // The line under a clicked number: removed lines count on the old side.
-  const onLine = useCallback(
-    ({ lineNumber, side }: DiffLineTarget) => {
-      const line = hunk.lines.find((l) =>
-        side === 'deletions'
-          ? l.kind === '-' && l.old === lineNumber
-          : l.kind !== '-' && l.new === lineNumber
-      )
-      if (line) {
-        setOpen(line)
-      }
-    },
-    [hunk]
-  )
-  // This chunk's comments (matched by line and code, as they were added) and the open box.
-  const annotations = useMemo(() => {
-    const notes = (all ?? []).flatMap((comment, index) => {
-      const line = hunk.lines.find((l) => lineNo(l) === comment.line && l.text === comment.code)
-      return comment.path === path && line ? [{ ...at(line), metadata: { comment, index } }] : []
-    })
-    return open ? [...notes, { ...at(open), metadata: { box: open } }] : notes
-  }, [all, hunk, path, open])
-  return (
-    <section
-      className={cn(
-        'mb-3 overflow-hidden rounded-[9px] border border-border',
-        hunk.kept && 'opacity-70'
-      )}
-    >
-      <div className="flex items-center gap-2 border-b border-border bg-default px-3 py-1">
-        <span className="font-mono text-[12.5px] text-faint">{hunk.header}</span>
-        {hunk.kept && (
-          <span className="flex items-center gap-1 text-[12.5px] text-green">
-            <CheckIcon />
-            {t('review.kept')}
-          </span>
-        )}
-        <div className="ml-auto flex gap-2">
-          {!hunk.kept && (
-            <Button type="button" disabled={busy} variant="outline" size="sm" onClick={onUndo}>
-              {t('review.undo')}
-            </Button>
-          )}
-          {(!hunk.kept || !untracked) && (
-            <Button type="button" disabled={busy} variant="outline" size="sm" onClick={onKeep}>
-              {t(hunk.kept ? 'review.unkeep' : 'review.keep')}
-            </Button>
-          )}
-        </div>
-      </div>
-      {/* The diff's line numbers take only the pointer: these give the keyboard and screen
-          readers a button per line, out of sight until one has focus. */}
-      <div className="sr-only flex-wrap gap-1 border-b border-border px-3 py-1.5 focus-within:not-sr-only focus-within:flex">
-        {hunk.lines.map((l, i) => (
-          <Button
-            key={i}
-            type="button"
-            variant="outline"
-            size="sm"
-            aria-label={t('review.comment', { line: lineNo(l) })}
-            onClick={() => setOpen(l)}
-            className="font-mono"
-          >
-            {l.kind.trim() || ' '}
-            {lineNo(l)}
-          </Button>
-        ))}
-      </div>
-      <DiffView<Note>
-        path={path}
-        patch={patch}
-        annotations={annotations}
-        onLineNumberClick={onLine}
-        renderAnnotation={({ metadata: n }) =>
-          'box' in n ? (
-            <CommentBox path={path} line={n.box} onDone={() => setOpen(null)} />
-          ) : (
-            <CommentNote comment={n.comment} onRemove={() => remove(n.index)} />
-          )
-        }
-      />
-    </section>
-  )
-}
-
-/** The number a comment points at: the new side, or the old one for a removed line. */
-const lineNo = (l: DiffLine) => l.new ?? l.old ?? 0
-
-/** What sits under a line: a saved comment (with its index for Remove) or the open input. */
-type Note = { comment: ReviewComment; index: number } | { box: DiffLine }
-
-/** Where a line's notes go in the diff: removed lines on the old side, the rest on the new. */
-const at = (l: DiffLine) => ({
-  side: l.kind === '-' ? ('deletions' as const) : ('additions' as const),
-  lineNumber: lineNo(l)
-})
-
-/** A comment already added on a line, with Remove. */
-function CommentNote({ comment, onRemove }: { comment: ReviewComment; onRemove: () => void }) {
-  const { t } = useTranslation()
-  return (
-    <div className="mx-3 my-1 rounded-[7px] border border-border bg-default px-3 py-1.5 font-sans">
-      <div className="flex items-center text-[12px] text-faint">
-        {t('review.yourComment', { line: comment.line })}
-        <button type="button" className="ml-auto" onClick={onRemove}>
-          {t('review.remove')}
-        </button>
-      </div>
-      <div className="text-[13.5px]">{comment.text}</div>
-    </div>
-  )
-}
-
-/** The comment input under a line; Add saves it with the line's code. */
-function CommentBox({ path, line, onDone }: { path: string; line: DiffLine; onDone: () => void }) {
-  const { t } = useTranslation()
-  const addComment = useApp((s) => s.addComment)
-  const [text, setText] = useState('')
-  const input = useRef<HTMLTextAreaElement>(null)
-  // The diff slots this box in after it mounts, so autoFocus would land on nothing: focus next frame.
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => input.current?.focus())
-    return () => cancelAnimationFrame(frame)
-  }, [])
-  const add = () => {
-    if (!text.trim()) {
-      return
-    }
-    addComment({ path, line: lineNo(line), code: line.text, text: text.trim() })
-    onDone()
-  }
-  return (
-    <div className="mx-3 my-1 flex gap-2 font-sans">
-      <Textarea
-        ref={input}
-        rows={2}
-        value={text}
-        placeholder={t('review.commentPlaceholder')}
-        aria-label={t('review.commentPlaceholder')}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault()
-            add()
-          }
-          if (e.key === 'Escape') {
-            onDone()
-          }
-        }}
-        className="min-h-0 flex-1 text-[13.5px]"
-      />
-      <div className="flex flex-col gap-1">
-        <Button type="button" variant="outline" size="sm" onClick={add}>
-          {t('review.addComment')}
-        </Button>
-        <Button type="button" variant="outline" size="sm" onClick={onDone}>
-          {t('review.cancel')}
-        </Button>
-      </div>
     </div>
   )
 }

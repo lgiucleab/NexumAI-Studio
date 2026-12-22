@@ -4,6 +4,7 @@ import { account, reply } from './data'
 import { mcpReplies } from './mcp'
 import { commandReplies } from './commands'
 import { githubReplies } from './github'
+import { reviewReplies } from './review'
 import { speechReplies } from './speech'
 
 declare global {
@@ -39,6 +40,7 @@ export const accountReplies: Record<string, (args: Record<string, unknown>) => u
   ...speechReplies,
   ...commandReplies,
   ...githubReplies,
+  ...reviewReplies,
   terminal_themes_find: () => [mocha],
   accounts_list: () =>
     Array.from({ length: window.__accounts ?? 1 }, (_, i) =>

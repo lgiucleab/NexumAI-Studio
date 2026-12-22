@@ -404,6 +404,12 @@ export type CommandInput = {
 /**  Which scripts run when both the repo file and a local script exist. */
 export type CommandSource = "file" | "local" | "both";
 
+/**  A file that differs, with git's letter for how (`?` when git doesn't know it yet). */
+export type ComparedFile = {
+	path: string,
+	code: string,
+};
+
 /**
  *  A conflicted file: its parts, or none when it has no readable markers
  *  (binary, too big, deleted on one side), which then resolves whole.
@@ -1145,6 +1151,20 @@ export type RecordKind = "account" | "project" | "session" | "message" | "comman
 "epoch_keys" | 
 /**  A kind from a newer Nexum, read from a remote body. Never queued. */
 "unknown";
+
+/**  Something to compare with. */
+export type RefHit = {
+	/**  What git is given: a full ref or a commit id. */
+	full: string,
+	/**  What people call it. */
+	name: string,
+	kind: RefKind,
+	/**  A commit's subject. */
+	subject: string,
+};
+
+/**  What a ref is. */
+export type RefKind = "branch" | "tag" | "commit";
 
 /**  The remote operations of the button's menu. */
 export type Remote = 
