@@ -200,7 +200,9 @@ test('rows open the preview, conflicts the Review screen; Review opens it', () =
   fireEvent.click(screen.getByRole('button', { name: 'Review' }))
   expect(openReview).toHaveBeenLastCalledWith({ projectId: 'p1' })
   fireEvent.click(screen.getByText('a.rs'))
-  expect(openPreview).toHaveBeenLastCalledWith({ projectId: 'p1' }, 'src/a.rs')
+  expect(openPreview).toHaveBeenLastCalledWith({ projectId: 'p1' }, 'src/a.rs', {
+    changes: true
+  })
   fireEvent.click(screen.getByText('b.rs'))
   expect(openReview).toHaveBeenLastCalledWith({ projectId: 'p1' }, 'b.rs')
 })

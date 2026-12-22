@@ -1,8 +1,6 @@
 /**
- * A file shown in a right panel tab, read-only and beside the chat (never in
- * its place): a header with the path and "Open in {editor}", then the
- * file's diff when git sees changes in it, else its text in a read-only code
- * editor (Monaco, loaded the first time a file opens). A Markdown file opens in
+ * A file's tab: a header with the path, whether it is saved and "Open in {editor}", then its text
+ * in a code editor (Monaco, loaded the first time a file opens) or, for a changed file, its diff. A Markdown file opens in
  * the Rich Editor (Tiptap) with Orca's Source/Rich Editor toggle, and "Open
  * Markdown Preview" opens it in a preview tab (react-markdown, with Contents).
  */
@@ -12,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 import { ToggleGroup, ToggleGroupItem } from '../../components/ui/toggle-group'
 import { Tip } from '../../components/ui/tooltip'
 import * as api from '../../lib/api'
+import { useEditorPrefs } from '../../lib/editor-prefs'
 import { cn } from '../../lib/utils'
 import type { GitTarget } from '../../lib/api'
 import { targetKey, useApp } from '../../stores/app'
@@ -20,7 +19,11 @@ import { isMermaidFile, MermaidFile } from '../../components/diagrams'
 import { hunkPatch } from '../../components/diff/patch'
 import { addToChat } from '../chat/addToChat'
 import { SelectionQuote } from '../chat/SelectionQuote'
+import { editBuffer, saveBuffer, unsaved, type FileBuffer } from '../files/buffers'
+import { ConflictBar } from '../files/ConflictBar'
+import { useFile } from '../files/useFile'
 import { Pictures, isPicture } from '../review/Pictures'
+import { Segmented } from '../settings/rows'
 import { useEditor } from '../sidebar/OpenInEditor'
 import { DelayedLoadingStatus } from '../../components/ui/DelayedLoadingStatus'
 
@@ -39,57 +42,61 @@ const isMarkdown = (path: string) => /\.(md|markdown|mdx)$/i.test(path)
 /** Whether a path is a PDF (drawn by pdf.js, changed or not: a binary diff shows nothing). */
 const isPdf = (path: string) => /\.pdf$/i.test(path)
 
+/** Whether a changed file is a picture, compared as one (an SVG is text). */
+const drawn = (path: string) => isPicture(path) && !/\.svg$/i.test(path)
+
 /** How a Markdown file is shown. */
 type Mode = 'rich' | 'source'
 
-/** What was read: a diff, the text, a PDF's bytes, a picture to show on both sides, or null when the file can't be previewed. */
-type Body = { diff: string } | { text: string } | { pdf: Uint8Array } | { picture: true } | null
+/** Props: the folder, the file (a `/` path relative to it), and what its tab shows of it. */
+type Props = {
+  target: GitTarget
+  path: string
+  /** Its Markdown preview tab. */
+  markdownPreview?: boolean
+  /** Its changes instead of its text. */
+  showChanges?: boolean
+}
 
-/** Props: the folder, the file (a `/` path relative to it), and whether this is its Markdown preview tab. */
-type Props = { target: GitTarget; path: string; markdownPreview?: boolean }
-
-/** The preview of one file. */
-export function FilePreview({ target, path, markdownPreview = false }: Props) {
+/** One file. */
+export function FilePreview({ target, path, markdownPreview = false, showChanges = false }: Props) {
   const { t } = useTranslation()
-  const key = targetKey(target)
-  // Whether git sees changes in the file: then its diff is what's worth showing.
-  // A Markdown preview draws the file itself, changed or not.
-  const changed = useApp((s) => {
-    const st = s.git[key]
-    return !markdownPreview && !!st && st !== 'loading' && st.files.some((f) => f.path === path)
+  // What git says of the file; a Markdown preview draws the file itself, changed or not.
+  const code = useApp((s) => {
+    const st = s.git[targetKey(target)]
+    return !markdownPreview && !!st && st !== 'loading'
+      ? st.files.find((f) => f.path === path)?.code
+      : undefined
   })
   const openPreview = useApp((s) => s.openPreview)
   const editor = useEditor()
-  const [body, setBody] = useState<Body | undefined>(undefined)
   const [mode, setMode] = useState<Mode>('rich')
   const [contents, setContents] = useState(false)
-  const markdown = isMarkdown(path) && !!body && 'text' in body
-
-  useEffect(() => {
-    let live = true
-    const read: Promise<Body> = isPdf(path)
-      ? api.filesReadPdf(target, path).then((bytes) => ({ pdf: new Uint8Array(bytes) }))
-      : changed
-        ? isPicture(path) && !/\.svg$/i.test(path)
-          ? Promise.resolve({ picture: true as const })
-          : api
-              .reviewDiff(target, path)
-              .then((d) => (d.binary ? null : { diff: d.hunks.map(hunkPatch).join('') }))
-        : api.filesRead(target, path).then((text) => ({ text }))
-    read.catch(() => null).then((b) => live && setBody(b))
-    return () => {
-      live = false
-    }
-    // `target` is the same folder as long as its key is.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, path, changed])
+  // A deleted file has only its changes; a picture is compared with the one before.
+  const changes = !!code && (showChanges || code === 'D' || drawn(path))
+  const { key, buffer } = useFile(target, path, !changes && !isPdf(path))
+  const markdown = isMarkdown(path) && !changes && !!buffer
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-1.5 border-b border-border px-2 py-1.5">
-        <span className="min-w-0 flex-1 truncate font-mono text-[13px]" title={path}>
+        <span className="min-w-0 truncate font-mono text-[13px]" title={path}>
           {path}
         </span>
+        <span className="flex-1">
+          {!changes && buffer && !markdownPreview && <SaveState buffer={buffer} />}
+        </span>
+        {code && code !== 'D' && !drawn(path) && !isPdf(path) && (
+          <Segmented
+            label={t('editor.view')}
+            value={changes ? 'changes' : 'file'}
+            options={[
+              { value: 'file', label: t('tabs.file') },
+              { value: 'changes', label: t('changes.changes') }
+            ]}
+            onChange={(v) => openPreview(target, path, { changes: v === 'changes' })}
+          />
+        )}
         {markdown && markdownPreview && (
           <IconButton
             label={t('changes.tableOfContents')}
@@ -103,7 +110,7 @@ export function FilePreview({ target, path, markdownPreview = false }: Props) {
           <>
             <IconButton
               label={t('changes.openMarkdownPreview')}
-              onClick={() => openPreview(target, path, true)}
+              onClick={() => openPreview(target, path, { markdown: true })}
             >
               <EyeIcon className="size-3.5" />
             </IconButton>
@@ -120,13 +127,12 @@ export function FilePreview({ target, path, markdownPreview = false }: Props) {
           </button>
         )}
       </div>
-      {body && 'pdf' in body ? (
-        <div className="min-h-0 flex-1">
-          <Suspense fallback={<Loading />}>
-            <PdfViewer name={path.split('/').pop() ?? path} bytes={body.pdf} />
-          </Suspense>
-        </div>
-      ) : body && 'text' in body ? (
+      {!changes && buffer?.conflict && <ConflictBar id={key} buffer={buffer} />}
+      {isPdf(path) ? (
+        <PdfFile target={target} path={path} />
+      ) : changes ? (
+        <FileChanges target={target} path={path} />
+      ) : buffer ? (
         // The editor scrolls itself and draws to the panel's edges.
         <div className="min-h-0 flex-1">
           <Suspense fallback={<Loading />}>
@@ -135,43 +141,130 @@ export function FilePreview({ target, path, markdownPreview = false }: Props) {
                 <MarkdownPreview
                   target={target}
                   path={path}
-                  value={body.text}
+                  value={buffer.text}
                   contents={contents}
                   onCloseContents={() => setContents(false)}
                 />
               </SelectionQuote>
             ) : isMermaidFile(path) ? (
-              <MermaidFile content={body.text} />
+              <MermaidFile content={buffer.text} />
             ) : markdown && mode === 'rich' ? (
               <SelectionQuote onAdd={(text) => addToChat({ path }, text)}>
-                <MarkdownView target={target} path={path} value={body.text} />
+                <MarkdownView target={target} path={path} value={buffer.text} />
               </SelectionQuote>
             ) : (
               <CodeEditor
+                id={key}
                 path={path}
-                value={body.text}
+                value={buffer.text}
+                onChange={(text) => editBuffer(key, text)}
+                onSave={() => void saveBuffer(key)}
                 onAddToChat={(text, from, to) => addToChat({ path, from, to }, text)}
               />
             )}
           </Suspense>
         </div>
       ) : (
-        <div className="min-h-0 flex-1 overflow-auto p-2">
-          {body === undefined ? (
-            <Loading />
-          ) : body === null ? (
-            <p className="px-1.5 text-[13px] text-muted-foreground">{t('changes.noPreview')}</p>
-          ) : 'picture' in body ? (
-            <Pictures target={target} path={path} />
-          ) : (
-            <div className="overflow-hidden rounded-[9px] border border-input bg-code py-1">
-              <DiffView path={path} patch={body.diff} />
-            </div>
-          )}
+        <Plain missing={buffer === null} />
+      )}
+    </div>
+  )
+}
+
+/** "Saved", "Saving…" or "Not saved", beside the path. */
+function SaveState({ buffer }: { buffer: FileBuffer }) {
+  const { t } = useTranslation()
+  const waits = unsaved(buffer)
+  const autosave = useEditorPrefs((s) => s.autosave)
+  return (
+    <span className={cn('text-[12.5px]', waits ? 'text-warning' : 'text-faint')}>
+      {t(
+        buffer.saving || (waits && autosave && !buffer.conflict)
+          ? 'editor.saving'
+          : waits
+            ? 'editor.notSaved'
+            : 'editor.saved'
+      )}
+    </span>
+  )
+}
+
+/** Loading, or that there is no preview. */
+function Plain({ missing }: { missing: boolean }) {
+  const { t } = useTranslation()
+  return (
+    <div className="min-h-0 flex-1 p-2">
+      {missing ? (
+        <p className="px-1.5 text-[13px] text-muted-foreground">{t('changes.noPreview')}</p>
+      ) : (
+        <Loading />
+      )}
+    </div>
+  )
+}
+
+/** A PDF, drawn by pdf.js. */
+function PdfFile({ target, path }: { target: GitTarget; path: string }) {
+  const bytes = useRead(() => api.filesReadPdf(target, path).then((b) => new Uint8Array(b)), path)
+  return bytes ? (
+    <div className="min-h-0 flex-1">
+      <Suspense fallback={<Loading />}>
+        <PdfViewer name={path.split('/').pop() ?? path} bytes={bytes} />
+      </Suspense>
+    </div>
+  ) : (
+    <Plain missing={bytes === null} />
+  )
+}
+
+/** What changed in the file since its last commit; both pictures for a picture. */
+function FileChanges({ target, path }: { target: GitTarget; path: string }) {
+  // Read again whenever git's state is, so it follows an agent at work.
+  const git = useApp((s) => s.git[targetKey(target)])
+  const patch = useRead(
+    () =>
+      drawn(path)
+        ? Promise.resolve('')
+        : api.reviewDiff(target, path).then((d) => {
+            if (d.binary) {
+              throw new Error('binary')
+            }
+            return d.hunks.map(hunkPatch).join('')
+          }),
+    git
+  )
+  if (typeof patch !== 'string') {
+    return <Plain missing={patch === null} />
+  }
+  return (
+    <div className="min-h-0 flex-1 overflow-auto p-2">
+      {drawn(path) ? (
+        <Pictures target={target} path={path} version={git} />
+      ) : (
+        <div className="overflow-hidden rounded-[9px] border border-input bg-code py-1">
+          <DiffView path={path} patch={patch} />
         </div>
       )}
     </div>
   )
+}
+
+/** Reads something, again when `when` changes; undefined at first, null when it can't be read. */
+function useRead<T>(read: () => Promise<T>, when: unknown): T | null | undefined {
+  const [got, setGot] = useState<T | null | undefined>(undefined)
+  useEffect(() => {
+    let live = true
+    read().then(
+      (v) => live && setGot(() => v),
+      () => live && setGot(null)
+    )
+    return () => {
+      live = false
+    }
+    // `read` is a new function each time; `when` says when it reads something else.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [when])
+  return got
 }
 
 /** A header icon button with its name as a tooltip; `pressed` makes it a toggle. */

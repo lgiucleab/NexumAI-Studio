@@ -232,6 +232,11 @@ export const hunkSchema = z.object({
     patch: z.string()
 });
 
+export const fileDraftSchema = z.object({
+    text: z.string(),
+    base: z.string()
+});
+
 export const filesKeptSchema = z.union([z.literal("not_git"), z.literal("busy"), z.literal("no_snapshot")]);
 
 export const followUpSchema = z.object({

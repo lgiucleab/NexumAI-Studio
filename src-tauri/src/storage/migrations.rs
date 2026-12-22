@@ -343,6 +343,18 @@ pub const MIGRATIONS: &[&str] = &[
     "#,
     // 24: finding the changes agents made to a file (Phase 4 §6.4.8) without reading every message.
     "CREATE INDEX messages_diffs ON messages (session_id) WHERE kind = 'diff';",
+    // 25: text typed in the editor that isn't in its file yet (Phase 4 §6.5.1). Local only.
+    r#"
+    CREATE TABLE file_drafts (
+        session_id TEXT REFERENCES sessions(id) ON DELETE CASCADE,   -- one of the two is set
+        project_id TEXT REFERENCES projects(id) ON DELETE CASCADE,
+        path TEXT NOT NULL,
+        text TEXT NOT NULL,
+        base TEXT NOT NULL              -- what the file held when the typing began
+    );
+    CREATE UNIQUE INDEX file_drafts_by_file
+        ON file_drafts (COALESCE(session_id, project_id), path);
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

@@ -1,0 +1,214 @@
+/** Tests for the open files' text: autosave, changes on disk, kept drafts and closing tabs. */
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import '../../i18n'
+
+/** What the project's files hold; a missing one is gone. */
+let disk: Record<string, string> = {}
+let drafts: Record<string, { text: string; base: string }> = {}
+/** Set to make a save fail with this code. */
+let refuse: string | null = null
+/** Set to make a save take until this resolves. */
+let hold: Promise<void> | null = null
+const gone = { code: 'command.bad_path', message: '' }
+vi.mock('../../lib/api', async (orig) => ({
+  ...(await orig<object>()),
+  filesRead: async (_t: unknown, path: string) => {
+    if (disk[path] === undefined) {
+      throw gone
+    }
+    return disk[path]
+  },
+  filesSave: async (_t: unknown, path: string, text: string, expected: string | null) => {
+    await hold
+    if (refuse) {
+      throw { code: refuse, message: '' }
+    }
+    if (expected !== null && disk[path] !== expected) {
+      throw { code: 'file.changed', message: '' }
+    }
+    disk[path] = text
+  },
+  filesDraft: async (_t: unknown, path: string) => drafts[path] ?? null,
+  filesKeepDraft: async (_t: unknown, path: string, d: { text: string; base: string } | null) => {
+    if (d) {
+      drafts[path] = d
+    } else {
+      delete drafts[path]
+    }
+  },
+  layoutsSave: async () => {},
+  gitStatus: async () => null
+}))
+vi.mock('../terminals/registry', () => ({
+  terminals: { subscribe: () => () => {}, isRunning: () => false }
+}))
+const { useApp, initialState } = await import('../../stores/app')
+const { allTabs, tabKey } = await import('../../stores/layout')
+const b = await import('./buffers')
+const { setEditorPrefs } = await import('../../lib/editor-prefs')
+
+const target = { projectId: 'p1' }
+const key = b.bufferKey(target, 'a.ts')
+const file = () => b.useBuffers.getState().files[key]!
+let stop = () => {}
+
+beforeEach(async () => {
+  vi.useFakeTimers()
+  disk = { 'a.ts': 'one', 'b.ts': 'b' }
+  drafts = {}
+  refuse = null
+  localStorage.clear()
+  setEditorPrefs({ autosave: true })
+  b.useBuffers.setState({ files: {}, closing: null })
+  useApp.setState({ ...initialState, activeProject: 'p1' })
+  stop = b.startBuffers()
+  useApp.getState().openPreview(target, 'a.ts')
+  await b.openBuffer(target, 'a.ts')
+})
+afterEach(() => {
+  stop()
+  vi.useRealTimers()
+})
+
+/** The paths of the open tabs. */
+const tabs = () =>
+  Object.values(useApp.getState().layouts).flatMap((l) =>
+    allTabs(l).flatMap((t) => (t.kind === 'preview' ? [t.path] : []))
+  )
+/** Closes the tab on a.ts, as its × does. */
+async function close() {
+  const tab = Object.values(useApp.getState().layouts)
+    .flatMap(allTabs)
+    .find((t) => t.kind === 'preview' && t.path === 'a.ts')!
+  useApp.getState().closeTab(tabKey(tab))
+  await vi.advanceTimersByTimeAsync(0)
+}
+
+test('text is saved one second after the typing stops', async () => {
+  b.editBuffer(key, 'tw')
+  await vi.advanceTimersByTimeAsync(600)
+  b.editBuffer(key, 'two')
+  await vi.advanceTimersByTimeAsync(600)
+  expect(disk['a.ts']).toBe('one')
+  await vi.advanceTimersByTimeAsync(400)
+  expect(disk['a.ts']).toBe('two')
+  expect(b.unsaved(file())).toBe(false)
+})
+
+test('typing during a save is saved after it', async () => {
+  b.editBuffer(key, 'two')
+  let done = () => {}
+  hold = new Promise((resolve) => (done = resolve))
+  const saving = b.saveBuffer(key)
+  await vi.advanceTimersByTimeAsync(0)
+  b.editBuffer(key, 'three')
+  hold = null
+  done()
+  expect(await saving).toBe(false)
+  await vi.advanceTimersByTimeAsync(b.AUTOSAVE_MS)
+  expect(disk['a.ts']).toBe('three')
+})
+
+test("an agent's change under unsaved text is never written over by itself", async () => {
+  b.editBuffer(key, 'mine')
+  disk['a.ts'] = 'agent'
+  await vi.advanceTimersByTimeAsync(b.AUTOSAVE_MS)
+  expect(disk['a.ts']).toBe('agent')
+  expect(file()).toMatchObject({ text: 'mine', conflict: true })
+  // More typing doesn't save either, but it is kept.
+  b.editBuffer(key, 'mine 2')
+  await vi.advanceTimersByTimeAsync(b.AUTOSAVE_MS)
+  expect(disk['a.ts']).toBe('agent')
+  expect(drafts['a.ts']?.text).toBe('mine 2')
+  expect(await b.saveBuffer(key, true)).toBe(true)
+  expect(disk['a.ts']).toBe('mine 2')
+  await vi.advanceTimersByTimeAsync(0)
+  expect(drafts).toEqual({})
+})
+
+test('a tab without unsaved text follows the file', async () => {
+  disk['a.ts'] = 'agent'
+  await b.checkDisk(key)
+  expect(file()).toMatchObject({ text: 'agent', disk: 'agent', conflict: false })
+  b.editBuffer(key, 'mine')
+  disk['a.ts'] = 'agent 2'
+  await b.checkDisk(key)
+  expect(file()).toMatchObject({ text: 'mine', conflict: true })
+})
+
+test('Reload takes the text on disk; Keep my edits replaces it with the next save', async () => {
+  b.editBuffer(key, 'mine')
+  disk['a.ts'] = 'agent'
+  await b.checkDisk(key)
+  await b.keepEdits(key)
+  expect(disk['a.ts']).toBe('agent')
+  b.editBuffer(key, 'mine 2')
+  await vi.advanceTimersByTimeAsync(b.AUTOSAVE_MS)
+  expect(disk['a.ts']).toBe('mine 2')
+  b.editBuffer(key, 'mine 3')
+  disk['a.ts'] = 'agent 2'
+  await b.checkDisk(key)
+  await b.reloadBuffer(key)
+  expect(file()).toMatchObject({ text: 'agent 2', conflict: false })
+  await vi.advanceTimersByTimeAsync(b.AUTOSAVE_MS)
+  expect(disk['a.ts']).toBe('agent 2')
+})
+
+test('a deleted file keeps its text, and comes back only when asked', async () => {
+  delete disk['a.ts']
+  await b.checkDisk(key)
+  expect(file()).toMatchObject({ text: 'one', disk: null, conflict: true })
+  await vi.advanceTimersByTimeAsync(b.AUTOSAVE_MS)
+  expect(disk['a.ts']).toBeUndefined()
+  await b.saveBuffer(key, true)
+  expect(disk['a.ts']).toBe('one')
+})
+
+test('text that could not be saved is there again after a restart', async () => {
+  refuse = 'file.failed'
+  b.editBuffer(key, 'mine')
+  await vi.advanceTimersByTimeAsync(b.AUTOSAVE_MS)
+  expect(drafts['a.ts']).toEqual({ text: 'mine', base: 'one' })
+  refuse = null
+  b.useBuffers.setState({ files: {} })
+  disk['a.ts'] = 'agent'
+  await b.openBuffer(target, 'a.ts')
+  expect(file()).toMatchObject({ text: 'mine', disk: 'agent', conflict: true })
+})
+
+test('closing a tab saves first; with a conflict it asks', async () => {
+  b.editBuffer(key, 'two')
+  await close()
+  expect(disk['a.ts']).toBe('two')
+  expect(tabs()).toEqual([])
+  expect(file()).toBeUndefined()
+
+  useApp.getState().openPreview(target, 'a.ts')
+  await b.openBuffer(target, 'a.ts')
+  b.editBuffer(key, 'mine')
+  disk['a.ts'] = 'agent'
+  await close()
+  expect(tabs()).toEqual(['a.ts'])
+  expect(b.useBuffers.getState().closing).toMatchObject({ key })
+  await b.answerClose('cancel')
+  expect(tabs()).toEqual(['a.ts'])
+  await close()
+  await b.answerClose('discard')
+  expect(tabs()).toEqual([])
+  expect(disk['a.ts']).toBe('agent')
+  expect(drafts).toEqual({})
+})
+
+test('without autosave nothing is written until the user saves', async () => {
+  setEditorPrefs({ autosave: false })
+  b.editBuffer(key, 'two')
+  window.dispatchEvent(new Event('blur'))
+  await vi.advanceTimersByTimeAsync(b.AUTOSAVE_MS)
+  expect(disk['a.ts']).toBe('one')
+  expect(drafts['a.ts']?.text).toBe('two')
+  await close()
+  expect(tabs()).toEqual(['a.ts'])
+  await b.answerClose('save')
+  expect(disk['a.ts']).toBe('two')
+  expect(tabs()).toEqual([])
+})

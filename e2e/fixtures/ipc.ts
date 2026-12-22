@@ -28,6 +28,8 @@ declare global {
   interface Window {
     /** Every command the app called, in order (read by the tests). */
     __ipc: { cmd: string; args?: InvokeArgs }[]
+    /** Project files' text, where it isn't the fixture's; a test may change it as an agent would. */
+    __files: Record<string, string>
     /** Commands whose next call fails with this backend error (set by the tests). */
     __fail: Record<string, { code: string; message: string }>
     /** How many stored messages the fixture chat has (set by a test before the app loads). */
@@ -74,6 +76,7 @@ declare global {
 }
 
 window.__ipc = []
+window.__files = {}
 /** The chats made by `sessions_create_worktree`. */
 const created: unknown[] = []
 window.__fail = {}
@@ -248,7 +251,18 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   },
   // One project file, for the Files tab and the code editor.
   git_files: () => ['README.md', 'src/login.ts', 'docs/logo.png', 'docs/spec.pdf'],
-  files_read: (args) => (args.path === 'README.md' ? README : LOGIN_TS),
+  files_read: (args) =>
+    window.__files[String(args.path)] ?? (args.path === 'README.md' ? README : LOGIN_TS),
+  files_save: (args) => {
+    const path = String(args.path)
+    const now = window.__files[path] ?? (path === 'README.md' ? README : LOGIN_TS)
+    if (args.expected !== null && args.expected !== now) {
+      throw { code: 'file.changed', message: '' }
+    }
+    window.__files[path] = String(args.text)
+  },
+  files_draft: () => null,
+  files_keep_draft: () => null,
   // A 1×1 PNG, for the Markdown view's project image.
   files_read_image: () => Uint8Array.from(atob(PIXEL), (c) => c.charCodeAt(0)).buffer,
   files_read_pdf: () => Uint8Array.from(atob(SPEC_PDF), (c) => c.charCodeAt(0)).buffer,

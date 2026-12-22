@@ -25,10 +25,17 @@ test('a project file opens in Monaco, coloured, on the panel background, offline
   const editor = page.locator('.monaco-editor').first()
   await expect(editor).toBeVisible()
   await expect(editor.locator('.view-lines')).toContainText('export async function login')
-  // Read-only: typing changes nothing.
+  // Typing is saved by itself, based on what the file held.
   await editor.locator('.view-lines').click()
-  await page.keyboard.type('zzz')
-  await expect(editor.locator('.view-lines')).not.toContainText('zzz')
+  await page.keyboard.press('Control+Home')
+  await page.keyboard.type('// zzz ')
+  await expect(editor.locator('.view-lines')).toContainText('// zzz')
+  await expect(page.getByText(en.editor.saved, { exact: true })).toBeVisible()
+  const saved = await page.evaluate(() => window.__ipc.filter((c) => c.cmd === 'files_save'))
+  expect(saved).toHaveLength(1)
+  expect(saved[0]!.args).toMatchObject({ path: 'src/login.ts' })
+  const { text, expected } = saved[0]!.args as { text: string; expected: string }
+  expect(text).toBe(`// zzz ${expected}`)
   // TypeScript colouring came from the bundled language (keywords get their own class).
   expect(await editor.locator('.view-lines span[class*="mtk"]').count()).toBeGreaterThan(3)
   // The editor's background is the app's own.
@@ -40,6 +47,35 @@ test('a project file opens in Monaco, coloured, on the panel background, offline
   expect(token).toBe('#0c0b0a')
   expect(external).toEqual([])
   expect(errors).toEqual([])
+})
+
+test('a file changed by an agent under unsaved text asks, and keeps the undo history', async ({
+  page
+}) => {
+  await page.goto('/e2e/index.html')
+  await page.getByText(session.title).first().click()
+  await openTool(page, en.changes.files)
+  await page.getByRole('button', { name: 'src', exact: true }).click()
+  await page.getByText('login.ts').click()
+  const lines = page.locator('.monaco-editor .view-lines').first()
+  await expect(lines).toContainText('login')
+  await lines.click()
+  await page.keyboard.press('Control+Home')
+  await page.keyboard.type('mine ')
+  await page.evaluate(() => (window.__files['src/login.ts'] = 'agent text'))
+  await expect(page.getByText(en.editor.changed)).toBeVisible()
+  await page.getByTestId('pane').getByRole('button', { name: en.editor.compare }).click()
+  await expect(page.locator('.monaco-diff-editor')).toContainText('agent')
+  await page.keyboard.press('Escape')
+  // The tab doesn't close over unsaved text without asking.
+  await page.getByRole('button', { name: 'Close login.ts' }).click()
+  await page.getByRole('button', { name: en.common.cancel }).click()
+  await page.getByRole('button', { name: en.editor.reload }).click()
+  await expect(lines).toContainText('agent text')
+  await expect(page.getByText(en.editor.changed)).toHaveCount(0)
+  await lines.click()
+  await page.keyboard.press('Control+z')
+  await expect(lines).toContainText('mine')
 })
 
 test('in the light theme the editor takes the light background', async ({ page }) => {

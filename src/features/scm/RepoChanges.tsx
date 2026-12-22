@@ -265,7 +265,7 @@ function AllRepos({ target, names }: { target: GitTarget; names: string[] }) {
                         if (conflicted(r.file)) {
                           void app.openReview(repo, r.file.path)
                         } else {
-                          app.openPreview(repo, r.file.path)
+                          app.openPreview(repo, r.file.path, { changes: true })
                         }
                       }}
                     />

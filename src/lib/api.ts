@@ -41,6 +41,7 @@ import type {
   PortScan,
   AccountUsage,
   AgentEdit,
+  FileDraft,
   AgentEvent,
   BrowserEngine,
   ApiError,
@@ -155,6 +156,7 @@ export type {
   AgentInfo,
   AccountUsage,
   AgentEdit,
+  FileDraft,
   AgentEvent,
   ApiError,
   AttachmentRef,
@@ -775,6 +777,15 @@ export const gitStatus = (target: GitTarget) =>
 /** A project file's text for the right panel's preview (at most 1 MiB, UTF-8 only). */
 export const filesRead = (target: GitTarget, path: string) =>
   call<string>('files_read', z.string(), { ...target, path })
+/** Saves a project file; with `expected`, only while the file still holds that (`file.changed`). */
+export const filesSave = (target: GitTarget, path: string, text: string, expected: string | null) =>
+  call<void>('files_save', none, { ...target, path, text, expected })
+/** A file's unsaved text kept from before, if any. */
+export const filesDraft = (target: GitTarget, path: string) =>
+  call<FileDraft | null>('files_draft', s.fileDraftSchema.nullable(), { ...target, path })
+/** Keeps a file's unsaved text, or forgets it (null). */
+export const filesKeepDraft = (target: GitTarget, path: string, draft: FileDraft | null) =>
+  call<void>('files_keep_draft', none, { ...target, path, draft })
 /** A project image's bytes (for a Markdown preview); refused for any other file. */
 export const filesReadImage = (target: GitTarget, path: string) =>
   call<ArrayBuffer>('files_read_image', rawBytes, { ...target, path })

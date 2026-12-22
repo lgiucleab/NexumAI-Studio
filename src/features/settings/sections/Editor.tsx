@@ -1,4 +1,7 @@
-/** Settings → Editor: which installed code editor "Open in…" uses, kept on this device. */
+/**
+ * Settings → Editor, kept on this device: how the file editor behaves, and which installed code
+ * editor "Open in…" uses.
+ */
 import { useTranslation } from 'react-i18next'
 import {
   Select,
@@ -7,7 +10,9 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { Switch } from '../../../components/ui/switch'
 import { setEditorPref } from '../../../lib/editor'
+import { setEditorPrefs, useEditorPrefs } from '../../../lib/editor-prefs'
 import { ROWS, SettingRow } from '../rows'
 import { useEditor } from '../../sidebar/OpenInEditor'
 
@@ -15,8 +20,20 @@ import { useEditor } from '../../sidebar/OpenInEditor'
 export function EditorSection() {
   const { t } = useTranslation()
   const { editors, current, loaded } = useEditor()
+  const prefs = useEditorPrefs()
   return (
     <div className={ROWS}>
+      <SettingRow
+        id="autosave"
+        title={t('settings.editor.autosave')}
+        description={t('settings.editor.autosaveBody')}
+      >
+        <Switch
+          aria-label={t('settings.editor.autosave')}
+          checked={prefs.autosave}
+          onCheckedChange={(autosave) => setEditorPrefs({ autosave })}
+        />
+      </SettingRow>
       <SettingRow
         id="editor"
         title={t('settings.sections.editor')}

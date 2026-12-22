@@ -18,7 +18,15 @@ export type TabContent =
   | { kind: 'setup'; id: string }
   | { kind: 'browser'; id: string; url: string | null; title?: string | null }
   // `markdown`: the file drawn as a Markdown preview (Orca's "Open Markdown Preview").
-  | { kind: 'preview'; id: string; target: GitTarget; path: string; markdown?: boolean }
+  // `changes`: its diff instead of its text.
+  | {
+      kind: 'preview'
+      id: string
+      target: GitTarget
+      path: string
+      markdown?: boolean
+      changes?: boolean
+    }
   // The Git graph of a folder (Phase 4 §6.4.6).
   | { kind: 'graph'; id: string; target: GitTarget }
   // A pull request (Phase 4 §6.4.7).

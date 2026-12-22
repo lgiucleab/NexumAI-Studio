@@ -86,6 +86,8 @@ impl From<files::FileError> for ApiError {
         let code = match e {
             files::FileError::Outside => "command.bad_path",
             files::FileError::Private => "file.private",
+            files::FileError::TooBig => "file.too_big",
+            files::FileError::Changed => "file.changed",
             files::FileError::TooLarge
             | files::FileError::NotText
             | files::FileError::NotImage
@@ -1989,7 +1991,7 @@ fn project_file(
 
 /// A session's or project's folder, and the private folders `files` must
 /// refuse besides the CLIs' own: Nexum's data folder and every account's.
-fn project_folder(
+pub(crate) fn project_folder(
     r: &Ready,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,

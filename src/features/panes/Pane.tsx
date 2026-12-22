@@ -153,6 +153,7 @@ function TabBody({
         target={content.target}
         path={content.path}
         markdownPreview={content.markdown}
+        showChanges={content.changes}
       />
     )
   }

@@ -15,6 +15,7 @@ pub mod commands;
 pub mod drops;
 pub mod editors;
 pub mod events;
+mod file_commands;
 pub mod files;
 pub mod fonts;
 pub mod git;
@@ -320,6 +321,9 @@ pub fn run() {
             commands::ponytail_band,
             commands::chat_undo,
             commands::ponytail_board,
+            file_commands::files_save,
+            file_commands::files_draft,
+            file_commands::files_keep_draft,
             commands::files_read,
             commands::files_read_image,
             commands::files_read_pdf,

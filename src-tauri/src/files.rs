@@ -14,6 +14,10 @@ pub enum FileError {
     Private,
     #[error("file too large to preview")]
     TooLarge,
+    #[error("file too large to save")]
+    TooBig,
+    #[error("the file changed on disk")]
+    Changed,
     #[error("not a text file")]
     NotText,
     #[error("not an image")]
@@ -165,6 +169,63 @@ pub fn read_text(
     String::from_utf8(std::fs::read(&path)?).map_err(|_| FileError::NotText)
 }
 
+/// `rel` in `dir` for a file or folder that isn't there yet: its folder must be inside `dir` and
+/// not private, and its own name must be a plain one.
+pub fn resolve_new(
+    dir: &Path,
+    rel: &str,
+    home: &Path,
+    extra: &[PathBuf],
+) -> Result<PathBuf, FileError> {
+    let rel = Path::new(rel);
+    let (Some(parent), Some(name)) = (rel.parent(), rel.file_name()) else {
+        return Err(FileError::Outside);
+    };
+    let parent = inside(dir, &parent.to_string_lossy()).ok_or(FileError::Outside)?;
+    // Canonical folder and plain name: that is where it will be, so it can be checked before it is.
+    if !parent.is_dir() {
+        return Err(FileError::Outside);
+    }
+    if private_canonical(&canon(&parent).join(name), home, extra) {
+        return Err(FileError::Private);
+    }
+    Ok(parent.join(name))
+}
+
+/// Saves a project file's text. `expected` is the text the caller last read or wrote: when the
+/// file holds anything else by now (or is gone), nothing is written and the answer is `Changed`.
+/// None saves whatever is there. Written in place, so links, permissions and owner stay.
+pub fn save_text(
+    dir: &Path,
+    rel: &str,
+    home: &Path,
+    extra: &[PathBuf],
+    text: &str,
+    expected: Option<&str>,
+) -> Result<(), FileError> {
+    if text.len() as u64 > MAX_PREVIEW {
+        return Err(FileError::TooBig);
+    }
+    // A dangling link is not "gone": writing through it would leave the folder.
+    if dir.join(rel).symlink_metadata().is_err() {
+        let path = resolve_new(dir, rel, home, extra)?;
+        if expected.is_some() {
+            return Err(FileError::Changed);
+        }
+        return Ok(std::fs::write(path, text)?);
+    }
+    let path = resolve(dir, rel, home, extra)?;
+    if !path.is_file() {
+        return Err(FileError::NotText);
+    }
+    if let Some(expected) = expected
+        && std::fs::read(&path)? != expected.as_bytes()
+    {
+        return Err(FileError::Changed);
+    }
+    Ok(std::fs::write(path, text)?)
+}
+
 /// The largest image a Markdown preview shows (10 MiB).
 pub const MAX_IMAGE: u64 = 10 * 1024 * 1024;
 
@@ -310,6 +371,82 @@ mod tests {
             matches!(read(&d, "src"), Err(FileError::NotText)),
             "a folder is no text"
         );
+    }
+
+    /// `save_text` on `rel` in `d`, with no private folders but the CLIs' own.
+    fn save(d: &Path, rel: &str, text: &str, expected: Option<&str>) -> Result<(), FileError> {
+        let none: [PathBuf; 0] = [];
+        save_text(
+            d,
+            rel,
+            Path::new("/nonexistent-home"),
+            &none,
+            text,
+            expected,
+        )
+    }
+
+    #[test]
+    fn a_save_replaces_only_the_text_it_was_based_on() {
+        let (_t, d) = setup();
+        save(&d, "src/a.ts", "let a = 2;\n", Some("let a = 1;\n")).unwrap();
+        assert_eq!(read(&d, "src/a.ts").unwrap(), "let a = 2;\n");
+        // An agent wrote since: its text stays until the user says otherwise.
+        fs::write(d.join("src/a.ts"), "agent").unwrap();
+        assert!(matches!(
+            save(&d, "src/a.ts", "mine", Some("let a = 2;\n")),
+            Err(FileError::Changed)
+        ));
+        assert_eq!(read(&d, "src/a.ts").unwrap(), "agent");
+        save(&d, "src/a.ts", "mine", None).unwrap();
+        assert_eq!(read(&d, "src/a.ts").unwrap(), "mine");
+    }
+
+    #[test]
+    fn a_file_that_is_gone_is_a_change_and_comes_back_only_when_asked() {
+        let (_t, d) = setup();
+        fs::remove_file(d.join("src/a.ts")).unwrap();
+        let gone = save(&d, "src/a.ts", "mine", Some("let a = 1;\n"));
+        assert!(matches!(gone, Err(FileError::Changed)));
+        save(&d, "src/a.ts", "mine", None).unwrap();
+        assert_eq!(read(&d, "src/a.ts").unwrap(), "mine");
+    }
+
+    #[test]
+    fn a_save_stays_in_the_folder_and_out_of_private_ones() {
+        let (t, d) = setup();
+        for bad in ["../outside.txt", "../new.txt", "missing/a.ts", ".."] {
+            assert!(matches!(save(&d, bad, "x", None), Err(FileError::Outside)));
+        }
+        assert!(matches!(
+            save(&d, "src", "x", None),
+            Err(FileError::NotText)
+        ));
+        let big = "a".repeat(MAX_PREVIEW as usize + 1);
+        assert!(matches!(
+            save(&d, "src/a.ts", &big, None),
+            Err(FileError::TooBig)
+        ));
+        // A project at the home folder: a CLI's files can't be made either.
+        let home = t.path();
+        fs::create_dir_all(home.join(".codex")).unwrap();
+        let none: [PathBuf; 0] = [];
+        for private in [".codex/new.toml", ".claude.json"] {
+            let made = save_text(home, private, home, &none, "x", None);
+            assert!(matches!(made, Err(FileError::Private)), "{private}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_save_does_not_follow_a_link_out_of_the_folder() {
+        let (t, d) = setup();
+        std::os::unix::fs::symlink(t.path().join("not-yet.txt"), d.join("link.txt")).unwrap();
+        assert!(matches!(
+            save(&d, "link.txt", "x", None),
+            Err(FileError::Outside)
+        ));
+        assert!(!t.path().join("not-yet.txt").exists());
     }
 
     /// A temp folder with a `project` folder holding `src/a.ts`, and a file beside it.

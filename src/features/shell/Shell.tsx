@@ -30,6 +30,8 @@ import { StatusBar } from './StatusBar'
 import { startAwake } from '../statusbar/awake'
 import { startPorts } from '../statusbar/portScan'
 import { startAppMenu } from '../appmenu/native'
+import { startBuffers } from '../files/buffers'
+import { UnsavedDialog } from '../files/UnsavedDialog'
 import { usePrRefresh } from '../scm/prs'
 import { Titlebar } from './Titlebar'
 import { WindowButtons } from './WindowButtons'
@@ -47,6 +49,7 @@ export function Shell({ main }: { main: ReactNode }) {
   useEffect(startAwake, [])
   useEffect(startPorts, [])
   useEffect(startAppMenu, [])
+  useEffect(startBuffers, [])
   useEffect(() => {
     const id = setTimeout(() => void useUpdates.getState().autoUpdate(), 10_000)
     const again = setInterval(() => void useUpdates.getState().checkNow(false), 6 * 60 * 60 * 1000)
@@ -130,6 +133,7 @@ export function Shell({ main }: { main: ReactNode }) {
         {!phone && <StatusBar />}
       </div>
       <SyncDialog />
+      <UnsavedDialog />
       <UpgradeDialog />
       <ApproveDevice />
       <Toaster />

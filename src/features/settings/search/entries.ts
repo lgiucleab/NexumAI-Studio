@@ -141,6 +141,12 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
   ],
   editor: [
     {
+      id: 'autosave',
+      title: 'settings.editor.autosave',
+      description: 'settings.editor.autosaveBody',
+      keywords: ['save', 'typing', 'file']
+    },
+    {
       id: 'editor',
       title: 'settings.sections.editor',
       description: 'settings.editor.body',

@@ -1698,12 +1698,12 @@ test('a file click opens a preview tab in the main area, and reuses it when that
 test('a Markdown preview gets its own tab beside the file tab, and is reused', () => {
   useApp.setState({ activeProject: 'p1' })
   useApp.getState().openPreview({ sessionId: 's1' }, 'README.md')
-  useApp.getState().openPreview({ sessionId: 's1' }, 'README.md', true)
+  useApp.getState().openPreview({ sessionId: 's1' }, 'README.md', { markdown: true })
   expect(shownTab()).toMatchObject({ kind: 'preview', path: 'README.md', markdown: true })
   const md = shownTab()!.id
   useApp.getState().openPreview({ sessionId: 's1' }, 'README.md')
   expect(shownTab()!.id).not.toBe(md)
-  useApp.getState().openPreview({ sessionId: 's1' }, 'README.md', true)
+  useApp.getState().openPreview({ sessionId: 's1' }, 'README.md', { markdown: true })
   expect(shownTab()!.id).toBe(md)
   expect(mainTabs()).toHaveLength(2)
 })

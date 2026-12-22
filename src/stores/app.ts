@@ -77,6 +77,7 @@ import {
 import { drawCreature, hasEmoji, loadEmoji, suggestedBranch } from '../features/worktree/names'
 import { repoRows } from '../features/worktree/repos'
 import { parseLink } from '../features/links/links'
+import { heldOpen } from './closeGuard'
 import * as tabs from './layout'
 import {
   allTabs,
@@ -476,7 +477,12 @@ export type Actions = {
     page: { url?: string; title?: string | null }
   ): void
   /** Shows `path` of `target` as a tab of the active project, beside the chat, never instead of it. */
-  openPreview(target: GitTarget, path: string, markdown?: boolean): void
+  openPreview(
+    target: GitTarget,
+    path: string,
+    /** As a Markdown preview, or showing its changes instead of its text. */
+    how?: { markdown?: boolean; changes?: boolean }
+  ): void
   /** Shows a folder's Git graph, in its tab when it has one. */
   openGraph(target: GitTarget): void
   /** Shows a pull request, in its tab when it has one. */
@@ -1652,14 +1658,17 @@ export const useApp = create<State & Actions>()((set, get) => {
     },
 
     closeTab(key) {
-      editActive((l) => tabs.closeTab(l, key))
+      const tab = allTabs(activeLayout(get())).find((t) => tabKey(t) === key)
+      if (tab && !heldOpen(tab)) {
+        editActive((l) => tabs.closeTab(l, key))
+      }
     },
 
     closeOtherTabs(key) {
       editActive((l) => {
         const g = groupOf(l, key)
         return (g?.tabs ?? []).reduce(
-          (x, t) => (tabKey(t) === key ? x : tabs.closeTab(x, tabKey(t))),
+          (x, t) => (tabKey(t) === key || heldOpen(t) ? x : tabs.closeTab(x, tabKey(t))),
           l
         )
       })
@@ -2686,7 +2695,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       )
     },
 
-    openPreview(from, file, markdown = false) {
+    openPreview(from, file, { markdown = false, changes = false } = {}) {
       // A repository's file is opened as one of the whole folder.
       const { repo, ...target } = from
       const path = repo ? `${repo}/${file}` : file
@@ -2700,13 +2709,17 @@ export const useApp = create<State & Actions>()((set, get) => {
       )
       editActive((l) =>
         open
-          ? tabs.activateTab(l, tabKey(open))
+          ? tabs.activateTab(
+              mapTabs(l, (c) => (c === open ? { ...open, changes } : c)),
+              tabKey(open)
+            )
           : openTab(l, {
               kind: 'preview',
               id: crypto.randomUUID(),
               target,
               path,
-              ...(markdown && { markdown })
+              ...(markdown && { markdown }),
+              ...(changes && { changes })
             })
       )
     },

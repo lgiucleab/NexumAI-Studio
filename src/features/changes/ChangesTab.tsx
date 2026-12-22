@@ -220,7 +220,9 @@ function Changes({ target }: { target: GitTarget }) {
           busy={scm.busy !== null}
           onOpen={(f) =>
             // A conflicted file opens the Review screen's conflict view; the rest preview here.
-            f.code === 'U' ? void openReview(target, f.path) : openPreview(target, f.path)
+            f.code === 'U'
+              ? void openReview(target, f.path)
+              : openPreview(target, f.path, { changes: true })
           }
           onPaths={scm.paths}
           ask={scm.setConfirm}

@@ -519,6 +519,13 @@ export type FileDiff = {
 	hunks: Hunk[],
 };
 
+/**  Text typed in the editor that isn't in its file yet. */
+export type FileDraft = {
+	text: string,
+	/**  What the file held when the typing began. */
+	base: string,
+};
+
 /**  Why a chat's files can't go back with it. */
 export type FilesKept = 
 /**  The folder is not a git repository. */
