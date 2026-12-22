@@ -223,6 +223,7 @@ pub fn run() {
             commands::sessions_answer_permission,
             commands::sessions_answer_question,
             commands::sessions_stop,
+            commands::sessions_stop_idle,
             commands::sessions_set_options,
             commands::usage_latest,
             commands::usage_history,

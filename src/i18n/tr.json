@@ -387,7 +387,11 @@
       "continueAfterReset": "Kullanım sınırı sıfırlanınca sohbetlere devam et",
       "continueAfterResetDescription": "Yalnızca uygulama açıkken. Bekleyen bir sohbet için kapatabilirsiniz.",
       "resumeAfterRestart": "Yeniden başlatmadan sonra çalışan sohbetleri sürdür",
-      "resumeAfterRestartDescription": "Uygulama kapanırken çalışan sohbetler, bir günden az zaman geçtiyse uygulama yeniden açıldığında devam eder."
+      "resumeAfterRestartDescription": "Uygulama kapanırken çalışan sohbetler, bir günden az zaman geçtiyse uygulama yeniden açıldığında devam eder.",
+      "stopIdleAfter": "Boştaki aracıları durdur",
+      "stopIdleAfterDescription": "Sohbet açık kalır ve yazdığınızda yeniden başlar. Çalışan görevi, sorusu veya arka plan komutu olan bir aracı asla durdurulmaz.",
+      "stopIdleMinutes": "{{n}} dakika sonra",
+      "stopIdleNever": "Asla"
     },
     "pet": {
       "title": "Evcil hayvan",

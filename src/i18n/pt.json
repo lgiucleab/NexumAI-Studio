@@ -387,7 +387,11 @@
       "continueAfterReset": "Continuar os chats quando um limite de uso é reiniciado",
       "continueAfterResetDescription": "Somente com o aplicativo aberto. Você pode desativar em um chat enquanto ele espera.",
       "resumeAfterRestart": "Retomar conversas em andamento após um reinício",
-      "resumeAfterRestartDescription": "As conversas que estavam trabalhando quando o app fechou continuam quando ele abre de novo, se faz menos de um dia."
+      "resumeAfterRestartDescription": "As conversas que estavam trabalhando quando o app fechou continuam quando ele abre de novo, se faz menos de um dia.",
+      "stopIdleAfter": "Parar agentes inativos",
+      "stopIdleAfterDescription": "O chat continua aberto e recomeça quando você escreve. Um agente com tarefa em andamento, pergunta ou comando em segundo plano nunca é parado.",
+      "stopIdleMinutes": "Após {{n}} minutos",
+      "stopIdleNever": "Nunca"
     },
     "pet": {
       "title": "Mascote",

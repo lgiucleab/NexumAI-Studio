@@ -12,11 +12,16 @@ export type ChatPrefs = {
   continueAfterReset: boolean
   /** Chats cut off by the end of the app go on when it opens again. */
   resumeAfterRestart: boolean
+  /** After how many idle minutes an agent is stopped; 0 = never. */
+  stopIdleAfter: number
   /** The CLIs that do not move a chat to another account when a limit is reached. */
   noSwitch: string[]
   /** The accounts no chat is moved to by itself. */
   notUsed: string[]
 }
+
+/** The idle times to choose from, in minutes. */
+export const IDLE_MINUTES = [15, 30, 60, 240]
 
 const KEY = 'nexum.chatPrefs'
 
@@ -25,6 +30,7 @@ const DEFAULTS: ChatPrefs = {
   queueFollowUps: true,
   continueAfterReset: true,
   resumeAfterRestart: true,
+  stopIdleAfter: 30,
   noSwitch: [],
   notUsed: []
 }

@@ -387,7 +387,11 @@
       "continueAfterReset": "Chats fortsetzen, wenn ein Nutzungslimit zurückgesetzt wird",
       "continueAfterResetDescription": "Nur solange die App geöffnet ist. Für einen wartenden Chat kannst du es ausschalten.",
       "resumeAfterRestart": "Laufende Chats nach einem Neustart fortsetzen",
-      "resumeAfterRestartDescription": "Chats, die beim Schließen der App gearbeitet haben, laufen beim nächsten Öffnen weiter, wenn weniger als ein Tag vergangen ist."
+      "resumeAfterRestartDescription": "Chats, die beim Schließen der App gearbeitet haben, laufen beim nächsten Öffnen weiter, wenn weniger als ein Tag vergangen ist.",
+      "stopIdleAfter": "Untätige Agenten beenden",
+      "stopIdleAfterDescription": "Der Chat bleibt offen und startet wieder, wenn du schreibst. Einer mit laufender Aufgabe, offener Frage oder Hintergrundbefehl wird nie beendet.",
+      "stopIdleMinutes": "Nach {{n}} Minuten",
+      "stopIdleNever": "Nie"
     },
     "pet": {
       "title": "Haustier",

@@ -387,7 +387,11 @@
       "continueAfterReset": "用量上限重置后继续聊天",
       "continueAfterResetDescription": "仅在应用打开时有效。可为等待中的单个聊天关闭。",
       "resumeAfterRestart": "重启后继续进行中的聊天",
-      "resumeAfterRestartDescription": "应用关闭时正在工作的聊天，若未超过一天，会在再次打开时继续。"
+      "resumeAfterRestartDescription": "应用关闭时正在工作的聊天，若未超过一天，会在再次打开时继续。",
+      "stopIdleAfter": "停止空闲代理",
+      "stopIdleAfterDescription": "聊天保持打开，您发消息时会重新启动。有正在运行的任务、问题或后台命令的代理不会被停止。",
+      "stopIdleMinutes": "{{n}} 分钟后",
+      "stopIdleNever": "从不"
     },
     "pet": {
       "title": "宠物",

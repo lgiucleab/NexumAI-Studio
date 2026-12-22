@@ -518,6 +518,9 @@ export const sessionsAnswerPermission = (
 export const sessionsAnswerQuestion = (id: string, requestId: string, answers: string[][]) =>
   call<void>('sessions_answer_question', none, { id, requestId, answers })
 export const sessionsStop = (id: string) => call<void>('sessions_stop', none, { id })
+/** Ends the agents idle for `minutes`; the next message to each starts it again. */
+export const sessionsStopIdle = (minutes: number) =>
+  call<void>('sessions_stop_idle', none, { minutes })
 /** Changes start-up options; a running CLI is stopped and resumes on the next message. */
 export const sessionsSetOptions = (
   id: string,

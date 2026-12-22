@@ -387,7 +387,11 @@
       "continueAfterReset": "사용 한도가 초기화되면 채팅 계속하기",
       "continueAfterResetDescription": "앱이 열려 있을 때만 작동합니다. 대기 중인 채팅별로 끌 수 있습니다.",
       "resumeAfterRestart": "다시 시작한 뒤 작업 중이던 채팅 재개",
-      "resumeAfterRestartDescription": "앱이 닫힐 때 작업 중이던 채팅은 하루가 지나지 않았다면 앱을 다시 열 때 계속됩니다."
+      "resumeAfterRestartDescription": "앱이 닫힐 때 작업 중이던 채팅은 하루가 지나지 않았다면 앱을 다시 열 때 계속됩니다.",
+      "stopIdleAfter": "유휴 에이전트 중지",
+      "stopIdleAfterDescription": "채팅은 열린 상태로 유지되며 메시지를 쓰면 다시 시작됩니다. 실행 중인 작업, 질문 또는 백그라운드 명령이 있으면 중지하지 않습니다.",
+      "stopIdleMinutes": "{{n}}분 후",
+      "stopIdleNever": "안 함"
     },
     "pet": {
       "title": "펫",

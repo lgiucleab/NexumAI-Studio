@@ -1535,6 +1535,14 @@ pub async fn sessions_stop(state: State<'_, AppState>, id: Uuid) -> Result<(), A
     Ok(state.ready()?.sessions.stop(id).await?)
 }
 
+/// Ends the agents idle for `minutes`; the next message to each starts it again.
+#[tauri::command]
+pub async fn sessions_stop_idle(state: State<'_, AppState>, minutes: u32) -> Result<(), ApiError> {
+    let limit = std::time::Duration::from_secs(u64::from(minutes) * 60);
+    state.ready()?.sessions.stop_idle(limit).await;
+    Ok(())
+}
+
 /// Opens a session in the CLI view: the real CLI, interactive, in a PTY,
 /// resuming the chat's conversation. When it exits the chat may send again.
 #[allow(clippy::too_many_arguments)]

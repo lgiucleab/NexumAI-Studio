@@ -387,7 +387,11 @@
       "continueAfterReset": "使用量の上限がリセットされたらチャットを再開",
       "continueAfterResetDescription": "アプリが開いている間のみ。待機中のチャットごとにオフにできます。",
       "resumeAfterRestart": "再起動後に作業中のチャットを再開",
-      "resumeAfterRestartDescription": "アプリを閉じたときに作業中だったチャットは、1日以内に開き直すと続行します。"
+      "resumeAfterRestartDescription": "アプリを閉じたときに作業中だったチャットは、1日以内に開き直すと続行します。",
+      "stopIdleAfter": "待機中のエージェントを停止",
+      "stopIdleAfterDescription": "チャットは開いたままで、メッセージを送ると再開します。実行中のタスク、質問、バックグラウンドコマンドがあるエージェントは停止しません。",
+      "stopIdleMinutes": "{{n}} 分後",
+      "stopIdleNever": "しない"
     },
     "pet": {
       "title": "ペット",

@@ -2756,3 +2756,74 @@ async fn a_page_runs_only_tools_its_server_lists_for_it() {
     assert!(sent.contains(r#""check_permissions":true"#), "{sent}");
     assert!(sent.contains(r#""result_not_for_model":true"#), "{sent}");
 }
+
+/// How many CLIs `e` has started so far.
+fn starts(e: &Env) -> usize {
+    std::fs::read_to_string(&e.argv).unwrap().lines().count()
+}
+
+#[tokio::test]
+async fn only_a_chat_quiet_for_long_enough_has_its_agent_stopped() {
+    let e = env(&["multi_turn.jsonl", "resume.jsonl"]);
+    let s = e.session();
+    let (sink, got) = collector();
+    e.svc.send(s.id, "hi", sink).await.unwrap();
+    assert!(wait_for(&got, 10, turn_ended(1)).await);
+    let before = starts(&e);
+    assert_eq!(e.svc.stop_idle(Duration::from_secs(60)).await, 0);
+    assert_eq!(e.svc.stop_idle(Duration::ZERO).await, 1);
+    let gone = |e: &[AgentEvent]| e.iter().any(|e| matches!(e, AgentEvent::Exited { .. }));
+    assert!(wait_for(&got, 10, gone).await, "the window never heard");
+    assert_eq!(status(&e, &s), sessions::SessionStatus::Stopped);
+    assert_eq!(e.svc.stop_idle(Duration::ZERO).await, 0);
+    // The next message starts it again in the same conversation.
+    let (sink, got) = collector();
+    e.svc.send(s.id, "again", sink).await.unwrap();
+    assert!(wait_for(&got, 10, turn_ended(1)).await);
+    assert!(starts(&e) > before);
+    assert!(
+        std::fs::read_to_string(&e.argv)
+            .unwrap()
+            .contains("--resume")
+    );
+}
+
+#[tokio::test]
+async fn work_a_question_background_tasks_and_waiting_messages_keep_an_agent() {
+    // A turn that never ends.
+    let e = env(&["hang"]);
+    let s = e.session();
+    let (sink, _) = collector();
+    e.svc.send(s.id, "hang", sink).await.unwrap();
+    assert_eq!(e.svc.stop_idle(Duration::ZERO).await, 0);
+    e.svc.stop(s.id).await.unwrap();
+
+    // Its turn is over, but a shell it started still runs; then a message waits.
+    let line = |state: &str| {
+        let lines = [
+            r#"{"type":"system","subtype":"init","session_id":"s","model":"m"}"#,
+            r#"{"type":"system","subtype":"task_started","task_id":"b1","task_type":"local_bash","description":"bun run dev"}"#,
+            state,
+            r#"{"type":"result","subtype":"success","is_error":false,"result":"ok"}"#,
+        ];
+        lines.join("\n")
+    };
+    for (state, stopped) in [
+        ("", 0),
+        (
+            r#"{"type":"system","subtype":"task_notification","task_id":"b1","status":"completed"}"#,
+            1,
+        ),
+    ] {
+        let e = env(&["@task.jsonl"]);
+        std::fs::write(e._dir.path().join("task.jsonl"), line(state)).unwrap();
+        let s = e.session();
+        let (sink, got) = collector();
+        e.svc.send(s.id, "serve", sink).await.unwrap();
+        assert!(wait_for(&got, 10, turn_ended(1)).await);
+        let waiting = sessions::followups::add(&e.db, s.id, "then test it", vec![]).unwrap();
+        assert_eq!(e.svc.stop_idle(Duration::ZERO).await, 0);
+        sessions::followups::remove(&e.db, &[waiting.id]).unwrap();
+        assert_eq!(e.svc.stop_idle(Duration::ZERO).await, stopped, "{state}");
+    }
+}

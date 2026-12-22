@@ -62,6 +62,12 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
   ],
   chat: [
     {
+      id: 'stopIdleAfter',
+      title: 'settings.chat.stopIdleAfter',
+      description: 'settings.chat.stopIdleAfterDescription',
+      keywords: ['memory', 'sleep', 'hibernate']
+    },
+    {
       id: 'queueFollowUps',
       title: 'settings.chat.queueFollowUps',
       description: 'settings.chat.queueFollowUpsDescription',

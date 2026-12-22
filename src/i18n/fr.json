@@ -387,7 +387,11 @@
       "continueAfterReset": "Reprendre les chats quand une limite d’utilisation est réinitialisée",
       "continueAfterResetDescription": "Seulement quand l’application est ouverte. Vous pouvez le désactiver pour un chat pendant qu’il attend.",
       "resumeAfterRestart": "Reprendre les discussions en cours après un redémarrage",
-      "resumeAfterRestartDescription": "Les discussions actives à la fermeture de l'application reprennent à sa réouverture, si moins d'un jour s'est écoulé."
+      "resumeAfterRestartDescription": "Les discussions actives à la fermeture de l'application reprennent à sa réouverture, si moins d'un jour s'est écoulé.",
+      "stopIdleAfter": "Arrêter les agents inactifs",
+      "stopIdleAfterDescription": "Le chat reste ouvert et reprend quand vous écrivez. Un agent avec une tâche en cours, une question ou une commande en arrière-plan n’est jamais arrêté.",
+      "stopIdleMinutes": "Après {{n}} minutes",
+      "stopIdleNever": "Jamais"
     },
     "pet": {
       "title": "Compagnon",

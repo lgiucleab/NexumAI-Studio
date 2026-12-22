@@ -8,6 +8,13 @@ import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
 import { systemFonts } from '../../../lib/api'
@@ -22,7 +29,7 @@ import {
   type ChatAppearance,
   type ChatWidth
 } from '../../../lib/chat-appearance'
-import { setChatPrefs, useChatPrefs } from '../../../lib/chat-prefs'
+import { IDLE_MINUTES, setChatPrefs, useChatPrefs } from '../../../lib/chat-prefs'
 import { modLabel, isMac } from '../../../lib/platform'
 import { ROWS, Segmented, SettingRow } from '../rows'
 
@@ -41,6 +48,32 @@ export function ChatSection() {
         {t('settings.chat.behavior')}
       </h3>
       <div className={ROWS}>
+        <SettingRow
+          id="stopIdleAfter"
+          title={t('settings.chat.stopIdleAfter')}
+          description={t('settings.chat.stopIdleAfterDescription')}
+        >
+          <Select
+            value={String(prefs.stopIdleAfter)}
+            onValueChange={(v) => setChatPrefs({ stopIdleAfter: Number(v) })}
+          >
+            <SelectTrigger
+              size="sm"
+              aria-label={t('settings.chat.stopIdleAfter')}
+              className="min-w-[160px]"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {IDLE_MINUTES.map((n) => (
+                <SelectItem key={n} value={String(n)}>
+                  {t('settings.chat.stopIdleMinutes', { n })}
+                </SelectItem>
+              ))}
+              <SelectItem value="0">{t('settings.chat.stopIdleNever')}</SelectItem>
+            </SelectContent>
+          </Select>
+        </SettingRow>
         <SettingRow
           id="queueFollowUps"
           title={t('settings.chat.queueFollowUps')}

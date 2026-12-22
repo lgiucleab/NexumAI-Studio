@@ -23,7 +23,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex as StdMutex, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use uuid::Uuid;
 
 /// Receives a session's live events (the UI's channel).
@@ -161,6 +161,10 @@ struct Live {
     generation: AtomicU64,
     /// Messages sent whose turn has not ended yet.
     turns: AtomicUsize,
+    /// When the user or the CLI last did something.
+    active: StdMutex<Instant>,
+    /// Subagents, shells and monitors the running CLI still works on, by id.
+    tasks: StdMutex<HashSet<String>>,
     /// The calls the user just allowed an MCP App to make (tool, input): the CLI asks about them
     /// too, and need not be answered twice.
     app_calls: StdMutex<Vec<(String, Value)>>,
@@ -179,9 +183,25 @@ impl Live {
             pending: Default::default(),
             generation: Default::default(),
             turns: Default::default(),
+            active: StdMutex::new(Instant::now()),
+            tasks: Default::default(),
             app_calls: Default::default(),
             pumps: Default::default(),
         }
+    }
+
+    /// Notes that something happened: the CLI isn't idle.
+    fn touch(&self) {
+        *self.active.lock().unwrap() = Instant::now();
+    }
+
+    /// Whether the CLI has had nothing to do, and nobody to wait for, for `limit`.
+    fn idle_for(&self, limit: Duration) -> bool {
+        self.turns.load(Ordering::SeqCst) == 0
+            && self.pending.lock().unwrap().is_empty()
+            && self.tasks.lock().unwrap().is_empty()
+            && self.app_calls.lock().unwrap().is_empty()
+            && self.active.lock().unwrap().elapsed() >= limit
     }
 
     /// Whether the user allowed an MCP App this very call; it counts once.
@@ -1059,6 +1079,7 @@ impl SessionService {
             agent_kind: session.client,
         });
         sessions::set_status(&self.db, session_id, SessionStatus::Running)?;
+        live.touch();
         let mid_turn = live.turns.load(Ordering::SeqCst) > 0;
         self.keep_point(&session, seq, mid_turn).await;
         if let Some(p) = process.as_mut() {
@@ -1078,6 +1099,8 @@ impl SessionService {
         // A new process: any pump still draining an old one is now stale.
         let generation = live.next_generation();
         live.turns.store(1, Ordering::SeqCst);
+        // Nothing outlives the CLI that started it.
+        live.tasks.lock().unwrap().clear();
         let root = self.work_dir(&session)?;
         let (proc_, rx, early) = match self.start(&session, &live, &cli_text, &paths).await {
             Ok(v) => v,
@@ -1500,6 +1523,40 @@ impl SessionService {
         stop_live(&self.db, session_id, &self.live(session_id)).await
     }
 
+    /// Ends the CLIs that have had nothing to do for `limit`, to free their memory; the next
+    /// message resumes each. One with a running turn, a question, background work or waiting
+    /// messages is kept. Returns how many it ended.
+    pub async fn stop_idle(&self, limit: Duration) -> usize {
+        // Unreadable: nobody can say no message waits, so nothing is ended.
+        let Ok(waiting) = followups::list(&self.db) else {
+            return 0;
+        };
+        let all: Vec<Arc<Live>> = self.live.lock().unwrap().values().cloned().collect();
+        let mut ended = 0;
+        for live in all {
+            if waiting.iter().any(|f| f.session_id == live.id) {
+                continue;
+            }
+            // Held while a message is sent, so it never loses the CLI under it; one starting
+            // now isn't idle.
+            let Ok(mut process) = live.process.try_lock() else {
+                continue;
+            };
+            if process.is_none() || !live.idle_for(limit) {
+                continue;
+            }
+            live.next_generation();
+            let taken = process.take();
+            let _ = sessions::set_status(&self.db, live.id, SessionStatus::Stopped);
+            drop(process);
+            if let Some(mut p) = taken {
+                let _ = p.shutdown().await;
+                ended += 1;
+            }
+        }
+        ended
+    }
+
     /// [`Self::stop`], returning only once the last of the process's events are stored.
     pub(super) async fn stop_fully(&self, session_id: Uuid) -> Result<(), ServiceError> {
         self.stop(session_id).await?;
@@ -1746,6 +1803,15 @@ impl Pump {
     /// Stores and forwards one event. Returns false once the process exited.
     async fn handle(&mut self, e: AgentEvent) -> bool {
         let id = self.session.id;
+        if self.current() {
+            self.live.touch();
+            let mut tasks = self.live.tasks.lock().unwrap();
+            match &e {
+                AgentEvent::TaskStarted { id, .. } => drop(tasks.insert(id.clone())),
+                AgentEvent::TaskEnded { id, .. } => drop(tasks.remove(id)),
+                _ => {}
+            }
+        }
         if let AgentEvent::TextDelta { text } = &e {
             self.text.push_str(text);
             self.emit(&e);

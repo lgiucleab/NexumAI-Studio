@@ -387,7 +387,11 @@
       "continueAfterReset": "Continue chats when a usage limit resets",
       "continueAfterResetDescription": "Only while the app is open. You can turn it off for one chat while it waits.",
       "resumeAfterRestart": "Resume working chats after a restart",
-      "resumeAfterRestartDescription": "Chats that were working when the app closed go on when it opens again, if that was less than a day ago."
+      "resumeAfterRestartDescription": "Chats that were working when the app closed go on when it opens again, if that was less than a day ago.",
+      "stopIdleAfter": "Stop idle agents",
+      "stopIdleAfterDescription": "The chat stays open and starts again when you write. One with a running task, a question or a background command is never stopped.",
+      "stopIdleMinutes": "After {{n}} minutes",
+      "stopIdleNever": "Never"
     },
     "pet": {
       "title": "Pet",
