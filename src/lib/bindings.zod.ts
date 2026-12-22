@@ -687,6 +687,7 @@ export const agentEventSchema = z.union([z.object({
         models: z.array(z.string()),
         modes: z.array(z.string())
     }).and(z.object({
+        account: z.never().optional(),
         attachments: z.never().optional(),
         automatic: z.never().optional(),
         code: z.never().optional(),
@@ -699,11 +700,13 @@ export const agentEventSchema = z.union([z.object({
         id: z.never().optional(),
         input: z.never().optional(),
         is_error: z.never().optional(),
+        left: z.never().optional(),
         message: z.never().optional(),
         name: z.never().optional(),
         output: z.never().optional(),
         path: z.never().optional(),
         raw: z.never().optional(),
+        resets_at: z.never().optional(),
         text: z.never().optional(),
         tool: z.never().optional(),
         unified: z.never().optional()
@@ -711,6 +714,7 @@ export const agentEventSchema = z.union([z.object({
         type: z.literal("text_delta"),
         text: z.string()
     }).and(z.object({
+        account: z.never().optional(),
         attachments: z.never().optional(),
         automatic: z.never().optional(),
         cli_session_id: z.never().optional(),
@@ -725,6 +729,7 @@ export const agentEventSchema = z.union([z.object({
         id: z.never().optional(),
         input: z.never().optional(),
         is_error: z.never().optional(),
+        left: z.never().optional(),
         message: z.never().optional(),
         model: z.never().optional(),
         models: z.never().optional(),
@@ -733,6 +738,7 @@ export const agentEventSchema = z.union([z.object({
         output: z.never().optional(),
         path: z.never().optional(),
         raw: z.never().optional(),
+        resets_at: z.never().optional(),
         skills: z.never().optional(),
         tool: z.never().optional(),
         unified: z.never().optional()
@@ -742,6 +748,7 @@ export const agentEventSchema = z.union([z.object({
         name: z.string(),
         input: valueSchema
     }).and(z.object({
+        account: z.never().optional(),
         attachments: z.never().optional(),
         automatic: z.never().optional(),
         cli_session_id: z.never().optional(),
@@ -754,6 +761,7 @@ export const agentEventSchema = z.union([z.object({
         duration_ms: z.never().optional(),
         from: z.never().optional(),
         is_error: z.never().optional(),
+        left: z.never().optional(),
         message: z.never().optional(),
         model: z.never().optional(),
         models: z.never().optional(),
@@ -761,6 +769,7 @@ export const agentEventSchema = z.union([z.object({
         output: z.never().optional(),
         path: z.never().optional(),
         raw: z.never().optional(),
+        resets_at: z.never().optional(),
         skills: z.never().optional(),
         text: z.never().optional(),
         tool: z.never().optional(),
@@ -771,6 +780,7 @@ export const agentEventSchema = z.union([z.object({
         output: valueSchema,
         is_error: z.boolean()
     }).and(z.object({
+        account: z.never().optional(),
         attachments: z.never().optional(),
         automatic: z.never().optional(),
         cli_session_id: z.never().optional(),
@@ -783,6 +793,7 @@ export const agentEventSchema = z.union([z.object({
         duration_ms: z.never().optional(),
         from: z.never().optional(),
         input: z.never().optional(),
+        left: z.never().optional(),
         message: z.never().optional(),
         model: z.never().optional(),
         models: z.never().optional(),
@@ -790,6 +801,7 @@ export const agentEventSchema = z.union([z.object({
         name: z.never().optional(),
         path: z.never().optional(),
         raw: z.never().optional(),
+        resets_at: z.never().optional(),
         skills: z.never().optional(),
         text: z.never().optional(),
         tool: z.never().optional(),
@@ -799,6 +811,7 @@ export const agentEventSchema = z.union([z.object({
         path: z.string(),
         unified: z.string()
     }).and(z.object({
+        account: z.never().optional(),
         attachments: z.never().optional(),
         automatic: z.never().optional(),
         cli_session_id: z.never().optional(),
@@ -813,6 +826,7 @@ export const agentEventSchema = z.union([z.object({
         id: z.never().optional(),
         input: z.never().optional(),
         is_error: z.never().optional(),
+        left: z.never().optional(),
         message: z.never().optional(),
         model: z.never().optional(),
         models: z.never().optional(),
@@ -820,6 +834,7 @@ export const agentEventSchema = z.union([z.object({
         name: z.never().optional(),
         output: z.never().optional(),
         raw: z.never().optional(),
+        resets_at: z.never().optional(),
         skills: z.never().optional(),
         text: z.never().optional(),
         tool: z.never().optional()
@@ -829,6 +844,7 @@ export const agentEventSchema = z.union([z.object({
         tool: z.string(),
         input: valueSchema
     }).and(z.object({
+        account: z.never().optional(),
         attachments: z.never().optional(),
         automatic: z.never().optional(),
         cli_session_id: z.never().optional(),
@@ -841,6 +857,7 @@ export const agentEventSchema = z.union([z.object({
         duration_ms: z.never().optional(),
         from: z.never().optional(),
         is_error: z.never().optional(),
+        left: z.never().optional(),
         message: z.never().optional(),
         model: z.never().optional(),
         models: z.never().optional(),
@@ -849,6 +866,7 @@ export const agentEventSchema = z.union([z.object({
         output: z.never().optional(),
         path: z.never().optional(),
         raw: z.never().optional(),
+        resets_at: z.never().optional(),
         skills: z.never().optional(),
         text: z.never().optional(),
         unified: z.never().optional()
@@ -862,6 +880,7 @@ export const agentEventSchema = z.union([z.object({
         context_tokens: z.number().nullable(),
         context_window: z.number().nullable()
     }).and(z.object({
+        account: z.never().optional(),
         attachments: z.never().optional(),
         automatic: z.never().optional(),
         cli_session_id: z.never().optional(),
@@ -871,6 +890,7 @@ export const agentEventSchema = z.union([z.object({
         from: z.never().optional(),
         id: z.never().optional(),
         input: z.never().optional(),
+        left: z.never().optional(),
         message: z.never().optional(),
         model: z.never().optional(),
         models: z.never().optional(),
@@ -879,6 +899,7 @@ export const agentEventSchema = z.union([z.object({
         output: z.never().optional(),
         path: z.never().optional(),
         raw: z.never().optional(),
+        resets_at: z.never().optional(),
         skills: z.never().optional(),
         text: z.never().optional(),
         tool: z.never().optional(),
@@ -887,6 +908,7 @@ export const agentEventSchema = z.union([z.object({
         type: z.literal("point"),
         id: z.string()
     }).and(z.object({
+        account: z.never().optional(),
         attachments: z.never().optional(),
         automatic: z.never().optional(),
         cli_session_id: z.never().optional(),
@@ -900,6 +922,7 @@ export const agentEventSchema = z.union([z.object({
         from: z.never().optional(),
         input: z.never().optional(),
         is_error: z.never().optional(),
+        left: z.never().optional(),
         message: z.never().optional(),
         model: z.never().optional(),
         models: z.never().optional(),
@@ -908,6 +931,7 @@ export const agentEventSchema = z.union([z.object({
         output: z.never().optional(),
         path: z.never().optional(),
         raw: z.never().optional(),
+        resets_at: z.never().optional(),
         skills: z.never().optional(),
         text: z.never().optional(),
         tool: z.never().optional(),
@@ -915,6 +939,7 @@ export const agentEventSchema = z.union([z.object({
     })), z.object({
         type: z.literal("idle")
     }).and(z.object({
+        account: z.never().optional(),
         attachments: z.never().optional(),
         automatic: z.never().optional(),
         cli_session_id: z.never().optional(),
@@ -929,6 +954,7 @@ export const agentEventSchema = z.union([z.object({
         id: z.never().optional(),
         input: z.never().optional(),
         is_error: z.never().optional(),
+        left: z.never().optional(),
         message: z.never().optional(),
         model: z.never().optional(),
         models: z.never().optional(),
@@ -937,6 +963,7 @@ export const agentEventSchema = z.union([z.object({
         output: z.never().optional(),
         path: z.never().optional(),
         raw: z.never().optional(),
+        resets_at: z.never().optional(),
         skills: z.never().optional(),
         text: z.never().optional(),
         tool: z.never().optional(),
@@ -945,9 +972,107 @@ export const agentEventSchema = z.union([z.object({
         type: z.literal("exited"),
         code: z.number().nullable()
     }).and(z.object({
+        account: z.never().optional(),
         attachments: z.never().optional(),
         automatic: z.never().optional(),
         cli_session_id: z.never().optional(),
+        commands: z.never().optional(),
+        context_tokens: z.never().optional(),
+        context_window: z.never().optional(),
+        cost_usd: z.never().optional(),
+        decision: z.never().optional(),
+        duration_ms: z.never().optional(),
+        from: z.never().optional(),
+        id: z.never().optional(),
+        input: z.never().optional(),
+        is_error: z.never().optional(),
+        left: z.never().optional(),
+        message: z.never().optional(),
+        model: z.never().optional(),
+        models: z.never().optional(),
+        modes: z.never().optional(),
+        name: z.never().optional(),
+        output: z.never().optional(),
+        path: z.never().optional(),
+        raw: z.never().optional(),
+        resets_at: z.never().optional(),
+        skills: z.never().optional(),
+        text: z.never().optional(),
+        tool: z.never().optional(),
+        unified: z.never().optional()
+    })), z.object({
+        type: z.literal("error"),
+        message: z.string()
+    }).and(z.object({
+        account: z.never().optional(),
+        attachments: z.never().optional(),
+        automatic: z.never().optional(),
+        cli_session_id: z.never().optional(),
+        code: z.never().optional(),
+        commands: z.never().optional(),
+        context_tokens: z.never().optional(),
+        context_window: z.never().optional(),
+        cost_usd: z.never().optional(),
+        decision: z.never().optional(),
+        duration_ms: z.never().optional(),
+        from: z.never().optional(),
+        id: z.never().optional(),
+        input: z.never().optional(),
+        is_error: z.never().optional(),
+        left: z.never().optional(),
+        model: z.never().optional(),
+        models: z.never().optional(),
+        modes: z.never().optional(),
+        name: z.never().optional(),
+        output: z.never().optional(),
+        path: z.never().optional(),
+        raw: z.never().optional(),
+        resets_at: z.never().optional(),
+        skills: z.never().optional(),
+        text: z.never().optional(),
+        tool: z.never().optional(),
+        unified: z.never().optional()
+    })), z.object({
+        type: z.literal("limit"),
+        message: z.string(),
+        resets_at: z.string().nullable()
+    }).and(z.object({
+        account: z.never().optional(),
+        attachments: z.never().optional(),
+        automatic: z.never().optional(),
+        cli_session_id: z.never().optional(),
+        code: z.never().optional(),
+        commands: z.never().optional(),
+        context_tokens: z.never().optional(),
+        context_window: z.never().optional(),
+        cost_usd: z.never().optional(),
+        decision: z.never().optional(),
+        duration_ms: z.never().optional(),
+        from: z.never().optional(),
+        id: z.never().optional(),
+        input: z.never().optional(),
+        is_error: z.never().optional(),
+        left: z.never().optional(),
+        model: z.never().optional(),
+        models: z.never().optional(),
+        modes: z.never().optional(),
+        name: z.never().optional(),
+        output: z.never().optional(),
+        path: z.never().optional(),
+        raw: z.never().optional(),
+        skills: z.never().optional(),
+        text: z.never().optional(),
+        tool: z.never().optional(),
+        unified: z.never().optional()
+    })), z.object({
+        type: z.literal("account_switched"),
+        account: z.string(),
+        left: z.number().nullable()
+    }).and(z.object({
+        attachments: z.never().optional(),
+        automatic: z.never().optional(),
+        cli_session_id: z.never().optional(),
+        code: z.never().optional(),
         commands: z.never().optional(),
         context_tokens: z.never().optional(),
         context_window: z.never().optional(),
@@ -966,35 +1091,7 @@ export const agentEventSchema = z.union([z.object({
         output: z.never().optional(),
         path: z.never().optional(),
         raw: z.never().optional(),
-        skills: z.never().optional(),
-        text: z.never().optional(),
-        tool: z.never().optional(),
-        unified: z.never().optional()
-    })), z.object({
-        type: z.literal("error"),
-        message: z.string()
-    }).and(z.object({
-        attachments: z.never().optional(),
-        automatic: z.never().optional(),
-        cli_session_id: z.never().optional(),
-        code: z.never().optional(),
-        commands: z.never().optional(),
-        context_tokens: z.never().optional(),
-        context_window: z.never().optional(),
-        cost_usd: z.never().optional(),
-        decision: z.never().optional(),
-        duration_ms: z.never().optional(),
-        from: z.never().optional(),
-        id: z.never().optional(),
-        input: z.never().optional(),
-        is_error: z.never().optional(),
-        model: z.never().optional(),
-        models: z.never().optional(),
-        modes: z.never().optional(),
-        name: z.never().optional(),
-        output: z.never().optional(),
-        path: z.never().optional(),
-        raw: z.never().optional(),
+        resets_at: z.never().optional(),
         skills: z.never().optional(),
         text: z.never().optional(),
         tool: z.never().optional(),
@@ -1005,6 +1102,7 @@ export const agentEventSchema = z.union([z.object({
         attachments: z.array(attachmentRefSchema),
         from: teamRoleSchema.optional()
     }).and(z.object({
+        account: z.never().optional(),
         automatic: z.never().optional(),
         cli_session_id: z.never().optional(),
         code: z.never().optional(),
@@ -1017,6 +1115,7 @@ export const agentEventSchema = z.union([z.object({
         id: z.never().optional(),
         input: z.never().optional(),
         is_error: z.never().optional(),
+        left: z.never().optional(),
         message: z.never().optional(),
         model: z.never().optional(),
         models: z.never().optional(),
@@ -1025,6 +1124,7 @@ export const agentEventSchema = z.union([z.object({
         output: z.never().optional(),
         path: z.never().optional(),
         raw: z.never().optional(),
+        resets_at: z.never().optional(),
         skills: z.never().optional(),
         tool: z.never().optional(),
         unified: z.never().optional()
@@ -1034,6 +1134,7 @@ export const agentEventSchema = z.union([z.object({
         decision: permissionDecisionSchema,
         automatic: z.boolean()
     }).and(z.object({
+        account: z.never().optional(),
         attachments: z.never().optional(),
         cli_session_id: z.never().optional(),
         code: z.never().optional(),
@@ -1045,6 +1146,7 @@ export const agentEventSchema = z.union([z.object({
         from: z.never().optional(),
         input: z.never().optional(),
         is_error: z.never().optional(),
+        left: z.never().optional(),
         message: z.never().optional(),
         model: z.never().optional(),
         models: z.never().optional(),
@@ -1053,6 +1155,7 @@ export const agentEventSchema = z.union([z.object({
         output: z.never().optional(),
         path: z.never().optional(),
         raw: z.never().optional(),
+        resets_at: z.never().optional(),
         skills: z.never().optional(),
         text: z.never().optional(),
         tool: z.never().optional(),
@@ -1060,6 +1163,7 @@ export const agentEventSchema = z.union([z.object({
     })), z.object({
         type: z.literal("cli_view")
     }).and(z.object({
+        account: z.never().optional(),
         attachments: z.never().optional(),
         automatic: z.never().optional(),
         cli_session_id: z.never().optional(),
@@ -1074,6 +1178,7 @@ export const agentEventSchema = z.union([z.object({
         id: z.never().optional(),
         input: z.never().optional(),
         is_error: z.never().optional(),
+        left: z.never().optional(),
         message: z.never().optional(),
         model: z.never().optional(),
         models: z.never().optional(),
@@ -1082,6 +1187,7 @@ export const agentEventSchema = z.union([z.object({
         output: z.never().optional(),
         path: z.never().optional(),
         raw: z.never().optional(),
+        resets_at: z.never().optional(),
         skills: z.never().optional(),
         text: z.never().optional(),
         tool: z.never().optional(),
@@ -1090,6 +1196,7 @@ export const agentEventSchema = z.union([z.object({
         type: z.literal("unknown"),
         raw: z.string()
     }).and(z.object({
+        account: z.never().optional(),
         attachments: z.never().optional(),
         automatic: z.never().optional(),
         cli_session_id: z.never().optional(),
@@ -1104,6 +1211,7 @@ export const agentEventSchema = z.union([z.object({
         id: z.never().optional(),
         input: z.never().optional(),
         is_error: z.never().optional(),
+        left: z.never().optional(),
         message: z.never().optional(),
         model: z.never().optional(),
         models: z.never().optional(),
@@ -1111,6 +1219,7 @@ export const agentEventSchema = z.union([z.object({
         name: z.never().optional(),
         output: z.never().optional(),
         path: z.never().optional(),
+        resets_at: z.never().optional(),
         skills: z.never().optional(),
         text: z.never().optional(),
         tool: z.never().optional(),

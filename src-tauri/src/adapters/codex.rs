@@ -102,6 +102,7 @@ impl AgentAdapter for CodexAdapter {
         if let Some(m) = &options.model {
             spec.args.extend(["--model".into(), m.into()]);
         }
+        spec.args.extend(options.prompt.iter().map(Into::into));
         Ok(spec)
     }
 
@@ -301,9 +302,17 @@ fn route(wire: &Wire, state: &Mutex<State>, msg: &Value) -> Vec<AgentEvent> {
             let turn = &params["turn"];
             let mut events = Vec::new();
             if let Some(message) = turn["error"]["message"].as_str() {
-                events.push(AgentEvent::Error {
-                    message: message.into(),
-                });
+                let limit = turn["error"]["codexErrorInfo"] == "usageLimitExceeded";
+                events.push(
+                    match super::limit::event(message.into(), chrono::Utc::now()) {
+                        // The CLI's own word for it counts, whatever the text says.
+                        AgentEvent::Error { message } if limit => AgentEvent::Limit {
+                            message,
+                            resets_at: None,
+                        },
+                        e => e,
+                    },
+                );
             }
             if let Some(id) = turn["id"].as_str() {
                 events.push(AgentEvent::Point { id: id.into() });

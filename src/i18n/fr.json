@@ -282,7 +282,10 @@
     },
     "accounts": {
       "addBody": "Claude Code, Codex CLI, Gemini CLI ou OpenCode.",
-      "addButton": "Ajouter"
+      "addButton": "Ajouter",
+      "switch": "Changer de compte quand une limite est atteinte",
+      "switchDescription": "{{client}}. Choisit le compte auquel il reste le plus de limite.",
+      "canBeUsed": "Utilisable"
     },
     "updates": {
       "body": "NexumAI Studio se met à jour au démarrage, quand rien n'est en cours. Pendant que vous travaillez, il propose les nouvelles versions à la place. Vous pouvez aussi vérifier maintenant."
@@ -377,7 +380,9 @@
       "decrease": "Réduire le texte",
       "behavior": "Pendant que l'agent travaille",
       "queueFollowUps": "Mettre les messages en attente",
-      "queueFollowUpsDescription": "Entrée met votre message en attente pendant que l'agent travaille. Désactivé, Entrée l'envoie dans le tour en cours."
+      "queueFollowUpsDescription": "Entrée met votre message en attente pendant que l'agent travaille. Désactivé, Entrée l'envoie dans le tour en cours.",
+      "continueAfterReset": "Reprendre les chats quand une limite d’utilisation est réinitialisée",
+      "continueAfterResetDescription": "Seulement quand l’application est ouverte. Vous pouvez le désactiver pour un chat pendant qu’il attend."
     },
     "pet": {
       "title": "Compagnon",
@@ -2559,5 +2564,19 @@
     "done": "La discussion est revenue en arrière.",
     "doneFiles": "La discussion et ses fichiers sont revenus en arrière.",
     "undo": "Annuler"
+  },
+  "limit": {
+    "hit": "{{client}} a atteint sa limite d’utilisation.",
+    "hitResets": "{{client}} a atteint sa limite d’utilisation. Réinitialisation : {{time}}.",
+    "willContinue": "Ce chat reprendra tout seul.",
+    "wontContinue": "Ne reprendra pas automatiquement.",
+    "dontContinue": "Ne pas reprendre ({{time}})",
+    "continueAuto": "Reprendre automatiquement",
+    "continueNow": "Continuer",
+    "switching": "{{client}} a atteint sa limite d’utilisation · Changement de compte automatique",
+    "using": "Compte utilisé : {{account}}",
+    "usingLeft": "Compte utilisé : {{account}} · Reste : {{n}} %",
+    "left": "Reste : {{n}} %",
+    "prompt": "Reprends là où tu t’es arrêté."
   }
 }

@@ -43,6 +43,7 @@ import type { RewindTarget } from './rewind'
 import { RewindDialog } from './RewindDialog'
 import { CompareButton, CompareDialog } from '../compare/CompareDialog'
 import { HandedOffNote } from './HandOff'
+import { LimitBar } from './LimitBar'
 import { switchTargets } from './switchTargets'
 import { buildTranscript, contextUse } from './transcript'
 import { useTour } from '../tours/useTour'
@@ -472,6 +473,7 @@ export function ChatView({ content, compact }: Props) {
           />
         ))}
       {remote && !cli && <ContinueHere session={remote} />}
+      {session && !cli && !remote && <LimitBar session={session} />}
       {session && !cli && !remote && <HandedOffNote session={session} />}
       {session && account?.client === 'claude' && !cli && !remote && !inCompare && (
         <PonytailBand

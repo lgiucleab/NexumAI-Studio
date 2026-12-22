@@ -58,7 +58,7 @@ You also need at least one of the CLIs. NexumAI Studio can install them for you 
 
 1. **No AI provider APIs or API keys.** Only the official CLIs. The one exception is each provider's own usage endpoint, to show your limits.
 2. **Your credentials stay put.** Sign-in always happens in the official CLI, in the built-in terminal. To show usage, the app reads a CLI's token in memory and sends it only to that provider's usage endpoint. Browser data you choose to sync is end-to-end encrypted with post-quantum keys.
-3. **Account switching only changes folders.** It points the CLI at another account's config folder and never copies credentials.
+3. **Account switching only changes folders.** It points the CLI at another account's config folder, with a copy of that one conversation so it can go on, and never copies credentials.
 4. **Anonymous usage data is off** until you turn it on.
 
 Read the full [privacy policy](docs/PRIVACY.md).

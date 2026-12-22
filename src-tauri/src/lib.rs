@@ -228,6 +228,8 @@ pub fn run() {
             commands::sections_rename,
             commands::sections_delete,
             commands::sessions_open_cli,
+            commands::sessions_switch_account,
+            commands::sessions_cli_limit,
             commands::sessions_close_cli,
             commands::commands_list,
             commands::commands_add,

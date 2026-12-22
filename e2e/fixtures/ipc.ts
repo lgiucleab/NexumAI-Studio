@@ -15,8 +15,9 @@ import type {
 } from '../../src/lib/api'
 import type { InvokeArgs } from '@tauri-apps/api/core'
 import { followUpReplies } from './followUps'
+import { accountReplies, turn } from './limits'
 import { rewindReplies } from './rewind'
-import { account, LOGIN_HUNK, profile, project, reply, session, syncStatus } from './data'
+import { LOGIN_HUNK, profile, project, session, syncStatus } from './data'
 
 /** A Channel as the app passes it to invoke(): only its callback id matters here. */
 type ChannelArg = { id: number }
@@ -183,7 +184,6 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
       installId: '00000000-0000-4000-8000-000000000002'
     }),
   telemetry_track: () => null,
-  accounts_list: () => [account],
   projects_pick_folder: () => window.__pickFolder ?? null,
   projects_add: ({ path }) => ({
     ...project,
@@ -317,8 +317,9 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
     }),
   ...followUpReplies,
   ...rewindReplies,
+  ...accountReplies,
   sessions_send: (args) => {
-    stream(args.onEvent as ChannelArg, reply)
+    stream(args.onEvent as ChannelArg, turn())
     return null
   }
 }

@@ -124,6 +124,14 @@ function Entry({
           {item.model ? t('chat.resumedModel', { model: item.model }) : t('chat.resumed')}
         </div>
       )
+    case 'switched':
+      return (
+        <div className="flex items-center gap-2.5 text-[13px] text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+          {item.left === null
+            ? t('limit.using', { account: item.account })
+            : t('limit.usingLeft', { account: item.account, n: Math.round(item.left) })}
+        </div>
+      )
     case 'cliView':
       return (
         <div className="flex items-center gap-2.5 text-[13px] text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">

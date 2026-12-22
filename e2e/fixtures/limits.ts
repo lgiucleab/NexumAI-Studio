@@ -1,0 +1,30 @@
+/** What the usage-limit tests change (Phase 4 §6.2.4–5): the accounts, and what a message gets. */
+import type { AgentEvent } from '../../src/lib/api'
+import { account, reply } from './data'
+
+declare global {
+  // Merges into the DOM's Window, which only an interface can do.
+  // oxlint-disable-next-line typescript/consistent-type-definitions
+  interface Window {
+    /** How many Claude accounts there are (set by a test; none = one). */
+    __accounts?: number
+    /** What the first message gets, in place of the short reply (set by a test). */
+    __reply?: AgentEvent[]
+  }
+}
+
+/** The accounts: the fixture one, and signed-in copies of it. */
+export const accountReplies: Record<string, () => unknown> = {
+  accounts_list: () =>
+    Array.from({ length: window.__accounts ?? 1 }, (_, i) =>
+      i === 0 ? account : { ...account, id: `acc-${i + 1}`, name: `Account ${i + 1}` }
+    ),
+  accounts_status: () => (window.__accounts ? { signedIn: true, method: null } : null)
+}
+
+/** What a message gets back. */
+export function turn(): AgentEvent[] {
+  const events = window.__reply ?? reply
+  delete window.__reply
+  return events
+}

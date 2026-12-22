@@ -282,7 +282,10 @@
     },
     "accounts": {
       "addBody": "Claude Code, Codex CLI, Gemini CLI u OpenCode.",
-      "addButton": "Añadir"
+      "addButton": "Añadir",
+      "switch": "Cambiar de cuenta al llegar a un límite",
+      "switchDescription": "{{client}}. Elige la cuenta a la que le queda más límite.",
+      "canBeUsed": "Se puede usar"
     },
     "updates": {
       "body": "NexumAI Studio se actualiza solo al arrancar si no hay nada en marcha. Mientras trabajas, te ofrece las versiones nuevas. También puedes buscarlas ahora."
@@ -377,7 +380,9 @@
       "decrease": "Reducir el tamaño de letra",
       "behavior": "Mientras el agente trabaja",
       "queueFollowUps": "Poner en cola los mensajes",
-      "queueFollowUpsDescription": "Intro pone tu mensaje en cola mientras el agente trabaja. Desactivado, Intro lo envía al turno en curso."
+      "queueFollowUpsDescription": "Intro pone tu mensaje en cola mientras el agente trabaja. Desactivado, Intro lo envía al turno en curso.",
+      "continueAfterReset": "Continuar los chats cuando se restablece un límite de uso",
+      "continueAfterResetDescription": "Solo con la aplicación abierta. Puedes desactivarlo en un chat mientras espera."
     },
     "pet": {
       "title": "Mascota",
@@ -2559,5 +2564,19 @@
     "done": "El chat volvió atrás.",
     "doneFiles": "El chat y sus archivos volvieron atrás.",
     "undo": "Deshacer"
+  },
+  "limit": {
+    "hit": "{{client}} ha llegado a su límite de uso.",
+    "hitResets": "{{client}} ha llegado a su límite de uso. Se restablece: {{time}}.",
+    "willContinue": "Este chat continuará solo.",
+    "wontContinue": "No continuará automáticamente.",
+    "dontContinue": "No continuar ({{time}})",
+    "continueAuto": "Continuar automáticamente",
+    "continueNow": "Continuar",
+    "switching": "{{client}} ha llegado a su límite de uso · Cambiando de cuenta automáticamente",
+    "using": "Ahora se usa {{account}}",
+    "usingLeft": "Ahora se usa {{account}} · Queda: {{n}} %",
+    "left": "Queda: {{n}} %",
+    "prompt": "Continúa donde lo dejaste."
   }
 }

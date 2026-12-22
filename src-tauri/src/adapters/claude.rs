@@ -368,6 +368,7 @@ pub fn interactive_args(opts: &SpawnOptions, new_id: Option<&str>) -> Vec<OsStri
         args.extend(["--fork-session", "--session-id", id].map(OsString::from));
     }
     args.extend(opts.extra_args.iter().map(OsString::from));
+    args.extend(opts.prompt.iter().map(OsString::from));
     args
 }
 
@@ -566,7 +567,7 @@ pub fn parse_line(line: &str) -> Vec<AgentEvent> {
                 // Otherwise a failed turn's `result` is its reason (an API error,
                 // a limit); on success it is the reply, already shown.
                 if let Some(text) = str_of(&v["result"]).filter(|t| !t.trim().is_empty()) {
-                    events.push(AgentEvent::Error { message: text });
+                    events.push(super::limit::event(text, chrono::Utc::now()));
                 }
             }
             // Context use: everything the model saw plus what it wrote in the
@@ -694,7 +695,7 @@ mod tests {
         let line = r#"{"type":"result","subtype":"success","is_error":true,"result":"Weekly limit reached","total_cost_usd":0}"#;
         let events = parse_line(line);
         assert!(
-            matches!(&events[0], AgentEvent::Error { message } if message == "Weekly limit reached"),
+            matches!(&events[0], AgentEvent::Limit { message, .. } if message == "Weekly limit reached"),
             "{events:?}"
         );
         // A successful result's text is the reply, already shown: no error.

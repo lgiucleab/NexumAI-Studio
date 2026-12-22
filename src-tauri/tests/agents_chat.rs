@@ -471,7 +471,7 @@ async fn a_codex_fork_is_a_copy_the_cli_made() {
     assert!(fork.cli_session_id.is_some_and(|c| c != "old"));
     assert!(logged(d.path(), r#""method":"thread/fork""#).await);
     // The copy opens in the terminal under its own id; the original keeps its own.
-    let launch = svc.open_cli(fork.id).await.unwrap();
+    let launch = svc.open_cli(fork.id, None).await.unwrap();
     assert_eq!(launch.spec.args[0], "resume");
     assert_ne!(launch.spec.args[1], "old");
 }
@@ -505,7 +505,7 @@ async fn an_agent_that_cannot_copy_is_not_forked_exactly() {
 async fn a_first_terminal_only_names_the_conversation_for_claude() {
     let (svc, db, id, _d) = service(ClientKind::Codex, "codex/app_turn.jsonl");
     sessions::set_cli_session_id(&db, id, None).unwrap();
-    svc.open_cli(id).await.unwrap();
+    svc.open_cli(id, None).await.unwrap();
     assert_eq!(
         sessions::get(&db, id).unwrap().unwrap().cli_session_id,
         None

@@ -68,6 +68,12 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
       keywords: ['queue', 'steer', 'enter']
     },
     {
+      id: 'continueAfterReset',
+      title: 'settings.chat.continueAfterReset',
+      description: 'settings.chat.continueAfterResetDescription',
+      keywords: ['usage limit', 'resume']
+    },
+    {
       id: 'matchTerminal',
       title: 'settings.chat.matchTerminal',
       description: 'settings.chat.matchTerminalDescription'

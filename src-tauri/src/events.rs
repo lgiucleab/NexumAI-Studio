@@ -79,6 +79,19 @@ pub enum AgentEvent {
     Exited { code: Option<i32> },
     /// Something went wrong (CLI stderr, crash, protocol problem).
     Error { message: String },
+    /// The turn ended because the account's usage limit is used up.
+    Limit {
+        message: String,
+        /// When it resets, if the CLI or its last usage reading says.
+        resets_at: Option<DateTime<Utc>>,
+    },
+    /// The chat went on with another account of the same CLI, by itself.
+    /// Produced by Nexum, stored in the history.
+    AccountSwitched {
+        account: String,
+        /// How much of that account's limit was left, in percent, when known.
+        left: Option<f64>,
+    },
     /// What the user sent. Produced by Nexum (not the CLI) so the stored
     /// history holds both sides of the conversation.
     UserMessage {

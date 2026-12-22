@@ -52,6 +52,17 @@ export function ChatSection() {
             onCheckedChange={(queueFollowUps) => setChatPrefs({ queueFollowUps })}
           />
         </SettingRow>
+        <SettingRow
+          id="continueAfterReset"
+          title={t('settings.chat.continueAfterReset')}
+          description={t('settings.chat.continueAfterResetDescription')}
+        >
+          <Switch
+            aria-label={t('settings.chat.continueAfterReset')}
+            checked={prefs.continueAfterReset}
+            onCheckedChange={(continueAfterReset) => setChatPrefs({ continueAfterReset })}
+          />
+        </SettingRow>
       </div>
       <h3 className="pt-6 text-settings-detail font-medium tracking-wide text-muted-foreground uppercase">
         {t('settings.chat.title')}

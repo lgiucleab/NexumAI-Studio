@@ -282,7 +282,10 @@
     },
     "accounts": {
       "addBody": "Claude Code、Codex CLI、Gemini CLI 或 OpenCode。",
-      "addButton": "新增"
+      "addButton": "新增",
+      "switch": "達到上限時切換帳號",
+      "switchDescription": "{{client}}。選擇剩餘額度最多的帳號。",
+      "canBeUsed": "可以使用"
     },
     "updates": {
       "body": "NexumAI Studio 會在啟動且沒有任何程式執行時自行更新。你工作時，它只會提供新版本供你選擇。你也可以立即檢查。"
@@ -377,7 +380,9 @@
       "decrease": "縮小字型",
       "behavior": "代理工作時",
       "queueFollowUps": "後續訊息排隊",
-      "queueFollowUpsDescription": "代理工作時，按 Enter 會將訊息加入佇列。關閉後，Enter 會直接傳送到進行中的回合。"
+      "queueFollowUpsDescription": "代理工作時，按 Enter 會將訊息加入佇列。關閉後，Enter 會直接傳送到進行中的回合。",
+      "continueAfterReset": "用量上限重置後繼續聊天",
+      "continueAfterResetDescription": "僅在應用程式開啟時有效。可為等待中的單一聊天關閉。"
     },
     "pet": {
       "title": "寵物",
@@ -2548,5 +2553,19 @@
     "done": "聊天已回溯。",
     "doneFiles": "聊天和檔案已回溯。",
     "undo": "復原"
+  },
+  "limit": {
+    "hit": "{{client}} 已達到用量上限。",
+    "hitResets": "{{client}} 已達到用量上限。重置時間：{{time}}。",
+    "willContinue": "此聊天將自動繼續。",
+    "wontContinue": "不會自動繼續。",
+    "dontContinue": "不要繼續（{{time}}）",
+    "continueAuto": "自動繼續",
+    "continueNow": "繼續",
+    "switching": "{{client}} 已達到用量上限 · 正在自動切換帳號",
+    "using": "現在使用 {{account}}",
+    "usingLeft": "現在使用 {{account}} · 剩餘 {{n}}%",
+    "left": "剩餘 {{n}}%",
+    "prompt": "從你停下的地方繼續。"
   }
 }

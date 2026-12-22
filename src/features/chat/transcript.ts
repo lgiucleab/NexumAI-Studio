@@ -90,6 +90,8 @@ export type Item =
   | { kind: 'notice'; key: string; text: string }
   | { kind: 'resumed'; key: string; model: string | null }
   | { kind: 'cliView'; key: string }
+  /** Another account went on with the chat; `left`: percent of its limit left. */
+  | { kind: 'switched'; key: string; account: string; left: number | null }
 
 /** Stored history in the reducer's input shape. */
 export function fromStored(messages: StoredMessage[]): TimedEvent[] {
@@ -324,6 +326,12 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
         })
         break
       }
+      case 'account_switched':
+        items.push({ kind: 'switched', key, account: e.account, left: e.left })
+        // The stopped process is no news: the chat goes on.
+        exited = false
+        break
+      case 'limit':
       case 'error':
         items.push({ kind: 'notice', key, text: e.message })
         break

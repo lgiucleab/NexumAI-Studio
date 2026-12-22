@@ -1437,18 +1437,20 @@ pub async fn sessions_stop(state: State<'_, AppState>, id: Uuid) -> Result<(), A
 
 /// Opens a session in the CLI view: the real CLI, interactive, in a PTY,
 /// resuming the chat's conversation. When it exits the chat may send again.
+#[allow(clippy::too_many_arguments)]
 #[tauri::command]
 pub async fn sessions_open_cli(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
     pty: State<'_, PtyService>,
     id: Uuid,
+    prompt: Option<String>,
     cols: u16,
     rows: u16,
     on_output: Channel<PtyMessage>,
 ) -> Result<String, ApiError> {
     let sessions = &state.ready()?.sessions;
-    let launch = sessions.open_cli(id).await?;
+    let launch = sessions.open_cli(id, prompt).await?;
     let token = launch.token;
     let on_exit = Box::new(move || {
         let app = app.clone();
@@ -1476,6 +1478,31 @@ pub async fn sessions_open_cli(
         sessions.close_cli(id, Some(token)).await?;
     }
     opened
+}
+
+/// Goes on with another account of the same CLI (its usage limit is used up); `left` is how much
+/// of that account's limit is left, for the note in the chat.
+#[tauri::command]
+pub async fn sessions_switch_account(
+    state: State<'_, AppState>,
+    id: Uuid,
+    account_id: Uuid,
+    left: Option<f64>,
+) -> Result<(), ApiError> {
+    let sessions = &state.ready()?.sessions;
+    Ok(sessions
+        .switch_account(id, account_id, left, &home_dir())
+        .await?)
+}
+
+/// The usage limit a chat open as a terminal stopped at since then (Unix ms), if it did.
+#[tauri::command]
+pub async fn sessions_cli_limit(
+    state: State<'_, AppState>,
+    id: Uuid,
+    since: f64,
+) -> Result<Option<AgentEvent>, ApiError> {
+    Ok(state.ready()?.sessions.cli_limit(id, since, &home_dir())?)
 }
 
 /// Marks the CLI view closed (the frontend killed its terminal).

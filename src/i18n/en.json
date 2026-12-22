@@ -282,7 +282,10 @@
     },
     "accounts": {
       "addBody": "Claude Code, Codex CLI, Gemini CLI or OpenCode.",
-      "addButton": "Add"
+      "addButton": "Add",
+      "switch": "Switch accounts when a limit is reached",
+      "switchDescription": "{{client}}. Picks the account with the most limit left.",
+      "canBeUsed": "Can be used"
     },
     "updates": {
       "body": "NexumAI Studio updates itself when it starts and nothing is running. While you work, it offers new versions instead. You can also look now."
@@ -377,7 +380,9 @@
       "decrease": "Decrease font size",
       "behavior": "While the agent works",
       "queueFollowUps": "Queue follow-ups",
-      "queueFollowUpsDescription": "Enter queues your message while the agent works. When off, Enter sends it into the running turn."
+      "queueFollowUpsDescription": "Enter queues your message while the agent works. When off, Enter sends it into the running turn.",
+      "continueAfterReset": "Continue chats when a usage limit resets",
+      "continueAfterResetDescription": "Only while the app is open. You can turn it off for one chat while it waits."
     },
     "pet": {
       "title": "Pet",
@@ -2559,5 +2564,19 @@
     "done": "The chat went back.",
     "doneFiles": "The chat and its files went back.",
     "undo": "Undo"
+  },
+  "limit": {
+    "hit": "{{client}} hit its usage limit.",
+    "hitResets": "{{client}} hit its usage limit. Resets at {{time}}.",
+    "willContinue": "This chat will continue by itself.",
+    "wontContinue": "Won't continue automatically.",
+    "dontContinue": "Don't continue at {{time}}",
+    "continueAuto": "Continue automatically",
+    "continueNow": "Continue",
+    "switching": "{{client}} hit its usage limit · Switching accounts automatically",
+    "using": "Now using {{account}}",
+    "usingLeft": "Now using {{account}} · {{n}}% left",
+    "left": "{{n}}% left",
+    "prompt": "Continue where you left off."
   }
 }

@@ -411,7 +411,7 @@ async fn a_failed_follow_up_stays_in_the_queue() {
     let s = e.session();
     let a = sessions::followups::add(&e.db, s.id, "later", vec![]).unwrap();
     // The CLI view owns the chat: it takes no message.
-    e.svc.open_cli(s.id).await.unwrap();
+    e.svc.open_cli(s.id, None).await.unwrap();
     let (sink, _) = collector();
     assert!(e.svc.send_follow_ups(s.id, &[a.id], sink).await.is_err());
     assert_eq!(sessions::followups::list(&e.db).unwrap().len(), 1);
@@ -559,7 +559,7 @@ async fn open_cli_stops_chat_and_records_id() {
     let (sink, got) = collector();
     e.svc.send(s.id, "hi", sink).await.unwrap();
     assert!(wait_for(&got, 10, turn_ended(1)).await);
-    let launch = e.svc.open_cli(s.id).await.unwrap();
+    let launch = e.svc.open_cli(s.id, None).await.unwrap();
     let after = sessions::get(&e.db, s.id).unwrap().unwrap();
     assert_eq!(after.mode, sessions::SessionMode::Cli);
     assert_eq!(
@@ -586,7 +586,7 @@ async fn open_cli_stops_chat_and_records_id() {
 async fn open_cli_on_a_new_session_records_a_session_id() {
     let e = env(&[]);
     let s = e.session();
-    let launch = e.svc.open_cli(s.id).await.unwrap();
+    let launch = e.svc.open_cli(s.id, None).await.unwrap();
     let id = sessions::get(&e.db, s.id)
         .unwrap()
         .unwrap()
@@ -606,7 +606,7 @@ async fn open_cli_on_a_new_session_records_a_session_id() {
 async fn chat_send_is_refused_while_cli_view_is_open() {
     let e = env(&["resume.jsonl"]);
     let s = e.session();
-    e.svc.open_cli(s.id).await.unwrap();
+    e.svc.open_cli(s.id, None).await.unwrap();
     let (sink, got) = collector();
     let err = e.svc.send(s.id, "hi", sink.clone()).await.unwrap_err();
     assert_eq!(err.code(), "session.in_cli_view");
@@ -625,8 +625,8 @@ async fn chat_send_is_refused_while_cli_view_is_open() {
 async fn a_stale_cli_exit_does_not_unlock_a_newer_cli_view() {
     let e = env(&["resume.jsonl"]);
     let s = e.session();
-    let first = e.svc.open_cli(s.id).await.unwrap();
-    let second = e.svc.open_cli(s.id).await.unwrap();
+    let first = e.svc.open_cli(s.id, None).await.unwrap();
+    let second = e.svc.open_cli(s.id, None).await.unwrap();
     // The first PTY's exit arrives after the second view opened.
     e.svc.close_cli(s.id, Some(first.token)).await.unwrap();
     let (sink, _got) = collector();
@@ -1115,7 +1115,7 @@ async fn delete_worktree_refuses_busy_session() {
     );
     assert!(wt.exists());
     e.svc.stop(s.id).await.unwrap();
-    e.svc.open_cli(s.id).await.unwrap();
+    e.svc.open_cli(s.id, None).await.unwrap();
     assert_eq!(
         e.svc.delete_worktree(s.id, None).await.unwrap_err().code(),
         "session.busy"
@@ -2362,4 +2362,121 @@ async fn a_working_chat_or_folder_cannot_be_rewound() {
     sessions::set_status(&e.db, s.id, sessions::SessionStatus::Running).unwrap();
     assert!(e.svc.rewind(s.id, 0, "first", false).await.is_err());
     assert_eq!(sent(&e, &s), ["first"]);
+}
+
+/// A turn that Claude refuses because a limit is used up.
+const LIMIT: &str = concat!(
+    r#"{"type":"system","subtype":"init","session_id":"a3f1a58a-747b-4804-a9f4-5fd38450585f","model":"claude"}"#,
+    "\n",
+    r#"{"type":"rate_limit_event","rate_limit_info":{"status":"rejected","unifiedWindows":{"five_hour":{"utilization":0.97,"resetsAt":4102444800},"seven_day":{"utilization":0.4,"resetsAt":4102444800}}}}"#,
+    "\n",
+    r#"{"type":"result","subtype":"success","is_error":true,"result":"You've hit your session limit","total_cost_usd":0}"#,
+    "\n"
+);
+
+/// A chat whose first turn ended at a limit, and a second account to go on with. Both accounts
+/// have a folder of their own under `e`'s.
+async fn limited(e: &Env) -> (Session, accounts::Account, Arc<Mutex<Vec<AgentEvent>>>) {
+    std::fs::write(e._dir.path().join("limit.jsonl"), LIMIT).unwrap();
+    let s = e.session();
+    let account = |name: &str| {
+        let dir = e._dir.path().join(name);
+        accounts::create(&e.db, ClientKind::Claude, name, "#fff", Some(dir)).unwrap()
+    };
+    let (one, two) = (account("one"), account("two"));
+    sessions::set_account(&e.db, s.id, one.id).unwrap();
+    let (sink, got) = collector();
+    e.svc.send(s.id, "hi", sink).await.unwrap();
+    assert!(wait_for(&got, 20, turn_ended(1)).await);
+    (sessions::get(&e.db, s.id).unwrap().unwrap(), two, got)
+}
+
+#[tokio::test]
+async fn a_limit_is_told_with_its_reset_and_marks_the_account_used_up() {
+    let e = env(&["@limit.jsonl"]);
+    let (s, _, got) = limited(&e).await;
+    let reset = chrono::DateTime::from_timestamp(4_102_444_800, 0);
+    // The message names no time: the usage reading of the same turn does.
+    let hit = AgentEvent::Limit {
+        message: "You've hit your session limit".into(),
+        resets_at: reset,
+    };
+    assert!(got.lock().unwrap().contains(&hit));
+    let stored = messages::list(&e.db, s.id).unwrap();
+    assert!(stored.iter().any(|m| m.event == hit));
+    let u = usage::latest(&e.db, s.account_id).unwrap().unwrap().usage;
+    assert_eq!(
+        (u.five_hour_pct, u.five_hour_resets_at),
+        (Some(100.0), reset)
+    );
+}
+
+#[tokio::test]
+async fn another_account_goes_on_with_the_conversation() {
+    let e = env(&["@limit.jsonl", "resume.jsonl"]);
+    let (s, two, _) = limited(&e).await;
+    let id = s.cli_session_id.clone().unwrap();
+    let file = format!("projects/-p/{id}.jsonl");
+    std::fs::create_dir_all(e._dir.path().join("one/projects/-p")).unwrap();
+    std::fs::write(e._dir.path().join("one").join(&file), "said").unwrap();
+    e.svc
+        .switch_account(s.id, two.id, Some(82.0), e._dir.path())
+        .await
+        .unwrap();
+    assert!(e._dir.path().join("two").join(&file).exists());
+    let now = sessions::get(&e.db, s.id).unwrap().unwrap();
+    assert_eq!(
+        (now.account_id, now.cli_session_id),
+        (two.id, Some(id.clone()))
+    );
+    let last = messages::list(&e.db, s.id).unwrap().pop().unwrap();
+    assert_eq!(
+        last.event,
+        AgentEvent::AccountSwitched {
+            account: "two".into(),
+            left: Some(82.0)
+        }
+    );
+    let (sink, got) = collector();
+    e.svc.send(s.id, "go on", sink).await.unwrap();
+    assert!(wait_for(&got, 20, turn_ended(1)).await);
+    let argv = std::fs::read_to_string(&e.argv).unwrap();
+    let resumed = format!("--resume {id}");
+    assert!(argv.lines().last().unwrap().contains(&resumed), "{argv}");
+}
+
+#[tokio::test]
+async fn without_the_conversations_file_the_history_goes_as_text() {
+    let e = env(&["@limit.jsonl", "multi_turn.jsonl"]);
+    let (s, two, _) = limited(&e).await;
+    e.svc
+        .switch_account(s.id, two.id, None, e._dir.path())
+        .await
+        .unwrap();
+    let (sink, got) = collector();
+    e.svc.send(s.id, "go on", sink).await.unwrap();
+    assert!(wait_for(&got, 20, turn_ended(1)).await);
+    let argv = std::fs::read_to_string(&e.argv).unwrap();
+    assert!(!argv.lines().last().unwrap().contains("--resume"), "{argv}");
+    let stdin = std::fs::read_to_string(&e.stdin).unwrap();
+    assert!(
+        stdin.lines().last().unwrap().contains("User: hi"),
+        "{stdin}"
+    );
+}
+
+#[tokio::test]
+async fn an_account_of_another_cli_or_a_running_turn_is_refused() {
+    let e = env(&["hang"]);
+    let s = e.session();
+    let codex = accounts::create(&e.db, ClientKind::Codex, "C", "#fff", None).unwrap();
+    let home = e._dir.path();
+    let r = e.svc.switch_account(s.id, codex.id, None, home).await;
+    assert_eq!(r.unwrap_err().code(), "session.not_found");
+    let two = accounts::create(&e.db, ClientKind::Claude, "two", "#fff", None).unwrap();
+    let (sink, _) = collector();
+    e.svc.send(s.id, "hi", sink).await.unwrap();
+    let r = e.svc.switch_account(s.id, two.id, None, home).await;
+    assert_eq!(r.unwrap_err().code(), "session.busy");
+    e.svc.stop(s.id).await.unwrap();
 }

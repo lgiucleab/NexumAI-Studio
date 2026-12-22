@@ -282,7 +282,10 @@
     },
     "accounts": {
       "addBody": "Claude Code, Codex CLI, Gemini CLI veya OpenCode.",
-      "addButton": "Ekle"
+      "addButton": "Ekle",
+      "switch": "Sınıra ulaşılınca hesap değiştir",
+      "switchDescription": "{{client}}. En çok sınırı kalan hesabı seçer.",
+      "canBeUsed": "Kullanılabilir"
     },
     "updates": {
       "body": "NexumAI Studio başlarken ve hiçbir şey çalışmıyorsa kendini günceller. Siz çalışırken yeni sürümleri önerir. İsterseniz hemen de bakabilirsiniz."
@@ -377,7 +380,9 @@
       "decrease": "Yazıyı küçült",
       "behavior": "Ajan çalışırken",
       "queueFollowUps": "Mesajları sıraya al",
-      "queueFollowUpsDescription": "Ajan çalışırken Enter mesajınızı sıraya alır. Kapalıyken Enter onu süren tura gönderir."
+      "queueFollowUpsDescription": "Ajan çalışırken Enter mesajınızı sıraya alır. Kapalıyken Enter onu süren tura gönderir.",
+      "continueAfterReset": "Kullanım sınırı sıfırlanınca sohbetlere devam et",
+      "continueAfterResetDescription": "Yalnızca uygulama açıkken. Bekleyen bir sohbet için kapatabilirsiniz."
     },
     "pet": {
       "title": "Evcil hayvan",
@@ -2559,5 +2564,19 @@
     "done": "Sohbet geri sarıldı.",
     "doneFiles": "Sohbet ve dosyaları geri sarıldı.",
     "undo": "Geri al"
+  },
+  "limit": {
+    "hit": "{{client}} kullanım sınırına ulaştı.",
+    "hitResets": "{{client}} kullanım sınırına ulaştı. Sıfırlanma: {{time}}.",
+    "willContinue": "Bu sohbet kendiliğinden devam edecek.",
+    "wontContinue": "Otomatik olarak devam etmeyecek.",
+    "dontContinue": "Devam etme ({{time}})",
+    "continueAuto": "Otomatik devam et",
+    "continueNow": "Devam et",
+    "switching": "{{client}} kullanım sınırına ulaştı · Hesap otomatik olarak değiştiriliyor",
+    "using": "Şimdi kullanılan: {{account}}",
+    "usingLeft": "Şimdi kullanılan: {{account}} · Kalan: %{{n}}",
+    "left": "Kalan: %{{n}}",
+    "prompt": "Kaldığın yerden devam et."
   }
 }

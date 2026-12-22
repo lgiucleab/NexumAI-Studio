@@ -282,7 +282,10 @@
     },
     "accounts": {
       "addBody": "Claude Code, Codex CLI, Gemini CLI ou OpenCode.",
-      "addButton": "Adicionar"
+      "addButton": "Adicionar",
+      "switch": "Trocar de conta ao atingir um limite",
+      "switchDescription": "{{client}}. Escolhe a conta com mais limite restante.",
+      "canBeUsed": "Pode ser usada"
     },
     "updates": {
       "body": "O NexumAI Studio se atualiza ao iniciar, quando nada está em execução. Enquanto você trabalha, ele oferece as novas versões. Você também pode verificar agora."
@@ -377,7 +380,9 @@
       "decrease": "Diminuir a fonte",
       "behavior": "Enquanto o agente trabalha",
       "queueFollowUps": "Colocar mensagens na fila",
-      "queueFollowUpsDescription": "Enter coloca a mensagem na fila enquanto o agente trabalha. Desativado, Enter envia-a para o turno em curso."
+      "queueFollowUpsDescription": "Enter coloca a mensagem na fila enquanto o agente trabalha. Desativado, Enter envia-a para o turno em curso.",
+      "continueAfterReset": "Continuar os chats quando um limite de uso é reiniciado",
+      "continueAfterResetDescription": "Somente com o aplicativo aberto. Você pode desativar em um chat enquanto ele espera."
     },
     "pet": {
       "title": "Mascote",
@@ -2559,5 +2564,19 @@
     "done": "O chat voltou.",
     "doneFiles": "O chat e os arquivos voltaram.",
     "undo": "Desfazer"
+  },
+  "limit": {
+    "hit": "{{client}} atingiu o limite de uso.",
+    "hitResets": "{{client}} atingiu o limite de uso. Reinício: {{time}}.",
+    "willContinue": "Este chat vai continuar sozinho.",
+    "wontContinue": "Não vai continuar automaticamente.",
+    "dontContinue": "Não continuar ({{time}})",
+    "continueAuto": "Continuar automaticamente",
+    "continueNow": "Continuar",
+    "switching": "{{client}} atingiu o limite de uso · Trocando de conta automaticamente",
+    "using": "Agora usando {{account}}",
+    "usingLeft": "Agora usando {{account}} · Resta: {{n}}%",
+    "left": "Resta: {{n}}%",
+    "prompt": "Continue de onde parou."
   }
 }

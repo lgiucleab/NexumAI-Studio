@@ -15,6 +15,7 @@ pub mod claude;
 pub mod codex;
 pub mod discovery;
 pub mod install;
+pub mod limit;
 pub mod pi;
 pub mod pty;
 
@@ -77,6 +78,8 @@ pub struct SpawnOptions {
     /// Reasoning effort (`--effort` for Claude: low … max). None = the CLI's default.
     pub effort: Option<String>,
     pub extra_args: Vec<String>,
+    /// The CLI view's first message (Claude, Codex); the chat sends its own.
+    pub prompt: Option<String>,
 }
 
 /// What an adapter can do, so the UI can hide what does not apply.

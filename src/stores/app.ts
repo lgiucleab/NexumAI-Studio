@@ -54,6 +54,7 @@ import { limitsReached, send as notify } from '../features/notifications/notify'
 import { useSettings } from './settings'
 import { useCreating } from './creating'
 import { useFollowUps } from './followUps'
+import { useLimits } from './limits'
 import { announceRemoved } from './cleanup'
 import { useHooks } from './hooks'
 import type { RailPageId } from '../features/rail/pages'
@@ -322,8 +323,8 @@ export type Actions = {
   /** Starts the command unless it is running, then shows it. */
   runCommand(id: string): Promise<void>
   stopCommand(id: string): Promise<void>
-  /** Opens the session in the CLI view (the real CLI in a terminal). */
-  openCli(sessionId: string): Promise<void>
+  /** Opens the session in the CLI view (the real CLI in a terminal); `prompt` is what it starts with. */
+  openCli(sessionId: string, prompt?: string): Promise<void>
   /** Ends the CLI view and goes back to the chat. */
   closeCli(sessionId: string): Promise<void>
   /** Sends a message (creating the session from the draft first). False when it failed. */
@@ -364,6 +365,8 @@ export type Actions = {
   updateAccount(id: string, name: string, color: string, icon: string | null): Promise<void>
   removeAccount(id: string): Promise<void>
   refreshAccount(id: string): Promise<void>
+  /** Re-reads a chat's project's chats, e.g. after its account changed. */
+  refreshSession(id: string): Promise<void>
   refreshGit(target: GitTarget): Promise<void>
   /** Refreshes one project's counts, or every project's. */
   refreshCounts(projectId?: string): Promise<void>
@@ -435,7 +438,7 @@ export type Actions = {
   /** "Continue in terminal" / "in chat": a new tab with a copy of the conversation, shown as `view`. */
   continueIn(sessionId: string, view: 'chat' | 'cli'): Promise<void>
   /** Stops the agent in a session's terminal and starts it again on the same conversation. */
-  restartAgent(sessionId: string): Promise<void>
+  restartAgent(sessionId: string, prompt?: string): Promise<void>
   createSection(projectId: string, name: string): Promise<SidebarSection | undefined>
   renameSection(projectId: string, id: string, name: string): Promise<void>
   /** Deletes a section; its chats go back to the project. */
@@ -1002,7 +1005,13 @@ export const useApp = create<State & Actions>()((set, get) => {
       return
     }
     const account = get().accounts.find((a) => a.id === session.accountId)?.name ?? ''
-    if (event.type === 'permission_request') {
+    if (event.type === 'limit') {
+      // Mostly announced already by the usage reading that came before it.
+      if (!limitedSessions.has(sessionId)) {
+        limitedSessions.add(sessionId)
+        notify('failure', i18n.t('notify.limitTitle', { account }), session.title)
+      }
+    } else if (event.type === 'permission_request') {
       // Nexum answers "Always allow" requests itself right after; only an
       // unanswered one is worth interrupting for.
       setTimeout(() => {
@@ -1092,6 +1101,11 @@ export const useApp = create<State & Actions>()((set, get) => {
     })
     rememberCommands(sessionId, event)
     notifyFor(sessionId, event)
+    if (event.type === 'limit') {
+      useLimits.getState().hit(sessionId, event)
+    } else if (event.type === 'user_message') {
+      useLimits.getState().wentOn(sessionId)
+    }
     // These change what the backend knows about the session or the account.
     if (
       event.type === 'user_message' ||
@@ -1103,11 +1117,19 @@ export const useApp = create<State & Actions>()((set, get) => {
       if (!session) {
         return
       }
-      const failed = event.type === 'exited' || (event.type === 'turn_end' && event.is_error)
+      const failed =
+        (event.type === 'exited' || (event.type === 'turn_end' && event.is_error)) &&
+        // The old account's process ending is part of the move.
+        !useLimits.getState().switching[sessionId]
       void refreshSessions(session.projectId).then(() => {
         const queue = useFollowUps.getState()
         if (failed) {
-          void queue.pause(sessionId, true)
+          void queue.pause(sessionId, true).then(() => {
+            // Not on an exit: a waiting chat's idle process ending changes nothing.
+            if (event.type === 'turn_end') {
+              void useLimits.getState().stopped(sessionId)
+            }
+          })
         } else if (event.type !== 'user_message') {
           void queue.next(sessionId)
         }
@@ -1668,7 +1690,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       await terminals.kill(`command:${id}`)
     },
 
-    async openCli(sessionId) {
+    async openCli(sessionId, prompt) {
       const session = findSession(get(), sessionId)
       if (!session) {
         return
@@ -1680,7 +1702,7 @@ export const useApp = create<State & Actions>()((set, get) => {
         await terminals.start(
           key,
           reported((c, r, ch) =>
-            api.sessionsOpenCli(sessionId, c, r, ch).then((id) => {
+            api.sessionsOpenCli(sessionId, prompt ?? null, c, r, ch).then((id) => {
               opened = true
               return id
             })
@@ -2039,6 +2061,13 @@ export const useApp = create<State & Actions>()((set, get) => {
         return
       }
       set((s) => ({ accounts: s.accounts.filter((a) => a.id !== id) }))
+    },
+
+    async refreshSession(id) {
+      const session = findSession(get(), id)
+      if (session) {
+        await refreshSessions(session.projectId)
+      }
     },
 
     async refreshAccount(id) {
@@ -2422,9 +2451,9 @@ export const useApp = create<State & Actions>()((set, get) => {
       }
     },
 
-    async restartAgent(sessionId) {
+    async restartAgent(sessionId, prompt) {
       await get().closeCli(sessionId)
-      await get().openCli(sessionId)
+      await get().openCli(sessionId, prompt)
     },
 
     async createSection(projectId, name) {

@@ -1,9 +1,10 @@
 /**
- * Sends queued prompts when they are due: checks every 15 seconds while the
- * app is open, one item at a time. Mounted once, in `App`.
+ * Sends queued prompts when they are due, and goes on with chats whose usage
+ * limit reset: checks every 15 seconds while the app is open, one at a time. Mounted once, in `App`.
  */
 import { useEffect } from 'react'
 import { useApp } from '../../stores/app'
+import { useLimits } from '../../stores/limits'
 import { dueItems } from './due'
 
 /** How often the runner looks for due items. */
@@ -33,6 +34,7 @@ export function useQueueRunner(active: boolean) {
         for (const item of dueItems(s.queue, ctx, Date.now())) {
           await s.sendQueued(item)
         }
+        await useLimits.getState().tick(Date.now())
       } finally {
         busy = false
       }

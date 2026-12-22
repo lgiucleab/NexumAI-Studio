@@ -8,18 +8,31 @@ import { create } from 'zustand'
 export type ChatPrefs = {
   /** Enter queues while the agent works; off, it sends into the running turn. */
   queueFollowUps: boolean
+  /** A chat stopped by a usage limit goes on by itself once the limit resets. */
+  continueAfterReset: boolean
+  /** The CLIs that do not move a chat to another account when a limit is reached. */
+  noSwitch: string[]
+  /** The accounts no chat is moved to by itself. */
+  notUsed: string[]
 }
 
 const KEY = 'nexum.chatPrefs'
 
 /** What nobody has changed yet. */
-const DEFAULTS: ChatPrefs = { queueFollowUps: true }
+const DEFAULTS: ChatPrefs = {
+  queueFollowUps: true,
+  continueAfterReset: true,
+  noSwitch: [],
+  notUsed: []
+}
 
 /** The saved choices over the defaults; one of another type counts as not saved. */
 function saved(): ChatPrefs {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? '{}')
-    const good = Object.entries(DEFAULTS).filter(([k, d]) => typeof v?.[k] === typeof d)
+    const good = Object.entries(DEFAULTS).filter(
+      ([k, d]) => typeof v?.[k] === typeof d && Array.isArray(v[k]) === Array.isArray(d)
+    )
     return { ...DEFAULTS, ...Object.fromEntries(good.map(([k]) => [k, v[k]])) }
   } catch {
     return DEFAULTS

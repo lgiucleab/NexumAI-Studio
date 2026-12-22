@@ -3,6 +3,7 @@
 //! with `--resume` when a message is sent to a session that has no process.
 
 use super::{Local, Session, SessionStatus, followups, messages, rewind, rules};
+use crate::adapters::limit;
 use crate::adapters::{
     AdapterError, AgentAdapter, AgentSession, ClientKind, SpawnOptions, Spawned, Steer,
 };
@@ -1264,7 +1265,12 @@ impl SessionService {
     /// Hands the session to the CLI view: stops the chat's process, makes
     /// sure the conversation has an id the chat can resume later, records
     /// the switch in the history and returns the command for the terminal.
-    pub async fn open_cli(&self, session_id: Uuid) -> Result<CliLaunch, ServiceError> {
+    /// `prompt`, when given, is what the CLI starts with (Claude and Codex).
+    pub async fn open_cli(
+        &self,
+        session_id: Uuid,
+        prompt: Option<String>,
+    ) -> Result<CliLaunch, ServiceError> {
         let session =
             sessions::get(&self.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
         let account = accounts::get(&self.db, session.account_id)?
@@ -1291,6 +1297,7 @@ impl SessionService {
             resume: session.cli_session_id.clone().or(fork_from),
             effort: session.effort.clone(),
             permission_mode: session.permission_mode.clone(),
+            prompt,
             ..Default::default()
         };
         // Built before anything changes, so a missing CLI leaves the chat as it was.
@@ -1468,6 +1475,16 @@ impl SessionService {
         Ok(kept)
     }
 
+    /// Whether a turn is running in the chat.
+    pub(super) fn is_working(&self, session_id: Uuid) -> bool {
+        self.live(session_id).turns.load(Ordering::SeqCst) > 0
+    }
+
+    /// Tells the UI about an event Nexum stored itself.
+    pub(super) fn tell(&self, session_id: Uuid, e: &AgentEvent) {
+        self.live(session_id).emit(e);
+    }
+
     /// Ends a session's CLI process; the next message resumes it.
     pub async fn stop(&self, session_id: Uuid) -> Result<(), ServiceError> {
         sessions::get(&self.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
@@ -1615,6 +1632,22 @@ impl Pump {
         self.flush_text();
     }
 
+    /// A limit as the UI gets it: with the reset the last usage reading knows when the CLI gave
+    /// none. That reading then says the window is used up, so other chats see it too.
+    fn settle_limit(&self, e: AgentEvent) -> AgentEvent {
+        let AgentEvent::Limit { message, resets_at } = e else {
+            return e;
+        };
+        let account = self.session.account_id;
+        let last = usage::latest(&self.db, account).ok().flatten();
+        let last = last.map(|s| s.usage).unwrap_or_default();
+        let (usage, resets_at) = limit::used_up(&message, resets_at, last, chrono::Utc::now());
+        if let Some(u) = usage {
+            let _ = usage::record(&self.db, account, &u, Some("limit"), None);
+        }
+        AgentEvent::Limit { message, resets_at }
+    }
+
     /// Whether this pump's process is still the session's current one.
     fn current(&self) -> bool {
         self.live.generation.load(Ordering::SeqCst) == self.generation
@@ -1646,10 +1679,11 @@ impl Pump {
             return true;
         }
         self.flush_text();
+        let e = self.settle_limit(e);
         let store = |e: &AgentEvent, role: &str| {
             let _ = messages::append(&self.db, id, role, e);
         };
-        if let AgentEvent::Error { message } = &e {
+        if let AgentEvent::Error { message } | AgentEvent::Limit { message, .. } = &e {
             // Only the category leaves the computer, never the message.
             telemetry::track(telemetry::Event::AgentError {
                 agent_kind: self.session.client,

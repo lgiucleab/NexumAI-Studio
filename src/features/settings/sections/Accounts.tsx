@@ -27,6 +27,8 @@ import { AccountRing } from '../../accounts/AccountRing'
 import { SharedConfigPanel } from '../../accounts/SharedConfigDialog'
 import { SignInDialog } from '../../accounts/SignInDialog'
 import { ProvidersDialog } from '../../accounts/ProvidersDialog'
+import { percentLeft, SWITCHES } from '../../../stores/limits'
+import { CanBeUsed, SwitchAccounts } from './AccountSwitching'
 
 /** The Accounts section. */
 export function AccountsSection() {
@@ -46,7 +48,10 @@ export function AccountsSection() {
       .getState()
       .readyToSignIn(a.client)
       .then((ok) => ok && setSignIn(a))
-  /** The account's status line: CLI, sign-in state and 5-hour usage when known. */
+  /** Whether chats can move between this CLI's accounts: there must be two. */
+  const switches = (client: Account['client']) =>
+    SWITCHES.includes(client) && accounts.filter((a) => a.client === client).length > 1
+  /** The account's status line: CLI, sign-in state, and what is used or left of its limit. */
   const line = (a: Account) => {
     const s = status[a.id]
     const state =
@@ -57,10 +62,15 @@ export function AccountsSection() {
           : 'accounts.signedOutHere'
     // No reading yet (limits arrive with a Claude turn) is not the same as 0%.
     const pct = usage[a.id]?.usage.five_hour_pct
+    const left = switches(a.client) ? percentLeft(usage[a.id], Date.now()) : null
     return [
       t(`clients.${a.client}`),
       t(state),
-      pct == null ? null : t('accounts.fiveHour', { pct: Math.round(pct) })
+      left !== null
+        ? t('limit.left', { n: Math.round(left) })
+        : pct == null
+          ? null
+          : t('accounts.fiveHour', { pct: Math.round(pct) })
     ]
       .filter(Boolean)
       .join(' · ')
@@ -107,6 +117,7 @@ export function AccountsSection() {
                     {t('accounts.signInHere')}
                   </Button>
                 )}
+                {switches(client) && <CanBeUsed account={a} />}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
@@ -143,7 +154,12 @@ export function AccountsSection() {
                   </DropdownMenuContent>
                 </DropdownMenu>
               </li>
-            ))
+            )),
+            switches(client) && (
+              <li key={`${client}-switch`} role="presentation">
+                <SwitchAccounts client={client} />
+              </li>
+            )
           ]
         })}
         <li

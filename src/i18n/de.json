@@ -282,7 +282,10 @@
     },
     "accounts": {
       "addBody": "Claude Code, Codex CLI, Gemini CLI oder OpenCode.",
-      "addButton": "Hinzufügen"
+      "addButton": "Hinzufügen",
+      "switch": "Konto wechseln, wenn ein Limit erreicht ist",
+      "switchDescription": "{{client}}. Nimmt das Konto mit dem meisten verbleibenden Limit.",
+      "canBeUsed": "Darf genutzt werden"
     },
     "updates": {
       "body": "NexumAI Studio aktualisiert sich selbst, wenn es startet und nichts läuft. Während du arbeitest, werden neue Versionen nur angeboten. Du kannst auch jetzt nachsehen."
@@ -377,7 +380,9 @@
       "decrease": "Schrift verkleinern",
       "behavior": "Während der Agent arbeitet",
       "queueFollowUps": "Nachrichten einreihen",
-      "queueFollowUpsDescription": "Die Eingabetaste reiht Ihre Nachricht ein, während der Agent arbeitet. Wenn aus, geht sie in den laufenden Durchgang."
+      "queueFollowUpsDescription": "Die Eingabetaste reiht Ihre Nachricht ein, während der Agent arbeitet. Wenn aus, geht sie in den laufenden Durchgang.",
+      "continueAfterReset": "Chats fortsetzen, wenn ein Nutzungslimit zurückgesetzt wird",
+      "continueAfterResetDescription": "Nur solange die App geöffnet ist. Für einen wartenden Chat kannst du es ausschalten."
     },
     "pet": {
       "title": "Haustier",
@@ -2559,5 +2564,19 @@
     "done": "Der Chat wurde zurückgespult.",
     "doneFiles": "Der Chat und seine Dateien wurden zurückgespult.",
     "undo": "Rückgängig"
+  },
+  "limit": {
+    "hit": "{{client}} hat das Nutzungslimit erreicht.",
+    "hitResets": "{{client}} hat das Nutzungslimit erreicht. Zurücksetzung: {{time}}.",
+    "willContinue": "Dieser Chat geht von selbst weiter.",
+    "wontContinue": "Geht nicht automatisch weiter.",
+    "dontContinue": "Nicht fortsetzen ({{time}})",
+    "continueAuto": "Automatisch fortsetzen",
+    "continueNow": "Fortsetzen",
+    "switching": "{{client}} hat das Nutzungslimit erreicht · Konto wird automatisch gewechselt",
+    "using": "Jetzt aktiv: {{account}}",
+    "usingLeft": "Jetzt aktiv: {{account}} · {{n}} % übrig",
+    "left": "{{n}} % übrig",
+    "prompt": "Mach dort weiter, wo du aufgehört hast."
   }
 }

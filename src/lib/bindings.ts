@@ -62,17 +62,17 @@ skills: string[];
 /**  Models the CLI offers for this session (OpenCode); empty = Nexum's own list. */
 models: string[]; 
 /**  The CLI's own modes, such as OpenCode's `build` and `plan`. */
-modes: string[] }) & { attachments?: never; automatic?: never; code?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; id?: never; input?: never; is_error?: never; message?: never; name?: never; output?: never; path?: never; raw?: never; text?: never; tool?: never; unified?: never } | 
+modes: string[] }) & { account?: never; attachments?: never; automatic?: never; code?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; id?: never; input?: never; is_error?: never; left?: never; message?: never; name?: never; output?: never; path?: never; raw?: never; resets_at?: never; text?: never; tool?: never; unified?: never } | 
 /**  A chunk of assistant text, streamed as it is generated. */
-({ type: "text_delta"; text: string }) & { attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; id?: never; input?: never; is_error?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; skills?: never; tool?: never; unified?: never } | 
+({ type: "text_delta"; text: string }) & { account?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; id?: never; input?: never; is_error?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; resets_at?: never; skills?: never; tool?: never; unified?: never } | 
 /**  The agent decided to call a tool. */
-({ type: "tool_call"; id: string; name: string; input: Value }) & { attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; is_error?: never; message?: never; model?: never; models?: never; modes?: never; output?: never; path?: never; raw?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
+({ type: "tool_call"; id: string; name: string; input: Value }) & { account?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; is_error?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; output?: never; path?: never; raw?: never; resets_at?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
 /**  The result of an earlier tool call (matched by `id`). */
-({ type: "tool_result"; id: string; output: Value; is_error: boolean }) & { attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; input?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; path?: never; raw?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
+({ type: "tool_result"; id: string; output: Value; is_error: boolean }) & { account?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; input?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; path?: never; raw?: never; resets_at?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
 /**  A file change, as a unified diff. */
-({ type: "diff"; path: string; unified: string }) & { attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; id?: never; input?: never; is_error?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; raw?: never; skills?: never; text?: never; tool?: never } | 
+({ type: "diff"; path: string; unified: string }) & { account?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; id?: never; input?: never; is_error?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; raw?: never; resets_at?: never; skills?: never; text?: never; tool?: never } | 
 /**  The CLI asks whether a tool may run; answered with `AgentSession::answer_permission`. */
-({ type: "permission_request"; id: string; tool: string; input: Value }) & { attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; is_error?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; skills?: never; text?: never; unified?: never } | 
+({ type: "permission_request"; id: string; tool: string; input: Value }) & { account?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; is_error?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; resets_at?: never; skills?: never; text?: never; unified?: never } | 
 /**  Latest known limits for the account. */
 {
 	type: "usage",
@@ -87,24 +87,35 @@ duration_ms: number | null;
 /**  Tokens the conversation now fills in the model's context window. */
 context_tokens: number | null; 
 /**  The model's context window size. */
-context_window: number | null }) & { attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; decision?: never; from?: never; id?: never; input?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
+context_window: number | null }) & { account?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; decision?: never; from?: never; id?: never; input?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; resets_at?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
 /**
  *  The CLI's own name for where the conversation stands, which a copy can
  *  end at (`SpawnOptions::at`). Kept by the session, never shown.
  */
-({ type: "point"; id: string }) & { attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; input?: never; is_error?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
+({ type: "point"; id: string }) & { account?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; input?: never; is_error?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; resets_at?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
 /**
  *  Claude is done with everything it was sent. A message sent into a running
  *  turn may join it or get a turn of its own; only this says which it was.
  */
-({ type: "idle" }) & { attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; id?: never; input?: never; is_error?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
+({ type: "idle" }) & { account?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; id?: never; input?: never; is_error?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; resets_at?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
 /**
  *  The CLI process ended (crash, expired login, normal exit). No more
  *  events follow for this session.
  */
-({ type: "exited"; code: number | null }) & { attachments?: never; automatic?: never; cli_session_id?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; id?: never; input?: never; is_error?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
+({ type: "exited"; code: number | null }) & { account?: never; attachments?: never; automatic?: never; cli_session_id?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; id?: never; input?: never; is_error?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; resets_at?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
 /**  Something went wrong (CLI stderr, crash, protocol problem). */
-({ type: "error"; message: string }) & { attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; id?: never; input?: never; is_error?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
+({ type: "error"; message: string }) & { account?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; id?: never; input?: never; is_error?: never; left?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; resets_at?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
+/**  The turn ended because the account's usage limit is used up. */
+({ type: "limit"; message: string; 
+/**  When it resets, if the CLI or its last usage reading says. */
+resets_at: string | null }) & { account?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; id?: never; input?: never; is_error?: never; left?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
+/**
+ *  The chat went on with another account of the same CLI, by itself.
+ *  Produced by Nexum, stored in the history.
+ */
+({ type: "account_switched"; account: string; 
+/**  How much of that account's limit was left, in percent, when known. */
+left: number | null }) & { attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; id?: never; input?: never; is_error?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; resets_at?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
 /**
  *  What the user sent. Produced by Nexum (not the CLI) so the stored
  *  history holds both sides of the conversation.
@@ -113,23 +124,23 @@ context_window: number | null }) & { attachments?: never; automatic?: never; cli
 /**  Files sent with it (copies in Nexum's data folder). */
 attachments: AttachmentRef[]; 
 /**  The team agent it was handed over from; `None` = the owner wrote it. */
-from?: TeamRole }) & { automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; id?: never; input?: never; is_error?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; skills?: never; tool?: never; unified?: never } | 
+from?: TeamRole }) & { account?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; id?: never; input?: never; is_error?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; resets_at?: never; skills?: never; tool?: never; unified?: never } | 
 /**
  *  How a permission request was answered; `automatic` when an "always
  *  allow" rule answered it. Produced by Nexum, stored in the history.
  */
-({ type: "permission_answered"; id: string; decision: PermissionDecision; automatic: boolean }) & { attachments?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; duration_ms?: never; from?: never; input?: never; is_error?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
+({ type: "permission_answered"; id: string; decision: PermissionDecision; automatic: boolean }) & { account?: never; attachments?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; duration_ms?: never; from?: never; input?: never; is_error?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; resets_at?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
 /**
  *  The session was opened in the CLI view: from here the conversation
  *  goes on in the real CLI, so the chat shows a divider instead of turns.
  *  Produced by Nexum, stored in the history.
  */
-({ type: "cli_view" }) & { attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; id?: never; input?: never; is_error?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
+({ type: "cli_view" }) & { account?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; id?: never; input?: never; is_error?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; resets_at?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
 /**
  *  A line the adapter does not understand yet. Kept instead of dropped so a
  *  CLI upgrade that adds new event types never breaks a session.
  */
-({ type: "unknown"; raw: string }) & { attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; id?: never; input?: never; is_error?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; skills?: never; text?: never; tool?: never; unified?: never };
+({ type: "unknown"; raw: string }) & { account?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; id?: never; input?: never; is_error?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; resets_at?: never; skills?: never; text?: never; tool?: never; unified?: never };
 
 /**  One agent as Settings › Agents and the chat menus show it. */
 export type AgentInfo = {

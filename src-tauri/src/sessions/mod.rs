@@ -2,6 +2,7 @@
 //! is the stored record; `service` runs the live CLI process behind it.
 
 pub mod followups;
+pub mod limits;
 pub mod messages;
 pub mod rewind;
 pub mod rules;
@@ -572,6 +573,11 @@ pub fn set_mode(db: &Db, id: Uuid, mode: SessionMode) -> Result<(), StorageError
 /// Records the session's status. Local only: never synced.
 pub fn set_status(db: &Db, id: Uuid, status: SessionStatus) -> Result<(), StorageError> {
     set(db, id, "status", Some(enum_text(&status)), false)
+}
+
+/// Records that another account of the same CLI goes on with the session. Synced.
+pub fn set_account(db: &Db, id: Uuid, account_id: Uuid) -> Result<(), StorageError> {
+    set(db, id, "account_id", Some(account_id.to_string()), true)
 }
 
 /// Records that the session was handed off to `to`. Synced.

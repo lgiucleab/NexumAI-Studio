@@ -282,7 +282,10 @@
     },
     "accounts": {
       "addBody": "Claude Code、Codex CLI、Gemini CLI、OpenCode。",
-      "addButton": "追加"
+      "addButton": "追加",
+      "switch": "上限に達したらアカウントを切り替える",
+      "switchDescription": "{{client}}。残りの上限が最も多いアカウントを選びます。",
+      "canBeUsed": "使用可"
     },
     "updates": {
       "body": "NexumAI Studio は、起動時に何も実行されていなければ自動で更新します。作業中は、代わりに新しいバージョンをお知らせします。今すぐ確認することもできます。"
@@ -377,7 +380,9 @@
       "decrease": "文字を小さく",
       "behavior": "エージェントの作業中",
       "queueFollowUps": "続きのメッセージをキューに入れる",
-      "queueFollowUpsDescription": "エージェントの作業中、Enter でメッセージをキューに入れます。オフにすると、実行中のターンに送信します。"
+      "queueFollowUpsDescription": "エージェントの作業中、Enter でメッセージをキューに入れます。オフにすると、実行中のターンに送信します。",
+      "continueAfterReset": "使用量の上限がリセットされたらチャットを再開",
+      "continueAfterResetDescription": "アプリが開いている間のみ。待機中のチャットごとにオフにできます。"
     },
     "pet": {
       "title": "ペット",
@@ -2548,5 +2553,19 @@
     "done": "チャットを巻き戻しました。",
     "doneFiles": "チャットとファイルを巻き戻しました。",
     "undo": "元に戻す"
+  },
+  "limit": {
+    "hit": "{{client}} が使用量の上限に達しました。",
+    "hitResets": "{{client}} が使用量の上限に達しました。リセット: {{time}}。",
+    "willContinue": "このチャットは自動的に再開します。",
+    "wontContinue": "自動的には再開しません。",
+    "dontContinue": "再開しない ({{time}})",
+    "continueAuto": "自動的に再開",
+    "continueNow": "続ける",
+    "switching": "{{client}} が使用量の上限に達しました · アカウントを自動で切り替えています",
+    "using": "使用中のアカウント: {{account}}",
+    "usingLeft": "使用中のアカウント: {{account}} · 残り {{n}}%",
+    "left": "残り {{n}}%",
+    "prompt": "中断したところから続けてください。"
   }
 }

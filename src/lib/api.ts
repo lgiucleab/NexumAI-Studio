@@ -638,10 +638,17 @@ export const ptyOpenShell = (
 /** Opens the session in the CLI view (the interactive CLI in a PTY); returns the PTY id. */
 export const sessionsOpenCli = (
   id: string,
+  prompt: string | null,
   cols: number,
   rows: number,
   onOutput: Channel<PtyMessage>
-) => call<string>('sessions_open_cli', z.string(), { id, cols, rows, onOutput })
+) => call<string>('sessions_open_cli', z.string(), { id, prompt, cols, rows, onOutput })
+/** Goes on with another account of the same CLI; `left`: percent of its limit left, to show. */
+export const sessionsSwitchAccount = (id: string, accountId: string, left: number | null) =>
+  call<void>('sessions_switch_account', none, { id, accountId, left })
+/** The usage limit a chat open as a terminal stopped at since then (Unix ms), if it did. */
+export const sessionsCliLimit = (id: string, since: number) =>
+  call<AgentEvent | null>('sessions_cli_limit', s.agentEventSchema.nullable(), { id, since })
 /** Marks the CLI view closed so the chat can send again. */
 export const sessionsCloseCli = (id: string) => call<void>('sessions_close_cli', none, { id })
 
