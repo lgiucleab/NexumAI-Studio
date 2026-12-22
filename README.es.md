@@ -30,13 +30,13 @@ Nunca llama a la API de un modelo ni te pide una clave de API. Tus inicios de se
 - **Pestañas y divisiones.** Arrastra chats, terminales, archivos y el navegador a grupos lado a lado o apilados.
 - **Control de código.** Prepara, confirma, sube y abre un pull request sin salir de la app.
 - **Revisión.** Compara con cualquier rama o commit, comenta líneas y envía los comentarios a un agente, mira qué líneas escribieron los agentes y sigue las comprobaciones e hilos de un pull request en una pestaña. Un grafo de Git muestra el historial.
-- **Código y archivos.** Editor Monaco, árbol de archivos, visores de Markdown, PDF e imágenes, y un navegador integrado.
+- **Código y archivos.** Edita con guardado automático y un aviso cuando un agente cambia el mismo archivo, ve a las definiciones, encuentra cualquier archivo con ⌘P / Ctrl+P y gestiona los archivos desde el árbol. El Markdown se edita con formato, los CSV como tablas, y los cuadernos de Jupyter se ejecutan con tu propio Python. Visores de PDF, imágenes, sonido y vídeo, y un navegador integrado.
 - **Actividad y uso.** Mira qué agentes te necesitan y cuánto queda de cada límite, desde la barra lateral y la barra de estado.
 - **Dictado.** Habla en vez de escribir. La voz se convierte en texto en tu ordenador, con un modelo que tú decides descargar.
 - **Equipos y colas.** Pasa trabajo entre agentes y deja mensajes en cola para cuando se renueve un límite.
 - **Sincronización y móvil.** Sincronización cifrada de extremo a extremo entre tus dispositivos, y control desde el móvil.
 - **Salta a cualquier sitio.** ⌘K / Ctrl+K encuentra cualquier chat, archivo o acción; los ajustes también se pueden buscar.
-- **12 idiomas.** Inglés y español revisados a mano; el resto, traducción automática.
+- **11 idiomas.** Inglés y español revisados a mano; el resto, traducción automática.
 
 ## Instalar
 

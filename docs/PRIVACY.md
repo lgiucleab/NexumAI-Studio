@@ -25,6 +25,7 @@ The NexumAI runs it. To contact us, open an issue in the repository: [https://gi
 - The private halves of your keys.
 - What you say when you dictate. Speech is turned into text on your computer and the audio is not kept. Dictation needs a speech model, which the app downloads from Hugging Face only when you press Download; Hugging Face then sees your IP address, as with any download.
 - What you type in terminals. Each project's shell history is kept in the app's data folder, unless you turn that off in Settings → Terminal. Importing terminal colors reads Ghostty's or Warp's files only when you press the button.
+- The project files you open and edit. Text you haven't saved yet is kept in the app's encrypted database until you save or discard it. Notebooks run with the Python on your computer, only after you allow it for that notebook; what a notebook's own code does is up to that code. If your Python lacks `ipykernel`, the app downloads it from PyPI only when you press the button; PyPI then sees your IP address.
 
 ## Where it runs
 

@@ -30,13 +30,13 @@ It never calls a model API and never asks for an API key. Your CLI sign-ins stay
 - **Tabs and splits.** Drag chats, terminals, files and the browser into side-by-side or stacked groups.
 - **Source Control.** Stage, commit, push and open a pull request without leaving the app.
 - **Review.** Compare with any branch or commit, comment on lines and send the comments to an agent, see which lines agents wrote, and follow a pull request's checks and threads in a tab. A Git graph shows the history.
-- **Code and files.** A Monaco editor, a file tree, Markdown, PDF and image viewers, and a built-in browser.
+- **Code and files.** Edit with autosave and a warning when an agent changes the same file, go to definitions, find any file with ⌘P / Ctrl+P, and manage files from the tree. Markdown is edited formatted, CSV files as tables, and Jupyter notebooks run with your own Python. PDF, image, sound and video viewers, and a built-in browser.
 - **Activity and usage.** See which agents need you, and how much of each limit is left, from the sidebar and the status bar.
 - **Dictation.** Talk instead of typing. Speech is turned into text on your computer, with a model you choose to download.
 - **Teams and queues.** Hand work between agents, and queue prompts for when a limit resets.
 - **Sync and phone.** End-to-end encrypted sync between your devices, and control from your phone.
 - **Jump anywhere.** ⌘K / Ctrl+K finds any chat, file or action; settings are searchable too.
-- **12 languages.** English and Spanish reviewed by hand; the rest machine-translated.
+- **11 languages.** English and Spanish reviewed by hand; the rest machine-translated.
 
 ## Install
 

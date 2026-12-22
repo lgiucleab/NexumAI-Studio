@@ -24,6 +24,7 @@ El proyecto NexumAI Studio. Para contactarnos, abre una incidencia en el reposit
 - Tus inicios de sesión y credenciales de las CLI (Claude Code, Codex, Gemini, OpenCode y las demás de Ajustes › Agentes). Iniciar sesión en ellas lo hace siempre la CLI oficial en tu ordenador.
 - Lo que dices al dictar. La voz se convierte en texto en tu ordenador y el audio no se guarda. El dictado necesita un modelo de voz, que la app descarga de Hugging Face solo cuando pulsas Descargar; Hugging Face ve entonces tu dirección IP, como en cualquier descarga.
 - Lo que escribes en los terminales. El historial de la shell de cada proyecto se guarda en la carpeta de datos de la app, salvo que lo desactives en Ajustes → Terminal. Importar colores lee los archivos de Ghostty o Warp solo cuando pulsas el botón.
+- Los archivos de proyecto que abres y editas. El texto que aún no has guardado se conserva en la base de datos cifrada de la app hasta que lo guardas o lo descartas. Los cuadernos se ejecutan con el Python de tu ordenador, solo después de que lo permitas para ese cuaderno; lo que haga el código de un cuaderno depende de ese código. Si a tu Python le falta `ipykernel`, la app lo descarga de PyPI solo cuando pulsas el botón; PyPI ve entonces tu dirección IP.
 - Las mitades privadas de tus claves.
 
 ## Dónde se ejecuta
