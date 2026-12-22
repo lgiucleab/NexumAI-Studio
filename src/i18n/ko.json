@@ -2834,5 +2834,42 @@
     "hookHint": "보내기 전에 메시지를 읽어 보세요.",
     "hookPrompt": "커밋이 거부되었습니다(보통 훅 때문). 아래 출력이 알리는 문제를 이 폴더에서 수정하세요. 훅을 우회하거나 커밋, 푸시하지 마세요.",
     "hookMessage": "커밋 메시지: {{message}}"
+  },
+  "stack": {
+    "on": "이 PR을 #{{n}} 위에 쌓기",
+    "create": "스택에 PR 만들기",
+    "notAdded": "풀 리퀘스트는 열렸지만 스택에 들어가지 않았습니다.",
+    "title": "스택",
+    "place": "{{n}}/{{of}} · {{base}}(으)로",
+    "this": "이 PR",
+    "status": {
+      "merged": "병합됨",
+      "closed": "닫힘",
+      "draft": "초안",
+      "conflicts": "충돌",
+      "checksFailed": "검사 실패",
+      "checksPending": "검사 실행 중",
+      "changesRequested": "변경 요청됨",
+      "reviewNeeded": "리뷰 필요",
+      "approved": "승인됨",
+      "open": "열림"
+    },
+    "merge": "#{{n}}까지 병합 · PR: {{prs}}",
+    "merging": "병합 중…",
+    "blocked": "{{pr}}은(는) 아직 병합할 수 없습니다: {{status}}",
+    "confirmTitle": "#{{n}}까지 병합할까요?",
+    "confirmMerge": "GitHub가 이 풀 리퀘스트들을 '{{method}}' 방식으로 {{base}}에 병합합니다. 하나라도 병합할 수 없으면 아무것도 병합되지 않습니다.",
+    "confirmQueue": "GitHub가 이 풀 리퀘스트들을 {{base}}의 병합 대기열에 추가하고, 대기열이 병합합니다.",
+    "confirm": "병합",
+    "cancel": "취소",
+    "merged": "#{{n}}까지 병합됨",
+    "queued": "병합 대기열에 넘김",
+    "slow": "GitHub가 아직 병합 중입니다. 잠시 후 다시 확인하세요.",
+    "method": {
+      "merge": "병합 커밋",
+      "squash": "스쿼시 후 병합",
+      "rebase": "리베이스 후 병합"
+    },
+    "number": "#{{n}}"
   }
 }

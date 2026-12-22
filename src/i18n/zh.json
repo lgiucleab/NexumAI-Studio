@@ -2834,5 +2834,42 @@
     "hookHint": "发送前请阅读消息。",
     "hookPrompt": "提交被拒绝，通常是钩子导致的。请在此文件夹中修复下面输出所报告的问题。不要绕过钩子、提交或推送。",
     "hookMessage": "提交消息：{{message}}"
+  },
+  "stack": {
+    "on": "将此 PR 叠加在 #{{n}} 之上",
+    "create": "在堆叠中创建 PR",
+    "notAdded": "拉取请求已打开，但不在堆叠中。",
+    "title": "堆叠",
+    "place": "第 {{n}}/{{of}} 个 · 合入 {{base}}",
+    "this": "此 PR",
+    "status": {
+      "merged": "已合并",
+      "closed": "已关闭",
+      "draft": "草稿",
+      "conflicts": "有冲突",
+      "checksFailed": "检查失败",
+      "checksPending": "检查进行中",
+      "changesRequested": "需要修改",
+      "reviewNeeded": "需要审查",
+      "approved": "已批准",
+      "open": "打开"
+    },
+    "merge": "合并到 #{{n}} · PR：{{prs}}",
+    "merging": "正在合并…",
+    "blocked": "{{pr}} 暂时无法合并：{{status}}",
+    "confirmTitle": "合并到 #{{n}}？",
+    "confirmMerge": "GitHub 将以“{{method}}”方式把这些拉取请求合并到 {{base}}。只要有一个无法合并，就都不会合并。",
+    "confirmQueue": "GitHub 会把这些拉取请求加入 {{base}} 的合并队列，由队列合并。",
+    "confirm": "合并",
+    "cancel": "取消",
+    "merged": "已合并到 #{{n}}",
+    "queued": "已交给合并队列",
+    "slow": "GitHub 仍在合并。请稍后再看。",
+    "method": {
+      "merge": "合并提交",
+      "squash": "压缩并合并",
+      "rebase": "变基并合并"
+    },
+    "number": "#{{n}}"
   }
 }

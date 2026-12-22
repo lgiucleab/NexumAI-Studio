@@ -453,6 +453,8 @@ export const menuNodeSchema: z.ZodSchema<MenuNode> = z.lazy(() => z.union([z.obj
 
 export const mergeKindSchema = z.union([z.literal("project"), z.literal("account")]);
 
+export const mergeMethodSchema = z.union([z.literal("merge"), z.literal("squash"), z.literal("rebase")]);
+
 export const mergePairSchema = z.object({
     kind: mergeKindSchema,
     local: z.string(),
@@ -755,6 +757,13 @@ export const speechModelSchema = z.object({
     id: z.string(),
     bytes: z.number(),
     downloaded: z.boolean()
+});
+
+export const stackStatusSchema = z.union([z.literal("merged"), z.literal("closed"), z.literal("draft"), z.literal("conflicts"), z.literal("checksFailed"), z.literal("checksPending"), z.literal("changesRequested"), z.literal("reviewNeeded"), z.literal("approved"), z.literal("open")]);
+
+export const stackParentSchema = z.object({
+    number: z.number(),
+    title: z.string()
 });
 
 export const storedLayoutSchema = z.object({
@@ -1948,6 +1957,13 @@ export const portScanSchema = z.object({
     unavailable: z.string().nullable()
 });
 
+export const stackEntrySchema = z.object({
+    number: z.number(),
+    title: z.string(),
+    url: z.string(),
+    status: stackStatusSchema
+});
+
 export const runResultSchema = z.object({
     accountId: z.string(),
     ok: z.boolean(),
@@ -2063,4 +2079,12 @@ export const cacheSchema = z.object({
 export const cleanupViewSchema = z.object({
     rules: cleanupRulesSchema,
     log: z.array(removalSchema)
+});
+
+export const prStackSchema = z.object({
+    number: z.number(),
+    base: z.string(),
+    entries: z.array(stackEntrySchema),
+    queue: z.boolean(),
+    method: mergeMethodSchema
 });

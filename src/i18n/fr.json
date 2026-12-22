@@ -2845,5 +2845,42 @@
     "hookHint": "Lisez le message avant de l’envoyer.",
     "hookPrompt": "Le commit a été refusé, en général par un hook. Corrige ce que signale sa sortie ci-dessous, dans ce dossier. Ne contourne pas le hook et ne fais ni commit ni push.",
     "hookMessage": "Message du commit : {{message}}"
+  },
+  "stack": {
+    "on": "Empiler cette PR sur la #{{n}}",
+    "create": "Créer la PR dans la pile",
+    "notAdded": "La pull request est ouverte, mais elle n’est pas dans la pile.",
+    "title": "Pile",
+    "place": "{{n}} sur {{of}} · vers {{base}}",
+    "this": "Cette PR",
+    "status": {
+      "merged": "Fusionnée",
+      "closed": "Fermée",
+      "draft": "Brouillon",
+      "conflicts": "Conflits",
+      "checksFailed": "Vérifications échouées",
+      "checksPending": "Vérifications en cours",
+      "changesRequested": "Modifications demandées",
+      "reviewNeeded": "Revue requise",
+      "approved": "Approuvée",
+      "open": "Ouverte"
+    },
+    "merge": "Fusionner jusqu’à la #{{n}} · PR : {{prs}}",
+    "merging": "Fusion…",
+    "blocked": "{{pr}} ne peut pas encore être fusionnée : {{status}}",
+    "confirmTitle": "Fusionner jusqu’à la #{{n}} ?",
+    "confirmMerge": "GitHub fusionne ces pull requests dans {{base}} avec « {{method}} ». Si l’une ne peut pas l’être, aucune ne l’est.",
+    "confirmQueue": "GitHub ajoute ces pull requests à la file de fusion de {{base}}, qui les fusionne.",
+    "confirm": "Fusionner",
+    "cancel": "Annuler",
+    "merged": "Fusionné jusqu’à la #{{n}}",
+    "queued": "Remis à la file de fusion",
+    "slow": "GitHub fusionne encore. Regardez à nouveau dans un instant.",
+    "method": {
+      "merge": "Commit de fusion",
+      "squash": "Écraser et fusionner",
+      "rebase": "Rebaser et fusionner"
+    },
+    "number": "#{{n}}"
   }
 }

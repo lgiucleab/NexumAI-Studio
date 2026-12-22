@@ -2845,5 +2845,42 @@
     "hookHint": "Leia a mensagem antes de enviar.",
     "hookPrompt": "O commit foi recusado, normalmente por um hook. Corrija o que a saída abaixo indica, nesta pasta. Não contorne o hook nem faça commit ou push.",
     "hookMessage": "Mensagem do commit: {{message}}"
+  },
+  "stack": {
+    "on": "Empilhar este PR sobre o #{{n}}",
+    "create": "Criar PR na pilha",
+    "notAdded": "O pull request está aberto, mas não está na pilha.",
+    "title": "Pilha",
+    "place": "{{n}} de {{of}} · para {{base}}",
+    "this": "Este PR",
+    "status": {
+      "merged": "Mesclado",
+      "closed": "Fechado",
+      "draft": "Rascunho",
+      "conflicts": "Conflitos",
+      "checksFailed": "Verificações com falha",
+      "checksPending": "Verificações em execução",
+      "changesRequested": "Alterações solicitadas",
+      "reviewNeeded": "Precisa de revisão",
+      "approved": "Aprovado",
+      "open": "Aberto"
+    },
+    "merge": "Mesclar até o #{{n}} · PRs: {{prs}}",
+    "merging": "Mesclando…",
+    "blocked": "{{pr}} ainda não pode ser mesclado: {{status}}",
+    "confirmTitle": "Mesclar até o #{{n}}?",
+    "confirmMerge": "O GitHub mescla estes pull requests em {{base}} com “{{method}}”. Se um não puder ser mesclado, nenhum será.",
+    "confirmQueue": "O GitHub adiciona estes pull requests à fila de mesclagem de {{base}}, que os mescla.",
+    "confirm": "Mesclar",
+    "cancel": "Cancelar",
+    "merged": "Mesclado até o #{{n}}",
+    "queued": "Enviado à fila de mesclagem",
+    "slow": "O GitHub ainda está mesclando. Veja de novo daqui a pouco.",
+    "method": {
+      "merge": "Commit de mesclagem",
+      "squash": "Combinar e mesclar",
+      "rebase": "Rebase e mesclar"
+    },
+    "number": "#{{n}}"
   }
 }

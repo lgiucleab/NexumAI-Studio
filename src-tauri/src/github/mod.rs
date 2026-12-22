@@ -3,8 +3,10 @@
 //! simply no pull request to show, and what the user asked for fails with gh's own words.
 
 mod checks;
+mod stacks;
 
 pub use checks::{CheckRun, Checks, log, rerun};
+pub use stacks::{MergeMethod, PrStack, StackParent, add, merge_through, parent, stack};
 
 use crate::git::{GitError, NETWORK_TIMEOUT, run_full};
 use serde::Serialize;

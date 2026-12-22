@@ -2845,5 +2845,42 @@
     "hookHint": "Lies die Nachricht, bevor du sie sendest.",
     "hookPrompt": "Der Commit wurde abgelehnt, meist von einem Hook. Behebe in diesem Ordner, was die Ausgabe unten meldet. Umgehe den Hook nicht, kein Commit, kein Push.",
     "hookMessage": "Commit-Nachricht: {{message}}"
+  },
+  "stack": {
+    "on": "Diesen PR auf #{{n}} stapeln",
+    "create": "PR im Stapel erstellen",
+    "notAdded": "Der Pull Request ist offen, aber nicht im Stapel.",
+    "title": "Stapel",
+    "place": "{{n}} von {{of}} · in {{base}}",
+    "this": "Dieser PR",
+    "status": {
+      "merged": "Gemergt",
+      "closed": "Geschlossen",
+      "draft": "Entwurf",
+      "conflicts": "Konflikte",
+      "checksFailed": "Prüfungen fehlgeschlagen",
+      "checksPending": "Prüfungen laufen",
+      "changesRequested": "Änderungen angefordert",
+      "reviewNeeded": "Review nötig",
+      "approved": "Genehmigt",
+      "open": "Offen"
+    },
+    "merge": "Bis #{{n}} mergen · PRs: {{prs}}",
+    "merging": "Wird gemergt…",
+    "blocked": "{{pr}} kann noch nicht gemergt werden: {{status}}",
+    "confirmTitle": "Bis #{{n}} mergen?",
+    "confirmMerge": "GitHub mergt diese Pull Requests in {{base}} mit „{{method}}“. Kann einer nicht gemergt werden, wird keiner gemergt.",
+    "confirmQueue": "GitHub stellt diese Pull Requests in die Merge-Warteschlange von {{base}}, die sie mergt.",
+    "confirm": "Mergen",
+    "cancel": "Abbrechen",
+    "merged": "Bis #{{n}} gemergt",
+    "queued": "An die Merge-Warteschlange übergeben",
+    "slow": "GitHub mergt noch. Schau gleich noch einmal nach.",
+    "method": {
+      "merge": "Merge-Commit",
+      "squash": "Squash und Merge",
+      "rebase": "Rebase und Merge"
+    },
+    "number": "#{{n}}"
   }
 }

@@ -44,6 +44,28 @@ export const githubReplies: Record<string, (args: Record<string, unknown>) => un
             'AssertionError: expected 429, received 200'
           ].join('\n'),
         scm_check_rerun: () => null,
+        scm_stack: () => ({
+          number: 7,
+          base: 'main',
+          queue: false,
+          method: 'squash',
+          entries: [
+            {
+              number: 41,
+              title: 'Auth API',
+              url: 'https://github.com/demo/app/pull/41',
+              status: 'approved'
+            },
+            { number: 42, title: pr.title, url: pr.url, status: 'checksFailed' },
+            {
+              number: 43,
+              title: 'Login screen',
+              url: 'https://github.com/demo/app/pull/43',
+              status: 'draft'
+            }
+          ]
+        }),
+        scm_stack_merge: () => true,
         scm_commit: () => {
           throw { code: 'git.failed', message: 'husky - pre-commit hook failed\noxlint: 1 error' }
         }

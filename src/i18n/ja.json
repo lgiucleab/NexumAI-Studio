@@ -2834,5 +2834,42 @@
     "hookHint": "送信前にメッセージを読んでください。",
     "hookPrompt": "コミットが拒否されました（多くはフックによるものです）。下の出力が示す問題をこのフォルダーで修正してください。フックを回避したり、コミットやプッシュをしたりしないでください。",
     "hookMessage": "コミットメッセージ: {{message}}"
+  },
+  "stack": {
+    "on": "この PR を #{{n}} の上に積む",
+    "create": "スタックに PR を作成",
+    "notAdded": "プルリクエストは作成されましたが、スタックには入っていません。",
+    "title": "スタック",
+    "place": "{{n}}/{{of}} · {{base}} へ",
+    "this": "この PR",
+    "status": {
+      "merged": "マージ済み",
+      "closed": "クローズ",
+      "draft": "下書き",
+      "conflicts": "コンフリクト",
+      "checksFailed": "チェック失敗",
+      "checksPending": "チェック実行中",
+      "changesRequested": "変更要求あり",
+      "reviewNeeded": "レビュー待ち",
+      "approved": "承認済み",
+      "open": "オープン"
+    },
+    "merge": "#{{n}} までマージ · PR: {{prs}}",
+    "merging": "マージ中…",
+    "blocked": "{{pr}} はまだマージできません: {{status}}",
+    "confirmTitle": "#{{n}} までマージしますか？",
+    "confirmMerge": "GitHub がこれらのプルリクエストを「{{method}}」で {{base}} にマージします。1 つでもマージできなければ、どれもマージされません。",
+    "confirmQueue": "GitHub がこれらのプルリクエストを {{base}} のマージキューに追加し、キューがマージします。",
+    "confirm": "マージ",
+    "cancel": "キャンセル",
+    "merged": "#{{n}} までマージしました",
+    "queued": "マージキューに渡しました",
+    "slow": "GitHub はまだマージ中です。少ししてから確認してください。",
+    "method": {
+      "merge": "マージコミット",
+      "squash": "スカッシュしてマージ",
+      "rebase": "リベースしてマージ"
+    },
+    "number": "#{{n}}"
   }
 }

@@ -2834,5 +2834,42 @@
     "hookHint": "傳送前請閱讀訊息。",
     "hookPrompt": "提交被拒絕，通常是鉤子導致的。請在此資料夾中修復下面輸出所回報的問題。不要繞過鉤子、提交或推送。",
     "hookMessage": "提交訊息：{{message}}"
+  },
+  "stack": {
+    "on": "將此 PR 疊加在 #{{n}} 之上",
+    "create": "在堆疊中建立 PR",
+    "notAdded": "拉取請求已開啟，但不在堆疊中。",
+    "title": "堆疊",
+    "place": "第 {{n}}/{{of}} 個 · 合入 {{base}}",
+    "this": "此 PR",
+    "status": {
+      "merged": "已合併",
+      "closed": "已關閉",
+      "draft": "草稿",
+      "conflicts": "有衝突",
+      "checksFailed": "檢查失敗",
+      "checksPending": "檢查進行中",
+      "changesRequested": "需要修改",
+      "reviewNeeded": "需要審查",
+      "approved": "已核准",
+      "open": "開啟"
+    },
+    "merge": "合併到 #{{n}} · PR：{{prs}}",
+    "merging": "正在合併…",
+    "blocked": "{{pr}} 暫時無法合併：{{status}}",
+    "confirmTitle": "合併到 #{{n}}？",
+    "confirmMerge": "GitHub 將以「{{method}}」方式把這些拉取請求合併到 {{base}}。只要有一個無法合併，就都不會合併。",
+    "confirmQueue": "GitHub 會把這些拉取請求加入 {{base}} 的合併佇列，由佇列合併。",
+    "confirm": "合併",
+    "cancel": "取消",
+    "merged": "已合併到 #{{n}}",
+    "queued": "已交給合併佇列",
+    "slow": "GitHub 仍在合併。請稍後再看。",
+    "method": {
+      "merge": "合併提交",
+      "squash": "壓縮並合併",
+      "rebase": "重定基底並合併"
+    },
+    "number": "#{{n}}"
   }
 }

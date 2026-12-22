@@ -26,6 +26,9 @@ import type {
   AccountStatus,
   AgentInfo,
   BranchPr,
+  MergeMethod,
+  PrStack,
+  StackParent,
   NewPr,
   PrInfo,
   PushMode,
@@ -119,6 +122,10 @@ export type {
   LineCount,
   BranchPr,
   CheckRun,
+  MergeMethod,
+  PrStack,
+  StackEntry,
+  StackParent,
   NewPr,
   PrInfo,
   PushMode,
@@ -789,6 +796,22 @@ export const scmCheckLog = (target: GitTarget, url: string) =>
 /** Runs a GitHub Actions job again. */
 export const scmCheckRerun = (target: GitTarget, url: string) =>
   call<void>('scm_check_rerun', none, { ...target, url })
+/** The stack a pull request is in; null when in none, or GitHub has none here. */
+export const scmStack = (target: GitTarget, number: number) =>
+  call<PrStack | null>('scm_stack', s.prStackSchema.nullable(), { ...target, number })
+/** The pull request a new one into `base` can go on top of. */
+export const scmStackParent = (target: GitTarget, base: string) =>
+  call<StackParent | null>('scm_stack_parent', s.stackParentSchema.nullable(), { ...target, base })
+/** Puts pull request `child` on top of `parent`. */
+export const scmStackAdd = (target: GitTarget, parent: number, child: number) =>
+  call<void>('scm_stack_add', none, { ...target, parent, child })
+/** Merges a stack up to pull request `number`; false when GitHub is still at it. */
+export const scmStackMerge = (
+  target: GitTarget,
+  number: number,
+  queue: boolean,
+  method: MergeMethod
+) => call<boolean>('scm_stack_merge', z.boolean(), { ...target, number, queue, method })
 /** The base a new PR proposes. */
 export const scmPrBase = (target: GitTarget) => call<string>('scm_pr_base', z.string(), target)
 /** Pushes and opens a PR; its URL. */

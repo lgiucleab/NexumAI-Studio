@@ -2845,5 +2845,42 @@
     "hookHint": "Read the message before you send it.",
     "hookPrompt": "Committing was refused, usually by a hook. Fix what its output below reports, in this folder. Don't bypass the hook, commit or push.",
     "hookMessage": "Commit message: {{message}}"
+  },
+  "stack": {
+    "on": "Stack this PR above #{{n}}",
+    "create": "Create PR in stack",
+    "notAdded": "The pull request is open, but it isn't in the stack.",
+    "title": "Stack",
+    "place": "{{n}} of {{of}} · into {{base}}",
+    "this": "This PR",
+    "status": {
+      "merged": "Merged",
+      "closed": "Closed",
+      "draft": "Draft",
+      "conflicts": "Conflicts",
+      "checksFailed": "Checks failed",
+      "checksPending": "Checks running",
+      "changesRequested": "Changes requested",
+      "reviewNeeded": "Review needed",
+      "approved": "Approved",
+      "open": "Open"
+    },
+    "merge": "Merge through #{{n}} · PRs: {{prs}}",
+    "merging": "Merging…",
+    "blocked": "{{pr}} can't be merged yet: {{status}}",
+    "confirmTitle": "Merge through #{{n}}?",
+    "confirmMerge": "GitHub merges these pull requests into {{base}} with “{{method}}”. If one can't be merged, none is.",
+    "confirmQueue": "GitHub adds these pull requests to the merge queue of {{base}}, which merges them.",
+    "confirm": "Merge",
+    "cancel": "Cancel",
+    "merged": "Merged through #{{n}}",
+    "queued": "Handed to the merge queue",
+    "slow": "GitHub is still merging. Look again in a moment.",
+    "method": {
+      "merge": "Merge commit",
+      "squash": "Squash and merge",
+      "rebase": "Rebase and merge"
+    },
+    "number": "#{{n}}"
   }
 }

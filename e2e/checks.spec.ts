@@ -40,6 +40,19 @@ test('the red chip opens the checks, and the log goes to the chat', async ({ pag
     .toMatchObject({ id: 'sess-pr' })
 })
 
+test('merging a stack asks first and names what goes in', async ({ page }) => {
+  await page.getByRole('img', { name: 'Failed checks: 1' }).click({ timeout: 10_000 })
+  const stack = page.getByRole('region', { name: en.stack.title })
+  await expect(stack.getByText('2 of 3 · into main')).toBeVisible()
+  await stack.getByRole('button', { name: 'Merge through #42' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Merge through #42?' })
+  await expect(dialog.getByText('#41 Auth API')).toBeVisible()
+  await dialog.getByRole('button', { name: en.stack.confirm, exact: true }).click()
+  await expect
+    .poll(() => page.evaluate(() => window.__ipc.find((i) => i.cmd === 'scm_stack_merge')?.args))
+    .toMatchObject({ number: 42, method: 'squash', queue: false })
+})
+
 test('a refused commit offers the same', async ({ page }) => {
   await page.getByRole('img', { name: 'Failed checks: 1' }).click({ timeout: 10_000 })
   await page

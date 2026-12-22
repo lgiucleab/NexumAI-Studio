@@ -5,7 +5,7 @@
 
 use crate::commands::{ApiError, AppState, git_dir, pr_base, project_dir};
 use crate::git::source_control::{self as sc, NewPr, PushMode, Remote};
-use crate::github::{self, BranchPr, PrInfo};
+use crate::github::{self, BranchPr, MergeMethod, PrInfo, PrStack, StackParent};
 use crate::projects::repos;
 use crate::{git, sessions};
 use tauri::State;
@@ -141,6 +141,62 @@ pub async fn scm_check_rerun(
 ) -> Result<(), ApiError> {
     let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
     Ok(github::rerun(&dir, &url).await?)
+}
+
+/// The stack a pull request is in, if any.
+#[tauri::command]
+pub async fn scm_stack(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    repo: Option<String>,
+    number: u32,
+) -> Result<Option<PrStack>, ApiError> {
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
+    Ok(github::stack(&dir, number).await)
+}
+
+/// The pull request a new one into `base` can go on top of, if any.
+#[tauri::command]
+pub async fn scm_stack_parent(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    repo: Option<String>,
+    base: String,
+) -> Result<Option<StackParent>, ApiError> {
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
+    Ok(github::parent(&dir, &base).await)
+}
+
+/// Puts pull request `child` on top of `parent`.
+#[tauri::command]
+pub async fn scm_stack_add(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    repo: Option<String>,
+    parent: u32,
+    child: u32,
+) -> Result<(), ApiError> {
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
+    Ok(github::add(&dir, parent, child).await?)
+}
+
+/// Merges a stack up to pull request `number`; false when GitHub is still at it.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub async fn scm_stack_merge(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    repo: Option<String>,
+    number: u32,
+    queue: bool,
+    method: MergeMethod,
+) -> Result<bool, ApiError> {
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
+    Ok(github::merge_through(&dir, number, queue, method).await?)
 }
 
 /// The base a new PR proposes: for a session in its own worktree, the

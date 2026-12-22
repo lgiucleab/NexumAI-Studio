@@ -2845,5 +2845,42 @@
     "hookHint": "Göndermeden önce mesajı okuyun.",
     "hookPrompt": "Commit, genellikle bir hook tarafından reddedildi. Aşağıdaki çıktının bildirdiklerini bu klasörde düzelt. Hook’u atlatma, commit veya push yapma.",
     "hookMessage": "Commit mesajı: {{message}}"
+  },
+  "stack": {
+    "on": "Bu PR’yi #{{n}} üzerine yığ",
+    "create": "PR’yi yığında oluştur",
+    "notAdded": "Pull request açık, ancak yığında değil.",
+    "title": "Yığın",
+    "place": "{{n}}/{{of}} · hedef {{base}}",
+    "this": "Bu PR",
+    "status": {
+      "merged": "Birleştirildi",
+      "closed": "Kapalı",
+      "draft": "Taslak",
+      "conflicts": "Çakışma var",
+      "checksFailed": "Kontroller başarısız",
+      "checksPending": "Kontroller çalışıyor",
+      "changesRequested": "Değişiklik istendi",
+      "reviewNeeded": "İnceleme gerekli",
+      "approved": "Onaylandı",
+      "open": "Açık"
+    },
+    "merge": "#{{n}} dahil birleştir · PR: {{prs}}",
+    "merging": "Birleştiriliyor…",
+    "blocked": "{{pr}} henüz birleştirilemez: {{status}}",
+    "confirmTitle": "#{{n}} dahil birleştirilsin mi?",
+    "confirmMerge": "GitHub bu pull request’leri “{{method}}” ile {{base}} dalına birleştirir. Biri birleştirilemezse hiçbiri birleştirilmez.",
+    "confirmQueue": "GitHub bu pull request’leri {{base}} birleştirme kuyruğuna ekler; kuyruk onları birleştirir.",
+    "confirm": "Birleştir",
+    "cancel": "İptal",
+    "merged": "#{{n}} dahil birleştirildi",
+    "queued": "Birleştirme kuyruğuna verildi",
+    "slow": "GitHub hâlâ birleştiriyor. Birazdan tekrar bakın.",
+    "method": {
+      "merge": "Birleştirme commit’i",
+      "squash": "Sıkıştır ve birleştir",
+      "rebase": "Rebase yap ve birleştir"
+    },
+    "number": "#{{n}}"
   }
 }

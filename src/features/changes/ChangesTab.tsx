@@ -19,7 +19,9 @@ import { isOpen, useScm } from '../scm/useScm'
 import { CommitBox } from '../scm/CommitBox'
 import { ScmFiles } from '../scm/ScmFiles'
 import { Checks } from '../scm/Checks'
-import { BranchRow, FailureCard, PrComposer } from '../scm/ScmParts'
+import { PrComposer } from '../scm/PrComposer'
+import { BranchRow, FailureCard } from '../scm/ScmParts'
+import { StackMap } from '../scm/StackMap'
 import { RepoChanges } from '../scm/RepoChanges'
 import { ConfirmDialog } from '../scm/ConfirmDialog'
 import { WorktreeCard } from './WorktreeCard'
@@ -138,12 +140,15 @@ function Changes({ target }: { target: GitTarget }) {
         onCreate={st.upstream && !scm.prLoading ? () => scm.setComposer(true) : undefined}
       />
       {scm.pr && isOpen(scm.pr) && (
-        <Checks
-          key={scm.pr.number}
-          target={target}
-          pr={scm.pr}
-          onChange={() => void scm.loadPr()}
-        />
+        <>
+          <Checks
+            key={scm.pr.number}
+            target={target}
+            pr={scm.pr}
+            onChange={() => void scm.loadPr()}
+          />
+          <StackMap target={target} pr={scm.pr} onChange={() => void scm.loadPr()} />
+        </>
       )}
       {st.merging && (
         <Alert variant="warning" className="mx-3 my-1.5 w-auto gap-y-2 text-[13px]">

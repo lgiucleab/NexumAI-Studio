@@ -841,6 +841,9 @@ export type MenuNode =
 /**  What a merge pair joins. */
 export type MergeKind = "project" | "account";
 
+/**  How a merge joins the branches. */
+export type MergeMethod = "merge" | "squash" | "rebase";
+
 /**  A local record and the synced record it probably duplicates. */
 export type MergePair = {
 	kind: MergeKind,
@@ -1020,6 +1023,18 @@ export type PrInfo = {
 	state: PrState,
 	checks: Checks,
 	runs: CheckRun[],
+};
+
+/**  A stack, the pull request nearest the base first. */
+export type PrStack = {
+	number: number,
+	/**  The branch the lowest one goes into. */
+	base: string,
+	entries: StackEntry[],
+	/**  Merging goes through the repository's merge queue, which picks the method. */
+	queue: boolean,
+	/**  The method GitHub proposes to this user. */
+	method: MergeMethod,
 };
 
 /**  A pull request's state as the panel shows it. */
@@ -1447,6 +1462,23 @@ export type SpeechModel = {
 	bytes: number,
 	downloaded: boolean,
 };
+
+/**  One pull request of a stack. */
+export type StackEntry = {
+	number: number,
+	title: string,
+	url: string,
+	status: StackStatus,
+};
+
+/**  The open pull request a new one can be stacked on. */
+export type StackParent = {
+	number: number,
+	title: string,
+};
+
+/**  What matters most about one pull request of a stack. */
+export type StackStatus = "merged" | "closed" | "draft" | "conflicts" | "checksFailed" | "checksPending" | "changesRequested" | "reviewNeeded" | "approved" | "open";
 
 /**
  *  A project's split grid: the layout kind (e.g. "one", "two", "grid") and
