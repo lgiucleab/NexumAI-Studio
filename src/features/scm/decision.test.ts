@@ -1,5 +1,6 @@
 /** Tests for the adaptive button and its menu, in Orca's order. */
 import { expect, test } from 'vitest'
+import type { PrInfo } from '../../lib/api'
 import { decide, menuItems, type ScmInput } from './decision'
 
 const base: ScmInput = {
@@ -57,7 +58,15 @@ test('clean tree: Publish, Push, Pull, Sync, Force Push by upstream state', () =
 
 test('pushed and clean: Create PR, unless a PR exists, is loading, or this is the base', () => {
   expect(at({})).toMatchObject({ kind: 'createPr', disabled: false })
-  const pr = { number: 4, url: 'u', state: 'open', checks: 'none' } as const
+  const pr: PrInfo = {
+    number: 4,
+    url: 'u',
+    state: 'open',
+    checks: 'none',
+    title: '',
+    base: 'main',
+    runs: []
+  }
   expect(at({ pr })).toMatchObject({ kind: 'commit', disabled: true, reason: 'upToDate' })
   expect(at({ prLoading: true })).toMatchObject({ kind: 'commit', disabled: true })
   expect(at({ branch: 'main' })).toMatchObject({

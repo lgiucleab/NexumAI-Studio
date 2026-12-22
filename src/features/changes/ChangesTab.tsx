@@ -15,9 +15,10 @@ import { findSession, panelTarget, repoNames, targetKey, useApp } from '../../st
 import { TriangleAlertIcon } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '../../components/ui/alert'
 import { decide, menuItems, type ScmInput } from '../scm/decision'
-import { useScm } from '../scm/useScm'
+import { isOpen, useScm } from '../scm/useScm'
 import { CommitBox } from '../scm/CommitBox'
 import { ScmFiles } from '../scm/ScmFiles'
+import { Checks } from '../scm/Checks'
 import { BranchRow, FailureCard, PrComposer } from '../scm/ScmParts'
 import { RepoChanges } from '../scm/RepoChanges'
 import { ConfirmDialog } from '../scm/ConfirmDialog'
@@ -136,6 +137,14 @@ function Changes({ target }: { target: GitTarget }) {
         pr={scm.pr}
         onCreate={st.upstream && !scm.prLoading ? () => scm.setComposer(true) : undefined}
       />
+      {scm.pr && isOpen(scm.pr) && (
+        <Checks
+          key={scm.pr.number}
+          target={target}
+          pr={scm.pr}
+          onChange={() => void scm.loadPr()}
+        />
+      )}
       {st.merging && (
         <Alert variant="warning" className="mx-3 my-1.5 w-auto gap-y-2 text-[13px]">
           <TriangleAlertIcon aria-hidden />
@@ -187,7 +196,14 @@ function Changes({ target }: { target: GitTarget }) {
           repo={target.repo}
         />
       )}
-      {error && <FailureCard op={scm.lastOp} text={errorText(error, t)} onDismiss={dismiss} />}
+      {error && (
+        <FailureCard
+          op={scm.lastOp}
+          text={errorText(error, t)}
+          onDismiss={dismiss}
+          fix={{ target, message }}
+        />
+      )}
       {st.files.length > 0 ? (
         <ScmFiles
           files={st.files}

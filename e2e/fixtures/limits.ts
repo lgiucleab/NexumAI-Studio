@@ -3,6 +3,7 @@ import type { AgentEvent, TerminalTheme } from '../../src/lib/api'
 import { account, reply } from './data'
 import { mcpReplies } from './mcp'
 import { commandReplies } from './commands'
+import { githubReplies } from './github'
 import { speechReplies } from './speech'
 
 declare global {
@@ -37,6 +38,7 @@ export const accountReplies: Record<string, (args: Record<string, unknown>) => u
   ...mcpReplies,
   ...speechReplies,
   ...commandReplies,
+  ...githubReplies,
   terminal_themes_find: () => [mocha],
   accounts_list: () =>
     Array.from({ length: window.__accounts ?? 1 }, (_, i) =>

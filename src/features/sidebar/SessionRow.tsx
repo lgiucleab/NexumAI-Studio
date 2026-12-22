@@ -8,7 +8,7 @@
  */
 import type { DragEvent, MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CoffeeIcon, MessagesSquareIcon, PinIcon } from 'lucide-react'
+import { CoffeeIcon, MessagesSquareIcon, PinIcon, XIcon } from 'lucide-react'
 import { ChevronIcon, ClockIcon } from '../../components/icons'
 import { Kbd } from '../../components/Kbd'
 import type { Account, Session } from '../../lib/api'
@@ -35,6 +35,9 @@ type Props = {
   projectBranch?: string | null
   /** When the session's last turn ended (Unix ms), if known. */
   lastTurnEndedAt?: number | null
+  /** How many checks of its pull request failed; `onChecks` shows them. */
+  failedChecks?: number
+  onChecks?: () => void
   /** How many side chats the session has (they get no rows of their own). */
   sideChats?: number
   /** How deep the chat is nested under others (0 at the top). */
@@ -61,6 +64,8 @@ export function SessionRow({
   queuedAt,
   projectBranch = null,
   lastTurnEndedAt = null,
+  failedChecks = 0,
+  onChecks,
   sideChats = 0,
   depth = 0,
   kids = 0,
@@ -129,6 +134,20 @@ export function SessionRow({
           {session.originDevice && (
             <span className="flex-none rounded-full border border-input px-1.5 text-[11.5px] whitespace-nowrap text-faint">
               {t('sidebar.fromOther')}
+            </span>
+          )}
+          {failedChecks > 0 && (
+            // From the keyboard: the chat's Changes panel lists them.
+            <span
+              title={t('ci.chip', { n: failedChecks })}
+              onClick={(e) => {
+                e.stopPropagation()
+                onChecks?.()
+              }}
+              className="flex flex-none items-center gap-0.5 rounded-full border border-red/40 bg-red/10 px-1.5 font-mono text-[11.5px] text-red"
+            >
+              <XIcon role="img" aria-label={t('ci.chip', { n: failedChecks })} size={10} />
+              {failedChecks}
             </span>
           )}
           {sideChats > 0 && (

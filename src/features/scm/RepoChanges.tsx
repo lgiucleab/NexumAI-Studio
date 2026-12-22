@@ -219,6 +219,7 @@ function AllRepos({ target, names }: { target: GitTarget; names: string[] }) {
               op="commit"
               text={errorText(error, t)}
               onDismiss={() => dismiss(targetKey({ ...target, repo }))}
+              fix={{ target: { ...target, repo }, message }}
             />
           )
         )

@@ -13,6 +13,12 @@ import type { MenuItem, ScmOp } from './decision'
 import type { Confirm } from './ConfirmDialog'
 import type { PathOp } from './ScmFiles'
 
+/** How often an open pull request is read again while the window is visible. */
+const PR_MS = 30_000
+
+/** Whether it can still be merged. */
+export const isOpen = (pr: PrInfo) => pr.state === 'open' || pr.state === 'draft'
+
 const SKIP_FORCE = 'nexum.scm.skipForcePushConfirm'
 
 /** What the panel needs from the hook. */
@@ -47,6 +53,22 @@ export function useScm(
     setPrLoading(false)
   }, [target])
   useEffect(() => void loadPr(), [loadPr, branch])
+  // Its checks move on by themselves.
+  const watched = pr !== null && isOpen(pr)
+  useEffect(() => {
+    if (!watched) {
+      return
+    }
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void api.scmPrInfo(target).then(
+          (info) => info && setPr(info),
+          () => undefined
+        )
+      }
+    }, PR_MS)
+    return () => clearInterval(timer)
+  }, [watched, target])
 
   /** Runs one git operation; false when git refused (its text goes to the failure card). */
   async function run(op: ScmOp | 'files', fn: () => Promise<unknown>): Promise<boolean> {

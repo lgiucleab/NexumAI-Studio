@@ -1,6 +1,6 @@
 /** Tests for a session row in the sidebar. */
-import { act, render, screen } from '@testing-library/react'
-import { afterEach, expect, test } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, expect, test, vi } from 'vitest'
 import i18n from '../../i18n'
 import type { Account, Session } from '../../lib/api'
 import { SessionRow } from './SessionRow'
@@ -169,4 +169,24 @@ test('main-checkout session shows the project branch', () => {
     />
   )
   expect(screen.getByText('main · Claude')).toBeInTheDocument()
+})
+
+test('failed checks are a red chip that opens them, not the chat', () => {
+  const onChecks = vi.fn()
+  const onSelect = vi.fn()
+  render(
+    <SessionRow
+      session={session}
+      account={account}
+      line={null}
+      shortcut={null}
+      active={false}
+      onSelect={onSelect}
+      failedChecks={2}
+      onChecks={onChecks}
+    />
+  )
+  fireEvent.click(screen.getByRole('img', { name: 'Failed checks: 2' }))
+  expect(onChecks).toHaveBeenCalled()
+  expect(onSelect).not.toHaveBeenCalled()
 })

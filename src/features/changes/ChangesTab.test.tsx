@@ -233,7 +233,10 @@ test('the branch row links the PR, with its checks', async () => {
     number: 42,
     url: 'https://x/pull/42',
     state: 'open',
-    checks: 'pending'
+    checks: 'pending',
+    title: 'T',
+    base: 'main',
+    runs: []
   })
   useApp.setState({ git: { 'p:p1': status() } })
   render(<ChangesTab />)
@@ -255,4 +258,18 @@ test('a blocked commit shows the failure card with its pill', async () => {
   expect(screen.getByText('Lint')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Details' }))
   expect(document.querySelector('pre')?.textContent).toContain('a\nb')
+})
+
+test('a blocked commit can go to an agent, with its message and output', async () => {
+  const { useSend } = await import('../send/send')
+  scm.scmCommit.mockRejectedValueOnce({ code: 'git.failed', message: 'oxlint: no-unused-vars' })
+  useApp.setState({ git: { 'p:p1': status({ files: [file('a.rs', 'M')] }) } })
+  render(<ChangesTab />)
+  fireEvent.change(screen.getByLabelText(/^Message/), { target: { value: 'feat: x' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Commit' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Fix with AI' }))
+  const request = useSend.getState().request!
+  expect(request.target).toEqual({ projectId: 'p1' })
+  expect(request.text).toContain('feat: x')
+  expect(request.text).toContain('<output>\noxlint: no-unused-vars\n</output>')
 })

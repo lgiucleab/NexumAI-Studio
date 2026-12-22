@@ -12,9 +12,11 @@ import { GitPullRequestArrowIcon, SparklesIcon, XIcon } from 'lucide-react'
 import { BranchIcon } from '../../components/icons'
 import * as api from '../../lib/api'
 import type { GitStatus, GitTarget, PrInfo, Session } from '../../lib/api'
+import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/checkbox'
 import { Tip } from '../../components/ui/tooltip'
 import { cn } from '../../lib/cn'
+import { askToSend, fence } from '../send/send'
 import { failureKind } from './rows'
 import type { Scm } from './useScm'
 
@@ -207,13 +209,16 @@ export function FailureCard({
   op,
   text,
   onDismiss,
-  repo
+  repo,
+  fix
 }: {
   op: string | null
   text: string
   onDismiss: () => void
   /** The repository that failed, when several are listed. */
   repo?: string
+  /** Where a refused commit was tried and its message, to offer "Fix with AI". */
+  fix?: { target: GitTarget; message: string }
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
@@ -225,6 +230,26 @@ export function FailureCard({
       : op === 'push' || op === 'publish' || op === 'forcePush'
         ? t('scm.failure.push')
         : t('scm.failure.other')
+  /** Shows the message about a refused commit. */
+  const ask = () => {
+    if (!fix) {
+      return
+    }
+    const { target, message } = fix
+    askToSend({
+      title: t('ci.hookTitle'),
+      hint: t('ci.hookHint'),
+      text: [
+        t('ci.hookPrompt'),
+        target.repo && t('ci.inRepo', { repo: target.repo }),
+        message.trim() && t('ci.hookMessage', { message: message.trim() }),
+        fence('output', text)
+      ]
+        .filter(Boolean)
+        .join('\n\n'),
+      target
+    })
+  }
   return (
     <div className="mx-3 mt-2.5 flex flex-col gap-1 rounded-md border border-red/40 bg-red/5 p-2 text-[12.5px]">
       <div className="flex items-center gap-1.5 font-semibold text-red">
@@ -246,15 +271,23 @@ export function FailureCard({
       <pre className="font-mono text-[12px] break-words whitespace-pre-wrap text-red">
         {open ? text : lines.slice(0, 3).join('\n')}
       </pre>
-      {lines.length > 3 && (
-        <button
-          type="button"
-          onClick={() => setOpen(!open)}
-          className="self-start text-[12px] text-muted-foreground underline"
-        >
-          {open ? t('scm.failure.hide') : t('scm.failure.details')}
-        </button>
-      )}
+      <div className="flex items-center gap-2.5">
+        {op === 'commit' && fix && (
+          <Button type="button" variant="outline" size="xs" onClick={ask}>
+            <SparklesIcon aria-hidden />
+            {t('ci.fix')}
+          </Button>
+        )}
+        {lines.length > 3 && (
+          <button
+            type="button"
+            onClick={() => setOpen(!open)}
+            className="text-[12px] text-muted-foreground underline"
+          >
+            {open ? t('scm.failure.hide') : t('scm.failure.details')}
+          </button>
+        )}
+      </div>
     </div>
   )
 }

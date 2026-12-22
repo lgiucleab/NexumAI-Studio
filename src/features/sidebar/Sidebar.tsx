@@ -40,6 +40,7 @@ import { MessageHits } from './MessageHits'
 import { OtherWorktrees } from './OtherWorktrees'
 import { ProjectGroup, SettledFold } from './ProjectGroup'
 import { isSettled, useNow } from './settled'
+import { failedChecks, usePrs } from '../scm/prs'
 import { SessionRow } from './SessionRow'
 import { ChatMenu } from './ChatMenu'
 import { SectionHeading } from './SectionHeading'
@@ -122,6 +123,9 @@ function Row(props: {
     const g = s.git[targetKey({ projectId: props.session.projectId })]
     return g && g !== 'loading' ? g.branch : null
   })
+  const failed = usePrs((s) =>
+    failedChecks(s.byProject[props.session.projectId]?.[props.session.branch ?? ''])
+  )
   // No loaded history: an idle session's last activity is the best end time we have.
   const endedAt =
     lastTurnEnd(sessionEvents) ??
@@ -139,6 +143,12 @@ function Row(props: {
           queuedAt={queuedAt}
           projectBranch={projectBranch}
           lastTurnEndedAt={endedAt}
+          failedChecks={failed}
+          onChecks={() =>
+            void open({ kind: 'session', id: props.session.id, view: 'chat' }).then(() =>
+              useApp.getState().showPanelItem('changes')
+            )
+          }
           sideChats={props.sideChats}
           active={active}
           kids={props.kids}

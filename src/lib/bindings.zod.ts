@@ -563,6 +563,16 @@ export const portSchema = z.object({
 
 export const prStateSchema = z.union([z.literal("open"), z.literal("draft"), z.literal("merged"), z.literal("closed")]);
 
+export const checkRunSchema = z.object({
+    name: z.string(),
+    workflow: z.string().nullable(),
+    state: checksSchema,
+    url: z.string().nullable(),
+    job: z.boolean(),
+    startedAt: z.string().nullable(),
+    completedAt: z.string().nullable()
+});
+
 export const profileSchema = z.object({
     name: z.string().nullable(),
     alias: z.string().nullable(),
@@ -1806,6 +1816,16 @@ export const accountUsageSchema = z.object({
     costUsd: z.number()
 });
 
+export const prInfoSchema = z.object({
+    number: z.number(),
+    url: z.string(),
+    title: z.string(),
+    base: z.string(),
+    state: prStateSchema,
+    checks: checksSchema,
+    runs: z.array(checkRunSchema)
+});
+
 export const browserReportSchema = z.object({
     url: z.string()
 }).and(browserTagSchema);
@@ -1928,13 +1948,6 @@ export const portScanSchema = z.object({
     unavailable: z.string().nullable()
 });
 
-export const prInfoSchema = z.object({
-    number: z.number(),
-    url: z.string(),
-    state: prStateSchema,
-    checks: checksSchema
-});
-
 export const runResultSchema = z.object({
     accountId: z.string(),
     ok: z.boolean(),
@@ -2035,6 +2048,11 @@ export const terminalThemeSchema = z.object({
     name: z.string(),
     source: themeSourceSchema,
     colors: z.any()
+});
+
+export const branchPrSchema = z.object({
+    branch: z.string(),
+    pr: prInfoSchema
 });
 
 export const cacheSchema = z.object({

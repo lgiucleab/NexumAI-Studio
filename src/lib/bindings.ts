@@ -253,6 +253,12 @@ export type Branch = {
 	remote: boolean,
 };
 
+/**  A branch and its open pull request. */
+export type BranchPr = {
+	branch: string,
+	pr: PrInfo,
+};
+
 /**  Which engine draws the Browser's pages. */
 export type BrowserEngine = 
 /**  The system's own webview (WKWebView, WebView2, WebKitGTK). */
@@ -322,8 +328,24 @@ export type ChangedFile = {
 	linesWork?: LineCount,
 };
 
-/**  The rolled-up state of a PR's checks. */
-export type Checks = "none" | "pending" | "passing" | "failing";
+/**  One check of a pull request. */
+export type CheckRun = {
+	name: string,
+	workflow: string | null,
+	state: Checks,
+	/**  Its page: a GitHub Actions job, or another service's. */
+	url: string | null,
+	/**  Whether it is a GitHub Actions job, which has a log and can run again. */
+	job: boolean,
+	/**  RFC 3339, when it ended. */
+	startedAt: string | null,
+	completedAt: string | null,
+};
+
+/**  The state of one check, or of all of them together. */
+export type Checks = 
+/**  There are none; for a single check, it was skipped. */
+"none" | "pending" | "passing" | "failing";
 
 /**  Which worktrees are removed automatically. */
 export type CleanupRules = {
@@ -992,8 +1014,12 @@ export type Port = {
 export type PrInfo = {
 	number: number,
 	url: string,
+	title: string,
+	/**  The branch it goes into. */
+	base: string,
 	state: PrState,
 	checks: Checks,
+	runs: CheckRun[],
 };
 
 /**  A pull request's state as the panel shows it. */

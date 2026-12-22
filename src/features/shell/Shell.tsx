@@ -30,6 +30,7 @@ import { StatusBar } from './StatusBar'
 import { startAwake } from '../statusbar/awake'
 import { startPorts } from '../statusbar/portScan'
 import { startAppMenu } from '../appmenu/native'
+import { usePrRefresh } from '../scm/prs'
 import { Titlebar } from './Titlebar'
 import { WindowButtons } from './WindowButtons'
 import { UpdateBanner } from '../updates/UpdateBanner'
@@ -39,6 +40,7 @@ import { useUpdates } from '../updates/store'
 export function Shell({ main }: { main: ReactNode }) {
   const { t } = useTranslation()
   useGitRefresh()
+  usePrRefresh()
   // Update by itself shortly after launch, once startup work has settled; a window
   // left open for days looks again every 6 hours and offers the banner.
   // The keep-awake choice reaches the backend even with the status bar hidden.

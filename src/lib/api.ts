@@ -25,6 +25,7 @@ import type {
   Account,
   AccountStatus,
   AgentInfo,
+  BranchPr,
   NewPr,
   PrInfo,
   PushMode,
@@ -116,6 +117,8 @@ export type {
   CommandSource,
   Account,
   LineCount,
+  BranchPr,
+  CheckRun,
   NewPr,
   PrInfo,
   PushMode,
@@ -777,6 +780,15 @@ export const scmRemote = (target: GitTarget, op: Remote) =>
 /** The branch's PR through gh; null when none, or gh is missing or signed out. */
 export const scmPrInfo = (target: GitTarget) =>
   call<PrInfo | null>('scm_pr_info', s.prInfoSchema.nullable(), target)
+/** The repository's open pull requests, by branch. */
+export const scmOpenPrs = (target: GitTarget) =>
+  call<BranchPr[]>('scm_open_prs', z.array(s.branchPrSchema), target)
+/** The end of a failed check's log; `url` is its GitHub Actions job's page. */
+export const scmCheckLog = (target: GitTarget, url: string) =>
+  call<string>('scm_check_log', z.string(), { ...target, url })
+/** Runs a GitHub Actions job again. */
+export const scmCheckRerun = (target: GitTarget, url: string) =>
+  call<void>('scm_check_rerun', none, { ...target, url })
 /** The base a new PR proposes. */
 export const scmPrBase = (target: GitTarget) => call<string>('scm_pr_base', z.string(), target)
 /** Pushes and opens a PR; its URL. */

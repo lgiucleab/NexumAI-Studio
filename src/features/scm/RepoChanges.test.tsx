@@ -12,7 +12,9 @@ const scm = vi.hoisted(() => ({
   scmCommit: vi.fn(async (..._a: unknown[]) => {}),
   scmPaths: vi.fn(async (..._a: unknown[]) => {}),
   scmPrInfo: vi.fn(async (t: { repo: string }): Promise<unknown> =>
-    t.repo === 'api' ? { number: 4, url: 'u', state: 'open', checks: 'passing' } : null
+    t.repo === 'api'
+      ? { number: 4, url: 'u', state: 'open', checks: 'passing', title: '', base: 'main', runs: [] }
+      : null
   ),
   scmPrBase: vi.fn(async (..._a: unknown[]) => 'develop'),
   scmPrCreate: vi.fn(async (..._a: unknown[]) => 'https://github.com/x/web/pull/9')

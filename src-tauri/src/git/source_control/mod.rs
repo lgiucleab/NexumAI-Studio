@@ -9,7 +9,7 @@ use super::{
     GitError, GitStatus, NETWORK_TIMEOUT, READ_TIMEOUT, WRITE_TIMEOUT, review, run, run_full,
     status,
 };
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use std::collections::HashMap;
 use std::ffi::OsStr;
 use std::path::Path;
@@ -275,102 +275,6 @@ async fn pull_reconciling(dir: &Path) -> Result<String, GitError> {
 fn needs_reconcile_policy(msg: &str) -> bool {
     let m = msg.to_ascii_lowercase();
     m.contains("need to specify how to reconcile") || m.contains("divergent branches")
-}
-
-/// A pull request's state as the panel shows it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub enum PrState {
-    Open,
-    Draft,
-    Merged,
-    Closed,
-}
-
-/// The rolled-up state of a PR's checks.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub enum Checks {
-    None,
-    Pending,
-    Passing,
-    Failing,
-}
-
-/// The branch's pull request.
-#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
-pub struct PrInfo {
-    pub number: u32,
-    pub url: String,
-    pub state: PrState,
-    pub checks: Checks,
-}
-
-/// `gh pr view --json number,url,state,isDraft,statusCheckRollup`, read.
-pub fn parse_pr(json: &str) -> Option<PrInfo> {
-    let v: serde_json::Value = serde_json::from_str(json).ok()?;
-    let state = match (
-        v["state"].as_str()?,
-        v["isDraft"].as_bool().unwrap_or(false),
-    ) {
-        ("MERGED", _) => PrState::Merged,
-        ("CLOSED", _) => PrState::Closed,
-        (_, true) => PrState::Draft,
-        _ => PrState::Open,
-    };
-    let runs = v["statusCheckRollup"]
-        .as_array()
-        .cloned()
-        .unwrap_or_default();
-    // A check run has status/conclusion; a commit status context has state.
-    let outcome = |c: &serde_json::Value| {
-        c["conclusion"]
-            .as_str()
-            .or(c["state"].as_str())
-            .unwrap_or("")
-            .to_string()
-    };
-    let failed = |o: &str| {
-        matches!(
-            o,
-            "FAILURE" | "ERROR" | "CANCELLED" | "TIMED_OUT" | "ACTION_REQUIRED" | "STARTUP_FAILURE"
-        )
-    };
-    let checks = if runs.iter().any(|c| failed(&outcome(c))) {
-        Checks::Failing
-    } else if runs.iter().any(|c| {
-        let o = outcome(c);
-        o.is_empty()
-            || matches!(o.as_str(), "PENDING" | "EXPECTED")
-            || c["status"].as_str().is_some_and(|s| s != "COMPLETED")
-    }) {
-        Checks::Pending
-    } else if runs.is_empty() {
-        Checks::None
-    } else {
-        Checks::Passing
-    };
-    Some(PrInfo {
-        number: v["number"].as_u64()? as u32,
-        url: v["url"].as_str()?.to_string(),
-        state,
-        checks,
-    })
-}
-
-/// The current branch's PR, if gh knows one; None also when gh is missing or signed out.
-pub async fn pr_info(dir: &Path) -> Option<PrInfo> {
-    let args = [
-        "pr",
-        "view",
-        "--json",
-        "number,url,state,isDraft,statusCheckRollup",
-    ];
-    let args: Vec<&OsStr> = args.iter().map(OsStr::new).collect();
-    let out = run_full(OsStr::new("gh"), dir, &args, NETWORK_TIMEOUT, None)
-        .await
-        .ok()?;
-    parse_pr(&out)
 }
 
 /// The branch a new PR goes into by default: its remote's default branch, else `main`.

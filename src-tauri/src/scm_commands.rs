@@ -4,7 +4,8 @@
 //! Each acts on a session's folder (its worktree, else its project) or a project's.
 
 use crate::commands::{ApiError, AppState, git_dir, pr_base, project_dir};
-use crate::git::source_control::{self as sc, NewPr, PrInfo, PushMode, Remote};
+use crate::git::source_control::{self as sc, NewPr, PushMode, Remote};
+use crate::github::{self, BranchPr, PrInfo};
 use crate::projects::repos;
 use crate::{git, sessions};
 use tauri::State;
@@ -101,7 +102,45 @@ pub async fn scm_pr_info(
     repo: Option<String>,
 ) -> Result<Option<PrInfo>, ApiError> {
     let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
-    Ok(sc::pr_info(&dir).await)
+    Ok(github::pr_info(&dir).await)
+}
+
+/// The repository's open pull requests, by branch.
+#[tauri::command]
+pub async fn scm_open_prs(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    repo: Option<String>,
+) -> Result<Vec<BranchPr>, ApiError> {
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
+    Ok(github::open_prs(&dir).await?)
+}
+
+/// The end of a failed check's log (a GitHub Actions job's page).
+#[tauri::command]
+pub async fn scm_check_log(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    repo: Option<String>,
+    url: String,
+) -> Result<String, ApiError> {
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
+    Ok(github::log(&dir, &url).await?)
+}
+
+/// Runs a GitHub Actions job again.
+#[tauri::command]
+pub async fn scm_check_rerun(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    repo: Option<String>,
+    url: String,
+) -> Result<(), ApiError> {
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
+    Ok(github::rerun(&dir, &url).await?)
 }
 
 /// The base a new PR proposes: for a session in its own worktree, the

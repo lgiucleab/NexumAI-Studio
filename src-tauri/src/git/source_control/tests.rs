@@ -132,34 +132,6 @@ async fn a_rewritten_pushed_commit_needs_force_with_lease() {
     assert_eq!((st.ahead, st.behind), (0, 0));
 }
 
-#[test]
-fn pr_view_reads_state_and_rolls_up_checks() {
-    let pr = |state: &str, draft: bool, checks: &str| {
-        parse_pr(&format!(
-            r#"{{"number":42,"url":"https://github.com/o/r/pull/42","state":"{state}","isDraft":{draft},"statusCheckRollup":{checks}}}"#
-        ))
-        .unwrap()
-    };
-    let ok = r#"[{"status":"COMPLETED","conclusion":"SUCCESS"},{"state":"SUCCESS"}]"#;
-    assert_eq!(
-        pr("OPEN", false, ok),
-        PrInfo {
-            number: 42,
-            url: "https://github.com/o/r/pull/42".into(),
-            state: PrState::Open,
-            checks: Checks::Passing,
-        }
-    );
-    assert_eq!(pr("OPEN", true, "[]").state, PrState::Draft);
-    assert_eq!(pr("OPEN", true, "[]").checks, Checks::None);
-    assert_eq!(pr("MERGED", false, ok).state, PrState::Merged);
-    let running = r#"[{"status":"IN_PROGRESS","conclusion":""},{"status":"COMPLETED","conclusion":"SUCCESS"}]"#;
-    assert_eq!(pr("OPEN", false, running).checks, Checks::Pending);
-    let failed = r#"[{"status":"IN_PROGRESS","conclusion":""},{"status":"COMPLETED","conclusion":"FAILURE"}]"#;
-    assert_eq!(pr("OPEN", false, failed).checks, Checks::Failing);
-    assert!(parse_pr("no pull requests found").is_none());
-}
-
 #[tokio::test]
 async fn pull_and_sync_reconcile_diverged_branches() {
     let (d, origin) = with_remote();

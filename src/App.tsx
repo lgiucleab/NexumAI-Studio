@@ -27,6 +27,7 @@ import { Pet } from './features/pet/Pet'
 import { DockBadge } from './features/activity/DockBadge'
 import { FloatingTerminal } from './features/floating/FloatingTerminal'
 import { QuickCommandDialog } from './features/quick/QuickCommandDialog'
+import { SendDialog } from './features/send/SendDialog'
 import { JumpPalette } from './features/jump/JumpPalette'
 import { CleanupDialogs } from './features/cleanup/CleanupDialogs'
 import { HookTrustDialog } from './features/hooks/HookTrustDialog'
@@ -115,6 +116,7 @@ export default function App() {
       <DockBadge />
       <FloatingTerminal />
       <QuickCommandDialog />
+      <SendDialog />
       <JumpPalette />
       <HookTrustDialog />
       <CleanupDialogs />
