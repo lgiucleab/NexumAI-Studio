@@ -262,7 +262,8 @@
       "start": "Başlarken",
       "project": "Proje",
       "cleanup": "Worktree temizliği",
-      "agents": "Ajanlar"
+      "agents": "Ajanlar",
+      "terminal": "Terminal"
     },
     "editor": {
       "body": "\"Şununla aç…\" seçeneğinin kullandığı kod düzenleyici. Yalnızca bu cihazda saklanır.",
@@ -421,6 +422,29 @@
       "betaHint": "Bu ajan burada henüz gerçek bir hesapla denenmedi.",
       "docs": "Kurulum sayfası",
       "loginSlash": "CLI açıldığında oturum açmak için {{command}} yazın."
+    },
+    "terminal": {
+      "colors": "Renkler",
+      "colorsDescription": "Tüm terminallerde kullanılır.",
+      "colorsFor": "Arayüz",
+      "dark": "Koyu",
+      "light": "Açık",
+      "default": "Varsayılan",
+      "inUse": "Kullanımda",
+      "from": {
+        "ghostty": "Ghostty’den",
+        "warp": "Warp’tan",
+        "file": "Dosyadan"
+      },
+      "importGhostty": "Ghostty’den içe aktar",
+      "importWarp": "Warp’tan içe aktar",
+      "chooseFile": "Dosya seç…",
+      "remove": "Kaldır",
+      "foundTitle": "Bulunan renkler",
+      "noneFound": "Terminal rengi bulunamadı.",
+      "keep": "Seçilenleri tut",
+      "cancel": "İptal",
+      "close": "Kapat"
     }
   },
   "layout": {

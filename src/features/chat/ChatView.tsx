@@ -34,7 +34,7 @@ import { ViewSwitch } from '../panes/ViewSwitch'
 import { ChatHeader } from './ChatHeader'
 import { ChatSettingsMenu } from './ChatSettingsMenu'
 import { useChatAppearance } from '../../lib/chat-appearance'
-import { useTheme, xtermTheme } from '../../lib/theme'
+import { useTerminalTheme } from '../../lib/terminal/colors'
 import { Composer, type Options } from './Composer'
 import { ChatTranscript } from './ChatTranscript'
 import { MessageSquare } from 'lucide-react'
@@ -270,7 +270,7 @@ export function ChatView({ content, compact }: Props) {
   )
   // Match terminal interface paints the chat in the terminal's colours (Orca).
   const matchTerminal = useChatAppearance().matchTerminal
-  const term = xtermTheme(useTheme())
+  const term = useTerminalTheme()
   const terminalColors = matchTerminal
     ? ({
         background: term.background,

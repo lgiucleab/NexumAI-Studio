@@ -1750,6 +1750,8 @@ export const terminalActionSchema = z.union([z.object({
         id: z.string()
     })]);
 
+export const themeSourceSchema = z.union([z.literal("ghostty"), z.literal("warp"), z.literal("file")]);
+
 export const trustEntrySchema = z.object({
     device: devicePublicSchema,
     added_by: z.string(),
@@ -2028,6 +2030,12 @@ export const telemetryEventSchema = z.union([z.object({
     }), z.object({
         event: z.literal("telemetry_opted_in")
     })]);
+
+export const terminalThemeSchema = z.object({
+    name: z.string(),
+    source: themeSourceSchema,
+    colors: z.any()
+});
 
 export const cacheSchema = z.object({
     fetchedAt: z.string(),

@@ -41,6 +41,7 @@ pub mod sync;
 pub mod tasks;
 pub mod teams;
 pub mod telemetry;
+pub mod terminal_themes;
 pub mod undo;
 pub mod usage;
 
@@ -287,6 +288,8 @@ pub fn run() {
             commands::open_link,
             browser::browser_engines,
             fonts::system_fonts,
+            terminal_themes::terminal_themes_find,
+            terminal_themes::terminal_themes_read,
             browser::browser_open,
             browser::browser_bounds,
             browser::browser_hide,

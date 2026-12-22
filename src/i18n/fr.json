@@ -262,7 +262,8 @@
       "start": "Bien démarrer",
       "project": "Projet",
       "cleanup": "Nettoyage des worktrees",
-      "agents": "Agents"
+      "agents": "Agents",
+      "terminal": "Terminal"
     },
     "editor": {
       "body": "L'éditeur de code utilisé par « Ouvrir dans… ». Enregistré sur cet appareil uniquement.",
@@ -421,6 +422,29 @@
       "betaHint": "Personne n'a encore essayé cet agent ici avec un vrai compte.",
       "docs": "Page d'installation",
       "loginSlash": "Quand la CLI s'ouvre, tapez {{command}} pour vous connecter."
+    },
+    "terminal": {
+      "colors": "Couleurs",
+      "colorsDescription": "Utilisées par tous les terminaux.",
+      "colorsFor": "Interface",
+      "dark": "Sombre",
+      "light": "Clair",
+      "default": "Par défaut",
+      "inUse": "Utilisé",
+      "from": {
+        "ghostty": "De Ghostty",
+        "warp": "De Warp",
+        "file": "D’un fichier"
+      },
+      "importGhostty": "Importer depuis Ghostty",
+      "importWarp": "Importer depuis Warp",
+      "chooseFile": "Choisir un fichier…",
+      "remove": "Retirer",
+      "foundTitle": "Couleurs trouvées",
+      "noneFound": "Aucune couleur de terminal trouvée.",
+      "keep": "Garder la sélection",
+      "cancel": "Annuler",
+      "close": "Fermer"
     }
   },
   "layout": {

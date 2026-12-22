@@ -262,7 +262,8 @@
       "start": "Getting started",
       "project": "Project",
       "cleanup": "Worktree cleanup",
-      "agents": "Agents"
+      "agents": "Agents",
+      "terminal": "Terminal"
     },
     "editor": {
       "body": "The code editor that \"Open in…\" uses. Saved on this device only.",
@@ -421,6 +422,29 @@
       "betaHint": "Nobody has tried this agent here with a real account yet.",
       "docs": "Install page",
       "loginSlash": "When the CLI opens, type {{command}} to sign in."
+    },
+    "terminal": {
+      "colors": "Colors",
+      "colorsDescription": "Used by every terminal.",
+      "colorsFor": "Interface",
+      "dark": "Dark",
+      "light": "Light",
+      "default": "Default",
+      "inUse": "In use",
+      "from": {
+        "ghostty": "From Ghostty",
+        "warp": "From Warp",
+        "file": "From a file"
+      },
+      "importGhostty": "Import from Ghostty",
+      "importWarp": "Import from Warp",
+      "chooseFile": "Choose a file…",
+      "remove": "Remove",
+      "foundTitle": "Colors found",
+      "noneFound": "No terminal colors were found.",
+      "keep": "Keep selected",
+      "cancel": "Cancel",
+      "close": "Close"
     }
   },
   "layout": {

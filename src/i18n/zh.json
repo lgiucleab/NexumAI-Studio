@@ -262,7 +262,8 @@
       "start": "入门",
       "project": "项目",
       "cleanup": "工作树清理",
-      "agents": "智能体"
+      "agents": "智能体",
+      "terminal": "终端"
     },
     "editor": {
       "body": "“打开方式…”使用的代码编辑器。仅保存在此设备上。",
@@ -421,6 +422,29 @@
       "betaHint": "尚无人在此用真实账户试用过该智能体。",
       "docs": "安装页面",
       "loginSlash": "CLI 打开后，输入 {{command}} 登录。"
+    },
+    "terminal": {
+      "colors": "颜色",
+      "colorsDescription": "用于所有终端。",
+      "colorsFor": "界面",
+      "dark": "深色",
+      "light": "浅色",
+      "default": "默认",
+      "inUse": "使用中",
+      "from": {
+        "ghostty": "来自 Ghostty",
+        "warp": "来自 Warp",
+        "file": "来自文件"
+      },
+      "importGhostty": "从 Ghostty 导入",
+      "importWarp": "从 Warp 导入",
+      "chooseFile": "选择文件…",
+      "remove": "移除",
+      "foundTitle": "找到的颜色",
+      "noneFound": "未找到终端颜色。",
+      "keep": "保留所选",
+      "cancel": "取消",
+      "close": "关闭"
     }
   },
   "layout": {

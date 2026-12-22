@@ -70,6 +70,8 @@ import type {
   RunResult,
   CommandInput,
   SavedCommand,
+  TerminalTheme,
+  ThemeSource,
   SearchHit,
   SearchMatch,
   Section,
@@ -176,6 +178,8 @@ export type {
   RunResult,
   CommandInput,
   SavedCommand,
+  TerminalTheme,
+  ThemeSource,
   SearchHit,
   SearchMatch,
   Section,
@@ -823,6 +827,15 @@ export const browserOpen = (
 ) => call<void>('browser_open', none, { url, rect, project, tab, engine })
 /** The installed font families, sorted (font field suggestions). */
 export const systemFonts = () => call<string[]>('system_fonts', z.array(z.string()))
+/** The terminal colors Ghostty or Warp use on this computer. */
+export const terminalThemesFind = (source: ThemeSource) =>
+  call<TerminalTheme[]>('terminal_themes_find', z.array(s.terminalThemeSchema), { source })
+/** The colors in a file the user picked; null when it has none. */
+export const terminalThemesRead = (name: string, text: string) =>
+  call<TerminalTheme | null>('terminal_themes_read', s.terminalThemeSchema.nullable(), {
+    name,
+    text
+  })
 /** The engines this build has, System first. */
 export const browserEngines = () =>
   call<BrowserEngine[]>('browser_engines', z.array(s.browserEngineSchema))

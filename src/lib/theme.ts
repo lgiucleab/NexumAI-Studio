@@ -68,14 +68,18 @@ export function useTheme(): Theme {
   return useSyncExternalStore(onThemeChange, currentTheme)
 }
 
-/** xterm.js colors for a theme. */
-export function xtermTheme(theme: Theme) {
-  return theme === 'light'
-    ? {
-        background: '#fafafa',
-        foreground: '#27272a',
-        cursor: '#5f5f68',
-        selectionBackground: '#d4d4d8'
-      }
-    : { background: '#0b0b0c', foreground: '#d4d4d8', cursor: '#9a9aa2' }
-}
+/** Nexum's own terminal colors (lib/terminal/colors has the user's choice). */
+const XTERM_THEMES = {
+  light: {
+    background: '#fafafa',
+    foreground: '#27272a',
+    cursor: '#5f5f68',
+    selectionBackground: '#d4d4d8'
+  },
+  dark: { background: '#0b0b0c', foreground: '#d4d4d8', cursor: '#9a9aa2' }
+} satisfies Record<Theme, Record<string, string>>
+
+/** Nexum's own terminal colors for a theme; the same object each time. */
+export const xtermTheme = (
+  theme: Theme
+): { background: string; foreground: string } & Record<string, string> => XTERM_THEMES[theme]

@@ -14,7 +14,8 @@ import { ptyKill, ptyOpenShell, ptyResize, ptyWrite, type PtyMessage } from '../
 import { base64ToBytes } from '../lib/base64'
 import { readToken } from '../lib/editor/theme'
 import { setupTerminal } from '../lib/terminal/setup'
-import { currentTheme, onThemeChange, xtermTheme } from '../lib/theme'
+import { onTerminalTheme, terminalTheme } from '../lib/terminal/colors'
+import { currentTheme } from '../lib/theme'
 
 /** Starts a program in a PTY sized `cols`×`rows`; returns its id. */
 export type OpenPty = (cols: number, rows: number, onOutput: Channel<PtyMessage>) => Promise<string>
@@ -27,16 +28,16 @@ export const XTERM_OPTIONS: ConstructorParameters<typeof XTerm>[0] = {
   allowProposedApi: true
 }
 
-/** A new xterm.js terminal in Nexum's style that follows theme changes until disposed. */
+/** A new xterm.js terminal in Nexum's style that follows color changes until disposed. */
 export function newXTerm(): XTerm {
   const term = new XTerm({
     ...XTERM_OPTIONS,
     // The app's mono stack, read when the terminal opens (the stylesheet has loaded by then).
     fontFamily: readToken('--font-mono'),
-    theme: xtermTheme(currentTheme())
+    theme: terminalTheme(currentTheme())
   })
-  const stop = onThemeChange((theme) => {
-    term.options.theme = xtermTheme(theme)
+  const stop = onTerminalTheme((colors) => {
+    term.options.theme = colors
   })
   // xterm.js has no dispose event, so the listener goes with `dispose` itself.
   const dispose = term.dispose.bind(term)

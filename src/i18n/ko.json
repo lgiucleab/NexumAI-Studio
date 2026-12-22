@@ -262,7 +262,8 @@
       "start": "시작하기",
       "project": "프로젝트",
       "cleanup": "워크트리 정리",
-      "agents": "에이전트"
+      "agents": "에이전트",
+      "terminal": "터미널"
     },
     "editor": {
       "body": "\"다음에서 열기…\"에 사용할 코드 편집기입니다. 이 기기에만 저장됩니다.",
@@ -421,6 +422,29 @@
       "betaHint": "이 에이전트는 아직 실제 계정으로 시험되지 않았습니다.",
       "docs": "설치 페이지",
       "loginSlash": "CLI가 열리면 {{command}}를 입력해 로그인하세요."
+    },
+    "terminal": {
+      "colors": "색상",
+      "colorsDescription": "모든 터미널에 적용됩니다.",
+      "colorsFor": "인터페이스",
+      "dark": "다크",
+      "light": "라이트",
+      "default": "기본값",
+      "inUse": "사용 중",
+      "from": {
+        "ghostty": "Ghostty에서 가져옴",
+        "warp": "Warp에서 가져옴",
+        "file": "파일에서 가져옴"
+      },
+      "importGhostty": "Ghostty에서 가져오기",
+      "importWarp": "Warp에서 가져오기",
+      "chooseFile": "파일 선택…",
+      "remove": "제거",
+      "foundTitle": "찾은 색상",
+      "noneFound": "터미널 색상을 찾지 못했습니다.",
+      "keep": "선택 항목 유지",
+      "cancel": "취소",
+      "close": "닫기"
     }
   },
   "layout": {

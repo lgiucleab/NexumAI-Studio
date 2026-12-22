@@ -1570,8 +1570,18 @@ export type TerminalAction =
 /**  `opencode auth login` for one of the built-in AI providers. */
 { kind: "providerLogin"; id: string };
 
+/**  A theme's colors under xterm.js's names (`background`, `red`, `brightRed`…), as `#rrggbb`. */
+export type TerminalTheme = {
+	name: string,
+	source: ThemeSource,
+	colors: { [key in string]: string },
+};
+
 /**  The theme choices. */
 export type ThemeChoice = "system" | "dark" | "light";
+
+/**  Where a theme came from. */
+export type ThemeSource = "ghostty" | "warp" | "file";
 
 /**  An entry at the top of a project's checkout, offered as a shared path. */
 export type TopEntry = {

@@ -125,6 +125,14 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
       keywords: ['typeface']
     }
   ],
+  terminal: [
+    {
+      id: 'terminalColors',
+      title: 'settings.terminal.colors',
+      description: 'settings.terminal.colorsDescription',
+      keywords: ['theme', 'palette', 'ansi', 'ghostty', 'warp', 'import']
+    }
+  ],
   editor: [
     {
       id: 'editor',

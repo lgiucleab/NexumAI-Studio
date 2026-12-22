@@ -262,7 +262,8 @@
       "start": "はじめに",
       "project": "プロジェクト",
       "cleanup": "worktree の整理",
-      "agents": "エージェント"
+      "agents": "エージェント",
+      "terminal": "ターミナル"
     },
     "editor": {
       "body": "「Open in…」で使うコードエディタです。このデバイスにのみ保存されます。",
@@ -421,6 +422,29 @@
       "betaHint": "このエージェントはまだ実際のアカウントで試されていません。",
       "docs": "インストールページ",
       "loginSlash": "CLIが開いたら {{command}} と入力してサインインします。"
+    },
+    "terminal": {
+      "colors": "配色",
+      "colorsDescription": "すべてのターミナルで使われます。",
+      "colorsFor": "インターフェース",
+      "dark": "ダーク",
+      "light": "ライト",
+      "default": "デフォルト",
+      "inUse": "使用中",
+      "from": {
+        "ghostty": "Ghostty から",
+        "warp": "Warp から",
+        "file": "ファイルから"
+      },
+      "importGhostty": "Ghostty から読み込む",
+      "importWarp": "Warp から読み込む",
+      "chooseFile": "ファイルを選択…",
+      "remove": "削除",
+      "foundTitle": "見つかった配色",
+      "noneFound": "ターミナルの配色が見つかりませんでした。",
+      "keep": "選択したものを保存",
+      "cancel": "キャンセル",
+      "close": "閉じる"
     }
   },
   "layout": {

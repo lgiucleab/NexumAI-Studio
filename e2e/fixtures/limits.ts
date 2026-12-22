@@ -1,5 +1,5 @@
 /** What the usage-limit tests change (Phase 4 §6.2.4–5): the accounts, and what a message gets. */
-import type { AgentEvent } from '../../src/lib/api'
+import type { AgentEvent, TerminalTheme } from '../../src/lib/api'
 import { account, reply } from './data'
 import { mcpReplies } from './mcp'
 import { commandReplies } from './commands'
@@ -18,11 +18,26 @@ declare global {
   }
 }
 
+/** What an import of terminal colors finds. */
+const mocha: TerminalTheme = {
+  name: 'Catppuccin Mocha',
+  source: 'ghostty',
+  colors: {
+    background: '#1e1e2e',
+    foreground: '#cdd6f4',
+    red: '#f38ba8',
+    green: '#a6e3a1',
+    yellow: '#f9e2af',
+    blue: '#89b4fa'
+  }
+}
+
 /** The accounts: the fixture one, and signed-in copies of it. */
 export const accountReplies: Record<string, (args: Record<string, unknown>) => unknown> = {
   ...mcpReplies,
   ...speechReplies,
   ...commandReplies,
+  terminal_themes_find: () => [mocha],
   accounts_list: () =>
     Array.from({ length: window.__accounts ?? 1 }, (_, i) =>
       i === 0 ? account : { ...account, id: `acc-${i + 1}`, name: `Account ${i + 1}` }

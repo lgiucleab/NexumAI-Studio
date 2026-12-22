@@ -21,6 +21,7 @@ import {
   MessageSquareIcon,
   ShieldIcon,
   ServerIcon,
+  SquareTerminalIcon,
   SunIcon,
   UserIcon,
   UsersIcon,
@@ -55,6 +56,7 @@ import { ProfileSection } from './sections/Profile'
 import { ProjectSection } from './sections/Project'
 import { SshSection } from './sections/Ssh'
 import { SyncSection } from './sections/Sync'
+import { TerminalSection } from './sections/Terminal'
 import { UpdatesSection } from './sections/Updates'
 import { GettingStartedFooter, GettingStartedSection } from '../onboarding/GettingStarted'
 import type { SearchableSection } from './search/entries'
@@ -69,6 +71,7 @@ const SECTION: Record<SectionId, { icon: LucideIcon; body: ComponentType }> = {
   agents: { icon: BotIcon, body: AgentsSection },
   appearance: { icon: SunIcon, body: AppearanceSection },
   chat: { icon: MessageSquareIcon, body: ChatSection },
+  terminal: { icon: SquareTerminalIcon, body: TerminalSection },
   editor: { icon: CodeIcon, body: EditorSection },
   ssh: { icon: ServerIcon, body: SshSection },
   browser: { icon: GlobeIcon, body: BrowserSection },

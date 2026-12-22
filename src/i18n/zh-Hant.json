@@ -262,7 +262,8 @@
       "start": "入門",
       "project": "專案",
       "cleanup": "工作樹清理",
-      "agents": "代理程式"
+      "agents": "代理程式",
+      "terminal": "終端機"
     },
     "editor": {
       "body": "「在…中開啟」所使用的程式碼編輯器。僅儲存於此裝置。",
@@ -421,6 +422,29 @@
       "betaHint": "尚無人在此用真實帳號試用過此代理程式。",
       "docs": "安裝頁面",
       "loginSlash": "CLI 開啟後，輸入 {{command}} 登入。"
+    },
+    "terminal": {
+      "colors": "顏色",
+      "colorsDescription": "套用於所有終端機。",
+      "colorsFor": "介面",
+      "dark": "深色",
+      "light": "淺色",
+      "default": "預設",
+      "inUse": "使用中",
+      "from": {
+        "ghostty": "來自 Ghostty",
+        "warp": "來自 Warp",
+        "file": "來自檔案"
+      },
+      "importGhostty": "從 Ghostty 匯入",
+      "importWarp": "從 Warp 匯入",
+      "chooseFile": "選擇檔案…",
+      "remove": "移除",
+      "foundTitle": "找到的顏色",
+      "noneFound": "找不到終端機顏色。",
+      "keep": "保留所選",
+      "cancel": "取消",
+      "close": "關閉"
     }
   },
   "layout": {
