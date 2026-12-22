@@ -58,6 +58,7 @@ const NAMES = [
   'sectionsRename',
   'sectionsDelete',
   'followUpsList',
+  'sessionsCutOff',
   'followUpsPause',
   'followUpsSend',
   'queueList',
@@ -90,7 +91,11 @@ vi.mock('../lib/api', () =>
       name,
       async (...args: unknown[]) => {
         ;(calls[name] ??= []).push(args)
-        return name in impl ? impl[name](...args) : name === 'followUpsList' ? [] : undefined
+        return name in impl
+          ? impl[name](...args)
+          : ['followUpsList', 'sessionsCutOff'].includes(name)
+            ? []
+            : undefined
       }
     ])
   )

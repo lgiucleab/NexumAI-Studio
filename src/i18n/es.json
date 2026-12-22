@@ -382,7 +382,9 @@
       "queueFollowUps": "Poner en cola los mensajes",
       "queueFollowUpsDescription": "Intro pone tu mensaje en cola mientras el agente trabaja. Desactivado, Intro lo envía al turno en curso.",
       "continueAfterReset": "Continuar los chats cuando se restablece un límite de uso",
-      "continueAfterResetDescription": "Solo con la aplicación abierta. Puedes desactivarlo en un chat mientras espera."
+      "continueAfterResetDescription": "Solo con la aplicación abierta. Puedes desactivarlo en un chat mientras espera.",
+      "resumeAfterRestart": "Reanudar los chats en curso tras un reinicio",
+      "resumeAfterRestartDescription": "Los chats que estaban trabajando al cerrarse la app continúan cuando se vuelve a abrir, si pasó menos de un día."
     },
     "pet": {
       "title": "Mascota",
@@ -2665,5 +2667,11 @@
     "usingLeft": "Ahora se usa {{account}} · Queda: {{n}} %",
     "left": "Queda: {{n}} %",
     "prompt": "Continúa donde lo dejaste."
+  },
+  "restart": {
+    "stopped": "{{client}} se detuvo mientras respondía.",
+    "terminal": "{{client}} terminó con un error en la terminal.",
+    "button": "Reiniciar",
+    "asked": "NexumAI Studio pidió al agente que continuara tras el reinicio."
   }
 }

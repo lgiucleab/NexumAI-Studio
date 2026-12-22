@@ -382,7 +382,9 @@
       "queueFollowUps": "Queue follow-ups",
       "queueFollowUpsDescription": "Enter queues your message while the agent works. When off, Enter sends it into the running turn.",
       "continueAfterReset": "Continue chats when a usage limit resets",
-      "continueAfterResetDescription": "Only while the app is open. You can turn it off for one chat while it waits."
+      "continueAfterResetDescription": "Only while the app is open. You can turn it off for one chat while it waits.",
+      "resumeAfterRestart": "Resume working chats after a restart",
+      "resumeAfterRestartDescription": "Chats that were working when the app closed go on when it opens again, if that was less than a day ago."
     },
     "pet": {
       "title": "Pet",
@@ -2665,5 +2667,11 @@
     "usingLeft": "Now using {{account}} · {{n}}% left",
     "left": "{{n}}% left",
     "prompt": "Continue where you left off."
+  },
+  "restart": {
+    "stopped": "{{client}} stopped while this response was in progress.",
+    "terminal": "{{client}} ended with an error in the terminal.",
+    "button": "Restart",
+    "asked": "NexumAI Studio asked the agent to continue after the restart."
   }
 }

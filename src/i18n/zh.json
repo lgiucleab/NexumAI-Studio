@@ -382,7 +382,9 @@
       "queueFollowUps": "后续消息排队",
       "queueFollowUpsDescription": "代理工作时，按 Enter 会将消息加入队列。关闭后，Enter 会直接发送到正在进行的回合。",
       "continueAfterReset": "用量上限重置后继续聊天",
-      "continueAfterResetDescription": "仅在应用打开时有效。可为等待中的单个聊天关闭。"
+      "continueAfterResetDescription": "仅在应用打开时有效。可为等待中的单个聊天关闭。",
+      "resumeAfterRestart": "重启后继续进行中的聊天",
+      "resumeAfterRestartDescription": "应用关闭时正在工作的聊天，若未超过一天，会在再次打开时继续。"
     },
     "pet": {
       "title": "宠物",
@@ -2654,5 +2656,11 @@
     "usingLeft": "现在使用 {{account}} · 剩余 {{n}}%",
     "left": "剩余 {{n}}%",
     "prompt": "从你停下的地方继续。"
+  },
+  "restart": {
+    "stopped": "{{client}} 在回复过程中停止了。",
+    "terminal": "{{client}} 在终端中因错误而结束。",
+    "button": "重新启动",
+    "asked": "NexumAI Studio 已在重启后请智能体继续。"
   }
 }

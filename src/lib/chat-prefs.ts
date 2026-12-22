@@ -10,6 +10,8 @@ export type ChatPrefs = {
   queueFollowUps: boolean
   /** A chat stopped by a usage limit goes on by itself once the limit resets. */
   continueAfterReset: boolean
+  /** Chats cut off by the end of the app go on when it opens again. */
+  resumeAfterRestart: boolean
   /** The CLIs that do not move a chat to another account when a limit is reached. */
   noSwitch: string[]
   /** The accounts no chat is moved to by itself. */
@@ -22,6 +24,7 @@ const KEY = 'nexum.chatPrefs'
 const DEFAULTS: ChatPrefs = {
   queueFollowUps: true,
   continueAfterReset: true,
+  resumeAfterRestart: true,
   noSwitch: [],
   notUsed: []
 }

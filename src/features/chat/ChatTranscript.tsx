@@ -6,7 +6,15 @@
  * A side chat's answers can carry "Send to main chat". Long chats are windowed: only the rows
  * near the viewport are in the DOM.
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { Copy, GitFork, Reply } from 'lucide-react'
 import { Button } from '../../components/ui/button'
@@ -19,6 +27,7 @@ import { FindBar } from './FindBar'
 import { Markdown } from './Markdown'
 import { MessageRail } from './MessageRail'
 import { PermissionCard } from './PermissionCard'
+import { RESTART_PROMPT } from './restartPrompt'
 import { useSmoothText } from './smoothText'
 import { TurnFooter } from './TurnFooter'
 import type { Item } from './transcript'
@@ -117,6 +126,9 @@ function Entry({
   const { t } = useTranslation()
   switch (item.kind) {
     case 'user':
+      if (item.text === RESTART_PROMPT) {
+        return <Divider>{t('restart.asked')}</Divider>
+      }
       return (
         <UserBubble
           text={item.text}
@@ -168,25 +180,30 @@ function Entry({
       return <div className="text-[13px] text-caution select-text">{item.text}</div>
     case 'resumed':
       return (
-        <div className="flex items-center gap-2.5 text-[13px] text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+        <Divider>
           {item.model ? t('chat.resumedModel', { model: item.model }) : t('chat.resumed')}
-        </div>
+        </Divider>
       )
     case 'switched':
       return (
-        <div className="flex items-center gap-2.5 text-[13px] text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+        <Divider>
           {item.left === null
             ? t('limit.using', { account: item.account })
             : t('limit.usingLeft', { account: item.account, n: Math.round(item.left) })}
-        </div>
+        </Divider>
       )
     case 'cliView':
-      return (
-        <div className="flex items-center gap-2.5 text-[13px] text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
-          {t('chat.cliDivider')}
-        </div>
-      )
+      return <Divider>{t('chat.cliDivider')}</Divider>
   }
+}
+
+/** A line across the chat that says what happened there. */
+function Divider({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-2.5 text-[13px] text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+      {children}
+    </div>
+  )
 }
 
 /** The scrolling chat. */

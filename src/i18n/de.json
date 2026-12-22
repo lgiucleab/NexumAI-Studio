@@ -382,7 +382,9 @@
       "queueFollowUps": "Nachrichten einreihen",
       "queueFollowUpsDescription": "Die Eingabetaste reiht Ihre Nachricht ein, während der Agent arbeitet. Wenn aus, geht sie in den laufenden Durchgang.",
       "continueAfterReset": "Chats fortsetzen, wenn ein Nutzungslimit zurückgesetzt wird",
-      "continueAfterResetDescription": "Nur solange die App geöffnet ist. Für einen wartenden Chat kannst du es ausschalten."
+      "continueAfterResetDescription": "Nur solange die App geöffnet ist. Für einen wartenden Chat kannst du es ausschalten.",
+      "resumeAfterRestart": "Laufende Chats nach einem Neustart fortsetzen",
+      "resumeAfterRestartDescription": "Chats, die beim Schließen der App gearbeitet haben, laufen beim nächsten Öffnen weiter, wenn weniger als ein Tag vergangen ist."
     },
     "pet": {
       "title": "Haustier",
@@ -2665,5 +2667,11 @@
     "usingLeft": "Jetzt aktiv: {{account}} · {{n}} % übrig",
     "left": "{{n}} % übrig",
     "prompt": "Mach dort weiter, wo du aufgehört hast."
+  },
+  "restart": {
+    "stopped": "{{client}} wurde während dieser Antwort beendet.",
+    "terminal": "{{client}} wurde im Terminal mit einem Fehler beendet.",
+    "button": "Neu starten",
+    "asked": "NexumAI Studio hat den Agenten gebeten, nach dem Neustart weiterzumachen."
   }
 }

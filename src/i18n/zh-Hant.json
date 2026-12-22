@@ -382,7 +382,9 @@
       "queueFollowUps": "後續訊息排隊",
       "queueFollowUpsDescription": "代理工作時，按 Enter 會將訊息加入佇列。關閉後，Enter 會直接傳送到進行中的回合。",
       "continueAfterReset": "用量上限重置後繼續聊天",
-      "continueAfterResetDescription": "僅在應用程式開啟時有效。可為等待中的單一聊天關閉。"
+      "continueAfterResetDescription": "僅在應用程式開啟時有效。可為等待中的單一聊天關閉。",
+      "resumeAfterRestart": "重新啟動後繼續進行中的聊天",
+      "resumeAfterRestartDescription": "應用程式關閉時正在工作的聊天，若未超過一天，會在再次開啟時繼續。"
     },
     "pet": {
       "title": "寵物",
@@ -2654,5 +2656,11 @@
     "usingLeft": "現在使用 {{account}} · 剩餘 {{n}}%",
     "left": "剩餘 {{n}}%",
     "prompt": "從你停下的地方繼續。"
+  },
+  "restart": {
+    "stopped": "{{client}} 在回覆過程中停止了。",
+    "terminal": "{{client}} 在終端機中因錯誤而結束。",
+    "button": "重新啟動",
+    "asked": "NexumAI Studio 已在重新啟動後請代理程式繼續。"
   }
 }

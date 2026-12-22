@@ -382,7 +382,9 @@
       "queueFollowUps": "후속 메시지 대기열에 넣기",
       "queueFollowUpsDescription": "에이전트가 작업하는 동안 Enter를 누르면 메시지가 대기열에 들어갑니다. 끄면 진행 중인 턴으로 바로 보냅니다.",
       "continueAfterReset": "사용 한도가 초기화되면 채팅 계속하기",
-      "continueAfterResetDescription": "앱이 열려 있을 때만 작동합니다. 대기 중인 채팅별로 끌 수 있습니다."
+      "continueAfterResetDescription": "앱이 열려 있을 때만 작동합니다. 대기 중인 채팅별로 끌 수 있습니다.",
+      "resumeAfterRestart": "다시 시작한 뒤 작업 중이던 채팅 재개",
+      "resumeAfterRestartDescription": "앱이 닫힐 때 작업 중이던 채팅은 하루가 지나지 않았다면 앱을 다시 열 때 계속됩니다."
     },
     "pet": {
       "title": "펫",
@@ -2654,5 +2656,11 @@
     "usingLeft": "현재 사용 중: {{account}} · {{n}}% 남음",
     "left": "{{n}}% 남음",
     "prompt": "중단한 부분부터 계속해 주세요."
+  },
+  "restart": {
+    "stopped": "{{client}}이(가) 응답 도중 중지되었습니다.",
+    "terminal": "{{client}}이(가) 터미널에서 오류로 종료되었습니다.",
+    "button": "다시 시작",
+    "asked": "NexumAI Studio가 다시 시작한 뒤 에이전트에게 계속하도록 요청했습니다."
   }
 }

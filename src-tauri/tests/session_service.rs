@@ -356,11 +356,38 @@ async fn shutdown_all_stops_every_session() {
         .await
         .expect("shutdown_all hung");
     for s in [&a, &b] {
-        assert_eq!(
-            sessions::get(&e.db, s.id).unwrap().unwrap().status,
-            sessions::SessionStatus::Stopped
-        );
+        // Still marked as working, so the next start knows they were cut off.
+        assert_eq!(status(&e, s), sessions::SessionStatus::Running);
     }
+}
+
+#[tokio::test]
+async fn a_chat_that_was_not_working_is_not_cut_off_by_the_quit() {
+    let e = env(&["tool_use.jsonl"]);
+    let s = e.session();
+    let (sink, got) = collector();
+    e.svc.send(s.id, "hi", sink).await.unwrap();
+    assert!(wait_for(&got, 10, turn_ended(1)).await);
+    e.svc.shutdown_all().await;
+    assert_eq!(status(&e, &s), sessions::SessionStatus::Stopped);
+}
+
+#[tokio::test]
+async fn a_message_that_never_reached_a_conversation_goes_along_with_the_next_one() {
+    let e = env(&["tool_use.jsonl"]);
+    let s = e.session();
+    let lost = AgentEvent::UserMessage {
+        text: "Fix the rail".into(),
+        attachments: vec![],
+        from: None,
+    };
+    messages::append(&e.db, s.id, "user", &lost).unwrap();
+    let (sink, got) = collector();
+    e.svc.send(s.id, "go on", sink).await.unwrap();
+    assert!(wait_for(&got, 10, turn_ended(1)).await);
+    e.svc.shutdown_all().await;
+    let stdin = std::fs::read_to_string(&e.stdin).unwrap();
+    assert!(stdin.contains("User: Fix the rail"), "{stdin}");
 }
 
 /// The chat's stored state.

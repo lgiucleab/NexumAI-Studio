@@ -63,6 +63,17 @@ export function ChatSection() {
             onCheckedChange={(continueAfterReset) => setChatPrefs({ continueAfterReset })}
           />
         </SettingRow>
+        <SettingRow
+          id="resumeAfterRestart"
+          title={t('settings.chat.resumeAfterRestart')}
+          description={t('settings.chat.resumeAfterRestartDescription')}
+        >
+          <Switch
+            aria-label={t('settings.chat.resumeAfterRestart')}
+            checked={prefs.resumeAfterRestart}
+            onCheckedChange={(resumeAfterRestart) => setChatPrefs({ resumeAfterRestart })}
+          />
+        </SettingRow>
       </div>
       <h3 className="pt-6 text-settings-detail font-medium tracking-wide text-muted-foreground uppercase">
         {t('settings.chat.title')}

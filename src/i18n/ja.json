@@ -382,7 +382,9 @@
       "queueFollowUps": "続きのメッセージをキューに入れる",
       "queueFollowUpsDescription": "エージェントの作業中、Enter でメッセージをキューに入れます。オフにすると、実行中のターンに送信します。",
       "continueAfterReset": "使用量の上限がリセットされたらチャットを再開",
-      "continueAfterResetDescription": "アプリが開いている間のみ。待機中のチャットごとにオフにできます。"
+      "continueAfterResetDescription": "アプリが開いている間のみ。待機中のチャットごとにオフにできます。",
+      "resumeAfterRestart": "再起動後に作業中のチャットを再開",
+      "resumeAfterRestartDescription": "アプリを閉じたときに作業中だったチャットは、1日以内に開き直すと続行します。"
     },
     "pet": {
       "title": "ペット",
@@ -2654,5 +2656,11 @@
     "usingLeft": "使用中のアカウント: {{account}} · 残り {{n}}%",
     "left": "残り {{n}}%",
     "prompt": "中断したところから続けてください。"
+  },
+  "restart": {
+    "stopped": "{{client}} は応答の途中で停止しました。",
+    "terminal": "{{client}} はターミナルでエラーにより終了しました。",
+    "button": "再起動",
+    "asked": "NexumAI Studio が再起動後にエージェントへ続行を依頼しました。"
   }
 }

@@ -10,6 +10,8 @@ declare global {
     __accounts?: number
     /** What the first message gets, in place of the short reply (set by a test). */
     __reply?: AgentEvent[]
+    /** The chats the last run of the app cut off (set by a test). */
+    __cutOff?: string[]
   }
 }
 
@@ -19,6 +21,8 @@ export const accountReplies: Record<string, () => unknown> = {
     Array.from({ length: window.__accounts ?? 1 }, (_, i) =>
       i === 0 ? account : { ...account, id: `acc-${i + 1}`, name: `Account ${i + 1}` }
     ),
+  // Told once, as the backend does: strict mode loads the app twice.
+  sessions_cut_off: () => window.__cutOff?.splice(0) ?? [],
   accounts_status: () => (window.__accounts ? { signedIn: true, method: null } : null)
 }
 

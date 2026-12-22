@@ -382,7 +382,9 @@
       "queueFollowUps": "Colocar mensagens na fila",
       "queueFollowUpsDescription": "Enter coloca a mensagem na fila enquanto o agente trabalha. Desativado, Enter envia-a para o turno em curso.",
       "continueAfterReset": "Continuar os chats quando um limite de uso é reiniciado",
-      "continueAfterResetDescription": "Somente com o aplicativo aberto. Você pode desativar em um chat enquanto ele espera."
+      "continueAfterResetDescription": "Somente com o aplicativo aberto. Você pode desativar em um chat enquanto ele espera.",
+      "resumeAfterRestart": "Retomar conversas em andamento após um reinício",
+      "resumeAfterRestartDescription": "As conversas que estavam trabalhando quando o app fechou continuam quando ele abre de novo, se faz menos de um dia."
     },
     "pet": {
       "title": "Mascote",
@@ -2665,5 +2667,11 @@
     "usingLeft": "Agora usando {{account}} · Resta: {{n}}%",
     "left": "Resta: {{n}}%",
     "prompt": "Continue de onde parou."
+  },
+  "restart": {
+    "stopped": "{{client}} parou enquanto respondia.",
+    "terminal": "{{client}} terminou com um erro no terminal.",
+    "button": "Reiniciar",
+    "asked": "O NexumAI Studio pediu ao agente que continuasse após o reinício."
   }
 }

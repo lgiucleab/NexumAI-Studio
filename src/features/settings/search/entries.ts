@@ -74,6 +74,12 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
       keywords: ['usage limit', 'resume']
     },
     {
+      id: 'resumeAfterRestart',
+      title: 'settings.chat.resumeAfterRestart',
+      description: 'settings.chat.resumeAfterRestartDescription',
+      keywords: ['crash', 'quit', 'continue']
+    },
+    {
       id: 'matchTerminal',
       title: 'settings.chat.matchTerminal',
       description: 'settings.chat.matchTerminalDescription'

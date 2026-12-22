@@ -382,7 +382,9 @@
       "queueFollowUps": "Mettre les messages en attente",
       "queueFollowUpsDescription": "Entrée met votre message en attente pendant que l'agent travaille. Désactivé, Entrée l'envoie dans le tour en cours.",
       "continueAfterReset": "Reprendre les chats quand une limite d’utilisation est réinitialisée",
-      "continueAfterResetDescription": "Seulement quand l’application est ouverte. Vous pouvez le désactiver pour un chat pendant qu’il attend."
+      "continueAfterResetDescription": "Seulement quand l’application est ouverte. Vous pouvez le désactiver pour un chat pendant qu’il attend.",
+      "resumeAfterRestart": "Reprendre les discussions en cours après un redémarrage",
+      "resumeAfterRestartDescription": "Les discussions actives à la fermeture de l'application reprennent à sa réouverture, si moins d'un jour s'est écoulé."
     },
     "pet": {
       "title": "Compagnon",
@@ -2665,5 +2667,11 @@
     "usingLeft": "Compte utilisé : {{account}} · Reste : {{n}} %",
     "left": "Reste : {{n}} %",
     "prompt": "Reprends là où tu t’es arrêté."
+  },
+  "restart": {
+    "stopped": "{{client}} s'est arrêté pendant cette réponse.",
+    "terminal": "{{client}} s'est terminé par une erreur dans le terminal.",
+    "button": "Redémarrer",
+    "asked": "NexumAI Studio a demandé à l'agent de continuer après le redémarrage."
   }
 }

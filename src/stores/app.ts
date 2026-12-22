@@ -56,6 +56,7 @@ import { useSettings } from './settings'
 import { useCreating } from './creating'
 import { useFollowUps } from './followUps'
 import { useLimits } from './limits'
+import { resumeCutOff, terminalEnded } from './restart'
 import { announceRemoved } from './cleanup'
 import { useHooks } from './hooks'
 import type { RailPageId } from '../features/rail/pages'
@@ -981,6 +982,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       return
     }
     const sessionId = key.slice(4)
+    terminalEnded(sessionId, code)
     setView(sessionId, 'chat')
     const session = findSession(get(), sessionId)
     if (session) {
@@ -1438,7 +1440,10 @@ export const useApp = create<State & Actions>()((set, get) => {
         status: Object.fromEntries(accounts.map((a) => [a.id, 'unknown' as const]))
       })
       void get().refreshQueue()
-      void useFollowUps.getState().load()
+      void useFollowUps
+        .getState()
+        .load()
+        .then(() => resumeCutOff())
       // Sessions restored into panes need their history.
       for (const l of Object.values(layouts)) {
         for (const p of allTabs(l)) {
@@ -1734,6 +1739,7 @@ export const useApp = create<State & Actions>()((set, get) => {
           reported((c, r, ch) =>
             api.sessionsOpenCli(sessionId, prompt ?? null, c, r, ch).then((id) => {
               opened = true
+              terminalEnded(sessionId)
               return id
             })
           )

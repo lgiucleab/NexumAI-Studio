@@ -209,6 +209,8 @@ pub struct Ready {
     /// Nexum's data folder (database, account folders).
     pub data_dir: PathBuf,
     pub sessions: SessionService,
+    /// The chats the last run of the app cut off, until the window asks for them.
+    pub cut_off: std::sync::Mutex<Vec<Uuid>>,
     /// The Nexum account for sync; `None` when this build has no `sync.toml` values.
     /// Sync; `None` when this build has no `sync.toml` values.
     pub sync: Option<SyncParts>,
@@ -233,12 +235,14 @@ impl AppState {
         crate::sealed::init(&db, &data_dir)?;
         // What waited when the app closed goes on when the user (or a resumed chat) says so.
         crate::sessions::followups::set_paused(&db, None, true)?;
+        let cut_off = std::sync::Mutex::new(crate::sessions::take_cut_off(&db)?);
         let sessions = SessionService::new(db.clone(), Arc::new(adapter_for));
         let sync = SyncParts::new(db.clone(), data_dir.clone());
         Ok(Ready {
             db,
             data_dir,
             sessions,
+            cut_off,
             sync,
         })
     }
@@ -1223,6 +1227,13 @@ pub fn sessions_messages(
     id: Uuid,
 ) -> Result<Vec<StoredMessage>, ApiError> {
     Ok(messages::list(&state.ready()?.db, id)?)
+}
+
+/// The chats that were working when the app last ended. Told once, so a reload of the window
+/// does not go on with them again.
+#[tauri::command]
+pub fn sessions_cut_off(state: State<'_, AppState>) -> Result<Vec<Uuid>, ApiError> {
+    Ok(std::mem::take(&mut *state.ready()?.cut_off.lock().unwrap()))
 }
 
 /// Sends a message; the session's events stream to `on_event`.

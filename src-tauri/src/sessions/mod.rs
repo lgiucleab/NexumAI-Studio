@@ -576,6 +576,22 @@ pub fn set_status(db: &Db, id: Uuid, status: SessionStatus) -> Result<(), Storag
     set(db, id, "status", Some(enum_text(&status)), false)
 }
 
+/// The chats that were working when the app last ended (quit or crashed), which now count as
+/// failed. Only for the app's start: any other time, these are the ones working now.
+pub fn take_cut_off(db: &Db) -> Result<Vec<Uuid>, StorageError> {
+    let running = enum_text(&SessionStatus::Running);
+    let ids = db.with(|c| {
+        c.prepare("SELECT id FROM sessions WHERE status = ?1 ORDER BY id")?
+            .query_map([&running], |r| r.get::<_, String>(0))?
+            .collect::<Result<Vec<_>, _>>()
+    })?;
+    let ids: Vec<Uuid> = ids.iter().filter_map(|id| id.parse().ok()).collect();
+    for id in &ids {
+        set_status(db, *id, SessionStatus::Error)?;
+    }
+    Ok(ids)
+}
+
 /// Records that another account of the same CLI goes on with the session. Synced.
 pub fn set_account(db: &Db, id: Uuid, account_id: Uuid) -> Result<(), StorageError> {
     set(db, id, "account_id", Some(account_id.to_string()), true)
@@ -908,6 +924,24 @@ mod tests {
         assert_eq!(list(&db, s.project_id).unwrap(), vec![got]);
         set_cli_session_id(&db, s.id, None).unwrap();
         assert_eq!(get(&db, s.id).unwrap().unwrap().cli_session_id, None);
+    }
+
+    #[test]
+    fn chats_cut_off_by_the_end_of_the_app_are_told_once() {
+        let (_d, db) = test_db();
+        let a = fixture::session(&db);
+        let b = sibling(&db, &a);
+        set_status(&db, a.id, SessionStatus::Running).unwrap();
+        assert_eq!(take_cut_off(&db).unwrap(), vec![a.id]);
+        assert_eq!(
+            get(&db, a.id).unwrap().unwrap().status,
+            SessionStatus::Error
+        );
+        assert_eq!(
+            get(&db, b.id).unwrap().unwrap().status,
+            SessionStatus::Stopped
+        );
+        assert!(take_cut_off(&db).unwrap().is_empty());
     }
 
     #[test]

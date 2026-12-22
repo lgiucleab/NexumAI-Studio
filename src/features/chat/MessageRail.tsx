@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '../../components/ui/hover-card'
 import { cn } from '../../lib/cn'
 import { quoteOf } from './reply'
+import { RESTART_PROMPT } from './restartPrompt'
 import type { Item } from './transcript'
 
 /** A mark's height (px), and the share of the chat's height all of them may take. */
@@ -29,7 +30,7 @@ function marksOf(items: readonly Item[]): Mark[] {
   const marks: Mark[] = []
   for (const item of items) {
     const now = marks.at(-1)
-    if (item.kind === 'user') {
+    if (item.kind === 'user' && item.text !== RESTART_PROMPT) {
       const text = quoteOf(item.text)?.rest || item.text
       const files = item.attachments.map((a) => a.name).join(', ')
       marks.push({ key: item.key, text: text.trim() || files, answer: '' })

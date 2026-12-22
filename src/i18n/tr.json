@@ -382,7 +382,9 @@
       "queueFollowUps": "Mesajları sıraya al",
       "queueFollowUpsDescription": "Ajan çalışırken Enter mesajınızı sıraya alır. Kapalıyken Enter onu süren tura gönderir.",
       "continueAfterReset": "Kullanım sınırı sıfırlanınca sohbetlere devam et",
-      "continueAfterResetDescription": "Yalnızca uygulama açıkken. Bekleyen bir sohbet için kapatabilirsiniz."
+      "continueAfterResetDescription": "Yalnızca uygulama açıkken. Bekleyen bir sohbet için kapatabilirsiniz.",
+      "resumeAfterRestart": "Yeniden başlatmadan sonra çalışan sohbetleri sürdür",
+      "resumeAfterRestartDescription": "Uygulama kapanırken çalışan sohbetler, bir günden az zaman geçtiyse uygulama yeniden açıldığında devam eder."
     },
     "pet": {
       "title": "Evcil hayvan",
@@ -2665,5 +2667,11 @@
     "usingLeft": "Şimdi kullanılan: {{account}} · Kalan: %{{n}}",
     "left": "Kalan: %{{n}}",
     "prompt": "Kaldığın yerden devam et."
+  },
+  "restart": {
+    "stopped": "{{client}} bu yanıt sürerken durdu.",
+    "terminal": "{{client}} terminalde bir hatayla sona erdi.",
+    "button": "Yeniden başlat",
+    "asked": "NexumAI Studio, yeniden başlatmanın ardından ajandan devam etmesini istedi."
   }
 }

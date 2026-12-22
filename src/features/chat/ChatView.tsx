@@ -48,6 +48,8 @@ import { RewindDialog } from './RewindDialog'
 import { CompareButton, CompareDialog } from '../compare/CompareDialog'
 import { HandedOffNote } from './HandOff'
 import { LimitBar } from './LimitBar'
+import { RestartBar } from './RestartBar'
+import { RESTART_PROMPT } from './restartPrompt'
 import { switchTargets } from './switchTargets'
 import { quoteOf, type ReplyTarget } from './reply'
 import { buildTranscript, contextUse } from './transcript'
@@ -255,7 +257,11 @@ export function ChatView({ content, compact }: Props) {
   const [reply, setReply] = useState<{ sessionId: string; target: ReplyTarget } | null>(null)
   const sentTexts = useMemo(
     () =>
-      items.flatMap((i) => (i.kind === 'user' && !i.from ? [quoteOf(i.text)?.rest ?? i.text] : [])),
+      items.flatMap((i) =>
+        i.kind === 'user' && !i.from && i.text !== RESTART_PROMPT
+          ? [quoteOf(i.text)?.rest ?? i.text]
+          : []
+      ),
     [items]
   )
   // Match terminal interface paints the chat in the terminal's colours (Orca).
@@ -573,6 +579,7 @@ export function ChatView({ content, compact }: Props) {
         ))}
       {remote && !cli && <ContinueHere session={remote} />}
       {session && !cli && !remote && <LimitBar session={session} />}
+      {session && !cli && !remote && <RestartBar session={session} />}
       {session && !cli && !remote && <HandedOffNote session={session} />}
       {session && account?.client === 'claude' && !cli && !remote && !inCompare && (
         <PonytailBand

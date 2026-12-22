@@ -1116,12 +1116,13 @@ impl SessionService {
             Some(_) => sessions::local(&self.db, session.id, Local::ForkAt)?,
             None => None,
         };
-        let recapped =
-            if at.is_some() || sessions::local(&self.db, session.id, Local::Recap)?.is_some() {
-                rewind::recap(&self.db, session.id, text)?
-            } else {
-                text.to_string()
-            };
+        // A new conversation in a chat that has messages (its first start failed, or its CLI was
+        // cut off before it named one) hears them too.
+        let recapped = if resume.is_none() || at.is_some() {
+            rewind::recap(&self.db, session.id, text)?
+        } else {
+            text.to_string()
+        };
         if resume.is_none() {
             let mut fresh = self.spawn(session, None, false, None).await?;
             fresh.session.send_message(&recapped, paths).await?;
@@ -1483,7 +1484,12 @@ impl SessionService {
         for (id, live) in all {
             let db = self.db.clone();
             tasks.spawn(async move {
+                let working = live.turns.load(Ordering::SeqCst) > 0;
                 let _ = stop_live(&db, id, &live).await;
+                if working {
+                    // The next start of the app goes on with it (`sessions::take_cut_off`).
+                    let _ = sessions::set_status(&db, id, SessionStatus::Running);
+                }
                 drain(&live).await;
             });
         }

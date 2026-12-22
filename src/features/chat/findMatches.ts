@@ -3,6 +3,7 @@
  * rows near the viewport in the page, and marks the hits in the rows that are.
  */
 import { quoteOf } from './reply'
+import { RESTART_PROMPT } from './restartPrompt'
 import type { Item } from './transcript'
 
 /** One hit: the item it is in, and which hit of that item it is (from 0). */
@@ -32,7 +33,7 @@ export function findMatches(items: readonly Item[], query: string): Match[] {
     return []
   }
   return items.flatMap((item) => {
-    if (item.kind !== 'user' && item.kind !== 'text') {
+    if ((item.kind !== 'user' && item.kind !== 'text') || item.text === RESTART_PROMPT) {
       return []
     }
     const quote = item.kind === 'user' ? quoteOf(item.text) : null
