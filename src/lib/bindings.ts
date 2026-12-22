@@ -293,6 +293,32 @@ export type BranchPr = {
  */
 export type BrowserDevice = "iphone" | "pixel" | "ipad";
 
+/**  What the user can do with a listed download. */
+export type BrowserDownloadAction = "cancel" | 
+/**  Opens the file with the system's app for it. */
+"open" | 
+/**  Shows it in the file manager. */
+"show" | 
+/**  Takes it off the list; the file stays. */
+"dismiss";
+
+/**  How a download stands. */
+export type BrowserDownloadState = "running" | "done" | "failed" | "canceled" | 
+/**  Never started: the page has too many listed. */
+"refused";
+
+/**  A download as the main webview receives it. */
+export type BrowserDownload = {
+	id: number,
+	name: string,
+	/**  The site it comes from. */
+	from: string,
+	received: number,
+	/**  The whole size, when the site says it. */
+	total: number | null,
+	state: BrowserDownloadState,
+} & BrowserTag;
+
 /**  Which engine draws the Browser's pages. */
 export type BrowserEngine = 
 /**  The system's own webview (WKWebView, WebView2, WebKitGTK). */

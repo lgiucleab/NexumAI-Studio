@@ -36,9 +36,9 @@ const POPUP_GAP: Duration = Duration::from_secs(1);
 /// The project and tab a page belongs to.
 #[derive(Debug, Clone, Default, Serialize, specta::Type)]
 #[serde(rename = "BrowserTag")] // The UI's name for it; never reaches the JSON.
-struct Tag {
-    project: String,
-    tab: String,
+pub(super) struct Tag {
+    pub project: String,
+    pub tab: String,
 }
 
 /// A page's address as the main webview receives it (also a wanted new window's).
@@ -150,6 +150,13 @@ impl Views {
         })
     }
 
+    /// `tab`'s tag and the address its page is on; none once it is closed.
+    pub(super) fn place(&self, tab: &str) -> Option<(Tag, String)> {
+        let tag = self.tag(tab)?;
+        let page = self.lock().pages.get(tab)?.told.0.clone();
+        Some((tag, page))
+    }
+
     /// The report for `tab`'s page starting to load `url`; none for a page's own
     /// `about:blank` and the like (only web addresses reach the field).
     fn loading(&self, tab: &str, url: &Url) -> Option<Report> {
@@ -217,7 +224,7 @@ impl Views {
 }
 
 /// Sends `payload` to the main webview, if there is one to send.
-fn tell<T: Serialize + Clone>(app: &AppHandle, event: &str, payload: Option<T>) {
+pub(super) fn tell<T: Serialize + Clone>(app: &AppHandle, event: &str, payload: Option<T>) {
     if let Some(payload) = payload {
         let _ = app.emit_to("main", event, payload);
     }

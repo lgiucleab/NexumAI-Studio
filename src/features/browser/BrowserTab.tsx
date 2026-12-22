@@ -1,7 +1,7 @@
 /**
  * A Browser tab of the main area: any web page, in the tab's own native view
  * that Nexum lays over its content area (`pages.ts`, `src-tauri/src/browser/`),
- * with a toolbar (back, forward, reload, the address, the page menu), find on
+ * with its downloads and a toolbar (back, forward, reload, the address, the page menu), find on
  * page, the address of the link under the pointer, a chip per local address the project's terminals printed, and,
  * while there is nothing to show, a Run button for its saved commands.
  */
@@ -22,6 +22,7 @@ import { commandName, focusedContent, runsAlone, shownAddress, useApp } from '..
 import type { TabContent } from '../../stores/layout'
 import { useSettings } from '../../stores/settings'
 import { openQuickDialog } from '../quick/dialog'
+import { DownloadRows } from './DownloadRows'
 import { FindRow } from './FindRow'
 import { pageKey } from './keys'
 import { PageMenu } from './PageMenu'
@@ -160,6 +161,7 @@ export function BrowserTab({ tab }: { tab: Page }) {
       {finding && src && (
         <FindRow tab={tabId} url={src} asked={finding} onClose={() => closeFind(tabId)} />
       )}
+      <DownloadRows tab={tabId} />
       {refused && (
         <p className="border-b border-border px-3 py-1.5 text-[12.5px] text-muted-foreground">
           {t('browser.refused')}

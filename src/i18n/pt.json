@@ -1109,6 +1109,17 @@
       "width": "Largura",
       "height": "Altura",
       "apply": "Aplicar"
+    },
+    "download": {
+      "list": "Downloads",
+      "from": "Baixando de {{site}}",
+      "of": "{{done}} de {{total}}",
+      "done": "Baixado",
+      "failed": "O download falhou",
+      "canceled": "Cancelado",
+      "refused": "Não baixado: esta página tem downloads demais na lista. Remova alguns primeiro.",
+      "open": "Abrir",
+      "dismiss": "Dispensar"
     }
   },
   "market": {

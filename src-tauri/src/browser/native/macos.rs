@@ -95,7 +95,7 @@ pub(in crate::browser) fn hook(app: &AppHandle, tab: &str, view: &PlatformWebvie
 }
 
 /// The tab whose page is, or holds, `view`.
-fn tab_of(view: &NSView) -> Option<String> {
+pub(in crate::browser) fn tab_of(view: &NSView) -> Option<String> {
     PAGES.with_borrow(|pages| {
         pages.iter().find_map(|(tab, page)| {
             let page = page.load()?;

@@ -51,6 +51,7 @@ import type {
   SearchHow,
   AgentEvent,
   BrowserDevice,
+  BrowserDownloadAction,
   BrowserEngine,
   BrowserFound,
   ApiError,
@@ -178,6 +179,8 @@ export type {
   ApiError,
   AttachmentRef,
   BrowserDevice,
+  BrowserDownload,
+  BrowserDownloadAction,
   BrowserEngine,
   BrowserFound,
   BrowserKey,
@@ -1048,6 +1051,9 @@ export const browserZoom = (tab: string, percent: number) =>
 /** Marks every `query` in a page and goes to hit `at` (from 0), or the first in view; '' clears. */
 export const browserFind = (tab: string, query: string, at: number | null) =>
   call<BrowserFound>('browser_find', s.browserFoundSchema, { tab, query, at })
+/** Cancels, opens, shows in its folder or takes off the list a page's download. */
+export const browserDownload = (id: number, action: BrowserDownloadAction) =>
+  call<void>('browser_download', none, { id, action })
 /** Closes a browser tab's page. */
 export const browserClose = (tab: string) => call<void>('browser_close', none, { tab })
 /** Frees a page out of view: the address to load again, or null when it must stay (typed text, sound). */

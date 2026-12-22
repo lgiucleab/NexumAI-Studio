@@ -106,6 +106,15 @@ export const branchSchema = z.object({
 
 export const browserDeviceSchema = z.union([z.literal("iphone"), z.literal("pixel"), z.literal("ipad")]);
 
+export const browserDownloadActionSchema = z.union([z.literal("cancel"), z.literal("open"), z.literal("show"), z.literal("dismiss")]);
+
+export const browserDownloadStateSchema = z.union([z.literal("running"), z.literal("done"), z.literal("failed"), z.literal("canceled"), z.literal("refused")]);
+
+export const browserTagSchema = z.object({
+    project: z.string(),
+    tab: z.string()
+});
+
 export const browserEngineSchema = z.union([z.literal("system"), z.literal("chromium")]);
 
 export const browserFoundSchema = z.object({
@@ -115,10 +124,9 @@ export const browserFoundSchema = z.object({
 
 export const browserKeySchema = z.union([z.literal("find"), z.literal("zoom_in"), z.literal("zoom_out"), z.literal("zoom_reset"), z.literal("reload"), z.literal("hard_reload"), z.literal("devtools")]);
 
-export const browserTagSchema = z.object({
-    project: z.string(),
-    tab: z.string()
-});
+export const browserKeyReportSchema = z.object({
+    key: browserKeySchema
+}).and(browserTagSchema);
 
 export const browserReportSchema = z.object({
     url: z.string()
@@ -2016,8 +2024,13 @@ export const branchPrSchema = z.object({
     pr: prInfoSchema
 });
 
-export const browserKeyReportSchema = z.object({
-    key: browserKeySchema
+export const browserDownloadSchema = z.object({
+    id: z.number(),
+    name: z.string(),
+    from: z.string(),
+    received: z.number(),
+    total: z.number().nullable(),
+    state: browserDownloadStateSchema
 }).and(browserTagSchema);
 
 export const marketItemSchema = z.object({

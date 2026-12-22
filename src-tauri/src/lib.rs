@@ -104,6 +104,7 @@ pub fn run() {
         .manage(speech::commands::SpeechState::default())
         .manage(notebook::commands::Kernels::default())
         .manage(browser::Views::default())
+        .manage(browser::Downloads::default())
         .setup(|app| {
             use tauri::{Emitter, Manager};
             let data_dir = app.path().app_data_dir()?;
@@ -330,6 +331,7 @@ pub fn run() {
             browser::browser_go,
             browser::browser_close,
             browser::browser_device,
+            browser::downloads::browser_download,
             browser::browser_find,
             browser::browser_zoom,
             browser::browser_sleep,

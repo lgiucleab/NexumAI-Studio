@@ -1109,6 +1109,17 @@
       "width": "Genişlik",
       "height": "Yükseklik",
       "apply": "Uygula"
+    },
+    "download": {
+      "list": "İndirilenler",
+      "from": "{{site}} sitesinden indiriliyor",
+      "of": "{{done}} / {{total}}",
+      "done": "İndirildi",
+      "failed": "İndirme başarısız oldu",
+      "canceled": "İptal edildi",
+      "refused": "İndirilmedi: Bu sayfanın listesinde çok fazla indirme var. Önce bazılarını kaldırın.",
+      "open": "Aç",
+      "dismiss": "Kapat"
     }
   },
   "market": {

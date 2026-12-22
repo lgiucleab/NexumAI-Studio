@@ -24,6 +24,7 @@ import { toastError } from '../../lib/toast'
 import { useApp } from '../../stores/app'
 import { allTabs, groupOf, shownTabs, type ProjectLayout } from '../../stores/layout'
 import type { placed, ScreenSize } from './sizes'
+import { forgetDownloads } from './downloads'
 import { browsable } from './urls'
 
 /** How long a page may stay out of view before it is freed. */
@@ -265,6 +266,7 @@ function browserTabs(layouts: Record<string, ProjectLayout>): Set<string> {
 function closeGone(layouts: Record<string, ProjectLayout>) {
   const pages = usePages.getState()
   const tabs = browserTabs(layouts)
+  forgetDownloads(tabs)
   const lists = Object.keys(pages) as (keyof typeof pages)[]
   for (const tab of new Set([...loaded.keys(), ...lists.flatMap((l) => Object.keys(pages[l]))])) {
     if (tabs.has(tab)) {

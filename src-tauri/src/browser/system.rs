@@ -2,8 +2,8 @@
 //! of the main window: WKWebView on macOS, WebView2 on Windows, WebKitGTK on Linux.
 
 use super::{
-    Action, Answer, BrowserEngine, Device, Rect, allowed, app_url, failed, introduction, label,
-    native, navigable, views,
+    Action, Answer, BrowserEngine, Device, Rect, allowed, app_url, downloads, failed, introduction,
+    label, native, navigable, views,
 };
 use crate::commands::ApiError;
 use std::time::Duration;
@@ -59,6 +59,9 @@ impl BrowserEngine for System {
             .on_document_title_changed(move |view, title| {
                 views::titled(view.app_handle(), &of_title, &title);
             });
+        // wry makes WebKit's downloads only for whoever handles them; `downloads` then takes over.
+        #[cfg(target_os = "macos")]
+        let builder = builder.on_download(|_, _| false);
         let view = window
             .add_child(
                 builder,
@@ -67,8 +70,11 @@ impl BrowserEngine for System {
             )
             .map_err(failed)?;
         let (app, tab) = (app.clone(), tab.to_string());
-        view.with_webview(move |v| native::hook(&app, &tab, &v))
-            .map_err(failed)
+        view.with_webview(move |v| {
+            native::hook(&app, &tab, &v);
+            downloads::hook(&app, &tab, &v);
+        })
+        .map_err(failed)
     }
 
     /// Changes what the webview says it is, and loads the page again so the site can answer to it.

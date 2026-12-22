@@ -1109,6 +1109,17 @@
       "width": "寬度",
       "height": "高度",
       "apply": "套用"
+    },
+    "download": {
+      "list": "下載",
+      "from": "正在從 {{site}} 下載",
+      "of": "{{done}} / {{total}}",
+      "done": "已下載",
+      "failed": "下載失敗",
+      "canceled": "已取消",
+      "refused": "未下載：此頁面列出的下載過多。請先移除一些。",
+      "open": "開啟",
+      "dismiss": "關閉"
     }
   },
   "market": {

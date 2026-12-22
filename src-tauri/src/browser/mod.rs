@@ -15,10 +15,12 @@ use tauri::{AppHandle, Manager, Url};
 
 #[cfg(all(feature = "cef", target_os = "macos"))]
 mod chromium;
+pub mod downloads;
 mod native;
 mod system;
 mod views;
 
+pub use downloads::Downloads;
 pub use views::Views;
 
 /// Which engine draws the Browser's pages.
@@ -351,6 +353,7 @@ pub async fn browser_find(
 /// Closes `tab`'s page (its tab closed).
 #[tauri::command]
 pub async fn browser_close(app: AppHandle, tab: String) -> Result<(), ApiError> {
+    downloads::leave(&app, &tab);
     close(&app, &tab)
 }
 
@@ -365,6 +368,7 @@ fn close(app: &AppHandle, tab: &str) -> Result<(), ApiError> {
 /// Closes every page: the main webview starts over and no tab of its knows them any more.
 pub fn close_all(app: &AppHandle) {
     for tab in app.state::<Views>().tabs() {
+        downloads::leave(app, &tab);
         let _ = close(app, &tab);
     }
 }
@@ -390,6 +394,9 @@ async fn ask(app: &AppHandle, tab: &str, js: &str) -> Option<String> {
 /// user typed, or doesn't answer.
 #[tauri::command]
 pub async fn browser_sleep(app: AppHandle, tab: String) -> Result<Option<String>, ApiError> {
+    if app.state::<Downloads>().running(&tab) {
+        return Ok(None);
+    }
     let Some((url, false)) = engine_of(&app, &tab).and_then(|e| e.status(&app, &tab)) else {
         return Ok(None);
     };

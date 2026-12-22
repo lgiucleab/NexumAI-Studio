@@ -17,7 +17,7 @@ mod windows;
 #[cfg(target_os = "linux")]
 pub(super) use linux::{audible, devtools, hard_reload, hook, introduce};
 #[cfg(target_os = "macos")]
-pub(super) use macos::{audible, devtools, hard_reload, hook, introduce};
+pub(super) use macos::{audible, devtools, hard_reload, hook, introduce, tab_of};
 #[cfg(windows)]
 pub(super) use windows::{audible, devtools, hard_reload, hook, introduce};
 
