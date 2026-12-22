@@ -2749,5 +2749,14 @@
     "use": "Verwenden",
     "inUse": "In Verwendung",
     "delete": "{{name}} löschen"
+  },
+  "floating": {
+    "title": "Schwebendes Terminal",
+    "open": "Schwebendes Terminal öffnen",
+    "hide": "Schwebendes Terminal ausblenden",
+    "add": "Neues Terminal",
+    "close": "Terminal {{n}} schließen",
+    "maximize": "Maximieren",
+    "restore": "Größe wiederherstellen"
   }
 }

@@ -2738,5 +2738,14 @@
     "use": "使用",
     "inUse": "使用中",
     "delete": "刪除 {{name}}"
+  },
+  "floating": {
+    "title": "浮動終端機",
+    "open": "開啟浮動終端機",
+    "hide": "隱藏浮動終端機",
+    "add": "新增終端機",
+    "close": "關閉終端機 {{n}}",
+    "maximize": "最大化",
+    "restore": "還原大小"
   }
 }

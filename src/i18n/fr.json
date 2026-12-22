@@ -2749,5 +2749,14 @@
     "use": "Utiliser",
     "inUse": "Utilisé",
     "delete": "Supprimer {{name}}"
+  },
+  "floating": {
+    "title": "Terminal flottant",
+    "open": "Ouvrir le terminal flottant",
+    "hide": "Masquer le terminal flottant",
+    "add": "Nouveau terminal",
+    "close": "Fermer le terminal {{n}}",
+    "maximize": "Agrandir",
+    "restore": "Restaurer la taille"
   }
 }

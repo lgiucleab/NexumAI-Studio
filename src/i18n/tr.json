@@ -2749,5 +2749,14 @@
     "use": "Kullan",
     "inUse": "Kullanımda",
     "delete": "{{name}} sil"
+  },
+  "floating": {
+    "title": "Kayan terminal",
+    "open": "Kayan terminali aç",
+    "hide": "Kayan terminali gizle",
+    "add": "Yeni terminal",
+    "close": "Terminal {{n}} kapat",
+    "maximize": "Ekranı kapla",
+    "restore": "Boyutu geri yükle"
   }
 }

@@ -2749,5 +2749,14 @@
     "use": "Use",
     "inUse": "In use",
     "delete": "Delete {{name}}"
+  },
+  "floating": {
+    "title": "Floating terminal",
+    "open": "Open floating terminal",
+    "hide": "Hide floating terminal",
+    "add": "New terminal",
+    "close": "Close terminal {{n}}",
+    "maximize": "Maximize",
+    "restore": "Restore size"
   }
 }

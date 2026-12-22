@@ -42,7 +42,7 @@ import { browsable } from './urls'
 const DOT = ' · '
 /** What a native webview can't draw under: modal dialogs, and menus or popovers (checked for overlap). */
 const MODALS = '[role="dialog"], [role="alertdialog"]'
-const POPPERS = '[data-radix-popper-content-wrapper]'
+const POPPERS = '[data-radix-popper-content-wrapper], [data-floating-terminal]'
 const NONE: never[] = []
 
 /** A browser tab. */
@@ -109,7 +109,12 @@ function useWebview(
       check()
       requestAnimationFrame(() => requestAnimationFrame(check))
     })
-    observer.observe(document.body, { childList: true, subtree: true })
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      // The floating terminal moves without mounting anything.
+      attributeFilter: ['data-floating-terminal']
+    })
     check()
     return () => observer.disconnect()
   }, [area])

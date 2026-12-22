@@ -2738,5 +2738,14 @@
     "use": "使用",
     "inUse": "使用中",
     "delete": "删除 {{name}}"
+  },
+  "floating": {
+    "title": "浮动终端",
+    "open": "打开浮动终端",
+    "hide": "隐藏浮动终端",
+    "add": "新建终端",
+    "close": "关闭终端 {{n}}",
+    "maximize": "最大化",
+    "restore": "还原大小"
   }
 }
