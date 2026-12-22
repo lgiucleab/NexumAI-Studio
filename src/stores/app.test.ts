@@ -1755,6 +1755,8 @@ test("the Terminal tool opens a shell tab in the focused chat's folder", async (
   expect(shown?.kind).toBe('terminal')
   expect(term.started).toEqual([`terminal:${(shown as { id: string }).id}`])
   expect(calls.ptyOpenShell?.[0]?.[0]).toEqual({ sessionId: 's1' })
+  // With its own history, the setting's default.
+  expect(calls.ptyOpenShell?.[0]?.[4]).toBe(true)
   expect(useApp.getState().panelTabs).toBe(panel)
 })
 

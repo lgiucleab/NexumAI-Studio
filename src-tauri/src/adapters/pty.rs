@@ -198,17 +198,22 @@ impl PtyService {
             .remove(id)
             .ok_or_else(|| AdapterError::Protocol(format!("no PTY {id}")))?;
         let mut child = handle.child.lock().unwrap();
+        // First the hang-up a closed terminal window sends: a shell saves its history on it.
+        #[cfg(unix)]
+        if let Some(pid) = child.process_id() {
+            signal(pid, "-HUP");
+            let end = std::time::Instant::now() + HANG_UP_GRACE;
+            while matches!(child.try_wait(), Ok(None)) && std::time::Instant::now() < end {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        }
         // The PTY's program leads its own session and process group (setsid),
         // so killing the group also ends what it started, even a child that
         // ignores the terminal's hang-up. On Windows, closing the pseudo
         // console (dropping `handle`) ends the processes attached to it.
         #[cfg(unix)]
         if let Some(pid) = child.process_id() {
-            // shortcut: runs `kill` instead of adding a libc dependency for killpg.
-            let _ = std::process::Command::new("kill")
-                .args(["-KILL", "--", &format!("-{pid}")])
-                .stderr(std::process::Stdio::null())
-                .status();
+            signal(pid, "-KILL");
         }
         match child.kill() {
             Ok(()) => Ok(()),
@@ -221,11 +226,32 @@ impl PtyService {
     /// Kills every open PTY. Called when the app quits.
     pub fn kill_all(&self) {
         let ids: Vec<String> = self.ptys.lock().unwrap().keys().cloned().collect();
+        // All at once, so the ones that need their time to end take it together.
+        #[cfg(unix)]
+        for handle in self.ptys.lock().unwrap().values() {
+            if let Some(pid) = handle.child.lock().unwrap().process_id() {
+                signal(pid, "-HUP");
+            }
+        }
         for id in ids {
             // Best effort: a PTY that exited meanwhile is already gone.
             let _ = self.kill(&id);
         }
     }
+}
+
+/// How long a program gets to end by itself once its terminal closed.
+#[cfg(unix)]
+const HANG_UP_GRACE: Duration = Duration::from_millis(250);
+
+/// Sends a signal to the process group `pid` leads.
+// shortcut: runs `kill` instead of adding a libc dependency for killpg.
+#[cfg(unix)]
+fn signal(pid: u32, name: &str) {
+    let _ = std::process::Command::new("kill")
+        .args([name, "--", &format!("-{pid}")])
+        .stderr(std::process::Stdio::null())
+        .status();
 }
 
 /// Arguments that make `shell` run one command line and exit: `/C` for

@@ -444,7 +444,9 @@
       "noneFound": "未找到终端颜色。",
       "keep": "保留所选",
       "cancel": "取消",
-      "close": "关闭"
+      "close": "关闭",
+      "history": "按项目保存 Shell 历史",
+      "historyDescription": "新终端只记住在该项目或 worktree 中输入的命令。关闭后使用你平常的 Shell 历史。"
     }
   },
   "layout": {

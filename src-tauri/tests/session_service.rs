@@ -790,7 +790,16 @@ async fn a_task_folder_has_a_worktree_of_each_picked_repository() {
     std::fs::write(path.join("api/new.txt"), "n").unwrap();
     git(&path.join("api"), &["add", "-A"]);
     git(&path.join("api"), &["commit", "-q", "-m", "work"]);
+    // Its shell history goes with it.
+    let data = e
+        .svc
+        .attachments
+        .get_or_init(|| e._dir.path().join("attachments"));
+    let shell = nexum_lib::shell_history::env(data.parent().unwrap(), "bash".as_ref(), &path);
+    let history = std::path::PathBuf::from(&shell[0].1);
+    std::fs::write(&history, "ls").unwrap();
     let kept = e.svc.delete_worktree(s.id, None).await.unwrap();
+    assert!(!history.exists());
     assert_eq!(kept.len(), 1);
     assert!(branches_of(&folder.join("api")).contains("nexum/fix-the-thing-2"));
     assert!(!branches_of(&folder.join("web")).contains("nexum/fix-the-thing-2"));

@@ -688,8 +688,10 @@ export const ptyOpenShell = (
   target: GitTarget | null,
   cols: number,
   rows: number,
-  onOutput: Channel<PtyMessage>
-) => call<string>('pty_open_shell', z.string(), { ...target, cols, rows, onOutput })
+  onOutput: Channel<PtyMessage>,
+  /** It remembers only the commands typed in `target`. */
+  ownHistory = false
+) => call<string>('pty_open_shell', z.string(), { ...target, ownHistory, cols, rows, onOutput })
 
 /** Opens the session in the CLI view (the interactive CLI in a PTY); returns the PTY id. */
 export const sessionsOpenCli = (

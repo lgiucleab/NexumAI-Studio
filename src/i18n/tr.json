@@ -444,7 +444,9 @@
       "noneFound": "Terminal rengi bulunamadı.",
       "keep": "Seçilenleri tut",
       "cancel": "İptal",
-      "close": "Kapat"
+      "close": "Kapat",
+      "history": "Kabuk geçmişini projeye göre tut",
+      "historyDescription": "Yeni terminaller yalnızca o projede veya worktree’de yazılan komutları hatırlar. Normal geçmişinizi kullanmak için kapatın."
     }
   },
   "layout": {

@@ -24,6 +24,7 @@ The NexumAI runs it. To contact us, open an issue in the repository: [https://gi
 - Your CLI logins and credentials (Claude Code, Codex, Gemini, OpenCode and the others in Settings › Agents). Signing in to them is always done by the official CLI on your computer.
 - The private halves of your keys.
 - What you say when you dictate. Speech is turned into text on your computer and the audio is not kept. Dictation needs a speech model, which the app downloads from Hugging Face only when you press Download; Hugging Face then sees your IP address, as with any download.
+- What you type in terminals. Each project's shell history is kept in the app's data folder, unless you turn that off in Settings → Terminal. Importing terminal colors reads Ghostty's or Warp's files only when you press the button.
 
 ## Where it runs
 

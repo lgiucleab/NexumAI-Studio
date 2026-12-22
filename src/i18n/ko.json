@@ -444,7 +444,9 @@
       "noneFound": "터미널 색상을 찾지 못했습니다.",
       "keep": "선택 항목 유지",
       "cancel": "취소",
-      "close": "닫기"
+      "close": "닫기",
+      "history": "프로젝트별 셸 기록 유지",
+      "historyDescription": "새 터미널은 해당 프로젝트나 worktree에서 입력한 명령만 기억합니다. 일반 셸 기록을 쓰려면 끄세요."
     }
   },
   "layout": {

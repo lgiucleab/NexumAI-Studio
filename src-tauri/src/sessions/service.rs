@@ -964,6 +964,10 @@ impl SessionService {
             }
             projects::repos::forget(&self.db, path)?;
         }
+        // The attachments' folder is in the app's data folder, where the histories are.
+        if let Some(data) = self.attachments.get().and_then(|a| a.parent()) {
+            crate::shell_history::forget(data, path);
+        }
         for id in &sharers {
             sessions::clear_worktree(&self.db, *id)?;
             // A team lives as long as its worktree; its sessions stay as plain ones.

@@ -444,7 +444,9 @@
       "noneFound": "Es wurden keine Terminalfarben gefunden.",
       "keep": "Auswahl behalten",
       "cancel": "Abbrechen",
-      "close": "Schließen"
+      "close": "Schließen",
+      "history": "Shell-Verlauf pro Projekt",
+      "historyDescription": "Neue Terminals merken sich nur die Befehle aus diesem Projekt oder Worktree. Ausschalten, um deinen normalen Verlauf zu nutzen."
     }
   },
   "layout": {

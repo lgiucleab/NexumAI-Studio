@@ -23,6 +23,7 @@ El proyecto NexumAI Studio. Para contactarnos, abre una incidencia en el reposit
 
 - Tus inicios de sesión y credenciales de las CLI (Claude Code, Codex, Gemini, OpenCode y las demás de Ajustes › Agentes). Iniciar sesión en ellas lo hace siempre la CLI oficial en tu ordenador.
 - Lo que dices al dictar. La voz se convierte en texto en tu ordenador y el audio no se guarda. El dictado necesita un modelo de voz, que la app descarga de Hugging Face solo cuando pulsas Descargar; Hugging Face ve entonces tu dirección IP, como en cualquier descarga.
+- Lo que escribes en los terminales. El historial de la shell de cada proyecto se guarda en la carpeta de datos de la app, salvo que lo desactives en Ajustes → Terminal. Importar colores lee los archivos de Ghostty o Warp solo cuando pulsas el botón.
 - Las mitades privadas de tus claves.
 
 ## Dónde se ejecuta

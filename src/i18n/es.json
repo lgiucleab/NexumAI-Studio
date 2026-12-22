@@ -444,7 +444,9 @@
       "noneFound": "No se han encontrado colores de terminal.",
       "keep": "Guardar los elegidos",
       "cancel": "Cancelar",
-      "close": "Cerrar"
+      "close": "Cerrar",
+      "history": "Historial de la shell por proyecto",
+      "historyDescription": "Los terminales nuevos recuerdan solo los comandos escritos en ese proyecto o worktree. Desactívalo para usar tu historial normal."
     }
   },
   "layout": {

@@ -373,32 +373,33 @@ pub(crate) fn project_dir(ready: &Ready, id: Uuid) -> Result<PathBuf, ApiError> 
 
 /// Opens the user's shell in a PTY: in a session's worktree (else its
 /// project's folder), in a project's folder, else in the home folder.
+/// `own_history`: it remembers only what is typed in that folder (not the home folder).
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub fn pty_open_shell(
     state: State<'_, AppState>,
     pty: State<'_, PtyService>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    own_history: bool,
     cols: u16,
     rows: u16,
     on_output: Channel<PtyMessage>,
 ) -> Result<String, ApiError> {
-    let cwd = if session_id.is_some() || project_id.is_some() {
-        git_dir(state.ready()?, session_id, project_id, None)?
+    let shell = default_shell();
+    let (cwd, env) = if session_id.is_some() || project_id.is_some() {
+        let ready = state.ready()?;
+        let dir = git_dir(ready, session_id, project_id, None)?;
+        let env = if own_history {
+            crate::shell_history::env(&ready.data_dir, &shell, &dir)
+        } else {
+            Vec::new()
+        };
+        (dir, env)
     } else {
-        home_dir()
+        (home_dir(), Vec::new())
     };
-    open_pty(
-        &pty,
-        &default_shell(),
-        &[],
-        &[],
-        &cwd,
-        cols,
-        rows,
-        on_output,
-        None,
-    )
+    open_pty(&pty, &shell, &[], &env, &cwd, cols, rows, on_output, None)
 }
 
 /// Sends typed input to a PTY.
@@ -418,8 +419,8 @@ pub fn pty_resize(
     Ok(pty.resize(&id, cols, rows)?)
 }
 
-/// Kills a PTY's program.
-#[tauri::command]
+/// Ends a PTY's program. Off the main thread: it gets a moment to end by itself.
+#[tauri::command(async)]
 pub fn pty_kill(pty: State<'_, PtyService>, id: String) -> Result<(), ApiError> {
     Ok(pty.kill(&id)?)
 }

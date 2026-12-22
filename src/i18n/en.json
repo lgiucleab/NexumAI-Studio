@@ -444,7 +444,9 @@
       "noneFound": "No terminal colors were found.",
       "keep": "Keep selected",
       "cancel": "Cancel",
-      "close": "Close"
+      "close": "Close",
+      "history": "Keep shell history per project",
+      "historyDescription": "New terminals remember only the commands typed in that project or worktree. Turn off to use your normal shell history."
     }
   },
   "layout": {

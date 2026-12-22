@@ -4,6 +4,7 @@
  * the window calls. Components read this store and call its
  * actions; only this file talks to the backend API.
  */
+import { useOwnHistory } from '../lib/terminal/history'
 import { arrayMove } from '@dnd-kit/sortable'
 import { toast } from 'sonner'
 import { toastError, toastLeftOut } from '../lib/toast'
@@ -1729,7 +1730,9 @@ export const useApp = create<State & Actions>()((set, get) => {
       }
       await terminals.start(
         `terminal:${id}`,
-        reported((c, r, ch) => api.ptyOpenShell(target ?? { projectId }, c, r, ch))
+        reported((c, r, ch) =>
+          api.ptyOpenShell(target ?? { projectId }, c, r, ch, useOwnHistory.getState().on)
+        )
       )
       if (command) {
         await terminals.type(`terminal:${id}`, command.command, command.appendEnter)

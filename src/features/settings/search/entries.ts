@@ -131,6 +131,12 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
       title: 'settings.terminal.colors',
       description: 'settings.terminal.colorsDescription',
       keywords: ['theme', 'palette', 'ansi', 'ghostty', 'warp', 'import']
+    },
+    {
+      id: 'shellHistory',
+      title: 'settings.terminal.history',
+      description: 'settings.terminal.historyDescription',
+      keywords: ['zsh', 'bash', 'fish', 'commands']
     }
   ],
   editor: [

@@ -444,7 +444,9 @@
       "noneFound": "找不到終端機顏色。",
       "keep": "保留所選",
       "cancel": "取消",
-      "close": "關閉"
+      "close": "關閉",
+      "history": "依專案保存 Shell 歷史",
+      "historyDescription": "新終端機只記住在該專案或 worktree 中輸入的指令。關閉後使用你平常的 Shell 歷史。"
     }
   },
   "layout": {

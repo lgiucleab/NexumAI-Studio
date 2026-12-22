@@ -68,3 +68,14 @@ test('a chosen file is read for its colors', async () => {
   await waitFor(() => expect(screen.queryByRole('checkbox')).toBeNull())
   expect(useTerminalColors.getState().themes).toEqual([])
 })
+
+test('history per project is on until switched off, and stays so', async () => {
+  const { useOwnHistory } = await import('../../../lib/terminal/history')
+  render(<TerminalSection />)
+  const toggle = screen.getByRole('switch', { name: text.history })
+  expect(toggle).toBeChecked()
+  await userEvent.click(toggle)
+  expect(useOwnHistory.getState().on).toBe(false)
+  vi.resetModules()
+  expect((await import('../../../lib/terminal/history')).useOwnHistory.getState().on).toBe(false)
+})

@@ -34,6 +34,7 @@ pub mod relay;
 pub mod scm_commands;
 pub mod sealed;
 pub mod sessions;
+pub mod shell_history;
 pub mod speech;
 pub mod ssh;
 pub mod storage;

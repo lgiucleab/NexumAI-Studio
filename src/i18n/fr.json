@@ -444,7 +444,9 @@
       "noneFound": "Aucune couleur de terminal trouvée.",
       "keep": "Garder la sélection",
       "cancel": "Annuler",
-      "close": "Fermer"
+      "close": "Fermer",
+      "history": "Historique du shell par projet",
+      "historyDescription": "Les nouveaux terminaux ne retiennent que les commandes saisies dans ce projet ou worktree. Désactivez pour utiliser votre historique habituel."
     }
   },
   "layout": {
