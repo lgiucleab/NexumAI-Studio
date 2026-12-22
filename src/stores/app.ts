@@ -51,7 +51,6 @@ import type {
 } from '../lib/api'
 import { questionsOf } from '../features/chat/questions'
 import { fromStored, type TimedEvent } from '../features/chat/transcript'
-import { commentsPrompt, type ReviewComment } from '../features/review/prompt'
 import { useReviewView } from '../features/review/view'
 import { terminals, type Opener } from '../features/terminals/registry'
 import type { Address } from '../features/browser/urls'
@@ -258,8 +257,6 @@ export type State = {
   prUrls: Record<string, string>
   /** The landing action (Open PR, Merge) running for a session's worktree, by session id. */
   landing: Record<string, 'pr' | 'merge'>
-  /** Review comments not sent yet, per target (`targetKey`). */
-  reviewComments: Record<string, ReviewComment[]>
   queueRetry: Record<
     string,
     { failedAt: number; sessionId?: string; text?: string; lost?: boolean }
@@ -509,11 +506,8 @@ export type Actions = {
   reviewChunk(patch: string, action: ChunkAction): Promise<void>
   /** Keeps or undoes the whole reviewed file. */
   reviewWholeFile(undo: boolean): Promise<void>
-  addComment(c: ReviewComment): void
-  removeComment(index: number): void
-  discardComments(): void
-  /** Sends the comments to the reviewed chat as one prompt; clears them when it went out. */
-  sendComments(): Promise<void>
+  /** Reads the open file again, for what an agent or an editor changed meanwhile. */
+  reloadReview(): Promise<void>
   /** Merges a session's worktree into its project folder; opens Review on conflicts.
    * Does nothing while another landing action runs for the session. */
   mergeWorktree(sessionId: string): Promise<void>
@@ -582,7 +576,6 @@ export const initialState: State = {
   queueRetry: {},
   tasks: [],
   review: null,
-  reviewComments: {},
   prUrls: {},
   landing: {}
 }
@@ -2769,6 +2762,23 @@ export const useApp = create<State & Actions>()((set, get) => {
       }
     },
 
+    async reloadReview() {
+      const review = get().review
+      if (!review?.path || !review.diff) {
+        return
+      }
+      const { target, path, compare } = review
+      void get().refreshGit(target)
+      const { ignoreSpace } = useReviewView.getState()
+      // One that fails shows at the next action; this one nobody asked for.
+      const diff = await api.reviewDiff(target, path, compare?.base, ignoreSpace).catch(() => null)
+      const now = get().review
+      // Unchanged, or another file, or an action's own newer answer: nothing to show.
+      if (diff && now?.diff === review.diff && JSON.stringify(diff) !== JSON.stringify(now.diff)) {
+        set({ review: { ...now, diff } })
+      }
+    },
+
     async selectReviewFile(path) {
       const review = get().review
       if (!review) {
@@ -2823,50 +2833,6 @@ export const useApp = create<State & Actions>()((set, get) => {
       }
       await gitAction(review.target, () => api.reviewFile(review.target, review.path!, undo))
       await get().selectReviewFile(review.path)
-    },
-
-    addComment(c) {
-      const key = get().review && targetKey(get().review!.target)
-      if (!key) {
-        return
-      }
-      set((s) => ({
-        reviewComments: { ...s.reviewComments, [key]: [...(s.reviewComments[key] ?? []), c] }
-      }))
-    },
-
-    removeComment(index) {
-      const key = get().review && targetKey(get().review!.target)
-      if (!key) {
-        return
-      }
-      set((s) => ({
-        reviewComments: {
-          ...s.reviewComments,
-          [key]: (s.reviewComments[key] ?? []).filter((_, i) => i !== index)
-        }
-      }))
-    },
-
-    discardComments() {
-      const key = get().review && targetKey(get().review!.target)
-      if (key) {
-        set((s) => ({ reviewComments: { ...s.reviewComments, [key]: [] } }))
-      }
-    },
-
-    async sendComments() {
-      const target = get().review?.target
-      if (!target || !('sessionId' in target)) {
-        return
-      }
-      const comments = get().reviewComments[targetKey(target)] ?? []
-      if (comments.length === 0) {
-        return
-      }
-      if (await get().send({ sessionId: target.sessionId }, commentsPrompt(comments, i18n.t))) {
-        get().discardComments()
-      }
     },
 
     async mergeWorktree(sessionId) {

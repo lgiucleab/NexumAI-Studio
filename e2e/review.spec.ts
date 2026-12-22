@@ -49,3 +49,24 @@ test('a comparison shows a picture on both sides, swiped and overlaid', async ({
   await page.getByRole('slider').press('ArrowRight')
   await expect(page.getByRole('slider')).toHaveAttribute('aria-valuenow', '55')
 })
+
+test('C comments on a picked line; the comment is sent after a look at the message', async ({
+  page
+}) => {
+  await openReview(page)
+  await page.locator('diffs-container [data-line="5"][data-line-type="change-addition"]').click()
+  await page.keyboard.press('c')
+  const box = page.getByPlaceholder(en.review.commentPlaceholder)
+  await expect(box).toBeFocused()
+  await box.fill('Salt it first')
+  await box.press('Enter')
+  await expect(page.getByText('Your comment · line 5')).toBeVisible()
+  await expect(page.getByText('Comments: 1')).toBeVisible()
+  await page.getByRole('button', { name: en.review.sendToAgent }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('textbox')).toHaveValue(/src\/login\.ts:5[\s\S]*Salt it first/)
+  await dialog.getByRole('button', { name: en.send.send, exact: true }).click()
+  await expect(page.getByText(en.review.sentMark, { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: en.review.resolve }).click()
+  await expect(page.getByText('Salt it first')).toHaveCount(0)
+})

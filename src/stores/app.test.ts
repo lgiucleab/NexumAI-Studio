@@ -1033,22 +1033,16 @@ test('keeping a chunk applies its patch and reloads the file', async () => {
   expect(useApp.getState().review?.diff?.hunks[0].kept).toBe(true)
 })
 
-test('sending review comments makes one prompt for the chat and clears them', async () => {
+test('a reload shows what changed, and touches nothing when nothing did', async () => {
   impl.reviewDiff = (_t: unknown, path: unknown) => fileDiff(path as string)
   await useApp.getState().load()
   await useApp.getState().openReview({ sessionId: 's1' }, 'src/a.rs')
-  useApp
-    .getState()
-    .addComment({ path: 'src/a.rs', line: 3, code: 'let t = 1;', text: 'Use a const' })
-  useApp.getState().addComment({ path: 'src/b.rs', line: 9, code: 'x()', text: 'Why?' })
-  await useApp.getState().sendComments()
-  const [sessionId, prompt] = calls.sessionsSend?.[0] ?? []
-  expect(sessionId).toBe('s1')
-  expect(prompt).toContain('src/a.rs:3')
-  expect(prompt).toContain('let t = 1;')
-  expect(prompt).toContain('Use a const')
-  expect(prompt).toContain('src/b.rs:9')
-  expect(useApp.getState().reviewComments['s:s1'] ?? []).toEqual([])
+  const before = useApp.getState().review?.diff
+  await useApp.getState().reloadReview()
+  expect(useApp.getState().review?.diff).toBe(before)
+  impl.reviewDiff = (_t: unknown, path: unknown) => fileDiff(path as string, true)
+  await useApp.getState().reloadReview()
+  expect(useApp.getState().review?.diff?.hunks[0].kept).toBe(true)
 })
 
 /** The project folder mid-merge, with one conflicted file. */

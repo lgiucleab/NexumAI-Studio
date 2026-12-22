@@ -4,8 +4,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as api from '../../lib/api'
 import type { FileDiff, GitTarget, Hunk } from '../../lib/api'
-import { Chunk, HunkLines } from './Chunk'
-import { withGaps } from './gaps'
+import { Chunk } from './Chunk'
+import { CommentNote, HunkLines } from './CommentParts'
+import { followFile, isOn, useCommentsOf, type ReviewComment } from './comments'
+import { withGaps, type Part } from './gaps'
 import { Pictures, isPicture } from './Pictures'
 import { useReviewView } from './view'
 
@@ -40,9 +42,32 @@ function useTexts(target: GitTarget, diff: FileDiff) {
   return texts?.diff === diff ? texts : { kept: null, now: null }
 }
 
+/** No comments, always the same array. */
+const NONE: ReviewComment[] = []
+
+/** Each comment with the part it shows in: a change before the lines around one, once. */
+function placed(parts: Part[], comments: ReviewComment[]) {
+  const on = new Map<Hunk, ReviewComment[]>()
+  const nowhere: ReviewComment[] = []
+  const order = [...parts].sort(
+    (a, b) => Number(a.gap) - Number(b.gap) || Number(a.hunk.kept) - Number(b.hunk.kept)
+  )
+  for (const c of comments) {
+    const part = c.gone ? undefined : order.find((p) => p.hunk.lines.some((l) => isOn(c, l)))
+    if (part) {
+      on.set(part.hunk, [...(on.get(part.hunk) ?? []), c])
+    } else {
+      nowhere.push(c)
+    }
+  }
+  return { on, nowhere }
+}
+
 /** The changes of one file. */
 export function FileChanges({ target, diff, base, busy, onKeep, onUndo }: Props) {
   const { t } = useTranslation()
+  const latest = useRef(target)
+  latest.current = target
   const ignoreSpace = useReviewView((s) => s.ignoreSpace)
   const texts = useTexts(target, diff)
   const parts = useMemo(
@@ -58,6 +83,20 @@ export function FileChanges({ target, diff, base, busy, onKeep, onUndo }: Props)
     ],
     [diff, texts]
   )
+  // A comparison's removed lines are not the ones the comments are on.
+  useEffect(
+    () => void followFile(latest.current, diff.path, base === undefined ? diff : undefined),
+    [diff, base]
+  )
+  const comments = useCommentsOf(target)
+  const { on, nowhere } = useMemo(
+    () =>
+      placed(
+        parts,
+        comments.filter((c) => c.path === diff.path)
+      ),
+    [parts, comments, diff.path]
+  )
   const acts = base === undefined && (!ignoreSpace || diff.untracked)
   const picture = isPicture(diff.path)
   return (
@@ -72,12 +111,18 @@ export function FileChanges({ target, diff, base, busy, onKeep, onUndo }: Props)
       )}
       {parts.map(({ gap, hunk }) =>
         gap ? (
-          <Unchanged key={`gap ${hunk.header} ${hunk.kept}`} hunk={hunk} path={diff.path} />
+          <Unchanged
+            key={`gap ${hunk.header} ${hunk.kept}`}
+            hunk={hunk}
+            path={diff.path}
+            comments={on.get(hunk) ?? NONE}
+          />
         ) : (
           <Chunk
             key={hunk.header + hunk.kept}
             hunk={hunk}
             path={diff.path}
+            comments={on.get(hunk) ?? NONE}
             untracked={diff.untracked}
             busy={busy}
             onKeep={acts ? () => onKeep(hunk) : undefined}
@@ -85,16 +130,19 @@ export function FileChanges({ target, diff, base, busy, onKeep, onUndo }: Props)
           />
         )
       )}
+      {nowhere.map((c) => (
+        <CommentNote key={c.id} target={target} comment={c} />
+      ))}
     </>
   )
 }
 
-/** Unchanged lines, folded unless the ⋯ menu says otherwise. */
-function Unchanged({ hunk, path }: { hunk: Hunk; path: string }) {
+/** Unchanged lines, folded unless the ⋯ menu says otherwise or a comment is on them. */
+function Unchanged(p: { hunk: Hunk; path: string; comments: ReviewComment[] }) {
   const { t } = useTranslation()
   const fold = useReviewView((s) => s.fold)
   const [chosen, setChosen] = useState<boolean | null>(null)
-  const open = chosen ?? !fold
+  const open = chosen ?? (!fold || p.comments.length > 0)
   const Icon = open ? ChevronDownIcon : ChevronRightIcon
   return (
     <div className="mb-3">
@@ -105,11 +153,11 @@ function Unchanged({ hunk, path }: { hunk: Hunk; path: string }) {
         className="flex w-full items-center gap-1.5 rounded-md px-2 py-0.5 text-left text-[12.5px] text-faint hover:bg-accent hover:text-foreground"
       >
         <Icon aria-hidden className="size-3.5" />
-        {t('review.unchanged', { n: hunk.lines.length })}
+        {t('review.unchanged', { n: p.hunk.lines.length })}
       </button>
       {open && (
         <div className="mt-1 overflow-hidden rounded-[9px] border border-border">
-          <HunkLines hunk={hunk} path={path} />
+          <HunkLines hunk={p.hunk} path={p.path} comments={p.comments} />
         </div>
       )}
     </div>

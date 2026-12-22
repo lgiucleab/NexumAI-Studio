@@ -18,14 +18,18 @@ import {
 import { CheckIcon, XIcon } from '../../components/icons'
 import { GitError, errorText } from '../changes/ChangesTab'
 import { ConflictView } from './ConflictView'
+import { CommentsBar } from './CommentsBar'
 import { CompareMenu } from './CompareMenu'
 import { FileChanges } from './FileChanges'
 import { ViewMenu } from './ViewMenu'
 import { cn } from '../../lib/cn'
-import { findSession, targetKey, useApp } from '../../stores/app'
+import { targetKey, useApp } from '../../stores/app'
 
 const BTN =
   'rounded-[7px] border border-input bg-default px-2.5 py-0.5 text-[13px] disabled:opacity-40'
+
+/** How often the open file is read again. */
+const RELOAD_MS = 5000
 
 /** A file in the list; a comparison knows nothing of what is kept. */
 type Listed = { path: string; code: string; staged?: boolean; unstaged?: boolean }
@@ -73,6 +77,21 @@ export function ReviewScreen() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
+  const asking = undo !== null || busy
+  useEffect(() => {
+    /** Shows what an agent changed meanwhile, but never under a comment being written. */
+    const reload = () => {
+      if (!asking && !main.current?.querySelector('textarea') && !document.hidden) {
+        void useApp.getState().reloadReview()
+      }
+    }
+    const timer = setInterval(reload, RELOAD_MS)
+    window.addEventListener('focus', reload)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('focus', reload)
+    }
+  }, [asking])
   if (!review) {
     return null
   }
@@ -283,7 +302,7 @@ export function ReviewScreen() {
       </div>
 
       {error && <GitError text={errorText(error, t)} target={review.target} />}
-      <CommentsBar />
+      <CommentsBar target={review.target} />
 
       <Dialog open={undo !== null} onOpenChange={(o) => !o && setUndo(null)}>
         <DialogContent>
@@ -310,39 +329,6 @@ export function ReviewScreen() {
         </DialogContent>
       </Dialog>
     </div>
-  )
-}
-
-/** The bar under the review: comment count, Discard, and Send to the chat. */
-function CommentsBar() {
-  const { t } = useTranslation()
-  const target = useApp((s) => s.review?.target)
-  const comments = useApp((s) => (target ? s.reviewComments[targetKey(target)] : undefined))
-  const title = useApp((s) =>
-    target && 'sessionId' in target ? findSession(s, target.sessionId)?.title : undefined
-  )
-  const discard = useApp((s) => s.discardComments)
-  const send = useApp((s) => s.sendComments)
-  if (!comments?.length) {
-    return null
-  }
-  return (
-    <footer className="flex items-center gap-3 border-t border-border px-4 py-2 text-[13.5px]">
-      <span>{t('review.comments', { count: comments.length })}</span>
-      <div className="ml-auto flex items-center gap-2">
-        {title === undefined && (
-          <span className="text-[12.5px] text-faint">{t('review.sendNeedsChat')}</span>
-        )}
-        <Button type="button" variant="outline" size="sm" onClick={discard}>
-          {t('review.discard')}
-        </Button>
-        {title !== undefined && (
-          <Button type="button" onClick={() => void send()} variant="default" size="sm">
-            {t('review.send', { title })}
-          </Button>
-        )}
-      </div>
-    </footer>
   )
 }
 

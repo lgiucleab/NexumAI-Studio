@@ -105,6 +105,9 @@ export type DiffViewProps<A> = {
   annotations?: DiffLineAnnotation<A>[]
   renderAnnotation?: (annotation: DiffLineAnnotation<A>) => ReactNode
   onLineNumberClick?: (line: DiffLineTarget) => void
+  onLineClick?: (line: DiffLineTarget) => void
+  /** The line drawn as picked. */
+  picked?: DiffLineTarget
   /** Spaces and tabs drawn as marks. */
   spaces?: boolean
   className?: string
@@ -124,6 +127,8 @@ export default function DiffView<A>({
   annotations,
   renderAnnotation,
   onLineNumberClick,
+  onLineClick,
+  picked,
   spaces = false,
   className
 }: DiffViewProps<A>) {
@@ -139,9 +144,13 @@ export default function DiffView<A>({
       onLineNumberClick: onLineNumberClick
         ? (p: { lineNumber: number; annotationSide: AnnotationSide }) =>
             onLineNumberClick({ lineNumber: p.lineNumber, side: p.annotationSide })
+        : undefined,
+      onLineClick: onLineClick
+        ? (p: { lineNumber: number; annotationSide: AnnotationSide }) =>
+            onLineClick({ lineNumber: p.lineNumber, side: p.annotationSide })
         : undefined
     }),
-    [theme, spaces, onLineNumberClick]
+    [theme, spaces, onLineNumberClick, onLineClick]
   )
   // Diffs tokenize only once the shared highlighter is up (the library uses its module).
   useEffect(() => void ensurePierreHighlightsLoaded().catch(() => {}), [])
@@ -157,6 +166,9 @@ export default function DiffView<A>({
       style={STYLE}
       className={className}
       lineAnnotations={annotations}
+      selectedLines={
+        picked ? { start: picked.lineNumber, end: picked.lineNumber, side: picked.side } : null
+      }
       renderAnnotation={renderAnnotation}
     />
   )

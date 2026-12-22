@@ -1,0 +1,227 @@
+/** The lines of a hunk in Review with the comments on them, and the comments themselves. */
+import { CheckIcon } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { create } from 'zustand'
+import { DiffView, type DiffLineTarget } from '../../components/diff'
+import { hunkPatch } from '../../components/diff/patch'
+import { Button } from '../../components/ui/button'
+import { Textarea } from '../../components/ui/textarea'
+import type { DiffLine, GitTarget, Hunk } from '../../lib/api'
+import { cn } from '../../lib/cn'
+import { useApp } from '../../stores/app'
+import {
+  addComment,
+  editComment,
+  isOn,
+  lineNo,
+  resolveComment,
+  type ReviewComment
+} from './comments'
+import { useReviewView } from './view'
+
+/** The line picked with a click, one in the whole screen; C comments on it. */
+const usePicked = create<{ line: DiffLine | null }>()(() => ({ line: null }))
+
+/** What sits under a line: a comment, or the box for a new one. */
+type Note = { comment: ReviewComment } | { box: DiffLine }
+
+/** Where a line is in the diff: removed lines on the old side, the rest on the new. */
+const at = (l: DiffLine) => ({
+  side: l.kind === '-' ? ('deletions' as const) : ('additions' as const),
+  lineNumber: lineNo(l)
+})
+
+/** Whether a key press belongs to a field or a dialog. */
+const isTyping = (e: KeyboardEvent) =>
+  (e.composedPath()[0] as Element | undefined)?.closest?.(
+    'input, textarea, [contenteditable], [role=dialog], [role=menu]'
+  )
+
+/** Props: the hunk, its file, and the comments on its lines. */
+type Props = { hunk: Hunk; path: string; comments: ReviewComment[] }
+
+/** A hunk's lines: a click on a number comments on it, a click on a line picks it for C. */
+export function HunkLines({ hunk, path, comments }: Props) {
+  const { t } = useTranslation()
+  const spaces = useReviewView((s) => s.spaces)
+  const target = useApp((s) => s.review?.target)
+  const [open, setOpen] = useState<DiffLine | null>(null)
+  const picked = usePicked((s) => (s.line && hunk.lines.includes(s.line) ? s.line : null))
+  const patch = useMemo(() => hunkPatch(hunk), [hunk])
+  const find = useCallback(
+    ({ lineNumber, side }: DiffLineTarget) =>
+      hunk.lines.find((l) =>
+        side === 'deletions'
+          ? l.kind === '-' && l.old === lineNumber
+          : l.kind !== '-' && l.new === lineNumber
+      ) ?? null,
+    [hunk]
+  )
+  const onNumber = useCallback((l: DiffLineTarget) => setOpen(find(l)), [find])
+  const onLine = useCallback((l: DiffLineTarget) => usePicked.setState({ line: find(l) }), [find])
+  useEffect(() => {
+    if (!picked) {
+      return
+    }
+    /** C opens the box on the picked line; Escape lets it go. */
+    const onKey = (e: KeyboardEvent) => {
+      if (isTyping(e) || e.metaKey || e.ctrlKey || e.altKey) {
+        return
+      }
+      if (e.key.toLowerCase() === 'c') {
+        e.preventDefault()
+        setOpen(picked)
+      } else if (e.key === 'Escape') {
+        usePicked.setState({ line: null })
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [picked])
+  const annotations = useMemo(() => {
+    const notes = comments.flatMap((comment) => {
+      const line = hunk.lines.find((l) => isOn(comment, l))
+      return line ? [{ ...at(line), metadata: { comment } }] : []
+    })
+    return open ? [...notes, { ...at(open), metadata: { box: open } }] : notes
+  }, [comments, hunk, open])
+  if (!target) {
+    return null
+  }
+  return (
+    <>
+      {/* The diff's line numbers take only the pointer: these give the keyboard and screen
+          readers a button per line, out of sight until one has focus. */}
+      <div className="sr-only flex-wrap gap-1 border-b border-border px-3 py-1.5 focus-within:not-sr-only focus-within:flex">
+        {hunk.lines.map((l, i) => (
+          <Button
+            key={i}
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-label={t('review.comment', { line: lineNo(l) })}
+            onClick={() => setOpen(l)}
+            className="font-mono"
+          >
+            {l.kind.trim() || ' '}
+            {lineNo(l)}
+          </Button>
+        ))}
+      </div>
+      <DiffView<Note>
+        path={path}
+        patch={patch}
+        spaces={spaces}
+        annotations={annotations}
+        picked={picked ? at(picked) : undefined}
+        onLineNumberClick={onNumber}
+        onLineClick={onLine}
+        renderAnnotation={({ metadata: n }) =>
+          'box' in n ? (
+            <CommentBox
+              onSave={(text) => addComment(target, path, hunk, n.box, text)}
+              onDone={() => setOpen(null)}
+            />
+          ) : (
+            <CommentNote target={target} comment={n.comment} />
+          )
+        }
+      />
+    </>
+  )
+}
+
+/** A comment, with Edit and Resolve; it says so when its line is gone. */
+export function CommentNote({ target, comment }: { target: GitTarget; comment: ReviewComment }) {
+  const { t } = useTranslation()
+  const [editing, setEditing] = useState(false)
+  if (editing) {
+    return (
+      <CommentBox
+        text={comment.text}
+        onSave={(text) => editComment(target, comment.id, text)}
+        onDone={() => setEditing(false)}
+      />
+    )
+  }
+  return (
+    <div
+      className={cn(
+        'mx-3 my-1 rounded-[7px] border border-border bg-default px-3 py-1.5 font-sans',
+        (comment.gone || comment.sent) && 'opacity-70'
+      )}
+    >
+      <div className="flex items-center gap-3 text-[12px] text-faint">
+        <span>
+          {comment.gone ? t('review.lineGone') : t('review.yourComment', { line: comment.line })}
+        </span>
+        {comment.sent && <span>{t('review.sentMark')}</span>}
+        <button
+          type="button"
+          className="ml-auto hover:text-foreground"
+          onClick={() => setEditing(true)}
+        >
+          {t('review.edit')}
+        </button>
+        <button
+          type="button"
+          className="flex items-center gap-1 hover:text-foreground"
+          onClick={() => resolveComment(target, comment.id)}
+        >
+          <CheckIcon aria-hidden className="size-3" />
+          {t('review.resolve')}
+        </button>
+      </div>
+      <div className="text-[13.5px] whitespace-pre-wrap">{comment.text}</div>
+    </div>
+  )
+}
+
+/** The box a comment is written in; Enter saves it, Escape leaves it. */
+function CommentBox(p: { text?: string; onSave: (text: string) => void; onDone: () => void }) {
+  const { t } = useTranslation()
+  const [text, setText] = useState(p.text ?? '')
+  const input = useRef<HTMLTextAreaElement>(null)
+  // The diff slots this box in after it mounts, so autoFocus would land on nothing: focus next frame.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => input.current?.focus())
+    return () => cancelAnimationFrame(frame)
+  }, [])
+  const save = () => {
+    if (text.trim()) {
+      p.onSave(text.trim())
+      p.onDone()
+    }
+  }
+  return (
+    <div className="mx-3 my-1 flex gap-2 font-sans">
+      <Textarea
+        ref={input}
+        rows={2}
+        value={text}
+        placeholder={t('review.commentPlaceholder')}
+        aria-label={t('review.commentPlaceholder')}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault()
+            save()
+          }
+          if (e.key === 'Escape') {
+            p.onDone()
+          }
+        }}
+        className="min-h-0 flex-1 text-[13.5px]"
+      />
+      <div className="flex flex-col gap-1">
+        <Button type="button" variant="outline" size="sm" onClick={save}>
+          {t(p.text === undefined ? 'review.addComment' : 'review.save')}
+        </Button>
+        <Button type="button" variant="outline" size="sm" onClick={p.onDone}>
+          {t('review.cancel')}
+        </Button>
+      </div>
+    </div>
+  )
+}

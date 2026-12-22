@@ -9,6 +9,7 @@ import { initialState, useApp } from '../../stores/app'
 import { servePierreWasm } from '../../test/pierre'
 import { TooltipProvider } from '../../components/ui/tooltip'
 import { ReviewScreen } from './ReviewScreen'
+import { commentsOf, useComments, type ReviewComment } from './comments'
 import { setReviewView } from './view'
 
 const api = vi.hoisted(() => ({
@@ -18,6 +19,20 @@ const api = vi.hoisted(() => ({
   ])
 }))
 vi.mock('../../lib/api', async (original) => ({ ...(await original<object>()), ...api }))
+
+/** The reviewed folder. */
+const target = { projectId: 'p1' }
+
+/** A comment on the removed line. */
+const why: ReviewComment = {
+  id: 'c1',
+  path: 'src/a.rs',
+  side: 'old',
+  line: 9,
+  code: 'old();',
+  around: [null, null],
+  text: 'Why?'
+}
 
 /** Draws it where tooltips can show. */
 const render = (ui: React.ReactElement) => draw(ui, { wrapper: TooltipProvider })
@@ -49,8 +64,7 @@ const actions = {
   reviewChunk: vi.fn(async () => {}),
   reviewWholeFile: vi.fn(async () => {}),
   selectReviewFile: vi.fn(async () => {}),
-  addComment: vi.fn(),
-  sendComments: vi.fn(async () => {})
+  reloadReview: vi.fn(async () => {})
 }
 
 beforeAll(async () => {
@@ -79,6 +93,7 @@ function clickLineNumber(root: ShadowRoot, n: number, type: 'change-addition' | 
 
 beforeEach(() => {
   vi.clearAllMocks()
+  useComments.setState({ all: {} })
   setReviewView({ spaces: false, ignoreSpace: false, fold: true })
   useApp.setState({
     ...initialState,
@@ -205,12 +220,9 @@ test('a line number opens a comment box that adds the comment with its code', as
     'Rename it'
   )
   await userEvent.click(screen.getByRole('button', { name: en.review.addComment }))
-  expect(actions.addComment).toHaveBeenCalledWith({
-    path: 'src/a.rs',
-    line: 9,
-    code: 'new();',
-    text: 'Rename it'
-  })
+  expect(commentsOf(target)).toMatchObject([
+    { path: 'src/a.rs', side: 'new', line: 9, code: 'new();', text: 'Rename it' }
+  ])
 })
 
 test('from the keyboard, Tab reaches each line of a chunk and Enter opens its comment box', async () => {
@@ -224,27 +236,49 @@ test('from the keyboard, Tab reaches each line of a chunk and Enter opens its co
     await screen.findByPlaceholderText(en.review.commentPlaceholder),
     'Rename it{Enter}'
   )
-  expect(actions.addComment).toHaveBeenCalledWith({
-    path: 'src/a.rs',
-    line: 9,
-    code: 'new();',
-    text: 'Rename it'
-  })
+  expect(commentsOf(target)).toMatchObject([
+    { path: 'src/a.rs', side: 'new', line: 9, code: 'new();', text: 'Rename it' }
+  ])
 })
 
-test('a comment shows under its line in the diff and can be removed', async () => {
-  const removeComment = vi.fn()
-  useApp.setState({
-    removeComment,
-    reviewComments: { 'p:p1': [{ path: 'src/a.rs', line: 9, code: 'old();', text: 'Why?' }] }
-  })
+test('a comment shows under its line, can be changed, and goes when resolved', async () => {
+  useComments.setState({ all: { 'p:p1': [why] } })
   render(<ReviewScreen />)
   await chunkDiffs()
   // Slotted into the diff, under the removed line it is about.
   const note = await screen.findByText('Why?')
   expect(note.closest('[slot]')).not.toBeNull()
-  await userEvent.click(screen.getByRole('button', { name: en.review.remove }))
-  expect(removeComment).toHaveBeenCalledWith(0)
+  await userEvent.click(screen.getByRole('button', { name: en.review.edit }))
+  const box = await screen.findByDisplayValue('Why?')
+  await userEvent.type(box, ' Say it{Enter}')
+  expect(await screen.findByText('Why? Say it')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: en.review.resolve }))
+  expect(commentsOf(target)).toEqual([])
+})
+
+test('a comment whose line is gone stays under the file and says so', async () => {
+  useComments.setState({ all: { 'p:p1': [{ ...why, code: 'other();' }] } })
+  render(<ReviewScreen />)
+  expect(await screen.findByText(en.review.lineGone)).toBeInTheDocument()
+  expect(screen.getByText('Comments: 1')).toBeInTheDocument()
+})
+
+test('C comments on the line picked with a click', async () => {
+  render(<ReviewScreen />)
+  const [, open] = await chunkDiffs()
+  const line = open!.querySelector('[data-line="9"][data-line-type="change-addition"]')!
+  for (const e of ['pointerdown', 'pointerup']) {
+    line.dispatchEvent(new PointerEvent(e, { bubbles: true, composed: true, button: 0 }))
+  }
+  line.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, button: 0 }))
+  // Drawn as picked first.
+  await waitFor(() => expect(open!.querySelector('[data-selected-line]')).not.toBeNull())
+  fireEvent.keyDown(document.body, { key: 'c' })
+  await userEvent.type(
+    await screen.findByPlaceholderText(en.review.commentPlaceholder),
+    'Rename it{Enter}'
+  )
+  expect(commentsOf(target)).toMatchObject([{ line: 9, side: 'new' }])
 })
 
 test("a failed action shows git's error on the screen", () => {
