@@ -73,6 +73,8 @@ type Props = {
   onFork?: (key: string) => void
   /** Answers a message, the user's own or the agent's; absent = no Reply. */
   onReply?: (message: { own: boolean; text: string }) => void
+  /** Draws an MCP App's page; absent = this place shows none (the phone, side chats). */
+  renderApp?: (app: Extract<Item, { kind: 'app' }>) => ReactNode
   /** Find in chat (⌘F); absent = this chat has none. */
   find?: Find
 }
@@ -119,6 +121,7 @@ function Entry({
   onRewind,
   onFork,
   onReply,
+  renderApp,
   live,
   last,
   rise
@@ -170,6 +173,8 @@ function Entry({
       )
     case 'worked':
       return <WorkedFold item={item} />
+    case 'app':
+      return renderApp?.(item) ?? null
     case 'changes':
       return <ChangedFiles item={item} onOpenDiff={onOpenDiff} onUndo={onUndo} />
     case 'permission':
@@ -221,6 +226,7 @@ export function ChatTranscript({
   onRewind,
   onFork,
   onReply,
+  renderApp,
   find
 }: Props) {
   const { t } = useTranslation()
@@ -445,6 +451,7 @@ export function ChatTranscript({
                   onRewind={running ? undefined : onRewind}
                   onFork={onFork}
                   onReply={onReply}
+                  renderApp={renderApp}
                   live={item.key === liveKey}
                   last={last.has(item.key)}
                   rise={item.key === risen}

@@ -275,7 +275,7 @@ fn plain(name: &str) -> bool {
 }
 
 /// The items of a JSON list; none when it isn't one.
-fn list(v: &Value) -> &[Value] {
+pub(super) fn list(v: &Value) -> &[Value] {
     v.as_array().map_or(&[], Vec::as_slice)
 }
 

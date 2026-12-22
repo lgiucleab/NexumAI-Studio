@@ -63,6 +63,8 @@ import type {
   FollowUp,
   QueueItem,
   McpAction,
+  McpAppRequest,
+  McpAppView,
   McpServers,
   RewindCheck,
   RunResult,
@@ -165,6 +167,8 @@ export type {
   FollowUp,
   QueueItem,
   McpAction,
+  McpAppRequest,
+  McpAppView,
   McpServer,
   RewindCheck,
   RunResult,
@@ -470,6 +474,12 @@ export const sessionsCutOff = () => call<string[]>('sessions_cut_off', z.array(z
 /** Runs `action` on a chat's MCP servers and lists them; null = its CLI isn't running. */
 export const sessionsMcp = (id: string, action: McpAction) =>
   call<McpServers | null>('sessions_mcp', s.mcpServersSchema.nullable(), { id, action })
+/** Makes an MCP App's page ready for its frame; null = it isn't on this device. */
+export const mcpAppOpen = (file: string, dark: boolean) =>
+  call<McpAppView | null>('mcp_app_open', s.mcpAppViewSchema.nullable(), { file, dark })
+/** Runs what an MCP App asked of its server; the user has allowed it. */
+export const sessionsMcpApp = (id: string, server: string, request: McpAppRequest) =>
+  call('sessions_mcp_app', z.record(z.string(), z.unknown()), { id, server, request })
 /** A file to attach: one picked from disk, or bytes that were pasted or dropped. */
 export type AttachmentSource = { path: string } | { name: string; bytes: number[] }
 export const sessionsSend = (

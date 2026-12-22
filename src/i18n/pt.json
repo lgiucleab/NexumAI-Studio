@@ -910,6 +910,16 @@
         "pending": "A ligar…",
         "disabled": "Desligado"
       }
+    },
+    "app": {
+      "title": "App {{server}}",
+      "larger": "Tela cheia",
+      "smaller": "Sair da tela cheia",
+      "ask": "Permitir que o app {{server}} execute {{tool}}?",
+      "askText": "Quem pede é o app, não o seu agente. Será executado com estes valores:",
+      "run": "Executar",
+      "stopped": "O app {{server}} parou",
+      "show": "Mostrar app"
     }
   },
   "panes": {

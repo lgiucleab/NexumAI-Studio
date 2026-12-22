@@ -910,6 +910,16 @@
         "pending": "Bağlanıyor…",
         "disabled": "Kapalı"
       }
+    },
+    "app": {
+      "title": "{{server}} uygulaması",
+      "larger": "Tam ekran",
+      "smaller": "Tam ekrandan çık",
+      "ask": "{{server}} uygulaması {{tool}} aracını çalıştırsın mı?",
+      "askText": "Bunu aracınız değil, uygulama istiyor. Şu değerlerle çalışır:",
+      "run": "Çalıştır",
+      "stopped": "{{server}} uygulaması durdu",
+      "show": "Uygulamayı göster"
     }
   },
   "panes": {

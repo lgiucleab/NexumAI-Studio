@@ -910,6 +910,16 @@
         "pending": "Conectando…",
         "disabled": "Desactivado"
       }
+    },
+    "app": {
+      "title": "App de {{server}}",
+      "larger": "Pantalla completa",
+      "smaller": "Salir de pantalla completa",
+      "ask": "¿Permitir que la app de {{server}} ejecute {{tool}}?",
+      "askText": "Lo pide la app, no tu agente. Se ejecuta con estos valores:",
+      "run": "Ejecutar",
+      "stopped": "La app de {{server}} se detuvo",
+      "show": "Mostrar app"
     }
   },
   "panes": {

@@ -910,6 +910,16 @@
         "pending": "Verbindet…",
         "disabled": "Aus"
       }
+    },
+    "app": {
+      "title": "{{server}}-App",
+      "larger": "Vollbild",
+      "smaller": "Vollbild beenden",
+      "ask": "Darf die {{server}}-App {{tool}} ausführen?",
+      "askText": "Das möchte die App, nicht dein Agent. Es läuft mit diesen Werten:",
+      "run": "Ausführen",
+      "stopped": "Die {{server}}-App wurde beendet",
+      "show": "App anzeigen"
     }
   },
   "panes": {

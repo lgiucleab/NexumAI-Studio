@@ -22,6 +22,8 @@ export type Confirm = {
   confirm: string
   cancel: string
   danger?: boolean
+  /** Someone else asks: focus starts on Cancel, and the whole detail can be read. */
+  careful?: boolean
   skip?: string
   run: (skipNextTime: boolean) => void
 }
@@ -35,6 +37,7 @@ export function ConfirmDialog({
   onClose: () => void
 }) {
   const button = useRef<HTMLButtonElement>(null)
+  const cancel = useRef<HTMLButtonElement>(null)
   const [skip, setSkip] = useState(false)
   return (
     <Dialog open={confirm !== null} onOpenChange={(open) => !open && onClose()}>
@@ -42,13 +45,20 @@ export function ConfirmDialog({
         <DialogContent
           onOpenAutoFocus={(e) => {
             e.preventDefault()
-            button.current?.focus()
+            ;(confirm.careful ? cancel : button).current?.focus()
           }}
         >
           <DialogTitle>{confirm.title}</DialogTitle>
           <DialogDescription>{confirm.text}</DialogDescription>
           {confirm.detail && (
-            <code className="truncate rounded-md bg-default px-2 py-1 font-mono text-[12px] text-muted-foreground">
+            <code
+              className={cn(
+                'rounded-md bg-default px-2 py-1 font-mono text-[12px] text-muted-foreground',
+                confirm.careful
+                  ? 'max-h-48 overflow-y-auto break-all whitespace-pre-wrap select-text'
+                  : 'truncate'
+              )}
+            >
               {confirm.detail}
             </code>
           )}
@@ -59,7 +69,10 @@ export function ConfirmDialog({
             </label>
           )}
           <div className="flex justify-end gap-2">
-            <DialogClose className="rounded-[7px] border border-input bg-default px-3 py-1 text-[13px]">
+            <DialogClose
+              ref={cancel}
+              className="rounded-[7px] border border-input bg-default px-3 py-1 text-[13px]"
+            >
               {confirm.cancel}
             </DialogClose>
             <button

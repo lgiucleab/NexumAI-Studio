@@ -910,6 +910,16 @@
         "pending": "연결 중…",
         "disabled": "꺼짐"
       }
+    },
+    "app": {
+      "title": "{{server}} 앱",
+      "larger": "전체 화면",
+      "smaller": "전체 화면 종료",
+      "ask": "{{server}} 앱이 {{tool}}을(를) 실행하도록 허용할까요?",
+      "askText": "에이전트가 아니라 앱이 요청합니다. 다음 값으로 실행됩니다:",
+      "run": "실행",
+      "stopped": "{{server}} 앱이 중지되었습니다",
+      "show": "앱 표시"
     }
   },
   "panes": {

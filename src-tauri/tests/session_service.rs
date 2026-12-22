@@ -2658,3 +2658,101 @@ async fn an_account_of_another_cli_or_a_running_turn_is_refused() {
     assert_eq!(r.unwrap_err().code(), "session.busy");
     e.svc.stop(s.id).await.unwrap();
 }
+
+/// A chat whose agent called `charts`' tool, which has a page, with the CLI's `answers`.
+fn app_env(answers: &serde_json::Value) -> Env {
+    let control = tempfile::NamedTempFile::new().unwrap().into_temp_path();
+    std::fs::write(&control, answers.to_string()).unwrap();
+    let control = control.keep().unwrap();
+    let e = env_with(
+        &["@app.jsonl"],
+        &[("FAKE_CLI_CONTROL", control.to_str().unwrap())],
+    );
+    let lines = [
+        r#"{"type":"system","subtype":"init","session_id":"s","model":"m"}"#,
+        r#"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"mcp__charts__draw","input":{"days":7}}]}}"#,
+        r#"{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t1","content":"drawn"}]},"tool_use_result":{"content":[{"type":"text","text":"drawn"}],"structuredContent":{"rows":[1,2]}}}"#,
+        r#"{"type":"result","subtype":"success","is_error":false,"result":"ok"}"#,
+    ];
+    std::fs::write(e._dir.path().join("app.jsonl"), lines.join("\n")).unwrap();
+    nexum_lib::sealed::init(&e.db, e._dir.path()).unwrap();
+    let folder = e._dir.path().join("attachments");
+    e.svc.attachments.set(folder).unwrap();
+    e
+}
+
+/// What the CLI says about `charts`: one tool with a page.
+fn app_answers() -> serde_json::Value {
+    serde_json::json!({
+        "mcp_status": {"mcpServers": [{"name": "charts", "status": "connected", "tools": [
+            {"name": "draw", "_meta": {"ui": {"resourceUri": "ui://charts/draw"}}}]}]},
+        "mcp_read_resource": {"contents": [{"uri": "ui://charts/draw",
+            "mimeType": "text/html;profile=mcp-app", "text": "<p>chart"}]},
+        "mcp_call": {"content": [{"type": "text", "text": "again"}]}
+    })
+}
+
+#[tokio::test]
+async fn a_tools_page_is_kept_beside_the_chat_and_can_be_opened_again() {
+    let e = app_env(&app_answers());
+    let s = e.session();
+    let (sink, events) = collector();
+    e.svc.send(s.id, "draw", sink).await.unwrap();
+    let mut file = None;
+    for _ in 0..100 {
+        file = events.lock().unwrap().iter().find_map(|e| match e {
+            AgentEvent::McpApp { id, server, file } if id == "t1" && server == "charts" => {
+                Some(file.clone())
+            }
+            _ => None,
+        });
+        if file.is_some() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    let folder = e._dir.path().join("attachments");
+    let view = nexum_lib::mcp_frame::open(&folder, &file.expect("no page"), true).unwrap();
+    assert_eq!(view.input, serde_json::json!({"days": 7}));
+    // The whole answer, not only what the chat shows of it.
+    assert_eq!(
+        view.result["structuredContent"],
+        serde_json::json!({"rows": [1, 2]})
+    );
+    // The full answer itself is never part of the chat.
+    let stored = messages::list(&e.db, s.id).unwrap();
+    assert!(
+        stored
+            .iter()
+            .any(|m| matches!(m.event, AgentEvent::McpApp { .. }))
+    );
+    assert!(
+        !stored
+            .iter()
+            .any(|m| matches!(m.event, AgentEvent::McpAnswer { .. }))
+    );
+}
+
+#[tokio::test]
+async fn a_page_runs_only_tools_its_server_lists_for_it() {
+    use nexum_lib::adapters::mcp_apps::McpAppRequest;
+    let e = app_env(&app_answers());
+    let s = e.session();
+    let call = |tool: &str| McpAppRequest::CallTool {
+        tool: tool.into(),
+        arguments: serde_json::json!({"days": 30}),
+    };
+    // Nothing runs yet: there is no CLI to ask.
+    let none = e.svc.mcp_app(s.id, "charts", &call("draw")).await.unwrap();
+    assert!(none.is_none());
+    let (sink, _) = collector();
+    e.svc.send(s.id, "draw", sink).await.unwrap();
+    let got = e.svc.mcp_app(s.id, "charts", &call("draw")).await.unwrap();
+    assert_eq!(got.unwrap()["content"][0]["text"], "again");
+    assert!(e.svc.mcp_app(s.id, "charts", &call("wipe")).await.is_err());
+    assert!(e.svc.mcp_app(s.id, "other", &call("draw")).await.is_err());
+    let sent = std::fs::read_to_string(&e.stdin).unwrap();
+    assert_eq!(sent.matches(r#""subtype":"mcp_call""#).count(), 1, "{sent}");
+    assert!(sent.contains(r#""check_permissions":true"#), "{sent}");
+    assert!(sent.contains(r#""result_not_for_model":true"#), "{sent}");
+}

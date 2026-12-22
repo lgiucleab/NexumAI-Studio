@@ -910,6 +910,16 @@
         "pending": "Connecting…",
         "disabled": "Off"
       }
+    },
+    "app": {
+      "title": "{{server}} app",
+      "larger": "Full screen",
+      "smaller": "Exit full screen",
+      "ask": "Let the {{server}} app run {{tool}}?",
+      "askText": "The app asks for this, not your agent. It runs with these values:",
+      "run": "Run",
+      "stopped": "The {{server}} app stopped",
+      "show": "Show app"
     }
   },
   "panes": {

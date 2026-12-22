@@ -617,6 +617,21 @@ pub fn parse_line(line: &str) -> Vec<AgentEvent> {
                 })
                 .map(|e| placed(&v, e))
                 .collect();
+            // Only an MCP tool answers with more than what the chat shows.
+            let all = &v["tool_use_result"];
+            if let [AgentEvent::ToolResult { id, .. }] = out.as_slice()
+                && (all["structuredContent"].is_object() || all["_meta"].is_object())
+            {
+                let (id, result) = (id.clone(), all.clone());
+                out.insert(
+                    0,
+                    AgentEvent::McpAnswer {
+                        id,
+                        result,
+                        app: None,
+                    },
+                );
+            }
             // A file a subagent changed is one the turn changed.
             out.extend(diff_from_tool_result(&v["tool_use_result"]));
             out

@@ -407,3 +407,17 @@ test('back-to-back cli_view events with no message between them show one divider
   )
   expect(items.map((i) => i.kind)).toEqual(['user', 'cliView'])
 })
+
+test("a tool's page goes after its fold, even when it comes late", () => {
+  const app: AgentEvent = { type: 'mcp_app', id: 't1', server: 'charts', file: 'a/b' }
+  const base = [user('draw'), call('t1', 'mcp__charts__draw', {}), result('t1', 'ok')]
+  const kinds = (...events: AgentEvent[]) => buildTranscript(timed(...events)).map((i) => i.kind)
+  expect(kinds(...base, delta('He'), app, delta('re'))).toEqual(['user', 'worked', 'app', 'text'])
+  expect(kinds(...base, delta('Here'), turnEnd(), app).slice(0, 4)).toEqual([
+    'user',
+    'worked',
+    'app',
+    'text'
+  ])
+  expect(kinds(user('hi'), app)).toEqual(['user'])
+})

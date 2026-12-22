@@ -14,6 +14,16 @@ const server = (name: string, status: McpServer['status'], tools: number | null 
 
 /** What the CLI answers. */
 export const mcpReplies: Record<string, () => unknown> = {
+  mcp_app_open: () => ({
+    // The real one is a sealed scheme the backend serves; this page speaks the same protocol.
+    url: '/e2e/fixtures/mcp-app.html',
+    server: 'charts',
+    definition: { name: 'draw' },
+    input: { days: 7 },
+    result: { content: [{ type: 'text', text: 'drawn' }], structuredContent: { rows: 3 } },
+    border: true
+  }),
+  sessions_mcp_app: () => ({ content: [{ type: 'text', text: 'fresh rows' }] }),
   sessions_mcp: () => ({
     servers: [
       server('linear', 'connected', 24),

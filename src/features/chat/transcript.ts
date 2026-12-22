@@ -80,6 +80,8 @@ export type Item =
       /** The turn has a "Worked for" fold, which already says how long it took. */
       folded: boolean
     }
+  /** The page a tool's result came with (an MCP App), after the fold with that tool. */
+  | { kind: 'app'; key: string; server: string; file: string }
   /** The files a turn changed, summed from its diffs; right after its answer. */
   | {
       kind: 'changes'
@@ -293,6 +295,25 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
           entry.output =
             typeof e.output === 'string' || e.output === null ? e.output : JSON.stringify(e.output)
           entry.isError = e.is_error
+        }
+        break
+      }
+      case 'mcp_app': {
+        // It may come late, in the middle of the answer or after the turn.
+        const owner = items.findIndex(
+          (i) => i.kind === 'worked' && i.tools.some((x) => x.id === e.id)
+        )
+        if (owner === -1) {
+          break
+        }
+        let place = owner + 1
+        while (items[place]?.kind === 'app') {
+          place++
+        }
+        const app = { server: e.server, file: e.file }
+        items.splice(place, 0, { kind: 'app', key: `${items[owner].key}-app-${e.id}`, ...app })
+        if (place < turnStart) {
+          turnStart++
         }
         break
       }

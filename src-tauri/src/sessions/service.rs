@@ -5,19 +5,21 @@
 use super::{Local, Session, SessionStatus, followups, messages, rewind, rules};
 use crate::adapters::limit;
 use crate::adapters::mcp::{McpAction, McpServers};
+use crate::adapters::mcp_apps::{self, McpAppRequest};
 use crate::adapters::{
     AdapterError, AgentAdapter, AgentSession, ClientKind, SpawnOptions, Spawned, Steer,
 };
-use crate::events::{AgentEvent, PermissionDecision, QUESTION_TOOL};
+use crate::events::{AgentEvent, McpAppRef, PermissionDecision, QUESTION_TOOL};
 use crate::git::leftover::{self, KeptBranch};
 use crate::git::{self, worktree};
+use crate::mcp_frame;
 use crate::process::StopSignal;
 use crate::storage::{Db, StorageError};
 use crate::tasks::{NewTask, Stopped, TaskKind, Tasks};
 use crate::{accounts, projects, sessions, telemetry, usage};
 use serde::Serialize;
 use serde_json::Value;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex as StdMutex, OnceLock};
@@ -159,6 +161,9 @@ struct Live {
     generation: AtomicU64,
     /// Messages sent whose turn has not ended yet.
     turns: AtomicUsize,
+    /// The calls the user just allowed an MCP App to make (tool, input): the CLI asks about them
+    /// too, and need not be answered twice.
+    app_calls: StdMutex<Vec<(String, Value)>>,
     /// The event pumps still running, so shutdown can wait for their last writes.
     pumps: StdMutex<Vec<tokio::task::JoinHandle<()>>>,
 }
@@ -174,8 +179,16 @@ impl Live {
             pending: Default::default(),
             generation: Default::default(),
             turns: Default::default(),
+            app_calls: Default::default(),
             pumps: Default::default(),
         }
+    }
+
+    /// Whether the user allowed an MCP App this very call; it counts once.
+    fn take_app_call(&self, tool: &str, input: &Value) -> bool {
+        let mut calls = self.app_calls.lock().unwrap();
+        let found = calls.iter().position(|(t, i)| t == tool && i == input);
+        found.map(|i| calls.swap_remove(i)).is_some()
     }
 
     /// Sends `e` to the current sink, if any, and to the observers.
@@ -279,6 +292,8 @@ pub struct SessionService {
     pub tasks: Tasks,
     /// Told the listed paths a new worktree did not get (too big, or a failed copy).
     pub on_left_out: OnceLock<Box<dyn Fn(Vec<String>) + Send + Sync>>,
+    /// Where chats' files are kept; without it (tests) MCP Apps are not.
+    pub attachments: OnceLock<PathBuf>,
     /// The sessions being created, by their caller's key: raising one stops it.
     creating: StdMutex<HashMap<String, tokio::sync::watch::Sender<bool>>>,
 }
@@ -297,6 +312,7 @@ impl SessionService {
             feed: tokio::sync::broadcast::channel(1024).0,
             tasks: Tasks::default(),
             on_left_out: OnceLock::new(),
+            attachments: OnceLock::new(),
             creating: StdMutex::new(HashMap::new()),
         }
     }
@@ -1087,6 +1103,10 @@ impl SessionService {
             generation,
             root,
             text: String::new(),
+            attachments: self.attachments.get().cloned(),
+            mcp_calls: HashMap::new(),
+            mcp_answer: None,
+            plain_tools: Arc::default(),
         };
         let handle = tokio::spawn(pump.run(rx, early));
         let mut pumps = live.pumps.lock().unwrap();
@@ -1311,6 +1331,31 @@ impl SessionService {
             Some(h) => Ok(Some(h.run(action).await?)),
             None => Ok(None),
         }
+    }
+
+    /// Runs what an MCP App asked of `server`, through the chat's running CLI. The user allowed
+    /// it already; `None` when that CLI isn't running.
+    pub async fn mcp_app(
+        &self,
+        session_id: Uuid,
+        server: &str,
+        request: &McpAppRequest,
+    ) -> Result<Option<Value>, ServiceError> {
+        let live = self.live(session_id);
+        let handle = live.process.lock().await.as_ref().and_then(|p| p.mcp());
+        let Some(handle) = handle else {
+            return Ok(None);
+        };
+        Ok(Some(match request {
+            McpAppRequest::ReadResource { uri } => handle.read_resource(server, uri).await?,
+            McpAppRequest::CallTool { tool, arguments } => {
+                let call = (mcp_apps::claude_name(server, tool), arguments.clone());
+                live.app_calls.lock().unwrap().push(call.clone());
+                let done = handle.call_app_tool(server, tool, arguments).await;
+                live.take_app_call(&call.0, &call.1);
+                done?
+            }
+        }))
     }
 
     /// Hands the session to the CLI view: stops the chat's process, makes
@@ -1575,6 +1620,14 @@ struct Pump {
     root: PathBuf,
     /// Streamed text not stored yet.
     text: String,
+    /// Where an MCP App's page is kept.
+    attachments: Option<PathBuf>,
+    /// The MCP tools running: call id -> (name, input).
+    mcp_calls: HashMap<String, (String, Value)>,
+    /// The full answer to a call whose result comes next.
+    mcp_answer: Option<(String, Value, Option<McpAppRef>)>,
+    /// The tools known to have no page, so the CLI is asked about each only once.
+    plain_tools: Arc<StdMutex<HashSet<String>>>,
 }
 
 impl Pump {
@@ -1629,6 +1682,57 @@ impl Pump {
         }
     }
 
+    /// If the call that just ended has a page (an MCP App), keeps it and tells the chat. On its
+    /// own, so a slow server never holds up the conversation; any failure leaves the plain row.
+    fn find_app(&mut self, id: &str, output: &Value) {
+        let answer = self.mcp_answer.take().filter(|(of, ..)| of == id);
+        let (Some((name, input)), Some(folder)) =
+            (self.mcp_calls.remove(id), self.attachments.clone())
+        else {
+            return;
+        };
+        let (result, known) = match answer {
+            Some((_, result, app)) => (result, app),
+            None => (output.clone(), None),
+        };
+        let plain = self.plain_tools.clone();
+        if known.is_none() && plain.lock().unwrap().contains(&name) {
+            return;
+        }
+        let (db, live, generation) = (self.db.clone(), self.live.clone(), self.generation);
+        let id = id.to_string();
+        tokio::spawn(async move {
+            let handle = live.process.lock().await.as_ref().and_then(|p| p.mcp())?;
+            let Some(app) = handle.app_tool(&name, known).await.ok()? else {
+                plain.lock().unwrap().insert(name);
+                return None;
+            };
+            let answer = handle.read_resource(&app.server, &app.uri).await.ok()?;
+            let (html, meta) = mcp_frame::page_of(&answer, &app.uri)?;
+            let saved = mcp_frame::SavedApp {
+                server: app.server.clone(),
+                definition: app.definition,
+                input,
+                result,
+                html,
+                domains: mcp_frame::domains(&meta["csp"]),
+                border: meta["prefersBorder"] == true,
+            };
+            // A chat rewound or stopped meanwhile has no place for it.
+            if live.generation.load(Ordering::SeqCst) != generation {
+                return None;
+            }
+            let event = AgentEvent::McpApp {
+                id,
+                server: app.server,
+                file: mcp_frame::save(&folder, live.id, &saved).ok()?,
+            };
+            let _ = messages::append(&db, live.id, "assistant", &event);
+            live.emit(&event);
+            Some(())
+        });
+    }
+
     /// Stores the pending text as one `TextDelta` row.
     fn flush_text(&mut self) {
         if !self.text.is_empty() {
@@ -1649,6 +1753,14 @@ impl Pump {
         }
         self.flush_text();
         let e = self.settle_limit(e);
+        if let AgentEvent::ToolResult {
+            id: call,
+            output,
+            is_error: false,
+        } = &e
+        {
+            self.find_app(call, output);
+        }
         let store = |e: &AgentEvent, role: &str| {
             let _ = messages::append(&self.db, id, role, e);
         };
@@ -1684,7 +1796,8 @@ impl Pump {
                         input,
                         &self.root,
                     )
-                    .unwrap_or(false);
+                    .unwrap_or(false)
+                    || self.live.take_app_call(tool, input);
                 if allowed {
                     if let Some(p) = self.live.process.lock().await.as_mut() {
                         let _ = p.answer_permission(req, PermissionDecision::Allow).await;
@@ -1708,6 +1821,14 @@ impl Pump {
                     .lock()
                     .unwrap()
                     .insert(req.clone(), (tool.clone(), input.clone()));
+            }
+            AgentEvent::ToolCall { id, name, input } if name.starts_with("mcp__") => {
+                self.mcp_calls
+                    .insert(id.clone(), (name.clone(), input.clone()));
+            }
+            AgentEvent::McpAnswer { id, result, app } => {
+                self.mcp_answer = Some((id.clone(), result.clone(), app.clone()));
+                return true;
             }
             AgentEvent::Usage(u) => {
                 let _ = usage::record(&self.db, self.session.account_id, u, None, None);

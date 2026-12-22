@@ -48,6 +48,7 @@ import { RewindDialog } from './RewindDialog'
 import { CompareButton, CompareDialog } from '../compare/CompareDialog'
 import { HandedOffNote } from './HandOff'
 import { LimitBar } from './LimitBar'
+import { McpApp } from './mcp-app/McpApp'
 import { McpTray } from './McpTray'
 import { RestartBar } from './RestartBar'
 import { RESTART_PROMPT } from './restartPrompt'
@@ -507,6 +508,11 @@ export function ChatView({ content, compact }: Props) {
                         await api.chatUndo(session.id, diffs)
                         void refreshGit({ sessionId: session.id })
                       }
+                    : undefined
+                }
+                renderApp={
+                  session && !remote
+                    ? (app) => <McpApp sessionId={session.id} server={app.server} file={app.file} />
                     : undefined
                 }
                 onRewind={

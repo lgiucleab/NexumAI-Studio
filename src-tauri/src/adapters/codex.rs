@@ -10,7 +10,9 @@ use super::{
     Spawned, Steer,
 };
 use crate::accounts::claude::LaunchSpec;
-use crate::events::{AgentEvent, BackgroundEnd, BackgroundKind, PermissionDecision, UsageInfo};
+use crate::events::{
+    AgentEvent, BackgroundEnd, BackgroundKind, McpAppRef, PermissionDecision, UsageInfo,
+};
 use async_trait::async_trait;
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -531,7 +533,25 @@ fn tool_result(item: &Value) -> Vec<AgentEvent> {
             Value::Null
         }
         Some("mcpToolCall") if !item["error"].is_null() => item["error"]["message"].clone(),
-        Some("mcpToolCall") => item["result"]["content"].clone(),
+        Some("mcpToolCall") => {
+            let uri = item["mcpAppUi"]["resourceUri"].as_str();
+            if let (Some(uri), Some(server), Some(tool)) = (
+                uri.or(item["mcpAppResourceUri"].as_str()),
+                item["server"].as_str(),
+                item["tool"].as_str(),
+            ) {
+                events.push(AgentEvent::McpAnswer {
+                    id: id.clone(),
+                    result: item["result"].clone(),
+                    app: Some(McpAppRef {
+                        server: server.into(),
+                        tool: tool.into(),
+                        uri: uri.into(),
+                    }),
+                });
+            }
+            item["result"]["content"].clone()
+        }
         Some("dynamicToolCall") => item["contentItems"].clone(),
         _ => Value::Null,
     };

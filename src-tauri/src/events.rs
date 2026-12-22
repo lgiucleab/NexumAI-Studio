@@ -6,6 +6,14 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
+/// The tool behind an MCP App and its page, as Codex names them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct McpAppRef {
+    pub server: String,
+    pub tool: String,
+    pub uri: String,
+}
+
 /// One thing that happened in an agent session, in CLI-independent form.
 /// Serialized with a `type` tag (e.g. `{"type":"text_delta","text":"hi"}`)
 /// because the frontend and the `messages` table consume it as JSON.
@@ -91,6 +99,20 @@ pub enum AgentEvent {
     },
     /// That work ended.
     TaskEnded { id: String, state: BackgroundEnd },
+    /// All an MCP server answered to the call `id`, which its page may need; `ToolResult` follows
+    /// with what the chat shows. Kept by the session, never shown.
+    McpAnswer {
+        id: String,
+        result: serde_json::Value,
+        /// The tool's page, when the CLI names it (Codex).
+        app: Option<McpAppRef>,
+    },
+    /// The call `id` came with a page of its own (an MCP App), kept on this device as `file`.
+    McpApp {
+        id: String,
+        server: String,
+        file: String,
+    },
     /// The CLI process ended (crash, expired login, normal exit). No more
     /// events follow for this session.
     Exited { code: Option<i32> },

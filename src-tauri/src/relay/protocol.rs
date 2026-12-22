@@ -143,7 +143,10 @@ pub async fn handle(desk: &dyn Desk, msg: &Value) -> Vec<Value> {
 pub fn behind(event: &AgentEvent) -> bool {
     matches!(
         event,
-        AgentEvent::Subagent { .. } | AgentEvent::TaskStarted { .. } | AgentEvent::TaskEnded { .. }
+        AgentEvent::Subagent { .. }
+            | AgentEvent::TaskStarted { .. }
+            | AgentEvent::TaskEnded { .. }
+            | AgentEvent::McpApp { .. }
     )
 }
 

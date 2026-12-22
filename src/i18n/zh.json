@@ -910,6 +910,16 @@
         "pending": "正在连接…",
         "disabled": "已关闭"
       }
+    },
+    "app": {
+      "title": "{{server}} 应用",
+      "larger": "全屏",
+      "smaller": "退出全屏",
+      "ask": "允许 {{server}} 应用运行 {{tool}} 吗？",
+      "askText": "这是应用的请求，不是代理的请求。将使用以下值运行：",
+      "run": "运行",
+      "stopped": "{{server}} 应用已停止",
+      "show": "显示应用"
     }
   },
   "panes": {

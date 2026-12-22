@@ -17,6 +17,7 @@ pub mod discovery;
 pub mod install;
 pub mod limit;
 pub mod mcp;
+pub mod mcp_apps;
 pub mod pi;
 pub mod pty;
 

@@ -22,7 +22,7 @@ const OLD_UTILITY =
   /\b(?:bg|text|border|ring|outline|fill|stroke|from|to|divide|placeholder|decoration|accent|shadow)-(?:panel2|line2?|amber(?:-bg)?|on-amber|dim|ink)\b/
 // `bg-bg` and `text-text` are the old background and text colours.
 const OLD_PLAIN = /\b(?:bg-bg|text-text|text-bg|border-bg|ring-text)\b/
-const OLD_VAR = /--color-(?:bg|panel2|line2?|text|dim|amber(?:-bg)?|on-amber|ink)\b/
+const OLD_VAR = /--color-(?:bg|panel2|line2?|text|dim|amber(?:-bg)?|on-amber|ink)\b(?!-)/
 
 test('no old theme token remains', () => {
   const hits: string[] = []

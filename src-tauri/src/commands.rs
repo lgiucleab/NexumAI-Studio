@@ -11,6 +11,7 @@ use crate::adapters::claude::ClaudeAdapter;
 use crate::adapters::codex::CodexAdapter;
 use crate::adapters::discovery::{account_env, find_cli};
 use crate::adapters::mcp::{McpAction, McpServers};
+use crate::adapters::mcp_apps::McpAppRequest;
 use crate::adapters::pi::PiAdapter;
 use crate::adapters::pty::{PtyEvent, PtyService, command_args};
 use crate::adapters::{AdapterError, AgentAdapter, ClientKind, agents, child, install};
@@ -18,6 +19,7 @@ use crate::events::{AgentEvent, PermissionDecision};
 use crate::files;
 use crate::git::{self, leftover::KeptBranch};
 use crate::layouts::{self, Layout};
+use crate::mcp_frame::McpAppView;
 use crate::projects::commands::{self as saved, SavedCommand};
 use crate::projects::{self, Project, repos};
 use crate::queue;
@@ -239,6 +241,7 @@ impl AppState {
         crate::sessions::followups::set_paused(&db, None, true)?;
         let cut_off = std::sync::Mutex::new(crate::sessions::take_cut_off(&db)?);
         let sessions = SessionService::new(db.clone(), Arc::new(adapter_for));
+        let _ = sessions.attachments.set(data_dir.join("attachments"));
         let sync = SyncParts::new(db.clone(), data_dir.clone());
         Ok(Ready {
             db,
@@ -1251,6 +1254,37 @@ pub async fn sessions_mcp(
             Err(ApiError::new("mcp.failed", m))
         }
         other => Ok(other?),
+    }
+}
+
+/// Makes an MCP App's page ready for its frame; `None` = it isn't on this device.
+#[tauri::command]
+pub async fn mcp_app_open(
+    state: State<'_, AppState>,
+    file: String,
+    dark: bool,
+) -> Result<Option<McpAppView>, ApiError> {
+    let folder = state.ready()?.data_dir.join("attachments");
+    Ok(crate::mcp_frame::open(&folder, &file, dark))
+}
+
+/// Runs what an MCP App asked of its server, once the user allowed it.
+#[tauri::command]
+pub async fn sessions_mcp_app(
+    state: State<'_, AppState>,
+    id: Uuid,
+    server: String,
+    request: McpAppRequest,
+) -> Result<serde_json::Value, ApiError> {
+    let r = state.ready()?;
+    match r.sessions.mcp_app(id, &server, &request).await {
+        Ok(Some(answer)) => Ok(answer),
+        // The page gets these words, not the user.
+        Ok(None) => Err(ApiError::new("mcp.failed", "The agent is not running.")),
+        Err(ServiceError::Adapter(AdapterError::Protocol(m))) => {
+            Err(ApiError::new("mcp.failed", m))
+        }
+        Err(e) => Err(e.into()),
     }
 }
 

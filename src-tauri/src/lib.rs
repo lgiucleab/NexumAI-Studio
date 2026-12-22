@@ -23,6 +23,7 @@ pub mod keep_awake;
 pub mod layouts;
 pub mod market;
 pub mod market_commands;
+pub mod mcp_frame;
 pub mod ponytail;
 pub mod ports;
 pub mod process;
@@ -65,6 +66,15 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        // An MCP App's page, in its sealed frame.
+        .register_uri_scheme_protocol(mcp_frame::SCHEME, |_, request| {
+            mcp_frame::serve(request.uri().path())
+        })
+        .plugin(
+            tauri::plugin::Builder::<tauri::Wry>::new("sealed-frames")
+                .js_init_script_on_all_frames(mcp_frame::NO_WEBRTC)
+                .build(),
+        )
         // Clicks on Nexum's own menu items go to the frontend (macOS menu bar).
         .on_menu_event(app_menu::on_event)
         .manage(adapters::pty::PtyService::default())
@@ -188,6 +198,8 @@ pub fn run() {
             commands::sessions_send,
             commands::sessions_cut_off,
             commands::sessions_mcp,
+            commands::sessions_mcp_app,
+            commands::mcp_app_open,
             commands::follow_ups_list,
             commands::follow_ups_add,
             commands::follow_ups_update,
