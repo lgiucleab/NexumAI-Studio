@@ -94,6 +94,9 @@ export function droppedContent(e: DragEvent): PaneContent | undefined {
     if (c.kind === 'graph' && typeof c.id === 'string' && target) {
       return { kind: 'graph', id: c.id, target }
     }
+    if (c.kind === 'pr' && typeof c.id === 'string' && typeof c.number === 'number' && target) {
+      return { kind: 'pr', id: c.id, target, number: c.number }
+    }
     if (c.kind === 'preview' && typeof c.id === 'string' && typeof c.path === 'string' && target) {
       return {
         kind: 'preview',

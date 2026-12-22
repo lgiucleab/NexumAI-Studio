@@ -62,13 +62,14 @@ function Changes({ target }: { target: GitTarget }) {
   const sessionId = 'sessionId' in target ? target.sessionId : null
   const session = useApp((s) => (sessionId ? findSession(s, sessionId) : undefined))
   const projectId = session?.projectId ?? ('projectId' in target ? target.projectId : null)
-  const { refreshGit, initGit, openReview, openPreview, openGraph, endMerge } = useApp(
+  const { refreshGit, initGit, openReview, openPreview, openGraph, showPr, endMerge } = useApp(
     useShallow((s) => ({
       refreshGit: s.refreshGit,
       initGit: s.initGit,
       openReview: s.openReview,
       openPreview: s.openPreview,
       openGraph: s.openGraph,
+      showPr: s.showPr,
       endMerge: s.endMerge
     }))
   )
@@ -138,6 +139,7 @@ function Changes({ target }: { target: GitTarget }) {
       <BranchRow
         st={st}
         pr={scm.pr}
+        onPr={(number) => showPr(target, number)}
         onGraph={() => openGraph(target)}
         onCreate={st.upstream && !scm.prLoading ? () => scm.setComposer(true) : undefined}
       />

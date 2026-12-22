@@ -57,16 +57,21 @@ pub async fn review_file(
     Ok(())
 }
 
-/// The commit where the target folder's branch started.
+/// The commit where the target folder's branch started: from `base`, else from the branch a new
+/// pull request would go into.
 #[tauri::command]
 pub async fn review_start(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
     repo: Option<String>,
+    base: Option<String>,
 ) -> Result<String, ApiError> {
     let ready = state.ready()?;
-    let base = base_branch(ready, session_id, project_id, repo.as_deref()).await?;
+    let base = match base {
+        Some(base) => base,
+        None => base_branch(ready, session_id, project_id, repo.as_deref()).await?,
+    };
     let dir = git_dir(ready, session_id, project_id, repo.as_deref())?;
     Ok(git::compare::start(&dir, &base).await?)
 }

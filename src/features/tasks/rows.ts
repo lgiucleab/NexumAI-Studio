@@ -105,7 +105,11 @@ function turnStart(state: State, sessionId: string, fallback: number): number {
 function onScreen(state: State) {
   const panes = new Set(
     shownTabs(activeLayout(state)).flatMap((p) =>
-      p.kind === 'draft' || p.kind === 'browser' || p.kind === 'preview' || p.kind === 'graph'
+      p.kind === 'draft' ||
+      p.kind === 'browser' ||
+      p.kind === 'preview' ||
+      p.kind === 'graph' ||
+      p.kind === 'pr'
         ? []
         : [`${p.kind}:${p.id}`]
     )

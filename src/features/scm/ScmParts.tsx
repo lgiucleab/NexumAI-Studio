@@ -9,7 +9,6 @@ import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { GitGraphIcon, SparklesIcon, XIcon } from 'lucide-react'
 import { BranchIcon } from '../../components/icons'
-import * as api from '../../lib/api'
 import type { GitStatus, GitTarget, PrInfo } from '../../lib/api'
 import { Button } from '../../components/ui/button'
 import { Tip } from '../../components/ui/tooltip'
@@ -25,12 +24,14 @@ export function BranchRow({
   st,
   pr,
   onCreate,
-  onGraph
+  onGraph,
+  onPr
 }: {
   st: GitStatus
   pr: PrInfo | null
   onCreate?: () => void
   onGraph: () => void
+  onPr: (number: number) => void
 }) {
   const { t } = useTranslation()
   return (
@@ -41,7 +42,7 @@ export function BranchRow({
         <Tip label={`${t('scm.pr.link', { n: pr.number })} · ${checksText(t, pr)}`}>
           <button
             type="button"
-            onClick={() => void api.openLink(pr.url)}
+            onClick={() => onPr(pr.number)}
             className="flex shrink-0 items-center gap-1 underline underline-offset-2 hover:text-foreground"
           >
             <span className={cn('size-1.5 rounded-full', DOT[pr.checks])} />

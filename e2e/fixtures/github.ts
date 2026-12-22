@@ -1,5 +1,5 @@
 /** Pull requests for the mocked backend, on pages opened with `?github`; other pages have none. */
-import type { CheckRun, PrInfo } from '../../src/lib/api'
+import type { CheckRun, PrComment, PrInfo, PrPage } from '../../src/lib/api'
 
 /** One check of the CI workflow. */
 const check = (name: string, state: CheckRun['state'], minutes: number): CheckRun => ({
@@ -23,6 +23,70 @@ export const pr: PrInfo = {
   runs: [check('test', 'failing', 2), check('build', 'passing', 4), check('lint', 'passing', 1)]
 }
 
+/** Something said an hour ago. */
+const said = (id: string, author: string, body: string): PrComment => ({
+  id,
+  author,
+  body,
+  at: new Date(Date.now() - 3_600_000).toISOString(),
+  reactions: [],
+  verdict: null
+})
+
+/** Its page: a review, a comment on a line with an answer, and a resolved one. */
+export const page: PrPage = {
+  pr,
+  id: 'PR_42',
+  branch: 'nexum/login',
+  description: said('PR_42', 'sofia', 'Locks an address after five wrong passwords.'),
+  comments: [{ ...said('R1', 'marc', 'Nearly there.'), verdict: 'changesRequested' }],
+  threads: [
+    {
+      id: 'T1',
+      path: 'src/auth/limit.ts',
+      line: 27,
+      hunk: '@@ -24,3 +24,4 @@ export function limit() {\n   const key = ip\n-  return store.get(key)\n+  const n = store.get(key)\n+  return n > 5',
+      resolved: false,
+      outdated: false,
+      canReply: true,
+      canResolve: true,
+      comments: [
+        {
+          ...said('C1', 'marc', 'Should this be `>=`? Five attempts are **allowed** now.'),
+          reactions: [{ reaction: 'THUMBS_UP', count: 2, mine: false }]
+        },
+        said('C2', 'sofia', 'Good catch, I will change it.')
+      ]
+    },
+    {
+      id: 'T2',
+      path: 'src/login.ts',
+      line: 8,
+      hunk: '@@ -8 +8 @@\n-old\n+new',
+      resolved: true,
+      outdated: true,
+      canReply: true,
+      canResolve: true,
+      comments: [said('C3', 'marc', 'Name this better.')]
+    }
+  ],
+  files: [
+    { path: 'src/auth/limit.ts', added: 24, removed: 3 },
+    { path: 'src/login.ts', added: 6, removed: 1 }
+  ],
+  fileCount: 2,
+  merge: {
+    methods: ['squash', 'merge'],
+    ready: false,
+    conflicts: false,
+    queue: false,
+    queued: false,
+    automatic: false,
+    canAutomatic: true,
+    head: 'abc123'
+  }
+}
+
 /** What `gh` answers. */
 export const githubReplies: Record<string, (args: Record<string, unknown>) => unknown> =
   location.search.includes('github')
@@ -37,6 +101,8 @@ export const githubReplies: Record<string, (args: Record<string, unknown>) => un
           files: [{ path: 'src/login.ts', code: 'M', staged: true, unstaged: false, index: 'M' }]
         }),
         scm_pr_info: () => pr,
+        scm_pr_page: () => page,
+        scm_pr_act: () => null,
         scm_open_prs: () => [{ branch: 'nexum/login', pr }],
         scm_check_log: () =>
           [

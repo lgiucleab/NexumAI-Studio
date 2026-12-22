@@ -5,7 +5,7 @@
 
 use crate::commands::{ApiError, AppState, Ready, git_dir, pr_base, project_dir};
 use crate::git::source_control::{self as sc, NewPr, PushMode, Remote};
-use crate::github::{self, BranchPr, MergeMethod, PrInfo, PrStack, StackParent};
+use crate::github::{self, BranchPr, MergeMethod, PrAction, PrInfo, PrPage, PrStack, StackParent};
 use crate::projects::repos;
 use crate::{git, sessions};
 use tauri::State;
@@ -181,6 +181,33 @@ pub async fn scm_stack_add(
 ) -> Result<(), ApiError> {
     let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
     Ok(github::add(&dir, parent, child).await?)
+}
+
+/// A pull request with its conversation, review threads and files.
+#[tauri::command]
+pub async fn scm_pr_page(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    repo: Option<String>,
+    number: u32,
+) -> Result<PrPage, ApiError> {
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
+    Ok(github::page(&dir, number).await?)
+}
+
+/// Comments on a pull request, answers or resolves a thread, reacts, or merges it.
+#[tauri::command]
+pub async fn scm_pr_act(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    repo: Option<String>,
+    number: u32,
+    action: PrAction,
+) -> Result<(), ApiError> {
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
+    Ok(github::act(&dir, number, &action).await?)
 }
 
 /// Merges a stack up to pull request `number`; false when GitHub is still at it.

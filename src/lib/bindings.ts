@@ -1070,6 +1070,32 @@ export type Port = {
 	owner: PortOwner | null,
 };
 
+/**  Something the user does to a pull request. */
+export type PrAction = { kind: "comment"; id: string; text: string } | { kind: "reply"; thread: string; text: string } | { kind: "resolve"; thread: string; resolved: boolean } | { kind: "react"; id: string; reaction: Reaction; on: boolean } | 
+/**  Now, or by itself once it can. Without a way for a merge queue. */
+{ kind: "merge"; method: MergeMethod | null; automatic: boolean; head: string } | { kind: "stopAutomatic" };
+
+/**  Something a person wrote: the description, a comment, an answer, or a review. */
+export type PrComment = {
+	/**  GitHub's id, to react to it. */
+	id: string,
+	author: string,
+	/**  Markdown. */
+	body: string,
+	/**  ISO 8601. */
+	at: string,
+	reactions: Reacted[],
+	/**  Set for a review. */
+	verdict: PrVerdict | null,
+};
+
+/**  A file of the change. */
+export type PrFile = {
+	path: string,
+	added: number,
+	removed: number,
+};
+
 /**  The branch's pull request. */
 export type PrInfo = {
 	number: number,
@@ -1080,6 +1106,42 @@ export type PrInfo = {
 	state: PrState,
 	checks: Checks,
 	runs: CheckRun[],
+};
+
+/**  How it can be merged now. */
+export type PrMerge = {
+	/**  The ways the repository allows, the one GitHub proposes to this user first. */
+	methods: MergeMethod[],
+	/**  Nothing stops it. */
+	ready: boolean,
+	conflicts: boolean,
+	/**  It goes through a merge queue, which picks the way. */
+	queue: boolean,
+	/**  Already in the queue. */
+	queued: boolean,
+	/**  Set to merge by itself once it can. */
+	automatic: boolean,
+	/**  The user may set that. */
+	canAutomatic: boolean,
+	/**  The commit seen here: a later one isn't merged unseen. */
+	head: string,
+};
+
+/**  All of it. */
+export type PrPage = {
+	pr: PrInfo,
+	/**  GitHub's id, to comment on it. */
+	id: string,
+	/**  The branch it comes from. */
+	branch: string,
+	description: PrComment,
+	/**  Comments and reviews, the oldest first. */
+	comments: PrComment[],
+	threads: PrThread[],
+	files: PrFile[],
+	/**  How many files there are; `files` has the first 100. */
+	fileCount: number,
+	merge: PrMerge,
 };
 
 /**  A stack, the pull request nearest the base first. */
@@ -1096,6 +1158,25 @@ export type PrStack = {
 
 /**  A pull request's state as the panel shows it. */
 export type PrState = "open" | "draft" | "merged" | "closed";
+
+/**  A conversation on a line of the change. */
+export type PrThread = {
+	id: string,
+	path: string,
+	line: number | null,
+	/**  The lines it is about, as a diff. */
+	hunk: string,
+	resolved: boolean,
+	/**  The code changed since. */
+	outdated: boolean,
+	canReply: boolean,
+	/**  Whether the user may resolve it, or open it again. */
+	canResolve: boolean,
+	comments: PrComment[],
+};
+
+/**  What a review decided. */
+export type PrVerdict = "approved" | "changesRequested" | "commented";
 
 /**  What the profile shows. */
 export type Profile = {
@@ -1185,6 +1266,16 @@ export type QueueItem = {
 	originDevice: string | null,
 	createdAt: number,
 };
+
+/**  How many people left one, and whether the user did. */
+export type Reacted = {
+	reaction: Reaction,
+	count: number,
+	mine: boolean,
+};
+
+/**  GitHub's eight reactions. */
+export type Reaction = "THUMBS_UP" | "THUMBS_DOWN" | "LAUGH" | "HOORAY" | "CONFUSED" | "HEART" | "ROCKET" | "EYES";
 
 /**  What kind of record an outbox entry points at. Stored as snake_case text. */
 export type RecordKind = "account" | "project" | "session" | "message" | "command" | "layout" | 

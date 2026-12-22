@@ -21,6 +21,8 @@ export type TabContent =
   | { kind: 'preview'; id: string; target: GitTarget; path: string; markdown?: boolean }
   // The Git graph of a folder (Phase 4 §6.4.6).
   | { kind: 'graph'; id: string; target: GitTarget }
+  // A pull request (Phase 4 §6.4.7).
+  | { kind: 'pr'; id: string; target: GitTarget; number: number }
 
 /** A tab's content, or null where nothing shows (an empty group). */
 export type PaneContent = TabContent | null

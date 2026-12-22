@@ -66,3 +66,12 @@ test('a refused commit offers the same', async ({ page }) => {
     page.getByRole('dialog', { name: en.ci.hookTitle }).getByRole('textbox')
   ).toHaveValue(/feat: lock[\s\S]*oxlint: 1 error/)
 })
+
+test('the pull request opens in a tab', async ({ page }) => {
+  await page.getByRole('button', { name: 'PR #42' }).click({ timeout: 10_000 })
+  await expect(page.getByRole('heading', { name: 'Limit login attempts' })).toBeVisible()
+  await expect(page.getByText('#42 · main ← nexum/login')).toBeVisible()
+  await expect(page.getByText('src/auth/limit.ts:27')).toBeVisible()
+  await page.getByRole('tab', { name: en.pr.files }).click()
+  await expect(page.getByRole('button', { name: /src\/login\.ts/ }).last()).toBeVisible()
+})

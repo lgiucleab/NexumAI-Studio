@@ -586,6 +586,22 @@ export const portSchema = z.object({
     owner: portOwnerSchema.nullable()
 });
 
+export const reactionSchema = z.union([z.literal("THUMBS_UP"), z.literal("THUMBS_DOWN"), z.literal("LAUGH"), z.literal("HOORAY"), z.literal("CONFUSED"), z.literal("HEART"), z.literal("ROCKET"), z.literal("EYES")]);
+
+export const reactedSchema = z.object({
+    reaction: reactionSchema,
+    count: z.number(),
+    mine: z.boolean()
+});
+
+export const prVerdictSchema = z.union([z.literal("approved"), z.literal("changesRequested"), z.literal("commented")]);
+
+export const prFileSchema = z.object({
+    path: z.string(),
+    added: z.number(),
+    removed: z.number()
+});
+
 export const prStateSchema = z.union([z.literal("open"), z.literal("draft"), z.literal("merged"), z.literal("closed")]);
 
 export const checkRunSchema = z.object({
@@ -596,6 +612,48 @@ export const checkRunSchema = z.object({
     job: z.boolean(),
     startedAt: z.string().nullable(),
     completedAt: z.string().nullable()
+});
+
+export const prMergeSchema = z.object({
+    methods: z.array(mergeMethodSchema),
+    ready: z.boolean(),
+    conflicts: z.boolean(),
+    queue: z.boolean(),
+    queued: z.boolean(),
+    automatic: z.boolean(),
+    canAutomatic: z.boolean(),
+    head: z.string()
+});
+
+export const prInfoSchema = z.object({
+    number: z.number(),
+    url: z.string(),
+    title: z.string(),
+    base: z.string(),
+    state: prStateSchema,
+    checks: checksSchema,
+    runs: z.array(checkRunSchema)
+});
+
+export const prCommentSchema = z.object({
+    id: z.string(),
+    author: z.string(),
+    body: z.string(),
+    at: z.string(),
+    reactions: z.array(reactedSchema),
+    verdict: prVerdictSchema.nullable()
+});
+
+export const prThreadSchema = z.object({
+    id: z.string(),
+    path: z.string(),
+    line: z.number().nullable(),
+    hunk: z.string(),
+    resolved: z.boolean(),
+    outdated: z.boolean(),
+    canReply: z.boolean(),
+    canResolve: z.boolean(),
+    comments: z.array(prCommentSchema)
 });
 
 export const profileSchema = z.object({
@@ -1850,14 +1908,9 @@ export const accountUsageSchema = z.object({
     costUsd: z.number()
 });
 
-export const prInfoSchema = z.object({
-    number: z.number(),
-    url: z.string(),
-    title: z.string(),
-    base: z.string(),
-    state: prStateSchema,
-    checks: checksSchema,
-    runs: z.array(checkRunSchema)
+export const branchPrSchema = z.object({
+    branch: z.string(),
+    pr: prInfoSchema
 });
 
 export const browserReportSchema = z.object({
@@ -2001,6 +2054,44 @@ export const portScanSchema = z.object({
     unavailable: z.string().nullable()
 });
 
+export const prActionSchema = z.union([z.object({
+        kind: z.literal("comment"),
+        id: z.string(),
+        text: z.string()
+    }), z.object({
+        kind: z.literal("reply"),
+        thread: z.string(),
+        text: z.string()
+    }), z.object({
+        kind: z.literal("resolve"),
+        thread: z.string(),
+        resolved: z.boolean()
+    }), z.object({
+        kind: z.literal("react"),
+        id: z.string(),
+        reaction: reactionSchema,
+        on: z.boolean()
+    }), z.object({
+        kind: z.literal("merge"),
+        method: mergeMethodSchema.nullable(),
+        automatic: z.boolean(),
+        head: z.string()
+    }), z.object({
+        kind: z.literal("stopAutomatic")
+    })]);
+
+export const prPageSchema = z.object({
+    pr: prInfoSchema,
+    id: z.string(),
+    branch: z.string(),
+    description: prCommentSchema,
+    comments: z.array(prCommentSchema),
+    threads: z.array(prThreadSchema),
+    files: z.array(prFileSchema),
+    fileCount: z.number(),
+    merge: prMergeSchema
+});
+
 export const stackEntrySchema = z.object({
     number: z.number(),
     title: z.string(),
@@ -2115,11 +2206,6 @@ export const terminalThemeSchema = z.object({
     name: z.string(),
     source: themeSourceSchema,
     colors: z.any()
-});
-
-export const branchPrSchema = z.object({
-    branch: z.string(),
-    pr: prInfoSchema
 });
 
 export const cacheSchema = z.object({

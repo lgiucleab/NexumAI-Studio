@@ -21,7 +21,7 @@ pub enum MergeMethod {
 
 impl MergeMethod {
     /// GitHub's word for it in lower case, or in the upper case of GraphQL.
-    fn read(name: &str) -> Self {
+    pub(super) fn read(name: &str) -> Self {
         match name {
             "SQUASH" => Self::Squash,
             "REBASE" => Self::Rebase,

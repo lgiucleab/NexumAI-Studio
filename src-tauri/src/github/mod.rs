@@ -3,9 +3,11 @@
 //! simply no pull request to show, and what the user asked for fails with gh's own words.
 
 mod checks;
+mod page;
 mod stacks;
 
 pub use checks::{CheckRun, Checks, log, rerun};
+pub use page::{PrAction, PrPage, act, page};
 pub use stacks::{MergeMethod, PrStack, StackParent, add, merge_through, parent, stack};
 
 use crate::git::{GitError, NETWORK_TIMEOUT, run_full};
@@ -15,8 +17,13 @@ use std::path::Path;
 
 /// Runs `gh` in `dir`.
 async fn gh(dir: &Path, args: &[&str]) -> Result<String, GitError> {
+    gh_with(dir, args, None).await
+}
+
+/// [`gh`] with a text to read from stdin.
+async fn gh_with(dir: &Path, args: &[&str], stdin: Option<&str>) -> Result<String, GitError> {
     let args: Vec<&OsStr> = args.iter().map(OsStr::new).collect();
-    run_full(OsStr::new("gh"), dir, &args, NETWORK_TIMEOUT, None)
+    run_full(OsStr::new("gh"), dir, &args, NETWORK_TIMEOUT, stdin)
         .await
         .map_err(|e| match e {
             GitError::Missing => GitError::GhMissing,

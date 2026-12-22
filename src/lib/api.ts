@@ -30,6 +30,8 @@ import type {
   PrStack,
   StackParent,
   NewPr,
+  PrAction,
+  PrPage,
   PrInfo,
   PushMode,
   Remote,
@@ -133,6 +135,12 @@ export type {
   StackEntry,
   StackParent,
   NewPr,
+  PrAction,
+  PrComment,
+  PrPage,
+  PrThread,
+  PrVerdict,
+  Reaction,
   PrInfo,
   PushMode,
   Remote,
@@ -782,8 +790,15 @@ export const gitWorktreeCounts = (sessionId: string) =>
 /** A file's changes; since commit `base` when given. */
 export const reviewDiff = (target: GitTarget, path: string, base?: string, ignoreSpace = false) =>
   call<FileDiff>('review_diff', s.fileDiffSchema, { ...target, path, base, ignoreSpace })
-/** The commit where the branch started. */
-export const reviewStart = (target: GitTarget) => call<string>('review_start', z.string(), target)
+/** The commit where the branch started: from `base`, else from where a new one would go. */
+export const reviewStart = (target: GitTarget, base?: string) =>
+  call<string>('review_start', z.string(), { ...target, base })
+/** A pull request with its conversation, review threads and files. */
+export const scmPrPage = (target: GitTarget, number: number) =>
+  call<PrPage>('scm_pr_page', s.prPageSchema, { ...target, number })
+/** Comments, answers, resolves, reacts or merges; the user pressed the button for it. */
+export const scmPrAct = (target: GitTarget, number: number, action: PrAction) =>
+  call<void>('scm_pr_act', none, { ...target, number, action })
 /** Branches, tags and commits to compare with. */
 export const reviewRefs = (target: GitTarget, query: string) =>
   call<RefHit[]>('review_refs', z.array(s.refHitSchema), { ...target, query })

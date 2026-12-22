@@ -146,6 +146,8 @@ pub fn run() {
             scm_commands::scm_push,
             scm_commands::scm_remote,
             scm_commands::scm_pr_info,
+            scm_commands::scm_pr_page,
+            scm_commands::scm_pr_act,
             scm_commands::scm_open_prs,
             scm_commands::scm_check_log,
             scm_commands::scm_check_rerun,

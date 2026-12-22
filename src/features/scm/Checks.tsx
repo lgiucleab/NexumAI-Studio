@@ -13,40 +13,15 @@ import type { ApiError, CheckRun, GitTarget, PrInfo } from '../../lib/api'
 import { cn } from '../../lib/cn'
 import { toastError } from '../../lib/toast'
 import { DOT, duration } from '../chat/format'
-import { askToSend, fence } from '../send/send'
-
-/** How many logs one message takes, and how many lines of each (Orca's numbers). */
-const LOGS = 5
-const LINES = 150
+import { fullName, useFix } from './useFix'
 
 /** A check's color. */
 const COLOR = { none: 'bg-faint', pending: 'bg-primary', passing: 'bg-green', failing: 'bg-red' }
-
-/** "CI / test". */
-const fullName = (r: CheckRun) => [r.workflow, r.name].filter(Boolean).join(' / ')
 
 /** How long it ran, once it ended. */
 function took(r: CheckRun): string | null {
   const ms = Date.parse(r.completedAt ?? '') - Date.parse(r.startedAt ?? '')
   return ms >= 0 ? duration(ms) : null
-}
-
-/** The message about failed checks, their logs included. */
-function fixPrompt(
-  t: TFunction,
-  pr: PrInfo,
-  repo: string | undefined,
-  failed: { run: CheckRun; log: string | null }[]
-): string {
-  return [
-    t('ci.prompt', { n: pr.number, title: pr.title }),
-    ...(repo ? [t('ci.inRepo', { repo })] : []),
-    ...failed.map(({ run, log }) =>
-      [fullName(run), run.url, log && fence('log', log.split('\n').slice(-LINES).join('\n'))]
-        .filter(Boolean)
-        .join('\n')
-    )
-  ].join('\n\n')
 }
 
 /** The checks. `onChange` runs after one was started again. */
@@ -62,9 +37,9 @@ export function Checks({
   const { t } = useTranslation()
   const [open, setOpen] = useState<string | null>(null)
   const [rest, setRest] = useState(false)
-  const [busy, setBusy] = useState(false)
-  /** Logs read so far, by address; null = there is none. */
-  const [logs, setLogs] = useState<Record<string, string | null>>({})
+  const { logs, reading, log, fix } = useFix(target, pr)
+  const [starting, setStarting] = useState(false)
+  const busy = reading || starting
   const failed = pr.runs.filter((r) => r.state === 'failing')
   const others = pr.runs.filter((r) => r.state !== 'failing')
   if (pr.runs.length === 0) {
@@ -77,45 +52,16 @@ export function Checks({
     count('none') && t('ci.skipped', { n: count('none') })
   ].filter(Boolean)
 
-  /** A failed check's log, read once. */
-  async function log(run: CheckRun): Promise<string | null> {
-    if (!run.job || !run.url) {
-      return null
-    }
-    const known = logs[run.url]
-    if (known !== undefined) {
-      return known
-    }
-    const text = (await api.scmCheckLog(target, run.url).catch(() => null)) || null
-    setLogs((s) => ({ ...s, [run.url!]: text }))
-    return text
-  }
-
-  /** Reads the logs, then shows the message. */
-  async function fix(runs: CheckRun[]) {
-    setBusy(true)
-    const read = await Promise.all(
-      runs.map(async (run, i) => ({ run, log: i < LOGS ? await log(run) : null }))
-    )
-    setBusy(false)
-    askToSend({
-      title: t('ci.fixTitle'),
-      hint: t('ci.fixHint'),
-      text: fixPrompt(t, pr, target.repo, read),
-      target
-    })
-  }
-
   /** Runs a job again. */
   async function again(url: string) {
-    setBusy(true)
+    setStarting(true)
     try {
       await api.scmCheckRerun(target, url)
       onChange()
     } catch (e) {
       toastError(e as ApiError)
     } finally {
-      setBusy(false)
+      setStarting(false)
     }
   }
 

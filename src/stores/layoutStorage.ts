@@ -53,6 +53,9 @@ function parseTab(raw: unknown, projectId: string, known: Known): TabContent | n
   if (p.kind === 'graph' && str(p.id) && target) {
     return { kind: 'graph', id: p.id, target }
   }
+  if (p.kind === 'pr' && str(p.id) && target && typeof p.number === 'number') {
+    return { kind: 'pr', id: p.id, target, number: p.number }
+  }
   if (p.kind === 'preview' && str(p.id) && str(p.path) && target) {
     return {
       kind: 'preview',
