@@ -19,7 +19,7 @@
 use super::child::{self, SharedChild, exit_code, for_each_line};
 use super::{
     AccountRef, AdapterError, AgentAdapter, AgentSession, Capabilities, ClientKind, SpawnOptions,
-    Spawned, discovery,
+    Spawned, Steer, discovery,
 };
 use crate::events::{AgentEvent, PermissionDecision, UsageInfo};
 use crate::process::{RunError, output_within, spawn_tree};
@@ -223,6 +223,13 @@ impl AgentSession for ClaudeSession {
             .await
     }
 
+    /// Claude reads it at its next step, or after the turn if there is none:
+    /// `Idle` settles the count when it joined.
+    async fn steer(&mut self, text: &str, attachments: &[PathBuf]) -> Result<Steer, AdapterError> {
+        self.send_message(text, attachments).await?;
+        Ok(Steer::OwnTurn)
+    }
+
     async fn answer_permission(
         &mut self,
         id: &str,
@@ -352,6 +359,8 @@ pub fn build_command(
         // If Nexum crashes or drops the session, the CLI must not outlive it.
         .kill_on_drop(true);
     cmd.envs(child_env(cli, account));
+    // Reports when it is done with every message, not only with each turn.
+    cmd.env("CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS", "1");
     cmd
 }
 
@@ -464,6 +473,7 @@ pub fn parse_line(line: &str) -> Vec<AgentEvent> {
                     modes: vec![],
                 }]
             }
+            Some("session_state_changed") if v["state"] == "idle" => vec![AgentEvent::Idle],
             // status, hooks, commands_changed, post_turn_summary: nothing for the UI yet.
             _ => vec![],
         },

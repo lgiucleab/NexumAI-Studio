@@ -21,6 +21,7 @@ import {
 } from '../../stores/app'
 import { ChatTranscript } from '../chat/ChatTranscript'
 import { ConfirmStop, Empty } from '../chat/ChatView'
+import { FollowUpList, useComposerQueue } from '../queue/FollowUps'
 import { Composer, type Options } from '../chat/Composer'
 import { fillComposer } from '../chat/mentions'
 import { buildTranscript, contextUse } from '../chat/transcript'
@@ -75,6 +76,7 @@ function SideChat({ mainKey }: { mainKey: string }) {
   const { stop, answer, setOptions, sendSide, newSideChat, openAsChat } = state
   const main = findSession(state, mainKey)
   const side = shownSideChat(state, mainKey)
+  const followUps = useComposerQueue(side ?? undefined)
   const accounts = state.accounts
   // The blank side chat's picks: the main chat's account preselected (never switched by itself).
   const [draft, setDraft] = useState({
@@ -192,6 +194,7 @@ function SideChat({ mainKey }: { mainKey: string }) {
           </button>
         </div>
       )}
+      {side && <FollowUpList session={side} />}
       {/* Esc (unless the composer's own menu took it) goes back to the main chat. */}
       <div
         onKeyDown={(e) => {
@@ -201,6 +204,7 @@ function SideChat({ mainKey }: { mainKey: string }) {
         }}
       >
         <Composer
+          followUps={followUps}
           account={account}
           accounts={accounts}
           isDraft={!side}

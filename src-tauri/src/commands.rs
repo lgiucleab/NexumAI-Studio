@@ -20,6 +20,7 @@ use crate::layouts::{self, Layout};
 use crate::projects::commands::{self as saved, SavedCommand};
 use crate::projects::{self, Project, repos};
 use crate::queue;
+use crate::sessions::followups::{self, FollowUp};
 use crate::sessions::messages::{self, StoredMessage};
 use crate::sessions::service::{CreationProgress, ServiceError, SessionService};
 use crate::sessions::{self, NewSession, Session, sections};
@@ -225,6 +226,8 @@ impl AppState {
         let db = Arc::new(open_or_create(&data_dir.join("nexum.db"), &OsKeyStore)?);
         // Attachments and profile files are encrypted at rest (older plain ones get sealed here).
         crate::sealed::init(&db, &data_dir)?;
+        // What waited when the app closed goes on when the user (or a resumed chat) says so.
+        crate::sessions::followups::set_paused(&db, None, true)?;
         let sessions = SessionService::new(db.clone(), Arc::new(adapter_for));
         let sync = SyncParts::new(db.clone(), data_dir.clone());
         Ok(Ready {
@@ -610,6 +613,8 @@ pub struct AgentInfo {
     pub several_accounts: bool,
     /// What to type in the CLI to sign in, when opening it isn't enough.
     pub login_slash: Option<String>,
+    /// Takes a message into a running turn; the others stop the turn first.
+    pub steers: bool,
     /// A chat can go on in the CLI's own terminal.
     pub terminal: bool,
     pub docs: String,
@@ -638,6 +643,7 @@ pub async fn agents_list() -> Vec<AgentInfo> {
             version,
             several_accounts: !a.home.is_empty(),
             login_slash: a.login_slash.map(String::from),
+            steers: !matches!(a.chat, agents::Chat::Acp(_)),
             terminal: a.resume.is_some(),
             docs: a.docs.into(),
         }
@@ -1171,20 +1177,128 @@ pub async fn sessions_send(
     on_event: Channel<AgentEvent>,
 ) -> Result<(), ApiError> {
     let r = state.ready()?;
-    let attachments = attachments.unwrap_or_default();
-    picked.check(&attachments)?;
     let sink = Arc::new(move |e: &AgentEvent| {
         let _ = on_event.send(e.clone());
     });
     // Copied before sending, so the stored message points at files that exist.
-    let (home, extra) = (home_dir(), [r.data_dir.clone()]);
-    let saved = crate::attachments::save(
-        &r.data_dir.join("attachments").join(id.to_string()),
-        &attachments,
-        &|p| files::is_private(p, &home, &extra),
-    )?;
+    let saved = save_attachments(r, &picked, id, attachments.unwrap_or_default())?;
     // A failed send keeps its copies: the user message is already stored and shows them.
     Ok(r.sessions.send_with(id, &text, saved, sink).await?)
+}
+
+/// Copies a message's files into the chat's own folder, after checking the user picked them.
+fn save_attachments(
+    r: &Ready,
+    picked: &crate::attachments::Picked,
+    session_id: Uuid,
+    sources: Vec<crate::attachments::AttachmentSource>,
+) -> Result<Vec<crate::attachments::AttachmentRef>, ApiError> {
+    picked.check(&sources)?;
+    let (home, extra) = (home_dir(), [r.data_dir.clone()]);
+    Ok(crate::attachments::save(
+        &r.data_dir.join("attachments").join(session_id.to_string()),
+        &sources,
+        &|p| files::is_private(p, &home, &extra),
+    )?)
+}
+
+/// Every follow-up waiting in a chat's queue.
+#[tauri::command]
+pub fn follow_ups_list(state: State<'_, AppState>) -> Result<Vec<FollowUp>, ApiError> {
+    Ok(followups::list(&state.ready()?.db)?)
+}
+
+/// Queues a message until the chat's turn ends.
+#[tauri::command]
+pub fn follow_ups_add(
+    state: State<'_, AppState>,
+    session_id: Uuid,
+    text: String,
+    attachments: Vec<crate::attachments::AttachmentSource>,
+    picked: State<'_, crate::attachments::Picked>,
+) -> Result<FollowUp, ApiError> {
+    let r = state.ready()?;
+    let saved = save_attachments(r, &picked, session_id, attachments)?;
+    Ok(followups::add(&r.db, session_id, &text, saved)?)
+}
+
+/// Changes a waiting message. A file it already had is named by its copy's path.
+#[tauri::command]
+pub fn follow_ups_update(
+    state: State<'_, AppState>,
+    id: Uuid,
+    text: String,
+    attachments: Vec<crate::attachments::AttachmentSource>,
+    picked: State<'_, crate::attachments::Picked>,
+) -> Result<(), ApiError> {
+    let r = state.ready()?;
+    // Sent or deleted meanwhile: said, or the edit would be lost without a word.
+    let Some(old) = followups::get(&r.db, id)? else {
+        return Err(ServiceError::NotFound(id).into());
+    };
+    let mut files = Vec::new();
+    for source in attachments {
+        let kept = match &source {
+            crate::attachments::AttachmentSource::Path { path } => old
+                .attachments
+                .iter()
+                .find(|a| a.path.as_ref() == Some(path)),
+            crate::attachments::AttachmentSource::Bytes { .. } => None,
+        };
+        match kept {
+            Some(a) => files.push(a.clone()),
+            None => files.extend(save_attachments(r, &picked, old.session_id, vec![source])?),
+        }
+    }
+    if files.len() > crate::attachments::MAX_COUNT {
+        return Err(crate::attachments::AttachmentError::TooMany.into());
+    }
+    Ok(followups::update(&r.db, id, &text, &files)?)
+}
+
+/// Deletes a waiting message.
+#[tauri::command]
+pub fn follow_ups_remove(state: State<'_, AppState>, id: Uuid) -> Result<(), ApiError> {
+    Ok(followups::remove(&state.ready()?.db, &[id])?)
+}
+
+/// Puts a chat's waiting messages in the order of `ids`.
+#[tauri::command]
+pub fn follow_ups_reorder(
+    state: State<'_, AppState>,
+    session_id: Uuid,
+    ids: Vec<Uuid>,
+) -> Result<(), ApiError> {
+    Ok(followups::reorder(&state.ready()?.db, session_id, &ids)?)
+}
+
+/// Holds or releases a chat's queue.
+#[tauri::command]
+pub fn follow_ups_pause(
+    state: State<'_, AppState>,
+    session_id: Uuid,
+    paused: bool,
+) -> Result<(), ApiError> {
+    Ok(followups::set_paused(
+        &state.ready()?.db,
+        Some(session_id),
+        paused,
+    )?)
+}
+
+/// Sends waiting messages as one, into the running turn if there is one.
+#[tauri::command]
+pub async fn follow_ups_send(
+    state: State<'_, AppState>,
+    session_id: Uuid,
+    ids: Vec<Uuid>,
+    on_event: Channel<AgentEvent>,
+) -> Result<(), ApiError> {
+    let sink = Arc::new(move |e: &AgentEvent| {
+        let _ = on_event.send(e.clone());
+    });
+    let r = state.ready()?;
+    Ok(r.sessions.send_follow_ups(session_id, &ids, sink).await?)
 }
 
 /// Saves a pasted or dropped file for sending. The bytes come as the raw

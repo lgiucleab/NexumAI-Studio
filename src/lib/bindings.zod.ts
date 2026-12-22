@@ -47,6 +47,7 @@ export const agentInfoSchema = z.object({
     needs: z.string().nullable(),
     severalAccounts: z.boolean(),
     loginSlash: z.string().nullable(),
+    steers: z.boolean(),
     terminal: z.boolean(),
     docs: z.string()
 });
@@ -194,6 +195,14 @@ export const hunkSchema = z.object({
     lines: z.array(diffLineSchema),
     kept: z.boolean(),
     patch: z.string()
+});
+
+export const followUpSchema = z.object({
+    id: z.string(),
+    sessionId: z.string(),
+    text: z.string(),
+    attachments: z.array(attachmentRefSchema),
+    paused: z.boolean()
 });
 
 export const changedFileSchema = z.object({
@@ -855,6 +864,35 @@ export const agentEventSchema = z.union([z.object({
         from: z.never().optional(),
         id: z.never().optional(),
         input: z.never().optional(),
+        message: z.never().optional(),
+        model: z.never().optional(),
+        models: z.never().optional(),
+        modes: z.never().optional(),
+        name: z.never().optional(),
+        output: z.never().optional(),
+        path: z.never().optional(),
+        raw: z.never().optional(),
+        skills: z.never().optional(),
+        text: z.never().optional(),
+        tool: z.never().optional(),
+        unified: z.never().optional()
+    })), z.object({
+        type: z.literal("idle")
+    }).and(z.object({
+        attachments: z.never().optional(),
+        automatic: z.never().optional(),
+        cli_session_id: z.never().optional(),
+        code: z.never().optional(),
+        commands: z.never().optional(),
+        context_tokens: z.never().optional(),
+        context_window: z.never().optional(),
+        cost_usd: z.never().optional(),
+        decision: z.never().optional(),
+        duration_ms: z.never().optional(),
+        from: z.never().optional(),
+        id: z.never().optional(),
+        input: z.never().optional(),
+        is_error: z.never().optional(),
         message: z.never().optional(),
         model: z.never().optional(),
         models: z.never().optional(),

@@ -53,6 +53,7 @@ import type { Address } from '../features/browser/urls'
 import { limitsReached, send as notify } from '../features/notifications/notify'
 import { useSettings } from './settings'
 import { useCreating } from './creating'
+import { useFollowUps } from './followUps'
 import { announceRemoved } from './cleanup'
 import { useHooks } from './hooks'
 import type { RailPageId } from '../features/rail/pages'
@@ -327,6 +328,8 @@ export type Actions = {
   closeCli(sessionId: string): Promise<void>
   /** Sends a message (creating the session from the draft first). False when it failed. */
   send(target: SendTarget, text: string, attachments?: api.AttachmentSource[]): Promise<boolean>
+  /** Sends waiting follow-ups as one message (stores/followUps). False when it failed. */
+  sendFollowUps(sessionId: string, ids: string[]): Promise<boolean>
   answer(sessionId: string, requestId: string, decision: PermissionDecision): Promise<void>
   stop(sessionId: string): Promise<void>
   /** Changes a session's options, or the draft's when `sessionId` is null. */
@@ -1090,13 +1093,26 @@ export const useApp = create<State & Actions>()((set, get) => {
     rememberCommands(sessionId, event)
     notifyFor(sessionId, event)
     // These change what the backend knows about the session or the account.
-    if (event.type === 'user_message' || event.type === 'turn_end' || event.type === 'exited') {
+    if (
+      event.type === 'user_message' ||
+      event.type === 'turn_end' ||
+      event.type === 'idle' ||
+      event.type === 'exited'
+    ) {
       const session = findSession(get(), sessionId)
       if (!session) {
         return
       }
-      void refreshSessions(session.projectId)
-      if (event.type !== 'user_message') {
+      const failed = event.type === 'exited' || (event.type === 'turn_end' && event.is_error)
+      void refreshSessions(session.projectId).then(() => {
+        const queue = useFollowUps.getState()
+        if (failed) {
+          void queue.pause(sessionId, true)
+        } else if (event.type !== 'user_message') {
+          void queue.next(sessionId)
+        }
+      })
+      if (event.type === 'turn_end' || event.type === 'exited') {
         void get().refreshAccount(session.accountId)
       }
       // The agent may have changed files.
@@ -1379,6 +1395,7 @@ export const useApp = create<State & Actions>()((set, get) => {
         status: Object.fromEntries(accounts.map((a) => [a.id, 'unknown' as const]))
       })
       void get().refreshQueue()
+      void useFollowUps.getState().load()
       // Sessions restored into panes need their history.
       for (const l of Object.values(layouts)) {
         for (const p of allTabs(l)) {
@@ -1749,6 +1766,8 @@ export const useApp = create<State & Actions>()((set, get) => {
         sessionId = session.id
       } else {
         sessionId = target.sessionId
+        // The user goes on, so what waits goes on too, after this turn.
+        await useFollowUps.getState().pause(sessionId, false)
       }
       const channel = new Channel<AgentEvent>()
       channel.onmessage = (event) => onEvent(sessionId, event)
@@ -1770,7 +1789,20 @@ export const useApp = create<State & Actions>()((set, get) => {
       await attempt(() => api.sessionsAnswerPermission(sessionId, requestId, decision))
     },
 
+    async sendFollowUps(sessionId, ids) {
+      const channel = new Channel<AgentEvent>()
+      channel.onmessage = (event) => onEvent(sessionId, event)
+      const sent = await attempt(() => api.followUpsSend(sessionId, ids, channel).then(() => true))
+      const session = findSession(get(), sessionId)
+      if (session) {
+        await refreshSessions(session.projectId)
+      }
+      return sent ?? false
+    },
+
     async stop(sessionId) {
+      // Before the turn ends, or its end would send the next one.
+      await useFollowUps.getState().pause(sessionId, true)
       await attempt(() => api.sessionsStop(sessionId))
       const session = findSession(get(), sessionId)
       if (session) {

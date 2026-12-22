@@ -299,6 +299,7 @@ fn changes_state(e: &AgentEvent) -> bool {
         e,
         AgentEvent::UserMessage { .. }
             | AgentEvent::TurnEnd { .. }
+            | AgentEvent::Idle
             | AgentEvent::PermissionRequest { .. }
             | AgentEvent::PermissionAnswered { .. }
             | AgentEvent::Exited { .. }

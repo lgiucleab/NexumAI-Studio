@@ -68,6 +68,9 @@ pub enum AgentEvent {
         #[serde(default)]
         context_window: Option<u64>,
     },
+    /// Claude is done with everything it was sent. A message sent into a running
+    /// turn may join it or get a turn of its own; only this says which it was.
+    Idle,
     /// The CLI process ended (crash, expired login, normal exit). No more
     /// events follow for this session.
     Exited { code: Option<i32> },

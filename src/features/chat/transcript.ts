@@ -338,6 +338,10 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
         openTurns = 0
         exited = true
         break
+      case 'idle':
+        // A message that joined the running turn gets no end of its own.
+        openTurns = 0
+        break
       case 'cli_view':
         // The conversation goes on in the CLI; its turns are not redrawn here.
         for (const p of permissions.values()) {

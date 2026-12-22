@@ -88,6 +88,15 @@ pub struct Capabilities {
     pub terminal_only: bool,
 }
 
+/// What happened to a message sent while a turn was running.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Steer {
+    /// It joined the running turn: one `TurnEnd` covers both.
+    Joined,
+    /// It gets a turn, and a `TurnEnd`, of its own.
+    OwnTurn,
+}
+
 /// A running session plus the stream of its normalized events.
 /// The receiver is handed out once, at spawn, so exactly one consumer owns it.
 pub struct Spawned {
@@ -186,6 +195,9 @@ pub trait AgentSession: Send {
         text: &str,
         attachments: &[PathBuf],
     ) -> Result<(), AdapterError>;
+    /// Sends a user message while a turn is running. CLIs that can't take one
+    /// mid-turn stop that turn first.
+    async fn steer(&mut self, text: &str, attachments: &[PathBuf]) -> Result<Steer, AdapterError>;
     /// Answers a `PermissionRequest` event.
     async fn answer_permission(
         &mut self,

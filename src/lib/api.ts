@@ -60,6 +60,7 @@ import type {
   Profile,
   Project,
   PtyMessage,
+  FollowUp,
   QueueItem,
   RunResult,
   SavedCommand,
@@ -158,6 +159,7 @@ export type {
   Profile,
   Project,
   PtyMessage,
+  FollowUp,
   QueueItem,
   RunResult,
   SavedCommand,
@@ -508,6 +510,24 @@ export const usageHistory = (since: number) =>
   call<AccountUsage[]>('usage_history', z.array(s.accountUsageSchema), { since })
 /** Which limit window a queued prompt waits for. */
 export type QueueWindow = 'five_hour' | 'seven_day'
+/** Every follow-up waiting in a chat's queue. */
+export const followUpsList = () => call<FollowUp[]>('follow_ups_list', z.array(s.followUpSchema))
+/** Queues a message until the chat's turn ends. */
+export const followUpsAdd = (sessionId: string, text: string, attachments: AttachmentSource[]) =>
+  call<FollowUp>('follow_ups_add', s.followUpSchema, { sessionId, text, attachments })
+/** Changes a waiting message; a file it already had is named by its copy's path. */
+export const followUpsUpdate = (id: string, text: string, attachments: AttachmentSource[]) =>
+  call<void>('follow_ups_update', none, { id, text, attachments })
+export const followUpsRemove = (id: string) => call<void>('follow_ups_remove', none, { id })
+/** Puts a chat's waiting messages in the order of `ids`. */
+export const followUpsReorder = (sessionId: string, ids: string[]) =>
+  call<void>('follow_ups_reorder', none, { sessionId, ids })
+export const followUpsPause = (sessionId: string, paused: boolean) =>
+  call<void>('follow_ups_pause', none, { sessionId, paused })
+/** Sends waiting messages as one; the chat's events stream to `onEvent`. */
+export const followUpsSend = (sessionId: string, ids: string[], onEvent: Channel<AgentEvent>) =>
+  call<void>('follow_ups_send', none, { sessionId, ids, onEvent })
+
 export const queueList = () => call<QueueItem[]>('queue_list', z.array(s.queueItemSchema))
 export const queueAdd = (
   sessionId: string,

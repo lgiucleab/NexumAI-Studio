@@ -8,7 +8,7 @@ use super::acp::{AcpClient, AcpError};
 use super::child::{self, Piped, SharedChild};
 use super::{
     AccountRef, AdapterError, AgentAdapter, AgentSession, Capabilities, ClientKind, SpawnOptions,
-    Spawned, agents,
+    Spawned, Steer, agents,
 };
 use crate::accounts::claude::LaunchSpec;
 use crate::events::{AgentEvent, PermissionDecision, UsageInfo};
@@ -317,6 +317,7 @@ impl AgentAdapter for AcpAdapter {
                 client,
                 session_id,
                 events: tx,
+                prompting: None,
             }),
             events: rx,
         })
@@ -386,7 +387,12 @@ pub struct AcpSession {
     client: AcpClient,
     session_id: String,
     events: mpsc::Sender<AgentEvent>,
+    /// The running turn, which ends when its prompt is answered.
+    prompting: Option<tokio::task::JoinHandle<()>>,
 }
+
+/// How long a stopped turn gets to end before the next message goes anyway.
+const STOP_LIMIT: std::time::Duration = std::time::Duration::from_secs(10);
 
 #[async_trait]
 impl AgentSession for AcpSession {
@@ -403,7 +409,7 @@ impl AgentSession for AcpSession {
         let (client, tx) = (self.client.clone(), self.events.clone());
         let params = PromptRequest::new(self.session_id.clone(), prompt);
         // The prompt's reply only comes when the turn ends; the events stream meanwhile.
-        tokio::spawn(async move {
+        self.prompting = Some(tokio::spawn(async move {
             let started = Instant::now();
             // usage_update carries the conversation's running cost: a turn's own
             // cost is the difference (Limits sums turns, so totals would double).
@@ -433,8 +439,18 @@ impl AgentSession for AcpSession {
                     context_window: usage.size,
                 })
                 .await;
-        });
+        }));
         Ok(())
+    }
+
+    /// ACP has no way to add to a running turn: it is stopped, then the message goes.
+    async fn steer(&mut self, text: &str, attachments: &[PathBuf]) -> Result<Steer, AdapterError> {
+        if let Some(turn) = self.prompting.take().filter(|t| !t.is_finished()) {
+            self.interrupt().await?;
+            let _ = tokio::time::timeout(STOP_LIMIT, turn).await;
+        }
+        self.send_message(text, attachments).await?;
+        Ok(Steer::OwnTurn)
     }
 
     async fn answer_permission(

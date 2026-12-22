@@ -1,7 +1,7 @@
 /**
  * Settings → Chat: Orca's Chat UI group. Match terminal interface, contrast, font family (with the
  * installed fonts as suggestions and a live preview), text and code sizes, line height, width and
- * Reset, all kept on this device (lib/chat-appearance).
+ * Reset; then what chats do while the agent works (lib/chat-prefs). All kept on this device (lib/chat-appearance).
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
 import { useEffect, useId, useState } from 'react'
@@ -22,6 +22,7 @@ import {
   type ChatAppearance,
   type ChatWidth
 } from '../../../lib/chat-appearance'
+import { setChatPrefs, useChatPrefs } from '../../../lib/chat-prefs'
 import { modLabel, isMac } from '../../../lib/platform'
 import { ROWS, Segmented, SettingRow } from '../rows'
 
@@ -33,9 +34,26 @@ export function ChatSection() {
   const set = (patch: Partial<ChatAppearance>) => setChatAppearance(patch)
   const held = t('settings.chat.terminalControlled')
   const key = (k: string) => `${modLabel}${isMac ? ' ' : ''}${k}`
+  const prefs = useChatPrefs()
   return (
     <div>
-      <h3 className="pt-1 text-settings-detail font-medium tracking-wide text-muted-foreground uppercase">
+      <h3 className="text-settings-detail pt-1 font-medium tracking-wide text-muted-foreground uppercase">
+        {t('settings.chat.behavior')}
+      </h3>
+      <div className={ROWS}>
+        <SettingRow
+          id="queueFollowUps"
+          title={t('settings.chat.queueFollowUps')}
+          description={t('settings.chat.queueFollowUpsDescription')}
+        >
+          <Switch
+            aria-label={t('settings.chat.queueFollowUps')}
+            checked={prefs.queueFollowUps}
+            onCheckedChange={(queueFollowUps) => setChatPrefs({ queueFollowUps })}
+          />
+        </SettingRow>
+      </div>
+      <h3 className="pt-6 text-settings-detail font-medium tracking-wide text-muted-foreground uppercase">
         {t('settings.chat.title')}
       </h3>
       <div className={ROWS}>

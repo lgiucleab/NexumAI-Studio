@@ -100,6 +100,7 @@ pub fn start_watcher(app: &AppHandle) {
         loop {
             let (id, is_error) = match feed.recv().await {
                 Ok((id, AgentEvent::TurnEnd { is_error, .. })) => (id, is_error),
+                Ok((id, AgentEvent::Idle)) => (id, false),
                 Ok(_) | Err(RecvError::Lagged(_)) => continue,
                 Err(RecvError::Closed) => return,
             };

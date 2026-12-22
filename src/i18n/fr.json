@@ -368,7 +368,10 @@
       "pxValue": "{{n}} px",
       "terminalControlled": "Défini par l’interface du terminal.",
       "increase": "Agrandir le texte",
-      "decrease": "Réduire le texte"
+      "decrease": "Réduire le texte",
+      "behavior": "Pendant que l'agent travaille",
+      "queueFollowUps": "Mettre les messages en attente",
+      "queueFollowUpsDescription": "Entrée met votre message en attente pendant que l'agent travaille. Désactivé, Entrée l'envoie dans le tour en cours."
     },
     "pet": {
       "title": "Compagnon",
@@ -2507,5 +2510,28 @@
       "gsd": "GSD",
       "other": "Autres"
     }
+  },
+  "followUps": {
+    "count": "{{n}} en attente",
+    "list": "Messages en attente",
+    "sendAll": "Tout envoyer",
+    "paused": "File en pause",
+    "resume": "Reprendre",
+    "steer": "Orienter",
+    "steerHint": "Envoyer maintenant, pendant que l'agent continue",
+    "interrupt": "Interrompre et envoyer",
+    "interruptHint": "Cet agent n'accepte pas de message pendant qu'il travaille : il est arrêté, puis continue avec celui-ci",
+    "send": "Envoyer",
+    "sendHint": "Envoyer ce message maintenant",
+    "edit": "Modifier le message",
+    "delete": "Supprimer le message",
+    "move": "Réordonner le message",
+    "placeholder": "Mettre un message en attente",
+    "hintSteer": "{{key}} pour orienter",
+    "hintInterrupt": "{{key}} pour interrompre et envoyer",
+    "hintQueue": "{{key}} pour mettre en attente",
+    "queueButton": "Mettre en attente",
+    "editing": "Modification d'un message en attente",
+    "save": "Enregistrer le message"
   }
 }

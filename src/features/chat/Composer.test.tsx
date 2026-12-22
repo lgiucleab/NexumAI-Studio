@@ -500,3 +500,78 @@ test('a new worktree with a setup script offers a Run setup script box', async (
   render(<Composer {...props({ isDraft: true })} />)
   expect(screen.getAllByRole('checkbox', { name: en.hooks.runSetup })).toHaveLength(1)
 })
+
+/** What a saved chat's composer gets for its queue, with overrides. */
+const followUps = (extra: Partial<NonNullable<ComposerProps['followUps']>> = {}) => ({
+  queues: true,
+  steers: true,
+  editing: null,
+  onQueue: vi.fn(async () => true),
+  onSave: vi.fn(async () => true),
+  onCancelEdit: vi.fn(),
+  onSteerFirst: vi.fn(),
+  ...extra
+})
+
+test('while the agent works Enter queues, ⌘Enter steers, and both steer the first with nothing typed', async () => {
+  const f = followUps()
+  const p = props({ running: true, followUps: f })
+  render(<Composer {...p} />)
+  const box = screen.getByPlaceholderText(en.followUps.placeholder)
+  await userEvent.type(box, 'later{Enter}')
+  expect(f.onQueue).toHaveBeenCalledWith('later', [])
+  expect(box).toHaveValue('')
+  fireEvent.keyDown(box, { key: 'Enter', ctrlKey: true, metaKey: true })
+  expect(f.onSteerFirst).toHaveBeenCalledOnce()
+  await userEvent.type(box, 'now')
+  fireEvent.keyDown(box, { key: 'Enter', ctrlKey: true, metaKey: true })
+  expect(p.onSend).toHaveBeenCalledWith('now', [])
+  expect(f.onQueue).toHaveBeenCalledOnce()
+})
+
+test('with queueing off, Enter steers and ⌘Enter queues', async () => {
+  const f = followUps({ queues: false })
+  const p = props({ running: true, followUps: f })
+  render(<Composer {...p} />)
+  const box = screen.getByRole('textbox')
+  await userEvent.type(box, 'now{Enter}')
+  expect(p.onSend).toHaveBeenCalledWith('now', [])
+  await userEvent.type(box, 'later')
+  fireEvent.keyDown(box, { key: 'Enter', ctrlKey: true, metaKey: true })
+  expect(f.onQueue).toHaveBeenCalledWith('later', [])
+})
+
+test('an idle chat sends with Enter whatever the setting', async () => {
+  const f = followUps()
+  const p = props({ followUps: f })
+  render(<Composer {...p} />)
+  await userEvent.type(screen.getByRole('textbox'), 'hi{Enter}')
+  expect(p.onSend).toHaveBeenCalledWith('hi', [])
+  expect(f.onQueue).not.toHaveBeenCalled()
+})
+
+test('editing a queued message borrows the box and gives back what was typed', async () => {
+  const editing = {
+    id: 'f1',
+    sessionId: 's1',
+    text: 'queued',
+    attachments: [{ name: 'a.png', mime: 'image/png', path: '/a.png' }],
+    paused: false
+  }
+  const { rerender } = render(<Composer {...props({ running: true, followUps: followUps() })} />)
+  const box = screen.getByRole('textbox')
+  await userEvent.type(box, 'my draft')
+  const f = followUps({ editing })
+  const p = props({ running: true, followUps: f })
+  rerender(<Composer {...p} />)
+  expect(box).toHaveValue('queued')
+  expect(screen.getByText('a.png')).toBeInTheDocument()
+  await userEvent.type(box, ' twice{Enter}')
+  expect(f.onSave).toHaveBeenCalledWith('f1', 'queued twice', [{ path: '/a.png' }])
+  expect(f.onQueue).not.toHaveBeenCalled()
+  await userEvent.type(box, '{Escape}')
+  expect(f.onCancelEdit).toHaveBeenCalled()
+  rerender(<Composer {...props({ running: true, followUps: followUps() })} />)
+  expect(box).toHaveValue('my draft')
+  expect(screen.queryByText('a.png')).toBeNull()
+})

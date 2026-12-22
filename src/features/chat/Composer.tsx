@@ -3,7 +3,8 @@
  * permission pill, then Nexum's account and worktree pills (new sessions only) and the clock
  * (send later, when a limit resets) left; the model button (model, effort, switching account),
  * the context ring and a round Send (or Stop while a reply is running) right. Under the box sit
- * the folder (a click copies its path) and the branch. `@` picks a project file and `/` a
+ * the folder (a click copies its path) and the branch. While the agent works, Enter queues the
+ * message and ⌘Enter sends it into the running turn (Settings → Chat swaps them). `@` picks a project file and `/` a
  * command; picking only inserts text.
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -19,9 +20,11 @@ import {
   GitBranch,
   Hammer,
   Hand,
+  Pencil,
   Plus,
   type LucideIcon
 } from 'lucide-react'
+import { modHeld, modLabel } from '../../lib/platform'
 import { copyText } from '../../lib/toast'
 import {
   DropdownMenu,
@@ -36,7 +39,7 @@ import { LinkChip } from '../links/LinkMark'
 import type { DraftLink } from '../../stores/app'
 import { useSetup } from '../../stores/setup'
 import { cn } from '../../lib/cn'
-import type { Account, AttachmentSource, ClientKind, QueueWindow } from '../../lib/api'
+import type { Account, AttachmentSource, ClientKind, FollowUp, QueueWindow } from '../../lib/api'
 import { fromFile, fromPath, MAX_ATTACHMENTS, PendingChips, type Pending } from './Attachments'
 import { effortStops, levelFromStored } from './effort'
 import { sendTime } from './format'
@@ -127,6 +130,20 @@ export type ComposerProps = {
     /** Queues the text; resolves false when it failed (the text is kept). */
     onQueue: (text: string, window: QueueWindow, runAfter: number) => Promise<boolean>
   }
+  /** Existing sessions: what Enter does while the agent works (Phase 4 §6.2.2). */
+  followUps?: {
+    /** Enter queues and ⌘Enter sends into the turn; off, the other way round. */
+    queues: boolean
+    /** The CLI takes a message into a running turn; the others are stopped first. */
+    steers: boolean
+    /** The waiting message being edited here, if any. */
+    editing: FollowUp | null
+    onQueue: (text: string, attachments: AttachmentSource[]) => Promise<boolean>
+    onSave: (id: string, text: string, attachments: AttachmentSource[]) => Promise<boolean>
+    onCancelEdit: () => void
+    /** Sends the first waiting message now. */
+    onSteerFirst: () => void
+  }
   /** The model id the CLI last reported, if any ("claude-opus-5-5"). */
   reportedModel?: string | null
   /** The accounts "More models" offers. */
@@ -163,6 +180,7 @@ const SKIPS = /yolo|bypass|full.?access|autopilot|dont.?ask|danger/i
 export function Composer(p: ComposerProps) {
   const { t } = useTranslation()
   const [text, setText] = useState(p.initialText ?? '')
+  const box = useRef<HTMLTextAreaElement>(null)
   // One state for both, so a refusal decided while adding can't be lost.
   const [{ pending, attachError }, setAttached] = useState<{
     pending: Pending[]
@@ -175,6 +193,31 @@ export function Composer(p: ComposerProps) {
     !p.blocked &&
     (text.trim() !== '' || pending.length > 0 || !!p.link?.current) &&
     !(p.isDraft && !p.account)
+  // Editing a waiting message: it takes the box, and what was typed comes back afterwards.
+  const editing = p.followUps?.editing ?? null
+  const [edited, setEdited] = useState<{ id: string; text: string; pending: Pending[] } | null>(
+    null
+  )
+  if (editing && editing.id !== edited?.id) {
+    setEdited({ id: editing.id, text: edited?.text ?? text, pending: edited?.pending ?? pending })
+    setText(editing.text)
+    setAttached({
+      pending: editing.attachments.flatMap((a) =>
+        a.path ? [{ name: a.name, mime: a.mime, source: { path: a.path } }] : []
+      ),
+      attachError: null
+    })
+  } else if (!editing && edited) {
+    setEdited(null)
+    setText(edited.text)
+    setAttached({ pending: edited.pending, attachError: null })
+  }
+  const editingId = editing?.id
+  useEffect(() => {
+    if (editingId) {
+      box.current?.focus()
+    }
+  }, [editingId])
   const { onTyped } = p
   useEffect(() => {
     onTyped?.(
@@ -182,7 +225,6 @@ export function Composer(p: ComposerProps) {
       pending.map((a) => a.source)
     )
   }, [onTyped, text, pending])
-  const box = useRef<HTMLTextAreaElement>(null)
   const listId = useId()
   const [caret, setCaret] = useState(text.length)
   // The menu only shows while the box has focus.
@@ -324,23 +366,32 @@ export function Composer(p: ComposerProps) {
     setAttached({ pending: pending.filter((_, i) => i !== index), attachError: null })
   }
 
-  /** Sends and clears the box, unless sending failed. */
-  async function send() {
+  // While the agent works, Enter queues or sends into the turn; ⌘Enter does the other.
+  const working = p.running ? p.followUps : undefined
+  /** Queues, saves or sends, and clears the box unless that failed. `other`: ⌘Enter. */
+  async function send(other = false) {
     if (!canSend) {
+      if (other && text === '' && working && !editing) {
+        working.onSteerFirst()
+      }
       return
     }
-    if (
-      await p.onSend(
-        text,
-        pending.map((a) => a.source)
-      )
-    ) {
+    const files = pending.map((a) => a.source)
+    if (editing) {
+      await p.followUps?.onSave(editing.id, text, files)
+      return
+    }
+    if (await (working && working.queues !== other ? working.onQueue : p.onSend)(text, files)) {
       setText('')
       pending.forEach((a) => a.preview && URL.revokeObjectURL(a.preview))
       setAttached({ pending: [], attachError: null })
     }
   }
 
+  const placeholder =
+    p.placeholder ?? t(working?.queues ? 'followUps.placeholder' : 'chat.placeholder')
+  /** What ⌘Enter does now. */
+  const hint = !working?.queues ? 'hintQueue' : working.steers ? 'hintSteer' : 'hintInterrupt'
   const modeLabel = (m: string | null) => t(`chat.options.${m ?? 'ask'}`)
   const client = p.account?.client ?? 'claude'
   // Claude's options are known here; every other CLI reports its own.
@@ -409,9 +460,22 @@ export function Composer(p: ComposerProps) {
       )}
       <div
         data-composer-box
-        className="rounded-[14px] border border-input bg-background-secondary px-3 pt-2.5 pb-1.5 shadow-sm"
+        className="@container rounded-[14px] border border-input bg-background-secondary px-3 pt-2.5 pb-1.5 shadow-sm"
       >
         {p.above}
+        {editing && (
+          <div className="flex items-center gap-2 pb-1 text-[12.5px] text-muted-foreground">
+            <Pencil aria-hidden className="size-3" />
+            {t('followUps.editing')}
+            <button
+              type="button"
+              onClick={p.followUps?.onCancelEdit}
+              className="ml-auto rounded px-1 hover:bg-default hover:text-foreground"
+            >
+              {t('queue.cancel')}
+            </button>
+          </div>
+        )}
         {p.link?.current && <LinkChip link={p.link.current} onRemove={p.link.onRemove} />}
         <PendingChips items={pending} onRemove={unattach} />
         {attachError && <p className="pb-1.5 text-[13px] text-red">{attachError}</p>}
@@ -451,6 +515,11 @@ export function Composer(p: ComposerProps) {
               setDismissed(true)
               return
             }
+            if (editing && e.key === 'Escape') {
+              e.preventDefault()
+              p.followUps?.onCancelEdit()
+              return
+            }
             if (menu && rows.length > 0) {
               const move = { ArrowDown: 1, ArrowUp: -1 }[e.key]
               if (move) {
@@ -471,11 +540,11 @@ export function Composer(p: ComposerProps) {
             }
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault()
-              void send()
+              void send(modHeld(e.nativeEvent))
             }
           }}
-          placeholder={p.placeholder ?? t('chat.placeholder')}
-          aria-label={p.placeholder ?? t('chat.placeholder')}
+          placeholder={placeholder}
+          aria-label={placeholder}
           className="min-h-[3.25rem] w-full resize-none overflow-x-hidden bg-transparent px-0.5 py-1 font-(family-name:--chat-font-family) text-(length:--chat-font-size) leading-(--chat-line-height) outline-none placeholder:text-faint"
         />
         {p.below}
@@ -583,8 +652,13 @@ export function Composer(p: ComposerProps) {
               onSwitch={p.onSwitch}
             />
             {p.context !== null && <ContextRing use={p.context} />}
-            <span className="pl-1.5">
-              {p.running ? (
+            {working && !editing && (
+              <span className="hidden text-2xs text-faint @md:inline">
+                {t(`followUps.${hint}`, { key: `${modLabel}↵` })}
+              </span>
+            )}
+            <span className="flex items-center gap-1.5 pl-1.5">
+              {p.running && !editing && (
                 <button
                   type="button"
                   onClick={p.onStop}
@@ -593,12 +667,19 @@ export function Composer(p: ComposerProps) {
                 >
                   <StopIcon />
                 </button>
-              ) : (
+              )}
+              {(!p.running || editing || (working && canSend)) && (
                 <button
                   type="button"
                   onClick={() => void send()}
                   disabled={!canSend}
-                  aria-label={t('chat.send')}
+                  aria-label={t(
+                    editing
+                      ? 'followUps.save'
+                      : working?.queues
+                        ? 'followUps.queueButton'
+                        : 'chat.send'
+                  )}
                   className="grid size-8 flex-none place-items-center rounded-full bg-primary text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:bg-foreground/12 disabled:text-muted-foreground"
                 >
                   <ArrowUp className="size-4" />

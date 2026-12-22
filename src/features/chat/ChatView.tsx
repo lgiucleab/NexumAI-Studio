@@ -23,6 +23,7 @@ import {
   useAppQuiet
 } from '../../stores/app'
 import { dueItems } from '../queue/due'
+import { FollowUpList, useComposerQueue } from '../queue/FollowUps'
 import { QueuedCard } from '../queue/QueuedCard'
 import { HandOverCard } from '../teams/HandOverCard'
 import { TerminalView } from '../terminals/TerminalView'
@@ -155,6 +156,7 @@ export function ChatView({ content, compact }: Props) {
   )
   const { accounts, draft, events, send, stop, answer, setOptions, jump, clearJump } = state
   const session = content.kind === 'session' ? findSession(state, content.id) : undefined
+  const followUps = useComposerQueue(session)
   const sessionEvents = session ? events[session.id] : undefined
   const items = useMemo(() => buildTranscript(sessionEvents ?? []), [sessionEvents])
   const context = useMemo(() => contextUse(sessionEvents ?? []), [sessionEvents])
@@ -467,8 +469,10 @@ export function ChatView({ content, compact }: Props) {
           onSend={(text) => void send({ sessionId: session.id }, text, [])}
         />
       )}
+      {session && !cli && !remote && !inCompare && <FollowUpList session={session} />}
       {!cli && !remote && !inCompare && (
         <Composer
+          followUps={followUps}
           // A draft remounts when the Jump palette prefills it.
           key={
             content.kind === 'draft'

@@ -1,6 +1,7 @@
 //! Sessions: one conversation with one CLI, account and project. This module
 //! is the stored record; `service` runs the live CLI process behind it.
 
+pub mod followups;
 pub mod messages;
 pub mod rules;
 pub mod sections;

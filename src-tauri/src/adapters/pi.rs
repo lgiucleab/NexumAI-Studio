@@ -7,7 +7,7 @@
 use super::child::{self, Piped, SharedChild, Wire};
 use super::{
     AccountRef, AdapterError, AgentAdapter, AgentSession, Capabilities, ClientKind, SpawnOptions,
-    Spawned,
+    Spawned, Steer,
 };
 use crate::accounts::claude::LaunchSpec;
 use crate::events::{AgentEvent, PermissionDecision, UsageInfo};
@@ -341,6 +341,17 @@ impl AgentSession for PiSession {
             }
         });
         Ok(())
+    }
+
+    async fn steer(&mut self, text: &str, attachments: &[PathBuf]) -> Result<Steer, AdapterError> {
+        if self.turn.lock().unwrap().started.is_none() {
+            self.send_message(text, attachments).await?;
+            return Ok(Steer::OwnTurn);
+        }
+        let mut msg = prompt(text, attachments)?;
+        msg["streamingBehavior"] = "steer".into();
+        command(&self.wire, msg).await?;
+        Ok(Steer::Joined)
     }
 
     async fn answer_permission(

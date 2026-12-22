@@ -288,6 +288,19 @@ pub const MIGRATIONS: &[&str] = &[
     r#"
     CREATE TABLE outside_worktrees (path TEXT PRIMARY KEY);
     "#,
+    // 21: follow-ups (Phase 4 §6.2.2): messages waiting for a chat's turn to end. Local only.
+    r#"
+    CREATE TABLE follow_ups (
+        id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+        pos INTEGER NOT NULL,
+        text TEXT NOT NULL,
+        attachments TEXT NOT NULL,      -- JSON, as on the sent message
+        paused INTEGER NOT NULL,
+        created_at INTEGER NOT NULL
+    );
+    CREATE INDEX follow_ups_by_session ON follow_ups (session_id, pos);
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

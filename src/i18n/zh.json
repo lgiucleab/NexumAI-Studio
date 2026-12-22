@@ -368,7 +368,10 @@
       "pxValue": "{{n}} px",
       "terminalControlled": "由终端界面设定。",
       "increase": "增大字号",
-      "decrease": "减小字号"
+      "decrease": "减小字号",
+      "behavior": "代理工作时",
+      "queueFollowUps": "后续消息排队",
+      "queueFollowUpsDescription": "代理工作时，按 Enter 会将消息加入队列。关闭后，Enter 会直接发送到正在进行的回合。"
     },
     "pet": {
       "title": "宠物",
@@ -2496,5 +2499,28 @@
       "gsd": "GSD",
       "other": "其他"
     }
+  },
+  "followUps": {
+    "count": "{{n}} 条排队中",
+    "list": "排队的消息",
+    "sendAll": "全部发送",
+    "paused": "队列已暂停",
+    "resume": "继续",
+    "steer": "引导",
+    "steerHint": "立即发送，代理继续工作",
+    "interrupt": "中断并发送",
+    "interruptHint": "此代理工作时无法接收消息：会先停止，再处理这条消息",
+    "send": "发送",
+    "sendHint": "立即发送此消息",
+    "edit": "编辑消息",
+    "delete": "删除消息",
+    "move": "调整消息顺序",
+    "placeholder": "将后续消息加入队列",
+    "hintSteer": "{{key}} 引导",
+    "hintInterrupt": "{{key}} 中断并发送",
+    "hintQueue": "{{key}} 加入队列",
+    "queueButton": "加入队列",
+    "editing": "正在编辑排队的消息",
+    "save": "保存消息"
   }
 }

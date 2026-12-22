@@ -2,9 +2,9 @@
 //! event, applies "always allow" rules, records usage, and restarts the CLI
 //! with `--resume` when a message is sent to a session that has no process.
 
-use super::{Session, SessionStatus, messages, rules};
+use super::{Session, SessionStatus, followups, messages, rules};
 use crate::adapters::{
-    AdapterError, AgentAdapter, AgentSession, ClientKind, SpawnOptions, Spawned,
+    AdapterError, AgentAdapter, AgentSession, ClientKind, SpawnOptions, Spawned, Steer,
 };
 use crate::events::{AgentEvent, PermissionDecision};
 use crate::git::leftover::{self, KeptBranch};
@@ -940,6 +940,31 @@ impl SessionService {
             .await
     }
 
+    /// Sends waiting follow-ups as one message, in the order given, and drops
+    /// them from the queue. One that is gone (sent or deleted) is left out; a
+    /// failed send keeps them all.
+    pub async fn send_follow_ups(
+        &self,
+        session_id: Uuid,
+        ids: &[Uuid],
+        on_event: EventSink,
+    ) -> Result<(), ServiceError> {
+        let mut found = Vec::new();
+        for id in ids {
+            found.extend(followups::get(&self.db, *id)?.filter(|f| f.session_id == session_id));
+        }
+        if found.is_empty() {
+            return Ok(());
+        }
+        let texts: Vec<&str> = found.iter().map(|f| f.text.as_str()).collect();
+        let text = texts.join("\n\n");
+        let files = found.iter().flat_map(|f| f.attachments.clone()).collect();
+        self.send_with(session_id, text.trim(), files, on_event)
+            .await?;
+        followups::remove(&self.db, ids)?;
+        Ok(())
+    }
+
     /// Like [`Self::send`], for a team hand-over: the stored message is
     /// marked with the role it came from (`None` = the owner).
     pub async fn send_from(
@@ -998,8 +1023,17 @@ impl SessionService {
         });
         sessions::set_status(&self.db, session_id, SessionStatus::Running)?;
         if let Some(p) = process.as_mut() {
-            live.turns.fetch_add(1, Ordering::SeqCst);
-            p.send_message(&cli_text, &paths).await?;
+            // Counted first: the turn may end before the CLI answers.
+            let busy = live.turns.fetch_add(1, Ordering::SeqCst) > 0;
+            if !busy {
+                p.send_message(&cli_text, &paths).await?;
+            } else if p.steer(&cli_text, &paths).await? == Steer::Joined
+                && live.turns.fetch_sub(1, Ordering::SeqCst) == 1
+            {
+                // The turn it joined ended meanwhile, still counting this message.
+                sessions::set_status(&self.db, session_id, SessionStatus::Idle)?;
+                live.emit(&AgentEvent::Idle);
+            }
             return Ok(());
         }
         // A new process: any pump still draining an old one is now stale.
@@ -1580,6 +1614,14 @@ impl Pump {
                 if left == 0 {
                     let _ = sessions::set_status(&self.db, id, SessionStatus::Idle);
                 }
+            }
+            AgentEvent::Idle => {
+                // Counted turns are left when a message joined the turn it was sent into.
+                if self.current() && self.live.turns.swap(0, Ordering::SeqCst) > 0 {
+                    let _ = sessions::set_status(&self.db, id, SessionStatus::Idle);
+                    self.emit(&e);
+                }
+                return true;
             }
             AgentEvent::Exited { .. } => {
                 store(&e, "system");

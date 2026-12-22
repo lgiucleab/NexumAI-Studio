@@ -62,6 +62,12 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
   ],
   chat: [
     {
+      id: 'queueFollowUps',
+      title: 'settings.chat.queueFollowUps',
+      description: 'settings.chat.queueFollowUpsDescription',
+      keywords: ['queue', 'steer', 'enter']
+    },
+    {
       id: 'matchTerminal',
       title: 'settings.chat.matchTerminal',
       description: 'settings.chat.matchTerminalDescription'

@@ -89,6 +89,11 @@ context_tokens: number | null;
 /**  The model's context window size. */
 context_window: number | null }) & { attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; decision?: never; from?: never; id?: never; input?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
 /**
+ *  Claude is done with everything it was sent. A message sent into a running
+ *  turn may join it or get a turn of its own; only this says which it was.
+ */
+({ type: "idle" }) & { attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; id?: never; input?: never; is_error?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
+/**
  *  The CLI process ended (crash, expired login, normal exit). No more
  *  events follow for this session.
  */
@@ -132,6 +137,8 @@ export type AgentInfo = {
 	severalAccounts: boolean,
 	/**  What to type in the CLI to sign in, when opening it isn't enough. */
 	loginSlash: string | null,
+	/**  Takes a message into a running turn; the others stop the turn first. */
+	steers: boolean,
 	/**  A chat can go on in the CLI's own terminal. */
 	terminal: boolean,
 	docs: string,
@@ -402,6 +409,17 @@ export type FileDiff = {
 	binary: boolean,
 	untracked: boolean,
 	hunks: Hunk[],
+};
+
+/**  One waiting message. */
+export type FollowUp = {
+	id: string,
+	sessionId: string,
+	text: string,
+	/**  Files sent with it (copies in Nexum's data folder). */
+	attachments: AttachmentRef[],
+	/**  Held until the user resumes the queue. */
+	paused: boolean,
 };
 
 /**  A working folder's git state. */

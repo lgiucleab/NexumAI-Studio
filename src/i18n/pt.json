@@ -368,7 +368,10 @@
       "pxValue": "{{n}} px",
       "terminalControlled": "Definido pela interface do terminal.",
       "increase": "Aumentar a fonte",
-      "decrease": "Diminuir a fonte"
+      "decrease": "Diminuir a fonte",
+      "behavior": "Enquanto o agente trabalha",
+      "queueFollowUps": "Colocar mensagens na fila",
+      "queueFollowUpsDescription": "Enter coloca a mensagem na fila enquanto o agente trabalha. Desativado, Enter envia-a para o turno em curso."
     },
     "pet": {
       "title": "Mascote",
@@ -2507,5 +2510,28 @@
       "gsd": "GSD",
       "other": "Outros"
     }
+  },
+  "followUps": {
+    "count": "{{n}} na fila",
+    "list": "Mensagens na fila",
+    "sendAll": "Enviar tudo",
+    "paused": "Fila em pausa",
+    "resume": "Retomar",
+    "steer": "Intervir",
+    "steerHint": "Enviar agora, enquanto o agente continua a trabalhar",
+    "interrupt": "Interromper e enviar",
+    "interruptHint": "Este agente não aceita mensagens enquanto trabalha: é parado e continua com esta",
+    "send": "Enviar",
+    "sendHint": "Enviar esta mensagem agora",
+    "edit": "Editar mensagem",
+    "delete": "Eliminar mensagem",
+    "move": "Reordenar mensagem",
+    "placeholder": "Colocar uma mensagem na fila",
+    "hintSteer": "{{key}} para intervir",
+    "hintInterrupt": "{{key}} para interromper e enviar",
+    "hintQueue": "{{key}} para colocar na fila",
+    "queueButton": "Colocar na fila",
+    "editing": "A editar uma mensagem na fila",
+    "save": "Guardar mensagem"
   }
 }

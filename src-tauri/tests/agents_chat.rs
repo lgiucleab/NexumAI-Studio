@@ -11,7 +11,7 @@ use nexum_lib::adapters::acp_agent::AcpAdapter;
 use nexum_lib::adapters::agents::{AGENTS, Chat};
 use nexum_lib::adapters::codex::CodexAdapter;
 use nexum_lib::adapters::pi::PiAdapter;
-use nexum_lib::adapters::{AccountRef, AgentAdapter, ClientKind, SpawnOptions, Spawned};
+use nexum_lib::adapters::{AccountRef, AgentAdapter, ClientKind, SpawnOptions, Spawned, Steer};
 use nexum_lib::events::{AgentEvent, PermissionDecision};
 use nexum_lib::sessions::service::SessionService;
 use nexum_lib::sessions::{self, NewSession};
@@ -510,4 +510,83 @@ async fn a_first_terminal_only_names_the_conversation_for_claude() {
         sessions::get(&db, id).unwrap().unwrap().cli_session_id,
         None
     );
+}
+
+/// Writes a fixture made of `blocks`, one per request, and returns its path.
+fn blocks(dir: &Path, blocks: &[String]) -> String {
+    let path = dir.join("fixture.jsonl");
+    std::fs::write(&path, blocks.join("\n---\n")).unwrap();
+    path.display().to_string()
+}
+
+/// The first `n` blocks of a recorded fixture.
+fn recorded(name: &str, n: usize) -> Vec<String> {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures")
+        .join(name);
+    let all = std::fs::read_to_string(path).unwrap();
+    all.split("\n---\n").take(n).map(String::from).collect()
+}
+
+#[tokio::test]
+async fn codex_takes_a_message_into_the_running_turn() {
+    let d = tempfile::tempdir().unwrap();
+    let mut all = recorded("codex/app_turn.jsonl", 3);
+    let turn = |s: &str| {
+        format!(r#"{{"turn":{{"id":"t1","status":"{s}","items":[]}},"threadId":"id-1"}}"#)
+    };
+    all.push(format!(
+        "{{\"id\":1,\"result\":{}}}\n{{\"method\":\"turn/started\",\"params\":{}}}",
+        turn("inProgress"),
+        turn("inProgress")
+    ));
+    all.push(format!(
+        "{{\"id\":1,\"result\":{{\"turnId\":\"t1\"}}}}\n{{\"method\":\"turn/completed\",\"params\":{}}}",
+        turn("completed")
+    ));
+    let fixture = blocks(d.path(), &all);
+    let (mut s, dir) = codex(&fixture, SpawnOptions::default()).await;
+    s.session.send_message("go", &[]).await.unwrap();
+    assert_eq!(
+        s.session.steer("also this", &[]).await.unwrap(),
+        Steer::Joined
+    );
+    assert!(logged(dir.path(), r#""method":"turn/steer""#).await);
+    assert!(logged(dir.path(), r#""expectedTurnId":"t1""#).await);
+    until(&mut s, turn_end).await;
+}
+
+#[tokio::test]
+async fn codex_starts_a_turn_when_the_running_one_takes_no_message() {
+    let d = tempfile::tempdir().unwrap();
+    let mut all = recorded("codex/app_turn.jsonl", 3);
+    let started = r#"{"id":1,"result":{"turn":{"id":"t1","status":"inProgress","items":[]}}}"#;
+    all.push(started.into());
+    all.push(r#"{"id":1,"error":{"code":-32600,"message":"no active turn to steer"}}"#.into());
+    all.push(started.replace("t1", "t2"));
+    let fixture = blocks(d.path(), &all);
+    let (mut s, dir) = codex(&fixture, SpawnOptions::default()).await;
+    s.session.send_message("go", &[]).await.unwrap();
+    assert_eq!(s.session.steer("next", &[]).await.unwrap(), Steer::OwnTurn);
+    let log = std::fs::read_to_string(dir.path().join("stdin.log")).unwrap();
+    assert_eq!(log.matches("turn/start\"").count(), 2, "{log}");
+}
+
+#[tokio::test]
+async fn pi_takes_a_message_into_the_running_turn() {
+    let d = tempfile::tempdir().unwrap();
+    let mut all = recorded("pi/rpc_turn.jsonl", 2);
+    let reply = r#"{"id":"q","type":"response","command":"prompt","success":true,"data":{"disposition":"started"}}"#;
+    all.push(format!("{reply}\n{{\"type\":\"agent_start\"}}"));
+    all.push(format!("{reply}\n{{\"type\":\"agent_end\"}}"));
+    let fixture = blocks(d.path(), &all);
+    let (mut s, dir) = pi(&fixture).await;
+    s.session.send_message("go", &[]).await.unwrap();
+    assert!(logged(dir.path(), "go").await);
+    assert_eq!(
+        s.session.steer("also this", &[]).await.unwrap(),
+        Steer::Joined
+    );
+    assert!(logged(dir.path(), r#""streamingBehavior":"steer""#).await);
+    until(&mut s, turn_end).await;
 }

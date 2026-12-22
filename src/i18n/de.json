@@ -368,7 +368,10 @@
       "pxValue": "{{n}} px",
       "terminalControlled": "Von der Terminal-Oberfläche festgelegt.",
       "increase": "Schrift vergrößern",
-      "decrease": "Schrift verkleinern"
+      "decrease": "Schrift verkleinern",
+      "behavior": "Während der Agent arbeitet",
+      "queueFollowUps": "Nachrichten einreihen",
+      "queueFollowUpsDescription": "Die Eingabetaste reiht Ihre Nachricht ein, während der Agent arbeitet. Wenn aus, geht sie in den laufenden Durchgang."
     },
     "pet": {
       "title": "Haustier",
@@ -2507,5 +2510,28 @@
       "gsd": "GSD",
       "other": "Andere"
     }
+  },
+  "followUps": {
+    "count": "{{n}} in Warteschlange",
+    "list": "Nachrichten in der Warteschlange",
+    "sendAll": "Alle senden",
+    "paused": "Warteschlange angehalten",
+    "resume": "Fortsetzen",
+    "steer": "Eingreifen",
+    "steerHint": "Jetzt senden, während der Agent weiterarbeitet",
+    "interrupt": "Unterbrechen & senden",
+    "interruptHint": "Dieser Agent nimmt während der Arbeit keine Nachricht an: Er wird gestoppt und macht mit dieser weiter",
+    "send": "Senden",
+    "sendHint": "Diese Nachricht jetzt senden",
+    "edit": "Nachricht bearbeiten",
+    "delete": "Nachricht löschen",
+    "move": "Nachricht verschieben",
+    "placeholder": "Nachricht in die Warteschlange stellen",
+    "hintSteer": "{{key}} zum Eingreifen",
+    "hintInterrupt": "{{key}} zum Unterbrechen & Senden",
+    "hintQueue": "{{key}} für die Warteschlange",
+    "queueButton": "In die Warteschlange",
+    "editing": "Nachricht in der Warteschlange wird bearbeitet",
+    "save": "Nachricht speichern"
   }
 }

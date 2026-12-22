@@ -368,7 +368,10 @@
       "pxValue": "{{n}} px",
       "terminalControlled": "터미널 인터페이스가 정합니다.",
       "increase": "글자 크게",
-      "decrease": "글자 작게"
+      "decrease": "글자 작게",
+      "behavior": "에이전트가 작업하는 동안",
+      "queueFollowUps": "후속 메시지 대기열에 넣기",
+      "queueFollowUpsDescription": "에이전트가 작업하는 동안 Enter를 누르면 메시지가 대기열에 들어갑니다. 끄면 진행 중인 턴으로 바로 보냅니다."
     },
     "pet": {
       "title": "펫",
@@ -2496,5 +2499,28 @@
       "gsd": "GSD",
       "other": "기타"
     }
+  },
+  "followUps": {
+    "count": "대기 중 {{n}}개",
+    "list": "대기 중인 메시지",
+    "sendAll": "모두 보내기",
+    "paused": "대기열 일시 중지됨",
+    "resume": "재개",
+    "steer": "개입",
+    "steerHint": "에이전트가 작업하는 동안 지금 보내기",
+    "interrupt": "중단하고 보내기",
+    "interruptHint": "이 에이전트는 작업 중에 메시지를 받을 수 없습니다. 중지한 뒤 이 메시지로 계속합니다",
+    "send": "보내기",
+    "sendHint": "이 메시지를 지금 보내기",
+    "edit": "메시지 편집",
+    "delete": "메시지 삭제",
+    "move": "메시지 순서 변경",
+    "placeholder": "후속 메시지를 대기열에 추가",
+    "hintSteer": "{{key}}로 개입",
+    "hintInterrupt": "{{key}}로 중단하고 보내기",
+    "hintQueue": "{{key}}로 대기열에 추가",
+    "queueButton": "대기열에 추가",
+    "editing": "대기 중인 메시지 편집 중",
+    "save": "메시지 저장"
   }
 }

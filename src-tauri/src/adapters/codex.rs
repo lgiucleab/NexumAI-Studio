@@ -6,7 +6,7 @@
 use super::child::{self, Piped, SharedChild, Wire};
 use super::{
     AccountRef, AdapterError, AgentAdapter, AgentSession, Capabilities, ClientKind, SpawnOptions,
-    Spawned,
+    Spawned, Steer,
 };
 use crate::accounts::claude::LaunchSpec;
 use crate::events::{AgentEvent, PermissionDecision, UsageInfo};
@@ -532,6 +532,22 @@ impl AgentSession for CodexSession {
             s.turn = started["turn"]["id"].as_str().map(String::from);
         }
         Ok(())
+    }
+
+    async fn steer(&mut self, text: &str, attachments: &[PathBuf]) -> Result<Steer, AdapterError> {
+        let turn = self.state.lock().unwrap().turn.clone();
+        if let Some(turn) = turn {
+            let params = json!({"threadId": self.thread(), "expectedTurnId": turn,
+                "input": input(text, attachments)?});
+            match request(&self.wire, "turn/steer", params).await {
+                Ok(_) => return Ok(Steer::Joined),
+                // That turn just ended, or takes no messages (compacting): a turn of its own.
+                Err(AdapterError::Protocol(_)) => {}
+                Err(e) => return Err(e),
+            }
+        }
+        self.send_message(text, attachments).await?;
+        Ok(Steer::OwnTurn)
     }
 
     async fn answer_permission(

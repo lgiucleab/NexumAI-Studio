@@ -368,7 +368,10 @@
       "pxValue": "{{n}} px",
       "terminalControlled": "Lo define la interfaz del terminal.",
       "increase": "Aumentar el tamaño de letra",
-      "decrease": "Reducir el tamaño de letra"
+      "decrease": "Reducir el tamaño de letra",
+      "behavior": "Mientras el agente trabaja",
+      "queueFollowUps": "Poner en cola los mensajes",
+      "queueFollowUpsDescription": "Intro pone tu mensaje en cola mientras el agente trabaja. Desactivado, Intro lo envía al turno en curso."
     },
     "pet": {
       "title": "Mascota",
@@ -2507,5 +2510,28 @@
       "gsd": "GSD",
       "other": "Otros"
     }
+  },
+  "followUps": {
+    "count": "{{n}} en cola",
+    "list": "Mensajes en cola",
+    "sendAll": "Enviar todo",
+    "paused": "Cola en pausa",
+    "resume": "Reanudar",
+    "steer": "Intervenir",
+    "steerHint": "Enviar ahora, mientras el agente sigue trabajando",
+    "interrupt": "Interrumpir y enviar",
+    "interruptHint": "Este agente no acepta mensajes mientras trabaja: se detiene y sigue con este",
+    "send": "Enviar",
+    "sendHint": "Enviar este mensaje ahora",
+    "edit": "Editar mensaje",
+    "delete": "Eliminar mensaje",
+    "move": "Reordenar mensaje",
+    "placeholder": "Pon un mensaje en cola",
+    "hintSteer": "{{key}} para intervenir",
+    "hintInterrupt": "{{key}} para interrumpir y enviar",
+    "hintQueue": "{{key}} para poner en cola",
+    "queueButton": "Poner en cola",
+    "editing": "Editando un mensaje en cola",
+    "save": "Guardar mensaje"
   }
 }

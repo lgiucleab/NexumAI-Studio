@@ -20,6 +20,7 @@ test('Settings → Agents lists every agent with its next step', async ({ page }
       needs: null,
       severalAccounts: true,
       loginSlash: null,
+      steers: true,
       terminal: true,
       docs: 'https://example.com'
     }

@@ -53,6 +53,7 @@ const info = (client: ClientKind, over: Partial<AgentInfo> = {}): AgentInfo => (
   needs: null,
   severalAccounts: true,
   loginSlash: null,
+  steers: true,
   terminal: true,
   docs: 'https://example.com',
   ...over

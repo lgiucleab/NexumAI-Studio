@@ -57,6 +57,9 @@ const NAMES = [
   'sectionsCreate',
   'sectionsRename',
   'sectionsDelete',
+  'followUpsList',
+  'followUpsPause',
+  'followUpsSend',
   'queueList',
   'queueAdd',
   'queueRemove',
@@ -87,7 +90,7 @@ vi.mock('../lib/api', () =>
       name,
       async (...args: unknown[]) => {
         ;(calls[name] ??= []).push(args)
-        return impl[name]?.(...args)
+        return name in impl ? impl[name](...args) : name === 'followUpsList' ? [] : undefined
       }
     ])
   )

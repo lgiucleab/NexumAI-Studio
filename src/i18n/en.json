@@ -368,7 +368,10 @@
       "pxValue": "{{n}} px",
       "terminalControlled": "Set by terminal interface.",
       "increase": "Increase font size",
-      "decrease": "Decrease font size"
+      "decrease": "Decrease font size",
+      "behavior": "While the agent works",
+      "queueFollowUps": "Queue follow-ups",
+      "queueFollowUpsDescription": "Enter queues your message while the agent works. When off, Enter sends it into the running turn."
     },
     "pet": {
       "title": "Pet",
@@ -2507,5 +2510,28 @@
       "gsd": "GSD",
       "other": "Other"
     }
+  },
+  "followUps": {
+    "count": "{{n}} queued",
+    "list": "Queued messages",
+    "sendAll": "Send all",
+    "paused": "Queue paused",
+    "resume": "Resume",
+    "steer": "Steer",
+    "steerHint": "Send now, while the agent keeps working",
+    "interrupt": "Interrupt & send",
+    "interruptHint": "This agent can't take a message while it works: it is stopped, then goes on with this one",
+    "send": "Send",
+    "sendHint": "Send this message now",
+    "edit": "Edit message",
+    "delete": "Delete message",
+    "move": "Reorder message",
+    "placeholder": "Queue a follow-up",
+    "hintSteer": "{{key}} to steer",
+    "hintInterrupt": "{{key}} to interrupt & send",
+    "hintQueue": "{{key}} to queue",
+    "queueButton": "Queue message",
+    "editing": "Editing a queued message",
+    "save": "Save message"
   }
 }

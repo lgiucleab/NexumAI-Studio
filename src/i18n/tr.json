@@ -368,7 +368,10 @@
       "pxValue": "{{n}} px",
       "terminalControlled": "Terminal arayüzü belirler.",
       "increase": "Yazıyı büyüt",
-      "decrease": "Yazıyı küçült"
+      "decrease": "Yazıyı küçült",
+      "behavior": "Ajan çalışırken",
+      "queueFollowUps": "Mesajları sıraya al",
+      "queueFollowUpsDescription": "Ajan çalışırken Enter mesajınızı sıraya alır. Kapalıyken Enter onu süren tura gönderir."
     },
     "pet": {
       "title": "Evcil hayvan",
@@ -2507,5 +2510,28 @@
       "gsd": "GSD",
       "other": "Diğer"
     }
+  },
+  "followUps": {
+    "count": "Sırada: {{n}}",
+    "list": "Sıradaki mesajlar",
+    "sendAll": "Tümünü gönder",
+    "paused": "Sıra duraklatıldı",
+    "resume": "Devam et",
+    "steer": "Yönlendir",
+    "steerHint": "Ajan çalışırken şimdi gönder",
+    "interrupt": "Durdur ve gönder",
+    "interruptHint": "Bu ajan çalışırken mesaj alamaz: durdurulur, sonra bununla devam eder",
+    "send": "Gönder",
+    "sendHint": "Bu mesajı şimdi gönder",
+    "edit": "Mesajı düzenle",
+    "delete": "Mesajı sil",
+    "move": "Mesajı taşı",
+    "placeholder": "Sıraya bir mesaj ekle",
+    "hintSteer": "Yönlendirmek için {{key}}",
+    "hintInterrupt": "Durdurup göndermek için {{key}}",
+    "hintQueue": "Sıraya eklemek için {{key}}",
+    "queueButton": "Sıraya ekle",
+    "editing": "Sıradaki mesaj düzenleniyor",
+    "save": "Mesajı kaydet"
   }
 }

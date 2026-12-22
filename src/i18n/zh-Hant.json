@@ -368,7 +368,10 @@
       "pxValue": "{{n}} px",
       "terminalControlled": "由終端機介面設定。",
       "increase": "放大字型",
-      "decrease": "縮小字型"
+      "decrease": "縮小字型",
+      "behavior": "代理工作時",
+      "queueFollowUps": "後續訊息排隊",
+      "queueFollowUpsDescription": "代理工作時，按 Enter 會將訊息加入佇列。關閉後，Enter 會直接傳送到進行中的回合。"
     },
     "pet": {
       "title": "寵物",
@@ -2496,5 +2499,28 @@
       "gsd": "GSD",
       "other": "其他"
     }
+  },
+  "followUps": {
+    "count": "{{n}} 則排隊中",
+    "list": "排隊的訊息",
+    "sendAll": "全部傳送",
+    "paused": "佇列已暫停",
+    "resume": "繼續",
+    "steer": "引導",
+    "steerHint": "立即傳送，代理繼續工作",
+    "interrupt": "中斷並傳送",
+    "interruptHint": "此代理工作時無法接收訊息：會先停止，再處理這則訊息",
+    "send": "傳送",
+    "sendHint": "立即傳送此訊息",
+    "edit": "編輯訊息",
+    "delete": "刪除訊息",
+    "move": "調整訊息順序",
+    "placeholder": "將後續訊息加入佇列",
+    "hintSteer": "{{key}} 引導",
+    "hintInterrupt": "{{key}} 中斷並傳送",
+    "hintQueue": "{{key}} 加入佇列",
+    "queueButton": "加入佇列",
+    "editing": "正在編輯排隊的訊息",
+    "save": "儲存訊息"
   }
 }

@@ -14,6 +14,7 @@ import type {
   Worktree
 } from '../../src/lib/api'
 import type { InvokeArgs } from '@tauri-apps/api/core'
+import { followUpReplies } from './followUps'
 import { account, LOGIN_HUNK, profile, project, reply, session, syncStatus } from './data'
 
 /** A Channel as the app passes it to invoke(): only its callback id matters here. */
@@ -313,6 +314,7 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
         fail
       }
     }),
+  ...followUpReplies,
   sessions_send: (args) => {
     stream(args.onEvent as ChannelArg, reply)
     return null

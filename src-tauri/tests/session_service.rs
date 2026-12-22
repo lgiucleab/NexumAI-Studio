@@ -362,6 +362,61 @@ async fn shutdown_all_stops_every_session() {
     }
 }
 
+/// The chat's stored state.
+fn status(e: &Env, s: &Session) -> sessions::SessionStatus {
+    sessions::get(&e.db, s.id).unwrap().unwrap().status
+}
+
+#[tokio::test]
+async fn a_message_that_joined_the_running_turn_does_not_leave_the_chat_running() {
+    let e = env(&["@joined.jsonl"]);
+    // `replay` stops after a line with a compact result: nothing real ends the first message.
+    let nothing = r#"{"type":"status","x":{"type":"result"}}"#;
+    let result = r#"{"type": "result", "subtype": "success", "is_error": false}"#;
+    let idle = r#"{"type":"system","subtype":"session_state_changed","state":"idle"}"#;
+    std::fs::write(
+        e._dir.path().join("joined.jsonl"),
+        [nothing, result, idle].join("\n"),
+    )
+    .unwrap();
+    let s = e.session();
+    let (sink, got) = collector();
+    e.svc.send(s.id, "one", sink.clone()).await.unwrap();
+    e.svc.send(s.id, "two", sink).await.unwrap();
+    let ended = |es: &[AgentEvent]| es.contains(&AgentEvent::Idle);
+    assert!(wait_for(&got, 10, ended).await, "{:?}", got.lock().unwrap());
+    assert_eq!(status(&e, &s), sessions::SessionStatus::Idle);
+}
+
+#[tokio::test]
+async fn follow_ups_go_as_one_message_and_leave_the_queue() {
+    let e = env(&["multi_turn.jsonl"]);
+    let s = e.session();
+    let a = sessions::followups::add(&e.db, s.id, "write tests", vec![]).unwrap();
+    let b = sessions::followups::add(&e.db, s.id, "then the docs", vec![]).unwrap();
+    let (sink, got) = collector();
+    e.svc
+        .send_follow_ups(s.id, &[a.id, b.id], sink)
+        .await
+        .unwrap();
+    assert!(wait_for(&got, 10, turn_ended(1)).await);
+    let sent = std::fs::read_to_string(&e.stdin).unwrap();
+    assert!(sent.contains(r"write tests\n\nthen the docs"), "{sent}");
+    assert!(sessions::followups::list(&e.db).unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn a_failed_follow_up_stays_in_the_queue() {
+    let e = env(&["multi_turn.jsonl"]);
+    let s = e.session();
+    let a = sessions::followups::add(&e.db, s.id, "later", vec![]).unwrap();
+    // The CLI view owns the chat: it takes no message.
+    e.svc.open_cli(s.id).await.unwrap();
+    let (sink, _) = collector();
+    assert!(e.svc.send_follow_ups(s.id, &[a.id], sink).await.is_err());
+    assert_eq!(sessions::followups::list(&e.db).unwrap().len(), 1);
+}
+
 #[tokio::test]
 async fn stop_then_send_keeps_the_new_turn() {
     // The resumed run answers late, so the stopped process's exit is handled
