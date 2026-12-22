@@ -1522,7 +1522,8 @@
     "sendToAgent": "发送给智能体…",
     "sendTitle": "发送你的评论",
     "sendHint": "发送前可以修改消息。",
-    "promptGone": "{{path}}（已不存在的一行）"
+    "promptGone": "{{path}}（已不存在的一行）",
+    "markAgents": "标记智能体编写的行"
   },
   "compare": {
     "button": "对比",

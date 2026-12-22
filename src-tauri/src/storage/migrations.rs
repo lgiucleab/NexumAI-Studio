@@ -341,6 +341,8 @@ pub const MIGRATIONS: &[&str] = &[
         WHERE key LIKE 'unknown:%' AND json_valid(value)
           AND json_extract(value, '$.body.kind') = 'command';
     "#,
+    // 24: finding the changes agents made to a file (Phase 4 §6.4.8) without reading every message.
+    "CREATE INDEX messages_diffs ON messages (session_id) WHERE kind = 'diff';",
 ];
 
 /// The schema version a fully migrated database has.

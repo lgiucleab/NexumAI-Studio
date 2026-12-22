@@ -29,6 +29,7 @@ Nunca llama a la API de un modelo ni te pide una clave de API. Tus inicios de se
 - **Una terminal a tu gusto.** Comandos rápidos para un proyecto o para todos, una terminal flotante sobre cualquier pantalla, un historial de la shell por proyecto y colores importados de Ghostty o Warp.
 - **Pestañas y divisiones.** Arrastra chats, terminales, archivos y el navegador a grupos lado a lado o apilados.
 - **Control de código.** Prepara, confirma, sube y abre un pull request sin salir de la app.
+- **Revisión.** Compara con cualquier rama o commit, comenta líneas y envía los comentarios a un agente, mira qué líneas escribieron los agentes y sigue las comprobaciones e hilos de un pull request en una pestaña. Un grafo de Git muestra el historial.
 - **Código y archivos.** Editor Monaco, árbol de archivos, visores de Markdown, PDF e imágenes, y un navegador integrado.
 - **Actividad y uso.** Mira qué agentes te necesitan y cuánto queda de cada límite, desde la barra lateral y la barra de estado.
 - **Dictado.** Habla en vez de escribir. La voz se convierte en texto en tu ordenador, con un modelo que tú decides descargar.

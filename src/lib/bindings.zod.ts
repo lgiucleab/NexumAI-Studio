@@ -21,6 +21,14 @@ export const accountSchema = z.object({
 
 export const addMethodSchema = z.literal("folder");
 
+export const agentEditSchema = z.object({
+    sessionId: z.string(),
+    client: clientKindSchema,
+    title: z.string(),
+    at: z.number(),
+    unified: z.string()
+});
+
 export const valueSchema: z.ZodSchema<Value> = z.lazy(() => z.union([z.boolean(), z.number(), z.string(), z.array(valueSchema), z.any()]).nullable());
 
 export const usageInfoSchema = z.object({

@@ -88,3 +88,14 @@ test('the Git graph opens from Changes, shows a commit and goes to its branch', 
   await page.getByRole('menuitem', { name: 'Check out nexum/login-fix' }).click()
   await expect(page.getByText('Now on nexum/login-fix')).toBeVisible()
 })
+
+test('a line an agent wrote has a bar that says who, until it is turned off', async ({ page }) => {
+  await openReview(page)
+  const marked = page.locator('diffs-container [data-agent-line]')
+  await expect(marked).toHaveCount(1)
+  await expect(marked).toHaveText('5')
+  await expect(marked).toHaveAttribute('title', /^Claude.* · Fix the login bug · .*2:02/)
+  await page.getByRole('button', { name: en.review.viewOptions }).click()
+  await page.getByRole('menuitemcheckbox', { name: en.review.markAgents }).click()
+  await expect(marked).toHaveCount(0)
+})

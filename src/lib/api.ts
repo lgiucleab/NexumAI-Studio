@@ -40,6 +40,7 @@ import type {
   MenuNode,
   PortScan,
   AccountUsage,
+  AgentEdit,
   AgentEvent,
   BrowserEngine,
   ApiError,
@@ -153,6 +154,7 @@ export type {
   AccountStatus,
   AgentInfo,
   AccountUsage,
+  AgentEdit,
   AgentEvent,
   ApiError,
   AttachmentRef,
@@ -793,6 +795,9 @@ export const reviewDiff = (target: GitTarget, path: string, base?: string, ignor
 /** The commit where the branch started: from `base`, else from where a new one would go. */
 export const reviewStart = (target: GitTarget, base?: string) =>
   call<string>('review_start', z.string(), { ...target, base })
+/** The changes agents made to a file, the newest first. */
+export const reviewEdits = (target: GitTarget, path: string) =>
+  call<AgentEdit[]>('review_edits', z.array(s.agentEditSchema), { ...target, path })
 /** A pull request with its conversation, review threads and files. */
 export const scmPrPage = (target: GitTarget, number: number) =>
   call<PrPage>('scm_pr_page', s.prPageSchema, { ...target, number })

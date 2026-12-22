@@ -8,6 +8,12 @@ use serde::Serialize;
 use std::ffi::OsStr;
 use std::path::Path;
 
+/// Where `dir` is in its repository: "" at the top, else like "app/web/".
+pub async fn prefix(dir: &Path) -> Result<String, GitError> {
+    let out = run(dir, &["rev-parse", "--show-prefix"], READ_TIMEOUT).await?;
+    Ok(out.trim_end_matches(['\r', '\n']).to_string())
+}
+
 /// The most text or picture read of one file.
 const MAX_TEXT: u64 = 1_000_000;
 const MAX_PICTURE: u64 = 20 * 1024 * 1024;

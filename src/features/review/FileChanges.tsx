@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as api from '../../lib/api'
 import type { FileDiff, GitTarget, Hunk } from '../../lib/api'
+import { AgentLinesContext, useAgentLines } from './agents'
 import { Chunk } from './Chunk'
 import { CommentNote, HunkLines } from './CommentParts'
 import { followFile, isOn, useCommentsOf, type ReviewComment } from './comments'
@@ -97,10 +98,17 @@ export function FileChanges({ target, diff, base, busy, onKeep, onUndo }: Props)
       ),
     [parts, comments, diff.path]
   )
+  const whole = diff.untracked
+    ? diff.hunks.flatMap((h) => h.lines.map((l) => l.text)).join('\n')
+    : null
+  const agents = useAgentLines(target, diff.path, diff, {
+    now: texts.now ?? whole,
+    kept: texts.kept
+  })
   const acts = base === undefined && (!ignoreSpace || diff.untracked)
   const picture = isPicture(diff.path)
   return (
-    <>
+    <AgentLinesContext value={agents}>
       {picture && <Pictures target={target} path={diff.path} base={base} version={diff} />}
       {diff.binary && !picture && <p className="text-[13.5px] text-faint">{t('review.binary')}</p>}
       {!diff.binary && !picture && diff.hunks.length === 0 && (
@@ -133,7 +141,7 @@ export function FileChanges({ target, diff, base, busy, onKeep, onUndo }: Props)
       {nowhere.map((c) => (
         <CommentNote key={c.id} target={target} comment={c} />
       ))}
-    </>
+    </AgentLinesContext>
   )
 }
 

@@ -1523,7 +1523,8 @@
     "sendToAgent": "Envoyer à un agent…",
     "sendTitle": "Envoyer vos commentaires",
     "sendHint": "Vous pouvez modifier le message avant l’envoi.",
-    "promptGone": "{{path}} (une ligne qui n’existe plus)"
+    "promptGone": "{{path}} (une ligne qui n’existe plus)",
+    "markAgents": "Marquer les lignes écrites par des agents"
   },
   "compare": {
     "button": "Comparer",

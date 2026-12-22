@@ -80,5 +80,18 @@ export const reviewReplies: Record<string, (args: Record<string, unknown>) => un
     { path: 'assets/logo.svg', code: 'M' }
   ],
   review_text: ({ path }) => (path === 'src/login.ts' ? LOGIN : null),
+  review_edits: ({ path }) =>
+    path === 'src/login.ts'
+      ? [
+          {
+            sessionId: 'sess-1',
+            client: 'claude',
+            title: 'Fix the login bug',
+            at: new Date().setHours(14, 2),
+            unified:
+              '@@ -4,2 +4,2 @@\n export async function login(name: string, password: string) {\n-  return true\n+  return hash(password)\n'
+          }
+        ]
+      : [],
   review_picture: ({ before }) => disc(before === true)
 }

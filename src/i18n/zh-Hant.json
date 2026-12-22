@@ -1522,7 +1522,8 @@
     "sendToAgent": "傳送給代理程式…",
     "sendTitle": "傳送你的留言",
     "sendHint": "傳送前可以修改訊息。",
-    "promptGone": "{{path}}（已不存在的一行）"
+    "promptGone": "{{path}}（已不存在的一行）",
+    "markAgents": "標記代理程式撰寫的行"
   },
   "compare": {
     "button": "比較",

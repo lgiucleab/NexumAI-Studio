@@ -1522,7 +1522,8 @@
     "sendToAgent": "エージェントに送信…",
     "sendTitle": "コメントを送信",
     "sendHint": "送信前にメッセージを変更できます。",
-    "promptGone": "{{path}}（なくなった行）"
+    "promptGone": "{{path}}（なくなった行）",
+    "markAgents": "エージェントが書いた行に印を付ける"
   },
   "compare": {
     "button": "比較",

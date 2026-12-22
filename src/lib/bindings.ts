@@ -47,6 +47,18 @@ export type Account = {
 /**  How a project was added. */
 export type AddMethod = "folder";
 
+/**  One change to a file, by an agent. */
+export type AgentEdit = {
+	/**  The chat it was made in. */
+	sessionId: string,
+	client: ClientKind,
+	/**  The chat's title. */
+	title: string,
+	/**  When, in milliseconds. */
+	at: number,
+	unified: string,
+};
+
 /**
  *  One thing that happened in an agent session, in CLI-independent form.
  *  Serialized with a `type` tag (e.g. `{"type":"text_delta","text":"hi"}`)

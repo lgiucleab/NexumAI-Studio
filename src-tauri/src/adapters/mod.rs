@@ -16,6 +16,7 @@ pub mod codex;
 pub mod discovery;
 pub mod install;
 pub mod limit;
+mod line_diff;
 pub mod mcp;
 pub mod mcp_apps;
 pub mod pi;

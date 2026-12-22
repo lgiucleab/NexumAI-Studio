@@ -5,6 +5,7 @@ use crate::commands::{ApiError, AppState, git_dir};
 use crate::git;
 use crate::git::compare::{ComparedFile, RefHit};
 use crate::scm_commands::base_branch;
+use crate::sessions::{self, edits::AgentEdit};
 use tauri::State;
 use uuid::Uuid;
 
@@ -74,6 +75,39 @@ pub async fn review_start(
     };
     let dir = git_dir(ready, session_id, project_id, repo.as_deref())?;
     Ok(git::compare::start(&dir, &base).await?)
+}
+
+/// The changes agents made to a file, the newest first, to mark the lines they wrote.
+#[tauri::command]
+pub async fn review_edits(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    repo: Option<String>,
+    path: String,
+) -> Result<Vec<AgentEdit>, ApiError> {
+    let ready = state.ready()?;
+    let project = match session_id {
+        Some(id) => sessions::get(&ready.db, id)?.map(|s| s.project_id),
+        None => project_id,
+    };
+    let Some(project) = project else {
+        return Ok(Vec::new());
+    };
+    let dir = git_dir(ready, session_id, project_id, repo.as_deref())?;
+    // `path` is from the repository's top; a chat's folder may be above it (several
+    // repositories) or below it (a project that is a part of one).
+    let below = git::compare::prefix(&dir).await?;
+    let mut paths: Vec<String> = path
+        .strip_prefix(&below)
+        .map(String::from)
+        .into_iter()
+        .collect();
+    paths.push(path);
+    if let Some(repo) = repo {
+        paths = paths.iter().map(|p| format!("{repo}/{p}")).collect();
+    }
+    Ok(sessions::edits::of_file(&ready.db, project, &paths)?)
 }
 
 /// Branches, tags and commits to compare with.

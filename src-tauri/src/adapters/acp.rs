@@ -8,11 +8,12 @@
 //! request from the agent is refused, because Nexum declares no file-system or
 //! terminal capability and never acts for the agent.
 
+use super::line_diff::unified;
 use crate::events::{AgentEvent, PermissionDecision};
 use agent_client_protocol::v1::schema::{
     ContentBlock, PermissionOption, PermissionOptionKind, RequestPermissionOutcome,
     RequestPermissionRequest, RequestPermissionResponse, SelectedPermissionOutcome,
-    SessionNotification, SessionUpdate, ToolCallStatus,
+    SessionNotification, SessionUpdate, ToolCallContent, ToolCallStatus,
 };
 use agent_client_protocol::{JsonRpcMessage, JsonRpcNotification, JsonRpcRequest, JsonRpcResponse};
 use serde::Serialize;
@@ -372,11 +373,16 @@ pub fn map_update(update: &SessionUpdate) -> Vec<AgentEvent> {
         }],
         SessionUpdate::ToolCallUpdate(u) => match u.fields.status {
             Some(status @ (ToolCallStatus::Completed | ToolCallStatus::Failed)) => {
-                vec![AgentEvent::ToolResult {
+                let failed = status == ToolCallStatus::Failed;
+                let mut events = vec![AgentEvent::ToolResult {
                     id: u.tool_call_id.0.to_string(),
                     output: serde_json::to_value(&u.fields.content).unwrap_or(Value::Null),
-                    is_error: status == ToolCallStatus::Failed,
-                }]
+                    is_error: failed,
+                }];
+                if !failed {
+                    events.extend(u.fields.content.iter().flatten().filter_map(edit));
+                }
+                events
             }
             _ => vec![],
         },
@@ -394,6 +400,18 @@ pub fn map_update(update: &SessionUpdate) -> Vec<AgentEvent> {
         }
         _ => vec![],
     }
+}
+
+/// The file change in a finished tool call, when it has one.
+fn edit(content: &ToolCallContent) -> Option<AgentEvent> {
+    let ToolCallContent::Diff(d) = content else {
+        return None;
+    };
+    let unified = unified(d.old_text.as_deref().unwrap_or_default(), &d.new_text);
+    (!unified.is_empty()).then(|| AgentEvent::Diff {
+        path: d.path.clone(),
+        unified,
+    })
 }
 
 /// The agent's option id for `decision`, chosen by the option's `kind`, with
@@ -477,6 +495,21 @@ mod tests {
         assert!(
             matches!(&map_update(&failed)[..], [AgentEvent::ToolResult { id, is_error: true, .. }] if id == "c1")
         );
+    }
+
+    #[test]
+    fn a_finished_edit_is_a_diff_and_a_failed_one_is_not() {
+        let done = |status: &str| {
+            map_update(&update(
+                json!({"sessionUpdate": "tool_call_update", "toolCallId": "c1",
+                "status": status, "content": [{"type": "diff", "path": "/p/a.ts",
+                "oldText": "a\nb\n", "newText": "a\nc\n"}]}),
+            ))
+        };
+        assert!(matches!(&done("completed")[..],
+            [AgentEvent::ToolResult { .. }, AgentEvent::Diff { path, unified }]
+            if path.ends_with("a.ts") && unified == "@@ -1,2 +1,2 @@\n a\n-b\n+c\n"));
+        assert_eq!(done("failed").len(), 1);
     }
 
     #[test]

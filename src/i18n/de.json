@@ -1523,7 +1523,8 @@
     "sendToAgent": "An Agenten senden…",
     "sendTitle": "Deine Kommentare senden",
     "sendHint": "Du kannst die Nachricht vor dem Senden ändern.",
-    "promptGone": "{{path}} (eine Zeile, die es nicht mehr gibt)"
+    "promptGone": "{{path}} (eine Zeile, die es nicht mehr gibt)",
+    "markAgents": "Von Agenten geschriebene Zeilen markieren"
   },
   "compare": {
     "button": "Vergleichen",

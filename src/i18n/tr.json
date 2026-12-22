@@ -1523,7 +1523,8 @@
     "sendToAgent": "Ajana gönder…",
     "sendTitle": "Yorumlarınızı gönderin",
     "sendHint": "Mesajı göndermeden önce değiştirebilirsiniz.",
-    "promptGone": "{{path}} (artık olmayan bir satır)"
+    "promptGone": "{{path}} (artık olmayan bir satır)",
+    "markAgents": "Ajanların yazdığı satırları işaretle"
   },
   "compare": {
     "button": "Karşılaştır",

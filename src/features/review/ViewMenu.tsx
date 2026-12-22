@@ -47,6 +47,12 @@ export function ViewMenu() {
         >
           {t('review.fold')}
         </DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem
+          checked={view.agents}
+          onCheckedChange={(agents) => setReviewView({ agents })}
+        >
+          {t('review.markAgents')}
+        </DropdownMenuCheckboxItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )

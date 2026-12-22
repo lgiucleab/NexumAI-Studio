@@ -29,6 +29,7 @@ It never calls a model API and never asks for an API key. Your CLI sign-ins stay
 - **A terminal of your own.** Quick commands for one project or all, a floating terminal over any screen, a shell history per project, and colors imported from Ghostty or Warp.
 - **Tabs and splits.** Drag chats, terminals, files and the browser into side-by-side or stacked groups.
 - **Source Control.** Stage, commit, push and open a pull request without leaving the app.
+- **Review.** Compare with any branch or commit, comment on lines and send the comments to an agent, see which lines agents wrote, and follow a pull request's checks and threads in a tab. A Git graph shows the history.
 - **Code and files.** A Monaco editor, a file tree, Markdown, PDF and image viewers, and a built-in browser.
 - **Activity and usage.** See which agents need you, and how much of each limit is left, from the sidebar and the status bar.
 - **Dictation.** Talk instead of typing. Speech is turned into text on your computer, with a model you choose to download.

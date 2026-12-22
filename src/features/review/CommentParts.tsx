@@ -1,6 +1,6 @@
 /** The lines of a hunk in Review with the comments on them, and the comments themselves. */
 import { CheckIcon } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { create } from 'zustand'
 import { DiffView, type DiffLineTarget } from '../../components/diff'
@@ -10,6 +10,8 @@ import { Textarea } from '../../components/ui/textarea'
 import type { DiffLine, GitTarget, Hunk } from '../../lib/api'
 import { cn } from '../../lib/cn'
 import { useApp } from '../../stores/app'
+import { DOT } from '../chat/format'
+import { AgentLinesContext } from './agents'
 import {
   addComment,
   editComment,
@@ -44,6 +46,8 @@ type Props = { hunk: Hunk; path: string; comments: ReviewComment[] }
 /** A hunk's lines: a click on a number comments on it, a click on a line picks it for C. */
 export function HunkLines({ hunk, path, comments }: Props) {
   const { t } = useTranslation()
+  const agents = useContext(AgentLinesContext)
+  const marks = hunk.kept ? agents.kept : agents.now
   const spaces = useReviewView((s) => s.spaces)
   const target = useApp((s) => s.review?.target)
   const [open, setOpen] = useState<DiffLine | null>(null)
@@ -100,7 +104,12 @@ export function HunkLines({ hunk, path, comments }: Props) {
             type="button"
             variant="outline"
             size="sm"
-            aria-label={t('review.comment', { line: lineNo(l) })}
+            aria-label={[
+              t('review.comment', { line: lineNo(l) }),
+              l.new !== null && marks?.get(l.new)
+            ]
+              .filter(Boolean)
+              .join(DOT)}
             onClick={() => setOpen(l)}
             className="font-mono"
           >
@@ -113,6 +122,7 @@ export function HunkLines({ hunk, path, comments }: Props) {
         path={path}
         patch={patch}
         spaces={spaces}
+        marks={marks}
         annotations={annotations}
         picked={picked ? at(picked) : undefined}
         onLineNumberClick={onNumber}

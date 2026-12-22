@@ -7,7 +7,15 @@
 import { registerCustomTheme, type AnnotationSide, type DiffLineAnnotation } from '@pierre/diffs'
 import { FileDiff, type FileDiffOptions } from '@pierre/diffs/react'
 import type { Theme as PierreTheme } from '@pierre/highlights/core'
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode
+} from 'react'
 import {
   ensurePierreHighlightsLoaded,
   isPierreHighlightsReady,
@@ -16,6 +24,7 @@ import {
 import { currentTheme, onThemeChange } from '../../lib/theme'
 import { PlainPatch } from './PlainPatch'
 import { toFileDiff } from './file-diff'
+import { MARKS_CSS, markLines } from './marks'
 import { SPACES_CSS, markSpaces } from './spaces'
 
 const LIGHT_THEME = 'nexum-light-plus'
@@ -64,6 +73,11 @@ const OPTIONS = {
     '[data-line],[data-no-newline],[data-gutter-buffer],[data-column-number]{--mix-light:0%;--mix-dark:0%}'
 } as const satisfies FileDiffOptions<undefined, undefined>
 
+const CSS = OPTIONS.unsafeCSS + MARKS_CSS
+
+/** No line has a bar. */
+const NO_MARKS: ReadonlyMap<number, string> = new Map()
+
 /** `color` at `percent` over the surface, for the row tints. */
 const tint = (color: string, percent: number) =>
   `color-mix(in oklab, var(${color}) ${percent}%, transparent)`
@@ -108,6 +122,8 @@ export type DiffViewProps<A> = {
   onLineClick?: (line: DiffLineTarget) => void
   /** The line drawn as picked. */
   picked?: DiffLineTarget
+  /** Lines (by their number now) with a bar beside them, and what hovering it says. */
+  marks?: ReadonlyMap<number, string>
   /** Spaces and tabs drawn as marks. */
   spaces?: boolean
   className?: string
@@ -129,18 +145,35 @@ export default function DiffView<A>({
   onLineNumberClick,
   onLineClick,
   picked,
+  marks,
   spaces = false,
   className
 }: DiffViewProps<A>) {
   const ready = useSyncExternalStore(subscribePierreHighlightsReady, isPierreHighlightsReady)
   const theme = useAppTheme()
   const fileDiff = useMemo(() => toFileDiff(path, patch), [path, patch])
+  // Marks can come after the lines are drawn, and are put on again with every drawing.
+  const drawn = useRef<HTMLElement>(null)
+  const latest = useRef(marks)
+  latest.current = marks
+  const mark = useCallback((node: HTMLElement | null) => {
+    if (node) {
+      markLines(node.shadowRoot ?? node, latest.current ?? NO_MARKS)
+    }
+  }, [])
+  useEffect(() => mark(drawn.current), [marks, mark])
   const options = useMemo(
     () => ({
       ...OPTIONS,
       themeType: theme,
-      unsafeCSS: spaces ? OPTIONS.unsafeCSS + SPACES_CSS : OPTIONS.unsafeCSS,
-      onPostRender: spaces ? (node: HTMLElement) => markSpaces(node.shadowRoot ?? node) : undefined,
+      unsafeCSS: spaces ? CSS + SPACES_CSS : CSS,
+      onPostRender: (node: HTMLElement) => {
+        drawn.current = node
+        mark(node)
+        if (spaces) {
+          markSpaces(node.shadowRoot ?? node)
+        }
+      },
       onLineNumberClick: onLineNumberClick
         ? (p: { lineNumber: number; annotationSide: AnnotationSide }) =>
             onLineNumberClick({ lineNumber: p.lineNumber, side: p.annotationSide })
@@ -150,7 +183,7 @@ export default function DiffView<A>({
             onLineClick({ lineNumber: p.lineNumber, side: p.annotationSide })
         : undefined
     }),
-    [theme, spaces, onLineNumberClick, onLineClick]
+    [theme, spaces, mark, onLineNumberClick, onLineClick]
   )
   // Diffs tokenize only once the shared highlighter is up (the library uses its module).
   useEffect(() => void ensurePierreHighlightsLoaded().catch(() => {}), [])

@@ -11,9 +11,11 @@ export type ReviewView = {
   ignoreSpace: boolean
   /** The lines between the changes folded. */
   fold: boolean
+  /** Lines agents wrote marked. */
+  agents: boolean
 }
 
-const DEFAULTS: ReviewView = { spaces: false, ignoreSpace: false, fold: true }
+const DEFAULTS: ReviewView = { spaces: false, ignoreSpace: false, fold: true, agents: true }
 
 /** The saved choices, or the defaults when none or unreadable. */
 function load(): ReviewView {
