@@ -146,6 +146,23 @@ async function keepDraft(key: string): Promise<void> {
   }
 }
 
+/** The text to save: formatted when the project has a formatter, else as it was typed. */
+async function formatted(key: string, b: FileBuffer): Promise<string> {
+  const text = await api.filesFormat(b.target, b.path, b.text).catch((e: ApiError) => {
+    toast.error(i18n.t('editor.formatFailed', { path: b.path }), {
+      id: `format:${key}`,
+      description: e.message
+    })
+    return null
+  })
+  // Typed on meanwhile: that text comes first, and the next save formats it.
+  if (text === null || get(key)?.text !== b.text) {
+    return b.text
+  }
+  patch(key, { text })
+  return text
+}
+
 /**
  * Saves a file now; true once its text is on disk. `overwrite` replaces whatever the file holds,
  * which only the user may ask for.
@@ -160,9 +177,9 @@ export async function saveBuffer(key: string, overwrite = false): Promise<boolea
   if (b.conflict && !overwrite) {
     return false
   }
-  const { text } = b
   const save = (async () => {
     patch(key, { saving: true })
+    const text = await formatted(key, b)
     try {
       await api.filesSave(b.target, b.path, text, overwrite ? null : b.disk)
     } catch (e) {

@@ -272,7 +272,13 @@
       "body": "Der Code-Editor, den „Öffnen in…“ verwendet. Wird nur auf diesem Gerät gespeichert.",
       "none": "Auf diesem Computer wurde kein Code-Editor gefunden.",
       "autosave": "Automatisch speichern",
-      "autosaveBody": "Speichert eine Datei eine Sekunde nach dem Tippen. Agenten lesen Dateien vom Datenträger und sehen daher nur gespeicherten Text."
+      "autosaveBody": "Speichert eine Datei eine Sekunde nach dem Tippen. Agenten lesen Dateien vom Datenträger und sehen daher nur gespeicherten Text.",
+      "wordWrap": "Zeilenumbruch",
+      "wordWrapBody": "Lange Zeilen gehen in der nächsten weiter. Alt+Z (⌥Z auf dem Mac) schaltet es im Editor um.",
+      "vim": "Vim-Tasten",
+      "vimBody": "Dateien mit den Modi und Befehlen von Vim bearbeiten. :w speichert die Datei.",
+      "blame": "Git Blame neben der Zeile",
+      "blameBody": "Zeigt, wer die Zeile am Cursor zuletzt geändert hat und in welchem Commit."
     },
     "profile": {
       "noName": "Noch kein Name",
@@ -3030,6 +3036,17 @@
     "notSaved": "Nicht gespeichert",
     "reloaded": "Vom Datenträger neu geladen. Deine ungespeicherten Änderungen wurden verworfen.",
     "back": "Zurück",
-    "forward": "Vorwärts"
+    "forward": "Vorwärts",
+    "notCommitted": "Noch nicht committet",
+    "position": "Z. {{line}}, Sp. {{column}}",
+    "formatFailed": "{{path}} konnte nicht formatiert werden und wurde so gespeichert, wie du es getippt hast."
+  },
+  "formatOnSave": {
+    "title": "Beim Speichern formatieren",
+    "hint": "Führt beim Speichern einen Befehl für die Dateien dieses Projekts aus. Nur der hier eingegebene Befehl läuft, nie einer aus dem Repository.",
+    "command": "Befehl",
+    "commandHint": "Erhält den Text der Datei und gibt ihn formatiert zurück. Schlägt es fehl, wird dein Text wie getippt gespeichert.",
+    "files": "Dateien",
+    "filesHint": "Für welche Dateien, durch Kommas getrennt. Leer lassen für alle."
   }
 }

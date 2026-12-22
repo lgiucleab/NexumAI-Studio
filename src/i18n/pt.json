@@ -272,7 +272,13 @@
       "body": "O editor de código usado por “Abrir em…”. Salvo apenas neste dispositivo.",
       "none": "Nenhum editor de código encontrado neste computador.",
       "autosave": "Salvamento automático",
-      "autosaveBody": "Salva o arquivo um segundo depois que você para de digitar. Os agentes leem os arquivos do disco, então só veem o texto salvo."
+      "autosaveBody": "Salva o arquivo um segundo depois que você para de digitar. Os agentes leem os arquivos do disco, então só veem o texto salvo.",
+      "wordWrap": "Quebra de linha automática",
+      "wordWrapBody": "Linhas longas continuam na seguinte. Alt+Z (⌥Z no Mac) ativa e desativa no editor.",
+      "vim": "Teclas do Vim",
+      "vimBody": "Edite arquivos com os modos e comandos do Vim. :w salva o arquivo.",
+      "blame": "Git blame ao lado da linha",
+      "blameBody": "Mostra quem alterou por último a linha do cursor, e em qual commit."
     },
     "profile": {
       "noName": "Ainda sem nome",
@@ -3030,6 +3036,17 @@
     "notSaved": "Não salvo",
     "reloaded": "Recarregado do disco. Suas alterações não salvas foram descartadas.",
     "back": "Voltar",
-    "forward": "Avançar"
+    "forward": "Avançar",
+    "notCommitted": "Ainda sem commit",
+    "position": "Lin. {{line}}, col. {{column}}",
+    "formatFailed": "Não foi possível formatar {{path}}; o arquivo foi salvo como você digitou."
+  },
+  "formatOnSave": {
+    "title": "Formatar ao salvar",
+    "hint": "Executa um comando nos arquivos deste projeto ao salvar. Só o comando digitado aqui é executado, nunca um do repositório.",
+    "command": "Comando",
+    "commandHint": "Recebe o texto do arquivo e o devolve formatado. Se falhar, seu texto é salvo como você digitou.",
+    "files": "Arquivos",
+    "filesHint": "Em quais arquivos é executado, separados por vírgulas. Deixe vazio para todos."
   }
 }

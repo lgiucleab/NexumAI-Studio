@@ -61,6 +61,22 @@ export const fileReplies: Record<string, (args: Record<string, unknown>) => unkn
     window.__files[path] = String(args.text)
   },
   files_draft: () => null,
+  files_blame: (args) =>
+    args.path === 'src/login.ts'
+      ? {
+          commits: [
+            {
+              hash: 'a1b2c3d4e5',
+              author: 'Ana',
+              time: Date.now() - 3 * 86_400_000,
+              summary: 'Limit login attempts'
+            },
+            { hash: '', author: 'Not Committed Yet', time: Date.now(), summary: '' }
+          ],
+          lines: [0, 0, 0, 0, 1, 0]
+        }
+      : null,
+  files_format: () => null,
   files_keep_draft: () => null,
   // A 1×1 PNG, for the Markdown view's project image.
   files_read_image: () => Uint8Array.from(atob(PIXEL), (c) => c.charCodeAt(0)).buffer,

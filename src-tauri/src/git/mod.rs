@@ -3,6 +3,7 @@
 //! and has a timeout, so a missing login or a dead remote fails instead of
 //! hanging.
 
+pub mod blame;
 pub mod branches;
 pub mod compare;
 pub mod graph;

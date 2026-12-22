@@ -272,7 +272,13 @@
       "body": "El editor de código que usa «Abrir en…». Se guarda solo en este dispositivo.",
       "none": "No se encontró ningún editor de código en este equipo.",
       "autosave": "Guardado automático",
-      "autosaveBody": "Guarda el archivo un segundo después de que dejas de escribir. Los agentes leen los archivos del disco, así que solo ven el texto guardado."
+      "autosaveBody": "Guarda el archivo un segundo después de que dejas de escribir. Los agentes leen los archivos del disco, así que solo ven el texto guardado.",
+      "wordWrap": "Ajuste de línea",
+      "wordWrapBody": "Las líneas largas siguen en la siguiente. Alt+Z (⌥Z en Mac) lo activa y desactiva en el editor.",
+      "vim": "Teclas de Vim",
+      "vimBody": "Edita archivos con los modos y comandos de Vim. :w guarda el archivo.",
+      "blame": "Autor de cada línea (git blame)",
+      "blameBody": "Muestra quién cambió por última vez la línea donde está el cursor, y en qué commit."
     },
     "profile": {
       "noName": "Aún sin nombre",
@@ -3030,6 +3036,17 @@
     "notSaved": "Sin guardar",
     "reloaded": "Recargado del disco. Se descartaron tus cambios sin guardar.",
     "back": "Atrás",
-    "forward": "Adelante"
+    "forward": "Adelante",
+    "notCommitted": "Sin confirmar todavía",
+    "position": "Lín. {{line}}, col. {{column}}",
+    "formatFailed": "No se pudo dar formato a {{path}}, así que se guardó tal como lo escribiste."
+  },
+  "formatOnSave": {
+    "title": "Dar formato al guardar",
+    "hint": "Ejecuta un comando en los archivos de este proyecto al guardarlos. Solo se ejecuta el comando que escribas aquí, nunca uno del repositorio.",
+    "command": "Comando",
+    "commandHint": "Recibe el texto del archivo y lo devuelve con formato. Si falla, tu texto se guarda tal como lo escribiste.",
+    "files": "Archivos",
+    "filesHint": "En qué archivos se ejecuta, separados por comas. Déjalo vacío para todos."
   }
 }

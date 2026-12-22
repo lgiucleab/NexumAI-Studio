@@ -28,6 +28,7 @@ vi.mock('../../lib/api', async (orig) => ({
     }
     disk[path] = text
   },
+  filesFormat: async (_t: unknown, _p: string, text: string) => format(text),
   filesDraft: async (_t: unknown, path: string) => drafts[path] ?? null,
   filesKeepDraft: async (_t: unknown, path: string, d: { text: string; base: string } | null) => {
     if (d) {
@@ -51,12 +52,14 @@ const target = { projectId: 'p1' }
 const key = b.bufferKey(target, 'a.ts')
 const file = () => b.useBuffers.getState().files[key]!
 let stop = () => {}
+let format: (text: string) => string | null | Promise<string | null>
 
 beforeEach(async () => {
   vi.useFakeTimers()
   disk = { 'a.ts': 'one', 'b.ts': 'b' }
   drafts = {}
   refuse = null
+  format = () => null
   localStorage.clear()
   setEditorPrefs({ autosave: true })
   b.useBuffers.setState({ files: {}, closing: null })
@@ -211,4 +214,26 @@ test('without autosave nothing is written until the user saves', async () => {
   await b.answerClose('save')
   expect(disk['a.ts']).toBe('two')
   expect(tabs()).toEqual([])
+})
+
+test('a save formats the text, unless it fails or more was typed meanwhile', async () => {
+  await b.openBuffer(target, 'a.ts')
+  format = (text) => text.toUpperCase()
+  b.editBuffer(key, 'two')
+  expect(await b.saveBuffer(key)).toBe(true)
+  expect([disk['a.ts'], file().text]).toEqual(['TWO', 'TWO'])
+
+  format = () => Promise.reject({ code: 'file.format', message: 'broken' })
+  b.editBuffer(key, 'three')
+  expect(await b.saveBuffer(key)).toBe(true)
+  expect([disk['a.ts'], file().text]).toEqual(['three', 'three'])
+
+  // Typed while the formatter ran: nothing typed is replaced.
+  format = (text) => {
+    b.editBuffer(key, 'four five')
+    return text.toUpperCase()
+  }
+  b.editBuffer(key, 'four')
+  await b.saveBuffer(key)
+  expect([disk['a.ts'], file().text]).toEqual(['four', 'four five'])
 })

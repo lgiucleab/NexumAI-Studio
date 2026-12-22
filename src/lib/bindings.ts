@@ -235,6 +235,22 @@ export type BackgroundKind = "agent" | "shell" | "monitor" |
 /**  A kind this version does not know. */
 "other";
 
+/**  A file's commits, and for each of its lines the index of its commit. */
+export type Blame = {
+	commits: BlameCommit[],
+	lines: number[],
+};
+
+/**  A commit that left lines in the file. */
+export type BlameCommit = {
+	/**  Empty for lines that aren't committed yet. */
+	hash: string,
+	author: string,
+	/**  When it was written, in Unix milliseconds. */
+	time: number,
+	summary: string,
+};
+
 /**
  *  The plaintext of one record, sealed with the epoch key under the AAD
  *  `"nexum/v1/record" || id || epoch`. The kind lives here, inside the
@@ -546,6 +562,15 @@ export type FollowUp = {
 	paused: boolean,
 };
 
+/**  A project's formatter. */
+export type FormatSettings = {
+	on: boolean,
+	/**  The program and its arguments; `${file}` is the file's full path. */
+	command: string,
+	/**  Which files, as names split by commas (`*.ts, *.tsx`); empty means every file. */
+	files: string,
+};
+
 /**  A working folder's git state. */
 export type GitStatus = {
 	/**  None when HEAD is detached. */
@@ -678,6 +703,8 @@ export type HookSettings = {
 	 *  defaults.
 	 */
 	repos: RepoSettings[],
+	/**  Format on save: only what the user typed here, never a command from the repository. */
+	format: FormatSettings,
 };
 
 /**  A hook command that names the source account's own folder. */

@@ -1,25 +1,12 @@
 /** Go to definition, references and symbols in the file editor, with the real parsers. */
 import { expect, test, type Page } from '@playwright/test'
-import en from '../src/i18n/en.json' with { type: 'json' }
-import { session } from './fixtures/data'
-import { openTool } from './fixtures/panel'
+import { openLogin } from './fixtures/panel'
 
 const HASH = `/** Hashes a password. */
 export function hash(text: string) {
   return text
 }
 `
-
-/** Opens login.ts, beside these other project files. */
-async function openLogin(page: Page, files: Record<string, string>) {
-  await page.goto('/e2e/index.html')
-  await page.evaluate((f) => Object.assign(window.__files, f), files)
-  await page.getByText(session.title).first().click()
-  await openTool(page, en.changes.files)
-  await page.getByRole('button', { name: 'src', exact: true }).click()
-  await page.getByText('login.ts').click()
-  await expect(page.locator('.monaco-editor .view-lines').first()).toContainText('login')
-}
 
 /** Puts the cursor on line 5's `hash(pw)`. */
 async function onHash(page: Page) {

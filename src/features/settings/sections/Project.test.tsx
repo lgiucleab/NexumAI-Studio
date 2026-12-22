@@ -1,5 +1,5 @@
 /** Settings → Projects → a project: its worktree hooks (Phase 4 §6.1.1). */
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 import '../../../i18n'
@@ -21,6 +21,7 @@ const settings: HookSettings = {
   sharedPaths: ['node_modules'],
   baseRef: null,
   repos: [],
+  format: { on: false, command: '', files: '' },
   cleanup: 'follow',
   cleanupRules: {
     merged: false,
@@ -126,4 +127,23 @@ test('a project with no repo file says so', () => {
   })
   render(<ProjectSection />)
   expect(screen.getByText(h.noFile.replace('{{file}}', 'nexum.yaml'))).toBeInTheDocument()
+})
+
+test('format on save: a switch, then a command saved when its field is left', () => {
+  render(<ProjectSection />)
+  expect(screen.queryByLabelText(en.formatOnSave.command)).toBeNull()
+  fireEvent.click(screen.getByRole('switch', { name: en.formatOnSave.title }))
+  const on = { on: true, command: '', files: '' }
+  expect(save).toHaveBeenLastCalledWith('p1', { ...settings, format: on })
+  act(() =>
+    useHooks.setState({ views: { p1: { ...view, settings: { ...settings, format: on } } } })
+  )
+  const field = screen.getByLabelText(en.formatOnSave.command)
+  fireEvent.change(field, { target: { value: 'fmt ${file}' } })
+  expect(save).toHaveBeenCalledTimes(1)
+  fireEvent.blur(field)
+  expect(save).toHaveBeenLastCalledWith('p1', {
+    ...settings,
+    format: { ...on, command: 'fmt ${file}' }
+  })
 })

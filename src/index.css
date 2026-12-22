@@ -728,3 +728,12 @@ body[data-modal-overlay-open] [data-toasts-raised] [data-sonner-toaster] {
       0 0 0 10px transparent;
   }
 }
+
+/* Who last changed the line, over the empty space after its code in the editor. */
+.nexum-blame {
+  padding-left: 36px;
+  color: var(--faint);
+  font-style: italic;
+  white-space: nowrap;
+  pointer-events: none;
+}

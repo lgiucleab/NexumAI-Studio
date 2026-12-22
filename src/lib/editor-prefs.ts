@@ -5,12 +5,17 @@ import { create } from 'zustand'
 export type EditorPrefs = {
   /** Files are saved a second after the typing stops. */
   autosave: boolean
+  wordWrap: boolean
+  /** Vim's keys in the editor. */
+  vim: boolean
+  /** Who last changed the line the cursor is on. */
+  blame: boolean
 }
 
 const KEY = 'nexum.editorPrefs'
 
 /** What nobody has changed yet. */
-const DEFAULTS: EditorPrefs = { autosave: true }
+const DEFAULTS: EditorPrefs = { autosave: true, wordWrap: true, vim: false, blame: true }
 
 /** The saved choices over the defaults; one of another type counts as not saved. */
 function saved(): EditorPrefs {

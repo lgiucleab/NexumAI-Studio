@@ -19,8 +19,12 @@ export function fileSize(bytes: number): string {
   }).format(value)
 }
 
-/** How long ago `at` (Unix ms) was, short: "now", "5m ago", "2h ago", "9d ago". */
-export function timeAgo(at: number, now = Date.now()): string {
+/** How long ago `at` (Unix ms) was, short: "now", "5m ago", "9d ago"; or `long`: "9 days ago". */
+export function timeAgo(
+  at: number,
+  now = Date.now(),
+  style: Intl.RelativeTimeFormatStyle = 'narrow'
+): string {
   const min = Math.max(0, Math.floor((now - at) / 60_000))
   const [n, unit]: [number, Intl.RelativeTimeFormatUnit] =
     min < 1
@@ -34,7 +38,7 @@ export function timeAgo(at: number, now = Date.now()): string {
             : [Math.floor(min / 1440 / 365), 'year']
   return new Intl.RelativeTimeFormat(i18n.language, {
     numeric: n === 0 ? 'auto' : 'always',
-    style: 'narrow'
+    style
   }).format(-n, unit)
 }
 

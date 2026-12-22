@@ -165,6 +165,7 @@ export function FilePreview({ target, path, markdownPreview = false, showChanges
                 target={target}
                 path={path}
                 value={buffer.text}
+                saved={!unsaved(buffer)}
                 onChange={(text) => editBuffer(key, text)}
                 onSave={() => void saveBuffer(key)}
                 onAddToChat={(text, from, to) => addToChat({ path, from, to }, text)}

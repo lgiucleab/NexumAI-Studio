@@ -41,6 +41,7 @@ import type {
   PortScan,
   AccountUsage,
   AgentEdit,
+  Blame,
   FileDraft,
   SearchHow,
   AgentEvent,
@@ -157,7 +158,9 @@ export type {
   AgentInfo,
   AccountUsage,
   AgentEdit,
+  Blame,
   FileDraft,
+  FormatSettings,
   SearchHow,
   AgentEvent,
   ApiError,
@@ -786,6 +789,12 @@ export const filesSave = (target: GitTarget, path: string, text: string, expecte
 export const filesDraft = (target: GitTarget, path: string) =>
   call<FileDraft | null>('files_draft', s.fileDraftSchema.nullable(), { ...target, path })
 /** Keeps a file's unsaved text, or forgets it (null). */
+/** Who last changed each line of the file on disk; null outside git. */
+export const filesBlame = (target: GitTarget, path: string) =>
+  call<Blame | null>('files_blame', s.blameSchema.nullable(), { ...target, path })
+/** `text` formatted by the project's own command; null when there is nothing to do. */
+export const filesFormat = (target: GitTarget, path: string, text: string) =>
+  call<string | null>('files_format', z.string().nullable(), { ...target, path, text })
 export const filesKeepDraft = (target: GitTarget, path: string, draft: FileDraft | null) =>
   call<void>('files_keep_draft', none, { ...target, path, draft })
 /** A project image's bytes (for a Markdown preview); refused for any other file. */

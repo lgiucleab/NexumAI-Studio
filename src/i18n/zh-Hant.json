@@ -272,7 +272,13 @@
       "body": "「在…中開啟」所使用的程式碼編輯器。僅儲存於此裝置。",
       "none": "此電腦上找不到程式碼編輯器。",
       "autosave": "自動儲存",
-      "autosaveBody": "停止輸入一秒後儲存檔案。代理從磁碟讀取檔案，因此只能看到已儲存的文字。"
+      "autosaveBody": "停止輸入一秒後儲存檔案。代理從磁碟讀取檔案，因此只能看到已儲存的文字。",
+      "wordWrap": "自動換行",
+      "wordWrapBody": "長行會延續到下一行。在編輯器中按 Alt+Z（Mac 為 ⌥Z）切換。",
+      "vim": "Vim 按鍵",
+      "vimBody": "使用 Vim 的模式和指令編輯檔案。:w 儲存檔案。",
+      "blame": "在行旁顯示 Git blame",
+      "blameBody": "顯示游標所在行最後由誰、在哪個提交中修改。"
     },
     "profile": {
       "noName": "尚無名稱",
@@ -3019,6 +3025,17 @@
     "notSaved": "未儲存",
     "reloaded": "已從磁碟重新載入。未儲存的編輯已捨棄。",
     "back": "上一步",
-    "forward": "下一步"
+    "forward": "下一步",
+    "notCommitted": "尚未提交",
+    "position": "行 {{line}}，欄 {{column}}",
+    "formatFailed": "無法格式化 {{path}}，已依你輸入的內容儲存。"
+  },
+  "formatOnSave": {
+    "title": "儲存時格式化",
+    "hint": "儲存此專案的檔案時執行一個指令。只執行你在此輸入的指令，絕不執行儲存庫中的指令。",
+    "command": "指令",
+    "commandHint": "接收檔案文字並傳回格式化後的內容。若失敗，則依你輸入的內容儲存。",
+    "files": "檔案",
+    "filesHint": "要處理的檔案，以逗號分隔。留空表示全部。"
   }
 }

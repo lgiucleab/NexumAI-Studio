@@ -18,6 +18,7 @@ pub mod events;
 mod file_commands;
 pub mod files;
 pub mod fonts;
+pub mod formatter;
 pub mod git;
 pub mod github;
 pub mod graph_commands;
@@ -322,6 +323,8 @@ pub fn run() {
             commands::chat_undo,
             commands::ponytail_board,
             file_commands::files_save,
+            file_commands::files_blame,
+            file_commands::files_format,
             file_commands::files_draft,
             file_commands::files_keep_draft,
             commands::files_read,

@@ -272,7 +272,13 @@
       "body": "L'éditeur de code utilisé par « Ouvrir dans… ». Enregistré sur cet appareil uniquement.",
       "none": "Aucun éditeur de code trouvé sur cet ordinateur.",
       "autosave": "Enregistrement automatique",
-      "autosaveBody": "Enregistre un fichier une seconde après la fin de la saisie. Les agents lisent les fichiers sur le disque : ils ne voient que le texte enregistré."
+      "autosaveBody": "Enregistre un fichier une seconde après la fin de la saisie. Les agents lisent les fichiers sur le disque : ils ne voient que le texte enregistré.",
+      "wordWrap": "Retour à la ligne automatique",
+      "wordWrapBody": "Les longues lignes continuent à la suivante. Alt+Z (⌥Z sur Mac) l'active ou le désactive dans l'éditeur.",
+      "vim": "Touches Vim",
+      "vimBody": "Modifiez les fichiers avec les modes et commandes de Vim. :w enregistre le fichier.",
+      "blame": "Git blame à côté de la ligne",
+      "blameBody": "Affiche qui a modifié en dernier la ligne du curseur, et dans quel commit."
     },
     "profile": {
       "noName": "Pas encore de nom",
@@ -3030,6 +3036,17 @@
     "notSaved": "Non enregistré",
     "reloaded": "Rechargé depuis le disque. Vos modifications non enregistrées ont été abandonnées.",
     "back": "Retour",
-    "forward": "Suivant"
+    "forward": "Suivant",
+    "notCommitted": "Pas encore commité",
+    "position": "Li {{line}}, Col {{column}}",
+    "formatFailed": "Impossible de formater {{path}} ; le fichier a été enregistré tel que vous l'avez saisi."
+  },
+  "formatOnSave": {
+    "title": "Formater à l'enregistrement",
+    "hint": "Exécute une commande sur les fichiers de ce projet à l'enregistrement. Seule la commande saisie ici s'exécute, jamais une du dépôt.",
+    "command": "Commande",
+    "commandHint": "Reçoit le texte du fichier et le renvoie formaté. En cas d'échec, votre texte est enregistré tel quel.",
+    "files": "Fichiers",
+    "filesHint": "Fichiers concernés, séparés par des virgules. Laissez vide pour tous."
   }
 }

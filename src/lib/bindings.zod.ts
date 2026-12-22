@@ -89,6 +89,13 @@ export const awakeStatusSchema = z.object({
     active: z.boolean()
 });
 
+export const blameCommitSchema = z.object({
+    hash: z.string(),
+    author: z.string(),
+    time: z.number(),
+    summary: z.string()
+});
+
 export const recordKindSchema = z.union([z.literal("account"), z.literal("project"), z.literal("session"), z.literal("message"), z.literal("command"), z.literal("layout"), z.literal("queue_item"), z.literal("section"), z.literal("plugin"), z.literal("device_name"), z.literal("trust_list"), z.literal("epoch_keys"), z.literal("unknown")]);
 
 export const branchSchema = z.object({
@@ -247,6 +254,12 @@ export const followUpSchema = z.object({
     paused: z.boolean()
 });
 
+export const formatSettingsSchema = z.object({
+    on: z.boolean(),
+    command: z.string(),
+    files: z.string()
+});
+
 export const changedFileSchema = z.object({
     path: z.string(),
     code: z.string(),
@@ -329,7 +342,8 @@ export const hookSettingsSchema = z.object({
     baseRef: z.string().nullable(),
     cleanup: projectCleanupSchema,
     cleanupRules: cleanupRulesSchema,
-    repos: z.array(repoSettingsSchema)
+    repos: z.array(repoSettingsSchema),
+    format: formatSettingsSchema
 });
 
 export const repoHooksSchema = z.object({
@@ -1928,6 +1942,11 @@ export const accountUsageSchema = z.object({
     accountId: z.string(),
     snapshots: z.array(usageSnapshotSchema),
     costUsd: z.number()
+});
+
+export const blameSchema = z.object({
+    commits: z.array(blameCommitSchema),
+    lines: z.array(z.number())
 });
 
 export const branchPrSchema = z.object({

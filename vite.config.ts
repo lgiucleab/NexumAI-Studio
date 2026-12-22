@@ -42,6 +42,7 @@ export default defineConfig({
   optimizeDeps: {
     include: [
       '@vscode/tree-sitter-wasm',
+      'monaco-vim',
       'pdfjs-dist',
       'pdfjs-dist/web/pdf_viewer.mjs',
       'utif2',

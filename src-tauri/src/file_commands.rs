@@ -3,6 +3,10 @@
 
 use crate::commands::{ApiError, AppState, home_dir, project_folder};
 use crate::files;
+use crate::formatter;
+use crate::git::blame::{self, Blame};
+use crate::projects::hooks;
+use crate::sessions;
 use crate::storage::{Db, StorageError};
 use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
@@ -38,6 +42,45 @@ pub fn files_save(
         &text,
         expected.as_deref(),
     )?)
+}
+
+/// Who last changed each line of a project file, as it is on disk; None outside git.
+#[tauri::command]
+pub async fn files_blame(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    repo: Option<String>,
+    path: String,
+) -> Result<Option<Blame>, ApiError> {
+    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    let file = files::resolve(&dir, &path, &home_dir(), &extra)?;
+    Ok(blame::blame(&file).await?)
+}
+
+/// A file's text formatted by the project's own command; None when there is nothing to do.
+#[tauri::command]
+pub async fn files_format(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    repo: Option<String>,
+    path: String,
+    text: String,
+) -> Result<Option<String>, ApiError> {
+    let ready = state.ready()?;
+    let project = match session_id {
+        Some(id) => sessions::get(&ready.db, id)?.map(|s| s.project_id),
+        None => project_id,
+    };
+    let Some(project) = project else {
+        return Ok(None);
+    };
+    let settings = hooks::settings(&ready.db, project)?.format;
+    let (dir, _) = project_folder(ready, session_id, project_id, repo.as_deref())?;
+    formatter::format(&settings, &dir, &path, text)
+        .await
+        .map_err(|e| ApiError::new("file.format", e))
 }
 
 /// A file's unsaved text, if some was kept.

@@ -272,7 +272,13 @@
       "body": "\"Şununla aç…\" seçeneğinin kullandığı kod düzenleyici. Yalnızca bu cihazda saklanır.",
       "none": "Bu bilgisayarda kod düzenleyici bulunamadı.",
       "autosave": "Otomatik kaydetme",
-      "autosaveBody": "Yazmayı bıraktıktan bir saniye sonra dosyayı kaydeder. Ajanlar dosyaları diskten okur, bu yüzden yalnızca kaydedilmiş metni görür."
+      "autosaveBody": "Yazmayı bıraktıktan bir saniye sonra dosyayı kaydeder. Ajanlar dosyaları diskten okur, bu yüzden yalnızca kaydedilmiş metni görür.",
+      "wordWrap": "Sözcük kaydırma",
+      "wordWrapBody": "Uzun satırlar bir sonrakinde devam eder. Alt+Z (Mac'te ⌥Z) düzenleyicide açıp kapatır.",
+      "vim": "Vim tuşları",
+      "vimBody": "Dosyaları Vim'in kipleri ve komutlarıyla düzenleyin. :w dosyayı kaydeder.",
+      "blame": "Satırın yanında git blame",
+      "blameBody": "İmlecin bulunduğu satırı en son kimin, hangi commit'te değiştirdiğini gösterir."
     },
     "profile": {
       "noName": "Henüz ad yok",
@@ -3030,6 +3036,17 @@
     "notSaved": "Kaydedilmedi",
     "reloaded": "Diskten yeniden yüklendi. Kaydedilmemiş düzenlemeleriniz bırakıldı.",
     "back": "Geri",
-    "forward": "İleri"
+    "forward": "İleri",
+    "notCommitted": "Henüz commit edilmedi",
+    "position": "Sat. {{line}}, Süt. {{column}}",
+    "formatFailed": "{{path}} biçimlendirilemedi; yazdığınız gibi kaydedildi."
+  },
+  "formatOnSave": {
+    "title": "Kaydederken biçimlendir",
+    "hint": "Kaydettiğinizde bu projenin dosyalarında bir komut çalıştırır. Yalnızca buraya yazdığınız komut çalışır, depodaki bir komut asla çalışmaz.",
+    "command": "Komut",
+    "commandHint": "Dosyanın metnini alır ve biçimlendirilmiş olarak döndürür. Başarısız olursa metniniz yazdığınız gibi kaydedilir.",
+    "files": "Dosyalar",
+    "filesHint": "Hangi dosyalarda çalışacağı, virgülle ayrılmış. Tümü için boş bırakın."
   }
 }

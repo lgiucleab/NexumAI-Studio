@@ -92,6 +92,8 @@ pub struct HookSettings {
     /// Choices for the repositories of a folder that holds several; one not listed has the
     /// defaults.
     pub repos: Vec<RepoSettings>,
+    /// Format on save: only what the user typed here, never a command from the repository.
+    pub format: crate::formatter::FormatSettings,
 }
 
 /// A hook ready to run: the whole script, and the repo-file part that needs approval.
@@ -684,6 +686,11 @@ mod tests {
                 remote: Some("fork".into()),
                 ..Default::default()
             }],
+            format: crate::formatter::FormatSettings {
+                on: true,
+                command: "fmt ${file}".into(),
+                files: "*.ts".into(),
+            },
         };
         save_settings(&db, p.id, &s).unwrap();
         assert_eq!(settings(&db, p.id).unwrap(), s);

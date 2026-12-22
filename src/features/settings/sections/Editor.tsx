@@ -16,6 +16,9 @@ import { setEditorPrefs, useEditorPrefs } from '../../../lib/editor-prefs'
 import { ROWS, SettingRow } from '../rows'
 import { useEditor } from '../../sidebar/OpenInEditor'
 
+/** The file editor's on/off choices, in order. */
+const SWITCHES = ['autosave', 'wordWrap', 'vim', 'blame'] as const
+
 /** The Editor section. */
 export function EditorSection() {
   const { t } = useTranslation()
@@ -23,17 +26,20 @@ export function EditorSection() {
   const prefs = useEditorPrefs()
   return (
     <div className={ROWS}>
-      <SettingRow
-        id="autosave"
-        title={t('settings.editor.autosave')}
-        description={t('settings.editor.autosaveBody')}
-      >
-        <Switch
-          aria-label={t('settings.editor.autosave')}
-          checked={prefs.autosave}
-          onCheckedChange={(autosave) => setEditorPrefs({ autosave })}
-        />
-      </SettingRow>
+      {SWITCHES.map((id) => (
+        <SettingRow
+          key={id}
+          id={id}
+          title={t(`settings.editor.${id}`)}
+          description={t(`settings.editor.${id}Body`)}
+        >
+          <Switch
+            aria-label={t(`settings.editor.${id}`)}
+            checked={prefs[id]}
+            onCheckedChange={(on) => setEditorPrefs({ [id]: on })}
+          />
+        </SettingRow>
+      ))}
       <SettingRow
         id="editor"
         title={t('settings.sections.editor')}

@@ -272,7 +272,13 @@
       "body": "The code editor that \"Open in…\" uses. Saved on this device only.",
       "none": "No code editor found on this computer.",
       "autosave": "Autosave",
-      "autosaveBody": "Saves a file one second after you stop typing. Agents read files from disk, so they only see saved text."
+      "autosaveBody": "Saves a file one second after you stop typing. Agents read files from disk, so they only see saved text.",
+      "wordWrap": "Word wrap",
+      "wordWrapBody": "Long lines continue on the next one. Alt+Z (⌥Z on a Mac) turns it on and off in the editor.",
+      "vim": "Vim keys",
+      "vimBody": "Edit files with Vim's modes and commands. :w saves the file.",
+      "blame": "Git blame beside the line",
+      "blameBody": "Shows who last changed the line your cursor is on, and in which commit."
     },
     "profile": {
       "noName": "No name yet",
@@ -3030,6 +3036,17 @@
     "notSaved": "Not saved",
     "reloaded": "Reloaded from disk. Your unsaved edits were dropped.",
     "back": "Back",
-    "forward": "Forward"
+    "forward": "Forward",
+    "notCommitted": "Not committed yet",
+    "position": "Ln {{line}}, Col {{column}}",
+    "formatFailed": "Couldn't format {{path}}, so it was saved as you typed it."
+  },
+  "formatOnSave": {
+    "title": "Format on save",
+    "hint": "Runs a command on this project's files when you save them. Only the command you type here runs, never one from the repository.",
+    "command": "Command",
+    "commandHint": "Gets the file's text and returns it formatted. If it fails, your text is saved as you typed it.",
+    "files": "Files",
+    "filesHint": "Which files it runs on, separated by commas. Leave it empty for all of them."
   }
 }

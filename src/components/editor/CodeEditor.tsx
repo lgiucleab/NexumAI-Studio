@@ -6,12 +6,14 @@
  */
 import { Editor } from '@monaco-editor/react'
 import * as monaco from 'monaco-editor'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MONACO_THEME } from '../../lib/editor/monaco'
 import { readToken } from '../../lib/editor/theme'
 import type { GitTarget } from '../../lib/api'
 import { goHistory, useReveal } from '../../features/files/open'
+import { setEditorPrefs, useEditorPrefs } from '../../lib/editor-prefs'
+import { EditorStatus } from './EditorStatus'
 import { registerModel } from './navigation'
 import { modelUri, plain, setText, textOf } from './model'
 import { DelayedLoadingStatus } from '../ui/DelayedLoadingStatus'
@@ -53,6 +55,8 @@ type Props = {
   target: GitTarget
   path: string
   value: string
+  /** Whether the text is the file's, so its lines are the ones git knows. */
+  saved: boolean
   /** The user changed the text. */
   onChange: (text: string) => void
   /** ⌘S / Ctrl+S. */
@@ -63,7 +67,7 @@ type Props = {
 
 /** The file in Monaco. */
 export default function CodeEditor(props: Props) {
-  const { id, target, path, value, onChange, onSave, onAddToChat } = props
+  const { id, target, path, value, saved, onChange, onSave, onAddToChat } = props
   const { t } = useTranslation()
   const editor = useRef<monaco.editor.IStandaloneCodeEditor | null>(null)
   const latest = useRef({ value, onChange, onSave, onAddToChat })
@@ -71,7 +75,16 @@ export default function CodeEditor(props: Props) {
   /** Set while the text comes from outside, so it isn't taken for the user's typing. */
   const applying = useRef(false)
   // Kept stable: the wrapper calls updateOptions whenever this object changes.
-  const options = useMemo(() => ({ ...OPTIONS, fontFamily: readToken('--font-mono') }), [])
+  const wordWrap = useEditorPrefs((s) => s.wordWrap)
+  const options = useMemo(
+    () => ({
+      ...OPTIONS,
+      fontFamily: readToken('--font-mono'),
+      wordWrap: wordWrap ? ('on' as const) : ('off' as const)
+    }),
+    [wordWrap]
+  )
+  const [shown, setShown] = useState<monaco.editor.IStandaloneCodeEditor | null>(null)
 
   /** Puts the buffer's text in the model, if it holds another one. */
   const sync = () => {
@@ -98,73 +111,94 @@ export default function CodeEditor(props: Props) {
   useEffect(() => useReveal.subscribe(reveal))
 
   return (
-    <Editor
-      key={id}
-      // Monaco picks the language from the model's file name.
-      path={modelUri(id, path)}
-      defaultValue={value}
-      theme={MONACO_THEME}
-      loading={<DelayedLoadingStatus label={t('chat.mention.loading')} />}
-      // With the app's mono stack, read when the editor mounts.
-      options={options}
-      // `model.ts` disposes the model once no tab shows the file.
-      keepCurrentModel
-      onMount={(e) => {
-        editor.current = e
-        registerModel(e.getModel()!, target, path)
-        sync()
-        reveal()
-        e.onDidChangeModelContent(() => {
-          const model = e.getModel()
-          if (model && !applying.current) {
-            latest.current.onChange(textOf(model))
-          }
-        })
-        e.addAction({
-          id: 'nexum.save',
-          label: t('common.save'),
-          keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS],
-          run: () => latest.current.onSave()
-        })
-        e.addAction({
-          id: 'nexum.back',
-          label: t('editor.back'),
-          keybindings: [BACK],
-          contextMenuGroupId: 'navigation',
-          contextMenuOrder: 8,
-          run: () => goHistory(-1)
-        })
-        e.addAction({
-          id: 'nexum.forward',
-          label: t('editor.forward'),
-          keybindings: [FORWARD],
-          contextMenuGroupId: 'navigation',
-          contextMenuOrder: 9,
-          run: () => goHistory(1)
-        })
-        if (!latest.current.onAddToChat) {
-          return
-        }
-        e.addAction({
-          id: 'nexum.addToChat',
-          label: t('chat.quote.add'),
-          contextMenuGroupId: '9_cutcopypaste',
-          precondition: 'editorHasSelection',
-          run: () => {
-            const sel = e.getSelection()
-            const text = sel && e.getModel()?.getValueInRange(sel)
-            if (sel && text) {
-              // A selection that stops at a line's start does not reach that line.
-              const last = sel.endColumn === 1 ? sel.endLineNumber - 1 : sel.endLineNumber
-              latest.current.onAddToChat?.(
-                text,
-                sel.startLineNumber,
-                Math.max(sel.startLineNumber, last)
-              )
+    <div className="flex h-full flex-col">
+      <div className="min-h-0 flex-1">
+        <Editor
+          key={id}
+          // Monaco picks the language from the model's file name.
+          path={modelUri(id, path)}
+          defaultValue={value}
+          theme={MONACO_THEME}
+          loading={<DelayedLoadingStatus label={t('chat.mention.loading')} />}
+          // With the app's mono stack, read when the editor mounts.
+          options={options}
+          // `model.ts` disposes the model once no tab shows the file.
+          keepCurrentModel
+          onMount={(e) => {
+            editor.current = e
+            setShown(e)
+            registerModel(e.getModel()!, target, path)
+            sync()
+            reveal()
+            e.onDidChangeModelContent(() => {
+              const model = e.getModel()
+              if (model && !applying.current) {
+                latest.current.onChange(textOf(model))
+              }
+            })
+            e.addAction({
+              id: 'nexum.save',
+              label: t('common.save'),
+              keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS],
+              run: () => latest.current.onSave()
+            })
+            e.addAction({
+              id: 'nexum.wordWrap',
+              label: t('settings.editor.wordWrap'),
+              keybindings: [monaco.KeyMod.Alt | monaco.KeyCode.KeyZ],
+              run: () => setEditorPrefs({ wordWrap: !useEditorPrefs.getState().wordWrap })
+            })
+            e.addAction({
+              id: 'nexum.back',
+              label: t('editor.back'),
+              keybindings: [BACK],
+              contextMenuGroupId: 'navigation',
+              contextMenuOrder: 8,
+              run: () => goHistory(-1)
+            })
+            e.addAction({
+              id: 'nexum.forward',
+              label: t('editor.forward'),
+              keybindings: [FORWARD],
+              contextMenuGroupId: 'navigation',
+              contextMenuOrder: 9,
+              run: () => goHistory(1)
+            })
+            if (!latest.current.onAddToChat) {
+              return
             }
-          }
-        })
-      }}
-    />
+            e.addAction({
+              id: 'nexum.addToChat',
+              label: t('chat.quote.add'),
+              contextMenuGroupId: '9_cutcopypaste',
+              precondition: 'editorHasSelection',
+              run: () => {
+                const sel = e.getSelection()
+                const text = sel && e.getModel()?.getValueInRange(sel)
+                if (sel && text) {
+                  // A selection that stops at a line's start does not reach that line.
+                  const last = sel.endColumn === 1 ? sel.endLineNumber - 1 : sel.endLineNumber
+                  latest.current.onAddToChat?.(
+                    text,
+                    sel.startLineNumber,
+                    Math.max(sel.startLineNumber, last)
+                  )
+                }
+              }
+            })
+          }}
+        />
+      </div>
+      {shown && (
+        <EditorStatus
+          editor={shown}
+          target={target}
+          path={path}
+          text={value}
+          saved={saved}
+          onSave={() => latest.current.onSave()}
+        />
+      )}
+    </div>
   )
 }

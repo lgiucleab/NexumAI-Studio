@@ -147,6 +147,24 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
       keywords: ['save', 'typing', 'file']
     },
     {
+      id: 'wordWrap',
+      title: 'settings.editor.wordWrap',
+      description: 'settings.editor.wordWrapBody',
+      keywords: ['lines', 'long']
+    },
+    {
+      id: 'vim',
+      title: 'settings.editor.vim',
+      description: 'settings.editor.vimBody',
+      keywords: ['keybindings', 'vi', 'modal']
+    },
+    {
+      id: 'blame',
+      title: 'settings.editor.blame',
+      description: 'settings.editor.blameBody',
+      keywords: ['git', 'author', 'commit']
+    },
+    {
       id: 'editor',
       title: 'settings.sections.editor',
       description: 'settings.editor.body',

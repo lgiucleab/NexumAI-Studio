@@ -111,6 +111,7 @@ let hookSettings: unknown = {
   sharedPaths: ['node_modules'],
   baseRef: null,
   repos: [],
+  format: { on: false, command: '', files: '' },
   cleanup: 'follow',
   cleanupRules: {
     merged: false,
