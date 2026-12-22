@@ -14,6 +14,8 @@ export type ChatPrefs = {
   resumeAfterRestart: boolean
   /** After how many idle minutes an agent is stopped; 0 = never. */
   stopIdleAfter: number
+  /** The speech model dictation uses, if downloaded; '' = the first that is. */
+  speechModel: string
   /** The CLIs that do not move a chat to another account when a limit is reached. */
   noSwitch: string[]
   /** The accounts no chat is moved to by itself. */
@@ -31,6 +33,7 @@ const DEFAULTS: ChatPrefs = {
   continueAfterReset: true,
   resumeAfterRestart: true,
   stopIdleAfter: 30,
+  speechModel: '',
   noSwitch: [],
   notUsed: []
 }

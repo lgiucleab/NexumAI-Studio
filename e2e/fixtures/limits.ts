@@ -2,6 +2,7 @@
 import type { AgentEvent } from '../../src/lib/api'
 import { account, reply } from './data'
 import { mcpReplies } from './mcp'
+import { speechReplies } from './speech'
 
 declare global {
   // Merges into the DOM's Window, which only an interface can do.
@@ -19,6 +20,7 @@ declare global {
 /** The accounts: the fixture one, and signed-in copies of it. */
 export const accountReplies: Record<string, () => unknown> = {
   ...mcpReplies,
+  ...speechReplies,
   accounts_list: () =>
     Array.from({ length: window.__accounts ?? 1 }, (_, i) =>
       i === 0 ? account : { ...account, id: `acc-${i + 1}`, name: `Account ${i + 1}` }

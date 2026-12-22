@@ -2,7 +2,7 @@
 
 # Política de privacidad de NexumAI Studio
 
-Versión 2026-12-19
+Versión 2026-12-22
 
 Esta política cubre el servicio de inicio de sesión y sincronización que usa la aplicación de escritorio de NexumAI Studio. NexumAI Studio se ejecuta en tu ordenador; el servicio solo existe para que puedas iniciar sesión y sincronizar tus dispositivos.
 
@@ -22,6 +22,7 @@ El proyecto NexumAI Studio. Para contactarnos, abre una incidencia en el reposit
 ## Qué nunca sale de tu ordenador
 
 - Tus inicios de sesión y credenciales de las CLI (Claude Code, Codex, Gemini, OpenCode y las demás de Ajustes › Agentes). Iniciar sesión en ellas lo hace siempre la CLI oficial en tu ordenador.
+- Lo que dices al dictar. La voz se convierte en texto en tu ordenador y el audio no se guarda. El dictado necesita un modelo de voz, que la app descarga de Hugging Face solo cuando pulsas Descargar; Hugging Face ve entonces tu dirección IP, como en cualquier descarga.
 - Las mitades privadas de tus claves.
 
 ## Dónde se ejecuta

@@ -1,5 +1,7 @@
 /** Tests for the message composer. */
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render as mount, screen, within } from '@testing-library/react'
+import type { RenderOptions } from '@testing-library/react'
+import type { ReactElement } from 'react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import en from '../../i18n/en.json'
@@ -16,6 +18,10 @@ vi.mock('./image-convert/convert', async (orig) => {
   const real = await orig<typeof Convert>()
   return { ...real, convertForAgent: (f: File) => real.convertForAgent(f, (b) => convertBytes(b)) }
 })
+
+/** Renders inside the tooltips' provider, as the app does. */
+const render = (ui: ReactElement, options: RenderOptions = {}) =>
+  mount(ui, { wrapper: TooltipProvider, ...options })
 
 const account: Account = {
   id: 'a1',

@@ -1,0 +1,2 @@
+/* Why the system asks for the microphone (see Info.plist). */
+"NSMicrophoneUsageDescription" = "Диктовка превращает сказанное в текст на этом Mac. Звук никогда его не покидает.";

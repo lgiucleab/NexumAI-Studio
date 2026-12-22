@@ -726,6 +726,12 @@ export const sidebarSectionSchema = z.object({
     createdAt: z.number()
 });
 
+export const speechModelSchema = z.object({
+    id: z.string(),
+    bytes: z.number(),
+    downloaded: z.boolean()
+});
+
 export const storedLayoutSchema = z.object({
     projectId: z.string(),
     kind: z.string(),

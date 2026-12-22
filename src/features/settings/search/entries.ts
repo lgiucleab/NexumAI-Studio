@@ -86,6 +86,12 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
       keywords: ['crash', 'quit', 'continue']
     },
     {
+      id: 'dictation',
+      title: 'speech.title',
+      description: 'speech.description',
+      keywords: ['voice', 'microphone', 'speech', 'parakeet', 'whisper']
+    },
+    {
       id: 'matchTerminal',
       title: 'settings.chat.matchTerminal',
       description: 'settings.chat.matchTerminalDescription'

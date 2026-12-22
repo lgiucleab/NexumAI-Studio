@@ -1,0 +1,2 @@
+/* Why the system asks for the microphone (see Info.plist). */
+"NSMicrophoneUsageDescription" = "听写会在这台 Mac 上将您说的话转换为文字。音频不会离开本机。";

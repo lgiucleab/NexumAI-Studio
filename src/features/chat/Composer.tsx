@@ -44,6 +44,9 @@ import { cn } from '../../lib/cn'
 import type { Account, AttachmentSource, ClientKind, FollowUp, QueueWindow } from '../../lib/api'
 import { fromFile, fromPath, MAX_ATTACHMENTS, PendingChips, type Pending } from './Attachments'
 import { AnnotateDialog } from './AnnotateDialog'
+import { DictationButton, DictationChip } from './dictation/DictationButton'
+import { insertSpoken } from './dictation/speech'
+import { useDictation } from './dictation/useDictation'
 import { effortStops, levelFromStored } from './effort'
 import { sendTime } from './format'
 import {
@@ -449,6 +452,26 @@ export function Composer(p: ComposerProps) {
     setFileList(undefined)
   }
 
+  const dictation = useDictation(p.id, (spoken) => {
+    // Where the caret is now, or in place of what is selected.
+    const { selectionStart = text.length, selectionEnd = text.length } = box.current ?? {}
+    setText((now) => {
+      const r = insertSpoken(now, selectionStart, selectionEnd, spoken)
+      pendingCaret.current = r.caret
+      return r.text
+    })
+  })
+  // Sending while dictating waits for the last words, then sends what the box holds by then.
+  const [sendNext, setSendNext] = useState<{ other: boolean } | null>(null)
+  const sendNow = useRef(send)
+  sendNow.current = send
+  useEffect(() => {
+    if (sendNext && dictation.state === 'idle') {
+      setSendNext(null)
+      void sendNow.current(sendNext.other)
+    }
+  }, [sendNext, dictation.state])
+
   /** Adds checked attachments; the last refusal (if any) is shown under the chips. */
   async function attach(
     found: Promise<Pending | { error: string; values?: Record<string, string> }>[]
@@ -528,6 +551,12 @@ export function Composer(p: ComposerProps) {
   const working = p.running && !aside ? p.followUps : undefined
   /** Queues, saves or sends, and clears the box unless that failed. `other`: ⌘Enter. */
   async function send(other = false) {
+    if (dictation.state !== 'idle') {
+      if (await dictation.finish()) {
+        setSendNext({ other })
+      }
+      return
+    }
     if (!canSend) {
       if (other && text === '' && working && !editing) {
         working.onSteerFirst()
@@ -568,6 +597,7 @@ export function Composer(p: ComposerProps) {
     }
   }
 
+  const dictating = dictation.state !== 'idle' && !p.blocked
   const placeholder =
     p.placeholder ??
     t(
@@ -823,6 +853,7 @@ export function Composer(p: ComposerProps) {
                 onOff={() => setMode(beforePlan)}
               />
             )}
+            <DictationChip d={dictation} />
             {aside && (
               <FooterChip
                 label={t('chat.own.sideChip')}
@@ -900,6 +931,7 @@ export function Composer(p: ComposerProps) {
               </span>
             )}
             <span className="flex items-center gap-1.5 pl-1.5">
+              <DictationButton d={dictation} />
               {p.running && !editing && (
                 <button
                   type="button"
@@ -910,11 +942,11 @@ export function Composer(p: ComposerProps) {
                   <StopIcon />
                 </button>
               )}
-              {(!p.running || editing || ((working || aside) && canSend)) && (
+              {(!p.running || editing || ((working || aside) && (canSend || dictating))) && (
                 <button
                   type="button"
                   onClick={() => void send()}
-                  disabled={!canSend}
+                  disabled={!canSend && !dictating}
                   aria-label={t(
                     editing
                       ? 'followUps.save'

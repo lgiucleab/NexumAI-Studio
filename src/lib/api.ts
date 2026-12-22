@@ -76,6 +76,7 @@ import type {
   SharedCopied,
   SharedStatus,
   SidebarSection,
+  SpeechModel,
   StoredLayout,
   StoredMessage,
   SyncStatus,
@@ -181,6 +182,7 @@ export type {
   SharedStatus,
   ShownCommand,
   SidebarSection,
+  SpeechModel,
   StoredLayout,
   StoredMessage,
   SyncStatus,
@@ -437,6 +439,20 @@ export const cleanupSize = (sessionId: string) =>
 /** Removes a chat's worktree and archives its chats; `changes`: its uncommitted work may go. */
 export const cleanupRemove = (sessionId: string, changes: boolean, archive: ArchiveChoice) =>
   call<KeptBranch[]>('cleanup_remove', kept, { sessionId, changes, ...archive })
+/** Dictation's speech models, and which are on this computer. */
+export const speechModels = () => call<SpeechModel[]>('speech_models', z.array(s.speechModelSchema))
+/** Downloads a speech model, telling `onProgress` the bytes so far; false when it was stopped. */
+export const speechDownload = (id: string, onProgress: Channel<number>) =>
+  call<boolean>('speech_download', z.boolean(), { id, onProgress })
+/** Stops a speech model's download. */
+export const speechStop = (id: string) => call<void>('speech_stop', none, { id })
+/** Deletes a speech model. */
+export const speechDelete = (id: string) => call<void>('speech_delete', none, { id })
+/** Loads a speech model ahead of the first words. */
+export const speechLoad = (id: string) => call<void>('speech_load', none, { id })
+/** The words in some speech (base64 of mono 16-bit PCM at `rate`). */
+export const speechTranscribe = (id: string, rate: number, audio: string) =>
+  call<string>('speech_transcribe', z.string(), { id, rate, audio })
 /** Runs the cleanup rules now; returns what they removed. */
 export const cleanupRun = () => call<Removal[]>('cleanup_run', z.array(s.removalSchema))
 /** Deletes kept branches with their commits. */

@@ -32,6 +32,7 @@ import {
 import { IDLE_MINUTES, setChatPrefs, useChatPrefs } from '../../../lib/chat-prefs'
 import { modLabel, isMac } from '../../../lib/platform'
 import { ROWS, Segmented, SettingRow } from '../rows'
+import { SpeechModels } from './SpeechModels'
 
 /** The Chat section. */
 export function ChatSection() {
@@ -108,6 +109,7 @@ export function ChatSection() {
           />
         </SettingRow>
       </div>
+      <SpeechModels />
       <h3 className="pt-6 text-settings-detail font-medium tracking-wide text-muted-foreground uppercase">
         {t('settings.chat.title')}
       </h3>

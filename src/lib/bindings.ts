@@ -1388,6 +1388,15 @@ export type SidebarSection = {
 	createdAt: number,
 };
 
+/**  A model as Settings shows it. */
+export type SpeechModel = {
+	/**  Its id; the name and description are `speech.models.<id>` texts. */
+	id: string,
+	/**  The size of the download. */
+	bytes: number,
+	downloaded: boolean,
+};
+
 /**
  *  A project's split grid: the layout kind (e.g. "one", "two", "grid") and
  *  the pane contents, which only the frontend interprets.

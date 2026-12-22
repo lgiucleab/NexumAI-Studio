@@ -2,7 +2,7 @@
 
 # NexumAI Studio Privacy Policy
 
-Version 2026-12-19
+Version 2026-12-22
 
 This policy covers the sign-in and sync service that the NexumAI Studio desktop app uses. NexumAI Studio itself runs on your computer; the service only exists so you can sign in and sync between your devices.
 
@@ -23,6 +23,7 @@ The NexumAI runs it. To contact us, open an issue in the repository: [https://gi
 
 - Your CLI logins and credentials (Claude Code, Codex, Gemini, OpenCode and the others in Settings › Agents). Signing in to them is always done by the official CLI on your computer.
 - The private halves of your keys.
+- What you say when you dictate. Speech is turned into text on your computer and the audio is not kept. Dictation needs a speech model, which the app downloads from Hugging Face only when you press Download; Hugging Face then sees your IP address, as with any download.
 
 ## Where it runs
 

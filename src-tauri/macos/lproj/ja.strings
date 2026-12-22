@@ -1,0 +1,2 @@
+/* Why the system asks for the microphone (see Info.plist). */
+"NSMicrophoneUsageDescription" = "音声入力は話した内容をこの Mac 上でテキストに変換します。音声が外部に送信されることはありません。";

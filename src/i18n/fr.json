@@ -166,6 +166,12 @@
     },
     "mcp": {
       "failed": "Le serveur MCP n'a pas répondu"
+    },
+    "speech": {
+      "download": "Le modèle vocal n’a pas pu être téléchargé. Vérifiez la connexion et réessayez.",
+      "corrupt": "Le modèle vocal téléchargé n’était pas le fichier attendu et a été supprimé. Réessayez.",
+      "not_downloaded": "Ce modèle vocal n’est pas sur cet ordinateur. Téléchargez-le dans Réglages › Chat.",
+      "failed": "Une partie de vos paroles n’a pas pu être transcrite."
     }
   },
   "clients": {
@@ -924,6 +930,17 @@
       "run": "Exécuter",
       "stopped": "L’app {{server}} s’est arrêtée",
       "show": "Afficher l’app"
+    },
+    "dictate": {
+      "start": "Dicter : appuyez pour démarrer et arrêter, ou maintenez pour parler",
+      "stop": "Arrêter et ajouter le texte",
+      "setUp": "Configurer la dictée",
+      "cancel": "Abandonner l’enregistrement",
+      "recording": "Durée d’enregistrement",
+      "working": "Transcription…",
+      "denied": "Le micro est bloqué. Autorisez-le pour NexumAI Studio dans les réglages de confidentialité du système.",
+      "noMicrophone": "Aucun micro n’a pu être ouvert.",
+      "lost": "Le micro a été déconnecté. Ce que vous avez dit avant est conservé."
     }
   },
   "panes": {
@@ -2714,5 +2731,22 @@
   "chart": {
     "title": "Graphique",
     "expand": "Agrandir le graphique"
+  },
+  "speech": {
+    "title": "Dictée",
+    "description": "La parole est transcrite sur cet ordinateur ; aucun son n’en sort. Rien n’est téléchargé avant que vous appuyiez sur Télécharger.",
+    "about": {
+      "parakeet-v3": "25 langues, rapide",
+      "whisper-small": "99 langues",
+      "whisper-tiny": "Le plus petit, moins précis"
+    },
+    "size": "environ {{mb}} Mo",
+    "progress": "{{got}} sur {{mb}} Mo",
+    "download": "Télécharger",
+    "downloadNamed": "Télécharger {{name}}",
+    "stop": "Arrêter",
+    "use": "Utiliser",
+    "inUse": "Utilisé",
+    "delete": "Supprimer {{name}}"
   }
 }

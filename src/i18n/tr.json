@@ -166,6 +166,12 @@
     },
     "mcp": {
       "failed": "MCP sunucusu yanıt vermedi"
+    },
+    "speech": {
+      "download": "Konuşma modeli indirilemedi. Bağlantını kontrol edip yeniden dene.",
+      "corrupt": "İndirilen konuşma modeli beklenen dosya değildi ve atıldı. Yeniden dene.",
+      "not_downloaded": "Bu konuşma modeli bu bilgisayarda yok. Ayarlar › Sohbet’ten indir.",
+      "failed": "Söylediklerinin bir kısmı metne çevrilemedi."
     }
   },
   "clients": {
@@ -924,6 +930,17 @@
       "run": "Çalıştır",
       "stopped": "{{server}} uygulaması durdu",
       "show": "Uygulamayı göster"
+    },
+    "dictate": {
+      "start": "Dikte: başlatmak ve durdurmak için bas ya da konuşmak için basılı tut",
+      "stop": "Durdur ve metni ekle",
+      "setUp": "Dikteyi ayarla",
+      "cancel": "Kaydı at",
+      "recording": "Kayıt süresi",
+      "working": "Yazıya dökülüyor…",
+      "denied": "Mikrofon engellendi. Sistem gizlilik ayarlarından NexumAI Studio için izin verin.",
+      "noMicrophone": "Hiçbir mikrofon açılamadı.",
+      "lost": "Mikrofonun bağlantısı kesildi. Önceden söyledikleriniz korunur."
     }
   },
   "panes": {
@@ -2714,5 +2731,22 @@
   "chart": {
     "title": "Grafik",
     "expand": "Grafiği genişlet"
+  },
+  "speech": {
+    "title": "Dikte",
+    "description": "Konuşma bu bilgisayarda metne çevrilir; ses dışarı çıkmaz. İndir’e basmadan hiçbir şey indirilmez.",
+    "about": {
+      "parakeet-v3": "25 dil, hızlı",
+      "whisper-small": "99 dil",
+      "whisper-tiny": "En küçük, daha az doğru"
+    },
+    "size": "yaklaşık {{mb}} MB",
+    "progress": "{{got}} / {{mb}} MB",
+    "download": "İndir",
+    "downloadNamed": "{{name}} indir",
+    "stop": "Durdur",
+    "use": "Kullan",
+    "inUse": "Kullanımda",
+    "delete": "{{name}} sil"
   }
 }

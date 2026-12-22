@@ -34,6 +34,7 @@ pub mod relay;
 pub mod scm_commands;
 pub mod sealed;
 pub mod sessions;
+pub mod speech;
 pub mod ssh;
 pub mod storage;
 pub mod sync;
@@ -75,6 +76,8 @@ pub fn run() {
                 .js_init_script_on_all_frames(mcp_frame::NO_WEBRTC)
                 .build(),
         )
+        // Dictation needs the microphone in Nexum's own window; a website in the Browser asks.
+        .on_permission_request(|view, kind| speech::permission(view.label(), &kind))
         // Clicks on Nexum's own menu items go to the frontend (macOS menu bar).
         .on_menu_event(app_menu::on_event)
         .manage(adapters::pty::PtyService::default())
@@ -82,6 +85,7 @@ pub fn run() {
         .manage(attachments::Picked::default())
         .manage(relay::client::PhoneControl::default())
         .manage(browser::LoadTag::default())
+        .manage(speech::commands::SpeechState::default())
         .manage(browser::Current::default())
         .setup(|app| {
             use tauri::{Emitter, Manager};
@@ -100,6 +104,8 @@ pub fn run() {
                     let _ = handle.emit("worktree://left-out", paths);
                 }));
             }
+            #[cfg(target_os = "linux")]
+            speech::enable_microphone(app.handle());
             sync::commands::start(app.handle());
             relay::client::start_saved(app.handle());
             teams::commands::start_watcher(app.handle());
@@ -209,6 +215,12 @@ pub fn run() {
             commands::follow_ups_send,
             commands::messages_search,
             relay::commands::phone_status,
+            speech::commands::speech_models,
+            speech::commands::speech_download,
+            speech::commands::speech_stop,
+            speech::commands::speech_delete,
+            speech::commands::speech_load,
+            speech::commands::speech_transcribe,
             teams::commands::teams_list,
             teams::commands::team_create,
             teams::commands::team_set_auto,

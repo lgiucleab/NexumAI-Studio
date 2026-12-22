@@ -46,6 +46,20 @@
     "publisher": "NexumAI",
     "copyright": "© 2026 NexumAI",
     "macOS": {
+      "entitlements": "macos/entitlements.plist",
+      "files": {
+        "Resources/es.lproj/InfoPlist.strings": "macos/lproj/es.strings",
+        "Resources/fr.lproj/InfoPlist.strings": "macos/lproj/fr.strings",
+        "Resources/de.lproj/InfoPlist.strings": "macos/lproj/de.strings",
+        "Resources/pt.lproj/InfoPlist.strings": "macos/lproj/pt.strings",
+        "Resources/ru.lproj/InfoPlist.strings": "macos/lproj/ru.strings",
+        "Resources/tr.lproj/InfoPlist.strings": "macos/lproj/tr.strings",
+        "Resources/ja.lproj/InfoPlist.strings": "macos/lproj/ja.strings",
+        "Resources/ko.lproj/InfoPlist.strings": "macos/lproj/ko.strings",
+        "Resources/zh-Hans.lproj/InfoPlist.strings": "macos/lproj/zh-Hans.strings",
+        "Resources/zh-Hant.lproj/InfoPlist.strings": "macos/lproj/zh-Hant.strings",
+        "Resources/en.lproj/InfoPlist.strings": "macos/lproj/en.strings"
+      },
       "dmg": {
         "background": "macos/dmg-background.png",
         "windowSize": {

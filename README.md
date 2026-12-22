@@ -30,6 +30,7 @@ It never calls a model API and never asks for an API key. Your CLI sign-ins stay
 - **Source Control.** Stage, commit, push and open a pull request without leaving the app.
 - **Code and files.** A Monaco editor, a file tree, Markdown, PDF and image viewers, and a built-in browser.
 - **Activity and usage.** See which agents need you, and how much of each limit is left, from the sidebar and the status bar.
+- **Dictation.** Talk instead of typing. Speech is turned into text on your computer, with a model you choose to download.
 - **Teams and queues.** Hand work between agents, and queue prompts for when a limit resets.
 - **Sync and phone.** End-to-end encrypted sync between your devices, and control from your phone.
 - **Jump anywhere.** ⌘K / Ctrl+K finds any chat, file or action; settings are searchable too.
@@ -86,6 +87,8 @@ Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md); co
 ## Acknowledgements
 
 Much of the interface follows [Orca](https://github.com/stablyai/orca) (MIT), and some of its code is ported here; see [LICENSES/orca.txt](LICENSES/orca.txt).
+
+Dictation runs on [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0). Its models are downloaded from Hugging Face on request: [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) by NVIDIA (CC-BY-4.0, converted to ONNX) and [Whisper](https://github.com/openai/whisper) by OpenAI (MIT, converted to ONNX).
 
 ## License
 

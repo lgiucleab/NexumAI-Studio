@@ -81,6 +81,9 @@ specta = { version = "=2.0.0-rc.29", features = [
 window-vibrancy = "0.8.1"
 fontdb = { version = "0.24.0", default-features = false, features = ["fs", "memmap"] }
 serde_yaml_ng = "0.10.0"
+# Dictation: speech to text on this computer (Parakeet, Whisper). Its build script fetches the
+# prebuilt static library of the same version from its GitHub release.
+sherpa-onnx = "2.0.4"
 
 # Smaller, faster release binaries (https://tauri.app/concept/size/).
 # Dev builds: file:line in backtraces is enough, and dependencies need no debug
@@ -119,6 +122,10 @@ specta-serde = "=0.0.16"
 [target.'cfg(windows)'.dependencies]
 # Links shared folders into worktrees without special rights (projects/worktree_files.rs).
 junction = "2.1.0"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# The version Tauri's web view uses: turns on the microphone for dictation (speech/mod.rs).
+webkit2gtk = "3.1.0"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # `clonefile`, for instant copies into worktrees (projects/worktree_files.rs).

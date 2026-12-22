@@ -166,6 +166,12 @@
     },
     "mcp": {
       "failed": "O servidor MCP não respondeu"
+    },
+    "speech": {
+      "download": "Não foi possível baixar o modelo de voz. Verifique a conexão e tente de novo.",
+      "corrupt": "O modelo de voz baixado não era o arquivo esperado e foi descartado. Tente de novo.",
+      "not_downloaded": "Este modelo de voz não está neste computador. Baixe-o em Configurações › Chat.",
+      "failed": "Parte do que você disse não pôde virar texto."
     }
   },
   "clients": {
@@ -924,6 +930,17 @@
       "run": "Executar",
       "stopped": "O app {{server}} parou",
       "show": "Mostrar app"
+    },
+    "dictate": {
+      "start": "Ditar: pressione para iniciar e parar, ou segure para falar",
+      "stop": "Parar e adicionar o texto",
+      "setUp": "Configurar o ditado",
+      "cancel": "Descartar a gravação",
+      "recording": "Tempo de gravação",
+      "working": "Escrevendo…",
+      "denied": "O microfone está bloqueado. Permita-o para o NexumAI Studio nas configurações de privacidade do sistema.",
+      "noMicrophone": "Nenhum microfone pôde ser aberto.",
+      "lost": "O microfone foi desconectado. O que você disse antes foi mantido."
     }
   },
   "panes": {
@@ -2714,5 +2731,22 @@
   "chart": {
     "title": "Gráfico",
     "expand": "Ampliar gráfico"
+  },
+  "speech": {
+    "title": "Ditado",
+    "description": "A fala vira texto neste computador; nenhum áudio sai dele. Nada é baixado até você clicar em Baixar.",
+    "about": {
+      "parakeet-v3": "25 idiomas, rápido",
+      "whisper-small": "99 idiomas",
+      "whisper-tiny": "O menor, menos exato"
+    },
+    "size": "cerca de {{mb}} MB",
+    "progress": "{{got}} de {{mb}} MB",
+    "download": "Baixar",
+    "downloadNamed": "Baixar {{name}}",
+    "stop": "Parar",
+    "use": "Usar",
+    "inUse": "Em uso",
+    "delete": "Excluir {{name}}"
   }
 }

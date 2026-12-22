@@ -166,6 +166,12 @@
     },
     "mcp": {
       "failed": "The MCP server didn't answer"
+    },
+    "speech": {
+      "download": "The speech model could not be downloaded. Check your connection and try again.",
+      "corrupt": "The downloaded speech model was not the expected file, so it was thrown away. Try again.",
+      "not_downloaded": "This speech model is not on this computer. Download it in Settings › Chat.",
+      "failed": "Some of what you said could not be turned into text."
     }
   },
   "clients": {
@@ -924,6 +930,17 @@
       "run": "Run",
       "stopped": "The {{server}} app stopped",
       "show": "Show app"
+    },
+    "dictate": {
+      "start": "Dictate: press to start and stop, or hold to talk",
+      "stop": "Stop and add the words",
+      "setUp": "Set up dictation",
+      "cancel": "Discard the recording",
+      "recording": "Recording time",
+      "working": "Writing it down…",
+      "denied": "The microphone is blocked. Allow it for NexumAI Studio in your system’s privacy settings.",
+      "noMicrophone": "No microphone could be opened.",
+      "lost": "The microphone was disconnected. What you said before is kept."
     }
   },
   "panes": {
@@ -2714,5 +2731,22 @@
   "chart": {
     "title": "Chart",
     "expand": "Expand chart"
+  },
+  "speech": {
+    "title": "Dictation",
+    "description": "Speech is turned into text on this computer; no audio leaves it. Nothing downloads until you press Download.",
+    "about": {
+      "parakeet-v3": "25 languages, fast",
+      "whisper-small": "99 languages",
+      "whisper-tiny": "Smallest, less exact"
+    },
+    "size": "about {{mb}} MB",
+    "progress": "{{got}} of {{mb}} MB",
+    "download": "Download",
+    "downloadNamed": "Download {{name}}",
+    "stop": "Stop",
+    "use": "Use",
+    "inUse": "In use",
+    "delete": "Delete {{name}}"
   }
 }

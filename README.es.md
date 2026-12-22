@@ -30,6 +30,7 @@ Nunca llama a la API de un modelo ni te pide una clave de API. Tus inicios de se
 - **Control de código.** Prepara, confirma, sube y abre un pull request sin salir de la app.
 - **Código y archivos.** Editor Monaco, árbol de archivos, visores de Markdown, PDF e imágenes, y un navegador integrado.
 - **Actividad y uso.** Mira qué agentes te necesitan y cuánto queda de cada límite, desde la barra lateral y la barra de estado.
+- **Dictado.** Habla en vez de escribir. La voz se convierte en texto en tu ordenador, con un modelo que tú decides descargar.
 - **Equipos y colas.** Pasa trabajo entre agentes y deja mensajes en cola para cuando se renueve un límite.
 - **Sincronización y móvil.** Sincronización cifrada de extremo a extremo entre tus dispositivos, y control desde el móvil.
 - **Salta a cualquier sitio.** ⌘K / Ctrl+K encuentra cualquier chat, archivo o acción; los ajustes también se pueden buscar.
@@ -86,6 +87,8 @@ Los issues y pull requests son bienvenidos. Consulta [CONTRIBUTING.md](CONTRIBUT
 ## Agradecimientos
 
 Gran parte de la interfaz sigue a [Orca](https://github.com/stablyai/orca) (MIT), y parte de su código está portado aquí; consulta [LICENSES/orca.txt](LICENSES/orca.txt).
+
+El dictado funciona con [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0). Sus modelos se descargan de Hugging Face cuando los pides: [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3), de NVIDIA (CC-BY-4.0, convertido a ONNX), y [Whisper](https://github.com/openai/whisper), de OpenAI (MIT, convertido a ONNX).
 
 ## Licencia
 

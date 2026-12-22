@@ -135,6 +135,10 @@ impl From<std::io::Error> for ApiError {
 
 /// Every error code the backend can send (each needs `errors.<code>` text).
 pub const ERROR_CODES: &[&str] = &[
+    "speech.download",
+    "speech.corrupt",
+    "speech.not_downloaded",
+    "speech.failed",
     "session.already_answered",
     "phone.sign_in",
     "phone.unreachable",

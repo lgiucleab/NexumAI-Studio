@@ -166,6 +166,12 @@
     },
     "mcp": {
       "failed": "Der MCP-Server hat nicht geantwortet"
+    },
+    "speech": {
+      "download": "Das Sprachmodell konnte nicht geladen werden. Prüfe die Verbindung und versuche es erneut.",
+      "corrupt": "Das geladene Sprachmodell war nicht die erwartete Datei und wurde verworfen. Versuche es erneut.",
+      "not_downloaded": "Dieses Sprachmodell ist nicht auf diesem Computer. Lade es unter Einstellungen › Chat.",
+      "failed": "Ein Teil des Gesagten konnte nicht in Text umgewandelt werden."
     }
   },
   "clients": {
@@ -924,6 +930,17 @@
       "run": "Ausführen",
       "stopped": "Die {{server}}-App wurde beendet",
       "show": "App anzeigen"
+    },
+    "dictate": {
+      "start": "Diktieren: zum Starten und Stoppen drücken oder zum Sprechen halten",
+      "stop": "Stoppen und Text einfügen",
+      "setUp": "Diktieren einrichten",
+      "cancel": "Aufnahme verwerfen",
+      "recording": "Aufnahmedauer",
+      "working": "Wird aufgeschrieben…",
+      "denied": "Das Mikrofon ist gesperrt. Erlaube es für NexumAI Studio in den Datenschutzeinstellungen des Systems.",
+      "noMicrophone": "Es konnte kein Mikrofon geöffnet werden.",
+      "lost": "Das Mikrofon wurde getrennt. Was du vorher gesagt hast, bleibt erhalten."
     }
   },
   "panes": {
@@ -2714,5 +2731,22 @@
   "chart": {
     "title": "Diagramm",
     "expand": "Diagramm vergrößern"
+  },
+  "speech": {
+    "title": "Diktieren",
+    "description": "Sprache wird auf diesem Computer in Text umgewandelt; kein Ton verlässt ihn. Nichts wird geladen, bis du auf Herunterladen klickst.",
+    "about": {
+      "parakeet-v3": "25 Sprachen, schnell",
+      "whisper-small": "99 Sprachen",
+      "whisper-tiny": "Am kleinsten, weniger genau"
+    },
+    "size": "etwa {{mb}} MB",
+    "progress": "{{got}} von {{mb}} MB",
+    "download": "Herunterladen",
+    "downloadNamed": "{{name}} herunterladen",
+    "stop": "Stoppen",
+    "use": "Verwenden",
+    "inUse": "In Verwendung",
+    "delete": "{{name}} löschen"
   }
 }

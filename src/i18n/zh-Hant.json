@@ -166,6 +166,12 @@
     },
     "mcp": {
       "failed": "MCP 伺服器沒有回應"
+    },
+    "speech": {
+      "download": "無法下載語音模型。請檢查網路後再試一次。",
+      "corrupt": "下載的語音模型與預期檔案不符，已捨棄。請再試一次。",
+      "not_downloaded": "這部電腦沒有此語音模型。請在「設定 › 聊天」中下載。",
+      "failed": "部分語音無法轉成文字。"
     }
   },
   "clients": {
@@ -924,6 +930,17 @@
       "run": "執行",
       "stopped": "{{server}} 應用程式已停止",
       "show": "顯示應用程式"
+    },
+    "dictate": {
+      "start": "聽寫：按一下開始和停止，或按住說話",
+      "stop": "停止並加入文字",
+      "setUp": "設定聽寫",
+      "cancel": "捨棄錄音",
+      "recording": "錄音時間",
+      "working": "正在轉成文字…",
+      "denied": "麥克風遭到封鎖。請在系統隱私權設定中允許 NexumAI Studio 使用。",
+      "noMicrophone": "無法開啟麥克風。",
+      "lost": "麥克風已中斷連線。先前說的內容已保留。"
     }
   },
   "panes": {
@@ -2703,5 +2720,22 @@
   "chart": {
     "title": "圖表",
     "expand": "放大圖表"
+  },
+  "speech": {
+    "title": "聽寫",
+    "description": "語音會在這部電腦上轉成文字，音訊不會離開本機。按下「下載」之前不會下載任何內容。",
+    "about": {
+      "parakeet-v3": "25 種語言，速度快",
+      "whisper-small": "99 種語言",
+      "whisper-tiny": "最小，準確度較低"
+    },
+    "size": "約 {{mb}} MB",
+    "progress": "{{got}} / {{mb}} MB",
+    "download": "下載",
+    "downloadNamed": "下載 {{name}}",
+    "stop": "停止",
+    "use": "使用",
+    "inUse": "使用中",
+    "delete": "刪除 {{name}}"
   }
 }

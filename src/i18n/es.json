@@ -166,6 +166,12 @@
     },
     "mcp": {
       "failed": "El servidor MCP no respondió"
+    },
+    "speech": {
+      "download": "No se pudo descargar el modelo de voz. Revisa la conexión e inténtalo de nuevo.",
+      "corrupt": "El modelo de voz descargado no era el archivo esperado y se ha descartado. Inténtalo de nuevo.",
+      "not_downloaded": "Este modelo de voz no está en este ordenador. Descárgalo en Ajustes › Chat.",
+      "failed": "Parte de lo que dijiste no se pudo convertir en texto."
     }
   },
   "clients": {
@@ -924,6 +930,17 @@
       "run": "Ejecutar",
       "stopped": "La app de {{server}} se detuvo",
       "show": "Mostrar app"
+    },
+    "dictate": {
+      "start": "Dictar: pulsa para empezar y parar, o mantén pulsado para hablar",
+      "stop": "Parar y añadir las palabras",
+      "setUp": "Configurar el dictado",
+      "cancel": "Descartar la grabación",
+      "recording": "Tiempo de grabación",
+      "working": "Escribiendo…",
+      "denied": "El micrófono está bloqueado. Permítelo para NexumAI Studio en los ajustes de privacidad del sistema.",
+      "noMicrophone": "No se pudo abrir ningún micrófono.",
+      "lost": "El micrófono se desconectó. Se conserva lo que dijiste antes."
     }
   },
   "panes": {
@@ -2714,5 +2731,22 @@
   "chart": {
     "title": "Gráfico",
     "expand": "Ampliar gráfico"
+  },
+  "speech": {
+    "title": "Dictado",
+    "description": "La voz se convierte en texto en este ordenador; el audio no sale de él. No se descarga nada hasta que pulses Descargar.",
+    "about": {
+      "parakeet-v3": "25 idiomas, rápido",
+      "whisper-small": "99 idiomas",
+      "whisper-tiny": "El más pequeño, menos exacto"
+    },
+    "size": "unos {{mb}} MB",
+    "progress": "{{got}} de {{mb}} MB",
+    "download": "Descargar",
+    "downloadNamed": "Descargar {{name}}",
+    "stop": "Detener",
+    "use": "Usar",
+    "inUse": "En uso",
+    "delete": "Eliminar {{name}}"
   }
 }
