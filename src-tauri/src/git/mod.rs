@@ -235,6 +235,27 @@ pub async fn files(dir: &Path) -> Result<Option<Vec<String>>, GitError> {
     ))
 }
 
+/// Folders of installed or built things, left out of the ignored files: nobody opens them by name.
+const HEAVY: [&str; 5] = ["node_modules", "target", ".venv", "venv", "__pycache__"];
+
+/// The files git ignores in `dir`, but for those in [`HEAVY`] folders. Empty outside git.
+pub async fn ignored_files(dir: &Path) -> Result<Vec<String>, GitError> {
+    let mut args: Vec<String> = ["ls-files", "-oi", "--exclude-standard", "-z", "--", "."]
+        .map(String::from)
+        .into();
+    args.extend(HEAVY.map(|h| format!(":(exclude,glob)**/{h}/**")));
+    match run(dir, &args, READ_TIMEOUT).await {
+        Ok(out) => Ok(out
+            .split('\0')
+            .filter(|p| !p.is_empty())
+            .take(MAX_FILES)
+            .map(str::to_string)
+            .collect()),
+        Err(GitError::NotRepo) => Ok(Vec::new()),
+        Err(e) => Err(e),
+    }
+}
+
 /// The most matches `grep` returns.
 pub const MAX_MATCHES: usize = 500;
 
@@ -522,6 +543,32 @@ mod tests {
     /// A folder's own `.git/config` must not get to run a command when Nexum
     /// reads its status on its own (the sidebar counts run for every project).
     #[cfg(unix)]
+    #[tokio::test]
+    async fn ignored_files_leave_out_installed_and_built_folders() {
+        let d = repo();
+        for f in [
+            "dist/a b.js",
+            "sub/node_modules/x/i.js",
+            "target/o",
+            "kept.txt",
+            ".env",
+        ] {
+            let path = d.path().join(f);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, "x").unwrap();
+        }
+        std::fs::write(
+            d.path().join(".gitignore"),
+            "dist\nnode_modules\ntarget\n.env\n",
+        )
+        .unwrap();
+        let mut found = ignored_files(d.path()).await.unwrap();
+        found.sort();
+        assert_eq!(found, [".env", "dist/a b.js"]);
+        let plain = tempfile::tempdir().unwrap();
+        assert!(ignored_files(plain.path()).await.unwrap().is_empty());
+    }
+
     #[tokio::test]
     async fn status_never_runs_the_repos_fsmonitor() {
         let d = repo_with_commit();

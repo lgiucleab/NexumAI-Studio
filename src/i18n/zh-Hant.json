@@ -2318,7 +2318,8 @@
     "maximize": "最大化",
     "report": "回報問題…",
     "explore": "探索{{app}}",
-    "gettingStarted": "開始使用"
+    "gettingStarted": "開始使用",
+    "quickOpen": "前往檔案…"
   },
   "scm": {
     "changes": "變更",
@@ -3037,5 +3038,14 @@
     "commandHint": "接收檔案文字並傳回格式化後的內容。若失敗，則依你輸入的內容儲存。",
     "files": "檔案",
     "filesHint": "要處理的檔案，以逗號分隔。留空表示全部。"
+  },
+  "quickOpen": {
+    "title": "快速開啟",
+    "placeholder": "以路徑的任何部分尋找檔案；:42 跳到該行",
+    "none": "沒有相符的檔案",
+    "toSide": "在側邊開啟",
+    "line": "第 {{line}} 行",
+    "recent": "最近",
+    "ignored": "已忽略"
   }
 }

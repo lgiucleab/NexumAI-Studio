@@ -2325,7 +2325,8 @@
     "maximize": "Ekranı Kapla",
     "report": "Sorun Bildir…",
     "explore": "{{app}} Uygulamasını Keşfet",
-    "gettingStarted": "Başlarken"
+    "gettingStarted": "Başlarken",
+    "quickOpen": "Dosyaya git…"
   },
   "scm": {
     "changes": "Değişiklikler",
@@ -3048,5 +3049,14 @@
     "commandHint": "Dosyanın metnini alır ve biçimlendirilmiş olarak döndürür. Başarısız olursa metniniz yazdığınız gibi kaydedilir.",
     "files": "Dosyalar",
     "filesHint": "Hangi dosyalarda çalışacağı, virgülle ayrılmış. Tümü için boş bırakın."
+  },
+  "quickOpen": {
+    "title": "Hızlı aç",
+    "placeholder": "Yolunun herhangi bir parçasıyla dosya bulun; :42 o satıra gider",
+    "none": "Eşleşen dosya yok",
+    "toSide": "Yanda aç",
+    "line": "Satır {{line}}",
+    "recent": "Son açılan",
+    "ignored": "Yok sayılan"
   }
 }

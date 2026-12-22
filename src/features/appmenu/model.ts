@@ -68,6 +68,7 @@ export function buildMenu(t: TFunction, s: MenuState): MenuNode[] {
     item('zoomOut', t('appMenu.zoomOut'), 'CmdOrCtrl+-'),
     SEP,
     item('jump', t('appMenu.jump'), 'CmdOrCtrl+K'),
+    item('quickOpen', t('appMenu.quickOpen'), 'CmdOrCtrl+P'),
     SEP,
     native('fullscreen', t('appMenu.fullscreen')),
     SEP,

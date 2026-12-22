@@ -804,8 +804,8 @@ export const filesReadImage = (target: GitTarget, path: string) =>
 export const filesReadPdf = (target: GitTarget, path: string) =>
   call<ArrayBuffer>('files_read_pdf', rawBytes, { ...target, path })
 /** Project files for the composer's `@` picker; null when not a repository. */
-export const gitFiles = (target: GitTarget) =>
-  call<string[] | null>('git_files', z.array(z.string()).nullable(), target)
+export const gitFiles = (target: GitTarget, ignored = false) =>
+  call<string[] | null>('git_files', z.array(z.string()).nullable(), { ...target, ignored })
 export const gitCounts = (projectId: string) =>
   call<DiffCounts | null>('git_counts', s.diffCountsSchema.nullable(), { projectId })
 /** Lines a worktree session changed since it left the project folder's branch. */

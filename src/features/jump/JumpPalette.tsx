@@ -22,7 +22,7 @@ import { activate, collectItems, createWorktreeChat } from './sources'
 const NAV_KEYS = new Set(['ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'])
 
 /** A footer hint: its key and what it does. */
-function Hint({ k, label }: { k: string; label: string }) {
+export function Hint({ k, label }: { k: string; label: string }) {
   return (
     <span className="inline-flex items-center gap-[3px] whitespace-nowrap">
       <span className="inline-flex h-[17px] min-w-4 items-center justify-center rounded-[4px] border border-border/60 bg-muted/35 px-[3.5px] text-[9.5px] leading-none font-medium text-foreground/85">

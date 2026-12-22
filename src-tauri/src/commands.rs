@@ -1695,16 +1695,23 @@ pub async fn git_status(
 }
 
 /// The project files the composer's `@` picker offers; None if not a repo.
+/// With `ignored`, the files git ignores instead.
 #[tauri::command]
 pub async fn git_files(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
     repo: Option<String>,
+    ignored: Option<bool>,
 ) -> Result<Option<Vec<String>>, ApiError> {
     let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
+    let ignored = ignored.unwrap_or_default();
     if let Some(found) = git::files(&dir).await? {
-        return Ok(Some(found));
+        return Ok(Some(if ignored {
+            git::ignored_files(&dir).await?
+        } else {
+            found
+        }));
     }
     let names = repos_in(state.ready()?, session_id, &dir)?;
     if names.is_empty() {
@@ -1712,7 +1719,12 @@ pub async fn git_files(
     }
     let mut all = Vec::new();
     for name in names {
-        let found = git::files(&dir.join(&name)).await?.unwrap_or_default();
+        let sub = dir.join(&name);
+        let found = if ignored {
+            git::ignored_files(&sub).await?
+        } else {
+            git::files(&sub).await?.unwrap_or_default()
+        };
         all.extend(found.into_iter().map(|f| format!("{name}/{f}")));
     }
     all.truncate(git::MAX_FILES);

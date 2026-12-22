@@ -29,6 +29,7 @@ import { FloatingTerminal } from './features/floating/FloatingTerminal'
 import { QuickCommandDialog } from './features/quick/QuickCommandDialog'
 import { SendDialog } from './features/send/SendDialog'
 import { JumpPalette } from './features/jump/JumpPalette'
+import { QuickOpen } from './features/quickopen/QuickOpen'
 import { CleanupDialogs } from './features/cleanup/CleanupDialogs'
 import { HookTrustDialog } from './features/hooks/HookTrustDialog'
 
@@ -118,6 +119,7 @@ export default function App() {
       <QuickCommandDialog />
       <SendDialog />
       <JumpPalette />
+      <QuickOpen />
       <HookTrustDialog />
       <CleanupDialogs />
     </TooltipProvider>

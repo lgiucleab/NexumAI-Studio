@@ -2318,7 +2318,8 @@
     "maximize": "最大化",
     "report": "問題を報告…",
     "explore": "{{app}}を探索",
-    "gettingStarted": "はじめに"
+    "gettingStarted": "はじめに",
+    "quickOpen": "ファイルに移動…"
   },
   "scm": {
     "changes": "変更",
@@ -3037,5 +3038,14 @@
     "commandHint": "ファイルのテキストを受け取り、整形して返します。失敗した場合は入力したとおりに保存されます。",
     "files": "ファイル",
     "filesHint": "対象のファイルをコンマで区切って指定します。空欄ならすべてが対象です。"
+  },
+  "quickOpen": {
+    "title": "クイックオープン",
+    "placeholder": "パスの一部でファイルを検索。:42 でその行へ移動",
+    "none": "一致するファイルはありません",
+    "toSide": "横に開く",
+    "line": "{{line}} 行目",
+    "recent": "最近",
+    "ignored": "無視"
   }
 }

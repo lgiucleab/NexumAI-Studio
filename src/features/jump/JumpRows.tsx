@@ -45,7 +45,7 @@ export function ageText(at: number, t: TFunction): string | null {
 }
 
 /** The title with its matched words marked. */
-function Marked({ text, ranges }: { text: string; ranges: [number, number][] }) {
+export function Marked({ text, ranges }: { text: string; ranges: [number, number][] }) {
   const out: ReactNode[] = []
   let at = 0
   for (const [a, b] of ranges) {

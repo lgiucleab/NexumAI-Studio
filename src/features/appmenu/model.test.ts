@@ -44,6 +44,7 @@ test('View holds zoom, the Jump palette, full screen and Appearance, whose Show 
     'zoomOut',
     'separator',
     'jump',
+    'quickOpen',
     'separator',
     '#fullscreen',
     'separator',

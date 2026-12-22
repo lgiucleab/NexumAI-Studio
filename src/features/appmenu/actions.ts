@@ -16,6 +16,8 @@ import { useUpdates } from '../updates/store'
 
 /** The window event that toggles the Jump palette (it owns its open state). */
 export const JUMP_EVENT = 'nexum:jump'
+/** The window event that toggles Quick Open. */
+export const QUICK_OPEN_EVENT = 'nexum:quick-open'
 /** Where problems are reported (the profile menu's Report a problem). */
 const ISSUES = 'https://github.com/lgiucleab/NexumAI-Studio/issues/new'
 
@@ -29,6 +31,7 @@ export function runMenuAction(id: string): void {
     zoomIn: () => setZoom(zoomLevel() + ZOOM_STEP),
     zoomOut: () => setZoom(zoomLevel() - ZOOM_STEP),
     jump: () => window.dispatchEvent(new Event(JUMP_EVENT)),
+    quickOpen: () => window.dispatchEvent(new Event(QUICK_OPEN_EVENT)),
     sidebar: () => useSidebar.getState().toggle(),
     rightPanel: () => useApp.getState().toggleRightPanel(),
     statusBar: () => setBar({ visible: !useBar.getState().visible }),

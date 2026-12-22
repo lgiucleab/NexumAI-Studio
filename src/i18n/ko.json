@@ -2318,7 +2318,8 @@
     "maximize": "최대화",
     "report": "문제 신고…",
     "explore": "{{app}} 둘러보기",
-    "gettingStarted": "시작하기"
+    "gettingStarted": "시작하기",
+    "quickOpen": "파일로 이동…"
   },
   "scm": {
     "changes": "변경 사항",
@@ -3037,5 +3038,14 @@
     "commandHint": "파일의 텍스트를 받아 서식을 지정해 돌려줍니다. 실패하면 입력한 그대로 저장됩니다.",
     "files": "파일",
     "filesHint": "실행할 파일을 쉼표로 구분합니다. 비워 두면 모든 파일에 적용됩니다."
+  },
+  "quickOpen": {
+    "title": "빠른 열기",
+    "placeholder": "경로의 일부로 파일 찾기. :42는 해당 줄로 이동",
+    "none": "일치하는 파일 없음",
+    "toSide": "옆에 열기",
+    "line": "{{line}}번째 줄",
+    "recent": "최근",
+    "ignored": "무시됨"
   }
 }

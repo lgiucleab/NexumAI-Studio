@@ -34,15 +34,18 @@ const SPEC_PDF =
 /** The commands about files, by name. */
 export const fileReplies: Record<string, (args: Record<string, unknown>) => unknown> = {
   // One project file, for the Files tab and the code editor.
-  git_files: () => [
-    ...new Set([
-      'README.md',
-      'src/login.ts',
-      'docs/logo.png',
-      'docs/spec.pdf',
-      ...Object.keys(window.__files)
-    ])
-  ],
+  git_files: ({ ignored }) =>
+    ignored
+      ? ['dist/login.js']
+      : [
+          ...new Set([
+            'README.md',
+            'src/login.ts',
+            'docs/logo.png',
+            'docs/spec.pdf',
+            ...Object.keys(window.__files)
+          ])
+        ],
   // Plain text only: enough for the pages that search.
   search_project: (args) =>
     Object.entries({ 'src/login.ts': LOGIN_TS, ...window.__files }).flatMap(([path, text]) => {

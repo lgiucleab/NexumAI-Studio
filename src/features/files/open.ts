@@ -13,12 +13,12 @@ export type Spot = { target: GitTarget; path: string; line: number; column: numb
 /** The place the editor must show next, and the file (its buffer's key) it is in. */
 export const useReveal = create<{ at: (Spot & { key: string }) | null }>()(() => ({ at: null }))
 
-/** Opens a file's text, at a line when one is given. */
-export function openAt(target: GitTarget, path: string, line?: number, column = 1) {
+/** Opens a file's text, at a line when one is given; `side` puts a new tab in a group beside. */
+export function openAt(target: GitTarget, path: string, line?: number, column = 1, side = false) {
   if (line !== undefined) {
     useReveal.setState({ at: { target, path, line, column, key: bufferKey(target, path) } })
   }
-  useApp.getState().openPreview(target, path)
+  useApp.getState().openPreview(target, path, { side })
 }
 
 /** How many places are remembered. */

@@ -2325,7 +2325,8 @@
     "maximize": "Maximize",
     "report": "Report a Problem…",
     "explore": "Explore {{app}}",
-    "gettingStarted": "Getting Started"
+    "gettingStarted": "Getting Started",
+    "quickOpen": "Go to File…"
   },
   "scm": {
     "changes": "Changes",
@@ -3048,5 +3049,14 @@
     "commandHint": "Gets the file's text and returns it formatted. If it fails, your text is saved as you typed it.",
     "files": "Files",
     "filesHint": "Which files it runs on, separated by commas. Leave it empty for all of them."
+  },
+  "quickOpen": {
+    "title": "Quick Open",
+    "placeholder": "Find a file by any part of its path; :42 goes to that line",
+    "none": "No matching files",
+    "toSide": "Open to the side",
+    "line": "Line {{line}}",
+    "recent": "Recent",
+    "ignored": "Ignored"
   }
 }

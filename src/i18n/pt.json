@@ -2325,7 +2325,8 @@
     "maximize": "Maximizar",
     "report": "Relatar um problema…",
     "explore": "Explorar o {{app}}",
-    "gettingStarted": "Primeiros passos"
+    "gettingStarted": "Primeiros passos",
+    "quickOpen": "Ir para o arquivo…"
   },
   "scm": {
     "changes": "Alterações",
@@ -3048,5 +3049,14 @@
     "commandHint": "Recebe o texto do arquivo e o devolve formatado. Se falhar, seu texto é salvo como você digitou.",
     "files": "Arquivos",
     "filesHint": "Em quais arquivos é executado, separados por vírgulas. Deixe vazio para todos."
+  },
+  "quickOpen": {
+    "title": "Abertura rápida",
+    "placeholder": "Encontre um arquivo por qualquer parte do caminho; :42 vai para essa linha",
+    "none": "Nenhum arquivo correspondente",
+    "toSide": "Abrir ao lado",
+    "line": "Linha {{line}}",
+    "recent": "Recente",
+    "ignored": "Ignorado"
   }
 }

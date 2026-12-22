@@ -480,8 +480,8 @@ export type Actions = {
   openPreview(
     target: GitTarget,
     path: string,
-    /** As a Markdown preview, or showing its changes instead of its text. */
-    how?: { markdown?: boolean; changes?: boolean }
+    /** As a Markdown preview, showing its changes instead of its text, or in a new group beside. */
+    how?: { markdown?: boolean; changes?: boolean; side?: boolean }
   ): void
   /** Shows a folder's Git graph, in its tab when it has one. */
   openGraph(target: GitTarget): void
@@ -654,6 +654,10 @@ export function panelTarget(state: State): GitTarget | null {
   }
   if (c?.kind === 'draft') {
     return { projectId: c.projectId }
+  }
+  // A file's own folder: a worktree chat's file must not turn the panel to the main folder.
+  if (c?.kind === 'preview') {
+    return c.target
   }
   return state.activeProject ? { projectId: state.activeProject } : null
 }
@@ -2695,7 +2699,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       )
     },
 
-    openPreview(from, file, { markdown = false, changes = false } = {}) {
+    openPreview(from, file, { markdown = false, changes = false, side = false } = {}) {
       // A repository's file is opened as one of the whole folder.
       const { repo, ...target } = from
       const path = repo ? `${repo}/${file}` : file
@@ -2707,21 +2711,23 @@ export const useApp = create<State & Actions>()((set, get) => {
           targetKey(t.target) === key &&
           !!t.markdown === markdown
       )
-      editActive((l) =>
-        open
-          ? tabs.activateTab(
-              mapTabs(l, (c) => (c === open ? { ...open, changes } : c)),
-              tabKey(open)
-            )
-          : openTab(l, {
-              kind: 'preview',
-              id: crypto.randomUUID(),
-              target,
-              path,
-              ...(markdown && { markdown }),
-              ...(changes && { changes })
-            })
-      )
+      if (open) {
+        return editActive((l) =>
+          tabs.activateTab(
+            mapTabs(l, (c) => (c === open ? { ...open, changes } : c)),
+            tabKey(open)
+          )
+        )
+      }
+      const made: TabContent = {
+        kind: 'preview',
+        id: crypto.randomUUID(),
+        target,
+        path,
+        ...(markdown && { markdown }),
+        ...(changes && { changes })
+      }
+      editActive((l) => (side ? splitWith(l, made, l.focus, 'right') : openTab(l, made)))
     },
 
     openGraph(target) {

@@ -2325,7 +2325,8 @@
     "maximize": "Maximieren",
     "report": "Problem melden…",
     "explore": "{{app}} entdecken",
-    "gettingStarted": "Erste Schritte"
+    "gettingStarted": "Erste Schritte",
+    "quickOpen": "Gehe zu Datei…"
   },
   "scm": {
     "changes": "Änderungen",
@@ -3048,5 +3049,14 @@
     "commandHint": "Erhält den Text der Datei und gibt ihn formatiert zurück. Schlägt es fehl, wird dein Text wie getippt gespeichert.",
     "files": "Dateien",
     "filesHint": "Für welche Dateien, durch Kommas getrennt. Leer lassen für alle."
+  },
+  "quickOpen": {
+    "title": "Schnell öffnen",
+    "placeholder": "Datei über einen Teil ihres Pfads finden; :42 springt zu dieser Zeile",
+    "none": "Keine passenden Dateien",
+    "toSide": "Daneben öffnen",
+    "line": "Zeile {{line}}",
+    "recent": "Zuletzt",
+    "ignored": "Ignoriert"
   }
 }
