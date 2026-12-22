@@ -26,11 +26,13 @@
       "in_cli_view": "Cette session est ouverte dans la vue CLI. Fermez-la pour discuter à nouveau.",
       "busy": "Cette session est en cours d'exécution. Arrêtez-la d'abord.",
       "already_answered": "Déjà répondu.",
-      "bad_nest": "Une conversation ne peut pas être imbriquée sous elle-même, sous une conversation qu'elle contient, ni sous une conversation d'un autre projet."
+      "bad_nest": "Une conversation ne peut pas être imbriquée sous elle-même, sous une conversation qu'elle contient, ni sous une conversation d'un autre projet.",
+      "no_copy": "Cet agent ne peut pas copier sa conversation, donc elle ne peut pas continuer dans un autre onglet. La discussion est restée telle quelle."
     },
     "cli": {
       "missing": "Le CLI n'est pas installé, ou NexumAI Studio ne le trouve pas.",
-      "failed": "Le CLI n'a pas pu démarrer ou s'est arrêté de façon inattendue."
+      "failed": "Le CLI n'a pas pu démarrer ou s'est arrêté de façon inattendue.",
+      "too_old": "Cette version de la CLI est trop ancienne pour les discussions. Mettez-la à jour dans Réglages › Agents."
     },
     "unknown": "Une erreur s'est produite.",
     "account": {
@@ -161,7 +163,23 @@
     "claude": "Claude",
     "codex": "Codex",
     "gemini": "Gemini",
-    "open_code": "OpenCode"
+    "open_code": "OpenCode",
+    "copilot": "GitHub Copilot",
+    "cursor": "Cursor",
+    "grok": "Grok",
+    "droid": "Factory Droid",
+    "kiro": "Kiro",
+    "antigravity": "Antigravity",
+    "kimi": "Kimi Code",
+    "qwen": "Qwen Code",
+    "kilo": "Kilo Code",
+    "goose": "Goose",
+    "auggie": "Auggie",
+    "hermes": "Hermes",
+    "mimo": "MiMo Code",
+    "dsh": "DeepSeek Harness",
+    "pi": "Pi",
+    "omp": "OMP"
   },
   "accounts": {
     "add": "Ajouter un compte",
@@ -199,7 +217,8 @@
       "signInOne": "Se connecter à {{name}}",
       "terminalHint": "Suivez les étapes d'OpenCode. Les modèles du fournisseur apparaîtront ensuite dans le menu des modèles."
     },
-    "openCodeByok": "OpenCode sert à développer avec votre propre clé API de fournisseurs comme OpenRouter, Groq ou Mistral ; vous payez le fournisseur à l'usage. Claude, Codex et Gemini utilisent vos abonnements via leurs propres CLI."
+    "openCodeByok": "OpenCode sert à développer avec votre propre clé API de fournisseurs comme OpenRouter, Groq ou Mistral ; vous payez le fournisseur à l'usage. Claude, Codex et Gemini utilisent vos abonnements via leurs propres CLI.",
+    "oneLogin": "{{client}} garde une seule connexion par ordinateur, donc un seul compte."
   },
   "settings": {
     "back": "Retour",
@@ -226,7 +245,8 @@
       "about": "À propos",
       "start": "Bien démarrer",
       "project": "Projet",
-      "cleanup": "Nettoyage des worktrees"
+      "cleanup": "Nettoyage des worktrees",
+      "agents": "Agents"
     },
     "editor": {
       "body": "L'éditeur de code utilisé par « Ouvrir dans… ». Enregistré sur cet appareil uniquement.",
@@ -358,7 +378,20 @@
     "noResults": "Aucun réglage ne correspond à « {{query}} »",
     "clearSearch": "Effacer la recherche",
     "moreResults": "{{n}} de plus · continuez à taper pour affiner",
-    "projects": "Projets"
+    "projects": "Projets",
+    "agents": {
+      "intro": "Installer, mettre à jour et se connecter exécutent la commande de chaque CLI dans le terminal intégré. Chaque agent garde sa propre connexion.",
+      "search": "Rechercher des agents",
+      "none": "Aucun agent ne correspond",
+      "accounts": "Comptes : {{n}}",
+      "needs": "Nécessite la {{version}} ou ultérieure",
+      "ready": "Prêt",
+      "update": "Mettre à jour",
+      "beta": "Beta",
+      "betaHint": "Personne n'a encore essayé cet agent ici avec un vrai compte.",
+      "docs": "Page d'installation",
+      "loginSlash": "Quand la CLI s'ouvre, tapez {{command}} pour vous connecter."
+    }
   },
   "layout": {
     "panes_one": "1 volet",
@@ -669,7 +702,9 @@
       "acceptEdits": "Accepter les modifications",
       "plan": "Plan uniquement",
       "opencodeMode": "Mode",
-      "build": "Build"
+      "build": "Build",
+      "read-only": "Lecture seule",
+      "auto": "Demander si nécessaire"
     },
     "confirmStop": {
       "title": "Changer maintenant ?",
@@ -722,7 +757,6 @@
     "moreModels": "Plus de modèles",
     "switchTitle": "Changer de compte ou de fournisseur",
     "thisChat": "Cette conversation",
-    "chatSoon": "Chat bientôt disponible",
     "switchUsed": "{{pct}} % utilisé",
     "switchHint": "En choisir un transmet cette conversation : son CLI écrit un résumé et une nouvelle conversation démarre là.",
     "switchRow": "{{provider}} · {{name}}",
@@ -2231,7 +2265,11 @@
     "open": "Ouvrir",
     "files": "Fichiers",
     "divider": "Redimensionner la division",
-    "lifted": "Onglet saisi. Les flèches le déplacent, Espace le dépose, Échap le remet en place."
+    "lifted": "Onglet saisi. Les flèches le déplacent, Espace le dépose, Échap le remet en place.",
+    "continueTerminal": "Continuer dans le terminal",
+    "continueChat": "Continuer dans la discussion",
+    "restartAgent": "Redémarrer l'agent",
+    "handOff": "Confier à un autre agent…"
   },
   "hooks": {
     "runSetup": "Exécuter le script de préparation",

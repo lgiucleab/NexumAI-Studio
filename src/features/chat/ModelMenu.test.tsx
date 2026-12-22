@@ -30,8 +30,8 @@ const signedIn = { signedIn: true, method: null }
 const props = (extra: Partial<ModelMenuProps> = {}): ModelMenuProps => ({
   label: 'Model',
   client: 'claude',
-  models: [null, ...MODELS.claude.main.map((m) => m.id)],
-  more: MODELS.claude.more.map((m) => m.id),
+  models: [null, ...MODELS.claude!.main.map((m) => m.id)],
+  more: MODELS.claude!.more.map((m) => m.id),
   model: null,
   onModel: vi.fn(),
   stops: effortStops('claude'),
@@ -72,11 +72,6 @@ test('Switch account lists accounts by provider', async () => {
   const rows = screen.getAllByRole('option').map((r) => r.getAttribute('aria-label'))
   expect(rows).toEqual(['Claude · Work', 'Claude · Personal', 'Codex · Work', 'OpenCode · Home'])
   expect(screen.getByText('This chat')).toBeInTheDocument()
-  expect(screen.getByRole('option', { name: /Codex · Work/ })).toHaveTextContent('Chat coming soon')
-  expect(screen.getByRole('option', { name: /Codex · Work/ })).toHaveAttribute(
-    'aria-disabled',
-    'true'
-  )
 })
 
 test('picking an account hands off', async () => {
@@ -85,7 +80,6 @@ test('picking an account hands off', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Model' }))
   await userEvent.click(screen.getByRole('menuitem', { name: /Switch account/ }))
   await userEvent.click(screen.getByRole('option', { name: /Claude · Work/ }))
-  await userEvent.click(screen.getByRole('option', { name: /Codex · Work/ }))
   expect(p.onSwitch).not.toHaveBeenCalled()
   await userEvent.click(screen.getByRole('option', { name: /Claude · Personal/ }))
   expect(p.onSwitch).toHaveBeenCalledWith('cp')
@@ -113,14 +107,12 @@ test('other AIs show their newest models; picking one hands the chat off with th
   expect(p.onSwitch).toHaveBeenCalledWith('ow', null)
 })
 
-test('an AI without a chat yet shows its models greyed', async () => {
+test('Codex lists its models once it runs, so its default is offered', async () => {
   const p = props()
   render(<ModelMenu {...p} />)
   await userEvent.click(screen.getByRole('button', { name: 'Model' }))
-  const gpt = screen.getByRole('menuitem', { name: /GPT-5\.6$/ })
-  expect(gpt).toHaveAttribute('aria-disabled', 'true')
-  await userEvent.click(gpt)
-  expect(p.onSwitch).not.toHaveBeenCalled()
+  await userEvent.click(screen.getByRole('menuitem', { name: /Codex.*Default/ }))
+  expect(p.onSwitch).toHaveBeenCalledWith('xw', null)
 })
 
 test('signed_out_account_is_greyed', async () => {

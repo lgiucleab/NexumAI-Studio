@@ -6,6 +6,7 @@
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
 import type { Account, ClientKind, Session, UsageSnapshot } from '../../lib/api'
+import type { UsageClient } from './prefs'
 
 /** Orca's warning line: from 80% used a chip is "urgent" and folds last. */
 export const USAGE_WARNING = 80
@@ -13,7 +14,7 @@ export const USAGE_WARNING = 80
 export const USAGE_URGENT = 90
 
 /** CLI order when readings tie (the right-click menu's order). */
-const CLIENTS: ClientKind[] = ['claude', 'codex', 'gemini', 'open_code']
+const CLIENTS: UsageClient[] = ['claude', 'codex', 'gemini', 'open_code']
 
 /** The parts of the app state the roster reads. */
 type RosterState = {
@@ -24,7 +25,7 @@ type RosterState = {
 
 /** One CLI's row: its account, latest reading and headline percent used. */
 export type RosterRow = {
-  client: ClientKind
+  client: UsageClient
   account: Account
   usage: UsageSnapshot | null
   pct: number | null

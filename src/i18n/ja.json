@@ -26,11 +26,13 @@
       "in_cli_view": "そのセッションは CLI ビューで開いています。チャットに戻るには閉じてください。",
       "busy": "そのセッションは実行中です。先に停止してください。",
       "already_answered": "回答済みです。",
-      "bad_nest": "チャットは、それ自身の下、その中にネストされたチャットの下、別のプロジェクトのチャットの下にはネストできません。"
+      "bad_nest": "チャットは、それ自身の下、その中にネストされたチャットの下、別のプロジェクトのチャットの下にはネストできません。",
+      "no_copy": "このエージェントは会話をコピーできないため、別のタブで続けられません。チャットは元のままです。"
     },
     "cli": {
       "missing": "CLI がインストールされていないか、NexumAI Studio が見つけられません。",
-      "failed": "CLI を起動できなかったか、予期せず停止しました。"
+      "failed": "CLI を起動できなかったか、予期せず停止しました。",
+      "too_old": "このバージョンのCLIは古いためチャットに使えません。設定 › エージェントで更新してください。"
     },
     "unknown": "問題が発生しました。",
     "account": {
@@ -161,7 +163,23 @@
     "claude": "Claude",
     "codex": "Codex",
     "gemini": "Gemini",
-    "open_code": "OpenCode"
+    "open_code": "OpenCode",
+    "copilot": "GitHub Copilot",
+    "cursor": "Cursor",
+    "grok": "Grok",
+    "droid": "Factory Droid",
+    "kiro": "Kiro",
+    "antigravity": "Antigravity",
+    "kimi": "Kimi Code",
+    "qwen": "Qwen Code",
+    "kilo": "Kilo Code",
+    "goose": "Goose",
+    "auggie": "Auggie",
+    "hermes": "Hermes",
+    "mimo": "MiMo Code",
+    "dsh": "DeepSeek Harness",
+    "pi": "Pi",
+    "omp": "OMP"
   },
   "accounts": {
     "add": "アカウントを追加",
@@ -199,7 +217,8 @@
       "signInOne": "{{name}} にサインイン",
       "terminalHint": "OpenCode の手順に従ってください。プロバイダーのモデルがモデルメニューに表示されます。"
     },
-    "openCodeByok": "OpenCode は、OpenRouter、Groq、Mistral などのプロバイダーの自分の API キーで開発するためのものです。料金はプロバイダーに従量で支払います。Claude、Codex、Gemini は、それぞれの CLI を通じてサブスクリプションを使います。"
+    "openCodeByok": "OpenCode は、OpenRouter、Groq、Mistral などのプロバイダーの自分の API キーで開発するためのものです。料金はプロバイダーに従量で支払います。Claude、Codex、Gemini は、それぞれの CLI を通じてサブスクリプションを使います。",
+    "oneLogin": "{{client}} はコンピューターごとに1つのサインインだけを保持するため、アカウントは1つです。"
   },
   "settings": {
     "back": "戻る",
@@ -226,7 +245,8 @@
       "about": "情報",
       "start": "はじめに",
       "project": "プロジェクト",
-      "cleanup": "worktree の整理"
+      "cleanup": "worktree の整理",
+      "agents": "エージェント"
     },
     "editor": {
       "body": "「Open in…」で使うコードエディタです。このデバイスにのみ保存されます。",
@@ -358,7 +378,20 @@
     "noResults": "「{{query}}」に一致する設定はありません",
     "clearSearch": "検索をクリア",
     "moreResults": "他 {{n}} 件 · 入力を続けて絞り込み",
-    "projects": "プロジェクト"
+    "projects": "プロジェクト",
+    "agents": {
+      "intro": "インストール、更新、サインインは、内蔵ターミナルで各CLI自身のコマンドを実行します。ログイン情報は各エージェントが保持します。",
+      "search": "エージェントを検索",
+      "none": "一致するエージェントはありません",
+      "accounts": "アカウント: {{n}}",
+      "needs": "{{version}} 以降が必要です",
+      "ready": "準備完了",
+      "update": "更新",
+      "beta": "ベータ",
+      "betaHint": "このエージェントはまだ実際のアカウントで試されていません。",
+      "docs": "インストールページ",
+      "loginSlash": "CLIが開いたら {{command}} と入力してサインインします。"
+    }
   },
   "layout": {
     "panes_one": "1 ペイン",
@@ -669,7 +702,9 @@
       "acceptEdits": "編集を自動承認",
       "plan": "プランのみ",
       "opencodeMode": "モード",
-      "build": "ビルド"
+      "build": "ビルド",
+      "read-only": "読み取り専用",
+      "auto": "必要なときに確認"
     },
     "confirmStop": {
       "title": "今すぐ変更しますか?",
@@ -722,7 +757,6 @@
     "moreModels": "その他のモデル",
     "switchTitle": "アカウントまたはプロバイダーを切り替え",
     "thisChat": "このチャット",
-    "chatSoon": "チャットは近日公開",
     "switchUsed": "{{pct}}% 使用済み",
     "switchHint": "選ぶとこのチャットを引き継ぎます。その CLI が要約を書き、そこで新しいチャットが始まります。",
     "switchRow": "{{provider}} · {{name}}",
@@ -2220,7 +2254,11 @@
     "open": "開く",
     "files": "ファイル",
     "divider": "分割のサイズを変更",
-    "lifted": "タブを持ち上げました。矢印キーで移動、スペースで置く、Escapeで元に戻します。"
+    "lifted": "タブを持ち上げました。矢印キーで移動、スペースで置く、Escapeで元に戻します。",
+    "continueTerminal": "ターミナルで続ける",
+    "continueChat": "チャットで続ける",
+    "restartAgent": "エージェントを再起動",
+    "handOff": "エージェントに引き継ぐ…"
   },
   "hooks": {
     "runSetup": "セットアップスクリプトを実行",

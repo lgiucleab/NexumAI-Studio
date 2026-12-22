@@ -1,14 +1,6 @@
 //! Official, no-admin install methods for each CLI (owner's rule: never sudo
-//! or elevation). The table is compiled in; nothing from sync, the server or
-//! the webview can change a command.
-//!
-//! Sources (checked 2026-12-07):
-//! - Claude: https://code.claude.com/docs (install.sh refuses to run as root).
-//! - Codex: https://github.com/openai/codex README; the scripts install to
-//!   `~/.local/bin` (Unix) and `%LOCALAPPDATA%\Programs\OpenAI\Codex\bin` (Windows).
-//! - Gemini: https://github.com/google-gemini/gemini-cli (npm only).
-//! - OpenCode: https://opencode.ai/docs; `/v2/install` installs to `~/.opencode/bin`;
-//!   no Windows script, so npm there.
+//! or elevation). The commands themselves are in `agents`; this module picks
+//! the one that works on this machine.
 
 use super::ClientKind;
 use serde::Serialize;
@@ -70,24 +62,8 @@ impl MethodSpec {
 
 /// The install methods for `client`, in order of preference.
 pub fn methods(client: ClientKind, windows: bool) -> &'static [MethodSpec] {
-    use MethodSpec::{Npm, Script};
-    match (client, windows) {
-        (ClientKind::Claude, false) => &[Script("curl -fsSL https://claude.ai/install.sh | bash")],
-        (ClientKind::Claude, true) => &[Script("irm https://claude.ai/install.ps1 | iex")],
-        (ClientKind::Codex, false) => &[
-            Script("curl -fsSL https://chatgpt.com/codex/install.sh | sh"),
-            Npm("@openai/codex"),
-        ],
-        (ClientKind::Codex, true) => &[
-            Script("irm https://chatgpt.com/codex/install.ps1 | iex"),
-            Npm("@openai/codex"),
-        ],
-        (ClientKind::Gemini, _) => &[Npm("@google/gemini-cli")],
-        (ClientKind::OpenCode, false) => {
-            &[Script("curl -fsSL https://opencode.ai/v2/install | bash")]
-        }
-        (ClientKind::OpenCode, true) => &[Npm("@opencode/cli")],
-    }
+    let row = super::agents::spec(client);
+    if windows { row.windows } else { row.unix }
 }
 
 /// The first method whose precondition holds on `env`, and the Node state.
@@ -188,9 +164,7 @@ pub fn probe() -> Env {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::adapters::ClientKind::{self, *};
-
-    const ALL: [ClientKind; 4] = [Claude, Codex, Gemini, OpenCode];
+    use crate::adapters::ClientKind::*;
 
     /// macOS/Linux facts.
     fn unix(curl: bool, node: Option<u32>, writable: bool) -> Env {
@@ -290,7 +264,7 @@ mod tests {
 
     #[test]
     fn no_command_contains_sudo() {
-        for c in ALL {
+        for c in crate::adapters::agents::AGENTS.iter().map(|a| a.client) {
             for w in [true, false] {
                 for m in methods(c, w) {
                     assert!(!m.text().contains("sudo"));

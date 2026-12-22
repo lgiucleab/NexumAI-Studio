@@ -26,11 +26,13 @@
       "in_cli_view": "이 세션이 CLI 보기에서 열려 있습니다. 닫은 뒤 다시 채팅하세요.",
       "busy": "이 세션이 실행 중입니다. 먼저 중지하세요.",
       "already_answered": "이미 응답했습니다.",
-      "bad_nest": "채팅은 자기 자신 아래, 자신에 중첩된 채팅 아래, 다른 프로젝트의 채팅 아래에 중첩할 수 없습니다."
+      "bad_nest": "채팅은 자기 자신 아래, 자신에 중첩된 채팅 아래, 다른 프로젝트의 채팅 아래에 중첩할 수 없습니다.",
+      "no_copy": "이 에이전트는 대화를 복사할 수 없어 다른 탭에서 계속할 수 없습니다. 채팅은 그대로 유지됩니다."
     },
     "cli": {
       "missing": "CLI가 설치되어 있지 않거나 NexumAI Studio가 찾을 수 없습니다.",
-      "failed": "CLI를 시작하지 못했거나 예기치 않게 종료되었습니다."
+      "failed": "CLI를 시작하지 못했거나 예기치 않게 종료되었습니다.",
+      "too_old": "이 CLI 버전은 너무 오래되어 채팅에 쓸 수 없습니다. 설정 › 에이전트에서 업데이트하세요."
     },
     "unknown": "문제가 발생했습니다.",
     "account": {
@@ -161,7 +163,23 @@
     "claude": "Claude",
     "codex": "Codex",
     "gemini": "Gemini",
-    "open_code": "OpenCode"
+    "open_code": "OpenCode",
+    "copilot": "GitHub Copilot",
+    "cursor": "Cursor",
+    "grok": "Grok",
+    "droid": "Factory Droid",
+    "kiro": "Kiro",
+    "antigravity": "Antigravity",
+    "kimi": "Kimi Code",
+    "qwen": "Qwen Code",
+    "kilo": "Kilo Code",
+    "goose": "Goose",
+    "auggie": "Auggie",
+    "hermes": "Hermes",
+    "mimo": "MiMo Code",
+    "dsh": "DeepSeek Harness",
+    "pi": "Pi",
+    "omp": "OMP"
   },
   "accounts": {
     "add": "계정 추가",
@@ -199,7 +217,8 @@
       "signInOne": "{{name}} 로그인",
       "terminalHint": "OpenCode의 안내를 따르세요. 이후 제공자의 모델이 모델 메뉴에 표시됩니다."
     },
-    "openCodeByok": "OpenCode는 OpenRouter, Groq, Mistral 같은 제공자의 API 키로 개발할 때 사용합니다. 사용량에 따라 제공자에게 요금을 지불합니다. Claude, Codex, Gemini는 각자의 CLI를 통해 구독을 사용합니다."
+    "openCodeByok": "OpenCode는 OpenRouter, Groq, Mistral 같은 제공자의 API 키로 개발할 때 사용합니다. 사용량에 따라 제공자에게 요금을 지불합니다. Claude, Codex, Gemini는 각자의 CLI를 통해 구독을 사용합니다.",
+    "oneLogin": "{{client}}는 컴퓨터마다 로그인 하나만 보관하므로 계정이 하나입니다."
   },
   "settings": {
     "back": "뒤로",
@@ -226,7 +245,8 @@
       "about": "정보",
       "start": "시작하기",
       "project": "프로젝트",
-      "cleanup": "워크트리 정리"
+      "cleanup": "워크트리 정리",
+      "agents": "에이전트"
     },
     "editor": {
       "body": "\"다음에서 열기…\"에 사용할 코드 편집기입니다. 이 기기에만 저장됩니다.",
@@ -358,7 +378,20 @@
     "noResults": "“{{query}}”와 일치하는 설정이 없습니다",
     "clearSearch": "검색 지우기",
     "moreResults": "{{n}}개 더 · 계속 입력해 범위를 좁히세요",
-    "projects": "프로젝트"
+    "projects": "프로젝트",
+    "agents": {
+      "intro": "설치, 업데이트, 로그인은 내장 터미널에서 각 CLI의 명령을 실행합니다. 로그인 정보는 각 에이전트가 보관합니다.",
+      "search": "에이전트 검색",
+      "none": "일치하는 에이전트가 없습니다",
+      "accounts": "계정: {{n}}",
+      "needs": "{{version}} 이상이 필요합니다",
+      "ready": "준비됨",
+      "update": "업데이트",
+      "beta": "베타",
+      "betaHint": "이 에이전트는 아직 실제 계정으로 시험되지 않았습니다.",
+      "docs": "설치 페이지",
+      "loginSlash": "CLI가 열리면 {{command}}를 입력해 로그인하세요."
+    }
   },
   "layout": {
     "panes_one": "창 1개",
@@ -669,7 +702,9 @@
       "acceptEdits": "편집 수락",
       "plan": "계획만",
       "opencodeMode": "모드",
-      "build": "빌드"
+      "build": "빌드",
+      "read-only": "읽기 전용",
+      "auto": "필요할 때 묻기"
     },
     "confirmStop": {
       "title": "지금 변경할까요?",
@@ -722,7 +757,6 @@
     "moreModels": "모델 더 보기",
     "switchTitle": "계정 또는 제공자 전환",
     "thisChat": "이 채팅",
-    "chatSoon": "채팅 곧 지원",
     "switchUsed": "{{pct}}% 사용",
     "switchHint": "선택하면 이 채팅을 넘깁니다. CLI가 요약을 작성하고 그쪽에서 새 채팅이 시작됩니다.",
     "switchRow": "{{provider}} · {{name}}",
@@ -2220,7 +2254,11 @@
     "open": "열기",
     "files": "파일",
     "divider": "분할 크기 조정",
-    "lifted": "탭을 집었습니다. 화살표 키로 이동하고 Space로 놓고 Escape로 되돌립니다."
+    "lifted": "탭을 집었습니다. 화살표 키로 이동하고 Space로 놓고 Escape로 되돌립니다.",
+    "continueTerminal": "터미널에서 계속",
+    "continueChat": "채팅에서 계속",
+    "restartAgent": "에이전트 다시 시작",
+    "handOff": "에이전트에게 넘기기…"
   },
   "hooks": {
     "runSetup": "설정 스크립트 실행",

@@ -26,11 +26,13 @@
       "in_cli_view": "That session is open in the CLI view. Close it to chat again.",
       "busy": "That session is running. Stop it first.",
       "already_answered": "Already answered.",
-      "bad_nest": "A chat can't be nested under itself, under a chat nested in it, or under a chat of another project."
+      "bad_nest": "A chat can't be nested under itself, under a chat nested in it, or under a chat of another project.",
+      "no_copy": "This agent can't copy its conversation, so it can't continue in another tab. The chat was left as it was."
     },
     "cli": {
       "missing": "The CLI isn't installed, or NexumAI Studio can't find it.",
-      "failed": "The CLI couldn't start or stopped unexpectedly."
+      "failed": "The CLI couldn't start or stopped unexpectedly.",
+      "too_old": "This version of the CLI is too old for chats. Update it in Settings › Agents."
     },
     "unknown": "Something went wrong.",
     "account": {
@@ -161,7 +163,23 @@
     "claude": "Claude",
     "codex": "Codex",
     "gemini": "Gemini",
-    "open_code": "OpenCode"
+    "open_code": "OpenCode",
+    "copilot": "GitHub Copilot",
+    "cursor": "Cursor",
+    "grok": "Grok",
+    "droid": "Factory Droid",
+    "kiro": "Kiro",
+    "antigravity": "Antigravity",
+    "kimi": "Kimi Code",
+    "qwen": "Qwen Code",
+    "kilo": "Kilo Code",
+    "goose": "Goose",
+    "auggie": "Auggie",
+    "hermes": "Hermes",
+    "mimo": "MiMo Code",
+    "dsh": "DeepSeek Harness",
+    "pi": "Pi",
+    "omp": "OMP"
   },
   "accounts": {
     "add": "Add account",
@@ -199,7 +217,8 @@
       "signInOne": "Sign in to {{name}}",
       "terminalHint": "Follow OpenCode's steps. The provider's models then show in the model menu."
     },
-    "openCodeByok": "OpenCode is for building with your own API key from providers like OpenRouter, Groq or Mistral; you pay the provider per use. Claude, Codex and Gemini use your subscriptions through their own CLIs."
+    "openCodeByok": "OpenCode is for building with your own API key from providers like OpenRouter, Groq or Mistral; you pay the provider per use. Claude, Codex and Gemini use your subscriptions through their own CLIs.",
+    "oneLogin": "{{client}} keeps one sign-in per computer, so it has a single account."
   },
   "settings": {
     "back": "Back",
@@ -226,7 +245,8 @@
       "about": "About",
       "start": "Getting started",
       "project": "Project",
-      "cleanup": "Worktree cleanup"
+      "cleanup": "Worktree cleanup",
+      "agents": "Agents"
     },
     "editor": {
       "body": "The code editor that \"Open in…\" uses. Saved on this device only.",
@@ -358,7 +378,20 @@
     "noResults": "No settings match “{{query}}”",
     "clearSearch": "Clear search",
     "moreResults": "{{n}} more · keep typing to narrow",
-    "projects": "Projects"
+    "projects": "Projects",
+    "agents": {
+      "intro": "Install, update and sign in run each CLI's own command in the built-in terminal. Every agent keeps its own login.",
+      "search": "Search agents",
+      "none": "No agent matches",
+      "accounts": "Accounts: {{n}}",
+      "needs": "Needs {{version}} or later",
+      "ready": "Ready",
+      "update": "Update",
+      "beta": "Beta",
+      "betaHint": "Nobody has tried this agent here with a real account yet.",
+      "docs": "Install page",
+      "loginSlash": "When the CLI opens, type {{command}} to sign in."
+    }
   },
   "layout": {
     "panes_one": "1 pane",
@@ -669,7 +702,9 @@
       "acceptEdits": "Accept edits",
       "plan": "Plan only",
       "opencodeMode": "Mode",
-      "build": "Build"
+      "build": "Build",
+      "read-only": "Read only",
+      "auto": "Ask when needed"
     },
     "confirmStop": {
       "title": "Change it now?",
@@ -722,7 +757,6 @@
     "moreModels": "More models",
     "switchTitle": "Switch account or provider",
     "thisChat": "This chat",
-    "chatSoon": "Chat coming soon",
     "switchUsed": "{{pct}}% used",
     "switchHint": "Picking one hands this chat off: its CLI writes a summary and a new chat starts there.",
     "switchRow": "{{provider}} · {{name}}",
@@ -2231,7 +2265,11 @@
     "open": "Open",
     "files": "Files",
     "divider": "Resize the split",
-    "lifted": "Tab picked up. Arrow keys move it, Space drops it, Escape puts it back."
+    "lifted": "Tab picked up. Arrow keys move it, Space drops it, Escape puts it back.",
+    "continueTerminal": "Continue in terminal",
+    "continueChat": "Continue in chat",
+    "restartAgent": "Restart agent",
+    "handOff": "Hand off to agent…"
   },
   "hooks": {
     "runSetup": "Run setup script",

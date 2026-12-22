@@ -7,8 +7,11 @@ import { create } from 'zustand'
 
 const KEY = 'nexum.statusBar'
 
+/** The CLIs with a usage chip; the others report nothing it could show. */
+export type UsageClient = 'claude' | 'codex' | 'gemini' | 'open_code'
+
 /** Items the right-click menu can hide: one usage chip per CLI, ports and sync. */
-export type BarItem = 'claude' | 'codex' | 'gemini' | 'open_code' | 'ports' | 'sync'
+export type BarItem = UsageClient | 'ports' | 'sync'
 
 /** Every item, in menu order; all on by default (as Orca). */
 export const BAR_ITEMS: BarItem[] = ['claude', 'codex', 'gemini', 'open_code', 'ports', 'sync']

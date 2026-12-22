@@ -6,11 +6,13 @@
 use crate::accounts::claude::AccountStatus;
 use crate::accounts::login::{auth_status, login_command};
 use crate::accounts::{self, Account, shared};
+use crate::adapters::acp_agent::AcpAdapter;
 use crate::adapters::claude::ClaudeAdapter;
-use crate::adapters::discovery::find_cli;
-use crate::adapters::install;
+use crate::adapters::codex::CodexAdapter;
+use crate::adapters::discovery::{account_env, find_cli};
+use crate::adapters::pi::PiAdapter;
 use crate::adapters::pty::{PtyEvent, PtyService, command_args};
-use crate::adapters::{AdapterError, AgentAdapter, ClientKind};
+use crate::adapters::{AdapterError, AgentAdapter, ClientKind, agents, child, install};
 use crate::events::{AgentEvent, PermissionDecision};
 use crate::files;
 use crate::git::{self, leftover::KeptBranch};
@@ -65,10 +67,10 @@ impl From<ServiceError> for ApiError {
 
 impl From<AdapterError> for ApiError {
     fn from(e: AdapterError) -> Self {
-        let code = if matches!(e, AdapterError::CliNotFound(_)) {
-            "cli.missing"
-        } else {
-            "cli.failed"
+        let code = match e {
+            AdapterError::CliNotFound(_) => "cli.missing",
+            AdapterError::TooOld { .. } => "cli.too_old",
+            _ => "cli.failed",
         };
         Self::new(code, e)
     }
@@ -139,6 +141,7 @@ pub const ERROR_CODES: &[&str] = &[
     "account.in_use",
     "session.not_found",
     "session.busy",
+    "session.no_copy",
     "worktree.gone",
     "worktree.outside",
     "hooks.untrusted",
@@ -147,6 +150,7 @@ pub const ERROR_CODES: &[&str] = &[
     "hooks.bad_path",
     "cli.missing",
     "cli.failed",
+    "cli.too_old",
     "git.missing",
     "git.not_repo",
     "git.failed",
@@ -237,17 +241,18 @@ impl AppState {
     }
 }
 
-/// The adapter for a client: Claude Code and OpenCode have chat adapters.
+/// The adapter for a client.
 fn adapter_for(client: ClientKind) -> Result<Box<dyn AgentAdapter>, AdapterError> {
-    match client {
-        ClientKind::Claude => Ok(Box::new(ClaudeAdapter::default())),
-        ClientKind::OpenCode => Ok(Box::new(
-            crate::adapters::opencode::OpenCodeAdapter::default(),
-        )),
-        _ => Err(AdapterError::Unsupported(
-            "chat needs Claude Code or OpenCode",
-        )),
-    }
+    Ok(match agents::spec(client).chat {
+        agents::Chat::Claude => Box::new(ClaudeAdapter::default()),
+        agents::Chat::Codex => Box::new(CodexAdapter::default()),
+        agents::Chat::Pi => Box::new(PiAdapter::default()),
+        agents::Chat::Acp(_) => Box::new(AcpAdapter {
+            client,
+            cli_override: None,
+            extra_env: Vec::new(),
+        }),
+    })
 }
 
 /// Adds an account. `use_default_login` = the CLI's existing login (no
@@ -260,7 +265,9 @@ pub fn add_account(
     color: &str,
     use_default_login: bool,
 ) -> Result<Account, ApiError> {
-    let dir = accounts::new_config_dir(data_dir, use_default_login)?;
+    // A CLI with one sign-in per computer has nowhere else to keep a second.
+    let single = agents::spec(client).home.is_empty();
+    let dir = accounts::new_config_dir(data_dir, use_default_login || single)?;
     Ok(accounts::create(db, client, name, color, dir)?)
 }
 
@@ -582,12 +589,60 @@ pub async fn accounts_status(
     id: Uuid,
 ) -> Result<Option<AccountStatus>, ApiError> {
     let a = account(state.ready()?, id)?;
-    // Gemini and OpenCode have no status command: unknown, CLI or not.
-    if matches!(a.client, ClientKind::Gemini | ClientKind::OpenCode) {
+    // The others have no status command: unknown, CLI or not.
+    if !matches!(a.client, ClientKind::Claude | ClientKind::Codex) {
         return Ok(None);
     }
     let cli = find_cli(a.client, None).ok_or(AdapterError::CliNotFound(a.client))?;
     Ok(auth_status(&cli, &a.to_ref(), &[]).await?)
+}
+
+/// One agent as Settings › Agents and the chat menus show it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentInfo {
+    pub client: ClientKind,
+    pub installed: bool,
+    pub version: Option<String>,
+    /// The version its chat needs, when the installed one is older.
+    pub needs: Option<String>,
+    /// Can hold several accounts, each with its own folder.
+    pub several_accounts: bool,
+    /// What to type in the CLI to sign in, when opening it isn't enough.
+    pub login_slash: Option<String>,
+    /// A chat can go on in the CLI's own terminal.
+    pub terminal: bool,
+    pub docs: String,
+}
+
+/// Every agent, whether it is on this device and in which version. Each CLI is
+/// asked its version at the same time as the others.
+#[tauri::command]
+pub async fn agents_list() -> Vec<AgentInfo> {
+    let asked = agents::AGENTS.iter().map(|a| async move {
+        let cli = find_cli(a.client, None);
+        let version = match &cli {
+            Some(cli) => {
+                let env = account_env(a.client, cli, None);
+                child::version(a.client, cli, &env).await
+            }
+            None => None,
+        };
+        AgentInfo {
+            client: a.client,
+            installed: cli.is_some(),
+            needs: version
+                .as_deref()
+                .and_then(|v| agents::needs(a.client, v))
+                .map(String::from),
+            version,
+            several_accounts: !a.home.is_empty(),
+            login_slash: a.login_slash.map(String::from),
+            terminal: a.resume.is_some(),
+            docs: a.docs.into(),
+        }
+    });
+    futures_util::future::join_all(asked).await
 }
 
 /// What the setup dialog needs to know about one CLI on this device.
@@ -603,11 +658,14 @@ pub struct ClientCheck {
 }
 
 /// Is `client` installed, and if not, which install method works here?
+/// With `update`, an installed CLI also gets its method: running it again
+/// installs the newest version.
 /// Runs off the main thread (`async`): the probe can take a few seconds.
 // shortcut: no cache, since probe runs only for missing CLIs on an explicit dialog open; add one if the dialog ever re-checks in a loop.
 #[tauri::command(async)]
-pub fn clients_check(client: ClientKind) -> ClientCheck {
-    if find_cli(client, None).is_some() {
+pub fn clients_check(client: ClientKind, update: bool) -> ClientCheck {
+    let installed = find_cli(client, None).is_some();
+    if installed && !update {
         return ClientCheck {
             installed: true,
             method: None,
@@ -617,7 +675,7 @@ pub fn clients_check(client: ClientKind) -> ClientCheck {
     }
     let (method, node) = install::pick(client, &install::probe());
     ClientCheck {
-        installed: false,
+        installed,
         method,
         node,
         commands: install::methods(client, cfg!(windows))
@@ -1024,11 +1082,16 @@ pub async fn sessions_delete(
     Ok(kept)
 }
 
-/// "Fork": a new chat that starts with this chat's conversation.
+/// "Fork": a new chat that starts with this chat's conversation. `exact`:
+/// fail when the CLI can't copy it (Continue in terminal / in chat).
 #[tauri::command]
-pub async fn sessions_fork(state: State<'_, AppState>, id: Uuid) -> Result<Session, ApiError> {
+pub async fn sessions_fork(
+    state: State<'_, AppState>,
+    id: Uuid,
+    exact: bool,
+) -> Result<Session, ApiError> {
     let ready = state.ready()?;
-    let session = ready.sessions.fork(id).await?;
+    let session = ready.sessions.fork(id, exact).await?;
     local_change(ready);
     Ok(session)
 }

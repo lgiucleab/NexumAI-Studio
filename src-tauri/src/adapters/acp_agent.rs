@@ -1,57 +1,43 @@
-//! OpenCode chat adapter: runs `opencode acp` in the project folder (with the
-//! account's isolated `XDG_*` folders) and talks ACP to it through
-//! [`AcpClient`]. One process holds the whole conversation; a restart resumes
-//! it with `session/load`. Nexum never reads OpenCode's auth files: sign-in is
-//! the CLI's own, in the built-in terminal.
+//! The chat adapter every ACP agent shares: runs the CLI's ACP server (its
+//! arguments come from the table in `agents`) in the project folder, with the
+//! account's own folder, and talks to it through [`AcpClient`]. One process
+//! holds the whole conversation; a restart resumes it. Nexum never reads a
+//! CLI's sign-in files: signing in is the CLI's own, in the built-in terminal.
 
 use super::acp::{AcpClient, AcpError};
+use super::child::{self, Piped, SharedChild};
 use super::{
     AccountRef, AdapterError, AgentAdapter, AgentSession, Capabilities, ClientKind, SpawnOptions,
-    Spawned, discovery,
+    Spawned, agents,
 };
+use crate::accounts::claude::LaunchSpec;
 use crate::events::{AgentEvent, PermissionDecision, UsageInfo};
-use crate::process::{RunError, output_within, spawn_tree};
+use crate::process::{RunError, output_within};
 use agent_client_protocol::v1::schema::{
     BlobResourceContents, CancelNotification, ContentBlock, EmbeddedResource,
     EmbeddedResourceResource, ImageContent, InitializeRequest, LoadSessionRequest,
     NewSessionRequest, PromptRequest, SessionConfigKind, SessionConfigOption,
-    SessionConfigSelectOptions, SetSessionConfigOptionRequest, TextContent, TextResourceContents,
+    SessionConfigOptionCategory, SessionConfigSelectOptions, SetSessionConfigOptionRequest,
+    TextContent, TextResourceContents,
 };
 use async_trait::async_trait;
-use process_wrap::tokio::*;
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::time::{Duration, Instant};
-use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::sync::mpsc;
 
 /// How long a one-shot `opencode run` may take (Hand off summaries, commit messages).
 const ONE_SHOT_TIMEOUT: Duration = Duration::from_secs(120);
 
-/// Launches OpenCode sessions.
-#[derive(Debug, Clone, Default)]
-pub struct OpenCodeAdapter {
-    /// Explicit path to the `opencode` executable; `None` = discovery.
+/// Launches chats with one ACP agent.
+#[derive(Debug, Clone)]
+pub struct AcpAdapter {
+    pub client: ClientKind,
+    /// Explicit path to the CLI's executable; `None` = discovery.
     pub cli_override: Option<PathBuf>,
     /// Extra environment for the child process (used by tests; never credentials).
     pub extra_env: Vec<(OsString, OsString)>,
-}
-
-impl OpenCodeAdapter {
-    /// The CLI path and the environment every OpenCode run gets.
-    fn cli_and_env(
-        &self,
-        account: &AccountRef,
-    ) -> Result<(PathBuf, Vec<(OsString, OsString)>), AdapterError> {
-        let cli = discovery::find_cli(ClientKind::OpenCode, self.cli_override.as_deref())
-            .ok_or(AdapterError::CliNotFound(ClientKind::OpenCode))?;
-        let mut env =
-            discovery::account_env(ClientKind::OpenCode, &cli, account.config_dir.as_deref());
-        env.extend(self.extra_env.iter().cloned());
-        Ok((cli, env))
-    }
 }
 
 /// Turns an ACP failure into the adapter's error type.
@@ -59,31 +45,72 @@ fn acp_err(e: AcpError) -> AdapterError {
     AdapterError::Protocol(e.to_string())
 }
 
-/// The `value`s of the session's config option `id` (`model` or `mode`).
-fn option_values(options: &[SessionConfigOption], id: &str) -> (Option<String>, Vec<String>) {
-    let Some(SessionConfigKind::Select(select)) =
-        options.iter().find(|o| &*o.id.0 == id).map(|o| &o.kind)
-    else {
-        return (None, vec![]);
+/// Something the session lets us choose (its model or its mode), whichever
+/// way the agent offers it.
+#[derive(Default)]
+struct Choice {
+    current: Option<String>,
+    values: Vec<String>,
+    /// The config option's id; `None` = the older method of its own.
+    option: Option<String>,
+}
+
+/// The session's `model` or `mode` choice, from the reply that opened it:
+/// a config option, or the older `modes` / `models` lists.
+fn choice(session: &Value, what: &str) -> Choice {
+    let category = match what {
+        "model" => SessionConfigOptionCategory::Model,
+        _ => SessionConfigOptionCategory::Mode,
     };
-    let values = match &select.options {
-        SessionConfigSelectOptions::Ungrouped(list) => list.iter().collect(),
-        SessionConfigSelectOptions::Grouped(groups) => {
-            groups.iter().flat_map(|g| &g.options).collect::<Vec<_>>()
-        }
-        _ => vec![],
+    // Read one by one: a kind of option this crate doesn't know hides no other.
+    let options: Vec<SessionConfigOption> = session["configOptions"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|o| serde_json::from_value(o.clone()).ok())
+        .collect();
+    let found = options.iter().find(|o| &*o.id.0 == what).or_else(|| {
+        options
+            .iter()
+            .find(|o| o.category == Some(category.clone()))
+    });
+    if let Some((option, SessionConfigKind::Select(select))) = found.map(|o| (o, &o.kind)) {
+        let values = match &select.options {
+            SessionConfigSelectOptions::Ungrouped(list) => list.iter().collect(),
+            SessionConfigSelectOptions::Grouped(groups) => {
+                groups.iter().flat_map(|g| &g.options).collect::<Vec<_>>()
+            }
+            _ => vec![],
+        };
+        return Choice {
+            current: Some(select.current_value.0.to_string()),
+            values: values.iter().map(|v| v.value.0.to_string()).collect(),
+            option: Some(option.id.0.to_string()),
+        };
+    }
+    let (list, all, id, current) = match what {
+        "model" => ("models", "availableModels", "modelId", "currentModelId"),
+        _ => ("modes", "availableModes", "id", "currentModeId"),
     };
-    let values = values.iter().map(|v| v.value.0.to_string()).collect();
-    (Some(select.current_value.0.to_string()), values)
+    Choice {
+        current: session[list][current].as_str().map(String::from),
+        values: session[list][all]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|v| v[id].as_str().map(String::from))
+            .collect(),
+        option: None,
+    }
 }
 
 #[async_trait]
-impl AgentAdapter for OpenCodeAdapter {
+impl AgentAdapter for AcpAdapter {
     fn supports(&self) -> Capabilities {
         Capabilities {
             chat: true,
             permissions: true,
-            // OpenCode has no 5-hour or weekly windows; it reports cost instead.
+            // ACP has no 5-hour or weekly windows; some agents report cost instead.
             usage: false,
             resume: true,
             terminal_only: false,
@@ -95,17 +122,19 @@ impl AgentAdapter for OpenCodeAdapter {
         account: &AccountRef,
         options: &SpawnOptions,
         _new_id: Option<&str>,
-    ) -> Result<crate::accounts::claude::LaunchSpec, AdapterError> {
-        let (program, env) = self.cli_and_env(account)?;
-        let mut args: Vec<OsString> = Vec::new();
-        // OpenCode picks its own ids, so a new chat can't start under `new_id`.
-        if let Some(id) = &options.resume {
-            args.extend(["--session".into(), id.into()]);
+    ) -> Result<LaunchSpec, AdapterError> {
+        // These CLIs pick their own ids, so a new chat can't start under `new_id`.
+        let mut spec = super::interactive_spec(
+            self.client,
+            self.cli_override.as_deref(),
+            account,
+            options,
+            &self.extra_env,
+        )?;
+        if let (ClientKind::OpenCode, Some(m)) = (self.client, &options.model) {
+            spec.args.extend(["--model".into(), m.into()]);
         }
-        if let Some(m) = &options.model {
-            args.extend(["--model".into(), m.into()]);
-        }
-        Ok(crate::accounts::claude::LaunchSpec { program, args, env })
+        Ok(spec)
     }
 
     async fn one_shot(
@@ -115,7 +144,16 @@ impl AgentAdapter for OpenCodeAdapter {
         prompt: &str,
         stdin: &str,
     ) -> Result<String, AdapterError> {
-        let (cli, env) = self.cli_and_env(account)?;
+        if self.client != ClientKind::OpenCode {
+            let spawned = self.spawn(account, dir, SpawnOptions::default()).await?;
+            return child::ask_once(spawned, prompt, stdin).await;
+        }
+        let (cli, env) = child::cli_and_env(
+            self.client,
+            self.cli_override.as_deref(),
+            account,
+            &self.extra_env,
+        )?;
         let mut cmd = tokio::process::Command::new(&cli);
         cmd.args(["run", "--format", "json", prompt])
             .current_dir(dir)
@@ -140,59 +178,72 @@ impl AgentAdapter for OpenCodeAdapter {
         project_dir: &Path,
         options: SpawnOptions,
     ) -> Result<Spawned, AdapterError> {
-        let (cli, env) = self.cli_and_env(account)?;
+        let agents::Chat::Acp(args) = agents::spec(self.client).chat else {
+            return Err(AdapterError::Unsupported("ACP"));
+        };
+        let (cli, env) = child::cli_and_env(
+            self.client,
+            self.cli_override.as_deref(),
+            account,
+            &self.extra_env,
+        )?;
         let mut cmd = tokio::process::Command::new(&cli);
-        cmd.arg("acp")
-            .current_dir(project_dir)
-            .envs(env)
-            .stdin(std::process::Stdio::piped())
-            .stdout(std::process::Stdio::piped())
-            .stderr(std::process::Stdio::piped())
-            .kill_on_drop(true);
-        let mut child = spawn_tree(cmd).map_err(|e| AdapterError::Spawn(e.to_string()))?;
-        let stdin = child.stdin().take().expect("stdin is piped");
-        let stdout = child.stdout().take().expect("stdout is piped");
-        let stderr = child.stderr().take().expect("stderr is piped");
-        let child: SharedChild = Arc::new(tokio::sync::Mutex::new(child));
-
+        cmd.args(args).current_dir(project_dir).envs(env.clone());
+        let Piped {
+            child,
+            stdin,
+            stdout,
+            stderr,
+        } = child::start(cmd)?;
         let (tx, rx) = mpsc::channel(256);
         let (client, reader) = AcpClient::start(stdin, stdout, tx.clone());
         // When stdout closes the CLI is gone: report its exit so the UI never waits.
         let (exit_tx, exit_child) = (tx.clone(), child.clone());
         tokio::spawn(async move {
             let _ = reader.await;
-            let code = exit_code(&exit_child).await;
+            let code = child::exit_code(&exit_child).await;
             let _ = exit_tx.send(AgentEvent::Exited { code }).await;
         });
-        // stderr → Error events only for real errors: OpenCode logs freely there.
-        let err_tx = tx.clone();
-        tokio::spawn(async move {
-            let mut lines = BufReader::new(stderr).lines();
-            while let Ok(Some(line)) = lines.next_line().await {
-                if line.contains("ERROR") {
-                    let _ = err_tx.send(AgentEvent::Error { message: line }).await;
-                }
-            }
-        });
+        child::watch_stderr(stderr, tx.clone());
 
         let cwd = project_dir.to_string_lossy().to_string();
         let setup = async {
             // Default client capabilities: no file system, no terminal.
-            client
-                .request(InitializeRequest::new(
+            let agent = client
+                .request_raw(InitializeRequest::new(
                     agent_client_protocol::schema::ProtocolVersion::V1,
                 ))
                 .await?;
-            let mut resumed = None;
+            // Grok wants to be told to use the sign-in it already has.
+            let methods = agent["authMethods"].as_array().into_iter().flatten();
+            if methods.into_iter().any(|m| m["id"] == "cached_token") {
+                client
+                    .call("authenticate", json!({ "methodId": "cached_token" }))
+                    .await?;
+            }
             if let Some(id) = &options.resume {
+                let can = &agent["agentCapabilities"];
+                if options.fork {
+                    let params = json!({"sessionId": id, "cwd": cwd, "mcpServers": []});
+                    let r = client.call("session/fork", params).await?;
+                    let id = r["sessionId"].as_str().map(String::from);
+                    let id = id.ok_or_else(|| AcpError::Invalid("no session id".into()))?;
+                    return Ok((id, r));
+                }
                 // The replayed history is already in Nexum's own store.
                 client.set_replaying(true);
-                let loaded = client
-                    .request(LoadSessionRequest::new(id.clone(), &cwd))
-                    .await;
+                let opened = if can["loadSession"] != true
+                    && !can["sessionCapabilities"]["resume"].is_null()
+                {
+                    let params = json!({"sessionId": id, "cwd": cwd, "mcpServers": []});
+                    client.call("session/resume", params).await
+                } else {
+                    let load = LoadSessionRequest::new(id.clone(), &cwd);
+                    client.request_raw(load).await
+                };
                 client.set_replaying(false);
-                match loaded {
-                    Ok(r) => resumed = Some((id.clone(), r.config_options.unwrap_or_default())),
+                match opened {
+                    Ok(r) => return Ok((id.clone(), r)),
                     // Gone (deleted, other machine): say so and start a new conversation.
                     Err(AcpError::Rpc { message, .. }) => {
                         let _ = tx.send(AgentEvent::Error { message }).await;
@@ -200,50 +251,50 @@ impl AgentAdapter for OpenCodeAdapter {
                     Err(e) => return Err(e),
                 }
             }
-            let (id, result) = match resumed {
-                Some(r) => r,
-                None => {
-                    let r = client.request(NewSessionRequest::new(&cwd)).await?;
-                    (
-                        r.session_id.0.to_string(),
-                        r.config_options.unwrap_or_default(),
-                    )
-                }
-            };
-            Ok::<_, AcpError>((id, result))
+            let r = client.request_raw(NewSessionRequest::new(&cwd)).await?;
+            let id = r["sessionId"].as_str().map(String::from);
+            let id = id.ok_or_else(|| AcpError::Invalid("no session id".into()))?;
+            Ok::<_, AcpError>((id, r))
         };
-        let (session_id, result) = match setup.await {
+        let (session_id, session) = match setup.await {
             Ok(v) => v,
             Err(e) => {
                 let _ = child.lock().await.start_kill();
-                return Err(acp_err(e));
+                return Err(child::explain(acp_err(e), self.client, &cli, &env).await);
             }
         };
-        let (mut model, models) = option_values(&result, "model");
-        let (_, modes) = option_values(&result, "mode");
-        let offered = [
+        let (models, modes) = (choice(&session, "model"), choice(&session, "mode"));
+        let mut model = models.current.clone();
+        let wanted = [
             ("model", &options.model, &models),
             ("mode", &options.permission_mode, &modes),
         ];
-        for (config, value, values) in offered {
-            // Values OpenCode doesn't offer (Claude's, kept by a draft that
-            // switched accounts) would only fail: OpenCode's default stays.
-            let Some(value) = value.as_ref().filter(|v| values.contains(v)) else {
+        for (what, value, offered) in wanted {
+            // Values this agent doesn't offer (Claude's, kept by a draft that
+            // switched accounts) would only fail: the agent's default stays.
+            let Some(value) = value.as_ref().filter(|v| offered.values.contains(v)) else {
                 continue;
             };
-            let set = client
-                .request(SetSessionConfigOptionRequest::new(
-                    session_id.clone(),
-                    config,
-                    value.as_str(),
-                ))
-                .await;
+            let set = match &offered.option {
+                Some(option) => {
+                    let request = SetSessionConfigOptionRequest::new(
+                        session_id.clone(),
+                        option.clone(),
+                        value.as_str(),
+                    );
+                    client.request_raw(request).await
+                }
+                None => {
+                    let params = json!({"sessionId": session_id, format!("{what}Id"): value});
+                    client.call(&format!("session/set_{what}"), params).await
+                }
+            };
             match set {
-                Ok(_) if config == "model" => model = Some(value.clone()),
+                Ok(_) if what == "model" => model = Some(value.clone()),
                 Ok(_) => {}
-                // Keep the session: it still works with OpenCode's default.
+                // Keep the session: it still works with the agent's default.
                 Err(e) => {
-                    let message = format!("OpenCode did not accept {config} {value}: {e}");
+                    let message = format!("The agent did not accept {what} {value}: {e}");
                     let _ = tx.send(AgentEvent::Error { message }).await;
                 }
             }
@@ -253,15 +304,15 @@ impl AgentAdapter for OpenCodeAdapter {
             model,
             commands: client.commands(),
             skills: vec![],
-            models,
-            modes,
+            models: models.values,
+            modes: modes.values,
         };
         // A command list announced later re-sends this, with the commands in it.
         client.set_started(started.clone());
         let _ = tx.send(started).await;
 
         Ok(Spawned {
-            session: Box::new(OpenCodeSession {
+            session: Box::new(AcpSession {
                 child,
                 client,
                 session_id,
@@ -329,24 +380,8 @@ pub fn join_text_parts(stdout: &str) -> String {
         .to_string()
 }
 
-/// The CLI process (and everything it starts), shared with the exit watcher.
-type SharedChild = Arc<tokio::sync::Mutex<Box<dyn ChildWrapper>>>;
-
-/// Waits (up to 10 s) for the CLI to be reaped and returns its exit code.
-async fn exit_code(child: &SharedChild) -> Option<i32> {
-    for _ in 0..200 {
-        match child.lock().await.try_wait() {
-            Ok(Some(status)) => return status.code(),
-            Ok(None) => {}
-            Err(_) => return None,
-        }
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
-    None
-}
-
-/// One running `opencode acp` process with one open session.
-pub struct OpenCodeSession {
+/// One running ACP server with one open session.
+pub struct AcpSession {
     child: SharedChild,
     client: AcpClient,
     session_id: String,
@@ -354,7 +389,7 @@ pub struct OpenCodeSession {
 }
 
 #[async_trait]
-impl AgentSession for OpenCodeSession {
+impl AgentSession for AcpSession {
     async fn send_message(
         &mut self,
         text: &str,
@@ -427,13 +462,8 @@ impl AgentSession for OpenCodeSession {
 
     async fn shutdown(&mut self) -> Result<(), AdapterError> {
         let _ = self.interrupt().await;
-        // Closing stdin asks the agent to exit; then the whole tree goes, so
-        // servers the agent started don't outlive it.
         self.client.close().await;
-        let mut child = self.child.lock().await;
-        let _ = tokio::time::timeout(Duration::from_secs(1), child.wait()).await;
-        let _ = child.start_kill();
-        let _ = tokio::time::timeout(Duration::from_secs(1), child.wait()).await;
+        child::stop(&self.child).await;
         Ok(())
     }
 }

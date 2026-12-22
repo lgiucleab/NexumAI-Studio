@@ -91,9 +91,9 @@ export function ModelMenu(p: ModelMenuProps) {
       return []
     }
     const target = ts.find((x) => x.state === 'ok') ?? ts[0]
-    // OpenCode lists its models only once it runs, so its default is offered.
-    const main = client === 'open_code' ? [null] : MODELS[client].main.map((m) => m.id)
-    const more = client === 'open_code' ? [] : MODELS[client].more.map((m) => m.id)
+    // Most CLIs list their models only once they run, so their default is offered.
+    const main = MODELS[client]?.main.map((m) => m.id) ?? [null]
+    const more = MODELS[client]?.more.map((m) => m.id) ?? []
     return [{ client, target, main, more }]
   })
   /** One other AI's model row: labelled "AI · model", greyed when it can't take the chat now. */
@@ -114,7 +114,7 @@ export function ModelMenu(p: ModelMenuProps) {
       </button>
     )
   }
-  /** An AI's heading inside the menu, with "Chat coming soon" when it has no chat yet. */
+  /** An AI's heading inside the menu. */
   const heading = (o: (typeof others)[number]) => (
     <div
       role="presentation"
@@ -122,9 +122,6 @@ export function ModelMenu(p: ModelMenuProps) {
     >
       <ClientBadge client={o.client} size={13} />
       {t(`clients.${o.client}`)}
-      {o.target.state === 'soon' && (
-        <span className="ml-auto text-[11.5px] text-faint">{t('chat.chatSoon')}</span>
-      )}
     </div>
   )
 

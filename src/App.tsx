@@ -17,6 +17,7 @@ import { useQueueRunner } from './features/queue/useQueueRunner'
 import { watchAddresses } from './features/browser/addresses'
 import { useApp } from './stores/app'
 import { useSync } from './stores/sync'
+import { useSetup } from './stores/setup'
 import { useSettings } from './stores/settings'
 import { SignInScreen } from './features/signin/SignInScreen'
 import { TourOverlay } from './features/tours/TourOverlay'
@@ -56,6 +57,8 @@ export default function App() {
   useEffect(() => watchAddresses(), [])
   // Sync events and polling run once the backend is up.
   useEffect(() => (ready === 'ok' ? useSync.getState().init() : undefined), [ready])
+  // Which agents are installed: menus offer only those.
+  useEffect(() => void (ready === 'ok' && useSetup.getState().loadAgents()), [ready])
   useEffect(() => trackReviewMilestone(), [])
   // Tours show on their own only to first-run installs, decided once the projects are known.
   useEffect(() => {

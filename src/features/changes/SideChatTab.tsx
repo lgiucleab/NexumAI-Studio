@@ -11,7 +11,6 @@ import { useTranslation } from 'react-i18next'
 import * as api from '../../lib/api'
 import {
   activeTab,
-  chatAccounts,
   findSession,
   focusedContent,
   shownSideChat,
@@ -76,7 +75,7 @@ function SideChat({ mainKey }: { mainKey: string }) {
   const { stop, answer, setOptions, sendSide, newSideChat, openAsChat } = state
   const main = findSession(state, mainKey)
   const side = shownSideChat(state, mainKey)
-  const accounts = chatAccounts(state.accounts)
+  const accounts = state.accounts
   // The blank side chat's picks: the main chat's account preselected (never switched by itself).
   const [draft, setDraft] = useState({
     accountId: main?.accountId ?? accounts[0]?.id ?? null,

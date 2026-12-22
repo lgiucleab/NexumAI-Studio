@@ -52,7 +52,7 @@ beforeEach(() => {
     { accountId: 'Cx', snapshots: [], costUsd: 0 }
   ]
   useApp.setState({
-    accounts: [acct('Main', 'claude'), acct('Work', 'claude'), acct('Cx', 'codex')]
+    accounts: [acct('Main', 'claude'), acct('Work', 'claude'), acct('Gm', 'gemini')]
   })
 })
 

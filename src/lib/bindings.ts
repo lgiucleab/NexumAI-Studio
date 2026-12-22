@@ -121,6 +121,22 @@ from?: TeamRole }) & { automatic?: never; cli_session_id?: never; code?: never; 
  */
 ({ type: "unknown"; raw: string }) & { attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; id?: never; input?: never; is_error?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; skills?: never; text?: never; tool?: never; unified?: never };
 
+/**  One agent as Settings › Agents and the chat menus show it. */
+export type AgentInfo = {
+	client: ClientKind,
+	installed: boolean,
+	version: string | null,
+	/**  The version its chat needs, when the installed one is older. */
+	needs: string | null,
+	/**  Can hold several accounts, each with its own folder. */
+	severalAccounts: boolean,
+	/**  What to type in the CLI to sign in, when opening it isn't enough. */
+	loginSlash: string | null,
+	/**  A chat can go on in the CLI's own terminal. */
+	terminal: boolean,
+	docs: string,
+};
+
 /**  An error as the frontend receives it. */
 export type ApiError = {
 	code: string,
@@ -285,7 +301,7 @@ export type ClientCheck = {
 };
 
 /**  Which official CLI a session uses. */
-export type ClientKind = "claude" | "codex" | "gemini" | "open_code";
+export type ClientKind = "claude" | "codex" | "gemini" | "open_code" | "copilot" | "cursor" | "grok" | "droid" | "kiro" | "antigravity" | "kimi" | "qwen" | "kilo" | "goose" | "auggie" | "hermes" | "mimo" | "dsh" | "pi" | "omp";
 
 /**  Saved command body. */
 export type CommandFields = {

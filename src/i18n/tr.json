@@ -26,11 +26,13 @@
       "in_cli_view": "Bu oturum CLI görünümünde açık. Tekrar sohbet etmek için kapatın.",
       "busy": "Bu oturum çalışıyor. Önce durdurun.",
       "already_answered": "Zaten yanıtlandı.",
-      "bad_nest": "Bir sohbet kendi altına, içindeki bir sohbetin altına veya başka bir projenin sohbetinin altına yerleştirilemez."
+      "bad_nest": "Bir sohbet kendi altına, içindeki bir sohbetin altına veya başka bir projenin sohbetinin altına yerleştirilemez.",
+      "no_copy": "Bu ajan konuşmasını kopyalayamıyor, bu yüzden başka bir sekmede devam edemez. Sohbet olduğu gibi kaldı."
     },
     "cli": {
       "missing": "CLI yüklü değil veya NexumAI Studio onu bulamıyor.",
-      "failed": "CLI başlatılamadı veya beklenmedik şekilde durdu."
+      "failed": "CLI başlatılamadı veya beklenmedik şekilde durdu.",
+      "too_old": "Bu CLI sürümü sohbetler için çok eski. Ayarlar › Ajanlar bölümünden güncelleyin."
     },
     "unknown": "Bir şeyler ters gitti.",
     "account": {
@@ -161,7 +163,23 @@
     "claude": "Claude",
     "codex": "Codex",
     "gemini": "Gemini",
-    "open_code": "OpenCode"
+    "open_code": "OpenCode",
+    "copilot": "GitHub Copilot",
+    "cursor": "Cursor",
+    "grok": "Grok",
+    "droid": "Factory Droid",
+    "kiro": "Kiro",
+    "antigravity": "Antigravity",
+    "kimi": "Kimi Code",
+    "qwen": "Qwen Code",
+    "kilo": "Kilo Code",
+    "goose": "Goose",
+    "auggie": "Auggie",
+    "hermes": "Hermes",
+    "mimo": "MiMo Code",
+    "dsh": "DeepSeek Harness",
+    "pi": "Pi",
+    "omp": "OMP"
   },
   "accounts": {
     "add": "Hesap ekle",
@@ -199,7 +217,8 @@
       "signInOne": "{{name}} hesabına giriş yap",
       "terminalHint": "OpenCode'un adımlarını izleyin. Sağlayıcının modelleri sonra model menüsünde görünür."
     },
-    "openCodeByok": "OpenCode, OpenRouter, Groq veya Mistral gibi sağlayıcıların kendi API anahtarınızla geliştirme yapmanız içindir; sağlayıcıya kullanım başına ödersiniz. Claude, Codex ve Gemini aboneliklerinizi kendi CLI'ları üzerinden kullanır."
+    "openCodeByok": "OpenCode, OpenRouter, Groq veya Mistral gibi sağlayıcıların kendi API anahtarınızla geliştirme yapmanız içindir; sağlayıcıya kullanım başına ödersiniz. Claude, Codex ve Gemini aboneliklerinizi kendi CLI'ları üzerinden kullanır.",
+    "oneLogin": "{{client}} bilgisayar başına tek oturum saklar, bu yüzden tek hesabı olur."
   },
   "settings": {
     "back": "Geri",
@@ -226,7 +245,8 @@
       "about": "Hakkında",
       "start": "Başlarken",
       "project": "Proje",
-      "cleanup": "Worktree temizliği"
+      "cleanup": "Worktree temizliği",
+      "agents": "Ajanlar"
     },
     "editor": {
       "body": "\"Şununla aç…\" seçeneğinin kullandığı kod düzenleyici. Yalnızca bu cihazda saklanır.",
@@ -358,7 +378,20 @@
     "noResults": "“{{query}}” ile eşleşen ayar yok",
     "clearSearch": "Aramayı temizle",
     "moreResults": "{{n}} tane daha · daraltmak için yazmaya devam edin",
-    "projects": "Projeler"
+    "projects": "Projeler",
+    "agents": {
+      "intro": "Kurma, güncelleme ve oturum açma her CLI'nin kendi komutunu yerleşik terminalde çalıştırır. Her ajan kendi oturumunu saklar.",
+      "search": "Ajan ara",
+      "none": "Eşleşen ajan yok",
+      "accounts": "Hesaplar: {{n}}",
+      "needs": "{{version}} veya üstü gerekir",
+      "ready": "Hazır",
+      "update": "Güncelle",
+      "beta": "Beta",
+      "betaHint": "Bu ajan burada henüz gerçek bir hesapla denenmedi.",
+      "docs": "Kurulum sayfası",
+      "loginSlash": "CLI açıldığında oturum açmak için {{command}} yazın."
+    }
   },
   "layout": {
     "panes_one": "1 bölme",
@@ -669,7 +702,9 @@
       "acceptEdits": "Düzenlemeleri kabul et",
       "plan": "Yalnızca plan",
       "opencodeMode": "Mod",
-      "build": "Geliştir"
+      "build": "Geliştir",
+      "read-only": "Salt okunur",
+      "auto": "Gerektiğinde sor"
     },
     "confirmStop": {
       "title": "Şimdi değiştirilsin mi?",
@@ -722,7 +757,6 @@
     "moreModels": "Daha fazla model",
     "switchTitle": "Hesap veya sağlayıcı değiştir",
     "thisChat": "Bu sohbet",
-    "chatSoon": "Sohbet yakında",
     "switchUsed": "%{{pct}} kullanıldı",
     "switchHint": "Birini seçmek bu sohbeti devreder: CLI'ı bir özet yazar ve orada yeni bir sohbet başlar.",
     "switchRow": "{{provider}} · {{name}}",
@@ -2231,7 +2265,11 @@
     "open": "Aç",
     "files": "Dosyalar",
     "divider": "Bölmeyi yeniden boyutlandır",
-    "lifted": "Sekme alındı. Ok tuşları taşır, Boşluk bırakır, Escape geri koyar."
+    "lifted": "Sekme alındı. Ok tuşları taşır, Boşluk bırakır, Escape geri koyar.",
+    "continueTerminal": "Terminalde devam et",
+    "continueChat": "Sohbette devam et",
+    "restartAgent": "Ajanı yeniden başlat",
+    "handOff": "Ajana devret…"
   },
   "hooks": {
     "runSetup": "Kurulum betiğini çalıştır",

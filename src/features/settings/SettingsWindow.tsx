@@ -9,6 +9,7 @@
  */
 import {
   BellIcon,
+  BotIcon,
   ChevronLeftIcon,
   CodeIcon,
   DownloadIcon,
@@ -41,6 +42,7 @@ import { SECTION_GROUPS, useSettings, type SectionId } from '../../stores/settin
 import { useApp } from '../../stores/app'
 import { AboutSection } from './sections/About'
 import { AccountsSection } from './sections/Accounts'
+import { AgentsSection } from './sections/Agents'
 import { AppearanceSection } from './sections/Appearance'
 import { ChatSection } from './sections/Chat'
 import { CleanupSection } from './sections/Cleanup'
@@ -64,6 +66,7 @@ import { useTargetHighlight } from './highlight'
 const SECTION: Record<SectionId, { icon: LucideIcon; body: ComponentType }> = {
   profile: { icon: UserIcon, body: ProfileSection },
   accounts: { icon: UsersIcon, body: AccountsSection },
+  agents: { icon: BotIcon, body: AgentsSection },
   appearance: { icon: SunIcon, body: AppearanceSection },
   chat: { icon: MessageSquareIcon, body: ChatSection },
   editor: { icon: CodeIcon, body: EditorSection },

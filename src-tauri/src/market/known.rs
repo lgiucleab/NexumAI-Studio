@@ -62,6 +62,7 @@ pub fn connector_args(client: ClientKind, id: &str) -> Result<Vec<OsString>, Mar
             url,
         ],
         ClientKind::Codex | ClientKind::OpenCode => vec!["mcp", "add", name, "--url", url],
+        _ => return Err(MarketError::Unsupported),
     };
     Ok(args.into_iter().map(OsString::from).collect())
 }

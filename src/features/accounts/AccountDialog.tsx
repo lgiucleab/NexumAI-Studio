@@ -12,14 +12,13 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../com
 import type { Account, ClientKind } from '../../lib/api'
 import { cn } from '../../lib/cn'
 import { useApp } from '../../stores/app'
+import { useSetup } from '../../stores/setup'
+import { CLIENT_ORDER } from '../chat/switchTargets'
 import { ClientBadge } from '../../components/ClientBadge'
 import { ACCOUNT_ICONS } from './mark'
 
 /** The colors an account can take (plan 1b, Global Constraints). */
 export const ACCOUNT_COLORS = ['#e0a458', '#b5838d', '#6b8afd', '#4ade80', '#f472b6', '#facc15']
-
-/** The providers an account can belong to, in picker order. */
-const CLIENTS: ClientKind[] = ['claude', 'codex', 'gemini', 'open_code']
 
 /**
  * Props: `editing` is the account to edit, or null to add one; `client`
@@ -47,10 +46,13 @@ export function AccountDialog({ open, editing, client: preset, onOpenChange, onA
   const [color, setColor] = useState(editing?.color ?? unused)
   const [icon, setIcon] = useState<string | null>(editing?.icon ?? null)
   const [useDefault, setUseDefault] = useState(defaultFree)
+  // A CLI with one sign-in per computer has one account, on that sign-in.
+  const single = useSetup((s) => s.agents[client]?.severalAccounts === false)
+  const taken = !editing && single && accounts.some((a) => a.client === client)
 
   /** Saves and closes; adding hands the new account to `onAdded`. */
   async function submit() {
-    if (!name.trim()) {
+    if (!name.trim() || taken) {
       return
     }
     if (editing) {
@@ -58,7 +60,12 @@ export function AccountDialog({ open, editing, client: preset, onOpenChange, onA
       onOpenChange(false)
       return
     }
-    const account = await addAccount(client, name.trim(), color, useDefault && defaultFree)
+    const account = await addAccount(
+      client,
+      name.trim(),
+      color,
+      single || (useDefault && defaultFree)
+    )
     onOpenChange(false)
     if (account) {
       onAdded(account)
@@ -79,8 +86,12 @@ export function AccountDialog({ open, editing, client: preset, onOpenChange, onA
           {!editing && (
             <div className="flex flex-col gap-1 text-[13px] text-muted-foreground">
               {t('accounts.provider')}
-              <div className="flex gap-1.5" role="radiogroup" aria-label={t('accounts.provider')}>
-                {CLIENTS.map((c) => (
+              <div
+                className="flex flex-wrap gap-1.5"
+                role="radiogroup"
+                aria-label={t('accounts.provider')}
+              >
+                {CLIENT_ORDER.map((c) => (
                   <button
                     key={c}
                     type="button"
@@ -100,6 +111,11 @@ export function AccountDialog({ open, editing, client: preset, onOpenChange, onA
               {/* OpenCode is the way in for people building with their own provider API key. */}
               {client === 'open_code' && (
                 <p className="text-[12.5px] text-faint">{t('accounts.openCodeByok')}</p>
+              )}
+              {single && (
+                <p className="text-[12.5px] text-faint">
+                  {t('accounts.oneLogin', { client: t(`clients.${client}`) })}
+                </p>
               )}
             </div>
           )}
@@ -160,7 +176,7 @@ export function AccountDialog({ open, editing, client: preset, onOpenChange, onA
               </div>
             </div>
           )}
-          {!editing && defaultFree && (
+          {!editing && defaultFree && !single && (
             <label className="flex items-start gap-2 text-[13px]">
               <Switch
                 size="sm"
@@ -178,7 +194,7 @@ export function AccountDialog({ open, editing, client: preset, onOpenChange, onA
           )}
           <Button
             type="submit"
-            disabled={!name.trim()}
+            disabled={!name.trim() || taken}
             variant="default"
             size="sm"
             className="self-end"

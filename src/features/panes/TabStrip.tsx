@@ -42,6 +42,7 @@ import { tabKey, type Edge, type TabContent, type TabGroup } from '../../stores/
 import { useCreating } from '../../stores/creating'
 import { useHooks } from '../../stores/hooks'
 import { useSidebar } from '../../stores/sidebar'
+import { SessionTabItems } from './SessionTabItems'
 import { dragContent, droppedContent, isPaneDrag } from './drag'
 
 /** A tab's name, its icon, and what kind of thing it is (for the hover card). */
@@ -335,13 +336,16 @@ function Tab({ content, group, index, active, focused, lifted, liftedFrom, onLif
           </div>
         </ContextMenuTrigger>
       </TabHoverCard>
-      <ContextMenuContent className="w-56">
+      <ContextMenuContent className="w-68">
         <ContextMenuItem onSelect={() => app().closeTab(key)}>{t('tabs.close')}</ContextMenuItem>
         <ContextMenuItem disabled={alone} onSelect={() => app().closeOtherTabs(key)}>
           {t('tabs.closeOthers')}
         </ContextMenuItem>
         {content.kind === 'session' && (
-          <ContextMenuItem onSelect={() => setRenaming(true)}>{t('tabs.rename')}</ContextMenuItem>
+          <>
+            <ContextMenuItem onSelect={() => setRenaming(true)}>{t('tabs.rename')}</ContextMenuItem>
+            <SessionTabItems id={content.id} view={content.view} />
+          </>
         )}
         <ContextMenuSeparator />
         <ContextMenuSub>

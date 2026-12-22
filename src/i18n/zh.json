@@ -26,11 +26,13 @@
       "in_cli_view": "该会话已在 CLI 视图中打开。关闭后才能继续聊天。",
       "busy": "该会话正在运行。请先停止它。",
       "already_answered": "已回答。",
-      "bad_nest": "聊天不能嵌套在自身下、其子聊天下，或其他项目的聊天下。"
+      "bad_nest": "聊天不能嵌套在自身下、其子聊天下，或其他项目的聊天下。",
+      "no_copy": "此智能体无法复制对话，因此不能在其他标签页中继续。聊天保持原样。"
     },
     "cli": {
       "missing": "未安装该 CLI，或 NexumAI Studio 找不到它。",
-      "failed": "CLI 无法启动或意外停止。"
+      "failed": "CLI 无法启动或意外停止。",
+      "too_old": "此版本的 CLI 过旧，无法用于聊天。请在“设置 › 智能体”中更新。"
     },
     "unknown": "出了点问题。",
     "account": {
@@ -161,7 +163,23 @@
     "claude": "Claude",
     "codex": "Codex",
     "gemini": "Gemini",
-    "open_code": "OpenCode"
+    "open_code": "OpenCode",
+    "copilot": "GitHub Copilot",
+    "cursor": "Cursor",
+    "grok": "Grok",
+    "droid": "Factory Droid",
+    "kiro": "Kiro",
+    "antigravity": "Antigravity",
+    "kimi": "Kimi Code",
+    "qwen": "Qwen Code",
+    "kilo": "Kilo Code",
+    "goose": "Goose",
+    "auggie": "Auggie",
+    "hermes": "Hermes",
+    "mimo": "MiMo Code",
+    "dsh": "DeepSeek Harness",
+    "pi": "Pi",
+    "omp": "OMP"
   },
   "accounts": {
     "add": "添加账户",
@@ -199,7 +217,8 @@
       "signInOne": "登录 {{name}}",
       "terminalHint": "按 OpenCode 的步骤操作。之后该提供商的模型会显示在模型菜单中。"
     },
-    "openCodeByok": "OpenCode 适合使用你自己在 OpenRouter、Groq 或 Mistral 等提供商处获得的 API 密钥进行开发；按用量向提供商付费。Claude、Codex 和 Gemini 通过各自的 CLI 使用你的订阅。"
+    "openCodeByok": "OpenCode 适合使用你自己在 OpenRouter、Groq 或 Mistral 等提供商处获得的 API 密钥进行开发；按用量向提供商付费。Claude、Codex 和 Gemini 通过各自的 CLI 使用你的订阅。",
+    "oneLogin": "{{client}} 每台电脑只保留一个登录，因此只有一个账户。"
   },
   "settings": {
     "back": "返回",
@@ -226,7 +245,8 @@
       "about": "关于",
       "start": "入门",
       "project": "项目",
-      "cleanup": "工作树清理"
+      "cleanup": "工作树清理",
+      "agents": "智能体"
     },
     "editor": {
       "body": "“打开方式…”使用的代码编辑器。仅保存在此设备上。",
@@ -358,7 +378,20 @@
     "noResults": "没有与“{{query}}”匹配的设置",
     "clearSearch": "清除搜索",
     "moreResults": "还有 {{n}} 项 · 继续输入以缩小范围",
-    "projects": "项目"
+    "projects": "项目",
+    "agents": {
+      "intro": "安装、更新和登录会在内置终端中运行各 CLI 自己的命令。每个智能体保留自己的登录信息。",
+      "search": "搜索智能体",
+      "none": "没有匹配的智能体",
+      "accounts": "账户：{{n}}",
+      "needs": "需要 {{version}} 或更高版本",
+      "ready": "就绪",
+      "update": "更新",
+      "beta": "测试版",
+      "betaHint": "尚无人在此用真实账户试用过该智能体。",
+      "docs": "安装页面",
+      "loginSlash": "CLI 打开后，输入 {{command}} 登录。"
+    }
   },
   "layout": {
     "panes_one": "1 个窗格",
@@ -669,7 +702,9 @@
       "acceptEdits": "接受编辑",
       "plan": "仅规划",
       "opencodeMode": "模式",
-      "build": "构建"
+      "build": "构建",
+      "read-only": "只读",
+      "auto": "必要时询问"
     },
     "confirmStop": {
       "title": "立即更改？",
@@ -722,7 +757,6 @@
     "moreModels": "更多模型",
     "switchTitle": "切换账户或提供商",
     "thisChat": "此聊天",
-    "chatSoon": "聊天即将推出",
     "switchUsed": "已用 {{pct}}%",
     "switchHint": "选择后会移交此聊天：其 CLI 会写一份摘要，并在那里开始新聊天。",
     "switchRow": "{{provider}} · {{name}}",
@@ -2220,7 +2254,11 @@
     "open": "打开",
     "files": "文件",
     "divider": "调整拆分大小",
-    "lifted": "已拿起标签页。方向键移动，空格键放下，Esc 放回原处。"
+    "lifted": "已拿起标签页。方向键移动，空格键放下，Esc 放回原处。",
+    "continueTerminal": "在终端中继续",
+    "continueChat": "在聊天中继续",
+    "restartAgent": "重启智能体",
+    "handOff": "移交给智能体…"
   },
   "hooks": {
     "runSetup": "运行设置脚本",

@@ -16,6 +16,7 @@
 //!   `control_request` (`subtype: "can_use_tool"`) and are answered with a
 //!   `control_response` line on stdin.
 
+use super::child::{self, SharedChild, exit_code, for_each_line};
 use super::{
     AccountRef, AdapterError, AgentAdapter, AgentSession, Capabilities, ClientKind, SpawnOptions,
     Spawned, discovery,
@@ -23,22 +24,14 @@ use super::{
 use crate::events::{AgentEvent, PermissionDecision, UsageInfo};
 use crate::process::{RunError, output_within, spawn_tree};
 use async_trait::async_trait;
-use process_wrap::tokio::*;
 use serde_json::Value;
 use std::collections::HashMap;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::io::AsyncWriteExt;
 use tokio::process::ChildStdin;
 use tokio::sync::mpsc;
-
-/// SIGTERM's number, without pulling in libc for one constant.
-#[cfg(unix)]
-fn libc_sigterm() -> i32 {
-    15
-}
 
 /// Launches Claude Code sessions.
 #[derive(Debug, Clone, Default)]
@@ -194,54 +187,6 @@ impl AgentAdapter for ClaudeAdapter {
     }
 }
 
-/// The CLI process (and everything it starts), shared between the session
-/// and the task that reports its exit.
-type SharedChild = Arc<tokio::sync::Mutex<Box<dyn ChildWrapper>>>;
-
-/// Reads `pipe` line by line, maps each line to events and sends them.
-/// Invalid UTF-8 is replaced instead of ending the loop, and the pipe keeps
-/// being drained even when nobody listens, so the CLI never blocks on a full pipe.
-async fn for_each_line<R, F>(pipe: R, mut map: F, tx: &mpsc::Sender<AgentEvent>)
-where
-    R: tokio::io::AsyncRead + Unpin,
-    F: FnMut(&str) -> Vec<AgentEvent>,
-{
-    let mut reader = BufReader::new(pipe);
-    let mut buf = Vec::new();
-    let mut listening = true;
-    loop {
-        buf.clear();
-        match reader.read_until(b'\n', &mut buf).await {
-            Ok(0) | Err(_) => return,
-            Ok(_) => {}
-        }
-        if !listening {
-            continue;
-        }
-        let line = String::from_utf8_lossy(&buf);
-        for event in map(line.trim_end_matches(['\r', '\n'])) {
-            if tx.send(event).await.is_err() {
-                listening = false;
-                break;
-            }
-        }
-    }
-}
-
-/// Waits (up to 10 s) for the CLI to be reaped and returns its exit code.
-/// Polls so it never holds the lock that `shutdown` needs.
-async fn exit_code(child: &SharedChild) -> Option<i32> {
-    for _ in 0..200 {
-        match child.lock().await.try_wait() {
-            Ok(Some(status)) => return status.code(),
-            Ok(None) => {}
-            Err(_) => return None,
-        }
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
-    None
-}
-
 /// One running `claude -p` process.
 pub struct ClaudeSession {
     child: SharedChild,
@@ -309,27 +254,9 @@ impl AgentSession for ClaudeSession {
         // 1. Stop the current turn (closing stdin alone lets a running turn,
         //    tools included, carry on). Best effort: the CLI may be gone already.
         let _ = self.interrupt().await;
-        // 2. Closing stdin asks the CLI to exit; give it a second.
+        // 2. Closing stdin asks the CLI to exit; then the whole tree goes.
         self.stdin.take();
-        let mut child = self.child.lock().await;
-        let exited = tokio::time::timeout(Duration::from_secs(1), child.wait())
-            .await
-            .is_ok();
-        // 3. On Unix, ask the whole group to terminate so tools the agent
-        //    started (dev servers, watchers) can clean up.
-        #[cfg(unix)]
-        if !exited {
-            let _ = child.signal(libc_sigterm());
-            let _ = tokio::time::timeout(Duration::from_millis(500), child.wait()).await;
-        }
-        // 4. Kill whatever is left of the tree, even after a clean exit:
-        //    grandchildren the agent started outlive their parent otherwise.
-        //    Errors here mean "nothing left to kill".
-        let _ = child.start_kill();
-        let _ = tokio::time::timeout(Duration::from_secs(1), child.wait()).await;
-        // Windows has no step 3: the Job Object kill in step 4 ends the tree.
-        #[cfg(windows)]
-        let _ = exited;
+        child::stop(&self.child).await;
         Ok(())
     }
 }

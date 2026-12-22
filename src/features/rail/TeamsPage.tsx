@@ -9,7 +9,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
 import type { Team } from '../../lib/api'
 import { cn } from '../../lib/cn'
-import { chatAccounts, noRepo, useApp } from '../../stores/app'
+import { noRepo, useApp } from '../../stores/app'
 import { buildTranscript, sessionLine } from '../chat/transcript'
 import { NewTeamDialog } from '../teams/NewTeamDialog'
 import { RailPage, RailPageHeader, RailPageSearch, RailPageToolbar } from './RailPage'
@@ -79,7 +79,7 @@ export function TeamsPage() {
         <NewTeamDialog
           projectId={target}
           noRepo={targetNoRepo}
-          accounts={chatAccounts(accounts)}
+          accounts={accounts}
           onCreate={createTeam}
           onClose={() => setCreating(false)}
         />

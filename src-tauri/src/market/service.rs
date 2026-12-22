@@ -184,7 +184,8 @@ pub fn install_flow(client: ClientKind) -> InstallFlow {
         ClientKind::Claude => InstallFlow::Direct,
         ClientKind::Codex => codex::install_flow(),
         ClientKind::Gemini => gemini::install_flow(),
-        ClientKind::OpenCode => opencode::install_flow(),
+        // No other agent has a catalog here, so nothing is ever installed.
+        _ => opencode::install_flow(),
     }
 }
 
@@ -265,6 +266,7 @@ async fn load_installed(ctx: &Ctx<'_>) -> Result<Vec<Item>, MarketError> {
         ClientKind::OpenCode => {
             opencode::installed_items(ctx.db, id).map_err(|e| MarketError::Cli(e.to_string()))?
         }
+        _ => vec![],
     };
     Ok(items)
 }
@@ -312,6 +314,7 @@ async fn load_available(ctx: &Ctx<'_>, refresh: bool) -> Result<Listing, MarketE
                 catalog::load(id, ctx.data_dir, ctx.fetcher, refresh, ctx.now).await?;
             Ok((items, Some(info)))
         }
+        _ => Ok((vec![], None)),
     }
 }
 
@@ -388,6 +391,7 @@ async fn load_connectors(ctx: &Ctx<'_>) -> Result<Vec<Item>, MarketError> {
         ClientKind::OpenCode => {
             opencode::parse_connectors(&ctx.run(&["mcp", "list"], LIST_TIMEOUT).await?)
         }
+        _ => vec![],
     })
 }
 
@@ -531,7 +535,7 @@ pub async fn marketplaces(ctx: &Ctx<'_>) -> Result<Vec<Marketplace>, MarketError
             &ctx.run(&["plugin", "marketplace", "list", "--json"], LIST_TIMEOUT)
                 .await?,
         ),
-        ClientKind::Gemini | ClientKind::OpenCode => Err(MarketError::Unsupported),
+        _ => Err(MarketError::Unsupported),
     }
 }
 
@@ -554,6 +558,7 @@ pub async fn run(ctx: &Ctx<'_>, action: &Action) -> Result<(), MarketError> {
         ClientKind::Codex => codex::action_args(action)?,
         ClientKind::Gemini => gemini::action_args(action)?,
         ClientKind::OpenCode => opencode::action_args(action)?,
+        _ => return Err(MarketError::Unsupported),
     };
     let result = ctx.run_os(&args, timeout_for(action)).await;
     match ctx.account.client {

@@ -6,7 +6,7 @@
  */
 import { create } from 'zustand'
 import * as api from '../lib/api'
-import type { Account, AccountStatus, ClientCheck, ClientKind } from '../lib/api'
+import type { Account, AccountStatus, AgentInfo, ClientCheck, ClientKind } from '../lib/api'
 import { useApp } from './app'
 import { useSettings } from './settings'
 
@@ -42,6 +42,10 @@ export function needsSetup(rows: SetupRow[]): boolean {
 /** The setup store's data and actions. */
 export type SetupStore = {
   rows: SetupRow[]
+  /** Every agent CLI and what this device has of it; empty until read. */
+  agents: Partial<Record<ClientKind, AgentInfo>>
+  /** Reads `agents` (at start, and after an install). */
+  loadAgents(): Promise<void>
   /** The sidebar notice was dismissed on this device. */
   dismissed: boolean
   /** Settings should scroll "This device" into view (set by `show`, cleared by the section). */
@@ -88,8 +92,19 @@ async function rowsFor(accounts: Account[], checks: Map<ClientKind, ClientCheck>
 
 export const useSetup = create<SetupStore>()((set, get) => ({
   rows: [],
+  agents: {},
   dismissed: localStorage.getItem(OFF_KEY) === '1',
   focus: false,
+
+  async loadAgents() {
+    // Unread, nothing is hidden: a failed read only keeps what was known.
+    try {
+      const list = await api.agentsList()
+      set({ agents: Object.fromEntries(list.map((a) => [a.client, a])) })
+    } catch {
+      // The Agents page reads them again when it opens.
+    }
+  },
 
   async load() {
     const accounts = useApp.getState().accounts

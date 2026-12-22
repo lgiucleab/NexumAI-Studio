@@ -8,7 +8,7 @@
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CLIENT_ACCENT } from '../../components/ClientBadge'
+import { clientAccent } from '../../components/ClientBadge'
 import { BranchIcon, ClockIcon, StopIcon } from '../../components/icons'
 import {
   ArrowUp,
@@ -34,8 +34,9 @@ import { Checkbox } from '../../components/ui/checkbox'
 import { Tip } from '../../components/ui/tooltip'
 import { LinkChip } from '../links/LinkMark'
 import type { DraftLink } from '../../stores/app'
+import { useSetup } from '../../stores/setup'
 import { cn } from '../../lib/cn'
-import type { Account, AttachmentSource, QueueWindow } from '../../lib/api'
+import type { Account, AttachmentSource, ClientKind, QueueWindow } from '../../lib/api'
 import { fromFile, fromPath, MAX_ATTACHMENTS, PendingChips, type Pending } from './Attachments'
 import { effortStops, levelFromStored } from './effort'
 import { sendTime } from './format'
@@ -148,6 +149,15 @@ const MODE_ICONS: Record<string, LucideIcon> = {
 
 /** Permission modes offered; the modes that skip prompts are left out on purpose. */
 const MODES = [null, 'acceptEdits', 'plan'] as const
+
+/** The modes a CLI is known to offer, until it has reported its own. */
+const KNOWN_MODES: Partial<Record<ClientKind, string[]>> = {
+  open_code: ['build', 'plan'],
+  codex: ['read-only', 'auto']
+}
+
+/** CLI modes that skip every question, left out as Claude's is. */
+const SKIPS = /yolo|bypass|full.?access|autopilot|dont.?ask|danger/i
 
 /** The composer. */
 export function Composer(p: ComposerProps) {
@@ -333,12 +343,17 @@ export function Composer(p: ComposerProps) {
 
   const modeLabel = (m: string | null) => t(`chat.options.${m ?? 'ask'}`)
   const client = p.account?.client ?? 'claude'
-  const opencode = client === 'open_code'
-  // OpenCode starts in `build`; its modes have no separate "ask" state.
-  const cliModeLabel = (m: string | null) => t(`chat.options.${m ?? 'build'}`, m ?? 'build')
+  // Claude's options are known here; every other CLI reports its own.
+  const fromCli = client !== 'claude'
+  // OpenCode starts in `build`; the others start as their own settings say.
+  const cliDefault = client === 'open_code' ? 'build' : 'defaultModel'
+  const cliModeLabel = (m: string | null) =>
+    // Some name a mode by a URL ending in `#name`.
+    t(`chat.options.${m ?? cliDefault}`, { defaultValue: m?.slice(m.lastIndexOf('#') + 1) })
+  const cliModes = (p.cliOptions?.modes ?? KNOWN_MODES[client] ?? []).filter((m) => !SKIPS.test(m))
   /** The permission pill's face: the mode's icon, its name and a chevron. */
   const pillLabel = (mode: string | null, label: string) => {
-    const Icon = MODE_ICONS[mode ?? (opencode ? 'build' : 'ask')] ?? Hand
+    const Icon = MODE_ICONS[mode ?? (client === 'open_code' ? 'build' : 'ask')] ?? Hand
     return (
       <>
         <Icon aria-hidden className="size-3.5" />
@@ -347,16 +362,16 @@ export function Composer(p: ComposerProps) {
       </>
     )
   }
-  // A value OpenCode doesn't offer (kept from a Claude account) isn't sent, so show the default.
+  // A value the CLI doesn't offer (kept from another account) isn't sent, so show the default.
   const offered = (v: string | null, list: string[] | undefined) =>
     // Before the CLI has reported its list, trust the stored value.
     list === undefined || (v !== null && list.includes(v)) ? v : null
   /** Menu choices from a list of values. */
   const choices = <V,>(values: readonly V[], label: (v: V) => string): Choice<V>[] =>
     values.map((value) => ({ value, label: label(value) }))
-  const model = opencode ? offered(p.options.model, p.cliOptions?.models) : p.options.model
-  // OpenCode takes no effort: no slider.
+  const model = fromCli ? offered(p.options.model, p.cliOptions?.models) : p.options.model
   const stops = effortStops(client)
+  const offeredModels = fromCli ? p.cliOptions?.models : undefined
   const savedLevel = stops ? levelFromStored(stops, p.options.effort) : ''
   // The pill follows the drag; the slider gets only the saved level, or it would see the
   // dragged level as already committed and never report the release.
@@ -482,18 +497,23 @@ export function Composer(p: ComposerProps) {
                 </button>
               </Tip>
             )}
-            {opencode ? (
-              <OptionPill
-                label={pillLabel(
-                  p.options.permissionMode,
-                  cliModeLabel(
-                    offered(p.options.permissionMode, p.cliOptions?.modes ?? ['build', 'plan'])
-                  )
-                )}
-                heading={t('chat.options.opencodeMode')}
-                choices={choices(p.cliOptions?.modes ?? ['build', 'plan'], cliModeLabel)}
-                onPick={(permissionMode) => p.onOptions({ permissionMode })}
-              />
+            {fromCli ? (
+              // An agent without modes has no pill.
+              cliModes.length > 0 && (
+                <OptionPill
+                  label={pillLabel(
+                    offered(p.options.permissionMode, cliModes),
+                    cliModeLabel(offered(p.options.permissionMode, cliModes))
+                  )}
+                  heading={t('chat.options.opencodeMode')}
+                  // OpenCode's default is one of its modes; the others can go back to their own.
+                  choices={choices(
+                    client === 'open_code' ? cliModes : [null, ...cliModes],
+                    cliModeLabel
+                  )}
+                  onPick={(permissionMode) => p.onOptions({ permissionMode })}
+                />
+              )
             ) : (
               <OptionPill
                 label={pillLabel(p.options.permissionMode, modeLabel(p.options.permissionMode))}
@@ -533,7 +553,7 @@ export function Composer(p: ComposerProps) {
           </span>
           <span className="ml-auto flex items-center gap-1.5">
             <ModelMenu
-              accent={CLIENT_ACCENT[client]}
+              accent={clientAccent(client)}
               label={
                 p.handingOff ? (
                   t('chat.handOff.working')
@@ -548,12 +568,8 @@ export function Composer(p: ComposerProps) {
               }
               disabled={p.handingOff}
               client={client}
-              models={
-                opencode
-                  ? [null, ...(p.cliOptions?.models ?? [])]
-                  : [null, ...MODELS[client].main.map((m) => m.id)]
-              }
-              more={opencode ? [] : MODELS[client].more.map((m) => m.id)}
+              models={[null, ...(offeredModels ?? MODELS[client]?.main.map((m) => m.id) ?? [])]}
+              more={offeredModels ? [] : (MODELS[client]?.more.map((m) => m.id) ?? [])}
               model={model}
               onModel={(m) => p.onOptions({ model: m })}
               stops={stops}
@@ -783,8 +799,11 @@ function DraftAccount(p: {
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
-  // Only the accounts a chat can use are offered; the rest of `targets` isn't shown here.
-  const ids = new Set(p.accounts.map((a) => a.id))
+  // Only the accounts whose agent is installed here (until that is known, all).
+  const agents = useSetup((s) => s.agents)
+  const ids = new Set(
+    p.accounts.filter((a) => agents[a.client]?.installed !== false).map((a) => a.id)
+  )
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>

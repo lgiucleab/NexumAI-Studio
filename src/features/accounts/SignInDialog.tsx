@@ -1,5 +1,5 @@
 /**
- * Sign-in for an account: the official `claude auth login` running in the
+ * Sign-in for an account: the CLI's own login running in the
  * built-in terminal with the account's own settings folder (rule 2: Nexum
  * never touches the credentials, the CLI does it all).
  */
@@ -11,6 +11,7 @@ import { Terminal } from '../../components/LazyTerminal'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog'
 import { accountsLogin, type Account, type PtyMessage } from '../../lib/api'
 import { useApp } from '../../stores/app'
+import { useSetup } from '../../stores/setup'
 
 /** Whether the account is signed in here, as last checked. */
 const signedIn = (id: string) => {
@@ -21,6 +22,7 @@ const signedIn = (id: string) => {
 /** The sign-in dialog for `account`; closing it re-checks the account's status. */
 export function SignInDialog({ account, onClose }: { account: Account; onClose: () => void }) {
   const { t } = useTranslation()
+  const command = useSetup((s) => s.agents[account.client]?.loginSlash)
   const open = useCallback(
     (cols: number, rows: number, ch: Channel<PtyMessage>) =>
       accountsLogin(account.id, cols, rows, ch),
@@ -48,7 +50,11 @@ export function SignInDialog({ account, onClose }: { account: Account; onClose: 
     >
       <DialogContent className="w-[720px]">
         <DialogTitle>{t('accounts.signInTitle', { name: account.name })}</DialogTitle>
-        <DialogDescription>{t('accounts.signInHint')}</DialogDescription>
+        <DialogDescription>
+          {[command && t('settings.agents.loginSlash', { command }), t('accounts.signInHint')]
+            .filter(Boolean)
+            .join(' ')}
+        </DialogDescription>
         <div className="h-[380px] overflow-hidden rounded-lg border border-input bg-background">
           <Terminal open={open} />
         </div>

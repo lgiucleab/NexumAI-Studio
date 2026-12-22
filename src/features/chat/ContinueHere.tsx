@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ClientBadge } from '../../components/ClientBadge'
 import type { Session } from '../../lib/api'
-import { chatAccounts, useApp } from '../../stores/app'
+import { useApp } from '../../stores/app'
 
 /** The read-only box with the account picker and "Continue here". */
 export function ContinueHere({ session }: { session: Session }) {
@@ -19,7 +19,7 @@ export function ContinueHere({ session }: { session: Session }) {
   const continueHere = useApp((s) => s.continueHere)
   const chooseFolder = useApp((s) => s.chooseFolder)
   // Only accounts signed in on this device can run the summary.
-  const usable = chatAccounts(accounts).filter((a) => {
+  const usable = accounts.filter((a) => {
     const st = status[a.id]
     return a.client === session.client && st !== undefined && st !== 'unknown' && st.signedIn
   })

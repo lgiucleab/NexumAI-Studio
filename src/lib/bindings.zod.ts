@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { type Value, type MenuNode } from "./bindings";
 
-export const clientKindSchema = z.union([z.literal("claude"), z.literal("codex"), z.literal("gemini"), z.literal("open_code")]);
+export const clientKindSchema = z.union([z.literal("claude"), z.literal("codex"), z.literal("gemini"), z.literal("open_code"), z.literal("copilot"), z.literal("cursor"), z.literal("grok"), z.literal("droid"), z.literal("kiro"), z.literal("antigravity"), z.literal("kimi"), z.literal("qwen"), z.literal("kilo"), z.literal("goose"), z.literal("auggie"), z.literal("hermes"), z.literal("mimo"), z.literal("dsh"), z.literal("pi"), z.literal("omp")]);
 
 export const accountStatusSchema = z.object({
     signedIn: z.boolean(),
@@ -39,6 +39,17 @@ export const attachmentRefSchema = z.object({
 export const teamRoleSchema = z.union([z.literal("planner"), z.literal("builder"), z.literal("reviewer")]);
 
 export const permissionDecisionSchema = z.union([z.literal("allow"), z.literal("deny"), z.literal("always_allow")]);
+
+export const agentInfoSchema = z.object({
+    client: clientKindSchema,
+    installed: z.boolean(),
+    version: z.string().nullable(),
+    needs: z.string().nullable(),
+    severalAccounts: z.boolean(),
+    loginSlash: z.string().nullable(),
+    terminal: z.boolean(),
+    docs: z.string()
+});
 
 export const apiErrorSchema = z.object({
     code: z.string(),

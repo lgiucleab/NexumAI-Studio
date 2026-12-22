@@ -21,7 +21,7 @@ The NexumAI runs it. To contact us, open an issue in the repository: [https://gi
 
 ## What never leaves your computer
 
-- Your CLI logins and credentials (Claude Code, Codex, Gemini, OpenCode). Signing in to them is always done by the official CLI on your computer.
+- Your CLI logins and credentials (Claude Code, Codex, Gemini, OpenCode and the others in Settings › Agents). Signing in to them is always done by the official CLI on your computer.
 - The private halves of your keys.
 
 ## Where it runs
@@ -44,7 +44,7 @@ When it is on, the app sends these events, and nothing else, to PostHog's EU Clo
 
 - With every event: the app version, the operating system and its version, the processor type, a random install id, and a random id for this launch.
 - App opened.
-- Session started or created: which CLI (Claude Code, Codex, Gemini, OpenCode), and chat or terminal.
+- Session started or created: which CLI (Claude Code, Codex, Gemini, OpenCode and the others in Settings › Agents), and chat or terminal.
 - Message sent: which CLI.
 - Agent error: which CLI and a category (sign-in, limit, network, crash, other).
 - Project added: how (a folder), and whether it is a Git repository.

@@ -1,10 +1,11 @@
 //! Sign-in and status for every provider, always through the official CLI:
 //! the login runs in the built-in terminal, and the status comes from the
-//! CLI's own status command where it has one. Gemini and OpenCode have none,
-//! and Nexum never looks at where a CLI keeps its login (rule 2), so their
-//! status is unknown.
+//! CLI's own status command where it has one. The others
+//! have none, and Nexum never looks at where a CLI keeps its login (rule 2), so
+//! their status is unknown.
 
 use super::claude::{self, AccountStatus, LaunchSpec};
+use crate::adapters::agents::spec;
 use crate::adapters::discovery::account_env;
 use crate::adapters::{AccountRef, AdapterError, ClientKind};
 use crate::process::{RunError, output_within};
@@ -16,22 +17,21 @@ use std::time::Duration;
 const STATUS_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// The command that signs `account` in, to run in the built-in terminal.
-/// Gemini has no login subcommand: it asks for auth on its first start.
+/// A CLI without a login subcommand asks when it starts.
 pub fn login_command(cli: &Path, account: &AccountRef) -> LaunchSpec {
-    let args: &[&str] = match account.client {
-        ClientKind::Claude | ClientKind::OpenCode => &["auth", "login"],
-        ClientKind::Codex => &["login"],
-        ClientKind::Gemini => &[],
-    };
     LaunchSpec {
         program: cli.to_path_buf(),
-        args: args.iter().map(OsString::from).collect(),
+        args: spec(account.client)
+            .login
+            .iter()
+            .map(OsString::from)
+            .collect(),
         env: account_env(account.client, cli, account.config_dir.as_deref()),
     }
 }
 
 /// Asks the CLI whether `account` is signed in. `None` means the CLI cannot
-/// tell (Gemini, OpenCode). `extra_env` is for tests.
+/// tell (all but Claude Code and Codex). `extra_env` is for tests.
 pub async fn auth_status(
     cli: &Path,
     account: &AccountRef,
@@ -62,7 +62,7 @@ pub async fn auth_status(
             );
             Ok(Some(parse_codex_status(&text, out.status.success())))
         }
-        ClientKind::Gemini | ClientKind::OpenCode => Ok(None),
+        _ => Ok(None),
     }
 }
 

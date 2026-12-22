@@ -15,7 +15,6 @@ import {
   canWorktree,
   draftParts,
   draftWorktree,
-  chatAccounts,
   compareOpen,
   findSession,
   focusedContent,
@@ -478,7 +477,7 @@ export function ChatView({ content, compact }: Props) {
           }
           place={placePath ? { path: placePath, branch: placeBranch } : undefined}
           account={account}
-          accounts={chatAccounts(accounts)}
+          accounts={accounts}
           isDraft={isDraft}
           initialText={creation ? creation.typed.text : state.prefill[composerId]}
           initialFiles={
@@ -515,11 +514,11 @@ export function ChatView({ content, compact }: Props) {
           files={() =>
             api.gitFiles(session ? { sessionId: session.id } : { projectId: projectId ?? '' })
           }
-          // Claude and OpenCode report their commands; for the others there is no `/` menu.
+          // Claude and OpenCode always report commands; another CLI has a `/` menu once it does.
           commands={
-            account?.client === 'claude' || account?.client === 'open_code'
-              ? (state.cliCommands[account.id] ?? null)
-              : undefined
+            account &&
+            (state.cliCommands[account.id] ??
+              (account.client === 'claude' || account.client === 'open_code' ? null : undefined))
           }
           cliOptions={account ? state.cliOptions[account.id] : undefined}
           reportedModel={reportedModel}

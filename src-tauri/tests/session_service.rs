@@ -2108,7 +2108,7 @@ async fn fork_copies_the_transcript_and_resumes_with_fork_session() {
     e.svc.send(s.id, "hi", sink.clone()).await.unwrap();
     assert!(wait_for(&got, 10, turn_ended(1)).await);
     e.svc.stop(s.id).await.unwrap();
-    let fork = e.svc.fork(s.id).await.unwrap();
+    let fork = e.svc.fork(s.id, false).await.unwrap();
     assert_eq!(fork.title, "t (fork)");
     assert_eq!(fork.project_id, s.project_id);
     assert_eq!(kinds(&e.db, &fork), kinds(&e.db, &s));

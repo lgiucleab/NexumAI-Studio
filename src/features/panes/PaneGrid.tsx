@@ -6,20 +6,32 @@
  * top bar; with splits a header-row-tall row above them drags the window and
  * sits under the fixed window buttons. Also owns the tab keys: ⌘⇧] / ⌘⇧[
  * next / previous tab, ⌘⌥] / ⌘⌥[ the same kind, Ctrl-Tab the last one used
- * (Ctrl for ⌘ off macOS).
+ * (Ctrl for ⌘ off macOS); and ⇧⌘J (Ctrl-Shift-F11), which continues the
+ * shown chat in a terminal, or a terminal's in a chat.
  */
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useBreakpoint } from '../../lib/breakpoint'
 import { isMac } from '../../lib/platform'
-import { activeLayout, compareOpen, useApp } from '../../stores/app'
+import { activeLayout, compareOpen, findSession, focusedContent, useApp } from '../../stores/app'
 import type { LayoutNode } from '../../stores/layout'
 import { Empty } from '../chat/ChatView'
 import { CompareBar } from '../compare/CompareBar'
 import { Pane } from './Pane'
+import { canContinue } from './SessionTabItems'
 
 /** A keyboard nudge of a divider. */
 const STEP = 0.05
+
+/** Continues the focused chat in the other form, if it can now. */
+function continueShown() {
+  const app = useApp.getState()
+  const shown = focusedContent(app)
+  const session = shown?.kind === 'session' ? findSession(app, shown.id) : undefined
+  if (shown?.kind === 'session' && session && canContinue(session, shown.view)) {
+    return app.continueIn(session.id, shown.view === 'cli' ? 'chat' : 'cli')
+  }
+}
 
 /** The tab keys, while the work screen shows. */
 function useTabKeys() {
@@ -30,6 +42,14 @@ function useTabKeys() {
       if (e.code === 'Tab' && e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
         e.preventDefault()
         return app.recentTab()
+      }
+      if (
+        isMac
+          ? e.metaKey && e.shiftKey && e.code === 'KeyJ'
+          : e.ctrlKey && e.shiftKey && e.code === 'F11'
+      ) {
+        e.preventDefault()
+        return void continueShown()
       }
       const step = e.code === 'BracketRight' ? 1 : e.code === 'BracketLeft' ? -1 : 0
       if (!mod || !step || e.shiftKey === e.altKey) {

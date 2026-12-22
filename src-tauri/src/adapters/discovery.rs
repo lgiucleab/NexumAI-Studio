@@ -4,36 +4,33 @@
 //! `which` crate resolves through `PATHEXT`.
 
 use super::ClientKind;
+use super::agents::{AGENTS, spec};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 /// Executable name of each CLI (without extension).
 pub fn binary_name(client: ClientKind) -> &'static str {
-    match client {
-        ClientKind::Claude => "claude",
-        ClientKind::Codex => "codex",
-        ClientKind::Gemini => "gemini",
-        ClientKind::OpenCode => "opencode",
-    }
+    spec(client).binary
 }
 
 /// Environment variables that point a CLI at an account's config folder
 /// `dir`. Some CLIs need several (OpenCode keeps its login in the XDG data
-/// folder, so all XDG folders are moved under `dir`).
+/// folder, so all XDG folders are moved under `dir`); a CLI with one sign-in
+/// per computer has none.
 pub fn isolation_env(client: ClientKind, dir: &Path) -> Vec<(&'static str, PathBuf)> {
-    match client {
-        ClientKind::Claude => vec![("CLAUDE_CONFIG_DIR", dir.to_path_buf())],
-        ClientKind::Codex => vec![("CODEX_HOME", dir.to_path_buf())],
-        // Gemini treats this as its home: config lives in `<dir>/.gemini`.
-        ClientKind::Gemini => vec![("GEMINI_CLI_HOME", dir.to_path_buf())],
-        // OPENCODE_CONFIG_DIR alone is not enough: the login lives in the data folder.
-        ClientKind::OpenCode => vec![
-            ("XDG_CONFIG_HOME", dir.join("config")),
-            ("XDG_DATA_HOME", dir.join("data")),
-            ("XDG_STATE_HOME", dir.join("state")),
-            ("XDG_CACHE_HOME", dir.join("cache")),
-        ],
-    }
+    spec(client)
+        .home
+        .iter()
+        .map(|(var, sub)| {
+            // Joining "" would add a trailing slash.
+            let path = if sub.is_empty() {
+                dir.to_path_buf()
+            } else {
+                dir.join(sub)
+            };
+            (*var, path)
+        })
+        .collect()
 }
 
 /// Environment variables every child process of `client` gets on top of
@@ -66,14 +63,13 @@ pub fn account_env(
 pub fn known_dirs(home: Option<&Path>, appdata: Option<&Path>) -> Vec<PathBuf> {
     let mut dirs = Vec::new();
     if let Some(h) = home {
-        for rel in [
-            &[".bun", "bin"][..],
-            &[".npm-global", "bin"],
-            &[".local", "bin"],
-            // OpenCode's install script (opencode.ai/v2/install).
-            &[".opencode", "bin"],
-        ] {
-            dirs.push(rel.iter().fold(h.to_path_buf(), |p, part| p.join(part)));
+        let shared = [&[".bun", "bin"][..], &[".npm-global", "bin"]];
+        // Then where each agent's own install script puts it.
+        for rel in shared.iter().chain(AGENTS.iter().flat_map(|a| a.dirs)) {
+            let dir = rel.iter().fold(h.to_path_buf(), |p, part| p.join(part));
+            if !dirs.contains(&dir) {
+                dirs.push(dir);
+            }
         }
     }
     if cfg!(unix) {
@@ -94,10 +90,15 @@ pub fn known_dirs(home: Option<&Path>, appdata: Option<&Path>) -> Vec<PathBuf> {
 
 /// Finds `client`'s executable: the user override first, then PATH, then [`known_dirs`].
 pub fn find_cli(client: ClientKind, override_path: Option<&Path>) -> Option<PathBuf> {
+    find_program(binary_name(client), override_path)
+}
+
+/// [`find_cli`] by program name.
+pub fn find_program(name: &str, override_path: Option<&Path>) -> Option<PathBuf> {
     let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"));
     let appdata = std::env::var_os("APPDATA");
     find_in(
-        binary_name(client),
+        name,
         override_path,
         std::env::var_os("PATH"),
         &known_dirs(

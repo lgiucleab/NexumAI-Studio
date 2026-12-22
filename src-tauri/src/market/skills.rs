@@ -39,6 +39,7 @@ pub fn roots(account: &AccountRef, home: &Path) -> Vec<PathBuf> {
             // OpenCode reads both spellings.
             vec![base.join("skill"), base.join("skills")]
         }
+        _ => vec![],
     }
 }
 

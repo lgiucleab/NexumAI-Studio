@@ -1,21 +1,28 @@
-//! The adapter layer: one `AgentAdapter` per CLI (Claude Code, Codex, Gemini,
-//! OpenCode) behind a common interface, so sessions, UI and storage never
-//! care which CLI is running.
+//! The adapter layer: every agent CLI behind a common interface, so sessions,
+//! UI and storage never care which CLI is running. Claude Code, Codex and Pi
+//! have an adapter each; all others share the ACP one. `agents` holds what
+//! differs between them.
 //!
 //! The spec's single trait is split in two: `AgentAdapter` knows how to start
 //! a CLI, `AgentSession` controls one running process. One adapter spawns many
 //! sessions (one per account × project).
 
 pub mod acp;
+pub mod acp_agent;
+pub mod agents;
+pub(crate) mod child;
 pub mod claude;
+pub mod codex;
 pub mod discovery;
 pub mod install;
-pub mod opencode;
+pub mod pi;
 pub mod pty;
 
+use crate::accounts::claude::LaunchSpec;
 use crate::events::{AgentEvent, PermissionDecision, UsageInfo};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
@@ -27,6 +34,22 @@ pub enum ClientKind {
     Codex,
     Gemini,
     OpenCode,
+    Copilot,
+    Cursor,
+    Grok,
+    Droid,
+    Kiro,
+    Antigravity,
+    Kimi,
+    Qwen,
+    Kilo,
+    Goose,
+    Auggie,
+    Hermes,
+    Mimo,
+    Dsh,
+    Pi,
+    Omp,
 }
 
 /// The minimum an adapter needs to know about an account to launch its CLI.
@@ -81,10 +104,46 @@ pub enum AdapterError {
     Spawn(String),
     #[error(transparent)]
     Io(#[from] std::io::Error),
+    /// The CLI is older than the oldest version whose chat works.
+    #[error("{client:?} {found} is too old, it needs {needed}")]
+    TooOld {
+        client: ClientKind,
+        found: String,
+        needed: &'static str,
+    },
     #[error("unexpected CLI output: {0}")]
     Protocol(String),
     #[error("not supported by this client: {0}")]
     Unsupported(&'static str),
+}
+
+/// The command that opens `client`'s own terminal screen, on the conversation
+/// in `options.resume` when the CLI can reopen one by id.
+fn interactive_spec(
+    client: ClientKind,
+    cli_override: Option<&Path>,
+    account: &AccountRef,
+    options: &SpawnOptions,
+    extra_env: &[(OsString, OsString)],
+) -> Result<LaunchSpec, AdapterError> {
+    let spec = agents::spec(client);
+    let cli = match spec.tui {
+        Some(tui) => discovery::find_program(tui, cli_override),
+        None => discovery::find_cli(client, cli_override),
+    }
+    .ok_or(AdapterError::CliNotFound(client))?;
+    let mut env = discovery::account_env(client, &cli, account.config_dir.as_deref());
+    env.extend(extra_env.iter().cloned());
+    let args = match (&options.resume, spec.resume) {
+        (Some(id), Some(agents::Resume::Arg(flag))) => vec![flag.into(), id.into()],
+        (Some(id), Some(agents::Resume::Joined(flag))) => vec![format!("{flag}={id}").into()],
+        _ => vec![],
+    };
+    Ok(LaunchSpec {
+        program: cli,
+        args,
+        env,
+    })
 }
 
 /// Knows how to launch one kind of CLI.
@@ -106,7 +165,7 @@ pub trait AgentAdapter: Send + Sync {
         account: &AccountRef,
         options: &SpawnOptions,
         new_id: Option<&str>,
-    ) -> Result<crate::accounts::claude::LaunchSpec, AdapterError>;
+    ) -> Result<LaunchSpec, AdapterError>;
     /// Runs the CLI once, non-interactively, in `dir`: `prompt` as the
     /// instruction, `stdin` as its input. Returns the reply text, trimmed.
     async fn one_shot(

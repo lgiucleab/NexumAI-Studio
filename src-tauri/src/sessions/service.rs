@@ -58,6 +58,9 @@ pub enum ServiceError {
     NoWorktree(PathBuf),
     #[error("another tool made this worktree: {0}")]
     Outside(PathBuf),
+    /// The CLI has no copy of this chat's conversation to go on from.
+    #[error("the agent cannot copy this conversation")]
+    NoCopy,
 }
 
 impl From<Stopped> for ServiceError {
@@ -70,6 +73,7 @@ impl From<Stopped> for ServiceError {
 fn adapter_code(e: &AdapterError) -> &'static str {
     match e {
         AdapterError::CliNotFound(_) => "cli.missing",
+        AdapterError::TooOld { .. } => "cli.too_old",
         _ => "cli.failed",
     }
 }
@@ -89,6 +93,7 @@ impl ServiceError {
             Self::ArchiveFailed(_) => "hooks.archive_failed",
             Self::NoWorktree(_) => "worktree.gone",
             Self::Outside(_) => "worktree.outside",
+            Self::NoCopy => "session.no_copy",
         }
     }
 }
@@ -1165,8 +1170,9 @@ impl SessionService {
             .ok_or(ServiceError::NotFound(session.account_id))?;
         let cwd = self.work_dir(&session)?;
         let new_id = match session.cli_session_id {
-            Some(_) => None,
-            None => Some(Uuid::now_v7().to_string()),
+            None if session.client == ClientKind::Claude => Some(Uuid::now_v7().to_string()),
+            // The others name their conversations themselves.
+            _ => None,
         };
         let fork_from = match session.cli_session_id {
             Some(_) => None,
@@ -1237,8 +1243,9 @@ impl SessionService {
     /// (a shared worktree, like a hand-off), titled "<title> (fork)", with
     /// the stored messages copied so its transcript shows. A Claude chat
     /// with a CLI conversation resumes it with `--fork-session` on the first
-    /// send; any other chat starts a fresh conversation (the UI briefs it).
-    pub async fn fork(&self, session_id: Uuid) -> Result<Session, ServiceError> {
+    /// send; another CLI that can copy its conversation does so now; any other chat starts a fresh conversation (the UI briefs it).
+    /// With `exact`, a chat whose conversation can't be copied is not forked.
+    pub async fn fork(&self, session_id: Uuid, exact: bool) -> Result<Session, ServiceError> {
         let old = sessions::get(&self.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
         let new = sessions::create(
             &self.db,
@@ -1260,19 +1267,57 @@ impl SessionService {
                 parent_session_id: None,
             },
         )?;
-        let copied = messages::copy(&self.db, session_id, new.id).and_then(|_| {
-            match (old.client, &old.cli_session_id) {
+        let copied: Result<(), ServiceError> = async {
+            messages::copy(&self.db, session_id, new.id)?;
+            let from = match old.cli_session_id {
+                Some(cli) => Some(cli),
+                None => sessions::fork_from(&self.db, session_id)?,
+            };
+            match (old.client, from) {
                 (ClientKind::Claude, Some(cli)) => {
-                    sessions::set_fork_from(&self.db, new.id, Some(cli))
+                    sessions::set_fork_from(&self.db, new.id, Some(&cli))?;
                 }
-                _ => Ok(()),
+                (_, Some(cli)) => match self.copy_conversation(&new, cli).await {
+                    Ok(id) => sessions::set_cli_session_id(&self.db, new.id, Some(&id))?,
+                    Err(e) if exact => return Err(e),
+                    Err(_) => {}
+                },
+                (_, None) if exact => return Err(ServiceError::NoCopy),
+                _ => {}
             }
-        });
+            Ok(())
+        }
+        .await;
         if let Err(e) = copied {
             let _ = sessions::delete(&self.db, new.id);
-            return Err(e.into());
+            return Err(e);
         }
         sessions::get(&self.db, new.id)?.ok_or(ServiceError::NotFound(new.id))
+    }
+
+    /// Has the CLI copy its conversation `from`, for `session`; returns the
+    /// copy's id.
+    async fn copy_conversation(
+        &self,
+        session: &Session,
+        from: String,
+    ) -> Result<String, ServiceError> {
+        let mut spawned = match self.spawn(session, Some(from), true).await {
+            // It answered, so it runs: it just can't do this.
+            Err(ServiceError::Adapter(
+                AdapterError::Protocol(_) | AdapterError::Unsupported(_),
+            )) => return Err(ServiceError::NoCopy),
+            r => r?,
+        };
+        let mut id = None;
+        while let Ok(Some(e)) = tokio::time::timeout(RESUME_CHECK, spawned.events.recv()).await {
+            if let AgentEvent::SessionStarted { cli_session_id, .. } = e {
+                id = Some(cli_session_id);
+                break;
+            }
+        }
+        let _ = spawned.session.shutdown().await;
+        id.ok_or(ServiceError::NoCopy)
     }
 
     /// Deletes a chat: stops its CLI, optionally removes its worktree (only

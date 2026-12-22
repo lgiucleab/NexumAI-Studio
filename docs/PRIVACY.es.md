@@ -21,7 +21,7 @@ El proyecto NexumAI Studio. Para contactarnos, abre una incidencia en el reposit
 
 ## Qué nunca sale de tu ordenador
 
-- Tus inicios de sesión y credenciales de las CLI (Claude Code, Codex, Gemini, OpenCode). Iniciar sesión en ellas lo hace siempre la CLI oficial en tu ordenador.
+- Tus inicios de sesión y credenciales de las CLI (Claude Code, Codex, Gemini, OpenCode y las demás de Ajustes › Agentes). Iniciar sesión en ellas lo hace siempre la CLI oficial en tu ordenador.
 - Las mitades privadas de tus claves.
 
 ## Dónde se ejecuta
@@ -44,7 +44,7 @@ Si lo activas, la aplicación envía estos eventos, y nada más, a la nube europ
 
 - Con cada evento: la versión de la aplicación, el sistema operativo y su versión, el tipo de procesador, un id de instalación aleatorio y un id aleatorio para esta ejecución.
 - Aplicación abierta.
-- Sesión iniciada o creada: qué CLI (Claude Code, Codex, Gemini, OpenCode), y chat o terminal.
+- Sesión iniciada o creada: qué CLI (Claude Code, Codex, Gemini, OpenCode y las demás de Ajustes › Agentes), y chat o terminal.
 - Mensaje enviado: qué CLI.
 - Error del agente: qué CLI y una categoría (inicio de sesión, límite, red, cierre inesperado, otro).
 - Proyecto añadido: cómo (una carpeta) y si es un repositorio Git.

@@ -293,6 +293,29 @@ test("an OpenCode pill shows the default for a value OpenCode doesn't offer", ()
   expect(screen.getByRole('button', { name: en.chat.options.build })).toBeInTheDocument()
 })
 
+test('an agent that reports no modes has no mode pill, and modes that skip questions are left out', async () => {
+  const pi: Account = { ...account, client: 'pi' }
+  const { unmount } = render(
+    <Composer
+      {...props({ account: pi, accounts: [pi], cliOptions: { models: ['m'], modes: [] } })}
+    />
+  )
+  expect(screen.getAllByRole('button', { name: en.chat.options.defaultModel })).toHaveLength(1)
+  unmount()
+  const qwen: Account = { ...account, client: 'qwen' }
+  const url = 'https://agentclientprotocol.com/protocol/session-modes#agent'
+  const p = props({
+    account: qwen,
+    accounts: [qwen],
+    cliOptions: { models: [], modes: ['plan', 'yolo', url] }
+  })
+  render(<Composer {...p} />)
+  await userEvent.click(screen.getAllByRole('button', { name: en.chat.options.defaultModel })[0])
+  expect(screen.queryByRole('menuitem', { name: /yolo/ })).toBeNull()
+  await userEvent.click(screen.getByRole('menuitem', { name: 'agent' }))
+  expect(p.onOptions).toHaveBeenCalledWith({ permissionMode: url })
+})
+
 /** A file of `size` bytes whose contents start with `head`. */
 const file = (name: string, type: string, size: number, head = '\x89PNG') =>
   new File([head, new Uint8Array(Math.max(0, size - head.length))], name, { type })
@@ -412,7 +435,7 @@ test.each([
   render(
     <Composer {...props({ account: { ...account, client }, accounts: [{ ...account, client }] })} />
   )
-  await userEvent.click(screen.getByRole('button', { name: /Default/ }))
+  await userEvent.click(screen.getByRole('button', { name: /Default.*Medium/ }))
   await userEvent.click(screen.getByRole('menuitem', { name: /Effort/ }))
   const slider = document.querySelector<HTMLElement>('[data-slot="effort-slider"]')
   expect(slider?.style.getPropertyValue('--color-primary')).toBe(color)

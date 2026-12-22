@@ -24,6 +24,7 @@ import type {
   CreationProgress,
   Account,
   AccountStatus,
+  AgentInfo,
   NewPr,
   PrInfo,
   PushMode,
@@ -116,6 +117,7 @@ export type {
   Port,
   PortScan,
   AccountStatus,
+  AgentInfo,
   AccountUsage,
   AgentEvent,
   ApiError,
@@ -334,9 +336,11 @@ export const accountsRemove = (id: string) => call<void>('accounts_remove', none
 /** The account's sign-in status; `null` when its CLI cannot tell (Gemini, OpenCode). */
 export const accountsStatus = (id: string) =>
   call<AccountStatus | null>('accounts_status', s.accountStatusSchema.nullable(), { id })
-/** Checks one CLI on this device. */
-export const clientsCheck = (client: ClientKind) =>
-  call<ClientCheck>('clients_check', s.clientCheckSchema, { client })
+/** Checks one CLI on this device; `update` also asks how an installed one is updated. */
+export const clientsCheck = (client: ClientKind, update = false) =>
+  call<ClientCheck>('clients_check', s.clientCheckSchema, { client, update })
+/** Every agent CLI Nexum knows, and what this device has of it. */
+export const agentsList = () => call<AgentInfo[]>('agents_list', z.array(s.agentInfoSchema))
 /** Installs the CLI in a terminal with the method Rust picks; returns the PTY id. */
 export const clientsInstall = (
   client: ClientKind,
@@ -577,7 +581,9 @@ export const hooksRunSetup = (
   onOutput: Channel<PtyMessage>
 ) => call<string>('hooks_run_setup', z.string(), { sessionId, approvedOnce, cols, rows, onOutput })
 /** "Fork": a new chat that starts with this chat's conversation. */
-export const sessionsFork = (id: string) => call<Session>('sessions_fork', s.sessionSchema, { id })
+/** Forks a chat; `exact` fails when its CLI can't copy the conversation. */
+export const sessionsFork = (id: string, exact = false) =>
+  call<Session>('sessions_fork', s.sessionSchema, { id, exact })
 /** A project's sidebar sections, in order. */
 export const sectionsList = (projectId: string) =>
   call<SidebarSection[]>('sections_list', z.array(s.sidebarSectionSchema), { projectId })

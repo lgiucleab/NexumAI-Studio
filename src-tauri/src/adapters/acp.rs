@@ -2,7 +2,7 @@
 //! JSON-RPC 2.0 over a child process's stdin/stdout. Every request, reply and
 //! notification is one of the `agent-client-protocol` crate's typed messages;
 //! the transport (tokio pipes, one reader task) is Nexum's own. It knows nothing about a
-//! particular CLI (OpenCode today, Gemini later): it matches replies to
+//! particular CLI: it matches replies to
 //! requests, turns `session/update` notifications into [`AgentEvent`]s, and
 //! turns `session/request_permission` into a permission card. Every other
 //! request from the agent is refused, because Nexum declares no file-system or
@@ -101,8 +101,22 @@ impl AcpClient {
         request: R,
     ) -> Result<R::Response, AcpError> {
         let method = request.method().to_owned();
+        let result = self.request_raw(request).await?;
+        R::Response::from_json(&method, result).map_err(|e| AcpError::Invalid(e.to_string()))
+    }
+
+    /// [`Self::request`] with the reply as sent, for fields the crate leaves out.
+    pub async fn request_raw<R: JsonRpcRequest + Serialize>(
+        &self,
+        request: R,
+    ) -> Result<Value, AcpError> {
         let params =
             serde_json::to_value(&request).map_err(|e| AcpError::Invalid(e.to_string()))?;
+        self.call(request.method(), params).await
+    }
+
+    /// Sends a request the crate has no type for and waits for its reply.
+    pub async fn call(&self, method: &str, params: Value) -> Result<Value, AcpError> {
         let (tx, rx) = oneshot::channel();
         let id = {
             let mut s = self.shared.lock().unwrap();
@@ -116,8 +130,7 @@ impl AcpClient {
         };
         self.write(&json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}))
             .await?;
-        let result = rx.await.unwrap_or(Err(AcpError::Closed))?;
-        R::Response::from_json(&method, result).map_err(|e| AcpError::Invalid(e.to_string()))
+        rx.await.unwrap_or(Err(AcpError::Closed))
     }
 
     /// Sends a notification (no reply expected).

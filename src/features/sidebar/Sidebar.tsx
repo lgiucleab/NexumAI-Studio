@@ -27,7 +27,7 @@ import {
   type SidebarSection,
   type Team
 } from '../../lib/api'
-import { chatAccounts, focusedContent, noRepo, targetKey, useApp } from '../../stores/app'
+import { focusedContent, noRepo, targetKey, useApp } from '../../stores/app'
 import { allTabs } from '../../stores/layout'
 import { NewTeamDialog } from '../teams/NewTeamDialog'
 import { TeamsSection, teamSessionIds } from '../teams/TeamsSection'
@@ -544,7 +544,7 @@ export function Sidebar() {
           <NewTeamDialog
             projectId={teaming}
             noRepo={teamingNoRepo}
-            accounts={chatAccounts(accounts)}
+            accounts={accounts}
             onCreate={createTeam}
             onClose={() => setTeaming(null)}
           />

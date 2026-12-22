@@ -21,6 +21,11 @@ test('a freshly picked alias wins over an older reported id', () => {
   expect(displayModel('opus', 'claude-opus-5-5')).toBe('Opus 5.5')
 })
 
+test('a GPT id reads as the provider writes it', () => {
+  expect(displayModel('gpt-5.6-sol')).toBe('GPT-5.6 Sol')
+  expect(displayModel('gpt-5.5')).toBe('GPT-5.5')
+})
+
 test('a dated id drops the date, and OpenCode drops the provider', () => {
   expect(displayModel(null, 'claude-sonnet-4-20250514')).toBe('Sonnet 4')
   expect(displayModel('opencode/big-pickle')).toBe('big-pickle')

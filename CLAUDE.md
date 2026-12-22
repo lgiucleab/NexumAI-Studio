@@ -1,6 +1,6 @@
 # Nexum: instructions for Claude
 
-Nexum is an FSL-1.1-ALv2 (Functional Source License) Tauri 2 desktop app that launches the official AI coding CLIs (Claude Code, Codex CLI, Gemini CLI, OpenCode) as child processes and shows them as a chat or a terminal, with several accounts at once. Full design: `docs/DESIGN.md`. Spike results: `docs/SPIKES.md`. Current plan: `docs/superpowers/plans/`.
+Nexum is an FSL-1.1-ALv2 (Functional Source License) Tauri 2 desktop app that launches the official AI coding CLIs (Claude Code, Codex CLI, Gemini CLI, OpenCode and 16 more, listed in `src-tauri/src/adapters/agents.rs`) as child processes and shows them as a chat or a terminal, with several accounts at once. Full design: `docs/DESIGN.md`. Spike results: `docs/SPIKES.md`. Current plan: `docs/superpowers/plans/`.
 
 ## Rules that are never broken
 
@@ -19,7 +19,7 @@ Nexum is an FSL-1.1-ALv2 (Functional Source License) Tauri 2 desktop app that la
 
 ## Layout
 
-- `src-tauri/src/`: `adapters/` (AgentAdapter trait + one file per CLI, `pty.rs`), `permissions/`, `events.rs`, later `accounts/`, `projects/`, `sessions/`, `git/`, `usage/`, `storage/`.
+- `src-tauri/src/`: `adapters/` (AgentAdapter trait; `agents.rs` the table of every CLI; `claude.rs`, `codex.rs`, `pi.rs`, and `acp_agent.rs` for all the others; `pty.rs`), `permissions/`, `events.rs`, later `accounts/`, `projects/`, `sessions/`, `git/`, `usage/`, `storage/`.
 - `src-tauri/tests/`: integration tests; `spike_*.rs` are `#[ignore]` live tests; `fixtures/` holds redacted CLI recordings.
 - `src/`: `features/`, `components/`, `stores/`, `i18n/`.
 

@@ -26,11 +26,13 @@
       "in_cli_view": "Essa sessão está aberta na visualização CLI. Feche-a para voltar ao chat.",
       "busy": "Essa sessão está em execução. Pare-a primeiro.",
       "already_answered": "Já respondido.",
-      "bad_nest": "Um chat não pode ficar dentro de si mesmo, de um chat aninhado nele nem de um chat de outro projeto."
+      "bad_nest": "Um chat não pode ficar dentro de si mesmo, de um chat aninhado nele nem de um chat de outro projeto.",
+      "no_copy": "Este agente não consegue copiar a conversa, então ela não pode continuar em outra aba. A conversa ficou como estava."
     },
     "cli": {
       "missing": "A CLI não está instalada ou o NexumAI Studio não consegue encontrá-la.",
-      "failed": "A CLI não conseguiu iniciar ou parou inesperadamente."
+      "failed": "A CLI não conseguiu iniciar ou parou inesperadamente.",
+      "too_old": "Esta versão da CLI é antiga demais para conversas. Atualize-a em Configurações › Agentes."
     },
     "unknown": "Algo deu errado.",
     "account": {
@@ -161,7 +163,23 @@
     "claude": "Claude",
     "codex": "Codex",
     "gemini": "Gemini",
-    "open_code": "OpenCode"
+    "open_code": "OpenCode",
+    "copilot": "GitHub Copilot",
+    "cursor": "Cursor",
+    "grok": "Grok",
+    "droid": "Factory Droid",
+    "kiro": "Kiro",
+    "antigravity": "Antigravity",
+    "kimi": "Kimi Code",
+    "qwen": "Qwen Code",
+    "kilo": "Kilo Code",
+    "goose": "Goose",
+    "auggie": "Auggie",
+    "hermes": "Hermes",
+    "mimo": "MiMo Code",
+    "dsh": "DeepSeek Harness",
+    "pi": "Pi",
+    "omp": "OMP"
   },
   "accounts": {
     "add": "Adicionar conta",
@@ -199,7 +217,8 @@
       "signInOne": "Entrar em {{name}}",
       "terminalHint": "Siga os passos do OpenCode. Os modelos do provedor aparecem então no menu de modelos."
     },
-    "openCodeByok": "O OpenCode serve para criar com sua própria chave de API de provedores como OpenRouter, Groq ou Mistral; você paga ao provedor por uso. Claude, Codex e Gemini usam suas assinaturas por meio das próprias CLIs."
+    "openCodeByok": "O OpenCode serve para criar com sua própria chave de API de provedores como OpenRouter, Groq ou Mistral; você paga ao provedor por uso. Claude, Codex e Gemini usam suas assinaturas por meio das próprias CLIs.",
+    "oneLogin": "{{client}} guarda um único login por computador, então tem uma só conta."
   },
   "settings": {
     "back": "Voltar",
@@ -226,7 +245,8 @@
       "about": "Sobre",
       "start": "Primeiros passos",
       "project": "Projeto",
-      "cleanup": "Limpeza de worktrees"
+      "cleanup": "Limpeza de worktrees",
+      "agents": "Agentes"
     },
     "editor": {
       "body": "O editor de código usado por “Abrir em…”. Salvo apenas neste dispositivo.",
@@ -358,7 +378,20 @@
     "noResults": "Nenhuma configuração corresponde a “{{query}}”",
     "clearSearch": "Limpar busca",
     "moreResults": "Mais {{n}} · continue digitando para refinar",
-    "projects": "Projetos"
+    "projects": "Projetos",
+    "agents": {
+      "intro": "Instalar, atualizar e entrar executam o comando de cada CLI no terminal integrado. Cada agente guarda o próprio login.",
+      "search": "Buscar agentes",
+      "none": "Nenhum agente corresponde",
+      "accounts": "Contas: {{n}}",
+      "needs": "Precisa da {{version}} ou mais recente",
+      "ready": "Pronto",
+      "update": "Atualizar",
+      "beta": "Beta",
+      "betaHint": "Ninguém testou este agente aqui com uma conta real ainda.",
+      "docs": "Página de instalação",
+      "loginSlash": "Quando a CLI abrir, digite {{command}} para entrar."
+    }
   },
   "layout": {
     "panes_one": "1 painel",
@@ -669,7 +702,9 @@
       "acceptEdits": "Aceitar edições",
       "plan": "Somente planejar",
       "opencodeMode": "Modo",
-      "build": "Build"
+      "build": "Build",
+      "read-only": "Somente leitura",
+      "auto": "Perguntar quando preciso"
     },
     "confirmStop": {
       "title": "Mudar agora?",
@@ -722,7 +757,6 @@
     "moreModels": "Mais modelos",
     "switchTitle": "Trocar de conta ou provedor",
     "thisChat": "Este chat",
-    "chatSoon": "Chat em breve",
     "switchUsed": "{{pct}}% usado",
     "switchHint": "Ao escolher, este chat é transferido: a CLI escreve um resumo e um novo chat começa lá.",
     "switchRow": "{{provider}} · {{name}}",
@@ -2231,7 +2265,11 @@
     "open": "Abrir",
     "files": "Arquivos",
     "divider": "Redimensionar a divisão",
-    "lifted": "Aba selecionada. As setas a movem, Espaço a solta e Esc a devolve ao lugar."
+    "lifted": "Aba selecionada. As setas a movem, Espaço a solta e Esc a devolve ao lugar.",
+    "continueTerminal": "Continuar no terminal",
+    "continueChat": "Continuar na conversa",
+    "restartAgent": "Reiniciar agente",
+    "handOff": "Passar para outro agente…"
   },
   "hooks": {
     "runSetup": "Executar script de preparação",

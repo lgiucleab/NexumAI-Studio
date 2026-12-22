@@ -19,6 +19,11 @@ export function displayModel(alias: string | null, reportedId?: string | null): 
   if (known) {
     return known
   }
+  // `gpt-5.6-sol` → "GPT-5.6 Sol".
+  const gpt = /^gpt-([\d.]+)(?:-(.+))?$/.exec(id)
+  if (gpt) {
+    return [`GPT-${gpt[1]}`, ...(gpt[2]?.split('-') ?? []).map(cap)].join(' ')
+  }
   // OpenCode names models `provider/model`; the provider adds nothing here.
   const name = id.slice(id.indexOf('/') + 1)
   // `claude-opus-5-5` → "Opus 5.5"; a trailing date (`-20250514`) is not a minor version.

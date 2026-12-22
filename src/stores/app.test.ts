@@ -148,7 +148,6 @@ const {
   focusedContent,
   panelTarget,
   worktreeDefault,
-  chatAccounts,
   claudeAccounts,
   compareOpen,
   sideKey,
@@ -778,12 +777,6 @@ test('refreshAccount maps a null status to unknown and does not ask usage for a 
   expect(calls.usageLatest?.length ?? 0).toBe(before)
 })
 
-test('new-session account choices list Claude and OpenCode accounts', () => {
-  const codex: Account = { ...account, id: 'x1', client: 'codex' }
-  const opencode: Account = { ...account, id: 'o1', client: 'open_code' }
-  expect(chatAccounts([account, codex, opencode])).toEqual([account, opencode])
-})
-
 test('Compare and Hand off keep to Claude accounts', () => {
   const opencode: Account = { ...account, id: 'o1', client: 'open_code' }
   expect(claudeAccounts([account, opencode])).toEqual([account])
@@ -1073,6 +1066,49 @@ test('forkSession opens the fork; only a chat without a Claude conversation is b
   await useApp.getState().forkSession('s2')
   expect(calls.sessionsSideContext).toEqual([['f2', 'a1']])
   expect(useApp.getState().prefill.f2).toBe('summary')
+})
+
+test('forkSession does not brief a copy the CLI made itself', async () => {
+  impl.sessionsList = () => [session('s1', { client: 'codex', cliSessionId: 'c-1' })]
+  impl.sessionsFork = () => session('f1', { client: 'codex', cliSessionId: 'c-2' })
+  await useApp.getState().load()
+  await useApp.getState().forkSession('s1')
+  expect(calls.sessionsSideContext).toBeUndefined()
+})
+
+test('Continue in terminal opens an exact copy in its CLI, and in chat in a chat', async () => {
+  impl.sessionsList = () => [session('s1', { cliSessionId: 'c-1' })]
+  impl.sessionsFork = () => session('f1')
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  await useApp.getState().continueIn('s1', 'cli')
+  expect(calls.sessionsFork.at(-1)).toEqual(['s1', true])
+  expect(focusedContent(useApp.getState())).toEqual({ kind: 'session', id: 'f1', view: 'cli' })
+  impl.sessionsFork = () => session('f2')
+  await useApp.getState().continueIn('f1', 'chat')
+  expect(focusedContent(useApp.getState())).toEqual({ kind: 'session', id: 'f2', view: 'chat' })
+  // The original's tab is still there.
+  const tabs = Object.values(activeLayout(useApp.getState()).groups).flatMap((g) => g.tabs)
+  expect(tabs).toContainEqual({ kind: 'session', id: 's1', view: 'chat' })
+})
+
+test('a copy the CLI cannot make opens nothing', async () => {
+  impl.sessionsList = () => [session('s1')]
+  impl.sessionsFork = () => Promise.reject({ code: 'session.no_copy', message: '' })
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  await useApp.getState().continueIn('s1', 'cli')
+  expect(focusedContent(useApp.getState())).toEqual({ kind: 'session', id: 's1', view: 'chat' })
+})
+
+test('Restart agent closes the terminal and opens it again on the same chat', async () => {
+  impl.sessionsList = () => [session('s1', { cliSessionId: 'c-1' })]
+  await useApp.getState().load()
+  await useApp.getState().openCli('s1')
+  await useApp.getState().restartAgent('s1')
+  expect(calls.sessionsCloseCli).toEqual([['s1']])
+  expect(calls.sessionsOpenCli).toHaveLength(2)
+  expect(focusedContent(useApp.getState())).toEqual({ kind: 'session', id: 's1', view: 'cli' })
 })
 
 test('deleteSection reloads the sections and the chats it held', async () => {

@@ -9,6 +9,7 @@ import { Tip } from '../../components/ui/tooltip'
 import type { Session } from '../../lib/api'
 import { cn } from '../../lib/cn'
 import { useApp } from '../../stores/app'
+import { useSetup } from '../../stores/setup'
 
 /** Props: the session, the view it shows now, and whether to draw the small version. */
 type Props = { session: Session; view: 'chat' | 'cli'; mini?: boolean }
@@ -19,7 +20,12 @@ export function ViewSwitch({ session, view, mini = false }: Props) {
   const openCli = useApp((s) => s.openCli)
   const closeCli = useApp((s) => s.closeCli)
   // Two CLIs on one conversation would fork it, so the chat's turn must end first.
+  const terminal = useSetup((s) => s.agents[session.client]?.terminal !== false)
   const blocked = view !== 'cli' && session.status === 'running'
+  // Its terminal can't reopen this chat.
+  if (!terminal && view === 'chat') {
+    return null
+  }
   const item = (on: boolean) =>
     cn(
       // Claude's chat / code switch: light icons on a filled pill, the active one on a lighter chip.

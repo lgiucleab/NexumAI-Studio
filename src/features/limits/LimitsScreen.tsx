@@ -336,7 +336,7 @@ function AccountRow({
   cost: string
 }) {
   const { t } = useTranslation()
-  const reports = account.client === 'claude'
+  const reports = account.client === 'claude' || account.client === 'codex'
   // OpenCode reports no limits but does report each turn's cost.
   const costs = account.client === 'open_code'
   const sub = [t(`clients.${account.client}`), row.lastTs != null && ago(t, now - row.lastTs)]

@@ -23,17 +23,31 @@ const DEFAULT_MODE = '__default'
 
 const ROLES: TeamRole[] = ['planner', 'builder', 'reviewer']
 
-/** The modes each chat CLI offers, as sent to it (`null` = Claude's "Ask before edits"). */
+/**
+ * The modes each CLI offers, as sent to it (`null` = Claude's "Ask before
+ * edits", another CLI's own default). The rest report theirs only once they run.
+ */
 function modes(client: ClientKind): (string | null)[] {
-  return client === 'open_code' ? ['build', 'plan'] : [null, 'acceptEdits', 'plan']
+  switch (client) {
+    case 'claude':
+      return [null, 'acceptEdits', 'plan']
+    case 'open_code':
+      return ['build', 'plan']
+    case 'codex':
+      return [null, 'read-only', 'auto']
+    default:
+      return [null]
+  }
 }
 
 /** A role's starting mode: the Builder edits, the others only plan. */
 function defaultMode(role: TeamRole, client: ClientKind): string | null {
-  if (role !== 'builder') {
-    return 'plan'
-  }
-  return client === 'open_code' ? 'build' : 'acceptEdits'
+  const [edits, plans] = {
+    claude: ['acceptEdits', 'plan'],
+    open_code: ['build', 'plan'],
+    codex: ['auto', 'read-only']
+  }[client as string] ?? [null, null]
+  return role === 'builder' ? edits : plans
 }
 
 /** Props: the project, the chat-capable accounts, and what Start team does. */
@@ -155,7 +169,9 @@ export function NewTeamDialog({ projectId, accounts, noRepo, onCreate, onClose }
                       <SelectContent>
                         {modes(client(p.accountId)).map((m) => (
                           <SelectItem key={m ?? DEFAULT_MODE} value={m ?? DEFAULT_MODE}>
-                            {t(`chat.options.${m ?? 'ask'}`)}
+                            {t(
+                              `chat.options.${m ?? (client(p.accountId) === 'claude' ? 'ask' : 'defaultModel')}`
+                            )}
                           </SelectItem>
                         ))}
                       </SelectContent>

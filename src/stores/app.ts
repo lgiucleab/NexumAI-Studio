@@ -429,6 +429,10 @@ export type Actions = {
   detachDraft(): void
   /** "Fork": opens a new chat that starts with this one's conversation. */
   forkSession(sessionId: string): Promise<void>
+  /** "Continue in terminal" / "in chat": a new tab with a copy of the conversation, shown as `view`. */
+  continueIn(sessionId: string, view: 'chat' | 'cli'): Promise<void>
+  /** Stops the agent in a session's terminal and starts it again on the same conversation. */
+  restartAgent(sessionId: string): Promise<void>
   createSection(projectId: string, name: string): Promise<SidebarSection | undefined>
   renameSection(projectId: string, id: string, name: string): Promise<void>
   /** Deletes a section; its chats go back to the project. */
@@ -562,11 +566,6 @@ export function compareOpen(state: State): boolean {
   }
   const open = allTabs(activeLayout(state))
   return c.ids.every((id) => open.some((p) => p.kind === 'session' && p.id === id))
-}
-
-/** The accounts a new chat session may use: Claude and OpenCode have chat adapters. */
-export function chatAccounts(accounts: Account[]): Account[] {
-  return accounts.filter((a) => a.client === 'claude' || a.client === 'open_code')
 }
 
 /** The accounts Compare may use: still Claude only. */
@@ -817,17 +816,29 @@ export const useApp = create<State & Actions>()((set, get) => {
 
   /** Keeps the account's `/` commands from a start-up event; `ifMissing` keeps a newer list. */
   function rememberCommands(sessionId: string, event: AgentEvent, ifMissing = false) {
-    if (event.type !== 'session_started' || !event.commands) {
+    if (event.type !== 'session_started') {
       return
     }
-    const accountId = findSession(get(), sessionId)?.accountId
-    if (!accountId || (ifMissing && get().cliCommands[accountId])) {
+    const session = findSession(get(), sessionId)
+    const accountId = session?.accountId
+    if (!accountId) {
       return
     }
-    const list = { names: event.commands, skills: event.skills ?? [] }
-    set((s) => ({ cliCommands: { ...s.cliCommands, [accountId]: list } }))
-    if (event.models?.length) {
-      const offered = { models: event.models, modes: event.modes ?? [] }
+    // Claude and OpenCode always have commands; another CLI's empty list means it has none.
+    const always = session.client === 'claude' || session.client === 'open_code'
+    if (
+      event.commands &&
+      (always || event.commands.length > 0) &&
+      !(ifMissing && get().cliCommands[accountId])
+    ) {
+      const list = { names: event.commands, skills: event.skills ?? [] }
+      set((s) => ({ cliCommands: { ...s.cliCommands, [accountId]: list } }))
+    }
+    if (
+      (event.models?.length || event.modes?.length) &&
+      !(ifMissing && get().cliOptions[accountId])
+    ) {
+      const offered = { models: event.models ?? [], modes: event.modes ?? [] }
       set((s) => ({ cliOptions: { ...s.cliOptions, [accountId]: offered } }))
     }
   }
@@ -1182,6 +1193,13 @@ export const useApp = create<State & Actions>()((set, get) => {
     }))
     await get().open({ kind: 'session', id: r.session.id, view: 'chat' })
     return r.session
+  }
+
+  /** Adds a forked chat to the list; opening it loads its copied transcript. */
+  function listCopy(fork: Session) {
+    set((s) => ({
+      sessions: { ...s.sessions, [fork.projectId]: [...(s.sessions[fork.projectId] ?? []), fork] }
+    }))
   }
 
   /** What the draft asks for, titled by its first line; undefined without an account. */
@@ -2345,17 +2363,11 @@ export const useApp = create<State & Actions>()((set, get) => {
       if (!fork) {
         return
       }
-      set((s) => ({
-        sessions: {
-          ...s.sessions,
-          [fork.projectId]: [...(s.sessions[fork.projectId] ?? []), fork]
-        }
-      }))
-      // Opening loads the copied transcript.
+      listCopy(fork)
       await get().open({ kind: 'session', id: fork.id, view: 'chat' })
-      // A Claude chat with a CLI conversation resumes it as a copy; any other
-      // fork is briefed with a summary in its composer, like a side chat.
-      if (source?.client === 'claude' && source.cliSessionId) {
+      // A CLI that copied its conversation goes on from it; any other fork is
+      // briefed with a summary in its composer, like a side chat.
+      if (fork.cliSessionId || (source?.client === 'claude' && source.cliSessionId)) {
         return
       }
       set({ continuing: fork.id })
@@ -2364,6 +2376,23 @@ export const useApp = create<State & Actions>()((set, get) => {
         continuing: null,
         prefill: text ? { ...s.prefill, [fork.id]: text } : s.prefill
       }))
+    },
+
+    async continueIn(sessionId, view) {
+      const copy = await attempt(() => api.sessionsFork(sessionId, true))
+      if (!copy) {
+        return
+      }
+      listCopy(copy)
+      await get().open({ kind: 'session', id: copy.id, view: 'chat' })
+      if (view === 'cli') {
+        await get().openCli(copy.id)
+      }
+    },
+
+    async restartAgent(sessionId) {
+      await get().closeCli(sessionId)
+      await get().openCli(sessionId)
     },
 
     async createSection(projectId, name) {

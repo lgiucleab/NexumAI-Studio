@@ -3,6 +3,7 @@
  * for `sessions_send`. Unknown commands resolve to null, so a screen shows its empty state.
  */
 import type {
+  AgentInfo,
   GitStatus,
   KeptBranch,
   OtherWorktree,
@@ -61,6 +62,8 @@ declare global {
     }
     /** The folder the Add project picker returns (set by a test; none = cancelled). */
     __pickFolder?: string
+    /** The agent CLIs `agents_list` reports (set by a test; none = an empty list). */
+    __agents?: AgentInfo[]
     /** What `clients_check` reports for every CLI (set by a test; none = no reply). */
     __clientCheck?: unknown
     __TAURI_INTERNALS__: { runCallback: (id: number, data: unknown) => void }
@@ -186,6 +189,7 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
     name: String(path).split('/').pop(),
     path
   }),
+  agents_list: () => window.__agents ?? [],
   clients_check: () => window.__clientCheck ?? null,
   projects_list: () => [
     project,
