@@ -2,8 +2,8 @@
 //! of the main window: WKWebView on macOS, WebView2 on Windows, WebKitGTK on Linux.
 
 use super::{
-    Action, Answer, BrowserEngine, Rect, allowed, app_url, failed, label, native, navigable,
-    user_agent, views,
+    Action, Answer, BrowserEngine, Device, Rect, allowed, app_url, failed, introduction, label,
+    native, navigable, views,
 };
 use crate::commands::ApiError;
 use std::time::Duration;
@@ -20,7 +20,14 @@ fn view(app: &AppHandle, tab: &str) -> Option<Webview> {
 
 impl BrowserEngine for System {
     /// Navigates the tab's webview, or creates it over `rect` with the checks and reports wired in.
-    fn open(&self, app: &AppHandle, tab: &str, url: Url, rect: Rect) -> Result<(), ApiError> {
+    fn open(
+        &self,
+        app: &AppHandle,
+        tab: &str,
+        url: Url,
+        rect: Rect,
+        device: Option<Device>,
+    ) -> Result<(), ApiError> {
         if let Some(view) = view(app, tab) {
             return view.navigate(url).map_err(failed);
         }
@@ -31,7 +38,7 @@ impl BrowserEngine for System {
         let (nav, popup, opener) = (own.clone(), own, app.clone());
         let (of_popup, of_load, of_title) = (tab.to_string(), tab.to_string(), tab.to_string());
         let mut builder = WebviewBuilder::new(label(tab), WebviewUrl::External(url));
-        if let Some(ua) = user_agent(std::env::consts::OS, std::env::consts::ARCH) {
+        if let Some(ua) = introduction(device) {
             builder = builder.user_agent(&ua);
         }
         let builder = builder
@@ -61,6 +68,16 @@ impl BrowserEngine for System {
             .map_err(failed)?;
         let (app, tab) = (app.clone(), tab.to_string());
         view.with_webview(move |v| native::hook(&app, &tab, &v))
+            .map_err(failed)
+    }
+
+    /// Changes what the webview says it is, and loads the page again so the site can answer to it.
+    fn device(&self, app: &AppHandle, tab: &str, device: Option<Device>) -> Result<(), ApiError> {
+        let Some(view) = view(app, tab) else {
+            return Ok(());
+        };
+        view.with_webview(move |v| native::introduce(&v, introduction(device).as_deref()))
+            .and_then(|_| view.reload())
             .map_err(failed)
     }
 

@@ -50,6 +50,7 @@ import type {
   FileEntry,
   SearchHow,
   AgentEvent,
+  BrowserDevice,
   BrowserEngine,
   BrowserFound,
   ApiError,
@@ -176,6 +177,7 @@ export type {
   AgentEvent,
   ApiError,
   AttachmentRef,
+  BrowserDevice,
   BrowserEngine,
   BrowserFound,
   BrowserKey,
@@ -1005,13 +1007,17 @@ export type BrowserRect = { x: number; y: number; width: number; height: number 
  * Loads `url` in the page of `project`'s browser tab `tab`, creating its view over
  * `rect` the first time. The page's reports carry both back.
  */
-export const browserOpen = (
-  url: string,
-  rect: BrowserRect,
-  project: string,
-  tab: string,
+export const browserOpen = (page: {
+  url: string
+  rect: BrowserRect
+  project: string
+  tab: string
   engine: BrowserEngine
-) => call<void>('browser_open', none, { url, rect, project, tab, engine })
+  device: BrowserDevice | null
+}) => call<void>('browser_open', none, page)
+/** Loads a browser tab's page again as `device`'s browser (null: this computer's). */
+export const browserDevice = (tab: string, device: BrowserDevice | null) =>
+  call<void>('browser_device', none, { tab, device })
 /** The installed font families, sorted (font field suggestions). */
 export const systemFonts = () => call<string[]>('system_fonts', z.array(z.string()))
 /** The terminal colors Ghostty or Warp use on this computer. */

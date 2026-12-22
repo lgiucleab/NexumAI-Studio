@@ -3,13 +3,19 @@
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
 import { EllipsisIcon, MinusIcon, PlusIcon } from 'lucide-react'
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger
 } from '../../components/ui/dropdown-menu'
 import { openLink, type ApiError, type BrowserKey } from '../../lib/api'
@@ -17,16 +23,29 @@ import { isMac } from '../../lib/platform'
 import { toastError } from '../../lib/toast'
 import { accelText } from '../appmenu/model'
 import { ACCEL } from './keys'
-import { runPageKey, usePages } from './pages'
+import { resizePage, runPageKey, usePages } from './pages'
+import { DEVICE_NAMES, SIZES } from './sizes'
 
-/** The menu of tab `tab`, whose page is at `url` (null: no page, nothing to do). */
-export function PageMenu({ tab, url }: { tab: string; url: string | null }) {
+/**
+ * The menu of tab `tab`, whose page is at `url` (null: no page, nothing to do); `onCustomSize`
+ * opens the row where a size is typed.
+ */
+export function PageMenu(props: { tab: string; url: string | null; onCustomSize: () => void }) {
+  const { tab, url, onCustomSize } = props
   const { t } = useTranslation()
   const zoom = usePages((p) => p.zoom[tab] ?? 100)
+  const size = usePages((p) => p.size[tab])
+  /** Set by an item that opens a field: the closing menu must not pull the focus back. */
+  const toField = useRef(false)
 
   /** An item that does what its shortcut does. */
   const item = (key: keyof typeof ACCEL, label: string) => (
-    <DropdownMenuItem onSelect={() => runPageKey(tab, key)}>
+    <DropdownMenuItem
+      onSelect={() => {
+        toField.current = key === 'find'
+        runPageKey(tab, key)
+      }}
+    >
       {label}
       <DropdownMenuShortcut>{accelText(ACCEL[key], isMac)}</DropdownMenuShortcut>
     </DropdownMenuItem>
@@ -60,8 +79,12 @@ export function PageMenu({ tab, url }: { tab: string; url: string | null }) {
       <DropdownMenuContent
         align="end"
         className="w-60"
-        // Find takes the focus into its field; the menu must not pull it back.
-        onCloseAutoFocus={(e) => usePages.getState().finding[tab] && e.preventDefault()}
+        onCloseAutoFocus={(e) => {
+          if (toField.current) {
+            e.preventDefault()
+          }
+          toField.current = false
+        }}
       >
         {item('find', t('browser.find'))}
         <div className="flex items-center gap-1 pl-2 text-[13px]">
@@ -72,6 +95,37 @@ export function PageMenu({ tab, url }: { tab: string; url: string | null }) {
           </span>
           {step('zoom_in', t('settings.uiZoom.zoomIn'), PlusIcon)}
         </div>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>{t('browser.size.title')}</DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            <DropdownMenuRadioGroup
+              value={size?.id ?? 'default'}
+              onValueChange={(id) => resizePage(tab, SIZES.find((s) => s.id === id) ?? null)}
+            >
+              <DropdownMenuRadioItem value="default">
+                {t('browser.size.default')}
+              </DropdownMenuRadioItem>
+              {SIZES.map((s) => (
+                <DropdownMenuRadioItem key={s.id} value={s.id}>
+                  {t('browser.size.label', {
+                    name: s.device ? DEVICE_NAMES[s.device] : t('browser.size.laptop'),
+                    width: s.width,
+                    height: s.height
+                  })}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onSelect={() => {
+                toField.current = true
+                onCustomSize()
+              }}
+            >
+              {t('browser.size.custom')}
+            </DropdownMenuItem>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
         {item('hard_reload', t('browser.hardReload'))}
         <DropdownMenuSeparator />
         {item('devtools', t('browser.devtools'))}

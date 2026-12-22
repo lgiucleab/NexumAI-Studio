@@ -1098,7 +1098,18 @@
     "zoom": "ズーム",
     "zoomReset": "100% に戻す",
     "hardReload": "キャッシュなしで再読み込み",
-    "devtools": "デベロッパーツール"
+    "devtools": "デベロッパーツール",
+    "size": {
+      "title": "画面サイズ",
+      "default": "デフォルト",
+      "laptop": "ノート PC",
+      "custom": "カスタム…",
+      "label": "{{name}} · {{width}} × {{height}}",
+      "clear": "デフォルトの画面サイズに戻す",
+      "width": "幅",
+      "height": "高さ",
+      "apply": "適用"
+    }
   },
   "market": {
     "title": "プラグイン",

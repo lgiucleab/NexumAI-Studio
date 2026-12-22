@@ -1098,7 +1098,18 @@
     "zoom": "Zoom",
     "zoomReset": "Revenir à 100 %",
     "hardReload": "Recharger sans le cache",
-    "devtools": "Outils de développement"
+    "devtools": "Outils de développement",
+    "size": {
+      "title": "Taille d'écran",
+      "default": "Par défaut",
+      "laptop": "Ordinateur portable",
+      "custom": "Personnalisée…",
+      "label": "{{name}} · {{width}} × {{height}}",
+      "clear": "Revenir à la taille d'écran par défaut",
+      "width": "Largeur",
+      "height": "Hauteur",
+      "apply": "Appliquer"
+    }
   },
   "market": {
     "title": "Plugins",

@@ -2,10 +2,12 @@
 
 use super::{Mods, PlatformWebview, shortcut};
 use crate::browser::views;
+use std::sync::OnceLock;
 use tauri::AppHandle;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_KEY_EVENT_KIND, COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN,
     COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN, ICoreWebView2, ICoreWebView2_8, ICoreWebView2_12,
+    ICoreWebView2Settings2,
 };
 use webview2_com::{
     AcceleratorKeyPressedEventHandler, CallDevToolsProtocolMethodCompletedHandler,
@@ -50,6 +52,24 @@ pub(in crate::browser) fn hard_reload(view: &PlatformWebview) {
     );
     // SAFETY: as in `page`.
     let _ = page(view).and_then(|v| unsafe { v.CallDevToolsProtocolMethod(&method, &args, &done) });
+}
+
+/// WebView2's own user agent, kept from before the first change.
+static OWN_AGENT: OnceLock<String> = OnceLock::new();
+
+/// Has the page's browser introduce itself as `agent`, or as itself, from the next load on.
+pub(in crate::browser) fn introduce(view: &PlatformWebview, agent: Option<&str>) {
+    let change = || -> Result<()> {
+        // SAFETY: as in `page`; `take_pwstr` frees the string WebView2 allocates.
+        unsafe {
+            let settings = page(view)?.Settings()?.cast::<ICoreWebView2Settings2>()?;
+            let mut own = PWSTR::null();
+            settings.UserAgent(&mut own)?;
+            let own = OWN_AGENT.get_or_init(|| take_pwstr(own));
+            settings.SetUserAgent(&HSTRING::from(agent.unwrap_or(own)))
+        }
+    };
+    let _ = change();
 }
 
 /// Opens the developer tools in their own window. Release builds of wry turn them off.

@@ -287,6 +287,12 @@ export type BranchPr = {
 	pr: PrInfo,
 };
 
+/**
+ *  A device a page can be tried as (the page menu's Screen size): it gets that device's
+ *  browser introduction. Nothing else of the device is imitated.
+ */
+export type BrowserDevice = "iphone" | "pixel" | "ipad";
+
 /**  Which engine draws the Browser's pages. */
 export type BrowserEngine = 
 /**  The system's own webview (WKWebView, WebView2, WebKitGTK). */

@@ -1098,7 +1098,18 @@
     "zoom": "缩放",
     "zoomReset": "恢复到 100%",
     "hardReload": "强制重新加载",
-    "devtools": "开发者工具"
+    "devtools": "开发者工具",
+    "size": {
+      "title": "屏幕尺寸",
+      "default": "默认",
+      "laptop": "笔记本电脑",
+      "custom": "自定义…",
+      "label": "{{name}} · {{width}} × {{height}}",
+      "clear": "恢复默认屏幕尺寸",
+      "width": "宽度",
+      "height": "高度",
+      "apply": "应用"
+    }
   },
   "market": {
     "title": "插件",

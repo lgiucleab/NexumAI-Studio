@@ -104,6 +104,8 @@ export const branchSchema = z.object({
     remote: z.boolean()
 });
 
+export const browserDeviceSchema = z.union([z.literal("iphone"), z.literal("pixel"), z.literal("ipad")]);
+
 export const browserEngineSchema = z.union([z.literal("system"), z.literal("chromium")]);
 
 export const browserFoundSchema = z.object({

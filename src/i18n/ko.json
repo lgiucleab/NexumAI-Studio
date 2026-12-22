@@ -1098,7 +1098,18 @@
     "zoom": "확대/축소",
     "zoomReset": "100%로 되돌리기",
     "hardReload": "캐시 없이 새로고침",
-    "devtools": "개발자 도구"
+    "devtools": "개발자 도구",
+    "size": {
+      "title": "화면 크기",
+      "default": "기본값",
+      "laptop": "노트북",
+      "custom": "사용자 지정…",
+      "label": "{{name}} · {{width}} × {{height}}",
+      "clear": "기본 화면 크기로 되돌리기",
+      "width": "너비",
+      "height": "높이",
+      "apply": "적용"
+    }
   },
   "market": {
     "title": "플러그인",

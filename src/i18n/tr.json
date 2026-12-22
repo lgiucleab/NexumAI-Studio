@@ -1098,7 +1098,18 @@
     "zoom": "Yakınlaştırma",
     "zoomReset": "%100'e dön",
     "hardReload": "Önbelleksiz yeniden yükle",
-    "devtools": "Geliştirici araçları"
+    "devtools": "Geliştirici araçları",
+    "size": {
+      "title": "Ekran boyutu",
+      "default": "Varsayılan",
+      "laptop": "Dizüstü",
+      "custom": "Özel…",
+      "label": "{{name}} · {{width}} × {{height}}",
+      "clear": "Varsayılan ekran boyutuna dön",
+      "width": "Genişlik",
+      "height": "Yükseklik",
+      "apply": "Uygula"
+    }
   },
   "market": {
     "title": "Eklentiler",

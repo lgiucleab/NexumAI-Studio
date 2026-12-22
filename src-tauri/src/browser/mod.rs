@@ -32,6 +32,45 @@ pub enum EngineKind {
     Chromium,
 }
 
+/// A device a page can be tried as (the page menu's Screen size): it gets that device's
+/// browser introduction. Nothing else of the device is imitated.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "lowercase")]
+#[serde(rename = "BrowserDevice")] // The UI's name for it; never reaches the JSON.
+pub enum Device {
+    Iphone,
+    Pixel,
+    Ipad,
+}
+
+impl Device {
+    /// The user agent of the device's own browser.
+    // shortcut: fixed versions, update them with `SAFARI`.
+    fn user_agent(self) -> &'static str {
+        match self {
+            Self::Iphone => {
+                "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
+            }
+            Self::Ipad => {
+                "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
+            }
+            // Chrome on Android names every device "K", so sites can't tell models apart.
+            Self::Pixel => {
+                "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36"
+            }
+        }
+    }
+}
+
+/// The user agent for a page tried as `device`, or for this computer's own browser; none
+/// keeps the web view's.
+fn introduction(device: Option<Device>) -> Option<String> {
+    device.map_or_else(
+        || user_agent(std::env::consts::OS, std::env::consts::ARCH),
+        |d| Some(d.user_agent().to_string()),
+    )
+}
+
 /// A Browser move the toolbar asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -49,8 +88,17 @@ pub type Answer = Box<dyn Fn(String) + Send>;
 
 /// One way of drawing the Browser's pages, each known by its tab's id.
 pub trait BrowserEngine: Send + Sync {
-    /// Loads `url` in `tab`'s view, creating it over `rect` the first time.
-    fn open(&self, app: &AppHandle, tab: &str, url: Url, rect: Rect) -> Result<(), ApiError>;
+    /// Loads `url` in `tab`'s view, creating it over `rect` the first time, tried as `device`.
+    fn open(
+        &self,
+        app: &AppHandle,
+        tab: &str,
+        url: Url,
+        rect: Rect,
+        device: Option<Device>,
+    ) -> Result<(), ApiError>;
+    /// Loads `tab`'s page again as `device`'s browser, or as this computer's.
+    fn device(&self, app: &AppHandle, tab: &str, device: Option<Device>) -> Result<(), ApiError>;
     /// Shows `tab`'s view over `rect`, if there is one.
     fn bounds(&self, app: &AppHandle, tab: &str, rect: Rect) -> Result<(), ApiError>;
     /// Hides `tab`'s view, if there is one.
@@ -209,6 +257,7 @@ pub async fn browser_open(
     project: String,
     tab: String,
     engine: EngineKind,
+    device: Option<Device>,
 ) -> Result<(), ApiError> {
     let url = checked(&app, &url)?;
     let tab = checked_tab(&tab)?;
@@ -216,7 +265,7 @@ pub async fn browser_open(
     if let Some(old) = app.state::<Views>().opened(&project, tab, engine) {
         self::engine(old)?.close(&app, tab)?;
     }
-    if let Err(e) = next.open(&app, tab, url, rect) {
+    if let Err(e) = next.open(&app, tab, url, rect, device) {
         app.state::<Views>().closed(tab);
         return Err(e);
     }
@@ -242,10 +291,21 @@ pub async fn browser_go(app: AppHandle, tab: String, action: Action) -> Result<(
     engine_of(&app, &tab).map_or(Ok(()), |e| e.go(&app, &tab, action))
 }
 
-/// Zooms `tab`'s page to `percent`, kept within Chrome's 25 to 500.
+/// Loads `tab`'s page again as `device`'s browser, or as this computer's.
 #[tauri::command]
-pub async fn browser_zoom(app: AppHandle, tab: String, percent: u32) -> Result<(), ApiError> {
-    let factor = f64::from(percent.clamp(25, 500)) / 100.0;
+pub async fn browser_device(
+    app: AppHandle,
+    tab: String,
+    device: Option<Device>,
+) -> Result<(), ApiError> {
+    engine_of(&app, &tab).map_or(Ok(()), |e| e.device(&app, &tab, device))
+}
+
+/// Zooms `tab`'s page to `percent`: up to Chrome's 500, and below its 25 for a large screen
+/// drawn small enough to fit.
+#[tauri::command]
+pub async fn browser_zoom(app: AppHandle, tab: String, percent: f64) -> Result<(), ApiError> {
+    let factor = percent.clamp(2.0, 500.0) / 100.0;
     engine_of(&app, &tab).map_or(Ok(()), |e| e.zoom(&app, &tab, factor))
 }
 
@@ -419,6 +479,23 @@ mod tests {
         );
         // WebView2 already sends Edge's (with `Edg/`).
         assert_eq!(user_agent("windows", "x86_64"), None);
+    }
+
+    #[test]
+    fn a_phone_or_tablet_introduces_itself_as_one_on_every_system() {
+        assert!(
+            Device::Iphone
+                .user_agent()
+                .contains("(iPhone; CPU iPhone OS ")
+        );
+        assert!(Device::Iphone.user_agent().contains(" Mobile/"));
+        assert!(Device::Ipad.user_agent().contains("(iPad; CPU OS "));
+        let pixel = Device::Pixel.user_agent();
+        assert!(pixel.contains("Android") && pixel.ends_with(" Mobile Safari/537.36"));
+        assert_eq!(
+            serde_json::from_value::<Device>("ipad".into()).unwrap(),
+            Device::Ipad
+        );
     }
 
     #[test]

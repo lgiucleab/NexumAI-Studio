@@ -1098,7 +1098,18 @@
     "zoom": "縮放",
     "zoomReset": "恢復為 100%",
     "hardReload": "強制重新載入",
-    "devtools": "開發人員工具"
+    "devtools": "開發人員工具",
+    "size": {
+      "title": "螢幕尺寸",
+      "default": "預設",
+      "laptop": "筆記型電腦",
+      "custom": "自訂…",
+      "label": "{{name}} · {{width}} × {{height}}",
+      "clear": "恢復預設螢幕尺寸",
+      "width": "寬度",
+      "height": "高度",
+      "apply": "套用"
+    }
   },
   "market": {
     "title": "外掛程式",

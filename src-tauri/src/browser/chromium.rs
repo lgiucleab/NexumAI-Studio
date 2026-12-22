@@ -13,7 +13,9 @@
 //! - Every browser call runs on the main thread (CEF's UI thread here), so the
 //!   browsers live in a thread-local, by tab.
 
-use super::{Action, Answer, BrowserEngine, Rect, allowed, app_url, failed, navigable, views};
+use super::{
+    Action, Answer, BrowserEngine, Device, Rect, allowed, app_url, failed, navigable, views,
+};
 use crate::commands::ApiError;
 use cef::{
     App, Browser, BrowserProcessHandler, BrowserSettings, CefString, Client, DisplayHandler, Frame,
@@ -101,7 +103,15 @@ fn on_main(app: &AppHandle, f: impl FnOnce() + Send + 'static) -> Result<(), Api
 
 impl BrowserEngine for Chromium {
     /// Starts CEF the first time, then loads `url` (creating the tab's view over `rect`).
-    fn open(&self, app: &AppHandle, tab: &str, url: Url, rect: Rect) -> Result<(), ApiError> {
+    // shortcut: `device` changes nothing in this beta engine, set CEF's user agent override before it ships.
+    fn open(
+        &self,
+        app: &AppHandle,
+        tab: &str,
+        url: Url,
+        rect: Rect,
+        _device: Option<Device>,
+    ) -> Result<(), ApiError> {
         let (handle, tab) = (app.clone(), tab.to_string());
         on_main(app, move || {
             if !start(&handle) {
@@ -117,6 +127,11 @@ impl BrowserEngine for Chromium {
                 None => create(&handle, &tab, &url, rect),
             }
         })
+    }
+
+    /// Nothing yet: see `open`.
+    fn device(&self, _: &AppHandle, _: &str, _: Option<Device>) -> Result<(), ApiError> {
+        Ok(())
     }
 
     /// Moves, sizes and shows the view.

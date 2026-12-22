@@ -18,6 +18,13 @@ pub(in crate::browser) fn hard_reload(view: &PlatformWebview) {
     view.inner().reload_bypass_cache();
 }
 
+/// Has the page's browser introduce itself as `agent` from the next load on.
+pub(in crate::browser) fn introduce(view: &PlatformWebview, agent: Option<&str>) {
+    if let Some(settings) = WebViewExt::settings(&view.inner()) {
+        settings.set_user_agent(agent);
+    }
+}
+
 /// Opens the inspector in its own window. Release builds of wry turn it off.
 pub(in crate::browser) fn devtools(view: &PlatformWebview) {
     let view = view.inner();

@@ -48,6 +48,13 @@ pub(in crate::browser) fn hard_reload(view: &PlatformWebview) {
     let _: Option<Retained<AnyObject>> = unsafe { msg_send![object(view), reloadFromOrigin] };
 }
 
+/// Has the page's browser introduce itself as `agent` from the next load on.
+pub(in crate::browser) fn introduce(view: &PlatformWebview, agent: Option<&str>) {
+    let agent = agent.map(NSString::from_str);
+    // SAFETY: a public WKWebView property, an optional string, on the main thread.
+    let _: () = unsafe { msg_send![object(view), setCustomUserAgent: agent.as_deref()] };
+}
+
 /// Opens the inspector, in its own window: docked, it would fight Nexum for the page's place.
 pub(in crate::browser) fn devtools(view: &PlatformWebview) {
     let view = object(view);

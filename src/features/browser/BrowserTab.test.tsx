@@ -26,8 +26,20 @@ vi.mock('@tauri-apps/api/event', () => ({
 vi.mock('../../lib/api', async (real) => ({
   ...(await real<object>()),
   openLink: async (url: string) => void calls.push(['openLink', url]),
-  browserOpen: async (url: string, _rect: unknown, project: string, tab: string, engine: string) =>
-    void calls.push(['open', `${project}/${tab} ${url}`], ['engine', engine]),
+  browserOpen: async (o: {
+    url: string
+    project: string
+    tab: string
+    engine: string
+    device: unknown
+  }) =>
+    void calls.push(
+      ['open', `${o.project}/${o.tab} ${o.url}`],
+      ['engine', o.engine],
+      ['device', o.device]
+    ),
+  browserDevice: async (tab: string, device: string | null) =>
+    void calls.push(['device', `${tab} ${device}`]),
   browserEngines: async () => engines,
   browserBounds: async (_tab: string, rect: unknown) => void calls.push(['bounds', rect]),
   browserHide: async (tab: string) => void calls.push(['hide', tab]),
@@ -321,7 +333,7 @@ test('the page menu finds, zooms, reloads past the cache, and opens the develope
   // Zooming keeps the menu open, for the next step.
   fireEvent.click(await screen.findByRole('menuitem', { name: en.settings.uiZoom.zoomOut }))
   fireEvent.click(screen.getByRole('menuitem', { name: en.settings.uiZoom.zoomOut }))
-  await waitFor(() => expect(of('zoom')).toEqual(['b1 90', 'b1 80']))
+  await waitFor(() => expect(of('zoom').at(-1)).toBe('b1 80'))
   fireEvent.click(screen.getByRole('menuitem', { name: new RegExp(en.browser.find) }))
   expect(await screen.findByRole('search')).toBeInTheDocument()
 })
@@ -342,6 +354,72 @@ test('a page freed while zoomed comes back zoomed', async () => {
   useApp.setState({ layouts: { p1: pages(['b1', 'https://example.com/']) } })
   await waitFor(() => expect(opened()).toEqual(['https://example.com/']))
   await waitFor(() => expect(of('zoom')).toEqual(['b1 90', 'b1 90']))
+})
+
+/** Gives every element the same place, for tests about where the page goes. */
+const areaIs = (x: number, y: number, width: number, height: number) =>
+  vi
+    .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+    .mockReturnValue(new DOMRect(x, y, width, height))
+/** Picks a screen size in the page menu. */
+async function pickSize(name: string | RegExp) {
+  menu()
+  fireEvent.keyDown(await screen.findByRole('menuitem', { name: en.browser.size.title }), {
+    key: 'ArrowRight'
+  })
+  fireEvent.click(await screen.findByRole('menuitemradio', { name }))
+}
+
+test('a phone size makes the page small, shrinks it to fit, and says it is a phone', async () => {
+  const rect = areaIs(0, 0, 780, 422)
+  await onPage()
+  await pickSize(/iPhone/)
+  await waitFor(() => expect(of('device')).toEqual(['b1 iphone']))
+  // Half its height fits, so the page is drawn at half size and still measures 390 × 844.
+  await waitFor(() =>
+    expect(of('bounds').at(-1)).toEqual({ x: 292.5, y: 0, width: 195, height: 422 })
+  )
+  expect(of('zoom').at(-1)).toBe('b1 50')
+  pressed('zoom_in')
+  await waitFor(() => expect(of('zoom').at(-1)).toBe('b1 55'))
+  // The bar says which screen, and a click there goes back to filling the area.
+  fireEvent.click(screen.getByRole('button', { name: en.browser.size.clear }))
+  await waitFor(() => expect(of('device')).toEqual(['b1 iphone', 'b1 null']))
+  await waitFor(() => expect(of('zoom').at(-1)).toBe('b1 110'))
+  expect(of('bounds').at(-1)).toEqual({ x: 0, y: 0, width: 780, height: 422 })
+  rect.mockRestore()
+})
+
+test('a laptop size changes only the size, and a page loaded anew keeps its screen', async () => {
+  const rect = areaIs(0, 0, 2000, 2000)
+  await onPage()
+  await pickSize(new RegExp(en.browser.size.laptop))
+  await waitFor(() => expect(of('bounds').at(-1)).toMatchObject({ width: 1440, height: 900 }))
+  expect(of('device')).toEqual([])
+  await pickSize(/Pixel/)
+  useApp.setState({ layouts: { p1: pages(['b1', 'https://example.com/']) } })
+  await waitFor(() => expect(of('device')).toEqual(['b1 pixel', 'pixel']))
+  rect.mockRestore()
+})
+
+test('a custom size is typed in a row under the bar', async () => {
+  const rect = areaIs(0, 0, 2000, 2000)
+  await onPage()
+  menu()
+  fireEvent.keyDown(await screen.findByRole('menuitem', { name: en.browser.size.title }), {
+    key: 'ArrowRight'
+  })
+  fireEvent.click(await screen.findByRole('menuitem', { name: en.browser.size.custom }))
+  const width = await screen.findByRole('spinbutton', { name: en.browser.size.width })
+  await waitFor(() => expect(width).toHaveFocus())
+  fireEvent.change(width, { target: { value: '800' } })
+  fireEvent.change(screen.getByRole('spinbutton', { name: en.browser.size.height }), {
+    target: { value: '600' }
+  })
+  fireEvent.click(screen.getByRole('button', { name: en.browser.size.apply }))
+  await waitFor(() => expect(of('bounds').at(-1)).toMatchObject({ width: 800, height: 600 }))
+  expect(screen.queryByRole('spinbutton')).toBeNull()
+  rect.mockRestore()
 })
 
 test('keys pressed in the page or beside it work alike', async () => {

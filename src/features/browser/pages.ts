@@ -8,14 +8,14 @@ import { create } from 'zustand'
 import {
   browserBounds,
   browserClose,
+  browserDevice,
   browserGo,
   browserHide,
   browserOpen,
   browserSleep,
   browserZoom,
   type ApiError,
-  type BrowserKey,
-  type BrowserRect
+  type BrowserKey
 } from '../../lib/api'
 import * as s from '../../lib/bindings.zod'
 import { browserEngine, browserEnginePref } from '../../lib/browserEngine'
@@ -23,6 +23,7 @@ import { listenTo } from '../../lib/ipc'
 import { toastError } from '../../lib/toast'
 import { useApp } from '../../stores/app'
 import { allTabs, groupOf, shownTabs, type ProjectLayout } from '../../stores/layout'
+import type { placed, ScreenSize } from './sizes'
 import { browsable } from './urls'
 
 /** How long a page may stay out of view before it is freed. */
@@ -39,6 +40,8 @@ type Loaded = {
   projectId: string
   /** The address the view has (loaded by us, or reported by the page). */
   url: string
+  /** How much smaller than its size it is drawn, to fit the tab. */
+  fit: number
   /** The engine setting it was opened under. */
   engine: string
   /** Since when no pane shows it; null while one does. */
@@ -49,15 +52,16 @@ type Loaded = {
 
 /**
  * What the interface shows of pages: freed ones, ones playing sound, their zoom in percent (kept
- * while freed), the link under the pointer, and how often find was asked for (none: closed).
+ * while freed, as is the screen size), the link under the pointer, and how often find was asked for (none: closed).
  */
 export const usePages = create<{
   asleep: Record<string, boolean>
   audible: Record<string, boolean>
   zoom: Record<string, number>
+  size: Record<string, ScreenSize>
   link: Record<string, string>
   finding: Record<string, number>
-}>()(() => ({ asleep: {}, audible: {}, zoom: {}, link: {}, finding: {} }))
+}>()(() => ({ asleep: {}, audible: {}, zoom: {}, size: {}, link: {}, finding: {} }))
 
 const loaded = new Map<string, Loaded>()
 /** Each tab's calls run one after the other, so a hide can't overtake the open before it. */
@@ -79,7 +83,7 @@ function enqueue<T>(tab: string, call: () => Promise<T>): Promise<T | undefined>
 function mark(
   list: keyof ReturnType<typeof usePages.getState>,
   tab: string,
-  value: boolean | number | string
+  value: boolean | number | string | ScreenSize
 ) {
   if ((usePages.getState()[list][tab] ?? false) === (value || false)) {
     return
@@ -93,7 +97,22 @@ function mark(
 /** Zooms `tab`'s page to `percent`. */
 export function zoomPage(tab: string, percent: number) {
   mark('zoom', tab, percent === 100 ? 0 : percent)
-  void enqueue(tab, () => browserZoom(tab, percent))
+  void enqueue(tab, () => drawZoom(tab))
+}
+
+/** Tells `tab`'s page how large to draw: its zoom, times what makes its screen fit the tab. */
+function drawZoom(tab: string) {
+  const percent = (usePages.getState().zoom[tab] ?? 100) * (loaded.get(tab)?.fit ?? 1)
+  return browserZoom(tab, Math.round(percent * 100) / 100)
+}
+
+/** Gives `tab`'s page the screen `size` (null: all of the tab). Another device loads it again. */
+export function resizePage(tab: string, size: ScreenSize | null) {
+  const before = usePages.getState().size[tab]?.device
+  mark('size', tab, size ?? false)
+  if (before !== size?.device && loaded.has(tab)) {
+    void enqueue(tab, () => browserDevice(tab, size?.device ?? null))
+  }
 }
 
 /** Closes `tab`'s find row. */
@@ -121,35 +140,45 @@ export function runPageKey(tab: string, key: BrowserKey) {
   }
 }
 
-/** Shows `tab`'s page over `rect`, loading `url` unless the page is already there. */
-export function showPage(tab: string, projectId: string, url: string, rect: BrowserRect) {
+/** Where a page goes, and how much smaller than its size it is drawn there. */
+type Place = ReturnType<typeof placed>
+
+/** Shows `tab`'s page at `place`, loading `url` unless the page is already there. */
+export function showPage(tab: string, projectId: string, url: string, place: Place) {
   const page = loaded.get(tab)
   const engine = browserEnginePref()
   if (page?.url === url && page.engine === engine) {
     page.hiddenAt = page.refusedAt = null
   } else {
-    loaded.set(tab, { projectId, url, engine, hiddenAt: null, refusedAt: null })
+    const { rect, fit } = place
+    loaded.set(tab, { projectId, url, fit, engine, hiddenAt: null, refusedAt: null })
     mark('asleep', tab, false)
     void enqueue(tab, async () => {
       try {
-        await browserOpen(url, rect, projectId, tab, await browserEngine())
+        const device = usePages.getState().size[tab]?.device ?? null
+        const engine = await browserEngine()
+        await browserOpen({ url, rect, project: projectId, tab, engine, device })
       } catch (e) {
         // Nothing was opened: showing the tab again tries again.
         loaded.delete(tab)
         throw e
       }
-      const zoom = usePages.getState().zoom[tab]
-      if (zoom) {
-        await browserZoom(tab, zoom)
+      if (usePages.getState().zoom[tab] || fit !== 1) {
+        await drawZoom(tab)
       }
     })
   }
-  placePage(tab, rect)
+  placePage(tab, place)
 }
 
-/** Moves `tab`'s page over `rect` and shows it. */
-export function placePage(tab: string, rect: BrowserRect) {
+/** Moves `tab`'s page to `place` and shows it. */
+export function placePage(tab: string, { rect, fit }: Place) {
+  const page = loaded.get(tab)
   void enqueue(tab, () => browserBounds(tab, rect))
+  if (page && page.fit !== fit) {
+    page.fit = fit
+    void enqueue(tab, () => drawZoom(tab))
+  }
 }
 
 /** Hides `tab`'s page while something of Nexum's is drawn over its place. */

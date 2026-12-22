@@ -1098,7 +1098,18 @@
     "zoom": "Zoom",
     "zoomReset": "Back to 100%",
     "hardReload": "Hard reload",
-    "devtools": "Developer tools"
+    "devtools": "Developer tools",
+    "size": {
+      "title": "Screen size",
+      "default": "Default",
+      "laptop": "Laptop",
+      "custom": "Custom…",
+      "label": "{{name}} · {{width}} × {{height}}",
+      "clear": "Back to the default screen size",
+      "width": "Width",
+      "height": "Height",
+      "apply": "Apply"
+    }
   },
   "market": {
     "title": "Plugins",

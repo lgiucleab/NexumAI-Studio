@@ -19,7 +19,7 @@ vi.mock('@tauri-apps/api/event', () => ({
 vi.mock('../../lib/api', async (real) => ({
   ...(await real<object>()),
   browserEngines: async () => ['system'],
-  browserOpen: async (url: string, _r: unknown, _p: string, tab: string) =>
+  browserOpen: async ({ url, tab }: { url: string; tab: string }) =>
     void calls.push(['open', tab, url]),
   browserBounds: async (tab: string) => void calls.push(['bounds', tab]),
   browserHide: async (tab: string) => void calls.push(['hide', tab]),
@@ -34,14 +34,14 @@ const { allTabs, layoutOf } = await import('../../stores/layout')
 const { IDLE_MS, MAX_HIDDEN, coverPage, leavePage, showPage, usePages, watchPages } =
   await import('./pages')
 
-const RECT = { x: 0, y: 0, width: 10, height: 10 }
+const PLACE = { rect: { x: 0, y: 0, width: 10, height: 10 }, fit: 1 }
 const tab = (id: string) => ({ kind: 'browser' as const, id, url: `https://${id}.com/` })
 const ids = Array.from({ length: MAX_HIDDEN + 3 }, (_, i) => `b${i}`)
 /** The tabs `name` was called for. */
 const of = (name: string) => calls.filter(([n]) => n === name).map(([, t]) => t)
 /** Loads a page and takes it out of view, a second after the last one. */
 async function visit(id: string) {
-  showPage(id, 'p1', `https://${id}.com/`, RECT)
+  showPage(id, 'p1', `https://${id}.com/`, PLACE)
   leavePage(id)
   await vi.advanceTimersByTimeAsync(1000)
 }
@@ -68,7 +68,7 @@ afterEach(async () => {
 
 test('a page seen before is shown again without loading, and keeps its place meanwhile', async () => {
   await visit('b0')
-  showPage('b0', 'p1', 'https://b0.com/', RECT)
+  showPage('b0', 'p1', 'https://b0.com/', PLACE)
   await vi.advanceTimersByTimeAsync(10)
   expect(of('open')).toEqual(['b0'])
   expect(calls.at(-1)).toEqual(['bounds', 'b0'])
@@ -100,20 +100,20 @@ test('a page with typed text is kept, and the next oldest goes instead', async (
 test('a page out of view for four hours is freed and loads again when it returns', async () => {
   expect(IDLE_MS).toBe(4 * 60 * 60_000)
   await visit('b0')
-  showPage('b1', 'p1', 'https://b1.com/', RECT)
+  showPage('b1', 'p1', 'https://b1.com/', PLACE)
   await vi.advanceTimersByTimeAsync(IDLE_MS - 5000)
   expect(of('sleep')).toEqual([])
   await vi.advanceTimersByTimeAsync(10_000)
   // The page on screen is never freed.
   expect(of('sleep')).toEqual(['b0'])
-  showPage('b0', 'p1', 'https://b0.com/', RECT)
+  showPage('b0', 'p1', 'https://b0.com/', PLACE)
   await vi.advanceTimersByTimeAsync(10)
   expect(of('open')).toEqual(['b0', 'b1', 'b0'])
   expect(usePages.getState().asleep).toEqual({})
 })
 
 test('a page only covered by a dialog does not count as out of view', async () => {
-  showPage('b0', 'p1', 'https://b0.com/', RECT)
+  showPage('b0', 'p1', 'https://b0.com/', PLACE)
   coverPage('b0')
   await vi.advanceTimersByTimeAsync(IDLE_MS * 2)
   expect(of('hide')).toEqual(['b0'])
@@ -151,7 +151,7 @@ test('a page out of view still reports its address, title and sound to its own t
   const t = allTabs(useApp.getState().layouts.p1!)[0]
   expect(t).toMatchObject({ url: 'https://b0.com/next#a', title: 'Next' })
   expect(usePages.getState().audible).toEqual({ b0: true })
-  showPage('b0', 'p1', 'https://b0.com/next#a', RECT)
+  showPage('b0', 'p1', 'https://b0.com/next#a', PLACE)
   await vi.advanceTimersByTimeAsync(10)
   expect(of('open')).toEqual(['b0'])
 })

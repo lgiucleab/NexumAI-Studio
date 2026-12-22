@@ -1,5 +1,6 @@
 //! What the Browser asks of each system's own web view, past what Tauri offers: whether a
-//! page plays sound, a reload that skips the cache, the developer tools, and (`hook`) the
+//! page plays sound, a reload that skips the cache, the developer
+//! tools, another user agent, and (`hook`) the
 //! link under the pointer, a click inside a page, and Nexum's own keys while a page has
 //! the keyboard. No script runs in the page for any of it.
 
@@ -14,11 +15,11 @@ mod macos;
 mod windows;
 
 #[cfg(target_os = "linux")]
-pub(super) use linux::{audible, devtools, hard_reload, hook};
+pub(super) use linux::{audible, devtools, hard_reload, hook, introduce};
 #[cfg(target_os = "macos")]
-pub(super) use macos::{audible, devtools, hard_reload, hook};
+pub(super) use macos::{audible, devtools, hard_reload, hook, introduce};
 #[cfg(windows)]
-pub(super) use windows::{audible, devtools, hard_reload, hook};
+pub(super) use windows::{audible, devtools, hard_reload, hook, introduce};
 
 /// A shortcut of the Browser's, pressed while a page has the keyboard: the page never sees it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
