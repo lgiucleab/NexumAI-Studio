@@ -115,7 +115,8 @@
       "failed": "Não foi possível ler ou salvar o arquivo.",
       "no_preview": "Não é possível visualizar este arquivo.",
       "too_big": "O texto passa de 1 MB, grande demais para salvar aqui.",
-      "changed": "O arquivo mudou no disco, então não foi salvo."
+      "changed": "O arquivo mudou no disco, então não foi salvo.",
+      "exists": "Já existe algo com esse nome."
     },
     "update": {
       "failed": "Não foi possível verificar ou instalar a atualização."
@@ -3058,5 +3059,37 @@
     "line": "Linha {{line}}",
     "recent": "Recente",
     "ignored": "Ignorado"
+  },
+  "files": {
+    "newFile": "Novo arquivo…",
+    "newFolder": "Nova pasta…",
+    "name": "Nome",
+    "rename": "Renomear…",
+    "duplicate": "Duplicar",
+    "copyPath": "Copiar caminho",
+    "copyRelative": "Copiar caminho relativo",
+    "revealMac": "Mostrar no Finder",
+    "revealWindows": "Mostrar no Explorador de Arquivos",
+    "revealLinux": "Mostrar no gerenciador de arquivos",
+    "trash": "Mover para a lixeira…",
+    "trashTitle": "Mover “{{name}}” para a lixeira?",
+    "trashBody": "Você pode recuperá-lo na lixeira.",
+    "trashConfirm": "Mover para a lixeira",
+    "moved": "“{{name}}” movido",
+    "unsaved": "{{path}} mudou no disco e tem edições não salvas. Primeiro escolha na aba o que manter.",
+    "find": {
+      "open": "Localizar nos arquivos",
+      "inFolder": "Localizar na pasta…",
+      "title": "Localizar em {{folder}}",
+      "query": "Texto a localizar",
+      "case": "Diferenciar maiúsculas",
+      "word": "Palavras inteiras",
+      "regex": "Expressão regular",
+      "count": "Resultados: {{matches}} · Arquivos: {{files}}",
+      "none": "Nada encontrado",
+      "close": "Voltar aos arquivos"
+    },
+    "dragHint": "Arraste para mover. Solte arquivos de fora para copiá-los aqui.",
+    "discard": "Descartar alterações…"
   }
 }

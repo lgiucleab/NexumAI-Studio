@@ -11,8 +11,6 @@ import type { ApiError, GitTarget } from '../../lib/api'
 import { useEditorPrefs } from '../../lib/editor-prefs'
 import { toastError } from '../../lib/toast'
 import { targetKey, useApp } from '../../stores/app'
-import { setCloseGuard } from '../../stores/closeGuard'
-import { allTabs, tabKey, type TabContent } from '../../stores/layout'
 
 /** One open file. */
 export type FileBuffer = {
@@ -297,74 +295,46 @@ export function dropBuffer(key: string) {
   onDrop.forEach((f) => f(key))
 }
 
-/** The buffers some tab still shows, in any project. */
-function shown(except?: string): Set<string> {
-  const tabs = Object.values(useApp.getState().layouts).flatMap((l) => (l ? allTabs(l) : []))
-  return new Set(
-    tabs.flatMap((t) =>
-      t.kind === 'preview' && tabKey(t) !== except ? [bufferKey(t.target, t.path)] : []
-    )
-  )
-}
-
-/** Answers the question asked when a tab with unsaved text closes. */
-export async function answerClose(answer: 'save' | 'discard' | 'cancel'): Promise<void> {
-  const asked = useBuffers.getState().closing
-  useBuffers.setState({ closing: null })
-  if (!asked || answer === 'cancel') {
-    return
-  }
-  if (answer === 'discard') {
-    dropBuffer(asked.key)
-  } else if (!(await saveBuffer(asked.key, true))) {
-    return
-  }
-  useApp.getState().closeTab(asked.tab)
-}
-
-/** A tab with unsaved text saves first, and asks when that isn't possible. */
-function guard(tab: TabContent): boolean {
-  if (tab.kind !== 'preview') {
-    return false
-  }
-  const key = bufferKey(tab.target, tab.path)
-  const b = get(key)
-  // Another tab still shows the file: nothing is lost.
-  if (!b || !unsaved(b) || shown(tabKey(tab)).has(key)) {
-    return false
-  }
-  const ask = () => useBuffers.setState({ closing: { tab: tabKey(tab), key } })
-  if (b.conflict || !useEditorPrefs.getState().autosave) {
-    ask()
-  } else {
-    void saveBuffer(key).then((ok) => (ok ? useApp.getState().closeTab(tabKey(tab)) : ask()))
-  }
-  return true
-}
-
-/** Starts the editor's upkeep: closing tabs, and forgetting files no tab shows. Called once. */
-export function startBuffers(): () => void {
-  setCloseGuard(guard)
-  const saveAll = () => {
-    if (useEditorPrefs.getState().autosave) {
-      Object.keys(useBuffers.getState().files).forEach((key) => void saveBuffer(key))
+/**
+ * Files get new names: `rename` does it on disk, `tabs` in the layout. Their text goes along,
+ * saved or not; when the rename fails nothing has changed.
+ */
+export async function moveBuffers(
+  list: [key: string, path: string][],
+  rename: () => Promise<void>,
+  tabs: () => void
+): Promise<void> {
+  const before = new Map<string, FileBuffer>()
+  for (const [key] of list) {
+    cancel(key)
+    await running.get(key)
+    // A save that ended may have planned the next one.
+    cancel(key)
+    const b = get(key)
+    if (b) {
+      before.set(key, b)
     }
   }
-  window.addEventListener('blur', saveAll)
-  const stop = useApp.subscribe((s, before) => {
-    if (s.layouts === before.layouts) {
-      return
-    }
-    const open = shown()
-    for (const [key, b] of Object.entries(useBuffers.getState().files)) {
-      if (!open.has(key) && !unsaved(b)) {
-        dropBuffer(key)
-      }
-    }
-  })
-  return () => {
-    window.removeEventListener('blur', saveAll)
-    stop()
-    setCloseGuard(() => false)
+  try {
+    await rename()
+  } catch (e) {
+    list.forEach(([key]) => settle(key))
+    throw e
   }
+  for (const [key, path] of list) {
+    const b = before.get(key)
+    if (!b) {
+      continue
+    }
+    // Typed on meanwhile; a look at the old name may have called the file gone.
+    const file = { ...b, path, text: get(key)?.text ?? b.text }
+    const next = bufferKey(b.target, path)
+    useBuffers.setState((s) => ({ files: { ...s.files, [next]: file } }))
+    if (drafted.has(key)) {
+      void keepDraft(next)
+    }
+    settle(next)
+  }
+  tabs()
+  list.forEach(([key]) => dropBuffer(key))
 }

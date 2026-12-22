@@ -542,6 +542,14 @@ export type FileDraft = {
 	base: string,
 };
 
+/**  A file or folder of a listed folder. */
+export type FileEntry = {
+	name: string,
+	isFolder: boolean,
+	/**  Git doesn't follow it. */
+	ignored: boolean,
+};
+
 /**  Why a chat's files can't go back with it. */
 export type FilesKept = 
 /**  The folder is not a git repository. */

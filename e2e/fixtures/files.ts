@@ -31,24 +31,70 @@ const PIXEL =
 const SPEC_PDF =
   'JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA1IDAgUiA+PiA+PiAvQ29udGVudHMgNCAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCAxMjUgPj4Kc3RyZWFtCkJUIC9GMSAxOCBUZiA3MiA3MjAgVGQgKDEuIENhY2hpbmcpIFRqIDAgLTI4IFRkIC9GMSAxMiBUZiAoRXZlcnkgcmVxdWVzdCBmaXJzdCBhc2tzIHRoZSBjYWNoZS4gQSBtaXNzIGZpbGxzIHRoZSBjYWNoZS4pIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgPj4KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAwMDAgbiAKMDAwMDAwMDI0MSAwMDAwMCBuIAowMDAwMDAwNDE3IDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNDg3CiUlRU9GCg=='
 
+/** Folders made in the page: `__files` only knows files. */
+const made = new Set<string>()
+
+/** The project's files that git follows. */
+const tracked = () => [
+  ...new Set([
+    'README.md',
+    'src/login.ts',
+    'docs/logo.png',
+    'docs/spec.pdf',
+    ...Object.keys(window.__files)
+  ])
+]
+
+/** What a folder holds. */
+function list(folder: string) {
+  const names = new Map<string, { isFolder: boolean; ignored: boolean }>()
+  for (const f of [...tracked(), ...[...made].map((m) => `${m}/`), 'dist/login.js']) {
+    if (!folder || f.startsWith(`${folder}/`)) {
+      const [name, ...rest] = f.slice(folder ? folder.length + 1 : 0).split('/')
+      if (name) {
+        names.set(name, { isFolder: rest.length > 0, ignored: f.startsWith('dist/') })
+      }
+    }
+  }
+  return [...names].map(([name, e]) => ({ name, ...e }))
+}
+
+/** Gives the files of `from` (a file or a folder) new paths; null removes them. */
+function move(from: string, to: string | null) {
+  for (const [path, text] of Object.entries(window.__files)) {
+    if (path === from || path.startsWith(`${from}/`)) {
+      delete window.__files[path]
+      if (to !== null) {
+        window.__files[to + path.slice(from.length)] = text
+      }
+    }
+  }
+}
+
 /** The commands about files, by name. */
 export const fileReplies: Record<string, (args: Record<string, unknown>) => unknown> = {
   // One project file, for the Files tab and the code editor.
-  git_files: ({ ignored }) =>
-    ignored
-      ? ['dist/login.js']
-      : [
-          ...new Set([
-            'README.md',
-            'src/login.ts',
-            'docs/logo.png',
-            'docs/spec.pdf',
-            ...Object.keys(window.__files)
-          ])
-        ],
+  git_files: ({ ignored }) => (ignored ? ['dist/login.js'] : tracked()),
+  files_list: ({ folder }) => list(String(folder)),
+  files_create: ({ path, folder }) => {
+    if (tracked().includes(String(path))) {
+      throw { code: 'file.exists', message: '' }
+    }
+    if (folder) {
+      made.add(String(path))
+    } else {
+      window.__files[String(path)] = ''
+    }
+  },
+  files_rename: ({ path, to }) => move(String(path), String(to)),
+  files_trash: ({ path }) => move(String(path), null),
   // Plain text only: enough for the pages that search.
   search_project: (args) =>
     Object.entries({ 'src/login.ts': LOGIN_TS, ...window.__files }).flatMap(([path, text]) => {
+      const { folder } = (args.how ?? {}) as { folder?: string }
+      if (folder && !path.startsWith(`${folder}/`)) {
+        return []
+      }
       const lines = text.split('\n')
       const line = lines.findIndex((l) => l.includes(String(args.query)))
       return line === -1 ? [] : [{ path, line: line + 1, text: lines[line]!.trim() }]

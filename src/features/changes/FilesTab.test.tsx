@@ -3,16 +3,40 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import '../../i18n'
 import en from '../../i18n/en.json'
-import type { Session } from '../../lib/api'
+import type { FileEntry, Session } from '../../lib/api'
 import { mockLayout } from '../../test/layout'
+import { FILE_MIME } from '../panes/drag'
 import { layoutOf } from '../../stores/layout'
 
 const calls: Record<string, unknown[][]> = {}
 let files: string[] | null = []
+/** The entries of a folder, from the file list. */
+function entries(folder: string): FileEntry[] {
+  const inside = (files ?? disk).filter((f) => !folder || f.startsWith(`${folder}/`))
+  const names = new Map<string, boolean>()
+  for (const f of inside) {
+    const [name, ...rest] = f.slice(folder ? folder.length + 1 : 0).split('/')
+    names.set(name!, rest.length > 0)
+  }
+  return [...names].map(([name, isFolder]) => ({ name, isFolder, ignored: false }))
+}
+/** What is there when git knows nothing of the folder. */
+let disk: string[] = []
+/** Notes a call, for `calls`. */
+const note =
+  (name: string) =>
+  async (...args: unknown[]) =>
+    void (calls[name] ??= []).push(args)
 vi.mock('../../lib/api', async (orig) => ({
   ...(await orig<object>()),
   gitFiles: async () => files,
-  openProjectFile: async (...args: unknown[]) => void (calls.open ??= []).push(args)
+  filesList: async (_t: unknown, folder: string) => entries(folder),
+  filesCreate: note('create'),
+  filesRename: note('rename'),
+  filesTrash: note('trash'),
+  filesImport: note('import'),
+  gitStatus: async () => useApp.getState().git['s:s1'],
+  openProjectFile: note('open')
 }))
 vi.mock('../terminals/registry', () => ({
   terminals: { subscribe: () => () => {}, isRunning: () => false }
@@ -51,7 +75,7 @@ beforeEach(() => {
 test('shows the tree with git letters; folders open on click', async () => {
   render(<FilesTab />)
   fireEvent.click(await screen.findByRole('button', { name: 'src' }))
-  expect(screen.getByRole('button', { name: /^a\.ts/ })).toHaveTextContent('M')
+  expect(await screen.findByRole('button', { name: /^a\.ts/ })).toHaveTextContent('M')
   expect(screen.getByText('3 files')).toBeInTheDocument()
 })
 
@@ -93,10 +117,59 @@ test('the filter lists matching files flat', async () => {
   expect(screen.queryByRole('button', { name: 'src' })).toBeNull()
 })
 
-test("a folder that isn't a git repository says so", async () => {
+test("a folder that isn't a git repository has its files, but no filter", async () => {
   files = null
+  disk = ['notes.md']
   render(<FilesTab />)
-  expect(await screen.findByText(en.changes.filesNotRepo)).toBeInTheDocument()
+  await screen.findByRole('button', { name: 'notes.md' })
+  fireEvent.change(screen.getByPlaceholderText(en.changes.filterFiles), { target: { value: 'n' } })
+  expect(screen.getByText(en.changes.filesNotRepo)).toBeInTheDocument()
+})
+
+test('F2 renames, ＋ makes a file in the picked folder, Escape gives up', async () => {
+  render(<FilesTab />)
+  const readme = await screen.findByRole('button', { name: 'README.md' })
+  fireEvent.keyDown(readme, { key: 'F2' })
+  const field = () => screen.getByRole('textbox', { name: en.files.name })
+  expect(field()).toHaveValue('README.md')
+  fireEvent.keyDown(field(), { key: 'Escape' })
+  expect(screen.queryByRole('textbox', { name: en.files.name })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'src' }))
+  fireEvent.click(screen.getByRole('button', { name: en.files.newFile }))
+  fireEvent.change(field(), { target: { value: 'c.ts' } })
+  fireEvent.keyDown(field(), { key: 'Enter' })
+  await vi.waitFor(() => expect(calls.create).toEqual([[{ sessionId: 's1' }, 'src/c.ts', false]]))
+  expect(calls.rename).toBeUndefined()
+})
+
+test('Delete asks before the Trash, and the open tab closes', async () => {
+  useApp.getState().openPreview({ sessionId: 's1' }, 'README.md')
+  render(<FilesTab />)
+  fireEvent.keyDown(await screen.findByRole('button', { name: 'README.md' }), { key: 'Delete' })
+  expect(calls.trash).toBeUndefined()
+  fireEvent.click(await screen.findByRole('button', { name: en.files.trashConfirm }))
+  await vi.waitFor(() => expect(calls.trash).toEqual([[{ sessionId: 's1' }, 'README.md']]))
+  await vi.waitFor(() =>
+    expect(focusedContent(useApp.getState())).not.toMatchObject({ kind: 'preview' })
+  )
+})
+
+test("a dragged file moves to the folder it's dropped on; outside files are copied in", async () => {
+  render(<FilesTab />)
+  const src = await screen.findByRole('button', { name: 'src' })
+  const file = JSON.stringify({ target: { sessionId: 's1' }, path: 'README.md' })
+  const data = { types: [FILE_MIME], getData: (t: string) => (t === FILE_MIME ? file : '') }
+  fireEvent.drop(src, { dataTransfer: data })
+  await vi.waitFor(() =>
+    expect(calls.rename).toEqual([[{ sessionId: 's1' }, 'README.md', 'src/README.md']])
+  )
+  const outside = new File(['hi'], 'hi.txt')
+  fireEvent.drop(src, { dataTransfer: { types: ['Files'], files: [outside], getData: () => '' } })
+  await vi.waitFor(() =>
+    expect(calls.import).toEqual([
+      [{ sessionId: 's1' }, 'src', 'hi.txt', new Uint8Array([104, 105])]
+    ])
+  )
 })
 
 test('@ with no chat composer showing says so', async () => {

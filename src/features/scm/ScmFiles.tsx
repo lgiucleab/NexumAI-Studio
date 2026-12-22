@@ -339,7 +339,7 @@ function Actions({
 }
 
 /** Orca's discard confirm for what is being thrown away. */
-function discardConfirm(
+export function discardConfirm(
   t: TFunction,
   files: ChangedFile[],
   name: string,

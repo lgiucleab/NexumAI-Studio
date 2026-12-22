@@ -483,6 +483,8 @@ export type Actions = {
     /** As a Markdown preview, showing its changes instead of its text, or in a new group beside. */
     how?: { markdown?: boolean; changes?: boolean; side?: boolean }
   ): void
+  /** Turns the tabs of a file, or of a folder's files, to its new path; null closes them. */
+  moveFiles(target: GitTarget, from: string, to: string | null): void
   /** Shows a folder's Git graph, in its tab when it has one. */
   openGraph(target: GitTarget): void
   /** Shows a pull request, in its tab when it has one. */
@@ -744,6 +746,13 @@ export const commandName = (c: SavedCommand) => c.label || c.command
 
 /** Whether a command runs by itself in its project's folder (the sidebar and the Browser list these). */
 export const runsAlone = (c: SavedCommand) => !!c.projectId && !c.agent && c.appendEnter
+
+/** The folder a target's paths are relative to: the chat's worktree, else its project's. */
+export function folderOf(state: State, target: GitTarget): string | null {
+  const session = 'sessionId' in target ? findSession(state, target.sessionId) : undefined
+  const projectId = 'projectId' in target ? target.projectId : session?.projectId
+  return session?.worktreePath ?? state.projects.find((p) => p.id === projectId)?.path ?? null
+}
 
 /** A session found in any project. */
 export function findSession(state: State, id: string): Session | undefined {
@@ -2696,6 +2705,20 @@ export const useApp = create<State & Actions>()((set, get) => {
       }
       setLayout(projectId, (l) =>
         mapTabs(l, (c) => (c.kind === 'browser' && c.id === tabId ? { ...c, ...page } : c))
+      )
+    },
+
+    moveFiles(target, from, to) {
+      // Any chat of the same folder may have opened it.
+      const root = folderOf(get(), target)
+      mapPanes((c) =>
+        c.kind === 'preview' &&
+        folderOf(get(), c.target) === root &&
+        (c.path === from || c.path.startsWith(`${from}/`))
+          ? to === null
+            ? null
+            : { ...c, path: to + c.path.slice(from.length) }
+          : c
       )
     },
 

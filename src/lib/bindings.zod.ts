@@ -244,6 +244,12 @@ export const fileDraftSchema = z.object({
     base: z.string()
 });
 
+export const fileEntrySchema = z.object({
+    name: z.string(),
+    isFolder: z.boolean(),
+    ignored: z.boolean()
+});
+
 export const filesKeptSchema = z.union([z.literal("not_git"), z.literal("busy"), z.literal("no_snapshot")]);
 
 export const followUpSchema = z.object({

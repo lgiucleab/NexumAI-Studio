@@ -22,9 +22,14 @@ function targetOf(t: unknown): GitTarget | null {
   return typeof o.projectId === 'string' ? { projectId: o.projectId } : null
 }
 
-/** Starts dragging a Files-tool row: a preview tab for groups, the file for terminals. */
-export function dragFile(e: DragEvent, file: DraggedFile) {
-  dragContent(e, { kind: 'preview', id: crypto.randomUUID(), ...file })
+/**
+ * Starts dragging a Files-tool row: a preview tab for groups (not a folder), the path for terminals
+ * and the tool's own folders.
+ */
+export function dragFile(e: DragEvent, file: DraggedFile, folder = false) {
+  if (!folder) {
+    dragContent(e, { kind: 'preview', id: crypto.randomUUID(), ...file })
+  }
   e.dataTransfer.setData(FILE_MIME, JSON.stringify(file))
   e.dataTransfer.effectAllowed = 'copyMove'
 }

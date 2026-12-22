@@ -46,6 +46,7 @@ vi.mock('../terminals/registry', () => ({
 const { useApp, initialState } = await import('../../stores/app')
 const { allTabs, tabKey } = await import('../../stores/layout')
 const b = await import('./buffers')
+const closing = await import('./closing')
 const { setEditorPrefs } = await import('../../lib/editor-prefs')
 
 const target = { projectId: 'p1' }
@@ -64,7 +65,7 @@ beforeEach(async () => {
   setEditorPrefs({ autosave: true })
   b.useBuffers.setState({ files: {}, closing: null })
   useApp.setState({ ...initialState, activeProject: 'p1' })
-  stop = b.startBuffers()
+  stop = closing.startBuffers()
   useApp.getState().openPreview(target, 'a.ts')
   await b.openBuffer(target, 'a.ts')
 })
@@ -193,10 +194,10 @@ test('closing a tab saves first; with a conflict it asks', async () => {
   await close()
   expect(tabs()).toEqual(['a.ts'])
   expect(b.useBuffers.getState().closing).toMatchObject({ key })
-  await b.answerClose('cancel')
+  await closing.answerClose('cancel')
   expect(tabs()).toEqual(['a.ts'])
   await close()
-  await b.answerClose('discard')
+  await closing.answerClose('discard')
   expect(tabs()).toEqual([])
   expect(disk['a.ts']).toBe('agent')
   expect(drafts).toEqual({})
@@ -211,7 +212,7 @@ test('without autosave nothing is written until the user saves', async () => {
   expect(drafts['a.ts']?.text).toBe('two')
   await close()
   expect(tabs()).toEqual(['a.ts'])
-  await b.answerClose('save')
+  await closing.answerClose('save')
   expect(disk['a.ts']).toBe('two')
   expect(tabs()).toEqual([])
 })
@@ -236,4 +237,39 @@ test('a save formats the text, unless it fails or more was typed meanwhile', asy
   b.editBuffer(key, 'four')
   await b.saveBuffer(key)
   expect([disk['a.ts'], file().text]).toEqual(['four', 'four five'])
+})
+
+test('a renamed file keeps its unsaved text, its draft and its tab', async () => {
+  setEditorPrefs({ autosave: false })
+  b.editBuffer(key, 'typed')
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(drafts['a.ts']).toEqual({ text: 'typed', base: 'one' })
+  const rename = async () => {
+    disk['c.ts'] = disk['a.ts']!
+    delete disk['a.ts']
+    // The editor looks at the old name meanwhile, and finds nothing.
+    await b.checkDisk(key)
+  }
+  await b.moveBuffers([[key, 'c.ts']], rename, () =>
+    useApp.getState().moveFiles(target, 'a.ts', 'c.ts')
+  )
+  await vi.advanceTimersByTimeAsync(1000)
+  const moved = b.useBuffers.getState().files[b.bufferKey(target, 'c.ts')]!
+  expect(moved).toMatchObject({ path: 'c.ts', text: 'typed', disk: 'one', conflict: false })
+  expect(file()).toBeUndefined()
+  expect(tabs()).toEqual(['c.ts'])
+  expect(drafts).toEqual({ 'c.ts': { text: 'typed', base: 'one' } })
+})
+
+test('a rename that fails changes nothing, and the text is still saved', async () => {
+  b.editBuffer(key, 'typed')
+  const failing = b.moveBuffers(
+    [[key, 'b.ts']],
+    () => Promise.reject(gone),
+    () => {}
+  )
+  await expect(failing).rejects.toBe(gone)
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(disk['a.ts']).toBe('typed')
+  expect(tabs()).toEqual(['a.ts'])
 })

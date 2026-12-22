@@ -18,6 +18,8 @@ pub enum FileError {
     TooBig,
     #[error("the file changed on disk")]
     Changed,
+    #[error("something with that name is already there")]
+    Exists,
     #[error("not a text file")]
     NotText,
     #[error("not an image")]

@@ -23,12 +23,12 @@ import {
   ContextMenuShortcut,
   ContextMenuTrigger
 } from '../../components/ui/context-menu'
-import { openLink, terminalDropStage, type ApiError, type GitTarget } from '../../lib/api'
+import { openLink, terminalDropStage, type ApiError } from '../../lib/api'
 import { isMac, isWindows } from '../../lib/platform'
 import { linkGesture } from '../../lib/terminal/links'
 import { absolutePath, quotePath } from '../../lib/terminal/paths'
 import { copyText, toastError } from '../../lib/toast'
-import { findSession, useApp } from '../../stores/app'
+import { folderOf, useApp } from '../../stores/app'
 import { addToChat } from '../chat/addToChat'
 import { FILE_MIME, droppedFile } from '../panes/drag'
 import { QuickCommandsSub } from '../quick/QuickCommandsSub'
@@ -36,14 +36,6 @@ import { termImages } from './images'
 import { LinkPopover, type LinkClick } from './LinkPopover'
 import { terminals } from './registry'
 import { TerminalFind } from './TerminalFind'
-
-/** The folder a project file's path is relative to: the chat's worktree, else the project's. */
-function rootOf(target: GitTarget): string | null {
-  const s = useApp.getState()
-  const session = 'sessionId' in target ? findSession(s, target.sessionId) : undefined
-  const projectId = 'projectId' in target ? target.projectId : session?.projectId
-  return session?.worktreePath ?? s.projects.find((p) => p.id === projectId)?.path ?? null
-}
 
 /** Find's shortcut, as the menu shows it. */
 const FIND_KEY = isMac ? '⌘F' : 'Ctrl+F'
@@ -102,7 +94,7 @@ export function TerminalView({ termKey, onSplit, onClose }: Props) {
   const onDrop = async (dt: DataTransfer) => {
     const file = droppedFile({ dataTransfer: dt } as DragEvent)
     if (file) {
-      const root = rootOf(file.target)
+      const root = folderOf(useApp.getState(), file.target)
       return type(root ? [absolutePath(root, file.path)] : [])
     }
     // A folder from outside has no bytes to copy.

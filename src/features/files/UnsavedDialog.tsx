@@ -2,7 +2,8 @@
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog'
-import { answerClose, useBuffers } from './buffers'
+import { useBuffers } from './buffers'
+import { answerClose } from './closing'
 
 /** The question, while one is asked. */
 export function UnsavedDialog() {

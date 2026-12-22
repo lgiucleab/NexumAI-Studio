@@ -115,7 +115,8 @@
       "failed": "The file couldn't be read or saved.",
       "no_preview": "Can't preview this file.",
       "too_big": "The text is over 1 MB, too big to save here.",
-      "changed": "The file changed on disk, so it wasn't saved."
+      "changed": "The file changed on disk, so it wasn't saved.",
+      "exists": "Something with that name is already there."
     },
     "update": {
       "failed": "Couldn't check for or install the update."
@@ -3058,5 +3059,37 @@
     "line": "Line {{line}}",
     "recent": "Recent",
     "ignored": "Ignored"
+  },
+  "files": {
+    "newFile": "New File…",
+    "newFolder": "New Folder…",
+    "name": "Name",
+    "rename": "Rename…",
+    "duplicate": "Duplicate",
+    "copyPath": "Copy Path",
+    "copyRelative": "Copy Relative Path",
+    "revealMac": "Reveal in Finder",
+    "revealWindows": "Show in File Explorer",
+    "revealLinux": "Show in file manager",
+    "trash": "Move to Trash…",
+    "trashTitle": "Move “{{name}}” to the Trash?",
+    "trashBody": "You can get it back from the Trash.",
+    "trashConfirm": "Move to Trash",
+    "moved": "Moved “{{name}}”",
+    "unsaved": "{{path}} changed on disk while it has unsaved edits. Choose what to keep in its tab first.",
+    "find": {
+      "open": "Find in files",
+      "inFolder": "Find in Folder…",
+      "title": "Find in {{folder}}",
+      "query": "Text to find",
+      "case": "Match case",
+      "word": "Whole words",
+      "regex": "Regular expression",
+      "count": "Matches: {{matches}} · Files: {{files}}",
+      "none": "Nothing found",
+      "close": "Back to the files"
+    },
+    "dragHint": "Drag to move. Drop files from outside to copy them in.",
+    "discard": "Discard Changes…"
   }
 }

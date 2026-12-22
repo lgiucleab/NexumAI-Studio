@@ -88,6 +88,7 @@ impl From<files::FileError> for ApiError {
             files::FileError::Private => "file.private",
             files::FileError::TooBig => "file.too_big",
             files::FileError::Changed => "file.changed",
+            files::FileError::Exists => "file.exists",
             files::FileError::TooLarge
             | files::FileError::NotText
             | files::FileError::NotImage

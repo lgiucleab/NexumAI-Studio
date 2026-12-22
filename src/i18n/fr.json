@@ -115,7 +115,8 @@
       "failed": "Le fichier n'a pas pu être lu ou enregistré.",
       "no_preview": "Impossible d'afficher un aperçu de ce fichier.",
       "too_big": "Le texte dépasse 1 Mo, trop gros pour être enregistré ici.",
-      "changed": "Le fichier a changé sur le disque, il n’a donc pas été enregistré."
+      "changed": "Le fichier a changé sur le disque, il n’a donc pas été enregistré.",
+      "exists": "Un élément porte déjà ce nom."
     },
     "update": {
       "failed": "Impossible de rechercher ou d'installer la mise à jour."
@@ -3058,5 +3059,37 @@
     "line": "Ligne {{line}}",
     "recent": "Récent",
     "ignored": "Ignoré"
+  },
+  "files": {
+    "newFile": "Nouveau fichier…",
+    "newFolder": "Nouveau dossier…",
+    "name": "Nom",
+    "rename": "Renommer…",
+    "duplicate": "Dupliquer",
+    "copyPath": "Copier le chemin",
+    "copyRelative": "Copier le chemin relatif",
+    "revealMac": "Afficher dans le Finder",
+    "revealWindows": "Afficher dans l'Explorateur de fichiers",
+    "revealLinux": "Afficher dans le gestionnaire de fichiers",
+    "trash": "Placer dans la corbeille…",
+    "trashTitle": "Placer « {{name}} » dans la corbeille ?",
+    "trashBody": "Vous pourrez le récupérer dans la corbeille.",
+    "trashConfirm": "Placer dans la corbeille",
+    "moved": "« {{name}} » déplacé",
+    "unsaved": "{{path}} a changé sur le disque alors qu'il contient des modifications non enregistrées. Choisissez d'abord quoi garder dans son onglet.",
+    "find": {
+      "open": "Rechercher dans les fichiers",
+      "inFolder": "Rechercher dans le dossier…",
+      "title": "Rechercher dans {{folder}}",
+      "query": "Texte à rechercher",
+      "case": "Respecter la casse",
+      "word": "Mots entiers",
+      "regex": "Expression régulière",
+      "count": "Résultats : {{matches}} · Fichiers : {{files}}",
+      "none": "Aucun résultat",
+      "close": "Retour aux fichiers"
+    },
+    "dragHint": "Faites glisser pour déplacer. Déposez des fichiers de l'extérieur pour les copier ici.",
+    "discard": "Abandonner les modifications…"
   }
 }

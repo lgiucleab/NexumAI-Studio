@@ -115,7 +115,8 @@
       "failed": "无法读取或保存该文件。",
       "no_preview": "无法预览此文件。",
       "too_big": "文本超过 1 MB，太大，无法在此保存。",
-      "changed": "文件在磁盘上已更改，因此未保存。"
+      "changed": "文件在磁盘上已更改，因此未保存。",
+      "exists": "已存在同名项目。"
     },
     "update": {
       "failed": "无法检查或安装更新。"
@@ -3047,5 +3048,37 @@
     "line": "第 {{line}} 行",
     "recent": "最近",
     "ignored": "已忽略"
+  },
+  "files": {
+    "newFile": "新建文件…",
+    "newFolder": "新建文件夹…",
+    "name": "名称",
+    "rename": "重命名…",
+    "duplicate": "创建副本",
+    "copyPath": "复制路径",
+    "copyRelative": "复制相对路径",
+    "revealMac": "在访达中显示",
+    "revealWindows": "在文件资源管理器中显示",
+    "revealLinux": "在文件管理器中显示",
+    "trash": "移到废纸篓…",
+    "trashTitle": "将“{{name}}”移到废纸篓？",
+    "trashBody": "你可以从废纸篓中恢复。",
+    "trashConfirm": "移到废纸篓",
+    "moved": "已移动“{{name}}”",
+    "unsaved": "{{path}} 有未保存的编辑，且磁盘上的文件已更改。请先在其标签页中选择要保留的内容。",
+    "find": {
+      "open": "在文件中查找",
+      "inFolder": "在文件夹中查找…",
+      "title": "在 {{folder}} 中查找",
+      "query": "要查找的文本",
+      "case": "区分大小写",
+      "word": "全词匹配",
+      "regex": "正则表达式",
+      "count": "匹配：{{matches}} · 文件：{{files}}",
+      "none": "未找到任何内容",
+      "close": "返回文件"
+    },
+    "dragHint": "拖动即可移动。从外部拖入文件即可复制进来。",
+    "discard": "放弃更改…"
   }
 }

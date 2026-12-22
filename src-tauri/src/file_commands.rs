@@ -2,6 +2,7 @@
 //! saved yet, so closing the app never loses it.
 
 use crate::commands::{ApiError, AppState, home_dir, project_folder};
+use crate::file_tree::{self, FileEntry, Place};
 use crate::files;
 use crate::formatter;
 use crate::git::blame::{self, Blame};
@@ -42,6 +43,154 @@ pub fn files_save(
         &text,
         expected.as_deref(),
     )?)
+}
+
+/// What is in a folder of the project ('' is its own), for the Files tab.
+#[tauri::command]
+pub async fn files_list(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    repo: Option<String>,
+    folder: String,
+) -> Result<Vec<FileEntry>, ApiError> {
+    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    let home = home_dir();
+    let at = Place {
+        dir: &dir,
+        home: &home,
+        extra: &extra,
+    };
+    Ok(file_tree::list(&at, &folder).await?)
+}
+
+/// Makes an empty file, or a folder.
+#[tauri::command(async)]
+pub fn files_create(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    repo: Option<String>,
+    path: String,
+    folder: bool,
+) -> Result<(), ApiError> {
+    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    let home = home_dir();
+    let at = Place {
+        dir: &dir,
+        home: &home,
+        extra: &extra,
+    };
+    Ok(file_tree::create(&at, &path, folder)?)
+}
+
+/// Renames or moves a file or folder; never over another one.
+#[tauri::command(async)]
+pub fn files_rename(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    repo: Option<String>,
+    path: String,
+    to: String,
+) -> Result<(), ApiError> {
+    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    let home = home_dir();
+    let at = Place {
+        dir: &dir,
+        home: &home,
+        extra: &extra,
+    };
+    Ok(file_tree::rename(&at, &path, &to)?)
+}
+
+/// Copies a file or folder beside itself; the copy's path.
+#[tauri::command(async)]
+pub fn files_duplicate(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    repo: Option<String>,
+    path: String,
+) -> Result<String, ApiError> {
+    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    let home = home_dir();
+    let at = Place {
+        dir: &dir,
+        home: &home,
+        extra: &extra,
+    };
+    Ok(file_tree::duplicate(&at, &path)?)
+}
+
+/// Moves a file or folder to the system's Trash.
+#[tauri::command(async)]
+pub fn files_trash(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    repo: Option<String>,
+    path: String,
+) -> Result<(), ApiError> {
+    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    let home = home_dir();
+    let at = Place {
+        dir: &dir,
+        home: &home,
+        extra: &extra,
+    };
+    Ok(file_tree::trash(&at, &path)?)
+}
+
+/// Shows a file or folder in the system's file manager.
+#[tauri::command(async)]
+pub fn files_reveal(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    repo: Option<String>,
+    path: String,
+) -> Result<(), ApiError> {
+    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    let file = files::resolve(&dir, &path, &home_dir(), &extra)?;
+    tauri_plugin_opener::reveal_item_in_dir(file)
+        .map_err(|e| ApiError::new("file.failed", e.to_string()))
+}
+
+/// Copies a file dropped from outside the app into a folder of the project; its path there. The
+/// webview has its bytes, not its path: they are the request's body, and the rest its headers.
+#[tauri::command]
+pub async fn files_import(
+    request: tauri::ipc::Request<'_>,
+    state: State<'_, AppState>,
+) -> Result<String, ApiError> {
+    let bad = |what: &str| ApiError::new("command.bad_path", what);
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err(bad("expected the file's bytes"));
+    };
+    if bytes.len() > crate::drops::MAX_DROP {
+        return Err(ApiError::new("drop.too_big", "the file is too big to drop"));
+    }
+    let header = |name: &str| {
+        let value = request.headers().get(name)?.to_str().ok()?;
+        Some(crate::attachments::percent_decode(value))
+    };
+    let id = |name: &str| {
+        header(name)
+            .map(|v| v.parse::<Uuid>().map_err(|_| bad(name)))
+            .transpose()
+    };
+    let name = header("x-name").ok_or_else(|| bad("expected a name"))?;
+    let (session_id, project_id) = (id("x-session")?, id("x-project")?);
+    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, None)?;
+    let home = home_dir();
+    let at = Place {
+        dir: &dir,
+        home: &home,
+        extra: &extra,
+    };
+    let folder = header("x-folder").unwrap_or_default();
+    Ok(file_tree::import(&at, &folder, &name, bytes)?)
 }
 
 /// Who last changed each line of a project file, as it is on disk; None outside git.

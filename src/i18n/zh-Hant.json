@@ -115,7 +115,8 @@
       "failed": "無法讀取或儲存該檔案。",
       "no_preview": "無法預覽此檔案。",
       "too_big": "文字超過 1 MB，太大，無法在此儲存。",
-      "changed": "檔案在磁碟上已變更，因此未儲存。"
+      "changed": "檔案在磁碟上已變更，因此未儲存。",
+      "exists": "已有同名項目。"
     },
     "update": {
       "failed": "無法檢查或安裝更新。"
@@ -3047,5 +3048,37 @@
     "line": "第 {{line}} 行",
     "recent": "最近",
     "ignored": "已忽略"
+  },
+  "files": {
+    "newFile": "新增檔案…",
+    "newFolder": "新增資料夾…",
+    "name": "名稱",
+    "rename": "重新命名…",
+    "duplicate": "製作副本",
+    "copyPath": "複製路徑",
+    "copyRelative": "複製相對路徑",
+    "revealMac": "在 Finder 中顯示",
+    "revealWindows": "在檔案總管中顯示",
+    "revealLinux": "在檔案管理員中顯示",
+    "trash": "移到垃圾桶…",
+    "trashTitle": "要將「{{name}}」移到垃圾桶嗎？",
+    "trashBody": "你可以從垃圾桶復原。",
+    "trashConfirm": "移到垃圾桶",
+    "moved": "已移動「{{name}}」",
+    "unsaved": "{{path}} 有未儲存的編輯，且磁碟上的檔案已變更。請先在其分頁中選擇要保留的內容。",
+    "find": {
+      "open": "在檔案中尋找",
+      "inFolder": "在資料夾中尋找…",
+      "title": "在 {{folder}} 中尋找",
+      "query": "要尋找的文字",
+      "case": "區分大小寫",
+      "word": "全字拼寫須相符",
+      "regex": "規則運算式",
+      "count": "相符：{{matches}} · 檔案：{{files}}",
+      "none": "找不到任何內容",
+      "close": "返回檔案"
+    },
+    "dragHint": "拖曳即可移動。從外部拖入檔案即可複製進來。",
+    "discard": "捨棄變更…"
   }
 }

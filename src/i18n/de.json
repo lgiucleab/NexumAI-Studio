@@ -115,7 +115,8 @@
       "failed": "Die Datei konnte nicht gelesen oder gespeichert werden.",
       "no_preview": "Für diese Datei ist keine Vorschau möglich.",
       "too_big": "Der Text ist größer als 1 MB, zu groß zum Speichern.",
-      "changed": "Die Datei wurde auf dem Datenträger geändert und deshalb nicht gespeichert."
+      "changed": "Die Datei wurde auf dem Datenträger geändert und deshalb nicht gespeichert.",
+      "exists": "Etwas mit diesem Namen ist schon vorhanden."
     },
     "update": {
       "failed": "Das Update konnte nicht gesucht oder installiert werden."
@@ -3058,5 +3059,37 @@
     "line": "Zeile {{line}}",
     "recent": "Zuletzt",
     "ignored": "Ignoriert"
+  },
+  "files": {
+    "newFile": "Neue Datei…",
+    "newFolder": "Neuer Ordner…",
+    "name": "Name",
+    "rename": "Umbenennen…",
+    "duplicate": "Duplizieren",
+    "copyPath": "Pfad kopieren",
+    "copyRelative": "Relativen Pfad kopieren",
+    "revealMac": "Im Finder zeigen",
+    "revealWindows": "Im Datei-Explorer anzeigen",
+    "revealLinux": "Im Dateimanager anzeigen",
+    "trash": "In den Papierkorb verschieben…",
+    "trashTitle": "„{{name}}“ in den Papierkorb verschieben?",
+    "trashBody": "Du kannst es aus dem Papierkorb zurückholen.",
+    "trashConfirm": "In den Papierkorb",
+    "moved": "„{{name}}“ verschoben",
+    "unsaved": "{{path}} wurde auf der Festplatte geändert und hat ungespeicherte Änderungen. Wähle zuerst in seinem Tab, was bleiben soll.",
+    "find": {
+      "open": "In Dateien suchen",
+      "inFolder": "Im Ordner suchen…",
+      "title": "In {{folder}} suchen",
+      "query": "Zu suchender Text",
+      "case": "Groß-/Kleinschreibung beachten",
+      "word": "Ganze Wörter",
+      "regex": "Regulärer Ausdruck",
+      "count": "Treffer: {{matches}} · Dateien: {{files}}",
+      "none": "Nichts gefunden",
+      "close": "Zurück zu den Dateien"
+    },
+    "dragHint": "Zum Verschieben ziehen. Dateien von außen ablegen, um sie hierher zu kopieren.",
+    "discard": "Änderungen verwerfen…"
   }
 }

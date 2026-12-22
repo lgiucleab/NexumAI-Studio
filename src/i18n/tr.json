@@ -115,7 +115,8 @@
       "failed": "Dosya okunamadı veya kaydedilemedi.",
       "no_preview": "Bu dosya önizlenemiyor.",
       "too_big": "Metin 1 MB'tan büyük, burada kaydedilemez.",
-      "changed": "Dosya diskte değiştiği için kaydedilmedi."
+      "changed": "Dosya diskte değiştiği için kaydedilmedi.",
+      "exists": "Bu adda bir öğe zaten var."
     },
     "update": {
       "failed": "Güncelleme denetlenemedi veya yüklenemedi."
@@ -3058,5 +3059,37 @@
     "line": "Satır {{line}}",
     "recent": "Son açılan",
     "ignored": "Yok sayılan"
+  },
+  "files": {
+    "newFile": "Yeni dosya…",
+    "newFolder": "Yeni klasör…",
+    "name": "Ad",
+    "rename": "Yeniden adlandır…",
+    "duplicate": "Çoğalt",
+    "copyPath": "Yolu kopyala",
+    "copyRelative": "Göreli yolu kopyala",
+    "revealMac": "Finder'da göster",
+    "revealWindows": "Dosya Gezgini'nde göster",
+    "revealLinux": "Dosya yöneticisinde göster",
+    "trash": "Çöp kutusuna taşı…",
+    "trashTitle": "“{{name}}” çöp kutusuna taşınsın mı?",
+    "trashBody": "Çöp kutusundan geri alabilirsiniz.",
+    "trashConfirm": "Çöp kutusuna taşı",
+    "moved": "“{{name}}” taşındı",
+    "unsaved": "{{path}} diskte değişti ve kaydedilmemiş düzenlemeler içeriyor. Önce sekmesinde neyin kalacağını seçin.",
+    "find": {
+      "open": "Dosyalarda bul",
+      "inFolder": "Klasörde bul…",
+      "title": "{{folder}} içinde bul",
+      "query": "Bulunacak metin",
+      "case": "Büyük/küçük harf eşleştir",
+      "word": "Tam sözcükler",
+      "regex": "Düzenli ifade",
+      "count": "Eşleşme: {{matches}} · Dosya: {{files}}",
+      "none": "Bir şey bulunamadı",
+      "close": "Dosyalara dön"
+    },
+    "dragHint": "Taşımak için sürükleyin. Kopyalamak için dışarıdan dosya bırakın.",
+    "discard": "Değişiklikleri at…"
   }
 }

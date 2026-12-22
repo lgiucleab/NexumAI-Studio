@@ -115,7 +115,8 @@
       "failed": "No se pudo leer ni guardar el archivo.",
       "no_preview": "No se puede previsualizar este archivo.",
       "too_big": "El texto supera 1 MB, demasiado grande para guardarlo aquí.",
-      "changed": "El archivo cambió en el disco, así que no se guardó."
+      "changed": "El archivo cambió en el disco, así que no se guardó.",
+      "exists": "Ya hay algo con ese nombre."
     },
     "update": {
       "failed": "No se pudo buscar o instalar la actualización."
@@ -3058,5 +3059,37 @@
     "line": "Línea {{line}}",
     "recent": "Reciente",
     "ignored": "Ignorado"
+  },
+  "files": {
+    "newFile": "Nuevo archivo…",
+    "newFolder": "Nueva carpeta…",
+    "name": "Nombre",
+    "rename": "Cambiar nombre…",
+    "duplicate": "Duplicar",
+    "copyPath": "Copiar ruta",
+    "copyRelative": "Copiar ruta relativa",
+    "revealMac": "Mostrar en el Finder",
+    "revealWindows": "Mostrar en el Explorador de archivos",
+    "revealLinux": "Mostrar en el gestor de archivos",
+    "trash": "Mover a la papelera…",
+    "trashTitle": "¿Mover «{{name}}» a la papelera?",
+    "trashBody": "Puedes recuperarlo desde la papelera.",
+    "trashConfirm": "Mover a la papelera",
+    "moved": "Se movió «{{name}}»",
+    "unsaved": "{{path}} cambió en el disco y tiene cambios sin guardar. Elige primero en su pestaña qué conservar.",
+    "find": {
+      "open": "Buscar en archivos",
+      "inFolder": "Buscar en la carpeta…",
+      "title": "Buscar en {{folder}}",
+      "query": "Texto que buscar",
+      "case": "Distinguir mayúsculas y minúsculas",
+      "word": "Palabras completas",
+      "regex": "Expresión regular",
+      "count": "Resultados: {{matches}} · Archivos: {{files}}",
+      "none": "No se encontró nada",
+      "close": "Volver a los archivos"
+    },
+    "dragHint": "Arrastra para mover. Suelta archivos de fuera para copiarlos aquí.",
+    "discard": "Descartar cambios…"
   }
 }

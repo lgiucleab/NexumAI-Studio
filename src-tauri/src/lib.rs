@@ -16,6 +16,7 @@ pub mod drops;
 pub mod editors;
 pub mod events;
 mod file_commands;
+pub mod file_tree;
 pub mod files;
 pub mod fonts;
 pub mod formatter;
@@ -323,6 +324,13 @@ pub fn run() {
             commands::chat_undo,
             commands::ponytail_board,
             file_commands::files_save,
+            file_commands::files_list,
+            file_commands::files_create,
+            file_commands::files_rename,
+            file_commands::files_duplicate,
+            file_commands::files_trash,
+            file_commands::files_import,
+            file_commands::files_reveal,
             file_commands::files_blame,
             file_commands::files_format,
             file_commands::files_draft,

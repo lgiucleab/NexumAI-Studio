@@ -43,6 +43,7 @@ import type {
   AgentEdit,
   Blame,
   FileDraft,
+  FileEntry,
   SearchHow,
   AgentEvent,
   BrowserEngine,
@@ -160,6 +161,7 @@ export type {
   AgentEdit,
   Blame,
   FileDraft,
+  FileEntry,
   FormatSettings,
   SearchHow,
   AgentEvent,
@@ -789,6 +791,36 @@ export const filesSave = (target: GitTarget, path: string, text: string, expecte
 export const filesDraft = (target: GitTarget, path: string) =>
   call<FileDraft | null>('files_draft', s.fileDraftSchema.nullable(), { ...target, path })
 /** Keeps a file's unsaved text, or forgets it (null). */
+/** What is in a folder of the project ('' is its own). */
+export const filesList = (target: GitTarget, folder: string) =>
+  call<FileEntry[]>('files_list', z.array(s.fileEntrySchema), { ...target, folder })
+/** Makes an empty file, or a folder. */
+export const filesCreate = (target: GitTarget, path: string, folder: boolean) =>
+  call<void>('files_create', none, { ...target, path, folder })
+/** Renames or moves a file or folder, never over another one. */
+export const filesRename = (target: GitTarget, path: string, to: string) =>
+  call<void>('files_rename', none, { ...target, path, to })
+/** Copies a file or folder beside itself; the copy's path. */
+export const filesDuplicate = (target: GitTarget, path: string) =>
+  call<string>('files_duplicate', z.string(), { ...target, path })
+/** Moves a file or folder to the system's Trash. */
+export const filesTrash = (target: GitTarget, path: string) =>
+  call<void>('files_trash', none, { ...target, path })
+/** Shows a file or folder in the system's file manager. */
+export const filesReveal = (target: GitTarget, path: string) =>
+  call<void>('files_reveal', none, { ...target, path })
+/** Copies a file dropped from outside into a folder; its path. The bytes go as the raw body. */
+export const filesImport = (target: GitTarget, folder: string, name: string, bytes: Uint8Array) => {
+  const { sessionId, projectId }: { sessionId?: string; projectId?: string } = { ...target }
+  return call<string>('files_import', z.string(), bytes, {
+    headers: {
+      'x-name': encodeURIComponent(name),
+      'x-folder': encodeURIComponent(folder),
+      ...(sessionId ? { 'x-session': sessionId } : {}),
+      ...(projectId ? { 'x-project': projectId } : {})
+    }
+  })
+}
 /** Who last changed each line of the file on disk; null outside git. */
 export const filesBlame = (target: GitTarget, path: string) =>
   call<Blame | null>('files_blame', s.blameSchema.nullable(), { ...target, path })
