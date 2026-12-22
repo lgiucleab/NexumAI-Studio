@@ -29,6 +29,7 @@ pub mod layouts;
 pub mod market;
 pub mod market_commands;
 pub mod mcp_frame;
+pub mod notebook;
 pub mod ponytail;
 pub mod ports;
 pub mod process;
@@ -94,6 +95,7 @@ pub fn run() {
         .manage(relay::client::PhoneControl::default())
         .manage(browser::LoadTag::default())
         .manage(speech::commands::SpeechState::default())
+        .manage(notebook::commands::Kernels::default())
         .manage(browser::Current::default())
         .setup(|app| {
             use tauri::{Emitter, Manager};
@@ -339,6 +341,13 @@ pub fn run() {
             commands::files_read_image,
             commands::files_read_pdf,
             commands::files_read_data,
+            notebook::commands::notebook_pythons,
+            notebook::commands::notebook_pick_python,
+            notebook::commands::notebook_install,
+            notebook::commands::notebook_make_env,
+            notebook::commands::notebook_start,
+            notebook::commands::notebook_send,
+            notebook::commands::notebook_stop,
             commands::search_project,
             sync::commands::sync_sign_in,
             sync::commands::sync_sign_out,

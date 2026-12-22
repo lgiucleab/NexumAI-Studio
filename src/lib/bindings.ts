@@ -815,6 +815,23 @@ export type KeptBranch = {
 	committedAt: number,
 };
 
+/**  What the frontend asks of a running kernel. */
+export type KernelCommand = { op: "execute"; code: string } | { op: "interrupt" };
+
+/**  What a running kernel tells. */
+export type KernelFrame = 
+/**  A piece of the running cell's output: a Jupyter message's type and content. */
+{ type: "output"; kind: string; content: Value } | 
+/**  The cell ended. */
+{ type: "done"; status: string; count: number | null } | 
+/**  The kernel died. */
+{ type: "exit"; detail: string };
+
+/**  How starting a kernel went. */
+export type KernelStart = { status: "ready"; id: string } | 
+/**  This Python has no `ipykernel`; `managed` when pip may not install into it either. */
+{ status: "missing"; managed: boolean } | { status: "failed"; detail: string };
+
 /**  Which sections an item shows up in. */
 export type Kinds = {
 	plugin: boolean,
@@ -1293,6 +1310,16 @@ export type PtyMessage = { kind: "data"; data: string } | { kind: "exit"; code: 
 
 /**  How a push goes: plain, or replacing the upstream with `--force-with-lease`. */
 export type PushMode = "plain" | "forceWithLease";
+
+/**  A Python that can run a notebook. */
+export type Python = {
+	path: string,
+	/**  Its environment's folder, or the program's name. */
+	name: string,
+	version: string | null,
+	/**  It is in the project's folder. */
+	project: boolean,
+};
 
 /**
  *  Queued prompt body. `origin_device` is the device that queued it, which

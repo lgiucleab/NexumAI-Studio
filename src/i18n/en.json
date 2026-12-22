@@ -177,6 +177,10 @@
       "corrupt": "The downloaded speech model was not the expected file, so it was thrown away. Try again.",
       "not_downloaded": "This speech model is not on this computer. Download it in Settings › Chat.",
       "failed": "Some of what you said could not be turned into text."
+    },
+    "notebook": {
+      "no_python": "That file is not a Python that works.",
+      "install_failed": "The installation failed."
     }
   },
   "clients": {
@@ -3140,7 +3144,6 @@
     }
   },
   "csv": {
-    "view": "Table view",
     "table": "Table",
     "text": "Text",
     "filter": "Filter rows",
@@ -3165,5 +3168,50 @@
   },
   "media": {
     "failed": "This file can't be played here. Try the default app."
+  },
+  "notebook": {
+    "notebook": "Notebook",
+    "runAll": "Run all",
+    "interrupt": "Interrupt",
+    "restart": "Restart",
+    "clearOutputs": "Clear outputs",
+    "starting": "Starting Python…",
+    "running": "Running…",
+    "python": "Python",
+    "choosePython": "Choose another Python…",
+    "noPython": "No Python was found on this computer. Install it from python.org, or choose one.",
+    "died": "Python stopped. Its variables are gone; run the cells again.",
+    "onlyPython": "Only Python notebooks run here. You can still read and edit this one.",
+    "broken": "This file can't be read as a notebook. Open it as text to see what is in it.",
+    "cell": "Cell {{n}}",
+    "options": "Options of cell {{n}}",
+    "runCell": "Run cell",
+    "empty": "Empty text. Double-click to write.",
+    "code": "Code",
+    "text": "Text",
+    "runNext": "Run and go on",
+    "runStay": "Run and stay",
+    "deleted": "Cell deleted",
+    "tooBig": "These results are not saved: the file would pass 1 MB.",
+    "menu": {
+      "codeBelow": "Add code below",
+      "textBelow": "Add text below",
+      "up": "Move up",
+      "down": "Move down",
+      "toText": "Turn into text",
+      "toCode": "Turn into code",
+      "clear": "Clear output",
+      "delete": "Delete cell"
+    },
+    "trustTitle": "Run code from this notebook?",
+    "trustBody": "Its code can read and change files on this computer and use the network. Run it only if you trust where it came from.",
+    "trustRun": "Trust and run",
+    "installTitle": "Install ipykernel?",
+    "installBody": "“{{name}}” needs this package to run cells. This downloads it from PyPI with pip:",
+    "install": "Install",
+    "installing": "Installing…",
+    "envTitle": "Create a .venv for this project?",
+    "envBody": "“{{name}}” is managed by your system and takes no packages. This makes a separate Python in the project's .venv folder and downloads ipykernel into it from PyPI:",
+    "makeEnv": "Create .venv"
   }
 }

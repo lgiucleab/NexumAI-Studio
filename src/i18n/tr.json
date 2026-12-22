@@ -177,6 +177,10 @@
       "corrupt": "İndirilen konuşma modeli beklenen dosya değildi ve atıldı. Yeniden dene.",
       "not_downloaded": "Bu konuşma modeli bu bilgisayarda yok. Ayarlar › Sohbet’ten indir.",
       "failed": "Söylediklerinin bir kısmı metne çevrilemedi."
+    },
+    "notebook": {
+      "no_python": "Bu dosya çalışan bir Python değil.",
+      "install_failed": "Yükleme başarısız oldu."
     }
   },
   "clients": {
@@ -3140,7 +3144,6 @@
     }
   },
   "csv": {
-    "view": "Tablo görünümü",
     "table": "Tablo",
     "text": "Metin",
     "filter": "Satırları filtrele",
@@ -3165,5 +3168,50 @@
   },
   "media": {
     "failed": "Bu dosya burada oynatılamıyor. Varsayılan uygulamayı deneyin."
+  },
+  "notebook": {
+    "notebook": "Not defteri",
+    "runAll": "Tümünü çalıştır",
+    "interrupt": "Durdur",
+    "restart": "Yeniden başlat",
+    "clearOutputs": "Çıktıları temizle",
+    "starting": "Python başlatılıyor…",
+    "running": "Çalışıyor…",
+    "python": "Python",
+    "choosePython": "Başka bir Python seç…",
+    "noPython": "Bu bilgisayarda Python bulunamadı. python.org adresinden yükleyin veya birini seçin.",
+    "died": "Python durdu. Değişkenleri kayboldu; hücreleri yeniden çalıştırın.",
+    "onlyPython": "Burada yalnızca Python not defterleri çalışır. Bunu okuyup düzenleyebilirsiniz.",
+    "broken": "Bu dosya not defteri olarak okunamıyor. İçeriğini görmek için metin olarak açın.",
+    "cell": "Hücre {{n}}",
+    "options": "Hücre {{n}} seçenekleri",
+    "runCell": "Hücreyi çalıştır",
+    "empty": "Boş metin. Yazmak için çift tıklayın.",
+    "code": "Kod",
+    "text": "Metin",
+    "runNext": "Çalıştır ve ilerle",
+    "runStay": "Çalıştır ve kal",
+    "deleted": "Hücre silindi",
+    "tooBig": "Bu sonuçlar kaydedilmedi: dosya 1 MB sınırını aşardı.",
+    "menu": {
+      "codeBelow": "Alta kod ekle",
+      "textBelow": "Alta metin ekle",
+      "up": "Yukarı taşı",
+      "down": "Aşağı taşı",
+      "toText": "Metne dönüştür",
+      "toCode": "Koda dönüştür",
+      "clear": "Çıktıyı temizle",
+      "delete": "Hücreyi sil"
+    },
+    "trustTitle": "Bu not defterindeki kod çalıştırılsın mı?",
+    "trustBody": "Kodu bu bilgisayardaki dosyaları okuyup değiştirebilir ve ağı kullanabilir. Yalnızca kaynağına güveniyorsanız çalıştırın.",
+    "trustRun": "Güven ve çalıştır",
+    "installTitle": "ipykernel yüklensin mi?",
+    "installBody": "“{{name}}” hücreleri çalıştırmak için bu pakete ihtiyaç duyar. Bu, paketi pip ile PyPI'dan indirir:",
+    "install": "Yükle",
+    "installing": "Yükleniyor…",
+    "envTitle": "Bu proje için .venv oluşturulsun mu?",
+    "envBody": "“{{name}}” sisteminiz tarafından yönetiliyor ve paket kabul etmiyor. Bu, projenin .venv klasöründe ayrı bir Python oluşturur ve ipykernel'i PyPI'dan oraya indirir:",
+    "makeEnv": ".venv oluştur"
   }
 }

@@ -43,6 +43,10 @@ import type {
   AgentEdit,
   Blame,
   FileDraft,
+  KernelCommand,
+  KernelFrame,
+  KernelStart,
+  Python,
   FileEntry,
   SearchHow,
   AgentEvent,
@@ -161,6 +165,10 @@ export type {
   AgentEdit,
   Blame,
   FileDraft,
+  KernelCommand,
+  KernelFrame,
+  KernelStart,
+  Python,
   FileEntry,
   FormatSettings,
   SearchHow,
@@ -836,9 +844,32 @@ export const filesReadImage = (target: GitTarget, path: string) =>
 export const filesReadPdf = (target: GitTarget, path: string) =>
   call<ArrayBuffer>('files_read_pdf', rawBytes, { ...target, path })
 
-/** A project's sound, video or big table (CSV) as bytes. */
+/** A project's sound, video, or table (CSV) or notebook too big to edit, as bytes. */
 export const filesReadData = (target: GitTarget, path: string) =>
   call<ArrayBuffer>('files_read_data', rawBytes, { ...target, path })
+/** The Pythons that could run a notebook; the project's own come first and aren't run for this. */
+export const notebookPythons = (target: GitTarget, path: string) =>
+  call<Python[]>('notebook_pythons', z.array(s.pythonSchema), { ...target, path })
+/** Lets the user choose a Python file; null when they cancel. */
+export const notebookPickPython = () =>
+  call<Python | null>('notebook_pick_python', s.pythonSchema.nullable())
+/** Installs `ipykernel` in a Python (downloads it from PyPI). */
+export const notebookInstall = (python: string) => call<void>('notebook_install', none, { python })
+/** Makes `.venv` in the project, with `ipykernel` in it. */
+export const notebookMakeEnv = (target: GitTarget, python: string) =>
+  call<Python>('notebook_make_env', s.pythonSchema, { ...target, python })
+/** Starts a notebook's kernel; `onFrame` hears what it says from then on. */
+export const notebookStart = (
+  target: GitTarget,
+  path: string,
+  python: string,
+  onFrame: Channel<KernelFrame>
+) => call<KernelStart>('notebook_start', s.kernelStartSchema, { ...target, path, python, onFrame })
+/** Runs code in a kernel, or interrupts it. */
+export const notebookSend = (id: string, command: KernelCommand) =>
+  call<void>('notebook_send', none, { id, command })
+/** Closes a kernel. */
+export const notebookStop = (id: string) => call<void>('notebook_stop', none, { id })
 /** Project files for the composer's `@` picker; null when not a repository. */
 export const gitFiles = (target: GitTarget, ignored = false) =>
   call<string[] | null>('git_files', z.array(z.string()).nullable(), { ...target, ignored })

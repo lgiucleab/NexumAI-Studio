@@ -16,7 +16,7 @@ import {
   useSyncExternalStore
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import ReactMarkdown, { type Components } from 'react-markdown'
+import ReactMarkdown, { defaultUrlTransform, type Components } from 'react-markdown'
 import type { GitTarget } from '../../lib/api'
 import { MermaidDiagram } from '../diagrams'
 import { VirtualizedList } from '../ui/virtualized-list'
@@ -85,6 +85,22 @@ export default function MarkdownPreview({ target, path, value, contents, onClose
   )
 }
 
+/** Pictures written into the document itself stay; every other address as react-markdown has it. */
+const keepPictures = (url: string) => (/^data:image\//i.test(url) ? url : defaultUrlTransform(url))
+
+/** Markdown drawn like the preview, for a notebook's text. */
+export function MarkdownBody({ target, path, value }: Pick<Props, 'target' | 'path' | 'value'>) {
+  const highlighted = useSyncExternalStore(subscribePierreHighlightsReady, isPierreHighlightsReady)
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- as in the preview above
+  const components = useMemo(() => imageComponents(target, path), [path])
+  return (
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the links inside are the focusable elements; this only routes their clicks
+    <div className="markdown-body" onClick={onLinkClick}>
+      <Document value={value} components={components} highlighted={highlighted} />
+    </div>
+  )
+}
+
 /** The document itself, parsed again only when its text changes or code colours become ready. */
 const Document = memo(function Document({
   value,
@@ -99,6 +115,7 @@ const Document = memo(function Document({
       remarkPlugins={PREVIEW_REMARK_PLUGINS}
       rehypePlugins={PREVIEW_REHYPE_PLUGINS}
       components={components}
+      urlTransform={keepPictures}
     >
       {value}
     </ReactMarkdown>

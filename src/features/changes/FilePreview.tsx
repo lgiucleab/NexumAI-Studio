@@ -28,7 +28,18 @@ import { useFile } from '../files/useFile'
 import { Pictures } from '../review/Pictures'
 import { Segmented } from '../settings/rows'
 import { useEditor } from '../sidebar/OpenInEditor'
-import { Viewer, BigTable, Loading, Plain, drawn, isTable, useRead, viewerOf } from './viewers'
+import {
+  Viewer,
+  BigFile,
+  NotebookView,
+  isNotebook,
+  Loading,
+  Plain,
+  drawn,
+  isTable,
+  useRead,
+  viewerOf
+} from './viewers'
 import { CsvTable } from '../../components/editor/csv/CsvTable'
 
 /** Monaco and its workers are big: they load with the first file shown. */
@@ -80,6 +91,7 @@ export function FilePreview({ target, path, markdownPreview = false, showChanges
   const { key, buffer } = useFile(target, path, !changes && !viewer)
   const markdown = isMarkdown(path) && !changes && !!buffer
   const table = isTable(path) && !changes && !!buffer
+  const notebook = isNotebook(path) && !changes && !!buffer
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -101,12 +113,12 @@ export function FilePreview({ target, path, markdownPreview = false, showChanges
             onChange={(v) => openPreview(target, path, { changes: v === 'changes' })}
           />
         )}
-        {table && (
+        {(table || notebook) && (
           <Segmented
-            label={t('csv.view')}
+            label={t('changes.viewMode')}
             value={mode}
             options={[
-              { value: 'rich', label: t('csv.table') },
+              { value: 'rich', label: t(table ? 'csv.table' : 'notebook.notebook') },
               { value: 'source', label: t('csv.text') }
             ]}
             onChange={setMode}
@@ -185,6 +197,8 @@ export function FilePreview({ target, path, markdownPreview = false, showChanges
                 onChange={(text) => editBuffer(key, text)}
                 onSave={() => void saveBuffer(key)}
               />
+            ) : notebook && mode === 'rich' ? (
+              <NotebookView id={key} target={target} path={path} value={buffer.text} />
             ) : markdown && mode === 'rich' ? (
               <SelectionQuote onAdd={(text) => addToChat({ path }, text)}>
                 <MarkdownView
@@ -213,8 +227,8 @@ export function FilePreview({ target, path, markdownPreview = false, showChanges
             )}
           </Suspense>
         </div>
-      ) : buffer === null && isTable(path) ? (
-        <BigTable target={target} path={path} />
+      ) : buffer === null && (isTable(path) || isNotebook(path)) ? (
+        <BigFile target={target} path={path} />
       ) : (
         <Plain missing={buffer === null} />
       )}

@@ -177,6 +177,10 @@
       "corrupt": "下載的語音模型與預期檔案不符，已捨棄。請再試一次。",
       "not_downloaded": "這部電腦沒有此語音模型。請在「設定 › 聊天」中下載。",
       "failed": "部分語音無法轉成文字。"
+    },
+    "notebook": {
+      "no_python": "該檔案不是可用的 Python。",
+      "install_failed": "安裝失敗。"
     }
   },
   "clients": {
@@ -3129,7 +3133,6 @@
     }
   },
   "csv": {
-    "view": "表格檢視",
     "table": "表格",
     "text": "文字",
     "filter": "篩選列",
@@ -3154,5 +3157,50 @@
   },
   "media": {
     "failed": "此檔案無法在這裡播放。請試試預設 App。"
+  },
+  "notebook": {
+    "notebook": "筆記本",
+    "runAll": "全部執行",
+    "interrupt": "中斷",
+    "restart": "重新啟動",
+    "clearOutputs": "清除輸出",
+    "starting": "正在啟動 Python…",
+    "running": "執行中…",
+    "python": "Python",
+    "choosePython": "選擇其他 Python…",
+    "noPython": "這台電腦上找不到 Python。請從 python.org 安裝，或自行選擇一個。",
+    "died": "Python 已停止，變數已遺失；請重新執行儲存格。",
+    "onlyPython": "這裡只能執行 Python 筆記本。此筆記本仍可閱讀和編輯。",
+    "broken": "此檔案無法以筆記本讀取。請以文字方式開啟查看內容。",
+    "cell": "儲存格 {{n}}",
+    "options": "儲存格 {{n}} 的選項",
+    "runCell": "執行儲存格",
+    "empty": "空白文字。按兩下即可撰寫。",
+    "code": "程式碼",
+    "text": "文字",
+    "runNext": "執行並前進",
+    "runStay": "執行並停留",
+    "deleted": "已刪除儲存格",
+    "tooBig": "這些結果未儲存：檔案會超過 1 MB。",
+    "menu": {
+      "codeBelow": "在下方新增程式碼",
+      "textBelow": "在下方新增文字",
+      "up": "上移",
+      "down": "下移",
+      "toText": "轉為文字",
+      "toCode": "轉為程式碼",
+      "clear": "清除輸出",
+      "delete": "刪除儲存格"
+    },
+    "trustTitle": "要執行此筆記本中的程式碼嗎？",
+    "trustBody": "其中的程式碼可以讀取和變更這台電腦上的檔案並使用網路。僅在信任其來源時執行。",
+    "trustRun": "信任並執行",
+    "installTitle": "要安裝 ipykernel 嗎？",
+    "installBody": "「{{name}}」需要此套件才能執行儲存格。將使用 pip 從 PyPI 下載：",
+    "install": "安裝",
+    "installing": "安裝中…",
+    "envTitle": "要為此專案建立 .venv 嗎？",
+    "envBody": "「{{name}}」由系統管理，不接受套件。將在專案的 .venv 資料夾中建立獨立的 Python，並從 PyPI 下載 ipykernel：",
+    "makeEnv": "建立 .venv"
   }
 }

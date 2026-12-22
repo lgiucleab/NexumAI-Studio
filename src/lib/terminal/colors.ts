@@ -8,7 +8,7 @@ import type { TerminalTheme, ThemeSource } from '../api'
 import { currentTheme, onThemeChange, useTheme, xtermTheme, type Theme } from '../theme'
 
 /** The palette's sixteen colors in order, as xterm.js names them. */
-const ANSI = [
+export const ANSI = [
   'black',
   'red',
   'green',

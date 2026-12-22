@@ -177,6 +177,10 @@
       "corrupt": "Das geladene Sprachmodell war nicht die erwartete Datei und wurde verworfen. Versuche es erneut.",
       "not_downloaded": "Dieses Sprachmodell ist nicht auf diesem Computer. Lade es unter Einstellungen › Chat.",
       "failed": "Ein Teil des Gesagten konnte nicht in Text umgewandelt werden."
+    },
+    "notebook": {
+      "no_python": "Diese Datei ist kein funktionierendes Python.",
+      "install_failed": "Die Installation ist fehlgeschlagen."
     }
   },
   "clients": {
@@ -3140,7 +3144,6 @@
     }
   },
   "csv": {
-    "view": "Tabellenansicht",
     "table": "Tabelle",
     "text": "Text",
     "filter": "Zeilen filtern",
@@ -3165,5 +3168,50 @@
   },
   "media": {
     "failed": "Diese Datei kann hier nicht abgespielt werden. Versuche die Standard-App."
+  },
+  "notebook": {
+    "notebook": "Notebook",
+    "runAll": "Alle ausführen",
+    "interrupt": "Unterbrechen",
+    "restart": "Neu starten",
+    "clearOutputs": "Ausgaben löschen",
+    "starting": "Python wird gestartet…",
+    "running": "Wird ausgeführt…",
+    "python": "Python",
+    "choosePython": "Anderes Python wählen…",
+    "noPython": "Auf diesem Computer wurde kein Python gefunden. Installiere es von python.org oder wähle eines aus.",
+    "died": "Python wurde beendet. Die Variablen sind weg; führe die Zellen erneut aus.",
+    "onlyPython": "Hier laufen nur Python-Notebooks. Dieses kannst du lesen und bearbeiten.",
+    "broken": "Diese Datei kann nicht als Notebook gelesen werden. Öffne sie als Text, um den Inhalt zu sehen.",
+    "cell": "Zelle {{n}}",
+    "options": "Optionen von Zelle {{n}}",
+    "runCell": "Zelle ausführen",
+    "empty": "Leerer Text. Doppelklicke zum Schreiben.",
+    "code": "Code",
+    "text": "Text",
+    "runNext": "Ausführen und weiter",
+    "runStay": "Ausführen und bleiben",
+    "deleted": "Zelle gelöscht",
+    "tooBig": "Diese Ergebnisse werden nicht gespeichert: Die Datei wäre größer als 1 MB.",
+    "menu": {
+      "codeBelow": "Code darunter einfügen",
+      "textBelow": "Text darunter einfügen",
+      "up": "Nach oben",
+      "down": "Nach unten",
+      "toText": "In Text umwandeln",
+      "toCode": "In Code umwandeln",
+      "clear": "Ausgabe löschen",
+      "delete": "Zelle löschen"
+    },
+    "trustTitle": "Code aus diesem Notebook ausführen?",
+    "trustBody": "Der Code kann Dateien auf diesem Computer lesen und ändern und das Netzwerk nutzen. Führe ihn nur aus, wenn du der Quelle vertraust.",
+    "trustRun": "Vertrauen und ausführen",
+    "installTitle": "ipykernel installieren?",
+    "installBody": "„{{name}}“ braucht dieses Paket, um Zellen auszuführen. Dies lädt es mit pip von PyPI herunter:",
+    "install": "Installieren",
+    "installing": "Wird installiert…",
+    "envTitle": ".venv für dieses Projekt anlegen?",
+    "envBody": "„{{name}}“ wird vom System verwaltet und nimmt keine Pakete an. Dies legt ein eigenes Python im Ordner .venv des Projekts an und lädt ipykernel von PyPI hinein:",
+    "makeEnv": ".venv anlegen"
   }
 }

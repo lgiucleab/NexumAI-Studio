@@ -177,6 +177,10 @@
       "corrupt": "El modelo de voz descargado no era el archivo esperado y se ha descartado. Inténtalo de nuevo.",
       "not_downloaded": "Este modelo de voz no está en este ordenador. Descárgalo en Ajustes › Chat.",
       "failed": "Parte de lo que dijiste no se pudo convertir en texto."
+    },
+    "notebook": {
+      "no_python": "Ese archivo no es un Python que funcione.",
+      "install_failed": "La instalación falló."
     }
   },
   "clients": {
@@ -3140,7 +3144,6 @@
     }
   },
   "csv": {
-    "view": "Vista de tabla",
     "table": "Tabla",
     "text": "Texto",
     "filter": "Filtrar filas",
@@ -3165,5 +3168,50 @@
   },
   "media": {
     "failed": "Este archivo no se puede reproducir aquí. Prueba con la app predeterminada."
+  },
+  "notebook": {
+    "notebook": "Cuaderno",
+    "runAll": "Ejecutar todo",
+    "interrupt": "Interrumpir",
+    "restart": "Reiniciar",
+    "clearOutputs": "Borrar resultados",
+    "starting": "Iniciando Python…",
+    "running": "Ejecutando…",
+    "python": "Python",
+    "choosePython": "Elegir otro Python…",
+    "noPython": "No se encontró Python en este ordenador. Instálalo desde python.org o elige uno.",
+    "died": "Python se detuvo. Sus variables se perdieron; vuelve a ejecutar las celdas.",
+    "onlyPython": "Aquí solo se ejecutan cuadernos de Python. Este se puede leer y editar.",
+    "broken": "Este archivo no se puede leer como cuaderno. Ábrelo como texto para ver qué contiene.",
+    "cell": "Celda {{n}}",
+    "options": "Opciones de la celda {{n}}",
+    "runCell": "Ejecutar celda",
+    "empty": "Texto vacío. Haz doble clic para escribir.",
+    "code": "Código",
+    "text": "Texto",
+    "runNext": "Ejecutar y seguir",
+    "runStay": "Ejecutar y quedarse",
+    "deleted": "Celda eliminada",
+    "tooBig": "Estos resultados no se guardan: el archivo pasaría de 1 MB.",
+    "menu": {
+      "codeBelow": "Añadir código debajo",
+      "textBelow": "Añadir texto debajo",
+      "up": "Mover arriba",
+      "down": "Mover abajo",
+      "toText": "Convertir en texto",
+      "toCode": "Convertir en código",
+      "clear": "Borrar resultado",
+      "delete": "Eliminar celda"
+    },
+    "trustTitle": "¿Ejecutar código de este cuaderno?",
+    "trustBody": "Su código puede leer y cambiar archivos de este ordenador y usar la red. Ejecútalo solo si confías en su origen.",
+    "trustRun": "Confiar y ejecutar",
+    "installTitle": "¿Instalar ipykernel?",
+    "installBody": "«{{name}}» necesita este paquete para ejecutar celdas. Esto lo descarga de PyPI con pip:",
+    "install": "Instalar",
+    "installing": "Instalando…",
+    "envTitle": "¿Crear un .venv para este proyecto?",
+    "envBody": "«{{name}}» lo gestiona tu sistema y no admite paquetes. Esto crea un Python aparte en la carpeta .venv del proyecto y descarga ipykernel en él desde PyPI:",
+    "makeEnv": "Crear .venv"
   }
 }

@@ -27,6 +27,12 @@ const isVideo = (path: string) => /\.(mp4|m4v|mov|webm|ogv)$/i.test(path)
 /** Whether a path is a table (comma or tab separated). */
 export const isTable = (path: string) => /\.(csv|tsv)$/i.test(path)
 
+/** Whether a path is a Jupyter notebook. */
+export const isNotebook = (path: string) => /\.ipynb$/i.test(path)
+
+/** Notebooks bring Monaco and the Markdown preview: loaded when one opens. */
+export const NotebookView = lazy(() => import('../../components/editor/notebook/NotebookView'))
+
 /** Which viewer a file that isn't text has, by its name; null for a text file. */
 export const viewerOf = (path: string) =>
   isPdf(path) ? 'pdf' : isSound(path) || isVideo(path) ? 'media' : drawn(path) ? 'picture' : null
@@ -143,8 +149,8 @@ function MediaFile({ target, path }: Props) {
   )
 }
 
-/** A table that can't be edited: too big, or not in UTF-8. */
-export function BigTable({ target, path }: Props) {
+/** A table or a notebook that can't be edited: too big, or not in UTF-8. */
+export function BigFile({ target, path }: Props) {
   const { t } = useTranslation()
   const bytes = useRead(() => api.filesReadData(target, path), path)
   const read = useMemo(() => {
@@ -160,7 +166,13 @@ export function BigTable({ target, path }: Props) {
   }, [bytes])
   return read ? (
     <div className="min-h-0 flex-1">
-      <CsvTable path={path} value={read.text} readOnly={t(read.why)} />
+      {isTable(path) ? (
+        <CsvTable path={path} value={read.text} readOnly={t(read.why)} />
+      ) : (
+        <Suspense fallback={<Loading />}>
+          <NotebookView target={target} path={path} value={read.text} readOnly={t(read.why)} />
+        </Suspense>
+      )}
     </div>
   ) : (
     <Plain missing={bytes === null} />

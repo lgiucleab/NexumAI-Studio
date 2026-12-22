@@ -378,6 +378,37 @@ export const keptBranchSchema = z.object({
     committedAt: z.number()
 });
 
+export const kernelCommandSchema = z.union([z.object({
+        op: z.literal("execute"),
+        code: z.string()
+    }), z.object({
+        op: z.literal("interrupt")
+    })]);
+
+export const kernelFrameSchema = z.union([z.object({
+        type: z.literal("output"),
+        kind: z.string(),
+        content: valueSchema
+    }), z.object({
+        type: z.literal("done"),
+        status: z.string(),
+        count: z.number().nullable()
+    }), z.object({
+        type: z.literal("exit"),
+        detail: z.string()
+    })]);
+
+export const kernelStartSchema = z.union([z.object({
+        status: z.literal("ready"),
+        id: z.string()
+    }), z.object({
+        status: z.literal("missing"),
+        managed: z.boolean()
+    }), z.object({
+        status: z.literal("failed"),
+        detail: z.string()
+    })]);
+
 export const kindsSchema = z.object({
     plugin: z.boolean(),
     skill: z.boolean(),
@@ -728,6 +759,13 @@ export const ptyMessageSchema = z.union([z.object({
     })]);
 
 export const pushModeSchema = z.union([z.literal("plain"), z.literal("forceWithLease")]);
+
+export const pythonSchema = z.object({
+    path: z.string(),
+    name: z.string(),
+    version: z.string().nullable(),
+    project: z.boolean()
+});
 
 export const queueItemFieldsSchema = z.object({
     session_id: z.string(),

@@ -17,6 +17,7 @@ import type { InvokeArgs } from '@tauri-apps/api/core'
 import { fileReplies } from './files'
 import { followUpReplies } from './followUps'
 import { accountReplies, turn } from './limits'
+import { notebookReplies } from './notebooks'
 import { forks, rewindReplies } from './rewind'
 import { LOGIN_HUNK, profile, project, session, syncStatus } from './data'
 
@@ -286,6 +287,7 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
     }),
   ...followUpReplies,
   ...rewindReplies,
+  ...notebookReplies,
   ...accountReplies,
   sessions_send: (args) => {
     stream(args.onEvent as ChannelArg, turn())

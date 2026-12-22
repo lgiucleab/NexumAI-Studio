@@ -177,6 +177,10 @@
       "corrupt": "다운로드한 음성 모델이 예상한 파일이 아니어서 버렸습니다. 다시 시도하세요.",
       "not_downloaded": "이 음성 모델이 컴퓨터에 없습니다. 설정 › 채팅에서 다운로드하세요.",
       "failed": "말한 내용 일부를 텍스트로 변환하지 못했습니다."
+    },
+    "notebook": {
+      "no_python": "이 파일은 작동하는 Python이 아닙니다.",
+      "install_failed": "설치하지 못했습니다."
     }
   },
   "clients": {
@@ -3129,7 +3133,6 @@
     }
   },
   "csv": {
-    "view": "표 보기",
     "table": "표",
     "text": "텍스트",
     "filter": "행 필터",
@@ -3154,5 +3157,50 @@
   },
   "media": {
     "failed": "이 파일은 여기에서 재생할 수 없습니다. 기본 앱을 사용해 보세요."
+  },
+  "notebook": {
+    "notebook": "노트북",
+    "runAll": "모두 실행",
+    "interrupt": "중단",
+    "restart": "다시 시작",
+    "clearOutputs": "출력 지우기",
+    "starting": "Python 시작 중…",
+    "running": "실행 중…",
+    "python": "Python",
+    "choosePython": "다른 Python 선택…",
+    "noPython": "이 컴퓨터에서 Python을 찾을 수 없습니다. python.org에서 설치하거나 직접 선택하세요.",
+    "died": "Python이 중지되었습니다. 변수가 사라졌으니 셀을 다시 실행하세요.",
+    "onlyPython": "여기서는 Python 노트북만 실행됩니다. 이 노트북은 읽고 편집할 수 있습니다.",
+    "broken": "이 파일은 노트북으로 읽을 수 없습니다. 텍스트로 열어 내용을 확인하세요.",
+    "cell": "셀 {{n}}",
+    "options": "셀 {{n}} 옵션",
+    "runCell": "셀 실행",
+    "empty": "빈 텍스트입니다. 두 번 클릭해 입력하세요.",
+    "code": "코드",
+    "text": "텍스트",
+    "runNext": "실행하고 다음으로",
+    "runStay": "실행하고 머물기",
+    "deleted": "셀을 삭제했습니다",
+    "tooBig": "이 결과는 저장되지 않습니다. 파일이 1MB를 넘게 됩니다.",
+    "menu": {
+      "codeBelow": "아래에 코드 추가",
+      "textBelow": "아래에 텍스트 추가",
+      "up": "위로 이동",
+      "down": "아래로 이동",
+      "toText": "텍스트로 바꾸기",
+      "toCode": "코드로 바꾸기",
+      "clear": "출력 지우기",
+      "delete": "셀 삭제"
+    },
+    "trustTitle": "이 노트북의 코드를 실행할까요?",
+    "trustBody": "이 코드는 이 컴퓨터의 파일을 읽고 바꾸며 네트워크를 사용할 수 있습니다. 출처를 신뢰할 때만 실행하세요.",
+    "trustRun": "신뢰하고 실행",
+    "installTitle": "ipykernel을 설치할까요?",
+    "installBody": "“{{name}}”에서 셀을 실행하려면 이 패키지가 필요합니다. pip으로 PyPI에서 다운로드합니다:",
+    "install": "설치",
+    "installing": "설치 중…",
+    "envTitle": "이 프로젝트용 .venv를 만들까요?",
+    "envBody": "“{{name}}”은 시스템이 관리하므로 패키지를 설치할 수 없습니다. 프로젝트의 .venv 폴더에 별도의 Python을 만들고 PyPI에서 ipykernel을 다운로드합니다:",
+    "makeEnv": ".venv 만들기"
   }
 }

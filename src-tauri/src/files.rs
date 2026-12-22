@@ -271,11 +271,11 @@ const MEDIA_EXTENSIONS: [&str; 14] = [
 /// The largest sound or video the file panel plays (256 MiB): the webview gets all of it at once.
 pub const MAX_MEDIA: u64 = 256 * 1024 * 1024;
 
-/// The largest table shown without editing (50 MiB).
+/// The largest table or notebook shown without editing (50 MiB).
 pub const MAX_TABLE: u64 = 50 * 1024 * 1024;
 
-/// A project's sound or video, resolved and checked like `read_image`; or a table too big to edit,
-/// or in an encoding `read_text` refuses.
+/// A project's sound or video, resolved and checked like `read_image`; or a table or
+/// notebook too big to edit, or in an encoding `read_text` refuses.
 pub fn read_data(
     dir: &Path,
     rel: &str,
@@ -283,7 +283,12 @@ pub fn read_data(
     extra: &[PathBuf],
 ) -> Result<Vec<u8>, FileError> {
     let path = resolve(dir, rel, home, extra)?;
-    match read_kind(&path, &["csv", "tsv"], MAX_TABLE, FileError::WrongKind) {
+    match read_kind(
+        &path,
+        &["csv", "tsv", "ipynb"],
+        MAX_TABLE,
+        FileError::WrongKind,
+    ) {
         Err(FileError::WrongKind) => {
             read_kind(&path, &MEDIA_EXTENSIONS, MAX_MEDIA, FileError::WrongKind)
         }

@@ -177,6 +177,10 @@
       "corrupt": "Le modèle vocal téléchargé n’était pas le fichier attendu et a été supprimé. Réessayez.",
       "not_downloaded": "Ce modèle vocal n’est pas sur cet ordinateur. Téléchargez-le dans Réglages › Chat.",
       "failed": "Une partie de vos paroles n’a pas pu être transcrite."
+    },
+    "notebook": {
+      "no_python": "Ce fichier n'est pas un Python qui fonctionne.",
+      "install_failed": "L'installation a échoué."
     }
   },
   "clients": {
@@ -3140,7 +3144,6 @@
     }
   },
   "csv": {
-    "view": "Vue du tableau",
     "table": "Tableau",
     "text": "Texte",
     "filter": "Filtrer les lignes",
@@ -3165,5 +3168,50 @@
   },
   "media": {
     "failed": "Ce fichier ne peut pas être lu ici. Essayez l'app par défaut."
+  },
+  "notebook": {
+    "notebook": "Notebook",
+    "runAll": "Tout exécuter",
+    "interrupt": "Interrompre",
+    "restart": "Redémarrer",
+    "clearOutputs": "Effacer les résultats",
+    "starting": "Démarrage de Python…",
+    "running": "Exécution…",
+    "python": "Python",
+    "choosePython": "Choisir un autre Python…",
+    "noPython": "Aucun Python trouvé sur cet ordinateur. Installez-le depuis python.org ou choisissez-en un.",
+    "died": "Python s'est arrêté. Ses variables sont perdues ; exécutez à nouveau les cellules.",
+    "onlyPython": "Seuls les notebooks Python s'exécutent ici. Vous pouvez lire et modifier celui-ci.",
+    "broken": "Ce fichier ne peut pas être lu comme un notebook. Ouvrez-le en texte pour voir son contenu.",
+    "cell": "Cellule {{n}}",
+    "options": "Options de la cellule {{n}}",
+    "runCell": "Exécuter la cellule",
+    "empty": "Texte vide. Double-cliquez pour écrire.",
+    "code": "Code",
+    "text": "Texte",
+    "runNext": "Exécuter et continuer",
+    "runStay": "Exécuter et rester",
+    "deleted": "Cellule supprimée",
+    "tooBig": "Ces résultats ne sont pas enregistrés : le fichier dépasserait 1 Mo.",
+    "menu": {
+      "codeBelow": "Ajouter du code au-dessous",
+      "textBelow": "Ajouter du texte au-dessous",
+      "up": "Monter",
+      "down": "Descendre",
+      "toText": "Convertir en texte",
+      "toCode": "Convertir en code",
+      "clear": "Effacer le résultat",
+      "delete": "Supprimer la cellule"
+    },
+    "trustTitle": "Exécuter le code de ce notebook ?",
+    "trustBody": "Son code peut lire et modifier des fichiers de cet ordinateur et utiliser le réseau. Exécutez-le seulement si vous faites confiance à sa provenance.",
+    "trustRun": "Faire confiance et exécuter",
+    "installTitle": "Installer ipykernel ?",
+    "installBody": "« {{name}} » a besoin de ce paquet pour exécuter des cellules. Ceci le télécharge depuis PyPI avec pip :",
+    "install": "Installer",
+    "installing": "Installation…",
+    "envTitle": "Créer un .venv pour ce projet ?",
+    "envBody": "« {{name}} » est géré par votre système et n'accepte pas de paquets. Ceci crée un Python séparé dans le dossier .venv du projet et y télécharge ipykernel depuis PyPI :",
+    "makeEnv": "Créer .venv"
   }
 }
