@@ -3,6 +3,7 @@
 //! without one only loses that feature.
 
 use super::{Mods, PlatformWebview, shortcut};
+use crate::browser::design::Picture;
 use crate::browser::views;
 use block2::RcBlock;
 use objc2::rc::{Retained, Weak};
@@ -76,6 +77,39 @@ pub(in crate::browser) fn devtools(view: &PlatformWebview) {
                 let _: () = msg_send![&inspector, detach];
             }
         }
+    }
+}
+
+/// Hands `made` a PNG of the visible part of the page.
+pub(in crate::browser) fn picture(view: &PlatformWebview, made: Picture) {
+    let done = RcBlock::new(move |image: *mut AnyObject, _error: *mut AnyObject| {
+        // SAFETY: WebKit passes a live NSImage or null, on the main thread.
+        made(unsafe { image.as_ref() }.and_then(png));
+    });
+    let config: Option<&AnyObject> = None;
+    // SAFETY: a public WKWebView method; it keeps the block until it has called it.
+    let _: () = unsafe {
+        msg_send![object(view), takeSnapshotWithConfiguration: config, completionHandler: &*done]
+    };
+}
+
+/// An NSImage's pixels as PNG bytes.
+fn png(image: &AnyObject) -> Option<Vec<u8>> {
+    /// `NSBitmapImageFileTypePNG`.
+    const PNG: usize = 4;
+    // SAFETY: public AppKit calls with the types they take; `bytes` stays valid while `data`
+    // lives, and is copied before it goes.
+    unsafe {
+        let tiff: Option<Retained<AnyObject>> = msg_send![image, TIFFRepresentation];
+        let bitmap: Option<Retained<AnyObject>> =
+            msg_send![objc2::class!(NSBitmapImageRep), imageRepWithData: &*tiff?];
+        let none: Retained<AnyObject> = msg_send![objc2::class!(NSDictionary), dictionary];
+        let data: Option<Retained<AnyObject>> =
+            msg_send![&*bitmap?, representationUsingType: PNG, properties: &*none];
+        let data = data?;
+        let len: usize = msg_send![&data, length];
+        let bytes: *const std::ffi::c_void = msg_send![&data, bytes];
+        (!bytes.is_null()).then(|| std::slice::from_raw_parts(bytes.cast::<u8>(), len).to_vec())
     }
 }
 

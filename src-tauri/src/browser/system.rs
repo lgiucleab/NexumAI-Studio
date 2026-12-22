@@ -2,8 +2,8 @@
 //! of the main window: WKWebView on macOS, WebView2 on Windows, WebKitGTK on Linux.
 
 use super::{
-    Action, Answer, BrowserEngine, Device, Rect, allowed, app_url, downloads, failed, introduction,
-    label, native, navigable, views,
+    Action, Answer, BrowserEngine, Device, Rect, allowed, app_url, design::Picture, downloads,
+    failed, introduction, label, native, navigable, views,
 };
 use crate::commands::ApiError;
 use std::time::Duration;
@@ -145,5 +145,12 @@ impl BrowserEngine for System {
     fn eval(&self, app: &AppHandle, tab: &str, js: &str, answer: Answer) -> Result<(), ApiError> {
         let view = view(app, tab).ok_or_else(|| failed("the page is not open"))?;
         view.eval_with_callback(js, answer).map_err(failed)
+    }
+
+    /// Has the webview draw what it shows.
+    fn picture(&self, app: &AppHandle, tab: &str, made: Picture) -> Result<(), ApiError> {
+        let view = view(app, tab).ok_or_else(|| failed("the page is not open"))?;
+        view.with_webview(move |v| native::picture(&v, made))
+            .map_err(failed)
     }
 }

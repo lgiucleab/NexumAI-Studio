@@ -61,6 +61,8 @@ declare global {
     }
     /** The Browser engines this build has (set by a test before the app loads). */
     __engines?: string[]
+    /** What is picked in the browser page (set by a test). */
+    __picked?: { seq: number; elements: unknown[] }
     /** The worktree chat being created, for a test to report on and answer. */
     __creation?: {
       report: (progress: unknown) => void
@@ -269,6 +271,28 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   // The terminal's id, and a staged attachment's path: never null in Rust.
   pty_open_shell: () => 'pty-1',
   attachments_stage: () => 'attachments/staged.jpg',
+  // Design Mode in a page with one element picked until it is let go; its picture is all white.
+  browser_design: ({ step, seen }) => {
+    if (step === 'clear' || step === 'stop') {
+      window.__picked = { seq: (window.__picked?.seq ?? 0) + 1, elements: [] }
+    }
+    const { seq, elements } = window.__picked ?? { seq: 0, elements: [] }
+    return {
+      url: 'https://example.com/pricing',
+      seq,
+      escaped: false,
+      width: 800,
+      height: 500,
+      elements: seen === seq ? null : elements
+    }
+  },
+  browser_picture: async () => {
+    const canvas = new OffscreenCanvas(1600, 1000)
+    const c = canvas.getContext('2d')!
+    c.fillStyle = '#fff'
+    c.fillRect(0, 0, 1600, 1000)
+    return (await canvas.convertToBlob()).arrayBuffer()
+  },
   sessions_create_worktree: (args) =>
     new Promise((done, fail) => {
       let index = 0

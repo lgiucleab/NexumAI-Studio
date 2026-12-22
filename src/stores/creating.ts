@@ -6,7 +6,7 @@
  */
 import { Channel } from '@tauri-apps/api/core'
 import { create } from 'zustand'
-import { fillComposer } from '../features/chat/mentions'
+import { intoComposer } from '../features/chat/addToChat'
 import * as api from '../lib/api'
 import type {
   ApiError,
@@ -86,13 +86,9 @@ function giveBack(id: string, messages: Message[]) {
     .filter(Boolean)
     .join('\n\n')
   const paths = messages.flatMap((m) => m.attachments).flatMap((a) => ('path' in a ? [a.path] : []))
-  if ((!text && paths.length === 0) || fillComposer(id, text, paths)) {
-    return
+  if (text || paths.length > 0) {
+    intoComposer(id, text, paths)
   }
-  useApp.setState((s) => ({
-    prefill: { ...s.prefill, [id]: [s.prefill[id], text].filter(Boolean).join('\n\n') },
-    prefillFiles: { ...s.prefillFiles, [id]: [...(s.prefillFiles[id] ?? []), ...paths] }
-  }))
 }
 
 /** The store. */

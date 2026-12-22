@@ -525,6 +525,62 @@ export type CreationStep =
 /**  The ignored files the project lists are brought over. */
 "files";
 
+/**  An element the user picked, as its page describes it. */
+export type DesignElement = {
+	tag: string,
+	/**  Finds it again; ">>>" goes into a web component. */
+	selector: string,
+	/**  What a screen reader calls it. */
+	name: string,
+	text: string,
+	html: string,
+	/**  The React components around it, outermost first. */
+	components: string,
+	/**  Its file, and line when known, on a dev server. */
+	source: string,
+	styles: ([string, string])[],
+	nearby: string[],
+	rect: DesignRect,
+};
+
+/**  Where an element is in the visible part of its page, in the page's own points. */
+export type DesignRect = {
+	x: number,
+	y: number,
+	width: number,
+	height: number,
+};
+
+/**  What Design Mode does next in a page. */
+export type DesignStep = 
+/**  Says what is picked, starting Design Mode if it is off. */
+"look" | 
+/**  Picks the last element's parent instead, or goes back down. */
+"parent" | "child" | 
+/**  The next click adds to what is picked. */
+"more" | 
+/**  Picks nothing. */
+"clear" | 
+/**  Takes the outlines off for a picture, and puts them back. */
+"hide" | "show" | 
+/**  Turns Design Mode off and removes everything of it from the page. */
+"stop";
+
+/**  Where Design Mode stands in a page. */
+export type DesignView = {
+	/**  The page's address without its query, which may hold a token. */
+	url: string,
+	/**  Changes with what is picked. */
+	seq: number,
+	/**  Whether Esc was pressed in the page since the last step. */
+	escaped: boolean,
+	/**  The visible part of the page, in its own points. */
+	width: number,
+	height: number,
+	/**  What is picked; none when it hasn't changed since the `seen` one. */
+	elements: DesignElement[] | null,
+};
+
 /**  A trusted device. */
 export type DeviceInfo = {
 	id: string,

@@ -2,10 +2,10 @@
  * A Browser tab of the main area: any web page, in the tab's own native view
  * that Nexum lays over its content area (`pages.ts`, `src-tauri/src/browser/`),
  * with its downloads and a toolbar (back, forward, reload, the address, the page menu), find on
- * page, the address of the link under the pointer, a chip per local address the project's terminals printed, and,
+ * page, Design Mode, the address of the link under the pointer, a chip per local address the project's terminals printed, and,
  * while there is nothing to show, a Run button for its saved commands.
  */
-import { ArrowLeftIcon, ArrowRightIcon, RotateCwIcon, XIcon } from 'lucide-react'
+import { ArrowLeftIcon, ArrowRightIcon, PencilIcon, RotateCwIcon, XIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
@@ -22,6 +22,10 @@ import { commandName, focusedContent, runsAlone, shownAddress, useApp } from '..
 import type { TabContent } from '../../stores/layout'
 import { useSettings } from '../../stores/settings'
 import { openQuickDialog } from '../quick/dialog'
+import { DesignRow } from './design/DesignRow'
+import { DrawPage } from './design/DrawPage'
+import { NoteEditor } from './design/NoteEditor'
+import { change, finish, useDesignOf } from './design/store'
 import { DownloadRows } from './DownloadRows'
 import { FindRow } from './FindRow'
 import { pageKey } from './keys'
@@ -82,7 +86,11 @@ export function BrowserTab({ tab }: { tab: Page }) {
   const pick = (url: string) => setPage(projectId, tabId, { url, title: null })
   const [refused, setRefused] = useState(false)
   const area = useRef<HTMLDivElement>(null)
-  useWebview(area, src, projectId, tabId)
+  const design = useDesignOf(tabId)
+  const designing = design.on && !!src
+  const drawing = designing && design.mode === 'draw'
+  // Draw shows a picture in the page's place.
+  useWebview(area, drawing ? null : src, projectId, tabId)
   const root = useRef<HTMLDivElement>(null)
   usePageKeys(root, tabId, !!src)
   const zoom = usePages((p) => p.zoom[tabId])
@@ -145,6 +153,19 @@ export function BrowserTab({ tab }: { tab: Page }) {
           chip(t('browser.zoomReset'), t('settings.uiZoom.percent', { pct: zoom }), () =>
             zoomPage(tabId, 100)
           )}
+        <button
+          type="button"
+          aria-pressed={designing}
+          disabled={!src}
+          onClick={() => (designing ? finish(tabId) : change(tabId, { on: true }))}
+          className={cn(
+            'flex h-6 flex-none items-center gap-1 rounded-md px-1.5 text-[12.5px] text-muted-foreground hover:bg-default hover:text-foreground disabled:opacity-40',
+            designing && 'bg-default text-foreground'
+          )}
+        >
+          <PencilIcon aria-hidden size={13} />
+          {t('browser.design.title')}
+        </button>
         <PageMenu tab={tabId} url={src} onCustomSize={() => setSizing(true)} />
       </div>
       {sizing && (
@@ -161,6 +182,7 @@ export function BrowserTab({ tab }: { tab: Page }) {
       {finding && src && (
         <FindRow tab={tabId} url={src} asked={finding} onClose={() => closeFind(tabId)} />
       )}
+      {designing && <DesignRow tab={tabId} />}
       <DownloadRows tab={tabId} />
       {refused && (
         <p className="border-b border-border px-3 py-1.5 text-[12.5px] text-muted-foreground">
@@ -201,7 +223,9 @@ export function BrowserTab({ tab }: { tab: Page }) {
         className={cn('flex min-h-0 flex-1 flex-col', size && 'bg-muted')}
       >
         {!src && <Empty projectId={projectId} />}
+        {drawing && <DrawPage tab={tabId} />}
       </div>
+      {designing && <NoteEditor tab={tabId} />}
       {/* Always there, so the page doesn't move when the pointer meets a link. */}
       {src && (
         <p className="h-5 flex-none truncate border-t border-border px-2 font-mono text-[11px] leading-5 text-faint">

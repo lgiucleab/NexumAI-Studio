@@ -1,12 +1,15 @@
 //! Linux: WebKitGTK.
 
 use super::{Mods, PlatformWebview, shortcut};
+use crate::browser::design::Picture;
 use crate::browser::views;
 use gtk::gdk::ModifierType;
 use gtk::glib::Propagation;
 use gtk::prelude::WidgetExt;
 use tauri::AppHandle;
-use webkit2gtk::{HitTestResultExt, SettingsExt, WebInspectorExt, WebViewExt};
+use webkit2gtk::{
+    HitTestResultExt, SettingsExt, SnapshotOptions, SnapshotRegion, WebInspectorExt, WebViewExt,
+};
 
 /// Whether the page plays sound.
 pub(in crate::browser) fn audible(view: &PlatformWebview) -> bool {
@@ -35,6 +38,23 @@ pub(in crate::browser) fn devtools(view: &PlatformWebview) {
         inspector.show();
         inspector.detach();
     }
+}
+
+/// Hands `made` a PNG of the visible part of the page.
+pub(in crate::browser) fn picture(view: &PlatformWebview, made: Picture) {
+    view.inner().snapshot(
+        SnapshotRegion::Visible,
+        SnapshotOptions::NONE,
+        None::<&gtk::gio::Cancellable>,
+        move |surface| {
+            let png = surface
+                .ok()
+                .and_then(|s| gtk::cairo::ImageSurface::try_from(s).ok())
+                .and_then(|s| gtk::gdk::pixbuf_get_from_surface(&s, 0, 0, s.width(), s.height()))
+                .and_then(|p| p.save_to_bufferv("png", &[]).ok());
+            made(png);
+        },
+    );
 }
 
 /// Reports `tab`'s keys, focus and hovered links from now on.

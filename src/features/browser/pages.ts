@@ -24,6 +24,7 @@ import { toastError } from '../../lib/toast'
 import { useApp } from '../../stores/app'
 import { allTabs, groupOf, shownTabs, type ProjectLayout } from '../../stores/layout'
 import type { placed, ScreenSize } from './sizes'
+import { forgetDesign } from './design/store'
 import { forgetDownloads } from './downloads'
 import { browsable } from './urls'
 
@@ -267,6 +268,7 @@ function closeGone(layouts: Record<string, ProjectLayout>) {
   const pages = usePages.getState()
   const tabs = browserTabs(layouts)
   forgetDownloads(tabs)
+  forgetDesign(tabs)
   const lists = Object.keys(pages) as (keyof typeof pages)[]
   for (const tab of new Set([...loaded.keys(), ...lists.flatMap((l) => Object.keys(pages[l]))])) {
     if (tabs.has(tab)) {

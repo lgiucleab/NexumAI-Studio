@@ -1,7 +1,10 @@
 //! Windows: WebView2. A runtime too old for one of these only loses that feature.
 
 use super::{Mods, PlatformWebview, shortcut};
+use crate::browser::design::Picture;
 use crate::browser::views;
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD as BASE64;
 use std::sync::OnceLock;
 use tauri::AppHandle;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
@@ -91,6 +94,23 @@ fn typed(key: u32) -> Option<char> {
         0x6D | 0xBD => Some('-'),
         _ => None,
     }
+}
+
+/// Hands `made` a PNG of the visible part of the page.
+pub(in crate::browser) fn picture(view: &PlatformWebview, made: Picture) {
+    let done = CallDevToolsProtocolMethodCompletedHandler::create(Box::new(move |_, answer| {
+        // `{"data": "<base64>"}`; anything else is no picture.
+        let answer = serde_json::from_str::<serde_json::Value>(&answer).unwrap_or_default();
+        let png = answer["data"].as_str().and_then(|d| BASE64.decode(d).ok());
+        made(png);
+        Ok(())
+    }));
+    let (method, args) = (
+        HSTRING::from("Page.captureScreenshot"),
+        HSTRING::from(r#"{"format":"png"}"#),
+    );
+    // SAFETY: as in `page`.
+    let _ = page(view).and_then(|v| unsafe { v.CallDevToolsProtocolMethod(&method, &args, &done) });
 }
 
 /// Reports `tab`'s keys, focus and hovered links from now on.

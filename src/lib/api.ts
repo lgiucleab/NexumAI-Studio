@@ -54,6 +54,8 @@ import type {
   BrowserDownloadAction,
   BrowserEngine,
   BrowserFound,
+  DesignStep,
+  DesignView,
   ApiError,
   ClientCheck,
   ClientKind,
@@ -182,6 +184,10 @@ export type {
   BrowserDownload,
   BrowserDownloadAction,
   BrowserEngine,
+  DesignElement,
+  DesignRect,
+  DesignStep,
+  DesignView,
   BrowserFound,
   BrowserKey,
   BrowserReport,
@@ -1051,6 +1057,17 @@ export const browserZoom = (tab: string, percent: number) =>
 /** Marks every `query` in a page and goes to hit `at` (from 0), or the first in view; '' clears. */
 export const browserFind = (tab: string, query: string, at: number | null) =>
   call<BrowserFound>('browser_find', s.browserFoundSchema, { tab, query, at })
+/** Does a step of Design Mode in a page: what is picked, or null while the page can't answer. */
+export const browserDesign = (tab: string, step: DesignStep, seen: number | null, pins: string[]) =>
+  call<DesignView | null>('browser_design', s.designViewSchema.nullable(), {
+    tab,
+    step,
+    seen,
+    pins
+  })
+/** A PNG of what a page shows. */
+export const browserPicture = (tab: string) =>
+  call<ArrayBuffer>('browser_picture', rawBytes, { tab })
 /** Cancels, opens, shows in its folder or takes off the list a page's download. */
 export const browserDownload = (id: number, action: BrowserDownloadAction) =>
   call<void>('browser_download', none, { id, action })

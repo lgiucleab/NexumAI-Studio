@@ -3,9 +3,10 @@
 //! webview (`system.rs`), or Chromium (`chromium.rs`, the `cef` feature, macOS for
 //! now). It shows any http or https page and no capability reaches it
 //! (`tests/guard_browser_capability.rs`). What Nexum runs inside a page: back and
-//! forward, `form_text.js`, once, before freeing a page that is out of view, and `find.js`,
-//! while the find bar is open.
-//! Whatever a page answers is untrusted: it is only compared with what Nexum expects.
+//! forward, `form_text.js`, once, before freeing a page that is out of view, `find.js`,
+//! while the find bar is open, and `design.js`, while Design Mode is on.
+//! Whatever a page answers is untrusted: it is only compared with what Nexum expects, and
+//! what Design Mode returns is cut to size and used as text (`design.rs`).
 
 use crate::commands::ApiError;
 use serde::{Deserialize, Serialize};
@@ -15,6 +16,7 @@ use tauri::{AppHandle, Manager, Url};
 
 #[cfg(all(feature = "cef", target_os = "macos"))]
 mod chromium;
+pub mod design;
 pub mod downloads;
 mod native;
 mod system;
@@ -115,6 +117,8 @@ pub trait BrowserEngine: Send + Sync {
     fn status(&self, app: &AppHandle, tab: &str) -> Option<(Url, bool)>;
     /// Runs `js` in `tab`'s page and hands its result, as JSON, to `answer`.
     fn eval(&self, app: &AppHandle, tab: &str, js: &str, answer: Answer) -> Result<(), ApiError>;
+    /// Hands `made` a PNG of what `tab`'s page shows now.
+    fn picture(&self, app: &AppHandle, tab: &str, made: design::Picture) -> Result<(), ApiError>;
 }
 
 /// The engines this build has, the default first.

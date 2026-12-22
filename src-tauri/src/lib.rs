@@ -333,6 +333,8 @@ pub fn run() {
             browser::browser_device,
             browser::downloads::browser_download,
             browser::browser_find,
+            browser::design::browser_design,
+            browser::design::browser_picture,
             browser::browser_zoom,
             browser::browser_sleep,
             commands::open_project_file,

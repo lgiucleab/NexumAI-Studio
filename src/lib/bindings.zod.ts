@@ -220,6 +220,28 @@ export const segmentSchema = z.union([z.object({
 
 export const creationStepSchema = z.union([z.literal("worktree"), z.literal("files")]);
 
+export const designRectSchema = z.object({
+    x: z.number(),
+    y: z.number(),
+    width: z.number(),
+    height: z.number()
+});
+
+export const designStepSchema = z.union([z.literal("look"), z.literal("parent"), z.literal("child"), z.literal("more"), z.literal("clear"), z.literal("hide"), z.literal("show"), z.literal("stop")]);
+
+export const designElementSchema = z.object({
+    tag: z.string(),
+    selector: z.string(),
+    name: z.string(),
+    text: z.string(),
+    html: z.string(),
+    components: z.string(),
+    source: z.string(),
+    styles: z.array(z.tuple([z.string(), z.string()])),
+    nearby: z.array(z.string()),
+    rect: designRectSchema
+});
+
 export const deviceInfoSchema = z.object({
     id: z.string(),
     thisDevice: z.boolean(),
@@ -2083,6 +2105,15 @@ export const continuedSchema = z.object({
 export const creationProgressSchema = z.object({
     step: creationStepSchema,
     percent: z.number().nullable()
+});
+
+export const designViewSchema = z.object({
+    url: z.string(),
+    seq: z.number(),
+    escaped: z.boolean(),
+    width: z.number(),
+    height: z.number(),
+    elements: z.array(designElementSchema).nullable()
 });
 
 export const fileDiffSchema = z.object({

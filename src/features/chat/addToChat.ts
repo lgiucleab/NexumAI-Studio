@@ -28,8 +28,25 @@ export function quoteFor(source: QuoteSource, text: string): string {
   return [head, ...quoted, '', ''].join('\n')
 }
 
-/** The composer a quote goes to: the focused chat, else one on screen, else an open one. */
-function chatFor(s: State): TabContent | undefined {
+/**
+ * Puts text and files in the composer of `id` (a session, or a draft's project). When it isn't on
+ * screen it starts with them once it is shown, and this returns false.
+ */
+export function intoComposer(id: string, text: string, paths: string[] = []): boolean {
+  if (fillComposer(id, text, paths)) {
+    return true
+  }
+  useApp.setState((s) => ({
+    prefill: { ...s.prefill, [id]: [s.prefill[id], text].filter(Boolean).join('\n\n') },
+    prefillFiles: paths.length
+      ? { ...s.prefillFiles, [id]: [...(s.prefillFiles[id] ?? []), ...paths] }
+      : s.prefillFiles
+  }))
+  return false
+}
+
+/** The chat something from elsewhere goes to: the focused one, else one on screen, else an open one. */
+export function chatFor(s: State): TabContent | undefined {
   const isChat = (c: TabContent | null): c is TabContent =>
     c?.kind === 'draft' || (c?.kind === 'session' && c.view === 'chat')
   const layout = activeLayout(s)
@@ -44,12 +61,8 @@ export function addToChat(source: QuoteSource, text: string) {
     return
   }
   const id = chat.kind === 'draft' ? chat.projectId : chat.id
-  const quote = quoteFor(source, text)
-  if (!fillComposer(id, quote)) {
-    // Its tab is behind another: the composer starts with the quote when it is opened.
-    useApp.setState((s) => ({
-      prefill: { ...s.prefill, [id]: `${s.prefill[id] ? `${s.prefill[id]}\n\n` : ''}${quote}` }
-    }))
+  if (!intoComposer(id, quoteFor(source, text))) {
+    // Its tab is behind another.
     useApp.getState().activateTab(tabKey(chat))
   }
 }

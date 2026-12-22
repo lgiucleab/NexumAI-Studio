@@ -213,6 +213,11 @@ impl BrowserEngine for Chromium {
     fn eval(&self, _: &AppHandle, _: &str, _: &str, _: Answer) -> Result<(), ApiError> {
         Err(failed("the Chromium engine can't answer scripts yet"))
     }
+
+    /// Nothing yet: see `eval`, without which Design Mode has no use for a picture.
+    fn picture(&self, _: &AppHandle, _: &str, _: super::design::Picture) -> Result<(), ApiError> {
+        Err(failed("the Chromium engine can't take pictures yet"))
+    }
 }
 
 /// Shuts CEF down on quit, if it started (main thread).
