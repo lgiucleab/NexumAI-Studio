@@ -3138,5 +3138,32 @@
       "other": "Modifiez ce fichier dans Source : l'éditeur riche changerait le sens de la ligne {{line}}.",
       "big": "Modifiez ce fichier dans Source : il est trop volumineux pour l'éditeur riche."
     }
+  },
+  "csv": {
+    "view": "Vue du tableau",
+    "table": "Tableau",
+    "text": "Texte",
+    "filter": "Filtrer les lignes",
+    "delimiter": "Séparateur",
+    "comma": "Virgule",
+    "semicolon": "Point-virgule",
+    "tab": "Tabulation",
+    "pipe": "Barre verticale",
+    "row": "Ligne",
+    "column": "Colonne",
+    "above": "Insérer au-dessus",
+    "below": "Insérer au-dessous",
+    "deleteRow": "Supprimer la ligne",
+    "left": "Insérer à gauche",
+    "right": "Insérer à droite",
+    "deleteColumn": "Supprimer la colonne",
+    "cell": "Ligne {{row}}, colonne {{column}}",
+    "sort": "Trier par {{name}}",
+    "rows": "Lignes : {{n}}",
+    "tooBig": "Lecture seule : plus de 1 Mo",
+    "encoding": "Lecture seule : non enregistré en UTF-8"
+  },
+  "media": {
+    "failed": "Ce fichier ne peut pas être lu ici. Essayez l'app par défaut."
   }
 }

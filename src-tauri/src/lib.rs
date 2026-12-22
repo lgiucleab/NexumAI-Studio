@@ -338,6 +338,7 @@ pub fn run() {
             commands::files_read,
             commands::files_read_image,
             commands::files_read_pdf,
+            commands::files_read_data,
             commands::search_project,
             sync::commands::sync_sign_in,
             sync::commands::sync_sign_out,

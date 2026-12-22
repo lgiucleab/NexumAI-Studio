@@ -3127,5 +3127,32 @@
       "other": "请在源码视图中编辑此文件：富文本编辑器会改变第 {{line}} 行的内容。",
       "big": "请在源码视图中编辑此文件：它对富文本编辑器来说太大。"
     }
+  },
+  "csv": {
+    "view": "表格视图",
+    "table": "表格",
+    "text": "文本",
+    "filter": "筛选行",
+    "delimiter": "分隔符",
+    "comma": "逗号",
+    "semicolon": "分号",
+    "tab": "制表符",
+    "pipe": "竖线",
+    "row": "行",
+    "column": "列",
+    "above": "在上方插入",
+    "below": "在下方插入",
+    "deleteRow": "删除行",
+    "left": "在左侧插入",
+    "right": "在右侧插入",
+    "deleteColumn": "删除列",
+    "cell": "第 {{row}} 行，第 {{column}} 列",
+    "sort": "按 {{name}} 排序",
+    "rows": "行数：{{n}}",
+    "tooBig": "只读：超过 1 MB",
+    "encoding": "只读：未以 UTF-8 保存"
+  },
+  "media": {
+    "failed": "此文件无法在这里播放。请尝试默认应用。"
   }
 }

@@ -835,6 +835,10 @@ export const filesReadImage = (target: GitTarget, path: string) =>
 /** A project PDF's bytes (for the file panel's viewer); refused for any other file. */
 export const filesReadPdf = (target: GitTarget, path: string) =>
   call<ArrayBuffer>('files_read_pdf', rawBytes, { ...target, path })
+
+/** A project's sound, video or big table (CSV) as bytes. */
+export const filesReadData = (target: GitTarget, path: string) =>
+  call<ArrayBuffer>('files_read_data', rawBytes, { ...target, path })
 /** Project files for the composer's `@` picker; null when not a repository. */
 export const gitFiles = (target: GitTarget, ignored = false) =>
   call<string[] | null>('git_files', z.array(z.string()).nullable(), { ...target, ignored })

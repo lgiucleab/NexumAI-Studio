@@ -3138,5 +3138,32 @@
       "other": "Edit this file in Source: the Rich Editor would change what line {{line}} says.",
       "big": "Edit this file in Source: it is too big for the Rich Editor."
     }
+  },
+  "csv": {
+    "view": "Table view",
+    "table": "Table",
+    "text": "Text",
+    "filter": "Filter rows",
+    "delimiter": "Delimiter",
+    "comma": "Comma",
+    "semicolon": "Semicolon",
+    "tab": "Tab",
+    "pipe": "Pipe",
+    "row": "Row",
+    "column": "Column",
+    "above": "Insert above",
+    "below": "Insert below",
+    "deleteRow": "Delete row",
+    "left": "Insert left",
+    "right": "Insert right",
+    "deleteColumn": "Delete column",
+    "cell": "Row {{row}}, column {{column}}",
+    "sort": "Sort by {{name}}",
+    "rows": "Rows: {{n}}",
+    "tooBig": "Read-only: over 1 MB",
+    "encoding": "Read-only: not saved as UTF-8"
+  },
+  "media": {
+    "failed": "This file can't be played here. Try the default app."
   }
 }

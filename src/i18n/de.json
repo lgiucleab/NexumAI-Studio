@@ -3138,5 +3138,32 @@
       "other": "Diese Datei im Quelltext bearbeiten: Der Rich-Editor würde den Inhalt von Zeile {{line}} ändern.",
       "big": "Diese Datei im Quelltext bearbeiten: Sie ist zu groß für den Rich-Editor."
     }
+  },
+  "csv": {
+    "view": "Tabellenansicht",
+    "table": "Tabelle",
+    "text": "Text",
+    "filter": "Zeilen filtern",
+    "delimiter": "Trennzeichen",
+    "comma": "Komma",
+    "semicolon": "Semikolon",
+    "tab": "Tabulator",
+    "pipe": "Senkrechter Strich",
+    "row": "Zeile",
+    "column": "Spalte",
+    "above": "Darüber einfügen",
+    "below": "Darunter einfügen",
+    "deleteRow": "Zeile löschen",
+    "left": "Links einfügen",
+    "right": "Rechts einfügen",
+    "deleteColumn": "Spalte löschen",
+    "cell": "Zeile {{row}}, Spalte {{column}}",
+    "sort": "Nach {{name}} sortieren",
+    "rows": "Zeilen: {{n}}",
+    "tooBig": "Schreibgeschützt: über 1 MB",
+    "encoding": "Schreibgeschützt: nicht als UTF-8 gespeichert"
+  },
+  "media": {
+    "failed": "Diese Datei kann hier nicht abgespielt werden. Versuche die Standard-App."
   }
 }

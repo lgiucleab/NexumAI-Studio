@@ -22,6 +22,8 @@ vi.mock('../../lib/api', async (orig) => ({
     pdfReads.push(path)
     return new Uint8Array([37, 80, 68, 70]).buffer
   },
+  // "é" as Windows writes it: no UTF-8.
+  filesReadData: async () => new Uint8Array([97, 44, 0xe9, 10, 49, 44, 50]).buffer,
   filesDraft: async () => null,
   filesKeepDraft: async () => undefined,
   filesSave: async (...args: unknown[]) => void saves.push(args),
@@ -202,4 +204,15 @@ test('a PDF is read as bytes and opens in the PDF viewer', async () => {
   expect(viewer).toHaveAttribute('data-size', '4')
   expect(pdfReads).toEqual(['docs/spec.pdf'])
   expect(screen.queryByTestId('code-editor')).toBeNull()
+})
+
+test('a table that is not UTF-8 opens read-only, and says why', async () => {
+  read = async () => {
+    throw { code: 'file.no_preview', message: '' }
+  }
+  render(<FilePreview target={target} path="old.csv" />)
+  const grid = await screen.findByRole('grid', { name: 'old.csv' })
+  expect(grid.getAttribute('aria-readonly')).toBe('true')
+  expect(screen.getByRole('status').textContent).toBe(`${en.csv.encoding} · Rows: 1`)
+  expect(screen.queryByRole('button', { name: en.csv.row })).toBeNull()
 })

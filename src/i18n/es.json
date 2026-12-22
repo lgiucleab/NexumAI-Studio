@@ -3138,5 +3138,32 @@
       "other": "Edita este archivo en Código: el editor enriquecido cambiaría lo que dice la línea {{line}}.",
       "big": "Edita este archivo en Código: es demasiado grande para el editor enriquecido."
     }
+  },
+  "csv": {
+    "view": "Vista de tabla",
+    "table": "Tabla",
+    "text": "Texto",
+    "filter": "Filtrar filas",
+    "delimiter": "Delimitador",
+    "comma": "Coma",
+    "semicolon": "Punto y coma",
+    "tab": "Tabulador",
+    "pipe": "Barra vertical",
+    "row": "Fila",
+    "column": "Columna",
+    "above": "Insertar encima",
+    "below": "Insertar debajo",
+    "deleteRow": "Eliminar fila",
+    "left": "Insertar a la izquierda",
+    "right": "Insertar a la derecha",
+    "deleteColumn": "Eliminar columna",
+    "cell": "Fila {{row}}, columna {{column}}",
+    "sort": "Ordenar por {{name}}",
+    "rows": "Filas: {{n}}",
+    "tooBig": "Solo lectura: más de 1 MB",
+    "encoding": "Solo lectura: no está guardado en UTF-8"
+  },
+  "media": {
+    "failed": "Este archivo no se puede reproducir aquí. Prueba con la app predeterminada."
   }
 }

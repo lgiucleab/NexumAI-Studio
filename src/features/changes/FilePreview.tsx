@@ -4,7 +4,7 @@
  * the Rich Editor (Tiptap) with Orca's Source/Rich Editor toggle, and "Open
  * Markdown Preview" opens it in a preview tab (react-markdown, with Contents).
  */
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { CodeIcon, EyeIcon, ListTreeIcon, PencilIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ToggleGroup, ToggleGroupItem } from '../../components/ui/toggle-group'
@@ -25,10 +25,11 @@ import { bufferKey, editBuffer, saveBuffer, unsaved, type FileBuffer } from '../
 import { ConflictBar } from '../files/ConflictBar'
 import { useReveal } from '../files/open'
 import { useFile } from '../files/useFile'
-import { Pictures, isPicture } from '../review/Pictures'
+import { Pictures } from '../review/Pictures'
 import { Segmented } from '../settings/rows'
 import { useEditor } from '../sidebar/OpenInEditor'
-import { DelayedLoadingStatus } from '../../components/ui/DelayedLoadingStatus'
+import { Viewer, BigTable, Loading, Plain, drawn, isTable, useRead, viewerOf } from './viewers'
+import { CsvTable } from '../../components/editor/csv/CsvTable'
 
 /** Monaco and its workers are big: they load with the first file shown. */
 const CodeEditor = lazy(() => withMonaco(() => import('../../components/editor/CodeEditor')))
@@ -36,19 +37,10 @@ const CodeEditor = lazy(() => withMonaco(() => import('../../components/editor/C
 const MarkdownView = lazy(() => import('../../components/editor/MarkdownView'))
 /** react-markdown's preview loads with the first Markdown preview tab. */
 const MarkdownPreview = lazy(() => import('../../components/editor/MarkdownPreview'))
-/** pdf.js and its viewer load with the first PDF shown. */
-const PdfViewer = lazy(() => import('../../components/pdf/PdfViewer'))
-
 /** Whether a path is a Markdown file (shown formatted by default). */
 const isMarkdown = (path: string) => /\.(md|markdown|mdx)$/i.test(path)
 
-/** Whether a path is a PDF (drawn by pdf.js, changed or not: a binary diff shows nothing). */
-const isPdf = (path: string) => /\.pdf$/i.test(path)
-
-/** Whether a changed file is a picture, compared as one (an SVG is text). */
-const drawn = (path: string) => isPicture(path) && !/\.svg$/i.test(path)
-
-/** How a Markdown file is shown. */
+/** How a file that has two views is shown: formatted (Markdown) or as a table, or as its text. */
 type Mode = 'rich' | 'source'
 
 /** Props: the folder, the file (a `/` path relative to it), and what its tab shows of it. */
@@ -84,8 +76,10 @@ export function FilePreview({ target, path, markdownPreview = false, showChanges
   const [refused, setRefused] = useState<Refusal | null>(null)
   // A deleted file has only its changes; a picture is compared with the one before.
   const changes = !!code && (showChanges || code === 'D' || drawn(path))
-  const { key, buffer } = useFile(target, path, !changes && !isPdf(path))
+  const viewer = viewerOf(path)
+  const { key, buffer } = useFile(target, path, !changes && !viewer)
   const markdown = isMarkdown(path) && !changes && !!buffer
+  const table = isTable(path) && !changes && !!buffer
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -96,7 +90,7 @@ export function FilePreview({ target, path, markdownPreview = false, showChanges
         <span className="flex-1">
           {!changes && buffer && !markdownPreview && <SaveState buffer={buffer} />}
         </span>
-        {code && code !== 'D' && !drawn(path) && !isPdf(path) && (
+        {code && code !== 'D' && !viewer && (
           <Segmented
             label={t('editor.view')}
             value={changes ? 'changes' : 'file'}
@@ -105,6 +99,17 @@ export function FilePreview({ target, path, markdownPreview = false, showChanges
               { value: 'changes', label: t('changes.changes') }
             ]}
             onChange={(v) => openPreview(target, path, { changes: v === 'changes' })}
+          />
+        )}
+        {table && (
+          <Segmented
+            label={t('csv.view')}
+            value={mode}
+            options={[
+              { value: 'rich', label: t('csv.table') },
+              { value: 'source', label: t('csv.text') }
+            ]}
+            onChange={setMode}
           />
         )}
         {markdown && markdownPreview && (
@@ -153,10 +158,10 @@ export function FilePreview({ target, path, markdownPreview = false, showChanges
           {t(`rich.refused.${refused.why}`, { line: refused.line })}
         </p>
       )}
-      {isPdf(path) ? (
-        <PdfFile target={target} path={path} />
-      ) : changes ? (
+      {changes && (!viewer || viewer === 'picture') ? (
         <FileChanges target={target} path={path} />
+      ) : viewer ? (
+        <Viewer kind={viewer} target={target} path={path} />
       ) : buffer ? (
         // The editor scrolls itself and draws to the panel's edges.
         <div className="min-h-0 flex-1">
@@ -173,6 +178,13 @@ export function FilePreview({ target, path, markdownPreview = false, showChanges
               </SelectionQuote>
             ) : isMermaidFile(path) ? (
               <MermaidFile content={buffer.text} />
+            ) : table && mode === 'rich' ? (
+              <CsvTable
+                path={path}
+                value={buffer.text}
+                onChange={(text) => editBuffer(key, text)}
+                onSave={() => void saveBuffer(key)}
+              />
             ) : markdown && mode === 'rich' ? (
               <SelectionQuote onAdd={(text) => addToChat({ path }, text)}>
                 <MarkdownView
@@ -201,6 +213,8 @@ export function FilePreview({ target, path, markdownPreview = false, showChanges
             )}
           </Suspense>
         </div>
+      ) : buffer === null && isTable(path) ? (
+        <BigTable target={target} path={path} />
       ) : (
         <Plain missing={buffer === null} />
       )}
@@ -223,34 +237,6 @@ function SaveState({ buffer }: { buffer: FileBuffer }) {
             : 'editor.saved'
       )}
     </span>
-  )
-}
-
-/** Loading, or that there is no preview. */
-function Plain({ missing }: { missing: boolean }) {
-  const { t } = useTranslation()
-  return (
-    <div className="min-h-0 flex-1 p-2">
-      {missing ? (
-        <p className="px-1.5 text-[13px] text-muted-foreground">{t('changes.noPreview')}</p>
-      ) : (
-        <Loading />
-      )}
-    </div>
-  )
-}
-
-/** A PDF, drawn by pdf.js. */
-function PdfFile({ target, path }: { target: GitTarget; path: string }) {
-  const bytes = useRead(() => api.filesReadPdf(target, path).then((b) => new Uint8Array(b)), path)
-  return bytes ? (
-    <div className="min-h-0 flex-1">
-      <Suspense fallback={<Loading />}>
-        <PdfViewer name={path.split('/').pop() ?? path} bytes={bytes} />
-      </Suspense>
-    </div>
-  ) : (
-    <Plain missing={bytes === null} />
   )
 }
 
@@ -284,24 +270,6 @@ function FileChanges({ target, path }: { target: GitTarget; path: string }) {
       )}
     </div>
   )
-}
-
-/** Reads something, again when `when` changes; undefined at first, null when it can't be read. */
-function useRead<T>(read: () => Promise<T>, when: unknown): T | null | undefined {
-  const [got, setGot] = useState<T | null | undefined>(undefined)
-  useEffect(() => {
-    let live = true
-    read().then(
-      (v) => live && setGot(() => v),
-      () => live && setGot(null)
-    )
-    return () => {
-      live = false
-    }
-    // `read` is a new function each time; `when` says when it reads something else.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [when])
-  return got
 }
 
 /** A header icon button with its name as a tooltip; `pressed` makes it a toggle. */
@@ -365,10 +333,4 @@ function ModeToggle({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => 
       ))}
     </ToggleGroup>
   )
-}
-
-/** Shown while the file or the editor loads. */
-function Loading() {
-  const { t } = useTranslation()
-  return <DelayedLoadingStatus label={t('chat.mention.loading')} className="p-2 px-3.5" />
 }

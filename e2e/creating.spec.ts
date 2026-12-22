@@ -109,6 +109,9 @@ test('a picked start and a typed name reach the request', async ({ page }) => {
   await name.pressSequentially(' limits')
   await expect(name).toHaveValue('🚀 limits')
   await page.getByRole('option', { name: 'origin/new-auth' }).click()
+  // The closing popover gives the focus back to its button; a key sent before that would land there.
+  await expect(name).toBeHidden()
+  await expect(page.getByRole('button', { name: 'from origin/new-auth' })).toBeFocused()
   await box.press('Enter')
   await expect(page.getByText(c.steps.worktree)).toBeVisible()
   const asked = await page.evaluate(

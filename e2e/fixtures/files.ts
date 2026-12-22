@@ -129,5 +129,24 @@ export const fileReplies: Record<string, (args: Record<string, unknown>) => unkn
   files_keep_draft: () => null,
   // A 1×1 PNG, for the Markdown view's project image.
   files_read_image: () => Uint8Array.from(atob(PIXEL), (c) => c.charCodeAt(0)).buffer,
+  // A tenth of a second of silence: 8 kHz, 8 bits, one channel.
+  files_read_data: () => {
+    const sound = new DataView(new ArrayBuffer(844))
+    const word = (at: number, w: string) =>
+      [...w].forEach((c, i) => sound.setUint8(at + i, c.charCodeAt(0)))
+    word(0, 'RIFF')
+    sound.setUint32(4, 836, true)
+    word(8, 'WAVEfmt ')
+    sound.setUint32(16, 16, true)
+    sound.setUint16(20, 1, true)
+    sound.setUint16(22, 1, true)
+    sound.setUint32(24, 8000, true)
+    sound.setUint32(28, 8000, true)
+    sound.setUint16(32, 1, true)
+    sound.setUint16(34, 8, true)
+    word(36, 'data')
+    sound.setUint32(40, 800, true)
+    return sound.buffer
+  },
   files_read_pdf: () => Uint8Array.from(atob(SPEC_PDF), (c) => c.charCodeAt(0)).buffer
 }

@@ -25,7 +25,7 @@ pub enum FileError {
     #[error("not an image")]
     NotImage,
     #[error("not a PDF")]
-    NotPdf,
+    WrongKind,
     #[error(transparent)]
     Io(#[from] io::Error),
 }
@@ -259,7 +259,36 @@ pub fn read_pdf(
     extra: &[PathBuf],
 ) -> Result<Vec<u8>, FileError> {
     let path = resolve(dir, rel, home, extra)?;
-    read_kind(&path, &["pdf"], MAX_PDF, FileError::NotPdf)
+    read_kind(&path, &["pdf"], MAX_PDF, FileError::WrongKind)
+}
+
+/// Extensions of the sound and video files a webview may play.
+const MEDIA_EXTENSIONS: [&str; 14] = [
+    "mp4", "m4v", "mov", "webm", "ogv", "mp3", "m4a", "aac", "wav", "ogg", "oga", "opus", "flac",
+    "weba",
+];
+
+/// The largest sound or video the file panel plays (256 MiB): the webview gets all of it at once.
+pub const MAX_MEDIA: u64 = 256 * 1024 * 1024;
+
+/// The largest table shown without editing (50 MiB).
+pub const MAX_TABLE: u64 = 50 * 1024 * 1024;
+
+/// A project's sound or video, resolved and checked like `read_image`; or a table too big to edit,
+/// or in an encoding `read_text` refuses.
+pub fn read_data(
+    dir: &Path,
+    rel: &str,
+    home: &Path,
+    extra: &[PathBuf],
+) -> Result<Vec<u8>, FileError> {
+    let path = resolve(dir, rel, home, extra)?;
+    match read_kind(&path, &["csv", "tsv"], MAX_TABLE, FileError::WrongKind) {
+        Err(FileError::WrongKind) => {
+            read_kind(&path, &MEDIA_EXTENSIONS, MAX_MEDIA, FileError::WrongKind)
+        }
+        read => read,
+    }
 }
 
 /// `path`'s bytes when it is a file with one of `extensions` (any case) of at most `max` bytes;
@@ -321,6 +350,22 @@ mod tests {
     }
 
     #[test]
+    fn read_data_reads_tables_and_media_and_refuses_other_files() {
+        let (_t, d) = setup();
+        let none: [PathBuf; 0] = [];
+        let data = |rel: &str| read_data(&d, rel, Path::new("/nonexistent-home"), &none);
+        fs::write(d.join("a.CSV"), b"a,\xe9").unwrap();
+        fs::write(d.join("a.mp4"), b"film").unwrap();
+        assert_eq!(data("a.CSV").unwrap(), b"a,\xe9");
+        assert_eq!(data("a.mp4").unwrap(), b"film");
+        assert!(matches!(data("src/a.ts"), Err(FileError::WrongKind)));
+        assert!(matches!(data("../outside.mp4"), Err(FileError::Outside)));
+        let big = fs::File::create(d.join("big.csv")).unwrap();
+        big.set_len(MAX_TABLE + 1).unwrap();
+        assert!(matches!(data("big.csv"), Err(FileError::TooLarge)));
+    }
+
+    #[test]
     fn read_pdf_reads_a_project_pdf_and_refuses_other_files() {
         let (_t, d) = setup();
         let none: [PathBuf; 0] = [];
@@ -329,7 +374,7 @@ mod tests {
         assert_eq!(read_pdf(&d, "spec.PDF", home, &none).unwrap(), b"%PDF-1.7");
         assert!(matches!(
             read_pdf(&d, "src/a.ts", home, &none),
-            Err(FileError::NotPdf)
+            Err(FileError::WrongKind)
         ));
         assert!(matches!(
             read_pdf(&d, "../outside.pdf", home, &none),

@@ -3138,5 +3138,32 @@
       "other": "Bu dosyayı Kaynak görünümünde düzenleyin: zengin düzenleyici {{line}}. satırın içeriğini değiştirir.",
       "big": "Bu dosyayı Kaynak görünümünde düzenleyin: zengin düzenleyici için çok büyük."
     }
+  },
+  "csv": {
+    "view": "Tablo görünümü",
+    "table": "Tablo",
+    "text": "Metin",
+    "filter": "Satırları filtrele",
+    "delimiter": "Ayırıcı",
+    "comma": "Virgül",
+    "semicolon": "Noktalı virgül",
+    "tab": "Sekme",
+    "pipe": "Dikey çizgi",
+    "row": "Satır",
+    "column": "Sütun",
+    "above": "Üste ekle",
+    "below": "Alta ekle",
+    "deleteRow": "Satırı sil",
+    "left": "Sola ekle",
+    "right": "Sağa ekle",
+    "deleteColumn": "Sütunu sil",
+    "cell": "Satır {{row}}, sütun {{column}}",
+    "sort": "Sırala: {{name}}",
+    "rows": "Satır: {{n}}",
+    "tooBig": "Salt okunur: 1 MB üzeri",
+    "encoding": "Salt okunur: UTF-8 olarak kaydedilmemiş"
+  },
+  "media": {
+    "failed": "Bu dosya burada oynatılamıyor. Varsayılan uygulamayı deneyin."
   }
 }

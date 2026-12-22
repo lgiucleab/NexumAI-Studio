@@ -92,7 +92,7 @@ impl From<files::FileError> for ApiError {
             files::FileError::TooLarge
             | files::FileError::NotText
             | files::FileError::NotImage
-            | files::FileError::NotPdf => "file.no_preview",
+            | files::FileError::WrongKind => "file.no_preview",
             files::FileError::Io(_) => "file.failed",
         };
         Self::new(code, e)
@@ -2126,6 +2126,20 @@ pub fn files_read_pdf(
 ) -> Result<tauri::ipc::Response, ApiError> {
     let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
     let bytes = files::read_pdf(&dir, &path, &home_dir(), &extra)?;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
+/// A sound, a video or a big table as raw bytes, for the file panel.
+#[tauri::command(async)]
+pub fn files_read_data(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    repo: Option<String>,
+    path: String,
+) -> Result<tauri::ipc::Response, ApiError> {
+    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    let bytes = files::read_data(&dir, &path, &home_dir(), &extra)?;
     Ok(tauri::ipc::Response::new(bytes))
 }
 

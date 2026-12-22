@@ -3138,5 +3138,32 @@
       "other": "Edite este arquivo em Código-fonte: o editor rico mudaria o que diz a linha {{line}}.",
       "big": "Edite este arquivo em Código-fonte: ele é grande demais para o editor rico."
     }
+  },
+  "csv": {
+    "view": "Exibição da tabela",
+    "table": "Tabela",
+    "text": "Texto",
+    "filter": "Filtrar linhas",
+    "delimiter": "Delimitador",
+    "comma": "Vírgula",
+    "semicolon": "Ponto e vírgula",
+    "tab": "Tabulação",
+    "pipe": "Barra vertical",
+    "row": "Linha",
+    "column": "Coluna",
+    "above": "Inserir acima",
+    "below": "Inserir abaixo",
+    "deleteRow": "Excluir linha",
+    "left": "Inserir à esquerda",
+    "right": "Inserir à direita",
+    "deleteColumn": "Excluir coluna",
+    "cell": "Linha {{row}}, coluna {{column}}",
+    "sort": "Ordenar por {{name}}",
+    "rows": "Linhas: {{n}}",
+    "tooBig": "Somente leitura: mais de 1 MB",
+    "encoding": "Somente leitura: não foi salvo em UTF-8"
+  },
+  "media": {
+    "failed": "Este arquivo não pode ser reproduzido aqui. Tente o app padrão."
   }
 }

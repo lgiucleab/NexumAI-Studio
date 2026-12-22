@@ -3127,5 +3127,32 @@
       "other": "請在原始碼檢視中編輯此檔案：豐富編輯器會改變第 {{line}} 行的內容。",
       "big": "請在原始碼檢視中編輯此檔案：它對豐富編輯器來說太大。"
     }
+  },
+  "csv": {
+    "view": "表格檢視",
+    "table": "表格",
+    "text": "文字",
+    "filter": "篩選列",
+    "delimiter": "分隔符號",
+    "comma": "逗號",
+    "semicolon": "分號",
+    "tab": "定位字元",
+    "pipe": "直線",
+    "row": "列",
+    "column": "欄",
+    "above": "在上方插入",
+    "below": "在下方插入",
+    "deleteRow": "刪除列",
+    "left": "在左側插入",
+    "right": "在右側插入",
+    "deleteColumn": "刪除欄",
+    "cell": "第 {{row}} 列，第 {{column}} 欄",
+    "sort": "依 {{name}} 排序",
+    "rows": "列數：{{n}}",
+    "tooBig": "唯讀：超過 1 MB",
+    "encoding": "唯讀：未以 UTF-8 儲存"
+  },
+  "media": {
+    "failed": "此檔案無法在這裡播放。請試試預設 App。"
   }
 }
