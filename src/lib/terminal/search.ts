@@ -18,11 +18,13 @@ const DECORATIONS = {
 export function searchOptions(s: {
   caseSensitive: boolean
   regex: boolean
+  wholeWord?: boolean
   incremental?: boolean
 }): ISearchOptions {
   return {
     caseSensitive: s.caseSensitive,
     regex: s.regex,
+    wholeWord: s.wholeWord ?? false,
     incremental: s.incremental ?? false,
     decorations: DECORATIONS
   }

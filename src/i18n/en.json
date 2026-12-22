@@ -636,7 +636,8 @@
       "previous": "Previous match",
       "next": "Next match",
       "close": "Close",
-      "noResults": "No results"
+      "noResults": "No results",
+      "wholeWord": "Whole word"
     },
     "link": {
       "builtin": "Open in built-in browser",

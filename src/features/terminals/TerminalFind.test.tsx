@@ -73,6 +73,22 @@ test('case and regex toggles search again with the new options', () => {
   )
 })
 
+test('whole word is a toggle of its own', () => {
+  const { search, box } = open()
+  fireEvent.change(box, { target: { value: 'ok' } })
+  expect(search.findNext).toHaveBeenLastCalledWith(
+    'ok',
+    expect.objectContaining({ wholeWord: false })
+  )
+  const word = screen.getByRole('button', { name: en.terminal.find.wholeWord })
+  fireEvent.click(word)
+  expect(word).toHaveAttribute('aria-pressed', 'true')
+  expect(search.findNext).toHaveBeenLastCalledWith(
+    'ok',
+    expect.objectContaining({ wholeWord: true })
+  )
+})
+
 test('Escape and × close it', () => {
   const { box, onClose } = open()
   fireEvent.change(box, { target: { value: 'x' } })

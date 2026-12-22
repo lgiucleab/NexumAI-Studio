@@ -636,7 +636,8 @@
       "previous": "Resultado anterior",
       "next": "Próximo resultado",
       "close": "Fechar",
-      "noResults": "Nenhum resultado"
+      "noResults": "Nenhum resultado",
+      "wholeWord": "Palavra inteira"
     },
     "link": {
       "builtin": "Abrir no navegador integrado",

@@ -636,7 +636,8 @@
       "previous": "Önceki eşleşme",
       "next": "Sonraki eşleşme",
       "close": "Kapat",
-      "noResults": "Sonuç yok"
+      "noResults": "Sonuç yok",
+      "wholeWord": "Tam sözcük"
     },
     "link": {
       "builtin": "Yerleşik tarayıcıda aç",

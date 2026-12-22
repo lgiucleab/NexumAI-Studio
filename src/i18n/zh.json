@@ -636,7 +636,8 @@
       "previous": "上一个匹配",
       "next": "下一个匹配",
       "close": "关闭",
-      "noResults": "无结果"
+      "noResults": "无结果",
+      "wholeWord": "全字匹配"
     },
     "link": {
       "builtin": "在内置浏览器中打开",
