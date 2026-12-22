@@ -142,8 +142,8 @@ export function App({ connect }: { connect: Connector | null }) {
             <ChatTranscript
               items={buildTranscript(events)}
               client={session?.client ?? 'claude'}
-              onAnswer={(requestId: string, decision: PermissionDecision) =>
-                link.current?.send({ type: 'answer', id: openId, requestId, decision })
+              onAnswer={(requestId: string, decision: PermissionDecision, answers?: string[][]) =>
+                link.current?.send({ type: 'answer', id: openId, requestId, decision, answers })
               }
             />
           </TooltipProvider>

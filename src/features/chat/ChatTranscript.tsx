@@ -8,18 +8,21 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Copy, GitFork } from 'lucide-react'
+import { Copy, GitFork, Reply } from 'lucide-react'
 import { Button } from '../../components/ui/button'
 import { VirtualizedList } from '../../components/ui/virtualized-list'
 import type { ClientKind, PermissionDecision } from '../../lib/api'
 import { cn } from '../../lib/cn'
 import { copyText } from '../../lib/toast'
 import { ChangedFiles } from './ChangedFiles'
+import { FindBar } from './FindBar'
 import { Markdown } from './Markdown'
+import { MessageRail } from './MessageRail'
 import { PermissionCard } from './PermissionCard'
 import { useSmoothText } from './smoothText'
 import { TurnFooter } from './TurnFooter'
 import type { Item } from './transcript'
+import type { Find } from './useFindKey'
 import { UserBubble } from './UserBubble'
 import { WorkedFold } from './WorkedFold'
 import { prefersReducedMotion } from '../../lib/lumesec/motion'
@@ -40,7 +43,7 @@ const itemKey = (item: Item) => item.key
 type Props = {
   items: Item[]
   client: ClientKind
-  onAnswer: (requestId: string, decision: PermissionDecision) => void
+  onAnswer: (requestId: string, decision: PermissionDecision, answers?: string[][]) => void
   /** An event index to scroll to and mark once it is shown (a search hit). */
   jumpTo?: number
   /** Called once the jump happened. */
@@ -59,6 +62,10 @@ type Props = {
   onRewind?: (key: string) => void
   /** "Fork from this response" under a finished turn's last answer, given its item key. */
   onFork?: (key: string) => void
+  /** Answers a message, the user's own or the agent's; absent = no Reply. */
+  onReply?: (message: { own: boolean; text: string }) => void
+  /** Find in chat (⌘F); absent = this chat has none. */
+  find?: Find
 }
 
 /** An answer: paced and fading in while it streams, plain once it is history. */
@@ -68,16 +75,22 @@ function Answer({ text, live }: { text: string; live: boolean }) {
 }
 
 /** What can be done with an answer, under it while the pointer or the focus is on it. */
-function AnswerActions({ text, onFork }: { text: string; onFork?: () => void }) {
+function AnswerActions(p: { text: string; onReply?: () => void; onFork?: () => void }) {
   const { t } = useTranslation()
   return (
     <div className="mt-1 -ml-2 flex gap-1 text-muted-foreground opacity-0 transition-opacity group-focus-within/answer:opacity-100 group-hover/answer:opacity-100 [@media(hover:none)]:opacity-100">
-      <Button variant="ghost" size="xs" onClick={() => void copyText(text)}>
+      <Button variant="ghost" size="xs" onClick={() => void copyText(p.text)}>
         <Copy aria-hidden />
         {t('chat.copy')}
       </Button>
-      {onFork && (
-        <Button variant="ghost" size="xs" onClick={onFork}>
+      {p.onReply && (
+        <Button variant="ghost" size="xs" onClick={p.onReply}>
+          <Reply aria-hidden />
+          {t('chat.reply.action')}
+        </Button>
+      )}
+      {p.onFork && (
+        <Button variant="ghost" size="xs" onClick={p.onFork}>
           <GitFork aria-hidden />
           {t('chat.fork')}
         </Button>
@@ -96,10 +109,11 @@ function Entry({
   onUndo,
   onRewind,
   onFork,
+  onReply,
   live,
   last,
   rise
-}: { item: Item; live: boolean; last: boolean; rise: boolean } & Omit<Props, 'items'>) {
+}: { item: Item; live: boolean; last: boolean; rise: boolean } & Omit<Props, 'items' | 'find'>) {
   const { t } = useTranslation()
   switch (item.kind) {
     case 'user':
@@ -109,6 +123,7 @@ function Entry({
           attachments={item.attachments}
           rise={rise}
           onRewind={onRewind && (() => onRewind(item.key))}
+          onReply={onReply && (() => onReply({ own: true, text: item.text }))}
           above={
             item.from && (
               <span className="mb-0.5 text-[12px] text-primary">
@@ -132,7 +147,13 @@ function Entry({
               {t('sidechat.sendToMain')}
             </button>
           )}
-          {last && <AnswerActions text={item.text} onFork={onFork && (() => onFork(item.key))} />}
+          {last && (
+            <AnswerActions
+              text={item.text}
+              onReply={onReply && (() => onReply({ own: false, text: item.text }))}
+              onFork={onFork && (() => onFork(item.key))}
+            />
+          )}
         </div>
       )
     case 'worked':
@@ -181,7 +202,9 @@ export function ChatTranscript({
   running = false,
   onUndo,
   onRewind,
-  onFork
+  onFork,
+  onReply,
+  find
 }: Props) {
   const { t } = useTranslation()
   const box = useRef<HTMLDivElement>(null)
@@ -269,6 +292,19 @@ export function ChatTranscript({
   // starting at or before it, since consecutive replies merge into one item.
   // Its key goes to the windowed list, which mounts that row even far outside the window.
   const [jumpKey, setJumpKey] = useState<string | undefined>()
+  // The row of the find bar's current hit, drawn even far outside the window.
+  const [foundKey, setFoundKey] = useState<string | undefined>()
+  const finding = !!find?.asked
+  /** Has a found row drawn; the bar scrolls to the hit itself. */
+  const drawFound = useCallback((key: string) => {
+    following.current = false
+    setFoundKey(key)
+  }, [])
+  /** Goes to a message picked in the rail. */
+  const goTo = useCallback((key: string) => {
+    following.current = false
+    setJumpKey(key)
+  }, [])
   useLayoutEffect(() => {
     if (jumpTo === undefined) {
       return
@@ -295,10 +331,14 @@ export function ChatTranscript({
       el.scrollIntoView({ block: 'center' })
       el.setAttribute('data-jumped', '')
       onJumped?.()
+      clearTimeout(unmark.current)
       unmark.current = setTimeout(() => {
         el.removeAttribute('data-jumped')
-        jumped.current = undefined
-        setJumpKey(undefined)
+        // Another jump may have started since.
+        if (jumped.current === jumpKey) {
+          jumped.current = undefined
+        }
+        setJumpKey((now) => (now === jumpKey ? undefined : now))
       }, 2000)
     },
     [jumpKey, onJumped]
@@ -345,60 +385,66 @@ export function ChatTranscript({
   const thinking = running && (!tail || tail.kind === 'user')
 
   return (
-    <div
-      ref={attach}
-      onScroll={(e) => {
-        if (Date.now() < gliding.current) {
-          return
-        }
-        const el = e.currentTarget
-        following.current = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_PX
-      }}
-      className={cn(
-        // 6px below: each row carries its own 12px gap underneath (a windowed row can't share a gap).
-        'relative flex min-h-0 flex-1 flex-col overflow-y-auto pt-[18px] pb-[6px]',
-        compact ? 'px-3.5' : 'px-[22px]'
-      )}
-    >
-      <div ref={content} className="relative flex flex-col">
-        <VirtualizedList
-          rows={shown}
-          getRowKey={itemKey}
-          scrollElement={scroller}
-          estimateRowHeightPx={ROW_ESTIMATE}
-          activeRowKey={jumpKey}
-          revealActiveRowOnKeyChangeOnly
-          renderRow={(item) => (
-            <div
-              key={item.key}
-              ref={item.key === jumpKey ? landJump : undefined}
-              data-key={item.key}
-              // Capped and centred so a full-screen chat reads like a column, not a wall.
-              className="mx-auto mb-3 flex w-full max-w-(--chat-content-max-width) flex-col rounded-xl transition-shadow data-jumped:ring-2 data-jumped:ring-primary/60"
-            >
-              <Entry
-                item={item}
-                client={client}
-                onAnswer={onAnswer}
-                onOpenDiff={onOpenDiff}
-                onSendText={onSendText}
-                onUndo={onUndo}
-                onRewind={running ? undefined : onRewind}
-                onFork={onFork}
-                live={item.key === liveKey}
-                last={last.has(item.key)}
-                rise={item.key === risen}
-              />
+    // The rail and the find box stay put over the scrolling chat.
+    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+      <div
+        ref={attach}
+        onScroll={(e) => {
+          if (Date.now() < gliding.current) {
+            return
+          }
+          const el = e.currentTarget
+          following.current = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_PX
+        }}
+        className={cn(
+          // 6px below: each row carries its own 12px gap underneath (a windowed row can't share a gap).
+          'relative flex min-h-0 flex-1 flex-col overflow-y-auto pt-[18px] pb-[6px]',
+          compact ? 'px-3.5' : 'px-[22px]'
+        )}
+      >
+        <div ref={content} className="relative flex flex-col">
+          <VirtualizedList
+            rows={shown}
+            getRowKey={itemKey}
+            scrollElement={scroller}
+            estimateRowHeightPx={ROW_ESTIMATE}
+            activeRowKey={jumpKey ?? (finding ? foundKey : undefined)}
+            revealActiveRowOnKeyChangeOnly
+            renderRow={(item) => (
+              <div
+                key={item.key}
+                ref={item.key === jumpKey ? landJump : undefined}
+                data-key={item.key}
+                // Capped and centred so a full-screen chat reads like a column, not a wall.
+                className="mx-auto mb-3 flex w-full max-w-(--chat-content-max-width) flex-col rounded-xl transition-shadow data-jumped:ring-2 data-jumped:ring-primary/60"
+              >
+                <Entry
+                  item={item}
+                  client={client}
+                  onAnswer={onAnswer}
+                  onOpenDiff={onOpenDiff}
+                  onSendText={onSendText}
+                  onUndo={onUndo}
+                  onRewind={running ? undefined : onRewind}
+                  onFork={onFork}
+                  onReply={onReply}
+                  live={item.key === liveKey}
+                  last={last.has(item.key)}
+                  rise={item.key === risen}
+                />
+              </div>
+            )}
+          />
+          {thinking && (
+            <div className="mx-auto w-full max-w-(--chat-content-max-width)">
+              <span className="shimmer text-[14.5px]">{t('chat.thinking')}</span>
             </div>
           )}
-        />
-        {thinking && (
-          <div className="mx-auto w-full max-w-(--chat-content-max-width)">
-            <span className="shimmer text-[14.5px]">{t('chat.thinking')}</span>
-          </div>
-        )}
+        </div>
+        <div ref={spacer} aria-hidden className="flex-none" />
       </div>
-      <div ref={spacer} aria-hidden className="flex-none" />
+      <MessageRail items={items} scroller={scroller} goTo={goTo} />
+      {find && finding && <FindBar items={shown} box={box} mount={drawFound} find={find} />}
     </div>
   )
 }

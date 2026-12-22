@@ -1377,7 +1377,8 @@ test('a permission request notifies after a moment, unless it was answered autom
       type: 'permission_answered',
       id: 'r2',
       decision: 'allow',
-      automatic: true
+      automatic: true,
+      answers: []
     })
     await vi.advanceTimersByTimeAsync(2000)
   } finally {

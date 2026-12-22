@@ -150,7 +150,13 @@ test('a second press does not answer the same card again or the older one', () =
         s1: [
           ...s.events.s1,
           {
-            event: { type: 'permission_answered', id: 'r2', decision: 'allow', automatic: false },
+            event: {
+              type: 'permission_answered',
+              id: 'r2',
+              decision: 'allow',
+              automatic: false,
+              answers: []
+            },
             at: 2
           }
         ]

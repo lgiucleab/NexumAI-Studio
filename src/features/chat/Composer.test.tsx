@@ -626,3 +626,37 @@ test('/fork forks; where it cannot, it is the agent’s own', async () => {
   await userEvent.type(screen.getByRole('textbox'), '/fork{Enter}')
   expect(q.onSend).toHaveBeenCalledWith('/fork', [])
 })
+
+test('Up brings back earlier messages in an empty box, Down goes on to empty', async () => {
+  render(<Composer {...props({ sent: ['one', 'two', 'two', ''] })} />)
+  const box = screen.getByRole('textbox')
+  await userEvent.type(box, '{ArrowUp}')
+  expect(box).toHaveValue('two')
+  await userEvent.type(box, '{ArrowUp}{ArrowUp}')
+  expect(box).toHaveValue('one')
+  await userEvent.type(box, '{ArrowDown}{ArrowDown}')
+  expect(box).toHaveValue('')
+  // Text of the user's own is never replaced.
+  await userEvent.type(box, 'mine{ArrowUp}')
+  expect(box).toHaveValue('mine')
+})
+
+test('a reply shows what it answers, sends its quote, and Esc gives it up', async () => {
+  const onReplyDone = vi.fn()
+  const reply = { agent: 'Claude', text: '**The limiter** is in place' }
+  const p = props({ reply, onReplyDone, commands: { names: ['compact'], skills: [] } })
+  render(<Composer {...p} />)
+  const box = screen.getByRole('textbox')
+  expect(screen.getByText(/is in place/)).toBeInTheDocument()
+  await userEvent.type(box, 'Why?{Enter}')
+  expect(p.onSend).toHaveBeenCalledWith(
+    '> Replying to the earlier message from Claude:\n> The limiter is in place\n\nWhy?',
+    []
+  )
+  expect(onReplyDone).toHaveBeenCalledTimes(1)
+  // A CLI command must stay the first word.
+  await userEvent.type(box, '/compact now{Enter}')
+  expect(p.onSend).toHaveBeenLastCalledWith('/compact now', [])
+  await userEvent.type(box, '{Escape}')
+  expect(onReplyDone).toHaveBeenCalledTimes(3)
+})

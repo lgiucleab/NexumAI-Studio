@@ -20,6 +20,7 @@ import { Tip } from '../../components/ui/tooltip'
 import type { FollowUp, Session } from '../../lib/api'
 import { useChatPrefs } from '../../lib/chat-prefs'
 import { cn } from '../../lib/cn'
+import { quoteOf } from '../chat/reply'
 import {
   useDragAccessibility,
   useDragSensors,
@@ -133,7 +134,8 @@ function Card({ item, action }: { item: FollowUp; action: 'send' | 'steer' | 'in
   const { t } = useTranslation()
   const editing = useFollowUps((s) => s.editing === item.id)
   const { send, edit, remove } = useFollowUps.getState()
-  const name = item.text || item.attachments.map((a) => a.name).join(', ')
+  const words = quoteOf(item.text)?.rest ?? item.text
+  const name = words || item.attachments.map((a) => a.name).join(', ')
   const data: DragLabel = { label: name }
   const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition } =
     useSortable({ id: item.id, data, attributes: { roleDescription: t('dnd.sortable') } })
@@ -156,7 +158,7 @@ function Card({ item, action }: { item: FollowUp; action: 'send' | 'steer' | 'in
       >
         <GripVertical aria-hidden className="size-3.5" />
       </button>
-      <span className="min-w-0 flex-1 truncate" title={item.text}>
+      <span className="min-w-0 flex-1 truncate" title={words}>
         {name}
       </span>
       {item.text && item.attachments.length > 0 && (

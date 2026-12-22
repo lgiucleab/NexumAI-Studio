@@ -461,7 +461,8 @@
     },
     "sideChats_one": "{{count}} conversation annexe",
     "sideChats_other": "{{count}} conversations annexes",
-    "projects": "Projets"
+    "projects": "Projets",
+    "asks": "● A une question"
   },
   "shell": {
     "startupFailed": "NexumAI Studio n'a pas pu démarrer",
@@ -811,6 +812,36 @@
       "sideChip": "Chat annexe",
       "sideOff": "Envoyer plutôt dans ce chat",
       "sidePlaceholder": "Posez une question à part"
+    },
+    "find": {
+      "label": "Rechercher dans le chat",
+      "count": "{{n}} / {{total}}",
+      "none": "Aucun résultat",
+      "previous": "Résultat précédent",
+      "next": "Résultat suivant",
+      "close": "Fermer la recherche"
+    },
+    "rail": {
+      "label": "Vos messages",
+      "goTo": "Aller à : {{text}}"
+    },
+    "reply": {
+      "action": "Répondre",
+      "cancel": "Annuler la réponse"
+    },
+    "question": {
+      "own": "Une autre réponse…",
+      "send": "Envoyer la réponse",
+      "next": "Suivant",
+      "back": "Retour",
+      "skip": "Ignorer",
+      "step": "{{n}} sur {{total}}",
+      "skipped": "Ignorée",
+      "expired": "La question est restée sans réponse."
+    },
+    "quote": {
+      "add": "Ajouter au chat",
+      "noChat": "Ouvrez d’abord un chat, puis ajoutez-y le texte."
     }
   },
   "panes": {
@@ -1406,7 +1437,8 @@
     "onlyUnfocused": "Seulement quand NexumAI Studio n'est pas au premier plan",
     "onlyUnfocusedHint": "Rester silencieux quand vous regardez l'application.",
     "clickNote": "Sous macOS, cliquer sur une notification ramène NexumAI Studio au premier plan.",
-    "close": "Fermer"
+    "close": "Fermer",
+    "questionBody": "« {{title}} » a une question pour vous"
   },
   "agent": {
     "empty": "Sélectionnez une conversation pour voir son agent.",

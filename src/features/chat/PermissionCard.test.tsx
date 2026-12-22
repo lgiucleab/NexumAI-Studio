@@ -17,6 +17,7 @@ const item = (
   input: { command: 'bun run test' },
   state,
   automatic: false,
+  answers: [],
   at: 0
 })
 

@@ -36,7 +36,7 @@ const base: Session = {
   repos: [],
   outside: false
 }
-const needs = { kind: 'needs', tool: 'Edit' } as const
+const needs = { kind: 'needs', tool: 'Edit', asks: false } as const
 
 test('approval wins over running', () => {
   expect(cardState({ ...base, status: 'running' }, needs, null, now)).toEqual({

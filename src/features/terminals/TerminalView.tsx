@@ -29,6 +29,7 @@ import { linkGesture } from '../../lib/terminal/links'
 import { absolutePath, quotePath } from '../../lib/terminal/paths'
 import { copyText, toastError } from '../../lib/toast'
 import { findSession, useApp } from '../../stores/app'
+import { addToChat } from '../chat/addToChat'
 import { FILE_MIME, droppedFile } from '../panes/drag'
 import { termImages } from './images'
 import { LinkPopover, type LinkClick } from './LinkPopover'
@@ -190,6 +191,12 @@ export function TerminalView({ termKey, onSplit, onClose }: Props) {
             onSelect={act(() => void copyText(terminals.selection(termKey)))}
           >
             {t('terminal.menu.copy')}
+          </ContextMenuItem>
+          <ContextMenuItem
+            disabled={!selected}
+            onSelect={() => addToChat('terminal', terminals.selection(termKey))}
+          >
+            {t('chat.quote.add')}
           </ContextMenuItem>
           <ContextMenuItem
             onSelect={act(

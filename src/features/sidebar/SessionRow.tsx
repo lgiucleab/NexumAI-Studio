@@ -193,7 +193,7 @@ export function SessionRow({
         </span>
         {line?.kind === 'needs' && (
           <span className="block pr-3 text-[12.5px] text-attention-text">
-            {t('sidebar.wantsToUse', { tool: line.tool })}
+            {line.asks ? t('sidebar.asks') : t('sidebar.wantsToUse', { tool: line.tool })}
           </span>
         )}
         {line?.kind === 'text' && (

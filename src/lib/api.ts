@@ -495,6 +495,9 @@ export const sessionsAnswerPermission = (
   requestId: string,
   decision: PermissionDecision
 ) => call<void>('sessions_answer_permission', none, { id, requestId, decision })
+/** Answers what the agent asked: one list per question, empty for a skipped one. */
+export const sessionsAnswerQuestion = (id: string, requestId: string, answers: string[][]) =>
+  call<void>('sessions_answer_question', none, { id, requestId, answers })
 export const sessionsStop = (id: string) => call<void>('sessions_stop', none, { id })
 /** Changes start-up options; a running CLI is stopped and resumes on the next message. */
 export const sessionsSetOptions = (

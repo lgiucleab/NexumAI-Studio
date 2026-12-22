@@ -461,7 +461,8 @@
     },
     "sideChats_one": "{{count}} Nebenchat",
     "sideChats_other": "{{count}} Nebenchats",
-    "projects": "Projekte"
+    "projects": "Projekte",
+    "asks": "● Hat eine Frage"
   },
   "shell": {
     "startupFailed": "NexumAI Studio konnte nicht starten",
@@ -811,6 +812,36 @@
       "sideChip": "Seitenchat",
       "sideOff": "Stattdessen an diesen Chat senden",
       "sidePlaceholder": "Nebenfrage stellen"
+    },
+    "find": {
+      "label": "Im Chat suchen",
+      "count": "{{n}} / {{total}}",
+      "none": "Keine Treffer",
+      "previous": "Vorheriger Treffer",
+      "next": "Nächster Treffer",
+      "close": "Suche schließen"
+    },
+    "rail": {
+      "label": "Deine Nachrichten",
+      "goTo": "Gehe zu: {{text}}"
+    },
+    "reply": {
+      "action": "Antworten",
+      "cancel": "Antwort abbrechen"
+    },
+    "question": {
+      "own": "Andere Antwort …",
+      "send": "Antwort senden",
+      "next": "Weiter",
+      "back": "Zurück",
+      "skip": "Überspringen",
+      "step": "{{n}} von {{total}}",
+      "skipped": "Übersprungen",
+      "expired": "Die Frage wurde nicht beantwortet."
+    },
+    "quote": {
+      "add": "Zum Chat hinzufügen",
+      "noChat": "Öffne zuerst einen Chat und füge den Text dann hinzu."
     }
   },
   "panes": {
@@ -1406,7 +1437,8 @@
     "onlyUnfocused": "Nur wenn NexumAI Studio nicht im Vordergrund ist",
     "onlyUnfocusedHint": "Bleibe still, solange du die App ansiehst.",
     "clickNote": "Unter macOS holt ein Klick auf eine Benachrichtigung NexumAI Studio in den Vordergrund.",
-    "close": "Schließen"
+    "close": "Schließen",
+    "questionBody": "„{{title}}“ hat eine Frage an dich"
   },
   "agent": {
     "empty": "Fokussiere einen Chat, um seinen Agent zu sehen.",

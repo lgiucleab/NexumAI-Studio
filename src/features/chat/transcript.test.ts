@@ -95,10 +95,16 @@ test('permission states follow answers', () => {
       request('p2', 'Edit'),
       request('p3', 'Write'),
       request('p4', 'Read'),
-      { type: 'permission_answered', id: 'p1', decision: 'allow', automatic: false },
-      { type: 'permission_answered', id: 'p2', decision: 'always_allow', automatic: false },
-      { type: 'permission_answered', id: 'p3', decision: 'deny', automatic: false },
-      { type: 'permission_answered', id: 'p4', decision: 'allow', automatic: true }
+      { type: 'permission_answered', id: 'p1', decision: 'allow', automatic: false, answers: [] },
+      {
+        type: 'permission_answered',
+        id: 'p2',
+        decision: 'always_allow',
+        automatic: false,
+        answers: []
+      },
+      { type: 'permission_answered', id: 'p3', decision: 'deny', automatic: false, answers: [] },
+      { type: 'permission_answered', id: 'p4', decision: 'allow', automatic: true, answers: [] }
     )
   )
   expect(items.map((i) => i.kind === 'permission' && [i.state, i.automatic])).toEqual([
@@ -191,7 +197,8 @@ test('sessionLine prefers a pending permission', () => {
     sessionLine(buildTranscript(timed(delta('Tests green.\nMore'), request('p', 'Edit'))))
   ).toEqual({
     kind: 'needs',
-    tool: 'Edit'
+    tool: 'Edit',
+    asks: false
   })
   expect(sessionLine(buildTranscript(timed(delta('\n  Tests green.  \nMore'))))).toEqual({
     kind: 'text',

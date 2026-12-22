@@ -1532,6 +1532,74 @@ async fn waiting_reflects_pending_permissions() {
 }
 
 #[tokio::test]
+async fn a_question_waits_for_answers_even_with_an_allow_rule() {
+    let e = env(&["@ask.jsonl"]);
+    let s = e.session();
+    let fixture = std::fs::read_to_string(common::claude_fixture("perm_allow.jsonl")).unwrap();
+    // The recording's request, asking a question instead of writing a file.
+    let lines: Vec<String> = fixture
+        .lines()
+        .map(|l| {
+            let mut v: serde_json::Value = serde_json::from_str(l).unwrap();
+            if v["type"] == "control_request" {
+                v["request"]["tool_name"] = "AskUserQuestion".into();
+                v["request"]["input"] = serde_json::json!({"questions": [
+                    {"question": "Which database?", "header": "DB", "multiSelect": false,
+                     "options": [{"label": "SQLite", "description": "One file"}]}]});
+            }
+            v.to_string()
+        })
+        .collect();
+    std::fs::write(e._dir.path().join("ask.jsonl"), lines.join("\n") + "\n").unwrap();
+    rules::add(
+        &e.db,
+        s.project_id,
+        ClientKind::Claude,
+        "AskUserQuestion",
+        "*",
+    )
+    .unwrap();
+    let (sink, got) = collector();
+    e.svc.send(s.id, "pick one", sink).await.unwrap();
+    let asked = |es: &[AgentEvent]| {
+        es.iter()
+            .any(|e| matches!(e, AgentEvent::PermissionRequest { .. }))
+    };
+    assert!(wait_for(&got, 10, asked).await);
+    assert!(e.svc.waiting(s.id));
+    let id = got
+        .lock()
+        .unwrap()
+        .iter()
+        .find_map(|e| match e {
+            AgentEvent::PermissionRequest { id, .. } => Some(id.clone()),
+            _ => None,
+        })
+        .unwrap();
+    // A bare "allow" (an older phone page) answers nothing, and the question stays open.
+    let bare = e
+        .svc
+        .answer_permission(s.id, &id, PermissionDecision::Allow);
+    assert!(bare.await.is_err());
+    let answers = vec![vec!["SQLite".to_string()]];
+    e.svc
+        .answer_question(s.id, &id, answers.clone())
+        .await
+        .unwrap();
+    assert!(!e.svc.waiting(s.id));
+    assert!(
+        got.lock().unwrap().iter().any(
+            |e| matches!(e, AgentEvent::PermissionAnswered { answers: a, .. } if *a == answers)
+        )
+    );
+    let sent = std::fs::read_to_string(&e.stdin).unwrap();
+    assert!(
+        sent.contains(r#""answers":{"Which database?":"SQLite"}"#),
+        "{sent}"
+    );
+}
+
+#[tokio::test]
 async fn a_team_agents_first_message_carries_its_brief_and_sender() {
     use nexum_lib::teams::{self, Role, Team, TeamAgent};
     let e = env(&["multi_turn.jsonl"]);

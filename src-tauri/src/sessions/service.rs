@@ -7,7 +7,7 @@ use crate::adapters::limit;
 use crate::adapters::{
     AdapterError, AgentAdapter, AgentSession, ClientKind, SpawnOptions, Spawned, Steer,
 };
-use crate::events::{AgentEvent, PermissionDecision};
+use crate::events::{AgentEvent, PermissionDecision, QUESTION_TOOL};
 use crate::git::leftover::{self, KeptBranch};
 use crate::git::{self, worktree};
 use crate::process::StopSignal;
@@ -1230,15 +1230,45 @@ impl SessionService {
         request_id: &str,
         decision: PermissionDecision,
     ) -> Result<(), ServiceError> {
+        self.settle(session_id, request_id, decision, vec![]).await
+    }
+
+    /// Answers a pending question (`QUESTION_TOOL`): one list per question, empty for a skipped one.
+    pub async fn answer_question(
+        &self,
+        session_id: Uuid,
+        request_id: &str,
+        answers: Vec<Vec<String>>,
+    ) -> Result<(), ServiceError> {
+        self.settle(session_id, request_id, PermissionDecision::Allow, answers)
+            .await
+    }
+
+    /// Hands the user's decision to the CLI and records it.
+    async fn settle(
+        &self,
+        session_id: Uuid,
+        request_id: &str,
+        decision: PermissionDecision,
+        answers: Vec<Vec<String>>,
+    ) -> Result<(), ServiceError> {
         let session =
             sessions::get(&self.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
         let live = self.live(session_id);
-        let (tool, input) = live
-            .pending
-            .lock()
-            .unwrap()
-            .remove(request_id)
-            .ok_or_else(|| ServiceError::NotPending(request_id.to_string()))?;
+        let (tool, input) = {
+            let mut pending = live.pending.lock().unwrap();
+            let (tool, _) = pending
+                .get(request_id)
+                .ok_or_else(|| ServiceError::NotPending(request_id.to_string()))?;
+            // A question is answered or skipped: a plain "allow" would tell the agent nothing.
+            let question = tool == QUESTION_TOOL && decision != PermissionDecision::Deny;
+            if question == answers.iter().all(Vec::is_empty) {
+                return Err(AdapterError::Protocol("a question needs answers".into()).into());
+            }
+            pending
+                .remove(request_id)
+                .ok_or_else(|| ServiceError::NotPending(request_id.to_string()))?
+        };
         if decision == PermissionDecision::AlwaysAllow {
             rules::add(
                 &self.db,
@@ -1250,11 +1280,16 @@ impl SessionService {
         }
         let mut process = live.process.lock().await;
         let p = process.as_mut().ok_or(ServiceError::NotFound(session_id))?;
-        p.answer_permission(request_id, decision).await?;
+        if tool == QUESTION_TOOL && decision == PermissionDecision::Allow {
+            p.answer_question(request_id, &answers).await?;
+        } else {
+            p.answer_permission(request_id, decision).await?;
+        }
         let answered = AgentEvent::PermissionAnswered {
             id: request_id.into(),
             decision,
             automatic: false,
+            answers,
         };
         messages::append(&self.db, session_id, "user", &answered)?;
         live.emit(&answered);
@@ -1617,15 +1652,17 @@ impl Pump {
                 tool,
                 input,
             } if self.current() => {
-                let allowed = rules::matches(
-                    &self.db,
-                    self.session.project_id,
-                    self.session.client,
-                    tool,
-                    input,
-                    &self.root,
-                )
-                .unwrap_or(false);
+                // No rule can answer a question.
+                let allowed = tool != QUESTION_TOOL
+                    && rules::matches(
+                        &self.db,
+                        self.session.project_id,
+                        self.session.client,
+                        tool,
+                        input,
+                        &self.root,
+                    )
+                    .unwrap_or(false);
                 if allowed {
                     if let Some(p) = self.live.process.lock().await.as_mut() {
                         let _ = p.answer_permission(req, PermissionDecision::Allow).await;
@@ -1634,6 +1671,7 @@ impl Pump {
                         id: req.clone(),
                         decision: PermissionDecision::Allow,
                         automatic: true,
+                        answers: vec![],
                     };
                     // Emitted like any other request, so the live chat shows
                     // the same entries a reopened one does.

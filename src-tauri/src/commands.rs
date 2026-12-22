@@ -1439,6 +1439,21 @@ pub async fn sessions_answer_permission(
         .await?)
 }
 
+/// Answers what the agent asked: one list per question, empty for a skipped one.
+#[tauri::command]
+pub async fn sessions_answer_question(
+    state: State<'_, AppState>,
+    id: Uuid,
+    request_id: String,
+    answers: Vec<Vec<String>>,
+) -> Result<(), ApiError> {
+    Ok(state
+        .ready()?
+        .sessions
+        .answer_question(id, &request_id, answers)
+        .await?)
+}
+
 /// Ends a session's CLI process.
 #[tauri::command]
 pub async fn sessions_stop(state: State<'_, AppState>, id: Uuid) -> Result<(), ApiError> {

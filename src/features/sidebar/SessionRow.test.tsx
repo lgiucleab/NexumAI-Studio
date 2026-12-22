@@ -72,7 +72,7 @@ test('session row shows the attention line when a permission is pending', () => 
     <SessionRow
       session={session}
       account={account}
-      line={{ kind: 'needs', tool: 'Edit' }}
+      line={{ kind: 'needs', tool: 'Edit', asks: false }}
       shortcut={null}
       active={false}
       onSelect={() => {}}

@@ -461,7 +461,8 @@
     },
     "sideChats_one": "{{count}} 个侧边聊天",
     "sideChats_other": "{{count}} 个侧边聊天",
-    "projects": "项目"
+    "projects": "项目",
+    "asks": "● 有问题要问"
   },
   "shell": {
     "startupFailed": "NexumAI Studio 无法启动",
@@ -811,6 +812,36 @@
       "sideChip": "侧边聊天",
       "sideOff": "改为发送到此聊天",
       "sidePlaceholder": "另问一个问题"
+    },
+    "find": {
+      "label": "在聊天中查找",
+      "count": "{{n}} / {{total}}",
+      "none": "无结果",
+      "previous": "上一个匹配项",
+      "next": "下一个匹配项",
+      "close": "关闭查找"
+    },
+    "rail": {
+      "label": "你的消息",
+      "goTo": "转到：{{text}}"
+    },
+    "reply": {
+      "action": "回复",
+      "cancel": "取消回复"
+    },
+    "question": {
+      "own": "其他回答…",
+      "send": "发送回答",
+      "next": "下一个",
+      "back": "返回",
+      "skip": "跳过",
+      "step": "{{n}} / {{total}}",
+      "skipped": "已跳过",
+      "expired": "问题未得到回答。"
+    },
+    "quote": {
+      "add": "添加到聊天",
+      "noChat": "请先打开一个聊天，再添加文本。"
     }
   },
   "panes": {
@@ -1405,7 +1436,8 @@
     "onlyUnfocused": "仅当 NexumAI Studio 不在前台时",
     "onlyUnfocusedHint": "你正在看应用时保持安静。",
     "clickNote": "在 macOS 上，点击通知会将 NexumAI Studio 调到前台。",
-    "close": "关闭"
+    "close": "关闭",
+    "questionBody": "“{{title}}”有问题要问你"
   },
   "agent": {
     "empty": "聚焦一个聊天以查看其代理。",

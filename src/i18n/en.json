@@ -461,7 +461,8 @@
     },
     "sideChats_one": "{{count}} side chat",
     "sideChats_other": "{{count}} side chats",
-    "projects": "Projects"
+    "projects": "Projects",
+    "asks": "● Has a question"
   },
   "shell": {
     "startupFailed": "NexumAI Studio could not start",
@@ -811,6 +812,36 @@
       "sideChip": "Side chat",
       "sideOff": "Send to this chat instead",
       "sidePlaceholder": "Ask a side question"
+    },
+    "find": {
+      "label": "Find in chat",
+      "count": "{{n}} / {{total}}",
+      "none": "No results",
+      "previous": "Previous match",
+      "next": "Next match",
+      "close": "Close find"
+    },
+    "rail": {
+      "label": "Your messages",
+      "goTo": "Go to: {{text}}"
+    },
+    "reply": {
+      "action": "Reply",
+      "cancel": "Cancel reply"
+    },
+    "question": {
+      "own": "Another answer…",
+      "send": "Send answer",
+      "next": "Next",
+      "back": "Back",
+      "skip": "Skip",
+      "step": "{{n}} of {{total}}",
+      "skipped": "Skipped",
+      "expired": "The question was not answered."
+    },
+    "quote": {
+      "add": "Add to chat",
+      "noChat": "Open a chat first, then add the text to it."
     }
   },
   "panes": {
@@ -1406,7 +1437,8 @@
     "onlyUnfocused": "Only when NexumAI Studio isn't in front",
     "onlyUnfocusedHint": "Stay quiet while you're looking at the app.",
     "clickNote": "On macOS, clicking a notification brings NexumAI Studio forward.",
-    "close": "Close"
+    "close": "Close",
+    "questionBody": "“{{title}}” has a question for you"
   },
   "agent": {
     "empty": "Focus a chat to see its agent.",

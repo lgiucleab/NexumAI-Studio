@@ -46,6 +46,7 @@ import type {
   TeamRole,
   UsageSnapshot
 } from '../lib/api'
+import { questionsOf } from '../features/chat/questions'
 import { fromStored, type TimedEvent } from '../features/chat/transcript'
 import { commentsPrompt, type ReviewComment } from '../features/review/prompt'
 import { terminals, type Opener } from '../features/terminals/registry'
@@ -292,6 +293,8 @@ export type Actions = {
   addSession(session: Session): void
   /** Forgets the text a composer starts with, once it is sent. */
   clearPrefill(id: string): void
+  /** Keeps a chat's unsent text and files while its composer is off screen. */
+  keepTyped(id: string, text: string, attachments: api.AttachmentSource[]): void
   /** Closes tab `key` of the active project (a terminal or command keeps running). */
   closeTab(key: string): void
   /** Closes the other tabs of `key`'s group. */
@@ -331,7 +334,13 @@ export type Actions = {
   send(target: SendTarget, text: string, attachments?: api.AttachmentSource[]): Promise<boolean>
   /** Sends waiting follow-ups as one message (stores/followUps). False when it failed. */
   sendFollowUps(sessionId: string, ids: string[]): Promise<boolean>
-  answer(sessionId: string, requestId: string, decision: PermissionDecision): Promise<void>
+  /** Answers a permission request, or with `answers` a question (one list per question). */
+  answer(
+    sessionId: string,
+    requestId: string,
+    decision: PermissionDecision,
+    answers?: string[][]
+  ): Promise<void>
   stop(sessionId: string): Promise<void>
   /** Changes a session's options, or the draft's when `sessionId` is null. */
   setOptions(sessionId: string | null, p: Partial<Draft>): Promise<void>
@@ -1045,7 +1054,9 @@ export const useApp = create<State & Actions>()((set, get) => {
           notify(
             'permission',
             i18n.t('notify.permissionTitle', { account }),
-            i18n.t('notify.permissionBody', { title: session.title, tool: event.tool })
+            questionsOf(event.tool, event.input)
+              ? i18n.t('notify.questionBody', { title: session.title })
+              : i18n.t('notify.permissionBody', { title: session.title, tool: event.tool })
           )
         }
       }, 1500)
@@ -1564,6 +1575,15 @@ export const useApp = create<State & Actions>()((set, get) => {
       set({ prefill, prefillFiles })
     },
 
+    keepTyped(id, text, attachments) {
+      const files = attachments.flatMap((a) => ('path' in a ? [a.path] : []))
+      get().clearPrefill(id)
+      set((s) => ({
+        prefill: text ? { ...s.prefill, [id]: text } : s.prefill,
+        prefillFiles: files.length > 0 ? { ...s.prefillFiles, [id]: files } : s.prefillFiles
+      }))
+    },
+
     closeTab(key) {
       editActive((l) => tabs.closeTab(l, key))
     },
@@ -1817,8 +1837,12 @@ export const useApp = create<State & Actions>()((set, get) => {
       return sent
     },
 
-    async answer(sessionId, requestId, decision) {
-      await attempt(() => api.sessionsAnswerPermission(sessionId, requestId, decision))
+    async answer(sessionId, requestId, decision, answers) {
+      await attempt(() =>
+        answers
+          ? api.sessionsAnswerQuestion(sessionId, requestId, answers)
+          : api.sessionsAnswerPermission(sessionId, requestId, decision)
+      )
     },
 
     async sendFollowUps(sessionId, ids) {

@@ -109,6 +109,9 @@ pub enum AgentEvent {
         id: String,
         decision: PermissionDecision,
         automatic: bool,
+        /// What the user picked or wrote, one list per question (`QUESTION_TOOL` only).
+        #[serde(default)]
+        answers: Vec<Vec<String>>,
     },
     /// The session was opened in the CLI view: from here the conversation
     /// goes on in the real CLI, so the chat shows a divider instead of turns.
@@ -128,6 +131,10 @@ pub struct UsageInfo {
     pub seven_day_pct: Option<f64>,
     pub seven_day_resets_at: Option<DateTime<Utc>>,
 }
+
+/// The tool name of a `PermissionRequest` that asks the user something. Its input is Claude's:
+/// `questions`, each with `question`, `header`, `multiSelect` and `options` (`label`, `description`).
+pub const QUESTION_TOOL: &str = "AskUserQuestion";
 
 /// The user's answer to a permission request.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]

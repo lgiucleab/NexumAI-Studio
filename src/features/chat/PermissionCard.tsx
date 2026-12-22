@@ -16,13 +16,16 @@ import { cn } from '../../lib/cn'
 import type { ClientKind, PermissionDecision } from '../../lib/api'
 import { DOT } from './format'
 import { describePermission } from './permissionText'
+import { QuestionCard } from './QuestionCard'
+import { questionsOf } from './questions'
 import type { Item } from './transcript'
 
 /** Props: the permission item, the session's CLI, and what answering calls. */
 type Props = {
   item: Extract<Item, { kind: 'permission' }>
   client: ClientKind
-  onAnswer: (requestId: string, decision: PermissionDecision) => void
+  /** `answers`: what a question got, one list per question. */
+  onAnswer: (requestId: string, decision: PermissionDecision, answers?: string[][]) => void
 }
 
 /** The sentence start and question keys for each kind of request. */
@@ -44,6 +47,16 @@ const BUTTON =
 /** The card, or the answered/expired line. */
 export function PermissionCard({ item, client, onAnswer }: Props) {
   const { t } = useTranslation()
+  const questions = questionsOf(item.tool, item.input)
+  if (questions) {
+    return (
+      <QuestionCard
+        item={item}
+        questions={questions}
+        onAnswer={(a) => (a ? onAnswer(item.id, 'allow', a) : onAnswer(item.id, 'deny'))}
+      />
+    )
+  }
   const name = t(`clients.${client}`)
   const d = describePermission(name, item.tool, item.input)
   if (item.state === 'open') {

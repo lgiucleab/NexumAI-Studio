@@ -245,6 +245,65 @@ async fn codex_starts_a_thread_and_lists_its_visible_models() {
     assert!(argv.starts_with("app-server"), "{argv}");
 }
 
+/// The recorded turn with a question in place of its approval.
+fn codex_question(d: &std::path::Path, secret: bool) -> String {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/codex/app_turn.jsonl");
+    let lines: Vec<String> = std::fs::read_to_string(path)
+        .unwrap()
+        .lines()
+        .map(|l| match l.contains("requestApproval") {
+            true => serde_json::json!({"method": "item/tool/requestUserInput", "id": 0, "params": {
+                "threadId": "id-1", "turnId": "id-2", "itemId": "ask_1", "isBlocking": true,
+                "questions": [{"id": "db", "header": "DB", "question": "Which database?",
+                    "isOther": true, "isSecret": secret,
+                    "options": [{"label": "SQLite", "description": "One file"}]}]}})
+            .to_string(),
+            false => l.to_string(),
+        })
+        .collect();
+    let file = d.join("ask.jsonl");
+    std::fs::write(&file, lines.join("\n") + "\n").unwrap();
+    file.to_str().unwrap().to_string()
+}
+
+#[tokio::test]
+async fn a_codex_question_is_asked_and_answered_by_its_id() {
+    let dir = tempfile::tempdir().unwrap();
+    let (mut s, d) = codex(&codex_question(dir.path(), false), SpawnOptions::default()).await;
+    s.session.send_message("go", &[]).await.unwrap();
+    let ev = until(&mut s, turn_end).await;
+    assert!(ev.iter().any(
+        |e| matches!(e, AgentEvent::PermissionRequest { id, tool, input }
+        if id == "ask_1" && tool == "AskUserQuestion"
+            && input["questions"][0]["options"][0]["label"] == "SQLite")
+    ));
+    s.session
+        .answer_question("ask_1", &[vec!["SQLite".into()]])
+        .await
+        .unwrap();
+    assert!(
+        logged(
+            d.path(),
+            r#"{"id":0,"result":{"answers":{"db":{"answers":["SQLite"]}}}}"#
+        )
+        .await
+    );
+}
+
+#[tokio::test]
+async fn a_codex_question_for_a_secret_is_never_shown() {
+    let dir = tempfile::tempdir().unwrap();
+    let (mut s, d) = codex(&codex_question(dir.path(), true), SpawnOptions::default()).await;
+    s.session.send_message("go", &[]).await.unwrap();
+    let ev = until(&mut s, turn_end).await;
+    assert!(
+        !ev.iter()
+            .any(|e| matches!(e, AgentEvent::PermissionRequest { .. }))
+    );
+    assert!(logged(d.path(), r#"{"id":0,"result":{"answers":{}}}"#).await);
+}
+
 #[tokio::test]
 async fn codex_turn_maps_tools_diffs_text_and_limits() {
     let (mut s, d) = codex("codex/app_turn.jsonl", SpawnOptions::default()).await;

@@ -254,6 +254,26 @@ impl AgentSession for ClaudeSession {
             .await
     }
 
+    async fn answer_question(
+        &mut self,
+        id: &str,
+        answers: &[Vec<String>],
+    ) -> Result<(), AdapterError> {
+        let input = self
+            .pending
+            .lock()
+            .unwrap()
+            .remove(id)
+            .ok_or_else(|| AdapterError::Protocol(format!("no open question {id}")))?;
+        let input = with_answers(input, answers);
+        self.write_line(&encode_permission_response(
+            id,
+            PermissionDecision::Allow,
+            &input,
+        ))
+        .await
+    }
+
     fn usage(&self) -> Option<UsageInfo> {
         self.usage.lock().unwrap().clone()
     }
@@ -443,6 +463,23 @@ pub fn encode_user_message_with(text: &str, attachments: &[PathBuf]) -> std::io:
     }
     let msg = serde_json::json!({"type": "user", "message": {"role": "user", "content": content}});
     Ok(format!("{msg}\n"))
+}
+
+/// The input of an `AskUserQuestion` call with the user's answers in it, as the tool reads them:
+/// question text → label, several joined with commas; a skipped question is left out.
+fn with_answers(mut input: Value, answers: &[Vec<String>]) -> Value {
+    let given: serde_json::Map<String, Value> = input["questions"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .zip(answers)
+        .filter(|(_, a)| !a.is_empty())
+        .filter_map(|(q, a)| Some((q["question"].as_str()?.to_string(), a.join(", ").into())))
+        .collect();
+    if let Some(o) = input.as_object_mut() {
+        o.insert("answers".into(), given.into());
+    }
+    input
 }
 
 /// Encodes the answer to a `can_use_tool` control request as a stdin line.
@@ -850,6 +887,26 @@ mod tests {
         assert_eq!(req.1, "Write");
         assert_eq!(req.2["content"], "ok");
         assert!(req.2["file_path"].as_str().unwrap().ends_with("perm.txt"));
+    }
+
+    #[test]
+    fn answers_go_back_inside_the_questions_input() {
+        let input = serde_json::json!({"questions": [
+            {"question": "Which database?", "options": [{"label": "SQLite"}]},
+            {"question": "Which extras?", "multiSelect": true},
+            {"question": "Anything else?"},
+        ]});
+        let answers = [
+            vec!["SQLite".to_string()],
+            vec!["Cache".into(), "Logs".into()],
+            vec![],
+        ];
+        let out = with_answers(input.clone(), &answers);
+        assert_eq!(out["questions"], input["questions"]);
+        assert_eq!(
+            out["answers"],
+            serde_json::json!({"Which database?": "SQLite", "Which extras?": "Cache, Logs"})
+        );
     }
 
     #[test]

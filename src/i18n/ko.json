@@ -461,7 +461,8 @@
     },
     "sideChats_one": "사이드 채팅 {{count}}개",
     "sideChats_other": "사이드 채팅 {{count}}개",
-    "projects": "프로젝트"
+    "projects": "프로젝트",
+    "asks": "● 질문이 있습니다"
   },
   "shell": {
     "startupFailed": "NexumAI Studio를 시작하지 못했습니다",
@@ -811,6 +812,36 @@
       "sideChip": "사이드 채팅",
       "sideOff": "대신 이 채팅으로 보내기",
       "sidePlaceholder": "별도 질문 입력"
+    },
+    "find": {
+      "label": "채팅에서 찾기",
+      "count": "{{n}} / {{total}}",
+      "none": "결과 없음",
+      "previous": "이전 결과",
+      "next": "다음 결과",
+      "close": "찾기 닫기"
+    },
+    "rail": {
+      "label": "내 메시지",
+      "goTo": "이동: {{text}}"
+    },
+    "reply": {
+      "action": "답장",
+      "cancel": "답장 취소"
+    },
+    "question": {
+      "own": "다른 답변…",
+      "send": "답변 보내기",
+      "next": "다음",
+      "back": "뒤로",
+      "skip": "건너뛰기",
+      "step": "{{n}} / {{total}}",
+      "skipped": "건너뜀",
+      "expired": "질문에 답변하지 않았습니다."
+    },
+    "quote": {
+      "add": "채팅에 추가",
+      "noChat": "먼저 채팅을 연 다음 텍스트를 추가하세요."
     }
   },
   "panes": {
@@ -1405,7 +1436,8 @@
     "onlyUnfocused": "NexumAI Studio가 앞에 있지 않을 때만",
     "onlyUnfocusedHint": "앱을 보고 있는 동안에는 알리지 않습니다.",
     "clickNote": "macOS에서는 알림을 클릭하면 NexumAI Studio가 앞으로 나옵니다.",
-    "close": "닫기"
+    "close": "닫기",
+    "questionBody": "“{{title}}”에서 질문이 있습니다"
   },
   "agent": {
     "empty": "채팅에 포커스하면 해당 에이전트가 표시됩니다.",

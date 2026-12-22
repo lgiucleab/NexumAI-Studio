@@ -401,6 +401,20 @@ impl Desk for AppDesk {
             .await
             .map_err(|e| ApiError::from(e).code)
     }
+
+    async fn answer_question(
+        &self,
+        id: Uuid,
+        request: String,
+        answers: Vec<Vec<String>>,
+    ) -> Result<(), String> {
+        let state = self.app.state::<AppState>();
+        let r = state.0.as_ref().map_err(|e| e.code.clone())?;
+        r.sessions
+            .answer_question(id, &request, answers)
+            .await
+            .map_err(|e| ApiError::from(e).code)
+    }
 }
 
 /// A sink for turns the phone starts: the desktop window gets them as

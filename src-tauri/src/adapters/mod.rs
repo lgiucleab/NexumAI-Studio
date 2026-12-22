@@ -209,6 +209,15 @@ pub trait AgentSession: Send {
         id: &str,
         decision: PermissionDecision,
     ) -> Result<(), AdapterError>;
+    /// Answers a `PermissionRequest` whose tool is `QUESTION_TOOL`: one list per question, in
+    /// order, empty for a skipped one. Only CLIs that ask need it.
+    async fn answer_question(
+        &mut self,
+        id: &str,
+        _answers: &[Vec<String>],
+    ) -> Result<(), AdapterError> {
+        Err(AdapterError::Protocol(format!("no open question {id}")))
+    }
     /// Latest limits data seen in this session, if any.
     fn usage(&self) -> Option<UsageInfo>;
     /// Stops the current turn without ending the session.

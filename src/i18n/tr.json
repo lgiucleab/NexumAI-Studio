@@ -461,7 +461,8 @@
     },
     "sideChats_one": "{{count}} yan sohbet",
     "sideChats_other": "{{count}} yan sohbet",
-    "projects": "Projeler"
+    "projects": "Projeler",
+    "asks": "● Bir sorusu var"
   },
   "shell": {
     "startupFailed": "NexumAI Studio başlatılamadı",
@@ -811,6 +812,36 @@
       "sideChip": "Yan sohbet",
       "sideOff": "Bunun yerine bu sohbete gönder",
       "sidePlaceholder": "Ek bir soru sor"
+    },
+    "find": {
+      "label": "Sohbette bul",
+      "count": "{{n}} / {{total}}",
+      "none": "Sonuç yok",
+      "previous": "Önceki eşleşme",
+      "next": "Sonraki eşleşme",
+      "close": "Aramayı kapat"
+    },
+    "rail": {
+      "label": "Mesajların",
+      "goTo": "Git: {{text}}"
+    },
+    "reply": {
+      "action": "Yanıtla",
+      "cancel": "Yanıtı iptal et"
+    },
+    "question": {
+      "own": "Başka bir yanıt…",
+      "send": "Yanıtı gönder",
+      "next": "İleri",
+      "back": "Geri",
+      "skip": "Atla",
+      "step": "{{n}} / {{total}}",
+      "skipped": "Atlandı",
+      "expired": "Soru yanıtlanmadı."
+    },
+    "quote": {
+      "add": "Sohbete ekle",
+      "noChat": "Önce bir sohbet aç, sonra metni ekle."
     }
   },
   "panes": {
@@ -1406,7 +1437,8 @@
     "onlyUnfocused": "Yalnızca NexumAI Studio önde değilken",
     "onlyUnfocusedHint": "Uygulamaya bakarken sessiz kal.",
     "clickNote": "macOS'ta bir bildirime tıklamak NexumAI Studio'yu öne getirir.",
-    "close": "Kapat"
+    "close": "Kapat",
+    "questionBody": "“{{title}}” sana bir soru soruyor"
   },
   "agent": {
     "empty": "Ajanını görmek için bir sohbete odaklanın.",

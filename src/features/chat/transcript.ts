@@ -4,6 +4,7 @@
  * exactly like the live one did.
  */
 import type { AgentEvent, AttachmentRef, StoredMessage, TeamRole } from '../../lib/api'
+import { questionsOf } from './questions'
 
 /** An event with the time Nexum got it (stored createdAt, or Date.now() when live). */
 export type TimedEvent = { event: AgentEvent; at: number }
@@ -63,6 +64,8 @@ export type Item =
       input: unknown
       state: PermissionState
       automatic: boolean
+      /** What a question was answered with, one list per question. */
+      answers: string[][]
       at: number
     }
   | {
@@ -293,6 +296,7 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
           input: e.input,
           state: 'open' as PermissionState,
           automatic: false,
+          answers: [],
           at
         }
         permissions.set(e.id, item)
@@ -304,6 +308,8 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
         if (item) {
           item.state = DECISION_STATE[e.decision]
           item.automatic = e.automatic
+          // The phone's page can hear from an older desktop, which sends none.
+          item.answers = e.answers ?? []
         }
         break
       }
@@ -395,10 +401,10 @@ function lastOf<T>(list: T[], test: (t: T) => boolean): T | undefined {
 /** The sidebar's status line: a pending permission first, else the last reply's first line. */
 export function sessionLine(
   items: Item[]
-): { kind: 'needs'; tool: string } | { kind: 'text'; text: string } | null {
+): { kind: 'needs'; tool: string; asks: boolean } | { kind: 'text'; text: string } | null {
   const open = items.find((i) => i.kind === 'permission' && i.state === 'open')
   if (open?.kind === 'permission') {
-    return { kind: 'needs', tool: open.tool }
+    return { kind: 'needs', tool: open.tool, asks: !!questionsOf(open.tool, open.input) }
   }
   const text = lastOf(items, (i) => i.kind === 'text')
   if (text?.kind !== 'text') {

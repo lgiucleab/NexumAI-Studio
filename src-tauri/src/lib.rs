@@ -207,6 +207,7 @@ pub fn run() {
             commands::attachments_stage,
             commands::terminal_drop_stage,
             commands::sessions_answer_permission,
+            commands::sessions_answer_question,
             commands::sessions_stop,
             commands::sessions_set_options,
             commands::usage_latest,

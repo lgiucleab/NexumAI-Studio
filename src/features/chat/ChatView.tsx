@@ -40,13 +40,16 @@ import { EmptyState } from '../../components/ui/empty-state'
 import { ChatEmpty } from './ChatEmpty'
 import { ContinueHere } from './ContinueHere'
 import { PonytailBand } from './PonytailBand'
+import { questionsOf } from './questions'
 import type { RewindTarget } from './rewind'
 import { RewindDialog } from './RewindDialog'
 import { CompareButton, CompareDialog } from '../compare/CompareDialog'
 import { HandedOffNote } from './HandOff'
 import { LimitBar } from './LimitBar'
 import { switchTargets } from './switchTargets'
+import { quoteOf, type ReplyTarget } from './reply'
 import { buildTranscript, contextUse } from './transcript'
+import { useFindKey } from './useFindKey'
 import { useTour } from '../tours/useTour'
 import { SetupNotice } from '../hooks/SetupNotice'
 import { CreatingBody } from '../creating/CreatingBody'
@@ -224,9 +227,11 @@ export function ChatView({ content, compact }: Props) {
     }
   }, [draftProject])
 
-  // The newest open permission card, which the shortcuts answer.
+  // The newest open permission card, which the shortcuts answer (a question has its own keys).
   const openRequest = useMemo(() => {
-    const open = items.findLast((i) => i.kind === 'permission' && i.state === 'open')
+    const open = items.findLast(
+      (i) => i.kind === 'permission' && i.state === 'open' && !questionsOf(i.tool, i.input)
+    )
     return open?.kind === 'permission' ? open.id : undefined
   }, [items])
   const sessionId = content.kind === 'session' && content.view === 'chat' ? content.id : null
@@ -234,6 +239,14 @@ export function ChatView({ content, compact }: Props) {
   const focused = focusedContent(state)
   const takesKeys = !compact || (focused?.kind === 'session' && focused.id === sessionId)
   const root = useRef<HTMLDivElement>(null)
+  const find = useFindKey(root, takesKeys && !!sessionId)
+  // The message being answered; it belongs to one chat.
+  const [reply, setReply] = useState<{ sessionId: string; target: ReplyTarget } | null>(null)
+  const sentTexts = useMemo(
+    () =>
+      items.flatMap((i) => (i.kind === 'user' && !i.from ? [quoteOf(i.text)?.rest ?? i.text] : [])),
+    [items]
+  )
   // Match terminal interface paints the chat in the terminal's colours (Orca).
   const matchTerminal = useChatAppearance().matchTerminal
   const term = xtermTheme(useTheme())
@@ -444,7 +457,17 @@ export function ChatView({ content, compact }: Props) {
                   }
                 : undefined
             }
-            onAnswer={(id, d) => session && void answer(session.id, id, d)}
+            onReply={
+              session && !remote && !inCompare
+                ? ({ own, text }) =>
+                    setReply({
+                      sessionId: session.id,
+                      target: { agent: own ? null : t(`clients.${session.client}`), text }
+                    })
+                : undefined
+            }
+            find={find}
+            onAnswer={(id, d, a) => session && void answer(session.id, id, d, a)}
             // The right panel the diff opens in is not drawn at phone width.
             onOpenDiff={phone ? undefined : () => useApp.getState().showChanges()}
           />
@@ -516,6 +539,7 @@ export function ChatView({ content, compact }: Props) {
               : state.prefillFiles[composerId]
           }
           onTyped={onTyped}
+          onLeave={session ? (text, files) => state.keepTyped(session.id, text, files) : undefined}
           placeholder={
             creation && t(creation.error ? 'creating.retryToSend' : 'creating.placeholder')
           }
@@ -570,6 +594,9 @@ export function ChatView({ content, compact }: Props) {
               ? (text, attachments) => state.askSide(session.id, text, attachments)
               : undefined
           }
+          reply={reply && reply.sessionId === session?.id ? reply.target : null}
+          onReplyDone={() => setReply(null)}
+          sent={sentTexts}
           onStop={() => session && void stop(session.id)}
           onOptions={onOptions}
           onAccount={(accountId) => void setOptions(null, { accountId })}

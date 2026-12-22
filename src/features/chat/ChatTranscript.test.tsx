@@ -368,7 +368,7 @@ test('streaming into a long transcript keeps it at the bottom', () => {
     const { container, rerender } = render(
       <ChatTranscript items={first} client="claude" onAnswer={() => {}} running />
     )
-    const box = container.firstElementChild as HTMLElement
+    const box = container.querySelector('.overflow-y-auto') as HTMLElement
     box.scrollTop = 0
     rerender(<ChatTranscript items={longChat(5001)} client="claude" onAnswer={() => {}} running />)
     expect(box.scrollTop).toBe(100_000)

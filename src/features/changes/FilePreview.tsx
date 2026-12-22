@@ -18,6 +18,8 @@ import { targetKey, useApp } from '../../stores/app'
 import { DiffView } from '../../components/diff'
 import { isMermaidFile, MermaidFile } from '../../components/diagrams'
 import { hunkPatch } from '../../components/diff/patch'
+import { addToChat } from '../chat/addToChat'
+import { SelectionQuote } from '../chat/SelectionQuote'
 import { useEditor } from '../sidebar/OpenInEditor'
 import { DelayedLoadingStatus } from '../../components/ui/DelayedLoadingStatus'
 
@@ -126,19 +128,27 @@ export function FilePreview({ target, path, markdownPreview = false }: Props) {
         <div className="min-h-0 flex-1">
           <Suspense fallback={<Loading />}>
             {markdown && markdownPreview ? (
-              <MarkdownPreview
-                target={target}
-                path={path}
-                value={body.text}
-                contents={contents}
-                onCloseContents={() => setContents(false)}
-              />
+              <SelectionQuote onAdd={(text) => addToChat({ path }, text)}>
+                <MarkdownPreview
+                  target={target}
+                  path={path}
+                  value={body.text}
+                  contents={contents}
+                  onCloseContents={() => setContents(false)}
+                />
+              </SelectionQuote>
             ) : isMermaidFile(path) ? (
               <MermaidFile content={body.text} />
             ) : markdown && mode === 'rich' ? (
-              <MarkdownView target={target} path={path} value={body.text} />
+              <SelectionQuote onAdd={(text) => addToChat({ path }, text)}>
+                <MarkdownView target={target} path={path} value={body.text} />
+              </SelectionQuote>
             ) : (
-              <CodeEditor path={path} value={body.text} />
+              <CodeEditor
+                path={path}
+                value={body.text}
+                onAddToChat={(text, from, to) => addToChat({ path, from, to }, text)}
+              />
             )}
           </Suspense>
         </div>

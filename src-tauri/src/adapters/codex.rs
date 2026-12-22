@@ -351,6 +351,21 @@ fn ask(
             "Permissions",
             json!({"reason": params["reason"], "permissions": params["permissions"]}),
         ),
+        // A secret must never pass through the chat, so Codex is told there is no answer.
+        "item/tool/requestUserInput" if questions(params).iter().any(|q| q["isSecret"] == true) => {
+            wire.write_later(json!({"id": id, "result": {"answers": {}}}));
+            return vec![];
+        }
+        "item/tool/requestUserInput" => {
+            let asked: Vec<Value> = questions(params)
+                .iter()
+                .map(|q| {
+                    json!({"question": q["question"], "header": q["header"],
+                        "multiSelect": false, "options": q["options"]})
+                })
+                .collect();
+            (crate::events::QUESTION_TOOL, json!({ "questions": asked }))
+        }
         "mcpServer/elicitation/request" => {
             wire.write_later(json!({"id": id, "result": {"action": "decline"}}));
             return vec![];
@@ -374,6 +389,11 @@ fn ask(
         tool: tool.into(),
         input,
     }]
+}
+
+/// The questions of an `item/tool/requestUserInput`.
+fn questions(params: &Value) -> &[Value] {
+    params["questions"].as_array().map_or(&[], Vec::as_slice)
 }
 
 /// The tool call an item starts, under the names the chat already knows.
@@ -573,7 +593,10 @@ impl AgentSession for CodexSession {
         let open = self.state.lock().unwrap().approvals.remove(id);
         let (raw, params, method) =
             open.ok_or_else(|| AdapterError::Protocol(format!("no open permission request {id}")))?;
-        let result = if method == "item/permissions/requestApproval" {
+        let result = if method == "item/tool/requestUserInput" {
+            // Only "Skip" gets here: answers go through `answer_question`.
+            json!({"answers": {}})
+        } else if method == "item/permissions/requestApproval" {
             let granted = match decision {
                 PermissionDecision::Deny => json!({}),
                 _ => params["permissions"].clone(),
@@ -591,6 +614,25 @@ impl AgentSession for CodexSession {
             }})
         };
         self.wire.write(&json!({"id": raw, "result": result})).await
+    }
+
+    async fn answer_question(
+        &mut self,
+        id: &str,
+        answers: &[Vec<String>],
+    ) -> Result<(), AdapterError> {
+        let open = self.state.lock().unwrap().approvals.remove(id);
+        let (raw, params, _) =
+            open.ok_or_else(|| AdapterError::Protocol(format!("no open question {id}")))?;
+        let given: serde_json::Map<String, Value> = questions(&params)
+            .iter()
+            .zip(answers)
+            .filter(|(_, a)| !a.is_empty())
+            .filter_map(|(q, a)| Some((q["id"].as_str()?.to_string(), json!({ "answers": a }))))
+            .collect();
+        self.wire
+            .write(&json!({"id": raw, "result": {"answers": given}}))
+            .await
     }
 
     fn usage(&self) -> Option<UsageInfo> {

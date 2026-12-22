@@ -22,6 +22,7 @@ import {
   Hand,
   Pencil,
   Plus,
+  Reply,
   X,
   type LucideIcon
 } from 'lucide-react'
@@ -58,6 +59,7 @@ import { ModelMenu } from './ModelMenu'
 import { displayModel } from './modelName'
 import { OptionPill, type Choice } from './OptionPill'
 import { planModeOf, takeCommand, type OwnCommand } from './ownCommands'
+import { excerptOf, withQuote, type ReplyTarget } from './reply'
 import type { SwitchTarget } from './switchTargets'
 import { AccountListBox } from '../accounts/AccountListBox'
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover'
@@ -84,6 +86,8 @@ export type ComposerProps = {
   initialFiles?: string[]
   /** Told what the box holds as it changes (a chat being created keeps it). */
   onTyped?: (text: string, attachments: AttachmentSource[]) => void
+  /** Gets the unsent text and files when the composer goes away (another tab is shown). */
+  onLeave?: (text: string, attachments: AttachmentSource[]) => void
   /** The box's hint, instead of the usual one. */
   placeholder?: string
   /** Nothing can be sent now (the hint says why); typing still works. */
@@ -150,6 +154,12 @@ export type ComposerProps = {
   onFork?: () => void
   /** `/btw` and `/side`: asks in a side chat; resolves false when it failed (the text is kept). */
   onSide?: (text: string, attachments: AttachmentSource[]) => Promise<boolean>
+  /** The message being answered: its quote goes before the text (Phase 4 §6.2.7). */
+  reply?: ReplyTarget | null
+  /** The reply was sent or given up. */
+  onReplyDone?: () => void
+  /** What the user sent here, oldest first, for Up and Down in an empty box. */
+  sent?: string[]
   /** The model id the CLI last reported, if any ("claude-opus-5-5"). */
   reportedModel?: string | null
   /** The accounts "More models" offers. */
@@ -231,6 +241,14 @@ export function Composer(p: ComposerProps) {
       pending.map((a) => a.source)
     )
   }, [onTyped, text, pending])
+  // Read at unmount: what was being typed, not the waiting message being edited.
+  const leave = useRef(() => {})
+  leave.current = () =>
+    p.onLeave?.(
+      edited?.text ?? text,
+      (edited?.pending ?? pending).map((a) => a.source)
+    )
+  useEffect(() => () => leave.current(), [])
   const listId = useId()
   const [caret, setCaret] = useState(text.length)
   // The menu only shows while the box has focus.
@@ -304,6 +322,38 @@ export function Composer(p: ComposerProps) {
   }
   // The next message goes to a side chat (`/btw`).
   const [aside, setAside] = useState(false)
+  const reply = editing ? null : p.reply
+  useEffect(() => {
+    if (reply) {
+      box.current?.focus()
+    }
+  }, [reply])
+  // The earlier message Up brought back; editing it ends the walk.
+  const [recalled, setRecalled] = useState<{ index: number; text: string } | null>(null)
+  /** Brings back the message before or after the one shown; false leaves the key to the caret. */
+  function recall(by: 1 | -1, at: number): boolean {
+    const here = recalled && recalled.text === text ? recalled.index : null
+    const past = by < 0 ? !text.slice(0, at).includes('\n') : !text.slice(at).includes('\n')
+    if (editing || !p.sent || !past || (here === null && (text !== '' || by > 0))) {
+      return false
+    }
+    let index = (here ?? p.sent.length) + by
+    // Files sent without words leave nothing to bring back, and a repeat is one stop.
+    while (p.sent[index] !== undefined && (!p.sent[index].trim() || p.sent[index] === text)) {
+      index += by
+    }
+    if (index < 0) {
+      return here !== null
+    }
+    const back = p.sent[index] ?? ''
+    setRecalled(back ? { index, text: back } : null)
+    pendingCaret.current = back.length
+    setText(back)
+    setCaret(back.length)
+    // A brought-back `/command` opens no menu, which would take the arrows.
+    setDismissed(true)
+    return true
+  }
   const own: OwnCommand[] = editing
     ? []
     : [
@@ -457,8 +507,13 @@ export function Composer(p: ComposerProps) {
         : working && working.queues !== other
           ? working.onQueue
           : p.onSend
-    if (await go(text, files)) {
+    // A CLI command only works as the first word, so it goes without the quote.
+    const isCommand = names?.some((n) => text === `/${n}` || text.startsWith(`/${n} `))
+    if (await go(isCommand ? text : withQuote(text, reply), files)) {
       setAside(false)
+      if (reply) {
+        p.onReplyDone?.()
+      }
       setText('')
       pending.forEach((a) => a.preview && URL.revokeObjectURL(a.preview))
       setAttached({ pending: [], attachError: null })
@@ -559,6 +614,20 @@ export function Composer(p: ComposerProps) {
             </button>
           </div>
         )}
+        {reply && (
+          <div className="mb-1 flex items-center gap-2 text-[12.5px] text-muted-foreground">
+            <Reply aria-hidden className="size-3.5 flex-none" />
+            <span className="min-w-0 flex-1 truncate">{excerptOf(reply.text)}</span>
+            <button
+              type="button"
+              aria-label={t('chat.reply.cancel')}
+              onClick={p.onReplyDone}
+              className="grid size-5 flex-none place-items-center rounded hover:bg-default hover:text-foreground"
+            >
+              <X aria-hidden className="size-3" />
+            </button>
+          </div>
+        )}
         {p.link?.current && <LinkChip link={p.link.current} onRemove={p.link.onRemove} />}
         <PendingChips items={pending} onRemove={unattach} />
         {attachError && <p className="pb-1.5 text-[13px] text-red">{attachError}</p>}
@@ -603,6 +672,11 @@ export function Composer(p: ComposerProps) {
               p.followUps?.onCancelEdit()
               return
             }
+            if (reply && !aside && e.key === 'Escape') {
+              e.preventDefault()
+              p.onReplyDone?.()
+              return
+            }
             if (aside && (e.key === 'Escape' || (e.key === 'Backspace' && text === ''))) {
               e.preventDefault()
               setAside(false)
@@ -620,6 +694,14 @@ export function Composer(p: ComposerProps) {
                 pick(menu, rows[current])
                 return
               }
+            }
+            if (
+              (e.key === 'ArrowUp' || e.key === 'ArrowDown') &&
+              !(e.shiftKey || e.altKey || e.metaKey || e.ctrlKey) &&
+              recall(e.key === 'ArrowUp' ? -1 : 1, e.currentTarget.selectionStart)
+            ) {
+              e.preventDefault()
+              return
             }
             // A half-typed `@path` must not be sent while the list is still coming.
             if (loading && (e.key === 'Enter' || e.key === 'Tab') && !e.shiftKey) {

@@ -461,7 +461,8 @@
     },
     "sideChats_one": "サイドチャット {{count}} 件",
     "sideChats_other": "サイドチャット {{count}} 件",
-    "projects": "プロジェクト"
+    "projects": "プロジェクト",
+    "asks": "● 質問があります"
   },
   "shell": {
     "startupFailed": "NexumAI Studio を起動できませんでした",
@@ -811,6 +812,36 @@
       "sideChip": "サイドチャット",
       "sideOff": "代わりにこのチャットへ送信",
       "sidePlaceholder": "別の質問を入力"
+    },
+    "find": {
+      "label": "チャット内を検索",
+      "count": "{{n}} / {{total}}",
+      "none": "結果なし",
+      "previous": "前の一致",
+      "next": "次の一致",
+      "close": "検索を閉じる"
+    },
+    "rail": {
+      "label": "あなたのメッセージ",
+      "goTo": "移動: {{text}}"
+    },
+    "reply": {
+      "action": "返信",
+      "cancel": "返信をキャンセル"
+    },
+    "question": {
+      "own": "別の回答…",
+      "send": "回答を送信",
+      "next": "次へ",
+      "back": "戻る",
+      "skip": "スキップ",
+      "step": "{{n}} / {{total}}",
+      "skipped": "スキップしました",
+      "expired": "質問には回答されませんでした。"
+    },
+    "quote": {
+      "add": "チャットに追加",
+      "noChat": "先にチャットを開いてから、テキストを追加してください。"
     }
   },
   "panes": {
@@ -1405,7 +1436,8 @@
     "onlyUnfocused": "NexumAI Studio が前面にないときのみ",
     "onlyUnfocusedHint": "アプリを見ている間は通知しません。",
     "clickNote": "macOS では、通知をクリックすると NexumAI Studio が前面に出ます。",
-    "close": "閉じる"
+    "close": "閉じる",
+    "questionBody": "「{{title}}」から質問があります"
   },
   "agent": {
     "empty": "チャットにフォーカスすると、そのエージェントが表示されます。",

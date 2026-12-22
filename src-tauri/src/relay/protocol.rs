@@ -62,6 +62,13 @@ pub trait Desk: Send + Sync {
         request: String,
         decision: PermissionDecision,
     ) -> Result<(), String>;
+    /// Answers the question `request` of session `id`, one list per question.
+    async fn answer_question(
+        &self,
+        id: Uuid,
+        request: String,
+        answers: Vec<Vec<String>>,
+    ) -> Result<(), String>;
 }
 
 /// The replies to one phone message. Unknown or malformed messages get none.
@@ -115,7 +122,14 @@ pub async fn handle(desk: &dyn Desk, msg: &Value) -> Vec<Value> {
             let (Some(id), Some(request), Some(decision)) = (id(), request, decision) else {
                 return vec![];
             };
-            match desk.answer(id, request.to_string(), decision).await {
+            let answers = msg
+                .get("answers")
+                .and_then(|a| serde_json::from_value::<Vec<Vec<String>>>(a.clone()).ok());
+            let done = match answers {
+                Some(answers) => desk.answer_question(id, request.to_string(), answers).await,
+                None => desk.answer(id, request.to_string(), decision).await,
+            };
+            match done {
                 Ok(()) => vec![],
                 Err(code) => error(code),
             }
@@ -163,6 +177,7 @@ mod tests {
         history: Vec<AgentEvent>,
         sent: Mutex<Vec<(Uuid, String)>>,
         answered: Mutex<Vec<(Uuid, String, PermissionDecision)>>,
+        replied: Mutex<Vec<(String, Vec<Vec<String>>)>>,
         fail: Option<String>,
     }
 
@@ -180,6 +195,15 @@ mod tests {
         async fn send(&self, id: Uuid, text: String) -> Result<(), String> {
             self.sent.lock().unwrap().push((id, text));
             self.fail.clone().map_or(Ok(()), Err)
+        }
+        async fn answer_question(
+            &self,
+            _id: Uuid,
+            r: String,
+            a: Vec<Vec<String>>,
+        ) -> Result<(), String> {
+            self.replied.lock().unwrap().push((r, a));
+            Ok(())
         }
         async fn answer(&self, id: Uuid, r: String, d: PermissionDecision) -> Result<(), String> {
             self.answered.lock().unwrap().push((id, r, d));
@@ -247,6 +271,17 @@ mod tests {
             (got[0].1.as_str(), got[0].2),
             ("r1", PermissionDecision::AlwaysAllow)
         );
+    }
+
+    #[tokio::test]
+    async fn a_questions_answers_are_passed_on() {
+        let f = Fake::default();
+        let msg = json!({"type": "answer", "id": ID, "requestId": "q1", "decision": "allow",
+            "answers": [["SQLite"], []]});
+        assert!(handle(&f, &msg).await.is_empty());
+        assert!(f.answered.lock().unwrap().is_empty());
+        let got = f.replied.lock().unwrap();
+        assert_eq!(got[0], ("q1".into(), vec![vec!["SQLite".into()], vec![]]));
     }
 
     #[tokio::test]
