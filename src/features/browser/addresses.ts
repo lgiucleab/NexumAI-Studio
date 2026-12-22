@@ -15,7 +15,7 @@ function ownerOf(s: State, key: string): { projectId: string; source: string | n
     const c = Object.values(s.commands)
       .flat()
       .find((x) => x.id === id)
-    return c ? { projectId: c.projectId, source: c.command } : null
+    return c?.projectId ? { projectId: c.projectId, source: c.command } : null
   }
   if (kind === 'terminal') {
     const p = Object.entries(s.terminalsByProject).find(([, l]) => l.some((t) => t.id === id))

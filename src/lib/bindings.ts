@@ -357,9 +357,26 @@ export type ClientKind = "claude" | "codex" | "gemini" | "open_code" | "copilot"
 
 /**  Saved command body. */
 export type CommandFields = {
-	project_id: string,
-	command: string,
+	/**  None = every project. */
+	project_id: string | null,
+	/**  Only a command line an older version can run as it is (it runs whatever is here). */
+	command: string | null,
+	/**  Every other command line, and agent prompts. */
+	text: string | null,
+	/**  None from an older version, which knows no names. */
+	label: string | null,
+	agent: ClientKind | null,
+	append_enter: boolean | null,
 	created_at: number,
+};
+
+/**  What the user fills in to save a command. */
+export type CommandInput = {
+	projectId: string | null,
+	label: string,
+	command: string,
+	agent: ClientKind | null,
+	appendEnter: boolean,
 };
 
 /**  Which scripts run when both the repo file and a local script exist. */
@@ -1178,11 +1195,19 @@ export type RunResult = {
 	shownCommand: ShownCommand | null,
 };
 
-/**  A command line saved in a project. */
+/**  A saved command line or agent prompt. */
 export type SavedCommand = {
 	id: string,
-	projectId: string,
+	/**  None = shown in every project. */
+	projectId: string | null,
+	/**  Empty = named after its command. */
+	label: string,
+	/**  The command line, or what to ask the agent. */
 	command: string,
+	/**  The CLI a prompt goes to; None = a command line for the terminal. */
+	agent: ClientKind | null,
+	/**  Whether Enter is pressed after typing it in a terminal. */
+	appendEnter: boolean,
 	createdAt: number,
 };
 

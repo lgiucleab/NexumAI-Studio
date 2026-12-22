@@ -3,7 +3,8 @@
  * and ×, a hover card when the name is cut off, and a menu (close, rename,
  * move to a split, split a terminal). Tabs drag to reorder, onto another
  * strip to move, or onto a group's edge to split; from the keyboard Space
- * picks one up, arrows move it and Space drops it. The + opens a new tab.
+ * picks one up, arrows move it and Space drops it. The + opens a new tab; the ▶ at the right
+ * lists the quick commands.
  */
 import {
   FileTextIcon,
@@ -37,11 +38,12 @@ import {
 import { TabHoverCard } from '../../components/ui/tab-hover-card'
 import { cn } from '../../lib/cn'
 import { isMac } from '../../lib/platform'
-import { findSession, panelTarget, shownAddress, useApp } from '../../stores/app'
+import { commandName, findSession, panelTarget, shownAddress, useApp } from '../../stores/app'
 import { tabKey, type Edge, type TabContent, type TabGroup } from '../../stores/layout'
 import { useCreating } from '../../stores/creating'
 import { useHooks } from '../../stores/hooks'
 import { useSidebar } from '../../stores/sidebar'
+import { QuickCommandsMenu } from '../quick/QuickCommandsMenu'
 import { SessionTabItems } from './SessionTabItems'
 import { dragContent, droppedContent, isPaneDrag } from './drag'
 
@@ -49,11 +51,19 @@ import { dragContent, droppedContent, isPaneDrag } from './drag'
 function useTabLabel(c: TabContent): { label: string; icon: ReactNode; kind: string } {
   const { t } = useTranslation()
   const session = useApp((s) => (c.kind === 'session' ? findSession(s, c.id) : undefined))
-  const command = useApp((s) =>
-    c.kind === 'command'
-      ? Object.values(s.commands)
+  const command = useApp((s) => {
+    const saved =
+      c.kind === 'command' &&
+      Object.values(s.commands)
+        .flat()
+        .find((x) => x.id === c.id)
+    return saved ? commandName(saved) : ''
+  })
+  const typed = useApp((s) =>
+    c.kind === 'terminal'
+      ? Object.values(s.terminalsByProject)
           .flat()
-          .find((x) => x.id === c.id)?.command
+          .find((x) => x.id === c.id)?.name
       : undefined
   )
   const address = useApp((s) =>
@@ -83,12 +93,12 @@ function useTabLabel(c: TabContent): { label: string; icon: ReactNode; kind: str
       }
     case 'terminal':
       return {
-        label: t('panes.terminal'),
+        label: typed ?? t('panes.terminal'),
         icon: <SquareTerminalIcon {...small} />,
         kind: t('panes.terminal')
       }
     case 'command':
-      return { label: command ?? '', icon: <PlayIcon {...small} />, kind: t('panes.terminal') }
+      return { label: command, icon: <PlayIcon {...small} />, kind: t('panes.terminal') }
     case 'setup':
       // A spinner while setup runs, a red ✕ once it failed.
       return {
@@ -150,55 +160,61 @@ export function TabStrip({ group, focused, top }: Props) {
 
   return (
     <div
-      role="tablist"
-      aria-label={t('tabs.strip')}
       // As the window's top bar it drags the window and leaves room for the fixed buttons.
       data-tauri-drag-region={top || undefined}
-      onDragOver={(e) => {
-        if (isPaneDrag(e)) {
-          e.preventDefault()
-        }
-      }}
-      onDrop={(e) => {
-        const content = droppedContent(e)
-        if (!content) {
-          return
-        }
-        e.preventDefault()
-        let index = dropIndex(e)
-        // Moving right along its own strip, the tab's old place no longer counts.
-        const from = group.tabs.findIndex((x) => tabKey(x) === tabKey(content))
-        if (from !== -1 && from < index) {
-          index -= 1
-        }
-        moveTab(content, group.id, index)
-      }}
       className={cn(
-        'flex flex-none items-center gap-0.5 overflow-x-auto border-b border-border px-1.5 whitespace-nowrap',
+        'flex flex-none items-center gap-0.5 border-b border-border px-1.5',
         top ? 'h-app-header' : 'h-9',
         top && collapsed && (isMac ? 'pl-[120px]' : 'pl-[48px]'),
         top && panelHidden && 'pr-[calc(var(--wc)+3rem)]'
       )}
     >
-      {group.tabs.map((c, i) => (
-        <Tab
-          key={tabKey(c)}
-          content={c}
-          group={group}
-          index={i}
-          active={group.active === tabKey(c)}
-          focused={focused}
-          lifted={lifted?.key === tabKey(c)}
-          onLift={(on) => setLifted(on ? { key: tabKey(c), from: i } : null)}
-          liftedFrom={lifted?.from ?? i}
-        />
-      ))}
-      <NewTab />
-      {lifted && (
-        <span role="status" className="sr-only">
-          {t('tabs.lifted')}
-        </span>
-      )}
+      <div
+        role="tablist"
+        aria-label={t('tabs.strip')}
+        data-tauri-drag-region={top || undefined}
+        onDragOver={(e) => {
+          if (isPaneDrag(e)) {
+            e.preventDefault()
+          }
+        }}
+        onDrop={(e) => {
+          const content = droppedContent(e)
+          if (!content) {
+            return
+          }
+          e.preventDefault()
+          let index = dropIndex(e)
+          // Moving right along its own strip, the tab's old place no longer counts.
+          const from = group.tabs.findIndex((x) => tabKey(x) === tabKey(content))
+          if (from !== -1 && from < index) {
+            index -= 1
+          }
+          moveTab(content, group.id, index)
+        }}
+        className="flex min-w-0 flex-1 items-center gap-0.5 self-stretch overflow-x-auto whitespace-nowrap"
+      >
+        {group.tabs.map((c, i) => (
+          <Tab
+            key={tabKey(c)}
+            content={c}
+            group={group}
+            index={i}
+            active={group.active === tabKey(c)}
+            focused={focused}
+            lifted={lifted?.key === tabKey(c)}
+            onLift={(on) => setLifted(on ? { key: tabKey(c), from: i } : null)}
+            liftedFrom={lifted?.from ?? i}
+          />
+        ))}
+        <NewTab />
+        {lifted && (
+          <span role="status" className="sr-only">
+            {t('tabs.lifted')}
+          </span>
+        )}
+      </div>
+      <QuickCommandsMenu />
     </div>
   )
 }

@@ -3,7 +3,15 @@ import { errorToasts, successToasts } from '../test/toasts'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import i18n from '../i18n'
-import type { Account, AgentEvent, GitStatus, Project, Session, StoredLayout } from '../lib/api'
+import type {
+  Account,
+  AgentEvent,
+  GitStatus,
+  Project,
+  SavedCommand,
+  Session,
+  StoredLayout
+} from '../lib/api'
 import { allTabs, columns, groupOrder, layoutOf } from './layout'
 import { parseLayout } from './layoutStorage'
 
@@ -33,7 +41,7 @@ const NAMES = [
   'sessionsCloseCli',
   'ptyOpenShell',
   'commandsList',
-  'commandsAdd',
+  'commandsSave',
   'commandsRemove',
   'commandsRun',
   'layoutsGet',
@@ -123,6 +131,7 @@ vi.mock('@tauri-apps/api/event', () => ({
 /** The fake terminal registry: what started, what is live, and its subscriber. */
 const term = {
   started: [] as string[],
+  typed: [] as unknown[][],
   killed: [] as string[],
   live: new Set<string>(),
   listener: (() => {}) as (key: string, running: boolean, code?: number | null) => void
@@ -141,6 +150,7 @@ vi.mock('../features/terminals/registry', () => ({
       term.killed.push(key)
       term.live.delete(key)
     },
+    type: async (...args: unknown[]) => void term.typed.push(args),
     isRunning: (key: string) => term.live.has(key),
     subscribe: (fn: typeof term.listener) => {
       term.listener = fn
@@ -225,6 +235,7 @@ beforeEach(() => {
   }
   channels.length = 0
   term.started = []
+  term.typed = []
   term.killed = []
   term.live.clear()
   impl = {
@@ -553,7 +564,17 @@ test('cli_exit_returns_pane_to_chat', async () => {
 })
 
 test('runCommand starts once and opens the pane', async () => {
-  impl.commandsList = () => [{ id: 'c1', projectId: 'p1', command: 'bun run dev', createdAt: 1 }]
+  impl.commandsList = () => [
+    {
+      id: 'c1',
+      projectId: 'p1',
+      label: '',
+      agent: null,
+      appendEnter: true,
+      command: 'bun run dev',
+      createdAt: 1
+    }
+  ]
   await useApp.getState().load()
   await useApp.getState().runCommand('c1')
   await useApp.getState().runCommand('c1')
@@ -563,6 +584,61 @@ test('runCommand starts once and opens the pane', async () => {
   expect(useApp.getState().running['command:c1']).toBeUndefined() // only the registry's events set it
   term.listener('command:c1', true)
   expect(useApp.getState().running['command:c1']).toBe(true)
+})
+
+/** A quick command with the fields a test does not care about. */
+const quick = (p: Partial<SavedCommand>): SavedCommand => ({
+  id: 'q1',
+  projectId: null,
+  label: 'Pull',
+  command: 'git pull',
+  agent: null,
+  appendEnter: false,
+  createdAt: 1,
+  ...p
+})
+
+test("a command of every project is typed in a new terminal of the active one's", async () => {
+  impl.commandsList = (project) => (project === null ? [quick({})] : [])
+  await useApp.getState().load()
+  await useApp.getState().runCommand('q1')
+  const [shell] = useApp.getState().terminalsByProject.p1
+  expect(shell.name).toBe('Pull')
+  expect(focusedContent(useApp.getState())).toEqual({ kind: 'terminal', id: shell.id })
+  expect(term.typed).toEqual([[`terminal:${shell.id}`, 'git pull', false]])
+  expect(calls.commandsRun).toBeUndefined()
+})
+
+test('an agent prompt opens a chat with that agent and leaves the draft alone', async () => {
+  impl.commandsList = (project) =>
+    project === null ? [quick({ agent: 'claude', command: 'Review it' })] : []
+  impl.sessionsCreate = () => session('new')
+  await useApp.getState().load()
+  const draft = { ...useApp.getState().draft, accountId: null, model: 'other-cli-model' }
+  useApp.setState({ draft })
+  await useApp.getState().runCommand('q1')
+  expect(calls.sessionsCreate[0][0]).toMatchObject({
+    projectId: 'p1',
+    client: 'claude',
+    model: null,
+    title: 'Review it'
+  })
+  expect(calls.sessionsSend[0].slice(0, 2)).toEqual(['new', 'Review it'])
+  expect(useApp.getState().draft).toEqual(draft)
+})
+
+test('a saved command moves between its project and every project', async () => {
+  const own = quick({ projectId: 'p1', appendEnter: true })
+  impl.commandsList = (project) => (project === 'p1' ? [own] : [])
+  await useApp.getState().load()
+  impl.commandsSave = (id, input) => ({ ...own, ...(input as object), id })
+  const { id: _i, createdAt: _c, ...input } = own
+  await useApp.getState().saveCommand({ ...input, label: 'Fetch' }, 'q1')
+  expect(useApp.getState().commands.p1[0].label).toBe('Fetch')
+  await useApp.getState().saveCommand({ ...input, projectId: null }, 'q1')
+  expect(useApp.getState().commands).toMatchObject({ p1: [], '': [{ id: 'q1' }] })
+  // It has no tab of its own any more, so what ran in it ends.
+  expect(term.killed).toEqual(['command:q1'])
 })
 
 test('every layout change is saved', async () => {
@@ -1425,7 +1501,17 @@ test('a limit at 100% notifies once per window', async () => {
 })
 
 test("a saved command that exits notifies with its exit code; a closed shell doesn't", async () => {
-  impl.commandsList = () => [{ id: 'c1', projectId: 'p1', command: 'bun run test', createdAt: 1 }]
+  impl.commandsList = () => [
+    {
+      id: 'c1',
+      projectId: 'p1',
+      label: '',
+      agent: null,
+      appendEnter: true,
+      command: 'bun run test',
+      createdAt: 1
+    }
+  ]
   await liveS1()
   term.listener('command:c1', false, 1)
   term.listener('terminal:t9', false, undefined)

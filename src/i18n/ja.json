@@ -42,7 +42,8 @@
       "empty": "コマンドが空です。",
       "bad_link": "開けるのは http と https のリンクだけです。",
       "bad_icon": "アカウントアイコンは 1 つの記号にしてください。",
-      "bad_path": "そのファイルはこのプロジェクトにありません。"
+      "bad_path": "そのファイルはこのプロジェクトにありません。",
+      "no_account": "先にこのエージェントのアカウントを追加してください。"
     },
     "market": {
       "invalid_id": "その名前は使えません。",
@@ -451,11 +452,7 @@
     "removeCommand": "削除",
     "closeTerminal": "ターミナルを閉じる",
     "terminalN": "ターミナル {{n}}",
-    "addCommandTitle": "コマンドを保存",
-    "addCommandHint": "プロジェクトのフォルダで、お使いのシェルで実行されます。",
-    "command": "コマンド",
     "commandPlaceholder": "bun run tauri dev",
-    "saveCommand": "保存",
     "added_one": "+{{count}}",
     "added_other": "+{{count}}",
     "removed_one": "−{{count}}",
@@ -2747,5 +2744,30 @@
     "close": "ターミナル {{n}} を閉じる",
     "maximize": "最大化",
     "restore": "元のサイズに戻す"
+  },
+  "quick": {
+    "title": "クイックコマンド",
+    "search": "クイックコマンドを検索",
+    "empty": "クイックコマンドはまだありません。",
+    "noneFound": "一致するものがありません。",
+    "add": "クイックコマンドを追加…",
+    "addTitle": "クイックコマンドを追加",
+    "editTitle": "クイックコマンドを編集",
+    "name": "名前",
+    "namePlaceholder": "コマンドと同じ",
+    "action": "動作",
+    "terminalCommand": "ターミナルコマンド",
+    "agentPrompt": "エージェントへの指示",
+    "agent": "エージェント",
+    "prompt": "指示",
+    "command": "コマンド",
+    "enter": "入力後に Enter を押す",
+    "showIn": "表示先",
+    "allProjects": "すべてのプロジェクト",
+    "copy": "コピー",
+    "edit": "編集",
+    "remove": "削除",
+    "cancel": "キャンセル",
+    "save": "保存"
   }
 }

@@ -42,7 +42,8 @@
       "empty": "O comando está vazio.",
       "bad_link": "Só links http e https podem ser abertos.",
       "bad_icon": "O ícone de uma conta deve ser um único símbolo.",
-      "bad_path": "Esse arquivo não está neste projeto."
+      "bad_path": "Esse arquivo não está neste projeto.",
+      "no_account": "Adicione antes uma conta para este agente."
     },
     "market": {
       "invalid_id": "Esse nome não pode ser usado.",
@@ -451,11 +452,7 @@
     "removeCommand": "Remover",
     "closeTerminal": "Fechar terminal",
     "terminalN": "Terminal {{n}}",
-    "addCommandTitle": "Salvar um comando",
-    "addCommandHint": "Executa na pasta do projeto, no seu shell.",
-    "command": "Comando",
     "commandPlaceholder": "bun run tauri dev",
-    "saveCommand": "Salvar",
     "added_one": "+{{count}}",
     "added_other": "+{{count}}",
     "removed_one": "−{{count}}",
@@ -2758,5 +2755,30 @@
     "close": "Fechar terminal {{n}}",
     "maximize": "Maximizar",
     "restore": "Restaurar tamanho"
+  },
+  "quick": {
+    "title": "Comandos rápidos",
+    "search": "Buscar comandos rápidos",
+    "empty": "Ainda não há comandos rápidos.",
+    "noneFound": "Nenhum resultado.",
+    "add": "Adicionar comando rápido…",
+    "addTitle": "Adicionar comando rápido",
+    "editTitle": "Editar comando rápido",
+    "name": "Nome",
+    "namePlaceholder": "Igual ao comando",
+    "action": "Ação",
+    "terminalCommand": "Comando de terminal",
+    "agentPrompt": "Mensagem a um agente",
+    "agent": "Agente",
+    "prompt": "Mensagem",
+    "command": "Comando",
+    "enter": "Pressionar Enter depois de digitar",
+    "showIn": "Mostrar em",
+    "allProjects": "Todos os projetos",
+    "copy": "Copiar",
+    "edit": "Editar",
+    "remove": "Excluir",
+    "cancel": "Cancelar",
+    "save": "Salvar"
   }
 }

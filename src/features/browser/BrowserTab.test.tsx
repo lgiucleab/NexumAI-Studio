@@ -38,6 +38,7 @@ const { allTabs, columns, layoutOf } = await import('../../stores/layout')
 const { BrowserTab: Tab } = await import('./BrowserTab')
 const { TooltipProvider } = await import('../../components/ui/tooltip')
 const { usePanel } = await import('../../stores/panel')
+const { useQuickDialog } = await import('../quick/dialog')
 
 /** The active project's shown Browser tab, with the tooltip context the app gives it. */
 const BrowserTab = () => {
@@ -60,8 +61,24 @@ const urlOf = (project: string, id: string) =>
     }
   ).url
 
-const dev = { id: 'c1', projectId: 'p1', command: 'bun run dev', createdAt: 1 }
-const book = { id: 'c2', projectId: 'p1', command: 'bun run storybook', createdAt: 2 }
+const dev = {
+  id: 'c1',
+  projectId: 'p1',
+  label: '',
+  agent: null,
+  appendEnter: true,
+  command: 'bun run dev',
+  createdAt: 1
+}
+const book = {
+  id: 'c2',
+  projectId: 'p1',
+  label: '',
+  agent: null,
+  appendEnter: true,
+  command: 'bun run storybook',
+  createdAt: 2
+}
 const runCommand = vi.fn(async () => {})
 
 beforeEach(() => {
@@ -293,5 +310,5 @@ test("with no saved command, Add a command opens the project's command dialog", 
   render(<BrowserTab />)
   expect(screen.queryByRole('button', { name: en.browser.run })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: en.browser.addCommand }))
-  expect(screen.getByText(en.sidebar.addCommandTitle)).toBeInTheDocument()
+  expect(useQuickDialog.getState()).toEqual({ open: true, command: null })
 })

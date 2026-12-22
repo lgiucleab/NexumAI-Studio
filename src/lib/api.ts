@@ -68,6 +68,7 @@ import type {
   McpServers,
   RewindCheck,
   RunResult,
+  CommandInput,
   SavedCommand,
   SearchHit,
   SearchMatch,
@@ -173,6 +174,7 @@ export type {
   McpServer,
   RewindCheck,
   RunResult,
+  CommandInput,
   SavedCommand,
   SearchHit,
   SearchMatch,
@@ -702,10 +704,12 @@ export const sessionsCliLimit = (id: string, since: number) =>
 /** Marks the CLI view closed so the chat can send again. */
 export const sessionsCloseCli = (id: string) => call<void>('sessions_close_cli', none, { id })
 
-export const commandsList = (projectId: string) =>
+/** A project's quick commands, or those of every project (null). */
+export const commandsList = (projectId: string | null) =>
   call<SavedCommand[]>('commands_list', z.array(s.savedCommandSchema), { projectId })
-export const commandsAdd = (projectId: string, command: string) =>
-  call<SavedCommand>('commands_add', s.savedCommandSchema, { projectId, command })
+/** Saves a new quick command (`id` null), or changes one. */
+export const commandsSave = (id: string | null, input: CommandInput) =>
+  call<SavedCommand>('commands_save', s.savedCommandSchema, { id, input })
 export const commandsRemove = (id: string) => call<void>('commands_remove', none, { id })
 /** Runs a saved command through the user's shell; returns the PTY id. */
 export const commandsRun = (

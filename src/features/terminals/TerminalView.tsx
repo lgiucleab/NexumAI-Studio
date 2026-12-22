@@ -31,6 +31,7 @@ import { copyText, toastError } from '../../lib/toast'
 import { findSession, useApp } from '../../stores/app'
 import { addToChat } from '../chat/addToChat'
 import { FILE_MIME, droppedFile } from '../panes/drag'
+import { QuickCommandsSub } from '../quick/QuickCommandsSub'
 import { termImages } from './images'
 import { LinkPopover, type LinkClick } from './LinkPopover'
 import { terminals } from './registry'
@@ -212,6 +213,8 @@ export function TerminalView({ termKey, onSplit, onClose }: Props) {
             {t('terminal.menu.selectAll')}
           </ContextMenuItem>
           <ContextMenuSeparator />
+          {/* A CLI view runs an agent, not a shell to type commands into. */}
+          {!termKey.startsWith('cli:') && <QuickCommandsSub termKey={termKey} />}
           <ContextMenuItem onSelect={() => setFind(true)}>
             {t('terminal.menu.find')}
             <ContextMenuShortcut>{FIND_KEY}</ContextMenuShortcut>

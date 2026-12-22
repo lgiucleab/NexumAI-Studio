@@ -6,6 +6,7 @@
 use nexum_lib::adapters::ClientKind;
 use nexum_lib::events::AgentEvent;
 use nexum_lib::layouts::{self, Layout};
+use nexum_lib::projects::commands::CommandInput;
 use nexum_lib::sessions::{self, NewSession, SessionMode, SessionStatus, messages};
 use nexum_lib::storage::{Db, migrations};
 use nexum_lib::sync::outbox;
@@ -103,7 +104,8 @@ fn each_synced_write_enqueues_once() {
     expect_one(&db, p.id, "project", false);
     assert!(updated_at(&db, "projects", p.id) > 0);
 
-    let c = projects::commands::add(&db, p.id, "cargo test").unwrap();
+    let c =
+        projects::commands::save(&db, None, &CommandInput::terminal(p.id, "cargo test")).unwrap();
     expect_one(&db, c.id, "command", false);
     assert!(updated_at(&db, "commands", c.id) > 0);
 
@@ -178,7 +180,7 @@ fn each_synced_write_enqueues_once() {
 
     // Removing a project queues a deletion marker for it and every synced
     // child, whose ids the cascade would otherwise destroy.
-    let c2 = projects::commands::add(&db, p.id, "ls").unwrap();
+    let c2 = projects::commands::save(&db, None, &CommandInput::terminal(p.id, "ls")).unwrap();
     let message_id: String = db
         .with(|c| c.query_row("SELECT id FROM messages", [], |r| r.get(0)))
         .unwrap();
@@ -226,6 +228,38 @@ fn nothing_enqueues_while_sync_is_off() {
     projects::remove(&db, s.project_id).unwrap();
     assert!(queued(&db).is_empty());
     assert!(!db.with(outbox::is_enabled).unwrap());
+}
+
+/// A quick command the version before could not read is tried again after the update.
+#[test]
+fn migration_retries_parked_commands() {
+    let d = tempfile::tempdir().unwrap();
+    let path = d.path().join("n.db");
+    {
+        let c = Connection::open(&path).unwrap();
+        c.execute_batch(&format!("PRAGMA key = \"x'{}'\";", hex::encode(KEY)))
+            .unwrap();
+        for sql in &migrations::MIGRATIONS[..22] {
+            c.execute_batch(sql).unwrap();
+        }
+        c.execute_batch(
+            r#"PRAGMA user_version = 22;
+             INSERT INTO sync_state (key, value) VALUES
+                 ('unknown:c', '{"body":{"kind":"command"}}'),
+                 ('unknown:x', '{"body":{"kind":"later"}}'),
+                 ('unknown:y', 'not json');"#,
+        )
+        .unwrap();
+    }
+    let db = Db::open(&path, &KEY).unwrap();
+    let keys: Vec<String> = db
+        .with(|c| {
+            c.prepare("SELECT key FROM sync_state WHERE key LIKE '%:%' ORDER BY key")?
+                .query_map([], |r| r.get(0))?
+                .collect()
+        })
+        .unwrap();
+    assert_eq!(keys, ["orphan:c", "unknown:x", "unknown:y"]);
 }
 
 #[test]

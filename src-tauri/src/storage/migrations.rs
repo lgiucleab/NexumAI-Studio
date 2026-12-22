@@ -318,6 +318,29 @@ pub const MIGRATIONS: &[&str] = &[
     ALTER TABLE sessions ADD COLUMN recap TEXT;       -- '1': the next conversation starts with the chat's history as text
     ALTER TABLE sessions ADD COLUMN last_seq INTEGER; -- the highest seq a rewind removed: never used twice, sync tells rows by it
     "#,
+    // 23: quick commands (Phase 4 §6.3.4): saved commands get a name, may be agent prompts, and may
+    // belong to every project (`project_id` NULL, so the table is rebuilt).
+    r#"
+    CREATE TABLE commands_new (
+        id TEXT PRIMARY KEY,
+        project_id TEXT REFERENCES projects(id) ON DELETE CASCADE,  -- NULL = every project
+        label TEXT NOT NULL DEFAULT '',                  -- '' = named after its command
+        command TEXT NOT NULL,
+        agent TEXT,                                      -- the CLI a prompt goes to; NULL = a command line
+        append_enter INTEGER NOT NULL DEFAULT 1,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL DEFAULT 0
+    );
+    INSERT INTO commands_new (id, project_id, command, created_at, updated_at)
+        SELECT id, project_id, command, created_at, updated_at FROM commands;
+    DROP TABLE commands;
+    ALTER TABLE commands_new RENAME TO commands;
+    CREATE INDEX commands_by_project ON commands (project_id, created_at);
+    -- Commands another device sent that the version before this one could not read: tried again.
+    UPDATE OR IGNORE sync_state SET key = 'orphan:' || substr(key, 9)
+        WHERE key LIKE 'unknown:%' AND json_valid(value)
+          AND json_extract(value, '$.body.kind') = 'command';
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

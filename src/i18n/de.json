@@ -42,7 +42,8 @@
       "empty": "Der Befehl ist leer.",
       "bad_link": "Nur http- und https-Links können geöffnet werden.",
       "bad_icon": "Ein Kontosymbol muss ein einzelnes Zeichen sein.",
-      "bad_path": "Diese Datei gehört nicht zu diesem Projekt."
+      "bad_path": "Diese Datei gehört nicht zu diesem Projekt.",
+      "no_account": "Füge zuerst ein Konto für diesen Agenten hinzu."
     },
     "market": {
       "invalid_id": "Dieser Name kann nicht verwendet werden.",
@@ -451,11 +452,7 @@
     "removeCommand": "Entfernen",
     "closeTerminal": "Terminal schließen",
     "terminalN": "Terminal {{n}}",
-    "addCommandTitle": "Befehl speichern",
-    "addCommandHint": "Er läuft im Projektordner, in deiner Shell.",
-    "command": "Befehl",
     "commandPlaceholder": "bun run tauri dev",
-    "saveCommand": "Speichern",
     "added_one": "+{{count}}",
     "added_other": "+{{count}}",
     "removed_one": "−{{count}}",
@@ -2758,5 +2755,30 @@
     "close": "Terminal {{n}} schließen",
     "maximize": "Maximieren",
     "restore": "Größe wiederherstellen"
+  },
+  "quick": {
+    "title": "Schnellbefehle",
+    "search": "Schnellbefehle suchen",
+    "empty": "Noch keine Schnellbefehle.",
+    "noneFound": "Keine Treffer.",
+    "add": "Schnellbefehl hinzufügen…",
+    "addTitle": "Schnellbefehl hinzufügen",
+    "editTitle": "Schnellbefehl bearbeiten",
+    "name": "Name",
+    "namePlaceholder": "Wie der Befehl",
+    "action": "Aktion",
+    "terminalCommand": "Terminalbefehl",
+    "agentPrompt": "Agenten-Prompt",
+    "agent": "Agent",
+    "prompt": "Prompt",
+    "command": "Befehl",
+    "enter": "Nach dem Eintippen Enter drücken",
+    "showIn": "Anzeigen in",
+    "allProjects": "Alle Projekte",
+    "copy": "Kopieren",
+    "edit": "Bearbeiten",
+    "remove": "Löschen",
+    "cancel": "Abbrechen",
+    "save": "Speichern"
   }
 }

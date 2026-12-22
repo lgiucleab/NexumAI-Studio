@@ -9,6 +9,7 @@ import type { QueueItem, Task, TeamRole } from '../../lib/api'
 import {
   activeLayout,
   activeTab,
+  commandName,
   findSession,
   shownSideChat,
   sideKey,
@@ -187,7 +188,7 @@ function terminalRows(state: State, shown: ReturnType<typeof onScreen>): Row[] {
         .flat()
         .find((x) => x.id === a)
       if (c && !shown.panes.has(key)) {
-        rows.push({ ...base, kind: 'command', title: c.command, projectId: c.projectId })
+        rows.push({ ...base, kind: 'command', title: commandName(c), projectId: c.projectId })
       }
     } else if (kind === 'terminal') {
       const p = Object.entries(state.terminalsByProject).find(([, l]) => l.some((t) => t.id === a))

@@ -260,7 +260,7 @@ pub fn run() {
             commands::sessions_cli_limit,
             commands::sessions_close_cli,
             commands::commands_list,
-            commands::commands_add,
+            commands::commands_save,
             commands::commands_remove,
             commands::commands_run,
             commands::layouts_get,

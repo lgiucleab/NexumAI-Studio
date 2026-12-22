@@ -196,7 +196,7 @@ fn row(r: &rusqlite::Row) -> rusqlite::Result<Session> {
 }
 
 /// Reads a nullable UUID column.
-fn opt_uuid(r: &rusqlite::Row, i: usize) -> rusqlite::Result<Option<Uuid>> {
+pub(crate) fn opt_uuid(r: &rusqlite::Row, i: usize) -> rusqlite::Result<Option<Uuid>> {
     r.get::<_, Option<String>>(i)?
         .map(|t| uuid_from(&t))
         .transpose()

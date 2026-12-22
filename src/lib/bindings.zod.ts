@@ -143,9 +143,21 @@ export const installMethodSchema = z.union([z.object({
 export const nodeStateSchema = z.union([z.literal("ok"), z.literal("missing"), z.literal("old"), z.literal("not-writable")]);
 
 export const commandFieldsSchema = z.object({
-    project_id: z.string(),
-    command: z.string(),
+    project_id: z.string().nullable(),
+    command: z.string().nullable(),
+    text: z.string().nullable(),
+    label: z.string().nullable(),
+    agent: clientKindSchema.nullable(),
+    append_enter: z.boolean().nullable(),
     created_at: z.number()
+});
+
+export const commandInputSchema = z.object({
+    projectId: z.string().nullable(),
+    label: z.string(),
+    command: z.string(),
+    agent: clientKindSchema.nullable(),
+    appendEnter: z.boolean()
 });
 
 export const commandSourceSchema = z.union([z.literal("file"), z.literal("local"), z.literal("both")]);
@@ -636,8 +648,11 @@ export const shownCommandSchema = z.object({
 
 export const savedCommandSchema = z.object({
     id: z.string(),
-    projectId: z.string(),
+    projectId: z.string().nullable(),
+    label: z.string(),
     command: z.string(),
+    agent: clientKindSchema.nullable(),
+    appendEnter: z.boolean(),
     createdAt: z.number()
 });
 

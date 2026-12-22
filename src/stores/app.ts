@@ -18,6 +18,7 @@ import { create } from 'zustand'
 import * as api from '../lib/api'
 import i18n from '../i18n'
 import type {
+  CommandInput,
   KeptBranch,
   Account,
   AccountStatus,
@@ -190,8 +191,8 @@ export type State = {
   /** Tab-group layouts by project id; a project without one shows one empty group. */
   layouts: Record<string, ProjectLayout>
   /** Open shells by project id (they live until closed, not across restarts). */
-  terminalsByProject: Record<string, { id: string }[]>
-  /** Saved commands by project id. */
+  terminalsByProject: Record<string, { id: string; name?: string }[]>
+  /** Quick commands by project id; those of every project are under ''. */
   commands: Record<string, SavedCommand[]>
   /** Whether each registry terminal (`terminal:`, `command:`, `cli:` key) is running. */
   running: Record<string, boolean>
@@ -319,12 +320,19 @@ export type Actions = {
   openTerminal(
     projectId: string,
     target?: GitTarget,
-    split?: { group: string; edge: Edge }
+    split?: { group: string; edge: Edge },
+    /** Typed at its prompt once it shows one; the tab is named after it. */
+    command?: SavedCommand
   ): Promise<void>
   closeTerminal(id: string): Promise<void>
-  addCommand(projectId: string, command: string): Promise<boolean>
+  /** Saves a new quick command, or changes command `id`. */
+  saveCommand(input: CommandInput, id?: string): Promise<boolean>
   removeCommand(id: string): Promise<void>
-  /** Starts the command unless it is running, then shows it. */
+  /**
+   * Runs a quick command in the active project. A project's command line starts (unless it runs)
+   * and shows in its own tab; one of every project, or one not to press Enter after, is typed in
+   * a new terminal tab; a prompt goes to its agent in a new chat.
+   */
   runCommand(id: string): Promise<void>
   stopCommand(id: string): Promise<void>
   /** Opens the session in the CLI view (the real CLI in a terminal); `prompt` is what it starts with. */
@@ -716,6 +724,12 @@ export function draftWorktree(state: State, projectId: string): boolean {
   )
 }
 
+/** What a quick command is called: its name, else its command. */
+export const commandName = (c: SavedCommand) => c.label || c.command
+
+/** Whether a command runs by itself in its project's folder (the sidebar and the Browser list these). */
+export const runsAlone = (c: SavedCommand) => !!c.projectId && !c.agent && c.appendEnter
+
 /** A session found in any project. */
 export function findSession(state: State, id: string): Session | undefined {
   for (const list of Object.values(state.sessions)) {
@@ -753,7 +767,8 @@ function projectOf(state: State, c: PaneContent): string | undefined {
   if (c.kind === 'browser' || c.kind === 'preview') {
     return state.activeProject ?? undefined
   }
-  const lists = c.kind === 'terminal' ? state.terminalsByProject : state.commands
+  const lists: Record<string, { id: string }[]> =
+    c.kind === 'terminal' ? state.terminalsByProject : state.commands
   return Object.entries(lists).find(([, list]) => list.some((x) => x.id === c.id))?.[0]
 }
 
@@ -1008,7 +1023,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       'terminal',
       i18n.t('notify.terminalTitle', { project }),
       i18n.t('notify.terminalBody', {
-        name: command?.command ?? i18n.t('notify.shell'),
+        name: (command && commandName(command)) ?? i18n.t('notify.shell'),
         code: code ?? '?'
       })
     )
@@ -1264,13 +1279,17 @@ export const useApp = create<State & Actions>()((set, get) => {
   }
 
   /** What the draft asks for, titled by its first line; undefined without an account. */
-  function draftRequest(projectId: string, text: string): api.NewSession | undefined {
-    const { draft, accounts } = get()
+  function draftRequest(
+    projectId: string,
+    text: string,
+    draft = get().draft
+  ): api.NewSession | undefined {
+    const { accounts } = get()
     const account = accounts.find((a) => a.id === draft.accountId)
     if (!account) {
       return undefined
     }
-    const useWorktree = draftWorktree(get(), projectId)
+    const useWorktree = draftWorktree({ ...get(), draft }, projectId)
     const { choice, link, parent } = draftParts(draft, projectId)
     const names = draftNames(useWorktree ? choice : null, link, text)
     const settings = useHooks.getState().views[projectId]?.settings.repos
@@ -1295,6 +1314,40 @@ export const useApp = create<State & Actions>()((set, get) => {
           repos: rows.filter((r) => r.on).map(({ name, base }) => ({ name, base }))
         })
       })
+    }
+  }
+
+  /**
+   * Sends `prompt` to `client` in a new chat of the project. The draft being written is left
+   * alone: the chat takes only its account and options, when they are the same CLI's.
+   */
+  async function askAgent(projectId: string, client: ClientKind, prompt: string) {
+    const { draft, accounts } = get()
+    const own = accounts.find((a) => a.id === draft.accountId)?.client === client
+    const accountId = own ? draft.accountId : accounts.find((a) => a.client === client)?.id
+    if (!accountId) {
+      return toastError({ code: 'command.no_account', message: client })
+    }
+    // Whether it gets a worktree depends on the project's git state, and the branch on its emoji.
+    await Promise.all([get().refreshGit({ projectId }), hasEmoji(prompt) && loadEmoji()])
+    const request = draftRequest(projectId, prompt, {
+      ...(own ? draft : { ...draft, model: null, effort: null, permissionMode: null }),
+      accountId,
+      worktree: null,
+      link: null,
+      parent: null
+    })
+    if (request?.useWorktree) {
+      const id = useCreating
+        .getState()
+        .start(request, draft.runSetup, { text: prompt, attachments: [] })
+      return get().open({ kind: 'creating', id })
+    }
+    const session = request && (await attempt(() => api.sessionsCreate(request)))
+    if (session) {
+      get().addSession(session)
+      await get().open({ kind: 'session', id: session.id, view: 'chat' })
+      await get().send({ sessionId: session.id }, prompt)
     }
   }
 
@@ -1413,6 +1466,7 @@ export const useApp = create<State & Actions>()((set, get) => {
           ])
         )
       )
+      const everywhere = await attempt(() => api.commandsList(null))
       const layouts: Record<string, ProjectLayout> = {}
       projects.forEach((p, i) => {
         const [sessions, commands, layout] = perProject[i]
@@ -1426,7 +1480,10 @@ export const useApp = create<State & Actions>()((set, get) => {
         accounts,
         projects,
         sessions: Object.fromEntries(projects.map((p, i) => [p.id, perProject[i][0] ?? []])),
-        commands: Object.fromEntries(projects.map((p, i) => [p.id, perProject[i][1] ?? []])),
+        commands: {
+          ...Object.fromEntries(projects.map((p, i) => [p.id, perProject[i][1] ?? []])),
+          '': everywhere ?? []
+        },
         teams: Object.fromEntries(projects.map((p, i) => [p.id, perProject[i][3] ?? []])),
         sections: Object.fromEntries(projects.map((p, i) => [p.id, perProject[i][4] ?? []])),
         layouts,
@@ -1652,12 +1709,15 @@ export const useApp = create<State & Actions>()((set, get) => {
       editActive(tabs.recentTab)
     },
 
-    async openTerminal(projectId, target, split) {
+    async openTerminal(projectId, target, split, command) {
       const id = crypto.randomUUID()
       set((s) => ({
         terminalsByProject: {
           ...s.terminalsByProject,
-          [projectId]: [...(s.terminalsByProject[projectId] ?? []), { id }]
+          [projectId]: [
+            ...(s.terminalsByProject[projectId] ?? []),
+            { id, ...(command && { name: commandName(command) }) }
+          ]
         }
       }))
       const content: TabContent = { kind: 'terminal', id }
@@ -1671,6 +1731,9 @@ export const useApp = create<State & Actions>()((set, get) => {
         `terminal:${id}`,
         reported((c, r, ch) => api.ptyOpenShell(target ?? { projectId }, c, r, ch))
       )
+      if (command) {
+        await terminals.type(`terminal:${id}`, command.command, command.appendEnter)
+      }
     },
 
     async closeTerminal(id) {
@@ -1686,14 +1749,46 @@ export const useApp = create<State & Actions>()((set, get) => {
       await terminals.kill(`terminal:${id}`)
     },
 
-    async addCommand(projectId, command) {
-      const saved = await attempt(() => api.commandsAdd(projectId, command))
+    async saveCommand(input, id) {
+      const saved = await attempt(() => api.commandsSave(id ?? null, input))
       if (!saved) {
         return false
       }
-      set((s) => ({
-        commands: { ...s.commands, [projectId]: [...(s.commands[projectId] ?? []), saved] }
-      }))
+      const home = saved.projectId ?? ''
+      const before = Object.values(get().commands)
+        .flat()
+        .find((c) => c.id === saved.id)
+      set((s) => {
+        const stays = s.commands[home]?.some((c) => c.id === saved.id)
+        // One that moved to another project (or to all) leaves the list it was in.
+        const commands = Object.fromEntries(
+          Object.entries(s.commands).map(([p, list]) => [
+            p,
+            p === home && stays
+              ? list.map((c) => (c.id === saved.id ? saved : c))
+              : list.filter((c) => c.id !== saved.id)
+          ])
+        )
+        return {
+          commands: stays
+            ? commands
+            : {
+                ...commands,
+                [home]: [...(commands[home] ?? []), saved].toSorted(
+                  (a, b) => a.createdAt - b.createdAt
+                )
+              }
+        }
+      })
+      // It lost the tab it ran in (now for every project, or a prompt): what runs there ends.
+      if (
+        before &&
+        runsAlone(before) &&
+        (!runsAlone(saved) || saved.projectId !== before.projectId)
+      ) {
+        clearEverywhere({ kind: 'command', id: saved.id })
+        await terminals.kill(`command:${saved.id}`)
+      }
       return true
     },
 
@@ -1711,6 +1806,18 @@ export const useApp = create<State & Actions>()((set, get) => {
     },
 
     async runCommand(id) {
+      const s = get()
+      const c = Object.values(s.commands)
+        .flat()
+        .find((x) => x.id === id)
+      if (c?.agent) {
+        return s.activeProject ? askAgent(s.activeProject, c.agent, c.command) : undefined
+      }
+      if (c && !runsAlone(c)) {
+        const project = c.projectId ?? s.activeProject
+        const target = project === s.activeProject ? panelTarget(s) : null
+        return project ? s.openTerminal(project, target ?? undefined, undefined, c) : undefined
+      }
       await get().open({ kind: 'command', id })
       const key = `command:${id}`
       if (!terminals.isRunning(key)) {

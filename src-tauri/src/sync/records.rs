@@ -10,7 +10,7 @@ use super::SyncError;
 use super::outbox::RecordKind;
 use crate::accounts;
 use crate::adapters::ClientKind;
-use crate::sessions::{SessionMode, SessionStatus};
+use crate::sessions::{SessionMode, SessionStatus, opt_uuid};
 use crate::storage::{enum_from, enum_text, uuid_from};
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::de::DeserializeOwned;
@@ -179,8 +179,16 @@ struct MessageFields {
 /// Saved command body.
 #[derive(Serialize, Deserialize, specta::Type)]
 struct CommandFields {
-    project_id: Uuid,
-    command: String,
+    /// None = every project.
+    project_id: Option<Uuid>,
+    /// Only a command line an older version can run as it is (it runs whatever is here).
+    command: Option<String>,
+    /// Every other command line, and agent prompts.
+    text: Option<String>,
+    /// None from an older version, which knows no names.
+    label: Option<String>,
+    agent: Option<ClientKind>,
+    append_enter: Option<bool>,
     created_at: i64,
 }
 
@@ -383,13 +391,28 @@ pub fn encode(
         )?,
         RecordKind::Command => one(
             conn,
-            "SELECT project_id, command, created_at FROM commands WHERE id = ?1",
+            "SELECT project_id, command, label, agent, append_enter, created_at
+             FROM commands WHERE id = ?1",
             id,
             |r| {
+                let project_id = opt_uuid(r, 0)?;
+                let agent: Option<String> = r.get(3)?;
+                let append_enter: bool = r.get(4)?;
+                let line: String = r.get(1)?;
+                let plain = project_id.is_some() && agent.is_none() && append_enter;
+                let (command, text) = if plain {
+                    (Some(line), None)
+                } else {
+                    (None, Some(line))
+                };
                 Ok(CommandFields {
-                    project_id: uuid_at(r, 0)?,
-                    command: r.get(1)?,
-                    created_at: r.get(2)?,
+                    project_id,
+                    command,
+                    text,
+                    label: r.get(2)?,
+                    agent: agent.map(|a| enum_from(&a)).transpose()?,
+                    append_enter: Some(append_enter),
+                    created_at: r.get(5)?,
                 })
             },
         )?,
@@ -856,27 +879,36 @@ fn put_command(
     t: i64,
     f: CommandFields,
 ) -> Result<Applied, SyncError> {
-    if !exists(conn, "projects", f.project_id)? {
+    if let Some(p) = f.project_id
+        && !exists(conn, "projects", p)?
+    {
         return Ok(Applied::Orphaned);
     }
-    match local_stamp(conn, "commands", id)? {
-        Some(local) if local >= t => return Ok(Applied::Unchanged),
-        Some(_) => conn.execute(
-            "UPDATE commands SET project_id = ?2, command = ?3, updated_at = ?4 WHERE id = ?1",
-            params![id.to_string(), f.project_id.to_string(), f.command, t],
-        )?,
-        None => conn.execute(
-            "INSERT INTO commands (id, project_id, command, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![
-                id.to_string(),
-                f.project_id.to_string(),
-                f.command,
-                f.created_at,
-                t
-            ],
-        )?,
+    let Some(line) = f.text.or(f.command) else {
+        return Ok(Applied::Unknown);
     };
+    if local_stamp(conn, "commands", id)?.is_some_and(|local| local >= t) {
+        return Ok(Applied::Unchanged);
+    }
+    conn.execute(
+        "INSERT INTO commands
+             (id, project_id, command, label, agent, append_enter, created_at, updated_at)
+         VALUES (?1, ?2, ?3, COALESCE(?4, ''), ?5, ?6, ?7, ?8)
+         ON CONFLICT (id) DO UPDATE SET
+             project_id = excluded.project_id, command = excluded.command,
+             label = COALESCE(?4, label), agent = excluded.agent,
+             append_enter = excluded.append_enter, updated_at = excluded.updated_at",
+        params![
+            id.to_string(),
+            f.project_id.map(|p| p.to_string()),
+            line,
+            f.label,
+            f.agent.as_ref().map(enum_text),
+            f.append_enter.unwrap_or(true),
+            f.created_at,
+            t
+        ],
+    )?;
     Ok(Applied::Written)
 }
 

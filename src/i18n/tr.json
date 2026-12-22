@@ -42,7 +42,8 @@
       "empty": "Komut boş.",
       "bad_link": "Yalnızca http ve https bağlantıları açılabilir.",
       "bad_icon": "Hesap simgesi tek bir sembol olmalı.",
-      "bad_path": "Bu dosya bu projede değil."
+      "bad_path": "Bu dosya bu projede değil.",
+      "no_account": "Önce bu ajan için bir hesap ekleyin."
     },
     "market": {
       "invalid_id": "Bu ad kullanılamaz.",
@@ -451,11 +452,7 @@
     "removeCommand": "Kaldır",
     "closeTerminal": "Terminali kapat",
     "terminalN": "Terminal {{n}}",
-    "addCommandTitle": "Komut kaydet",
-    "addCommandHint": "Projenin klasöründe, kabuğunuzda çalışır.",
-    "command": "Komut",
     "commandPlaceholder": "bun run tauri dev",
-    "saveCommand": "Kaydet",
     "added_one": "+{{count}}",
     "added_other": "+{{count}}",
     "removed_one": "−{{count}}",
@@ -2758,5 +2755,30 @@
     "close": "Terminal {{n}} kapat",
     "maximize": "Ekranı kapla",
     "restore": "Boyutu geri yükle"
+  },
+  "quick": {
+    "title": "Hızlı komutlar",
+    "search": "Hızlı komut ara",
+    "empty": "Henüz hızlı komut yok.",
+    "noneFound": "Eşleşme yok.",
+    "add": "Hızlı komut ekle…",
+    "addTitle": "Hızlı komut ekle",
+    "editTitle": "Hızlı komutu düzenle",
+    "name": "Ad",
+    "namePlaceholder": "Komutla aynı",
+    "action": "Eylem",
+    "terminalCommand": "Terminal komutu",
+    "agentPrompt": "Ajan istemi",
+    "agent": "Ajan",
+    "prompt": "İstem",
+    "command": "Komut",
+    "enter": "Yazdıktan sonra Enter’a bas",
+    "showIn": "Şurada göster",
+    "allProjects": "Tüm projeler",
+    "copy": "Kopyala",
+    "edit": "Düzenle",
+    "remove": "Sil",
+    "cancel": "İptal",
+    "save": "Kaydet"
   }
 }

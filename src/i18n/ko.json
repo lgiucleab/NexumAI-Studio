@@ -42,7 +42,8 @@
       "empty": "명령이 비어 있습니다.",
       "bad_link": "http 및 https 링크만 열 수 있습니다.",
       "bad_icon": "계정 아이콘은 기호 하나여야 합니다.",
-      "bad_path": "이 프로젝트에 없는 파일입니다."
+      "bad_path": "이 프로젝트에 없는 파일입니다.",
+      "no_account": "먼저 이 에이전트의 계정을 추가하세요."
     },
     "market": {
       "invalid_id": "사용할 수 없는 이름입니다.",
@@ -451,11 +452,7 @@
     "removeCommand": "제거",
     "closeTerminal": "터미널 닫기",
     "terminalN": "터미널 {{n}}",
-    "addCommandTitle": "명령 저장",
-    "addCommandHint": "프로젝트 폴더에서 사용자의 셸로 실행됩니다.",
-    "command": "명령",
     "commandPlaceholder": "bun run tauri dev",
-    "saveCommand": "저장",
     "added_one": "+{{count}}",
     "added_other": "+{{count}}",
     "removed_one": "−{{count}}",
@@ -2747,5 +2744,30 @@
     "close": "터미널 {{n}} 닫기",
     "maximize": "최대화",
     "restore": "원래 크기로"
+  },
+  "quick": {
+    "title": "빠른 명령",
+    "search": "빠른 명령 검색",
+    "empty": "아직 빠른 명령이 없습니다.",
+    "noneFound": "일치하는 항목이 없습니다.",
+    "add": "빠른 명령 추가…",
+    "addTitle": "빠른 명령 추가",
+    "editTitle": "빠른 명령 편집",
+    "name": "이름",
+    "namePlaceholder": "명령과 동일",
+    "action": "동작",
+    "terminalCommand": "터미널 명령",
+    "agentPrompt": "에이전트 프롬프트",
+    "agent": "에이전트",
+    "prompt": "프롬프트",
+    "command": "명령",
+    "enter": "입력 후 Enter 누르기",
+    "showIn": "표시 위치",
+    "allProjects": "모든 프로젝트",
+    "copy": "복사",
+    "edit": "편집",
+    "remove": "삭제",
+    "cancel": "취소",
+    "save": "저장"
   }
 }

@@ -28,6 +28,8 @@ type Entry = {
   /** Set by `kill`: a PTY that finishes opening afterwards is killed at once. */
   killed: boolean
   observer: ResizeObserver | null
+  /** Resolves once the program has shown something (a shell: its prompt), or ended. */
+  shown: Promise<void>
   /** Search and serialize, once `setupTerminal` has loaded them. */
   addons: TerminalAddons | null
 }
@@ -115,7 +117,9 @@ export const terminals = {
     park().appendChild(host)
     term.open(host)
     fit.fit()
+    let show = () => {}
     const e: Entry = {
+      shown: new Promise((resolve) => (show = resolve)),
       term,
       fit,
       host,
@@ -144,9 +148,16 @@ export const terminals = {
     // Streaming decode keeps a UTF-8 character split across chunks whole; `partial` is the unfinished line.
     const decoder = new TextDecoder()
     let partial = ''
+    let printed = false
     channel.onmessage = (m) => {
       if (m.kind === 'data') {
         const bytes = base64ToBytes(m.data)
+        // shortcut: a shell slower than this to finish its prompt gets the text early, as typed
+        // ahead (it still runs); shell integration marks would tell exactly.
+        if (!printed) {
+          printed = true
+          setTimeout(show, 150)
+        }
         term.write(bytes)
         const text = partial + decoder.decode(bytes, { stream: true })
         const cut = text.lastIndexOf('\n') + 1
@@ -161,6 +172,7 @@ export const terminals = {
       }
       term.write(`\r\n${i18n.t('terminal.exited', { code: m.code ?? '?' })}\r\n`)
       e.id = null
+      show()
       if (!e.running) {
         return
       }
@@ -240,6 +252,19 @@ export const terminals = {
   /** Types `text` at the prompt as a paste (bracketed when the program asked for that). */
   paste(key: string, text: string): void {
     entries.get(key)?.term.paste(text)
+  },
+
+  /** Types a command at the prompt, once a terminal just started shows one; `enter` runs it. */
+  async type(key: string, text: string, enter: boolean): Promise<void> {
+    const e = entries.get(key)
+    await e?.shown
+    if (!e?.id || e.killed) {
+      return
+    }
+    e.term.paste(text)
+    if (enter) {
+      e.term.input('\r')
+    }
   },
 
   /** Resets the terminal's modes and screen (Reset Terminal); the program keeps running. */

@@ -42,7 +42,8 @@
       "empty": "指令為空。",
       "bad_link": "只能開啟 http 和 https 連結。",
       "bad_icon": "帳號圖示必須是單一符號。",
-      "bad_path": "該檔案不在此專案中。"
+      "bad_path": "該檔案不在此專案中。",
+      "no_account": "請先為此代理新增帳號。"
     },
     "market": {
       "invalid_id": "無法使用該名稱。",
@@ -451,11 +452,7 @@
     "removeCommand": "移除",
     "closeTerminal": "關閉終端機",
     "terminalN": "終端機 {{n}}",
-    "addCommandTitle": "儲存指令",
-    "addCommandHint": "它會在專案資料夾中、於你的 shell 內執行。",
-    "command": "指令",
     "commandPlaceholder": "bun run tauri dev",
-    "saveCommand": "儲存",
     "added_one": "+{{count}}",
     "added_other": "+{{count}}",
     "removed_one": "−{{count}}",
@@ -2747,5 +2744,30 @@
     "close": "關閉終端機 {{n}}",
     "maximize": "最大化",
     "restore": "還原大小"
+  },
+  "quick": {
+    "title": "快速指令",
+    "search": "搜尋快速指令",
+    "empty": "尚無快速指令。",
+    "noneFound": "沒有符合的項目。",
+    "add": "新增快速指令…",
+    "addTitle": "新增快速指令",
+    "editTitle": "編輯快速指令",
+    "name": "名稱",
+    "namePlaceholder": "與指令相同",
+    "action": "動作",
+    "terminalCommand": "終端機指令",
+    "agentPrompt": "代理提示詞",
+    "agent": "代理",
+    "prompt": "提示詞",
+    "command": "指令",
+    "enter": "輸入後按 Enter",
+    "showIn": "顯示於",
+    "allProjects": "所有專案",
+    "copy": "複製",
+    "edit": "編輯",
+    "remove": "刪除",
+    "cancel": "取消",
+    "save": "儲存"
   }
 }

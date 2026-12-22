@@ -42,7 +42,8 @@
       "empty": "命令为空。",
       "bad_link": "只能打开 http 和 https 链接。",
       "bad_icon": "账户图标必须是单个符号。",
-      "bad_path": "该文件不在此项目中。"
+      "bad_path": "该文件不在此项目中。",
+      "no_account": "请先为该智能体添加账号。"
     },
     "market": {
       "invalid_id": "不能使用该名称。",
@@ -451,11 +452,7 @@
     "removeCommand": "移除",
     "closeTerminal": "关闭终端",
     "terminalN": "终端 {{n}}",
-    "addCommandTitle": "保存命令",
-    "addCommandHint": "它会在项目文件夹中、通过你的 shell 运行。",
-    "command": "命令",
     "commandPlaceholder": "bun run tauri dev",
-    "saveCommand": "保存",
     "added_one": "+{{count}}",
     "added_other": "+{{count}}",
     "removed_one": "−{{count}}",
@@ -2747,5 +2744,30 @@
     "close": "关闭终端 {{n}}",
     "maximize": "最大化",
     "restore": "还原大小"
+  },
+  "quick": {
+    "title": "快捷命令",
+    "search": "搜索快捷命令",
+    "empty": "还没有快捷命令。",
+    "noneFound": "没有匹配项。",
+    "add": "添加快捷命令…",
+    "addTitle": "添加快捷命令",
+    "editTitle": "编辑快捷命令",
+    "name": "名称",
+    "namePlaceholder": "与命令相同",
+    "action": "操作",
+    "terminalCommand": "终端命令",
+    "agentPrompt": "智能体提示词",
+    "agent": "智能体",
+    "prompt": "提示词",
+    "command": "命令",
+    "enter": "输入后按回车键",
+    "showIn": "显示于",
+    "allProjects": "所有项目",
+    "copy": "复制",
+    "edit": "编辑",
+    "remove": "删除",
+    "cancel": "取消",
+    "save": "保存"
   }
 }

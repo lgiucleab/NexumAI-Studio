@@ -27,7 +27,7 @@ import {
   type SidebarSection,
   type Team
 } from '../../lib/api'
-import { focusedContent, noRepo, targetKey, useApp } from '../../stores/app'
+import { focusedContent, noRepo, runsAlone, targetKey, useApp } from '../../stores/app'
 import { allTabs } from '../../stores/layout'
 import { NewTeamDialog } from '../teams/NewTeamDialog'
 import { TeamsSection, teamSessionIds } from '../teams/TeamsSection'
@@ -213,7 +213,7 @@ function ProjectTeams({ projectId, onNew }: { projectId: string; onNew: () => vo
 /** A project's open terminals and saved commands; nothing when it has none (new ones start from the chat's options). */
 function TermsSection(props: {
   commands: SavedCommand[]
-  terminals: { id: string }[]
+  terminals: { id: string; name?: string }[]
   /** Every open terminal of the project, so numbering does not change while searching. */
   allTerminals: { id: string }[]
   shortcut: (kind: 'command' | 'terminal', id: string) => number | null
@@ -232,6 +232,7 @@ function TermsSection(props: {
         <TerminalRow
           key={x.id}
           id={x.id}
+          name={x.name}
           n={props.allTerminals.indexOf(x) + 1}
           shortcut={props.shortcut('terminal', x.id)}
         />
@@ -369,7 +370,9 @@ export function Sidebar() {
         project: p,
         ...arrange(all, sections[p.id] ?? NO_SECTIONS, !!q, folds, folded),
         sideCount,
-        commands: (commands[p.id] ?? []).filter((c) => !q || c.command.toLowerCase().includes(q)),
+        commands: (commands[p.id] ?? []).filter(
+          (c) => runsAlone(c) && (!q || [c.label, c.command].join('\n').toLowerCase().includes(q))
+        ),
         terminals: q ? [] : (terminals[p.id] ?? [])
       }
     })

@@ -6,6 +6,7 @@
 use nexum_lib::adapters::ClientKind;
 use nexum_lib::events::AgentEvent;
 use nexum_lib::layouts::{self, Layout};
+use nexum_lib::projects::commands::CommandInput;
 use nexum_lib::sessions::{self, NewSession, SessionStatus, messages};
 use nexum_lib::storage::Db;
 use nexum_lib::sync::SyncError;
@@ -370,7 +371,8 @@ fn project_delete_lists_all_children() {
     )
     .unwrap();
     let m = first_message_id(&a, s.id);
-    let c = projects::commands::add(&a.db, p, "cargo test").unwrap();
+    let c =
+        projects::commands::save(&a.db, None, &CommandInput::terminal(p, "cargo test")).unwrap();
     layouts::save(
         &a.db,
         &Layout {
@@ -415,7 +417,12 @@ fn apply_never_enqueues() {
     )
     .unwrap();
     let m = first_message_id(&a, s.id);
-    let c = projects::commands::add(&a.db, s.project_id, "cargo test").unwrap();
+    let c = projects::commands::save(
+        &a.db,
+        None,
+        &CommandInput::terminal(s.project_id, "cargo test"),
+    )
+    .unwrap();
     layouts::save(
         &a.db,
         &Layout {
@@ -490,6 +497,61 @@ fn apply_never_enqueues() {
     assert_eq!(b.delete(s.project_id), Applied::Deleted);
     assert!(sessions::get(&b.db, s.id).unwrap().is_none());
     assert_eq!(b.queued(), 0);
+}
+
+/// An older version runs whatever `command` holds, so only what it can run as it is goes there.
+#[test]
+fn quick_commands_travel_and_stay_harmless_on_older_versions() {
+    let (a, b) = (Device::new(), Device::new());
+    let p = projects::add(&a.db, &a.dir.path().join("work")).unwrap();
+    a.ship(&b, p.id, RecordKind::Project);
+    let plain = CommandInput {
+        label: "Tests".into(),
+        ..CommandInput::terminal(p.id, "cargo test")
+    };
+    let typed = CommandInput {
+        append_enter: false,
+        ..plain.clone()
+    };
+    let everywhere = CommandInput {
+        project_id: None,
+        ..plain.clone()
+    };
+    let prompt = CommandInput {
+        agent: Some(ClientKind::Codex),
+        command: "Review my changes".into(),
+        ..plain.clone()
+    };
+    for (input, old_runs_it) in [
+        (&plain, true),
+        (&typed, false),
+        (&everywhere, false),
+        (&prompt, false),
+    ] {
+        let c = projects::commands::save(&a.db, None, input).unwrap();
+        let body = a.encode(c.id, RecordKind::Command);
+        assert_eq!(body.fields["command"].is_string(), old_runs_it, "{input:?}");
+        assert_eq!(a.ship(&b, c.id, RecordKind::Command), Applied::Written);
+        assert_eq!(projects::commands::get(&b.db, c.id).unwrap(), Some(c));
+    }
+
+    // An older version's copy knows no name: the one here stays.
+    let c = projects::commands::save(&a.db, None, &plain).unwrap();
+    a.ship(&b, c.id, RecordKind::Command);
+    let mut body = a.encode(c.id, RecordKind::Command);
+    body.updated_at += 1;
+    body.fields = serde_json::json!({
+        "project_id": p.id, "command": "cargo test --lib", "created_at": c.created_at
+    });
+    assert_eq!(
+        b.apply(remote(c.id, body.updated_at), body),
+        Applied::Written
+    );
+    let got = projects::commands::get(&b.db, c.id).unwrap().unwrap();
+    assert_eq!(
+        (got.label.as_str(), got.command.as_str()),
+        ("Tests", "cargo test --lib")
+    );
 }
 
 #[test]

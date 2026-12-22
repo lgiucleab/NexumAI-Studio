@@ -24,6 +24,9 @@ vi.mock('@xterm/xterm', () => ({
     paste(text: string) {
       calls.term.push(`paste ${text}`)
     }
+    input(text: string) {
+      calls.term.push(`input ${text}`)
+    }
     reset() {
       calls.term.push('reset')
     }
@@ -205,4 +208,22 @@ test("a link click goes to the view's handler; with no view showing it, to the s
   linkHandler!(click, 'https://c.dev/')
   expect(seen).toEqual(['https://b.dev/'])
   expect(calls.links).toEqual(['https://a.dev/', 'https://c.dev/'])
+})
+
+test('a command waits for a new shell to show its prompt, then is typed once', async () => {
+  vi.useFakeTimers()
+  const o = opener()
+  await terminals.start('terminal:q', o.open)
+  const typing = terminals.type('terminal:q', 'git pull', true)
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(calls.term).toEqual([])
+  o.channel!.onmessage({ kind: 'data', data: btoa('$ ') })
+  await vi.advanceTimersByTimeAsync(200)
+  await typing
+  expect(calls.term).toEqual(['paste git pull', 'input \r'])
+  // One that ended takes nothing.
+  o.channel!.onmessage({ kind: 'exit', code: 0 })
+  await terminals.type('terminal:q', 'ls', true)
+  expect(calls.term).toHaveLength(2)
+  vi.useRealTimers()
 })

@@ -2,6 +2,7 @@
 import type { AgentEvent } from '../../src/lib/api'
 import { account, reply } from './data'
 import { mcpReplies } from './mcp'
+import { commandReplies } from './commands'
 import { speechReplies } from './speech'
 
 declare global {
@@ -18,9 +19,10 @@ declare global {
 }
 
 /** The accounts: the fixture one, and signed-in copies of it. */
-export const accountReplies: Record<string, () => unknown> = {
+export const accountReplies: Record<string, (args: Record<string, unknown>) => unknown> = {
   ...mcpReplies,
   ...speechReplies,
+  ...commandReplies,
   accounts_list: () =>
     Array.from({ length: window.__accounts ?? 1 }, (_, i) =>
       i === 0 ? account : { ...account, id: `acc-${i + 1}`, name: `Account ${i + 1}` }

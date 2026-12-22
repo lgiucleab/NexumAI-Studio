@@ -42,7 +42,8 @@
       "empty": "La commande est vide.",
       "bad_link": "Seuls les liens http et https peuvent être ouverts.",
       "bad_icon": "L'icône d'un compte doit être un seul symbole.",
-      "bad_path": "Ce fichier n'est pas dans ce projet."
+      "bad_path": "Ce fichier n'est pas dans ce projet.",
+      "no_account": "Ajoutez d’abord un compte pour cet agent."
     },
     "market": {
       "invalid_id": "Ce nom ne peut pas être utilisé.",
@@ -451,11 +452,7 @@
     "removeCommand": "Retirer",
     "closeTerminal": "Fermer le terminal",
     "terminalN": "Terminal {{n}}",
-    "addCommandTitle": "Enregistrer une commande",
-    "addCommandHint": "Elle s'exécute dans le dossier du projet, dans votre shell.",
-    "command": "Commande",
     "commandPlaceholder": "bun run tauri dev",
-    "saveCommand": "Enregistrer",
     "added_one": "+{{count}}",
     "added_other": "+{{count}}",
     "removed_one": "−{{count}}",
@@ -2758,5 +2755,30 @@
     "close": "Fermer le terminal {{n}}",
     "maximize": "Agrandir",
     "restore": "Restaurer la taille"
+  },
+  "quick": {
+    "title": "Commandes rapides",
+    "search": "Rechercher une commande rapide",
+    "empty": "Aucune commande rapide pour l’instant.",
+    "noneFound": "Aucun résultat.",
+    "add": "Ajouter une commande rapide…",
+    "addTitle": "Ajouter une commande rapide",
+    "editTitle": "Modifier la commande rapide",
+    "name": "Nom",
+    "namePlaceholder": "Identique à la commande",
+    "action": "Action",
+    "terminalCommand": "Commande de terminal",
+    "agentPrompt": "Message à un agent",
+    "agent": "Agent",
+    "prompt": "Message",
+    "command": "Commande",
+    "enter": "Appuyer sur Entrée après la saisie",
+    "showIn": "Afficher dans",
+    "allProjects": "Tous les projets",
+    "copy": "Copier",
+    "edit": "Modifier",
+    "remove": "Supprimer",
+    "cancel": "Annuler",
+    "save": "Enregistrer"
   }
 }

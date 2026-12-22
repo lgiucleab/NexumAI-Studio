@@ -13,6 +13,7 @@ import { listenTo } from '../../lib/ipc'
 import { ArrowLeftIcon, ArrowRightIcon, ExternalLinkIcon, RotateCwIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useShallow } from 'zustand/react/shallow'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,10 +33,10 @@ import {
 } from '../../lib/api'
 import { browserEngine } from '../../lib/browserEngine'
 import { cn } from '../../lib/cn'
-import { activeLayout, shownAddress, useApp } from '../../stores/app'
+import { activeLayout, commandName, runsAlone, shownAddress, useApp } from '../../stores/app'
 import { usePanel } from '../../stores/panel'
 import { focusedTab, shownTabs, type TabContent } from '../../stores/layout'
-import { AddCommandDialog } from '../sidebar/AddCommandDialog'
+import { openQuickDialog } from '../quick/dialog'
 import { browsable } from './urls'
 
 /** Between a chip's address and the command that printed it: punctuation, not a string. */
@@ -313,9 +314,8 @@ function AddressField({ value, onGo }: { value: string; onGo: (text: string) => 
 /** Nothing to show yet: start a saved command, or add one. */
 function Empty({ projectId }: { projectId: string }) {
   const { t } = useTranslation()
-  const commands = useApp((s) => s.commands[projectId] ?? NONE)
+  const commands = useApp(useShallow((s) => (s.commands[projectId] ?? NONE).filter(runsAlone)))
   const runCommand = useApp((s) => s.runCommand)
-  const [adding, setAdding] = useState(false)
   const button =
     'rounded-[7px] bg-primary px-3 py-1 text-[13px] font-semibold text-primary-foreground'
 
@@ -339,7 +339,7 @@ function Empty({ projectId }: { projectId: string }) {
               className="font-mono"
               onSelect={() => void runCommand(c.id)}
             >
-              {c.command}
+              {commandName(c)}
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>
@@ -356,12 +356,9 @@ function Empty({ projectId }: { projectId: string }) {
       {commands.length > 0 ? (
         run(commands)
       ) : (
-        <>
-          <button type="button" className={button} onClick={() => setAdding(true)}>
-            {t('browser.addCommand')}
-          </button>
-          <AddCommandDialog projectId={projectId} open={adding} onOpenChange={setAdding} />
-        </>
+        <button type="button" className={button} onClick={() => openQuickDialog()}>
+          {t('browser.addCommand')}
+        </button>
       )}
     </div>
   )

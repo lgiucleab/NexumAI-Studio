@@ -20,7 +20,7 @@ use crate::files;
 use crate::git::{self, leftover::KeptBranch};
 use crate::layouts::{self, Layout};
 use crate::mcp_frame::McpAppView;
-use crate::projects::commands::{self as saved, SavedCommand};
+use crate::projects::commands::{self as saved, CommandInput, SavedCommand};
 use crate::projects::{self, Project, repos};
 use crate::queue;
 use crate::sessions::followups::{self, FollowUp};
@@ -2274,27 +2274,28 @@ pub async fn git_init(state: State<'_, AppState>, project_id: Uuid) -> Result<()
     Ok(git::init(&dir).await?)
 }
 
-/// A project's saved commands.
+/// A project's saved commands, or those of every project (None).
 #[tauri::command]
 pub fn commands_list(
     state: State<'_, AppState>,
-    project_id: Uuid,
+    project_id: Option<Uuid>,
 ) -> Result<Vec<SavedCommand>, ApiError> {
     Ok(saved::list(&state.ready()?.db, project_id)?)
 }
 
-/// Saves a command line in a project.
+/// Saves a new quick command, or changes command `id`.
 #[tauri::command]
-pub fn commands_add(
+pub fn commands_save(
     state: State<'_, AppState>,
-    project_id: Uuid,
-    command: String,
+    id: Option<Uuid>,
+    mut input: CommandInput,
 ) -> Result<SavedCommand, ApiError> {
-    let command = command.trim();
-    if command.is_empty() {
+    input.command = input.command.trim().to_string();
+    input.label = input.label.trim().to_string();
+    if input.command.is_empty() {
         return Err(ApiError::new("command.empty", "empty command"));
     }
-    Ok(saved::add(&state.ready()?.db, project_id, command)?)
+    Ok(saved::save(&state.ready()?.db, id, &input)?)
 }
 
 /// Forgets a saved command.
@@ -2303,7 +2304,8 @@ pub fn commands_remove(state: State<'_, AppState>, id: Uuid) -> Result<(), ApiEr
     Ok(saved::remove(&state.ready()?.db, id)?)
 }
 
-/// Runs a saved command through the user's shell, in its project's folder.
+/// Runs a project's command line through the user's shell, in the project's folder. Prompts and
+/// commands of every project never come here: a prompt is not for a shell.
 #[tauri::command]
 pub fn commands_run(
     state: State<'_, AppState>,
@@ -2314,7 +2316,10 @@ pub fn commands_run(
     on_output: Channel<PtyMessage>,
 ) -> Result<String, ApiError> {
     let ready = state.ready()?;
-    let c = saved::get(&ready.db, id)?.ok_or(ServiceError::NotFound(id))?;
+    let c = saved::get(&ready.db, id)?
+        .filter(|c| c.agent.is_none())
+        .ok_or(ServiceError::NotFound(id))?;
+    let project = c.project_id.ok_or(ServiceError::NotFound(id))?;
     let shell = default_shell();
     open_pty(
         &pty,
@@ -2322,7 +2327,7 @@ pub fn commands_run(
         &command_args(&shell, &c.command, &std::env::temp_dir())
             .map_err(|e| ApiError::new("storage.io", e))?,
         &[],
-        &project_dir(ready, c.project_id)?,
+        &project_dir(ready, project)?,
         cols,
         rows,
         on_output,

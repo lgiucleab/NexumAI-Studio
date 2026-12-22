@@ -26,6 +26,7 @@ import { trackReviewMilestone } from './features/onboarding/checklist'
 import { Pet } from './features/pet/Pet'
 import { DockBadge } from './features/activity/DockBadge'
 import { FloatingTerminal } from './features/floating/FloatingTerminal'
+import { QuickCommandDialog } from './features/quick/QuickCommandDialog'
 import { JumpPalette } from './features/jump/JumpPalette'
 import { CleanupDialogs } from './features/cleanup/CleanupDialogs'
 import { HookTrustDialog } from './features/hooks/HookTrustDialog'
@@ -113,6 +114,7 @@ export default function App() {
       <Pet />
       <DockBadge />
       <FloatingTerminal />
+      <QuickCommandDialog />
       <JumpPalette />
       <HookTrustDialog />
       <CleanupDialogs />

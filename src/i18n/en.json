@@ -42,7 +42,8 @@
       "empty": "The command is empty.",
       "bad_link": "Only http and https links can be opened.",
       "bad_icon": "An account icon must be one symbol.",
-      "bad_path": "That file isn't in this project."
+      "bad_path": "That file isn't in this project.",
+      "no_account": "Add an account for this agent first."
     },
     "market": {
       "invalid_id": "That name can't be used.",
@@ -451,11 +452,7 @@
     "removeCommand": "Remove",
     "closeTerminal": "Close terminal",
     "terminalN": "Terminal {{n}}",
-    "addCommandTitle": "Save a command",
-    "addCommandHint": "It runs in the project's folder, in your shell.",
-    "command": "Command",
     "commandPlaceholder": "bun run tauri dev",
-    "saveCommand": "Save",
     "added_one": "+{{count}}",
     "added_other": "+{{count}}",
     "removed_one": "−{{count}}",
@@ -2758,5 +2755,30 @@
     "close": "Close terminal {{n}}",
     "maximize": "Maximize",
     "restore": "Restore size"
+  },
+  "quick": {
+    "title": "Quick commands",
+    "search": "Search quick commands",
+    "empty": "No quick commands yet.",
+    "noneFound": "Nothing matches.",
+    "add": "Add quick command…",
+    "addTitle": "Add quick command",
+    "editTitle": "Edit quick command",
+    "name": "Name",
+    "namePlaceholder": "Same as the command",
+    "action": "Action",
+    "terminalCommand": "Terminal command",
+    "agentPrompt": "Agent prompt",
+    "agent": "Agent",
+    "prompt": "Prompt",
+    "command": "Command",
+    "enter": "Press Enter after typing it",
+    "showIn": "Show in",
+    "allProjects": "All projects",
+    "copy": "Copy",
+    "edit": "Edit",
+    "remove": "Delete",
+    "cancel": "Cancel",
+    "save": "Save"
   }
 }
