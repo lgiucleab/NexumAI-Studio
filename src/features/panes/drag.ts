@@ -83,6 +83,7 @@ export function droppedContent(e: DragEvent): PaneContent | undefined {
     if (c.kind === 'draft' && typeof c.projectId === 'string') {
       return { kind: 'draft', projectId: c.projectId }
     }
+    const target = targetOf(c.target)
     if (
       c.kind === 'browser' &&
       typeof c.id === 'string' &&
@@ -92,10 +93,10 @@ export function droppedContent(e: DragEvent): PaneContent | undefined {
         kind: 'browser',
         id: c.id,
         url: c.url,
-        title: typeof c.title === 'string' ? c.title : null
+        title: typeof c.title === 'string' ? c.title : null,
+        ...(target && { target })
       }
     }
-    const target = targetOf(c.target)
     if (c.kind === 'graph' && typeof c.id === 'string' && target) {
       return { kind: 'graph', id: c.id, target }
     }

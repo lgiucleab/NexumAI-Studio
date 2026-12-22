@@ -85,6 +85,14 @@ pub fn run() {
                 .js_init_script_on_all_frames(mcp_frame::NO_WEBRTC)
                 .build(),
         )
+        // The interface starting over (a reload) forgets its browser tabs' pages: close them.
+        .on_page_load(|view, load| {
+            use tauri::{Manager, webview::PageLoadEvent};
+            if view.label() == "main" && load.event() == PageLoadEvent::Started {
+                let app = view.app_handle().clone();
+                std::thread::spawn(move || browser::close_all(&app));
+            }
+        })
         // Dictation needs the microphone in Nexum's own window; a website in the Browser asks.
         .on_permission_request(|view, kind| speech::permission(view.label(), &kind))
         // Clicks on Nexum's own menu items go to the frontend (macOS menu bar).
@@ -93,10 +101,9 @@ pub fn run() {
         .manage(market::service::MarketState::default())
         .manage(attachments::Picked::default())
         .manage(relay::client::PhoneControl::default())
-        .manage(browser::LoadTag::default())
         .manage(speech::commands::SpeechState::default())
         .manage(notebook::commands::Kernels::default())
-        .manage(browser::Current::default())
+        .manage(browser::Views::default())
         .setup(|app| {
             use tauri::{Emitter, Manager};
             let data_dir = app.path().app_data_dir()?;
@@ -321,6 +328,8 @@ pub fn run() {
             browser::browser_bounds,
             browser::browser_hide,
             browser::browser_go,
+            browser::browser_close,
+            browser::browser_sleep,
             commands::open_project_file,
             commands::ponytail_band,
             commands::chat_undo,

@@ -50,7 +50,7 @@ test("addresses printed by a project's saved commands, shells and panel shells b
   const { addresses } = useApp.getState()
   expect(addresses.p1).toEqual([
     { url: 'http://localhost:5173/', source: 'bun run dev' },
-    { url: 'http://[::1]:6006/', source: null }
+    { url: 'http://[::1]:6006/', source: null, session: 's1' }
   ])
   expect(addresses.p2.map((a) => a.url)).toEqual([
     'http://localhost:4000/',

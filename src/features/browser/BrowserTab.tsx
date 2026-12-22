@@ -1,15 +1,11 @@
 /**
- * A Browser tab of the main area: any web page, in the one native webview
- * that Nexum lays over the tab's content area (see `src-tauri/src/browser.rs`)
- * for one shown browser tab at a time (the focused group's, else the first
- * shown one; another shown one asks for a click),
+ * A Browser tab of the main area: any web page, in the tab's own native view
+ * that Nexum lays over its content area (`pages.ts`, `src-tauri/src/browser/`),
  * with a toolbar (back, forward, reload, the address, open in the system
  * browser), a chip per local address the project's terminals printed, and,
  * while there is nothing to show, a Run button for its saved commands.
  */
 import { toastError } from '../../lib/toast'
-import * as s from '../../lib/bindings.zod'
-import { listenTo } from '../../lib/ipc'
 import { ArrowLeftIcon, ArrowRightIcon, ExternalLinkIcon, RotateCwIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -21,22 +17,13 @@ import {
   DropdownMenuTrigger
 } from '../../components/ui/dropdown-menu'
 import { Tip } from '../../components/ui/tooltip'
-import {
-  browserBounds,
-  browserGo,
-  browserHide,
-  browserOpen,
-  openLink,
-  type ApiError,
-  type BrowserTag,
-  type SavedCommand
-} from '../../lib/api'
-import { browserEngine } from '../../lib/browserEngine'
+import { browserGo, openLink, type ApiError, type SavedCommand } from '../../lib/api'
 import { cn } from '../../lib/cn'
-import { activeLayout, commandName, runsAlone, shownAddress, useApp } from '../../stores/app'
+import { commandName, runsAlone, shownAddress, useApp } from '../../stores/app'
 import { usePanel } from '../../stores/panel'
-import { focusedTab, shownTabs, type TabContent } from '../../stores/layout'
+import type { TabContent } from '../../stores/layout'
 import { openQuickDialog } from '../quick/dialog'
+import { coverPage, leavePage, placePage, showPage, usePages } from './pages'
 import { browsable } from './urls'
 
 /** Between a chip's address and the command that printed it: punctuation, not a string. */
@@ -52,14 +39,6 @@ type Page = Extract<TabContent, { kind: 'browser' }>
 /** A failed Browser or open-link call reaches the error bar. */
 function reported(p: Promise<void>) {
   p.catch((e: ApiError) => toastError(e))
-}
-
-/** The browser tab that has the webview: the focused group's shown one, else the first shown one. */
-export function webviewTab(state: Parameters<typeof activeLayout>[0]): string | null {
-  const l = activeLayout(state)
-  const focused = focusedTab(l)
-  const tab = focused?.kind === 'browser' ? focused : shownTabs(l).find((t) => t.kind === 'browser')
-  return tab?.kind === 'browser' ? tab.id : null
 }
 
 /** Whether two rectangles overlap. */
@@ -84,23 +63,18 @@ function rectOf(el: HTMLElement) {
 }
 
 /**
- * Keeps the native webview over `area` showing `src` for tab `tabId`: loaded
- * when either changes (unless the page itself just reported it), moved on every resize,
- * hidden while another tab has the webview (`live` false), while something covers it, and
- * once the tab goes away.
+ * Keeps tab `tabId`'s page over `area` showing `src`: loaded when it isn't there yet, moved
+ * on every resize, hidden while something covers it and once the tab goes away.
  */
 function useWebview(
   area: React.RefObject<HTMLDivElement | null>,
   src: string | null,
   projectId: string,
-  tabId: string,
-  live: boolean
+  tabId: string
 ) {
   const [hidden, setHidden] = useState(false)
-  /** The address the webview has (loaded by us, or reported by the page). */
-  const loaded = useRef<string | null>(null)
-  /** The project and tab the webview's current load was started for (its reports are tagged with them). */
-  const loadedFor = useRef<string | null>(null)
+  // A page freed just as its tab came back loads again.
+  const asleep = usePages((p) => !!p.asleep[tabId])
 
   // Radix mounts dialogs, menus and popovers in portals under <body>.
   useEffect(() => {
@@ -120,22 +94,14 @@ function useWebview(
     return () => observer.disconnect()
   }, [area])
 
-  const visible = live && !hidden && src !== null
+  const visible = !hidden && src !== null
   useEffect(() => {
     const el = area.current
     if (!visible || !el || !src) {
-      return void reported(browserHide())
+      return coverPage(tabId)
     }
-    const tag = `${projectId}\n${tabId}`
-    if (src !== loaded.current || tag !== loadedFor.current) {
-      loaded.current = src
-      loadedFor.current = tag
-      reported(
-        browserEngine().then((engine) => browserOpen(src, rectOf(el), projectId, tabId, engine))
-      )
-    }
-    reported(browserBounds(rectOf(el)))
-    const place = () => reported(browserBounds(rectOf(el)))
+    showPage(tabId, projectId, src, rectOf(el))
+    const place = () => placePage(tabId, rectOf(el))
     const observer = new ResizeObserver(place)
     observer.observe(el)
     window.addEventListener('resize', place)
@@ -143,7 +109,7 @@ function useWebview(
       observer.disconnect()
       window.removeEventListener('resize', place)
     }
-  }, [visible, src, area, projectId, tabId])
+  }, [visible, src, area, projectId, tabId, asleep])
 
   // While the right panel's edge is dragged the area moves every frame, faster than a ResizeObserver
   // reports (and a move alone isn't reported at all): follow it frame by frame.
@@ -159,17 +125,15 @@ function useWebview(
       const key = `${rect.x},${rect.y},${rect.width},${rect.height}`
       if (key !== sent) {
         sent = key
-        reported(browserBounds(rect))
+        placePage(tabId, rect)
       }
       frame = requestAnimationFrame(follow)
     })
     return () => cancelAnimationFrame(frame)
-  }, [visible, resizing, area])
+  }, [visible, resizing, area, tabId])
 
-  // Gone with the tab (another tab shown, Settings): the webview must not linger on top.
-  useEffect(() => () => reported(browserHide()), [])
-
-  return loaded
+  // Another tab shown, or another screen: the page must not linger on top.
+  useEffect(() => () => leavePage(tabId), [tabId])
 }
 
 /** Browser tab `tab` of the active project. */
@@ -179,7 +143,7 @@ export function BrowserTab({ tab }: { tab: Page }) {
   const addresses = useApp((s) => s.addresses[projectId] ?? NONE)
   // Checked again here, so nothing that skipped the guard (a stale or restored address) is ever loaded.
   const src = useApp((s) => {
-    const url = shownAddress(s, projectId, tab.url)
+    const url = shownAddress(s, projectId, tab.url, tab.target)
     return url && browsable(url)
   })
   const setPage = useApp((s) => s.setBrowserPage)
@@ -188,30 +152,7 @@ export function BrowserTab({ tab }: { tab: Page }) {
   const pick = (url: string) => setPage(projectId, tabId, { url, title: null })
   const [refused, setRefused] = useState(false)
   const area = useRef<HTMLDivElement>(null)
-  const live = useApp((s) => webviewTab(s) === tabId)
-  const loaded = useWebview(area, src, projectId, tabId, live)
-
-  // The page reports each address it lands on (links, redirects) and its title: this tab's now.
-  useEffect(() => {
-    // A load started for another project or tab (still reporting after a switch) is not this one's.
-    const mine = (r: BrowserTag) => r.project === projectId && r.tab === tabId
-    const offUrl = listenTo('browser://url', s.browserReportSchema, (report) => {
-      if (!mine(report)) {
-        return
-      }
-      loaded.current = report.url
-      setPage(projectId, tabId, { url: report.url, title: null })
-    })
-    const offTitle = listenTo('browser://title', s.browserTitleSchema, (report) => {
-      if (mine(report)) {
-        setPage(projectId, tabId, { title: report.title || null })
-      }
-    })
-    return () => {
-      void offUrl.then((f) => f())
-      void offTitle.then((f) => f())
-    }
-  }, [setPage, loaded, projectId, tabId])
+  useWebview(area, src, projectId, tabId)
 
   const icon =
     'grid h-6 w-6 flex-none place-items-center rounded-md text-muted-foreground hover:bg-default hover:text-foreground disabled:opacity-40'
@@ -237,9 +178,9 @@ export function BrowserTab({ tab }: { tab: Page }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-1 border-b border-border px-2 py-1.5">
-        {tool(t('browser.back'), ArrowLeftIcon, () => reported(browserGo('back')))}
-        {tool(t('browser.forward'), ArrowRightIcon, () => reported(browserGo('forward')))}
-        {tool(t('browser.reload'), RotateCwIcon, () => reported(browserGo('reload')))}
+        {tool(t('browser.back'), ArrowLeftIcon, () => reported(browserGo(tabId, 'back')))}
+        {tool(t('browser.forward'), ArrowRightIcon, () => reported(browserGo(tabId, 'forward')))}
+        {tool(t('browser.reload'), RotateCwIcon, () => reported(browserGo(tabId, 'reload')))}
         <AddressField key={src ?? ''} value={src ?? ''} onGo={go} />
         {tool(t('browser.openExternal'), ExternalLinkIcon, () => src && reported(openLink(src)))}
       </div>
@@ -278,7 +219,6 @@ export function BrowserTab({ tab }: { tab: Page }) {
       {/* The native webview is laid over this area; it stays empty in the DOM. */}
       <div ref={area} data-webview-area className="flex min-h-0 flex-1 flex-col">
         {!src && <Empty projectId={projectId} />}
-        {src && !live && <p className="m-auto text-[13px] text-faint">{t('browser.elsewhere')}</p>}
       </div>
     </div>
   )

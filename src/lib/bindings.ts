@@ -294,12 +294,18 @@ export type BrowserEngine =
 /**  Chromium through CEF (beta). */
 "chromium";
 
-/**  The page's address as the main webview receives it. */
+/**  A page's address as the main webview receives it (also a wanted new window's). */
 export type BrowserReport = {
 	url: string,
 } & BrowserTag;
 
-/**  The project and right panel tab a load was started for. */
+/**  The page's current address and whether it plays sound. */
+export type BrowserStatus = {
+	url: string,
+	audible: boolean,
+} & BrowserTag;
+
+/**  The project and tab a page belongs to. */
 export type BrowserTag = {
 	project: string,
 	tab: string,

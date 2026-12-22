@@ -1291,6 +1291,35 @@ test('deleting a chat empties the pane that showed it', async () => {
   expect(focusedContent(useApp.getState())).toBeNull()
 })
 
+test("a browser tab belongs to the focused chat's worktree and goes with it", async () => {
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  useApp.getState().openBrowser('https://a.com/')
+  const page = () => allTabs(activeLayout(useApp.getState())).find((c) => c.kind === 'browser')
+  expect(page()).toMatchObject({ target: { sessionId: 's1' } })
+  // The right panel stays on the worktree while its page is in front.
+  expect(panelTarget(useApp.getState())).toEqual({ sessionId: 's1' })
+  // A link that wanted a new window opens beside its page, in the same worktree.
+  const from = page()
+  useApp.getState().openBrowser('https://b.com/', from?.kind === 'browser' ? from.id : '')
+  expect(focusedContent(useApp.getState())).toMatchObject({
+    url: 'https://b.com/',
+    target: { sessionId: 's1' }
+  })
+  impl.sessionsDelete = async () => []
+  await useApp.getState().deleteSession('s1', false)
+  expect(page()).toMatchObject({ url: 'https://a.com/', target: { projectId: 'p1' } })
+})
+
+test("deleting a chat with its worktree closes that worktree's browser tabs", async () => {
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  useApp.getState().openBrowser('https://a.com/')
+  impl.sessionsDelete = async () => []
+  await useApp.getState().deleteSession('s1', true)
+  expect(allTabs(activeLayout(useApp.getState()))).toEqual([])
+})
+
 test('removing a project forgets it and its chats', async () => {
   await useApp.getState().load()
   await useApp.getState().removeProject('p1')

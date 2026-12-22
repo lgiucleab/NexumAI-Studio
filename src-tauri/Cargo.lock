@@ -3482,8 +3482,10 @@ dependencies = [
  "trash",
  "uuid",
  "webkit2gtk",
+ "webview2-com",
  "which",
  "window-vibrancy",
+ "windows-core",
  "zeroize",
 ]
 

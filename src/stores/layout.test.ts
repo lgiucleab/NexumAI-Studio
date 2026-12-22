@@ -177,6 +177,21 @@ describe('saving and loading', () => {
     expect(allTabs(back)[1]).toEqual(chat('b'))
   })
 
+  it('keeps the worktree a browser tab belongs to, and the tab when that is gone', () => {
+    const page = (sessionId: string) =>
+      ({
+        kind: 'browser',
+        id: 'w',
+        url: 'https://a.com/',
+        title: null,
+        target: { sessionId }
+      }) as const
+    const back = (id: string) =>
+      allTabs(parseLayout({ projectId: 'p', ...toStored(columns(page(id))) }, known))
+    expect(back('a')).toEqual([page('a')])
+    expect(back('gone')).toEqual([{ kind: 'browser', id: 'w', url: 'https://a.com/', title: null }])
+  })
+
   it('drops stale, foreign and broken tabs and never throws', () => {
     const raw = {
       projectId: 'p',

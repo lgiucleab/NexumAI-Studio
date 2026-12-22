@@ -46,10 +46,16 @@ function parseTab(raw: unknown, projectId: string, known: Known): TabContent | n
   if (p.kind === 'draft' && p.projectId === projectId) {
     return { kind: 'draft', projectId }
   }
-  if (p.kind === 'browser' && str(p.id) && (p.url === null || str(p.url))) {
-    return { kind: 'browser', id: p.id, url: p.url, title: str(p.title) ? p.title : null }
-  }
   const target = parseTarget(p.target, projectId, known)
+  if (p.kind === 'browser' && str(p.id) && (p.url === null || str(p.url))) {
+    return {
+      kind: 'browser',
+      id: p.id,
+      url: p.url,
+      title: str(p.title) ? p.title : null,
+      ...(target && { target })
+    }
+  }
   if (p.kind === 'graph' && str(p.id) && target) {
     return { kind: 'graph', id: p.id, target }
   }

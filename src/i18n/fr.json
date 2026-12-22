@@ -1091,7 +1091,8 @@
     "emptyHint": "Démarrez le serveur de dev du projet et son adresse locale s'affichera ici, ou saisissez-en une ci-dessus.",
     "run": "Exécuter",
     "addCommand": "Ajouter une commande",
-    "elsewhere": "La page s’affiche dans un autre volet. Cliquez ici pour l’afficher dans celui-ci."
+    "asleep": "en veille",
+    "playing": "Lecture audio"
   },
   "market": {
     "title": "Plugins",

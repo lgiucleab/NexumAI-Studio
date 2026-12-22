@@ -1,18 +1,24 @@
-//! The right panel's Browser: one native view in the main window, laid over
-//! the panel's content area, drawn by an engine (spec step 2.22): the system's
-//! own webview (`system.rs`), or Chromium (`chromium.rs`, the `cef` feature,
-//! macOS for now). It shows any http or https page; no capability reaches it
-//! (`tests/guard_browser_capability.rs`), and Nexum injects nothing but back,
-//! forward and reload.
+//! The Browser: one native view per browser tab in the main window, laid over the
+//! tab's content area and drawn by an engine (spec step 2.22): the system's own
+//! webview (`system.rs`), or Chromium (`chromium.rs`, the `cef` feature, macOS for
+//! now). It shows any http or https page and no capability reaches it
+//! (`tests/guard_browser_capability.rs`). What Nexum runs inside a page: back and
+//! forward, and `form_text.js`, once, before freeing a page that is out of view.
+//! Whatever a page answers is untrusted: it is only compared with what Nexum expects.
 
 use crate::commands::ApiError;
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
+use std::time::Duration;
 use tauri::{AppHandle, Manager, Url};
 
+mod audio;
 #[cfg(all(feature = "cef", target_os = "macos"))]
 mod chromium;
 mod system;
+mod views;
+
+pub use views::Views;
 
 /// Which engine draws the Browser's pages.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
@@ -34,19 +40,25 @@ pub enum Action {
     Reload,
 }
 
-/// One way of drawing the Browser's view. Each engine keeps at most one view,
-/// which the commands below open, place, hide and close.
+/// Takes the JSON a script run in a page came back with.
+pub type Answer = Box<dyn Fn(String) + Send>;
+
+/// One way of drawing the Browser's pages, each known by its tab's id.
 pub trait BrowserEngine: Send + Sync {
-    /// Loads `url`, creating the view over `rect` the first time.
-    fn open(&self, app: &AppHandle, url: Url, rect: Rect) -> Result<(), ApiError>;
-    /// Shows the view over `rect`, if there is one.
-    fn bounds(&self, app: &AppHandle, rect: Rect) -> Result<(), ApiError>;
-    /// Hides the view, if there is one.
-    fn hide(&self, app: &AppHandle) -> Result<(), ApiError>;
+    /// Loads `url` in `tab`'s view, creating it over `rect` the first time.
+    fn open(&self, app: &AppHandle, tab: &str, url: Url, rect: Rect) -> Result<(), ApiError>;
+    /// Shows `tab`'s view over `rect`, if there is one.
+    fn bounds(&self, app: &AppHandle, tab: &str, rect: Rect) -> Result<(), ApiError>;
+    /// Hides `tab`'s view, if there is one.
+    fn hide(&self, app: &AppHandle, tab: &str) -> Result<(), ApiError>;
     /// Back, forward or reload.
-    fn go(&self, app: &AppHandle, action: Action) -> Result<(), ApiError>;
-    /// Closes the view (the user switched to the other engine).
-    fn close(&self, app: &AppHandle) -> Result<(), ApiError>;
+    fn go(&self, app: &AppHandle, tab: &str, action: Action) -> Result<(), ApiError>;
+    /// Closes `tab`'s view.
+    fn close(&self, app: &AppHandle, tab: &str) -> Result<(), ApiError>;
+    /// `tab`'s current address and whether it plays sound; none when it can't be told.
+    fn status(&self, app: &AppHandle, tab: &str) -> Option<(Url, bool)>;
+    /// Runs `js` in `tab`'s page and hands its result, as JSON, to `answer`.
+    fn eval(&self, app: &AppHandle, tab: &str, js: &str, answer: Answer) -> Result<(), ApiError>;
 }
 
 /// The engines this build has, the default first.
@@ -77,22 +89,28 @@ pub fn shutdown() {
     chromium::shutdown();
 }
 
-/// The engine whose view is open now, so a switch closes the other one first.
-#[derive(Default)]
-pub struct Current(Mutex<Option<EngineKind>>);
+/// What every page's webview label starts with; the tab's id follows. No capability may match one.
+pub const LABEL: &str = "browser-";
 
-/// The engine the last command used (the System one before any open).
-fn current(app: &AppHandle) -> Result<&'static dyn BrowserEngine, ApiError> {
-    let kind = *app
-        .state::<Current>()
-        .0
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
-    engine(kind.unwrap_or(EngineKind::System))
+/// The webview label of `tab`'s page.
+pub(crate) fn label(tab: &str) -> String {
+    format!("{LABEL}{tab}")
 }
 
-/// The Browser webview's label. No capability may match it.
-pub const LABEL: &str = "browser";
+/// `tab` when it is a plain id (letters, digits, `-`), as every tab's is: it becomes part of a label.
+fn checked_tab(tab: &str) -> Result<&str, ApiError> {
+    let plain = tab.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
+    if plain && !tab.is_empty() && tab.len() <= 64 {
+        Ok(tab)
+    } else {
+        Err(ApiError::new("browser.failed", "not a tab id"))
+    }
+}
+
+/// The engine drawing `tab`'s page, or none when it has no page open.
+fn engine_of(app: &AppHandle, tab: &str) -> Option<&'static dyn BrowserEngine> {
+    engine(app.state::<Views>().engine_of(tab)?).ok()
+}
 
 /// Whether the Browser may load `url`: http or https only, never Nexum's own
 /// address (`app`, the main webview's) nor a host Tauri serves its own
@@ -139,76 +157,6 @@ pub(crate) fn user_agent(os: &str, arch: &str) -> Option<String> {
     ))
 }
 
-/// The event that tells the main webview the page's current address.
-pub(crate) const URL_EVENT: &str = "browser://url";
-/// The event that tells the main webview the page's title (it names the tab).
-pub(crate) const TITLE_EVENT: &str = "browser://title";
-
-/// The project and right panel tab a load was started for.
-#[derive(Debug, Clone, Default, Serialize, specta::Type)]
-#[serde(rename = "BrowserTag")] // The UI's name for it; never reaches the JSON.
-struct Tag {
-    project: String,
-    tab: String,
-}
-
-/// The project and tab the Browser's current load was started for. A report
-/// is tagged with them when it is sent, so one still in flight after the
-/// focused project or the shown browser tab changed is recognised (and
-/// dropped) by the frontend: the one webview serves every browser tab.
-#[derive(Default)]
-pub struct LoadTag(Mutex<Tag>);
-
-impl LoadTag {
-    /// Marks the loads from now on as `project`'s tab `tab`'s.
-    fn set(&self, project: &str, tab: &str) {
-        *self.0.lock().unwrap_or_else(|e| e.into_inner()) = Tag {
-            project: project.to_string(),
-            tab: tab.to_string(),
-        };
-    }
-
-    /// The current tag.
-    fn get(&self) -> Tag {
-        self.0.lock().unwrap_or_else(|e| e.into_inner()).clone()
-    }
-}
-
-/// The page's address as the main webview receives it.
-#[derive(Debug, Clone, Serialize, specta::Type)]
-#[serde(rename = "BrowserReport")] // The UI's name for it; never reaches the JSON.
-pub(crate) struct Report {
-    url: String,
-    #[serde(flatten)]
-    tag: Tag,
-}
-
-/// The page's title as the main webview receives it.
-#[derive(Debug, Clone, Serialize, specta::Type)]
-#[serde(rename = "BrowserTitle")] // The UI's name for it; never reaches the JSON.
-pub(crate) struct TitleReport {
-    title: String,
-    #[serde(flatten)]
-    tag: Tag,
-}
-
-/// The report for a page that started loading at `url`; none for a page's
-/// own `about:blank` and the like (only web addresses reach the field).
-pub(crate) fn report(url: &Url, tag: &LoadTag) -> Option<Report> {
-    matches!(url.scheme(), "http" | "https").then(|| Report {
-        url: url.to_string(),
-        tag: tag.get(),
-    })
-}
-
-/// The report for the page's new title.
-pub(crate) fn title_report(title: &str, tag: &LoadTag) -> TitleReport {
-    TitleReport {
-        title: title.to_string(),
-        tag: tag.get(),
-    }
-}
-
 /// Where the webview goes: the panel's content area in CSS pixels of the main
 /// window, which are Tauri's logical pixels (the scale factor is applied for us).
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -244,9 +192,8 @@ pub async fn browser_engines() -> Vec<EngineKind> {
     available()
 }
 
-/// Loads `url` in the Browser for `project`'s right panel tab `tab` with
-/// `engine`, creating its view over `rect` the first time. A different engine
-/// than last time closes the old view first.
+/// Loads `url` in the page of `project`'s browser tab `tab` with `engine`, creating
+/// its view over `rect` the first time. A view of the other engine closes first.
 // Async: creating a webview from a command running on the main thread deadlocks on Windows.
 #[tauri::command]
 pub async fn browser_open(
@@ -258,36 +205,91 @@ pub async fn browser_open(
     engine: EngineKind,
 ) -> Result<(), ApiError> {
     let url = checked(&app, &url)?;
+    let tab = checked_tab(&tab)?;
     let next = self::engine(engine)?;
-    let previous = app
-        .state::<Current>()
-        .0
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .replace(engine);
-    if let Some(old) = previous.filter(|k| *k != engine) {
-        self::engine(old)?.close(&app)?;
+    if let Some(old) = app.state::<Views>().opened(&project, tab, engine) {
+        self::engine(old)?.close(&app, tab)?;
     }
-    app.state::<LoadTag>().set(&project, &tab);
-    next.open(&app, url, rect)
+    if let Err(e) = next.open(&app, tab, url, rect) {
+        app.state::<Views>().closed(tab);
+        return Err(e);
+    }
+    views::watch(&app);
+    Ok(())
 }
 
-/// Shows the Browser over `rect` (after a resize, or when it may show again).
+/// Shows `tab`'s page over `rect` (after a resize, or when it may show again).
 #[tauri::command]
-pub async fn browser_bounds(app: AppHandle, rect: Rect) -> Result<(), ApiError> {
-    current(&app)?.bounds(&app, rect)
+pub async fn browser_bounds(app: AppHandle, tab: String, rect: Rect) -> Result<(), ApiError> {
+    engine_of(&app, &tab).map_or(Ok(()), |e| e.bounds(&app, &tab, rect))
 }
 
-/// Hides the Browser (the panel closed, another item, or something drawn on top).
+/// Hides `tab`'s page (another tab shown, or something drawn on top).
 #[tauri::command]
-pub async fn browser_hide(app: AppHandle) -> Result<(), ApiError> {
-    current(&app)?.hide(&app)
+pub async fn browser_hide(app: AppHandle, tab: String) -> Result<(), ApiError> {
+    engine_of(&app, &tab).map_or(Ok(()), |e| e.hide(&app, &tab))
 }
 
-/// Back, forward or reload in the Browser's page.
+/// Back, forward or reload in `tab`'s page.
 #[tauri::command]
-pub async fn browser_go(app: AppHandle, action: Action) -> Result<(), ApiError> {
-    current(&app)?.go(&app, action)
+pub async fn browser_go(app: AppHandle, tab: String, action: Action) -> Result<(), ApiError> {
+    engine_of(&app, &tab).map_or(Ok(()), |e| e.go(&app, &tab, action))
+}
+
+/// Closes `tab`'s page (its tab closed).
+#[tauri::command]
+pub async fn browser_close(app: AppHandle, tab: String) -> Result<(), ApiError> {
+    close(&app, &tab)
+}
+
+/// Closes `tab`'s page, if it is open.
+fn close(app: &AppHandle, tab: &str) -> Result<(), ApiError> {
+    match app.state::<Views>().closed(tab) {
+        Some(kind) => engine(kind)?.close(app, tab),
+        None => Ok(()),
+    }
+}
+
+/// Closes every page: the main webview starts over and no tab of its knows them any more.
+pub fn close_all(app: &AppHandle) {
+    for tab in app.state::<Views>().tabs() {
+        let _ = close(app, &tab);
+    }
+}
+
+/// How long a page gets to say whether it holds typed text.
+const ANSWER: Duration = Duration::from_secs(2);
+
+/// Runs `js` in `tab`'s page and returns its result as JSON; none when it fails or takes too long.
+async fn ask(app: &AppHandle, tab: &str, js: &str) -> Option<String> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let tx = Mutex::new(Some(tx));
+    let answer: Answer = Box::new(move |json| {
+        if let Some(tx) = tx.lock().unwrap_or_else(|e| e.into_inner()).take() {
+            let _ = tx.send(json);
+        }
+    });
+    engine_of(app, tab)?.eval(app, tab, js, answer).ok()?;
+    tokio::time::timeout(ANSWER, rx).await.ok()?.ok()
+}
+
+/// Frees `tab`'s page, which is out of view, and returns the address to load when it
+/// comes back. Returns null and keeps the page when it plays sound, may hold text the
+/// user typed, or doesn't answer.
+#[tauri::command]
+pub async fn browser_sleep(app: AppHandle, tab: String) -> Result<Option<String>, ApiError> {
+    let Some((url, false)) = engine_of(&app, &tab).and_then(|e| e.status(&app, &tab)) else {
+        return Ok(None);
+    };
+    if ask(&app, &tab, include_str!("form_text.js"))
+        .await
+        .as_deref()
+        != Some(r#""clean""#)
+    {
+        return Ok(None);
+    }
+    close(&app, &tab)?;
+    Ok(Some(url.to_string()))
 }
 
 #[cfg(test)]
@@ -368,22 +370,12 @@ mod tests {
     }
 
     #[test]
-    fn a_report_carries_the_project_and_tab_its_load_was_started_for() {
-        let tag = LoadTag::default();
-        tag.set("p1", "b1");
-        let page = Url::parse("http://localhost:5173/pricing").unwrap();
-        let r = report(&page, &tag).unwrap();
-        assert_eq!(
-            serde_json::to_value(&r).unwrap(),
-            serde_json::json!({ "url": "http://localhost:5173/pricing", "project": "p1", "tab": "b1" })
-        );
-        // Another tab of the same project takes the webview: its loads are told apart.
-        tag.set("p1", "b2");
-        assert_eq!(report(&page, &tag).unwrap().tag.tab, "b2");
-        tag.set("p2", "b3");
-        assert_eq!(report(&page, &tag).unwrap().tag.project, "p2");
-        // A page's own `about:blank` never reaches the field.
-        assert!(report(&Url::parse("about:blank").unwrap(), &tag).is_none());
+    fn a_tab_id_becomes_a_label_only_when_it_is_a_plain_id() {
+        let id = "0f8fad5b-d9cb-469f-a165-70867728950e";
+        assert_eq!(label(checked_tab(id).unwrap()), format!("browser-{id}"));
+        for bad in ["", "a b", "a/b", "main:x", "é", &"a".repeat(65)] {
+            assert!(checked_tab(bad).is_err(), "{bad}");
+        }
     }
 
     #[test]
@@ -418,15 +410,5 @@ mod tests {
             );
         }
         assert!(serde_json::from_value::<Action>("eval".into()).is_err());
-    }
-
-    #[test]
-    fn a_title_report_carries_the_same_tag() {
-        let tag = LoadTag::default();
-        tag.set("p1", "b1");
-        assert_eq!(
-            serde_json::to_value(title_report("Pricing", &tag)).unwrap(),
-            serde_json::json!({ "title": "Pricing", "project": "p1", "tab": "b1" })
-        );
     }
 }

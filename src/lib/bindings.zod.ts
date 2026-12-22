@@ -111,6 +111,11 @@ export const browserTagSchema = z.object({
     tab: z.string()
 });
 
+export const browserStatusSchema = z.object({
+    url: z.string(),
+    audible: z.boolean()
+}).and(browserTagSchema);
+
 export const browserTitleSchema = z.object({
     title: z.string()
 }).and(browserTagSchema);

@@ -1091,7 +1091,8 @@
     "emptyHint": "Inicia el servidor de desarrollo del proyecto y su dirección local aparecerá aquí, o escribe una arriba.",
     "run": "Ejecutar",
     "addCommand": "Añadir un comando",
-    "elsewhere": "La página se muestra en otro panel. Haz clic aquí para mostrarla en este."
+    "asleep": "en reposo",
+    "playing": "Reproduce sonido"
   },
   "market": {
     "title": "Plugins",

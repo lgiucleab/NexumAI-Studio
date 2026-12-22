@@ -1,10 +1,10 @@
 /** Tests for a Browser tab: the native webview's placement, the address field, chips and Run. */
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, expect, test, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import '../../i18n'
 import en from '../../i18n/en.json'
 
-/** Browser API calls the tab made, in order: [name, first argument]. */
+/** Browser API calls the tab made, in order: [name, what for]. */
 const calls: [string, unknown][] = []
 /** The engines the mocked build has. */
 let engines = ['system']
@@ -29,13 +29,15 @@ vi.mock('../../lib/api', async (real) => ({
   browserOpen: async (url: string, _rect: unknown, project: string, tab: string, engine: string) =>
     void calls.push(['open', `${project}/${tab} ${url}`], ['engine', engine]),
   browserEngines: async () => engines,
-  browserBounds: async (rect: unknown) => void calls.push(['bounds', rect]),
-  browserHide: async () => void calls.push(['hide', null]),
-  browserGo: async (action: string) => void calls.push(['go', action])
+  browserBounds: async (_tab: string, rect: unknown) => void calls.push(['bounds', rect]),
+  browserHide: async (tab: string) => void calls.push(['hide', tab]),
+  browserClose: async (tab: string) => void calls.push(['close', tab]),
+  browserGo: async (tab: string, action: string) => void calls.push(['go', `${tab} ${action}`])
 }))
 const { useApp, initialState, focusedContent } = await import('../../stores/app')
 const { allTabs, columns, layoutOf } = await import('../../stores/layout')
 const { BrowserTab: Tab } = await import('./BrowserTab')
+const { watchPages } = await import('./pages')
 const { TooltipProvider } = await import('../../components/ui/tooltip')
 const { usePanel } = await import('../../stores/panel')
 const { useQuickDialog } = await import('../quick/dialog')
@@ -81,6 +83,8 @@ const book = {
 }
 const runCommand = vi.fn(async () => {})
 
+let stop = () => {}
+
 beforeEach(() => {
   calls.length = 0
   engines = ['system']
@@ -93,6 +97,13 @@ beforeEach(() => {
     runCommand,
     layouts: { p1: pages(['b1', null]) }
   })
+  stop = watchPages()
+})
+afterEach(() => {
+  cleanup()
+  // Every tab closes, so the next test starts with nothing loaded.
+  useApp.setState({ layouts: {} })
+  stop()
 })
 
 /** The addresses loaded, without the project and tab each load was tagged with. */
@@ -134,6 +145,8 @@ test('pages open in the chosen engine, and in System when this build has no Chro
   await waitFor(() => expect(opened()).toEqual(['http://localhost:6006/']))
   expect(calls.filter(([n]) => n === 'engine').map(([, e]) => e)).toEqual(['system'])
   first.unmount()
+  useApp.setState({ layouts: {} })
+  useApp.setState({ layouts: { p1: pages(['b1', null]) } })
   calls.length = 0
   engines = ['system', 'chromium']
   render(<BrowserTab />)
@@ -168,7 +181,7 @@ test("the field shows the page's real address, without loading it again", async 
   expect(opened()).toHaveLength(1)
 })
 
-test('a page report that was loaded for another project is dropped', async () => {
+test('a page of another project keeps reporting to its own tab', async () => {
   useApp.setState({
     layouts: {
       p1: pages(['b1', 'http://localhost:5173/']),
@@ -177,17 +190,13 @@ test('a page report that was loaded for another project is dropped', async () =>
   })
   render(<BrowserTab />)
   await waitFor(() => expect(opened()).toHaveLength(1))
-  // The focused project changes while p1's page is still reporting.
   act(() => useApp.setState({ activeProject: 'p2' }))
   act(() => reported({ payload: { url: 'http://localhost:5173/late', project: 'p1', tab: 'b1' } }))
   expect(urlOf('p2', 'b2')).toBe('http://localhost:4000/')
-  expect(urlOf('p1', 'b1')).toBe('http://localhost:5173/')
-  await waitFor(() => expect(calls).toContainEqual(['open', 'p2/b2 http://localhost:4000/']))
-  act(() => reported({ payload: { url: 'http://localhost:4000/next', project: 'p2', tab: 'b2' } }))
-  expect(urlOf('p2', 'b2')).toBe('http://localhost:4000/next')
+  expect(urlOf('p1', 'b1')).toBe('http://localhost:5173/late')
 })
 
-test("switching between two browser tabs loads each one's address; a late report for the other is dropped", async () => {
+test('switching between two browser tabs keeps both pages: going back loads nothing', async () => {
   useApp.setState({
     layouts: { p1: pages(['b1', 'http://localhost:5173/'], ['b2', 'https://example.com/']) }
   })
@@ -195,24 +204,18 @@ test("switching between two browser tabs loads each one's address; a late report
   await waitFor(() => expect(calls).toContainEqual(['open', 'p1/b1 http://localhost:5173/']))
   act(() => useApp.getState().activateTab('browser:b2'))
   await waitFor(() => expect(calls).toContainEqual(['open', 'p1/b2 https://example.com/']))
+  expect(calls).toContainEqual(['hide', 'b1'])
   expect(address()).toHaveValue('https://example.com/')
-  // b1's page was still loading when b2 took the webview.
-  act(() => reported({ payload: { url: 'http://localhost:5173/late', project: 'p1', tab: 'b1' } }))
-  expect(urlOf('p1', 'b1')).toBe('http://localhost:5173/')
-  expect(urlOf('p1', 'b2')).toBe('https://example.com/')
   act(() => useApp.getState().activateTab('browser:b1'))
-  await waitFor(() =>
-    expect(opened()).toEqual([
-      'http://localhost:5173/',
-      'https://example.com/',
-      'http://localhost:5173/'
-    ])
-  )
+  await waitFor(() => expect(calls).toContainEqual(['hide', 'b2']))
+  await waitFor(() => expect(last()).toBe('bounds'))
+  expect(opened()).toHaveLength(2)
 })
 
-test("the page's title names its tab; one from another tab is dropped", async () => {
+test("the page's title names its own tab; one from a tab without a page is dropped", async () => {
   useApp.setState({ layouts: { p1: pages(['b1', 'https://example.com/'], ['b2', null]) } })
   render(<BrowserTab />)
+  await waitFor(() => expect(opened()).toHaveLength(1))
   const title = (payload: Report) => act(() => listeners.get('browser://title')?.({ payload }))
   title({ title: 'Example', project: 'p1', tab: 'b1' })
   title({ title: 'Other', project: 'p1', tab: 'b2' })
@@ -252,24 +255,36 @@ test('the webview hides while a dialog is open and when the tab goes away', asyn
   dialog.remove()
   await waitFor(() => expect(last()).toBe('bounds'))
   unmount()
-  expect(last()).toBe('hide')
+  await waitFor(() => expect(last()).toBe('hide'))
 })
 
-test("with two browser tabs on screen, the focused group's has the webview; the other asks for a click", async () => {
+test('two browser tabs side by side both show their page', async () => {
   const b1 = { kind: 'browser' as const, id: 'b1', url: 'https://example.com/' }
   const b2 = { kind: 'browser' as const, id: 'b2', url: 'http://localhost:5173/' }
-  const l = columns(b1, b2)
-  useApp.setState({ layouts: { p1: { ...l, focus: Object.keys(l.groups)[1] } } })
+  useApp.setState({ layouts: { p1: columns(b1, b2) } })
   render(
     <TooltipProvider>
       <Tab tab={b1} />
+      <Tab tab={b2} />
     </TooltipProvider>
   )
-  expect(screen.getByText(en.browser.elsewhere)).toBeInTheDocument()
-  await new Promise((r) => setTimeout(r, 20))
-  expect(opened()).toEqual([])
-  act(() => useApp.getState().focusGroup(Object.keys(l.groups)[0]))
-  await waitFor(() => expect(opened()).toEqual(['https://example.com/']))
+  await waitFor(() => expect(opened()).toEqual(['https://example.com/', 'http://localhost:5173/']))
+  expect(calls.some(([n]) => n === 'hide')).toBe(false)
+})
+
+test("a worktree's browser tab opens on the address its own terminals printed", async () => {
+  useApp.setState({
+    addresses: {
+      p1: [
+        { url: 'http://localhost:9000/', source: null },
+        { url: 'http://localhost:7000/', source: null, session: 's1' }
+      ]
+    }
+  })
+  const tab = { kind: 'browser' as const, id: 'b1', url: null, target: { sessionId: 's1' } }
+  useApp.setState({ layouts: { p1: layoutOf(tab) } })
+  render(<BrowserTab />)
+  await waitFor(() => expect(opened()).toEqual(['http://localhost:7000/']))
 })
 
 test('back, forward, reload and ↗ act on the page', async () => {
@@ -280,9 +295,9 @@ test('back, forward, reload and ↗ act on the page', async () => {
   fireEvent.click(screen.getByRole('button', { name: en.browser.reload }))
   fireEvent.click(screen.getByRole('button', { name: en.browser.openExternal }))
   expect(calls.filter(([n]) => n === 'go' || n === 'openLink')).toEqual([
-    ['go', 'back'],
-    ['go', 'forward'],
-    ['go', 'reload'],
+    ['go', 'b1 back'],
+    ['go', 'b1 forward'],
+    ['go', 'b1 reload'],
     ['openLink', 'https://example.com/']
   ])
 })

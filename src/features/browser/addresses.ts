@@ -7,8 +7,11 @@ import { useApp, type State } from '../../stores/app'
 import { terminals } from '../terminals/registry'
 import { addAddress, browsable, localUrls } from './urls'
 
-/** The project a registry key's terminal belongs to, and the saved command it runs (if one). */
-function ownerOf(s: State, key: string): { projectId: string; source: string | null } | null {
+/** The project a terminal belongs to, the saved command it runs and the chat whose folder it is in (if any). */
+type Owner = { projectId: string; source: string | null; session?: string }
+
+/** The owner of a registry key's terminal. */
+function ownerOf(s: State, key: string): Owner | null {
   const [kind, ...rest] = key.split(':')
   const id = rest.join(':')
   if (kind === 'command') {
@@ -19,7 +22,8 @@ function ownerOf(s: State, key: string): { projectId: string; source: string | n
   }
   if (kind === 'terminal') {
     const p = Object.entries(s.terminalsByProject).find(([, l]) => l.some((t) => t.id === id))
-    return p ? { projectId: p[0], source: null } : null
+    const session = p?.[1].find((t) => t.id === id)?.session
+    return p ? { projectId: p[0], source: null, ...(session && { session }) } : null
   }
   if (kind === 'panel') {
     // `panel:p:<project>:<tab>` or `panel:s:<session>:<tab>` (see `targetKey`).
@@ -29,7 +33,7 @@ function ownerOf(s: State, key: string): { projectId: string; source: string | n
     const session = Object.values(s.sessions)
       .flat()
       .find((x) => x.id === rest[1])
-    return session ? { projectId: session.projectId, source: null } : null
+    return session ? { projectId: session.projectId, source: null, session: session.id } : null
   }
   // CLI views print the agent's output, not a dev server's.
   return null
@@ -49,10 +53,11 @@ export function watchAddresses(): () => void {
     if (!owner) {
       return
     }
-    let list = s.addresses[owner.projectId] ?? []
+    const { projectId, ...found } = owner
+    let list = s.addresses[projectId] ?? []
     for (const url of urls) {
-      list = addAddress(list, { url, source: owner.source })
+      list = addAddress(list, { url, ...found })
     }
-    useApp.setState({ addresses: { ...s.addresses, [owner.projectId]: list } })
+    useApp.setState({ addresses: { ...s.addresses, [projectId]: list } })
   })
 }

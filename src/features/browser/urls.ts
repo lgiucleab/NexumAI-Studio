@@ -14,8 +14,8 @@ const BARE_LOCAL = /^(?:localhost|127\.0\.0\.1|\[::1\]):\d/
 /** Starts with a scheme ("https:", "javascript:"), not a host and port ("example.com:8443"). */
 const SCHEME = /^[a-z][a-z\d+.-]*:(?!\d)/i
 
-/** A found address and the saved command that printed it (null for a shell). */
-export type Address = { url: string; source: string | null }
+/** A found address, the saved command that printed it (null for a shell), and its worktree's chat. */
+export type Address = { url: string; source: string | null; session?: string }
 
 /** How many chips a project keeps. */
 const MAX = 5

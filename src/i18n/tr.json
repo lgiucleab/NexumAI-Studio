@@ -1091,7 +1091,8 @@
     "emptyHint": "Projenin geliştirme sunucusunu başlatın, yerel adresi burada görünür; ya da yukarıya bir adres yazın.",
     "run": "Çalıştır",
     "addCommand": "Komut ekle",
-    "elsewhere": "Sayfa başka bir panelde gösteriliyor. Bu panelde göstermek için buraya tıklayın."
+    "asleep": "uykuda",
+    "playing": "Ses çalıyor"
   },
   "market": {
     "title": "Eklentiler",

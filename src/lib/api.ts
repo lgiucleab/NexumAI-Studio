@@ -996,11 +996,11 @@ export const conflictRestart = (target: GitTarget, path: string) =>
   call<void>('conflict_restart', none, { ...target, path })
 /** Opens an https link in the browser. */
 export const openLink = (url: string) => call<void>('open_link', none, { url })
-/** Where the Browser's webview sits: the panel's content area, in CSS pixels of the window. */
+/** Where a browser page sits: its tab's content area, in CSS pixels of the window. */
 export type BrowserRect = { x: number; y: number; width: number; height: number }
 /**
- * Loads `url` in the Browser's webview for `project`'s panel tab `tab`,
- * creating it over `rect` the first time. The page's reports carry both back.
+ * Loads `url` in the page of `project`'s browser tab `tab`, creating its view over
+ * `rect` the first time. The page's reports carry both back.
  */
 export const browserOpen = (
   url: string,
@@ -1023,13 +1023,19 @@ export const terminalThemesRead = (name: string, text: string) =>
 /** The engines this build has, System first. */
 export const browserEngines = () =>
   call<BrowserEngine[]>('browser_engines', z.array(s.browserEngineSchema))
-/** Moves the Browser's webview over `rect` and shows it. */
-export const browserBounds = (rect: BrowserRect) => call<void>('browser_bounds', none, { rect })
-/** Hides the Browser's webview. */
-export const browserHide = () => call<void>('browser_hide', none)
-/** Back, forward or reload in the Browser's page. */
-export const browserGo = (action: 'back' | 'forward' | 'reload') =>
-  call<void>('browser_go', none, { action })
+/** Moves a browser tab's page over `rect` and shows it. */
+export const browserBounds = (tab: string, rect: BrowserRect) =>
+  call<void>('browser_bounds', none, { tab, rect })
+/** Hides a browser tab's page. */
+export const browserHide = (tab: string) => call<void>('browser_hide', none, { tab })
+/** Back, forward or reload in a browser tab's page. */
+export const browserGo = (tab: string, action: 'back' | 'forward' | 'reload') =>
+  call<void>('browser_go', none, { tab, action })
+/** Closes a browser tab's page. */
+export const browserClose = (tab: string) => call<void>('browser_close', none, { tab })
+/** Frees a page out of view: the address to load again, or null when it must stay (typed text, sound). */
+export const browserSleep = (tab: string) =>
+  call<string | null>('browser_sleep', z.string().nullable(), { tab })
 
 /** Lines containing `query` in the project's files (any case unless `how` says); null if not a repository. */
 export const searchProject = (target: GitTarget, query: string, how?: Partial<SearchHow>) =>

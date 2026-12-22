@@ -1091,7 +1091,8 @@
     "emptyHint": "Starte den Dev-Server des Projekts und seine lokale Adresse erscheint hier, oder gib oben eine ein.",
     "run": "Ausführen",
     "addCommand": "Befehl hinzufügen",
-    "elsewhere": "Die Seite wird in einem anderen Bereich angezeigt. Hier klicken, um sie in diesem anzuzeigen."
+    "asleep": "im Ruhezustand",
+    "playing": "Spielt Ton ab"
   },
   "market": {
     "title": "Plugins",

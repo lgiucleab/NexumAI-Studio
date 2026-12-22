@@ -16,7 +16,8 @@ export type TabContent =
   | { kind: 'command'; id: string }
   // A new worktree's setup script (Phase 4 §6.1.1), keyed by its session.
   | { kind: 'setup'; id: string }
-  | { kind: 'browser'; id: string; url: string | null; title?: string | null }
+  // `target`: the worktree it was opened from.
+  | { kind: 'browser'; id: string; url: string | null; title?: string | null; target?: GitTarget }
   // `markdown`: the file drawn as a Markdown preview (Orca's "Open Markdown Preview").
   // `changes`: its diff instead of its text.
   | {

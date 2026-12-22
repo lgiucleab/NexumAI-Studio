@@ -1,55 +1,56 @@
-//! The System engine: the Browser as a Tauri child webview (label `browser`)
+//! The System engine: each page as a Tauri child webview (label `browser-<tab>`)
 //! of the main window: WKWebView on macOS, WebView2 on Windows, WebKitGTK on Linux.
 
 use super::{
-    Action, BrowserEngine, LABEL, LoadTag, Rect, TITLE_EVENT, URL_EVENT, allowed, app_url, failed,
-    navigable, report, title_report, user_agent,
+    Action, Answer, BrowserEngine, Rect, allowed, app_url, audio, failed, label, navigable,
+    user_agent, views,
 };
 use crate::commands::ApiError;
-use tauri::webview::{NewWindowResponse, PageLoadEvent, WebviewBuilder};
-use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Url, WebviewUrl};
+use std::time::Duration;
+use tauri::webview::{NewWindowResponse, PageLoadEvent, Webview, WebviewBuilder};
+use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, Url, WebviewUrl};
 
 /// The system webview engine.
 pub struct System;
 
+/// `tab`'s webview, if it is open.
+fn view(app: &AppHandle, tab: &str) -> Option<Webview> {
+    app.get_webview(&label(tab))
+}
+
 impl BrowserEngine for System {
-    /// Navigates the webview, or creates it over `rect` with the checks and reports wired in.
-    fn open(&self, app: &AppHandle, url: Url, rect: Rect) -> Result<(), ApiError> {
-        if let Some(view) = app.get_webview(LABEL) {
+    /// Navigates the tab's webview, or creates it over `rect` with the checks and reports wired in.
+    fn open(&self, app: &AppHandle, tab: &str, url: Url, rect: Rect) -> Result<(), ApiError> {
+        if let Some(view) = view(app, tab) {
             return view.navigate(url).map_err(failed);
         }
         let window = app
             .get_window("main")
             .ok_or_else(|| failed("no main window"))?;
         let own = app_url(app);
-        let (nav, popup, load) = (own.clone(), own, app.clone());
-        let mut builder = WebviewBuilder::new(LABEL, WebviewUrl::External(url));
+        let (nav, popup, opener) = (own.clone(), own, app.clone());
+        let (of_popup, of_load, of_title) = (tab.to_string(), tab.to_string(), tab.to_string());
+        let mut builder = WebviewBuilder::new(label(tab), WebviewUrl::External(url));
         if let Some(ua) = user_agent(std::env::consts::OS, std::env::consts::ARCH) {
             builder = builder.user_agent(&ua);
         }
         let builder = builder
             // Every navigation, the first included, is checked again.
             .on_navigation(move |u| navigable(u, nav.as_ref()))
-            // A link that opens a new window loads here instead.
+            // A link that opens a new window opens a tab instead.
             .on_new_window(move |u, _| {
-                if allowed(&u, popup.as_ref())
-                    && let Some(view) = load.get_webview(LABEL)
-                {
-                    let _ = view.navigate(u);
+                if allowed(&u, popup.as_ref()) {
+                    views::popup(&opener, &of_popup, &u);
                 }
                 NewWindowResponse::Deny
             })
-            .on_page_load(|view, payload| {
-                if payload.event() != PageLoadEvent::Started {
-                    return;
-                }
-                if let Some(r) = report(payload.url(), &view.state::<LoadTag>()) {
-                    let _ = view.emit_to("main", URL_EVENT, r);
+            .on_page_load(move |view, payload| {
+                if payload.event() == PageLoadEvent::Started {
+                    views::loading(view.app_handle(), &of_load, payload.url());
                 }
             })
-            .on_document_title_changed(|view, title| {
-                let r = title_report(&title, &view.state::<LoadTag>());
-                let _ = view.emit_to("main", TITLE_EVENT, r);
+            .on_document_title_changed(move |view, title| {
+                views::titled(view.app_handle(), &of_title, &title);
             });
         window
             .add_child(
@@ -62,8 +63,8 @@ impl BrowserEngine for System {
     }
 
     /// Moves, sizes and shows the webview.
-    fn bounds(&self, app: &AppHandle, rect: Rect) -> Result<(), ApiError> {
-        let Some(view) = app.get_webview(LABEL) else {
+    fn bounds(&self, app: &AppHandle, tab: &str, rect: Rect) -> Result<(), ApiError> {
+        let Some(view) = view(app, tab) else {
             return Ok(());
         };
         view.set_position(LogicalPosition::new(rect.x, rect.y))
@@ -73,16 +74,13 @@ impl BrowserEngine for System {
     }
 
     /// Hides the webview.
-    fn hide(&self, app: &AppHandle) -> Result<(), ApiError> {
-        match app.get_webview(LABEL) {
-            Some(view) => view.hide().map_err(failed),
-            None => Ok(()),
-        }
+    fn hide(&self, app: &AppHandle, tab: &str) -> Result<(), ApiError> {
+        view(app, tab).map_or(Ok(()), |v| v.hide().map_err(failed))
     }
 
-    /// Back, forward or reload: the only script Nexum runs in the page.
-    fn go(&self, app: &AppHandle, action: Action) -> Result<(), ApiError> {
-        let Some(view) = app.get_webview(LABEL) else {
+    /// Back, forward or reload.
+    fn go(&self, app: &AppHandle, tab: &str, action: Action) -> Result<(), ApiError> {
+        let Some(view) = view(app, tab) else {
             return Ok(());
         };
         match action {
@@ -94,10 +92,26 @@ impl BrowserEngine for System {
     }
 
     /// Closes the webview.
-    fn close(&self, app: &AppHandle) -> Result<(), ApiError> {
-        match app.get_webview(LABEL) {
-            Some(view) => view.close().map_err(failed),
-            None => Ok(()),
-        }
+    fn close(&self, app: &AppHandle, tab: &str) -> Result<(), ApiError> {
+        view(app, tab).map_or(Ok(()), |v| v.close().map_err(failed))
+    }
+
+    /// The webview's address (a script may have changed it) and sound.
+    fn status(&self, app: &AppHandle, tab: &str) -> Option<(Url, bool)> {
+        let view = view(app, tab)?;
+        let (tx, rx) = std::sync::mpsc::channel();
+        view.with_webview(move |v| {
+            let _ = tx.send(audio::audible(&v));
+        })
+        .ok()?;
+        // Bounded: the app may be quitting, and then the main thread never answers.
+        let audible = rx.recv_timeout(Duration::from_secs(5)).ok()?;
+        Some((view.url().ok()?, audible))
+    }
+
+    /// Runs `js` in the page; `answer` gets its result as JSON.
+    fn eval(&self, app: &AppHandle, tab: &str, js: &str, answer: Answer) -> Result<(), ApiError> {
+        let view = view(app, tab).ok_or_else(|| failed("the page is not open"))?;
+        view.eval_with_callback(js, answer).map_err(failed)
     }
 }

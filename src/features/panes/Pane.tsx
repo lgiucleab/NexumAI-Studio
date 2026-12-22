@@ -131,7 +131,8 @@ function TabBody({
     return <div className="grid flex-1 place-items-center text-faint">{t('chat.emptyPick')}</div>
   }
   if (content.kind === 'browser') {
-    return <BrowserTab tab={content} />
+    // Keyed: a tab's page, and what was typed in its bar, are its own.
+    return <BrowserTab key={content.id} tab={content} />
   }
   if (content.kind === 'graph') {
     return <GitGraph key={targetKey(content.target)} target={content.target} />

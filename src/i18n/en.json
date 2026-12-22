@@ -1091,7 +1091,8 @@
     "emptyHint": "Start the project's dev server and its local address shows here, or type one above.",
     "run": "Run",
     "addCommand": "Add a command",
-    "elsewhere": "The page shows in another pane. Click here to show it in this one."
+    "asleep": "asleep",
+    "playing": "Playing sound"
   },
   "market": {
     "title": "Plugins",

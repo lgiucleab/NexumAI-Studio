@@ -133,7 +133,7 @@ type TabProps = {
 /** One tab pill. */
 function Tab({ content, group, index, active, focused, lifted, liftedFrom, onLift }: TabProps) {
   const { t } = useTranslation()
-  const { label, icon, kind } = useTabLabel(content)
+  const { label, icon, kind, note } = useTabLabel(content)
   const key = tabKey(content)
   const app = useApp.getState
   const [renaming, setRenaming] = useState(false)
@@ -233,6 +233,7 @@ function Tab({ content, group, index, active, focused, lifted, liftedFrom, onLif
             ) : (
               <span className="tab-label min-w-0 truncate">{label}</span>
             )}
+            {note}
             <button
               type="button"
               tabIndex={-1}

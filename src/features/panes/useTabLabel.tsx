@@ -8,6 +8,7 @@ import {
   PlayIcon,
   SquareTerminalIcon,
   TriangleAlertIcon,
+  Volume2Icon,
   XCircleIcon
 } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -17,9 +18,13 @@ import { commandName, findSession, shownAddress, useApp } from '../../stores/app
 import type { TabContent } from '../../stores/layout'
 import { useCreating } from '../../stores/creating'
 import { useHooks } from '../../stores/hooks'
+import { usePages } from '../browser/pages'
 
-/** A tab's name, its icon, and what kind of thing it is (for the hover card). */
-export function useTabLabel(c: TabContent): { label: string; icon: ReactNode; kind: string } {
+/** A tab's name, its icon, what kind of thing it is (for the hover card), and what it is doing. */
+type TabLabel = { label: string; icon: ReactNode; kind: string; note?: ReactNode }
+
+/** What tab `c` is called. */
+export function useTabLabel(c: TabContent): TabLabel {
   const { t } = useTranslation()
   const session = useApp((s) => (c.kind === 'session' ? findSession(s, c.id) : undefined))
   const command = useApp((s) => {
@@ -38,8 +43,10 @@ export function useTabLabel(c: TabContent): { label: string; icon: ReactNode; ki
       : undefined
   )
   const address = useApp((s) =>
-    c.kind === 'browser' ? shownAddress(s, s.activeProject ?? '', c.url) : null
+    c.kind === 'browser' ? shownAddress(s, s.activeProject ?? '', c.url, c.target) : null
   )
+  const asleep = usePages((p) => c.kind === 'browser' && !!p.asleep[c.id])
+  const audible = usePages((p) => c.kind === 'browser' && !!p.audible[c.id])
   const setup = useHooks((s) => (c.kind === 'setup' ? s.setup[c.id]?.state : undefined))
   const making = useCreating((s) => (c.kind === 'creating' ? s.list[c.id] : undefined))
   const small = { width: 13, height: 13, 'aria-hidden': true, className: 'flex-none text-faint' }
@@ -94,7 +101,13 @@ export function useTabLabel(c: TabContent): { label: string; icon: ReactNode; ki
       return {
         label: c.title || host || t('changes.browser'),
         icon: <GlobeIcon {...small} />,
-        kind: t('changes.browser')
+        kind: t('changes.browser'),
+        // Freed to save memory, or playing sound.
+        note: asleep ? (
+          <span className="flex-none text-faint">{t('browser.asleep')}</span>
+        ) : audible ? (
+          <Volume2Icon role="img" aria-label={t('browser.playing')} className="size-3 flex-none" />
+        ) : undefined
       }
     }
     case 'graph':

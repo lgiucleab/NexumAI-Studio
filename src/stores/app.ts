@@ -194,7 +194,7 @@ export type State = {
   /** Tab-group layouts by project id; a project without one shows one empty group. */
   layouts: Record<string, ProjectLayout>
   /** Open shells by project id (they live until closed, not across restarts). */
-  terminalsByProject: Record<string, { id: string; name?: string }[]>
+  terminalsByProject: Record<string, { id: string; name?: string; session?: string }[]>
   /** Quick commands by project id; those of every project are under ''. */
   commands: Record<string, SavedCommand[]>
   /** Whether each registry terminal (`terminal:`, `command:`, `cli:` key) is running. */
@@ -468,8 +468,11 @@ export type Actions = {
   renameSection(projectId: string, id: string, name: string): Promise<void>
   /** Deletes a section; its chats go back to the project. */
   deleteSection(projectId: string, id: string): Promise<void>
-  /** Opens a browser tab in the active project, on `url` (else the newest address its terminals printed). */
-  openBrowser(url?: string): void
+  /**
+   * Opens a browser tab of the focused worktree, on `url` (else the newest address its terminals
+   * printed); `from` is the browser tab whose page asked, beside which it opens.
+   */
+  openBrowser(url?: string, from?: string): void
   /** What a browser tab's page reported (its address, its title) or the user picked. */
   setBrowserPage(
     projectId: string,
@@ -619,9 +622,19 @@ export function targetKey(target: GitTarget): string {
   return target.repo ? `${key}:${target.repo}` : key
 }
 
-/** The address a browser tab shows: its own, else the newest its project's terminals printed. */
-export function shownAddress(state: State, projectId: string, url: string | null): string | null {
-  return url ?? state.addresses[projectId]?.[0]?.url ?? null
+/**
+ * The address a browser tab shows: its own, else the newest its worktree's terminals printed
+ * (its chat's, or the main folder's), else the newest of the project's.
+ */
+export function shownAddress(
+  state: State,
+  projectId: string,
+  url: string | null,
+  target?: GitTarget
+): string | null {
+  const found = state.addresses[projectId] ?? []
+  const session = target && 'sessionId' in target ? target.sessionId : undefined
+  return url ?? (found.find((a) => a.session === session) ?? found[0])?.url ?? null
 }
 
 /** A project's right panel tabs. */
@@ -658,8 +671,8 @@ export function panelTarget(state: State): GitTarget | null {
     return { projectId: c.projectId }
   }
   // A file's own folder: a worktree chat's file must not turn the panel to the main folder.
-  if (c?.kind === 'preview') {
-    return c.target
+  if (c?.kind === 'preview' || (c?.kind === 'browser' && c.target)) {
+    return c.target ?? null
   }
   return state.activeProject ? { projectId: state.activeProject } : null
 }
@@ -1743,7 +1756,11 @@ export const useApp = create<State & Actions>()((set, get) => {
           ...s.terminalsByProject,
           [projectId]: [
             ...(s.terminalsByProject[projectId] ?? []),
-            { id, ...(command && { name: commandName(command) }) }
+            {
+              id,
+              ...(command && { name: commandName(command) }),
+              ...(target && 'sessionId' in target && { session: target.sessionId })
+            }
           ]
         }
       }))
@@ -2510,7 +2527,16 @@ export const useApp = create<State & Actions>()((set, get) => {
       // A tab that showed the chat closes rather than pointing at nothing.
       if (kept) {
         setLayout(session.projectId, (l) =>
-          mapTabs(l, (c) => (c.kind === 'session' && c.id === sessionId ? null : c))
+          mapTabs(l, (c) => {
+            if (c.kind === 'browser' && c.target && 'sessionId' in c.target) {
+              if (c.target.sessionId !== sessionId) {
+                return c
+              }
+              // Its pages go with the worktree; without that, they are the project's now.
+              return removeWorktree ? null : { ...c, target: { projectId: session.projectId } }
+            }
+            return c.kind === 'session' && c.id === sessionId ? null : c
+          })
         )
       }
       await refreshSessions(session.projectId)
@@ -2693,9 +2719,18 @@ export const useApp = create<State & Actions>()((set, get) => {
       get().splitTab(content, activeLayout(get()).focus, 'right')
     },
 
-    openBrowser(url) {
+    openBrowser(url, from) {
       const id = crypto.randomUUID()
-      editActive((l) => openTab(l, { kind: 'browser', id, url: url ?? null }))
+      const opener = groupOf(activeLayout(get()), `browser:${from}`)
+      const page = opener?.tabs.find((c) => c.kind === 'browser' && c.id === from)
+      const target = page?.kind === 'browser' ? page.target : panelTarget(get())
+      editActive((l) =>
+        openTab(
+          l,
+          { kind: 'browser', id, url: url ?? null, ...(target && { target }) },
+          opener?.id ?? l.focus
+        )
+      )
     },
 
     setBrowserPage(projectId, tabId, page) {
