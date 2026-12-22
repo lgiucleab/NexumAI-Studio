@@ -2,6 +2,7 @@
 //! each, and what they tell the main webview (address, title, sound, a wanted new
 //! window), always tagged with the project and tab they belong to.
 
+use super::native::Key;
 use super::{EngineKind, engine};
 use serde::Serialize;
 use std::collections::HashMap;
@@ -17,6 +18,15 @@ const TITLE_EVENT: &str = "browser://title";
 const STATUS_EVENT: &str = "browser://status";
 /// The event for a link that wants a new window: it opens as a tab.
 const POPUP_EVENT: &str = "browser://popup";
+
+/// The event for the link under the pointer in a page (an empty address: none).
+const LINK_EVENT: &str = "browser://link";
+/// The event for one of the Browser's shortcuts pressed while a page has the keyboard.
+const KEY_EVENT: &str = "browser://key";
+/// The event for a click in a page, or the keyboard moving to it.
+const FOCUS_EVENT: &str = "browser://focus";
+/// The longest link address told; the rest of a longer one is not worth showing.
+const LINK_MAX: usize = 1000;
 
 /// How often the open pages are looked at for `STATUS_EVENT` (only while there are any).
 const WATCH: Duration = Duration::from_secs(2);
@@ -59,6 +69,15 @@ struct StatusReport {
     tag: Tag,
 }
 
+/// A shortcut pressed in a page.
+#[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(rename = "BrowserKeyReport")] // The UI's name for it; never reaches the JSON.
+struct KeyReport {
+    key: Key,
+    #[serde(flatten)]
+    tag: Tag,
+}
+
 /// One open page.
 #[derive(Debug, Clone)]
 struct Page {
@@ -67,6 +86,8 @@ struct Page {
     /// The last address and sound told to the main webview.
     told: (String, bool),
     popup: Option<Instant>,
+    /// The link last told to be under the pointer.
+    link: String,
 }
 
 /// The open pages by tab, and whether the thread that watches them runs.
@@ -100,6 +121,7 @@ impl Views {
             engine,
             told: Default::default(),
             popup: None,
+            link: String::new(),
         };
         let old = self.lock().pages.insert(tab.to_string(), page)?;
         (old.engine != engine).then_some(old.engine)
@@ -164,6 +186,20 @@ impl Views {
         })
     }
 
+    /// The report for `url` being under the pointer in `tab`'s page ("" for no link); none
+    /// when that was told already (some systems tell every move of the pointer).
+    fn link(&self, tab: &str, url: &str) -> Option<Report> {
+        let url: String = url.chars().take(LINK_MAX).collect();
+        let tag = self.tag(tab)?;
+        let mut open = self.lock();
+        let page = open.pages.get_mut(tab)?;
+        if page.link == url {
+            return None;
+        }
+        page.link.clone_from(&url);
+        Some(Report { url, tag })
+    }
+
     /// The report for `tab`'s page asking for a new window at `at`; none when it asks too often.
     fn popup(&self, tab: &str, url: &Url, at: Instant) -> Option<Report> {
         let tag = self.tag(tab)?;
@@ -203,6 +239,28 @@ pub(super) fn titled(app: &AppHandle, tab: &str, title: &str) {
 pub(super) fn popup(app: &AppHandle, tab: &str, url: &Url) {
     let report = app.state::<Views>().popup(tab, url, Instant::now());
     tell(app, POPUP_EVENT, report);
+}
+
+/// The pointer is over a link to `url` in `tab`'s page, or over none ("").
+pub(super) fn link(app: &AppHandle, tab: &str, url: &str) {
+    tell(app, LINK_EVENT, app.state::<Views>().link(tab, url));
+}
+
+/// One of the Browser's shortcuts was pressed in `tab`'s page.
+pub(super) fn key(app: &AppHandle, tab: &str, key: Key) {
+    // The find field is in the main webview, which must have the keyboard to give it.
+    if key == Key::Find
+        && let Some(main) = app.get_webview("main")
+    {
+        let _ = main.set_focus();
+    }
+    let tag = app.state::<Views>().tag(tab);
+    tell(app, KEY_EVENT, tag.map(|tag| KeyReport { key, tag }));
+}
+
+/// `tab`'s page was clicked, or has the keyboard now.
+pub(super) fn focused(app: &AppHandle, tab: &str) {
+    tell(app, FOCUS_EVENT, app.state::<Views>().tag(tab));
 }
 
 /// Watches the open pages until none is left: an address changed by the page's own
@@ -280,6 +338,28 @@ mod tests {
         assert!(v.status("b1", &url("https://a.com/#2"), true).is_none());
         assert!(v.status("b1", &url("https://a.com/#2"), false).is_some());
         assert!(v.status("b1", &url("about:blank"), true).is_none());
+    }
+
+    #[test]
+    fn a_link_under_the_pointer_is_told_once_and_never_too_long() {
+        let views = Views::default();
+        views.opened("p1", "t1", EngineKind::System);
+        assert_eq!(
+            views.link("t1", "https://a.com/").unwrap().url,
+            "https://a.com/"
+        );
+        assert!(views.link("t1", "https://a.com/").is_none());
+        assert_eq!(views.link("t1", "").unwrap().url, "");
+        assert_eq!(
+            views
+                .link("t1", &"é".repeat(5000))
+                .unwrap()
+                .url
+                .chars()
+                .count(),
+            LINK_MAX
+        );
+        assert!(views.link("gone", "https://a.com/").is_none());
     }
 
     #[test]

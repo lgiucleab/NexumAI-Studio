@@ -1,5 +1,5 @@
 /** Tests for a Browser tab: the native webview's placement, the address field, chips and Run. */
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import '../../i18n'
 import en from '../../i18n/en.json'
@@ -9,7 +9,7 @@ const calls: [string, unknown][] = []
 /** The engines the mocked build has. */
 let engines = ['system']
 /** A page report as the backend tags it. */
-type Report = { project: string; tab: string; url?: string; title?: string }
+type Report = { project: string; tab: string; url?: string; title?: string; key?: string }
 /** The page listeners the tab registered, by event name. */
 const listeners = new Map<string, (e: { payload: Report }) => void>()
 /** Sends a page-address report. */
@@ -32,7 +32,13 @@ vi.mock('../../lib/api', async (real) => ({
   browserBounds: async (_tab: string, rect: unknown) => void calls.push(['bounds', rect]),
   browserHide: async (tab: string) => void calls.push(['hide', tab]),
   browserClose: async (tab: string) => void calls.push(['close', tab]),
-  browserGo: async (tab: string, action: string) => void calls.push(['go', `${tab} ${action}`])
+  browserGo: async (tab: string, action: string) => void calls.push(['go', `${tab} ${action}`]),
+  browserZoom: async (tab: string, percent: number) =>
+    void calls.push(['zoom', `${tab} ${percent}`]),
+  browserFind: async (tab: string, query: string, at: number | null) => {
+    calls.push(['find', `${tab} ${query} ${at}`])
+    return query ? { at: at ?? 1, total: 5 } : { at: 0, total: 0 }
+  }
 }))
 const { useApp, initialState, focusedContent } = await import('../../stores/app')
 const { allTabs, columns, layoutOf } = await import('../../stores/layout')
@@ -287,18 +293,143 @@ test("a worktree's browser tab opens on the address its own terminals printed", 
   await waitFor(() => expect(opened()).toEqual(['http://localhost:7000/']))
 })
 
-test('back, forward, reload and ↗ act on the page', async () => {
+/** Shows one browser tab on a page and waits for it to load. */
+async function onPage() {
+  useApp.setState({ layouts: { p1: pages(['b1', 'http://localhost:5173/']) } })
+  const view = render(<BrowserTab />)
+  await waitFor(() => expect(last()).toBe('bounds'))
+  calls.length = 0
+  return view
+}
+/** Reports `key` pressed inside tab b1's page. */
+const pressed = (key: string) =>
+  act(() => listeners.get('browser://key')?.({ payload: { project: 'p1', tab: 'b1', key } }))
+/** Opens the page menu. */
+const menu = () =>
+  fireEvent.keyDown(screen.getByRole('button', { name: en.browser.menu }), { key: 'Enter' })
+/** The calls named `name`, by what for. */
+const of = (name: string) => calls.filter(([n]) => n === name).map(([, v]) => v)
+
+test('the page menu finds, zooms, reloads past the cache, and opens the developer tools', async () => {
+  await onPage()
+  menu()
+  fireEvent.click(await screen.findByRole('menuitem', { name: new RegExp(en.browser.hardReload) }))
+  menu()
+  fireEvent.click(await screen.findByRole('menuitem', { name: new RegExp(en.browser.devtools) }))
+  await waitFor(() => expect(of('go')).toEqual(['b1 hard_reload', 'b1 devtools']))
+  menu()
+  // Zooming keeps the menu open, for the next step.
+  fireEvent.click(await screen.findByRole('menuitem', { name: en.settings.uiZoom.zoomOut }))
+  fireEvent.click(screen.getByRole('menuitem', { name: en.settings.uiZoom.zoomOut }))
+  await waitFor(() => expect(of('zoom')).toEqual(['b1 90', 'b1 80']))
+  fireEvent.click(screen.getByRole('menuitem', { name: new RegExp(en.browser.find) }))
+  expect(await screen.findByRole('search')).toBeInTheDocument()
+})
+
+test('a zoomed page says so in the bar, and a click there goes back to 100%', async () => {
+  await onPage()
+  pressed('zoom_in')
+  const chip = await screen.findByRole('button', { name: en.browser.zoomReset })
+  expect(chip).toHaveTextContent('110%')
+  fireEvent.click(chip)
+  await waitFor(() => expect(of('zoom')).toEqual(['b1 110', 'b1 100']))
+  expect(screen.queryByRole('button', { name: en.browser.zoomReset })).toBeNull()
+})
+
+test('a page freed while zoomed comes back zoomed', async () => {
+  await onPage()
+  pressed('zoom_out')
   useApp.setState({ layouts: { p1: pages(['b1', 'https://example.com/']) } })
-  render(<BrowserTab />)
+  await waitFor(() => expect(opened()).toEqual(['https://example.com/']))
+  await waitFor(() => expect(of('zoom')).toEqual(['b1 90', 'b1 90']))
+})
+
+test('keys pressed in the page or beside it work alike', async () => {
+  await onPage()
+  pressed('find')
+  expect(await screen.findByRole('search')).toBeInTheDocument()
+  pressed('hard_reload')
+  pressed('devtools')
+  pressed('reload')
+  fireEvent.keyDown(address(), { key: 'R', ctrlKey: true, shiftKey: true })
+  fireEvent.keyDown(address(), { key: '-', ctrlKey: true })
+  await waitFor(() =>
+    expect(of('go')).toEqual(['b1 hard_reload', 'b1 devtools', 'b1 reload', 'b1 hard_reload'])
+  )
+  expect(of('zoom')).toEqual(['b1 90'])
+})
+
+test('find steps through the hits and wraps; closing it clears the marks', async () => {
+  await onPage()
+  pressed('find')
+  const bar = await screen.findByRole('search')
+  const field = within(bar).getByRole('textbox', { name: en.browser.find })
+  expect(field).toHaveFocus()
+  fireEvent.change(field, { target: { value: 'trial' } })
+  expect(await within(bar).findByText('2 of 5')).toBeInTheDocument()
+  fireEvent.keyDown(field, { key: 'Enter', shiftKey: true })
+  expect(await within(bar).findByText('1 of 5')).toBeInTheDocument()
+  fireEvent.click(within(bar).getByRole('button', { name: en.pdf.previous }))
+  expect(await within(bar).findByText('5 of 5')).toBeInTheDocument()
+  fireEvent.click(within(bar).getByRole('button', { name: en.pdf.next }))
+  expect(await within(bar).findByText('1 of 5')).toBeInTheDocument()
+  fireEvent.keyDown(field, { key: 'Escape' })
+  expect(screen.queryByRole('search')).toBeNull()
+  await waitFor(() =>
+    expect(of('find')).toEqual([
+      'b1 trial null',
+      'b1 trial 0',
+      'b1 trial 4',
+      'b1 trial 0',
+      'b1  null'
+    ])
+  )
+})
+
+test('the address of the link under the pointer shows below the page', async () => {
+  await onPage()
+  const over = (url: string) =>
+    act(() => listeners.get('browser://link')?.({ payload: { project: 'p1', tab: 'b1', url } }))
+  over('http://localhost:5173/signup')
+  expect(screen.getByText('http://localhost:5173/signup')).toBeInTheDocument()
+  over('')
+  expect(screen.queryByText('http://localhost:5173/signup')).toBeNull()
+})
+
+test('a click in a page makes its group the focused one', async () => {
+  const b1 = { kind: 'browser' as const, id: 'b1', url: 'https://example.com/' }
+  const b2 = { kind: 'browser' as const, id: 'b2', url: 'http://localhost:5173/' }
+  useApp.setState({ layouts: { p1: columns(b1, b2) } })
+  for (const id of ['b1', 'b2', 'b1']) {
+    listeners.get('browser://focus')?.({ payload: { project: 'p1', tab: id } })
+    expect(focusedContent(useApp.getState())).toMatchObject({ id })
+  }
+})
+
+test('the page follows the interface zoom: its place is in window points, not CSS pixels', async () => {
+  localStorage.setItem('nexum.uiZoom', '1')
+  const rect = vi
+    .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+    .mockReturnValue(new DOMRect(10, 20, 100, 50))
+  await onPage()
+  act(() => void window.dispatchEvent(new Event('resize')))
+  await waitFor(() => expect(of('bounds').at(-1)).toEqual({ x: 12, y: 24, width: 120, height: 60 }))
+  rect.mockRestore()
+  localStorage.removeItem('nexum.uiZoom')
+})
+
+test('back, forward, reload and Open in your browser act on the page', async () => {
+  await onPage()
   fireEvent.click(screen.getByRole('button', { name: en.browser.back }))
   fireEvent.click(screen.getByRole('button', { name: en.browser.forward }))
   fireEvent.click(screen.getByRole('button', { name: en.browser.reload }))
-  fireEvent.click(screen.getByRole('button', { name: en.browser.openExternal }))
+  menu()
+  fireEvent.click(await screen.findByRole('menuitem', { name: en.browser.openExternal }))
   expect(calls.filter(([n]) => n === 'go' || n === 'openLink')).toEqual([
     ['go', 'b1 back'],
     ['go', 'b1 forward'],
     ['go', 'b1 reload'],
-    ['openLink', 'https://example.com/']
+    ['openLink', 'http://localhost:5173/']
   ])
 })
 

@@ -106,10 +106,21 @@ export const branchSchema = z.object({
 
 export const browserEngineSchema = z.union([z.literal("system"), z.literal("chromium")]);
 
+export const browserFoundSchema = z.object({
+    at: z.number(),
+    total: z.number()
+});
+
+export const browserKeySchema = z.union([z.literal("find"), z.literal("zoom_in"), z.literal("zoom_out"), z.literal("zoom_reset"), z.literal("reload"), z.literal("hard_reload"), z.literal("devtools")]);
+
 export const browserTagSchema = z.object({
     project: z.string(),
     tab: z.string()
 });
+
+export const browserReportSchema = z.object({
+    url: z.string()
+}).and(browserTagSchema);
 
 export const browserStatusSchema = z.object({
     url: z.string(),
@@ -2003,8 +2014,8 @@ export const branchPrSchema = z.object({
     pr: prInfoSchema
 });
 
-export const browserReportSchema = z.object({
-    url: z.string()
+export const browserKeyReportSchema = z.object({
+    key: browserKeySchema
 }).and(browserTagSchema);
 
 export const marketItemSchema = z.object({

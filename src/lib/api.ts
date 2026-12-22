@@ -51,6 +51,7 @@ import type {
   SearchHow,
   AgentEvent,
   BrowserEngine,
+  BrowserFound,
   ApiError,
   ClientCheck,
   ClientKind,
@@ -176,6 +177,8 @@ export type {
   ApiError,
   AttachmentRef,
   BrowserEngine,
+  BrowserFound,
+  BrowserKey,
   BrowserReport,
   BrowserTag,
   BrowserTitle,
@@ -1028,9 +1031,17 @@ export const browserBounds = (tab: string, rect: BrowserRect) =>
   call<void>('browser_bounds', none, { tab, rect })
 /** Hides a browser tab's page. */
 export const browserHide = (tab: string) => call<void>('browser_hide', none, { tab })
-/** Back, forward or reload in a browser tab's page. */
-export const browserGo = (tab: string, action: 'back' | 'forward' | 'reload') =>
+/** What `browserGo` asks of a page. */
+export type BrowserAction = 'back' | 'forward' | 'reload' | 'hard_reload' | 'devtools'
+/** Back, forward, a reload, or the developer tools, in a browser tab's page. */
+export const browserGo = (tab: string, action: BrowserAction) =>
   call<void>('browser_go', none, { tab, action })
+/** Zooms a browser tab's page to `percent`. */
+export const browserZoom = (tab: string, percent: number) =>
+  call<void>('browser_zoom', none, { tab, percent })
+/** Marks every `query` in a page and goes to hit `at` (from 0), or the first in view; '' clears. */
+export const browserFind = (tab: string, query: string, at: number | null) =>
+  call<BrowserFound>('browser_find', s.browserFoundSchema, { tab, query, at })
 /** Closes a browser tab's page. */
 export const browserClose = (tab: string) => call<void>('browser_close', none, { tab })
 /** Frees a page out of view: the address to load again, or null when it must stay (typed text, sound). */

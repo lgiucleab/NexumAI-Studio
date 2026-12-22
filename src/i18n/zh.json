@@ -1092,7 +1092,13 @@
     "run": "运行",
     "addCommand": "添加命令",
     "asleep": "已休眠",
-    "playing": "正在播放声音"
+    "playing": "正在播放声音",
+    "menu": "页面菜单",
+    "find": "在页面中查找",
+    "zoom": "缩放",
+    "zoomReset": "恢复到 100%",
+    "hardReload": "强制重新加载",
+    "devtools": "开发者工具"
   },
   "market": {
     "title": "插件",

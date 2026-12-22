@@ -108,7 +108,7 @@ strip = true
 # integration tests and later end-to-end tests of the sync engine.
 fake-sync = []
 # The Browser's Chromium engine (CEF), macOS development builds only for now (spec 2.22).
-cef = ["dep:cef", "dep:objc2-app-kit", "dep:objc2-foundation"]
+cef = ["dep:cef"]
 
 [dev-dependencies]
 tempfile = "3.27.0"
@@ -124,25 +124,31 @@ specta-serde = "=0.0.16"
 [target.'cfg(windows)'.dependencies]
 # Links shared folders into worktrees without special rights (projects/worktree_files.rs).
 junction = "2.1.0"
-# The versions Tauri's web view uses: asks a page whether it plays sound (browser/audio.rs).
+# The versions Tauri's web view uses: the Browser's keys, sound and developer tools (browser/native/).
 webview2-com = "0.39"
 windows-core = "0.62"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # The version Tauri's web view uses: turns on the microphone for dictation (speech/mod.rs), and
-# asks a page whether it plays sound (browser/audio.rs).
+# the Browser's keys, sound and developer tools (browser/native/).
 webkit2gtk = "3.1.0"
+gtk = "0.19"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # `clonefile`, for instant copies into worktrees (projects/worktree_files.rs).
 libc = "0.2"
 # The Browser's Chromium engine (the `cef` feature). Pinned: the CEF version is part of the release.
 cef = { version = "=158.1.1", default-features = false, optional = true }
-# Asks a web view whether it plays sound (browser/audio.rs); also the `cef` feature.
+# The versions Tauri's web view uses: the Browser's keys, sound and developer tools
+# (browser/native/); also the `cef` feature.
+block2 = "0.6"
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", optional = true, features = [
+objc2-app-kit = { version = "0.3", features = [
   "NSApplication",
+  "NSEvent",
   "NSResponder",
-  "NSView"
+  "NSView",
+  "NSWindow",
+  "block2"
 ] }
-objc2-foundation = { version = "0.3", optional = true, features = ["NSGeometry"] }
+objc2-foundation = { version = "0.3", features = ["NSGeometry", "NSString"] }

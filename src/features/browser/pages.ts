@@ -8,10 +8,13 @@ import { create } from 'zustand'
 import {
   browserBounds,
   browserClose,
+  browserGo,
   browserHide,
   browserOpen,
   browserSleep,
+  browserZoom,
   type ApiError,
+  type BrowserKey,
   type BrowserRect
 } from '../../lib/api'
 import * as s from '../../lib/bindings.zod'
@@ -19,13 +22,15 @@ import { browserEngine, browserEnginePref } from '../../lib/browserEngine'
 import { listenTo } from '../../lib/ipc'
 import { toastError } from '../../lib/toast'
 import { useApp } from '../../stores/app'
-import { allTabs, shownTabs, type ProjectLayout } from '../../stores/layout'
+import { allTabs, groupOf, shownTabs, type ProjectLayout } from '../../stores/layout'
 import { browsable } from './urls'
 
 /** How long a page may stay out of view before it is freed. */
 export const IDLE_MS = 4 * 60 * 60_000
 /** How many pages stay loaded out of view. */
 export const MAX_HIDDEN = 8
+/** Chrome's page zoom steps, in percent. */
+const ZOOMS = [25, 33, 50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300, 400, 500]
 /** When a page that could not be freed (it holds typed text) is asked again. */
 const RETRY_MS = 30 * 60_000
 
@@ -42,11 +47,17 @@ type Loaded = {
   refusedAt: number | null
 }
 
-/** What the tab strip shows of pages: freed ones, and ones playing sound. */
+/**
+ * What the interface shows of pages: freed ones, ones playing sound, their zoom in percent (kept
+ * while freed), the link under the pointer, and how often find was asked for (none: closed).
+ */
 export const usePages = create<{
   asleep: Record<string, boolean>
   audible: Record<string, boolean>
-}>()(() => ({ asleep: {}, audible: {} }))
+  zoom: Record<string, number>
+  link: Record<string, string>
+  finding: Record<string, number>
+}>()(() => ({ asleep: {}, audible: {}, zoom: {}, link: {}, finding: {} }))
 
 const loaded = new Map<string, Loaded>()
 /** Each tab's calls run one after the other, so a hide can't overtake the open before it. */
@@ -64,15 +75,50 @@ function enqueue<T>(tab: string, call: () => Promise<T>): Promise<T | undefined>
   return next
 }
 
-/** Sets or clears a tab's mark in `list`. */
-function mark(list: 'asleep' | 'audible', tab: string, on: boolean) {
-  if (!!usePages.getState()[list][tab] === on) {
+/** Sets a tab's `value` in `list`; a falsy one removes it. */
+function mark(
+  list: keyof ReturnType<typeof usePages.getState>,
+  tab: string,
+  value: boolean | number | string
+) {
+  if ((usePages.getState()[list][tab] ?? false) === (value || false)) {
     return
   }
   usePages.setState((p) => {
     const { [tab]: _, ...rest } = p[list]
-    return { [list]: on ? { ...rest, [tab]: true } : rest }
+    return { [list]: value ? { ...rest, [tab]: value } : rest }
   })
+}
+
+/** Zooms `tab`'s page to `percent`. */
+export function zoomPage(tab: string, percent: number) {
+  mark('zoom', tab, percent === 100 ? 0 : percent)
+  void enqueue(tab, () => browserZoom(tab, percent))
+}
+
+/** Closes `tab`'s find row. */
+export const closeFind = (tab: string) => mark('finding', tab, 0)
+
+/** Back or forward in `tab`'s page. */
+export const movePage = (tab: string, way: 'back' | 'forward') =>
+  void enqueue(tab, () => browserGo(tab, way))
+
+/** Does what one of the Browser's shortcuts asks of `tab`'s page. */
+export function runPageKey(tab: string, key: BrowserKey) {
+  const { zoom, finding } = usePages.getState()
+  const at = ZOOMS.indexOf(zoom[tab] ?? 100)
+  switch (key) {
+    case 'find':
+      return mark('finding', tab, (finding[tab] ?? 0) + 1)
+    case 'zoom_in':
+      return zoomPage(tab, ZOOMS[Math.min(at + 1, ZOOMS.length - 1)])
+    case 'zoom_out':
+      return zoomPage(tab, ZOOMS[Math.max(at - 1, 0)])
+    case 'zoom_reset':
+      return zoomPage(tab, 100)
+    default:
+      return void enqueue(tab, () => browserGo(tab, key))
+  }
 }
 
 /** Shows `tab`'s page over `rect`, loading `url` unless the page is already there. */
@@ -91,6 +137,10 @@ export function showPage(tab: string, projectId: string, url: string, rect: Brow
         // Nothing was opened: showing the tab again tries again.
         loaded.delete(tab)
         throw e
+      }
+      const zoom = usePages.getState().zoom[tab]
+      if (zoom) {
+        await browserZoom(tab, zoom)
       }
     })
   }
@@ -131,6 +181,7 @@ async function sleep(tab: string, page: Loaded) {
   }
   loaded.delete(tab)
   mark('audible', tab, false)
+  mark('link', tab, '')
   if (browsable(url)) {
     useApp.getState().setBrowserPage(page.projectId, tab, { url })
   }
@@ -183,18 +234,27 @@ function browserTabs(layouts: Record<string, ProjectLayout>): Set<string> {
 
 /** Closes the pages whose tabs are gone. */
 function closeGone(layouts: Record<string, ProjectLayout>) {
-  const { asleep } = usePages.getState()
+  const pages = usePages.getState()
   const tabs = browserTabs(layouts)
-  for (const tab of new Set([...loaded.keys(), ...Object.keys(asleep)])) {
+  const lists = Object.keys(pages) as (keyof typeof pages)[]
+  for (const tab of new Set([...loaded.keys(), ...lists.flatMap((l) => Object.keys(pages[l]))])) {
     if (tabs.has(tab)) {
       continue
     }
     if (loaded.delete(tab)) {
       void enqueue(tab, () => browserClose(tab))
     }
-    mark('asleep', tab, false)
-    mark('audible', tab, false)
+    lists.forEach((l) => mark(l, tab, false))
   }
+}
+
+/** The layout showing `tab` of `project` right now, if one does. */
+function shownIn(project: string, tab: string): ProjectLayout | undefined {
+  const { activeProject, layouts } = useApp.getState()
+  const layout = activeProject === project ? layouts[project] : undefined
+  return layout && shownTabs(layout).some((t) => t.kind === 'browser' && t.id === tab)
+    ? layout
+    : undefined
 }
 
 /** Follows every page's reports and every tab's closing. Started once, from `App`; returns the stop. */
@@ -226,16 +286,28 @@ export function watchPages(): () => void {
       }
     }),
     listenTo('browser://popup', s.browserReportSchema, (r) => {
-      const app = useApp.getState()
-      const layout = app.layouts[r.project]
       const url = browsable(r.url)
       // Only a page the user is looking at may open a tab.
-      const shown =
-        app.activeProject === r.project &&
-        layout &&
-        shownTabs(layout).some((t) => t.kind === 'browser' && t.id === r.tab)
-      if (shown && url) {
-        app.openBrowser(url, r.tab)
+      if (url && shownIn(r.project, r.tab)) {
+        useApp.getState().openBrowser(url, r.tab)
+      }
+    }),
+    listenTo('browser://link', s.browserReportSchema, (r) => {
+      if (loaded.has(r.tab)) {
+        mark('link', r.tab, r.url)
+      }
+    }),
+    listenTo('browser://key', s.browserKeyReportSchema, (r) => {
+      if (loaded.has(r.tab)) {
+        runPageKey(r.tab, r.key)
+      }
+    }),
+    // A native view swallows the click that would focus its group.
+    listenTo('browser://focus', s.browserTagSchema, (r) => {
+      const layout = shownIn(r.project, r.tab)
+      const group = layout && groupOf(layout, `browser:${r.tab}`)
+      if (group && group.id !== layout.focus) {
+        useApp.getState().focusGroup(group.id)
       }
     })
   ]

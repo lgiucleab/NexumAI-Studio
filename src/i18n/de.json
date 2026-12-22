@@ -1092,7 +1092,13 @@
     "run": "Ausführen",
     "addCommand": "Befehl hinzufügen",
     "asleep": "im Ruhezustand",
-    "playing": "Spielt Ton ab"
+    "playing": "Spielt Ton ab",
+    "menu": "Seitenmenü",
+    "find": "Auf der Seite suchen",
+    "zoom": "Zoom",
+    "zoomReset": "Zurück auf 100 %",
+    "hardReload": "Ohne Cache neu laden",
+    "devtools": "Entwicklertools"
   },
   "market": {
     "title": "Plugins",

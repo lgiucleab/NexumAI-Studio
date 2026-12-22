@@ -2,7 +2,7 @@
 //! of the main window: WKWebView on macOS, WebView2 on Windows, WebKitGTK on Linux.
 
 use super::{
-    Action, Answer, BrowserEngine, Rect, allowed, app_url, audio, failed, label, navigable,
+    Action, Answer, BrowserEngine, Rect, allowed, app_url, failed, label, native, navigable,
     user_agent, views,
 };
 use crate::commands::ApiError;
@@ -52,14 +52,16 @@ impl BrowserEngine for System {
             .on_document_title_changed(move |view, title| {
                 views::titled(view.app_handle(), &of_title, &title);
             });
-        window
+        let view = window
             .add_child(
                 builder,
                 LogicalPosition::new(rect.x, rect.y),
                 LogicalSize::new(rect.width, rect.height),
             )
             .map_err(failed)?;
-        Ok(())
+        let (app, tab) = (app.clone(), tab.to_string());
+        view.with_webview(move |v| native::hook(&app, &tab, &v))
+            .map_err(failed)
     }
 
     /// Moves, sizes and shows the webview.
@@ -78,7 +80,7 @@ impl BrowserEngine for System {
         view(app, tab).map_or(Ok(()), |v| v.hide().map_err(failed))
     }
 
-    /// Back, forward or reload.
+    /// Back, forward, a reload, or the developer tools.
     fn go(&self, app: &AppHandle, tab: &str, action: Action) -> Result<(), ApiError> {
         let Some(view) = view(app, tab) else {
             return Ok(());
@@ -87,8 +89,15 @@ impl BrowserEngine for System {
             Action::Back => view.eval("history.back()"),
             Action::Forward => view.eval("history.forward()"),
             Action::Reload => view.reload(),
+            Action::HardReload => view.with_webview(|v| native::hard_reload(&v)),
+            Action::Devtools => view.with_webview(|v| native::devtools(&v)),
         }
         .map_err(failed)
+    }
+
+    /// Zooms the webview.
+    fn zoom(&self, app: &AppHandle, tab: &str, factor: f64) -> Result<(), ApiError> {
+        view(app, tab).map_or(Ok(()), |v| v.set_zoom(factor).map_err(failed))
     }
 
     /// Closes the webview.
@@ -101,7 +110,7 @@ impl BrowserEngine for System {
         let view = view(app, tab)?;
         let (tx, rx) = std::sync::mpsc::channel();
         view.with_webview(move |v| {
-            let _ = tx.send(audio::audible(&v));
+            let _ = tx.send(native::audible(&v));
         })
         .ok()?;
         // Bounded: the app may be quitting, and then the main thread never answers.

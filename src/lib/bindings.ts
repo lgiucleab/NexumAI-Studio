@@ -294,6 +294,20 @@ export type BrowserEngine =
 /**  Chromium through CEF (beta). */
 "chromium";
 
+/**  Where find in a page stands: hit `at` (from 0) of `total`. */
+export type BrowserFound = {
+	at: number,
+	total: number,
+};
+
+/**  A shortcut of the Browser's, pressed while a page has the keyboard: the page never sees it. */
+export type BrowserKey = "find" | "zoom_in" | "zoom_out" | "zoom_reset" | "reload" | "hard_reload" | "devtools";
+
+/**  A shortcut pressed in a page. */
+export type BrowserKeyReport = {
+	key: BrowserKey,
+} & BrowserTag;
+
 /**  A page's address as the main webview receives it (also a wanted new window's). */
 export type BrowserReport = {
 	url: string,

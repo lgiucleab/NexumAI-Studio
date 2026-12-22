@@ -1092,7 +1092,13 @@
     "run": "Çalıştır",
     "addCommand": "Komut ekle",
     "asleep": "uykuda",
-    "playing": "Ses çalıyor"
+    "playing": "Ses çalıyor",
+    "menu": "Sayfa menüsü",
+    "find": "Sayfada bul",
+    "zoom": "Yakınlaştırma",
+    "zoomReset": "%100'e dön",
+    "hardReload": "Önbelleksiz yeniden yükle",
+    "devtools": "Geliştirici araçları"
   },
   "market": {
     "title": "Eklentiler",

@@ -1092,7 +1092,13 @@
     "run": "Run",
     "addCommand": "Add a command",
     "asleep": "asleep",
-    "playing": "Playing sound"
+    "playing": "Playing sound",
+    "menu": "Page menu",
+    "find": "Find on page",
+    "zoom": "Zoom",
+    "zoomReset": "Back to 100%",
+    "hardReload": "Hard reload",
+    "devtools": "Developer tools"
   },
   "market": {
     "title": "Plugins",

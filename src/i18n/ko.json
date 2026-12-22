@@ -1092,7 +1092,13 @@
     "run": "실행",
     "addCommand": "명령 추가",
     "asleep": "절전 중",
-    "playing": "소리 재생 중"
+    "playing": "소리 재생 중",
+    "menu": "페이지 메뉴",
+    "find": "페이지에서 찾기",
+    "zoom": "확대/축소",
+    "zoomReset": "100%로 되돌리기",
+    "hardReload": "캐시 없이 새로고침",
+    "devtools": "개발자 도구"
   },
   "market": {
     "title": "플러그인",

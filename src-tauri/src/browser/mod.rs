@@ -3,7 +3,8 @@
 //! webview (`system.rs`), or Chromium (`chromium.rs`, the `cef` feature, macOS for
 //! now). It shows any http or https page and no capability reaches it
 //! (`tests/guard_browser_capability.rs`). What Nexum runs inside a page: back and
-//! forward, and `form_text.js`, once, before freeing a page that is out of view.
+//! forward, `form_text.js`, once, before freeing a page that is out of view, and `find.js`,
+//! while the find bar is open.
 //! Whatever a page answers is untrusted: it is only compared with what Nexum expects.
 
 use crate::commands::ApiError;
@@ -12,9 +13,9 @@ use std::sync::Mutex;
 use std::time::Duration;
 use tauri::{AppHandle, Manager, Url};
 
-mod audio;
 #[cfg(all(feature = "cef", target_os = "macos"))]
 mod chromium;
+mod native;
 mod system;
 mod views;
 
@@ -33,11 +34,14 @@ pub enum EngineKind {
 
 /// A Browser move the toolbar asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "snake_case")]
 pub enum Action {
     Back,
     Forward,
     Reload,
+    /// Reload without the cache.
+    HardReload,
+    Devtools,
 }
 
 /// Takes the JSON a script run in a page came back with.
@@ -51,8 +55,10 @@ pub trait BrowserEngine: Send + Sync {
     fn bounds(&self, app: &AppHandle, tab: &str, rect: Rect) -> Result<(), ApiError>;
     /// Hides `tab`'s view, if there is one.
     fn hide(&self, app: &AppHandle, tab: &str) -> Result<(), ApiError>;
-    /// Back, forward or reload.
+    /// Back, forward, a reload, or the developer tools.
     fn go(&self, app: &AppHandle, tab: &str, action: Action) -> Result<(), ApiError>;
+    /// Draws `tab`'s page `factor` times its normal size, on every page it goes to.
+    fn zoom(&self, app: &AppHandle, tab: &str, factor: f64) -> Result<(), ApiError>;
     /// Closes `tab`'s view.
     fn close(&self, app: &AppHandle, tab: &str) -> Result<(), ApiError>;
     /// `tab`'s current address and whether it plays sound; none when it can't be told.
@@ -230,10 +236,56 @@ pub async fn browser_hide(app: AppHandle, tab: String) -> Result<(), ApiError> {
     engine_of(&app, &tab).map_or(Ok(()), |e| e.hide(&app, &tab))
 }
 
-/// Back, forward or reload in `tab`'s page.
+/// Back, forward, a reload, or the developer tools, in `tab`'s page.
 #[tauri::command]
 pub async fn browser_go(app: AppHandle, tab: String, action: Action) -> Result<(), ApiError> {
     engine_of(&app, &tab).map_or(Ok(()), |e| e.go(&app, &tab, action))
+}
+
+/// Zooms `tab`'s page to `percent`, kept within Chrome's 25 to 500.
+#[tauri::command]
+pub async fn browser_zoom(app: AppHandle, tab: String, percent: u32) -> Result<(), ApiError> {
+    let factor = f64::from(percent.clamp(25, 500)) / 100.0;
+    engine_of(&app, &tab).map_or(Ok(()), |e| e.zoom(&app, &tab, factor))
+}
+
+/// Where find in a page stands: hit `at` (from 0) of `total`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename = "BrowserFound")] // The UI's name for it; never reaches the JSON.
+pub struct Found {
+    at: u32,
+    total: u32,
+}
+
+/// The longest text looked for.
+const FIND_MAX: usize = 200;
+
+/// The script that looks for `query` in a page, at hit `at` or the first in view.
+fn find_script(query: &str, at: Option<u32>) -> String {
+    let query: String = query.chars().take(FIND_MAX).collect();
+    // JSON is valid JavaScript, so nothing typed can end the string and run.
+    let args = serde_json::json!([query, at]);
+    format!("({})(...{args})", include_str!("find.js"))
+}
+
+/// What a page answered to `find_script`; no hits when it makes no sense.
+fn found(answer: Option<String>) -> Found {
+    answer
+        .and_then(|json| serde_json::from_str::<Found>(&json).ok())
+        .filter(|f| f.at < f.total)
+        .unwrap_or_default()
+}
+
+/// Marks every `query` in `tab`'s page and goes to hit `at`, or the first in view; an
+/// empty one removes the marks.
+#[tauri::command]
+pub async fn browser_find(
+    app: AppHandle,
+    tab: String,
+    query: String,
+    at: Option<u32>,
+) -> Result<Found, ApiError> {
+    Ok(found(ask(&app, &tab, &find_script(&query, at)).await))
 }
 
 /// Closes `tab`'s page (its tab closed).
@@ -257,7 +309,7 @@ pub fn close_all(app: &AppHandle) {
     }
 }
 
-/// How long a page gets to say whether it holds typed text.
+/// How long a page gets to answer a script.
 const ANSWER: Duration = Duration::from_secs(2);
 
 /// Runs `js` in `tab`'s page and returns its result as JSON; none when it fails or takes too long.
@@ -394,6 +446,30 @@ mod tests {
     }
 
     #[test]
+    fn what_is_looked_for_stays_a_string_and_the_answer_must_make_sense() {
+        let script = find_script("\"); alert(1); (\"", Some(2));
+        assert!(
+            script.ends_with(r#"(...["\"); alert(1); (\"",2])"#),
+            "{script}"
+        );
+        assert!(find_script("a", None).ends_with(r#"(...["a",null])"#));
+        assert!(find_script(&"a".repeat(9000), None).len() < include_str!("find.js").len() + 300);
+
+        let some = |json: &str| found(Some(json.into()));
+        assert_eq!(some(r#"{"at":1,"total":5}"#), Found { at: 1, total: 5 });
+        for bad in [
+            r#"{"at":5,"total":5}"#,
+            r#"{"at":-1,"total":5}"#,
+            r#""<b>""#,
+            "null",
+            "",
+        ] {
+            assert_eq!(some(bad), Found::default(), "{bad}");
+        }
+        assert_eq!(found(None), Found::default());
+    }
+
+    #[test]
     fn engine_names_and_actions_keep_their_json_spelling() {
         assert_eq!(
             serde_json::to_value([EngineKind::System, EngineKind::Chromium]).unwrap(),
@@ -403,6 +479,8 @@ mod tests {
             ("back", Action::Back),
             ("forward", Action::Forward),
             ("reload", Action::Reload),
+            ("hard_reload", Action::HardReload),
+            ("devtools", Action::Devtools),
         ] {
             assert_eq!(
                 serde_json::from_value::<Action>(json.into()).unwrap(),

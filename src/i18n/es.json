@@ -1092,7 +1092,13 @@
     "run": "Ejecutar",
     "addCommand": "Añadir un comando",
     "asleep": "en reposo",
-    "playing": "Reproduce sonido"
+    "playing": "Reproduce sonido",
+    "menu": "Menú de la página",
+    "find": "Buscar en la página",
+    "zoom": "Zoom",
+    "zoomReset": "Volver al 100 %",
+    "hardReload": "Recargar sin caché",
+    "devtools": "Herramientas para desarrolladores"
   },
   "market": {
     "title": "Plugins",

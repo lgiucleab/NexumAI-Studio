@@ -329,6 +329,8 @@ pub fn run() {
             browser::browser_hide,
             browser::browser_go,
             browser::browser_close,
+            browser::browser_find,
+            browser::browser_zoom,
             browser::browser_sleep,
             commands::open_project_file,
             commands::ponytail_band,

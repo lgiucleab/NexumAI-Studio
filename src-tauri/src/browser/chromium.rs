@@ -139,7 +139,8 @@ impl BrowserEngine for Chromium {
         })
     }
 
-    /// Back, forward or reload.
+    /// Back, forward or a reload.
+    // shortcut: no developer tools yet (CEF's need a window of their own), add before it ships.
     fn go(&self, app: &AppHandle, tab: &str, action: Action) -> Result<(), ApiError> {
         let tab = tab.to_string();
         on_main(app, move || {
@@ -148,7 +149,19 @@ impl BrowserEngine for Chromium {
                     Action::Back => browser.go_back(),
                     Action::Forward => browser.go_forward(),
                     Action::Reload => browser.reload(),
+                    Action::HardReload => browser.reload_ignore_cache(),
+                    Action::Devtools => {}
                 }
+            }
+        })
+    }
+
+    /// Zooms the page; CEF counts in steps of 1.2.
+    fn zoom(&self, app: &AppHandle, tab: &str, factor: f64) -> Result<(), ApiError> {
+        let tab = tab.to_string();
+        on_main(app, move || {
+            if let Some(host) = browser_of(&tab).and_then(|b| b.host()) {
+                host.set_zoom_level(factor.log(1.2));
             }
         })
     }

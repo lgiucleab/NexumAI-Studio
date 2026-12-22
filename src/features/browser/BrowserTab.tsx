@@ -1,12 +1,11 @@
 /**
  * A Browser tab of the main area: any web page, in the tab's own native view
  * that Nexum lays over its content area (`pages.ts`, `src-tauri/src/browser/`),
- * with a toolbar (back, forward, reload, the address, open in the system
- * browser), a chip per local address the project's terminals printed, and,
+ * with a toolbar (back, forward, reload, the address, the page menu), find on
+ * page, the address of the link under the pointer, a chip per local address the project's terminals printed, and,
  * while there is nothing to show, a Run button for its saved commands.
  */
-import { toastError } from '../../lib/toast'
-import { ArrowLeftIcon, ArrowRightIcon, ExternalLinkIcon, RotateCwIcon } from 'lucide-react'
+import { ArrowLeftIcon, ArrowRightIcon, RotateCwIcon, XIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
@@ -17,13 +16,28 @@ import {
   DropdownMenuTrigger
 } from '../../components/ui/dropdown-menu'
 import { Tip } from '../../components/ui/tooltip'
-import { browserGo, openLink, type ApiError, type SavedCommand } from '../../lib/api'
+import type { SavedCommand } from '../../lib/api'
 import { cn } from '../../lib/cn'
-import { commandName, runsAlone, shownAddress, useApp } from '../../stores/app'
-import { usePanel } from '../../stores/panel'
+import { commandName, focusedContent, runsAlone, shownAddress, useApp } from '../../stores/app'
+import { zoomLevel } from '../../lib/zoom'
 import type { TabContent } from '../../stores/layout'
+import { usePanel } from '../../stores/panel'
+import { useSettings } from '../../stores/settings'
 import { openQuickDialog } from '../quick/dialog'
-import { coverPage, leavePage, placePage, showPage, usePages } from './pages'
+import { FindRow } from './FindRow'
+import { pageKey } from './keys'
+import { PageMenu } from './PageMenu'
+import {
+  closeFind,
+  coverPage,
+  leavePage,
+  movePage,
+  placePage,
+  runPageKey,
+  showPage,
+  usePages,
+  zoomPage
+} from './pages'
 import { browsable } from './urls'
 
 /** Between a chip's address and the command that printed it: punctuation, not a string. */
@@ -35,11 +49,6 @@ const NONE: never[] = []
 
 /** A browser tab. */
 type Page = Extract<TabContent, { kind: 'browser' }>
-
-/** A failed Browser or open-link call reaches the error bar. */
-function reported(p: Promise<void>) {
-  p.catch((e: ApiError) => toastError(e))
-}
 
 /** Whether two rectangles overlap. */
 function overlaps(a: DOMRect, b: DOMRect): boolean {
@@ -56,10 +65,11 @@ function covered(area: DOMRect): boolean {
   )
 }
 
-/** The element's rectangle as the backend takes it (CSS pixels are Tauri's logical pixels). */
+/** The element's rectangle in the window's points: CSS pixels, but for the interface zoom. */
 function rectOf(el: HTMLElement) {
   const r = el.getBoundingClientRect()
-  return { x: r.left, y: r.top, width: r.width, height: r.height }
+  const by = 1.2 ** zoomLevel()
+  return { x: r.left * by, y: r.top * by, width: r.width * by, height: r.height * by }
 }
 
 /**
@@ -136,6 +146,33 @@ function useWebview(
   useEffect(() => () => leavePage(tabId), [tabId])
 }
 
+/** Runs the Browser's shortcuts for tab `tab` while the focus is inside `root`, or nowhere and the tab is the focused one. */
+function usePageKeys(root: React.RefObject<HTMLElement | null>, tab: string, on: boolean) {
+  useEffect(() => {
+    if (!on) {
+      return
+    }
+    const onKey = (e: KeyboardEvent) => {
+      const app = useApp.getState()
+      const focused = focusedContent(app)
+      const ours =
+        e.target === document.body
+          ? focused?.kind === 'browser' && focused.id === tab
+          : e.target instanceof Node && root.current?.contains(e.target)
+      // Another screen hides the tab, which stays mounted.
+      const key = ours && app.screen === 'work' && !useSettings.getState().open ? pageKey(e) : null
+      if (key) {
+        e.preventDefault()
+        // Not the interface zoom's too.
+        e.stopImmediatePropagation()
+        runPageKey(tab, key)
+      }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [root, tab, on])
+}
+
 /** Browser tab `tab` of the active project. */
 export function BrowserTab({ tab }: { tab: Page }) {
   const { t } = useTranslation()
@@ -153,6 +190,11 @@ export function BrowserTab({ tab }: { tab: Page }) {
   const [refused, setRefused] = useState(false)
   const area = useRef<HTMLDivElement>(null)
   useWebview(area, src, projectId, tabId)
+  const root = useRef<HTMLDivElement>(null)
+  usePageKeys(root, tabId, !!src)
+  const zoom = usePages((p) => p.zoom[tabId])
+  const link = usePages((p) => p.link[tabId])
+  const finding = usePages((p) => p.finding[tabId])
 
   const icon =
     'grid h-6 w-6 flex-none place-items-center rounded-md text-muted-foreground hover:bg-default hover:text-foreground disabled:opacity-40'
@@ -176,14 +218,28 @@ export function BrowserTab({ tab }: { tab: Page }) {
   )
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div ref={root} className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-1 border-b border-border px-2 py-1.5">
-        {tool(t('browser.back'), ArrowLeftIcon, () => reported(browserGo(tabId, 'back')))}
-        {tool(t('browser.forward'), ArrowRightIcon, () => reported(browserGo(tabId, 'forward')))}
-        {tool(t('browser.reload'), RotateCwIcon, () => reported(browserGo(tabId, 'reload')))}
+        {tool(t('browser.back'), ArrowLeftIcon, () => movePage(tabId, 'back'))}
+        {tool(t('browser.forward'), ArrowRightIcon, () => movePage(tabId, 'forward'))}
+        {tool(t('browser.reload'), RotateCwIcon, () => runPageKey(tabId, 'reload'))}
         <AddressField key={src ?? ''} value={src ?? ''} onGo={go} />
-        {tool(t('browser.openExternal'), ExternalLinkIcon, () => src && reported(openLink(src)))}
+        {zoom && (
+          <button
+            type="button"
+            aria-label={t('browser.zoomReset')}
+            onClick={() => zoomPage(tabId, 100)}
+            className="flex flex-none items-center gap-1 rounded-md bg-default px-1.5 py-0.5 text-[12px] text-muted-foreground hover:text-foreground"
+          >
+            {t('settings.uiZoom.percent', { pct: zoom })}
+            <XIcon aria-hidden size={11} />
+          </button>
+        )}
+        <PageMenu tab={tabId} url={src} />
       </div>
+      {finding && src && (
+        <FindRow tab={tabId} url={src} asked={finding} onClose={() => closeFind(tabId)} />
+      )}
       {refused && (
         <p className="border-b border-border px-3 py-1.5 text-[12.5px] text-muted-foreground">
           {t('browser.refused')}
@@ -220,6 +276,12 @@ export function BrowserTab({ tab }: { tab: Page }) {
       <div ref={area} data-webview-area className="flex min-h-0 flex-1 flex-col">
         {!src && <Empty projectId={projectId} />}
       </div>
+      {/* Always there, so the page doesn't move when the pointer meets a link. */}
+      {src && (
+        <p className="h-5 flex-none truncate border-t border-border px-2 font-mono text-[11px] leading-5 text-faint">
+          {link}
+        </p>
+      )}
     </div>
   )
 }
