@@ -207,6 +207,7 @@ pub fn run() {
             issues::commands::integration_connect,
             issues::commands::integration_disconnect,
             app_window::app_set_badge,
+            app_window::icon::app_set_icon,
             keep_awake::keep_awake_set,
             ports::scan::ports_scan,
             resources::resources_read,

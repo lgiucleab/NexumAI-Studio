@@ -154,6 +154,7 @@ pub const ERROR_CODES: &[&str] = &[
     "keys.failed",
     "resources.failed",
     "window.open",
+    "window.icon",
     "ssh.address",
     "ssh.exists",
     "ssh.unknown",

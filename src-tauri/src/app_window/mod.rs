@@ -4,6 +4,8 @@
 //! Portions ported from Orca (https://github.com/stablyai/orca), MIT,
 //! Copyright (c) 2026 Lovecast Inc.
 
+pub mod icon;
+
 /// What sits behind the window's translucent surfaces: nothing, the desktop, or the blurred desktop.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]

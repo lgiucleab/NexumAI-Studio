@@ -41,6 +41,12 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
       description: 'settings.themes.description',
       keywords: ['theme', 'plugin', 'palette', 'syntax', 'orca']
     },
+    {
+      id: 'appIcon',
+      title: 'settings.appIcon.title',
+      description: 'settings.appIcon.description',
+      keywords: ['dock', 'taskbar', 'logo']
+    },
     { id: 'language', title: 'settings.language', keywords: ['locale', 'translation'] },
     { id: 'zoom', title: 'settings.uiZoom.title', keywords: ['scale', 'size'] },
     { id: 'pet', title: 'settings.pet.title', description: 'settings.pet.description' }

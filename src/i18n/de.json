@@ -235,7 +235,8 @@
       "webhook": "Ein Server erhält zurzeit die Nachrichten dieses Bots. Wenn Sie ihn übernehmen, erhält der Server keine mehr."
     },
     "window": {
-      "open": "Das Fenster konnte nicht geöffnet werden."
+      "open": "Das Fenster konnte nicht geöffnet werden.",
+      "icon": "Das App-Symbol konnte nicht geändert werden."
     },
     "ssh": {
       "address": "Das ist keine Adresse. Schreibe sie als benutzer@adresse.",
@@ -662,6 +663,13 @@
       "cannot": "Es kann weder deine Dateien, Chats oder Konten lesen noch das Netzwerk nutzen.",
       "confirm": "Hinzufügen",
       "unreadable": "Der Text wäre auf dem Hintergrund nicht lesbar, daher wurde es nicht hinzugefügt."
+    },
+    "appIcon": {
+      "title": "App-Symbol",
+      "description": "Im Dock oder in der Taskleiste, solange die App offen ist. Die App-Datei behält das Standardsymbol.",
+      "default": "Standard",
+      "mono": "Mono",
+      "light": "Hell"
     }
   },
   "layout": {

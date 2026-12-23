@@ -10,6 +10,7 @@ import { ExtraWindow } from './features/windows/ExtraWindow'
 import { WindowControls } from './features/shell/WindowControls'
 import './i18n'
 import './index.css'
+import { applyAppIcon } from './lib/appIcon'
 import { applyChatAppearance } from './lib/chat-appearance'
 import { applyTheme, onThemeChange } from './lib/theme'
 import { applyZoom, installZoomKeys } from './lib/zoom'
@@ -24,6 +25,7 @@ import { isMain } from './lib/windowLabel'
 // Before the first render, so a light theme doesn't flash dark.
 applyTheme()
 applyZoom()
+applyAppIcon()
 // Contrast differs between the themes, so the chat's look follows the theme.
 applyChatAppearance()
 onThemeChange(applyChatAppearance)

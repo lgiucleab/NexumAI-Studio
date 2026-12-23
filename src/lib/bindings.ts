@@ -199,6 +199,9 @@ export type ApiError = {
 	message: string,
 };
 
+/**  The icons there are. */
+export type AppIcon = "default" | "mono" | "light";
+
 /**
  *  A saved attachment, as stored on the user message. `path` is the copy in
  *  Nexum's data folder; it is left out of sync, so other devices get none.

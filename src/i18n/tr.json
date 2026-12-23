@@ -235,7 +235,8 @@
       "webhook": "Bu botun mesajlarını şu anda bir sunucu alıyor. Botu devralırsanız o sunucu artık almaz."
     },
     "window": {
-      "open": "Pencere açılamadı."
+      "open": "Pencere açılamadı.",
+      "icon": "Uygulama simgesi değiştirilemedi."
     },
     "ssh": {
       "address": "Bu bir adres değil. kullanıcı@adres biçiminde yazın.",
@@ -662,6 +663,13 @@
       "cannot": "Dosyalarınızı, sohbetlerinizi veya hesaplarınızı okuyamaz, ağı kullanamaz.",
       "confirm": "Ekle",
       "unreadable": "Metni arka planında okunamayacağı için eklenmedi."
+    },
+    "appIcon": {
+      "title": "Uygulama simgesi",
+      "description": "Uygulama açıkken Dock'ta veya görev çubuğunda. Uygulama dosyası varsayılanı korur.",
+      "default": "Varsayılan",
+      "mono": "Mono",
+      "light": "Açık"
     }
   },
   "layout": {

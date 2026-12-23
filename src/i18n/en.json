@@ -235,7 +235,8 @@
       "webhook": "A server gets this bot’s messages now. If you take the bot over, that server stops hearing it."
     },
     "window": {
-      "open": "The window could not be opened."
+      "open": "The window could not be opened.",
+      "icon": "The app icon couldn't be changed."
     },
     "ssh": {
       "address": "That is not an address. Write it as user@address.",
@@ -662,6 +663,13 @@
       "cannot": "It can’t read your files, chats or accounts, or use the network.",
       "confirm": "Add",
       "unreadable": "Its text couldn’t be read on its background, so it wasn’t added."
+    },
+    "appIcon": {
+      "title": "App icon",
+      "description": "In the Dock or taskbar while the app is open. The app's file keeps the default.",
+      "default": "Default",
+      "mono": "Mono",
+      "light": "Light"
     }
   },
   "layout": {

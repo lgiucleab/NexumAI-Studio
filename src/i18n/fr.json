@@ -235,7 +235,8 @@
       "webhook": "Un serveur reçoit actuellement les messages de ce bot. Si vous le reprenez, ce serveur ne les recevra plus."
     },
     "window": {
-      "open": "La fenêtre n’a pas pu s’ouvrir."
+      "open": "La fenêtre n’a pas pu s’ouvrir.",
+      "icon": "Impossible de changer l’icône de l’app."
     },
     "ssh": {
       "address": "Ce n’est pas une adresse. Écrivez-la sous la forme utilisateur@adresse.",
@@ -662,6 +663,13 @@
       "cannot": "Il ne peut ni lire vos fichiers, chats ou comptes, ni utiliser le réseau.",
       "confirm": "Ajouter",
       "unreadable": "Son texte serait illisible sur son fond : il n’a pas été ajouté."
+    },
+    "appIcon": {
+      "title": "Icône de l’app",
+      "description": "Dans le Dock ou la barre des tâches quand l’app est ouverte. Le fichier de l’app garde l’icône par défaut.",
+      "default": "Par défaut",
+      "mono": "Mono",
+      "light": "Clair"
     }
   },
   "layout": {

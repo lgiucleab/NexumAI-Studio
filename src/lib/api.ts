@@ -56,6 +56,7 @@ import type {
   AwakeMode,
   AwakeStatus,
   MenuNode,
+  AppIcon,
   Policy,
   PortScan,
   Resources,
@@ -227,6 +228,7 @@ export type {
   MenuNode,
   NativeRole,
   Port,
+  AppIcon,
   Policy,
   PortScan,
   Resources,
@@ -371,6 +373,7 @@ export const ERROR_CODES = [
   'keys.failed',
   'resources.failed',
   'window.open',
+  'window.icon',
   'ssh.address',
   'ssh.exists',
   'ssh.unknown',
@@ -593,6 +596,8 @@ export const projectsList = () => call<Project[]>('projects_list', z.array(s.pro
 export const projectsAdd = (path: string) =>
   call<Project>('projects_add', s.projectSchema, { path })
 /** Shows `count` on the dock or taskbar icon; `null` clears it (Windows shows none). */
+export const appSetIcon = (icon: AppIcon) => call<void>('app_set_icon', none, { icon })
+/** Shows a count on the dock or taskbar icon. */
 export const appSetBadge = (count: number | null) => call<void>('app_set_badge', none, { count })
 /** Keeps the computer awake by `mode` (and the screen when `screen`); returns what is held now. */
 export const keepAwakeSet = (mode: AwakeMode, screen: boolean) =>

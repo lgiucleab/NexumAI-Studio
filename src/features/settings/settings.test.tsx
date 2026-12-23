@@ -296,13 +296,13 @@ test('theme section offers system dark light', () => {
       .map((r) => r.textContent)
   ).toEqual([en.settings.system, en.settings.dark, en.settings.light])
   // Dark is the default; picking Light applies it and moves the mark.
-  expect(screen.getByRole('radio', { name: en.settings.dark })).toHaveAttribute(
+  expect(within(group).getByRole('radio', { name: en.settings.dark })).toHaveAttribute(
     'aria-checked',
     'true'
   )
-  fireEvent.click(screen.getByRole('radio', { name: en.settings.light }))
+  fireEvent.click(within(group).getByRole('radio', { name: en.settings.light }))
   expect(document.documentElement.dataset.theme).toBe('light')
-  expect(screen.getByRole('radio', { name: en.settings.light })).toHaveAttribute(
+  expect(within(group).getByRole('radio', { name: en.settings.light })).toHaveAttribute(
     'aria-checked',
     'true'
   )

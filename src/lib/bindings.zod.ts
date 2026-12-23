@@ -68,6 +68,8 @@ export const apiErrorSchema = z.object({
     message: z.string()
 });
 
+export const appIconSchema = z.union([z.literal("default"), z.literal("mono"), z.literal("light")]);
+
 export const authStatusSchema = z.object({
     signedIn: z.boolean(),
     email: z.string().nullable(),

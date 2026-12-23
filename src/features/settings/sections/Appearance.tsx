@@ -1,5 +1,5 @@
 /**
- * Settings → Appearance: the theme (match system, dark or light), the language and the UI zoom
+ * Settings → Appearance: the theme (match system, dark or light), the app's icon, the language and the UI zoom
  * (Orca's), all kept on this device.
  */
 import { MinusIcon, PlusIcon, RotateCcwIcon } from 'lucide-react'
@@ -38,6 +38,7 @@ import { setPet, usePet } from '../../pet/settings'
 import { BarSettings } from '../../statusbar/BarSettings'
 import { ROWS, Segmented, SettingRow } from '../rows'
 import { AppColors } from './AppColors'
+import { AppIconRow } from './AppIconRow'
 
 /** The Appearance section. */
 export function AppearanceSection() {
@@ -71,6 +72,7 @@ export function AppearanceSection() {
         />
       </SettingRow>
       <AppColors />
+      <AppIconRow />
       <SettingRow id="language" title={t('settings.language')}>
         <div className="flex flex-col items-end gap-1.5">
           <Select value={choice} onValueChange={choose}>

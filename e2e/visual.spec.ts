@@ -52,7 +52,10 @@ test('settings, appearance', async ({ page }) => {
 
 test('chat, light theme', async ({ page }) => {
   await openAppearance(page)
-  await page.getByRole('radio', { name: en.settings.light }).click()
+  await page
+    .getByRole('radiogroup', { name: en.settings.theme })
+    .getByRole('radio', { name: en.settings.light })
+    .click()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toBeHidden()
   await expect(page).toHaveScreenshot('chat-light.png', SAME)

@@ -45,9 +45,15 @@ test('Settings opens from the profile menu and switches the theme', async ({ pag
   await page.getByRole('button', { name: en.profileMenu.open }).click()
   await page.getByRole('menuitem', { name: en.settings.title }).click()
   await page.getByText(en.settings.sections.appearance, { exact: true }).click()
-  await page.getByRole('radio', { name: en.settings.light }).click()
+  await page
+    .getByRole('radiogroup', { name: en.settings.theme })
+    .getByRole('radio', { name: en.settings.light })
+    .click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-  await page.getByRole('radio', { name: en.settings.dark }).click()
+  await page
+    .getByRole('radiogroup', { name: en.settings.theme })
+    .getByRole('radio', { name: en.settings.dark })
+    .click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 })
 
