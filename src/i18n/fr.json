@@ -141,7 +141,13 @@
       "failed": "Le navigateur n'a pas pu faire cela.",
       "unavailable": "Cette version n'a pas le moteur Chromium.",
       "profile_name": "Saisissez un nom pour le profil.",
-      "profile_default": "Le profil par défaut ne peut pas être supprimé."
+      "profile_default": "Le profil par défaut ne peut pas être supprimé.",
+      "import_failed": "Impossible de lire les cookies de Chrome.",
+      "import_denied": "Non importé : le système n’a pas donné la clé avec laquelle Chrome verrouille ses cookies.",
+      "import_no_key": "Chrome n’a pas de clé pour ses cookies sur cet ordinateur. Ouvrez Chrome une fois, puis réessayez.",
+      "import_locked": "Chrome garde ces cookies pour lui seul. Importez-les plutôt depuis un fichier.",
+      "import_none": "Les sites choisis n’ont plus de cookies à importer.",
+      "import_file": "Aucun cookie n’a pu être lu dans ce fichier. Choisissez un export cookies.txt ou JSON."
     },
     "ipc": {
       "invalid": "Le moteur de NexumAI Studio a renvoyé quelque chose d'inattendu."
@@ -384,7 +390,13 @@
       "linksBody": "{{keys}}-clic fait l'inverse.",
       "linkAsk": "Demander",
       "linkBuiltin": "Dans un onglet ici",
-      "linkSystem": "Dans votre navigateur"
+      "linkSystem": "Dans votre navigateur",
+      "import": "Importer",
+      "importInto": "Importer des cookies dans {{name}}",
+      "refresh": "Actualiser",
+      "refreshOf": "Actualiser les cookies de {{name}} depuis Chrome",
+      "notImported": "Aucun cookie importé",
+      "imported": "{{from}} · sites : {{n}} · importé {{when}}"
     },
     "uiZoom": {
       "title": "Zoom de l'interface",
@@ -1185,7 +1197,24 @@
       "title": "Profil",
       "default": "Par défaut"
     },
-    "settings": "Réglages du navigateur…"
+    "settings": "Réglages du navigateur…",
+    "import": {
+      "menu": "Importer des cookies…",
+      "title": "Importer des cookies dans « {{name}} »",
+      "mac": "macOS demandera si NexumAI Studio peut lire « Chrome Safe Storage ». C’est la clé avec laquelle Chrome verrouille ses cookies ; elle sert une fois et n’est pas conservée.",
+      "noChrome": "Les cookies de Chrome ne peuvent pas être lus sur cet ordinateur. Exportez-les dans un fichier avec une extension du navigateur, en cookies.txt ou JSON, puis choisissez-le ici.",
+      "from": "Importer depuis",
+      "chrome": "Chrome · {{name}}",
+      "file": "Depuis un fichier…",
+      "search": "Rechercher des sites",
+      "cookies": "Cookies : {{n}}",
+      "none": "Aucun site trouvé.",
+      "more": "Recherchez pour voir le reste : {{n}}",
+      "hint": "Rien n’est choisi pour vous. Les sites qui se connectent via un autre site, comme Google, ont aussi besoin de celui-ci.",
+      "go": "Importer les sites : {{n}}",
+      "done": "Cookies importés : {{n}}",
+      "unread": "Cookies verrouillés par Chrome, non importés : {{n}}"
+    }
   },
   "market": {
     "title": "Plugins",

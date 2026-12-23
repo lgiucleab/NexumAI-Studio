@@ -141,7 +141,13 @@
       "failed": "瀏覽器無法執行該操作。",
       "unavailable": "此版本沒有 Chromium 引擎。",
       "profile_name": "請輸入設定檔的名稱。",
-      "profile_default": "預設設定檔無法移除。"
+      "profile_default": "預設設定檔無法移除。",
+      "import_failed": "無法讀取 Chrome 的 Cookie。",
+      "import_denied": "未匯入：系統未提供 Chrome 用來鎖定 Cookie 的金鑰。",
+      "import_no_key": "這部電腦上沒有 Chrome 的 Cookie 金鑰。請開啟一次 Chrome，然後再試一次。",
+      "import_locked": "Chrome 將這些 Cookie 鎖定為僅自己可用。請改為從檔案匯入。",
+      "import_none": "所選網站目前沒有可匯入的 Cookie。",
+      "import_file": "無法從此檔案讀取 Cookie。請選擇 cookies.txt 或 JSON 匯出檔案。"
     },
     "ipc": {
       "invalid": "NexumAI Studio 後端傳回了非預期的內容。"
@@ -384,7 +390,13 @@
       "linksBody": "{{keys}} 點按則相反。",
       "linkAsk": "詢問",
       "linkBuiltin": "在此處的分頁中",
-      "linkSystem": "在你的瀏覽器中"
+      "linkSystem": "在你的瀏覽器中",
+      "import": "匯入",
+      "importInto": "將 Cookie 匯入 {{name}}",
+      "refresh": "重新整理",
+      "refreshOf": "從 Chrome 重新整理 {{name}} 的 Cookie",
+      "notImported": "未匯入 Cookie",
+      "imported": "{{from}} · 網站：{{n}} · 匯入於 {{when}}"
     },
     "uiZoom": {
       "title": "介面縮放",
@@ -1185,7 +1197,24 @@
       "title": "設定檔",
       "default": "預設"
     },
-    "settings": "瀏覽器設定…"
+    "settings": "瀏覽器設定…",
+    "import": {
+      "menu": "匯入 Cookie…",
+      "title": "將 Cookie 匯入「{{name}}」",
+      "mac": "macOS 會詢問是否允許 NexumAI Studio 讀取「Chrome Safe Storage」。這是 Chrome 用來鎖定 Cookie 的金鑰；只使用一次，不會保留。",
+      "noChrome": "無法在這部電腦上讀取 Chrome 的 Cookie。請用瀏覽器擴充功能將其匯出為 cookies.txt 或 JSON 檔案，然後在此選擇。",
+      "from": "匯入來源",
+      "chrome": "Chrome · {{name}}",
+      "file": "從檔案…",
+      "search": "搜尋網站",
+      "cookies": "Cookie：{{n}}",
+      "none": "找不到網站。",
+      "more": "搜尋以查看其餘網站：{{n}}",
+      "hint": "不會替你選擇任何網站。透過其他網站（如 Google）登入的網站也需要選取該網站。",
+      "go": "匯入網站：{{n}}",
+      "done": "已匯入 Cookie：{{n}}",
+      "unread": "被 Chrome 鎖定而未匯入的 Cookie：{{n}}"
+    }
   },
   "market": {
     "title": "外掛程式",

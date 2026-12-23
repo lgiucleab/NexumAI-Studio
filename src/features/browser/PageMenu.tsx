@@ -3,7 +3,7 @@
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
 import { EllipsisIcon, MinusIcon, PlusIcon } from 'lucide-react'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   DropdownMenu,
@@ -23,6 +23,7 @@ import { isMac } from '../../lib/platform'
 import { toastError } from '../../lib/toast'
 import { useSettings } from '../../stores/settings'
 import { accelText } from '../appmenu/model'
+import { ImportDialog } from './ImportDialog'
 import { ACCEL } from './keys'
 import { resizePage, runPageKey } from './pages'
 import { usePages } from './pageState'
@@ -46,6 +47,7 @@ export function PageMenu(props: {
   const size = usePages((p) => p.size[tab])
   const profiles = useProfiles((s) => s.list)
   const profile = profileOf(profiles, props.profile)
+  const [importing, setImporting] = useState(false)
   /** Set by an item that opens a field: the closing menu must not pull the focus back. */
   const toField = useRef(false)
 
@@ -75,7 +77,7 @@ export function PageMenu(props: {
     </DropdownMenuItem>
   )
 
-  return (
+  const menu = (
     <DropdownMenu onOpenChange={(open) => open && void loadProfiles()}>
       <DropdownMenuTrigger asChild>
         <button
@@ -163,10 +165,26 @@ export function PageMenu(props: {
             </DropdownMenuRadioGroup>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
+        <DropdownMenuItem
+          onSelect={() => {
+            toField.current = true
+            setImporting(true)
+          }}
+        >
+          {t('browser.import.menu')}
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => useSettings.getState().show('browser')}>
           {t('browser.settings')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+  return (
+    <>
+      {menu}
+      {importing && profile && (
+        <ImportDialog profile={profile} onClose={() => setImporting(false)} />
+      )}
+    </>
   )
 }

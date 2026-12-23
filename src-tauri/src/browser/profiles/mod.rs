@@ -19,8 +19,9 @@ mod native;
 mod native;
 
 pub use jar::Jars;
-pub(super) use jar::{attach, keep, open, unsaved};
-pub use kept::Profile;
+pub(super) use jar::{attach, import, keep, open, unsaved};
+pub(super) use kept::{Cookie, SameSite, set_imported};
+pub use kept::{Imported, Profile};
 
 use super::{Views, close, downloads};
 use crate::commands::{ApiError, AppState};

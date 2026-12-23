@@ -20,6 +20,7 @@ use tauri::{AppHandle, Manager, Url};
 mod chromium;
 pub mod design;
 pub mod downloads;
+pub mod import;
 mod native;
 pub mod profiles;
 mod system;

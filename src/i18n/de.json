@@ -141,7 +141,13 @@
       "failed": "Der Browser konnte das nicht ausführen.",
       "unavailable": "Dieser Build hat keine Chromium-Engine.",
       "profile_name": "Gib einen Namen für das Profil ein.",
-      "profile_default": "Das Standardprofil kann nicht entfernt werden."
+      "profile_default": "Das Standardprofil kann nicht entfernt werden.",
+      "import_failed": "Die Cookies von Chrome konnten nicht gelesen werden.",
+      "import_denied": "Nicht importiert: Das System hat den Schlüssel, mit dem Chrome seine Cookies sperrt, nicht herausgegeben.",
+      "import_no_key": "Chrome hat auf diesem Computer keinen Schlüssel für seine Cookies. Öffne Chrome einmal und versuche es erneut.",
+      "import_locked": "Chrome gibt diese Cookies nicht heraus. Importiere sie stattdessen aus einer Datei.",
+      "import_none": "Die gewählten Websites haben gerade keine Cookies zum Importieren.",
+      "import_file": "Aus dieser Datei konnten keine Cookies gelesen werden. Wähle einen Export als cookies.txt oder JSON."
     },
     "ipc": {
       "invalid": "Das Backend von NexumAI Studio hat etwas Unerwartetes gesendet."
@@ -384,7 +390,13 @@
       "linksBody": "{{keys}}-Klick macht das Gegenteil.",
       "linkAsk": "Fragen",
       "linkBuiltin": "In einem Tab hier",
-      "linkSystem": "In deinem Browser"
+      "linkSystem": "In deinem Browser",
+      "import": "Importieren",
+      "importInto": "Cookies in {{name}} importieren",
+      "refresh": "Aktualisieren",
+      "refreshOf": "Cookies von {{name}} aus Chrome aktualisieren",
+      "notImported": "Keine Cookies importiert",
+      "imported": "{{from}} · Websites: {{n}} · importiert {{when}}"
     },
     "uiZoom": {
       "title": "UI-Zoom",
@@ -1185,7 +1197,24 @@
       "title": "Profil",
       "default": "Standard"
     },
-    "settings": "Browser-Einstellungen…"
+    "settings": "Browser-Einstellungen…",
+    "import": {
+      "menu": "Cookies importieren…",
+      "title": "Cookies in „{{name}}“ importieren",
+      "mac": "macOS fragt, ob NexumAI Studio „Chrome Safe Storage“ lesen darf. Mit diesem Schlüssel sperrt Chrome seine Cookies; er wird einmal benutzt und nicht aufbewahrt.",
+      "noChrome": "Die Cookies von Chrome können auf diesem Computer nicht gelesen werden. Exportiere sie mit einer Browser-Erweiterung in eine Datei (cookies.txt oder JSON) und wähle sie hier aus.",
+      "from": "Importieren aus",
+      "chrome": "Chrome · {{name}}",
+      "file": "Aus einer Datei…",
+      "search": "Websites suchen",
+      "cookies": "Cookies: {{n}}",
+      "none": "Keine Websites gefunden.",
+      "more": "Suche, um den Rest zu sehen: {{n}}",
+      "hint": "Nichts ist vorausgewählt. Websites mit Anmeldung über eine andere Website, etwa Google, brauchen auch diese.",
+      "go": "Websites importieren: {{n}}",
+      "done": "Importierte Cookies: {{n}}",
+      "unread": "Von Chrome gesperrte Cookies, nicht importiert: {{n}}"
+    }
   },
   "market": {
     "title": "Plugins",

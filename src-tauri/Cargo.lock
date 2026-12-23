@@ -3442,6 +3442,7 @@ dependencies = [
  "block2",
  "cef",
  "chrono",
+ "dbus-secret-service",
  "fontdb",
  "futures-util",
  "getrandom 0.4.3",

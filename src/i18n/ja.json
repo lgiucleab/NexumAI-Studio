@@ -141,7 +141,13 @@
       "failed": "ブラウザでそれを実行できませんでした。",
       "unavailable": "このビルドには Chromium エンジンがありません。",
       "profile_name": "プロファイルの名前を入力してください。",
-      "profile_default": "デフォルトのプロファイルは削除できません。"
+      "profile_default": "デフォルトのプロファイルは削除できません。",
+      "import_failed": "Chrome の Cookie を読み取れませんでした。",
+      "import_denied": "読み込まれませんでした: Chrome が Cookie を保護する鍵がシステムから渡されませんでした。",
+      "import_no_key": "このコンピューターには Chrome の Cookie の鍵がありません。Chrome を一度開いてから、もう一度お試しください。",
+      "import_locked": "これらの Cookie は Chrome だけが読めるようにロックされています。代わりにファイルから読み込んでください。",
+      "import_none": "選んだサイトには、今読み込める Cookie がありません。",
+      "import_file": "このファイルから Cookie を読み取れませんでした。cookies.txt または JSON の書き出しを選んでください。"
     },
     "ipc": {
       "invalid": "NexumAI Studio のバックエンドから予期しない応答がありました。"
@@ -384,7 +390,13 @@
       "linksBody": "{{keys}} クリックで逆の動作になります。",
       "linkAsk": "毎回確認",
       "linkBuiltin": "ここのタブで",
-      "linkSystem": "お使いのブラウザで"
+      "linkSystem": "お使いのブラウザで",
+      "import": "読み込む",
+      "importInto": "{{name}} に Cookie を読み込む",
+      "refresh": "更新",
+      "refreshOf": "{{name}} の Cookie を Chrome から更新",
+      "notImported": "読み込んだ Cookie はありません",
+      "imported": "{{from}} · サイト: {{n}} · 読み込み: {{when}}"
     },
     "uiZoom": {
       "title": "UIズーム",
@@ -1185,7 +1197,24 @@
       "title": "プロファイル",
       "default": "デフォルト"
     },
-    "settings": "ブラウザの設定…"
+    "settings": "ブラウザの設定…",
+    "import": {
+      "menu": "Cookie を読み込む…",
+      "title": "「{{name}}」に Cookie を読み込む",
+      "mac": "macOS が NexumAI Studio に「Chrome Safe Storage」の読み取りを許可するか尋ねます。これは Chrome が Cookie を保護する鍵で、一度だけ使われ、保存されません。",
+      "noChrome": "このコンピューターでは Chrome の Cookie を読み取れません。ブラウザー拡張機能で cookies.txt または JSON のファイルに書き出し、ここで選んでください。",
+      "from": "読み込み元",
+      "chrome": "Chrome · {{name}}",
+      "file": "ファイルから…",
+      "search": "サイトを検索",
+      "cookies": "Cookie: {{n}}",
+      "none": "サイトが見つかりません。",
+      "more": "残りは検索で表示: {{n}}",
+      "hint": "自動では何も選ばれません。Google など別のサイト経由でログインするサイトには、そのサイトも必要です。",
+      "go": "サイトを読み込む: {{n}}",
+      "done": "読み込んだ Cookie: {{n}}",
+      "unread": "Chrome がロックしているため読み込めなかった Cookie: {{n}}"
+    }
   },
   "market": {
     "title": "プラグイン",

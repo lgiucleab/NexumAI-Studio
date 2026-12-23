@@ -1,19 +1,40 @@
 /** The mocked backend's Browser: its engines and profiles, and a page for Design Mode. */
 
+import type { BrowserProfile } from '../../src/lib/api'
+
 /** The profiles. */
-let profiles = [{ id: 'default', name: '' }]
+let profiles: BrowserProfile[] = [{ id: 'default', name: '', imported: null }]
 
 /** The Browser's commands. */
 export const browserReplies: Record<string, (args: Record<string, unknown>) => unknown> = {
   browser_profiles: () => profiles,
   browser_profile_add: ({ name }) => {
-    const made = { id: `profile-${profiles.length}`, name: String(name) }
+    const made = { id: `profile-${profiles.length}`, name: String(name), imported: null }
     profiles.push(made)
     return made
   },
   browser_profile_remove: ({ id }) => {
     profiles = profiles.filter((p) => p.id !== id)
     return null
+  },
+  browser_import_sources: () => [
+    { dir: 'Default', name: 'Personal' },
+    { dir: 'Profile 1', name: 'Work' }
+  ],
+  browser_import_sites: () => [
+    { site: 'mybank.com', cookies: 22 },
+    { site: 'github.com', cookies: 14 },
+    { site: 'linear.app', cookies: 6 }
+  ],
+  browser_import: ({ profile, sites }) => {
+    const to = profiles.find((p) => p.id === profile)!
+    to.imported = {
+      chrome: 'Default',
+      name: 'Personal',
+      sites: sites as string[],
+      at: Date.now()
+    }
+    return { imported: 20, unread: 0 }
   },
   browser_engines: () => window.__engines ?? ['system'],
   // Design Mode in a page with one element picked until it is let go; its picture is all white.

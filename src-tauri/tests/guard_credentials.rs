@@ -16,11 +16,14 @@ const FORBIDDEN: &[&str] = &[
     "keyring",
 ];
 
-/// (file, word) pairs that are allowed: only Nexum's own database-key file
-/// may use the OS secret store. CLI credential file names stay forbidden there.
+/// (file, word) pairs that are allowed: only Nexum's own database-key file, and the one that
+/// reads Chrome's cookie key for an import the user asked for (rule 2, exception b), may use
+/// the OS secret store. CLI credential file names stay forbidden there.
 const ALLOWED: &[(&str, &str)] = &[
     ("storage/key.rs", "keyring"),
     ("storage/key.rs", "keychain"),
+    ("browser/import/key.rs", "keyring"),
+    ("browser/import/key.rs", "keychain"),
 ];
 
 /// Recursively collects source files under `dir`.
@@ -77,6 +80,21 @@ fn no_credential_paths_in_source() {
         "credential references found:\n{}",
         hits.join("\n")
     );
+}
+
+#[test]
+fn guard_allows_chromes_key_only_where_it_is_read() {
+    let d = tempfile::tempdir().unwrap();
+    let import = d.path().join("browser").join("import");
+    fs::create_dir_all(&import).unwrap();
+    fs::write(import.join("key.rs"), "keyring; the Keychain").unwrap();
+    let (_, none) = hits(&[d.path().to_path_buf()]);
+    assert!(none.is_empty(), "{none:?}");
+    fs::write(import.join("chrome.rs"), "use keyring;").unwrap();
+    fs::write(d.path().join("browser").join("mod.rs"), "keychain").unwrap();
+    fs::write(import.join("key.rs"), "\"Claude Code-credentials\"").unwrap();
+    let (_, hits) = hits(&[d.path().to_path_buf()]);
+    assert_eq!(hits.len(), 3, "{hits:?}");
 }
 
 #[test]

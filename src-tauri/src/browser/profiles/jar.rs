@@ -102,8 +102,8 @@ fn wait<T>(ask: impl FnOnce(Sender<T>)) -> Option<T> {
     rx.recv_timeout(ANSWER).ok()
 }
 
-/// Puts `cookies` and the mark in `profile`'s store.
-fn fill(app: &AppHandle, profile: &str, mut cookies: Vec<Cookie>) {
+/// Puts `cookies` and the mark in `profile`'s store; false when it did not answer in time.
+fn fill(app: &AppHandle, profile: &str, mut cookies: Vec<Cookie>) -> bool {
     // The last one in, so that a mark means everything is there.
     cookies.push(mark());
     let done = wait(|tx| {
@@ -116,6 +116,35 @@ fn fill(app: &AppHandle, profile: &str, mut cookies: Vec<Cookie>) {
     });
     if done.is_none() {
         eprintln!("browser: a profile's cookies were not put back in time");
+    }
+    done.is_some()
+}
+
+/// Adds `cookies` to `profile`, over the ones it has, for its open pages too. Those that end
+/// with the app only live in its store, so it is opened.
+pub fn import(
+    app: &AppHandle,
+    db: &Db,
+    profile: &str,
+    cookies: Vec<Cookie>,
+) -> Result<(), ApiError> {
+    if kept::existing(db, profile)? != profile {
+        return Err(failed("no such profile"));
+    }
+    open(app, profile)?;
+    let jars = app.state::<Jars>();
+    let _work = lock(&jars.work);
+    // First what its pages changed, and what a crash emptied: the mark says all is there.
+    sync(app, &jars, profile);
+    kept::merge(db, profile, &cookies)?;
+    match lock(&jars.open).get_mut(profile) {
+        Some(jar) => jar.saved.extend(kept::lasting(cookies.clone())),
+        None => return Err(failed("the profile was removed")),
+    }
+    if fill(app, profile, cookies) {
+        Ok(())
+    } else {
+        Err(failed("the cookies were not added in time"))
     }
 }
 

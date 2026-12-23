@@ -106,6 +106,7 @@ pub fn run() {
         .manage(browser::Views::default())
         .manage(browser::Downloads::default())
         .manage(browser::Jars::default())
+        .manage(browser::import::PickedFile::default())
         .setup(|app| {
             use tauri::{Emitter, Manager};
             let data_dir = app.path().app_data_dir()?;
@@ -338,6 +339,10 @@ pub fn run() {
             browser::profiles::browser_profile_add,
             browser::profiles::browser_profile_remove,
             browser::profiles::browser_profile_clear,
+            browser::import::browser_import_sources,
+            browser::import::browser_import_sites,
+            browser::import::browser_import_file,
+            browser::import::browser_import,
             browser::design::browser_design,
             browser::design::browser_picture,
             browser::browser_zoom,

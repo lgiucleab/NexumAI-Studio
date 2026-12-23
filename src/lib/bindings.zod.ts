@@ -122,6 +122,13 @@ export const browserFoundSchema = z.object({
     total: z.number()
 });
 
+export const browserImportedSchema = z.object({
+    chrome: z.string().nullable(),
+    name: z.string(),
+    sites: z.array(z.string()),
+    at: z.number()
+});
+
 export const browserKeySchema = z.union([z.literal("find"), z.literal("zoom_in"), z.literal("zoom_out"), z.literal("zoom_reset"), z.literal("reload"), z.literal("hard_reload"), z.literal("devtools")]);
 
 export const browserKeyReportSchema = z.object({
@@ -130,7 +137,8 @@ export const browserKeyReportSchema = z.object({
 
 export const browserProfileSchema = z.object({
     id: z.string(),
-    name: z.string()
+    name: z.string(),
+    imported: browserImportedSchema.nullable()
 });
 
 export const browserReportSchema = z.object({
@@ -167,6 +175,11 @@ export const lineCountSchema = z.object({
 });
 
 export const checksSchema = z.union([z.literal("none"), z.literal("pending"), z.literal("passing"), z.literal("failing")]);
+
+export const chromeProfileSchema = z.object({
+    dir: z.string(),
+    name: z.string()
+});
 
 export const cleanupRulesSchema = z.object({
     merged: z.boolean(),
@@ -415,6 +428,23 @@ export const topEntrySchema = z.object({
     name: z.string(),
     isFolder: z.boolean()
 });
+
+export const importSiteSchema = z.object({
+    site: z.string(),
+    cookies: z.number()
+});
+
+export const importReportSchema = z.object({
+    imported: z.number(),
+    unread: z.number()
+});
+
+export const importSourceSchema = z.union([z.object({
+        kind: z.literal("chrome"),
+        dir: z.string()
+    }), z.object({
+        kind: z.literal("file")
+    })]);
 
 export const installFlowSchema = z.union([z.literal("direct"), z.literal("terminal"), z.literal("warn")]);
 
@@ -2164,6 +2194,11 @@ export const hooksViewSchema = z.object({
     setupHash: z.string().nullable(),
     archiveHash: z.string().nullable(),
     entries: z.array(topEntrySchema)
+});
+
+export const importFileSchema = z.object({
+    name: z.string(),
+    sites: z.array(importSiteSchema)
 });
 
 export const itemsPageSchema = z.object({

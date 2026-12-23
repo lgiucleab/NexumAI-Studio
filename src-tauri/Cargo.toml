@@ -132,6 +132,9 @@ windows-core = "0.62"
 # The version Tauri's web view uses: turns on the microphone for dictation (speech/mod.rs), and
 # the Browser's keys, sound and developer tools (browser/native/).
 webkit2gtk = "3.1.0"
+# The key Chrome locks its cookies with, for importing them (browser/import/key.rs); the version
+# and crypto `keyring` already brings.
+dbus-secret-service = { version = "4", features = ["crypto-rust"] }
 # Its cookies (browser/profiles/linux.rs).
 soup3 = "0.9"
 gtk = "0.19"

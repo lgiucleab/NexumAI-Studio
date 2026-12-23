@@ -141,7 +141,13 @@
       "failed": "Tarayıcı bunu yapamadı.",
       "unavailable": "Bu sürümde Chromium motoru yok.",
       "profile_name": "Profil için bir ad yazın.",
-      "profile_default": "Varsayılan profil kaldırılamaz."
+      "profile_default": "Varsayılan profil kaldırılamaz.",
+      "import_failed": "Chrome’un çerezleri okunamadı.",
+      "import_denied": "İçe aktarılmadı: sistem, Chrome’un çerezlerini kilitlediği anahtarı vermedi.",
+      "import_no_key": "Chrome’un bu bilgisayarda çerezleri için anahtarı yok. Chrome’u bir kez açıp yeniden deneyin.",
+      "import_locked": "Chrome bu çerezleri yalnızca kendine açık tutuyor. Bunun yerine bir dosyadan aktarın.",
+      "import_none": "Seçilen sitelerin şu anda içe aktarılacak çerezi yok.",
+      "import_file": "Bu dosyadan çerez okunamadı. Bir cookies.txt veya JSON dışa aktarımı seçin."
     },
     "ipc": {
       "invalid": "NexumAI Studio arka ucu beklenmedik bir şey gönderdi."
@@ -384,7 +390,13 @@
       "linksBody": "{{keys}} ile tıklama tersini yapar.",
       "linkAsk": "Sor",
       "linkBuiltin": "Buradaki bir sekmede",
-      "linkSystem": "Tarayıcınızda"
+      "linkSystem": "Tarayıcınızda",
+      "import": "İçe aktar",
+      "importInto": "Çerezleri {{name}} profiline aktar",
+      "refresh": "Yenile",
+      "refreshOf": "{{name}} çerezlerini Chrome’dan yenile",
+      "notImported": "İçe aktarılan çerez yok",
+      "imported": "{{from}} · site: {{n}} · içe aktarma: {{when}}"
     },
     "uiZoom": {
       "title": "Arayüz yakınlaştırma",
@@ -1185,7 +1197,24 @@
       "title": "Profil",
       "default": "Varsayılan"
     },
-    "settings": "Tarayıcı ayarları…"
+    "settings": "Tarayıcı ayarları…",
+    "import": {
+      "menu": "Çerezleri içe aktar…",
+      "title": "Çerezleri “{{name}}” profiline aktar",
+      "mac": "macOS, NexumAI Studio’nun “Chrome Safe Storage” öğesini okumasına izin vermenizi isteyecek. Chrome çerezlerini bu anahtarla kilitler; bir kez kullanılır ve saklanmaz.",
+      "noChrome": "Chrome’un çerezleri bu bilgisayarda okunamıyor. Bir tarayıcı uzantısıyla cookies.txt veya JSON dosyasına aktarın ve dosyayı burada seçin.",
+      "from": "Şuradan içe aktar",
+      "chrome": "Chrome · {{name}}",
+      "file": "Dosyadan…",
+      "search": "Site ara",
+      "cookies": "Çerez: {{n}}",
+      "none": "Site bulunamadı.",
+      "more": "Kalanları görmek için arayın: {{n}}",
+      "hint": "Sizin yerinize hiçbir şey seçilmez. Google gibi başka bir site üzerinden oturum açan siteler o siteyi de gerektirir.",
+      "go": "Siteleri içe aktar: {{n}}",
+      "done": "İçe aktarılan çerez: {{n}}",
+      "unread": "Chrome’un kilitli tuttuğu, aktarılmayan çerez: {{n}}"
+    }
   },
   "market": {
     "title": "Eklentiler",

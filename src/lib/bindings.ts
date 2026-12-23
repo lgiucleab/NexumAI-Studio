@@ -332,6 +332,17 @@ export type BrowserFound = {
 	total: number,
 };
 
+/**  Where cookies were last imported from, and which sites'. */
+export type BrowserImported = {
+	/**  The Chrome profile's folder; none for a file. */
+	chrome: string | null,
+	/**  The Chrome profile's or the file's name. */
+	name: string,
+	sites: string[],
+	/**  When, in milliseconds since 1970. */
+	at: number,
+};
+
 /**  A shortcut of the Browser's, pressed while a page has the keyboard: the page never sees it. */
 export type BrowserKey = "find" | "zoom_in" | "zoom_out" | "zoom_reset" | "reload" | "hard_reload" | "devtools";
 
@@ -345,6 +356,8 @@ export type BrowserProfile = {
 	id: string,
 	/**  Empty for the default one, which the interface names. */
 	name: string,
+	/**  What was last imported into it. */
+	imported: BrowserImported | null,
 };
 
 /**  A page's address as the main webview receives it (also a wanted new window's). */
@@ -433,6 +446,13 @@ export type CheckRun = {
 export type Checks = 
 /**  There are none; for a single check, it was skipped. */
 "none" | "pending" | "passing" | "failing";
+
+/**  A profile of the user's Chrome. */
+export type ChromeProfile = {
+	/**  Its folder in Chrome's. */
+	dir: string,
+	name: string,
+};
 
 /**  Which worktrees are removed automatically. */
 export type CleanupRules = {
@@ -864,6 +884,32 @@ export type Hunk = {
 	kept: boolean,
 	patch: string,
 };
+
+/**  A picked cookie file and its sites. */
+export type ImportFile = {
+	name: string,
+	sites: ImportSite[],
+};
+
+/**  How an import went. */
+export type ImportReport = {
+	imported: number,
+	/**  Cookies of the picked sites that Chrome locked in a way that can't be read. */
+	unread: number,
+};
+
+/**  A site that has cookies to import. */
+export type ImportSite = {
+	site: string,
+	cookies: number,
+};
+
+/**  Where to import from. */
+export type ImportSource = 
+/**  The Chrome profile in folder `dir`. */
+{ kind: "chrome"; dir: string } | 
+/**  The file the user picked. */
+{ kind: "file" };
 
 /**  How an install gets the user's consent, per provider. */
 export type InstallFlow = 

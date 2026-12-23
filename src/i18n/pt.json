@@ -141,7 +141,13 @@
       "failed": "O Navegador não conseguiu fazer isso.",
       "unavailable": "Esta versão não tem o motor Chromium.",
       "profile_name": "Digite um nome para o perfil.",
-      "profile_default": "O perfil padrão não pode ser removido."
+      "profile_default": "O perfil padrão não pode ser removido.",
+      "import_failed": "Não foi possível ler os cookies do Chrome.",
+      "import_denied": "Não importado: o sistema não forneceu a chave com que o Chrome protege os cookies.",
+      "import_no_key": "O Chrome não tem uma chave para os cookies neste computador. Abra o Chrome uma vez e tente de novo.",
+      "import_locked": "O Chrome mantém esses cookies só para si. Importe-os de um arquivo.",
+      "import_none": "Os sites escolhidos não têm cookies para importar agora.",
+      "import_file": "Nenhum cookie pôde ser lido deste arquivo. Escolha uma exportação cookies.txt ou JSON."
     },
     "ipc": {
       "invalid": "O backend do NexumAI Studio enviou algo inesperado."
@@ -384,7 +390,13 @@
       "linksBody": "{{keys}}-clique faz o contrário.",
       "linkAsk": "Perguntar",
       "linkBuiltin": "Em uma aba aqui",
-      "linkSystem": "No seu navegador"
+      "linkSystem": "No seu navegador",
+      "import": "Importar",
+      "importInto": "Importar cookies para {{name}}",
+      "refresh": "Atualizar",
+      "refreshOf": "Atualizar os cookies de {{name}} a partir do Chrome",
+      "notImported": "Nenhum cookie importado",
+      "imported": "{{from}} · sites: {{n}} · importado {{when}}"
     },
     "uiZoom": {
       "title": "Zoom da interface",
@@ -1185,7 +1197,24 @@
       "title": "Perfil",
       "default": "Padrão"
     },
-    "settings": "Ajustes do navegador…"
+    "settings": "Ajustes do navegador…",
+    "import": {
+      "menu": "Importar cookies…",
+      "title": "Importar cookies para “{{name}}”",
+      "mac": "O macOS vai pedir para o NexumAI Studio ler “Chrome Safe Storage”. É a chave com que o Chrome protege os cookies; ela é usada uma vez e não é guardada.",
+      "noChrome": "Os cookies do Chrome não podem ser lidos neste computador. Exporte-os para um arquivo com uma extensão do navegador, como cookies.txt ou JSON, e escolha-o aqui.",
+      "from": "Importar de",
+      "chrome": "Chrome · {{name}}",
+      "file": "De um arquivo…",
+      "search": "Pesquisar sites",
+      "cookies": "Cookies: {{n}}",
+      "none": "Nenhum site encontrado.",
+      "more": "Pesquise para ver o restante: {{n}}",
+      "hint": "Nada é escolhido por você. Sites que entram por meio de outro, como o Google, também precisam dele.",
+      "go": "Importar sites: {{n}}",
+      "done": "Cookies importados: {{n}}",
+      "unread": "Cookies que o Chrome mantém bloqueados, não importados: {{n}}"
+    }
   },
   "market": {
     "title": "Plugins",

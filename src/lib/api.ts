@@ -54,6 +54,11 @@ import type {
   BrowserDownloadAction,
   BrowserEngine,
   BrowserProfile,
+  ChromeProfile,
+  ImportFile,
+  ImportReport,
+  ImportSite,
+  ImportSource,
   BrowserFound,
   DesignStep,
   DesignView,
@@ -192,6 +197,11 @@ export type {
   BrowserFound,
   BrowserKey,
   BrowserProfile,
+  ChromeProfile,
+  ImportFile,
+  ImportReport,
+  ImportSite,
+  ImportSource,
   BrowserReport,
   BrowserTag,
   BrowserTitle,
@@ -1085,6 +1095,18 @@ export const browserProfileRemove = (id: string) =>
   call<void>('browser_profile_remove', none, { id })
 /** Signs out of every site in a profile. */
 export const browserProfileClear = (id: string) => call<void>('browser_profile_clear', none, { id })
+/** The Chrome profiles whose cookies can be imported; none where Chrome's can't be read. */
+export const browserImportSources = () =>
+  call<ChromeProfile[]>('browser_import_sources', z.array(s.chromeProfileSchema))
+/** The sites Chrome profile `dir` has cookies of, the most first. */
+export const browserImportSites = (dir: string) =>
+  call<ImportSite[]>('browser_import_sites', z.array(s.importSiteSchema), { dir })
+/** Lets the user pick a cookie file; null if they cancelled. */
+export const browserImportFile = () =>
+  call<ImportFile | null>('browser_import_file', s.importFileSchema.nullable())
+/** Copies the cookies of `sites` into `profile`; from Chrome, macOS asks the user first. */
+export const browserImport = (profile: string, source: ImportSource, sites: string[]) =>
+  call<ImportReport>('browser_import', s.importReportSchema, { profile, source, sites })
 /** Closes a browser tab's page. */
 export const browserClose = (tab: string) => call<void>('browser_close', none, { tab })
 /** Frees a page out of view: the address to load again, or null when it must stay (typed text, sound). */

@@ -1,13 +1,17 @@
 /** The Browser's profiles, each with its own sign-ins, as Settings and the page menu show them. */
 import type { TFunction } from 'i18next'
+import { toast } from 'sonner'
 import { create } from 'zustand'
+import i18n from '../../i18n'
 import {
+  browserImport,
   browserProfileAdd,
   browserProfileClear,
   browserProfileRemove,
   browserProfiles,
   type ApiError,
-  type BrowserProfile
+  type BrowserProfile,
+  type ImportSource
 } from '../../lib/api'
 import { setBrowserPrefs, useBrowserPrefs } from '../../lib/browserPrefs'
 import { toastError } from '../../lib/toast'
@@ -55,3 +59,12 @@ export const removeProfile = (id: string) =>
 
 /** Signs out of every site in profile `id`. */
 export const clearProfile = (id: string) => thenRead(() => browserProfileClear(id))
+
+/** Copies the cookies of `sites` from `source` into profile `id`, and says how it went. */
+export async function importCookies(id: string, source: ImportSource, sites: string[]) {
+  const { imported, unread } = await browserImport(id, source, sites)
+  toast.success(i18n.t('browser.import.done', { n: imported }), {
+    description: unread ? i18n.t('browser.import.unread', { n: unread }) : undefined
+  })
+  await loadProfiles()
+}

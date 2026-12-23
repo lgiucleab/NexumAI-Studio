@@ -141,7 +141,13 @@
       "failed": "The Browser couldn't do that.",
       "unavailable": "This build has no Chromium engine.",
       "profile_name": "Type a name for the profile.",
-      "profile_default": "The default profile can't be removed."
+      "profile_default": "The default profile can't be removed.",
+      "import_failed": "Chrome's cookies could not be read.",
+      "import_denied": "Not imported: the system did not give the key Chrome locks its cookies with.",
+      "import_no_key": "Chrome has no key for its cookies on this computer. Open Chrome once, then try again.",
+      "import_locked": "Chrome keeps these cookies locked to itself. Import them from a file instead.",
+      "import_none": "The chosen sites have no cookies to import now.",
+      "import_file": "No cookies could be read from this file. Pick a cookies.txt or JSON export."
     },
     "ipc": {
       "invalid": "NexumAI Studio's backend sent something unexpected."
@@ -384,7 +390,13 @@
       "linksBody": "{{keys}}-click does the opposite.",
       "linkAsk": "Ask",
       "linkBuiltin": "In a browser tab here",
-      "linkSystem": "In your browser"
+      "linkSystem": "In your browser",
+      "import": "Import",
+      "importInto": "Import cookies into {{name}}",
+      "refresh": "Refresh",
+      "refreshOf": "Refresh the cookies of {{name}} from Chrome",
+      "notImported": "No cookies imported",
+      "imported": "{{from}} · sites: {{n}} · imported {{when}}"
     },
     "uiZoom": {
       "title": "UI zoom",
@@ -1185,7 +1197,24 @@
       "title": "Profile",
       "default": "Default"
     },
-    "settings": "Browser settings…"
+    "settings": "Browser settings…",
+    "import": {
+      "menu": "Import cookies…",
+      "title": "Import cookies into “{{name}}”",
+      "mac": "macOS will ask to let NexumAI Studio read “Chrome Safe Storage”. That is the key Chrome locks its cookies with; it is used once and not kept.",
+      "noChrome": "Chrome's cookies can't be read on this computer. Export them to a file with a browser extension, as cookies.txt or JSON, and pick it here.",
+      "from": "Import from",
+      "chrome": "Chrome · {{name}}",
+      "file": "From a file…",
+      "search": "Search sites",
+      "cookies": "Cookies: {{n}}",
+      "none": "No sites found.",
+      "more": "Search to see the rest: {{n}}",
+      "hint": "Nothing is chosen for you. Sites that sign in through another site, like Google, need that site too.",
+      "go": "Import sites: {{n}}",
+      "done": "Cookies imported: {{n}}",
+      "unread": "Cookies Chrome keeps locked, not imported: {{n}}"
+    }
   },
   "market": {
     "title": "Plugins",

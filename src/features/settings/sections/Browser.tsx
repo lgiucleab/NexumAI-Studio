@@ -25,11 +25,16 @@ import {
   type BrowserPrefs
 } from '../../../lib/browserPrefs'
 import { isMac } from '../../../lib/platform'
+import type { ApiError, BrowserProfile } from '../../../lib/api'
+import { timeAgo } from '../../../lib/format'
+import { toastError } from '../../../lib/toast'
+import { ImportDialog } from '../../browser/ImportDialog'
 import { MAX_HIDDEN } from '../../browser/pages'
 import {
   addProfile,
   clearProfile,
   DEFAULT_PROFILE,
+  importCookies,
   loadProfiles,
   profileName,
   profileOf,
@@ -56,6 +61,7 @@ export function BrowserSection() {
   const list = useProfiles((s) => s.list)
   const [adding, setAdding] = useState(false)
   const [ask, setAsk] = useState<Ask | null>(null)
+  const [importing, setImporting] = useState<BrowserProfile | null>(null)
   const chromium = useHasChromium()
   useEffect(() => void loadProfiles(), [])
   const picked = profileOf(list, prefs.profile)
@@ -107,9 +113,15 @@ export function BrowserSection() {
           {list.map((p) => {
             const name = profileName(t, p)
             return (
-              <div key={p.id} className="flex min-h-8 items-center gap-2.5">
+              <div key={p.id} className="flex min-h-11 items-center gap-2.5">
                 <RadioGroupItem value={p.id} aria-label={name} />
-                <span className="min-w-0 flex-1 truncate text-sm">{name}</span>
+                <span className="min-w-0 flex-1 text-sm">
+                  <span className="block truncate">{name}</span>
+                  <span className="block truncate text-settings-detail text-muted-foreground">
+                    <Imported profile={p} />
+                  </span>
+                </span>
+                <ImportButtons profile={p} name={name} onImport={() => setImporting(p)} />
                 {p.id !== DEFAULT_PROFILE && (
                   <Button
                     size="sm"
@@ -197,6 +209,7 @@ export function BrowserSection() {
           onClose={() => setAdding(false)}
         />
       )}
+      {importing && <ImportDialog profile={importing} onClose={() => setImporting(null)} />}
       {ask && (
         <Dialog open onOpenChange={(o) => !o && setAsk(null)}>
           <DialogContent role="alertdialog" aria-describedby={undefined} showCloseButton={false}>
@@ -221,6 +234,56 @@ export function BrowserSection() {
         </Dialog>
       )}
     </div>
+  )
+}
+
+/** What was last imported into `profile`. */
+function Imported({ profile }: { profile: BrowserProfile }) {
+  const { t } = useTranslation()
+  const last = profile.imported
+  return last
+    ? t('settings.browser.imported', {
+        from: last.chrome === null ? last.name : t('browser.import.chrome', { name: last.name }),
+        n: last.sites.length,
+        when: timeAgo(last.at, undefined, 'long')
+      })
+    : t('settings.browser.notImported')
+}
+
+/** Import, and Refresh: the same sites again from the same Chrome profile. */
+function ImportButtons(props: { profile: BrowserProfile; name: string; onImport: () => void }) {
+  const { t } = useTranslation()
+  const { profile, name } = props
+  const [busy, setBusy] = useState(false)
+  const last = profile.imported
+  const dir = last?.chrome
+  return (
+    <>
+      {last && dir && (
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={busy}
+          aria-label={t('settings.browser.refreshOf', { name })}
+          onClick={() => {
+            setBusy(true)
+            void importCookies(profile.id, { kind: 'chrome', dir }, last.sites)
+              .catch((e: ApiError) => toastError(e))
+              .finally(() => setBusy(false))
+          }}
+        >
+          {t('settings.browser.refresh')}
+        </Button>
+      )}
+      <Button
+        size="sm"
+        variant="secondary"
+        aria-label={t('settings.browser.importInto', { name })}
+        onClick={props.onImport}
+      >
+        {t('settings.browser.import')}
+      </Button>
+    </>
   )
 }
 

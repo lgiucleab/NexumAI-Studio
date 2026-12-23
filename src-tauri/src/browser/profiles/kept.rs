@@ -3,7 +3,7 @@
 
 use crate::storage::{Db, StorageError};
 use rusqlite::{Connection, OptionalExtension, params};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fmt;
 
@@ -19,6 +19,22 @@ pub struct Profile {
     pub id: String,
     /// Empty for the default one, which the interface names.
     pub name: String,
+    /// What was last imported into it.
+    pub imported: Option<Imported>,
+}
+
+/// Where cookies were last imported from, and which sites'.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename = "BrowserImported")]
+pub struct Imported {
+    /// The Chrome profile's folder; none for a file.
+    pub chrome: Option<String>,
+    /// The Chrome profile's or the file's name.
+    pub name: String,
+    pub sites: Vec<String>,
+    /// When, in milliseconds since 1970.
+    #[specta(type = i32)]
+    pub at: i64,
 }
 
 /// Which requests from other sites carry a cookie.
@@ -83,12 +99,15 @@ impl Cookie {
 pub fn list(db: &Db) -> Result<Vec<Profile>, StorageError> {
     db.with(|c| {
         c.prepare(
-            "SELECT id, name FROM browser_profiles ORDER BY id != 'default', created_at, rowid",
+            "SELECT id, name, imported FROM browser_profiles ORDER BY id != 'default', created_at, rowid",
         )?
         .query_map([], |r| {
             Ok(Profile {
                 id: r.get(0)?,
                 name: r.get(1)?,
+                imported: r
+                    .get::<_, Option<String>>(2)?
+                    .and_then(|json| serde_json::from_str(&json).ok()),
             })
         })?
         .collect()
@@ -104,6 +123,7 @@ pub fn add(db: &Db, name: &str) -> Result<Profile, StorageError> {
     let profile = Profile {
         id: uuid::Uuid::now_v7().to_string(),
         name,
+        imported: None,
     };
     db.with(|c| {
         c.execute(
@@ -191,15 +211,41 @@ pub fn merge(db: &Db, profile: &str, cookies: &[Cookie]) -> Result<(), StorageEr
     db.tx(|c| put(c, profile, &cookies.iter().collect::<Vec<_>>()))
 }
 
-/// Forgets every cookie of `profile`.
-pub fn clear(db: &Db, profile: &str) -> Result<(), StorageError> {
+/// Records what was imported into `profile`. More sites of the same Chrome profile join the
+/// ones it has, so that Refresh covers them all.
+pub fn set_imported(db: &Db, profile: &str, mut new: Imported) -> Result<(), StorageError> {
+    let before = list(db)?.into_iter().find(|p| p.id == profile);
+    if let Some(old) = before.and_then(|p| p.imported)
+        && new.chrome.is_some()
+        && old.chrome == new.chrome
+    {
+        new.sites.extend(old.sites);
+    }
+    new.sites.sort();
+    new.sites.dedup();
+    let json = serde_json::json!(new).to_string();
     db.with(|c| {
         c.execute(
-            "DELETE FROM browser_cookies WHERE profile_id = ?1",
-            [profile],
+            "UPDATE browser_profiles SET imported = ?2 WHERE id = ?1",
+            [profile, &json],
         )
     })?;
     Ok(())
+}
+
+/// Forgets every cookie of `profile`, and that some were imported.
+pub fn clear(db: &Db, profile: &str) -> Result<(), StorageError> {
+    db.tx(|c| {
+        c.execute(
+            "DELETE FROM browser_cookies WHERE profile_id = ?1",
+            [profile],
+        )?;
+        c.execute(
+            "UPDATE browser_profiles SET imported = NULL WHERE id = ?1",
+            [profile],
+        )?;
+        Ok(())
+    })
 }
 
 /// `cookies` that outlive the app, by key.
@@ -328,6 +374,31 @@ mod tests {
         assert_eq!(after.len(), 2);
         clear(&db, DEFAULT).unwrap();
         assert!(cookies(&db, DEFAULT, 0).unwrap().is_empty());
+    }
+
+    #[test]
+    fn an_import_is_remembered_until_the_profile_is_cleared() {
+        let (_dir, db) = db();
+        let import = |chrome: Option<&str>, site: &str, at| {
+            let new = Imported {
+                chrome: chrome.map(String::from),
+                name: "Personal".into(),
+                sites: vec![site.into()],
+                at,
+            };
+            set_imported(&db, DEFAULT, new).unwrap();
+            let kept = list(&db).unwrap().remove(0).imported.unwrap();
+            (kept.sites.join(" "), kept.at)
+        };
+        assert_eq!(import(Some("Default"), "b.com", 1), ("b.com".into(), 1));
+        let both = ("a.com b.com".to_string(), 2);
+        assert_eq!(import(Some("Default"), "a.com", 2), both);
+        assert_eq!(import(Some("Profile 1"), "c.com", 3).0, "c.com");
+        // A file can't be read again, so nothing joins it.
+        import(None, "d.com", 4);
+        assert_eq!(import(None, "e.com", 5).0, "e.com");
+        clear(&db, DEFAULT).unwrap();
+        assert_eq!(list(&db).unwrap()[0].imported, None);
     }
 
     #[test]
