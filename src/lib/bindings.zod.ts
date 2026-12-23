@@ -229,6 +229,11 @@ export const browserLoginInputSchema = z.object({
     password: z.string().nullable()
 });
 
+export const browserPageKeySchema = z.object({
+    key: browserKeySchema,
+    accel: z.string().nullable()
+});
+
 export const browserProfileSchema = z.object({
     id: z.string(),
     name: z.string(),
@@ -644,6 +649,11 @@ export const kernelStartSchema = z.union([z.object({
         status: z.literal("failed"),
         detail: z.string()
     })]);
+
+export const keysFileSchema = z.object({
+    keys: z.any(),
+    broken: z.boolean()
+});
 
 export const kindsSchema = z.object({
     plugin: z.boolean(),

@@ -13,6 +13,8 @@ import './index.css'
 import { applyChatAppearance } from './lib/chat-appearance'
 import { applyTheme, onThemeChange } from './lib/theme'
 import { applyZoom, installZoomKeys } from './lib/zoom'
+import { startKeys } from './lib/keyboard/shortcuts'
+import { toastError } from './lib/toast'
 import { blockNativeMenu } from './lib/nativeMenu'
 import { isMac } from './lib/platform'
 import { followSettings } from './lib/followSettings'
@@ -25,6 +27,7 @@ applyZoom()
 applyChatAppearance()
 onThemeChange(applyChatAppearance)
 installZoomKeys()
+startKeys(toastError)
 blockNativeMenu()
 followSettings()
 // Windows and Linux draw their own window buttons: `--wc` makes room for them.

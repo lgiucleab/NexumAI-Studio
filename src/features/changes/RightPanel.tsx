@@ -43,7 +43,8 @@ import {
 } from '../../components/ui/dropdown-menu'
 import { Tip } from '../../components/ui/tooltip'
 import { cn } from '../../lib/cn'
-import { isMac, modHeld, modLabel } from '../../lib/platform'
+import { accelText, keysOf, pressed, useKeys } from '../../lib/keyboard/shortcuts'
+import { isMac, modLabel } from '../../lib/platform'
 import { activeTab, panelTarget, tabsOf, targetKey, useApp } from '../../stores/app'
 import { clampWidth, MIN_WIDTH, usePanel } from '../../stores/panel'
 import type { ItemKind, PanelTab } from '../../stores/tabs'
@@ -61,28 +62,18 @@ import { TabHoverCard } from '../../components/ui/tab-hover-card'
 type Tab = ItemKind
 
 /** How Shift is written before a shortcut's key on this OS (keyboard glyphs, not language). */
-const SHIFT = isMac ? '⇧' : 'Shift+'
 
-/** Each item's key and whether it takes Shift; Agent and Background tasks have no shortcut. */
-const KEYS: Partial<Record<Tab, { key: string; shift: boolean }>> = {
-  changes: { key: 'd', shift: true },
-  browser: { key: 'b', shift: true },
-  files: { key: 'f', shift: true },
-  terminal: { key: 'j', shift: false },
-  sidechat: { key: ';', shift: false }
-}
+/** The items with a shortcut; Agent and Background tasks have none. */
+const KEYED = ['changes', 'browser', 'files', 'terminal', 'sidechat'] as const satisfies Tab[]
 
-/** A shortcut as written on this OS: ⇧⌘D on macOS, Ctrl+Shift+D elsewhere. */
-function shortcutLabel(tab: Tab): string | null {
-  const k = KEYS[tab]
-  if (!k) {
-    return null
+/** The keys that open an item, as text. */
+function useToolKeys(): (tab: Tab) => string | null {
+  const changed = useKeys((s) => s.changed)
+  return (tab) => {
+    const id = KEYED.find((k) => k === tab)
+    const keys = id && keysOf(id, changed)
+    return keys ? accelText(keys) : null
   }
-  const key = k.key.toUpperCase()
-  if (!k.shift) {
-    return modLabel + key
-  }
-  return isMac ? SHIFT + modLabel + key : modLabel + SHIFT + key
 }
 
 /** Signs before the line counts: punctuation, not translatable strings. */
@@ -302,7 +293,7 @@ function ItemRow({
 }) {
   const { t } = useTranslation()
   const Icon = ICONS[kind]
-  const shortcut = shortcutLabel(kind)
+  const shortcut = useToolKeys()(kind)
   return (
     <>
       <Icon aria-hidden width={size} height={size} className="flex-none" />
@@ -455,6 +446,7 @@ function ActivityBar() {
   const shown = useApp((s) => activeTab(s).kind)
   const counts = useTargetCounts(useApp(useShallow(panelTarget)))
   const another = t('changes.openAnother', { key: modLabel })
+  const toolKeys = useToolKeys()
   const strip = useRef<HTMLDivElement>(null)
   const { visible, overflow } = fitTools([...ITEMS, ...BELOW], useWidth(strip), shown)
   return (
@@ -468,7 +460,7 @@ function ActivityBar() {
         {visible.map((k) => {
           const Icon = ICONS[k]
           const label = t(`changes.${k}`)
-          const shortcut = shortcutLabel(k)
+          const shortcut = toolKeys(k)
           const active = k === shown
           return (
             <button
@@ -573,16 +565,7 @@ function TabRow() {
 function usePanelShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!modHeld(e) || e.altKey) {
-        return
-      }
-      // A punctuation key takes Shift on some layouts (";" on Spanish ones), so Shift is
-      // only checked for letters.
-      const tab = (Object.keys(KEYS) as Tab[]).find(
-        (k) =>
-          KEYS[k]!.key === e.key.toLowerCase() &&
-          (KEYS[k]!.shift === e.shiftKey || !/[a-z]/.test(KEYS[k]!.key))
-      )
+      const tab = KEYED.find((k) => pressed(k, e))
       if (!tab || useApp.getState().activeProject === null) {
         return
       }

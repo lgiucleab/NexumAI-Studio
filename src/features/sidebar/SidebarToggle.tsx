@@ -7,7 +7,7 @@ import { PanelLeftIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Tip } from '../../components/ui/tooltip'
-import { modHeld, modLabel } from '../../lib/platform'
+import { pressed, useKeyText } from '../../lib/keyboard/shortcuts'
 import { useSidebar } from '../../stores/sidebar'
 
 /** The sidebar button; its wording follows whether the sidebar is shown. */
@@ -15,9 +15,10 @@ export function SidebarToggle() {
   const { t } = useTranslation()
   const toggle = useSidebar((s) => s.toggle)
   const collapsed = useSidebar((s) => s.collapsed)
+  const keys = useKeyText('sidebar')
   const label = t(collapsed ? 'sidebar.show' : 'sidebar.hide')
   return (
-    <Tip label={`${label} (${modLabel}B)`}>
+    <Tip label={keys ? `${label} (${keys})` : label}>
       <button
         type="button"
         aria-label={label}
@@ -34,8 +35,7 @@ export function SidebarToggle() {
 export function useSidebarShortcut() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // ⇧⌘B (Ctrl+Shift+B) belongs to the right panel's Browser.
-      if (!modHeld(e) || e.shiftKey || e.key.toLowerCase() !== 'b') {
+      if (!pressed('sidebar', e)) {
         return
       }
       if ((e.target as Element | null)?.closest?.('.xterm')) {

@@ -7,6 +7,7 @@ import { z } from 'zod'
 import i18n from '../../i18n'
 import { appMenuSet, windowShow } from '../../lib/api'
 import { listenTo } from '../../lib/ipc'
+import { useKeys } from '../../lib/keyboard/shortcuts'
 import { isMac } from '../../lib/platform'
 import { MAIN } from '../../lib/windowLabel'
 import { useBar } from '../statusbar/prefs'
@@ -46,10 +47,14 @@ export function startAppMenu(mac = isMac): () => void {
   send()
   i18n.on('languageChanged', send)
   const offBar = useBar.subscribe((s, prev) => s.visible !== prev.visible && send())
+  const offKeys = useKeys.subscribe(
+    (s, prev) => (s.changed !== prev.changed || s.recording !== prev.recording) && send()
+  )
   const unlisten = listenTo(ACTION_EVENT, z.string(), runInFront)
   return () => {
     i18n.off('languageChanged', send)
     offBar()
+    offKeys()
     void unlisten.then((off) => off())
   }
 }

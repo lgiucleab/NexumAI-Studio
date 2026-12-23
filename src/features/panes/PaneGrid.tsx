@@ -12,7 +12,7 @@
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useBreakpoint } from '../../lib/breakpoint'
-import { isMac } from '../../lib/platform'
+import { pressed, type KeyCommand } from '../../lib/keyboard/shortcuts'
 import { activeLayout, compareOpen, findSession, focusedContent, useApp } from '../../stores/app'
 import type { LayoutNode } from '../../stores/layout'
 import { Empty } from '../chat/ChatView'
@@ -20,6 +20,13 @@ import { CompareBar } from '../compare/CompareBar'
 import { Pane } from './Pane'
 import { canContinue } from './SessionTabItems'
 
+/** The keys that step through tabs: which way, and whether only tabs of the same kind count. */
+const STEPS: [KeyCommand, 1 | -1, boolean][] = [
+  ['nextTab', 1, false],
+  ['previousTab', -1, false],
+  ['nextSameTab', 1, true],
+  ['previousSameTab', -1, true]
+]
 /** A keyboard nudge of a divider. */
 const STEP = 0.05
 
@@ -38,25 +45,28 @@ function useTabKeys() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const app = useApp.getState()
-      const mod = isMac ? e.metaKey : e.ctrlKey
-      if (e.code === 'Tab' && e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+      if (pressed('recentTab', e)) {
         e.preventDefault()
         return app.recentTab()
       }
-      if (
-        isMac
-          ? e.metaKey && e.shiftKey && e.code === 'KeyJ'
-          : e.ctrlKey && e.shiftKey && e.code === 'F11'
-      ) {
+      if (pressed('rightPanel', e)) {
+        e.preventDefault()
+        return app.toggleRightPanel()
+      }
+      if (pressed('stopAgent', e)) {
+        e.preventDefault()
+        const shown = focusedContent(app)
+        return void (shown?.kind === 'session' && app.stop(shown.id))
+      }
+      if (pressed('continueIn', e)) {
         e.preventDefault()
         return void continueShown()
       }
-      const step = e.code === 'BracketRight' ? 1 : e.code === 'BracketLeft' ? -1 : 0
-      if (!mod || !step || e.shiftKey === e.altKey) {
-        return
+      const go = STEPS.find(([id]) => pressed(id, e))
+      if (go) {
+        e.preventDefault()
+        app.cycleTab(go[1], go[2])
       }
-      e.preventDefault()
-      app.cycleTab(step, e.altKey)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

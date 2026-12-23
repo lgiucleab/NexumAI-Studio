@@ -340,6 +340,43 @@ test('updates section chooses the mode and shows an update that waits', () => {
   useUpdates.setState({ phase: 'idle', update: null })
 })
 
+test('shortcuts section: finds by keys, records, says what clashes, and sets back', async () => {
+  const user = userEvent.setup()
+  const api = await import('../../lib/api')
+  const written = vi.spyOn(api, 'keysWrite').mockResolvedValue(undefined)
+  vi.spyOn(api, 'keysRead').mockResolvedValue({ keys: {}, broken: false })
+  vi.spyOn(api, 'browserKeys').mockResolvedValue(undefined)
+  page('shortcuts')
+  const K = en.keys
+  const change = (name: string) =>
+    screen.getByRole('button', { name: K.changeOf.replace('{{name}}', name) })
+  const search = screen.getByRole('textbox', { name: K.search })
+  await user.click(search)
+  await user.keyboard('{Control>}k{/Control}')
+  expect(search).toHaveValue('Ctrl+K')
+  expect(screen.getAllByRole('button', { name: /^Change keys/ })).toHaveLength(1)
+  await user.clear(search)
+  await user.type(search, 'side chat')
+  await user.click(change(K.name.sidechat))
+  expect(screen.getByRole('status')).toHaveTextContent(K.press)
+  await user.keyboard('{Control>}c{/Control}')
+  expect(screen.getByRole('status')).toHaveTextContent(K.taken)
+  await user.keyboard('{Control>}k{/Control}')
+  await waitFor(() => expect(written).toHaveBeenCalledWith({ sidechat: 'CmdOrCtrl+K' }))
+  expect(
+    await screen.findByText(`${K.changed} · ${K.also.replace('{{names}}', K.name.jump)}`)
+  ).toBeInTheDocument()
+  await user.click(change(K.name.sidechat))
+  await user.keyboard('{Escape}')
+  expect(screen.queryByRole('status')).toBeNull()
+  await user.click(
+    screen.getByRole('button', { name: K.removeOf.replace('{{name}}', K.name.sidechat) })
+  )
+  await waitFor(() => expect(change(K.name.sidechat)).toHaveTextContent(K.notSet))
+  await user.click(screen.getByRole('button', { name: K.resetAll }))
+  await waitFor(() => expect(written).toHaveBeenLastCalledWith({}))
+})
+
 test('usage section: live usage is off until turned on, then each provider has a switch', async () => {
   localStorage.removeItem('nexum.liveUsage')
   page('usage')

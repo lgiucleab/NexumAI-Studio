@@ -260,6 +260,9 @@
     },
     "sound": {
       "failed": "Bu ses çalınamıyor. En fazla 10 MB boyutunda bir MP3, WAV, OGG, M4A, AAC veya FLAC dosyası seçin."
+    },
+    "keys": {
+      "failed": "keybindings.json okunamadı veya kaydedilemedi."
     }
   },
   "clients": {
@@ -354,7 +357,8 @@
       "passwords": "Parolalar",
       "integrations": "Entegrasyonlar",
       "mcp": "MCP sunucuları",
-      "usage": "Kullanım"
+      "usage": "Kullanım",
+      "shortcuts": "Kısayollar"
     },
     "editor": {
       "body": "\"Şununla aç…\" seçeneğinin kullandığı kod düzenleyici. Yalnızca bu cihazda saklanır.",
@@ -2738,8 +2742,8 @@
     "unstageFolder": "Klasörü hazırlıktan çıkar",
     "expand": "{{name}} öğesini genişlet",
     "collapse": "{{name}} öğesini daralt",
-    "message": "Mesaj (commit için ⌘Enter)",
-    "messageCtrl": "Mesaj (commit için Ctrl+Enter)",
+    "message": "Mesaj (commit için {{keys}})",
+    "messagePlain": "Mesaj",
     "generate": "Mesajı {{name}} ile yaz",
     "generating": "Yazılıyor…",
     "generateNoStaged": "Mesaj oluşturmak için en az bir dosyayı hazırlayın.",
@@ -4000,6 +4004,66 @@
       "no_limits": "{{name}} bu hesap için sınır bildirmiyor.",
       "busy": "{{name}} sonraki sorgudan önce beklenmesini istiyor.",
       "failed": "{{name}} kullanımı okunamadı."
+    }
+  },
+  "keys": {
+    "title": "Klavye kısayolları",
+    "search": "Ada göre ara veya tuşlara bas",
+    "openFile": "keybindings.json dosyasını aç",
+    "resetAll": "Tümünü sıfırla",
+    "broken": "keybindings.json okunamıyor, bu yüzden standart tuşlar kullanılıyor. Düzeltin veya burada bir tuşu değiştirin: eski dosya keybindings.json.bak olarak saklanır.",
+    "none": "Kısayol bulunamadı.",
+    "stay": "Metin düzenleyici, listeler ve terminal programlarındaki tuşlar olduğu gibi kalır.",
+    "changed": "Siz değiştirdiniz",
+    "also": "Şunlar da kullanıyor: {{names}}. İlki geçerli olur.",
+    "reset": "Sıfırla",
+    "resetOf": "Sıfırla: {{name}}",
+    "remove": "Kaldır",
+    "removeOf": "Kaldır: {{name}}",
+    "changeOf": "Tuşları değiştir: {{name}}",
+    "press": "Yeni tuşlara basın… Esc iptal eder",
+    "taken": "Bu tuşlar burada kullanılamaz. Başkalarını deneyin.",
+    "notSet": "Ayarlanmadı",
+    "group": {
+      "general": "Genel",
+      "tabs": "Sohbetler ve sekmeler",
+      "tools": "Araçlar",
+      "chats": "Sohbette",
+      "pages": "Terminalde veya sayfada"
+    },
+    "name": {
+      "newChat": "Yeni sohbet",
+      "jump": "Şuraya git…",
+      "quickOpen": "Dosya bul",
+      "settings": "Ayarları aç",
+      "sidebar": "Kenar çubuğunu göster veya gizle",
+      "rightPanel": "Sağ paneli göster veya gizle",
+      "find": "Görünende bul",
+      "zoomIn": "Yakınlaştır",
+      "zoomOut": "Uzaklaştır",
+      "zoomReset": "Yakınlaştırmayı sıfırla",
+      "openChat": "İlk dokuz sohbetten birini aç",
+      "nextTab": "Sonraki sekme",
+      "previousTab": "Önceki sekme",
+      "nextSameTab": "Aynı türden sonraki sekme",
+      "previousSameTab": "Aynı türden önceki sekme",
+      "recentTab": "Son kullanılan sekme",
+      "continueIn": "Sohbette veya terminalde devam et",
+      "changes": "Değişiklikler",
+      "browser": "Tarayıcı",
+      "files": "Dosyalar",
+      "terminal": "Terminal",
+      "sidechat": "Yan sohbet",
+      "floatingTerminal": "Kayan terminal",
+      "allow": "Ajanın isteğine izin ver",
+      "sendOther": "Diğer yolla gönder (sıra veya yönlendir)",
+      "stopAgent": "Ajanı durdur",
+      "commit": "Commit yap",
+      "findNext": "Sonraki eşleşme",
+      "findPrevious": "Önceki eşleşme",
+      "reload": "Sayfayı yenile",
+      "hardReload": "Sayfayı önbelleksiz yenile",
+      "devtools": "Geliştirici araçları"
     }
   }
 }

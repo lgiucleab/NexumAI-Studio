@@ -14,7 +14,7 @@ import { Kbd } from '../../components/Kbd'
 import type { Account, Session } from '../../lib/api'
 import { cn } from '../../lib/cn'
 import { hostOf } from '../../lib/place'
-import { modLabel } from '../../lib/platform'
+import { useDigitText } from '../../lib/keyboard/shortcuts'
 import { HostChip } from '../ssh/HostDot'
 import { MutedMark } from '../notifications/MuteItems'
 import { LinkMark } from '../links/LinkMark'
@@ -78,6 +78,7 @@ export function SessionRow({
   now
 }: Props) {
   const clockNow = useNow()
+  const keys = useDigitText(shortcut)
   const { t, i18n } = useTranslation()
   const color = account?.color ?? '#64646c'
   const branch = session.branch ?? projectBranch
@@ -194,7 +195,7 @@ export function SessionRow({
               {clock(queuedAt, i18n.language)}
             </span>
           )}
-          {shortcut !== null && <Kbd>{modLabel + shortcut}</Kbd>}
+          {keys && <Kbd>{keys}</Kbd>}
           {state.kind === 'approval' && (
             <span className="flex-none text-[12px] text-attention-text">
               {t('sidebar.approval')}

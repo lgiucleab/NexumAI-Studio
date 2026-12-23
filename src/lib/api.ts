@@ -148,6 +148,8 @@ import type {
   TerminalAction,
   LiveState,
   UsageSnapshot,
+  BrowserPageKey,
+  KeysFile,
   View,
   McpPlace,
   McpSetup,
@@ -344,6 +346,8 @@ export type {
   LongWindow,
   WindowKind,
   UsageSnapshot,
+  BrowserPageKey,
+  KeysFile,
   Verb,
   View,
   ConnectorHealth,
@@ -360,6 +364,7 @@ export type {
 
 /** Every code the backend sends (mirrors `ERROR_CODES` in commands.rs). */
 export const ERROR_CODES = [
+  'keys.failed',
   'window.open',
   'ssh.address',
   'ssh.exists',
@@ -585,6 +590,14 @@ export const appSetBadge = (count: number | null) => call<void>('app_set_badge',
 /** Keeps the computer awake by `mode` (and the screen when `screen`); returns what is held now. */
 export const keepAwakeSet = (mode: AwakeMode, screen: boolean) =>
   call<AwakeStatus>('keep_awake_set', s.awakeStatusSchema, { mode, screen })
+/** The shortcuts the user changed (`keybindings.json`). */
+export const keysRead = () => call<KeysFile>('keys_read', s.keysFileSchema)
+/** Saves them. */
+export const keysWrite = (keys: KeysFile['keys']) => call<void>('keys_write', none, { keys })
+/** Opens the file in the system's editor. */
+export const keysOpen = () => call<void>('keys_open', none)
+/** Tells the Browser's pages which keys are Nexum's. */
+export const browserKeys = (keys: BrowserPageKey[]) => call<void>('browser_keys', none, { keys })
 /** Replaces the macOS menu bar with `menu` (already translated). */
 export const appMenuSet = (menu: MenuNode[]) => call<null>('app_menu_set', z.null(), { menu })
 /** Every listening TCP port on this computer, each with its project when it has one. */

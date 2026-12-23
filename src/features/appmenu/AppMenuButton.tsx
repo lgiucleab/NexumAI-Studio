@@ -20,9 +20,10 @@ import {
 } from '../../components/ui/dropdown-menu'
 import { Tip } from '../../components/ui/tooltip'
 import type { MenuNode } from '../../lib/api'
+import { accelText, useKeys } from '../../lib/keyboard/shortcuts'
 import { useBar } from '../statusbar/prefs'
 import { runMenuAction, runNative } from './actions'
-import { accelText, buildMenu } from './model'
+import { buildMenu } from './model'
 
 /** The button and its menus. */
 export function AppMenuButton() {
@@ -30,7 +31,7 @@ export function AppMenuButton() {
   const statusBar = useBar((s) => s.visible)
   // The field that had focus before the menu opened: Edit's items act on it.
   const target = useRef<Element | null>(null)
-  const menu = buildMenu(t, { mac: false, statusBar })
+  const menu = buildMenu(t, { mac: false, statusBar }, useKeys())
   /** One entry, recursively. */
   const node = (n: MenuNode, key: number) => {
     switch (n.kind) {

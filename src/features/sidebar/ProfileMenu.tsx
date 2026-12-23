@@ -34,7 +34,7 @@ import {
   type LanguageChoice
 } from '../../i18n'
 import { openLink } from '../../lib/api'
-import { modHeld, modLabel } from '../../lib/platform'
+import { pressed, useKeyText } from '../../lib/keyboard/shortcuts'
 import { track } from '../../lib/telemetry'
 import { useSettings } from '../../stores/settings'
 import { openRailPage } from '../rail/pages'
@@ -43,7 +43,6 @@ import { useSync } from '../../stores/sync'
 import { UserAvatar } from '../settings/sections/Profile'
 
 /** The Settings shortcut as written on this OS ("⌘," or "Ctrl,"). */
-const SETTINGS_KEYS = `${modLabel},`
 
 /** Nexum's repository: the docs (README), the issue tracker and the releases. */
 const REPO = 'https://github.com/lgiucleab/NexumAI-Studio'
@@ -60,7 +59,7 @@ const ITEM =
 export function useSettingsShortcut() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!modHeld(e) || e.key !== ',') {
+      if (!pressed('settings', e)) {
         return
       }
       e.preventDefault()
@@ -73,6 +72,7 @@ export function useSettingsShortcut() {
 
 /** The button and its menu. */
 export function ProfileMenu({ compact = false }: { compact?: boolean }) {
+  const settingsKeys = useKeyText('settings')
   const { t } = useTranslation()
   const profile = useSettings((s) => s.profile)
   const loadProfile = useSettings((s) => s.loadProfile)
@@ -135,7 +135,7 @@ export function ProfileMenu({ compact = false }: { compact?: boolean }) {
           <M.Item className={ITEM} onSelect={() => show()}>
             <SettingsIcon aria-hidden />
             {t('settings.title')}
-            <span className="ml-auto pl-4 font-mono text-[12.5px] text-faint">{SETTINGS_KEYS}</span>
+            <span className="ml-auto pl-4 font-mono text-[12.5px] text-faint">{settingsKeys}</span>
           </M.Item>
           <M.Item className={ITEM} onSelect={() => openRailPage('usage')}>
             <GaugeIcon aria-hidden />

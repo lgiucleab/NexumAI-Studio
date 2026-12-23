@@ -254,6 +254,12 @@ fn checked(app: &AppHandle, url: &str) -> Result<Url, ApiError> {
         .ok_or_else(|| ApiError::new("browser.refused", "only http and https pages open here"))
 }
 
+/// Tells the pages which keys are Nexum's from now on (the user can change them).
+#[tauri::command]
+pub fn browser_keys(keys: Vec<native::PageKey>) {
+    native::set_keys(&keys);
+}
+
 /// The engines this build has (Settings → Browser shows only when there is a choice).
 #[tauri::command]
 pub async fn browser_engines() -> Vec<EngineKind> {

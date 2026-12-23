@@ -73,7 +73,11 @@ fn build<R: Runtime>(app: &AppHandle<R>, node: &MenuNode) -> tauri::Result<MenuI
             label,
             accel,
             checked: None,
-        } => MenuItemKind::MenuItem(MenuItem::with_id(app, id, label, true, accel.as_deref())?),
+        } => {
+            let item = |keys| MenuItem::with_id(app, id, label, true, keys);
+            // The user can choose a key that the menu can't show: the item stays, without it.
+            MenuItemKind::MenuItem(item(accel.as_deref()).or_else(|_| item(None))?)
+        }
         MenuNode::Item {
             id,
             label,

@@ -30,7 +30,7 @@ import {
   type ChatWidth
 } from '../../../lib/chat-appearance'
 import { IDLE_MINUTES, setChatPrefs, useChatPrefs } from '../../../lib/chat-prefs'
-import { modLabel, isMac } from '../../../lib/platform'
+import { useKeyText } from '../../../lib/keyboard/shortcuts'
 import { ROWS, Segmented, SettingRow } from '../rows'
 import { SpeechModels } from './SpeechModels'
 
@@ -41,7 +41,9 @@ export function ChatSection() {
   const matching = a.matchTerminal
   const set = (patch: Partial<ChatAppearance>) => setChatAppearance(patch)
   const held = t('settings.chat.terminalControlled')
-  const key = (k: string) => `${modLabel}${isMac ? ' ' : ''}${k}`
+  // An em dash stands for no keys.
+  const increase = useKeyText('zoomIn') ?? '—'
+  const decrease = useKeyText('zoomOut') ?? '—'
   const prefs = useChatPrefs()
   return (
     <div>
@@ -137,9 +139,7 @@ export function ChatSection() {
           id="textSize"
           title={t('settings.chat.textSize')}
           description={
-            matching
-              ? held
-              : t('settings.chat.textSizeDescription', { increase: key('='), decrease: key('−') })
+            matching ? held : t('settings.chat.textSizeDescription', { increase, decrease })
           }
         >
           <NumberField

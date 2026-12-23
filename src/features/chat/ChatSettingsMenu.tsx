@@ -23,10 +23,13 @@ import {
   useChatAppearance,
   type ChatWidth
 } from '../../lib/chat-appearance'
-import { isMac, modLabel } from '../../lib/platform'
+import { useKeyText, type KeyCommand } from '../../lib/keyboard/shortcuts'
 
-/** A zoom key as the menu shows it: "⌘ =" on a Mac, "Ctrl+=" elsewhere. */
-const combo = (k: string) => `${modLabel}${isMac ? ' ' : ''}${k}`
+/** The keys of `id`, as an item shows them. */
+function Combo({ id }: { id: KeyCommand }) {
+  const keys = useKeyText(id)
+  return keys && <DropdownMenuShortcut>{keys}</DropdownMenuShortcut>
+}
 
 /** The gear button and its menu. */
 export function ChatSettingsMenu() {
@@ -60,12 +63,12 @@ export function ChatSettingsMenu() {
         <DropdownMenuItem disabled={matching || a.fontSize >= FONT_SIZE.max} onSelect={step('in')}>
           <PlusIcon aria-hidden className="size-3.5" />
           {t('settings.chat.increase')}
-          <DropdownMenuShortcut>{combo('=')}</DropdownMenuShortcut>
+          <Combo id="zoomIn" />
         </DropdownMenuItem>
         <DropdownMenuItem disabled={matching || a.fontSize <= FONT_SIZE.min} onSelect={step('out')}>
           <MinusIcon aria-hidden className="size-3.5" />
           {t('settings.chat.decrease')}
-          <DropdownMenuShortcut>{combo('−')}</DropdownMenuShortcut>
+          <Combo id="zoomOut" />
         </DropdownMenuItem>
         <DropdownMenuItem
           disabled={matching || a.fontSize === FONT_SIZE.default}
@@ -73,7 +76,7 @@ export function ChatSettingsMenu() {
         >
           <RotateCcwIcon aria-hidden className="size-3.5" />
           {t('settings.chat.reset')}
-          <DropdownMenuShortcut>{combo('0')}</DropdownMenuShortcut>
+          <Combo id="zoomReset" />
         </DropdownMenuItem>
         {matching && (
           <p className="px-2 py-1 text-xs text-muted-foreground">

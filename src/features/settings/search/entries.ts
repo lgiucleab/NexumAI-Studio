@@ -280,6 +280,7 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
       description: 'activity.dockBadgeDescription'
     }
   ],
+  shortcuts: [{ id: 'shortcuts', title: 'keys.title', description: 'keys.stay' }],
   usage: [{ id: 'liveUsage', title: 'usage.live', description: 'usage.liveHint' }],
   privacy: [
     {

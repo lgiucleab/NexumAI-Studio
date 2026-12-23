@@ -12,6 +12,3 @@ export const modLabel = isMac ? '⌘' : 'Ctrl+'
 /** True when the shortcut modifier (⌘ on macOS, Ctrl elsewhere) is held. */
 export const modHeld = (e: { metaKey: boolean; ctrlKey: boolean }) =>
   isMac ? e.metaKey : e.ctrlKey
-
-/** The search shortcut as written on this OS. */
-export const searchShortcut = `${modLabel}K`

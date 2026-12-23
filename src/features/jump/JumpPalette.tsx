@@ -10,6 +10,7 @@ import { JUMP_EVENT } from '../appmenu/actions'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CommandDialog, CommandInput, CommandList } from '../../components/ui/command'
+import { pressed } from '../../lib/keyboard/shortcuts'
 import { modHeld } from '../../lib/platform'
 import { focusedContent, useApp } from '../../stores/app'
 import { FilterChips, FilterMenu } from './JumpFilter'
@@ -192,7 +193,7 @@ export function JumpPalette() {
   useEffect(trackRecents, [])
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (modHeld(e) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
+      if (pressed('jump', e)) {
         e.preventDefault()
         setOpen((o) => !o)
       }

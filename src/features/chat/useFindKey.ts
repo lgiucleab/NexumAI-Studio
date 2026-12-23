@@ -1,5 +1,6 @@
 /** The key that opens Find in chat (Phase 4 §6.2.7). */
 import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react'
+import { pressed } from '../../lib/keyboard/shortcuts'
 import { useApp } from '../../stores/app'
 import { useSettings } from '../../stores/settings'
 
@@ -13,10 +14,7 @@ export function useFindKey(root: RefObject<HTMLElement | null>, alone: boolean) 
     /** Opens the bar, or puts the focus back in it. */
     const onKey = (e: KeyboardEvent) => {
       if (
-        !(e.metaKey || e.ctrlKey) ||
-        e.altKey ||
-        e.shiftKey ||
-        e.key.toLowerCase() !== 'f' ||
+        !pressed('find', e) ||
         e.defaultPrevented ||
         // Another screen hides the chat, which stays mounted.
         useApp.getState().screen !== 'work' ||

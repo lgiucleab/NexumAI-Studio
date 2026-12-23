@@ -19,7 +19,7 @@ test.beforeEach(async ({ page }) => {
 
 test('find searches the whole history, not only what is drawn', async ({ page }) => {
   const pane = page.getByTestId('pane')
-  await pane.locator('[data-composer]').press('ControlOrMeta+f')
+  await pane.locator('[data-composer]').press('Control+f')
   const field = page.getByRole('textbox', { name: en.chat.find.label })
   await field.pressSequentially('limiter')
   await expect(page.getByRole('search')).toContainText('1 / 2')

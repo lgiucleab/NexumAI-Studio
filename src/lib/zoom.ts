@@ -7,7 +7,7 @@
 import { useSyncExternalStore } from 'react'
 import { uiSetZoom } from './api'
 import { stepChatFontSize } from './chat-appearance'
-import { isMac } from './platform'
+import { pressed } from './keyboard/shortcuts'
 
 /** One press of zoom in or out (Orca's UI_ZOOM_STEP). */
 export const ZOOM_STEP = 0.5
@@ -65,18 +65,13 @@ export function useZoomLevel(): number {
  * terminal pane").
  */
 export function zoomKey(e: KeyboardEvent): boolean {
-  const mod = isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey
-  if (!mod || e.altKey) {
-    return false
-  }
-  const step =
-    e.key === '=' || e.key === '+'
-      ? ZOOM_STEP
-      : e.key === '-'
-        ? -ZOOM_STEP
-        : e.key === '0'
-          ? null
-          : undefined
+  const step = pressed('zoomIn', e)
+    ? ZOOM_STEP
+    : pressed('zoomOut', e)
+      ? -ZOOM_STEP
+      : pressed('zoomReset', e)
+        ? null
+        : undefined
   if (step === undefined || (e.target instanceof Element && e.target.closest('.xterm'))) {
     return false
   }

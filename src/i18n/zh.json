@@ -260,6 +260,9 @@
     },
     "sound": {
       "failed": "无法播放该声音。请选择不超过 10 MB 的 MP3、WAV、OGG、M4A、AAC 或 FLAC 文件。"
+    },
+    "keys": {
+      "failed": "无法读取或保存 keybindings.json。"
     }
   },
   "clients": {
@@ -354,7 +357,8 @@
       "passwords": "密码",
       "integrations": "集成",
       "mcp": "MCP 服务器",
-      "usage": "用量"
+      "usage": "用量",
+      "shortcuts": "快捷键"
     },
     "editor": {
       "body": "“打开方式…”使用的代码编辑器。仅保存在此设备上。",
@@ -2731,8 +2735,8 @@
     "unstageFolder": "取消暂存文件夹",
     "expand": "展开 {{name}}",
     "collapse": "折叠 {{name}}",
-    "message": "信息（⌘Enter 提交）",
-    "messageCtrl": "信息（Ctrl+Enter 提交）",
+    "message": "信息（{{keys}} 提交）",
+    "messagePlain": "信息",
     "generate": "用 {{name}} 撰写信息",
     "generating": "撰写中…",
     "generateNoStaged": "请至少暂存一个文件以生成信息。",
@@ -3989,6 +3993,66 @@
       "no_limits": "{{name}} 未报告此账号的限额。",
       "busy": "{{name}} 要求稍后再查询。",
       "failed": "无法读取 {{name}} 的用量。"
+    }
+  },
+  "keys": {
+    "title": "键盘快捷键",
+    "search": "按名称搜索或按下按键",
+    "openFile": "打开 keybindings.json",
+    "resetAll": "全部重置",
+    "broken": "无法读取 keybindings.json，因此使用标准按键。请修正文件，或在此更改按键：旧文件会保留为 keybindings.json.bak。",
+    "none": "未找到快捷键。",
+    "stay": "文本编辑器、列表和终端程序中的按键保持不变。",
+    "changed": "由你更改",
+    "also": "也用于：{{names}}。以排在前面的为准。",
+    "reset": "重置",
+    "resetOf": "重置：{{name}}",
+    "remove": "移除",
+    "removeOf": "移除：{{name}}",
+    "changeOf": "更改按键：{{name}}",
+    "press": "请按新的按键… Esc 取消",
+    "taken": "这些按键不能用在这里，请换其他按键。",
+    "notSet": "未设置",
+    "group": {
+      "general": "通用",
+      "tabs": "聊天和标签页",
+      "tools": "工具",
+      "chats": "聊天中",
+      "pages": "终端或网页中"
+    },
+    "name": {
+      "newChat": "新建聊天",
+      "jump": "跳转到…",
+      "quickOpen": "查找文件",
+      "settings": "打开设置",
+      "sidebar": "显示或隐藏侧边栏",
+      "rightPanel": "显示或隐藏右侧面板",
+      "find": "在当前内容中查找",
+      "zoomIn": "放大",
+      "zoomOut": "缩小",
+      "zoomReset": "重置缩放",
+      "openChat": "打开前九个聊天之一",
+      "nextTab": "下一个标签页",
+      "previousTab": "上一个标签页",
+      "nextSameTab": "同类的下一个标签页",
+      "previousSameTab": "同类的上一个标签页",
+      "recentTab": "上次使用的标签页",
+      "continueIn": "以聊天或终端继续",
+      "changes": "更改",
+      "browser": "浏览器",
+      "files": "文件",
+      "terminal": "终端",
+      "sidechat": "侧边聊天",
+      "floatingTerminal": "浮动终端",
+      "allow": "允许智能体的请求",
+      "sendOther": "以另一种方式发送（排队或引导）",
+      "stopAgent": "停止智能体",
+      "commit": "提交",
+      "findNext": "下一个匹配项",
+      "findPrevious": "上一个匹配项",
+      "reload": "重新加载网页",
+      "hardReload": "不使用缓存重新加载",
+      "devtools": "开发者工具"
     }
   }
 }

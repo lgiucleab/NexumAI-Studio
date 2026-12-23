@@ -26,7 +26,7 @@ import {
   X,
   type LucideIcon
 } from 'lucide-react'
-import { modHeld, modLabel } from '../../lib/platform'
+import { pressed, useKeyText } from '../../lib/keyboard/shortcuts'
 import { copyText } from '../../lib/toast'
 import {
   DropdownMenu,
@@ -204,6 +204,7 @@ const SKIPS = /yolo|bypass|full.?access|autopilot|dont.?ask|danger/i
 /** The composer. */
 export function Composer(p: ComposerProps) {
   const { t } = useTranslation()
+  const otherKeys = useKeyText('sendOther')
   const [text, setText] = useState(p.initialText ?? '')
   const box = useRef<HTMLTextAreaElement>(null)
   // One state for both, so a refusal decided while adding can't be lost.
@@ -802,9 +803,10 @@ export function Composer(p: ComposerProps) {
               e.preventDefault()
               return
             }
-            if (e.key === 'Enter' && !e.shiftKey) {
+            const other = pressed('sendOther', e.nativeEvent)
+            if (other || (e.key === 'Enter' && !e.shiftKey)) {
               e.preventDefault()
-              void send(modHeld(e.nativeEvent))
+              void send(other)
             }
           }}
           placeholder={placeholder}
@@ -932,9 +934,9 @@ export function Composer(p: ComposerProps) {
               onSwitch={p.onSwitch}
             />
             {p.context !== null && <ContextRing use={p.context} />}
-            {working && !away && !editing && (
+            {working && !away && !editing && otherKeys && (
               <span className="hidden text-2xs text-faint @md:inline">
-                {t(`followUps.${hint}`, { key: `${modLabel}↵` })}
+                {t(`followUps.${hint}`, { key: otherKeys })}
               </span>
             )}
             <span className="flex items-center gap-1.5 pl-1.5">

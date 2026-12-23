@@ -2,7 +2,8 @@
 import { expect, test } from 'vitest'
 import i18n from '../../i18n'
 import type { MenuNode } from '../../lib/api'
-import { accelText, buildMenu } from './model'
+import { accelText } from '../../lib/keyboard/shortcuts'
+import { buildMenu } from './model'
 
 const t = i18n.t.bind(i18n)
 type Sub = Extract<MenuNode, { kind: 'submenu' }>

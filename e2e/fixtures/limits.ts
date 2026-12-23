@@ -40,6 +40,11 @@ export const accountReplies: Record<string, (args: Record<string, unknown>) => u
   ...mcpReplies,
   ...speechReplies,
   ...usageReplies,
+  // The shortcuts: nothing changed yet, and nothing is written.
+  keys_read: () => ({ keys: {}, broken: false }),
+  keys_write: () => null,
+  keys_open: () => null,
+  browser_keys: () => null,
   ...commandReplies,
   ...githubReplies,
   ...reviewReplies,

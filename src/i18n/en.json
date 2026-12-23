@@ -260,6 +260,9 @@
     },
     "sound": {
       "failed": "That sound can't be played. Pick an MP3, WAV, OGG, M4A, AAC or FLAC file of up to 10 MB."
+    },
+    "keys": {
+      "failed": "Couldn't read or save keybindings.json."
     }
   },
   "clients": {
@@ -354,7 +357,8 @@
       "passwords": "Passwords",
       "integrations": "Integrations",
       "mcp": "MCP servers",
-      "usage": "Usage"
+      "usage": "Usage",
+      "shortcuts": "Shortcuts"
     },
     "editor": {
       "body": "The code editor that \"Open in…\" uses. Saved on this device only.",
@@ -2738,8 +2742,8 @@
     "unstageFolder": "Unstage folder",
     "expand": "Expand {{name}}",
     "collapse": "Collapse {{name}}",
-    "message": "Message (⌘Enter to commit)",
-    "messageCtrl": "Message (Ctrl+Enter to commit)",
+    "message": "Message ({{keys}} to commit)",
+    "messagePlain": "Message",
     "generate": "Write the message with {{name}}",
     "generating": "Writing…",
     "generateNoStaged": "Stage at least one file to generate a message.",
@@ -4000,6 +4004,66 @@
       "no_limits": "{{name}} reports no limits for this account.",
       "busy": "{{name}} asks to wait before the next look.",
       "failed": "Couldn't read the usage of {{name}}."
+    }
+  },
+  "keys": {
+    "title": "Keyboard shortcuts",
+    "search": "Search by name or press keys",
+    "openFile": "Open keybindings.json",
+    "resetAll": "Reset all",
+    "broken": "keybindings.json can't be read, so the standard keys are used. Fix it, or change a key here: the old file is then kept as keybindings.json.bak.",
+    "none": "No shortcut found.",
+    "stay": "Keys inside the text editor, lists and terminal programs stay as they are.",
+    "changed": "Changed by you",
+    "also": "Also used by: {{names}}. The first one wins.",
+    "reset": "Reset",
+    "resetOf": "Reset: {{name}}",
+    "remove": "Remove",
+    "removeOf": "Remove: {{name}}",
+    "changeOf": "Change keys: {{name}}",
+    "press": "Press the new keys… Esc cancels",
+    "taken": "These keys can't be used here. Try others.",
+    "notSet": "Not set",
+    "group": {
+      "general": "General",
+      "tabs": "Chats and tabs",
+      "tools": "Tools",
+      "chats": "In a chat",
+      "pages": "In a terminal or a page"
+    },
+    "name": {
+      "newChat": "New chat",
+      "jump": "Jump to…",
+      "quickOpen": "Find a file",
+      "settings": "Open settings",
+      "sidebar": "Show or hide the sidebar",
+      "rightPanel": "Show or hide the right panel",
+      "find": "Find in what is shown",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "zoomReset": "Reset the zoom",
+      "openChat": "Open one of the first nine chats",
+      "nextTab": "Next tab",
+      "previousTab": "Previous tab",
+      "nextSameTab": "Next tab of the same kind",
+      "previousSameTab": "Previous tab of the same kind",
+      "recentTab": "Last used tab",
+      "continueIn": "Continue as a chat or in a terminal",
+      "changes": "Changes",
+      "browser": "Browser",
+      "files": "Files",
+      "terminal": "Terminal",
+      "sidechat": "Side chat",
+      "floatingTerminal": "Floating terminal",
+      "allow": "Allow what the agent asks",
+      "sendOther": "Send the other way (queue or steer)",
+      "stopAgent": "Stop the agent",
+      "commit": "Commit",
+      "findNext": "Next match",
+      "findPrevious": "Previous match",
+      "reload": "Reload the page",
+      "hardReload": "Reload the page without the cache",
+      "devtools": "Developer tools"
     }
   }
 }

@@ -260,6 +260,9 @@
     },
     "sound": {
       "failed": "この音は再生できません。10 MBまでのMP3、WAV、OGG、M4A、AAC、FLACファイルを選んでください。"
+    },
+    "keys": {
+      "failed": "keybindings.jsonを読み取りまたは保存できませんでした。"
     }
   },
   "clients": {
@@ -354,7 +357,8 @@
       "passwords": "パスワード",
       "integrations": "連携",
       "mcp": "MCP サーバー",
-      "usage": "使用状況"
+      "usage": "使用状況",
+      "shortcuts": "ショートカット"
     },
     "editor": {
       "body": "「Open in…」で使うコードエディタです。このデバイスにのみ保存されます。",
@@ -2731,8 +2735,8 @@
     "unstageFolder": "フォルダーをアンステージ",
     "expand": "{{name}} を展開",
     "collapse": "{{name}} を折りたたむ",
-    "message": "メッセージ（⌘Enter でコミット）",
-    "messageCtrl": "メッセージ（Ctrl+Enter でコミット）",
+    "message": "メッセージ（{{keys}} でコミット）",
+    "messagePlain": "メッセージ",
     "generate": "{{name}} でメッセージを作成",
     "generating": "作成中…",
     "generateNoStaged": "メッセージを生成するには、1 つ以上のファイルをステージしてください。",
@@ -3989,6 +3993,66 @@
       "no_limits": "{{name}}はこのアカウントの制限を報告していません。",
       "busy": "{{name}}が次の確認まで待つよう求めています。",
       "failed": "{{name}}の使用状況を読み取れませんでした。"
+    }
+  },
+  "keys": {
+    "title": "キーボードショートカット",
+    "search": "名前で検索、またはキーを押す",
+    "openFile": "keybindings.jsonを開く",
+    "resetAll": "すべてリセット",
+    "broken": "keybindings.jsonを読み取れないため、標準のキーを使っています。修正するか、ここでキーを変更してください。元のファイルはkeybindings.json.bakとして残ります。",
+    "none": "ショートカットが見つかりません。",
+    "stay": "テキストエディター、リスト、ターミナルプログラム内のキーは変わりません。",
+    "changed": "変更済み",
+    "also": "ほかの割り当て: {{names}}。先のものが優先されます。",
+    "reset": "リセット",
+    "resetOf": "リセット: {{name}}",
+    "remove": "削除",
+    "removeOf": "削除: {{name}}",
+    "changeOf": "キーを変更: {{name}}",
+    "press": "新しいキーを押してください… Escで取り消し",
+    "taken": "このキーはここでは使えません。別のキーをお試しください。",
+    "notSet": "未設定",
+    "group": {
+      "general": "一般",
+      "tabs": "チャットとタブ",
+      "tools": "ツール",
+      "chats": "チャット内",
+      "pages": "ターミナルまたはページ内"
+    },
+    "name": {
+      "newChat": "新しいチャット",
+      "jump": "移動…",
+      "quickOpen": "ファイルを探す",
+      "settings": "設定を開く",
+      "sidebar": "サイドバーの表示を切り替え",
+      "rightPanel": "右パネルの表示を切り替え",
+      "find": "表示中の内容を検索",
+      "zoomIn": "拡大",
+      "zoomOut": "縮小",
+      "zoomReset": "拡大率をリセット",
+      "openChat": "最初の9件のチャットを開く",
+      "nextTab": "次のタブ",
+      "previousTab": "前のタブ",
+      "nextSameTab": "同じ種類の次のタブ",
+      "previousSameTab": "同じ種類の前のタブ",
+      "recentTab": "最後に使ったタブ",
+      "continueIn": "チャットまたはターミナルで続ける",
+      "changes": "変更",
+      "browser": "ブラウザー",
+      "files": "ファイル",
+      "terminal": "ターミナル",
+      "sidechat": "サイドチャット",
+      "floatingTerminal": "フローティングターミナル",
+      "allow": "エージェントの要求を許可",
+      "sendOther": "もう一方の方法で送信（キューまたは指示）",
+      "stopAgent": "エージェントを停止",
+      "commit": "コミット",
+      "findNext": "次の一致",
+      "findPrevious": "前の一致",
+      "reload": "ページを再読み込み",
+      "hardReload": "キャッシュなしで再読み込み",
+      "devtools": "開発者ツール"
     }
   }
 }

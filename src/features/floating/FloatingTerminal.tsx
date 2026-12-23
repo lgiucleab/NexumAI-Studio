@@ -9,7 +9,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui/button'
 import { cn } from '../../lib/cn'
-import { isMac, modHeld } from '../../lib/platform'
+import { pressed, useKeyText } from '../../lib/keyboard/shortcuts'
 import { TerminalView } from '../terminals/TerminalView'
 import {
   clamp,
@@ -23,8 +23,11 @@ import {
 } from './bounds'
 import { floatingKey, useFloating } from './store'
 
-/** The shortcut as this OS writes it. */
-export const FLOATING_KEY = isMac ? '⌥⌘A' : 'Ctrl+Alt+A'
+/** `label` with the panel's shortcut after it. */
+function useWithKeys(label: string): string {
+  const keys = useKeyText('floatingTerminal')
+  return keys ? `${label} (${keys})` : label
+}
 
 /** Where each edge's handle is. Corners come last, over the edges they join. */
 const HANDLES: Record<Edge, string> = {
@@ -45,11 +48,7 @@ export function FloatingTerminal() {
     /** Not over a dialog, which keeps the keyboard; AltGr+A types a letter on some layouts. */
     const onKeyDown = (e: KeyboardEvent) => {
       if (
-        e.code !== 'KeyA' ||
-        !modHeld(e) ||
-        !e.altKey ||
-        e.shiftKey ||
-        e.getModifierState('AltGraph') ||
+        !pressed('floatingTerminal', e) ||
         document.querySelector('[role="dialog"],[role="alertdialog"]')
       ) {
         return
@@ -85,6 +84,7 @@ function useBounds() {
 /** The open panel. */
 function Panel() {
   const { t } = useTranslation()
+  const hideLabel = useWithKeys(t('floating.hide'))
   const { tabs, active, full, add, select, close, toggle, setFull, move } = useFloating()
   const { bounds, setLive } = useBounds()
   // The keyboard goes back to where it was once the panel hides.
@@ -183,7 +183,7 @@ function Panel() {
         <BarButton label={sizeLabel} onClick={() => setFull(!full)}>
           {full ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
         </BarButton>
-        <BarButton label={`${t('floating.hide')} (${FLOATING_KEY})`} onClick={toggle}>
+        <BarButton label={hideLabel} onClick={toggle}>
           <Minus className="size-3.5" />
         </BarButton>
       </div>
@@ -227,12 +227,13 @@ export function FloatingButton() {
   const open = useFloating((s) => s.open)
   const toggle = useFloating((s) => s.toggle)
   const label = t(open ? 'floating.hide' : 'floating.open')
+  const title = useWithKeys(label)
   return (
     <button
       type="button"
       data-bar-exempt
       aria-label={label}
-      title={`${label} (${FLOATING_KEY})`}
+      title={title}
       onClick={toggle}
       className={cn(
         'inline-flex cursor-pointer items-center rounded px-1 py-0.5 hover:bg-accent/70 hover:text-foreground',

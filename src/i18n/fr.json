@@ -260,6 +260,9 @@
     },
     "sound": {
       "failed": "Ce son ne peut pas être joué. Choisissez un fichier MP3, WAV, OGG, M4A, AAC ou FLAC de 10 Mo maximum."
+    },
+    "keys": {
+      "failed": "Impossible de lire ou d'enregistrer keybindings.json."
     }
   },
   "clients": {
@@ -354,7 +357,8 @@
       "passwords": "Mots de passe",
       "integrations": "Intégrations",
       "mcp": "Serveurs MCP",
-      "usage": "Utilisation"
+      "usage": "Utilisation",
+      "shortcuts": "Raccourcis"
     },
     "editor": {
       "body": "L'éditeur de code utilisé par « Ouvrir dans… ». Enregistré sur cet appareil uniquement.",
@@ -2738,8 +2742,8 @@
     "unstageFolder": "Désindexer le dossier",
     "expand": "Développer {{name}}",
     "collapse": "Réduire {{name}}",
-    "message": "Message (⌘Entrée pour commiter)",
-    "messageCtrl": "Message (Ctrl+Entrée pour commiter)",
+    "message": "Message ({{keys}} pour commiter)",
+    "messagePlain": "Message",
     "generate": "Rédiger le message avec {{name}}",
     "generating": "Rédaction…",
     "generateNoStaged": "Indexez au moins un fichier pour générer un message.",
@@ -4000,6 +4004,66 @@
       "no_limits": "{{name}} n'indique aucune limite pour ce compte.",
       "busy": "{{name}} demande d'attendre avant la prochaine lecture.",
       "failed": "Impossible de lire l'utilisation de {{name}}."
+    }
+  },
+  "keys": {
+    "title": "Raccourcis clavier",
+    "search": "Cherchez par nom ou appuyez sur des touches",
+    "openFile": "Ouvrir keybindings.json",
+    "resetAll": "Tout réinitialiser",
+    "broken": "keybindings.json est illisible : les touches standard sont utilisées. Corrigez-le ou changez une touche ici : l'ancien fichier est alors gardé sous keybindings.json.bak.",
+    "none": "Aucun raccourci trouvé.",
+    "stay": "Les touches dans l'éditeur de texte, les listes et les programmes du terminal ne changent pas.",
+    "changed": "Modifié par vous",
+    "also": "Aussi utilisé par : {{names}}. Le premier l'emporte.",
+    "reset": "Réinitialiser",
+    "resetOf": "Réinitialiser : {{name}}",
+    "remove": "Retirer",
+    "removeOf": "Retirer : {{name}}",
+    "changeOf": "Changer les touches : {{name}}",
+    "press": "Appuyez sur les nouvelles touches… Échap annule",
+    "taken": "Ces touches ne sont pas utilisables ici. Essayez-en d'autres.",
+    "notSet": "Non défini",
+    "group": {
+      "general": "Général",
+      "tabs": "Discussions et onglets",
+      "tools": "Outils",
+      "chats": "Dans une discussion",
+      "pages": "Dans un terminal ou une page"
+    },
+    "name": {
+      "newChat": "Nouvelle discussion",
+      "jump": "Aller à…",
+      "quickOpen": "Trouver un fichier",
+      "settings": "Ouvrir les réglages",
+      "sidebar": "Afficher ou masquer la barre latérale",
+      "rightPanel": "Afficher ou masquer le panneau droit",
+      "find": "Rechercher dans ce qui est affiché",
+      "zoomIn": "Agrandir",
+      "zoomOut": "Réduire",
+      "zoomReset": "Réinitialiser le zoom",
+      "openChat": "Ouvrir l'une des neuf premières discussions",
+      "nextTab": "Onglet suivant",
+      "previousTab": "Onglet précédent",
+      "nextSameTab": "Onglet suivant du même type",
+      "previousSameTab": "Onglet précédent du même type",
+      "recentTab": "Dernier onglet utilisé",
+      "continueIn": "Continuer en discussion ou dans un terminal",
+      "changes": "Modifications",
+      "browser": "Navigateur",
+      "files": "Fichiers",
+      "terminal": "Terminal",
+      "sidechat": "Discussion latérale",
+      "floatingTerminal": "Terminal flottant",
+      "allow": "Autoriser ce que demande l'agent",
+      "sendOther": "Envoyer de l'autre façon (file ou guider)",
+      "stopAgent": "Arrêter l'agent",
+      "commit": "Commiter",
+      "findNext": "Résultat suivant",
+      "findPrevious": "Résultat précédent",
+      "reload": "Recharger la page",
+      "hardReload": "Recharger la page sans le cache",
+      "devtools": "Outils de développement"
     }
   }
 }

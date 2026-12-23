@@ -9,7 +9,7 @@ import * as api from '../../lib/api'
 import { hostOf, ownPath } from '../../lib/place'
 import { useSettings } from '../../stores/settings'
 import { useBreakpoint } from '../../lib/breakpoint'
-import { modHeld } from '../../lib/platform'
+import { pressed } from '../../lib/keyboard/shortcuts'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog'
 import {
   folderOf,
@@ -311,7 +311,7 @@ export function ChatView({ content, compact }: Props) {
     }
     /** ⌘↵ / Ctrl+Enter allows, Esc denies, unless something else owns the key. */
     const onKey = (e: KeyboardEvent) => {
-      const allow = e.key === 'Enter' && modHeld(e) && !e.shiftKey
+      const allow = pressed('allow', e)
       if ((!allow && e.key !== 'Escape') || e.isComposing || e.repeat) {
         return
       }

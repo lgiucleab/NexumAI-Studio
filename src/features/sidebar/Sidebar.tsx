@@ -17,7 +17,8 @@ import { useBreakpoint } from '../../lib/breakpoint'
 import { useSidebar } from '../../stores/sidebar'
 import { ProfileMenu } from './ProfileMenu'
 import { Tip } from '../../components/ui/tooltip'
-import { modHeld, searchShortcut } from '../../lib/platform'
+import { pressed, pressedDigit, useKeyText } from '../../lib/keyboard/shortcuts'
+import { isMac } from '../../lib/platform'
 import { Kbd } from '../../components/Kbd'
 import { PlusIcon, SearchIcon } from '../../components/icons'
 import {
@@ -423,6 +424,7 @@ export function Sidebar() {
     )
     useSelection.setState({ order })
   }, [shown])
+  const searchKeys = useKeyText('jump')
   /** The ⌘n number of a row, or null past the ninth. */
   const shortcut = (kind: Target['kind'], id: string) => {
     const n = firstNine.findIndex((x) => x.kind === kind && x.id === id)
@@ -430,18 +432,24 @@ export function Sidebar() {
   }
 
   useEffect(() => {
-    /** Esc clears the selection; ⌘1–9 opens the nth session shown (⌘K is the Jump palette's). */
+    /** Esc clears the selection; ⌘N starts a chat, ⌘1–9 opens the nth session shown. */
     const onKey = (e: KeyboardEvent) => {
       // An open menu or dialog takes its own Esc.
       if (e.key === 'Escape' && !e.defaultPrevented) {
         useSelection.getState().clear()
       }
-      if (!modHeld(e)) {
-        return
-      }
-      if (/^[1-9]$/.test(e.key) && firstNine[Number(e.key) - 1]) {
+      const project = useApp.getState().activeProject
+      // Off macOS a terminal's program has its own use for Ctrl and a letter.
+      const inShell = !isMac && (e.target as Element | null)?.closest?.('.xterm')
+      if (pressed('newChat', e) && project !== null && !inShell) {
         e.preventDefault()
-        const target = firstNine[Number(e.key) - 1]
+        // A child chat's draft given up for a plain one.
+        useApp.getState().detachDraft()
+        void open({ kind: 'draft', projectId: project })
+      }
+      const target = firstNine[pressedDigit(e) - 1]
+      if (target) {
+        e.preventDefault()
         if (target.kind === 'session') {
           void open({ ...target, view: 'chat' })
         } else if (target.kind === 'command') {
@@ -480,7 +488,7 @@ export function Sidebar() {
               aria-label={t('sidebar.search')}
               className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-faint"
             />
-            <Kbd>{searchShortcut}</Kbd>
+            {searchKeys && <Kbd>{searchKeys}</Kbd>}
           </label>
         </div>
         <SetupNotice />

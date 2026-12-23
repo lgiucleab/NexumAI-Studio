@@ -514,6 +514,13 @@ export type BrowserLoginInput = {
 	password: string | null,
 };
 
+/**  The keys of one of the Browser's shortcuts, as the UI has them now. */
+export type BrowserPageKey = {
+	key: BrowserKey,
+	/**  As Tauri writes them (`CmdOrCtrl+Shift+R`); none turns the shortcut off. */
+	accel: string | null,
+};
+
 /**  A profile: a set of sign-ins of its own. */
 export type BrowserProfile = {
 	id: string,
@@ -1294,6 +1301,13 @@ export type KernelFrame =
 export type KernelStart = { status: "ready"; id: string } | 
 /**  This Python has no `ipykernel`; `managed` when pip may not install into it either. */
 { status: "missing"; managed: boolean } | { status: "failed"; detail: string };
+
+/**  What the file says. */
+export type KeysFile = {
+	keys: { [key in string]: string | null },
+	/**  It is there, but it is not a list of shortcuts. */
+	broken: boolean,
+};
 
 /**  Which sections an item shows up in. */
 export type Kinds = {

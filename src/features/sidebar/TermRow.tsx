@@ -14,7 +14,7 @@ import {
 } from '../../components/ui/dropdown-menu'
 import type { SavedCommand } from '../../lib/api'
 import { cn } from '../../lib/cn'
-import { modLabel } from '../../lib/platform'
+import { useDigitText } from '../../lib/keyboard/shortcuts'
 import { commandName, focusedContent, useApp } from '../../stores/app'
 import type { PaneContent } from '../../stores/layout'
 import { sameThing } from '../../stores/layout'
@@ -46,6 +46,7 @@ export function TermRow({
   onDragStart,
   menu
 }: Props) {
+  const keys = useDigitText(shortcut)
   const { t } = useTranslation()
   return (
     <div
@@ -69,7 +70,7 @@ export function TermRow({
         </span>
         <span className={cn('truncate', mono && 'font-mono text-[13px]')}>{label}</span>
       </button>
-      {shortcut !== null && <Kbd>{modLabel + shortcut}</Kbd>}
+      {keys && <Kbd>{keys}</Kbd>}
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label={t('sidebar.rowMenu')}

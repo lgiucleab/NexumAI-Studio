@@ -8,6 +8,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { CommandDialog, CommandInput, CommandItem, CommandList } from '../../components/ui/command'
 import * as api from '../../lib/api'
 import type { GitTarget } from '../../lib/api'
+import { pressed } from '../../lib/keyboard/shortcuts'
 import { modHeld, modLabel } from '../../lib/platform'
 import { panelTarget, targetKey, useApp } from '../../stores/app'
 import { QUICK_OPEN_EVENT } from '../appmenu/actions'
@@ -153,7 +154,7 @@ export function QuickOpen() {
   useEffect(() => {
     const toggle = () => setOpen((o) => !o)
     const onKey = (e: KeyboardEvent) => {
-      if (modHeld(e) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'p') {
+      if (pressed('quickOpen', e)) {
         // Else the webview prints.
         e.preventDefault()
         toggle()

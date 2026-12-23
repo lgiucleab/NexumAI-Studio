@@ -260,6 +260,9 @@
     },
     "sound": {
       "failed": "無法播放該聲音。請選擇不超過 10 MB 的 MP3、WAV、OGG、M4A、AAC 或 FLAC 檔案。"
+    },
+    "keys": {
+      "failed": "無法讀取或儲存 keybindings.json。"
     }
   },
   "clients": {
@@ -354,7 +357,8 @@
       "passwords": "密碼",
       "integrations": "整合",
       "mcp": "MCP 伺服器",
-      "usage": "用量"
+      "usage": "用量",
+      "shortcuts": "快速鍵"
     },
     "editor": {
       "body": "「在…中開啟」所使用的程式碼編輯器。僅儲存於此裝置。",
@@ -2731,8 +2735,8 @@
     "unstageFolder": "取消暫存資料夾",
     "expand": "展開 {{name}}",
     "collapse": "收合 {{name}}",
-    "message": "訊息（⌘Enter 提交）",
-    "messageCtrl": "訊息（Ctrl+Enter 提交）",
+    "message": "訊息（{{keys}} 提交）",
+    "messagePlain": "訊息",
     "generate": "用 {{name}} 撰寫訊息",
     "generating": "撰寫中…",
     "generateNoStaged": "請至少暫存一個檔案以產生訊息。",
@@ -3989,6 +3993,66 @@
       "no_limits": "{{name}} 未回報此帳號的限額。",
       "busy": "{{name}} 要求稍後再查詢。",
       "failed": "無法讀取 {{name}} 的用量。"
+    }
+  },
+  "keys": {
+    "title": "鍵盤快速鍵",
+    "search": "依名稱搜尋或按下按鍵",
+    "openFile": "開啟 keybindings.json",
+    "resetAll": "全部重設",
+    "broken": "無法讀取 keybindings.json，因此使用標準按鍵。請修正檔案，或在此變更按鍵：舊檔案會保留為 keybindings.json.bak。",
+    "none": "找不到快速鍵。",
+    "stay": "文字編輯器、清單和終端程式中的按鍵維持不變。",
+    "changed": "由你變更",
+    "also": "也用於：{{names}}。以排在前面的為準。",
+    "reset": "重設",
+    "resetOf": "重設：{{name}}",
+    "remove": "移除",
+    "removeOf": "移除：{{name}}",
+    "changeOf": "變更按鍵：{{name}}",
+    "press": "請按新的按鍵… Esc 取消",
+    "taken": "這些按鍵不能用在這裡，請換其他按鍵。",
+    "notSet": "未設定",
+    "group": {
+      "general": "一般",
+      "tabs": "聊天和分頁",
+      "tools": "工具",
+      "chats": "聊天中",
+      "pages": "終端機或網頁中"
+    },
+    "name": {
+      "newChat": "新增聊天",
+      "jump": "跳至…",
+      "quickOpen": "尋找檔案",
+      "settings": "開啟設定",
+      "sidebar": "顯示或隱藏側邊欄",
+      "rightPanel": "顯示或隱藏右側面板",
+      "find": "在目前內容中尋找",
+      "zoomIn": "放大",
+      "zoomOut": "縮小",
+      "zoomReset": "重設縮放",
+      "openChat": "開啟前九個聊天之一",
+      "nextTab": "下一個分頁",
+      "previousTab": "上一個分頁",
+      "nextSameTab": "同類的下一個分頁",
+      "previousSameTab": "同類的上一個分頁",
+      "recentTab": "上次使用的分頁",
+      "continueIn": "以聊天或終端機繼續",
+      "changes": "變更",
+      "browser": "瀏覽器",
+      "files": "檔案",
+      "terminal": "終端機",
+      "sidechat": "側邊聊天",
+      "floatingTerminal": "浮動終端機",
+      "allow": "允許代理的請求",
+      "sendOther": "以另一種方式傳送（排隊或引導）",
+      "stopAgent": "停止代理",
+      "commit": "提交",
+      "findNext": "下一個相符項目",
+      "findPrevious": "上一個相符項目",
+      "reload": "重新載入網頁",
+      "hardReload": "不使用快取重新載入",
+      "devtools": "開發人員工具"
     }
   }
 }

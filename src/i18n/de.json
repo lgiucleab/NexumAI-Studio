@@ -260,6 +260,9 @@
     },
     "sound": {
       "failed": "Dieser Ton kann nicht abgespielt werden. Wähle eine MP3-, WAV-, OGG-, M4A-, AAC- oder FLAC-Datei bis 10 MB."
+    },
+    "keys": {
+      "failed": "keybindings.json konnte nicht gelesen oder gespeichert werden."
     }
   },
   "clients": {
@@ -354,7 +357,8 @@
       "passwords": "Passwörter",
       "integrations": "Integrationen",
       "mcp": "MCP-Server",
-      "usage": "Nutzung"
+      "usage": "Nutzung",
+      "shortcuts": "Tastenkürzel"
     },
     "editor": {
       "body": "Der Code-Editor, den „Öffnen in…“ verwendet. Wird nur auf diesem Gerät gespeichert.",
@@ -2738,8 +2742,8 @@
     "unstageFolder": "Ordner unstagen",
     "expand": "{{name}} aufklappen",
     "collapse": "{{name}} zuklappen",
-    "message": "Nachricht (⌘Enter zum Committen)",
-    "messageCtrl": "Nachricht (Ctrl+Enter zum Committen)",
+    "message": "Nachricht ({{keys}} zum Committen)",
+    "messagePlain": "Nachricht",
     "generate": "Nachricht mit {{name}} schreiben",
     "generating": "Schreibe …",
     "generateNoStaged": "Stage mindestens eine Datei, um eine Nachricht zu erzeugen.",
@@ -4000,6 +4004,66 @@
       "no_limits": "{{name}} meldet keine Limits für dieses Konto.",
       "busy": "{{name}} bittet, vor dem nächsten Abruf zu warten.",
       "failed": "Nutzung von {{name}} konnte nicht gelesen werden."
+    }
+  },
+  "keys": {
+    "title": "Tastenkürzel",
+    "search": "Nach Name suchen oder Tasten drücken",
+    "openFile": "keybindings.json öffnen",
+    "resetAll": "Alle zurücksetzen",
+    "broken": "keybindings.json kann nicht gelesen werden, daher gelten die Standardtasten. Korrigiere sie oder ändere hier eine Taste: Die alte Datei bleibt als keybindings.json.bak erhalten.",
+    "none": "Kein Kürzel gefunden.",
+    "stay": "Tasten im Texteditor, in Listen und in Terminalprogrammen bleiben, wie sie sind.",
+    "changed": "Von dir geändert",
+    "also": "Auch verwendet von: {{names}}. Das erste gilt.",
+    "reset": "Zurücksetzen",
+    "resetOf": "Zurücksetzen: {{name}}",
+    "remove": "Entfernen",
+    "removeOf": "Entfernen: {{name}}",
+    "changeOf": "Tasten ändern: {{name}}",
+    "press": "Neue Tasten drücken… Esc bricht ab",
+    "taken": "Diese Tasten gehen hier nicht. Versuche andere.",
+    "notSet": "Nicht belegt",
+    "group": {
+      "general": "Allgemein",
+      "tabs": "Chats und Tabs",
+      "tools": "Werkzeuge",
+      "chats": "In einem Chat",
+      "pages": "In einem Terminal oder einer Seite"
+    },
+    "name": {
+      "newChat": "Neuer Chat",
+      "jump": "Springen zu…",
+      "quickOpen": "Datei finden",
+      "settings": "Einstellungen öffnen",
+      "sidebar": "Seitenleiste ein- oder ausblenden",
+      "rightPanel": "Rechtes Panel ein- oder ausblenden",
+      "find": "Im Angezeigten suchen",
+      "zoomIn": "Vergrößern",
+      "zoomOut": "Verkleinern",
+      "zoomReset": "Zoom zurücksetzen",
+      "openChat": "Einen der ersten neun Chats öffnen",
+      "nextTab": "Nächster Tab",
+      "previousTab": "Vorheriger Tab",
+      "nextSameTab": "Nächster Tab derselben Art",
+      "previousSameTab": "Vorheriger Tab derselben Art",
+      "recentTab": "Zuletzt benutzter Tab",
+      "continueIn": "Als Chat oder im Terminal fortsetzen",
+      "changes": "Änderungen",
+      "browser": "Browser",
+      "files": "Dateien",
+      "terminal": "Terminal",
+      "sidechat": "Nebenchat",
+      "floatingTerminal": "Schwebendes Terminal",
+      "allow": "Anfrage des Agenten erlauben",
+      "sendOther": "Andersherum senden (Warteschlange oder lenken)",
+      "stopAgent": "Agent stoppen",
+      "commit": "Committen",
+      "findNext": "Nächster Treffer",
+      "findPrevious": "Vorheriger Treffer",
+      "reload": "Seite neu laden",
+      "hardReload": "Seite ohne Cache neu laden",
+      "devtools": "Entwicklertools"
     }
   }
 }

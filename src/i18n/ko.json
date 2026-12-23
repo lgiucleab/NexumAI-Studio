@@ -260,6 +260,9 @@
     },
     "sound": {
       "failed": "이 소리를 재생할 수 없습니다. 10MB 이하의 MP3, WAV, OGG, M4A, AAC 또는 FLAC 파일을 선택하세요."
+    },
+    "keys": {
+      "failed": "keybindings.json을 읽거나 저장하지 못했습니다."
     }
   },
   "clients": {
@@ -354,7 +357,8 @@
       "passwords": "비밀번호",
       "integrations": "연동",
       "mcp": "MCP 서버",
-      "usage": "사용량"
+      "usage": "사용량",
+      "shortcuts": "단축키"
     },
     "editor": {
       "body": "\"다음에서 열기…\"에 사용할 코드 편집기입니다. 이 기기에만 저장됩니다.",
@@ -2731,8 +2735,8 @@
     "unstageFolder": "폴더 스테이지 해제",
     "expand": "{{name}} 펼치기",
     "collapse": "{{name}} 접기",
-    "message": "메시지 (⌘Enter로 커밋)",
-    "messageCtrl": "메시지 (Ctrl+Enter로 커밋)",
+    "message": "메시지 ({{keys}}로 커밋)",
+    "messagePlain": "메시지",
     "generate": "{{name}}(으)로 메시지 작성",
     "generating": "작성 중…",
     "generateNoStaged": "메시지를 생성하려면 파일을 하나 이상 스테이지하세요.",
@@ -3989,6 +3993,66 @@
       "no_limits": "{{name}}이(가) 이 계정의 한도를 알려 주지 않습니다.",
       "busy": "{{name}}이(가) 다음 확인 전에 기다려 달라고 합니다.",
       "failed": "{{name}} 사용량을 읽지 못했습니다."
+    }
+  },
+  "keys": {
+    "title": "키보드 단축키",
+    "search": "이름으로 검색하거나 키를 누르세요",
+    "openFile": "keybindings.json 열기",
+    "resetAll": "모두 초기화",
+    "broken": "keybindings.json을 읽을 수 없어 기본 키를 사용합니다. 파일을 고치거나 여기서 키를 바꾸세요. 이전 파일은 keybindings.json.bak으로 남습니다.",
+    "none": "단축키를 찾지 못했습니다.",
+    "stay": "텍스트 편집기, 목록, 터미널 프로그램 안의 키는 그대로입니다.",
+    "changed": "직접 변경함",
+    "also": "함께 사용 중: {{names}}. 먼저 있는 것이 적용됩니다.",
+    "reset": "초기화",
+    "resetOf": "초기화: {{name}}",
+    "remove": "제거",
+    "removeOf": "제거: {{name}}",
+    "changeOf": "키 변경: {{name}}",
+    "press": "새 키를 누르세요… Esc로 취소",
+    "taken": "이 키는 여기서 쓸 수 없습니다. 다른 키를 눌러 보세요.",
+    "notSet": "설정 안 됨",
+    "group": {
+      "general": "일반",
+      "tabs": "채팅과 탭",
+      "tools": "도구",
+      "chats": "채팅 안",
+      "pages": "터미널 또는 페이지 안"
+    },
+    "name": {
+      "newChat": "새 채팅",
+      "jump": "이동…",
+      "quickOpen": "파일 찾기",
+      "settings": "설정 열기",
+      "sidebar": "사이드바 표시 또는 숨기기",
+      "rightPanel": "오른쪽 패널 표시 또는 숨기기",
+      "find": "표시된 내용에서 찾기",
+      "zoomIn": "확대",
+      "zoomOut": "축소",
+      "zoomReset": "확대/축소 초기화",
+      "openChat": "처음 아홉 채팅 중 하나 열기",
+      "nextTab": "다음 탭",
+      "previousTab": "이전 탭",
+      "nextSameTab": "같은 종류의 다음 탭",
+      "previousSameTab": "같은 종류의 이전 탭",
+      "recentTab": "마지막으로 쓴 탭",
+      "continueIn": "채팅 또는 터미널에서 계속",
+      "changes": "변경 사항",
+      "browser": "브라우저",
+      "files": "파일",
+      "terminal": "터미널",
+      "sidechat": "사이드 채팅",
+      "floatingTerminal": "플로팅 터미널",
+      "allow": "에이전트의 요청 허용",
+      "sendOther": "다른 방식으로 보내기(대기열 또는 지시)",
+      "stopAgent": "에이전트 중지",
+      "commit": "커밋",
+      "findNext": "다음 결과",
+      "findPrevious": "이전 결과",
+      "reload": "페이지 새로 고침",
+      "hardReload": "캐시 없이 새로 고침",
+      "devtools": "개발자 도구"
     }
   }
 }

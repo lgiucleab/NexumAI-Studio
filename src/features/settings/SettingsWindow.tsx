@@ -22,6 +22,7 @@ import {
   GaugeIcon,
   GlobeIcon,
   KeyRoundIcon,
+  KeyboardIcon,
   MessageSquareIcon,
   ShieldIcon,
   ServerIcon,
@@ -60,6 +61,7 @@ import { PasswordsSection } from './sections/Passwords'
 import { PrivacySection } from './sections/Privacy'
 import { ProfileSection } from './sections/Profile'
 import { ProjectSection } from './sections/Project'
+import { ShortcutsSection } from './sections/Shortcuts'
 import { SshSection } from './sections/Ssh'
 import { SyncSection } from './sections/Sync'
 import { TerminalSection } from './sections/Terminal'
@@ -82,6 +84,7 @@ const SECTION: Record<SectionId, { icon: LucideIcon; body: ComponentType }> = {
   chat: { icon: MessageSquareIcon, body: ChatSection },
   terminal: { icon: SquareTerminalIcon, body: TerminalSection },
   editor: { icon: CodeIcon, body: EditorSection },
+  shortcuts: { icon: KeyboardIcon, body: ShortcutsSection },
   ssh: { icon: ServerIcon, body: SshSection },
   browser: { icon: GlobeIcon, body: BrowserSection },
   passwords: { icon: KeyRoundIcon, body: PasswordsSection },
@@ -157,6 +160,11 @@ export function SettingsWindow() {
         }}
         // The first Esc clears the search; the next one closes.
         onEscapeKeyDown={(e) => {
+          // Esc gives up recording a shortcut, not the settings.
+          if (document.activeElement?.closest('[data-recording]')) {
+            e.preventDefault()
+            return
+          }
           if (query) {
             e.preventDefault()
             setQuery('')

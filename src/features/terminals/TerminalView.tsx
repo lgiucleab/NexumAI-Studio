@@ -25,7 +25,8 @@ import {
   ContextMenuTrigger
 } from '../../components/ui/context-menu'
 import { terminalDropStage, type ApiError } from '../../lib/api'
-import { isMac, isWindows } from '../../lib/platform'
+import { pressed, useKeyText } from '../../lib/keyboard/shortcuts'
+import { isWindows } from '../../lib/platform'
 import { absolutePath, quotePath } from '../../lib/terminal/paths'
 import { copyText, toastError } from '../../lib/toast'
 import { ownPath } from '../../lib/place'
@@ -38,15 +39,13 @@ import { FollowLink } from '../weblinks/follow'
 import { terminals } from './registry'
 import { TerminalFind } from './TerminalFind'
 
-/** Find's shortcut, as the menu shows it. */
-const FIND_KEY = isMac ? '⌘F' : 'Ctrl+F'
-
 /** Props: the terminal's key; split and close are offered when the tab can do them. */
 type Props = { termKey: string; onSplit?: (edge: 'right' | 'down') => void; onClose?: () => void }
 
 /** Shows the registry's terminal `termKey`. */
 export function TerminalView({ termKey, onSplit, onClose }: Props) {
   const { t } = useTranslation()
+  const findKeys = useKeyText('find')
   const box = useRef<HTMLDivElement>(null)
   const [find, setFind] = useState(false)
   const [step, setStep] = useState<{ dir: 1 | -1; n: number }>({ dir: 1, n: 0 })
@@ -130,18 +129,15 @@ export function TerminalView({ termKey, onSplit, onClose }: Props) {
 
   /** ⌘F (Ctrl+F elsewhere) opens find; ⌘G / ⇧⌘G step through matches while it is open. */
   const onKeyDown = (e: KeyboardEvent) => {
-    const mod = isMac ? e.metaKey : e.ctrlKey
-    if (!mod || e.altKey) {
-      return
-    }
-    if (e.code === 'KeyF' && !e.shiftKey) {
+    const back = pressed('findPrevious', e.nativeEvent)
+    if (pressed('find', e.nativeEvent)) {
       e.preventDefault()
       e.stopPropagation()
       setFind(true)
-    } else if (e.code === 'KeyG' && find) {
+    } else if (find && (back || pressed('findNext', e.nativeEvent))) {
       e.preventDefault()
       e.stopPropagation()
-      setStep((s) => ({ dir: e.shiftKey ? -1 : 1, n: s.n + 1 }))
+      setStep((s) => ({ dir: back ? -1 : 1, n: s.n + 1 }))
     }
   }
 
@@ -214,7 +210,7 @@ export function TerminalView({ termKey, onSplit, onClose }: Props) {
           {!termKey.startsWith('cli:') && <QuickCommandsSub termKey={termKey} />}
           <ContextMenuItem onSelect={() => setFind(true)}>
             {t('terminal.menu.find')}
-            <ContextMenuShortcut>{FIND_KEY}</ContextMenuShortcut>
+            {findKeys && <ContextMenuShortcut>{findKeys}</ContextMenuShortcut>}
           </ContextMenuItem>
           {onSplit && (
             <>

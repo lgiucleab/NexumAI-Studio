@@ -14,6 +14,7 @@ import {
 } from 'pdfjs-dist/web/pdf_viewer.mjs'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { pressed } from '../../lib/keyboard/shortcuts'
 import { PdfFind } from './PdfFind'
 import { addPdfViewerCss } from './pdf-viewer-css'
 
@@ -104,7 +105,7 @@ export default function PdfViewer({ name, bytes }: { name: string; bytes: Uint8A
   useEffect(() => {
     const el = root.current
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'f') {
+      if (pressed('find', e)) {
         e.preventDefault()
         setFindOpen(true)
       }

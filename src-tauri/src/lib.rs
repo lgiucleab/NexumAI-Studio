@@ -28,6 +28,7 @@ pub mod graph_commands;
 pub mod hooks_commands;
 pub mod issues;
 pub mod keep_awake;
+mod keys;
 pub mod layouts;
 pub mod market;
 pub mod market_commands;
@@ -207,6 +208,10 @@ pub fn run() {
             keep_awake::keep_awake_set,
             ports::scan::ports_scan,
             app_menu::app_menu_set,
+            keys::keys_read,
+            keys::keys_write,
+            keys::keys_open,
+            browser::browser_keys,
             cleanup::commands::cleanup_get,
             cleanup::commands::cleanup_save,
             cleanup::commands::cleanup_scan,

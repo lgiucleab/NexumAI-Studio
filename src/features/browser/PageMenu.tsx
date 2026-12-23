@@ -19,16 +19,17 @@ import {
   DropdownMenuTrigger
 } from '../../components/ui/dropdown-menu'
 import { openLink, type ApiError, type BrowserKey } from '../../lib/api'
-import { isMac } from '../../lib/platform'
+import { accelText, keysOf, useKeys } from '../../lib/keyboard/shortcuts'
 import { toastError } from '../../lib/toast'
 import { useSettings } from '../../stores/settings'
-import { accelText } from '../appmenu/model'
 import { ImportDialog } from './ImportDialog'
-import { ACCEL } from './keys'
 import { resizePage, runPageKey } from './pages'
 import { usePages } from './pageState'
 import { loadProfiles, profileName, profileOf, useProfiles } from './profiles'
 import { DEVICE_NAMES, SIZES } from './sizes'
+
+/** The items that have a shortcut. */
+const IDS = { find: 'find', hard_reload: 'hardReload', devtools: 'devtools' } as const
 
 /**
  * The menu of tab `tab`, whose page is at `url` (null: no page, nothing to do); `onCustomSize`
@@ -51,18 +52,22 @@ export function PageMenu(props: {
   /** Set by an item that opens a field: the closing menu must not pull the focus back. */
   const toField = useRef(false)
 
+  const changed = useKeys((s) => s.changed)
   /** An item that does what its shortcut does. */
-  const item = (key: keyof typeof ACCEL, label: string) => (
-    <DropdownMenuItem
-      onSelect={() => {
-        toField.current = key === 'find'
-        runPageKey(tab, key)
-      }}
-    >
-      {label}
-      <DropdownMenuShortcut>{accelText(ACCEL[key], isMac)}</DropdownMenuShortcut>
-    </DropdownMenuItem>
-  )
+  const item = (key: keyof typeof IDS, label: string) => {
+    const keys = keysOf(IDS[key], changed)
+    return (
+      <DropdownMenuItem
+        onSelect={() => {
+          toField.current = key === 'find'
+          runPageKey(tab, key)
+        }}
+      >
+        {label}
+        {keys && <DropdownMenuShortcut>{accelText(keys)}</DropdownMenuShortcut>}
+      </DropdownMenuItem>
+    )
+  }
   /** A zoom step: the menu stays open for the next one. */
   const step = (key: BrowserKey, label: string, Icon: typeof PlusIcon) => (
     <DropdownMenuItem

@@ -14,13 +14,10 @@ import {
   ContextMenuSubTrigger
 } from '../../components/ui/context-menu'
 import type { Session } from '../../lib/api'
-import { isMac } from '../../lib/platform'
+import { useKeyText } from '../../lib/keyboard/shortcuts'
 import { findSession, useApp, accountsBeside } from '../../stores/app'
 import { useSetup } from '../../stores/setup'
 import { switchTargets } from '../chat/switchTargets'
-
-/** The shortcut that continues a conversation in its other form (keyboard glyphs). */
-const CONTINUE_KEYS = isMac ? '⇧⌘J' : 'Ctrl+Shift+F11'
 
 /** Whether a chat shown as `view` can continue in the other form now. */
 export function canContinue(session: Session, view: 'chat' | 'cli'): boolean {
@@ -35,6 +32,7 @@ export function canContinue(session: Session, view: 'chat' | 'cli'): boolean {
 
 /** The rows for session `id`, shown as `view`. */
 export function SessionTabItems({ id, view }: { id: string; view: 'chat' | 'cli' }) {
+  const keys = useKeyText('continueIn')
   const { t } = useTranslation()
   const session = useApp((s) => findSession(s, id))
   const accounts = useApp(useShallow((s) => accountsBeside(s, session?.accountId)))
@@ -52,7 +50,7 @@ export function SessionTabItems({ id, view }: { id: string; view: 'chat' | 'cli'
         onSelect={() => void app().continueIn(id, view === 'cli' ? 'chat' : 'cli')}
       >
         {t(view === 'cli' ? 'tabs.continueChat' : 'tabs.continueTerminal')}
-        <ContextMenuShortcut>{CONTINUE_KEYS}</ContextMenuShortcut>
+        {keys && <ContextMenuShortcut>{keys}</ContextMenuShortcut>}
       </ContextMenuItem>
       {view === 'cli' ? (
         <ContextMenuItem onSelect={() => void app().restartAgent(id)}>

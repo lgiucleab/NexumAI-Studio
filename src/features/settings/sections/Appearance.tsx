@@ -23,7 +23,7 @@ import {
   type LanguageChoice
 } from '../../../i18n'
 import { track } from '../../../lib/telemetry'
-import { isMac, modLabel } from '../../../lib/platform'
+import { useKeyText } from '../../../lib/keyboard/shortcuts'
 import { setTheme, useThemePref, type ThemePref } from '../../../lib/theme'
 import {
   setZoom,
@@ -42,6 +42,9 @@ import { AppColors } from './AppColors'
 /** The Appearance section. */
 export function AppearanceSection() {
   const { t, i18n } = useTranslation()
+  // An em dash stands for no keys.
+  const zoomIn = useKeyText('zoomIn') ?? '—'
+  const zoomOut = useKeyText('zoomOut') ?? '—'
   const theme = useThemePref()
   // Kept here too: choosing System when it resolves to the shown language changes nothing i18next reports.
   const [choice, setChoice] = useState(languageChoice)
@@ -97,9 +100,8 @@ export function AppearanceSection() {
         id="zoom"
         title={t('settings.uiZoom.title')}
         description={t('settings.uiZoom.description', {
-          // "⌘ =" on a Mac, "Ctrl+=" elsewhere (modLabel already ends in + there).
-          zoomIn: `${modLabel}${isMac ? ' ' : ''}=`,
-          zoomOut: `${modLabel}${isMac ? ' ' : ''}−`
+          zoomIn,
+          zoomOut
         })}
       >
         <ZoomControl />

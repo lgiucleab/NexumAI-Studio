@@ -260,6 +260,9 @@
     },
     "sound": {
       "failed": "Ese sonido no se puede reproducir. Elige un archivo MP3, WAV, OGG, M4A, AAC o FLAC de hasta 10 MB."
+    },
+    "keys": {
+      "failed": "No se pudo leer o guardar keybindings.json."
     }
   },
   "clients": {
@@ -354,7 +357,8 @@
       "passwords": "Contraseñas",
       "integrations": "Integraciones",
       "mcp": "Servidores MCP",
-      "usage": "Uso"
+      "usage": "Uso",
+      "shortcuts": "Atajos"
     },
     "editor": {
       "body": "El editor de código que usa «Abrir en…». Se guarda solo en este dispositivo.",
@@ -2738,8 +2742,8 @@
     "unstageFolder": "Quitar carpeta de preparados",
     "expand": "Expandir {{name}}",
     "collapse": "Contraer {{name}}",
-    "message": "Mensaje (⌘Intro para hacer commit)",
-    "messageCtrl": "Mensaje (Ctrl+Intro para hacer commit)",
+    "message": "Mensaje ({{keys}} para hacer commit)",
+    "messagePlain": "Mensaje",
     "generate": "Escribir el mensaje con {{name}}",
     "generating": "Escribiendo…",
     "generateNoStaged": "Prepara al menos un archivo para generar un mensaje.",
@@ -4000,6 +4004,66 @@
       "no_limits": "{{name}} no informa de límites para esta cuenta.",
       "busy": "{{name}} pide esperar antes de volver a mirar.",
       "failed": "No se pudo leer el uso de {{name}}."
+    }
+  },
+  "keys": {
+    "title": "Atajos de teclado",
+    "search": "Busca por nombre o pulsa teclas",
+    "openFile": "Abrir keybindings.json",
+    "resetAll": "Restablecer todos",
+    "broken": "No se puede leer keybindings.json, así que se usan las teclas estándar. Corrígelo o cambia aquí una tecla: el archivo anterior se guarda como keybindings.json.bak.",
+    "none": "No se encontró ningún atajo.",
+    "stay": "Las teclas dentro del editor de texto, las listas y los programas de terminal no cambian.",
+    "changed": "Cambiado por ti",
+    "also": "También en uso por: {{names}}. Gana el primero.",
+    "reset": "Restablecer",
+    "resetOf": "Restablecer: {{name}}",
+    "remove": "Quitar",
+    "removeOf": "Quitar: {{name}}",
+    "changeOf": "Cambiar teclas: {{name}}",
+    "press": "Pulsa las nuevas teclas… Esc cancela",
+    "taken": "Estas teclas no se pueden usar aquí. Prueba otras.",
+    "notSet": "Sin asignar",
+    "group": {
+      "general": "General",
+      "tabs": "Chats y pestañas",
+      "tools": "Herramientas",
+      "chats": "En un chat",
+      "pages": "En un terminal o una página"
+    },
+    "name": {
+      "newChat": "Chat nuevo",
+      "jump": "Ir a…",
+      "quickOpen": "Buscar un archivo",
+      "settings": "Abrir ajustes",
+      "sidebar": "Mostrar u ocultar la barra lateral",
+      "rightPanel": "Mostrar u ocultar el panel derecho",
+      "find": "Buscar en lo que se muestra",
+      "zoomIn": "Acercar",
+      "zoomOut": "Alejar",
+      "zoomReset": "Restablecer el zoom",
+      "openChat": "Abrir uno de los nueve primeros chats",
+      "nextTab": "Pestaña siguiente",
+      "previousTab": "Pestaña anterior",
+      "nextSameTab": "Pestaña siguiente del mismo tipo",
+      "previousSameTab": "Pestaña anterior del mismo tipo",
+      "recentTab": "Última pestaña usada",
+      "continueIn": "Continuar como chat o en un terminal",
+      "changes": "Cambios",
+      "browser": "Navegador",
+      "files": "Archivos",
+      "terminal": "Terminal",
+      "sidechat": "Chat lateral",
+      "floatingTerminal": "Terminal flotante",
+      "allow": "Permitir lo que pide el agente",
+      "sendOther": "Enviar de la otra forma (cola o guiar)",
+      "stopAgent": "Detener el agente",
+      "commit": "Hacer commit",
+      "findNext": "Coincidencia siguiente",
+      "findPrevious": "Coincidencia anterior",
+      "reload": "Recargar la página",
+      "hardReload": "Recargar la página sin caché",
+      "devtools": "Herramientas de desarrollo"
     }
   }
 }

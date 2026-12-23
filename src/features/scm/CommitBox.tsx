@@ -19,7 +19,7 @@ import {
   SparklesIcon
 } from 'lucide-react'
 import type { Session } from '../../lib/api'
-import { isMac } from '../../lib/platform'
+import { pressed, useKeyText } from '../../lib/keyboard/shortcuts'
 import { useApp } from '../../stores/app'
 import { Tip } from '../../components/ui/tooltip'
 import {
@@ -80,6 +80,8 @@ export function CommitBox({
   repo
 }: Props) {
   const { t } = useTranslation()
+  const keys = useKeyText('commit')
+  const field = keys ? t('scm.message', { keys }) : t('scm.messagePlain')
   const writeMessage = useApp((s) => s.writeMessage)
   const [writing, setWriting] = useState(false)
   const why = !session
@@ -97,14 +99,13 @@ export function CommitBox({
     <div className="mx-3 my-1.5 flex flex-col gap-1.5">
       <div className="relative">
         <textarea
-          aria-label={t(isMac ? 'scm.message' : 'scm.messageCtrl')}
-          placeholder={t(isMac ? 'scm.message' : 'scm.messageCtrl')}
+          aria-label={field}
+          placeholder={field}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           onKeyDown={(e) => {
             if (
-              e.key === 'Enter' &&
-              (e.metaKey || e.ctrlKey) &&
+              pressed('commit', e.nativeEvent) &&
               primary.kind === 'commit' &&
               !primary.disabled
             ) {
