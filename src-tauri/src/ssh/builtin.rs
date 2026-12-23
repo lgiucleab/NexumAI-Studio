@@ -7,7 +7,7 @@ use super::host_keys::{self, HostKey};
 use super::{Output, SshError};
 use russh::client::{self, Handle};
 use russh::keys::{HashAlg, PrivateKeyWithHashAlg, PublicKeyOrCertificate, load_secret_key};
-use russh::{ChannelMsg, Disconnect};
+use russh::{ChannelMsg, ChannelStream, Disconnect};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::watch;
@@ -137,6 +137,13 @@ impl Connection {
             }
         }
         Ok(out)
+    }
+
+    /// Starts `command` and joins its stdin and stdout, for as long as it runs.
+    pub async fn open(&self, command: &str) -> Result<ChannelStream<client::Msg>, SshError> {
+        let channel = self.handle.channel_open_session().await?;
+        channel.exec(true, command).await?;
+        Ok(channel.into_stream())
     }
 
     /// Opens the user's login shell on a PTY of `cols` × `rows`.

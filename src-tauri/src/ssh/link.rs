@@ -4,10 +4,12 @@
 use super::builtin::Connection;
 use super::config::Resolved;
 use super::{Output, SshError, Transport, system, transport};
+use process_wrap::tokio::ChildWrapper;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
+use tokio::io::{AsyncRead, AsyncWrite};
 use uuid::Uuid;
 
 /// How long a short command on a host may take.
@@ -16,8 +18,7 @@ const EXEC_LIMIT: Duration = Duration::from_secs(60);
 /// A way to a host that worked.
 pub enum Link {
     Builtin(Connection),
-    /// Each command is an `ssh` of its own.
-    /// shortcut: a drop shows only at the next command, until the helper keeps a line open (§6.8.3)
+    /// Each command is an `ssh` of its own; a drop shows when the helper's line ends (`lost`).
     System(Resolved),
 }
 
@@ -49,6 +50,29 @@ impl Link {
         }
     }
 
+    /// Starts `command` there and joins its stdin and stdout, for as long as it runs.
+    pub async fn line(&self, command: &str) -> Result<Line, SshError> {
+        match self {
+            Self::Builtin(c) => {
+                let (from, to) = tokio::io::split(c.open(command).await?);
+                Ok(Line {
+                    from: Box::new(from),
+                    to: Box::new(to),
+                    ssh: None,
+                })
+            }
+            Self::System(h) => {
+                let mut ssh = system::open(h, command)?;
+                let (from, to) = (ssh.stdout().take(), ssh.stdin().take());
+                Ok(Line {
+                    from: Box::new(from.expect("piped")),
+                    to: Box::new(to.expect("piped")),
+                    ssh: Some(ssh),
+                })
+            }
+        }
+    }
+
     /// Resolves once the link is gone.
     async fn closed(&self) {
         match self {
@@ -63,6 +87,14 @@ impl Link {
             let _ = c.close().await;
         }
     }
+}
+
+/// The stdin and stdout of a command on a host.
+pub struct Line {
+    pub from: Box<dyn AsyncRead + Send + Unpin>,
+    pub to: Box<dyn AsyncWrite + Send + Unpin>,
+    /// The `ssh` that holds it, which ends with it.
+    pub ssh: Option<Box<dyn ChildWrapper>>,
 }
 
 /// How the link to a host stands.
@@ -150,12 +182,16 @@ impl Links {
         let links = self.clone();
         tokio::spawn(async move {
             link.closed().await;
-            let still = links.get(id).is_some_and(|l| Arc::ptr_eq(&l, &link));
-            if still {
-                links.set(id, LinkState::Lost, None);
-            }
+            links.lost(id, &link);
         });
         Ok(())
+    }
+
+    /// `link` dropped. Nothing changes when `id` has another one by now, or none.
+    pub fn lost(&self, id: Uuid, link: &Arc<Link>) {
+        if self.get(id).is_some_and(|l| Arc::ptr_eq(&l, link)) {
+            self.set(id, LinkState::Lost, None);
+        }
     }
 
     /// Ends the link to `id`, if there is one.

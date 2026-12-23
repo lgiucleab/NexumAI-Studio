@@ -5,8 +5,10 @@
 
 use super::config::{Resolved, program};
 use super::{Output, SshError};
-use crate::process::output_within;
+use crate::process::{output_within, spawn_tree};
+use process_wrap::tokio::ChildWrapper;
 use russh::keys::{HashAlg, PublicKey};
+use std::process::Stdio;
 use std::time::Duration;
 
 /// `StrictHostKeyChecking` for this run, from the user's `configured` value. `no` and `off`
@@ -27,6 +29,9 @@ pub fn exec_args(host: &str, configured_strict: &str, command: &str) -> Vec<Stri
         // Nothing can be typed into a background command: fail instead of waiting for a prompt.
         "-o".into(),
         "BatchMode=yes".into(),
+        // Notices a host that went away in under a minute.
+        "-o".into(),
+        "ServerAliveInterval=15".into(),
         "-o".into(),
         format!(
             "StrictHostKeyChecking={}",
@@ -71,6 +76,20 @@ pub async fn exec(
         stdout: out.stdout,
         stderr: out.stderr,
     })
+}
+
+/// Starts `command` on `host` with pipes, for as long as it runs.
+pub fn open(host: &Resolved, command: &str) -> std::io::Result<Box<dyn ChildWrapper>> {
+    let mut cmd = program();
+    cmd.args(exec_args(
+        &host.host,
+        &host.strict_host_key_checking,
+        command,
+    ))
+    .stdin(Stdio::piped())
+    .stdout(Stdio::piped())
+    .stderr(Stdio::null());
+    spawn_tree(cmd)
 }
 
 /// Signs in on `host` and out again. A host `known_hosts` doesn't have is refused with its

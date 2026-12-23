@@ -245,7 +245,10 @@
       "locked": "你的金鑰有密碼片語。請在終端機中用 ssh-add 將其加入 ssh-agent，然後重新連線。",
       "config": "你的 SSH 設定中該主機有錯誤。請在終端機中執行 ssh 查看位置。",
       "refused": "該位址沒有 SSH 回應。請檢查位址和連接埠，並確認那邊已開啟 SSH。",
-      "unreachable": "無法連線到該主機。請檢查位址、網路或 VPN，然後重新連線。"
+      "unreachable": "無法連線到該主機。請檢查位址、網路或 VPN，然後重新連線。",
+      "helper": "該主機上的輔助程式沒有回應。請重新連線；若無效，請重新安裝。",
+      "unsupported": "輔助程式支援 Linux 和 macOS（64 位元 Intel、AMD 和 ARM）。該主機不受支援。",
+      "download": "無法下載輔助程式，或其簽章不正確。未向主機傳送任何內容。請稍後再試。"
     }
   },
   "clients": {
@@ -3818,6 +3821,32 @@
     "trustLater": "如果此金鑰日後變更，連線將被拒絕。",
     "trustYes": "信任並連線",
     "reconnect": "開啟應用程式時重新連線",
-    "reconnectBody": "僅限你正在使用的主機。"
+    "reconnectBody": "僅限你正在使用的主機。",
+    "helper": {
+      "missing": "未安裝輔助程式",
+      "old": "輔助程式需要更新",
+      "on": "已安裝輔助程式"
+    },
+    "running": "執行中：{{n}}",
+    "installHelper": "安裝輔助程式",
+    "updateHelper": "更新輔助程式",
+    "removeHelper": "移除輔助程式",
+    "uninstallTitle": "從 {{name}} 移除輔助程式？",
+    "uninstallBody": "那裡正在執行的代理程式和終端機會立即結束。你的檔案會保留。",
+    "installTitle": "在 {{name}} 上安裝輔助程式？",
+    "updateTitle": "更新 {{name}} 上的輔助程式？",
+    "installBody": "在那台電腦上使用代理程式、檔案和 git 需要一個小程式。",
+    "updateBody": "那裡的輔助程式屬於應用程式的另一個版本。正在執行的代理程式和終端機會立即結束。",
+    "facts": {
+      "place": "放在 ~/.nexum-helper，不需管理員權限。",
+      "port": "不開啟任何連接埠：只有你的 SSH 連線能存取它。",
+      "stays": "中斷連線後代理程式會繼續工作。",
+      "ends": "最後一個停止 30 分鐘後自行結束。"
+    },
+    "removeLater": "可隨時在「設定 → SSH」中移除。",
+    "notNow": "暫不",
+    "install": "安裝",
+    "update": "更新",
+    "installingNow": "正在安裝…"
   }
 }

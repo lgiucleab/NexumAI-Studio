@@ -22,7 +22,15 @@ export const hostReplies: Record<string, (args: Record<string, unknown>) => unkn
     const added = { id, host: String(host), name: String(name || host), inUse: false }
     list = [
       ...list,
-      { host: added, address: `me@${host}`, through: null, state: 'off', error: null }
+      {
+        host: added,
+        address: `me@${host}`,
+        through: null,
+        state: 'off',
+        helper: null,
+        running: 0,
+        error: null
+      }
     ]
     return id
   },
@@ -35,9 +43,11 @@ export const hostReplies: Record<string, (args: Record<string, unknown>) => unkn
     if (trust !== KEY) {
       return KEY
     }
-    return change(id, { state: 'on' })
+    return change(id, { state: 'on', helper: 'missing' })
   },
-  ssh_disconnect: ({ id }) => change(id, { state: 'off' }),
+  ssh_disconnect: ({ id }) => change(id, { state: 'off', helper: null }),
+  ssh_install: ({ id }) => change(id, { helper: 'on', running: 2 }),
+  ssh_uninstall: ({ id }) => change(id, { helper: 'missing', running: 0 }),
   ssh_rename: ({ id, name }) => {
     const row = list.find((h) => h.host.id === id)!
     return change(id, { host: { ...row.host, name: String(name) } })

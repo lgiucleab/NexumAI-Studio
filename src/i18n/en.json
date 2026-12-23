@@ -245,7 +245,10 @@
       "locked": "Your key has a passphrase. Add it to your ssh-agent with ssh-add in a terminal, then connect again.",
       "config": "Your SSH config has an error for this host. Run ssh to it in a terminal to see where.",
       "refused": "Nothing answers SSH at this address. Check the address and port, and that SSH is turned on there.",
-      "unreachable": "Can’t reach this host. Check the address, your network or VPN, then connect again."
+      "unreachable": "Can’t reach this host. Check the address, your network or VPN, then connect again.",
+      "helper": "The helper on this host does not answer. Connect again; if that does not help, install it again.",
+      "unsupported": "The helper runs on Linux and macOS, on 64-bit Intel, AMD and ARM. This host is something else.",
+      "download": "The helper could not be downloaded, or its signature is not right. Nothing was sent to the host. Try again later."
     }
   },
   "clients": {
@@ -3829,6 +3832,32 @@
     "trustLater": "If this key ever changes, the connection is refused.",
     "trustYes": "Trust and connect",
     "reconnect": "Reconnect when the app opens",
-    "reconnectBody": "Only hosts you were using."
+    "reconnectBody": "Only hosts you were using.",
+    "helper": {
+      "missing": "Helper not installed",
+      "old": "Helper needs an update",
+      "on": "Helper installed"
+    },
+    "running": "Running there: {{n}}",
+    "installHelper": "Install the helper",
+    "updateHelper": "Update the helper",
+    "removeHelper": "Remove the helper",
+    "uninstallTitle": "Remove the helper from {{name}}?",
+    "uninstallBody": "Agents and terminals running there end now. Your files there stay.",
+    "installTitle": "Install the helper on {{name}}?",
+    "updateTitle": "Update the helper on {{name}}?",
+    "installBody": "Agents, files and git on that computer need a small program there.",
+    "updateBody": "The one there is of another version of the app. Agents and terminals running there end now.",
+    "facts": {
+      "place": "Goes in ~/.nexum-helper. No admin rights.",
+      "port": "Opens no port: only your SSH connection reaches it.",
+      "stays": "Keeps agents working when you disconnect.",
+      "ends": "Ends by itself 30 minutes after the last one stops."
+    },
+    "removeLater": "Remove it any time from Settings → SSH.",
+    "notNow": "Not now",
+    "install": "Install",
+    "update": "Update",
+    "installingNow": "Installing…"
   }
 }

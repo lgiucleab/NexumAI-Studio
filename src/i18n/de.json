@@ -245,7 +245,10 @@
       "locked": "Dein Schlüssel hat eine Passphrase. Füge ihn im Terminal mit ssh-add deinem ssh-agent hinzu und verbinde dich erneut.",
       "config": "Deine SSH-Konfiguration hat einen Fehler für diesen Host. Führe ssh im Terminal aus, um die Stelle zu sehen.",
       "refused": "Unter dieser Adresse antwortet kein SSH. Prüfe Adresse und Port und ob SSH dort eingeschaltet ist.",
-      "unreachable": "Dieser Host ist nicht erreichbar. Prüfe Adresse, Netzwerk oder VPN und verbinde dich erneut."
+      "unreachable": "Dieser Host ist nicht erreichbar. Prüfe Adresse, Netzwerk oder VPN und verbinde dich erneut.",
+      "helper": "Der Helfer auf diesem Host antwortet nicht. Verbinde dich erneut; hilft das nicht, installiere ihn neu.",
+      "unsupported": "Der Helfer läuft unter Linux und macOS auf 64-Bit-Intel, -AMD und -ARM. Dieser Host ist etwas anderes.",
+      "download": "Der Helfer konnte nicht geladen werden, oder seine Signatur stimmt nicht. Es wurde nichts an den Host gesendet. Versuche es später erneut."
     }
   },
   "clients": {
@@ -3829,6 +3832,32 @@
     "trustLater": "Ändert sich dieser Schlüssel, wird die Verbindung abgelehnt.",
     "trustYes": "Vertrauen und verbinden",
     "reconnect": "Beim Öffnen der App wieder verbinden",
-    "reconnectBody": "Nur Hosts, die du benutzt hast."
+    "reconnectBody": "Nur Hosts, die du benutzt hast.",
+    "helper": {
+      "missing": "Helfer nicht installiert",
+      "old": "Helfer muss aktualisiert werden",
+      "on": "Helfer installiert"
+    },
+    "running": "Läuft dort: {{n}}",
+    "installHelper": "Helfer installieren",
+    "updateHelper": "Helfer aktualisieren",
+    "removeHelper": "Helfer entfernen",
+    "uninstallTitle": "Helfer von {{name}} entfernen?",
+    "uninstallBody": "Agenten und Terminals, die dort laufen, enden jetzt. Deine Dateien dort bleiben.",
+    "installTitle": "Helfer auf {{name}} installieren?",
+    "updateTitle": "Helfer auf {{name}} aktualisieren?",
+    "installBody": "Agenten, Dateien und git auf diesem Computer brauchen dort ein kleines Programm.",
+    "updateBody": "Der dortige gehört zu einer anderen Version der App. Agenten und Terminals, die dort laufen, enden jetzt.",
+    "facts": {
+      "place": "Liegt in ~/.nexum-helper. Keine Administratorrechte.",
+      "port": "Öffnet keinen Port: Nur deine SSH-Verbindung erreicht ihn.",
+      "stays": "Lässt Agenten weiterarbeiten, wenn du die Verbindung trennst.",
+      "ends": "Beendet sich 30 Minuten nach dem letzten von selbst."
+    },
+    "removeLater": "Du kannst ihn jederzeit unter Einstellungen → SSH entfernen.",
+    "notNow": "Nicht jetzt",
+    "install": "Installieren",
+    "update": "Aktualisieren",
+    "installingNow": "Wird installiert…"
   }
 }

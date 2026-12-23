@@ -19,6 +19,7 @@ import { watchDownloads } from './features/browser/downloads'
 import { watchLogins } from './features/browser/logins/store'
 import { Links } from './features/weblinks/Links'
 import { watchPages } from './features/browser/pages'
+import { InstallDialog } from './features/ssh/InstallDialog'
 import { TrustDialog } from './features/ssh/TrustDialog'
 import { startWindows } from './features/windows/peers'
 import { useApp } from './stores/app'
@@ -139,6 +140,7 @@ export default function App() {
         <HookTrustDialog />
         <CleanupDialogs />
         <TrustDialog />
+        <InstallDialog />
       </Links>
     </TooltipProvider>
   )

@@ -1,7 +1,8 @@
 # Release: on a v* tag, check the tag matches the app version and the update
 # public key is set, build installers and signed update files (one universal
 # macOS app, one Windows setup .exe and one Linux AppImage),
-# and attach them to a draft GitHub release. The update files come from
+# and attach them to a draft GitHub release, together with the signed helper
+# that the app puts on SSH hosts (Linux and macOS). The update files come from
 # src-tauri/tauri.release.conf.json, merged over the base config. Publishing
 # the draft (by hand) is what makes it visible to installed copies' updater.
 # Code signing switches on per OS once its secrets exist (see
@@ -88,3 +89,38 @@ jobs:
           # The signatures are inside latest.json; separate .sig files only clutter the release.
           uploadUpdaterSignatures: false
           args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json
+
+  # The app fetches these when the user installs the helper on an SSH host, and
+  # checks the signature (src-tauri/src/ssh/install.rs knows the names).
+  helper:
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # musl: one static file that runs on any distribution.
+          - { os: ubuntu-22.04, target: x86_64-unknown-linux-musl, name: linux-x86_64 }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, name: linux-aarch64 }
+          - { os: macos-latest, target: x86_64-apple-darwin, name: macos-x86_64 }
+          - { os: macos-latest, target: aarch64-apple-darwin, name: macos-aarch64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - run: bun install --frozen-lockfile
+      - run: cargo build --locked --release -p nexum-helper --target ${{ matrix.target }}
+        working-directory: src-tauri
+      - name: Sign and attach to the draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          version=$(sed -n 's/^pub const VERSION: u32 = \([0-9]*\);$/\1/p' src-tauri/helper/src/proto.rs)
+          file="nexum-helper-$version-${{ matrix.name }}"
+          cp "src-tauri/target/${{ matrix.target }}/release/nexum-helper" "$file"
+          bunx tauri signer sign "$file"
+          gh release upload "${{ github.ref_name }}" "$file" "$file.sig" --clobber

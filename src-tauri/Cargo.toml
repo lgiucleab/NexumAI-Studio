@@ -1,3 +1,8 @@
+# The helper that runs on SSH hosts (helper/) is a program of its own, with no Tauri in it.
+[workspace]
+members = [".", "helper"]
+default-members = [".", "helper"]
+
 [package]
 name = "nexum"
 version = "0.3.0"
@@ -23,6 +28,8 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+# What the app and its helper on SSH hosts say to each other.
+nexum-helper = { path = "helper" }
 tempfile = "3.27.0"
 # `unstable`: multi-webview (`Window::add_child`) for the right panel's Browser.
 tauri = { version = "2", features = ["unstable", "macos-private-api"] }
@@ -54,6 +61,8 @@ tauri-plugin-dialog = "2"
 qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 # Named directly only to pick its crypto provider at start-up (see `lib.rs`).
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs"] }
+# Checks the signature of the helper before it goes to a host; the updater uses the same.
+minisign-verify = "0.3.0"
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "gzip"] }
 tauri-plugin-opener = "2"
 # The Files tab deletes to the system's Trash, never for good.

@@ -11,7 +11,7 @@ How to cut a release, the update key, and the secrets that turn on code signing.
    git push origin v0.2.0
    ```
 3. The **Release** workflow checks that the tag matches the version (`scripts/check-version.ts`). It then builds every installer and the update files into a **draft** GitHub release.
-4. Open the draft on GitHub and check the files. `latest.json` must be there and list `darwin-aarch64`, `darwin-x86_64`, `windows-x86_64` and `linux-x86_64`; without it, installed copies won't see the release. Then write the notes and click **Publish**.
+4. Open the draft on GitHub and check the files. `latest.json` must be there and list `darwin-aarch64`, `darwin-x86_64`, `windows-x86_64` and `linux-x86_64`; without it, installed copies won't see the release. The four `nexum-helper-…` files and their `.sig` files must be there too: without them, nobody can install the helper on an SSH host. Then write the notes and click **Publish**.
    - Publishing is what makes the release the "latest", and installed copies find it from there (`releases/latest/download/latest.json`). Nothing reaches users before you publish.
    - Releases are never marked "prerelease", because GitHub's latest link skips those.
 

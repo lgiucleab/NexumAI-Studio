@@ -494,6 +494,8 @@ export const handoutSchema = z.object({
     sig: z.string()
 });
 
+export const helperStateSchema = z.union([z.literal("missing"), z.literal("old"), z.literal("on")]);
+
 export const hookKindSchema = z.union([z.literal("setup"), z.literal("archive")]);
 
 export const hookPlanSchema = z.object({
@@ -2465,6 +2467,8 @@ export const hostRowSchema = z.object({
     address: z.string().nullable(),
     through: z.string().nullable(),
     state: linkStateSchema,
+    helper: helperStateSchema.nullable(),
+    running: z.number(),
     error: apiErrorSchema.nullable()
 });
 

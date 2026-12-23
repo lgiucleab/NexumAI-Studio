@@ -177,6 +177,8 @@ pub fn run() {
             ssh::commands::ssh_remove,
             ssh::commands::ssh_connect,
             ssh::commands::ssh_disconnect,
+            ssh::commands::ssh_install,
+            ssh::commands::ssh_uninstall,
             issues::commands::issues_list,
             issues::commands::issues_page,
             issues::commands::issues_edit,

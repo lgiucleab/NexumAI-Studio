@@ -9,8 +9,10 @@
 pub mod builtin;
 pub mod commands;
 pub mod config;
+pub mod helper;
 pub mod host_keys;
 pub mod hosts;
+pub mod install;
 pub mod link;
 pub mod system;
 
@@ -37,6 +39,15 @@ pub enum SshError {
     /// The user's `ssh` could not get there; what it said.
     #[error("{0}")]
     Unreachable(String),
+    /// The helper there failed; what it said.
+    #[error("helper: {0}")]
+    Helper(String),
+    /// No helper for this system.
+    #[error("no helper for {0}")]
+    Unsupported(String),
+    /// The helper could not be fetched, or its signature is wrong.
+    #[error("helper download: {0}")]
+    Download(String),
     #[error(transparent)]
     Ssh(#[from] russh::Error),
     #[error(transparent)]
@@ -52,6 +63,9 @@ impl SshError {
             Self::Auth => "ssh.auth",
             Self::KeyLocked(_) => "ssh.locked",
             Self::Config(_) => "ssh.config",
+            Self::Helper(_) => "ssh.helper",
+            Self::Unsupported(_) => "ssh.unsupported",
+            Self::Download(_) => "ssh.download",
             Self::Io(e) if e.kind() == std::io::ErrorKind::ConnectionRefused => "ssh.refused",
             Self::Unreachable(said) if said.contains("Connection refused") => "ssh.refused",
             Self::Unreachable(_) | Self::Ssh(_) | Self::Io(_) => "ssh.unreachable",

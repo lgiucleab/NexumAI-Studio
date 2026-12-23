@@ -7,8 +7,10 @@ use russh::keys::ssh_key::{LineEnding, private::Ed25519Keypair};
 use russh::keys::{HashAlg, PrivateKey, PublicKey};
 use russh::server::{self, Auth, Msg, Server as _, Session};
 use russh::{Channel, ChannelId};
+use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::process::Stdio;
+use std::sync::{Arc, Mutex};
 use tempfile::TempDir;
 
 /// A deterministic Ed25519 key, so no random generator is needed.
@@ -21,6 +23,9 @@ pub fn key(seed: u8) -> PrivateKey {
 #[derive(Clone)]
 struct TestServer {
     client: PublicKey,
+    /// The home folder commands really run in; without one, each is only told back.
+    home: Option<PathBuf>,
+    channels: Arc<Mutex<HashMap<ChannelId, Channel<Msg>>>>,
 }
 
 impl server::Server for TestServer {
@@ -47,10 +52,13 @@ impl server::Handler for TestServer {
 
     async fn channel_open_session(
         &mut self,
-        _: Channel<Msg>,
+        channel: Channel<Msg>,
         reply: server::ChannelOpenHandle,
         _: &mut Session,
     ) -> Result<(), Self::Error> {
+        if self.home.is_some() {
+            self.channels.lock().unwrap().insert(channel.id(), channel);
+        }
         reply.accept().await;
         Ok(())
     }
@@ -65,6 +73,13 @@ impl server::Handler for TestServer {
             return Err(russh::Error::Disconnect);
         }
         session.channel_success(channel)?;
+        if let (Some(home), Some(channel)) = (
+            self.home.clone(),
+            self.channels.lock().unwrap().remove(&channel),
+        ) {
+            tokio::spawn(run(home, String::from_utf8_lossy(data).into(), channel));
+            return Ok(());
+        }
         let reply = format!("ran: {}", String::from_utf8_lossy(data));
         session.data(channel, reply.into_bytes())?;
         session.exit_status_request(channel, 3)?;
@@ -104,7 +119,10 @@ impl server::Handler for TestServer {
         data: &[u8],
         session: &mut Session,
     ) -> Result<(), Self::Error> {
-        session.data(channel, data.to_vec())?;
+        // With a home folder the channel's own reader has it already.
+        if self.home.is_none() {
+            session.data(channel, data.to_vec())?;
+        }
         Ok(())
     }
 
@@ -122,6 +140,36 @@ impl server::Handler for TestServer {
     }
 }
 
+/// Runs `command` as a host does, joined to `channel`, with `home` as the home folder.
+async fn run(home: PathBuf, command: String, channel: Channel<Msg>) {
+    let mut child = tokio::process::Command::new("sh")
+        .args(["-c", &command])
+        .env("HOME", &home)
+        .env("SHELL", "/bin/sh")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .kill_on_drop(true)
+        .spawn()
+        .unwrap();
+    let (mut stdin, mut stdout) = (child.stdin.take().unwrap(), child.stdout.take().unwrap());
+    let (mut from, to) = channel.split();
+    let typing = tokio::spawn(async move {
+        let _ = tokio::io::copy(&mut from.make_reader(), &mut stdin).await;
+    });
+    let _ = tokio::io::copy(&mut stdout, &mut to.make_writer()).await;
+    let code = child
+        .wait()
+        .await
+        .ok()
+        .and_then(|s| s.code())
+        .unwrap_or(255);
+    typing.abort();
+    let _ = to.exit_status(code as u32).await;
+    let _ = to.eof().await;
+    let _ = to.close().await;
+}
+
 /// A running test server and the client side's files.
 pub struct Fixture {
     pub port: u16,
@@ -132,6 +180,11 @@ pub struct Fixture {
 impl Fixture {
     /// Starts a server with host key `host_seed` that trusts client key 1.
     pub async fn start(host_seed: u8) -> Fixture {
+        Self::start_with(host_seed, false).await
+    }
+
+    /// The same; with `real`, commands run, with the fixture's folder as their home.
+    pub async fn start_with(host_seed: u8, real: bool) -> Fixture {
         let dir = tempfile::tempdir().unwrap();
         let client = key(1);
         std::fs::write(
@@ -153,6 +206,8 @@ impl Fixture {
         let port = socket.local_addr().unwrap().port();
         let mut server = TestServer {
             client: client.public_key().clone(),
+            home: real.then(|| dir.path().into()),
+            channels: Arc::default(),
         };
         tokio::spawn(async move {
             let _ = server.run_on_socket(config, &socket).await;

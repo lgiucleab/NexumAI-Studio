@@ -998,6 +998,11 @@ export type Handout = {
 	sig: string,
 };
 
+/**  How the helper on a connected host stands. */
+export type HelperState = "missing" | 
+/**  Of another version of the app. */
+"old" | "on";
+
 /**  Which hook. */
 export type HookKind = "setup" | "archive";
 
@@ -1084,6 +1089,10 @@ export type HostRow = {
 	/**  The host it goes through. */
 	through: string | null,
 	state: LinkState,
+	/**  None while not connected, or not known yet. */
+	helper: HelperState | null,
+	/**  How many programs run there. */
+	running: number,
 	error: ApiError | null,
 };
 

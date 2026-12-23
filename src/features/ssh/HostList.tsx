@@ -42,6 +42,14 @@ export function HostList() {
       yes: t('common.remove'),
       run: () => api.sshRemove(id).catch((e: api.ApiError) => toastError(e))
     })
+  /** Asks first: what runs there ends. */
+  const uninstall = ({ id, name }: api.HostRow['host']) =>
+    setAsk({
+      title: t('ssh.uninstallTitle', { name }),
+      body: t('ssh.uninstallBody'),
+      yes: t('common.remove'),
+      run: () => api.sshUninstall(id).catch((e: api.ApiError) => toastError(e))
+    })
   return (
     <section data-setting="sshHosts" aria-label={t('ssh.hosts')}>
       <header className="flex items-center justify-between py-2">
@@ -58,6 +66,7 @@ export function HostList() {
             row={row}
             onRename={() => setEditing(row.host)}
             onRemove={() => remove(row.host)}
+            onUninstall={() => uninstall(row.host)}
           />
         ))}
       </ul>
@@ -68,9 +77,14 @@ export function HostList() {
 }
 
 /** One host. */
-function Row(p: { row: api.HostRow; onRename: () => void; onRemove: () => void }) {
+function Row(p: {
+  row: api.HostRow
+  onRename: () => void
+  onRemove: () => void
+  onUninstall: () => void
+}) {
   const { t } = useTranslation()
-  const { host, state, error, address, through } = p.row
+  const { host, state, error, address, through, helper, running } = p.row
   const linked = state === 'on' || state === 'connecting'
   return (
     <li aria-label={host.name} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
@@ -80,10 +94,19 @@ function Row(p: { row: api.HostRow; onRename: () => void; onRemove: () => void }
           {through ? t('ssh.through', { host: through }) : (address ?? host.host)}
         </div>
       </div>
-      <span className="flex items-center gap-2 text-[13px]" role="status">
-        <span aria-hidden className={cn('size-2 rounded-full', DOTS[state])} />
-        {t(`ssh.state.${state}`)}
-      </span>
+      <div className="text-[13px]">
+        <span className="flex items-center gap-2" role="status">
+          <span aria-hidden className={cn('size-2 rounded-full', DOTS[state])} />
+          {t(`ssh.state.${state}`)}
+        </span>
+        {helper && (
+          <span className="block text-[12.5px] text-muted-foreground">
+            {helper === 'on' && running > 0
+              ? t('ssh.running', { n: running })
+              : t(`ssh.helper.${helper}`)}
+          </span>
+        )}
+      </div>
       <div className="flex items-center gap-1.5">
         {!linked && (
           <Button
@@ -110,6 +133,20 @@ function Row(p: { row: api.HostRow; onRename: () => void; onRemove: () => void }
               >
                 {t('ssh.disconnect')}
               </DropdownMenuItem>
+            )}
+            {(helper === 'missing' || helper === 'old') && (
+              <DropdownMenuItem
+                onSelect={() =>
+                  useHosts
+                    .getState()
+                    .askInstall({ id: host.id, name: host.name, old: helper === 'old' })
+                }
+              >
+                {t(helper === 'old' ? 'ssh.updateHelper' : 'ssh.installHelper')}
+              </DropdownMenuItem>
+            )}
+            {helper === 'on' && (
+              <DropdownMenuItem onSelect={p.onUninstall}>{t('ssh.removeHelper')}</DropdownMenuItem>
             )}
             <DropdownMenuItem onSelect={p.onRename}>{t('ssh.rename')}</DropdownMenuItem>
             <DropdownMenuItem variant="destructive" onSelect={p.onRemove}>

@@ -24,7 +24,20 @@ test('a host of the SSH config is added, trusted once and connected', async ({ p
   await page.screenshot({ path: 'test-results/ssh-trust.png' })
   await question.getByRole('button', { name: T.trustYes }).click()
   const web = page.getByRole('listitem', { name: 'web' })
+
+  // Agents there need the helper: it goes there only after a yes.
+  const install = page.getByRole('dialog', { name: T.installTitle.replace('{{name}}', 'web') })
+  await expect(install).toBeVisible()
+  await page.screenshot({ path: 'test-results/ssh-install.png', animations: 'disabled' })
+  await install.getByRole('button', { name: T.notNow }).click()
   await expect(web.getByRole('status')).toHaveText(T.state.on)
+  await expect(web).toContainText(T.helper.missing)
+  expect(await page.evaluate(() => window.__ipc.some((c) => c.cmd === 'ssh_install'))).toBe(false)
+  await web.getByRole('button', { name: T.manage.replace('{{name}}', 'web') }).click()
+  await page.getByRole('menuitem', { name: T.installHelper }).click()
+  await install.getByRole('button', { name: T.install, exact: true }).click()
+  await expect(install).toBeHidden()
+  await expect(web).toContainText(T.running.replace('{{n}}', '2'))
 
   // One that can't be reached says why, in its row.
   await page.getByRole('button', { name: T.addHost }).click()

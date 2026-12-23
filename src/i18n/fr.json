@@ -245,7 +245,10 @@
       "locked": "Votre clé a une phrase secrète. Ajoutez-la à votre ssh-agent avec ssh-add dans un terminal, puis reconnectez-vous.",
       "config": "Votre configuration SSH contient une erreur pour cet hôte. Lancez ssh dans un terminal pour voir où.",
       "refused": "Rien ne répond en SSH à cette adresse. Vérifiez l’adresse et le port, et que SSH y est activé.",
-      "unreachable": "Impossible de joindre cet hôte. Vérifiez l’adresse, votre réseau ou votre VPN, puis reconnectez-vous."
+      "unreachable": "Impossible de joindre cet hôte. Vérifiez l’adresse, votre réseau ou votre VPN, puis reconnectez-vous.",
+      "helper": "L’assistant de cet hôte ne répond pas. Reconnectez-vous ; sinon, réinstallez-le.",
+      "unsupported": "L’assistant fonctionne sous Linux et macOS, sur Intel, AMD et ARM 64 bits. Cet hôte est différent.",
+      "download": "L’assistant n’a pas pu être téléchargé ou sa signature est incorrecte. Rien n’a été envoyé à l’hôte. Réessayez plus tard."
     }
   },
   "clients": {
@@ -3829,6 +3832,32 @@
     "trustLater": "Si cette clé change un jour, la connexion est refusée.",
     "trustYes": "Faire confiance et connecter",
     "reconnect": "Se reconnecter à l’ouverture de l’app",
-    "reconnectBody": "Seulement les hôtes que vous utilisiez."
+    "reconnectBody": "Seulement les hôtes que vous utilisiez.",
+    "helper": {
+      "missing": "Assistant non installé",
+      "old": "Assistant à mettre à jour",
+      "on": "Assistant installé"
+    },
+    "running": "En cours là-bas : {{n}}",
+    "installHelper": "Installer l’assistant",
+    "updateHelper": "Mettre à jour l’assistant",
+    "removeHelper": "Supprimer l’assistant",
+    "uninstallTitle": "Supprimer l’assistant de {{name}} ?",
+    "uninstallBody": "Les agents et terminaux en cours là-bas s’arrêtent maintenant. Vos fichiers restent.",
+    "installTitle": "Installer l’assistant sur {{name}} ?",
+    "updateTitle": "Mettre à jour l’assistant sur {{name}} ?",
+    "installBody": "Les agents, les fichiers et git sur cet ordinateur ont besoin d’un petit programme là-bas.",
+    "updateBody": "Celui qui s’y trouve vient d’une autre version de l’app. Les agents et terminaux en cours là-bas s’arrêtent maintenant.",
+    "facts": {
+      "place": "Va dans ~/.nexum-helper. Sans droits d’administrateur.",
+      "port": "N’ouvre aucun port : seule votre connexion SSH y accède.",
+      "stays": "Laisse les agents travailler quand vous vous déconnectez.",
+      "ends": "S’arrête tout seul 30 minutes après le dernier."
+    },
+    "removeLater": "Supprimez-le quand vous voulez dans Réglages → SSH.",
+    "notNow": "Pas maintenant",
+    "install": "Installer",
+    "update": "Mettre à jour",
+    "installingNow": "Installation…"
   }
 }

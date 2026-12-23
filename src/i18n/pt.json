@@ -245,7 +245,10 @@
       "locked": "Sua chave tem uma senha. Adicione-a ao seu ssh-agent com ssh-add em um terminal e conecte de novo.",
       "config": "Sua configuração de SSH tem um erro para este host. Rode ssh em um terminal para ver onde.",
       "refused": "Nada responde por SSH neste endereço. Verifique o endereço e a porta, e se o SSH está ativado lá.",
-      "unreachable": "Não foi possível alcançar este host. Verifique o endereço, sua rede ou VPN e conecte de novo."
+      "unreachable": "Não foi possível alcançar este host. Verifique o endereço, sua rede ou VPN e conecte de novo.",
+      "helper": "O auxiliar neste host não responde. Conecte de novo; se não ajudar, instale-o outra vez.",
+      "unsupported": "O auxiliar funciona no Linux e no macOS, em Intel, AMD e ARM de 64 bits. Este host é diferente.",
+      "download": "Não foi possível baixar o auxiliar ou a assinatura não está correta. Nada foi enviado ao host. Tente mais tarde."
     }
   },
   "clients": {
@@ -3829,6 +3832,32 @@
     "trustLater": "Se esta chave mudar um dia, a conexão será recusada.",
     "trustYes": "Confiar e conectar",
     "reconnect": "Reconectar ao abrir o app",
-    "reconnectBody": "Apenas os hosts que você estava usando."
+    "reconnectBody": "Apenas os hosts que você estava usando.",
+    "helper": {
+      "missing": "Auxiliar não instalado",
+      "old": "O auxiliar precisa ser atualizado",
+      "on": "Auxiliar instalado"
+    },
+    "running": "Em execução lá: {{n}}",
+    "installHelper": "Instalar o auxiliar",
+    "updateHelper": "Atualizar o auxiliar",
+    "removeHelper": "Remover o auxiliar",
+    "uninstallTitle": "Remover o auxiliar de {{name}}?",
+    "uninstallBody": "Os agentes e terminais em execução lá terminam agora. Seus arquivos ficam.",
+    "installTitle": "Instalar o auxiliar em {{name}}?",
+    "updateTitle": "Atualizar o auxiliar em {{name}}?",
+    "installBody": "Agentes, arquivos e git naquele computador precisam de um pequeno programa lá.",
+    "updateBody": "O que está lá é de outra versão do app. Os agentes e terminais em execução lá terminam agora.",
+    "facts": {
+      "place": "Fica em ~/.nexum-helper. Sem direitos de administrador.",
+      "port": "Não abre portas: só a sua conexão SSH chega até ele.",
+      "stays": "Mantém os agentes trabalhando quando você desconecta.",
+      "ends": "Termina sozinho 30 minutos após o último parar."
+    },
+    "removeLater": "Remova quando quiser em Configurações → SSH.",
+    "notNow": "Agora não",
+    "install": "Instalar",
+    "update": "Atualizar",
+    "installingNow": "Instalando…"
   }
 }

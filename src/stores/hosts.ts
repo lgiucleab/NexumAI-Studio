@@ -1,6 +1,6 @@
 /**
  * The SSH hosts (Phase 4 §6.8.2) as the backend keeps them, read again whenever it says one
- * changed, and the question about a host's key the first time.
+ * changed, and the questions about a host: its key the first time, and the helper it needs.
  */
 import { create } from 'zustand'
 import * as api from '../lib/api'
@@ -10,16 +10,23 @@ import { toastError } from '../lib/toast'
 /** A host that is new here: is this its key? */
 export type NewHost = { id: string; name: string; fingerprint: string }
 
+/** A connected host without the helper, or with one of another version. */
+export type NoHelper = { id: string; name: string; old: boolean }
+
 /** The list, and connecting. */
 type Hosts = {
   /** null until first read. */
   list: api.HostRow[] | null
   asking: NewHost | null
+  /** The host whose helper the user is asked about. */
+  installing: NoHelper | null
   load(): Promise<void>
   /** Connects to a host; one that is new here asks first, unless `trust` is the user's yes. */
   connect(id: string, trust?: string): Promise<void>
-  /** Closes the question. */
+  /** Closes the question about a key. */
   dismiss(): void
+  /** Asks to put the helper on a host. */
+  askInstall(host: NoHelper | null): void
   /** Connects the hosts that were in use when the app closed, if the user wants that. */
   reconnect(): Promise<void>
 }
@@ -27,6 +34,7 @@ type Hosts = {
 export const useHosts = create<Hosts>()((set, get) => ({
   list: null,
   asking: null,
+  installing: null,
   async load() {
     try {
       set({ list: await api.sshHosts() })
@@ -37,12 +45,20 @@ export const useHosts = create<Hosts>()((set, get) => ({
   async connect(id, trust) {
     // A failure stands in the host's row, where the backend put it.
     const fingerprint = await api.sshConnect(id, systemSsh(), trust ?? null).catch(() => null)
-    const name = get().list?.find((h) => h.host.id === id)?.host.name
-    if (fingerprint && name !== undefined) {
+    await get().load()
+    const row = get().list?.find((h) => h.host.id === id)
+    if (!row) {
+      return
+    }
+    const { name } = row.host
+    if (fingerprint) {
       set({ asking: { id, name, fingerprint } })
+    } else if (row.helper === 'missing' || row.helper === 'old') {
+      set({ installing: { id, name, old: row.helper === 'old' } })
     }
   },
   dismiss: () => set({ asking: null }),
+  askInstall: (installing) => set({ installing }),
   async reconnect() {
     await get().load()
     if (sshReconnect()) {

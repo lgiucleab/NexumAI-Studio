@@ -245,7 +245,10 @@
       "locked": "你的密钥有密码短语。请在终端中用 ssh-add 将其加入 ssh-agent，然后重新连接。",
       "config": "你的 SSH 配置中该主机有错误。请在终端中运行 ssh 查看位置。",
       "refused": "该地址没有 SSH 响应。请检查地址和端口，并确认那边已开启 SSH。",
-      "unreachable": "无法连接该主机。请检查地址、网络或 VPN，然后重新连接。"
+      "unreachable": "无法连接该主机。请检查地址、网络或 VPN，然后重新连接。",
+      "helper": "该主机上的助手程序没有响应。请重新连接；若无效，请重新安装。",
+      "unsupported": "助手程序支持 Linux 和 macOS（64 位 Intel、AMD 和 ARM）。该主机不受支持。",
+      "download": "无法下载助手程序，或其签名不正确。未向主机发送任何内容。请稍后重试。"
     }
   },
   "clients": {
@@ -3818,6 +3821,32 @@
     "trustLater": "如果此密钥日后发生变化，连接将被拒绝。",
     "trustYes": "信任并连接",
     "reconnect": "打开应用时重新连接",
-    "reconnectBody": "仅限你正在使用的主机。"
+    "reconnectBody": "仅限你正在使用的主机。",
+    "helper": {
+      "missing": "未安装助手程序",
+      "old": "助手程序需要更新",
+      "on": "已安装助手程序"
+    },
+    "running": "正在运行：{{n}}",
+    "installHelper": "安装助手程序",
+    "updateHelper": "更新助手程序",
+    "removeHelper": "移除助手程序",
+    "uninstallTitle": "从 {{name}} 移除助手程序？",
+    "uninstallBody": "那里正在运行的代理和终端会立即结束。你的文件会保留。",
+    "installTitle": "在 {{name}} 上安装助手程序？",
+    "updateTitle": "更新 {{name}} 上的助手程序？",
+    "installBody": "在那台电脑上使用代理、文件和 git 需要一个小程序。",
+    "updateBody": "那里的助手程序属于应用的另一个版本。正在运行的代理和终端会立即结束。",
+    "facts": {
+      "place": "放在 ~/.nexum-helper，无需管理员权限。",
+      "port": "不打开任何端口：只有你的 SSH 连接能访问它。",
+      "stays": "断开连接后代理会继续工作。",
+      "ends": "最后一个停止 30 分钟后自行结束。"
+    },
+    "removeLater": "可随时在“设置 → SSH”中移除。",
+    "notNow": "暂不",
+    "install": "安装",
+    "update": "更新",
+    "installingNow": "正在安装…"
   }
 }

@@ -245,7 +245,10 @@
       "locked": "Tu clave tiene contraseña. Añádela a tu ssh-agent con ssh-add en un terminal y vuelve a conectar.",
       "config": "Tu configuración de SSH tiene un error para este equipo. Ejecuta ssh en un terminal para ver dónde.",
       "refused": "Nadie responde por SSH en esta dirección. Revisa la dirección y el puerto, y que SSH esté activado allí.",
-      "unreachable": "No se puede llegar a este equipo. Revisa la dirección, tu red o tu VPN y vuelve a conectar."
+      "unreachable": "No se puede llegar a este equipo. Revisa la dirección, tu red o tu VPN y vuelve a conectar.",
+      "helper": "El asistente de este equipo no responde. Conecta otra vez; si no sirve, instálalo de nuevo.",
+      "unsupported": "El asistente funciona en Linux y macOS, en Intel, AMD y ARM de 64 bits. Este equipo es otra cosa.",
+      "download": "No se pudo descargar el asistente o su firma no es correcta. No se envió nada al equipo. Inténtalo más tarde."
     }
   },
   "clients": {
@@ -3829,6 +3832,32 @@
     "trustLater": "Si esta clave cambia algún día, se rechaza la conexión.",
     "trustYes": "Confiar y conectar",
     "reconnect": "Reconectar al abrir la app",
-    "reconnectBody": "Solo los equipos que estabas usando."
+    "reconnectBody": "Solo los equipos que estabas usando.",
+    "helper": {
+      "missing": "Asistente no instalado",
+      "old": "El asistente necesita actualizarse",
+      "on": "Asistente instalado"
+    },
+    "running": "En marcha allí: {{n}}",
+    "installHelper": "Instalar el asistente",
+    "updateHelper": "Actualizar el asistente",
+    "removeHelper": "Quitar el asistente",
+    "uninstallTitle": "¿Quitar el asistente de {{name}}?",
+    "uninstallBody": "Los agentes y terminales que estén en marcha allí terminan ahora. Tus archivos se quedan.",
+    "installTitle": "¿Instalar el asistente en {{name}}?",
+    "updateTitle": "¿Actualizar el asistente en {{name}}?",
+    "installBody": "Los agentes, los archivos y git en ese ordenador necesitan allí un pequeño programa.",
+    "updateBody": "El que hay allí es de otra versión de la app. Los agentes y terminales en marcha allí terminan ahora.",
+    "facts": {
+      "place": "Va en ~/.nexum-helper. Sin permisos de administrador.",
+      "port": "No abre ningún puerto: solo se llega por tu conexión SSH.",
+      "stays": "Mantiene a los agentes trabajando cuando te desconectas.",
+      "ends": "Termina solo 30 minutos después de que pare el último."
+    },
+    "removeLater": "Quítalo cuando quieras en Ajustes → SSH.",
+    "notNow": "Ahora no",
+    "install": "Instalar",
+    "update": "Actualizar",
+    "installingNow": "Instalando…"
   }
 }

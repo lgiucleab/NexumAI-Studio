@@ -358,6 +358,9 @@ export const ERROR_CODES = [
   'ssh.config',
   'ssh.refused',
   'ssh.unreachable',
+  'ssh.helper',
+  'ssh.unsupported',
+  'ssh.download',
   'session.already_answered',
   'phone.sign_in',
   'phone.unreachable',
@@ -1499,6 +1502,10 @@ export const sshConnect = (id: string, useSystem: boolean, trust: string | null)
   call<string | null>('ssh_connect', z.string().nullable(), { id, useSystem, trust })
 /** Ends the link to a host. */
 export const sshDisconnect = (id: string) => call<void>('ssh_disconnect', none, { id })
+/** Puts the helper on a connected host; an older one ends with all it runs. */
+export const sshInstall = (id: string) => call<void>('ssh_install', none, { id })
+/** Ends the helper on a connected host and all it runs, and deletes it there. */
+export const sshUninstall = (id: string) => call<void>('ssh_uninstall', none, { id })
 
 /** What to list of a service. */
 export type IssueFilter = { pulls: boolean; query: string; mine: boolean; limit: number }

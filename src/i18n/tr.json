@@ -245,7 +245,10 @@
       "locked": "Anahtarınızın parolası var. Terminalde ssh-add ile ssh-agent'ınıza ekleyip yeniden bağlanın.",
       "config": "SSH yapılandırmanızda bu ana makine için bir hata var. Yerini görmek için terminalde ssh çalıştırın.",
       "refused": "Bu adreste SSH yanıt vermiyor. Adresi ve portu, orada SSH'nin açık olduğunu kontrol edin.",
-      "unreachable": "Bu ana makineye ulaşılamıyor. Adresi, ağınızı veya VPN'inizi kontrol edip yeniden bağlanın."
+      "unreachable": "Bu ana makineye ulaşılamıyor. Adresi, ağınızı veya VPN'inizi kontrol edip yeniden bağlanın.",
+      "helper": "Bu ana makinedeki yardımcı yanıt vermiyor. Yeniden bağlanın; olmazsa yeniden kurun.",
+      "unsupported": "Yardımcı Linux ve macOS'te, 64 bit Intel, AMD ve ARM'de çalışır. Bu ana makine farklı.",
+      "download": "Yardımcı indirilemedi ya da imzası doğru değil. Ana makineye hiçbir şey gönderilmedi. Daha sonra yeniden deneyin."
     }
   },
   "clients": {
@@ -3829,6 +3832,32 @@
     "trustLater": "Bu anahtar değişirse bağlantı reddedilir.",
     "trustYes": "Güven ve bağlan",
     "reconnect": "Uygulama açılınca yeniden bağlan",
-    "reconnectBody": "Yalnızca kullandığınız ana makineler."
+    "reconnectBody": "Yalnızca kullandığınız ana makineler.",
+    "helper": {
+      "missing": "Yardımcı kurulu değil",
+      "old": "Yardımcının güncellenmesi gerekiyor",
+      "on": "Yardımcı kurulu"
+    },
+    "running": "Orada çalışan: {{n}}",
+    "installHelper": "Yardımcıyı kur",
+    "updateHelper": "Yardımcıyı güncelle",
+    "removeHelper": "Yardımcıyı kaldır",
+    "uninstallTitle": "Yardımcı {{name}} üzerinden kaldırılsın mı?",
+    "uninstallBody": "Orada çalışan ajanlar ve terminaller şimdi sonlanır. Oradaki dosyalarınız kalır.",
+    "installTitle": "Yardımcı {{name}} üzerine kurulsun mu?",
+    "updateTitle": "{{name}} üzerindeki yardımcı güncellensin mi?",
+    "installBody": "O bilgisayardaki ajanlar, dosyalar ve git için orada küçük bir program gerekir.",
+    "updateBody": "Oradaki, uygulamanın başka bir sürümüne ait. Orada çalışan ajanlar ve terminaller şimdi sonlanır.",
+    "facts": {
+      "place": "~/.nexum-helper içine gider. Yönetici hakkı gerekmez.",
+      "port": "Port açmaz: yalnızca SSH bağlantınız ulaşır.",
+      "stays": "Bağlantıyı kestiğinizde ajanlar çalışmayı sürdürür.",
+      "ends": "Sonuncusu durduktan 30 dakika sonra kendiliğinden kapanır."
+    },
+    "removeLater": "İstediğiniz zaman Ayarlar → SSH'den kaldırın.",
+    "notNow": "Şimdi değil",
+    "install": "Kur",
+    "update": "Güncelle",
+    "installingNow": "Kuruluyor…"
   }
 }
