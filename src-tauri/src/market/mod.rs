@@ -20,6 +20,7 @@ pub mod opencode;
 mod opencode_tests;
 pub mod runner;
 pub mod service;
+pub mod share;
 pub mod skills;
 pub mod synced;
 

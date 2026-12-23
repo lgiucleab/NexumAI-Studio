@@ -213,6 +213,17 @@
       "address": "https:// ile başlayan, içinde oturum bilgisi olmayan bir adres kullanın.",
       "fetch": "Bu depo okunamadı. Adresi ve git’in açabildiğini kontrol edin.",
       "none": "Orada tema bulunamadı."
+    },
+    "skills": {
+      "changed": "Beceri, baktığınızdan beri değişti. Yeniden açın.",
+      "exists": "Bu hesapta aynı adda bir beceri zaten var. Olduğu gibi bırakıldı.",
+      "files": "Becerinin dosyaları okunamadı veya yazılamadı.",
+      "gone": "Bu bağlantı artık çalışmıyor. Geri alınmış olabilir.",
+      "link": "Bu bir NexumAI Studio beceri bağlantısı değil.",
+      "sign_in": "Beceri paylaşmak için NexumAI hesabınızda oturum açın.",
+      "too_big": "Paylaşılan bir beceri en fazla 100 dosya ve 1 MB olabilir.",
+      "too_many": "İzin verilen en fazla bağlantıya sahipsiniz. Önce birini geri alın.",
+      "unfit": "Bu beceri paylaşılamaz veya eklenemez: adı ya da bir dosyası her sistemde çalışmaz."
     }
   },
   "clients": {
@@ -1470,6 +1481,27 @@
         "huggingface": "Modeller, veri kümeleri ve Spaces",
         "paypal": "Ödemeler ve faturalar"
       }
+    },
+    "share": {
+      "button": "Paylaş",
+      "title": "“{{name}}” paylaş",
+      "warning": "Bağlantıya sahip herkes okuyabilir. İstediğiniz zaman geri alabilirsiniz. Gizli dosyalar dahil edilmez.",
+      "files": "Dosyalar: {{n}}",
+      "scripts": "Betikler: {{n}}",
+      "script": "betik",
+      "notText": "Metin dosyası değil",
+      "create": "Bağlantı oluştur",
+      "copy": "Bağlantıyı kopyala",
+      "takeBack": "Geri al",
+      "cancel": "İptal",
+      "links": "Bağlantılar",
+      "linksDescription": "Paylaşılan bir beceriyi, dosyalarına baktıktan sonra ekleyin.",
+      "paste": "Beceri bağlantısını yapıştırın",
+      "look": "Dosyaları gör",
+      "question": "“{{name}}” eklensin mi?",
+      "careful": "Aracınız söylediklerini uygular ve betiklerini çalıştırabilir. Yalnızca gönderene güveniyorsanız ekleyin.",
+      "addTo": "{{account}} hesabına ekle",
+      "mine": "Paylaştıklarınız"
     }
   },
   "sync": {

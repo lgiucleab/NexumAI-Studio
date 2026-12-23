@@ -213,6 +213,17 @@
       "address": "Utilisez une adresse commençant par https://, sans identifiants.",
       "fetch": "Impossible de lire ce dépôt. Vérifiez l’adresse et que git peut l’ouvrir.",
       "none": "Aucun thème trouvé à cet endroit."
+    },
+    "skills": {
+      "changed": "La skill a changé depuis que vous l’avez vue. Rouvrez-la.",
+      "exists": "Ce compte a déjà une skill de ce nom. Elle n’a pas été modifiée.",
+      "files": "Impossible de lire ou d’écrire les fichiers de la skill.",
+      "gone": "Ce lien ne fonctionne plus. Il a peut-être été retiré.",
+      "link": "Ce n’est pas un lien de skill NexumAI Studio.",
+      "sign_in": "Connectez-vous à votre compte NexumAI pour partager une skill.",
+      "too_big": "Une skill partagée peut avoir jusqu’à 100 fichiers et 1 Mo.",
+      "too_many": "Vous avez atteint le nombre maximal de liens. Retirez-en un d’abord.",
+      "unfit": "Cette skill ne peut être ni partagée ni ajoutée : son nom ou un fichier ne convient pas à tous les systèmes."
     }
   },
   "clients": {
@@ -1470,6 +1481,27 @@
         "huggingface": "Modèles, jeux de données et Spaces",
         "paypal": "Paiements et factures"
       }
+    },
+    "share": {
+      "button": "Partager",
+      "title": "Partager « {{name}} »",
+      "warning": "Toute personne ayant le lien peut la lire. Vous pouvez la retirer à tout moment. Les fichiers cachés sont exclus.",
+      "files": "Fichiers : {{n}}",
+      "scripts": "Scripts : {{n}}",
+      "script": "script",
+      "notText": "Pas un fichier texte",
+      "create": "Créer le lien",
+      "copy": "Copier le lien",
+      "takeBack": "Retirer",
+      "cancel": "Annuler",
+      "links": "Liens",
+      "linksDescription": "Ajoutez une skill partagée, après un coup d’œil à ses fichiers.",
+      "paste": "Collez un lien de skill",
+      "look": "Voir les fichiers",
+      "question": "Ajouter « {{name}} » ?",
+      "careful": "Votre agent suivra ses consignes et peut exécuter ses scripts. Ne l’ajoutez que si vous faites confiance à l’expéditeur.",
+      "addTo": "Ajouter à {{account}}",
+      "mine": "Partagées par vous"
     }
   },
   "sync": {

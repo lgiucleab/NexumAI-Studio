@@ -213,6 +213,17 @@
       "address": "Use um endereço que comece com https://, sem credenciais.",
       "fetch": "Não foi possível ler esse repositório. Verifique o endereço e se o git consegue abri-lo.",
       "none": "Nenhum tema foi encontrado lá."
+    },
+    "skills": {
+      "changed": "A skill mudou desde que você a viu. Abra de novo.",
+      "exists": "Esta conta já tem uma skill com esse nome. Ela não foi alterada.",
+      "files": "Não foi possível ler ou gravar os arquivos da skill.",
+      "gone": "Este link não funciona mais. Pode ter sido retirado.",
+      "link": "Isso não é um link de skill do NexumAI Studio.",
+      "sign_in": "Entre na sua conta NexumAI para compartilhar uma skill.",
+      "too_big": "Uma skill compartilhada pode ter até 100 arquivos e 1 MB.",
+      "too_many": "Você atingiu o máximo de links. Retire um primeiro.",
+      "unfit": "Esta skill não pode ser compartilhada nem adicionada: o nome ou um arquivo não funciona em todos os sistemas."
     }
   },
   "clients": {
@@ -1470,6 +1481,27 @@
         "huggingface": "Modelos, datasets e Spaces",
         "paypal": "Pagamentos e faturas"
       }
+    },
+    "share": {
+      "button": "Compartilhar",
+      "title": "Compartilhar “{{name}}”",
+      "warning": "Qualquer pessoa com o link pode ler. Você pode retirá-la quando quiser. Arquivos ocultos ficam de fora.",
+      "files": "Arquivos: {{n}}",
+      "scripts": "Scripts: {{n}}",
+      "script": "script",
+      "notText": "Não é um arquivo de texto",
+      "create": "Criar link",
+      "copy": "Copiar link",
+      "takeBack": "Retirar",
+      "cancel": "Cancelar",
+      "links": "Links",
+      "linksDescription": "Adicione uma skill compartilhada, depois de ver os arquivos.",
+      "paste": "Cole o link de uma skill",
+      "look": "Ver arquivos",
+      "question": "Adicionar “{{name}}”?",
+      "careful": "Seu agente seguirá o que ela diz e pode executar os scripts. Adicione só se confiar em quem enviou.",
+      "addTo": "Adicionar a {{account}}",
+      "mine": "Compartilhadas por você"
     }
   },
   "sync": {

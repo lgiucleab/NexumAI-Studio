@@ -18,6 +18,7 @@ import { automationReplies } from './automations'
 import { browserReplies } from './browser'
 import { cliReplies } from './cli'
 import { crewChats, crewReplies } from './crew'
+import { skillReplies } from './skills'
 import { themeReplies } from './themes'
 import { issueReplies } from './issues'
 import { mcpServerReplies } from './mcpServers'
@@ -159,6 +160,7 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   ...issueReplies,
   ...cliReplies,
   ...crewReplies,
+  ...skillReplies,
   ...themeReplies,
   ...mcpServerReplies,
   ...browserReplies,

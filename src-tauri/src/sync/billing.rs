@@ -27,8 +27,8 @@ pub struct Plan {
 }
 
 /// `POST /v1/<f>` with the account's token; the JSON reply. 402 is
-/// `ProRequired`, 401/403 `Unauthorized`, 503 `BillingNotSetUp`.
-async fn call(auth: &AppAuth, f: &str, args: Value) -> Result<Value, SyncError> {
+/// `ProRequired`, 401/403 `Unauthorized`, 409 `Conflict`, 503 `BillingNotSetUp`.
+pub(crate) async fn call(auth: &AppAuth, f: &str, args: Value) -> Result<Value, SyncError> {
     let token = auth.token().await?;
     let resp = auth
         .http()
@@ -45,6 +45,7 @@ async fn call(auth: &AppAuth, f: &str, args: Value) -> Result<Value, SyncError> 
             .map_err(|e| SyncError::Server(format!("{f}: bad reply: {e}"))),
         401 | 403 => Err(SyncError::Unauthorized),
         402 => Err(SyncError::ProRequired),
+        409 => Err(SyncError::Conflict(f.into())),
         503 => Err(SyncError::BillingNotSetUp),
         s => Err(SyncError::Server(format!("{f}: {s}"))),
     }

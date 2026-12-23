@@ -20,6 +20,15 @@ const item = (name: string, description: string, health: MarketItem['health']): 
   health
 })
 
+/** A skill in a folder of its own. */
+const notes: MarketItem = {
+  ...item('release-notes', 'Writes the release notes from the commits', undefined),
+  id: 'skill:release-notes',
+  kinds: { plugin: false, skill: true, connector: false },
+  source: 'skills',
+  verbs: ['openFolder']
+}
+
 let servers: SharedServer[] | null = null
 
 /** The list; its two servers are on for the first account. */
@@ -65,10 +74,14 @@ export const mcpServerReplies: Record<string, (args: Record<string, unknown>) =>
     items: [
       item('linear', 'HTTP · https://mcp.linear.app', 'needsSignIn'),
       item('docs', 'stdio · npx', 'works'),
-      item('postgres', 'stdio · npx', 'failed')
+      item('postgres', 'stdio · npx', 'failed'),
+      notes
     ],
-    total: 3,
+    total: 4,
     catalog: null,
     cliMissing: false
-  })
+  }),
+  market_sync_get: () => false,
+  market_synced: () => [],
+  market_details: () => ({ item: notes, installFlow: 'direct' })
 }

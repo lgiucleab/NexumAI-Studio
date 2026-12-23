@@ -11,6 +11,7 @@ import { targetAccounts, useMarket } from '../../stores/market'
 import { ConsentDialog, type Consent } from './ConsentDialog'
 import { OpenCodeUninstallDialog } from './OpenCodeUninstallDialog'
 import { ResultsBar } from './ResultsBar'
+import { ShareSkillDialog } from './ShareSkillDialog'
 
 /** A pending consent and the run it confirms. */
 type Pending = { consent: Consent; action: MarketAction; accountIds?: string[] }
@@ -22,6 +23,7 @@ export function DetailPanel({ onTerminal }: { onTerminal: (action: TerminalActio
   const m = useMarket()
   const [pending, setPending] = useState<Pending | null>(null)
   const [ocUninstall, setOcUninstall] = useState(false)
+  const [sharing, setSharing] = useState(false)
   if (!m.selected) {
     return null
   }
@@ -163,6 +165,16 @@ export function DetailPanel({ onTerminal }: { onTerminal: (action: TerminalActio
             {label(verb)}
           </button>
         ))}
+        {/* A skill in a folder of its own; one a plugin brought is the plugin's to share. */}
+        {item.id.startsWith('skill:') && targets[0] && (
+          <button
+            type="button"
+            onClick={() => setSharing(true)}
+            className="rounded-[7px] border border-input bg-default px-3 py-1.5 text-[13.5px]"
+          >
+            {t('market.share.button')}
+          </button>
+        )}
       </div>
       {pending && (
         <ConsentDialog
@@ -173,6 +185,9 @@ export function DetailPanel({ onTerminal }: { onTerminal: (action: TerminalActio
         />
       )}
       {m.results && <ResultsBar results={m.results} accounts={accounts} />}
+      {sharing && targets[0] && (
+        <ShareSkillDialog accountId={targets[0].id} item={item} onClose={() => setSharing(false)} />
+      )}
       {ocUninstall && targets[0] && (
         <OpenCodeUninstallDialog
           accountId={targets[0].id}

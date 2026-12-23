@@ -2144,6 +2144,32 @@ export type SidebarSection = {
 	createdAt: number,
 };
 
+/**  One file as shown before sharing or adding. */
+export type SkillFile = {
+	path: string,
+	/**  An agent may run it. */
+	script: boolean,
+	/**  None when it isn't text. */
+	text: string | null,
+};
+
+/**  A link of the user's. */
+export type SkillLink = {
+	id: string,
+	name: string,
+	url: string,
+	createdAt: number,
+};
+
+/**  A skill as shown before sharing or adding. */
+export type SkillPreview = {
+	name: string,
+	description: string,
+	files: SkillFile[],
+	/**  What the answer is about: sharing or adding anything else is refused. */
+	digest: string,
+};
+
 /**  A model as Settings shows it. */
 export type SpeechModel = {
 	/**  Its id; the name and description are `speech.models.<id>` texts. */

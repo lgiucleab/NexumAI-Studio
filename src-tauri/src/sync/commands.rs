@@ -199,7 +199,7 @@ pub struct SyncStatus {
 }
 
 /// The sync parts, or `sync.disabled` when this build has no sync config.
-fn parts<'a>(state: &'a State<'_, AppState>) -> Result<&'a SyncParts, ApiError> {
+pub(crate) fn parts<'a>(state: &'a State<'_, AppState>) -> Result<&'a SyncParts, ApiError> {
     Ok(state
         .ready()?
         .sync

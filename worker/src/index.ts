@@ -10,6 +10,8 @@
  * - `GET /v1/live`: the caller's "pull now" WebSocket.
  * - `GET /v1/relay/desktop|phone?channel=`, `POST /v1/relay/register|forget?channel=`:
  *   phone control (see `relay.ts`); only `phone` needs no token.
+ * - `POST /v1/skill_share|skill_shares|skill_unshare`, `GET /v1/skill/<id>`, `GET /s/<id>`: shared
+ *   skills (see `skills.ts`); the two GETs need no token.
  * Sync routes need a valid access token; the user is its `sub`.
  */
 import { verifyOAuthQueryParams } from '@better-auth/oauth-provider'
@@ -24,9 +26,11 @@ import {
   consentPage,
   loginPage,
   pickLang,
-  privacyPage
+  privacyPage,
+  skillPage
 } from './pages'
 import { cancelFor, checkout, planFor, portal, requirePro, webhook } from './billing'
+import { SHARE_ID, sharedSkill, shareSkill, skillShares, unshareSkill } from './skills'
 import { verifyAccess, type Claims } from './verify'
 
 export { Relay } from './relay'
@@ -249,6 +253,31 @@ async function route(req: Request, env: Env): Promise<Response> {
     const { sub } = await caller(req, env)
     return Response.json({ url: await portal(env, sub) })
   }
+  const link = path.match(new RegExp(`^/(s|v1/skill)/(${SHARE_ID})$`))
+  if (req.method === 'GET' && link) {
+    const skill = await sharedSkill(env, link[2])
+    if (link[1] === 's') {
+      return skillPage(pickLang(req.headers.get('accept-language')), skill)
+    }
+    if (!skill) {
+      throw new HttpError(404, 'no such link')
+    }
+    return Response.json(skill)
+  }
+  if (req.method === 'POST' && path === '/v1/skill_share') {
+    const { sub } = await caller(req, env)
+    return Response.json(await shareSkill(req, env, sub))
+  }
+  if (req.method === 'POST' && path === '/v1/skill_shares') {
+    const { sub } = await caller(req, env)
+    return Response.json(await skillShares(env, sub))
+  }
+  if (req.method === 'POST' && path === '/v1/skill_unshare') {
+    const { sub } = await caller(req, env)
+    const body = (await req.json().catch(() => ({}))) as { id?: unknown }
+    await unshareSkill(env, sub, body.id)
+    return Response.json({})
+  }
   if (req.method === 'GET' && path === '/v1/live') {
     const { sub, exp } = await caller(req, env)
     await requirePro(env, sub)
@@ -285,6 +314,7 @@ async function route(req: Request, env: Env): Promise<Response> {
       ...['oauthAccessToken', 'oauthRefreshToken', 'oauthConsent', 'session', 'account'].map((t) =>
         d.prepare(`DELETE FROM "${t}" WHERE "userId" = ?`).bind(sub)
       ),
+      d.prepare('DELETE FROM "skill_share" WHERE "userId" = ?').bind(sub),
       d.prepare('DELETE FROM "user" WHERE id = ?').bind(sub)
     ])
     return new Response(null, { status: 204 })

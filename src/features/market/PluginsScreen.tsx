@@ -17,6 +17,7 @@ import { Alert, AlertDescription } from '../../components/ui/alert'
 import { Switch } from '../../components/ui/switch'
 import * as api from '../../lib/api'
 import type { Account, MarketItem, SyncedPlugin, TerminalAction } from '../../lib/api'
+import { cn } from '../../lib/cn'
 import { useApp } from '../../stores/app'
 import { targetAccounts, useMarket } from '../../stores/market'
 import { useSync } from '../../stores/sync'
@@ -32,6 +33,7 @@ import { InstalledList } from './InstalledList'
 import { MarketplacesView } from './MarketplacesView'
 import { OpenCodeUninstallDialog } from './OpenCodeUninstallDialog'
 import { ProviderTabs } from './ProviderTabs'
+import { SkillLinksDialog } from './SkillLinksDialog'
 import { TerminalQueueDialog } from './TerminalQueueDialog'
 
 /** What plugin sync stores an item by: Gemini installs by URL, the rest by id. */
@@ -91,6 +93,7 @@ export function PluginsScreen({ only }: { only?: 'skills' } = {}) {
   const accounts = allAccounts.filter((a) => a.client === m.client)
   const accountId = m.accountByClient[m.client]
   const [adding, setAdding] = useState(false)
+  const [links, setLinks] = useState(false)
   // The scroller as state: the windowed installed list needs it once it is attached.
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
   // The provider whose "Add from a source" box is open; switching provider closes it.
@@ -165,6 +168,15 @@ export function PluginsScreen({ only }: { only?: 'skills' } = {}) {
             {skillsOnly ? t('rail.pages.skills') : t('rail.pages.plugins')}
           </h2>
           <AccountPicker accounts={accounts} />
+          {skillsOnly && current && (
+            <button
+              type="button"
+              onClick={() => setLinks(true)}
+              className="ml-auto rounded-md bg-default px-2.5 py-1 text-[12.5px] hover:bg-secondary"
+            >
+              {t('market.share.links')}
+            </button>
+          )}
           {skillsOnly && (
             <input
               type="search"
@@ -172,7 +184,10 @@ export function PluginsScreen({ only }: { only?: 'skills' } = {}) {
               placeholder={t('rail.skills.search')}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="ml-auto h-7 w-56 rounded-md border border-input bg-transparent px-2 text-[12.5px] outline-none placeholder:text-faint focus:border-muted-foreground"
+              className={cn(
+                'h-7 w-56 rounded-md border border-input bg-transparent px-2 text-[12.5px] outline-none placeholder:text-faint focus:border-muted-foreground',
+                !current && 'ml-auto'
+              )}
             />
           )}
           {hasAccount && !skillsOnly && (
@@ -304,6 +319,13 @@ export function PluginsScreen({ only }: { only?: 'skills' } = {}) {
         </div>
         {hasAccount && <DetailPanel onTerminal={setTerminal} />}
       </div>
+      {links && current && (
+        <SkillLinksDialog
+          account={current}
+          onAdded={() => void load(true)}
+          onClose={() => setLinks(false)}
+        />
+      )}
       {adding && (
         <AccountDialog
           open

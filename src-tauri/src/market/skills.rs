@@ -84,7 +84,7 @@ pub fn list(account: &AccountRef, home: &Path) -> Vec<SkillDir> {
 
 /// The `name` and `description` of a `---`-fenced YAML frontmatter (plain
 /// one-line values; surrounding quotes removed).
-fn frontmatter(text: &str) -> (Option<String>, Option<String>) {
+pub(super) fn frontmatter(text: &str) -> (Option<String>, Option<String>) {
     let mut lines = text.lines();
     if lines.next().map(str::trim) != Some("---") {
         return (None, None);

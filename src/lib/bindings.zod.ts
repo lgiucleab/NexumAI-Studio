@@ -1163,6 +1163,26 @@ export const sidebarSectionSchema = z.object({
     createdAt: z.number()
 });
 
+export const skillFileSchema = z.object({
+    path: z.string(),
+    script: z.boolean(),
+    text: z.string().nullable()
+});
+
+export const skillLinkSchema = z.object({
+    id: z.string(),
+    name: z.string(),
+    url: z.string(),
+    createdAt: z.number()
+});
+
+export const skillPreviewSchema = z.object({
+    name: z.string(),
+    description: z.string(),
+    files: z.array(skillFileSchema),
+    digest: z.string()
+});
+
 export const speechModelSchema = z.object({
     id: z.string(),
     bytes: z.number(),

@@ -213,6 +213,17 @@
       "address": "Use an address that starts with https://, without a sign-in in it.",
       "fetch": "That repository couldn’t be read. Check the address, and that git can open it.",
       "none": "No theme was found there."
+    },
+    "skills": {
+      "changed": "The skill changed since you looked at it. Open it again.",
+      "exists": "This account already has a skill with that name. It was left as it is.",
+      "files": "The skill’s files couldn’t be read or written.",
+      "gone": "This link doesn’t work any more. It may have been taken back.",
+      "link": "That isn’t a NexumAI Studio skill link.",
+      "sign_in": "Sign in to your NexumAI account to share a skill.",
+      "too_big": "A shared skill can have up to 100 files and 1 MB.",
+      "too_many": "You have the most links allowed. Take one back first.",
+      "unfit": "This skill can’t be shared or added: its name or one of its files doesn’t work on every system."
     }
   },
   "clients": {
@@ -1470,6 +1481,27 @@
         "huggingface": "Models, datasets and Spaces",
         "paypal": "Payments and invoices"
       }
+    },
+    "share": {
+      "button": "Share",
+      "title": "Share “{{name}}”",
+      "warning": "Anyone with the link can read it. You can take it back at any time. Hidden files are left out.",
+      "files": "Files: {{n}}",
+      "scripts": "Scripts: {{n}}",
+      "script": "script",
+      "notText": "Not a text file",
+      "create": "Create link",
+      "copy": "Copy link",
+      "takeBack": "Take it back",
+      "cancel": "Cancel",
+      "links": "Links",
+      "linksDescription": "Add a skill someone shared, after a look at its files.",
+      "paste": "Paste a skill link",
+      "look": "See files",
+      "question": "Add “{{name}}”?",
+      "careful": "Your agent will follow what it says and may run its scripts. Add it only if you trust who sent it.",
+      "addTo": "Add to {{account}}",
+      "mine": "Shared by you"
     }
   },
   "sync": {

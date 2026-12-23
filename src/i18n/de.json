@@ -213,6 +213,17 @@
       "address": "Verwende eine Adresse, die mit https:// beginnt, ohne Anmeldedaten.",
       "fetch": "Dieses Repository konnte nicht gelesen werden. Prüfe die Adresse und ob git es öffnen kann.",
       "none": "Dort wurde kein Design gefunden."
+    },
+    "skills": {
+      "changed": "Der Skill hat sich geändert, seit du ihn angesehen hast. Öffne ihn erneut.",
+      "exists": "Dieses Konto hat schon einen Skill mit diesem Namen. Er blieb unverändert.",
+      "files": "Die Dateien des Skills konnten nicht gelesen oder geschrieben werden.",
+      "gone": "Dieser Link funktioniert nicht mehr. Vielleicht wurde er zurückgezogen.",
+      "link": "Das ist kein Skill-Link von NexumAI Studio.",
+      "sign_in": "Melde dich bei deinem NexumAI-Konto an, um einen Skill zu teilen.",
+      "too_big": "Ein geteilter Skill kann bis zu 100 Dateien und 1 MB haben.",
+      "too_many": "Du hast die maximale Anzahl an Links. Ziehe zuerst einen zurück.",
+      "unfit": "Dieser Skill kann nicht geteilt oder hinzugefügt werden: Sein Name oder eine Datei passt nicht zu jedem System."
     }
   },
   "clients": {
@@ -1470,6 +1481,27 @@
         "huggingface": "Modelle, Datensätze und Spaces",
         "paypal": "Zahlungen und Rechnungen"
       }
+    },
+    "share": {
+      "button": "Teilen",
+      "title": "„{{name}}“ teilen",
+      "warning": "Jeder mit dem Link kann ihn lesen. Du kannst ihn jederzeit zurückziehen. Versteckte Dateien bleiben außen vor.",
+      "files": "Dateien: {{n}}",
+      "scripts": "Skripte: {{n}}",
+      "script": "Skript",
+      "notText": "Keine Textdatei",
+      "create": "Link erstellen",
+      "copy": "Link kopieren",
+      "takeBack": "Zurückziehen",
+      "cancel": "Abbrechen",
+      "links": "Links",
+      "linksDescription": "Füge einen geteilten Skill hinzu, nach einem Blick auf seine Dateien.",
+      "paste": "Skill-Link einfügen",
+      "look": "Dateien ansehen",
+      "question": "„{{name}}“ hinzufügen?",
+      "careful": "Dein Agent folgt den Anweisungen und kann die Skripte ausführen. Füge ihn nur hinzu, wenn du dem Absender vertraust.",
+      "addTo": "Zu {{account}} hinzufügen",
+      "mine": "Von dir geteilt"
     }
   },
   "sync": {

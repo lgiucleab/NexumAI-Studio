@@ -144,7 +144,9 @@ import type {
   SharedServer,
   CommandStatus,
   Worker,
-  ThemePlugin
+  ThemePlugin,
+  SkillLink,
+  SkillPreview
 } from './bindings'
 
 export type {
@@ -328,7 +330,9 @@ export type {
   CommandStatus,
   Worker,
   ThemePlugin,
-  PluginTheme
+  PluginTheme,
+  SkillLink,
+  SkillPreview
 } from './bindings'
 
 /** Every code the backend sends (mirrors `ERROR_CODES` in commands.rs). */
@@ -337,6 +341,15 @@ export const ERROR_CODES = [
   'phone.sign_in',
   'phone.unreachable',
   'teams.invalid',
+  'skills.changed',
+  'skills.exists',
+  'skills.files',
+  'skills.gone',
+  'skills.link',
+  'skills.sign_in',
+  'skills.too_big',
+  'skills.too_many',
+  'skills.unfit',
   'themes.address',
   'themes.fetch',
   'themes.none',
@@ -1103,6 +1116,22 @@ export const systemFonts = () => call<string[]>('system_fonts', z.array(z.string
 /** The terminal colors Ghostty or Warp use on this computer. */
 export const terminalThemesFind = (source: ThemeSource) =>
   call<TerminalTheme[]>('terminal_themes_find', z.array(s.terminalThemeSchema), { source })
+/** What sharing an account's skill would send. */
+export const skillPreview = (accountId: string, id: string) =>
+  call<SkillPreview>('skill_preview', s.skillPreviewSchema, { accountId, id })
+/** Puts the skill, as shown (`digest`), behind a new link anyone can read. */
+export const skillShare = (accountId: string, id: string, digest: string) =>
+  call<SkillLink>('skill_share', s.skillLinkSchema, { accountId, id, digest })
+/** The signed-in user's skill links. */
+export const skillLinks = () => call<SkillLink[]>('skill_links', z.array(s.skillLinkSchema))
+/** Takes a link back. */
+export const skillUnshare = (id: string) => call<void>('skill_unshare', none, { id })
+/** The skill behind a link, to look at first. */
+export const skillLinkRead = (link: string) =>
+  call<SkillPreview>('skill_link_read', s.skillPreviewSchema, { link })
+/** Adds it, as shown (`digest`), to an account. */
+export const skillLinkAdd = (accountId: string, link: string, digest: string) =>
+  call<void>('skill_link_add', none, { accountId, link, digest })
 /** The themes of the plugin at an https address or in a folder; only its colors are read. */
 export const themePluginRead = (source: string) =>
   call<ThemePlugin>('theme_plugin_read', s.themePluginSchema, { source })
