@@ -273,6 +273,26 @@ export async function keepEdits(key: string): Promise<void> {
   }
 }
 
+/** Before a file's tab moves to another window: saves it, or keeps its text as a draft there. */
+export async function stashBuffer(key: string): Promise<void> {
+  const saved = useEditorPrefs.getState().autosave && (await saveBuffer(key))
+  cancel(key)
+  if (!saved) {
+    await keepDraft(key)
+  }
+}
+
+/** Forgets a file whose tab moved to another window; its draft stays for that one to read. */
+export function leaveBuffer(key: string) {
+  cancel(key)
+  drafted.delete(key)
+  useBuffers.setState((s) => {
+    const { [key]: _gone, ...files } = s.files
+    return { files }
+  })
+  onDrop.forEach((f) => f(key))
+}
+
 /** What to do when a buffer is gone (the editor drops its model and undo history). */
 const onDrop = new Set<(key: string) => void>()
 /** Listens for buffers that go. */

@@ -265,3 +265,10 @@ export const useLimits = create<Limits>()((set, get) => {
     }
   }
 })
+
+// Another window changed them: the main one notes a limit, any may turn a wait on or off.
+window.addEventListener('storage', (e) => {
+  if (e.key === KEY) {
+    useLimits.setState({ waits: saved() })
+  }
+})

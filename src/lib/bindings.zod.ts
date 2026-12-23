@@ -1035,6 +1035,8 @@ export const ptyMessageSchema = z.union([z.object({
     }), z.object({
         kind: z.literal("exit"),
         code: z.number().nullable()
+    }), z.object({
+        kind: z.literal("moved")
     })]);
 
 export const pushModeSchema = z.union([z.literal("plain"), z.literal("forceWithLease")]);

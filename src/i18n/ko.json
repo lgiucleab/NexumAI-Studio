@@ -232,6 +232,9 @@
       "taken": "이 봇은 이미 목록에 있습니다.",
       "token": "텔레그램이 이 토큰을 모릅니다. @BotFather에서 다시 복사하세요.",
       "webhook": "지금은 서버가 이 봇의 메시지를 받고 있습니다. 가져오면 그 서버는 더 이상 받지 못합니다."
+    },
+    "window": {
+      "open": "창을 열 수 없습니다."
     }
   },
   "clients": {
@@ -2802,7 +2805,10 @@
     "continueTerminal": "터미널에서 계속",
     "continueChat": "채팅에서 계속",
     "restartAgent": "에이전트 다시 시작",
-    "handOff": "에이전트에게 넘기기…"
+    "handOff": "에이전트에게 넘기기…",
+    "moveToNewWindow": "새 창으로 이동",
+    "moveToWindow": "창으로 이동",
+    "mainWindow": "기본 창"
   },
   "hooks": {
     "runSetup": "설정 스크립트 실행",

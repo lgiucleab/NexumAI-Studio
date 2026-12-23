@@ -1627,8 +1627,25 @@ test('opening a search hit opens the chat and asks it to jump to that message', 
   expect(useApp.getState().jump).toBeNull()
 })
 
+test('a turn from the phone in a chat not opened yet reads its history first', async () => {
+  const said = { type: 'user_message', text: 'from the phone', attachments: [] }
+  impl.sessionsMessages = () => [
+    { seq: 1, event: { type: 'text_delta', text: 'earlier' }, createdAt: 1 },
+    { seq: 2, event: said, createdAt: 2 }
+  ]
+  await useApp.getState().load()
+  listeners.get('session://event')?.({ payload: { sessionId: 's1', event: said } })
+  await vi.waitFor(() =>
+    expect(useApp.getState().events['s1']?.map((e) => e.event)).toEqual([
+      { type: 'text_delta', text: 'earlier' },
+      said
+    ])
+  )
+})
+
 test("session events from the phone land in that session's chat", async () => {
   await useApp.getState().load()
+  useApp.setState({ events: { s1: [] } })
   listeners.get('session://event')?.({
     payload: {
       sessionId: 's1',

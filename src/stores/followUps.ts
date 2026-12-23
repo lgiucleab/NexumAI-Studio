@@ -8,7 +8,9 @@ import { create } from 'zustand'
 import * as api from '../lib/api'
 import type { ApiError, AttachmentSource, FollowUp } from '../lib/api'
 import { toastError } from '../lib/toast'
+import { isMain, MAIN, windowLabel } from '../lib/windowLabel'
 import { findSession, useApp } from './app'
+import { ask, tell } from './windows'
 
 /** The store's data and actions. */
 type FollowUps = {
@@ -16,6 +18,8 @@ type FollowUps = {
   list: FollowUp[]
   /** The one open in the composer: nothing after it is sent meanwhile. */
   editing: string | null
+  /** The ones open in the other windows' composers, by window. */
+  editingElsewhere: Record<string, string | null>
   load(): Promise<void>
   /** Queues a message; false when it failed (the composer keeps it). */
   add(sessionId: string, text: string, attachments: AttachmentSource[]): Promise<boolean>
@@ -49,10 +53,13 @@ export const useFollowUps = create<FollowUps>()((set, get) => {
       return false
     }
   }
+  /** The other windows read the list again, and know which message is being edited here. */
+  const share = () => tell('windows://follow-ups', { from: windowLabel, editing: get().editing })
   /** Changes, then reads the list again (what the backend has is what counts). */
   async function change(call: () => Promise<unknown>): Promise<boolean> {
     const ok = await done(call)
     await get().load()
+    share()
     return ok
   }
   /** Chats with a send on its way: a second one would send the same message twice. */
@@ -61,6 +68,7 @@ export const useFollowUps = create<FollowUps>()((set, get) => {
   return {
     list: [],
     editing: null,
+    editingElsewhere: {},
 
     async load() {
       await done(async () => set({ list: await api.followUpsList() }))
@@ -76,6 +84,7 @@ export const useFollowUps = create<FollowUps>()((set, get) => {
     edit(id) {
       const open = get().list.find((f) => f.id === get().editing)
       set({ editing: id })
+      share()
       if (open) {
         void get().next(open.sessionId)
       }
@@ -137,6 +146,10 @@ export const useFollowUps = create<FollowUps>()((set, get) => {
     },
 
     async next(sessionId) {
+      // One window sends them, or two could send the same one.
+      if (!isMain) {
+        return void ask(MAIN, 'windows://next', sessionId)
+      }
       const app = useApp.getState()
       const status = findSession(app, sessionId)?.status
       const [first] = waiting(get().list, sessionId)
@@ -144,6 +157,7 @@ export const useFollowUps = create<FollowUps>()((set, get) => {
         first &&
         !first.paused &&
         first.id !== get().editing &&
+        !Object.values(get().editingElsewhere).includes(first.id) &&
         status &&
         status !== 'running' &&
         !app.running[`cli:${sessionId}`]

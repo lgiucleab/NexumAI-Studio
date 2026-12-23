@@ -6,6 +6,7 @@ import { installBodyOverlayAttributes } from './lib/overlay-interaction/body-ove
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
+import { ExtraWindow } from './features/windows/ExtraWindow'
 import { WindowControls } from './features/shell/WindowControls'
 import './i18n'
 import './index.css'
@@ -14,6 +15,8 @@ import { applyTheme, onThemeChange } from './lib/theme'
 import { applyZoom, installZoomKeys } from './lib/zoom'
 import { blockNativeMenu } from './lib/nativeMenu'
 import { isMac } from './lib/platform'
+import { followSettings } from './lib/followSettings'
+import { isMain } from './lib/windowLabel'
 
 // Before the first render, so a light theme doesn't flash dark.
 applyTheme()
@@ -23,6 +26,7 @@ applyChatAppearance()
 onThemeChange(applyChatAppearance)
 installZoomKeys()
 blockNativeMenu()
+followSettings()
 // Windows and Linux draw their own window buttons: `--wc` makes room for them.
 if (!isMac) {
   document.documentElement.classList.add('custom-frame')
@@ -32,7 +36,7 @@ if (!isMac) {
 installBodyOverlayAttributes()
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
-    <App />
+    {isMain ? <App /> : <ExtraWindow />}
     <WindowControls />
   </React.StrictMode>
 )

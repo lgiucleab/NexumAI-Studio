@@ -232,6 +232,9 @@
       "taken": "Este bot já está na sua lista.",
       "token": "O Telegram não conhece este token. Copie-o de novo do @BotFather.",
       "webhook": "Um servidor recebe agora as mensagens deste bot. Se o assumir, esse servidor deixa de as receber."
+    },
+    "window": {
+      "open": "Não foi possível abrir a janela."
     }
   },
   "clients": {
@@ -2813,7 +2816,10 @@
     "continueTerminal": "Continuar no terminal",
     "continueChat": "Continuar na conversa",
     "restartAgent": "Reiniciar agente",
-    "handOff": "Passar para outro agente…"
+    "handOff": "Passar para outro agente…",
+    "moveToNewWindow": "Mover para uma nova janela",
+    "moveToWindow": "Mover para a janela",
+    "mainWindow": "Janela principal"
   },
   "hooks": {
     "runSetup": "Executar script de preparação",

@@ -20,14 +20,47 @@ pub enum PtyEvent {
     Data(Vec<u8>),
     /// The program ended, with its exit code when known.
     Exit(Option<u32>),
+    /// The last event this view gets: the terminal is going to another window (`hold`).
+    Moved,
 }
 
 /// Receives the events of one PTY. Called from a background thread.
 pub type PtySink = Box<dyn Fn(PtyEvent) + Send + Sync>;
 
+/// Where a PTY's events go now.
+struct Output {
+    /// The sink it was opened with. It hears of the exit whoever shows the terminal by then:
+    /// what has to happen after the program ends hangs on it.
+    first: PtySink,
+    /// Another window's view, once the terminal moved there.
+    moved_to: Option<PtySink>,
+    /// Events kept while the terminal is between two windows; None while a view shows it.
+    held: Option<Vec<PtyEvent>>,
+}
+
+impl Output {
+    /// Hands `e` to the view, or keeps it until there is one.
+    fn send(&mut self, e: PtyEvent) {
+        if let Some(held) = &mut self.held {
+            held.push(e.clone());
+        } else if let Some(view) = &self.moved_to {
+            view(e.clone());
+        } else {
+            return (self.first)(e);
+        }
+        if matches!(e, PtyEvent::Exit(_)) {
+            (self.first)(e);
+        }
+    }
+}
+
+/// Every PTY's output, by id. One stays after its exit only while held.
+type Outputs = Arc<Mutex<HashMap<String, Arc<Mutex<Output>>>>>;
+
 /// Owns every open PTY, keyed by id.
 #[derive(Default)]
 pub struct PtyService {
+    outputs: Outputs,
     // Shared with each PTY's waiter thread, which removes the entry on exit.
     ptys: Arc<Mutex<HashMap<String, PtyHandle>>>,
 }
@@ -49,6 +82,11 @@ type SharedChild = Arc<Mutex<Box<dyn Child + Send + Sync>>>;
 /// Turns any displayable error into an adapter error.
 fn pty_err(e: impl std::fmt::Display) -> AdapterError {
     AdapterError::Spawn(format!("pty: {e}"))
+}
+
+/// No PTY has this id (any more).
+fn gone(id: &str) -> AdapterError {
+    AdapterError::Protocol(format!("no PTY {id}"))
 }
 
 impl PtyService {
@@ -104,6 +142,16 @@ impl PtyService {
             },
         );
 
+        let output = Arc::new(Mutex::new(Output {
+            first: sink,
+            moved_to: None,
+            held: None,
+        }));
+        self.outputs
+            .lock()
+            .unwrap()
+            .insert(id.clone(), output.clone());
+
         // Waiter: learns the exit code. On Windows, ConPTY keeps the reader
         // open until the pseudo-console itself is closed, so after the child
         // exits we give the reader a moment to drain and then drop the handle.
@@ -131,20 +179,58 @@ impl PtyService {
         });
 
         // Reader: forwards output until end-of-file, then reports the exit.
-        let (ptys, reader_id) = (self.ptys.clone(), id.clone());
+        let (ptys, outputs, reader_id) = (self.ptys.clone(), self.outputs.clone(), id.clone());
         std::thread::spawn(move || {
             let mut buf = [0u8; 8192];
             loop {
                 match reader.read(&mut buf) {
                     Ok(0) | Err(_) => break,
-                    Ok(n) => sink(PtyEvent::Data(buf[..n].to_vec())),
+                    Ok(n) => output
+                        .lock()
+                        .unwrap()
+                        .send(PtyEvent::Data(buf[..n].to_vec())),
                 }
             }
             let code = code_rx.recv_timeout(Duration::from_secs(5)).ok().flatten();
             ptys.lock().unwrap().remove(&reader_id);
-            sink(PtyEvent::Exit(code));
+            // The map first, as `attach` does, so the two can't wait for each other.
+            let mut all = outputs.lock().unwrap();
+            let mut out = output.lock().unwrap();
+            if out.held.is_none() {
+                all.remove(&reader_id);
+            }
+            drop(all);
+            out.send(PtyEvent::Exit(code));
         });
         Ok(id)
+    }
+
+    /// Stops the view that shows `id`, which gets `Moved` last, and keeps what the program
+    /// writes from now on for the next one (`attach`).
+    pub fn hold(&self, id: &str) -> Result<(), AdapterError> {
+        let all = self.outputs.lock().unwrap();
+        let mut out = all.get(id).ok_or_else(|| gone(id))?.lock().unwrap();
+        if out.held.is_none() {
+            out.moved_to.as_ref().unwrap_or(&out.first)(PtyEvent::Moved);
+            out.held = Some(Vec::new());
+        }
+        Ok(())
+    }
+
+    /// Shows `id` in another view, which first gets what was kept since `hold`.
+    pub fn attach(&self, id: &str, sink: PtySink) -> Result<(), AdapterError> {
+        let mut all = self.outputs.lock().unwrap();
+        let output = all.get(id).cloned().ok_or_else(|| gone(id))?;
+        let mut out = output.lock().unwrap();
+        for e in out.held.take().unwrap_or_default() {
+            // It ended while between two windows: nothing more will come.
+            if matches!(e, PtyEvent::Exit(_)) {
+                all.remove(id);
+            }
+            sink(e);
+        }
+        out.moved_to = Some(sink);
+        Ok(())
     }
 
     /// Whether a program is open that was started in `dir` or below it.
@@ -160,9 +246,7 @@ impl PtyService {
         f: impl FnOnce(&mut PtyHandle) -> Result<T, AdapterError>,
     ) -> Result<T, AdapterError> {
         let mut ptys = self.ptys.lock().unwrap();
-        let handle = ptys
-            .get_mut(id)
-            .ok_or_else(|| AdapterError::Protocol(format!("no PTY {id}")))?;
+        let handle = ptys.get_mut(id).ok_or_else(|| gone(id))?;
         f(handle)
     }
 
@@ -196,7 +280,7 @@ impl PtyService {
             .lock()
             .unwrap()
             .remove(id)
-            .ok_or_else(|| AdapterError::Protocol(format!("no PTY {id}")))?;
+            .ok_or_else(|| gone(id))?;
         let mut child = handle.child.lock().unwrap();
         // First the hang-up a closed terminal window sends: a shell saves its history on it.
         #[cfg(unix)]
@@ -362,6 +446,7 @@ mod tests {
         let mut out = Vec::new();
         while let Some(left) = deadline.checked_duration_since(std::time::Instant::now()) {
             match rx.recv_timeout(left) {
+                Ok(PtyEvent::Moved) => {}
                 Ok(PtyEvent::Data(d)) => {
                     if d.windows(4).any(|w| w == b"\x1b[6n") {
                         let _ = svc.write(id, b"\x1b[1;1R");
@@ -512,5 +597,55 @@ mod tests {
             "second PTY still running"
         );
         assert!(svc.ptys.lock().unwrap().is_empty());
+    }
+
+    /// A terminal that moves to another window loses nothing, and its exit reaches both sinks.
+    #[cfg(unix)]
+    #[test]
+    fn a_moved_terminal_goes_on_in_its_new_view() {
+        let (svc, id, first) = open("/bin/sh", &["-c", "read a; echo one-$a; read b; exit 3"]);
+        svc.hold(&id).unwrap();
+        svc.write(&id, b"x\n").unwrap();
+        std::thread::sleep(Duration::from_millis(300));
+        // Everything up to the hand-over, `Moved` last, and nothing after it.
+        assert_eq!(first.try_iter().last(), Some(PtyEvent::Moved));
+        let (tx, second) = mpsc::channel();
+        let tx = Mutex::new(tx);
+        svc.attach(
+            &id,
+            Box::new(move |e| {
+                let _ = tx.lock().unwrap().send(e);
+            }),
+        )
+        .unwrap();
+        svc.write(&id, b"y\n").unwrap();
+        let (text, exited) = drain(&svc, &id, &second, Duration::from_secs(10));
+        assert!(text.contains("one-x"), "{text}");
+        assert!(exited);
+        assert_eq!(
+            first.recv_timeout(Duration::from_secs(5)),
+            Ok(PtyEvent::Exit(Some(3)))
+        );
+        assert!(svc.attach(&id, Box::new(|_| {})).is_err());
+    }
+
+    /// One that ends between two windows still tells the new one.
+    #[cfg(unix)]
+    #[test]
+    fn an_exit_while_held_is_kept() {
+        let (svc, id, _first) = open("/bin/sh", &["-c", "read a; exit 4"]);
+        svc.hold(&id).unwrap();
+        svc.write(&id, b"\n").unwrap();
+        std::thread::sleep(Duration::from_millis(600));
+        let (tx, second) = mpsc::channel();
+        let tx = Mutex::new(tx);
+        svc.attach(
+            &id,
+            Box::new(move |e| {
+                let _ = tx.lock().unwrap().send(e);
+            }),
+        )
+        .unwrap();
+        assert_eq!(second.try_iter().last(), Some(PtyEvent::Exit(Some(4))));
     }
 }

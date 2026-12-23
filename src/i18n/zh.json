@@ -232,6 +232,9 @@
       "taken": "此机器人已在列表中。",
       "token": "Telegram 不认识此令牌。请从 @BotFather 重新复制。",
       "webhook": "目前有服务器在接收此机器人的消息。接管后，该服务器将不再收到。"
+    },
+    "window": {
+      "open": "无法打开窗口。"
     }
   },
   "clients": {
@@ -2802,7 +2805,10 @@
     "continueTerminal": "在终端中继续",
     "continueChat": "在聊天中继续",
     "restartAgent": "重启智能体",
-    "handOff": "移交给智能体…"
+    "handOff": "移交给智能体…",
+    "moveToNewWindow": "移到新窗口",
+    "moveToWindow": "移到窗口",
+    "mainWindow": "主窗口"
   },
   "hooks": {
     "runSetup": "运行设置脚本",

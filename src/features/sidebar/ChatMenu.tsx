@@ -35,6 +35,7 @@ import {
 } from '../../components/ui/context-menu'
 import type { Session, SidebarSection } from '../../lib/api'
 import { useApp } from '../../stores/app'
+import { tabKey } from '../../stores/layout'
 import { switchTargets } from '../chat/switchTargets'
 import { LinkDialog, LinkItems } from '../links/LinkMark'
 import { BulkMenu } from './BulkMenu'
@@ -43,6 +44,9 @@ import { DeleteChats } from './DeleteChats'
 import { NameDialog } from './NameDialog'
 import { OpenInEditorItem } from './OpenInEditor'
 import { useSelection } from './selection'
+import { useWindows } from '../../stores/windows'
+import { MoveItems } from '../windows/MoveItems'
+import { canMove, moveWorktree } from '../windows/moves'
 
 const NO_SECTIONS: SidebarSection[] = []
 
@@ -70,6 +74,12 @@ export function ChatMenu({ session, children }: { session: Session; children: Re
   const { t } = useTranslation()
   const [dialog, setDialog] = useState<'rename' | 'delete' | 'section' | 'link' | null>(null)
   const sections = useApp((s) => s.sections[session.projectId] ?? NO_SECTIONS)
+  // In another window already: opening it shows it there.
+  const away = useWindows((s) =>
+    Object.values(s.others).some((w) =>
+      w.tabs.some((x) => tabKey(x.tab) === `session:${session.id}`)
+    )
+  )
   const siblings = useApp((s) => s.sessions[session.projectId] ?? NO_SESSIONS)
   const accounts = useApp((s) => s.accounts)
   const status = useApp((s) => s.status)
@@ -155,6 +165,14 @@ export function ChatMenu({ session, children }: { session: Session; children: Re
                 />
               </ContextMenuSubContent>
             </ContextMenuSub>
+            {!away && (
+              <MoveItems
+                icon
+                projectId={session.projectId}
+                disabled={!canMove({ kind: 'session', id: session.id, view: 'chat' })}
+                onMove={(to) => void moveWorktree(session.id, to)}
+              />
+            )}
             <ContextMenuSeparator />
             <ContextMenuItem data-key="p" onSelect={() => update({ pinned: !session.pinned })}>
               <PinIcon aria-hidden />

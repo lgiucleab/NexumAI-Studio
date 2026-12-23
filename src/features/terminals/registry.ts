@@ -5,34 +5,21 @@
  * projects never restarts its program.
  */
 import { Channel } from '@tauri-apps/api/core'
-import type { FitAddon } from '@xterm/addon-fit'
-import type { TerminalAddons } from '../../lib/terminal/setup'
-import type { Terminal as XTerm } from '@xterm/xterm'
 import '@xterm/xterm/css/xterm.css'
+import type { TerminalAddons } from '../../lib/terminal/setup'
 import i18n from '../../i18n'
-import { openLink, ptyKill, ptyResize, ptyWrite, type PtyMessage } from '../../lib/api'
+import {
+  openLink,
+  ptyAttach,
+  ptyHold,
+  ptyKill,
+  ptyResize,
+  ptyWrite,
+  type PtyMessage
+} from '../../lib/api'
 import { base64ToBytes } from '../../lib/base64'
+import type { Entry, Opener, Released } from './entry'
 import { termImages } from './images'
-
-/** Starts a program in a PTY; returns its id. */
-export type Opener = (cols: number, rows: number, ch: Channel<PtyMessage>) => Promise<string>
-
-/** One terminal: its xterm, the element it draws in, and its PTY. */
-type Entry = {
-  term: XTerm
-  fit: FitAddon
-  host: HTMLDivElement
-  /** The PTY id once it opened; null before that and after it exited. */
-  id: string | null
-  running: boolean
-  /** Set by `kill`: a PTY that finishes opening afterwards is killed at once. */
-  killed: boolean
-  observer: ResizeObserver | null
-  /** Resolves once the program has shown something (a shell: its prompt), or ended. */
-  shown: Promise<void>
-  /** Search and serialize, once `setupTerminal` has loaded them. */
-  addons: TerminalAddons | null
-}
 
 const entries = new Map<string, Entry>()
 /** Called with (key, running, code); `code` only when the program exited by itself. */
@@ -92,8 +79,11 @@ function dispose(key: string, e: Entry) {
 }
 
 export const terminals = {
-  /** Starts `key` once; a second start of a live key does nothing. An exited key starts afresh. */
-  async start(key: string, open: Opener): Promise<void> {
+  /**
+   * Starts `key` once; a second start of a live key does nothing. An exited key starts afresh.
+   * `from`: what it showed in the window it comes from.
+   */
+  async start(key: string, open: Opener, from?: Released): Promise<void> {
     // xterm.js loads with the first terminal, not at startup. Awaited before
     // the check below, so two starts of one key still see each other.
     const [{ newXTerm }, { FitAddon }, { setupTerminal }] = await Promise.all([
@@ -116,6 +106,11 @@ export const terminals = {
     host.className = 'h-full w-full overflow-hidden p-2'
     park().appendChild(host)
     term.open(host)
+    if (from) {
+      // At its old width first, so its lines wrap as they did; fitting then reflows them.
+      term.resize(from.cols, from.rows)
+      await new Promise<void>((done) => term.write(from.text, done))
+    }
     fit.fit()
     let show = () => {}
     const e: Entry = {
@@ -124,9 +119,10 @@ export const terminals = {
       fit,
       host,
       id: null,
-      running: true,
+      running: from?.running ?? true,
       killed: false,
       observer: null,
+      onMoved: null,
       addons: null
     }
     entries.set(key, e)
@@ -144,12 +140,26 @@ export const terminals = {
       terminals.attach(key, pane)
     }
 
+    // It had ended already: only its text moves.
+    if (from && !from.running) {
+      return show()
+    }
+
     const channel = new Channel<PtyMessage>()
     // Streaming decode keeps a UTF-8 character split across chunks whole; `partial` is the unfinished line.
     const decoder = new TextDecoder()
     let partial = ''
     let printed = false
+    let moved = false
     channel.onmessage = (m) => {
+      // The exit is told to the first view too, wherever the terminal is by then.
+      if (moved) {
+        return
+      }
+      if (m.kind === 'moved') {
+        moved = true
+        return e.onMoved?.()
+      }
       if (m.kind === 'data') {
         const bytes = base64ToBytes(m.data)
         // shortcut: a shell slower than this to finish its prompt gets the text early, as typed
@@ -196,6 +206,51 @@ export const terminals = {
         notify(key, false)
       }
     }
+  },
+
+  /**
+   * Lets go of `key` for another window, without ending its program; null when there is none.
+   * No subscriber is told: it hasn't ended.
+   */
+  async release(key: string): Promise<Released | null> {
+    const e = entries.get(key)
+    if (!e) {
+      return null
+    }
+    if (e.running && !e.id) {
+      // Still starting: there is nothing to hand over yet.
+      await e.shown
+    }
+    let { id } = e
+    if (id) {
+      const last = new Promise<void>((done) => (e.onMoved = done))
+      await ptyHold(id).then(
+        () => last,
+        // It ended just now.
+        () => (id = null)
+      )
+    }
+    await new Promise<void>((done) => e.term.write('', done))
+    const { cols, rows } = e.term
+    const text = e.addons?.serialize.serialize() ?? ''
+    entries.delete(key)
+    dispose(key, e)
+    waiting.delete(key)
+    return { id, running: id !== null, text, cols, rows }
+  },
+
+  /** Takes over a terminal another window released. */
+  async adopt(key: string, from: Released): Promise<void> {
+    await terminals.start(
+      key,
+      async (cols, rows, channel) => {
+        const id = from.id ?? ''
+        await ptyAttach(id, channel)
+        await ptyResize(id, cols, rows)
+        return id
+      },
+      from
+    )
   },
 
   /** Shows the terminal inside `el` (moves the xterm DOM node; the PTY keeps running). */

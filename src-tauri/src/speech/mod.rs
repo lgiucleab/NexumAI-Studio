@@ -49,7 +49,7 @@ impl From<SpeechError> for ApiError {
 /// still asks the user the first time), everything else is asked about as the web view does.
 /// An MCP App's sealed frame shares that window, but is never let ask (it has no `allow`).
 pub fn permission(label: &str, kind: &PermissionKind) -> PermissionResponse {
-    if label == "main" && matches!(kind, PermissionKind::Microphone) {
+    if crate::windows::is_app(label) && matches!(kind, PermissionKind::Microphone) {
         PermissionResponse::Allow
     } else {
         PermissionResponse::Default

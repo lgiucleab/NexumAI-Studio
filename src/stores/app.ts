@@ -54,7 +54,8 @@ import type {
 import { questionsOf } from '../features/chat/questions'
 import { fromStored, type TimedEvent } from '../features/chat/transcript'
 import { useReviewView } from '../features/review/view'
-import { terminals, type Opener } from '../features/terminals/registry'
+import type { Opener } from '../features/terminals/entry'
+import { terminals } from '../features/terminals/registry'
 import type { Address } from '../features/browser/urls'
 import { limitsReached, send as notify } from '../features/notifications/notify'
 import { useSettings } from './settings'
@@ -83,6 +84,8 @@ import { drawCreature, hasEmoji, loadEmoji, suggestedBranch } from '../features/
 import { repoRows } from '../features/worktree/repos'
 import { parseLink } from '../features/links/links'
 import { heldOpen } from './closeGuard'
+import { isMain, MAIN } from '../lib/windowLabel'
+import { doIn, homeOf, showIn, shownElsewhere, storedWithOthers, tell, windowOf } from './windows'
 import * as tabs from './layout'
 import {
   allTabs,
@@ -275,7 +278,7 @@ export type State = {
 export type Actions = {
   load(): Promise<void>
   /** Shows `content` as a tab of its project (where it already is, else in the focused group); the project becomes the active one. */
-  open(content: PaneContent): Promise<void>
+  open(content: PaneContent, draft?: State['draft']): Promise<void>
   /** Re-reads every project's teams. */
   refreshTeams(): Promise<void>
   /** Creates a team and opens it; false when the backend refused. */
@@ -475,11 +478,13 @@ export type Actions = {
   renameSection(projectId: string, id: string, name: string): Promise<void>
   /** Deletes a section; its chats go back to the project. */
   deleteSection(projectId: string, id: string): Promise<void>
+  /** Goes on with a chat from another window, whose messages so far are `events`. */
+  goOnWith(sessionId: string, events: TimedEvent[]): void
   /**
    * Opens a browser tab of the focused worktree, on `url` (else the newest address its terminals
    * printed); `from` is the browser tab whose page asked, beside which it opens.
    */
-  openBrowser(url?: string, from?: string): void
+  openBrowser(url?: string, from?: string, beside?: GitTarget | null): void
   /** What a browser tab's page reported (its address, its title) or the user picked. */
   setBrowserPage(
     projectId: string,
@@ -582,7 +587,8 @@ export const initialState: State = {
   repos: {},
   gitOutput: {},
   counts: {},
-  rightPanel: localStorage.getItem(RIGHT_PANEL_KEY) !== 'false',
+  // Closed at first in an extra window, which is small and leaves the main one's choice alone.
+  rightPanel: isMain && localStorage.getItem(RIGHT_PANEL_KEY) !== 'false',
   panelTabs: parseTabs(localStorage.getItem(TABS_KEY)),
   addresses: {},
   jump: null,
@@ -858,15 +864,34 @@ export const useApp = create<State & Actions>()((set, get) => {
   let added = 0
 
   /** Re-reads a project's sessions (status, cli id, options). */
-  async function refreshSessions(projectId: string): Promise<void> {
+  async function refreshSessions(projectId: string, heard = false): Promise<void> {
     const before = added
     const list = await attempt(() => api.sessionsList(projectId))
     if (list && added !== before) {
       // Read before a chat that has been added since: it would drop that chat.
-      return refreshSessions(projectId)
+      return refreshSessions(projectId, heard)
     }
-    if (list) {
-      set((s) => ({ sessions: { ...s.sessions, [projectId]: list } }))
+    if (!list) {
+      return
+    }
+    const changed = JSON.stringify(list) !== JSON.stringify(get().sessions[projectId])
+    set((s) => ({ sessions: { ...s.sessions, [projectId]: list } }))
+    // `heard`: another window (or the backend) said so, and everyone has been told.
+    if (changed && !heard) {
+      tell('sessions://changed', projectId)
+    }
+    if (!isMain) {
+      closeGone(projectId, list)
+    }
+  }
+
+  /** An extra window's tabs of chats deleted elsewhere close, and their terminals end. */
+  function closeGone(projectId: string, list: Session[]) {
+    for (const tab of allTabs(get().layouts[projectId] ?? EMPTY_LAYOUT)) {
+      if (tab.kind === 'session' && !list.some((x) => x.id === tab.id)) {
+        clearEverywhere(tab)
+        void terminals.kill(`cli:${tab.id}`)
+      }
     }
   }
 
@@ -933,9 +958,9 @@ export const useApp = create<State & Actions>()((set, get) => {
     const before = get().layouts[projectId] ?? EMPTY_LAYOUT
     const next = change(before)
     set((s) => ({ layouts: { ...s.layouts, [projectId]: next } }))
-    const stored = toStored(next)
-    if (JSON.stringify(stored) !== JSON.stringify(toStored(before))) {
-      void attempt(() => api.layoutsSave({ projectId, ...stored }))
+    // The main window saves for all of them (`storedWithOthers`).
+    if (isMain && JSON.stringify(toStored(next)) !== JSON.stringify(toStored(before))) {
+      void attempt(() => api.layoutsSave(storedWithOthers(projectId, next)))
     }
   }
 
@@ -952,8 +977,10 @@ export const useApp = create<State & Actions>()((set, get) => {
       return
     }
     const panelTabs = { ...get().panelTabs, [projectId]: change(tabsOf(get(), projectId)) }
-    localStorage.setItem(TABS_KEY, JSON.stringify(panelTabs))
-    if (open) {
+    if (isMain) {
+      localStorage.setItem(TABS_KEY, JSON.stringify(panelTabs))
+    }
+    if (open && isMain) {
       localStorage.setItem(RIGHT_PANEL_KEY, 'true')
     }
     set(open ? { panelTabs, rightPanel: true } : { panelTabs })
@@ -1167,12 +1194,67 @@ export const useApp = create<State & Actions>()((set, get) => {
   /** Whether the event for paths a new worktree did not get is listened to. */
   let leftOutListening = false
 
-  /** Stores one live event for its own session, whichever session is on screen. */
-  function onEvent(sessionId: string, event: AgentEvent) {
+  /** Chats that came from another window mid-reply: what was said on the way may be missing. */
+  const patchy = new Set<string>()
+
+  /**
+   * Stores one live event for its own session, whichever session is on screen. `heard`: the turn
+   * was started in another window or on the phone.
+   */
+  function onEvent(sessionId: string, event: AgentEvent, heard = false) {
     // `openCli` adds its divider itself; the live copy would duplicate it.
     if (event.type === 'cli_view') {
       return
     }
+    if (heard && !(sessionId in get().events) && !loading.has(sessionId)) {
+      // Its stored history has to come first, or opening the chat would show only what follows.
+      if (isMain) {
+        // Text still being written is stored only later: read again when the turn ends.
+        patchy.add(sessionId)
+        void loadHistory(sessionId)
+      }
+    } else {
+      append(sessionId, event)
+    }
+    if (event.type === 'turn_end' && patchy.delete(sessionId)) {
+      void api.sessionsMessages(sessionId).then(
+        (all) => set((s) => ({ events: { ...s.events, [sessionId]: fromStored(all) } })),
+        // The next time it is opened reads it.
+        () => undefined
+      )
+    }
+    rememberCommands(sessionId, event)
+    if (isMain) {
+      sideEffects(sessionId, event)
+    }
+    const session = findSession(get(), sessionId)
+    if (!session) {
+      return
+    }
+    if (
+      event.type === 'user_message' ||
+      event.type === 'turn_end' ||
+      event.type === 'idle' ||
+      event.type === 'exited'
+    ) {
+      // Every window hears the event itself, so none has to be told.
+      const read = refreshSessions(session.projectId, true)
+      if (isMain) {
+        void read.then(() => goesOn(sessionId, event))
+      }
+    }
+    if (event.type === 'turn_end' || event.type === 'exited') {
+      void get().refreshAccount(session.accountId)
+    }
+    // The agent may have changed files.
+    if (event.type === 'turn_end') {
+      void get().refreshGit({ sessionId })
+      void get().refreshCounts(session.projectId)
+    }
+  }
+
+  /** Adds a live event to its chat. */
+  function append(sessionId: string, event: AgentEvent) {
     set((s) => {
       const list = s.events[sessionId] ?? []
       const last = list.at(-1)
@@ -1186,56 +1268,48 @@ export const useApp = create<State & Actions>()((set, get) => {
           : [...list, { event, at }]
       return { events: { ...s.events, [sessionId]: next } }
     })
-    rememberCommands(sessionId, event)
+  }
+
+  /** What an event calls for once, whichever windows are open: the main one does it. */
+  function sideEffects(sessionId: string, event: AgentEvent) {
     notifyFor(sessionId, event)
     if (event.type === 'limit') {
       useLimits.getState().hit(sessionId, event)
     } else if (event.type === 'user_message') {
       useLimits.getState().wentOn(sessionId)
     }
-    // These change what the backend knows about the session or the account.
+    const session = findSession(get(), sessionId)
+    // A reply that ended out of sight waits as unread until the chat is opened.
+    const shown = focusedContent(get())
     if (
-      event.type === 'user_message' ||
-      event.type === 'turn_end' ||
-      event.type === 'idle' ||
-      event.type === 'exited'
+      event.type === 'turn_end' &&
+      session &&
+      !session.unread &&
+      !(shown?.kind === 'session' && shown.id === sessionId) &&
+      !shownElsewhere(`session:${sessionId}`)
     ) {
-      const session = findSession(get(), sessionId)
-      if (!session) {
-        return
-      }
-      const failed =
-        (event.type === 'exited' || (event.type === 'turn_end' && event.is_error)) &&
-        // The old account's process ending is part of the move.
-        !useLimits.getState().switching[sessionId]
-      void refreshSessions(session.projectId).then(() => {
-        const queue = useFollowUps.getState()
-        if (failed) {
-          void queue.pause(sessionId, true).then(() => {
-            // Not on an exit: a waiting chat's idle process ending changes nothing.
-            if (event.type === 'turn_end') {
-              void useLimits.getState().stopped(sessionId)
-            }
-          })
-        } else if (event.type !== 'user_message') {
-          void queue.next(sessionId)
+      void attempt(() => api.sessionsUpdate(sessionId, { unread: true })).then(() =>
+        refreshSessions(session.projectId)
+      )
+    }
+  }
+
+  /** After a turn, once the chats have been read again: its waiting messages are sent, or held back. */
+  function goesOn(sessionId: string, event: AgentEvent) {
+    const failed =
+      (event.type === 'exited' || (event.type === 'turn_end' && event.is_error)) &&
+      // The old account's process ending is part of the move.
+      !useLimits.getState().switching[sessionId]
+    const queue = useFollowUps.getState()
+    if (failed) {
+      void queue.pause(sessionId, true).then(() => {
+        // Not on an exit: a waiting chat's idle process ending changes nothing.
+        if (event.type === 'turn_end') {
+          void useLimits.getState().stopped(sessionId)
         }
       })
-      if (event.type === 'turn_end' || event.type === 'exited') {
-        void get().refreshAccount(session.accountId)
-      }
-      // The agent may have changed files.
-      if (event.type === 'turn_end') {
-        void get().refreshGit({ sessionId })
-        void get().refreshCounts(session.projectId)
-        // A reply that ended out of sight waits as unread until the chat is opened.
-        const shown = focusedContent(get())
-        if (!(shown?.kind === 'session' && shown.id === sessionId) && !session.unread) {
-          void attempt(() => api.sessionsUpdate(sessionId, { unread: true })).then(() =>
-            refreshSessions(session.projectId)
-          )
-        }
-      }
+    } else if (event.type !== 'user_message') {
+      void queue.next(sessionId)
     }
   }
 
@@ -1498,7 +1572,11 @@ export const useApp = create<State & Actions>()((set, get) => {
       // The `nexum` command or a bot made or changed a chat.
       if (!chatsListening) {
         chatsListening = true
-        void listenTo('sessions://changed', z.string(), (project) => void refreshSessions(project))
+        void listenTo(
+          'sessions://changed',
+          z.string(),
+          (project) => void refreshSessions(project, true)
+        )
         void listenTo('crew://changed', z.string(), (chat) => void useCrews.getState().load(chat))
       }
       // The backend read an account's limits in the background.
@@ -1523,7 +1601,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       // Turns the phone starts stream here, so an open chat shows them live.
       if (!remoteListening) {
         remoteListening = true
-        void listenTo('session://event', remoteEvent, (e) => onEvent(e.sessionId, e.event))
+        void listenTo('session://event', remoteEvent, (e) => onEvent(e.sessionId, e.event, true))
       }
       const [accounts, projects] = loaded
       const perProject = await Promise.all(
@@ -1541,10 +1619,14 @@ export const useApp = create<State & Actions>()((set, get) => {
       const layouts: Record<string, ProjectLayout> = {}
       projects.forEach((p, i) => {
         const [sessions, commands, layout] = perProject[i]
-        layouts[p.id] = parseLayout(layout ?? null, {
-          sessions: new Set((sessions ?? []).map((x) => x.id)),
-          commands: new Set((commands ?? []).map((x) => x.id))
-        })
+        // An extra window has only what it was given.
+        const stored = isMain
+          ? parseLayout(layout ?? null, {
+              sessions: new Set((sessions ?? []).map((x) => x.id)),
+              commands: new Set((commands ?? []).map((x) => x.id))
+            })
+          : (get().layouts[p.id] ?? EMPTY_LAYOUT)
+        layouts[p.id] = mapTabs(stored, (c) => (windowOf(tabKey(c)) ? null : c))
       })
       set({
         ready: 'ok',
@@ -1564,14 +1646,14 @@ export const useApp = create<State & Actions>()((set, get) => {
             projects.some((p) => p.id === id)
           )
         ),
-        activeProject: projects[0]?.id ?? null,
+        activeProject: (isMain ? null : get().activeProject) ?? projects[0]?.id ?? null,
         status: Object.fromEntries(accounts.map((a) => [a.id, 'unknown' as const]))
       })
       void get().refreshQueue()
       void useFollowUps
         .getState()
         .load()
-        .then(() => resumeCutOff())
+        .then(() => (isMain ? resumeCutOff() : undefined))
       // Sessions restored into panes need their history.
       for (const l of Object.values(layouts)) {
         for (const p of allTabs(l)) {
@@ -1643,6 +1725,10 @@ export const useApp = create<State & Actions>()((set, get) => {
     },
 
     async openAt(sessionId, seq) {
+      const there = windowOf(`session:${sessionId}`)
+      if (there) {
+        return showIn(there, 'openAt', sessionId, seq)
+      }
       // Stored messages load one event each, in order: message `seq` is event `seq - 1`.
       set({ jump: { sessionId, index: seq - 1 } })
       await get().open({ kind: 'session', id: sessionId, view: 'chat' })
@@ -1654,7 +1740,10 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     loadHistory,
 
-    async open(requested) {
+    async open(requested, draft) {
+      if (draft) {
+        set({ draft })
+      }
       // A side chat shows in its main chat's panel, never in a pane of its own.
       const side = requested?.kind === 'session' ? findSession(get(), requested.id) : undefined
       const main = side?.parentSessionId && findSession(get(), side.parentSessionId)
@@ -1668,6 +1757,13 @@ export const useApp = create<State & Actions>()((set, get) => {
       const projectId = projectOf(get(), content)
       if (!projectId || !content) {
         return
+      }
+      // An extra window has no way back from another project's tabs.
+      const there = homeOf(content) ?? (isMain || projectId === get().activeProject ? null : MAIN)
+      if (there) {
+        const { draft } = get()
+        const parts = content.kind === 'draft' && (draft.parent || draft.worktree || draft.link)
+        return showIn(there, 'open', content, ...(parts ? [draft] : []))
       }
       // Opening something means showing it, whichever screen is up.
       set({ activeProject: projectId, screen: 'work' })
@@ -1927,6 +2023,10 @@ export const useApp = create<State & Actions>()((set, get) => {
       if (!session) {
         return
       }
+      const there = windowOf(`session:${sessionId}`)
+      if (there) {
+        return showIn(there, 'openCli', sessionId, prompt)
+      }
       const key = `cli:${sessionId}`
       // A CLI view whose pane was closed is still running: just show it again.
       if (!terminals.isRunning(key)) {
@@ -1966,6 +2066,10 @@ export const useApp = create<State & Actions>()((set, get) => {
     },
 
     async closeCli(sessionId) {
+      const there = windowOf(`session:${sessionId}`)
+      if (there) {
+        return void (await doIn(there, 'closeCli', sessionId))
+      }
       setView(sessionId, 'chat')
       await terminals.kill(`cli:${sessionId}`)
       await attempt(() => api.sessionsCloseCli(sessionId))
@@ -2439,7 +2543,9 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     toggleRightPanel() {
       const open = !get().rightPanel
-      localStorage.setItem(RIGHT_PANEL_KEY, String(open))
+      if (isMain) {
+        localStorage.setItem(RIGHT_PANEL_KEY, String(open))
+      }
       set({ rightPanel: open })
     },
 
@@ -2608,7 +2714,7 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     async sleep(ids) {
       await Promise.all(
-        ids.map((id) => (terminals.isRunning(`cli:${id}`) ? get().closeCli(id) : get().stop(id)))
+        ids.map((id) => (get().running[`cli:${id}`] ? get().closeCli(id) : get().stop(id)))
       )
     },
 
@@ -2720,6 +2826,10 @@ export const useApp = create<State & Actions>()((set, get) => {
     },
 
     async restartAgent(sessionId, prompt) {
+      const there = windowOf(`session:${sessionId}`)
+      if (there) {
+        return void (await doIn(there, 'restartAgent', sessionId, prompt))
+      }
       await get().closeCli(sessionId)
       await get().openCli(sessionId, prompt)
     },
@@ -2763,14 +2873,26 @@ export const useApp = create<State & Actions>()((set, get) => {
       get().splitTab(content, activeLayout(get()).focus, 'right')
     },
 
-    openBrowser(url, from) {
+    goOnWith(sessionId, events) {
+      patchy.add(sessionId)
+      set((s) => ({ events: { ...s.events, [sessionId]: events } }))
+    },
+
+    openBrowser(url, from, beside) {
+      if (!isMain) {
+        return void showIn(MAIN, 'openBrowser', url, from, panelTarget(get()))
+      }
+      const project = beside && projectOfTarget(beside)
+      if (project) {
+        set({ activeProject: project, screen: 'work' })
+      }
       const id = crypto.randomUUID()
       const opener = groupOf(activeLayout(get()), `browser:${from}`)
       const page = opener?.tabs.find((c) => c.kind === 'browser' && c.id === from)
       const [target, profile] =
         page?.kind === 'browser'
           ? [page.target, page.profile]
-          : [panelTarget(get()), useBrowserPrefs.getState().profile]
+          : [beside ?? panelTarget(get()), useBrowserPrefs.getState().profile]
       editActive((l) =>
         openTab(
           l,
@@ -2870,6 +2992,10 @@ export const useApp = create<State & Actions>()((set, get) => {
     },
 
     setScreen(screen) {
+      // The rail's pages are the main window's.
+      if (!isMain && screen !== 'work' && screen !== 'review') {
+        return void showIn(MAIN, 'setScreen', screen)
+      }
       set({ screen })
       // Picking a screen leaves the Settings page.
       useSettings.getState().close()

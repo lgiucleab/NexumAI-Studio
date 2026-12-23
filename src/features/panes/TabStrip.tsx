@@ -27,6 +27,7 @@ import {
 } from '../../components/ui/dropdown-menu'
 import { TabHoverCard } from '../../components/ui/tab-hover-card'
 import { cn } from '../../lib/cn'
+import { isMain } from '../../lib/windowLabel'
 import { isMac } from '../../lib/platform'
 import { panelTarget, useApp } from '../../stores/app'
 import { tabKey, type Edge, type TabContent, type TabGroup } from '../../stores/layout'
@@ -35,6 +36,8 @@ import { QuickCommandsMenu } from '../quick/QuickCommandsMenu'
 import { SessionTabItems } from './SessionTabItems'
 import { dragContent, droppedContent, isPaneDrag } from './drag'
 import { useTabLabel } from './useTabLabel'
+import { MoveItems } from '../windows/MoveItems'
+import { canMove, moveTabs } from '../windows/moves'
 
 /** Where a drop on the strip lands: before the first tab whose middle is right of the pointer. */
 function dropIndex(e: DragEvent<HTMLElement>): number {
@@ -64,7 +67,9 @@ export function TabStrip({ group, focused, top }: Props) {
       className={cn(
         'flex flex-none items-center gap-0.5 border-b border-border px-1.5',
         top ? 'h-app-header' : 'h-9',
-        top && collapsed && (isMac ? 'pl-[120px]' : 'pl-[48px]'),
+        // An extra window has only the system's buttons there, and only on macOS.
+        top && !isMain && isMac && 'pl-[84px]',
+        top && isMain && collapsed && (isMac ? 'pl-[120px]' : 'pl-[48px]'),
         top && panelHidden && 'pr-[calc(var(--wc)+3rem)]'
       )}
     >
@@ -173,6 +178,7 @@ function Tab({ content, group, index, active, focused, lifted, liftedFrom, onLif
     }
   }
   const alone = group.tabs.length === 1
+  const projectId = useApp((s) => s.activeProject ?? '')
   const several = useApp(
     (s) => Object.keys(s.layouts[s.activeProject ?? '']?.groups ?? {}).length > 1
   )
@@ -272,6 +278,12 @@ function Tab({ content, group, index, active, focused, lifted, liftedFrom, onLif
             <ContextMenuItem onSelect={() => split('down')}>{t('tabs.down')}</ContextMenuItem>
           </ContextMenuSubContent>
         </ContextMenuSub>
+        <MoveItems
+          projectId={projectId}
+          disabled={!canMove(content)}
+          alone={alone && !several}
+          onMove={(to) => void moveTabs(projectId, [content], to)}
+        />
         {content.kind === 'terminal' && (
           <>
             <ContextMenuSeparator />

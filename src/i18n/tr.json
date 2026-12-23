@@ -232,6 +232,9 @@
       "taken": "Bu bot zaten listenizde.",
       "token": "Telegram bu belirteci tanımıyor. @BotFather’dan yeniden kopyalayın.",
       "webhook": "Bu botun mesajlarını şu anda bir sunucu alıyor. Botu devralırsanız o sunucu artık almaz."
+    },
+    "window": {
+      "open": "Pencere açılamadı."
     }
   },
   "clients": {
@@ -2813,7 +2816,10 @@
     "continueTerminal": "Terminalde devam et",
     "continueChat": "Sohbette devam et",
     "restartAgent": "Ajanı yeniden başlat",
-    "handOff": "Ajana devret…"
+    "handOff": "Ajana devret…",
+    "moveToNewWindow": "Yeni pencereye taşı",
+    "moveToWindow": "Pencereye taşı",
+    "mainWindow": "Ana pencere"
   },
   "hooks": {
     "runSetup": "Kurulum betiğini çalıştır",

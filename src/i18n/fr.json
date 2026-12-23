@@ -232,6 +232,9 @@
       "taken": "Ce bot est déjà dans votre liste.",
       "token": "Telegram ne connaît pas ce jeton. Copiez-le de nouveau depuis @BotFather.",
       "webhook": "Un serveur reçoit actuellement les messages de ce bot. Si vous le reprenez, ce serveur ne les recevra plus."
+    },
+    "window": {
+      "open": "La fenêtre n’a pas pu s’ouvrir."
     }
   },
   "clients": {
@@ -2813,7 +2816,10 @@
     "continueTerminal": "Continuer dans le terminal",
     "continueChat": "Continuer dans la discussion",
     "restartAgent": "Redémarrer l'agent",
-    "handOff": "Confier à un autre agent…"
+    "handOff": "Confier à un autre agent…",
+    "moveToNewWindow": "Déplacer vers une nouvelle fenêtre",
+    "moveToWindow": "Déplacer vers la fenêtre",
+    "mainWindow": "Fenêtre principale"
   },
   "hooks": {
     "runSetup": "Exécuter le script de préparation",

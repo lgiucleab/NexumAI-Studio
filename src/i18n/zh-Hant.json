@@ -232,6 +232,9 @@
       "taken": "此機器人已在清單中。",
       "token": "Telegram 不認得此權杖。請從 @BotFather 重新複製。",
       "webhook": "目前有伺服器在接收此機器人的訊息。接管後，該伺服器將不再收到。"
+    },
+    "window": {
+      "open": "無法開啟視窗。"
     }
   },
   "clients": {
@@ -2802,7 +2805,10 @@
     "continueTerminal": "在終端機中繼續",
     "continueChat": "在聊天中繼續",
     "restartAgent": "重新啟動代理程式",
-    "handOff": "移交給代理程式…"
+    "handOff": "移交給代理程式…",
+    "moveToNewWindow": "移至新視窗",
+    "moveToWindow": "移至視窗",
+    "mainWindow": "主視窗"
   },
   "hooks": {
     "runSetup": "執行設定指令碼",

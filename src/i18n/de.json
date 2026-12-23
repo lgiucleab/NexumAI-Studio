@@ -232,6 +232,9 @@
       "taken": "Dieser Bot ist schon in Ihrer Liste.",
       "token": "Telegram kennt dieses Token nicht. Kopieren Sie es noch einmal von @BotFather.",
       "webhook": "Ein Server erhält zurzeit die Nachrichten dieses Bots. Wenn Sie ihn übernehmen, erhält der Server keine mehr."
+    },
+    "window": {
+      "open": "Das Fenster konnte nicht geöffnet werden."
     }
   },
   "clients": {
@@ -2813,7 +2816,10 @@
     "continueTerminal": "Im Terminal fortsetzen",
     "continueChat": "Im Chat fortsetzen",
     "restartAgent": "Agent neu starten",
-    "handOff": "An Agenten übergeben…"
+    "handOff": "An Agenten übergeben…",
+    "moveToNewWindow": "In neues Fenster verschieben",
+    "moveToWindow": "In Fenster verschieben",
+    "mainWindow": "Hauptfenster"
   },
   "hooks": {
     "runSetup": "Setup-Skript ausführen",

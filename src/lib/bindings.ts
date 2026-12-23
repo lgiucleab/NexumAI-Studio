@@ -1794,7 +1794,9 @@ export type Project = {
  *  A message on a PTY channel. Bytes are base64 because terminal output is
  *  not guaranteed to be valid UTF-8 at chunk boundaries.
  */
-export type PtyMessage = { kind: "data"; data: string } | { kind: "exit"; code: number | null };
+export type PtyMessage = { kind: "data"; data: string } | { kind: "exit"; code: number | null } | 
+/**  The terminal is going to another window: nothing more comes here. */
+{ kind: "moved" };
 
 /**  How a push goes: plain, or replacing the upstream with `--force-with-lease`. */
 export type PushMode = "plain" | "forceWithLease";

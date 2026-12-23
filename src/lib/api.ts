@@ -346,6 +346,7 @@ export type {
 
 /** Every code the backend sends (mirrors `ERROR_CODES` in commands.rs). */
 export const ERROR_CODES = [
+  'window.open',
   'session.already_answered',
   'phone.sign_in',
   'phone.unreachable',
@@ -1283,6 +1284,19 @@ export const ptyWrite = (id: string, data: string) => call<void>('pty_write', no
 export const ptyResize = (id: string, cols: number, rows: number) =>
   call<void>('pty_resize', none, { id, cols, rows })
 export const ptyKill = (id: string) => call<void>('pty_kill', none, { id })
+/** Lets go of a terminal that moves to another window; the last message here is `moved`. */
+export const ptyHold = (id: string) => call<void>('pty_hold', none, { id })
+/** Shows here a terminal another window let go of. */
+export const ptyAttach = (id: string, onOutput: Channel<PtyMessage>) =>
+  call<void>('pty_attach', none, { id, onOutput })
+
+/** Opens a window that starts with `start` (`features/windows/moves.ts`); returns its label. */
+export const windowOpen = (title: string, start: string) =>
+  call<string>('window_open', z.string(), { title, start })
+/** What this window starts with; null for the main one. */
+export const windowStart = () => call<string | null>('window_start', z.string().nullable())
+/** Brings one of Nexum's windows to the front. */
+export const windowShow = (label: string) => call<void>('window_show', none, { label })
 
 export const marketItems = (
   accountId: string,

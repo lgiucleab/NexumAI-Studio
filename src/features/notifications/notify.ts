@@ -4,6 +4,7 @@
  */
 import * as api from '../../lib/api'
 import type { UsageInfo } from '../../lib/api'
+import { appFocused } from '../../stores/windows'
 
 /** The kinds of notification, in the order the settings list them. */
 export const KINDS = ['reply', 'permission', 'failure', 'terminal', 'queued'] as const
@@ -48,7 +49,7 @@ export function shouldNotify(kind: Kind, p: Prefs, focused: boolean): boolean {
 
 /** Sends a `kind` notification if the settings allow it. Never throws. */
 export function send(kind: Kind, title: string, body: string): void {
-  if (!shouldNotify(kind, loadPrefs(), document.hasFocus())) {
+  if (!shouldNotify(kind, loadPrefs(), appFocused())) {
     return
   }
   void api.notify(title, body).catch(() => undefined)

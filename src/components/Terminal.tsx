@@ -87,7 +87,7 @@ export function Terminal({
     channel.onmessage = (m) => {
       if (m.kind === 'data') {
         term.write(base64ToBytes(m.data))
-      } else {
+      } else if (m.kind === 'exit') {
         term.write(`\r\n${t('terminal.exited', { code: m.code ?? '?' })}\r\n`)
         exited.current?.(m.code)
       }

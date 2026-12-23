@@ -229,6 +229,8 @@ pub fn drive(rx: &mpsc::Receiver<PtyEvent>, mut send: impl FnMut(&[u8]), t: Timi
             }
             // No input box in time (or no numbers after typing): give up.
             // Never type blind: Enter could accept an unknown prompt.
+            // Only a terminal shown in a window moves.
+            Ok(PtyEvent::Moved) => {}
             Err(mpsc::RecvTimeoutError::Timeout) => return Outcome::TimedOut,
         }
         let screen = text(&bytes);

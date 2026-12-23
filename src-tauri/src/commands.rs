@@ -144,6 +144,7 @@ impl From<std::io::Error> for ApiError {
 
 /// Every error code the backend can send (each needs `errors.<code>` text).
 pub const ERROR_CODES: &[&str] = &[
+    "window.open",
     "speech.download",
     "speech.corrupt",
     "speech.not_downloaded",
@@ -361,8 +362,26 @@ pub fn add_account(
 #[derive(Clone, Serialize, specta::Type)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum PtyMessage {
-    Data { data: String },
-    Exit { code: Option<u32> },
+    Data {
+        data: String,
+    },
+    Exit {
+        code: Option<u32>,
+    },
+    /// The terminal is going to another window: nothing more comes here.
+    Moved,
+}
+
+impl From<PtyEvent> for PtyMessage {
+    fn from(event: PtyEvent) -> Self {
+        match event {
+            PtyEvent::Data(d) => PtyMessage::Data {
+                data: base64::engine::general_purpose::STANDARD.encode(d),
+            },
+            PtyEvent::Exit(code) => PtyMessage::Exit { code },
+            PtyEvent::Moved => PtyMessage::Moved,
+        }
+    }
 }
 
 /// The user's default shell: `$SHELL` on macOS/Linux, `%COMSPEC%` on Windows.
@@ -407,13 +426,7 @@ pub(crate) fn open_pty(
         rows,
         Box::new(move |event| {
             let exited = matches!(event, PtyEvent::Exit(_));
-            let msg = match event {
-                PtyEvent::Data(d) => PtyMessage::Data {
-                    data: base64::engine::general_purpose::STANDARD.encode(d),
-                },
-                PtyEvent::Exit(code) => PtyMessage::Exit { code },
-            };
-            let _ = on_output.send(msg);
+            let _ = on_output.send(event.into());
             if exited && let Some(f) = &on_exit {
                 f();
             }
@@ -489,6 +502,27 @@ pub fn pty_resize(
 #[tauri::command(async)]
 pub fn pty_kill(pty: State<'_, PtyService>, id: String) -> Result<(), ApiError> {
     Ok(pty.kill(&id)?)
+}
+
+/// Lets go of a terminal that is going to another window: its output waits for `pty_attach`.
+#[tauri::command]
+pub fn pty_hold(pty: State<'_, PtyService>, id: String) -> Result<(), ApiError> {
+    Ok(pty.hold(&id)?)
+}
+
+/// Shows a terminal another window let go of.
+#[tauri::command]
+pub fn pty_attach(
+    pty: State<'_, PtyService>,
+    id: String,
+    on_output: Channel<PtyMessage>,
+) -> Result<(), ApiError> {
+    Ok(pty.attach(
+        &id,
+        Box::new(move |event| {
+            let _ = on_output.send(event.into());
+        }),
+    )?)
 }
 
 /// Every account.
@@ -1368,11 +1402,10 @@ pub async fn sessions_send(
     attachments: Option<Vec<crate::attachments::AttachmentSource>>,
     picked: State<'_, crate::attachments::Picked>,
     on_event: Channel<AgentEvent>,
+    view: tauri::Webview,
 ) -> Result<(), ApiError> {
     let r = state.ready()?;
-    let sink = Arc::new(move |e: &AgentEvent| {
-        let _ = on_event.send(e.clone());
-    });
+    let sink = crate::windows::sink(&view, id, on_event);
     // Copied before sending, so the stored message points at files that exist.
     let saved = save_attachments(r, &picked, id, attachments.unwrap_or_default())?;
     // A failed send keeps its copies: the user message is already stored and shows them.
@@ -1486,10 +1519,9 @@ pub async fn follow_ups_send(
     session_id: Uuid,
     ids: Vec<Uuid>,
     on_event: Channel<AgentEvent>,
+    view: tauri::Webview,
 ) -> Result<(), ApiError> {
-    let sink = Arc::new(move |e: &AgentEvent| {
-        let _ = on_event.send(e.clone());
-    });
+    let sink = crate::windows::sink(&view, session_id, on_event);
     let r = state.ready()?;
     Ok(r.sessions.send_follow_ups(session_id, &ids, sink).await?)
 }

@@ -232,6 +232,9 @@
       "taken": "Este bot ya está en tu lista.",
       "token": "Telegram no reconoce este token. Cópialo otra vez de @BotFather.",
       "webhook": "Ahora un servidor recibe los mensajes de este bot. Si te lo quedas, ese servidor dejará de recibirlos."
+    },
+    "window": {
+      "open": "No se pudo abrir la ventana."
     }
   },
   "clients": {
@@ -2813,7 +2816,10 @@
     "continueTerminal": "Continuar en la terminal",
     "continueChat": "Continuar en el chat",
     "restartAgent": "Reiniciar agente",
-    "handOff": "Pasar a otro agente…"
+    "handOff": "Pasar a otro agente…",
+    "moveToNewWindow": "Mover a una ventana nueva",
+    "moveToWindow": "Mover a la ventana",
+    "mainWindow": "Ventana principal"
   },
   "hooks": {
     "runSetup": "Ejecutar script de preparación",

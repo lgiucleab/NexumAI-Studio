@@ -232,6 +232,9 @@
       "taken": "このボットはすでに一覧にあります。",
       "token": "Telegram がこのトークンを認識しません。@BotFather からもう一度コピーしてください。",
       "webhook": "現在、このボットのメッセージはサーバーが受け取っています。引き継ぐと、そのサーバーには届かなくなります。"
+    },
+    "window": {
+      "open": "ウィンドウを開けませんでした。"
     }
   },
   "clients": {
@@ -2802,7 +2805,10 @@
     "continueTerminal": "ターミナルで続ける",
     "continueChat": "チャットで続ける",
     "restartAgent": "エージェントを再起動",
-    "handOff": "エージェントに引き継ぐ…"
+    "handOff": "エージェントに引き継ぐ…",
+    "moveToNewWindow": "新しいウィンドウに移動",
+    "moveToWindow": "ウィンドウに移動",
+    "mainWindow": "メインウィンドウ"
   },
   "hooks": {
     "runSetup": "セットアップスクリプトを実行",

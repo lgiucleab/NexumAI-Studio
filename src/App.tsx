@@ -19,6 +19,7 @@ import { watchDownloads } from './features/browser/downloads'
 import { watchLogins } from './features/browser/logins/store'
 import { Links } from './features/weblinks/Links'
 import { watchPages } from './features/browser/pages'
+import { startWindows } from './features/windows/peers'
 import { useApp } from './stores/app'
 import { useSync } from './stores/sync'
 import { useSetup } from './stores/setup'
@@ -67,6 +68,8 @@ export default function App() {
   useEffect(() => watchPages(), [])
   useEffect(() => watchDownloads(), [])
   useEffect(() => watchLogins(), [])
+  // The extra windows: what they show, and what they give back.
+  useEffect(startWindows, [])
   // Sync events and polling run once the backend is up.
   useEffect(() => (ready === 'ok' ? useSync.getState().init() : undefined), [ready])
   // Which agents are installed: menus offer only those.

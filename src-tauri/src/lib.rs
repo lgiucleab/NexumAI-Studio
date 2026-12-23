@@ -58,6 +58,7 @@ pub mod terminal_themes;
 pub mod theme_plugins;
 pub mod undo;
 pub mod usage;
+pub mod windows;
 
 /// Builds and runs the Tauri application. Called from `main.rs`, and as the
 /// mobile entry point (unused today, kept because Tauri expects it).
@@ -104,6 +105,8 @@ pub fn run() {
         .on_permission_request(|view, kind| speech::permission(view.label(), &kind))
         // Clicks on Nexum's own menu items go to the frontend (macOS menu bar).
         .on_menu_event(app_menu::on_event)
+        .on_window_event(windows::on_event)
+        .manage(windows::Starts::default())
         .manage(adapters::pty::PtyService::default())
         .manage(market::service::MarketState::default())
         .manage(attachments::Picked::default())
@@ -215,6 +218,9 @@ pub fn run() {
             scm_commands::scm_pr_create,
             scm_commands::scm_write_pr,
             app_window::ui_set_zoom,
+            windows::window_open,
+            windows::window_start,
+            windows::window_show,
             telemetry::commands::telemetry_status,
             telemetry::commands::telemetry_set,
             telemetry::commands::telemetry_reset_id,
@@ -249,6 +255,8 @@ pub fn run() {
             commands::pty_write,
             commands::pty_resize,
             commands::pty_kill,
+            commands::pty_hold,
+            commands::pty_attach,
             commands::tasks_list,
             commands::tasks_stop,
             commands::tasks_dismiss,

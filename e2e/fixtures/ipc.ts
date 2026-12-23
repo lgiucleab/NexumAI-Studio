@@ -21,6 +21,7 @@ import { cliReplies } from './cli'
 import { crewChats, crewReplies } from './crew'
 import { skillReplies } from './skills'
 import { themeReplies } from './themes'
+import { windowReplies } from './windows'
 import { issueReplies } from './issues'
 import { mcpServerReplies } from './mcpServers'
 import { fileReplies } from './files'
@@ -49,6 +50,8 @@ declare global {
     __history?: unknown[]
     /** Whether git sees `src/login.ts` changed, for the diff views (set by a test). */
     __loginChanged?: boolean
+    /** The window's label, for an extra one (set by a test before loading). */
+    __window?: string
     /** Extra projects the sidebar lists after the fixture one (set by a test before the app loads). */
     __moreProjects?: string[]
     /** The first Telegram bot's owner sent the code (`bots.ts`). */
@@ -198,6 +201,7 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
       path: `/projects/${name}`
     }))
   ],
+  ...windowReplies,
   sessions_list: () => [
     session,
     ...(window.__sessions ?? []),

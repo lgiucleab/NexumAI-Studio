@@ -5,6 +5,6 @@
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks'
 import { handle } from './ipc'
 
-mockWindows('main')
+mockWindows(window.__window ?? 'main')
 mockIPC(handle, { shouldMockEvents: true })
 await import('../../src/main')
