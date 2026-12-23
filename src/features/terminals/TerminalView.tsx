@@ -36,11 +36,17 @@ import { FILE_MIME, droppedFile } from '../panes/drag'
 import { QuickCommandsSub } from '../quick/QuickCommandsSub'
 import { termImages } from './images'
 import { FollowLink } from '../weblinks/follow'
+import { chatOf, pathTarget } from './paths'
+import { pathTargets } from '../../lib/terminal/pathLinks'
 import { terminals } from './registry'
 import { TerminalFind } from './TerminalFind'
 
 /** Props: the terminal's key; split and close are offered when the tab can do them. */
 type Props = { termKey: string; onSplit?: (edge: 'right' | 'down') => void; onClose?: () => void }
+
+/** The name a pasted picture is saved under. */
+const pastedName = (image: File) =>
+  `pasted-${Date.now()}.${image.type.split('/')[1]?.replace('jpeg', 'jpg') ?? 'png'}`
 
 /** Shows the registry's terminal `termKey`. */
 export function TerminalView({ termKey, onSplit, onClose }: Props) {
@@ -63,17 +69,18 @@ export function TerminalView({ termKey, onSplit, onClose }: Props) {
   }, [termKey, follow])
 
   /** The chat this terminal was opened in, if any. */
-  const chat = () => {
-    const [kind, id] = termKey.split(/:(.*)/)
-    const tabs = Object.values(useApp.getState().terminalsByProject).flat()
-    return kind === 'cli' ? id : tabs.find((tab) => tab.id === id)?.session
-  }
+  const chat = () => chatOf(termKey)
 
   /** The host this terminal is on; null on this computer. */
   const there = () => {
     const sessionId = chat()
     return sessionId ? hostOfTarget(useApp.getState(), { sessionId }) : null
   }
+
+  useEffect(() => {
+    pathTargets.set(termKey, pathTarget(termKey))
+    return () => void pathTargets.delete(termKey)
+  }, [termKey])
 
   /** Types `paths`, quoted, at the prompt (not run), and gives the terminal the keyboard. */
   const type = (paths: string[]) => {
@@ -112,19 +119,47 @@ export function TerminalView({ termKey, onSplit, onClose }: Props) {
     }
   }
 
-  /** A paste holding an image and no text: the image is saved and its path typed. */
+  /** Saves a pasted image and types its path. */
+  const pasteImage = (image: File) => {
+    return stage(image, pastedName(image), true).then(
+      (path) => type([path]),
+      (err) => toastError(err as ApiError)
+    )
+  }
+
+  /** A paste of files: an image alone is saved as a picture, copied files keep their names. */
   const onPaste = (e: ClipboardEvent) => {
-    const image = Array.from(e.clipboardData.files).find((f) => f.type.startsWith('image/'))
-    if (!image || e.clipboardData.getData('text/plain')) {
+    const files = Array.from(e.clipboardData.files)
+    const picture = files.length === 1 && files[0].type.startsWith('image/')
+    // A picture that comes with text (from a web page or a sheet) is pasted as its text; a copied
+    // file's text is only its name.
+    const text = e.clipboardData.getData('text/plain')
+    if (files.length === 0 || (text && !files.some((f) => text.includes(f.name)))) {
       return
     }
     e.preventDefault()
     e.stopPropagation()
-    const ext = image.type.split('/')[1]?.replace('jpeg', 'jpg') ?? 'png'
-    stage(image, `pasted-${Date.now()}.${ext}`, true).then(
-      (path) => type([path]),
-      (err) => toastError(err as ApiError)
+    if (picture && !text) {
+      return void pasteImage(files[0])
+    }
+    Promise.all(files.map((f) => stage(f, f.name, false))).then(type, (err) =>
+      toastError(err as ApiError)
     )
+  }
+
+  /** Paste from the menu: the clipboard's text, or the picture it holds instead. */
+  const pasteFromMenu = async () => {
+    const text = await navigator.clipboard.readText().catch(() => '')
+    if (text) {
+      return terminals.paste(termKey, text)
+    }
+    const items = await navigator.clipboard.read().catch(() => [])
+    for (const item of items) {
+      const kind = item.types.find((x) => x.startsWith('image/'))
+      if (kind) {
+        return pasteImage(new File([await item.getType(kind)], 'image', { type: kind }))
+      }
+    }
   }
 
   /** ⌘F (Ctrl+F elsewhere) opens find; ⌘G / ⇧⌘G step through matches while it is open. */
@@ -192,14 +227,7 @@ export function TerminalView({ termKey, onSplit, onClose }: Props) {
           >
             {t('chat.quote.add')}
           </ContextMenuItem>
-          <ContextMenuItem
-            onSelect={act(
-              () =>
-                void navigator.clipboard
-                  .readText()
-                  .then((text) => text && terminals.paste(termKey, text))
-            )}
-          >
+          <ContextMenuItem onSelect={act(() => void pasteFromMenu())}>
             {t('terminal.menu.paste')}
           </ContextMenuItem>
           <ContextMenuItem onSelect={act(() => terminals.selectAll(termKey))}>

@@ -96,9 +96,9 @@ export function windowOf(key: string): string | null {
   return found?.[0] ?? null
 }
 
-/** Whether another window shows the tab `key` right now. */
-export const shownElsewhere = (key: string) =>
-  Object.values(useWindows.getState().others).some((w) => w.shown.includes(key))
+/** Whether another window shows the tab `key` and has the keyboard. */
+export const watchedElsewhere = (key: string) =>
+  Object.values(useWindows.getState().others).some((w) => w.focused && w.shown.includes(key))
 
 /** The extra window that has the keyboard, if one does. */
 export const focusedExtra = () =>

@@ -24,6 +24,8 @@ export type OpenPty = (cols: number, rows: number, onOutput: Channel<PtyMessage>
 export const XTERM_OPTIONS: ConstructorParameters<typeof XTerm>[0] = {
   fontSize: 13,
   cursorBlink: true,
+  // As many lines as the background program keeps, and as Orca has.
+  scrollback: 5000,
   // Unicode 11 widths (term.unicode) are a proposed API in xterm.js.
   allowProposedApi: true
 }

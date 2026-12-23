@@ -74,6 +74,10 @@ export function statusOf(
   s: Session,
   events: TimedEvent[] | undefined
 ): ThreadStatus | null {
+  const terminal = state.titles[`cli:${s.id}`]
+  if (terminal === 'working' || terminal === 'permission') {
+    return terminal
+  }
   if (s.status === 'running') {
     return needsYou(state, s.id) ? 'permission' : 'working'
   }

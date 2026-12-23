@@ -61,6 +61,8 @@ import { keyOfTab, noteFor, terminalsBack, type Back } from '../features/termina
 import { terminals } from '../features/terminals/registry'
 import type { Address } from '../features/browser/urls'
 import { limitsReached, NEAR, send } from '../features/notifications/notify'
+import { agentTitles } from '../features/terminals/titles'
+import type { TitleStatus } from '../lib/terminal/agentTitle'
 import { useSettings } from './settings'
 import { useCreating } from './creating'
 import { useFollowUps } from './followUps'
@@ -94,7 +96,7 @@ import {
   doIn,
   homeOf,
   showIn,
-  shownElsewhere,
+  watchedElsewhere,
   storedWithOthers,
   tell,
   windowOf
@@ -225,6 +227,8 @@ export type State = {
   commands: Record<string, SavedCommand[]>
   /** Whether each registry terminal (`terminal:`, `command:`, `cli:` key) is running. */
   running: Record<string, boolean>
+  /** What the agent in each terminal is doing, by its title; a terminal without one has none. */
+  titles: Record<string, TitleStatus>
   draft: Draft
   /** Git status per target (`targetKey`); null = not a repository. */
   git: Record<string, GitStatus | null | 'loading'>
@@ -526,6 +530,8 @@ export type Actions = {
   showChanges(): void
   /** Shows the work grid or the plugin marketplace. */
   setScreen(screen: State['screen']): void
+  /** The user is back at the chat on screen: it is read. */
+  readShown(): void
   refreshQueue(): Promise<void>
   /** Queues `text` in a session until `runAfter`. False when it failed. */
   queuePrompt(
@@ -591,6 +597,7 @@ export const initialState: State = {
   terminalsByProject: {},
   commands: {},
   running: {},
+  titles: {},
   draft: {
     accountId: null,
     model: null,
@@ -893,6 +900,22 @@ function terminalChat(s: State, id: string): Session | undefined {
   return chat ? findSession(s, chat) : undefined
 }
 
+/**
+ * Whether the user has this chat in front of them: on screen in a window with the keyboard, with
+ * nothing over it.
+ */
+function viewed(s: State, sessionId: string): boolean {
+  const shown = focusedContent(s)
+  return (
+    (document.hasFocus() &&
+      s.screen === 'work' &&
+      !useSettings.getState().open &&
+      shown?.kind === 'session' &&
+      shown.id === sessionId) ||
+    watchedElsewhere(`session:${sessionId}`)
+  )
+}
+
 /** The app store. */
 export const useApp = create<State & Actions>()((set, get) => {
   /** Targets whose `gitOutput` came from reading the status (a later read clears it). */
@@ -1147,6 +1170,45 @@ export const useApp = create<State & Actions>()((set, get) => {
     }
   })
 
+  // An agent in a terminal says nothing but its title: it asks, or it is done.
+  agentTitles.subscribe((key, now, before) => {
+    set((s) => {
+      const { [key]: _, ...titles } = s.titles
+      return { titles: now ? { ...titles, [key]: now } : titles }
+    })
+    if (before !== 'working' || !now) {
+      return
+    }
+    const s = get()
+    const id = key.slice(key.indexOf(':') + 1)
+    const own = key.startsWith('cli:') ? findSession(s, id) : undefined
+    const about = own ?? terminalChat(s, id)
+    const title = about?.title ?? i18n.t('notify.shell')
+    if (now === 'idle') {
+      notify('reply', i18n.t('queue.replyReady'), title, about)
+      if (own) {
+        endedUnseen(own)
+      }
+      return
+    }
+    const account = accountOf(s, about?.accountId)?.name
+    notify(
+      'permission',
+      account ? i18n.t('notify.permissionTitle', { account }) : i18n.t('notify.permission'),
+      i18n.t('notify.questionBody', { title }),
+      about
+    )
+  })
+
+  /** Marks a chat whose reply just ended as unread, unless the user is looking at it. */
+  function endedUnseen(session: Session) {
+    if (!session.unread && !viewed(get(), session.id)) {
+      void attempt(() => api.sessionsUpdate(session.id, { unread: true })).then(() =>
+        refreshSessions(session.projectId)
+      )
+    }
+  }
+
   /** Notifies that a shell or saved command (not a CLI view) exited. */
   function terminalFinished(key: string, code: number | null) {
     const [kind, id] = key.split(':')
@@ -1368,18 +1430,8 @@ export const useApp = create<State & Actions>()((set, get) => {
     const session = findSession(get(), sessionId)
     // A reply that ended out of sight waits as unread until the chat is opened; a failure has its
     // own mark (Orca's rule).
-    const shown = focusedContent(get())
-    if (
-      event.type === 'turn_end' &&
-      !event.is_error &&
-      session &&
-      !session.unread &&
-      !(shown?.kind === 'session' && shown.id === sessionId) &&
-      !shownElsewhere(`session:${sessionId}`)
-    ) {
-      void attempt(() => api.sessionsUpdate(sessionId, { unread: true })).then(() =>
-        refreshSessions(session.projectId)
-      )
+    if (event.type === 'turn_end' && !event.is_error && session) {
+      endedUnseen(session)
     }
   }
 
@@ -1983,6 +2035,14 @@ export const useApp = create<State & Actions>()((set, get) => {
           void get().updateSession(content.id, { unread: false })
         }
         await loadHistory(content.id)
+      }
+    },
+
+    readShown() {
+      const shown = focusedContent(get())
+      const session = shown?.kind === 'session' ? findSession(get(), shown.id) : undefined
+      if (session?.unread && viewed(get(), session.id)) {
+        void get().updateSession(session.id, { unread: false })
       }
     },
 

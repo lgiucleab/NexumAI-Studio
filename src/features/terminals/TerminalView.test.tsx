@@ -38,6 +38,13 @@ const staged: [string, number, string?][] = []
 vi.mock('../../lib/api', async (real) => ({
   ...(await real<object>()),
   openLink: async (url: string) => void did.push(['openLink', url]),
+  filesList: async (_t: object, folder: string) =>
+    folder === 'src'
+      ? [
+          { name: 'a.ts', isFolder: false, ignored: false },
+          { name: 'lib', isFolder: true, ignored: false }
+        ]
+      : [],
   terminalDropStage: async (name: string, bytes: Uint8Array, chat?: string) => {
     staged.push(chat ? [name, bytes.length, chat] : [name, bytes.length])
     return `/tmp/nexum-drops/x/${name}`
@@ -48,6 +55,8 @@ const { TerminalView } = await import('./TerminalView')
 const { TerminalImages } = await import('./TerminalImages')
 const { Links } = await import('../weblinks/Links')
 const { termImages } = await import('./images')
+const { pathTargets } = await import('../../lib/terminal/pathLinks')
+const { useReveal } = await import('../files/open')
 const { FILE_MIME } = await import('../panes/drag')
 const { TooltipProvider } = await import('../../components/ui/tooltip')
 
@@ -226,4 +235,47 @@ test('a pasted image is saved, its path typed, and it gets a "Pasted image" chip
   await waitFor(() => expect(did[0]?.[0]).toBe('paste'))
   expect(String(did[0][2])).toMatch(/^'\/tmp\/nexum-drops\/x\/pasted-.*\.png' $/)
   expect(await screen.findByRole('button', { name: en.terminal.images.pasted })).toBeInTheDocument()
+})
+
+test('copied files are pasted as paths, each under its own name', async () => {
+  const { box } = show()
+  const ev = createEvent.paste(box)
+  const files = [
+    new File(['%PDF'], 'plan.pdf', { type: 'application/pdf' }),
+    new File(['a'], 'a.md')
+  ]
+  Object.defineProperty(ev, 'clipboardData', { value: { files, getData: () => 'plan.pdf\na.md' } })
+  fireEvent(box, ev)
+  await waitFor(() =>
+    expect(did).toContainEqual([
+      'paste',
+      'terminal:t1',
+      `'/tmp/nexum-drops/x/plan.pdf' '/tmp/nexum-drops/x/a.md' `
+    ])
+  )
+})
+
+test('Paste in the menu takes a picture when there is no text', async () => {
+  const user = userEvent.setup()
+  const { box } = show()
+  vi.spyOn(navigator.clipboard, 'readText').mockResolvedValue('')
+  const item = {
+    types: ['image/png'],
+    getType: async () => new Blob(['png!'], { type: 'image/png' })
+  }
+  vi.spyOn(navigator.clipboard, 'read').mockResolvedValue([item as unknown as ClipboardItem])
+  fireEvent.contextMenu(box)
+  await user.click(await screen.findByRole('menuitem', { name: en.terminal.menu.paste }))
+  await waitFor(() => expect(String(did[0]?.[2])).toMatch(/pasted-.*\.png' $/))
+})
+
+test('a path in the output opens its file at the line', async () => {
+  useApp.setState({ terminalsByProject: { p1: [{ id: 't1' }] } })
+  show()
+  const to = pathTargets.get('terminal:t1')!
+  expect(to.root()).toBe('/work/app')
+  expect(await to.exists('src/a.ts')).toBe(true)
+  expect(await to.exists('src/lib')).toBe(false)
+  to.open('src/a.ts', 3)
+  expect(useReveal.getState().at).toMatchObject({ target: { projectId: 'p1' }, line: 3 })
 })

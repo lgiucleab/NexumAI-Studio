@@ -17,6 +17,7 @@ import { useQueueRunner } from './features/queue/useQueueRunner'
 import { watchAddresses } from './features/browser/addresses'
 import { watchDownloads } from './features/browser/downloads'
 import { watchLogins } from './features/browser/logins/store'
+import { useReadShown } from './features/chat/useReadShown'
 import { Links } from './features/weblinks/Links'
 import { watchPages } from './features/browser/pages'
 import { InstallDialog } from './features/ssh/InstallDialog'
@@ -76,6 +77,7 @@ export default function App() {
   // The extra windows: what they show, and what they give back.
   useEffect(startWindows, [])
   useEffect(startQuit, [])
+  useReadShown()
   // Sync events and polling run once the backend is up.
   useEffect(() => (ready === 'ok' ? useSync.getState().init() : undefined), [ready])
   useEffect(() => sendWhenBack(), [])

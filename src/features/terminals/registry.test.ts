@@ -9,6 +9,8 @@ const calls = {
   term: [] as string[],
   links: [] as string[]
 }
+/** Gives the last terminal a title, as its program would. */
+let titled: (title: string) => void = () => {}
 /** The link handler the registry gave `setupTerminal`. */
 let linkHandler: ((e: MouseEvent, uri: string) => void) | undefined
 
@@ -43,6 +45,10 @@ vi.mock('@xterm/xterm', () => ({
     onData() {
       return { dispose() {} }
     }
+    registerLinkProvider() {}
+    onTitleChange(fn: (title: string) => void) {
+      titled = fn
+    }
     dispose() {}
   }
 }))
@@ -72,6 +78,7 @@ vi.mock('../../lib/api', () => ({
 }))
 
 const { terminals } = await import('./registry')
+const { agentTitles } = await import('./titles')
 
 /** An opener that counts its calls and keeps the last channel. */
 function opener() {
@@ -226,4 +233,21 @@ test('a command waits for a new shell to show its prompt, then is typed once', a
   await terminals.type('terminal:q', 'ls', true)
   expect(calls.term).toHaveLength(2)
   vi.useRealTimers()
+})
+
+test('an agent says by its title what it does, until its program ends', async () => {
+  const o = opener()
+  const seen: unknown[] = []
+  const off = agentTitles.subscribe((...change) => seen.push(change))
+  await terminals.start('terminal:a', o.open)
+  titled('⠂ Fix it')
+  titled('⠐ Fix it')
+  titled('✳ Fix it')
+  o.channel!.onmessage({ kind: 'exit', code: 0 })
+  off()
+  expect(seen).toEqual([
+    ['terminal:a', 'working', null],
+    ['terminal:a', 'idle', 'working'],
+    ['terminal:a', null, 'idle']
+  ])
 })

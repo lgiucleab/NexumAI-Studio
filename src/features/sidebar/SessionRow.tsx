@@ -13,6 +13,7 @@ import { CoffeeIcon, MessagesSquareIcon, PinIcon, XIcon } from 'lucide-react'
 import { ChevronIcon, ClockIcon } from '../../components/icons'
 import { Kbd } from '../../components/Kbd'
 import { StatusGlyph } from '../../components/StatusGlyph'
+import { useApp } from '../../stores/app'
 import type { Account, Session } from '../../lib/api'
 import { cn } from '../../lib/cn'
 import { hostOf } from '../../lib/place'
@@ -90,7 +91,12 @@ export function SessionRow({
   const branch = session.branch ?? projectBranch
   const host = hostOf(account?.configDir)
   const at = now ?? clockNow
-  const status = cardState(session, line, lastTurnEndedAt, failed, at)
+  const terminal = useApp((s) => s.titles[`cli:${session.id}`])
+  // An agent in the chat's terminal says more than the chat, which waits meanwhile.
+  const status =
+    terminal && terminal !== 'idle'
+      ? terminal
+      : cardState(session, line, lastTurnEndedAt, failed, at)
   const went = useBack((s) => s[session.id])
   // As it is by now: one found working may have finished since, in front of the user.
   const back =

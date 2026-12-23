@@ -186,6 +186,7 @@ const {
   activeLayout
 } = await import('./app')
 const { useCreating } = await import('./creating')
+const { agentTitles } = await import('../features/terminals/titles')
 const { useHosts } = await import('./hosts')
 const { useFloating } = await import('../features/floating/store')
 
@@ -461,6 +462,7 @@ test('failed_send_shows_error_and_keeps_draft', async () => {
 })
 
 test('turn_end refreshes sessions and account usage', async () => {
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
   await useApp.getState().load()
   await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
   await useApp.getState().send({ sessionId: 's1' }, 'hi')
@@ -1362,7 +1364,55 @@ test('a reply that ends out of sight marks the chat unread; opening it reads it'
   expect(calls.sessionsUpdate.at(-1)).toEqual(['s1', { unread: false }])
 })
 
+/** A turn that ended well. */
+const ended: AgentEvent = {
+  type: 'turn_end',
+  cost_usd: null,
+  is_error: false,
+  duration_ms: null,
+  context_tokens: null,
+  context_window: null
+}
+
+test('a reply that ends while the user is in another app marks the open chat unread', async () => {
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  await useApp.getState().send({ sessionId: 's1' }, 'hi')
+  channels[0].onmessage(ended)
+  await flush()
+  expect(calls.sessionsUpdate).toEqual([['s1', { unread: true }]])
+  // Back in front, the chat on screen is read.
+  useApp.setState({ sessions: { p1: [session('s1', { unread: true }), session('s2')] } })
+  useApp.getState().readShown()
+  expect(calls.sessionsUpdate).toHaveLength(1)
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  useApp.setState({ screen: 'tasks' })
+  useApp.getState().readShown()
+  expect(calls.sessionsUpdate).toHaveLength(1)
+  useApp.setState({ screen: 'work' })
+  useApp.getState().readShown()
+  expect(calls.sessionsUpdate.at(-1)).toEqual(['s1', { unread: false }])
+})
+
+test('an agent in a terminal: its state shows, an ask notifies, and an end out of sight is unread', async () => {
+  await useApp.getState().load()
+  agentTitles.heard('cli:s1', '⠂ Fix it')
+  expect(useApp.getState().titles).toEqual({ 'cli:s1': 'working' })
+  agentTitles.heard('cli:s1', '✋  Action Required')
+  expect(calls.notify).toHaveLength(1)
+  expect(calls.notify[0][0]).toContain('Permission needed')
+  agentTitles.heard('cli:s1', '⠂ Fix it')
+  agentTitles.heard('cli:s1', '✳ Fix it')
+  await flush()
+  expect(calls.sessionsUpdate).toEqual([['s1', { unread: true }]])
+  // A finished reply is quiet unless the user turned it on.
+  expect(calls.notify).toHaveLength(1)
+  agentTitles.gone('cli:s1')
+  expect(useApp.getState().titles).toEqual({})
+})
+
 test('a reply that ends in the chat on screen leaves it read', async () => {
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
   await useApp.getState().load()
   await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
   await useApp.getState().send({ sessionId: 's1' }, 'hi')

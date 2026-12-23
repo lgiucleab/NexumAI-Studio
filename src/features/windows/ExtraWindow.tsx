@@ -20,6 +20,7 @@ import { QuickCommandDialog } from '../quick/QuickCommandDialog'
 import { QuickOpen } from '../quickopen/QuickOpen'
 import { SendDialog } from '../send/SendDialog'
 import { StartupError } from '../shell/StartupError'
+import { useReadShown } from '../chat/useReadShown'
 import { Links } from '../weblinks/Links'
 import { startExtra } from './extra'
 
@@ -32,6 +33,7 @@ export function ExtraWindow() {
   const ready = useApp((s) => s.ready)
   const review = useApp((s) => s.screen === 'review')
   useGitRefresh()
+  useReadShown()
   useEffect(startExtra, [])
   useEffect(startBuffers, [])
   useEffect(() => void (ready === 'ok' && useSetup.getState().loadAgents()), [ready])

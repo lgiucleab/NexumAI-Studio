@@ -20,6 +20,8 @@ import {
 import { base64ToBytes } from '../../lib/base64'
 import type { Entry, Opener, Released } from './entry'
 import { termImages } from './images'
+import { park } from './park'
+import { agentTitles } from './titles'
 
 const entries = new Map<string, Entry>()
 /** Called with (key, running, code); `code` only when the program exited by itself. */
@@ -33,24 +35,12 @@ type Watcher = (key: string, text: string) => void
 const watchers = new Set<Watcher>()
 /** Panes that asked to show a key before it started; `start` attaches to them. */
 const waiting = new Map<string, HTMLElement>()
-let parking: HTMLDivElement | null = null
-
-/**
- * Where detached terminals wait: off screen but laid out, so xterm keeps a
- * size to measure and output written meanwhile is not lost.
- */
-function park(): HTMLDivElement {
-  if (!parking) {
-    parking = document.createElement('div')
-    parking.style.cssText = 'position:fixed;left:-10000px;top:0;width:800px;height:600px'
-    parking.setAttribute('aria-hidden', 'true')
-    document.body.appendChild(parking)
-  }
-  return parking
-}
 
 /** Tells every subscriber that `key` started or stopped (with its exit code if it ended by itself). */
 function notify(key: string, running: boolean, code?: number | null) {
+  if (!running) {
+    agentTitles.gone(key)
+  }
   for (const fn of listeners) {
     fn(key, running, code)
   }
@@ -70,7 +60,7 @@ function refit(e: Entry) {
  */
 function dispose(key: string, e: Entry) {
   const pane = e.host.parentElement
-  if (pane && pane !== parking) {
+  if (pane && pane !== park()) {
     waiting.set(key, pane)
   }
   e.observer?.disconnect()
@@ -86,11 +76,13 @@ export const terminals = {
   async start(key: string, open: Opener, from?: Released): Promise<void> {
     // xterm.js loads with the first terminal, not at startup. Awaited before
     // the check below, so two starts of one key still see each other.
-    const [{ newXTerm }, { FitAddon }, { setupTerminal }] = await Promise.all([
-      import('../../components/Terminal'),
-      import('@xterm/addon-fit'),
-      import('../../lib/terminal/setup')
-    ])
+    const [{ newXTerm }, { FitAddon }, { setupTerminal }, { pathLinks, pathTargets }] =
+      await Promise.all([
+        import('../../components/Terminal'),
+        import('@xterm/addon-fit'),
+        import('../../lib/terminal/setup'),
+        import('../../lib/terminal/pathLinks')
+      ])
     const old = entries.get(key)
     if (old?.running) {
       return
@@ -134,6 +126,8 @@ export const terminals = {
       (err) => console.warn('[terminal] addons failed to load:', err)
     )
     term.onData((data) => e.id && void ptyWrite(e.id, data))
+    term.registerLinkProvider(pathLinks(term, () => pathTargets.get(key)))
+    term.onTitleChange((title) => entries.get(key) === e && agentTitles.heard(key, title))
     const pane = waiting.get(key)
     if (pane) {
       waiting.delete(key)
@@ -234,6 +228,7 @@ export const terminals = {
     const { cols, rows } = e.term
     const text = e.addons?.serialize.serialize() ?? ''
     entries.delete(key)
+    agentTitles.gone(key)
     dispose(key, e)
     waiting.delete(key)
     return { id, running: id !== null, text, cols, rows }

@@ -127,6 +127,8 @@ export async function setupTerminal(
   term.unicode.activeVersion = '11'
   // Links never load in this webview: the handler picks the built-in tab or the system browser.
   term.loadAddon(new links.WebLinksAddon(onLink))
+  // The same for text with an address behind it (OSC 8), which xterm would open in a new window.
+  term.options.linkHandler = { activate: onLink }
   const searchAddon = new search.SearchAddon()
   const serializeAddon = new serialize.SerializeAddon()
   term.loadAddon(searchAddon)
