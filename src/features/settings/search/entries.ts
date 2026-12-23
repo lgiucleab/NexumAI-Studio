@@ -289,11 +289,12 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
     { id: 'installId', title: 'settings.privacy.id' }
   ],
   updates: [
+    { id: 'updateMode', title: 'updates.mode.title', keywords: ['auto update', 'off'] },
+    { id: 'updateWait', title: 'updates.wait.title', keywords: ['delay', 'days'] },
     {
       id: 'checkUpdates',
       title: 'updates.menu',
-      description: 'settings.updates.body',
-      keywords: ['auto update']
+      description: 'settings.updates.body'
     }
   ],
   about: [{ id: 'credits', title: 'settings.about.credits', keywords: ['licenses'] }]

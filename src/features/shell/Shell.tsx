@@ -54,7 +54,7 @@ export function Shell({ main }: { main: ReactNode }) {
   useEffect(startBuffers, [])
   useEffect(() => {
     const id = setTimeout(() => void useUpdates.getState().autoUpdate(), 10_000)
-    const again = setInterval(() => void useUpdates.getState().checkNow(false), 6 * 60 * 60 * 1000)
+    const again = setInterval(() => void useUpdates.getState().lookAgain(), 6 * 60 * 60 * 1000)
     return () => {
       clearTimeout(id)
       clearInterval(again)

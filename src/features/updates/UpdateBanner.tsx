@@ -9,10 +9,13 @@ const strip =
   'flex w-full max-w-[640px] items-center gap-2 rounded-xl border border-input bg-surface px-3.5 py-2 text-[13px] shadow-lg'
 const button = 'rounded-md border border-input px-2 py-0.5 hover:text-foreground'
 
+/** How a wait's end is written. */
+export const DATE = { day: 'numeric', month: 'long' } as const
+
 /** The update banner; renders nothing without news. */
 export function UpdateBanner() {
   const { t, i18n } = useTranslation()
-  const { update, phase, progress, hidden, auto, install, later } = useUpdates()
+  const { update, phase, progress, hidden, auto, until, install, skipWait, later } = useUpdates()
   // A restart kills every child process: chat turns, CLI views, shells and commands.
   const running = useApp(busy)
   const [confirming, setConfirming] = useState(false)
@@ -50,10 +53,25 @@ export function UpdateBanner() {
             : t('updates.downloading', { pct })
           : phase === 'failed'
             ? t('updates.failed')
-            : confirming
-              ? t('updates.confirmRunning')
-              : t('updates.ready', { version: update.version })}
+            : phase === 'held'
+              ? t('updates.waits', {
+                  version: update.version,
+                  date: new Date(until ?? 0).toLocaleDateString(i18n.language, DATE)
+                })
+              : confirming
+                ? t('updates.confirmRunning')
+                : t('updates.ready', { version: update.version })}
       </span>
+      {phase === 'held' && (
+        <>
+          <button type="button" className={button} onClick={skipWait}>
+            {t('updates.skipWait')}
+          </button>
+          <button type="button" className={button} onClick={later}>
+            {t('updates.later')}
+          </button>
+        </>
+      )}
       {phase === 'found' && !confirming && (
         <>
           <button

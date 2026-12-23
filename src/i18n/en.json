@@ -397,7 +397,7 @@
       "canBeUsed": "Can be used"
     },
     "updates": {
-      "body": "NexumAI Studio updates itself when it starts and nothing is running. While you work, it offers new versions instead. You can also look now."
+      "body": "Looks for a new version now, whatever is chosen above."
     },
     "about": {
       "body": "NexumAI Studio is free software under the GNU Affero General Public License 3.0.",
@@ -1982,7 +1982,26 @@
     "restartAnyway": "Restart",
     "cancel": "Cancel",
     "menu": "Check for updates",
-    "failed": "Couldn't install the update"
+    "failed": "Couldn't install the update",
+    "mode": {
+      "title": "Automatic updates",
+      "off": "Off",
+      "check": "Check",
+      "install": "Install",
+      "offHint": "NexumAI Studio looks for updates only when you ask.",
+      "checkHint": "Tells you about a new version and waits for your click.",
+      "installHint": "Installs a new version when the app starts and nothing is running. While you work, it tells you instead."
+    },
+    "wait": {
+      "title": "Wait before updating",
+      "hint": "Days since the version came out. With a long wait, a newer version may start it again.",
+      "none": "Don't wait",
+      "days": "Days: {{n}}"
+    },
+    "out": "Version {{version}} is out",
+    "waitsUntil": "Waits until {{date}}",
+    "waits": "NexumAI Studio {{version}} is out. As you chose, it waits until {{date}}.",
+    "skipWait": "Skip the wait once"
   },
   "phone": {
     "title": "Phone",

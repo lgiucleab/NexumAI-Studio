@@ -397,7 +397,7 @@
       "canBeUsed": "可以使用"
     },
     "updates": {
-      "body": "NexumAI Studio 會在啟動且沒有任何程式執行時自行更新。你工作時，它只會提供新版本供你選擇。你也可以立即檢查。"
+      "body": "無論上面如何選擇，立即尋找新版本。"
     },
     "about": {
       "body": "NexumAI Studio 是依 GNU Affero General Public License 3.0 授權的自由軟體。",
@@ -1981,7 +1981,26 @@
     "restartAnyway": "重新啟動",
     "cancel": "取消",
     "menu": "檢查更新",
-    "failed": "無法安裝更新"
+    "failed": "無法安裝更新",
+    "mode": {
+      "title": "自動更新",
+      "off": "關閉",
+      "check": "檢查",
+      "install": "安裝",
+      "offHint": "NexumAI Studio 僅在你要求時尋找更新。",
+      "checkHint": "告知你有新版本，等待你點擊。",
+      "installHint": "應用程式啟動且沒有工作執行時安裝新版本。工作期間只會提醒你。"
+    },
+    "wait": {
+      "title": "更新前等待",
+      "hint": "自版本發布起的天數。等待時間較長時，更新的版本可能會重新計時。",
+      "none": "不等待",
+      "days": "天數：{{n}}"
+    },
+    "out": "版本 {{version}} 已發布",
+    "waitsUntil": "等待至 {{date}}",
+    "waits": "NexumAI Studio {{version}} 已發布。依你的選擇，將等到 {{date}}。",
+    "skipWait": "略過此次等待"
   },
   "phone": {
     "title": "手機",

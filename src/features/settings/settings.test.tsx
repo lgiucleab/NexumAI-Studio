@@ -327,6 +327,19 @@ test('updates section checks for updates', () => {
   expect(checkNow).toHaveBeenCalledWith(true)
 })
 
+test('updates section chooses the mode and shows an update that waits', () => {
+  const until = new Date(2027, 0, 5).getTime()
+  useUpdates.setState({ phase: 'held', until, update: { version: '0.4.0' } as never })
+  page('updates')
+  fireEvent.click(screen.getByRole('radio', { name: en.updates.mode.check }))
+  expect(JSON.parse(localStorage.getItem('nexum.updates')!)).toEqual({ mode: 'check', wait: 0 })
+  expect(screen.getByText(en.updates.mode.checkHint)).toBeInTheDocument()
+  expect(screen.getByText('Waits until January 5')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: en.updates.skipWait }))
+  expect(useUpdates.getState().phase).toBe('found')
+  useUpdates.setState({ phase: 'idle', update: null })
+})
+
 test('sign in again link when needed', async () => {
   profile = { ...base, name: 'Ada', needsSignInAgain: true }
   page('profile')
