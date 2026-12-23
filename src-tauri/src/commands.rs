@@ -15,7 +15,7 @@ use crate::adapters::mcp_apps::McpAppRequest;
 use crate::adapters::pi::PiAdapter;
 use crate::adapters::pty::{KeptTerminal, PtyEvent, PtyService, command_args};
 use crate::adapters::{AdapterError, AgentAdapter, ClientKind, agents, child, install};
-use crate::background::Background;
+use crate::background::{Background, Count, Work};
 use crate::events::{AgentEvent, PermissionDecision};
 use crate::files::{self, Folder, Kind, Op};
 use crate::git::{self, leftover::KeptBranch};
@@ -516,6 +516,81 @@ pub async fn terminals_kept(
         None if on && background.starting() => Ok(None),
         None => Ok(Some(vec![])),
     }
+}
+
+/// Sets whether agents and terminals go on while the app is closed, for those started from now on.
+#[tauri::command]
+pub async fn background_set(
+    state: State<'_, AppState>,
+    background: State<'_, Background>,
+    on: bool,
+) -> Result<(), ApiError> {
+    background.start(&state.ready()?.data_dir, on).await;
+    Ok(())
+}
+
+/// What runs now, and what of it goes on when the app quits.
+#[tauri::command]
+pub fn background_work(
+    state: State<'_, AppState>,
+    pty: State<'_, PtyService>,
+    background: State<'_, Background>,
+) -> Result<Work, ApiError> {
+    let (agents, kept_agents, as_terminals) = state.ready()?.sessions.at_work();
+    let (terminals, kept) = pty.open_now();
+    // A chat open as a terminal is an agent.
+    let count = |agents: usize, terminals: usize| {
+        let clis = as_terminals.min(terminals);
+        Count {
+            agents: (agents + clis) as u32,
+            terminals: (terminals - clis) as u32,
+        }
+    };
+    let goes_on = background.helper().is_some();
+    Ok(Work {
+        all: count(agents, terminals),
+        background: match goes_on {
+            true => count(kept_agents, kept.len()),
+            false => Count::default(),
+        },
+    })
+}
+
+/// Ends the agents and terminals that would go on while the app is closed.
+#[tauri::command]
+pub async fn background_stop(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    pty: State<'_, PtyService>,
+) -> Result<(), ApiError> {
+    let ready = state.ready()?;
+    for id in pty.open_now().1 {
+        // One that ended meanwhile is gone already.
+        let _ = pty.kill(&id);
+    }
+    for id in ready.sessions.stop_kept().await? {
+        if let Some(chat) = sessions::get(&ready.db, id)? {
+            let _ = tauri::Emitter::emit(&app, "sessions://changed", chat.project_id);
+        }
+    }
+    Ok(())
+}
+
+/// Quits, and ends every agent and terminal: none goes on, now or at the next start.
+#[tauri::command]
+pub fn quit_completely(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    background: State<'_, Background>,
+) {
+    if let Ok(ready) = state.ready() {
+        ready
+            .sessions
+            .for_good
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+    }
+    background.end();
+    app.exit(0);
 }
 
 /// Takes up the chats whose agent went on while the app was closed, and returns them; null while

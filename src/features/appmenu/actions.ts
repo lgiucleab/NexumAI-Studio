@@ -4,13 +4,13 @@
  * since there is no native menu to run them.
  */
 import { getCurrentWindow } from '@tauri-apps/api/window'
-import { exit } from '@tauri-apps/plugin-process'
 import { openLink, type NativeRole } from '../../lib/api'
 import { setZoom, zoomLevel, ZOOM_STEP } from '../../lib/zoom'
 import { useApp } from '../../stores/app'
 import { useSettings } from '../../stores/settings'
 import { useSidebar } from '../../stores/sidebar'
 import { setBar, useBar } from '../statusbar/prefs'
+import { askQuitAll, quit } from '../quit/store'
 import { useTours } from '../tours/store'
 import { useUpdates } from '../updates/store'
 
@@ -27,6 +27,8 @@ export function runMenuAction(id: string): void {
     about: () => useSettings.getState().show('about'),
     updates: () => useUpdates.getState().checkNow(true),
     settings: () => useSettings.getState().show(),
+    quit: () => quit(),
+    quitAll: () => askQuitAll(),
     zoomReset: () => setZoom(0),
     zoomIn: () => setZoom(zoomLevel() + ZOOM_STEP),
     zoomOut: () => setZoom(zoomLevel() - ZOOM_STEP),
@@ -56,7 +58,7 @@ export async function runNative(role: NativeRole, target: Element | null): Promi
     case 'fullscreen':
       return win.setFullscreen(!(await win.isFullscreen()))
     case 'quit':
-      return exit(0)
+      return quit()
     case 'paste': {
       // execCommand('paste') is blocked in webviews; the clipboard API is not.
       const text = await navigator.clipboard.readText()

@@ -141,6 +141,7 @@ import type {
   SpeechModel,
   BackChat,
   KeptTerminal,
+  Work,
   StoredLayout,
   StoredMessage,
   SyncStatus,
@@ -339,6 +340,7 @@ export type {
   SpeechModel,
   BackChat,
   KeptTerminal,
+  Work,
   StoredLayout,
   StoredMessage,
   SyncStatus,
@@ -1389,6 +1391,14 @@ export const ptyResize = (id: string, cols: number, rows: number) =>
  */
 export const terminalsKept = (on: boolean) =>
   call<KeptTerminal[] | null>('terminals_kept', z.array(s.keptTerminalSchema).nullable(), { on })
+/** Sets whether agents and terminals go on while the app is closed. */
+export const backgroundSet = (on: boolean) => call<void>('background_set', none, { on })
+/** What runs now, and what of it goes on when the app quits. */
+export const backgroundWork = () => call<Work>('background_work', s.workSchema)
+/** Ends the agents and terminals that would go on while the app is closed. */
+export const backgroundStop = () => call<void>('background_stop', none)
+/** Quits, and ends every agent and terminal. */
+export const quitCompletely = () => call<void>('quit_completely', none)
 export const ptyKill = (id: string) => call<void>('pty_kill', none, { id })
 /** Lets go of a terminal that moves to another window; the last message here is `moved`. */
 export const ptyHold = (id: string) => call<void>('pty_hold', none, { id })

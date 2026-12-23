@@ -12,6 +12,7 @@ import { isMac } from '../../lib/platform'
 import { MAIN } from '../../lib/windowLabel'
 import { useBar } from '../statusbar/prefs'
 import { ask, focusedExtra } from '../../stores/windows'
+import { useQuit } from '../quit/store'
 import { runMenuAction } from './actions'
 import { buildMenu } from './model'
 
@@ -35,7 +36,11 @@ export function runInFront(id: string) {
 
 /** Sends the menu for the current language and state. */
 function send() {
-  const menu = buildMenu(i18n.t.bind(i18n), { mac: true, statusBar: useBar.getState().visible })
+  const menu = buildMenu(i18n.t.bind(i18n), {
+    mac: true,
+    statusBar: useBar.getState().visible,
+    quitAsks: !useQuit.getState().told
+  })
   void appMenuSet(menu).catch(() => null)
 }
 
@@ -47,6 +52,7 @@ export function startAppMenu(mac = isMac): () => void {
   send()
   i18n.on('languageChanged', send)
   const offBar = useBar.subscribe((s, prev) => s.visible !== prev.visible && send())
+  const offQuit = useQuit.subscribe((s, prev) => s.told !== prev.told && send())
   const offKeys = useKeys.subscribe(
     (s, prev) => (s.changed !== prev.changed || s.recording !== prev.recording) && send()
   )
@@ -55,6 +61,7 @@ export function startAppMenu(mac = isMac): () => void {
     i18n.off('languageChanged', send)
     offBar()
     offKeys()
+    offQuit()
     void unlisten.then((off) => off())
   }
 }

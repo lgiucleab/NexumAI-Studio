@@ -27,7 +27,8 @@ test('macOS: app menu first, Settings with ⌘, and native Hide/Quit; no File me
     '#hideOthers',
     '#showAll',
     'separator',
-    '#quit'
+    '#quit',
+    'quitAll'
   ])
   expect(sub(m, 'NexumAI Studio').items[2]).toMatchObject({
     label: 'Settings…',
@@ -59,7 +60,7 @@ test('View holds zoom, the Jump palette, full screen and Appearance, whose Show 
 test('Windows and Linux: File with Settings and Exit; Help ends with About and Check for Updates', () => {
   const m = buildMenu(t, { mac: false, statusBar: true })
   expect(titles(m)).toEqual(['File', 'Edit', 'View', 'Window', 'Help'])
-  expect(ids(sub(m, 'File').items)).toEqual(['settings', 'separator', '#quit'])
+  expect(ids(sub(m, 'File').items)).toEqual(['settings', 'separator', '#quit', 'quitAll'])
   expect(sub(m, 'File').items[2]).toMatchObject({ label: 'Exit' })
   expect(ids(sub(m, 'Help').items)).toEqual([
     'report',
@@ -78,4 +79,9 @@ test('shortcuts are written as each OS writes them', () => {
   expect(accelText('CmdOrCtrl+Shift+Z', true)).toBe('⇧⌘Z')
   expect(accelText('CmdOrCtrl+,', false)).toBe('Ctrl+,')
   expect(accelText('CmdOrCtrl+Shift+Z', false)).toBe('Ctrl+Shift+Z')
+})
+
+test('macOS: a quit that may have to say something first is an item of its own', () => {
+  const m = buildMenu(t, { mac: true, statusBar: true, quitAsks: true })
+  expect(sub(m, 'NexumAI Studio').items.at(-2)).toMatchObject({ id: 'quit', accel: 'CmdOrCtrl+Q' })
 })

@@ -576,7 +576,7 @@
       "remove": "移除",
       "foundTitle": "找到的顏色",
       "noneFound": "找不到終端機顏色。",
-      "keep": "保留所選",
+      "keep": "結束後繼續工作",
       "cancel": "取消",
       "close": "關閉",
       "history": "依專案保存 Shell 歷史",
@@ -585,7 +585,11 @@
       "commandDescription": "應用程式開啟時，可從終端機啟動並指揮聊天。在 Nexum 開啟的聊天和終端機裡，代理也能使用它。",
       "commandInstall": "安裝到終端機",
       "commandRemove": "從終端機移除",
-      "commandPath": "你的終端機還不會在 {{folder}} 中尋找。請將該資料夾加入 PATH。"
+      "commandPath": "你的終端機還不會在 {{folder}} 中尋找。請將該資料夾加入 PATH。",
+      "keepDescription": "此電腦和你的 SSH 主機上的代理與終端機。",
+      "background": "背景執行中",
+      "backgroundNone": "目前沒有",
+      "stopAll": "全部停止…"
     },
     "passwords": {
       "saved": "已儲存的登入資訊",
@@ -4098,5 +4102,28 @@
     "notAllowed": "你的組織不允許",
     "broken": "無法讀取你的組織的設定",
     "brokenBody": "修正之前，不會啟動任何 AI 用戶端，不會傳送使用資料，也不會自動更新。請將此訊息交給管理員，然後重新啟動應用程式。{{place}}：{{reason}}"
+  },
+  "quit": {
+    "agents_one": "{{count}} 個代理",
+    "agents_other": "{{count}} 個代理",
+    "terminals_one": "{{count}} 個終端機",
+    "terminals_other": "{{count}} 個終端機",
+    "first": {
+      "title_one": "{{count}} 個代理會繼續工作",
+      "title_other": "{{count}} 個代理會繼續工作",
+      "text": "它們會在背景繼續，重新開啟應用程式時可在此處找到。需要你授權的代理會等你。要停止全部，請使用「完全結束」。",
+      "ok": "好，結束"
+    },
+    "completely": "完全結束…",
+    "all": {
+      "title": "停止全部並結束？",
+      "text": "它們會連同正在進行的工作一起停止。聊天會保留。終端機會關閉。",
+      "confirm": "停止並結束"
+    },
+    "stop": {
+      "title": "停止背景的全部內容？",
+      "confirm": "全部停止"
+    },
+    "cancel": "取消"
   }
 }

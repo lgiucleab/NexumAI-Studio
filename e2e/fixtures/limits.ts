@@ -81,6 +81,13 @@ export const accountReplies: Record<string, (args: Record<string, unknown>) => u
   // Told once, as the backend does: strict mode loads the app twice.
   sessions_back: () => window.__back?.splice(0) ?? [],
   sessions_cli_back: () => null,
+  background_set: () => null,
+  background_stop: () => null,
+  quit_completely: () => null,
+  background_work: () => ({
+    all: { agents: 2, terminals: 3 },
+    background: { agents: 2, terminals: 3 }
+  }),
   sessions_cut_off: () => window.__cutOff?.splice(0) ?? [],
   accounts_status: () => (window.__accounts ? { signedIn: true, method: null } : null)
 }

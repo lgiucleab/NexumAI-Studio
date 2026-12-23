@@ -576,7 +576,7 @@
       "remove": "제거",
       "foundTitle": "찾은 색상",
       "noneFound": "터미널 색상을 찾지 못했습니다.",
-      "keep": "선택 항목 유지",
+      "keep": "종료 후에도 계속 작업",
       "cancel": "취소",
       "close": "닫기",
       "history": "프로젝트별 셸 기록 유지",
@@ -585,7 +585,11 @@
       "commandDescription": "앱이 열려 있는 동안 터미널에서 채팅을 시작하고 지시합니다. Nexum이 연 채팅과 터미널에서는 에이전트도 쓸 수 있습니다.",
       "commandInstall": "터미널에 설치",
       "commandRemove": "터미널에서 제거",
-      "commandPath": "터미널이 아직 {{folder}}를 찾지 않습니다. 이 폴더를 PATH에 추가하세요."
+      "commandPath": "터미널이 아직 {{folder}}를 찾지 않습니다. 이 폴더를 PATH에 추가하세요.",
+      "keepDescription": "이 컴퓨터와 SSH 호스트의 에이전트와 터미널.",
+      "background": "백그라운드에서 실행 중",
+      "backgroundNone": "지금은 없음",
+      "stopAll": "모두 중지…"
     },
     "passwords": {
       "saved": "저장된 로그인",
@@ -4098,5 +4102,28 @@
     "notAllowed": "조직에서 허용하지 않음",
     "broken": "조직 설정을 읽을 수 없습니다",
     "brokenBody": "수정될 때까지 AI 클라이언트가 시작되지 않고, 사용 데이터가 전송되지 않으며, 자동 업데이트도 되지 않습니다. 관리자에게 보여 준 뒤 앱을 다시 시작하세요. {{place}}: {{reason}}"
+  },
+  "quit": {
+    "agents_one": "에이전트 {{count}}개",
+    "agents_other": "에이전트 {{count}}개",
+    "terminals_one": "터미널 {{count}}개",
+    "terminals_other": "터미널 {{count}}개",
+    "first": {
+      "title_one": "에이전트 {{count}}개가 계속 작업합니다",
+      "title_other": "에이전트 {{count}}개가 계속 작업합니다",
+      "text": "백그라운드에서 계속되며, 앱을 다시 열면 여기에서 볼 수 있습니다. 권한이 필요한 에이전트는 기다립니다. 모두 중지하려면 완전히 종료를 사용하세요.",
+      "ok": "확인, 종료"
+    },
+    "completely": "완전히 종료…",
+    "all": {
+      "title": "모두 중지하고 종료할까요?",
+      "text": "지금 하는 작업과 함께 중지됩니다. 채팅은 남습니다. 터미널은 닫힙니다.",
+      "confirm": "중지하고 종료"
+    },
+    "stop": {
+      "title": "백그라운드를 모두 중지할까요?",
+      "confirm": "모두 중지"
+    },
+    "cancel": "취소"
   }
 }

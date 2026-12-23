@@ -358,6 +358,11 @@ export const segmentSchema = z.union([z.object({
 
 export const connectorHealthSchema = z.union([z.literal("works"), z.literal("signedIn"), z.literal("open"), z.literal("needsSignIn"), z.literal("failed")]);
 
+export const countSchema = z.object({
+    agents: z.number(),
+    terminals: z.number()
+});
+
 export const creationStepSchema = z.union([z.literal("worktree"), z.literal("files")]);
 
 export const designRectSchema = z.object({
@@ -1429,6 +1434,11 @@ export const usageInfoSchema = z.object({
 });
 
 export const viewSchema = z.union([z.literal("discover"), z.literal("installed")]);
+
+export const workSchema = z.object({
+    all: countSchema,
+    background: countSchema
+});
 
 export const workerStateSchema = z.union([z.literal("working"), z.literal("asks"), z.literal("done"), z.literal("failed")]);
 

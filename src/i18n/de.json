@@ -576,7 +576,7 @@
       "remove": "Entfernen",
       "foundTitle": "Gefundene Farben",
       "noneFound": "Es wurden keine Terminalfarben gefunden.",
-      "keep": "Auswahl behalten",
+      "keep": "Nach dem Beenden weiterarbeiten",
       "cancel": "Abbrechen",
       "close": "Schließen",
       "history": "Shell-Verlauf pro Projekt",
@@ -585,7 +585,11 @@
       "commandDescription": "Startet und steuert Chats aus einem Terminal, solange die App offen ist. Auch Agenten können ihn nutzen, in den Chats und Terminals, die Nexum geöffnet hat.",
       "commandInstall": "Im Terminal installieren",
       "commandRemove": "Aus dem Terminal entfernen",
-      "commandPath": "Dein Terminal sucht noch nicht in {{folder}}. Füge diesen Ordner deinem PATH hinzu."
+      "commandPath": "Dein Terminal sucht noch nicht in {{folder}}. Füge diesen Ordner deinem PATH hinzu.",
+      "keepDescription": "Agenten und Terminals auf diesem Computer und auf deinen SSH-Hosts.",
+      "background": "Läuft im Hintergrund",
+      "backgroundNone": "Gerade nichts",
+      "stopAll": "Alle stoppen…"
     },
     "passwords": {
       "saved": "Gespeicherte Anmeldedaten",
@@ -4109,5 +4113,28 @@
     "notAllowed": "Von deiner Organisation nicht erlaubt",
     "broken": "Die Einstellungen deiner Organisation sind nicht lesbar",
     "brokenBody": "Bis sie repariert sind, startet kein KI-Client, es werden keine Nutzungsdaten gesendet und nichts aktualisiert sich von selbst. Zeig dies deiner Administration und starte die App danach neu. {{place}}: {{reason}}"
+  },
+  "quit": {
+    "agents_one": "{{count}} Agent",
+    "agents_other": "{{count}} Agenten",
+    "terminals_one": "{{count}} Terminal",
+    "terminals_other": "{{count}} Terminals",
+    "first": {
+      "title_one": "{{count}} Agent arbeitet weiter",
+      "title_other": "{{count}} Agenten arbeiten weiter",
+      "text": "Sie laufen im Hintergrund weiter, und du findest sie hier, wenn du die App wieder öffnest. Ein Agent, der deine Erlaubnis braucht, wartet auf dich. Um alles zu stoppen, nutze Vollständig beenden.",
+      "ok": "OK, beenden"
+    },
+    "completely": "Vollständig beenden…",
+    "all": {
+      "title": "Alles stoppen und beenden?",
+      "text": "Sie stoppen, mit allem, woran sie gerade arbeiten. Chats bleiben. Terminals werden geschlossen.",
+      "confirm": "Stoppen und beenden"
+    },
+    "stop": {
+      "title": "Alles im Hintergrund stoppen?",
+      "confirm": "Alle stoppen"
+    },
+    "cancel": "Abbrechen"
   }
 }

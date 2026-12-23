@@ -64,3 +64,34 @@ test('a chat that went on while the app was closed says so until it is opened', 
   await says.click()
   await expect(says).toBeHidden()
 })
+
+test('the first quit says that agents go on; Quit Completely asks before it ends them', async ({
+  page
+}) => {
+  await page.addInitScript(() => localStorage.setItem('nexum.keepRunning', 'on'))
+  await page.goto('/e2e/index.html')
+  const shot = async (name: string) => {
+    if (process.env.SHOT) {
+      await page.screenshot({ path: `${process.env.SHOT}/${name}.png`, animations: 'disabled' })
+    }
+  }
+  await page.getByRole('button', { name: en.appMenu.open }).click()
+  await page.getByRole('menuitem', { name: en.appMenu.file }).click()
+  await page.getByRole('menuitem', { name: en.appMenu.exit }).click()
+  await expect(page.getByText('2 agents keep working')).toBeVisible()
+  await shot('quit-first')
+  await page.getByRole('button', { name: en.quit.completely }).click()
+  await expect(page.getByText('2 agents · 3 terminals')).toBeVisible()
+  await shot('quit-all')
+  await page.getByRole('button', { name: en.quit.cancel }).click()
+  await page.getByRole('button', { name: en.profileMenu.open }).click()
+  await page.getByRole('menuitem', { name: en.settings.title }).click()
+  await page.getByRole('button', { name: en.settings.sections.terminal, exact: true }).click()
+  await expect(page.getByText('2 agents · 3 terminals')).toBeVisible()
+  await shot('quit-settings')
+  await page.getByRole('button', { name: en.settings.terminal.stopAll }).click()
+  await page.getByRole('button', { name: en.quit.stop.confirm, exact: true }).click()
+  const calls = await page.evaluate(() => window.__ipc.map((c) => c.cmd))
+  expect(calls).toContain('background_stop')
+  expect(calls).not.toContain('quit_completely')
+})

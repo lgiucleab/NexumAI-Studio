@@ -1,8 +1,7 @@
 /**
  * The app menu (Orca's `register-app-menu.ts`), as data: one tree, drawn
  * natively on macOS and by the ≡ button on Windows and Linux. Only what
- * Nexum has: no Quit Completely (needs the nexumd daemon), Reload, DevTools
- * or Move to New Window.
+ * Nexum has: no Reload, DevTools or Move to New Window.
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
 import type { TFunction } from 'i18next'
@@ -10,7 +9,12 @@ import type { MenuNode, NativeRole } from '../../lib/api'
 import { keysOf, useKeys, type KeyCommand } from '../../lib/keyboard/shortcuts'
 
 /** What the menu shows that can change while the app runs. */
-export type MenuState = { mac: boolean; statusBar: boolean }
+export type MenuState = {
+  mac: boolean
+  statusBar: boolean
+  /** Quitting may have to say something first (`quit/store.ts`). */
+  quitAsks?: boolean
+}
 
 /** An item of Nexum's; `checked` makes it a checkbox. */
 const item = (
@@ -45,6 +49,7 @@ export function buildMenu(
   const app = t('app.title')
   const about = item('about', t('appMenu.about', { app }))
   const updates = item('updates', t('appMenu.checkUpdates'))
+  const quitAll = item('quitAll', t('quit.completely'))
   const settings = item('settings', t('appMenu.settings'), keys('settings'))
   const appMenu = sub(app, [
     about,
@@ -57,9 +62,13 @@ export function buildMenu(
     native('hideOthers', t('appMenu.hideOthers')),
     native('showAll', t('appMenu.showAll')),
     SEP,
-    native('quit', t('appMenu.quit', { app }))
+    // The system's own item quits even when the page hangs, but can't ask.
+    s.quitAsks
+      ? item('quit', t('appMenu.quit', { app }), 'CmdOrCtrl+Q')
+      : native('quit', t('appMenu.quit', { app })),
+    quitAll
   ])
-  const file = sub(t('appMenu.file'), [settings, SEP, native('quit', t('appMenu.exit'))])
+  const file = sub(t('appMenu.file'), [settings, SEP, native('quit', t('appMenu.exit')), quitAll])
   const edit = sub(t('appMenu.edit'), [
     native('undo', t('appMenu.undo')),
     native('redo', t('appMenu.redo')),

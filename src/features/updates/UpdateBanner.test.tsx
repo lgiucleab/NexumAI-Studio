@@ -8,11 +8,13 @@ import type * as Api from '../../lib/api'
 const check = vi.fn()
 const relaunch = vi.fn(async () => {})
 const openLink = vi.fn<(url: string) => Promise<void>>(async () => {})
+let work = { all: { agents: 1, terminals: 0 }, background: { agents: 0, terminals: 0 } }
 vi.mock('@tauri-apps/plugin-updater', () => ({ check: () => check() }))
 vi.mock('@tauri-apps/plugin-process', () => ({ relaunch: () => relaunch() }))
 vi.mock('../../lib/api', async (orig) => ({
   ...(await orig<typeof Api>()),
-  openLink: (url: string) => openLink(url)
+  openLink: (url: string) => openLink(url),
+  backgroundWork: async () => work
 }))
 
 const { useApp, initialState } = await import('../../stores/app')
@@ -59,13 +61,25 @@ test('asks before restarting over a running session', async () => {
   })
   render(<UpdateBanner />)
   await act(() => useUpdates.getState().checkNow(false))
-  fireEvent.click(screen.getByRole('button', { name: 'Restart to update' }))
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Restart to update' })))
   expect(
     screen.getByText('Restarting stops running sessions and terminals. Restart anyway?')
   ).toBeInTheDocument()
   expect(install).not.toHaveBeenCalled()
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Restart' })))
   expect(install).toHaveBeenCalled()
+})
+
+test('a restart that ends nothing needs no question', async () => {
+  const install = found()
+  const before = work
+  work = { ...before, background: before.all }
+  useApp.setState({ sessions: { p1: [{ id: 's1', status: 'running' } as never] } })
+  render(<UpdateBanner />)
+  await act(() => useUpdates.getState().checkNow(false))
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Restart to update' })))
+  expect(install).toHaveBeenCalled()
+  work = before
 })
 
 test('a failed install shows the error and a download link', async () => {
@@ -115,7 +129,7 @@ test('asks before restarting over a running CLI view, terminal or command', asyn
   useApp.setState({ running: { 'cli:s1': true } })
   render(<UpdateBanner />)
   await act(() => useUpdates.getState().checkNow(false))
-  fireEvent.click(screen.getByRole('button', { name: 'Restart to update' }))
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Restart to update' })))
   expect(
     screen.getByText('Restarting stops running sessions and terminals. Restart anyway?')
   ).toBeInTheDocument()
@@ -127,7 +141,7 @@ test('after a failed install the banner says so and can be dismissed', async () 
   useApp.setState({ running: { 'terminal:t1': true } })
   render(<UpdateBanner />)
   await act(() => useUpdates.getState().checkNow(false))
-  fireEvent.click(screen.getByRole('button', { name: 'Restart to update' }))
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Restart to update' })))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Restart' })))
   expect(screen.getByText("Couldn't install the update")).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Later' }))

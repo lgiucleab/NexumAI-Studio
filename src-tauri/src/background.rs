@@ -33,6 +33,20 @@ pub struct Tag {
     pub tab: String,
 }
 
+/// How many agents work and how many terminals are open.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, specta::Type)]
+pub struct Count {
+    pub agents: u32,
+    pub terminals: u32,
+}
+
+/// What runs now: all of it, and the part that goes on when the app quits.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, specta::Type)]
+pub struct Work {
+    pub all: Count,
+    pub background: Count,
+}
+
 /// The helper on this computer.
 pub struct Background {
     helper: Arc<Helper>,
@@ -102,6 +116,11 @@ impl Background {
             }
         };
         let _ = tokio::time::timeout(START_LIMIT, connected).await;
+    }
+
+    /// The user quits for good: nothing goes on without the app this time.
+    pub fn end(&self) {
+        self.on.store(false, Ordering::SeqCst);
     }
 
     /// Whether it is still on its way.

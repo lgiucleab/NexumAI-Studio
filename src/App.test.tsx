@@ -17,6 +17,9 @@ vi.mock('./features/changes/RightPanel', () => ({
 vi.mock('./features/changes/useGitRefresh', () => ({ useGitRefresh: () => {} }))
 // No Tauri runtime in the test DOM: the sync store subscribes to backend events on mount.
 vi.mock('@tauri-apps/api/event', () => ({ listen: async () => () => {} }))
+vi.mock('@tauri-apps/api/window', () => ({
+  getCurrentWindow: () => ({ onCloseRequested: async () => () => {} })
+}))
 // The sync commands the gate's store calls; the rest of the API stays real.
 const api = vi.hoisted(() => ({
   syncStatus: vi.fn(),

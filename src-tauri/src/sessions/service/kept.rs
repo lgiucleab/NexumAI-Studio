@@ -128,6 +128,29 @@ impl SessionService {
         Some(keep)
     }
 
+    /// How many agents work now, chats open as terminals aside, and how many of them go on when
+    /// the app quits. Then how many chats are open as terminals.
+    pub fn at_work(&self) -> (usize, usize, usize) {
+        let all: Vec<Arc<Live>> = self.live.lock().unwrap().values().cloned().collect();
+        let work = all.iter().filter(|live| !live.idle_for(Duration::ZERO));
+        let kept = work.clone().filter(|l| l.kept.lock().unwrap().is_some());
+        let as_terminals = self.in_cli.lock().unwrap().len();
+        (work.count(), kept.count(), as_terminals)
+    }
+
+    /// Ends the agents that would go on without the app; the chats they belong to.
+    pub async fn stop_kept(&self) -> Result<Vec<Uuid>, ServiceError> {
+        let all: Vec<Arc<Live>> = self.live.lock().unwrap().values().cloned().collect();
+        let mut stopped = vec![];
+        for live in all {
+            if live.kept.lock().unwrap().is_some() {
+                self.stop(live.id).await?;
+                stopped.push(live.id);
+            }
+        }
+        Ok(stopped)
+    }
+
     /// Takes up the chats whose agent went on in `helper`; `sink` gives where a chat's events go.
     /// Without a helper, nothing went on. The other noted ones count as cut off from then on.
     pub async fn take_up(

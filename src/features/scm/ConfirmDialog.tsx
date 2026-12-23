@@ -25,6 +25,8 @@ export type Confirm = {
   /** Someone else asks: focus starts on Cancel, and the whole detail can be read. */
   careful?: boolean
   skip?: string
+  /** What the cancel button does, when it is a choice of its own; closing does nothing. */
+  onCancel?: () => void
   run: (skipNextTime: boolean) => void
 }
 
@@ -71,6 +73,7 @@ export function ConfirmDialog({
           <div className="flex justify-end gap-2">
             <DialogClose
               ref={cancel}
+              onClick={confirm.onCancel}
               className="rounded-[7px] border border-input bg-default px-3 py-1 text-[13px]"
             >
               {confirm.cancel}

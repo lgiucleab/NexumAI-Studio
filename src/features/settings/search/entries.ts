@@ -130,6 +130,12 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
       keywords: ['zsh', 'bash', 'fish', 'commands']
     },
     {
+      id: 'keepRunning',
+      title: 'settings.terminal.keep',
+      description: 'settings.terminal.keepDescription',
+      keywords: ['background', 'quit', 'daemon', 'agents', 'close']
+    },
+    {
       id: 'nexumCommand',
       title: 'settings.terminal.command',
       description: 'settings.terminal.commandDescription',
@@ -289,21 +295,13 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
   shortcuts: [{ id: 'shortcuts', title: 'keys.title', description: 'keys.stay' }],
   usage: [{ id: 'liveUsage', title: 'usage.live', description: 'usage.liveHint' }],
   privacy: [
-    {
-      id: 'share',
-      title: 'settings.privacy.share',
-      description: 'settings.privacy.shareBody'
-    },
+    { id: 'share', title: 'settings.privacy.share', description: 'settings.privacy.shareBody' },
     { id: 'installId', title: 'settings.privacy.id' }
   ],
   updates: [
     { id: 'updateMode', title: 'updates.mode.title', keywords: ['auto update', 'off'] },
     { id: 'updateWait', title: 'updates.wait.title', keywords: ['delay', 'days'] },
-    {
-      id: 'checkUpdates',
-      title: 'updates.menu',
-      description: 'settings.updates.body'
-    }
+    { id: 'checkUpdates', title: 'updates.menu', description: 'settings.updates.body' }
   ],
   about: [{ id: 'credits', title: 'settings.about.credits', keywords: ['licenses'] }]
 }

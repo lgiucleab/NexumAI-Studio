@@ -74,6 +74,7 @@ async fn a_terminal_goes_on_without_the_app() {
     let (id, rx) = open(&pty, &background, script);
     until(&rx, "first yes");
     assert_eq!(pty.programs().len(), 1, "it counts in Resources");
+    assert_eq!(pty.open_now(), (1, vec![id.clone()]));
     assert!(pty.any_in(&std::env::temp_dir()));
     pty.write(&id, b"one\n").unwrap();
     until(&rx, "got one");

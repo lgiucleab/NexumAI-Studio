@@ -442,6 +442,16 @@ impl PtyService {
         });
     }
 
+    /// How many terminals are open, and the ids of those that go on without the app.
+    pub fn open_now(&self) -> (usize, Vec<String>) {
+        let ptys = self.ptys.lock().unwrap();
+        let kept = ptys
+            .iter()
+            .filter(|(_, p)| matches!(p.screen, Screen::Kept(..)))
+            .map(|(id, _)| id.clone());
+        (ptys.len(), kept.collect())
+    }
+
     /// Calls `hook` when the terminal `id` of the background program is over.
     pub fn when_over(&self, id: &str, hook: OnOver) {
         let mut over = self.over.lock().unwrap();

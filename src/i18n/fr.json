@@ -576,7 +576,7 @@
       "remove": "Retirer",
       "foundTitle": "Couleurs trouvées",
       "noneFound": "Aucune couleur de terminal trouvée.",
-      "keep": "Garder la sélection",
+      "keep": "Continuer après la fermeture",
       "cancel": "Annuler",
       "close": "Fermer",
       "history": "Historique du shell par projet",
@@ -585,7 +585,11 @@
       "commandDescription": "Lance et guide des chats depuis un terminal quand l’app est ouverte. Les agents peuvent aussi l’utiliser dans les chats et terminaux ouverts par Nexum.",
       "commandInstall": "Installer dans le terminal",
       "commandRemove": "Retirer du terminal",
-      "commandPath": "Votre terminal ne cherche pas encore dans {{folder}}. Ajoutez ce dossier à votre PATH."
+      "commandPath": "Votre terminal ne cherche pas encore dans {{folder}}. Ajoutez ce dossier à votre PATH.",
+      "keepDescription": "Agents et terminaux sur cet ordinateur et sur vos hôtes SSH.",
+      "background": "En arrière-plan",
+      "backgroundNone": "Rien en ce moment",
+      "stopAll": "Tout arrêter…"
     },
     "passwords": {
       "saved": "Identifiants enregistrés",
@@ -4109,5 +4113,28 @@
     "notAllowed": "Non autorisé par votre organisation",
     "broken": "Impossible de lire les réglages de votre organisation",
     "brokenBody": "Tant qu’ils ne sont pas corrigés, aucun client d’IA ne démarre, aucune donnée d’utilisation n’est envoyée et rien ne se met à jour tout seul. Montrez ceci à votre administrateur, puis redémarrez l’app. {{place}} : {{reason}}"
+  },
+  "quit": {
+    "agents_one": "{{count}} agent",
+    "agents_other": "{{count}} agents",
+    "terminals_one": "{{count}} terminal",
+    "terminals_other": "{{count}} terminaux",
+    "first": {
+      "title_one": "{{count}} agent continue de travailler",
+      "title_other": "{{count}} agents continuent de travailler",
+      "text": "Ils continuent en arrière-plan et vous les retrouvez ici à la prochaine ouverture de l'app. Un agent qui a besoin de votre autorisation vous attend. Pour tout arrêter, utilisez Quitter complètement.",
+      "ok": "OK, quitter"
+    },
+    "completely": "Quitter complètement…",
+    "all": {
+      "title": "Tout arrêter et quitter ?",
+      "text": "Ils s'arrêtent, avec le travail en cours. Les conversations restent. Les terminaux se ferment.",
+      "confirm": "Arrêter et quitter"
+    },
+    "stop": {
+      "title": "Tout arrêter en arrière-plan ?",
+      "confirm": "Tout arrêter"
+    },
+    "cancel": "Annuler"
   }
 }

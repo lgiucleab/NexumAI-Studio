@@ -465,3 +465,30 @@ async fn a_chat_open_as_a_terminal_is_still_one() {
     assert_eq!(mode(), sessions::SessionMode::Chat);
     app.end().await;
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn quitting_for_good_ends_a_working_agent_and_it_stays_ended() {
+    let pc = Computer::new(ClientKind::Claude, CLAUDE);
+    let app = pc.app().await;
+    let (chat, other) = (pc.chat(), pc.chat());
+    app.send(&chat, "go").await;
+    app.send(&other, "go").await;
+    pc.until(&other, |_| pc.said(&other) == "one ").await;
+    assert_eq!(app.svc.at_work(), (2, 2, 0));
+    // Stopping the background leaves the app and its chats as they are.
+    assert_eq!(app.svc.stop_kept().await.unwrap().len(), 2);
+    assert_eq!(app.svc.at_work(), (0, 0, 0));
+    app.send(&chat, "go").await;
+    app.svc
+        .for_good
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    app.background.end();
+    app.quit().await;
+    assert_eq!(pc.status(&chat), SessionStatus::Stopped);
+    assert!(sessions::take_cut_off(&pc.db).unwrap().is_empty());
+    let app = pc.app().await;
+    assert!(app.back().await.is_empty());
+    let helper = app.background.helper().unwrap();
+    assert!(helper.list().await.unwrap().is_empty());
+    app.end().await;
+}

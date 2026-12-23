@@ -11,14 +11,22 @@ const mocha: TerminalTheme = {
 }
 const find = vi.fn(async (_source: string): Promise<TerminalTheme[]> => [])
 const read = vi.fn(async (_name: string, _text: string): Promise<TerminalTheme | null> => null)
+const set = vi.fn(async (_on: boolean) => undefined)
 vi.mock('../../../lib/api', async (orig) => ({
   ...(await orig<object>()),
   terminalThemesFind: find,
-  terminalThemesRead: read
+  terminalThemesRead: read,
+  backgroundWork: async () => ({
+    all: { agents: 3, terminals: 3 },
+    background: { agents: 2, terminals: 1 }
+  }),
+  backgroundSet: set
 }))
+vi.mock('../../../lib/platform', async (orig) => ({ ...(await orig<object>()), isWindows: false }))
 
 const { default: en } = await import('../../../i18n/en.json')
 const { useTerminalColors } = await import('../../../lib/terminal/colors')
+const { useQuit } = await import('../../quit/store')
 const { TerminalSection } = await import('./Terminal')
 const text = en.settings.terminal
 
@@ -78,4 +86,15 @@ test('history per project is on until switched off, and stays so', async () => {
   expect(useOwnHistory.getState().on).toBe(false)
   vi.resetModules()
   expect((await import('../../../lib/terminal/history')).useOwnHistory.getState().on).toBe(false)
+})
+
+test('work after a quit can be switched off, and what runs in the background stopped', async () => {
+  render(<TerminalSection />)
+  expect(await screen.findByText('2 agents · 1 terminal')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: text.stopAll }))
+  expect(useQuit.getState().asked).toEqual({ what: 'stop', count: { agents: 2, terminals: 1 } })
+  await userEvent.click(screen.getByRole('switch', { name: text.keep }))
+  expect(set).toHaveBeenCalledWith(false)
+  expect(localStorage.getItem('nexum.keepRunning')).toBe('off')
+  expect(screen.queryByText(text.background)).toBeNull()
 })

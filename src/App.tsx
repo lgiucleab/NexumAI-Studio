@@ -21,6 +21,7 @@ import { Links } from './features/weblinks/Links'
 import { watchPages } from './features/browser/pages'
 import { InstallDialog } from './features/ssh/InstallDialog'
 import { TrustDialog } from './features/ssh/TrustDialog'
+import { startQuit } from './features/quit/store'
 import { startWindows } from './features/windows/peers'
 import { useApp } from './stores/app'
 import { sendWhenBack } from './stores/followUps'
@@ -74,6 +75,7 @@ export default function App() {
   useEffect(() => watchLogins(), [])
   // The extra windows: what they show, and what they give back.
   useEffect(startWindows, [])
+  useEffect(startQuit, [])
   // Sync events and polling run once the backend is up.
   useEffect(() => (ready === 'ok' ? useSync.getState().init() : undefined), [ready])
   useEffect(() => sendWhenBack(), [])

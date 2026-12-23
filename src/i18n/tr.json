@@ -576,7 +576,7 @@
       "remove": "Kaldır",
       "foundTitle": "Bulunan renkler",
       "noneFound": "Terminal rengi bulunamadı.",
-      "keep": "Seçilenleri tut",
+      "keep": "Ben çıktıktan sonra çalışmaya devam et",
       "cancel": "İptal",
       "close": "Kapat",
       "history": "Kabuk geçmişini projeye göre tut",
@@ -585,7 +585,11 @@
       "commandDescription": "Uygulama açıkken sohbetleri terminalden başlatır ve yönlendirir. Ajanlar da Nexum’un açtığı sohbet ve terminallerde kullanabilir.",
       "commandInstall": "Terminale kur",
       "commandRemove": "Terminalden kaldır",
-      "commandPath": "Terminaliniz henüz {{folder}} klasörüne bakmıyor. Bu klasörü PATH’e ekleyin."
+      "commandPath": "Terminaliniz henüz {{folder}} klasörüne bakmıyor. Bu klasörü PATH’e ekleyin.",
+      "keepDescription": "Bu bilgisayardaki ve SSH ana makinelerinizdeki ajanlar ve terminaller.",
+      "background": "Arka planda çalışanlar",
+      "backgroundNone": "Şu an hiçbir şey yok",
+      "stopAll": "Tümünü durdur…"
     },
     "passwords": {
       "saved": "Kayıtlı girişler",
@@ -4109,5 +4113,28 @@
     "notAllowed": "Kuruluşunuz izin vermiyor",
     "broken": "Kuruluşunuzun ayarları okunamıyor",
     "brokenBody": "Düzeltilene kadar hiçbir yapay zekâ istemcisi başlamaz, kullanım verisi gönderilmez ve hiçbir şey kendiliğinden güncellenmez. Bunu yöneticinize gösterin, sonra uygulamayı yeniden başlatın. {{place}}: {{reason}}"
+  },
+  "quit": {
+    "agents_one": "{{count}} ajan",
+    "agents_other": "{{count}} ajan",
+    "terminals_one": "{{count}} terminal",
+    "terminals_other": "{{count}} terminal",
+    "first": {
+      "title_one": "{{count}} ajan çalışmaya devam ediyor",
+      "title_other": "{{count}} ajan çalışmaya devam ediyor",
+      "text": "Arka planda devam ederler ve uygulamayı yeniden açtığınızda onları burada bulursunuz. İzninize ihtiyaç duyan ajan sizi bekler. Her şeyi durdurmak için Tamamen Çık'ı kullanın.",
+      "ok": "Tamam, çık"
+    },
+    "completely": "Tamamen Çık…",
+    "all": {
+      "title": "Her şey durdurulup çıkılsın mı?",
+      "text": "Şu an yaptıkları işle birlikte dururlar. Sohbetler kalır. Terminaller kapanır.",
+      "confirm": "Durdur ve çık"
+    },
+    "stop": {
+      "title": "Arka plandaki her şey durdurulsun mu?",
+      "confirm": "Tümünü durdur"
+    },
+    "cancel": "İptal"
   }
 }

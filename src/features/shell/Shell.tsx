@@ -38,6 +38,7 @@ import { UnsavedDialog } from '../files/UnsavedDialog'
 import { usePrRefresh } from '../scm/prs'
 import { Titlebar } from './Titlebar'
 import { WindowButtons } from './WindowButtons'
+import { QuitDialog } from '../quit/QuitDialog'
 import { UpdateBanner } from '../updates/UpdateBanner'
 import { useUpdates } from '../updates/store'
 
@@ -140,6 +141,7 @@ export function Shell({ main }: { main: ReactNode }) {
       </div>
       <SyncDialog />
       <UnsavedDialog />
+      <QuitDialog />
       <UpgradeDialog />
       <ApproveDevice />
       <Toaster />

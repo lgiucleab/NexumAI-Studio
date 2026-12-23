@@ -747,6 +747,12 @@ export type Continued = {
 	text: string,
 };
 
+/**  How many agents work and how many terminals are open. */
+export type Count = {
+	agents: number,
+	terminals: number,
+};
+
 /**  How far a worktree's creation is. */
 export type CreationProgress = {
 	step: CreationStep,
@@ -2690,6 +2696,12 @@ export type View = "discover" | "installed";
 
 /**  How long a [`LongWindow`] is. */
 export type WindowKind = "day" | "month";
+
+/**  What runs now: all of it, and the part that goes on when the app quits. */
+export type Work = {
+	all: Count,
+	background: Count,
+};
 
 /**  What a worker is doing. */
 export type WorkerState = "working" | 

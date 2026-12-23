@@ -576,7 +576,7 @@
       "remove": "Quitar",
       "foundTitle": "Colores encontrados",
       "noneFound": "No se han encontrado colores de terminal.",
-      "keep": "Guardar los elegidos",
+      "keep": "Seguir trabajando cuando salgo",
       "cancel": "Cancelar",
       "close": "Cerrar",
       "history": "Historial de la shell por proyecto",
@@ -585,7 +585,11 @@
       "commandDescription": "Inicia y guía chats desde una terminal con la app abierta. Los agentes también pueden usarlo en los chats y terminales que abrió Nexum.",
       "commandInstall": "Instalar en la terminal",
       "commandRemove": "Quitar de la terminal",
-      "commandPath": "Tu terminal todavía no busca en {{folder}}. Añade esa carpeta a tu PATH."
+      "commandPath": "Tu terminal todavía no busca en {{folder}}. Añade esa carpeta a tu PATH.",
+      "keepDescription": "Agentes y terminales en este equipo y en tus hosts SSH.",
+      "background": "En segundo plano",
+      "backgroundNone": "Nada ahora",
+      "stopAll": "Detener todo…"
     },
     "passwords": {
       "saved": "Accesos guardados",
@@ -4109,5 +4113,28 @@
     "notAllowed": "No permitido por tu organización",
     "broken": "No se pueden leer los ajustes de tu organización",
     "brokenBody": "Hasta que se corrijan, no se inicia ningún cliente de IA, no se envían datos de uso y nada se actualiza solo. Enseña esto a tu administrador y reinicia la app. {{place}}: {{reason}}"
+  },
+  "quit": {
+    "agents_one": "{{count}} agente",
+    "agents_other": "{{count}} agentes",
+    "terminals_one": "{{count}} terminal",
+    "terminals_other": "{{count}} terminales",
+    "first": {
+      "title_one": "{{count}} agente sigue trabajando",
+      "title_other": "{{count}} agentes siguen trabajando",
+      "text": "Siguen en segundo plano y los encuentras aquí cuando vuelvas a abrir la app. Un agente que necesita tu permiso te espera. Para detenerlo todo, usa Salir por completo.",
+      "ok": "Vale, salir"
+    },
+    "completely": "Salir por completo…",
+    "all": {
+      "title": "¿Detener todo y salir?",
+      "text": "Se detienen, con el trabajo que estén haciendo ahora. Los chats se conservan. Los terminales se cierran.",
+      "confirm": "Detener y salir"
+    },
+    "stop": {
+      "title": "¿Detener todo lo que hay en segundo plano?",
+      "confirm": "Detener todo"
+    },
+    "cancel": "Cancelar"
   }
 }

@@ -1,11 +1,12 @@
 /**
  * Settings → Terminal (spec 6.3.5): the colors every terminal uses, whether each project keeps its
- * own shell history, and the `nexum` command.
+ * own shell history, whether terminals go on while the app is closed, and the `nexum` command.
  */
 import { useTranslation } from 'react-i18next'
 import { Switch } from '@/components/ui/switch'
 import { setOwnHistory, useOwnHistory } from '../../../lib/terminal/history'
 import { ROWS, SettingRow } from '../rows'
+import { KeepRunning } from './KeepRunning'
 import { NexumCommand } from './NexumCommand'
 import { TerminalColors } from './TerminalColors'
 
@@ -27,6 +28,7 @@ export function TerminalSection() {
           onCheckedChange={setOwnHistory}
         />
       </SettingRow>
+      <KeepRunning />
       <NexumCommand />
     </div>
   )

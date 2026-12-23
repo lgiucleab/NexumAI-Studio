@@ -1,7 +1,7 @@
 /** The strip under the error bar that offers a new Nexum version. */
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { openLink } from '../../lib/api'
+import { backgroundWork, openLink } from '../../lib/api'
 import { useApp } from '../../stores/app'
 import { RELEASES_URL, busy, useUpdates } from './store'
 
@@ -16,9 +16,21 @@ export const DATE = { day: 'numeric', month: 'long' } as const
 export function UpdateBanner() {
   const { t, i18n } = useTranslation()
   const { update, phase, progress, hidden, auto, until, install, skipWait, later } = useUpdates()
-  // A restart kills every child process: chat turns, CLI views, shells and commands.
   const running = useApp(busy)
   const [confirming, setConfirming] = useState(false)
+  /** Restarts, after a question when that ends something: what goes on without the app does not. */
+  const restart = async () => {
+    const work = running ? await backgroundWork().catch(() => null) : null
+    const ends =
+      !work ||
+      work.all.agents > work.background.agents ||
+      work.all.terminals > work.background.terminals
+    if (running && ends) {
+      setConfirming(true)
+    } else {
+      await install()
+    }
+  }
 
   // "Up to date" is an answer to a click: it goes away on its own.
   useEffect(() => {
@@ -74,11 +86,7 @@ export function UpdateBanner() {
       )}
       {phase === 'found' && !confirming && (
         <>
-          <button
-            type="button"
-            className={button}
-            onClick={() => (running ? setConfirming(true) : void install())}
-          >
+          <button type="button" className={button} onClick={() => void restart()}>
             {t('updates.restart')}
           </button>
           <button type="button" className={button} onClick={later}>

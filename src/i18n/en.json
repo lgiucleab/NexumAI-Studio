@@ -576,7 +576,7 @@
       "remove": "Remove",
       "foundTitle": "Colors found",
       "noneFound": "No terminal colors were found.",
-      "keep": "Keep selected",
+      "keep": "Keep working after I quit",
       "cancel": "Cancel",
       "close": "Close",
       "history": "Keep shell history per project",
@@ -585,7 +585,11 @@
       "commandDescription": "Starts and guides chats from a terminal while the app is open. Agents can use it too, inside the chats and terminals Nexum opened.",
       "commandInstall": "Install in the terminal",
       "commandRemove": "Remove from the terminal",
-      "commandPath": "Your terminal doesn’t look in {{folder}} yet. Add that folder to your PATH."
+      "commandPath": "Your terminal doesn’t look in {{folder}} yet. Add that folder to your PATH.",
+      "keepDescription": "Agents and terminals on this computer and on your SSH hosts.",
+      "background": "Running in the background",
+      "backgroundNone": "Nothing now",
+      "stopAll": "Stop all…"
     },
     "passwords": {
       "saved": "Saved logins",
@@ -4109,5 +4113,28 @@
     "notAllowed": "Not allowed by your organization",
     "broken": "Your organization's settings can't be read",
     "brokenBody": "Until they are fixed, no AI client starts, no usage data is sent and nothing updates by itself. Show this to your administrator, then restart the app. {{place}}: {{reason}}"
+  },
+  "quit": {
+    "agents_one": "{{count}} agent",
+    "agents_other": "{{count}} agents",
+    "terminals_one": "{{count}} terminal",
+    "terminals_other": "{{count}} terminals",
+    "first": {
+      "title_one": "{{count}} agent keeps working",
+      "title_other": "{{count}} agents keep working",
+      "text": "They go on in the background, and you find them here when you open the app again. An agent that needs your permission waits for you. To stop everything, use Quit Completely.",
+      "ok": "OK, quit"
+    },
+    "completely": "Quit Completely…",
+    "all": {
+      "title": "Stop everything and quit?",
+      "text": "These stop, with any work they are doing now. Chats stay. Terminals close.",
+      "confirm": "Stop and quit"
+    },
+    "stop": {
+      "title": "Stop everything in the background?",
+      "confirm": "Stop all"
+    },
+    "cancel": "Cancel"
   }
 }

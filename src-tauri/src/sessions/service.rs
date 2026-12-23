@@ -337,6 +337,8 @@ pub struct SessionService {
     pub background: OnceLock<Box<dyn Fn() -> Option<Arc<Helper>> + Send + Sync>>,
     /// Turned true when the app closes and leaves CLIs there.
     left: tokio::sync::watch::Sender<bool>,
+    /// The user quits for good: no agent goes on, now or by itself at the next start.
+    pub for_good: std::sync::atomic::AtomicBool,
     /// Held while the CLIs that went on are taken up.
     taking_up: tokio::sync::Mutex<()>,
 }
@@ -359,6 +361,7 @@ impl SessionService {
             creating: StdMutex::new(HashMap::new()),
             background: OnceLock::new(),
             left: tokio::sync::watch::Sender::new(false),
+            for_good: Default::default(),
             taking_up: Default::default(),
         }
     }
@@ -1747,7 +1750,8 @@ impl SessionService {
             .iter()
             .map(|(k, v)| (*k, v.clone()))
             .collect();
-        let stays = self.background.get().and_then(|b| b()).is_some();
+        let for_good = self.for_good.load(Ordering::SeqCst);
+        let stays = !for_good && self.background.get().and_then(|b| b()).is_some();
         let (go_on, end): (Vec<_>, Vec<_>) = all.into_iter().partition(|(_, live)| {
             stays && live.kept.lock().unwrap().is_some() && !live.idle_for(Duration::ZERO)
         });
@@ -1755,7 +1759,7 @@ impl SessionService {
         for (id, live) in end {
             let db = self.db.clone();
             tasks.spawn(async move {
-                let working = live.turns.load(Ordering::SeqCst) > 0;
+                let working = !for_good && live.turns.load(Ordering::SeqCst) > 0;
                 let _ = stop_live(&db, id, &live).await;
                 if working {
                     // The next start of the app goes on with it (`sessions::take_cut_off`).
