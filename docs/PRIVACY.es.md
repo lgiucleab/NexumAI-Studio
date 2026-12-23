@@ -2,7 +2,7 @@
 
 # Política de privacidad de NexumAI Studio
 
-Versión 2026-12-22
+Versión 2026-12-23
 
 Esta política cubre el servicio de inicio de sesión y sincronización que usa la aplicación de escritorio de NexumAI Studio. NexumAI Studio se ejecuta en tu ordenador; el servicio solo existe para que puedas iniciar sesión y sincronizar tus dispositivos.
 
@@ -26,6 +26,29 @@ El proyecto NexumAI Studio. Para contactarnos, abre una incidencia en el reposit
 - Lo que escribes en los terminales. El historial de la shell de cada proyecto se guarda en la carpeta de datos de la app, salvo que lo desactives en Ajustes → Terminal. Importar colores lee los archivos de Ghostty o Warp solo cuando pulsas el botón.
 - Los archivos de proyecto que abres y editas. El texto que aún no has guardado se conserva en la base de datos cifrada de la app hasta que lo guardas o lo descartas. Los cuadernos se ejecutan con el Python de tu ordenador, solo después de que lo permitas para ese cuaderno; lo que haga el código de un cuaderno depende de ese código. Si a tu Python le falta `ipykernel`, la app lo descarga de PyPI solo cuando pulsas el botón; PyPI ve entonces tu dirección IP.
 - Las mitades privadas de tus claves.
+
+## El navegador integrado
+
+El navegador abre las páginas que le pides, y esos sitios te ven como en cualquier navegador: tu dirección IP, sus propias cookies y lo que escribes en ellos. Siguen sus propias políticas de privacidad. Lo que escribes en la barra de direcciones y no es una dirección va al buscador elegido en Ajustes → Navegador. La app no añade ningún rastreo ni nos envía nada sobre las páginas que visitas.
+
+Qué se guarda en tu ordenador:
+
+- **Cookies.** Las cookies con fecha de caducidad se guardan en la base de datos cifrada de la app, cuya clave está en el llavero de tu sistema, por separado para cada perfil del navegador. Las que no la tienen terminan al cerrar la app.
+- **Todo lo demás que guarda un sitio** (su caché, almacenamiento local y bases de datos) se queda solo en memoria y desaparece al cerrar la app.
+- **Accesos guardados.** El sitio, el nombre de usuario y la contraseña que guardas están en la misma base de datos cifrada. Un acceso se rellena solo cuando lo eliges, y solo en el sitio exacto para el que se guardó.
+- **Pestañas.** Las direcciones de tus pestañas abiertas, para poder abrirlas de nuevo.
+- **Descargas.** Los archivos van a tu carpeta de Descargas y nunca se abren solos.
+
+Qué hacen algunas de sus funciones:
+
+- **Ofrecer guardar una contraseña.** Mientras «Ofrecer guardar» esté activado en Ajustes → Contraseñas (viene activado), la app busca formularios de inicio de sesión en las páginas que abres, solo en tu ordenador. Conserva en memoria lo que enviaste con uno hasta que respondas si quieres guardarlo o cierres la pestaña. Si lo desactivas, no se miran las páginas.
+- **Importar cookies.** La app lee las cookies de Chrome solo cuando inicias una importación, y solo las de los sitios que elijas. En macOS, el sistema te pide antes permiso para la clave con la que Chrome protege sus cookies; la app la usa una vez y no la guarda. También puedes importarlas desde un archivo.
+- **Importar o exportar accesos.** Un archivo exportado no va cifrado: quien lo abra puede leer todas las contraseñas.
+- **Anotar.** La app lee las partes de la página que eliges, y hace una imagen de ella, solo mientras Anotar está activado. Van al cuadro de mensaje de tu chat, y al proveedor de tu CLI solo si envías ese mensaje.
+
+Las cookies nunca salen de tu ordenador a través de nuestra sincronización. Los accesos guardados solo se sincronizan si activas «Sincronizar con mis otros dispositivos» en Ajustes → Contraseñas, en cada dispositivo. Entonces se cifran de extremo a extremo en tu ordenador, con claves poscuánticas, y el servidor no puede leerlos. Al desactivarlo, cada dispositivo conserva los accesos que tiene.
+
+Para borrar estos datos: Ajustes → Navegador cierra la sesión de un perfil en sus sitios o lo elimina, y Ajustes → Contraseñas borra los accesos guardados.
 
 ## Dónde se ejecuta
 

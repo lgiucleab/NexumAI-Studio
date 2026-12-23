@@ -30,7 +30,8 @@ It never calls a model API and never asks for an API key. Your CLI sign-ins stay
 - **Tabs and splits.** Drag chats, terminals, files and the browser into side-by-side or stacked groups.
 - **Source Control.** Stage, commit, push and open a pull request without leaving the app.
 - **Review.** Compare with any branch or commit, comment on lines and send the comments to an agent, see which lines agents wrote, and follow a pull request's checks and threads in a tab. A Git graph shows the history.
-- **Code and files.** Edit with autosave and a warning when an agent changes the same file, go to definitions, find any file with ⌘P / Ctrl+P, and manage files from the tree. Markdown is edited formatted, CSV files as tables, and Jupyter notebooks run with your own Python. PDF, image, sound and video viewers, and a built-in browser.
+- **Code and files.** Edit with autosave and a warning when an agent changes the same file, go to definitions, find any file with ⌘P / Ctrl+P, and manage files from the tree. Markdown is edited formatted, CSV files as tables, and Jupyter notebooks run with your own Python. PDF, image, sound and video viewers.
+- **A built-in browser.** Pages in tabs, each with its history, find on page, zoom, downloads, and phone, tablet and laptop sizes. Annotate lets you pick or draw on part of a page and hand it to a chat with a note. Profiles keep separate sign-ins, cookies can be imported from Chrome site by site, and saved logins fill only when you pick one.
 - **Activity and usage.** See which agents need you, and how much of each limit is left, from the sidebar and the status bar.
 - **Dictation.** Talk instead of typing. Speech is turned into text on your computer, with a model you choose to download.
 - **Teams and queues.** Hand work between agents, and queue prompts for when a limit resets.
@@ -60,7 +61,7 @@ You also need at least one of the CLIs. NexumAI Studio can install them for you 
 ## Privacy and principles
 
 1. **No AI provider APIs or API keys.** Only the official CLIs. The one exception is each provider's own usage endpoint, to show your limits.
-2. **Your credentials stay put.** Sign-in always happens in the official CLI, in the built-in terminal. To show usage, the app reads a CLI's token in memory and sends it only to that provider's usage endpoint. Browser data you choose to sync is end-to-end encrypted with post-quantum keys.
+2. **Your credentials stay put.** Sign-in always happens in the official CLI, in the built-in terminal. To show usage, the app reads a CLI's token in memory and sends it only to that provider's usage endpoint. The built-in browser keeps its cookies and saved logins in the app's encrypted database. Saved logins sync only if you turn that on, end-to-end encrypted with post-quantum keys.
 3. **Account switching only changes folders.** It points the CLI at another account's config folder, with a copy of that one conversation so it can go on, and never copies credentials.
 4. **Anonymous usage data is off** until you turn it on.
 

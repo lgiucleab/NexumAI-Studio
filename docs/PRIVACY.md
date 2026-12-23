@@ -2,7 +2,7 @@
 
 # NexumAI Studio Privacy Policy
 
-Version 2026-12-22
+Version 2026-12-23
 
 This policy covers the sign-in and sync service that the NexumAI Studio desktop app uses. NexumAI Studio itself runs on your computer; the service only exists so you can sign in and sync between your devices.
 
@@ -26,6 +26,29 @@ The NexumAI runs it. To contact us, open an issue in the repository: [https://gi
 - What you say when you dictate. Speech is turned into text on your computer and the audio is not kept. Dictation needs a speech model, which the app downloads from Hugging Face only when you press Download; Hugging Face then sees your IP address, as with any download.
 - What you type in terminals. Each project's shell history is kept in the app's data folder, unless you turn that off in Settings → Terminal. Importing terminal colors reads Ghostty's or Warp's files only when you press the button.
 - The project files you open and edit. Text you haven't saved yet is kept in the app's encrypted database until you save or discard it. Notebooks run with the Python on your computer, only after you allow it for that notebook; what a notebook's own code does is up to that code. If your Python lacks `ipykernel`, the app downloads it from PyPI only when you press the button; PyPI then sees your IP address.
+
+## The built-in browser
+
+The browser opens the pages you ask for, and those sites see you as they would in any browser: your IP address, their own cookies and what you type into them. They follow their own privacy policies. What you type in the address bar that is not an address goes to the search engine chosen in Settings → Browser. The app adds no tracking and sends us nothing about the pages you visit.
+
+What is kept on your computer:
+
+- **Cookies.** Cookies with an expiry date are kept in the app's encrypted database, whose key is in your system's keychain, separately for each browser profile. Cookies without one end when you quit the app.
+- **Everything else a site stores** (its cache, local storage and databases) stays in memory only and is gone when you quit.
+- **Saved logins.** The site, username and password you save are kept in the same encrypted database. A login fills only when you pick it, and only on the exact site it was saved for.
+- **Tabs.** The addresses of your open tabs, so they can open again.
+- **Downloads.** Files go to your Downloads folder and are never opened by themselves.
+
+What some of its features do:
+
+- **Offer to save a password.** While "Offer to save" is on in Settings → Passwords (it is on by default), the app looks for sign-in forms in the pages you open, on your computer only. It holds what you sent with one in memory until you answer whether to save it, or close the tab. Turn it off and pages are not looked at.
+- **Import cookies.** The app reads Chrome's cookies only when you start an import, and only for the sites you choose. On macOS, your system asks you first for the key Chrome locks its cookies with; the app uses it once and does not keep it. You can also import from a file.
+- **Import or export logins.** An exported file is not encrypted: anyone who opens it can read every password.
+- **Annotate.** The app reads the parts of a page you pick, and takes a picture of it, only while Annotate is on. They go into your chat's message box, and to your CLI's provider only if you send that message.
+
+Cookies never leave your computer through our sync. Saved logins are synced only if you turn on "Sync to my other devices" in Settings → Passwords, on each device. They are then end-to-end encrypted on your computer, with post-quantum keys, and the server cannot read them. Turning it off leaves each device the logins it has.
+
+To erase this data: Settings → Browser signs a profile out of its sites or removes it, and Settings → Passwords deletes saved logins.
 
 ## Where it runs
 
