@@ -34,7 +34,13 @@ Nunca llama a la API de un modelo ni te pide una clave de API. Tus inicios de se
 - **Un navegador integrado.** Páginas en pestañas, cada una con su historial, búsqueda en la página, zoom, descargas y tamaños de móvil, tableta y portátil. Con Anotar puedes elegir una parte de la página, o dibujar sobre ella, y pasarla a un chat con una nota. Los perfiles mantienen sesiones separadas, las cookies se importan de Chrome sitio a sitio y los accesos guardados solo se rellenan cuando eliges uno.
 - **Actividad y uso.** Mira qué agentes te necesitan y cuánto queda de cada límite, desde la barra lateral y la barra de estado.
 - **Dictado.** Habla en vez de escribir. La voz se convierte en texto en tu ordenador, con un modelo que tú decides descargar.
-- **Equipos y colas.** Pasa trabajo entre agentes y deja mensajes en cola para cuando se renueve un límite.
+- **Equipos y colas.** Pasa trabajo entre agentes, deja que un coordinador ponga a trabajar a otros en worktrees separados y deja mensajes en cola para cuando se renueve un límite.
+- **Automatizaciones.** Mensajes que se ejecutan con un horario, cada uno como un chat normal, también con la app cerrada si lo marcas.
+- **Tareas.** Incidencias y pull requests de GitHub, GitLab, Linear y Jira, y un worktree a partir de cualquier incidencia.
+- **Servidores MCP y skills.** Una sola lista de servidores MCP para todos tus agentes, y skills que puedes compartir con un enlace.
+- **El comando `nexum`.** Crea worktrees y chats desde una terminal, o deja que lo haga un agente.
+- **Tu propio bot de Telegram.** Escríbele desde el móvil; el agente trabaja en tu ordenador y te pregunta antes de editar.
+- **Temas.** Colores de un repositorio de git o de una carpeta, en el formato de Orca.
 - **Sincronización y móvil.** Sincronización cifrada de extremo a extremo entre tus dispositivos, y control desde el móvil.
 - **Salta a cualquier sitio.** ⌘K / Ctrl+K encuentra cualquier chat, archivo o acción; los ajustes también se pueden buscar.
 - **11 idiomas.** Inglés y español revisados a mano; el resto, traducción automática.
@@ -61,7 +67,7 @@ También necesitas al menos una de las CLI. NexumAI Studio puede instalarlas des
 ## Privacidad y principios
 
 1. **Sin APIs ni claves de API de proveedores de IA.** Solo las CLI oficiales. La única excepción es el endpoint de uso de cada proveedor, para mostrar tus límites.
-2. **Tus credenciales no se mueven.** El inicio de sesión siempre lo hace la CLI oficial, en la terminal integrada. Para mostrar el uso, la app lee en memoria el token de una CLI y lo envía solo al endpoint de uso de ese proveedor. El navegador integrado guarda sus cookies y los accesos guardados en la base de datos cifrada de la app. Los accesos guardados solo se sincronizan si lo activas, cifrados de extremo a extremo con claves poscuánticas.
+2. **Tus credenciales no se mueven.** El inicio de sesión siempre lo hace la CLI oficial, en la terminal integrada. Para mostrar el uso, la app lee en memoria el token de una CLI y lo envía solo al endpoint de uso de ese proveedor. El navegador integrado guarda sus cookies y los accesos guardados en la base de datos cifrada de la app. Los accesos guardados solo se sincronizan si lo activas, cifrados de extremo a extremo con claves poscuánticas. Las claves que pegas para Linear, Jira o Telegram se quedan en el almacén de secretos de tu sistema y solo van a ese servicio.
 3. **Cambiar de cuenta solo cambia de carpeta.** La CLI pasa a usar la carpeta de configuración de otra cuenta, con una copia de esa única conversación para poder seguirla, y nunca se copian credenciales.
 4. **Los datos de uso anónimos están desactivados** hasta que los actives.
 

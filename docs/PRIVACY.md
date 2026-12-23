@@ -17,6 +17,7 @@ The NexumAI runs it. To contact us, open an issue in the repository: [https://gi
 - Encrypted sync data. It is encrypted on your computer and the server cannot read it.
 - Your devices' public keys and pairing requests.
 - Relay connections for phone control. They pass messages between your computer and your phone without keeping them.
+- Skills you share with a link: their name, description and files. They are not encrypted: anyone with the link can read them. See "Shared skills" below.
 - If you subscribe to Studio Pro: your subscription's status, price and renewal or end dates. Card and billing details stay with Stripe.
 
 ## What never leaves your computer
@@ -50,6 +51,20 @@ Cookies never leave your computer through our sync. Saved logins are synced only
 
 To erase this data: Settings → Browser signs a profile out of its sites or removes it, and Settings → Passwords deletes saved logins.
 
+## Automations, integrations and bots
+
+- **Automations.** They are kept on your computer. If you tick "Also run while the app is closed", the app adds a timer to your system (launchd, Task Scheduler or systemd) that opens it without a window for that run. Turning the option off removes the timer.
+- **GitHub and GitLab.** The Tasks page uses your own `gh` and `glab`, with their own sign-in.
+- **Linear and Jira.** The key you paste is kept in your system's secret store and sent only to that service, directly from your computer. Disconnecting deletes it from your computer.
+- **MCP servers.** The app adds and removes them with each CLI's own commands. For a server that needs a key, you give the name of an environment variable; the app reads its value from your shell, in memory, and passes it only to the CLIs you turned that server on for. The app does not store the value.
+- **The `nexum` command.** It talks to the open app through a local connection that only your computer can reach, with a random key kept in a file in the app's data folder. Nothing goes over the internet.
+- **Telegram bots.** The bot's token is kept in your system's secret store and sent only to Telegram. While the app is open, it reads the bot's messages directly from Telegram. What you write to the bot, the agent's answers and what it asks to do, such as commands and the text of edits, pass through Telegram, which can read them under its own privacy policy. The app keeps your Telegram id and first name, to answer only you. Messages from other people are ignored and not kept. Removing the bot deletes its token from your computer; its messages stay in Telegram until you delete them there.
+- **Themes.** A theme is downloaded from the git address you give, whose site sees your IP address. Themes only change colors and stay on your computer.
+
+## Shared skills
+
+Sharing a skill sends its files to our server only after you have seen the list and pressed "Create link". You need to be signed in. The files are not end-to-end encrypted, and anyone with the link can read them, so don't share anything secret. Hidden files are left out. Taking the link back deletes the files from the server, and so does deleting your account. Someone who already added the skill keeps their copy.
+
 ## Where it runs
 
 On Cloudflare: Workers, D1 and Durable Objects. Sign-in codes are emailed through Resend, which receives your email address and the code. Studio Pro is sold through Stripe, the merchant of record (Stripe Managed Payments): it handles the checkout, your payment details, tax and the invoices under its own privacy policy, and receives your email address and your account's random id to link the subscription to your account.
@@ -60,7 +75,7 @@ Your data is kept until you delete your account. Signing out does not delete you
 
 ## How to delete everything
 
-In the app, go to Settings → Profile → Delete account. This cancels a running Studio Pro subscription and erases your sign-in, your subscription status, your encrypted synced data, and your paired devices and phones from the server. Stripe keeps its own records of past payments, as the law requires. Everything on your computers, and your CLI logins, stays where it is.
+In the app, go to Settings → Profile → Delete account. This cancels a running Studio Pro subscription and erases your sign-in, your subscription status, your encrypted synced data, the skills you shared, and your paired devices and phones from the server. Stripe keeps its own records of past payments, as the law requires. Everything on your computers, and your CLI logins, stays where it is.
 
 ## Anonymous usage data (off unless you turn it on)
 

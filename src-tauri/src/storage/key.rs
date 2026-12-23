@@ -50,7 +50,7 @@ fn entry() -> Result<keyring::Entry, StorageError> {
     keyring::Entry::new(SERVICE, ENTRY).map_err(unavailable)
 }
 
-/// A key the user pasted for Linear or Jira (CLAUDE.md, rule 1), under `name`.
+/// A key the user pasted for Linear, Jira or a Telegram bot (CLAUDE.md, rule 1), under `name`.
 fn login_entry(name: &str) -> Result<keyring::Entry, StorageError> {
     keyring::Entry::new(SERVICE, &format!("login-{name}")).map_err(unavailable)
 }

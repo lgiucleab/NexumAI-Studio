@@ -34,7 +34,13 @@ It never calls a model API and never asks for an API key. Your CLI sign-ins stay
 - **A built-in browser.** Pages in tabs, each with its history, find on page, zoom, downloads, and phone, tablet and laptop sizes. Annotate lets you pick or draw on part of a page and hand it to a chat with a note. Profiles keep separate sign-ins, cookies can be imported from Chrome site by site, and saved logins fill only when you pick one.
 - **Activity and usage.** See which agents need you, and how much of each limit is left, from the sidebar and the status bar.
 - **Dictation.** Talk instead of typing. Speech is turned into text on your computer, with a model you choose to download.
-- **Teams and queues.** Hand work between agents, and queue prompts for when a limit resets.
+- **Teams and queues.** Hand work between agents, let a coordinator start its own workers in separate worktrees, and queue prompts for when a limit resets.
+- **Automations.** Prompts that run on a schedule, each as a normal chat, also with the app closed if you tick it.
+- **Tasks.** Issues and pull requests from GitHub, GitLab, Linear and Jira, and a worktree started from any issue.
+- **MCP servers and skills.** One list of MCP servers for all your agents, and skills you can share with a link.
+- **The `nexum` command.** Start worktrees and chats from a terminal, or let an agent do it.
+- **A Telegram bot of your own.** Write to it from your phone; the agent works on your computer and asks you before it edits.
+- **Themes.** Colors from a git repository or a folder, in Orca's format.
 - **Sync and phone.** End-to-end encrypted sync between your devices, and control from your phone.
 - **Jump anywhere.** ⌘K / Ctrl+K finds any chat, file or action; settings are searchable too.
 - **11 languages.** English and Spanish reviewed by hand; the rest machine-translated.
@@ -61,7 +67,7 @@ You also need at least one of the CLIs. NexumAI Studio can install them for you 
 ## Privacy and principles
 
 1. **No AI provider APIs or API keys.** Only the official CLIs. The one exception is each provider's own usage endpoint, to show your limits.
-2. **Your credentials stay put.** Sign-in always happens in the official CLI, in the built-in terminal. To show usage, the app reads a CLI's token in memory and sends it only to that provider's usage endpoint. The built-in browser keeps its cookies and saved logins in the app's encrypted database. Saved logins sync only if you turn that on, end-to-end encrypted with post-quantum keys.
+2. **Your credentials stay put.** Sign-in always happens in the official CLI, in the built-in terminal. To show usage, the app reads a CLI's token in memory and sends it only to that provider's usage endpoint. The built-in browser keeps its cookies and saved logins in the app's encrypted database. Saved logins sync only if you turn that on, end-to-end encrypted with post-quantum keys. Keys you paste for Linear, Jira or Telegram stay in your system's secret store and go only to that service.
 3. **Account switching only changes folders.** It points the CLI at another account's config folder, with a copy of that one conversation so it can go on, and never copies credentials.
 4. **Anonymous usage data is off** until you turn it on.
 

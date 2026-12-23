@@ -17,6 +17,7 @@ El proyecto NexumAI Studio. Para contactarnos, abre una incidencia en el reposit
 - Datos de sincronización cifrados. Se cifran en tu ordenador y el servidor no puede leerlos.
 - Las claves públicas de tus dispositivos y las solicitudes de emparejamiento.
 - Conexiones de retransmisión para el control desde el móvil. Pasan mensajes entre tu ordenador y tu móvil sin guardarlos.
+- Las skills que compartes con un enlace: su nombre, su descripción y sus archivos. No van cifradas: cualquiera con el enlace puede leerlas. Consulta «Skills compartidas» más abajo.
 - Si te suscribes a Studio Pro: el estado de tu suscripción, su precio y sus fechas de renovación o fin. Los datos de tarjeta y de facturación se quedan en Stripe.
 
 ## Qué nunca sale de tu ordenador
@@ -50,6 +51,20 @@ Las cookies nunca salen de tu ordenador a través de nuestra sincronización. Lo
 
 Para borrar estos datos: Ajustes → Navegador cierra la sesión de un perfil en sus sitios o lo elimina, y Ajustes → Contraseñas borra los accesos guardados.
 
+## Automatizaciones, integraciones y bots
+
+- **Automatizaciones.** Se guardan en tu ordenador. Si marcas que también se ejecuten con la app cerrada, la app añade a tu sistema un temporizador (launchd, Programador de tareas o systemd) que la abre sin ventana para esa ejecución. Al desactivar la opción, el temporizador se quita.
+- **GitHub y GitLab.** La página Tareas usa tus propios `gh` y `glab`, con su propio inicio de sesión.
+- **Linear y Jira.** La clave que pegas se guarda en el almacén de secretos de tu sistema y se envía solo a ese servicio, directamente desde tu ordenador. Al desconectar, se borra de tu ordenador.
+- **Servidores MCP.** La app los añade y los quita con los comandos de cada CLI. Si un servidor necesita una clave, das el nombre de una variable de entorno; la app lee su valor de tu shell, en memoria, y lo pasa solo a las CLI en las que activaste ese servidor. La app no guarda el valor.
+- **El comando `nexum`.** Habla con la app abierta por una conexión local a la que solo llega tu ordenador, con una clave aleatoria guardada en un archivo de la carpeta de datos de la app. Nada pasa por internet.
+- **Bots de Telegram.** El token del bot se guarda en el almacén de secretos de tu sistema y se envía solo a Telegram. Mientras la app está abierta, lee los mensajes del bot directamente de Telegram. Lo que escribes al bot, las respuestas del agente y lo que pide hacer, como comandos y el texto de las ediciones, pasan por Telegram, que puede leerlos según su propia política de privacidad. La app guarda tu id de Telegram y tu nombre, para responderte solo a ti. Los mensajes de otras personas se ignoran y no se guardan. Al quitar el bot, su token se borra de tu ordenador; sus mensajes siguen en Telegram hasta que los borres allí.
+- **Temas.** Un tema se descarga de la dirección de git que indiques, cuyo sitio ve tu dirección IP. Los temas solo cambian colores y se quedan en tu ordenador.
+
+## Skills compartidas
+
+Al compartir una skill, sus archivos van a nuestro servidor solo después de que veas la lista y pulses el botón para crear el enlace. Tienes que haber iniciado sesión. Los archivos no van cifrados de extremo a extremo y cualquiera con el enlace puede leerlos, así que no compartas nada secreto. Los archivos ocultos se dejan fuera. Al retirar el enlace, los archivos se borran del servidor, y también al eliminar tu cuenta. Quien ya añadió la skill conserva su copia.
+
 ## Dónde se ejecuta
 
 En Cloudflare: Workers, D1 y Durable Objects. Los códigos de acceso se envían por correo a través de Resend, que recibe tu dirección y el código. Studio Pro se vende a través de Stripe, el vendedor oficial (merchant of record, con Stripe Managed Payments): gestiona el pago, tus datos de pago, los impuestos y las facturas según su propia política de privacidad, y recibe tu correo y el identificador aleatorio de tu cuenta para vincular la suscripción a ella.
@@ -60,7 +75,7 @@ Tus datos se guardan hasta que elimines tu cuenta. Cerrar sesión no elimina la 
 
 ## Cómo eliminarlo todo
 
-En la aplicación, ve a Ajustes → Perfil → Eliminar cuenta. Esto cancela una suscripción activa a Studio Pro y borra del servidor tu inicio de sesión, el estado de tu suscripción, tus datos sincronizados cifrados y tus dispositivos y móviles emparejados. Stripe conserva sus propios registros de pagos anteriores, como exige la ley. Todo lo que hay en tus ordenadores, y tus inicios de sesión en las CLI, se queda donde está.
+En la aplicación, ve a Ajustes → Perfil → Eliminar cuenta. Esto cancela una suscripción activa a Studio Pro y borra del servidor tu inicio de sesión, el estado de tu suscripción, tus datos sincronizados cifrados, las skills que compartiste y tus dispositivos y móviles emparejados. Stripe conserva sus propios registros de pagos anteriores, como exige la ley. Todo lo que hay en tus ordenadores, y tus inicios de sesión en las CLI, se queda donde está.
 
 ## Datos de uso anónimos (desactivados salvo que los actives)
 
