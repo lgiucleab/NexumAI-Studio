@@ -257,6 +257,9 @@
       "stopped": "この Linux ディストリビューションは停止しています。接続すると起動します。",
       "machine": "マシンを作成できませんでした。破棄スクリプトを実行したため、何も残っていないはずです。",
       "machine_left": "破棄スクリプトが失敗しました。マシンがまだ動いていて料金がかかる可能性があります。クラウド事業者側で確認してください。"
+    },
+    "sound": {
+      "failed": "この音は再生できません。10 MBまでのMP3、WAV、OGG、M4A、AAC、FLACファイルを選んでください。"
     }
   },
   "clients": {
@@ -1907,7 +1910,6 @@
     "terminalTitle": "ターミナルが終了しました · {{project}}",
     "terminalBody": "{{name}} がコード {{code}} で終了しました",
     "shell": "ターミナル",
-    "title": "通知",
     "body": "このコンピュータのネイティブ通知です。このデバイスにのみ保存されます。",
     "reply": "返信の準備完了",
     "replyHint": "返信が完了しました。",
@@ -1922,8 +1924,31 @@
     "onlyUnfocused": "NexumAI Studio が前面にないときのみ",
     "onlyUnfocusedHint": "アプリを見ている間は通知しません。",
     "clickNote": "macOS では、通知をクリックすると NexumAI Studio が前面に出ます。",
-    "close": "閉じる",
-    "questionBody": "「{{title}}」から質問があります"
+    "questionBody": "「{{title}}」から質問があります",
+    "near": "上限が近い",
+    "nearHint": "5時間または週間の上限が80%に達したとき。",
+    "nearTitle": "上限が近い · {{account}}",
+    "fiveHourNear": "5時間の上限: {{pct}}%",
+    "sevenDayNear": "週間の上限: {{pct}}%",
+    "sounds": {
+      "system": "システムの音",
+      "none": "音なし",
+      "chime": "チャイム",
+      "knock": "ノック"
+    },
+    "soundOf": "「{{name}}」の音: {{sound}}",
+    "chooseFile": "ファイルを選択…",
+    "play": "再生",
+    "playOf": "「{{name}}」の音を再生",
+    "volume": "音量",
+    "volumeHint": "NexumAI Studioの音とあなたのファイルの音量です。おやすみモード中も鳴りますが、システムの音は鳴りません。",
+    "percent": "{{n}}%",
+    "computers": "コンピューター",
+    "hostHint": "SSHホスト。新しいホストは最初からオンです。",
+    "mute": "通知をミュート",
+    "muteChat": "このチャット",
+    "muteWorktree": "このワークツリー",
+    "muted": "通知はミュート中"
   },
   "agent": {
     "empty": "チャットにフォーカスすると、そのエージェントが表示されます。",

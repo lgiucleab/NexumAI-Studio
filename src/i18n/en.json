@@ -257,6 +257,9 @@
       "stopped": "This Linux distribution is stopped. Connect starts it.",
       "machine": "The machine could not be made. The destroy script ran, so nothing should be left.",
       "machine_left": "The destroy script failed. The machine may still be running and cost money: check with your cloud provider."
+    },
+    "sound": {
+      "failed": "That sound can't be played. Pick an MP3, WAV, OGG, M4A, AAC or FLAC file of up to 10 MB."
     }
   },
   "clients": {
@@ -1908,7 +1911,6 @@
     "terminalTitle": "Terminal finished · {{project}}",
     "terminalBody": "{{name}} exited with code {{code}}",
     "shell": "Terminal",
-    "title": "Notifications",
     "body": "Native notifications from this computer. Saved on this device only.",
     "reply": "Reply ready",
     "replyHint": "A reply finished.",
@@ -1923,8 +1925,31 @@
     "onlyUnfocused": "Only when NexumAI Studio isn't in front",
     "onlyUnfocusedHint": "Stay quiet while you're looking at the app.",
     "clickNote": "On macOS, clicking a notification brings NexumAI Studio forward.",
-    "close": "Close",
-    "questionBody": "“{{title}}” has a question for you"
+    "questionBody": "“{{title}}” has a question for you",
+    "near": "Limit nearly reached",
+    "nearHint": "A 5-hour or weekly limit gets to 80%.",
+    "nearTitle": "Limit nearly reached · {{account}}",
+    "fiveHourNear": "5-hour limit at {{pct}}%",
+    "sevenDayNear": "Weekly limit at {{pct}}%",
+    "sounds": {
+      "system": "System sound",
+      "none": "No sound",
+      "chime": "Chime",
+      "knock": "Knock"
+    },
+    "soundOf": "Sound of “{{name}}”: {{sound}}",
+    "chooseFile": "Choose a file…",
+    "play": "Play",
+    "playOf": "Play the sound of “{{name}}”",
+    "volume": "Volume",
+    "volumeHint": "For NexumAI Studio's sounds and your files. They also play while Do Not Disturb is on; the system sound does not.",
+    "percent": "{{n}}%",
+    "computers": "Computers",
+    "hostHint": "SSH host. A new one starts on.",
+    "mute": "Mute notifications",
+    "muteChat": "This chat",
+    "muteWorktree": "This worktree",
+    "muted": "Notifications muted"
   },
   "agent": {
     "empty": "Focus a chat to see its agent.",

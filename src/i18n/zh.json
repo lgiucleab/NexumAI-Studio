@@ -257,6 +257,9 @@
       "stopped": "此 Linux 发行版已停止。连接时会启动它。",
       "machine": "无法创建主机。已运行销毁脚本，应该没有残留。",
       "machine_left": "销毁脚本失败。主机可能仍在运行并产生费用：请到云服务商处检查。"
+    },
+    "sound": {
+      "failed": "无法播放该声音。请选择不超过 10 MB 的 MP3、WAV、OGG、M4A、AAC 或 FLAC 文件。"
     }
   },
   "clients": {
@@ -1907,7 +1910,6 @@
     "terminalTitle": "终端已结束 · {{project}}",
     "terminalBody": "{{name}} 已退出，退出码 {{code}}",
     "shell": "终端",
-    "title": "通知",
     "body": "来自此电脑的原生通知。仅保存在此设备上。",
     "reply": "回复已就绪",
     "replyHint": "回复已完成。",
@@ -1922,8 +1924,31 @@
     "onlyUnfocused": "仅当 NexumAI Studio 不在前台时",
     "onlyUnfocusedHint": "你正在看应用时保持安静。",
     "clickNote": "在 macOS 上，点击通知会将 NexumAI Studio 调到前台。",
-    "close": "关闭",
-    "questionBody": "“{{title}}”有问题要问你"
+    "questionBody": "“{{title}}”有问题要问你",
+    "near": "即将达到限额",
+    "nearHint": "5 小时或每周限额达到 80%。",
+    "nearTitle": "即将达到限额 · {{account}}",
+    "fiveHourNear": "5 小时限额：{{pct}}%",
+    "sevenDayNear": "每周限额：{{pct}}%",
+    "sounds": {
+      "system": "系统声音",
+      "none": "无声音",
+      "chime": "铃声",
+      "knock": "敲门声"
+    },
+    "soundOf": "“{{name}}”的声音：{{sound}}",
+    "chooseFile": "选择文件…",
+    "play": "播放",
+    "playOf": "播放“{{name}}”的声音",
+    "volume": "音量",
+    "volumeHint": "用于 NexumAI Studio 的声音和你的文件。勿扰模式下它们仍会播放，系统声音则不会。",
+    "percent": "{{n}}%",
+    "computers": "计算机",
+    "hostHint": "SSH 主机。新主机默认开启。",
+    "mute": "静音通知",
+    "muteChat": "此聊天",
+    "muteWorktree": "此工作树",
+    "muted": "通知已静音"
   },
   "agent": {
     "empty": "聚焦一个聊天以查看其代理。",

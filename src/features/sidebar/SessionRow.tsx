@@ -16,6 +16,7 @@ import { cn } from '../../lib/cn'
 import { hostOf } from '../../lib/place'
 import { modLabel } from '../../lib/platform'
 import { HostChip } from '../ssh/HostDot'
+import { MutedMark } from '../notifications/MuteItems'
 import { LinkMark } from '../links/LinkMark'
 import { clock } from '../chat/format'
 import type { sessionLine } from '../chat/transcript'
@@ -134,6 +135,7 @@ export function SessionRow({
               className="flex-none text-faint"
             />
           )}
+          <MutedMark chat={session} />
           {host && <HostChip id={host} />}
           {session.originDevice && (
             <span className="flex-none rounded-full border border-input px-1.5 text-[11.5px] whitespace-nowrap text-faint">

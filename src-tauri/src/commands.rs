@@ -170,6 +170,7 @@ pub const ERROR_CODES: &[&str] = &[
     "ssh.stopped",
     "ssh.machine",
     "ssh.machine_left",
+    "sound.failed",
     "speech.download",
     "speech.corrupt",
     "speech.not_downloaded",
@@ -1020,9 +1021,13 @@ pub fn queue_remove(state: State<'_, AppState>, id: Uuid) -> Result<(), ApiError
 /// Rust side so the webview needs no notification permission. Failures are
 /// ignored: a missed notification must never break a send.
 #[tauri::command]
-pub fn notify(app: tauri::AppHandle, title: String, body: String) {
+pub fn notify(app: tauri::AppHandle, title: String, body: String, sound: bool) {
     use tauri_plugin_notification::NotificationExt;
-    let _ = app.notification().builder().title(title).body(body).show();
+    let mut note = app.notification().builder().title(title).body(body);
+    if sound {
+        note = note.sound(crate::sounds::SYSTEM);
+    }
+    let _ = note.show();
 }
 
 /// Pushes a local change soon, so other devices see it without waiting for a poll.

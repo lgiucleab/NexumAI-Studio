@@ -12,27 +12,6 @@ export type SettingEntry = { id: string; title: string; description?: string; ke
 /** Settings sections that hold searchable rows. */
 export type SearchableSection = Exclude<SectionId, 'start' | 'project'>
 
-/** Extra words for a whole section. */
-export const SECTION_KEYWORDS: Partial<Record<SearchableSection, string[]>> = {
-  accounts: ['sign in', 'login', 'claude', 'codex', 'gemini', 'opencode', 'cli'],
-  agents: [
-    'install',
-    'update',
-    'cli',
-    'copilot',
-    'cursor',
-    'grok',
-    'goose',
-    'qwen',
-    'kimi',
-    'kiro'
-  ],
-  sync: ['devices', 'encryption', 'recovery key', 'backup'],
-  about: ['version', 'licenses'],
-  privacy: ['telemetry', 'analytics'],
-  updates: ['version', 'upgrade']
-}
-
 /** Each section's searchable rows, in the order they show. */
 export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>> = {
   profile: [
@@ -279,8 +258,21 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
     { id: 'reply', title: 'notify.reply', description: 'notify.replyHint' },
     { id: 'permission', title: 'notify.permission', description: 'notify.permissionHint' },
     { id: 'failure', title: 'notify.failure', description: 'notify.failureHint' },
+    {
+      id: 'near',
+      title: 'notify.near',
+      description: 'notify.nearHint',
+      keywords: ['80%', 'usage']
+    },
     { id: 'terminal', title: 'notify.terminal', description: 'notify.terminalHint' },
     { id: 'queued', title: 'notify.queued', description: 'notify.queuedHint' },
+    {
+      id: 'volume',
+      title: 'notify.volume',
+      description: 'notify.volumeHint',
+      keywords: ['sound', 'mp3', 'wav']
+    },
+    { id: 'computers', title: 'notify.computers', keywords: ['ssh', 'mute'] },
     { id: 'onlyUnfocused', title: 'notify.onlyUnfocused', description: 'notify.onlyUnfocusedHint' },
     {
       id: 'dockBadge',

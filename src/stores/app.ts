@@ -58,7 +58,7 @@ import { useReviewView } from '../features/review/view'
 import type { Opener } from '../features/terminals/entry'
 import { terminals } from '../features/terminals/registry'
 import type { Address } from '../features/browser/urls'
-import { limitsReached, send as notify } from '../features/notifications/notify'
+import { limitsReached, NEAR, send } from '../features/notifications/notify'
 import { useSettings } from './settings'
 import { useCreating } from './creating'
 import { useFollowUps } from './followUps'
@@ -871,6 +871,17 @@ function projectOf(state: State, c: PaneContent): string | undefined {
   return Object.entries(lists).find(([, list]) => list.some((x) => x.id === c.id))?.[0]
 }
 
+/** Sends a notification and goes on: a sound may have to be read first. */
+const notify = (...args: Parameters<typeof send>) => void send(...args)
+
+/** The chat a terminal was opened from. */
+function terminalChat(s: State, id: string): Session | undefined {
+  const chat = Object.values(s.terminalsByProject)
+    .flat()
+    .find((t) => t.id === id)?.session
+  return chat ? findSession(s, chat) : undefined
+}
+
 /** The app store. */
 export const useApp = create<State & Actions>()((set, get) => {
   /** Targets whose `gitOutput` came from reading the status (a later read clears it). */
@@ -1145,12 +1156,15 @@ export const useApp = create<State & Actions>()((set, get) => {
       i18n.t('notify.terminalBody', {
         name: (command && commandName(command)) ?? i18n.t('notify.shell'),
         code: code ?? '?'
-      })
+      }),
+      terminalChat(s, id)
     )
   }
 
   /** Limit windows already reported, so each is reported once. */
   const limitsSeen = new Set<string>()
+  /** The same for those nearly reached. */
+  const limitsNear = new Set<string>()
   /** Sessions whose turn just hit a limit: their failed turn_end isn't reported again. */
   const limitedSessions = new Set<string>()
 
@@ -1165,7 +1179,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       // Mostly announced already by the usage reading that came before it.
       if (!limitedSessions.has(sessionId)) {
         limitedSessions.add(sessionId)
-        notify('failure', i18n.t('notify.limitTitle', { account }), session.title)
+        notify('failure', i18n.t('notify.limitTitle', { account }), session.title, session)
       }
     } else if (event.type === 'permission_request') {
       // Nexum answers "Always allow" requests itself right after; only an
@@ -1193,7 +1207,8 @@ export const useApp = create<State & Actions>()((set, get) => {
             i18n.t('notify.permissionTitle', { account }),
             questionsOf(event.tool, event.input)
               ? i18n.t('notify.questionBody', { title: session.title })
-              : i18n.t('notify.permissionBody', { title: session.title, tool: event.tool })
+              : i18n.t('notify.permissionBody', { title: session.title, tool: event.tool }),
+            session
           )
         }
       }, 1500)
@@ -1201,9 +1216,9 @@ export const useApp = create<State & Actions>()((set, get) => {
       // A turn cut short by a limit was already announced by "Limit reached".
       const limited = limitedSessions.delete(sessionId)
       if (!event.is_error) {
-        notify('reply', i18n.t('queue.replyReady'), session.title)
+        notify('reply', i18n.t('queue.replyReady'), session.title, session)
       } else if (!limited) {
-        notify('failure', i18n.t('notify.failedTitle', { account }), session.title)
+        notify('failure', i18n.t('notify.failedTitle', { account }), session.title, session)
       }
     } else if (event.type === 'usage') {
       for (const r of limitsReached(session.accountId, event, limitsSeen)) {
@@ -1219,8 +1234,20 @@ export const useApp = create<State & Actions>()((set, get) => {
         notify(
           'failure',
           i18n.t('notify.limitTitle', { account }),
-          time ? i18n.t('notify.resets', { limit, time }) : limit
+          time ? i18n.t('notify.resets', { limit, time }) : limit,
+          session
         )
+      }
+      for (const r of limitsReached(session.accountId, event, limitsNear, NEAR)) {
+        // One that is full already was announced as that.
+        if (r.pct < 100) {
+          notify(
+            'near',
+            i18n.t('notify.nearTitle', { account }),
+            i18n.t(`notify.${r.window}Near`, { pct: Math.round(r.pct) }),
+            session
+          )
+        }
       }
     }
   }
@@ -1413,7 +1440,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       delete queueRetry[item.id]
       return { queueRetry }
     })
-    notify('queued', i18n.t('queue.sentTitle'), session.title)
+    notify('queued', i18n.t('queue.sentTitle'), session.title, session)
   }
 
   /** Records a failed queued send, keeping the chat a continued send made. */

@@ -38,6 +38,7 @@ import type { Session, SidebarSection } from '../../lib/api'
 import { useApp, accountsBeside } from '../../stores/app'
 import { tabKey } from '../../stores/layout'
 import { switchTargets } from '../chat/switchTargets'
+import { MuteItems } from '../notifications/MuteItems'
 import { LinkDialog, LinkItems } from '../links/LinkMark'
 import { BulkMenu } from './BulkMenu'
 import { ChildItems } from './ChildItems'
@@ -262,6 +263,7 @@ export function ChatMenu({ session, children }: { session: Session; children: Re
             </ContextMenuSub>
             <ChildItems session={session} kids={kids} />
             <LinkItems session={session} onEdit={() => setDialog('link')} />
+            <MuteItems chat={session} />
             <ContextMenuItem onSelect={() => update({ keepAwake: !session.keepAwake })}>
               <CoffeeIcon aria-hidden />
               {t('chatMenu.keepAwake')}

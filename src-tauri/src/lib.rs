@@ -46,6 +46,7 @@ mod scm_commands;
 pub mod sealed;
 pub mod sessions;
 pub mod shell_history;
+pub mod sounds;
 pub mod speech;
 pub mod ssh;
 pub mod storage;
@@ -306,6 +307,8 @@ pub fn run() {
             commands::queue_remove,
             sync::commands::queue_claim,
             commands::notify,
+            sounds::sound_pick,
+            sounds::sound_read,
             commands::sessions_list,
             commands::sessions_create,
             commands::sessions_create_worktree,

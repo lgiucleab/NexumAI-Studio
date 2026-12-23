@@ -257,6 +257,9 @@
       "stopped": "이 Linux 배포판은 중지되어 있습니다. 연결하면 시작됩니다.",
       "machine": "머신을 만들지 못했습니다. 삭제 스크립트가 실행되었으므로 남은 것이 없어야 합니다.",
       "machine_left": "삭제 스크립트가 실패했습니다. 머신이 아직 실행 중이며 비용이 들 수 있습니다. 클라우드 업체에서 확인하세요."
+    },
+    "sound": {
+      "failed": "이 소리를 재생할 수 없습니다. 10MB 이하의 MP3, WAV, OGG, M4A, AAC 또는 FLAC 파일을 선택하세요."
     }
   },
   "clients": {
@@ -1907,7 +1910,6 @@
     "terminalTitle": "터미널 종료 · {{project}}",
     "terminalBody": "{{name}}이(가) 코드 {{code}}(으)로 종료됨",
     "shell": "터미널",
-    "title": "알림",
     "body": "이 컴퓨터의 기본 알림입니다. 이 기기에만 저장됩니다.",
     "reply": "답변 준비됨",
     "replyHint": "답변이 끝났습니다.",
@@ -1922,8 +1924,31 @@
     "onlyUnfocused": "NexumAI Studio가 앞에 있지 않을 때만",
     "onlyUnfocusedHint": "앱을 보고 있는 동안에는 알리지 않습니다.",
     "clickNote": "macOS에서는 알림을 클릭하면 NexumAI Studio가 앞으로 나옵니다.",
-    "close": "닫기",
-    "questionBody": "“{{title}}”에서 질문이 있습니다"
+    "questionBody": "“{{title}}”에서 질문이 있습니다",
+    "near": "한도 임박",
+    "nearHint": "5시간 또는 주간 한도가 80%에 도달할 때.",
+    "nearTitle": "한도 임박 · {{account}}",
+    "fiveHourNear": "5시간 한도: {{pct}}%",
+    "sevenDayNear": "주간 한도: {{pct}}%",
+    "sounds": {
+      "system": "시스템 소리",
+      "none": "소리 없음",
+      "chime": "차임",
+      "knock": "노크"
+    },
+    "soundOf": "“{{name}}” 소리: {{sound}}",
+    "chooseFile": "파일 선택…",
+    "play": "재생",
+    "playOf": "“{{name}}” 소리 재생",
+    "volume": "음량",
+    "volumeHint": "NexumAI Studio 소리와 내 파일에 적용됩니다. 방해 금지 모드에서도 재생되지만 시스템 소리는 재생되지 않습니다.",
+    "percent": "{{n}}%",
+    "computers": "컴퓨터",
+    "hostHint": "SSH 호스트. 새 호스트는 켜진 상태로 시작합니다.",
+    "mute": "알림 끄기",
+    "muteChat": "이 채팅",
+    "muteWorktree": "이 워크트리",
+    "muted": "알림 꺼짐"
   },
   "agent": {
     "empty": "채팅에 포커스하면 해당 에이전트가 표시됩니다.",

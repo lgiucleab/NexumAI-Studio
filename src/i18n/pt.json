@@ -257,6 +257,9 @@
       "stopped": "Esta distribuição Linux está parada. Ao conectar, ela é iniciada.",
       "machine": "Não foi possível criar a máquina. O script de destruição foi executado, então não deve restar nada.",
       "machine_left": "O script de destruição falhou. A máquina pode continuar em execução e custar dinheiro: verifique com seu provedor de nuvem."
+    },
+    "sound": {
+      "failed": "Esse som não pode ser tocado. Escolha um arquivo MP3, WAV, OGG, M4A, AAC ou FLAC de até 10 MB."
     }
   },
   "clients": {
@@ -1908,7 +1911,6 @@
     "terminalTitle": "Terminal concluído · {{project}}",
     "terminalBody": "{{name}} encerrou com código {{code}}",
     "shell": "Terminal",
-    "title": "Notificações",
     "body": "Notificações nativas deste computador. Salvo apenas neste dispositivo.",
     "reply": "Resposta pronta",
     "replyHint": "Uma resposta terminou.",
@@ -1923,8 +1925,31 @@
     "onlyUnfocused": "Só quando o NexumAI Studio não está em primeiro plano",
     "onlyUnfocusedHint": "Fica em silêncio enquanto você olha o app.",
     "clickNote": "No macOS, clicar em uma notificação traz o NexumAI Studio para a frente.",
-    "close": "Fechar",
-    "questionBody": "“{{title}}” tem uma pergunta para você"
+    "questionBody": "“{{title}}” tem uma pergunta para você",
+    "near": "Limite quase atingido",
+    "nearHint": "Um limite de 5 horas ou semanal chega a 80%.",
+    "nearTitle": "Limite quase atingido · {{account}}",
+    "fiveHourNear": "Limite de 5 horas em {{pct}}%",
+    "sevenDayNear": "Limite semanal em {{pct}}%",
+    "sounds": {
+      "system": "Som do sistema",
+      "none": "Sem som",
+      "chime": "Sino",
+      "knock": "Batida"
+    },
+    "soundOf": "Som de “{{name}}”: {{sound}}",
+    "chooseFile": "Escolher um arquivo…",
+    "play": "Ouvir",
+    "playOf": "Ouvir o som de “{{name}}”",
+    "volume": "Volume",
+    "volumeHint": "Para os sons do NexumAI Studio e seus arquivos. Eles também tocam com Não perturbe ativado; o som do sistema, não.",
+    "percent": "{{n}}%",
+    "computers": "Computadores",
+    "hostHint": "Host SSH. Os novos começam ativados.",
+    "mute": "Silenciar notificações",
+    "muteChat": "Este chat",
+    "muteWorktree": "Este worktree",
+    "muted": "Notificações silenciadas"
   },
   "agent": {
     "empty": "Foque um chat para ver seu agente.",

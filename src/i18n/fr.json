@@ -257,6 +257,9 @@
       "stopped": "Cette distribution Linux est arrêtée. La connexion la démarre.",
       "machine": "La machine n’a pas pu être créée. Le script de destruction a été exécuté : il ne devrait rien rester.",
       "machine_left": "Le script de destruction a échoué. La machine tourne peut-être encore et peut coûter de l’argent : vérifiez auprès de votre fournisseur cloud."
+    },
+    "sound": {
+      "failed": "Ce son ne peut pas être joué. Choisissez un fichier MP3, WAV, OGG, M4A, AAC ou FLAC de 10 Mo maximum."
     }
   },
   "clients": {
@@ -1908,7 +1911,6 @@
     "terminalTitle": "Terminal terminé · {{project}}",
     "terminalBody": "{{name}} s'est terminé avec le code {{code}}",
     "shell": "Terminal",
-    "title": "Notifications",
     "body": "Notifications natives de cet ordinateur. Enregistré sur cet appareil uniquement.",
     "reply": "Réponse prête",
     "replyHint": "Une réponse est terminée.",
@@ -1923,8 +1925,31 @@
     "onlyUnfocused": "Seulement quand NexumAI Studio n'est pas au premier plan",
     "onlyUnfocusedHint": "Rester silencieux quand vous regardez l'application.",
     "clickNote": "Sous macOS, cliquer sur une notification ramène NexumAI Studio au premier plan.",
-    "close": "Fermer",
-    "questionBody": "« {{title}} » a une question pour vous"
+    "questionBody": "« {{title}} » a une question pour vous",
+    "near": "Limite presque atteinte",
+    "nearHint": "Une limite de 5 heures ou hebdomadaire atteint 80 %.",
+    "nearTitle": "Limite presque atteinte · {{account}}",
+    "fiveHourNear": "Limite de 5 heures à {{pct}} %",
+    "sevenDayNear": "Limite hebdomadaire à {{pct}} %",
+    "sounds": {
+      "system": "Son du système",
+      "none": "Aucun son",
+      "chime": "Carillon",
+      "knock": "Toc-toc"
+    },
+    "soundOf": "Son de « {{name}} » : {{sound}}",
+    "chooseFile": "Choisir un fichier…",
+    "play": "Écouter",
+    "playOf": "Écouter le son de « {{name}} »",
+    "volume": "Volume",
+    "volumeHint": "Pour les sons de NexumAI Studio et vos fichiers. Ils sont aussi joués en mode Ne pas déranger, contrairement au son du système.",
+    "percent": "{{n}} %",
+    "computers": "Ordinateurs",
+    "hostHint": "Hôte SSH. Un nouvel hôte est activé au départ.",
+    "mute": "Couper les notifications",
+    "muteChat": "Ce chat",
+    "muteWorktree": "Ce worktree",
+    "muted": "Notifications coupées"
   },
   "agent": {
     "empty": "Sélectionnez une conversation pour voir son agent.",

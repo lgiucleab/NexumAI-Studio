@@ -257,6 +257,9 @@
       "stopped": "Diese Linux-Distribution ist gestoppt. Beim Verbinden wird sie gestartet.",
       "machine": "Die Maschine konnte nicht erstellt werden. Das Löschskript lief, es sollte also nichts übrig sein.",
       "machine_left": "Das Löschskript ist fehlgeschlagen. Die Maschine läuft vielleicht noch und kostet Geld: Prüfe es bei deinem Cloud-Anbieter."
+    },
+    "sound": {
+      "failed": "Dieser Ton kann nicht abgespielt werden. Wähle eine MP3-, WAV-, OGG-, M4A-, AAC- oder FLAC-Datei bis 10 MB."
     }
   },
   "clients": {
@@ -1908,7 +1911,6 @@
     "terminalTitle": "Terminal beendet · {{project}}",
     "terminalBody": "{{name}} wurde mit Code {{code}} beendet",
     "shell": "Terminal",
-    "title": "Benachrichtigungen",
     "body": "Native Benachrichtigungen von diesem Computer. Wird nur auf diesem Gerät gespeichert.",
     "reply": "Antwort bereit",
     "replyHint": "Eine Antwort ist fertig.",
@@ -1923,8 +1925,31 @@
     "onlyUnfocused": "Nur wenn NexumAI Studio nicht im Vordergrund ist",
     "onlyUnfocusedHint": "Bleibe still, solange du die App ansiehst.",
     "clickNote": "Unter macOS holt ein Klick auf eine Benachrichtigung NexumAI Studio in den Vordergrund.",
-    "close": "Schließen",
-    "questionBody": "„{{title}}“ hat eine Frage an dich"
+    "questionBody": "„{{title}}“ hat eine Frage an dich",
+    "near": "Limit fast erreicht",
+    "nearHint": "Ein 5-Stunden- oder Wochenlimit erreicht 80 %.",
+    "nearTitle": "Limit fast erreicht · {{account}}",
+    "fiveHourNear": "5-Stunden-Limit bei {{pct}} %",
+    "sevenDayNear": "Wochenlimit bei {{pct}} %",
+    "sounds": {
+      "system": "Systemton",
+      "none": "Kein Ton",
+      "chime": "Glocke",
+      "knock": "Klopfen"
+    },
+    "soundOf": "Ton für „{{name}}“: {{sound}}",
+    "chooseFile": "Datei auswählen …",
+    "play": "Anhören",
+    "playOf": "Ton für „{{name}}“ anhören",
+    "volume": "Lautstärke",
+    "volumeHint": "Für die Töne von NexumAI Studio und deine Dateien. Sie sind auch bei „Nicht stören“ zu hören, der Systemton nicht.",
+    "percent": "{{n}} %",
+    "computers": "Computer",
+    "hostHint": "SSH-Host. Neue sind zuerst eingeschaltet.",
+    "mute": "Benachrichtigungen stummschalten",
+    "muteChat": "Dieser Chat",
+    "muteWorktree": "Dieser Worktree",
+    "muted": "Benachrichtigungen stummgeschaltet"
   },
   "agent": {
     "empty": "Fokussiere einen Chat, um seinen Agent zu sehen.",

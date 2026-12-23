@@ -1545,6 +1545,26 @@ test('a limit at 100% notifies once per window', async () => {
   expect(calls.notify[0][0]).toBe(i18n.t('notify.limitTitle', { account: 'Work' }))
 })
 
+test('a limit at 80% warns once if that is on, and not again at 100%', async () => {
+  await liveS1()
+  localStorage.setItem('nexum.notifications', JSON.stringify({ near: true }))
+  const at = (five_hour_pct: number): AgentEvent => ({
+    type: 'usage',
+    five_hour_pct,
+    five_hour_resets_at: 'near-1',
+    seven_day_pct: 10,
+    seven_day_resets_at: null
+  })
+  for (const pct of [79, 81, 90, 100]) {
+    channels[0].onmessage(at(pct))
+  }
+  localStorage.removeItem('nexum.notifications')
+  expect(calls.notify.map((c) => c[0])).toEqual([
+    i18n.t('notify.nearTitle', { account: 'Work' }),
+    i18n.t('notify.limitTitle', { account: 'Work' })
+  ])
+})
+
 test("a saved command that exits notifies with its exit code; a closed shell doesn't", async () => {
   impl.commandsList = () => [
     {

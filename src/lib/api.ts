@@ -377,6 +377,7 @@ export const ERROR_CODES = [
   'ssh.stopped',
   'ssh.machine',
   'ssh.machine_left',
+  'sound.failed',
   'session.already_answered',
   'phone.sign_in',
   'phone.unreachable',
@@ -786,7 +787,12 @@ export const queueAdd = (
 ) => call<QueueItem>('queue_add', s.queueItemSchema, { sessionId, prompt, runAfter, window })
 export const queueRemove = (id: string) => call<void>('queue_remove', none, { id })
 /** Shows an OS notification. */
-export const notify = (title: string, body: string) => call<void>('notify', none, { title, body })
+export const notify = (title: string, body: string, sound: boolean) =>
+  call<void>('notify', none, { title, body, sound })
+/** Asks for a sound file; null when none was picked. */
+export const soundPick = () => call<string | null>('sound_pick', z.string().nullable())
+/** The bytes of a sound file picked before. */
+export const soundRead = (path: string) => call<ArrayBuffer>('sound_read', rawBytes, { path })
 /** True if this device may send the item (exactly one device wins). */
 export const queueClaim = (id: string) => call<boolean>('queue_claim', z.boolean(), { id })
 export const tasksList = () => call<Task[]>('tasks_list', z.array(s.taskSchema))

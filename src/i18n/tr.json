@@ -257,6 +257,9 @@
       "stopped": "Bu Linux dağıtımı durdurulmuş. Bağlanınca başlatılır.",
       "machine": "Makine oluşturulamadı. Yok etme betiği çalıştı, geriye bir şey kalmamış olmalı.",
       "machine_left": "Yok etme betiği başarısız oldu. Makine hâlâ çalışıyor ve ücret oluşturuyor olabilir: bulut sağlayıcından kontrol et."
+    },
+    "sound": {
+      "failed": "Bu ses çalınamıyor. En fazla 10 MB boyutunda bir MP3, WAV, OGG, M4A, AAC veya FLAC dosyası seçin."
     }
   },
   "clients": {
@@ -1908,7 +1911,6 @@
     "terminalTitle": "Terminal bitti · {{project}}",
     "terminalBody": "{{name}} {{code}} koduyla çıktı",
     "shell": "Terminal",
-    "title": "Bildirimler",
     "body": "Bu bilgisayardan yerel bildirimler. Yalnızca bu cihazda saklanır.",
     "reply": "Yanıt hazır",
     "replyHint": "Bir yanıt tamamlandı.",
@@ -1923,8 +1925,31 @@
     "onlyUnfocused": "Yalnızca NexumAI Studio önde değilken",
     "onlyUnfocusedHint": "Uygulamaya bakarken sessiz kal.",
     "clickNote": "macOS'ta bir bildirime tıklamak NexumAI Studio'yu öne getirir.",
-    "close": "Kapat",
-    "questionBody": "“{{title}}” sana bir soru soruyor"
+    "questionBody": "“{{title}}” sana bir soru soruyor",
+    "near": "Limite yaklaşıldı",
+    "nearHint": "5 saatlik veya haftalık limit %80'e ulaşır.",
+    "nearTitle": "Limite yaklaşıldı · {{account}}",
+    "fiveHourNear": "5 saatlik limit: %{{pct}}",
+    "sevenDayNear": "Haftalık limit: %{{pct}}",
+    "sounds": {
+      "system": "Sistem sesi",
+      "none": "Ses yok",
+      "chime": "Çan",
+      "knock": "Tık tık"
+    },
+    "soundOf": "“{{name}}” sesi: {{sound}}",
+    "chooseFile": "Dosya seç…",
+    "play": "Dinle",
+    "playOf": "“{{name}}” sesini dinle",
+    "volume": "Ses düzeyi",
+    "volumeHint": "NexumAI Studio sesleri ve dosyalarınız için. Rahatsız Etme açıkken de çalarlar; sistem sesi çalmaz.",
+    "percent": "%{{n}}",
+    "computers": "Bilgisayarlar",
+    "hostHint": "SSH sunucusu. Yeniler açık başlar.",
+    "mute": "Bildirimleri sessize al",
+    "muteChat": "Bu sohbet",
+    "muteWorktree": "Bu worktree",
+    "muted": "Bildirimler sessiz"
   },
   "agent": {
     "empty": "Ajanını görmek için bir sohbete odaklanın.",
