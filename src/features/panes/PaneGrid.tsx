@@ -11,12 +11,14 @@
  */
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { useBreakpoint } from '../../lib/breakpoint'
 import { pressed, type KeyCommand } from '../../lib/keyboard/shortcuts'
 import { activeLayout, compareOpen, findSession, focusedContent, useApp } from '../../stores/app'
 import type { LayoutNode } from '../../stores/layout'
 import { Empty } from '../chat/ChatView'
 import { CompareBar } from '../compare/CompareBar'
+import i18n from '../../i18n'
 import { Pane } from './Pane'
 import { canContinue } from './SessionTabItems'
 
@@ -37,6 +39,9 @@ function continueShown() {
   const session = shown?.kind === 'session' ? findSession(app, shown.id) : undefined
   if (shown?.kind === 'session' && session && canContinue(session, shown.view)) {
     return app.continueIn(session.id, shown.view === 'cli' ? 'chat' : 'cli')
+  }
+  if (session?.status === 'running') {
+    toast(i18n.t('panes.stopFirst'), { id: 'panes.stopFirst' })
   }
 }
 

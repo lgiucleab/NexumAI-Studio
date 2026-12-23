@@ -68,6 +68,7 @@ export function useComposerQueue(session: Session | undefined): ComposerProps['f
 export function FollowUpList({ session }: { session: Session }) {
   const { t } = useTranslation()
   const items = useFollowUps(useShallow((s) => waiting(s.list, session.id)))
+  const editing = useFollowUps((s) => s.editing)
   const { send, resume, reorder } = useFollowUps.getState()
   const steers = useSetup((s) => s.agents[session.client]?.steers !== false)
   const running = session.status === 'running'
@@ -105,7 +106,8 @@ export function FollowUpList({ session }: { session: Session }) {
             variant="ghost"
             size="xs"
             className="ml-auto"
-            disabled={away}
+            // The one being changed would go out as it was.
+            disabled={away || items.some((f) => f.id === editing)}
             onClick={() => void send(session.id, ids)}
           >
             {t('followUps.sendAll')}

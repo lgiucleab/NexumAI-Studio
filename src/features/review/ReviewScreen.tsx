@@ -18,7 +18,7 @@ import {
 import { CheckIcon, XIcon } from '../../components/icons'
 import { GitError, errorText } from '../changes/ChangesTab'
 import { ConflictView } from './ConflictView'
-import { CommentsBar } from './CommentsBar'
+import { CommentCount, CommentsBar, OtherComments } from './CommentsBar'
 import { CompareMenu } from './CompareMenu'
 import { FileChanges } from './FileChanges'
 import { ViewMenu } from './ViewMenu'
@@ -244,6 +244,7 @@ export function ReviewScreen() {
               <span className="truncate font-mono">
                 {f.path.slice(f.path.lastIndexOf('/') + 1)}
               </span>
+              <CommentCount target={review.target} path={f.path} />
               {(f.code === '?' || f.code === 'A') && (
                 <span className="text-[12px] text-green">{t('review.new')}</span>
               )}
@@ -265,6 +266,10 @@ export function ReviewScreen() {
         </nav>
 
         <main ref={main} className="min-w-0 flex-1 overflow-y-auto p-4">
+          {/* Not while comparing, whose files are others, nor before the changes were read. */}
+          {files && !compare && (
+            <OtherComments target={review.target} listed={files.map((f) => f.path)} />
+          )}
           {(compare?.files ?? files)?.length === 0 ? (
             <p className="text-[13.5px] text-faint">
               {t(compare ? 'review.noDifference' : 'review.noChanges')}

@@ -1231,7 +1231,12 @@
     "stopFirst": "Detén la respuesta primero",
     "viewSwitch": "Chat o CLI",
     "run": "Ejecutar",
-    "stop": "Detener"
+    "stop": "Detener",
+    "closeCli": {
+      "title": "¿Detener el agente e ir al chat?",
+      "body": "El agente sigue trabajando en la terminal. Ir al chat detiene lo que está haciendo; la conversación sigue allí.",
+      "ok": "Detener e ir"
+    }
   },
   "changes": {
     "agent": "Agente",

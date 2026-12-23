@@ -1,12 +1,12 @@
 /**
  * The review comments, per folder: each follows its line through edits (see `anchor.ts`), can be
- * changed and resolved, and goes to an agent with the others. In memory only, like a draft.
+ * changed and resolved, and goes to an agent with the others. Kept on this device until then.
  */
 import { create } from 'zustand'
 import i18n from '../../i18n'
 import * as api from '../../lib/api'
 import type { DiffLine, FileDiff, GitTarget, Hunk } from '../../lib/api'
-import { targetKey } from '../../stores/app'
+import { targetKey, useApp } from '../../stores/app'
 import { askToSend } from '../send/send'
 import { anchorAt, locate, type Anchor } from './anchor'
 import { commentsPrompt } from './prompt'
@@ -27,8 +27,32 @@ export type ReviewComment = Anchor & {
 /** No comments: always the same array, so nothing redraws. */
 const NONE: ReviewComment[] = []
 
+const KEY = 'nexum.reviewComments'
+
+/** The comments as they are saved, by `targetKey`. */
+export function savedComments(): Record<string, ReviewComment[]> {
+  try {
+    return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, ReviewComment[]>
+  } catch {
+    return {}
+  }
+}
+
 /** Every folder's comments, by `targetKey`. */
-export const useComments = create<{ all: Record<string, ReviewComment[]> }>()(() => ({ all: {} }))
+export const useComments = create<{ all: Record<string, ReviewComment[]> }>()(() => ({
+  all: savedComments()
+}))
+
+/** Whether the chat or project a key names is still there; all are until they were read. */
+function exists(key: string): boolean {
+  const { ready, projects, sessions } = useApp.getState()
+  const id = key.split(':')[1]
+  return (
+    ready !== 'ok' ||
+    projects.some((p) => p.id === id) ||
+    Object.values(sessions).some((list) => list.some((s) => s.id === id))
+  )
+}
 
 /** One folder's comments. */
 export const commentsOf = (target: GitTarget): ReviewComment[] =>
@@ -40,9 +64,19 @@ export const useCommentsOf = (target: GitTarget): ReviewComment[] =>
 
 /** Replaces one folder's comments. */
 function put(target: GitTarget, change: (list: ReviewComment[]) => ReviewComment[]): void {
-  useComments.setState((s) => ({
-    all: { ...s.all, [targetKey(target)]: change(s.all[targetKey(target)] ?? NONE) }
-  }))
+  const key = targetKey(target)
+  const next = change(useComments.getState().all[key] ?? NONE)
+  useComments.setState((s) => ({ all: { ...s.all, [key]: next } }))
+  // Another window may have saved some for its own folder meanwhile.
+  const kept = Object.entries({ ...savedComments(), [key]: next })
+  try {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify(Object.fromEntries(kept.filter(([k, list]) => list.length > 0 && exists(k))))
+    )
+  } catch {
+    // No room left: they last as long as the window.
+  }
 }
 
 /** The number a line goes by: the new one, or the old one of a removed line. */

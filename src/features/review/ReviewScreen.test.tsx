@@ -363,3 +363,15 @@ test('a conflicted file can be marked resolved as it is', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Mark resolved' }))
   expect(markResolved).toHaveBeenCalled()
 })
+
+test('the list counts the comments of a file; those of files without changes stay in sight', () => {
+  useComments.setState({ all: { 'p:p1': [why, { ...why, id: 'c2', path: 'src/gone.rs' }] } })
+  render(<ReviewScreen />)
+  const row = screen
+    .getAllByText('a.rs')
+    .map((x) => x.closest('button'))
+    .find(Boolean)!
+  expect(within(row).getByRole('img', { name: 'Comments: 1' })).toBeInTheDocument()
+  const rest = screen.getByRole('region', { name: 'src/gone.rs' })
+  expect(within(rest).getByText('Why?')).toBeInTheDocument()
+})

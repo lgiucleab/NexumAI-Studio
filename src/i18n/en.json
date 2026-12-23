@@ -1231,7 +1231,12 @@
     "stopFirst": "Stop the reply first",
     "viewSwitch": "Chat or CLI",
     "run": "Run",
-    "stop": "Stop"
+    "stop": "Stop",
+    "closeCli": {
+      "title": "Stop the agent and go to the chat?",
+      "body": "The agent is still working in the terminal. Going to the chat stops what it is doing; the conversation goes on there.",
+      "ok": "Stop and go"
+    }
   },
   "changes": {
     "agent": "Agent",

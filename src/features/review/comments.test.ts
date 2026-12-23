@@ -1,13 +1,16 @@
 /** Tests for the review comments: following the code, resolving, and what is sent. */
 import { beforeEach, expect, test, vi } from 'vitest'
 import type { DiffLine, FileDiff, Hunk } from '../../lib/api'
+import { useApp } from '../../stores/app'
 import { useSend } from '../send/send'
 import {
   addComment,
   commentsOf,
+  discardComments,
   editComment,
   followFile,
   resolveComment,
+  savedComments,
   sendComments,
   useComments
 } from './comments'
@@ -31,6 +34,7 @@ const lines = [
 const hunk: Hunk = { header: '@@', kept: false, patch: '', lines }
 
 beforeEach(() => {
+  localStorage.clear()
   useComments.setState({ all: {} })
   useSend.setState({ request: null })
 })
@@ -79,4 +83,15 @@ test('sending asks first, then marks them sent until one is changed', async () =
   expect(useSend.getState().request?.text).not.toContain('Why?')
   resolveComment(target, first!.id)
   expect(commentsOf(target)).toHaveLength(1)
+})
+
+test('comments are there after a restart, but not those of a folder that is gone', () => {
+  addComment(target, 'a.rs', hunk, lines[2]!, 'Rename')
+  addComment({ projectId: 'q' }, 'b.rs', hunk, lines[2]!, 'Old')
+  expect(Object.keys(savedComments())).toEqual(['p:p', 'p:q'])
+  useApp.setState({ ready: 'ok', projects: [{ id: 'p', name: 'p', path: '/p', createdAt: 1 }] })
+  editComment(target, commentsOf(target)[0]!.id, 'Rename it')
+  expect(savedComments()).toEqual({ 'p:p': [expect.objectContaining({ text: 'Rename it' })] })
+  discardComments(target)
+  expect(savedComments()).toEqual({})
 })

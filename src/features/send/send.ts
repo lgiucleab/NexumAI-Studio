@@ -10,6 +10,7 @@ import * as api from '../../lib/api'
 import type { ApiError, GitTarget, Session } from '../../lib/api'
 import { toastError } from '../../lib/toast'
 import { findSession, useApp, accountOf } from '../../stores/app'
+import { terminals } from '../terminals/registry'
 import { useFollowUps } from '../../stores/followUps'
 
 /** What the dialog asks about. */
@@ -53,8 +54,18 @@ export function fence(tag: string, text: string): string {
   return `<${tag}>\n${text.replaceAll(`</${tag}`, `<\\/${tag}`)}\n</${tag}>`
 }
 
-/** Sends to a chat; one at work gets it as a follow-up. False when it failed (a toast says why). */
+/**
+ * Sends to a chat; one at work gets it as a follow-up, and one open as a terminal has it typed at
+ * its prompt. False when it failed (a toast says why).
+ */
 export async function sendTo(session: Session, text: string): Promise<boolean> {
+  const terminal = `cli:${session.id}`
+  if (terminals.isRunning(terminal)) {
+    // Enter is the user's: the agent there may be asking something, and Enter would answer it.
+    await terminals.type(terminal, text, false)
+    await useApp.getState().open({ kind: 'session', id: session.id, view: 'cli' })
+    return true
+  }
   const ok =
     session.status === 'running'
       ? await useFollowUps.getState().add(session.id, text, [])

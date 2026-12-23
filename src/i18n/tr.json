@@ -1231,7 +1231,12 @@
     "stopFirst": "Önce yanıtı durdurun",
     "viewSwitch": "Sohbet veya CLI",
     "run": "Çalıştır",
-    "stop": "Durdur"
+    "stop": "Durdur",
+    "closeCli": {
+      "title": "Ajan durdurulup sohbete geçilsin mi?",
+      "body": "Ajan terminalde hâlâ çalışıyor. Sohbete geçmek yaptığı işi durdurur; konuşma orada devam eder.",
+      "ok": "Durdur ve geç"
+    }
   },
   "changes": {
     "agent": "Ajan",

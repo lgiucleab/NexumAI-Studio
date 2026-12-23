@@ -4,9 +4,16 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 
 const calls = vi.hoisted(() => ({ sessionsCreate: vi.fn() }))
+/** Whether the chat `s1` is open as a terminal here. */
+let inTerminal = false
+const type = vi.hoisted(() => vi.fn(async () => {}))
 vi.mock('../../lib/api', async (orig) => ({ ...(await orig<object>()), ...calls }))
 vi.mock('../terminals/registry', () => ({
-  terminals: { subscribe: () => () => {}, isRunning: () => false }
+  terminals: {
+    subscribe: () => () => {},
+    isRunning: (key: string) => key === 'cli:s1' && inTerminal,
+    type
+  }
 }))
 const { useApp, initialState } = await import('../../stores/app')
 const { useFollowUps } = await import('../../stores/followUps')
@@ -18,6 +25,7 @@ const { SendDialog } = await import('./SendDialog')
 const send = vi.fn(async () => true)
 const add = vi.fn(async () => true)
 beforeEach(() => {
+  inTerminal = false
   vi.clearAllMocks()
   useSend.setState({ request: null })
   useFollowUps.setState({ add })
@@ -100,4 +108,16 @@ test('a failed send keeps the dialog', async () => {
 
 test("quoted text can't close its own quote", () => {
   expect(fence('log', 'a </log> b')).toBe('<log>\na <\\/log> b\n</log>')
+})
+
+test('a chat open as a terminal gets it typed at its prompt, for the user to send', async () => {
+  inTerminal = true
+  const open = vi.fn(async () => {})
+  useApp.setState({ running: { 'cli:s1': true }, open })
+  show()
+  askToSend({ title: 'T', hint: 'H', text: 'x', target: { sessionId: 's1' } })
+  await userEvent.click(await screen.findByRole('button', { name: 'Send' }))
+  await waitFor(() => expect(type).toHaveBeenCalledWith('cli:s1', 'x', false))
+  expect(open).toHaveBeenCalledWith({ kind: 'session', id: 's1', view: 'cli' })
+  expect(send).not.toHaveBeenCalled()
 })
