@@ -70,7 +70,7 @@ import { announceRemoved } from './cleanup'
 import { useHooks } from './hooks'
 import { useAutomations } from './automations'
 import { useBots } from './bots'
-import { useHosts } from './hosts'
+import { isOn, onConnected, useHosts } from './hosts'
 import { useCrews } from './crews'
 import type { RailPageId } from '../features/rail/pages'
 import {
@@ -1633,6 +1633,34 @@ export const useApp = create<State & Actions>()((set, get) => {
     return asked
   }
 
+  /** The SSH hosts asked already: a line that dropped and came back changes nothing here. */
+  const askedHosts = new Set<string>()
+  /** `host` is connected: takes up what went on there while the app was closed. */
+  async function hostBack(host: string) {
+    if (askedHosts.has(host)) {
+      return
+    }
+    askedHosts.add(host)
+    const { projects, sessions, commands } = get()
+    const back = await terminalsBack(
+      (tab) =>
+        tab.kind === 'floating' ||
+        (projects.some((p) => p.id === tab.projectId) &&
+          (tab.kind === 'terminal' ||
+            !!(tab.kind === 'cli' ? sessions : commands)[tab.projectId]?.some(
+              (c) => c.id === tab.id
+            ))),
+      host
+    )
+    if (!back) {
+      // Gone again already.
+      askedHosts.delete(host)
+      return
+    }
+    takeUp(back)
+    await chatsBack(undefined, host)
+  }
+
   /** Goes on with terminals that ran while the app was closed; one whose tab was lost gets one. */
   function takeUp(all: Back[]) {
     for (const { tab, from } of all) {
@@ -1821,6 +1849,14 @@ export const useApp = create<State & Actions>()((set, get) => {
         .getState()
         .load()
         .then(() => (starting ? chatsBack() : undefined))
+      if (starting) {
+        onConnected((host) => void hostBack(host))
+        for (const row of useHosts.getState().list ?? []) {
+          if (isOn(row)) {
+            void hostBack(row.host.id)
+          }
+        }
+      }
       // Sessions restored into panes need their history.
       for (const l of Object.values(layouts)) {
         for (const p of allTabs(l)) {

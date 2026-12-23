@@ -13,6 +13,7 @@ use std::io::{Error, ErrorKind, PipeReader, PipeWriter, Result};
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::process::ExitStatus;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, RwLock};
 use tokio::fs::File;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -112,6 +113,20 @@ pub fn shell(command: Option<&str>) -> (PathBuf, Vec<std::ffi::OsString>) {
     ("sh".into(), args)
 }
 
+/// Whether agents and terminals on hosts go on while the app is closed. Until the interface has
+/// said it, they do: what an earlier run left must not end by mistake.
+static KEEPS: AtomicBool = AtomicBool::new(true);
+
+/// Sets whether agents and terminals on hosts go on while the app is closed.
+pub fn keep(on: bool) {
+    KEEPS.store(on, Ordering::SeqCst);
+}
+
+/// Whether they do.
+pub fn keeps() -> bool {
+    KEEPS.load(Ordering::SeqCst)
+}
+
 /// The helpers of the hosts in use.
 static HELPERS: LazyLock<RwLock<HashMap<Uuid, Arc<Helper>>>> = LazyLock::new(RwLock::default);
 
@@ -143,15 +158,16 @@ pub async fn flush() {
     let _ = tokio::time::timeout(std::time::Duration::from_secs(1), heard).await;
 }
 
-/// Starts a program on `host`. `args` and `env` may name folders there as the app does.
-pub async fn start(
+/// What the helper of `host` is asked to start. `args` and `env` may name folders there as the
+/// app does.
+pub fn asks<'a>(
     host: Uuid,
     program: &OsStr,
-    args: impl IntoIterator<Item = &OsStr>,
-    env: impl IntoIterator<Item = (&OsStr, Option<&OsStr>)>,
+    args: impl IntoIterator<Item = &'a OsStr>,
+    env: impl IntoIterator<Item = (&'a OsStr, Option<&'a OsStr>)>,
     cwd: &str,
     terminal: Option<(u16, u16)>,
-) -> Result<Program> {
+) -> Start {
     let prefix = format!("{ROOT}{host}");
     let there = |text: &OsStr| {
         let text = text.to_string_lossy();
@@ -165,7 +181,7 @@ pub async fn start(
         let name = name.to_string_lossy();
         name == "PATH" || name == crate::cli::CHAT_VAR || name == crate::cli::DATA_VAR
     };
-    let start = Start {
+    Start {
         program: there(program),
         args: args.into_iter().map(there).collect(),
         cwd: (!cwd.is_empty()).then(|| cwd.into()),
@@ -176,7 +192,19 @@ pub async fn start(
             .collect(),
         terminal,
         tag: None,
-    };
+    }
+}
+
+/// Starts a program on `host`, as [`asks`] has it; it ends with the app.
+pub async fn start<'a>(
+    host: Uuid,
+    program: &OsStr,
+    args: impl IntoIterator<Item = &'a OsStr>,
+    env: impl IntoIterator<Item = (&'a OsStr, Option<&'a OsStr>)>,
+    cwd: &str,
+    terminal: Option<(u16, u16)>,
+) -> Result<Program> {
+    let start = asks(host, program, args, env, cwd, terminal);
     let helper = helper(host)?;
     helper.start(start).await.map_err(|e| match e {
         SshError::Io(e) => e,
@@ -218,7 +246,7 @@ pub async fn spawn(
     }))
 }
 
-/// A program of the background program, in the place of a process of the app's own; its streams
+/// A program that goes on without the app, in the place of a process of the app's own; its streams
 /// are taken from it elsewhere. `left` says that the app closes and it goes on.
 pub fn kept(control: Control, left: watch::Receiver<bool>) -> Box<dyn ChildWrapper> {
     Box::new(Remote {
@@ -266,7 +294,7 @@ struct Remote {
     stdin: Option<ChildStdin>,
     stdout: Option<ChildStdout>,
     stderr: Option<ChildStderr>,
-    /// For one on this computer that goes on without the app: whether the app has left it.
+    /// For one that goes on without the app: whether the app has left it.
     left: Option<watch::Receiver<bool>>,
 }
 
@@ -305,7 +333,6 @@ impl ChildWrapper for Remote {
         &mut self.stderr
     }
     fn id(&self) -> Option<u32> {
-        self.left.as_ref()?;
         self.control.pid?.try_into().ok()
     }
     fn start_kill(&mut self) -> Result<()> {

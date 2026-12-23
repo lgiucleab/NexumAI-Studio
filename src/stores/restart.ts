@@ -36,10 +36,13 @@ export async function restart(sessionId: string) {
 /** How the chats whose agent went on while the app was closed were then, until each is opened. */
 export const useBack = create<Record<string, BackChat['state'] | undefined>>()(() => ({}))
 
-/** The app has opened: takes up the chats that went on without it, then those that did not. */
-export async function chatsBack(now?: number) {
-  const back = await api.sessionsBack(useKeepRunning.getState().on).catch(() => [])
-  if (!back) {
+/**
+ * The app has opened, or `host` is connected: takes up the chats that went on there without it,
+ * then those that did not.
+ */
+export async function chatsBack(now?: number, host: string | null = null) {
+  const back = await api.sessionsBack(useKeepRunning.getState().on, host).catch(() => [])
+  if (!back && !host) {
     // The background program is slow to start; what surely ended can go on already.
     setTimeout(() => void chatsBack(), 10_000)
   }

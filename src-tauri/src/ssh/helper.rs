@@ -222,17 +222,31 @@ impl Helper {
 
     /// Ends the programs an earlier run of the app left there, when it crashed or closed without
     /// a line: their chats go on with a program of their own, and two would get in each other's way.
+    /// Those meant to go on without the app wait to be taken up, while the user wants that.
     fn end_left(&self, s: &mut State, all: Vec<Listed>) {
         if self.here {
             return;
         }
-        let ours = format!("{}-", self.owner);
-        for Listed { id, .. } in all {
-            if id.starts_with(&ours) && !s.programs.contains_key(&id) {
+        let keeps = super::place::keeps();
+        for Listed { id, tag, .. } in all {
+            let left = self.is_ours(&id) && !s.programs.contains_key(&id);
+            if left && !(keeps && tag.is_some()) {
                 s.ask(Ask::Kill { id: id.clone() }, vec![]);
                 s.ask(Ask::Forget { id }, vec![]);
             }
         }
+    }
+
+    /// Ends what an earlier run of the app left there, once the user wants nothing to go on.
+    pub fn sweep(&self) {
+        // Not waited for, so `end_left` hears the answer.
+        self.state.lock().unwrap().ask(Ask::List, vec![]);
+    }
+
+    /// Whether this app started the program `id`, now or in an earlier run.
+    fn is_ours(&self, id: &str) -> bool {
+        id.strip_prefix(&self.owner.to_string())
+            .is_some_and(|rest| rest.starts_with('-'))
     }
 
     /// Takes in what the helper says.
@@ -344,7 +358,7 @@ impl Helper {
         };
         match self.answer_about(&id, ask).await {
             Ok((Say::Started { pid, .. }, _)) => {
-                program.control.pid = pid;
+                program.control.pid = pid.filter(|_| self.here);
                 Ok(program)
             }
             Ok(_) => Err(SshError::Helper("another answer".into())),
@@ -362,7 +376,7 @@ impl Helper {
     pub async fn rejoin(self: &Arc<Self>, it: &Listed) -> Result<Rejoined, SshError> {
         let id = it.id.clone();
         let mut program = self.follow(&id, false);
-        program.control.pid = it.pid;
+        program.control.pid = it.pid.filter(|_| self.here);
         let ask = Ask::Rejoin { id: id.clone() };
         match self.answer_about(&id, ask).await? {
             (
@@ -460,6 +474,15 @@ impl Helper {
     }
 }
 
+impl Helper {
+    /// The programs this app started there, also in an earlier run.
+    pub async fn ours(&self) -> Result<Vec<Listed>, SshError> {
+        let mut all = self.list().await?;
+        all.retain(|it| self.is_ours(&it.id));
+        Ok(all)
+    }
+}
+
 impl Remote {
     /// One of its outputs.
     fn tail(&mut self, pipe: Pipe) -> &mut Tail {
@@ -530,7 +553,7 @@ impl AsyncRead for Pieces {
 #[derive(Clone)]
 pub struct Control {
     pub id: String,
-    /// Its process, on the computer it runs on.
+    /// Its process, when it runs on this computer.
     pub pid: Option<i32>,
     helper: Arc<Helper>,
     ended: watch::Receiver<Option<Option<i32>>>,

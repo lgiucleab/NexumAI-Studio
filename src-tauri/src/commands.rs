@@ -485,8 +485,11 @@ fn open_lasting(
     on_output: Channel<PtyMessage>,
     on_exit: Option<Box<dyn Fn() + Send + Sync>>,
 ) -> Result<String, ApiError> {
-    let kept = tab.filter(|_| place::host(cwd).is_none());
-    let Some((tab, helper)) = kept.zip(background.helper()) else {
+    let helper = match place::host(cwd) {
+        Some(host) => place::helper(host).ok().filter(|_| background.on()),
+        None => background.helper(),
+    };
+    let Some((tab, helper)) = tab.zip(helper) else {
         return open_pty(pty, program, args, env, cwd, cols, rows, on_output, on_exit);
     };
     let mut env = env.to_vec();
@@ -502,14 +505,26 @@ fn open_lasting(
 }
 
 /// Sets whether terminals go on while the app is closed, and returns those that did; null while
-/// the background program is slow to start: worth asking again.
+/// the background program is slow to start: worth asking again. With `host`, those on that host;
+/// null when it is not connected.
 #[tauri::command]
 pub async fn terminals_kept(
     state: State<'_, AppState>,
     pty: State<'_, PtyService>,
     background: State<'_, Background>,
     on: bool,
+    host: Option<Uuid>,
 ) -> Result<Option<Vec<KeptTerminal>>, ApiError> {
+    if let Some(host) = host {
+        return match place::helper(host) {
+            Ok(helper) if place::keeps() => Ok(pty.kept(&helper).await.ok()),
+            Ok(helper) => {
+                helper.sweep();
+                Ok(Some(vec![]))
+            }
+            Err(_) => Ok(None),
+        };
+    }
     background.start(&state.ready()?.data_dir, on).await;
     match background.helper() {
         Some(helper) => Ok(Some(pty.kept(&helper).await?)),
@@ -546,10 +561,9 @@ pub fn background_work(
             terminals: (terminals - clis) as u32,
         }
     };
-    let goes_on = background.helper().is_some();
     Ok(Work {
         all: count(agents, terminals),
-        background: match goes_on {
+        background: match background.on() {
             true => count(kept_agents, kept.len()),
             false => Count::default(),
         },
@@ -594,22 +608,32 @@ pub fn quit_completely(
 }
 
 /// Takes up the chats whose agent went on while the app was closed, and returns them; null while
-/// the background program is slow to start: worth asking again. `on` as in [`terminals_kept`].
+/// the background program is slow to start: worth asking again. `on` and `host` as in
+/// [`terminals_kept`].
 #[tauri::command]
 pub async fn sessions_back(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
     background: State<'_, Background>,
     on: bool,
+    host: Option<Uuid>,
 ) -> Result<Option<Vec<BackChat>>, ApiError> {
     let ready = state.ready()?;
-    background.start(&ready.data_dir, on).await;
-    let helper = background.helper();
-    if helper.is_none() && on && background.starting() {
+    let helper = match host {
+        Some(host) => match place::helper(host) {
+            Ok(helper) => place::keeps().then_some(helper),
+            Err(_) => return Ok(None),
+        },
+        None => {
+            background.start(&ready.data_dir, on).await;
+            background.helper()
+        }
+    };
+    if host.is_none() && helper.is_none() && on && background.starting() {
         return Ok(None);
     }
     let sink = |id| crate::relay::client::remote_sink(app.clone(), id);
-    match ready.sessions.take_up(helper.as_ref(), sink).await {
+    match ready.sessions.take_up(host, helper.as_ref(), sink).await {
         Ok(taken) => {
             // They count as failed from now on.
             for id in &taken.cut_off {

@@ -54,7 +54,7 @@ export const accountReplies: Record<string, (args: Record<string, unknown>) => u
     problem: null,
     ...window.__policy
   }),
-  terminals_kept: () => window.__kept ?? [],
+  terminals_kept: ({ host }) => (host ? [] : (window.__kept ?? [])),
   keys_read: () => ({ keys: {}, broken: false }),
   keys_write: () => null,
   keys_open: () => null,

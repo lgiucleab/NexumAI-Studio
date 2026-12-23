@@ -1751,10 +1751,9 @@ impl SessionService {
             .map(|(k, v)| (*k, v.clone()))
             .collect();
         let for_good = self.for_good.load(Ordering::SeqCst);
-        let stays = !for_good && self.background.get().and_then(|b| b()).is_some();
-        let (go_on, end): (Vec<_>, Vec<_>) = all.into_iter().partition(|(_, live)| {
-            stays && live.kept.lock().unwrap().is_some() && !live.idle_for(Duration::ZERO)
-        });
+        let (go_on, end): (Vec<_>, Vec<_>) = all
+            .into_iter()
+            .partition(|(_, live)| !for_good && self.goes_on(live));
         let mut tasks = tokio::task::JoinSet::new();
         for (id, live) in end {
             let db = self.db.clone();

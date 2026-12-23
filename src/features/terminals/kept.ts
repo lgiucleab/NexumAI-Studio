@@ -51,10 +51,13 @@ const released = (t: KeptTerminal): Released => ({
 
 /**
  * The terminals that went on, those `has` a place for; the others end, since nothing shows them.
- * Null while the background program is slow to start.
+ * Null while the background program is slow to start. With `host`, those on that SSH host.
  */
-export async function terminalsBack(has: (tab: KeptTab) => boolean): Promise<Back[] | null> {
-  const all = await terminalsKept(useKeepRunning.getState().on).catch(() => [])
+export async function terminalsBack(
+  has: (tab: KeptTab) => boolean,
+  host: string | null = null
+): Promise<Back[] | null> {
+  const all = await terminalsKept(useKeepRunning.getState().on, host).catch(() => [])
   return (
     all?.flatMap((t) => {
       const tab = read(t.tab)

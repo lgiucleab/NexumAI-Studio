@@ -41,7 +41,7 @@ pub struct Piped {
     pub stderr: Source,
 }
 
-/// How a chat's CLI goes on while the app is closed: in the background program.
+/// How a chat's CLI goes on while the app is closed: in the background program, or on its host.
 #[derive(Clone)]
 pub struct Keep {
     pub helper: Arc<Helper>,
@@ -153,17 +153,17 @@ pub fn again(back: Rejoined, left: watch::Receiver<bool>) -> Piped {
 
 /// Starts `cmd` where it goes on without the app.
 async fn start_kept(cmd: &std::process::Command, keep: Keep) -> Result<Piped, AdapterError> {
-    let text = |s: &std::ffi::OsStr| s.to_string_lossy().into_owned();
-    // The background program may be older than this app's variables: it gets them all.
-    let own = std::env::vars_os().map(|(k, v)| (text(&k), Some(text(&v))));
-    let more = cmd.get_envs().map(|(k, v)| (text(k), v.map(text)));
+    let dir = cmd.get_current_dir();
+    let start = match dir.and_then(place::split) {
+        Some((host, there)) => {
+            let (args, env) = (cmd.get_args(), cmd.get_envs());
+            place::asks(host, cmd.get_program(), args, env, &there, None)
+        }
+        None => here(cmd),
+    };
     let start = Start {
-        program: text(cmd.get_program()),
-        args: cmd.get_args().map(text).collect(),
-        cwd: cmd.get_current_dir().map(|d| text(d.as_os_str())),
-        env: own.chain(more).collect(),
-        terminal: None,
         tag: Some(keep.tag),
+        ..start
     };
     let program = keep.helper.start(start).await.map_err(|e| match e {
         crate::ssh::SshError::Io(e) => AdapterError::spawn(e),
@@ -171,6 +171,22 @@ async fn start_kept(cmd: &std::process::Command, keep: Keep) -> Result<Piped, Ad
     })?;
     let _ = keep.program.set(program.control.id.clone());
     Ok(piped(program, keep.left))
+}
+
+/// What the background program on this computer is asked to start for `cmd`.
+fn here(cmd: &std::process::Command) -> Start {
+    let text = |s: &std::ffi::OsStr| s.to_string_lossy().into_owned();
+    // The background program may be older than this app's variables: it gets them all.
+    let own = std::env::vars_os().map(|(k, v)| (text(&k), Some(text(&v))));
+    let more = cmd.get_envs().map(|(k, v)| (text(k), v.map(text)));
+    Start {
+        program: text(cmd.get_program()),
+        args: cmd.get_args().map(text).collect(),
+        cwd: cmd.get_current_dir().map(|d| text(d.as_os_str())),
+        env: own.chain(more).collect(),
+        terminal: None,
+        tag: None,
+    }
 }
 
 /// The CLI path and the environment every run of `client` gets.

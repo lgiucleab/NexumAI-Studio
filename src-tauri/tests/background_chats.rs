@@ -185,7 +185,7 @@ impl App {
     /// The chats that went on.
     async fn back(&self) -> Vec<BackChat> {
         let helper = self.background.helper();
-        let back = self.svc.take_up(helper.as_ref(), |_| nowhere()).await;
+        let back = self.svc.take_up(None, helper.as_ref(), |_| nowhere()).await;
         back.unwrap().back
     }
 
@@ -341,7 +341,7 @@ async fn an_agent_no_chat_knows_ends_and_a_lost_one_counts_as_cut_off() {
     app.end().await;
     let app = pc.app().await;
     let helper = app.background.helper();
-    let taken = app.svc.take_up(helper.as_ref(), |_| nowhere()).await;
+    let taken = app.svc.take_up(None, helper.as_ref(), |_| nowhere()).await;
     let taken = taken.unwrap();
     assert_eq!((taken.back, taken.cut_off), (vec![], vec![lost.id]));
     assert_eq!(pc.status(&lost), SessionStatus::Error);

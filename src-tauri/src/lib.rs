@@ -546,7 +546,14 @@ pub fn run() {
             // the background program go on, unless the user turned that off.
             if let tauri::RunEvent::Exit = event {
                 use tauri::Manager;
-                app.state::<adapters::pty::PtyService>().kill_all();
+                let pty = app.state::<adapters::pty::PtyService>();
+                if !app.state::<background::Background>().on() {
+                    // Those on hosts: here the background program ends its own.
+                    for id in pty.open_now().1 {
+                        let _ = pty.kill(&id);
+                    }
+                }
+                pty.kill_all();
                 keep_awake::release();
                 browser::shutdown();
                 if let Ok(ready) = &app.state::<commands::AppState>().0 {

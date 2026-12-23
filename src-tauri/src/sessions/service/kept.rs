@@ -42,6 +42,8 @@ struct Note {
 
 /// The hold on a running CLI that goes on without the app.
 pub(super) struct Hold {
+    /// The SSH host it is on; None for this computer.
+    host: Option<Uuid>,
     program: Arc<OnceLock<String>>,
     pub(super) memory: Option<Memory>,
     /// The note as the row has it.
@@ -107,13 +109,9 @@ impl Live {
 
 impl SessionService {
     /// Has the chat's next CLI go on without the app, when the user wants that.
-    // shortcut: only on this computer; hosts follow with part 6 of phase 5.
     pub(super) fn keep(&self, session: &Session) -> Option<Keep> {
-        let dir = self.work_dir(session).ok()?;
-        let helper = self.background.get()?()?;
-        if place::host(&dir).is_some() {
-            return None;
-        }
+        let host = place::host(&self.work_dir(session).ok()?);
+        let helper = self.keeper(host)?;
         let keep = Keep {
             helper,
             tag: serde_json::to_string(&ChatTag { chat: session.id }).ok()?,
@@ -121,11 +119,34 @@ impl SessionService {
             program: Arc::default(),
         };
         *self.live(session.id).kept.lock().unwrap() = Some(Hold {
+            host,
             program: keep.program.clone(),
             memory: None,
             noted: String::new(),
         });
         Some(keep)
+    }
+
+    /// Where agents go on without the app: on this computer (None) or on `host`. None when the
+    /// user doesn't want that, or it can't be reached.
+    fn keeper(&self, host: Option<Uuid>) -> Option<Arc<Helper>> {
+        match host {
+            None => self.background.get()?(),
+            Some(host) if place::keeps() => place::helper(host).ok(),
+            Some(_) => None,
+        }
+    }
+
+    /// Whether the chat's agent goes on when the app closes now.
+    pub(super) fn goes_on(&self, live: &Live) -> bool {
+        let place = live.kept.lock().unwrap().as_ref().map(|k| k.host);
+        let wanted = match place {
+            None => false,
+            Some(None) => self.keeper(None).is_some(),
+            // Also without a line to it.
+            Some(Some(_)) => place::keeps(),
+        };
+        wanted && !live.idle_for(Duration::ZERO)
     }
 
     /// How many agents work now, chats open as terminals aside, and how many of them go on when
@@ -151,17 +172,20 @@ impl SessionService {
         Ok(stopped)
     }
 
-    /// Takes up the chats whose agent went on in `helper`; `sink` gives where a chat's events go.
-    /// Without a helper, nothing went on. The other noted ones count as cut off from then on.
+    /// Takes up the chats whose agent went on in `helper`, that of `host` or of this computer;
+    /// `sink` gives where a chat's events go. The other ones noted there count as cut off from
+    /// then on. With no helper on this computer nothing went on here, and on hosts neither when
+    /// the user does not want that.
     pub async fn take_up(
         &self,
+        host: Option<Uuid>,
         helper: Option<&Arc<Helper>>,
         sink: impl Fn(Uuid) -> EventSink,
     ) -> Result<TakenUp, ServiceError> {
         // One at a time: what the first has not reached yet is not lost.
         let _one = self.taking_up.lock().await;
         let all = match helper {
-            Some(h) => h.list().await.map_err(|e| {
+            Some(h) => h.ours().await.map_err(|e| {
                 ServiceError::from(crate::adapters::AdapterError::Spawn(e.to_string()))
             })?,
             None => vec![],
@@ -187,6 +211,13 @@ impl SessionService {
         for id in sessions::kept(&self.db)? {
             let live = self.live(id);
             if live.kept.lock().unwrap().is_some() {
+                continue;
+            }
+            // One on another host is heard of when that is connected.
+            let chat = sessions::get(&self.db, id)?;
+            let dir = chat.and_then(|chat| self.work_dir(&chat).ok());
+            let hosts = helper.is_some() || place::keeps();
+            if hosts && dir.is_some_and(|dir| place::host(&dir) != host) {
                 continue;
             }
             sessions::set_local(&self.db, id, Local::Kept, None)?;
@@ -246,6 +277,7 @@ impl SessionService {
         *live.pending.lock().unwrap() = note.pending;
         *live.sink.lock().unwrap() = Some(sink(id));
         *live.kept.lock().unwrap() = Some(Hold {
+            host: place::host(&root),
             program: Arc::new(OnceLock::from(note.program)),
             memory: spawned.session.memory(),
             noted: text,

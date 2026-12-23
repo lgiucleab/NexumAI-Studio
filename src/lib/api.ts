@@ -732,10 +732,11 @@ export const messagesSearch = (query: string) =>
 export const sessionsCutOff = () => call<string[]>('sessions_cut_off', z.array(z.string()))
 /**
  * The chats whose agent went on while the app was closed, taken up again; null while the
- * background program is slow to start: worth asking again.
+ * background program is slow to start: worth asking again. With `host`, those on that SSH host;
+ * null when it is not connected.
  */
-export const sessionsBack = (on: boolean) =>
-  call<BackChat[] | null>('sessions_back', z.array(s.backChatSchema).nullable(), { on })
+export const sessionsBack = (on: boolean, host: string | null = null) =>
+  call<BackChat[] | null>('sessions_back', z.array(s.backChatSchema).nullable(), { on, host })
 /** Runs `action` on a chat's MCP servers and lists them; null = its CLI isn't running. */
 export const sessionsMcp = (id: string, action: McpAction) =>
   call<McpServers | null>('sessions_mcp', s.mcpServersSchema.nullable(), { id, action })
@@ -1387,10 +1388,14 @@ export const ptyResize = (id: string, cols: number, rows: number) =>
   call<void>('pty_resize', none, { id, cols, rows })
 /**
  * Sets whether terminals go on while the app is closed, and returns those that did; null while
- * the background program is slow to start: worth asking again.
+ * the background program is slow to start: worth asking again. With `host`, those on that SSH host;
+ * null when it is not connected.
  */
-export const terminalsKept = (on: boolean) =>
-  call<KeptTerminal[] | null>('terminals_kept', z.array(s.keptTerminalSchema).nullable(), { on })
+export const terminalsKept = (on: boolean, host: string | null = null) =>
+  call<KeptTerminal[] | null>('terminals_kept', z.array(s.keptTerminalSchema).nullable(), {
+    on,
+    host
+  })
 /** Sets whether agents and terminals go on while the app is closed. */
 export const backgroundSet = (on: boolean) => call<void>('background_set', none, { on })
 /** What runs now, and what of it goes on when the app quits. */

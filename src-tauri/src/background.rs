@@ -5,6 +5,7 @@
 use crate::ssh::SshError;
 use crate::ssh::helper::Helper;
 use crate::ssh::link::Line;
+use crate::ssh::place;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -89,6 +90,7 @@ impl Background {
     /// Sets whether programs go on without the app, and gets ready for it. `data_dir` is the
     /// app's. Returns once the helper is there, or is known not to come.
     pub async fn start(&self, data_dir: &Path, on: bool) {
+        self.set(on);
         if let Some(helper) = bundled().filter(|_| cfg!(unix)) {
             self.start_from(helper, data_dir, on).await;
         }
@@ -96,7 +98,7 @@ impl Background {
 
     /// [`Self::start`] with the helper's file `from`.
     pub async fn start_from(&self, from: PathBuf, data_dir: &Path, on: bool) {
-        self.on.store(on, Ordering::SeqCst);
+        self.set(on);
         let dir = data_dir.join("background");
         let runs = self.line.lock().unwrap().is_some();
         if !on {
@@ -120,7 +122,18 @@ impl Background {
 
     /// The user quits for good: nothing goes on without the app this time.
     pub fn end(&self) {
-        self.on.store(false, Ordering::SeqCst);
+        self.set(false);
+    }
+
+    /// Whether agents and terminals go on without the app, here and on hosts.
+    pub fn on(&self) -> bool {
+        self.on.load(Ordering::SeqCst)
+    }
+
+    /// Files the choice, for here and for hosts.
+    fn set(&self, on: bool) {
+        self.on.store(on, Ordering::SeqCst);
+        place::keep(on);
     }
 
     /// Whether it is still on its way.
@@ -130,7 +143,7 @@ impl Background {
 
     /// The helper for a program that shall go on without the app; None when it runs in the app.
     pub fn helper(&self) -> Option<Arc<Helper>> {
-        let on = self.on.load(Ordering::SeqCst) && self.helper.connected();
+        let on = self.on() && self.helper.connected();
         on.then(|| self.helper.clone())
     }
 
@@ -138,7 +151,7 @@ impl Background {
     pub async fn leave(&self) {
         if self.helper.connected() {
             let heard = async {
-                if self.on.load(Ordering::SeqCst) {
+                if self.on() {
                     // The answer says that all asked before it was heard.
                     let _ = self.helper.list().await;
                 } else {

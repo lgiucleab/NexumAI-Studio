@@ -350,7 +350,7 @@ impl PtyService {
         id
     }
 
-    /// [`Self::open`] in the background program, where it goes on without the app. `tab` is what
+    /// [`Self::open`] in the background program or on a host, where it goes on without the app. `tab` is what
     /// the interface wants to know when it comes back ([`Self::kept`]).
     #[allow(clippy::too_many_arguments)]
     pub fn open_kept(
@@ -370,15 +370,29 @@ impl PtyService {
             cwd: cwd.into(),
             tab,
         };
-        // The background program may be older than this app's variables: it gets them all.
-        let own = std::env::vars_os().chain(env.iter().cloned());
-        let start = Start {
-            program: text(program.as_os_str()),
-            args: args.iter().map(|a| text(a)).collect(),
-            cwd: Some(text(cwd.as_os_str())),
-            env: own.map(|(k, v)| (text(&k), Some(text(&v)))).collect(),
-            terminal: Some((cols, rows)),
-            tag: serde_json::to_string(&tag).ok(),
+        let tag = serde_json::to_string(&tag).ok();
+        let start = match place::split(cwd) {
+            Some((host, there)) => {
+                let args = args.iter().map(AsRef::as_ref);
+                let vars = env.iter().map(|(k, v)| (k.as_ref(), Some(v.as_ref())));
+                let size = Some((cols, rows));
+                Start {
+                    tag,
+                    ..place::asks(host, program.as_os_str(), args, vars, &there, size)
+                }
+            }
+            None => {
+                // The background program may be older than this app's variables: it gets them all.
+                let own = std::env::vars_os().chain(env.iter().cloned());
+                Start {
+                    program: text(program.as_os_str()),
+                    args: args.iter().map(|a| text(a)).collect(),
+                    cwd: Some(text(cwd.as_os_str())),
+                    env: own.map(|(k, v)| (text(&k), Some(text(&v)))).collect(),
+                    terminal: Some((cols, rows)),
+                    tag,
+                }
+            }
         };
         let kept = Kept::default();
         let (id, output, acts) = self.keep(cwd, kept.clone(), sink);
@@ -467,7 +481,7 @@ impl PtyService {
     /// [`Self::attach`].
     pub async fn kept(&self, helper: &Arc<Helper>) -> Result<Vec<KeptTerminal>, SshError> {
         let mut all = vec![];
-        for it in helper.list().await? {
+        for it in helper.ours().await? {
             let tag = it.tag.as_deref().map(serde_json::from_str::<Tag>);
             let Some(Ok(tag)) = tag else {
                 continue;

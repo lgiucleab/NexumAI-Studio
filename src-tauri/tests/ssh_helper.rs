@@ -780,3 +780,133 @@ async fn a_distribution_is_used_like_a_host_and_started_only_by_the_user() {
     };
     assert_eq!(said, "no such distribution");
 }
+
+#[tokio::test]
+async fn an_agent_and_a_terminal_there_go_on_without_the_app() {
+    let (f, _links, link) = host(48).await;
+    let home = f.dir.path().canonicalize().unwrap();
+    fake_claude(&home);
+    let wait = |name: &str| {
+        format!(
+            "while [ ! -e {}/{name} ]; do sleep 0.05; done",
+            home.display()
+        )
+    };
+    let word = |w: &str| {
+        let delta = format!(
+            r#"{{"type":"stream_event","event":{{"type":"content_block_delta","delta":{{"type":"text_delta","text":"{w}"}}}},"parent_tool_use_id":null}}"#
+        );
+        format!("echo '{delta}'")
+    };
+    let script = format!(
+        "#!/bin/sh\nread -r l\necho '{}'\n{}\n{}\n{}\necho '{}'\nread -r l\n",
+        r#"{"type":"system","subtype":"init","session_id":"c1","model":"m"}"#,
+        word("one "),
+        wait("go"),
+        word("two "),
+        r#"{"type":"result","subtype":"success","is_error":false,"result":"x"}"#,
+    );
+    std::fs::write(home.join("bin/claude"), script).unwrap();
+
+    let here = tempfile::tempdir().unwrap();
+    let db = Arc::new(Db::open(&here.path().join("n.db"), &[7; 32]).unwrap());
+    let id = hosts::add(&db, "box", "Box").unwrap().unwrap();
+    let code = home.join("code/demo");
+    std::fs::create_dir_all(&code).unwrap();
+    git(&code, &["init", "-q", "-b", "main"]);
+    git(&code, &["commit", "-qm", "one", "--allow-empty"]);
+    let project = here.path().join("demo");
+    std::fs::create_dir(&project).unwrap();
+    let project = projects::add(&db, &project).unwrap().id;
+    hosts::set_folder(&db, id, project, code.to_str().unwrap()).unwrap();
+    let account = accounts::on_host(&db, id, ClientKind::Claude, "Box").unwrap();
+    install::send(&link, &built()).await.unwrap();
+    place::keep(true);
+    // A run of the app: its helper, its chats, and its line.
+    let app = || async {
+        let helper = Arc::new(Helper::of(id));
+        let line = join(&helper, &link).await;
+        place::serve(id, helper.clone());
+        let factory = Arc::new(|_| Ok(Box::new(ClaudeAdapter::default()) as Box<dyn AgentAdapter>));
+        (SessionService::new(db.clone(), factory), helper, line)
+    };
+    let quit = |svc: SessionService, line: tokio::task::JoinHandle<()>| async move {
+        svc.shutdown_all().await;
+        place::flush().await;
+        line.abort();
+        let _ = line.await;
+    };
+    let said = |chat: Uuid| {
+        let all = sessions::messages::list(&db, chat).unwrap();
+        let text = |e| match e {
+            AgentEvent::TextDelta { text } => Some(text),
+            _ => None,
+        };
+        all.into_iter()
+            .filter_map(|m| text(m.event))
+            .collect::<String>()
+    };
+    let nowhere = || Arc::new(|_: &AgentEvent| {});
+
+    let (svc, helper, line) = app().await;
+    let new = serde_json::json!({
+        "projectId": project, "accountId": account.id, "client": "claude", "title": "t",
+        "useWorktree": true, "host": id,
+    });
+    let chat = svc.create(serde_json::from_value(new).unwrap(), here.path());
+    let chat = chat.await.unwrap().id;
+    svc.send(chat, "go", nowhere()).await.unwrap();
+    let pty = PtyService::default();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    let (program, args) = place::shell(Some("echo at $HOME; sleep 60"));
+    let dir = place::at(id, home.to_str().unwrap());
+    let sink = Box::new(move |e| drop(tx.send(e)));
+    let tab = "its tab".to_string();
+    pty.open_kept(helper, tab, &program, &args, &dir, &[], 80, 24, sink);
+    let first = tokio::time::timeout(Duration::from_secs(10), rx.recv()).await;
+    assert!(matches!(first, Ok(Some(PtyEvent::Data(_)))));
+    assert!(
+        pty.programs().is_empty(),
+        "its process is not on this computer"
+    );
+    for _ in 0..200 {
+        if said(chat) == "one " {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert_eq!(svc.at_work(), (1, 1, 0));
+    pty.kill_all();
+    quit(svc, line).await;
+    assert_eq!(said(chat), "one ");
+    std::fs::write(home.join("go"), "").unwrap();
+
+    // The app opens: the chat waits until its host is connected.
+    let (svc, helper, line) = app().await;
+    let back = svc.take_up(None, None, |_| nowhere()).await.unwrap();
+    assert_eq!((back.back.len(), back.cut_off.len()), (0, 0));
+    let mut back = svc
+        .take_up(Some(id), Some(&helper), |_| nowhere())
+        .await
+        .unwrap();
+    assert_eq!(back.back.pop().map(|b| b.id), Some(chat));
+    assert_eq!(said(chat), "one two ");
+    let kept = PtyService::default().kept(&helper).await.unwrap();
+    assert_eq!(kept.len(), 1);
+    assert!(kept[0].text.contains("at /"), "{:?}", kept[0].text);
+    quit(svc, line).await;
+
+    // The user wants nothing to go on any more: what is left ends when the host is connected.
+    place::keep(false);
+    let (svc, helper, line) = app().await;
+    for _ in 0..100 {
+        if helper.ours().await.unwrap().is_empty() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert_eq!(helper.ours().await.unwrap(), vec![]);
+    place::keep(true);
+    quit(svc, line).await;
+    install::remove(&link).await.unwrap();
+}

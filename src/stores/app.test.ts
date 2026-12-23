@@ -7,6 +7,7 @@ import type {
   Account,
   AgentEvent,
   GitStatus,
+  HostRow,
   Project,
   SavedCommand,
   Session,
@@ -185,6 +186,7 @@ const {
   activeLayout
 } = await import('./app')
 const { useCreating } = await import('./creating')
+const { useHosts } = await import('./hosts')
 const { useFloating } = await import('../features/floating/store')
 
 /** Project `id`'s groups' tabs, in tree order. */
@@ -633,7 +635,7 @@ test('terminals that went on without the app are back where they were', async ()
     keptTerminal('pty-8', { kind: 'cli', projectId: 'p1', id: 'gone' })
   ]
   await useApp.getState().load()
-  expect(calls.terminalsKept?.at(-1)).toEqual([true])
+  expect(calls.terminalsKept?.at(-1)).toEqual([true, null])
   expect(focusedContent(useApp.getState())).toEqual({ kind: 'terminal', id })
   expect(useApp.getState().terminalsByProject.p1).toEqual([{ id, session: 's1' }])
   // One whose tab was lost gets one.
@@ -656,6 +658,30 @@ test('terminals that went on without the app are back where they were', async ()
   expect(calls.terminalsKept).toHaveLength(asked!)
   expect(groupsOf('p1').flat()).toContainEqual({ kind: 'terminal', id })
   expect(term.adopted).toHaveLength(4)
+})
+
+test('what went on at a host comes back once, when that is connected', async () => {
+  term.adopted.length = 0
+  await useApp.getState().load()
+  const row = (state: 'on' | 'off') => ({ host: { id: 'h1' }, state, helper: 'on' }) as HostRow
+  const connected = async () => {
+    useHosts.setState({ list: [row('off')] })
+    useHosts.setState({ list: [row('on')] })
+    await new Promise((r) => setTimeout(r, 0))
+  }
+  impl.terminalsKept = () => null
+  await connected()
+  // The line dropped before it could answer: it is asked again.
+  impl.terminalsKept = () => [
+    keptTerminal('host-1', { kind: 'cli', projectId: 'p1', id: 's1' }),
+    keptTerminal('host-2', { kind: 'cli', projectId: 'p1', id: 'gone' })
+  ]
+  await connected()
+  await connected()
+  expect(calls.terminalsKept?.filter(([, host]) => host === 'h1')).toHaveLength(2)
+  expect(term.adopted).toEqual([['cli:s1', 'host-1 was here']])
+  expect(calls.ptyKill?.map(([x]) => x)).toEqual(['host-2'])
+  expect(calls.sessionsBack?.filter(([, host]) => host === 'h1')).toHaveLength(1)
 })
 
 /** A quick command with the fields a test does not care about. */
