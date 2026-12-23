@@ -61,6 +61,15 @@ Para borrar estos datos: Ajustes → Navegador cierra la sesión de un perfil en
 - **Bots de Telegram.** El token del bot se guarda en el almacén de secretos de tu sistema y se envía solo a Telegram. Mientras la app está abierta, lee los mensajes del bot directamente de Telegram. Lo que escribes al bot, las respuestas del agente y lo que pide hacer, como comandos y el texto de las ediciones, pasan por Telegram, que puede leerlos según su propia política de privacidad. La app guarda tu id de Telegram y tu nombre, para responderte solo a ti. Los mensajes de otras personas se ignoran y no se guardan. Al quitar el bot, su token se borra de tu ordenador; sus mensajes siguen en Telegram hasta que los borres allí.
 - **Temas.** Un tema se descarga de la dirección de git que indiques, cuyo sitio ve tu dirección IP. Los temas solo cambian colores y se quedan en tu ordenador.
 
+## Otros ordenadores (SSH, WSL y máquinas en la nube)
+
+- **Hosts SSH.** La app se conecta directamente desde tu ordenador a los hosts que añades; nada pasa por nuestro servidor. Lo que escribes a un agente de allí, y los archivos y comandos con los que trabaja, están en ese ordenador. El chat se guarda en la base de datos cifrada de tu ordenador. Los hosts y sus chats no se sincronizan.
+- **El ayudante.** Si aceptas, la app pone un pequeño programa en `~/.nexum-helper`, en el host. No abre ningún puerto ni necesita permisos de administrador. Mientras estás desconectado, guarda lo que dicen los agentes hasta que vuelves; puede escribirlo en archivos del host que solo tu usuario de allí puede leer, y borra los de más de 30 días la próxima vez que arranca. La app lo descarga de las versiones publicadas de este proyecto en GitHub, que ve tu dirección IP, y comprueba su firma. Se quita en Ajustes → SSH. Los worktrees creados en el host se quedan en `~/.nexum/worktrees` hasta que los borres.
+- **Inicios de sesión allí.** Inicias sesión en el host con la CLI oficial, en una terminal. Ninguna credencial se copia al host ni desde él.
+- **Claves de los hosts.** Cuando confías en un host nuevo, su clave se añade a tu archivo `known_hosts`, como hace `ssh`.
+- **WSL.** El mismo ayudante, dentro de la distribución de Linux de tu propio ordenador.
+- **Máquinas en la nube (experimental).** Las crean y las destruyen los scripts de tu proyecto, en tu ordenador, después de que los veas y los aceptes. La app no habla con ningún proveedor de nube ni te pide una clave. Lo que envíen tus scripts depende de ellos.
+
 ## Skills compartidas
 
 Al compartir una skill, sus archivos van a nuestro servidor solo después de que veas la lista y pulses el botón para crear el enlace. Tienes que haber iniciado sesión. Los archivos no van cifrados de extremo a extremo y cualquiera con el enlace puede leerlos, así que no compartas nada secreto. Los archivos ocultos se dejan fuera. Al retirar el enlace, los archivos se borran del servidor, y también al eliminar tu cuenta. Quien ya añadió la skill conserva su copia.

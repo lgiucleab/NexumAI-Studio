@@ -41,6 +41,9 @@ It never calls a model API and never asks for an API key. Your CLI sign-ins stay
 - **The `nexum` command.** Start worktrees and chats from a terminal, or let an agent do it.
 - **A Telegram bot of your own.** Write to it from your phone; the agent works on your computer and asks you before it edits.
 - **Themes.** Colors from a git repository or a folder, in Orca's format.
+- **Agents on other computers.** Run a chat or a terminal on a Linux or macOS computer you reach by SSH, or in a Linux distribution of WSL. Its files, changes, commits and ports show up here, and agents keep working when the connection drops. It installs a small helper there, only after you say yes.
+- **Cloud machines (experimental).** Your own scripts make and destroy them: see [Cloud machines](#cloud-machines).
+- **Windows.** Move a chat, terminal or file to a window of its own.
 - **Sync and phone.** End-to-end encrypted sync between your devices, and control from your phone.
 - **Jump anywhere.** ⌘K / Ctrl+K finds any chat, file or action; settings are searchable too.
 - **11 languages.** English and Spanish reviewed by hand; the rest machine-translated.
@@ -63,6 +66,19 @@ Builds are not code-signed yet, so the first launch needs one extra step:
 - **Windows:** if SmartScreen appears, click **More info**, then **Run anyway**.
 
 You also need at least one of the CLIs. NexumAI Studio can install them for you from **Settings → Accounts → This device**.
+
+## Cloud machines
+
+Experimental. In the project's `nexum.yaml`, give each machine a script that makes it and one that ends it:
+
+```yaml
+machines:
+  sandbox:
+    create: ./scripts/vm-up.sh
+    destroy: ./scripts/vm-down.sh
+```
+
+They run on your computer, after the app has shown them to you and you have said yes. `create` prints how to reach the machine by SSH, such as `root@203.0.113.7`, as its last line, once SSH answers. If it fails or you stop it, `destroy` runs too. Both get `NEXUM_ROOT_PATH`, `NEXUM_MACHINE_ID` and `NEXUM_MACHINE_NAME`; `destroy` also gets `NEXUM_MACHINE_ADDRESS`. Removing the host from the list does not end the machine: use **Destroy machine**. Your cloud provider may charge you while it exists.
 
 ## Privacy and principles
 

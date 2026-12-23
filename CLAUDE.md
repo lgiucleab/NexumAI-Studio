@@ -20,6 +20,7 @@ Nexum is an FSL-1.1-ALv2 (Functional Source License) Tauri 2 desktop app that la
 ## Layout
 
 - `src-tauri/src/`: `adapters/` (AgentAdapter trait; `agents.rs` the table of every CLI; `claude.rs`, `codex.rs`, `pi.rs`, and `acp_agent.rs` for all the others; `pty.rs`), `permissions/`, `events.rs`, later `accounts/`, `projects/`, `sessions/`, `git/`, `usage/`, `storage/`.
+- `src-tauri/helper/`: `nexum-helper`, the small program that runs agents, terminals, files and git on an SSH host; it holds no credentials, and the app talks to it over the SSH connection (`src-tauri/src/ssh/`).
 - `src-tauri/tests/`: integration tests; `spike_*.rs` are `#[ignore]` live tests; `fixtures/` holds redacted CLI recordings.
 - `src/`: `features/`, `components/`, `stores/`, `i18n/`.
 

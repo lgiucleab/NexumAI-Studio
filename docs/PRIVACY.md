@@ -61,6 +61,15 @@ To erase this data: Settings → Browser signs a profile out of its sites or rem
 - **Telegram bots.** The bot's token is kept in your system's secret store and sent only to Telegram. While the app is open, it reads the bot's messages directly from Telegram. What you write to the bot, the agent's answers and what it asks to do, such as commands and the text of edits, pass through Telegram, which can read them under its own privacy policy. The app keeps your Telegram id and first name, to answer only you. Messages from other people are ignored and not kept. Removing the bot deletes its token from your computer; its messages stay in Telegram until you delete them there.
 - **Themes.** A theme is downloaded from the git address you give, whose site sees your IP address. Themes only change colors and stay on your computer.
 
+## Other computers (SSH, WSL and cloud machines)
+
+- **SSH hosts.** The app connects straight from your computer to the hosts you add; nothing passes through our server. What you write to an agent there, and the files and commands it works with, are on that computer. The chat itself is kept in the encrypted database on your computer. Hosts and their chats are not synced.
+- **The helper.** After you say yes, the app puts a small program in `~/.nexum-helper` on the host. It opens no port and needs no administrator rights. While you are disconnected it holds what the agents say until you are back; it may write that to files there that only your user on the host can read, and it deletes those older than 30 days the next time it starts. The app downloads it from this project's releases on GitHub, which sees your IP address, and checks its signature. Settings → SSH removes it. Worktrees made on the host stay in `~/.nexum/worktrees` until you delete them.
+- **Sign-ins there.** You sign in on the host with the official CLI, in a terminal. No credential is copied to it or from it.
+- **Host keys.** When you trust a new host, its key is added to your `known_hosts` file, as `ssh` does.
+- **WSL.** The same helper, inside the Linux distribution on your own computer.
+- **Cloud machines (experimental).** Your project's own scripts make and destroy them, on your computer, after you have seen and approved them. The app talks to no cloud provider and asks for no key to one. What your scripts send is up to them.
+
 ## Shared skills
 
 Sharing a skill sends its files to our server only after you have seen the list and pressed "Create link". You need to be signed in. The files are not end-to-end encrypted, and anyone with the link can read them, so don't share anything secret. Hidden files are left out. Taking the link back deletes the files from the server, and so does deleting your account. Someone who already added the skill keeps their copy.

@@ -41,6 +41,9 @@ Nunca llama a la API de un modelo ni te pide una clave de API. Tus inicios de se
 - **El comando `nexum`.** Crea worktrees y chats desde una terminal, o deja que lo haga un agente.
 - **Tu propio bot de Telegram.** Escríbele desde el móvil; el agente trabaja en tu ordenador y te pregunta antes de editar.
 - **Temas.** Colores de un repositorio de git o de una carpeta, en el formato de Orca.
+- **Agentes en otros ordenadores.** Ejecuta un chat o una terminal en un ordenador con Linux o macOS al que llegues por SSH, o en una distribución de Linux de WSL. Sus archivos, cambios, commits y puertos se ven aquí, y los agentes siguen trabajando si se corta la conexión. La app instala allí un pequeño ayudante, solo si aceptas.
+- **Máquinas en la nube (experimental).** Las crean y las destruyen tus propios scripts: mira [Máquinas en la nube](#máquinas-en-la-nube).
+- **Ventanas.** Lleva un chat, una terminal o un archivo a su propia ventana.
 - **Sincronización y móvil.** Sincronización cifrada de extremo a extremo entre tus dispositivos, y control desde el móvil.
 - **Salta a cualquier sitio.** ⌘K / Ctrl+K encuentra cualquier chat, archivo o acción; los ajustes también se pueden buscar.
 - **11 idiomas.** Inglés y español revisados a mano; el resto, traducción automática.
@@ -63,6 +66,19 @@ Las versiones aún no están firmadas, así que la primera apertura necesita un 
 - **Windows:** si aparece SmartScreen, haz clic en **Más información** y luego en **Ejecutar de todas formas**.
 
 También necesitas al menos una de las CLI. NexumAI Studio puede instalarlas desde **Ajustes → Cuentas → Este dispositivo**.
+
+## Máquinas en la nube
+
+Experimental. En el `nexum.yaml` del proyecto, da a cada máquina un script que la crea y otro que la elimina:
+
+```yaml
+machines:
+  sandbox:
+    create: ./scripts/vm-up.sh
+    destroy: ./scripts/vm-down.sh
+```
+
+Se ejecutan en tu ordenador, después de que la app te los muestre y los aceptes. `create` imprime cómo llegar a la máquina por SSH, por ejemplo `root@203.0.113.7`, en su última línea, cuando SSH ya responde. Si falla o lo detienes, también se ejecuta `destroy`. Ambos reciben `NEXUM_ROOT_PATH`, `NEXUM_MACHINE_ID` y `NEXUM_MACHINE_NAME`; `destroy` recibe además `NEXUM_MACHINE_ADDRESS`. Quitar el host de la lista no elimina la máquina: usa **Destruir la máquina**. Tu proveedor puede cobrarte mientras exista.
 
 ## Privacidad y principios
 
