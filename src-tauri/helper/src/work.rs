@@ -188,6 +188,7 @@ fn dropped(name: &str, bytes: &[u8]) -> io::Result<String> {
         now.unwrap_or_default().as_nanos()
     );
     let folder = std::env::temp_dir().join(own);
+    #[cfg_attr(windows, expect(unused_mut))]
     let mut make = std::fs::DirBuilder::new();
     // Others may use the same computer.
     #[cfg(unix)]

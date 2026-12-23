@@ -1,15 +1,7 @@
 //! The helper's command line. The app runs `nexum-helper connect` over SSH, or `nexum-helper
 //! connect <folder>` for the one on this computer; the rest is for the helper itself.
 
-/// Hosts run Linux or macOS; on Windows they are inside WSL.
-#[cfg(not(unix))]
-fn main() {
-    eprintln!("nexum-helper runs on Linux and macOS");
-    std::process::exit(1);
-}
-
 /// `version`, `connect [folder]`, `serve [folder]`, `stop [folder]`, `env`, `files`, `ports` or `reach <port>`.
-#[cfg(unix)]
 fn main() -> std::io::Result<()> {
     use nexum_helper::{proto, server};
     let home = std::env::home_dir().ok_or_else(|| std::io::Error::other("no home folder"))?;
@@ -33,11 +25,16 @@ fn main() -> std::io::Result<()> {
             // The app on this computer names its folder, and sends all variables with each program.
             let env = match std::env::args_os().nth(2) {
                 Some(_) => std::collections::HashMap::new(),
+                #[cfg(unix)]
                 None => unix::login_env(),
+                // Hosts run Linux or macOS; on Windows they are inside WSL.
+                #[cfg(windows)]
+                None => std::env::vars().collect(),
             };
             runtime()?.block_on(server::serve(&dir, env, server::IDLE))
         }
         Some("stop") => runtime()?.block_on(server::stop(&dir)),
+        #[cfg(unix)]
         Some("env") => unix::print_env(),
         Some("files") => nexum_helper::work::serve(&home),
         Some("ports") => {
@@ -46,6 +43,7 @@ fn main() -> std::io::Result<()> {
             println!("{}", serde_json::to_string(&found)?);
             Ok(())
         }
+        #[cfg(unix)]
         Some("reach") => {
             let port = std::env::args().nth(2).and_then(|p| p.parse().ok());
             nexum_helper::ports::reach(port.ok_or_else(|| std::io::Error::other("no port"))?)
@@ -58,7 +56,6 @@ fn main() -> std::io::Result<()> {
 }
 
 /// The async runtime.
-#[cfg(unix)]
 fn runtime() -> std::io::Result<tokio::runtime::Runtime> {
     tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
@@ -90,6 +87,46 @@ fn serve_apart(dir: &std::path::Path) -> std::io::Result<()> {
         })
     };
     cmd.spawn().map(|_| ())
+}
+
+/// Starts `serve` without a window, so that it goes on when the app, which started this, ends.
+#[cfg(windows)]
+fn serve_apart(dir: &std::path::Path) -> std::io::Result<()> {
+    use std::os::windows::io::AsRawHandle;
+    use std::os::windows::process::CommandExt;
+    use std::process::{Command, Stdio};
+    use windows_sys::Win32::Foundation::{HANDLE_FLAG_INHERIT, SetHandleInformation};
+    const CREATE_NEW_PROCESS_GROUP: u32 = 0x0200;
+    const CREATE_BREAKAWAY_FROM_JOB: u32 = 0x0100_0000;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    // It would keep this program's pipes open, and the app would not see this one end.
+    let ours = [
+        std::io::stdin().as_raw_handle(),
+        std::io::stdout().as_raw_handle(),
+        std::io::stderr().as_raw_handle(),
+    ];
+    for handle in ours {
+        // SAFETY: changes a flag of a handle this process has; one that is none is refused.
+        unsafe { SetHandleInformation(handle, HANDLE_FLAG_INHERIT, 0) };
+    }
+    let start = |flags| {
+        let mut cmd = Command::new(std::env::current_exe()?);
+        cmd.arg("serve");
+        if std::env::args_os().nth(2).is_some() {
+            cmd.arg(dir);
+        }
+        cmd.stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .creation_flags(CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP | flags);
+        // Not in a folder of the user's, which it would keep in use.
+        if let Some(own) = std::env::current_exe()?.parent() {
+            cmd.current_dir(own);
+        }
+        cmd.spawn().map(|_| ())
+    };
+    // Out of the job of whatever started the app, unless that does not let it.
+    start(CREATE_BREAKAWAY_FROM_JOB).or_else(|_| start(0))
 }
 
 /// The user's variables as their shell sets them up.

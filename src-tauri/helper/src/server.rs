@@ -1,20 +1,19 @@
 //! The helper at work: one for each user of a host, and one for the app on this computer, reached
-//! through a socket in its own folder, which only that user can open. A connection first shows the
+//! through its own folder (`way.rs`), which only that user can open. A connection first shows the
 //! key that lies there too.
 
 use crate::program::{Frame, Kept, Program, Watcher};
 use crate::proto::{self, Ask, LONGEST, Listed, Numbered, Say, VERSION};
 use crate::screen::Screen;
+use crate::way::{self, Way};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::io::{Read, Result, Write};
-use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
-use tokio::net::{UnixListener, UnixStream};
 use tokio::sync::{Notify, mpsc};
 
 /// The helper ends by itself this long after its last program did, with nobody connected.
@@ -30,11 +29,6 @@ const KEY_LIMIT: Duration = Duration::from_secs(5);
 /// The helper's folder in the user's home, on a host.
 pub fn folder(home: &Path) -> PathBuf {
     home.join(".nexum-helper")
-}
-
-/// The socket in `dir`.
-fn socket(dir: &Path) -> PathBuf {
-    dir.join("socket")
 }
 
 /// Where the key lies.
@@ -242,10 +236,7 @@ impl Server {
     /// Writes down what the app did not get yet of the programs that ended.
     fn write_kept(&self) -> Result<()> {
         let dir = self.dir.join("kept");
-        std::fs::DirBuilder::new()
-            .recursive(true)
-            .mode(0o700)
-            .create(&dir)?;
+        private_folder(&dir)?;
         for p in self.programs.lock().unwrap().values() {
             let mut s = p.state.lock().unwrap();
             let screen = s.screen.as_mut();
@@ -329,42 +320,46 @@ fn read_program(file: &Path) -> Option<Program> {
     ))
 }
 
-/// A new file only the user can read.
+/// A new file only the user can read. On Windows it is as private as the user's own folder.
 fn private_file(path: &Path) -> Result<std::fs::File> {
-    std::fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(0o600)
-        .open(path)
+    let mut how = std::fs::OpenOptions::new();
+    how.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut how, 0o600);
+    how.open(path)
+}
+
+/// Makes the folder `dir`, which only the user can open.
+fn private_folder(dir: &Path) -> Result<()> {
+    let mut how = std::fs::DirBuilder::new();
+    how.recursive(true);
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut how, 0o700);
+    how.create(dir)?;
+    #[cfg(unix)]
+    std::fs::set_permissions(dir, std::os::unix::fs::PermissionsExt::from_mode(0o700))?;
+    Ok(())
 }
 
 /// Runs the helper in `dir` until it is told to quit or had nothing to do for `idle`. A second
 /// one ends right away.
 pub async fn serve(dir: &Path, env: HashMap<String, String>, idle: Duration) -> Result<()> {
-    std::fs::DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(dir)?;
-    std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))?;
+    private_folder(dir)?;
     let lock = private_file(&dir.join("lock"))?;
     if lock.try_lock().is_err() {
         return Ok(());
     }
-    let path = socket(dir);
-    let _ = std::fs::remove_file(&path); // left by one that was killed
     let mut key = [0; KEY];
     getrandom::fill(&mut key).map_err(std::io::Error::other)?;
-    // Before the socket: whoever can connect finds the key of this helper.
+    // Before the way in: whoever can connect finds the key of this helper.
     private_file(&key_file(dir))?.write_all(&key)?;
-    let listener = UnixListener::bind(&path)?;
+    let mut way = Way::open(dir)?;
     let server = Server::new(dir, env);
     let mut since = Instant::now();
     let mut look = tokio::time::interval(idle.min(Duration::from_secs(20)));
     loop {
         tokio::select! {
-            Ok((stream, _)) = listener.accept() => {
-                let (mut from, to) = stream.into_split();
+            Ok((mut from, to)) = way.next() => {
                 let server = server.clone();
                 tokio::spawn(async move {
                     let mut shown = [0; KEY];
@@ -384,20 +379,25 @@ pub async fn serve(dir: &Path, env: HashMap<String, String>, idle: Duration) -> 
             }
         }
     }
-    let _ = std::fs::remove_file(&path);
+    drop(way);
     server.write_kept()
 }
 
 /// Connects to the helper in `dir` and shows it the key.
-async fn reach(dir: &Path) -> Result<UnixStream> {
-    let mut stream = UnixStream::connect(socket(dir)).await?;
-    stream.write_all(&std::fs::read(key_file(dir))?).await?;
-    Ok(stream)
+async fn reach(
+    dir: &Path,
+) -> Result<(
+    impl AsyncRead + Unpin + use<>,
+    impl AsyncWrite + Unpin + use<>,
+)> {
+    let (from, mut to) = way::reach(dir).await?;
+    to.write_all(&std::fs::read(key_file(dir))?).await?;
+    Ok((from, to))
 }
 
 /// Joins stdin and stdout to the helper in `dir`; `start` starts one when none is there.
 pub async fn connect(dir: &Path, start: impl FnOnce() -> Result<()>) -> Result<()> {
-    let stream = match reach(dir).await {
+    let (mut from, mut to) = match reach(dir).await {
         Ok(s) => s,
         Err(_) => {
             start()?;
@@ -413,7 +413,6 @@ pub async fn connect(dir: &Path, start: impl FnOnce() -> Result<()>) -> Result<(
             }
         }
     };
-    let (mut from, mut to) = stream.into_split();
     let (mut stdin, mut stdout) = (tokio::io::stdin(), tokio::io::stdout());
     stdout.write_all(proto::GREETING).await?;
     stdout.flush().await?;
@@ -426,11 +425,11 @@ pub async fn connect(dir: &Path, start: impl FnOnce() -> Result<()>) -> Result<(
 
 /// Ends the helper in `dir` and all it runs, if there is one.
 pub async fn stop(dir: &Path) -> Result<()> {
-    let Ok(mut stream) = reach(dir).await else {
+    let Ok((mut from, mut to)) = reach(dir).await else {
         return Ok(());
     };
     proto::write(
-        &mut stream,
+        &mut to,
         &Numbered {
             n: 1,
             ask: Ask::Quit,
@@ -439,6 +438,6 @@ pub async fn stop(dir: &Path) -> Result<()> {
     )
     .await?;
     // It closes the line when it is done.
-    let _ = tokio::io::copy(&mut stream, &mut tokio::io::sink()).await;
+    let _ = tokio::io::copy(&mut from, &mut tokio::io::sink()).await;
     Ok(())
 }

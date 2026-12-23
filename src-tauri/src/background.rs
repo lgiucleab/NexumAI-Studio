@@ -81,6 +81,16 @@ fn install(from: &Path, dir: &Path) -> std::io::Result<PathBuf> {
         std::fs::create_dir_all(dir)?;
         // Not over the one that runs: it keeps its file until it ends.
         std::fs::copy(from, &new)?;
+        if cfg!(windows) && to.exists() {
+            // There it can be moved while it runs, but not replaced.
+            let old = (0..)
+                .map(|n| dir.join(format!("old-{n}.exe")))
+                // One that still runs from an earlier update keeps its name.
+                .find(|old| std::fs::remove_file(old).is_ok() || !old.exists());
+            if let Some(old) = old {
+                std::fs::rename(&to, old)?;
+            }
+        }
         std::fs::rename(&new, &to)?;
     }
     Ok(to)
@@ -91,7 +101,7 @@ impl Background {
     /// app's. Returns once the helper is there, or is known not to come.
     pub async fn start(&self, data_dir: &Path, on: bool) {
         self.set(on);
-        if let Some(helper) = bundled().filter(|_| cfg!(unix)) {
+        if let Some(helper) = bundled() {
             self.start_from(helper, data_dir, on).await;
         }
     }
@@ -172,6 +182,8 @@ fn command(helper: &Path, what: &str, dir: &Path) -> tokio::process::Command {
     let mut cmd = tokio::process::Command::new(helper);
     cmd.arg(what).arg(dir).stdin(Stdio::null());
     cmd.stdout(Stdio::null()).stderr(Stdio::null());
+    #[cfg(windows)]
+    cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
     cmd
 }
 

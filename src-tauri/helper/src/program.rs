@@ -2,13 +2,14 @@
 
 use crate::proto::{LONGEST, Pipe, Say, Start};
 use crate::screen::Screen;
-use portable_pty::{CommandBuilder, MasterPty, PtySize, native_pty_system};
+use portable_pty::{ChildKiller, CommandBuilder, MasterPty, PtySize, native_pty_system};
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::process::Stdio;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWriteExt};
+use tokio::process::Command;
 use tokio::sync::{Notify, mpsc};
 
 /// A frame on its way to the app.
@@ -50,6 +51,8 @@ pub struct State {
     pub watcher: Option<Watcher>,
     pub exit: Option<Option<i32>>,
     master: Option<Box<dyn MasterPty + Send>>,
+    /// Ends the program its terminal runs, but nothing that one started.
+    killer: Option<Box<dyn ChildKiller + Send + Sync>>,
     /// What its terminal shows.
     pub screen: Option<Screen>,
 }
@@ -80,6 +83,8 @@ pub struct Program {
     pub state: Mutex<State>,
     /// Told when there may be room for more output.
     room: Notify,
+    /// Told when one with pipes shall end, with all it started.
+    end: Notify,
 }
 
 impl Program {
@@ -107,6 +112,7 @@ impl Program {
             terminal,
             state: Mutex::new(state),
             room: Notify::new(),
+            end: Notify::new(),
         }
     }
 
@@ -119,6 +125,10 @@ impl Program {
     ) -> std::io::Result<Arc<Self>> {
         let mut env = env.clone();
         for (name, value) in start.env {
+            if cfg!(windows) {
+                // There `Path` and `PATH` are one.
+                env.retain(|known, _| !known.eq_ignore_ascii_case(&name));
+            }
             match value {
                 Some(v) => env.insert(name, v),
                 None => env.remove(&name),
@@ -168,7 +178,7 @@ impl Program {
         }
     }
 
-    /// Starts it with pipes, at the head of a process group of its own.
+    /// Starts it with pipes; it ends with all it started.
     #[allow(clippy::too_many_arguments)]
     fn with_pipes(
         id: String,
@@ -180,16 +190,15 @@ impl Program {
         state: State,
         mut typed: mpsc::UnboundedReceiver<Vec<u8>>,
     ) -> std::io::Result<Arc<Self>> {
-        let mut child = tokio::process::Command::new(program)
-            .args(args)
+        let mut cmd = Command::new(program);
+        cmd.args(args)
             .current_dir(cwd)
             .env_clear()
             .envs(env)
-            .process_group(0)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()?;
+            .stderr(Stdio::piped());
+        let mut child = tree::spawn(cmd)?;
         let it = Arc::new(Self {
             id,
             pid: child.id().map(|p| p as i32),
@@ -197,8 +206,9 @@ impl Program {
             terminal: false,
             state: Mutex::new(state),
             room: Notify::new(),
+            end: Notify::new(),
         });
-        let mut stdin = child.stdin.take().expect("piped");
+        let mut stdin = tree::stdin(&mut child).take().expect("piped");
         tokio::spawn(async move {
             while let Some(bytes) = typed.recv().await {
                 // One that stopped reading still runs: its exit says how it ended.
@@ -209,15 +219,21 @@ impl Program {
         });
         tokio::spawn(
             it.clone()
-                .read(child.stdout.take().expect("piped"), Pipe::Out),
+                .read(tree::stdout(&mut child).take().expect("piped"), Pipe::Out),
         );
         tokio::spawn(
             it.clone()
-                .read(child.stderr.take().expect("piped"), Pipe::Err),
+                .read(tree::stderr(&mut child).take().expect("piped"), Pipe::Err),
         );
         let its = it.clone();
         tokio::spawn(async move {
-            let status = child.wait().await;
+            let status = tokio::select! {
+                status = child.wait() => status,
+                () = its.end.notified() => {
+                    tree::kill(&mut child);
+                    child.wait().await
+                }
+            };
             its.exited(status.ok().and_then(|s| s.code()));
         });
         Ok(it)
@@ -263,6 +279,7 @@ impl Program {
             .map_err(|e| failed(e.into()))?;
         let mut writer = pair.master.take_writer().map_err(|e| failed(e.into()))?;
         state.master = Some(pair.master);
+        state.killer = Some(child.clone_killer());
         state.screen = Some(Screen::new(cols, rows));
         state.err.ended = true;
         let it = Arc::new(Self {
@@ -272,6 +289,7 @@ impl Program {
             terminal: true,
             state: Mutex::new(state),
             room: Notify::new(),
+            end: Notify::new(),
         });
         std::thread::spawn(move || {
             while let Some(bytes) = typed.blocking_recv() {
@@ -288,12 +306,17 @@ impl Program {
             }
             its.end(Pipe::Out);
         });
-        let (its, slave) = (it.clone(), pair.slave);
+        // On Windows it would keep the terminal open.
+        let slave = (!cfg!(windows)).then_some(pair.slave);
+        let its = it.clone();
         std::thread::spawn(move || {
             let code = child.wait().ok().map(|s| s.exit_code() as i32);
             // macOS drops what was not read yet once the last end of a terminal closes.
             std::thread::sleep(Duration::from_millis(100));
             drop(slave);
+            if cfg!(windows) {
+                its.close_terminal();
+            }
             its.exited(code);
         });
         Ok(it)
@@ -501,29 +524,119 @@ impl Program {
         }
     }
 
+    /// Closes its terminal, which on Windows ends every program in it and its output.
+    fn close_terminal(&self) {
+        let master = self.state.lock().unwrap().master.take();
+        // Not under the lock: Windows may wait here until the output was read.
+        drop(master);
+    }
+
     /// Ends it and all it started.
-    pub async fn kill(&self) {
+    pub async fn kill(self: &Arc<Self>) {
         // Its number may belong to another program once it has ended.
         let running = || self.state.lock().unwrap().exit.is_none();
-        let Some(pid) = self.pid.filter(|_| running()) else {
+        if !running() {
             return;
-        };
-        if self.terminal {
-            // The hang-up a closed terminal window sends: a shell saves its history on it.
-            signal(pid, libc::SIGHUP);
-            let end = tokio::time::Instant::now() + HANG_UP_GRACE;
-            while running() && tokio::time::Instant::now() < end {
-                tokio::time::sleep(Duration::from_millis(5)).await;
-            }
+        }
+        if !self.terminal {
+            self.end.notify_one();
+            return;
+        }
+        // The hang-up a closed terminal window sends: a shell saves its history on it.
+        #[cfg(unix)]
+        tree::signal(self.pid, libc::SIGHUP);
+        #[cfg(windows)]
+        {
+            let its = self.clone();
+            std::thread::spawn(move || its.close_terminal());
+        }
+        let end = tokio::time::Instant::now() + HANG_UP_GRACE;
+        while running() && tokio::time::Instant::now() < end {
+            tokio::time::sleep(Duration::from_millis(5)).await;
         }
         if running() {
-            signal(pid, libc::SIGKILL);
+            #[cfg(unix)]
+            tree::signal(self.pid, libc::SIGKILL);
+            if let Some(killer) = &mut self.state.lock().unwrap().killer {
+                let _ = killer.kill();
+            }
         }
     }
 }
 
-/// Sends a signal to the process group `pid` leads.
-fn signal(pid: i32, signal: i32) {
-    // SAFETY: takes two numbers and touches no memory of ours.
-    unsafe { libc::killpg(pid, signal) };
+/// A program and all it starts: a process group.
+#[cfg(unix)]
+mod tree {
+    use tokio::process::{Child, ChildStderr, ChildStdin, ChildStdout, Command};
+
+    /// Starts `cmd` at the head of a group of its own.
+    pub fn spawn(mut cmd: Command) -> std::io::Result<Child> {
+        cmd.process_group(0).spawn()
+    }
+
+    /// Its input, until taken.
+    pub fn stdin(child: &mut Child) -> &mut Option<ChildStdin> {
+        &mut child.stdin
+    }
+
+    /// Its output, until taken.
+    pub fn stdout(child: &mut Child) -> &mut Option<ChildStdout> {
+        &mut child.stdout
+    }
+
+    /// Its other output, until taken.
+    pub fn stderr(child: &mut Child) -> &mut Option<ChildStderr> {
+        &mut child.stderr
+    }
+
+    /// Ends all of it.
+    pub fn kill(child: &mut Child) {
+        signal(child.id().map(|p| p as i32), libc::SIGKILL);
+    }
+
+    /// Sends a signal to the process group `pid` leads.
+    pub fn signal(pid: Option<i32>, signal: i32) {
+        if let Some(pid) = pid {
+            // SAFETY: takes two numbers and touches no memory of ours.
+            unsafe { libc::killpg(pid, signal) };
+        }
+    }
+}
+
+/// A program and all it starts: a job, without a window.
+#[cfg(windows)]
+mod tree {
+    use process_wrap::tokio::{ChildWrapper, CommandWrap, CreationFlags, JobObject};
+    use tokio::process::{ChildStderr, ChildStdin, ChildStdout, Command};
+
+    /// A started one.
+    type Child = Box<dyn ChildWrapper>;
+
+    /// Starts `cmd` in a job of its own.
+    pub fn spawn(cmd: Command) -> std::io::Result<Child> {
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let mut cmd = CommandWrap::from(cmd);
+        cmd.wrap(CreationFlags(CREATE_NO_WINDOW)).wrap(JobObject);
+        cmd.spawn()
+    }
+
+    /// Its input, until taken.
+    pub fn stdin(child: &mut Child) -> &mut Option<ChildStdin> {
+        child.stdin()
+    }
+
+    /// Its output, until taken.
+    pub fn stdout(child: &mut Child) -> &mut Option<ChildStdout> {
+        child.stdout()
+    }
+
+    /// Its other output, until taken.
+    pub fn stderr(child: &mut Child) -> &mut Option<ChildStderr> {
+        child.stderr()
+    }
+
+    /// Ends all of it.
+    pub fn kill(child: &mut Child) {
+        let _ = child.start_kill();
+    }
 }
