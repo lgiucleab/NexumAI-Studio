@@ -16,7 +16,7 @@ use crate::adapters::pi::PiAdapter;
 use crate::adapters::pty::{PtyEvent, PtyService, command_args};
 use crate::adapters::{AdapterError, AgentAdapter, ClientKind, agents, child, install};
 use crate::events::{AgentEvent, PermissionDecision};
-use crate::files;
+use crate::files::{self, Folder, Kind, Op};
 use crate::git::{self, leftover::KeptBranch};
 use crate::layouts::{self, Layout};
 use crate::mcp_frame::McpAppView;
@@ -91,6 +91,10 @@ impl From<AdapterError> for ApiError {
 impl From<files::FileError> for ApiError {
     fn from(e: files::FileError) -> Self {
         let code = match e {
+            files::FileError::Edited(ref name) => return Self::new("undo.changed", name),
+            files::FileError::Io(ref e) if e.kind() == std::io::ErrorKind::NotConnected => {
+                "ssh.away"
+            }
             files::FileError::Outside => "command.bad_path",
             files::FileError::Private => "file.private",
             files::FileError::TooBig => "file.too_big",
@@ -968,8 +972,8 @@ pub fn editor_open(
     path: Option<String>,
 ) -> Result<(), ApiError> {
     // Same folder the git commands use: a session's worktree, else the project's folder.
-    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
-    crate::editors::open(&editor_id, &dir, path.as_deref(), &home_dir(), &extra)
+    let at = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    crate::editors::open(&editor_id, &at, path.as_deref())
 }
 
 /// Forgets a project (the folder is untouched).
@@ -1582,9 +1586,13 @@ pub async fn attachments_stage(
 /// Copies a file dropped or pasted on a terminal from outside Nexum into the
 /// drop folder (the webview has its bytes, not its path) and returns the copy's
 /// path, which the terminal types at the prompt. Bytes and name come as in
-/// [`attachments_stage`]; any type, up to [`crate::drops::MAX_DROP`].
+/// [`attachments_stage`]; any type, up to [`crate::drops::MAX_DROP`]. For the terminal of a chat
+/// on a host, the copy is made there.
 #[tauri::command]
-pub async fn terminal_drop_stage(request: tauri::ipc::Request<'_>) -> Result<PathBuf, ApiError> {
+pub async fn terminal_drop_stage(
+    request: tauri::ipc::Request<'_>,
+    state: State<'_, AppState>,
+) -> Result<PathBuf, ApiError> {
     let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
         return Err(ApiError::new(
             "command.bad_path",
@@ -1600,6 +1608,15 @@ pub async fn terminal_drop_stage(request: tauri::ipc::Request<'_>) -> Result<Pat
         .and_then(|v| v.to_str().ok())
         .map(crate::attachments::percent_decode)
         .unwrap_or_default();
+    let chat = request.headers().get("x-session");
+    let chat = chat.and_then(|v| v.to_str().ok()?.parse::<Uuid>().ok());
+    if chat.is_some() {
+        let at = project_folder(state.ready()?, chat, None, None)?;
+        if place::host(&at.dir).is_some() {
+            let done = at.run(Op::Drop { name }, bytes.clone()).await?;
+            return Ok(done.path.into());
+        }
+    }
     crate::drops::stage(&crate::drops::root(), &name, bytes)
         .map_err(|e| ApiError::new("drop.failed", e.to_string()))
 }
@@ -2112,27 +2129,14 @@ pub fn open_link(app: tauri::AppHandle, url: String) -> Result<(), ApiError> {
         .map_err(|e| ApiError::new("unknown", e.to_string()))
 }
 
-/// The project file `path` of the target, refusing files outside it or in a
-/// CLI's private folders.
-fn project_file(
-    r: &Ready,
-    session_id: Option<Uuid>,
-    project_id: Option<Uuid>,
-    repo: Option<&str>,
-    path: &str,
-) -> Result<PathBuf, ApiError> {
-    let (dir, extra) = project_folder(r, session_id, project_id, repo)?;
-    Ok(files::resolve(&dir, path, &home_dir(), &extra)?)
-}
-
-/// A session's or project's folder, and the private folders `files` must
-/// refuse besides the CLIs' own: Nexum's data folder and every account's.
+/// A session's or project's folder, with the private folders `files` must refuse besides the
+/// CLIs' own: Nexum's data folder and every account's.
 pub(crate) fn project_folder(
     r: &Ready,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
     repo: Option<&str>,
-) -> Result<(PathBuf, Vec<PathBuf>), ApiError> {
+) -> Result<Folder, ApiError> {
     let dir = git_dir(r, session_id, project_id, repo)?;
     let mut extra = vec![r.data_dir.clone()];
     extra.extend(
@@ -2140,7 +2144,11 @@ pub(crate) fn project_folder(
             .into_iter()
             .filter_map(|a| a.config_dir),
     );
-    Ok((dir, extra))
+    Ok(Folder {
+        dir,
+        home: home_dir(),
+        extra,
+    })
 }
 
 /// Lines containing `query` in a session's or project's files (not in private
@@ -2155,20 +2163,20 @@ pub async fn search_project(
     how: Option<git::SearchHow>,
 ) -> Result<Option<Vec<git::Match>>, ApiError> {
     let mut how = how.unwrap_or_default();
-    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    let at = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    let dir = &at.dir;
     if query.trim().is_empty() {
         return Ok(Some(Vec::new()));
     }
-    let home = home_dir();
-    if files::is_private(&dir, &home, &extra) {
-        return Ok(Some(Vec::new()));
-    }
     // git never opens a CLI's folder; the filter below is a second guard (rule 2).
-    let exclude = files::private_within(&dir, &home, &extra);
-    let found = match git::grep(&dir, &query, &how, &exclude).await? {
+    let exclude = match at.run(Op::Closed, vec![]).await {
+        Err(files::FileError::Private) => return Ok(Some(Vec::new())),
+        other => other?.names,
+    };
+    let found = match git::grep(dir, &query, &how, &exclude).await? {
         Some(found) => found,
         None => {
-            let names = repos_in(state.ready()?, session_id, &dir)?;
+            let names = repos_in(state.ready()?, session_id, dir)?;
             if names.is_empty() {
                 return Ok(None);
             }
@@ -2184,9 +2192,15 @@ pub async fn search_project(
                     Some((_, rest)) if !rest.is_empty() => Some(rest.to_string()),
                     _ => None,
                 };
-                let repo = dir.join(&name);
-                let exclude = files::private_within(&repo, &home, &extra);
-                let found = git::grep(&repo, &query, &how, &exclude)
+                let repo = Folder {
+                    dir: dir.join(&name),
+                    ..at.clone()
+                };
+                let exclude = match repo.run(Op::Closed, vec![]).await {
+                    Err(files::FileError::Private) => continue,
+                    other => other?.names,
+                };
+                let found = git::grep(&repo.dir, &query, &how, &exclude)
                     .await?
                     .unwrap_or_default();
                 all.extend(found.into_iter().map(|m| git::Match {
@@ -2198,77 +2212,76 @@ pub async fn search_project(
             all
         }
     };
-    let mut private = std::collections::HashMap::new();
-    Ok(Some(
-        found
-            .into_iter()
-            .filter(|m| {
-                !*private
-                    .entry(m.path.clone())
-                    .or_insert_with(|| files::is_private(&dir.join(&m.path), &home, &extra))
-            })
-            .collect(),
-    ))
+    let mut paths: Vec<String> = found.iter().map(|m| m.path.clone()).collect();
+    paths.dedup();
+    let private = at.run(Op::Private { paths }, vec![]).await?.names;
+    let open = |m: &git::Match| !private.contains(&m.path);
+    Ok(Some(found.into_iter().filter(open).collect()))
 }
 
 /// One of a session's or project's files as text, for the right panel's preview.
 #[tauri::command]
-pub fn files_read(
+pub async fn files_read(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
     repo: Option<String>,
     path: String,
 ) -> Result<String, ApiError> {
-    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
-    Ok(files::read_text(&dir, &path, &home_dir(), &extra)?)
+    let at = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    let kind = Kind::Text;
+    let bytes = at.run(Op::Read { path, kind }, vec![]).await?.bytes;
+    Ok(String::from_utf8(bytes).map_err(|_| files::FileError::NotText)?)
 }
 
 /// One of a session's or project's images as raw bytes, for a Markdown preview.
 #[tauri::command]
-pub fn files_read_image(
+pub async fn files_read_image(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
     repo: Option<String>,
     path: String,
 ) -> Result<tauri::ipc::Response, ApiError> {
-    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
-    let bytes = files::read_image(&dir, &path, &home_dir(), &extra)?;
-    Ok(tauri::ipc::Response::new(bytes))
+    let at = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    let kind = Kind::Image;
+    let done = at.run(Op::Read { path, kind }, vec![]).await?;
+    Ok(tauri::ipc::Response::new(done.bytes))
 }
 
 /// A project PDF's bytes for the file panel's viewer (as raw bytes, not JSON).
 #[tauri::command]
-pub fn files_read_pdf(
+pub async fn files_read_pdf(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
     repo: Option<String>,
     path: String,
 ) -> Result<tauri::ipc::Response, ApiError> {
-    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
-    let bytes = files::read_pdf(&dir, &path, &home_dir(), &extra)?;
-    Ok(tauri::ipc::Response::new(bytes))
+    let at = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    let kind = Kind::Pdf;
+    let done = at.run(Op::Read { path, kind }, vec![]).await?;
+    Ok(tauri::ipc::Response::new(done.bytes))
 }
 
 /// A sound, a video or a big table as raw bytes, for the file panel.
-#[tauri::command(async)]
-pub fn files_read_data(
+#[tauri::command]
+pub async fn files_read_data(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
     repo: Option<String>,
     path: String,
 ) -> Result<tauri::ipc::Response, ApiError> {
-    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
-    let bytes = files::read_data(&dir, &path, &home_dir(), &extra)?;
-    Ok(tauri::ipc::Response::new(bytes))
+    let at = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    let kind = Kind::Data;
+    let done = at.run(Op::Read { path, kind }, vec![]).await?;
+    Ok(tauri::ipc::Response::new(done.bytes))
 }
 
 /// Opens one of a session's or project's files in the OS default app.
 #[tauri::command]
-pub fn open_project_file(
+pub async fn open_project_file(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
@@ -2277,13 +2290,8 @@ pub fn open_project_file(
     path: String,
 ) -> Result<(), ApiError> {
     use tauri_plugin_opener::OpenerExt;
-    let file = project_file(
-        state.ready()?,
-        session_id,
-        project_id,
-        repo.as_deref(),
-        &path,
-    )?;
+    let at = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    let file = at.here()?.file(&path).await?;
     app.opener()
         .open_path(file.to_string_lossy(), None::<&str>)
         .map_err(|e| ApiError::new("unknown", e.to_string()))
@@ -2335,31 +2343,15 @@ pub struct UndoDiff {
 /// reports absolute paths; each must be a file inside the chat's folder that
 /// is not private, and nothing is written unless every file still matches.
 #[tauri::command]
-pub fn chat_undo(
+pub async fn chat_undo(
     state: State<'_, AppState>,
     session_id: Uuid,
     diffs: Vec<UndoDiff>,
 ) -> Result<(), ApiError> {
-    let r = state.ready()?;
-    let (dir, extra) = project_folder(r, Some(session_id), None, None)?;
-    let root = dir.canonicalize().map_err(|_| files::FileError::Outside)?;
-    let home = home_dir();
-    let mut checked = Vec::new();
-    for d in diffs {
-        // Canonical on both sides, so a folder behind a link (macOS /var) still matches.
-        let full = std::path::Path::new(&d.path)
-            .canonicalize()
-            .map_err(|_| files::FileError::Outside)?;
-        let rel = full
-            .strip_prefix(&root)
-            .map_err(|_| files::FileError::Outside)?;
-        let path = files::resolve(&dir, &rel.to_string_lossy(), &home, &extra)?;
-        checked.push((path, d.unified));
-    }
-    crate::undo::undo(&checked).map_err(|e| match e {
-        crate::undo::UndoError::Changed(name) => ApiError::new("undo.changed", name),
-        e => ApiError::new("unknown", e.to_string()),
-    })
+    let at = project_folder(state.ready()?, Some(session_id), None, None)?;
+    let diffs = diffs.into_iter().map(|d| (d.path, d.unified)).collect();
+    at.run(Op::Undo { diffs }, vec![]).await?;
+    Ok(())
 }
 
 /// Marks a conflicted file resolved as it is now.

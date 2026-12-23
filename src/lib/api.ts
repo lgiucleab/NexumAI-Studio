@@ -707,10 +707,14 @@ export const attachmentsStage = (name: string, bytes: Uint8Array) =>
 /**
  * Copies a file dropped or pasted on a terminal into the drop folder; returns
  * the copy's path. The bytes go as the raw request body, like attachmentsStage.
+ * For the terminal of a chat on a host (`sessionId`), the copy is made there.
  */
-export const terminalDropStage = (name: string, bytes: Uint8Array) =>
+export const terminalDropStage = (name: string, bytes: Uint8Array, sessionId?: string) =>
   call<string>('terminal_drop_stage', z.string(), bytes, {
-    headers: { 'x-name': encodeURIComponent(name) }
+    headers: {
+      'x-name': encodeURIComponent(name),
+      ...(sessionId ? { 'x-session': sessionId } : {})
+    }
   })
 /** Opens the OS file picker for attachments; empty when cancelled. */
 export const attachmentsPick = () => call<string[]>('attachments_pick', z.array(z.string()))

@@ -4,6 +4,7 @@
 
 use crate::adapters::discovery;
 use crate::process::{RunError, output_within};
+use crate::ssh::place;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 use std::time::Duration;
@@ -35,8 +36,12 @@ pub async fn format(
     }
     let args = split(&s.command).ok_or("a quote is missing in the command")?;
     let (program, args) = args.split_first().ok_or("the command is empty")?;
-    let program = discovery::find_program(program, None)
-        .ok_or_else(|| format!("{program} was not found on this computer"))?;
+    let program = match place::host(dir) {
+        // Looked up there, where it runs.
+        Some(_) => program.into(),
+        None => discovery::find_program(program, None)
+            .ok_or_else(|| format!("{program} was not found on this computer"))?,
+    };
     let mut cmd = tokio::process::Command::new(program);
     // The full path: a file named like an option (`--config=x`) must not become one.
     let file = dir.join(path);
@@ -44,7 +49,7 @@ pub async fn format(
     cmd.args(args.iter().map(|a| a.replace("${file}", &file)))
         .current_dir(dir);
     let empty = text.trim().is_empty();
-    let out = output_within(cmd, Some(text), TIMEOUT)
+    let out = output_within(cmd, Some(text.into_bytes()), TIMEOUT)
         .await
         .map_err(|e| match e {
             RunError::Spawn(e) | RunError::Io(e) => e.to_string(),

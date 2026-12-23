@@ -45,11 +45,14 @@ export function keyAction(e: React.KeyboardEvent): FileAction | undefined {
 export function FileMenu({
   row,
   changed,
+  here,
   onAction,
   onClosed
 }: {
   row: TreeRow | null
   changed: boolean
+  /** The files are on this computer, where the file manager can show them. */
+  here: boolean
   onAction: (action: FileAction) => void
   /** Before the focus goes back; true keeps it where it is. */
   onClosed: () => boolean
@@ -77,14 +80,15 @@ export function FileMenu({
           <ContextMenuSeparator />
           {item('copyPath', t('files.copyPath'))}
           {item('copyRelative', t('files.copyRelative'))}
-          {item(
-            'reveal',
-            isMac
-              ? t('files.revealMac')
-              : isWindows
-                ? t('files.revealWindows')
-                : t('files.revealLinux')
-          )}
+          {here &&
+            item(
+              'reveal',
+              isMac
+                ? t('files.revealMac')
+                : isWindows
+                  ? t('files.revealWindows')
+                  : t('files.revealLinux')
+            )}
           {changed && (
             <>
               <ContextMenuSeparator />

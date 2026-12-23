@@ -8,7 +8,7 @@ fn main() {
     std::process::exit(1);
 }
 
-/// `version`, `connect`, `serve`, `stop` or `env`.
+/// `version`, `connect`, `serve`, `stop`, `env` or `files`.
 #[cfg(unix)]
 fn main() -> std::io::Result<()> {
     use nexum_helper::{proto, server};
@@ -33,6 +33,7 @@ fn main() -> std::io::Result<()> {
         }
         Some("stop") => runtime()?.block_on(server::stop(&dir)),
         Some("env") => unix::print_env(),
+        Some("files") => nexum_helper::work::serve(&home),
         _ => {
             eprintln!("nexum-helper {}: started by NexumAI Studio", proto::VERSION);
             std::process::exit(2);

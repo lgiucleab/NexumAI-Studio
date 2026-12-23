@@ -12,6 +12,7 @@ import { useBreakpoint } from '../../lib/breakpoint'
 import { modHeld } from '../../lib/platform'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog'
 import {
+  folderOf,
   anotherActive,
   canWorktree,
   draftParts,
@@ -219,8 +220,8 @@ export function ChatView({ content, compact }: Props) {
   // The folder the chat works in (its worktree, else the project's) and its branch, for the
   // row under the composer.
   const placePath = useApp((s) => {
-    const projectId = session?.projectId ?? draftProject
-    return session?.worktreePath ?? s.projects.find((p) => p.id === projectId)?.path ?? null
+    const target = session ? { sessionId: session.id } : { projectId: draftProject ?? '' }
+    return folderOf(s, target)
   })
   const placeBranch = useApp((s) => {
     const st =

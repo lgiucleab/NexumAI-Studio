@@ -67,6 +67,8 @@ pub fn of_file(db: &Db, project: Uuid, paths: &[String]) -> Result<Vec<AgentEdit
 /// `path` from its chat's folder, with `/`; as it is when it isn't in there.
 fn inside(path: &str, dir: Option<&str>) -> String {
     let path = Path::new(path);
+    // An agent on a host names a file as it is there.
+    let dir = dir.map(|d| crate::ssh::place::own(Path::new(d)));
     let short = dir.and_then(|d| path.strip_prefix(d).ok()).unwrap_or(path);
     let short = short.strip_prefix(".").unwrap_or(short);
     // Windows' separator; elsewhere it may be part of a name.
@@ -81,6 +83,14 @@ mod tests {
     use crate::events::AgentEvent;
     use crate::sessions::{fixture, messages};
     use crate::storage::test_db;
+
+    #[test]
+    fn a_path_an_agent_said_on_a_host_is_found_in_its_folder() {
+        let dir = crate::ssh::place::at(Uuid::now_v7(), "/home/me/wt");
+        let dir = dir.to_str();
+        assert_eq!(inside("/home/me/wt/src/a.ts", dir), "src/a.ts");
+        assert_eq!(inside("/home/me/other/a.ts", dir), "/home/me/other/a.ts");
+    }
 
     #[test]
     fn a_files_changes_are_found_by_its_place_in_the_chats_folder() {

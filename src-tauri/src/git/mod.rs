@@ -18,11 +18,12 @@ pub mod source_control;
 pub mod status;
 pub mod worktree;
 
+use crate::files::{Answer, FileError, Folder, Op};
 use crate::process::{RunError, Watch, output_watched};
 use serde::Serialize;
 pub use status::{ChangedFile, GitStatus};
 use std::ffi::OsStr;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// How long a local read may take.
@@ -86,6 +87,27 @@ pub struct DiffCounts {
     pub added: u32,
     pub removed: u32,
     pub untracked: u32,
+}
+
+/// Works on a file that git named, by its path from `dir`, wherever that is.
+async fn on_file(dir: &Path, op: Op, bytes: Vec<u8>) -> Result<Answer, GitError> {
+    let folder = Folder {
+        dir: dir.into(),
+        home: PathBuf::new(),
+        extra: vec![],
+    };
+    folder.run(op, bytes).await.map_err(|e| match e {
+        FileError::Io(e) if e.kind() == std::io::ErrorKind::NotConnected => GitError::HostAway,
+        e => GitError::Failed(e.to_string()),
+    })
+}
+
+/// A regular file's size, and its bytes unless it is bigger than `max`; no size for anything
+/// else, a link included: it could point at anything.
+async fn plain(dir: &Path, path: &str, max: u64) -> Result<(Option<u64>, Vec<u8>), GitError> {
+    let path = path.into();
+    let file = on_file(dir, Op::Plain { path, max }, vec![]).await?;
+    Ok((file.size, file.bytes))
 }
 
 /// The git executable, looked up on PATH.
@@ -172,7 +194,7 @@ async fn run_bytes(
     // As a process tree, so a timeout also stops git's ssh/https helpers and
     // hooks, which could otherwise keep holding locks.
     let cmd = command_for(program, dir, args);
-    let out = output_watched(cmd, stdin.map(str::to_string), timeout, watch)
+    let out = output_watched(cmd, stdin.map(Into::into), timeout, watch)
         .await
         .map_err(|e| match e {
             RunError::Spawn(e) if e.kind() == std::io::ErrorKind::NotFound => GitError::Missing,

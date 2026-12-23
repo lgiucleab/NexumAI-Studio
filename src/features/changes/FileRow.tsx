@@ -23,7 +23,8 @@ type Props = {
   onDragStart: (e: React.DragEvent) => void
   onKeyDown: (e: React.KeyboardEvent) => void
   onMention?: () => void
-  onOpen: () => void
+  /** Opens it in the system's app; left out for a host's file. */
+  onOpen?: () => void
 }
 
 /** One file or folder. */
@@ -87,7 +88,7 @@ export function FileRow(p: Props) {
           <AtSignIcon aria-hidden size={12} />
         </button>
       )}
-      {!folder && (
+      {!folder && p.onOpen && (
         <button
           type="button"
           aria-label={`${t('changes.openFile')} ${path}`}

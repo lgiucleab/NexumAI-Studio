@@ -810,7 +810,23 @@ export const runsAlone = (c: SavedCommand) => !!c.projectId && !c.agent && c.app
 export function folderOf(state: State, target: GitTarget): string | null {
   const session = 'sessionId' in target ? findSession(state, target.sessionId) : undefined
   const projectId = 'projectId' in target ? target.projectId : session?.projectId
-  return session?.worktreePath ?? state.projects.find((p) => p.id === projectId)?.path ?? null
+  if (session?.worktreePath || hostOfTarget(state, target)) {
+    // Without its worktree, a chat on a host is in a folder there that only the backend knows.
+    return session?.worktreePath ?? null
+  }
+  return state.projects.find((p) => p.id === projectId)?.path ?? null
+}
+
+/** Whether two targets show the same folder: chats without a worktree share the project's. */
+export function sameFolder(state: State, a: GitTarget, b: GitTarget): boolean {
+  const root = folderOf(state, a)
+  return root ? folderOf(state, b) === root : targetKey(a) === targetKey(b)
+}
+
+/** The host a target's files are on; null on this computer. A chat stays where its account is. */
+export function hostOfTarget(state: State, target: GitTarget): string | null {
+  const session = 'sessionId' in target ? findSession(state, target.sessionId) : undefined
+  return hostOf(session?.worktreePath) ?? hostOf(accountOf(state, session?.accountId)?.configDir)
 }
 
 /** A session found in any project. */
@@ -2958,10 +2974,9 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     moveFiles(target, from, to) {
       // Any chat of the same folder may have opened it.
-      const root = folderOf(get(), target)
       mapPanes((c) =>
         c.kind === 'preview' &&
-        folderOf(get(), c.target) === root &&
+        sameFolder(get(), c.target, target) &&
         (c.path === from || c.path.startsWith(`${from}/`))
           ? to === null
             ? null

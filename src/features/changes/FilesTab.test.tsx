@@ -186,3 +186,21 @@ test('a folder of 5,000 files mounts only a window of rows', async () => {
   const rows = screen.getAllByText(/^f\d+\.ts$/).length
   expect(rows).toBeLessThan(100)
 })
+
+test("a host's files are not handed to this computer's apps", async () => {
+  const there = '/nexum-ssh/0198c5a2-7c1e-7000-8000-000000000001/home/me/wt'
+  const reveal = new RegExp(
+    `^(${en.files.revealMac}|${en.files.revealWindows}|${en.files.revealLinux})`
+  )
+  const openers = () => screen.queryByRole('button', { name: `${en.changes.openFile} README.md` })
+  const { unmount } = render(<FilesTab />)
+  fireEvent.contextMenu(await screen.findByRole('button', { name: /^README/ }))
+  expect(await screen.findByRole('menuitem', { name: reveal })).toBeInTheDocument()
+  unmount()
+  useApp.setState({ sessions: { p1: [{ ...session, worktreePath: there }] } })
+  render(<FilesTab />)
+  fireEvent.contextMenu(await screen.findByRole('button', { name: /^README/ }))
+  expect(await screen.findByRole('menuitem', { name: en.files.copyPath })).toBeInTheDocument()
+  expect(screen.queryByRole('menuitem', { name: reveal })).toBeNull()
+  expect(openers()).toBeNull()
+})

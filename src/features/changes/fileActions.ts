@@ -7,16 +7,15 @@ import i18n from '../../i18n'
 import * as api from '../../lib/api'
 import type { GitTarget } from '../../lib/api'
 import { toastError } from '../../lib/toast'
-import { folderOf, useApp } from '../../stores/app'
+import { sameFolder, useApp } from '../../stores/app'
 import { bufferKey, dropBuffer, moveBuffers, saveBuffer, useBuffers } from '../files/buffers'
 import { inFolder, nameOf } from './useFolders'
 
 /** The open buffers of a path, or of the files in it, whichever chat of the folder opened them. */
 function buffersOf(target: GitTarget, path: string) {
-  const root = folderOf(useApp.getState(), target)
   return Object.values(useBuffers.getState().files).filter(
     (b) =>
-      folderOf(useApp.getState(), b.target) === root &&
+      sameFolder(useApp.getState(), b.target, target) &&
       (b.path === path || b.path.startsWith(`${path}/`))
   )
 }

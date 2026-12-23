@@ -14,7 +14,7 @@ import { withMonaco } from '../../lib/editor/nls'
 import { useEditorPrefs } from '../../lib/editor-prefs'
 import { cn } from '../../lib/utils'
 import type { GitTarget } from '../../lib/api'
-import { targetKey, useApp } from '../../stores/app'
+import { hostOfTarget, targetKey, useApp } from '../../stores/app'
 import { DiffView } from '../../components/diff'
 import { isMermaidFile, MermaidFile } from '../../components/diagrams'
 import { hunkPatch } from '../../components/diff/patch'
@@ -76,6 +76,7 @@ export function FilePreview({ target, path, markdownPreview = false, showChanges
   })
   const openPreview = useApp((s) => s.openPreview)
   const editor = useEditor()
+  const there = useApp((s) => hostOfTarget(s, target))
   const [mode, setMode] = useState<Mode>('rich')
   const [contents, setContents] = useState(false)
   // A line to show is a line of the source.
@@ -151,7 +152,7 @@ export function FilePreview({ target, path, markdownPreview = false, showChanges
             />
           </>
         )}
-        {editor.current && (
+        {editor.current && !there && (
           <button
             type="button"
             onClick={() => void editor.open(target, path)}

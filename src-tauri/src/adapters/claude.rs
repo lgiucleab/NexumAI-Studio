@@ -84,7 +84,7 @@ impl AgentAdapter for ClaudeAdapter {
             .envs(self.extra_env.iter().map(|(k, v)| (k, v)));
         // Past the limit the whole tree goes: on Windows the real CLI is a
         // grandchild of the npm shim, and would otherwise keep using the account.
-        let out = output_within(cmd, Some(stdin.to_string()), ONE_SHOT_TIMEOUT)
+        let out = output_within(cmd, Some(stdin.into()), ONE_SHOT_TIMEOUT)
             .await
             .map_err(|e| match e {
                 RunError::Io(e) => AdapterError::Io(e),

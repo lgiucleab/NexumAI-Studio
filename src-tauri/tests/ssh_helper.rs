@@ -12,6 +12,9 @@ use nexum_lib::adapters::claude::ClaudeAdapter;
 use nexum_lib::adapters::pty::{PtyEvent, PtyService};
 use nexum_lib::adapters::{AgentAdapter, ClientKind};
 use nexum_lib::events::AgentEvent;
+use nexum_lib::files::{FileError, Folder, Kind, Op};
+use nexum_lib::formatter::{self, FormatSettings};
+use nexum_lib::git::{self as app_git, GitError, merge, review};
 use nexum_lib::process::{RunError, output_within};
 use nexum_lib::sessions::service::SessionService;
 use nexum_lib::ssh::commands::agents_on;
@@ -419,4 +422,210 @@ async fn spike_a_real_sshd() {
         assert!(until(&mut p, "home\n").await.starts_with("hi\n"));
         install::remove(&link).await.unwrap();
     }
+}
+
+/// Runs git in `dir` as `git` does, though it may fail.
+fn try_git(dir: &Path, args: &[&str]) {
+    let name = ["-c", "user.name=t", "-c", "user.email=t@example.com"];
+    let mut cmd = std::process::Command::new("git");
+    cmd.args(name).args(args).current_dir(dir);
+    cmd.output().unwrap();
+}
+
+/// A repository `code` in the home folder of the host, and that folder as the app knows it.
+fn code_there(f: &Fixture, id: Uuid) -> (std::path::PathBuf, Folder) {
+    let code = f.dir.path().canonicalize().unwrap().join("code");
+    std::fs::create_dir_all(&code).unwrap();
+    git(&code, &["init", "-q", "-b", "main"]);
+    git(&code, &["config", "user.name", "t"]);
+    git(&code, &["config", "user.email", "t@example.com"]);
+    std::fs::write(code.join("a.txt"), "one\n").unwrap();
+    std::fs::write(code.join(".gitignore"), "dist\n").unwrap();
+    git(&code, &["add", "."]);
+    git(&code, &["commit", "-qm", "one"]);
+    let folder = Folder {
+        dir: place::at(id, code.to_str().unwrap()),
+        home: "/nowhere".into(),
+        extra: vec![],
+    };
+    (code, folder)
+}
+
+#[tokio::test]
+async fn files_there_are_read_and_changed_with_the_same_rules() {
+    let (f, _links, link, id) = served(45).await;
+    let (code, at) = code_there(&f, id);
+    let read = |path: &str| {
+        let op = Op::Read {
+            path: path.into(),
+            kind: Kind::Text,
+        };
+        at.run(op, vec![])
+    };
+    let save = |path: &str, expected: Option<&str>, text: &str| {
+        let op = Op::Save {
+            path: path.into(),
+            expected: expected.map(Into::into),
+        };
+        at.run(op, text.into())
+    };
+    assert_eq!(read("a.txt").await.unwrap().bytes, b"one\n");
+    save("a.txt", Some("one\n"), "two é\n").await.unwrap();
+    let text = std::fs::read_to_string(code.join("a.txt")).unwrap();
+    assert_eq!(text, "two é\n");
+    let changed = save("a.txt", Some("one\n"), "three\n").await;
+    assert!(matches!(changed, Err(FileError::Changed)));
+
+    let new = |path: &str, folder| Op::Create {
+        path: path.into(),
+        folder,
+    };
+    at.run(new("dist/x.js", false), vec![]).await.unwrap();
+    let again = at.run(new("dist", true), vec![]).await;
+    assert!(matches!(again, Err(FileError::Exists)));
+    let copy = Op::Duplicate {
+        path: "a.txt".into(),
+    };
+    assert_eq!(at.run(copy, vec![]).await.unwrap().path, "a 2.txt");
+    let moved = Op::Rename {
+        path: "a 2.txt".into(),
+        to: "b.txt".into(),
+    };
+    at.run(moved, vec![]).await.unwrap();
+    let import = Op::Import {
+        folder: String::new(),
+        name: "p.png".into(),
+    };
+    at.run(import, vec![0, 159, 146, 150]).await.unwrap();
+    assert_eq!(
+        std::fs::read(code.join("p.png")).unwrap(),
+        [0, 159, 146, 150]
+    );
+    let mut all = at.list("").await.unwrap();
+    all.sort_by(|a, b| a.name.cmp(&b.name));
+    let seen: Vec<_> = all.iter().map(|e| (e.name.as_str(), e.ignored)).collect();
+    let want = [".gitignore", "a.txt", "b.txt", "dist", "p.png"];
+    assert_eq!(seen, want.map(|name| (name, name == "dist")));
+
+    // An agent's own folder there stays closed, and so does all outside the project.
+    let home = f.dir.path();
+    std::fs::create_dir_all(home.join(".claude")).unwrap();
+    std::fs::write(home.join(".claude/x"), "secret").unwrap();
+    std::os::unix::fs::symlink(home.join(".claude/x"), code.join("link")).unwrap();
+    assert!(matches!(read("link").await, Err(FileError::Outside)));
+    assert!(matches!(
+        read("../.claude/x").await,
+        Err(FileError::Outside)
+    ));
+    let whole = Folder {
+        dir: place::root(id),
+        ..at.clone()
+    };
+    let op = Op::Read {
+        path: ".claude/x".into(),
+        kind: Kind::Text,
+    };
+    let closed = whole.run(op, vec![]).await;
+    assert!(matches!(closed, Err(FileError::Private)));
+
+    // Dropped on a terminal: a copy there, with only its own name.
+    let drop = Op::Drop {
+        name: "../shot.png".into(),
+    };
+    let dropped = at.run(drop, b"png".to_vec()).await.unwrap().path;
+    assert!(dropped.ends_with("/shot.png"), "{dropped}");
+    assert_eq!(std::fs::read(&dropped).unwrap(), b"png");
+    std::fs::remove_dir_all(Path::new(&dropped).parent().unwrap()).unwrap();
+
+    // The project's formatter runs there.
+    let format = FormatSettings {
+        on: true,
+        command: "sh -c \"cat; pwd -P\"".into(),
+        files: String::new(),
+    };
+    let done = formatter::format(&format, &at.dir, "a.txt", "x\n".into()).await;
+    assert_eq!(done.unwrap(), Some(format!("x\n{}\n", code.display())));
+
+    // Only this computer's apps can be handed a file, and only one of this computer.
+    assert!(at.here().is_err());
+    install::remove(&link).await.unwrap();
+    let away = Folder {
+        dir: place::at(Uuid::now_v7(), "/tmp"),
+        ..at.clone()
+    };
+    let gone = away.list("").await;
+    assert!(matches!(gone, Err(FileError::Io(e)) if e.kind() == ErrorKind::NotConnected));
+}
+
+#[tokio::test]
+async fn changes_there_are_shown_undone_resolved_and_committed() {
+    let (f, _links, link, id) = served(46).await;
+    let (code, at) = code_there(&f, id);
+    let dir = &at.dir;
+
+    std::fs::write(code.join("new.txt"), "x\ny\n").unwrap();
+    std::fs::write(code.join("bin"), [0, 1, 2]).unwrap();
+    let shown = review::file_diff(dir, "new.txt", None, false)
+        .await
+        .unwrap();
+    assert!(shown.untracked && !shown.binary);
+    assert_eq!(shown.hunks[0].lines.len(), 2);
+    let binary = review::file_diff(dir, "bin", None, false).await.unwrap();
+    assert!(binary.binary);
+    let now = app_git::compare::text(dir, "new.txt", false).await;
+    assert_eq!(now.unwrap().as_deref(), Some("x\ny\n"));
+    review::undo_file(dir, "bin").await.unwrap();
+    assert!(!code.join("bin").exists());
+
+    review::keep_file(dir, "new.txt").await.unwrap();
+    assert!(review::has_kept(dir).await.unwrap());
+    app_git::source_control::commit(dir, "Add new", false)
+        .await
+        .unwrap();
+    let said = app_git::run(dir, &["log", "-1", "--format=%s"], Duration::from_secs(5)).await;
+    assert_eq!(said.unwrap(), "Add new\n");
+    let blamed = app_git::blame::blame(&dir.join("new.txt")).await.unwrap();
+    assert_eq!(blamed.unwrap().lines.len(), 2);
+
+    // A merge that stops: its conflict is read, resolved and finished there.
+    git(&code, &["checkout", "-q", "-b", "side", "HEAD~1"]);
+    std::fs::write(code.join("a.txt"), "side\n").unwrap();
+    git(&code, &["commit", "-qam", "side"]);
+    git(&code, &["checkout", "-q", "main"]);
+    std::fs::write(code.join("a.txt"), "main\n").unwrap();
+    git(&code, &["commit", "-qam", "main"]);
+    assert_eq!(merge::merging(dir).await, None);
+    try_git(&code, &["merge", "-q", "side"]);
+    assert_eq!(merge::merging(dir).await.as_deref(), Some("side"));
+    let file = merge::conflict_file(dir, "a.txt").await.unwrap();
+    assert_eq!(file.segments.len(), 1);
+    merge::resolve(dir, "a.txt", 0, None, merge::Side::Theirs)
+        .await
+        .unwrap();
+    assert_eq!(
+        std::fs::read_to_string(code.join("a.txt")).unwrap(),
+        "side\n"
+    );
+    merge::finish(dir).await.unwrap();
+    assert_eq!(merge::merging(dir).await, None);
+
+    // What a reply changed goes back, by the path its agent said.
+    let undo = |path: &Path| Op::Undo {
+        diffs: vec![(
+            path.to_str().unwrap().into(),
+            "@@ -1,1 +1,1 @@\n-main\n+side\n".into(),
+        )],
+    };
+    at.run(undo(&code.join("a.txt")), vec![]).await.unwrap();
+    assert_eq!(
+        std::fs::read_to_string(code.join("a.txt")).unwrap(),
+        "main\n"
+    );
+    let twice = at.run(undo(&code.join("a.txt")), vec![]).await;
+    assert!(matches!(twice, Err(FileError::Edited(name)) if name == "a.txt"));
+
+    install::remove(&link).await.unwrap();
+    let away = place::at(Uuid::now_v7(), "/tmp");
+    let gone = review::file_diff(&away, "a", None, false).await;
+    assert!(matches!(gone, Err(GitError::HostAway)));
 }

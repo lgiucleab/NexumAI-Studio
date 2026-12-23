@@ -28,7 +28,8 @@ import { terminalDropStage, type ApiError } from '../../lib/api'
 import { isMac, isWindows } from '../../lib/platform'
 import { absolutePath, quotePath } from '../../lib/terminal/paths'
 import { copyText, toastError } from '../../lib/toast'
-import { folderOf, useApp } from '../../stores/app'
+import { ownPath } from '../../lib/place'
+import { folderOf, hostOfTarget, useApp } from '../../stores/app'
 import { addToChat } from '../chat/addToChat'
 import { FILE_MIME, droppedFile } from '../panes/drag'
 import { QuickCommandsSub } from '../quick/QuickCommandsSub'
@@ -62,17 +63,31 @@ export function TerminalView({ termKey, onSplit, onClose }: Props) {
     }
   }, [termKey, follow])
 
+  /** The chat this terminal was opened in, if any. */
+  const chat = () => {
+    const [kind, id] = termKey.split(/:(.*)/)
+    const tabs = Object.values(useApp.getState().terminalsByProject).flat()
+    return kind === 'cli' ? id : tabs.find((tab) => tab.id === id)?.session
+  }
+
+  /** The host this terminal is on; null on this computer. */
+  const there = () => {
+    const sessionId = chat()
+    return sessionId ? hostOfTarget(useApp.getState(), { sessionId }) : null
+  }
+
   /** Types `paths`, quoted, at the prompt (not run), and gives the terminal the keyboard. */
   const type = (paths: string[]) => {
     if (paths.length > 0) {
-      terminals.paste(termKey, `${paths.map((p) => quotePath(p, isWindows)).join(' ')} `)
+      const windows = isWindows && !there()
+      terminals.paste(termKey, `${paths.map((p) => quotePath(p, windows)).join(' ')} `)
       terminals.focus(termKey)
     }
   }
 
   /** Copies an outside file into the drop folder; an image also gets a chip. */
   const stage = async (file: File, name: string, pasted: boolean) => {
-    const path = await terminalDropStage(name, new Uint8Array(await file.arrayBuffer()))
+    const path = await terminalDropStage(name, new Uint8Array(await file.arrayBuffer()), chat())
     if (file.type.startsWith('image/')) {
       const url = URL.createObjectURL(file)
       termImages.add(termKey, { name, path, size: file.size, url, pasted })
@@ -85,7 +100,7 @@ export function TerminalView({ termKey, onSplit, onClose }: Props) {
     const file = droppedFile({ dataTransfer: dt } as DragEvent)
     if (file) {
       const root = folderOf(useApp.getState(), file.target)
-      return type(root ? [absolutePath(root, file.path)] : [])
+      return type(root ? [ownPath(absolutePath(root, file.path))] : [])
     }
     // A folder from outside has no bytes to copy.
     if (Array.from(dt.items ?? []).some((i) => i.webkitGetAsEntry?.()?.isDirectory)) {

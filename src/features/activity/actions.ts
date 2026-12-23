@@ -2,7 +2,8 @@
 import { toast } from 'sonner'
 import i18n from '../../i18n'
 import { copyText } from '../../lib/toast'
-import { useApp } from '../../stores/app'
+import { folderOf, useApp } from '../../stores/app'
+import { ownPath } from '../../lib/place'
 import type { Thread } from './threads'
 
 /** Opens the thread's chat (opening a chat marks it read). */
@@ -50,10 +51,9 @@ export function clearCompleted(threads: Thread[]): void {
 
 /** Copies the chat's folder (its worktree, else its project's path). */
 export function copyPath(t: Thread): void {
-  const project = useApp.getState().projects.find((p) => p.id === t.session.projectId)
-  const path = t.session.worktreePath ?? project?.path
+  const path = folderOf(useApp.getState(), { sessionId: t.session.id }) ?? t.session.worktreePath
   if (path) {
-    void copyText(path)
+    void copyText(ownPath(path))
   }
 }
 

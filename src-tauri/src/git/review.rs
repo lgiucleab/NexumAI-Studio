@@ -5,6 +5,7 @@
 //! to `git apply`; a patch that no longer fits fails there, untouched.
 
 use super::{GIT, GitError, READ_TIMEOUT, WRITE_TIMEOUT, run, run_full};
+use crate::files::Op;
 use crate::ssh::place;
 use serde::{Deserialize, Serialize};
 use std::ffi::OsStr;
@@ -173,7 +174,7 @@ pub async fn file_diff(
     )
     .await?;
     if st.starts_with("??") {
-        return Ok(untracked(&top, path));
+        return untracked(&top, path).await;
     }
     let space: &[&str] = if ignore_space { &["-w"] } else { &[] };
     let (b1, mut hunks, b2, rest);
@@ -200,27 +201,11 @@ pub async fn file_diff(
 }
 
 /// An untracked file as one all-added chunk; binary when it isn't small text.
-fn untracked(top: &Path, path: &str) -> FileDiff {
-    let file = top.join(path);
-    // Never through a symlink (it could point at anything, credentials
-    // included) and only regular files: a FIFO or device would block or never end.
-    let meta = std::fs::symlink_metadata(&file)
-        .ok()
-        .filter(|m| m.is_file());
-    let text = meta
-        .as_ref()
-        .filter(|m| m.len() <= MAX_NEW_FILE)
-        .and_then(|_| {
-            use std::io::Read;
-            let mut b = Vec::new();
-            std::fs::File::open(&file)
-                .ok()?
-                .take(MAX_NEW_FILE)
-                .read_to_end(&mut b)
-                .ok()?;
-            Some(b)
-        })
-        .and_then(|b| String::from_utf8(b).ok())
+async fn untracked(top: &Path, path: &str) -> Result<FileDiff, GitError> {
+    let (size, bytes) = super::plain(top, path, MAX_NEW_FILE).await?;
+    let text = size
+        .filter(|s| *s <= MAX_NEW_FILE)
+        .and_then(|_| String::from_utf8(bytes).ok())
         .filter(|t| !t.contains('\0'));
     let hunks = text
         .map(|t| {
@@ -243,13 +228,13 @@ fn untracked(top: &Path, path: &str) -> FileDiff {
             }
         })
         .filter(|h| !h.lines.is_empty());
-    FileDiff {
+    Ok(FileDiff {
         path: path.into(),
         // No text to show for a file that has content: binary or too big.
-        binary: hunks.is_none() && meta.is_none_or(|m| m.len() > 0),
+        binary: hunks.is_none() && size.is_none_or(|s| s > 0),
         untracked: true,
         hunks: hunks.into_iter().collect(),
-    }
+    })
 }
 
 /// Keeps, unkeeps or undoes one chunk with its patch.
@@ -296,7 +281,8 @@ pub async fn undo_file(dir: &Path, path: &str) -> Result<(), GitError> {
     }
     // `rm --cached` fails for a file never staged; that is fine.
     let _ = run(&top, &["rm", "-q", "--cached", "--", &spec], WRITE_TIMEOUT).await;
-    std::fs::remove_file(top.join(path)).map_err(|e| GitError::Failed(e.to_string()))
+    let op = Op::Remove { path: path.into() };
+    super::on_file(&top, op, vec![]).await.map(|_| ())
 }
 
 /// Whether anything is kept (staged).

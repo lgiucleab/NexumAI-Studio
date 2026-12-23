@@ -215,9 +215,8 @@ async fn bytes(
 ) -> Result<Option<Vec<u8>>, GitError> {
     let top = top_for(dir, path).await?;
     if version == Version::Now {
-        let file = top.join(path);
-        let plain = std::fs::symlink_metadata(&file).is_ok_and(|m| m.is_file() && m.len() <= max);
-        return Ok(plain.then(|| std::fs::read(file).ok()).flatten());
+        let (size, bytes) = super::plain(&top, path, max).await?;
+        return Ok(size.is_some_and(|s| s <= max).then_some(bytes));
     }
     // The object first: its size, before it is read.
     let id = if version == Version::Kept {

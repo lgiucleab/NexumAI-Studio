@@ -157,13 +157,7 @@ export function ChatMenu({ session, children }: { session: Session; children: Re
                 <ContextMenuItem onSelect={() => void app().openCli(session.id)}>
                   {t('chatMenu.cliView')}
                 </ContextMenuItem>
-                <OpenInEditorItem
-                  target={
-                    session.worktreePath
-                      ? { sessionId: session.id }
-                      : { projectId: session.projectId }
-                  }
-                />
+                <OpenInEditorItem target={{ sessionId: session.id }} />
               </ContextMenuSubContent>
             </ContextMenuSub>
             {!away && (

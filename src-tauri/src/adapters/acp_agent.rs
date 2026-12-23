@@ -158,7 +158,7 @@ impl AgentAdapter for AcpAdapter {
         cmd.args(["run", "--format", "json", prompt])
             .current_dir(dir)
             .envs(env);
-        let out = output_within(cmd, Some(stdin.to_string()), ONE_SHOT_TIMEOUT)
+        let out = output_within(cmd, Some(stdin.into()), ONE_SHOT_TIMEOUT)
             .await
             .map_err(|e| match e {
                 RunError::Io(e) => AdapterError::Io(e),

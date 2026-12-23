@@ -15,7 +15,8 @@ import type { GitTarget } from '../../lib/api'
 import { cn } from '../../lib/cn'
 import { absolutePath } from '../../lib/terminal/paths'
 import { copyText, toastError } from '../../lib/toast'
-import { folderOf, targetKey, useApp } from '../../stores/app'
+import { ownPath } from '../../lib/place'
+import { folderOf, hostOfTarget, sameFolder, targetKey, useApp } from '../../stores/app'
 import { MAX_ROWS, rank } from '../chat/mentions'
 import { FILE_MIME, dragFile, droppedFile } from '../panes/drag'
 import { ConfirmDialog, type Confirm } from '../scm/ConfirmDialog'
@@ -54,6 +55,8 @@ export function FileTree({ target, onPick, onMention, note }: Props) {
   const { t } = useTranslation()
   const status = useApp((s) => s.git[targetKey(target)])
   const root = useApp((s) => folderOf(s, target)) ?? ''
+  // Another app of this computer can't open a host's files.
+  const there = useApp((s) => hostOfTarget(s, target))
   const changes = useMemo(() => (status && status !== 'loading' ? status.files : []), [status])
   const letters = useMemo(() => statusLetters(changes), [changes])
   // New or deleted files show up in git's status: the lists are read again when it changes.
@@ -173,7 +176,7 @@ export function FileTree({ target, onPick, onMention, note }: Props) {
         void useApp.getState().refreshGit(target)
       })
     } else if (action === 'copyPath') {
-      void copyText(absolutePath(root, path)).catch(toastError)
+      void copyText(ownPath(absolutePath(root, path))).catch(toastError)
     } else if (action === 'copyRelative') {
       void copyText(path).catch(toastError)
     } else if (action === 'reveal') {
@@ -211,8 +214,7 @@ export function FileTree({ target, onPick, onMention, note }: Props) {
       return void run(() => importFiles(target, folder, dropped))
     }
     // Another project's file isn't taken from it by a slip of the hand.
-    const now = useApp.getState()
-    if (folderOf(now, file.target) === folderOf(now, target)) {
+    if (sameFolder(useApp.getState(), file.target, target)) {
       void run(() => moveInto(target, file.path, folder, () => void reload()))
     }
   }
@@ -327,7 +329,11 @@ export function FileTree({ target, onPick, onMention, note }: Props) {
                       }}
                       onDragStart={(e) => dragFile(e, { target, path: row.path }, row.folder)}
                       onMention={onMention && (() => onMention(row.path))}
-                      onOpen={() => void api.openProjectFile(target, row.path).catch(toastError)}
+                      onOpen={
+                        there
+                          ? undefined
+                          : () => void api.openProjectFile(target, row.path).catch(toastError)
+                      }
                     />
                   )
                 }
@@ -337,6 +343,7 @@ export function FileTree({ target, onPick, onMention, note }: Props) {
         </ContextMenuTrigger>
         <FileMenu
           row={menu}
+          here={!there}
           changed={!!menu && changesIn(menu.path).some((f) => f.unstaged)}
           onAction={(action) => act(action, menu)}
           onClosed={() => {

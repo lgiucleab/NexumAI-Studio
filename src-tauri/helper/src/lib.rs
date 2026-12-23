@@ -3,8 +3,12 @@
 //! connection loses nothing. It opens no port: the app reaches it through its own SSH connection
 //! and a socket in the user's home folder.
 
+pub mod files;
 #[cfg(unix)]
 mod program;
 pub mod proto;
 #[cfg(unix)]
 pub mod server;
+pub mod tree;
+pub mod undo;
+pub mod work;

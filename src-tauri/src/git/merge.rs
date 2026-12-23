@@ -6,7 +6,7 @@
 
 use super::review::{spec, top_for};
 use super::{GIT, GitError, READ_TIMEOUT, WRITE_TIMEOUT, run, run_full};
-use crate::ssh::place;
+use crate::files::Op;
 use serde::{Deserialize, Serialize};
 use std::ffi::OsStr;
 use std::path::Path;
@@ -149,12 +149,10 @@ fn segments(parts: &[Part]) -> Vec<Segment> {
 }
 
 /// The file's text when it is a small regular file (never through a symlink).
-fn read_text(file: &Path) -> Option<String> {
-    let meta = std::fs::symlink_metadata(file).ok()?;
-    if !meta.is_file() || meta.len() > MAX_FILE {
-        return None;
-    }
-    String::from_utf8(std::fs::read(file).ok()?).ok()
+async fn read_text(top: &Path, path: &str) -> Result<Option<String>, GitError> {
+    let (size, bytes) = super::plain(top, path, MAX_FILE).await?;
+    let text = size.filter(|s| *s <= MAX_FILE).map(|_| bytes);
+    Ok(text.and_then(|b| String::from_utf8(b).ok()))
 }
 
 /// What git leaves behind while something waits for its conflicts.
@@ -171,8 +169,12 @@ async fn in_git(dir: &Path, names: &[&str]) -> Result<Vec<bool>, GitError> {
         args.extend(["--git-path", name]);
     }
     let out = run(dir, &args, READ_TIMEOUT).await?;
-    let there = |l| dir.join(place::heard(dir, l)).exists();
-    Ok(out.lines().map(there).collect())
+    let paths: Vec<String> = out.lines().map(Into::into).collect();
+    let op = Op::There {
+        paths: paths.clone(),
+    };
+    let there = super::on_file(dir, op, vec![]).await?.names;
+    Ok(paths.iter().map(|p| there.contains(p)).collect())
 }
 
 /// The merge, cherry-pick or revert in progress: its file and its command. Not a rebase's own
@@ -255,7 +257,7 @@ pub async fn abort(dir: &Path) -> Result<(), GitError> {
 /// git prepared less its list of conflicts (which it only takes out in an editor).
 pub async fn finish(dir: &Path) -> Result<(), GitError> {
     let file = run(dir, &["rev-parse", "--git-path", "MERGE_MSG"], READ_TIMEOUT).await?;
-    let text = std::fs::read(dir.join(place::heard(dir, file.trim_end()))).unwrap_or_default();
+    let (_, text) = super::plain(dir, file.trim_end(), MAX_FILE).await?;
     let text = String::from_utf8_lossy(&text);
     // Behind whatever the repository's comment character is.
     let listed = |l: &str| {
@@ -273,7 +275,8 @@ pub async fn finish(dir: &Path) -> Result<(), GitError> {
 /// One conflicted file's parts.
 pub async fn conflict_file(dir: &Path, path: &str) -> Result<ConflictFile, GitError> {
     let top = top_for(dir, path).await?;
-    let segments = read_text(&top.join(path))
+    let segments = read_text(&top, path)
+        .await?
         .and_then(|t| parse(&t).map(|p| segments(&p)))
         .filter(|s| s.iter().any(|x| matches!(x, Segment::Conflict { .. })))
         .unwrap_or_default();
@@ -298,8 +301,9 @@ pub async fn resolve(
     side: Side,
 ) -> Result<(), GitError> {
     let top = top_for(dir, path).await?;
-    let file = top.join(path);
-    let text = read_text(&file).ok_or_else(|| GitError::Failed("can't read the file".into()))?;
+    let text = read_text(&top, path)
+        .await?
+        .ok_or_else(|| GitError::Failed("can't read the file".into()))?;
     let parts = parse(&text)
         .ok_or_else(|| GitError::Failed("the conflict markers can't be read".into()))?;
     let mut n = 0;
@@ -333,7 +337,8 @@ pub async fn resolve(
     if index >= n {
         return Err(GitError::Failed("that conflict is gone; reload".into()));
     }
-    std::fs::write(&file, out).map_err(|e| GitError::Failed(e.to_string()))?;
+    let op = Op::Write { path: path.into() };
+    super::on_file(&top, op, out.into_bytes()).await?;
     if left == 0 {
         run(&top, &["add", "--", &spec(path)], WRITE_TIMEOUT).await?;
     }

@@ -1,9 +1,8 @@
 //! The file editor's commands (Phase 4 §6.5): saving a project file, and keeping text that isn't
 //! saved yet, so closing the app never loses it.
 
-use crate::commands::{ApiError, AppState, home_dir, project_folder};
-use crate::file_tree::{self, FileEntry, Place};
-use crate::files;
+use crate::commands::{ApiError, AppState, project_folder};
+use crate::files::{FileEntry, Op};
 use crate::formatter;
 use crate::git::blame::{self, Blame};
 use crate::projects::hooks;
@@ -25,7 +24,7 @@ pub struct FileDraft {
 /// Saves a project file. With `expected`, only while the file still holds that text; else the
 /// answer is `file.changed` and nothing is written.
 #[tauri::command]
-pub fn files_save(
+pub async fn files_save(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
@@ -34,15 +33,10 @@ pub fn files_save(
     text: String,
     expected: Option<String>,
 ) -> Result<(), ApiError> {
-    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
-    Ok(files::save_text(
-        &dir,
-        &path,
-        &home_dir(),
-        &extra,
-        &text,
-        expected.as_deref(),
-    )?)
+    let at = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    at.run(Op::Save { path, expected }, text.into_bytes())
+        .await?;
+    Ok(())
 }
 
 /// What is in a folder of the project ('' is its own), for the Files tab.
@@ -54,19 +48,13 @@ pub async fn files_list(
     repo: Option<String>,
     folder: String,
 ) -> Result<Vec<FileEntry>, ApiError> {
-    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
-    let home = home_dir();
-    let at = Place {
-        dir: &dir,
-        home: &home,
-        extra: &extra,
-    };
-    Ok(file_tree::list(&at, &folder).await?)
+    let at = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    Ok(at.list(&folder).await?)
 }
 
 /// Makes an empty file, or a folder.
-#[tauri::command(async)]
-pub fn files_create(
+#[tauri::command]
+pub async fn files_create(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
@@ -74,19 +62,14 @@ pub fn files_create(
     path: String,
     folder: bool,
 ) -> Result<(), ApiError> {
-    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
-    let home = home_dir();
-    let at = Place {
-        dir: &dir,
-        home: &home,
-        extra: &extra,
-    };
-    Ok(file_tree::create(&at, &path, folder)?)
+    let at = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    at.run(Op::Create { path, folder }, vec![]).await?;
+    Ok(())
 }
 
 /// Renames or moves a file or folder; never over another one.
-#[tauri::command(async)]
-pub fn files_rename(
+#[tauri::command]
+pub async fn files_rename(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
@@ -94,65 +77,49 @@ pub fn files_rename(
     path: String,
     to: String,
 ) -> Result<(), ApiError> {
-    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
-    let home = home_dir();
-    let at = Place {
-        dir: &dir,
-        home: &home,
-        extra: &extra,
-    };
-    Ok(file_tree::rename(&at, &path, &to)?)
+    let at = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    at.run(Op::Rename { path, to }, vec![]).await?;
+    Ok(())
 }
 
 /// Copies a file or folder beside itself; the copy's path.
-#[tauri::command(async)]
-pub fn files_duplicate(
+#[tauri::command]
+pub async fn files_duplicate(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
     repo: Option<String>,
     path: String,
 ) -> Result<String, ApiError> {
-    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
-    let home = home_dir();
-    let at = Place {
-        dir: &dir,
-        home: &home,
-        extra: &extra,
-    };
-    Ok(file_tree::duplicate(&at, &path)?)
+    let at = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    Ok(at.run(Op::Duplicate { path }, vec![]).await?.path)
 }
 
 /// Moves a file or folder to the system's Trash.
-#[tauri::command(async)]
-pub fn files_trash(
+#[tauri::command]
+pub async fn files_trash(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
     repo: Option<String>,
     path: String,
 ) -> Result<(), ApiError> {
-    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
-    let home = home_dir();
-    let at = Place {
-        dir: &dir,
-        home: &home,
-        extra: &extra,
-    };
-    Ok(file_tree::trash(&at, &path)?)
+    let at = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    at.run(Op::Trash { path }, vec![]).await?;
+    Ok(())
 }
 
 /// Shows a file or folder in the system's file manager.
-#[tauri::command(async)]
-pub fn files_reveal(
+#[tauri::command]
+pub async fn files_reveal(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
     repo: Option<String>,
     path: String,
 ) -> Result<(), ApiError> {
-    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
-    let file = files::resolve(&dir, &path, &home_dir(), &extra)?;
+    let at = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    let file = at.here()?.file(&path).await?;
     tauri_plugin_opener::reveal_item_in_dir(file)
         .map_err(|e| ApiError::new("file.failed", e.to_string()))
 }
@@ -182,15 +149,10 @@ pub async fn files_import(
     };
     let name = header("x-name").ok_or_else(|| bad("expected a name"))?;
     let (session_id, project_id) = (id("x-session")?, id("x-project")?);
-    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, None)?;
-    let home = home_dir();
-    let at = Place {
-        dir: &dir,
-        home: &home,
-        extra: &extra,
-    };
+    let at = project_folder(state.ready()?, session_id, project_id, None)?;
     let folder = header("x-folder").unwrap_or_default();
-    Ok(file_tree::import(&at, &folder, &name, bytes)?)
+    let done = at.run(Op::Import { folder, name }, bytes.clone()).await?;
+    Ok(done.path)
 }
 
 /// Who last changed each line of a project file, as it is on disk; None outside git.
@@ -202,8 +164,8 @@ pub async fn files_blame(
     repo: Option<String>,
     path: String,
 ) -> Result<Option<Blame>, ApiError> {
-    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
-    let file = files::resolve(&dir, &path, &home_dir(), &extra)?;
+    let at = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    let file = at.file(&path).await?;
     Ok(blame::blame(&file).await?)
 }
 
@@ -226,8 +188,8 @@ pub async fn files_format(
         return Ok(None);
     };
     let settings = hooks::settings(&ready.db, project)?.format;
-    let (dir, _) = project_folder(ready, session_id, project_id, repo.as_deref())?;
-    formatter::format(&settings, &dir, &path, text)
+    let at = project_folder(ready, session_id, project_id, repo.as_deref())?;
+    formatter::format(&settings, &at.dir, &path, text)
         .await
         .map_err(|e| ApiError::new("file.format", e))
 }

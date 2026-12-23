@@ -39,7 +39,7 @@ async fn git(
 ) -> Result<String, GitError> {
     let mut cmd = command_for(OsStr::new(GIT), dir, args);
     cmd.env("GIT_INDEX_FILE", &index.0);
-    let out = output_within(cmd, stdin, limit)
+    let out = output_within(cmd, stdin.map(String::into_bytes), limit)
         .await
         .map_err(|e| match e {
             RunError::Timeout => GitError::Timeout,
@@ -211,7 +211,7 @@ async fn ignored(top: &Path, paths: &[String]) -> Result<Vec<String>, GitError> 
     let list: String = paths.iter().map(|p| format!("{p}\0")).collect();
     let args = ["check-ignore", "--no-index", "-z", "--stdin"];
     let cmd = command_for(OsStr::new(GIT), top, args);
-    let out = output_within(cmd, Some(list), READ_TIMEOUT)
+    let out = output_within(cmd, Some(list.into_bytes()), READ_TIMEOUT)
         .await
         .map_err(|_| GitError::Timeout)?;
     // 1 = none of them.

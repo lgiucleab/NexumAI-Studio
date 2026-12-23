@@ -98,7 +98,7 @@ async fn raised(mut stop: StopSignal) {
 /// whole tree is killed, and so it is when the returned future is dropped.
 pub async fn output_within(
     cmd: tokio::process::Command,
-    stdin: Option<String>,
+    stdin: Option<Vec<u8>>,
     limit: Duration,
 ) -> Result<Output, RunError> {
     output_watched(cmd, stdin, limit, None).await
@@ -107,7 +107,7 @@ pub async fn output_within(
 /// [`output_within`], followed by `watch` when given.
 pub async fn output_watched(
     mut cmd: tokio::process::Command,
-    stdin: Option<String>,
+    stdin: Option<Vec<u8>>,
     limit: Duration,
     watch: Option<Watch<'_>>,
 ) -> Result<Output, RunError> {
@@ -134,7 +134,7 @@ pub async fn output_watched(
         // Written alongside the reads, so a child that fills stdout first can't deadlock us.
         let write = async {
             if let (Some(mut p), Some(text)) = (pipe, stdin) {
-                let _ = p.write_all(text.as_bytes()).await; // a child may exit without reading
+                let _ = p.write_all(&text).await; // a child may exit without reading
             }
         };
         let read_err = async {

@@ -2,7 +2,7 @@
 //! and starting, driving and closing a notebook's kernel.
 
 use super::{Kernel, KernelCommand, KernelFrame, KernelStart, Python};
-use crate::commands::{ApiError, AppState, home_dir, project_folder};
+use crate::commands::{ApiError, AppState, project_folder};
 use crate::files;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -29,8 +29,10 @@ fn folders(
     repo: Option<&str>,
     path: &str,
 ) -> Result<(PathBuf, PathBuf), ApiError> {
-    let (dir, extra) = project_folder(state.ready()?, session_id, project_id, repo)?;
-    let file = files::resolve(&dir, path, &home_dir(), &extra)?;
+    let at = project_folder(state.ready()?, session_id, project_id, repo)?;
+    // Notebooks run on this computer: one on a host is not found.
+    let file = files::resolve(&at.dir, path, &at.home, &at.extra)?;
+    let dir = at.dir;
     let folder = file.parent().unwrap_or(&dir).to_path_buf();
     // The resolved file's folder has its links followed; the project's must too, to compare.
     Ok((dir.canonicalize().unwrap_or(dir), folder))
@@ -92,8 +94,8 @@ pub async fn notebook_make_env(
     repo: Option<String>,
     python: PathBuf,
 ) -> Result<Python, ApiError> {
-    let (dir, _) = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
-    super::make_env(checked(&python)?, &dir)
+    let at = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    super::make_env(checked(&python)?, &at.here()?.dir)
         .await
         .map_err(|e| ApiError::new("notebook.install_failed", e))
 }

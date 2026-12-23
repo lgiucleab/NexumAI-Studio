@@ -71,6 +71,7 @@ fn no_credential_paths_in_source() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let (count, hits) = hits(&[
         root.join("src"),
+        root.join("helper").join("src"),
         root.join("..").join("src"),
         root.join("..").join("scripts"),
     ]);

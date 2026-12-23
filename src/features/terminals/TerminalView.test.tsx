@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 import '../../i18n'
 import en from '../../i18n/en.json'
+import type { Session } from '../../lib/api'
 import { errorToasts } from '../../test/toasts'
 
 /** What the fake registry was asked to do, in order. */
@@ -33,12 +34,12 @@ vi.mock('./registry', () => ({
     }
   }
 }))
-const staged: [string, number][] = []
+const staged: [string, number, string?][] = []
 vi.mock('../../lib/api', async (real) => ({
   ...(await real<object>()),
   openLink: async (url: string) => void did.push(['openLink', url]),
-  terminalDropStage: async (name: string, bytes: Uint8Array) => {
-    staged.push([name, bytes.length])
+  terminalDropStage: async (name: string, bytes: Uint8Array, chat?: string) => {
+    staged.push(chat ? [name, bytes.length, chat] : [name, bytes.length])
     return `/tmp/nexum-drops/x/${name}`
   }
 }))
@@ -193,6 +194,25 @@ test('a file dragged from the Files tool types its real path', async () => {
     expect(did).toContainEqual(['paste', 'terminal:t1', `'/work/app/src/a b.ts' `])
   )
   expect(staged).toEqual([])
+})
+
+test('on a host, files are copied there and paths are the ones it knows', async () => {
+  const root = '/nexum-ssh/0198c5a2-7c1e-7000-8000-000000000001/home/me/wt'
+  useApp.setState({
+    sessions: { p1: [{ id: 's1', projectId: 'p1', worktreePath: root } as Session] },
+    terminalsByProject: { p1: [{ id: 't1', session: 's1' }] }
+  })
+  const { box } = show()
+  const data = { [FILE_MIME]: JSON.stringify({ target: { sessionId: 's1' }, path: 'a.ts' }) }
+  dropOn(box, {
+    types: Object.keys(data),
+    getData: (t: string) => data[t as keyof typeof data],
+    files: []
+  })
+  await waitFor(() => expect(did).toContainEqual(['paste', 'terminal:t1', `'/home/me/wt/a.ts' `]))
+  const entry = { webkitGetAsEntry: () => ({ isDirectory: false }) }
+  dropOn(box, { types: ['Files'], files: [new File(['x'], 'x.md')], items: [entry] })
+  await waitFor(() => expect(staged).toEqual([['x.md', 1, 's1']]))
 })
 
 test('a pasted image is saved, its path typed, and it gets a "Pasted image" chip', async () => {

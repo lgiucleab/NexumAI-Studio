@@ -3,23 +3,15 @@
 //! settings (`files.rs`), nothing is ever written over, and nothing is erased for good.
 
 use crate::files::{self, FileError};
-use crate::git::{self, GitError};
 use std::ffi::OsStr;
 use std::io;
 use std::path::{Component, Path, PathBuf};
-use std::time::Duration;
-
-/// How long `git check-ignore` may take for one folder.
-const TIMEOUT: Duration = Duration::from_secs(10);
 
 /// A file or folder of a listed folder.
-#[derive(Debug, Clone, PartialEq, serde::Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct FileEntry {
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Entry {
     pub name: String,
     pub is_folder: bool,
-    /// Git doesn't follow it.
-    pub ignored: bool,
 }
 
 /// Where a project's paths are looked up, and what stays closed.
@@ -73,7 +65,7 @@ fn plain(rel: &str) -> Result<(), FileError> {
 }
 
 /// What is in a folder ('' is the project's own), without git's folder and the private ones.
-pub async fn list(at: &Place<'_>, folder: &str) -> Result<Vec<FileEntry>, FileError> {
+pub fn list(at: &Place, folder: &str) -> Result<Vec<Entry>, FileError> {
     let dir = at.folder(folder)?;
     let mut out = Vec::new();
     for entry in std::fs::read_dir(&dir)? {
@@ -86,30 +78,12 @@ pub async fn list(at: &Place<'_>, folder: &str) -> Result<Vec<FileEntry>, FileEr
         if name == ".git" || (path.exists() && files::is_private(&path, at.home, at.extra)) {
             continue;
         }
-        out.push(FileEntry {
+        out.push(Entry {
             name: name.to_string(),
             is_folder: path.is_dir(),
-            ignored: false,
         });
     }
-    let ignored = ignored(&dir, &out).await;
-    for e in &mut out {
-        e.ignored = ignored.contains(&e.name);
-    }
     Ok(out)
-}
-
-/// The names in `dir` that git ignores; none outside git or when it can't say.
-async fn ignored(dir: &Path, entries: &[FileEntry]) -> Vec<String> {
-    let names: String = entries.iter().map(|e| format!("./{}\0", e.name)).collect();
-    let args = ["check-ignore", "-z", "--stdin"].map(OsStr::new);
-    let found: Result<String, GitError> =
-        git::run_full(OsStr::new(git::GIT), dir, &args, TIMEOUT, Some(&names)).await;
-    found
-        .unwrap_or_default()
-        .split('\0')
-        .filter_map(|p| p.strip_prefix("./").map(str::to_string))
-        .collect()
 }
 
 /// Makes an empty file, or a folder; folders named on the way are made too.
@@ -241,7 +215,6 @@ pub fn trash(at: &Place, rel: &str) -> Result<(), FileError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::git::testing::repo;
 
     /// A place whose home and private folders are elsewhere.
     fn place(dir: &Path) -> Place<'_> {
@@ -250,37 +223,6 @@ mod tests {
             home: Path::new("/nowhere/home"),
             extra: &[],
         }
-    }
-
-    #[tokio::test]
-    async fn a_folder_lists_its_files_and_says_which_git_ignores() {
-        let d = repo();
-        std::fs::create_dir(d.path().join("dist")).unwrap();
-        std::fs::create_dir(d.path().join("empty é")).unwrap();
-        std::fs::write(d.path().join("dist/a.js"), "").unwrap();
-        std::fs::write(d.path().join(".gitignore"), "dist\n").unwrap();
-        let mut top = list(&place(d.path()), "").await.unwrap();
-        top.sort_by(|a, b| a.name.cmp(&b.name));
-        let seen: Vec<_> = top
-            .iter()
-            .map(|e| (e.name.as_str(), e.is_folder, e.ignored))
-            .collect();
-        assert_eq!(
-            seen,
-            [
-                (".gitignore", false, false),
-                ("dist", true, true),
-                ("empty é", true, false)
-            ]
-        );
-        assert!(list(&place(d.path()), "dist").await.unwrap()[0].ignored);
-        for bad in ["..", ".git", "/", "dist/../.."] {
-            assert!(list(&place(d.path()), bad).await.is_err(), "{bad}");
-        }
-        // Outside git nothing is ignored.
-        let plain = tempfile::tempdir().unwrap();
-        std::fs::write(plain.path().join("x"), "").unwrap();
-        assert!(!list(&place(plain.path()), "").await.unwrap()[0].ignored);
     }
 
     #[test]

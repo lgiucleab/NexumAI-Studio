@@ -6,6 +6,7 @@ import { imageType } from '../../components/editor/markdown/images'
 import { DelayedLoadingStatus } from '../../components/ui/DelayedLoadingStatus'
 import * as api from '../../lib/api'
 import type { GitTarget } from '../../lib/api'
+import { hostOfTarget, useApp } from '../../stores/app'
 import { toastError } from '../../lib/toast'
 import { isPicture } from '../review/Pictures'
 
@@ -105,6 +106,7 @@ const MEDIA_TYPES: Record<string, string> = {
 /** A sound or a video, with the system's controls. */
 function MediaFile({ target, path }: Props) {
   const { t } = useTranslation()
+  const there = useApp((s) => hostOfTarget(s, target))
   const [failed, setFailed] = useState(false)
   const bytes = useRead(() => api.filesReadData(target, path), path)
   const ext = path.slice(path.lastIndexOf('.') + 1).toLowerCase()
@@ -118,15 +120,17 @@ function MediaFile({ target, path }: Props) {
   }
   return (
     <>
-      <div className="flex justify-end border-b border-border px-2 py-1.5">
-        <button
-          type="button"
-          onClick={() => void api.openProjectFile(target, path).catch(toastError)}
-          className="rounded-md border border-border bg-default px-2 py-0.5 text-[12.5px] hover:text-foreground"
-        >
-          {t('changes.openFile')}
-        </button>
-      </div>
+      {!there && (
+        <div className="flex justify-end border-b border-border px-2 py-1.5">
+          <button
+            type="button"
+            onClick={() => void api.openProjectFile(target, path).catch(toastError)}
+            className="rounded-md border border-border bg-default px-2 py-0.5 text-[12.5px] hover:text-foreground"
+          >
+            {t('changes.openFile')}
+          </button>
+        </div>
+      )}
       {failed || bytes === null ? (
         <p role="alert" className="p-3.5 text-[13px] text-muted-foreground">
           {t(failed ? 'media.failed' : 'changes.noPreview')}

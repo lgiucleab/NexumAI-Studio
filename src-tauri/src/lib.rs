@@ -19,7 +19,6 @@ pub mod drops;
 pub mod editors;
 pub mod events;
 mod file_commands;
-pub mod file_tree;
 pub mod files;
 pub mod fonts;
 pub mod formatter;
@@ -56,7 +55,6 @@ pub mod teams;
 pub mod telemetry;
 pub mod terminal_themes;
 pub mod theme_plugins;
-pub mod undo;
 pub mod usage;
 pub mod windows;
 
