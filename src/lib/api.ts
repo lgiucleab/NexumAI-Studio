@@ -57,6 +57,12 @@ import type {
   ChromeProfile,
   ImportFile,
   ImportReport,
+  BrowserLogin,
+  BrowserLoginInput,
+  Filled,
+  LoginAnswer,
+  LoginSettings,
+  LoginsImported,
   ImportSite,
   ImportSource,
   BrowserFound,
@@ -200,6 +206,13 @@ export type {
   ChromeProfile,
   ImportFile,
   ImportReport,
+  BrowserLogin,
+  BrowserLoginInput,
+  Filled,
+  LoginAnswer,
+  LoginOffer,
+  LoginSettings,
+  LoginsImported,
   ImportSite,
   ImportSource,
   BrowserReport,
@@ -1107,6 +1120,42 @@ export const browserImportFile = () =>
 /** Copies the cookies of `sites` into `profile`; from Chrome, macOS asks the user first. */
 export const browserImport = (profile: string, source: ImportSource, sites: string[]) =>
   call<ImportReport>('browser_import', s.importReportSchema, { profile, source, sites })
+/** Every saved login, without its password. */
+export const browserLogins = () =>
+  call<BrowserLogin[]>('browser_logins', z.array(s.browserLoginSchema))
+/** A saved login's password, for the user to see or copy. */
+export const browserLoginPassword = (id: string) =>
+  call<string>('browser_login_password', z.string(), { id })
+/** Saves a login the user typed, or changes one; returns its id. */
+export const browserLoginSave = (login: BrowserLoginInput) =>
+  call<string>('browser_login_save', z.string(), { login })
+/** Deletes saved logins. */
+export const browserLoginsRemove = (ids: string[]) =>
+  call<void>('browser_logins_remove', none, { ids })
+/** Fills a login the user picked into a browser tab's page; says how much of it went in. */
+export const browserLoginFill = (tab: string, id: string) =>
+  call<Filled>('browser_login_fill', s.filledSchema, { tab, id })
+/** The password a tab's offer to save is about, for the user to see. */
+export const browserLoginOffered = (tab: string) =>
+  call<string>('browser_login_offered', z.string(), { tab })
+/** Answers a tab's offer to save a login. */
+export const browserLoginAnswer = (tab: string, answer: LoginAnswer) =>
+  call<void>('browser_login_answer', none, { tab, answer })
+/** Lets the user pick a CSV file of logins for `profile`; null: they cancelled. */
+export const browserLoginsImport = (profile: string) =>
+  call<LoginsImported | null>('browser_logins_import', s.loginsImportedSchema.nullable(), {
+    profile
+  })
+/** Writes every login to a file the user picks, readable by anyone who opens it; false: they cancelled. */
+export const browserLoginsExport = () => call<boolean>('browser_logins_export', z.boolean())
+/** The settings of saved logins. */
+export const browserLoginSettings = () =>
+  call<LoginSettings>('browser_login_settings', s.loginSettingsSchema)
+/** Offers to save logins of `site` (null: of any site), or no more. */
+export const browserLoginsOffer = (site: string | null, on: boolean) =>
+  call<void>('browser_logins_offer', none, { site, on })
+/** Turns syncing logins to the user's other devices on or off. */
+export const browserLoginsSync = (on: boolean) => call<void>('browser_logins_sync', none, { on })
 /** Closes a browser tab's page. */
 export const browserClose = (tab: string) => call<void>('browser_close', none, { tab })
 /** Frees a page out of view: the address to load again, or null when it must stay (typed text, sound). */

@@ -147,7 +147,14 @@
       "import_no_key": "Chrome hat auf diesem Computer keinen Schlüssel für seine Cookies. Öffne Chrome einmal und versuche es erneut.",
       "import_locked": "Chrome gibt diese Cookies nicht heraus. Importiere sie stattdessen aus einer Datei.",
       "import_none": "Die gewählten Websites haben gerade keine Cookies zum Importieren.",
-      "import_file": "Aus dieser Datei konnten keine Cookies gelesen werden. Wähle einen Export als cookies.txt oder JSON."
+      "import_file": "Aus dieser Datei konnten keine Cookies gelesen werden. Wähle einen Export als cookies.txt oder JSON.",
+      "login_site": "Gib eine Webadresse ein, z. B. github.com.",
+      "login_password": "Gib ein Passwort mit höchstens 1000 Zeichen ein.",
+      "login_name": "Der Benutzername ist zu lang.",
+      "login_exists": "Dieser Benutzername ist für diese Website schon gespeichert.",
+      "logins_file": "Diese Datei konnte nicht als CSV gelesen werden.",
+      "logins_columns": "Die Datei braucht Spalten für Adresse, Benutzername und Passwort.",
+      "logins_many": "Diese Datei ist zu groß: höchstens 10.000 Anmeldedaten."
     },
     "ipc": {
       "invalid": "Das Backend von NexumAI Studio hat etwas Unerwartetes gesendet."
@@ -279,7 +286,8 @@
       "project": "Projekt",
       "cleanup": "Worktree-Bereinigung",
       "agents": "Agenten",
-      "terminal": "Terminal"
+      "terminal": "Terminal",
+      "passwords": "Passwörter"
     },
     "editor": {
       "body": "Der Code-Editor, den „Öffnen in…“ verwendet. Wird nur auf diesem Gerät gespeichert.",
@@ -375,7 +383,7 @@
       "addProfile": "Profil hinzufügen",
       "removeProfile": "{{name}} entfernen",
       "removeTitle": "„{{name}}“ entfernen?",
-      "removeBody": "Seine Cookies werden gelöscht, damit wirst du auf seinen Websites abgemeldet. Offene Tabs wechseln zum Standardprofil.",
+      "removeBody": "Seine Cookies werden gelöscht, damit wirst du auf seinen Websites abgemeldet. Offene Tabs wechseln zum Standardprofil. Auch seine gespeicherten Anmeldedaten werden auf diesem Gerät gelöscht.",
       "clear": "Cookies löschen",
       "clearBody": "Meldet dich auf allen Websites in „{{name}}“ ab.",
       "clearButton": "Löschen…",
@@ -497,6 +505,40 @@
       "close": "Schließen",
       "history": "Shell-Verlauf pro Projekt",
       "historyDescription": "Neue Terminals merken sich nur die Befehle aus diesem Projekt oder Worktree. Ausschalten, um deinen normalen Verlauf zu nutzen."
+    },
+    "passwords": {
+      "saved": "Gespeicherte Anmeldedaten",
+      "savedBody": "Liegen in der verschlüsselten Datenbank der App, mit einem Schlüssel im Schlüsselbund deines Systems. Anmeldedaten werden nur ausgefüllt, wenn du sie auswählst, und nur auf genau der Website, für die sie gespeichert wurden.",
+      "add": "Hinzufügen",
+      "import": "CSV importieren",
+      "empty": "Noch keine gespeicherten Anmeldedaten.",
+      "search": "Anmeldedaten suchen",
+      "copy": "Kopieren",
+      "copyOf": "Passwort von {{name}} kopieren",
+      "edit": "Bearbeiten",
+      "editOf": "{{name}} bearbeiten",
+      "deleteOf": "{{name}} löschen",
+      "addTitle": "Anmeldedaten hinzufügen",
+      "editTitle": "Anmeldedaten bearbeiten",
+      "site": "Website",
+      "keep": "Leer lassen, um das bisherige Passwort zu behalten.",
+      "imported": "Importierte Anmeldedaten: {{n}}",
+      "skipped": "Schon gespeichert: {{same}}. Hier mit anderem Passwort gespeichert, das bleibt: {{other}}. Zeilen ohne Website-Anmeldung: {{bad}}.",
+      "offer": "Speichern anbieten",
+      "offerBody": "Fragt, nachdem du dich auf einer Website angemeldet hast. Nur solange dies an ist, sucht die App in Seiten nach Anmeldeformularen.",
+      "neverOn": "Nie gefragt auf:",
+      "askAgain": "Auf {{site}} wieder fragen",
+      "sync": "Mit meinen anderen Geräten synchronisieren",
+      "syncBody": "Ende-zu-Ende-verschlüsselt. Schalte es auf jedem Gerät ein, das sie haben soll; beim Ausschalten behält jedes Gerät, was es hat.",
+      "all": "Alle exportieren oder löschen",
+      "allBody": "Ein Export ist eine unverschlüsselte Datei: Wer sie öffnet, kann alle Passwörter lesen.",
+      "export": "Exportieren…",
+      "exported": "Anmeldedaten exportiert",
+      "deleteAll": "Löschen…",
+      "deleteAllTitle": "Alle gespeicherten Anmeldedaten löschen?",
+      "deleteTitle": "{{name}} löschen?",
+      "deleteBody": "Das kann nicht rückgängig gemacht werden.",
+      "deleteSynced": "Das kann nicht rückgängig gemacht werden und löscht auch auf deinen anderen Geräten, die Anmeldedaten synchronisieren."
     }
   },
   "layout": {
@@ -1214,6 +1256,21 @@
       "go": "Websites importieren: {{n}}",
       "done": "Importierte Cookies: {{n}}",
       "unread": "Von Chrome gesperrte Cookies, nicht importiert: {{n}}"
+    },
+    "login": {
+      "title": "Gespeicherte Anmeldedaten",
+      "noName": "Kein Benutzername",
+      "none": "Auf dieser Seite gibt es kein Anmeldeformular zum Ausfüllen.",
+      "nameOnly": "Benutzername ausgefüllt. Geh zum nächsten Schritt und wähle die Anmeldedaten dann für das Passwort erneut.",
+      "save": "Passwort speichern?",
+      "update": "Gespeichertes Passwort aktualisieren?",
+      "username": "Benutzername",
+      "password": "Passwort",
+      "reveal": "Anzeigen",
+      "conceal": "Verbergen",
+      "never": "Hier nie",
+      "notNow": "Nicht jetzt",
+      "inProfile": "Profil {{name}}"
     }
   },
   "market": {

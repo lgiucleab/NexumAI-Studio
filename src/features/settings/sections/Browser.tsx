@@ -6,7 +6,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import {
   Select,
@@ -42,6 +41,7 @@ import {
   useProfiles
 } from '../../browser/profiles'
 import { NameDialog } from '../../sidebar/NameDialog'
+import { AskDialog, type Ask } from '../AskDialog'
 import { ROWS, Segmented, SettingRow } from '../rows'
 
 /** What each place links open in is called. */
@@ -50,9 +50,6 @@ const LINK_LABEL = {
   builtin: 'settings.browser.linkBuiltin',
   system: 'settings.browser.linkSystem'
 } as const
-
-/** A question about something that can't be undone. */
-type Ask = { title: string; body: string; yes: string; run: () => Promise<void> }
 
 /** The Browser section. */
 export function BrowserSection() {
@@ -210,29 +207,7 @@ export function BrowserSection() {
         />
       )}
       {importing && <ImportDialog profile={importing} onClose={() => setImporting(null)} />}
-      {ask && (
-        <Dialog open onOpenChange={(o) => !o && setAsk(null)}>
-          <DialogContent role="alertdialog" aria-describedby={undefined} showCloseButton={false}>
-            <DialogTitle>{ask.title}</DialogTitle>
-            <p className="text-[14px] text-muted-foreground">{ask.body}</p>
-            <DialogFooter>
-              <Button size="sm" variant="ghost" onClick={() => setAsk(null)}>
-                {t('common.cancel')}
-              </Button>
-              <Button
-                size="sm"
-                variant="destructive"
-                onClick={() => {
-                  setAsk(null)
-                  void ask.run()
-                }}
-              >
-                {ask.yes}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      )}
+      {ask && <AskDialog ask={ask} onClose={() => setAsk(null)} />}
     </div>
   )
 }

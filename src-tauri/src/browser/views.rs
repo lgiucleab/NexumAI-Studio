@@ -3,7 +3,7 @@
 //! window), always tagged with the project and tab they belong to.
 
 use super::native::Key;
-use super::{EngineKind, engine, profiles};
+use super::{EngineKind, engine, logins, profiles};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -147,6 +147,11 @@ impl Views {
         self.lock().pages.keys().cloned().collect()
     }
 
+    /// The profile `tab`'s page is signed in with.
+    pub(super) fn profile_of(&self, tab: &str) -> Option<String> {
+        self.lock().pages.get(tab).map(|p| p.profile.clone())
+    }
+
     /// The open tabs of `profile`.
     pub(super) fn tabs_in(&self, profile: &str) -> Vec<String> {
         let open = self.lock();
@@ -283,7 +288,7 @@ pub(super) fn focused(app: &AppHandle, tab: &str) {
 }
 
 /// Watches the open pages until none is left: an address changed by the page's own
-/// script (no load to report it), sound starting or stopping, and cookies to save.
+/// script (no load to report it), sound starting or stopping, logins sent, and cookies to save.
 pub(super) fn watch(app: &AppHandle) {
     if std::mem::replace(&mut app.state::<Views>().lock().watched, true) {
         return;
@@ -301,6 +306,7 @@ pub(super) fn watch(app: &AppHandle) {
                 if let Some((url, audible)) = status {
                     tell(&app, STATUS_EVENT, views.status(&tab, &url, audible));
                 }
+                logins::look(&app, &tab);
             }
             // Now and then every profile is looked at, and at the end: Windows does not tell when
             // a cookie changes, and no system tells when it lost them all in a crash.

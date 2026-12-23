@@ -18,6 +18,7 @@ import {
   RefreshCwIcon,
   GitBranchIcon,
   GlobeIcon,
+  KeyRoundIcon,
   MessageSquareIcon,
   ShieldIcon,
   ServerIcon,
@@ -50,6 +51,7 @@ import { CleanupSection } from './sections/Cleanup'
 import { EditorSection } from './sections/Editor'
 import { NotificationsSection } from './sections/Notifications'
 import { BrowserSection } from './sections/Browser'
+import { PasswordsSection } from './sections/Passwords'
 import { PrivacySection } from './sections/Privacy'
 import { ProfileSection } from './sections/Profile'
 import { ProjectSection } from './sections/Project'
@@ -74,6 +76,7 @@ const SECTION: Record<SectionId, { icon: LucideIcon; body: ComponentType }> = {
   editor: { icon: CodeIcon, body: EditorSection },
   ssh: { icon: ServerIcon, body: SshSection },
   browser: { icon: GlobeIcon, body: BrowserSection },
+  passwords: { icon: KeyRoundIcon, body: PasswordsSection },
   cleanup: { icon: GitBranchIcon, body: CleanupSection },
   notifications: { icon: BellIcon, body: NotificationsSection },
   privacy: { icon: ShieldIcon, body: PrivacySection },

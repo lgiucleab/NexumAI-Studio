@@ -147,7 +147,14 @@
       "import_no_key": "Chrome n’a pas de clé pour ses cookies sur cet ordinateur. Ouvrez Chrome une fois, puis réessayez.",
       "import_locked": "Chrome garde ces cookies pour lui seul. Importez-les plutôt depuis un fichier.",
       "import_none": "Les sites choisis n’ont plus de cookies à importer.",
-      "import_file": "Aucun cookie n’a pu être lu dans ce fichier. Choisissez un export cookies.txt ou JSON."
+      "import_file": "Aucun cookie n’a pu être lu dans ce fichier. Choisissez un export cookies.txt ou JSON.",
+      "login_site": "Saisissez une adresse web, comme github.com.",
+      "login_password": "Saisissez un mot de passe de 1000 caractères maximum.",
+      "login_name": "Le nom d’utilisateur est trop long.",
+      "login_exists": "Ce nom d’utilisateur est déjà enregistré pour ce site.",
+      "logins_file": "Ce fichier n’a pas pu être lu comme un CSV.",
+      "logins_columns": "Le fichier doit avoir des colonnes pour l’adresse, le nom d’utilisateur et le mot de passe.",
+      "logins_many": "Ce fichier est trop gros : 10 000 identifiants au maximum."
     },
     "ipc": {
       "invalid": "Le moteur de NexumAI Studio a renvoyé quelque chose d'inattendu."
@@ -279,7 +286,8 @@
       "project": "Projet",
       "cleanup": "Nettoyage des worktrees",
       "agents": "Agents",
-      "terminal": "Terminal"
+      "terminal": "Terminal",
+      "passwords": "Mots de passe"
     },
     "editor": {
       "body": "L'éditeur de code utilisé par « Ouvrir dans… ». Enregistré sur cet appareil uniquement.",
@@ -375,7 +383,7 @@
       "addProfile": "Ajouter un profil",
       "removeProfile": "Supprimer {{name}}",
       "removeTitle": "Supprimer « {{name}} » ?",
-      "removeBody": "Ses cookies sont supprimés, ce qui vous déconnecte de ses sites. Ses onglets ouverts passent au profil par défaut.",
+      "removeBody": "Ses cookies sont supprimés, ce qui vous déconnecte de ses sites. Ses onglets ouverts passent au profil par défaut. Ses identifiants enregistrés sont aussi supprimés sur cet appareil.",
       "clear": "Effacer les cookies",
       "clearBody": "Vous déconnecte de tous les sites de « {{name}} ».",
       "clearButton": "Effacer…",
@@ -497,6 +505,40 @@
       "close": "Fermer",
       "history": "Historique du shell par projet",
       "historyDescription": "Les nouveaux terminaux ne retiennent que les commandes saisies dans ce projet ou worktree. Désactivez pour utiliser votre historique habituel."
+    },
+    "passwords": {
+      "saved": "Identifiants enregistrés",
+      "savedBody": "Conservés dans la base de données chiffrée de l’app, avec une clé dans le trousseau de votre système. Un identifiant n’est rempli que si vous le choisissez, et seulement sur le site exact pour lequel il a été enregistré.",
+      "add": "Ajouter",
+      "import": "Importer un CSV",
+      "empty": "Aucun identifiant enregistré pour l’instant.",
+      "search": "Rechercher des identifiants",
+      "copy": "Copier",
+      "copyOf": "Copier le mot de passe de {{name}}",
+      "edit": "Modifier",
+      "editOf": "Modifier {{name}}",
+      "deleteOf": "Supprimer {{name}}",
+      "addTitle": "Ajouter un identifiant",
+      "editTitle": "Modifier l’identifiant",
+      "site": "Site web",
+      "keep": "Laissez vide pour garder le mot de passe actuel.",
+      "imported": "Identifiants importés : {{n}}",
+      "skipped": "Déjà enregistrés : {{same}}. Enregistrés ici avec un autre mot de passe, qui est conservé : {{other}}. Lignes qui ne sont pas un identifiant web : {{bad}}.",
+      "offer": "Proposer d’enregistrer",
+      "offerBody": "Demande après votre connexion à un site. L’app ne cherche des formulaires de connexion dans les pages que si cette option est activée.",
+      "neverOn": "Jamais demandé sur :",
+      "askAgain": "Demander à nouveau sur {{site}}",
+      "sync": "Synchroniser avec mes autres appareils",
+      "syncBody": "Chiffré de bout en bout. Activez-le sur chaque appareil qui doit les avoir ; le désactiver laisse à chaque appareil ce qu’il a.",
+      "all": "Tout exporter ou supprimer",
+      "allBody": "Un export est un fichier en clair : quiconque l’ouvre peut lire tous les mots de passe.",
+      "export": "Exporter…",
+      "exported": "Identifiants exportés",
+      "deleteAll": "Supprimer…",
+      "deleteAllTitle": "Supprimer tous les identifiants enregistrés ?",
+      "deleteTitle": "Supprimer {{name}} ?",
+      "deleteBody": "Cette action est irréversible.",
+      "deleteSynced": "Cette action est irréversible et supprime aussi sur vos autres appareils qui synchronisent les identifiants."
     }
   },
   "layout": {
@@ -1214,6 +1256,21 @@
       "go": "Importer les sites : {{n}}",
       "done": "Cookies importés : {{n}}",
       "unread": "Cookies verrouillés par Chrome, non importés : {{n}}"
+    },
+    "login": {
+      "title": "Identifiants enregistrés",
+      "noName": "Sans nom d’utilisateur",
+      "none": "Il n’y a pas de formulaire de connexion à remplir sur cette page.",
+      "nameOnly": "Nom d’utilisateur rempli. Passez à l’étape suivante, puis choisissez à nouveau l’identifiant pour le mot de passe.",
+      "save": "Enregistrer le mot de passe ?",
+      "update": "Mettre à jour le mot de passe enregistré ?",
+      "username": "Nom d’utilisateur",
+      "password": "Mot de passe",
+      "reveal": "Afficher",
+      "conceal": "Masquer",
+      "never": "Jamais ici",
+      "notNow": "Pas maintenant",
+      "inProfile": "Profil {{name}}"
     }
   },
   "market": {

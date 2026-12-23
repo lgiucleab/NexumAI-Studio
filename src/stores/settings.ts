@@ -18,6 +18,7 @@ export type SectionId =
   | 'editor'
   | 'ssh'
   | 'browser'
+  | 'passwords'
   | 'cleanup'
   | 'notifications'
   | 'privacy'
@@ -39,6 +40,7 @@ export const SECTION_GROUPS: SectionId[][] = [
     'editor',
     'ssh',
     'browser',
+    'passwords',
     'cleanup',
     'notifications',
     'privacy'

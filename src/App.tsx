@@ -16,6 +16,7 @@ import { cn } from './lib/cn'
 import { useQueueRunner } from './features/queue/useQueueRunner'
 import { watchAddresses } from './features/browser/addresses'
 import { watchDownloads } from './features/browser/downloads'
+import { watchLogins } from './features/browser/logins/store'
 import { Links } from './features/weblinks/Links'
 import { watchPages } from './features/browser/pages'
 import { useApp } from './stores/app'
@@ -65,6 +66,7 @@ export default function App() {
   // Browser pages live as long as their tabs, on screen or not.
   useEffect(() => watchPages(), [])
   useEffect(() => watchDownloads(), [])
+  useEffect(() => watchLogins(), [])
   // Sync events and polling run once the backend is up.
   useEffect(() => (ready === 'ok' ? useSync.getState().init() : undefined), [ready])
   // Which agents are installed: menus offer only those.

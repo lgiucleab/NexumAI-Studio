@@ -27,6 +27,7 @@ import { loaded, mark, usePages, type Loaded } from './pageState'
 import type { placed, ScreenSize } from './sizes'
 import { forgetDesign } from './design/store'
 import { forgetDownloads } from './downloads'
+import { forgetOffers } from './logins/store'
 import { browsable } from './urls'
 
 /** How many pages stay loaded out of view. */
@@ -244,6 +245,7 @@ function closeGone(layouts: Record<string, ProjectLayout>) {
   const pages = usePages.getState()
   const tabs = browserTabs(layouts)
   forgetDownloads(tabs)
+  forgetOffers(tabs)
   forgetDesign(tabs)
   const lists = Object.keys(pages) as (keyof typeof pages)[]
   for (const tab of new Set([...loaded.keys(), ...lists.flatMap((l) => Object.keys(pages[l]))])) {

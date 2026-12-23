@@ -351,6 +351,26 @@ export type BrowserKeyReport = {
 	key: BrowserKey,
 } & BrowserTag;
 
+/**  A saved login as the interface lists it: never its password. */
+export type BrowserLogin = {
+	id: string,
+	profile: string,
+	/**  Scheme, host and port: the only place it fills. */
+	origin: string,
+	/**  Empty when the site asked for none. */
+	username: string,
+};
+
+/**  A login to save, or a change to `id`. */
+export type BrowserLoginInput = {
+	id: string | null,
+	profile: string,
+	url: string,
+	username: string,
+	/**  None leaves the one it has. */
+	password: string | null,
+};
+
 /**  A profile: a set of sign-ins of its own. */
 export type BrowserProfile = {
 	id: string,
@@ -694,6 +714,13 @@ export type FilesKept =
 /**  No snapshot was made for this message, or git has cleared it away. */
 "no_snapshot";
 
+/**  How much of a login went into the page. */
+export type Filled = "all" | 
+/**  Only the name: the page asks for the password on its next step. */
+"username" | 
+/**  There is no form to fill, or the user can't see it. */
+"none";
+
 /**  One waiting message. */
 export type FollowUp = {
 	id: string,
@@ -1014,6 +1041,47 @@ export type LayoutFields = {
 export type LineCount = {
 	added: number,
 	removed: number,
+};
+
+/**  The user's answer to that question. */
+export type LoginAnswer = { kind: "save"; username: string } | 
+/**  Not on this site, now or later. */
+{ kind: "never" } | { kind: "notNow" };
+
+/**  A login's body in sync. The profile goes by name: its id is this device's own. */
+export type LoginFields = {
+	profile_name: string,
+	origin: string,
+	username: string,
+	password: string,
+	created_at: number,
+};
+
+/**  The question to the interface: save this login? */
+export type LoginOffer = {
+	origin: string,
+	username: string,
+	profile: string,
+	/**  Whether it is saved already, with another password. */
+	update: boolean,
+} & BrowserTag;
+
+/**  The settings of saved logins. */
+export type LoginSettings = {
+	/**  Whether to offer saving at all. */
+	offer: boolean,
+	/**  The sites left alone. */
+	never: string[],
+	/**  Whether logins go to the user's other devices. */
+	sync: boolean,
+};
+
+/**  What an import did: conflicts have another password here, which stays. */
+export type LoginsImported = {
+	imported: number,
+	duplicates: number,
+	conflicts: number,
+	invalid: number,
 };
 
 /**  A write the user asked for. It runs in one account, or once per account. */
@@ -1527,6 +1595,8 @@ export type RecordKind = "account" | "project" | "session" | "message" | "comman
 "section" | 
 /**  A plugin installed on one of the user's computers (`crate::market::synced`). */
 "plugin" | 
+/**  A login saved in the Browser (`crate::browser::logins::vault`). */
+"login" | 
 /**  A device's name (`sync::names`). */
 "device_name" | 
 /**  The signed device trust list. */

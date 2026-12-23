@@ -107,6 +107,7 @@ pub fn run() {
         .manage(browser::Downloads::default())
         .manage(browser::Jars::default())
         .manage(browser::import::PickedFile::default())
+        .manage(browser::logins::Logins::default())
         .setup(|app| {
             use tauri::{Emitter, Manager};
             let data_dir = app.path().app_data_dir()?;
@@ -343,6 +344,18 @@ pub fn run() {
             browser::import::browser_import_sites,
             browser::import::browser_import_file,
             browser::import::browser_import,
+            browser::logins::browser_logins,
+            browser::logins::browser_login_password,
+            browser::logins::browser_login_save,
+            browser::logins::browser_logins_remove,
+            browser::logins::browser_login_fill,
+            browser::logins::browser_login_offered,
+            browser::logins::browser_login_answer,
+            browser::logins::browser_logins_import,
+            browser::logins::browser_logins_export,
+            browser::logins::browser_login_settings,
+            browser::logins::browser_logins_offer,
+            browser::logins::browser_logins_sync,
             browser::design::browser_design,
             browser::design::browser_picture,
             browser::browser_zoom,

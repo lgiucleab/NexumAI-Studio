@@ -27,6 +27,8 @@ import { DrawPage } from './design/DrawPage'
 import { NoteEditor } from './design/NoteEditor'
 import { change, finish, useDesignOf } from './design/store'
 import { DownloadRows } from './DownloadRows'
+import { LoginKey, LoginRow } from './logins/LoginRow'
+import { SaveLogin } from './logins/SaveLogin'
 import { FindRow } from './FindRow'
 import { pageKey } from './keys'
 import { PageMenu } from './PageMenu'
@@ -84,6 +86,7 @@ export function BrowserTab({ tab }: { tab: Page }) {
   })
   const setPage = useApp((s) => s.setBrowserPage)
   const tabId = tab.id
+  const profile = tab.profile ?? DEFAULT_PROFILE
   /** Shows `url` in this tab (its old title goes with the old page). */
   const pick = (url: string) => setPage(projectId, tabId, { url, title: null })
   const [refused, setRefused] = useState(false)
@@ -92,7 +95,7 @@ export function BrowserTab({ tab }: { tab: Page }) {
   const designing = design.on && !!src
   const drawing = designing && design.mode === 'draw'
   // Draw shows a picture in the page's place.
-  useWebview(area, drawing ? null : src, projectId, tabId, tab.profile ?? DEFAULT_PROFILE)
+  useWebview(area, drawing ? null : src, projectId, tabId, profile)
   const root = useRef<HTMLDivElement>(null)
   usePageKeys(root, tabId, !!src)
   const zoom = usePages((p) => p.zoom[tabId])
@@ -100,6 +103,10 @@ export function BrowserTab({ tab }: { tab: Page }) {
   const finding = usePages((p) => p.finding[tabId])
   const size = usePages((p) => p.size[tabId])
   const [sizing, setSizing] = useState(false)
+  /** The site whose saved logins are open: another one starts with them closed. */
+  const [keys, setKeys] = useState<string | null>(null)
+  const site = src && new URL(src).origin
+  const picking = !!src && keys === site
   const name = size?.device
     ? DEVICE_NAMES[size.device]
     : t(size?.id === 'laptop' ? 'browser.size.laptop' : 'browser.size.custom')
@@ -145,6 +152,14 @@ export function BrowserTab({ tab }: { tab: Page }) {
         {tool(t('browser.forward'), ArrowRightIcon, () => movePage(tabId, 'forward'))}
         {tool(t('browser.reload'), RotateCwIcon, () => runPageKey(tabId, 'reload'))}
         <AddressField key={src ?? ''} value={src ?? ''} onGo={go} />
+        {src && (
+          <LoginKey
+            url={src}
+            profile={profile}
+            on={picking}
+            onToggle={() => setKeys(picking ? null : site)}
+          />
+        )}
         {size &&
           chip(
             t('browser.size.clear'),
@@ -190,6 +205,8 @@ export function BrowserTab({ tab }: { tab: Page }) {
       {finding && src && (
         <FindRow tab={tabId} url={src} asked={finding} onClose={() => closeFind(tabId)} />
       )}
+      {picking && <LoginRow tab={tabId} url={src} profile={profile} onDone={() => setKeys(null)} />}
+      <SaveLogin tab={tabId} />
       {designing && <DesignRow tab={tabId} />}
       <DownloadRows tab={tabId} />
       {refused && (

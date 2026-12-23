@@ -377,6 +377,22 @@ pub const MIGRATIONS: &[&str] = &[
         PRIMARY KEY (profile_id, domain, path, name)
     ) WITHOUT ROWID;
     "#,
+    // 27: saved logins (Phase 4 §6.6.8), synced only when the user turns that on, and the sites
+    // whose logins are never offered for saving. Local only.
+    r#"
+    CREATE TABLE browser_logins (
+        id TEXT PRIMARY KEY,
+        profile_id TEXT NOT NULL REFERENCES browser_profiles(id) ON DELETE CASCADE,
+        origin TEXT NOT NULL,           -- scheme, host and port: the only place it fills
+        username TEXT NOT NULL,
+        password TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+    );
+    CREATE UNIQUE INDEX browser_logins_by_site
+        ON browser_logins (profile_id, origin, username);
+    CREATE TABLE browser_never (origin TEXT PRIMARY KEY) WITHOUT ROWID;   -- empty: every site
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

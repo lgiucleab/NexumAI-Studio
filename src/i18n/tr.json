@@ -147,7 +147,14 @@
       "import_no_key": "Chrome’un bu bilgisayarda çerezleri için anahtarı yok. Chrome’u bir kez açıp yeniden deneyin.",
       "import_locked": "Chrome bu çerezleri yalnızca kendine açık tutuyor. Bunun yerine bir dosyadan aktarın.",
       "import_none": "Seçilen sitelerin şu anda içe aktarılacak çerezi yok.",
-      "import_file": "Bu dosyadan çerez okunamadı. Bir cookies.txt veya JSON dışa aktarımı seçin."
+      "import_file": "Bu dosyadan çerez okunamadı. Bir cookies.txt veya JSON dışa aktarımı seçin.",
+      "login_site": "github.com gibi bir web adresi yazın.",
+      "login_password": "En fazla 1000 karakterlik bir parola yazın.",
+      "login_name": "Kullanıcı adı çok uzun.",
+      "login_exists": "Bu kullanıcı adı bu site için zaten kayıtlı.",
+      "logins_file": "Bu dosya CSV olarak okunamadı.",
+      "logins_columns": "Dosyada adres, kullanıcı adı ve parola sütunları olmalı.",
+      "logins_many": "Bu dosya çok büyük: en fazla 10.000 giriş."
     },
     "ipc": {
       "invalid": "NexumAI Studio arka ucu beklenmedik bir şey gönderdi."
@@ -279,7 +286,8 @@
       "project": "Proje",
       "cleanup": "Worktree temizliği",
       "agents": "Ajanlar",
-      "terminal": "Terminal"
+      "terminal": "Terminal",
+      "passwords": "Parolalar"
     },
     "editor": {
       "body": "\"Şununla aç…\" seçeneğinin kullandığı kod düzenleyici. Yalnızca bu cihazda saklanır.",
@@ -375,7 +383,7 @@
       "addProfile": "Profil ekle",
       "removeProfile": "{{name}} profilini kaldır",
       "removeTitle": "“{{name}}” kaldırılsın mı?",
-      "removeBody": "Çerezleri silinir ve sitelerindeki oturumlarınız kapanır. Açık sekmeleri varsayılan profile geçer.",
+      "removeBody": "Çerezleri silinir ve sitelerindeki oturumlarınız kapanır. Açık sekmeleri varsayılan profile geçer. Kayıtlı girişleri de bu cihazdan silinir.",
       "clear": "Çerezleri temizle",
       "clearBody": "“{{name}}” içindeki tüm sitelerde oturumunuzu kapatır.",
       "clearButton": "Temizle…",
@@ -497,6 +505,40 @@
       "close": "Kapat",
       "history": "Kabuk geçmişini projeye göre tut",
       "historyDescription": "Yeni terminaller yalnızca o projede veya worktree’de yazılan komutları hatırlar. Normal geçmişinizi kullanmak için kapatın."
+    },
+    "passwords": {
+      "saved": "Kayıtlı girişler",
+      "savedBody": "Uygulamanın şifreli veritabanında, anahtarı sisteminizin anahtar zincirinde saklanır. Bir giriş yalnızca siz seçtiğinizde ve yalnızca kaydedildiği sitede doldurulur.",
+      "add": "Ekle",
+      "import": "CSV içe aktar",
+      "empty": "Henüz kayıtlı giriş yok.",
+      "search": "Girişlerde ara",
+      "copy": "Kopyala",
+      "copyOf": "{{name}} parolasını kopyala",
+      "edit": "Düzenle",
+      "editOf": "{{name}} girişini düzenle",
+      "deleteOf": "{{name}} girişini sil",
+      "addTitle": "Giriş ekle",
+      "editTitle": "Girişi düzenle",
+      "site": "Web sitesi",
+      "keep": "Mevcut parolayı korumak için boş bırakın.",
+      "imported": "İçe aktarılan giriş: {{n}}",
+      "skipped": "Zaten kayıtlı: {{same}}. Burada başka parolayla kayıtlı, o kalır: {{other}}. Web sitesi girişi olmayan satır: {{bad}}.",
+      "offer": "Kaydetmeyi öner",
+      "offerBody": "Bir sitede oturum açtıktan sonra sorar. Uygulama, sayfalarda giriş formlarını yalnızca bu açıkken arar.",
+      "neverOn": "Asla sorulmayan siteler:",
+      "askAgain": "{{site}} sitesinde yeniden sor",
+      "sync": "Diğer cihazlarımla eşitle",
+      "syncBody": "Uçtan uca şifreli. Olması gereken her cihazda açın; kapatınca her cihazda olan kalır.",
+      "all": "Tümünü dışa aktar veya sil",
+      "allBody": "Dışa aktarılan dosya şifresizdir: açan herkes tüm parolaları okuyabilir.",
+      "export": "Dışa aktar…",
+      "exported": "Girişler dışa aktarıldı",
+      "deleteAll": "Sil…",
+      "deleteAllTitle": "Tüm kayıtlı girişler silinsin mi?",
+      "deleteTitle": "{{name}} silinsin mi?",
+      "deleteBody": "Bu geri alınamaz.",
+      "deleteSynced": "Bu geri alınamaz ve girişleri eşitleyen diğer cihazlarınızdan da siler."
     }
   },
   "layout": {
@@ -1214,6 +1256,21 @@
       "go": "Siteleri içe aktar: {{n}}",
       "done": "İçe aktarılan çerez: {{n}}",
       "unread": "Chrome’un kilitli tuttuğu, aktarılmayan çerez: {{n}}"
+    },
+    "login": {
+      "title": "Kayıtlı girişler",
+      "noName": "Kullanıcı adı yok",
+      "none": "Bu sayfada doldurulacak bir giriş formu yok.",
+      "nameOnly": "Kullanıcı adı dolduruldu. Sonraki adıma geçin, ardından parola için girişi yeniden seçin.",
+      "save": "Parola kaydedilsin mi?",
+      "update": "Kayıtlı parola güncellensin mi?",
+      "username": "Kullanıcı adı",
+      "password": "Parola",
+      "reveal": "Göster",
+      "conceal": "Gizle",
+      "never": "Burada asla",
+      "notNow": "Şimdi değil",
+      "inProfile": "{{name}} profili"
     }
   },
   "market": {

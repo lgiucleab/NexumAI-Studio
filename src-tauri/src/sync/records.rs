@@ -10,6 +10,7 @@ use super::SyncError;
 use super::outbox::RecordKind;
 use crate::accounts;
 use crate::adapters::ClientKind;
+use crate::browser::logins::vault;
 use crate::sessions::{SessionMode, SessionStatus, opt_uuid};
 use crate::storage::{enum_from, enum_text, uuid_from};
 use rusqlite::{Connection, OptionalExtension, Row, params};
@@ -352,6 +353,10 @@ pub fn encode(
             id,
             |r| Ok(DeviceNameFields { name: r.get(0)? }),
         )?,
+        RecordKind::Login => {
+            let fields = vault::fields(conn, &id.to_string())?.ok_or(SyncError::Missing(id))?;
+            serde_json::to_value(fields).expect("record fields serialize")
+        }
         RecordKind::Message => one(
             conn,
             "SELECT session_id, seq, role, kind, payload_json, created_at FROM messages WHERE id = ?1",
@@ -483,6 +488,7 @@ pub fn version(conn: &Connection, id: Uuid, kind: RecordKind) -> rusqlite::Resul
         RecordKind::Section => ("sidebar_sections", "updated_at"),
         RecordKind::Plugin => ("synced_plugins", "updated_at"),
         RecordKind::DeviceName => ("device_names", "updated_at"),
+        RecordKind::Login => ("browser_logins", "updated_at"),
         RecordKind::TrustList | RecordKind::EpochKeys | RecordKind::Unknown => return Ok(None),
     };
     conn.query_row(
@@ -561,6 +567,10 @@ pub fn apply(
         [format!("orphan:{id}"), format!("unknown:{id}")],
     )?;
     if body.deleted {
+        // A device that stopped syncing logins keeps its own.
+        if body.kind == RecordKind::Login && !vault::syncs_in(conn)? {
+            return Ok(Applied::Unchanged);
+        }
         return delete(conn, id);
     }
     let t = body.updated_at;
@@ -578,6 +588,7 @@ pub fn apply(
             RecordKind::Section => fields(&body).map(|f| put_section(conn, id, t, f)),
             RecordKind::Plugin => fields(&body).map(|f| put_plugin(conn, id, t, f)),
             RecordKind::DeviceName => fields(&body).map(|f| put_device_name(conn, id, t, f)),
+            RecordKind::Login => fields(&body).map(|f| vault::receive(conn, id, t, f)),
             RecordKind::TrustList | RecordKind::EpochKeys => {
                 return Err(SyncError::Invalid(format!(
                     "{:?} is applied by sync::keys",
@@ -692,6 +703,7 @@ fn delete(conn: &Connection, id: Uuid) -> Result<Applied, SyncError> {
         "sidebar_sections",
         "synced_plugins",
         "device_names",
+        "browser_logins",
     ] {
         if conn.execute(
             &format!("DELETE FROM {table} WHERE id = ?1"),

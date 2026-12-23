@@ -147,7 +147,14 @@
       "import_no_key": "這部電腦上沒有 Chrome 的 Cookie 金鑰。請開啟一次 Chrome，然後再試一次。",
       "import_locked": "Chrome 將這些 Cookie 鎖定為僅自己可用。請改為從檔案匯入。",
       "import_none": "所選網站目前沒有可匯入的 Cookie。",
-      "import_file": "無法從此檔案讀取 Cookie。請選擇 cookies.txt 或 JSON 匯出檔案。"
+      "import_file": "無法從此檔案讀取 Cookie。請選擇 cookies.txt 或 JSON 匯出檔案。",
+      "login_site": "請輸入網址，例如 github.com。",
+      "login_password": "請輸入不超過 1000 個字元的密碼。",
+      "login_name": "使用者名稱太長。",
+      "login_exists": "此網站已儲存過該使用者名稱。",
+      "logins_file": "無法將此檔案讀取為 CSV。",
+      "logins_columns": "檔案需要包含網址、使用者名稱和密碼欄。",
+      "logins_many": "檔案太大：最多 10,000 筆登入資訊。"
     },
     "ipc": {
       "invalid": "NexumAI Studio 後端傳回了非預期的內容。"
@@ -279,7 +286,8 @@
       "project": "專案",
       "cleanup": "工作樹清理",
       "agents": "代理程式",
-      "terminal": "終端機"
+      "terminal": "終端機",
+      "passwords": "密碼"
     },
     "editor": {
       "body": "「在…中開啟」所使用的程式碼編輯器。僅儲存於此裝置。",
@@ -375,7 +383,7 @@
       "addProfile": "新增設定檔",
       "removeProfile": "移除 {{name}}",
       "removeTitle": "移除「{{name}}」？",
-      "removeBody": "其 Cookie 會被刪除，你將登出其中的網站。開啟的分頁會移到預設設定檔。",
+      "removeBody": "其 Cookie 會被刪除，你將登出其中的網站。開啟的分頁會移到預設設定檔。其中已儲存的登入資訊也會從此裝置刪除。",
       "clear": "清除 Cookie",
       "clearBody": "登出「{{name}}」中的所有網站。",
       "clearButton": "清除…",
@@ -497,6 +505,40 @@
       "close": "關閉",
       "history": "依專案保存 Shell 歷史",
       "historyDescription": "新終端機只記住在該專案或 worktree 中輸入的指令。關閉後使用你平常的 Shell 歷史。"
+    },
+    "passwords": {
+      "saved": "已儲存的登入資訊",
+      "savedBody": "保存在應用程式的加密資料庫中，金鑰存放在系統鑰匙圈裡。只有在你選擇時才會填入，而且只在儲存時的那個網站上填入。",
+      "add": "新增",
+      "import": "匯入 CSV",
+      "empty": "還沒有已儲存的登入資訊。",
+      "search": "搜尋登入資訊",
+      "copy": "複製",
+      "copyOf": "複製 {{name}} 的密碼",
+      "edit": "編輯",
+      "editOf": "編輯 {{name}}",
+      "deleteOf": "刪除 {{name}}",
+      "addTitle": "新增登入資訊",
+      "editTitle": "編輯登入資訊",
+      "site": "網站",
+      "keep": "留空則保留現有密碼。",
+      "imported": "已匯入登入資訊：{{n}}",
+      "skipped": "已儲存過：{{same}}。此處已有其他密碼，予以保留：{{other}}。不是網站登入資訊的列：{{bad}}。",
+      "offer": "提示儲存",
+      "offerBody": "在你登入網站後詢問。只有開啟時，應用程式才會在頁面中尋找登入表單。",
+      "neverOn": "永不詢問的網站：",
+      "askAgain": "在 {{site}} 上重新詢問",
+      "sync": "同步到我的其他裝置",
+      "syncBody": "端對端加密。請在每台需要的裝置上開啟；關閉後，各裝置保留已有的內容。",
+      "all": "全部匯出或刪除",
+      "allBody": "匯出的是未加密的檔案：任何開啟它的人都能看到所有密碼。",
+      "export": "匯出…",
+      "exported": "已匯出登入資訊",
+      "deleteAll": "刪除…",
+      "deleteAllTitle": "要刪除所有已儲存的登入資訊嗎？",
+      "deleteTitle": "要刪除 {{name}} 嗎？",
+      "deleteBody": "此操作無法復原。",
+      "deleteSynced": "此操作無法復原，並且會從同步登入資訊的其他裝置上刪除。"
     }
   },
   "layout": {
@@ -1214,6 +1256,21 @@
       "go": "匯入網站：{{n}}",
       "done": "已匯入 Cookie：{{n}}",
       "unread": "被 Chrome 鎖定而未匯入的 Cookie：{{n}}"
+    },
+    "login": {
+      "title": "已儲存的登入資訊",
+      "noName": "沒有使用者名稱",
+      "none": "此頁面沒有可填寫的登入表單。",
+      "nameOnly": "已填入使用者名稱。前往下一步後，請再次選擇該登入資訊以填入密碼。",
+      "save": "要儲存密碼嗎？",
+      "update": "要更新已儲存的密碼嗎？",
+      "username": "使用者名稱",
+      "password": "密碼",
+      "reveal": "顯示",
+      "conceal": "隱藏",
+      "never": "此網站永不",
+      "notNow": "暫不",
+      "inProfile": "設定檔：{{name}}"
     }
   },
   "market": {

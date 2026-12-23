@@ -18,6 +18,7 @@ use uuid::Uuid;
 
 use super::SyncError;
 use super::outbox::{self, RecordKind};
+use crate::browser::logins::vault;
 use crate::storage::{Db, now_ms};
 
 /// `sync_state` key holding the ids that were local when the device joined.
@@ -257,7 +258,11 @@ pub fn enqueue_existing(c: &Connection) -> rusqlite::Result<()> {
         ("sidebar_sections", RecordKind::Section),
         ("synced_plugins", RecordKind::Plugin),
         ("device_names", RecordKind::DeviceName),
+        ("browser_logins", RecordKind::Login),
     ] {
+        if kind == RecordKind::Login && !vault::syncs_in(c)? {
+            continue; // Logins leave this device only when the user asked for it.
+        }
         let ids: Vec<String> = c
             .prepare(&format!("SELECT id FROM {table}"))?
             .query_map([], |r| r.get(0))?

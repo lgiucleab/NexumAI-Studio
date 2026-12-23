@@ -188,6 +188,32 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
     { id: 'free', title: 'settings.browser.free', keywords: ['memory', 'sleep'] },
     { id: 'links', title: 'settings.browser.links', keywords: ['url', 'popover'] }
   ],
+  passwords: [
+    {
+      id: 'saved',
+      title: 'settings.passwords.saved',
+      description: 'settings.passwords.savedBody',
+      keywords: ['credentials', 'username', 'csv', 'import']
+    },
+    {
+      id: 'offer',
+      title: 'settings.passwords.offer',
+      description: 'settings.passwords.offerBody',
+      keywords: ['autofill', 'never']
+    },
+    {
+      id: 'sync',
+      title: 'settings.passwords.sync',
+      description: 'settings.passwords.syncBody',
+      keywords: ['devices', 'encrypted']
+    },
+    {
+      id: 'all',
+      title: 'settings.passwords.all',
+      description: 'settings.passwords.allBody',
+      keywords: ['export', 'csv', 'delete']
+    }
+  ],
   cleanup: [
     {
       id: 'cleanup-merged',

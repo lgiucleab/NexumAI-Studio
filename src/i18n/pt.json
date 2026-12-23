@@ -147,7 +147,14 @@
       "import_no_key": "O Chrome não tem uma chave para os cookies neste computador. Abra o Chrome uma vez e tente de novo.",
       "import_locked": "O Chrome mantém esses cookies só para si. Importe-os de um arquivo.",
       "import_none": "Os sites escolhidos não têm cookies para importar agora.",
-      "import_file": "Nenhum cookie pôde ser lido deste arquivo. Escolha uma exportação cookies.txt ou JSON."
+      "import_file": "Nenhum cookie pôde ser lido deste arquivo. Escolha uma exportação cookies.txt ou JSON.",
+      "login_site": "Digite um endereço web, como github.com.",
+      "login_password": "Digite uma senha de até 1000 caracteres.",
+      "login_name": "O nome de usuário é longo demais.",
+      "login_exists": "Este nome de usuário já está salvo para este site.",
+      "logins_file": "Não foi possível ler este arquivo como CSV.",
+      "logins_columns": "O arquivo precisa de colunas para o endereço, o nome de usuário e a senha.",
+      "logins_many": "O arquivo é grande demais: no máximo 10.000 logins."
     },
     "ipc": {
       "invalid": "O backend do NexumAI Studio enviou algo inesperado."
@@ -279,7 +286,8 @@
       "project": "Projeto",
       "cleanup": "Limpeza de worktrees",
       "agents": "Agentes",
-      "terminal": "Terminal"
+      "terminal": "Terminal",
+      "passwords": "Senhas"
     },
     "editor": {
       "body": "O editor de código usado por “Abrir em…”. Salvo apenas neste dispositivo.",
@@ -375,7 +383,7 @@
       "addProfile": "Adicionar perfil",
       "removeProfile": "Remover {{name}}",
       "removeTitle": "Remover “{{name}}”?",
-      "removeBody": "Os cookies dele são excluídos, o que encerra a sessão nos sites. As abas abertas passam para o perfil padrão.",
+      "removeBody": "Os cookies dele são excluídos, o que encerra a sessão nos sites. As abas abertas passam para o perfil padrão. Os logins salvos dele também são excluídos neste dispositivo.",
       "clear": "Limpar cookies",
       "clearBody": "Encerra a sessão em todos os sites de “{{name}}”.",
       "clearButton": "Limpar…",
@@ -497,6 +505,40 @@
       "close": "Fechar",
       "history": "Histórico do shell por projeto",
       "historyDescription": "Os novos terminais lembram apenas os comandos digitados naquele projeto ou worktree. Desative para usar seu histórico normal."
+    },
+    "passwords": {
+      "saved": "Logins salvos",
+      "savedBody": "Ficam no banco de dados criptografado do app, com uma chave no chaveiro do sistema. Um login só é preenchido quando você o escolhe, e só no site exato para o qual foi salvo.",
+      "add": "Adicionar",
+      "import": "Importar CSV",
+      "empty": "Ainda não há logins salvos.",
+      "search": "Buscar logins",
+      "copy": "Copiar",
+      "copyOf": "Copiar a senha de {{name}}",
+      "edit": "Editar",
+      "editOf": "Editar {{name}}",
+      "deleteOf": "Excluir {{name}}",
+      "addTitle": "Adicionar um login",
+      "editTitle": "Editar login",
+      "site": "Site",
+      "keep": "Deixe vazio para manter a senha atual.",
+      "imported": "Logins importados: {{n}}",
+      "skipped": "Já salvos: {{same}}. Salvos aqui com outra senha, que é mantida: {{other}}. Linhas que não são login de site: {{bad}}.",
+      "offer": "Oferecer para salvar",
+      "offerBody": "Pergunta depois que você entra em um site. O app só procura formulários de login nas páginas enquanto isto está ativado.",
+      "neverOn": "Nunca perguntar em:",
+      "askAgain": "Voltar a perguntar em {{site}}",
+      "sync": "Sincronizar com meus outros dispositivos",
+      "syncBody": "Criptografado de ponta a ponta. Ative em cada dispositivo que deva tê-los; ao desativar, cada dispositivo mantém o que tem.",
+      "all": "Exportar ou excluir tudo",
+      "allBody": "A exportação é um arquivo sem criptografia: quem o abrir pode ler todas as senhas.",
+      "export": "Exportar…",
+      "exported": "Logins exportados",
+      "deleteAll": "Excluir…",
+      "deleteAllTitle": "Excluir todos os logins salvos?",
+      "deleteTitle": "Excluir {{name}}?",
+      "deleteBody": "Isso não pode ser desfeito.",
+      "deleteSynced": "Isso não pode ser desfeito e também exclui nos seus outros dispositivos que sincronizam logins."
     }
   },
   "layout": {
@@ -1214,6 +1256,21 @@
       "go": "Importar sites: {{n}}",
       "done": "Cookies importados: {{n}}",
       "unread": "Cookies que o Chrome mantém bloqueados, não importados: {{n}}"
+    },
+    "login": {
+      "title": "Logins salvos",
+      "noName": "Sem nome de usuário",
+      "none": "Não há formulário de login para preencher nesta página.",
+      "nameOnly": "Nome de usuário preenchido. Vá para a próxima etapa e escolha o login de novo para a senha.",
+      "save": "Salvar a senha?",
+      "update": "Atualizar a senha salva?",
+      "username": "Nome de usuário",
+      "password": "Senha",
+      "reveal": "Mostrar",
+      "conceal": "Ocultar",
+      "never": "Nunca aqui",
+      "notNow": "Agora não",
+      "inProfile": "Perfil {{name}}"
     }
   },
   "market": {

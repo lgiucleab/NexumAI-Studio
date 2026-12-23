@@ -147,7 +147,14 @@
       "import_no_key": "此电脑上没有 Chrome 的 Cookie 密钥。请打开一次 Chrome，然后重试。",
       "import_locked": "Chrome 将这些 Cookie 锁定为仅自己可用。请改为从文件导入。",
       "import_none": "所选网站目前没有可导入的 Cookie。",
-      "import_file": "无法从此文件读取 Cookie。请选择 cookies.txt 或 JSON 导出文件。"
+      "import_file": "无法从此文件读取 Cookie。请选择 cookies.txt 或 JSON 导出文件。",
+      "login_site": "请输入网址，例如 github.com。",
+      "login_password": "请输入不超过 1000 个字符的密码。",
+      "login_name": "用户名太长。",
+      "login_exists": "此网站已保存过该用户名。",
+      "logins_file": "无法将此文件读取为 CSV。",
+      "logins_columns": "文件需要包含网址、用户名和密码列。",
+      "logins_many": "文件太大：最多 10,000 条登录信息。"
     },
     "ipc": {
       "invalid": "NexumAI Studio 后端返回了意外的内容。"
@@ -279,7 +286,8 @@
       "project": "项目",
       "cleanup": "工作树清理",
       "agents": "智能体",
-      "terminal": "终端"
+      "terminal": "终端",
+      "passwords": "密码"
     },
     "editor": {
       "body": "“打开方式…”使用的代码编辑器。仅保存在此设备上。",
@@ -375,7 +383,7 @@
       "addProfile": "添加配置文件",
       "removeProfile": "移除 {{name}}",
       "removeTitle": "移除“{{name}}”？",
-      "removeBody": "其 Cookie 会被删除，你将退出其中的网站。打开的标签页会转到默认配置文件。",
+      "removeBody": "其 Cookie 会被删除，你将退出其中的网站。打开的标签页会转到默认配置文件。其中已保存的登录信息也会从此设备删除。",
       "clear": "清除 Cookie",
       "clearBody": "退出“{{name}}”中的所有网站。",
       "clearButton": "清除…",
@@ -497,6 +505,40 @@
       "close": "关闭",
       "history": "按项目保存 Shell 历史",
       "historyDescription": "新终端只记住在该项目或 worktree 中输入的命令。关闭后使用你平常的 Shell 历史。"
+    },
+    "passwords": {
+      "saved": "已保存的登录信息",
+      "savedBody": "保存在应用的加密数据库中，密钥存放在系统钥匙串里。只有在你选择时才会填写，并且只在保存时的那个网站上填写。",
+      "add": "添加",
+      "import": "导入 CSV",
+      "empty": "还没有已保存的登录信息。",
+      "search": "搜索登录信息",
+      "copy": "复制",
+      "copyOf": "复制 {{name}} 的密码",
+      "edit": "编辑",
+      "editOf": "编辑 {{name}}",
+      "deleteOf": "删除 {{name}}",
+      "addTitle": "添加登录信息",
+      "editTitle": "编辑登录信息",
+      "site": "网站",
+      "keep": "留空则保留现有密码。",
+      "imported": "已导入登录信息：{{n}}",
+      "skipped": "已保存过：{{same}}。此处已有其他密码，予以保留：{{other}}。不是网站登录信息的行：{{bad}}。",
+      "offer": "提示保存",
+      "offerBody": "在你登录网站后询问。只有开启时，应用才会在页面中查找登录表单。",
+      "neverOn": "永不询问的网站：",
+      "askAgain": "在 {{site}} 上重新询问",
+      "sync": "同步到我的其他设备",
+      "syncBody": "端到端加密。请在每台需要的设备上开启；关闭后，各设备保留已有的内容。",
+      "all": "全部导出或删除",
+      "allBody": "导出的是未加密的文件：任何打开它的人都能看到所有密码。",
+      "export": "导出…",
+      "exported": "已导出登录信息",
+      "deleteAll": "删除…",
+      "deleteAllTitle": "删除所有已保存的登录信息？",
+      "deleteTitle": "删除 {{name}}？",
+      "deleteBody": "此操作无法撤销。",
+      "deleteSynced": "此操作无法撤销，并且会从同步登录信息的其他设备上删除。"
     }
   },
   "layout": {
@@ -1214,6 +1256,21 @@
       "go": "导入网站：{{n}}",
       "done": "已导入 Cookie：{{n}}",
       "unread": "被 Chrome 锁定而未导入的 Cookie：{{n}}"
+    },
+    "login": {
+      "title": "已保存的登录信息",
+      "noName": "无用户名",
+      "none": "此页面没有可填写的登录表单。",
+      "nameOnly": "已填写用户名。进入下一步后，请再次选择该登录信息以填写密码。",
+      "save": "保存密码？",
+      "update": "更新已保存的密码？",
+      "username": "用户名",
+      "password": "密码",
+      "reveal": "显示",
+      "conceal": "隐藏",
+      "never": "此网站永不",
+      "notNow": "暂不",
+      "inProfile": "配置文件：{{name}}"
     }
   },
   "market": {

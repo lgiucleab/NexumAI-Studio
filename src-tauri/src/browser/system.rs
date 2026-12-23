@@ -3,7 +3,7 @@
 
 use super::{
     Action, Answer, BrowserEngine, Device, Rect, allowed, app_url, design::Picture, downloads,
-    failed, introduction, label, native, navigable, profiles, views,
+    failed, introduction, label, logins, native, navigable, profiles, views,
 };
 use crate::commands::ApiError;
 use std::time::Duration;
@@ -37,14 +37,19 @@ impl BrowserEngine for System {
             .ok_or_else(|| failed("no main window"))?;
         let own = app_url(app);
         let (nav, popup, opener) = (own.clone(), own, app.clone());
+        let (leaving, of_nav) = (app.clone(), tab.to_string());
         let (of_popup, of_load, of_title) = (tab.to_string(), tab.to_string(), tab.to_string());
         let mut builder = WebviewBuilder::new(label(tab), WebviewUrl::External(url));
         if let Some(ua) = introduction(device) {
             builder = builder.user_agent(&ua);
         }
         let builder = builder
-            // Every navigation, the first included, is checked again.
-            .on_navigation(move |u| navigable(u, nav.as_ref()))
+            // Every navigation, the first included, is checked again. It is also the last moment
+            // to ask the page what the user sent: "started" comes when it is gone.
+            .on_navigation(move |u| {
+                logins::look(&leaving, &of_nav);
+                navigable(u, nav.as_ref())
+            })
             // A link that opens a new window opens a tab instead.
             .on_new_window(move |u, _| {
                 if allowed(&u, popup.as_ref()) {
@@ -53,8 +58,13 @@ impl BrowserEngine for System {
                 NewWindowResponse::Deny
             })
             .on_page_load(move |view, payload| {
-                if payload.event() == PageLoadEvent::Started {
-                    views::loading(view.app_handle(), &of_load, payload.url());
+                let (app, url) = (view.app_handle(), payload.url());
+                match payload.event() {
+                    PageLoadEvent::Started => {
+                        logins::started(app, &of_load);
+                        views::loading(app, &of_load, url);
+                    }
+                    PageLoadEvent::Finished => logins::finished(app, &of_load, url),
                 }
             })
             .on_document_title_changed(move |view, title| {

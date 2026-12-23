@@ -96,7 +96,7 @@ export const blameCommitSchema = z.object({
     summary: z.string()
 });
 
-export const recordKindSchema = z.union([z.literal("account"), z.literal("project"), z.literal("session"), z.literal("message"), z.literal("command"), z.literal("layout"), z.literal("queue_item"), z.literal("section"), z.literal("plugin"), z.literal("device_name"), z.literal("trust_list"), z.literal("epoch_keys"), z.literal("unknown")]);
+export const recordKindSchema = z.union([z.literal("account"), z.literal("project"), z.literal("session"), z.literal("message"), z.literal("command"), z.literal("layout"), z.literal("queue_item"), z.literal("section"), z.literal("plugin"), z.literal("login"), z.literal("device_name"), z.literal("trust_list"), z.literal("epoch_keys"), z.literal("unknown")]);
 
 export const branchSchema = z.object({
     full: z.string(),
@@ -134,6 +134,21 @@ export const browserKeySchema = z.union([z.literal("find"), z.literal("zoom_in")
 export const browserKeyReportSchema = z.object({
     key: browserKeySchema
 }).and(browserTagSchema);
+
+export const browserLoginSchema = z.object({
+    id: z.string(),
+    profile: z.string(),
+    origin: z.string(),
+    username: z.string()
+});
+
+export const browserLoginInputSchema = z.object({
+    id: z.string().nullable(),
+    profile: z.string(),
+    url: z.string(),
+    username: z.string(),
+    password: z.string().nullable()
+});
 
 export const browserProfileSchema = z.object({
     id: z.string(),
@@ -317,6 +332,8 @@ export const fileEntrySchema = z.object({
 });
 
 export const filesKeptSchema = z.union([z.literal("not_git"), z.literal("busy"), z.literal("no_snapshot")]);
+
+export const filledSchema = z.union([z.literal("all"), z.literal("username"), z.literal("none")]);
 
 export const followUpSchema = z.object({
     id: z.string(),
@@ -504,6 +521,43 @@ export const layoutFieldsSchema = z.object({
     project_id: z.string(),
     kind: z.string(),
     panes: valueSchema
+});
+
+export const loginAnswerSchema = z.union([z.object({
+        kind: z.literal("save"),
+        username: z.string()
+    }), z.object({
+        kind: z.literal("never")
+    }), z.object({
+        kind: z.literal("notNow")
+    })]);
+
+export const loginFieldsSchema = z.object({
+    profile_name: z.string(),
+    origin: z.string(),
+    username: z.string(),
+    password: z.string(),
+    created_at: z.number()
+});
+
+export const loginOfferSchema = z.object({
+    origin: z.string(),
+    username: z.string(),
+    profile: z.string(),
+    update: z.boolean()
+}).and(browserTagSchema);
+
+export const loginSettingsSchema = z.object({
+    offer: z.boolean(),
+    never: z.array(z.string()),
+    sync: z.boolean()
+});
+
+export const loginsImportedSchema = z.object({
+    imported: z.number(),
+    duplicates: z.number(),
+    conflicts: z.number(),
+    invalid: z.number()
 });
 
 export const marketActionSchema = z.union([z.object({

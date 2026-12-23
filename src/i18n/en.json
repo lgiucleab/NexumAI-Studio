@@ -147,7 +147,14 @@
       "import_no_key": "Chrome has no key for its cookies on this computer. Open Chrome once, then try again.",
       "import_locked": "Chrome keeps these cookies locked to itself. Import them from a file instead.",
       "import_none": "The chosen sites have no cookies to import now.",
-      "import_file": "No cookies could be read from this file. Pick a cookies.txt or JSON export."
+      "import_file": "No cookies could be read from this file. Pick a cookies.txt or JSON export.",
+      "login_site": "Type a web address, like github.com.",
+      "login_password": "Type a password, of up to 1000 characters.",
+      "login_name": "The username is too long.",
+      "login_exists": "This username is already saved for this site.",
+      "logins_file": "This file could not be read as CSV.",
+      "logins_columns": "The file needs columns for the address, the username and the password.",
+      "logins_many": "This file is too big: 10,000 logins at most."
     },
     "ipc": {
       "invalid": "NexumAI Studio's backend sent something unexpected."
@@ -279,7 +286,8 @@
       "project": "Project",
       "cleanup": "Worktree cleanup",
       "agents": "Agents",
-      "terminal": "Terminal"
+      "terminal": "Terminal",
+      "passwords": "Passwords"
     },
     "editor": {
       "body": "The code editor that \"Open in…\" uses. Saved on this device only.",
@@ -375,7 +383,7 @@
       "addProfile": "Add profile",
       "removeProfile": "Remove {{name}}",
       "removeTitle": "Remove “{{name}}”?",
-      "removeBody": "Its cookies are deleted, which signs you out of its sites. Its open tabs move to the default profile.",
+      "removeBody": "Its cookies are deleted, which signs you out of its sites. Its open tabs move to the default profile. Its saved logins are deleted on this device too.",
       "clear": "Clear cookies",
       "clearBody": "Signs you out of every site in “{{name}}”.",
       "clearButton": "Clear…",
@@ -497,6 +505,40 @@
       "close": "Close",
       "history": "Keep shell history per project",
       "historyDescription": "New terminals remember only the commands typed in that project or worktree. Turn off to use your normal shell history."
+    },
+    "passwords": {
+      "saved": "Saved logins",
+      "savedBody": "Kept in the app's encrypted database with a key in your system's keychain. A login fills only when you pick it, and only on the exact site it was saved for.",
+      "add": "Add",
+      "import": "Import CSV",
+      "empty": "No saved logins yet.",
+      "search": "Search logins",
+      "copy": "Copy",
+      "copyOf": "Copy the password of {{name}}",
+      "edit": "Edit",
+      "editOf": "Edit {{name}}",
+      "deleteOf": "Delete {{name}}",
+      "addTitle": "Add a login",
+      "editTitle": "Edit login",
+      "site": "Website",
+      "keep": "Leave it empty to keep the password it has.",
+      "imported": "Logins imported: {{n}}",
+      "skipped": "Already saved: {{same}}. Saved here with another password, which stays: {{other}}. Rows that are no website login: {{bad}}.",
+      "offer": "Offer to save",
+      "offerBody": "Asks after you sign in to a site. Only while this is on does the app look for sign-in forms in pages.",
+      "neverOn": "Never asked on:",
+      "askAgain": "Ask again on {{site}}",
+      "sync": "Sync to my other devices",
+      "syncBody": "End-to-end encrypted. Turn it on on each device that should have them; turning it off leaves every device what it has.",
+      "all": "Export or delete all",
+      "allBody": "An export is a plain file: anyone who opens it can read every password.",
+      "export": "Export…",
+      "exported": "Logins exported",
+      "deleteAll": "Delete…",
+      "deleteAllTitle": "Delete every saved login?",
+      "deleteTitle": "Delete {{name}}?",
+      "deleteBody": "This can't be undone.",
+      "deleteSynced": "This can't be undone, and deletes it on your other devices that sync logins too."
     }
   },
   "layout": {
@@ -1214,6 +1256,21 @@
       "go": "Import sites: {{n}}",
       "done": "Cookies imported: {{n}}",
       "unread": "Cookies Chrome keeps locked, not imported: {{n}}"
+    },
+    "login": {
+      "title": "Saved logins",
+      "noName": "No username",
+      "none": "There is no sign-in form to fill on this page.",
+      "nameOnly": "Username filled. Go to the next step, then pick the login again for the password.",
+      "save": "Save password?",
+      "update": "Update the saved password?",
+      "username": "Username",
+      "password": "Password",
+      "reveal": "Show",
+      "conceal": "Hide",
+      "never": "Never here",
+      "notNow": "Not now",
+      "inProfile": "{{name}} profile"
     }
   },
   "market": {

@@ -47,6 +47,7 @@ vi.mock('../../lib/api', async (real) => ({
     { id: 'default', name: '' },
     { id: 'w1', name: 'Work' }
   ],
+  browserLogins: async () => [],
   browserBounds: async (_tab: string, rect: unknown) => void calls.push(['bounds', rect]),
   browserHide: async (tab: string) => void calls.push(['hide', tab]),
   browserClose: async (tab: string) => void calls.push(['close', tab]),

@@ -6,7 +6,7 @@
 mod chrome;
 mod file;
 mod key;
-mod sites;
+pub(super) mod sites;
 
 use super::failed;
 use super::profiles::{self, Cookie, Imported};

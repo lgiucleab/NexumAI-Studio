@@ -1,9 +1,17 @@
 /** The mocked backend's Browser: its engines and profiles, and a page for Design Mode. */
 
-import type { BrowserProfile } from '../../src/lib/api'
+import type { BrowserLogin, BrowserLoginInput, BrowserProfile } from '../../src/lib/api'
 
 /** The profiles. */
 let profiles: BrowserProfile[] = [{ id: 'default', name: '', imported: null }]
+
+/** The saved logins. */
+let logins: BrowserLogin[] = [
+  { id: 'login-1', profile: 'default', origin: 'https://example.com', username: 'lucia' },
+  { id: 'login-2', profile: 'default', origin: 'https://example.com', username: 'lucia-work' }
+]
+/** Whether they are offered for saving, where not, and whether they are synced. */
+const loginSettings = { offer: true, never: ['https://bank.com'], sync: false }
 
 /** The Browser's commands. */
 export const browserReplies: Record<string, (args: Record<string, unknown>) => unknown> = {
@@ -35,6 +43,22 @@ export const browserReplies: Record<string, (args: Record<string, unknown>) => u
       at: Date.now()
     }
     return { imported: 20, unread: 0 }
+  },
+  browser_logins: () => logins,
+  browser_login_settings: () => loginSettings,
+  browser_login_password: () => 'correct horse',
+  browser_login_offered: () => 'correct horse',
+  browser_login_fill: () => 'all',
+  browser_login_answer: () => null,
+  browser_login_save: ({ login }) => {
+    const { id, profile, url, username } = login as BrowserLoginInput
+    const made = { id: id ?? `login-${logins.length + 1}`, profile, origin: url, username }
+    logins = [...logins.filter((l) => l.id !== id), made]
+    return made.id
+  },
+  browser_logins_remove: ({ ids }) => {
+    logins = logins.filter((l) => !(ids as string[]).includes(l.id))
+    return null
   },
   browser_engines: () => window.__engines ?? ['system'],
   // Design Mode in a page with one element picked until it is let go; its picture is all white.

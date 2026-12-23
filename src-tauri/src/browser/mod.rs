@@ -21,6 +21,7 @@ mod chromium;
 pub mod design;
 pub mod downloads;
 pub mod import;
+pub mod logins;
 mod native;
 pub mod profiles;
 mod system;
@@ -279,6 +280,7 @@ pub async fn browser_open(
     let tab = checked_tab(&tab)?;
     let next = self::engine(engine)?;
     let profile = profiles::existing(&app, &profile)?;
+    logins::ready(&app)?;
     if let Some(old) = app.state::<Views>().opened(&project, tab, engine, &profile) {
         self::engine(old)?.close(&app, tab)?;
     }
@@ -379,6 +381,7 @@ pub async fn browser_close(app: AppHandle, tab: String) -> Result<(), ApiError> 
 
 /// Closes `tab`'s page, if it is open.
 fn close(app: &AppHandle, tab: &str) -> Result<(), ApiError> {
+    logins::forget(app, tab);
     match app.state::<Views>().closed(tab) {
         Some(kind) => engine(kind)?.close(app, tab),
         None => Ok(()),
