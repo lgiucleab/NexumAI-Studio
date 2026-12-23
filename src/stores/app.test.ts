@@ -142,17 +142,26 @@ const term = {
   started: [] as string[],
   typed: [] as unknown[][],
   adopted: [] as [string, string][],
+  /** What was shown over a program that started. */
+  from: {} as Record<string, string>,
   killed: [] as string[],
   live: new Set<string>(),
   listener: (() => {}) as (key: string, running: boolean, code?: number | null) => void
 }
 vi.mock('../features/terminals/registry', () => ({
   terminals: {
-    start: async (key: string, open: (c: number, r: number, ch: unknown) => Promise<string>) => {
+    start: async (
+      key: string,
+      open: (c: number, r: number, ch: unknown) => Promise<string>,
+      from?: { text: string }
+    ) => {
       if (term.live.has(key)) {
         return
       }
       term.started.push(key)
+      if (from) {
+        term.from[key] = from.text
+      }
       term.live.add(key)
       await open(80, 24, {})
     },
@@ -186,6 +195,7 @@ const {
   shownSideChat,
   activeLayout
 } = await import('./app')
+const { useCrashed } = await import('./restart')
 const { useCreating } = await import('./creating')
 const { agentTitles } = await import('../features/terminals/titles')
 const { useHosts } = await import('./hosts')
@@ -610,6 +620,7 @@ const keptTerminal = (id: string, tab: object) => ({
   id,
   tab: JSON.stringify(tab),
   text: `${id} was here`,
+  lost: false,
   cols: 80,
   rows: 24
 })
@@ -661,6 +672,37 @@ test('terminals that went on without the app are back where they were', async ()
   expect(calls.terminalsKept).toHaveLength(asked!)
   expect(groupsOf('p1').flat()).toContainEqual({ kind: 'terminal', id })
   expect(term.adopted).toHaveLength(4)
+})
+
+test('after the computer restarted, terminals show their last text over a new shell', async () => {
+  term.adopted = []
+  impl.terminalsKept = () =>
+    [
+      keptTerminal('lost-1', { kind: 'terminal', projectId: 'p1', id: 't1', session: 's1' }),
+      keptTerminal('lost-2', { kind: 'floating', id: 'f1', n: 1 }),
+      keptTerminal('lost-3', { kind: 'cli', projectId: 'p1', id: 's1' })
+    ].map((t) => ({ ...t, lost: true }))
+  await useApp.getState().load()
+  await flush()
+  expect(term.adopted).toEqual([])
+  expect(term.from).toEqual({
+    'terminal:t1': 'lost-1 was here',
+    'floating:f1': 'lost-2 was here'
+  })
+  // The same note as before, so that the background program knows whose text it was.
+  const note = JSON.stringify({ kind: 'terminal', projectId: 'p1', id: 't1', session: 's1' })
+  expect(calls.ptyOpenShell?.find(([target]) => target)).toEqual([
+    { sessionId: 's1' },
+    80,
+    24,
+    expect.anything(),
+    true,
+    note
+  ])
+  expect(calls.ptyKill?.map(([x]) => x)).toEqual(['lost-1', 'lost-2', 'lost-3'])
+  // An agent's terminal is not started unasked: its chat offers Restart.
+  expect(calls.sessionsCliBack ?? []).toEqual([])
+  expect(useCrashed.getState().s1).toBe(true)
 })
 
 test('what went on at a host comes back once, when that is connected', async () => {

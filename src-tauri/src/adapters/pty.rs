@@ -105,6 +105,8 @@ pub struct KeptTerminal {
     pub text: String,
     pub cols: u16,
     pub rows: u16,
+    /// The computer restarted meanwhile: only the text is left, and nothing runs.
+    pub lost: bool,
 }
 
 /// What the user does to a terminal on a host.
@@ -515,6 +517,7 @@ impl PtyService {
                 text: String::from_utf8_lossy(text).into_owned(),
                 cols,
                 rows,
+                lost: it.lost,
             });
         }
         Ok(all)

@@ -338,6 +338,7 @@ async fn the_helper_ends_when_idle_and_keeps_what_was_not_read() {
         running: false,
         tag: None,
         pid: None,
+        lost: false,
     }];
     assert_eq!(app.next().await.0, Say::Programs { re, all });
     app.ask(
@@ -535,4 +536,118 @@ async fn without_the_key_nobody_is_let_in() {
     assert_eq!(said, b"");
     server::stop(&dir).await.unwrap();
     helper.await.unwrap().unwrap();
+}
+
+/// The one program there is.
+async fn only(app: &mut Local) -> Vec<Listed> {
+    app.ask(Ask::List, b"").await;
+    loop {
+        if let Say::Programs { all, .. } = app.next().await.0 {
+            return all;
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_terminal_lost_with_the_computer_leaves_its_text() {
+    let dir = tempfile::tempdir().unwrap();
+    let shell = |script: &str| Start {
+        program: "/bin/sh".into(),
+        args: vec!["-c".into(), script.into()],
+        terminal: Some((40, 6)),
+        tag: Some("mine".into()),
+        ..Start::default()
+    };
+    let before = Server::new(dir.path(), env(dir.path()));
+    let mut one = app(&before).await;
+    // It leaves the mouse on and the cursor hidden, as a program that was cut off does.
+    one.start(
+        "t",
+        shell("printf 'my \\033[?1000h\\033[?25lwork'; sleep 60"),
+    )
+    .await;
+    one.until("work").await;
+    before.save();
+    let file = dir.path().join("kept/t");
+    let mode = std::os::unix::fs::PermissionsExt::mode(&file.metadata().unwrap().permissions());
+    assert_eq!(mode & 0o777, 0o600, "only the user reads it");
+    // Nothing new was printed: not written again.
+    std::fs::remove_file(&file).unwrap();
+    before.save();
+    assert!(!file.exists());
+    one.ask(
+        Ask::Resize {
+            id: "t".into(),
+            cols: 41,
+            rows: 6,
+        },
+        b"",
+    )
+    .await;
+    only(&mut one).await;
+    before.save();
+    assert!(file.exists());
+
+    // The computer went: the next helper knows only the file. A half written one is no program.
+    std::fs::write(dir.path().join("kept/t.new"), b"{").unwrap();
+    let after = Server::new(dir.path(), env(dir.path()));
+    assert!(!dir.path().join("kept/t.new").exists());
+    let mut two = app(&after).await;
+    let all = only(&mut two).await;
+    assert_eq!((all.len(), all[0].lost, all[0].running), (1, true, false));
+    let (_, text) = rejoin(&mut two, "t").await;
+    assert!(text.contains("my work"), "{text:?}");
+    assert!(
+        !text.contains("?1000h") && !text.contains("?25l"),
+        "{text:?}"
+    );
+    two.ask(Ask::Forget { id: "t".into() }, b"").await;
+
+    // The shell that takes its place stands under that text, also for the next run of the app.
+    two.start("u", shell("printf fresh; sleep 60")).await;
+    two.until("fresh").await;
+    let (_, text) = rejoin(&mut two, "u").await;
+    assert!(text.contains("work\r\nfresh"), "{text:?}");
+    assert!(!file.exists());
+
+    // Quit Completely leaves nothing.
+    after.save();
+    assert!(dir.path().join("kept/u").exists());
+    two.ask(Ask::Quit, b"").await;
+    while !matches!(two.next().await.0, Say::Done { .. }) {}
+    assert!(!dir.path().join("kept/u").exists());
+    let last = Server::new(dir.path(), env(dir.path()));
+    assert!(only(&mut app(&last).await).await.is_empty());
+}
+
+#[tokio::test]
+async fn told_to_end_with_the_computer_it_writes_the_text_first() {
+    let home = tempfile::tempdir().unwrap();
+    let dir = home.path().join("h");
+    let mut child = tokio::process::Command::new(env!("CARGO_BIN_EXE_nexum-helper"))
+        .arg("serve")
+        .arg(&dir)
+        .kill_on_drop(true)
+        .spawn()
+        .unwrap();
+    let mut app = loop {
+        if let Ok(mut s) = tokio::net::UnixStream::connect(dir.join("socket")).await {
+            s.write_all(&std::fs::read(dir.join("key")).unwrap())
+                .await
+                .unwrap();
+            let (from, to) = s.into_split();
+            break App { from, to, n: 0 };
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    };
+    app.next().await;
+    app.sh("t", "echo last words; sleep 60", Some((40, 6)))
+        .await;
+    app.until("last words").await;
+    let pid = child.id().unwrap().to_string();
+    let kill = std::process::Command::new("kill").arg(&pid).status();
+    assert!(kill.unwrap().success());
+    child.wait().await.unwrap();
+    let kept = std::fs::read(dir.join("kept/t")).unwrap();
+    assert!(String::from_utf8_lossy(&kept).contains("last words"));
 }

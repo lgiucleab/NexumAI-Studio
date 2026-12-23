@@ -639,7 +639,8 @@ export const keptTerminalSchema = z.object({
     tab: z.string(),
     text: z.string(),
     cols: z.number(),
-    rows: z.number()
+    rows: z.number(),
+    lost: z.boolean()
 });
 
 export const kernelCommandSchema = z.union([z.object({

@@ -6,7 +6,7 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
 /// Goes up with every change the other side can notice. The app installs the helper again when
 /// the one it finds has another.
-pub const VERSION: u32 = 4;
+pub const VERSION: u32 = 5;
 /// The oldest helper on this computer that this version of the app still talks to: one that runs
 /// goes on after an update, with its programs. Raise it only when old ones no longer understand.
 pub const OLDEST: u32 = 4;
@@ -104,6 +104,8 @@ pub struct Listed {
     pub tag: Option<String>,
     /// Its process, while it runs.
     pub pid: Option<i32>,
+    /// A terminal that went with the computer, or with the helper: only its text is left.
+    pub lost: bool,
 }
 
 /// What the helper says.

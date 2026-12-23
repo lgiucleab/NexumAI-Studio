@@ -1721,15 +1721,42 @@ export const useApp = create<State & Actions>()((set, get) => {
     await chatsBack(undefined, host)
   }
 
-  /** Goes on with terminals that ran while the app was closed; one whose tab was lost gets one. */
+  /** Starts the shell of the terminal `shell`, in `target` or where its chat works. */
+  function shellOpener(
+    projectId: string,
+    shell: { id: string; name?: string; session?: string },
+    target?: api.GitTarget
+  ): Opener {
+    const where = target ?? (shell.session ? { sessionId: shell.session } : { projectId })
+    return (c, r, ch) =>
+      api.ptyOpenShell(
+        where,
+        c,
+        r,
+        ch,
+        useOwnHistory.getState().on,
+        noteFor({ kind: 'terminal', projectId, ...shell })
+      )
+  }
+
+  /**
+   * Goes on with terminals that ran while the app was closed; one whose tab was lost gets one.
+   * Where the computer restarted, a new shell stands under the last text.
+   */
   function takeUp(all: Back[]) {
-    for (const { tab, from } of all) {
+    for (const { tab, from, lost } of all) {
       const known = taken.has(from.id)
       taken.add(from.id)
       if (tab.kind === 'floating') {
         if (!known) {
-          useFloating.getState().resume(tab, from)
+          useFloating.getState().resume(tab, { from, lost })
         }
+        continue
+      }
+      if (tab.kind === 'cli' && lost) {
+        // Its chat offers Restart, which opens the agent's terminal again.
+        setView(tab.id, 'chat')
+        terminalEnded(tab.id, 1)
         continue
       }
       if (tab.kind === 'cli') {
@@ -1754,6 +1781,10 @@ export const useApp = create<State & Actions>()((set, get) => {
             [projectId]: [...(s.terminalsByProject[projectId] ?? []), shell]
           }
         }))
+      }
+      if (lost) {
+        void terminals.start(keyOfTab(tab), shellOpener(projectId, shell), from)
+        continue
       }
       void terminals.adopt(keyOfTab(tab), from)
     }
@@ -2182,16 +2213,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       }
       await terminals.start(
         `terminal:${id}`,
-        reported((c, r, ch) =>
-          api.ptyOpenShell(
-            target ?? { projectId },
-            c,
-            r,
-            ch,
-            useOwnHistory.getState().on,
-            noteFor({ kind: 'terminal', projectId, ...shell })
-          )
-        )
+        reported(shellOpener(projectId, shell, target ?? { projectId }))
       )
       if (command) {
         await terminals.type(`terminal:${id}`, command.command, command.appendEnter)

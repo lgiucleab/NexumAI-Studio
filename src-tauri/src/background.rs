@@ -116,6 +116,10 @@ impl Background {
             if !runs && dir.join("socket").exists() {
                 let _ = command(&from, "stop", &dir).status().await;
             }
+            if !runs {
+                // The text of terminals that went with the computer.
+                let _ = std::fs::remove_dir_all(dir.join("kept"));
+            }
             return;
         }
         if !runs {

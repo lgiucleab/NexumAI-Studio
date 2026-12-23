@@ -55,9 +55,19 @@ pub struct State {
     killer: Option<Box<dyn ChildKiller + Send + Sync>>,
     /// What its terminal shows.
     pub screen: Option<Screen>,
+    /// How much it had printed, its size and whether it had ended, when `Server::save` wrote it
+    /// down last.
+    pub saved: Option<(u64, (u16, u16), bool)>,
 }
 
 impl State {
+    /// What `saved` would be now; None without a terminal.
+    pub fn now(&self) -> Option<(u64, (u16, u16), bool)> {
+        let printed = self.out.from + self.out.bytes.len() as u64;
+        let size = self.screen.as_ref()?.size();
+        Some((printed, size, self.exit.is_some()))
+    }
+
     /// One of the outputs.
     pub fn kept(&mut self, pipe: Pipe) -> &mut Kept {
         match pipe {
@@ -79,7 +89,7 @@ pub struct Program {
     pub id: String,
     pub pid: Option<i32>,
     pub tag: Option<String>,
-    terminal: bool,
+    pub terminal: bool,
     pub state: Mutex<State>,
     /// Told when there may be room for more output.
     room: Notify,
@@ -98,13 +108,15 @@ impl Program {
         code: Option<i32>,
     ) -> Self {
         let terminal = screen.is_some();
-        let state = State {
+        let mut state = State {
             out,
             err,
             screen,
             exit: Some(code),
             ..State::default()
         };
+        // It is in a file already.
+        state.saved = state.now();
         Self {
             id,
             pid: None,
@@ -116,12 +128,14 @@ impl Program {
         }
     }
 
-    /// Starts a program with the user's variables `env`, shown to `watcher`.
+    /// Starts a program with the user's variables `env`, shown to `watcher`. In a terminal it
+    /// prints under what `before` shows.
     pub fn start(
         id: String,
         start: Start,
         env: &HashMap<String, String>,
         watcher: Watcher,
+        before: Option<Screen>,
     ) -> std::io::Result<Arc<Self>> {
         let mut env = env.clone();
         for (name, value) in start.env {
@@ -150,6 +164,7 @@ impl Program {
         let state = State {
             watcher: Some(watcher),
             stdin: Some(stdin),
+            screen: before,
             ..State::default()
         };
         let tag = start.tag;
@@ -280,7 +295,10 @@ impl Program {
         let mut writer = pair.master.take_writer().map_err(|e| failed(e.into()))?;
         state.master = Some(pair.master);
         state.killer = Some(child.clone_killer());
-        state.screen = Some(Screen::new(cols, rows));
+        match &mut state.screen {
+            Some(before) => before.resize(cols, rows),
+            None => state.screen = Some(Screen::new(cols, rows)),
+        }
         state.err.ended = true;
         let it = Arc::new(Self {
             id,

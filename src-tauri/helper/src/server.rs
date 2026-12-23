@@ -2,7 +2,7 @@
 //! through its own folder (`way.rs`), which only that user can open. A connection first shows the
 //! key that lies there too.
 
-use crate::program::{Frame, Kept, Program, Watcher};
+use crate::program::{Frame, Kept, Program, State, Watcher};
 use crate::proto::{self, Ask, LONGEST, Listed, Numbered, Say, VERSION};
 use crate::screen::Screen;
 use crate::way::{self, Way};
@@ -20,6 +20,9 @@ use tokio::sync::{Notify, mpsc};
 pub const IDLE: Duration = Duration::from_secs(30 * 60);
 /// How long what a program printed waits for the app, once the helper has ended.
 const WAITS: Duration = Duration::from_secs(30 * 24 * 60 * 60);
+
+/// How often what terminals show is written down, for when the computer goes.
+const SAVES: Duration = Duration::from_secs(30);
 
 /// How long the key is.
 const KEY: usize = 32;
@@ -41,6 +44,8 @@ pub struct Server {
     dir: PathBuf,
     env: HashMap<String, String>,
     programs: Mutex<HashMap<String, Arc<Program>>>,
+    /// What lost terminals showed, by their tag, until a new program takes the place of each.
+    lost: Mutex<HashMap<String, Shown>>,
     connections: AtomicU64,
     open: AtomicU64,
     quit: Notify,
@@ -53,6 +58,7 @@ impl Server {
             dir: dir.into(),
             env,
             programs: Mutex::default(),
+            lost: Mutex::default(),
             connections: AtomicU64::new(0),
             open: AtomicU64::new(0),
             quit: Notify::new(),
@@ -141,7 +147,10 @@ impl Server {
                 if let Some(p) = self.program(&id) {
                     return tell(Say::Started { re, pid: p.pid });
                 }
-                match Program::start(id.clone(), start, &self.env, watcher()) {
+                let tag = start.tag.as_ref().filter(|_| start.terminal.is_some());
+                let before = tag.and_then(|t| self.lost.lock().unwrap().remove(t));
+                let before = before.map(|(size, text)| Screen::again(size, &text, true));
+                match Program::start(id.clone(), start, &self.env, watcher(), before) {
                     Ok(p) => {
                         let pid = p.pid;
                         self.programs.lock().unwrap().insert(id, p);
@@ -199,12 +208,14 @@ impl Server {
             Ask::List => {
                 let all = self.programs.lock().unwrap();
                 let listed = |p: &Arc<Program>| {
-                    let running = p.state.lock().unwrap().exit.is_none();
+                    let exit = p.state.lock().unwrap().exit;
+                    let running = exit.is_none();
                     Listed {
                         id: p.id.clone(),
                         running,
                         tag: p.tag.clone(),
                         pid: p.pid.filter(|_| running),
+                        lost: p.terminal && exit == Some(None),
                     }
                 };
                 tell(Say::Programs {
@@ -216,6 +227,7 @@ impl Server {
                 let all = std::mem::take(&mut *self.programs.lock().unwrap());
                 for p in all.into_values() {
                     p.kill().await;
+                    let _ = std::fs::remove_file(self.kept_file(&p.id));
                 }
                 tell(Say::Done { re });
                 self.quit.notify_one();
@@ -233,24 +245,53 @@ impl Server {
         self.dir.join("kept").join(name)
     }
 
+    /// Writes down what each terminal shows, if that changed since the last time: when the
+    /// computer goes, the text is still there.
+    pub fn save(&self) {
+        // Removed with the app's data: it is not made again.
+        if !self.dir.is_dir() {
+            return;
+        }
+        let dir = self.dir.join("kept");
+        let all: Vec<_> = self.programs.lock().unwrap().values().cloned().collect();
+        for p in all {
+            let (about, text, now) = {
+                let mut s = p.state.lock().unwrap();
+                let now = s.now();
+                if now.is_none() || now == s.saved {
+                    continue;
+                }
+                let (about, text) = about(&p, &mut s, false);
+                (about, text, now)
+            };
+            let file = self.kept_file(&p.id);
+            let new = file.with_extension("new");
+            let written = private_folder(&dir).and_then(|()| {
+                let mut f = private_file(&new)?;
+                writeln!(f, "{}", serde_json::to_string(&about)?)?;
+                f.write_all(&text)?;
+                f.sync_all()
+            });
+            // Held, so that it is not forgotten between the look and the file.
+            let programs = self.programs.lock().unwrap();
+            if written.is_ok()
+                && programs.contains_key(&p.id)
+                && std::fs::rename(&new, &file).is_ok()
+            {
+                p.state.lock().unwrap().saved = now;
+            } else {
+                let _ = std::fs::remove_file(&new);
+            }
+        }
+    }
+
     /// Writes down what the app did not get yet of the programs that ended.
     fn write_kept(&self) -> Result<()> {
         let dir = self.dir.join("kept");
         private_folder(&dir)?;
         for p in self.programs.lock().unwrap().values() {
             let mut s = p.state.lock().unwrap();
-            let screen = s.screen.as_mut();
-            let screen = screen.map(|x| (x.size(), x.text_within(LONGEST as usize)));
-            let (terminal, text) = screen.unzip();
-            let text = text.unwrap_or_default();
-            let about = About {
-                id: p.id.clone(),
-                tag: p.tag.clone(),
-                code: s.exit.flatten(),
-                out: (s.out.from, s.out.bytes.len()),
-                err: (s.err.from, s.err.bytes.len()),
-                terminal,
-            };
+            let (about, text) = about(p, &mut s, true);
             let mut f = private_file(&self.kept_file(&p.id))?;
             writeln!(f, "{}", serde_json::to_string(&about)?)?;
             for part in [&s.out.bytes, &s.err.bytes, &text] {
@@ -268,9 +309,12 @@ impl Server {
                 .metadata()
                 .and_then(|m| m.modified())
                 .is_ok_and(|t| SystemTime::now().duration_since(t).is_ok_and(|d| d > WAITS));
-            if old {
+            // One that `save` was in the middle of.
+            let half = file.path().extension().is_some();
+            if old || half {
                 let _ = std::fs::remove_file(file.path());
-            } else if let Some(p) = read_program(&file.path()) {
+            } else if let Some((p, lost)) = read_program(&file.path()) {
+                self.lost.lock().unwrap().extend(p.tag.clone().zip(lost));
                 self.programs
                     .lock()
                     .unwrap()
@@ -292,8 +336,32 @@ struct About {
     terminal: Option<(u16, u16)>,
 }
 
-/// Reads one ended program; None when the file is not whole.
-fn read_program(file: &Path) -> Option<Program> {
+/// How `p` stands, and what its terminal shows. Without `outputs`, only the terminal counts.
+fn about(p: &Program, s: &mut State, outputs: bool) -> (About, Vec<u8>) {
+    let screen = s.screen.as_mut();
+    let screen = screen.map(|x| (x.size(), x.text_within(LONGEST as usize)));
+    let (terminal, text) = screen.unzip();
+    let kept = |k: &Kept| match outputs {
+        true => (k.from, k.bytes.len()),
+        false => (k.from + k.bytes.len() as u64, 0),
+    };
+    let about = About {
+        id: p.id.clone(),
+        tag: p.tag.clone(),
+        code: s.exit.flatten(),
+        out: kept(&s.out),
+        err: kept(&s.err),
+        terminal,
+    };
+    (about, text.unwrap_or_default())
+}
+
+/// What a lost terminal showed, and its size.
+type Shown = ((u16, u16), Vec<u8>);
+
+/// Reads one ended program, with what it showed when it is a lost terminal; None when the file is
+/// not whole.
+fn read_program(file: &Path) -> Option<(Program, Option<Shown>)> {
     let mut all = vec![];
     std::fs::File::open(file).ok()?.read_to_end(&mut all).ok()?;
     let line = all.iter().position(|b| *b == b'\n')?;
@@ -305,19 +373,18 @@ fn read_program(file: &Path) -> Option<Program> {
         bytes: bytes.into(),
         ended: true,
     };
-    let screen = about.terminal.map(|(cols, rows)| {
-        let mut screen = Screen::new(cols, rows);
-        screen.print(text);
-        screen
-    });
-    Some(Program::ended(
+    let lost = about.code.is_none();
+    let shown = about.terminal.filter(|_| lost).map(|s| (s, text.into()));
+    let screen = about.terminal.map(|s| Screen::again(s, text, lost));
+    let program = Program::ended(
         about.id,
         about.tag,
         kept(about.out.0, out),
         kept(about.err.0, err),
         screen,
         about.code,
-    ))
+    );
+    Some((program, shown))
 }
 
 /// A new file only the user can read. On Windows it is as private as the user's own folder.
@@ -357,6 +424,9 @@ pub async fn serve(dir: &Path, env: HashMap<String, String>, idle: Duration) -> 
     let server = Server::new(dir, env);
     let mut since = Instant::now();
     let mut look = tokio::time::interval(idle.min(Duration::from_secs(20)));
+    let mut save = tokio::time::interval(SAVES);
+    save.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    let mut told = ended()?;
     loop {
         tokio::select! {
             Ok((mut from, to)) = way.next() => {
@@ -370,6 +440,15 @@ pub async fn serve(dir: &Path, env: HashMap<String, String>, idle: Duration) -> 
                 });
             }
             _ = server.quit.notified() => break,
+            _ = save.tick() => {
+                let server = server.clone();
+                let _ = tokio::task::spawn_blocking(move || server.save()).await;
+            }
+            // The computer shuts down. Agents are cut off then, and nothing is written of them.
+            () = told.recv() => {
+                server.save();
+                return Ok(());
+            }
             _ = look.tick() => {
                 if server.open.load(Ordering::SeqCst) > 0 || server.busy() {
                     since = Instant::now();
@@ -381,6 +460,43 @@ pub async fn serve(dir: &Path, env: HashMap<String, String>, idle: Duration) -> 
     }
     drop(way);
     server.write_kept()
+}
+
+/// Hears that the system wants this program to end.
+#[cfg(unix)]
+struct Told(tokio::signal::unix::Signal);
+
+#[cfg(unix)]
+impl Told {
+    /// Waits for it.
+    async fn recv(&mut self) {
+        self.0.recv().await;
+    }
+}
+
+/// Listens for it from now on.
+#[cfg(unix)]
+fn ended() -> Result<Told> {
+    use tokio::signal::unix::{SignalKind, signal};
+    signal(SignalKind::terminate()).map(Told)
+}
+
+/// Windows tells a program without a window nothing: what `SAVES` wrote down last counts there.
+#[cfg(windows)]
+struct Told;
+
+#[cfg(windows)]
+impl Told {
+    /// Never comes.
+    async fn recv(&mut self) {
+        std::future::pending().await
+    }
+}
+
+/// Listens for nothing.
+#[cfg(windows)]
+fn ended() -> Result<Told> {
+    Ok(Told)
 }
 
 /// Connects to the helper in `dir` and shows it the key.

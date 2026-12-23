@@ -1317,6 +1317,8 @@ export type KeptTerminal = {
 	text: string,
 	cols: number,
 	rows: number,
+	/**  The computer restarted meanwhile: only the text is left, and nothing runs. */
+	lost: boolean,
 };
 
 /**  What the frontend asks of a running kernel. */

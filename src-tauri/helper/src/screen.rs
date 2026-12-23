@@ -54,6 +54,11 @@ impl EventListener for Ear {
     }
 }
 
+/// Ends what a program may have turned on: the other screen, looks, keys, the mouse, a hidden
+/// cursor and the title.
+const OFF: &[u8] = b"\x1b[?1049l\x1b[0m\x1b[?1l\x1b>\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1005l\
+\x1b[?1006l\x1b[?1004l\x1b[?2004l\x1b[4l\x1b[20l\x1b[?25h\x1b[?7h\x1b[<9u\x1b[0 q\x1b]2;\x07";
+
 /// A terminal's screen, without a window.
 pub struct Screen {
     term: Term<Ear>,
@@ -78,6 +83,24 @@ impl Screen {
             ear,
             tail: vec![],
         }
+    }
+
+    /// One of this size that shows `text`, which [`Self::text_within`] gave. When the program was
+    /// cut off (`lost`), what it had turned on is off again and the cursor starts a line: another
+    /// program takes its place.
+    pub fn again((cols, rows): (u16, u16), text: &[u8], lost: bool) -> Self {
+        let mut it = Self::new(cols, rows);
+        it.print(text);
+        if lost {
+            // Half a sequence at the end would swallow what follows.
+            it.tail.clear();
+            it.parser = Processor::new();
+            it.print(OFF);
+            if it.term.grid().cursor.point.column.0 > 0 {
+                it.print(b"\r\n");
+            }
+        }
+        it
     }
 
     /// Takes in what the program printed. Returns what a terminal answers to it, which is for the

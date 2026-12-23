@@ -25,8 +25,11 @@ const keptTab = z.discriminatedUnion('kind', [
 ])
 export type KeptTab = z.infer<typeof keptTab>
 
-/** A terminal that went on, and what showed it. */
-export type Back = { tab: KeptTab; from: Released }
+/**
+ * A terminal that went on, and what showed it. `lost`: the computer restarted, so only its text is
+ * left, for another program to go on under.
+ */
+export type Back = { tab: KeptTab; from: Released; lost: boolean }
 
 /** What a terminal that starts leaves for the next run of the app. */
 export const noteFor = (tab: KeptTab): string => JSON.stringify(tab)
@@ -62,7 +65,12 @@ export async function terminalsBack(
     all?.flatMap((t) => {
       const tab = read(t.tab)
       if (tab && has(tab)) {
-        return { tab, from: released(t) }
+        // A command that is lost only shows its text: nothing runs again unasked.
+        const lost = t.lost && tab.kind !== 'command'
+        if (lost) {
+          void ptyKill(t.id).catch(() => undefined)
+        }
+        return { tab, from: released(t), lost }
       }
       void ptyKill(t.id).catch(() => undefined)
       return []

@@ -150,6 +150,13 @@ async fn turned_off_it_ends_with_the_app() {
     background.leave().await;
     drop((pty, background));
 
+    // What terminals showed when the computer went is not kept either.
+    let kept = data.path().join("background/kept");
+    std::fs::create_dir_all(&kept).unwrap();
+    std::fs::write(kept.join("t"), "text").unwrap();
+    app(data.path(), false).await;
+    assert!(!kept.exists());
+
     let (pty, background) = app(data.path(), true).await;
     let helper = background.helper().unwrap();
     assert!(pty.kept(&helper).await.unwrap().is_empty());
@@ -169,5 +176,46 @@ async fn a_killed_terminal_is_gone_for_good() {
     ));
     let helper = background.helper().unwrap();
     assert!(pty.kept(&helper).await.unwrap().is_empty());
+    helper.quit().await.unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn after_the_computer_restarted_the_last_text_is_back_above_a_new_shell() {
+    let data = data();
+    let (pty, background) = app(data.path(), true).await;
+    let (_, rx) = open(&pty, &background, "echo before; sleep 60");
+    until(&rx, "before");
+    background.leave().await;
+    drop((pty, background));
+    // The computer shuts down: every program is told to end.
+    let line = format!("nexum-helper serve {}/background", data.path().display());
+    let killed = std::process::Command::new("pkill")
+        .args(["-TERM", "-f", &line])
+        .status()
+        .unwrap();
+    assert!(killed.success(), "{line}");
+    std::thread::sleep(Duration::from_millis(500));
+
+    let (pty, background) = app(data.path(), true).await;
+    let helper = background.helper().unwrap();
+    let kept = pty.kept(&helper).await.unwrap();
+    assert_eq!((kept.len(), kept[0].lost), (1, true));
+    assert!(kept[0].text.contains("before"), "{:?}", kept[0].text);
+    let _ = pty.kill(&kept[0].id);
+    let (_, rx) = open(&pty, &background, "echo after; sleep 60");
+    until(&rx, "after");
+    background.leave().await;
+    drop((pty, background));
+
+    // The next run of the app has both, and only one terminal.
+    let (pty, background) = app(data.path(), true).await;
+    let helper = background.helper().unwrap();
+    let kept = pty.kept(&helper).await.unwrap();
+    assert_eq!((kept.len(), kept[0].lost), (1, false));
+    assert!(
+        kept[0].text.contains("before\r\nafter"),
+        "{:?}",
+        kept[0].text
+    );
     helper.quit().await.unwrap();
 }

@@ -54,7 +54,7 @@ test('a terminal that went on while the app was closed is back as it was', async
   await page.addInitScript((projectId) => {
     const tab = JSON.stringify({ kind: 'terminal', projectId, id: 't1', name: 'Dev server' })
     window.__kept = [
-      { id: 'pty-9', tab, text: 'one\r\n\u001b[32mready on 5173', cols: 60, rows: 10 }
+      { id: 'pty-9', tab, text: 'one\r\n\u001b[32mready on 5173', cols: 60, rows: 10, lost: false }
     ]
   }, session.projectId)
   await page.goto('/e2e/index.html')
