@@ -263,6 +263,9 @@
     },
     "keys": {
       "failed": "Impossible de lire ou d'enregistrer keybindings.json."
+    },
+    "resources": {
+      "failed": "Impossible de mesurer ce qui est en cours. Nouvel essai bientôt."
     }
   },
   "clients": {
@@ -819,6 +822,27 @@
       "failed": "Échec de la mise à jour",
       "downloading": "Téléchargement {{pct}} %",
       "restart": "Redémarrer"
+    },
+    "resources": {
+      "title": "Ressources",
+      "aria": "Ressources : {{memory}} de mémoire utilisés",
+      "total": "{{memory}} · {{cpu}} CPU",
+      "what": "Quoi",
+      "cpu": "CPU",
+      "memory": "Mémoire",
+      "app": "fenêtre, base de données, navigateur",
+      "chat": "Chat",
+      "terminal": "Terminal",
+      "programs": "Programmes : {{n}}",
+      "idle": "Inactif : {{time}}",
+      "end": "Arrêter",
+      "endOf": "Arrêter {{name}}",
+      "ask": "Arrêter ceci ?",
+      "askChat": "L’agent s’arrête, avec le travail en cours. Le chat est conservé et votre prochain message le relance.",
+      "askTerminal": "Tous les programmes de ce terminal s’arrêtent. Le travail non enregistré est perdu.",
+      "cancel": "Annuler",
+      "measuring": "Mesure en cours…",
+      "note": "Actualisé toutes les 2 secondes quand il est ouvert. Les chats sur d’autres ordinateurs ne sont pas mesurés."
     }
   },
   "rail": {

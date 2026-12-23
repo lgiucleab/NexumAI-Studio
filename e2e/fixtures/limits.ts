@@ -45,6 +45,16 @@ export const accountReplies: Record<string, (args: Record<string, unknown>) => u
   keys_write: () => null,
   keys_open: () => null,
   browser_keys: () => null,
+  // The app, the first chat's agent and a terminal another window shows.
+  resources_read: () => ({
+    app: { cpu: 3.2, memory: 432_013_312, programs: 4 },
+    chats: [
+      { sessionId: 'sess-1', idle: null, load: { cpu: 18, memory: 671_088_640, programs: 5 } }
+    ],
+    terminals: [
+      { id: 'elsewhere', folder: 'demo-app', load: { cpu: 6, memory: 301_989_888, programs: 3 } }
+    ]
+  }),
   ...commandReplies,
   ...githubReplies,
   ...reviewReplies,

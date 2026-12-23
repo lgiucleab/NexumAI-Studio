@@ -263,6 +263,9 @@
     },
     "keys": {
       "failed": "No se pudo leer o guardar keybindings.json."
+    },
+    "resources": {
+      "failed": "No se pudo medir lo que está en ejecución. Se intentará de nuevo pronto."
     }
   },
   "clients": {
@@ -819,6 +822,27 @@
       "failed": "La actualización falló",
       "downloading": "Descargando {{pct}} %",
       "restart": "Reiniciar"
+    },
+    "resources": {
+      "title": "Recursos",
+      "aria": "Recursos: {{memory}} de memoria en uso",
+      "total": "{{memory}} · {{cpu}} CPU",
+      "what": "Qué",
+      "cpu": "CPU",
+      "memory": "Memoria",
+      "app": "ventana, base de datos, navegador",
+      "chat": "Chat",
+      "terminal": "Terminal",
+      "programs": "Programas: {{n}}",
+      "idle": "Inactivo: {{time}}",
+      "end": "Terminar",
+      "endOf": "Terminar {{name}}",
+      "ask": "¿Terminar esto?",
+      "askChat": "El agente se detiene, junto con el trabajo que esté haciendo. El chat se conserva y tu próximo mensaje lo inicia de nuevo.",
+      "askTerminal": "Se detienen todos los programas de este terminal. Se pierde el trabajo que no hayan guardado.",
+      "cancel": "Cancelar",
+      "measuring": "Midiendo…",
+      "note": "Se actualiza cada 2 segundos mientras está abierto. Los chats en otros equipos no se miden."
     }
   },
   "rail": {

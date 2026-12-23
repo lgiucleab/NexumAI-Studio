@@ -355,6 +355,21 @@ impl PtyService {
         ptys.values().any(|p| p.cwd.starts_with(dir))
     }
 
+    /// Each program on this computer: its terminal's id, its process, its folder's name.
+    pub fn programs(&self) -> Vec<(String, u32, String)> {
+        let ptys = self.ptys.lock().unwrap();
+        ptys.iter()
+            .filter_map(|(id, p)| {
+                let Screen::Here(here) = &p.screen else {
+                    return None;
+                };
+                let pid = here.child.lock().unwrap().process_id()?;
+                let folder = p.cwd.file_name().unwrap_or_default();
+                Some((id.clone(), pid, folder.to_string_lossy().into_owned()))
+            })
+            .collect()
+    }
+
     /// Runs `f` on the PTY `id`, or fails if it does not exist (any more).
     fn with<T>(
         &self,

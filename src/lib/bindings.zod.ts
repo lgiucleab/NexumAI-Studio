@@ -273,6 +273,12 @@ export const lineCountSchema = z.object({
     removed: z.number()
 });
 
+export const loadSchema = z.object({
+    cpu: z.number(),
+    memory: z.number(),
+    programs: z.number()
+});
+
 export const checksSchema = z.union([z.literal("none"), z.literal("pending"), z.literal("passing"), z.literal("failing")]);
 
 export const chromeProfileSchema = z.object({
@@ -1109,6 +1115,18 @@ export const refKindSchema = z.union([z.literal("branch"), z.literal("tag"), z.l
 export const remoteSchema = z.union([z.literal("pull"), z.literal("fastForward"), z.literal("fetch"), z.literal("sync")]);
 
 export const ruleSchema = z.union([z.literal("merged"), z.literal("unchanged"), z.literal("inactive")]);
+
+export const chatLoadSchema = z.object({
+    sessionId: z.string(),
+    idle: z.number().nullable(),
+    load: loadSchema
+});
+
+export const terminalLoadSchema = z.object({
+    id: z.string(),
+    folder: z.string(),
+    load: loadSchema
+});
 
 export const rewindCheckSchema = z.object({
     files: z.number().nullable(),
@@ -2623,6 +2641,12 @@ export const refHitSchema = z.object({
     name: z.string(),
     kind: refKindSchema,
     subject: z.string()
+});
+
+export const resourcesSchema = z.object({
+    app: loadSchema,
+    chats: z.array(chatLoadSchema),
+    terminals: z.array(terminalLoadSchema)
 });
 
 export const runResultSchema = z.object({

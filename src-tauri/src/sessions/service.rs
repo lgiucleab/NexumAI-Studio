@@ -157,6 +157,8 @@ struct Live {
     /// The running CLI, if any. Locked per session, so a slow CLI never
     /// blocks another session.
     process: tokio::sync::Mutex<Option<Box<dyn AgentSession>>>,
+    /// The running CLI's process on this computer; 0 = none known.
+    pid: std::sync::atomic::AtomicU32,
     /// Where events go; replaced on every `send` (the UI passes a new channel).
     sink: StdMutex<Option<EventSink>>,
     /// Permission requests waiting for an answer: request id -> (tool, input).
@@ -185,6 +187,7 @@ impl Live {
             id,
             feed,
             process: Default::default(),
+            pid: Default::default(),
             sink: Default::default(),
             pending: Default::default(),
             generation: Default::default(),
@@ -962,6 +965,23 @@ impl SessionService {
                 .map_or(true, |p| p.is_some())
     }
 
+    /// Each running agent on this computer: its chat, its process, and for how many minutes it
+    /// has had nothing to do (none while it works).
+    pub fn agents(&self) -> Vec<(Uuid, u32, Option<u32>)> {
+        let all = self.live.lock().unwrap();
+        all.values()
+            .filter(|l| l.process.try_lock().map_or(true, |p| p.is_some()))
+            .filter_map(|l| {
+                let pid = l.pid.load(Ordering::SeqCst);
+                let idle = l.idle_for(Duration::ZERO).then(|| {
+                    let since = l.active.lock().unwrap().elapsed();
+                    (since.as_secs() / 60) as u32
+                });
+                (pid != 0).then_some((l.id, pid, idle))
+            })
+            .collect()
+    }
+
     /// Removes a session's worktree, uncommitted work included, and its branch unless it has
     /// commits its base lacks: that one is kept and returned.
     /// Refused while its CLI runs or its CLI view is open. `archive`, the project's
@@ -1179,6 +1199,7 @@ impl SessionService {
             agent_kind: session.client,
             surface: telemetry::Surface::Chat,
         });
+        live.pid.store(proc_.pid().unwrap_or(0), Ordering::SeqCst);
         *process = Some(proc_);
         let pump = Pump {
             db: self.db.clone(),

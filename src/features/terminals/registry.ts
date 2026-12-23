@@ -362,6 +362,11 @@ export const terminals = {
     }
   },
 
+  /** The key of the running PTY `id`; none when another window shows it. */
+  keyOf(id: string): string | undefined {
+    return [...entries].find(([, e]) => e.running && e.id === id)?.[0]
+  },
+
   isRunning(key: string): boolean {
     return entries.get(key)?.running ?? false
   },

@@ -263,6 +263,9 @@
     },
     "keys": {
       "failed": "keybindings.json okunamadı veya kaydedilemedi."
+    },
+    "resources": {
+      "failed": "Çalışanlar ölçülemedi. Yakında yeniden denenecek."
     }
   },
   "clients": {
@@ -819,6 +822,27 @@
       "failed": "Güncelleme başarısız oldu",
       "downloading": "İndiriliyor %{{pct}}",
       "restart": "Yeniden başlat"
+    },
+    "resources": {
+      "title": "Kaynaklar",
+      "aria": "Kaynaklar: {{memory}} bellek kullanımda",
+      "total": "{{memory}} · {{cpu}} CPU",
+      "what": "Ne",
+      "cpu": "CPU",
+      "memory": "Bellek",
+      "app": "pencere, veritabanı, tarayıcı",
+      "chat": "Sohbet",
+      "terminal": "Terminal",
+      "programs": "Programlar: {{n}}",
+      "idle": "Boşta: {{time}}",
+      "end": "Sonlandır",
+      "endOf": "{{name}} sonlandır",
+      "ask": "Bu sonlandırılsın mı?",
+      "askChat": "Ajan, o anda yaptığı işle birlikte durur. Sohbet kalır ve sonraki mesajınız onu yeniden başlatır.",
+      "askTerminal": "Bu terminaldeki tüm programlar durur. Kaydedilmemiş çalışma kaybolur.",
+      "cancel": "İptal",
+      "measuring": "Ölçülüyor…",
+      "note": "Açıkken her 2 saniyede bir yenilenir. Diğer bilgisayarlardaki sohbetler ölçülmez."
     }
   },
   "rail": {

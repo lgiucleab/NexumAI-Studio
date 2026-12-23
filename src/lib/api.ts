@@ -57,6 +57,7 @@ import type {
   AwakeStatus,
   MenuNode,
   PortScan,
+  Resources,
   AccountUsage,
   AgentEdit,
   Blame,
@@ -226,6 +227,7 @@ export type {
   NativeRole,
   Port,
   PortScan,
+  Resources,
   AccountStatus,
   AgentInfo,
   AccountUsage,
@@ -365,6 +367,7 @@ export type {
 /** Every code the backend sends (mirrors `ERROR_CODES` in commands.rs). */
 export const ERROR_CODES = [
   'keys.failed',
+  'resources.failed',
   'window.open',
   'ssh.address',
   'ssh.exists',
@@ -600,6 +603,9 @@ export const keysOpen = () => call<void>('keys_open', none)
 export const browserKeys = (keys: BrowserPageKey[]) => call<void>('browser_keys', none, { keys })
 /** Replaces the macOS menu bar with `menu` (already translated). */
 export const appMenuSet = (menu: MenuNode[]) => call<null>('app_menu_set', z.null(), { menu })
+/** What the app, each chat and each terminal use of this computer. */
+export const resourcesRead = () => call<Resources>('resources_read', s.resourcesSchema)
+
 /** Every listening TCP port on this computer, each with its project when it has one. */
 export const portsScan = () => call<PortScan>('ports_scan', s.portScanSchema)
 /** Zooms the interface to Orca's zoom `level` (-3 to 5, 0 is 100%); returns the level used. */

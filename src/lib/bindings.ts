@@ -598,6 +598,14 @@ export type ChangedFile = {
 	linesWork?: LineCount,
 };
 
+/**  A chat's agent. */
+export type ChatLoad = {
+	sessionId: string,
+	/**  Minutes with nothing to do; none while it works or waits for an answer. */
+	idle: number | null,
+	load: Load,
+};
+
 /**  One check of a pull request. */
 export type CheckRun = {
 	name: string,
@@ -1340,6 +1348,15 @@ export type LinkState = "off" | "connecting" | "on" |
 /**  How asking an account's provider went the last time. */
 export type LiveState = "ok" | "signed_out" | "old" | "refused" | "no_limits" | "busy" | "failed";
 
+/**  What a tree of processes uses. */
+export type Load = {
+	/**  Percent of one core; above 100 when it keeps several busy. */
+	cpu: number,
+	/**  Bytes. */
+	memory: number,
+	programs: number,
+};
+
 /**  The user's answer to that question. */
 export type LoginAnswer = { kind: "save"; username: string } | 
 /**  Not on this site, now or later. */
@@ -2021,6 +2038,13 @@ export type RepoSettings = {
 	baseRef: string | null,
 };
 
+/**  Everything Nexum runs on this computer. */
+export type Resources = {
+	app: Load,
+	chats: ChatLoad[],
+	terminals: TerminalLoad[],
+};
+
 /**  What rewinding to a message would do to the files. */
 export type RewindCheck = {
 	/**  How many files would change; None when they can't go back. */
@@ -2502,6 +2526,14 @@ export type TerminalAction =
 { kind: "connectorSignIn"; id: string } | 
 /**  `opencode auth login` for one of the built-in AI providers. */
 { kind: "providerLogin"; id: string };
+
+/**  A terminal, by the id its view knows it by. */
+export type TerminalLoad = {
+	id: string,
+	/**  The name of the folder it was opened in. */
+	folder: string,
+	load: Load,
+};
 
 /**  A theme's colors under xterm.js's names (`background`, `red`, `brightRed`…), as `#rrggbb`. */
 export type TerminalTheme = {

@@ -249,6 +249,10 @@ pub trait AgentSession: Send {
     fn mcp(&self) -> Option<mcp::McpHandle> {
         None
     }
+    /// The CLI's process on this computer; `None` on a host.
+    fn pid(&self) -> Option<u32> {
+        None
+    }
     /// Latest limits data seen in this session, if any.
     fn usage(&self) -> Option<UsageInfo>;
     /// Stops the current turn without ending the session.

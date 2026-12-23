@@ -70,6 +70,11 @@ pub async fn start(mut cmd: Command) -> Result<Piped, AdapterError> {
     })
 }
 
+/// Its process on this computer; none on a host, or once it ended.
+pub fn pid(child: &SharedChild) -> Option<u32> {
+    child.try_lock().ok()?.id()
+}
+
 /// Waits (up to 10 s) for the CLI to be reaped and returns its exit code.
 /// Polls so it never holds the lock that `stop` needs.
 pub async fn exit_code(child: &SharedChild) -> Option<i32> {

@@ -239,6 +239,10 @@ fn settle(wire: &Wire, line: &str) {
 
 #[async_trait]
 impl AgentSession for ClaudeSession {
+    fn pid(&self) -> Option<u32> {
+        child::pid(&self.child)
+    }
+
     async fn send_message(
         &mut self,
         text: &str,

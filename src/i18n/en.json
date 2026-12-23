@@ -263,6 +263,9 @@
     },
     "keys": {
       "failed": "Couldn't read or save keybindings.json."
+    },
+    "resources": {
+      "failed": "What is running could not be measured. It is tried again soon."
     }
   },
   "clients": {
@@ -819,6 +822,27 @@
       "failed": "Update failed",
       "downloading": "Downloading {{pct}}%",
       "restart": "Restart"
+    },
+    "resources": {
+      "title": "Resources",
+      "aria": "Resources: {{memory}} of memory in use",
+      "total": "{{memory}} · {{cpu}} CPU",
+      "what": "What",
+      "cpu": "CPU",
+      "memory": "Memory",
+      "app": "window, database, browser",
+      "chat": "Chat",
+      "terminal": "Terminal",
+      "programs": "Programs: {{n}}",
+      "idle": "Idle: {{time}}",
+      "end": "End",
+      "endOf": "End {{name}}",
+      "ask": "End this?",
+      "askChat": "The agent stops, with any work it is doing now. The chat stays, and your next message starts it again.",
+      "askTerminal": "Every program in this terminal stops. Work they have not saved is lost.",
+      "cancel": "Cancel",
+      "measuring": "Measuring…",
+      "note": "Refreshes every 2 seconds while open. Chats on other computers are not measured."
     }
   },
   "rail": {

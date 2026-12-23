@@ -400,6 +400,10 @@ const STOP_LIMIT: std::time::Duration = std::time::Duration::from_secs(10);
 
 #[async_trait]
 impl AgentSession for AcpSession {
+    fn pid(&self) -> Option<u32> {
+        child::pid(&self.child)
+    }
+
     async fn send_message(
         &mut self,
         text: &str,

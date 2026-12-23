@@ -263,6 +263,9 @@
     },
     "keys": {
       "failed": "無法讀取或儲存 keybindings.json。"
+    },
+    "resources": {
+      "failed": "無法測量執行中的項目。稍後會重試。"
     }
   },
   "clients": {
@@ -819,6 +822,27 @@
       "failed": "更新失敗",
       "downloading": "正在下載 {{pct}}%",
       "restart": "重新啟動"
+    },
+    "resources": {
+      "title": "資源",
+      "aria": "資源：已用記憶體 {{memory}}",
+      "total": "{{memory}} · {{cpu}} CPU",
+      "what": "項目",
+      "cpu": "CPU",
+      "memory": "記憶體",
+      "app": "視窗、資料庫、瀏覽器",
+      "chat": "聊天",
+      "terminal": "終端機",
+      "programs": "程式：{{n}}",
+      "idle": "閒置：{{time}}",
+      "end": "結束",
+      "endOf": "結束 {{name}}",
+      "ask": "要結束嗎？",
+      "askChat": "代理程式會停止，進行中的工作也會中斷。聊天會保留，傳送下一則訊息即可重新啟動。",
+      "askTerminal": "此終端機中的所有程式都會停止。未儲存的工作將會遺失。",
+      "cancel": "取消",
+      "measuring": "正在測量…",
+      "note": "開啟時每 2 秒重新整理一次。不測量其他電腦上的聊天。"
     }
   },
   "rail": {

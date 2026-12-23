@@ -22,11 +22,11 @@ export type LiveClient = (typeof LIVE_CLIENTS)[number]
 /** The CLIs with a usage chip; the others report nothing it could show. */
 export type UsageClient = LiveClient | 'open_code'
 
-/** Items the right-click menu can hide: one usage chip per CLI, ports and sync. */
-export type BarItem = UsageClient | 'ports' | 'sync'
+/** Items the right-click menu can hide: one usage chip per CLI, resources, ports and sync. */
+export type BarItem = UsageClient | 'resources' | 'ports' | 'sync'
 
 /** Every item, in menu order; all on by default (as Orca). */
-export const BAR_ITEMS: BarItem[] = [...LIVE_CLIENTS, 'open_code', 'ports', 'sync']
+export const BAR_ITEMS: BarItem[] = [...LIVE_CLIENTS, 'open_code', 'resources', 'ports', 'sync']
 
 /** The items there were before the choices said which ones they knew. */
 const FIRST_ITEMS: BarItem[] = ['claude', 'codex', 'gemini', 'open_code', 'ports', 'sync']

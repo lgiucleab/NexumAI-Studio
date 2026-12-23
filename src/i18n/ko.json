@@ -263,6 +263,9 @@
     },
     "keys": {
       "failed": "keybindings.json을 읽거나 저장하지 못했습니다."
+    },
+    "resources": {
+      "failed": "실행 중인 항목을 측정하지 못했습니다. 곧 다시 시도합니다."
     }
   },
   "clients": {
@@ -819,6 +822,27 @@
       "failed": "업데이트 실패",
       "downloading": "다운로드 중 {{pct}}%",
       "restart": "다시 시작"
+    },
+    "resources": {
+      "title": "리소스",
+      "aria": "리소스: 메모리 {{memory}} 사용 중",
+      "total": "{{memory}} · {{cpu}} CPU",
+      "what": "항목",
+      "cpu": "CPU",
+      "memory": "메모리",
+      "app": "창, 데이터베이스, 브라우저",
+      "chat": "채팅",
+      "terminal": "터미널",
+      "programs": "프로그램: {{n}}",
+      "idle": "유휴: {{time}}",
+      "end": "종료",
+      "endOf": "{{name}} 종료",
+      "ask": "종료할까요?",
+      "askChat": "에이전트가 진행 중인 작업과 함께 중지됩니다. 채팅은 유지되며 다음 메시지를 보내면 다시 시작됩니다.",
+      "askTerminal": "이 터미널의 모든 프로그램이 중지됩니다. 저장하지 않은 작업은 사라집니다.",
+      "cancel": "취소",
+      "measuring": "측정 중…",
+      "note": "열려 있는 동안 2초마다 새로 고침됩니다. 다른 컴퓨터의 채팅은 측정하지 않습니다."
     }
   },
   "rail": {

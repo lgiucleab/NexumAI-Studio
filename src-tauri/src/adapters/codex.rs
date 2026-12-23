@@ -652,6 +652,10 @@ impl CodexSession {
 
 #[async_trait]
 impl AgentSession for CodexSession {
+    fn pid(&self) -> Option<u32> {
+        child::pid(&self.child)
+    }
+
     async fn send_message(
         &mut self,
         text: &str,

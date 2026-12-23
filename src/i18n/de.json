@@ -263,6 +263,9 @@
     },
     "keys": {
       "failed": "keybindings.json konnte nicht gelesen oder gespeichert werden."
+    },
+    "resources": {
+      "failed": "Was gerade läuft, konnte nicht gemessen werden. Es wird bald erneut versucht."
     }
   },
   "clients": {
@@ -819,6 +822,27 @@
       "failed": "Update fehlgeschlagen",
       "downloading": "Wird geladen {{pct}} %",
       "restart": "Neu starten"
+    },
+    "resources": {
+      "title": "Ressourcen",
+      "aria": "Ressourcen: {{memory}} Speicher belegt",
+      "total": "{{memory}} · {{cpu}} CPU",
+      "what": "Was",
+      "cpu": "CPU",
+      "memory": "Speicher",
+      "app": "Fenster, Datenbank, Browser",
+      "chat": "Chat",
+      "terminal": "Terminal",
+      "programs": "Programme: {{n}}",
+      "idle": "Untätig: {{time}}",
+      "end": "Beenden",
+      "endOf": "{{name}} beenden",
+      "ask": "Das beenden?",
+      "askChat": "Der Agent stoppt, mitsamt seiner laufenden Arbeit. Der Chat bleibt, und deine nächste Nachricht startet ihn wieder.",
+      "askTerminal": "Alle Programme in diesem Terminal stoppen. Nicht gespeicherte Arbeit geht verloren.",
+      "cancel": "Abbrechen",
+      "measuring": "Wird gemessen…",
+      "note": "Aktualisiert sich alle 2 Sekunden, solange es offen ist. Chats auf anderen Computern werden nicht gemessen."
     }
   },
   "rail": {

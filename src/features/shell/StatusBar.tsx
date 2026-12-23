@@ -2,7 +2,7 @@
  * The 24 px status bar along the window's bottom edge (Orca's
  * `components/status-bar/`, Phase 3 item 3): the usage roster takes the spare
  * width on the left; on the right a strip of segments that scrolls sideways
- * when narrow (the floating terminal, keep-awake, ports, sync, the pet), then the attention pill
+ * when narrow (the floating terminal, keep-awake, resources, ports, sync, the pet), then the attention pill
  * (updates),
  * which never shrinks. Right-click empty space or the chips to hide items.
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
@@ -18,6 +18,7 @@ import { BarMenu, type MenuPoint } from '../statusbar/BarMenu'
 import { KeepAwake } from '../statusbar/KeepAwake'
 import { PortsSegment } from '../statusbar/PortsSegment'
 import { useBar } from '../statusbar/prefs'
+import { ResourcesSegment } from '../statusbar/ResourcesSegment'
 import { UsageArea } from '../statusbar/UsageArea'
 
 /** The status bar, or nothing when hidden. */
@@ -52,6 +53,7 @@ export function StatusBar() {
         <div className="flex w-max items-center gap-3 px-1">
           <FloatingButton />
           <KeepAwake />
+          {items.includes('resources') && <ResourcesSegment />}
           {items.includes('ports') && <PortsSegment />}
           {signedIn && items.includes('sync') && (
             <span className="inline-flex items-center gap-1.5">

@@ -42,6 +42,7 @@ pub mod profile;
 pub mod projects;
 pub mod queue;
 pub mod relay;
+pub mod resources;
 pub mod review_commands;
 mod scm_commands;
 pub mod sealed;
@@ -207,6 +208,7 @@ pub fn run() {
             app_window::app_set_badge,
             keep_awake::keep_awake_set,
             ports::scan::ports_scan,
+            resources::resources_read,
             app_menu::app_menu_set,
             keys::keys_read,
             keys::keys_write,

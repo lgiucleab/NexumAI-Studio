@@ -263,6 +263,9 @@
     },
     "keys": {
       "failed": "Não foi possível ler ou salvar keybindings.json."
+    },
+    "resources": {
+      "failed": "Não foi possível medir o que está em execução. Haverá uma nova tentativa em breve."
     }
   },
   "clients": {
@@ -819,6 +822,27 @@
       "failed": "Falha na atualização",
       "downloading": "Baixando {{pct}}%",
       "restart": "Reiniciar"
+    },
+    "resources": {
+      "title": "Recursos",
+      "aria": "Recursos: {{memory}} de memória em uso",
+      "total": "{{memory}} · {{cpu}} CPU",
+      "what": "O quê",
+      "cpu": "CPU",
+      "memory": "Memória",
+      "app": "janela, banco de dados, navegador",
+      "chat": "Chat",
+      "terminal": "Terminal",
+      "programs": "Programas: {{n}}",
+      "idle": "Inativo: {{time}}",
+      "end": "Encerrar",
+      "endOf": "Encerrar {{name}}",
+      "ask": "Encerrar isto?",
+      "askChat": "O agente para, junto com o trabalho em andamento. O chat é mantido e sua próxima mensagem o inicia de novo.",
+      "askTerminal": "Todos os programas deste terminal param. O trabalho não salvo é perdido.",
+      "cancel": "Cancelar",
+      "measuring": "Medindo…",
+      "note": "Atualiza a cada 2 segundos enquanto está aberto. Chats em outros computadores não são medidos."
     }
   },
   "rail": {

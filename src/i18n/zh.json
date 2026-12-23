@@ -263,6 +263,9 @@
     },
     "keys": {
       "failed": "无法读取或保存 keybindings.json。"
+    },
+    "resources": {
+      "failed": "无法测量正在运行的内容。稍后会重试。"
     }
   },
   "clients": {
@@ -819,6 +822,27 @@
       "failed": "更新失败",
       "downloading": "正在下载 {{pct}}%",
       "restart": "重启"
+    },
+    "resources": {
+      "title": "资源",
+      "aria": "资源：已用内存 {{memory}}",
+      "total": "{{memory}} · {{cpu}} CPU",
+      "what": "项目",
+      "cpu": "CPU",
+      "memory": "内存",
+      "app": "窗口、数据库、浏览器",
+      "chat": "聊天",
+      "terminal": "终端",
+      "programs": "程序：{{n}}",
+      "idle": "空闲：{{time}}",
+      "end": "结束",
+      "endOf": "结束 {{name}}",
+      "ask": "要结束吗？",
+      "askChat": "智能体会停止，正在进行的工作也会中断。聊天会保留，发送下一条消息即可重新启动。",
+      "askTerminal": "此终端中的所有程序都会停止。未保存的工作将丢失。",
+      "cancel": "取消",
+      "measuring": "正在测量…",
+      "note": "打开时每 2 秒刷新一次。不测量其他计算机上的聊天。"
     }
   },
   "rail": {
