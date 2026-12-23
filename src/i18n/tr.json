@@ -3814,7 +3814,7 @@
       "off": "Bağlı değil",
       "connecting": "Bağlanıyor…",
       "on": "Bağlı",
-      "lost": "Bağlantı koptu"
+      "lost": "Yeniden bağlanıyor…"
     },
     "connect": "Bağlan",
     "disconnect": "Bağlantıyı kes",
@@ -3875,6 +3875,14 @@
     "signedInThere": "Orada oturum açık",
     "signInHint": "Oturum açma, {{name}} üzerinde bir terminal açar ve işi resmî CLI yapar. Bu bilgisayardaki oturumların asla kopyalanmaz.",
     "looking": "{{name}} üzerinde aracılar aranıyor…",
-    "noAgents": "{{name}} üzerinde kurulu aracı yok. Orada bir tane kur, sonra burayı yeniden aç."
+    "noAgents": "{{name}} üzerinde kurulu aracı yok. Orada bir tane kur, sonra burayı yeniden aç.",
+    "away": {
+      "lost": "{{name}} ile yeniden bağlantı kuruluyor…",
+      "off": "{{name}} bağlı değil.",
+      "works": "Ajan orada çalışmaya devam ediyor.",
+      "tryNow": "Şimdi dene",
+      "missed": "Kaçırdıkların, bağlantı geri gelince burada görünür.",
+      "placeholder": "Sonraki mesaj · bağlanınca gönderilir"
+    }
   }
 }

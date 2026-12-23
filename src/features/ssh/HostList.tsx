@@ -123,7 +123,7 @@ function Row(p: {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            {linked && (
+            {state !== 'off' && (
               <DropdownMenuItem
                 onSelect={() =>
                   void api.sshDisconnect(host.id).catch((e: api.ApiError) => toastError(e))

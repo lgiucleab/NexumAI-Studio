@@ -105,7 +105,7 @@ pub enum LinkState {
     Off,
     Connecting,
     On,
-    /// It dropped by itself.
+    /// It dropped by itself, and is tried again until it is back ([`Links::again`]).
     Lost,
 }
 
@@ -153,12 +153,14 @@ impl Links {
         use_system: bool,
         trust: Option<&str>,
     ) -> Result<(), SshError> {
+        let before;
         {
             let mut all = self.all.lock().unwrap();
             let now = all.entry(id).or_default();
             if matches!(now.0, LinkState::On | LinkState::Connecting) {
                 return Ok(());
             }
+            before = now.0;
             *now = (LinkState::Connecting, None);
         }
         self.changed.notify_one();
@@ -173,7 +175,7 @@ impl Links {
             }
             Err(e) => {
                 if wanted {
-                    self.set(id, LinkState::Off, None);
+                    self.set(id, before, None);
                 }
                 return Err(e);
             }
@@ -194,12 +196,131 @@ impl Links {
         }
     }
 
+    /// `id` is wanted: from now on it is tried as one that dropped, unless it is connected.
+    pub fn expect(&self, id: Uuid) {
+        if self.state(id) == LinkState::Off {
+            self.set(id, LinkState::Lost, None);
+        }
+    }
+
+    /// The hosts whose link dropped.
+    pub fn dropped(&self) -> Vec<Uuid> {
+        let all = self.all.lock().unwrap();
+        let lost = all.iter().filter(|(_, l)| l.0 == LinkState::Lost);
+        lost.map(|(id, _)| *id).collect()
+    }
+
+    /// Calls `attempt` until the dropped link of `id` is back, less and less often. An error when
+    /// only the user can help; it counts as not connected then.
+    pub async fn again<F: Future<Output = Result<(), SshError>>>(
+        &self,
+        id: Uuid,
+        attempt: impl Fn() -> F,
+    ) -> Result<(), SshError> {
+        for wait in [0, 1, 2, 5, 10].into_iter().chain(std::iter::repeat(30)) {
+            tokio::time::sleep(Duration::from_secs(wait)).await;
+            // Back already, or the user let it go.
+            if self.state(id) != LinkState::Lost {
+                break;
+            }
+            match attempt().await {
+                Ok(()) => break,
+                Err(e) if e.needs_user() => {
+                    self.set(id, LinkState::Off, None);
+                    return Err(e);
+                }
+                Err(_) => {}
+            }
+        }
+        Ok(())
+    }
+
     /// Ends the link to `id`, if there is one.
     pub async fn disconnect(&self, id: Uuid) {
         let had = self.all.lock().unwrap().remove(&id);
         self.changed.notify_one();
         if let Some((_, Some(link))) = had {
             link.close().await;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    /// Links with one that dropped.
+    fn dropped() -> (Links, Uuid) {
+        let (links, id) = (Links::default(), Uuid::now_v7());
+        links.expect(id);
+        assert_eq!(links.dropped(), vec![id]);
+        (links, id)
+    }
+
+    /// Tries that end as `ends` says, one after another.
+    async fn tries(links: &Links, id: Uuid, ends: &[fn() -> Result<(), SshError>]) -> usize {
+        let n = AtomicUsize::new(0);
+        let attempt = || {
+            let i = n.fetch_add(1, Ordering::SeqCst);
+            async move { ends[i]() }
+        };
+        tokio::time::timeout(Duration::from_secs(3600), links.again(id, attempt))
+            .await
+            .expect("in time")
+            .ok();
+        n.load(Ordering::SeqCst)
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_dropped_link_is_tried_until_it_is_back() {
+        let (links, id) = dropped();
+        let away = || Err(SshError::Unreachable("no route".into()));
+        let ends = [away, away, away, away, away, away, || Ok(())];
+        assert_eq!(tries(&links, id, &ends).await, 7);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn it_is_given_up_when_only_the_user_can_help() {
+        let (links, id) = dropped();
+        let changed = || {
+            Err(SshError::HostKeyChanged {
+                fingerprint: "x".into(),
+            })
+        };
+        assert_eq!(tries(&links, id, &[changed]).await, 1);
+        assert_eq!(links.state(id), LinkState::Off);
+        // One the user disconnected is left alone.
+        let (links, id) = dropped();
+        links.disconnect(id).await;
+        assert_eq!(tries(&links, id, &[]).await, 0);
+    }
+
+    #[tokio::test]
+    async fn a_failed_try_leaves_it_as_it_was() {
+        let links = Arc::new(Links::default());
+        let nobody = Resolved {
+            host: "127.0.0.1".into(),
+            hostname: "127.0.0.1".into(),
+            user: "nobody".into(),
+            port: 1,
+            identity_files: vec![],
+            identity_agent: None,
+            host_key_alias: None,
+            known_hosts_files: vec![],
+            strict_host_key_checking: "yes".into(),
+            proxy_command: None,
+            proxy_jump: None,
+        };
+        for (before, id) in [
+            (LinkState::Off, Uuid::now_v7()),
+            (LinkState::Lost, Uuid::now_v7()),
+        ] {
+            if before == LinkState::Lost {
+                links.expect(id);
+            }
+            assert!(links.connect(id, &nobody, false, None).await.is_err());
+            assert_eq!(links.state(id), before);
         }
     }
 }

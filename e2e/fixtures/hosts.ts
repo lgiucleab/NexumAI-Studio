@@ -2,9 +2,19 @@
 import { emit } from '@tauri-apps/api/event'
 import type { Account, HostRow } from '../../src/lib/api'
 
+declare global {
+  // Merges into the DOM's Window, which only an interface can do.
+  // oxlint-disable-next-line typescript/consistent-type-definitions
+  interface Window {
+    /** SSH hosts that are there from the start (set by a test before loading), and how one changes. */
+    __hosts?: HostRow[]
+    __changeHost: (id: string, part: Partial<HostRow>) => void
+  }
+}
+
 /** The key every host here shows. */
 const KEY = 'SHA256:k3VxExampleOnly9fQe'
-let list: HostRow[] = []
+let list: HostRow[] = window.__hosts ?? []
 /** Where the project is on each host. */
 const folders: Record<string, string> = {}
 
@@ -25,6 +35,8 @@ function change(id: unknown, part: Partial<HostRow>) {
   void emit('ssh://changed')
   return null
 }
+
+window.__changeHost = change
 
 /** The hosts' commands. A host is new until its key was trusted; one named "down" never answers. */
 export const hostReplies: Record<string, (args: Record<string, unknown>) => unknown> = {
@@ -53,10 +65,12 @@ export const hostReplies: Record<string, (args: Record<string, unknown>) => unkn
       change(id, { error })
       throw error
     }
-    if (trust !== KEY) {
+    if (trust !== KEY && !list.find((h) => h.host.id === id)?.host.inUse) {
       return KEY
     }
-    return change(id, { state: 'on', helper: 'missing' })
+    // One that was in use has its helper.
+    const known = list.find((h) => h.host.id === id)?.host.inUse
+    return change(id, { state: 'on', helper: known ? 'on' : 'missing' })
   },
   ssh_disconnect: ({ id }) => change(id, { state: 'off', helper: null }),
   ssh_install: ({ id }) => change(id, { helper: 'on', running: 2 }),

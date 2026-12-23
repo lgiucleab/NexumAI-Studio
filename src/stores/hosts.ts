@@ -14,6 +14,47 @@ export type NewHost = { id: string; name: string; fingerprint: string }
 /** A connected host without the helper, or with one of another version. */
 export type NoHelper = { id: string; name: string; old: boolean }
 
+/** Whether programs can run there and files be read. */
+export const isOn = (row: api.HostRow | undefined) => row?.state === 'on' && row.helper === 'on'
+
+/** A host's row. */
+const rowOf = (id: string | null) => useHosts.getState().list?.find((h) => h.host.id === id)
+
+/** Whether the host is known and not connected; never for this computer (null). */
+export function isAway(id: string | null): boolean {
+  const row = rowOf(id)
+  return !!row && !isOn(row)
+}
+
+/** Resolves when the host is connected. */
+export function onceOn(id: string): Promise<void> {
+  return new Promise((done) => {
+    if (isOn(rowOf(id))) {
+      return done()
+    }
+    const stop = useHosts.subscribe(() => {
+      if (isOn(rowOf(id))) {
+        stop()
+        done()
+      }
+    })
+  })
+}
+
+/** Calls `fn` with each host that is connected from now on. */
+export const onConnected = (fn: (id: string) => void) =>
+  useHosts.subscribe((now, before) => {
+    for (const row of now.list ?? []) {
+      if (isOn(row) && !isOn(before.list?.find((h) => h.host.id === row.host.id))) {
+        fn(row.host.id)
+      }
+    }
+  })
+
+/** The row of a host that is not connected, re-rendering with it. */
+export const useAway = (id: string | null) =>
+  useHosts((s) => s.list?.find((h) => h.host.id === id && !isOn(h)))
+
 /** The list, and connecting. */
 type Hosts = {
   /** null until first read. */
@@ -83,9 +124,8 @@ export const useHosts = create<Hosts>()((set, get) => ({
   async reconnect() {
     await get().load()
     if (sshReconnect()) {
-      const used = (get().list ?? []).filter((h) => h.host.inUse && h.state === 'off')
       // Not `connect`: nobody asked for these just now, so none may open a question.
-      used.forEach((h) => void api.sshConnect(h.host.id, systemSsh(), null).catch(() => null))
+      await api.sshReconnect(systemSsh()).catch((e: api.ApiError) => toastError(e))
     }
   }
 }))

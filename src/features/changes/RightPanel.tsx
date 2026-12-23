@@ -29,6 +29,7 @@ import {
   useSyncExternalStore,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
+  type ReactNode,
   type RefObject
 } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -43,7 +44,7 @@ import {
 import { Tip } from '../../components/ui/tooltip'
 import { cn } from '../../lib/cn'
 import { isMac, modHeld, modLabel } from '../../lib/platform'
-import { activeTab, panelTarget, tabsOf, useApp } from '../../stores/app'
+import { activeTab, panelTarget, tabsOf, targetKey, useApp } from '../../stores/app'
 import { clampWidth, MIN_WIDTH, usePanel } from '../../stores/panel'
 import type { ItemKind, PanelTab } from '../../stores/tabs'
 import { fitTools } from './activity-bar-overflow'
@@ -52,6 +53,7 @@ import { AgentTab } from './AgentTab'
 import { ChangesTab } from './ChangesTab'
 import { FilesTab } from './FilesTab'
 import { SideChatTab, sideChatShortcut } from './SideChatTab'
+import { OnceConnected } from '../ssh/AwayBar'
 import { TasksBadge, TasksTab } from '../tasks/TasksTab'
 import { InsertionBar, TabDragArea, useTabDrag } from './TabDrag'
 import { TabHoverCard } from '../../components/ui/tab-hover-card'
@@ -257,17 +259,33 @@ export function RightPanel() {
           ) : tab.kind === 'agent' ? (
             <AgentTab />
           ) : tab.kind === 'changes' ? (
-            <ChangesTab />
+            <Files>
+              <ChangesTab />
+            </Files>
           ) : tab.kind === 'sidechat' ? (
             <SideChatTab />
           ) : tab.kind === 'tasks' ? (
             <TasksTab />
           ) : (
-            <FilesTab />
+            <Files>
+              <FilesTab />
+            </Files>
           )}
         </div>
       )}
     </aside>
+  )
+}
+
+/** A tab that reads the shown target's files, which a host has to be connected for. */
+function Files({ children }: { children: ReactNode }) {
+  const target = useApp(useShallow(panelTarget))
+  return target ? (
+    <OnceConnected key={targetKey(target)} target={target}>
+      {children}
+    </OnceConnected>
+  ) : (
+    children
   )
 }
 

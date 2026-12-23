@@ -135,6 +135,13 @@ pub fn helper(host: Uuid) -> Result<Arc<Helper>> {
     helper.filter(|h| h.connected()).ok_or_else(away)
 }
 
+/// Waits until every connected host heard what was asked of it so far, but not long.
+pub async fn flush() {
+    let all: Vec<_> = HELPERS.read().unwrap().values().cloned().collect();
+    let heard = futures_util::future::join_all(all.iter().map(|h| h.list()));
+    let _ = tokio::time::timeout(std::time::Duration::from_secs(1), heard).await;
+}
+
 /// Starts a program on `host`. `args` and `env` may name folders there as the app does.
 pub async fn start(
     host: Uuid,

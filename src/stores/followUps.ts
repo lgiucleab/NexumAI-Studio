@@ -9,7 +9,8 @@ import * as api from '../lib/api'
 import type { ApiError, AttachmentSource, FollowUp } from '../lib/api'
 import { toastError } from '../lib/toast'
 import { isMain, MAIN, windowLabel } from '../lib/windowLabel'
-import { findSession, useApp } from './app'
+import { findSession, hostOfTarget, useApp } from './app'
+import { isAway, onConnected } from './hosts'
 import { ask, tell } from './windows'
 
 /** The store's data and actions. */
@@ -160,6 +161,7 @@ export const useFollowUps = create<FollowUps>()((set, get) => {
         !Object.values(get().editingElsewhere).includes(first.id) &&
         status &&
         status !== 'running' &&
+        !isAway(hostOfTarget(app, { sessionId })) &&
         !app.running[`cli:${sessionId}`]
       ) {
         await get().send(sessionId, [first.id])
@@ -167,3 +169,14 @@ export const useFollowUps = create<FollowUps>()((set, get) => {
     }
   }
 })
+
+/** From now on, sends what was written while a host was away when it is back; returns the stop. */
+export const sendWhenBack = () =>
+  onConnected((host) => {
+    const { list, next } = useFollowUps.getState()
+    for (const id of new Set(list.map((f) => f.sessionId))) {
+      if (hostOfTarget(useApp.getState(), { sessionId: id }) === host) {
+        void next(id)
+      }
+    }
+  })

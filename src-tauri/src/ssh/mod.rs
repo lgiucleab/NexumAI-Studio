@@ -56,6 +56,18 @@ pub enum SshError {
 }
 
 impl SshError {
+    /// Whether trying again is of no use before the user does something.
+    pub fn needs_user(&self) -> bool {
+        matches!(
+            self,
+            Self::UnknownHost { .. }
+                | Self::HostKeyChanged { .. }
+                | Self::Auth
+                | Self::KeyLocked(_)
+                | Self::Config(_)
+        )
+    }
+
     /// The code the window has a text for.
     pub fn code(&self) -> &'static str {
         match self {

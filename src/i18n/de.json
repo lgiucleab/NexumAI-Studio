@@ -3814,7 +3814,7 @@
       "off": "Nicht verbunden",
       "connecting": "Verbinden…",
       "on": "Verbunden",
-      "lost": "Verbindung verloren"
+      "lost": "Verbindung wird wiederhergestellt…"
     },
     "connect": "Verbinden",
     "disconnect": "Trennen",
@@ -3875,6 +3875,14 @@
     "signedInThere": "Dort angemeldet",
     "signInHint": "Die Anmeldung öffnet ein Terminal auf {{name}}, und die offizielle CLI führt sie durch. Deine Anmeldungen auf diesem Computer werden nie kopiert.",
     "looking": "Agenten auf {{name}} werden gesucht…",
-    "noAgents": "Auf {{name}} ist kein Agent installiert. Installiere dort einen und öffne dies erneut."
+    "noAgents": "Auf {{name}} ist kein Agent installiert. Installiere dort einen und öffne dies erneut.",
+    "away": {
+      "lost": "Verbindung zu {{name}} wird wiederhergestellt…",
+      "off": "{{name}} ist nicht verbunden.",
+      "works": "Der Agent arbeitet dort weiter.",
+      "tryNow": "Jetzt versuchen",
+      "missed": "Was du verpasst hast, erscheint hier, sobald die Verbindung zurück ist.",
+      "placeholder": "Nächste Nachricht · wird bei Verbindung gesendet"
+    }
   }
 }

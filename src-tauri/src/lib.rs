@@ -174,6 +174,7 @@ pub fn run() {
             ssh::commands::ssh_rename,
             ssh::commands::ssh_remove,
             ssh::commands::ssh_connect,
+            ssh::commands::ssh_reconnect,
             ssh::commands::ssh_disconnect,
             ssh::commands::ssh_install,
             ssh::commands::ssh_uninstall,
@@ -510,7 +511,10 @@ pub fn run() {
                 keep_awake::release();
                 browser::shutdown();
                 if let Ok(ready) = &app.state::<commands::AppState>().0 {
-                    tauri::async_runtime::block_on(ready.sessions.shutdown_all());
+                    tauri::async_runtime::block_on(async {
+                        ready.sessions.shutdown_all().await;
+                        ssh::place::flush().await;
+                    });
                 }
             }
         });

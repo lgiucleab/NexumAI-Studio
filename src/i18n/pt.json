@@ -3814,7 +3814,7 @@
       "off": "Não conectado",
       "connecting": "Conectando…",
       "on": "Conectado",
-      "lost": "Conexão perdida"
+      "lost": "Reconectando…"
     },
     "connect": "Conectar",
     "disconnect": "Desconectar",
@@ -3875,6 +3875,14 @@
     "signedInThere": "Conectado lá",
     "signInHint": "O login abre um terminal em {{name}} e a CLI oficial faz tudo. Seus logins neste computador nunca são copiados.",
     "looking": "Procurando agentes em {{name}}…",
-    "noAgents": "Nenhum agente está instalado em {{name}}. Instale um lá e abra isto de novo."
+    "noAgents": "Nenhum agente está instalado em {{name}}. Instale um lá e abra isto de novo.",
+    "away": {
+      "lost": "Reconectando a {{name}}…",
+      "off": "{{name}} não está conectado.",
+      "works": "O agente continua trabalhando lá.",
+      "tryNow": "Tentar agora",
+      "missed": "O que você perdeu aparece aqui quando a conexão voltar.",
+      "placeholder": "Próxima mensagem · enviada ao conectar"
+    }
   }
 }

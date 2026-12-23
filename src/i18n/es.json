@@ -3814,7 +3814,7 @@
       "off": "Sin conexión",
       "connecting": "Conectando…",
       "on": "Conectado",
-      "lost": "Conexión perdida"
+      "lost": "Reconectando…"
     },
     "connect": "Conectar",
     "disconnect": "Desconectar",
@@ -3875,6 +3875,14 @@
     "signedInThere": "Sesión iniciada allí",
     "signInHint": "El inicio de sesión abre una terminal en {{name}} y lo hace la CLI oficial. Tus sesiones de este ordenador nunca se copian.",
     "looking": "Buscando agentes en {{name}}…",
-    "noAgents": "No hay ningún agente instalado en {{name}}. Instala uno allí y vuelve a abrir esto."
+    "noAgents": "No hay ningún agente instalado en {{name}}. Instala uno allí y vuelve a abrir esto.",
+    "away": {
+      "lost": "Reconectando con {{name}}…",
+      "off": "{{name}} no está conectado.",
+      "works": "El agente sigue trabajando allí.",
+      "tryNow": "Probar ahora",
+      "missed": "Lo que te hayas perdido aparecerá aquí cuando vuelva.",
+      "placeholder": "Próximo mensaje · se envía al conectar"
+    }
   }
 }

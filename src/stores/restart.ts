@@ -8,7 +8,8 @@ import { create } from 'zustand'
 import * as api from '../lib/api'
 import { useChatPrefs } from '../lib/chat-prefs'
 import { RESTART_PROMPT } from '../features/chat/restartPrompt'
-import { findSession, useApp } from './app'
+import { findSession, hostOfTarget, useApp } from './app'
+import { onceOn } from './hosts'
 import { STALE, useLimits } from './limits'
 
 /** The agent terminals that ended with an error, by chat, until they run again. */
@@ -42,7 +43,17 @@ export async function resumeCutOff(now = Date.now()) {
     const session = findSession(useApp.getState(), id)
     const since = now - (session?.lastActivityAt ?? 0)
     if (session?.mode === 'chat' && since < STALE && !useLimits.getState().waits[id]) {
-      await restart(id)
+      const host = hostOfTarget(useApp.getState(), { sessionId: id })
+      if (host) {
+        // Its host is connected only later, and the user may have gone on by then.
+        void onceOn(host).then(() => {
+          if (findSession(useApp.getState(), id)?.status === 'error') {
+            void restart(id)
+          }
+        })
+      } else {
+        await restart(id)
+      }
     }
   }
 }

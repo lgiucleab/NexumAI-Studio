@@ -16,9 +16,15 @@ const sessions = [
   chat('a'),
   chat('old', { lastActivityAt: NOW - 90_000_000 }),
   chat('waits'),
-  chat('cli', { mode: 'cli' })
+  chat('cli', { mode: 'cli' }),
+  chat('there', { status: 'error' }),
+  chat('sent', { status: 'running' })
 ]
+let connect = () => {}
+vi.mock('./hosts', () => ({ onceOn: () => new Promise<void>((done) => (connect = done)) }))
 vi.mock('./app', () => ({
+  hostOfTarget: (_: unknown, t: { sessionId: string }) =>
+    ['there', 'sent'].includes(t.sessionId) ? 'box' : null,
   findSession: (_: unknown, id: string) => sessions.find((x) => x.id === id),
   useApp: {
     getState: () => ({
@@ -59,4 +65,16 @@ test('a terminal that ended with an error is opened again, one ended by the user
   expect(useCrashed.getState().a).toBe(false)
   await restart('a')
   expect(sent).toEqual(['a'])
+})
+
+test('a chat on a host goes on once that is connected, unless the user went on already', async () => {
+  for (const id of ['there', 'sent']) {
+    cutOff = [id]
+    await resumeCutOff(NOW)
+    expect(sent).toEqual([])
+    connect()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(sent).toEqual(id === 'there' ? ['there'] : [])
+    sent.length = 0
+  }
 })

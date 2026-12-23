@@ -21,7 +21,14 @@ vi.mock('../lib/api', () => ({
   followUpsPause: async (_: string, paused: boolean) =>
     void (db = db.map((f) => ({ ...f, paused })))
 }))
+let away = false
+let back: (host: string) => void
+vi.mock('./hosts', () => ({
+  isAway: () => away,
+  onConnected: (fn: typeof back) => void (back = fn)
+}))
 vi.mock('./app', () => ({
+  hostOfTarget: () => 'box',
   findSession: () => ({ status }),
   useApp: {
     getState: () => ({
@@ -39,7 +46,7 @@ vi.mock('./app', () => ({
   }
 }))
 
-const { useFollowUps } = await import('./followUps')
+const { sendWhenBack, useFollowUps } = await import('./followUps')
 const queue = () => useFollowUps.getState()
 /** A waiting message named by its text. */
 const item = (text: string, extra: Partial<FollowUp> = {}): FollowUp => ({
@@ -119,4 +126,19 @@ test('a message queued just after the turn ended is sent at once', async () => {
   await queue().add('s1', 'late', [])
   await settle()
   expect(sent).toEqual([['late']])
+})
+
+test('a message for a host that is away waits until it is back', async () => {
+  away = true
+  sendWhenBack()
+  expect(await queue().add('s1', 'a', [])).toBe(true)
+  await settle()
+  expect(sent).toEqual([])
+  away = false
+  back('other')
+  await settle()
+  expect(sent).toEqual([])
+  back('box')
+  await settle()
+  expect(sent).toEqual([['a']])
 })

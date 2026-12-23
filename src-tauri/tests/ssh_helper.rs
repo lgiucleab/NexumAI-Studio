@@ -138,6 +138,40 @@ async fn a_program_goes_on_while_the_line_is_down() {
     install::remove(&link).await.unwrap();
 }
 
+#[tokio::test]
+async fn what_an_earlier_run_of_the_app_left_ends_there() {
+    let (_f, _links, link) = host(47).await;
+    install::send(&link, &built()).await.unwrap();
+    let (mine, other) = (Uuid::now_v7(), Uuid::now_v7());
+    let elsewhere = Arc::new(Helper::of(other));
+    let _other = join(&elsewhere, &link).await;
+    elsewhere.start(sh("sleep 60")).await.unwrap();
+    let before = Arc::new(Helper::of(mine));
+    let line = join(&before, &link).await;
+    before.start(sh("sleep 60")).await.unwrap();
+    assert_eq!(before.list().await.unwrap().len(), 2);
+    line.abort();
+    let _ = line.await;
+
+    // The app starts again and knows nothing of it; another computer's program is not touched.
+    let now = Arc::new(Helper::of(mine));
+    let _line = join(&now, &link).await;
+    let started = now.start(sh("sleep 60")).await.unwrap();
+    let mut left = vec![];
+    for _ in 0..50 {
+        left = now.list().await.unwrap();
+        if left.len() == 2 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let ids: Vec<_> = left.iter().map(|p| p.id.as_str()).collect();
+    assert_eq!(ids.len(), 2, "{ids:?}");
+    assert!(ids.contains(&started.control.id.as_str()));
+    assert!(ids.iter().any(|id| id.starts_with(&other.to_string())));
+    install::remove(&link).await.unwrap();
+}
+
 /// A connected host with a helper at work, whose folders the app can use.
 async fn served(seed: u8) -> (Fixture, Arc<Links>, Arc<Link>, Uuid) {
     let (f, links, link) = host(seed).await;

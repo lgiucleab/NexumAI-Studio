@@ -71,6 +71,9 @@ impl State {
 pub struct Helper {
     state: Mutex<State>,
     home: Mutex<String>,
+    /// Begins the id of every program of this app on this host: another computer of the user may
+    /// have programs there too.
+    owner: Uuid,
 }
 
 /// Takes a line back when its future ends or is dropped, so that no answer is waited for in vain.
@@ -93,6 +96,14 @@ fn lost() -> SshError {
 }
 
 impl Helper {
+    /// The helper of the host the app knows as `owner`.
+    pub fn of(owner: Uuid) -> Self {
+        Self {
+            owner,
+            ..Self::default()
+        }
+    }
+
     /// Whether there is a line to it now.
     pub fn connected(&self) -> bool {
         let s = self.state.lock().unwrap();
@@ -178,6 +189,20 @@ impl Helper {
                 s.ask(Ask::EndInput { id }, vec![]);
             }
         }
+        // Not waited for: what the answer names and nobody here knows is ended (`end_left`).
+        s.ask(Ask::List, vec![]);
+    }
+
+    /// Ends the programs an earlier run of the app left there, when it crashed or closed without
+    /// a line: their chats go on with a program of their own, and two would get in each other's way.
+    fn end_left(&self, s: &mut State, all: Vec<Listed>) {
+        let ours = format!("{}-", self.owner);
+        for Listed { id, .. } in all {
+            if id.starts_with(&ours) && !s.programs.contains_key(&id) {
+                s.ask(Ask::Kill { id: id.clone() }, vec![]);
+                s.ask(Ask::Forget { id }, vec![]);
+            }
+        }
     }
 
     /// Takes in what the helper says.
@@ -185,11 +210,11 @@ impl Helper {
         let mut s = self.state.lock().unwrap();
         match say {
             Say::Hello { .. } | Say::Attached { .. } => {}
-            Say::Done { re } | Say::Programs { re, .. } => {
-                if let Some(w) = s.waiting.remove(&re) {
-                    let _ = w.send(say);
-                }
-            }
+            Say::Done { re } | Say::Programs { re, .. } => match (s.waiting.remove(&re), say) {
+                (Some(w), say) => drop(w.send(say)),
+                (None, Say::Programs { all, .. }) => self.end_left(&mut s, all),
+                _ => {}
+            },
             Say::Failed {
                 re,
                 missing,
@@ -262,7 +287,7 @@ impl Helper {
 
     /// Starts a program on the host.
     pub async fn start(self: &Arc<Self>, start: Start) -> Result<Program, SshError> {
-        let id = Uuid::now_v7().to_string();
+        let id = format!("{}-{}", self.owner, Uuid::now_v7());
         let ((out_to, out), (err_to, err)) = (mpsc::unbounded_channel(), mpsc::unbounded_channel());
         let (exit, ended) = watch::channel(None);
         let remote = Remote {

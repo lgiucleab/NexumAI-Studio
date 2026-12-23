@@ -147,6 +147,8 @@ export type ComposerProps = {
     queues: boolean
     /** The CLI takes a message into a running turn; the others are stopped first. */
     steers: boolean
+    /** Its host is not connected: messages wait until it is. */
+    away?: boolean
     /** The waiting message being edited here, if any. */
     editing: FollowUp | null
     onQueue: (text: string, attachments: AttachmentSource[]) => Promise<boolean>
@@ -549,7 +551,9 @@ export function Composer(p: ComposerProps) {
   }
 
   // While the agent works, Enter queues or sends into the turn; ⌘Enter does the other.
-  const working = p.running && !aside ? p.followUps : undefined
+  const away = !aside && !!p.followUps?.away
+  const working = (p.running || away) && !aside ? p.followUps : undefined
+  const queues = away || !!working?.queues
   /** Queues, saves or sends, and clears the box unless that failed. `other`: ⌘Enter. */
   async function send(other = false) {
     if (dictation.state !== 'idle') {
@@ -559,7 +563,7 @@ export function Composer(p: ComposerProps) {
       return
     }
     if (!canSend) {
-      if (other && text === '' && working && !editing) {
+      if (other && text === '' && working && !away && !editing) {
         working.onSteerFirst()
       }
       return
@@ -582,7 +586,7 @@ export function Composer(p: ComposerProps) {
     const go =
       aside && p.onSide
         ? p.onSide
-        : working && working.queues !== other
+        : working && (away || queues !== other)
           ? working.onQueue
           : p.onSend
     // A CLI command only works as the first word, so it goes without the quote.
@@ -604,9 +608,11 @@ export function Composer(p: ComposerProps) {
     t(
       aside
         ? 'chat.own.sidePlaceholder'
-        : working?.queues
-          ? 'followUps.placeholder'
-          : 'chat.placeholder'
+        : away
+          ? 'ssh.away.placeholder'
+          : queues
+            ? 'followUps.placeholder'
+            : 'chat.placeholder'
     )
   /** What ⌘Enter does now. */
   const hint = !working?.queues ? 'hintQueue' : working.steers ? 'hintSteer' : 'hintInterrupt'
@@ -926,7 +932,7 @@ export function Composer(p: ComposerProps) {
               onSwitch={p.onSwitch}
             />
             {p.context !== null && <ContextRing use={p.context} />}
-            {working && !editing && (
+            {working && !away && !editing && (
               <span className="hidden text-2xs text-faint @md:inline">
                 {t(`followUps.${hint}`, { key: `${modLabel}↵` })}
               </span>
@@ -949,11 +955,7 @@ export function Composer(p: ComposerProps) {
                   onClick={() => void send()}
                   disabled={!canSend && !dictating}
                   aria-label={t(
-                    editing
-                      ? 'followUps.save'
-                      : working?.queues
-                        ? 'followUps.queueButton'
-                        : 'chat.send'
+                    editing ? 'followUps.save' : queues ? 'followUps.queueButton' : 'chat.send'
                   )}
                   className="grid size-8 flex-none place-items-center rounded-full bg-primary text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:bg-foreground/12 disabled:text-muted-foreground"
                 >

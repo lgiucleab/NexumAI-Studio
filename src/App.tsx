@@ -23,6 +23,7 @@ import { InstallDialog } from './features/ssh/InstallDialog'
 import { TrustDialog } from './features/ssh/TrustDialog'
 import { startWindows } from './features/windows/peers'
 import { useApp } from './stores/app'
+import { sendWhenBack } from './stores/followUps'
 import { useHosts } from './stores/hosts'
 import { useSync } from './stores/sync'
 import { useSetup } from './stores/setup'
@@ -75,6 +76,7 @@ export default function App() {
   useEffect(startWindows, [])
   // Sync events and polling run once the backend is up.
   useEffect(() => (ready === 'ok' ? useSync.getState().init() : undefined), [ready])
+  useEffect(() => sendWhenBack(), [])
   // The SSH hosts that were in use when the app closed.
   useEffect(() => void (ready === 'ok' && useHosts.getState().reconnect()), [ready])
   // Which agents are installed: menus offer only those.

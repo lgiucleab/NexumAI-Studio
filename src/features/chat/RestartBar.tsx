@@ -7,6 +7,8 @@ import { RotateCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui/button'
 import type { Session } from '../../lib/api'
+import { hostOfTarget, useApp } from '../../stores/app'
+import { useAway } from '../../stores/hosts'
 import { useLimits } from '../../stores/limits'
 import { restart, useCrashed } from '../../stores/restart'
 
@@ -15,7 +17,8 @@ export function RestartBar({ session }: { session: Session }) {
   const { t } = useTranslation()
   const crashed = useCrashed((s) => s[session.id])
   const waiting = useLimits((s) => !!s.waits[session.id] || !!s.switching[session.id])
-  if (waiting || session.status === 'running' || (!crashed && session.status !== 'error')) {
+  const away = useAway(useApp((s) => hostOfTarget(s, { sessionId: session.id })))
+  if (away || waiting || session.status === 'running' || (!crashed && session.status !== 'error')) {
     return null
   }
   const client = t(`clients.${session.client}`)

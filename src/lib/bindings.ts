@@ -1309,7 +1309,7 @@ export type LineCount = {
 
 /**  How the link to a host stands. */
 export type LinkState = "off" | "connecting" | "on" | 
-/**  It dropped by itself. */
+/**  It dropped by itself, and is tried again until it is back ([`Links::again`]). */
 "lost";
 
 /**  The user's answer to that question. */

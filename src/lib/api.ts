@@ -1512,6 +1512,8 @@ export const sshRemove = (id: string) => call<void>('ssh_remove', none, { id })
  */
 export const sshConnect = (id: string, useSystem: boolean, trust: string | null) =>
   call<string | null>('ssh_connect', z.string().nullable(), { id, useSystem, trust })
+/** Connects the hosts that were in use, now or when they can be reached. */
+export const sshReconnect = (useSystem: boolean) => call<void>('ssh_reconnect', none, { useSystem })
 /** Ends the link to a host. */
 export const sshDisconnect = (id: string) => call<void>('ssh_disconnect', none, { id })
 /** Puts the helper on a connected host; an older one ends with all it runs. */

@@ -20,6 +20,7 @@ import {
   compareOpen,
   findSession,
   focusedContent,
+  hostOfTarget,
   sentMessages,
   targetKey,
   useApp,
@@ -68,6 +69,7 @@ import { CreatingBody } from '../creating/CreatingBody'
 import { useCreating } from '../../stores/creating'
 import { useHooks } from '../../stores/hooks'
 import { RepoChips } from '../worktree/RepoChips'
+import { AwayBar, MissedNote } from '../ssh/AwayBar'
 import { RunOn, runOn } from '../ssh/RunOn'
 import { BranchFrom } from '../worktree/BranchFrom'
 import { ParentChip } from '../sidebar/ParentChip'
@@ -398,6 +400,7 @@ export function ChatView({ content, compact }: Props) {
   const handingOff = !!session && state.continuing === session.id
   // Made on another device: read-only here, no CLI view.
   const remote = session?.originDevice ? session : null
+  const onHost = session && !remote ? hostOfTarget(state, { sessionId: session.id }) : null
   const queued = session ? state.queue.filter((q) => q.sessionId === session.id) : []
   // A team agent's pending hand-over shows as a card under its chat.
   const team = session
@@ -483,6 +486,7 @@ export function ChatView({ content, compact }: Props) {
           }
         />
       )}
+      <AwayBar host={onHost} running={running} />
       {cli ? (
         <TerminalView termKey={`cli:${content.id}`} />
       ) : creation ? (
@@ -568,6 +572,7 @@ export function ChatView({ content, compact }: Props) {
           )}
         </ChatAgents>
       )}
+      {running && !cli && <MissedNote host={onHost} />}
       {draftProject && <WorktreeNotice projectId={draftProject} />}
       {session && <SetupNotice sessionId={session.id} />}
       {session && <CrewCard session={session} />}

@@ -98,7 +98,7 @@ impl Connection {
         };
         let config = Arc::new(client::Config {
             // Keeps a quiet session (an idle shell) alive through NATs, and notices a dead host.
-            keepalive_interval: Some(Duration::from_secs(30)),
+            keepalive_interval: Some(Duration::from_secs(15)),
             ..Default::default()
         });
         let addr = (host.hostname.as_str(), host.port);

@@ -17,7 +17,8 @@ use crate::commands::{ApiError, AppState, home_dir};
 use crate::git::{self, GitError};
 use crate::process::{RunError, output_within};
 use serde::Serialize;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, Once};
 use std::time::Duration;
 use tauri::async_runtime::JoinHandle;
@@ -35,7 +36,6 @@ pub enum HelperState {
 }
 
 /// The helper of one host. `helper` stays while the app runs: it goes on over the next line.
-#[derive(Default)]
 struct Served {
     helper: Arc<Helper>,
     /// None while not connected.
@@ -44,6 +44,15 @@ struct Served {
 }
 
 impl Served {
+    /// The helper of `id`, not joined yet.
+    fn new(id: Uuid) -> Self {
+        Self {
+            helper: Arc::new(Helper::of(id)),
+            state: None,
+            line: None,
+        }
+    }
+
     /// Lets go of the line, on purpose.
     fn hang_up(&mut self) {
         self.state = None;
@@ -66,6 +75,10 @@ pub struct Hosts {
     /// Why a host could not be reached the last time.
     errors: Mutex<HashMap<Uuid, ApiError>>,
     told: Once,
+    /// The hosts being tried again after a drop.
+    trying: Mutex<HashSet<Uuid>>,
+    /// "Use system SSH", as the window last said it.
+    use_system: AtomicBool,
 }
 
 /// A host as the window shows it.
@@ -108,6 +121,57 @@ impl Hosts {
         Ok(r)
     }
 
+    /// Connects to `host` and joins its helper.
+    async fn reach(
+        &self,
+        app: &AppHandle,
+        id: Uuid,
+        host: &str,
+        trust: Option<&str>,
+    ) -> Result<(), SshError> {
+        let dropped = self.links.state(id) == LinkState::Lost;
+        let to = self.resolve(host, true).await?;
+        let use_system = self.use_system.load(Ordering::Relaxed);
+        self.links.connect(id, &to, use_system, trust).await?;
+        let settled = self.settle(app, id).await;
+        if settled.is_err()
+            && dropped
+            && let Some(link) = self.links.get(id)
+        {
+            // Without its helper it is not back: it goes on being tried.
+            self.links.lost(id, &link);
+        }
+        settled
+    }
+
+    /// Tries a host whose link dropped until it is back; what runs there goes on meanwhile.
+    fn try_again(&self, app: &AppHandle, id: Uuid) {
+        if !self.trying.lock().unwrap().insert(id) {
+            return;
+        }
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move {
+            let ssh = app.state::<Hosts>();
+            let state = app.state::<AppState>();
+            let host = state.ready().ok().and_then(|r| hosts::get(&r.db, id).ok());
+            let host = host.flatten();
+            let known = host.is_some();
+            if let Some(host) = host {
+                let attempt = || ssh.reach(&app, id, &host.host, None);
+                let links = ssh.links.clone();
+                if let Err(e) = links.again(id, attempt).await {
+                    ssh.errors.lock().unwrap().insert(id, e.into());
+                    changed(&app);
+                }
+            }
+            ssh.trying.lock().unwrap().remove(&id);
+            // Dropped again before this one was done: nobody else looks at it.
+            if known && ssh.links.state(id) == LinkState::Lost {
+                ssh.try_again(&app, id);
+            }
+        });
+    }
+
     /// Finds the helper on a host that was just connected, and joins it.
     async fn settle(&self, app: &AppHandle, id: Uuid) -> Result<(), SshError> {
         let Some(link) = self.links.get(id) else {
@@ -125,7 +189,7 @@ impl Hosts {
                 .lock()
                 .unwrap()
                 .entry(id)
-                .or_default()
+                .or_insert_with(|| Served::new(id))
                 .helper
                 .clone();
             place::serve(id, helper.clone());
@@ -145,7 +209,7 @@ impl Hosts {
         }
         {
             let mut all = self.served.lock().unwrap();
-            let s = all.entry(id).or_default();
+            let s = all.entry(id).or_insert_with(|| Served::new(id));
             s.hang_up();
             (s.state, s.line) = (Some(state), line);
         }
@@ -174,7 +238,8 @@ impl Hosts {
         (state, all.iter().filter(|p| p.running).count() as u32)
     }
 
-    /// Tells the window of every change of a link, from the first look at the list on.
+    /// Tells the window of every change of a link, and brings back those that dropped, from the
+    /// first look at the list on.
     fn follow(&self, app: &AppHandle) {
         self.told.call_once(|| {
             let (links, app) = (self.links.clone(), app.clone());
@@ -182,6 +247,9 @@ impl Hosts {
                 loop {
                     links.changed().await;
                     changed(&app);
+                    for id in links.dropped() {
+                        app.state::<Hosts>().try_again(&app, id);
+                    }
                 }
             });
         });
@@ -287,16 +355,13 @@ pub async fn ssh_connect(
         return Ok(None);
     };
     ssh.errors.lock().unwrap().remove(&id);
-    let connected = async {
-        let to = ssh.resolve(&host.host, true).await?;
-        ssh.links
-            .connect(id, &to, use_system, trust.as_deref())
-            .await?;
-        ssh.settle(&app, id).await
-    };
-    match connected.await {
+    ssh.use_system.store(use_system, Ordering::Relaxed);
+    match ssh.reach(&app, id, &host.host, trust.as_deref()).await {
         Ok(()) => {
-            hosts::set_in_use(db, id, ssh.links.state(id) == LinkState::On)?;
+            // Not on yet when another try is on its way already.
+            if ssh.links.state(id) == LinkState::On {
+                hosts::set_in_use(db, id, true)?;
+            }
             Ok(None)
         }
         // Asked once: after a yes it is the config that refuses, or the host shows another key.
@@ -308,6 +373,25 @@ pub async fn ssh_connect(
             Err(e)
         }
     }
+}
+
+/// Connects the hosts that were in use when the app closed, now or when they can be reached. None
+/// of them asks anything: one that needs the user says so in its row.
+#[tauri::command]
+pub async fn ssh_reconnect(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    ssh: State<'_, Hosts>,
+    use_system: bool,
+) -> Result<(), ApiError> {
+    ssh.use_system.store(use_system, Ordering::Relaxed);
+    ssh.follow(&app);
+    for host in hosts::list(&state.ready()?.db)? {
+        if host.in_use {
+            ssh.links.expect(host.id);
+        }
+    }
+    Ok(())
 }
 
 /// Ends the link to a host; it is not connected again by itself.

@@ -27,7 +27,9 @@ import {
   verticalInViewport,
   type DragLabel
 } from '../../lib/dnd'
+import { hostOfTarget, useApp } from '../../stores/app'
 import { useFollowUps, waiting } from '../../stores/followUps'
+import { useAway } from '../../stores/hosts'
 import { useSetup } from '../../stores/setup'
 import type { ComposerProps } from '../chat/Composer'
 
@@ -38,6 +40,7 @@ export function useComposerQueue(session: Session | undefined): ComposerProps['f
   const list = useFollowUps((s) => s.list)
   const open = useFollowUps((s) => s.editing)
   const id = session?.id
+  const away = !!useAway(useApp((s) => (id ? hostOfTarget(s, { sessionId: id }) : null)))
   return useMemo(() => {
     if (!id) {
       return undefined
@@ -47,6 +50,7 @@ export function useComposerQueue(session: Session | undefined): ComposerProps['f
     return {
       queues,
       steers,
+      away,
       editing: mine.find((f) => f.id === open) ?? null,
       onQueue: (text, attachments) => add(id, text, attachments),
       onSave: (item, text, attachments) => save(item, text, attachments),
@@ -57,7 +61,7 @@ export function useComposerQueue(session: Session | undefined): ComposerProps['f
         }
       }
     }
-  }, [id, list, open, queues, steers])
+  }, [id, list, open, queues, steers, away])
 }
 
 /** The queue of one chat; nothing when it is empty. */
@@ -67,6 +71,7 @@ export function FollowUpList({ session }: { session: Session }) {
   const { send, resume, reorder } = useFollowUps.getState()
   const steers = useSetup((s) => s.agents[session.client]?.steers !== false)
   const running = session.status === 'running'
+  const away = !!useAway(useApp((s) => hostOfTarget(s, { sessionId: session.id })))
   const sensors = useDragSensors()
   const accessibility = useDragAccessibility()
   if (items.length === 0) {
@@ -100,6 +105,7 @@ export function FollowUpList({ session }: { session: Session }) {
             variant="ghost"
             size="xs"
             className="ml-auto"
+            disabled={away}
             onClick={() => void send(session.id, ids)}
           >
             {t('followUps.sendAll')}
@@ -119,6 +125,7 @@ export function FollowUpList({ session }: { session: Session }) {
               <Card
                 key={f.id}
                 item={f}
+                away={away}
                 action={!running ? 'send' : steers ? 'steer' : 'interrupt'}
               />
             ))}
@@ -129,8 +136,16 @@ export function FollowUpList({ session }: { session: Session }) {
   )
 }
 
-/** One waiting message. `action`: what sending it now does. */
-function Card({ item, action }: { item: FollowUp; action: 'send' | 'steer' | 'interrupt' }) {
+/** One waiting message. `action`: what sending it now does; not while its host is `away`. */
+function Card({
+  item,
+  action,
+  away
+}: {
+  item: FollowUp
+  action: 'send' | 'steer' | 'interrupt'
+  away: boolean
+}) {
   const { t } = useTranslation()
   const editing = useFollowUps((s) => s.editing === item.id)
   const { send, edit, remove } = useFollowUps.getState()
@@ -171,7 +186,7 @@ function Card({ item, action }: { item: FollowUp; action: 'send' | 'steer' | 'in
         <Button
           variant="outline"
           size="xs"
-          disabled={editing}
+          disabled={editing || away}
           onClick={() => void send(item.sessionId, [item.id])}
         >
           {t(`followUps.${action}`)}
