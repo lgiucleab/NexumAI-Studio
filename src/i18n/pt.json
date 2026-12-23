@@ -253,7 +253,8 @@
       "folder": "Escolha a pasta do projeto no host em “Executar em”. Ela precisa estar em um repositório git.",
       "account": "Essa conta é de outro computador, não do computador da pasta deste chat.",
       "in_use": "Ainda há chats que usam este host. Exclua-os primeiro e depois remova-o.",
-      "port": "Não é possível abrir esta porta neste computador: outro programa a usa ou ela exige direitos de administrador. Escolha outro número."
+      "port": "Não é possível abrir esta porta neste computador: outro programa a usa ou ela exige direitos de administrador. Escolha outro número.",
+      "stopped": "Esta distribuição Linux está parada. Ao conectar, ela é iniciada."
     }
   },
   "clients": {
@@ -3899,6 +3900,14 @@
       "hereLabel": "Porta aqui (opcional)",
       "none": "Nada está escutando lá ainda",
       "onlyHere": "Só este computador pode abrir uma porta encaminhada."
+    },
+    "wsl": {
+      "title": "WSL",
+      "running": "Em execução",
+      "stopped": "Parada",
+      "add": "Adicionar",
+      "start": "Iniciar e adicionar",
+      "note": "O mesmo auxiliar funciona dentro da distribuição. Uma parada nunca é iniciada sem você."
     }
   }
 }

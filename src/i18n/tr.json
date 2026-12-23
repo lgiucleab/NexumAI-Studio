@@ -253,7 +253,8 @@
       "folder": "“Çalıştırılacak yer” altında projenin ana makinedeki klasörünü seç. Bir git deposunun içinde olmalı.",
       "account": "Bu hesap, bu sohbetin klasörünün bulunduğu bilgisayara ait değil.",
       "in_use": "Bu ana makineyi hâlâ kullanan sohbetler var. Önce onları sil, sonra kaldır.",
-      "port": "Bu port bu bilgisayarda açılamıyor: başka bir program kullanıyor ya da yönetici hakkı gerekiyor. Başka bir numara seç."
+      "port": "Bu port bu bilgisayarda açılamıyor: başka bir program kullanıyor ya da yönetici hakkı gerekiyor. Başka bir numara seç.",
+      "stopped": "Bu Linux dağıtımı durdurulmuş. Bağlanınca başlatılır."
     }
   },
   "clients": {
@@ -3899,6 +3900,14 @@
       "hereLabel": "Buradaki port (isteğe bağlı)",
       "none": "Orada henüz dinleyen bir şey yok",
       "onlyHere": "Yönlendirilen bir portu yalnızca bu bilgisayar açabilir."
+    },
+    "wsl": {
+      "title": "WSL",
+      "running": "Çalışıyor",
+      "stopped": "Durduruldu",
+      "add": "Ekle",
+      "start": "Başlat ve ekle",
+      "note": "Aynı yardımcı dağıtımın içinde çalışır. Durdurulmuş olan sensiz asla başlatılmaz."
     }
   }
 }

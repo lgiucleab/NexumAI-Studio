@@ -719,3 +719,64 @@ async fn a_port_there_is_open_on_this_computer_only() {
     assert!(closed.is_err());
     install::remove(&link).await.unwrap();
 }
+
+/// A `wsl.exe` as far as Nexum uses it. It writes down each start of a distribution that was not
+/// running.
+fn fake_wsl(dir: &Path) -> std::path::PathBuf {
+    use std::os::unix::fs::PermissionsExt;
+    let file = dir.join("wsl.exe");
+    let script = "#!/bin/sh\ncd \"$(dirname \"$0\")\" || exit 1\n\
+        if [ \"$*\" = '--list --running --quiet' ]; then cat running 2>/dev/null; exit 0; fi\n\
+        [ \"$1 $3\" = '-d --exec' ] || exit 9\n\
+        [ \"$2\" = Ubuntu ] || { echo 'no such distribution'; exit 255; }\n\
+        [ -e running ] || { echo Ubuntu > running; echo started >> starts; }\n\
+        shift 3; HOME=\"$PWD\" exec \"$@\"\n";
+    std::fs::write(&file, script).unwrap();
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o755)).unwrap();
+    file
+}
+
+#[tokio::test]
+async fn a_distribution_is_used_like_a_host_and_started_only_by_the_user() {
+    use nexum_lib::ssh::{SshError, wsl};
+    // Short: the helper's socket is in it.
+    let dir = tempfile::tempdir_in("/tmp").unwrap();
+    let home = dir.path().canonicalize().unwrap();
+    let program = fake_wsl(&home);
+    let ubuntu = wsl::Distro::new(program.clone(), "Ubuntu");
+    let links = Arc::new(Links::default());
+    let id = Uuid::now_v7();
+
+    // Nobody asked: it stays off, and is not tried again and again.
+    let asleep = links.connect_by(id, ubuntu.clone().open(false)).await;
+    let asleep = asleep.unwrap_err();
+    assert!(matches!(asleep, SshError::Stopped) && asleep.needs_user());
+    assert!(!home.join("starts").exists());
+
+    links
+        .connect_by(id, ubuntu.clone().open(true))
+        .await
+        .unwrap();
+    let link = links.get(id).unwrap();
+    assert_eq!(install::version(&link).await.unwrap(), None);
+    install::send(&link, &built()).await.unwrap();
+    let helper = Arc::new(Helper::default());
+    let line = join(&helper, &link).await;
+    assert_eq!(helper.home(), home.to_str().unwrap());
+    let mut p = helper.start(sh("echo \"it's $((1 + 1))\"")).await.unwrap();
+    assert_eq!(until(&mut p, "\n").await, "it's 2\n");
+    install::remove(&link).await.unwrap();
+    line.await.unwrap();
+
+    // Running already: it is taken up again by itself.
+    links.disconnect(id).await;
+    links.connect_by(id, ubuntu.open(false)).await.unwrap();
+    let starts = std::fs::read_to_string(home.join("starts")).unwrap();
+    assert_eq!(starts, "started\n");
+
+    let gone = wsl::Distro::new(program, "Debian").open(true).await;
+    let Err(SshError::Unreachable(said)) = gone else {
+        panic!("reached one that is not there");
+    };
+    assert_eq!(said, "no such distribution");
+}

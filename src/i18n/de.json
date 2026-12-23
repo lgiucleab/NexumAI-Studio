@@ -253,7 +253,8 @@
       "folder": "Wähle unter „Ausführen auf“ den Ordner des Projekts auf dem Host. Er muss in einem Git-Repository liegen.",
       "account": "Dieses Konto gehört zu einem anderen Computer als der Ordner dieses Chats.",
       "in_use": "Chats verwenden diesen Host noch. Lösche sie zuerst und entferne ihn dann.",
-      "port": "Dieser Port kann auf diesem Computer nicht geöffnet werden: Ein anderes Programm nutzt ihn oder er braucht Administratorrechte. Wähle eine andere Nummer."
+      "port": "Dieser Port kann auf diesem Computer nicht geöffnet werden: Ein anderes Programm nutzt ihn oder er braucht Administratorrechte. Wähle eine andere Nummer.",
+      "stopped": "Diese Linux-Distribution ist gestoppt. Beim Verbinden wird sie gestartet."
     }
   },
   "clients": {
@@ -3899,6 +3900,14 @@
       "hereLabel": "Port hier (optional)",
       "none": "Dort wartet noch nichts auf Verbindungen",
       "onlyHere": "Nur dieser Computer kann einen weitergeleiteten Port öffnen."
+    },
+    "wsl": {
+      "title": "WSL",
+      "running": "Läuft",
+      "stopped": "Gestoppt",
+      "add": "Hinzufügen",
+      "start": "Starten und hinzufügen",
+      "note": "Derselbe Helfer läuft in der Distribution. Eine gestoppte wird nie ohne dich gestartet."
     }
   }
 }

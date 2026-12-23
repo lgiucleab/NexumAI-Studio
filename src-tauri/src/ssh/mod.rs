@@ -17,6 +17,7 @@ pub mod link;
 pub mod place;
 pub mod ports;
 pub mod system;
+pub mod wsl;
 
 use config::Resolved;
 
@@ -41,6 +42,9 @@ pub enum SshError {
     /// The user's `ssh` could not get there; what it said.
     #[error("{0}")]
     Unreachable(String),
+    /// A WSL distribution that is not running, and nobody asked to start.
+    #[error("the distribution is stopped")]
+    Stopped,
     /// The helper there failed; what it said.
     #[error("helper: {0}")]
     Helper(String),
@@ -66,6 +70,7 @@ impl SshError {
                 | Self::Auth
                 | Self::KeyLocked(_)
                 | Self::Config(_)
+                | Self::Stopped
         )
     }
 
@@ -77,6 +82,7 @@ impl SshError {
             Self::Auth => "ssh.auth",
             Self::KeyLocked(_) => "ssh.locked",
             Self::Config(_) => "ssh.config",
+            Self::Stopped => "ssh.stopped",
             Self::Helper(_) => "ssh.helper",
             Self::Unsupported(_) => "ssh.unsupported",
             Self::Download(_) => "ssh.download",

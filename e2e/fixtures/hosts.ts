@@ -1,6 +1,6 @@
 /** The mocked backend's SSH hosts: none at first; `web` and `gpu` are in the user's SSH config. */
 import { emit } from '@tauri-apps/api/event'
-import type { Account, HostPort, HostRow } from '../../src/lib/api'
+import type { Account, HostPort, HostRow, WslDistro } from '../../src/lib/api'
 
 declare global {
   // Merges into the DOM's Window, which only an interface can do.
@@ -8,6 +8,8 @@ declare global {
   interface Window {
     /** SSH hosts that are there from the start (set by a test before loading), and how one changes. */
     __hosts?: HostRow[]
+    /** The Linux distributions of this computer; none, unless a test sets them. */
+    __wsl?: WslDistro[]
     __changeHost: (id: string, part: Partial<HostRow>) => void
   }
 }
@@ -47,6 +49,7 @@ window.__changeHost = change
 export const hostReplies: Record<string, (args: Record<string, unknown>) => unknown> = {
   ssh_hosts: () => list,
   ssh_config_hosts: () => ['web', 'gpu'],
+  ssh_wsl: () => window.__wsl ?? [],
   ssh_add: ({ host, name }) => {
     const id = `0198c5a2-7c1e-7000-8000-00000000000${list.length + 1}`
     const added = { id, host: String(host), name: String(name || host), inUse: false }
@@ -70,7 +73,8 @@ export const hostReplies: Record<string, (args: Record<string, unknown>) => unkn
       change(id, { error })
       throw error
     }
-    if (trust !== KEY && !list.find((h) => h.host.id === id)?.host.inUse) {
+    const { host, inUse } = list.find((h) => h.host.id === id)!.host
+    if (trust !== KEY && !inUse && !host.startsWith('wsl:')) {
       return KEY
     }
     // One that was in use has its helper.

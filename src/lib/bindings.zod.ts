@@ -2320,6 +2320,12 @@ export const worktreeSchema = z.object({
     rules: z.array(ruleSchema)
 });
 
+export const wslDistroSchema = z.object({
+    name: z.string(),
+    host: z.string(),
+    running: z.boolean()
+});
+
 export const accountFieldsSchema = z.object({
     client: clientKindSchema,
     name: z.string(),

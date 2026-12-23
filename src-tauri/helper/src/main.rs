@@ -20,11 +20,12 @@ fn main() -> std::io::Result<()> {
             Ok(())
         }
         Some("connect") => {
-            let done = runtime()?.block_on(server::connect(&dir, serve_apart));
+            let runtime = runtime()?;
+            let done = runtime.block_on(server::connect(&dir, serve_apart));
             if let Err(e) = &done {
                 eprintln!("{e}");
             }
-            // Not a return: that waits for the thread that still reads stdin.
+            // With the runtime still there: dropping it waits for the thread that reads stdin.
             std::process::exit(done.is_err().into())
         }
         Some("serve") => {

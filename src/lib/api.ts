@@ -17,6 +17,7 @@ import type {
   BotRow,
   HostAccount,
   HostPort,
+  WslDistro,
   HostRow,
   BotSetup,
   BotTexts,
@@ -165,6 +166,7 @@ export type {
   BotRow,
   HostAccount,
   HostPort,
+  WslDistro,
   HostRow,
   BotSetup,
   BotTexts,
@@ -370,6 +372,7 @@ export const ERROR_CODES = [
   'ssh.account',
   'ssh.in_use',
   'ssh.port',
+  'ssh.stopped',
   'session.already_answered',
   'phone.sign_in',
   'phone.unreachable',
@@ -1502,6 +1505,8 @@ export const botsCode = (id: string) =>
 export const sshHosts = () => call<HostRow[]>('ssh_hosts', z.array(s.hostRowSchema))
 /** The hosts the user's SSH config names. */
 export const sshConfigHosts = () => call<string[]>('ssh_config_hosts', z.array(z.string()))
+/** The Linux distributions of this computer (WSL). */
+export const sshWsl = () => call<WslDistro[]>('ssh_wsl', z.array(s.wslDistroSchema))
 /** Adds a host: a name from the config, or an address as typed. Returns its id. */
 export const sshAdd = (host: string, name: string) =>
   call<string>('ssh_add', z.string(), { host, name })

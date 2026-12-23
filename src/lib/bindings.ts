@@ -2605,3 +2605,11 @@ export type WorktreeSource =
 "claude" | 
 /**  `.gsd-workspaces/` in one. */
 "gsd" | "other";
+
+/**  A distribution of this computer, as the window shows it. */
+export type WslDistro = {
+	name: string,
+	/**  What it is as a host. */
+	host: string,
+	running: boolean,
+};

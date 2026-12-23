@@ -17,6 +17,7 @@ import { ROWS } from '../settings/rows'
 import { HostAccountsDialog } from './HostAccounts'
 import { HostDialog } from './HostDialog'
 import { HostDot } from './HostDot'
+import { isWsl, WslList } from './WslList'
 
 /** The list and its "Add host". */
 export function HostList() {
@@ -45,6 +46,18 @@ export function HostList() {
       yes: t('common.remove'),
       run: () => api.sshUninstall(id).catch((e: api.ApiError) => toastError(e))
     })
+  /** A host's row, with what its menu does. */
+  const rowOf = (row: api.HostRow) => (
+    <Row
+      key={row.host.id}
+      row={row}
+      onAccounts={() => setAccounts(row.host)}
+      onRename={() => setEditing(row.host)}
+      onRemove={() => remove(row.host)}
+      onUninstall={() => uninstall(row.host)}
+    />
+  )
+  const ssh = list?.filter((row) => !isWsl(row))
   return (
     <section data-setting="sshHosts" aria-label={t('ssh.hosts')}>
       <header className="flex items-center justify-between py-2">
@@ -53,19 +66,9 @@ export function HostList() {
           {t('ssh.addHost')}
         </Button>
       </header>
-      {list?.length === 0 && <p className="py-3 text-[13px] text-faint">{t('ssh.empty')}</p>}
-      <ul className={ROWS}>
-        {list?.map((row) => (
-          <Row
-            key={row.host.id}
-            row={row}
-            onAccounts={() => setAccounts(row.host)}
-            onRename={() => setEditing(row.host)}
-            onRemove={() => remove(row.host)}
-            onUninstall={() => uninstall(row.host)}
-          />
-        ))}
-      </ul>
+      {ssh?.length === 0 && <p className="py-3 text-[13px] text-faint">{t('ssh.empty')}</p>}
+      <ul className={ROWS}>{ssh?.map(rowOf)}</ul>
+      <WslList>{list?.filter(isWsl).map(rowOf)}</WslList>
       {editing !== undefined && <HostDialog host={editing} onClose={() => setEditing(undefined)} />}
       {accounts && <HostAccountsDialog host={accounts} onClose={() => setAccounts(null)} />}
       {ask && <AskDialog ask={ask} onClose={() => setAsk(null)} />}

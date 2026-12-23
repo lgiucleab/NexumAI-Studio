@@ -3,7 +3,7 @@
 
 use super::builtin::Connection;
 use super::config::Resolved;
-use super::{Output, SshError, Transport, system, transport};
+use super::{Output, SshError, Transport, system, transport, wsl};
 use process_wrap::tokio::ChildWrapper;
 use serde::Serialize;
 use std::collections::HashMap;
@@ -20,6 +20,8 @@ pub enum Link {
     Builtin(Connection),
     /// Each command is an `ssh` of its own; a drop shows when the helper's line ends (`lost`).
     System(Resolved),
+    /// As with `System`, a `wsl.exe` each.
+    Wsl(wsl::Distro),
 }
 
 impl Link {
@@ -47,6 +49,7 @@ impl Link {
             Self::System(h) => {
                 system::exec(&h.host, &h.strict_host_key_checking, command, EXEC_LIMIT).await
             }
+            Self::Wsl(d) => d.exec(command, EXEC_LIMIT).await,
         }
     }
 
@@ -61,15 +64,8 @@ impl Link {
                     ssh: None,
                 })
             }
-            Self::System(h) => {
-                let mut ssh = system::open(h, command)?;
-                let (from, to) = (ssh.stdout().take(), ssh.stdin().take());
-                Ok(Line {
-                    from: Box::new(from.expect("piped")),
-                    to: Box::new(to.expect("piped")),
-                    ssh: Some(ssh),
-                })
-            }
+            Self::System(h) => Ok(Line::of(system::open(h, command)?)),
+            Self::Wsl(d) => Ok(Line::of(d.start(command)?)),
         }
     }
 
@@ -77,7 +73,7 @@ impl Link {
     async fn closed(&self) {
         match self {
             Self::Builtin(c) => c.closed().await,
-            Self::System(_) => std::future::pending().await,
+            Self::System(_) | Self::Wsl(_) => std::future::pending().await,
         }
     }
 
@@ -95,6 +91,18 @@ pub struct Line {
     pub to: Box<dyn AsyncWrite + Send + Unpin>,
     /// The `ssh` that holds it, which ends with it.
     pub ssh: Option<Box<dyn ChildWrapper>>,
+}
+
+impl Line {
+    /// The line a program with pipes holds.
+    fn of(mut ssh: Box<dyn ChildWrapper>) -> Self {
+        let (from, to) = (ssh.stdout().take(), ssh.stdin().take());
+        Self {
+            from: Box::new(from.expect("piped")),
+            to: Box::new(to.expect("piped")),
+            ssh: Some(ssh),
+        }
+    }
 }
 
 /// How the link to a host stands.
@@ -153,6 +161,16 @@ impl Links {
         use_system: bool,
         trust: Option<&str>,
     ) -> Result<(), SshError> {
+        self.connect_by(id, Link::open(host, use_system, trust))
+            .await
+    }
+
+    /// Connects `id` by `opening`, unless it is connected or about to be.
+    pub async fn connect_by(
+        self: &Arc<Self>,
+        id: Uuid,
+        opening: impl Future<Output = Result<Link, SshError>>,
+    ) -> Result<(), SshError> {
         let before;
         {
             let mut all = self.all.lock().unwrap();
@@ -164,7 +182,7 @@ impl Links {
             *now = (LinkState::Connecting, None);
         }
         self.changed.notify_one();
-        let opened = Link::open(host, use_system, trust).await;
+        let opened = opening.await;
         // Disconnected or removed while it was on its way.
         let wanted = self.state(id) == LinkState::Connecting;
         let link = match opened {

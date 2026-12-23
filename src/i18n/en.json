@@ -253,7 +253,8 @@
       "folder": "Choose the project’s folder on the host under “Run on”. It has to be in a git repository.",
       "account": "That account belongs to another computer than this chat’s folder.",
       "in_use": "Chats still use this host. Delete them first, then remove it.",
-      "port": "This port can’t be opened on this computer: another program uses it, or it needs admin rights. Choose another number."
+      "port": "This port can’t be opened on this computer: another program uses it, or it needs admin rights. Choose another number.",
+      "stopped": "This Linux distribution is stopped. Connect starts it."
     }
   },
   "clients": {
@@ -3899,6 +3900,14 @@
       "hereLabel": "Port here (optional)",
       "none": "Nothing listens there yet",
       "onlyHere": "Only this computer can open a forwarded port."
+    },
+    "wsl": {
+      "title": "WSL",
+      "running": "Running",
+      "stopped": "Stopped",
+      "add": "Add",
+      "start": "Start and add",
+      "note": "The same helper runs inside the distribution. A stopped one is never started without you."
     }
   }
 }

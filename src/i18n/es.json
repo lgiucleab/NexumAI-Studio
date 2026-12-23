@@ -253,7 +253,8 @@
       "folder": "Elige la carpeta del proyecto en el host en «Ejecutar en». Tiene que estar en un repositorio git.",
       "account": "Esa cuenta es de otro ordenador, no del de la carpeta de este chat.",
       "in_use": "Hay chats que aún usan este host. Elimínalos primero y luego quítalo.",
-      "port": "Este puerto no se puede abrir en este ordenador: lo usa otro programa o requiere permisos de administrador. Elige otro número."
+      "port": "Este puerto no se puede abrir en este ordenador: lo usa otro programa o requiere permisos de administrador. Elige otro número.",
+      "stopped": "Esta distribución de Linux está parada. Al conectar, se inicia."
     }
   },
   "clients": {
@@ -3899,6 +3900,14 @@
       "hereLabel": "Puerto aquí (opcional)",
       "none": "Todavía no hay nada escuchando allí",
       "onlyHere": "Solo este ordenador puede abrir un puerto reenviado."
+    },
+    "wsl": {
+      "title": "WSL",
+      "running": "En marcha",
+      "stopped": "Parada",
+      "add": "Añadir",
+      "start": "Iniciar y añadir",
+      "note": "El mismo asistente funciona dentro de la distribución. Una parada nunca se inicia sin ti."
     }
   }
 }

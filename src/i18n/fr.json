@@ -253,7 +253,8 @@
       "folder": "Choisissez le dossier du projet sur l’hôte dans « Exécuter sur ». Il doit être dans un dépôt git.",
       "account": "Ce compte appartient à un autre ordinateur que le dossier de cette discussion.",
       "in_use": "Des discussions utilisent encore cet hôte. Supprimez-les d’abord, puis retirez-le.",
-      "port": "Ce port ne peut pas être ouvert sur cet ordinateur : un autre programme l’utilise, ou il exige des droits d’administrateur. Choisissez un autre numéro."
+      "port": "Ce port ne peut pas être ouvert sur cet ordinateur : un autre programme l’utilise, ou il exige des droits d’administrateur. Choisissez un autre numéro.",
+      "stopped": "Cette distribution Linux est arrêtée. La connexion la démarre."
     }
   },
   "clients": {
@@ -3899,6 +3900,14 @@
       "hereLabel": "Port ici (facultatif)",
       "none": "Rien n’écoute là-bas pour l’instant",
       "onlyHere": "Seul cet ordinateur peut ouvrir un port redirigé."
+    },
+    "wsl": {
+      "title": "WSL",
+      "running": "En marche",
+      "stopped": "Arrêtée",
+      "add": "Ajouter",
+      "start": "Démarrer et ajouter",
+      "note": "Le même assistant fonctionne dans la distribution. Une distribution arrêtée n’est jamais démarrée sans vous."
     }
   }
 }

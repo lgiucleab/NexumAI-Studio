@@ -170,6 +170,7 @@ pub fn run() {
             bots::commands::bots_code,
             ssh::commands::ssh_hosts,
             ssh::commands::ssh_config_hosts,
+            ssh::commands::ssh_wsl,
             ssh::commands::ssh_add,
             ssh::commands::ssh_rename,
             ssh::commands::ssh_remove,

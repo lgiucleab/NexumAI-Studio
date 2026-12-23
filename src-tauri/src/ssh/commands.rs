@@ -9,6 +9,7 @@ use super::install;
 use super::link::{LinkState, Links};
 use super::place;
 use super::ports::{self, HostPort, Saved};
+use super::wsl::{self, Distro, WslDistro};
 use crate::accounts::claude::AccountStatus;
 use crate::accounts::login::auth_status;
 use crate::accounts::{self, Account};
@@ -124,18 +125,24 @@ impl Hosts {
         Ok(r)
     }
 
-    /// Connects to `host` and joins its helper.
+    /// Connects to `host` and joins its helper. `asked`: by the user, just now.
     async fn reach(
         &self,
         app: &AppHandle,
         id: Uuid,
         host: &str,
         trust: Option<&str>,
+        asked: bool,
     ) -> Result<(), SshError> {
         let dropped = self.links.state(id) == LinkState::Lost;
-        let to = self.resolve(host, true).await?;
-        let use_system = self.use_system.load(Ordering::Relaxed);
-        self.links.connect(id, &to, use_system, trust).await?;
+        if let Some(name) = wsl::name_of(host) {
+            let opening = Distro::here(name).open(asked);
+            self.links.connect_by(id, opening).await?;
+        } else {
+            let to = self.resolve(host, true).await?;
+            let use_system = self.use_system.load(Ordering::Relaxed);
+            self.links.connect(id, &to, use_system, trust).await?;
+        }
         let settled = self.settle(app, id).await;
         if settled.is_err()
             && dropped
@@ -160,7 +167,7 @@ impl Hosts {
             let host = host.flatten();
             let known = host.is_some();
             if let Some(host) = host {
-                let attempt = || ssh.reach(&app, id, &host.host, None);
+                let attempt = || ssh.reach(&app, id, &host.host, None, false);
                 let links = ssh.links.clone();
                 if let Err(e) = links.again(id, attempt).await {
                     ssh.errors.lock().unwrap().insert(id, e.into());
@@ -294,12 +301,16 @@ pub async fn ssh_hosts(
     ssh.follow(&app);
     let mut rows = vec![];
     for host in hosts::list(&state.ready()?.db)? {
-        let at = ssh.resolve(&host.host, false).await.ok();
+        let distro = wsl::name_of(&host.host).map(|name| format!("WSL · {name}"));
+        let at = match distro {
+            Some(_) => None,
+            None => ssh.resolve(&host.host, false).await.ok(),
+        };
         let (helper, running) = ssh.helper(host.id).await;
         rows.push(HostRow {
             helper,
             running,
-            address: at.as_ref().map(|r| format!("{}@{}", r.user, r.hostname)),
+            address: distro.or(at.as_ref().map(|r| format!("{}@{}", r.user, r.hostname))),
             through: at.and_then(|r| r.proxy_jump),
             state: ssh.links.state(host.id),
             error: ssh.errors.lock().unwrap().get(&host.id).cloned(),
@@ -315,7 +326,13 @@ pub async fn ssh_config_hosts() -> Vec<String> {
     config::names(&home_dir())
 }
 
-/// Adds a host: a name from the config, or an address as typed.
+/// The Linux distributions of this computer (WSL), running or not.
+#[tauri::command]
+pub async fn ssh_wsl() -> Vec<WslDistro> {
+    wsl::list().await
+}
+
+/// Adds a host: a name from the config, an address as typed, or a distribution of `ssh_wsl`.
 #[tauri::command]
 pub async fn ssh_add(
     app: AppHandle,
@@ -323,7 +340,12 @@ pub async fn ssh_add(
     host: String,
     name: String,
 ) -> Result<Uuid, ApiError> {
-    let to = config::typed(&host).ok_or_else(|| ApiError::new("ssh.address", "not an address"))?;
+    let distro = wsl::name_of(&host).is_some() && wsl::list().await.iter().any(|d| d.host == host);
+    let to = match distro {
+        true => Some(host.clone()),
+        false => config::typed(&host),
+    };
+    let to = to.ok_or_else(|| ApiError::new("ssh.address", "not an address"))?;
     let name = match name.trim() {
         "" => host.trim(),
         name => name,
@@ -384,7 +406,8 @@ pub async fn ssh_connect(
     };
     ssh.errors.lock().unwrap().remove(&id);
     ssh.use_system.store(use_system, Ordering::Relaxed);
-    match ssh.reach(&app, id, &host.host, trust.as_deref()).await {
+    let reached = ssh.reach(&app, id, &host.host, trust.as_deref(), true);
+    match reached.await {
         Ok(()) => {
             // Not on yet when another try is on its way already.
             if ssh.links.state(id) == LinkState::On {
