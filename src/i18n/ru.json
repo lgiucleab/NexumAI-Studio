@@ -670,7 +670,8 @@
       "default": "Стандартный",
       "mono": "Моно",
       "light": "Светлый"
-    }
+    },
+    "computer": "Компьютер"
   },
   "layout": {
     "panes_one": "{{count}} панель",

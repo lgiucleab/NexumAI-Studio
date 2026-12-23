@@ -670,7 +670,8 @@
       "default": "Default",
       "mono": "Mono",
       "light": "Light"
-    }
+    },
+    "computer": "Computer"
   },
   "layout": {
     "panes_one": "1 pane",

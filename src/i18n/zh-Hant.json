@@ -670,7 +670,8 @@
       "default": "預設",
       "mono": "單色",
       "light": "淺色"
-    }
+    },
+    "computer": "電腦"
   },
   "layout": {
     "panes_one": "1 個窗格",

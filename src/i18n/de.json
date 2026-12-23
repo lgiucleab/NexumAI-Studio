@@ -670,7 +670,8 @@
       "default": "Standard",
       "mono": "Mono",
       "light": "Hell"
-    }
+    },
+    "computer": "Computer"
   },
   "layout": {
     "panes_one": "1 Bereich",

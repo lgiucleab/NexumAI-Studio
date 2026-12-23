@@ -670,7 +670,8 @@
       "default": "Varsayılan",
       "mono": "Mono",
       "light": "Açık"
-    }
+    },
+    "computer": "Bilgisayar"
   },
   "layout": {
     "panes_one": "1 bölme",

@@ -670,7 +670,8 @@
       "default": "Predeterminado",
       "mono": "Mono",
       "light": "Claro"
-    }
+    },
+    "computer": "Ordenador"
   },
   "layout": {
     "panes_one": "1 panel",

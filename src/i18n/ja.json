@@ -670,7 +670,8 @@
       "default": "標準",
       "mono": "モノクロ",
       "light": "ライト"
-    }
+    },
+    "computer": "コンピューター"
   },
   "layout": {
     "panes_one": "1 ペイン",

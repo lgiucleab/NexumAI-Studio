@@ -72,6 +72,7 @@ import type { SearchableSection } from './search/entries'
 import { settingsResults, type SettingsResult } from './search/results'
 import { SearchBox, SearchResults } from './SettingsSearch'
 import { useTargetHighlight } from './highlight'
+import { ComputerPicker, HostPage, usePickedHost } from './ComputerPicker'
 
 /** Each section's nav icon and body. */
 const SECTION: Record<SectionId, { icon: LucideIcon; body: ComponentType }> = {
@@ -125,6 +126,7 @@ export function SettingsWindow() {
   const input = useRef<HTMLInputElement>(null)
   const highlight = useTargetHighlight()
   const Body = SECTION[section].body
+  const computer = usePickedHost()
 
   /** Shows a result's section; a row result is scrolled to and tinted. */
   const openResult = (r: SettingsResult) => {
@@ -176,9 +178,12 @@ export function SettingsWindow() {
           phone && 'h-full max-h-none w-full max-w-none rounded-none border-0'
         )}
       >
-        <DialogTitle className="mb-0 border-b border-border px-5 py-3.5 text-[16px] font-medium">
-          {t('settings.title')}
-        </DialogTitle>
+        <header className="flex items-center justify-between border-b border-border pr-12 pl-5">
+          <DialogTitle className="mb-0 py-3.5 text-[16px] font-medium">
+            {t('settings.title')}
+          </DialogTitle>
+          {!listOnly && <ComputerPicker />}
+        </header>
         <div className={cn('flex h-[min(720px,82vh)]', phone && 'h-[calc(100dvh-52px)]')}>
           {!bodyOnly && (
             <nav
@@ -325,7 +330,7 @@ export function SettingsWindow() {
                     : t(`settings.sections.${section}`)}
                 </h2>
                 <Suspense fallback={null}>
-                  <Body />
+                  {computer ? <HostPage key={computer.host.id} row={computer} /> : <Body />}
                 </Suspense>
               </div>
             </div>

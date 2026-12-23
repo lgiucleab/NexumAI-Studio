@@ -670,7 +670,8 @@
       "default": "기본",
       "mono": "모노",
       "light": "라이트"
-    }
+    },
+    "computer": "컴퓨터"
   },
   "layout": {
     "panes_one": "창 1개",

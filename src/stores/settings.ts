@@ -63,6 +63,8 @@ export type SettingsStore = {
   section: SectionId
   /** The project the `project` section shows. */
   projectId: string | null
+  /** The SSH host whose Agents and Accounts are shown; null for this computer. */
+  host: string | null
   /** Null until read, or when the backend could not tell. */
   profile: Profile | null
   /** Opens the window, on `section` if given, else where it was left. */
@@ -80,6 +82,7 @@ export const useSettings = create<SettingsStore>()((set, get) => ({
   open: false,
   section: 'profile',
   projectId: null,
+  host: null,
   profile: null,
   show(section) {
     set({ open: true, section: section ?? get().section })
