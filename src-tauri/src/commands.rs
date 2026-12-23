@@ -32,6 +32,7 @@ use crate::ssh::place;
 use crate::storage::key::{OsKeyStore, open_or_create};
 use crate::storage::{Db, StorageError};
 use crate::sync::commands::SyncParts;
+use crate::usage::provider_usage::{self, LiveState, World};
 use crate::usage::{self, AccountUsage, UsageSnapshot};
 use base64::Engine;
 use serde::Serialize;
@@ -2496,6 +2497,34 @@ pub fn usage_latest(
     account_id: Uuid,
 ) -> Result<Option<UsageSnapshot>, ApiError> {
     Ok(usage::latest(&state.ready()?.db, account_id)?)
+}
+
+/// Asks the account's provider for its limits, with the sign-in its CLI has; the user turned this
+/// on. `force`: they clicked just now.
+#[tauri::command]
+pub async fn usage_live(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    account_id: Uuid,
+    force: bool,
+) -> Result<LiveState, ApiError> {
+    let db = &state.ready()?.db;
+    let Some(account) = accounts::get(db, account_id)? else {
+        return Ok(LiveState::NoLimits);
+    };
+    let world = World::real();
+    let found =
+        provider_usage::refresh(db, &account, force, crate::storage::now_ms(), &world).await;
+    if found == LiveState::Ok {
+        let _ = tauri::Emitter::emit(&app, "usage://updated", account_id);
+    }
+    Ok(found)
+}
+
+/// Live usage was turned off: forgets what was read for it.
+#[tauri::command]
+pub fn usage_live_forget() {
+    provider_usage::forget();
 }
 
 /// Every account's last week of readings and its turn cost since `since` (ms).

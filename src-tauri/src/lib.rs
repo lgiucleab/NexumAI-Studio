@@ -354,6 +354,8 @@ pub fn run() {
             commands::sessions_set_options,
             commands::usage_latest,
             commands::usage_history,
+            commands::usage_live,
+            commands::usage_live_forget,
             commands::projects_pick_folder,
             commands::projects_set_path,
             commands::sessions_continue_here,

@@ -281,6 +281,10 @@ fn round(app: &AppHandle) {
         return;
     };
     for a in list {
+        // The provider itself answers while live usage is on.
+        if super::provider_usage::read_lately(a.id, now_ms()) {
+            continue;
+        }
         let latest = super::latest(&r.db, a.id).ok().flatten();
         let folder = recent_folder(&r.db, a.id);
         let signed_in = || {
@@ -466,6 +470,7 @@ mod tests {
             five_hour_resets_at: Some(ahead),
             seven_day_pct: Some(50.0),
             seven_day_resets_at: Some(past),
+            long: None,
         };
         let mut new = UsageInfo {
             five_hour_pct: Some(55.0),

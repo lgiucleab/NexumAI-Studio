@@ -7,7 +7,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import { usageHistory, type Account, type AccountUsage } from '../../lib/api'
+import {
+  usageHistory,
+  type Account,
+  type AccountUsage,
+  type LongWindow,
+  type WindowKind
+} from '../../lib/api'
 import { cn } from '../../lib/cn'
 import { useApp } from '../../stores/app'
 import {
@@ -53,7 +59,7 @@ function ago(t: TFunction, ms: number): string {
 }
 
 /** One window's label, bar and forecast line. */
-function WindowBar({ k, s, now }: { k: WindowKey; s: WindowState; now: number }) {
+function WindowBar({ k, s, now }: { k: WindowKey | WindowKind; s: WindowState; now: number }) {
   const { t, i18n } = useTranslation()
   if (s.pct == null) {
     return <div />
@@ -62,14 +68,15 @@ function WindowBar({ k, s, now }: { k: WindowKey; s: WindowState; now: number })
   if (s.resetsAt != null) {
     if (s.stale) {
       reset = t('limits.resetAgo', { ago: ago(t, now - s.resetsAt) })
-    } else if (k === 'five_hour') {
+    } else if (k === 'five_hour' || k === 'day') {
       reset = t('limits.resetsIn', { in: duration(t, s.resetsAt - now) })
     } else {
-      const when = new Intl.DateTimeFormat(i18n.language, {
-        weekday: 'short',
-        hour: 'numeric',
-        minute: '2-digit'
-      }).format(s.resetsAt)
+      const when = new Intl.DateTimeFormat(
+        i18n.language,
+        k === 'month'
+          ? { day: 'numeric', month: 'short' }
+          : { weekday: 'short', hour: 'numeric', minute: '2-digit' }
+      ).format(s.resetsAt)
       reset = t('limits.resetsAt', { when })
     }
   }
@@ -177,8 +184,10 @@ export function LimitsScreen() {
           cost: u?.costUsd ?? 0,
           // Only readings with a percent count: a bare status says nothing to show.
           lastTs:
-            snaps.findLast((s) => s.usage.five_hour_pct != null || s.usage.seven_day_pct != null)
-              ?.ts ?? null,
+            snaps.findLast(
+              (s) => s.usage.five_hour_pct != null || s.usage.seven_day_pct != null || s.usage.long
+            )?.ts ?? null,
+          long: snaps.findLast((s) => s.usage.long)?.usage.long ?? null,
           windows: Object.fromEntries(
             WINDOWS.map((k) => [k, windowState(snaps, k, now)])
           ) as Record<WindowKey, WindowState>
@@ -331,12 +340,17 @@ function AccountRow({
   cost
 }: {
   account: Account
-  row: { lastTs: number | null; windows: Record<WindowKey, WindowState> }
+  row: {
+    lastTs: number | null
+    windows: Record<WindowKey, WindowState>
+    long: LongWindow | null
+  }
   now: number
   cost: string
 }) {
   const { t } = useTranslation()
-  const reports = account.client === 'claude' || account.client === 'codex'
+  const reports = account.client === 'claude' || account.client === 'codex' || row.lastTs != null
+  const until = row.long?.resets_at ? Date.parse(row.long.resets_at) : null
   // OpenCode reports no limits but does report each turn's cost.
   const costs = account.client === 'open_code'
   const sub = [t(`clients.${account.client}`), row.lastTs != null && ago(t, now - row.lastTs)]
@@ -347,7 +361,7 @@ function AccountRow({
       className={cn(
         'grid items-center gap-5 rounded-[10px] border border-border bg-surface px-4 py-3.5',
         reports && row.lastTs != null
-          ? 'grid-cols-[200px_1fr_1fr_110px]'
+          ? 'grid-cols-[200px_1fr_110px]'
           : costs
             ? 'grid-cols-[200px_1fr_110px]'
             : 'grid-cols-[200px_1fr]'
@@ -376,9 +390,28 @@ function AccountRow({
         <p className="text-[13px] text-faint">{t('limits.noReadings')}</p>
       ) : (
         <>
-          {WINDOWS.map((k) => (
-            <WindowBar key={k} k={k} s={row.windows[k]} now={now} />
-          ))}
+          <div className="grid auto-cols-fr grid-flow-col gap-5">
+            {WINDOWS.filter((k) => !row.long || row.windows[k].pct != null).map((k) => (
+              <WindowBar key={k} k={k} s={row.windows[k]} now={now} />
+            ))}
+            {row.long && (
+              <WindowBar
+                k={row.long.kind}
+                s={{
+                  pct: row.long.pct,
+                  used: row.long.pct,
+                  resetsAt: until,
+                  stale: until != null && until <= now,
+                  // shortcut: no forecast for a day or a month; add it to math.ts when asked for.
+                  runsOutAt: null,
+                  safe: false,
+                  likelyOut: false,
+                  out: row.long.pct >= 100
+                }}
+                now={now}
+              />
+            )}
+          </div>
           <div className="text-right">
             <b className="text-[15px] tabular-nums">{cost}</b>
           </div>

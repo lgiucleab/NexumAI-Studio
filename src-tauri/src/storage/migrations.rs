@@ -505,6 +505,12 @@ pub const MIGRATIONS: &[&str] = &[
         destroy TEXT NOT NULL               -- as the user approved it
     );
     "#,
+    // 36: the limits that count a day or a month (Phase 4 §6.9.3).
+    r#"
+    ALTER TABLE usage_snapshots ADD COLUMN long_kind TEXT;
+    ALTER TABLE usage_snapshots ADD COLUMN long_pct REAL;
+    ALTER TABLE usage_snapshots ADD COLUMN long_resets_at INTEGER;
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

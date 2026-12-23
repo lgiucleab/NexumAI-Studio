@@ -1323,6 +1323,9 @@ export type LinkState = "off" | "connecting" | "on" |
 /**  It dropped by itself, and is tried again until it is back ([`Links::again`]). */
 "lost";
 
+/**  How asking an account's provider went the last time. */
+export type LiveState = "ok" | "signed_out" | "old" | "refused" | "no_limits" | "busy" | "failed";
+
 /**  The user's answer to that question. */
 export type LoginAnswer = { kind: "save"; username: string } | 
 /**  Not on this site, now or later. */
@@ -1362,6 +1365,13 @@ export type LoginsImported = {
 	duplicates: number,
 	conflicts: number,
 	invalid: number,
+};
+
+/**  A limit that is neither the five hours nor the week. */
+export type LongWindow = {
+	kind: WindowKind,
+	pct: number,
+	resets_at: string | null,
 };
 
 /**  A machine a project can have, and what the user has to approve first. */
@@ -2558,6 +2568,8 @@ export type UsageInfo = {
 	five_hour_resets_at: string | null,
 	seven_day_pct: number | null,
 	seven_day_resets_at: string | null,
+	/**  A day or a month, for the plans that count that way. */
+	long?: LongWindow,
 };
 
 /**  One stored reading. */
@@ -2576,6 +2588,9 @@ export type Verb = "install" | "uninstall" | "enable" | "disable" | "update" | "
 
 /**  What can be installed, or what the account already has. */
 export type View = "discover" | "installed";
+
+/**  How long a [`LongWindow`] is. */
+export type WindowKind = "day" | "month";
 
 /**  What a worker is doing. */
 export type WorkerState = "working" | 

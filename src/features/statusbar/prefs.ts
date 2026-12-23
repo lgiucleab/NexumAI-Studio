@@ -7,14 +7,29 @@ import { create } from 'zustand'
 
 const KEY = 'nexum.statusBar'
 
+/** The CLIs whose provider has a usage page that their own sign-in opens. */
+export const LIVE_CLIENTS = [
+  'claude',
+  'codex',
+  'cursor',
+  'copilot',
+  'gemini',
+  'grok',
+  'kimi'
+] as const
+export type LiveClient = (typeof LIVE_CLIENTS)[number]
+
 /** The CLIs with a usage chip; the others report nothing it could show. */
-export type UsageClient = 'claude' | 'codex' | 'gemini' | 'open_code'
+export type UsageClient = LiveClient | 'open_code'
 
 /** Items the right-click menu can hide: one usage chip per CLI, ports and sync. */
 export type BarItem = UsageClient | 'ports' | 'sync'
 
 /** Every item, in menu order; all on by default (as Orca). */
-export const BAR_ITEMS: BarItem[] = ['claude', 'codex', 'gemini', 'open_code', 'ports', 'sync']
+export const BAR_ITEMS: BarItem[] = [...LIVE_CLIENTS, 'open_code', 'ports', 'sync']
+
+/** The items there were before the choices said which ones they knew. */
+const FIRST_ITEMS: BarItem[] = ['claude', 'codex', 'gemini', 'open_code', 'ports', 'sync']
 
 /** What the bar keeps. `mode`/`show` are Orca's usage options (View, Show). */
 export type BarPrefs = {
@@ -29,7 +44,16 @@ const DEFAULTS: BarPrefs = { visible: true, items: BAR_ITEMS, mode: 'compact', s
 /** The saved choices, or the defaults when none or unreadable. */
 export function loadBar(): BarPrefs {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    const { known, ...saved } = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<
+      BarPrefs & { known: BarItem[] }
+    >
+    // An item that is newer than the saved list was never hidden.
+    const newer = BAR_ITEMS.filter((id) => !(known ?? FIRST_ITEMS).includes(id))
+    const items = saved.items && [
+      ...saved.items,
+      ...newer.filter((id) => !saved.items?.includes(id))
+    ]
+    return { ...DEFAULTS, ...saved, items: items ?? BAR_ITEMS }
   } catch {
     return DEFAULTS
   }
@@ -42,7 +66,7 @@ export const useBar = create<BarPrefs>()(() => loadBar())
 export function setBar(p: Partial<BarPrefs>): void {
   useBar.setState(p)
   const { visible, items, mode, show } = useBar.getState()
-  localStorage.setItem(KEY, JSON.stringify({ visible, items, mode, show }))
+  localStorage.setItem(KEY, JSON.stringify({ visible, items, mode, show, known: BAR_ITEMS }))
 }
 
 /** Shows a hidden item or hides a shown one. */

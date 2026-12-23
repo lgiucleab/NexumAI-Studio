@@ -186,6 +186,7 @@ mod tests {
             five_hour_resets_at: Some(five),
             seven_day_pct: Some(40.0),
             seven_day_resets_at: Some(week),
+            long: None,
         };
         let (u, at) = used_up("You've hit your usage limit.", None, last.clone(), now);
         assert_eq!((u.unwrap().five_hour_pct, at), (Some(100.0), Some(five)));

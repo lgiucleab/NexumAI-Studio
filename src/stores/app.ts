@@ -1660,7 +1660,10 @@ export const useApp = create<State & Actions>()((set, get) => {
       // The backend read an account's limits in the background.
       if (!usageListening) {
         usageListening = true
-        void listenTo('usage://updated', z.string(), (id) => void get().refreshAccount(id))
+        void listenTo('usage://updated', z.string(), async (id) => {
+          const usage = await attempt(() => api.usageLatest(id))
+          set((s) => ({ usage: { ...s.usage, [id]: usage ?? null } }))
+        })
       }
       // One-shot runs and limits readings, for Background tasks.
       if (!tasksListening) {
@@ -2493,8 +2496,6 @@ export const useApp = create<State & Actions>()((set, get) => {
     },
 
     async refreshAccount(id) {
-      // Usage comes from Claude sessions only; other providers have none yet.
-      const claude = get().accounts.find((a) => a.id === id)?.client === 'claude'
       const [status, usage] = await Promise.all([
         // A provider whose CLI isn't installed has an unknown status, not an error at every launch.
         api.accountsStatus(id).catch((e: ApiError) => {
@@ -2503,7 +2504,7 @@ export const useApp = create<State & Actions>()((set, get) => {
           }
           return undefined
         }),
-        claude ? attempt(() => api.usageLatest(id)) : null
+        attempt(() => api.usageLatest(id))
       ])
       set((s) => ({
         status: { ...s.status, [id]: status ?? 'unknown' },

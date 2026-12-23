@@ -854,7 +854,7 @@ test("refreshing a worktree session's git also reads its counts vs base", async 
   expect(calls.gitWorktreeCounts).toEqual([['s1']])
 })
 
-test('refreshAccount maps a null status to unknown and does not ask usage for a gemini account', async () => {
+test('refreshAccount maps a null status to unknown and reads the usage of every CLI', async () => {
   const gemini: Account = { ...account, id: 'g1', client: 'gemini' }
   impl.accountsList = () => [gemini]
   impl.accountsStatus = () => null
@@ -862,7 +862,7 @@ test('refreshAccount maps a null status to unknown and does not ask usage for a 
   const before = calls.usageLatest?.length ?? 0
   await useApp.getState().refreshAccount('g1')
   expect(useApp.getState().status.g1).toBe('unknown')
-  expect(calls.usageLatest?.length ?? 0).toBe(before)
+  expect(calls.usageLatest?.length ?? 0).toBe(before + 1)
 })
 
 test('Compare and Hand off keep to Claude accounts', () => {

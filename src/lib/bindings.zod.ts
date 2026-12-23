@@ -31,13 +31,6 @@ export const agentEditSchema = z.object({
 
 export const valueSchema: z.ZodSchema<Value> = z.lazy(() => z.union([z.boolean(), z.number(), z.string(), z.array(valueSchema), z.any()]).nullable());
 
-export const usageInfoSchema = z.object({
-    five_hour_pct: z.number().nullable(),
-    five_hour_resets_at: z.string().nullable(),
-    seven_day_pct: z.number().nullable(),
-    seven_day_resets_at: z.string().nullable()
-});
-
 export const backgroundKindSchema = z.union([z.literal("agent"), z.literal("shell"), z.literal("monitor"), z.literal("other")]);
 
 export const backgroundEndSchema = z.union([z.literal("done"), z.literal("failed"), z.literal("stopped")]);
@@ -666,6 +659,8 @@ export const layoutFieldsSchema = z.object({
     panes: valueSchema
 });
 
+export const liveStateSchema = z.union([z.literal("ok"), z.literal("signed_out"), z.literal("old"), z.literal("refused"), z.literal("no_limits"), z.literal("busy"), z.literal("failed")]);
+
 export const loginAnswerSchema = z.union([z.object({
         kind: z.literal("save"),
         username: z.string()
@@ -702,6 +697,8 @@ export const loginsImportedSchema = z.object({
     conflicts: z.number(),
     invalid: z.number()
 });
+
+export const windowKindSchema = z.union([z.literal("day"), z.literal("month")]);
 
 export const machinePlanSchema = z.object({
     name: z.string(),
@@ -1270,6 +1267,163 @@ export const storedLayoutSchema = z.object({
     projectId: z.string(),
     kind: z.string(),
     panes: valueSchema
+});
+
+export const surfaceSchema = z.union([z.literal("chat"), z.literal("terminal")]);
+
+export const syncStatusSchema = z.object({
+    configured: z.boolean(),
+    deviceReady: z.boolean(),
+    accountHasData: z.boolean().nullable(),
+    syncUrl: z.string().nullable()
+}).and(authStatusSchema);
+
+export const syncedPluginSchema = z.object({
+    itemId: z.string(),
+    name: z.string()
+});
+
+export const taskKindSchema = z.union([z.literal("continue_here"), z.literal("hand_off"), z.literal("commit_message"), z.literal("pr_details"), z.literal("side_context")]);
+
+export const taskStateSchema = z.union([z.literal("running"), z.literal("done"), z.literal("failed"), z.literal("stopped")]);
+
+export const taskSchema = z.object({
+    id: z.string(),
+    kind: taskKindSchema,
+    sessionId: z.string().nullable(),
+    projectId: z.string().nullable(),
+    accountId: z.string().nullable(),
+    state: taskStateSchema,
+    note: z.string().nullable(),
+    startedAt: z.number(),
+    endedAt: z.number().nullable()
+});
+
+export const teamAgentSchema = z.object({
+    role: teamRoleSchema,
+    sessionId: z.string()
+});
+
+export const settingChangeSchema = z.union([z.object({
+        setting: z.literal("theme"),
+        value: themeChoiceSchema
+    }), z.object({
+        setting: z.literal("language"),
+        value: languageChoiceSchema
+    }), z.object({
+        setting: z.literal("use_system_ssh"),
+        value: z.boolean()
+    })]);
+
+export const telemetryStatusSchema = z.object({
+    enabled: z.boolean(),
+    available: z.boolean(),
+    blockedBy: z.string().nullable(),
+    installId: z.string()
+});
+
+export const terminalActionSchema = z.union([z.object({
+        kind: z.literal("install"),
+        id: z.string()
+    }), z.object({
+        kind: z.literal("setup"),
+        id: z.string()
+    }), z.object({
+        kind: z.literal("addConnector")
+    }), z.object({
+        kind: z.literal("addKnownConnector"),
+        id: z.string()
+    }), z.object({
+        kind: z.literal("connectorSignIn"),
+        id: z.string()
+    }), z.object({
+        kind: z.literal("providerLogin"),
+        id: z.string()
+    })]);
+
+export const themeSourceSchema = z.union([z.literal("ghostty"), z.literal("warp"), z.literal("file")]);
+
+export const themePluginSchema = z.object({
+    name: z.string(),
+    author: z.string().nullable(),
+    source: z.string(),
+    themes: z.array(pluginThemeSchema)
+});
+
+export const trustEntrySchema = z.object({
+    device: devicePublicSchema,
+    added_by: z.string(),
+    state: entryStateSchema,
+    sig: z.string()
+});
+
+export const trustListSchema = z.object({
+    entries: z.array(trustEntrySchema),
+    version: z.number()
+});
+
+export const trustPinSchema = z.object({
+    version: z.number(),
+    head: z.tuple([z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number()])
+});
+
+export const longWindowSchema = z.object({
+    kind: windowKindSchema,
+    pct: z.number(),
+    resets_at: z.string().nullable()
+});
+
+export const usageInfoSchema = z.object({
+    five_hour_pct: z.number().nullable(),
+    five_hour_resets_at: z.string().nullable(),
+    seven_day_pct: z.number().nullable(),
+    seven_day_resets_at: z.string().nullable(),
+    long: longWindowSchema.optional()
+});
+
+export const viewSchema = z.union([z.literal("discover"), z.literal("installed")]);
+
+export const workerStateSchema = z.union([z.literal("working"), z.literal("asks"), z.literal("done"), z.literal("failed")]);
+
+export const workerSchema = z.object({
+    sessionId: z.string(),
+    state: workerStateSchema,
+    question: z.string().nullable()
+});
+
+export const worktreeSchema = z.object({
+    sessionId: z.string(),
+    projectId: z.string(),
+    title: z.string(),
+    activeAt: z.number(),
+    changes: z.number(),
+    unpushed: z.number(),
+    merged: z.boolean(),
+    untouched: z.boolean(),
+    inUse: z.boolean(),
+    rules: z.array(ruleSchema)
+});
+
+export const wslDistroSchema = z.object({
+    name: z.string(),
+    host: z.string(),
+    running: z.boolean()
+});
+
+export const accountFieldsSchema = z.object({
+    client: clientKindSchema,
+    name: z.string(),
+    color: z.string(),
+    default_login: z.boolean(),
+    created_at: z.number(),
+    icon: z.string().nullable()
+});
+
+export const usageSnapshotSchema = z.object({
+    ts: z.number(),
+    status: z.string().nullable(),
+    usage: usageInfoSchema,
+    costUsd: z.number().nullable()
 });
 
 export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z.object({
@@ -2200,155 +2354,6 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         unified: z.never().optional()
     }))]));
 
-export const surfaceSchema = z.union([z.literal("chat"), z.literal("terminal")]);
-
-export const syncStatusSchema = z.object({
-    configured: z.boolean(),
-    deviceReady: z.boolean(),
-    accountHasData: z.boolean().nullable(),
-    syncUrl: z.string().nullable()
-}).and(authStatusSchema);
-
-export const syncedPluginSchema = z.object({
-    itemId: z.string(),
-    name: z.string()
-});
-
-export const taskKindSchema = z.union([z.literal("continue_here"), z.literal("hand_off"), z.literal("commit_message"), z.literal("pr_details"), z.literal("side_context")]);
-
-export const taskStateSchema = z.union([z.literal("running"), z.literal("done"), z.literal("failed"), z.literal("stopped")]);
-
-export const taskSchema = z.object({
-    id: z.string(),
-    kind: taskKindSchema,
-    sessionId: z.string().nullable(),
-    projectId: z.string().nullable(),
-    accountId: z.string().nullable(),
-    state: taskStateSchema,
-    note: z.string().nullable(),
-    startedAt: z.number(),
-    endedAt: z.number().nullable()
-});
-
-export const teamAgentSchema = z.object({
-    role: teamRoleSchema,
-    sessionId: z.string()
-});
-
-export const settingChangeSchema = z.union([z.object({
-        setting: z.literal("theme"),
-        value: themeChoiceSchema
-    }), z.object({
-        setting: z.literal("language"),
-        value: languageChoiceSchema
-    }), z.object({
-        setting: z.literal("use_system_ssh"),
-        value: z.boolean()
-    })]);
-
-export const telemetryStatusSchema = z.object({
-    enabled: z.boolean(),
-    available: z.boolean(),
-    blockedBy: z.string().nullable(),
-    installId: z.string()
-});
-
-export const terminalActionSchema = z.union([z.object({
-        kind: z.literal("install"),
-        id: z.string()
-    }), z.object({
-        kind: z.literal("setup"),
-        id: z.string()
-    }), z.object({
-        kind: z.literal("addConnector")
-    }), z.object({
-        kind: z.literal("addKnownConnector"),
-        id: z.string()
-    }), z.object({
-        kind: z.literal("connectorSignIn"),
-        id: z.string()
-    }), z.object({
-        kind: z.literal("providerLogin"),
-        id: z.string()
-    })]);
-
-export const themeSourceSchema = z.union([z.literal("ghostty"), z.literal("warp"), z.literal("file")]);
-
-export const themePluginSchema = z.object({
-    name: z.string(),
-    author: z.string().nullable(),
-    source: z.string(),
-    themes: z.array(pluginThemeSchema)
-});
-
-export const trustEntrySchema = z.object({
-    device: devicePublicSchema,
-    added_by: z.string(),
-    state: entryStateSchema,
-    sig: z.string()
-});
-
-export const trustListSchema = z.object({
-    entries: z.array(trustEntrySchema),
-    version: z.number()
-});
-
-export const trustPinSchema = z.object({
-    version: z.number(),
-    head: z.tuple([z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number(), z.number()])
-});
-
-export const usageSnapshotSchema = z.object({
-    ts: z.number(),
-    status: z.string().nullable(),
-    usage: usageInfoSchema,
-    costUsd: z.number().nullable()
-});
-
-export const viewSchema = z.union([z.literal("discover"), z.literal("installed")]);
-
-export const workerStateSchema = z.union([z.literal("working"), z.literal("asks"), z.literal("done"), z.literal("failed")]);
-
-export const workerSchema = z.object({
-    sessionId: z.string(),
-    state: workerStateSchema,
-    question: z.string().nullable()
-});
-
-export const worktreeSchema = z.object({
-    sessionId: z.string(),
-    projectId: z.string(),
-    title: z.string(),
-    activeAt: z.number(),
-    changes: z.number(),
-    unpushed: z.number(),
-    merged: z.boolean(),
-    untouched: z.boolean(),
-    inUse: z.boolean(),
-    rules: z.array(ruleSchema)
-});
-
-export const wslDistroSchema = z.object({
-    name: z.string(),
-    host: z.string(),
-    running: z.boolean()
-});
-
-export const accountFieldsSchema = z.object({
-    client: clientKindSchema,
-    name: z.string(),
-    color: z.string(),
-    default_login: z.boolean(),
-    created_at: z.number(),
-    icon: z.string().nullable()
-});
-
-export const accountUsageSchema = z.object({
-    accountId: z.string(),
-    snapshots: z.array(usageSnapshotSchema),
-    costUsd: z.number()
-});
-
 export const blameSchema = z.object({
     commits: z.array(blameCommitSchema),
     lines: z.array(z.number())
@@ -2710,6 +2715,12 @@ export const terminalThemeSchema = z.object({
     name: z.string(),
     source: themeSourceSchema,
     colors: z.any()
+});
+
+export const accountUsageSchema = z.object({
+    accountId: z.string(),
+    snapshots: z.array(usageSnapshotSchema),
+    costUsd: z.number()
 });
 
 export const cacheSchema = z.object({

@@ -19,6 +19,7 @@ import {
   PlugIcon,
   RefreshCwIcon,
   GitBranchIcon,
+  GaugeIcon,
   GlobeIcon,
   KeyRoundIcon,
   MessageSquareIcon,
@@ -63,6 +64,7 @@ import { SshSection } from './sections/Ssh'
 import { SyncSection } from './sections/Sync'
 import { TerminalSection } from './sections/Terminal'
 import { UpdatesSection } from './sections/Updates'
+import { UsageSection } from './sections/Usage'
 import { GettingStartedFooter, GettingStartedSection } from '../onboarding/GettingStarted'
 import type { SearchableSection } from './search/entries'
 import { settingsResults, type SettingsResult } from './search/results'
@@ -85,6 +87,7 @@ const SECTION: Record<SectionId, { icon: LucideIcon; body: ComponentType }> = {
   passwords: { icon: KeyRoundIcon, body: PasswordsSection },
   cleanup: { icon: GitBranchIcon, body: CleanupSection },
   notifications: { icon: BellIcon, body: NotificationsSection },
+  usage: { icon: GaugeIcon, body: UsageSection },
   privacy: { icon: ShieldIcon, body: PrivacySection },
   sync: { icon: RefreshCwIcon, body: SyncSection },
   updates: { icon: DownloadIcon, body: UpdatesSection },

@@ -18,6 +18,7 @@ export const SECTION_KEYWORDS: Partial<Record<SearchableSection, string[]>> = {
   ],
   sync: ['devices', 'encryption', 'recovery key', 'backup'],
   about: ['version', 'licenses'],
+  usage: ['limits', 'quota', 'status bar', 'rate limit'],
   privacy: ['telemetry', 'analytics'],
   updates: ['version', 'upgrade']
 }

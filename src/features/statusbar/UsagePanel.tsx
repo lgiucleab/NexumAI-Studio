@@ -26,6 +26,7 @@ import { cn } from '../../lib/utils'
 import { useApp } from '../../stores/app'
 import { useSettings } from '../../stores/settings'
 import { openRailPage } from '../rail/pages'
+import { useLive } from './live'
 import { setBar, useBar } from './prefs'
 import { headline, resetParts, USAGE_URGENT, USAGE_WARNING, type RosterRow } from './roster'
 import { resetText } from './format'
@@ -47,6 +48,12 @@ function windowsOf(u: UsageSnapshot | null, t: ReturnType<typeof useTranslation>
       long: t('statusBar.window.weekLong'),
       pct: x?.seven_day_pct,
       at: x?.seven_day_resets_at
+    },
+    {
+      short: x?.long ? t(`statusBar.window.${x.long.kind}`) : '',
+      long: x?.long ? t(`statusBar.window.${x.long.kind}Long`) : '',
+      pct: x?.long?.pct,
+      at: x?.long?.resets_at ?? null
     }
   ].filter(
     (w): w is { short: string; long: string; pct: number; at: string | null } => w.pct != null
@@ -65,7 +72,7 @@ function useNow(): number {
 
 /** The soonest reset still ahead of `now`, as an ISO time. */
 function soonest(u: UsageSnapshot | null, now: number): string | null {
-  const at = [u?.usage.five_hour_resets_at, u?.usage.seven_day_resets_at]
+  const at = [u?.usage.five_hour_resets_at, u?.usage.seven_day_resets_at, u?.usage.long?.resets_at]
     .filter((x): x is string => !!x && Date.parse(x) > now)
     .sort()
   return at[0] ?? null
@@ -97,6 +104,7 @@ export function UsagePanel(p: {
   const { mode, show } = useBar()
   const value = (pct: number) => Math.round(show === 'used' ? pct : 100 - pct)
   const now = useNow()
+  const states = useLive((s) => s.state)
   return (
     <div className="text-xs">
       <div className="flex items-center gap-1.5 px-3.5 pt-3 pb-2">
@@ -151,6 +159,7 @@ export function UsagePanel(p: {
       <div className="border-t border-border/70" />
       {p.rows.map((r) => {
         const at = soonest(r.usage, now)
+        const state = states[r.account.id]
         return (
           <DropdownMenuSub key={r.client}>
             <DropdownMenuSubTrigger
@@ -170,9 +179,11 @@ export function UsagePanel(p: {
                     </span>
                   </span>
                   <span className="text-[11px] text-muted-foreground">
-                    {r.pct == null
-                      ? t('statusBar.noReading')
-                      : at && t('statusBar.resetsIn', { time: resetText(at, t, now) })}
+                    {state && state !== 'ok'
+                      ? t(`usage.state.${state}`, { name: t(`clients.${r.client}`) })
+                      : r.pct == null
+                        ? t('statusBar.noReading')
+                        : at && t('statusBar.resetsIn', { time: resetText(at, t, now) })}
                   </span>
                 </span>
                 {mode === 'detailed' && r.pct != null && (

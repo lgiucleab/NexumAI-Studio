@@ -6,6 +6,7 @@ import { commandReplies } from './commands'
 import { githubReplies } from './github'
 import { reviewReplies } from './review'
 import { speechReplies } from './speech'
+import { usageReplies } from './usage'
 
 declare global {
   // Merges into the DOM's Window, which only an interface can do.
@@ -38,11 +39,13 @@ const mocha: TerminalTheme = {
 export const accountReplies: Record<string, (args: Record<string, unknown>) => unknown> = {
   ...mcpReplies,
   ...speechReplies,
+  ...usageReplies,
   ...commandReplies,
   ...githubReplies,
   ...reviewReplies,
   terminal_themes_find: () => [mocha],
   accounts_list: () =>
+    window.__usage?.map(({ client }) => ({ ...account, id: client, client })) ??
     Array.from({ length: window.__accounts ?? 1 }, (_, i) =>
       i === 0 ? account : { ...account, id: `acc-${i + 1}`, name: `Account ${i + 1}` }
     ),

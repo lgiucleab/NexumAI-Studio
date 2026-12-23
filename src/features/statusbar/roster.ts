@@ -6,7 +6,8 @@
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
 import type { Account, ClientKind, Session, UsageSnapshot } from '../../lib/api'
-import type { UsageClient } from './prefs'
+import { wantsLive } from './live'
+import { LIVE_CLIENTS, type UsageClient } from './prefs'
 
 /** Orca's warning line: from 80% used a chip is "urgent" and folds last. */
 export const USAGE_WARNING = 80
@@ -14,7 +15,9 @@ export const USAGE_WARNING = 80
 export const USAGE_URGENT = 90
 
 /** CLI order when readings tie (the right-click menu's order). */
-const CLIENTS: UsageClient[] = ['claude', 'codex', 'gemini', 'open_code']
+const CLIENTS: UsageClient[] = [...LIVE_CLIENTS, 'open_code']
+/** Those that only their provider's page tells about: no row while live usage is off. */
+const LIVE_ONLY: ClientKind[] = ['cursor', 'copilot', 'grok', 'kimi']
 
 /** The parts of the app state the roster reads. */
 type RosterState = {
@@ -51,20 +54,26 @@ export function chipAccount(s: RosterState, client: ClientKind): Account | undef
 
 /** The most used window of a reading, or null without one. */
 export function headline(u: UsageSnapshot | null | undefined): number | null {
-  const pcts = [u?.usage.five_hour_pct, u?.usage.seven_day_pct].filter(
+  const pcts = [u?.usage.five_hour_pct, u?.usage.seven_day_pct, u?.usage.long?.pct].filter(
     (p): p is number => p != null
   )
   return pcts.length ? Math.max(...pcts) : null
 }
 
 /** The roster: CLIs with an account, worst first; no reading last. */
-export function rosterRows(s: RosterState & { usage: Record<string, UsageSnapshot | null> }) {
+export function rosterRows(
+  s: RosterState & { usage: Record<string, UsageSnapshot | null> },
+  live: Parameters<typeof wantsLive>[1] = { on: false, off: [] }
+) {
   return CLIENTS.flatMap((client): RosterRow[] => {
     const account = chipAccount(s, client)
     if (!account) {
       return []
     }
     const usage = s.usage[account.id] ?? null
+    if (LIVE_ONLY.includes(client) && !wantsLive(client, live)) {
+      return []
+    }
     return [{ client, account, usage, pct: headline(usage) }]
   }).sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1))
 }

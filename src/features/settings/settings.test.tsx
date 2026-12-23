@@ -340,6 +340,19 @@ test('updates section chooses the mode and shows an update that waits', () => {
   useUpdates.setState({ phase: 'idle', update: null })
 })
 
+test('usage section: live usage is off until turned on, then each provider has a switch', async () => {
+  localStorage.removeItem('nexum.liveUsage')
+  page('usage')
+  expect(screen.queryByRole('switch', { name: en.clients.cursor })).toBeNull()
+  await userEvent.click(screen.getByRole('switch', { name: en.usage.live }))
+  await userEvent.click(screen.getByRole('switch', { name: en.clients.cursor }))
+  expect(JSON.parse(localStorage.getItem('nexum.liveUsage')!)).toEqual({
+    on: true,
+    off: ['cursor']
+  })
+  await userEvent.click(screen.getByRole('switch', { name: en.usage.live }))
+})
+
 test('sign in again link when needed', async () => {
   profile = { ...base, name: 'Ada', needsSignInAgain: true }
   page('profile')

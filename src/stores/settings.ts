@@ -23,6 +23,7 @@ export type SectionId =
   | 'passwords'
   | 'cleanup'
   | 'notifications'
+  | 'usage'
   | 'privacy'
   | 'sync'
   | 'updates'
@@ -45,6 +46,7 @@ export const SECTION_GROUPS: SectionId[][] = [
     'passwords',
     'cleanup',
     'notifications',
+    'usage',
     'privacy'
   ],
   ['sync', 'updates', 'about']

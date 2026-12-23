@@ -18,13 +18,23 @@ const FORBIDDEN: &[&str] = &[
 
 /// (file, word) pairs that are allowed: only Nexum's own database-key file, and the one that
 /// reads Chrome's cookie key for an import the user asked for (rule 2, exception b), may use
-/// the OS secret store. CLI credential file names stay forbidden there.
+/// the OS secret store. CLI credential file names stay forbidden there. The one file that reads a
+/// CLI's sign-in to ask its own provider for the usage (rule 2, exception a) may name them all.
 const ALLOWED: &[(&str, &str)] = &[
     ("storage/key.rs", "keyring"),
     ("storage/key.rs", "keychain"),
     ("browser/import/key.rs", "keyring"),
     ("browser/import/key.rs", "keychain"),
+    (LIVE_USAGE, ".credentials.json"),
+    (LIVE_USAGE, "auth.json"),
+    (LIVE_USAGE, "oauth_creds.json"),
+    (LIVE_USAGE, "Claude Code-credentials"),
+    (LIVE_USAGE, "keychain"),
+    (LIVE_USAGE, "keyring"),
 ];
+
+/// Where exception (a) lives.
+const LIVE_USAGE: &str = "src/usage/provider_usage/token.rs";
 
 /// Recursively collects source files under `dir`.
 fn sources(dir: &Path, out: &mut Vec<PathBuf>) {
@@ -96,6 +106,21 @@ fn guard_allows_chromes_key_only_where_it_is_read() {
     fs::write(import.join("key.rs"), "\"Claude Code-credentials\"").unwrap();
     let (_, hits) = hits(&[d.path().to_path_buf()]);
     assert_eq!(hits.len(), 3, "{hits:?}");
+}
+
+#[test]
+fn guard_allows_sign_ins_only_where_usage_is_asked() {
+    let d = tempfile::tempdir().unwrap();
+    let live = d.path().join("src").join("usage").join("provider_usage");
+    fs::create_dir_all(&live).unwrap();
+    fs::write(live.join("token.rs"), "\"auth.json\"; keyring").unwrap();
+    let (_, none) = hits(&[d.path().to_path_buf()]);
+    assert!(none.is_empty(), "{none:?}");
+    // Not its neighbours, nor a file of the same name elsewhere.
+    fs::write(live.join("answers.rs"), "\"auth.json\"").unwrap();
+    fs::write(d.path().join("src").join("token.rs"), "\"auth.json\"").unwrap();
+    let (_, hits) = hits(&[d.path().to_path_buf()]);
+    assert_eq!(hits.len(), 2, "{hits:?}");
 }
 
 #[test]

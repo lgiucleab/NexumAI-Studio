@@ -353,7 +353,8 @@
       "terminal": "终端",
       "passwords": "密码",
       "integrations": "集成",
-      "mcp": "MCP 服务器"
+      "mcp": "MCP 服务器",
+      "usage": "用量"
     },
     "editor": {
       "body": "“打开方式…”使用的代码编辑器。仅保存在此设备上。",
@@ -740,7 +741,11 @@
       "five": "5 小时",
       "week": "周",
       "fiveLong": "5 小时",
-      "weekLong": "每周"
+      "weekLong": "每周",
+      "day": "日",
+      "month": "月",
+      "dayLong": "今天",
+      "monthLong": "每月"
     },
     "accounts": "账户",
     "updated": "{{time}}前更新",
@@ -1683,7 +1688,9 @@
     "accounts": "账户",
     "window": {
       "five_hour": "5 小时",
-      "seven_day": "每周"
+      "seven_day": "每周",
+      "day": "今天",
+      "month": "每月"
     },
     "percent": "{{pct}}%",
     "resetsIn": "{{in}}后重置",
@@ -3961,6 +3968,27 @@
       "destroyBody": "运行创建时设定的销毁脚本。主机上的所有内容都会丢失。",
       "destroyYes": "销毁",
       "removeBody": "它只会从此列表中移除。主机会继续运行，并可能产生费用；要结束它，请选择“销毁主机”。"
+    }
+  },
+  "usage": {
+    "ask": {
+      "title": "显示各提供商的实时用量？",
+      "body": "NexumAI Studio 在内存中读取各 CLI 已有的登录信息，并仅发送到该提供商自己的用量页面，绝不保存。对于 Claude 和 Cursor，电脑可能会请求你的许可。",
+      "later": "你可以在“设置 → 用量”中逐个关闭。",
+      "no": "暂不",
+      "yes": "开启"
+    },
+    "live": "实时用量",
+    "liveHint": "应用可见时，每 15 分钟用 CLI 已有的登录信息询问各提供商。登录信息只留在内存中，只发送给该提供商。",
+    "noAccount": "还没有账号",
+    "copilot": "通过以同一用户登录的 GitHub CLI（gh）读取。",
+    "state": {
+      "signed_out": "未以订阅方案登录 {{name}}。",
+      "old": "登录已过期。请使用一次 {{name}}，然后刷新。",
+      "refused": "电脑未提供 {{name}} 的登录信息。刷新即可再次询问。",
+      "no_limits": "{{name}} 未报告此账号的限额。",
+      "busy": "{{name}} 要求稍后再查询。",
+      "failed": "无法读取 {{name}} 的用量。"
     }
   }
 }

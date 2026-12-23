@@ -146,6 +146,7 @@ import type {
   TelemetryEvent,
   TelemetryStatus,
   TerminalAction,
+  LiveState,
   UsageSnapshot,
   View,
   McpPlace,
@@ -339,6 +340,9 @@ export type {
   TerminalAction,
   TopEntry,
   UsageInfo,
+  LiveState,
+  LongWindow,
+  WindowKind,
   UsageSnapshot,
   Verb,
   View,
@@ -755,6 +759,11 @@ export const sessionsSetOptions = (
 /** The account's latest usage reading, or null before any turn. */
 export const usageLatest = (accountId: string) =>
   call<UsageSnapshot | null>('usage_latest', s.usageSnapshotSchema.nullable(), { accountId })
+/** Asks the account's provider for its limits now; `force`: the user clicked. */
+export const usageLive = (accountId: string, force: boolean) =>
+  call<LiveState>('usage_live', s.liveStateSchema, { accountId, force })
+/** Forgets what was read for live usage (it was turned off). */
+export const usageLiveForget = () => call<void>('usage_live_forget', none)
 /** Every account's recent readings and its turn cost since `since` (ms). */
 export const usageHistory = (since: number) =>
   call<AccountUsage[]>('usage_history', z.array(s.accountUsageSchema), { since })

@@ -280,6 +280,7 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
       description: 'activity.dockBadgeDescription'
     }
   ],
+  usage: [{ id: 'liveUsage', title: 'usage.live', description: 'usage.liveHint' }],
   privacy: [
     {
       id: 'share',

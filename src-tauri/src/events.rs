@@ -169,6 +169,26 @@ pub struct UsageInfo {
     pub five_hour_resets_at: Option<DateTime<Utc>>,
     pub seven_day_pct: Option<f64>,
     pub seven_day_resets_at: Option<DateTime<Utc>>,
+    /// A day or a month, for the plans that count that way.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub long: Option<LongWindow>,
+}
+
+/// A limit that is neither the five hours nor the week.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+pub struct LongWindow {
+    pub kind: WindowKind,
+    pub pct: f64,
+    pub resets_at: Option<DateTime<Utc>>,
+}
+
+/// How long a [`LongWindow`] is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum WindowKind {
+    Day,
+    Month,
 }
 
 /// What a background task is.

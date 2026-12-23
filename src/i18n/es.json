@@ -353,7 +353,8 @@
       "terminal": "Terminal",
       "passwords": "Contraseñas",
       "integrations": "Integraciones",
-      "mcp": "Servidores MCP"
+      "mcp": "Servidores MCP",
+      "usage": "Uso"
     },
     "editor": {
       "body": "El editor de código que usa «Abrir en…». Se guarda solo en este dispositivo.",
@@ -740,7 +741,11 @@
       "five": "5 h",
       "week": "sem",
       "fiveLong": "5 horas",
-      "weekLong": "Semanal"
+      "weekLong": "Semanal",
+      "day": "día",
+      "month": "mes",
+      "dayLong": "Hoy",
+      "monthLong": "Mensual"
     },
     "accounts": "Cuentas",
     "updated": "Actualizado hace {{time}}",
@@ -1684,7 +1689,9 @@
     "accounts": "Cuentas",
     "window": {
       "five_hour": "5 horas",
-      "seven_day": "Semanal"
+      "seven_day": "Semanal",
+      "day": "Hoy",
+      "month": "Mensual"
     },
     "percent": "{{pct}} %",
     "resetsIn": "se reinicia en {{in}}",
@@ -3972,6 +3979,27 @@
       "destroyBody": "Ejecuta el script de destrucción con el que se creó. Se pierde todo lo que hay en la máquina.",
       "destroyYes": "Destruir",
       "removeBody": "Solo sale de esta lista. La máquina sigue en marcha y puede costar dinero; «Destruir la máquina» la termina."
+    }
+  },
+  "usage": {
+    "ask": {
+      "title": "¿Mostrar el uso en vivo de tus proveedores?",
+      "body": "NexumAI Studio lee en memoria la sesión que cada CLI ya tiene y la envía solo a la página de uso de ese proveedor. Nunca se guarda. Tu ordenador puede pedirte permiso para Claude y Cursor.",
+      "later": "Puedes desactivar cada uno en Ajustes → Uso.",
+      "no": "Ahora no",
+      "yes": "Activar"
+    },
+    "live": "Uso en vivo",
+    "liveHint": "Pregunta a cada proveedor cada 15 minutos mientras la app está a la vista, con la sesión que su CLI ya tiene. Se queda en memoria y solo va a ese proveedor.",
+    "noAccount": "Aún sin cuenta",
+    "copilot": "Se lee con la CLI de GitHub (gh), con la sesión de la misma persona.",
+    "state": {
+      "signed_out": "Sin sesión con un plan en {{name}}.",
+      "old": "La sesión es antigua. Usa {{name}} una vez y actualiza.",
+      "refused": "Tu ordenador no dio la sesión de {{name}}. Actualiza para que te pregunte otra vez.",
+      "no_limits": "{{name}} no informa de límites para esta cuenta.",
+      "busy": "{{name}} pide esperar antes de volver a mirar.",
+      "failed": "No se pudo leer el uso de {{name}}."
     }
   }
 }

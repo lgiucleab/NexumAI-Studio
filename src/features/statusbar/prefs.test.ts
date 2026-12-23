@@ -33,3 +33,13 @@ test('other choices are saved too', () => {
   setBar({ visible: false, mode: 'detailed', show: 'left' })
   expect(loadBar()).toMatchObject({ visible: false, mode: 'detailed', show: 'left' })
 })
+
+test('items newer than the saved list show; hidden ones stay hidden', () => {
+  localStorage.setItem('nexum.statusBar', JSON.stringify({ items: ['claude', 'sync'] }))
+  const { items } = loadBar()
+  expect(items).toContain('cursor')
+  expect(items).not.toContain('codex')
+  useBar.setState(loadBar())
+  toggleItem('cursor')
+  expect(loadBar().items).not.toContain('cursor')
+})

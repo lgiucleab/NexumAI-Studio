@@ -1,7 +1,7 @@
 /**
  * The status bar's usage roster (Orca's `StatusBarUsageArea` and
  * `StatusBarProviderSegment`): one chip per CLI that has an account, worst
- * first, never health-coloured; chips fold into "+N" when the bar is narrow.
+ * first, amber from 80% and red from 90%; chips fold into "+N" when the bar is narrow.
  * The whole row opens the Usage popover; ↻ re-reads every account.
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
@@ -15,11 +15,14 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger
 } from '../../components/ui/dropdown-menu'
+import { cn } from '../../lib/utils'
 import { observeElementResize } from '../../lib/dom/shared-resize-observer'
 import { useApp } from '../../stores/app'
-import { useBar } from './prefs'
+import { askLive, setLive, useLive } from './live'
+import { LiveUsageDialog } from './LiveUsageDialog'
+import { LIVE_CLIENTS, useBar } from './prefs'
 import { chipTitle, resetText } from './format'
-import { foldChips, rosterRows, type RosterRow } from './roster'
+import { foldChips, rosterRows, USAGE_URGENT, USAGE_WARNING, type RosterRow } from './roster'
 import { UsagePanel } from './UsagePanel'
 
 const SEP = '·'
@@ -40,7 +43,8 @@ function useRows(): RosterRow[] {
       usage: a.usage
     }))
   )
-  return useMemo(() => rosterRows({ ...s, draft: { accountId: s.accountId } }), [s])
+  const live = useLive(useShallow(({ on, off }) => ({ on, off })))
+  return useMemo(() => rosterRows({ ...s, draft: { accountId: s.accountId } }, live), [s, live])
 }
 
 /** The usage area: takes the bar's spare width and is the first thing to shrink. */
@@ -58,11 +62,16 @@ export function UsageArea() {
   const fit = width ? Math.floor((width - RESERVED_PX) / CHIP_PX[mode]) : rows.length
   const { shown, hidden } = foldChips(rows, fit)
   const [busy, setBusy] = useState(false)
+  const [open, setOpen] = useState(false)
+  // The first look at the usage asks whether the providers may be asked.
+  const [asking, setAsking] = useState(false)
+  const unasked =
+    useLive((s) => s.on === null) && rows.some((r) => LIVE_CLIENTS.some((c) => c === r.client))
   /** Re-reads every account's status and latest reading. */
   const refresh = async () => {
     setBusy(true)
     const app = useApp.getState()
-    await Promise.all(app.accounts.map((a) => app.refreshAccount(a.id)))
+    await Promise.all([askLive(true), ...app.accounts.map((a) => app.refreshAccount(a.id))])
     setBusy(false)
   }
   if (!rows.length) {
@@ -70,7 +79,22 @@ export function UsageArea() {
   }
   return (
     <div ref={ref} className="flex min-w-16 flex-1 items-center gap-1 overflow-hidden">
-      <DropdownMenu modal={false}>
+      {asking && (
+        <LiveUsageDialog
+          onAnswer={(on) => {
+            setAsking(false)
+            if (on !== null) {
+              void setLive({ on })
+              setOpen(true)
+            }
+          }}
+        />
+      )}
+      <DropdownMenu
+        modal={false}
+        open={open}
+        onOpenChange={(o) => (o && unasked ? setAsking(true) : setOpen(o))}
+      >
         <DropdownMenuTrigger
           aria-label={t('statusBar.usage')}
           className="inline-flex min-w-0 cursor-pointer items-center gap-3 rounded px-1 py-0.5 hover:bg-accent/70 data-[state=open]:bg-accent/70"
@@ -128,10 +152,23 @@ function Chip({ row }: { row: RosterRow }) {
   const u = row.usage?.usage
   const windows = [
     { pct: u?.five_hour_pct, at: u?.five_hour_resets_at, label: t('statusBar.window.five') },
-    { pct: u?.seven_day_pct, at: u?.seven_day_resets_at, label: t('statusBar.window.week') }
+    { pct: u?.seven_day_pct, at: u?.seven_day_resets_at, label: t('statusBar.window.week') },
+    {
+      pct: u?.long?.pct,
+      at: u?.long?.resets_at ?? null,
+      label: u?.long ? t(`statusBar.window.${u.long.kind}`) : ''
+    }
   ].filter((w): w is { pct: number; at: string | null; label: string } => w.pct != null)
+  const near = (row.pct ?? 0) >= USAGE_WARNING
   return (
-    <span title={chipTitle(row, show, t)} className="inline-flex items-center gap-1.5">
+    <span
+      title={chipTitle(row, show, t)}
+      className={cn(
+        'inline-flex items-center gap-1.5',
+        near && 'rounded-full px-1.5',
+        near && ((row.pct ?? 0) >= USAGE_URGENT ? 'bg-red-500/20' : 'bg-yellow-500/20')
+      )}
+    >
       <ClientBadge client={row.client} size={12} />
       {row.pct == null ? (
         <span className="text-muted-foreground">{NO_READING}</span>

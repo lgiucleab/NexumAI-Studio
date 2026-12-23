@@ -810,6 +810,7 @@ fn usage_from_rate_limit(info: &Value) -> UsageInfo {
         five_hour_resets_at,
         seven_day_pct,
         seven_day_resets_at,
+        long: None,
     }
 }
 
