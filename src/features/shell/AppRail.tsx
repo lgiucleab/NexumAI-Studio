@@ -8,6 +8,7 @@
 import { DropdownMenu as M } from 'radix-ui'
 import {
   BlocksIcon,
+  BotIcon,
   CalendarClockIcon,
   CheckIcon,
   ChevronRightIcon,
@@ -43,6 +44,7 @@ const PAGE_ICON: Record<RailPageId, ReactNode> = {
   automations: <CalendarClockIcon {...ICON} />,
   compare: <GitCompareArrowsIcon {...ICON} />,
   teams: <UsersRoundIcon {...ICON} />,
+  bots: <BotIcon {...ICON} />,
   usage: <GaugeIcon {...ICON} />,
   plugins: <BlocksIcon {...ICON} />,
   skills: <SparklesIcon {...ICON} />,

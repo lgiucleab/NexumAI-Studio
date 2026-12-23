@@ -84,6 +84,7 @@ test('More lists the pages not pinned and opens them', async () => {
   })
   const items = (await screen.findAllByRole('menuitem')).map((i) => i.textContent)
   expect(items).toEqual([
+    en.rail.pages.bots,
     en.rail.pages.usage,
     en.rail.pages.plugins,
     en.rail.pages.skills,

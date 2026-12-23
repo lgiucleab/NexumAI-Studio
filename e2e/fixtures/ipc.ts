@@ -15,6 +15,7 @@ import type {
 } from '../../src/lib/api'
 import type { InvokeArgs } from '@tauri-apps/api/core'
 import { automationReplies } from './automations'
+import { botReplies } from './bots'
 import { browserReplies } from './browser'
 import { cliReplies } from './cli'
 import { crewChats, crewReplies } from './crew'
@@ -50,6 +51,8 @@ declare global {
     __loginChanged?: boolean
     /** Extra projects the sidebar lists after the fixture one (set by a test before the app loads). */
     __moreProjects?: string[]
+    /** The first Telegram bot's owner sent the code (`bots.ts`). */
+    __pairBot?: () => void
     /** The worktrees cleanup finds, and what its rules removed (set by a test before loading). */
     __worktrees?: Worktree[]
     __cleanupLog?: Removal[]
@@ -157,6 +160,7 @@ let cleanupRules: unknown = {
 const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   app_status: () => null,
   ...automationReplies,
+  ...botReplies,
   ...issueReplies,
   ...cliReplies,
   ...crewReplies,

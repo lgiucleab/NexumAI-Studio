@@ -16,6 +16,7 @@ test("Nexum's pages in the spec's order; Activity, Tasks, Automations, Compare a
     'automations',
     'compare',
     'teams',
+    'bots',
     'usage',
     'plugins',
     'skills',

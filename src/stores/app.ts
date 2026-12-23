@@ -65,6 +65,7 @@ import { resumeCutOff, terminalEnded } from './restart'
 import { announceRemoved } from './cleanup'
 import { useHooks } from './hooks'
 import { useAutomations } from './automations'
+import { useBots } from './bots'
 import { useCrews } from './crews'
 import type { RailPageId } from '../features/rail/pages'
 import {
@@ -1156,6 +1157,8 @@ export const useApp = create<State & Actions>()((set, get) => {
   let teamsListening = false
   /** Whether `load` already listens for automations. */
   let automationsListening = false
+  /** Whether `load` already listens for bots. */
+  let botsListening = false
   let chatsListening = false
   /** Whether `load` already listens for background limits readings. */
   let usageListening = false
@@ -1488,7 +1491,11 @@ export const useApp = create<State & Actions>()((set, get) => {
           new Set(going.map((a) => a.setup.projectId)).forEach((p) => void refreshSessions(p))
         })
       }
-      // The `nexum` command made or changed a chat.
+      if (!botsListening) {
+        botsListening = true
+        void listen('bots://changed', () => void useBots.getState().load())
+      }
+      // The `nexum` command or a bot made or changed a chat.
       if (!chatsListening) {
         chatsListening = true
         void listenTo('sessions://changed', z.string(), (project) => void refreshSessions(project))

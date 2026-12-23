@@ -13,6 +13,10 @@ import type {
   Automation,
   AutomationRun,
   AutomationSetup,
+  BotCode,
+  BotRow,
+  BotSetup,
+  BotTexts,
   Board,
   Integration,
   Issue,
@@ -154,6 +158,11 @@ export type {
   AutomationRun,
   AutomationRunStatus,
   AutomationSetup,
+  BotCode,
+  BotRow,
+  BotSetup,
+  BotTexts,
+  BotState,
   Board,
   BoardCard,
   Integration,
@@ -398,6 +407,12 @@ export const ERROR_CODES = [
   'task.stopped',
   'automation.invalid',
   'automation.timer',
+  'bot.invalid',
+  'bot.offline',
+  'bot.refused',
+  'bot.taken',
+  'bot.token',
+  'bot.webhook',
   'cli.install',
   'issues.no_glab',
   'issues.signed_out',
@@ -1423,6 +1438,22 @@ export const automationsSetEnabled = (id: string, on: boolean) =>
 export const automationsRemove = (id: string) => call<void>('automations_remove', none, { id })
 /** Starts an automation now. */
 export const automationsRun = (id: string) => call<void>('automations_run', none, { id })
+
+/** The window is up: starts the Telegram bots, which say `texts` from now on. */
+export const botsStart = (texts: BotTexts) => call<void>('bots_start', none, { texts })
+/** Every Telegram bot, and how its line stands. */
+export const botsList = () => call<BotRow[]>('bots_list', z.array(s.botRowSchema))
+/** Adds the bot `token` belongs to; `takeOver` takes it from the server that uses it now. */
+export const botsAdd = (setup: BotSetup, token: string, takeOver: boolean) =>
+  call<string>('bots_add', z.string(), { setup, token, takeOver })
+/** Changes a bot; its token and owner stay. */
+export const botsSave = (id: string, setup: BotSetup) =>
+  call<void>('bots_save', none, { id, setup })
+/** Stops a bot and forgets it and its token; its chats stay. */
+export const botsRemove = (id: string) => call<void>('bots_remove', none, { id })
+/** What makes its sender the bot's owner; null once it has one. */
+export const botsCode = (id: string) =>
+  call<BotCode | null>('bots_code', s.botCodeSchema.nullable(), { id })
 
 /** What to list of a service. */
 export type IssueFilter = { pulls: boolean; query: string; mine: boolean; limit: number }

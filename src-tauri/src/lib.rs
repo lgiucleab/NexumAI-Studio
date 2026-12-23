@@ -10,6 +10,7 @@ pub mod attachments;
 pub mod automations;
 #[cfg(test)]
 mod bindings;
+pub mod bots;
 pub mod browser;
 pub mod cleanup;
 pub mod cli;
@@ -124,6 +125,7 @@ pub fn run() {
             automations::closed::take_over(&data_dir);
             app.manage(commands::AppState::open(data_dir));
             app.manage(issues::commands::Logins::default());
+            app.manage(bots::commands::Bots::default());
             if let Ok(r) = &app.state::<commands::AppState>().0 {
                 let handle = app.handle().clone();
                 r.sessions.tasks.set_listener(Box::new(move |list| {
@@ -158,6 +160,12 @@ pub fn run() {
             automations::commands::automations_set_enabled,
             automations::commands::automations_remove,
             automations::commands::automations_run,
+            bots::commands::bots_start,
+            bots::commands::bots_list,
+            bots::commands::bots_add,
+            bots::commands::bots_save,
+            bots::commands::bots_remove,
+            bots::commands::bots_code,
             issues::commands::issues_list,
             issues::commands::issues_page,
             issues::commands::issues_edit,

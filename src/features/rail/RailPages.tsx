@@ -20,6 +20,7 @@ const PluginsScreen = lazy(() =>
 const AutomationsPage = lazy(() =>
   import('../automations/AutomationsPage').then((m) => ({ default: m.AutomationsPage }))
 )
+const BotsPage = lazy(() => import('../bots/BotsPage').then((m) => ({ default: m.BotsPage })))
 const TasksPage = lazy(() => import('../issues/TasksPage').then((m) => ({ default: m.TasksPage })))
 
 /** Each page's body. */
@@ -29,6 +30,7 @@ const PAGE: Record<RailPageId, () => React.ReactNode> = {
   automations: () => <AutomationsPage />,
   compare: () => <ComparePage />,
   teams: () => <TeamsPage />,
+  bots: () => <BotsPage />,
   usage: () => <LimitsScreen />,
   plugins: () => <PluginsScreen />,
   skills: () => <PluginsScreen only="skills" />,

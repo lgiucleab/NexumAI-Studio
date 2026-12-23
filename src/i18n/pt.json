@@ -224,6 +224,14 @@
       "too_big": "Uma skill compartilhada pode ter até 100 arquivos e 1 MB.",
       "too_many": "Você atingiu o máximo de links. Retire um primeiro.",
       "unfit": "Esta skill não pode ser compartilhada nem adicionada: o nome ou um arquivo não funciona em todos os sistemas."
+    },
+    "bot": {
+      "invalid": "Dê-lhe um nome, um projeto com pasta neste computador e uma conta.",
+      "offline": "Não é possível contactar o Telegram. Verifique a ligação e tente de novo.",
+      "refused": "O Telegram recusou. Tente de novo daqui a pouco.",
+      "taken": "Este bot já está na sua lista.",
+      "token": "O Telegram não conhece este token. Copie-o de novo do @BotFather.",
+      "webhook": "Um servidor recebe agora as mensagens deste bot. Se o assumir, esse servidor deixa de as receber."
     }
   },
   "clients": {
@@ -789,7 +797,8 @@
       "skills": "Skills",
       "phone": "Celular",
       "activity": "Atividade",
-      "automations": "Automações"
+      "automations": "Automações",
+      "bots": "Bots"
     },
     "customize": "Personalizar a barra",
     "filters": {
@@ -3723,5 +3732,54 @@
     "failedFor": "{{who}}: {{why}}",
     "noProjects": "O {{client}} não consegue limitar um servidor a alguns projetos.",
     "byHand": "O {{client}} não tem um comando para isto. Adicione à mão"
+  },
+  "bots": {
+    "new": "Novo bot",
+    "empty": "Ainda não há bots",
+    "about": "Um bot seu no Telegram: escreva para ele do telemóvel e um agente trabalha neste computador. Responde enquanto o NexumAI Studio estiver aberto.",
+    "tag": "Bot",
+    "here": "este computador",
+    "telegram": "Telegram",
+    "slack": "Slack",
+    "mentions": "Menções no Linear e GitHub",
+    "later": "Mais tarde",
+    "state": {
+      "connecting": "A ligar…",
+      "on": "Ligado, só você pode pedir",
+      "offline": "Sem ligação, a tentar de novo",
+      "elsewhere": "Outro programa está a usar este bot",
+      "token": "O token não funciona. Remova o bot e adicione-o de novo."
+    },
+    "unpaired": "À sua espera",
+    "pair": "Envie isto a @{{name}} a partir da sua conta do Telegram. Quem o enviar fica dono do bot, por isso não o partilhe.",
+    "openTelegram": "Abrir no Telegram",
+    "needsYou": "Precisa de si",
+    "openChat": "Abrir chat",
+    "edit": "Editar bot",
+    "noAccount": "A conta foi removida. Edite o bot para escolher outra.",
+    "removeTitle": "Remover {{name}}?",
+    "removeBody": "Deixa de responder e o token é apagado deste computador. Os chats ficam. No Telegram, o bot continua até o apagar com @BotFather.",
+    "name": "Nome",
+    "token": "Token",
+    "tokenHint": "No Telegram, escreva /newbot a @BotFather e cole o token que receber. Fica no cofre de segredos do sistema e só é enviado ao Telegram.",
+    "botFather": "Abrir @BotFather",
+    "seen": "O que você e o agente escrevem passa pelo Telegram, que pode lê-lo.",
+    "connect": "Ligar",
+    "takeOver": "Assumir",
+    "says": {
+      "hello": "Ligado. Escreva o que quer feito e abro um chat para isso. /new começa outro chat, /stop para o trabalho.",
+      "fresh": "A sua próxima mensagem começa um chat novo.",
+      "stopped": "Parado.",
+      "textOnly": "Só consigo ler texto.",
+      "inApp": "Responda a isto no NexumAI Studio.",
+      "allow": "Permitir isto?",
+      "yes": "Sim",
+      "no": "Não",
+      "failed": "Não funcionou.",
+      "limit": "A conta atingiu o limite de utilização.",
+      "answered": "Isto já foi respondido.",
+      "menuNew": "Começar um chat novo",
+      "menuStop": "Parar o trabalho"
+    }
   }
 }

@@ -348,6 +348,73 @@ export type Body = {
 	fields: Value,
 };
 
+/**  What a bot's owner-to-be sends, and the address that sends it for them. */
+export type BotCode = {
+	text: string,
+	link: string,
+};
+
+/**  A bot as the window shows it. */
+export type BotRow = {
+	bot: Bot,
+	state: BotState,
+};
+
+/**  What the user chooses. */
+export type BotSetup = {
+	name: string,
+	projectId: string,
+	/**  None once its account was removed. */
+	accountId: string | null,
+	/**  The mode its chats start in; None is the CLI's own. */
+	permissionMode: string | null,
+};
+
+/**  How a bot's line to Telegram stands. */
+export type BotState = "connecting" | "on" | "offline" | 
+/**  Another program reads its messages. */
+"elsewhere" | 
+/**  Its token is gone or no longer works. */
+"token";
+
+/**  What the bot itself says, translated by the window. */
+export type BotTexts = {
+	/**  To its new owner. */
+	hello: string,
+	/**  The next message starts a new chat. */
+	fresh: string,
+	stopped: string,
+	/**  It can't read pictures or files. */
+	textOnly: string,
+	/**  The app has to be used for this one. */
+	inApp: string,
+	/**  Before what the agent wants to do. */
+	allow: string,
+	yes: string,
+	no: string,
+	/**  The agent ended with an error, or could not start. */
+	failed: string,
+	/**  The account's usage limit. */
+	limit: string,
+	/**  The question was answered already. */
+	answered: string,
+	/**  What /new and /stop do, in Telegram's menu. */
+	menuNew: string,
+	menuStop: string,
+};
+
+/**  A bot as it is kept. Its token is not here: that is in the system's secret store. */
+export type Bot = {
+	id: string,
+	setup: BotSetup,
+	/**  Its name in Telegram, without the @. */
+	username: string,
+	/**  The Telegram name of the only person it hears; None until they sent the code. */
+	owner: string | null,
+	/**  The chat that the next message goes to; None starts a new one. */
+	sessionId: string | null,
+};
+
 /**  One branch a worktree can start from. */
 export type Branch = {
 	/**  The full ref, which is never ambiguous: `refs/heads/main`, `refs/remotes/origin/main`. */

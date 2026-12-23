@@ -351,6 +351,12 @@ impl SessionService {
             .is_some_and(|l| !l.pending.lock().unwrap().is_empty())
     }
 
+    /// Whether session `id` still waits for the answer to `request`.
+    pub fn asks(&self, id: Uuid, request: &str) -> bool {
+        let live = self.live.lock().unwrap().get(&id).cloned();
+        live.is_some_and(|l| l.pending.lock().unwrap().contains_key(request))
+    }
+
     /// The live state of a session, created on first use.
     fn live(&self, id: Uuid) -> Arc<Live> {
         self.live

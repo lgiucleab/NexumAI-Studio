@@ -451,6 +451,23 @@ pub const MIGRATIONS: &[&str] = &[
     );
     CREATE INDEX crew_by_coordinator ON crew (coordinator_id);
     "#,
+    // 31: Telegram bots (Phase 4 §6.7.8). Local only; the token is in the system's secret store.
+    r#"
+    CREATE TABLE bots (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        account_id TEXT REFERENCES accounts(id) ON DELETE SET NULL,
+        permission_mode TEXT,
+        telegram_id INTEGER NOT NULL UNIQUE,
+        username TEXT NOT NULL,
+        owner_id INTEGER,                   -- NULL: nobody sent the code yet
+        owner TEXT,                         -- the owner's name in Telegram
+        session_id TEXT REFERENCES sessions(id) ON DELETE SET NULL,  -- the chat that goes on
+        told INTEGER NOT NULL DEFAULT -1,   -- seq of the chat's last message sent to Telegram
+        seen INTEGER NOT NULL DEFAULT 0     -- the last Telegram update read
+    );
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

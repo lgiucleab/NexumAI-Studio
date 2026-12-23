@@ -14,6 +14,7 @@ export const RAIL_PAGES = [
   'automations',
   'compare',
   'teams',
+  'bots',
   'usage',
   'plugins',
   'skills',

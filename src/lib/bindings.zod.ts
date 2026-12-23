@@ -146,6 +146,44 @@ export const issueChoiceSchema = z.object({
 
 export const recordKindSchema = z.union([z.literal("account"), z.literal("project"), z.literal("session"), z.literal("message"), z.literal("command"), z.literal("layout"), z.literal("queue_item"), z.literal("section"), z.literal("plugin"), z.literal("login"), z.literal("device_name"), z.literal("trust_list"), z.literal("epoch_keys"), z.literal("unknown")]);
 
+export const botCodeSchema = z.object({
+    text: z.string(),
+    link: z.string()
+});
+
+export const botStateSchema = z.union([z.literal("connecting"), z.literal("on"), z.literal("offline"), z.literal("elsewhere"), z.literal("token")]);
+
+export const botSetupSchema = z.object({
+    name: z.string(),
+    projectId: z.string(),
+    accountId: z.string().nullable(),
+    permissionMode: z.string().nullable()
+});
+
+export const botTextsSchema = z.object({
+    hello: z.string(),
+    fresh: z.string(),
+    stopped: z.string(),
+    textOnly: z.string(),
+    inApp: z.string(),
+    allow: z.string(),
+    yes: z.string(),
+    no: z.string(),
+    failed: z.string(),
+    limit: z.string(),
+    answered: z.string(),
+    menuNew: z.string(),
+    menuStop: z.string()
+});
+
+export const botSchema = z.object({
+    id: z.string(),
+    setup: botSetupSchema,
+    username: z.string(),
+    owner: z.string().nullable(),
+    sessionId: z.string().nullable()
+});
+
 export const branchSchema = z.object({
     full: z.string(),
     name: z.string(),
@@ -2283,6 +2321,11 @@ export const boardSchema = z.object({
     field: z.string(),
     columns: z.array(issueChoiceSchema),
     cards: z.array(boardCardSchema)
+});
+
+export const botRowSchema = z.object({
+    bot: botSchema,
+    state: botStateSchema
 });
 
 export const branchPrSchema = z.object({

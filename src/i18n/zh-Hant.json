@@ -224,6 +224,14 @@
       "too_big": "分享的技能最多 100 個檔案、1 MB。",
       "too_many": "連結數已達上限。請先收回一個。",
       "unfit": "無法分享或新增此技能：其名稱或某個檔案並非在所有系統上都可用。"
+    },
+    "bot": {
+      "invalid": "請填寫名稱，並選擇在這台電腦上有資料夾的專案和一個帳號。",
+      "offline": "無法連線 Telegram。請檢查網路後重試。",
+      "refused": "Telegram 拒絕了請求。請稍後再試。",
+      "taken": "此機器人已在清單中。",
+      "token": "Telegram 不認得此權杖。請從 @BotFather 重新複製。",
+      "webhook": "目前有伺服器在接收此機器人的訊息。接管後，該伺服器將不再收到。"
     }
   },
   "clients": {
@@ -789,7 +797,8 @@
       "skills": "技能",
       "phone": "手機",
       "activity": "動態",
-      "automations": "自動化"
+      "automations": "自動化",
+      "bots": "機器人"
     },
     "customize": "自訂側欄",
     "filters": {
@@ -3712,5 +3721,54 @@
     "failedFor": "{{who}}：{{why}}",
     "noProjects": "{{client}} 無法將伺服器限制在部分專案。",
     "byHand": "{{client}} 沒有對應指令。請手動新增"
+  },
+  "bots": {
+    "new": "新增機器人",
+    "empty": "還沒有機器人",
+    "about": "你自己的 Telegram 機器人：用手機傳訊息給它，代理就在這台電腦上工作。NexumAI Studio 開啟時它才會回覆。",
+    "tag": "機器人",
+    "here": "這台電腦",
+    "telegram": "Telegram",
+    "slack": "Slack",
+    "mentions": "Linear、GitHub 提及",
+    "later": "之後",
+    "state": {
+      "connecting": "正在連線…",
+      "on": "已連線，只有你能提問",
+      "offline": "沒有連線，正在重試",
+      "elsewhere": "另一個程式正在使用此機器人",
+      "token": "權杖無效。請移除機器人後重新加入。"
+    },
+    "unpaired": "等你連線",
+    "pair": "用你自己的 Telegram 帳號把它傳給 @{{name}}。誰傳送誰就是機器人的主人，請勿分享。",
+    "openTelegram": "在 Telegram 中開啟",
+    "needsYou": "需要你",
+    "openChat": "開啟聊天",
+    "edit": "編輯機器人",
+    "noAccount": "它的帳號已被移除。請編輯機器人並選擇其他帳號。",
+    "removeTitle": "移除 {{name}}？",
+    "removeBody": "它將停止回覆，權杖會從這台電腦刪除。聊天會保留。Telegram 中的機器人會一直存在，直到你用 @BotFather 刪除。",
+    "name": "名稱",
+    "token": "權杖",
+    "tokenHint": "在 Telegram 中向 @BotFather 傳送 /newbot，然後貼上它給你的權杖。權杖保存在系統的密鑰儲存中，只會傳送給 Telegram。",
+    "botFather": "開啟 @BotFather",
+    "seen": "你和代理寫的內容會經過 Telegram，Telegram 可以讀取。",
+    "connect": "連線",
+    "takeOver": "接管",
+    "says": {
+      "hello": "已連線。寫下你想做的事，我會為它開始聊天。/new 開始新聊天，/stop 停止工作。",
+      "fresh": "你的下一則訊息會開始新聊天。",
+      "stopped": "已停止。",
+      "textOnly": "我只能讀取文字。",
+      "inApp": "請在 NexumAI Studio 中回答。",
+      "allow": "允許這樣做嗎？",
+      "yes": "是",
+      "no": "否",
+      "failed": "沒有成功。",
+      "limit": "該帳號已達到使用上限。",
+      "answered": "這個問題已經回答過了。",
+      "menuNew": "開始新聊天",
+      "menuStop": "停止工作"
+    }
   }
 }

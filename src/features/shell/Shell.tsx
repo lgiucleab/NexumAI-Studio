@@ -30,6 +30,7 @@ import { StatusBar } from './StatusBar'
 import { startAwake } from '../statusbar/awake'
 import { startPorts } from '../statusbar/portScan'
 import { startAppMenu } from '../appmenu/native'
+import { startBots } from '../bots/says'
 import { startBuffers } from '../files/closing'
 import { UnsavedDialog } from '../files/UnsavedDialog'
 import { usePrRefresh } from '../scm/prs'
@@ -49,6 +50,7 @@ export function Shell({ main }: { main: ReactNode }) {
   useEffect(startAwake, [])
   useEffect(startPorts, [])
   useEffect(startAppMenu, [])
+  useEffect(startBots, [])
   useEffect(startBuffers, [])
   useEffect(() => {
     const id = setTimeout(() => void useUpdates.getState().autoUpdate(), 10_000)

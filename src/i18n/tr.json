@@ -224,6 +224,14 @@
       "too_big": "Paylaşılan bir beceri en fazla 100 dosya ve 1 MB olabilir.",
       "too_many": "İzin verilen en fazla bağlantıya sahipsiniz. Önce birini geri alın.",
       "unfit": "Bu beceri paylaşılamaz veya eklenemez: adı ya da bir dosyası her sistemde çalışmaz."
+    },
+    "bot": {
+      "invalid": "Bir ad, bu bilgisayarda klasörü olan bir proje ve bir hesap verin.",
+      "offline": "Telegram’a ulaşılamıyor. Bağlantınızı denetleyip yeniden deneyin.",
+      "refused": "Telegram reddetti. Birazdan yeniden deneyin.",
+      "taken": "Bu bot zaten listenizde.",
+      "token": "Telegram bu belirteci tanımıyor. @BotFather’dan yeniden kopyalayın.",
+      "webhook": "Bu botun mesajlarını şu anda bir sunucu alıyor. Botu devralırsanız o sunucu artık almaz."
     }
   },
   "clients": {
@@ -789,7 +797,8 @@
       "skills": "Beceriler",
       "phone": "Telefon",
       "activity": "Etkinlik",
-      "automations": "Otomasyonlar"
+      "automations": "Otomasyonlar",
+      "bots": "Botlar"
     },
     "customize": "Çubuğu özelleştir",
     "filters": {
@@ -3723,5 +3732,54 @@
     "failedFor": "{{who}}: {{why}}",
     "noProjects": "{{client}} bir sunucuyu yalnızca bazı projelerle sınırlayamaz.",
     "byHand": "{{client}} için bunun komutu yok. Elle ekle"
+  },
+  "bots": {
+    "new": "Yeni bot",
+    "empty": "Henüz bot yok",
+    "about": "Telegram’da size ait bir bot: telefonunuzdan yazın, bir ajan bu bilgisayarda çalışsın. NexumAI Studio açıkken yanıt verir.",
+    "tag": "Bot",
+    "here": "bu bilgisayar",
+    "telegram": "Telegram",
+    "slack": "Slack",
+    "mentions": "Linear ve GitHub bahsetmeleri",
+    "later": "Daha sonra",
+    "state": {
+      "connecting": "Bağlanıyor…",
+      "on": "Bağlı, yalnızca siz sorabilirsiniz",
+      "offline": "Bağlantı yok, yeniden deneniyor",
+      "elsewhere": "Bu botu başka bir program kullanıyor",
+      "token": "Belirteç çalışmıyor. Botu kaldırıp yeniden ekleyin."
+    },
+    "unpaired": "Sizi bekliyor",
+    "pair": "Bunu kendi Telegram hesabınızdan @{{name}} botuna gönderin. Gönderen kişi botun sahibi olur, bu yüzden paylaşmayın.",
+    "openTelegram": "Telegram’da aç",
+    "needsYou": "Size ihtiyacı var",
+    "openChat": "Sohbeti aç",
+    "edit": "Botu düzenle",
+    "noAccount": "Hesabı kaldırıldı. Başka birini seçmek için botu düzenleyin.",
+    "removeTitle": "{{name}} kaldırılsın mı?",
+    "removeBody": "Yanıt vermeyi bırakır ve belirteci bu bilgisayardan silinir. Sohbetleri kalır. Telegram’da bot, siz @BotFather ile silene kadar kalır.",
+    "name": "Ad",
+    "token": "Belirteç",
+    "tokenHint": "Telegram’da @BotFather’a /newbot yazın ve verdiği belirteci yapıştırın. Sisteminizin gizli deposunda tutulur ve yalnızca Telegram’a gönderilir.",
+    "botFather": "@BotFather’ı aç",
+    "seen": "Sizin ve ajanın yazdıkları Telegram üzerinden geçer ve Telegram bunları okuyabilir.",
+    "connect": "Bağlan",
+    "takeOver": "Devral",
+    "says": {
+      "hello": "Bağlandı. Yapılmasını istediğinizi yazın, bunun için bir sohbet başlatayım. /new başka bir sohbet başlatır, /stop işi durdurur.",
+      "fresh": "Sonraki mesajınız yeni bir sohbet başlatır.",
+      "stopped": "Durduruldu.",
+      "textOnly": "Yalnızca metin okuyabilirim.",
+      "inApp": "Bunu NexumAI Studio’da yanıtlayın.",
+      "allow": "Buna izin verilsin mi?",
+      "yes": "Evet",
+      "no": "Hayır",
+      "failed": "Bu işe yaramadı.",
+      "limit": "Hesap kullanım sınırına ulaştı.",
+      "answered": "Bu zaten yanıtlandı.",
+      "menuNew": "Yeni sohbet başlat",
+      "menuStop": "İşi durdur"
+    }
   }
 }
