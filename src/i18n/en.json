@@ -200,6 +200,13 @@
     "automation": {
       "invalid": "Give it a name, something to do, and a time that comes.",
       "timer": "Your system did not accept the timer, so nothing can run while the app is closed. Turn that option off to keep the automation."
+    },
+    "issues": {
+      "no_glab": "GitLab’s command line tool (glab) isn’t installed, or NexumAI Studio can’t find it.",
+      "signed_out": "Not connected, or the key no longer works.",
+      "refused": "The service refused.",
+      "offline": "The service can’t be reached.",
+      "address": "That is not a safe address. It must start with https://."
     }
   },
   "clients": {
@@ -291,7 +298,8 @@
       "cleanup": "Worktree cleanup",
       "agents": "Agents",
       "terminal": "Terminal",
-      "passwords": "Passwords"
+      "passwords": "Passwords",
+      "integrations": "Integrations"
     },
     "editor": {
       "body": "The code editor that \"Open in…\" uses. Saved on this device only.",
@@ -543,6 +551,31 @@
       "deleteTitle": "Delete {{name}}?",
       "deleteBody": "This can't be undone.",
       "deleteSynced": "This can't be undone, and deletes it on your other devices that sync logins too."
+    },
+    "integrations": {
+      "intro": "Where the Tasks page gets issues and pull requests from.",
+      "github": "Through your gh.",
+      "gitlab": "Through your glab.",
+      "linear": "A personal key you make in Linear, kept in your system’s keychain.",
+      "jira": "Cloud or your own server. Site, email and token, in the keychain.",
+      "signedInAs": "Signed in as {{who}}",
+      "checking": "Checking…",
+      "unknown": "Couldn’t check",
+      "connected": "Connected",
+      "connect": "Connect…",
+      "connectNow": "Connect",
+      "disconnect": "Disconnect",
+      "disconnectTitle": "Disconnect {{source}}?",
+      "disconnectBody": "The key is deleted from this computer. To connect again you need a key. The old one still works until you delete it there too.",
+      "install": "How to install",
+      "signIn": "Sign in in a terminal",
+      "makeKey": "Make a key",
+      "linearHelp": "Paste a personal API key. It stays in your system’s keychain and is sent only to Linear.",
+      "jiraHelp": "For the cloud, use your email and an API token. For your own server, use a personal access token and leave the email empty, or your user name and password. All of it stays in your system’s keychain and is sent only to your site and, for some tokens, to Atlassian’s own address for it.",
+      "site": "Site",
+      "user": "Email or user name (optional)",
+      "key": "Key or token",
+      "wrongKey": "That was not accepted. Check what you pasted and try again."
     }
   },
   "layout": {
@@ -721,7 +754,6 @@
     "filters": {
       "label": "Show",
       "all": "All",
-      "needs": "Needs you",
       "running": "Running"
     },
     "compare": {
@@ -2388,7 +2420,8 @@
     "rowMeta": "{{status}} · {{place}}",
     "dockBadge": "Unread count on Dock icon",
     "dockBadgeDescription": "Shows how many chats are unread. Opening a chat clears it.",
-    "newActivity": "New activity"
+    "newActivity": "New activity",
+    "inbox": "Inbox"
   },
   "jump": {
     "title": "Jump to...",
@@ -3498,5 +3531,66 @@
         "prompt": "Check for stuck work, stale generated files, failing validation, and anything that needs human attention. Report only actionable issues."
       }
     }
+  },
+  "issues": {
+    "sources": {
+      "github": "GitHub",
+      "gitlab": "GitLab",
+      "linear": "Linear",
+      "jira": "Jira"
+    },
+    "source": "Service",
+    "kind": "What to show",
+    "kinds": {
+      "issues": "Issues",
+      "pulls": "Pull requests",
+      "merges": "Merge requests",
+      "projects": "Projects"
+    },
+    "search": "Search tasks",
+    "mine": "Mine",
+    "project": "Project",
+    "team": "Team",
+    "refresh": "Refresh",
+    "new": "New issue",
+    "newIn": "New issue in {{source}}",
+    "nobody": "Nobody",
+    "startWork": "Start work",
+    "review": "Review",
+    "hasWorktree": "Has a worktree",
+    "loading": "Loading…",
+    "empty": "Nothing open here",
+    "emptyBody": "Open issues and pull requests show up here.",
+    "notFound": "Nothing found",
+    "notFoundBody": "Try other words, or the number of the issue.",
+    "noProject": "Add a project first",
+    "noProjectBody": "Tasks are shown for a project, and work on them starts in it.",
+    "connect": "Connect {{source}}",
+    "openSettings": "Open Settings",
+    "failed": "This could not be loaded",
+    "allow": "Allow it in a terminal",
+    "retry": "Try again",
+    "state": "State",
+    "priority": "Priority",
+    "assignee": "Assignee",
+    "states": {
+      "open": "Open",
+      "closed": "Closed",
+      "merged": "Merged",
+      "draft": "Draft"
+    },
+    "noBody": "No description.",
+    "comments": "Comments",
+    "writeComment": "Write a comment…",
+    "comment": "Comment",
+    "openIn": "Open in {{source}}",
+    "title": "Title",
+    "body": "Description",
+    "create": "Create",
+    "board": "Board",
+    "noStatus": "No status",
+    "moveTo": "Move to…",
+    "noBoards": "No projects yet",
+    "noBoardsBody": "Projects of the repository’s owner on GitHub show up here."
   }
 }

@@ -16,6 +16,7 @@ import type {
 import type { InvokeArgs } from '@tauri-apps/api/core'
 import { automationReplies } from './automations'
 import { browserReplies } from './browser'
+import { issueReplies } from './issues'
 import { fileReplies } from './files'
 import { followUpReplies } from './followUps'
 import { accountReplies, turn } from './limits'
@@ -151,6 +152,7 @@ let cleanupRules: unknown = {
 const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   app_status: () => null,
   ...automationReplies,
+  ...issueReplies,
   ...browserReplies,
   system_fonts: () => ['Arial', 'Georgia', 'Menlo'],
   keep_awake_set: ({ mode, screen }) => ({ mode, screen, active: mode === 'on' }),

@@ -8,7 +8,6 @@ import { isRailPage, type RailPageId } from './pages'
 import { ComparePage } from './ComparePage'
 import { useEscToWorkspaces } from './RailPage'
 import { PhonePage } from './PhonePage'
-import { TasksPage } from './TasksPage'
 import { TeamsPage } from './TeamsPage'
 import { ActivityInbox } from '../activity/ActivityInbox'
 
@@ -21,6 +20,7 @@ const PluginsScreen = lazy(() =>
 const AutomationsPage = lazy(() =>
   import('../automations/AutomationsPage').then((m) => ({ default: m.AutomationsPage }))
 )
+const TasksPage = lazy(() => import('../issues/TasksPage').then((m) => ({ default: m.TasksPage })))
 
 /** Each page's body. */
 const PAGE: Record<RailPageId, () => React.ReactNode> = {

@@ -200,6 +200,13 @@
     "automation": {
       "invalid": "Dê um nome, algo a fazer e um momento que aconteça.",
       "timer": "Seu sistema não aceitou o temporizador, então nada pode rodar com o app fechado. Desative essa opção para manter a automação."
+    },
+    "issues": {
+      "no_glab": "A ferramenta de linha de comando do GitLab (glab) não está instalada ou o NexumAI Studio não a encontra.",
+      "signed_out": "Não conectado, ou a chave não funciona mais.",
+      "refused": "O serviço recusou.",
+      "offline": "Não foi possível acessar o serviço.",
+      "address": "Esse endereço não é seguro. Ele deve começar com https://."
     }
   },
   "clients": {
@@ -291,7 +298,8 @@
       "cleanup": "Limpeza de worktrees",
       "agents": "Agentes",
       "terminal": "Terminal",
-      "passwords": "Senhas"
+      "passwords": "Senhas",
+      "integrations": "Integrações"
     },
     "editor": {
       "body": "O editor de código usado por “Abrir em…”. Salvo apenas neste dispositivo.",
@@ -543,6 +551,31 @@
       "deleteTitle": "Excluir {{name}}?",
       "deleteBody": "Isso não pode ser desfeito.",
       "deleteSynced": "Isso não pode ser desfeito e também exclui nos seus outros dispositivos que sincronizam logins."
+    },
+    "integrations": {
+      "intro": "De onde a página Tarefas obtém issues e pull requests.",
+      "github": "Pelo seu gh.",
+      "gitlab": "Pelo seu glab.",
+      "linear": "Uma chave pessoal criada no Linear, guardada no chaveiro do sistema.",
+      "jira": "Nuvem ou seu próprio servidor. Site, e-mail e token, no chaveiro.",
+      "signedInAs": "Conectado como {{who}}",
+      "checking": "Verificando…",
+      "unknown": "Não foi possível verificar",
+      "connected": "Conectado",
+      "connect": "Conectar…",
+      "connectNow": "Conectar",
+      "disconnect": "Desconectar",
+      "disconnectTitle": "Desconectar {{source}}?",
+      "disconnectBody": "A chave é apagada deste computador. Para conectar de novo, você precisa de uma chave. A antiga funciona até você apagá-la lá também.",
+      "install": "Como instalar",
+      "signIn": "Entrar em um terminal",
+      "makeKey": "Criar uma chave",
+      "linearHelp": "Cole uma chave de API pessoal. Ela fica no chaveiro do sistema e só é enviada ao Linear.",
+      "jiraHelp": "Na nuvem, use seu e-mail e um token de API. No seu servidor, use um token de acesso pessoal e deixe o e-mail vazio, ou seu usuário e senha. Tudo fica no chaveiro do sistema e só é enviado ao seu site e, com alguns tokens, ao endereço da Atlassian para ele.",
+      "site": "Site",
+      "user": "E-mail ou usuário (opcional)",
+      "key": "Chave ou token",
+      "wrongKey": "Não foi aceito. Confira o que você colou e tente de novo."
     }
   },
   "layout": {
@@ -721,7 +754,6 @@
     "filters": {
       "label": "Mostrar",
       "all": "Todas",
-      "needs": "Precisam de você",
       "running": "Em execução"
     },
     "compare": {
@@ -2388,7 +2420,8 @@
     "rowMeta": "{{status}} · {{place}}",
     "dockBadge": "Contagem de não lidos no ícone do Dock",
     "dockBadgeDescription": "Mostra quantos chats não foram lidos. Abrir um chat remove a contagem.",
-    "newActivity": "Nova atividade"
+    "newActivity": "Nova atividade",
+    "inbox": "Caixa de entrada"
   },
   "jump": {
     "title": "Ir para...",
@@ -3498,5 +3531,66 @@
         "prompt": "Procure trabalho parado, arquivos gerados desatualizados, validações falhando e tudo que precise de atenção humana. Relate apenas problemas acionáveis."
       }
     }
+  },
+  "issues": {
+    "sources": {
+      "github": "GitHub",
+      "gitlab": "GitLab",
+      "linear": "Linear",
+      "jira": "Jira"
+    },
+    "source": "Serviço",
+    "kind": "O que mostrar",
+    "kinds": {
+      "issues": "Issues",
+      "pulls": "Pull requests",
+      "merges": "Merge requests",
+      "projects": "Projetos"
+    },
+    "search": "Buscar tarefas",
+    "mine": "Minhas",
+    "project": "Projeto",
+    "team": "Equipe",
+    "refresh": "Atualizar",
+    "new": "Nova issue",
+    "newIn": "Nova issue no {{source}}",
+    "nobody": "Ninguém",
+    "startWork": "Começar",
+    "review": "Revisar",
+    "hasWorktree": "Tem um worktree",
+    "loading": "Carregando…",
+    "empty": "Nada aberto aqui",
+    "emptyBody": "Issues e pull requests abertos aparecem aqui.",
+    "notFound": "Nada encontrado",
+    "notFoundBody": "Tente outras palavras ou o número da issue.",
+    "noProject": "Adicione um projeto primeiro",
+    "noProjectBody": "As tarefas são mostradas para um projeto, e o trabalho começa nele.",
+    "connect": "Conectar {{source}}",
+    "openSettings": "Abrir Configurações",
+    "failed": "Não foi possível carregar",
+    "allow": "Permitir em um terminal",
+    "retry": "Tentar de novo",
+    "state": "Estado",
+    "priority": "Prioridade",
+    "assignee": "Responsável",
+    "states": {
+      "open": "Aberta",
+      "closed": "Fechada",
+      "merged": "Mesclada",
+      "draft": "Rascunho"
+    },
+    "noBody": "Sem descrição.",
+    "comments": "Comentários",
+    "writeComment": "Escreva um comentário…",
+    "comment": "Comentar",
+    "openIn": "Abrir no {{source}}",
+    "title": "Título",
+    "body": "Descrição",
+    "create": "Criar",
+    "board": "Quadro",
+    "noStatus": "Sem status",
+    "moveTo": "Mover para…",
+    "noBoards": "Nenhum projeto ainda",
+    "noBoardsBody": "Os projetos do dono do repositório no GitHub aparecem aqui."
   }
 }

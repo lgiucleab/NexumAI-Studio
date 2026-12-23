@@ -200,6 +200,13 @@
     "automation": {
       "invalid": "名前、内容、実際に来る日時を指定してください。",
       "timer": "システムがタイマーを受け付けなかったため、アプリを閉じている間は実行できません。オートメーションを残すには、このオプションをオフにしてください。"
+    },
+    "issues": {
+      "no_glab": "GitLab のコマンドラインツール (glab) がインストールされていないか、NexumAI Studio が見つけられません。",
+      "signed_out": "接続されていないか、キーが無効になっています。",
+      "refused": "サービスに拒否されました。",
+      "offline": "サービスに接続できません。",
+      "address": "安全なアドレスではありません。https:// で始まる必要があります。"
     }
   },
   "clients": {
@@ -291,7 +298,8 @@
       "cleanup": "worktree の整理",
       "agents": "エージェント",
       "terminal": "ターミナル",
-      "passwords": "パスワード"
+      "passwords": "パスワード",
+      "integrations": "連携"
     },
     "editor": {
       "body": "「Open in…」で使うコードエディタです。このデバイスにのみ保存されます。",
@@ -543,6 +551,31 @@
       "deleteTitle": "{{name}} を削除しますか？",
       "deleteBody": "この操作は取り消せません。",
       "deleteSynced": "この操作は取り消せません。ログイン情報を同期しているほかのデバイスからも削除されます。"
+    },
+    "integrations": {
+      "intro": "タスクページが Issue とプルリクエストを取得する場所です。",
+      "github": "お使いの gh を通じて。",
+      "gitlab": "お使いの glab を通じて。",
+      "linear": "Linear で作成する個人キー。システムのキーチェーンに保存されます。",
+      "jira": "クラウドまたは自社サーバー。サイト、メール、トークンはキーチェーンに保存。",
+      "signedInAs": "{{who}} としてサインイン中",
+      "checking": "確認中…",
+      "unknown": "確認できませんでした",
+      "connected": "接続済み",
+      "connect": "接続…",
+      "connectNow": "接続",
+      "disconnect": "接続を解除",
+      "disconnectTitle": "{{source}} の接続を解除しますか？",
+      "disconnectBody": "キーはこのコンピューターから削除されます。再接続にはキーが必要です。古いキーは、サービス側でも削除するまで有効です。",
+      "install": "インストール方法",
+      "signIn": "ターミナルでサインイン",
+      "makeKey": "キーを作成",
+      "linearHelp": "個人 API キーを貼り付けてください。システムのキーチェーンに保存され、Linear にのみ送信されます。",
+      "jiraHelp": "クラウドではメールと API トークンを使います。自社サーバーでは個人アクセストークンを使ってメールを空欄にするか、ユーザー名とパスワードを使います。すべてシステムのキーチェーンに保存され、サイトと、一部のトークンでは Atlassian のそのサイト用アドレスにのみ送信されます。",
+      "site": "サイト",
+      "user": "メールまたはユーザー名（任意）",
+      "key": "キーまたはトークン",
+      "wrongKey": "受け付けられませんでした。貼り付けた内容を確認して、もう一度お試しください。"
     }
   },
   "layout": {
@@ -721,7 +754,6 @@
     "filters": {
       "label": "表示",
       "all": "すべて",
-      "needs": "対応待ち",
       "running": "実行中"
     },
     "compare": {
@@ -2381,7 +2413,8 @@
     "rowMeta": "{{status}} · {{place}}",
     "dockBadge": "Dock アイコンに未読数を表示",
     "dockBadgeDescription": "未読のチャットの数を表示します。チャットを開くと消えます。",
-    "newActivity": "新しいアクティビティ"
+    "newActivity": "新しいアクティビティ",
+    "inbox": "受信トレイ"
   },
   "jump": {
     "title": "移動...",
@@ -3487,5 +3520,66 @@
         "prompt": "止まっている作業、古くなった生成ファイル、失敗している検証、人の対応が必要なものを確認してください。対処できる問題だけを報告してください。"
       }
     }
+  },
+  "issues": {
+    "sources": {
+      "github": "GitHub",
+      "gitlab": "GitLab",
+      "linear": "Linear",
+      "jira": "Jira"
+    },
+    "source": "サービス",
+    "kind": "表示するもの",
+    "kinds": {
+      "issues": "Issue",
+      "pulls": "プルリクエスト",
+      "merges": "マージリクエスト",
+      "projects": "プロジェクト"
+    },
+    "search": "タスクを検索",
+    "mine": "自分の",
+    "project": "プロジェクト",
+    "team": "チーム",
+    "refresh": "更新",
+    "new": "新しい Issue",
+    "newIn": "{{source}} に新しい Issue",
+    "nobody": "担当者なし",
+    "startWork": "作業を開始",
+    "review": "レビュー",
+    "hasWorktree": "ワークツリーあり",
+    "loading": "読み込み中…",
+    "empty": "オープンなものはありません",
+    "emptyBody": "オープンな Issue とプルリクエストがここに表示されます。",
+    "notFound": "見つかりませんでした",
+    "notFoundBody": "別の言葉か、Issue の番号で試してください。",
+    "noProject": "先にプロジェクトを追加してください",
+    "noProjectBody": "タスクはプロジェクトごとに表示され、作業もそこで始まります。",
+    "connect": "{{source}} に接続",
+    "openSettings": "設定を開く",
+    "failed": "読み込めませんでした",
+    "allow": "ターミナルで許可",
+    "retry": "再試行",
+    "state": "状態",
+    "priority": "優先度",
+    "assignee": "担当者",
+    "states": {
+      "open": "オープン",
+      "closed": "クローズ",
+      "merged": "マージ済み",
+      "draft": "下書き"
+    },
+    "noBody": "説明はありません。",
+    "comments": "コメント",
+    "writeComment": "コメントを書く…",
+    "comment": "コメントする",
+    "openIn": "{{source}} で開く",
+    "title": "タイトル",
+    "body": "説明",
+    "create": "作成",
+    "board": "ボード",
+    "noStatus": "ステータスなし",
+    "moveTo": "移動先…",
+    "noBoards": "プロジェクトはまだありません",
+    "noBoardsBody": "リポジトリ所有者の GitHub プロジェクトがここに表示されます。"
   }
 }

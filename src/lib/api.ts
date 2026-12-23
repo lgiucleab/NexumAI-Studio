@@ -13,6 +13,12 @@ import type {
   Automation,
   AutomationRun,
   AutomationSetup,
+  Board,
+  Integration,
+  Issue,
+  IssueChoice,
+  IssuePage,
+  IssueSource,
   CleanupRules,
   CleanupView,
   KeptBranch,
@@ -140,6 +146,13 @@ export type {
   AutomationRun,
   AutomationRunStatus,
   AutomationSetup,
+  Board,
+  BoardCard,
+  Integration,
+  Issue,
+  IssueChoice,
+  IssuePage,
+  IssueSource,
   CleanupRules,
   CleanupView,
   KeptBranch,
@@ -355,6 +368,11 @@ export const ERROR_CODES = [
   'task.stopped',
   'automation.invalid',
   'automation.timer',
+  'issues.no_glab',
+  'issues.signed_out',
+  'issues.refused',
+  'issues.offline',
+  'issues.address',
   'shared.not_claude',
   'shared.same_folder',
   'shared.copy_failed',
@@ -1330,6 +1348,61 @@ export const automationsSetEnabled = (id: string, on: boolean) =>
 export const automationsRemove = (id: string) => call<void>('automations_remove', none, { id })
 /** Starts an automation now. */
 export const automationsRun = (id: string) => call<void>('automations_run', none, { id })
+
+/** What to list of a service. */
+export type IssueFilter = { pulls: boolean; query: string; mine: boolean; limit: number }
+/** A change to an issue; an assignee of null is nobody. */
+export type IssueEdit =
+  | { type: 'state' | 'priority'; id: string }
+  | { type: 'assignee'; id: string | null }
+  | { type: 'comment'; body: string }
+/** The open issues or pull requests of a service; GitHub's and GitLab's are the project's. */
+export const issuesList = (source: IssueSource, project: string, filter: IssueFilter) =>
+  call<Issue[]>('issues_list', z.array(s.issueSchema), { source, project, filter })
+/** One issue with its text, comments and what it can become. */
+export const issuesPage = (source: IssueSource, project: string, id: string) =>
+  call<IssuePage>('issues_page', s.issuePageSchema, { source, project, id })
+/** Changes an issue, or comments on it. */
+export const issuesEdit = (source: IssueSource, project: string, id: string, edit: IssueEdit) =>
+  call<void>('issues_edit', none, { source, project, id, edit })
+/** Where a new issue can go: Linear's teams or Jira's projects; empty for the others. */
+export const issuesSpaces = (source: IssueSource) =>
+  call<IssueChoice[]>('issues_spaces', z.array(s.issueChoiceSchema), { source })
+/** Opens a new issue in the project's repository, or in `space`. */
+export const issuesCreate = (
+  source: IssueSource,
+  project: string,
+  space: string,
+  title: string,
+  body: string
+) => call<Issue>('issues_create', s.issueSchema, { source, project, space, title, body })
+/** The GitHub Projects of the repository's owner. */
+export const issuesBoards = (project: string) =>
+  call<IssueChoice[]>('issues_boards', z.array(s.issueChoiceSchema), { project })
+/** One GitHub Project as a board. */
+export const issuesBoard = (project: string, number: number) =>
+  call<Board>('issues_board', s.boardSchema, { project, number })
+/** Moves a card of a GitHub Project to another column. */
+export const issuesBoardMove = (
+  project: string,
+  board: string,
+  field: string,
+  card: string,
+  column: string
+) => call<void>('issues_board_move', none, { project, board, field, card, column })
+/** How the services behind the Tasks page stand. */
+export const integrationsStatus = () =>
+  call<Integration[]>('integrations_status', z.array(s.integrationSchema))
+/** What connects Linear or Jira; Jira's `user` is empty for a token that stands alone. */
+export type IntegrationLogin =
+  | { source: 'linear'; secret: string }
+  | { source: 'jira'; site: string; user: string; secret: string }
+/** Checks a key with its service and keeps it in the system's secret store; whose it is. */
+export const integrationConnect = (login: IntegrationLogin) =>
+  call<string>('integration_connect', z.string(), { login })
+/** Forgets a service's key. */
+export const integrationDisconnect = (source: IssueSource) =>
+  call<void>('integration_disconnect', none, { source })
 
 /** A project's active teams. */
 export const teamsList = (projectId: string) =>

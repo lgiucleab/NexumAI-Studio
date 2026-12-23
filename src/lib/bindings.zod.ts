@@ -131,6 +131,19 @@ export const blameCommitSchema = z.object({
     summary: z.string()
 });
 
+export const boardCardSchema = z.object({
+    id: z.string(),
+    title: z.string(),
+    column: z.string().nullable(),
+    label: z.string().nullable(),
+    url: z.string().nullable()
+});
+
+export const issueChoiceSchema = z.object({
+    id: z.string(),
+    name: z.string()
+});
+
 export const recordKindSchema = z.union([z.literal("account"), z.literal("project"), z.literal("session"), z.literal("message"), z.literal("command"), z.literal("layout"), z.literal("queue_item"), z.literal("section"), z.literal("plugin"), z.literal("login"), z.literal("device_name"), z.literal("trust_list"), z.literal("epoch_keys"), z.literal("unknown")]);
 
 export const branchSchema = z.object({
@@ -499,6 +512,28 @@ export const importSourceSchema = z.union([z.object({
     })]);
 
 export const installFlowSchema = z.union([z.literal("direct"), z.literal("terminal"), z.literal("warn")]);
+
+export const integrationStateSchema = z.union([z.literal("connected"), z.literal("signed_out"), z.literal("missing"), z.literal("unknown")]);
+
+export const issueSourceSchema = z.union([z.literal("github"), z.literal("gitlab"), z.literal("linear"), z.literal("jira")]);
+
+export const issueCommentSchema = z.object({
+    author: z.string(),
+    at: z.number(),
+    body: z.string()
+});
+
+export const issueSchema = z.object({
+    id: z.string(),
+    label: z.string(),
+    title: z.string(),
+    url: z.string(),
+    state: z.string(),
+    labels: z.array(z.string()),
+    assignee: z.string().nullable(),
+    priority: z.string().nullable(),
+    updatedAt: z.number()
+});
 
 export const itemStateSchema = z.union([z.literal("same"), z.literal("differs"), z.literal("missing")]);
 
@@ -2165,6 +2200,13 @@ export const blameSchema = z.object({
     lines: z.array(z.number())
 });
 
+export const boardSchema = z.object({
+    id: z.string(),
+    field: z.string(),
+    columns: z.array(issueChoiceSchema),
+    cards: z.array(boardCardSchema)
+});
+
 export const branchPrSchema = z.object({
     branch: z.string(),
     pr: prInfoSchema
@@ -2288,6 +2330,21 @@ export const hooksViewSchema = z.object({
 export const importFileSchema = z.object({
     name: z.string(),
     sites: z.array(importSiteSchema)
+});
+
+export const integrationSchema = z.object({
+    source: issueSourceSchema,
+    state: integrationStateSchema,
+    who: z.string().nullable()
+});
+
+export const issuePageSchema = z.object({
+    issue: issueSchema,
+    body: z.string(),
+    comments: z.array(issueCommentSchema),
+    states: z.array(issueChoiceSchema),
+    priorities: z.array(issueChoiceSchema),
+    people: z.array(issueChoiceSchema)
 });
 
 export const itemsPageSchema = z.object({

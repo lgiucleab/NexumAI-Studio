@@ -16,12 +16,16 @@ use std::ffi::OsStr;
 use std::path::Path;
 
 /// Runs `gh` in `dir`.
-async fn gh(dir: &Path, args: &[&str]) -> Result<String, GitError> {
+pub(crate) async fn gh(dir: &Path, args: &[&str]) -> Result<String, GitError> {
     gh_with(dir, args, None).await
 }
 
 /// [`gh`] with a text to read from stdin.
-async fn gh_with(dir: &Path, args: &[&str], stdin: Option<&str>) -> Result<String, GitError> {
+pub(crate) async fn gh_with(
+    dir: &Path,
+    args: &[&str],
+    stdin: Option<&str>,
+) -> Result<String, GitError> {
     let args: Vec<&OsStr> = args.iter().map(OsStr::new).collect();
     run_full(OsStr::new("gh"), dir, &args, NETWORK_TIMEOUT, stdin)
         .await

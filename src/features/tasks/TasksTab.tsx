@@ -48,19 +48,16 @@ export function TasksBadge() {
   )
 }
 
-/** The tab: the groups, or one line when nothing runs in the background. */
-export function TasksTab({ filter = 'all', page = false }: TasksTabProps = {}) {
+/**
+ * The tab: the groups, or one line when nothing runs in the background. `page` is Activity's
+ * Running tab, with a wider gutter.
+ */
+export function TasksTab({ page = false }: { page?: boolean } = {}) {
   const { t } = useTranslation()
   // The whole state: the rows read most of it, and new row objects would defeat a shallow compare.
   // Streamed text changes no row: rows show state and time, not reply text.
   const state = useAppQuiet([])
-  const groups = useMemo(
-    () =>
-      backgroundTasks(state)
-        .map((g) => ({ ...g, rows: g.rows.filter((r) => filter === 'all' || r.state === filter) }))
-        .filter((g) => g.rows.length > 0),
-    [state, filter]
-  )
+  const groups = useMemo(() => backgroundTasks(state), [state])
   const { projects, activeProject: active } = state
   if (groups.length === 0) {
     return (
@@ -77,7 +74,7 @@ export function TasksTab({ filter = 'all', page = false }: TasksTabProps = {}) {
             <div
               className={cn(
                 'flex justify-between pt-2.5 pb-1 text-[12px] text-faint',
-                // On the Tasks page rows line up with Orca's 24 px gutter.
+                // On the Activity page rows line up with Orca's 24 px gutter.
                 page ? 'px-6' : 'px-3'
               )}
             >
@@ -95,12 +92,6 @@ export function TasksTab({ filter = 'all', page = false }: TasksTabProps = {}) {
     </div>
   )
 }
-
-/** Which rows show: all of them, or one state (the Tasks page's filter pills). */
-export type TaskFilter = 'all' | 'needs' | 'running'
-
-/** Props: the filter, and whether this is the Tasks page (wider gutter) or the panel tool. */
-type TasksTabProps = { filter?: TaskFilter; page?: boolean }
 
 /** A row's title: the user's own text when it has one, else what the tab calls it. */
 function useTitle(row: Row): string {

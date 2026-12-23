@@ -200,6 +200,13 @@
     "automation": {
       "invalid": "Donnez-lui un nom, une tâche et un moment qui arrive.",
       "timer": "Votre système a refusé le minuteur : rien ne peut s’exécuter quand l’app est fermée. Désactivez cette option pour garder l’automatisation."
+    },
+    "issues": {
+      "no_glab": "L’outil en ligne de commande de GitLab (glab) n’est pas installé, ou NexumAI Studio ne le trouve pas.",
+      "signed_out": "Non connecté, ou la clé ne marche plus.",
+      "refused": "Le service a refusé.",
+      "offline": "Le service est injoignable.",
+      "address": "Cette adresse n’est pas sûre. Elle doit commencer par https://."
     }
   },
   "clients": {
@@ -291,7 +298,8 @@
       "cleanup": "Nettoyage des worktrees",
       "agents": "Agents",
       "terminal": "Terminal",
-      "passwords": "Mots de passe"
+      "passwords": "Mots de passe",
+      "integrations": "Intégrations"
     },
     "editor": {
       "body": "L'éditeur de code utilisé par « Ouvrir dans… ». Enregistré sur cet appareil uniquement.",
@@ -543,6 +551,31 @@
       "deleteTitle": "Supprimer {{name}} ?",
       "deleteBody": "Cette action est irréversible.",
       "deleteSynced": "Cette action est irréversible et supprime aussi sur vos autres appareils qui synchronisent les identifiants."
+    },
+    "integrations": {
+      "intro": "D’où la page Tâches tire les tickets et les pull requests.",
+      "github": "Via votre gh.",
+      "gitlab": "Via votre glab.",
+      "linear": "Une clé personnelle créée dans Linear, gardée dans le trousseau de votre système.",
+      "jira": "Cloud ou votre propre serveur. Site, e-mail et jeton, dans le trousseau.",
+      "signedInAs": "Connecté en tant que {{who}}",
+      "checking": "Vérification…",
+      "unknown": "Vérification impossible",
+      "connected": "Connecté",
+      "connect": "Connecter…",
+      "connectNow": "Connecter",
+      "disconnect": "Déconnecter",
+      "disconnectTitle": "Déconnecter {{source}} ?",
+      "disconnectBody": "La clé est supprimée de cet ordinateur. Il en faudra une pour vous reconnecter. L’ancienne marche tant que vous ne la supprimez pas là-bas aussi.",
+      "install": "Comment l’installer",
+      "signIn": "Se connecter dans un terminal",
+      "makeKey": "Créer une clé",
+      "linearHelp": "Collez une clé d’API personnelle. Elle reste dans le trousseau de votre système et n’est envoyée qu’à Linear.",
+      "jiraHelp": "Pour le cloud, utilisez votre e-mail et un jeton d’API. Pour votre serveur, un jeton d’accès personnel sans e-mail, ou votre nom d’utilisateur et mot de passe. Tout reste dans le trousseau de votre système et n’est envoyé qu’à votre site et, pour certains jetons, à l’adresse d’Atlassian correspondante.",
+      "site": "Site",
+      "user": "E-mail ou nom d’utilisateur (facultatif)",
+      "key": "Clé ou jeton",
+      "wrongKey": "Refusé. Vérifiez ce que vous avez collé et réessayez."
     }
   },
   "layout": {
@@ -721,7 +754,6 @@
     "filters": {
       "label": "Afficher",
       "all": "Toutes",
-      "needs": "Vous attendent",
       "running": "En cours"
     },
     "compare": {
@@ -2388,7 +2420,8 @@
     "rowMeta": "{{status}} · {{place}}",
     "dockBadge": "Nombre de non lus sur l’icône du Dock",
     "dockBadgeDescription": "Affiche le nombre de chats non lus. Ouvrir un chat le retire du compte.",
-    "newActivity": "Nouvelle activité"
+    "newActivity": "Nouvelle activité",
+    "inbox": "Boîte de réception"
   },
   "jump": {
     "title": "Aller à...",
@@ -3498,5 +3531,66 @@
         "prompt": "Cherche le travail bloqué, les fichiers générés obsolètes, les validations en échec et tout ce qui demande une attention humaine. Ne signale que les problèmes sur lesquels on peut agir."
       }
     }
+  },
+  "issues": {
+    "sources": {
+      "github": "GitHub",
+      "gitlab": "GitLab",
+      "linear": "Linear",
+      "jira": "Jira"
+    },
+    "source": "Service",
+    "kind": "Quoi afficher",
+    "kinds": {
+      "issues": "Tickets",
+      "pulls": "Pull requests",
+      "merges": "Merge requests",
+      "projects": "Projets"
+    },
+    "search": "Rechercher des tâches",
+    "mine": "Les miennes",
+    "project": "Projet",
+    "team": "Équipe",
+    "refresh": "Actualiser",
+    "new": "Nouveau ticket",
+    "newIn": "Nouveau ticket dans {{source}}",
+    "nobody": "Personne",
+    "startWork": "Commencer",
+    "review": "Relire",
+    "hasWorktree": "A un worktree",
+    "loading": "Chargement…",
+    "empty": "Rien d’ouvert ici",
+    "emptyBody": "Les tickets et pull requests ouverts apparaissent ici.",
+    "notFound": "Aucun résultat",
+    "notFoundBody": "Essayez d’autres mots, ou le numéro du ticket.",
+    "noProject": "Ajoutez d’abord un projet",
+    "noProjectBody": "Les tâches s’affichent pour un projet, et le travail y commence.",
+    "connect": "Connecter {{source}}",
+    "openSettings": "Ouvrir les réglages",
+    "failed": "Chargement impossible",
+    "allow": "L’autoriser dans un terminal",
+    "retry": "Réessayer",
+    "state": "État",
+    "priority": "Priorité",
+    "assignee": "Personne assignée",
+    "states": {
+      "open": "Ouvert",
+      "closed": "Fermé",
+      "merged": "Fusionné",
+      "draft": "Brouillon"
+    },
+    "noBody": "Aucune description.",
+    "comments": "Commentaires",
+    "writeComment": "Écrire un commentaire…",
+    "comment": "Commenter",
+    "openIn": "Ouvrir dans {{source}}",
+    "title": "Titre",
+    "body": "Description",
+    "create": "Créer",
+    "board": "Tableau",
+    "noStatus": "Sans statut",
+    "moveTo": "Déplacer vers…",
+    "noBoards": "Aucun projet pour l’instant",
+    "noBoardsBody": "Les projets GitHub du propriétaire du dépôt apparaissent ici."
   }
 }

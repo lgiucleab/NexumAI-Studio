@@ -25,6 +25,7 @@ pub mod git;
 pub mod github;
 pub mod graph_commands;
 pub mod hooks_commands;
+pub mod issues;
 pub mod keep_awake;
 pub mod layouts;
 pub mod market;
@@ -118,6 +119,7 @@ pub fn run() {
             // A run with the app closed gives way first: the app goes on with its chats.
             automations::closed::take_over(&data_dir);
             app.manage(commands::AppState::open(data_dir));
+            app.manage(issues::commands::Logins::default());
             if let Ok(r) = &app.state::<commands::AppState>().0 {
                 let handle = app.handle().clone();
                 r.sessions.tasks.set_listener(Box::new(move |list| {
@@ -148,6 +150,17 @@ pub fn run() {
             automations::commands::automations_set_enabled,
             automations::commands::automations_remove,
             automations::commands::automations_run,
+            issues::commands::issues_list,
+            issues::commands::issues_page,
+            issues::commands::issues_edit,
+            issues::commands::issues_spaces,
+            issues::commands::issues_create,
+            issues::commands::issues_boards,
+            issues::commands::issues_board,
+            issues::commands::issues_board_move,
+            issues::commands::integrations_status,
+            issues::commands::integration_connect,
+            issues::commands::integration_disconnect,
             app_window::app_set_badge,
             keep_awake::keep_awake_set,
             ports::scan::ports_scan,

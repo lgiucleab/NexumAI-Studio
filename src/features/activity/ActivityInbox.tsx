@@ -2,6 +2,7 @@
  * The Activity rail page (Phase 3 item 1, Orca's Activity Center inbox): asks and finished turns,
  * unread and to-do rows first, newest first; read rows stay until cleared. Keyboard: J/K or the
  * arrows, Enter, U, E or Backspace, X (Shift+X range), Esc, Shift+Esc = Mark all read.
+ * Its Running tab lists the background work of every project (Phase 4 §6.7.2).
  *
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
@@ -13,7 +14,14 @@ import { ClientBadge } from '../../components/ClientBadge'
 import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/checkbox'
 import { cn } from '../../lib/cn'
-import { RailPage, RailPageHeader, useEscToWorkspaces } from '../rail/RailPage'
+import {
+  FilterPills,
+  RailPage,
+  RailPageHeader,
+  RailPageToolbar,
+  useEscToWorkspaces
+} from '../rail/RailPage'
+import { TasksTab } from '../tasks/TasksTab'
 import { ActivityOptions } from './ActivityHeader'
 import { clearThreads, markThreads, openThread } from './actions'
 import { ShortTime, StateGlyph, useThreads } from './parts'
@@ -164,6 +172,8 @@ export function ActivityInbox() {
   const { inboxUnreads, inboxStatus } = useActivityPrefs()
   const all = useThreads()
   const threads = useMemo(() => inboxEntries(all), [all])
+  // The inbox, or the background work that was the Tasks page before issues took that name.
+  const [view, setView] = useState<'inbox' | 'running'>('inbox')
   const [opened, setOpened] = useState<string | null>(null)
   const [ticks, setTicks] = useState<Set<string>>(() => new Set())
   const [searching, setSearching] = useState(false)
@@ -279,7 +289,7 @@ export function ActivityInbox() {
       header={
         <RailPageHeader
           title={t('activity.title')}
-          count={shown.length}
+          count={view === 'inbox' ? shown.length : null}
           actions={
             <>
               <Button
@@ -297,8 +307,27 @@ export function ActivityInbox() {
           }
         />
       }
+      toolbar={
+        <RailPageToolbar>
+          <FilterPills
+            label={t('rail.filters.label')}
+            value={view}
+            onChange={setView}
+            options={[
+              { value: 'inbox', label: t('activity.inbox') },
+              { value: 'running', label: t('rail.filters.running') }
+            ]}
+          />
+        </RailPageToolbar>
+      }
     >
-      <div className="mx-auto flex w-full max-w-2xl min-h-0 flex-1 flex-col pt-2">
+      {view === 'running' && <TasksTab page />}
+      <div
+        className={cn(
+          'mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col pt-2',
+          view === 'running' && 'hidden'
+        )}
+      >
         {(threads.length > 0 || filtered) && (
           <InboxToolbar
             pickable={pickable}

@@ -200,6 +200,13 @@
     "automation": {
       "invalid": "Gib ihr einen Namen, eine Aufgabe und einen Zeitpunkt, der eintritt.",
       "timer": "Dein System hat den Timer nicht angenommen, daher kann bei geschlossener App nichts laufen. Schalte die Option aus, um die Automatisierung zu behalten."
+    },
+    "issues": {
+      "no_glab": "GitLabs Befehlszeilenwerkzeug (glab) ist nicht installiert oder NexumAI Studio findet es nicht.",
+      "signed_out": "Nicht verbunden, oder der Schlüssel gilt nicht mehr.",
+      "refused": "Der Dienst hat abgelehnt.",
+      "offline": "Der Dienst ist nicht erreichbar.",
+      "address": "Diese Adresse ist nicht sicher. Sie muss mit https:// beginnen."
     }
   },
   "clients": {
@@ -291,7 +298,8 @@
       "cleanup": "Worktree-Bereinigung",
       "agents": "Agenten",
       "terminal": "Terminal",
-      "passwords": "Passwörter"
+      "passwords": "Passwörter",
+      "integrations": "Integrationen"
     },
     "editor": {
       "body": "Der Code-Editor, den „Öffnen in…“ verwendet. Wird nur auf diesem Gerät gespeichert.",
@@ -543,6 +551,31 @@
       "deleteTitle": "{{name}} löschen?",
       "deleteBody": "Das kann nicht rückgängig gemacht werden.",
       "deleteSynced": "Das kann nicht rückgängig gemacht werden und löscht auch auf deinen anderen Geräten, die Anmeldedaten synchronisieren."
+    },
+    "integrations": {
+      "intro": "Woher die Seite „Aufgaben“ Issues und Pull Requests bekommt.",
+      "github": "Über dein gh.",
+      "gitlab": "Über dein glab.",
+      "linear": "Ein persönlicher Schlüssel aus Linear, im Schlüsselbund deines Systems.",
+      "jira": "Cloud oder eigener Server. Adresse, E-Mail und Token, im Schlüsselbund.",
+      "signedInAs": "Angemeldet als {{who}}",
+      "checking": "Wird geprüft…",
+      "unknown": "Konnte nicht geprüft werden",
+      "connected": "Verbunden",
+      "connect": "Verbinden…",
+      "connectNow": "Verbinden",
+      "disconnect": "Trennen",
+      "disconnectTitle": "{{source}} trennen?",
+      "disconnectBody": "Der Schlüssel wird von diesem Computer gelöscht. Zum erneuten Verbinden brauchst du einen Schlüssel. Der alte gilt, bis du ihn auch dort löschst.",
+      "install": "So installierst du es",
+      "signIn": "In einem Terminal anmelden",
+      "makeKey": "Schlüssel erstellen",
+      "linearHelp": "Füge einen persönlichen API-Schlüssel ein. Er bleibt im Schlüsselbund deines Systems und geht nur an Linear.",
+      "jiraHelp": "Für die Cloud: E-Mail und API-Token. Für den eigenen Server: ein persönliches Zugriffstoken ohne E-Mail oder Benutzername und Passwort. Alles bleibt im Schlüsselbund deines Systems und geht nur an deine Site und bei manchen Tokens an Atlassians eigene Adresse dafür.",
+      "site": "Adresse",
+      "user": "E-Mail oder Benutzername (optional)",
+      "key": "Schlüssel oder Token",
+      "wrongKey": "Das wurde nicht angenommen. Prüfe das Eingefügte und versuche es erneut."
     }
   },
   "layout": {
@@ -721,7 +754,6 @@
     "filters": {
       "label": "Anzeigen",
       "all": "Alle",
-      "needs": "Braucht dich",
       "running": "Läuft"
     },
     "compare": {
@@ -2388,7 +2420,8 @@
     "rowMeta": "{{status}} · {{place}}",
     "dockBadge": "Anzahl ungelesener Chats am Dock-Symbol",
     "dockBadgeDescription": "Zeigt an, wie viele Chats ungelesen sind. Das Öffnen eines Chats setzt die Anzeige zurück.",
-    "newActivity": "Neue Aktivität"
+    "newActivity": "Neue Aktivität",
+    "inbox": "Eingang"
   },
   "jump": {
     "title": "Springen zu...",
@@ -3498,5 +3531,66 @@
         "prompt": "Suche nach hängender Arbeit, veralteten generierten Dateien, fehlschlagenden Prüfungen und allem, was einen Menschen braucht. Melde nur Probleme, bei denen man etwas tun kann."
       }
     }
+  },
+  "issues": {
+    "sources": {
+      "github": "GitHub",
+      "gitlab": "GitLab",
+      "linear": "Linear",
+      "jira": "Jira"
+    },
+    "source": "Dienst",
+    "kind": "Was angezeigt wird",
+    "kinds": {
+      "issues": "Issues",
+      "pulls": "Pull Requests",
+      "merges": "Merge Requests",
+      "projects": "Projekte"
+    },
+    "search": "Aufgaben suchen",
+    "mine": "Meine",
+    "project": "Projekt",
+    "team": "Team",
+    "refresh": "Aktualisieren",
+    "new": "Neues Issue",
+    "newIn": "Neues Issue in {{source}}",
+    "nobody": "Niemand",
+    "startWork": "Arbeit beginnen",
+    "review": "Prüfen",
+    "hasWorktree": "Hat einen Worktree",
+    "loading": "Wird geladen…",
+    "empty": "Hier ist nichts offen",
+    "emptyBody": "Offene Issues und Pull Requests erscheinen hier.",
+    "notFound": "Nichts gefunden",
+    "notFoundBody": "Versuche andere Wörter oder die Nummer des Issues.",
+    "noProject": "Füge zuerst ein Projekt hinzu",
+    "noProjectBody": "Aufgaben werden für ein Projekt gezeigt, und die Arbeit beginnt darin.",
+    "connect": "{{source}} verbinden",
+    "openSettings": "Einstellungen öffnen",
+    "failed": "Das konnte nicht geladen werden",
+    "allow": "In einem Terminal erlauben",
+    "retry": "Erneut versuchen",
+    "state": "Status",
+    "priority": "Priorität",
+    "assignee": "Zuständig",
+    "states": {
+      "open": "Offen",
+      "closed": "Geschlossen",
+      "merged": "Gemergt",
+      "draft": "Entwurf"
+    },
+    "noBody": "Keine Beschreibung.",
+    "comments": "Kommentare",
+    "writeComment": "Kommentar schreiben…",
+    "comment": "Kommentieren",
+    "openIn": "In {{source}} öffnen",
+    "title": "Titel",
+    "body": "Beschreibung",
+    "create": "Erstellen",
+    "board": "Board",
+    "noStatus": "Kein Status",
+    "moveTo": "Verschieben nach…",
+    "noBoards": "Noch keine Projekte",
+    "noBoardsBody": "GitHub-Projekte des Repository-Besitzers erscheinen hier."
   }
 }

@@ -15,6 +15,7 @@ import {
   DownloadIcon,
   FolderIcon,
   InfoIcon,
+  PlugIcon,
   RefreshCwIcon,
   GitBranchIcon,
   GlobeIcon,
@@ -49,6 +50,7 @@ import { AppearanceSection } from './sections/Appearance'
 import { ChatSection } from './sections/Chat'
 import { CleanupSection } from './sections/Cleanup'
 import { EditorSection } from './sections/Editor'
+import { IntegrationsSection } from './sections/Integrations'
 import { NotificationsSection } from './sections/Notifications'
 import { BrowserSection } from './sections/Browser'
 import { PasswordsSection } from './sections/Passwords'
@@ -70,6 +72,7 @@ const SECTION: Record<SectionId, { icon: LucideIcon; body: ComponentType }> = {
   profile: { icon: UserIcon, body: ProfileSection },
   accounts: { icon: UsersIcon, body: AccountsSection },
   agents: { icon: BotIcon, body: AgentsSection },
+  integrations: { icon: PlugIcon, body: IntegrationsSection },
   appearance: { icon: SunIcon, body: AppearanceSection },
   chat: { icon: MessageSquareIcon, body: ChatSection },
   terminal: { icon: SquareTerminalIcon, body: TerminalSection },

@@ -64,6 +64,12 @@ impl From<StorageError> for ApiError {
     }
 }
 
+impl From<crate::issues::IssueError> for ApiError {
+    fn from(e: crate::issues::IssueError) -> Self {
+        Self::new(e.code(), e)
+    }
+}
+
 impl From<ServiceError> for ApiError {
     fn from(e: ServiceError) -> Self {
         Self::new(e.code(), e)
@@ -216,6 +222,11 @@ pub const ERROR_CODES: &[&str] = &[
     "task.stopped",
     "automation.invalid",
     "automation.timer",
+    "issues.no_glab",
+    "issues.signed_out",
+    "issues.refused",
+    "issues.offline",
+    "issues.address",
 ];
 
 /// What the commands work with once the database is open.

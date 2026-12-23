@@ -200,6 +200,13 @@
     "automation": {
       "invalid": "Bir ad, yapılacak bir iş ve gelecek bir zaman ver.",
       "timer": "Sistemin zamanlayıcıyı kabul etmedi; uygulama kapalıyken hiçbir şey çalışamaz. Otomasyonu korumak için bu seçeneği kapat."
+    },
+    "issues": {
+      "no_glab": "GitLab'ın komut satırı aracı (glab) yüklü değil ya da NexumAI Studio onu bulamıyor.",
+      "signed_out": "Bağlı değil ya da anahtar artık çalışmıyor.",
+      "refused": "Hizmet reddetti.",
+      "offline": "Hizmete ulaşılamıyor.",
+      "address": "Bu güvenli bir adres değil. https:// ile başlamalı."
     }
   },
   "clients": {
@@ -291,7 +298,8 @@
       "cleanup": "Worktree temizliği",
       "agents": "Ajanlar",
       "terminal": "Terminal",
-      "passwords": "Parolalar"
+      "passwords": "Parolalar",
+      "integrations": "Entegrasyonlar"
     },
     "editor": {
       "body": "\"Şununla aç…\" seçeneğinin kullandığı kod düzenleyici. Yalnızca bu cihazda saklanır.",
@@ -543,6 +551,31 @@
       "deleteTitle": "{{name}} silinsin mi?",
       "deleteBody": "Bu geri alınamaz.",
       "deleteSynced": "Bu geri alınamaz ve girişleri eşitleyen diğer cihazlarınızdan da siler."
+    },
+    "integrations": {
+      "intro": "Görevler sayfasının sorunları ve pull request'leri aldığı yerler.",
+      "github": "Senin gh'in üzerinden.",
+      "gitlab": "Senin glab'ın üzerinden.",
+      "linear": "Linear'da oluşturduğun kişisel anahtar, sisteminin anahtar zincirinde saklanır.",
+      "jira": "Bulut ya da kendi sunucun. Site, e-posta ve belirteç, anahtar zincirinde.",
+      "signedInAs": "{{who}} olarak oturum açıldı",
+      "checking": "Denetleniyor…",
+      "unknown": "Denetlenemedi",
+      "connected": "Bağlı",
+      "connect": "Bağla…",
+      "connectNow": "Bağla",
+      "disconnect": "Bağlantıyı kes",
+      "disconnectTitle": "{{source}} bağlantısı kesilsin mi?",
+      "disconnectBody": "Anahtar bu bilgisayardan silinir. Yeniden bağlanmak için bir anahtar gerekir. Eskisi, orada da silene kadar çalışır.",
+      "install": "Nasıl kurulur",
+      "signIn": "Bir terminalde oturum aç",
+      "makeKey": "Anahtar oluştur",
+      "linearHelp": "Kişisel bir API anahtarı yapıştır. Sisteminin anahtar zincirinde kalır ve yalnızca Linear'a gönderilir.",
+      "jiraHelp": "Bulut için e-postanı ve bir API belirtecini kullan. Kendi sunucun için kişisel erişim belirteci kullanıp e-postayı boş bırak ya da kullanıcı adı ve parolanı gir. Hepsi sisteminin anahtar zincirinde kalır; yalnızca sitene ve bazı belirteçlerde Atlassian'ın o siteye ait adresine gönderilir.",
+      "site": "Site",
+      "user": "E-posta ya da kullanıcı adı (isteğe bağlı)",
+      "key": "Anahtar ya da belirteç",
+      "wrongKey": "Kabul edilmedi. Yapıştırdığını denetleyip yeniden dene."
     }
   },
   "layout": {
@@ -721,7 +754,6 @@
     "filters": {
       "label": "Göster",
       "all": "Tümü",
-      "needs": "Seni bekliyor",
       "running": "Çalışıyor"
     },
     "compare": {
@@ -2388,7 +2420,8 @@
     "rowMeta": "{{status}} · {{place}}",
     "dockBadge": "Dock simgesinde okunmamış sayısı",
     "dockBadgeDescription": "Kaç sohbetin okunmadığını gösterir. Bir sohbeti açmak sayıyı azaltır.",
-    "newActivity": "Yeni etkinlik"
+    "newActivity": "Yeni etkinlik",
+    "inbox": "Gelen kutusu"
   },
   "jump": {
     "title": "Şuraya git...",
@@ -3498,5 +3531,66 @@
         "prompt": "Takılmış işleri, eskimiş üretilmiş dosyaları, başarısız doğrulamaları ve insan ilgisi gerektiren her şeyi ara. Yalnızca üzerinde işlem yapılabilecek sorunları bildir."
       }
     }
+  },
+  "issues": {
+    "sources": {
+      "github": "GitHub",
+      "gitlab": "GitLab",
+      "linear": "Linear",
+      "jira": "Jira"
+    },
+    "source": "Hizmet",
+    "kind": "Ne gösterilsin",
+    "kinds": {
+      "issues": "Sorunlar",
+      "pulls": "Pull request'ler",
+      "merges": "Merge request'ler",
+      "projects": "Projeler"
+    },
+    "search": "Görev ara",
+    "mine": "Benimkiler",
+    "project": "Proje",
+    "team": "Takım",
+    "refresh": "Yenile",
+    "new": "Yeni sorun",
+    "newIn": "{{source}} içinde yeni sorun",
+    "nobody": "Kimse",
+    "startWork": "İşe başla",
+    "review": "İncele",
+    "hasWorktree": "Worktree var",
+    "loading": "Yükleniyor…",
+    "empty": "Burada açık bir şey yok",
+    "emptyBody": "Açık sorunlar ve pull request'ler burada görünür.",
+    "notFound": "Hiçbir şey bulunamadı",
+    "notFoundBody": "Başka sözcükler ya da sorunun numarasını dene.",
+    "noProject": "Önce bir proje ekle",
+    "noProjectBody": "Görevler bir proje için gösterilir ve iş orada başlar.",
+    "connect": "{{source}} bağla",
+    "openSettings": "Ayarları aç",
+    "failed": "Bu yüklenemedi",
+    "allow": "Bir terminalde izin ver",
+    "retry": "Yeniden dene",
+    "state": "Durum",
+    "priority": "Öncelik",
+    "assignee": "Atanan kişi",
+    "states": {
+      "open": "Açık",
+      "closed": "Kapalı",
+      "merged": "Birleştirildi",
+      "draft": "Taslak"
+    },
+    "noBody": "Açıklama yok.",
+    "comments": "Yorumlar",
+    "writeComment": "Yorum yaz…",
+    "comment": "Yorum yap",
+    "openIn": "{{source}} içinde aç",
+    "title": "Başlık",
+    "body": "Açıklama",
+    "create": "Oluştur",
+    "board": "Pano",
+    "noStatus": "Durum yok",
+    "moveTo": "Şuraya taşı…",
+    "noBoards": "Henüz proje yok",
+    "noBoardsBody": "Depo sahibinin GitHub projeleri burada görünür."
   }
 }

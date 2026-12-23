@@ -3461,6 +3461,7 @@ dependencies = [
  "portable-pty",
  "process-wrap",
  "qrcode",
+ "regex",
  "reqwest",
  "rusqlite",
  "russh",

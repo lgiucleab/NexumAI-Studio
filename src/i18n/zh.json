@@ -200,6 +200,13 @@
     "automation": {
       "invalid": "请填写名称、要做的事和会到来的时间。",
       "timer": "系统未接受定时器，因此应用关闭时无法运行。关闭该选项即可保留此自动化。"
+    },
+    "issues": {
+      "no_glab": "GitLab 命令行工具 (glab) 未安装，或 NexumAI Studio 找不到它。",
+      "signed_out": "未连接，或密钥已失效。",
+      "refused": "服务拒绝了请求。",
+      "offline": "无法连接到服务。",
+      "address": "该地址不安全，必须以 https:// 开头。"
     }
   },
   "clients": {
@@ -291,7 +298,8 @@
       "cleanup": "工作树清理",
       "agents": "智能体",
       "terminal": "终端",
-      "passwords": "密码"
+      "passwords": "密码",
+      "integrations": "集成"
     },
     "editor": {
       "body": "“打开方式…”使用的代码编辑器。仅保存在此设备上。",
@@ -543,6 +551,31 @@
       "deleteTitle": "删除 {{name}}？",
       "deleteBody": "此操作无法撤销。",
       "deleteSynced": "此操作无法撤销，并且会从同步登录信息的其他设备上删除。"
+    },
+    "integrations": {
+      "intro": "任务页面从这里获取议题和拉取请求。",
+      "github": "通过你的 gh。",
+      "gitlab": "通过你的 glab。",
+      "linear": "你在 Linear 中创建的个人密钥，保存在系统钥匙串中。",
+      "jira": "云端或自建服务器。站点、邮箱和令牌保存在钥匙串中。",
+      "signedInAs": "已登录为 {{who}}",
+      "checking": "正在检查…",
+      "unknown": "无法检查",
+      "connected": "已连接",
+      "connect": "连接…",
+      "connectNow": "连接",
+      "disconnect": "断开连接",
+      "disconnectTitle": "断开 {{source}}？",
+      "disconnectBody": "密钥将从此电脑删除。重新连接需要密钥。旧密钥在你于该服务中删除之前仍然有效。",
+      "install": "如何安装",
+      "signIn": "在终端中登录",
+      "makeKey": "创建密钥",
+      "linearHelp": "粘贴个人 API 密钥。它保存在系统钥匙串中，只会发送给 Linear。",
+      "jiraHelp": "云端请使用邮箱和 API 令牌。自建服务器请使用个人访问令牌并将邮箱留空，或使用用户名和密码。所有内容都保存在系统钥匙串中，只会发送到你的站点，某些令牌还会发送到 Atlassian 为该站点提供的地址。",
+      "site": "站点",
+      "user": "邮箱或用户名（可选）",
+      "key": "密钥或令牌",
+      "wrongKey": "未被接受。请检查粘贴的内容后重试。"
     }
   },
   "layout": {
@@ -721,7 +754,6 @@
     "filters": {
       "label": "显示",
       "all": "全部",
-      "needs": "需要你",
       "running": "运行中"
     },
     "compare": {
@@ -2381,7 +2413,8 @@
     "rowMeta": "{{status}} · {{place}}",
     "dockBadge": "在 Dock 图标上显示未读数",
     "dockBadgeDescription": "显示未读聊天的数量。打开聊天后即清除。",
-    "newActivity": "新动态"
+    "newActivity": "新动态",
+    "inbox": "收件箱"
   },
   "jump": {
     "title": "跳转到...",
@@ -3487,5 +3520,66 @@
         "prompt": "检查卡住的工作、过期的生成文件、失败的验证以及任何需要人工处理的事项。只报告可以处理的问题。"
       }
     }
+  },
+  "issues": {
+    "sources": {
+      "github": "GitHub",
+      "gitlab": "GitLab",
+      "linear": "Linear",
+      "jira": "Jira"
+    },
+    "source": "服务",
+    "kind": "显示内容",
+    "kinds": {
+      "issues": "议题",
+      "pulls": "拉取请求",
+      "merges": "合并请求",
+      "projects": "项目"
+    },
+    "search": "搜索任务",
+    "mine": "我的",
+    "project": "项目",
+    "team": "团队",
+    "refresh": "刷新",
+    "new": "新建议题",
+    "newIn": "在 {{source}} 中新建议题",
+    "nobody": "无人",
+    "startWork": "开始工作",
+    "review": "审查",
+    "hasWorktree": "已有工作树",
+    "loading": "正在加载…",
+    "empty": "这里没有未关闭的内容",
+    "emptyBody": "未关闭的议题和拉取请求会显示在这里。",
+    "notFound": "未找到任何内容",
+    "notFoundBody": "换个词试试，或输入议题编号。",
+    "noProject": "请先添加项目",
+    "noProjectBody": "任务按项目显示，工作也在其中开始。",
+    "connect": "连接 {{source}}",
+    "openSettings": "打开设置",
+    "failed": "无法加载",
+    "allow": "在终端中授权",
+    "retry": "重试",
+    "state": "状态",
+    "priority": "优先级",
+    "assignee": "负责人",
+    "states": {
+      "open": "打开",
+      "closed": "已关闭",
+      "merged": "已合并",
+      "draft": "草稿"
+    },
+    "noBody": "没有描述。",
+    "comments": "评论",
+    "writeComment": "写评论…",
+    "comment": "评论",
+    "openIn": "在 {{source}} 中打开",
+    "title": "标题",
+    "body": "描述",
+    "create": "创建",
+    "board": "看板",
+    "noStatus": "无状态",
+    "moveTo": "移动到…",
+    "noBoards": "还没有项目",
+    "noBoardsBody": "仓库所有者的 GitHub 项目会显示在这里。"
   }
 }

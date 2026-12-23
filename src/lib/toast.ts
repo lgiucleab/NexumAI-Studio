@@ -12,7 +12,9 @@ const RAW_MESSAGE = new Set([
   'file.failed',
   'update.failed',
   'hooks.archive_failed',
-  'mcp.failed'
+  'mcp.failed',
+  'issues.refused',
+  'issues.offline'
 ])
 
 /** A failure in one line of text: the tool's own words where they say more, else its translation. */

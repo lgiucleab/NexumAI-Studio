@@ -171,6 +171,22 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
       keywords: ['vscode', 'cursor', 'zed', 'open in']
     }
   ],
+  integrations: [
+    { id: 'github', title: 'issues.sources.github', description: 'settings.integrations.github' },
+    { id: 'gitlab', title: 'issues.sources.gitlab', description: 'settings.integrations.gitlab' },
+    {
+      id: 'linear',
+      title: 'issues.sources.linear',
+      description: 'settings.integrations.linear',
+      keywords: ['issues', 'api key']
+    },
+    {
+      id: 'jira',
+      title: 'issues.sources.jira',
+      description: 'settings.integrations.jira',
+      keywords: ['atlassian', 'issues', 'token']
+    }
+  ],
   ssh: [{ id: 'systemSsh', title: 'settings.ssh.system', description: 'settings.ssh.systemBody' }],
   browser: [
     {

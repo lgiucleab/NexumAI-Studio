@@ -1,4 +1,4 @@
-/** Tests for the rail pages (spec 4.5): Teams, Compare and Tasks in Orca's page frame, and Esc. */
+/** Tests for the rail pages (spec 4.5): Teams, Compare and Activity in Orca's page frame, and Esc. */
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import type { Team } from '../../lib/api'
@@ -92,10 +92,8 @@ test('Compare: the open comparison, and a new one started from the page', async 
   expect(startCompare).toHaveBeenCalledWith('p1', ['a1', 'a2'], 'Which is faster?')
 })
 
-test('Tasks: the background tasks, with a Running filter', () => {
-  show('tasks')
-  expect(screen.getByRole('listitem', { name: 'Add tests' })).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('radio', { name: en.rail.filters.needs }))
+test('Activity: the background work is in its Running tab', () => {
+  show('activity')
   expect(screen.queryByRole('listitem', { name: 'Add tests' })).toBeNull()
   fireEvent.click(screen.getByRole('radio', { name: en.rail.filters.running }))
   expect(screen.getByRole('listitem', { name: 'Add tests' })).toBeInTheDocument()

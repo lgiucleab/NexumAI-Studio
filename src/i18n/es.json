@@ -200,6 +200,13 @@
     "automation": {
       "invalid": "Ponle un nombre, algo que hacer y un momento que llegue.",
       "timer": "Tu sistema no aceptó el temporizador, así que nada puede ejecutarse con la app cerrada. Desactiva esa opción para conservar la automatización."
+    },
+    "issues": {
+      "no_glab": "La herramienta de línea de comandos de GitLab (glab) no está instalada o NexumAI Studio no la encuentra.",
+      "signed_out": "No está conectado, o la clave ya no funciona.",
+      "refused": "El servicio lo ha rechazado.",
+      "offline": "No se puede contactar con el servicio.",
+      "address": "Esa dirección no es segura. Debe empezar por https://."
     }
   },
   "clients": {
@@ -291,7 +298,8 @@
       "cleanup": "Limpieza de worktrees",
       "agents": "Agentes",
       "terminal": "Terminal",
-      "passwords": "Contraseñas"
+      "passwords": "Contraseñas",
+      "integrations": "Integraciones"
     },
     "editor": {
       "body": "El editor de código que usa «Abrir en…». Se guarda solo en este dispositivo.",
@@ -543,6 +551,31 @@
       "deleteTitle": "¿Borrar {{name}}?",
       "deleteBody": "No se puede deshacer.",
       "deleteSynced": "No se puede deshacer, y también se borra en tus otros dispositivos que sincronizan accesos."
+    },
+    "integrations": {
+      "intro": "De dónde saca la página Tareas las incidencias y los pull requests.",
+      "github": "A través de tu gh.",
+      "gitlab": "A través de tu glab.",
+      "linear": "Una clave personal que creas en Linear, guardada en el llavero de tu sistema.",
+      "jira": "En la nube o en tu propio servidor. Sitio, correo y token, en el llavero.",
+      "signedInAs": "Sesión iniciada como {{who}}",
+      "checking": "Comprobando…",
+      "unknown": "No se pudo comprobar",
+      "connected": "Conectado",
+      "connect": "Conectar…",
+      "connectNow": "Conectar",
+      "disconnect": "Desconectar",
+      "disconnectTitle": "¿Desconectar {{source}}?",
+      "disconnectBody": "La clave se borra de este equipo. Para volver a conectar necesitas una clave. La antigua sigue funcionando hasta que también la borres allí.",
+      "install": "Cómo instalarlo",
+      "signIn": "Iniciar sesión en un terminal",
+      "makeKey": "Crear una clave",
+      "linearHelp": "Pega una clave de API personal. Se queda en el llavero de tu sistema y solo se envía a Linear.",
+      "jiraHelp": "En la nube, usa tu correo y un token de API. En tu propio servidor, usa un token de acceso personal y deja vacío el correo, o tu usuario y contraseña. Todo se queda en el llavero de tu sistema y solo se envía a tu sitio y, con algunos tokens, a la dirección de Atlassian para él.",
+      "site": "Sitio",
+      "user": "Correo o usuario (opcional)",
+      "key": "Clave o token",
+      "wrongKey": "No se ha aceptado. Revisa lo que has pegado e inténtalo de nuevo."
     }
   },
   "layout": {
@@ -721,7 +754,6 @@
     "filters": {
       "label": "Mostrar",
       "all": "Todas",
-      "needs": "Te necesitan",
       "running": "En curso"
     },
     "compare": {
@@ -2388,7 +2420,8 @@
     "rowMeta": "{{status}} · {{place}}",
     "dockBadge": "Número de no leídos en el icono del Dock",
     "dockBadgeDescription": "Muestra cuántos chats están sin leer. Al abrir un chat se descuenta.",
-    "newActivity": "Actividad nueva"
+    "newActivity": "Actividad nueva",
+    "inbox": "Bandeja"
   },
   "jump": {
     "title": "Ir a...",
@@ -3498,5 +3531,66 @@
         "prompt": "Busca trabajo atascado, archivos generados desactualizados, validaciones que fallan y cualquier cosa que necesite a una persona. Informa solo de problemas sobre los que se pueda actuar."
       }
     }
+  },
+  "issues": {
+    "sources": {
+      "github": "GitHub",
+      "gitlab": "GitLab",
+      "linear": "Linear",
+      "jira": "Jira"
+    },
+    "source": "Servicio",
+    "kind": "Qué mostrar",
+    "kinds": {
+      "issues": "Incidencias",
+      "pulls": "Pull requests",
+      "merges": "Merge requests",
+      "projects": "Proyectos"
+    },
+    "search": "Buscar tareas",
+    "mine": "Mías",
+    "project": "Proyecto",
+    "team": "Equipo",
+    "refresh": "Actualizar",
+    "new": "Nueva incidencia",
+    "newIn": "Nueva incidencia en {{source}}",
+    "nobody": "Nadie",
+    "startWork": "Empezar",
+    "review": "Revisar",
+    "hasWorktree": "Tiene un worktree",
+    "loading": "Cargando…",
+    "empty": "No hay nada abierto",
+    "emptyBody": "Aquí aparecen las incidencias y los pull requests abiertos.",
+    "notFound": "Sin resultados",
+    "notFoundBody": "Prueba con otras palabras o con el número de la incidencia.",
+    "noProject": "Añade primero un proyecto",
+    "noProjectBody": "Las tareas se muestran para un proyecto, y el trabajo empieza en él.",
+    "connect": "Conectar {{source}}",
+    "openSettings": "Abrir Ajustes",
+    "failed": "No se pudo cargar",
+    "allow": "Permitirlo en un terminal",
+    "retry": "Reintentar",
+    "state": "Estado",
+    "priority": "Prioridad",
+    "assignee": "Persona asignada",
+    "states": {
+      "open": "Abierta",
+      "closed": "Cerrada",
+      "merged": "Fusionada",
+      "draft": "Borrador"
+    },
+    "noBody": "Sin descripción.",
+    "comments": "Comentarios",
+    "writeComment": "Escribe un comentario…",
+    "comment": "Comentar",
+    "openIn": "Abrir en {{source}}",
+    "title": "Título",
+    "body": "Descripción",
+    "create": "Crear",
+    "board": "Tablero",
+    "noStatus": "Sin estado",
+    "moveTo": "Mover a…",
+    "noBoards": "Aún no hay proyectos",
+    "noBoardsBody": "Aquí aparecen los proyectos de GitHub del dueño del repositorio."
   }
 }

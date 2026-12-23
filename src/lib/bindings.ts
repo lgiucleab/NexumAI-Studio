@@ -307,6 +307,26 @@ export type BlameCommit = {
 	summary: string,
 };
 
+/**  One card. */
+export type BoardCard = {
+	id: string,
+	title: string,
+	/**  Its column's name; None = no status. */
+	column: string | null,
+	/**  `#482`; None for a draft. */
+	label: string | null,
+	url: string | null,
+};
+
+/**  A project's board: a column for each choice of its Status field. */
+export type Board = {
+	/**  What moving a card needs. */
+	id: string,
+	field: string,
+	columns: IssueChoice[],
+	cards: BoardCard[],
+};
+
 /**
  *  The plaintext of one record, sealed with the epoch key under the AAD
  *  `"nexum/v1/record" || id || epoch`. The kind lives here, inside the
@@ -1012,6 +1032,68 @@ export type InstallMethod =
 { kind: "script"; command: string } | 
 /**  `npm install -g <package>`; `command` is that text. */
 { kind: "npm"; package: string; command: string };
+
+/**  How a service stands. */
+export type IntegrationState = "connected" | "signed_out" | 
+/**  Its CLI is not installed. */
+"missing" | 
+/**  It could not be asked just now. */
+"unknown";
+
+/**  A service in Settings → Integrations. */
+export type Integration = {
+	source: IssueSource,
+	state: IntegrationState,
+	/**  Who is signed in. */
+	who: string | null,
+};
+
+/**  Something to pick: a state, a priority, a person, a team or a project. */
+export type IssueChoice = {
+	id: string,
+	name: string,
+};
+
+/**  One comment. */
+export type IssueComment = {
+	author: string,
+	at: number,
+	/**  Markdown. */
+	body: string,
+};
+
+/**  An issue with what its panel shows and offers. */
+export type IssuePage = {
+	issue: Issue,
+	/**  Markdown. */
+	body: string,
+	comments: IssueComment[],
+	/**  The states it can go to, its own among them (by name). */
+	states: IssueChoice[],
+	/**  Empty where the service has none. */
+	priorities: IssueChoice[],
+	people: IssueChoice[],
+};
+
+/**  Where issues come from. */
+export type IssueSource = "github" | "gitlab" | "linear" | "jira";
+
+/**  One issue or pull request, as a row shows it. */
+export type Issue = {
+	/**  What its service calls it: a number, a Jira key or a Linear id. */
+	id: string,
+	/**  `#482`, `!9` or `ENG-214`. */
+	label: string,
+	title: string,
+	url: string,
+	/**  `open`, `closed`, `merged` or `draft` on GitHub and GitLab; else the service's own word. */
+	state: string,
+	labels: string[],
+	/**  Who has it. */
+	assignee: string | null,
+	priority: string | null,
+	updatedAt: number,
+};
 
 /**  How a target's copy of an item compares with the source's. */
 export type ItemState = "same" | "differs" | "missing";
