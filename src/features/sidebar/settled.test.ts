@@ -38,26 +38,17 @@ const base: Session = {
 }
 const needs = { kind: 'needs', tool: 'Edit', asks: false } as const
 
-test('approval wins over running', () => {
-  expect(cardState({ ...base, status: 'running' }, needs, null, now)).toEqual({
-    kind: 'approval'
-  })
-  expect(cardState({ ...base, status: 'running' }, null, null, now)).toEqual({ kind: 'running' })
+test('a question wins over working', () => {
+  expect(cardState({ ...base, status: 'running' }, needs, null, false, now)).toBe('permission')
+  expect(cardState({ ...base, status: 'running' }, null, null, false, now)).toBe('working')
 })
 
-test('done within 24h', () => {
-  expect(cardState(base, null, now - H, now)).toEqual({ kind: 'done' })
-})
-
-test('age after 24h', () => {
-  const s = { ...base, lastActivityAt: now - 25 * H }
-  expect(cardState(s, null, now - 25 * H, now)).toEqual({ kind: 'age', ms: 25 * H })
-})
-
-test('stopped and error count as idle', () => {
-  for (const status of ['stopped', 'error'] as const) {
-    expect(cardState({ ...base, status }, null, now - H, now)).toEqual({ kind: 'done' })
-  }
+test('a finished or failed turn is marked for a day, then the chat is idle', () => {
+  expect(cardState(base, null, now - H, false, now)).toBe('done')
+  expect(cardState(base, null, now - H, true, now)).toBe('failed')
+  expect(cardState(base, null, now - 25 * H, true, now)).toBe('idle')
+  // Never ran.
+  expect(cardState(base, null, null, false, now)).toBe('idle')
 })
 
 test('isSettled', () => {

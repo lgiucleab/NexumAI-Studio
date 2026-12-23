@@ -14,6 +14,8 @@ import {
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ClientBadge } from '../../components/ClientBadge'
+import { StatusGlyph } from '../../components/StatusGlyph'
+import { liveStatus, statusOf } from '../activity/threads'
 import { commandName, findSession, shownAddress, useApp } from '../../stores/app'
 import type { TabContent } from '../../stores/layout'
 import { useCreating } from '../../stores/creating'
@@ -49,13 +51,22 @@ export function useTabLabel(c: TabContent): TabLabel {
   const audible = usePages((p) => c.kind === 'browser' && !!p.audible[c.id])
   const setup = useHooks((s) => (c.kind === 'setup' ? s.setup[c.id]?.state : undefined))
   const making = useCreating((s) => (c.kind === 'creating' ? s.list[c.id] : undefined))
+  const live = useApp((s) =>
+    session
+      ? liveStatus({
+          status: statusOf(s, session, s.events[session.id]) ?? 'done',
+          unread: session.unread
+        })
+      : null
+  )
   const small = { width: 13, height: 13, 'aria-hidden': true, className: 'flex-none text-faint' }
   switch (c.kind) {
     case 'session':
       return {
         label: session?.title ?? '',
         icon: session ? <ClientBadge client={session.client} size={14} /> : null,
-        kind: session ? t(`clients.${session.client}`) : ''
+        kind: session ? t(`clients.${session.client}`) : '',
+        note: live && <StatusGlyph status={live} unread={session?.unread} size="sm" />
       }
     case 'draft':
       return { label: t('chat.newSession'), icon: null, kind: t('chat.newSession') }

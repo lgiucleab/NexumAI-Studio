@@ -678,8 +678,6 @@
     "grid": "2 × 2 ızgara"
   },
   "sidebar": {
-    "approval": "Onay",
-    "done": "Bitti",
     "settled_one": "Tamamlanan {{count}} ›",
     "settled_other": "Tamamlanan {{count}} ›",
     "hide": "Kenar çubuğunu gizle",
@@ -2539,7 +2537,8 @@
       "permission": "Dikkat gerekiyor",
       "failed": "Başarısız",
       "working": "Çalışıyor",
-      "done": "Bitti"
+      "done": "Bitti",
+      "idle": "Boşta"
     },
     "unreadStatus": "{{status}} · Okunmadı",
     "viewActivity": "Etkinliği görüntüle",

@@ -1,7 +1,7 @@
 /**
- * One session card in the sidebar. Line 1: unread dot, title, account dot,
+ * One session card in the sidebar. Line 1: its status mark, title (bold while unread), account dot,
  * pin and keep-awake marks, side-chat mark, queued-prompt clock, ⌘n number
- * and the state slot (Approval, running dot, Done or age). A chat nested
+ * and how long since it last did something. A chat nested
  * under another is indented by `depth`.
  * Then the status line (teal when waiting for a permission answer), and a
  * last line with the branch and the agent in faint mono.
@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next'
 import { CoffeeIcon, MessagesSquareIcon, PinIcon, XIcon } from 'lucide-react'
 import { ChevronIcon, ClockIcon } from '../../components/icons'
 import { Kbd } from '../../components/Kbd'
+import { StatusGlyph } from '../../components/StatusGlyph'
 import type { Account, Session } from '../../lib/api'
 import { cn } from '../../lib/cn'
 import { hostOf } from '../../lib/place'
@@ -38,6 +39,8 @@ type Props = {
   projectBranch?: string | null
   /** When the session's last turn ended (Unix ms), if known. */
   lastTurnEndedAt?: number | null
+  /** That turn ended in an error. */
+  failed?: boolean
   /** How many checks of its pull request failed; `onChecks` shows them. */
   failedChecks?: number
   onChecks?: () => void
@@ -67,6 +70,7 @@ export function SessionRow({
   queuedAt,
   projectBranch = null,
   lastTurnEndedAt = null,
+  failed = false,
   failedChecks = 0,
   onChecks,
   sideChats = 0,
@@ -83,8 +87,9 @@ export function SessionRow({
   const color = account?.color ?? '#64646c'
   const branch = session.branch ?? projectBranch
   const host = hostOf(account?.configDir)
-  const state = cardState(session, line, lastTurnEndedAt, now ?? clockNow)
-  const age = state.kind === 'age' ? formatAge(state.ms) : null
+  const at = now ?? clockNow
+  const status = cardState(session, line, lastTurnEndedAt, failed, at)
+  const age = formatAge(Math.max(0, at - (session.lastActivityAt ?? session.createdAt)))
   return (
     <button
       type="button"
@@ -107,13 +112,6 @@ export function SessionRow({
       <span className="min-w-0 flex-1">
         <span className="flex items-center justify-between gap-2">
           <span className={cn('truncate', session.unread && 'font-semibold')}>
-            {session.unread && (
-              <span
-                role="img"
-                aria-label={t('chatMenu.unread')}
-                className="mr-1.5 inline-block h-[6px] w-[6px] rounded-full bg-primary align-[2px]"
-              />
-            )}
             {session.title}
             <span
               className="ml-1.5 inline-block h-[7px] w-[7px] rounded-full align-[1px]"
@@ -196,26 +194,9 @@ export function SessionRow({
             </span>
           )}
           {keys && <Kbd>{keys}</Kbd>}
-          {state.kind === 'approval' && (
-            <span className="flex-none text-[12px] text-attention-text">
-              {t('sidebar.approval')}
-            </span>
-          )}
-          {state.kind === 'running' && (
-            <span
-              role="img"
-              aria-label={t('sidebar.running')}
-              className="h-[7px] w-[7px] flex-none rounded-full bg-attention ring-[3px] ring-attention-soft"
-            />
-          )}
-          {state.kind === 'done' && (
-            <span className="flex-none text-[12px] text-green">{t('sidebar.done')}</span>
-          )}
-          {age && (
-            <span className="flex-none font-mono text-[12px] text-faint">
-              {t(`sidebar.age.${age.unit}`, { n: age.n })}
-            </span>
-          )}
+          <span className="flex-none font-mono text-[12px] text-faint">
+            {t(`sidebar.age.${age.unit}`, { n: age.n })}
+          </span>
         </span>
         {line?.kind === 'needs' && (
           <span className="block pr-3 text-[12.5px] text-attention-text">
@@ -235,6 +216,10 @@ export function SessionRow({
           </span>
           {session.link && <LinkMark url={session.link} />}
         </span>
+      </span>
+      {/* First to the eye, last to a screen reader: the title names the row. */}
+      <span className="order-first flex h-[1lh] flex-none items-center">
+        <StatusGlyph status={status} unread={session.unread} />
       </span>
     </button>
   )

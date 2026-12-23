@@ -4,15 +4,15 @@
  *
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
+import { StatusGlyph } from '../../components/StatusGlyph'
 import type { TFunction } from 'i18next'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Compass, FolderTree, Plus, Settings, SquareTerminal } from 'lucide-react'
 import { ClientBadge } from '../../components/ClientBadge'
 import { CommandItem } from '../../components/ui/command'
-import { cn } from '../../lib/cn'
 import { modLabel } from '../../lib/platform'
-import type { Item, Pip, Row } from './model'
+import type { Item, Row } from './model'
 
 /** Orca's small badge ("Current", "Project", "Settings"). */
 const BADGE =
@@ -64,36 +64,6 @@ export function Marked({ text, ranges }: { text: string; ranges: [number, number
   return <>{out}</>
 }
 
-/** The live dot on a chat's icon. */
-function PipDot({ pip }: { pip: Pip }) {
-  const { t } = useTranslation()
-  if (!pip) {
-    return null
-  }
-  return (
-    <span
-      aria-label={t(`activity.status.${pip}`)}
-      title={t(`activity.status.${pip}`)}
-      className="absolute -right-0.5 -bottom-0.5 rounded-full bg-popover ring-2 ring-popover"
-    >
-      {pip === 'working' ? (
-        <span className="block size-2 animate-spin rounded-full border-[1.5px] border-yellow-500 border-r-transparent" />
-      ) : (
-        <span
-          className={cn(
-            'block size-2 rounded-full',
-            pip === 'permission'
-              ? 'bg-orange-500'
-              : pip === 'failed'
-                ? 'bg-[#ff6568]'
-                : 'bg-emerald-500'
-          )}
-        />
-      )}
-    </span>
-  )
-}
-
 /** A row's icon. */
 function Lead({ item }: { item: Item }) {
   const icon =
@@ -111,7 +81,11 @@ function Lead({ item }: { item: Item }) {
   return (
     <span className="relative flex h-5 w-4 shrink-0 items-center justify-center self-start text-muted-foreground">
       {icon}
-      {item.kind === 'chat' && <PipDot pip={item.pip} />}
+      {item.kind === 'chat' && item.pip && (
+        <span className="absolute -right-1 -bottom-1 grid rounded-full bg-popover ring-1 ring-popover">
+          <StatusGlyph status={item.pip} size="sm" />
+        </span>
+      )}
     </span>
   )
 }

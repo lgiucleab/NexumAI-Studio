@@ -678,8 +678,6 @@
     "grid": "2 × 2 グリッド"
   },
   "sidebar": {
-    "approval": "承認",
-    "done": "完了",
     "settled_one": "整理済み {{count}} ›",
     "settled_other": "整理済み {{count}} ›",
     "hide": "サイドバーを隠す",
@@ -2538,7 +2536,8 @@
       "permission": "確認が必要",
       "failed": "失敗",
       "working": "作業中",
-      "done": "完了"
+      "done": "完了",
+      "idle": "待機中"
     },
     "unreadStatus": "{{status}} · 未読",
     "viewActivity": "アクティビティを表示",

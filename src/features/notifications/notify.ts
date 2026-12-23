@@ -34,7 +34,8 @@ const KEY = 'nexum.notifications'
 /** Fired on `window` when the settings are saved. */
 export const PREFS_EVENT = 'nexum:notify-prefs'
 const DEFAULTS: Prefs = {
-  reply: true,
+  // A finished reply only marks its chat unread, as in Orca.
+  reply: false,
   permission: true,
   failure: true,
   near: false,

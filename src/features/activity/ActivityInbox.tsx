@@ -24,7 +24,8 @@ import {
 import { TasksTab } from '../tasks/TasksTab'
 import { ActivityOptions } from './ActivityHeader'
 import { clearThreads, markThreads, openThread } from './actions'
-import { ShortTime, StateGlyph, useThreads } from './parts'
+import { StatusGlyph } from '../../components/StatusGlyph'
+import { ShortTime, useThreads } from './parts'
 import { setActivityPrefs, useActivityPrefs, type InboxStatus } from './prefs'
 import { InboxToolbar } from './InboxToolbar'
 import { inboxEntries, sortInbox, type Thread } from './threads'
@@ -109,7 +110,7 @@ function InboxRow({
           </span>
         )}
         <span className="flex min-w-0 items-center gap-1.5 pt-0.5 pl-5.5 text-[11px] text-muted-foreground">
-          <StateGlyph status={thread.status} unread={thread.unread} size="sm" />
+          <StatusGlyph status={thread.status} unread={thread.unread} size="sm" />
           <span className="min-w-0 truncate">
             {t('activity.rowMeta', { status: t(`activity.status.${thread.status}`), place })}
           </span>

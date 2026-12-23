@@ -14,6 +14,11 @@ type State = ReturnType<typeof useApp.getState>
 /** A chat's state as Activity shows it. Nexum's only kind of ask is a permission question. */
 export type ThreadStatus = 'permission' | 'failed' | 'working' | 'done'
 
+/** The mark worth showing beside a chat's name: what it does now, a failure, an unread reply. */
+export function liveStatus(t: Pick<Thread, 'status' | 'unread'> | undefined): ThreadStatus | null {
+  return !t || (t.status === 'done' && !t.unread) ? null : t.status
+}
+
 /** One chat in Activity. */
 export type Thread = {
   id: string
@@ -55,7 +60,7 @@ function previewOf(events: TimedEvent[] | undefined): string | null {
 }
 
 /** Whether the last turn ended in an error (the CLI said so, or the process died mid-turn). */
-function failed(s: Session, events: TimedEvent[] | undefined): boolean {
+export function failed(s: Session, events: TimedEvent[] | undefined): boolean {
   if (s.status === 'error') {
     return true
   }
@@ -64,7 +69,11 @@ function failed(s: Session, events: TimedEvent[] | undefined): boolean {
 }
 
 /** The status, or null for a chat that never ran. */
-function statusOf(state: State, s: Session, events: TimedEvent[] | undefined): ThreadStatus | null {
+export function statusOf(
+  state: State,
+  s: Session,
+  events: TimedEvent[] | undefined
+): ThreadStatus | null {
   if (s.status === 'running') {
     return needsYou(state, s.id) ? 'permission' : 'working'
   }

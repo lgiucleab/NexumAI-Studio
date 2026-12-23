@@ -678,8 +678,6 @@
     "grid": "2 × 2 网格"
   },
   "sidebar": {
-    "approval": "待批准",
-    "done": "已完成",
     "settled_one": "已归档 {{count}} ›",
     "settled_other": "已归档 {{count}} ›",
     "hide": "隐藏侧边栏",
@@ -2538,7 +2536,8 @@
       "permission": "需要处理",
       "failed": "失败",
       "working": "工作中",
-      "done": "已完成"
+      "done": "已完成",
+      "idle": "空闲"
     },
     "unreadStatus": "{{status}} · 未读",
     "viewActivity": "查看动态",

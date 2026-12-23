@@ -678,8 +678,6 @@
     "grid": "Grille 2 × 2"
   },
   "sidebar": {
-    "approval": "Approbation",
-    "done": "Terminé",
     "settled_one": "Réglées {{count}} ›",
     "settled_other": "Réglées {{count}} ›",
     "hide": "Masquer la barre latérale",
@@ -2539,7 +2537,8 @@
       "permission": "Demande votre attention",
       "failed": "Échec",
       "working": "En cours",
-      "done": "Terminé"
+      "done": "Terminé",
+      "idle": "Inactif"
     },
     "unreadStatus": "{{status}} · Non lu",
     "viewActivity": "Voir l’activité",

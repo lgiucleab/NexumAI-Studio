@@ -33,6 +33,7 @@ import { allTabs } from '../../stores/layout'
 import { NewTeamDialog } from '../teams/NewTeamDialog'
 import { TeamsSection, teamSessionIds } from '../teams/TeamsSection'
 import { dragContent } from '../panes/drag'
+import { failed as turnFailed } from '../activity/threads'
 import { activity } from '../chat/activity'
 import { AgentRow, useAgentView } from '../chat/ActivityViews'
 import { buildTranscript, sessionLine, type TimedEvent } from '../chat/transcript'
@@ -144,6 +145,7 @@ function Row(props: {
           queuedAt={queuedAt}
           projectBranch={projectBranch}
           lastTurnEndedAt={endedAt}
+          failed={turnFailed(props.session, sessionEvents)}
           failedChecks={failed}
           onChecks={() =>
             void open({ kind: 'session', id: props.session.id, view: 'chat' }).then(() =>

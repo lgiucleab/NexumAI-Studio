@@ -3,12 +3,12 @@
  * search, each team's roles, review round and state, Open, and New team. The sidebar's Teams
  * section stays as it is.
  */
+import { StatusGlyph } from '../../components/StatusGlyph'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
 import type { Team } from '../../lib/api'
-import { cn } from '../../lib/cn'
 import { noRepo, useApp } from '../../stores/app'
 import { buildTranscript, sessionLine } from '../chat/transcript'
 import { NewTeamDialog } from '../teams/NewTeamDialog'
@@ -115,24 +115,13 @@ function TeamRow({ team }: { team: Team }) {
       aria-label={team.name}
       className="flex items-center gap-3 border-b border-border px-6 py-2.5"
     >
-      <span
-        aria-hidden
-        className={cn(
-          'size-[7px] flex-none rounded-full',
-          needs ? 'bg-warning' : running ? 'bg-accent' : 'bg-muted-foreground/40'
-        )}
-      />
+      <StatusGlyph status={needs ? 'permission' : running ? 'working' : 'idle'} />
       <div className="min-w-0 flex-1">
         <div className="truncate text-[13.5px]">{team.name}</div>
         <div className="truncate text-[12px] text-muted-foreground">
           {[roles, details].join(' — ')}
         </div>
       </div>
-      {needs && (
-        <span className="rounded bg-default px-1.5 text-[11px] text-muted-foreground">
-          {t('rail.teams.needsYou')}
-        </span>
-      )}
       <Button variant="outline" size="sm" onClick={() => openTeam(team)}>
         {t('rail.teams.open')}
       </Button>

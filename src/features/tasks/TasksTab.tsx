@@ -8,6 +8,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
+import { StatusGlyph, type Status } from '../../components/StatusGlyph'
 import { cn } from '../../lib/cn'
 import { useApp, useAppQuiet, accountOf } from '../../stores/app'
 import { sendTime } from '../chat/format'
@@ -16,14 +17,14 @@ import { backgroundTasks, badge, type Row, type RowAction, type RowState } from 
 import { ListTodo } from 'lucide-react'
 import { EmptyState } from '../../components/ui/empty-state'
 
-/** The dot's and the state's colour: teal only for Running and Needs you. */
-const TONE: Record<RowState, { dot: string; text: string }> = {
-  running: { dot: 'bg-attention', text: 'text-attention-text' },
-  needs: { dot: 'bg-attention', text: 'text-attention-text' },
-  done: { dot: 'bg-green', text: 'text-green' },
-  failed: { dot: 'bg-red', text: 'text-red' },
-  queued: { dot: 'bg-faint', text: 'text-faint' },
-  stopped: { dot: 'bg-faint', text: 'text-faint' }
+/** Each state's mark, and its words' colour: teal only for Running and Needs you. */
+const LOOK: Record<RowState, { mark: Status; text: string }> = {
+  running: { mark: 'working', text: 'text-attention-text' },
+  needs: { mark: 'permission', text: 'text-attention-text' },
+  done: { mark: 'done', text: 'text-green' },
+  failed: { mark: 'failed', text: 'text-red' },
+  queued: { mark: 'idle', text: 'text-faint' },
+  stopped: { mark: 'idle', text: 'text-faint' }
 }
 
 /** The count of rows that run or need you, as a small pill; nothing at zero. */
@@ -210,18 +211,20 @@ function TaskRow({ row }: { row: Row }) {
   const { t } = useTranslation()
   const title = useTitle(row)
   const meta = useMeta(row)
-  const tone = TONE[row.state]
   const state = t(`tasks.state.${row.state}`)
   return (
     <li
       aria-label={title}
       className="mx-1.5 grid grid-cols-[10px_1fr_auto] gap-x-2 rounded-lg px-1.5 py-2 hover:bg-default/60"
     >
-      <span aria-hidden className={cn('mt-1.5 h-[7px] w-[7px] rounded-full', tone.dot)} />
+      {/* The words beside it say the same. */}
+      <span aria-hidden className="mt-1 grid">
+        <StatusGlyph status={LOOK[row.state].mark} size="sm" />
+      </span>
       <span className="truncate text-[13.5px]" title={title}>
         {title}
       </span>
-      <span className={cn('text-[12.5px] whitespace-nowrap', tone.text)}>{state}</span>
+      <span className={cn('text-[12.5px] whitespace-nowrap', LOOK[row.state].text)}>{state}</span>
       <span className="col-start-2 truncate text-[12.5px] text-faint" title={meta}>
         {meta}
       </span>

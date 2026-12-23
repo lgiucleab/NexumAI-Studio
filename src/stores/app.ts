@@ -1355,10 +1355,12 @@ export const useApp = create<State & Actions>()((set, get) => {
       useLimits.getState().wentOn(sessionId)
     }
     const session = findSession(get(), sessionId)
-    // A reply that ended out of sight waits as unread until the chat is opened.
+    // A reply that ended out of sight waits as unread until the chat is opened; a failure has its
+    // own mark (Orca's rule).
     const shown = focusedContent(get())
     if (
       event.type === 'turn_end' &&
+      !event.is_error &&
       session &&
       !session.unread &&
       !(shown?.kind === 'session' && shown.id === sessionId) &&

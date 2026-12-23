@@ -678,8 +678,6 @@
     "grid": "Grade 2 × 2"
   },
   "sidebar": {
-    "approval": "Aprovação",
-    "done": "Concluído",
     "settled_one": "Resolvidos {{count}} ›",
     "settled_other": "Resolvidos {{count}} ›",
     "hide": "Ocultar barra lateral",
@@ -2539,7 +2537,8 @@
       "permission": "Precisa de atenção",
       "failed": "Falhou",
       "working": "Trabalhando",
-      "done": "Concluído"
+      "done": "Concluído",
+      "idle": "Inativo"
     },
     "unreadStatus": "{{status}} · Não lido",
     "viewActivity": "Ver atividade",

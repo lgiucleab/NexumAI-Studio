@@ -152,7 +152,9 @@ test('card shows title, state, branch and agent on two lines', () => {
     />
   )
   expect(screen.getByText('Fix PATH on Finder launch')).toBeInTheDocument()
-  expect(screen.getByText('Done')).toHaveClass('text-green')
+  expect(screen.getByRole('img', { name: 'Done' })).toBeInTheDocument()
+  // The age stays beside every state.
+  expect(screen.getByText('1h')).toBeInTheDocument()
   expect(screen.getByText('nexum/fix · Claude')).toHaveClass('text-faint')
 })
 

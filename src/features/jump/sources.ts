@@ -5,22 +5,11 @@
 import type { TFunction } from 'i18next'
 import { focusedContent, useApp } from '../../stores/app'
 import { SECTIONS, useSettings } from '../../stores/settings'
-import { activityThreads, type Thread } from '../activity/threads'
+import { activityThreads, liveStatus } from '../activity/threads'
 import { openRailPage, RAIL_PAGES, type RailPageId } from '../rail/pages'
-import type { Item, Pip } from './model'
+import type { Item } from './model'
 
 type State = ReturnType<typeof useApp.getState>
-
-/** A chat's icon dot from its Activity thread. */
-function pipOf(t: Thread | undefined): Pip {
-  if (!t) {
-    return null
-  }
-  if (t.status === 'working' || t.status === 'permission') {
-    return t.status
-  }
-  return t.unread ? t.status : null
-}
 
 /** The PR number in a pull request address, if any. */
 const prNumber = (url: string | undefined) => {
@@ -106,7 +95,7 @@ export function collectItems(state: State, t: TFunction): Item[] {
       branch: s.worktreePath ? s.branch : null,
       client: s.client,
       at: s.lastActivityAt ?? s.createdAt,
-      pip: pipOf(threads.get(s.id)),
+      pip: liveStatus(threads.get(s.id)),
       pr: prNumber(state.prUrls[s.id])
     })
   }

@@ -14,7 +14,8 @@ import { cn } from '../../lib/cn'
 import { isMac } from '../../lib/platform'
 import { markThreads, openThread } from './actions'
 import { AgentMenu } from './AgentMenu'
-import { ShortTime, StateGlyph, useThreads } from './parts'
+import { StatusGlyph } from '../../components/StatusGlyph'
+import { ShortTime, useThreads } from './parts'
 import { setActivityPrefs, useActivityPrefs } from './prefs'
 import { agentGroups, type Thread } from './threads'
 
@@ -59,7 +60,7 @@ function ThreadRow({
       )}
     >
       <span className="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center">
-        <StateGlyph status={thread.status} unread={thread.unread} />
+        <StatusGlyph status={thread.status} unread={thread.unread} />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex min-w-0 gap-1.5">
@@ -240,7 +241,7 @@ export function AgentsList() {
               >
                 {p.groupBy === 'status' && (
                   <span className="inline-flex size-4 items-center justify-center">
-                    <StateGlyph status={g.key as Thread['status']} unread={false} size="sm" />
+                    <StatusGlyph status={g.key as Thread['status']} unread={false} size="sm" />
                   </span>
                 )}
                 <span className="min-w-0 flex-1 truncate text-[11px] font-semibold tracking-[0.05em] text-foreground/80 uppercase group-hover:text-foreground">

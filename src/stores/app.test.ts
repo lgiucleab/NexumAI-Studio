@@ -1530,6 +1530,23 @@ test('a failed turn notifies as a failure, not as a reply', async () => {
   expect(calls.notify[0][0]).toBe(i18n.t('notify.failedTitle', { account: 'Work' }))
 })
 
+test('a failed turn out of sight adds no unread mark', async () => {
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  await useApp.getState().send({ sessionId: 's1' }, 'hi')
+  await useApp.getState().open({ kind: 'session', id: 's2', view: 'chat' })
+  channels[0].onmessage({
+    type: 'turn_end',
+    cost_usd: null,
+    is_error: true,
+    duration_ms: null,
+    context_tokens: null,
+    context_window: null
+  })
+  await flush()
+  expect(calls.sessionsUpdate).toBeUndefined()
+})
+
 test('a limit at 100% notifies once per window', async () => {
   await liveS1()
   const usage: AgentEvent = {

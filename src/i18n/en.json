@@ -678,8 +678,6 @@
     "grid": "2 × 2 grid"
   },
   "sidebar": {
-    "approval": "Approval",
-    "done": "Done",
     "settled_one": "Settled {{count}} ›",
     "settled_other": "Settled {{count}} ›",
     "hide": "Hide sidebar",
@@ -2539,7 +2537,8 @@
       "permission": "Needs attention",
       "failed": "Failed",
       "working": "Working",
-      "done": "Done"
+      "done": "Done",
+      "idle": "Idle"
     },
     "unreadStatus": "{{status}} · Unread",
     "viewActivity": "View activity",

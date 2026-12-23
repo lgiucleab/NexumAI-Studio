@@ -22,12 +22,12 @@ beforeEach(() => localStorage.clear())
 
 test('everything starts on, and changes are saved on this device', () => {
   const p = loadPrefs()
-  // All but the 80% warning, which is new.
-  expect(NOTE_KINDS.filter((k) => !p[k])).toEqual(['near'])
+  // A finished reply only marks its chat unread, as in Orca; the 80% warning is off too.
+  expect(NOTE_KINDS.filter((k) => !p[k])).toEqual(['reply', 'near'])
   expect(p.onlyUnfocused).toBe(true)
   savePrefs({ ...p, terminal: false })
   expect(loadPrefs().terminal).toBe(false)
-  expect(loadPrefs().reply).toBe(true)
+  expect(loadPrefs().permission).toBe(true)
 })
 
 test('a broken saved value falls back to the defaults', () => {
@@ -36,7 +36,7 @@ test('a broken saved value falls back to the defaults', () => {
 })
 
 test('a kind that is off never notifies; focus only matters with onlyUnfocused', () => {
-  const p = loadPrefs()
+  const p = { ...loadPrefs(), reply: true }
   expect(shouldNotify('reply', p, false)).toBe(true)
   expect(shouldNotify('reply', p, true)).toBe(false)
   expect(shouldNotify('reply', { ...p, onlyUnfocused: false }, true)).toBe(true)
@@ -82,6 +82,7 @@ test('a muted chat or worktree is quiet, and so is a computer that is off', () =
   const chat = { id: 'c1', worktreePath: '/w/fix' }
   const there = { id: 'c2', worktreePath: `/nexum-ssh/${HOST}/home/me/fix` }
   const heard = (about?: typeof chat) => shouldNotify('reply', loadPrefs(), false, about)
+  savePrefs({ ...loadPrefs(), reply: true })
   flip('muted', 'c1')
   expect(heard(chat)).toBe(false)
   flip('muted', 'c1')
@@ -102,6 +103,7 @@ test('the system sounds when it should, or when a file cannot', async () => {
   savePrefs({
     ...loadPrefs(),
     onlyUnfocused: false,
+    reply: true,
     sounds: { reply: 'chime', failure: 'file:/gone.mp3', queued: 'none' }
   })
   const play = vi

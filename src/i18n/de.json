@@ -678,8 +678,6 @@
     "grid": "2 × 2 Raster"
   },
   "sidebar": {
-    "approval": "Freigabe",
-    "done": "Fertig",
     "settled_one": "Erledigt {{count}} ›",
     "settled_other": "Erledigt {{count}} ›",
     "hide": "Seitenleiste ausblenden",
@@ -2539,7 +2537,8 @@
       "permission": "Braucht Aufmerksamkeit",
       "failed": "Fehlgeschlagen",
       "working": "Arbeitet",
-      "done": "Fertig"
+      "done": "Fertig",
+      "idle": "Inaktiv"
     },
     "unreadStatus": "{{status}} · Ungelesen",
     "viewActivity": "Aktivität anzeigen",

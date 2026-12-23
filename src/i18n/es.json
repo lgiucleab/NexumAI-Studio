@@ -678,8 +678,6 @@
     "grid": "Cuadrícula 2 × 2"
   },
   "sidebar": {
-    "approval": "Por aprobar",
-    "done": "Listo",
     "settled_one": "Inactivas {{count}} ›",
     "settled_other": "Inactivas {{count}} ›",
     "hide": "Ocultar barra lateral",
@@ -2539,7 +2537,8 @@
       "permission": "Requiere atención",
       "failed": "Falló",
       "working": "Trabajando",
-      "done": "Hecho"
+      "done": "Hecho",
+      "idle": "Inactivo"
     },
     "unreadStatus": "{{status}} · Sin leer",
     "viewActivity": "Ver actividad",

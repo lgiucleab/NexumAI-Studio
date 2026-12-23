@@ -680,8 +680,6 @@
     "grid": "Сетка 2 × 2"
   },
   "sidebar": {
-    "approval": "Подтверждение",
-    "done": "Готово",
     "settled_one": "Завершено: {{count}} ›",
     "settled_few": "Завершено: {{count}} ›",
     "settled_many": "Завершено: {{count}} ›",
@@ -2607,7 +2605,8 @@
       "permission": "Требует внимания",
       "failed": "Ошибка",
       "working": "Работает",
-      "done": "Готово"
+      "done": "Готово",
+      "idle": "Бездействует"
     },
     "unreadStatus": "{{status}} · Не прочитано",
     "viewActivity": "Показать активность",

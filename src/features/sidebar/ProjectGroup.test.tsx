@@ -226,7 +226,7 @@ test('the selected session never folds', () => {
 
 test('a stopped session with no loaded history shows Done', () => {
   seedSidebar(undefined, { stoppedS1: true })
-  expect(screen.getByText('Done')).toBeInTheDocument()
+  expect(screen.getByRole('img', { name: 'Done' })).toBeInTheDocument()
 })
 
 test('a session open in an unfocused pane never folds', () => {
