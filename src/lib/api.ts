@@ -139,6 +139,7 @@ import type {
   SharedStatus,
   SidebarSection,
   SpeechModel,
+  BackChat,
   KeptTerminal,
   StoredLayout,
   StoredMessage,
@@ -336,6 +337,7 @@ export type {
   ShownCommand,
   SidebarSection,
   SpeechModel,
+  BackChat,
   KeptTerminal,
   StoredLayout,
   StoredMessage,
@@ -726,6 +728,12 @@ export const messagesSearch = (query: string) =>
   call<SearchHit[]>('messages_search', z.array(s.searchHitSchema), { query })
 /** The chats that were working when the app last ended; told once. */
 export const sessionsCutOff = () => call<string[]>('sessions_cut_off', z.array(z.string()))
+/**
+ * The chats whose agent went on while the app was closed, taken up again; null while the
+ * background program is slow to start: worth asking again.
+ */
+export const sessionsBack = (on: boolean) =>
+  call<BackChat[] | null>('sessions_back', z.array(s.backChatSchema).nullable(), { on })
 /** Runs `action` on a chat's MCP servers and lists them; null = its CLI isn't running. */
 export const sessionsMcp = (id: string, action: McpAction) =>
   call<McpServers | null>('sessions_mcp', s.mcpServersSchema.nullable(), { id, action })
@@ -949,8 +957,12 @@ export const sessionsOpenCli = (
   prompt: string | null,
   cols: number,
   rows: number,
-  onOutput: Channel<PtyMessage>
-) => call<string>('sessions_open_cli', z.string(), { id, prompt, cols, rows, onOutput })
+  onOutput: Channel<PtyMessage>,
+  tab: string | null
+) => call<string>('sessions_open_cli', z.string(), { id, prompt, cols, rows, onOutput, tab })
+/** The session's CLI view went on while the app was closed: `ptyId` is its terminal. */
+export const sessionsCliBack = (id: string, ptyId: string) =>
+  call<void>('sessions_cli_back', none, { id, ptyId })
 /** Goes on with another account of the same CLI; `left`: percent of its limit left, to show. */
 export const sessionsSwitchAccount = (id: string, accountId: string, left: number | null) =>
   call<void>('sessions_switch_account', none, { id, accountId, left })

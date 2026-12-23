@@ -17,6 +17,7 @@ use std::sync::{Arc, LazyLock, RwLock};
 use tokio::fs::File;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::process::{ChildStderr, ChildStdin, ChildStdout};
+use tokio::sync::watch;
 use uuid::Uuid;
 
 /// Above every host's folder. (Windows takes only a path with a drive or a share for absolute.)
@@ -213,7 +214,20 @@ pub async fn spawn(
         stdin: Some(ChildStdin::from_std(Owned::from(app_in).into())?),
         stdout: Some(ChildStdout::from_std(Owned::from(app_out).into())?),
         stderr: Some(ChildStderr::from_std(Owned::from(app_err).into())?),
+        left: None,
     }))
+}
+
+/// A program of the background program, in the place of a process of the app's own; its streams
+/// are taken from it elsewhere. `left` says that the app closes and it goes on.
+pub fn kept(control: Control, left: watch::Receiver<bool>) -> Box<dyn ChildWrapper> {
+    Box::new(Remote {
+        control,
+        stdin: None,
+        stdout: None,
+        stderr: None,
+        left: Some(left),
+    })
 }
 
 /// An open pipe, as the system knows it.
@@ -252,6 +266,8 @@ struct Remote {
     stdin: Option<ChildStdin>,
     stdout: Option<ChildStdout>,
     stderr: Option<ChildStderr>,
+    /// For one on this computer that goes on without the app: whether the app has left it.
+    left: Option<watch::Receiver<bool>>,
 }
 
 /// An exit code as this system says it; None (a signal, or the host went down) counts as failed.
@@ -289,7 +305,8 @@ impl ChildWrapper for Remote {
         &mut self.stderr
     }
     fn id(&self) -> Option<u32> {
-        None
+        self.left.as_ref()?;
+        self.control.pid?.try_into().ok()
     }
     fn start_kill(&mut self) -> Result<()> {
         self.control.kill();
@@ -312,7 +329,8 @@ impl ChildWrapper for Remote {
 impl Drop for Remote {
     /// As a process on this computer that is killed when dropped.
     fn drop(&mut self) {
-        if self.control.exit().is_none() {
+        let left = self.left.as_ref().is_some_and(|l| *l.borrow());
+        if !left && self.control.exit().is_none() {
             self.control.kill();
         }
     }

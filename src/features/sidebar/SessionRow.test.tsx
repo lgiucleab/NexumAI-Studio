@@ -2,7 +2,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import i18n from '../../i18n'
+import en from '../../i18n/en.json'
 import type { Account, Session } from '../../lib/api'
+import { useBack } from '../../stores/restart'
 import { SessionRow } from './SessionRow'
 
 const account: Account = {
@@ -191,4 +193,30 @@ test('failed checks are a red chip that opens them, not the chat', () => {
   fireEvent.click(screen.getByRole('img', { name: 'Failed checks: 2' }))
   expect(onChecks).toHaveBeenCalled()
   expect(onSelect).not.toHaveBeenCalled()
+})
+
+test('a chat that went on without the app says so until it is opened', () => {
+  useBack.setState({ s1: 'working' })
+  const row = (more: object, active = false) => (
+    <SessionRow
+      session={{ ...session, id: 's1', status: 'running', ...more }}
+      now={5 * 60_000}
+      lastTurnEndedAt={1}
+      account={account}
+      line={null}
+      shortcut={null}
+      active={active}
+      onSelect={() => {}}
+    />
+  )
+  const { rerender } = render(row({}))
+  expect(screen.getByText(en.sidebar.back.working)).toBeInTheDocument()
+  // It finished just now, not while the user was away.
+  rerender(row({ status: 'idle' }))
+  expect(screen.queryByText(en.sidebar.back.done)).toBeNull()
+  act(() => useBack.setState({ s1: 'done' }))
+  expect(screen.getByText(en.sidebar.back.done)).toBeInTheDocument()
+  rerender(row({ status: 'idle' }, true))
+  expect(screen.queryByText(en.sidebar.back.done)).toBeNull()
+  expect(useBack.getState().s1).toBeUndefined()
 })

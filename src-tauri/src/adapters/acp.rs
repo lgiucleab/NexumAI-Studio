@@ -8,19 +8,21 @@
 //! request from the agent is refused, because Nexum declares no file-system or
 //! terminal capability and never acts for the agent.
 
+use super::child::{self, Input, Next, Source};
 use super::line_diff::unified;
 use crate::events::{AgentEvent, PermissionDecision};
 use agent_client_protocol::v1::schema::{
-    ContentBlock, PermissionOption, PermissionOptionKind, RequestPermissionOutcome,
+    ContentBlock, PermissionOption, PermissionOptionKind, PromptRequest, RequestPermissionOutcome,
     RequestPermissionRequest, RequestPermissionResponse, SelectedPermissionOutcome,
     SessionNotification, SessionUpdate, ToolCallContent, ToolCallStatus,
 };
 use agent_client_protocol::{JsonRpcMessage, JsonRpcNotification, JsonRpcRequest, JsonRpcResponse};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
-use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWrite, AsyncWriteExt, BufReader};
+use std::time::SystemTime;
+use tokio::io::AsyncWriteExt;
 use tokio::sync::{mpsc, oneshot};
 
 /// JSON-RPC "method not found": the answer to agent requests Nexum doesn't serve.
@@ -45,7 +47,7 @@ pub enum AcpError {
 }
 
 /// Running numbers the agent reports, kept for the turn's end.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct AcpUsage {
     /// Cost of the conversation so far, as the last `usage_update` said.
     pub cost: Option<f64>,
@@ -54,46 +56,134 @@ pub struct AcpUsage {
     pub size: Option<u64>,
 }
 
+/// The turn that runs: a prompt that is not answered yet.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Prompt {
+    /// The request's id.
+    pub id: u64,
+    pub started: SystemTime,
+    /// The conversation's cost before it.
+    pub before: f64,
+}
+
 /// State shared between the client and its reader task.
-#[derive(Default)]
+#[derive(Default, Serialize, Deserialize)]
 struct Shared {
     /// Requests waiting for their reply, by id.
+    #[serde(skip)]
     waiting: HashMap<u64, oneshot::Sender<Result<Value, AcpError>>>,
     /// Open permission requests: our string id → (the agent's raw id, its options).
     permissions: HashMap<String, (Value, Vec<PermissionOption>)>,
     usage: AcpUsage,
+    prompt: Option<Prompt>,
     /// The `/` commands the agent last announced.
     commands: Vec<String>,
     /// While a session loads, its replayed history isn't re-emitted.
+    #[serde(skip)]
     replaying: bool,
     /// The session's start event, re-sent with the commands when they change.
     started: Option<AgentEvent>,
     next_id: u64,
+    #[serde(skip)]
     closed: bool,
 }
 
 /// One ACP connection. Cheap to clone; clones share the connection.
 #[derive(Clone)]
 pub struct AcpClient {
-    writer: Arc<tokio::sync::Mutex<Option<Box<dyn AsyncWrite + Send + Unpin>>>>,
+    writer: Arc<tokio::sync::Mutex<Option<Input>>>,
     shared: Arc<Mutex<Shared>>,
 }
 
 impl AcpClient {
     /// Starts reading `stdout`; events go to `events`. The returned handle
-    /// finishes when the agent's stdout closes.
+    /// finishes when the agent's stdout closes, or the app leaves it.
     pub fn start(
-        stdin: impl AsyncWrite + Send + Unpin + 'static,
-        stdout: impl AsyncRead + Send + Unpin + 'static,
+        stdin: Input,
+        stdout: Source,
         events: mpsc::Sender<AgentEvent>,
-    ) -> (Self, tokio::task::JoinHandle<()>) {
-        let client = AcpClient {
-            writer: Arc::new(tokio::sync::Mutex::new(Some(Box::new(stdin)))),
-            shared: Arc::default(),
+    ) -> (Self, tokio::task::JoinHandle<Next>) {
+        let client = Self::with(stdin, Shared::default());
+        let reader = client.read(stdout, events);
+        (client, reader)
+    }
+
+    /// A client that knows `shared`; [`Self::read`] has to follow.
+    fn with(stdin: Input, shared: Shared) -> Self {
+        AcpClient {
+            writer: Arc::new(tokio::sync::Mutex::new(Some(stdin))),
+            shared: Arc::new(Mutex::new(shared)),
+        }
+    }
+
+    /// The client of an agent that ran without the app, from its [`Self::memory`].
+    pub fn again(stdin: Input, memory: Value) -> Result<Self, AcpError> {
+        let mut shared: Shared =
+            serde_json::from_value(memory).map_err(|e| AcpError::Invalid(e.to_string()))?;
+        // An answer the last run waited for must not be taken for one of this run's.
+        shared.next_id = chrono::Utc::now().timestamp_millis().unsigned_abs();
+        Ok(Self::with(stdin, shared))
+    }
+
+    /// What [`Self::again`] needs.
+    pub fn memory(&self) -> Option<child::Memory> {
+        child::memory(&self.shared)
+    }
+
+    /// Reads `stdout` on its own task.
+    pub fn read(
+        &self,
+        stdout: Source,
+        events: mpsc::Sender<AgentEvent>,
+    ) -> tokio::task::JoinHandle<Next> {
+        let reader = self.clone();
+        tokio::spawn(async move { reader.read_loop(stdout, events).await })
+    }
+
+    /// Files a new turn: `run` sends its message and waits for the answer.
+    pub fn new_prompt(&self) -> Prompt {
+        let mut s = self.shared.lock().unwrap();
+        s.next_id += 1;
+        let prompt = Prompt {
+            id: s.next_id,
+            started: SystemTime::now(),
+            before: s.usage.cost.unwrap_or(0.0),
         };
-        let reader = client.clone();
-        let handle = tokio::spawn(async move { reader.read_loop(stdout, events).await });
-        (client, handle)
+        s.prompt = Some(prompt.clone());
+        prompt
+    }
+
+    /// The turn that runs.
+    pub fn running(&self) -> Option<Prompt> {
+        self.shared.lock().unwrap().prompt.clone()
+    }
+
+    /// The answer to `prompt`, which ends its turn. `message` is what it says, unless an earlier
+    /// run of the app sent it.
+    pub fn run(
+        &self,
+        prompt: &Prompt,
+        message: Option<PromptRequest>,
+    ) -> impl Future<Output = Result<(), AcpError>> + Send + use<> {
+        let (client, id) = (self.clone(), prompt.id);
+        // Filed at once: the answer may be the first thing that is read.
+        let reply = self.expect(id);
+        async move {
+            if let Some(message) = message {
+                let params =
+                    serde_json::to_value(&message).map_err(|e| AcpError::Invalid(e.to_string()))?;
+                client.send(id, message.method(), params).await?;
+            }
+            let answer = reply?.await.unwrap_or(Err(AcpError::Closed));
+            let mut s = client.shared.lock().unwrap();
+            // Unless the app left it, or another one runs already.
+            if !matches!(answer, Err(AcpError::Closed))
+                && s.prompt.as_ref().is_some_and(|p| p.id == id)
+            {
+                s.prompt = None;
+            }
+            answer.map(|_| ())
+        }
     }
 
     /// Sends `request` and waits for its reply, typed as ACP defines it.
@@ -118,20 +208,31 @@ impl AcpClient {
 
     /// Sends a request the crate has no type for and waits for its reply.
     pub async fn call(&self, method: &str, params: Value) -> Result<Value, AcpError> {
-        let (tx, rx) = oneshot::channel();
         let id = {
             let mut s = self.shared.lock().unwrap();
-            if s.closed {
-                return Err(AcpError::Closed);
-            }
             s.next_id += 1;
-            let id = s.next_id;
-            s.waiting.insert(id, tx);
-            id
+            s.next_id
         };
+        let reply = self.expect(id)?;
+        self.send(id, method, params).await?;
+        reply.await.unwrap_or(Err(AcpError::Closed))
+    }
+
+    /// The reply to the request `id`, when it comes.
+    fn expect(&self, id: u64) -> Result<oneshot::Receiver<Result<Value, AcpError>>, AcpError> {
+        let (tx, rx) = oneshot::channel();
+        let mut s = self.shared.lock().unwrap();
+        if s.closed {
+            return Err(AcpError::Closed);
+        }
+        s.waiting.insert(id, tx);
+        Ok(rx)
+    }
+
+    /// Writes the request `id`.
+    async fn send(&self, id: u64, method: &str, params: Value) -> Result<(), AcpError> {
         self.write(&json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}))
-            .await?;
-        rx.await.unwrap_or(Err(AcpError::Closed))
+            .await
     }
 
     /// Sends a notification (no reply expected).
@@ -209,7 +310,9 @@ impl AcpClient {
 
     /// Closes stdin, which asks the agent to exit.
     pub async fn close(&self) {
-        self.writer.lock().await.take();
+        if let Some(mut stdin) = self.writer.lock().await.take() {
+            let _ = stdin.shutdown().await;
+        }
     }
 
     /// Answers the agent's request `id` with `result`.
@@ -238,15 +341,13 @@ impl AcpClient {
         Ok(())
     }
 
-    /// Reads the agent's stdout until it closes, routing every message.
-    async fn read_loop(&self, stdout: impl AsyncRead + Unpin, events: mpsc::Sender<AgentEvent>) {
-        let mut reader = BufReader::new(stdout);
+    /// Reads the agent's stdout until its end, routing every message.
+    async fn read_loop(&self, mut stdout: Source, events: mpsc::Sender<AgentEvent>) -> Next {
         let mut buf = Vec::new();
-        loop {
-            buf.clear();
-            match reader.read_until(b'\n', &mut buf).await {
-                Ok(0) | Err(_) => break,
-                Ok(_) => {}
+        let end = loop {
+            match stdout.next(&mut buf).await {
+                Next::Line => {}
+                end => break end,
             }
             let Ok(msg) = serde_json::from_slice::<Value>(&buf) else {
                 continue;
@@ -255,13 +356,14 @@ impl AcpClient {
                 // Nobody listening any more: keep draining so the agent never blocks.
                 let _ = events.send(event).await;
             }
-        }
+        };
         // Gone: every waiting request fails instead of hanging.
         let mut s = self.shared.lock().unwrap();
         s.closed = true;
         for (_, tx) in s.waiting.drain() {
             let _ = tx.send(Err(AcpError::Closed));
         }
+        end
     }
 
     /// Handles one message from the agent; returns the events it produces.
@@ -560,7 +662,7 @@ mod tests {
         let (our_stdin, agent_reads) = duplex(64 * 1024);
         let (agent_writes, our_stdout) = duplex(64 * 1024);
         let (tx, rx) = mpsc::channel(16);
-        let (client, _) = AcpClient::start(our_stdin, our_stdout, tx);
+        let (client, _) = AcpClient::start(Box::new(our_stdin), Source::of(our_stdout), tx);
         (client, agent_reads, agent_writes, rx)
     }
 

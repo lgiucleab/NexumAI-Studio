@@ -119,7 +119,7 @@ impl SessionService {
         from: String,
         at: Option<&str>,
     ) -> Result<String, ServiceError> {
-        let mut spawned = match self.spawn(session, Some(from), true, at).await {
+        let mut spawned = match self.spawn(session, Some(from), true, at, None).await {
             // It answered, so it runs: it just can't do this.
             Err(ServiceError::Adapter(
                 AdapterError::Protocol(_) | AdapterError::Unsupported(_),

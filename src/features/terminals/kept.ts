@@ -7,7 +7,10 @@ import { ptyKill, terminalsKept, type KeptTerminal } from '../../lib/api'
 import { useKeepRunning } from '../../lib/terminal/keepRunning'
 import type { Released } from './entry'
 
-/** What shows a terminal: a tab of a project, a saved command's tab, or the floating panel. */
+/**
+ * What shows a terminal: a tab of a project, a saved command's tab, a chat open as a terminal, or
+ * the floating panel.
+ */
 const keptTab = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('terminal'),
@@ -17,6 +20,7 @@ const keptTab = z.discriminatedUnion('kind', [
     session: z.string().optional()
   }),
   z.object({ kind: z.literal('command'), projectId: z.string(), id: z.string() }),
+  z.object({ kind: z.literal('cli'), projectId: z.string(), id: z.string() }),
   z.object({ kind: z.literal('floating'), id: z.string(), n: z.number() })
 ])
 export type KeptTab = z.infer<typeof keptTab>

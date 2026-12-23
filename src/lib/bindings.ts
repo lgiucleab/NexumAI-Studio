@@ -286,6 +286,12 @@ export type AwakeStatus = {
 	active: boolean,
 };
 
+/**  A chat whose agent went on without the app. */
+export type BackChat = {
+	id: string,
+	state: Meanwhile,
+};
+
 /**  How a background task ended. */
 export type BackgroundEnd = "done" | "failed" | "stopped";
 
@@ -1549,6 +1555,15 @@ export type McpSetup = {
 export type McpStatus = "connected" | "needs_auth" | "failed" | 
 /**  Connecting now. */
 "pending" | "disabled";
+
+/**  How a chat is whose agent went on without the app. */
+export type Meanwhile = 
+/**  It still works. */
+"working" | 
+/**  It waits for an answer. */
+"waits" | 
+/**  It finished. */
+"done";
 
 /**  One entry of the menu. */
 export type MenuNode = 

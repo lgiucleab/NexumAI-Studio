@@ -722,7 +722,12 @@
     "sideChats_one": "{{count}} 个侧边聊天",
     "sideChats_other": "{{count}} 个侧边聊天",
     "projects": "项目",
-    "asks": "● 有问题要问"
+    "asks": "● 有问题要问",
+    "back": {
+      "done": "在你离开时已完成",
+      "waits": "正在等你",
+      "working": "仍在工作"
+    }
   },
   "shell": {
     "startupFailed": "NexumAI Studio 无法启动",

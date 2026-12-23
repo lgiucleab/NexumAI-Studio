@@ -722,7 +722,12 @@
     "sideChats_one": "{{count}} chat lateral",
     "sideChats_other": "{{count}} chats laterais",
     "projects": "Projetos",
-    "asks": "● Tem uma pergunta"
+    "asks": "● Tem uma pergunta",
+    "back": {
+      "done": "terminou enquanto você estava fora",
+      "waits": "espera por você",
+      "working": "ainda trabalhando"
+    }
   },
   "shell": {
     "startupFailed": "O NexumAI Studio não conseguiu iniciar",

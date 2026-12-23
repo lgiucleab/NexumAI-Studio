@@ -7,8 +7,11 @@ use super::SshError;
 use super::link::Line;
 use nexum_helper::proto::{self, Ask, Listed, Numbered, OLDEST, Pipe, Say, Start, VERSION};
 use std::collections::HashMap;
+use std::pin::Pin;
 use std::sync::{Arc, Mutex};
+use std::task::{Context, Poll, ready};
 use std::time::Duration;
+use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 use tokio::sync::{mpsc, oneshot, watch};
 use uuid::Uuid;
 
@@ -362,11 +365,19 @@ impl Helper {
         program.control.pid = it.pid;
         let ask = Ask::Rejoin { id: id.clone() };
         match self.answer_about(&id, ask).await? {
-            (Say::Rejoined { terminal, .. }, screen) => Ok(Rejoined {
-                program,
+            (
+                Say::Rejoined {
+                    terminal, out, err, ..
+                },
                 screen,
-                terminal,
-            }),
+            ) => {
+                (program.out.at, program.err.at) = (out, err);
+                Ok(Rejoined {
+                    program,
+                    screen,
+                    terminal,
+                })
+            }
             _ => Err(SshError::Helper("another answer".into())),
         }
     }
@@ -402,6 +413,7 @@ impl Helper {
             control: control.clone(),
             pipe,
             from,
+            at: 0,
         };
         Program {
             out: output(Pipe::Out, out),
@@ -425,6 +437,13 @@ impl Helper {
         };
         self.state.lock().unwrap().programs.remove(id);
         Err(failed)
+    }
+
+    /// Ends a program of an earlier run of the app that nobody wants any more.
+    pub fn discard(&self, id: &str) {
+        let mut s = self.state.lock().unwrap();
+        s.ask(Ask::Kill { id: id.into() }, vec![]);
+        s.ask(Ask::Forget { id: id.into() }, vec![]);
     }
 
     /// Ends it, with all it runs.
@@ -463,6 +482,8 @@ pub struct Output {
     control: Control,
     pipe: Pipe,
     from: mpsc::UnboundedReceiver<Piece>,
+    /// Where in the whole it starts.
+    pub at: u64,
 }
 
 impl Output {
@@ -472,6 +493,36 @@ impl Output {
         let (id, pipe) = (self.control.id.clone(), self.pipe);
         self.control.ask(Ask::Seen { id, pipe, to });
         Some(bytes)
+    }
+
+    /// All of it, for a reader that says itself what it has [`Control::seen`].
+    pub fn into_reader(self) -> impl AsyncRead + Send + Unpin {
+        Pieces {
+            from: self.from,
+            rest: std::io::Cursor::default(),
+        }
+    }
+}
+
+/// The pieces of an output as one stream.
+struct Pieces {
+    from: mpsc::UnboundedReceiver<Piece>,
+    rest: std::io::Cursor<Vec<u8>>,
+}
+
+impl AsyncRead for Pieces {
+    fn poll_read(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buf: &mut ReadBuf<'_>,
+    ) -> Poll<std::io::Result<()>> {
+        while self.rest.position() == self.rest.get_ref().len() as u64 {
+            match ready!(self.from.poll_recv(cx)) {
+                Some((_, bytes)) => self.rest = std::io::Cursor::new(bytes),
+                None => return Poll::Ready(Ok(())),
+            }
+        }
+        Pin::new(&mut self.rest).poll_read(cx, buf)
     }
 }
 
@@ -507,6 +558,12 @@ impl Control {
         p.typed.extend_from_slice(bytes);
         let id = self.id.clone();
         s.ask(Ask::Input { id, at }, bytes.into());
+    }
+
+    /// Its output was dealt with up to `to`: the next run of the app gets what follows.
+    pub fn seen(&self, pipe: Pipe, to: u64) {
+        let id = self.id.clone();
+        self.ask(Ask::Seen { id, pipe, to });
     }
 
     /// No more input comes.
@@ -545,5 +602,24 @@ impl Control {
         let mut ended = self.ended.clone();
         let ended = ended.wait_for(Option::is_some).await;
         ended.ok().and_then(|code| (*code).flatten())
+    }
+}
+
+/// Its input. Only shutting it down ends it there; dropped, it stays open.
+impl AsyncWrite for Control {
+    fn poll_write(
+        self: Pin<&mut Self>,
+        _: &mut Context<'_>,
+        bytes: &[u8],
+    ) -> Poll<std::io::Result<usize>> {
+        self.write(bytes);
+        Poll::Ready(Ok(bytes.len()))
+    }
+    fn poll_flush(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<std::io::Result<()>> {
+        Poll::Ready(Ok(()))
+    }
+    fn poll_shutdown(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<std::io::Result<()>> {
+        self.end_input();
+        Poll::Ready(Ok(()))
     }
 }

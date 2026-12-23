@@ -2,7 +2,15 @@
 import { beforeEach, expect, test, vi } from 'vitest'
 
 let cutOff: string[] = []
-vi.mock('../lib/api', () => ({ sessionsCutOff: async () => cutOff }))
+let back: unknown = []
+vi.mock('../lib/api', () => ({
+  sessionsCutOff: async () => cutOff.splice(0),
+  sessionsBack: async () => back,
+  sessionsMessages: async (id: string) => [
+    { event: { type: 'text_delta', text: id }, createdAt: 1 }
+  ]
+}))
+const read: string[] = []
 const waits: Record<string, unknown> = {}
 vi.mock('./limits', () => ({
   STALE: 86_400_000,
@@ -29,12 +37,14 @@ vi.mock('./app', () => ({
   useApp: {
     getState: () => ({
       send: async (t: { sessionId: string }) => void sent.push(t.sessionId),
+      goOnWith: (id: string) => void read.push(id),
       openCli: async (id: string) => void opened.push(id)
     })
   }
 }))
 
-const { restart, resumeCutOff, terminalEnded, useCrashed } = await import('./restart')
+const { chatsBack, restart, resumeCutOff, useBack, terminalEnded, useCrashed } =
+  await import('./restart')
 const { setChatPrefs } = await import('../lib/chat-prefs')
 
 beforeEach(() => {
@@ -77,4 +87,30 @@ test('a chat on a host goes on once that is connected, unless the user went on a
     expect(sent).toEqual(id === 'there' ? ['there'] : [])
     sent.length = 0
   }
+})
+
+test('a chat that went on is marked and read again, and one that ended goes on', async () => {
+  back = [
+    { id: 'x', state: 'done' },
+    { id: 'y', state: 'waits' },
+    { id: 'z', state: 'working' }
+  ]
+  cutOff = ['a']
+  await chatsBack(NOW)
+  expect(useBack.getState()).toMatchObject({ x: 'done', y: 'waits', z: 'working' })
+  // The working one tells what it says next by itself.
+  expect(read).toEqual(['x', 'y'])
+  expect(sent).toEqual(['a'])
+})
+
+test('a slow background program is asked again', async () => {
+  vi.useFakeTimers()
+  back = null
+  cutOff = ['a']
+  await chatsBack(NOW)
+  expect(sent).toEqual(['a'])
+  back = [{ id: 'late', state: 'working' }]
+  await vi.advanceTimersByTimeAsync(10_000)
+  vi.useRealTimers()
+  expect(useBack.getState().late).toBe('working')
 })

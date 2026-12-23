@@ -96,10 +96,18 @@ async fn a_terminal_goes_on_without_the_app() {
     assert_eq!((kept.len(), pty.programs().len()), (1, 1));
     let (sink, rx) = view();
     pty.attach(&kept[0].id, sink).unwrap();
+    let (over, is_over) = mpsc::channel();
+    let hook = move || over.send(()).unwrap();
+    pty.when_over(&kept[0].id, Box::new(hook.clone()));
+    assert!(is_over.try_recv().is_err());
     pty.write(&kept[0].id, b"\n").unwrap();
     let end = std::iter::from_fn(|| rx.recv_timeout(Duration::from_secs(10)).ok())
         .find(|e| matches!(e, PtyEvent::Exit(_)));
     assert_eq!(end, Some(PtyEvent::Exit(Some(5))));
+    is_over.recv_timeout(Duration::from_secs(5)).unwrap();
+    // Asked too late: it is told at once.
+    pty.when_over(&kept[0].id, Box::new(hook));
+    is_over.try_recv().unwrap();
     assert!(pty.kept(&helper).await.unwrap().is_empty());
     helper.quit().await.unwrap();
 }

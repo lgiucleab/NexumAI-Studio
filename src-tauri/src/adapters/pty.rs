@@ -62,12 +62,17 @@ impl Output {
 /// Every PTY's output, by id. One stays after its exit only while held.
 type Outputs = Arc<Mutex<HashMap<String, Arc<Mutex<Output>>>>>;
 
+/// Called when a terminal is over.
+type OnOver = Box<dyn Fn() + Send + Sync>;
+
 /// Owns every open PTY, keyed by id.
 #[derive(Default)]
 pub struct PtyService {
     outputs: Outputs,
     // Shared with each PTY's waiter thread, which removes the entry on exit.
     ptys: Arc<Mutex<HashMap<String, PtyHandle>>>,
+    /// What to call when a terminal of the background program is over ([`Self::when_over`]).
+    over: Arc<Mutex<HashMap<String, OnOver>>>,
 }
 
 /// The parts of one PTY that later calls need. Dropping it closes the PTY.
@@ -418,6 +423,7 @@ impl PtyService {
         starting: impl Future<Output = Result<Program, SshError>> + Send + 'static,
     ) {
         let (ptys, outputs) = (self.ptys.clone(), self.outputs.clone());
+        let over = self.over.clone();
         tauri::async_runtime::spawn(async move {
             let code = match starting.await {
                 Ok(p) => follow(p, true, &mut acts, &output).await,
@@ -428,7 +434,23 @@ impl PtyService {
                 }
             };
             end(&ptys, &outputs, &output, &id, code.map(|c| c as u32));
+            // After `end`: `when_over` looks for the terminal there.
+            let hook = over.lock().unwrap().remove(&id);
+            if let Some(hook) = hook {
+                hook();
+            }
         });
+    }
+
+    /// Calls `hook` when the terminal `id` of the background program is over.
+    pub fn when_over(&self, id: &str, hook: OnOver) {
+        let mut over = self.over.lock().unwrap();
+        if self.ptys.lock().unwrap().contains_key(id) {
+            over.insert(id.into(), hook);
+        } else {
+            drop(over);
+            hook();
+        }
     }
 
     /// The terminals that went on without the app. What each prints from now on waits for

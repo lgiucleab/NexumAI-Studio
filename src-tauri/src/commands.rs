@@ -27,6 +27,7 @@ use crate::queue;
 use crate::sessions::followups::{self, FollowUp};
 use crate::sessions::fork::Fork;
 use crate::sessions::messages::{self, StoredMessage};
+use crate::sessions::service::kept::BackChat;
 use crate::sessions::service::{CreationProgress, ServiceError, SessionService};
 use crate::sessions::{self, NewSession, Session, rewind, sections};
 use crate::ssh::place;
@@ -482,17 +483,22 @@ fn open_lasting(
     cols: u16,
     rows: u16,
     on_output: Channel<PtyMessage>,
+    on_exit: Option<Box<dyn Fn() + Send + Sync>>,
 ) -> Result<String, ApiError> {
     let kept = tab.filter(|_| place::host(cwd).is_none());
     let Some((tab, helper)) = kept.zip(background.helper()) else {
-        return open_pty(pty, program, args, env, cwd, cols, rows, on_output, None);
+        return open_pty(pty, program, args, env, cwd, cols, rows, on_output, on_exit);
     };
     let mut env = env.to_vec();
     env.push(("TERM".into(), "xterm-256color".into()));
     let sink = Box::new(move |event: PtyEvent| {
         let _ = on_output.send(event.into());
     });
-    Ok(pty.open_kept(helper, tab, program, args, cwd, &env, cols, rows, sink))
+    let id = pty.open_kept(helper, tab, program, args, cwd, &env, cols, rows, sink);
+    if let Some(hook) = on_exit {
+        pty.when_over(&id, hook);
+    }
+    Ok(id)
 }
 
 /// Sets whether terminals go on while the app is closed, and returns those that did; null while
@@ -510,6 +516,69 @@ pub async fn terminals_kept(
         None if on && background.starting() => Ok(None),
         None => Ok(Some(vec![])),
     }
+}
+
+/// Takes up the chats whose agent went on while the app was closed, and returns them; null while
+/// the background program is slow to start: worth asking again. `on` as in [`terminals_kept`].
+#[tauri::command]
+pub async fn sessions_back(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    background: State<'_, Background>,
+    on: bool,
+) -> Result<Option<Vec<BackChat>>, ApiError> {
+    let ready = state.ready()?;
+    background.start(&ready.data_dir, on).await;
+    let helper = background.helper();
+    if helper.is_none() && on && background.starting() {
+        return Ok(None);
+    }
+    let sink = |id| crate::relay::client::remote_sink(app.clone(), id);
+    match ready.sessions.take_up(helper.as_ref(), sink).await {
+        Ok(taken) => {
+            // They count as failed from now on.
+            for id in &taken.cut_off {
+                if let Ok(Some(chat)) = sessions::get(&ready.db, *id) {
+                    let _ = tauri::Emitter::emit(&app, "sessions://changed", chat.project_id);
+                }
+            }
+            ready.cut_off.lock().unwrap().extend(taken.cut_off);
+            Ok(Some(taken.back))
+        }
+        // The line to it dropped just now.
+        Err(ServiceError::Adapter(e)) => {
+            eprintln!("[background] {e}");
+            Ok(None)
+        }
+        Err(e) => Err(e.into()),
+    }
+}
+
+/// The CLI view of a chat went on while the app was closed: `pty` is its terminal.
+#[tauri::command]
+pub fn sessions_cli_back(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    pty: State<'_, PtyService>,
+    id: Uuid,
+    pty_id: String,
+) -> Result<(), ApiError> {
+    let token = state.ready()?.sessions.cli_back(id)?;
+    pty.when_over(&pty_id, close_view(app, id, token));
+    Ok(())
+}
+
+/// Closes this one CLI view of the chat `id`: a newer one may be open by then.
+fn close_view(app: tauri::AppHandle, id: Uuid, token: u64) -> Box<dyn Fn() + Send + Sync> {
+    Box::new(move || {
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move {
+            use tauri::Manager;
+            if let Ok(ready) = &app.state::<AppState>().0 {
+                let _ = ready.sessions.close_cli(id, Some(token)).await;
+            }
+        });
+    })
 }
 
 /// Fails early if the app could not open its database.
@@ -576,6 +645,7 @@ pub fn pty_open_shell(
         cols,
         rows,
         on_output,
+        None,
     )
 }
 
@@ -1764,15 +1834,18 @@ pub async fn sessions_stop_idle(state: State<'_, AppState>, minutes: u32) -> Res
 }
 
 /// Opens a session in the CLI view: the real CLI, interactive, in a PTY,
-/// resuming the chat's conversation. When it exits the chat may send again.
+/// resuming the chat's conversation. When it exits the chat may send again. `tab` as in
+/// [`pty_open_shell`].
 #[allow(clippy::too_many_arguments)]
 #[tauri::command]
 pub async fn sessions_open_cli(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
     pty: State<'_, PtyService>,
+    background: State<'_, Background>,
     id: Uuid,
     prompt: Option<String>,
+    tab: Option<String>,
     cols: u16,
     rows: u16,
     on_output: Channel<PtyMessage>,
@@ -1780,17 +1853,9 @@ pub async fn sessions_open_cli(
     let sessions = &state.ready()?.sessions;
     let launch = sessions.open_cli(id, prompt).await?;
     let token = launch.token;
-    let on_exit = Box::new(move || {
-        let app = app.clone();
-        tauri::async_runtime::spawn(async move {
-            use tauri::Manager;
-            if let Ok(ready) = &app.state::<AppState>().0 {
-                // Only this view's exit: a newer view of the session may be open.
-                let _ = ready.sessions.close_cli(id, Some(token)).await;
-            }
-        });
-    });
-    let opened = open_pty(
+    let opened = open_lasting(
+        &background,
+        tab,
         &pty,
         &launch.spec.program,
         &launch.spec.args,
@@ -1799,7 +1864,7 @@ pub async fn sessions_open_cli(
         cols,
         rows,
         on_output,
-        Some(on_exit),
+        Some(close_view(app, id, token)),
     );
     if opened.is_err() {
         // No terminal means no CLI view: don't leave the chat blocked.
@@ -2524,6 +2589,7 @@ pub fn commands_run(
         cols,
         rows,
         on_output,
+        None,
     )
 }
 

@@ -511,6 +511,10 @@ pub const MIGRATIONS: &[&str] = &[
     ALTER TABLE usage_snapshots ADD COLUMN long_pct REAL;
     ALTER TABLE usage_snapshots ADD COLUMN long_resets_at INTEGER;
     "#,
+    // 37: what the next run of the app needs to go on with a chat's agent (Phase 5 row 1).
+    r#"
+    ALTER TABLE sessions ADD COLUMN kept TEXT; -- JSON; NULL: no agent of it goes on without the app
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

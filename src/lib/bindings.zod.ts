@@ -119,6 +119,8 @@ export const awakeStatusSchema = z.object({
     active: z.boolean()
 });
 
+export const meanwhileSchema = z.union([z.literal("working"), z.literal("waits"), z.literal("done")]);
+
 export const blameCommitSchema = z.object({
     hash: z.string(),
     author: z.string(),
@@ -2398,6 +2400,11 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         tool: z.never().optional(),
         unified: z.never().optional()
     }))]));
+
+export const backChatSchema = z.object({
+    id: z.string(),
+    state: meanwhileSchema
+});
 
 export const blameSchema = z.object({
     commits: z.array(blameCommitSchema),

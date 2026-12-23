@@ -70,6 +70,8 @@ const NAMES = [
   'sectionsDelete',
   'followUpsList',
   'sessionsCutOff',
+  'sessionsBack',
+  'sessionsCliBack',
   'followUpsPause',
   'followUpsSend',
   'queueList',
@@ -106,7 +108,7 @@ vi.mock('../lib/api', () =>
         ;(calls[name] ??= []).push(args)
         return name in impl
           ? impl[name](...args)
-          : ['followUpsList', 'sessionsCutOff', 'terminalsKept'].includes(name)
+          : ['followUpsList', 'sessionsBack', 'sessionsCutOff', 'terminalsKept'].includes(name)
             ? []
             : undefined
       }
@@ -626,7 +628,9 @@ test('terminals that went on without the app are back where they were', async ()
     keptTerminal('pty-3', { kind: 'command', projectId: 'p1', id: 'gone' }),
     keptTerminal('pty-4', { kind: 'terminal', projectId: 'gone', id: 't' }),
     keptTerminal('pty-5', { kind: 'floating', id: 'f', n: 2 }),
-    { ...keptTerminal('pty-6', {}), tab: 'not json' }
+    { ...keptTerminal('pty-6', {}), tab: 'not json' },
+    keptTerminal('pty-7', { kind: 'cli', projectId: 'p1', id: 's1' }),
+    keptTerminal('pty-8', { kind: 'cli', projectId: 'p1', id: 'gone' })
   ]
   await useApp.getState().load()
   expect(calls.terminalsKept?.at(-1)).toEqual([true])
@@ -637,18 +641,21 @@ test('terminals that went on without the app are back where they were', async ()
   expect(term.adopted).toEqual([
     [`terminal:${id}`, 'pty-1 was here'],
     ['command:c1', 'pty-2 was here'],
-    ['floating:f', 'pty-5 was here']
+    ['floating:f', 'pty-5 was here'],
+    ['cli:s1', 'pty-7 was here']
   ])
   expect(useFloating.getState().tabs).toEqual([{ id: 'f', n: 2 }])
   // Nothing shows these any more: they end.
-  expect(calls.ptyKill?.map(([x]) => x)).toEqual(['pty-3', 'pty-4', 'pty-6'])
+  expect(calls.ptyKill?.map(([x]) => x)).toEqual(['pty-3', 'pty-4', 'pty-6', 'pty-8'])
+  // The chat can't send while its terminal is open.
+  expect(calls.sessionsCliBack).toEqual([['s1', 'pty-7']])
 
   // A sync loads everything again: the terminals stay as they are.
   const asked = calls.terminalsKept?.length
   await useApp.getState().load()
   expect(calls.terminalsKept).toHaveLength(asked!)
   expect(groupsOf('p1').flat()).toContainEqual({ kind: 'terminal', id })
-  expect(term.adopted).toHaveLength(3)
+  expect(term.adopted).toHaveLength(4)
 })
 
 /** A quick command with the fields a test does not care about. */

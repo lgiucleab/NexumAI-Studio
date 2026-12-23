@@ -1,5 +1,5 @@
 /** What the usage-limit tests change (Phase 4 §6.2.4–5): the accounts, and what a message gets. */
-import type { AgentEvent, KeptTerminal, Policy, TerminalTheme } from '../../src/lib/api'
+import type { AgentEvent, BackChat, KeptTerminal, Policy, TerminalTheme } from '../../src/lib/api'
 import { account, reply } from './data'
 import { mcpReplies } from './mcp'
 import { commandReplies } from './commands'
@@ -20,6 +20,8 @@ declare global {
     __policy?: Partial<Policy>
     /** The terminals that went on while the app was closed (set by a test). */
     __kept?: KeptTerminal[]
+    /** The chats whose agent went on while the app was closed (set by a test). */
+    __back?: BackChat[]
     /** The chats the last run of the app cut off (set by a test). */
     __cutOff?: string[]
   }
@@ -77,6 +79,8 @@ export const accountReplies: Record<string, (args: Record<string, unknown>) => u
       i === 0 ? account : { ...account, id: `acc-${i + 1}`, name: `Account ${i + 1}` }
     ),
   // Told once, as the backend does: strict mode loads the app twice.
+  sessions_back: () => window.__back?.splice(0) ?? [],
+  sessions_cli_back: () => null,
   sessions_cut_off: () => window.__cutOff?.splice(0) ?? [],
   accounts_status: () => (window.__accounts ? { signedIn: true, method: null } : null)
 }

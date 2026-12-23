@@ -6,6 +6,9 @@
  */
 import { create } from 'zustand'
 import * as api from '../lib/api'
+import type { BackChat } from '../lib/api'
+import { useKeepRunning } from '../lib/terminal/keepRunning'
+import { fromStored } from '../features/chat/transcript'
 import { useChatPrefs } from '../lib/chat-prefs'
 import { RESTART_PROMPT } from '../features/chat/restartPrompt'
 import { findSession, hostOfTarget, useApp } from './app'
@@ -28,6 +31,29 @@ export async function restart(sessionId: string) {
     return
   }
   await useApp.getState().send({ sessionId }, RESTART_PROMPT)
+}
+
+/** How the chats whose agent went on while the app was closed were then, until each is opened. */
+export const useBack = create<Record<string, BackChat['state'] | undefined>>()(() => ({}))
+
+/** The app has opened: takes up the chats that went on without it, then those that did not. */
+export async function chatsBack(now?: number) {
+  const back = await api.sessionsBack(useKeepRunning.getState().on).catch(() => [])
+  if (!back) {
+    // The background program is slow to start; what surely ended can go on already.
+    setTimeout(() => void chatsBack(), 10_000)
+  }
+  for (const { id, state } of back ?? []) {
+    useBack.setState({ [id]: state })
+    if (state !== 'working') {
+      // All of it is stored by now, the open question too, which tells no one again.
+      const stored = await api.sessionsMessages(id).catch(() => null)
+      if (stored) {
+        useApp.getState().goOnWith(id, fromStored(stored))
+      }
+    }
+  }
+  await resumeCutOff(now)
 }
 
 /**

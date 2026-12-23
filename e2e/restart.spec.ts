@@ -47,3 +47,20 @@ test('a chat the last run cut off goes on when the app opens', async ({ page }) 
     .poll(() => page.evaluate(() => window.__ipc.filter((i) => i.cmd === 'sessions_send').length))
     .toBe(1)
 })
+
+test('a chat that went on while the app was closed says so until it is opened', async ({
+  page
+}) => {
+  await page.addInitScript((s) => {
+    window.__sessions = [{ ...s, status: 'idle', lastActivityAt: Date.now() }] as never
+    window.__back = [{ id: 'sess-9', state: 'done' }]
+  }, stopped)
+  await page.goto('/e2e/index.html')
+  const says = page.getByText(en.sidebar.back.done)
+  await expect(says).toBeVisible()
+  if (process.env.SHOT) {
+    await page.screenshot({ path: `${process.env.SHOT}/back.png`, animations: 'disabled' })
+  }
+  await says.click()
+  await expect(says).toBeHidden()
+})

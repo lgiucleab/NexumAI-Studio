@@ -92,6 +92,8 @@ pub struct SpawnOptions {
     pub extra_env: Vec<(OsString, OsString)>,
     /// The CLI view's first message (Claude, Codex); the chat sends its own.
     pub prompt: Option<String>,
+    /// Set: the CLI goes on while the app is closed.
+    pub keep: Option<child::Keep>,
 }
 
 /// What an adapter can do, so the UI can hide what does not apply.
@@ -145,6 +147,9 @@ pub enum AdapterError {
     /// The host the chat's folder is on is not connected.
     #[error("the host is not connected")]
     HostAway,
+    /// The app closes, and the CLI goes on without it.
+    #[error("the app closes")]
+    Left,
     #[error("not supported by this client: {0}")]
     Unsupported(&'static str),
 }
@@ -203,6 +208,16 @@ pub trait AgentAdapter: Send + Sync {
         project_dir: &Path,
         options: SpawnOptions,
     ) -> Result<Spawned, AdapterError>;
+    /// Goes on with a CLI that ran in `project_dir` without the app; `memory` is what
+    /// [`AgentSession::memory`] last said.
+    async fn rejoin(
+        &self,
+        _piped: child::Piped,
+        _project_dir: &Path,
+        _memory: serde_json::Value,
+    ) -> Result<Spawned, AdapterError> {
+        Err(AdapterError::Unsupported("going on without the app"))
+    }
     /// The command that runs the CLI interactively (the CLI view) for
     /// `account`, with the same options; `new_id` names a new conversation.
     fn interactive(
@@ -255,6 +270,10 @@ pub trait AgentSession: Send {
     }
     /// The CLI's process on this computer; `None` on a host.
     fn pid(&self) -> Option<u32> {
+        None
+    }
+    /// What [`AgentAdapter::rejoin`] needs; `None` when the CLI can't go on without the app.
+    fn memory(&self) -> Option<child::Memory> {
         None
     }
     /// Latest limits data seen in this session, if any.

@@ -4,7 +4,7 @@
 //! extension asks questions. The conversation is a session file, whose path
 //! is the id that resumes it.
 
-use super::child::{self, Piped, SharedChild, Wire};
+use super::child::{self, Piped, SharedChild, Source, Wire};
 use super::{
     AccountRef, AdapterError, AgentAdapter, AgentSession, Capabilities, ClientKind, SpawnOptions,
     Spawned, Steer,
@@ -12,11 +12,12 @@ use super::{
 use crate::accounts::claude::LaunchSpec;
 use crate::events::{AgentEvent, PermissionDecision, UsageInfo};
 use async_trait::async_trait;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use std::time::SystemTime;
 use tokio::process::Command;
 use tokio::sync::mpsc;
 
@@ -30,10 +31,12 @@ pub struct PiAdapter {
 }
 
 /// The turn as the reader sees it.
-#[derive(Default)]
+#[derive(Default, Serialize, Deserialize)]
 struct Turn {
     /// When the running turn was sent; `None` between turns.
-    started: Option<Instant>,
+    started: Option<SystemTime>,
+    /// The request that sent the last message, until it is answered.
+    prompt: Option<u64>,
     failed: bool,
     context: Option<u64>,
     window: Option<u64>,
@@ -118,15 +121,11 @@ impl AgentAdapter for PiAdapter {
             stdin,
             stdout,
             stderr,
-        } = child::start(cmd).await?;
+        } = child::start(cmd, options.keep.clone()).await?;
         let (tx, rx) = mpsc::channel(256);
         let wire = Wire::new(stdin);
         let turn: Arc<Mutex<Turn>> = Arc::default();
-        let (reader, shared) = (wire.clone(), turn.clone());
-        wire.read(stdout, child.clone(), tx.clone(), move |msg| {
-            route(&reader, &mut shared.lock().unwrap(), &msg)
-        });
-        child::watch_stderr(stderr, tx.clone());
+        listen(&wire, &turn, stdout, stderr, &child, &tx);
 
         let setup = async {
             let state = command(&wire, json!({"type": "get_state"})).await?;
@@ -190,6 +189,63 @@ impl AgentAdapter for PiAdapter {
             events: rx,
         })
     }
+
+    async fn rejoin(
+        &self,
+        piped: Piped,
+        _project_dir: &Path,
+        memory: Value,
+    ) -> Result<Spawned, AdapterError> {
+        let Piped {
+            child,
+            stdin,
+            stdout,
+            stderr,
+        } = piped;
+        let (tx, rx) = mpsc::channel(256);
+        let wire = Wire::again(stdin);
+        let turn: Turn = child::recall(memory)?;
+        let prompt = turn.prompt;
+        let session = PiSession {
+            child,
+            wire,
+            turn: Arc::new(Mutex::new(turn)),
+            events: tx,
+        };
+        // Before the reader starts: the answer may be the first thing it reads.
+        if let Some(id) = prompt {
+            let reply = session.wire.expect(id)?;
+            session.settle_prompt(async move { reply.await.unwrap_or(Err(AdapterError::Left)) });
+        }
+        listen(
+            &session.wire,
+            &session.turn,
+            stdout,
+            stderr,
+            &session.child,
+            &session.events,
+        );
+        Ok(Spawned {
+            session: Box::new(session),
+            events: rx,
+        })
+    }
+}
+
+/// Turns what Pi prints into events.
+fn listen(
+    wire: &Wire,
+    turn: &Arc<Mutex<Turn>>,
+    stdout: Source,
+    stderr: Source,
+    child: &SharedChild,
+    tx: &mpsc::Sender<AgentEvent>,
+) {
+    let (reader, shared) = (wire.clone(), turn.clone());
+    wire.read(stdout, child.clone(), tx.clone(), move |msg| {
+        route(&reader, &mut shared.lock().unwrap(), &msg)
+    });
+    child::watch_stderr(stderr, tx.clone());
 }
 
 /// Handles one message from Pi; returns the events it produces.
@@ -272,7 +328,7 @@ fn end_turn(turn: &mut Turn) -> Option<AgentEvent> {
         // Pi's figures are list prices, also for a subscription: not a cost.
         cost_usd: None,
         is_error: std::mem::take(&mut turn.failed),
-        duration_ms: Some(started.elapsed().as_millis() as u64),
+        duration_ms: started.elapsed().ok().map(|d| d.as_millis() as u64),
         context_tokens: turn.context,
         context_window: turn.window,
     })
@@ -310,26 +366,23 @@ pub struct PiSession {
     events: mpsc::Sender<AgentEvent>,
 }
 
-#[async_trait]
-impl AgentSession for PiSession {
-    fn pid(&self) -> Option<u32> {
-        child::pid(&self.child)
-    }
-
-    async fn send_message(
-        &mut self,
-        text: &str,
-        attachments: &[PathBuf],
-    ) -> Result<(), AdapterError> {
-        let msg = prompt(text, attachments)?;
-        self.turn.lock().unwrap().started = Some(Instant::now());
-        let (wire, turn, tx) = (self.wire.clone(), self.turn.clone(), self.events.clone());
-        // A slash command only answers when it is done, and may ask questions first.
+impl PiSession {
+    /// Ends the turn when the answer to its message says that no agent runs for it. A slash
+    /// command only answers when it is done, and may ask questions first.
+    fn settle_prompt(
+        &self,
+        reply: impl Future<Output = Result<Value, AdapterError>> + Send + 'static,
+    ) {
+        let (turn, tx) = (self.turn.clone(), self.events.clone());
         tokio::spawn(async move {
-            let ended = match command(&wire, msg).await {
+            let reply = reply.await;
+            if matches!(reply, Err(AdapterError::Left)) {
+                return;
+            }
+            turn.lock().unwrap().prompt = None;
+            let ended = match reply {
                 // An extension's command: no agent ran, so no `agent_end` follows.
                 Ok(data) if data["disposition"] == "handled" => end_turn(&mut turn.lock().unwrap()),
-                Ok(_) => None,
                 Err(AdapterError::Protocol(message)) => {
                     let ended = {
                         let mut t = turn.lock().unwrap();
@@ -339,12 +392,39 @@ impl AgentSession for PiSession {
                     let _ = tx.send(AgentEvent::Error { message }).await;
                     ended
                 }
-                Err(_) => None,
+                _ => None,
             };
             if let Some(event) = ended {
                 let _ = tx.send(event).await;
             }
         });
+    }
+}
+
+#[async_trait]
+impl AgentSession for PiSession {
+    fn pid(&self) -> Option<u32> {
+        child::pid(&self.child)
+    }
+
+    fn memory(&self) -> Option<child::Memory> {
+        child::memory(&self.turn)
+    }
+
+    async fn send_message(
+        &mut self,
+        text: &str,
+        attachments: &[PathBuf],
+    ) -> Result<(), AdapterError> {
+        let mut msg = prompt(text, attachments)?;
+        let id = self.wire.id();
+        msg["id"] = json!(id);
+        {
+            let mut turn = self.turn.lock().unwrap();
+            (turn.started, turn.prompt) = (Some(SystemTime::now()), Some(id));
+        }
+        let wire = self.wire.clone();
+        self.settle_prompt(async move { wire.call_as(id, msg).await });
         Ok(())
     }
 

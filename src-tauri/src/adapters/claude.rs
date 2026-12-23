@@ -16,15 +16,16 @@
 //!   `control_request` (`subtype: "can_use_tool"`) and are answered with a
 //!   `control_response` line on stdin.
 
-use super::child::{self, SharedChild, Wire, exit_code, for_each_line};
+use super::child::{self, Next, Piped, SharedChild, Wire, exit_code, for_each_line};
 use super::mcp::McpHandle;
 use super::{
     AccountRef, AdapterError, AgentAdapter, AgentSession, Capabilities, ClientKind, SpawnOptions,
     Spawned, Steer, discovery,
 };
 use crate::events::{AgentEvent, BackgroundEnd, BackgroundKind, PermissionDecision, UsageInfo};
-use crate::process::{RunError, output_within, spawn};
+use crate::process::{RunError, output_within};
 use async_trait::async_trait;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::ffi::OsString;
@@ -112,93 +113,124 @@ impl AgentAdapter for ClaudeAdapter {
         let mut cmd = build_command(&cli, account, project_dir, &options);
         cmd.envs(options.extra_env.iter().map(|(k, v)| (k, v)));
         cmd.envs(self.extra_env.iter().map(|(k, v)| (k, v)));
-        let mut child = spawn(cmd).await.map_err(AdapterError::spawn)?;
-        let wire = Wire::new(child.stdin().take().expect("stdin is piped"));
-        let stdout = child.stdout().take().expect("stdout is piped");
-        let stderr = child.stderr().take().expect("stderr is piped");
-        let child: SharedChild = Arc::new(tokio::sync::Mutex::new(child));
+        let piped = child::start(cmd, options.keep).await?;
+        Ok(follow(piped, State::default(), false))
+    }
 
-        let (tx, rx) = mpsc::channel(256);
-        let usage = Arc::new(Mutex::new(None));
-        let pending: Arc<Mutex<HashMap<String, Value>>> = Arc::default();
+    async fn rejoin(
+        &self,
+        piped: Piped,
+        _project_dir: &Path,
+        memory: Value,
+    ) -> Result<Spawned, AdapterError> {
+        Ok(follow(piped, child::recall(memory)?, true))
+    }
+}
 
-        // stdout → normalized events. Usage is cached so `usage()` can answer
-        // without the caller tracking events; permission inputs are kept because
-        // an "allow" reply must echo the tool input back to the CLI. When stdout
-        // closes, the CLI is gone: report its exit so the UI never waits forever.
-        let (out_tx, out_usage, out_pending, out_child, out_wire) = (
-            tx.clone(),
-            usage.clone(),
-            pending.clone(),
-            child.clone(),
-            wire.clone(),
-        );
-        tokio::spawn(async move {
-            let mut last: Option<String> = None;
-            for_each_line(
-                stdout,
-                |line| {
-                    settle(&out_wire, line);
-                    let mut events = parse_line(line);
-                    last = point(line).or(last.take());
-                    // Known just before the turn ends, so the session keeps it with the turn.
-                    if let (Some(id), Some(i)) = (
-                        &last,
-                        events
-                            .iter()
-                            .position(|e| matches!(e, AgentEvent::TurnEnd { .. })),
-                    ) {
-                        events.insert(i, AgentEvent::Point { id: id.clone() });
-                    }
-                    for event in &events {
-                        match event {
-                            AgentEvent::Usage(u) => *out_usage.lock().unwrap() = Some(u.clone()),
-                            AgentEvent::PermissionRequest { id, input, .. } => {
-                                out_pending
-                                    .lock()
-                                    .unwrap()
-                                    .insert(id.clone(), input.clone());
-                            }
-                            _ => {}
-                        }
-                    }
+/// What the reader keeps for the session.
+#[derive(Default, Serialize, Deserialize)]
+struct State {
+    /// Open permission requests: request id → tool input.
+    pending: HashMap<String, Value>,
+    /// The last message Claude itself wrote, which a rewound conversation can end at.
+    last: Option<String>,
+}
+
+/// Talks to a running CLI, which `again` says is one that ran without the app.
+fn follow(piped: Piped, state: State, again: bool) -> Spawned {
+    let Piped {
+        child,
+        stdin,
+        stdout,
+        stderr,
+    } = piped;
+    let wire = if again {
+        Wire::again(stdin)
+    } else {
+        Wire::new(stdin)
+    };
+    let (tx, rx) = mpsc::channel(256);
+    let usage = Arc::new(Mutex::new(None));
+    let state = Arc::new(Mutex::new(state));
+
+    // stdout → normalized events. Usage is cached so `usage()` can answer
+    // without the caller tracking events; permission inputs are kept because
+    // an "allow" reply must echo the tool input back to the CLI. When stdout
+    // closes, the CLI is gone: report its exit so the UI never waits forever.
+    let (out_tx, out_usage, out_state, out_child, out_wire) = (
+        tx.clone(),
+        usage.clone(),
+        state.clone(),
+        child.clone(),
+        wire.clone(),
+    );
+    tokio::spawn(async move {
+        let end = for_each_line(
+            stdout,
+            |line| {
+                settle(&out_wire, line);
+                let mut events = parse_line(line);
+                let mut state = out_state.lock().unwrap();
+                if let Some(id) = point(line) {
+                    state.last = Some(id);
+                }
+                // Known just before the turn ends, so the session keeps it with the turn.
+                if let (Some(id), Some(i)) = (
+                    &state.last,
                     events
-                },
-                &out_tx,
-            )
-            .await;
-            out_wire.end();
-            let code = exit_code(&out_child).await;
-            let _ = out_tx.send(AgentEvent::Exited { code }).await;
-        });
-        // stderr → Error events, so CLI warnings and crashes are visible.
-        tokio::spawn(async move {
-            for_each_line(
-                stderr,
-                |line| {
-                    if line.trim().is_empty() {
-                        vec![]
-                    } else {
-                        vec![AgentEvent::Error {
-                            message: line.to_string(),
-                        }]
+                        .iter()
+                        .position(|e| matches!(e, AgentEvent::TurnEnd { .. })),
+                ) {
+                    events.insert(i, AgentEvent::Point { id: id.clone() });
+                }
+                for event in &events {
+                    match event {
+                        AgentEvent::Usage(u) => *out_usage.lock().unwrap() = Some(u.clone()),
+                        AgentEvent::PermissionRequest { id, input, .. } => {
+                            state.pending.insert(id.clone(), input.clone());
+                        }
+                        _ => {}
                     }
-                },
-                &tx,
-            )
-            .await;
-        });
+                }
+                events
+            },
+            &out_tx,
+        )
+        .await;
+        out_wire.end(&end);
+        if end == Next::Left {
+            return;
+        }
+        let code = exit_code(&out_child).await;
+        let _ = out_tx.send(AgentEvent::Exited { code }).await;
+    });
+    // stderr → Error events, so CLI warnings and crashes are visible.
+    tokio::spawn(async move {
+        for_each_line(
+            stderr,
+            |line| {
+                if line.trim().is_empty() {
+                    vec![]
+                } else {
+                    vec![AgentEvent::Error {
+                        message: line.to_string(),
+                    }]
+                }
+            },
+            &tx,
+        )
+        .await;
+    });
 
-        Ok(Spawned {
-            session: Box::new(ClaudeSession {
-                child,
-                wire,
-                usage,
-                pending,
-                next_request: 0,
-            }),
-            events: rx,
-        })
+    Spawned {
+        session: Box::new(ClaudeSession {
+            child,
+            wire,
+            usage,
+            state,
+            next_request: 0,
+        }),
+        events: rx,
     }
 }
 
@@ -207,8 +239,7 @@ pub struct ClaudeSession {
     child: SharedChild,
     wire: Wire,
     usage: Arc<Mutex<Option<UsageInfo>>>,
-    /// Open permission requests: request id → tool input.
-    pending: Arc<Mutex<HashMap<String, Value>>>,
+    state: Arc<Mutex<State>>,
     /// Counter for the ids of stop requests, which nothing waits for.
     next_request: u64,
 }
@@ -265,10 +296,13 @@ impl AgentSession for ClaudeSession {
         id: &str,
         decision: PermissionDecision,
     ) -> Result<(), AdapterError> {
-        let input =
-            self.pending.lock().unwrap().remove(id).ok_or_else(|| {
-                AdapterError::Protocol(format!("no open permission request {id}"))
-            })?;
+        let input = self
+            .state
+            .lock()
+            .unwrap()
+            .pending
+            .remove(id)
+            .ok_or_else(|| AdapterError::Protocol(format!("no open permission request {id}")))?;
         self.wire
             .write_line(&encode_permission_response(id, decision, &input))
             .await
@@ -280,9 +314,10 @@ impl AgentSession for ClaudeSession {
         answers: &[Vec<String>],
     ) -> Result<(), AdapterError> {
         let input = self
-            .pending
+            .state
             .lock()
             .unwrap()
+            .pending
             .remove(id)
             .ok_or_else(|| AdapterError::Protocol(format!("no open question {id}")))?;
         let input = with_answers(input, answers);
@@ -297,6 +332,10 @@ impl AgentSession for ClaudeSession {
 
     fn mcp(&self) -> Option<McpHandle> {
         Some(McpHandle::Claude(self.wire.clone()))
+    }
+
+    fn memory(&self) -> Option<child::Memory> {
+        child::memory(&self.state)
     }
 
     fn usage(&self) -> Option<UsageInfo> {

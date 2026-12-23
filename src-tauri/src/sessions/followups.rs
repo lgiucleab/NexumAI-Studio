@@ -126,11 +126,13 @@ pub fn reorder(db: &Db, session_id: Uuid, ids: &[Uuid]) -> Result<(), StorageErr
 }
 
 /// Holds or releases one chat's queue, or (`None`) every chat's: after a
-/// restart nothing is sent before the user, or a chat that goes on, says so.
+/// restart nothing is sent before the user, or a chat that goes on, says so. The queue of a
+/// chat whose agent may have gone on without the app stays as it is.
 pub fn set_paused(db: &Db, session_id: Option<Uuid>, paused: bool) -> Result<(), StorageError> {
     db.with(|c| {
         c.execute(
-            "UPDATE follow_ups SET paused = ?1 WHERE ?2 IS NULL OR session_id = ?2",
+            "UPDATE follow_ups SET paused = ?1 WHERE session_id = ?2 OR (?2 IS NULL
+                 AND session_id NOT IN (SELECT id FROM sessions WHERE kept IS NOT NULL))",
             params![paused, session_id.map(|s| s.to_string())],
         )
     })?;

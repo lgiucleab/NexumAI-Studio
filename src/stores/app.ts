@@ -65,7 +65,7 @@ import { useSettings } from './settings'
 import { useCreating } from './creating'
 import { useFollowUps } from './followUps'
 import { useLimits } from './limits'
-import { resumeCutOff, terminalEnded } from './restart'
+import { chatsBack, terminalEnded } from './restart'
 import { announceRemoved } from './cleanup'
 import { useHooks } from './hooks'
 import { useAutomations } from './automations'
@@ -1644,6 +1644,14 @@ export const useApp = create<State & Actions>()((set, get) => {
         }
         continue
       }
+      if (tab.kind === 'cli') {
+        setView(tab.id, 'cli')
+        if (!known) {
+          void attempt(() => api.sessionsCliBack(tab.id, from.id ?? ''))
+          void terminals.adopt(keyOfTab(tab), from)
+        }
+        continue
+      }
       const { kind, projectId, ...shell } = tab
       // Also for one that is known: the other of two loads has just set the stored layout.
       const content: TabContent = { kind, id: tab.id }
@@ -1758,7 +1766,8 @@ export const useApp = create<State & Actions>()((set, get) => {
         projects.some(
           (p, i) =>
             p.id === tab.projectId &&
-            (tab.kind === 'terminal' || perProject[i][1]?.some((c) => c.id === tab.id))
+            (tab.kind === 'terminal' ||
+              perProject[i][tab.kind === 'cli' ? 0 : 1]?.some((c) => c.id === tab.id))
         )
       // Once: every sync loads anew, and by then this window has them.
       const starting = isMain && get().ready !== 'ok'
@@ -1811,7 +1820,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       void useFollowUps
         .getState()
         .load()
-        .then(() => (isMain ? resumeCutOff() : undefined))
+        .then(() => (starting ? chatsBack() : undefined))
       // Sessions restored into panes need their history.
       for (const l of Object.values(layouts)) {
         for (const p of allTabs(l)) {
@@ -2205,11 +2214,20 @@ export const useApp = create<State & Actions>()((set, get) => {
         await terminals.start(
           key,
           reported((c, r, ch) =>
-            api.sessionsOpenCli(sessionId, prompt ?? null, c, r, ch).then((id) => {
-              opened = true
-              terminalEnded(sessionId)
-              return id
-            })
+            api
+              .sessionsOpenCli(
+                sessionId,
+                prompt ?? null,
+                c,
+                r,
+                ch,
+                noteFor({ kind: 'cli', projectId: session.projectId, id: sessionId })
+              )
+              .then((id) => {
+                opened = true
+                terminalEnded(sessionId)
+                return id
+              })
           )
         )
         if (!opened) {

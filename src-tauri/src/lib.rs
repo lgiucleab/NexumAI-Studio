@@ -131,6 +131,11 @@ pub fn run() {
             // A run with the app closed gives way first: the app goes on with its chats.
             automations::closed::take_over(&data_dir);
             app.manage(commands::AppState::open(data_dir));
+            if let Ok(ready) = &app.state::<commands::AppState>().0 {
+                let handle = app.handle().clone();
+                let helper = move || handle.state::<background::Background>().helper();
+                let _ = ready.sessions.background.set(Box::new(helper));
+            }
             app.manage(issues::commands::Logins::default());
             app.manage(bots::commands::Bots::default());
             app.manage(ssh::commands::Hosts::default());
@@ -329,6 +334,8 @@ pub fn run() {
             commands::sessions_messages,
             commands::sessions_send,
             commands::sessions_cut_off,
+            commands::sessions_back,
+            commands::sessions_cli_back,
             commands::sessions_mcp,
             commands::sessions_mcp_app,
             commands::mcp_app_open,
@@ -536,8 +543,6 @@ pub fn run() {
             if let tauri::RunEvent::Exit = event {
                 use tauri::Manager;
                 app.state::<adapters::pty::PtyService>().kill_all();
-                let background = app.state::<background::Background>();
-                tauri::async_runtime::block_on(background.leave());
                 keep_awake::release();
                 browser::shutdown();
                 if let Ok(ready) = &app.state::<commands::AppState>().0 {
@@ -546,6 +551,9 @@ pub fn run() {
                         ssh::place::flush().await;
                     });
                 }
+                // Last: the chats that go on there still had something to say to it.
+                let background = app.state::<background::Background>();
+                tauri::async_runtime::block_on(background.leave());
             }
         });
 }

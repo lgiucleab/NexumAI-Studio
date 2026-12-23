@@ -736,7 +736,12 @@
     "sideChats_many": "{{count}} боковых чатов",
     "sideChats_other": "{{count}} бокового чата",
     "projects": "Проекты",
-    "asks": "● Есть вопрос"
+    "asks": "● Есть вопрос",
+    "back": {
+      "done": "завершено, пока вас не было",
+      "waits": "ждёт вас",
+      "working": "ещё работает"
+    }
   },
   "shell": {
     "startupFailed": "NexumAI Studio не удалось запустить",

@@ -1,12 +1,13 @@
 /**
  * One session card in the sidebar. Line 1: its status mark, title (bold while unread), account dot,
  * pin and keep-awake marks, side-chat mark, queued-prompt clock, ⌘n number
- * and how long since it last did something. A chat nested
+ * and how long since it last did something, or how it was found if it went on while the app was
+ * closed, until it is opened. A chat nested
  * under another is indented by `depth`.
  * Then the status line (teal when waiting for a permission answer), and a
  * last line with the branch and the agent in faint mono.
  */
-import type { DragEvent, MouseEvent } from 'react'
+import { useEffect, type DragEvent, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CoffeeIcon, MessagesSquareIcon, PinIcon, XIcon } from 'lucide-react'
 import { ChevronIcon, ClockIcon } from '../../components/icons'
@@ -21,6 +22,7 @@ import { MutedMark } from '../notifications/MuteItems'
 import { LinkMark } from '../links/LinkMark'
 import { clock } from '../chat/format'
 import type { sessionLine } from '../chat/transcript'
+import { useBack } from '../../stores/restart'
 import { cardState, formatAge, useNow } from './settled'
 
 /** Props: the session, its account, its status line and its ⌘n number (1–9) if any. */
@@ -89,6 +91,21 @@ export function SessionRow({
   const host = hostOf(account?.configDir)
   const at = now ?? clockNow
   const status = cardState(session, line, lastTurnEndedAt, failed, at)
+  const went = useBack((s) => s[session.id])
+  // As it is by now: one found working may have finished since, in front of the user.
+  const back =
+    went && status === 'permission'
+      ? 'waits'
+      : went && status === 'working'
+        ? 'working'
+        : went === 'done' && status === 'done'
+          ? 'done'
+          : null
+  useEffect(() => {
+    if (active && went) {
+      useBack.setState({ [session.id]: undefined })
+    }
+  }, [active, went, session.id])
   const age = formatAge(Math.max(0, at - (session.lastActivityAt ?? session.createdAt)))
   return (
     <button
@@ -194,9 +211,11 @@ export function SessionRow({
             </span>
           )}
           {keys && <Kbd>{keys}</Kbd>}
-          <span className="flex-none font-mono text-[12px] text-faint">
-            {t(`sidebar.age.${age.unit}`, { n: age.n })}
-          </span>
+          {!back && (
+            <span className="flex-none font-mono text-[12px] text-faint">
+              {t(`sidebar.age.${age.unit}`, { n: age.n })}
+            </span>
+          )}
         </span>
         {line?.kind === 'needs' && (
           <span className="block pr-3 text-[12.5px] text-attention-text">
@@ -215,6 +234,10 @@ export function SessionRow({
               .join(' · ')}
           </span>
           {session.link && <LinkMark url={session.link} />}
+          {/* Not up there: it is too long to leave the title any room. */}
+          {back && (
+            <span className="ml-auto flex-none text-[12px]">{t(`sidebar.back.${back}`)}</span>
+          )}
         </span>
       </span>
       {/* First to the eye, last to a screen reader: the title names the row. */}

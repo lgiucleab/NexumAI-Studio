@@ -2,7 +2,10 @@
 //! event, applies "always allow" rules, records usage, and restarts the CLI
 //! with `--resume` when a message is sent to a session that has no process.
 
+pub mod kept;
+
 use super::{Local, Session, SessionStatus, followups, messages, rewind, rules};
+use crate::adapters::child::Keep;
 use crate::adapters::limit;
 use crate::adapters::mcp::{McpAction, McpServers};
 use crate::adapters::mcp_apps::{self, McpAppRequest};
@@ -14,6 +17,7 @@ use crate::git::leftover::{self, KeptBranch};
 use crate::git::{self, worktree};
 use crate::mcp_frame;
 use crate::process::StopSignal;
+use crate::ssh::helper::Helper;
 use crate::ssh::place;
 use crate::storage::{Db, StorageError};
 use crate::tasks::{NewTask, Stopped, TaskKind, Tasks};
@@ -179,6 +183,8 @@ struct Live {
     app_calls: StdMutex<Vec<(String, Value)>>,
     /// The event pumps still running, so shutdown can wait for their last writes.
     pumps: StdMutex<Vec<tokio::task::JoinHandle<()>>>,
+    /// The running CLI goes on without the app: how the next run finds it.
+    kept: StdMutex<Option<kept::Hold>>,
 }
 
 impl Live {
@@ -197,6 +203,7 @@ impl Live {
             tasks: Default::default(),
             app_calls: Default::default(),
             pumps: Default::default(),
+            kept: Default::default(),
         }
     }
 
@@ -326,6 +333,12 @@ pub struct SessionService {
     pub attachments: OnceLock<PathBuf>,
     /// The sessions being created, by their caller's key: raising one stops it.
     creating: StdMutex<HashMap<String, tokio::sync::watch::Sender<bool>>>,
+    /// The background program, where chats' CLIs go on without the app; without it they end.
+    pub background: OnceLock<Box<dyn Fn() -> Option<Arc<Helper>> + Send + Sync>>,
+    /// Turned true when the app closes and leaves CLIs there.
+    left: tokio::sync::watch::Sender<bool>,
+    /// Held while the CLIs that went on are taken up.
+    taking_up: tokio::sync::Mutex<()>,
 }
 
 impl SessionService {
@@ -344,6 +357,9 @@ impl SessionService {
             on_left_out: OnceLock::new(),
             attachments: OnceLock::new(),
             creating: StdMutex::new(HashMap::new()),
+            background: OnceLock::new(),
+            left: tokio::sync::watch::Sender::new(false),
+            taking_up: Default::default(),
         }
     }
 
@@ -1167,6 +1183,7 @@ impl SessionService {
         if let Some(p) = process.as_mut() {
             // Counted first: the turn may end before the CLI answers.
             let busy = live.turns.fetch_add(1, Ordering::SeqCst) > 0;
+            live.remember(&self.db);
             if !busy {
                 p.send_message(&cli_text, &paths).await?;
             } else if p.steer(&cli_text, &paths).await? == Steer::Joined
@@ -1188,6 +1205,7 @@ impl SessionService {
             Ok(v) => v,
             Err(e) => {
                 live.turns.store(0, Ordering::SeqCst);
+                live.forget(&self.db);
                 sessions::set_status(&self.db, session_id, SessionStatus::Error)?;
                 telemetry::track(telemetry::Event::AgentError {
                     agent_kind: session.client,
@@ -1200,8 +1218,33 @@ impl SessionService {
             agent_kind: session.client,
             surface: telemetry::Surface::Chat,
         });
-        live.pid.store(proc_.pid().unwrap_or(0), Ordering::SeqCst);
-        *process = Some(proc_);
+        if let Some(hold) = live.kept.lock().unwrap().as_mut() {
+            hold.memory = proc_.memory();
+        }
+        live.remember(&self.db);
+        self.follow(
+            session,
+            &live,
+            generation,
+            root,
+            &mut process,
+            (proc_, rx, early),
+        );
+        Ok(())
+    }
+
+    /// Takes in what a running CLI says from now on.
+    fn follow(
+        &self,
+        session: Session,
+        live: &Arc<Live>,
+        generation: u64,
+        root: PathBuf,
+        process: &mut Option<Box<dyn AgentSession>>,
+        (running, rx, early): Started,
+    ) {
+        live.pid.store(running.pid().unwrap_or(0), Ordering::SeqCst);
+        *process = Some(running);
         let pump = Pump {
             db: self.db.clone(),
             session,
@@ -1218,7 +1261,6 @@ impl SessionService {
         let mut pumps = live.pumps.lock().unwrap();
         pumps.retain(|h| !h.is_finished());
         pumps.push(handle);
-        Ok(())
     }
 
     /// Starts the CLI and sends the first message. When resuming, watches the
@@ -1251,12 +1293,20 @@ impl SessionService {
             text.to_string()
         };
         if resume.is_none() {
-            let mut fresh = self.spawn(session, None, false, None).await?;
+            let mut fresh = self
+                .spawn(session, None, false, None, self.keep(session))
+                .await?;
             fresh.session.send_message(&recapped, paths).await?;
             return Ok((fresh.session, fresh.events, Vec::new()));
         }
         let opened = self
-            .spawn(session, resume.clone(), fork_from.is_some(), at.as_deref())
+            .spawn(
+                session,
+                resume.clone(),
+                fork_from.is_some(),
+                at.as_deref(),
+                self.keep(session),
+            )
             .await;
         let mut spawned = match opened {
             Err(ServiceError::Adapter(AdapterError::Protocol(_))) if at.is_some() => {
@@ -1309,7 +1359,9 @@ impl SessionService {
         sessions::set_cli_session_id(&self.db, session.id, None)?;
         sessions::set_fork_from(&self.db, session.id, None)?;
         sessions::set_local(&self.db, session.id, Local::ForkAt, None)?;
-        let mut fresh = self.spawn(session, None, false, None).await?;
+        let mut fresh = self
+            .spawn(session, None, false, None, self.keep(session))
+            .await?;
         fresh.session.send_message(text, paths).await?;
         Ok((fresh.session, fresh.events, Vec::new()))
     }
@@ -1322,6 +1374,7 @@ impl SessionService {
         resume: Option<String>,
         fork: bool,
         at: Option<&str>,
+        keep: Option<Keep>,
     ) -> Result<Spawned, ServiceError> {
         let account = accounts::get(&self.db, session.account_id)?
             .ok_or(ServiceError::NotFound(session.account_id))?;
@@ -1334,6 +1387,7 @@ impl SessionService {
             effort: session.effort.clone(),
             permission_mode: session.permission_mode.clone(),
             extra_env: vec![crate::cli::chat_env(session.id)],
+            keep,
             ..Default::default()
         };
         let adapter = (self.adapters)(session.client)?;
@@ -1420,6 +1474,7 @@ impl SessionService {
             answers,
         };
         messages::append(&self.db, session_id, "user", &answered)?;
+        live.remember(&self.db);
         live.emit(&answered);
         Ok(())
     }
@@ -1538,6 +1593,15 @@ impl SessionService {
         Ok(CliLaunch { spec, cwd, token })
     }
 
+    /// The CLI view of the chat went on without the app and is open again; its token.
+    pub fn cli_back(&self, session_id: Uuid) -> Result<u64, ServiceError> {
+        // The app's end closed it, as far as the row knows.
+        sessions::set_mode(&self.db, session_id, sessions::SessionMode::Cli)?;
+        let token = self.cli_tokens.fetch_add(1, Ordering::SeqCst) + 1;
+        self.in_cli.lock().unwrap().insert(session_id, token);
+        Ok(token)
+    }
+
     /// The CLI view closed (its terminal exited or the user switched back):
     /// the chat may send again, resuming the same conversation. With a token,
     /// only that opening of the view is closed; a newer one stays open.
@@ -1632,6 +1696,7 @@ impl SessionService {
             live.next_generation();
             let taken = process.take();
             let _ = sessions::set_status(&self.db, live.id, SessionStatus::Stopped);
+            live.forget(&self.db);
             drop(process);
             if let Some(mut p) = taken {
                 let _ = p.shutdown().await;
@@ -1669,7 +1734,7 @@ impl SessionService {
     }
 
     /// Ends every CLI process (app quit), in parallel, and waits until their
-    /// events are stored.
+    /// events are stored. Those at work in the background program go on.
     pub async fn shutdown_all(&self) {
         // Worktrees still being made are cleared away, not left half done.
         for raise in self.creating.lock().unwrap().values() {
@@ -1682,8 +1747,12 @@ impl SessionService {
             .iter()
             .map(|(k, v)| (*k, v.clone()))
             .collect();
+        let stays = self.background.get().and_then(|b| b()).is_some();
+        let (go_on, end): (Vec<_>, Vec<_>) = all.into_iter().partition(|(_, live)| {
+            stays && live.kept.lock().unwrap().is_some() && !live.idle_for(Duration::ZERO)
+        });
         let mut tasks = tokio::task::JoinSet::new();
-        for (id, live) in all {
+        for (id, live) in end {
             let db = self.db.clone();
             tasks.spawn(async move {
                 let working = live.turns.load(Ordering::SeqCst) > 0;
@@ -1693,6 +1762,18 @@ impl SessionService {
                     let _ = sessions::set_status(&db, id, SessionStatus::Running);
                 }
                 drain(&live).await;
+            });
+        }
+        tasks.join_all().await;
+        // Only now: from here on no CLI of the background program says any more, its end included.
+        self.left.send_replace(true);
+        let mut tasks = tokio::task::JoinSet::new();
+        for (_, live) in go_on {
+            let db = self.db.clone();
+            tasks.spawn(async move {
+                drop(live.process.lock().await.take());
+                drain(&live).await;
+                live.remember(&db);
             });
         }
         tasks.join_all().await;
@@ -1720,6 +1801,7 @@ async fn stop_live(db: &Db, id: Uuid, live: &Live) -> Result<(), ServiceError> {
     live.next_generation();
     live.turns.store(0, Ordering::SeqCst);
     live.pending.lock().unwrap().clear();
+    live.forget(db);
     sessions::set_status(db, id, SessionStatus::Stopped)?;
     let taken = live.process.lock().await.take();
     if let Some(mut p) = taken {
@@ -1789,10 +1871,21 @@ impl Pump {
                     }
                 }
                 Ok(None) => break,
-                Err(_) => self.flush_text(), // quiet: store what streamed so far
+                Err(_) => {
+                    self.flush_text(); // quiet: store what streamed so far
+                    self.remember();
+                }
             }
         }
         self.flush_text();
+        self.remember();
+    }
+
+    /// Notes for the next run of the app how to go on, if it is this pump's CLI.
+    fn remember(&self) {
+        if self.current() {
+            self.live.remember(&self.db);
+        }
     }
 
     /// A limit as the UI gets it: with the reset the last usage reading knows when the CLI gave
@@ -1948,10 +2041,14 @@ impl Pump {
                     )
                     .unwrap_or(false)
                     || self.live.take_app_call(tool, input);
-                if allowed {
-                    if let Some(p) = self.live.process.lock().await.as_mut() {
-                        let _ = p.answer_permission(req, PermissionDecision::Allow).await;
-                    }
+                let mut process = match allowed {
+                    true => Some(self.live.process.lock().await),
+                    false => None,
+                };
+                // Without one the app is closing: the request waits for the next run.
+                if let Some(p) = process.as_mut().and_then(|p| p.as_mut()) {
+                    let _ = p.answer_permission(req, PermissionDecision::Allow).await;
+                    drop(process);
                     let answered = AgentEvent::PermissionAnswered {
                         id: req.clone(),
                         decision: PermissionDecision::Allow,
@@ -2021,6 +2118,7 @@ impl Pump {
                     };
                     let _ = sessions::set_status(&self.db, id, status);
                     process.take();
+                    self.live.forget(&self.db);
                     self.live.pending.lock().unwrap().clear();
                     drop(process);
                     self.live.emit(&e);
@@ -2036,6 +2134,7 @@ impl Pump {
             _ => {}
         }
         store(&e, "assistant");
+        self.remember();
         self.emit(&e);
         true
     }

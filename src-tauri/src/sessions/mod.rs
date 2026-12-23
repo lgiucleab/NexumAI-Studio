@@ -511,6 +511,8 @@ pub enum Local {
     ForkAt,
     /// Set: the next conversation starts with the chat's history as text.
     Recap,
+    /// How to go on with its agent, which runs in the background program (`service::kept`).
+    Kept,
 }
 
 impl Local {
@@ -520,6 +522,7 @@ impl Local {
             Self::CliPoint => "cli_point",
             Self::ForkAt => "fork_at",
             Self::Recap => "recap",
+            Self::Kept => "kept",
         }
     }
 }
@@ -587,16 +590,26 @@ pub fn set_status(db: &Db, id: Uuid, status: SessionStatus) -> Result<(), Storag
     set(db, id, "status", Some(enum_text(&status)), false)
 }
 
-/// The chats that were working when the app last ended (quit or crashed), which now count as
-/// failed. Only for the app's start: any other time, these are the ones working now.
-pub fn take_cut_off(db: &Db) -> Result<Vec<Uuid>, StorageError> {
-    let running = enum_text(&SessionStatus::Running);
+/// The ids that `rest`, which goes behind "SELECT id FROM sessions", picks.
+fn ids(db: &Db, rest: &str) -> Result<Vec<Uuid>, StorageError> {
     let ids = db.with(|c| {
-        c.prepare("SELECT id FROM sessions WHERE status = ?1 ORDER BY id")?
-            .query_map([&running], |r| r.get::<_, String>(0))?
+        c.prepare(&format!("SELECT id FROM sessions {rest}"))?
+            .query_map([], |r| r.get::<_, String>(0))?
             .collect::<Result<Vec<_>, _>>()
     })?;
-    let ids: Vec<Uuid> = ids.iter().filter_map(|id| id.parse().ok()).collect();
+    Ok(ids.iter().filter_map(|id| id.parse().ok()).collect())
+}
+
+/// The chats whose agent may have gone on without the app.
+pub fn kept(db: &Db) -> Result<Vec<Uuid>, StorageError> {
+    ids(db, "WHERE kept IS NOT NULL")
+}
+
+/// The chats that were working when the app last ended (quit or crashed), which now count as
+/// failed. Only for the app's start: any other time, these are the ones working now. Those whose
+/// agent may have gone on are left as they are.
+pub fn take_cut_off(db: &Db) -> Result<Vec<Uuid>, StorageError> {
+    let ids = ids(db, "WHERE status = 'running' AND kept IS NULL ORDER BY id")?;
     for id in &ids {
         set_status(db, *id, SessionStatus::Error)?;
     }

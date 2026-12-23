@@ -4,8 +4,8 @@
 //! holds the whole conversation; a restart resumes it. Nexum never reads a
 //! CLI's sign-in files: signing in is the CLI's own, in the built-in terminal.
 
-use super::acp::{AcpClient, AcpError};
-use super::child::{self, Piped, SharedChild};
+use super::acp::{AcpClient, AcpError, Prompt};
+use super::child::{self, Next, Piped, SharedChild, Source};
 use super::{
     AccountRef, AdapterError, AgentAdapter, AgentSession, Capabilities, ClientKind, SpawnOptions,
     Spawned, Steer, agents,
@@ -24,7 +24,8 @@ use async_trait::async_trait;
 use serde_json::{Value, json};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::sync::Arc;
+use std::time::Duration;
 use tokio::sync::mpsc;
 
 /// How long a one-shot `opencode run` may take (Hand off summaries, commit messages).
@@ -197,17 +198,10 @@ impl AgentAdapter for AcpAdapter {
             stdin,
             stdout,
             stderr,
-        } = child::start(cmd).await?;
+        } = child::start(cmd, options.keep.clone()).await?;
         let (tx, rx) = mpsc::channel(256);
         let (client, reader) = AcpClient::start(stdin, stdout, tx.clone());
-        // When stdout closes the CLI is gone: report its exit so the UI never waits.
-        let (exit_tx, exit_child) = (tx.clone(), child.clone());
-        tokio::spawn(async move {
-            let _ = reader.await;
-            let code = child::exit_code(&exit_child).await;
-            let _ = exit_tx.send(AgentEvent::Exited { code }).await;
-        });
-        child::watch_stderr(stderr, tx.clone());
+        watch(reader, stderr, &child, &tx);
 
         let cwd = crate::ssh::place::own(project_dir);
         let cwd = cwd.to_string_lossy().to_string();
@@ -326,6 +320,57 @@ impl AgentAdapter for AcpAdapter {
             events: rx,
         })
     }
+
+    async fn rejoin(
+        &self,
+        piped: Piped,
+        _project_dir: &Path,
+        memory: Value,
+    ) -> Result<Spawned, AdapterError> {
+        let Piped {
+            child,
+            stdin,
+            stdout,
+            stderr,
+        } = piped;
+        let (tx, rx) = mpsc::channel(256);
+        let session_id: String = child::recall(memory["session"].clone())?;
+        let client = AcpClient::again(stdin, memory["client"].clone()).map_err(acp_err)?;
+        let mut session = AcpSession {
+            child,
+            client,
+            session_id,
+            events: tx,
+            prompting: None,
+        };
+        if let Some(prompt) = session.client.running() {
+            session.follow(prompt, None);
+        }
+        let reader = session.client.read(stdout, session.events.clone());
+        watch(reader, stderr, &session.child, &session.events);
+        Ok(Spawned {
+            session: Box::new(session),
+            events: rx,
+        })
+    }
+}
+
+/// Reports what the agent logs, and its exit once `reader` found its end, so the UI never waits.
+fn watch(
+    reader: tokio::task::JoinHandle<Next>,
+    stderr: Source,
+    child: &SharedChild,
+    tx: &mpsc::Sender<AgentEvent>,
+) {
+    let (exit_tx, exit_child) = (tx.clone(), child.clone());
+    tokio::spawn(async move {
+        if matches!(reader.await, Ok(Next::Left)) {
+            return;
+        }
+        let code = child::exit_code(&exit_child).await;
+        let _ = exit_tx.send(AgentEvent::Exited { code }).await;
+    });
+    child::watch_stderr(stderr, tx.clone());
 }
 
 /// Percent-encodes a file name for a URI: unreserved characters stay, every
@@ -398,10 +443,53 @@ pub struct AcpSession {
 /// How long a stopped turn gets to end before the next message goes anyway.
 const STOP_LIMIT: std::time::Duration = std::time::Duration::from_secs(10);
 
+impl AcpSession {
+    /// Sends `message`, if there is one, and ends the turn `prompt` when it is answered: that only
+    /// comes when the turn ends; the events stream meanwhile.
+    fn follow(&mut self, prompt: Prompt, message: Option<PromptRequest>) {
+        let (client, tx) = (self.client.clone(), self.events.clone());
+        let answer = client.run(&prompt, message);
+        self.prompting = Some(tokio::spawn(async move {
+            let result = answer.await;
+            let usage = client.usage();
+            let is_error = match result {
+                Ok(()) => false,
+                // The process is gone (crash or Stop): Exited ends the turn, so the
+                // service records a crash as an error and a Stop as a stop. Or the app
+                // leaves it, and the next run ends the turn.
+                Err(AcpError::Closed) => return,
+                Err(e) => {
+                    let message = e.to_string();
+                    let _ = tx.send(AgentEvent::Error { message }).await;
+                    true
+                }
+            };
+            let _ = tx
+                .send(AgentEvent::TurnEnd {
+                    // usage_update carries the conversation's running cost: a turn's own
+                    // cost is the difference (Limits sums turns, so totals would double).
+                    cost_usd: usage.cost.map(|after| (after - prompt.before).max(0.0)),
+                    is_error,
+                    duration_ms: prompt.started.elapsed().ok().map(|d| d.as_millis() as u64),
+                    context_tokens: usage.used,
+                    context_window: usage.size,
+                })
+                .await;
+        }));
+    }
+}
+
 #[async_trait]
 impl AgentSession for AcpSession {
     fn pid(&self) -> Option<u32> {
         child::pid(&self.child)
+    }
+
+    fn memory(&self) -> Option<child::Memory> {
+        let (client, session) = (self.client.memory()?, self.session_id.clone());
+        Some(Arc::new(
+            move || json!({"session": session, "client": client()}),
+        ))
     }
 
     async fn send_message(
@@ -414,40 +502,8 @@ impl AgentSession for AcpSession {
         if !text.is_empty() {
             prompt.push(ContentBlock::Text(TextContent::new(text)));
         }
-        let (client, tx) = (self.client.clone(), self.events.clone());
-        let params = PromptRequest::new(self.session_id.clone(), prompt);
-        // The prompt's reply only comes when the turn ends; the events stream meanwhile.
-        self.prompting = Some(tokio::spawn(async move {
-            let started = Instant::now();
-            // usage_update carries the conversation's running cost: a turn's own
-            // cost is the difference (Limits sums turns, so totals would double).
-            let before = client.usage().cost.unwrap_or(0.0);
-            let result = client.request(params).await;
-            let usage = client.usage();
-            let is_error = match result {
-                Ok(_) => false,
-                // The process is gone (crash or Stop): Exited ends the turn, so the
-                // service records a crash as an error and a Stop as a stop.
-                Err(AcpError::Closed) => return,
-                Err(e) => {
-                    let _ = tx
-                        .send(AgentEvent::Error {
-                            message: e.to_string(),
-                        })
-                        .await;
-                    true
-                }
-            };
-            let _ = tx
-                .send(AgentEvent::TurnEnd {
-                    cost_usd: usage.cost.map(|after| (after - before).max(0.0)),
-                    is_error,
-                    duration_ms: Some(started.elapsed().as_millis() as u64),
-                    context_tokens: usage.used,
-                    context_window: usage.size,
-                })
-                .await;
-        }));
+        let message = PromptRequest::new(self.session_id.clone(), prompt);
+        self.follow(self.client.new_prompt(), Some(message));
         Ok(())
     }
 

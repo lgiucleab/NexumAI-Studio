@@ -722,7 +722,12 @@
     "sideChats_one": "{{count}} yan sohbet",
     "sideChats_other": "{{count}} yan sohbet",
     "projects": "Projeler",
-    "asks": "● Bir sorusu var"
+    "asks": "● Bir sorusu var",
+    "back": {
+      "done": "siz yokken bitti",
+      "waits": "sizi bekliyor",
+      "working": "hâlâ çalışıyor"
+    }
   },
   "shell": {
     "startupFailed": "NexumAI Studio başlatılamadı",

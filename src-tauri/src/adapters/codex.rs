@@ -3,7 +3,7 @@
 //! and everything the agent does with it. Shapes follow the schema Codex
 //! 0.174.0 generates (`codex app-server generate-ts`).
 
-use super::child::{self, Piped, SharedChild, Wire};
+use super::child::{self, Piped, SharedChild, Source, Wire};
 use super::mcp::McpHandle;
 use super::{
     AccountRef, AdapterError, AgentAdapter, AgentSession, Capabilities, ClientKind, SpawnOptions,
@@ -14,6 +14,7 @@ use crate::events::{
     AgentEvent, BackgroundEnd, BackgroundKind, McpAppRef, PermissionDecision, UsageInfo,
 };
 use async_trait::async_trait;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::ffi::OsString;
@@ -40,7 +41,7 @@ pub struct CodexAdapter {
 }
 
 /// What the reader keeps for the session.
-#[derive(Default)]
+#[derive(Default, Serialize, Deserialize)]
 struct State {
     thread: Option<String>,
     /// The running turn, needed to stop or steer it.
@@ -145,15 +146,11 @@ impl AgentAdapter for CodexAdapter {
             stdin,
             stdout,
             stderr,
-        } = child::start(cmd).await?;
+        } = child::start(cmd, options.keep.clone()).await?;
         let (tx, rx) = mpsc::channel(256);
         let wire = Wire::new(stdin);
         let state: Arc<Mutex<State>> = Arc::default();
-        let (reader, shared) = (wire.clone(), state.clone());
-        wire.read(stdout, child.clone(), tx.clone(), move |msg| {
-            route(&reader, &shared, &msg)
-        });
-        child::watch_stderr(stderr, tx.clone());
+        listen(&wire, &state, stdout, stderr, &child, &tx);
 
         let setup = async {
             let info = json!({"clientInfo": {"name": "nexum", "title": "NexumAI Studio",
@@ -232,6 +229,49 @@ impl AgentAdapter for CodexAdapter {
             events: rx,
         })
     }
+
+    async fn rejoin(
+        &self,
+        piped: Piped,
+        project_dir: &Path,
+        memory: Value,
+    ) -> Result<Spawned, AdapterError> {
+        let Piped {
+            child,
+            stdin,
+            stdout,
+            stderr,
+        } = piped;
+        let (tx, rx) = mpsc::channel(256);
+        let wire = Wire::again(stdin);
+        let state: Arc<Mutex<State>> = Arc::new(Mutex::new(child::recall(memory)?));
+        listen(&wire, &state, stdout, stderr, &child, &tx);
+        Ok(Spawned {
+            session: Box::new(CodexSession {
+                child,
+                dir: project_dir.into(),
+                wire,
+                state,
+            }),
+            events: rx,
+        })
+    }
+}
+
+/// Turns what Codex prints into events.
+fn listen(
+    wire: &Wire,
+    state: &Arc<Mutex<State>>,
+    stdout: Source,
+    stderr: Source,
+    child: &SharedChild,
+    tx: &mpsc::Sender<AgentEvent>,
+) {
+    let (reader, shared) = (wire.clone(), state.clone());
+    wire.read(stdout, child.clone(), tx.clone(), move |msg| {
+        route(&reader, &shared, &msg)
+    });
+    child::watch_stderr(stderr, tx.clone());
 }
 
 /// Sends a request and returns its result.
@@ -654,6 +694,10 @@ impl CodexSession {
 impl AgentSession for CodexSession {
     fn pid(&self) -> Option<u32> {
         child::pid(&self.child)
+    }
+
+    fn memory(&self) -> Option<child::Memory> {
+        child::memory(&self.state)
     }
 
     async fn send_message(
