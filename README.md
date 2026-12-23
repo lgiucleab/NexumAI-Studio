@@ -26,7 +26,7 @@ It never calls a model API and never asks for an API key. Your CLI sign-ins stay
 
 - **Every CLI, every account.** Claude Code, Codex CLI, Gemini CLI and OpenCode, plus 16 more agents in beta (Copilot, Cursor, Grok, Qwen Code…), with as many accounts as you have. When one hits its limit, the chat can move to the account with the most left.
 - **Chat or terminal.** A readable chat with diffs, Markdown and diagrams, or the CLI's own terminal, for the same session.
-- **A terminal of your own.** Quick commands for one project or all, a floating terminal over any screen, a shell history per project, and colors imported from Ghostty or Warp.
+- **A terminal of your own.** Quick commands for one project or all, a floating terminal over any screen, a shell history per project, file paths that open with ⌘-click (Ctrl elsewhere), and colors imported from Ghostty or Warp.
 - **Work goes on after you quit.** Close the app and your agents and terminals keep running, here and on your SSH hosts; open it again and they are where you left them. An agent that needs your permission waits for you. **Quit Completely** stops everything, and Settings → Terminal turns this off. (Off by default on Windows, where it is new.)
 - **Tabs and splits.** Drag chats, terminals, files and the browser into side-by-side or stacked groups.
 - **Source Control.** Stage, commit, push and open a pull request without leaving the app.

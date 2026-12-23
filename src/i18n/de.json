@@ -1324,7 +1324,11 @@
     "tableOfContents": "Inhaltsverzeichnis",
     "contents": "Inhalt",
     "previewOf": "Vorschau {{name}}",
-    "noHeadings": "Keine Überschriften"
+    "noHeadings": "Keine Überschriften",
+    "deleting": "Worktree {{branch}} wird gelöscht…",
+    "deleteFailed": "Worktree {{branch}} konnte nicht gelöscht werden",
+    "deleteRetry": "Erneut versuchen",
+    "deleteAnyway": "Ohne das Skript löschen"
   },
   "browser": {
     "address": "Adresse",
@@ -2814,7 +2818,8 @@
       "fetch": "Fetch",
       "commitPush": "Committen & pushen",
       "commitSync": "Committen & synchronisieren",
-      "amend": "Letzten Commit ändern"
+      "amend": "Letzten Commit ändern",
+      "commitForcePush": "Committen & Force Push"
     },
     "reason": {
       "committing": "Committe …",
@@ -2872,7 +2877,9 @@
       "pushSubmit": "Pushen & PR erstellen",
       "needTitle": "Gib einen PR-Titel ein.",
       "needBase": "Wähle einen Basis-Branch.",
-      "creating": "Erstelle …"
+      "creating": "Erstelle …",
+      "leftOut_one": "{{count}} geänderte Datei ist nicht committet und fehlt deshalb im Pull Request.",
+      "leftOut_other": "{{count}} geänderte Dateien sind nicht committet und fehlen deshalb im Pull Request."
     },
     "discardDialog": {
       "file": "Änderungen an „{{name}}“ verwerfen?",
@@ -3241,7 +3248,9 @@
     "using": "Jetzt aktiv: {{account}}",
     "usingLeft": "Jetzt aktiv: {{account}} · {{n}} % übrig",
     "left": "{{n}} % übrig",
-    "prompt": "Mach dort weiter, wo du aufgehört hast."
+    "prompt": "Mach dort weiter, wo du aufgehört hast.",
+    "noneSignedIn": "Kein anderes Konto kann übernehmen: Melde dich zuerst bei einem an.",
+    "allUsedUp": "Deine anderen Konten haben ihr Limit ebenfalls erreicht."
   },
   "restart": {
     "stopped": "{{client}} wurde während dieser Antwort beendet.",
@@ -3341,7 +3350,9 @@
     "hookTitle": "Blockierten Commit beheben",
     "hookHint": "Lies die Nachricht, bevor du sie sendest.",
     "hookPrompt": "Der Commit wurde abgelehnt, meist von einem Hook. Behebe in diesem Ordner, was die Ausgabe unten meldet. Umgehe den Hook nicht, kein Commit, kein Push.",
-    "hookMessage": "Commit-Nachricht: {{message}}"
+    "hookMessage": "Commit-Nachricht: {{message}}",
+    "pushTitle": "Blockierten Push beheben",
+    "pushPrompt": "Ein Hook hat den Push abgelehnt. Behebe in diesem Ordner, was die Ausgabe unten meldet. Umgehe den Hook nicht und pushe nicht."
   },
   "stack": {
     "on": "Diesen PR auf #{{n}} stapeln",

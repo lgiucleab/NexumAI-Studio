@@ -1,4 +1,5 @@
 /** Tests for the app store, with the backend API mocked. */
+import { toast } from 'sonner'
 import { errorToasts, successToasts } from '../test/toasts'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
@@ -1426,6 +1427,29 @@ test('a reply that ends in the chat on screen leaves it read', async () => {
   })
   await flush()
   expect(calls.sessionsUpdate).toBeUndefined()
+})
+
+test('a worktree that could not be deleted says which, and can be deleted without its script', async () => {
+  await useApp.getState().load()
+  useApp.setState({ sessions: { p1: [session('s1', { branch: 'nexum/x', worktreePath: '/w' })] } })
+  const shown = vi.spyOn(toast, 'error').mockReturnValue('')
+  impl.sessionsDeleteWorktree = () => {
+    expect(useApp.getState().deleting).toEqual({ s1: true })
+    return Promise.reject({ code: 'hooks.archive_failed', message: 'exit 1' })
+  }
+  await useApp.getState().deleteWorktree('s1')
+  expect(useApp.getState().deleting).toEqual({})
+  const [title, options] = shown.mock.calls[0]
+  expect(title).toContain('nexum/x')
+  expect(options).toMatchObject({ description: 'exit 1' })
+  impl.sessionsDeleteWorktree = () => []
+  ;(options!.action as unknown as { onClick: () => void }).onClick()
+  await flush()
+  expect(calls.sessionsDeleteWorktree.at(-1)).toEqual([
+    's1',
+    { runArchive: false, approvedOnce: null }
+  ])
+  shown.mockRestore()
 })
 
 test('deleting a chat empties the pane that showed it', async () => {

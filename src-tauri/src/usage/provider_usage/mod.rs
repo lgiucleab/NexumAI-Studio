@@ -135,7 +135,8 @@ pub async fn refresh(
         Err(Stop::Refused) => (LiveState::Refused, 0),
         Err(Stop::NoLimits) => (LiveState::NoLimits, 60),
         Err(Stop::Busy(_)) => (LiveState::Busy, 0),
-        Err(Stop::Failed) => (LiveState::Failed, 5),
+        // The app waits longer after each failure in a row.
+        Err(Stop::Failed) => (LiveState::Failed, 0),
     };
     let stored = found
         .as_ref()

@@ -3,11 +3,14 @@ import { beforeEach, expect, test, vi } from 'vitest'
 
 let cutOff: string[] = []
 let back: unknown = []
+/** A chat that was waiting for an answer, and its question. */
+let asking = ''
+const ask = { type: 'permission_request', id: 'q', tool: 'Bash', input: {} }
 vi.mock('../lib/api', () => ({
   sessionsCutOff: async () => cutOff.splice(0),
   sessionsBack: async () => back,
   sessionsMessages: async (id: string) => [
-    { event: { type: 'text_delta', text: id }, createdAt: 1 }
+    { event: id === asking ? ask : { type: 'text_delta', text: id }, createdAt: 1 }
   ]
 }))
 const read: string[] = []
@@ -48,6 +51,8 @@ const { chatsBack, restart, resumeCutOff, useBack, terminalEnded, useCrashed } =
 const { setChatPrefs } = await import('../lib/chat-prefs')
 
 beforeEach(() => {
+  localStorage.clear()
+  asking = ''
   sent.length = opened.length = 0
   cutOff = ['a', 'old', 'waits', 'cli', 'gone']
   waits.waits = { resetsAt: null, auto: true }
@@ -113,4 +118,22 @@ test('a slow background program is asked again', async () => {
   await vi.advanceTimersByTimeAsync(10_000)
   vi.useRealTimers()
   expect(useBack.getState().late).toBe('working')
+})
+
+test('a chat cut off again and again stops going on by itself', async () => {
+  for (const minute of [0, 1, 2, 3]) {
+    cutOff = ['a']
+    await resumeCutOff(NOW + minute * 60_000)
+  }
+  expect(sent).toEqual(['a', 'a', 'a'])
+  // Long after, it is a new try.
+  cutOff = ['a']
+  await resumeCutOff(NOW + 30 * 60_000)
+  expect(sent).toHaveLength(4)
+})
+
+test('a chat that was waiting for an answer waits for the user', async () => {
+  asking = 'a'
+  await resumeCutOff(NOW)
+  expect(sent).toEqual([])
 })

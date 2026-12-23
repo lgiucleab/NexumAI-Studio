@@ -26,7 +26,7 @@ Nunca llama a la API de un modelo ni te pide una clave de API. Tus inicios de se
 
 - **Todas las CLI, todas las cuentas.** Claude Code, Codex CLI, Gemini CLI y OpenCode, más otros 16 agentes en beta (Copilot, Cursor, Grok, Qwen Code…), con todas las cuentas que tengas. Cuando una llega a su límite, el chat puede pasar a la cuenta con más margen.
 - **Chat o terminal.** Un chat legible con diffs, Markdown y diagramas, o la terminal de la propia CLI, para la misma sesión.
-- **Una terminal a tu gusto.** Comandos rápidos para un proyecto o para todos, una terminal flotante sobre cualquier pantalla, un historial de la shell por proyecto y colores importados de Ghostty o Warp.
+- **Una terminal a tu gusto.** Comandos rápidos para un proyecto o para todos, una terminal flotante sobre cualquier pantalla, un historial de la shell por proyecto, rutas de archivos que se abren con ⌘-clic (Ctrl en los demás sistemas) y colores importados de Ghostty o Warp.
 - **El trabajo sigue cuando sales.** Cierra la app y tus agentes y terminales siguen en marcha, aquí y en tus hosts SSH; ábrela de nuevo y están donde los dejaste. Un agente que necesita tu permiso te espera. **Salir por completo** lo detiene todo, y en Ajustes → Terminal se desactiva. (Desactivado de entrada en Windows, donde es nuevo).
 - **Pestañas y divisiones.** Arrastra chats, terminales, archivos y el navegador a grupos lado a lado o apilados.
 - **Control de código.** Prepara, confirma, sube y abre un pull request sin salir de la app.

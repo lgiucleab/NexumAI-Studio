@@ -14,7 +14,7 @@ import { Button } from '../../components/ui/button'
 import { Tip } from '../../components/ui/tooltip'
 import { cn } from '../../lib/cn'
 import { askToSend, fence } from '../send/send'
-import { failureKind } from './rows'
+import { failureKind, isPushHookFailure } from './rows'
 
 /** The dot color per checks state. */
 const DOT = { none: 'bg-faint', pending: 'bg-primary', passing: 'bg-green', failing: 'bg-red' }
@@ -108,12 +108,15 @@ export function FailureCard({
   onDismiss: () => void
   /** The repository that failed, when several are listed. */
   repo?: string
-  /** Where a refused commit was tried and its message, to offer "Fix with AI". */
+  /** Where a refused commit or push was tried and its message, to offer "Fix with AI". */
   fix?: { target: GitTarget; message: string }
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
-  const kind = op === 'commit' ? failureKind(text) : null
+  // A sync pushes too.
+  const hooked =
+    ['push', 'publish', 'forcePush', 'sync'].includes(op ?? '') && isPushHookFailure(text)
+  const kind = op === 'commit' || hooked ? failureKind(text) : null
   const lines = text.split('\n')
   const title =
     op === 'commit'
@@ -121,19 +124,19 @@ export function FailureCard({
       : op === 'push' || op === 'publish' || op === 'forcePush'
         ? t('scm.failure.push')
         : t('scm.failure.other')
-  /** Shows the message about a refused commit. */
+  /** Shows the message about a refused commit or push. */
   const ask = () => {
     if (!fix) {
       return
     }
     const { target, message } = fix
     askToSend({
-      title: t('ci.hookTitle'),
+      title: hooked ? t('ci.pushTitle') : t('ci.hookTitle'),
       hint: t('ci.hookHint'),
       text: [
-        t('ci.hookPrompt'),
+        hooked ? t('ci.pushPrompt') : t('ci.hookPrompt'),
         target.repo && t('ci.inRepo', { repo: target.repo }),
-        message.trim() && t('ci.hookMessage', { message: message.trim() }),
+        !hooked && message.trim() && t('ci.hookMessage', { message: message.trim() }),
         fence('output', text)
       ]
         .filter(Boolean)
@@ -163,7 +166,7 @@ export function FailureCard({
         {open ? text : lines.slice(0, 3).join('\n')}
       </pre>
       <div className="flex items-center gap-2.5">
-        {op === 'commit' && fix && (
+        {(op === 'commit' || hooked) && fix && (
           <Button type="button" variant="outline" size="xs" onClick={ask}>
             <SparklesIcon aria-hidden />
             {t('ci.fix')}

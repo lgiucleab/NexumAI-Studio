@@ -1324,7 +1324,11 @@
     "tableOfContents": "Table des matières",
     "contents": "Sommaire",
     "previewOf": "Aperçu de {{name}}",
-    "noHeadings": "Aucun titre"
+    "noHeadings": "Aucun titre",
+    "deleting": "Suppression du worktree {{branch}}…",
+    "deleteFailed": "Impossible de supprimer le worktree {{branch}}",
+    "deleteRetry": "Réessayer",
+    "deleteAnyway": "Supprimer sans le script"
   },
   "browser": {
     "address": "Adresse",
@@ -2814,7 +2818,8 @@
       "fetch": "Fetch",
       "commitPush": "Commit et push",
       "commitSync": "Commit et synchroniser",
-      "amend": "Modifier le dernier commit"
+      "amend": "Modifier le dernier commit",
+      "commitForcePush": "Commit et force push"
     },
     "reason": {
       "committing": "Commit en cours…",
@@ -2872,7 +2877,9 @@
       "pushSubmit": "Push et créer la PR",
       "needTitle": "Saisissez un titre de PR.",
       "needBase": "Choisissez une branche de base.",
-      "creating": "Création…"
+      "creating": "Création…",
+      "leftOut_one": "{{count}} fichier modifié n’est pas validé : il ne sera pas dans la pull request.",
+      "leftOut_other": "{{count}} fichiers modifiés ne sont pas validés : ils ne seront pas dans la pull request."
     },
     "discardDialog": {
       "file": "Abandonner les modifications de « {{name}} » ?",
@@ -3241,7 +3248,9 @@
     "using": "Compte utilisé : {{account}}",
     "usingLeft": "Compte utilisé : {{account}} · Reste : {{n}} %",
     "left": "Reste : {{n}} %",
-    "prompt": "Reprends là où tu t’es arrêté."
+    "prompt": "Reprends là où tu t’es arrêté.",
+    "noneSignedIn": "Aucun autre compte ne peut prendre le relais : connectez-vous d’abord à l’un d’eux.",
+    "allUsedUp": "Vos autres comptes ont aussi atteint leur limite."
   },
   "restart": {
     "stopped": "{{client}} s'est arrêté pendant cette réponse.",
@@ -3341,7 +3350,9 @@
     "hookTitle": "Corriger le commit bloqué",
     "hookHint": "Lisez le message avant de l’envoyer.",
     "hookPrompt": "Le commit a été refusé, en général par un hook. Corrige ce que signale sa sortie ci-dessous, dans ce dossier. Ne contourne pas le hook et ne fais ni commit ni push.",
-    "hookMessage": "Message du commit : {{message}}"
+    "hookMessage": "Message du commit : {{message}}",
+    "pushTitle": "Corriger le push bloqué",
+    "pushPrompt": "Un hook a refusé le push. Corrigez ce que signale sa sortie ci-dessous, dans ce dossier. Ne contournez pas le hook et ne poussez pas."
   },
   "stack": {
     "on": "Empiler cette PR sur la #{{n}}",

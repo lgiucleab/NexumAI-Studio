@@ -1324,7 +1324,11 @@
     "tableOfContents": "Table of Contents",
     "contents": "Contents",
     "previewOf": "Preview {{name}}",
-    "noHeadings": "No headings"
+    "noHeadings": "No headings",
+    "deleting": "Deleting worktree {{branch}}…",
+    "deleteFailed": "Couldn't delete worktree {{branch}}",
+    "deleteRetry": "Try again",
+    "deleteAnyway": "Delete without the script"
   },
   "browser": {
     "address": "Address",
@@ -2814,7 +2818,8 @@
       "fetch": "Fetch",
       "commitPush": "Commit & Push",
       "commitSync": "Commit & Sync",
-      "amend": "Amend Last Commit"
+      "amend": "Amend Last Commit",
+      "commitForcePush": "Commit & Force Push"
     },
     "reason": {
       "committing": "Committing…",
@@ -2872,7 +2877,9 @@
       "pushSubmit": "Push & Create PR",
       "needTitle": "Enter a PR title.",
       "needBase": "Choose a base branch.",
-      "creating": "Creating…"
+      "creating": "Creating…",
+      "leftOut_one": "{{count}} changed file isn't committed, so it won't be in the pull request.",
+      "leftOut_other": "{{count}} changed files aren't committed, so they won't be in the pull request."
     },
     "discardDialog": {
       "file": "Discard changes to “{{name}}”?",
@@ -3241,7 +3248,9 @@
     "using": "Now using {{account}}",
     "usingLeft": "Now using {{account}} · {{n}}% left",
     "left": "{{n}}% left",
-    "prompt": "Continue where you left off."
+    "prompt": "Continue where you left off.",
+    "noneSignedIn": "No other account can take over: sign in to one first.",
+    "allUsedUp": "Your other accounts are at their limit too."
   },
   "restart": {
     "stopped": "{{client}} stopped while this response was in progress.",
@@ -3341,7 +3350,9 @@
     "hookTitle": "Fix the blocked commit",
     "hookHint": "Read the message before you send it.",
     "hookPrompt": "Committing was refused, usually by a hook. Fix what its output below reports, in this folder. Don't bypass the hook, commit or push.",
-    "hookMessage": "Commit message: {{message}}"
+    "hookMessage": "Commit message: {{message}}",
+    "pushTitle": "Fix the blocked push",
+    "pushPrompt": "Pushing was refused by a hook. Fix what its output below reports, in this folder. Don't bypass the hook or push."
   },
   "stack": {
     "on": "Stack this PR above #{{n}}",

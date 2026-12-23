@@ -1324,7 +1324,11 @@
     "tableOfContents": "Índice",
     "contents": "Conteúdo",
     "previewOf": "Prévia de {{name}}",
-    "noHeadings": "Sem títulos"
+    "noHeadings": "Sem títulos",
+    "deleting": "Excluindo o worktree {{branch}}…",
+    "deleteFailed": "Não foi possível excluir o worktree {{branch}}",
+    "deleteRetry": "Tentar de novo",
+    "deleteAnyway": "Excluir sem o script"
   },
   "browser": {
     "address": "Endereço",
@@ -2814,7 +2818,8 @@
       "fetch": "Fetch",
       "commitPush": "Commit e push",
       "commitSync": "Commit e sincronizar",
-      "amend": "Corrigir último commit"
+      "amend": "Corrigir último commit",
+      "commitForcePush": "Commit e force push"
     },
     "reason": {
       "committing": "Fazendo commit…",
@@ -2872,7 +2877,9 @@
       "pushSubmit": "Push e criar PR",
       "needTitle": "Digite um título para o PR.",
       "needBase": "Escolha uma branch base.",
-      "creating": "Criando…"
+      "creating": "Criando…",
+      "leftOut_one": "{{count}} arquivo alterado não tem commit, então não estará no pull request.",
+      "leftOut_other": "{{count}} arquivos alterados não têm commit, então não estarão no pull request."
     },
     "discardDialog": {
       "file": "Descartar as alterações em “{{name}}”?",
@@ -3241,7 +3248,9 @@
     "using": "Agora usando {{account}}",
     "usingLeft": "Agora usando {{account}} · Resta: {{n}}%",
     "left": "Resta: {{n}}%",
-    "prompt": "Continue de onde parou."
+    "prompt": "Continue de onde parou.",
+    "noneSignedIn": "Nenhuma outra conta pode assumir: entre em uma primeiro.",
+    "allUsedUp": "Suas outras contas também atingiram o limite."
   },
   "restart": {
     "stopped": "{{client}} parou enquanto respondia.",
@@ -3341,7 +3350,9 @@
     "hookTitle": "Corrigir o commit bloqueado",
     "hookHint": "Leia a mensagem antes de enviar.",
     "hookPrompt": "O commit foi recusado, normalmente por um hook. Corrija o que a saída abaixo indica, nesta pasta. Não contorne o hook nem faça commit ou push.",
-    "hookMessage": "Mensagem do commit: {{message}}"
+    "hookMessage": "Mensagem do commit: {{message}}",
+    "pushTitle": "Corrigir o push bloqueado",
+    "pushPrompt": "Um hook recusou o push. Corrija o que a saída abaixo aponta, nesta pasta. Não ignore o hook nem faça push."
   },
   "stack": {
     "on": "Empilhar este PR sobre o #{{n}}",

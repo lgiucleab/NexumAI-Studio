@@ -41,7 +41,7 @@ vi.mock('./app', () => ({
   useApp: { getState: () => app }
 }))
 
-const { nextAccount, useLimits } = await import('./limits')
+const { nextAccount, useLimits, whyNone } = await import('./limits')
 const { setChatPrefs } = await import('../lib/chat-prefs')
 const limits = () => useLimits.getState()
 const HOUR = 3_600_000
@@ -164,4 +164,28 @@ test('a chat open as a terminal restarts on the next account', async () => {
   await limits().tick(Date.now())
   expect(switched).toHaveLength(1)
   expect(restarted).toEqual([['s', 'Continue where you left off.']])
+})
+
+test('it waits for an account whose reading says it is free sooner', () => {
+  const now = Date.now()
+  app.accounts = app.accounts.slice(0, 2)
+  app.usage = { b: used(100) }
+  limits().hit('s', limit(now + 5 * HOUR))
+  // Its 5-hour window is full for one more hour.
+  expect(limits().waits.s.resetsAt! - now).toBeLessThan(2 * HOUR)
+})
+
+test('why no other account takes over', () => {
+  const why = () => whyNone(app.accounts[0], Date.now())
+  expect(why()).toBeNull()
+  app.usage = { b: used(100), c: used(100) }
+  expect(why()).toBe('usedUp')
+  app.status = { a: signedIn, b: { signedIn: false }, c: { signedIn: false } }
+  expect(why()).toBe('signedOut')
+  // Not known yet: not said.
+  app.status = { a: signedIn, b: { signedIn: false } }
+  expect(why()).toBeNull()
+  // With one account there is nothing to say, and nothing with the switch off.
+  app.accounts = app.accounts.slice(0, 1)
+  expect(why()).toBeNull()
 })

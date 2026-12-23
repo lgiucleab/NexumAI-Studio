@@ -101,6 +101,31 @@ export function nextAccount(
   return free[0] ?? null
 }
 
+/** Why no other account takes over from `account`; null when one does, or there is no other. */
+export function whyNone(account: Account, now: number): 'signedOut' | 'usedUp' | null {
+  const { accounts, status } = useApp.getState()
+  const rest = others(accounts, account)
+  const off = useChatPrefs.getState().noSwitch.includes(account.client)
+  if (off || !SWITCHES.includes(account.client) || rest.length === 0 || nextAccount(account, now)) {
+    return null
+  }
+  const known = rest.map((a) => status[a.id]).filter((s) => s && s !== 'unknown')
+  if (known.some((s) => s.signedIn)) {
+    return 'usedUp'
+  }
+  return known.length === rest.length ? 'signedOut' : null
+}
+
+/** When an account whose reading says it is full is free again; 0 when it isn't full. */
+function freeAt(snapshot: UsageSnapshot | null | undefined, now: number): number {
+  const readings = snapshot ? [snapshot] : []
+  const full = (['five_hour', 'seven_day'] as const)
+    .map((key) => windowState(readings, key, now))
+    .filter((w) => w.out)
+  // Both full: free with the later one.
+  return Math.max(0, ...full.map((w) => w.resetsAt ?? 0))
+}
+
 /** The other accounts of the same CLI that may take over. */
 function others(accounts: Account[], account: Account): Account[] {
   const { notUsed } = useChatPrefs.getState()
@@ -141,7 +166,10 @@ export const useLimits = create<Limits>()((set, get) => {
       return own
     }
     // Another account may be free sooner.
-    const resets = others(useApp.getState().accounts, account).map((a) => usedUp[a.id] ?? 0)
+    const { accounts, usage } = useApp.getState()
+    const resets = others(accounts, account).map((a) =>
+      Math.max(usedUp[a.id] ?? 0, freeAt(usage[a.id], now))
+    )
     const known = [own ?? 0, ...resets].filter((t) => t > now)
     return known.length > 0 ? Math.min(...known) : null
   }

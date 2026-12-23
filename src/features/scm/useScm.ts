@@ -151,6 +151,8 @@ export function useScm(
         return setComposer(true)
       case 'commitPush':
         return void commit(false).then((ok) => ok && push('plain'))
+      case 'commitForcePush':
+        return void commit(false).then((ok) => ok && forcePush())
       case 'commitSync':
         return void commit(false).then((ok) => ok && remote('sync'))
       case 'amend':

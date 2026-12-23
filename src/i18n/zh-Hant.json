@@ -1324,7 +1324,11 @@
     "tableOfContents": "目錄",
     "contents": "內容",
     "previewOf": "預覽 {{name}}",
-    "noHeadings": "沒有標題"
+    "noHeadings": "沒有標題",
+    "deleting": "正在刪除工作樹 {{branch}}…",
+    "deleteFailed": "無法刪除工作樹 {{branch}}",
+    "deleteRetry": "重試",
+    "deleteAnyway": "不執行指令碼直接刪除"
   },
   "browser": {
     "address": "網址",
@@ -2807,7 +2811,8 @@
       "fetch": "擷取",
       "commitPush": "提交並推送",
       "commitSync": "提交並同步",
-      "amend": "修改上次提交"
+      "amend": "修改上次提交",
+      "commitForcePush": "提交並強制推送"
     },
     "reason": {
       "committing": "正在提交…",
@@ -2862,7 +2867,9 @@
       "pushSubmit": "推送並建立 PR",
       "needTitle": "請輸入 PR 標題。",
       "needBase": "請選擇基礎分支。",
-      "creating": "正在建立…"
+      "creating": "正在建立…",
+      "leftOut_one": "有 {{count}} 個變更的檔案未提交，不會包含在拉取請求中。",
+      "leftOut_other": "有 {{count}} 個變更的檔案未提交，不會包含在拉取請求中。"
     },
     "discardDialog": {
       "file": "捨棄對「{{name}}」的變更？",
@@ -3230,7 +3237,9 @@
     "using": "現在使用 {{account}}",
     "usingLeft": "現在使用 {{account}} · 剩餘 {{n}}%",
     "left": "剩餘 {{n}}%",
-    "prompt": "從你停下的地方繼續。"
+    "prompt": "從你停下的地方繼續。",
+    "noneSignedIn": "沒有其他帳號可以接手：請先登入一個。",
+    "allUsedUp": "你的其他帳號也已達到上限。"
   },
   "restart": {
     "stopped": "{{client}} 在回覆過程中停止了。",
@@ -3330,7 +3339,9 @@
     "hookTitle": "修復被阻擋的提交",
     "hookHint": "傳送前請閱讀訊息。",
     "hookPrompt": "提交被拒絕，通常是鉤子導致的。請在此資料夾中修復下面輸出所回報的問題。不要繞過鉤子、提交或推送。",
-    "hookMessage": "提交訊息：{{message}}"
+    "hookMessage": "提交訊息：{{message}}",
+    "pushTitle": "修復被阻擋的推送",
+    "pushPrompt": "掛鉤拒絕了推送。請在此資料夾中修復下方輸出所回報的問題。不要繞過掛鉤，也不要推送。"
   },
   "stack": {
     "on": "將此 PR 疊加在 #{{n}} 之上",

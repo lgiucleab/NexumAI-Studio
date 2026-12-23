@@ -1324,7 +1324,11 @@
     "tableOfContents": "Índice",
     "contents": "Contenido",
     "previewOf": "Vista previa de {{name}}",
-    "noHeadings": "Sin encabezados"
+    "noHeadings": "Sin encabezados",
+    "deleting": "Eliminando el worktree {{branch}}…",
+    "deleteFailed": "No se pudo eliminar el worktree {{branch}}",
+    "deleteRetry": "Reintentar",
+    "deleteAnyway": "Eliminar sin el script"
   },
   "browser": {
     "address": "Dirección",
@@ -2814,7 +2818,8 @@
       "fetch": "Fetch",
       "commitPush": "Commit y push",
       "commitSync": "Commit y sincronizar",
-      "amend": "Modificar el último commit"
+      "amend": "Modificar el último commit",
+      "commitForcePush": "Commit y force push"
     },
     "reason": {
       "committing": "Haciendo commit…",
@@ -2872,7 +2877,9 @@
       "pushSubmit": "Push y crear PR",
       "needTitle": "Escribe un título para la PR.",
       "needBase": "Elige una rama base.",
-      "creating": "Creando…"
+      "creating": "Creando…",
+      "leftOut_one": "Hay {{count}} archivo modificado sin commit, así que no estará en el pull request.",
+      "leftOut_other": "Hay {{count}} archivos modificados sin commit, así que no estarán en el pull request."
     },
     "discardDialog": {
       "file": "¿Descartar los cambios de «{{name}}»?",
@@ -3241,7 +3248,9 @@
     "using": "Ahora se usa {{account}}",
     "usingLeft": "Ahora se usa {{account}} · Queda: {{n}} %",
     "left": "Queda: {{n}} %",
-    "prompt": "Continúa donde lo dejaste."
+    "prompt": "Continúa donde lo dejaste.",
+    "noneSignedIn": "Ninguna otra cuenta puede seguir: inicia sesión en una primero.",
+    "allUsedUp": "Tus otras cuentas también llegaron a su límite."
   },
   "restart": {
     "stopped": "{{client}} se detuvo mientras respondía.",
@@ -3341,7 +3350,9 @@
     "hookTitle": "Arreglar el commit bloqueado",
     "hookHint": "Lee el mensaje antes de enviarlo.",
     "hookPrompt": "El commit fue rechazado, normalmente por un hook. Arregla lo que indica su salida, en esta carpeta. No te saltes el hook ni hagas commit o push.",
-    "hookMessage": "Mensaje del commit: {{message}}"
+    "hookMessage": "Mensaje del commit: {{message}}",
+    "pushTitle": "Arreglar el push bloqueado",
+    "pushPrompt": "Un hook rechazó el push. Arregla lo que indica su salida de abajo, en esta carpeta. No te saltes el hook ni hagas push."
   },
   "stack": {
     "on": "Apilar esta PR sobre la #{{n}}",

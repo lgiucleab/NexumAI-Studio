@@ -8,7 +8,7 @@ import { create } from 'zustand'
 import * as api from '../lib/api'
 import type { BackChat } from '../lib/api'
 import { useKeepRunning } from '../lib/terminal/keepRunning'
-import { fromStored } from '../features/chat/transcript'
+import { buildTranscript, fromStored, sessionLine } from '../features/chat/transcript'
 import { useChatPrefs } from '../lib/chat-prefs'
 import { RESTART_PROMPT } from '../features/chat/restartPrompt'
 import { findSession, hostOfTarget, useApp } from './app'
@@ -59,9 +59,40 @@ export async function chatsBack(now?: number, host: string | null = null) {
   await resumeCutOff(now)
 }
 
+const TRIES = 'nexum.restarts'
+/** So many times in so long a chat goes on by itself; one that brings the app down stops there. */
+const MOST = 3
+const WITHIN = 5 * 60_000
+
+/** Counts one more try for chat `id`; false when it had too many just now (Orca's numbers). */
+function mayTry(id: string, now: number): boolean {
+  let all: Record<string, number[]> = {}
+  try {
+    all = JSON.parse(localStorage.getItem(TRIES) ?? '{}') as typeof all
+  } catch {
+    // Unreadable: none counted.
+  }
+  // Only what still counts is kept, so the list stays short.
+  const recent = Object.entries(all).map(
+    ([k, at]) => [k, at.filter((x) => now - x < WITHIN)] as const
+  )
+  const kept = Object.fromEntries(recent.filter(([, at]) => at.length > 0))
+  const mine = kept[id] ?? []
+  const may = mine.length < MOST
+  localStorage.setItem(TRIES, JSON.stringify(may ? { ...kept, [id]: [...mine, now] } : kept))
+  return may
+}
+
+/** Whether the chat was waiting for the user's answer, which "carry on" must not stand in for. */
+async function wasAsking(id: string): Promise<boolean> {
+  const stored = await api.sessionsMessages(id).catch(() => [])
+  return sessionLine(buildTranscript(fromStored(stored)))?.kind === 'needs'
+}
+
 /**
  * The app has opened: goes on with the chats its end cut off, unless the setting is off. One
- * waiting for a limit keeps waiting, and one from over a day ago keeps its Restart button.
+ * waiting for a limit keeps waiting; one from over a day ago, one that asked the user something
+ * and one that was cut off again and again keep their Restart button.
  */
 export async function resumeCutOff(now = Date.now()) {
   const ids = await api.sessionsCutOff().catch(() => [])
@@ -72,6 +103,9 @@ export async function resumeCutOff(now = Date.now()) {
     const session = findSession(useApp.getState(), id)
     const since = now - (session?.lastActivityAt ?? 0)
     if (session?.mode === 'chat' && since < STALE && !useLimits.getState().waits[id]) {
+      if ((await wasAsking(id)) || !mayTry(id, now)) {
+        continue
+      }
       const host = hostOfTarget(useApp.getState(), { sessionId: id })
       if (host) {
         // Its host is connected only later, and the user may have gone on by then.

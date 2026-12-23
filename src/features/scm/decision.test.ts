@@ -2,6 +2,7 @@
 import { expect, test } from 'vitest'
 import type { PrInfo } from '../../lib/api'
 import { decide, menuItems, type ScmInput } from './decision'
+import { isPushHookFailure } from './rows'
 
 const base: ScmInput = {
   staged: 0,
@@ -105,4 +106,18 @@ test('the menu lists what can run, minus the primary, with hints on the rest', (
   // Amend needs a commit to amend.
   const fresh = { ...input, hasCommits: false }
   expect(menuItems(fresh, decide(fresh)).find((i) => i.id === 'amend')?.disabled).toBe(true)
+})
+
+test('after a rebase, committing goes with a force push instead of asking for a pull', () => {
+  const s = { ...base, staged: 1, message: true, ahead: 2, behind: 2, patchEquivalent: true }
+  const rows = menuItems(s, decide(s))
+  expect(rows[0]).toEqual({ id: 'commitForcePush', disabled: false })
+})
+
+test('a push refused by a hook is told from one the server refused', () => {
+  expect(isPushHookFailure('husky - pre-push script failed (code 1)')).toBe(true)
+  expect(isPushHookFailure('eslint: 3 problems\nerror: failed to push some refs')).toBe(true)
+  expect(isPushHookFailure('! [rejected] main (fetch first)\nerror: failed to push')).toBe(false)
+  expect(isPushHookFailure('pre-receive hook declined')).toBe(false)
+  expect(isPushHookFailure('')).toBe(false)
 })

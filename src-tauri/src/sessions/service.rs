@@ -1019,7 +1019,7 @@ impl SessionService {
         let (Some(path), Some(branch)) = (&session.worktree_path, &session.branch) else {
             return Ok(Vec::new());
         };
-        // A handed-off chat shares its worktree: every chat in it must be idle.
+        // A handed-off chat shares its worktree: none in it may be in the middle of a turn.
         let sharers: Vec<Uuid> = sessions::list(&self.db, session.project_id)?
             .into_iter()
             .filter(|s| s.worktree_path.as_ref() == Some(path))
@@ -1030,10 +1030,18 @@ impl SessionService {
         let mut held = Vec::new();
         for (id, live) in sharers.iter().zip(&lives) {
             let process = live.process.lock().await;
-            if process.is_some() || self.in_cli.lock().unwrap().contains_key(id) {
+            let working = process.is_some() && live.turns.load(Ordering::SeqCst) > 0;
+            if working || self.in_cli.lock().unwrap().contains_key(id) {
                 return Err(ServiceError::Busy(*id));
             }
             held.push(process);
+        }
+        // An agent that only waits for the next message would hold the folder open.
+        for ((id, live), process) in sharers.iter().zip(&lives).zip(&mut held) {
+            if let Some(mut p) = process.take() {
+                let_go(&self.db, *id, live)?;
+                p.shutdown().await?;
+            }
         }
         let repo = self.repo(session.project_id, place::host(path))?;
         if let Some(script) = archive {
@@ -1801,15 +1809,21 @@ async fn drain(live: &Live) {
 /// Stops one session's process: a new generation first, so its pump treats
 /// the coming exit (and the turn end the interrupt causes) as stale.
 async fn stop_live(db: &Db, id: Uuid, live: &Live) -> Result<(), ServiceError> {
+    let_go(db, id, live)?;
+    let taken = live.process.lock().await.take();
+    if let Some(mut p) = taken {
+        p.shutdown().await?;
+    }
+    Ok(())
+}
+
+/// Marks a session's process as one about to be stopped (see [`stop_live`]).
+fn let_go(db: &Db, id: Uuid, live: &Live) -> Result<(), ServiceError> {
     live.next_generation();
     live.turns.store(0, Ordering::SeqCst);
     live.pending.lock().unwrap().clear();
     live.forget(db);
     sessions::set_status(db, id, SessionStatus::Stopped)?;
-    let taken = live.process.lock().await.take();
-    if let Some(mut p) = taken {
-        p.shutdown().await?;
-    }
     Ok(())
 }
 

@@ -130,6 +130,7 @@ function canCreatePr(s: ScmInput): boolean {
 export type MenuItem = {
   id:
     | 'commitPush'
+    | 'commitForcePush'
     | 'commitSync'
     | 'amend'
     | 'push'
@@ -169,7 +170,10 @@ export function menuItems(s: ScmInput, primary: Primary): MenuItem[] {
   })
   const published = s.upstream !== null
   const rows: MenuItem[] = [
-    row('commitPush', commitHint ?? (s.behind > 0 ? 'pullFirst' : undefined)),
+    // After a rebase or an amend the remote holds only old copies: pulling would bring them back.
+    s.behind > 0 && s.patchEquivalent
+      ? row('commitForcePush', commitHint)
+      : row('commitPush', commitHint ?? (s.behind > 0 ? 'pullFirst' : undefined)),
     row('commitSync', commitHint ?? (published ? undefined : 'notPublished')),
     // Amend needs a commit; the staged side (or a new message) is what it changes.
     row('amend', !s.hasCommits ? 'noCommit' : s.conflicts ? 'conflicts' : undefined),

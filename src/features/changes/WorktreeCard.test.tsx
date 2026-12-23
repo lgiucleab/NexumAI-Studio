@@ -133,3 +133,9 @@ test('merging waits while another chat works in the project folder', () => {
   render(<WorktreeCard sessionId="s1" />)
   expect(screen.getByRole('button', { name: 'Merge into main' })).toBeDisabled()
 })
+
+test('an agent that only waits for the next message is no reason to keep the worktree', () => {
+  useApp.setState({ sessions: { p1: [session({ status: 'idle' })] } })
+  render(<WorktreeCard sessionId="s1" />)
+  expect(screen.getByRole('button', { name: /^Delete worktree/ })).toBeEnabled()
+})

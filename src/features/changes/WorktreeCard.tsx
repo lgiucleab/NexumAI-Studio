@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next'
 import { Tip } from '../../components/ui/tooltip'
 import { cn } from '../../lib/cn'
 import { openLink } from '../../lib/api'
-import { anotherActive, findSession, isBusy, useApp } from '../../stores/app'
+import { anotherActive, findSession, isBusy, isWorking, useApp } from '../../stores/app'
 import { DeleteWorktreeDialog } from './DeleteWorktreeDialog'
 
 /**
@@ -38,6 +38,9 @@ export function WorktreeCard({ sessionId }: { sessionId: string }) {
   const session = useApp((s) => findSession(s, sessionId))
   const { busy, dirty, pending } = useLanding(sessionId)
   const shared = useApp((s) => (session ? anotherActive(s, session.projectId, sessionId) : false))
+  // An agent that only waits for the next message stops with the worktree.
+  const working = useApp((s) => !!session && isWorking(s, session))
+  const deleting = useApp((s) => !!s.deleting[sessionId])
   const [asking, setAsking] = useState(false)
   const projectId = session?.projectId
   // The branch the worktree started from: the project folder's own.
@@ -71,7 +74,7 @@ export function WorktreeCard({ sessionId }: { sessionId: string }) {
     const button = (
       <button
         type="button"
-        disabled={busy}
+        disabled={working || deleting}
         onClick={() => setAsking(true)}
         className="mt-2.5 rounded-[7px] border border-red/40 px-2.5 py-1 text-[13px] text-red disabled:opacity-40"
       >
@@ -124,7 +127,7 @@ export function WorktreeCard({ sessionId }: { sessionId: string }) {
           </button>
         </div>
         <div className={cn(session.outside && 'hidden')}>
-          {busy ? (
+          {working ? (
             <Tip label={t('changes.stopFirst')}>
               {/* A disabled button gets no hover events, so the tip sits on a wrapper. */}
               <span className="inline-block">{button}</span>

@@ -1324,7 +1324,11 @@
     "tableOfContents": "目次",
     "contents": "目次",
     "previewOf": "{{name}} をプレビュー",
-    "noHeadings": "見出しなし"
+    "noHeadings": "見出しなし",
+    "deleting": "ワークツリー {{branch}} を削除しています…",
+    "deleteFailed": "ワークツリー {{branch}} を削除できませんでした",
+    "deleteRetry": "再試行",
+    "deleteAnyway": "スクリプトなしで削除"
   },
   "browser": {
     "address": "アドレス",
@@ -2807,7 +2811,8 @@
       "fetch": "フェッチ",
       "commitPush": "コミットしてプッシュ",
       "commitSync": "コミットして同期",
-      "amend": "直前のコミットを修正"
+      "amend": "直前のコミットを修正",
+      "commitForcePush": "コミットして強制プッシュ"
     },
     "reason": {
       "committing": "コミット中…",
@@ -2862,7 +2867,9 @@
       "pushSubmit": "プッシュして PR を作成",
       "needTitle": "PR のタイトルを入力してください。",
       "needBase": "ベースブランチを選択してください。",
-      "creating": "作成中…"
+      "creating": "作成中…",
+      "leftOut_one": "変更された {{count}} 個のファイルはコミットされていないため、プルリクエストに含まれません。",
+      "leftOut_other": "変更された {{count}} 個のファイルはコミットされていないため、プルリクエストに含まれません。"
     },
     "discardDialog": {
       "file": "「{{name}}」の変更を破棄しますか？",
@@ -3230,7 +3237,9 @@
     "using": "使用中のアカウント: {{account}}",
     "usingLeft": "使用中のアカウント: {{account}} · 残り {{n}}%",
     "left": "残り {{n}}%",
-    "prompt": "中断したところから続けてください。"
+    "prompt": "中断したところから続けてください。",
+    "noneSignedIn": "引き継げるアカウントがありません。先にサインインしてください。",
+    "allUsedUp": "他のアカウントも上限に達しています。"
   },
   "restart": {
     "stopped": "{{client}} は応答の途中で停止しました。",
@@ -3330,7 +3339,9 @@
     "hookTitle": "ブロックされたコミットを修正",
     "hookHint": "送信前にメッセージを読んでください。",
     "hookPrompt": "コミットが拒否されました（多くはフックによるものです）。下の出力が示す問題をこのフォルダーで修正してください。フックを回避したり、コミットやプッシュをしたりしないでください。",
-    "hookMessage": "コミットメッセージ: {{message}}"
+    "hookMessage": "コミットメッセージ: {{message}}",
+    "pushTitle": "ブロックされたプッシュを修正",
+    "pushPrompt": "フックがプッシュを拒否しました。下の出力が示す問題をこのフォルダーで修正してください。フックを回避したり、プッシュしたりしないでください。"
   },
   "stack": {
     "on": "この PR を #{{n}} の上に積む",

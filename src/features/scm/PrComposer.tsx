@@ -12,7 +12,7 @@ import type { ApiError, GitStatus, GitTarget, Session, StackParent } from '../..
 import { Checkbox } from '../../components/ui/checkbox'
 import { Tip } from '../../components/ui/tooltip'
 import { cn } from '../../lib/cn'
-import { errorText } from '../../lib/toast'
+import { errorText, toastError } from '../../lib/toast'
 import { toastPrOpened } from './prToast'
 import type { Scm } from './useScm'
 
@@ -96,7 +96,7 @@ export function PrComposer({
                   setTitle(first.replace(/^#+\s*/, ''))
                   setBody(rest.join('\n').trim())
                 })
-                .catch(() => undefined)
+                .catch((e: ApiError) => e.code !== 'task.stopped' && toastError(e))
                 .finally(() => setWriting(false))
             }}
             className="ml-auto flex items-center gap-1 rounded px-1.5 py-0.5 text-[12px] font-normal text-muted-foreground hover:bg-default disabled:opacity-40"
@@ -106,6 +106,11 @@ export function PrComposer({
           </button>
         )}
       </div>
+      {st.files.length > 0 && (
+        <p className="text-[12px] text-warn-text">
+          {t('scm.pr.leftOut', { count: st.files.length })}
+        </p>
+      )}
       <input
         aria-label={t('scm.pr.title')}
         placeholder={t('scm.pr.title')}

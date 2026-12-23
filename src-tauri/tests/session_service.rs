@@ -872,6 +872,31 @@ async fn create_with_worktree_records_path_and_branch() {
     );
 }
 
+/// An agent that only waits for the next message stops with its worktree.
+#[tokio::test]
+async fn a_worktree_goes_while_its_agent_is_idle() {
+    let e = env_with(&["multi_turn.jsonl"], &[]);
+    let s = e
+        .svc
+        .create(e.worktree_request(false), e._dir.path())
+        .await
+        .unwrap();
+    let (sink, got) = collector();
+    e.svc.send(s.id, "hi", sink).await.unwrap();
+    assert!(wait_for(&got, 10, turn_ended(1)).await, "no TurnEnd");
+    for _ in 0..100 {
+        if sessions::get(&e.db, s.id).unwrap().unwrap().status == sessions::SessionStatus::Idle {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    e.svc.delete_worktree(s.id, None).await.unwrap();
+    let stored = sessions::get(&e.db, s.id).unwrap().unwrap();
+    assert!(stored.worktree_path.is_none());
+    assert_eq!(stored.status, sessions::SessionStatus::Stopped);
+    assert_eq!(e.worktree_entries(), 0);
+}
+
 /// The project's `.worktreeinclude` is applied to a new session's worktree.
 #[tokio::test]
 async fn create_with_worktree_copies_the_listed_ignored_files() {

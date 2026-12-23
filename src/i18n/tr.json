@@ -1324,7 +1324,11 @@
     "tableOfContents": "İçindekiler",
     "contents": "İçerik",
     "previewOf": "{{name}} önizlemesi",
-    "noHeadings": "Başlık yok"
+    "noHeadings": "Başlık yok",
+    "deleting": "{{branch}} worktree'si siliniyor…",
+    "deleteFailed": "{{branch}} worktree'si silinemedi",
+    "deleteRetry": "Tekrar dene",
+    "deleteAnyway": "Betik olmadan sil"
   },
   "browser": {
     "address": "Adres",
@@ -2814,7 +2818,8 @@
       "fetch": "Fetch",
       "commitPush": "Commit et ve gönder",
       "commitSync": "Commit et ve eşitle",
-      "amend": "Son commit'i düzelt"
+      "amend": "Son commit'i düzelt",
+      "commitForcePush": "Commit et ve zorla gönder"
     },
     "reason": {
       "committing": "Commit ediliyor…",
@@ -2872,7 +2877,9 @@
       "pushSubmit": "Gönder ve PR oluştur",
       "needTitle": "Bir PR başlığı girin.",
       "needBase": "Bir hedef dal seçin.",
-      "creating": "Oluşturuluyor…"
+      "creating": "Oluşturuluyor…",
+      "leftOut_one": "{{count}} değişen dosya commit edilmedi, bu yüzden pull request'te olmayacak.",
+      "leftOut_other": "{{count}} değişen dosya commit edilmedi, bu yüzden pull request'te olmayacak."
     },
     "discardDialog": {
       "file": "“{{name}}” dosyasındaki değişikliklerden vazgeçilsin mi?",
@@ -3241,7 +3248,9 @@
     "using": "Şimdi kullanılan: {{account}}",
     "usingLeft": "Şimdi kullanılan: {{account}} · Kalan: %{{n}}",
     "left": "Kalan: %{{n}}",
-    "prompt": "Kaldığın yerden devam et."
+    "prompt": "Kaldığın yerden devam et.",
+    "noneSignedIn": "Başka hesap devralamıyor: önce birinde oturum aç.",
+    "allUsedUp": "Diğer hesapların da limitine ulaştı."
   },
   "restart": {
     "stopped": "{{client}} bu yanıt sürerken durdu.",
@@ -3341,7 +3350,9 @@
     "hookTitle": "Engellenen commit’i düzelt",
     "hookHint": "Göndermeden önce mesajı okuyun.",
     "hookPrompt": "Commit, genellikle bir hook tarafından reddedildi. Aşağıdaki çıktının bildirdiklerini bu klasörde düzelt. Hook’u atlatma, commit veya push yapma.",
-    "hookMessage": "Commit mesajı: {{message}}"
+    "hookMessage": "Commit mesajı: {{message}}",
+    "pushTitle": "Engellenen push'u düzelt",
+    "pushPrompt": "Bir hook push'u reddetti. Aşağıdaki çıktının bildirdiğini bu klasörde düzelt. Hook'u atlama ve push yapma."
   },
   "stack": {
     "on": "Bu PR’yi #{{n}} üzerine yığ",

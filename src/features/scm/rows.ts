@@ -83,3 +83,22 @@ export function failureKind(text: string): 'lint' | 'hook' | null {
   }
   return /\bhook\b/i.test(text) ? 'hook' : null
 }
+
+/** A refusal by the server or the network, whatever else the output says. */
+const REMOTE =
+  /authentication failed|repository not found|not a git repository|does not appear to be a git repository|permission denied|protected branch|pre-receive hook declined|non-fast-forward|fetch first|updates were rejected|stale info|submodule|unable to access|could not resolve host|network is unreachable|connection timed out|failed to connect|rpc failed|remote end hung up/i
+
+/**
+ * Whether a push failed in a hook on this computer, which an agent can fix.
+ * Ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
+ */
+export function isPushHookFailure(text: string): boolean {
+  if (REMOTE.test(text)) {
+    return false
+  }
+  return (
+    /hook declined to push|\b(?:pre-push|prepush)\b/i.test(text) ||
+    (/\b(?:husky|lint-staged|lefthook|eslint|oxlint|lint)\b/i.test(text) &&
+      /\b(?:failed to push|git push)\b/i.test(text))
+  )
+}

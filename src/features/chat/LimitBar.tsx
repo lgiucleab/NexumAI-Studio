@@ -14,7 +14,7 @@ import {
 } from '../../components/ui/dropdown-menu'
 import type { Session } from '../../lib/api'
 import { useApp } from '../../stores/app'
-import { STALE, useLimits } from '../../stores/limits'
+import { STALE, useLimits, whyNone } from '../../stores/limits'
 import { useNow } from '../sidebar/settled'
 import { sendTime } from './format'
 import { switchTargets } from './switchTargets'
@@ -27,6 +27,8 @@ export function LimitBar({ session }: { session: Session }) {
   const accounts = useApp((s) => s.accounts)
   const status = useApp((s) => s.status)
   const now = useNow()
+  const account = accounts.find((a) => a.id === session.accountId)
+  const why = wait && account ? whyNone(account, now) : null
   if (!wait && !switching) {
     return null
   }
@@ -49,7 +51,8 @@ export function LimitBar({ session }: { session: Session }) {
     <div role="status" className={shell}>
       <span className="min-w-0 flex-1 basis-60">
         {time ? t('limit.hitResets', { client, time }) : t('limit.hit', { client })}{' '}
-        {can && t(wait.auto ? 'limit.willContinue' : 'limit.wontContinue')}
+        {can && t(wait.auto ? 'limit.willContinue' : 'limit.wontContinue')}{' '}
+        {why && t(why === 'usedUp' ? 'limit.allUsedUp' : 'limit.noneSignedIn')}
       </span>
       {can && wait.auto && (
         <Button size="xs" variant="outline" onClick={() => setAuto(session.id, false)}>

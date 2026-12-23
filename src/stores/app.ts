@@ -9,7 +9,7 @@ import { useOwnHistory } from '../lib/terminal/history'
 import { arrayMove } from '@dnd-kit/sortable'
 import { toast } from 'sonner'
 import { hostOf } from '../lib/place'
-import { toastError, toastLeftOut } from '../lib/toast'
+import { errorText, toastError, toastLeftOut } from '../lib/toast'
 import { listen } from '@tauri-apps/api/event'
 import { z } from 'zod'
 import * as s from '../lib/bindings.zod'
@@ -229,6 +229,8 @@ export type State = {
   running: Record<string, boolean>
   /** What the agent in each terminal is doing, by its title; a terminal without one has none. */
   titles: Record<string, TitleStatus>
+  /** The chats whose worktree is being deleted. */
+  deleting: Record<string, boolean>
   draft: Draft
   /** Git status per target (`targetKey`); null = not a repository. */
   git: Record<string, GitStatus | null | 'loading'>
@@ -429,7 +431,8 @@ export type Actions = {
   initGit(projectId: string): Promise<void>
   /** A commit message from the session's CLI; null when it failed. */
   writeMessage(sessionId: string, repo?: string): Promise<string | null>
-  deleteWorktree(sessionId: string): Promise<void>
+  /** `skipScript`: without the project's archive script, after it failed. */
+  deleteWorktree(sessionId: string, skipScript?: boolean): Promise<void>
   /**
    * Cleanup: removes a chat's worktree and archives its chats; `changes`: uncommitted work may
    * go. The branches kept, or null when it failed.
@@ -598,6 +601,7 @@ export const initialState: State = {
   commands: {},
   running: {},
   titles: {},
+  deleting: {},
   draft: {
     accountId: null,
     model: null,
@@ -754,6 +758,10 @@ export function isBusy(state: State, session: Session): boolean {
     !!state.running[`cli:${session.id}`]
   )
 }
+
+/** Whether a session's agent is in the middle of something: a turn, or its terminal. */
+export const isWorking = (state: State, session: Session): boolean =>
+  session.status === 'running' || !!state.running[`cli:${session.id}`]
 
 /** Whether some session of the project (other than `except`) has a live CLI. */
 export function anotherActive(state: State, projectId: string, except?: string): boolean {
@@ -2791,20 +2799,47 @@ export const useApp = create<State & Actions>()((set, get) => {
       }
     },
 
-    async deleteWorktree(sessionId) {
+    async deleteWorktree(sessionId, skipScript = false) {
       const session = findSession(get(), sessionId)
+      if (!session || get().deleting[sessionId]) {
+        return
+      }
       // A handed-off chat shares the worktree: it goes for all of them.
-      const sharers = (session ? (get().sessions[session.projectId] ?? []) : []).filter(
-        (x) => x.id === sessionId || (!!x.worktreePath && x.worktreePath === session?.worktreePath)
+      const sharers = (get().sessions[session.projectId] ?? []).filter(
+        (x) => x.id === sessionId || (!!x.worktreePath && x.worktreePath === session.worktreePath)
       )
-      const done = await attempt(async () => {
-        const archive = await useHooks.getState().archiveChoice(sessionId, session?.projectId ?? '')
-        return archived(session?.projectId, archive, () =>
+      const branch = session.branch ?? ''
+      // One message from start to end: a big folder takes a while, and a failure can be tried again.
+      const id = `delete:${sessionId}`
+      set((s) => ({ deleting: { ...s.deleting, [sessionId]: true } }))
+      let done: KeptBranch[]
+      try {
+        const archive = skipScript
+          ? { runArchive: false, approvedOnce: null }
+          : await useHooks.getState().archiveChoice(sessionId, session.projectId)
+        toast.loading(i18n.t('changes.deleting', { branch }), { id })
+        done = await archived(session.projectId, archive, () =>
           api.sessionsDeleteWorktree(sessionId, archive)
         )
-      })
-      if (!done || !session) {
+        toast.dismiss(id)
+      } catch (e) {
+        const script = (e as ApiError).code === 'hooks.archive_failed'
+        toast.error(i18n.t('changes.deleteFailed', { branch }), {
+          id,
+          description: errorText(e as ApiError),
+          duration: Infinity,
+          closeButton: true,
+          action: {
+            label: script ? i18n.t('changes.deleteAnyway') : i18n.t('changes.deleteRetry'),
+            onClick: () => void get().deleteWorktree(sessionId, script)
+          }
+        })
         return
+      } finally {
+        set((s) => {
+          const { [sessionId]: _, ...deleting } = s.deleting
+          return { deleting }
+        })
       }
       // A team ends with its worktree.
       await Promise.all([refreshSessions(session.projectId), get().refreshTeams()])

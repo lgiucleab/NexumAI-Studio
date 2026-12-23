@@ -87,7 +87,12 @@ function composer(base: string) {
     loadPr: vi.fn(async () => {}),
     run: async (_op: string, fn: () => Promise<unknown>) => fn().then(() => true)
   } as unknown as Scm
-  const st = { branch: 'nexum/login', upstream: 'origin/nexum/login', ahead: 0 } as GitStatus
+  const st = {
+    branch: 'nexum/login',
+    upstream: 'origin/nexum/login',
+    ahead: 0,
+    files: [] as GitStatus['files']
+  } as GitStatus
   show(<PrComposer target={target} st={st} session={undefined} scm={scm} />)
   fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Login screen' } })
 }

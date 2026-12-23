@@ -16,6 +16,7 @@ export function actionLabel(t: TFunction, id: ScmOp | MenuItem['id']): string {
     fastForward: t('scm.action.fastForward'),
     fetch: t('scm.action.fetch'),
     commitPush: t('scm.action.commitPush'),
+    commitForcePush: t('scm.action.commitForcePush'),
     commitSync: t('scm.action.commitSync'),
     amend: t('scm.action.amend')
   }
