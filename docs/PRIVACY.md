@@ -22,11 +22,20 @@ The NexumAI runs it. To contact us, open an issue in the repository: [https://gi
 
 ## What never leaves your computer
 
-- Your CLI logins and credentials (Claude Code, Codex, Gemini, OpenCode and the others in Settings › Agents). Signing in to them is always done by the official CLI on your computer.
+- Your CLI logins and credentials (Claude Code, Codex, Gemini, OpenCode and the others in Settings › Agents). Signing in to them is always done by the official CLI on your computer. The one exception is live usage, if you turn it on: see below.
 - The private halves of your keys.
 - What you say when you dictate. Speech is turned into text on your computer and the audio is not kept. Dictation needs a speech model, which the app downloads from Hugging Face only when you press Download; Hugging Face then sees your IP address, as with any download.
 - What you type in terminals. Each project's shell history is kept in the app's data folder, unless you turn that off in Settings → Terminal. Importing terminal colors reads Ghostty's or Warp's files only when you press the button.
 - The project files you open and edit. Text you haven't saved yet is kept in the app's encrypted database until you save or discard it. Notebooks run with the Python on your computer, only after you allow it for that notebook; what a notebook's own code does is up to that code. If your Python lacks `ipykernel`, the app downloads it from PyPI only when you press the button; PyPI then sees your IP address.
+
+## Live usage (off unless you turn it on)
+
+The app can ask each provider how much of your limits is left. It does so only after you say yes, and you can turn it off, for all or for one provider, in Settings → Usage.
+
+- **What it reads.** The sign-in that provider's CLI already keeps on your computer. If it is in the macOS keychain, your system asks you first, and only you can answer.
+- **Where it goes.** Straight from your computer to that provider and nowhere else: Anthropic, OpenAI, Cursor, Google, xAI or Kimi. Some also need your account's id with them. For Copilot, the app asks GitHub through your own `gh`.
+- **How often.** Every 15 minutes while the app is in view, or when you press refresh.
+- **What is kept.** The sign-in stays in memory, is never written down or logged, and is forgotten when it expires, when you turn live usage off or when you quit. The app never renews it. The percentages and reset times it gets back are kept on your computer.
 
 ## The built-in browser
 
@@ -61,6 +70,13 @@ To erase this data: Settings → Browser signs a profile out of its sites or rem
 - **Telegram bots.** The bot's token is kept in your system's secret store and sent only to Telegram. While the app is open, it reads the bot's messages directly from Telegram. What you write to the bot, the agent's answers and what it asks to do, such as commands and the text of edits, pass through Telegram, which can read them under its own privacy policy. The app keeps your Telegram id and first name, to answer only you. Messages from other people are ignored and not kept. Removing the bot deletes its token from your computer; its messages stay in Telegram until you delete them there.
 - **Themes.** A theme is downloaded from the git address you give, whose site sees your IP address. Themes only change colors and stay on your computer.
 
+## Updates, sounds, resources and company policy
+
+- **Updates.** The app looks for a new version in this project's releases on GitHub, which sees your IP address. In Settings → Updates you can stop it from looking by itself.
+- **Sounds.** If you pick your own file for a notification, the app keeps only where the file is.
+- **Resources.** To show the processor and memory in use, the app looks at the programs it started. Nothing of it is saved or sent.
+- **Company policy.** An administrator can turn anonymous usage data off, choose how updates work and limit which CLIs start. The app reads that from the computer's own settings when it opens and sends nothing about it.
+
 ## Other computers (SSH, WSL and cloud machines)
 
 - **SSH hosts.** The app connects straight from your computer to the hosts you add; nothing passes through our server. What you write to an agent there, and the files and commands it works with, are on that computer. The chat itself is kept in the encrypted database on your computer. Hosts and their chats are not synced.
@@ -88,7 +104,7 @@ In the app, go to Settings → Profile → Delete account. This cancels a runnin
 
 ## Anonymous usage data (off unless you turn it on)
 
-The app sends nothing about how you use it unless you turn on Settings → Privacy → "Share anonymous usage data". It is off by default, and it stays off on a computer where `DO_NOT_TRACK` or `NEXUM_TELEMETRY_DISABLED` is set, or in automated (CI) runs.
+The app sends nothing about how you use it unless you turn on Settings → Privacy → "Share anonymous usage data". It is off by default, and it stays off on a computer where `DO_NOT_TRACK` or `NEXUM_TELEMETRY_DISABLED` is set, where your organization turned it off, or in automated (CI) runs.
 
 When it is on, the app sends these events, and nothing else, to PostHog's EU Cloud, with location lookup from your IP address turned off and no person profiles:
 

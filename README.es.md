@@ -32,7 +32,9 @@ Nunca llama a la API de un modelo ni te pide una clave de API. Tus inicios de se
 - **Revisión.** Compara con cualquier rama o commit, comenta líneas y envía los comentarios a un agente, mira qué líneas escribieron los agentes y sigue las comprobaciones e hilos de un pull request en una pestaña. Un grafo de Git muestra el historial.
 - **Código y archivos.** Edita con guardado automático y un aviso cuando un agente cambia el mismo archivo, ve a las definiciones, encuentra cualquier archivo con ⌘P / Ctrl+P y gestiona los archivos desde el árbol. El Markdown se edita con formato, los CSV como tablas, y los cuadernos de Jupyter se ejecutan con tu propio Python. Visores de PDF, imágenes, sonido y vídeo.
 - **Un navegador integrado.** Páginas en pestañas, cada una con su historial, búsqueda en la página, zoom, descargas y tamaños de móvil, tableta y portátil. Con Anotar puedes elegir una parte de la página, o dibujar sobre ella, y pasarla a un chat con una nota. Los perfiles mantienen sesiones separadas, las cookies se importan de Chrome sitio a sitio y los accesos guardados solo se rellenan cuando eliges uno.
-- **Actividad y uso.** Mira qué agentes te necesitan y cuánto queda de cada límite, desde la barra lateral y la barra de estado.
+- **Actividad y uso.** Mira qué agentes te necesitan y cuánto queda de cada límite, desde la barra lateral y la barra de estado. Activa el uso en vivo para preguntar directamente a cada proveedor.
+- **Notificaciones.** Un sonido para cada tipo, o tu propio archivo, y silencio para un chat o un worktree entero.
+- **Recursos.** El procesador y la memoria que usa cada chat y cada terminal, con un botón para terminarlos.
 - **Dictado.** Habla en vez de escribir. La voz se convierte en texto en tu ordenador, con un modelo que tú decides descargar.
 - **Equipos y colas.** Pasa trabajo entre agentes, deja que un coordinador ponga a trabajar a otros en worktrees separados y deja mensajes en cola para cuando se renueve un límite.
 - **Automatizaciones.** Mensajes que se ejecutan con un horario, cada uno como un chat normal, también con la app cerrada si lo marcas.
@@ -40,7 +42,8 @@ Nunca llama a la API de un modelo ni te pide una clave de API. Tus inicios de se
 - **Servidores MCP y skills.** Una sola lista de servidores MCP para todos tus agentes, y skills que puedes compartir con un enlace.
 - **El comando `nexum`.** Crea worktrees y chats desde una terminal, o deja que lo haga un agente.
 - **Tu propio bot de Telegram.** Escríbele desde el móvil; el agente trabaja en tu ordenador y te pregunta antes de editar.
-- **Temas.** Colores de un repositorio de git o de una carpeta, en el formato de Orca.
+- **Temas.** Colores de un repositorio de git o de una carpeta, en el formato de Orca, y tres iconos de la app.
+- **Tus propios atajos.** Cambia cualquiera en los ajustes o en `keybindings.json`.
 - **Agentes en otros ordenadores.** Ejecuta un chat o una terminal en un ordenador con Linux o macOS al que llegues por SSH, o en una distribución de Linux de WSL. Sus archivos, cambios, commits y puertos se ven aquí, y los agentes siguen trabajando si se corta la conexión. La app instala allí un pequeño ayudante, solo si aceptas.
 - **Máquinas en la nube (experimental).** Las crean y las destruyen tus propios scripts: mira [Máquinas en la nube](#máquinas-en-la-nube).
 - **Ventanas.** Lleva un chat, una terminal o un archivo a su propia ventana.
@@ -58,7 +61,7 @@ Descarga el instalador para tu sistema desde la [última versión](https://githu
 | Windows | `.msi` o `.exe`      |
 | Linux   | `.AppImage` o `.deb` |
 
-La app se actualiza sola: cuando sale una versión nueva, un aviso ofrece **Reiniciar para actualizar**.
+La app se actualiza sola: cuando sale una versión nueva, un aviso ofrece **Reiniciar para actualizar**. En **Ajustes → Actualizaciones** puedes hacer que solo te avise, que nunca busque por su cuenta o que espere unos días desde que sale una versión.
 
 Las versiones aún no están firmadas, así que la primera apertura necesita un paso más:
 
@@ -80,10 +83,30 @@ machines:
 
 Se ejecutan en tu ordenador, después de que la app te los muestre y los aceptes. `create` imprime cómo llegar a la máquina por SSH, por ejemplo `root@203.0.113.7`, en su última línea, cuando SSH ya responde. Si falla o lo detienes, también se ejecuta `destroy`. Ambos reciben `NEXUM_ROOT_PATH`, `NEXUM_MACHINE_ID` y `NEXUM_MACHINE_NAME`; `destroy` recibe además `NEXUM_MACHINE_ADDRESS`. Quitar el host de la lista no elimina la máquina: usa **Destruir la máquina**. Tu proveedor puede cobrarte mientras exista.
 
+## Política de empresa
+
+Un administrador puede decidir tres cosas en un ordenador:
+
+```json
+{ "telemetry": false, "updates": "check", "allowedClis": ["claude", "codex"] }
+```
+
+- `telemetry`: `false` mantiene desactivados los datos de uso anónimos.
+- `updates`: `off`, `check` o `install`. Con `off` la app nunca busca por su cuenta; el botón de los ajustes sigue funcionando.
+- `allowedClis`: las únicas CLI que la app puede iniciar.
+
+| Sistema | Dónde                                                                                              |
+| ------- | -------------------------------------------------------------------------------------------------- |
+| macOS   | Preferencias gestionadas de `io.github.lgiucleab.nexum`                                            |
+| Windows | `HKLM\SOFTWARE\Policies\NexumAI\Studio` (`telemetry` como 0, `allowedClis` con comas o como lista) |
+| Linux   | `/etc/nexum/policy.json`, propiedad de root                                                        |
+
+Se lee al abrir la app. Si no se puede leer, se aplica lo más estricto: sin datos de uso, sin actualización automática y sin iniciar ninguna CLI, y la app dice por qué. No impide que alguien escriba el nombre de una CLI en un terminal.
+
 ## Privacidad y principios
 
 1. **Sin APIs ni claves de API de proveedores de IA.** Solo las CLI oficiales. La única excepción es el endpoint de uso de cada proveedor, para mostrar tus límites.
-2. **Tus credenciales no se mueven.** El inicio de sesión siempre lo hace la CLI oficial, en la terminal integrada. Para mostrar el uso, la app lee en memoria el token de una CLI y lo envía solo al endpoint de uso de ese proveedor. El navegador integrado guarda sus cookies y los accesos guardados en la base de datos cifrada de la app. Los accesos guardados solo se sincronizan si lo activas, cifrados de extremo a extremo con claves poscuánticas. Las claves que pegas para Linear, Jira o Telegram se quedan en el almacén de secretos de tu sistema y solo van a ese servicio.
+2. **Tus credenciales no se mueven.** El inicio de sesión siempre lo hace la CLI oficial, en la terminal integrada. Si activas el uso en vivo, la app lee en memoria el token de una CLI y lo envía solo al endpoint de uso de ese proveedor. El navegador integrado guarda sus cookies y los accesos guardados en la base de datos cifrada de la app. Los accesos guardados solo se sincronizan si lo activas, cifrados de extremo a extremo con claves poscuánticas. Las claves que pegas para Linear, Jira o Telegram se quedan en el almacén de secretos de tu sistema y solo van a ese servicio.
 3. **Cambiar de cuenta solo cambia de carpeta.** La CLI pasa a usar la carpeta de configuración de otra cuenta, con una copia de esa única conversación para poder seguirla, y nunca se copian credenciales.
 4. **Los datos de uso anónimos están desactivados** hasta que los actives.
 

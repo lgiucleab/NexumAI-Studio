@@ -22,11 +22,20 @@ El proyecto NexumAI Studio. Para contactarnos, abre una incidencia en el reposit
 
 ## Qué nunca sale de tu ordenador
 
-- Tus inicios de sesión y credenciales de las CLI (Claude Code, Codex, Gemini, OpenCode y las demás de Ajustes › Agentes). Iniciar sesión en ellas lo hace siempre la CLI oficial en tu ordenador.
+- Tus inicios de sesión y credenciales de las CLI (Claude Code, Codex, Gemini, OpenCode y las demás de Ajustes › Agentes). Iniciar sesión en ellas lo hace siempre la CLI oficial en tu ordenador. La única excepción es el uso en vivo, si lo activas: mira más abajo.
 - Lo que dices al dictar. La voz se convierte en texto en tu ordenador y el audio no se guarda. El dictado necesita un modelo de voz, que la app descarga de Hugging Face solo cuando pulsas Descargar; Hugging Face ve entonces tu dirección IP, como en cualquier descarga.
 - Lo que escribes en los terminales. El historial de la shell de cada proyecto se guarda en la carpeta de datos de la app, salvo que lo desactives en Ajustes → Terminal. Importar colores lee los archivos de Ghostty o Warp solo cuando pulsas el botón.
 - Los archivos de proyecto que abres y editas. El texto que aún no has guardado se conserva en la base de datos cifrada de la app hasta que lo guardas o lo descartas. Los cuadernos se ejecutan con el Python de tu ordenador, solo después de que lo permitas para ese cuaderno; lo que haga el código de un cuaderno depende de ese código. Si a tu Python le falta `ipykernel`, la app lo descarga de PyPI solo cuando pulsas el botón; PyPI ve entonces tu dirección IP.
 - Las mitades privadas de tus claves.
+
+## Uso en vivo (desactivado salvo que lo actives)
+
+La aplicación puede preguntar a cada proveedor cuánto queda de tus límites. Solo lo hace después de que digas que sí, y puedes desactivarlo, para todos o para un proveedor, en Ajustes → Uso.
+
+- **Qué lee.** El inicio de sesión que la CLI de ese proveedor ya guarda en tu ordenador. Si está en el llavero de macOS, tu sistema te pregunta antes, y solo tú puedes responder.
+- **Adónde va.** Directamente de tu ordenador a ese proveedor y a ningún otro sitio: Anthropic, OpenAI, Cursor, Google, xAI o Kimi. Algunos necesitan también el id de tu cuenta con ellos. Para Copilot, la aplicación pregunta a GitHub con tu propio `gh`.
+- **Cada cuánto.** Cada 15 minutos mientras la aplicación está a la vista, o cuando pulsas actualizar.
+- **Qué se guarda.** El inicio de sesión se queda en memoria, nunca se escribe ni se registra, y se olvida cuando caduca, cuando desactivas el uso en vivo o cuando cierras la aplicación. La aplicación nunca lo renueva. Los porcentajes y las horas de reinicio que recibe se guardan en tu ordenador.
 
 ## El navegador integrado
 
@@ -61,6 +70,13 @@ Para borrar estos datos: Ajustes → Navegador cierra la sesión de un perfil en
 - **Bots de Telegram.** El token del bot se guarda en el almacén de secretos de tu sistema y se envía solo a Telegram. Mientras la app está abierta, lee los mensajes del bot directamente de Telegram. Lo que escribes al bot, las respuestas del agente y lo que pide hacer, como comandos y el texto de las ediciones, pasan por Telegram, que puede leerlos según su propia política de privacidad. La app guarda tu id de Telegram y tu nombre, para responderte solo a ti. Los mensajes de otras personas se ignoran y no se guardan. Al quitar el bot, su token se borra de tu ordenador; sus mensajes siguen en Telegram hasta que los borres allí.
 - **Temas.** Un tema se descarga de la dirección de git que indiques, cuyo sitio ve tu dirección IP. Los temas solo cambian colores y se quedan en tu ordenador.
 
+## Actualizaciones, sonidos, recursos y política de empresa
+
+- **Actualizaciones.** La aplicación busca versiones nuevas en las publicaciones de este proyecto en GitHub, que ve tu dirección IP. En Ajustes → Actualizaciones puedes hacer que no busque por su cuenta.
+- **Sonidos.** Si eliges tu propio archivo para una notificación, la aplicación solo guarda dónde está.
+- **Recursos.** Para mostrar el procesador y la memoria en uso, la aplicación mira los programas que ha iniciado. Nada de eso se guarda ni se envía.
+- **Política de empresa.** Un administrador puede desactivar los datos de uso anónimos, elegir cómo funcionan las actualizaciones y limitar qué CLI se inician. La aplicación lo lee de los ajustes del propio ordenador al abrirse y no envía nada sobre ello.
+
 ## Otros ordenadores (SSH, WSL y máquinas en la nube)
 
 - **Hosts SSH.** La app se conecta directamente desde tu ordenador a los hosts que añades; nada pasa por nuestro servidor. Lo que escribes a un agente de allí, y los archivos y comandos con los que trabaja, están en ese ordenador. El chat se guarda en la base de datos cifrada de tu ordenador. Los hosts y sus chats no se sincronizan.
@@ -88,7 +104,7 @@ En la aplicación, ve a Ajustes → Perfil → Eliminar cuenta. Esto cancela una
 
 ## Datos de uso anónimos (desactivados salvo que los actives)
 
-La aplicación no envía nada sobre cómo la usas salvo que actives Ajustes → Privacidad → «Compartir datos de uso anónimos». Viene desactivado, y sigue desactivado en un ordenador donde esté definido `DO_NOT_TRACK` o `NEXUM_TELEMETRY_DISABLED`, o en ejecuciones automáticas (CI).
+La aplicación no envía nada sobre cómo la usas salvo que actives Ajustes → Privacidad → «Compartir datos de uso anónimos». Viene desactivado, y sigue desactivado en un ordenador donde esté definido `DO_NOT_TRACK` o `NEXUM_TELEMETRY_DISABLED`, donde tu organización los haya desactivado, o en ejecuciones automáticas (CI).
 
 Si lo activas, la aplicación envía estos eventos, y nada más, a la nube europea de PostHog, sin localizarte por tu dirección IP y sin perfiles de personas:
 

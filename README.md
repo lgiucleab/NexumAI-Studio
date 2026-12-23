@@ -32,7 +32,9 @@ It never calls a model API and never asks for an API key. Your CLI sign-ins stay
 - **Review.** Compare with any branch or commit, comment on lines and send the comments to an agent, see which lines agents wrote, and follow a pull request's checks and threads in a tab. A Git graph shows the history.
 - **Code and files.** Edit with autosave and a warning when an agent changes the same file, go to definitions, find any file with ⌘P / Ctrl+P, and manage files from the tree. Markdown is edited formatted, CSV files as tables, and Jupyter notebooks run with your own Python. PDF, image, sound and video viewers.
 - **A built-in browser.** Pages in tabs, each with its history, find on page, zoom, downloads, and phone, tablet and laptop sizes. Annotate lets you pick or draw on part of a page and hand it to a chat with a note. Profiles keep separate sign-ins, cookies can be imported from Chrome site by site, and saved logins fill only when you pick one.
-- **Activity and usage.** See which agents need you, and how much of each limit is left, from the sidebar and the status bar.
+- **Activity and usage.** See which agents need you, and how much of each limit is left, from the sidebar and the status bar. Turn on live usage to ask each provider directly.
+- **Notifications.** A sound for each kind, or your own file, and mute for one chat or a whole worktree.
+- **Resources.** The processor and memory each chat and terminal uses, with a button to end one.
 - **Dictation.** Talk instead of typing. Speech is turned into text on your computer, with a model you choose to download.
 - **Teams and queues.** Hand work between agents, let a coordinator start its own workers in separate worktrees, and queue prompts for when a limit resets.
 - **Automations.** Prompts that run on a schedule, each as a normal chat, also with the app closed if you tick it.
@@ -40,7 +42,8 @@ It never calls a model API and never asks for an API key. Your CLI sign-ins stay
 - **MCP servers and skills.** One list of MCP servers for all your agents, and skills you can share with a link.
 - **The `nexum` command.** Start worktrees and chats from a terminal, or let an agent do it.
 - **A Telegram bot of your own.** Write to it from your phone; the agent works on your computer and asks you before it edits.
-- **Themes.** Colors from a git repository or a folder, in Orca's format.
+- **Themes.** Colors from a git repository or a folder, in Orca's format, and three app icons.
+- **Your own shortcuts.** Change any of them in the settings or in `keybindings.json`.
 - **Agents on other computers.** Run a chat or a terminal on a Linux or macOS computer you reach by SSH, or in a Linux distribution of WSL. Its files, changes, commits and ports show up here, and agents keep working when the connection drops. It installs a small helper there, only after you say yes.
 - **Cloud machines (experimental).** Your own scripts make and destroy them: see [Cloud machines](#cloud-machines).
 - **Windows.** Move a chat, terminal or file to a window of its own.
@@ -58,7 +61,7 @@ Download the installer for your system from the [latest release](https://github.
 | Windows | `.msi` or `.exe`      |
 | Linux   | `.AppImage` or `.deb` |
 
-The app updates itself: when a new version is out, a banner offers **Restart to update**.
+The app updates itself: when a new version is out, a banner offers **Restart to update**. In **Settings → Updates** you can have it only tell you, never look by itself, or wait some days after a version comes out.
 
 Builds are not code-signed yet, so the first launch needs one extra step:
 
@@ -80,10 +83,30 @@ machines:
 
 They run on your computer, after the app has shown them to you and you have said yes. `create` prints how to reach the machine by SSH, such as `root@203.0.113.7`, as its last line, once SSH answers. If it fails or you stop it, `destroy` runs too. Both get `NEXUM_ROOT_PATH`, `NEXUM_MACHINE_ID` and `NEXUM_MACHINE_NAME`; `destroy` also gets `NEXUM_MACHINE_ADDRESS`. Removing the host from the list does not end the machine: use **Destroy machine**. Your cloud provider may charge you while it exists.
 
+## Company policy
+
+An administrator can decide three things for a computer:
+
+```json
+{ "telemetry": false, "updates": "check", "allowedClis": ["claude", "codex"] }
+```
+
+- `telemetry`: `false` keeps anonymous usage data off.
+- `updates`: `off`, `check` or `install`. With `off` the app never looks by itself; the button in the settings still works.
+- `allowedClis`: the only CLIs the app may start.
+
+| System  | Where                                                                                              |
+| ------- | -------------------------------------------------------------------------------------------------- |
+| macOS   | Managed preferences for `io.github.lgiucleab.nexum`                                                |
+| Windows | `HKLM\SOFTWARE\Policies\NexumAI\Studio` (`telemetry` as 0, `allowedClis` with commas or as a list) |
+| Linux   | `/etc/nexum/policy.json`, owned by root                                                            |
+
+It is read when the app starts. If it can't be read, the strictest applies: no usage data, no automatic update and no CLI starts, and the app says why. It does not stop someone from typing a CLI's name in a terminal.
+
 ## Privacy and principles
 
 1. **No AI provider APIs or API keys.** Only the official CLIs. The one exception is each provider's own usage endpoint, to show your limits.
-2. **Your credentials stay put.** Sign-in always happens in the official CLI, in the built-in terminal. To show usage, the app reads a CLI's token in memory and sends it only to that provider's usage endpoint. The built-in browser keeps its cookies and saved logins in the app's encrypted database. Saved logins sync only if you turn that on, end-to-end encrypted with post-quantum keys. Keys you paste for Linear, Jira or Telegram stay in your system's secret store and go only to that service.
+2. **Your credentials stay put.** Sign-in always happens in the official CLI, in the built-in terminal. If you turn on live usage, the app reads a CLI's token in memory and sends it only to that provider's usage endpoint. The built-in browser keeps its cookies and saved logins in the app's encrypted database. Saved logins sync only if you turn that on, end-to-end encrypted with post-quantum keys. Keys you paste for Linear, Jira or Telegram stay in your system's secret store and go only to that service.
 3. **Account switching only changes folders.** It points the CLI at another account's config folder, with a copy of that one conversation so it can go on, and never copies credentials.
 4. **Anonymous usage data is off** until you turn it on.
 
