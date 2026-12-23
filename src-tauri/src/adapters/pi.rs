@@ -107,6 +107,7 @@ impl AgentAdapter for PiAdapter {
         let mut cmd = Command::new(&cli);
         cmd.args(["--mode", "rpc"])
             .current_dir(project_dir)
+            .envs(options.extra_env.clone())
             .envs(env.clone());
         if let Some(session) = &options.resume {
             let flag = if options.fork { "--fork" } else { "--session" };

@@ -32,7 +32,8 @@
     "cli": {
       "missing": "未安裝該 CLI，或 NexumAI Studio 找不到它。",
       "failed": "CLI 無法啟動或意外停止。",
-      "too_old": "此版本的 CLI 過舊，無法用於聊天。請在「設定 › 代理程式」中更新。"
+      "too_old": "此版本的 CLI 過舊，無法用於聊天。請在「設定 › 代理程式」中更新。",
+      "install": "無法變更 nexum 指令。可能已有同名的其他程式。"
     },
     "unknown": "發生了一些問題。",
     "account": {
@@ -517,7 +518,12 @@
       "cancel": "取消",
       "close": "關閉",
       "history": "依專案保存 Shell 歷史",
-      "historyDescription": "新終端機只記住在該專案或 worktree 中輸入的指令。關閉後使用你平常的 Shell 歷史。"
+      "historyDescription": "新終端機只記住在該專案或 worktree 中輸入的指令。關閉後使用你平常的 Shell 歷史。",
+      "command": "nexum 指令",
+      "commandDescription": "應用程式開啟時，可從終端機啟動並指揮聊天。在 Nexum 開啟的聊天和終端機裡，代理也能使用它。",
+      "commandInstall": "安裝到終端機",
+      "commandRemove": "從終端機移除",
+      "commandPath": "你的終端機還不會在 {{folder}} 中尋找。請將該資料夾加入 PATH。"
     },
     "passwords": {
       "saved": "已儲存的登入資訊",

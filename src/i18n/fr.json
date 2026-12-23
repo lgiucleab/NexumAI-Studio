@@ -32,7 +32,8 @@
     "cli": {
       "missing": "Le CLI n'est pas installé, ou NexumAI Studio ne le trouve pas.",
       "failed": "Le CLI n'a pas pu démarrer ou s'est arrêté de façon inattendue.",
-      "too_old": "Cette version de la CLI est trop ancienne pour les discussions. Mettez-la à jour dans Réglages › Agents."
+      "too_old": "Cette version de la CLI est trop ancienne pour les discussions. Mettez-la à jour dans Réglages › Agents.",
+      "install": "Impossible de modifier la commande nexum. Un autre programme du même nom gêne peut-être."
     },
     "unknown": "Une erreur s'est produite.",
     "account": {
@@ -517,7 +518,12 @@
       "cancel": "Annuler",
       "close": "Fermer",
       "history": "Historique du shell par projet",
-      "historyDescription": "Les nouveaux terminaux ne retiennent que les commandes saisies dans ce projet ou worktree. Désactivez pour utiliser votre historique habituel."
+      "historyDescription": "Les nouveaux terminaux ne retiennent que les commandes saisies dans ce projet ou worktree. Désactivez pour utiliser votre historique habituel.",
+      "command": "La commande nexum",
+      "commandDescription": "Lance et guide des chats depuis un terminal quand l’app est ouverte. Les agents peuvent aussi l’utiliser dans les chats et terminaux ouverts par Nexum.",
+      "commandInstall": "Installer dans le terminal",
+      "commandRemove": "Retirer du terminal",
+      "commandPath": "Votre terminal ne cherche pas encore dans {{folder}}. Ajoutez ce dossier à votre PATH."
     },
     "passwords": {
       "saved": "Identifiants enregistrés",

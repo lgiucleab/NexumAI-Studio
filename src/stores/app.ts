@@ -1152,6 +1152,7 @@ export const useApp = create<State & Actions>()((set, get) => {
   let teamsListening = false
   /** Whether `load` already listens for automations. */
   let automationsListening = false
+  let chatsListening = false
   /** Whether `load` already listens for background limits readings. */
   let usageListening = false
   /** Whether `load` already listens for background task changes. */
@@ -1482,6 +1483,11 @@ export const useApp = create<State & Actions>()((set, get) => {
           })
           new Set(going.map((a) => a.setup.projectId)).forEach((p) => void refreshSessions(p))
         })
+      }
+      // The `nexum` command made or changed a chat.
+      if (!chatsListening) {
+        chatsListening = true
+        void listenTo('sessions://changed', z.string(), (project) => void refreshSessions(project))
       }
       // The backend read an account's limits in the background.
       if (!usageListening) {

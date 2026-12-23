@@ -188,7 +188,10 @@ impl AgentAdapter for AcpAdapter {
             &self.extra_env,
         )?;
         let mut cmd = tokio::process::Command::new(&cli);
-        cmd.args(args).current_dir(project_dir).envs(env.clone());
+        cmd.args(args)
+            .current_dir(project_dir)
+            .envs(options.extra_env.clone())
+            .envs(env.clone());
         let Piped {
             child,
             stdin,

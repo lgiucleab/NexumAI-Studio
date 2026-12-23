@@ -607,6 +607,15 @@ export type CommandInput = {
 /**  Which scripts run when both the repo file and a local script exist. */
 export type CommandSource = "file" | "local" | "both";
 
+/**  Whether the user's own terminals have the command. */
+export type CommandStatus = {
+	installed: boolean,
+	/**  The folder it goes in. */
+	folder: string,
+	/**  Whether the user's terminals look in that folder. */
+	onPath: boolean,
+};
+
 /**  One commit's whole message and files (a merge's, against its first parent). */
 export type CommitDetails = {
 	message: string,

@@ -32,7 +32,8 @@
     "cli": {
       "missing": "未安装该 CLI，或 NexumAI Studio 找不到它。",
       "failed": "CLI 无法启动或意外停止。",
-      "too_old": "此版本的 CLI 过旧，无法用于聊天。请在“设置 › 智能体”中更新。"
+      "too_old": "此版本的 CLI 过旧，无法用于聊天。请在“设置 › 智能体”中更新。",
+      "install": "无法更改 nexum 命令。可能已有同名的其他程序。"
     },
     "unknown": "出了点问题。",
     "account": {
@@ -517,7 +518,12 @@
       "cancel": "取消",
       "close": "关闭",
       "history": "按项目保存 Shell 历史",
-      "historyDescription": "新终端只记住在该项目或 worktree 中输入的命令。关闭后使用你平常的 Shell 历史。"
+      "historyDescription": "新终端只记住在该项目或 worktree 中输入的命令。关闭后使用你平常的 Shell 历史。",
+      "command": "nexum 命令",
+      "commandDescription": "应用打开时，可从终端启动并指挥聊天。在 Nexum 打开的聊天和终端里，代理也能使用它。",
+      "commandInstall": "安装到终端",
+      "commandRemove": "从终端移除",
+      "commandPath": "你的终端还不会在 {{folder}} 中查找。请把该文件夹加入 PATH。"
     },
     "passwords": {
       "saved": "已保存的登录信息",

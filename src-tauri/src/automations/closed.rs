@@ -74,6 +74,11 @@ pub fn take_over(data_dir: &Path) {
     drop(free(RUN_LOCK, GIVE_WAY));
 }
 
+/// Whether the app that keeps its data in `data_dir` is open.
+pub fn app_is_open(data_dir: &Path) -> bool {
+    matches!(lock(data_dir, APP_LOCK), Ok(None))
+}
+
 /// Writes when the next run with the app closed is due, or removes the file.
 pub fn write_next(db: &Db, data_dir: &Path) {
     let file = data_dir.join(NEXT);

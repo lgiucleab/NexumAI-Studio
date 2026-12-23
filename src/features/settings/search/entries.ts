@@ -137,6 +137,12 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
       title: 'settings.terminal.history',
       description: 'settings.terminal.historyDescription',
       keywords: ['zsh', 'bash', 'fish', 'commands']
+    },
+    {
+      id: 'nexumCommand',
+      title: 'settings.terminal.command',
+      description: 'settings.terminal.commandDescription',
+      keywords: ['cli', 'path', 'install', 'script']
     }
   ],
   editor: [

@@ -12,6 +12,7 @@ pub mod automations;
 mod bindings;
 pub mod browser;
 pub mod cleanup;
+pub mod cli;
 pub mod commands;
 pub mod drops;
 pub mod editors;
@@ -70,6 +71,7 @@ pub fn install_tls_provider() {
 pub fn run() {
     // Before anything else: Finder and desktop launchers give a bare PATH.
     adapters::discovery::adopt_login_shell_path();
+    cli::offer();
     install_tls_provider();
     tauri::Builder::default()
         // Only Rust calls it (`projects_pick_folder`); no JS permission is granted.
@@ -141,10 +143,13 @@ pub fn run() {
             usage::probe::start(app.handle());
             keep_awake::start(app.handle());
             cleanup::commands::start(app.handle());
+            cli::server::start(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             commands::app_status,
+            cli::commands::cli_status,
+            cli::commands::cli_set,
             automations::commands::automations_list,
             automations::commands::automations_runs,
             automations::commands::automations_next,

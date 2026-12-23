@@ -81,6 +81,8 @@ pub struct SpawnOptions {
     /// Reasoning effort (`--effort` for Claude: low … max). None = the CLI's default.
     pub effort: Option<String>,
     pub extra_args: Vec<String>,
+    /// More variables for the CLI: which chat it is, for the `nexum` command.
+    pub extra_env: Vec<(OsString, OsString)>,
     /// The CLI view's first message (Claude, Codex); the chat sends its own.
     pub prompt: Option<String>,
 }

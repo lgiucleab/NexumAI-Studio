@@ -5,8 +5,8 @@
 use super::{Automation, CHECK, CHECK_BROKEN, NO_ACCOUNT, Run, RunStatus};
 use crate::events::AgentEvent;
 use crate::projects::hooks::{self, HookKind, ScriptError, SetupPolicy};
+use crate::sessions::NewSession;
 use crate::sessions::service::{EventSink, ServiceError, SessionService};
-use crate::sessions::{NewSession, Session};
 use crate::storage::{Db, StorageError};
 use crate::{accounts, projects};
 use std::path::Path;
@@ -102,7 +102,7 @@ impl Runner<'_> {
         super::set_session(self.db, run.id, chat.id)?;
         (self.changed)();
         if setup.worktree
-            && let Err(e) = self.set_up(&chat).await
+            && let Err(e) = set_up(self.db, chat.id).await
         {
             // The agent may do without, and sees what is missing better than Nexum does.
             super::set_output(self.db, run.id, &e)?;
@@ -112,21 +112,21 @@ impl Runner<'_> {
             .await?;
         Ok(())
     }
+}
 
-    /// Runs the project's setup script in a new worktree, when it may run without asking.
-    async fn set_up(&self, chat: &Session) -> Result<(), String> {
-        let plan = crate::hooks_commands::run_plan(self.db, chat.id, HookKind::Setup).await;
-        let Some((plan, work, root)) = plan.map_err(|e| e.message)? else {
-            return Ok(());
-        };
-        if !plan.trusted || plan.policy != SetupPolicy::Run {
-            return Ok(());
-        }
-        let env = hooks::env_vars(&root, &work);
-        hooks::run_hidden(&plan.plan.script, &work, env, hooks::HIDDEN_TIMEOUT)
-            .await
-            .map_err(|e| e.to_string())
+/// Runs the project's setup script in a new worktree, when it may run without asking.
+pub(crate) async fn set_up(db: &Db, chat: Uuid) -> Result<(), String> {
+    let plan = crate::hooks_commands::run_plan(db, chat, HookKind::Setup).await;
+    let Some((plan, work, root)) = plan.map_err(|e| e.message)? else {
+        return Ok(());
+    };
+    if !plan.trusted || plan.policy != SetupPolicy::Run {
+        return Ok(());
     }
+    let env = hooks::env_vars(&root, &work);
+    hooks::run_hidden(&plan.plan.script, &work, env, hooks::HIDDEN_TIMEOUT)
+        .await
+        .map_err(|e| e.to_string())
 }
 
 /// Runs the check in the project's folder: anything but a good end stops the run.

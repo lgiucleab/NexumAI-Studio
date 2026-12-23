@@ -162,3 +162,17 @@ test('Settings search: type, pick a result, land on the tinted row (spec 3.13)',
   await expect(box).toHaveValue('')
   await expect(page.getByRole('dialog', { name: en.settings.title })).toBeVisible()
 })
+
+test('the nexum command is put in the terminal and taken away', async ({ page }) => {
+  const T = en.settings.terminal
+  await page.goto('/e2e/index.html')
+  await page.getByRole('button', { name: en.profileMenu.open }).click()
+  await page.getByRole('menuitem', { name: en.settings.title }).click()
+  const settings = page.getByRole('dialog', { name: en.settings.title })
+  await settings.getByRole('button', { name: en.settings.sections.terminal, exact: true }).click()
+  await settings.getByRole('button', { name: T.commandInstall }).click()
+  await expect(settings.getByRole('status')).toContainText('/home/me/.local/bin')
+  await page.screenshot({ path: 'test-results/nexum-command.png' })
+  await settings.getByRole('button', { name: T.commandRemove }).click()
+  await expect(settings.getByRole('button', { name: T.commandInstall })).toBeVisible()
+})

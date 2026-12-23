@@ -138,6 +138,7 @@ impl AgentAdapter for CodexAdapter {
         let mut cmd = Command::new(&cli);
         cmd.arg("app-server")
             .current_dir(project_dir)
+            .envs(options.extra_env.clone())
             .envs(env.clone());
         let Piped {
             child,

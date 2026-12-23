@@ -32,7 +32,8 @@
     "cli": {
       "missing": "The CLI isn't installed, or NexumAI Studio can't find it.",
       "failed": "The CLI couldn't start or stopped unexpectedly.",
-      "too_old": "This version of the CLI is too old for chats. Update it in Settings › Agents."
+      "too_old": "This version of the CLI is too old for chats. Update it in Settings › Agents.",
+      "install": "Couldn’t change the nexum command. Another program with that name may be in the way."
     },
     "unknown": "Something went wrong.",
     "account": {
@@ -517,7 +518,12 @@
       "cancel": "Cancel",
       "close": "Close",
       "history": "Keep shell history per project",
-      "historyDescription": "New terminals remember only the commands typed in that project or worktree. Turn off to use your normal shell history."
+      "historyDescription": "New terminals remember only the commands typed in that project or worktree. Turn off to use your normal shell history.",
+      "command": "The nexum command",
+      "commandDescription": "Starts and guides chats from a terminal while the app is open. Agents can use it too, inside the chats and terminals Nexum opened.",
+      "commandInstall": "Install in the terminal",
+      "commandRemove": "Remove from the terminal",
+      "commandPath": "Your terminal doesn’t look in {{folder}} yet. Add that folder to your PATH."
     },
     "passwords": {
       "saved": "Saved logins",

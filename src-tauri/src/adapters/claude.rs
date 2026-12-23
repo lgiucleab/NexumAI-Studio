@@ -113,6 +113,7 @@ impl AgentAdapter for ClaudeAdapter {
         let cli = discovery::find_cli(ClientKind::Claude, self.cli_override.as_deref())
             .ok_or(AdapterError::CliNotFound(ClientKind::Claude))?;
         let mut cmd = build_command(&cli, account, project_dir, &options);
+        cmd.envs(options.extra_env.iter().map(|(k, v)| (k, v)));
         cmd.envs(self.extra_env.iter().map(|(k, v)| (k, v)));
         let mut child = spawn_tree(cmd).map_err(|e| AdapterError::Spawn(e.to_string()))?;
         let wire = Wire::new(child.stdin().take().expect("stdin is piped"));

@@ -16,6 +16,7 @@ import type {
 import type { InvokeArgs } from '@tauri-apps/api/core'
 import { automationReplies } from './automations'
 import { browserReplies } from './browser'
+import { cliReplies } from './cli'
 import { issueReplies } from './issues'
 import { mcpServerReplies } from './mcpServers'
 import { fileReplies } from './files'
@@ -154,6 +155,7 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   app_status: () => null,
   ...automationReplies,
   ...issueReplies,
+  ...cliReplies,
   ...mcpServerReplies,
   ...browserReplies,
   system_fonts: () => ['Arial', 'Georgia', 'Menlo'],

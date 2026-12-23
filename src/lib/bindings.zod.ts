@@ -284,6 +284,12 @@ export const commandInputSchema = z.object({
 
 export const commandSourceSchema = z.union([z.literal("file"), z.literal("local"), z.literal("both")]);
 
+export const commandStatusSchema = z.object({
+    installed: z.boolean(),
+    folder: z.string(),
+    onPath: z.boolean()
+});
+
 export const comparedFileSchema = z.object({
     path: z.string(),
     code: z.string()

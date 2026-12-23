@@ -32,7 +32,8 @@
     "cli": {
       "missing": "CLI yüklü değil veya NexumAI Studio onu bulamıyor.",
       "failed": "CLI başlatılamadı veya beklenmedik şekilde durdu.",
-      "too_old": "Bu CLI sürümü sohbetler için çok eski. Ayarlar › Ajanlar bölümünden güncelleyin."
+      "too_old": "Bu CLI sürümü sohbetler için çok eski. Ayarlar › Ajanlar bölümünden güncelleyin.",
+      "install": "nexum komutu değiştirilemedi. Aynı adlı başka bir program engelliyor olabilir."
     },
     "unknown": "Bir şeyler ters gitti.",
     "account": {
@@ -517,7 +518,12 @@
       "cancel": "İptal",
       "close": "Kapat",
       "history": "Kabuk geçmişini projeye göre tut",
-      "historyDescription": "Yeni terminaller yalnızca o projede veya worktree’de yazılan komutları hatırlar. Normal geçmişinizi kullanmak için kapatın."
+      "historyDescription": "Yeni terminaller yalnızca o projede veya worktree’de yazılan komutları hatırlar. Normal geçmişinizi kullanmak için kapatın.",
+      "command": "nexum komutu",
+      "commandDescription": "Uygulama açıkken sohbetleri terminalden başlatır ve yönlendirir. Ajanlar da Nexum’un açtığı sohbet ve terminallerde kullanabilir.",
+      "commandInstall": "Terminale kur",
+      "commandRemove": "Terminalden kaldır",
+      "commandPath": "Terminaliniz henüz {{folder}} klasörüne bakmıyor. Bu klasörü PATH’e ekleyin."
     },
     "passwords": {
       "saved": "Kayıtlı girişler",

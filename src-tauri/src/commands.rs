@@ -222,6 +222,7 @@ pub const ERROR_CODES: &[&str] = &[
     "task.stopped",
     "automation.invalid",
     "automation.timer",
+    "cli.install",
     "issues.no_glab",
     "issues.signed_out",
     "issues.refused",
@@ -444,6 +445,8 @@ pub fn pty_open_shell(
     } else {
         (home_dir(), Vec::new())
     };
+    let mut env = env;
+    env.extend(session_id.map(crate::cli::chat_env));
     open_pty(&pty, &shell, &[], &env, &cwd, cols, rows, on_output, None)
 }
 

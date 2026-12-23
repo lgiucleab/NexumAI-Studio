@@ -141,7 +141,8 @@ import type {
   View,
   McpPlace,
   McpSetup,
-  SharedServer
+  SharedServer,
+  CommandStatus
 } from './bindings'
 
 export type {
@@ -321,7 +322,8 @@ export type {
   ConnectorHealth,
   McpPlace,
   McpSetup,
-  SharedServer
+  SharedServer,
+  CommandStatus
 } from './bindings'
 
 /** Every code the backend sends (mirrors `ERROR_CODES` in commands.rs). */
@@ -375,6 +377,7 @@ export const ERROR_CODES = [
   'task.stopped',
   'automation.invalid',
   'automation.timer',
+  'cli.install',
   'issues.no_glab',
   'issues.signed_out',
   'issues.refused',
@@ -1268,6 +1271,10 @@ export const mcpServersSave = (setup: McpSetup, places: McpPlace[]) =>
 /** Turns a server off everywhere and forgets it. */
 export const mcpServersRemove = (name: string) =>
   call<RunResult[]>('mcp_servers_remove', z.array(s.runResultSchema), { name })
+/** Whether the user's own terminals have the `nexum` command. */
+export const cliStatus = () => call<CommandStatus>('cli_status', s.commandStatusSchema)
+/** Puts the `nexum` command in the user's own terminals, or takes it away. */
+export const cliSet = (on: boolean) => call<CommandStatus>('cli_set', s.commandStatusSchema, { on })
 export const marketOpenFolder = (accountId: string, id: string) =>
   call<void>('market_open_folder', none, { accountId, id })
 export const marketOpenOpencodeConfig = (accountId: string) =>

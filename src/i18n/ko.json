@@ -32,7 +32,8 @@
     "cli": {
       "missing": "CLI가 설치되어 있지 않거나 NexumAI Studio가 찾을 수 없습니다.",
       "failed": "CLI를 시작하지 못했거나 예기치 않게 종료되었습니다.",
-      "too_old": "이 CLI 버전은 너무 오래되어 채팅에 쓸 수 없습니다. 설정 › 에이전트에서 업데이트하세요."
+      "too_old": "이 CLI 버전은 너무 오래되어 채팅에 쓸 수 없습니다. 설정 › 에이전트에서 업데이트하세요.",
+      "install": "nexum 명령어를 바꾸지 못했습니다. 같은 이름의 다른 프로그램이 있을 수 있습니다."
     },
     "unknown": "문제가 발생했습니다.",
     "account": {
@@ -517,7 +518,12 @@
       "cancel": "취소",
       "close": "닫기",
       "history": "프로젝트별 셸 기록 유지",
-      "historyDescription": "새 터미널은 해당 프로젝트나 worktree에서 입력한 명령만 기억합니다. 일반 셸 기록을 쓰려면 끄세요."
+      "historyDescription": "새 터미널은 해당 프로젝트나 worktree에서 입력한 명령만 기억합니다. 일반 셸 기록을 쓰려면 끄세요.",
+      "command": "nexum 명령어",
+      "commandDescription": "앱이 열려 있는 동안 터미널에서 채팅을 시작하고 지시합니다. Nexum이 연 채팅과 터미널에서는 에이전트도 쓸 수 있습니다.",
+      "commandInstall": "터미널에 설치",
+      "commandRemove": "터미널에서 제거",
+      "commandPath": "터미널이 아직 {{folder}}를 찾지 않습니다. 이 폴더를 PATH에 추가하세요."
     },
     "passwords": {
       "saved": "저장된 로그인",

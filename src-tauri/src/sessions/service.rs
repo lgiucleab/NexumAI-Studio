@@ -1254,6 +1254,7 @@ impl SessionService {
             at: at.map(String::from),
             effort: session.effort.clone(),
             permission_mode: session.permission_mode.clone(),
+            extra_env: vec![crate::cli::chat_env(session.id)],
             ..Default::default()
         };
         let adapter = (self.adapters)(session.client)?;
@@ -1424,11 +1425,12 @@ impl SessionService {
             ..Default::default()
         };
         // Built before anything changes, so a missing CLI leaves the chat as it was.
-        let spec = (self.adapters)(session.client)?.interactive(
+        let mut spec = (self.adapters)(session.client)?.interactive(
             &account.to_ref(),
             &options,
             new_id.as_deref(),
         )?;
+        spec.env.push(crate::cli::chat_env(session_id));
         // Locked before the chat stops, so no send can start a chat CLI in between.
         let token = self.cli_tokens.fetch_add(1, Ordering::SeqCst) + 1;
         self.in_cli.lock().unwrap().insert(session_id, token);
