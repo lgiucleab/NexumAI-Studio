@@ -81,6 +81,41 @@ export const authStatusSchema = z.object({
     enabled: z.boolean()
 });
 
+export const automationRunStatusSchema = z.union([z.literal("running"), z.literal("waiting"), z.literal("done"), z.literal("failed"), z.literal("skipped"), z.literal("missed")]);
+
+export const automationRunSchema = z.object({
+    id: z.string(),
+    automationId: z.string(),
+    dueAt: z.number(),
+    endedAt: z.number().nullable(),
+    manual: z.boolean(),
+    status: automationRunStatusSchema,
+    reason: z.string().nullable(),
+    output: z.string().nullable(),
+    sessionId: z.string().nullable()
+});
+
+export const automationSetupSchema = z.object({
+    name: z.string(),
+    prompt: z.string(),
+    projectId: z.string(),
+    accountId: z.string().nullable(),
+    permissionMode: z.string().nullable(),
+    worktree: z.boolean(),
+    precheck: z.string().nullable(),
+    schedule: z.string(),
+    enabled: z.boolean(),
+    whileClosed: z.boolean(),
+    graceMinutes: z.number()
+});
+
+export const automationSchema = z.object({
+    id: z.string(),
+    setup: automationSetupSchema,
+    nextRunAt: z.number(),
+    lastRun: automationRunSchema.nullable()
+});
+
 export const awakeModeSchema = z.union([z.literal("on"), z.literal("agent"), z.literal("off")]);
 
 export const awakeStatusSchema = z.object({

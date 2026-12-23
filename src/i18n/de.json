@@ -196,6 +196,10 @@
     "notebook": {
       "no_python": "Diese Datei ist kein funktionierendes Python.",
       "install_failed": "Die Installation ist fehlgeschlagen."
+    },
+    "automation": {
+      "invalid": "Gib ihr einen Namen, eine Aufgabe und einen Zeitpunkt, der eintritt.",
+      "timer": "Dein System hat den Timer nicht angenommen, daher kann bei geschlossener App nichts laufen. Schalte die Option aus, um die Automatisierung zu behalten."
     }
   },
   "clients": {
@@ -710,7 +714,8 @@
       "plugins": "Plugins",
       "skills": "Skills",
       "phone": "Smartphone",
-      "activity": "Aktivität"
+      "activity": "Aktivität",
+      "automations": "Automatisierungen"
     },
     "customize": "Leiste anpassen",
     "filters": {
@@ -3393,5 +3398,105 @@
     "envTitle": ".venv für dieses Projekt anlegen?",
     "envBody": "„{{name}}“ wird vom System verwaltet und nimmt keine Pakete an. Dies legt ein eigenes Python im Ordner .venv des Projekts an und lädt ipykernel von PyPI hinein:",
     "makeEnv": ".venv anlegen"
+  },
+  "automations": {
+    "about": "Eine Anweisung, die nach Zeitplan von selbst läuft. Jeder Lauf ist ein normaler Chat, den du öffnen kannst.",
+    "name": "Name",
+    "prompt": "Was zu tun ist",
+    "precheck": "Zuerst prüfen (optional)",
+    "precheckHint": "Ein Befehl im Projektordner. Die Automatisierung läuft nur, wenn er erfolgreich endet. Nach 60 s wird er gestoppt.",
+    "project": "Projekt",
+    "where": "Wo",
+    "newWorktree": "Jedes Mal ein neuer Worktree",
+    "folder": "Der Projektordner",
+    "account": "Agent und Konto",
+    "late": "Wenn der Computer aus war",
+    "lateMinutes": "Bis zu {{n}} Min. später ausführen",
+    "lateHours": "Bis zu {{n}} Std. später ausführen",
+    "whileClosed": "Auch bei geschlossener App ausführen",
+    "whileClosedHint": "Der Timer deines Systems startet sie, ohne Fenster. Fragt der Agent etwas, wartet der Lauf, bis du die App öffnest.",
+    "cancel": "Abbrechen",
+    "savePaused": "Pausiert speichern",
+    "save": "Speichern",
+    "create": "Erstellen",
+    "fromTemplate": "Aus einer Vorlage",
+    "new": "Neue Automatisierung",
+    "edit": "Bearbeiten",
+    "back": "Alle Automatisierungen",
+    "runNow": "Jetzt ausführen",
+    "more": "Weitere Aktionen",
+    "remove": "Löschen",
+    "removeTitle": "„{{name}}“ löschen?",
+    "removeBody": "Sie läuft nicht mehr, und ihre Liste der Läufe verschwindet. Die erstellten Chats bleiben.",
+    "runs": "Läufe",
+    "overview": "Übersicht",
+    "noRuns": "Noch nicht gelaufen.",
+    "nextRun": "Nächster Lauf",
+    "lastRun": "Letzter Lauf",
+    "paused": "Pausiert",
+    "on": "An",
+    "onName": "{{name}} nach Zeitplan ausführen",
+    "search": "Automatisierungen suchen",
+    "empty": "Noch keine Automatisierungen",
+    "details": "Details",
+    "runAgain": "Erneut ausführen",
+    "openChat": "Chat öffnen",
+    "filters": {
+      "all": "Alle",
+      "on": "An",
+      "paused": "Pausiert"
+    },
+    "status": {
+      "running": "Läuft",
+      "waiting": "Braucht dich",
+      "done": "Fertig",
+      "failed": "Fehlgeschlagen",
+      "skipped": "Übersprungen",
+      "missed": "Verpasst: Computer aus oder App geschlossen"
+    },
+    "reasons": {
+      "limit": "Das Nutzungslimit wurde erreicht",
+      "cut_off": "Die App wurde während des Laufs beendet",
+      "still_running": "Der vorige Lauf war noch nicht fertig",
+      "check": "Die Prüfung sagte Nein",
+      "check_broken": "Die Prüfung konnte nicht laufen oder dauerte zu lange",
+      "no_account": "Das Konto wurde entfernt. Wähle ein anderes.",
+      "agent": "Der Agent hat mit einem Fehler gestoppt"
+    },
+    "when": {
+      "label": "Wann",
+      "hourly": "Jede Stunde",
+      "daily": "Jeden Tag",
+      "weekdays": "Werktags",
+      "weekly": "Einmal pro Woche",
+      "custom": "Eigene Regel (cron)",
+      "day": "Tag",
+      "time": "Uhrzeit",
+      "minute": "Zur Minute",
+      "invalid": "Nicht lesbar oder tritt nie ein. Beispiel: 0 9 1 * * ist 9:00 Uhr am 1. jedes Monats.",
+      "next": "Nächstes Mal: {{time}}",
+      "hourlyAt": "Jede Stunde, um :{{minute}}",
+      "dailyAt": "Jeden Tag, {{time}}",
+      "weekdaysAt": "Werktags, {{time}}",
+      "weeklyAt": "Jeden {{day}}, {{time}}"
+    },
+    "templates": {
+      "audit": {
+        "name": "Repo-Prüfung an Werktagen",
+        "prompt": "Prüfe den Zustand des Repositorys. Sieh dir Updates der Abhängigkeiten, fehlschlagende Tests, den Stand von Lint und Typprüfung und riskante offene Änderungen an. Fasse die Ergebnisse zusammen und schlage den nächsten Schritt vor."
+      },
+      "release": {
+        "name": "Bereit für das Release",
+        "prompt": "Erstelle eine Übersicht zur Release-Bereitschaft. Suche nach Blockern, riskanten nicht gemergten Änderungen, fehlenden Prüfungen und Lücken in der Dokumentation. Schließe mit einer kurzen Empfehlung: veröffentlichen oder nicht."
+      },
+      "review": {
+        "name": "Tägliche Prüfung der Änderungen",
+        "prompt": "Prüfe die letzten Änderungen in diesem Arbeitsbereich. Achte auf Fehlerrisiken, Rückschritte in der Bedienung, fehlende Tests und Folgeaufgaben. Halte den Bericht kurz und umsetzbar."
+      },
+      "queue": {
+        "name": "Stündliche Prüfung der Warteschlange",
+        "prompt": "Suche nach hängender Arbeit, veralteten generierten Dateien, fehlschlagenden Prüfungen und allem, was einen Menschen braucht. Melde nur Probleme, bei denen man etwas tun kann."
+      }
+    }
   }
 }

@@ -22,8 +22,8 @@ const MAX_FILE: u64 = 256 * 1024;
 const MAX_STRING: usize = 64 * 1024;
 /// Shared folders read from the file; later ones are ignored.
 const MAX_SHARED: usize = 100;
-/// The longest an archive script may run before the deletion gives up on it.
-const ARCHIVE_TIMEOUT: Duration = Duration::from_secs(5 * 60);
+/// The longest a hidden script (archive, or an automation's setup) may run.
+pub const HIDDEN_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 
 /// Which hook.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
@@ -376,31 +376,56 @@ pub fn save_settings(db: &Db, project_id: Uuid, s: &HookSettings) -> Result<(), 
 /// Runs an archive script hidden, in `worktree`. A nonzero exit, a timeout or a failed start
 /// is an error carrying the script's last output, and keeps the worktree.
 pub async fn run_archive(script: &str, root: &Path, worktree: &Path) -> Result<(), String> {
+    run_hidden(script, worktree, env_vars(root, worktree), HIDDEN_TIMEOUT)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// Why [`run_hidden`] failed.
+#[derive(Debug, thiserror::Error)]
+pub enum ScriptError {
+    /// It ended with a code of its own; its last output.
+    #[error("exit {0}\n{1}")]
+    Exit(i32, String),
+    #[error("the script did not finish within {} seconds", .0.as_secs())]
+    Timeout(std::time::Duration),
+    /// It could not start, or was killed.
+    #[error("{0}")]
+    Broken(String),
+}
+
+/// Runs `script` hidden in `dir`, with `env` added. Past `limit` it is stopped, with all it
+/// started.
+pub async fn run_hidden(
+    script: &str,
+    dir: &Path,
+    env: Vec<(OsString, OsString)>,
+    limit: std::time::Duration,
+) -> Result<(), ScriptError> {
     use tokio::process::Command;
+    let broken = |e: std::io::Error| ScriptError::Broken(e.to_string());
     // The runner file lives only for this run.
-    let stem = std::env::temp_dir().join(format!("nexum-archive-{}", Uuid::now_v7()));
+    let stem = std::env::temp_dir().join(format!("nexum-script-{}", Uuid::now_v7()));
     let file = stem.with_extension(if cfg!(windows) { "cmd" } else { "sh" });
     let mut cmd = if cfg!(windows) {
-        std::fs::write(&file, windows_runner(script)).map_err(|e| e.to_string())?;
+        std::fs::write(&file, windows_runner(script)).map_err(broken)?;
         let mut c = Command::new(crate::commands::default_shell());
         c.arg("/C").arg(&file);
         c
     } else {
         let (program, args, text) = posix_runner(script, &file);
-        std::fs::write(&file, text).map_err(|e| e.to_string())?;
+        std::fs::write(&file, text).map_err(broken)?;
         let mut c = Command::new(program);
         c.args(args);
         c
     };
-    cmd.current_dir(worktree)
-        .envs(env_vars(root, worktree))
-        .stdin(std::process::Stdio::null())
-        .kill_on_drop(true);
-    let out = tokio::time::timeout(ARCHIVE_TIMEOUT, cmd.output()).await;
+    cmd.current_dir(dir).envs(env);
+    let out = crate::process::output_within(cmd, None, limit).await;
     let _ = std::fs::remove_file(&file);
-    let out = out
-        .map_err(|_| "the archive script did not finish within 5 minutes".to_owned())?
-        .map_err(|e| e.to_string())?;
+    let out = out.map_err(|e| match e {
+        crate::process::RunError::Timeout => ScriptError::Timeout(limit),
+        e => ScriptError::Broken(e.to_string()),
+    })?;
     if out.status.success() {
         return Ok(());
     }
@@ -413,8 +438,8 @@ pub async fn run_archive(script: &str, root: &Path, worktree: &Path) -> Result<(
     let lines: Vec<&str> = text.lines().collect();
     let tail = lines[lines.len().saturating_sub(20)..].join("\n");
     Err(match out.status.code() {
-        Some(code) => format!("exit {code}\n{tail}"),
-        None => tail,
+        Some(code) => ScriptError::Exit(code, tail),
+        None => ScriptError::Broken(tail),
     })
 }
 

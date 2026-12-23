@@ -7,6 +7,7 @@ pub mod adapters;
 pub mod app_menu;
 pub mod app_window;
 pub mod attachments;
+pub mod automations;
 #[cfg(test)]
 mod bindings;
 pub mod browser;
@@ -114,6 +115,8 @@ pub fn run() {
             telemetry::start(&data_dir);
             // Drops from the last run: their terminals are gone with it.
             drops::clear(&drops::root());
+            // A run with the app closed gives way first: the app goes on with its chats.
+            automations::closed::take_over(&data_dir);
             app.manage(commands::AppState::open(data_dir));
             if let Ok(r) = &app.state::<commands::AppState>().0 {
                 let handle = app.handle().clone();
@@ -130,6 +133,7 @@ pub fn run() {
             sync::commands::start(app.handle());
             relay::client::start_saved(app.handle());
             teams::commands::start_watcher(app.handle());
+            automations::commands::start(app.handle());
             usage::probe::start(app.handle());
             keep_awake::start(app.handle());
             cleanup::commands::start(app.handle());
@@ -137,6 +141,13 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app_status,
+            automations::commands::automations_list,
+            automations::commands::automations_runs,
+            automations::commands::automations_next,
+            automations::commands::automations_save,
+            automations::commands::automations_set_enabled,
+            automations::commands::automations_remove,
+            automations::commands::automations_run,
             app_window::app_set_badge,
             keep_awake::keep_awake_set,
             ports::scan::ports_scan,

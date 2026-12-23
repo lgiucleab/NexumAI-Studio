@@ -196,6 +196,10 @@
     "notebook": {
       "no_python": "Bu dosya çalışan bir Python değil.",
       "install_failed": "Yükleme başarısız oldu."
+    },
+    "automation": {
+      "invalid": "Bir ad, yapılacak bir iş ve gelecek bir zaman ver.",
+      "timer": "Sistemin zamanlayıcıyı kabul etmedi; uygulama kapalıyken hiçbir şey çalışamaz. Otomasyonu korumak için bu seçeneği kapat."
     }
   },
   "clients": {
@@ -710,7 +714,8 @@
       "plugins": "Eklentiler",
       "skills": "Beceriler",
       "phone": "Telefon",
-      "activity": "Etkinlik"
+      "activity": "Etkinlik",
+      "automations": "Otomasyonlar"
     },
     "customize": "Çubuğu özelleştir",
     "filters": {
@@ -3393,5 +3398,105 @@
     "envTitle": "Bu proje için .venv oluşturulsun mu?",
     "envBody": "“{{name}}” sisteminiz tarafından yönetiliyor ve paket kabul etmiyor. Bu, projenin .venv klasöründe ayrı bir Python oluşturur ve ipykernel'i PyPI'dan oraya indirir:",
     "makeEnv": ".venv oluştur"
+  },
+  "automations": {
+    "about": "Bir zamanlamaya göre kendi kendine çalışan bir istem. Her çalıştırma, açabileceğin normal bir sohbettir.",
+    "name": "Ad",
+    "prompt": "Ne yapılacak",
+    "precheck": "Önce denetle (isteğe bağlı)",
+    "precheckHint": "Proje klasöründe bir komut. Otomasyon yalnızca komut başarıyla biterse çalışır. Komut 60 sn sonra durdurulur.",
+    "project": "Proje",
+    "where": "Nerede",
+    "newWorktree": "Her seferinde yeni bir worktree",
+    "folder": "Projenin klasörü",
+    "account": "Ajan ve hesap",
+    "late": "Bilgisayar kapalıysa",
+    "lateMinutes": "En fazla {{n}} dk geç çalıştır",
+    "lateHours": "En fazla {{n}} sa geç çalıştır",
+    "whileClosed": "Uygulama kapalıyken de çalıştır",
+    "whileClosedHint": "Sisteminin kendi zamanlayıcısı pencere açmadan başlatır. Ajan bir şey sorarsa çalıştırma, uygulamayı açana kadar bekler.",
+    "cancel": "İptal",
+    "savePaused": "Duraklatılmış kaydet",
+    "save": "Kaydet",
+    "create": "Oluştur",
+    "fromTemplate": "Şablondan",
+    "new": "Yeni otomasyon",
+    "edit": "Düzenle",
+    "back": "Tüm otomasyonlar",
+    "runNow": "Şimdi çalıştır",
+    "more": "Diğer eylemler",
+    "remove": "Sil",
+    "removeTitle": "“{{name}}” silinsin mi?",
+    "removeBody": "Artık çalışmaz ve çalıştırma listesi silinir. Oluşturduğu sohbetler kalır.",
+    "runs": "Çalıştırmalar",
+    "overview": "Genel bakış",
+    "noRuns": "Henüz çalışmadı.",
+    "nextRun": "Sonraki çalıştırma",
+    "lastRun": "Son çalıştırma",
+    "paused": "Duraklatıldı",
+    "on": "Açık",
+    "onName": "{{name}} zamanlamasına göre çalışsın",
+    "search": "Otomasyon ara",
+    "empty": "Henüz otomasyon yok",
+    "details": "Ayrıntılar",
+    "runAgain": "Yeniden çalıştır",
+    "openChat": "Sohbeti aç",
+    "filters": {
+      "all": "Tümü",
+      "on": "Açık",
+      "paused": "Duraklatılmış"
+    },
+    "status": {
+      "running": "Çalışıyor",
+      "waiting": "Seni bekliyor",
+      "done": "Bitti",
+      "failed": "Başarısız",
+      "skipped": "Atlandı",
+      "missed": "Kaçırıldı: bilgisayar veya uygulama kapalıydı"
+    },
+    "reasons": {
+      "limit": "Kullanım sınırına ulaşıldı",
+      "cut_off": "Uygulama çalıştırma sırasında kapandı",
+      "still_running": "Önceki çalıştırma hâlâ sürüyordu",
+      "check": "Denetim hayır dedi",
+      "check_broken": "Denetim çalışamadı veya çok uzun sürdü",
+      "no_account": "Hesabı kaldırıldı. Başka birini seç.",
+      "agent": "Ajan bir hatayla durdu"
+    },
+    "when": {
+      "label": "Ne zaman",
+      "hourly": "Her saat",
+      "daily": "Her gün",
+      "weekdays": "Hafta içi",
+      "weekly": "Haftada bir",
+      "custom": "Özel (cron)",
+      "day": "Gün",
+      "time": "Saat",
+      "minute": "Dakikada",
+      "invalid": "Okunamıyor veya hiç gelmiyor. Örnek: 0 9 1 * * her ayın 1’inde saat 9:00 demektir.",
+      "next": "Sonraki: {{time}}",
+      "hourlyAt": "Her saat, :{{minute}}",
+      "dailyAt": "Her gün, {{time}}",
+      "weekdaysAt": "Hafta içi, {{time}}",
+      "weeklyAt": "Her {{day}}, {{time}}"
+    },
+    "templates": {
+      "audit": {
+        "name": "Hafta içi depo denetimi",
+        "prompt": "Deponun sağlığını gözden geçir. Bağımlılık güncellemelerini, başarısız testleri, lint ve tür denetimi durumunu ve riskli açık değişiklikleri kontrol et. Bulguları özetle ve sonraki adımı öner."
+      },
+      "release": {
+        "name": "Sürüme hazırlık",
+        "prompt": "Sürüme hazırlık özeti hazırla. Engelleri, birleştirilmemiş riskli değişiklikleri, eksik doğrulamaları ve belge boşluklarını ara. Kısa bir öneriyle bitir: yayımla ya da yayımlama."
+      },
+      "review": {
+        "name": "Günlük değişiklik incelemesi",
+        "prompt": "Bu çalışma alanındaki son değişiklikleri incele. Doğruluk risklerine, kullanım gerilemelerine, eksik testlere ve takip işlerine odaklan. Raporu kısa ve uygulanabilir tut."
+      },
+      "queue": {
+        "name": "Saatlik kuyruk denetimi",
+        "prompt": "Takılmış işleri, eskimiş üretilmiş dosyaları, başarısız doğrulamaları ve insan ilgisi gerektiren her şeyi ara. Yalnızca üzerinde işlem yapılabilecek sorunları bildir."
+      }
+    }
   }
 }

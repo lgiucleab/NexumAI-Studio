@@ -196,6 +196,10 @@
     "notebook": {
       "no_python": "That file is not a Python that works.",
       "install_failed": "The installation failed."
+    },
+    "automation": {
+      "invalid": "Give it a name, something to do, and a time that comes.",
+      "timer": "Your system did not accept the timer, so nothing can run while the app is closed. Turn that option off to keep the automation."
     }
   },
   "clients": {
@@ -710,7 +714,8 @@
       "plugins": "Plugins",
       "skills": "Skills",
       "phone": "Phone",
-      "activity": "Activity"
+      "activity": "Activity",
+      "automations": "Automations"
     },
     "customize": "Customize rail",
     "filters": {
@@ -3393,5 +3398,105 @@
     "envTitle": "Create a .venv for this project?",
     "envBody": "“{{name}}” is managed by your system and takes no packages. This makes a separate Python in the project's .venv folder and downloads ipykernel into it from PyPI:",
     "makeEnv": "Create .venv"
+  },
+  "automations": {
+    "about": "A prompt that runs by itself, on a schedule. Each run is a normal chat you can open.",
+    "name": "Name",
+    "prompt": "What to do",
+    "precheck": "Check first (optional)",
+    "precheckHint": "A command in the project’s folder. The automation runs only if it ends well. It is stopped after 60 s.",
+    "project": "Project",
+    "where": "Where",
+    "newWorktree": "A new worktree each time",
+    "folder": "The project’s folder",
+    "account": "Agent and account",
+    "late": "If the computer was off",
+    "lateMinutes": "Run up to {{n}} min late",
+    "lateHours": "Run up to {{n}} h late",
+    "whileClosed": "Also run while the app is closed",
+    "whileClosedHint": "Your system’s own timer starts it, without a window. If the agent asks something, the run waits until you open the app.",
+    "cancel": "Cancel",
+    "savePaused": "Save paused",
+    "save": "Save",
+    "create": "Create",
+    "fromTemplate": "From a template",
+    "new": "New automation",
+    "edit": "Edit",
+    "back": "All automations",
+    "runNow": "Run now",
+    "more": "More actions",
+    "remove": "Delete",
+    "removeTitle": "Delete “{{name}}”?",
+    "removeBody": "It stops running, and its list of runs goes. The chats it made stay.",
+    "runs": "Runs",
+    "overview": "Overview",
+    "noRuns": "It has not run yet.",
+    "nextRun": "Next run",
+    "lastRun": "Last run",
+    "paused": "Paused",
+    "on": "On",
+    "onName": "Run {{name}} on its schedule",
+    "search": "Search automations",
+    "empty": "No automations yet",
+    "details": "Details",
+    "runAgain": "Run again",
+    "openChat": "Open chat",
+    "filters": {
+      "all": "All",
+      "on": "On",
+      "paused": "Paused"
+    },
+    "status": {
+      "running": "Running",
+      "waiting": "Needs you",
+      "done": "Done",
+      "failed": "Failed",
+      "skipped": "Skipped",
+      "missed": "Missed: the computer was off or the app closed"
+    },
+    "reasons": {
+      "limit": "The usage limit was reached",
+      "cut_off": "The app ended during the run",
+      "still_running": "The run before it was still going",
+      "check": "The check said no",
+      "check_broken": "The check could not run or took too long",
+      "no_account": "Its account was removed. Pick another one.",
+      "agent": "The agent stopped with an error"
+    },
+    "when": {
+      "label": "When",
+      "hourly": "Every hour",
+      "daily": "Every day",
+      "weekdays": "Weekdays",
+      "weekly": "Once a week",
+      "custom": "Custom (cron)",
+      "day": "Day",
+      "time": "Time",
+      "minute": "At minute",
+      "invalid": "That can’t be read, or never comes. Example: 0 9 1 * * is 9:00 on the 1st of each month.",
+      "next": "Next: {{time}}",
+      "hourlyAt": "Every hour, at :{{minute}}",
+      "dailyAt": "Every day, {{time}}",
+      "weekdaysAt": "Weekdays, {{time}}",
+      "weeklyAt": "Every {{day}}, {{time}}"
+    },
+    "templates": {
+      "audit": {
+        "name": "Weekday repo audit",
+        "prompt": "Review the repository health. Check dependency updates, failing tests, lint/typecheck status, and risky open changes. Summarize findings and suggest the next action."
+      },
+      "release": {
+        "name": "Release readiness",
+        "prompt": "Prepare a release readiness summary. Look for blockers, unmerged risky changes, missing validation, and documentation gaps. End with a concise release/no-release recommendation."
+      },
+      "review": {
+        "name": "Daily change review",
+        "prompt": "Review recent changes in this workspace. Focus on correctness risks, UX regressions, missing tests, and follow-up tasks. Keep the report short and actionable."
+      },
+      "queue": {
+        "name": "Hourly queue check",
+        "prompt": "Check for stuck work, stale generated files, failing validation, and anything that needs human attention. Report only actionable issues."
+      }
+    }
   }
 }

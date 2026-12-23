@@ -10,6 +10,9 @@ import { z } from 'zod'
 import * as s from './bindings.zod'
 import { none, parsed, rawBytes } from './ipc'
 import type {
+  Automation,
+  AutomationRun,
+  AutomationSetup,
   CleanupRules,
   CleanupView,
   KeptBranch,
@@ -133,6 +136,10 @@ import type {
 } from './bindings'
 
 export type {
+  Automation,
+  AutomationRun,
+  AutomationRunStatus,
+  AutomationSetup,
   CleanupRules,
   CleanupView,
   KeptBranch,
@@ -346,6 +353,8 @@ export const ERROR_CODES = [
   'editor.not_found',
   'editor.failed',
   'task.stopped',
+  'automation.invalid',
+  'automation.timer',
   'shared.not_claude',
   'shared.same_folder',
   'shared.copy_failed',
@@ -1301,6 +1310,26 @@ export type NewTeam = {
   /** A chat whose conversation briefs the Planner. */
   briefFrom?: string | null
 }
+
+/** Every automation, with its newest run. */
+export const automationsList = () =>
+  call<Automation[]>('automations_list', z.array(s.automationSchema))
+/** An automation's runs, newest first. */
+export const automationsRuns = (id: string) =>
+  call<AutomationRun[]>('automations_runs', z.array(s.automationRunSchema), { id })
+/** When a schedule runs next; null when it can't be read or never runs. */
+export const automationsNext = (schedule: string) =>
+  call<number | null>('automations_next', z.number().nullable(), { schedule })
+/** Adds an automation, or changes `id`. */
+export const automationsSave = (id: string | null, setup: AutomationSetup) =>
+  call<Automation>('automations_save', s.automationSchema, { id, setup })
+/** Turns an automation on or off. */
+export const automationsSetEnabled = (id: string, on: boolean) =>
+  call<void>('automations_set_enabled', none, { id, on })
+/** Forgets an automation and its runs; the chats they made stay. */
+export const automationsRemove = (id: string) => call<void>('automations_remove', none, { id })
+/** Starts an automation now. */
+export const automationsRun = (id: string) => call<void>('automations_run', none, { id })
 
 /** A project's active teams. */
 export const teamsList = (projectId: string) =>

@@ -63,6 +63,7 @@ import { useLimits } from './limits'
 import { resumeCutOff, terminalEnded } from './restart'
 import { announceRemoved } from './cleanup'
 import { useHooks } from './hooks'
+import { useAutomations } from './automations'
 import type { RailPageId } from '../features/rail/pages'
 import {
   close,
@@ -1149,6 +1150,8 @@ export const useApp = create<State & Actions>()((set, get) => {
   /** A turn the phone started (`session://event`): which chat, and the event. */
   const remoteEvent = z.object({ sessionId: z.string(), event: s.agentEventSchema })
   let teamsListening = false
+  /** Whether `load` already listens for automations. */
+  let automationsListening = false
   /** Whether `load` already listens for background limits readings. */
   let usageListening = false
   /** Whether `load` already listens for background task changes. */
@@ -1467,6 +1470,18 @@ export const useApp = create<State & Actions>()((set, get) => {
       if (!teamsListening) {
         teamsListening = true
         void listen('team://changed', () => void get().refreshTeams())
+      }
+      if (!automationsListening) {
+        automationsListening = true
+        void listen('automations://changed', async () => {
+          await useAutomations.getState().load()
+          // A run's chat is made by the backend: its project's list has to be read for it.
+          const going = (useAutomations.getState().list ?? []).filter(({ setup, lastRun: r }) => {
+            const known = get().sessions[setup.projectId]?.some((x) => x.id === r?.sessionId)
+            return r?.sessionId && (!known || r.status === 'running')
+          })
+          new Set(going.map((a) => a.setup.projectId)).forEach((p) => void refreshSessions(p))
+        })
       }
       // The backend read an account's limits in the background.
       if (!usageListening) {

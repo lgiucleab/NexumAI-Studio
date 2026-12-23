@@ -196,6 +196,10 @@
     "notebook": {
       "no_python": "Esse arquivo não é um Python que funcione.",
       "install_failed": "A instalação falhou."
+    },
+    "automation": {
+      "invalid": "Dê um nome, algo a fazer e um momento que aconteça.",
+      "timer": "Seu sistema não aceitou o temporizador, então nada pode rodar com o app fechado. Desative essa opção para manter a automação."
     }
   },
   "clients": {
@@ -710,7 +714,8 @@
       "plugins": "Plugins",
       "skills": "Skills",
       "phone": "Celular",
-      "activity": "Atividade"
+      "activity": "Atividade",
+      "automations": "Automações"
     },
     "customize": "Personalizar a barra",
     "filters": {
@@ -3393,5 +3398,105 @@
     "envTitle": "Criar um .venv para este projeto?",
     "envBody": "“{{name}}” é gerenciado pelo sistema e não aceita pacotes. Isto cria um Python separado na pasta .venv do projeto e baixa nele o ipykernel do PyPI:",
     "makeEnv": "Criar .venv"
+  },
+  "automations": {
+    "about": "Uma instrução que roda sozinha, em um horário. Cada execução é um chat normal que você pode abrir.",
+    "name": "Nome",
+    "prompt": "O que fazer",
+    "precheck": "Verificar antes (opcional)",
+    "precheckHint": "Um comando na pasta do projeto. A automação só roda se ele terminar bem. Ele é interrompido após 60 s.",
+    "project": "Projeto",
+    "where": "Onde",
+    "newWorktree": "Um novo worktree a cada vez",
+    "folder": "A pasta do projeto",
+    "account": "Agente e conta",
+    "late": "Se o computador estava desligado",
+    "lateMinutes": "Rodar com até {{n}} min de atraso",
+    "lateHours": "Rodar com até {{n}} h de atraso",
+    "whileClosed": "Rodar também com o app fechado",
+    "whileClosedHint": "O temporizador do seu sistema a inicia, sem janela. Se o agente perguntar algo, a execução espera você abrir o app.",
+    "cancel": "Cancelar",
+    "savePaused": "Salvar pausada",
+    "save": "Salvar",
+    "create": "Criar",
+    "fromTemplate": "A partir de um modelo",
+    "new": "Nova automação",
+    "edit": "Editar",
+    "back": "Todas as automações",
+    "runNow": "Rodar agora",
+    "more": "Mais ações",
+    "remove": "Excluir",
+    "removeTitle": "Excluir “{{name}}”?",
+    "removeBody": "Ela deixa de rodar e a lista de execuções some. Os chats que ela criou ficam.",
+    "runs": "Execuções",
+    "overview": "Visão geral",
+    "noRuns": "Ainda não rodou.",
+    "nextRun": "Próxima execução",
+    "lastRun": "Última execução",
+    "paused": "Pausada",
+    "on": "Ativa",
+    "onName": "Rodar {{name}} no horário",
+    "search": "Buscar automações",
+    "empty": "Nenhuma automação ainda",
+    "details": "Detalhes",
+    "runAgain": "Rodar de novo",
+    "openChat": "Abrir chat",
+    "filters": {
+      "all": "Todas",
+      "on": "Ativas",
+      "paused": "Pausadas"
+    },
+    "status": {
+      "running": "Em andamento",
+      "waiting": "Precisa de você",
+      "done": "Concluída",
+      "failed": "Falhou",
+      "skipped": "Pulada",
+      "missed": "Perdida: o computador estava desligado ou o app fechado"
+    },
+    "reasons": {
+      "limit": "O limite de uso foi atingido",
+      "cut_off": "O app foi encerrado durante a execução",
+      "still_running": "A execução anterior ainda estava em andamento",
+      "check": "A verificação disse não",
+      "check_broken": "A verificação não pôde rodar ou demorou demais",
+      "no_account": "A conta foi removida. Escolha outra.",
+      "agent": "O agente parou com um erro"
+    },
+    "when": {
+      "label": "Quando",
+      "hourly": "A cada hora",
+      "daily": "Todos os dias",
+      "weekdays": "Dias úteis",
+      "weekly": "Uma vez por semana",
+      "custom": "Personalizado (cron)",
+      "day": "Dia",
+      "time": "Hora",
+      "minute": "No minuto",
+      "invalid": "Não dá para ler ou nunca acontece. Exemplo: 0 9 1 * * é 9:00 no dia 1 de cada mês.",
+      "next": "Próxima: {{time}}",
+      "hourlyAt": "A cada hora, aos {{minute}} min",
+      "dailyAt": "Todos os dias, {{time}}",
+      "weekdaysAt": "Dias úteis, {{time}}",
+      "weeklyAt": "Toda semana ({{day}}), {{time}}"
+    },
+    "templates": {
+      "audit": {
+        "name": "Auditoria do repo em dias úteis",
+        "prompt": "Revise a saúde do repositório. Verifique atualizações de dependências, testes falhando, o estado de lint e tipos, e mudanças abertas arriscadas. Resuma o que encontrar e sugira a próxima ação."
+      },
+      "release": {
+        "name": "Pronto para o lançamento",
+        "prompt": "Prepare um resumo de prontidão para o lançamento. Procure bloqueios, mudanças arriscadas não mescladas, validações faltando e lacunas na documentação. Termine com uma recomendação breve: lançar ou não."
+      },
+      "review": {
+        "name": "Revisão diária de mudanças",
+        "prompt": "Revise as mudanças recentes neste espaço de trabalho. Foque em riscos de correção, regressões de uso, testes faltando e tarefas de acompanhamento. Mantenha o relatório curto e prático."
+      },
+      "queue": {
+        "name": "Verificação da fila a cada hora",
+        "prompt": "Procure trabalho parado, arquivos gerados desatualizados, validações falhando e tudo que precise de atenção humana. Relate apenas problemas acionáveis."
+      }
+    }
   }
 }

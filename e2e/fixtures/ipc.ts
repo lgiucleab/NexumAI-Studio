@@ -14,6 +14,7 @@ import type {
   Worktree
 } from '../../src/lib/api'
 import type { InvokeArgs } from '@tauri-apps/api/core'
+import { automationReplies } from './automations'
 import { browserReplies } from './browser'
 import { fileReplies } from './files'
 import { followUpReplies } from './followUps'
@@ -149,6 +150,7 @@ let cleanupRules: unknown = {
 
 const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   app_status: () => null,
+  ...automationReplies,
   ...browserReplies,
   system_fonts: () => ['Arial', 'Georgia', 'Menlo'],
   keep_awake_set: ({ mode, screen }) => ({ mode, screen, active: mode === 'on' }),

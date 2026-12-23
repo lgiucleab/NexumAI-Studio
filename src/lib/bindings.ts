@@ -217,6 +217,62 @@ export type AuthStatus = {
 	enabled: boolean,
 };
 
+/**  How a run stands. */
+export type AutomationRunStatus = "running" | 
+/**  Its agent asks something. Stored only when the app was closed; else worked out on read. */
+"waiting" | "done" | "failed" | 
+/**  The check said no, or the last run was still going. */
+"skipped" | 
+/**  The computer was off, or the app closed, for too long. */
+"missed";
+
+/**  One run. */
+export type AutomationRun = {
+	id: string,
+	automationId: string,
+	dueAt: number,
+	endedAt: number | null,
+	/**  Started with Run now. */
+	manual: boolean,
+	status: AutomationRunStatus,
+	/**  Why it failed or was skipped: an error code, or one of `REASONS`. */
+	reason: string | null,
+	/**  What the check or the setup script printed. */
+	output: string | null,
+	/**  Its chat; None before there is one, or once deleted. */
+	sessionId: string | null,
+};
+
+/**  What the user chooses. */
+export type AutomationSetup = {
+	name: string,
+	prompt: string,
+	projectId: string,
+	/**  None = its account was removed: it cannot run until another is picked. */
+	accountId: string | null,
+	permissionMode: string | null,
+	/**  Each run gets a new worktree; otherwise it works in the project's folder. */
+	worktree: boolean,
+	/**  A command that must end well for a run to go on. */
+	precheck: string | null,
+	/**  A cron line or an RRULE. */
+	schedule: string,
+	enabled: boolean,
+	/**  It also runs while the app is closed. */
+	whileClosed: boolean,
+	/**  How late a run may still start. */
+	graceMinutes: number,
+};
+
+/**  One automation. */
+export type Automation = {
+	id: string,
+	setup: AutomationSetup,
+	nextRunAt: number,
+	/**  Its newest run. */
+	lastRun: AutomationRun | null,
+};
+
 /**  When the computer is kept awake. Off by default (as Orca). */
 export type AwakeMode = "on" | "agent" | "off";
 

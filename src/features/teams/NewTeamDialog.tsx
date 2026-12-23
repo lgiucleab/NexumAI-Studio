@@ -16,29 +16,13 @@ import { Button } from '@/components/ui/button'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog'
+import { modeKey, modes } from '../chat/modes'
 import type { Account, ClientKind, NewTeam, TeamRole } from '../../lib/api'
 
 /** Select item value standing for "default mode" (Radix Select forbids empty values). */
 const DEFAULT_MODE = '__default'
 
 const ROLES: TeamRole[] = ['planner', 'builder', 'reviewer']
-
-/**
- * The modes each CLI offers, as sent to it (`null` = Claude's "Ask before
- * edits", another CLI's own default). The rest report theirs only once they run.
- */
-function modes(client: ClientKind): (string | null)[] {
-  switch (client) {
-    case 'claude':
-      return [null, 'acceptEdits', 'plan']
-    case 'open_code':
-      return ['build', 'plan']
-    case 'codex':
-      return [null, 'read-only', 'auto']
-    default:
-      return [null]
-  }
-}
 
 /** A role's starting mode: the Builder edits, the others only plan. */
 function defaultMode(role: TeamRole, client: ClientKind): string | null {
@@ -169,9 +153,7 @@ export function NewTeamDialog({ projectId, accounts, noRepo, onCreate, onClose }
                       <SelectContent>
                         {modes(client(p.accountId)).map((m) => (
                           <SelectItem key={m ?? DEFAULT_MODE} value={m ?? DEFAULT_MODE}>
-                            {t(
-                              `chat.options.${m ?? (client(p.accountId) === 'claude' ? 'ask' : 'defaultModel')}`
-                            )}
+                            {t(modeKey(m, client(p.accountId)))}
                           </SelectItem>
                         ))}
                       </SelectContent>

@@ -8,6 +8,7 @@
 import { DropdownMenu as M } from 'radix-ui'
 import {
   BlocksIcon,
+  CalendarClockIcon,
   CheckIcon,
   ChevronRightIcon,
   EllipsisIcon,
@@ -39,6 +40,7 @@ const ICON = { size: 15, strokeWidth: 1.75, 'aria-hidden': true } as const
 const PAGE_ICON: Record<RailPageId, ReactNode> = {
   activity: <ActivityRailIcon {...ICON} />,
   tasks: <ListTodoIcon {...ICON} />,
+  automations: <CalendarClockIcon {...ICON} />,
   compare: <GitCompareArrowsIcon {...ICON} />,
   teams: <UsersRoundIcon {...ICON} />,
   usage: <GaugeIcon {...ICON} />,

@@ -5,9 +5,13 @@
 use crate::adapters::pty::PtyService;
 use crate::commands::{ApiError, AppState, PtyMessage, default_shell, open_pty, project_dir};
 use crate::git;
-use crate::projects::hooks::{self, HookKind, HookPlan, HookSettings, RepoHooks, SetupPolicy};
 use crate::projects::worktree_files::{self, TopEntry};
+use crate::projects::{
+    self,
+    hooks::{self, HookKind, HookPlan, HookSettings, RepoHooks, SetupPolicy},
+};
 use crate::sessions::{self, service::ServiceError};
+use crate::storage::Db;
 use serde::Serialize;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -149,12 +153,10 @@ pub fn hooks_revoke(state: State<'_, AppState>, project_id: Uuid) -> Result<(), 
 
 /// A worktree session's folder, its checkout's root and its project's folder.
 async fn session_dirs(
-    state: &AppState,
+    db: &Db,
     session_id: Uuid,
 ) -> Result<(Uuid, PathBuf, PathBuf, PathBuf), ApiError> {
-    let ready = state.ready()?;
-    let session =
-        sessions::get(&ready.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
+    let session = sessions::get(db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
     let work = session
         .worktree_path
         .clone()
@@ -164,19 +166,21 @@ async fn session_dirs(
         Ok(t) => PathBuf::from(t.trim()),
         Err(_) => work.clone(),
     };
-    let root = project_dir(ready, session.project_id)?;
+    let root = projects::get(db, session.project_id)?
+        .and_then(|p| p.path)
+        .ok_or(ServiceError::NotFound(session.project_id))?;
     Ok((session.project_id, work, top, root))
 }
 
 /// The plan for `kind` in a worktree session: setup reads the new worktree's repo file,
 /// archive the project's own checkout (Orca's rule).
-async fn run_plan(
-    state: &AppState,
+pub(crate) async fn run_plan(
+    db: &Db,
     session_id: Uuid,
     kind: HookKind,
 ) -> Result<Option<(RunPlan, PathBuf, PathBuf)>, ApiError> {
-    let (project_id, work, top, root) = session_dirs(state, session_id).await?;
-    let settings = hooks::settings(&state.ready()?.db, project_id)?;
+    let (project_id, work, top, root) = session_dirs(db, session_id).await?;
+    let settings = hooks::settings(db, project_id)?;
     let (file_name, file, _) = repo_file(if kind == HookKind::Setup { &top } else { &root });
     let Some(plan) = hooks::plan(kind, file.as_ref(), &settings) else {
         return Ok(None);
@@ -199,7 +203,7 @@ pub async fn hooks_setup_plan(
     state: State<'_, AppState>,
     session_id: Uuid,
 ) -> Result<Option<RunPlan>, ApiError> {
-    Ok(run_plan(&state, session_id, HookKind::Setup)
+    Ok(run_plan(&state.ready()?.db, session_id, HookKind::Setup)
         .await?
         .map(|(p, ..)| p))
 }
@@ -210,7 +214,7 @@ pub async fn hooks_archive_plan(
     state: State<'_, AppState>,
     session_id: Uuid,
 ) -> Result<Option<RunPlan>, ApiError> {
-    Ok(run_plan(&state, session_id, HookKind::Archive)
+    Ok(run_plan(&state.ready()?.db, session_id, HookKind::Archive)
         .await?
         .map(|(p, ..)| p))
 }
@@ -226,7 +230,8 @@ pub(crate) async fn archive_script(
     if !run {
         return Ok(None);
     }
-    let Some((plan, ..)) = run_plan(state, session_id, HookKind::Archive).await? else {
+    let Some((plan, ..)) = run_plan(&state.ready()?.db, session_id, HookKind::Archive).await?
+    else {
         return Ok(None);
     };
     let settings = settings_of(state, session_id)?;
@@ -259,7 +264,8 @@ pub async fn hooks_run_setup(
     rows: u16,
     on_output: Channel<PtyMessage>,
 ) -> Result<String, ApiError> {
-    let Some((run, work, root)) = run_plan(&state, session_id, HookKind::Setup).await? else {
+    let Some((run, work, root)) = run_plan(&state.ready()?.db, session_id, HookKind::Setup).await?
+    else {
         return Err(ApiError::new("hooks.untrusted", "no setup script"));
     };
     let settings = settings_of(&state, session_id)?;

@@ -196,6 +196,10 @@
     "notebook": {
       "no_python": "이 파일은 작동하는 Python이 아닙니다.",
       "install_failed": "설치하지 못했습니다."
+    },
+    "automation": {
+      "invalid": "이름, 할 일, 실제로 오는 시각을 지정하세요.",
+      "timer": "시스템이 타이머를 받아들이지 않아 앱이 닫혀 있을 때는 실행할 수 없습니다. 자동화를 유지하려면 이 옵션을 끄세요."
     }
   },
   "clients": {
@@ -710,7 +714,8 @@
       "plugins": "플러그인",
       "skills": "스킬",
       "phone": "휴대폰",
-      "activity": "활동"
+      "activity": "활동",
+      "automations": "자동화"
     },
     "customize": "레일 사용자화",
     "filters": {
@@ -3382,5 +3387,105 @@
     "envTitle": "이 프로젝트용 .venv를 만들까요?",
     "envBody": "“{{name}}”은 시스템이 관리하므로 패키지를 설치할 수 없습니다. 프로젝트의 .venv 폴더에 별도의 Python을 만들고 PyPI에서 ipykernel을 다운로드합니다:",
     "makeEnv": ".venv 만들기"
+  },
+  "automations": {
+    "about": "일정에 따라 저절로 실행되는 프롬프트입니다. 각 실행은 열어 볼 수 있는 일반 채팅입니다.",
+    "name": "이름",
+    "prompt": "할 일",
+    "precheck": "먼저 확인(선택 사항)",
+    "precheckHint": "프로젝트 폴더에서 실행할 명령입니다. 정상적으로 끝나야만 자동화가 실행됩니다. 60초가 지나면 중지됩니다.",
+    "project": "프로젝트",
+    "where": "위치",
+    "newWorktree": "매번 새 워크트리",
+    "folder": "프로젝트 폴더",
+    "account": "에이전트와 계정",
+    "late": "컴퓨터가 꺼져 있었다면",
+    "lateMinutes": "최대 {{n}}분 늦게 실행",
+    "lateHours": "최대 {{n}}시간 늦게 실행",
+    "whileClosed": "앱이 닫혀 있을 때도 실행",
+    "whileClosedHint": "시스템의 타이머가 창 없이 시작합니다. 에이전트가 질문하면 앱을 열 때까지 기다립니다.",
+    "cancel": "취소",
+    "savePaused": "일시 중지로 저장",
+    "save": "저장",
+    "create": "만들기",
+    "fromTemplate": "템플릿에서",
+    "new": "새 자동화",
+    "edit": "편집",
+    "back": "모든 자동화",
+    "runNow": "지금 실행",
+    "more": "추가 작업",
+    "remove": "삭제",
+    "removeTitle": "“{{name}}”을(를) 삭제할까요?",
+    "removeBody": "더 이상 실행되지 않고 실행 목록이 사라집니다. 만들어진 채팅은 남습니다.",
+    "runs": "실행",
+    "overview": "개요",
+    "noRuns": "아직 실행되지 않았습니다.",
+    "nextRun": "다음 실행",
+    "lastRun": "마지막 실행",
+    "paused": "일시 중지됨",
+    "on": "켜짐",
+    "onName": "{{name}} 일정에 따라 실행",
+    "search": "자동화 검색",
+    "empty": "아직 자동화가 없습니다",
+    "details": "자세히",
+    "runAgain": "다시 실행",
+    "openChat": "채팅 열기",
+    "filters": {
+      "all": "전체",
+      "on": "켜짐",
+      "paused": "일시 중지됨"
+    },
+    "status": {
+      "running": "실행 중",
+      "waiting": "확인 필요",
+      "done": "완료",
+      "failed": "실패",
+      "skipped": "건너뜀",
+      "missed": "놓침: 컴퓨터가 꺼져 있었거나 앱이 닫혀 있었음"
+    },
+    "reasons": {
+      "limit": "사용 한도에 도달했습니다",
+      "cut_off": "실행 중에 앱이 종료되었습니다",
+      "still_running": "이전 실행이 아직 진행 중이었습니다",
+      "check": "확인 결과 실행하지 않음",
+      "check_broken": "확인을 실행하지 못했거나 너무 오래 걸렸습니다",
+      "no_account": "계정이 제거되었습니다. 다른 계정을 선택하세요.",
+      "agent": "에이전트가 오류로 중지되었습니다"
+    },
+    "when": {
+      "label": "언제",
+      "hourly": "매시간",
+      "daily": "매일",
+      "weekdays": "평일",
+      "weekly": "일주일에 한 번",
+      "custom": "사용자 지정(cron)",
+      "day": "요일",
+      "time": "시각",
+      "minute": "분",
+      "invalid": "읽을 수 없거나 오지 않는 시각입니다. 예: 0 9 1 * * 은 매월 1일 9:00입니다.",
+      "next": "다음: {{time}}",
+      "hourlyAt": "매시간 {{minute}}분",
+      "dailyAt": "매일 {{time}}",
+      "weekdaysAt": "평일 {{time}}",
+      "weeklyAt": "매주 {{day}} {{time}}"
+    },
+    "templates": {
+      "audit": {
+        "name": "평일 저장소 점검",
+        "prompt": "저장소 상태를 검토하세요. 의존성 업데이트, 실패하는 테스트, 린트와 타입 검사 상태, 위험한 미완료 변경을 확인하고 결과를 요약해 다음 할 일을 제안하세요."
+      },
+      "release": {
+        "name": "릴리스 준비 상태",
+        "prompt": "릴리스 준비 요약을 작성하세요. 차단 요소, 병합되지 않은 위험한 변경, 빠진 검증, 문서 공백을 찾고, 릴리스 여부에 대한 간결한 권고로 마무리하세요."
+      },
+      "review": {
+        "name": "일일 변경 검토",
+        "prompt": "이 작업 공간의 최근 변경을 검토하세요. 정확성 위험, 사용성 퇴보, 빠진 테스트, 후속 작업에 집중하고 보고서는 짧고 실행 가능하게 작성하세요."
+      },
+      "queue": {
+        "name": "매시간 대기열 확인",
+        "prompt": "멈춘 작업, 오래된 생성 파일, 실패하는 검증, 사람의 확인이 필요한 것을 찾으세요. 조치할 수 있는 문제만 보고하세요."
+      }
+    }
   }
 }

@@ -18,11 +18,15 @@ const LimitsScreen = lazy(() =>
 const PluginsScreen = lazy(() =>
   import('../market/PluginsScreen').then((m) => ({ default: m.PluginsScreen }))
 )
+const AutomationsPage = lazy(() =>
+  import('../automations/AutomationsPage').then((m) => ({ default: m.AutomationsPage }))
+)
 
 /** Each page's body. */
 const PAGE: Record<RailPageId, () => React.ReactNode> = {
   activity: () => <ActivityInbox />,
   tasks: () => <TasksPage />,
+  automations: () => <AutomationsPage />,
   compare: () => <ComparePage />,
   teams: () => <TeamsPage />,
   usage: () => <LimitsScreen />,

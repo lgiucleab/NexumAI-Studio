@@ -196,6 +196,10 @@
     "notebook": {
       "no_python": "該檔案不是可用的 Python。",
       "install_failed": "安裝失敗。"
+    },
+    "automation": {
+      "invalid": "請填寫名稱、要做的事和會到來的時間。",
+      "timer": "系統未接受計時器，因此應用程式關閉時無法執行。關閉該選項即可保留此自動化。"
     }
   },
   "clients": {
@@ -710,7 +714,8 @@
       "plugins": "外掛程式",
       "skills": "技能",
       "phone": "手機",
-      "activity": "動態"
+      "activity": "動態",
+      "automations": "自動化"
     },
     "customize": "自訂側欄",
     "filters": {
@@ -3382,5 +3387,105 @@
     "envTitle": "要為此專案建立 .venv 嗎？",
     "envBody": "「{{name}}」由系統管理，不接受套件。將在專案的 .venv 資料夾中建立獨立的 Python，並從 PyPI 下載 ipykernel：",
     "makeEnv": "建立 .venv"
+  },
+  "automations": {
+    "about": "依排程自動執行的提示詞。每次執行都是可以開啟的一般聊天。",
+    "name": "名稱",
+    "prompt": "要做什麼",
+    "precheck": "先檢查（選填）",
+    "precheckHint": "在專案資料夾中執行的命令。只有它成功結束，自動化才會執行。60 秒後會被停止。",
+    "project": "專案",
+    "where": "位置",
+    "newWorktree": "每次新建一個工作樹",
+    "folder": "專案資料夾",
+    "account": "代理和帳戶",
+    "late": "如果電腦當時關機",
+    "lateMinutes": "最多晚 {{n}} 分鐘執行",
+    "lateHours": "最多晚 {{n}} 小時執行",
+    "whileClosed": "應用程式關閉時也執行",
+    "whileClosedHint": "由系統內建的計時器啟動，不顯示視窗。如果代理有問題要問，執行會等到你開啟應用程式。",
+    "cancel": "取消",
+    "savePaused": "儲存為暫停",
+    "save": "儲存",
+    "create": "建立",
+    "fromTemplate": "從範本",
+    "new": "新增自動化",
+    "edit": "編輯",
+    "back": "所有自動化",
+    "runNow": "立即執行",
+    "more": "更多動作",
+    "remove": "刪除",
+    "removeTitle": "刪除「{{name}}」？",
+    "removeBody": "它將不再執行，執行清單也會刪除。它建立的聊天會保留。",
+    "runs": "執行",
+    "overview": "概覽",
+    "noRuns": "還沒有執行過。",
+    "nextRun": "下次執行",
+    "lastRun": "上次執行",
+    "paused": "已暫停",
+    "on": "開啟",
+    "onName": "依排程執行 {{name}}",
+    "search": "搜尋自動化",
+    "empty": "還沒有自動化",
+    "details": "詳細資料",
+    "runAgain": "再次執行",
+    "openChat": "開啟聊天",
+    "filters": {
+      "all": "全部",
+      "on": "開啟",
+      "paused": "已暫停"
+    },
+    "status": {
+      "running": "執行中",
+      "waiting": "需要你",
+      "done": "完成",
+      "failed": "失敗",
+      "skipped": "已略過",
+      "missed": "已錯過：電腦關機或應用程式未開啟"
+    },
+    "reasons": {
+      "limit": "已達到使用上限",
+      "cut_off": "執行期間應用程式已結束",
+      "still_running": "上一次執行仍在進行",
+      "check": "檢查未通過",
+      "check_broken": "檢查無法執行或耗時太久",
+      "no_account": "它的帳戶已被移除。請選擇另一個。",
+      "agent": "代理因錯誤停止"
+    },
+    "when": {
+      "label": "時間",
+      "hourly": "每小時",
+      "daily": "每天",
+      "weekdays": "平日",
+      "weekly": "每週一次",
+      "custom": "自訂（cron）",
+      "day": "星期",
+      "time": "時刻",
+      "minute": "第幾分鐘",
+      "invalid": "無法識別，或永遠不會到來。例如：0 9 1 * * 表示每月 1 日 9:00。",
+      "next": "下次：{{time}}",
+      "hourlyAt": "每小時的第 {{minute}} 分鐘",
+      "dailyAt": "每天 {{time}}",
+      "weekdaysAt": "平日 {{time}}",
+      "weeklyAt": "每週（{{day}}）{{time}}"
+    },
+    "templates": {
+      "audit": {
+        "name": "平日儲存庫審查",
+        "prompt": "檢查儲存庫的健康狀況：相依套件更新、失敗的測試、lint 和型別檢查狀態，以及有風險的未完成變更。總結發現並建議下一步。"
+      },
+      "release": {
+        "name": "發布準備情況",
+        "prompt": "準備一份發布準備情況摘要。尋找阻礙、未合併的高風險變更、缺少的驗證和文件缺口。最後簡要建議是否發布。"
+      },
+      "review": {
+        "name": "每日變更審查",
+        "prompt": "審查此工作區的近期變更。重點關注正確性風險、體驗倒退、缺少的測試和後續任務。報告要簡短可執行。"
+      },
+      "queue": {
+        "name": "每小時佇列檢查",
+        "prompt": "檢查卡住的工作、過期的產生檔案、失敗的驗證以及任何需要人工處理的事項。只回報可以處理的問題。"
+      }
+    }
   }
 }

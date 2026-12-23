@@ -214,6 +214,8 @@ pub const ERROR_CODES: &[&str] = &[
     "editor.not_found",
     "editor.failed",
     "task.stopped",
+    "automation.invalid",
+    "automation.timer",
 ];
 
 /// What the commands work with once the database is open.
@@ -232,6 +234,33 @@ pub struct Ready {
 /// App state. A startup failure (e.g. the OS secret store refused) is kept
 /// and returned by every command, so the window can show it translated.
 pub struct AppState(pub Result<Ready, ApiError>);
+
+impl Ready {
+    /// What a run with the app closed works with (`automations::closed`): no window, no sync,
+    /// and nothing of what the app does with its last run when it starts.
+    pub fn open_closed(data_dir: &Path) -> Result<Self, ApiError> {
+        let db = Arc::new(open_or_create(&data_dir.join("nexum.db"), &OsKeyStore)?);
+        crate::sealed::init(&db, data_dir)?;
+        Ok(Self::over(db, data_dir, Arc::new(adapter_for)))
+    }
+
+    /// The same over an open database, starting CLIs with `adapters`.
+    pub fn over(
+        db: Arc<Db>,
+        data_dir: &Path,
+        adapters: crate::sessions::service::AdapterFactory,
+    ) -> Self {
+        let sessions = SessionService::new(db.clone(), adapters);
+        let _ = sessions.attachments.set(data_dir.join("attachments"));
+        Self {
+            db,
+            data_dir: data_dir.into(),
+            sessions,
+            cut_off: Default::default(),
+            sync: None,
+        }
+    }
+}
 
 impl AppState {
     /// Opens (or creates) the database in `data_dir`.

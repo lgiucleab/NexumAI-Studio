@@ -198,6 +198,32 @@ fn merge_moves_sessions_and_messages() {
 }
 
 #[test]
+fn an_automation_follows_the_merge() {
+    use nexum_lib::automations::{self, AutomationSetup};
+    let j = joined();
+    let setup = AutomationSetup {
+        name: "Audit".into(),
+        prompt: "Look".into(),
+        project_id: j.local_project,
+        account_id: Some(j.local_account),
+        permission_mode: None,
+        worktree: false,
+        precheck: None,
+        schedule: "0 9 * * *".into(),
+        enabled: true,
+        while_closed: false,
+        grace_minutes: 30,
+    };
+    automations::save(&j.db, None, setup, 0).unwrap().unwrap();
+    merge::merge(&j.db, &picks(&j)).unwrap();
+    let kept = automations::list(&j.db).unwrap().remove(0).setup;
+    assert_eq!(
+        (kept.project_id, kept.account_id),
+        (j.remote_project, Some(j.remote_account))
+    );
+}
+
+#[test]
 fn merge_keeps_local_path_and_config_dir() {
     let j = joined();
     let dir = accounts::list(&j.db)

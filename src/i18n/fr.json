@@ -196,6 +196,10 @@
     "notebook": {
       "no_python": "Ce fichier n'est pas un Python qui fonctionne.",
       "install_failed": "L'installation a échoué."
+    },
+    "automation": {
+      "invalid": "Donnez-lui un nom, une tâche et un moment qui arrive.",
+      "timer": "Votre système a refusé le minuteur : rien ne peut s’exécuter quand l’app est fermée. Désactivez cette option pour garder l’automatisation."
     }
   },
   "clients": {
@@ -710,7 +714,8 @@
       "plugins": "Plugins",
       "skills": "Skills",
       "phone": "Téléphone",
-      "activity": "Activité"
+      "activity": "Activité",
+      "automations": "Automatisations"
     },
     "customize": "Personnaliser la barre",
     "filters": {
@@ -3393,5 +3398,105 @@
     "envTitle": "Créer un .venv pour ce projet ?",
     "envBody": "« {{name}} » est géré par votre système et n'accepte pas de paquets. Ceci crée un Python séparé dans le dossier .venv du projet et y télécharge ipykernel depuis PyPI :",
     "makeEnv": "Créer .venv"
+  },
+  "automations": {
+    "about": "Une instruction qui s’exécute seule, selon un horaire. Chaque exécution est une discussion normale que vous pouvez ouvrir.",
+    "name": "Nom",
+    "prompt": "Que faire",
+    "precheck": "Vérifier d’abord (facultatif)",
+    "precheckHint": "Une commande dans le dossier du projet. L’automatisation ne s’exécute que si elle se termine bien. Elle est arrêtée après 60 s.",
+    "project": "Projet",
+    "where": "Où",
+    "newWorktree": "Un nouveau worktree à chaque fois",
+    "folder": "Le dossier du projet",
+    "account": "Agent et compte",
+    "late": "Si l’ordinateur était éteint",
+    "lateMinutes": "Exécuter avec jusqu’à {{n}} min de retard",
+    "lateHours": "Exécuter avec jusqu’à {{n}} h de retard",
+    "whileClosed": "Exécuter aussi quand l’app est fermée",
+    "whileClosedHint": "Le minuteur de votre système la lance, sans fenêtre. Si l’agent pose une question, l’exécution attend que vous ouvriez l’app.",
+    "cancel": "Annuler",
+    "savePaused": "Enregistrer en pause",
+    "save": "Enregistrer",
+    "create": "Créer",
+    "fromTemplate": "À partir d’un modèle",
+    "new": "Nouvelle automatisation",
+    "edit": "Modifier",
+    "back": "Toutes les automatisations",
+    "runNow": "Exécuter maintenant",
+    "more": "Autres actions",
+    "remove": "Supprimer",
+    "removeTitle": "Supprimer « {{name}} » ?",
+    "removeBody": "Elle ne s’exécutera plus et sa liste d’exécutions disparaît. Les discussions créées restent.",
+    "runs": "Exécutions",
+    "overview": "Aperçu",
+    "noRuns": "Elle ne s’est pas encore exécutée.",
+    "nextRun": "Prochaine exécution",
+    "lastRun": "Dernière exécution",
+    "paused": "En pause",
+    "on": "Active",
+    "onName": "Exécuter {{name}} selon son horaire",
+    "search": "Rechercher des automatisations",
+    "empty": "Pas encore d’automatisations",
+    "details": "Détails",
+    "runAgain": "Exécuter à nouveau",
+    "openChat": "Ouvrir la discussion",
+    "filters": {
+      "all": "Toutes",
+      "on": "Actives",
+      "paused": "En pause"
+    },
+    "status": {
+      "running": "En cours",
+      "waiting": "Vous attend",
+      "done": "Terminée",
+      "failed": "Échec",
+      "skipped": "Ignorée",
+      "missed": "Manquée : l’ordinateur était éteint ou l’app fermée"
+    },
+    "reasons": {
+      "limit": "La limite d’utilisation a été atteinte",
+      "cut_off": "L’app s’est fermée pendant l’exécution",
+      "still_running": "L’exécution précédente était encore en cours",
+      "check": "La vérification a dit non",
+      "check_broken": "La vérification n’a pas pu s’exécuter ou a pris trop de temps",
+      "no_account": "Son compte a été supprimé. Choisissez-en un autre.",
+      "agent": "L’agent s’est arrêté avec une erreur"
+    },
+    "when": {
+      "label": "Quand",
+      "hourly": "Toutes les heures",
+      "daily": "Tous les jours",
+      "weekdays": "Jours ouvrés",
+      "weekly": "Une fois par semaine",
+      "custom": "Personnalisé (cron)",
+      "day": "Jour",
+      "time": "Heure",
+      "minute": "À la minute",
+      "invalid": "Illisible, ou n’arrive jamais. Exemple : 0 9 1 * * signifie 9 h le 1er de chaque mois.",
+      "next": "Prochaine : {{time}}",
+      "hourlyAt": "Toutes les heures, à :{{minute}}",
+      "dailyAt": "Tous les jours, {{time}}",
+      "weekdaysAt": "Jours ouvrés, {{time}}",
+      "weeklyAt": "Chaque {{day}}, {{time}}"
+    },
+    "templates": {
+      "audit": {
+        "name": "Audit du dépôt en semaine",
+        "prompt": "Examine la santé du dépôt. Vérifie les mises à jour de dépendances, les tests en échec, l’état du lint et des types, et les changements ouverts risqués. Résume tes constats et propose la prochaine action."
+      },
+      "release": {
+        "name": "Prêt pour la version",
+        "prompt": "Prépare un bilan de préparation de la version. Cherche les blocages, les changements risqués non fusionnés, les validations manquantes et les lacunes de documentation. Termine par une recommandation brève : publier ou non."
+      },
+      "review": {
+        "name": "Revue quotidienne des changements",
+        "prompt": "Examine les changements récents de cet espace de travail. Concentre-toi sur les risques d’erreur, les régressions d’usage, les tests manquants et les suites à donner. Fais un rapport court et concret."
+      },
+      "queue": {
+        "name": "Vérification horaire de la file",
+        "prompt": "Cherche le travail bloqué, les fichiers générés obsolètes, les validations en échec et tout ce qui demande une attention humaine. Ne signale que les problèmes sur lesquels on peut agir."
+      }
+    }
   }
 }

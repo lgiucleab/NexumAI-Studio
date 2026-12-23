@@ -393,6 +393,38 @@ pub const MIGRATIONS: &[&str] = &[
         ON browser_logins (profile_id, origin, username);
     CREATE TABLE browser_never (origin TEXT PRIMARY KEY) WITHOUT ROWID;   -- empty: every site
     "#,
+    // 28: automations and their runs (Phase 4 §6.7.1). Local only: each runs on its computer.
+    r#"
+    CREATE TABLE automations (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        prompt TEXT NOT NULL,
+        project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        account_id TEXT REFERENCES accounts(id) ON DELETE SET NULL,
+        permission_mode TEXT,
+        worktree INTEGER NOT NULL,      -- a new one for each run, or the project's folder
+        precheck TEXT,                  -- the command that decides whether a run goes on
+        schedule TEXT NOT NULL,         -- cron or RRULE
+        enabled INTEGER NOT NULL,
+        while_closed INTEGER NOT NULL,  -- also run with the app closed
+        grace_minutes INTEGER NOT NULL, -- how late a run may still start
+        next_run_at INTEGER NOT NULL,
+        created_at INTEGER NOT NULL
+    );
+    CREATE TABLE automation_runs (
+        id TEXT PRIMARY KEY,
+        automation_id TEXT NOT NULL REFERENCES automations(id) ON DELETE CASCADE,
+        due_at INTEGER NOT NULL,
+        ended_at INTEGER,
+        manual INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        reason TEXT,                    -- why it failed or was skipped: a code
+        output TEXT,                    -- what the check or the setup script printed
+        session_id TEXT REFERENCES sessions(id) ON DELETE SET NULL
+    );
+    CREATE INDEX automation_runs_by_automation ON automation_runs (automation_id, due_at);
+    CREATE INDEX automation_runs_by_session ON automation_runs (session_id);
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

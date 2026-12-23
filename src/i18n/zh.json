@@ -196,6 +196,10 @@
     "notebook": {
       "no_python": "该文件不是可用的 Python。",
       "install_failed": "安装失败。"
+    },
+    "automation": {
+      "invalid": "请填写名称、要做的事和会到来的时间。",
+      "timer": "系统未接受定时器，因此应用关闭时无法运行。关闭该选项即可保留此自动化。"
     }
   },
   "clients": {
@@ -710,7 +714,8 @@
       "plugins": "插件",
       "skills": "技能",
       "phone": "手机",
-      "activity": "动态"
+      "activity": "动态",
+      "automations": "自动化"
     },
     "customize": "自定义侧栏",
     "filters": {
@@ -3382,5 +3387,105 @@
     "envTitle": "为此项目创建 .venv？",
     "envBody": "“{{name}}”由系统管理，不接受软件包。将在项目的 .venv 文件夹中创建单独的 Python，并从 PyPI 下载 ipykernel：",
     "makeEnv": "创建 .venv"
+  },
+  "automations": {
+    "about": "按计划自动运行的提示词。每次运行都是一个可以打开的普通聊天。",
+    "name": "名称",
+    "prompt": "要做什么",
+    "precheck": "先检查（可选）",
+    "precheckHint": "在项目文件夹中运行的命令。只有它成功结束，自动化才会运行。60 秒后会被停止。",
+    "project": "项目",
+    "where": "位置",
+    "newWorktree": "每次新建一个工作树",
+    "folder": "项目文件夹",
+    "account": "代理和账户",
+    "late": "如果电脑当时关机",
+    "lateMinutes": "最多晚 {{n}} 分钟运行",
+    "lateHours": "最多晚 {{n}} 小时运行",
+    "whileClosed": "应用关闭时也运行",
+    "whileClosedHint": "由系统自带的定时器启动，不显示窗口。如果代理有问题要问，运行会等到你打开应用。",
+    "cancel": "取消",
+    "savePaused": "保存为暂停",
+    "save": "保存",
+    "create": "创建",
+    "fromTemplate": "从模板",
+    "new": "新建自动化",
+    "edit": "编辑",
+    "back": "所有自动化",
+    "runNow": "立即运行",
+    "more": "更多操作",
+    "remove": "删除",
+    "removeTitle": "删除“{{name}}”？",
+    "removeBody": "它将不再运行，运行列表也会删除。它创建的聊天会保留。",
+    "runs": "运行",
+    "overview": "概览",
+    "noRuns": "还没有运行过。",
+    "nextRun": "下次运行",
+    "lastRun": "上次运行",
+    "paused": "已暂停",
+    "on": "开启",
+    "onName": "按计划运行 {{name}}",
+    "search": "搜索自动化",
+    "empty": "还没有自动化",
+    "details": "详情",
+    "runAgain": "再次运行",
+    "openChat": "打开聊天",
+    "filters": {
+      "all": "全部",
+      "on": "开启",
+      "paused": "已暂停"
+    },
+    "status": {
+      "running": "运行中",
+      "waiting": "需要你",
+      "done": "完成",
+      "failed": "失败",
+      "skipped": "已跳过",
+      "missed": "已错过：电脑关机或应用未打开"
+    },
+    "reasons": {
+      "limit": "已达到使用上限",
+      "cut_off": "运行期间应用已退出",
+      "still_running": "上一次运行仍在进行",
+      "check": "检查未通过",
+      "check_broken": "检查无法运行或耗时太长",
+      "no_account": "它的账户已被移除。请选择另一个。",
+      "agent": "代理因错误停止"
+    },
+    "when": {
+      "label": "时间",
+      "hourly": "每小时",
+      "daily": "每天",
+      "weekdays": "工作日",
+      "weekly": "每周一次",
+      "custom": "自定义（cron）",
+      "day": "星期",
+      "time": "时刻",
+      "minute": "第几分钟",
+      "invalid": "无法识别，或永远不会到来。例如：0 9 1 * * 表示每月 1 日 9:00。",
+      "next": "下次：{{time}}",
+      "hourlyAt": "每小时的第 {{minute}} 分钟",
+      "dailyAt": "每天 {{time}}",
+      "weekdaysAt": "工作日 {{time}}",
+      "weeklyAt": "每周（{{day}}）{{time}}"
+    },
+    "templates": {
+      "audit": {
+        "name": "工作日仓库审查",
+        "prompt": "检查仓库的健康状况：依赖更新、失败的测试、lint 和类型检查状态，以及有风险的未完成更改。总结发现并建议下一步。"
+      },
+      "release": {
+        "name": "发布准备情况",
+        "prompt": "准备一份发布准备情况摘要。查找阻碍、未合并的高风险更改、缺失的验证和文档空缺。最后简要建议是否发布。"
+      },
+      "review": {
+        "name": "每日更改审查",
+        "prompt": "审查此工作区的近期更改。重点关注正确性风险、体验倒退、缺失的测试和后续任务。报告要简短可执行。"
+      },
+      "queue": {
+        "name": "每小时队列检查",
+        "prompt": "检查卡住的工作、过期的生成文件、失败的验证以及任何需要人工处理的事项。只报告可以处理的问题。"
+      }
+    }
   }
 }
