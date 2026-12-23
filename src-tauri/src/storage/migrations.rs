@@ -468,6 +468,16 @@ pub const MIGRATIONS: &[&str] = &[
         seen INTEGER NOT NULL DEFAULT 0     -- the last Telegram update read
     );
     "#,
+    // 32: SSH hosts (Phase 4 §6.8.2). Local only: another computer has its own SSH config and keys.
+    r#"
+    CREATE TABLE ssh_hosts (
+        id TEXT PRIMARY KEY,
+        host TEXT NOT NULL UNIQUE,          -- a name from the SSH config, or user@address
+        name TEXT NOT NULL,
+        in_use INTEGER NOT NULL DEFAULT 0,  -- connected when the app closed
+        created_at INTEGER NOT NULL
+    );
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

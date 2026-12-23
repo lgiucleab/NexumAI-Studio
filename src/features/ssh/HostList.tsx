@@ -1,0 +1,128 @@
+/** The SSH hosts in Settings (Phase 4 §6.8.2): how each stands, and what can be done with it. */
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { ChevronDownIcon } from 'lucide-react'
+import { Button } from '../../components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from '../../components/ui/dropdown-menu'
+import * as api from '../../lib/api'
+import { cn } from '../../lib/cn'
+import { errorText, toastError } from '../../lib/toast'
+import { useHosts } from '../../stores/hosts'
+import { AskDialog, type Ask } from '../settings/AskDialog'
+import { ROWS } from '../settings/rows'
+import { HostDialog } from './HostDialog'
+
+/** The color of each state's dot. */
+const DOTS: Record<api.HostRow['state'], string> = {
+  off: 'bg-faint',
+  connecting: 'bg-warning',
+  on: 'bg-green',
+  lost: 'bg-red'
+}
+
+/** The list and its "Add host". */
+export function HostList() {
+  const { t } = useTranslation()
+  const list = useHosts((s) => s.list)
+  const load = useHosts((s) => s.load)
+  /** The host in the dialog; null is a new one. */
+  const [editing, setEditing] = useState<api.HostRow['host'] | null | undefined>(undefined)
+  const [ask, setAsk] = useState<Ask | null>(null)
+  useEffect(() => void load(), [load])
+  /** Asks first, then takes it out of the list. */
+  const remove = ({ id, name }: api.HostRow['host']) =>
+    setAsk({
+      title: t('ssh.removeTitle', { name }),
+      body: t('ssh.removeBody'),
+      yes: t('common.remove'),
+      run: () => api.sshRemove(id).catch((e: api.ApiError) => toastError(e))
+    })
+  return (
+    <section data-setting="sshHosts" aria-label={t('ssh.hosts')}>
+      <header className="flex items-center justify-between py-2">
+        <h3 className="text-sm font-semibold">{t('ssh.hosts')}</h3>
+        <Button size="sm" variant="outline" onClick={() => setEditing(null)}>
+          {t('ssh.addHost')}
+        </Button>
+      </header>
+      {list?.length === 0 && <p className="py-3 text-[13px] text-faint">{t('ssh.empty')}</p>}
+      <ul className={ROWS}>
+        {list?.map((row) => (
+          <Row
+            key={row.host.id}
+            row={row}
+            onRename={() => setEditing(row.host)}
+            onRemove={() => remove(row.host)}
+          />
+        ))}
+      </ul>
+      {editing !== undefined && <HostDialog host={editing} onClose={() => setEditing(undefined)} />}
+      {ask && <AskDialog ask={ask} onClose={() => setAsk(null)} />}
+    </section>
+  )
+}
+
+/** One host. */
+function Row(p: { row: api.HostRow; onRename: () => void; onRemove: () => void }) {
+  const { t } = useTranslation()
+  const { host, state, error, address, through } = p.row
+  const linked = state === 'on' || state === 'connecting'
+  return (
+    <li aria-label={host.name} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
+      <div className="min-w-40 flex-1">
+        <div className="truncate text-sm">{host.name}</div>
+        <div className="truncate text-[12.5px] text-muted-foreground">
+          {through ? t('ssh.through', { host: through }) : (address ?? host.host)}
+        </div>
+      </div>
+      <span className="flex items-center gap-2 text-[13px]" role="status">
+        <span aria-hidden className={cn('size-2 rounded-full', DOTS[state])} />
+        {t(`ssh.state.${state}`)}
+      </span>
+      <div className="flex items-center gap-1.5">
+        {!linked && (
+          <Button
+            size="xs"
+            variant="outline"
+            onClick={() => void useHosts.getState().connect(host.id)}
+          >
+            {t('ssh.connect')}
+          </Button>
+        )}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="xs" variant="ghost" aria-label={t('ssh.manage', { name: host.name })}>
+              {t('ssh.manageShort')}
+              <ChevronDownIcon />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {linked && (
+              <DropdownMenuItem
+                onSelect={() =>
+                  void api.sshDisconnect(host.id).catch((e: api.ApiError) => toastError(e))
+                }
+              >
+                {t('ssh.disconnect')}
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem onSelect={p.onRename}>{t('ssh.rename')}</DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onSelect={p.onRemove}>
+              {t('common.remove')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      {error && (
+        <p role="alert" className="w-full text-[12.5px] text-red">
+          {errorText(error)}
+        </p>
+      )}
+    </li>
+  )
+}

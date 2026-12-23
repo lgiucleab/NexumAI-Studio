@@ -129,6 +129,7 @@ pub fn run() {
             app.manage(commands::AppState::open(data_dir));
             app.manage(issues::commands::Logins::default());
             app.manage(bots::commands::Bots::default());
+            app.manage(ssh::commands::Hosts::default());
             if let Ok(r) = &app.state::<commands::AppState>().0 {
                 let handle = app.handle().clone();
                 r.sessions.tasks.set_listener(Box::new(move |list| {
@@ -169,6 +170,13 @@ pub fn run() {
             bots::commands::bots_save,
             bots::commands::bots_remove,
             bots::commands::bots_code,
+            ssh::commands::ssh_hosts,
+            ssh::commands::ssh_config_hosts,
+            ssh::commands::ssh_add,
+            ssh::commands::ssh_rename,
+            ssh::commands::ssh_remove,
+            ssh::commands::ssh_connect,
+            ssh::commands::ssh_disconnect,
             issues::commands::issues_list,
             issues::commands::issues_page,
             issues::commands::issues_edit,

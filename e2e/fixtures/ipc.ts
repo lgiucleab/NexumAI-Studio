@@ -16,6 +16,7 @@ import type {
 import type { InvokeArgs } from '@tauri-apps/api/core'
 import { automationReplies } from './automations'
 import { botReplies } from './bots'
+import { hostReplies } from './hosts'
 import { browserReplies } from './browser'
 import { cliReplies } from './cli'
 import { crewChats, crewReplies } from './crew'
@@ -164,6 +165,7 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   app_status: () => null,
   ...automationReplies,
   ...botReplies,
+  ...hostReplies,
   ...issueReplies,
   ...cliReplies,
   ...crewReplies,

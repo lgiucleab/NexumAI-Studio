@@ -67,6 +67,7 @@ import { announceRemoved } from './cleanup'
 import { useHooks } from './hooks'
 import { useAutomations } from './automations'
 import { useBots } from './bots'
+import { useHosts } from './hosts'
 import { useCrews } from './crews'
 import type { RailPageId } from '../features/rail/pages'
 import {
@@ -1568,6 +1569,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       if (!botsListening) {
         botsListening = true
         void listen('bots://changed', () => void useBots.getState().load())
+        void listen('ssh://changed', () => void useHosts.getState().load())
       }
       // The `nexum` command or a bot made or changed a chat.
       if (!chatsListening) {

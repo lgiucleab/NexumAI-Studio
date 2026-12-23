@@ -235,6 +235,17 @@
     },
     "window": {
       "open": "Não foi possível abrir a janela."
+    },
+    "ssh": {
+      "address": "Isso não é um endereço. Escreva como usuario@endereço.",
+      "exists": "Este host já está na lista.",
+      "unknown": "Seu SSH não conhece a chave deste host e a configuração recusa novas. Conecte uma vez no terminal e tente de novo.",
+      "changed": "Conexão recusada: a chave deste host não é a que você aceitou. Pode haver alguém no meio, ou o computador foi reinstalado. Verifique antes de remover a chave antiga do known_hosts.",
+      "auth": "O host não aceitou nenhuma das suas chaves. Verifique o usuário e se sua chave está no authorized_keys dele. Senhas não são suportadas.",
+      "locked": "Sua chave tem uma senha. Adicione-a ao seu ssh-agent com ssh-add em um terminal e conecte de novo.",
+      "config": "Sua configuração de SSH tem um erro para este host. Rode ssh em um terminal para ver onde.",
+      "refused": "Nada responde por SSH neste endereço. Verifique o endereço e a porta, e se o SSH está ativado lá.",
+      "unreachable": "Não foi possível alcançar este host. Verifique o endereço, sua rede ou VPN e conecte de novo."
     }
   },
   "clients": {
@@ -388,7 +399,7 @@
     "languageSystem": "Sistema",
     "machineTranslated": "Tradução automática: algum texto pode estar impreciso.",
     "ssh": {
-      "body": "Como o NexumAI Studio se conecta a hosts remotos.",
+      "body": "Computadores que você acessa por SSH. Suas chaves ficam no seu SSH: nunca são copiadas.",
       "system": "Usar o SSH do sistema",
       "systemBody": "Conecta com o programa ssh instalado neste computador em vez do SSH integrado. Hosts que usam proxy, host de salto ou chave de segurança sempre o usam."
     },
@@ -3787,5 +3798,37 @@
       "menuNew": "Começar um chat novo",
       "menuStop": "Parar o trabalho"
     }
+  },
+  "ssh": {
+    "hosts": "Hosts",
+    "empty": "Nenhum host ainda",
+    "through": "via {{host}}",
+    "state": {
+      "off": "Não conectado",
+      "connecting": "Conectando…",
+      "on": "Conectado",
+      "lost": "Conexão perdida"
+    },
+    "connect": "Conectar",
+    "disconnect": "Desconectar",
+    "manage": "Gerenciar {{name}}",
+    "manageShort": "Gerenciar",
+    "rename": "Renomear",
+    "removeTitle": "Remover {{name}}?",
+    "removeBody": "Ele sai desta lista. Nada muda naquele computador nem na sua configuração de SSH.",
+    "addHost": "Adicionar host",
+    "fromConfig": "Da sua configuração de SSH",
+    "configSearch": "Buscar hosts",
+    "added": "Adicionado",
+    "typeIt": "Endereço",
+    "addressHint": "usuario@endereço, ou usuario@endereço:porta",
+    "name": "Nome",
+    "addYes": "Adicionar",
+    "trustTitle": "Primeira vez em {{name}}",
+    "trustBody": "Confira se é o computador certo: a chave dele deve ter esta impressão digital.",
+    "trustLater": "Se esta chave mudar um dia, a conexão será recusada.",
+    "trustYes": "Confiar e conectar",
+    "reconnect": "Reconectar ao abrir o app",
+    "reconnectBody": "Apenas os hosts que você estava usando."
   }
 }

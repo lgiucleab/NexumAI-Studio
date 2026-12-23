@@ -235,6 +235,17 @@
     },
     "window": {
       "open": "No se pudo abrir la ventana."
+    },
+    "ssh": {
+      "address": "Eso no es una dirección. Escríbela como usuario@dirección.",
+      "exists": "Este equipo ya está en la lista.",
+      "unknown": "Tu SSH no conoce la clave de este equipo y su configuración rechaza las nuevas. Conéctate una vez en un terminal y vuelve a intentarlo.",
+      "changed": "Conexión rechazada: la clave de este equipo no es la que aceptaste. Puede haber alguien en medio, o se reinstaló el ordenador. Compruébalo antes de quitar la clave antigua de known_hosts.",
+      "auth": "El equipo no aceptó ninguna de tus claves. Revisa el usuario y que tu clave esté en su authorized_keys. No se admiten contraseñas.",
+      "locked": "Tu clave tiene contraseña. Añádela a tu ssh-agent con ssh-add en un terminal y vuelve a conectar.",
+      "config": "Tu configuración de SSH tiene un error para este equipo. Ejecuta ssh en un terminal para ver dónde.",
+      "refused": "Nadie responde por SSH en esta dirección. Revisa la dirección y el puerto, y que SSH esté activado allí.",
+      "unreachable": "No se puede llegar a este equipo. Revisa la dirección, tu red o tu VPN y vuelve a conectar."
     }
   },
   "clients": {
@@ -388,7 +399,7 @@
     "languageSystem": "Sistema",
     "machineTranslated": "Traducción automática: algunos textos pueden ser inexactos.",
     "ssh": {
-      "body": "Cómo se conecta NexumAI Studio a los equipos remotos.",
+      "body": "Ordenadores a los que llegas por SSH. Tus claves se quedan en tu SSH: nunca se copian.",
       "system": "Usar el SSH del sistema",
       "systemBody": "Conecta con el programa ssh instalado en este ordenador en lugar del SSH integrado. Los equipos que usan un proxy, un host de salto o una llave de seguridad siempre lo usan."
     },
@@ -3787,5 +3798,37 @@
       "menuNew": "Empezar un chat nuevo",
       "menuStop": "Detener el trabajo"
     }
+  },
+  "ssh": {
+    "hosts": "Equipos",
+    "empty": "Aún no hay equipos",
+    "through": "a través de {{host}}",
+    "state": {
+      "off": "Sin conexión",
+      "connecting": "Conectando…",
+      "on": "Conectado",
+      "lost": "Conexión perdida"
+    },
+    "connect": "Conectar",
+    "disconnect": "Desconectar",
+    "manage": "Gestionar {{name}}",
+    "manageShort": "Gestionar",
+    "rename": "Cambiar nombre",
+    "removeTitle": "¿Quitar {{name}}?",
+    "removeBody": "Sale de esta lista. No cambia nada en ese ordenador ni en tu configuración de SSH.",
+    "addHost": "Añadir equipo",
+    "fromConfig": "De tu configuración de SSH",
+    "configSearch": "Buscar equipos",
+    "added": "Añadido",
+    "typeIt": "Dirección",
+    "addressHint": "usuario@dirección, o usuario@dirección:puerto",
+    "name": "Nombre",
+    "addYes": "Añadir",
+    "trustTitle": "Primera vez en {{name}}",
+    "trustBody": "Comprueba que es el ordenador correcto: su clave debe tener esta huella.",
+    "trustLater": "Si esta clave cambia algún día, se rechaza la conexión.",
+    "trustYes": "Confiar y conectar",
+    "reconnect": "Reconectar al abrir la app",
+    "reconnectBody": "Solo los equipos que estabas usando."
   }
 }

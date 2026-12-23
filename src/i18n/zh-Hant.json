@@ -235,6 +235,17 @@
     },
     "window": {
       "open": "無法開啟視窗。"
+    },
+    "ssh": {
+      "address": "這不是位址。請以 user@address 的形式填寫。",
+      "exists": "該主機已在清單中。",
+      "unknown": "你的 SSH 不認識該主機的金鑰，且設定拒絕新金鑰。請先在終端機中連線一次，然後再試。",
+      "changed": "連線遭拒：該主機的金鑰與你信任的不同。可能有人從中攔截，或電腦已重新安裝。從 known_hosts 移除舊金鑰前請先確認。",
+      "auth": "主機不接受你的任何金鑰。請檢查使用者名稱，並確認金鑰在其 authorized_keys 中。不支援密碼。",
+      "locked": "你的金鑰有密碼片語。請在終端機中用 ssh-add 將其加入 ssh-agent，然後重新連線。",
+      "config": "你的 SSH 設定中該主機有錯誤。請在終端機中執行 ssh 查看位置。",
+      "refused": "該位址沒有 SSH 回應。請檢查位址和連接埠，並確認那邊已開啟 SSH。",
+      "unreachable": "無法連線到該主機。請檢查位址、網路或 VPN，然後重新連線。"
     }
   },
   "clients": {
@@ -388,7 +399,7 @@
     "languageSystem": "系統",
     "machineTranslated": "機器翻譯：部分文字可能不準確。",
     "ssh": {
-      "body": "NexumAI Studio 連線到遠端主機的方式。",
+      "body": "透過 SSH 連線的電腦。金鑰保留在你的 SSH 中，絕不會被複製。",
       "system": "使用系統 SSH",
       "systemBody": "使用這台電腦上安裝的 ssh 程式連線，而不是內建 SSH。使用代理、跳板主機或安全金鑰的主機一律使用它。"
     },
@@ -3776,5 +3787,37 @@
       "menuNew": "開始新聊天",
       "menuStop": "停止工作"
     }
+  },
+  "ssh": {
+    "hosts": "主機",
+    "empty": "還沒有主機",
+    "through": "經由 {{host}}",
+    "state": {
+      "off": "未連線",
+      "connecting": "正在連線…",
+      "on": "已連線",
+      "lost": "連線中斷"
+    },
+    "connect": "連線",
+    "disconnect": "中斷連線",
+    "manage": "管理 {{name}}",
+    "manageShort": "管理",
+    "rename": "重新命名",
+    "removeTitle": "移除 {{name}}？",
+    "removeBody": "它會從清單中移除。那台電腦和你的 SSH 設定不會有任何變更。",
+    "addHost": "新增主機",
+    "fromConfig": "來自你的 SSH 設定",
+    "configSearch": "搜尋主機",
+    "added": "已新增",
+    "typeIt": "位址",
+    "addressHint": "user@address 或 user@address:port",
+    "name": "名稱",
+    "addYes": "新增",
+    "trustTitle": "首次連線到 {{name}}",
+    "trustBody": "請確認這是正確的電腦：它的金鑰應有以下指紋。",
+    "trustLater": "如果此金鑰日後變更，連線將被拒絕。",
+    "trustYes": "信任並連線",
+    "reconnect": "開啟應用程式時重新連線",
+    "reconnectBody": "僅限你正在使用的主機。"
   }
 }

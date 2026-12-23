@@ -145,6 +145,15 @@ impl From<std::io::Error> for ApiError {
 /// Every error code the backend can send (each needs `errors.<code>` text).
 pub const ERROR_CODES: &[&str] = &[
     "window.open",
+    "ssh.address",
+    "ssh.exists",
+    "ssh.unknown",
+    "ssh.changed",
+    "ssh.auth",
+    "ssh.locked",
+    "ssh.config",
+    "ssh.refused",
+    "ssh.unreachable",
     "speech.download",
     "speech.corrupt",
     "speech.not_downloaded",

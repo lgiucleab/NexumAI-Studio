@@ -235,6 +235,17 @@
     },
     "window": {
       "open": "La fenêtre n’a pas pu s’ouvrir."
+    },
+    "ssh": {
+      "address": "Ce n’est pas une adresse. Écrivez-la sous la forme utilisateur@adresse.",
+      "exists": "Cet hôte est déjà dans la liste.",
+      "unknown": "Votre SSH ne connaît pas la clé de cet hôte et ses réglages refusent les nouvelles. Connectez-vous une fois dans un terminal, puis réessayez.",
+      "changed": "Connexion refusée : la clé de cet hôte n’est pas celle que vous aviez acceptée. Quelqu’un est peut-être entre les deux, ou l’ordinateur a été réinstallé. Vérifiez avant de retirer l’ancienne clé de known_hosts.",
+      "auth": "L’hôte n’a accepté aucune de vos clés. Vérifiez l’utilisateur et que votre clé est dans son authorized_keys. Les mots de passe ne sont pas pris en charge.",
+      "locked": "Votre clé a une phrase secrète. Ajoutez-la à votre ssh-agent avec ssh-add dans un terminal, puis reconnectez-vous.",
+      "config": "Votre configuration SSH contient une erreur pour cet hôte. Lancez ssh dans un terminal pour voir où.",
+      "refused": "Rien ne répond en SSH à cette adresse. Vérifiez l’adresse et le port, et que SSH y est activé.",
+      "unreachable": "Impossible de joindre cet hôte. Vérifiez l’adresse, votre réseau ou votre VPN, puis reconnectez-vous."
     }
   },
   "clients": {
@@ -388,7 +399,7 @@
     "languageSystem": "Système",
     "machineTranslated": "Traduction automatique : certains textes peuvent être inexacts.",
     "ssh": {
-      "body": "Comment NexumAI Studio se connecte aux hôtes distants.",
+      "body": "Les ordinateurs que vous joignez par SSH. Vos clés restent dans votre SSH : elles ne sont jamais copiées.",
       "system": "Utiliser le SSH du système",
       "systemBody": "Se connecter avec le programme ssh installé sur cet ordinateur au lieu du SSH intégré. Les hôtes qui passent par un proxy ou un hôte de rebond, ou qui utilisent une clé de sécurité, l'utilisent toujours."
     },
@@ -3787,5 +3798,37 @@
       "menuNew": "Commencer un nouveau chat",
       "menuStop": "Arrêter le travail"
     }
+  },
+  "ssh": {
+    "hosts": "Hôtes",
+    "empty": "Aucun hôte pour l’instant",
+    "through": "via {{host}}",
+    "state": {
+      "off": "Non connecté",
+      "connecting": "Connexion…",
+      "on": "Connecté",
+      "lost": "Connexion perdue"
+    },
+    "connect": "Connecter",
+    "disconnect": "Déconnecter",
+    "manage": "Gérer {{name}}",
+    "manageShort": "Gérer",
+    "rename": "Renommer",
+    "removeTitle": "Retirer {{name}} ?",
+    "removeBody": "Il quitte cette liste. Rien ne change sur cet ordinateur ni dans votre configuration SSH.",
+    "addHost": "Ajouter un hôte",
+    "fromConfig": "Depuis votre configuration SSH",
+    "configSearch": "Rechercher des hôtes",
+    "added": "Ajouté",
+    "typeIt": "Adresse",
+    "addressHint": "utilisateur@adresse, ou utilisateur@adresse:port",
+    "name": "Nom",
+    "addYes": "Ajouter",
+    "trustTitle": "Première connexion à {{name}}",
+    "trustBody": "Vérifiez qu’il s’agit du bon ordinateur : sa clé doit avoir cette empreinte.",
+    "trustLater": "Si cette clé change un jour, la connexion est refusée.",
+    "trustYes": "Faire confiance et connecter",
+    "reconnect": "Se reconnecter à l’ouverture de l’app",
+    "reconnectBody": "Seulement les hôtes que vous utilisiez."
   }
 }

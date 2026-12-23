@@ -235,6 +235,17 @@
     },
     "window": {
       "open": "The window could not be opened."
+    },
+    "ssh": {
+      "address": "That is not an address. Write it as user@address.",
+      "exists": "This host is in the list already.",
+      "unknown": "Your SSH doesn’t know this host’s key, and its settings refuse new ones. Connect once in a terminal, then try again.",
+      "changed": "Connection refused: this host’s key is not the one you trusted. Someone may be in between, or the computer was reinstalled. Check before you remove the old key from known_hosts.",
+      "auth": "The host accepted none of your keys. Check the user name, and that your key is in its authorized_keys. Passwords are not supported.",
+      "locked": "Your key has a passphrase. Add it to your ssh-agent with ssh-add in a terminal, then connect again.",
+      "config": "Your SSH config has an error for this host. Run ssh to it in a terminal to see where.",
+      "refused": "Nothing answers SSH at this address. Check the address and port, and that SSH is turned on there.",
+      "unreachable": "Can’t reach this host. Check the address, your network or VPN, then connect again."
     }
   },
   "clients": {
@@ -388,7 +399,7 @@
     "languageSystem": "System",
     "machineTranslated": "Machine translation: some text may be inaccurate.",
     "ssh": {
-      "body": "How NexumAI Studio connects to remote hosts.",
+      "body": "Computers you reach over SSH. Your keys stay with your SSH: they are never copied.",
       "system": "Use system SSH",
       "systemBody": "Connect with the ssh program installed on this computer instead of the built-in SSH. Hosts that use a proxy or jump host, or a security key, always use it."
     },
@@ -3787,5 +3798,37 @@
       "menuNew": "Start a new chat",
       "menuStop": "Stop the work"
     }
+  },
+  "ssh": {
+    "hosts": "Hosts",
+    "empty": "No hosts yet",
+    "through": "through {{host}}",
+    "state": {
+      "off": "Not connected",
+      "connecting": "Connecting…",
+      "on": "Connected",
+      "lost": "Connection lost"
+    },
+    "connect": "Connect",
+    "disconnect": "Disconnect",
+    "manage": "Manage {{name}}",
+    "manageShort": "Manage",
+    "rename": "Rename",
+    "removeTitle": "Remove {{name}}?",
+    "removeBody": "It leaves this list. Nothing on that computer or in your SSH config changes.",
+    "addHost": "Add host",
+    "fromConfig": "From your SSH config",
+    "configSearch": "Search hosts",
+    "added": "Added",
+    "typeIt": "Address",
+    "addressHint": "user@address, or user@address:port",
+    "name": "Name",
+    "addYes": "Add",
+    "trustTitle": "First time on {{name}}",
+    "trustBody": "Check that this is the right computer: its key should have this fingerprint.",
+    "trustLater": "If this key ever changes, the connection is refused.",
+    "trustYes": "Trust and connect",
+    "reconnect": "Reconnect when the app opens",
+    "reconnectBody": "Only hosts you were using."
   }
 }

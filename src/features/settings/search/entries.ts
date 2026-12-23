@@ -207,7 +207,16 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
       keywords: ['tools', 'connectors', 'server']
     }
   ],
-  ssh: [{ id: 'systemSsh', title: 'settings.ssh.system', description: 'settings.ssh.systemBody' }],
+  ssh: [
+    {
+      id: 'sshHosts',
+      title: 'ssh.hosts',
+      description: 'settings.ssh.body',
+      keywords: ['remote', 'server', 'host']
+    },
+    { id: 'systemSsh', title: 'settings.ssh.system', description: 'settings.ssh.systemBody' },
+    { id: 'sshReconnect', title: 'ssh.reconnect', description: 'ssh.reconnectBody' }
+  ],
   browser: [
     {
       id: 'profiles',

@@ -235,6 +235,17 @@
     },
     "window": {
       "open": "无法打开窗口。"
+    },
+    "ssh": {
+      "address": "这不是地址。请按 user@address 的形式填写。",
+      "exists": "该主机已在列表中。",
+      "unknown": "你的 SSH 不认识该主机的密钥，且设置拒绝新密钥。请先在终端中连接一次，然后重试。",
+      "changed": "连接被拒绝：该主机的密钥与你信任的不同。可能有人从中拦截，或电脑已重装。从 known_hosts 移除旧密钥前请先确认。",
+      "auth": "主机不接受你的任何密钥。请检查用户名，并确认密钥在其 authorized_keys 中。不支持密码。",
+      "locked": "你的密钥有密码短语。请在终端中用 ssh-add 将其加入 ssh-agent，然后重新连接。",
+      "config": "你的 SSH 配置中该主机有错误。请在终端中运行 ssh 查看位置。",
+      "refused": "该地址没有 SSH 响应。请检查地址和端口，并确认那边已开启 SSH。",
+      "unreachable": "无法连接该主机。请检查地址、网络或 VPN，然后重新连接。"
     }
   },
   "clients": {
@@ -388,7 +399,7 @@
     "languageSystem": "系统",
     "machineTranslated": "机器翻译：部分文字可能不准确。",
     "ssh": {
-      "body": "NexumAI Studio 连接远程主机的方式。",
+      "body": "通过 SSH 访问的电脑。密钥保留在你的 SSH 中，绝不会被复制。",
       "system": "使用系统 SSH",
       "systemBody": "使用此电脑上安装的 ssh 程序连接，而不是内置 SSH。使用代理、跳板主机或安全密钥的主机始终使用它。"
     },
@@ -3776,5 +3787,37 @@
       "menuNew": "开始新聊天",
       "menuStop": "停止工作"
     }
+  },
+  "ssh": {
+    "hosts": "主机",
+    "empty": "还没有主机",
+    "through": "经由 {{host}}",
+    "state": {
+      "off": "未连接",
+      "connecting": "正在连接…",
+      "on": "已连接",
+      "lost": "连接已断开"
+    },
+    "connect": "连接",
+    "disconnect": "断开连接",
+    "manage": "管理 {{name}}",
+    "manageShort": "管理",
+    "rename": "重命名",
+    "removeTitle": "移除 {{name}}？",
+    "removeBody": "它会从列表中移除。那台电脑和你的 SSH 配置不会有任何变化。",
+    "addHost": "添加主机",
+    "fromConfig": "来自你的 SSH 配置",
+    "configSearch": "搜索主机",
+    "added": "已添加",
+    "typeIt": "地址",
+    "addressHint": "user@address 或 user@address:port",
+    "name": "名称",
+    "addYes": "添加",
+    "trustTitle": "首次连接 {{name}}",
+    "trustBody": "请确认这是正确的电脑：它的密钥应有以下指纹。",
+    "trustLater": "如果此密钥日后发生变化，连接将被拒绝。",
+    "trustYes": "信任并连接",
+    "reconnect": "打开应用时重新连接",
+    "reconnectBody": "仅限你正在使用的主机。"
   }
 }

@@ -545,6 +545,15 @@ export const topEntrySchema = z.object({
     isFolder: z.boolean()
 });
 
+export const hostSchema = z.object({
+    id: z.string(),
+    host: z.string(),
+    name: z.string(),
+    inUse: z.boolean()
+});
+
+export const linkStateSchema = z.union([z.literal("off"), z.literal("connecting"), z.literal("on"), z.literal("lost")]);
+
 export const importSiteSchema = z.object({
     site: z.string(),
     cookies: z.number()
@@ -2449,6 +2458,14 @@ export const hooksViewSchema = z.object({
     setupHash: z.string().nullable(),
     archiveHash: z.string().nullable(),
     entries: z.array(topEntrySchema)
+});
+
+export const hostRowSchema = z.object({
+    host: hostSchema,
+    address: z.string().nullable(),
+    through: z.string().nullable(),
+    state: linkStateSchema,
+    error: apiErrorSchema.nullable()
 });
 
 export const importFileSchema = z.object({

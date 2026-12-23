@@ -1066,6 +1066,27 @@ export type HooksView = {
 	entries: TopEntry[],
 };
 
+/**  A host as the user added it. */
+export type Host = {
+	id: string,
+	/**  What `ssh` is given: a name from the user's config, or an address. */
+	host: string,
+	name: string,
+	/**  Connected when the app last closed. */
+	inUse: boolean,
+};
+
+/**  A host as the window shows it. */
+export type HostRow = {
+	host: Host,
+	/**  `user@address`; None when the SSH config can't be read for it. */
+	address: string | null,
+	/**  The host it goes through. */
+	through: string | null,
+	state: LinkState,
+	error: ApiError | null,
+};
+
 /**
  *  One chunk: its `@@` header, its lines, whether it is kept (staged), and
  *  the patch (file header + this chunk) that keeps, unkeeps or undoes it.
@@ -1269,6 +1290,11 @@ export type LineCount = {
 	added: number,
 	removed: number,
 };
+
+/**  How the link to a host stands. */
+export type LinkState = "off" | "connecting" | "on" | 
+/**  It dropped by itself. */
+"lost";
 
 /**  The user's answer to that question. */
 export type LoginAnswer = { kind: "save"; username: string } | 

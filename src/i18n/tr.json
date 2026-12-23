@@ -235,6 +235,17 @@
     },
     "window": {
       "open": "Pencere açılamadı."
+    },
+    "ssh": {
+      "address": "Bu bir adres değil. kullanıcı@adres biçiminde yazın.",
+      "exists": "Bu ana makine zaten listede.",
+      "unknown": "SSH'niz bu ana makinenin anahtarını tanımıyor ve ayarları yenilerini reddediyor. Bir kez terminalden bağlanıp yeniden deneyin.",
+      "changed": "Bağlantı reddedildi: bu ana makinenin anahtarı güvendiğiniz anahtar değil. Araya biri girmiş olabilir ya da bilgisayar yeniden kurulmuştur. Eski anahtarı known_hosts'tan silmeden önce kontrol edin.",
+      "auth": "Ana makine anahtarlarınızın hiçbirini kabul etmedi. Kullanıcı adını ve anahtarınızın authorized_keys dosyasında olduğunu kontrol edin. Parolalar desteklenmez.",
+      "locked": "Anahtarınızın parolası var. Terminalde ssh-add ile ssh-agent'ınıza ekleyip yeniden bağlanın.",
+      "config": "SSH yapılandırmanızda bu ana makine için bir hata var. Yerini görmek için terminalde ssh çalıştırın.",
+      "refused": "Bu adreste SSH yanıt vermiyor. Adresi ve portu, orada SSH'nin açık olduğunu kontrol edin.",
+      "unreachable": "Bu ana makineye ulaşılamıyor. Adresi, ağınızı veya VPN'inizi kontrol edip yeniden bağlanın."
     }
   },
   "clients": {
@@ -388,7 +399,7 @@
     "languageSystem": "Sistem",
     "machineTranslated": "Makine çevirisi: bazı metinler hatalı olabilir.",
     "ssh": {
-      "body": "NexumAI Studio'nun uzak sunuculara nasıl bağlandığı.",
+      "body": "SSH ile ulaştığınız bilgisayarlar. Anahtarlarınız SSH'nizde kalır, asla kopyalanmaz.",
       "system": "Sistem SSH'ını kullan",
       "systemBody": "Yerleşik SSH yerine bu bilgisayarda kurulu ssh programıyla bağlan. Proxy, atlama sunucusu veya güvenlik anahtarı kullanan sunucular her zaman bunu kullanır."
     },
@@ -3787,5 +3798,37 @@
       "menuNew": "Yeni sohbet başlat",
       "menuStop": "İşi durdur"
     }
+  },
+  "ssh": {
+    "hosts": "Ana makineler",
+    "empty": "Henüz ana makine yok",
+    "through": "{{host}} üzerinden",
+    "state": {
+      "off": "Bağlı değil",
+      "connecting": "Bağlanıyor…",
+      "on": "Bağlı",
+      "lost": "Bağlantı koptu"
+    },
+    "connect": "Bağlan",
+    "disconnect": "Bağlantıyı kes",
+    "manage": "{{name}} yönet",
+    "manageShort": "Yönet",
+    "rename": "Yeniden adlandır",
+    "removeTitle": "{{name}} kaldırılsın mı?",
+    "removeBody": "Bu listeden çıkar. O bilgisayarda ve SSH yapılandırmanızda hiçbir şey değişmez.",
+    "addHost": "Ana makine ekle",
+    "fromConfig": "SSH yapılandırmanızdan",
+    "configSearch": "Ana makine ara",
+    "added": "Eklendi",
+    "typeIt": "Adres",
+    "addressHint": "kullanıcı@adres ya da kullanıcı@adres:port",
+    "name": "Ad",
+    "addYes": "Ekle",
+    "trustTitle": "{{name}} ile ilk bağlantı",
+    "trustBody": "Doğru bilgisayar olduğunu kontrol edin: anahtarının parmak izi bu olmalı.",
+    "trustLater": "Bu anahtar değişirse bağlantı reddedilir.",
+    "trustYes": "Güven ve bağlan",
+    "reconnect": "Uygulama açılınca yeniden bağlan",
+    "reconnectBody": "Yalnızca kullandığınız ana makineler."
   }
 }

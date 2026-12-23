@@ -19,8 +19,10 @@ import { watchDownloads } from './features/browser/downloads'
 import { watchLogins } from './features/browser/logins/store'
 import { Links } from './features/weblinks/Links'
 import { watchPages } from './features/browser/pages'
+import { TrustDialog } from './features/ssh/TrustDialog'
 import { startWindows } from './features/windows/peers'
 import { useApp } from './stores/app'
+import { useHosts } from './stores/hosts'
 import { useSync } from './stores/sync'
 import { useSetup } from './stores/setup'
 import { useSettings } from './stores/settings'
@@ -72,6 +74,8 @@ export default function App() {
   useEffect(startWindows, [])
   // Sync events and polling run once the backend is up.
   useEffect(() => (ready === 'ok' ? useSync.getState().init() : undefined), [ready])
+  // The SSH hosts that were in use when the app closed.
+  useEffect(() => void (ready === 'ok' && useHosts.getState().reconnect()), [ready])
   // Which agents are installed: menus offer only those.
   useEffect(() => void (ready === 'ok' && useSetup.getState().loadAgents()), [ready])
   useEffect(() => trackReviewMilestone(), [])
@@ -134,6 +138,7 @@ export default function App() {
         <QuickOpen />
         <HookTrustDialog />
         <CleanupDialogs />
+        <TrustDialog />
       </Links>
     </TooltipProvider>
   )

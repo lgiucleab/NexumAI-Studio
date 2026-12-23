@@ -7,8 +7,11 @@
 //! `ssh` program ([`system`]), which the "Use system SSH" setting or the host itself picks.
 
 pub mod builtin;
+pub mod commands;
 pub mod config;
 pub mod host_keys;
+pub mod hosts;
+pub mod link;
 pub mod system;
 
 use config::Resolved;
@@ -31,10 +34,29 @@ pub enum SshError {
     /// `ssh -G` refused the host (a bad alias or config).
     #[error("ssh config: {0}")]
     Config(String),
+    /// The user's `ssh` could not get there; what it said.
+    #[error("{0}")]
+    Unreachable(String),
     #[error(transparent)]
     Ssh(#[from] russh::Error),
     #[error(transparent)]
     Io(#[from] std::io::Error),
+}
+
+impl SshError {
+    /// The code the window has a text for.
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::UnknownHost { .. } => "ssh.unknown",
+            Self::HostKeyChanged { .. } => "ssh.changed",
+            Self::Auth => "ssh.auth",
+            Self::KeyLocked(_) => "ssh.locked",
+            Self::Config(_) => "ssh.config",
+            Self::Io(e) if e.kind() == std::io::ErrorKind::ConnectionRefused => "ssh.refused",
+            Self::Unreachable(said) if said.contains("Connection refused") => "ssh.refused",
+            Self::Unreachable(_) | Self::Ssh(_) | Self::Io(_) => "ssh.unreachable",
+        }
+    }
 }
 
 /// What a command printed and how it ended.
@@ -85,6 +107,7 @@ mod tests {
             port: 22,
             identity_files: vec![PathBuf::from("/k/id_ed25519")],
             identity_agent: None,
+            host_key_alias: None,
             known_hosts_files: vec![],
             strict_host_key_checking: "ask".into(),
             proxy_command: None,

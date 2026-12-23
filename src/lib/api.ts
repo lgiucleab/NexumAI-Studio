@@ -15,6 +15,7 @@ import type {
   AutomationSetup,
   BotCode,
   BotRow,
+  HostRow,
   BotSetup,
   BotTexts,
   Board,
@@ -160,6 +161,7 @@ export type {
   AutomationSetup,
   BotCode,
   BotRow,
+  HostRow,
   BotSetup,
   BotTexts,
   BotState,
@@ -347,6 +349,15 @@ export type {
 /** Every code the backend sends (mirrors `ERROR_CODES` in commands.rs). */
 export const ERROR_CODES = [
   'window.open',
+  'ssh.address',
+  'ssh.exists',
+  'ssh.unknown',
+  'ssh.changed',
+  'ssh.auth',
+  'ssh.locked',
+  'ssh.config',
+  'ssh.refused',
+  'ssh.unreachable',
   'session.already_answered',
   'phone.sign_in',
   'phone.unreachable',
@@ -1468,6 +1479,26 @@ export const botsRemove = (id: string) => call<void>('bots_remove', none, { id }
 /** What makes its sender the bot's owner; null once it has one. */
 export const botsCode = (id: string) =>
   call<BotCode | null>('bots_code', s.botCodeSchema.nullable(), { id })
+
+/** Every SSH host the user added, and how its link stands. */
+export const sshHosts = () => call<HostRow[]>('ssh_hosts', z.array(s.hostRowSchema))
+/** The hosts the user's SSH config names. */
+export const sshConfigHosts = () => call<string[]>('ssh_config_hosts', z.array(z.string()))
+/** Adds a host: a name from the config, or an address as typed. Returns its id. */
+export const sshAdd = (host: string, name: string) =>
+  call<string>('ssh_add', z.string(), { host, name })
+/** Gives a host another name. */
+export const sshRename = (id: string, name: string) => call<void>('ssh_rename', none, { id, name })
+/** Disconnects a host and takes it out of the list. */
+export const sshRemove = (id: string) => call<void>('ssh_remove', none, { id })
+/**
+ * Connects to a host. A host that is new here gives back its fingerprint instead: with the
+ * user's yes, that comes back as `trust`.
+ */
+export const sshConnect = (id: string, useSystem: boolean, trust: string | null) =>
+  call<string | null>('ssh_connect', z.string().nullable(), { id, useSystem, trust })
+/** Ends the link to a host. */
+export const sshDisconnect = (id: string) => call<void>('ssh_disconnect', none, { id })
 
 /** What to list of a service. */
 export type IssueFilter = { pulls: boolean; query: string; mine: boolean; limit: number }
