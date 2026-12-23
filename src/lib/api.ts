@@ -139,6 +139,7 @@ import type {
   SharedStatus,
   SidebarSection,
   SpeechModel,
+  KeptTerminal,
   StoredLayout,
   StoredMessage,
   SyncStatus,
@@ -335,6 +336,7 @@ export type {
   ShownCommand,
   SidebarSection,
   SpeechModel,
+  KeptTerminal,
   StoredLayout,
   StoredMessage,
   SyncStatus,
@@ -935,8 +937,11 @@ export const ptyOpenShell = (
   rows: number,
   onOutput: Channel<PtyMessage>,
   /** It remembers only the commands typed in `target`. */
-  ownHistory = false
-) => call<string>('pty_open_shell', z.string(), { ...target, ownHistory, cols, rows, onOutput })
+  ownHistory = false,
+  /** What shows it, when it shall go on while the app is closed (`terminals/kept.ts`). */
+  tab: string | null = null
+) =>
+  call<string>('pty_open_shell', z.string(), { ...target, ownHistory, cols, rows, onOutput, tab })
 
 /** Opens the session in the CLI view (the interactive CLI in a PTY); returns the PTY id. */
 export const sessionsOpenCli = (
@@ -967,8 +972,10 @@ export const commandsRun = (
   id: string,
   cols: number,
   rows: number,
-  onOutput: Channel<PtyMessage>
-) => call<string>('commands_run', z.string(), { id, cols, rows, onOutput })
+  onOutput: Channel<PtyMessage>,
+  /** As in `ptyOpenShell`. */
+  tab: string | null = null
+) => call<string>('commands_run', z.string(), { id, cols, rows, onOutput, tab })
 
 export const layoutsGet = (projectId: string) =>
   call<StoredLayout | null>('layouts_get', s.storedLayoutSchema.nullable(), { projectId })
@@ -1364,6 +1371,12 @@ export const gitInit = (projectId: string) => call<void>('git_init', none, { pro
 export const ptyWrite = (id: string, data: string) => call<void>('pty_write', none, { id, data })
 export const ptyResize = (id: string, cols: number, rows: number) =>
   call<void>('pty_resize', none, { id, cols, rows })
+/**
+ * Sets whether terminals go on while the app is closed, and returns those that did; null while
+ * the background program is slow to start: worth asking again.
+ */
+export const terminalsKept = (on: boolean) =>
+  call<KeptTerminal[] | null>('terminals_kept', z.array(s.keptTerminalSchema).nullable(), { on })
 export const ptyKill = (id: string) => call<void>('pty_kill', none, { id })
 /** Lets go of a terminal that moves to another window; the last message here is `moved`. */
 export const ptyHold = (id: string) => call<void>('pty_hold', none, { id })

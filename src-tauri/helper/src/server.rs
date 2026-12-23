@@ -1,8 +1,11 @@
-//! The helper at work: one for each user of a host, reached through a socket in its own folder,
-//! which only that user can open.
+//! The helper at work: one for each user of a host, and one for the app on this computer, reached
+//! through a socket in its own folder, which only that user can open. A connection first shows the
+//! key that lies there too.
 
 use crate::program::{Frame, Kept, Program, Watcher};
-use crate::proto::{self, Ask, Listed, Numbered, Say, VERSION};
+use crate::proto::{self, Ask, LONGEST, Listed, Numbered, Say, VERSION};
+use crate::screen::Screen;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::io::{Read, Result, Write};
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
@@ -10,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
-use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::net::{UnixListener, UnixStream};
 use tokio::sync::{Notify, mpsc};
 
@@ -19,7 +22,12 @@ pub const IDLE: Duration = Duration::from_secs(30 * 60);
 /// How long what a program printed waits for the app, once the helper has ended.
 const WAITS: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 
-/// The helper's folder in the user's home.
+/// How long the key is.
+const KEY: usize = 32;
+/// How long a connection may take to show it.
+const KEY_LIMIT: Duration = Duration::from_secs(5);
+
+/// The helper's folder in the user's home, on a host.
 pub fn folder(home: &Path) -> PathBuf {
     home.join(".nexum-helper")
 }
@@ -27,6 +35,11 @@ pub fn folder(home: &Path) -> PathBuf {
 /// The socket in `dir`.
 fn socket(dir: &Path) -> PathBuf {
     dir.join("socket")
+}
+
+/// Where the key lies.
+fn key_file(dir: &Path) -> PathBuf {
+    dir.join("key")
 }
 
 /// Every program, and what new ones start with.
@@ -131,13 +144,14 @@ impl Server {
         match ask {
             Ask::Start { id, start } => {
                 // Asked again after a drop: it runs already.
-                if self.program(&id).is_some() {
-                    return tell(Say::Done { re });
+                if let Some(p) = self.program(&id) {
+                    return tell(Say::Started { re, pid: p.pid });
                 }
                 match Program::start(id.clone(), start, &self.env, watcher()) {
                     Ok(p) => {
+                        let pid = p.pid;
                         self.programs.lock().unwrap().insert(id, p);
-                        tell(Say::Done { re });
+                        tell(Say::Started { re, pid });
                     }
                     Err(e) => tell(Say::Failed {
                         re,
@@ -151,6 +165,10 @@ impl Server {
                     let input = p.attach(watcher(), out, err);
                     tell(Say::Attached { re, input });
                 }
+                None => missing(&id),
+            },
+            Ask::Rejoin { id } => match self.program(&id) {
+                Some(p) => p.rejoin(watcher(), re),
                 None => missing(&id),
             },
             Ask::Input { id, at } => {
@@ -186,9 +204,14 @@ impl Server {
             }
             Ask::List => {
                 let all = self.programs.lock().unwrap();
-                let listed = |p: &Arc<Program>| Listed {
-                    id: p.id.clone(),
-                    running: p.state.lock().unwrap().exit.is_none(),
+                let listed = |p: &Arc<Program>| {
+                    let running = p.state.lock().unwrap().exit.is_none();
+                    Listed {
+                        id: p.id.clone(),
+                        running,
+                        tag: p.tag.clone(),
+                        pid: p.pid.filter(|_| running),
+                    }
                 };
                 tell(Say::Programs {
                     re,
@@ -224,18 +247,24 @@ impl Server {
             .mode(0o700)
             .create(&dir)?;
         for p in self.programs.lock().unwrap().values() {
-            let s = p.state.lock().unwrap();
-            let about = (
-                &p.id,
-                s.exit.flatten(),
-                s.out.from,
-                s.err.from,
-                s.out.bytes.len(),
-            );
+            let mut s = p.state.lock().unwrap();
+            let screen = s.screen.as_mut();
+            let screen = screen.map(|x| (x.size(), x.text_within(LONGEST as usize)));
+            let (terminal, text) = screen.unzip();
+            let text = text.unwrap_or_default();
+            let about = About {
+                id: p.id.clone(),
+                tag: p.tag.clone(),
+                code: s.exit.flatten(),
+                out: (s.out.from, s.out.bytes.len()),
+                err: (s.err.from, s.err.bytes.len()),
+                terminal,
+            };
             let mut f = private_file(&self.kept_file(&p.id))?;
             writeln!(f, "{}", serde_json::to_string(&about)?)?;
-            f.write_all(&s.out.bytes)?;
-            f.write_all(&s.err.bytes)?;
+            for part in [&s.out.bytes, &s.err.bytes, &text] {
+                f.write_all(part)?;
+            }
         }
         Ok(())
     }
@@ -260,24 +289,43 @@ impl Server {
     }
 }
 
+/// The first line of the file of an ended program; its outputs and its screen follow.
+#[derive(Serialize, Deserialize)]
+struct About {
+    id: String,
+    tag: Option<String>,
+    code: Option<i32>,
+    /// Where what is kept of each output starts, and how long it is.
+    out: (u64, usize),
+    err: (u64, usize),
+    terminal: Option<(u16, u16)>,
+}
+
 /// Reads one ended program; None when the file is not whole.
 fn read_program(file: &Path) -> Option<Program> {
     let mut all = vec![];
     std::fs::File::open(file).ok()?.read_to_end(&mut all).ok()?;
     let line = all.iter().position(|b| *b == b'\n')?;
-    let (id, code, out_from, err_from, out_len): (String, Option<i32>, u64, u64, usize) =
-        serde_json::from_slice(&all[..line]).ok()?;
-    let (out, err) = all[line + 1..].split_at_checked(out_len)?;
+    let about: About = serde_json::from_slice(&all[..line]).ok()?;
+    let (out, rest) = all[line + 1..].split_at_checked(about.out.1)?;
+    let (err, text) = rest.split_at_checked(about.err.1)?;
     let kept = |from, bytes: &[u8]| Kept {
         from,
         bytes: bytes.into(),
         ended: true,
     };
+    let screen = about.terminal.map(|(cols, rows)| {
+        let mut screen = Screen::new(cols, rows);
+        screen.print(text);
+        screen
+    });
     Some(Program::ended(
-        id,
-        kept(out_from, out),
-        kept(err_from, err),
-        code,
+        about.id,
+        about.tag,
+        kept(about.out.0, out),
+        kept(about.err.0, err),
+        screen,
+        about.code,
     ))
 }
 
@@ -305,6 +353,10 @@ pub async fn serve(dir: &Path, env: HashMap<String, String>, idle: Duration) -> 
     }
     let path = socket(dir);
     let _ = std::fs::remove_file(&path); // left by one that was killed
+    let mut key = [0; KEY];
+    getrandom::fill(&mut key).map_err(std::io::Error::other)?;
+    // Before the socket: whoever can connect finds the key of this helper.
+    private_file(&key_file(dir))?.write_all(&key)?;
     let listener = UnixListener::bind(&path)?;
     let server = Server::new(dir, env);
     let mut since = Instant::now();
@@ -312,8 +364,15 @@ pub async fn serve(dir: &Path, env: HashMap<String, String>, idle: Duration) -> 
     loop {
         tokio::select! {
             Ok((stream, _)) = listener.accept() => {
-                let (from, to) = stream.into_split();
-                tokio::spawn(server.clone().talk(from, to));
+                let (mut from, to) = stream.into_split();
+                let server = server.clone();
+                tokio::spawn(async move {
+                    let mut shown = [0; KEY];
+                    let read = tokio::time::timeout(KEY_LIMIT, from.read_exact(&mut shown)).await;
+                    if matches!(read, Ok(Ok(_))) && shown == key {
+                        server.talk(from, to).await;
+                    }
+                });
             }
             _ = server.quit.notified() => break,
             _ = look.tick() => {
@@ -329,17 +388,23 @@ pub async fn serve(dir: &Path, env: HashMap<String, String>, idle: Duration) -> 
     server.write_kept()
 }
 
+/// Connects to the helper in `dir` and shows it the key.
+async fn reach(dir: &Path) -> Result<UnixStream> {
+    let mut stream = UnixStream::connect(socket(dir)).await?;
+    stream.write_all(&std::fs::read(key_file(dir))?).await?;
+    Ok(stream)
+}
+
 /// Joins stdin and stdout to the helper in `dir`; `start` starts one when none is there.
 pub async fn connect(dir: &Path, start: impl FnOnce() -> Result<()>) -> Result<()> {
-    let path = socket(dir);
-    let stream = match UnixStream::connect(&path).await {
+    let stream = match reach(dir).await {
         Ok(s) => s,
         Err(_) => {
             start()?;
             let mut tries = 0;
             loop {
                 tokio::time::sleep(Duration::from_millis(50)).await;
-                match UnixStream::connect(&path).await {
+                match reach(dir).await {
                     Ok(s) => break s,
                     // It reads the user's shell files first, which can take seconds.
                     Err(e) if tries == 300 => return Err(e),
@@ -361,7 +426,7 @@ pub async fn connect(dir: &Path, start: impl FnOnce() -> Result<()>) -> Result<(
 
 /// Ends the helper in `dir` and all it runs, if there is one.
 pub async fn stop(dir: &Path) -> Result<()> {
-    let Ok(mut stream) = UnixStream::connect(socket(dir)).await else {
+    let Ok(mut stream) = reach(dir).await else {
         return Ok(());
     };
     proto::write(

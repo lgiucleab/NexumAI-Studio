@@ -627,6 +627,14 @@ export const keptBranchSchema = z.object({
     committedAt: z.number()
 });
 
+export const keptTerminalSchema = z.object({
+    id: z.string(),
+    tab: z.string(),
+    text: z.string(),
+    cols: z.number(),
+    rows: z.number()
+});
+
 export const kernelCommandSchema = z.union([z.object({
         op: z.literal("execute"),
         code: z.string()

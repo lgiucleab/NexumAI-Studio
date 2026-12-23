@@ -49,6 +49,9 @@ pub enum SshError {
     /// The helper there failed; what it said.
     #[error("helper: {0}")]
     Helper(String),
+    /// It is of another version, which this app can not talk to.
+    #[error("helper: version {0}")]
+    Version(u32),
     /// No helper for this system.
     #[error("no helper for {0}")]
     Unsupported(String),
@@ -84,7 +87,7 @@ impl SshError {
             Self::KeyLocked(_) => "ssh.locked",
             Self::Config(_) => "ssh.config",
             Self::Stopped => "ssh.stopped",
-            Self::Helper(_) => "ssh.helper",
+            Self::Helper(_) | Self::Version(_) => "ssh.helper",
             Self::Unsupported(_) => "ssh.unsupported",
             Self::Download(_) => "ssh.download",
             Self::Io(e) if e.kind() == std::io::ErrorKind::ConnectionRefused => "ssh.refused",

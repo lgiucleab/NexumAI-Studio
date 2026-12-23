@@ -49,3 +49,27 @@ test('⌘F / Ctrl+F opens terminal find; the right-click menu offers the termina
     await expect(page.getByRole('menuitem', { name: en.terminal.menu[item] })).toBeVisible()
   }
 })
+
+test('a terminal that went on while the app was closed is back as it was', async ({ page }) => {
+  await page.addInitScript((projectId) => {
+    const tab = JSON.stringify({ kind: 'terminal', projectId, id: 't1', name: 'Dev server' })
+    window.__kept = [
+      { id: 'pty-9', tab, text: 'one\r\n\u001b[32mready on 5173', cols: 60, rows: 10 }
+    ]
+  }, session.projectId)
+  await page.goto('/e2e/index.html')
+  await page.getByRole('tab', { name: 'Dev server' }).click()
+  const term = page.getByTestId('terminal')
+  await term.click()
+  await page.keyboard.press('Control+f')
+  await page.getByRole('textbox', { name: en.terminal.find.label }).fill('ready on 5173')
+  await expect(page.getByText('1/1')).toBeVisible()
+  // It goes on with the same program: nothing new started, and what is typed gets there.
+  await page.keyboard.press('Escape')
+  await term.click()
+  await page.keyboard.type('q')
+  const calls = await page.evaluate(() => window.__ipc.map((c) => [c.cmd, c.args]))
+  expect(calls).not.toContainEqual(['pty_open_shell', expect.anything()])
+  expect(calls).toContainEqual(['pty_attach', expect.objectContaining({ id: 'pty-9' })])
+  expect(calls).toContainEqual(['pty_write', { id: 'pty-9', data: 'q' }])
+})

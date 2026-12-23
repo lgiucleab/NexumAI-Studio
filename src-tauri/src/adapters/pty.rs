@@ -5,14 +5,17 @@
 //! which the Tauri layer turns into events and tests turn into channels.
 
 use super::AdapterError;
-use crate::ssh::helper::Program;
+use crate::background::Tag;
+use crate::ssh::SshError;
+use crate::ssh::helper::{Helper, Program};
 use crate::ssh::place;
+use nexum_helper::proto::Start;
 use portable_pty::{Child, CommandBuilder, MasterPty, PtySize, native_pty_system};
 use std::collections::HashMap;
 use std::ffi::OsString;
 use std::io::{Read, Write};
 use std::path::Path;
-use std::sync::{Arc, Mutex, mpsc};
+use std::sync::{Arc, Mutex, OnceLock, mpsc};
 use std::time::Duration;
 
 /// Something a PTY produced.
@@ -79,6 +82,24 @@ enum Screen {
     Here(Local),
     /// On a host: told what to do there, now or as soon as it started.
     There(tokio::sync::mpsc::UnboundedSender<Act>),
+    /// In the background program on this computer: the same, and it goes on without the app.
+    Kept(tokio::sync::mpsc::UnboundedSender<Act>, Kept),
+}
+
+/// What is known of a program that goes on without the app, once it started: its id in the
+/// background program, and its process.
+type Kept = Arc<OnceLock<(String, Option<i32>)>>;
+
+/// A terminal an earlier run of the app left, as it is now.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, specta::Type)]
+pub struct KeptTerminal {
+    pub id: String,
+    /// The tab that showed it, as the interface wrote it down.
+    pub tab: String,
+    /// What it shows.
+    pub text: String,
+    pub cols: u16,
+    pub rows: u16,
 }
 
 /// What the user does to a terminal on a host.
@@ -133,9 +154,11 @@ fn end(
 /// it would wait for good.
 const LAST_WORDS: Duration = Duration::from_secs(2);
 
-/// Joins a terminal program on a host to its view until it is over; its exit code.
+/// Joins a terminal program on a host to its view until it is over; its exit code. One that is
+/// `kept` ends only when the user says so, not when the app lets go of it.
 async fn follow(
     mut p: Program,
+    kept: bool,
     acts: &mut tokio::sync::mpsc::UnboundedReceiver<Act>,
     output: &Mutex<Output>,
 ) -> Option<i32> {
@@ -155,6 +178,7 @@ async fn follow(
             act = acts.recv(), if end_by.is_none() => match act {
                 Some(Act::Write(bytes)) => p.control.write(&bytes),
                 Some(Act::Resize(cols, rows)) => p.control.resize(cols, rows),
+                None if kept => return None,
                 Some(Act::Kill) | None => {
                     p.control.kill();
                     end_by = Some(tokio::time::Instant::now() + LAST_WORDS);
@@ -308,7 +332,7 @@ impl PtyService {
             let vars = env.iter().map(|(k, v)| (k.as_ref(), Some(v.as_ref())));
             let program = program.as_os_str();
             let code = match place::start(host, program, args, vars, &there, Some(size)).await {
-                Ok(p) => follow(p, &mut acts, &output).await,
+                Ok(p) => follow(p, false, &mut acts, &output).await,
                 Err(e) => {
                     let said = format!("{e}\r\n").into_bytes();
                     output.lock().unwrap().send(PtyEvent::Data(said));
@@ -319,6 +343,135 @@ impl PtyService {
             end(&ptys, &outputs, &output, &its, code);
         });
         id
+    }
+
+    /// [`Self::open`] in the background program, where it goes on without the app. `tab` is what
+    /// the interface wants to know when it comes back ([`Self::kept`]).
+    #[allow(clippy::too_many_arguments)]
+    pub fn open_kept(
+        &self,
+        helper: Arc<Helper>,
+        tab: String,
+        program: &Path,
+        args: &[OsString],
+        cwd: &Path,
+        env: &[(OsString, OsString)],
+        cols: u16,
+        rows: u16,
+        sink: PtySink,
+    ) -> String {
+        let text = |s: &std::ffi::OsStr| s.to_string_lossy().into_owned();
+        let tag = Tag {
+            cwd: cwd.into(),
+            tab,
+        };
+        // The background program may be older than this app's variables: it gets them all.
+        let own = std::env::vars_os().chain(env.iter().cloned());
+        let start = Start {
+            program: text(program.as_os_str()),
+            args: args.iter().map(|a| text(a)).collect(),
+            cwd: Some(text(cwd.as_os_str())),
+            env: own.map(|(k, v)| (text(&k), Some(text(&v)))).collect(),
+            terminal: Some((cols, rows)),
+            tag: serde_json::to_string(&tag).ok(),
+        };
+        let kept = Kept::default();
+        let (id, output, acts) = self.keep(cwd, kept.clone(), sink);
+        self.go_on(id.clone(), output, acts, async move {
+            let p = helper.start(start).await?;
+            let _ = kept.set((p.control.id.clone(), p.control.pid));
+            Ok(p)
+        });
+        id
+    }
+
+    /// Files a terminal of the background program: its new id, its output, what it is told.
+    #[allow(clippy::type_complexity)]
+    fn keep(
+        &self,
+        cwd: &Path,
+        kept: Kept,
+        sink: PtySink,
+    ) -> (
+        String,
+        Arc<Mutex<Output>>,
+        tokio::sync::mpsc::UnboundedReceiver<Act>,
+    ) {
+        let id = uuid::Uuid::now_v7().to_string();
+        let (to, acts) = tokio::sync::mpsc::unbounded_channel();
+        let handle = PtyHandle {
+            screen: Screen::Kept(to, kept),
+            cwd: cwd.into(),
+        };
+        self.ptys.lock().unwrap().insert(id.clone(), handle);
+        let output = self.show(&id, sink);
+        (id, output, acts)
+    }
+
+    /// Joins the terminal `id` to the program that `starting` gives, until that is over. A
+    /// failed start is told in the terminal itself.
+    fn go_on(
+        &self,
+        id: String,
+        output: Arc<Mutex<Output>>,
+        mut acts: tokio::sync::mpsc::UnboundedReceiver<Act>,
+        starting: impl Future<Output = Result<Program, SshError>> + Send + 'static,
+    ) {
+        let (ptys, outputs) = (self.ptys.clone(), self.outputs.clone());
+        tauri::async_runtime::spawn(async move {
+            let code = match starting.await {
+                Ok(p) => follow(p, true, &mut acts, &output).await,
+                Err(e) => {
+                    let said = format!("{e}\r\n").into_bytes();
+                    output.lock().unwrap().send(PtyEvent::Data(said));
+                    None
+                }
+            };
+            end(&ptys, &outputs, &output, &id, code.map(|c| c as u32));
+        });
+    }
+
+    /// The terminals that went on without the app. What each prints from now on waits for
+    /// [`Self::attach`].
+    pub async fn kept(&self, helper: &Arc<Helper>) -> Result<Vec<KeptTerminal>, SshError> {
+        let mut all = vec![];
+        for it in helper.list().await? {
+            let tag = it.tag.as_deref().map(serde_json::from_str::<Tag>);
+            let Some(Ok(tag)) = tag else {
+                continue;
+            };
+            // The interface started over: its views of it are gone.
+            self.ptys.lock().unwrap().retain(
+                |_, p| !matches!(&p.screen, Screen::Kept(_, k) if k.get().is_some_and(|k| k.0 == it.id)),
+            );
+            let Ok(back) = helper.rejoin(&it).await else {
+                continue; // It went this very moment.
+            };
+            let Some((cols, rows)) = back.terminal else {
+                continue;
+            };
+            let kept = Kept::new(OnceLock::from((it.id.clone(), it.pid)));
+            let (id, output, acts) = self.keep(&tag.cwd, kept, Box::new(|_| {}));
+            // A character that is not whole yet waits for its rest.
+            let whole = match std::str::from_utf8(&back.screen) {
+                Ok(text) => text.len(),
+                Err(e) => e.valid_up_to(),
+            };
+            let (text, rest) = back.screen.split_at(whole);
+            output.lock().unwrap().held = Some(match rest {
+                [] => vec![],
+                rest => vec![PtyEvent::Data(rest.into())],
+            });
+            self.go_on(id.clone(), output, acts, async { Ok(back.program) });
+            all.push(KeptTerminal {
+                id,
+                tab: tag.tab,
+                text: String::from_utf8_lossy(text).into_owned(),
+                cols,
+                rows,
+            });
+        }
+        Ok(all)
     }
 
     /// Stops the view that shows `id`, which gets `Moved` last, and keeps what the program
@@ -360,10 +513,11 @@ impl PtyService {
         let ptys = self.ptys.lock().unwrap();
         ptys.iter()
             .filter_map(|(id, p)| {
-                let Screen::Here(here) = &p.screen else {
-                    return None;
+                let pid = match &p.screen {
+                    Screen::Here(here) => here.child.lock().unwrap().process_id()?,
+                    Screen::Kept(_, kept) => kept.get()?.1? as u32,
+                    Screen::There(_) => return None,
                 };
-                let pid = here.child.lock().unwrap().process_id()?;
                 let folder = p.cwd.file_name().unwrap_or_default();
                 Some((id.clone(), pid, folder.to_string_lossy().into_owned()))
             })
@@ -389,7 +543,9 @@ impl PtyService {
                 h.writer.flush()?;
                 Ok(())
             }
-            Screen::There(to) => to.send(Act::Write(bytes.into())).map_err(pty_err),
+            Screen::There(to) | Screen::Kept(to, _) => {
+                to.send(Act::Write(bytes.into())).map_err(pty_err)
+            }
         })
     }
 
@@ -405,7 +561,9 @@ impl PtyService {
                 };
                 h.master.resize(size).map_err(pty_err)
             }
-            Screen::There(to) => to.send(Act::Resize(cols, rows)).map_err(pty_err),
+            Screen::There(to) | Screen::Kept(to, _) => {
+                to.send(Act::Resize(cols, rows)).map_err(pty_err)
+            }
         })
     }
 
@@ -419,7 +577,7 @@ impl PtyService {
             .ok_or_else(|| gone(id))?;
         let handle = match handle.screen {
             Screen::Here(h) => h,
-            Screen::There(to) => {
+            Screen::There(to) | Screen::Kept(to, _) => {
                 // Its program may have ended this very moment.
                 let _ = to.send(Act::Kill);
                 return Ok(());
@@ -451,9 +609,12 @@ impl PtyService {
         }
     }
 
-    /// Kills every open PTY. Called when the app quits.
+    /// Kills every open PTY but those of the background program. Called when the app quits.
     pub fn kill_all(&self) {
-        let ids: Vec<String> = self.ptys.lock().unwrap().keys().cloned().collect();
+        let ends = |(id, p): (&String, &PtyHandle)| {
+            (!matches!(p.screen, Screen::Kept(..))).then(|| id.clone())
+        };
+        let ids: Vec<String> = self.ptys.lock().unwrap().iter().filter_map(ends).collect();
         // All at once, so the ones that need their time to end take it together.
         #[cfg(unix)]
         for handle in self.ptys.lock().unwrap().values() {

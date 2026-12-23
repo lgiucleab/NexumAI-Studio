@@ -1296,6 +1296,17 @@ export type KeptBranch = {
 	committedAt: number,
 };
 
+/**  A terminal an earlier run of the app left, as it is now. */
+export type KeptTerminal = {
+	id: string,
+	/**  The tab that showed it, as the interface wrote it down. */
+	tab: string,
+	/**  What it shows. */
+	text: string,
+	cols: number,
+	rows: number,
+};
+
 /**  What the frontend asks of a running kernel. */
 export type KernelCommand = { op: "execute"; code: string } | { op: "interrupt" };
 

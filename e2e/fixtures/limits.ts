@@ -1,5 +1,5 @@
 /** What the usage-limit tests change (Phase 4 §6.2.4–5): the accounts, and what a message gets. */
-import type { AgentEvent, Policy, TerminalTheme } from '../../src/lib/api'
+import type { AgentEvent, KeptTerminal, Policy, TerminalTheme } from '../../src/lib/api'
 import { account, reply } from './data'
 import { mcpReplies } from './mcp'
 import { commandReplies } from './commands'
@@ -18,6 +18,8 @@ declare global {
     __reply?: AgentEvent[]
     /** What the organization decided (set by a test; none = nothing). */
     __policy?: Partial<Policy>
+    /** The terminals that went on while the app was closed (set by a test). */
+    __kept?: KeptTerminal[]
     /** The chats the last run of the app cut off (set by a test). */
     __cutOff?: string[]
   }
@@ -50,6 +52,7 @@ export const accountReplies: Record<string, (args: Record<string, unknown>) => u
     problem: null,
     ...window.__policy
   }),
+  terminals_kept: () => window.__kept ?? [],
   keys_read: () => ({ keys: {}, broken: false }),
   keys_write: () => null,
   keys_open: () => null,

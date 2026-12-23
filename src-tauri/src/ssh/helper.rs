@@ -1,10 +1,11 @@
-//! Talking to the helper on a host (Phase 4 §6.8.3). One [`Helper`] lives as long as the app wants
+//! Talking to the helper on a host (Phase 4 §6.8.3), or to the one on this computer
+//! (`crate::background`). One [`Helper`] lives as long as the app wants
 //! the host, over one line after another: when a line drops, programs go on there, and the next
 //! line continues exactly where the last one stopped.
 
 use super::SshError;
 use super::link::Line;
-use nexum_helper::proto::{self, Ask, Listed, Numbered, Pipe, Say, Start, VERSION};
+use nexum_helper::proto::{self, Ask, Listed, Numbered, OLDEST, Pipe, Say, Start, VERSION};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -40,7 +41,7 @@ struct Remote {
 struct State {
     line: Option<mpsc::UnboundedSender<(Numbered, Vec<u8>)>>,
     n: u64,
-    waiting: HashMap<u64, oneshot::Sender<Say>>,
+    waiting: HashMap<u64, oneshot::Sender<(Say, Vec<u8>)>>,
     programs: HashMap<String, Remote>,
     /// To end when there is a line again.
     strays: Vec<String>,
@@ -74,6 +75,16 @@ pub struct Helper {
     /// Begins the id of every program of this app on this host: another computer of the user may
     /// have programs there too.
     owner: Uuid,
+    /// It is the one on this computer: programs an earlier run of the app left there go on.
+    here: bool,
+}
+
+/// What a program that went on without the app looks like when it is back.
+pub struct Rejoined {
+    pub program: Program,
+    /// What its terminal shows, and its size.
+    pub screen: Vec<u8>,
+    pub terminal: Option<(u16, u16)>,
 }
 
 /// Takes a line back when its future ends or is dropped, so that no answer is waited for in vain.
@@ -104,6 +115,14 @@ impl Helper {
         }
     }
 
+    /// The one on this computer.
+    pub fn here() -> Self {
+        Self {
+            here: true,
+            ..Self::default()
+        }
+    }
+
     /// Whether there is a line to it now.
     pub fn connected(&self) -> bool {
         let s = self.state.lock().unwrap();
@@ -126,8 +145,13 @@ impl Helper {
             proto::read::<Say>(&mut line.from).await
         };
         match tokio::time::timeout(HELLO_LIMIT, hello).await {
-            Ok(Ok(Some((Say::Hello { version, home }, _)))) if version == VERSION => {
+            Ok(Ok(Some((Say::Hello { version, home }, _))))
+                if version == VERSION || (self.here && (OLDEST..VERSION).contains(&version)) =>
+            {
                 *self.home.lock().unwrap() = home;
+            }
+            Ok(Ok(Some((Say::Hello { version, .. }, _)))) => {
+                return Err(SshError::Version(version));
             }
             Ok(Err(e)) => return Err(SshError::Helper(e.to_string())),
             _ => return Err(SshError::Helper("no answer".into())),
@@ -196,6 +220,9 @@ impl Helper {
     /// Ends the programs an earlier run of the app left there, when it crashed or closed without
     /// a line: their chats go on with a program of their own, and two would get in each other's way.
     fn end_left(&self, s: &mut State, all: Vec<Listed>) {
+        if self.here {
+            return;
+        }
         let ours = format!("{}-", self.owner);
         for Listed { id, .. } in all {
             if id.starts_with(&ours) && !s.programs.contains_key(&id) {
@@ -208,10 +235,29 @@ impl Helper {
     /// Takes in what the helper says.
     fn hear(&self, say: Say, bytes: Vec<u8>) {
         let mut s = self.state.lock().unwrap();
+        // Before what follows it: that starts where this says.
+        if let Say::Rejoined {
+            id,
+            input,
+            out,
+            err,
+            terminal,
+            ..
+        } = &say
+            && let Some(p) = s.programs.get_mut(id)
+        {
+            (p.typed_from, p.out.at, p.err.at) = (*input, *out, *err);
+            if terminal.is_some() {
+                p.err.to = None;
+            }
+        }
         match say {
             Say::Hello { .. } | Say::Attached { .. } => {}
-            Say::Done { re } | Say::Programs { re, .. } => match (s.waiting.remove(&re), say) {
-                (Some(w), say) => drop(w.send(say)),
+            Say::Done { re }
+            | Say::Programs { re, .. }
+            | Say::Started { re, .. }
+            | Say::Rejoined { re, .. } => match (s.waiting.remove(&re), say) {
+                (Some(w), say) => drop(w.send((say, bytes))),
                 (None, Say::Programs { all, .. }) => self.end_left(&mut s, all),
                 _ => {}
             },
@@ -221,7 +267,7 @@ impl Helper {
                 ref why,
             } => {
                 if let Some(w) = s.waiting.remove(&re) {
-                    let _ = w.send(say);
+                    let _ = w.send((say, bytes));
                 } else if missing && let Some(id) = why.strip_prefix("no program ") {
                     // Gone while the line was down: the host started again, or the helper ended.
                     if let Some(p) = s.programs.remove(id) {
@@ -275,7 +321,7 @@ impl Helper {
     }
 
     /// Asks something that has an answer.
-    async fn answer(&self, ask: Ask) -> Result<Say, SshError> {
+    async fn answer(&self, ask: Ask) -> Result<(Say, Vec<u8>), SshError> {
         let (tx, rx) = oneshot::channel();
         {
             let mut s = self.state.lock().unwrap();
@@ -288,6 +334,46 @@ impl Helper {
     /// Starts a program on the host.
     pub async fn start(self: &Arc<Self>, start: Start) -> Result<Program, SshError> {
         let id = format!("{}-{}", self.owner, Uuid::now_v7());
+        let mut program = self.follow(&id, start.terminal.is_some());
+        let ask = Ask::Start {
+            id: id.clone(),
+            start,
+        };
+        match self.answer_about(&id, ask).await {
+            Ok((Say::Started { pid, .. }, _)) => {
+                program.control.pid = pid;
+                Ok(program)
+            }
+            Ok(_) => Err(SshError::Helper("another answer".into())),
+            Err(e) => {
+                // It may have started all the same.
+                if !matches!(e, SshError::Io(_)) {
+                    self.state.lock().unwrap().strays.push(id);
+                }
+                Err(e)
+            }
+        }
+    }
+
+    /// Takes up a program an earlier run of the app started.
+    pub async fn rejoin(self: &Arc<Self>, it: &Listed) -> Result<Rejoined, SshError> {
+        let id = it.id.clone();
+        let mut program = self.follow(&id, false);
+        program.control.pid = it.pid;
+        let ask = Ask::Rejoin { id: id.clone() };
+        match self.answer_about(&id, ask).await? {
+            (Say::Rejoined { terminal, .. }, screen) => Ok(Rejoined {
+                program,
+                screen,
+                terminal,
+            }),
+            _ => Err(SshError::Helper("another answer".into())),
+        }
+    }
+
+    /// Hears what the program `id` says from now on: its first output may come right behind the
+    /// answer to what is asked next. A terminal has one output.
+    fn follow(self: &Arc<Self>, id: &str, terminal: bool) -> Program {
         let ((out_to, out), (err_to, err)) = (mpsc::unbounded_channel(), mpsc::unbounded_channel());
         let (exit, ended) = watch::channel(None);
         let remote = Remote {
@@ -295,63 +381,60 @@ impl Helper {
                 at: 0,
                 to: Some(out_to),
             },
-            // A terminal has one output.
             err: Tail {
                 at: 0,
-                to: start.terminal.is_none().then_some(err_to),
+                to: (!terminal).then_some(err_to),
             },
             exit,
             typed_from: 0,
             typed: vec![],
             input_ended: false,
         };
-        // Before the ask: its first output may come right behind the answer.
-        self.state
-            .lock()
-            .unwrap()
-            .programs
-            .insert(id.clone(), remote);
-        let said = self
-            .answer(Ask::Start {
-                id: id.clone(),
-                start,
-            })
-            .await;
-        let failed = match said {
-            Ok(Say::Done { .. }) => {
-                let control = Control {
-                    id,
-                    helper: self.clone(),
-                    ended,
-                };
-                let output = |pipe, from| Output {
-                    control: control.clone(),
-                    pipe,
-                    from,
-                };
-                return Ok(Program {
-                    out: output(Pipe::Out, out),
-                    err: output(Pipe::Err, err),
-                    control,
-                });
-            }
-            Ok(Say::Failed {
-                missing: true, why, ..
-            }) => SshError::Io(std::io::Error::new(std::io::ErrorKind::NotFound, why)),
-            Ok(Say::Failed { why, .. }) => SshError::Helper(why),
-            Ok(_) => SshError::Helper("another answer".into()),
-            Err(e) => {
-                self.state.lock().unwrap().strays.push(id.clone());
-                e
-            }
+        let mut s = self.state.lock().unwrap();
+        s.programs.insert(id.into(), remote);
+        let control = Control {
+            id: id.into(),
+            pid: None,
+            helper: self.clone(),
+            ended,
         };
-        self.state.lock().unwrap().programs.remove(&id);
+        let output = |pipe, from| Output {
+            control: control.clone(),
+            pipe,
+            from,
+        };
+        Program {
+            out: output(Pipe::Out, out),
+            err: output(Pipe::Err, err),
+            control,
+        }
+    }
+
+    /// Asks something about the program `id`, which is not followed any more when that fails.
+    async fn answer_about(&self, id: &str, ask: Ask) -> Result<(Say, Vec<u8>), SshError> {
+        let failed = match self.answer(ask).await {
+            Ok((
+                Say::Failed {
+                    missing: true, why, ..
+                },
+                _,
+            )) => SshError::Io(std::io::Error::new(std::io::ErrorKind::NotFound, why)),
+            Ok((Say::Failed { why, .. }, _)) => SshError::Io(std::io::Error::other(why)),
+            Ok(said) => return Ok(said),
+            Err(e) => e,
+        };
+        self.state.lock().unwrap().programs.remove(id);
         Err(failed)
+    }
+
+    /// Ends it, with all it runs.
+    pub async fn quit(&self) -> Result<(), SshError> {
+        self.answer(Ask::Quit).await.map(|_| ())
     }
 
     /// Every program on the host, also those of an earlier run of the app.
     pub async fn list(&self) -> Result<Vec<Listed>, SshError> {
-        match self.answer(Ask::List).await? {
+        match self.answer(Ask::List).await?.0 {
             Say::Programs { all, .. } => Ok(all),
             _ => Err(SshError::Helper("another answer".into())),
         }
@@ -396,6 +479,8 @@ impl Output {
 #[derive(Clone)]
 pub struct Control {
     pub id: String,
+    /// Its process, on the computer it runs on.
+    pub pid: Option<i32>,
     helper: Arc<Helper>,
     ended: watch::Receiver<Option<Option<i32>>>,
 }

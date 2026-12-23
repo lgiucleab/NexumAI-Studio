@@ -174,6 +174,7 @@ pub async fn start(
             .map(|(k, v)| (k.to_string_lossy().into_owned(), v.map(there)))
             .collect(),
         terminal,
+        tag: None,
     };
     let helper = helper(host)?;
     helper.start(start).await.map_err(|e| match e {

@@ -56,6 +56,8 @@ import { questionsOf } from '../features/chat/questions'
 import { fromStored, type TimedEvent } from '../features/chat/transcript'
 import { useReviewView } from '../features/review/view'
 import type { Opener } from '../features/terminals/entry'
+import { useFloating } from '../features/floating/store'
+import { keyOfTab, noteFor, terminalsBack, type Back } from '../features/terminals/kept'
 import { terminals } from '../features/terminals/registry'
 import type { Address } from '../features/browser/urls'
 import { limitsReached, NEAR, send } from '../features/notifications/notify'
@@ -87,7 +89,16 @@ import { repoRows } from '../features/worktree/repos'
 import { parseLink } from '../features/links/links'
 import { heldOpen } from './closeGuard'
 import { isMain, MAIN } from '../lib/windowLabel'
-import { doIn, homeOf, showIn, shownElsewhere, storedWithOthers, tell, windowOf } from './windows'
+import {
+  addQuietly,
+  doIn,
+  homeOf,
+  showIn,
+  shownElsewhere,
+  storedWithOthers,
+  tell,
+  windowOf
+} from './windows'
 import * as tabs from './layout'
 import {
   allTabs,
@@ -1613,6 +1624,45 @@ export const useApp = create<State & Actions>()((set, get) => {
     return true
   }
 
+  /** The terminals taken up so far, by PTY id. */
+  const taken = new Set<string | null>()
+  let asked: ReturnType<typeof terminalsBack> | null = null
+  /** Asks for the terminals that went on, once for two loads at the same time. */
+  function askBack(has: Parameters<typeof terminalsBack>[0]) {
+    asked ??= terminalsBack(has).finally(() => (asked = null))
+    return asked
+  }
+
+  /** Goes on with terminals that ran while the app was closed; one whose tab was lost gets one. */
+  function takeUp(all: Back[]) {
+    for (const { tab, from } of all) {
+      const known = taken.has(from.id)
+      taken.add(from.id)
+      if (tab.kind === 'floating') {
+        if (!known) {
+          useFloating.getState().resume(tab, from)
+        }
+        continue
+      }
+      const { kind, projectId, ...shell } = tab
+      // Also for one that is known: the other of two loads has just set the stored layout.
+      const content: TabContent = { kind, id: tab.id }
+      setLayout(projectId, (l) => (groupOf(l, tabKey(content)) ? l : addQuietly(l, content)))
+      if (known) {
+        continue
+      }
+      if (kind === 'terminal') {
+        set((s) => ({
+          terminalsByProject: {
+            ...s.terminalsByProject,
+            [projectId]: [...(s.terminalsByProject[projectId] ?? []), shell]
+          }
+        }))
+      }
+      void terminals.adopt(keyOfTab(tab), from)
+    }
+  }
+
   return {
     ...initialState,
 
@@ -1702,6 +1752,21 @@ export const useApp = create<State & Actions>()((set, get) => {
         )
       )
       const everywhere = await attempt(() => api.commandsList(null))
+      /** Whether there still is what a terminal belongs to. */
+      const hasPlace = (tab: Back['tab']) =>
+        tab.kind === 'floating' ||
+        projects.some(
+          (p, i) =>
+            p.id === tab.projectId &&
+            (tab.kind === 'terminal' || perProject[i][1]?.some((c) => c.id === tab.id))
+        )
+      // Once: every sync loads anew, and by then this window has them.
+      const starting = isMain && get().ready !== 'ok'
+      const back = starting ? await askBack(hasPlace) : []
+      const shells = new Set([
+        ...(back ?? []).map((b) => b.tab.id),
+        ...Object.values(get().terminalsByProject).flatMap((all) => all.map((t) => t.id))
+      ])
       const layouts: Record<string, ProjectLayout> = {}
       projects.forEach((p, i) => {
         const [sessions, commands, layout] = perProject[i]
@@ -1709,7 +1774,8 @@ export const useApp = create<State & Actions>()((set, get) => {
         const stored = isMain
           ? parseLayout(layout ?? null, {
               sessions: new Set((sessions ?? []).map((x) => x.id)),
-              commands: new Set((commands ?? []).map((x) => x.id))
+              commands: new Set((commands ?? []).map((x) => x.id)),
+              terminals: shells
             })
           : (get().layouts[p.id] ?? EMPTY_LAYOUT)
         layouts[p.id] = mapTabs(stored, (c) => (windowOf(tabKey(c)) ? null : c))
@@ -1735,6 +1801,12 @@ export const useApp = create<State & Actions>()((set, get) => {
         activeProject: (isMain ? null : get().activeProject) ?? projects[0]?.id ?? null,
         status: Object.fromEntries(accounts.map((a) => [a.id, 'unknown' as const]))
       })
+      if (back) {
+        takeUp(back)
+      } else {
+        // The background program is slow to start (a virus scanner, a busy computer).
+        setTimeout(() => void terminalsBack(hasPlace).then((late) => late && takeUp(late)), 10_000)
+      }
       void get().refreshQueue()
       void useFollowUps
         .getState()
@@ -1977,17 +2049,15 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     async openTerminal(projectId, target, split, command) {
       const id = crypto.randomUUID()
+      const shell = {
+        id,
+        ...(command && { name: commandName(command) }),
+        ...(target && 'sessionId' in target && { session: target.sessionId })
+      }
       set((s) => ({
         terminalsByProject: {
           ...s.terminalsByProject,
-          [projectId]: [
-            ...(s.terminalsByProject[projectId] ?? []),
-            {
-              id,
-              ...(command && { name: commandName(command) }),
-              ...(target && 'sessionId' in target && { session: target.sessionId })
-            }
-          ]
+          [projectId]: [...(s.terminalsByProject[projectId] ?? []), shell]
         }
       }))
       const content: TabContent = { kind: 'terminal', id }
@@ -2000,7 +2070,14 @@ export const useApp = create<State & Actions>()((set, get) => {
       await terminals.start(
         `terminal:${id}`,
         reported((c, r, ch) =>
-          api.ptyOpenShell(target ?? { projectId }, c, r, ch, useOwnHistory.getState().on)
+          api.ptyOpenShell(
+            target ?? { projectId },
+            c,
+            r,
+            ch,
+            useOwnHistory.getState().on,
+            noteFor({ kind: 'terminal', projectId, ...shell })
+          )
         )
       )
       if (command) {
@@ -2095,7 +2172,15 @@ export const useApp = create<State & Actions>()((set, get) => {
       if (!terminals.isRunning(key)) {
         await terminals.start(
           key,
-          reported((c, r, ch) => api.commandsRun(id, c, r, ch))
+          reported((cols, rows, ch) =>
+            api.commandsRun(
+              id,
+              cols,
+              rows,
+              ch,
+              c?.projectId ? noteFor({ kind: 'command', projectId: c.projectId, id }) : null
+            )
+          )
         )
       }
     },

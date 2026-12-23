@@ -4,7 +4,7 @@
   "version": "0.3.0",
   "identifier": "io.github.lgiucleab.nexum",
   "build": {
-    "beforeDevCommand": "bun run dev",
+    "beforeDevCommand": "cargo build --manifest-path src-tauri/Cargo.toml -p nexum-helper && bun run dev",
     "devUrl": "http://localhost:1420",
     "beforeBuildCommand": "bun run build",
     "frontendDist": "../dist"

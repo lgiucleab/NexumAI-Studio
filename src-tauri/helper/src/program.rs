@@ -1,6 +1,7 @@
-//! One program on the host: its output, kept until the app has it, and its input.
+//! One program: its output, kept until the app has it, and its input.
 
-use crate::proto::{Pipe, Say, Start};
+use crate::proto::{LONGEST, Pipe, Say, Start};
+use crate::screen::Screen;
 use portable_pty::{CommandBuilder, MasterPty, PtySize, native_pty_system};
 use std::collections::HashMap;
 use std::io::{Read, Write};
@@ -48,7 +49,9 @@ pub struct State {
     stdin: Option<mpsc::UnboundedSender<Vec<u8>>>,
     pub watcher: Option<Watcher>,
     pub exit: Option<Option<i32>>,
-    screen: Option<Box<dyn MasterPty + Send>>,
+    master: Option<Box<dyn MasterPty + Send>>,
+    /// What its terminal shows.
+    pub screen: Option<Screen>,
 }
 
 impl State {
@@ -71,7 +74,8 @@ impl State {
 /// A program the helper started.
 pub struct Program {
     pub id: String,
-    pid: Option<i32>,
+    pub pid: Option<i32>,
+    pub tag: Option<String>,
     terminal: bool,
     pub state: Mutex<State>,
     /// Told when there may be room for more output.
@@ -80,17 +84,27 @@ pub struct Program {
 
 impl Program {
     /// One that ended before the helper did, as it was written down.
-    pub fn ended(id: String, out: Kept, err: Kept, code: Option<i32>) -> Self {
+    pub fn ended(
+        id: String,
+        tag: Option<String>,
+        out: Kept,
+        err: Kept,
+        screen: Option<Screen>,
+        code: Option<i32>,
+    ) -> Self {
+        let terminal = screen.is_some();
         let state = State {
             out,
             err,
+            screen,
             exit: Some(code),
             ..State::default()
         };
         Self {
             id,
             pid: None,
-            terminal: false,
+            tag,
+            terminal,
             state: Mutex::new(state),
             room: Notify::new(),
         }
@@ -128,9 +142,11 @@ impl Program {
             stdin: Some(stdin),
             ..State::default()
         };
+        let tag = start.tag;
         match start.terminal {
             Some(size) => Self::in_terminal(
                 id,
+                tag,
                 &start.program,
                 &start.args,
                 &cwd,
@@ -139,13 +155,24 @@ impl Program {
                 state,
                 typed,
             ),
-            None => Self::with_pipes(id, &start.program, &start.args, &cwd, &env, state, typed),
+            None => Self::with_pipes(
+                id,
+                tag,
+                &start.program,
+                &start.args,
+                &cwd,
+                &env,
+                state,
+                typed,
+            ),
         }
     }
 
     /// Starts it with pipes, at the head of a process group of its own.
+    #[allow(clippy::too_many_arguments)]
     fn with_pipes(
         id: String,
+        tag: Option<String>,
         program: &str,
         args: &[String],
         cwd: &str,
@@ -166,6 +193,7 @@ impl Program {
         let it = Arc::new(Self {
             id,
             pid: child.id().map(|p| p as i32),
+            tag,
             terminal: false,
             state: Mutex::new(state),
             room: Notify::new(),
@@ -199,6 +227,7 @@ impl Program {
     #[allow(clippy::too_many_arguments)]
     fn in_terminal(
         id: String,
+        tag: Option<String>,
         program: &str,
         args: &[String],
         cwd: &str,
@@ -233,11 +262,13 @@ impl Program {
             .try_clone_reader()
             .map_err(|e| failed(e.into()))?;
         let mut writer = pair.master.take_writer().map_err(|e| failed(e.into()))?;
-        state.screen = Some(pair.master);
+        state.master = Some(pair.master);
+        state.screen = Some(Screen::new(cols, rows));
         state.err.ended = true;
         let it = Arc::new(Self {
             id,
             pid: child.process_id().map(|p| p as i32),
+            tag,
             terminal: true,
             state: Mutex::new(state),
             room: Notify::new(),
@@ -304,6 +335,13 @@ impl Program {
                         },
                         bytes.to_vec(),
                     );
+                    let answer = s.screen.as_mut().map(|x| x.print(bytes));
+                    // The app's terminal answers for itself while there is one.
+                    if let (false, Some(answer), Some(stdin)) = (watched, answer, &s.stdin)
+                        && !answer.is_empty()
+                    {
+                        let _ = stdin.send(answer.into_bytes());
+                    }
                     return;
                 }
             }
@@ -377,6 +415,36 @@ impl Program {
         s.input
     }
 
+    /// Shows it to `watcher`, which knows nothing of it. A terminal's screen stands for all it
+    /// printed; other outputs follow from where they are kept. The answer goes first.
+    pub fn rejoin(&self, watcher: Watcher, re: u64) {
+        let (out, err) = {
+            let mut s = self.state.lock().unwrap();
+            let screen = s.screen.as_mut();
+            let shown = screen.map(|x| (x.size(), x.text_within(LONGEST as usize)));
+            if shown.is_some() {
+                let kept = &mut s.out;
+                kept.from += kept.bytes.len() as u64;
+                kept.bytes.clear();
+            }
+            let (out, err) = (s.out.from, s.err.from);
+            let (terminal, text) = shown.unzip();
+            let input = s.input;
+            let said = Say::Rejoined {
+                re,
+                id: self.id.clone(),
+                input,
+                out,
+                err,
+                terminal,
+            };
+            let _ = watcher.to.send((said, text.unwrap_or_default()));
+            (out, err)
+        };
+        self.attach(watcher, out, err);
+        self.room.notify_waiters();
+    }
+
     /// The connection `gone` ended: the program goes on, watched by nobody.
     pub fn detach(&self, gone: u64) {
         let mut s = self.state.lock().unwrap();
@@ -419,8 +487,12 @@ impl Program {
 
     /// Gives its terminal another size.
     pub fn resize(&self, cols: u16, rows: u16) {
-        if let Some(screen) = &self.state.lock().unwrap().screen {
-            let _ = screen.resize(PtySize {
+        let mut s = self.state.lock().unwrap();
+        if let Some(screen) = &mut s.screen {
+            screen.resize(cols, rows);
+        }
+        if let Some(master) = &s.master {
+            let _ = master.resize(PtySize {
                 rows,
                 cols,
                 pixel_width: 0,

@@ -3,7 +3,8 @@
 # macOS app, one Windows setup .exe and one Linux AppImage),
 # and attach them to a draft GitHub release, together with the signed helper
 # that the app puts on SSH hosts (Linux and macOS). The update files come from
-# src-tauri/tauri.release.conf.json, merged over the base config. Publishing
+# src-tauri/tauri.release.conf.json, merged over the base config; that also puts
+# the helper into the app, which keeps programs running while it is closed. Publishing
 # the draft (by hand) is what makes it visible to installed copies' updater.
 # Code signing switches on per OS once its secrets exist (see
 # docs/RELEASING.md); until then installers are unsigned.
@@ -24,6 +25,7 @@ jobs:
         include:
           - os: macos-latest
             args: --target universal-apple-darwin
+            helper: universal-apple-darwin
           # One Windows installer: the setup .exe (NSIS), which the updater also uses.
           - os: windows-latest
             args: --bundles nsis
@@ -44,6 +46,8 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
       - run: bun install --frozen-lockfile
+      # Keeps agents and terminals running while the app is closed; it ships inside the app.
+      - run: bun scripts/sidecar.ts ${{ matrix.helper }}
       # Secrets can't be used in `if:` directly; this step turns "is the Apple
       # certificate set?" into an output. An empty certificate would fail the build.
       - name: Is macOS signing set up?

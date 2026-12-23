@@ -18,7 +18,12 @@ import {
 } from './layout'
 
 /** Ids a stored layout may point at. */
-export type Known = { sessions: Set<string>; commands: Set<string> }
+export type Known = {
+  sessions: Set<string>
+  commands: Set<string>
+  /** Those that went on while the app was closed; the others ended with it. */
+  terminals?: Set<string>
+}
 
 /** A stored tab's folder, or null when it is broken or gone. */
 function parseTarget(raw: unknown, projectId: string, known: Known): GitTarget | null {
@@ -42,6 +47,9 @@ function parseTab(raw: unknown, projectId: string, known: Known): TabContent | n
   }
   if (p.kind === 'command' && str(p.id) && known.commands.has(p.id)) {
     return { kind: 'command', id: p.id }
+  }
+  if (p.kind === 'terminal' && str(p.id) && known.terminals?.has(p.id)) {
+    return { kind: 'terminal', id: p.id }
   }
   if (p.kind === 'draft' && p.projectId === projectId) {
     return { kind: 'draft', projectId }
@@ -140,12 +148,12 @@ export function parseLayout(raw: StoredLayout | null, known: Known): ProjectLayo
   }
 }
 
-/** What is saved: CLI views are saved as chat; terminals, setup runs and chats being created are left out (they don't survive a restart). */
+/** What is saved: CLI views are saved as chat; setup runs and chats being created are left out (they don't survive a restart). */
 export function toStored(l: ProjectLayout): { kind: 'tabs'; panes: StoredLayout['panes'] } {
   const groups = Object.values(l.groups).map((g) => ({
     id: g.id,
     tabs: g.tabs.flatMap((t) =>
-      t.kind === 'terminal' || t.kind === 'setup' || t.kind === 'creating'
+      t.kind === 'setup' || t.kind === 'creating'
         ? []
         : [t.kind === 'session' ? { ...t, view: 'chat' } : t]
     ),

@@ -5,6 +5,7 @@
  */
 import { create } from 'zustand'
 import { ptyOpenShell } from '../../lib/api'
+import { noteFor, type Back } from '../terminals/kept'
 import { terminals } from '../terminals/registry'
 import { anchor, parse, viewport, type Anchored, type Bounds } from './bounds'
 
@@ -33,6 +34,8 @@ type Floating = {
   setFull: (full: boolean) => void
   /** Keeps a place the user chose. */
   move: (bounds: Bounds) => void
+  /** Takes up a terminal that went on while the app was closed; the panel stays as it is. */
+  resume: (tab: FloatingTab, from: Back['from']) => void
 }
 
 /** The floating terminal's store. */
@@ -59,7 +62,9 @@ export const useFloating = create<Floating>()((set, get) => ({
       n++
     }
     set({ tabs: [...tabs, { id, n }], active: id })
-    void terminals.start(floatingKey(id), (c, r, ch) => ptyOpenShell(null, c, r, ch))
+    void terminals.start(floatingKey(id), (c, r, ch) =>
+      ptyOpenShell(null, c, r, ch, false, noteFor({ kind: 'floating', id, n }))
+    )
   },
 
   select: (id) => set({ active: id }),
@@ -82,5 +87,10 @@ export const useFloating = create<Floating>()((set, get) => ({
     const place = anchor(bounds, viewport())
     set({ place })
     localStorage.setItem(KEY, JSON.stringify(place))
+  },
+
+  resume({ id, n }, from) {
+    set((s) => ({ tabs: [...s.tabs, { id, n }], active: s.active ?? id }))
+    void terminals.adopt(floatingKey(id), from)
   }
 }))

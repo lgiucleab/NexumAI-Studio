@@ -6,14 +6,17 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
 /// Goes up with every change the other side can notice. The app installs the helper again when
 /// the one it finds has another.
-pub const VERSION: u32 = 3;
+pub const VERSION: u32 = 4;
+/// The oldest helper on this computer that this version of the app still talks to: one that runs
+/// goes on after an update, with its programs. Raise it only when old ones no longer understand.
+pub const OLDEST: u32 = 4;
 
 /// `connect` prints this line before its first frame: whatever the host's shell files print
 /// comes before it.
 pub const GREETING: &[u8] = b"\nnexum-helper speaks\n";
 
 /// The longest JSON or byte part of a frame.
-const LONGEST: u32 = 16 * 1024 * 1024;
+pub const LONGEST: u32 = 16 * 1024 * 1024;
 
 /// Which of a program's outputs. A terminal has only `Out`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -34,6 +37,9 @@ pub struct Start {
     pub env: Vec<(String, Option<String>)>,
     /// Columns and rows, to run it in a terminal.
     pub terminal: Option<(u16, u16)>,
+    /// What the app wants to know about it when it comes back; the helper only keeps it.
+    #[serde(default)]
+    pub tag: Option<String>,
 }
 
 /// What the app asks. `id` names a program; the app makes it up.
@@ -51,6 +57,10 @@ pub enum Ask {
         id: String,
         out: u64,
         err: u64,
+    },
+    /// Shows a program to this connection that knows nothing of it yet: the app was closed.
+    Rejoin {
+        id: String,
     },
     /// The frame's bytes are input, which starts at `at`. Bytes that arrived before are skipped.
     Input {
@@ -91,6 +101,9 @@ pub enum Ask {
 pub struct Listed {
     pub id: String,
     pub running: bool,
+    pub tag: Option<String>,
+    /// Its process, while it runs.
+    pub pid: Option<i32>,
 }
 
 /// What the helper says.
@@ -101,10 +114,22 @@ pub enum Say {
     Hello { version: u32, home: String },
     /// The ask with this number is done.
     Done { re: u64 },
+    /// The program was started; its process.
+    Started { re: u64, pid: Option<i32> },
     /// It is not; why, in the system's words.
     Failed { re: u64, missing: bool, why: String },
     /// The answer to `Attach`.
     Attached { re: u64, input: u64 },
+    /// The answer to `Rejoin`: how much of the input arrived, and where the outputs that follow
+    /// start. The frame's bytes are what its terminal shows, which has this size.
+    Rejoined {
+        re: u64,
+        id: String,
+        input: u64,
+        out: u64,
+        err: u64,
+        terminal: Option<(u16, u16)>,
+    },
     /// All input up to here arrived.
     Got { id: String, input: u64 },
     /// The answer to `List`.

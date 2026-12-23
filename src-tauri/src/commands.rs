@@ -13,8 +13,9 @@ use crate::adapters::discovery::{account_env, cli_of, find_cli};
 use crate::adapters::mcp::{McpAction, McpServers};
 use crate::adapters::mcp_apps::McpAppRequest;
 use crate::adapters::pi::PiAdapter;
-use crate::adapters::pty::{PtyEvent, PtyService, command_args};
+use crate::adapters::pty::{KeptTerminal, PtyEvent, PtyService, command_args};
 use crate::adapters::{AdapterError, AgentAdapter, ClientKind, agents, child, install};
+use crate::background::Background;
 use crate::events::{AgentEvent, PermissionDecision};
 use crate::files::{self, Folder, Kind, Op};
 use crate::git::{self, leftover::KeptBranch};
@@ -467,6 +468,50 @@ pub(crate) fn open_pty(
     .map_err(ApiError::from)
 }
 
+/// [`open_pty`], in the background program when programs go on without the app and the interface
+/// says which tab shows it (`tab`, given back by [`terminals_kept`]).
+#[allow(clippy::too_many_arguments)]
+fn open_lasting(
+    background: &Background,
+    tab: Option<String>,
+    pty: &PtyService,
+    program: &Path,
+    args: &[OsString],
+    env: &[(OsString, OsString)],
+    cwd: &Path,
+    cols: u16,
+    rows: u16,
+    on_output: Channel<PtyMessage>,
+) -> Result<String, ApiError> {
+    let kept = tab.filter(|_| place::host(cwd).is_none());
+    let Some((tab, helper)) = kept.zip(background.helper()) else {
+        return open_pty(pty, program, args, env, cwd, cols, rows, on_output, None);
+    };
+    let mut env = env.to_vec();
+    env.push(("TERM".into(), "xterm-256color".into()));
+    let sink = Box::new(move |event: PtyEvent| {
+        let _ = on_output.send(event.into());
+    });
+    Ok(pty.open_kept(helper, tab, program, args, cwd, &env, cols, rows, sink))
+}
+
+/// Sets whether terminals go on while the app is closed, and returns those that did; null while
+/// the background program is slow to start: worth asking again.
+#[tauri::command]
+pub async fn terminals_kept(
+    state: State<'_, AppState>,
+    pty: State<'_, PtyService>,
+    background: State<'_, Background>,
+    on: bool,
+) -> Result<Option<Vec<KeptTerminal>>, ApiError> {
+    background.start(&state.ready()?.data_dir, on).await;
+    match background.helper() {
+        Some(helper) => Ok(Some(pty.kept(&helper).await?)),
+        None if on && background.starting() => Ok(None),
+        None => Ok(Some(vec![])),
+    }
+}
+
 /// Fails early if the app could not open its database.
 #[tauri::command]
 pub fn app_status(state: State<'_, AppState>) -> Result<(), ApiError> {
@@ -482,15 +527,18 @@ pub(crate) fn project_dir(ready: &Ready, id: Uuid) -> Result<PathBuf, ApiError> 
 
 /// Opens the user's shell in a PTY: in a session's worktree (else its
 /// project's folder), in a project's folder, else in the home folder.
-/// `own_history`: it remembers only what is typed in that folder (not the home folder).
+/// `own_history`: it remembers only what is typed in that folder (not the home folder). `tab`:
+/// what shows it, when it shall go on without the app.
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 pub fn pty_open_shell(
     state: State<'_, AppState>,
     pty: State<'_, PtyService>,
+    background: State<'_, Background>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
     own_history: bool,
+    tab: Option<String>,
     cols: u16,
     rows: u16,
     on_output: Channel<PtyMessage>,
@@ -517,7 +565,18 @@ pub fn pty_open_shell(
     };
     let mut env = env;
     env.extend(session_id.map(crate::cli::chat_env));
-    open_pty(&pty, &shell, &[], &env, &cwd, cols, rows, on_output, None)
+    open_lasting(
+        &background,
+        tab,
+        &pty,
+        &shell,
+        &[],
+        &env,
+        &cwd,
+        cols,
+        rows,
+        on_output,
+    )
 }
 
 /// Sends typed input to a PTY.
@@ -2436,10 +2495,13 @@ pub fn commands_remove(state: State<'_, AppState>, id: Uuid) -> Result<(), ApiEr
 /// Runs a project's command line through the user's shell, in the project's folder. Prompts and
 /// commands of every project never come here: a prompt is not for a shell.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub fn commands_run(
     state: State<'_, AppState>,
     pty: State<'_, PtyService>,
+    background: State<'_, Background>,
     id: Uuid,
+    tab: Option<String>,
     cols: u16,
     rows: u16,
     on_output: Channel<PtyMessage>,
@@ -2450,7 +2512,9 @@ pub fn commands_run(
         .ok_or(ServiceError::NotFound(id))?;
     let project = c.project_id.ok_or(ServiceError::NotFound(id))?;
     let shell = default_shell();
-    open_pty(
+    open_lasting(
+        &background,
+        tab,
         &pty,
         &shell,
         &command_args(&shell, &c.command, &std::env::temp_dir())
@@ -2460,7 +2524,6 @@ pub fn commands_run(
         cols,
         rows,
         on_output,
-        None,
     )
 }
 

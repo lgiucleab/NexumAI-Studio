@@ -41,6 +41,8 @@ const NAMES = [
   'sessionsOpenCli',
   'sessionsCloseCli',
   'ptyOpenShell',
+  'ptyKill',
+  'terminalsKept',
   'commandsList',
   'commandsSave',
   'commandsRemove',
@@ -104,7 +106,7 @@ vi.mock('../lib/api', () =>
         ;(calls[name] ??= []).push(args)
         return name in impl
           ? impl[name](...args)
-          : ['followUpsList', 'sessionsCutOff'].includes(name)
+          : ['followUpsList', 'sessionsCutOff', 'terminalsKept'].includes(name)
             ? []
             : undefined
       }
@@ -135,6 +137,7 @@ vi.mock('@tauri-apps/api/event', () => ({
 const term = {
   started: [] as string[],
   typed: [] as unknown[][],
+  adopted: [] as [string, string][],
   killed: [] as string[],
   live: new Set<string>(),
   listener: (() => {}) as (key: string, running: boolean, code?: number | null) => void
@@ -152,6 +155,10 @@ vi.mock('../features/terminals/registry', () => ({
     kill: async (key: string) => {
       term.killed.push(key)
       term.live.delete(key)
+    },
+    adopt: async (key: string, from: { text: string }) => {
+      term.adopted.push([key, from.text])
+      term.live.add(key)
     },
     type: async (...args: unknown[]) => void term.typed.push(args),
     isRunning: (key: string) => term.live.has(key),
@@ -176,6 +183,7 @@ const {
   activeLayout
 } = await import('./app')
 const { useCreating } = await import('./creating')
+const { useFloating } = await import('../features/floating/store')
 
 /** Project `id`'s groups' tabs, in tree order. */
 const groupsOf = (id: string) => {
@@ -588,6 +596,59 @@ test('runCommand starts once and opens the pane', async () => {
   expect(useApp.getState().running['command:c1']).toBeUndefined() // only the registry's events set it
   term.listener('command:c1', true)
   expect(useApp.getState().running['command:c1']).toBe(true)
+})
+
+/** A terminal that went on while the app was closed, shown by `tab`. */
+const keptTerminal = (id: string, tab: object) => ({
+  id,
+  tab: JSON.stringify(tab),
+  text: `${id} was here`,
+  cols: 80,
+  rows: 24
+})
+
+test('terminals that went on without the app are back where they were', async () => {
+  term.adopted = []
+  await useApp.getState().load()
+  await useApp.getState().openTerminal('p1', { sessionId: 's1' })
+  const { id } = useApp.getState().terminalsByProject.p1[0]
+  // What it says about its tab when it starts is what comes back.
+  const said = JSON.parse(calls.ptyOpenShell?.[0]?.[5] as string) as object
+  const saved = calls.layoutsSave?.at(-1)?.[0]
+  useApp.setState(initialState)
+  term.live.clear()
+
+  impl.layoutsGet = () => saved
+  impl.commandsList = (p) => (p === 'p1' ? [quick({ id: 'c1', projectId: 'p1' })] : [])
+  impl.terminalsKept = () => [
+    keptTerminal('pty-1', said),
+    keptTerminal('pty-2', { kind: 'command', projectId: 'p1', id: 'c1' }),
+    keptTerminal('pty-3', { kind: 'command', projectId: 'p1', id: 'gone' }),
+    keptTerminal('pty-4', { kind: 'terminal', projectId: 'gone', id: 't' }),
+    keptTerminal('pty-5', { kind: 'floating', id: 'f', n: 2 }),
+    { ...keptTerminal('pty-6', {}), tab: 'not json' }
+  ]
+  await useApp.getState().load()
+  expect(calls.terminalsKept?.at(-1)).toEqual([true])
+  expect(focusedContent(useApp.getState())).toEqual({ kind: 'terminal', id })
+  expect(useApp.getState().terminalsByProject.p1).toEqual([{ id, session: 's1' }])
+  // One whose tab was lost gets one.
+  expect(groupsOf('p1').flat()).toContainEqual({ kind: 'command', id: 'c1' })
+  expect(term.adopted).toEqual([
+    [`terminal:${id}`, 'pty-1 was here'],
+    ['command:c1', 'pty-2 was here'],
+    ['floating:f', 'pty-5 was here']
+  ])
+  expect(useFloating.getState().tabs).toEqual([{ id: 'f', n: 2 }])
+  // Nothing shows these any more: they end.
+  expect(calls.ptyKill?.map(([x]) => x)).toEqual(['pty-3', 'pty-4', 'pty-6'])
+
+  // A sync loads everything again: the terminals stay as they are.
+  const asked = calls.terminalsKept?.length
+  await useApp.getState().load()
+  expect(calls.terminalsKept).toHaveLength(asked!)
+  expect(groupsOf('p1').flat()).toContainEqual({ kind: 'terminal', id })
+  expect(term.adopted).toHaveLength(3)
 })
 
 /** A quick command with the fields a test does not care about. */

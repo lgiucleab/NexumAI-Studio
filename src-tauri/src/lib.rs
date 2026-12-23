@@ -8,6 +8,7 @@ pub mod app_menu;
 pub mod app_window;
 pub mod attachments;
 pub mod automations;
+pub mod background;
 #[cfg(test)]
 mod bindings;
 pub mod bots;
@@ -110,6 +111,7 @@ pub fn run() {
         .on_window_event(windows::on_event)
         .manage(windows::Starts::default())
         .manage(adapters::pty::PtyService::default())
+        .manage(background::Background::default())
         .manage(market::service::MarketState::default())
         .manage(attachments::Picked::default())
         .manage(relay::client::PhoneControl::default())
@@ -290,6 +292,7 @@ pub fn run() {
             commands::pty_kill,
             commands::pty_hold,
             commands::pty_attach,
+            commands::terminals_kept,
             commands::tasks_list,
             commands::tasks_stop,
             commands::tasks_dismiss,
@@ -528,10 +531,13 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app, event| {
-            // Stop every CLI and shell before the process exits, so none is orphaned.
+            // Stop every CLI and shell before the process exits, so none is orphaned; those of
+            // the background program go on, unless the user turned that off.
             if let tauri::RunEvent::Exit = event {
                 use tauri::Manager;
                 app.state::<adapters::pty::PtyService>().kill_all();
+                let background = app.state::<background::Background>();
+                tauri::async_runtime::block_on(background.leave());
                 keep_awake::release();
                 browser::shutdown();
                 if let Ok(ready) = &app.state::<commands::AppState>().0 {

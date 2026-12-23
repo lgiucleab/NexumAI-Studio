@@ -1,5 +1,5 @@
-//! The helper's command line. The app runs `nexum-helper connect` over SSH; the rest is for the
-//! helper itself.
+//! The helper's command line. The app runs `nexum-helper connect` over SSH, or `nexum-helper
+//! connect <folder>` for the one on this computer; the rest is for the helper itself.
 
 /// Hosts run Linux or macOS; on Windows they are inside WSL.
 #[cfg(not(unix))]
@@ -8,12 +8,13 @@ fn main() {
     std::process::exit(1);
 }
 
-/// `version`, `connect`, `serve`, `stop`, `env`, `files`, `ports` or `reach <port>`.
+/// `version`, `connect [folder]`, `serve [folder]`, `stop [folder]`, `env`, `files`, `ports` or `reach <port>`.
 #[cfg(unix)]
 fn main() -> std::io::Result<()> {
     use nexum_helper::{proto, server};
     let home = std::env::home_dir().ok_or_else(|| std::io::Error::other("no home folder"))?;
-    let dir = server::folder(&home);
+    let own = std::env::args_os().nth(2);
+    let dir = own.map_or_else(|| server::folder(&home), std::path::PathBuf::from);
     match std::env::args().nth(1).as_deref() {
         Some("version") => {
             println!("{}", proto::VERSION);
@@ -21,7 +22,7 @@ fn main() -> std::io::Result<()> {
         }
         Some("connect") => {
             let runtime = runtime()?;
-            let done = runtime.block_on(server::connect(&dir, serve_apart));
+            let done = runtime.block_on(server::connect(&dir, || serve_apart(&dir)));
             if let Err(e) = &done {
                 eprintln!("{e}");
             }
@@ -29,7 +30,11 @@ fn main() -> std::io::Result<()> {
             std::process::exit(done.is_err().into())
         }
         Some("serve") => {
-            let env = unix::login_env();
+            // The app on this computer names its folder, and sends all variables with each program.
+            let env = match std::env::args_os().nth(2) {
+                Some(_) => std::collections::HashMap::new(),
+                None => unix::login_env(),
+            };
             runtime()?.block_on(server::serve(&dir, env, server::IDLE))
         }
         Some("stop") => runtime()?.block_on(server::stop(&dir)),
@@ -64,11 +69,16 @@ fn runtime() -> std::io::Result<tokio::runtime::Runtime> {
 /// Starts `serve` in a session of its own, so the end of this SSH session does not end it.
 /// shortcut: a host whose systemd has KillUserProcesses=yes ends it anyway, until one needs more
 #[cfg(unix)]
-fn serve_apart() -> std::io::Result<()> {
+fn serve_apart(dir: &std::path::Path) -> std::io::Result<()> {
     use std::os::unix::process::CommandExt;
     use std::process::{Command, Stdio};
     let mut cmd = Command::new(std::env::current_exe()?);
-    cmd.arg("serve")
+    cmd.arg("serve");
+    if std::env::args_os().nth(2).is_some() {
+        cmd.arg(dir);
+    }
+    // Not in a folder of the user's, which it would keep in use.
+    cmd.current_dir("/")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());

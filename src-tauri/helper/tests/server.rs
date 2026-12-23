@@ -8,7 +8,8 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::io::{AsyncRead, AsyncWrite, DuplexStream, ReadHalf, WriteHalf};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
+use tokio::io::{DuplexStream, ReadHalf, WriteHalf};
 
 /// One connection of the app.
 struct App<R, W> {
@@ -140,7 +141,7 @@ async fn a_program_runs_and_says_how_it_ended() {
         ],
         cwd: Some("/".into()),
         env: vec![("ADDED".into(), Some("yes".into())), ("GONE".into(), None)],
-        terminal: None,
+        ..Start::default()
     };
     app.start("a", start).await;
     assert_eq!(
@@ -308,7 +309,9 @@ async fn the_helper_ends_when_idle_and_keeps_what_was_not_read() {
     };
     let connect = || async {
         loop {
-            if let Ok(s) = tokio::net::UnixStream::connect(dir.join("socket")).await {
+            if let Ok(mut s) = tokio::net::UnixStream::connect(dir.join("socket")).await {
+                let key = std::fs::read(dir.join("key")).unwrap();
+                s.write_all(&key).await.unwrap();
                 let (from, to) = s.into_split();
                 let mut app = App { from, to, n: 0 };
                 app.next().await;
@@ -333,6 +336,8 @@ async fn the_helper_ends_when_idle_and_keeps_what_was_not_read() {
     let all = vec![Listed {
         id: "a".into(),
         running: false,
+        tag: None,
+        pid: None,
     }];
     assert_eq!(app.next().await.0, Say::Programs { re, all });
     app.ask(
@@ -372,7 +377,7 @@ async fn connect_starts_the_helper_which_outlives_it() {
     proto::greeting(&mut app.from).await.unwrap();
     assert!(matches!(app.next().await.0, Say::Hello { .. }));
     app.sh("a", "sleep 0.3; echo still here", None).await;
-    assert!(matches!(app.next().await.0, Say::Done { .. }));
+    assert!(matches!(app.next().await.0, Say::Started { .. }));
     drop((child, app));
     let (_child, mut app) = run();
     proto::greeting(&mut app.from).await.unwrap();
@@ -389,4 +394,145 @@ async fn connect_starts_the_helper_which_outlives_it() {
     assert_eq!(app.rest().await.0, "still here\n");
     let re = app.ask(Ask::Quit, b"").await;
     assert_eq!(app.next().await.0, Say::Done { re });
+}
+
+/// Asks for `id` as an app that was closed does: the frame that says how it stands.
+async fn rejoin(app: &mut Local, id: &str) -> (Say, String) {
+    app.ask(Ask::Rejoin { id: id.into() }, b"").await;
+    let (say, bytes) = app.next().await;
+    (say, String::from_utf8(bytes).unwrap())
+}
+
+#[tokio::test]
+async fn a_closed_app_finds_its_terminals_as_they_were() {
+    let dir = tempfile::tempdir().unwrap();
+    let server = Server::new(dir.path(), env(dir.path()));
+    let mut first = app(&server).await;
+    // It asks its terminal where the cursor is once nobody is there to answer.
+    let script = "stty -echo raw; printf 'one\\r\\n\\033[31mred'; read go; printf '\\033[6n'; \
+                  dd bs=1 count=6 2>/dev/null | tr '\\033' E; printf ' two'; sleep 60";
+    let start = Start {
+        program: "/bin/sh".into(),
+        args: vec!["-c".into(), script.replace("\\\\", "\\")],
+        terminal: Some((40, 6)),
+        tag: Some("mine".into()),
+        ..Start::default()
+    };
+    first.start("t", start).await;
+    first.until("red").await;
+    first
+        .ask(
+            Ask::Input {
+                id: "t".into(),
+                at: 0,
+            },
+            b"\n",
+        )
+        .await;
+    drop(first);
+    tokio::time::sleep(Duration::from_millis(500)).await;
+
+    let mut second = app(&server).await;
+    second.ask(Ask::List, b"").await;
+    let Say::Programs { all, .. } = second.next().await.0 else {
+        panic!("no list")
+    };
+    assert_eq!(
+        (all[0].tag.as_deref(), all[0].running),
+        (Some("mine"), true)
+    );
+    assert!(all[0].pid.is_some());
+    let (say, text) = rejoin(&mut second, "t").await;
+    let Say::Rejoined {
+        out,
+        input: 1,
+        terminal: Some((40, 6)),
+        ..
+    } = say
+    else {
+        panic!("{say:?}")
+    };
+    assert!(text.contains("one\r\n\x1b[0;31mredE[2;4R two"), "{text:?}");
+    // What comes next follows right behind it, and the end is told.
+    second.ask(Ask::Kill { id: "t".into() }, b"").await;
+    loop {
+        match second.next().await.0 {
+            Say::Output { at, .. } => assert_eq!(at, out),
+            Say::Exit { .. } => break,
+            _ => {}
+        }
+    }
+    let (say, text) = rejoin(&mut second, "t").await;
+    assert!(matches!(say, Say::Rejoined { .. }) && text.contains("red"));
+    assert!(matches!(second.next().await.0, Say::End { .. }));
+    assert!(matches!(second.next().await.0, Say::Exit { .. }));
+}
+
+#[tokio::test]
+async fn a_closed_app_gets_what_an_agent_said_meanwhile() {
+    let dir = tempfile::tempdir().unwrap();
+    let server = Server::new(dir.path(), env(dir.path()));
+    let mut first = app(&server).await;
+    first
+        .sh("a", "echo one; read x; echo two; echo err >&2", None)
+        .await;
+    let to = first.until("one\n").await;
+    let (id, pipe) = ("a".to_string(), Pipe::Out);
+    first
+        .ask(
+            Ask::Seen {
+                id: id.clone(),
+                pipe,
+                to,
+            },
+            b"",
+        )
+        .await;
+    first.ask(Ask::Input { id, at: 0 }, b"\n").await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    drop(first);
+    let mut second = app(&server).await;
+    let (say, text) = rejoin(&mut second, "a").await;
+    assert!(matches!(
+        say,
+        Say::Rejoined {
+            out: 4,
+            err: 0,
+            terminal: None,
+            ..
+        }
+    ));
+    assert_eq!(text, "");
+    assert_eq!(
+        second.rest().await,
+        ("two\n".into(), "err\n".into(), Some(0))
+    );
+    second.ask(Ask::Rejoin { id: "gone".into() }, b"").await;
+    assert!(matches!(
+        second.next().await.0,
+        Say::Failed { missing: true, .. }
+    ));
+}
+
+#[tokio::test]
+async fn without_the_key_nobody_is_let_in() {
+    use std::os::unix::fs::PermissionsExt;
+    let home = tempfile::tempdir().unwrap();
+    let dir = home.path().join("background");
+    let (at, vars) = (dir.clone(), env(home.path()));
+    let helper = tokio::spawn(async move { server::serve(&at, vars, server::IDLE).await });
+    while !dir.join("socket").exists() {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+    assert_eq!((mode(&dir), mode(&dir.join("key"))), (0o700, 0o600));
+    let mut line = tokio::net::UnixStream::connect(dir.join("socket"))
+        .await
+        .unwrap();
+    line.write_all(&[0; 32]).await.unwrap();
+    let mut said = vec![];
+    let _ = line.read_to_end(&mut said).await;
+    assert_eq!(said, b"");
+    server::stop(&dir).await.unwrap();
+    helper.await.unwrap().unwrap();
 }

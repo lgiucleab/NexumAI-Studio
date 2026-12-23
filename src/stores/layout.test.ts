@@ -164,7 +164,7 @@ it('sameThing counts a session once in either view', () => {
 })
 
 describe('saving and loading', () => {
-  it('round-trips, saving CLI views as chat and dropping terminals and setup runs', () => {
+  it('round-trips, saving CLI views as chat and dropping terminals that ended and setup runs', () => {
     let l = columns(chat('a'), { kind: 'session', id: 'b', view: 'cli' })
     l = activateTab(l, 'session:b')
     l = openTab(l, term('t'))
@@ -174,6 +174,9 @@ describe('saving and loading', () => {
     const stored = { projectId: 'p', ...toStored(l) }
     const back = parseLayout(stored, known)
     expect(shape(back)).toEqual([['session:a'], ['session:b', 'browser:w']])
+    // One that went on while the app was closed keeps its tab.
+    const kept = parseLayout(stored, { ...known, terminals: new Set(['t']) })
+    expect(shape(kept)).toEqual([['session:a'], ['session:b', 'terminal:t', 'browser:w']])
     expect(allTabs(back)[1]).toEqual(chat('b'))
   })
 
