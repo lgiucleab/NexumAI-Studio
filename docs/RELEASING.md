@@ -50,6 +50,15 @@ Without these, macOS warns on first open: people right-click the app, choose **O
 
 Setting `APPLE_CERTIFICATE` is what switches signing on. Set all six together.
 
+## The background program
+
+Agents and terminals go on after the app quits in `nexum-helper`, which ships inside the app. The workflow builds it first (`scripts/sidecar.ts`, for both Apple chips on macOS), and `tauri.release.conf.json` names it in `bundle.externalBin`.
+
+- **Signing.** Tauri signs and notarizes it with the app when the secrets above exist. The app runs a copy of it from its data folder, which keeps the signature. Once Windows signing is wired, check that `nexum-helper.exe` is signed as well.
+- **To check in a draft:** on macOS, `codesign --verify --deep --strict` on the app and `codesign -dv` on `Contents/MacOS/nexum-helper`. Then start a terminal, quit, and open the app again: the terminal must be there.
+- **Without the release config** (a plain `bun run tauri build`) the helper is not in the app. Terminals and agents then run in the app itself and end with it.
+- **A changed protocol** (`VERSION` in `src-tauri/helper/src/proto.rs`): the app still talks to the versions from `OLDEST` on. Raise `OLDEST` only when it can't: an update then ends what runs in the background.
+
 ## The Chromium Browser engine (beta, development builds only)
 
 Settings → Browser offers a Chromium engine only in builds made with the `cef` cargo feature. Release builds don't have it yet: bundling, signing, the sandbox, Linux and Windows are later steps.

@@ -27,13 +27,14 @@ Nunca llama a la API de un modelo ni te pide una clave de API. Tus inicios de se
 - **Todas las CLI, todas las cuentas.** Claude Code, Codex CLI, Gemini CLI y OpenCode, más otros 16 agentes en beta (Copilot, Cursor, Grok, Qwen Code…), con todas las cuentas que tengas. Cuando una llega a su límite, el chat puede pasar a la cuenta con más margen.
 - **Chat o terminal.** Un chat legible con diffs, Markdown y diagramas, o la terminal de la propia CLI, para la misma sesión.
 - **Una terminal a tu gusto.** Comandos rápidos para un proyecto o para todos, una terminal flotante sobre cualquier pantalla, un historial de la shell por proyecto y colores importados de Ghostty o Warp.
+- **El trabajo sigue cuando sales.** Cierra la app y tus agentes y terminales siguen en marcha, aquí y en tus hosts SSH; ábrela de nuevo y están donde los dejaste. Un agente que necesita tu permiso te espera. **Salir por completo** lo detiene todo, y en Ajustes → Terminal se desactiva. (Desactivado de entrada en Windows, donde es nuevo).
 - **Pestañas y divisiones.** Arrastra chats, terminales, archivos y el navegador a grupos lado a lado o apilados.
 - **Control de código.** Prepara, confirma, sube y abre un pull request sin salir de la app.
 - **Revisión.** Compara con cualquier rama o commit, comenta líneas y envía los comentarios a un agente, mira qué líneas escribieron los agentes y sigue las comprobaciones e hilos de un pull request en una pestaña. Un grafo de Git muestra el historial.
 - **Código y archivos.** Edita con guardado automático y un aviso cuando un agente cambia el mismo archivo, ve a las definiciones, encuentra cualquier archivo con ⌘P / Ctrl+P y gestiona los archivos desde el árbol. El Markdown se edita con formato, los CSV como tablas, y los cuadernos de Jupyter se ejecutan con tu propio Python. Visores de PDF, imágenes, sonido y vídeo.
 - **Un navegador integrado.** Páginas en pestañas, cada una con su historial, búsqueda en la página, zoom, descargas y tamaños de móvil, tableta y portátil. Con Anotar puedes elegir una parte de la página, o dibujar sobre ella, y pasarla a un chat con una nota. Los perfiles mantienen sesiones separadas, las cookies se importan de Chrome sitio a sitio y los accesos guardados solo se rellenan cuando eliges uno.
 - **Actividad y uso.** Mira qué agentes te necesitan y cuánto queda de cada límite, desde la barra lateral y la barra de estado. Activa el uso en vivo para preguntar directamente a cada proveedor.
-- **Notificaciones.** Un sonido para cada tipo, o tu propio archivo, y silencio para un chat o un worktree entero.
+- **Notificaciones.** Solo cuando un agente te necesita o algo ha fallado; una respuesta terminada solo marca el chat como no leído. Un sonido para cada tipo, o tu propio archivo, y silencio para un chat o un worktree entero.
 - **Recursos.** El procesador y la memoria que usa cada chat y cada terminal, con un botón para terminarlos.
 - **Dictado.** Habla en vez de escribir. La voz se convierte en texto en tu ordenador, con un modelo que tú decides descargar.
 - **Equipos y colas.** Pasa trabajo entre agentes, deja que un coordinador ponga a trabajar a otros en worktrees separados y deja mensajes en cola para cuando se renueve un límite.
@@ -44,7 +45,7 @@ Nunca llama a la API de un modelo ni te pide una clave de API. Tus inicios de se
 - **Tu propio bot de Telegram.** Escríbele desde el móvil; el agente trabaja en tu ordenador y te pregunta antes de editar.
 - **Temas.** Colores de un repositorio de git o de una carpeta, en el formato de Orca, y tres iconos de la app.
 - **Tus propios atajos.** Cambia cualquiera en los ajustes o en `keybindings.json`.
-- **Agentes en otros ordenadores.** Ejecuta un chat o una terminal en un ordenador con Linux o macOS al que llegues por SSH, o en una distribución de Linux de WSL. Sus archivos, cambios, commits y puertos se ven aquí, y los agentes siguen trabajando si se corta la conexión. La app instala allí un pequeño ayudante, solo si aceptas.
+- **Agentes en otros ordenadores.** Ejecuta un chat o una terminal en un ordenador con Linux o macOS al que llegues por SSH, o en una distribución de Linux de WSL. Sus archivos, cambios, commits y puertos se ven aquí, y los agentes siguen trabajando si se corta la conexión. Ajustes → Agentes y Cuentas muestra los de cada ordenador. La app instala allí un pequeño ayudante, solo si aceptas.
 - **Máquinas en la nube (experimental).** Las crean y las destruyen tus propios scripts: mira [Máquinas en la nube](#máquinas-en-la-nube).
 - **Ventanas.** Lleva un chat, una terminal o un archivo a su propia ventana.
 - **Sincronización y móvil.** Sincronización cifrada de extremo a extremo entre tus dispositivos, y control desde el móvil.

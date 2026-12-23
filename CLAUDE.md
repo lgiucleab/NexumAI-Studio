@@ -13,14 +13,14 @@ Nexum is an FSL-1.1-ALv2 (Functional Source License) Tauri 2 desktop app that la
 
 ## Stack
 
-- Backend: Tauri 2, Rust (tokio, serde, portable-pty, notify, rusqlite with SQLCipher from phase 1); git through the user's `git` CLI (no git2); SSH through russh, or the user's `ssh` ("Use system SSH", and always for proxies, jump hosts and security keys); ACP agents through the agent-client-protocol crate's typed messages; dictation on the device through `sherpa-onnx` (Parakeet and Whisper models, downloaded only when the user asks); opt-in anonymous usage data posted to PostHog EU with `reqwest` (project key from `NEXUM_POSTHOG_KEY` at build time).
+- Backend: Tauri 2, Rust (tokio, serde, portable-pty, notify, `alacritty_terminal` for what a terminal shows, rusqlite with SQLCipher from phase 1); git through the user's `git` CLI (no git2); SSH through russh, or the user's `ssh` ("Use system SSH", and always for proxies, jump hosts and security keys); ACP agents through the agent-client-protocol crate's typed messages; dictation on the device through `sherpa-onnx` (Parakeet and Whisper models, downloaded only when the user asks); opt-in anonymous usage data posted to PostHog EU with `reqwest` (project key from `NEXUM_POSTHOG_KEY` at build time).
 - Frontend: React + TypeScript + Vite, Tailwind, shadcn/ui new-york-v4 on Radix (`radix-ui`; Orca's ports in `src/components/ui/`, no HeroUI), Zustand, Monaco, xterm.js, react-i18next.
 - Package manager: **bun**. Tests: `cargo test`, Vitest.
 
 ## Layout
 
 - `src-tauri/src/`: `adapters/` (AgentAdapter trait; `agents.rs` the table of every CLI; `claude.rs`, `codex.rs`, `pi.rs`, and `acp_agent.rs` for all the others; `pty.rs`), `permissions/`, `events.rs`, later `accounts/`, `projects/`, `sessions/`, `git/`, `usage/`, `storage/`.
-- `src-tauri/helper/`: `nexum-helper`, the small program that runs agents, terminals, files and git on an SSH host; it holds no credentials, and the app talks to it over the SSH connection (`src-tauri/src/ssh/`).
+- `src-tauri/helper/`: `nexum-helper`, the small program that runs agents, terminals, files and git on an SSH host; it holds no credentials, and the app talks to it over the SSH connection (`src-tauri/src/ssh/`). The same program runs on this computer (`src-tauri/src/background.rs`) and keeps agents and terminals going while the app is closed.
 - `src-tauri/tests/`: integration tests; `spike_*.rs` are `#[ignore]` live tests; `fixtures/` holds redacted CLI recordings.
 - `src/`: `features/`, `components/`, `stores/`, `i18n/`.
 

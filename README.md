@@ -27,13 +27,14 @@ It never calls a model API and never asks for an API key. Your CLI sign-ins stay
 - **Every CLI, every account.** Claude Code, Codex CLI, Gemini CLI and OpenCode, plus 16 more agents in beta (Copilot, Cursor, Grok, Qwen Code…), with as many accounts as you have. When one hits its limit, the chat can move to the account with the most left.
 - **Chat or terminal.** A readable chat with diffs, Markdown and diagrams, or the CLI's own terminal, for the same session.
 - **A terminal of your own.** Quick commands for one project or all, a floating terminal over any screen, a shell history per project, and colors imported from Ghostty or Warp.
+- **Work goes on after you quit.** Close the app and your agents and terminals keep running, here and on your SSH hosts; open it again and they are where you left them. An agent that needs your permission waits for you. **Quit Completely** stops everything, and Settings → Terminal turns this off. (Off by default on Windows, where it is new.)
 - **Tabs and splits.** Drag chats, terminals, files and the browser into side-by-side or stacked groups.
 - **Source Control.** Stage, commit, push and open a pull request without leaving the app.
 - **Review.** Compare with any branch or commit, comment on lines and send the comments to an agent, see which lines agents wrote, and follow a pull request's checks and threads in a tab. A Git graph shows the history.
 - **Code and files.** Edit with autosave and a warning when an agent changes the same file, go to definitions, find any file with ⌘P / Ctrl+P, and manage files from the tree. Markdown is edited formatted, CSV files as tables, and Jupyter notebooks run with your own Python. PDF, image, sound and video viewers.
 - **A built-in browser.** Pages in tabs, each with its history, find on page, zoom, downloads, and phone, tablet and laptop sizes. Annotate lets you pick or draw on part of a page and hand it to a chat with a note. Profiles keep separate sign-ins, cookies can be imported from Chrome site by site, and saved logins fill only when you pick one.
 - **Activity and usage.** See which agents need you, and how much of each limit is left, from the sidebar and the status bar. Turn on live usage to ask each provider directly.
-- **Notifications.** A sound for each kind, or your own file, and mute for one chat or a whole worktree.
+- **Notifications.** Only when an agent needs you or something failed; a finished reply just marks the chat as unread. A sound for each kind, or your own file, and mute for one chat or a whole worktree.
 - **Resources.** The processor and memory each chat and terminal uses, with a button to end one.
 - **Dictation.** Talk instead of typing. Speech is turned into text on your computer, with a model you choose to download.
 - **Teams and queues.** Hand work between agents, let a coordinator start its own workers in separate worktrees, and queue prompts for when a limit resets.
@@ -44,7 +45,7 @@ It never calls a model API and never asks for an API key. Your CLI sign-ins stay
 - **A Telegram bot of your own.** Write to it from your phone; the agent works on your computer and asks you before it edits.
 - **Themes.** Colors from a git repository or a folder, in Orca's format, and three app icons.
 - **Your own shortcuts.** Change any of them in the settings or in `keybindings.json`.
-- **Agents on other computers.** Run a chat or a terminal on a Linux or macOS computer you reach by SSH, or in a Linux distribution of WSL. Its files, changes, commits and ports show up here, and agents keep working when the connection drops. It installs a small helper there, only after you say yes.
+- **Agents on other computers.** Run a chat or a terminal on a Linux or macOS computer you reach by SSH, or in a Linux distribution of WSL. Its files, changes, commits and ports show up here, and agents keep working when the connection drops. Settings → Agents and Accounts shows each computer's own. It installs a small helper there, only after you say yes.
 - **Cloud machines (experimental).** Your own scripts make and destroy them: see [Cloud machines](#cloud-machines).
 - **Windows.** Move a chat, terminal or file to a window of its own.
 - **Sync and phone.** End-to-end encrypted sync between your devices, and control from your phone.
