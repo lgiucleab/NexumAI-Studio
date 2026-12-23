@@ -56,6 +56,12 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
   ],
   appearance: [
     { id: 'theme', title: 'settings.theme', keywords: ['dark mode', 'light mode', 'colors'] },
+    {
+      id: 'appColors',
+      title: 'settings.themes.title',
+      description: 'settings.themes.description',
+      keywords: ['theme', 'plugin', 'palette', 'syntax', 'orca']
+    },
     { id: 'language', title: 'settings.language', keywords: ['locale', 'translation'] },
     { id: 'zoom', title: 'settings.uiZoom.title', keywords: ['scale', 'size'] },
     { id: 'pet', title: 'settings.pet.title', description: 'settings.pet.description' }

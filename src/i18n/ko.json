@@ -208,6 +208,11 @@
       "refused": "서비스가 거부했습니다.",
       "offline": "서비스에 연결할 수 없습니다.",
       "address": "안전한 주소가 아닙니다. https://로 시작해야 합니다."
+    },
+    "themes": {
+      "address": "https://로 시작하고 로그인 정보가 없는 주소를 사용하세요.",
+      "fetch": "저장소를 읽을 수 없습니다. 주소와 git으로 열 수 있는지 확인하세요.",
+      "none": "거기에서 테마를 찾지 못했습니다."
     }
   },
   "clients": {
@@ -583,6 +588,24 @@
       "user": "이메일 또는 사용자 이름(선택)",
       "key": "키 또는 토큰",
       "wrongKey": "승인되지 않았습니다. 붙여넣은 내용을 확인하고 다시 시도하세요."
+    },
+    "themes": {
+      "title": "색상",
+      "description": "앱, 코드, 터미널용 테마입니다.",
+      "add": "테마 추가",
+      "addDescription": "git 저장소 주소 또는 폴더. Orca용 테마도 사용할 수 있습니다.",
+      "address": "주소",
+      "addressPlaceholder": "https://github.com/ana/solarized",
+      "folder": "폴더 선택",
+      "look": "계속",
+      "reading": "읽는 중…",
+      "question": "“{{name}}”을(를) 추가할까요?",
+      "by": "@{{author}}의 테마입니다. 다음만 할 수 있습니다:",
+      "local": "이 컴퓨터 폴더의 테마입니다. 다음만 할 수 있습니다:",
+      "can": "앱의 색상 변경",
+      "cannot": "파일, 채팅, 계정을 읽거나 네트워크를 사용할 수 없습니다.",
+      "confirm": "추가",
+      "unreadable": "배경 위에서 글자를 읽을 수 없어 추가하지 않았습니다."
     }
   },
   "layout": {

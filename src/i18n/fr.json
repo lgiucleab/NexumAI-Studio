@@ -208,6 +208,11 @@
       "refused": "Le service a refusé.",
       "offline": "Le service est injoignable.",
       "address": "Cette adresse n’est pas sûre. Elle doit commencer par https://."
+    },
+    "themes": {
+      "address": "Utilisez une adresse commençant par https://, sans identifiants.",
+      "fetch": "Impossible de lire ce dépôt. Vérifiez l’adresse et que git peut l’ouvrir.",
+      "none": "Aucun thème trouvé à cet endroit."
     }
   },
   "clients": {
@@ -583,6 +588,24 @@
       "user": "E-mail ou nom d’utilisateur (facultatif)",
       "key": "Clé ou jeton",
       "wrongKey": "Refusé. Vérifiez ce que vous avez collé et réessayez."
+    },
+    "themes": {
+      "title": "Couleurs",
+      "description": "Thèmes pour l’app, le code et les terminaux.",
+      "add": "Ajouter un thème",
+      "addDescription": "L’adresse de son dépôt git, ou un dossier. Les thèmes faits pour Orca fonctionnent aussi.",
+      "address": "Adresse",
+      "addressPlaceholder": "https://github.com/ana/solarized",
+      "folder": "Choisir un dossier",
+      "look": "Continuer",
+      "reading": "Lecture…",
+      "question": "Ajouter « {{name}} » ?",
+      "by": "Un thème de @{{author}}. Il peut seulement :",
+      "local": "Un thème d’un dossier de cet ordinateur. Il peut seulement :",
+      "can": "Changer les couleurs de l’app",
+      "cannot": "Il ne peut ni lire vos fichiers, chats ou comptes, ni utiliser le réseau.",
+      "confirm": "Ajouter",
+      "unreadable": "Son texte serait illisible sur son fond : il n’a pas été ajouté."
     }
   },
   "layout": {

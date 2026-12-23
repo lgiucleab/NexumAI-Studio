@@ -35,6 +35,8 @@ test('an edit in the chat shows its diff, coloured, with counts', async ({ page 
   await expect(rows.nth(1)).toContainText('return hash(password)')
   // The shared highlighter coloured the code.
   await expect(rows.nth(1).locator('span[style*="--diffs-token"]').first()).toBeAttached()
+  // A theme plugin's colours reach it through these.
+  await expect(rows.nth(1).locator('span[style*="--code-"]').first()).toBeAttached()
   expect(errors).toEqual([])
 })
 

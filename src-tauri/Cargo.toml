@@ -23,6 +23,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+tempfile = "3.27.0"
 # `unstable`: multi-webview (`Window::add_child`) for the right panel's Browser.
 tauri = { version = "2", features = ["unstable", "macos-private-api"] }
 serde = { version = "1", features = ["derive"] }
@@ -114,7 +115,6 @@ fake-sync = []
 cef = ["dep:cef"]
 
 [dev-dependencies]
-tempfile = "3.27.0"
 # `start_paused` tests (the result-page wait).
 tokio = { version = "1.54.1", features = ["test-util"] }
 # Turns `fake-sync` on for this crate's own tests, so a plain `cargo test`

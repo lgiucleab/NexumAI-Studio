@@ -2,10 +2,11 @@
  * The interface theme: dark (the default), light, or matching the system. The
  * choice stays on this device (localStorage, not synced). CSS switches on
  * `<html data-theme>`; the terminal and the code editor, which draw their own
- * colors, listen with `onThemeChange`.
+ * colors, listen with `onThemeChange`. A theme plugin's colors (lib/themes) go on top.
  */
 import { useSyncExternalStore } from 'react'
 import { track } from './telemetry'
+import { paintPage, useAppThemes } from './themes/store'
 
 /** What the user picked. */
 export type ThemePref = 'dark' | 'light' | 'system'
@@ -35,6 +36,7 @@ export function currentTheme(): Theme {
 export function applyTheme() {
   const theme = currentTheme()
   document.documentElement.dataset.theme = theme
+  paintPage(theme)
   listeners.forEach((l) => l(theme))
   // Only "Match system" follows the system's changes while the app runs.
   watching?.removeEventListener('change', applyTheme)
@@ -44,6 +46,9 @@ export function applyTheme() {
     watching.addEventListener('change', applyTheme)
   }
 }
+
+// Another theme plugin's colors for the same interface.
+useAppThemes.subscribe(applyTheme)
 
 /** Saves and applies a choice. */
 export function setTheme(pref: ThemePref) {

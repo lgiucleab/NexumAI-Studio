@@ -208,6 +208,11 @@
       "refused": "Der Dienst hat abgelehnt.",
       "offline": "Der Dienst ist nicht erreichbar.",
       "address": "Diese Adresse ist nicht sicher. Sie muss mit https:// beginnen."
+    },
+    "themes": {
+      "address": "Verwende eine Adresse, die mit https:// beginnt, ohne Anmeldedaten.",
+      "fetch": "Dieses Repository konnte nicht gelesen werden. Prüfe die Adresse und ob git es öffnen kann.",
+      "none": "Dort wurde kein Design gefunden."
     }
   },
   "clients": {
@@ -583,6 +588,24 @@
       "user": "E-Mail oder Benutzername (optional)",
       "key": "Schlüssel oder Token",
       "wrongKey": "Das wurde nicht angenommen. Prüfe das Eingefügte und versuche es erneut."
+    },
+    "themes": {
+      "title": "Farben",
+      "description": "Designs für die App, ihren Code und ihre Terminals.",
+      "add": "Design hinzufügen",
+      "addDescription": "Die Adresse seines Git-Repositorys oder ein Ordner. Designs für Orca funktionieren auch.",
+      "address": "Adresse",
+      "addressPlaceholder": "https://github.com/ana/solarized",
+      "folder": "Ordner wählen",
+      "look": "Weiter",
+      "reading": "Wird gelesen…",
+      "question": "„{{name}}“ hinzufügen?",
+      "by": "Ein Design von @{{author}}. Es kann nur:",
+      "local": "Ein Design aus einem Ordner auf diesem Computer. Es kann nur:",
+      "can": "Die Farben der App ändern",
+      "cannot": "Es kann weder deine Dateien, Chats oder Konten lesen noch das Netzwerk nutzen.",
+      "confirm": "Hinzufügen",
+      "unreadable": "Der Text wäre auf dem Hintergrund nicht lesbar, daher wurde es nicht hinzugefügt."
     }
   },
   "layout": {

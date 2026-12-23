@@ -6,7 +6,6 @@
  */
 import { registerCustomTheme, type AnnotationSide, type DiffLineAnnotation } from '@pierre/diffs'
 import { FileDiff, type FileDiffOptions } from '@pierre/diffs/react'
-import type { Theme as PierreTheme } from '@pierre/highlights/core'
 import {
   useCallback,
   useEffect,
@@ -22,6 +21,7 @@ import {
   subscribePierreHighlightsReady
 } from '../../lib/syntax/pierre-loader'
 import { currentTheme, onThemeChange } from '../../lib/theme'
+import { withAppColors } from '../../lib/themes/highlighter'
 import { PlainPatch } from './PlainPatch'
 import { toFileDiff } from './file-diff'
 import { MARKS_CSS, markLines } from './marks'
@@ -31,30 +31,11 @@ const LIGHT_THEME = 'nexum-light-plus'
 const DARK_THEME = 'nexum-dark-plus'
 const FOREGROUND = 'var(--foreground)'
 
-/** Light+/Dark+, with default-coloured text left to the app's own foreground (Orca's chat themes). */
-function withAppForeground(theme: PierreTheme): PierreTheme {
-  const text = theme.style.text
-  const syntax = Object.fromEntries(
-    Object.entries(theme.style.syntax ?? {}).map(([scope, style]) => [
-      scope,
-      style === text
-        ? FOREGROUND
-        : typeof style !== 'string' && style.color === text
-          ? { ...style, color: FOREGROUND }
-          : style
-    ])
-  )
-  return {
-    ...theme,
-    style: { ...theme.style, text: FOREGROUND, 'editor.foreground': FOREGROUND, syntax }
-  }
-}
-
 for (const [name, load] of [
   [LIGHT_THEME, () => import('@pierre/highlights/themes/light-plus')],
   [DARK_THEME, () => import('@pierre/highlights/themes/dark-plus')]
 ] as const) {
-  registerCustomTheme(name, async () => withAppForeground((await load()).default), 'zed')
+  registerCustomTheme(name, async () => withAppColors((await load()).default), 'zed')
 }
 
 /** Orca's chat diff options; Nexum's are the same but for file headers, drawn by the callers. */

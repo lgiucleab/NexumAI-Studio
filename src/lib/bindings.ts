@@ -580,6 +580,12 @@ export type ClientCheck = {
 /**  Which official CLI a session uses. */
 export type ClientKind = "claude" | "codex" | "gemini" | "open_code" | "copilot" | "cursor" | "grok" | "droid" | "kiro" | "antigravity" | "kimi" | "qwen" | "kilo" | "goose" | "auggie" | "hermes" | "mimo" | "dsh" | "pi" | "omp";
 
+/**  The color of the code parts some scopes (TextMate's names) match. */
+export type CodeColor = {
+	scopes: string[],
+	color: string,
+};
+
 /**  Saved command body. */
 export type CommandFields = {
 	/**  None = every project. */
@@ -1394,6 +1400,9 @@ export type MessageFields = {
 	created_at: number,
 };
 
+/**  The interface a theme is for. */
+export type Mode = "dark" | "light";
+
 /**  The full name and alias the user typed; each wins over the sign-in name. */
 export type Names = {
 	fullName: string | null,
@@ -1494,6 +1503,17 @@ export type PluginFields = {
 	item_id: string,
 	name: string,
 	created_at: number,
+};
+
+/**  One theme. The colors are CSS colors as written; the interface keeps those it can draw. */
+export type PluginTheme = {
+	name: string,
+	mode: Mode,
+	/**  By Orca's token names, without the dashes (`background`, `muted-foreground`…). */
+	colors: { [key in string]: string },
+	code: CodeColor[],
+	/**  By xterm.js's names; empty when the plugin has none for this theme. */
+	terminal: { [key in string]: string },
 };
 
 /**  One task's numbers, as ponytail's ledger row has them. */
@@ -2309,6 +2329,19 @@ export type TerminalTheme = {
 
 /**  The theme choices. */
 export type ThemeChoice = "system" | "dark" | "light";
+
+/**  What a plugin offers. */
+export type ThemePlugin = {
+	name: string,
+	/**
+	 *  The repository's owner, from its address (what a plugin says of itself proves nothing);
+	 *  None for a folder.
+	 */
+	author: string | null,
+	/**  The address or folder it was read from. */
+	source: string,
+	themes: PluginTheme[],
+};
 
 /**  Where a theme came from. */
 export type ThemeSource = "ghostty" | "warp" | "file";

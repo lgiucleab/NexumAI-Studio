@@ -6,6 +6,7 @@
 import { create } from 'zustand'
 import type { TerminalTheme, ThemeSource } from '../api'
 import { currentTheme, onThemeChange, useTheme, xtermTheme, type Theme } from '../theme'
+import { usedTheme, useAppThemes } from '../themes/store'
 
 /** The palette's sixteen colors in order, as xterm.js names them. */
 export const ANSI = [
@@ -120,11 +121,16 @@ export function removeTerminalTheme(id: string) {
   })
 }
 
+/** The colors without a choice: those of the app's theme plugin, else Nexum's own. */
+export const defaultTerminalTheme = (theme: Theme) =>
+  (usedTheme(useAppThemes.getState(), theme)?.terminal as TerminalColors | undefined) ??
+  xtermTheme(theme)
+
 /** The colors `state` gives a terminal in a dark or light interface. */
 function colorsIn(state: State, theme: Theme): TerminalColors {
   const own = state.themes.find((t) => t.id === state[theme])
   // `clean` made sure of the background and the text color.
-  return (own?.colors as TerminalColors | undefined) ?? xtermTheme(theme)
+  return (own?.colors as TerminalColors | undefined) ?? defaultTerminalTheme(theme)
 }
 
 /** The colors of a terminal in a dark or light interface. */
@@ -140,5 +146,7 @@ export function onTerminalTheme(fn: (colors: TerminalColors) => void) {
 /** The terminals' colors now, re-rendering when they change. */
 export function useTerminalTheme(): TerminalColors {
   const theme = useTheme()
+  // Drawn again when the app's own theme is another.
+  useAppThemes()
   return useTerminalColors((s) => colorsIn(s, theme))
 }

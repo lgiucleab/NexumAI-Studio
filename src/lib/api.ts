@@ -143,7 +143,8 @@ import type {
   McpSetup,
   SharedServer,
   CommandStatus,
-  Worker
+  Worker,
+  ThemePlugin
 } from './bindings'
 
 export type {
@@ -325,7 +326,9 @@ export type {
   McpSetup,
   SharedServer,
   CommandStatus,
-  Worker
+  Worker,
+  ThemePlugin,
+  PluginTheme
 } from './bindings'
 
 /** Every code the backend sends (mirrors `ERROR_CODES` in commands.rs). */
@@ -334,6 +337,9 @@ export const ERROR_CODES = [
   'phone.sign_in',
   'phone.unreachable',
   'teams.invalid',
+  'themes.address',
+  'themes.fetch',
+  'themes.none',
   'storage.key_unavailable',
   'storage.wrong_key',
   'storage.sql',
@@ -1097,6 +1103,9 @@ export const systemFonts = () => call<string[]>('system_fonts', z.array(z.string
 /** The terminal colors Ghostty or Warp use on this computer. */
 export const terminalThemesFind = (source: ThemeSource) =>
   call<TerminalTheme[]>('terminal_themes_find', z.array(s.terminalThemeSchema), { source })
+/** The themes of the plugin at an https address or in a folder; only its colors are read. */
+export const themePluginRead = (source: string) =>
+  call<ThemePlugin>('theme_plugin_read', s.themePluginSchema, { source })
 /** The colors in a file the user picked; null when it has none. */
 export const terminalThemesRead = (name: string, text: string) =>
   call<TerminalTheme | null>('terminal_themes_read', s.terminalThemeSchema.nullable(), {

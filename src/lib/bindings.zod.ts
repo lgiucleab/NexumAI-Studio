@@ -264,6 +264,11 @@ export const installMethodSchema = z.union([z.object({
 
 export const nodeStateSchema = z.union([z.literal("ok"), z.literal("missing"), z.literal("old"), z.literal("not-writable")]);
 
+export const codeColorSchema = z.object({
+    scopes: z.array(z.string()),
+    color: z.string()
+});
+
 export const commandFieldsSchema = z.object({
     project_id: z.string().nullable(),
     command: z.string().nullable(),
@@ -784,6 +789,8 @@ export const messageFieldsSchema = z.object({
     created_at: z.number()
 });
 
+export const modeSchema = z.union([z.literal("dark"), z.literal("light")]);
+
 export const namesSchema = z.object({
     fullName: z.string().nullable(),
     alias: z.string().nullable()
@@ -847,6 +854,14 @@ export const pluginFieldsSchema = z.object({
     item_id: z.string(),
     name: z.string(),
     created_at: z.number()
+});
+
+export const pluginThemeSchema = z.object({
+    name: z.string(),
+    mode: modeSchema,
+    colors: z.any(),
+    code: z.array(codeColorSchema),
+    terminal: z.any()
 });
 
 export const ponytailBandSchema = z.object({
@@ -2168,6 +2183,13 @@ export const terminalActionSchema = z.union([z.object({
     })]);
 
 export const themeSourceSchema = z.union([z.literal("ghostty"), z.literal("warp"), z.literal("file")]);
+
+export const themePluginSchema = z.object({
+    name: z.string(),
+    author: z.string().nullable(),
+    source: z.string(),
+    themes: z.array(pluginThemeSchema)
+});
 
 export const trustEntrySchema = z.object({
     device: devicePublicSchema,

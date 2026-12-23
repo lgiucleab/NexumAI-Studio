@@ -5,6 +5,7 @@
  */
 import type { editor } from 'monaco-editor'
 import type { Theme } from '../theme'
+import { CODE_PARTS, codeVariable } from '../themes/page-colors'
 
 /** Monaco colour ids and the app token each one takes. */
 const FROM_TOKENS: [string, string][] = [
@@ -65,7 +66,12 @@ export function nexumTheme(
       colors[id] = hex
     }
   }
-  return { base: theme === 'light' ? 'vs' : 'vs-dark', inherit: true, rules: [], colors }
+  // A theme plugin's code colors, when one sets them.
+  const rules = CODE_PARTS.flatMap(([part, , tokens]) => {
+    const hex = toHex(read(codeVariable(part)))
+    return hex ? tokens.map((token) => ({ token, foreground: hex.slice(1) })) : []
+  })
+  return { base: theme === 'light' ? 'vs' : 'vs-dark', inherit: true, rules, colors }
 }
 
 /** Reads a design token from the page as it is now (after `<html data-theme>` changed). */

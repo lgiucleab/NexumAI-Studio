@@ -208,6 +208,11 @@
       "refused": "Hizmet reddetti.",
       "offline": "Hizmete ulaşılamıyor.",
       "address": "Bu güvenli bir adres değil. https:// ile başlamalı."
+    },
+    "themes": {
+      "address": "https:// ile başlayan, içinde oturum bilgisi olmayan bir adres kullanın.",
+      "fetch": "Bu depo okunamadı. Adresi ve git’in açabildiğini kontrol edin.",
+      "none": "Orada tema bulunamadı."
     }
   },
   "clients": {
@@ -583,6 +588,24 @@
       "user": "E-posta ya da kullanıcı adı (isteğe bağlı)",
       "key": "Anahtar ya da belirteç",
       "wrongKey": "Kabul edilmedi. Yapıştırdığını denetleyip yeniden dene."
+    },
+    "themes": {
+      "title": "Renkler",
+      "description": "Uygulama, kod ve terminaller için temalar.",
+      "add": "Tema ekle",
+      "addDescription": "Git deposunun adresi veya bir klasör. Orca için yapılmış temalar da çalışır.",
+      "address": "Adres",
+      "addressPlaceholder": "https://github.com/ana/solarized",
+      "folder": "Klasör seç",
+      "look": "Devam",
+      "reading": "Okunuyor…",
+      "question": "“{{name}}” eklensin mi?",
+      "by": "@{{author}} tarafından bir tema. Yalnızca şunu yapabilir:",
+      "local": "Bu bilgisayardaki bir klasörden bir tema. Yalnızca şunu yapabilir:",
+      "can": "Uygulamanın renklerini değiştirmek",
+      "cannot": "Dosyalarınızı, sohbetlerinizi veya hesaplarınızı okuyamaz, ağı kullanamaz.",
+      "confirm": "Ekle",
+      "unreadable": "Metni arka planında okunamayacağı için eklenmedi."
     }
   },
   "layout": {

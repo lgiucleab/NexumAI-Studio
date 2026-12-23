@@ -208,6 +208,11 @@
       "refused": "服务拒绝了请求。",
       "offline": "无法连接到服务。",
       "address": "该地址不安全，必须以 https:// 开头。"
+    },
+    "themes": {
+      "address": "请使用以 https:// 开头且不含登录信息的地址。",
+      "fetch": "无法读取该仓库。请检查地址以及 git 能否打开它。",
+      "none": "那里没有找到主题。"
     }
   },
   "clients": {
@@ -583,6 +588,24 @@
       "user": "邮箱或用户名（可选）",
       "key": "密钥或令牌",
       "wrongKey": "未被接受。请检查粘贴的内容后重试。"
+    },
+    "themes": {
+      "title": "配色",
+      "description": "用于应用、代码和终端的主题。",
+      "add": "添加主题",
+      "addDescription": "其 git 仓库的地址，或一个文件夹。为 Orca 制作的主题也可用。",
+      "address": "地址",
+      "addressPlaceholder": "https://github.com/ana/solarized",
+      "folder": "选择文件夹",
+      "look": "继续",
+      "reading": "正在读取…",
+      "question": "添加“{{name}}”？",
+      "by": "@{{author}} 的主题。它只能：",
+      "local": "来自此电脑上文件夹的主题。它只能：",
+      "can": "更改应用的颜色",
+      "cannot": "它不能读取你的文件、聊天或账号，也不能使用网络。",
+      "confirm": "添加",
+      "unreadable": "其文字在背景上无法看清，因此未添加。"
     }
   },
   "layout": {

@@ -37,6 +37,7 @@ import { Switch } from '@/components/ui/switch'
 import { setPet, usePet } from '../../pet/settings'
 import { BarSettings } from '../../statusbar/BarSettings'
 import { ROWS, Segmented, SettingRow } from '../rows'
+import { AppColors } from './AppColors'
 
 /** The Appearance section. */
 export function AppearanceSection() {
@@ -66,6 +67,7 @@ export function AppearanceSection() {
           }))}
         />
       </SettingRow>
+      <AppColors />
       <SettingRow id="language" title={t('settings.language')}>
         <div className="flex flex-col items-end gap-1.5">
           <Select value={choice} onValueChange={choose}>
