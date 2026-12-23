@@ -1956,6 +1956,29 @@
       "other": "Un autre agent",
       "dismiss": "Ignorer",
       "text": "Texte de passation"
+    },
+    "crew": {
+      "setup": "Type d’équipe",
+      "title": "Coordinateur et exécutants",
+      "roles": "Planificateur, réalisateur, relecteur",
+      "body": "Un agent découpe l’objectif en tâches et confie chacune à un exécutant dans son propre worktree. Il vérifie et fusionne le résultat.",
+      "name": "Nom",
+      "namePlaceholder": "Version 0.4",
+      "goal": "Objectif",
+      "goalPlaceholder": "Que faut-il avoir accompli à la fin ?",
+      "account": "Compte du coordinateur",
+      "mode": "Mode du coordinateur",
+      "note": "Travaille dans un nouveau worktree. Les exécutants vous demandent avant de modifier, et chacun utilise les limites de son compte.",
+      "start": "Démarrer",
+      "workers": "Exécutants",
+      "count": "Exécutants : {{n}}",
+      "asks": "Demande : {{question}}",
+      "state": {
+        "working": "En cours",
+        "asks": "A besoin de vous",
+        "done": "Terminé",
+        "failed": "Arrêté sur une erreur"
+      }
     }
   },
   "effort": {

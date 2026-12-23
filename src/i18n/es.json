@@ -1956,6 +1956,29 @@
       "other": "Otro agente",
       "dismiss": "Descartar",
       "text": "Texto del traspaso"
+    },
+    "crew": {
+      "setup": "Tipo de equipo",
+      "title": "Coordinador y trabajadores",
+      "roles": "Planificador, constructor, revisor",
+      "body": "Un agente divide el objetivo en tareas y da cada una a un trabajador en su propio worktree. Revisa y fusiona lo que vuelve.",
+      "name": "Nombre",
+      "namePlaceholder": "Versión 0.4",
+      "goal": "Objetivo",
+      "goalPlaceholder": "¿Qué debe estar hecho cuando el equipo termine?",
+      "account": "Cuenta del coordinador",
+      "mode": "Modo del coordinador",
+      "note": "Trabaja en un worktree nuevo. Los trabajadores te preguntan antes de editar, y cada uno gasta los límites de su cuenta.",
+      "start": "Empezar",
+      "workers": "Trabajadores",
+      "count": "Trabajadores: {{n}}",
+      "asks": "Pregunta: {{question}}",
+      "state": {
+        "working": "Trabajando",
+        "asks": "Te necesita",
+        "done": "Hecho",
+        "failed": "Se detuvo por un error"
+      }
     }
   },
   "effort": {

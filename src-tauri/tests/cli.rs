@@ -8,7 +8,9 @@ use nexum_lib::cli::args::parse;
 use nexum_lib::cli::run::{Answer, Caller, Desk};
 use nexum_lib::commands::Ready;
 use nexum_lib::events::AgentEvent;
+use nexum_lib::sessions::messages;
 use nexum_lib::storage::Db;
+use nexum_lib::teams::crew::{self, WorkerState};
 use nexum_lib::{accounts, projects, sessions};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -162,4 +164,175 @@ async fn a_name_two_chats_have_is_not_guessed_and_a_busy_one_is_not_waited_for_f
         .unwrap_err();
     assert!(why.contains("no account"), "{why}");
     e.ready.sessions.shutdown_all().await;
+}
+
+/// A coordinator with its goal sent, and the chat it is.
+async fn coordinator(e: &Env) -> Uuid {
+    let account = accounts::list(&e.ready.db).unwrap()[0].clone();
+    let new = crew::NewCoordinator {
+        project_id: projects::list(&e.ready.db).unwrap()[0].id,
+        account_id: account.id,
+        name: "Release".into(),
+        goal: "Get the release ready".into(),
+        permission_mode: None,
+    };
+    let sink = |_| Arc::new(|_: &AgentEvent| {}) as nexum_lib::sessions::service::EventSink;
+    let r = &e.ready;
+    crew::create(&r.sessions, &r.db, &r.data_dir, &sink, new)
+        .await
+        .unwrap()
+        .id
+}
+
+/// Stores the end of one more turn of `chat`.
+fn turn_ends(db: &Db, chat: Uuid) {
+    let end = serde_json::json!({"type": "turn_end", "cost_usd": null, "is_error": false});
+    let end: AgentEvent = serde_json::from_value(end).unwrap();
+    messages::append(db, chat, "assistant", &end).unwrap();
+}
+
+/// Waits until `chat` works no more.
+async fn settled(e: &Env, chat: Uuid) {
+    let line = format!("chat wait {chat} --timeout 20");
+    e.run(&line).await.unwrap();
+}
+
+#[tokio::test]
+async fn a_coordinator_starts_workers_from_its_branch_and_hears_their_reports() {
+    let e = env("multi_turn.jsonl");
+    let boss = coordinator(&e).await;
+    // Its agent is told how to work with workers; the chat shows only the goal.
+    settled(&e, boss).await;
+    let told = e.told();
+    assert!(told.contains("nexum worker start") && told.contains("Get the release ready"));
+    let work = sessions::get(&e.ready.db, boss).unwrap().unwrap();
+    let folder = work.worktree_path.clone().unwrap();
+    std::fs::write(folder.join("b.txt"), "b").unwrap();
+    git(&folder, &["add", "."]);
+    git(&folder, &["commit", "-qm", "b"]);
+
+    let made = e
+        .from(
+            Some(boss),
+            folder.clone(),
+            "worker start --name changelog 'Write it'",
+        )
+        .await
+        .unwrap();
+    let worker = id(&made);
+    let chat = sessions::get(&e.ready.db, worker).unwrap().unwrap();
+    assert_eq!(chat.nest_parent_id, Some(boss));
+    // It starts from what the coordinator has committed.
+    assert!(chat.worktree_path.as_ref().unwrap().join("b.txt").is_file());
+    settled(&e, worker).await;
+    assert!(e.told().contains("QUESTION:"));
+    let all = crew::list(&e.ready.sessions, &e.ready.db, boss).unwrap();
+    assert_eq!(all.len(), 1);
+    assert_eq!(
+        (all[0].session_id, all[0].state),
+        (worker, WorkerState::Done)
+    );
+
+    let sink = |_| Arc::new(|_: &AgentEvent| {}) as nexum_lib::sessions::service::EventSink;
+    let r = &e.ready;
+    assert!(
+        crew::report(&r.sessions, &r.db, &sink, worker)
+            .await
+            .unwrap()
+    );
+    let heard = messages::list(&r.db, boss).unwrap();
+    assert!(heard.iter().any(|m| matches!(
+        &m.event,
+        AgentEvent::UserMessage { text, .. } if text.contains("\"changelog\" is done")
+    )));
+    // The same turn is told once: a CLI that ends later is no news, and neither is one the
+    // user stops.
+    assert!(
+        !crew::report(&r.sessions, &r.db, &sink, worker)
+            .await
+            .unwrap()
+    );
+    r.sessions.stop(worker).await.unwrap();
+    turn_ends(&r.db, worker);
+    assert!(
+        !crew::report(&r.sessions, &r.db, &sink, worker)
+            .await
+            .unwrap()
+    );
+    // Neither a coordinator nor a plain chat has anyone to report to.
+    assert!(!crew::report(&r.sessions, &r.db, &sink, boss).await.unwrap());
+    // A worker has no workers.
+    let why = e
+        .from(Some(worker), folder, "worker start --name more 'x'")
+        .await
+        .unwrap_err();
+    assert!(why.contains("worker"), "{why}");
+    let why = e.run("worker start --name more 'x'").await.unwrap_err();
+    assert!(why.contains("inside a chat"), "{why}");
+    e.ready.sessions.shutdown_all().await;
+}
+
+#[tokio::test]
+async fn a_workers_question_reaches_the_coordinator_and_reports_have_an_end() {
+    let e = env("multi_turn.jsonl");
+    let boss = coordinator(&e).await;
+    settled(&e, boss).await;
+    let folder = e.dir.path().to_path_buf();
+    let made = e
+        .from(Some(boss), folder, "worker start --name docs 'Update'")
+        .await
+        .unwrap();
+    let worker = id(&made);
+    settled(&e, worker).await;
+    let r = &e.ready;
+    let said = AgentEvent::TextDelta {
+        text: "\nTwo pages are left.\nQUESTION: keep the old page?\n".into(),
+    };
+    messages::append(&r.db, worker, "assistant", &said).unwrap();
+    let all = crew::list(&r.sessions, &r.db, boss).unwrap();
+    assert_eq!(all[0].state, WorkerState::Asks);
+    assert_eq!(all[0].question.as_deref(), Some("keep the old page?"));
+    let sink = |_| Arc::new(|_: &AgentEvent| {}) as nexum_lib::sessions::service::EventSink;
+    assert!(
+        crew::report(&r.sessions, &r.db, &sink, worker)
+            .await
+            .unwrap()
+    );
+    r.sessions.stop(boss).await.unwrap();
+    // A turn that ended badly is not called done, whatever was said before.
+    let bad: AgentEvent =
+        serde_json::from_value(serde_json::json!({"type": "limit", "message": "used up"})).unwrap();
+    messages::append(&r.db, worker, "assistant", &bad).unwrap();
+    let all = crew::list(&r.sessions, &r.db, boss).unwrap();
+    assert_eq!(all[0].state, WorkerState::Failed);
+    assert!(
+        crew::report(&r.sessions, &r.db, &sink, worker)
+            .await
+            .unwrap()
+    );
+    r.sessions.stop(boss).await.unwrap();
+    let heard = messages::list(&r.db, boss).unwrap();
+    assert!(heard.iter().any(|m| matches!(
+        &m.event,
+        AgentEvent::UserMessage { text, .. } if text.contains("usage limit")
+    )));
+    let mut sent = 2;
+    turn_ends(&r.db, worker);
+    while crew::report(&r.sessions, &r.db, &sink, worker)
+        .await
+        .unwrap()
+    {
+        sent += 1;
+        assert!(sent <= crew::MAX_REPORTS);
+        // The recording has only so many turns; a new process starts it over.
+        r.sessions.stop(boss).await.unwrap();
+        turn_ends(&r.db, worker);
+    }
+    assert_eq!(sent, crew::MAX_REPORTS);
+    let heard = messages::list(&r.db, boss).unwrap();
+    assert!(heard.iter().any(|m| matches!(
+        &m.event,
+        AgentEvent::UserMessage { text, .. } if text.contains("asks: keep the old page?")
+    )));
+    r.sessions.shutdown_all().await;
 }

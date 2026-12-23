@@ -138,6 +138,33 @@ pub fn turn_reply(db: &Db, session_id: Uuid) -> Result<String, StorageError> {
     })
 }
 
+/// How the session's latest turn went wrong, if it did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Trouble {
+    /// The account reached its usage limit.
+    Limit,
+    Error,
+}
+
+/// What went wrong in the session's latest turn: a limit, or an end the CLI calls an error.
+pub fn turn_trouble(db: &Db, session_id: Uuid) -> Result<Option<Trouble>, StorageError> {
+    let kinds = db.with(|c| {
+        let mut st = c.prepare(
+            "SELECT kind FROM messages
+             WHERE session_id = ?1
+               AND (kind = 'limit' OR kind = 'turn_end' AND json_extract(payload_json, '$.is_error'))
+               AND seq > COALESCE((SELECT MAX(seq) FROM messages WHERE session_id = ?1 AND kind = 'user_message'), -1)",
+        )?;
+        let kinds = st.query_map([session_id.to_string()], |r| r.get::<_, String>(0))?;
+        kinds.collect::<rusqlite::Result<Vec<_>>>()
+    })?;
+    Ok(match kinds.as_slice() {
+        [] => None,
+        all if all.iter().any(|k| k == "limit") => Some(Trouble::Limit),
+        _ => Some(Trouble::Error),
+    })
+}
+
 /// Most sessions one search returns.
 const SEARCH_LIMIT: usize = 50;
 
@@ -253,6 +280,25 @@ mod tests {
 
     fn seqs(db: &Db, id: Uuid) -> Vec<i64> {
         list(db, id).unwrap().iter().map(|m| m.seq).collect()
+    }
+
+    #[test]
+    fn only_the_latest_turn_tells_what_went_wrong() {
+        let (_d, db) = test_db();
+        let id = fixture::session(&db).id;
+        let add = |event: serde_json::Value| {
+            append(&db, id, "x", &serde_json::from_value(event).unwrap()).unwrap();
+        };
+        let ask = || add(serde_json::json!({"type": "user_message", "text": "go"}));
+        ask();
+        assert_eq!(turn_trouble(&db, id).unwrap(), None);
+        add(serde_json::json!({"type": "turn_end", "cost_usd": null, "is_error": true}));
+        assert_eq!(turn_trouble(&db, id).unwrap(), Some(Trouble::Error));
+        ask();
+        add(serde_json::json!({"type": "turn_end", "cost_usd": null, "is_error": false}));
+        assert_eq!(turn_trouble(&db, id).unwrap(), None);
+        add(serde_json::json!({"type": "limit", "message": "used up"}));
+        assert_eq!(turn_trouble(&db, id).unwrap(), Some(Trouble::Limit));
     }
 
     #[test]

@@ -1955,6 +1955,29 @@
       "other": "另一個代理",
       "dismiss": "關閉",
       "text": "交接文字"
+    },
+    "crew": {
+      "setup": "配置",
+      "title": "協調者和執行者",
+      "roles": "規劃、實作、審查",
+      "body": "一個代理把目標拆成任務，分給各自 worktree 中的執行者，並檢查和合併結果。",
+      "name": "名稱",
+      "namePlaceholder": "版本 0.4",
+      "goal": "目標",
+      "goalPlaceholder": "團隊完成時應做好什麼？",
+      "account": "協調者的帳號",
+      "mode": "協調者的模式",
+      "note": "在新的 worktree 中工作。執行者編輯前會詢問你，且各自占用其帳號的額度。",
+      "start": "開始",
+      "workers": "執行者",
+      "count": "執行者：{{n}}",
+      "asks": "提問：{{question}}",
+      "state": {
+        "working": "工作中",
+        "asks": "需要你",
+        "done": "完成",
+        "failed": "因錯誤停止"
+      }
     }
   },
   "effort": {

@@ -11,6 +11,9 @@ pub const HELP: &str = r#"nexum: work with the open NexumAI Studio app
   nexum worktree list [--project P]
   nexum worktree create --name NAME [--agent codex] [--project P] [--base REF]
                         [--model M] [--effort E] [--link URL] ["what to do"]
+  nexum worker start --name NAME [--agent A] [--model M] [--effort E] "the task"
+                        a worktree whose agent reports to the chat you are in
+  nexum worker list
   nexum chat list [--project P]
   nexum chat read CHAT                     its last reply
   nexum chat send CHAT "text"
@@ -24,10 +27,11 @@ CHAT is a chat's title, branch or id. Without --project, the project of the
 folder or chat you are in. --json prints JSON."#;
 
 /// The first words that make the app's own program act as the command.
-const GROUPS: [&str; 8] = [
+const GROUPS: [&str; 9] = [
     "status",
     "projects",
     "worktree",
+    "worker",
     "chat",
     "tasks",
     "automations",
@@ -60,6 +64,9 @@ pub enum Command {
         project: Option<String>,
     },
     Create(Create),
+    /// A worktree whose agent works for the calling chat.
+    StartWorker(Create),
+    Workers,
     Chats {
         project: Option<String>,
     },
@@ -187,6 +194,15 @@ pub fn parse(args: &[String]) -> Result<(Command, bool), String> {
             link: w.value("link"),
             prompt: w.value("prompt").or_else(|| w.word("prompt").ok()),
         }),
+        ("worker", "start") => Command::StartWorker(Create {
+            name: w.value("name").ok_or("worker start needs --name")?,
+            agent: w.value("agent"),
+            model: w.value("model"),
+            effort: w.value("effort"),
+            prompt: Some(w.word("task")?),
+            ..Create::default()
+        }),
+        ("worker", "list") => Command::Workers,
         ("chat", "list") => Command::Chats {
             project: w.value("project"),
         },

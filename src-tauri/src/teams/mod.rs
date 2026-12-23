@@ -5,6 +5,7 @@
 //! mode, up to a number of review rounds). Teams are not synced.
 
 pub mod commands;
+pub mod crew;
 pub mod service;
 
 use crate::storage::{Db, StorageError, uuid_from};

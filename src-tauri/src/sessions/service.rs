@@ -1068,7 +1068,8 @@ impl SessionService {
         // CLI's state, not stored messages, so a first start that failed still gets it.
         let first = process.is_none() && session.cli_session_id.is_none();
         let brief = match crate::teams::of_session(&self.db, session_id)? {
-            Some((_, role)) if first => Some(role.brief()),
+            Some((_, role)) if first => Some(role.brief().to_string()),
+            None if first => crate::teams::crew::brief(&self.db, session_id)?,
             _ => None,
         };
         let cli_text = brief.map_or_else(|| text.to_string(), |b| format!("{b}\n\n{text}"));

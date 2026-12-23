@@ -2385,6 +2385,19 @@ export type Verb = "install" | "uninstall" | "enable" | "disable" | "update" | "
 /**  What can be installed, or what the account already has. */
 export type View = "discover" | "installed";
 
+/**  What a worker is doing. */
+export type WorkerState = "working" | 
+/**  A question for the coordinator, or a permission for the user. */
+"asks" | "done" | "failed";
+
+/**  A worker, as its coordinator's chat shows it. */
+export type Worker = {
+	sessionId: string,
+	state: WorkerState,
+	/**  What it asks the coordinator; None = nothing, or it asks the user for a permission. */
+	question: string | null,
+};
+
 /**  A chat's worktree and what cleaning it up would mean. */
 export type Worktree = {
 	/**  The newest chat that works in it. */

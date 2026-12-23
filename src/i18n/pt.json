@@ -1956,6 +1956,29 @@
       "other": "Outro agente",
       "dismiss": "Dispensar",
       "text": "Texto da transferência"
+    },
+    "crew": {
+      "setup": "Tipo de equipe",
+      "title": "Coordenador e trabalhadores",
+      "roles": "Planejador, construtor, revisor",
+      "body": "Um agente divide o objetivo em tarefas e dá cada uma a um trabalhador em seu próprio worktree. Ele revisa e mescla o que volta.",
+      "name": "Nome",
+      "namePlaceholder": "Versão 0.4",
+      "goal": "Objetivo",
+      "goalPlaceholder": "O que deve estar pronto quando a equipe terminar?",
+      "account": "Conta do coordenador",
+      "mode": "Modo do coordenador",
+      "note": "Trabalha em um worktree novo. Os trabalhadores perguntam antes de editar, e cada um usa os limites da sua conta.",
+      "start": "Iniciar",
+      "workers": "Trabalhadores",
+      "count": "Trabalhadores: {{n}}",
+      "asks": "Pergunta: {{question}}",
+      "state": {
+        "working": "Trabalhando",
+        "asks": "Precisa de você",
+        "done": "Concluído",
+        "failed": "Parou com um erro"
+      }
     }
   },
   "effort": {

@@ -1956,6 +1956,29 @@
       "other": "Anderer Agent",
       "dismiss": "Verwerfen",
       "text": "Übergabetext"
+    },
+    "crew": {
+      "setup": "Aufbau",
+      "title": "Koordinator und Arbeiter",
+      "roles": "Planer, Umsetzer, Prüfer",
+      "body": "Ein Agent teilt das Ziel in Aufgaben und gibt jede einem Arbeiter in eigenem Worktree. Er prüft und merged, was zurückkommt.",
+      "name": "Name",
+      "namePlaceholder": "Release 0.4",
+      "goal": "Ziel",
+      "goalPlaceholder": "Was soll erledigt sein, wenn das Team fertig ist?",
+      "account": "Konto des Koordinators",
+      "mode": "Modus des Koordinators",
+      "note": "Arbeitet in einem neuen Worktree. Arbeiter fragen dich vor Änderungen, und jeder verbraucht die Limits seines Kontos.",
+      "start": "Starten",
+      "workers": "Arbeiter",
+      "count": "Arbeiter: {{n}}",
+      "asks": "Fragt: {{question}}",
+      "state": {
+        "working": "Arbeitet",
+        "asks": "Braucht dich",
+        "done": "Fertig",
+        "failed": "Mit Fehler gestoppt"
+      }
     }
   },
   "effort": {

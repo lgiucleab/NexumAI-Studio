@@ -1956,6 +1956,29 @@
       "other": "Başka bir ajan",
       "dismiss": "Kapat",
       "text": "Devir metni"
+    },
+    "crew": {
+      "setup": "Kurulum",
+      "title": "Koordinatör ve çalışanlar",
+      "roles": "Planlayıcı, geliştirici, gözden geçiren",
+      "body": "Bir ajan hedefi görevlere böler ve her birini kendi worktree’sinde çalışan birine verir. Geleni kontrol edip birleştirir.",
+      "name": "Ad",
+      "namePlaceholder": "Sürüm 0.4",
+      "goal": "Hedef",
+      "goalPlaceholder": "Ekip bitirdiğinde ne yapılmış olmalı?",
+      "account": "Koordinatörün hesabı",
+      "mode": "Koordinatörün modu",
+      "note": "Yeni bir worktree’de çalışır. Çalışanlar düzenlemeden önce size sorar ve her biri kendi hesabının limitini kullanır.",
+      "start": "Başlat",
+      "workers": "Çalışanlar",
+      "count": "Çalışanlar: {{n}}",
+      "asks": "Soruyor: {{question}}",
+      "state": {
+        "working": "Çalışıyor",
+        "asks": "Sizi bekliyor",
+        "done": "Bitti",
+        "failed": "Hatayla durdu"
+      }
     }
   },
   "effort": {

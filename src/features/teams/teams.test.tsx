@@ -121,6 +121,7 @@ test("New team defaults each role's mode, keeps automatic mode off, and submits"
       onClose={onClose}
     />
   )
+  await userEvent.click(screen.getByRole('radio', { name: en.teams.crew.roles }))
   const start = screen.getByRole('button', { name: en.teams.new.start })
   expect(start).toBeDisabled()
   await userEvent.type(screen.getByLabelText(en.teams.new.task), 'Voice input')

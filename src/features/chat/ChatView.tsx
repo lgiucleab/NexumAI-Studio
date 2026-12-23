@@ -28,6 +28,7 @@ import { activity, agentTranscript } from './activity'
 import { AgentBar, BackgroundStrip, ChatAgents, ProgressPanel, useAgentView } from './ActivityViews'
 import { FollowUpList, useComposerQueue } from '../queue/FollowUps'
 import { QueuedCard } from '../queue/QueuedCard'
+import { CrewCard } from '../teams/CrewCard'
 import { HandOverCard } from '../teams/HandOverCard'
 import { TerminalView } from '../terminals/TerminalView'
 import { ViewSwitch } from '../panes/ViewSwitch'
@@ -554,6 +555,7 @@ export function ChatView({ content, compact }: Props) {
       )}
       {draftProject && <WorktreeNotice projectId={draftProject} />}
       {session && <SetupNotice sessionId={session.id} />}
+      {session && <CrewCard session={session} />}
       {!cli && team && handOver && (
         <HandOverCard
           key={handOver.id}

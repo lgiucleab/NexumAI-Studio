@@ -17,6 +17,7 @@ import type { InvokeArgs } from '@tauri-apps/api/core'
 import { automationReplies } from './automations'
 import { browserReplies } from './browser'
 import { cliReplies } from './cli'
+import { crewChats, crewReplies } from './crew'
 import { issueReplies } from './issues'
 import { mcpServerReplies } from './mcpServers'
 import { fileReplies } from './files'
@@ -156,6 +157,7 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   ...automationReplies,
   ...issueReplies,
   ...cliReplies,
+  ...crewReplies,
   ...mcpServerReplies,
   ...browserReplies,
   system_fonts: () => ['Arial', 'Georgia', 'Menlo'],
@@ -188,7 +190,13 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
       path: `/projects/${name}`
     }))
   ],
-  sessions_list: () => [session, ...(window.__sessions ?? []), ...created, ...forks],
+  sessions_list: () => [
+    session,
+    ...(window.__sessions ?? []),
+    ...created,
+    ...forks,
+    ...crewChats()
+  ],
   git_branches: () => [
     { full: 'refs/heads/main', name: 'main', remote: false },
     { full: 'refs/heads/nexum/fix-login-bug', name: 'nexum/fix-login-bug', remote: false },

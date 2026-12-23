@@ -1956,6 +1956,29 @@
       "other": "Another agent",
       "dismiss": "Dismiss",
       "text": "Hand-over text"
+    },
+    "crew": {
+      "setup": "Setup",
+      "title": "Coordinator and workers",
+      "roles": "Planner, builder, reviewer",
+      "body": "One agent splits the goal into tasks and gives each to a worker in its own worktree. It checks and merges what comes back.",
+      "name": "Name",
+      "namePlaceholder": "Release 0.4",
+      "goal": "Goal",
+      "goalPlaceholder": "What should be done when the team is finished?",
+      "account": "Coordinator’s account",
+      "mode": "Coordinator’s mode",
+      "note": "Works in a new worktree. Workers ask you before they edit, and each one uses its account’s limits.",
+      "start": "Start",
+      "workers": "Workers",
+      "count": "Workers: {{n}}",
+      "asks": "Asks: {{question}}",
+      "state": {
+        "working": "Working",
+        "asks": "Needs you",
+        "done": "Done",
+        "failed": "Stopped with an error"
+      }
     }
   },
   "effort": {

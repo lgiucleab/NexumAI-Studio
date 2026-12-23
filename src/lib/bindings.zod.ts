@@ -2195,6 +2195,14 @@ export const usageSnapshotSchema = z.object({
 
 export const viewSchema = z.union([z.literal("discover"), z.literal("installed")]);
 
+export const workerStateSchema = z.union([z.literal("working"), z.literal("asks"), z.literal("done"), z.literal("failed")]);
+
+export const workerSchema = z.object({
+    sessionId: z.string(),
+    state: workerStateSchema,
+    question: z.string().nullable()
+});
+
 export const worktreeSchema = z.object({
     sessionId: z.string(),
     projectId: z.string(),

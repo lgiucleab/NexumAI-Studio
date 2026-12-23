@@ -45,6 +45,7 @@ import type {
   SessionPatch,
   SidebarSection,
   Task,
+  NewCoordinator,
   NewTeam,
   Team,
   TeamRole,
@@ -64,6 +65,7 @@ import { resumeCutOff, terminalEnded } from './restart'
 import { announceRemoved } from './cleanup'
 import { useHooks } from './hooks'
 import { useAutomations } from './automations'
+import { useCrews } from './crews'
 import type { RailPageId } from '../features/rail/pages'
 import {
   close,
@@ -277,6 +279,8 @@ export type Actions = {
   refreshTeams(): Promise<void>
   /** Creates a team and opens it; false when the backend refused. */
   createTeam(newTeam: NewTeam): Promise<boolean>
+  /** Makes a coordinator, sends it the goal and opens its chat; false when it failed. */
+  createCoordinator(coordinator: NewCoordinator): Promise<boolean>
   /** Shows a team's three agents side by side, the Planner focused. */
   openTeam(team: Team): void
   /** Sends a pending hand-over (to another agent / with edited text when given). */
@@ -1488,6 +1492,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       if (!chatsListening) {
         chatsListening = true
         void listenTo('sessions://changed', z.string(), (project) => void refreshSessions(project))
+        void listenTo('crew://changed', z.string(), (chat) => void useCrews.getState().load(chat))
       }
       // The backend read an account's limits in the background.
       if (!usageListening) {
@@ -1591,6 +1596,16 @@ export const useApp = create<State & Actions>()((set, get) => {
       }
       await Promise.all([refreshSessions(team.projectId), get().refreshTeams()])
       get().openTeam(team)
+      return true
+    },
+
+    async createCoordinator(coordinator) {
+      const chat = await attempt(() => api.coordinatorCreate(coordinator))
+      if (!chat) {
+        return false
+      }
+      await refreshSessions(chat.projectId)
+      await get().open({ kind: 'session', id: chat.id, view: 'chat' })
       return true
     },
 

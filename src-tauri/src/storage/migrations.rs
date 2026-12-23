@@ -441,6 +441,16 @@ pub const MIGRATIONS: &[&str] = &[
     CREATE UNIQUE INDEX mcp_places_once
         ON mcp_places (server, account_id, ifnull(project_id, ''));
     "#,
+    // 30: coordinators and their workers (Phase 4 §6.7.4). Local only, as teams are.
+    r#"
+    CREATE TABLE crew (
+        session_id TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
+        coordinator_id TEXT REFERENCES sessions(id) ON DELETE CASCADE,  -- NULL: it coordinates
+        reports INTEGER NOT NULL DEFAULT 0,                             -- sent by itself so far
+        reported INTEGER NOT NULL DEFAULT -1                            -- seq of the last end told
+    );
+    CREATE INDEX crew_by_coordinator ON crew (coordinator_id);
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

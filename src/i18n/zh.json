@@ -1955,6 +1955,29 @@
       "other": "另一个代理",
       "dismiss": "忽略",
       "text": "交接文本"
+    },
+    "crew": {
+      "setup": "配置",
+      "title": "协调者和执行者",
+      "roles": "规划、实现、审查",
+      "body": "一个代理把目标拆成任务，分给各自 worktree 中的执行者，并检查和合并结果。",
+      "name": "名称",
+      "namePlaceholder": "版本 0.4",
+      "goal": "目标",
+      "goalPlaceholder": "团队完成时应做好什么？",
+      "account": "协调者的账号",
+      "mode": "协调者的模式",
+      "note": "在新的 worktree 中工作。执行者编辑前会询问你，且各自占用其账号的额度。",
+      "start": "开始",
+      "workers": "执行者",
+      "count": "执行者：{{n}}",
+      "asks": "提问：{{question}}",
+      "state": {
+        "working": "工作中",
+        "asks": "需要你",
+        "done": "完成",
+        "failed": "因错误停止"
+      }
     }
   },
   "effort": {

@@ -142,7 +142,8 @@ import type {
   McpPlace,
   McpSetup,
   SharedServer,
-  CommandStatus
+  CommandStatus,
+  Worker
 } from './bindings'
 
 export type {
@@ -323,7 +324,8 @@ export type {
   McpPlace,
   McpSetup,
   SharedServer,
-  CommandStatus
+  CommandStatus,
+  Worker
 } from './bindings'
 
 /** Every code the backend sends (mirrors `ERROR_CODES` in commands.rs). */
@@ -1337,6 +1339,15 @@ export const syncBillingPortal = () => call<void>('sync_billing_portal', none)
 /** Starts the sync loop again after the plan turned Pro. */
 export const syncResume = () => call<void>('sync_resume', none)
 
+/** What New team submits for a coordinator. */
+export type NewCoordinator = {
+  projectId: string
+  accountId: string
+  name: string
+  goal: string
+  permissionMode: string | null
+}
+
 /** What New team submits. */
 export type NewTeam = {
   projectId: string
@@ -1436,6 +1447,12 @@ export const teamsList = (projectId: string) =>
 /** Creates a team: its worktree and three sessions. */
 export const teamCreate = (newTeam: NewTeam) =>
   call<Team>('team_create', s.teamSchema, { new: newTeam })
+/** Makes a coordinator in its own worktree and sends it the goal. */
+export const coordinatorCreate = (coordinator: NewCoordinator) =>
+  call<Session>('coordinator_create', s.sessionSchema, { new: coordinator })
+/** The workers of a chat, and what each is doing. */
+export const crewWorkers = (id: string) =>
+  call<Worker[]>('crew_workers', z.array(s.workerSchema), { id })
 /** Sends a pending hand-over, optionally to another agent or with edited text. */
 export const teamSendHandover = (id: string, to: TeamRole | null, text: string | null) =>
   call<void>('team_send_handover', none, { id, to, text })

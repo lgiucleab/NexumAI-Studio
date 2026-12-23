@@ -288,6 +288,8 @@ pub fn run() {
             speech::commands::speech_transcribe,
             teams::commands::teams_list,
             teams::commands::team_create,
+            teams::commands::coordinator_create,
+            teams::commands::crew_workers,
             teams::commands::team_set_auto,
             teams::commands::team_send_handover,
             teams::commands::team_dismiss_handover,
