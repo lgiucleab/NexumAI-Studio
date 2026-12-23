@@ -299,6 +299,8 @@ export const segmentSchema = z.union([z.object({
         theirs: z.array(z.string())
     })]);
 
+export const connectorHealthSchema = z.union([z.literal("works"), z.literal("signedIn"), z.literal("open"), z.literal("needsSignIn"), z.literal("failed")]);
+
 export const creationStepSchema = z.union([z.literal("worktree"), z.literal("files")]);
 
 export const designRectSchema = z.object({
@@ -712,6 +714,11 @@ export const mcpAppViewSchema = z.object({
     border: z.boolean()
 });
 
+export const mcpPlaceSchema = z.object({
+    accountId: z.string(),
+    projectId: z.string().nullable()
+});
+
 export const mcpStatusSchema = z.union([z.literal("connected"), z.literal("needs_auth"), z.literal("failed"), z.literal("pending"), z.literal("disabled")]);
 
 export const mcpServerSchema = z.object({
@@ -722,6 +729,12 @@ export const mcpServerSchema = z.object({
     can_sign_in: z.boolean(),
     can_reconnect: z.boolean(),
     can_toggle: z.boolean()
+});
+
+export const mcpSetupSchema = z.object({
+    name: z.string(),
+    target: z.string(),
+    keys: z.array(z.string())
 });
 
 export const nativeRoleSchema = z.union([z.literal("services"), z.literal("hide"), z.literal("hideOthers"), z.literal("showAll"), z.literal("quit"), z.literal("undo"), z.literal("redo"), z.literal("cut"), z.literal("copy"), z.literal("paste"), z.literal("selectAll"), z.literal("minimize"), z.literal("zoom"), z.literal("fullscreen")]);
@@ -1108,6 +1121,12 @@ export const sharedCopiedSchema = z.object({
 export const sharedItemSchema = z.object({
     name: z.string(),
     count: z.number().nullable()
+});
+
+export const sharedServerSchema = z.object({
+    setup: mcpSetupSchema,
+    places: z.array(mcpPlaceSchema),
+    missing: z.array(z.string())
 });
 
 export const sharedTargetSchema = z.object({
@@ -2135,6 +2154,9 @@ export const terminalActionSchema = z.union([z.object({
         kind: z.literal("addKnownConnector"),
         id: z.string()
     }), z.object({
+        kind: z.literal("connectorSignIn"),
+        id: z.string()
+    }), z.object({
         kind: z.literal("providerLogin"),
         id: z.string()
     })]);
@@ -2236,6 +2258,7 @@ export const marketItemSchema = z.object({
     url: z.string().nullable(),
     installed: z.boolean(),
     enabled: z.boolean().nullable(),
+    health: connectorHealthSchema.optional(),
     verbs: z.array(verbSchema)
 });
 

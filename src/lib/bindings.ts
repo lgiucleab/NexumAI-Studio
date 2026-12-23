@@ -628,6 +628,13 @@ export type ConflictFile = {
 	segments: Segment[],
 };
 
+/**  How a connector stands, as far as its CLI tells. */
+export type ConnectorHealth = 
+/**  It answered, so it is signed in where it has to be. */
+"works" | "signedIn" | 
+/**  It has no sign-in. */
+"open" | "needsSignIn" | "failed";
+
 /**  What `sessions_continue_here` returns: the new session and its first message. */
 export type Continued = {
 	session: Session,
@@ -1264,6 +1271,8 @@ export type MarketItem = {
 	installed: boolean,
 	/**  Enabled or disabled, for installed items whose CLI reports it. */
 	enabled: boolean | null,
+	/**  Connectors only; absent when the CLI did not check it. */
+	health?: ConnectorHealth,
 	verbs: Verb[],
 };
 
@@ -1300,6 +1309,12 @@ export type McpAppView = {
 	border: boolean,
 };
 
+/**  One account a server is on for: everywhere, or in one project. */
+export type McpPlace = {
+	accountId: string,
+	projectId: string | null,
+};
+
 /**  One MCP server of a chat. Its configuration is left out: it can hold secrets. */
 export type McpServer = {
 	name: string,
@@ -1317,6 +1332,16 @@ export type McpServers = {
 	servers: McpServer[],
 	/**  The page to sign in on, after `SignIn`. */
 	url: string | null,
+};
+
+/**  What a server is, as the user typed it. */
+export type McpSetup = {
+	/**  What the CLIs call it. */
+	name: string,
+	/**  An https address, or a command line that starts it on this computer. */
+	target: string,
+	/**  Names of the environment variables with its keys, never the keys. An address takes one. */
+	keys: string[],
 };
 
 /**  How a server is doing. */
@@ -2045,6 +2070,14 @@ export type SharedItem = {
 	count: number | null,
 };
 
+/**  One server of the list. */
+export type SharedServer = {
+	setup: McpSetup,
+	places: McpPlace[],
+	/**  Those of its keys' variables that are set nowhere Nexum can see. */
+	missing: string[],
+};
+
 /**  What the "Share config" dialog shows for one source account. */
 export type SharedStatus = {
 	items: SharedItem[],
@@ -2253,6 +2286,8 @@ export type TerminalAction =
 { kind: "addConnector" } | 
 /**  The CLI's own `mcp add` for one of the built-in catalogue's connectors. */
 { kind: "addKnownConnector"; id: string } | 
+/**  The CLI's own sign-in to a connector the account has. */
+{ kind: "connectorSignIn"; id: string } | 
 /**  `opencode auth login` for one of the built-in AI providers. */
 { kind: "providerLogin"; id: string };
 

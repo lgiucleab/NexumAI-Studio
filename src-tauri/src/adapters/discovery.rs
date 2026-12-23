@@ -43,7 +43,12 @@ pub fn account_env(
     cli: &Path,
     config_dir: Option<&Path>,
 ) -> Vec<(OsString, OsString)> {
-    let mut env = Vec::new();
+    let mut env: Vec<(OsString, OsString)> = KEYS
+        .read()
+        .unwrap_or_else(|p| p.into_inner())
+        .iter()
+        .map(|(k, v)| (k.into(), v.clone()))
+        .collect();
     if let Some(dir) = cli.parent() {
         let current = std::env::var_os("PATH").unwrap_or_default();
         if let Some(path) = merge_paths(&dir.as_os_str().to_owned(), &current) {
@@ -128,7 +133,7 @@ pub fn find_in(
     search(extra)
 }
 
-/// Marks the PATH in the login shell's output, so banners printed by the
+/// Marks a value in the login shell's output, so banners printed by the
 /// user's rc files are ignored.
 const PATH_MARK: &str = "__NEXUM_PATH__";
 
@@ -137,11 +142,27 @@ const PATH_MARK: &str = "__NEXUM_PATH__";
 /// Needed because apps started from Finder or a desktop launcher get a bare
 /// PATH without the user's node, bun or Homebrew folders.
 pub fn login_shell_path(shell: &Path, timeout: std::time::Duration) -> Option<OsString> {
+    let path = login_shell_vars(shell, &["-l"], &["PATH"], timeout)?.pop()?;
+    (!path.is_empty()).then(|| OsString::from(path))
+}
+
+/// The values `shell`, started with `flags`, gives the variables `names`; one it has not is
+/// empty. `names` go into its script, so they must be plain variable names.
+fn login_shell_vars(
+    shell: &Path,
+    flags: &[&str],
+    names: &[&str],
+    timeout: std::time::Duration,
+) -> Option<Vec<String>> {
     use std::io::Read;
     use std::process::{Command, Stdio};
-    let script = format!("printf '{PATH_MARK}%s{PATH_MARK}' \"$PATH\"");
+    let script: String = names
+        .iter()
+        .map(|n| format!("printf '{PATH_MARK}%s{PATH_MARK}' \"${n}\";"))
+        .collect();
     let mut child = Command::new(shell)
-        .args(["-l", "-c", &script])
+        .args(flags)
+        .args(["-c", &script])
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -161,8 +182,59 @@ pub fn login_shell_path(shell: &Path, timeout: std::time::Duration) -> Option<Os
         return None;
     };
     let _ = child.wait();
-    let path = out.split(PATH_MARK).nth(1)?;
-    (!path.is_empty()).then(|| OsString::from(path))
+    let values: Vec<String> = out
+        .split(PATH_MARK)
+        .skip(1)
+        .step_by(2)
+        .map(Into::into)
+        .collect();
+    (values.len() == names.len()).then_some(values)
+}
+
+/// The variables the MCP servers' keys are in, for an app the shell did not start: only those
+/// the user named, only in memory, and only ever given to the CLIs (`account_env`).
+static KEYS: std::sync::RwLock<Vec<(String, OsString)>> = std::sync::RwLock::new(Vec::new());
+
+/// Reads the variables `names` from the user's shell, except those Nexum has already.
+pub fn learn_keys(names: &[String]) {
+    forget_keys();
+    let names: Vec<&str> = names
+        .iter()
+        .map(String::as_str)
+        .filter(|n| std::env::var_os(n).is_none())
+        .collect();
+    if names.is_empty() || cfg!(windows) {
+        return; // Windows gives an app the user's variables itself.
+    }
+    let shell = std::env::var_os("SHELL").unwrap_or_else(|| "/bin/sh".into());
+    // Interactive too: that is when a shell reads the file most people export keys in.
+    let found = login_shell_vars(
+        Path::new(&shell),
+        &["-l", "-i"],
+        &names,
+        std::time::Duration::from_secs(5),
+    );
+    *KEYS.write().unwrap_or_else(|p| p.into_inner()) = names
+        .iter()
+        .zip(found.unwrap_or_default())
+        .filter(|(_, v)| !v.is_empty())
+        .map(|(n, v)| (n.to_string(), v.into()))
+        .collect();
+}
+
+/// Lets go of every key read.
+pub fn forget_keys() {
+    KEYS.write().unwrap_or_else(|p| p.into_inner()).clear();
+}
+
+/// Those of `names` that no CLI would get.
+pub fn keys_missing(names: &[String]) -> Vec<String> {
+    let keys = KEYS.read().unwrap_or_else(|p| p.into_inner());
+    names
+        .iter()
+        .filter(|n| std::env::var_os(n).is_none() && !keys.iter().any(|(k, _)| k == *n))
+        .cloned()
+        .collect()
 }
 
 /// Joins `first` and then the entries of `then` that `first` does not have.
@@ -323,6 +395,25 @@ mod tests {
         let p = login_shell_path(Path::new("/bin/sh"), std::time::Duration::from_secs(5))
             .expect("a PATH from /bin/sh");
         assert!(std::env::split_paths(&p).any(|d| d == Path::new("/usr/bin")));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_shell_gives_only_the_variables_it_is_asked_for() {
+        let d = tempfile::tempdir().unwrap();
+        let shell = d.path().join("shell");
+        fs::write(
+            &shell,
+            "#!/bin/sh\nexport A='one two' C=other\necho hi\nfor s; do :; done\neval \"$s\"\n",
+        )
+        .unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&shell, fs::Permissions::from_mode(0o755)).unwrap();
+        let t = std::time::Duration::from_secs(5);
+        assert_eq!(
+            login_shell_vars(&shell, &["-l", "-i"], &["A", "NEXUM_NO_SUCH"], t),
+            Some(vec!["one two".to_string(), String::new()])
+        );
     }
 
     #[cfg(unix)]

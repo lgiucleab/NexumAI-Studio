@@ -31,6 +31,7 @@ pub mod layouts;
 pub mod market;
 pub mod market_commands;
 pub mod mcp_frame;
+pub mod mcp_servers;
 pub mod notebook;
 pub mod ponytail;
 pub mod ports;
@@ -136,6 +137,7 @@ pub fn run() {
             relay::client::start_saved(app.handle());
             teams::commands::start_watcher(app.handle());
             automations::commands::start(app.handle());
+            mcp_servers::commands::start(app.handle());
             usage::probe::start(app.handle());
             keep_awake::start(app.handle());
             cleanup::commands::start(app.handle());
@@ -203,6 +205,10 @@ pub fn run() {
             telemetry::commands::telemetry_set,
             telemetry::commands::telemetry_reset_id,
             telemetry::commands::telemetry_track,
+            mcp_servers::commands::mcp_servers_list,
+            mcp_servers::commands::mcp_servers_known,
+            mcp_servers::commands::mcp_servers_save,
+            mcp_servers::commands::mcp_servers_remove,
             market_commands::market_items,
             market_commands::market_details,
             market_commands::market_marketplaces,

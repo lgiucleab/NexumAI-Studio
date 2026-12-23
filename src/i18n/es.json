@@ -299,7 +299,8 @@
       "agents": "Agentes",
       "terminal": "Terminal",
       "passwords": "Contraseñas",
-      "integrations": "Integraciones"
+      "integrations": "Integraciones",
+      "mcp": "Servidores MCP"
     },
     "editor": {
       "body": "El editor de código que usa «Abrir en…». Se guarda solo en este dispositivo.",
@@ -3592,5 +3593,51 @@
     "moveTo": "Mover a…",
     "noBoards": "Aún no hay proyectos",
     "noBoardsBody": "Aquí aparecen los proyectos de GitHub del dueño del repositorio."
+  },
+  "mcp": {
+    "intro": "Herramientas que tus agentes pueden usar. Añade un servidor una vez y elige qué agentes y proyectos lo tienen.",
+    "add": "Añadir servidor",
+    "addTitle": "Añadir un servidor MCP",
+    "none": "Aún no hay servidores.",
+    "checking": "Comprobando…",
+    "checkAgain": "Comprobar otra vez",
+    "edit": "Editar",
+    "remove": "Quitar",
+    "removeTitle": "¿Quitar {{name}}?",
+    "removeBody": "Se quita de todos los agentes y proyectos que lo tienen.",
+    "removeOpenCode": "OpenCode no tiene un comando para quitar servidores. Borra tú «{{name}}» de su opencode.json.",
+    "others": "Configurados fuera de Nexum",
+    "othersHint": "Los añadiste en el propio agente. Cámbialos allí o en Plugins.",
+    "allProjects": "Todos los proyectos",
+    "offEverywhere": "Apagado en todas partes",
+    "missing": "Sin definir en este ordenador: {{names}}",
+    "signIn": "Iniciar sesión…",
+    "signInTo": "Iniciar sesión en {{name}}",
+    "signInHint": "Inicias sesión con el comando del propio agente. Nexum no lo ve.",
+    "signInGemini": "Gemini inicia sesión desde un chat: abre uno y escribe /mcp auth {{name}}",
+    "ok": "Aceptar",
+    "health": {
+      "works": "Funciona",
+      "signedIn": "Sesión iniciada",
+      "open": "No necesita sesión",
+      "needsSignIn": "Sin sesión",
+      "failed": "No responde"
+    },
+    "known": "Servidores conocidos",
+    "custom": "Mi propio servidor",
+    "name": "Nombre",
+    "nameUsed": "Ya hay un servidor con este nombre.",
+    "target": "Dirección o comando",
+    "targetHint": "https://… para un servidor en la web, o el comando que lo inicia aquí. No pongas una clave.",
+    "keys": "Variable con su clave (opcional)",
+    "keysHint": "El nombre de una variable de entorno, como DOCS_TOKEN. Nunca la clave.",
+    "projects": "Proyectos",
+    "accounts": "Activo en estas cuentas",
+    "newChats": "Lo tienen los chats nuevos. Un chat abierto lo recibe cuando su agente vuelve a iniciarse.",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "failedFor": "{{who}}: {{why}}",
+    "noProjects": "{{client}} no puede limitar un servidor a algunos proyectos.",
+    "byHand": "{{client}} no tiene un comando para esto. Añádelo a mano"
   }
 }

@@ -64,6 +64,8 @@ pub enum TerminalAction {
     AddConnector,
     /// The CLI's own `mcp add` for one of the built-in catalogue's connectors.
     AddKnownConnector { id: String },
+    /// The CLI's own sign-in to a connector the account has.
+    ConnectorSignIn { id: String },
     /// `opencode auth login` for one of the built-in AI providers.
     ProviderLogin { id: String },
 }
@@ -378,19 +380,22 @@ async fn connectors(
 
 /// Reads the connectors through `<cli> mcp list` (which starts every server).
 async fn load_connectors(ctx: &Ctx<'_>) -> Result<Vec<Item>, MarketError> {
-    Ok(match ctx.account.client {
-        ClientKind::Claude => {
-            claude::parse_connectors(&ctx.run(&["mcp", "list"], LIST_TIMEOUT).await?)
-        }
-        ClientKind::Codex => {
-            codex::parse_connectors(&ctx.run(&["mcp", "list", "--json"], LIST_TIMEOUT).await?)?
-        }
-        ClientKind::Gemini => {
-            gemini::parse_connectors(&ctx.run(&["mcp", "list"], LIST_TIMEOUT).await?)
-        }
-        ClientKind::OpenCode => {
-            opencode::parse_connectors(&ctx.run(&["mcp", "list"], LIST_TIMEOUT).await?)
-        }
+    let client = ctx.account.client;
+    let args: &[&str] = match client {
+        ClientKind::Codex => &["mcp", "list", "--json"],
+        ClientKind::Claude | ClientKind::Gemini | ClientKind::OpenCode => &["mcp", "list"],
+        _ => return Ok(vec![]),
+    };
+    parse_connectors(client, &ctx.run(args, LIST_TIMEOUT).await?)
+}
+
+/// Reads what `client`'s `mcp list` printed.
+pub fn parse_connectors(client: ClientKind, text: &str) -> Result<Vec<Item>, MarketError> {
+    Ok(match client {
+        ClientKind::Claude => claude::parse_connectors(text),
+        ClientKind::Codex => codex::parse_connectors(text)?,
+        ClientKind::Gemini => gemini::parse_connectors(text),
+        ClientKind::OpenCode => opencode::parse_connectors(text),
         _ => vec![],
     })
 }
@@ -626,6 +631,9 @@ pub fn terminal_spec(
         (_, TerminalAction::AddConnector) => Ok(typed(format!("{name} mcp add "))),
         (_, TerminalAction::AddKnownConnector { id }) => {
             Ok(direct(known::connector_args(client, id)?))
+        }
+        (_, TerminalAction::ConnectorSignIn { id }) => {
+            Ok(direct(crate::mcp_servers::args::sign_in(client, id)?))
         }
         (_, TerminalAction::ProviderLogin { id }) => {
             Ok(direct(known::provider_login_args(client, id)?))

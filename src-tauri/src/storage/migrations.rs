@@ -425,6 +425,22 @@ pub const MIGRATIONS: &[&str] = &[
     CREATE INDEX automation_runs_by_automation ON automation_runs (automation_id, due_at);
     CREATE INDEX automation_runs_by_session ON automation_runs (session_id);
     "#,
+    // 29: MCP servers and where each is on (Phase 4 §6.7.3). Local only, as the CLIs' settings are.
+    r#"
+    CREATE TABLE mcp_servers (
+        name TEXT PRIMARY KEY,
+        target TEXT NOT NULL,           -- an address, or a command line
+        keys TEXT NOT NULL,             -- names of environment variables, by spaces; never values
+        created_at INTEGER NOT NULL
+    );
+    CREATE TABLE mcp_places (
+        server TEXT NOT NULL REFERENCES mcp_servers(name) ON DELETE CASCADE,
+        account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+        project_id TEXT REFERENCES projects(id) ON DELETE CASCADE   -- NULL: every project
+    );
+    CREATE UNIQUE INDEX mcp_places_once
+        ON mcp_places (server, account_id, ifnull(project_id, ''));
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

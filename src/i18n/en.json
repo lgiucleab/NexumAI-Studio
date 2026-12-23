@@ -299,7 +299,8 @@
       "agents": "Agents",
       "terminal": "Terminal",
       "passwords": "Passwords",
-      "integrations": "Integrations"
+      "integrations": "Integrations",
+      "mcp": "MCP servers"
     },
     "editor": {
       "body": "The code editor that \"Open in…\" uses. Saved on this device only.",
@@ -3592,5 +3593,51 @@
     "moveTo": "Move to…",
     "noBoards": "No projects yet",
     "noBoardsBody": "Projects of the repository’s owner on GitHub show up here."
+  },
+  "mcp": {
+    "intro": "Tools your agents can use. Add a server once and choose which agents and projects have it.",
+    "add": "Add server",
+    "addTitle": "Add an MCP server",
+    "none": "No servers yet.",
+    "checking": "Checking…",
+    "checkAgain": "Check again",
+    "edit": "Edit",
+    "remove": "Remove",
+    "removeTitle": "Remove {{name}}?",
+    "removeBody": "It is taken out of every agent and project it is on for.",
+    "removeOpenCode": "OpenCode has no command to remove a server. Delete \"{{name}}\" from its opencode.json yourself.",
+    "others": "Set up outside Nexum",
+    "othersHint": "You added these in the agent itself. Change them there or in Plugins.",
+    "allProjects": "All projects",
+    "offEverywhere": "Off everywhere",
+    "missing": "Not set on this computer: {{names}}",
+    "signIn": "Sign in…",
+    "signInTo": "Sign in to {{name}}",
+    "signInHint": "The agent's own command signs you in. Nexum doesn't see it.",
+    "signInGemini": "Gemini signs in from a chat: open one and type /mcp auth {{name}}",
+    "ok": "OK",
+    "health": {
+      "works": "Works",
+      "signedIn": "Signed in",
+      "open": "No sign-in needed",
+      "needsSignIn": "Not signed in",
+      "failed": "Doesn't answer"
+    },
+    "known": "Known servers",
+    "custom": "My own server",
+    "name": "Name",
+    "nameUsed": "There is a server with this name already.",
+    "target": "Address or command",
+    "targetHint": "https://… for a server on the web, or the command that starts it here. Don't put a key in it.",
+    "keys": "Variable with its key (optional)",
+    "keysHint": "The name of an environment variable, like DOCS_TOKEN. Never the key itself.",
+    "projects": "Projects",
+    "accounts": "On for these accounts",
+    "newChats": "New chats have it. A chat that is open gets it when its agent starts again.",
+    "save": "Save",
+    "saving": "Saving…",
+    "failedFor": "{{who}}: {{why}}",
+    "noProjects": "{{client}} can't keep a server to some projects only.",
+    "byHand": "{{client}} has no command for this. Add it by hand"
   }
 }

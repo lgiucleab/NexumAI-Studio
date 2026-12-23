@@ -78,6 +78,19 @@ pub enum Verb {
     OpenFolder,
 }
 
+/// How a connector stands, as far as its CLI tells.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum ConnectorHealth {
+    /// It answered, so it is signed in where it has to be.
+    Works,
+    SignedIn,
+    /// It has no sign-in.
+    Open,
+    NeedsSignIn,
+    Failed,
+}
+
 /// One row of a marketplace: a plugin, extension, npm package, skill or
 /// connector. All text is untrusted display data (plain text only).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
@@ -105,6 +118,10 @@ pub struct Item {
     pub installed: bool,
     /// Enabled or disabled, for installed items whose CLI reports it.
     pub enabled: Option<bool>,
+    /// Connectors only; absent when the CLI did not check it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub health: Option<ConnectorHealth>,
     pub verbs: Vec<Verb>,
 }
 
@@ -242,6 +259,21 @@ pub fn url_origin(s: &str) -> String {
     let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
     let host = authority.rsplit_once('@').map_or(authority, |(_, h)| h);
     format!("{scheme}://{host}")
+}
+
+/// Reads the words a CLI's `mcp list` ends a server's line with ("✔ Connected").
+pub fn health(status: &str) -> Option<ConnectorHealth> {
+    let s = status.to_lowercase();
+    // "disconnected" holds "connected", so what went wrong is looked for first.
+    if s.contains("needs auth") || s.contains("needs client") {
+        Some(ConnectorHealth::NeedsSignIn)
+    } else if s.contains("fail") || s.contains("disconnected") {
+        Some(ConnectorHealth::Failed)
+    } else if s.contains("connected") {
+        Some(ConnectorHealth::Works)
+    } else {
+        None
+    }
 }
 
 #[cfg(test)]

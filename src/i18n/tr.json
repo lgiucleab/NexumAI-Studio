@@ -299,7 +299,8 @@
       "agents": "Ajanlar",
       "terminal": "Terminal",
       "passwords": "Parolalar",
-      "integrations": "Entegrasyonlar"
+      "integrations": "Entegrasyonlar",
+      "mcp": "MCP sunucuları"
     },
     "editor": {
       "body": "\"Şununla aç…\" seçeneğinin kullandığı kod düzenleyici. Yalnızca bu cihazda saklanır.",
@@ -3592,5 +3593,51 @@
     "moveTo": "Şuraya taşı…",
     "noBoards": "Henüz proje yok",
     "noBoardsBody": "Depo sahibinin GitHub projeleri burada görünür."
+  },
+  "mcp": {
+    "intro": "Ajanlarının kullanabileceği araçlar. Bir sunucuyu bir kez ekle, hangi ajan ve projelerde olacağını seç.",
+    "add": "Sunucu ekle",
+    "addTitle": "MCP sunucusu ekle",
+    "none": "Henüz sunucu yok.",
+    "checking": "Denetleniyor…",
+    "checkAgain": "Yeniden denetle",
+    "edit": "Düzenle",
+    "remove": "Kaldır",
+    "removeTitle": "{{name}} kaldırılsın mı?",
+    "removeBody": "Açık olduğu tüm ajan ve projelerden kaldırılır.",
+    "removeOpenCode": "OpenCode’da sunucu kaldırma komutu yok. \"{{name}}\" öğesini opencode.json dosyasından kendin sil.",
+    "others": "Nexum dışında kurulanlar",
+    "othersHint": "Bunları ajanın kendisinde ekledin. Orada ya da Eklentiler’de değiştir.",
+    "allProjects": "Tüm projeler",
+    "offEverywhere": "Her yerde kapalı",
+    "missing": "Bu bilgisayarda tanımlı değil: {{names}}",
+    "signIn": "Oturum aç…",
+    "signInTo": "{{name}} için oturum aç",
+    "signInHint": "Oturumu ajanın kendi komutu açar. Nexum bunu görmez.",
+    "signInGemini": "Gemini oturumu sohbetten açar: bir sohbet aç ve /mcp auth {{name}} yaz",
+    "ok": "Tamam",
+    "health": {
+      "works": "Çalışıyor",
+      "signedIn": "Oturum açık",
+      "open": "Oturum gerekmez",
+      "needsSignIn": "Oturum açık değil",
+      "failed": "Yanıt vermiyor"
+    },
+    "known": "Bilinen sunucular",
+    "custom": "Kendi sunucum",
+    "name": "Ad",
+    "nameUsed": "Bu adda bir sunucu zaten var.",
+    "target": "Adres veya komut",
+    "targetHint": "Web’deki sunucu için https://… ya da onu burada başlatan komut. İçine anahtar yazma.",
+    "keys": "Anahtarının bulunduğu değişken (isteğe bağlı)",
+    "keysHint": "DOCS_TOKEN gibi bir ortam değişkeninin adı. Asla anahtarın kendisi değil.",
+    "projects": "Projeler",
+    "accounts": "Şu hesaplarda açık",
+    "newChats": "Yeni sohbetlerde olur. Açık bir sohbet, ajanı yeniden başlayınca alır.",
+    "save": "Kaydet",
+    "saving": "Kaydediliyor…",
+    "failedFor": "{{who}}: {{why}}",
+    "noProjects": "{{client}} bir sunucuyu yalnızca bazı projelerle sınırlayamaz.",
+    "byHand": "{{client}} için bunun komutu yok. Elle ekle"
   }
 }

@@ -138,7 +138,10 @@ import type {
   TelemetryStatus,
   TerminalAction,
   UsageSnapshot,
-  View
+  View,
+  McpPlace,
+  McpSetup,
+  SharedServer
 } from './bindings'
 
 export type {
@@ -314,7 +317,11 @@ export type {
   UsageInfo,
   UsageSnapshot,
   Verb,
-  View
+  View,
+  ConnectorHealth,
+  McpPlace,
+  McpSetup,
+  SharedServer
 } from './bindings'
 
 /** Every code the backend sends (mirrors `ERROR_CODES` in commands.rs). */
@@ -1249,6 +1256,18 @@ export const marketTerminal = (
   rows: number,
   onOutput: Channel<PtyMessage>
 ) => call<string>('market_terminal', z.string(), { accountId, action, cols, rows, onOutput })
+/** The MCP servers of Settings, and where each is on. */
+export const mcpServersList = () =>
+  call<SharedServer[]>('mcp_servers_list', z.array(s.sharedServerSchema))
+/** Well-known MCP servers: name and address. */
+export const mcpServersKnown = () =>
+  call<[string, string][]>('mcp_servers_known', z.array(z.tuple([z.string(), z.string()])))
+/** Turns a server on in `places` and off elsewhere; one result for each change. */
+export const mcpServersSave = (setup: McpSetup, places: McpPlace[]) =>
+  call<RunResult[]>('mcp_servers_save', z.array(s.runResultSchema), { setup, places })
+/** Turns a server off everywhere and forgets it. */
+export const mcpServersRemove = (name: string) =>
+  call<RunResult[]>('mcp_servers_remove', z.array(s.runResultSchema), { name })
 export const marketOpenFolder = (accountId: string, id: string) =>
   call<void>('market_open_folder', none, { accountId, id })
 export const marketOpenOpencodeConfig = (accountId: string) =>

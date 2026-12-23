@@ -299,7 +299,8 @@
       "agents": "Agenten",
       "terminal": "Terminal",
       "passwords": "Passwörter",
-      "integrations": "Integrationen"
+      "integrations": "Integrationen",
+      "mcp": "MCP-Server"
     },
     "editor": {
       "body": "Der Code-Editor, den „Öffnen in…“ verwendet. Wird nur auf diesem Gerät gespeichert.",
@@ -3592,5 +3593,51 @@
     "moveTo": "Verschieben nach…",
     "noBoards": "Noch keine Projekte",
     "noBoardsBody": "GitHub-Projekte des Repository-Besitzers erscheinen hier."
+  },
+  "mcp": {
+    "intro": "Werkzeuge für deine Agenten. Füge einen Server einmal hinzu und wähle, welche Agenten und Projekte ihn haben.",
+    "add": "Server hinzufügen",
+    "addTitle": "MCP-Server hinzufügen",
+    "none": "Noch keine Server.",
+    "checking": "Wird geprüft…",
+    "checkAgain": "Erneut prüfen",
+    "edit": "Bearbeiten",
+    "remove": "Entfernen",
+    "removeTitle": "{{name}} entfernen?",
+    "removeBody": "Er wird aus allen Agenten und Projekten entfernt, die ihn haben.",
+    "removeOpenCode": "OpenCode hat keinen Befehl zum Entfernen. Lösche „{{name}}“ selbst aus seiner opencode.json.",
+    "others": "Außerhalb von Nexum eingerichtet",
+    "othersHint": "Du hast sie im Agenten selbst hinzugefügt. Ändere sie dort oder unter Plugins.",
+    "allProjects": "Alle Projekte",
+    "offEverywhere": "Überall aus",
+    "missing": "Auf diesem Computer nicht gesetzt: {{names}}",
+    "signIn": "Anmelden…",
+    "signInTo": "Bei {{name}} anmelden",
+    "signInHint": "Der Befehl des Agenten meldet dich an. Nexum sieht davon nichts.",
+    "signInGemini": "Gemini meldet sich in einem Chat an: Öffne einen und tippe /mcp auth {{name}}",
+    "ok": "OK",
+    "health": {
+      "works": "Funktioniert",
+      "signedIn": "Angemeldet",
+      "open": "Keine Anmeldung nötig",
+      "needsSignIn": "Nicht angemeldet",
+      "failed": "Antwortet nicht"
+    },
+    "known": "Bekannte Server",
+    "custom": "Eigener Server",
+    "name": "Name",
+    "nameUsed": "Es gibt schon einen Server mit diesem Namen.",
+    "target": "Adresse oder Befehl",
+    "targetHint": "https://… für einen Server im Web oder der Befehl, der ihn hier startet. Keinen Schlüssel eintragen.",
+    "keys": "Variable mit dem Schlüssel (optional)",
+    "keysHint": "Der Name einer Umgebungsvariable wie DOCS_TOKEN. Nie der Schlüssel selbst.",
+    "projects": "Projekte",
+    "accounts": "An für diese Konten",
+    "newChats": "Neue Chats haben ihn. Ein offener Chat bekommt ihn, wenn sein Agent neu startet.",
+    "save": "Speichern",
+    "saving": "Wird gespeichert…",
+    "failedFor": "{{who}}: {{why}}",
+    "noProjects": "{{client}} kann einen Server nicht auf einzelne Projekte beschränken.",
+    "byHand": "{{client}} hat dafür keinen Befehl. Von Hand hinzufügen"
   }
 }

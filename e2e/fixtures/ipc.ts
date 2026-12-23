@@ -17,6 +17,7 @@ import type { InvokeArgs } from '@tauri-apps/api/core'
 import { automationReplies } from './automations'
 import { browserReplies } from './browser'
 import { issueReplies } from './issues'
+import { mcpServerReplies } from './mcpServers'
 import { fileReplies } from './files'
 import { followUpReplies } from './followUps'
 import { accountReplies, turn } from './limits'
@@ -153,6 +154,7 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   app_status: () => null,
   ...automationReplies,
   ...issueReplies,
+  ...mcpServerReplies,
   ...browserReplies,
   system_fonts: () => ['Arial', 'Georgia', 'Menlo'],
   keep_awake_set: ({ mode, screen }) => ({ mode, screen, active: mode === 'on' }),

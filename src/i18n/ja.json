@@ -299,7 +299,8 @@
       "agents": "エージェント",
       "terminal": "ターミナル",
       "passwords": "パスワード",
-      "integrations": "連携"
+      "integrations": "連携",
+      "mcp": "MCP サーバー"
     },
     "editor": {
       "body": "「Open in…」で使うコードエディタです。このデバイスにのみ保存されます。",
@@ -3581,5 +3582,51 @@
     "moveTo": "移動先…",
     "noBoards": "プロジェクトはまだありません",
     "noBoardsBody": "リポジトリ所有者の GitHub プロジェクトがここに表示されます。"
+  },
+  "mcp": {
+    "intro": "エージェントが使えるツールです。サーバーを一度追加し、使うエージェントとプロジェクトを選びます。",
+    "add": "サーバーを追加",
+    "addTitle": "MCP サーバーを追加",
+    "none": "サーバーはまだありません。",
+    "checking": "確認中…",
+    "checkAgain": "もう一度確認",
+    "edit": "編集",
+    "remove": "削除",
+    "removeTitle": "{{name}} を削除しますか？",
+    "removeBody": "有効なすべてのエージェントとプロジェクトから削除されます。",
+    "removeOpenCode": "OpenCode にはサーバーを削除するコマンドがありません。opencode.json から「{{name}}」を自分で削除してください。",
+    "others": "Nexum の外で設定したもの",
+    "othersHint": "エージェント側で追加したものです。変更はそちらかプラグインで行います。",
+    "allProjects": "すべてのプロジェクト",
+    "offEverywhere": "すべてオフ",
+    "missing": "このコンピューターで未設定: {{names}}",
+    "signIn": "サインイン…",
+    "signInTo": "{{name}} にサインイン",
+    "signInHint": "エージェント自身のコマンドでサインインします。Nexum には見えません。",
+    "signInGemini": "Gemini はチャットからサインインします。チャットを開いて /mcp auth {{name}} と入力してください",
+    "ok": "OK",
+    "health": {
+      "works": "動作中",
+      "signedIn": "サインイン済み",
+      "open": "サインイン不要",
+      "needsSignIn": "未サインイン",
+      "failed": "応答なし"
+    },
+    "known": "既知のサーバー",
+    "custom": "自分のサーバー",
+    "name": "名前",
+    "nameUsed": "この名前のサーバーはすでにあります。",
+    "target": "アドレスまたはコマンド",
+    "targetHint": "Web のサーバーは https://…、またはここで起動するコマンド。キーは入れないでください。",
+    "keys": "キーを入れた変数（任意）",
+    "keysHint": "DOCS_TOKEN のような環境変数の名前。キーそのものは入れません。",
+    "projects": "プロジェクト",
+    "accounts": "有効にするアカウント",
+    "newChats": "新しいチャットで使えます。開いているチャットはエージェントの再起動後に使えます。",
+    "save": "保存",
+    "saving": "保存中…",
+    "failedFor": "{{who}}: {{why}}",
+    "noProjects": "{{client}} はサーバーを一部のプロジェクトだけに限定できません。",
+    "byHand": "{{client}} にはこのためのコマンドがありません。手動で追加"
   }
 }

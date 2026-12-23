@@ -9,6 +9,7 @@
  */
 import {
   BellIcon,
+  BlocksIcon,
   BotIcon,
   ChevronLeftIcon,
   CodeIcon,
@@ -53,6 +54,7 @@ import { EditorSection } from './sections/Editor'
 import { IntegrationsSection } from './sections/Integrations'
 import { NotificationsSection } from './sections/Notifications'
 import { BrowserSection } from './sections/Browser'
+import { McpServersSection } from './sections/McpServers'
 import { PasswordsSection } from './sections/Passwords'
 import { PrivacySection } from './sections/Privacy'
 import { ProfileSection } from './sections/Profile'
@@ -73,6 +75,7 @@ const SECTION: Record<SectionId, { icon: LucideIcon; body: ComponentType }> = {
   accounts: { icon: UsersIcon, body: AccountsSection },
   agents: { icon: BotIcon, body: AgentsSection },
   integrations: { icon: PlugIcon, body: IntegrationsSection },
+  mcp: { icon: BlocksIcon, body: McpServersSection },
   appearance: { icon: SunIcon, body: AppearanceSection },
   chat: { icon: MessageSquareIcon, body: ChatSection },
   terminal: { icon: SquareTerminalIcon, body: TerminalSection },

@@ -187,6 +187,14 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
       keywords: ['atlassian', 'issues', 'token']
     }
   ],
+  mcp: [
+    {
+      id: 'mcp',
+      title: 'settings.sections.mcp',
+      description: 'mcp.intro',
+      keywords: ['tools', 'connectors', 'server']
+    }
+  ],
   ssh: [{ id: 'systemSsh', title: 'settings.ssh.system', description: 'settings.ssh.systemBody' }],
   browser: [
     {

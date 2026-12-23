@@ -299,7 +299,8 @@
       "agents": "智能体",
       "terminal": "终端",
       "passwords": "密码",
-      "integrations": "集成"
+      "integrations": "集成",
+      "mcp": "MCP 服务器"
     },
     "editor": {
       "body": "“打开方式…”使用的代码编辑器。仅保存在此设备上。",
@@ -3581,5 +3582,51 @@
     "moveTo": "移动到…",
     "noBoards": "还没有项目",
     "noBoardsBody": "仓库所有者的 GitHub 项目会显示在这里。"
+  },
+  "mcp": {
+    "intro": "供代理使用的工具。只需添加一次服务器，再选择哪些代理和项目可以使用。",
+    "add": "添加服务器",
+    "addTitle": "添加 MCP 服务器",
+    "none": "还没有服务器。",
+    "checking": "正在检查…",
+    "checkAgain": "重新检查",
+    "edit": "编辑",
+    "remove": "移除",
+    "removeTitle": "移除 {{name}}？",
+    "removeBody": "将从所有启用它的代理和项目中移除。",
+    "removeOpenCode": "OpenCode 没有移除服务器的命令。请自行从 opencode.json 中删除“{{name}}”。",
+    "others": "在 Nexum 之外设置",
+    "othersHint": "这些是在代理中添加的。请在代理或插件中更改。",
+    "allProjects": "所有项目",
+    "offEverywhere": "全部关闭",
+    "missing": "此电脑上未设置：{{names}}",
+    "signIn": "登录…",
+    "signInTo": "登录 {{name}}",
+    "signInHint": "由代理自己的命令完成登录，Nexum 看不到。",
+    "signInGemini": "Gemini 在聊天中登录：打开聊天并输入 /mcp auth {{name}}",
+    "ok": "好",
+    "health": {
+      "works": "正常",
+      "signedIn": "已登录",
+      "open": "无需登录",
+      "needsSignIn": "未登录",
+      "failed": "无响应"
+    },
+    "known": "常见服务器",
+    "custom": "自定义服务器",
+    "name": "名称",
+    "nameUsed": "已有同名服务器。",
+    "target": "地址或命令",
+    "targetHint": "网络服务器填 https://…，或填在本机启动它的命令。不要填入密钥。",
+    "keys": "存放密钥的变量（可选）",
+    "keysHint": "环境变量的名称，例如 DOCS_TOKEN。切勿填写密钥本身。",
+    "projects": "项目",
+    "accounts": "为这些帐户启用",
+    "newChats": "新聊天即可使用。已打开的聊天在代理重新启动后生效。",
+    "save": "保存",
+    "saving": "正在保存…",
+    "failedFor": "{{who}}：{{why}}",
+    "noProjects": "{{client}} 无法将服务器限制在部分项目。",
+    "byHand": "{{client}} 没有对应命令。请手动添加"
   }
 }

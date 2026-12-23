@@ -299,7 +299,8 @@
       "agents": "Agents",
       "terminal": "Terminal",
       "passwords": "Mots de passe",
-      "integrations": "Intégrations"
+      "integrations": "Intégrations",
+      "mcp": "Serveurs MCP"
     },
     "editor": {
       "body": "L'éditeur de code utilisé par « Ouvrir dans… ». Enregistré sur cet appareil uniquement.",
@@ -3592,5 +3593,51 @@
     "moveTo": "Déplacer vers…",
     "noBoards": "Aucun projet pour l’instant",
     "noBoardsBody": "Les projets GitHub du propriétaire du dépôt apparaissent ici."
+  },
+  "mcp": {
+    "intro": "Des outils pour vos agents. Ajoutez un serveur une fois et choisissez les agents et projets qui l’ont.",
+    "add": "Ajouter un serveur",
+    "addTitle": "Ajouter un serveur MCP",
+    "none": "Aucun serveur pour l’instant.",
+    "checking": "Vérification…",
+    "checkAgain": "Vérifier à nouveau",
+    "edit": "Modifier",
+    "remove": "Retirer",
+    "removeTitle": "Retirer {{name}} ?",
+    "removeBody": "Il est retiré de tous les agents et projets qui l’ont.",
+    "removeOpenCode": "OpenCode n’a pas de commande pour retirer un serveur. Supprimez vous-même « {{name}} » de son opencode.json.",
+    "others": "Configurés hors de Nexum",
+    "othersHint": "Vous les avez ajoutés dans l’agent. Modifiez-les là ou dans Plugins.",
+    "allProjects": "Tous les projets",
+    "offEverywhere": "Désactivé partout",
+    "missing": "Non défini sur cet ordinateur : {{names}}",
+    "signIn": "Se connecter…",
+    "signInTo": "Se connecter à {{name}}",
+    "signInHint": "La commande de l’agent vous connecte. Nexum ne voit rien.",
+    "signInGemini": "Gemini se connecte depuis un chat : ouvrez-en un et tapez /mcp auth {{name}}",
+    "ok": "OK",
+    "health": {
+      "works": "Fonctionne",
+      "signedIn": "Connecté",
+      "open": "Sans connexion",
+      "needsSignIn": "Non connecté",
+      "failed": "Ne répond pas"
+    },
+    "known": "Serveurs connus",
+    "custom": "Mon propre serveur",
+    "name": "Nom",
+    "nameUsed": "Un serveur porte déjà ce nom.",
+    "target": "Adresse ou commande",
+    "targetHint": "https://… pour un serveur web, ou la commande qui le lance ici. N’y mettez pas de clé.",
+    "keys": "Variable contenant sa clé (facultatif)",
+    "keysHint": "Le nom d’une variable d’environnement, comme DOCS_TOKEN. Jamais la clé.",
+    "projects": "Projets",
+    "accounts": "Actif pour ces comptes",
+    "newChats": "Les nouveaux chats l’ont. Un chat ouvert l’obtient au redémarrage de son agent.",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "failedFor": "{{who}} : {{why}}",
+    "noProjects": "{{client}} ne peut pas limiter un serveur à certains projets.",
+    "byHand": "{{client}} n’a pas de commande pour cela. Ajoutez-le à la main"
   }
 }

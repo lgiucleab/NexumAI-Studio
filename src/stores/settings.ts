@@ -13,6 +13,7 @@ export type SectionId =
   | 'accounts'
   | 'agents'
   | 'integrations'
+  | 'mcp'
   | 'appearance'
   | 'chat'
   | 'terminal'
@@ -33,7 +34,7 @@ export type SectionId =
 
 /** The sections in nav order, in groups the nav separates with a line. */
 export const SECTION_GROUPS: SectionId[][] = [
-  ['profile', 'accounts', 'agents', 'integrations'],
+  ['profile', 'accounts', 'agents', 'integrations', 'mcp'],
   [
     'appearance',
     'chat',

@@ -58,7 +58,23 @@ pub async fn run_cli(
     timeout: Duration,
     extra_env: &[(OsString, OsString)],
 ) -> Result<String, MarketError> {
+    run_cli_in(client, cli, account, args, timeout, extra_env, None).await
+}
+
+/// [`run_cli`] in `folder`, for what a CLI keeps by project.
+pub async fn run_cli_in(
+    client: ClientKind,
+    cli: &Path,
+    account: &AccountRef,
+    args: &[OsString],
+    timeout: Duration,
+    extra_env: &[(OsString, OsString)],
+    folder: Option<&Path>,
+) -> Result<String, MarketError> {
     let mut cmd = tokio::process::Command::new(cli);
+    if let Some(f) = folder {
+        cmd.current_dir(f);
+    }
     cmd.args(args)
         .envs(account_env(client, cli, account.config_dir.as_deref()))
         .envs(extra_env.iter().cloned());

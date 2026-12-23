@@ -3469,6 +3469,7 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_yaml_ng",
+ "shell-words",
  "sherpa-onnx",
  "soup3",
  "specta",
