@@ -23,7 +23,7 @@ export type TrustChoice = 'skip' | 'once' | 'trust'
 
 /** What the approval prompt shows. */
 export type TrustRequest = {
-  kind: HookKind
+  kind: HookKind | 'machine'
   project: string
   fileName: string
   script: string
@@ -71,10 +71,10 @@ export type HooksStore = {
   archiveChoice(sessionId: string, projectId: string): Promise<ArchiveChoice>
 }
 
-/** Asks for approval when `plan` needs it; the answer as an archive/setup choice. */
-async function approval(
-  plan: RunPlan,
-  kind: HookKind,
+/** Asks for approval when `plan` needs it; the answer as whether it runs, and for which hash. */
+export async function approval(
+  plan: Pick<RunPlan, 'plan' | 'trusted' | 'changed' | 'fileName'>,
+  kind: TrustRequest['kind'],
   projectId: string
 ): Promise<{ run: boolean; approvedOnce: string | null }> {
   if (plan.trusted) {

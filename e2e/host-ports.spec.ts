@@ -13,6 +13,7 @@ const row = (id: string, name: string, state: HostRow['state']): HostRow => ({
   state,
   helper: state === 'on' ? 'on' : null,
   running: 0,
+  machine: null,
   error: null
 })
 

@@ -128,6 +128,7 @@ pub fn run() {
             app.manage(issues::commands::Logins::default());
             app.manage(bots::commands::Bots::default());
             app.manage(ssh::commands::Hosts::default());
+            app.manage(ssh::machines::Making::default());
             if let Ok(r) = &app.state::<commands::AppState>().0 {
                 let handle = app.handle().clone();
                 r.sessions.tasks.set_listener(Box::new(move |list| {
@@ -179,6 +180,10 @@ pub fn run() {
             ssh::commands::ssh_ports,
             ssh::commands::ssh_forward,
             ssh::commands::ssh_unforward,
+            ssh::machines::machines_list,
+            ssh::machines::machine_create,
+            ssh::machines::machine_stop,
+            ssh::machines::machine_destroy,
             ssh::commands::ssh_disconnect,
             ssh::commands::ssh_install,
             ssh::commands::ssh_uninstall,

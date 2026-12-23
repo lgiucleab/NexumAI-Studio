@@ -168,6 +168,8 @@ pub const ERROR_CODES: &[&str] = &[
     "ssh.in_use",
     "ssh.port",
     "ssh.stopped",
+    "ssh.machine",
+    "ssh.machine_left",
     "speech.download",
     "speech.corrupt",
     "speech.not_downloaded",

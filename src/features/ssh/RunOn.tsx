@@ -18,6 +18,7 @@ import { SignInDialog } from '../accounts/SignInDialog'
 import { HostAccounts } from './HostAccounts'
 import { HostDialog } from './HostDialog'
 import { HostDot } from './HostDot'
+import { Machines } from './Machines'
 
 const LABEL = 'px-2 pb-0.5 text-[12px] text-muted-foreground'
 const ROW =
@@ -139,6 +140,7 @@ export function RunOn({ projectId }: { projectId: string }) {
           >
             {t('ssh.addHost')}
           </button>
+          <Machines projectId={projectId} onAsk={() => setOpen(false)} />
           {row && picked && row.state === 'on' && row.helper === 'on' && (
             <div key={row.host.id} className="flex flex-col gap-2 pt-1.5">
               <Folder host={row.host} projectId={projectId} />

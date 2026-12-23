@@ -17,6 +17,7 @@ import type {
   BotRow,
   HostAccount,
   HostPort,
+  MachinePlan,
   WslDistro,
   HostRow,
   BotSetup,
@@ -166,6 +167,7 @@ export type {
   BotRow,
   HostAccount,
   HostPort,
+  MachinePlan,
   WslDistro,
   HostRow,
   BotSetup,
@@ -373,6 +375,8 @@ export const ERROR_CODES = [
   'ssh.in_use',
   'ssh.port',
   'ssh.stopped',
+  'ssh.machine',
+  'ssh.machine_left',
   'session.already_answered',
   'phone.sign_in',
   'phone.unreachable',
@@ -1531,6 +1535,17 @@ export const sshForward = (id: string, there: number, here: number | null) =>
 /** Closes a port of a host on this computer. */
 export const sshUnforward = (id: string, there: number) =>
   call<void>('ssh_unforward', none, { id, there })
+/** The cloud machines a project's repo file can make. */
+export const machinesList = (projectId: string) =>
+  call<MachinePlan[]>('machines_list', z.array(s.machinePlanSchema), { projectId })
+/** Makes one and adds it as a host; null when it was stopped. */
+export const machineCreate = (projectId: string, name: string, approvedOnce: string | null) =>
+  call<string | null>('machine_create', z.string().nullable(), { projectId, name, approvedOnce })
+/** Stops making one; what was made is taken away. */
+export const machineStop = (projectId: string, name: string) =>
+  call<void>('machine_stop', none, { projectId, name })
+/** Ends a host's machine with the script it was made with, and removes the host. */
+export const machineDestroy = (id: string) => call<void>('machine_destroy', none, { id })
 /** Ends the link to a host. */
 export const sshDisconnect = (id: string) => call<void>('ssh_disconnect', none, { id })
 /** Puts the helper on a connected host; an older one ends with all it runs. */

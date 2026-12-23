@@ -254,7 +254,9 @@
       "account": "Ce compte appartient à un autre ordinateur que le dossier de cette discussion.",
       "in_use": "Des discussions utilisent encore cet hôte. Supprimez-les d’abord, puis retirez-le.",
       "port": "Ce port ne peut pas être ouvert sur cet ordinateur : un autre programme l’utilise, ou il exige des droits d’administrateur. Choisissez un autre numéro.",
-      "stopped": "Cette distribution Linux est arrêtée. La connexion la démarre."
+      "stopped": "Cette distribution Linux est arrêtée. La connexion la démarre.",
+      "machine": "La machine n’a pas pu être créée. Le script de destruction a été exécuté : il ne devrait rien rester.",
+      "machine_left": "Le script de destruction a échoué. La machine tourne peut-être encore et peut coûter de l’argent : vérifiez auprès de votre fournisseur cloud."
     }
   },
   "clients": {
@@ -2863,7 +2865,11 @@
       "alwaysScope": "Toujours faire confiance exécute les futures modifications de {{file}} dans {{project}} sans demander.",
       "skip": "Ne pas exécuter",
       "once": "Exécuter une fois",
-      "always": "Toujours faire confiance"
+      "always": "Toujours faire confiance",
+      "machineTitle": "Créer une machine dans le cloud avec les scripts de {{project}} ?",
+      "machineChangedTitle": "Les scripts de machine de {{project}} ont changé : exécuter la nouvelle version ?",
+      "machineBody": "Le {{file}} de ce dépôt exécute le premier sur votre ordinateur maintenant, et le second quand vous détruirez la machine. Votre fournisseur cloud peut vous facturer. Exécutez-les seulement si vous faites confiance à {{project}}.",
+      "machineScript": "Scripts de création et de destruction"
     },
     "settings": {
       "title": "Hooks de worktree",
@@ -3908,6 +3914,20 @@
       "add": "Ajouter",
       "start": "Démarrer et ajouter",
       "note": "Le même assistant fonctionne dans la distribution. Une distribution arrêtée n’est jamais démarrée sans vous."
+    },
+    "machines": {
+      "title": "Machines dans le cloud",
+      "experimental": "Expérimental",
+      "create": "Créer",
+      "creating": "Création…",
+      "stop": "Arrêter la création de {{name}}",
+      "stopShort": "Arrêter",
+      "note": "Votre script crée la machine et affiche comment la joindre par SSH.",
+      "destroy": "Détruire la machine",
+      "destroyTitle": "Détruire {{name}} ?",
+      "destroyBody": "Exécute le script de destruction défini à sa création. Tout ce qui est sur la machine est perdu.",
+      "destroyYes": "Détruire",
+      "removeBody": "Elle quitte seulement cette liste. La machine continue de tourner et peut coûter de l’argent ; « Détruire la machine » y met fin."
     }
   }
 }

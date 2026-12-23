@@ -12,6 +12,7 @@ const row = (id: string, inUse: boolean, state = 'off') => ({
   state,
   helper: 'missing',
   running: 0,
+  machine: null,
   error: null
 })
 let connected: unknown[] = []

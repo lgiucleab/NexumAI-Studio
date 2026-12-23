@@ -12,6 +12,8 @@ const RAW_MESSAGE = new Set([
   'file.failed',
   'update.failed',
   'hooks.archive_failed',
+  'ssh.machine',
+  'ssh.machine_left',
   'mcp.failed',
   'issues.refused',
   'issues.offline'

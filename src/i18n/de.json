@@ -254,7 +254,9 @@
       "account": "Dieses Konto gehört zu einem anderen Computer als der Ordner dieses Chats.",
       "in_use": "Chats verwenden diesen Host noch. Lösche sie zuerst und entferne ihn dann.",
       "port": "Dieser Port kann auf diesem Computer nicht geöffnet werden: Ein anderes Programm nutzt ihn oder er braucht Administratorrechte. Wähle eine andere Nummer.",
-      "stopped": "Diese Linux-Distribution ist gestoppt. Beim Verbinden wird sie gestartet."
+      "stopped": "Diese Linux-Distribution ist gestoppt. Beim Verbinden wird sie gestartet.",
+      "machine": "Die Maschine konnte nicht erstellt werden. Das Löschskript lief, es sollte also nichts übrig sein.",
+      "machine_left": "Das Löschskript ist fehlgeschlagen. Die Maschine läuft vielleicht noch und kostet Geld: Prüfe es bei deinem Cloud-Anbieter."
     }
   },
   "clients": {
@@ -2863,7 +2865,11 @@
       "alwaysScope": "Immer vertrauen führt künftige Änderungen an {{file}} in {{project}} ohne Nachfrage aus.",
       "skip": "Nicht ausführen",
       "once": "Einmal ausführen",
-      "always": "Immer vertrauen"
+      "always": "Immer vertrauen",
+      "machineTitle": "Cloud-Maschine mit den Skripten von {{project}} erstellen?",
+      "machineChangedTitle": "Die Maschinenskripte von {{project}} haben sich geändert: neue Version ausführen?",
+      "machineBody": "Die {{file}} dieses Repositorys führt das erste jetzt auf deinem Computer aus und das zweite, wenn du die Maschine löschst. Dein Cloud-Anbieter kann dir Kosten berechnen. Führe sie nur aus, wenn du {{project}} vertraust.",
+      "machineScript": "Skripte zum Erstellen und Löschen"
     },
     "settings": {
       "title": "Worktree-Hooks",
@@ -3908,6 +3914,20 @@
       "add": "Hinzufügen",
       "start": "Starten und hinzufügen",
       "note": "Derselbe Helfer läuft in der Distribution. Eine gestoppte wird nie ohne dich gestartet."
+    },
+    "machines": {
+      "title": "Cloud-Maschinen",
+      "experimental": "Experimentell",
+      "create": "Erstellen",
+      "creating": "Wird erstellt…",
+      "stop": "Erstellen von {{name}} stoppen",
+      "stopShort": "Stoppen",
+      "note": "Dein Skript erstellt die Maschine und gibt aus, wie sie per SSH erreichbar ist.",
+      "destroy": "Maschine löschen",
+      "destroyTitle": "{{name}} löschen?",
+      "destroyBody": "Führt das Löschskript aus, mit dem sie erstellt wurde. Alles auf der Maschine geht verloren.",
+      "destroyYes": "Löschen",
+      "removeBody": "Sie verschwindet nur aus dieser Liste. Die Maschine läuft weiter und kann Geld kosten; „Maschine löschen“ beendet sie."
     }
   }
 }

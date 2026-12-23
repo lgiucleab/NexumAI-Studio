@@ -1,6 +1,6 @@
 /** The mocked backend's SSH hosts: none at first; `web` and `gpu` are in the user's SSH config. */
 import { emit } from '@tauri-apps/api/event'
-import type { Account, HostPort, HostRow, WslDistro } from '../../src/lib/api'
+import type { Account, HostPort, HostRow, MachinePlan, WslDistro } from '../../src/lib/api'
 
 declare global {
   // Merges into the DOM's Window, which only an interface can do.
@@ -10,6 +10,10 @@ declare global {
     __hosts?: HostRow[]
     /** The Linux distributions of this computer; none, unless a test sets them. */
     __wsl?: WslDistro[]
+    /** The cloud machines of the project's repo file, and the end of making one. */
+    __machines?: MachinePlan[]
+    __machineMade?: (error?: string) => void
+    __machineStopped?: () => void
     __changeHost: (id: string, part: Partial<HostRow>) => void
   }
 }
@@ -62,6 +66,7 @@ export const hostReplies: Record<string, (args: Record<string, unknown>) => unkn
         state: 'off',
         helper: null,
         running: 0,
+        machine: null,
         error: null
       }
     ]
@@ -100,6 +105,26 @@ export const hostReplies: Record<string, (args: Record<string, unknown>) => unkn
     }
     return (folders[String(id)] = String(folder).replace('~', '/home/me'))
   },
+  machines_list: () => window.__machines ?? [],
+  machine_create: ({ name, approvedOnce }) => {
+    if (!approvedOnce) {
+      throw { code: 'hooks.untrusted', message: 'not approved' }
+    }
+    // Waits until the test says how it went.
+    return new Promise((resolve, reject) => {
+      window.__machineMade = (error) => {
+        if (error) {
+          return reject({ code: 'ssh.machine', message: error })
+        }
+        const id = hostReplies.ssh_add!({ host: 'root@10.0.0.7', name })
+        change(id, { machine: String(name) })
+        resolve(id)
+      }
+      window.__machineStopped = () => resolve(null)
+    })
+  },
+  machine_stop: () => window.__machineStopped?.() ?? null,
+  machine_destroy: ({ id }) => hostReplies.ssh_remove!({ id }),
   ssh_ports: () => ports,
   ssh_forward: ({ there, here }) => {
     if (here === 22) {

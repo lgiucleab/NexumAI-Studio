@@ -22,6 +22,8 @@ const MAX_FILE: u64 = 256 * 1024;
 const MAX_STRING: usize = 64 * 1024;
 /// Shared folders read from the file; later ones are ignored.
 const MAX_SHARED: usize = 100;
+/// Machines read from the file; later ones are ignored.
+const MAX_MACHINES: usize = 50;
 /// The longest a hidden script (archive, or an automation's setup) may run.
 pub const HIDDEN_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 
@@ -45,6 +47,34 @@ pub struct RepoHooks {
     /// the UI, so not in the bindings).
     #[serde(skip)]
     pub shared_directories: Vec<String>,
+    /// `machines`: only those with both of their commands. They have a list of their own.
+    #[serde(skip)]
+    pub machines: Vec<Machine>,
+}
+
+/// A cloud machine the repo file can make (`machines:`, `ssh::machines`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Machine {
+    pub name: String,
+    pub create: String,
+    pub destroy: String,
+}
+
+impl Machine {
+    /// What the user approves: both commands, since making one is a promise to end it.
+    pub fn plan(&self) -> HookPlan {
+        let end = |s: &str| s.trim_end().to_owned();
+        let both = format!(
+            "# create\n{}\n\n# destroy\n{}",
+            end(&self.create),
+            end(&self.destroy)
+        );
+        HookPlan {
+            hash: Some(tagged_hash("machine", &both)),
+            file_script: Some(both.clone()),
+            script: both,
+        }
+    }
 }
 
 /// When a new worktree runs setup by default.
@@ -135,6 +165,20 @@ pub fn parse_repo_file(text: &str) -> Result<RepoHooks, String> {
             .take(MAX_SHARED)
             .filter_map(|v| super::worktree_files::clean_path(v.as_str()?))
             .collect(),
+        machines: root
+            .get("machines")
+            .and_then(Value::as_mapping)
+            .into_iter()
+            .flatten()
+            .take(MAX_MACHINES)
+            .filter_map(|(name, m)| {
+                Some(Machine {
+                    name: script(Some(name))?.trim().to_owned(),
+                    create: script(m.get("create"))?,
+                    destroy: script(m.get("destroy"))?,
+                })
+            })
+            .collect(),
     })
 }
 
@@ -194,7 +238,12 @@ pub fn content_hash(kind: HookKind, script: &str) -> String {
         HookKind::Setup => "setup",
         HookKind::Archive => "archive",
     };
-    let d = digest::digest(&digest::SHA256, format!("{tag}\0{script}").as_bytes());
+    tagged_hash(tag, script)
+}
+
+/// `text` hashed for one use only: approved as one kind of script, it is not approved as another.
+fn tagged_hash(tag: &str, text: &str) -> String {
+    let d = digest::digest(&digest::SHA256, format!("{tag}\0{text}").as_bytes());
     hex::encode(d.as_ref())
 }
 
@@ -402,6 +451,17 @@ pub async fn run_hidden(
     env: Vec<(OsString, OsString)>,
     limit: std::time::Duration,
 ) -> Result<(), ScriptError> {
+    run_output(script, dir, env, limit, None).await.map(|_| ())
+}
+
+/// [`run_hidden`], giving what the script printed on stdout. It is also stopped by `stop`.
+pub async fn run_output(
+    script: &str,
+    dir: &Path,
+    env: Vec<(OsString, OsString)>,
+    limit: std::time::Duration,
+    stop: Option<crate::process::StopSignal>,
+) -> Result<String, ScriptError> {
     use tokio::process::Command;
     let broken = |e: std::io::Error| ScriptError::Broken(e.to_string());
     // The runner file lives only for this run.
@@ -420,14 +480,19 @@ pub async fn run_hidden(
         c
     };
     cmd.current_dir(dir).envs(env);
-    let out = crate::process::output_within(cmd, None, limit).await;
+    let mut quiet = |_: &[u8]| {};
+    let watch = stop.map(|stop| crate::process::Watch {
+        stderr: &mut quiet,
+        stop,
+    });
+    let out = crate::process::output_watched(cmd, None, limit, watch).await;
     let _ = std::fs::remove_file(&file);
     let out = out.map_err(|e| match e {
         crate::process::RunError::Timeout => ScriptError::Timeout(limit),
         e => ScriptError::Broken(e.to_string()),
     })?;
     if out.status.success() {
-        return Ok(());
+        return Ok(String::from_utf8_lossy(&out.stdout).into_owned());
     }
     // The last lines of output (stderr after stdout), enough to see why it failed.
     let text = format!(
@@ -480,6 +545,35 @@ mod tests {
             RepoHooks::default()
         );
         assert_eq!(parse_repo_file("").unwrap(), RepoHooks::default());
+    }
+
+    #[test]
+    fn machines_need_both_commands_and_an_approval_of_their_own() {
+        let h = parse_repo_file(
+            "machines:\n  sandbox:\n    create: ./up.sh\n    destroy: ./down.sh\n  half:\n    create: ./up.sh\n  5: x\n",
+        )
+        .unwrap();
+        let [m] = &h.machines[..] else {
+            panic!("{:?}", h.machines);
+        };
+        assert_eq!(m.name, "sandbox");
+        let plan = m.plan();
+        assert_eq!(plan.script, "# create\n./up.sh\n\n# destroy\n./down.sh");
+        assert!(!trusted(&plan, &HookSettings::default()));
+        // Another `destroy` has to be approved again.
+        let mut other = m.clone();
+        other.destroy = "rm -rf ~".into();
+        let settings = HookSettings {
+            approved: vec![plan.hash.clone().unwrap()],
+            ..HookSettings::default()
+        };
+        assert!(trusted(&plan, &settings) && !trusted(&other.plan(), &settings));
+        assert!(!may_run(
+            &other.plan(),
+            &HookSettings::default(),
+            plan.hash.as_deref()
+        ));
+        assert_eq!(parse_repo_file("machines: [1]\n").unwrap().machines, []);
     }
 
     #[test]

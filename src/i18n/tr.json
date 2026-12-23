@@ -254,7 +254,9 @@
       "account": "Bu hesap, bu sohbetin klasörünün bulunduğu bilgisayara ait değil.",
       "in_use": "Bu ana makineyi hâlâ kullanan sohbetler var. Önce onları sil, sonra kaldır.",
       "port": "Bu port bu bilgisayarda açılamıyor: başka bir program kullanıyor ya da yönetici hakkı gerekiyor. Başka bir numara seç.",
-      "stopped": "Bu Linux dağıtımı durdurulmuş. Bağlanınca başlatılır."
+      "stopped": "Bu Linux dağıtımı durdurulmuş. Bağlanınca başlatılır.",
+      "machine": "Makine oluşturulamadı. Yok etme betiği çalıştı, geriye bir şey kalmamış olmalı.",
+      "machine_left": "Yok etme betiği başarısız oldu. Makine hâlâ çalışıyor ve ücret oluşturuyor olabilir: bulut sağlayıcından kontrol et."
     }
   },
   "clients": {
@@ -2863,7 +2865,11 @@
       "alwaysScope": "Her zaman güven, {{project}} içindeki gelecekteki {{file}} değişikliklerini sormadan çalıştırır.",
       "skip": "Çalıştırma",
       "once": "Bir kez çalıştır",
-      "always": "Her zaman güven"
+      "always": "Her zaman güven",
+      "machineTitle": "{{project}} betikleriyle bulut makinesi oluşturulsun mu?",
+      "machineChangedTitle": "{{project}} makine betikleri değişti: yeni sürüm çalıştırılsın mı?",
+      "machineBody": "Bu deponun {{file}} dosyası ilkini şimdi bilgisayarında, ikincisini makineyi yok ettiğinde çalıştırır. Bulut sağlayıcın ücret alabilir. Yalnızca {{project}} projesine güveniyorsan çalıştır.",
+      "machineScript": "Oluşturma ve yok etme betikleri"
     },
     "settings": {
       "title": "Worktree kancaları",
@@ -3908,6 +3914,20 @@
       "add": "Ekle",
       "start": "Başlat ve ekle",
       "note": "Aynı yardımcı dağıtımın içinde çalışır. Durdurulmuş olan sensiz asla başlatılmaz."
+    },
+    "machines": {
+      "title": "Bulut makineleri",
+      "experimental": "Deneysel",
+      "create": "Oluştur",
+      "creating": "Oluşturuluyor…",
+      "stop": "{{name}} oluşturmayı durdur",
+      "stopShort": "Durdur",
+      "note": "Betiğin makineyi oluşturur ve SSH ile nasıl ulaşılacağını yazdırır.",
+      "destroy": "Makineyi yok et",
+      "destroyTitle": "{{name}} yok edilsin mi?",
+      "destroyBody": "Oluşturulurken belirlenen yok etme betiğini çalıştırır. Makinedeki her şey kaybolur.",
+      "destroyYes": "Yok et",
+      "removeBody": "Yalnızca bu listeden çıkar. Makine çalışmaya devam eder ve ücret oluşturabilir; “Makineyi yok et” onu sonlandırır."
     }
   }
 }

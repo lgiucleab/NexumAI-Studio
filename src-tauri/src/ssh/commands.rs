@@ -7,6 +7,7 @@ use super::helper::Helper;
 use super::hosts::{self, Host};
 use super::install;
 use super::link::{LinkState, Links};
+use super::machines;
 use super::place;
 use super::ports::{self, HostPort, Saved};
 use super::wsl::{self, Distro, WslDistro};
@@ -99,6 +100,8 @@ pub struct HostRow {
     pub helper: Option<HelperState>,
     /// How many programs run there.
     pub running: u32,
+    /// The cloud machine of a repo file it is, when a script made it.
+    pub machine: Option<String>,
     pub error: Option<ApiError>,
 }
 
@@ -299,6 +302,7 @@ pub async fn ssh_hosts(
     ssh: State<'_, Hosts>,
 ) -> Result<Vec<HostRow>, ApiError> {
     ssh.follow(&app);
+    let mut made = machines::names(&state.ready()?.db)?;
     let mut rows = vec![];
     for host in hosts::list(&state.ready()?.db)? {
         let distro = wsl::name_of(&host.host).map(|name| format!("WSL · {name}"));
@@ -310,6 +314,7 @@ pub async fn ssh_hosts(
         rows.push(HostRow {
             helper,
             running,
+            machine: made.remove(&host.id),
             address: distro.or(at.as_ref().map(|r| format!("{}@{}", r.user, r.hostname))),
             through: at.and_then(|r| r.proxy_jump),
             state: ssh.links.state(host.id),
@@ -380,13 +385,18 @@ pub async fn ssh_remove(
     id: Uuid,
 ) -> Result<(), ApiError> {
     hosts::remove(&state.ready()?.db, id)?;
+    forget(&app, &ssh, id).await;
+    Ok(())
+}
+
+/// Lets go of a host that is not in the list any more.
+pub(super) async fn forget(app: &AppHandle, ssh: &Hosts, id: Uuid) {
     ssh.hang_up(id);
     place::forget(id);
     ssh.served.lock().unwrap().remove(&id);
     ssh.links.disconnect(id).await;
     ssh.errors.lock().unwrap().remove(&id);
-    changed(&app);
-    Ok(())
+    changed(app);
 }
 
 /// Connects to a host. Gives back the fingerprint of one that is new here, which the user has

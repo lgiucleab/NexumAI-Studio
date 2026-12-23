@@ -13,6 +13,7 @@ const host: HostRow = {
   state: 'on',
   helper: 'on',
   running: 1,
+  machine: null,
   error: null
 }
 const chat = {

@@ -703,6 +703,14 @@ export const loginsImportedSchema = z.object({
     invalid: z.number()
 });
 
+export const machinePlanSchema = z.object({
+    name: z.string(),
+    plan: hookPlanSchema,
+    trusted: z.boolean(),
+    changed: z.boolean(),
+    fileName: z.string()
+});
+
 export const marketActionSchema = z.union([z.object({
         kind: z.literal("install"),
         id: z.string(),
@@ -2486,6 +2494,7 @@ export const hostRowSchema = z.object({
     state: linkStateSchema,
     helper: helperStateSchema.nullable(),
     running: z.number(),
+    machine: z.string().nullable(),
     error: apiErrorSchema.nullable()
 });
 

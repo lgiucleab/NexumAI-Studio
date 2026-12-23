@@ -14,6 +14,7 @@ pub mod host_keys;
 pub mod hosts;
 pub mod install;
 pub mod link;
+pub mod machines;
 pub mod place;
 pub mod ports;
 pub mod system;

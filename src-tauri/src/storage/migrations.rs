@@ -496,6 +496,15 @@ pub const MIGRATIONS: &[&str] = &[
         PRIMARY KEY (host_id, there)
     );
     "#,
+    // 35: the hosts that a project's scripts made, and what ends them (Phase 4 §6.8.9).
+    r#"
+    CREATE TABLE ssh_machines (
+        host_id TEXT PRIMARY KEY REFERENCES ssh_hosts(id) ON DELETE CASCADE,
+        name TEXT NOT NULL,                 -- as the repo file calls it
+        folder TEXT NOT NULL,               -- where its scripts run on this computer
+        destroy TEXT NOT NULL               -- as the user approved it
+    );
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

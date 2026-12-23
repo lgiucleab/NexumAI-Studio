@@ -31,12 +31,20 @@ export function HostList() {
   const [ask, setAsk] = useState<Ask | null>(null)
   useEffect(() => void load(), [load])
   /** Asks first, then takes it out of the list. */
-  const remove = ({ id, name }: api.HostRow['host']) =>
+  const remove = ({ host: { id, name }, machine }: api.HostRow) =>
     setAsk({
       title: t('ssh.removeTitle', { name }),
-      body: t('ssh.removeBody'),
+      body: t(machine ? 'ssh.machines.removeBody' : 'ssh.removeBody'),
       yes: t('common.remove'),
       run: () => api.sshRemove(id).catch((e: api.ApiError) => toastError(e))
+    })
+  /** Asks first, then has the machine's own script end it. */
+  const destroy = ({ id, name }: api.HostRow['host']) =>
+    setAsk({
+      title: t('ssh.machines.destroyTitle', { name }),
+      body: t('ssh.machines.destroyBody'),
+      yes: t('ssh.machines.destroyYes'),
+      run: () => api.machineDestroy(id).catch((e: api.ApiError) => toastError(e))
     })
   /** Asks first: what runs there ends. */
   const uninstall = ({ id, name }: api.HostRow['host']) =>
@@ -53,7 +61,8 @@ export function HostList() {
       row={row}
       onAccounts={() => setAccounts(row.host)}
       onRename={() => setEditing(row.host)}
-      onRemove={() => remove(row.host)}
+      onRemove={() => remove(row)}
+      onDestroy={() => destroy(row.host)}
       onUninstall={() => uninstall(row.host)}
     />
   )
@@ -82,6 +91,7 @@ function Row(p: {
   onAccounts: () => void
   onRename: () => void
   onRemove: () => void
+  onDestroy: () => void
   onUninstall: () => void
 }) {
   const { t } = useTranslation()
@@ -155,6 +165,11 @@ function Row(p: {
               </>
             )}
             <DropdownMenuItem onSelect={p.onRename}>{t('ssh.rename')}</DropdownMenuItem>
+            {p.row.machine && (
+              <DropdownMenuItem variant="destructive" onSelect={p.onDestroy}>
+                {t('ssh.machines.destroy')}
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem variant="destructive" onSelect={p.onRemove}>
               {t('common.remove')}
             </DropdownMenuItem>

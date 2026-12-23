@@ -1109,6 +1109,8 @@ export type HostRow = {
 	helper: HelperState | null,
 	/**  How many programs run there. */
 	running: number,
+	/**  The cloud machine of a repo file it is, when a script made it. */
+	machine: string | null,
 	error: ApiError | null,
 };
 
@@ -1360,6 +1362,17 @@ export type LoginsImported = {
 	duplicates: number,
 	conflicts: number,
 	invalid: number,
+};
+
+/**  A machine a project can have, and what the user has to approve first. */
+export type MachinePlan = {
+	name: string,
+	/**  Both commands, as they are shown. */
+	plan: HookPlan,
+	trusted: boolean,
+	/**  Untrusted, though something of the file was approved before. */
+	changed: boolean,
+	fileName: string,
 };
 
 /**  A write the user asked for. It runs in one account, or once per account. */

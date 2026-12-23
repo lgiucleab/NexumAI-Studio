@@ -254,7 +254,9 @@
       "account": "That account belongs to another computer than this chat’s folder.",
       "in_use": "Chats still use this host. Delete them first, then remove it.",
       "port": "This port can’t be opened on this computer: another program uses it, or it needs admin rights. Choose another number.",
-      "stopped": "This Linux distribution is stopped. Connect starts it."
+      "stopped": "This Linux distribution is stopped. Connect starts it.",
+      "machine": "The machine could not be made. The destroy script ran, so nothing should be left.",
+      "machine_left": "The destroy script failed. The machine may still be running and cost money: check with your cloud provider."
     }
   },
   "clients": {
@@ -2863,7 +2865,11 @@
       "alwaysScope": "Always trust runs future {{file}} changes in {{project}} without asking.",
       "skip": "Don't run",
       "once": "Run once",
-      "always": "Always trust"
+      "always": "Always trust",
+      "machineTitle": "Create a cloud machine with {{project}}’s scripts?",
+      "machineChangedTitle": "{{project}}’s machine scripts changed: run the new version?",
+      "machineBody": "This repository’s {{file}} runs the first one on your computer now, and the second one when you destroy the machine. Your cloud provider may charge you. Only run them if you trust {{project}}.",
+      "machineScript": "Create and destroy scripts"
     },
     "settings": {
       "title": "Worktree hooks",
@@ -3908,6 +3914,20 @@
       "add": "Add",
       "start": "Start and add",
       "note": "The same helper runs inside the distribution. A stopped one is never started without you."
+    },
+    "machines": {
+      "title": "Cloud machines",
+      "experimental": "Experimental",
+      "create": "Create",
+      "creating": "Creating…",
+      "stop": "Stop creating {{name}}",
+      "stopShort": "Stop",
+      "note": "Your script makes the machine and prints how to reach it by SSH.",
+      "destroy": "Destroy machine",
+      "destroyTitle": "Destroy {{name}}?",
+      "destroyBody": "Runs the destroy script it was made with. Everything on the machine is lost.",
+      "destroyYes": "Destroy",
+      "removeBody": "It only leaves this list. The machine goes on running and may cost money; “Destroy machine” ends it."
     }
   }
 }

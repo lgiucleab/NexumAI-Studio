@@ -254,7 +254,9 @@
       "account": "Esa cuenta es de otro ordenador, no del de la carpeta de este chat.",
       "in_use": "Hay chats que aún usan este host. Elimínalos primero y luego quítalo.",
       "port": "Este puerto no se puede abrir en este ordenador: lo usa otro programa o requiere permisos de administrador. Elige otro número.",
-      "stopped": "Esta distribución de Linux está parada. Al conectar, se inicia."
+      "stopped": "Esta distribución de Linux está parada. Al conectar, se inicia.",
+      "machine": "No se pudo crear la máquina. Se ejecutó el script de destrucción, así que no debería quedar nada.",
+      "machine_left": "El script de destrucción falló. La máquina puede seguir en marcha y costar dinero: compruébalo con tu proveedor de nube."
     }
   },
   "clients": {
@@ -2863,7 +2865,11 @@
       "alwaysScope": "Confiar siempre ejecuta los cambios futuros de {{file}} en {{project}} sin preguntar.",
       "skip": "No ejecutar",
       "once": "Ejecutar una vez",
-      "always": "Confiar siempre"
+      "always": "Confiar siempre",
+      "machineTitle": "¿Crear una máquina en la nube con los scripts de {{project}}?",
+      "machineChangedTitle": "Los scripts de máquina de {{project}} han cambiado: ¿ejecutar la nueva versión?",
+      "machineBody": "El {{file}} de este repositorio ejecuta el primero en tu ordenador ahora, y el segundo cuando destruyas la máquina. Tu proveedor de nube puede cobrarte. Ejecútalos solo si confías en {{project}}.",
+      "machineScript": "Scripts de creación y destrucción"
     },
     "settings": {
       "title": "Hooks de worktree",
@@ -3908,6 +3914,20 @@
       "add": "Añadir",
       "start": "Iniciar y añadir",
       "note": "El mismo asistente funciona dentro de la distribución. Una parada nunca se inicia sin ti."
+    },
+    "machines": {
+      "title": "Máquinas en la nube",
+      "experimental": "Experimental",
+      "create": "Crear",
+      "creating": "Creando…",
+      "stop": "Dejar de crear {{name}}",
+      "stopShort": "Detener",
+      "note": "Tu script crea la máquina e imprime cómo llegar a ella por SSH.",
+      "destroy": "Destruir la máquina",
+      "destroyTitle": "¿Destruir {{name}}?",
+      "destroyBody": "Ejecuta el script de destrucción con el que se creó. Se pierde todo lo que hay en la máquina.",
+      "destroyYes": "Destruir",
+      "removeBody": "Solo sale de esta lista. La máquina sigue en marcha y puede costar dinero; «Destruir la máquina» la termina."
     }
   }
 }

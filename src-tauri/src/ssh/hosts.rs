@@ -43,6 +43,11 @@ pub fn get(db: &Db, id: Uuid) -> Result<Option<Host>, StorageError> {
 /// Adds a host; None when it is in the list already.
 pub fn add(db: &Db, host: &str, name: &str) -> Result<Option<Uuid>, StorageError> {
     let id = Uuid::now_v7();
+    Ok(add_as(db, id, host, name)?.then_some(id))
+}
+
+/// Adds a host as `id`; false when it is in the list already.
+pub fn add_as(db: &Db, id: Uuid, host: &str, name: &str) -> Result<bool, StorageError> {
     let added = db.with(|c| {
         c.execute(
             "INSERT INTO ssh_hosts (id, host, name, created_at) VALUES (?1, ?2, ?3, ?4)
@@ -50,7 +55,7 @@ pub fn add(db: &Db, host: &str, name: &str) -> Result<Option<Uuid>, StorageError
             params![id.to_string(), host, name, now_ms()],
         )
     })?;
-    Ok((added == 1).then_some(id))
+    Ok(added == 1)
 }
 
 /// Gives a host another name.
@@ -99,9 +104,8 @@ pub fn set_folder(db: &Db, host: Uuid, project: Uuid, folder: &str) -> Result<()
     Ok(())
 }
 
-/// Takes a host out of the list, with the accounts there. One that still has chats is refused
-/// (`ssh.in_use`): they could not be opened any more.
-pub fn remove(db: &Db, id: Uuid) -> Result<(), StorageError> {
+/// Refuses a host that still has chats (`ssh.in_use`): they could not be opened any more.
+pub fn unused(db: &Db, id: Uuid) -> Result<(), StorageError> {
     let there = place::root(id);
     let there = path_text(&there)?;
     let used: bool = db.with(|c| {
@@ -112,9 +116,17 @@ pub fn remove(db: &Db, id: Uuid) -> Result<(), StorageError> {
             |r| r.get(0),
         )
     })?;
-    if used {
-        return Err(StorageError::InUse("ssh.in_use"));
+    match used {
+        true => Err(StorageError::InUse("ssh.in_use")),
+        false => Ok(()),
     }
+}
+
+/// Takes a host out of the list, with the accounts there. One that is not `unused` stays.
+pub fn remove(db: &Db, id: Uuid) -> Result<(), StorageError> {
+    unused(db, id)?;
+    let there = place::root(id);
+    let there = path_text(&there)?;
     db.tx(|c| {
         c.execute("DELETE FROM accounts WHERE config_dir = ?1", [there])?;
         c.execute("DELETE FROM ssh_hosts WHERE id = ?1", [id.to_string()])?;
