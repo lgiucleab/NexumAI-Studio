@@ -58,8 +58,14 @@ export function BranchFrom({ projectId, message }: Props) {
   const chosen = useHooks((s) => s.views[projectId]?.settings.repos)
   // Several repositories: each chip under the message has its own list.
   const rows = repoRows(inside, chosen, parts.choice).filter((r) => r.on)
-  const current = git && git !== 'loading' ? git.branch : null
-  const usual = defaultRef ? baseLabel(defaultRef) : (current ?? 'HEAD')
+  const host = choice.host?.id
+  // The branch a host's folder is on is only known there.
+  const current = !host && git && git !== 'loading' ? git.branch : null
+  const usual = defaultRef
+    ? baseLabel(defaultRef)
+    : host
+      ? t('branchFrom.default')
+      : (current ?? 'HEAD')
   const from = rows.length
     ? [...new Set(rows.map((r) => r.from))].join(', ')
     : choice.base
@@ -104,6 +110,7 @@ export function BranchFrom({ projectId, message }: Props) {
             </div>
             <BranchList
               projectId={projectId}
+              host={host}
               picked={choice.base}
               usual={usual}
               defaultRef={defaultRef ?? (current && `refs/heads/${current}`)}
@@ -136,6 +143,8 @@ export function BranchList(p: {
   projectId: string
   /** One repository of a project that holds several. */
   repo?: string
+  /** The SSH host whose folder of the project is asked. */
+  host?: string
   /** The base chosen; null = the default. */
   picked: string | null
   /** The default's label. */
@@ -151,11 +160,11 @@ export function BranchList(p: {
   useEffect(() => {
     let gone = false
     api
-      .gitBranches(p.projectId, p.repo)
+      .gitBranches(p.projectId, p.repo, p.host)
       .then((list) => gone || setBranches(list))
       .catch((e: ApiError) => toastError(e))
     return () => void (gone = true)
-  }, [p.projectId, p.repo])
+  }, [p.projectId, p.repo, p.host])
 
   const typed = query.trim()
   const commit = /^[0-9a-f]{7,40}$/i.test(typed) ? typed : null

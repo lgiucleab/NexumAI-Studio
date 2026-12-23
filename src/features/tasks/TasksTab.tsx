@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
 import { cn } from '../../lib/cn'
-import { useApp, useAppQuiet } from '../../stores/app'
+import { useApp, useAppQuiet, accountOf } from '../../stores/app'
 import { sendTime } from '../chat/format'
 import { formatAge, useNow } from '../sidebar/settled'
 import { backgroundTasks, badge, type Row, type RowAction, type RowState } from './rows'
@@ -115,7 +115,7 @@ function useTitle(row: Row): string {
 function useMeta(row: Row): string {
   const { t, i18n } = useTranslation()
   const now = useNow()
-  const account = useApp((s) => s.accounts.find((a) => a.id === row.accountId)?.name)
+  const account = useApp((s) => accountOf(s, row.accountId)?.name)
   const chat = useApp((s) =>
     row.kind === 'oneShot' && row.sessionId
       ? Object.values(s.sessions)

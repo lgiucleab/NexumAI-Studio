@@ -5,9 +5,11 @@
 
 use crate::adapters::claude::child_env;
 use crate::adapters::{AccountRef, AdapterError};
+use crate::process::{RunError, output_within};
 use serde::{Deserialize, Serialize};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 use uuid::Uuid;
 
 /// Whether an account is signed in, as the CLI reports it.
@@ -55,17 +57,30 @@ pub async fn auth_status(
     let mut cmd = tokio::process::Command::new(cli);
     cmd.args(["auth", "status", "--json"])
         .envs(child_env(cli, account))
-        .envs(extra_env.iter().cloned())
-        .stdin(std::process::Stdio::null())
-        .kill_on_drop(true);
-    #[cfg(windows)]
-    cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW: no console flash
-    let out = tokio::time::timeout(std::time::Duration::from_secs(10), cmd.output())
-        .await
-        .map_err(|_| AdapterError::Protocol("auth status timed out".into()))?
-        .map_err(|e| AdapterError::Spawn(e.to_string()))?;
+        .envs(extra_env.iter().cloned());
+    let out = status_output(cmd, account).await?;
     // Signed out exits 1 but still prints the JSON, so the exit code is ignored.
     parse_auth_status(&String::from_utf8_lossy(&out.stdout))
+}
+
+/// How long a status command may take.
+const STATUS_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// Runs a CLI's status command where `account` is.
+pub(super) async fn status_output(
+    mut cmd: tokio::process::Command,
+    account: &AccountRef,
+) -> Result<std::process::Output, AdapterError> {
+    if let Some(host) = account.host() {
+        cmd.current_dir(crate::ssh::place::root(host));
+    }
+    output_within(cmd, None, STATUS_TIMEOUT)
+        .await
+        .map_err(|e| match e {
+            RunError::Timeout => AdapterError::Protocol("the status command timed out".into()),
+            RunError::Spawn(e) => AdapterError::spawn(e),
+            RunError::Io(e) => AdapterError::Io(e),
+        })
 }
 
 /// Creates the config folder of a new account: `<data_dir>/accounts/<id>`.

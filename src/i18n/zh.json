@@ -248,7 +248,11 @@
       "unreachable": "无法连接该主机。请检查地址、网络或 VPN，然后重新连接。",
       "helper": "该主机上的助手程序没有响应。请重新连接；若无效，请重新安装。",
       "unsupported": "助手程序支持 Linux 和 macOS（64 位 Intel、AMD 和 ARM）。该主机不受支持。",
-      "download": "无法下载助手程序，或其签名不正确。未向主机发送任何内容。请稍后重试。"
+      "download": "无法下载助手程序，或其签名不正确。未向主机发送任何内容。请稍后重试。",
+      "away": "此主机未连接。请先连接，然后重试。",
+      "folder": "请在“运行于”中选择项目在主机上的文件夹。它必须位于 git 仓库中。",
+      "account": "该账号与此聊天的文件夹不在同一台电脑上。",
+      "in_use": "仍有聊天在使用此主机。请先删除它们，再移除主机。"
     }
   },
   "clients": {
@@ -3847,6 +3851,19 @@
     "notNow": "暂不",
     "install": "安装",
     "update": "更新",
-    "installingNow": "正在安装…"
+    "installingNow": "正在安装…",
+    "runOn": "运行于",
+    "runOnNow": "运行于：{{name}}",
+    "here": "这台电脑",
+    "folderOn": "{{name}} 上的文件夹",
+    "folderHint": "~/code/{{name}}",
+    "agentAndAccount": "智能体和账号",
+    "accounts": "账号",
+    "accountsOn": "账号 · {{name}}",
+    "accountOn": "{{client}} · {{name}}",
+    "signedInThere": "已在那里登录",
+    "signInHint": "登录会在 {{name}} 上打开终端，由官方 CLI 完成。这台电脑上的登录信息绝不会被复制。",
+    "looking": "正在 {{name}} 上查找智能体…",
+    "noAgents": "{{name}} 上没有安装智能体。请先在那里安装，然后重新打开。"
   }
 }

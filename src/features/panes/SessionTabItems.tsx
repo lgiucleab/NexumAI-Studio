@@ -4,6 +4,7 @@
  * original stays), restart the agent, hand off to another one, and fork.
  */
 import { useTranslation } from 'react-i18next'
+import { useShallow } from 'zustand/react/shallow'
 import { ClientBadge } from '../../components/ClientBadge'
 import {
   ContextMenuItem,
@@ -14,7 +15,7 @@ import {
 } from '../../components/ui/context-menu'
 import type { Session } from '../../lib/api'
 import { isMac } from '../../lib/platform'
-import { findSession, useApp } from '../../stores/app'
+import { findSession, useApp, accountsBeside } from '../../stores/app'
 import { useSetup } from '../../stores/setup'
 import { switchTargets } from '../chat/switchTargets'
 
@@ -36,7 +37,7 @@ export function canContinue(session: Session, view: 'chat' | 'cli'): boolean {
 export function SessionTabItems({ id, view }: { id: string; view: 'chat' | 'cli' }) {
   const { t } = useTranslation()
   const session = useApp((s) => findSession(s, id))
-  const accounts = useApp((s) => s.accounts)
+  const accounts = useApp(useShallow((s) => accountsBeside(s, session?.accountId)))
   const status = useApp((s) => s.status)
   const app = useApp.getState
   if (!session || session.originDevice) {

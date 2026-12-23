@@ -9,7 +9,7 @@ use crate::accounts::{self, Account, shared};
 use crate::adapters::acp_agent::AcpAdapter;
 use crate::adapters::claude::ClaudeAdapter;
 use crate::adapters::codex::CodexAdapter;
-use crate::adapters::discovery::{account_env, find_cli};
+use crate::adapters::discovery::{account_env, cli_of, find_cli};
 use crate::adapters::mcp::{McpAction, McpServers};
 use crate::adapters::mcp_apps::McpAppRequest;
 use crate::adapters::pi::PiAdapter;
@@ -28,6 +28,7 @@ use crate::sessions::fork::Fork;
 use crate::sessions::messages::{self, StoredMessage};
 use crate::sessions::service::{CreationProgress, ServiceError, SessionService};
 use crate::sessions::{self, NewSession, Session, rewind, sections};
+use crate::ssh::place;
 use crate::storage::key::{OsKeyStore, open_or_create};
 use crate::storage::{Db, StorageError};
 use crate::sync::commands::SyncParts;
@@ -157,6 +158,10 @@ pub const ERROR_CODES: &[&str] = &[
     "ssh.helper",
     "ssh.unsupported",
     "ssh.download",
+    "ssh.away",
+    "ssh.folder",
+    "ssh.account",
+    "ssh.in_use",
     "speech.download",
     "speech.corrupt",
     "speech.not_downloaded",
@@ -475,6 +480,13 @@ pub fn pty_open_shell(
     rows: u16,
     on_output: Channel<PtyMessage>,
 ) -> Result<String, ApiError> {
+    if let Some(id) = session_id {
+        let dir = git_dir(state.ready()?, Some(id), None, None)?;
+        if place::host(&dir).is_some() {
+            let (shell, args) = place::shell(None);
+            return open_pty(&pty, &shell, &args, &[], &dir, cols, rows, on_output, None);
+        }
+    }
     let shell = default_shell();
     let (cwd, env) = if session_id.is_some() || project_id.is_some() {
         let ready = state.ready()?;
@@ -727,7 +739,7 @@ pub async fn accounts_status(
     if !matches!(a.client, ClientKind::Claude | ClientKind::Codex) {
         return Ok(None);
     }
-    let cli = find_cli(a.client, None).ok_or(AdapterError::CliNotFound(a.client))?;
+    let cli = cli_of(&a.to_ref(), None)?;
     Ok(auth_status(&cli, &a.to_ref(), &[]).await?)
 }
 
@@ -878,14 +890,15 @@ pub fn accounts_login(
     on_output: Channel<PtyMessage>,
 ) -> Result<String, ApiError> {
     let a = account(state.ready()?, id)?;
-    let cli = find_cli(a.client, None).ok_or(AdapterError::CliNotFound(a.client))?;
+    let cli = cli_of(&a.to_ref(), None)?;
     let spec = login_command(&cli, &a.to_ref());
+    let home = a.host().map_or_else(home_dir, place::root);
     open_pty(
         &pty,
         &spec.program,
         &spec.args,
         &spec.env,
-        &home_dir(),
+        &home,
         cols,
         rows,
         on_output,
@@ -1985,8 +1998,13 @@ pub async fn git_branches(
     state: State<'_, AppState>,
     project_id: Uuid,
     repo: Option<String>,
+    host: Option<Uuid>,
 ) -> Result<Vec<git::branches::Branch>, ApiError> {
-    let dir = git_dir(state.ready()?, None, Some(project_id), repo.as_deref())?;
+    let ready = state.ready()?;
+    let dir = match host {
+        Some(host) => ready.sessions.repo(project_id, Some(host))?,
+        None => git_dir(ready, None, Some(project_id), repo.as_deref())?,
+    };
     Ok(git::branches::list(&dir).await?)
 }
 

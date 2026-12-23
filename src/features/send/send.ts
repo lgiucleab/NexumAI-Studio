@@ -9,7 +9,7 @@ import i18n from '../../i18n'
 import * as api from '../../lib/api'
 import type { ApiError, GitTarget, Session } from '../../lib/api'
 import { toastError } from '../../lib/toast'
-import { findSession, useApp } from '../../stores/app'
+import { findSession, useApp, accountOf } from '../../stores/app'
 import { useFollowUps } from '../../stores/followUps'
 
 /** What the dialog asks about. */
@@ -81,7 +81,7 @@ export async function sendToNew(
   const { target } = request
   const own = 'sessionId' in target ? findSession(app, target.sessionId) : undefined
   const projectId = own?.projectId ?? ('projectId' in target ? target.projectId : null)
-  const account = app.accounts.find((a) => a.id === accountId)
+  const account = accountOf(app, accountId)
   if (!projectId || !account) {
     return false
   }

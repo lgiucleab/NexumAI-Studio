@@ -66,6 +66,13 @@ pub struct AccountRef {
     pub config_dir: Option<PathBuf>,
 }
 
+impl AccountRef {
+    /// The host it is signed in on; None for an account of this computer.
+    pub fn host(&self) -> Option<Uuid> {
+        self.config_dir.as_deref().and_then(crate::ssh::place::host)
+    }
+}
+
 /// Per-session launch options.
 #[derive(Debug, Clone, Default)]
 pub struct SpawnOptions {
@@ -132,8 +139,21 @@ pub enum AdapterError {
     },
     #[error("unexpected CLI output: {0}")]
     Protocol(String),
+    /// The host the chat's folder is on is not connected.
+    #[error("the host is not connected")]
+    HostAway,
     #[error("not supported by this client: {0}")]
     Unsupported(&'static str),
+}
+
+impl AdapterError {
+    /// The CLI could not be started.
+    pub fn spawn(e: std::io::Error) -> Self {
+        match e.kind() {
+            std::io::ErrorKind::NotConnected => Self::HostAway,
+            _ => Self::Spawn(e.to_string()),
+        }
+    }
 }
 
 /// The command that opens `client`'s own terminal screen, on the conversation
@@ -147,10 +167,12 @@ fn interactive_spec(
 ) -> Result<LaunchSpec, AdapterError> {
     let spec = agents::spec(client);
     let cli = match spec.tui {
-        Some(tui) => discovery::find_program(tui, cli_override),
-        None => discovery::find_cli(client, cli_override),
-    }
-    .ok_or(AdapterError::CliNotFound(client))?;
+        Some(tui) if account.host().is_some() => tui.into(),
+        Some(tui) => {
+            discovery::find_program(tui, cli_override).ok_or(AdapterError::CliNotFound(client))?
+        }
+        None => discovery::cli_of(account, cli_override)?,
+    };
     let mut env = discovery::account_env(client, &cli, account.config_dir.as_deref());
     env.extend(extra_env.iter().cloned());
     let args = match (&options.resume, spec.resume) {

@@ -320,6 +320,7 @@ impl Line {
             effort: None,
             permission_mode: setup.permission_mode.clone(),
             use_worktree: false,
+            host: None,
             parent_session_id: None,
         };
         let chat = desk.svc.create(new, desk.data_dir).await?;

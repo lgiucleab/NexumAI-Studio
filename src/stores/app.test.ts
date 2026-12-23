@@ -22,6 +22,7 @@ let impl: Record<string, (...args: unknown[]) => unknown> = {}
 const NAMES = [
   'appStatus',
   'accountsList',
+  'sshKnownAccounts',
   'accountsAdd',
   'accountsUpdate',
   'accountsRemove',
@@ -242,6 +243,7 @@ beforeEach(() => {
   term.live.clear()
   impl = {
     accountsList: () => [account],
+    sshKnownAccounts: () => [],
     accountsStatus: () => ({ signedIn: true, method: 'claude.ai' }),
     usageLatest: () => null,
     projectsList: () => [project],

@@ -554,6 +554,11 @@ export const hostSchema = z.object({
     inUse: z.boolean()
 });
 
+export const hostAccountSchema = z.object({
+    account: accountSchema,
+    status: accountStatusSchema.nullable()
+});
+
 export const linkStateSchema = z.union([z.literal("off"), z.literal("connecting"), z.literal("on"), z.literal("lost")]);
 
 export const importSiteSchema = z.object({

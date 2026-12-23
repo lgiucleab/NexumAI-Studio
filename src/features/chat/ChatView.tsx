@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as api from '../../lib/api'
+import { hostOf, ownPath } from '../../lib/place'
 import { useSettings } from '../../stores/settings'
 import { useBreakpoint } from '../../lib/breakpoint'
 import { modHeld } from '../../lib/platform'
@@ -21,7 +22,10 @@ import {
   sentMessages,
   targetKey,
   useApp,
-  useAppQuiet
+  useAppQuiet,
+  accountOf,
+  accountsBeside,
+  draftHost
 } from '../../stores/app'
 import { dueItems } from '../queue/due'
 import { activity, agentTranscript } from './activity'
@@ -63,6 +67,7 @@ import { CreatingBody } from '../creating/CreatingBody'
 import { useCreating } from '../../stores/creating'
 import { useHooks } from '../../stores/hooks'
 import { RepoChips } from '../worktree/RepoChips'
+import { RunOn, runOn } from '../ssh/RunOn'
 import { BranchFrom } from '../worktree/BranchFrom'
 import { ParentChip } from '../sidebar/ParentChip'
 import { draftLink } from '../links/draftLink'
@@ -168,7 +173,7 @@ export function ChatView({ content, compact }: Props) {
   const creation = useCreating((s) =>
     content.kind === 'creating' ? s.list[content.id] : undefined
   )
-  const { accounts, draft, events, send, stop, answer, setOptions, jump, clearJump } = state
+  const { draft, events, send, stop, answer, setOptions, jump, clearJump } = state
   const session = content.kind === 'session' ? findSession(state, content.id) : undefined
   const followUps = useComposerQueue(session)
   const sessionEvents = session ? events[session.id] : undefined
@@ -378,7 +383,11 @@ export function ChatView({ content, compact }: Props) {
   // The CLI view replaces the transcript and the composer alike.
   const cli = content.kind === 'session' && content.view === 'cli'
   const made = session ?? creation?.request
-  const account = accounts.find((a) => a.id === (made ?? draft).accountId)
+  const host = draftProject ? draftHost(state, draftProject) : undefined
+  const account = accountOf(state, (made ?? host ?? draft).accountId)
+  const accounts = host
+    ? state.hostAccounts.filter((a) => hostOf(a.configDir) === host.id)
+    : accountsBeside(state, account?.id)
   const running = session?.status === 'running'
   // A finished checklist goes with its turn; a chat whose CLI is gone has nothing running.
   const steps = running || beside.steps.some((x) => x.state !== 'done') ? beside.steps : []
@@ -418,8 +427,13 @@ export function ChatView({ content, compact }: Props) {
         ? undefined
         : (accountId: string, model?: string | null) =>
             void state.handOff(session.id, accountId, model)
-      : (accountId: string, model?: string | null) =>
+      : (accountId: string, model?: string | null) => {
+          if (host) {
+            runOn(projectId!, { id: host.id, accountId })
+            return model === undefined ? undefined : void setOptions(null, { model })
+          }
           void setOptions(null, model === undefined ? { accountId } : { accountId, model })
+        }
   const onOptions = (p: Partial<Options>) =>
     creation
       ? useCreating.getState().setOptions(creation.id, p)
@@ -622,7 +636,7 @@ export function ChatView({ content, compact }: Props) {
               ? `${content.projectId}:${state.prefill[content.projectId] ?? ''}`
               : composerKey
           }
-          place={placePath ? { path: placePath, branch: placeBranch } : undefined}
+          place={placePath && !host ? { path: ownPath(placePath), branch: placeBranch } : undefined}
           account={account}
           accounts={accounts}
           isDraft={isDraft}
@@ -698,7 +712,7 @@ export function ChatView({ content, compact }: Props) {
           sent={sentTexts}
           onStop={() => session && void stop(session.id)}
           onOptions={onOptions}
-          onAccount={(accountId) => void setOptions(null, { accountId })}
+          onAccount={(accountId) => onSwitch?.(accountId)}
           queue={
             session && account?.client === 'claude'
               ? {
@@ -711,7 +725,8 @@ export function ChatView({ content, compact }: Props) {
               : undefined
           }
           setup={
-            draftProject && draftWorktree(state, draftProject) && hasSetup(hooksView)
+            // Scripts of the project are for this computer.
+            draftProject && !host && draftWorktree(state, draftProject) && hasSetup(hooksView)
               ? {
                   on: state.draft.runSetup ?? hooksView?.settings.setupPolicy !== 'skip',
                   onToggle: () =>
@@ -736,9 +751,20 @@ export function ChatView({ content, compact }: Props) {
               ? {
                   on: draftWorktree(state, draftProject),
                   disabled: !canWorktree(state, draftProject),
-                  onToggle: () =>
-                    void setOptions(null, { useWorktree: !draftWorktree(state, draftProject) }),
-                  from: (message) => <BranchFrom projectId={draftProject} message={message} />
+                  onToggle: () => {
+                    // Without a worktree of its own it works in the folder here.
+                    if (host) {
+                      runOn(draftProject, undefined)
+                    }
+                    void setOptions(null, { useWorktree: !draftWorktree(state, draftProject) })
+                  },
+                  from: (message) => (
+                    <>
+                      <BranchFrom projectId={draftProject} message={message} />
+                      {/* shortcut: a folder of several repositories runs here only, until a host can hold one. */}
+                      {!state.repos[draftProject]?.length && <RunOn projectId={draftProject} />}
+                    </>
+                  )
                 }
               : undefined
           }

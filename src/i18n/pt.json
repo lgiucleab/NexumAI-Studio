@@ -248,7 +248,11 @@
       "unreachable": "Não foi possível alcançar este host. Verifique o endereço, sua rede ou VPN e conecte de novo.",
       "helper": "O auxiliar neste host não responde. Conecte de novo; se não ajudar, instale-o outra vez.",
       "unsupported": "O auxiliar funciona no Linux e no macOS, em Intel, AMD e ARM de 64 bits. Este host é diferente.",
-      "download": "Não foi possível baixar o auxiliar ou a assinatura não está correta. Nada foi enviado ao host. Tente mais tarde."
+      "download": "Não foi possível baixar o auxiliar ou a assinatura não está correta. Nada foi enviado ao host. Tente mais tarde.",
+      "away": "Este host não está conectado. Conecte-se a ele e tente de novo.",
+      "folder": "Escolha a pasta do projeto no host em “Executar em”. Ela precisa estar em um repositório git.",
+      "account": "Essa conta é de outro computador, não do computador da pasta deste chat.",
+      "in_use": "Ainda há chats que usam este host. Exclua-os primeiro e depois remova-o."
     }
   },
   "clients": {
@@ -3858,6 +3862,19 @@
     "notNow": "Agora não",
     "install": "Instalar",
     "update": "Atualizar",
-    "installingNow": "Instalando…"
+    "installingNow": "Instalando…",
+    "runOn": "Executar em",
+    "runOnNow": "Executar em: {{name}}",
+    "here": "Este computador",
+    "folderOn": "Pasta em {{name}}",
+    "folderHint": "~/code/{{name}}",
+    "agentAndAccount": "Agente e conta",
+    "accounts": "Contas",
+    "accountsOn": "Contas · {{name}}",
+    "accountOn": "{{client}} · em {{name}}",
+    "signedInThere": "Conectado lá",
+    "signInHint": "O login abre um terminal em {{name}} e a CLI oficial faz tudo. Seus logins neste computador nunca são copiados.",
+    "looking": "Procurando agentes em {{name}}…",
+    "noAgents": "Nenhum agente está instalado em {{name}}. Instale um lá e abra isto de novo."
   }
 }

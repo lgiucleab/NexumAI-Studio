@@ -5,6 +5,8 @@
 //! which the Tauri layer turns into events and tests turn into channels.
 
 use super::AdapterError;
+use crate::ssh::helper::Program;
+use crate::ssh::place;
 use portable_pty::{Child, CommandBuilder, MasterPty, PtySize, native_pty_system};
 use std::collections::HashMap;
 use std::ffi::OsString;
@@ -67,13 +69,32 @@ pub struct PtyService {
 
 /// The parts of one PTY that later calls need. Dropping it closes the PTY.
 struct PtyHandle {
+    screen: Screen,
+    /// The folder it was started in.
+    cwd: std::path::PathBuf,
+}
+
+/// Where a PTY's program runs.
+enum Screen {
+    Here(Local),
+    /// On a host: told what to do there, now or as soon as it started.
+    There(tokio::sync::mpsc::UnboundedSender<Act>),
+}
+
+/// What the user does to a terminal on a host.
+enum Act {
+    Write(Vec<u8>),
+    Resize(u16, u16),
+    Kill,
+}
+
+/// A PTY on this computer.
+struct Local {
     master: Box<dyn MasterPty + Send>,
     writer: Box<dyn Write + Send>,
     // Shared with the waiter thread. A cloned killer handle is not used
     // because killing through it fails on Windows ("The handle is invalid").
     child: SharedChild,
-    /// The folder it was started in.
-    cwd: std::path::PathBuf,
 }
 
 /// The child process, shared between the waiter thread and `kill`.
@@ -89,6 +110,61 @@ fn gone(id: &str) -> AdapterError {
     AdapterError::Protocol(format!("no PTY {id}"))
 }
 
+/// Takes a PTY whose program is over off the lists and tells its view.
+fn end(
+    ptys: &Mutex<HashMap<String, PtyHandle>>,
+    outputs: &Outputs,
+    output: &Mutex<Output>,
+    id: &str,
+    code: Option<u32>,
+) {
+    ptys.lock().unwrap().remove(id);
+    // The map first, as `attach` does, so the two can't wait for each other.
+    let mut all = outputs.lock().unwrap();
+    let mut out = output.lock().unwrap();
+    if out.held.is_none() {
+        all.remove(id);
+    }
+    drop(all);
+    out.send(PtyEvent::Exit(code));
+}
+
+/// How long a terminal on a host waits for its program's end after a kill; without a connection
+/// it would wait for good.
+const LAST_WORDS: Duration = Duration::from_secs(2);
+
+/// Joins a terminal program on a host to its view until it is over; its exit code.
+async fn follow(
+    mut p: Program,
+    acts: &mut tokio::sync::mpsc::UnboundedReceiver<Act>,
+    output: &Mutex<Output>,
+) -> Option<i32> {
+    let mut end_by = None;
+    loop {
+        let late = async {
+            match end_by {
+                Some(at) => tokio::time::sleep_until(at).await,
+                None => std::future::pending().await,
+            }
+        };
+        tokio::select! {
+            piece = p.out.read() => match piece {
+                Some(bytes) => output.lock().unwrap().send(PtyEvent::Data(bytes)),
+                None => return p.control.wait().await,
+            },
+            act = acts.recv(), if end_by.is_none() => match act {
+                Some(Act::Write(bytes)) => p.control.write(&bytes),
+                Some(Act::Resize(cols, rows)) => p.control.resize(cols, rows),
+                Some(Act::Kill) | None => {
+                    p.control.kill();
+                    end_by = Some(tokio::time::Instant::now() + LAST_WORDS);
+                }
+            },
+            () = late => return None,
+        }
+    }
+}
+
 impl PtyService {
     /// Starts `program` in a new PTY of `cols`×`rows` and returns its id.
     #[allow(clippy::too_many_arguments)]
@@ -102,6 +178,9 @@ impl PtyService {
         rows: u16,
         sink: PtySink,
     ) -> Result<String, AdapterError> {
+        if let Some(at) = place::split(cwd) {
+            return Ok(self.open_there(at, program, args, cwd, env, (cols, rows), sink));
+        }
         let pair = native_pty_system()
             .openpty(PtySize {
                 rows,
@@ -135,22 +214,15 @@ impl PtyService {
         self.ptys.lock().unwrap().insert(
             id.clone(),
             PtyHandle {
-                master: pair.master,
-                writer,
-                child: child.clone(),
+                screen: Screen::Here(Local {
+                    master: pair.master,
+                    writer,
+                    child: child.clone(),
+                }),
                 cwd: cwd.into(),
             },
         );
-
-        let output = Arc::new(Mutex::new(Output {
-            first: sink,
-            moved_to: None,
-            held: None,
-        }));
-        self.outputs
-            .lock()
-            .unwrap()
-            .insert(id.clone(), output.clone());
+        let output = self.show(&id, sink);
 
         // Waiter: learns the exit code. On Windows, ConPTY keeps the reader
         // open until the pseudo-console itself is closed, so after the child
@@ -192,17 +264,61 @@ impl PtyService {
                 }
             }
             let code = code_rx.recv_timeout(Duration::from_secs(5)).ok().flatten();
-            ptys.lock().unwrap().remove(&reader_id);
-            // The map first, as `attach` does, so the two can't wait for each other.
-            let mut all = outputs.lock().unwrap();
-            let mut out = output.lock().unwrap();
-            if out.held.is_none() {
-                all.remove(&reader_id);
-            }
-            drop(all);
-            out.send(PtyEvent::Exit(code));
+            end(&ptys, &outputs, &output, &reader_id, code);
         });
         Ok(id)
+    }
+
+    /// Keeps where the events of `id` go: to `sink` first.
+    fn show(&self, id: &str, sink: PtySink) -> Arc<Mutex<Output>> {
+        let output = Arc::new(Mutex::new(Output {
+            first: sink,
+            moved_to: None,
+            held: None,
+        }));
+        let mut all = self.outputs.lock().unwrap();
+        all.insert(id.into(), output.clone());
+        output
+    }
+
+    /// [`Self::open`] on a host. A failed start is told in the terminal itself.
+    #[allow(clippy::too_many_arguments)]
+    fn open_there(
+        &self,
+        (host, there): (uuid::Uuid, String),
+        program: &Path,
+        args: &[OsString],
+        cwd: &Path,
+        env: &[(OsString, OsString)],
+        size: (u16, u16),
+        sink: PtySink,
+    ) -> String {
+        let id = uuid::Uuid::now_v7().to_string();
+        let (to, mut acts) = tokio::sync::mpsc::unbounded_channel();
+        let handle = PtyHandle {
+            screen: Screen::There(to),
+            cwd: cwd.into(),
+        };
+        self.ptys.lock().unwrap().insert(id.clone(), handle);
+        let output = self.show(&id, sink);
+        let (ptys, outputs, its) = (self.ptys.clone(), self.outputs.clone(), id.clone());
+        let (program, args, env) = (program.to_path_buf(), args.to_vec(), env.to_vec());
+        tauri::async_runtime::spawn(async move {
+            let args = args.iter().map(AsRef::as_ref);
+            let vars = env.iter().map(|(k, v)| (k.as_ref(), Some(v.as_ref())));
+            let program = program.as_os_str();
+            let code = match place::start(host, program, args, vars, &there, Some(size)).await {
+                Ok(p) => follow(p, &mut acts, &output).await,
+                Err(e) => {
+                    let said = format!("{e}\r\n").into_bytes();
+                    output.lock().unwrap().send(PtyEvent::Data(said));
+                    None
+                }
+            };
+            let code = code.map(|c| c as u32);
+            end(&ptys, &outputs, &output, &its, code);
+        });
+        id
     }
 
     /// Stops the view that shows `id`, which gets `Moved` last, and keeps what the program
@@ -252,24 +368,29 @@ impl PtyService {
 
     /// Sends keystrokes / bytes to the program.
     pub fn write(&self, id: &str, bytes: &[u8]) -> Result<(), AdapterError> {
-        self.with(id, |h| {
-            h.writer.write_all(bytes)?;
-            h.writer.flush()?;
-            Ok(())
+        self.with(id, |h| match &mut h.screen {
+            Screen::Here(h) => {
+                h.writer.write_all(bytes)?;
+                h.writer.flush()?;
+                Ok(())
+            }
+            Screen::There(to) => to.send(Act::Write(bytes.into())).map_err(pty_err),
         })
     }
 
     /// Changes the terminal size (the program gets SIGWINCH / a ConPTY resize).
     pub fn resize(&self, id: &str, cols: u16, rows: u16) -> Result<(), AdapterError> {
-        self.with(id, |h| {
-            h.master
-                .resize(PtySize {
+        self.with(id, |h| match &h.screen {
+            Screen::Here(h) => {
+                let size = PtySize {
                     rows,
                     cols,
                     pixel_width: 0,
                     pixel_height: 0,
-                })
-                .map_err(pty_err)
+                };
+                h.master.resize(size).map_err(pty_err)
+            }
+            Screen::There(to) => to.send(Act::Resize(cols, rows)).map_err(pty_err),
         })
     }
 
@@ -281,6 +402,14 @@ impl PtyService {
             .unwrap()
             .remove(id)
             .ok_or_else(|| gone(id))?;
+        let handle = match handle.screen {
+            Screen::Here(h) => h,
+            Screen::There(to) => {
+                // Its program may have ended this very moment.
+                let _ = to.send(Act::Kill);
+                return Ok(());
+            }
+        };
         let mut child = handle.child.lock().unwrap();
         // First the hang-up a closed terminal window sends: a shell saves its history on it.
         #[cfg(unix)]
@@ -313,7 +442,9 @@ impl PtyService {
         // All at once, so the ones that need their time to end take it together.
         #[cfg(unix)]
         for handle in self.ptys.lock().unwrap().values() {
-            if let Some(pid) = handle.child.lock().unwrap().process_id() {
+            if let Screen::Here(h) = &handle.screen
+                && let Some(pid) = h.child.lock().unwrap().process_id()
+            {
                 signal(pid, "-HUP");
             }
         }

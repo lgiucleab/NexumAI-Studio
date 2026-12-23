@@ -10,7 +10,7 @@ import { contextUse } from '../chat/transcript'
 import { cn } from '../../lib/cn'
 import { money, percent } from '../../lib/numbers'
 import { DEFAULT_RATE, RATE_KEY, barColor, parseRate } from '../limits/math'
-import { findSession, panelTarget, targetKey, useApp } from '../../stores/app'
+import { findSession, panelTarget, targetKey, useApp, accountOf } from '../../stores/app'
 import { sessionStats } from './stats'
 import { Bot } from 'lucide-react'
 import { EmptyState } from '../../components/ui/empty-state'
@@ -60,7 +60,7 @@ export function AgentTab() {
     return target && 'sessionId' in target ? target.sessionId : null
   })
   const session = useApp((s) => (sessionId ? findSession(s, sessionId) : undefined))
-  const account = useApp((s) => s.accounts.find((a) => a.id === session?.accountId))
+  const account = useApp((s) => accountOf(s, session?.accountId))
   const events = useApp((s) => (sessionId ? s.events[sessionId] : undefined))
   const usage = useApp((s) => (session ? s.usage[session.accountId]?.usage : undefined))
   const gitBranch = useApp((s) => {

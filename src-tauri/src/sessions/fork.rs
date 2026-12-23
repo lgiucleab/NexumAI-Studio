@@ -55,6 +55,7 @@ impl SessionService {
                     old.permission_mode
                 },
                 use_worktree: false,
+                host: None,
                 parent_session_id: side.then_some(session_id),
             },
         )?;

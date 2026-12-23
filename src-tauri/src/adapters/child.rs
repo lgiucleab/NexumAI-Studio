@@ -5,7 +5,7 @@
 
 use super::{AccountRef, AdapterError, ClientKind, Spawned, agents, discovery};
 use crate::events::{AgentEvent, PermissionDecision};
-use crate::process::{output_within, spawn_tree};
+use crate::process::{output_within, spawn};
 use process_wrap::tokio::ChildWrapper;
 use serde_json::Value;
 use std::collections::HashMap;
@@ -42,7 +42,7 @@ pub fn cli_and_env(
     account: &AccountRef,
     extra: &[(OsString, OsString)],
 ) -> Result<(PathBuf, Vec<(OsString, OsString)>), AdapterError> {
-    let cli = discovery::find_cli(client, cli_override).ok_or(AdapterError::CliNotFound(client))?;
+    let cli = discovery::cli_of(account, cli_override)?;
     let mut env = discovery::account_env(client, &cli, account.config_dir.as_deref());
     env.extend(
         agents::spec(client)
@@ -55,13 +55,13 @@ pub fn cli_and_env(
 }
 
 /// Starts `cmd` with its three streams piped.
-pub fn start(mut cmd: Command) -> Result<Piped, AdapterError> {
+pub async fn start(mut cmd: Command) -> Result<Piped, AdapterError> {
     use std::process::Stdio;
     cmd.stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true);
-    let mut child = spawn_tree(cmd).map_err(|e| AdapterError::Spawn(e.to_string()))?;
+    let mut child = spawn(cmd).await.map_err(AdapterError::spawn)?;
     Ok(Piped {
         stdin: child.stdin().take().expect("stdin is piped"),
         stdout: child.stdout().take().expect("stdout is piped"),

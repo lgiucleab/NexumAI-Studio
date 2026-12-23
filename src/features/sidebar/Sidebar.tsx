@@ -27,7 +27,7 @@ import {
   type SidebarSection,
   type Team
 } from '../../lib/api'
-import { focusedContent, noRepo, runsAlone, targetKey, useApp } from '../../stores/app'
+import { focusedContent, noRepo, runsAlone, targetKey, useApp, accountOf } from '../../stores/app'
 import { allTabs } from '../../stores/layout'
 import { NewTeamDialog } from '../teams/NewTeamDialog'
 import { TeamsSection, teamSessionIds } from '../teams/TeamsSection'
@@ -101,7 +101,7 @@ function Row(props: {
   const folded = useSelection((s) => s.folded.includes(props.session.id))
   // Narrow selectors: a row re-renders only when its own session's events change.
   const sessionEvents = useApp((s) => s.events[props.session.id])
-  const account = useApp((s) => s.accounts.find((a) => a.id === props.session.accountId))
+  const account = useApp((s) => accountOf(s, props.session.accountId))
   const active = useApp((s) => {
     const c = focusedContent(s)
     return c?.kind === 'session' && c.id === props.session.id

@@ -41,6 +41,7 @@ import { LinkChip } from '../links/LinkMark'
 import type { DraftLink } from '../../stores/app'
 import { useSetup } from '../../stores/setup'
 import { cn } from '../../lib/cn'
+import { hostOf } from '../../lib/place'
 import type { Account, AttachmentSource, ClientKind, FollowUp, QueueWindow } from '../../lib/api'
 import { fromFile, fromPath, MAX_ATTACHMENTS, PendingChips, type Pending } from './Attachments'
 import { AnnotateDialog } from './AnnotateDialog'
@@ -1182,10 +1183,13 @@ function DraftAccount(p: {
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
-  // Only the accounts whose agent is installed here (until that is known, all).
+  const host = hostOf(p.account?.configDir)
+  // Only the accounts whose agent is installed here (until that is known, all); a host says its own.
   const agents = useSetup((s) => s.agents)
   const ids = new Set(
-    p.accounts.filter((a) => agents[a.client]?.installed !== false).map((a) => a.id)
+    p.accounts
+      .filter((a) => hostOf(a.configDir) || agents[a.client]?.installed !== false)
+      .map((a) => a.id)
   )
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -1197,7 +1201,9 @@ function DraftAccount(p: {
             !p.account && 'bg-warn-bg text-warn-text'
           )}
         >
-          {p.account?.name ?? t('chat.pickAccount')}
+          {p.account && host
+            ? t('ssh.accountOn', { client: t(`clients.${p.account.client}`), name: p.account.name })
+            : (p.account?.name ?? t('chat.pickAccount'))}
         </button>
       </PopoverTrigger>
       <PopoverContent side="top" align="start" className="p-1">

@@ -55,6 +55,9 @@ pub enum GitError {
     Uncommitted,
     #[error("not a valid branch name")]
     BranchName,
+    /// The folder is on a host that is not connected.
+    #[error("the host is not connected")]
+    HostAway,
     #[error("the GitHub CLI (gh) is not installed or not on PATH")]
     GhMissing,
 }
@@ -71,6 +74,7 @@ impl GitError {
             Self::NoBase(_) => "git.no_base",
             Self::Uncommitted => "git.uncommitted",
             Self::BranchName => "git.branch_name",
+            Self::HostAway => "ssh.away",
             Self::GhMissing => "gh.missing",
         }
     }
@@ -158,7 +162,8 @@ async fn run_bytes(
     watch: Option<Watch<'_>>,
 ) -> Result<Vec<u8>, GitError> {
     // Spawning in a missing folder also fails with NotFound: not "git is missing".
-    if !dir.is_dir() {
+    // (On a host, the helper says so itself.)
+    if crate::ssh::place::host(dir).is_none() && !dir.is_dir() {
         return Err(GitError::Failed(format!(
             "folder not found: {}",
             dir.display()
@@ -171,6 +176,9 @@ async fn run_bytes(
         .await
         .map_err(|e| match e {
             RunError::Spawn(e) if e.kind() == std::io::ErrorKind::NotFound => GitError::Missing,
+            RunError::Spawn(e) if e.kind() == std::io::ErrorKind::NotConnected => {
+                GitError::HostAway
+            }
             RunError::Spawn(e) | RunError::Io(e) => GitError::Failed(e.to_string()),
             RunError::Timeout => GitError::Timeout,
         })?;

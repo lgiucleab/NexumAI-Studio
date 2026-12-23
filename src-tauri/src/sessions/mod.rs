@@ -13,6 +13,7 @@ pub mod service;
 
 use crate::adapters::ClientKind;
 use crate::projects::repos::RepoPick;
+use crate::ssh::place;
 use crate::storage::{
     Db, StorageError, enum_from, enum_text, next_stamp, now_ms, path_text, uuid_from,
 };
@@ -140,6 +141,9 @@ pub struct NewSession {
     /// Work in a new git worktree on its own `nexum/` branch.
     #[serde(default)]
     pub use_worktree: bool,
+    /// With `use_worktree`, the SSH host it works on, in the project's folder there.
+    #[serde(default)]
+    pub host: Option<Uuid>,
     /// Makes a side chat of this main chat (see `SessionService::create`).
     #[serde(default)]
     pub parent_session_id: Option<Uuid>,
@@ -240,6 +244,12 @@ pub fn create(db: &Db, new: NewSession) -> Result<Session, StorageError> {
         nest_allowed(db, &s, parent)?;
     }
     check_link(s.link.as_deref())?;
+    // A sign-in on a host works only there, and one of this computer only here.
+    let account = crate::accounts::get(db, s.account_id)?;
+    let at = s.worktree_path.as_deref().and_then(place::host);
+    if account.is_some_and(|a| a.host() != at) {
+        return Err(StorageError::Refused("ssh.account"));
+    }
     db.tx(|c| {
         let wt = s.worktree_path.as_deref().map(path_text).transpose()?;
         s.outside = c.query_row(
@@ -712,6 +722,7 @@ pub(crate) mod fixture {
                 effort: None,
                 permission_mode: None,
                 use_worktree: false,
+                host: None,
                 parent_session_id: None,
             },
         )
@@ -788,6 +799,7 @@ mod tests {
                 effort: None,
                 permission_mode: None,
                 use_worktree: false,
+                host: None,
                 parent_session_id: Some(main.id),
             },
         )
@@ -820,6 +832,7 @@ mod tests {
                 effort: None,
                 permission_mode: None,
                 use_worktree: false,
+                host: None,
                 parent_session_id: None,
             },
         )
@@ -975,6 +988,7 @@ mod tests {
             effort: None,
             permission_mode: None,
             use_worktree: false,
+            host: None,
             parent_session_id: None,
         };
         let child = create(&db, new.clone()).unwrap();

@@ -9,7 +9,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { XIcon } from '../../components/icons'
 import { cn } from '../../lib/cn'
 import { errorText } from '../../lib/toast'
-import { focusedContent, useApp } from '../../stores/app'
+import { focusedContent, useApp, accountOf } from '../../stores/app'
 import { useCreating, type Creation } from '../../stores/creating'
 
 /** One row. */
@@ -19,7 +19,7 @@ function Row({ creation: c }: { creation: Creation }) {
     const shown = focusedContent(s)
     return shown?.kind === 'creating' && shown.id === c.id
   })
-  const color = useApp((s) => s.accounts.find((a) => a.id === c.request.accountId)?.color)
+  const color = useApp((s) => accountOf(s, c.request.accountId)?.color)
   const { title } = c.request
   const doing = t(c.step === 'files' ? 'creating.copying' : 'creating.working')
   const line = c.error

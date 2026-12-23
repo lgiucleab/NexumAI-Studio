@@ -93,6 +93,12 @@ fn lost() -> SshError {
 }
 
 impl Helper {
+    /// Whether there is a line to it now.
+    pub fn connected(&self) -> bool {
+        let s = self.state.lock().unwrap();
+        s.line.as_ref().is_some_and(|l| !l.is_closed())
+    }
+
     /// The user's home folder on the host.
     pub fn home(&self) -> String {
         self.home.lock().unwrap().clone()
@@ -288,12 +294,20 @@ impl Helper {
             .await;
         let failed = match said {
             Ok(Say::Done { .. }) => {
-                return Ok(Program {
+                let control = Control {
                     id,
                     helper: self.clone(),
-                    out,
-                    err,
                     ended,
+                };
+                let output = |pipe, from| Output {
+                    control: control.clone(),
+                    pipe,
+                    from,
+                };
+                return Ok(Program {
+                    out: output(Pipe::Out, out),
+                    err: output(Pipe::Err, err),
+                    control,
                 });
             }
             Ok(Say::Failed {
@@ -331,28 +345,46 @@ impl Remote {
 
 /// A program on a host. It goes on when this is dropped.
 pub struct Program {
+    pub control: Control,
+    pub out: Output,
+    pub err: Output,
+}
+
+/// One output of a program on a host.
+pub struct Output {
+    control: Control,
+    pipe: Pipe,
+    from: mpsc::UnboundedReceiver<Piece>,
+}
+
+impl Output {
+    /// The next piece; None at its end. The program waits when it is far ahead.
+    pub async fn read(&mut self) -> Option<Vec<u8>> {
+        let (to, bytes) = self.from.recv().await?;
+        let (id, pipe) = (self.control.id.clone(), self.pipe);
+        self.control.ask(Ask::Seen { id, pipe, to });
+        Some(bytes)
+    }
+}
+
+/// The hold on a program on a host.
+#[derive(Clone)]
+pub struct Control {
     pub id: String,
     helper: Arc<Helper>,
-    out: mpsc::UnboundedReceiver<Piece>,
-    err: mpsc::UnboundedReceiver<Piece>,
     ended: watch::Receiver<Option<Option<i32>>>,
 }
 
-impl Program {
-    /// The next output of `pipe`; None at its end. The program waits when it is far ahead.
-    pub async fn read(&mut self, pipe: Pipe) -> Option<Vec<u8>> {
-        let from = match pipe {
-            Pipe::Out => &mut self.out,
-            Pipe::Err => &mut self.err,
-        };
-        let (to, bytes) = from.recv().await?;
-        let id = self.id.clone();
-        self.helper
-            .state
-            .lock()
-            .unwrap()
-            .ask(Ask::Seen { id, pipe, to }, vec![]);
-        Some(bytes)
+impl std::fmt::Debug for Control {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "program {}", self.id)
+    }
+}
+
+impl Control {
+    /// Asks something without an answer; false without a line.
+    fn ask(&self, ask: Ask) -> bool {
+        self.helper.state.lock().unwrap().ask(ask, vec![]).is_some()
     }
 
     /// Sends input, now or when the line is back.
@@ -363,51 +395,45 @@ impl Program {
         };
         let at = p.typed_from + p.typed.len() as u64;
         p.typed.extend_from_slice(bytes);
-        s.ask(
-            Ask::Input {
-                id: self.id.clone(),
-                at,
-            },
-            bytes.into(),
-        );
+        let id = self.id.clone();
+        s.ask(Ask::Input { id, at }, bytes.into());
     }
 
     /// No more input comes.
     pub fn end_input(&self) {
         let mut s = self.helper.state.lock().unwrap();
-        if let Some(p) = s.programs.get_mut(&self.id) {
-            p.input_ended = true;
-        }
-        s.ask(
-            Ask::EndInput {
-                id: self.id.clone(),
-            },
-            vec![],
-        );
+        // One that is over needs no telling.
+        let Some(p) = s.programs.get_mut(&self.id) else {
+            return;
+        };
+        p.input_ended = true;
+        let id = self.id.clone();
+        s.ask(Ask::EndInput { id }, vec![]);
     }
 
     /// Gives its terminal another size.
     pub fn resize(&self, cols: u16, rows: u16) {
-        let ask = Ask::Resize {
-            id: self.id.clone(),
-            cols,
-            rows,
-        };
-        self.helper.state.lock().unwrap().ask(ask, vec![]);
+        let id = self.id.clone();
+        self.ask(Ask::Resize { id, cols, rows });
     }
 
     /// Ends it and all it started, now or when the line is back.
     pub fn kill(&self) {
         let id = self.id.clone();
-        let mut s = self.helper.state.lock().unwrap();
-        if s.ask(Ask::Kill { id: id.clone() }, vec![]).is_none() {
-            s.strays.push(id);
+        if !self.ask(Ask::Kill { id: id.clone() }) {
+            self.helper.state.lock().unwrap().strays.push(id);
         }
     }
 
-    /// Waits for its end; None when a signal ended it, or the host did.
-    pub async fn wait(&mut self) -> Option<i32> {
-        let ended = self.ended.wait_for(Option::is_some).await;
+    /// How it ended; None while it runs. The code is None when a signal ended it, or the host did.
+    pub fn exit(&self) -> Option<Option<i32>> {
+        *self.ended.borrow()
+    }
+
+    /// Waits for its end.
+    pub async fn wait(&self) -> Option<i32> {
+        let mut ended = self.ended.clone();
+        let ended = ended.wait_for(Option::is_some).await;
         ended.ok().and_then(|code| (*code).flatten())
     }
 }

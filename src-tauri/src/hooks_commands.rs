@@ -162,10 +162,9 @@ async fn session_dirs(
         .clone()
         .ok_or(ServiceError::NotFound(session_id))?;
     // The stored folder may be a subfolder of the checkout (see `SessionService::create`).
-    let top = match git::run(&work, &["rev-parse", "--show-toplevel"], git::READ_TIMEOUT).await {
-        Ok(t) => PathBuf::from(t.trim()),
-        Err(_) => work.clone(),
-    };
+    let top = git::review::top(&work)
+        .await
+        .unwrap_or_else(|_| work.clone());
     let root = projects::get(db, session.project_id)?
         .and_then(|p| p.path)
         .ok_or(ServiceError::NotFound(session.project_id))?;
@@ -179,6 +178,12 @@ pub(crate) async fn run_plan(
     session_id: Uuid,
     kind: HookKind,
 ) -> Result<Option<(RunPlan, PathBuf, PathBuf)>, ApiError> {
+    let session = sessions::get(db, session_id)?;
+    let at = session.and_then(|s| s.worktree_path);
+    // shortcut: no scripts on a host; their repo file has to be read and approved there first.
+    if at.as_deref().and_then(crate::ssh::place::host).is_some() {
+        return Ok(None);
+    }
     let (project_id, work, top, root) = session_dirs(db, session_id).await?;
     let settings = hooks::settings(db, project_id)?;
     let (file_name, file, _) = repo_file(if kind == HookKind::Setup { &top } else { &root });

@@ -124,6 +124,7 @@ impl Device {
                 effort: None,
                 permission_mode: None,
                 use_worktree: false,
+                host: None,
                 parent_session_id: None,
             },
         )
@@ -684,6 +685,7 @@ fn account_icon_and_hand_off_link_travel() {
             effort: None,
             permission_mode: None,
             use_worktree: false,
+            host: None,
             parent_session_id: None,
         },
     )
@@ -778,6 +780,7 @@ fn a_side_chats_link_travels_and_its_clearing_too() {
             effort: None,
             permission_mode: None,
             use_worktree: false,
+            host: None,
             parent_session_id: Some(main.id),
         },
     )

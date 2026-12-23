@@ -248,7 +248,11 @@
       "unreachable": "Impossible de joindre cet hôte. Vérifiez l’adresse, votre réseau ou votre VPN, puis reconnectez-vous.",
       "helper": "L’assistant de cet hôte ne répond pas. Reconnectez-vous ; sinon, réinstallez-le.",
       "unsupported": "L’assistant fonctionne sous Linux et macOS, sur Intel, AMD et ARM 64 bits. Cet hôte est différent.",
-      "download": "L’assistant n’a pas pu être téléchargé ou sa signature est incorrecte. Rien n’a été envoyé à l’hôte. Réessayez plus tard."
+      "download": "L’assistant n’a pas pu être téléchargé ou sa signature est incorrecte. Rien n’a été envoyé à l’hôte. Réessayez plus tard.",
+      "away": "Cet hôte n’est pas connecté. Connectez-vous-y, puis réessayez.",
+      "folder": "Choisissez le dossier du projet sur l’hôte dans « Exécuter sur ». Il doit être dans un dépôt git.",
+      "account": "Ce compte appartient à un autre ordinateur que le dossier de cette discussion.",
+      "in_use": "Des discussions utilisent encore cet hôte. Supprimez-les d’abord, puis retirez-le."
     }
   },
   "clients": {
@@ -3858,6 +3862,19 @@
     "notNow": "Pas maintenant",
     "install": "Installer",
     "update": "Mettre à jour",
-    "installingNow": "Installation…"
+    "installingNow": "Installation…",
+    "runOn": "Exécuter sur",
+    "runOnNow": "Exécuter sur : {{name}}",
+    "here": "Cet ordinateur",
+    "folderOn": "Dossier sur {{name}}",
+    "folderHint": "~/code/{{name}}",
+    "agentAndAccount": "Agent et compte",
+    "accounts": "Comptes",
+    "accountsOn": "Comptes · {{name}}",
+    "accountOn": "{{client}} · sur {{name}}",
+    "signedInThere": "Connecté là-bas",
+    "signInHint": "La connexion ouvre un terminal sur {{name}} et la CLI officielle s’en charge. Vos connexions sur cet ordinateur ne sont jamais copiées.",
+    "looking": "Recherche d’agents sur {{name}}…",
+    "noAgents": "Aucun agent n’est installé sur {{name}}. Installez-en un là-bas, puis rouvrez ceci."
   }
 }

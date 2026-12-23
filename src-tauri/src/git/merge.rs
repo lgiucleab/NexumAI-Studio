@@ -6,6 +6,7 @@
 
 use super::review::{spec, top_for};
 use super::{GIT, GitError, READ_TIMEOUT, WRITE_TIMEOUT, run, run_full};
+use crate::ssh::place;
 use serde::{Deserialize, Serialize};
 use std::ffi::OsStr;
 use std::path::Path;
@@ -170,7 +171,8 @@ async fn in_git(dir: &Path, names: &[&str]) -> Result<Vec<bool>, GitError> {
         args.extend(["--git-path", name]);
     }
     let out = run(dir, &args, READ_TIMEOUT).await?;
-    Ok(out.lines().map(|l| dir.join(l).exists()).collect())
+    let there = |l| dir.join(place::heard(dir, l)).exists();
+    Ok(out.lines().map(there).collect())
 }
 
 /// The merge, cherry-pick or revert in progress: its file and its command. Not a rebase's own
@@ -253,7 +255,7 @@ pub async fn abort(dir: &Path) -> Result<(), GitError> {
 /// git prepared less its list of conflicts (which it only takes out in an editor).
 pub async fn finish(dir: &Path) -> Result<(), GitError> {
     let file = run(dir, &["rev-parse", "--git-path", "MERGE_MSG"], READ_TIMEOUT).await?;
-    let text = std::fs::read(dir.join(file.trim_end())).unwrap_or_default();
+    let text = std::fs::read(dir.join(place::heard(dir, file.trim_end()))).unwrap_or_default();
     let text = String::from_utf8_lossy(&text);
     // Behind whatever the repository's comment character is.
     let listed = |l: &str| {

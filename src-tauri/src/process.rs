@@ -38,6 +38,15 @@ pub fn spawn_tree(cmd: tokio::process::Command) -> std::io::Result<Box<dyn Child
     wrapped.spawn()
 }
 
+/// [`spawn_tree`], on the host when `cmd`'s folder is on one (`ssh::place`).
+pub async fn spawn(cmd: tokio::process::Command) -> std::io::Result<Box<dyn ChildWrapper>> {
+    let dir = cmd.as_std().get_current_dir();
+    match dir.and_then(crate::ssh::place::split) {
+        Some((host, there)) => crate::ssh::place::spawn(host, &there, cmd.as_std()).await,
+        None => spawn_tree(cmd),
+    }
+}
+
 /// Reads a pipe to its end (nothing when there is no pipe).
 async fn read_all<R: tokio::io::AsyncRead + Unpin>(pipe: Option<R>) -> std::io::Result<Vec<u8>> {
     let mut buf = Vec::new();
@@ -114,7 +123,7 @@ pub async fn output_watched(
     .stdout(Stdio::piped())
     .stderr(Stdio::piped());
     let mut tree = Tree {
-        child: spawn_tree(cmd).map_err(RunError::Spawn)?,
+        child: spawn(cmd).await.map_err(RunError::Spawn)?,
         waited: false,
     };
     let child = &mut tree.child;

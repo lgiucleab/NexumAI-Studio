@@ -1,10 +1,23 @@
 /** The mocked backend's SSH hosts: none at first; `web` and `gpu` are in the user's SSH config. */
 import { emit } from '@tauri-apps/api/event'
-import type { HostRow } from '../../src/lib/api'
+import type { Account, HostRow } from '../../src/lib/api'
 
 /** The key every host here shows. */
 const KEY = 'SHA256:k3VxExampleOnly9fQe'
 let list: HostRow[] = []
+/** Where the project is on each host. */
+const folders: Record<string, string> = {}
+
+/** An agent's sign-in on a host. */
+const there = (id: unknown, client: Account['client']): Account => ({
+  id: `${client}-there`,
+  client,
+  name: list.find((h) => h.host.id === id)?.host.name ?? '',
+  color: '#8b8b8b',
+  configDir: `/nexum-ssh/${id}`,
+  icon: null,
+  createdAt: 1
+})
 
 /** Changes a host and tells the app, as the backend does. */
 function change(id: unknown, part: Partial<HostRow>) {
@@ -18,7 +31,7 @@ export const hostReplies: Record<string, (args: Record<string, unknown>) => unkn
   ssh_hosts: () => list,
   ssh_config_hosts: () => ['web', 'gpu'],
   ssh_add: ({ host, name }) => {
-    const id = `host-${list.length + 1}`
+    const id = `0198c5a2-7c1e-7000-8000-00000000000${list.length + 1}`
     const added = { id, host: String(host), name: String(name || host), inUse: false }
     list = [
       ...list,
@@ -51,6 +64,18 @@ export const hostReplies: Record<string, (args: Record<string, unknown>) => unkn
   ssh_rename: ({ id, name }) => {
     const row = list.find((h) => h.host.id === id)!
     return change(id, { host: { ...row.host, name: String(name) } })
+  },
+  ssh_known_accounts: () => [],
+  ssh_accounts: ({ id }) => [
+    { account: there(id, 'claude'), status: { signedIn: true, method: null } },
+    { account: there(id, 'codex'), status: { signedIn: false, method: null } }
+  ],
+  ssh_folder: ({ id }) => folders[String(id)] ?? null,
+  ssh_set_folder: ({ id, folder }) => {
+    if (folder === '~/nope') {
+      throw { code: 'ssh.folder', message: 'not a repository' }
+    }
+    return (folders[String(id)] = String(folder).replace('~', '/home/me'))
   },
   ssh_remove: ({ id }) => {
     list = list.filter((h) => h.host.id !== id)

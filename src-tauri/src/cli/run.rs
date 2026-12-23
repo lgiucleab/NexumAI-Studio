@@ -336,6 +336,7 @@ impl Desk<'_> {
             // Never more than a new chat has, whoever asks.
             permission_mode: None,
             use_worktree: true,
+            host: None,
             parent_session_id: None,
         };
         let chat = self.svc.create(setup, self.data_dir).await;

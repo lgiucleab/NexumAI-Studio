@@ -8,6 +8,7 @@ import { useBrowserPrefs } from '../lib/browserPrefs'
 import { useOwnHistory } from '../lib/terminal/history'
 import { arrayMove } from '@dnd-kit/sortable'
 import { toast } from 'sonner'
+import { hostOf } from '../lib/place'
 import { toastError, toastLeftOut } from '../lib/toast'
 import { listen } from '@tauri-apps/api/event'
 import { z } from 'zod'
@@ -177,6 +178,8 @@ export type WorktreeChoice = {
   repos?: Record<string, RepoChoice>
   /** No new worktree: the chat works in this one, made by another tool. */
   at?: { path: string; name: string }
+  /** The SSH host it is made on, and the sign-in there; none = this computer. */
+  host?: { id: string; accountId: string | null }
 }
 
 /** A repository in the draft: whether the chat gets a worktree of it, and its base. */
@@ -186,7 +189,10 @@ export type RepoChoice = { on: boolean; base: string | null }
 export type State = {
   /** Whether the backend opened its database. */
   ready: 'loading' | 'ok' | ApiError
+  /** This computer's; those on SSH hosts are apart, so limits and switching never see them. */
   accounts: Account[]
+  /** The sign-ins on SSH hosts (Phase 4 §6.8.4). */
+  hostAccounts: Account[]
   status: Record<string, AccountStatus | 'unknown'>
   usage: Record<string, UsageSnapshot | null>
   projects: Project[]
@@ -561,6 +567,7 @@ const TABS_KEY = 'nexum.panelTabs'
 export const initialState: State = {
   ready: 'loading',
   accounts: [],
+  hostAccounts: [],
   status: {},
   usage: {},
   projects: [],
@@ -766,6 +773,31 @@ export function draftWorktree(state: State, projectId: string): boolean {
     canWorktree(state, projectId) &&
     (state.draft.useWorktree ?? worktreeDefault(state, projectId))
   )
+}
+
+/** The SSH host the draft for `projectId` will work on, if not this computer. */
+export function draftHost(state: State, projectId: string): WorktreeChoice['host'] {
+  return draftWorktree(state, projectId)
+    ? draftParts(state.draft, projectId).choice?.host
+    : undefined
+}
+
+/** An account of this computer or of an SSH host. */
+export function accountOf(
+  state: Pick<State, 'accounts' | 'hostAccounts'>,
+  id: string | null | undefined
+): Account | undefined {
+  const own = (a: Account) => a.id === id
+  return state.accounts.find(own) ?? state.hostAccounts.find(own)
+}
+
+/** The accounts a chat of `id` can go on with: those of the same computer. */
+export function accountsBeside(
+  state: Pick<State, 'accounts' | 'hostAccounts'>,
+  id: string | null | undefined
+): Account[] {
+  const host = hostOf(accountOf(state, id)?.configDir)
+  return host ? state.hostAccounts.filter((a) => hostOf(a.configDir) === host) : state.accounts
 }
 
 /** What a quick command is called: its name, else its command. */
@@ -1112,7 +1144,7 @@ export const useApp = create<State & Actions>()((set, get) => {
     if (!session) {
       return
     }
-    const account = get().accounts.find((a) => a.id === session.accountId)?.name ?? ''
+    const account = accountOf(get(), session.accountId)?.name ?? ''
     if (event.type === 'limit') {
       // Mostly announced already by the usage reading that came before it.
       if (!limitedSessions.has(sessionId)) {
@@ -1408,12 +1440,12 @@ export const useApp = create<State & Actions>()((set, get) => {
     text: string,
     draft = get().draft
   ): api.NewSession | undefined {
-    const { accounts } = get()
-    const account = accounts.find((a) => a.id === draft.accountId)
+    const useWorktree = draftWorktree({ ...get(), draft }, projectId)
+    const host = draftHost({ ...get(), draft }, projectId)
+    const account = accountOf(get(), host ? host.accountId : draft.accountId)
     if (!account) {
       return undefined
     }
-    const useWorktree = draftWorktree({ ...get(), draft }, projectId)
     const { choice, link, parent } = draftParts(draft, projectId)
     const names = draftNames(useWorktree ? choice : null, link, text)
     const settings = useHooks.getState().views[projectId]?.settings.repos
@@ -1434,6 +1466,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       ...(useWorktree && {
         branch: names.branch,
         base: choice?.base ?? null,
+        ...(host && { host: host.id }),
         ...(rows.length > 0 && {
           repos: rows.filter((r) => r.on).map(({ name, base }) => ({ name, base }))
         })
@@ -1606,6 +1639,9 @@ export const useApp = create<State & Actions>()((set, get) => {
         void listenTo('session://event', remoteEvent, (e) => onEvent(e.sessionId, e.event, true))
       }
       const [accounts, projects] = loaded
+      void attempt(() => api.sshKnownAccounts()).then(
+        (hostAccounts) => hostAccounts && set({ hostAccounts })
+      )
       const perProject = await Promise.all(
         projects.map((p) =>
           Promise.all([
@@ -2615,7 +2651,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       if (shown) {
         return get().send({ sessionId: shown.id }, text, attachments)
       }
-      const account = get().accounts.find((a) => a.id === options.accountId)
+      const account = accountOf(get(), options.accountId)
       // A draft or a terminal has no main chat: the side chat starts in the project's folder.
       const main = findSession(get(), key)
       const projectId = main?.projectId ?? key.slice(2)

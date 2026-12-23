@@ -99,6 +99,7 @@ impl Env {
                 effort: None,
                 permission_mode: None,
                 use_worktree: false,
+                host: None,
                 parent_session_id: None,
             },
         )
@@ -713,6 +714,7 @@ impl Env {
             effort: None,
             permission_mode: None,
             use_worktree: true,
+            host: None,
             parent_session_id: None,
         }
     }
@@ -2134,6 +2136,7 @@ async fn a_side_chat_starts_in_plan_mode_in_the_main_chats_folder() {
                 permission_mode: None,
                 // Asked for, but a side chat never gets a worktree of its own.
                 use_worktree: true,
+                host: None,
                 parent_session_id: Some(main.id),
             },
             e._dir.path(),
@@ -2173,6 +2176,7 @@ async fn a_side_chat_keeps_a_mode_picked_before_its_first_message() {
                 effort: None,
                 permission_mode: Some("acceptEdits".into()),
                 use_worktree: false,
+                host: None,
                 parent_session_id: Some(main.id),
             },
             e._dir.path(),
@@ -2228,6 +2232,7 @@ async fn a_side_chat_of_a_team_agent_gets_no_handover() {
             NewSession {
                 repos: Vec::new(),
                 use_worktree: false,
+                host: None,
                 parent_session_id: Some(planner),
                 ..req.clone()
             },

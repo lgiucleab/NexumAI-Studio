@@ -248,7 +248,11 @@
       "unreachable": "Dieser Host ist nicht erreichbar. Prüfe Adresse, Netzwerk oder VPN und verbinde dich erneut.",
       "helper": "Der Helfer auf diesem Host antwortet nicht. Verbinde dich erneut; hilft das nicht, installiere ihn neu.",
       "unsupported": "Der Helfer läuft unter Linux und macOS auf 64-Bit-Intel, -AMD und -ARM. Dieser Host ist etwas anderes.",
-      "download": "Der Helfer konnte nicht geladen werden, oder seine Signatur stimmt nicht. Es wurde nichts an den Host gesendet. Versuche es später erneut."
+      "download": "Der Helfer konnte nicht geladen werden, oder seine Signatur stimmt nicht. Es wurde nichts an den Host gesendet. Versuche es später erneut.",
+      "away": "Dieser Host ist nicht verbunden. Verbinde dich mit ihm und versuche es erneut.",
+      "folder": "Wähle unter „Ausführen auf“ den Ordner des Projekts auf dem Host. Er muss in einem Git-Repository liegen.",
+      "account": "Dieses Konto gehört zu einem anderen Computer als der Ordner dieses Chats.",
+      "in_use": "Chats verwenden diesen Host noch. Lösche sie zuerst und entferne ihn dann."
     }
   },
   "clients": {
@@ -3858,6 +3862,19 @@
     "notNow": "Nicht jetzt",
     "install": "Installieren",
     "update": "Aktualisieren",
-    "installingNow": "Wird installiert…"
+    "installingNow": "Wird installiert…",
+    "runOn": "Ausführen auf",
+    "runOnNow": "Ausführen auf: {{name}}",
+    "here": "Dieser Computer",
+    "folderOn": "Ordner auf {{name}}",
+    "folderHint": "~/code/{{name}}",
+    "agentAndAccount": "Agent und Konto",
+    "accounts": "Konten",
+    "accountsOn": "Konten · {{name}}",
+    "accountOn": "{{client}} · auf {{name}}",
+    "signedInThere": "Dort angemeldet",
+    "signInHint": "Die Anmeldung öffnet ein Terminal auf {{name}}, und die offizielle CLI führt sie durch. Deine Anmeldungen auf diesem Computer werden nie kopiert.",
+    "looking": "Agenten auf {{name}} werden gesucht…",
+    "noAgents": "Auf {{name}} ist kein Agent installiert. Installiere dort einen und öffne dies erneut."
   }
 }

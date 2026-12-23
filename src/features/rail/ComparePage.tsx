@@ -5,7 +5,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import { findSession, useApp } from '../../stores/app'
+import { findSession, useApp, accountOf } from '../../stores/app'
 import { CompareForm } from '../compare/CompareDialog'
 import { RailPage, RailPageHeader } from './RailPage'
 import { useTour } from '../tours/useTour'
@@ -66,7 +66,7 @@ function OpenComparison() {
     }
     const project = s.projects.find((p) => p.id === s.compare!.projectId)?.name ?? ''
     const [a, b] = s.compare.ids.map(
-      (id) => s.accounts.find((x) => x.id === findSession(s, id)?.accountId)?.name ?? ''
+      (id) => accountOf(s, findSession(s, id)?.accountId)?.name ?? ''
     )
     return `${project} · ${t('rail.compare.versus', { a, b })}`
   })

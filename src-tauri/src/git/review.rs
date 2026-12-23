@@ -5,6 +5,7 @@
 //! to `git apply`; a patch that no longer fits fails there, untouched.
 
 use super::{GIT, GitError, READ_TIMEOUT, WRITE_TIMEOUT, run, run_full};
+use crate::ssh::place;
 use serde::{Deserialize, Serialize};
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
@@ -110,12 +111,9 @@ pub fn parse(out: &str, kept: bool) -> (bool, Vec<Hunk>) {
 }
 
 /// The repository's top folder: patches and status paths are relative to it.
-pub(super) async fn top(dir: &Path) -> Result<PathBuf, GitError> {
-    Ok(PathBuf::from(
-        run(dir, &["rev-parse", "--show-toplevel"], READ_TIMEOUT)
-            .await?
-            .trim(),
-    ))
+pub async fn top(dir: &Path) -> Result<PathBuf, GitError> {
+    let top = run(dir, &["rev-parse", "--show-toplevel"], READ_TIMEOUT).await?;
+    Ok(place::heard(dir, top.trim_end_matches(['\r', '\n'])))
 }
 
 /// A pathspec for exactly `path` (no globbing, from the top).

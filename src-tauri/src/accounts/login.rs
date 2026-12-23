@@ -8,13 +8,8 @@ use super::claude::{self, AccountStatus, LaunchSpec};
 use crate::adapters::agents::spec;
 use crate::adapters::discovery::account_env;
 use crate::adapters::{AccountRef, AdapterError, ClientKind};
-use crate::process::{RunError, output_within};
 use std::ffi::OsString;
 use std::path::Path;
-use std::time::Duration;
-
-/// How long a status command may take.
-const STATUS_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// The command that signs `account` in, to run in the built-in terminal.
 /// A CLI without a login subcommand asks when it starts.
@@ -48,12 +43,7 @@ pub async fn auth_status(
                     account.config_dir.as_deref(),
                 ))
                 .envs(extra_env.iter().cloned());
-            let out = output_within(cmd, None, STATUS_TIMEOUT)
-                .await
-                .map_err(|e| match e {
-                    RunError::Timeout => AdapterError::Protocol("login status timed out".into()),
-                    RunError::Spawn(e) | RunError::Io(e) => AdapterError::Spawn(e.to_string()),
-                })?;
+            let out = claude::status_output(cmd, account).await?;
             // Codex prints its status on stderr; read both streams.
             let text = format!(
                 "{}{}",

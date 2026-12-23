@@ -88,6 +88,7 @@ pub async fn create(
         effort: None,
         permission_mode: new.permission_mode,
         use_worktree: true,
+        host: None,
         parent_session_id: None,
     };
     let chat = svc.create(setup, data_dir).await?;

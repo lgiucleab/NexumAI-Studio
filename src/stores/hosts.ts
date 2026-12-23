@@ -6,6 +6,7 @@ import { create } from 'zustand'
 import * as api from '../lib/api'
 import { sshReconnect, systemSsh } from '../lib/ssh'
 import { toastError } from '../lib/toast'
+import { useApp } from './app'
 
 /** A host that is new here: is this its key? */
 export type NewHost = { id: string; name: string; fingerprint: string }
@@ -27,6 +28,8 @@ type Hosts = {
   dismiss(): void
   /** Asks to put the helper on a host. */
   askInstall(host: NoHelper | null): void
+  /** Asks a connected host for its agents and whether each is signed in there. */
+  loadAccounts(id: string): Promise<void>
   /** Connects the hosts that were in use when the app closed, if the user wants that. */
   reconnect(): Promise<void>
 }
@@ -59,6 +62,24 @@ export const useHosts = create<Hosts>()((set, get) => ({
   },
   dismiss: () => set({ asking: null }),
   askInstall: (installing) => set({ installing }),
+  async loadAccounts(id) {
+    try {
+      const found = await api.sshAccounts(id)
+      const ids = new Set(found.map((f) => f.account.id))
+      useApp.setState((s) => ({
+        hostAccounts: [
+          ...s.hostAccounts.filter((a) => !ids.has(a.id)),
+          ...found.map((f) => f.account)
+        ],
+        status: {
+          ...s.status,
+          ...Object.fromEntries(found.map((f) => [f.account.id, f.status ?? 'unknown']))
+        }
+      }))
+    } catch (e) {
+      toastError(e as api.ApiError)
+    }
+  },
   async reconnect() {
     await get().load()
     if (sshReconnect()) {

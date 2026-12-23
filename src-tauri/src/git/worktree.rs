@@ -3,6 +3,7 @@
 
 use super::{GIT, GitError, READ_TIMEOUT, WRITE_TIMEOUT, run, run_watched};
 use crate::process::{StopSignal, Watch};
+use crate::ssh::place;
 use std::ffi::OsStr;
 use std::path::Path;
 
@@ -162,7 +163,7 @@ pub async fn discard(repo: &Path, path: &Path, branch: &str) {
     let _ = run(repo, &unlock, READ_TIMEOUT).await;
     if remove(repo, path, branch).await.is_err() {
         // Too incomplete for git to know it as a worktree.
-        let _ = std::fs::remove_dir_all(path);
+        let _ = place::remove_dir_all(path).await;
         let _ = remove(repo, path, branch).await;
     }
 }
@@ -202,11 +203,19 @@ pub async fn remove(repo: &Path, path: &Path, branch: &str) -> Result<(), GitErr
     Ok(())
 }
 
+/// The error of a look at a folder that could not be made.
+fn gone(e: std::io::Error) -> GitError {
+    match e.kind() {
+        std::io::ErrorKind::NotConnected => GitError::HostAway,
+        _ => GitError::Failed(e.to_string()),
+    }
+}
+
 /// Removes the worktree at `path`, uncommitted work included; its branch stays.
 pub async fn remove_folder(repo: &Path, path: &Path) -> Result<(), GitError> {
-    if path.exists() {
+    if place::exists(path).await.map_err(gone)? {
         // Git on Windows may delete through a junction, taking a shared folder's contents.
-        if cfg!(windows) {
+        if cfg!(windows) && place::host(path).is_none() {
             unlink_all(path).map_err(|e| GitError::Failed(e.to_string()))?;
         }
         let args: [&OsStr; 4] = [

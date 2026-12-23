@@ -96,6 +96,7 @@ impl Runner<'_> {
             effort: None,
             permission_mode: setup.permission_mode.clone(),
             use_worktree: setup.worktree,
+            host: None,
             parent_session_id: None,
         };
         let chat = self.svc.create(new, self.data_dir).await?;

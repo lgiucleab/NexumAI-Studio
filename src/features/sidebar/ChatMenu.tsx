@@ -7,6 +7,7 @@
  */
 import { useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useShallow } from 'zustand/react/shallow'
 import {
   ArchiveIcon,
   CheckIcon,
@@ -34,7 +35,7 @@ import {
   ContextMenuTrigger
 } from '../../components/ui/context-menu'
 import type { Session, SidebarSection } from '../../lib/api'
-import { useApp } from '../../stores/app'
+import { useApp, accountsBeside } from '../../stores/app'
 import { tabKey } from '../../stores/layout'
 import { switchTargets } from '../chat/switchTargets'
 import { LinkDialog, LinkItems } from '../links/LinkMark'
@@ -81,7 +82,7 @@ export function ChatMenu({ session, children }: { session: Session; children: Re
     )
   )
   const siblings = useApp((s) => s.sessions[session.projectId] ?? NO_SESSIONS)
-  const accounts = useApp((s) => s.accounts)
+  const accounts = useApp(useShallow((s) => accountsBeside(s, session.accountId)))
   const status = useApp((s) => s.status)
   const usage = useApp((s) => s.usage)
   const app = useApp.getState

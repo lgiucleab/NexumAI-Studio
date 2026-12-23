@@ -248,7 +248,11 @@
       "unreachable": "無法連線到該主機。請檢查位址、網路或 VPN，然後重新連線。",
       "helper": "該主機上的輔助程式沒有回應。請重新連線；若無效，請重新安裝。",
       "unsupported": "輔助程式支援 Linux 和 macOS（64 位元 Intel、AMD 和 ARM）。該主機不受支援。",
-      "download": "無法下載輔助程式，或其簽章不正確。未向主機傳送任何內容。請稍後再試。"
+      "download": "無法下載輔助程式，或其簽章不正確。未向主機傳送任何內容。請稍後再試。",
+      "away": "此主機未連線。請先連線，然後再試一次。",
+      "folder": "請在「執行於」中選擇專案在主機上的資料夾。它必須位於 git 儲存庫中。",
+      "account": "該帳號與此聊天的資料夾不在同一台電腦上。",
+      "in_use": "仍有聊天在使用此主機。請先刪除它們，再移除主機。"
     }
   },
   "clients": {
@@ -3847,6 +3851,19 @@
     "notNow": "暫不",
     "install": "安裝",
     "update": "更新",
-    "installingNow": "正在安裝…"
+    "installingNow": "正在安裝…",
+    "runOn": "執行於",
+    "runOnNow": "執行於：{{name}}",
+    "here": "這台電腦",
+    "folderOn": "{{name}} 上的資料夾",
+    "folderHint": "~/code/{{name}}",
+    "agentAndAccount": "代理與帳號",
+    "accounts": "帳號",
+    "accountsOn": "帳號 · {{name}}",
+    "accountOn": "{{client}} · {{name}}",
+    "signedInThere": "已在該處登入",
+    "signInHint": "登入會在 {{name}} 上開啟終端機，由官方 CLI 完成。這台電腦上的登入資訊絕不會被複製。",
+    "looking": "正在 {{name}} 上尋找代理…",
+    "noAgents": "{{name}} 上沒有安裝代理。請先在該處安裝，然後重新開啟。"
   }
 }

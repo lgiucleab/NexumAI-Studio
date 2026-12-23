@@ -7,7 +7,15 @@ use super::helper::Helper;
 use super::hosts::{self, Host};
 use super::install;
 use super::link::{LinkState, Links};
+use super::place;
+use crate::accounts::claude::AccountStatus;
+use crate::accounts::login::auth_status;
+use crate::accounts::{self, Account};
+use crate::adapters::discovery::cli_of;
+use crate::adapters::{AdapterError, ClientKind, agents};
 use crate::commands::{ApiError, AppState, home_dir};
+use crate::git::{self, GitError};
+use crate::process::{RunError, output_within};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, Once};
@@ -120,6 +128,7 @@ impl Hosts {
                 .or_default()
                 .helper
                 .clone();
+            place::serve(id, helper.clone());
             let run = helper
                 .join(link.line(&install::connect_command()).await?)
                 .await?;
@@ -254,6 +263,7 @@ pub async fn ssh_remove(
 ) -> Result<(), ApiError> {
     hosts::remove(&state.ready()?.db, id)?;
     ssh.hang_up(id);
+    place::forget(id);
     ssh.served.lock().unwrap().remove(&id);
     ssh.links.disconnect(id).await;
     ssh.errors.lock().unwrap().remove(&id);
@@ -352,4 +362,133 @@ pub async fn ssh_uninstall(
 /// The host has to be connected for this.
 fn not_connected() -> SshError {
     SshError::Unreachable("not connected".into())
+}
+
+/// A CLI on a host, and the sign-in it has there.
+#[derive(Debug, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct HostAccount {
+    pub account: Account,
+    /// None: the CLI cannot tell.
+    pub status: Option<AccountStatus>,
+}
+
+/// The agents installed on a connected host. Each CLI is asked for its sign-in there.
+#[tauri::command]
+pub async fn ssh_accounts(
+    state: State<'_, AppState>,
+    id: Uuid,
+) -> Result<Vec<HostAccount>, ApiError> {
+    let db = &state.ready()?.db;
+    let host = hosts::get(db, id)?.ok_or_else(not_connected)?;
+    let found = agents_on(id).await?;
+    let asked = found.into_iter().map(|client| {
+        let account = accounts::on_host(db, id, client, &host.name);
+        async move {
+            let account = account?;
+            let who = account.to_ref();
+            let cli = cli_of(&who, None)?;
+            // One that fails to say is unknown, and must not hide the others.
+            let status = auth_status(&cli, &who, &[]).await.ok().flatten();
+            Ok(HostAccount { account, status })
+        }
+    });
+    futures_util::future::join_all(asked)
+        .await
+        .into_iter()
+        .collect()
+}
+
+/// Which agents a host has.
+pub async fn agents_on(host: Uuid) -> Result<Vec<ClientKind>, AdapterError> {
+    const LOOK: &str = "for p; do command -v \"$p\" >/dev/null 2>&1 && echo \"$p\"; done; exit 0";
+    let mut cmd = tokio::process::Command::new("sh");
+    cmd.args(["-c", LOOK, "sh"])
+        .args(agents::AGENTS.iter().map(|a| a.binary))
+        .current_dir(place::root(host));
+    let out = output_within(cmd, None, LOOK_LIMIT).await;
+    let out = out.map_err(|e| match e {
+        RunError::Spawn(e) => AdapterError::spawn(e),
+        RunError::Io(e) => AdapterError::Io(e),
+        RunError::Timeout => AdapterError::Protocol("the host took too long".into()),
+    })?;
+    let out = String::from_utf8_lossy(&out.stdout);
+    let has = |a: &&agents::AgentSpec| out.lines().any(|l| l == a.binary);
+    Ok(agents::AGENTS
+        .iter()
+        .filter(has)
+        .map(|a| a.client)
+        .collect())
+}
+
+/// How long looking for the agents of a host may take.
+const LOOK_LIMIT: Duration = Duration::from_secs(20);
+
+/// The sign-ins on hosts that are known, without asking any host.
+#[tauri::command]
+pub async fn ssh_known_accounts(state: State<'_, AppState>) -> Result<Vec<Account>, ApiError> {
+    Ok(accounts::on_hosts(&state.ready()?.db)?)
+}
+
+/// The folder of a project on a host, once the user said it.
+#[tauri::command]
+pub async fn ssh_folder(
+    state: State<'_, AppState>,
+    id: Uuid,
+    project_id: Uuid,
+) -> Result<Option<String>, ApiError> {
+    Ok(hosts::folder(&state.ready()?.db, id, project_id)?)
+}
+
+/// Remembers the folder of a project on a connected host: one in a git repository there. A path
+/// from `~` or without a `/` in front is one in the home folder. Gives it back in full.
+#[tauri::command]
+pub async fn ssh_set_folder(
+    state: State<'_, AppState>,
+    id: Uuid,
+    project_id: Uuid,
+    folder: String,
+) -> Result<String, ApiError> {
+    let home = place::helper(id).map_err(|_| not_connected())?.home();
+    let there = folder_there(&home, &folder);
+    match git::review::top(&place::at(id, &there)).await {
+        Ok(_) => {}
+        Err(e @ (GitError::HostAway | GitError::Missing)) => return Err(e.into()),
+        Err(e) => return Err(ApiError::new("ssh.folder", e)),
+    }
+    hosts::set_folder(&state.ready()?.db, id, project_id, &there)?;
+    Ok(there)
+}
+
+/// The absolute path of a folder as typed.
+fn folder_there(home: &str, typed: &str) -> String {
+    let typed = typed.trim();
+    let inner = typed.strip_prefix('~').unwrap_or(typed);
+    let full = if typed.starts_with('/') {
+        typed.to_owned()
+    } else {
+        format!("{home}/{}", inner.trim_start_matches('/'))
+    };
+    match full.trim_end_matches('/') {
+        "" => "/".into(),
+        full => full.into(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_folder_is_taken_as_typed() {
+        for (typed, full) in [
+            ("~/code/app/", "/home/me/code/app"),
+            ("code/app", "/home/me/code/app"),
+            (" /srv/app ", "/srv/app"),
+            ("~", "/home/me"),
+            ("/", "/"),
+        ] {
+            assert_eq!(folder_there("/home/me", typed), full);
+        }
+    }
 }

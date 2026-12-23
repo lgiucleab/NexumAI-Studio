@@ -14,6 +14,7 @@ pub mod host_keys;
 pub mod hosts;
 pub mod install;
 pub mod link;
+pub mod place;
 pub mod system;
 
 use config::Resolved;

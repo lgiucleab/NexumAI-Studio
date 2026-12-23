@@ -13,7 +13,9 @@ import { ChevronIcon, ClockIcon } from '../../components/icons'
 import { Kbd } from '../../components/Kbd'
 import type { Account, Session } from '../../lib/api'
 import { cn } from '../../lib/cn'
+import { hostOf } from '../../lib/place'
 import { modLabel } from '../../lib/platform'
+import { HostChip } from '../ssh/HostDot'
 import { LinkMark } from '../links/LinkMark'
 import { clock } from '../chat/format'
 import type { sessionLine } from '../chat/transcript'
@@ -78,6 +80,7 @@ export function SessionRow({
   const { t, i18n } = useTranslation()
   const color = account?.color ?? '#64646c'
   const branch = session.branch ?? projectBranch
+  const host = hostOf(account?.configDir)
   const state = cardState(session, line, lastTurnEndedAt, now ?? clockNow)
   const age = state.kind === 'age' ? formatAge(state.ms) : null
   return (
@@ -131,6 +134,7 @@ export function SessionRow({
               className="flex-none text-faint"
             />
           )}
+          {host && <HostChip id={host} />}
           {session.originDevice && (
             <span className="flex-none rounded-full border border-input px-1.5 text-[11.5px] whitespace-nowrap text-faint">
               {t('sidebar.fromOther')}

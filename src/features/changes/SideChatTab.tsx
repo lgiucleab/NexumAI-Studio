@@ -17,7 +17,9 @@ import {
   sideKey,
   useApp,
   useAppQuiet,
-  type State
+  type State,
+  accountsBeside,
+  accountOf
 } from '../../stores/app'
 import { ChatTranscript } from '../chat/ChatTranscript'
 import { ConfirmStop, Empty } from '../chat/ChatView'
@@ -77,7 +79,7 @@ function SideChat({ mainKey }: { mainKey: string }) {
   const main = findSession(state, mainKey)
   const side = shownSideChat(state, mainKey)
   const followUps = useComposerQueue(side ?? undefined)
-  const accounts = state.accounts
+  const accounts = accountsBeside(state, main?.accountId)
   // The blank side chat's picks: the main chat's account preselected (never switched by itself).
   const [draft, setDraft] = useState({
     accountId: main?.accountId ?? accounts[0]?.id ?? null,
@@ -109,7 +111,7 @@ function SideChat({ mainKey }: { mainKey: string }) {
     )
   }
 
-  const account = state.accounts.find((a) => a.id === (side ? side.accountId : draft.accountId))
+  const account = accountOf(state, side ? side.accountId : draft.accountId)
   const options: Options = side
     ? { model: side.model, effort: side.effort, permissionMode: side.permissionMode }
     : draft

@@ -14,6 +14,7 @@ use crate::git::leftover::{self, KeptBranch};
 use crate::git::{self, worktree};
 use crate::mcp_frame;
 use crate::process::StopSignal;
+use crate::ssh::place;
 use crate::storage::{Db, StorageError};
 use crate::tasks::{NewTask, Stopped, TaskKind, Tasks};
 use crate::{accounts, projects, sessions, telemetry, usage};
@@ -77,6 +78,9 @@ pub enum ServiceError {
     /// A chat just taken back has no conversation a terminal could open yet.
     #[error("send a message before opening the terminal")]
     JustRewound,
+    /// The project's folder on the host is not known.
+    #[error("no folder of this project on the host")]
+    NoFolder,
 }
 
 impl From<Stopped> for ServiceError {
@@ -89,6 +93,7 @@ impl From<Stopped> for ServiceError {
 fn adapter_code(e: &AdapterError) -> &'static str {
     match e {
         AdapterError::CliNotFound(_) => "cli.missing",
+        AdapterError::HostAway => "ssh.away",
         AdapterError::TooOld { .. } => "cli.too_old",
         _ => "cli.failed",
     }
@@ -114,6 +119,7 @@ impl ServiceError {
             Self::Changed => "rewind.changed",
             Self::FilesKept(_) => "rewind.files_failed",
             Self::JustRewound => "rewind.send_first",
+            Self::NoFolder => "ssh.folder",
         }
     }
 }
@@ -428,11 +434,24 @@ impl SessionService {
             created(&session);
             return Ok(session);
         }
-        let repo = projects::get(&self.db, new.project_id)?
-            .and_then(|p| p.path)
-            .ok_or(ServiceError::NotFound(new.project_id))?;
-        let path = data_dir.join("worktrees").join(Uuid::now_v7().to_string());
-        std::fs::create_dir_all(data_dir.join("worktrees")).map_err(StorageError::from)?;
+        let account = accounts::get(&self.db, new.account_id)?;
+        if account.is_some_and(|a| a.host() != new.host) {
+            return Err(StorageError::Refused("ssh.account").into());
+        }
+        let repo = self.repo(new.project_id, new.host)?;
+        let name = Uuid::now_v7().to_string();
+        let path = match new.host {
+            // Not beside the helper: that folder goes when the helper is removed.
+            Some(host) => {
+                let home = place::helper(host).map_err(AdapterError::spawn)?.home();
+                place::at(host, &format!("{home}/.nexum/worktrees/{name}"))
+            }
+            None => {
+                let all = data_dir.join("worktrees");
+                std::fs::create_dir_all(&all).map_err(StorageError::from)?;
+                all.join(name)
+            }
+        };
         if new.repos.is_empty() && !projects::repos::find(&repo).is_empty() {
             let chosen = projects::hooks::settings(&self.db, new.project_id).unwrap_or_default();
             new.repos = projects::repos::usual(&repo, &chosen.repos).await;
@@ -459,7 +478,12 @@ impl SessionService {
         };
         // Unreadable settings must not stop the worktree; they show in Settings.
         let settings = projects::hooks::settings(&self.db, new.project_id).unwrap_or_default();
-        new.base = new.base.or(settings.base_ref);
+        // The default is a branch of this computer's checkout: the one there may lack it.
+        let usual = match (&settings.base_ref, new.host) {
+            (Some(base), Some(_)) if git::branches::commit_of(&repo, base).await.is_none() => None,
+            _ => settings.base_ref,
+        };
+        new.base = new.base.or(usual);
         let commit = match &new.base {
             Some(base) => {
                 let commit = git::branches::start(&repo, base, stop).await;
@@ -499,7 +523,11 @@ impl SessionService {
                 percent: None,
             })
         };
-        let left_out = projects::worktree_files::fill(&repo, &path, &own, stop, &begin).await;
+        // shortcut: the project's shared files are not brought over on a host.
+        let left_out = match new.host {
+            Some(_) => Vec::new(),
+            None => projects::worktree_files::fill(&repo, &path, &own, stop, &begin).await,
+        };
         if *stop.borrow() {
             worktree::discard(&repo, &path, &branch).await;
             return Err(ServiceError::Stopped);
@@ -526,6 +554,19 @@ impl SessionService {
                 Err(e.into())
             }
         }
+    }
+
+    /// The folder of a project: here, or on `host`.
+    pub(crate) fn repo(&self, project: Uuid, host: Option<Uuid>) -> Result<PathBuf, ServiceError> {
+        let Some(host) = host else {
+            return projects::get(&self.db, project)?
+                .and_then(|p| p.path)
+                // A project synced from another device has no folder here yet.
+                .ok_or(ServiceError::NotFound(project));
+        };
+        let there = crate::ssh::hosts::folder(&self.db, host, project)?;
+        let there = there.ok_or(ServiceError::NoFolder)?;
+        Ok(place::at(host, &there))
     }
 
     /// Before a chat starts in a worktree that exists: one no chat of Nexum's own has must be
@@ -836,9 +877,10 @@ impl SessionService {
         let old = sessions::get(&self.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
         let account =
             accounts::get(&self.db, account_id)?.ok_or(ServiceError::NotFound(account_id))?;
-        let dir = projects::get(&self.db, old.project_id)?
-            .and_then(|p| p.path)
-            .ok_or(ServiceError::NotFound(old.project_id))?;
+        let dir = match account.host() {
+            Some(host) => place::root(host),
+            None => self.repo(old.project_id, None)?,
+        };
         let history = history_text(&messages::list(&self.db, session_id)?);
         let adapter = (self.adapters)(account.client)?;
         let task = NewTask {
@@ -867,6 +909,14 @@ impl SessionService {
         } else {
             (TaskKind::ContinueHere, SUMMARY_PROMPT, CONTEXT_PREFIX)
         };
+        let get = |id| accounts::get(&self.db, id)?.ok_or(ServiceError::NotFound(id));
+        let before =
+            sessions::get(&self.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
+        let at = before.worktree_path.filter(|_| hand_off);
+        // Said before the summary, which costs usage.
+        if get(account_id)?.host() != at.as_deref().and_then(place::host) {
+            return Err(StorageError::Refused("ssh.account").into());
+        }
         let text = self.summarize(session_id, account_id, how).await?;
         // Read after the summary: the worktree may have been deleted while it ran.
         let old = sessions::get(&self.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
@@ -894,6 +944,7 @@ impl SessionService {
                 effort: None,
                 permission_mode: None,
                 use_worktree: false,
+                host: None,
                 parent_session_id: None,
             },
         )?;
@@ -944,9 +995,7 @@ impl SessionService {
             }
             held.push(process);
         }
-        let repo = projects::get(&self.db, session.project_id)?
-            .and_then(|p| p.path)
-            .ok_or(ServiceError::NotFound(session.project_id))?;
+        let repo = self.repo(session.project_id, place::host(path))?;
         if let Some(script) = archive {
             crate::projects::hooks::run_archive(script, &repo, path)
                 .await
@@ -955,9 +1004,10 @@ impl SessionService {
         let mut kept = Vec::new();
         for c in projects::repos::checkouts(&self.db, &session, &repo)? {
             // The stored folder may be a subfolder of the checkout (see `create`).
-            let top = ["rev-parse", "--show-toplevel"];
-            let root = match git::run(&c.path, &top, git::READ_TIMEOUT).await {
-                Ok(top) => PathBuf::from(top.trim()),
+            let root = match git::review::top(&c.path).await {
+                Ok(top) => top,
+                // Never taken for a folder that is gone: only the connection is.
+                Err(git::GitError::HostAway) => return Err(git::GitError::HostAway.into()),
                 Err(_) => c.path.clone(),
             };
             let (base, default) = (c.base.as_deref(), c.default.as_deref());
@@ -1273,10 +1323,9 @@ impl SessionService {
         if let Some(w) = &session.worktree_path {
             return Ok(w.clone());
         }
-        // A project synced from another device has no folder here yet.
-        projects::get(&self.db, session.project_id)?
-            .and_then(|p| p.path)
-            .ok_or(ServiceError::NotFound(session.project_id))
+        // Its worktree was deleted: a chat on a host goes on in the project's folder there.
+        let host = accounts::get(&self.db, session.account_id)?.and_then(|a| a.host());
+        self.repo(session.project_id, host)
     }
 
     /// Answers a pending permission request; `AlwaysAllow` also stores a rule.

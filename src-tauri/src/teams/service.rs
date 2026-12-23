@@ -138,6 +138,7 @@ pub async fn create(
             effort: new.effort.clone(),
             permission_mode: a.permission_mode.clone(),
             use_worktree: false,
+            host: None,
             parent_session_id: None,
         }
     };
@@ -146,6 +147,7 @@ pub async fn create(
             NewSession {
                 repos: Vec::new(),
                 use_worktree: true,
+                host: None,
                 ..request(Role::Planner)
             },
             data_dir,

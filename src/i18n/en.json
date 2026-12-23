@@ -248,7 +248,11 @@
       "unreachable": "Can’t reach this host. Check the address, your network or VPN, then connect again.",
       "helper": "The helper on this host does not answer. Connect again; if that does not help, install it again.",
       "unsupported": "The helper runs on Linux and macOS, on 64-bit Intel, AMD and ARM. This host is something else.",
-      "download": "The helper could not be downloaded, or its signature is not right. Nothing was sent to the host. Try again later."
+      "download": "The helper could not be downloaded, or its signature is not right. Nothing was sent to the host. Try again later.",
+      "away": "This host is not connected. Connect to it, then try again.",
+      "folder": "Choose the project’s folder on the host under “Run on”. It has to be in a git repository.",
+      "account": "That account belongs to another computer than this chat’s folder.",
+      "in_use": "Chats still use this host. Delete them first, then remove it."
     }
   },
   "clients": {
@@ -3858,6 +3862,19 @@
     "notNow": "Not now",
     "install": "Install",
     "update": "Update",
-    "installingNow": "Installing…"
+    "installingNow": "Installing…",
+    "runOn": "Run on",
+    "runOnNow": "Run on: {{name}}",
+    "here": "This computer",
+    "folderOn": "Folder on {{name}}",
+    "folderHint": "~/code/{{name}}",
+    "agentAndAccount": "Agent and account",
+    "accounts": "Accounts",
+    "accountsOn": "Accounts · {{name}}",
+    "accountOn": "{{client}} · on {{name}}",
+    "signedInThere": "Signed in there",
+    "signInHint": "Sign-in opens a terminal on {{name}} and the official CLI does it. Your sign-ins on this computer are never copied.",
+    "looking": "Looking for agents on {{name}}…",
+    "noAgents": "No agent is installed on {{name}}. Install one there, then open this again."
   }
 }

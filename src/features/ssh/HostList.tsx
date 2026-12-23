@@ -10,20 +10,13 @@ import {
   DropdownMenuTrigger
 } from '../../components/ui/dropdown-menu'
 import * as api from '../../lib/api'
-import { cn } from '../../lib/cn'
 import { errorText, toastError } from '../../lib/toast'
 import { useHosts } from '../../stores/hosts'
 import { AskDialog, type Ask } from '../settings/AskDialog'
 import { ROWS } from '../settings/rows'
+import { HostAccountsDialog } from './HostAccounts'
 import { HostDialog } from './HostDialog'
-
-/** The color of each state's dot. */
-const DOTS: Record<api.HostRow['state'], string> = {
-  off: 'bg-faint',
-  connecting: 'bg-warning',
-  on: 'bg-green',
-  lost: 'bg-red'
-}
+import { HostDot } from './HostDot'
 
 /** The list and its "Add host". */
 export function HostList() {
@@ -32,6 +25,8 @@ export function HostList() {
   const load = useHosts((s) => s.load)
   /** The host in the dialog; null is a new one. */
   const [editing, setEditing] = useState<api.HostRow['host'] | null | undefined>(undefined)
+  /** The host whose sign-ins are shown. */
+  const [accounts, setAccounts] = useState<api.HostRow['host'] | null>(null)
   const [ask, setAsk] = useState<Ask | null>(null)
   useEffect(() => void load(), [load])
   /** Asks first, then takes it out of the list. */
@@ -64,6 +59,7 @@ export function HostList() {
           <Row
             key={row.host.id}
             row={row}
+            onAccounts={() => setAccounts(row.host)}
             onRename={() => setEditing(row.host)}
             onRemove={() => remove(row.host)}
             onUninstall={() => uninstall(row.host)}
@@ -71,6 +67,7 @@ export function HostList() {
         ))}
       </ul>
       {editing !== undefined && <HostDialog host={editing} onClose={() => setEditing(undefined)} />}
+      {accounts && <HostAccountsDialog host={accounts} onClose={() => setAccounts(null)} />}
       {ask && <AskDialog ask={ask} onClose={() => setAsk(null)} />}
     </section>
   )
@@ -79,6 +76,7 @@ export function HostList() {
 /** One host. */
 function Row(p: {
   row: api.HostRow
+  onAccounts: () => void
   onRename: () => void
   onRemove: () => void
   onUninstall: () => void
@@ -96,7 +94,7 @@ function Row(p: {
       </div>
       <div className="text-[13px]">
         <span className="flex items-center gap-2" role="status">
-          <span aria-hidden className={cn('size-2 rounded-full', DOTS[state])} />
+          <HostDot state={state} />
           {t(`ssh.state.${state}`)}
         </span>
         {helper && (
@@ -146,7 +144,12 @@ function Row(p: {
               </DropdownMenuItem>
             )}
             {helper === 'on' && (
-              <DropdownMenuItem onSelect={p.onUninstall}>{t('ssh.removeHelper')}</DropdownMenuItem>
+              <>
+                <DropdownMenuItem onSelect={p.onAccounts}>{t('ssh.accounts')}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={p.onUninstall}>
+                  {t('ssh.removeHelper')}
+                </DropdownMenuItem>
+              </>
             )}
             <DropdownMenuItem onSelect={p.onRename}>{t('ssh.rename')}</DropdownMenuItem>
             <DropdownMenuItem variant="destructive" onSelect={p.onRemove}>

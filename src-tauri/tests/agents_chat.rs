@@ -517,6 +517,7 @@ fn service(
         effort: None,
         permission_mode: None,
         use_worktree: false,
+        host: None,
         parent_session_id: None,
     };
     let session = sessions::create(&db, new).unwrap();

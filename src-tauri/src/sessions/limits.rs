@@ -172,7 +172,7 @@ impl SessionService {
             sessions::get(&self.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
         let get = |id| accounts::get(&self.db, id)?.ok_or(ServiceError::NotFound(id));
         let (old, new) = (get(session.account_id)?, get(account_id)?);
-        if new.client != session.client {
+        if new.client != session.client || new.host() != old.host() {
             return Err(ServiceError::NotFound(account_id));
         }
         if self.is_working(session_id) {

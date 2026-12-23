@@ -3,8 +3,8 @@
 //! `~/.bun/bin` on macOS), and on Windows the CLIs are `.cmd` shims, which the
 //! `which` crate resolves through `PATHEXT`.
 
-use super::ClientKind;
 use super::agents::{AGENTS, spec};
+use super::{AccountRef, AdapterError, ClientKind};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
@@ -43,6 +43,11 @@ pub fn account_env(
     cli: &Path,
     config_dir: Option<&Path>,
 ) -> Vec<(OsString, OsString)> {
+    // An account on a host is the CLI's own login there. Nothing of this computer goes with it,
+    // least of all the keys.
+    if config_dir.and_then(crate::ssh::place::host).is_some() {
+        return vec![];
+    }
     let mut env: Vec<(OsString, OsString)> = KEYS
         .read()
         .unwrap_or_else(|p| p.into_inner())
@@ -96,6 +101,14 @@ pub fn known_dirs(home: Option<&Path>, appdata: Option<&Path>) -> Vec<PathBuf> {
 /// Finds `client`'s executable: the user override first, then PATH, then [`known_dirs`].
 pub fn find_cli(client: ClientKind, override_path: Option<&Path>) -> Option<PathBuf> {
     find_program(binary_name(client), override_path)
+}
+
+/// The CLI of `account`: on a host by name alone, which the host's own PATH finds.
+pub fn cli_of(account: &AccountRef, override_path: Option<&Path>) -> Result<PathBuf, AdapterError> {
+    if account.host().is_some() {
+        return Ok(binary_name(account.client).into());
+    }
+    find_cli(account.client, override_path).ok_or(AdapterError::CliNotFound(account.client))
 }
 
 /// [`find_cli`] by program name.

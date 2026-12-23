@@ -54,7 +54,7 @@ struct State {
 
 /// The thread options shared by start, resume and fork.
 fn thread_params(dir: &Path, options: &SpawnOptions, models: &[String]) -> Value {
-    let mut p = json!({ "cwd": dir.to_string_lossy() });
+    let mut p = json!({ "cwd": crate::ssh::place::own(dir).to_string_lossy() });
     if let Some((_, approval, sandbox)) = MODES
         .iter()
         .find(|m| Some(m.0) == options.permission_mode.as_deref())
@@ -145,7 +145,7 @@ impl AgentAdapter for CodexAdapter {
             stdin,
             stdout,
             stderr,
-        } = child::start(cmd)?;
+        } = child::start(cmd).await?;
         let (tx, rx) = mpsc::channel(256);
         let wire = Wire::new(stdin);
         let state: Arc<Mutex<State>> = Arc::default();

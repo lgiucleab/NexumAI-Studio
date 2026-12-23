@@ -118,7 +118,7 @@ impl AgentAdapter for PiAdapter {
             stdin,
             stdout,
             stderr,
-        } = child::start(cmd)?;
+        } = child::start(cmd).await?;
         let (tx, rx) = mpsc::channel(256);
         let wire = Wire::new(stdin);
         let turn: Arc<Mutex<Turn>> = Arc::default();

@@ -6,7 +6,7 @@
 import { useTranslation } from 'react-i18next'
 import { BranchIcon, PlayIcon, StopIcon } from '../../components/icons'
 import type { Session } from '../../lib/api'
-import { useApp } from '../../stores/app'
+import { useApp, accountOf } from '../../stores/app'
 import type { PaneContent } from '../../stores/layout'
 import { TerminalImages } from '../terminals/TerminalImages'
 import { UsageMeter } from './UsageMeter'
@@ -18,7 +18,7 @@ type Props = { content: NonNullable<PaneContent>; session?: Session }
 /** The 30px footer bar. */
 export function PaneFooter({ content, session }: Props) {
   const { t } = useTranslation()
-  const account = useApp((s) => s.accounts.find((a) => a.id === session?.accountId))
+  const account = useApp((s) => accountOf(s, session?.accountId))
   const usage = useApp((s) => (session ? s.usage[session.accountId] : undefined))
   const command = useApp((s) =>
     content.kind === 'command'

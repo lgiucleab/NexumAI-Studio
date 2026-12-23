@@ -1,8 +1,9 @@
 //! The SSH hosts the user added (Phase 4 §6.8.2). Only names and addresses: keys and passwords
 //! stay with their SSH.
 
-use crate::storage::{Db, StorageError, now_ms, uuid_from};
-use rusqlite::params;
+use super::place;
+use crate::storage::{Db, StorageError, now_ms, path_text, uuid_from};
+use rusqlite::{OptionalExtension, params};
 use serde::Serialize;
 use uuid::Uuid;
 
@@ -74,10 +75,51 @@ pub fn set_in_use(db: &Db, id: Uuid, on: bool) -> Result<(), StorageError> {
     Ok(())
 }
 
-/// Takes a host out of the list.
-pub fn remove(db: &Db, id: Uuid) -> Result<(), StorageError> {
-    db.with(|c| c.execute("DELETE FROM ssh_hosts WHERE id = ?1", [id.to_string()]))?;
+/// The folder of a project on a host, as the host knows it.
+pub fn folder(db: &Db, host: Uuid, project: Uuid) -> Result<Option<String>, StorageError> {
+    db.with(|c| {
+        c.query_row(
+            "SELECT folder FROM project_places WHERE host_id = ?1 AND project_id = ?2",
+            [host.to_string(), project.to_string()],
+            |r| r.get(0),
+        )
+        .optional()
+    })
+}
+
+/// Remembers the folder of a project on a host.
+pub fn set_folder(db: &Db, host: Uuid, project: Uuid, folder: &str) -> Result<(), StorageError> {
+    db.with(|c| {
+        c.execute(
+            "INSERT OR REPLACE INTO project_places (host_id, project_id, folder)
+             VALUES (?1, ?2, ?3)",
+            params![host.to_string(), project.to_string(), folder],
+        )
+    })?;
     Ok(())
+}
+
+/// Takes a host out of the list, with the accounts there. One that still has chats is refused
+/// (`ssh.in_use`): they could not be opened any more.
+pub fn remove(db: &Db, id: Uuid) -> Result<(), StorageError> {
+    let there = place::root(id);
+    let there = path_text(&there)?;
+    let used: bool = db.with(|c| {
+        c.query_row(
+            "SELECT EXISTS (SELECT 1 FROM sessions WHERE account_id IN
+                 (SELECT id FROM accounts WHERE config_dir = ?1))",
+            [there],
+            |r| r.get(0),
+        )
+    })?;
+    if used {
+        return Err(StorageError::InUse("ssh.in_use"));
+    }
+    db.tx(|c| {
+        c.execute("DELETE FROM accounts WHERE config_dir = ?1", [there])?;
+        c.execute("DELETE FROM ssh_hosts WHERE id = ?1", [id.to_string()])?;
+        Ok(())
+    })
 }
 
 #[cfg(test)]

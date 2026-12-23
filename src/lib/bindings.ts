@@ -1081,6 +1081,13 @@ export type Host = {
 	inUse: boolean,
 };
 
+/**  A CLI on a host, and the sign-in it has there. */
+export type HostAccount = {
+	account: Account,
+	/**  None: the CLI cannot tell. */
+	status: AccountStatus | null,
+};
+
 /**  A host as the window shows it. */
 export type HostRow = {
 	host: Host,

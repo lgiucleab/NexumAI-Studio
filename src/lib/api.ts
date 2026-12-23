@@ -15,6 +15,7 @@ import type {
   AutomationSetup,
   BotCode,
   BotRow,
+  HostAccount,
   HostRow,
   BotSetup,
   BotTexts,
@@ -161,6 +162,7 @@ export type {
   AutomationSetup,
   BotCode,
   BotRow,
+  HostAccount,
   HostRow,
   BotSetup,
   BotTexts,
@@ -361,6 +363,10 @@ export const ERROR_CODES = [
   'ssh.helper',
   'ssh.unsupported',
   'ssh.download',
+  'ssh.away',
+  'ssh.folder',
+  'ssh.account',
+  'ssh.in_use',
   'session.already_answered',
   'phone.sign_in',
   'phone.unreachable',
@@ -476,6 +482,8 @@ export type NewSession = {
   base?: string | null
   /** With `useWorktree`, in a folder of several repositories: those it needs (none = the project's usual ones). */
   repos?: { name: string; base: string | null }[]
+  /** With `useWorktree`: the SSH host to work on, whose account it uses (none = this computer). */
+  host?: string
   /** Without `useWorktree`: a worktree another tool made, to work in. */
   worktreePath?: string
   /** The issue or pull request it is about (a web address). */
@@ -800,8 +808,8 @@ export const sessionsDelete = (id: string, removeWorktree: boolean, archive: Arc
 export const linkTitleOf = (projectId: string, url: string) =>
   call<string | null>('link_title', z.string().nullable(), { projectId, url })
 /** The branches a new worktree of the project can start from, newest first. */
-export const gitBranches = (projectId: string, repo?: string) =>
-  call<Branch[]>('git_branches', z.array(s.branchSchema), { projectId, repo })
+export const gitBranches = (projectId: string, repo?: string, host?: string) =>
+  call<Branch[]>('git_branches', z.array(s.branchSchema), { projectId, repo, host })
 /** A project's worktree hooks: settings, its repo file and what is approved. */
 export const hooksGet = (projectId: string) =>
   call<HooksView>('hooks_get', s.hooksViewSchema, { projectId })
@@ -1506,6 +1514,18 @@ export const sshDisconnect = (id: string) => call<void>('ssh_disconnect', none, 
 export const sshInstall = (id: string) => call<void>('ssh_install', none, { id })
 /** Ends the helper on a connected host and all it runs, and deletes it there. */
 export const sshUninstall = (id: string) => call<void>('ssh_uninstall', none, { id })
+/** The agents installed on a connected host, and whether each is signed in there. */
+export const sshAccounts = (id: string) =>
+  call<HostAccount[]>('ssh_accounts', z.array(s.hostAccountSchema), { id })
+/** The sign-ins on hosts that chats were started with. */
+export const sshKnownAccounts = () =>
+  call<Account[]>('ssh_known_accounts', z.array(s.accountSchema))
+/** The folder of a project on a host; null until the user said it. */
+export const sshFolder = (id: string, projectId: string) =>
+  call<string | null>('ssh_folder', z.string().nullable(), { id, projectId })
+/** Remembers the folder of a project on a connected host; gives back its full path. */
+export const sshSetFolder = (id: string, projectId: string, folder: string) =>
+  call<string>('ssh_set_folder', z.string(), { id, projectId, folder })
 
 /** What to list of a service. */
 export type IssueFilter = { pulls: boolean; query: string; mine: boolean; limit: number }

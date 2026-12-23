@@ -478,6 +478,15 @@ pub const MIGRATIONS: &[&str] = &[
         created_at INTEGER NOT NULL
     );
     "#,
+    // 33: where each project is on each host (Phase 4 §6.8.4).
+    r#"
+    CREATE TABLE project_places (
+        project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        host_id TEXT NOT NULL REFERENCES ssh_hosts(id) ON DELETE CASCADE,
+        folder TEXT NOT NULL,               -- as the host knows it
+        PRIMARY KEY (project_id, host_id)
+    );
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

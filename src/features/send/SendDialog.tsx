@@ -1,6 +1,7 @@
 /** The "Send to an agent" dialog: who gets the message, and the message itself. Mounted in `App`. */
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useShallow } from 'zustand/react/shallow'
 import { ClientBadge } from '../../components/ClientBadge'
 import { Button } from '../../components/ui/button'
 import {
@@ -18,7 +19,7 @@ import {
   SelectValue
 } from '../../components/ui/select'
 import { Textarea } from '../../components/ui/textarea'
-import { useApp } from '../../stores/app'
+import { accountsBeside, findSession, useApp } from '../../stores/app'
 import { chatsIn, sendTo, sendToNew, useSend, type SendRequest } from './send'
 
 /** Closes the dialog. */
@@ -44,7 +45,11 @@ export function SendDialog() {
 function Form({ request }: { request: SendRequest }) {
   const { t } = useTranslation()
   const sessions = useApp((s) => s.sessions)
-  const accounts = useApp((s) => s.accounts)
+  const { target } = request
+  const own = useApp((s) =>
+    'sessionId' in target ? findSession(s, target.sessionId)?.accountId : undefined
+  )
+  const accounts = useApp(useShallow((s) => accountsBeside(s, own)))
   const chats = chatsIn(sessions, request.target)
   const choices = [...chats.map((c) => `chat:${c.id}`), ...accounts.map((a) => `new:${a.id}`)]
   const [picked, setPicked] = useState<string | null>(null)

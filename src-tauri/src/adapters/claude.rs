@@ -23,7 +23,7 @@ use super::{
     Spawned, Steer, discovery,
 };
 use crate::events::{AgentEvent, BackgroundEnd, BackgroundKind, PermissionDecision, UsageInfo};
-use crate::process::{RunError, output_within, spawn_tree};
+use crate::process::{RunError, output_within, spawn};
 use async_trait::async_trait;
 use serde_json::Value;
 use std::collections::HashMap;
@@ -59,8 +59,7 @@ impl AgentAdapter for ClaudeAdapter {
         options: &SpawnOptions,
         new_id: Option<&str>,
     ) -> Result<crate::accounts::claude::LaunchSpec, AdapterError> {
-        let cli = discovery::find_cli(ClientKind::Claude, self.cli_override.as_deref())
-            .ok_or(AdapterError::CliNotFound(ClientKind::Claude))?;
+        let cli = discovery::cli_of(account, self.cli_override.as_deref())?;
         let mut env = child_env(&cli, account);
         env.extend(self.extra_env.iter().cloned());
         Ok(crate::accounts::claude::LaunchSpec {
@@ -77,8 +76,7 @@ impl AgentAdapter for ClaudeAdapter {
         prompt: &str,
         stdin: &str,
     ) -> Result<String, AdapterError> {
-        let cli = discovery::find_cli(ClientKind::Claude, self.cli_override.as_deref())
-            .ok_or(AdapterError::CliNotFound(ClientKind::Claude))?;
+        let cli = discovery::cli_of(account, self.cli_override.as_deref())?;
         let mut cmd = tokio::process::Command::new(&cli);
         cmd.args(one_shot_args(prompt))
             .current_dir(dir)
@@ -91,7 +89,7 @@ impl AgentAdapter for ClaudeAdapter {
             .map_err(|e| match e {
                 RunError::Io(e) => AdapterError::Io(e),
                 RunError::Timeout => AdapterError::Spawn("the CLI took too long".into()),
-                RunError::Spawn(e) => AdapterError::Spawn(e.to_string()),
+                RunError::Spawn(e) => AdapterError::spawn(e),
             })?;
         if !out.status.success() {
             let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
@@ -110,12 +108,11 @@ impl AgentAdapter for ClaudeAdapter {
         project_dir: &Path,
         options: SpawnOptions,
     ) -> Result<Spawned, AdapterError> {
-        let cli = discovery::find_cli(ClientKind::Claude, self.cli_override.as_deref())
-            .ok_or(AdapterError::CliNotFound(ClientKind::Claude))?;
+        let cli = discovery::cli_of(account, self.cli_override.as_deref())?;
         let mut cmd = build_command(&cli, account, project_dir, &options);
         cmd.envs(options.extra_env.iter().map(|(k, v)| (k, v)));
         cmd.envs(self.extra_env.iter().map(|(k, v)| (k, v)));
-        let mut child = spawn_tree(cmd).map_err(|e| AdapterError::Spawn(e.to_string()))?;
+        let mut child = spawn(cmd).await.map_err(AdapterError::spawn)?;
         let wire = Wire::new(child.stdin().take().expect("stdin is piped"));
         let stdout = child.stdout().take().expect("stdout is piped");
         let stderr = child.stderr().take().expect("stderr is piped");

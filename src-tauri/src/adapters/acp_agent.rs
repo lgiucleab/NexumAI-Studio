@@ -197,7 +197,7 @@ impl AgentAdapter for AcpAdapter {
             stdin,
             stdout,
             stderr,
-        } = child::start(cmd)?;
+        } = child::start(cmd).await?;
         let (tx, rx) = mpsc::channel(256);
         let (client, reader) = AcpClient::start(stdin, stdout, tx.clone());
         // When stdout closes the CLI is gone: report its exit so the UI never waits.
@@ -209,7 +209,8 @@ impl AgentAdapter for AcpAdapter {
         });
         child::watch_stderr(stderr, tx.clone());
 
-        let cwd = project_dir.to_string_lossy().to_string();
+        let cwd = crate::ssh::place::own(project_dir);
+        let cwd = cwd.to_string_lossy().to_string();
         let setup = async {
             // Default client capabilities: no file system, no terminal.
             let agent = client

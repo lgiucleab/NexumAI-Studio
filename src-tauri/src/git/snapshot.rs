@@ -73,7 +73,12 @@ fn names(out: &str) -> impl Iterator<Item = &str> {
 }
 
 /// Writes `dir`'s files as a tree and returns its id.
+// shortcut: none on a host, whose files a rewind then leaves alone; the helper would have to
+// copy the index and measure the new files there.
 pub async fn take(dir: &Path) -> Result<String, GitError> {
+    if crate::ssh::place::host(dir).is_some() {
+        return Err(GitError::Failed("no snapshots on a host".into()));
+    }
     let (top, inside) = place(dir).await?;
     let index = TempIndex::new();
     // Started from the real index, so only files that changed since are read.

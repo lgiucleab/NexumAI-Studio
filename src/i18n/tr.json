@@ -248,7 +248,11 @@
       "unreachable": "Bu ana makineye ulaşılamıyor. Adresi, ağınızı veya VPN'inizi kontrol edip yeniden bağlanın.",
       "helper": "Bu ana makinedeki yardımcı yanıt vermiyor. Yeniden bağlanın; olmazsa yeniden kurun.",
       "unsupported": "Yardımcı Linux ve macOS'te, 64 bit Intel, AMD ve ARM'de çalışır. Bu ana makine farklı.",
-      "download": "Yardımcı indirilemedi ya da imzası doğru değil. Ana makineye hiçbir şey gönderilmedi. Daha sonra yeniden deneyin."
+      "download": "Yardımcı indirilemedi ya da imzası doğru değil. Ana makineye hiçbir şey gönderilmedi. Daha sonra yeniden deneyin.",
+      "away": "Bu ana makine bağlı değil. Bağlan, sonra yeniden dene.",
+      "folder": "“Çalıştırılacak yer” altında projenin ana makinedeki klasörünü seç. Bir git deposunun içinde olmalı.",
+      "account": "Bu hesap, bu sohbetin klasörünün bulunduğu bilgisayara ait değil.",
+      "in_use": "Bu ana makineyi hâlâ kullanan sohbetler var. Önce onları sil, sonra kaldır."
     }
   },
   "clients": {
@@ -3858,6 +3862,19 @@
     "notNow": "Şimdi değil",
     "install": "Kur",
     "update": "Güncelle",
-    "installingNow": "Kuruluyor…"
+    "installingNow": "Kuruluyor…",
+    "runOn": "Çalıştırılacak yer",
+    "runOnNow": "Çalıştırılacak yer: {{name}}",
+    "here": "Bu bilgisayar",
+    "folderOn": "{{name}} üzerindeki klasör",
+    "folderHint": "~/code/{{name}}",
+    "agentAndAccount": "Aracı ve hesap",
+    "accounts": "Hesaplar",
+    "accountsOn": "Hesaplar · {{name}}",
+    "accountOn": "{{client}} · {{name}}",
+    "signedInThere": "Orada oturum açık",
+    "signInHint": "Oturum açma, {{name}} üzerinde bir terminal açar ve işi resmî CLI yapar. Bu bilgisayardaki oturumların asla kopyalanmaz.",
+    "looking": "{{name}} üzerinde aracılar aranıyor…",
+    "noAgents": "{{name}} üzerinde kurulu aracı yok. Orada bir tane kur, sonra burayı yeniden aç."
   }
 }

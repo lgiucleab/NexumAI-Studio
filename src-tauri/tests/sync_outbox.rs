@@ -84,6 +84,7 @@ fn session(db: &Db) -> sessions::Session {
             effort: None,
             permission_mode: None,
             use_worktree: false,
+            host: None,
             parent_session_id: None,
         },
     )
@@ -126,6 +127,7 @@ fn each_synced_write_enqueues_once() {
             effort: None,
             permission_mode: None,
             use_worktree: false,
+            host: None,
             parent_session_id: None,
         },
     )
@@ -330,4 +332,29 @@ fn migration_keeps_existing_projects() {
     db.with(|c| c.execute("DELETE FROM projects WHERE id = 'p'", []))
         .unwrap();
     assert_eq!(count("sessions"), 0);
+}
+
+#[test]
+fn what_is_on_a_host_stays_on_this_computer() {
+    let (_d, db) = db(true);
+    let folder = std::env::temp_dir().join(Uuid::now_v7().to_string());
+    let project = projects::add(&db, &folder).unwrap().id;
+    drain(&db);
+    let host = Uuid::now_v7();
+    let account = accounts::on_host(&db, host, ClientKind::Claude, "Box").unwrap();
+    let new = serde_json::json!({
+        "projectId": project, "accountId": account.id, "client": "claude", "title": "t",
+        "worktreePath": nexum_lib::ssh::place::at(host, "/home/me/w"),
+    });
+    let s = sessions::create(&db, serde_json::from_value(new).unwrap()).unwrap();
+    let said = AgentEvent::TextDelta { text: "hi".into() };
+    messages::append(&db, s.id, "assistant", &said).unwrap();
+    sessions::clear_worktree(&db, s.id).unwrap();
+    sessions::set_title(&db, s.id, "u").unwrap();
+    db.with(nexum_lib::sync::merge::enqueue_existing).unwrap();
+    let all = queued(&db);
+    assert!(all.iter().all(|(_, kind, _)| kind == "project"), "{all:?}");
+    drain(&db);
+    sessions::delete(&db, s.id).unwrap();
+    assert_eq!(queued(&db), vec![]);
 }

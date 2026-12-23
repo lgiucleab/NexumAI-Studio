@@ -248,7 +248,11 @@
       "unreachable": "No se puede llegar a este equipo. Revisa la dirección, tu red o tu VPN y vuelve a conectar.",
       "helper": "El asistente de este equipo no responde. Conecta otra vez; si no sirve, instálalo de nuevo.",
       "unsupported": "El asistente funciona en Linux y macOS, en Intel, AMD y ARM de 64 bits. Este equipo es otra cosa.",
-      "download": "No se pudo descargar el asistente o su firma no es correcta. No se envió nada al equipo. Inténtalo más tarde."
+      "download": "No se pudo descargar el asistente o su firma no es correcta. No se envió nada al equipo. Inténtalo más tarde.",
+      "away": "Este host no está conectado. Conéctate a él e inténtalo de nuevo.",
+      "folder": "Elige la carpeta del proyecto en el host en «Ejecutar en». Tiene que estar en un repositorio git.",
+      "account": "Esa cuenta es de otro ordenador, no del de la carpeta de este chat.",
+      "in_use": "Hay chats que aún usan este host. Elimínalos primero y luego quítalo."
     }
   },
   "clients": {
@@ -3858,6 +3862,19 @@
     "notNow": "Ahora no",
     "install": "Instalar",
     "update": "Actualizar",
-    "installingNow": "Instalando…"
+    "installingNow": "Instalando…",
+    "runOn": "Ejecutar en",
+    "runOnNow": "Ejecutar en: {{name}}",
+    "here": "Este ordenador",
+    "folderOn": "Carpeta en {{name}}",
+    "folderHint": "~/code/{{name}}",
+    "agentAndAccount": "Agente y cuenta",
+    "accounts": "Cuentas",
+    "accountsOn": "Cuentas · {{name}}",
+    "accountOn": "{{client}} · en {{name}}",
+    "signedInThere": "Sesión iniciada allí",
+    "signInHint": "El inicio de sesión abre una terminal en {{name}} y lo hace la CLI oficial. Tus sesiones de este ordenador nunca se copian.",
+    "looking": "Buscando agentes en {{name}}…",
+    "noAgents": "No hay ningún agente instalado en {{name}}. Instala uno allí y vuelve a abrir esto."
   }
 }
