@@ -6,7 +6,7 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
 /// Goes up with every change the other side can notice. The app installs the helper again when
 /// the one it finds has another.
-pub const VERSION: u32 = 2;
+pub const VERSION: u32 = 3;
 
 /// `connect` prints this line before its first frame: whatever the host's shell files print
 /// comes before it.

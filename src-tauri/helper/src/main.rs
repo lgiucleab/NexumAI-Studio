@@ -8,7 +8,7 @@ fn main() {
     std::process::exit(1);
 }
 
-/// `version`, `connect`, `serve`, `stop`, `env` or `files`.
+/// `version`, `connect`, `serve`, `stop`, `env`, `files`, `ports` or `reach <port>`.
 #[cfg(unix)]
 fn main() -> std::io::Result<()> {
     use nexum_helper::{proto, server};
@@ -34,6 +34,16 @@ fn main() -> std::io::Result<()> {
         Some("stop") => runtime()?.block_on(server::stop(&dir)),
         Some("env") => unix::print_env(),
         Some("files") => nexum_helper::work::serve(&home),
+        Some("ports") => {
+            let found = runtime()?.block_on(nexum_helper::ports::list());
+            let found = found.map_err(|e| std::io::Error::other(format!("{e:?}")))?;
+            println!("{}", serde_json::to_string(&found)?);
+            Ok(())
+        }
+        Some("reach") => {
+            let port = std::env::args().nth(2).and_then(|p| p.parse().ok());
+            nexum_helper::ports::reach(port.ok_or_else(|| std::io::Error::other("no port"))?)
+        }
         _ => {
             eprintln!("nexum-helper {}: started by NexumAI Studio", proto::VERSION);
             std::process::exit(2);

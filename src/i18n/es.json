@@ -252,7 +252,8 @@
       "away": "Este host no está conectado. Conéctate a él e inténtalo de nuevo.",
       "folder": "Elige la carpeta del proyecto en el host en «Ejecutar en». Tiene que estar en un repositorio git.",
       "account": "Esa cuenta es de otro ordenador, no del de la carpeta de este chat.",
-      "in_use": "Hay chats que aún usan este host. Elimínalos primero y luego quítalo."
+      "in_use": "Hay chats que aún usan este host. Elimínalos primero y luego quítalo.",
+      "port": "Este puerto no se puede abrir en este ordenador: lo usa otro programa o requiere permisos de administrador. Elige otro número."
     }
   },
   "clients": {
@@ -3883,6 +3884,21 @@
       "tryNow": "Probar ahora",
       "missed": "Lo que te hayas perdido aparecerá aquí cuando vuelva.",
       "placeholder": "Próximo mensaje · se envía al conectar"
+    },
+    "ports": {
+      "there": "Allí",
+      "program": "Programa",
+      "here": "Aquí",
+      "title": "Puertos en {{name}}",
+      "forward": "Abrir aquí",
+      "forwardPort": "Abrir aquí el puerto {{port}}",
+      "stop": "Cerrar",
+      "stopPort": "Cerrar aquí el puerto {{port}}",
+      "add": "Añadir",
+      "thereLabel": "Puerto en {{name}}",
+      "hereLabel": "Puerto aquí (opcional)",
+      "none": "Todavía no hay nada escuchando allí",
+      "onlyHere": "Solo este ordenador puede abrir un puerto reenviado."
     }
   }
 }

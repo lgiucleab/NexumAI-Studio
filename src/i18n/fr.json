@@ -252,7 +252,8 @@
       "away": "Cet hôte n’est pas connecté. Connectez-vous-y, puis réessayez.",
       "folder": "Choisissez le dossier du projet sur l’hôte dans « Exécuter sur ». Il doit être dans un dépôt git.",
       "account": "Ce compte appartient à un autre ordinateur que le dossier de cette discussion.",
-      "in_use": "Des discussions utilisent encore cet hôte. Supprimez-les d’abord, puis retirez-le."
+      "in_use": "Des discussions utilisent encore cet hôte. Supprimez-les d’abord, puis retirez-le.",
+      "port": "Ce port ne peut pas être ouvert sur cet ordinateur : un autre programme l’utilise, ou il exige des droits d’administrateur. Choisissez un autre numéro."
     }
   },
   "clients": {
@@ -3883,6 +3884,21 @@
       "tryNow": "Réessayer maintenant",
       "missed": "Ce que vous avez manqué apparaîtra ici à son retour.",
       "placeholder": "Prochain message · envoyé une fois connecté"
+    },
+    "ports": {
+      "there": "Là-bas",
+      "program": "Programme",
+      "here": "Ici",
+      "title": "Ports sur {{name}}",
+      "forward": "Rediriger",
+      "forwardPort": "Rediriger le port {{port}}",
+      "stop": "Arrêter",
+      "stopPort": "Arrêter la redirection du port {{port}}",
+      "add": "Ajouter",
+      "thereLabel": "Port sur {{name}}",
+      "hereLabel": "Port ici (facultatif)",
+      "none": "Rien n’écoute là-bas pour l’instant",
+      "onlyHere": "Seul cet ordinateur peut ouvrir un port redirigé."
     }
   }
 }

@@ -2,7 +2,7 @@
  * The 🔌 segment (Orca's `PortsStatusSegment`): the number of ports your
  * projects listen on; its popover lists them by project, then the rest under
  * a folded "External Ports". A row opens its address in a browser tab of the
- * active project, or copies it.
+ * active project, or copies it. Below them, the ports of the connected SSH hosts.
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
 import { ChevronDown, ChevronRight, Copy, ExternalLink, LoaderCircle, Plug } from 'lucide-react'
@@ -12,6 +12,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/pop
 import type { Port } from '../../lib/api'
 import { copyText } from '../../lib/toast'
 import { useApp } from '../../stores/app'
+import { isOn, useHosts } from '../../stores/hosts'
+import { HostPorts } from '../ssh/HostPorts'
 import { scanPorts, usePorts } from './portScan'
 
 /** The address without its scheme, as Orca shows and copies it. */
@@ -26,6 +28,7 @@ function openInBrowser(url: string) {
 export function PortsSegment() {
   const { t } = useTranslation()
   const { scan, busy } = usePorts()
+  const hosts = useHosts((s) => s.list)
   const [open, setOpen] = useState(false)
   const [external, setExternal] = useState(false)
   const ports = scan?.ports ?? []
@@ -154,6 +157,16 @@ export function PortsSegment() {
             ) : (
               <p className="px-3 py-2 text-muted-foreground">{t('statusBar.ports.noExternal')}</p>
             ))}
+          {hosts?.filter(isOn).map((h) => (
+            <HostPorts
+              key={h.host.id}
+              host={h.host}
+              onOpen={(url) => {
+                openInBrowser(url)
+                setOpen(false)
+              }}
+            />
+          ))}
         </div>
       </PopoverContent>
     </Popover>

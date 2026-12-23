@@ -252,7 +252,8 @@
       "away": "Bu ana makine bağlı değil. Bağlan, sonra yeniden dene.",
       "folder": "“Çalıştırılacak yer” altında projenin ana makinedeki klasörünü seç. Bir git deposunun içinde olmalı.",
       "account": "Bu hesap, bu sohbetin klasörünün bulunduğu bilgisayara ait değil.",
-      "in_use": "Bu ana makineyi hâlâ kullanan sohbetler var. Önce onları sil, sonra kaldır."
+      "in_use": "Bu ana makineyi hâlâ kullanan sohbetler var. Önce onları sil, sonra kaldır.",
+      "port": "Bu port bu bilgisayarda açılamıyor: başka bir program kullanıyor ya da yönetici hakkı gerekiyor. Başka bir numara seç."
     }
   },
   "clients": {
@@ -3883,6 +3884,21 @@
       "tryNow": "Şimdi dene",
       "missed": "Kaçırdıkların, bağlantı geri gelince burada görünür.",
       "placeholder": "Sonraki mesaj · bağlanınca gönderilir"
+    },
+    "ports": {
+      "there": "Orada",
+      "program": "Program",
+      "here": "Burada",
+      "title": "{{name}} portları",
+      "forward": "Yönlendir",
+      "forwardPort": "{{port}} portunu yönlendir",
+      "stop": "Durdur",
+      "stopPort": "{{port}} portunun yönlendirmesini durdur",
+      "add": "Ekle",
+      "thereLabel": "{{name}} üzerindeki port",
+      "hereLabel": "Buradaki port (isteğe bağlı)",
+      "none": "Orada henüz dinleyen bir şey yok",
+      "onlyHere": "Yönlendirilen bir portu yalnızca bu bilgisayar açabilir."
     }
   }
 }

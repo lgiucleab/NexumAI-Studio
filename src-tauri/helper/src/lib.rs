@@ -4,6 +4,7 @@
 //! and a socket in the user's home folder.
 
 pub mod files;
+pub mod ports;
 #[cfg(unix)]
 mod program;
 pub mod proto;

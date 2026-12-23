@@ -252,7 +252,8 @@
       "away": "Este host não está conectado. Conecte-se a ele e tente de novo.",
       "folder": "Escolha a pasta do projeto no host em “Executar em”. Ela precisa estar em um repositório git.",
       "account": "Essa conta é de outro computador, não do computador da pasta deste chat.",
-      "in_use": "Ainda há chats que usam este host. Exclua-os primeiro e depois remova-o."
+      "in_use": "Ainda há chats que usam este host. Exclua-os primeiro e depois remova-o.",
+      "port": "Não é possível abrir esta porta neste computador: outro programa a usa ou ela exige direitos de administrador. Escolha outro número."
     }
   },
   "clients": {
@@ -3883,6 +3884,21 @@
       "tryNow": "Tentar agora",
       "missed": "O que você perdeu aparece aqui quando a conexão voltar.",
       "placeholder": "Próxima mensagem · enviada ao conectar"
+    },
+    "ports": {
+      "there": "Lá",
+      "program": "Programa",
+      "here": "Aqui",
+      "title": "Portas em {{name}}",
+      "forward": "Abrir aqui",
+      "forwardPort": "Abrir aqui a porta {{port}}",
+      "stop": "Fechar",
+      "stopPort": "Fechar aqui a porta {{port}}",
+      "add": "Adicionar",
+      "thereLabel": "Porta em {{name}}",
+      "hereLabel": "Porta aqui (opcional)",
+      "none": "Nada está escutando lá ainda",
+      "onlyHere": "Só este computador pode abrir uma porta encaminhada."
     }
   }
 }

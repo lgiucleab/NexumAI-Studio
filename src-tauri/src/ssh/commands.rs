@@ -8,6 +8,7 @@ use super::hosts::{self, Host};
 use super::install;
 use super::link::{LinkState, Links};
 use super::place;
+use super::ports::{self, HostPort, Saved};
 use crate::accounts::claude::AccountStatus;
 use crate::accounts::login::auth_status;
 use crate::accounts::{self, Account};
@@ -17,7 +18,7 @@ use crate::commands::{ApiError, AppState, home_dir};
 use crate::git::{self, GitError};
 use crate::process::{RunError, output_within};
 use serde::Serialize;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, Once};
 use std::time::Duration;
@@ -75,6 +76,8 @@ pub struct Hosts {
     /// Why a host could not be reached the last time.
     errors: Mutex<HashMap<Uuid, ApiError>>,
     told: Once,
+    /// The hosts' ports that are open here, by the port there.
+    open: Mutex<HashMap<(Uuid, u16), ports::Open>>,
     /// The hosts being tried again after a drop.
     trying: Mutex<HashSet<Uuid>>,
     /// "Use system SSH", as the window last said it.
@@ -213,12 +216,37 @@ impl Hosts {
             s.hang_up();
             (s.state, s.line) = (Some(state), line);
         }
+        if state == HelperState::On {
+            let saved = match app.state::<AppState>().ready() {
+                Ok(ready) => ports::saved(&ready.db, id).unwrap_or_default(),
+                Err(_) => vec![],
+            };
+            for port in saved {
+                // One whose number is taken here now shows as not open.
+                let _ = self.forward(id, port).await;
+            }
+        }
         changed(app);
         Ok(())
     }
 
-    /// Lets go of the helper of `id`; what it runs goes on.
+    /// Opens a port of `id` here, unless it is, and says where.
+    async fn forward(&self, id: Uuid, port: Saved) -> std::io::Result<u16> {
+        let key = (id, port.there);
+        if let Some(open) = self.open.lock().unwrap().get(&key)
+            && port.here.is_none_or(|here| here == open.here)
+        {
+            return Ok(open.here);
+        }
+        let open = ports::open(id, port.there, port.here).await?;
+        let here = open.here;
+        self.open.lock().unwrap().insert(key, open);
+        Ok(here)
+    }
+
+    /// Lets go of the helper of `id`; what it runs goes on. Its ports are closed here.
     fn hang_up(&self, id: Uuid) {
+        self.open.lock().unwrap().retain(|(host, _), _| *host != id);
         if let Some(s) = self.served.lock().unwrap().get_mut(&id) {
             s.hang_up();
         }
@@ -404,6 +432,62 @@ pub async fn ssh_disconnect(
     hosts::set_in_use(&state.ready()?.db, id, false)?;
     ssh.hang_up(id);
     ssh.links.disconnect(id).await;
+    Ok(())
+}
+
+/// The ports of a connected host: those its user's programs listen on, and those open here.
+#[tauri::command]
+pub async fn ssh_ports(
+    state: State<'_, AppState>,
+    ssh: State<'_, Hosts>,
+    id: Uuid,
+) -> Result<Vec<HostPort>, ApiError> {
+    let mut all: BTreeMap<u16, Option<String>> = BTreeMap::new();
+    for saved in ports::saved(&state.ready()?.db, id)? {
+        all.insert(saved.there, None);
+    }
+    for port in ports::there(id).await? {
+        all.insert(port.port, port.name);
+    }
+    let open = ssh.open.lock().unwrap();
+    let row = |(there, program)| HostPort {
+        there,
+        program,
+        here: open.get(&(id, there)).map(|o| o.here),
+    };
+    Ok(all.into_iter().map(row).collect())
+}
+
+/// Opens a port of a host on this computer, as `here` or under a number that is free, now and
+/// whenever the host is connected. Says which it is.
+#[tauri::command]
+pub async fn ssh_forward(
+    state: State<'_, AppState>,
+    ssh: State<'_, Hosts>,
+    id: Uuid,
+    there: u16,
+    here: Option<u16>,
+) -> Result<u16, ApiError> {
+    if there == 0 || here == Some(0) {
+        return Err(ApiError::new("ssh.port", "no port 0"));
+    }
+    let port = Saved { there, here };
+    let here = ssh.forward(id, port).await;
+    let here = here.map_err(|e| ApiError::new("ssh.port", e))?;
+    ports::save(&state.ready()?.db, id, port)?;
+    Ok(here)
+}
+
+/// Closes a port of a host on this computer, for good.
+#[tauri::command]
+pub async fn ssh_unforward(
+    state: State<'_, AppState>,
+    ssh: State<'_, Hosts>,
+    id: Uuid,
+    there: u16,
+) -> Result<(), ApiError> {
+    ports::unsave(&state.ready()?.db, id, there)?;
+    ssh.open.lock().unwrap().remove(&(id, there));
     Ok(())
 }
 

@@ -16,6 +16,7 @@ import type {
   BotCode,
   BotRow,
   HostAccount,
+  HostPort,
   HostRow,
   BotSetup,
   BotTexts,
@@ -163,6 +164,7 @@ export type {
   BotCode,
   BotRow,
   HostAccount,
+  HostPort,
   HostRow,
   BotSetup,
   BotTexts,
@@ -367,6 +369,7 @@ export const ERROR_CODES = [
   'ssh.folder',
   'ssh.account',
   'ssh.in_use',
+  'ssh.port',
   'session.already_answered',
   'phone.sign_in',
   'phone.unreachable',
@@ -1514,6 +1517,15 @@ export const sshConnect = (id: string, useSystem: boolean, trust: string | null)
   call<string | null>('ssh_connect', z.string().nullable(), { id, useSystem, trust })
 /** Connects the hosts that were in use, now or when they can be reached. */
 export const sshReconnect = (useSystem: boolean) => call<void>('ssh_reconnect', none, { useSystem })
+/** The ports of a connected host, and where each is open on this computer. */
+export const sshPorts = (id: string) =>
+  call<HostPort[]>('ssh_ports', z.array(s.hostPortSchema), { id })
+/** Opens a port of a host on this computer, as `here` or a free number; says which. */
+export const sshForward = (id: string, there: number, here: number | null) =>
+  call<number>('ssh_forward', z.number(), { id, there, here })
+/** Closes a port of a host on this computer. */
+export const sshUnforward = (id: string, there: number) =>
+  call<void>('ssh_unforward', none, { id, there })
 /** Ends the link to a host. */
 export const sshDisconnect = (id: string) => call<void>('ssh_disconnect', none, { id })
 /** Puts the helper on a connected host; an older one ends with all it runs. */

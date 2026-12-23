@@ -1088,6 +1088,15 @@ export type HostAccount = {
 	status: AccountStatus | null,
 };
 
+/**  A port of a host, as the window shows it. */
+export type HostPort = {
+	there: number,
+	/**  What listens on it; None when nothing does, or the user can't see it. */
+	program: string | null,
+	/**  Where it is open on this computer. */
+	here: number | null,
+};
+
 /**  A host as the window shows it. */
 export type HostRow = {
 	host: Host,

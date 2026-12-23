@@ -83,6 +83,17 @@ impl Env {
         self.from(None, self.dir.path().join("project"), line).await
     }
 
+    /// Waits until the CLI was told `text`: it writes that down only after the send is done.
+    async fn hears(&self, text: &str) {
+        for _ in 0..100 {
+            if self.told().contains(text) {
+                return;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        panic!("not told {text}: {}", self.told());
+    }
+
     /// Everything the CLI was told.
     fn told(&self) -> String {
         std::fs::read_to_string(self.dir.path().join("stdin")).unwrap_or_default()
@@ -108,12 +119,12 @@ async fn a_worktree_is_made_its_agent_started_and_waited_for() {
     let read = e.run("chat wait fix-login --timeout 20").await.unwrap();
     assert_eq!(read.json["state"], "done");
     assert!(!read.json["reply"].as_str().unwrap().is_empty());
-    assert!(e.told().contains("Fix the login"));
+    e.hears("Fix the login").await;
 
     e.run("chat send fix-login 'Run the tests again'")
         .await
         .unwrap();
-    assert!(e.told().contains("Run the tests again"));
+    e.hears("Run the tests again").await;
     let listed = e.run("worktree list").await.unwrap();
     assert!(listed.text.starts_with("fix-login  claude"));
     e.ready.sessions.shutdown_all().await;
@@ -225,7 +236,7 @@ async fn a_coordinator_starts_workers_from_its_branch_and_hears_their_reports() 
     // It starts from what the coordinator has committed.
     assert!(chat.worktree_path.as_ref().unwrap().join("b.txt").is_file());
     settled(&e, worker).await;
-    assert!(e.told().contains("QUESTION:"));
+    e.hears("QUESTION:").await;
     let all = crew::list(&e.ready.sessions, &e.ready.db, boss).unwrap();
     assert_eq!(all.len(), 1);
     assert_eq!(

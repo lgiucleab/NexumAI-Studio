@@ -15,6 +15,7 @@ pub mod hosts;
 pub mod install;
 pub mod link;
 pub mod place;
+pub mod ports;
 pub mod system;
 
 use config::Resolved;

@@ -663,3 +663,59 @@ async fn changes_there_are_shown_undone_resolved_and_committed() {
     let gone = review::file_diff(&away, "a", None, false).await;
     assert!(matches!(gone, Err(GitError::HostAway)));
 }
+
+#[tokio::test]
+async fn a_port_there_is_open_on_this_computer_only() {
+    use nexum_lib::ssh::ports;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let (_f, _links, link, id) = served(48).await;
+    // A server on the host that answers what it is told, once the other side is done.
+    let there = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = there.local_addr().unwrap().port();
+    let server = tokio::spawn(async move {
+        loop {
+            let (mut c, _) = there.accept().await.unwrap();
+            tokio::spawn(async move {
+                let mut all = vec![];
+                c.read_to_end(&mut all).await.unwrap();
+                c.write_all(b"heard ").await.unwrap();
+                c.write_all(&all).await.unwrap();
+            });
+        }
+    });
+    let found = ports::there(id).await.unwrap();
+    let mine = found.iter().find(|p| p.port == port).expect("listed");
+    assert!(mine.name.is_some());
+
+    // The same number is taken, by that server: another one is found.
+    let open = ports::open(id, port, None).await.unwrap();
+    assert_ne!(open.here, port);
+    assert!(open.addresses.iter().all(|a| a.ip().is_loopback()));
+    let ask = async |text: Vec<u8>| {
+        let mut c = tokio::net::TcpStream::connect(("127.0.0.1", open.here)).await?;
+        c.write_all(&text).await?;
+        c.shutdown().await?;
+        let mut all = vec![];
+        c.read_to_end(&mut all).await?;
+        std::io::Result::Ok(all)
+    };
+    let much = vec![7u8; 3_000_000];
+    let (one, two) = tokio::join!(ask(b"one".to_vec()), ask(much.clone()));
+    assert_eq!(one.unwrap(), b"heard one");
+    assert_eq!(two.unwrap()[6..], much[..]);
+    // One the user asks for by number is that one, or none.
+    let taken = ports::open(id, port, Some(open.here)).await;
+    assert!(matches!(taken, Err(e) if e.kind() == ErrorKind::AddrInUse));
+
+    // Nobody answers there: the caller is not left waiting.
+    server.abort();
+    let _ = server.await;
+    let none = tokio::time::timeout(Duration::from_secs(10), ask(b"x".to_vec())).await;
+    assert!(none.expect("in time").unwrap_or_default().is_empty());
+    let here = open.here;
+    drop(open);
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let closed = tokio::net::TcpStream::connect(("127.0.0.1", here)).await;
+    assert!(closed.is_err());
+    install::remove(&link).await.unwrap();
+}

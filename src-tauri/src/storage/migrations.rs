@@ -487,6 +487,15 @@ pub const MIGRATIONS: &[&str] = &[
         PRIMARY KEY (project_id, host_id)
     );
     "#,
+    // 34: the ports of hosts that are open on this computer (Phase 4 §6.8.7).
+    r#"
+    CREATE TABLE ssh_forwards (
+        host_id TEXT NOT NULL REFERENCES ssh_hosts(id) ON DELETE CASCADE,
+        there INTEGER NOT NULL,
+        here INTEGER,                       -- the port the user chose; NULL: the same, or one near
+        PRIMARY KEY (host_id, there)
+    );
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

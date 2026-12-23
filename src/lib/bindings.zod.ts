@@ -559,6 +559,12 @@ export const hostAccountSchema = z.object({
     status: accountStatusSchema.nullable()
 });
 
+export const hostPortSchema = z.object({
+    there: z.number(),
+    program: z.string().nullable(),
+    here: z.number().nullable()
+});
+
 export const linkStateSchema = z.union([z.literal("off"), z.literal("connecting"), z.literal("on"), z.literal("lost")]);
 
 export const importSiteSchema = z.object({

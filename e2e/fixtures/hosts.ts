@@ -1,6 +1,6 @@
 /** The mocked backend's SSH hosts: none at first; `web` and `gpu` are in the user's SSH config. */
 import { emit } from '@tauri-apps/api/event'
-import type { Account, HostRow } from '../../src/lib/api'
+import type { Account, HostPort, HostRow } from '../../src/lib/api'
 
 declare global {
   // Merges into the DOM's Window, which only an interface can do.
@@ -15,6 +15,11 @@ declare global {
 /** The key every host here shows. */
 const KEY = 'SHA256:k3VxExampleOnly9fQe'
 let list: HostRow[] = window.__hosts ?? []
+/** What listens on a host. */
+let ports: HostPort[] = [
+  { there: 5173, program: 'vite', here: null },
+  { there: 5432, program: 'postgres', here: null }
+]
 /** Where the project is on each host. */
 const folders: Record<string, string> = {}
 
@@ -90,6 +95,21 @@ export const hostReplies: Record<string, (args: Record<string, unknown>) => unkn
       throw { code: 'ssh.folder', message: 'not a repository' }
     }
     return (folders[String(id)] = String(folder).replace('~', '/home/me'))
+  },
+  ssh_ports: () => ports,
+  ssh_forward: ({ there, here }) => {
+    if (here === 22) {
+      throw { code: 'ssh.port', message: 'taken' }
+    }
+    const port = Number(there)
+    const program = ports.find((p) => p.there === port)?.program ?? null
+    const added = { there: port, program, here: Number(here ?? port) }
+    ports = [...ports.filter((p) => p.there !== port), added].sort((a, b) => a.there - b.there)
+    return added.here
+  },
+  ssh_unforward: ({ there }) => {
+    ports = ports.map((p) => (p.there === there ? { ...p, here: null } : p))
+    return null
   },
   ssh_remove: ({ id }) => {
     list = list.filter((h) => h.host.id !== id)
