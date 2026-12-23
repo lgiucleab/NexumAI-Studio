@@ -139,7 +139,9 @@
     "browser": {
       "refused": "Only http and https pages open in the Browser.",
       "failed": "The Browser couldn't do that.",
-      "unavailable": "This build has no Chromium engine."
+      "unavailable": "This build has no Chromium engine.",
+      "profile_name": "Type a name for the profile.",
+      "profile_default": "The default profile can't be removed."
     },
     "ipc": {
       "invalid": "NexumAI Studio's backend sent something unexpected."
@@ -357,12 +359,32 @@
       }
     },
     "browser": {
-      "body": "How the browser panel shows web pages.",
       "engine": "Browser engine",
       "engineBody": "Chromium shows pages as Google Chrome does. System uses this computer's own web view (Safari's on macOS). Open pages reload when you switch.",
       "system": "System",
       "chromium": "Chromium (beta)",
-      "beta": "Beta: some sites, sign-ins and downloads may not work yet."
+      "beta": "Beta: some sites, sign-ins and downloads may not work yet.",
+      "profiles": "Profiles",
+      "profilesBody": "Each profile has its own sign-ins. New tabs open in the one you pick here.",
+      "addProfile": "Add profile",
+      "removeProfile": "Remove {{name}}",
+      "removeTitle": "Remove “{{name}}”?",
+      "removeBody": "Its cookies are deleted, which signs you out of its sites. Its open tabs move to the default profile.",
+      "clear": "Clear cookies",
+      "clearBody": "Signs you out of every site in “{{name}}”.",
+      "clearButton": "Clear…",
+      "clearNow": "Clear",
+      "clearTitle": "Clear the cookies of “{{name}}”?",
+      "search": "Search with",
+      "free": "Free tabs out of view",
+      "freeBody": "Saves memory: a freed tab loads again when you show it. At most {{n}} stay loaded out of view. One with typed text or sound is kept.",
+      "freeAfter": "After {{n}} h",
+      "freeNever": "Only over the limit",
+      "links": "Open links from chats and terminals",
+      "linksBody": "{{keys}}-click does the opposite.",
+      "linkAsk": "Ask",
+      "linkBuiltin": "In a browser tab here",
+      "linkSystem": "In your browser"
     },
     "uiZoom": {
       "title": "UI zoom",
@@ -1158,7 +1180,12 @@
       "text": "Text",
       "undo": "Undo",
       "picture": "Picture of the page"
-    }
+    },
+    "profile": {
+      "title": "Profile",
+      "default": "Default"
+    },
+    "settings": "Browser settings…"
   },
   "market": {
     "title": "Plugins",

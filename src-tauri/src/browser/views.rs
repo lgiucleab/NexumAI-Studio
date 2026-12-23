@@ -3,7 +3,7 @@
 //! window), always tagged with the project and tab they belong to.
 
 use super::native::Key;
-use super::{EngineKind, engine};
+use super::{EngineKind, engine, profiles};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -30,6 +30,8 @@ const LINK_MAX: usize = 1000;
 
 /// How often the open pages are looked at for `STATUS_EVENT` (only while there are any).
 const WATCH: Duration = Duration::from_secs(2);
+/// How many of those looks pass between two at every profile's cookies.
+const COOKIE_TURNS: u32 = 5;
 /// The least time between two new windows of one page, so a script can't open tabs without end.
 const POPUP_GAP: Duration = Duration::from_secs(1);
 
@@ -82,6 +84,7 @@ struct KeyReport {
 #[derive(Debug, Clone)]
 struct Page {
     project: String,
+    profile: String,
     engine: EngineKind,
     /// The last address and sound told to the main webview.
     told: (String, bool),
@@ -108,23 +111,25 @@ impl Views {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// Records `tab`'s page of `project` as drawn by `engine`; returns the engine that
-    /// drew it before, when it was another one.
+    /// Records `tab`'s page of `project` as drawn by `engine` in `profile`; returns the engine
+    /// that drew it before, when that view can't go on: another engine's, or another profile's.
     pub(super) fn opened(
         &self,
         project: &str,
         tab: &str,
         engine: EngineKind,
+        profile: &str,
     ) -> Option<EngineKind> {
         let page = Page {
             project: project.to_string(),
+            profile: profile.to_string(),
             engine,
             told: Default::default(),
             popup: None,
             link: String::new(),
         };
         let old = self.lock().pages.insert(tab.to_string(), page)?;
-        (old.engine != engine).then_some(old.engine)
+        (old.engine != engine || old.profile != profile).then_some(old.engine)
     }
 
     /// Forgets `tab`'s page, returning the engine that drew it.
@@ -140,6 +145,13 @@ impl Views {
     /// Every open tab.
     pub(super) fn tabs(&self) -> Vec<String> {
         self.lock().pages.keys().cloned().collect()
+    }
+
+    /// The open tabs of `profile`.
+    pub(super) fn tabs_in(&self, profile: &str) -> Vec<String> {
+        let open = self.lock();
+        let of_it = open.pages.iter().filter(|(_, p)| p.profile == profile);
+        of_it.map(|(tab, _)| tab.clone()).collect()
     }
 
     /// `tab`'s tag; none once its page is closed, so a late report is dropped.
@@ -271,14 +283,14 @@ pub(super) fn focused(app: &AppHandle, tab: &str) {
 }
 
 /// Watches the open pages until none is left: an address changed by the page's own
-/// script (no load to report it) and sound starting or stopping.
+/// script (no load to report it), sound starting or stopping, and cookies to save.
 pub(super) fn watch(app: &AppHandle) {
     if std::mem::replace(&mut app.state::<Views>().lock().watched, true) {
         return;
     }
     let app = app.clone();
     std::thread::spawn(move || {
-        loop {
+        for turn in 1u32.. {
             std::thread::sleep(WATCH);
             let views = app.state::<Views>();
             for tab in views.tabs() {
@@ -290,8 +302,12 @@ pub(super) fn watch(app: &AppHandle) {
                     tell(&app, STATUS_EVENT, views.status(&tab, &url, audible));
                 }
             }
+            // Now and then every profile is looked at, and at the end: Windows does not tell when
+            // a cookie changes, and no system tells when it lost them all in a crash.
+            let last = views.lock().pages.is_empty();
+            profiles::keep(&app, last || turn % COOKIE_TURNS == 0);
             let mut open = views.lock();
-            if open.pages.is_empty() {
+            if open.pages.is_empty() && !profiles::unsaved(&app) {
                 open.watched = false;
                 return;
             }
@@ -310,9 +326,9 @@ mod tests {
     /// Two tabs of one project and one of another.
     fn views() -> Views {
         let v = Views::default();
-        v.opened("p1", "b1", EngineKind::System);
-        v.opened("p1", "b2", EngineKind::System);
-        v.opened("p2", "b3", EngineKind::System);
+        v.opened("p1", "b1", EngineKind::System, "default");
+        v.opened("p1", "b2", EngineKind::System, "default");
+        v.opened("p2", "b3", EngineKind::System, "default");
         v
     }
 
@@ -350,7 +366,7 @@ mod tests {
     #[test]
     fn a_link_under_the_pointer_is_told_once_and_never_too_long() {
         let views = Views::default();
-        views.opened("p1", "t1", EngineKind::System);
+        views.opened("p1", "t1", EngineKind::System, "default");
         assert_eq!(
             views.link("t1", "https://a.com/").unwrap().url,
             "https://a.com/"
@@ -386,11 +402,17 @@ mod tests {
     #[test]
     fn opening_in_the_other_engine_names_the_one_to_close() {
         let v = views();
-        assert_eq!(v.opened("p1", "b1", EngineKind::System), None);
+        assert_eq!(v.opened("p1", "b1", EngineKind::System, "default"), None);
         assert_eq!(
-            v.opened("p1", "b1", EngineKind::Chromium),
+            v.opened("p1", "b1", EngineKind::Chromium, "default"),
             Some(EngineKind::System)
         );
+        // Another profile needs a view of its own too.
+        assert_eq!(
+            v.opened("p1", "b1", EngineKind::Chromium, "work"),
+            Some(EngineKind::Chromium)
+        );
+        assert_eq!(v.tabs_in("work"), ["b1"]);
         assert_eq!(v.engine_of("b1"), Some(EngineKind::Chromium));
         assert_eq!(v.engine_of("gone"), None);
     }

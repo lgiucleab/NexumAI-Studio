@@ -139,7 +139,9 @@
     "browser": {
       "refused": "Im Browser lassen sich nur http- und https-Seiten öffnen.",
       "failed": "Der Browser konnte das nicht ausführen.",
-      "unavailable": "Dieser Build hat keine Chromium-Engine."
+      "unavailable": "Dieser Build hat keine Chromium-Engine.",
+      "profile_name": "Gib einen Namen für das Profil ein.",
+      "profile_default": "Das Standardprofil kann nicht entfernt werden."
     },
     "ipc": {
       "invalid": "Das Backend von NexumAI Studio hat etwas Unerwartetes gesendet."
@@ -357,12 +359,32 @@
       }
     },
     "browser": {
-      "body": "Wie das Browser-Panel Webseiten anzeigt.",
       "engine": "Browser-Engine",
       "engineBody": "Chromium zeigt Seiten wie Google Chrome. System nutzt die Webansicht dieses Computers (die von Safari unter macOS). Offene Seiten laden beim Wechsel neu.",
       "system": "System",
       "chromium": "Chromium (Beta)",
-      "beta": "Beta: Manche Websites, Anmeldungen und Downloads funktionieren eventuell noch nicht."
+      "beta": "Beta: Manche Websites, Anmeldungen und Downloads funktionieren eventuell noch nicht.",
+      "profiles": "Profile",
+      "profilesBody": "Jedes Profil hat eigene Anmeldungen. Neue Tabs öffnen im hier gewählten.",
+      "addProfile": "Profil hinzufügen",
+      "removeProfile": "{{name}} entfernen",
+      "removeTitle": "„{{name}}“ entfernen?",
+      "removeBody": "Seine Cookies werden gelöscht, damit wirst du auf seinen Websites abgemeldet. Offene Tabs wechseln zum Standardprofil.",
+      "clear": "Cookies löschen",
+      "clearBody": "Meldet dich auf allen Websites in „{{name}}“ ab.",
+      "clearButton": "Löschen…",
+      "clearNow": "Löschen",
+      "clearTitle": "Cookies von „{{name}}“ löschen?",
+      "search": "Suchen mit",
+      "free": "Nicht sichtbare Tabs freigeben",
+      "freeBody": "Spart Speicher: Ein freigegebener Tab lädt beim Anzeigen neu. Höchstens {{n}} bleiben außer Sicht geladen. Tabs mit eingegebenem Text oder Ton bleiben.",
+      "freeAfter": "Nach {{n}} Std.",
+      "freeNever": "Nur über dem Limit",
+      "links": "Links aus Chats und Terminals öffnen",
+      "linksBody": "{{keys}}-Klick macht das Gegenteil.",
+      "linkAsk": "Fragen",
+      "linkBuiltin": "In einem Tab hier",
+      "linkSystem": "In deinem Browser"
     },
     "uiZoom": {
       "title": "UI-Zoom",
@@ -1158,7 +1180,12 @@
       "text": "Text",
       "undo": "Rückgängig",
       "picture": "Bild der Seite"
-    }
+    },
+    "profile": {
+      "title": "Profil",
+      "default": "Standard"
+    },
+    "settings": "Browser-Einstellungen…"
   },
   "market": {
     "title": "Plugins",

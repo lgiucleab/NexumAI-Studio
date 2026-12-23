@@ -1,5 +1,5 @@
 /**
- * The popover a plain click on a terminal link opens at the pointer (Orca's
+ * The popover a plain click on a link opens at the pointer (Orca's
  * link actions, spec Phase 3 item 12): open in the built-in browser, in the
  * system browser, or copy the link. ⌘-click and ⇧⌘-click skip it.
  */

@@ -3,6 +3,7 @@
  * or https page, never the app itself), finding local dev-server addresses in
  * terminal output, and the per-project list of found addresses.
  */
+import { SEARCH, useBrowserPrefs } from '../../lib/browserPrefs'
 
 // Color and cursor codes, which dev servers put even inside the URL.
 // oxlint-disable-next-line no-control-regex
@@ -27,7 +28,7 @@ export function localUrls(text: string): string[] {
 
 /**
  * `input` as the address the Browser may load, or null when it must not
- * (words that are not an address become a Google search):
+ * (words that are not an address become a search with the engine picked in Settings):
  * http and https only (a missing scheme is https, or http for a local
  * `host:port`), never a host Tauri serves its own protocols on
  * (`*.localhost`) nor the app's own origin, where a page could call Nexum's
@@ -40,7 +41,8 @@ export function browsable(input: string, appOrigin = window.location.origin): st
   }
   // Words, not an address: no scheme, and a space or no dot (and not a local host:port).
   if (!SCHEME.test(text) && !BARE_LOCAL.test(text) && (/\s/.test(text) || !text.includes('.'))) {
-    return `https://www.google.com/search?${new URLSearchParams({ q: text })}`
+    const { url } = SEARCH[useBrowserPrefs.getState().search]
+    return `${url}?${new URLSearchParams({ q: text })}`
   }
   const full = SCHEME.test(text) ? text : `${BARE_LOCAL.test(text) ? 'http' : 'https'}://${text}`
   let url: URL

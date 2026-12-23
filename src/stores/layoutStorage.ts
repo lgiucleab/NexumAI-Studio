@@ -53,6 +53,7 @@ function parseTab(raw: unknown, projectId: string, known: Known): TabContent | n
       id: p.id,
       url: p.url,
       title: str(p.title) ? p.title : null,
+      ...(str(p.profile) && { profile: p.profile }),
       ...(target && { target })
     }
   }

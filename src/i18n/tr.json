@@ -139,7 +139,9 @@
     "browser": {
       "refused": "Tarayıcıda yalnızca http ve https sayfaları açılır.",
       "failed": "Tarayıcı bunu yapamadı.",
-      "unavailable": "Bu sürümde Chromium motoru yok."
+      "unavailable": "Bu sürümde Chromium motoru yok.",
+      "profile_name": "Profil için bir ad yazın.",
+      "profile_default": "Varsayılan profil kaldırılamaz."
     },
     "ipc": {
       "invalid": "NexumAI Studio arka ucu beklenmedik bir şey gönderdi."
@@ -357,12 +359,32 @@
       }
     },
     "browser": {
-      "body": "Tarayıcı panelinin web sayfalarını nasıl gösterdiği.",
       "engine": "Tarayıcı motoru",
       "engineBody": "Chromium sayfaları Google Chrome gibi gösterir. Sistem bu bilgisayarın kendi web görünümünü kullanır (macOS'ta Safari'ninki). Değiştirince açık sayfalar yeniden yüklenir.",
       "system": "Sistem",
       "chromium": "Chromium (beta)",
-      "beta": "Beta: bazı siteler, oturum açmalar ve indirmeler henüz çalışmayabilir."
+      "beta": "Beta: bazı siteler, oturum açmalar ve indirmeler henüz çalışmayabilir.",
+      "profiles": "Profiller",
+      "profilesBody": "Her profilin kendi oturumları vardır. Yeni sekmeler burada seçtiğinizde açılır.",
+      "addProfile": "Profil ekle",
+      "removeProfile": "{{name}} profilini kaldır",
+      "removeTitle": "“{{name}}” kaldırılsın mı?",
+      "removeBody": "Çerezleri silinir ve sitelerindeki oturumlarınız kapanır. Açık sekmeleri varsayılan profile geçer.",
+      "clear": "Çerezleri temizle",
+      "clearBody": "“{{name}}” içindeki tüm sitelerde oturumunuzu kapatır.",
+      "clearButton": "Temizle…",
+      "clearNow": "Temizle",
+      "clearTitle": "“{{name}}” çerezleri temizlensin mi?",
+      "search": "Arama motoru",
+      "free": "Görünmeyen sekmeleri boşalt",
+      "freeBody": "Bellek tasarrufu sağlar: boşaltılan sekme gösterilince yeniden yüklenir. Görünmeyenlerden en fazla {{n}} tanesi yüklü kalır. Yazılı metni veya sesi olan korunur.",
+      "freeAfter": "{{n}} sa sonra",
+      "freeNever": "Yalnızca sınır aşılınca",
+      "links": "Sohbet ve terminal bağlantılarını aç",
+      "linksBody": "{{keys}} ile tıklama tersini yapar.",
+      "linkAsk": "Sor",
+      "linkBuiltin": "Buradaki bir sekmede",
+      "linkSystem": "Tarayıcınızda"
     },
     "uiZoom": {
       "title": "Arayüz yakınlaştırma",
@@ -1158,7 +1180,12 @@
       "text": "Metin",
       "undo": "Geri al",
       "picture": "Sayfanın resmi"
-    }
+    },
+    "profile": {
+      "title": "Profil",
+      "default": "Varsayılan"
+    },
+    "settings": "Tarayıcı ayarları…"
   },
   "market": {
     "title": "Eklentiler",

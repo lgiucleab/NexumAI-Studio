@@ -139,7 +139,9 @@
     "browser": {
       "refused": "ブラウザで開けるのは http と https のページだけです。",
       "failed": "ブラウザでそれを実行できませんでした。",
-      "unavailable": "このビルドには Chromium エンジンがありません。"
+      "unavailable": "このビルドには Chromium エンジンがありません。",
+      "profile_name": "プロファイルの名前を入力してください。",
+      "profile_default": "デフォルトのプロファイルは削除できません。"
     },
     "ipc": {
       "invalid": "NexumAI Studio のバックエンドから予期しない応答がありました。"
@@ -357,12 +359,32 @@
       }
     },
     "browser": {
-      "body": "ブラウザーパネルが Web ページを表示する方法。",
       "engine": "ブラウザーエンジン",
       "engineBody": "Chromium は Google Chrome と同じようにページを表示します。システムはこのコンピューターの Web ビュー（macOS では Safari のもの）を使います。切り替えると開いているページは再読み込みされます。",
       "system": "システム",
       "chromium": "Chromium（ベータ）",
-      "beta": "ベータ：一部のサイト、サインイン、ダウンロードはまだ動作しない場合があります。"
+      "beta": "ベータ：一部のサイト、サインイン、ダウンロードはまだ動作しない場合があります。",
+      "profiles": "プロファイル",
+      "profilesBody": "プロファイルごとにログイン状態が分かれます。新しいタブはここで選んだものを使います。",
+      "addProfile": "プロファイルを追加",
+      "removeProfile": "{{name}} を削除",
+      "removeTitle": "「{{name}}」を削除しますか？",
+      "removeBody": "Cookie が削除され、このプロファイルのサイトからログアウトします。開いているタブはデフォルトのプロファイルに移ります。",
+      "clear": "Cookie を消去",
+      "clearBody": "「{{name}}」のすべてのサイトからログアウトします。",
+      "clearButton": "消去…",
+      "clearNow": "消去",
+      "clearTitle": "「{{name}}」の Cookie を消去しますか？",
+      "search": "検索エンジン",
+      "free": "表示していないタブを解放",
+      "freeBody": "メモリを節約します。解放したタブは表示すると再読み込みされます。非表示で読み込んだままにするのは最大 {{n}} 個です。入力中の文字や音声があるタブは残します。",
+      "freeAfter": "{{n}} 時間後",
+      "freeNever": "上限を超えたときのみ",
+      "links": "チャットとターミナルのリンクを開く場所",
+      "linksBody": "{{keys}} クリックで逆の動作になります。",
+      "linkAsk": "毎回確認",
+      "linkBuiltin": "ここのタブで",
+      "linkSystem": "お使いのブラウザで"
     },
     "uiZoom": {
       "title": "UIズーム",
@@ -1158,7 +1180,12 @@
       "text": "テキスト",
       "undo": "元に戻す",
       "picture": "ページの画像"
-    }
+    },
+    "profile": {
+      "title": "プロファイル",
+      "default": "デフォルト"
+    },
+    "settings": "ブラウザの設定…"
   },
   "market": {
     "title": "プラグイン",

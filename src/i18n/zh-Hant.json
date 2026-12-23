@@ -139,7 +139,9 @@
     "browser": {
       "refused": "瀏覽器中只能開啟 http 和 https 頁面。",
       "failed": "瀏覽器無法執行該操作。",
-      "unavailable": "此版本沒有 Chromium 引擎。"
+      "unavailable": "此版本沒有 Chromium 引擎。",
+      "profile_name": "請輸入設定檔的名稱。",
+      "profile_default": "預設設定檔無法移除。"
     },
     "ipc": {
       "invalid": "NexumAI Studio 後端傳回了非預期的內容。"
@@ -357,12 +359,32 @@
       }
     },
     "browser": {
-      "body": "瀏覽器面板如何顯示網頁。",
       "engine": "瀏覽器引擎",
       "engineBody": "Chromium 會像 Google Chrome 一樣顯示網頁。系統使用這台電腦內建的網頁檢視（macOS 上為 Safari 的）。切換時已開啟的頁面會重新載入。",
       "system": "系統",
       "chromium": "Chromium（測試版）",
-      "beta": "測試版：部分網站、登入和下載可能暫時無法使用。"
+      "beta": "測試版：部分網站、登入和下載可能暫時無法使用。",
+      "profiles": "設定檔",
+      "profilesBody": "每個設定檔有各自的登入狀態。新分頁會在此處選取的設定檔中開啟。",
+      "addProfile": "新增設定檔",
+      "removeProfile": "移除 {{name}}",
+      "removeTitle": "移除「{{name}}」？",
+      "removeBody": "其 Cookie 會被刪除，你將登出其中的網站。開啟的分頁會移到預設設定檔。",
+      "clear": "清除 Cookie",
+      "clearBody": "登出「{{name}}」中的所有網站。",
+      "clearButton": "清除…",
+      "clearNow": "清除",
+      "clearTitle": "清除「{{name}}」的 Cookie？",
+      "search": "搜尋引擎",
+      "free": "釋放未顯示的分頁",
+      "freeBody": "節省記憶體：被釋放的分頁顯示時會重新載入。未顯示的最多保留 {{n}} 個。有已輸入文字或聲音的會保留。",
+      "freeAfter": "{{n}} 小時後",
+      "freeNever": "僅在超過上限時",
+      "links": "開啟聊天和終端機中的連結",
+      "linksBody": "{{keys}} 點按則相反。",
+      "linkAsk": "詢問",
+      "linkBuiltin": "在此處的分頁中",
+      "linkSystem": "在你的瀏覽器中"
     },
     "uiZoom": {
       "title": "介面縮放",
@@ -1158,7 +1180,12 @@
       "text": "文字",
       "undo": "復原",
       "picture": "頁面圖片"
-    }
+    },
+    "profile": {
+      "title": "設定檔",
+      "default": "預設"
+    },
+    "settings": "瀏覽器設定…"
   },
   "market": {
     "title": "外掛程式",

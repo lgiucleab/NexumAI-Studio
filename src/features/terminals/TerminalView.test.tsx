@@ -45,6 +45,7 @@ vi.mock('../../lib/api', async (real) => ({
 const { useApp, initialState } = await import('../../stores/app')
 const { TerminalView } = await import('./TerminalView')
 const { TerminalImages } = await import('./TerminalImages')
+const { Links } = await import('../weblinks/Links')
 const { termImages } = await import('./images')
 const { FILE_MIME } = await import('../panes/drag')
 const { TooltipProvider } = await import('../../components/ui/tooltip')
@@ -71,7 +72,9 @@ function show() {
   const onClose = vi.fn()
   render(
     <TooltipProvider>
-      <TerminalView termKey="terminal:t1" onSplit={onSplit} onClose={onClose} />
+      <Links>
+        <TerminalView termKey="terminal:t1" onSplit={onSplit} onClose={onClose} />
+      </Links>
       {/* The footer's chips, which the pane puts under the terminal. */}
       <TerminalImages termKey="terminal:t1" />
     </TooltipProvider>

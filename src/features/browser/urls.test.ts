@@ -1,5 +1,6 @@
 /** Tests for the Browser panel's address rules: what it loads and what it finds in terminal output. */
 import { expect, test } from 'vitest'
+import { setBrowserPrefs } from '../../lib/browserPrefs'
 import { addAddress, browsable, localUrls } from './urls'
 
 const APP = 'http://localhost:1420'
@@ -66,4 +67,14 @@ test('words that are not an address search Google', () => {
   expect(browsable('localhost', APP)).toBe('https://www.google.com/search?q=localhost')
   expect(browsable('example.com', APP)).toBe('https://example.com/')
   expect(browsable('localhost:5173', APP)).toBe('http://localhost:5173/')
+})
+
+test('words search with the engine picked in Settings', () => {
+  setBrowserPrefs({ search: 'duckduckgo' })
+  expect(browsable('rust async', APP)).toBe('https://duckduckgo.com/?q=rust+async')
+  setBrowserPrefs({ search: 'bing' })
+  expect(browsable('rust', APP)).toBe('https://www.bing.com/search?q=rust')
+  setBrowserPrefs({ search: 'kagi' })
+  expect(browsable('rust', APP)).toBe('https://kagi.com/search?q=rust')
+  setBrowserPrefs({ search: 'google' })
 })

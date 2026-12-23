@@ -16,6 +16,7 @@ import { cn } from './lib/cn'
 import { useQueueRunner } from './features/queue/useQueueRunner'
 import { watchAddresses } from './features/browser/addresses'
 import { watchDownloads } from './features/browser/downloads'
+import { Links } from './features/weblinks/Links'
 import { watchPages } from './features/browser/pages'
 import { useApp } from './stores/app'
 import { useSync } from './stores/sync'
@@ -98,35 +99,37 @@ export default function App() {
   )
   return (
     <TooltipProvider>
-      <Shell
-        main={
-          <>
-            <div
-              data-testid="pane-grid"
-              className={cn('flex min-h-0 flex-1 flex-col', screen !== 'work' && 'hidden')}
-            >
-              <PaneGrid />
-            </div>
-            {screen === 'review' && fade(<ReviewScreen />)}
-            <RailPages />
-          </>
-        }
-      />
-      {settingsUsed && (
-        <Suspense fallback={null}>
-          <SettingsWindow />
-        </Suspense>
-      )}
-      <TourOverlay />
-      <Pet />
-      <DockBadge />
-      <FloatingTerminal />
-      <QuickCommandDialog />
-      <SendDialog />
-      <JumpPalette />
-      <QuickOpen />
-      <HookTrustDialog />
-      <CleanupDialogs />
+      <Links>
+        <Shell
+          main={
+            <>
+              <div
+                data-testid="pane-grid"
+                className={cn('flex min-h-0 flex-1 flex-col', screen !== 'work' && 'hidden')}
+              >
+                <PaneGrid />
+              </div>
+              {screen === 'review' && fade(<ReviewScreen />)}
+              <RailPages />
+            </>
+          }
+        />
+        {settingsUsed && (
+          <Suspense fallback={null}>
+            <SettingsWindow />
+          </Suspense>
+        )}
+        <TourOverlay />
+        <Pet />
+        <DockBadge />
+        <FloatingTerminal />
+        <QuickCommandDialog />
+        <SendDialog />
+        <JumpPalette />
+        <QuickOpen />
+        <HookTrustDialog />
+        <CleanupDialogs />
+      </Links>
     </TooltipProvider>
   )
 }

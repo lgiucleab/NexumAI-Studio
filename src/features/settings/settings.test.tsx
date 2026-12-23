@@ -131,12 +131,10 @@ test('lists every section in groups, the active one marked', () => {
     .filter((b) => b !== footer)
   expect(items.map((i) => i.textContent).sort()).toEqual(
     // Language has no section of its own: it sits in Appearance (the label stays for the profile menu).
-    // Browser shows only in builds with a second engine (Chromium).
     Object.values(en.settings.sections)
       .filter(
         (l) =>
           l !== en.settings.sections.language &&
-          l !== en.settings.sections.browser &&
           l !== en.settings.sections.start &&
           // A project's page is listed by its name, under Projects.
           l !== en.settings.sections.project
@@ -527,14 +525,6 @@ test('a fixed-choice setting change is recorded for usage data, with no free tex
   })
 })
 
-test('browser: no section in a build with only the system engine', async () => {
-  engines = ['system']
-  page('appearance')
-  const nav = screen.getByRole('navigation', { name: en.settings.title })
-  await screen.findByRole('radio', { name: en.settings.dark })
-  expect(within(nav).queryByRole('button', { name: en.settings.sections.browser })).toBeNull()
-})
-
 test("appearance: UI zoom steps by Orca's levels; Reset is off at 100%", async () => {
   localStorage.removeItem('nexum.uiZoom')
   page('appearance')
@@ -556,7 +546,7 @@ test('browser: the engine switch starts on System and keeps Chromium on this dev
   await userEvent.click(
     await within(nav).findByRole('button', { name: en.settings.sections.browser })
   )
-  expect(screen.getByRole('radio', { name: en.settings.browser.system })).toBeChecked()
+  expect(await screen.findByRole('radio', { name: en.settings.browser.system })).toBeChecked()
   await userEvent.click(screen.getByRole('radio', { name: en.settings.browser.chromium }))
   expect(screen.getByRole('radio', { name: en.settings.browser.chromium })).toBeChecked()
   expect(localStorage.getItem('nexum.browserEngine')).toBe('chromium')

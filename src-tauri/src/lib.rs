@@ -105,6 +105,7 @@ pub fn run() {
         .manage(notebook::commands::Kernels::default())
         .manage(browser::Views::default())
         .manage(browser::Downloads::default())
+        .manage(browser::Jars::default())
         .setup(|app| {
             use tauri::{Emitter, Manager};
             let data_dir = app.path().app_data_dir()?;
@@ -333,6 +334,10 @@ pub fn run() {
             browser::browser_device,
             browser::downloads::browser_download,
             browser::browser_find,
+            browser::profiles::browser_profiles,
+            browser::profiles::browser_profile_add,
+            browser::profiles::browser_profile_remove,
+            browser::profiles::browser_profile_clear,
             browser::design::browser_design,
             browser::design::browser_picture,
             browser::browser_zoom,

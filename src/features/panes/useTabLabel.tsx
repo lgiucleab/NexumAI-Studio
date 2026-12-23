@@ -18,7 +18,7 @@ import { commandName, findSession, shownAddress, useApp } from '../../stores/app
 import type { TabContent } from '../../stores/layout'
 import { useCreating } from '../../stores/creating'
 import { useHooks } from '../../stores/hooks'
-import { usePages } from '../browser/pages'
+import { usePages } from '../browser/pageState'
 
 /** A tab's name, its icon, what kind of thing it is (for the hover card), and what it is doing. */
 type TabLabel = { label: string; icon: ReactNode; kind: string; note?: ReactNode }

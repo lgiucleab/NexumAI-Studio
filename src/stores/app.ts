@@ -4,6 +4,7 @@
  * the window calls. Components read this store and call its
  * actions; only this file talks to the backend API.
  */
+import { useBrowserPrefs } from '../lib/browserPrefs'
 import { useOwnHistory } from '../lib/terminal/history'
 import { arrayMove } from '@dnd-kit/sortable'
 import { toast } from 'sonner'
@@ -477,7 +478,7 @@ export type Actions = {
   setBrowserPage(
     projectId: string,
     tabId: string,
-    page: { url?: string; title?: string | null }
+    page: { url?: string; title?: string | null; profile?: string }
   ): void
   /** Shows `path` of `target` as a tab of the active project, beside the chat, never instead of it. */
   openPreview(
@@ -2723,11 +2724,20 @@ export const useApp = create<State & Actions>()((set, get) => {
       const id = crypto.randomUUID()
       const opener = groupOf(activeLayout(get()), `browser:${from}`)
       const page = opener?.tabs.find((c) => c.kind === 'browser' && c.id === from)
-      const target = page?.kind === 'browser' ? page.target : panelTarget(get())
+      const [target, profile] =
+        page?.kind === 'browser'
+          ? [page.target, page.profile]
+          : [panelTarget(get()), useBrowserPrefs.getState().profile]
       editActive((l) =>
         openTab(
           l,
-          { kind: 'browser', id, url: url ?? null, ...(target && { target }) },
+          {
+            kind: 'browser',
+            id,
+            url: url ?? null,
+            ...(target && { target }),
+            ...(profile && profile !== 'default' && { profile })
+          },
           opener?.id ?? l.focus
         )
       )

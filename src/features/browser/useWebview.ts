@@ -5,7 +5,8 @@
 import { useEffect, useState } from 'react'
 import { zoomLevel } from '../../lib/zoom'
 import { usePanel } from '../../stores/panel'
-import { coverPage, leavePage, placePage, showPage, usePages } from './pages'
+import { coverPage, leavePage, placePage, showPage } from './pages'
+import { usePages } from './pageState'
 import { placed, type ScreenSize } from './sizes'
 
 /** What a native webview can't draw under: modal dialogs, and menus or popovers (checked for overlap). */
@@ -42,7 +43,8 @@ export function useWebview(
   area: React.RefObject<HTMLDivElement | null>,
   src: string | null,
   projectId: string,
-  tabId: string
+  tabId: string,
+  profile: string
 ) {
   const [hidden, setHidden] = useState(false)
   // A page freed just as its tab came back loads again.
@@ -73,7 +75,7 @@ export function useWebview(
     if (!visible || !el || !src) {
       return coverPage(tabId)
     }
-    showPage(tabId, projectId, src, placeOf(el, size))
+    showPage(tabId, projectId, src, placeOf(el, size), profile)
     const place = () => placePage(tabId, placeOf(el, size))
     const observer = new ResizeObserver(place)
     observer.observe(el)
@@ -82,7 +84,7 @@ export function useWebview(
       observer.disconnect()
       window.removeEventListener('resize', place)
     }
-  }, [visible, src, area, projectId, tabId, asleep, size])
+  }, [visible, src, area, projectId, tabId, profile, asleep, size])
 
   // While the right panel's edge is dragged the area moves every frame, faster than a ResizeObserver
   // reports (and a move alone isn't reported at all): follow it frame by frame.

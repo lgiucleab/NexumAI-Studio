@@ -53,6 +53,7 @@ import type {
   BrowserDevice,
   BrowserDownloadAction,
   BrowserEngine,
+  BrowserProfile,
   BrowserFound,
   DesignStep,
   DesignView,
@@ -190,6 +191,7 @@ export type {
   DesignView,
   BrowserFound,
   BrowserKey,
+  BrowserProfile,
   BrowserReport,
   BrowserTag,
   BrowserTitle,
@@ -1021,6 +1023,7 @@ export const browserOpen = (page: {
   rect: BrowserRect
   project: string
   tab: string
+  profile: string
   engine: BrowserEngine
   device: BrowserDevice | null
 }) => call<void>('browser_open', none, page)
@@ -1071,6 +1074,17 @@ export const browserPicture = (tab: string) =>
 /** Cancels, opens, shows in its folder or takes off the list a page's download. */
 export const browserDownload = (id: number, action: BrowserDownloadAction) =>
   call<void>('browser_download', none, { id, action })
+/** The Browser's profiles, the default first. */
+export const browserProfiles = () =>
+  call<BrowserProfile[]>('browser_profiles', z.array(s.browserProfileSchema))
+/** Adds a profile called `name`. */
+export const browserProfileAdd = (name: string) =>
+  call<BrowserProfile>('browser_profile_add', s.browserProfileSchema, { name })
+/** Removes a profile and its cookies; its pages close. */
+export const browserProfileRemove = (id: string) =>
+  call<void>('browser_profile_remove', none, { id })
+/** Signs out of every site in a profile. */
+export const browserProfileClear = (id: string) => call<void>('browser_profile_clear', none, { id })
 /** Closes a browser tab's page. */
 export const browserClose = (tab: string) => call<void>('browser_close', none, { tab })
 /** Frees a page out of view: the address to load again, or null when it must stay (typed text, sound). */

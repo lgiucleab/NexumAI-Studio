@@ -86,7 +86,7 @@ fn is_file(answer: &ResponsePolicyDecision) -> bool {
     let attached = answer
         .response()
         .and_then(|r| r.http_headers())
-        .and_then(|mut h| h.one("Content-Disposition"))
+        .and_then(|h| h.one("Content-Disposition"))
         .is_some_and(|v| {
             v.trim_start()
                 .to_ascii_lowercase()

@@ -14,6 +14,7 @@ import type {
   Worktree
 } from '../../src/lib/api'
 import type { InvokeArgs } from '@tauri-apps/api/core'
+import { browserReplies } from './browser'
 import { fileReplies } from './files'
 import { followUpReplies } from './followUps'
 import { accountReplies, turn } from './limits'
@@ -148,7 +149,7 @@ let cleanupRules: unknown = {
 
 const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   app_status: () => null,
-  browser_engines: () => window.__engines ?? ['system'],
+  ...browserReplies,
   system_fonts: () => ['Arial', 'Georgia', 'Menlo'],
   keep_awake_set: ({ mode, screen }) => ({ mode, screen, active: mode === 'on' }),
   ports_scan: () => ({ ports: [], unavailable: null }),
@@ -271,28 +272,6 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   // The terminal's id, and a staged attachment's path: never null in Rust.
   pty_open_shell: () => 'pty-1',
   attachments_stage: () => 'attachments/staged.jpg',
-  // Design Mode in a page with one element picked until it is let go; its picture is all white.
-  browser_design: ({ step, seen }) => {
-    if (step === 'clear' || step === 'stop') {
-      window.__picked = { seq: (window.__picked?.seq ?? 0) + 1, elements: [] }
-    }
-    const { seq, elements } = window.__picked ?? { seq: 0, elements: [] }
-    return {
-      url: 'https://example.com/pricing',
-      seq,
-      escaped: false,
-      width: 800,
-      height: 500,
-      elements: seen === seq ? null : elements
-    }
-  },
-  browser_picture: async () => {
-    const canvas = new OffscreenCanvas(1600, 1000)
-    const c = canvas.getContext('2d')!
-    c.fillStyle = '#fff'
-    c.fillRect(0, 0, 1600, 1000)
-    return (await canvas.convertToBlob()).arrayBuffer()
-  },
   sessions_create_worktree: (args) =>
     new Promise((done, fail) => {
       let index = 0

@@ -355,6 +355,28 @@ pub const MIGRATIONS: &[&str] = &[
     CREATE UNIQUE INDEX file_drafts_by_file
         ON file_drafts (COALESCE(session_id, project_id), path);
     "#,
+    // 26: the Browser's profiles and the cookies each keeps (Phase 4 §6.6.6). Local only.
+    r#"
+    CREATE TABLE browser_profiles (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,             -- empty for the first one, which the interface names
+        imported TEXT,                  -- JSON: what was last imported into it
+        created_at INTEGER NOT NULL
+    );
+    INSERT INTO browser_profiles (id, name, created_at) VALUES ('default', '', 0);
+    CREATE TABLE browser_cookies (
+        profile_id TEXT NOT NULL REFERENCES browser_profiles(id) ON DELETE CASCADE,
+        domain TEXT NOT NULL,           -- a leading dot: its subdomains get it too
+        path TEXT NOT NULL,
+        name TEXT NOT NULL,
+        value TEXT NOT NULL,
+        expires INTEGER NOT NULL,       -- seconds since 1970
+        secure INTEGER NOT NULL,
+        http_only INTEGER NOT NULL,
+        same_site TEXT,
+        PRIMARY KEY (profile_id, domain, path, name)
+    ) WITHOUT ROWID;
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

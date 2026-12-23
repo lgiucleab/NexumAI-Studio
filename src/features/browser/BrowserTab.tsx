@@ -30,8 +30,10 @@ import { DownloadRows } from './DownloadRows'
 import { FindRow } from './FindRow'
 import { pageKey } from './keys'
 import { PageMenu } from './PageMenu'
-import { closeFind, movePage, resizePage, runPageKey, usePages, zoomPage } from './pages'
+import { closeFind, movePage, resizePage, runPageKey, zoomPage } from './pages'
+import { usePages } from './pageState'
 import { SizeRow } from './SizeRow'
+import { DEFAULT_PROFILE } from './profiles'
 import { DEVICE_NAMES } from './sizes'
 import { browsable } from './urls'
 import { useWebview } from './useWebview'
@@ -90,7 +92,7 @@ export function BrowserTab({ tab }: { tab: Page }) {
   const designing = design.on && !!src
   const drawing = designing && design.mode === 'draw'
   // Draw shows a picture in the page's place.
-  useWebview(area, drawing ? null : src, projectId, tabId)
+  useWebview(area, drawing ? null : src, projectId, tabId, tab.profile ?? DEFAULT_PROFILE)
   const root = useRef<HTMLDivElement>(null)
   usePageKeys(root, tabId, !!src)
   const zoom = usePages((p) => p.zoom[tabId])
@@ -166,7 +168,13 @@ export function BrowserTab({ tab }: { tab: Page }) {
           <PencilIcon aria-hidden size={13} />
           {t('browser.design.title')}
         </button>
-        <PageMenu tab={tabId} url={src} onCustomSize={() => setSizing(true)} />
+        <PageMenu
+          tab={tabId}
+          url={src}
+          profile={tab.profile}
+          onProfile={(profile) => setPage(projectId, tabId, { profile })}
+          onCustomSize={() => setSizing(true)}
+        />
       </div>
       {sizing && (
         <SizeRow

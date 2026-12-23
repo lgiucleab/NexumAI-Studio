@@ -128,6 +128,11 @@ export const browserKeyReportSchema = z.object({
     key: browserKeySchema
 }).and(browserTagSchema);
 
+export const browserProfileSchema = z.object({
+    id: z.string(),
+    name: z.string()
+});
+
 export const browserReportSchema = z.object({
     url: z.string()
 }).and(browserTagSchema);

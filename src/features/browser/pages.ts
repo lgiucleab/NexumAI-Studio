@@ -1,10 +1,9 @@
 /**
  * The browser pages kept loaded, one native web view per browser tab: which are on
- * screen, and which are freed (Orca's Memory Saver): out of view for four hours, or the
+ * screen, and which are freed (Orca's Memory Saver): out of view for four hours (Settings), or the
  * longest unseen when more than eight are out of view. A freed page's tab is "asleep"
  * and loads again when shown. Also hands each page's reports to its tab, seen or not.
  */
-import { create } from 'zustand'
 import {
   browserBounds,
   browserClose,
@@ -19,53 +18,26 @@ import {
 } from '../../lib/api'
 import * as s from '../../lib/bindings.zod'
 import { browserEngine, browserEnginePref } from '../../lib/browserEngine'
+import { useBrowserPrefs } from '../../lib/browserPrefs'
 import { listenTo } from '../../lib/ipc'
 import { toastError } from '../../lib/toast'
 import { useApp } from '../../stores/app'
 import { allTabs, groupOf, shownTabs, type ProjectLayout } from '../../stores/layout'
+import { loaded, mark, usePages, type Loaded } from './pageState'
 import type { placed, ScreenSize } from './sizes'
 import { forgetDesign } from './design/store'
 import { forgetDownloads } from './downloads'
 import { browsable } from './urls'
 
-/** How long a page may stay out of view before it is freed. */
-export const IDLE_MS = 4 * 60 * 60_000
 /** How many pages stay loaded out of view. */
 export const MAX_HIDDEN = 8
+/** How long a page may stay out of view before it is freed, as Settings says. */
+const idleMs = () => (useBrowserPrefs.getState().freeAfter || Infinity) * 60 * 60_000
 /** Chrome's page zoom steps, in percent. */
 const ZOOMS = [25, 33, 50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300, 400, 500]
 /** When a page that could not be freed (it holds typed text) is asked again. */
 const RETRY_MS = 30 * 60_000
 
-/** A loaded page. Times are `performance.now()`, which stands still while the computer sleeps. */
-type Loaded = {
-  projectId: string
-  /** The address the view has (loaded by us, or reported by the page). */
-  url: string
-  /** How much smaller than its size it is drawn, to fit the tab. */
-  fit: number
-  /** The engine setting it was opened under. */
-  engine: string
-  /** Since when no pane shows it; null while one does. */
-  hiddenAt: number | null
-  /** When it last refused to be freed. */
-  refusedAt: number | null
-}
-
-/**
- * What the interface shows of pages: freed ones, ones playing sound, their zoom in percent (kept
- * while freed, as is the screen size), the link under the pointer, and how often find was asked for (none: closed).
- */
-export const usePages = create<{
-  asleep: Record<string, boolean>
-  audible: Record<string, boolean>
-  zoom: Record<string, number>
-  size: Record<string, ScreenSize>
-  link: Record<string, string>
-  finding: Record<string, number>
-}>()(() => ({ asleep: {}, audible: {}, zoom: {}, size: {}, link: {}, finding: {} }))
-
-const loaded = new Map<string, Loaded>()
 /** Each tab's calls run one after the other, so a hide can't overtake the open before it. */
 const queues = new Map<string, Promise<unknown>>()
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -79,21 +51,6 @@ function enqueue<T>(tab: string, call: () => Promise<T>): Promise<T | undefined>
   queues.set(tab, next)
   void next.then(() => queues.get(tab) === next && queues.delete(tab))
   return next
-}
-
-/** Sets a tab's `value` in `list`; a falsy one removes it. */
-function mark(
-  list: keyof ReturnType<typeof usePages.getState>,
-  tab: string,
-  value: boolean | number | string | ScreenSize
-) {
-  if ((usePages.getState()[list][tab] ?? false) === (value || false)) {
-    return
-  }
-  usePages.setState((p) => {
-    const { [tab]: _, ...rest } = p[list]
-    return { [list]: value ? { ...rest, [tab]: value } : rest }
-  })
 }
 
 /** Zooms `tab`'s page to `percent`. */
@@ -146,20 +103,26 @@ export function runPageKey(tab: string, key: BrowserKey) {
 type Place = ReturnType<typeof placed>
 
 /** Shows `tab`'s page at `place`, loading `url` unless the page is already there. */
-export function showPage(tab: string, projectId: string, url: string, place: Place) {
+export function showPage(
+  tab: string,
+  projectId: string,
+  url: string,
+  place: Place,
+  profile: string
+) {
   const page = loaded.get(tab)
   const engine = browserEnginePref()
-  if (page?.url === url && page.engine === engine) {
+  if (page?.url === url && page.engine === engine && page.profile === profile) {
     page.hiddenAt = page.refusedAt = null
   } else {
     const { rect, fit } = place
-    loaded.set(tab, { projectId, url, fit, engine, hiddenAt: null, refusedAt: null })
+    loaded.set(tab, { projectId, url, fit, engine, profile, hiddenAt: null, refusedAt: null })
     mark('asleep', tab, false)
     void enqueue(tab, async () => {
       try {
         const device = usePages.getState().size[tab]?.device ?? null
         const engine = await browserEngine()
-        await browserOpen({ url, rect, project: projectId, tab, engine, device })
+        await browserOpen({ url, rect, project: projectId, tab, profile, engine, device })
       } catch (e) {
         // Nothing was opened: showing the tab again tries again.
         loaded.delete(tab)
@@ -236,15 +199,16 @@ async function free() {
       ({ tab, page, at }) =>
         !seen.has(tab) &&
         (page.refusedAt === null || now - page.refusedAt >= RETRY_MS) &&
-        (hidden.length > MAX_HIDDEN || now - at >= IDLE_MS)
+        (hidden.length > MAX_HIDDEN || now - at >= idleMs())
     )
     if (!next) {
       const wakes = hidden.map(({ page, at }) =>
-        page.refusedAt === null ? at + IDLE_MS : page.refusedAt + RETRY_MS
+        page.refusedAt === null ? at + idleMs() : page.refusedAt + RETRY_MS
       )
       clearTimeout(timer)
-      if (wakes.length > 0) {
-        timer = setTimeout(() => void free(), Math.max(1000, Math.min(...wakes) - now))
+      const wake = Math.min(...wakes)
+      if (Number.isFinite(wake)) {
+        timer = setTimeout(() => void free(), Math.max(1000, wake - now))
       }
       break
     }
@@ -252,6 +216,18 @@ async function free() {
     await sleep(next.tab, next.page)
   }
   freeing = false
+}
+
+/** Profile `id` was removed, which closed its pages: a tab on screen loads its page anew. */
+export function forgetProfile(id: string) {
+  for (const [tab, page] of loaded) {
+    if (page.profile === id) {
+      loaded.delete(tab)
+      mark('audible', tab, false)
+      mark('link', tab, '')
+      mark('asleep', tab, true)
+    }
+  }
 }
 
 /** The browser tabs of every project. */
@@ -349,8 +325,10 @@ export function watchPages(): () => void {
       closeGone(now.layouts)
     }
   })
+  const offPrefs = useBrowserPrefs.subscribe(() => void free())
   return () => {
     off()
+    offPrefs()
     offs.forEach((o) => void o.then((f) => f()))
   }
 }

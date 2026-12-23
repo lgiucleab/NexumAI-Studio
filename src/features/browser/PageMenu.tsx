@@ -21,20 +21,31 @@ import {
 import { openLink, type ApiError, type BrowserKey } from '../../lib/api'
 import { isMac } from '../../lib/platform'
 import { toastError } from '../../lib/toast'
+import { useSettings } from '../../stores/settings'
 import { accelText } from '../appmenu/model'
 import { ACCEL } from './keys'
-import { resizePage, runPageKey, usePages } from './pages'
+import { resizePage, runPageKey } from './pages'
+import { usePages } from './pageState'
+import { loadProfiles, profileName, profileOf, useProfiles } from './profiles'
 import { DEVICE_NAMES, SIZES } from './sizes'
 
 /**
  * The menu of tab `tab`, whose page is at `url` (null: no page, nothing to do); `onCustomSize`
- * opens the row where a size is typed.
+ * opens the row where a size is typed, `onProfile` moves the tab to another profile.
  */
-export function PageMenu(props: { tab: string; url: string | null; onCustomSize: () => void }) {
-  const { tab, url, onCustomSize } = props
+export function PageMenu(props: {
+  tab: string
+  url: string | null
+  profile: string | undefined
+  onProfile: (id: string) => void
+  onCustomSize: () => void
+}) {
+  const { tab, url, onProfile, onCustomSize } = props
   const { t } = useTranslation()
   const zoom = usePages((p) => p.zoom[tab] ?? 100)
   const size = usePages((p) => p.size[tab])
+  const profiles = useProfiles((s) => s.list)
+  const profile = profileOf(profiles, props.profile)
   /** Set by an item that opens a field: the closing menu must not pull the focus back. */
   const toField = useRef(false)
 
@@ -65,7 +76,7 @@ export function PageMenu(props: { tab: string; url: string | null; onCustomSize:
   )
 
   return (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={(open) => open && void loadProfiles()}>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
@@ -133,6 +144,27 @@ export function PageMenu(props: { tab: string; url: string | null; onCustomSize:
           onSelect={() => url && openLink(url).catch((e: ApiError) => toastError(e))}
         >
           {t('browser.openExternal')}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>
+            {t('browser.profile.title')}
+            <span className="ml-auto max-w-28 truncate pl-3 text-muted-foreground">
+              {profileName(t, profile)}
+            </span>
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            <DropdownMenuRadioGroup value={profile?.id} onValueChange={onProfile}>
+              {profiles.map((p) => (
+                <DropdownMenuRadioItem key={p.id} value={p.id}>
+                  {profileName(t, p)}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+        <DropdownMenuItem onSelect={() => useSettings.getState().show('browser')}>
+          {t('browser.settings')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

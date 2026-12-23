@@ -21,10 +21,11 @@ use cef::{
     App, Browser, BrowserProcessHandler, BrowserSettings, CefString, Client, DisplayHandler, Frame,
     ImplApp, ImplBrowser, ImplBrowserHost, ImplBrowserProcessHandler, ImplClient,
     ImplDisplayHandler, ImplFrame, ImplLifeSpanHandler, ImplRequest, ImplRequestHandler,
-    LifeSpanHandler, Request, RequestHandler, RuntimeStyle, Settings, WindowInfo, WrapApp,
-    WrapBrowserProcessHandler, WrapClient, WrapDisplayHandler, WrapLifeSpanHandler,
-    WrapRequestHandler, rc::Rc as _, wrap_app, wrap_browser_process_handler, wrap_client,
-    wrap_display_handler, wrap_life_span_handler, wrap_request_handler,
+    LifeSpanHandler, Request, RequestContext, RequestContextSettings, RequestHandler, RuntimeStyle,
+    Settings, WindowInfo, WrapApp, WrapBrowserProcessHandler, WrapClient, WrapDisplayHandler,
+    WrapLifeSpanHandler, WrapRequestHandler, rc::Rc as _, request_context_create_context, wrap_app,
+    wrap_browser_process_handler, wrap_client, wrap_display_handler, wrap_life_span_handler,
+    wrap_request_handler,
 };
 use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, AnyObject, AnyProtocol, Bool, Imp, Sel};
@@ -51,6 +52,8 @@ enum Slot {
 thread_local! {
     /// Every tab's browser (main thread only).
     static BROWSERS: RefCell<HashMap<String, Slot>> = RefCell::new(HashMap::new());
+    /// Every opened profile's site data (main thread only).
+    static CONTEXTS: RefCell<HashMap<String, RequestContext>> = RefCell::new(HashMap::new());
 }
 
 /// `tab`'s browser, once created (main thread).
@@ -108,11 +111,13 @@ impl BrowserEngine for Chromium {
         &self,
         app: &AppHandle,
         tab: &str,
+        profile: &str,
         url: Url,
         rect: Rect,
         _device: Option<Device>,
     ) -> Result<(), ApiError> {
         let (handle, tab) = (app.clone(), tab.to_string());
+        let profile = profile.to_string();
         on_main(app, move || {
             if !start(&handle) {
                 return;
@@ -124,7 +129,7 @@ impl BrowserEngine for Chromium {
                     }
                     place(&browser, rect);
                 }
-                None => create(&handle, &tab, &url, rect),
+                None => create(&handle, &tab, &profile, &url, rect),
             }
         })
     }
@@ -223,6 +228,7 @@ impl BrowserEngine for Chromium {
 /// Shuts CEF down on quit, if it started (main thread).
 pub fn shutdown() {
     if STARTED.get() == Some(&true) {
+        CONTEXTS.take();
         for (_, slot) in BROWSERS.take() {
             if let Slot::Ready(browser) = slot
                 && let Some(host) = browser.host()
@@ -273,8 +279,6 @@ fn start(app: &AppHandle) -> bool {
             no_sandbox: 1,
             external_message_pump: 1,
             root_cache_path: CefString::from(cache.to_string_lossy().as_ref()),
-            cache_path: CefString::from(cache.join("default").to_string_lossy().as_ref()),
-            persist_session_cookies: 1,
             ..Default::default()
         };
         let args = cef::args::Args::new();
@@ -294,8 +298,23 @@ fn start(app: &AppHandle) -> bool {
     })
 }
 
+/// `profile`'s site data, in memory only and shared by its tabs (main thread).
+// shortcut: cookies are not kept in this beta engine, so quitting signs out everywhere; give
+// `profiles/` a CEF store before it ships.
+fn context(profile: &str) -> Option<RequestContext> {
+    CONTEXTS.with_borrow_mut(|all| {
+        if !all.contains_key(profile) {
+            // No cache path: nothing of it reaches the disk.
+            let made =
+                request_context_create_context(Some(&RequestContextSettings::default()), None);
+            all.insert(profile.to_string(), made?);
+        }
+        all.get(profile).cloned()
+    })
+}
+
 /// Creates `tab`'s browser as a child view of the main window's content view over `rect`.
-fn create(app: &AppHandle, tab: &str, url: &Url, rect: Rect) {
+fn create(app: &AppHandle, tab: &str, profile: &str, url: &Url, rect: Rect) {
     let Some(parent) = app.get_window("main").and_then(|w| w.ns_view().ok()) else {
         return;
     };
@@ -319,7 +338,7 @@ fn create(app: &AppHandle, tab: &str, url: &Url, rect: Rect) {
         Some(&CefString::from(url.as_str())),
         Some(&BrowserSettings::default()),
         None,
-        None,
+        context(profile).as_mut(),
     );
 }
 

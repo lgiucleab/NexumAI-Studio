@@ -6,6 +6,7 @@
  * the file's quoted path at the prompt.
  */
 import {
+  useContext,
   useEffect,
   useRef,
   useState,
@@ -23,9 +24,8 @@ import {
   ContextMenuShortcut,
   ContextMenuTrigger
 } from '../../components/ui/context-menu'
-import { openLink, terminalDropStage, type ApiError } from '../../lib/api'
+import { terminalDropStage, type ApiError } from '../../lib/api'
 import { isMac, isWindows } from '../../lib/platform'
-import { linkGesture } from '../../lib/terminal/links'
 import { absolutePath, quotePath } from '../../lib/terminal/paths'
 import { copyText, toastError } from '../../lib/toast'
 import { folderOf, useApp } from '../../stores/app'
@@ -33,7 +33,7 @@ import { addToChat } from '../chat/addToChat'
 import { FILE_MIME, droppedFile } from '../panes/drag'
 import { QuickCommandsSub } from '../quick/QuickCommandsSub'
 import { termImages } from './images'
-import { LinkPopover, type LinkClick } from './LinkPopover'
+import { FollowLink } from '../weblinks/follow'
 import { terminals } from './registry'
 import { TerminalFind } from './TerminalFind'
 
@@ -49,28 +49,18 @@ export function TerminalView({ termKey, onSplit, onClose }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [find, setFind] = useState(false)
   const [step, setStep] = useState<{ dir: 1 | -1; n: number }>({ dir: 1, n: 0 })
-  const [link, setLink] = useState<LinkClick | null>(null)
+  const follow = useContext(FollowLink)
   const [selected, setSelected] = useState(false)
   const [dragging, setDragging] = useState(false)
 
   useEffect(() => {
     terminals.attach(termKey, box.current!)
-    // A plain click asks; ⌘-click opens here, ⇧⌘-click in the system browser.
-    const off = terminals.onLink(termKey, (event, uri) => {
-      const gesture = linkGesture(event, isMac)
-      if (gesture === 'builtin') {
-        useApp.getState().openBrowser(uri)
-      } else if (gesture === 'system') {
-        void openLink(uri)
-      } else if (gesture === 'popover') {
-        setLink({ uri, x: event.clientX, y: event.clientY })
-      }
-    })
+    const off = terminals.onLink(termKey, (event, uri) => follow?.(event, uri))
     return () => {
       off()
       terminals.detach(termKey)
     }
-  }, [termKey])
+  }, [termKey, follow])
 
   /** Types `paths`, quoted, at the prompt (not run), and gives the terminal the keyboard. */
   const type = (paths: string[]) => {
@@ -252,13 +242,6 @@ export function TerminalView({ termKey, onSplit, onClose }: Props) {
           {t('terminal.drop.hint')}
         </div>
       )}
-      <LinkPopover
-        link={link}
-        onClose={() => setLink(null)}
-        onBuiltin={(uri) => useApp.getState().openBrowser(uri)}
-        onSystem={(uri) => void openLink(uri)}
-        onCopy={(uri) => void copyText(uri)}
-      />
     </div>
   )
 }

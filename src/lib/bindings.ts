@@ -340,6 +340,13 @@ export type BrowserKeyReport = {
 	key: BrowserKey,
 } & BrowserTag;
 
+/**  A profile: a set of sign-ins of its own. */
+export type BrowserProfile = {
+	id: string,
+	/**  Empty for the default one, which the interface names. */
+	name: string,
+};
+
 /**  A page's address as the main webview receives it (also a wanted new window's). */
 export type BrowserReport = {
 	url: string,

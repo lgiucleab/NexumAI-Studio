@@ -3,7 +3,7 @@
 
 use super::{
     Action, Answer, BrowserEngine, Device, Rect, allowed, app_url, design::Picture, downloads,
-    failed, introduction, label, native, navigable, views,
+    failed, introduction, label, native, navigable, profiles, views,
 };
 use crate::commands::ApiError;
 use std::time::Duration;
@@ -24,6 +24,7 @@ impl BrowserEngine for System {
         &self,
         app: &AppHandle,
         tab: &str,
+        profile: &str,
         url: Url,
         rect: Rect,
         device: Option<Device>,
@@ -62,6 +63,7 @@ impl BrowserEngine for System {
         // wry makes WebKit's downloads only for whoever handles them; `downloads` then takes over.
         #[cfg(target_os = "macos")]
         let builder = builder.on_download(|_, _| false);
+        let builder = profiles::attach(app, profile, builder)?;
         let view = window
             .add_child(
                 builder,

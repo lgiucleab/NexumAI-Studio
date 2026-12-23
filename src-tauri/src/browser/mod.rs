@@ -5,6 +5,8 @@
 //! (`tests/guard_browser_capability.rs`). What Nexum runs inside a page: back and
 //! forward, `form_text.js`, once, before freeing a page that is out of view, `find.js`,
 //! while the find bar is open, and `design.js`, while Design Mode is on.
+//! What sites store is kept apart per profile, in memory; only cookies are kept, encrypted
+//! (`profiles/`).
 //! Whatever a page answers is untrusted: it is only compared with what Nexum expects, and
 //! what Design Mode returns is cut to size and used as text (`design.rs`).
 
@@ -19,10 +21,12 @@ mod chromium;
 pub mod design;
 pub mod downloads;
 mod native;
+pub mod profiles;
 mod system;
 mod views;
 
 pub use downloads::Downloads;
+pub use profiles::Jars;
 pub use views::Views;
 
 /// Which engine draws the Browser's pages.
@@ -92,11 +96,13 @@ pub type Answer = Box<dyn Fn(String) + Send>;
 
 /// One way of drawing the Browser's pages, each known by its tab's id.
 pub trait BrowserEngine: Send + Sync {
-    /// Loads `url` in `tab`'s view, creating it over `rect` the first time, tried as `device`.
+    /// Loads `url` in `tab`'s view, creating it over `rect` the first time, in `profile`
+    /// (which is open) and tried as `device`.
     fn open(
         &self,
         app: &AppHandle,
         tab: &str,
+        profile: &str,
         url: Url,
         rect: Rect,
         device: Option<Device>,
@@ -252,26 +258,35 @@ pub async fn browser_engines() -> Vec<EngineKind> {
     available()
 }
 
-/// Loads `url` in the page of `project`'s browser tab `tab` with `engine`, creating
-/// its view over `rect` the first time. A view of the other engine closes first.
+/// Loads `url` in the page of `project`'s browser tab `tab` with `engine`, creating its view
+/// over `rect` the first time, signed in as `profile` is (the default one when that is gone).
+/// A view of the other engine or another profile closes first.
 // Async: creating a webview from a command running on the main thread deadlocks on Windows.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn browser_open(
     app: AppHandle,
     url: String,
     rect: Rect,
     project: String,
     tab: String,
+    profile: String,
     engine: EngineKind,
     device: Option<Device>,
 ) -> Result<(), ApiError> {
     let url = checked(&app, &url)?;
     let tab = checked_tab(&tab)?;
     let next = self::engine(engine)?;
-    if let Some(old) = app.state::<Views>().opened(&project, tab, engine) {
+    let profile = profiles::existing(&app, &profile)?;
+    if let Some(old) = app.state::<Views>().opened(&project, tab, engine, &profile) {
         self::engine(old)?.close(&app, tab)?;
     }
-    if let Err(e) = next.open(&app, tab, url, rect, device) {
+    // The Chromium engine keeps its own (`chromium.rs`).
+    let ready = match engine {
+        EngineKind::System => profiles::open(&app, &profile),
+        EngineKind::Chromium => Ok(()),
+    };
+    if let Err(e) = ready.and_then(|_| next.open(&app, tab, &profile, url, rect, device)) {
         app.state::<Views>().closed(tab);
         return Err(e);
     }

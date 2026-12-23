@@ -94,6 +94,7 @@ export function droppedContent(e: DragEvent): PaneContent | undefined {
         id: c.id,
         url: c.url,
         title: typeof c.title === 'string' ? c.title : null,
+        ...(typeof c.profile === 'string' && { profile: c.profile }),
         ...(target && { target })
       }
     }

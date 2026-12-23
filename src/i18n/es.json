@@ -139,7 +139,9 @@
     "browser": {
       "refused": "En el Navegador solo se abren páginas http y https.",
       "failed": "El Navegador no pudo hacerlo.",
-      "unavailable": "Esta compilación no tiene el motor Chromium."
+      "unavailable": "Esta compilación no tiene el motor Chromium.",
+      "profile_name": "Escribe un nombre para el perfil.",
+      "profile_default": "El perfil predeterminado no se puede quitar."
     },
     "ipc": {
       "invalid": "El backend de NexumAI Studio envió algo inesperado."
@@ -357,12 +359,32 @@
       }
     },
     "browser": {
-      "body": "Cómo muestra las páginas web el panel del navegador.",
       "engine": "Motor del navegador",
       "engineBody": "Chromium muestra las páginas como Google Chrome. Sistema usa la vista web de este ordenador (la de Safari en macOS). Las páginas abiertas se recargan al cambiar.",
       "system": "Sistema",
       "chromium": "Chromium (beta)",
-      "beta": "Beta: puede que algunos sitios, inicios de sesión y descargas aún no funcionen."
+      "beta": "Beta: puede que algunos sitios, inicios de sesión y descargas aún no funcionen.",
+      "profiles": "Perfiles",
+      "profilesBody": "Cada perfil tiene sus propios inicios de sesión. Las pestañas nuevas se abren en el que elijas aquí.",
+      "addProfile": "Añadir perfil",
+      "removeProfile": "Quitar {{name}}",
+      "removeTitle": "¿Quitar «{{name}}»?",
+      "removeBody": "Se borran sus cookies, lo que cierra tu sesión en sus sitios. Sus pestañas abiertas pasan al perfil predeterminado.",
+      "clear": "Borrar cookies",
+      "clearBody": "Cierra tu sesión en todos los sitios de «{{name}}».",
+      "clearButton": "Borrar…",
+      "clearNow": "Borrar",
+      "clearTitle": "¿Borrar las cookies de «{{name}}»?",
+      "search": "Buscar con",
+      "free": "Liberar pestañas que no se ven",
+      "freeBody": "Ahorra memoria: una pestaña liberada se carga de nuevo al mostrarla. Quedan cargadas como máximo {{n}} fuera de la vista. Se conserva la que tiene texto escrito o sonido.",
+      "freeAfter": "Tras {{n}} h",
+      "freeNever": "Solo al pasar el límite",
+      "links": "Abrir enlaces de chats y terminales",
+      "linksBody": "{{keys}}-clic hace lo contrario.",
+      "linkAsk": "Preguntar",
+      "linkBuiltin": "En una pestaña aquí",
+      "linkSystem": "En tu navegador"
     },
     "uiZoom": {
       "title": "Zoom de la interfaz",
@@ -1158,7 +1180,12 @@
       "text": "Texto",
       "undo": "Deshacer",
       "picture": "Imagen de la página"
-    }
+    },
+    "profile": {
+      "title": "Perfil",
+      "default": "Predeterminado"
+    },
+    "settings": "Ajustes del navegador…"
   },
   "market": {
     "title": "Plugins",

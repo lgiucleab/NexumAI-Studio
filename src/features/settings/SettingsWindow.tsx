@@ -49,7 +49,6 @@ import { ChatSection } from './sections/Chat'
 import { CleanupSection } from './sections/Cleanup'
 import { EditorSection } from './sections/Editor'
 import { NotificationsSection } from './sections/Notifications'
-import { useHasChromium } from '../../lib/browserEngine'
 import { BrowserSection } from './sections/Browser'
 import { PrivacySection } from './sections/Privacy'
 import { ProfileSection } from './sections/Profile'
@@ -101,12 +100,9 @@ export function SettingsWindow() {
   const [picked, setPicked] = useState(false)
   const listOnly = phone && !picked
   const bodyOnly = phone && picked
-  const chromium = useHasChromium()
-  // Browser holds only the engine switch: no section without a second engine.
-  const groups = SECTION_GROUPS.map((g) => g.filter((id) => id !== 'browser' || chromium))
   const searching = query.trim() !== ''
   const { shown, hidden } = searching
-    ? settingsResults(query, t, groups.flat() as SearchableSection[])
+    ? settingsResults(query, t, SECTION_GROUPS.flat() as SearchableSection[])
     : { shown: [], hidden: 0 }
   const [selected, setSelected] = useState(0)
   // A new query starts again at the best result.
@@ -198,7 +194,7 @@ export function SettingsWindow() {
                 />
               )}
               {!searching &&
-                groups.map((group, i) => (
+                SECTION_GROUPS.map((group, i) => (
                   <div
                     key={group[0]}
                     className={cn(

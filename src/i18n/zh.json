@@ -139,7 +139,9 @@
     "browser": {
       "refused": "浏览器中只能打开 http 和 https 页面。",
       "failed": "浏览器无法执行该操作。",
-      "unavailable": "此版本没有 Chromium 引擎。"
+      "unavailable": "此版本没有 Chromium 引擎。",
+      "profile_name": "请输入配置文件的名称。",
+      "profile_default": "默认配置文件无法移除。"
     },
     "ipc": {
       "invalid": "NexumAI Studio 后端返回了意外的内容。"
@@ -357,12 +359,32 @@
       }
     },
     "browser": {
-      "body": "浏览器面板如何显示网页。",
       "engine": "浏览器引擎",
       "engineBody": "Chromium 像 Google Chrome 一样显示网页。系统使用这台电脑自带的网页视图（macOS 上为 Safari 的）。切换时已打开的页面会重新加载。",
       "system": "系统",
       "chromium": "Chromium（测试版）",
-      "beta": "测试版：部分网站、登录和下载可能暂时无法使用。"
+      "beta": "测试版：部分网站、登录和下载可能暂时无法使用。",
+      "profiles": "配置文件",
+      "profilesBody": "每个配置文件有各自的登录状态。新标签页在此处选中的配置文件中打开。",
+      "addProfile": "添加配置文件",
+      "removeProfile": "移除 {{name}}",
+      "removeTitle": "移除“{{name}}”？",
+      "removeBody": "其 Cookie 会被删除，你将退出其中的网站。打开的标签页会转到默认配置文件。",
+      "clear": "清除 Cookie",
+      "clearBody": "退出“{{name}}”中的所有网站。",
+      "clearButton": "清除…",
+      "clearNow": "清除",
+      "clearTitle": "清除“{{name}}”的 Cookie？",
+      "search": "搜索引擎",
+      "free": "释放未显示的标签页",
+      "freeBody": "节省内存：被释放的标签页显示时会重新加载。未显示的最多保留 {{n}} 个。有已输入文字或声音的会保留。",
+      "freeAfter": "{{n}} 小时后",
+      "freeNever": "仅在超过上限时",
+      "links": "打开聊天和终端中的链接",
+      "linksBody": "{{keys}} 点击则相反。",
+      "linkAsk": "询问",
+      "linkBuiltin": "在此处的标签页中",
+      "linkSystem": "在你的浏览器中"
     },
     "uiZoom": {
       "title": "界面缩放",
@@ -1158,7 +1180,12 @@
       "text": "文字",
       "undo": "撤销",
       "picture": "页面图片"
-    }
+    },
+    "profile": {
+      "title": "配置文件",
+      "default": "默认"
+    },
+    "settings": "浏览器设置…"
   },
   "market": {
     "title": "插件",

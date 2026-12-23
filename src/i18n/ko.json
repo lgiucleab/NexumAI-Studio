@@ -139,7 +139,9 @@
     "browser": {
       "refused": "브라우저에서는 http 및 https 페이지만 열립니다.",
       "failed": "브라우저가 해당 작업을 수행하지 못했습니다.",
-      "unavailable": "이 빌드에는 Chromium 엔진이 없습니다."
+      "unavailable": "이 빌드에는 Chromium 엔진이 없습니다.",
+      "profile_name": "프로필 이름을 입력하세요.",
+      "profile_default": "기본 프로필은 제거할 수 없습니다."
     },
     "ipc": {
       "invalid": "NexumAI Studio 백엔드에서 예상치 못한 응답을 받았습니다."
@@ -357,12 +359,32 @@
       }
     },
     "browser": {
-      "body": "브라우저 패널이 웹 페이지를 표시하는 방식.",
       "engine": "브라우저 엔진",
       "engineBody": "Chromium은 Google Chrome처럼 페이지를 표시합니다. 시스템은 이 컴퓨터의 웹 뷰(macOS에서는 Safari의 것)를 사용합니다. 전환하면 열린 페이지가 다시 로드됩니다.",
       "system": "시스템",
       "chromium": "Chromium(베타)",
-      "beta": "베타: 일부 사이트, 로그인, 다운로드가 아직 작동하지 않을 수 있습니다."
+      "beta": "베타: 일부 사이트, 로그인, 다운로드가 아직 작동하지 않을 수 있습니다.",
+      "profiles": "프로필",
+      "profilesBody": "프로필마다 로그인이 따로 유지됩니다. 새 탭은 여기서 고른 프로필로 열립니다.",
+      "addProfile": "프로필 추가",
+      "removeProfile": "{{name}} 제거",
+      "removeTitle": "“{{name}}” 프로필을 제거할까요?",
+      "removeBody": "쿠키가 삭제되어 이 프로필의 사이트에서 로그아웃됩니다. 열린 탭은 기본 프로필로 옮겨집니다.",
+      "clear": "쿠키 지우기",
+      "clearBody": "“{{name}}”의 모든 사이트에서 로그아웃합니다.",
+      "clearButton": "지우기…",
+      "clearNow": "지우기",
+      "clearTitle": "“{{name}}”의 쿠키를 지울까요?",
+      "search": "검색 엔진",
+      "free": "보이지 않는 탭 비우기",
+      "freeBody": "메모리를 아낍니다. 비운 탭은 다시 볼 때 새로 불러옵니다. 보이지 않는 탭은 최대 {{n}}개까지 유지됩니다. 입력한 글이나 소리가 있는 탭은 유지됩니다.",
+      "freeAfter": "{{n}}시간 후",
+      "freeNever": "한도를 넘을 때만",
+      "links": "채팅과 터미널의 링크 열기",
+      "linksBody": "{{keys}} 클릭하면 반대로 엽니다.",
+      "linkAsk": "물어보기",
+      "linkBuiltin": "여기 탭에서",
+      "linkSystem": "내 브라우저에서"
     },
     "uiZoom": {
       "title": "UI 확대/축소",
@@ -1158,7 +1180,12 @@
       "text": "텍스트",
       "undo": "실행 취소",
       "picture": "페이지 그림"
-    }
+    },
+    "profile": {
+      "title": "프로필",
+      "default": "기본"
+    },
+    "settings": "브라우저 설정…"
   },
   "market": {
     "title": "플러그인",

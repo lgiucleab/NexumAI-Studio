@@ -174,11 +174,19 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
   ssh: [{ id: 'systemSsh', title: 'settings.ssh.system', description: 'settings.ssh.systemBody' }],
   browser: [
     {
-      id: 'engine',
-      title: 'settings.browser.engine',
-      description: 'settings.browser.engineBody',
-      keywords: ['chromium', 'webview']
-    }
+      id: 'profiles',
+      title: 'settings.browser.profiles',
+      description: 'settings.browser.profilesBody',
+      keywords: ['account', 'sign in']
+    },
+    {
+      id: 'clear',
+      title: 'settings.browser.clear',
+      keywords: ['sign out', 'privacy', 'history']
+    },
+    { id: 'search', title: 'settings.browser.search', keywords: ['google', 'duckduckgo', 'kagi'] },
+    { id: 'free', title: 'settings.browser.free', keywords: ['memory', 'sleep'] },
+    { id: 'links', title: 'settings.browser.links', keywords: ['url', 'popover'] }
   ],
   cleanup: [
     {

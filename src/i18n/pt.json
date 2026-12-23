@@ -139,7 +139,9 @@
     "browser": {
       "refused": "Só páginas http e https abrem no Navegador.",
       "failed": "O Navegador não conseguiu fazer isso.",
-      "unavailable": "Esta versão não tem o motor Chromium."
+      "unavailable": "Esta versão não tem o motor Chromium.",
+      "profile_name": "Digite um nome para o perfil.",
+      "profile_default": "O perfil padrão não pode ser removido."
     },
     "ipc": {
       "invalid": "O backend do NexumAI Studio enviou algo inesperado."
@@ -357,12 +359,32 @@
       }
     },
     "browser": {
-      "body": "Como o painel do navegador mostra páginas web.",
       "engine": "Motor do navegador",
       "engineBody": "O Chromium mostra as páginas como o Google Chrome. Sistema usa a visualização web deste computador (a do Safari no macOS). As páginas abertas recarregam ao trocar.",
       "system": "Sistema",
       "chromium": "Chromium (beta)",
-      "beta": "Beta: alguns sites, logins e downloads podem ainda não funcionar."
+      "beta": "Beta: alguns sites, logins e downloads podem ainda não funcionar.",
+      "profiles": "Perfis",
+      "profilesBody": "Cada perfil tem os seus próprios logins. As abas novas abrem no que você escolher aqui.",
+      "addProfile": "Adicionar perfil",
+      "removeProfile": "Remover {{name}}",
+      "removeTitle": "Remover “{{name}}”?",
+      "removeBody": "Os cookies dele são excluídos, o que encerra a sessão nos sites. As abas abertas passam para o perfil padrão.",
+      "clear": "Limpar cookies",
+      "clearBody": "Encerra a sessão em todos os sites de “{{name}}”.",
+      "clearButton": "Limpar…",
+      "clearNow": "Limpar",
+      "clearTitle": "Limpar os cookies de “{{name}}”?",
+      "search": "Pesquisar com",
+      "free": "Liberar abas fora de vista",
+      "freeBody": "Economiza memória: uma aba liberada carrega de novo ao ser exibida. No máximo {{n}} ficam carregadas fora de vista. A que tem texto digitado ou som é mantida.",
+      "freeAfter": "Após {{n}} h",
+      "freeNever": "Só acima do limite",
+      "links": "Abrir links de chats e terminais",
+      "linksBody": "{{keys}}-clique faz o contrário.",
+      "linkAsk": "Perguntar",
+      "linkBuiltin": "Em uma aba aqui",
+      "linkSystem": "No seu navegador"
     },
     "uiZoom": {
       "title": "Zoom da interface",
@@ -1158,7 +1180,12 @@
       "text": "Texto",
       "undo": "Desfazer",
       "picture": "Imagem da página"
-    }
+    },
+    "profile": {
+      "title": "Perfil",
+      "default": "Padrão"
+    },
+    "settings": "Ajustes do navegador…"
   },
   "market": {
     "title": "Plugins",

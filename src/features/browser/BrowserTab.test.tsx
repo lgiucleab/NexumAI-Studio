@@ -31,16 +31,22 @@ vi.mock('../../lib/api', async (real) => ({
     project: string
     tab: string
     engine: string
+    profile: string
     device: unknown
   }) =>
     void calls.push(
       ['open', `${o.project}/${o.tab} ${o.url}`],
       ['engine', o.engine],
+      ['profile', o.profile],
       ['device', o.device]
     ),
   browserDevice: async (tab: string, device: string | null) =>
     void calls.push(['device', `${tab} ${device}`]),
   browserEngines: async () => engines,
+  browserProfiles: async () => [
+    { id: 'default', name: '' },
+    { id: 'w1', name: 'Work' }
+  ],
   browserBounds: async (_tab: string, rect: unknown) => void calls.push(['bounds', rect]),
   browserHide: async (tab: string) => void calls.push(['hide', tab]),
   browserClose: async (tab: string) => void calls.push(['close', tab]),
@@ -57,6 +63,7 @@ const { allTabs, columns, layoutOf } = await import('../../stores/layout')
 const { BrowserTab: Tab } = await import('./BrowserTab')
 const { watchPages } = await import('./pages')
 const { TooltipProvider } = await import('../../components/ui/tooltip')
+const { useSettings } = await import('../../stores/settings')
 const { usePanel } = await import('../../stores/panel')
 const { useQuickDialog } = await import('../quick/dialog')
 
@@ -535,4 +542,19 @@ test("with no saved command, Add a command opens the project's command dialog", 
   expect(screen.queryByRole('button', { name: en.browser.run })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: en.browser.addCommand }))
   expect(useQuickDialog.getState()).toEqual({ open: true, command: null })
+})
+
+test('the page menu moves a tab to another profile, which loads its page again, and opens Settings', async () => {
+  await onPage()
+  menu()
+  const sub = await screen.findByRole('menuitem', { name: new RegExp(en.browser.profile.title) })
+  await waitFor(() => expect(sub).toHaveTextContent(en.browser.profile.default))
+  fireEvent.keyDown(sub, { key: 'ArrowRight' })
+  fireEvent.click(await screen.findByRole('menuitemradio', { name: 'Work' }))
+  await waitFor(() => expect(of('profile')).toEqual(['w1']))
+  expect(allTabs(useApp.getState().layouts.p1!)[0]).toMatchObject({ profile: 'w1' })
+  menu()
+  fireEvent.click(await screen.findByRole('menuitem', { name: en.browser.settings }))
+  expect(useSettings.getState()).toMatchObject({ open: true, section: 'browser' })
+  useSettings.getState().close()
 })

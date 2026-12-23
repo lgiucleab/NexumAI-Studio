@@ -1,19 +1,18 @@
 /**
  * The CLI's reply as Markdown (GitHub flavor, safe HTML, math) through Orca's plugins.
- * Fenced code uses CodeBlock;
- * links show their address on hover but do not open (no opener plugin yet).
+ * Fenced code uses CodeBlock; links are WebLink's.
  */
 import 'katex/dist/katex.min.css'
 import { memo, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import { MermaidDiagram } from '../../components/diagrams'
-import { Tip } from '../../components/ui/tooltip'
 import { CHAT_REMARK_PLUGINS, chatRehypePlugins } from '../../lib/markdown/plugins'
 import { highlightCodeSpans } from '../../lib/syntax/code-highlight'
 import {
   isPierreHighlightsReady,
   subscribePierreHighlightsReady
 } from '../../lib/syntax/pierre-loader'
+import { WebLink } from '../weblinks/WebLink'
 import { parseChart } from './chart'
 import { ChartBlock } from './ChartBlock'
 import { CodeBlock } from './CodeBlock'
@@ -53,7 +52,7 @@ function styleOf(css: string): CSSProperties {
   )
 }
 
-/** Element overrides: Nexum's code blocks, inert links, compact spacing. */
+/** Element overrides: Nexum's code blocks and links, compact spacing. */
 /** A fenced code block, coloured, with its language label and Copy. */
 function CodePre({ children }: { children?: ReactNode }) {
   // react-markdown wraps fenced code as <pre><code class="language-x">.
@@ -76,13 +75,7 @@ const components: Components = {
       </code>
     )
   },
-  a({ href, children }) {
-    return (
-      <Tip label={href}>
-        <span className="text-link underline decoration-link/40">{children}</span>
-      </Tip>
-    )
-  },
+  a: ({ href, children }) => <WebLink href={href}>{children}</WebLink>,
   ul: ({ children }) => <ul className="list-disc space-y-1 pl-5">{children}</ul>,
   ol: ({ children }) => <ol className="list-decimal space-y-1 pl-5">{children}</ol>,
   h1: ({ children }) => <h1 className="mt-1 text-[1.19em] font-semibold">{children}</h1>,

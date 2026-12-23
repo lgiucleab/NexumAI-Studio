@@ -139,7 +139,9 @@
     "browser": {
       "refused": "Seules les pages http et https s'ouvrent dans le navigateur.",
       "failed": "Le navigateur n'a pas pu faire cela.",
-      "unavailable": "Cette version n'a pas le moteur Chromium."
+      "unavailable": "Cette version n'a pas le moteur Chromium.",
+      "profile_name": "Saisissez un nom pour le profil.",
+      "profile_default": "Le profil par défaut ne peut pas être supprimé."
     },
     "ipc": {
       "invalid": "Le moteur de NexumAI Studio a renvoyé quelque chose d'inattendu."
@@ -357,12 +359,32 @@
       }
     },
     "browser": {
-      "body": "Comment le panneau navigateur affiche les pages web.",
       "engine": "Moteur du navigateur",
       "engineBody": "Chromium affiche les pages comme Google Chrome. Système utilise la vue web de cet ordinateur (celle de Safari sur macOS). Les pages ouvertes se rechargent au changement.",
       "system": "Système",
       "chromium": "Chromium (bêta)",
-      "beta": "Bêta : certains sites, connexions et téléchargements peuvent ne pas encore fonctionner."
+      "beta": "Bêta : certains sites, connexions et téléchargements peuvent ne pas encore fonctionner.",
+      "profiles": "Profils",
+      "profilesBody": "Chaque profil a ses propres connexions. Les nouveaux onglets s'ouvrent dans celui choisi ici.",
+      "addProfile": "Ajouter un profil",
+      "removeProfile": "Supprimer {{name}}",
+      "removeTitle": "Supprimer « {{name}} » ?",
+      "removeBody": "Ses cookies sont supprimés, ce qui vous déconnecte de ses sites. Ses onglets ouverts passent au profil par défaut.",
+      "clear": "Effacer les cookies",
+      "clearBody": "Vous déconnecte de tous les sites de « {{name}} ».",
+      "clearButton": "Effacer…",
+      "clearNow": "Effacer",
+      "clearTitle": "Effacer les cookies de « {{name}} » ?",
+      "search": "Rechercher avec",
+      "free": "Libérer les onglets non visibles",
+      "freeBody": "Économise la mémoire : un onglet libéré se recharge quand vous l'affichez. Au plus {{n}} restent chargés hors de vue. Un onglet avec du texte saisi ou du son est conservé.",
+      "freeAfter": "Après {{n}} h",
+      "freeNever": "Seulement au-delà de la limite",
+      "links": "Ouvrir les liens des chats et terminaux",
+      "linksBody": "{{keys}}-clic fait l'inverse.",
+      "linkAsk": "Demander",
+      "linkBuiltin": "Dans un onglet ici",
+      "linkSystem": "Dans votre navigateur"
     },
     "uiZoom": {
       "title": "Zoom de l'interface",
@@ -1158,7 +1180,12 @@
       "text": "Texte",
       "undo": "Annuler",
       "picture": "Image de la page"
-    }
+    },
+    "profile": {
+      "title": "Profil",
+      "default": "Par défaut"
+    },
+    "settings": "Réglages du navigateur…"
   },
   "market": {
     "title": "Plugins",

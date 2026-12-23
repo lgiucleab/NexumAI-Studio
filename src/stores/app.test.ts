@@ -1961,3 +1961,25 @@ test('a panel tab moves to a new place and the order is kept', () => {
     )
   ).toEqual(['changes', 'agent', 'files'])
 })
+
+test('a browser tab opens in the profile new tabs use, or the one of the page that opened it', async () => {
+  const { setBrowserPrefs } = await import('../lib/browserPrefs')
+  useApp.setState({
+    ...initialState,
+    activeProject: 'p1',
+    layouts: { p1: layoutOf({ kind: 'browser', id: 'b0', url: 'https://a.com/' }) }
+  })
+  const opened = (url: string) =>
+    allTabs(activeLayout(useApp.getState())).find((c) => c.kind === 'browser' && c.url === url)
+  setBrowserPrefs({ profile: 'w1' })
+  useApp.getState().openBrowser('https://b.com/')
+  const made = opened('https://b.com/')
+  expect(made).toMatchObject({ profile: 'w1' })
+  setBrowserPrefs({ profile: 'default' })
+  useApp.getState().openBrowser('https://c.com/', made?.kind === 'browser' ? made.id : '')
+  expect(opened('https://c.com/')).toMatchObject({ profile: 'w1' })
+  setBrowserPrefs({ profile: 'w1' })
+  useApp.getState().openBrowser('https://d.com/', 'b0')
+  expect(opened('https://d.com/')).not.toHaveProperty('profile')
+  setBrowserPrefs({ profile: 'default' })
+})
