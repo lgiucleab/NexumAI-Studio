@@ -22,6 +22,7 @@ import {
   type ClientKind,
   type PtyMessage
 } from '../../../lib/api'
+import { usePolicy } from '../../../lib/policy'
 import { useApp } from '../../../stores/app'
 import { useSetup } from '../../../stores/setup'
 import { AccountDialog } from '../../accounts/AccountDialog'
@@ -71,6 +72,7 @@ function Row({ agent }: { agent: AgentInfo }) {
   const { t } = useTranslation()
   const { client, installed, needs, docs } = agent
   const name = t(`clients.${client}`)
+  const allowed = usePolicy((p) => p.allowed?.includes(client) ?? true)
   const accounts = useApp((s) => s.accounts)
   const status = useApp((s) => s.status)
   const mine = accounts.filter((a) => a.client === client)
@@ -125,13 +127,15 @@ function Row({ agent }: { agent: AgentInfo }) {
     }
   }
 
-  const line = needs
-    ? t('settings.agents.needs', { version: needs })
-    : !installed
-      ? t('setup.notInstalled')
-      : mine.length > 0
-        ? t('settings.agents.accounts', { n: mine.length })
-        : t('setup.installed')
+  const line = !allowed
+    ? t('policy.notAllowed')
+    : needs
+      ? t('settings.agents.needs', { version: needs })
+      : !installed
+        ? t('setup.notInstalled')
+        : mine.length > 0
+          ? t('settings.agents.accounts', { n: mine.length })
+          : t('setup.installed')
   return (
     <li className="flex flex-col gap-2 border-b border-border py-2 last:border-0">
       <div className="flex items-center gap-3">
@@ -152,7 +156,7 @@ function Row({ agent }: { agent: AgentInfo }) {
           </div>
           <div className="truncate text-[12.5px] text-faint">{line}</div>
         </div>
-        {!installed || needs ? (
+        {!allowed ? null : !installed || needs ? (
           <Button
             type="button"
             size="xs"

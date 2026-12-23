@@ -98,13 +98,25 @@ pub fn known_dirs(home: Option<&Path>, appdata: Option<&Path>) -> Vec<PathBuf> {
     dirs
 }
 
-/// Finds `client`'s executable: the user override first, then PATH, then [`known_dirs`].
+/// Finds `client`'s executable: the user override first, then PATH, then [`known_dirs`]. One the
+/// organization doesn't allow is never found, so nothing can start it.
 pub fn find_cli(client: ClientKind, override_path: Option<&Path>) -> Option<PathBuf> {
-    find_program(binary_name(client), override_path)
+    crate::policy::allows(client)
+        .then(|| find_program(binary_name(client), override_path))
+        .flatten()
+}
+
+/// Why [`find_cli`] found nothing.
+pub fn missing(client: ClientKind) -> AdapterError {
+    match crate::policy::check(client) {
+        Ok(()) => AdapterError::CliNotFound(client),
+        Err(e) => e,
+    }
 }
 
 /// The CLI of `account`: on a host by name alone, which the host's own PATH finds.
 pub fn cli_of(account: &AccountRef, override_path: Option<&Path>) -> Result<PathBuf, AdapterError> {
+    crate::policy::check(account.client)?;
     if account.host().is_some() {
         return Ok(binary_name(account.client).into());
     }

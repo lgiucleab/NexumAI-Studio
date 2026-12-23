@@ -82,6 +82,7 @@ impl From<AdapterError> for ApiError {
     fn from(e: AdapterError) -> Self {
         let code = match e {
             AdapterError::CliNotFound(_) => "cli.missing",
+            AdapterError::NotAllowed(_) => "cli.not_allowed",
             AdapterError::TooOld { .. } => "cli.too_old",
             _ => "cli.failed",
         };
@@ -216,6 +217,7 @@ pub const ERROR_CODES: &[&str] = &[
     "cli.missing",
     "cli.failed",
     "cli.too_old",
+    "cli.not_allowed",
     "git.missing",
     "git.not_repo",
     "git.failed",
@@ -857,6 +859,7 @@ pub fn clients_install(
     rows: u16,
     on_output: Channel<PtyMessage>,
 ) -> Result<String, ApiError> {
+    crate::policy::check(client)?;
     let no_method = || ApiError::new("clients.no_method", "no install method without admin");
     let method = install::pick(client, &install::probe())
         .0

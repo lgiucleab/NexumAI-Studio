@@ -56,6 +56,7 @@ import type {
   AwakeMode,
   AwakeStatus,
   MenuNode,
+  Policy,
   PortScan,
   Resources,
   AccountUsage,
@@ -226,6 +227,7 @@ export type {
   MenuNode,
   NativeRole,
   Port,
+  Policy,
   PortScan,
   Resources,
   AccountStatus,
@@ -415,6 +417,8 @@ export const ERROR_CODES = [
   'session.busy',
   'cli.missing',
   'cli.failed',
+  'cli.too_old',
+  'cli.not_allowed',
   'git.missing',
   'git.not_repo',
   'git.failed',
@@ -603,6 +607,8 @@ export const keysOpen = () => call<void>('keys_open', none)
 export const browserKeys = (keys: BrowserPageKey[]) => call<void>('browser_keys', none, { keys })
 /** Replaces the macOS menu bar with `menu` (already translated). */
 export const appMenuSet = (menu: MenuNode[]) => call<null>('app_menu_set', z.null(), { menu })
+/** What the user's organization decided for this computer. */
+export const policyGet = () => call<Policy>('policy_get', s.policySchema)
 /** What the app, each chat and each terminal use of this computer. */
 export const resourcesRead = () => call<Resources>('resources_read', s.resourcesSchema)
 

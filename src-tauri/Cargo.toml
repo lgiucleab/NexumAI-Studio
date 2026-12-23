@@ -139,6 +139,8 @@ junction = "2.1.0"
 # The versions Tauri's web view uses: the Browser's keys, sound and developer tools (browser/native/).
 webview2-com = "0.39"
 windows-core = "0.62"
+# The version reqwest brings: the organization's policy (policy.rs).
+windows-registry = "0.6"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # The version Tauri's web view uses: turns on the microphone for dictation (speech/mod.rs), and

@@ -1688,6 +1688,19 @@ export type PluginTheme = {
 	terminal: { [key in string]: string },
 };
 
+/**  What is decided; a field that is not leaves the choice to the user. */
+export type Policy = {
+	/**
+	 *  No usage data leaves this computer. (`telemetry: true` decides nothing: only the user can
+	 *  turn it on.)
+	 */
+	noTelemetry: boolean,
+	updates: UpdateMode | null,
+	/**  The only CLIs that may start. */
+	allowed: ClientKind[] | null,
+	problem: Problem | null,
+};
+
 /**  One task's numbers, as ponytail's ledger row has them. */
 export type PonytailBand = {
 	/**  `off`, `lite`, `full` or `ultra`, from ponytail's flag file. */
@@ -1841,6 +1854,14 @@ export type PrThread = {
 
 /**  What a review decided. */
 export type PrVerdict = "approved" | "changesRequested" | "commented";
+
+/**  A policy that can't be used. */
+export type Problem = {
+	/**  Where it is. */
+	place: string,
+	/**  What is wrong, in English, for the administrator. */
+	reason: string,
+};
 
 /**  What the profile shows. */
 export type Profile = {
@@ -2507,7 +2528,7 @@ export type TelemetryStatus = {
 	enabled: boolean,
 	/**  Whether this build and this computer can send at all. */
 	available: boolean,
-	/**  The environment variable that turned it off on this computer, if one did. */
+	/**  The environment variable that turned it off on this computer, if one did, or `policy`. */
 	blockedBy: string | null,
 	installId: string,
 };
@@ -2604,6 +2625,9 @@ export type TrustPin = {
 	/**  Chain hash of its last entry (zeros for an empty list). */
 	head: [number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number],
 };
+
+/**  How the app updates, as in Settings › Updates. */
+export type UpdateMode = "off" | "check" | "install";
 
 /**
  *  Rate-limit windows reported by the CLI. Every field is optional because

@@ -33,7 +33,8 @@
       "missing": "Die CLI ist nicht installiert oder NexumAI Studio findet sie nicht.",
       "failed": "Die CLI konnte nicht starten oder wurde unerwartet beendet.",
       "too_old": "Diese CLI-Version ist zu alt für Chats. Aktualisiere sie unter Einstellungen › Agenten.",
-      "install": "Der Befehl nexum konnte nicht geändert werden. Vielleicht ist ein anderes Programm mit diesem Namen im Weg."
+      "install": "Der Befehl nexum konnte nicht geändert werden. Vielleicht ist ein anderes Programm mit diesem Namen im Weg.",
+      "not_allowed": "Deine Organisation erlaubt diesen KI-Client auf diesem Computer nicht."
     },
     "unknown": "Etwas ist schiefgelaufen.",
     "account": {
@@ -4089,5 +4090,11 @@
       "hardReload": "Seite ohne Cache neu laden",
       "devtools": "Entwicklertools"
     }
+  },
+  "policy": {
+    "set": "Von deiner Organisation festgelegt",
+    "notAllowed": "Von deiner Organisation nicht erlaubt",
+    "broken": "Die Einstellungen deiner Organisation sind nicht lesbar",
+    "brokenBody": "Bis sie repariert sind, startet kein KI-Client, es werden keine Nutzungsdaten gesendet und nichts aktualisiert sich von selbst. Zeig dies deiner Administration und starte die App danach neu. {{place}}: {{reason}}"
   }
 }

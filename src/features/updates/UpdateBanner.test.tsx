@@ -18,6 +18,7 @@ vi.mock('../../lib/api', async (orig) => ({
 const { useApp, initialState } = await import('../../stores/app')
 const { useUpdates, initialUpdates } = await import('./store')
 const { UpdateBanner } = await import('./UpdateBanner')
+const { usePolicy } = await import('../../lib/policy')
 const { loadUpdatePrefs, setUpdatePrefs } = await import('./prefs')
 
 /** An update the mocked updater finds; `install` resolves unless told to fail. */
@@ -235,4 +236,12 @@ test('a check leaves a running download alone', async () => {
   useUpdates.setState({ phase: 'downloading' })
   await useUpdates.getState().lookAgain()
   expect(useUpdates.getState().phase).toBe('downloading')
+})
+test("the organization's mode comes before the user's", async () => {
+  const { updateMode } = await import('./prefs')
+  setUpdatePrefs({ mode: 'install' })
+  usePolicy.setState({ updates: 'off' })
+  expect(updateMode()).toBe('off')
+  usePolicy.setState({ updates: null })
+  expect(updateMode()).toBe('install')
 })

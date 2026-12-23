@@ -33,7 +33,8 @@
       "missing": "Le CLI n'est pas installé, ou NexumAI Studio ne le trouve pas.",
       "failed": "Le CLI n'a pas pu démarrer ou s'est arrêté de façon inattendue.",
       "too_old": "Cette version de la CLI est trop ancienne pour les discussions. Mettez-la à jour dans Réglages › Agents.",
-      "install": "Impossible de modifier la commande nexum. Un autre programme du même nom gêne peut-être."
+      "install": "Impossible de modifier la commande nexum. Un autre programme du même nom gêne peut-être.",
+      "not_allowed": "Votre organisation n’autorise pas ce client d’IA sur cet ordinateur."
     },
     "unknown": "Une erreur s'est produite.",
     "account": {
@@ -4089,5 +4090,11 @@
       "hardReload": "Recharger la page sans le cache",
       "devtools": "Outils de développement"
     }
+  },
+  "policy": {
+    "set": "Défini par votre organisation",
+    "notAllowed": "Non autorisé par votre organisation",
+    "broken": "Impossible de lire les réglages de votre organisation",
+    "brokenBody": "Tant qu’ils ne sont pas corrigés, aucun client d’IA ne démarre, aucune donnée d’utilisation n’est envoyée et rien ne se met à jour tout seul. Montrez ceci à votre administrateur, puis redémarrez l’app. {{place}} : {{reason}}"
   }
 }

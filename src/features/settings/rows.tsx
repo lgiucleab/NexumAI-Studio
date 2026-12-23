@@ -40,9 +40,11 @@ export function Segmented<T extends string>(p: {
   value: T
   options: { value: T; label: string }[]
   onChange: (v: T) => void
+  disabled?: boolean
 }) {
   return (
     <ToggleGroup
+      disabled={p.disabled}
       type="single"
       variant="segmented-card"
       aria-label={p.label}

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 import type { Account, AgentInfo, ClientKind } from '../../../lib/api'
 import en from '../../../i18n/en.json' with { type: 'json' }
+import { usePolicy } from '../../../lib/policy'
 
 const api = vi.hoisted(() => ({
   agentsList: vi.fn(),
@@ -141,4 +142,14 @@ test('without an install command it links the vendor page', async () => {
   fireEvent.click(within(row('Grok')).getByRole('button', { name: /Install/ }))
   fireEvent.click(await screen.findByRole('button', { name: T.docs }))
   expect(api.openLink).toHaveBeenCalledWith('https://example.com')
+})
+
+test('an agent the organization does not allow says so and offers nothing', async () => {
+  usePolicy.setState({ allowed: ['claude'] })
+  render(<AgentsSection />)
+  await screen.findByText('Claude')
+  expect(row('Claude')).toHaveTextContent(T.ready)
+  expect(row('Grok')).toHaveTextContent(en.policy.notAllowed)
+  expect(within(row('Grok')).queryByRole('button')).toBeNull()
+  usePolicy.setState({ allowed: null })
 })

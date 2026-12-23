@@ -3495,6 +3495,7 @@ dependencies = [
  "which",
  "window-vibrancy",
  "windows-core",
+ "windows-registry",
  "zeroize",
 ]
 

@@ -33,7 +33,8 @@
       "missing": "未安裝該 CLI，或 NexumAI Studio 找不到它。",
       "failed": "CLI 無法啟動或意外停止。",
       "too_old": "此版本的 CLI 過舊，無法用於聊天。請在「設定 › 代理程式」中更新。",
-      "install": "無法變更 nexum 指令。可能已有同名的其他程式。"
+      "install": "無法變更 nexum 指令。可能已有同名的其他程式。",
+      "not_allowed": "你的組織不允許在此電腦上使用此 AI 用戶端。"
     },
     "unknown": "發生了一些問題。",
     "account": {
@@ -4078,5 +4079,11 @@
       "hardReload": "不使用快取重新載入",
       "devtools": "開發人員工具"
     }
+  },
+  "policy": {
+    "set": "由你的組織設定",
+    "notAllowed": "你的組織不允許",
+    "broken": "無法讀取你的組織的設定",
+    "brokenBody": "修正之前，不會啟動任何 AI 用戶端，不會傳送使用資料，也不會自動更新。請將此訊息交給管理員，然後重新啟動應用程式。{{place}}：{{reason}}"
   }
 }

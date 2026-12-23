@@ -93,6 +93,7 @@ impl From<Stopped> for ServiceError {
 fn adapter_code(e: &AdapterError) -> &'static str {
     match e {
         AdapterError::CliNotFound(_) => "cli.missing",
+        AdapterError::NotAllowed(_) => "cli.not_allowed",
         AdapterError::HostAway => "ssh.away",
         AdapterError::TooOld { .. } => "cli.too_old",
         _ => "cli.failed",

@@ -126,6 +126,9 @@ pub struct Spawned {
 pub enum AdapterError {
     #[error("{0:?} CLI not found")]
     CliNotFound(ClientKind),
+    /// The user's organization doesn't let it start (`policy.rs`).
+    #[error("{0:?} is not allowed by the organization")]
+    NotAllowed(ClientKind),
     #[error("failed to start the CLI: {0}")]
     Spawn(String),
     #[error(transparent)]
@@ -165,6 +168,7 @@ fn interactive_spec(
     options: &SpawnOptions,
     extra_env: &[(OsString, OsString)],
 ) -> Result<LaunchSpec, AdapterError> {
+    crate::policy::check(client)?;
     let spec = agents::spec(client);
     let cli = match spec.tui {
         Some(tui) if account.host().is_some() => tui.into(),

@@ -33,7 +33,8 @@
       "missing": "CLI yüklü değil veya NexumAI Studio onu bulamıyor.",
       "failed": "CLI başlatılamadı veya beklenmedik şekilde durdu.",
       "too_old": "Bu CLI sürümü sohbetler için çok eski. Ayarlar › Ajanlar bölümünden güncelleyin.",
-      "install": "nexum komutu değiştirilemedi. Aynı adlı başka bir program engelliyor olabilir."
+      "install": "nexum komutu değiştirilemedi. Aynı adlı başka bir program engelliyor olabilir.",
+      "not_allowed": "Kuruluşunuz bu yapay zekâ istemcisine bu bilgisayarda izin vermiyor."
     },
     "unknown": "Bir şeyler ters gitti.",
     "account": {
@@ -4089,5 +4090,11 @@
       "hardReload": "Sayfayı önbelleksiz yenile",
       "devtools": "Geliştirici araçları"
     }
+  },
+  "policy": {
+    "set": "Kuruluşunuz tarafından ayarlandı",
+    "notAllowed": "Kuruluşunuz izin vermiyor",
+    "broken": "Kuruluşunuzun ayarları okunamıyor",
+    "brokenBody": "Düzeltilene kadar hiçbir yapay zekâ istemcisi başlamaz, kullanım verisi gönderilmez ve hiçbir şey kendiliğinden güncellenmez. Bunu yöneticinize gösterin, sonra uygulamayı yeniden başlatın. {{place}}: {{reason}}"
   }
 }

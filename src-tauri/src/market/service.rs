@@ -145,9 +145,11 @@ pub struct Ctx<'a> {
 impl Ctx<'_> {
     /// The CLI, or `cli.missing`.
     fn cli(&self) -> Result<&Path, MarketError> {
-        self.cli.as_deref().ok_or(MarketError::Adapter(
-            crate::adapters::AdapterError::CliNotFound(self.account.client),
-        ))
+        self.cli
+            .as_deref()
+            .ok_or(MarketError::Adapter(crate::adapters::discovery::missing(
+                self.account.client,
+            )))
     }
 
     /// Runs the CLI with `args` (strings) for this account.

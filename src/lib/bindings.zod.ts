@@ -945,6 +945,13 @@ export const pluginThemeSchema = z.object({
     terminal: z.any()
 });
 
+export const updateModeSchema = z.union([z.literal("off"), z.literal("check"), z.literal("install")]);
+
+export const problemSchema = z.object({
+    place: z.string(),
+    reason: z.string()
+});
+
 export const ponytailBandSchema = z.object({
     level: z.string().nullable(),
     costUsd: z.number(),
@@ -2584,6 +2591,13 @@ export const otherWorktreeSchema = z.object({
 export const parkedSchema = z.object({
     remote: remoteRecordSchema,
     body: bodySchema
+});
+
+export const policySchema = z.object({
+    noTelemetry: z.boolean(),
+    updates: updateModeSchema.nullable(),
+    allowed: z.array(clientKindSchema).nullable(),
+    problem: problemSchema.nullable()
 });
 
 export const portScanSchema = z.object({

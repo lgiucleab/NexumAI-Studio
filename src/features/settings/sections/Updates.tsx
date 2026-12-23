@@ -8,7 +8,14 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { useTranslation } from 'react-i18next'
-import { UPDATE_MODES, setUpdatePrefs, useUpdatePrefs, WAITS } from '../../updates/prefs'
+import { usePolicy } from '../../../lib/policy'
+import {
+  UPDATE_MODES,
+  setUpdatePrefs,
+  useUpdateMode,
+  useUpdatePrefs,
+  WAITS
+} from '../../updates/prefs'
 import { useUpdates } from '../../updates/store'
 import { DATE } from '../../updates/UpdateBanner'
 import { ROWS, Segmented, SettingRow } from '../rows'
@@ -16,7 +23,9 @@ import { ROWS, Segmented, SettingRow } from '../rows'
 /** The Updates section; the result of a look shows in the update banner. */
 export function UpdatesSection() {
   const { t, i18n } = useTranslation()
-  const { mode, wait } = useUpdatePrefs()
+  const wait = useUpdatePrefs((s) => s.wait)
+  const mode = useUpdateMode()
+  const decided = usePolicy((p) => p.updates !== null)
   const { update, phase, until, skipWait, checkNow } = useUpdates()
   const title = (n: number) => (n ? t('updates.wait.days', { n }) : t('updates.wait.none'))
   return (
@@ -24,11 +33,17 @@ export function UpdatesSection() {
       <SettingRow
         id="updateMode"
         title={t('updates.mode.title')}
-        description={t(`updates.mode.${mode}Hint`)}
+        description={
+          <>
+            {t(`updates.mode.${mode}Hint`)}
+            {decided && <span className="mt-1 block text-warning">{t('policy.set')}</span>}
+          </>
+        }
       >
         <Segmented
           label={t('updates.mode.title')}
           value={mode}
+          disabled={decided}
           options={UPDATE_MODES.map((value) => ({ value, label: t(`updates.mode.${value}`) }))}
           onChange={(m) => setUpdatePrefs({ mode: m })}
         />

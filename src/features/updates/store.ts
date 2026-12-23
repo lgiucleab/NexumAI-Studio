@@ -10,7 +10,8 @@ import { check, type Update } from '@tauri-apps/plugin-updater'
 import { relaunch } from '@tauri-apps/plugin-process'
 import { create } from 'zustand'
 import { useApp } from '../../stores/app'
-import { useUpdatePrefs, waitsUntil } from './prefs'
+import { policyRead } from '../../lib/policy'
+import { updateMode, useUpdatePrefs, waitsUntil } from './prefs'
 
 /** Where people download an installer by hand when an update can't install. */
 export const RELEASES_URL = 'https://github.com/lgiucleab/NexumAI-Studio/releases/latest'
@@ -131,7 +132,7 @@ export const useUpdates = create<Updates>()((set, get) => ({
 
   async autoUpdate() {
     await get().lookAgain()
-    if (get().phase !== 'found' || useUpdatePrefs.getState().mode !== 'install' || busy()) {
+    if (get().phase !== 'found' || updateMode() !== 'install' || busy()) {
       return
     }
     set({ auto: true })
@@ -139,7 +140,9 @@ export const useUpdates = create<Updates>()((set, get) => ({
   },
 
   async lookAgain() {
-    if (useUpdatePrefs.getState().mode !== 'off' && get().phase !== 'downloading') {
+    // What the organization decided comes first.
+    await policyRead()
+    if (updateMode() !== 'off' && get().phase !== 'downloading') {
       await get().checkNow(false)
     }
   },

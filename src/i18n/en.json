@@ -33,7 +33,8 @@
       "missing": "The CLI isn't installed, or NexumAI Studio can't find it.",
       "failed": "The CLI couldn't start or stopped unexpectedly.",
       "too_old": "This version of the CLI is too old for chats. Update it in Settings › Agents.",
-      "install": "Couldn’t change the nexum command. Another program with that name may be in the way."
+      "install": "Couldn’t change the nexum command. Another program with that name may be in the way.",
+      "not_allowed": "Your organization doesn't allow this AI client on this computer."
     },
     "unknown": "Something went wrong.",
     "account": {
@@ -4089,5 +4090,11 @@
       "hardReload": "Reload the page without the cache",
       "devtools": "Developer tools"
     }
+  },
+  "policy": {
+    "set": "Set by your organization",
+    "notAllowed": "Not allowed by your organization",
+    "broken": "Your organization's settings can't be read",
+    "brokenBody": "Until they are fixed, no AI client starts, no usage data is sent and nothing updates by itself. Show this to your administrator, then restart the app. {{place}}: {{reason}}"
   }
 }

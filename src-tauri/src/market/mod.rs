@@ -246,6 +246,7 @@ impl MarketError {
             Self::Catalog(_) => "market.catalog_failed",
             Self::Cli(_) => "market.cli_failed",
             Self::Adapter(AdapterError::CliNotFound(_)) => "cli.missing",
+            Self::Adapter(AdapterError::NotAllowed(_)) => "cli.not_allowed",
             Self::Adapter(_) => "cli.failed",
         }
     }

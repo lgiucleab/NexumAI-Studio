@@ -583,7 +583,8 @@ pub async fn ssh_accounts(
     let db = &state.ready()?.db;
     let host = hosts::get(db, id)?.ok_or_else(not_connected)?;
     let found = agents_on(id).await?;
-    let asked = found.into_iter().map(|client| {
+    let found = found.into_iter().filter(|c| crate::policy::allows(*c));
+    let asked = found.map(|client| {
         let account = accounts::on_host(db, id, client, &host.name);
         async move {
             let account = account?;

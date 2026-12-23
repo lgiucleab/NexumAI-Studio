@@ -45,7 +45,9 @@ export function PrivacySection() {
       .catch(() => {})
   }
   const note = status?.blockedBy
-    ? t('settings.privacy.blocked', { name: status.blockedBy })
+    ? status.blockedBy === 'policy'
+      ? t('policy.set')
+      : t('settings.privacy.blocked', { name: status.blockedBy })
     : status && !status.available
       ? t('settings.privacy.noKey')
       : null

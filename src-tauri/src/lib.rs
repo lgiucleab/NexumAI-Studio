@@ -35,6 +35,7 @@ pub mod market_commands;
 pub mod mcp_frame;
 pub mod mcp_servers;
 pub mod notebook;
+pub mod policy;
 pub mod ponytail;
 pub mod ports;
 pub mod process;
@@ -209,6 +210,7 @@ pub fn run() {
             keep_awake::keep_awake_set,
             ports::scan::ports_scan,
             resources::resources_read,
+            policy::policy_get,
             app_menu::app_menu_set,
             keys::keys_read,
             keys::keys_write,

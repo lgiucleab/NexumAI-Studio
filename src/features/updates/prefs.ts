@@ -5,6 +5,7 @@
  */
 import type { Update } from '@tauri-apps/plugin-updater'
 import { create } from 'zustand'
+import { usePolicy } from '../../lib/policy'
 
 /** `off` never looks by itself; `check` offers what it finds; `install` also installs at startup. */
 export const UPDATE_MODES = ['off', 'check', 'install'] as const
@@ -37,6 +38,15 @@ export const useUpdatePrefs = create<Prefs>()(() => loadUpdatePrefs())
 export function setUpdatePrefs(patch: Partial<Prefs>) {
   useUpdatePrefs.setState(patch)
   localStorage.setItem(KEY, JSON.stringify(useUpdatePrefs.getState()))
+}
+
+/** The mode in force: the organization's, else the user's. */
+export const updateMode = () => usePolicy.getState().updates ?? useUpdatePrefs.getState().mode
+
+/** The same, kept current. */
+export function useUpdateMode(): UpdateMode {
+  const own = useUpdatePrefs((s) => s.mode)
+  return usePolicy((p) => p.updates) ?? own
 }
 
 const DAY = 24 * 60 * 60 * 1000

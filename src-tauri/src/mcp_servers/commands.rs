@@ -118,7 +118,7 @@ async fn switch(r: &Ready, s: &Setup, place: Place, on: bool) -> Result<(), Mark
         return Err(failed("the project's folder is not there".into()));
     }
     let cli = find_cli(a.client, None).ok_or(MarketError::Adapter(
-        crate::adapters::AdapterError::CliNotFound(a.client),
+        crate::adapters::discovery::missing(a.client),
     ))?;
     run(&cli, &a, s, &words, folder.as_deref(), on).await
 }
