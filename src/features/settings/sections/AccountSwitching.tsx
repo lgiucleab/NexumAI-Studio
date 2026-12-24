@@ -17,7 +17,7 @@ const put = (list: string[], item: string, on: boolean) => [
 /** Whether this CLI's chats move to another account. */
 export function SwitchAccounts({ client }: { client: ClientKind }) {
   const { t } = useTranslation()
-  const noSwitch = useChatPrefs((s) => s.noSwitch)
+  const switches = useChatPrefs((s) => s.switches)
   return (
     <SettingRow
       id="switchAccounts"
@@ -26,8 +26,8 @@ export function SwitchAccounts({ client }: { client: ClientKind }) {
     >
       <Switch
         aria-label={`${t(`clients.${client}`)}: ${t('settings.accounts.switch')}`}
-        checked={!noSwitch.includes(client)}
-        onCheckedChange={(on) => setChatPrefs({ noSwitch: put(noSwitch, client, !on) })}
+        checked={switches.includes(client)}
+        onCheckedChange={(on) => setChatPrefs({ switches: put(switches, client, on) })}
       />
     </SettingRow>
   )
@@ -36,13 +36,13 @@ export function SwitchAccounts({ client }: { client: ClientKind }) {
 /** Whether chats may move to this account. */
 export function CanBeUsed({ account }: { account: Account }) {
   const { t } = useTranslation()
-  const { notUsed, noSwitch } = useChatPrefs()
+  const { notUsed, switches } = useChatPrefs()
   return (
     <label className="flex flex-none items-center gap-2 text-[12.5px] text-muted-foreground">
       {t('settings.accounts.canBeUsed')}
       <Switch
         aria-label={`${account.name}: ${t('settings.accounts.canBeUsed')}`}
-        disabled={noSwitch.includes(account.client)}
+        disabled={!switches.includes(account.client)}
         checked={!notUsed.includes(account.id)}
         onCheckedChange={(on) => setChatPrefs({ notUsed: put(notUsed, account.id, !on) })}
       />

@@ -39,8 +39,21 @@ test('it says when it goes on by itself, and can be told not to', async ({ page 
   await expect(bar.getByRole('button', { name: en.limit.continueAuto })).toBeVisible()
 })
 
-test('with a second account it moves there and goes on', async ({ page }) => {
+test('Claude stays on its account unless switching is turned on', async ({ page }) => {
   await page.addInitScript(() => void (window.__accounts = 2))
+  await hitLimit(page)
+  const bar = page.getByRole('status').filter({ hasText: 'hit its usage limit' })
+  await expect(bar).toContainText(en.limit.willContinue)
+  expect(
+    await page.evaluate(() => window.__ipc.some((i) => i.cmd === 'sessions_switch_account'))
+  ).toBe(false)
+})
+
+test('with switching on and a second account it moves there and goes on', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__accounts = 2
+    localStorage.setItem('nexum.chatPrefs', '{"switches":["claude"]}')
+  })
   await hitLimit(page)
   await expect
     .poll(() => page.evaluate(() => window.__ipc.filter((i) => i.cmd === 'sessions_send').length))

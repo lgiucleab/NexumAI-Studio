@@ -68,7 +68,7 @@ beforeEach(() => {
   cliLimit = null
   fails = false
   useLimits.setState({ waits: {}, switching: {}, usedUp: {} })
-  setChatPrefs({ continueAfterReset: true, noSwitch: [], notUsed: [] })
+  setChatPrefs({ continueAfterReset: true, switches: ['claude', 'codex'], notUsed: [] })
 })
 
 test('the account with the most limit left takes over; full, unknown or excluded ones do not lead', () => {
@@ -86,7 +86,7 @@ test('the account with the most limit left takes over; full, unknown or excluded
   app.usage = {}
   expect(next()).toBeNull()
   app.accounts[1].client = 'claude'
-  setChatPrefs({ noSwitch: ['claude'] })
+  setChatPrefs({ switches: ['codex'] })
   expect(next()).toBeNull()
 })
 
@@ -123,7 +123,7 @@ test('with every account used up it waits for the first reset, then goes on once
 
 test('it does not go on by itself when told not to, a day late, or without a time', async () => {
   const at = Date.now()
-  setChatPrefs({ noSwitch: ['claude'] })
+  setChatPrefs({ switches: ['codex'] })
   const wait = (resetsAt: number | null, auto: boolean) =>
     useLimits.setState({ waits: { s: { resetsAt, auto } } })
   for (const [resetsAt, auto] of [

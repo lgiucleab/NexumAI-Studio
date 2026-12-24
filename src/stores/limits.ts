@@ -85,8 +85,8 @@ export function nextAccount(
 ): { to: Account; left: number | null } | null {
   const { accounts, status, usage } = useApp.getState()
   const { usedUp } = useLimits.getState()
-  const { noSwitch } = useChatPrefs.getState()
-  if (!SWITCHES.includes(account.client) || noSwitch.includes(account.client)) {
+  const { switches } = useChatPrefs.getState()
+  if (!SWITCHES.includes(account.client) || !switches.includes(account.client)) {
     return null
   }
   const free = others(accounts, account)
@@ -105,7 +105,7 @@ export function nextAccount(
 export function whyNone(account: Account, now: number): 'signedOut' | 'usedUp' | null {
   const { accounts, status } = useApp.getState()
   const rest = others(accounts, account)
-  const off = useChatPrefs.getState().noSwitch.includes(account.client)
+  const off = !useChatPrefs.getState().switches.includes(account.client)
   if (off || !SWITCHES.includes(account.client) || rest.length === 0 || nextAccount(account, now)) {
     return null
   }
@@ -161,7 +161,7 @@ export const useLimits = create<Limits>()((set, get) => {
     set({ usedUp })
     if (
       !SWITCHES.includes(account.client) ||
-      useChatPrefs.getState().noSwitch.includes(account.client)
+      !useChatPrefs.getState().switches.includes(account.client)
     ) {
       return own
     }

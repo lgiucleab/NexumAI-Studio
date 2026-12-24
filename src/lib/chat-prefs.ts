@@ -16,8 +16,8 @@ export type ChatPrefs = {
   stopIdleAfter: number
   /** The speech model dictation uses, if downloaded; '' = the first that is. */
   speechModel: string
-  /** The CLIs that do not move a chat to another account when a limit is reached. */
-  noSwitch: string[]
+  /** The CLIs that move a chat to another account when a limit is reached. */
+  switches: string[]
   /** The accounts no chat is moved to by itself. */
   notUsed: string[]
 }
@@ -34,18 +34,24 @@ const DEFAULTS: ChatPrefs = {
   resumeAfterRestart: true,
   stopIdleAfter: 30,
   speechModel: '',
-  noSwitch: [],
+  // Not Claude: Anthropic's terms don't say whether switching at a limit is fine, so the user decides.
+  switches: ['codex'],
   notUsed: []
 }
 
 /** The saved choices over the defaults; one of another type counts as not saved. */
-function saved(): ChatPrefs {
+export function saved(): ChatPrefs {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? '{}')
     const good = Object.entries(DEFAULTS).filter(
       ([k, d]) => typeof v?.[k] === typeof d && Array.isArray(v[k]) === Array.isArray(d)
     )
-    return { ...DEFAULTS, ...Object.fromEntries(good.map(([k]) => [k, v[k]])) }
+    const prefs = { ...DEFAULTS, ...Object.fromEntries(good.map(([k]) => [k, v[k]])) }
+    // Versions up to 0.3.0 kept the CLIs that were turned off.
+    if (!v?.switches && Array.isArray(v?.noSwitch)) {
+      prefs.switches = DEFAULTS.switches.filter((c) => !v.noSwitch.includes(c))
+    }
+    return prefs
   } catch {
     return DEFAULTS
   }
