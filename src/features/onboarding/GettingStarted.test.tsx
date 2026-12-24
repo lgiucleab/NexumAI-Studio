@@ -10,6 +10,7 @@ vi.mock('../terminals/registry', () => ({
   terminals: { subscribe: () => () => {}, isRunning: () => false, attach() {}, detach() {} }
 }))
 const { useApp, initialState } = await import('../../stores/app')
+const { useSync } = await import('../../stores/sync')
 const { HIDDEN_KEY } = await import('./checklist')
 const { GettingStartedRow, GettingStartedFooter } = await import('./GettingStarted')
 
@@ -26,7 +27,8 @@ const account: Account = {
 
 beforeEach(() => {
   localStorage.clear()
-  // Signed in, no project yet: 2 of 6 done.
+  useSync.setState({ status: null })
+  // Signed in, no project yet: 2 of 7 done.
   useApp.setState({
     ...initialState,
     accounts: [account],
@@ -38,7 +40,7 @@ beforeEach(() => {
 test('the sidebar row counts the steps and opens the checklist at the first one left', async () => {
   render(<GettingStartedRow />)
   const row = screen.getByRole('button', { name: new RegExp(o.title) })
-  expect(row).toHaveTextContent('2/6')
+  expect(row).toHaveTextContent('2/7')
   await userEvent.click(row)
   const dialog = screen.getByRole('dialog', { name: o.title })
   expect(within(dialog).getByText(o.setup)).toBeInTheDocument()
@@ -64,6 +66,7 @@ test('with every step done the row goes away', () => {
       p1: [{ id: 's1', projectId: 'p1', worktreePath: '/demo/.wt' } as never]
     }
   })
+  useSync.setState({ status: { signedIn: true, deviceReady: true } as never })
   localStorage.setItem('nexum.reviewedDiff', '1')
   render(<GettingStartedRow />)
   expect(screen.queryByRole('button', { name: new RegExp(o.title) })).toBeNull()
@@ -73,5 +76,5 @@ test("Settings' footer row shows the count even when the sidebar row is hidden",
   localStorage.setItem(HIDDEN_KEY, '1')
   const onOpen = vi.fn()
   render(<GettingStartedFooter onOpen={onOpen} />)
-  expect(screen.getByRole('button', { name: new RegExp(o.title) })).toHaveTextContent('2/6')
+  expect(screen.getByRole('button', { name: new RegExp(o.title) })).toHaveTextContent('2/7')
 })

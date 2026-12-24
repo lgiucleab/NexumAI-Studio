@@ -87,9 +87,7 @@
       "code_expired": "验证码已过期。请重新发送。",
       "too_many_tries": "尝试次数过多。请等待一分钟，然后重新发送验证码。",
       "bad_email": "该邮箱地址似乎不正确。",
-      "email_failed": "无法发送邮件。请稍后重试，或使用 GitHub 或 Google 登录。",
-      "pro_required": "同步需要 Studio Pro。你的同步数据会保留；在个人菜单中选择“升级到 Pro”即可重新开启。",
-      "billing_not_set_up": "暂不支持付款。请稍后再试。"
+      "email_failed": "无法发送邮件。请稍后重试，或使用 GitHub 或 Google 登录。"
     },
     "clients": {
       "no_method": "没有无需管理员权限即可使用的安装方式。请按步骤操作。"
@@ -1554,7 +1552,6 @@
     "loading": "加载中…",
     "addFromSource": "从来源添加",
     "syncTitle": "同步到我的其他电脑",
-    "pro": "Pro",
     "syncBody": "在此列出你其他电脑上的插件、技能和连接器，以便一键安装。你的 CLI 登录绝不会同步。",
     "syncOff": "请先在“设置 → 同步和设备”中设置同步。",
     "groups": {
@@ -1689,7 +1686,6 @@
     "removed": "此设备已从同步中移除。",
     "startAgainNote": "重新开始会生成新的恢复密钥，并上传此设备的数据。",
     "startAgain": "重新开始",
-    "paused": "同步已暂停：需要 Studio Pro。你的同步数据会保留，每台电脑仍有各自的副本。请从个人菜单升级。",
     "deviceName": "设备名称",
     "rename": "重命名 {{name}}",
     "renameShort": "重命名"
@@ -2260,12 +2256,7 @@
     "feedback": "发送反馈",
     "more": "更多",
     "logOut": "退出登录",
-    "upgrade": "升级到 Pro",
-    "pro": "Studio Pro",
-    "usage": "用量",
-    "planFree": "免费版",
-    "planPro": "Pro",
-    "withPlan": " · {{plan}}"
+    "usage": "用量"
   },
   "chatMenu": {
     "openPr": "创建 PR",
@@ -2351,55 +2342,6 @@
     "minimize": "最小化",
     "maximize": "最大化",
     "close": "关闭"
-  },
-  "pro": {
-    "title": "升级",
-    "heading": "你的工作，在每台电脑上",
-    "monthly": "按月",
-    "annual": "按年",
-    "save": "省 17%",
-    "free": {
-      "name": "免费版",
-      "tagline": "此电脑上的所有 CLI 和账户",
-      "forever": "永久",
-      "features": [
-        "Claude Code、Codex、Gemini 和 OpenCode",
-        "同时使用多个账户，聊天或终端",
-        "插件、技能和连接器",
-        "手机控制"
-      ]
-    },
-    "name": "Pro",
-    "tagline": "在你所有电脑之间同步",
-    "perMonth": "美元 / 月",
-    "billedYearly": "按年计费 {{price}} + 税",
-    "billedMonthly": "按月计费 + 税",
-    "localCurrency": "结账时以你的本地货币收费",
-    "current": "你当前的方案",
-    "trial": "开始 14 天免费试用",
-    "subscribe": "订阅",
-    "noCommitment": "无需承诺 · 随时取消",
-    "plus": "包含免费版的全部功能，另加：",
-    "features": [
-      "聊天、项目和设置在每台电脑上同步",
-      "端到端加密，抗量子",
-      "插件、技能和连接器同步"
-    ],
-    "waiting": "请在结账窗口中完成",
-    "waitingBody": "完成后，NexumAI Studio 会立即开启同步。",
-    "cancel": "取消",
-    "manage": "管理订阅",
-    "welcome": "你已是 Pro 用户。同步已重新开启。",
-    "line": {
-      "trial": "免费试用 · {{date}}结束",
-      "renews": "{{date}}续订",
-      "ends": "已取消 · Pro 有效期至 {{date}}",
-      "pastDue": "付款失败 · Stripe 将重试",
-      "active": "生效中"
-    },
-    "footnote": "由 NexumAI 的经销商 Stripe 处理付款。银行卡信息绝不会到达 NexumAI Studio。",
-    "signInFirst": "请先登录你的 NexumAI 账户（设置 → 同步和设备）。",
-    "joined": "{{a}} · {{b}}"
   },
   "ui": {
     "command": {

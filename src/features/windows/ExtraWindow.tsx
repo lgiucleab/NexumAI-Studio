@@ -15,7 +15,6 @@ import { startBuffers } from '../files/closing'
 import { UnsavedDialog } from '../files/UnsavedDialog'
 import { HookTrustDialog } from '../hooks/HookTrustDialog'
 import { PaneGrid } from '../panes/PaneGrid'
-import { UpgradeDialog } from '../pro/UpgradeDialog'
 import { QuickCommandDialog } from '../quick/QuickCommandDialog'
 import { QuickOpen } from '../quickopen/QuickOpen'
 import { SendDialog } from '../send/SendDialog'
@@ -72,7 +71,6 @@ export function ExtraWindow() {
         <QuickOpen />
         <HookTrustDialog />
         <UnsavedDialog />
-        <UpgradeDialog />
         <Toaster />
       </Links>
     </TooltipProvider>

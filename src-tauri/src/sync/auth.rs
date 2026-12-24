@@ -407,7 +407,7 @@ impl Tokens {
 pub struct AuthStatus {
     pub signed_in: bool,
     pub email: Option<String>,
-    /// Sync may run: signed in. (Kept separate so a billing gate can join it.)
+    /// Sync may run: signed in.
     pub enabled: bool,
 }
 
@@ -442,7 +442,7 @@ impl AppAuth {
     }
 
     /// The sync server this account signs in to.
-    /// The HTTP client (shared with the billing calls).
+    /// The HTTP client (shared with the other calls to the server).
     pub fn http(&self) -> &reqwest::Client {
         &self.http
     }

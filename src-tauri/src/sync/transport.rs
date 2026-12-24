@@ -368,7 +368,6 @@ impl CloudflareTransport {
                 // The server's answer to a write from a device it doesn't know.
                 403 if msg == "device not enrolled" => SyncError::Removed,
                 401 | 403 => SyncError::Unauthorized,
-                402 => SyncError::ProRequired,
                 409 => SyncError::Conflict(msg),
                 410 => SyncError::Wiped,
                 _ => SyncError::Server(format!("{f}: {status}: {msg}")),

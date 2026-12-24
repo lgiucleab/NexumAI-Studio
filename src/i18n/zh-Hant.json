@@ -87,9 +87,7 @@
       "code_expired": "該代碼已過期。請重新傳送。",
       "too_many_tries": "嘗試次數過多。請稍候一分鐘，再傳送新代碼。",
       "bad_email": "該電子郵件地址似乎不正確。",
-      "email_failed": "無法寄出電子郵件。請稍後再試，或使用 GitHub 或 Google 登入。",
-      "pro_required": "同步需要 Studio Pro。你同步的資料會保留；請在個人資料選單中選擇「升級至 Pro」以重新開啟。",
-      "billing_not_set_up": "目前尚無法付款。請稍後再試。"
+      "email_failed": "無法寄出電子郵件。請稍後再試，或使用 GitHub 或 Google 登入。"
     },
     "clients": {
       "no_method": "沒有不需要管理員權限的安裝方式可用。請改為依照步驟操作。"
@@ -1554,7 +1552,6 @@
     "loading": "載入中…",
     "addFromSource": "從來源新增",
     "syncTitle": "同步到我的其他電腦",
-    "pro": "Pro",
     "syncBody": "在此列出你其他電腦上的外掛程式、技能和連接器，讓你一鍵安裝。你的 CLI 登入絕不會同步。",
     "syncOff": "請先在「設定 → 同步與裝置」中設定同步。",
     "groups": {
@@ -1689,7 +1686,6 @@
     "removed": "此裝置已從同步中移除。",
     "startAgainNote": "重新開始會產生新的復原金鑰，並上傳此裝置的資料。",
     "startAgain": "重新開始",
-    "paused": "同步已暫停：需要 Studio Pro。你同步的資料會保留，每部電腦仍有各自的副本。請從個人資料選單升級。",
     "deviceName": "裝置名稱",
     "rename": "重新命名 {{name}}",
     "renameShort": "重新命名"
@@ -2260,12 +2256,7 @@
     "feedback": "傳送意見回饋",
     "more": "更多",
     "logOut": "登出",
-    "upgrade": "升級至 Pro",
-    "pro": "Studio Pro",
-    "usage": "用量",
-    "planFree": "免費",
-    "planPro": "Pro",
-    "withPlan": " · {{plan}}"
+    "usage": "用量"
   },
   "chatMenu": {
     "openPr": "開啟 PR",
@@ -2351,55 +2342,6 @@
     "minimize": "最小化",
     "maximize": "最大化",
     "close": "關閉"
-  },
-  "pro": {
-    "title": "升級",
-    "heading": "你的工作，跨所有電腦",
-    "monthly": "按月",
-    "annual": "按年",
-    "save": "省 17%",
-    "free": {
-      "name": "免費",
-      "tagline": "此電腦上的所有 CLI 和帳號",
-      "forever": "永久",
-      "features": [
-        "Claude Code、Codex、Gemini 和 OpenCode",
-        "同時使用多個帳號，聊天或終端機皆可",
-        "外掛程式、技能和連接器",
-        "手機控制"
-      ]
-    },
-    "name": "Pro",
-    "tagline": "在你所有電腦之間同步",
-    "perMonth": "美元／月",
-    "billedYearly": "{{price}} 按年計費，另加稅",
-    "billedMonthly": "按月計費，另加稅",
-    "localCurrency": "結帳時以你當地的貨幣收費",
-    "current": "你目前的方案",
-    "trial": "開始 14 天免費試用",
-    "subscribe": "訂閱",
-    "noCommitment": "無需承諾 · 隨時可取消",
-    "plus": "包含免費版的所有功能，另外還有：",
-    "features": [
-      "每部電腦上的聊天、專案和設定",
-      "端對端加密，抗量子",
-      "外掛程式、技能和連接器同步"
-    ],
-    "waiting": "請在結帳視窗中完成",
-    "waitingBody": "完成後，NexumAI Studio 會立即開啟同步。",
-    "cancel": "取消",
-    "manage": "管理訂閱",
-    "welcome": "你已是 Pro。同步已重新開啟。",
-    "line": {
-      "trial": "免費試用 · {{date}} 結束",
-      "renews": "{{date}} 續訂",
-      "ends": "已取消 · Pro 有效至 {{date}}",
-      "pastDue": "付款失敗 · Stripe 將會重試",
-      "active": "使用中"
-    },
-    "footnote": "付款由 NexumAI 的經銷商 Stripe 處理。信用卡資料絕不會傳到 NexumAI Studio。",
-    "signInFirst": "請先登入你的 NexumAI 帳號（設定 → 同步與裝置）。",
-    "joined": "{{a}} · {{b}}"
   },
   "ui": {
     "command": {

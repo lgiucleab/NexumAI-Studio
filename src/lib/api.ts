@@ -114,7 +114,6 @@ import type {
   PendingDevice,
   PermissionDecision,
   PhoneStatus,
-  Plan,
   PonytailBand,
   Profile,
   Project,
@@ -311,7 +310,6 @@ export type {
   PermissionDecision,
   PhoneInfo,
   PhoneStatus,
-  Plan,
   PonytailBand,
   Popularity,
   Profile,
@@ -453,8 +451,6 @@ export const ERROR_CODES = [
   'sync.account_deleted',
   'sync.wrong_recovery_key',
   'sync.code_mismatch',
-  'sync.pro_required',
-  'sync.billing_not_set_up',
   'command.bad_icon',
   'command.bad_path',
   'file.private',
@@ -1515,17 +1511,6 @@ export const syncStartAgain = () => call<string>('sync_start_again', z.string())
 export const syncMergeCandidates = () =>
   call<MergePair[]>('sync_merge_candidates', z.array(s.mergePairSchema))
 export const syncMerge = (picks: MergePair[]) => call<void>('sync_merge', none, { picks })
-
-export const syncPlan = () => call<Plan>('sync_plan', s.planSchema)
-/** Opens Stripe's checkout for `plan` in a small Nexum window. */
-export const syncCheckout = (plan: 'monthly' | 'yearly') =>
-  call<void>('sync_checkout', none, { plan })
-/** Closes the checkout window, if open. */
-export const syncCheckoutClose = () => call<void>('sync_checkout_close', none)
-/** Opens Stripe's subscription page (change plan or card, cancel) in the browser. */
-export const syncBillingPortal = () => call<void>('sync_billing_portal', none)
-/** Starts the sync loop again after the plan turned Pro. */
-export const syncResume = () => call<void>('sync_resume', none)
 
 /** What New team submits for a coordinator. */
 export type NewCoordinator = {

@@ -1,8 +1,7 @@
 /**
  * The profile button at the bottom of the sidebar: the user's picture and
- * name and plan ("Lucas · Pro"), opening a menu laid out like Claude's: email,
- * Settings ⌘,, Usage, Language ›, Help ›, Send feedback, then Upgrade to Pro
- * (or Studio Pro) and Log out while signed in to sync.
+ * name, opening a menu laid out like Claude's: email, Settings ⌘,, Usage,
+ * Language ›, Help ›, Send feedback, and Log out while signed in to sync.
  * Everything else lives in Settings. Also holds the ⌘, (Ctrl+,) shortcut that opens Settings.
  *
  * The menu is Radix with the old shadcn look (the owner prefers it to
@@ -20,8 +19,7 @@ import {
   GlobeIcon,
   LogOutIcon,
   MessageCircleIcon,
-  SettingsIcon,
-  SparklesIcon
+  SettingsIcon
 } from 'lucide-react'
 import { DropdownMenu as M } from 'radix-ui'
 import { useEffect } from 'react'
@@ -38,7 +36,6 @@ import { pressed, useKeyText } from '../../lib/keyboard/shortcuts'
 import { track } from '../../lib/telemetry'
 import { useSettings } from '../../stores/settings'
 import { openRailPage } from '../rail/pages'
-import { usePro } from '../../stores/pro'
 import { useSync } from '../../stores/sync'
 import { UserAvatar } from '../settings/sections/Profile'
 
@@ -78,14 +75,7 @@ export function ProfileMenu({ compact = false }: { compact?: boolean }) {
   const loadProfile = useSettings((s) => s.loadProfile)
   const show = useSettings((s) => s.show)
   const signedIn = useSync((s) => !!s.status?.signedIn)
-  const isPro = usePro((s) => !!s.plan?.pro)
   useEffect(() => void loadProfile(), [loadProfile])
-  // The menu says "Upgrade to Pro" or "Nexum Pro" from the account's plan.
-  useEffect(() => {
-    if (signedIn) {
-      void usePro.getState().load()
-    }
-  }, [signedIn])
   useSettingsShortcut()
   const name = profile?.alias || profile?.name || profile?.email || t('settings.profile.noName')
   return (
@@ -107,17 +97,7 @@ export function ProfileMenu({ compact = false }: { compact?: boolean }) {
             className="mx-2 my-2 flex w-[calc(100%-16px)] items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-default data-[state=open]:bg-default"
           >
             <UserAvatar profile={profile} className="size-7 flex-none" />
-            <span className="min-w-0 flex-1 truncate text-[14px]">
-              <span className="font-medium">{name}</span>
-              {/* The plan beside the name, as Claude's desktop app does. */}
-              {signedIn && (
-                <span className="text-faint">
-                  {t('profileMenu.withPlan', {
-                    plan: isPro ? t('profileMenu.planPro') : t('profileMenu.planFree')
-                  })}
-                </span>
-              )}
-            </span>
+            <span className="min-w-0 flex-1 truncate text-[14px] font-medium">{name}</span>
             <ChevronsUpDownIcon aria-hidden size={14} className="flex-none text-faint" />
           </button>
         )}
@@ -203,15 +183,6 @@ export function ProfileMenu({ compact = false }: { compact?: boolean }) {
           </M.Item>
           {signedIn && (
             <>
-              <M.Separator className="my-1 h-px bg-border" />
-              {/* Link-coloured, like Claude's plan row. */}
-              <M.Item
-                className={`${ITEM} text-link [&_svg]:text-link`}
-                onSelect={() => usePro.getState().show()}
-              >
-                <SparklesIcon aria-hidden />
-                {isPro ? t('profileMenu.pro') : t('profileMenu.upgrade')}
-              </M.Item>
               <M.Separator className="my-1 h-px bg-border" />
               <M.Item className={ITEM} onSelect={() => void useSync.getState().signOut()}>
                 <LogOutIcon aria-hidden />

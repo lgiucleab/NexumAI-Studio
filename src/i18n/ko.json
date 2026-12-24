@@ -87,9 +87,7 @@
       "code_expired": "코드가 만료되었습니다. 새 코드를 보내세요.",
       "too_many_tries": "시도 횟수가 너무 많습니다. 1분 기다린 뒤 새 코드를 보내세요.",
       "bad_email": "이메일 주소가 올바르지 않은 것 같습니다.",
-      "email_failed": "이메일을 보내지 못했습니다. 잠시 후 다시 시도하거나 GitHub 또는 Google로 로그인하세요.",
-      "pro_required": "동기화에는 Studio Pro가 필요합니다. 동기화된 데이터는 보관되며, 프로필 메뉴에서 Pro로 업그레이드를 선택하면 다시 켜집니다.",
-      "billing_not_set_up": "아직 결제를 사용할 수 없습니다. 나중에 다시 시도하세요."
+      "email_failed": "이메일을 보내지 못했습니다. 잠시 후 다시 시도하거나 GitHub 또는 Google로 로그인하세요."
     },
     "clients": {
       "no_method": "관리자 권한 없이 사용할 수 있는 설치 방법이 없습니다. 대신 안내 단계를 따르세요."
@@ -1554,7 +1552,6 @@
     "loading": "불러오는 중…",
     "addFromSource": "소스에서 추가",
     "syncTitle": "내 다른 컴퓨터와 동기화",
-    "pro": "Pro",
     "syncBody": "다른 컴퓨터의 플러그인, 스킬, 커넥터를 여기에 나열하여 한 번에 설치할 수 있습니다. CLI 로그인은 동기화되지 않습니다.",
     "syncOff": "먼저 설정 → 동기화 및 기기에서 동기화를 설정하세요.",
     "groups": {
@@ -1689,7 +1686,6 @@
     "removed": "이 기기가 동기화에서 제거되었습니다.",
     "startAgainNote": "다시 시작하면 새 복구 키가 만들어지고 이 기기의 데이터가 업로드됩니다.",
     "startAgain": "다시 시작",
-    "paused": "동기화가 일시 중지되었습니다. Studio Pro가 필요합니다. 동기화된 데이터는 보관되며 각 컴퓨터에는 자체 사본이 남아 있습니다. 프로필 메뉴에서 업그레이드하세요.",
     "deviceName": "기기 이름",
     "rename": "{{name}} 이름 변경",
     "renameShort": "이름 변경"
@@ -2260,12 +2256,7 @@
     "feedback": "피드백 보내기",
     "more": "더 보기",
     "logOut": "로그아웃",
-    "upgrade": "Pro로 업그레이드",
-    "pro": "Studio Pro",
-    "usage": "사용량",
-    "planFree": "무료",
-    "planPro": "Pro",
-    "withPlan": " · {{plan}}"
+    "usage": "사용량"
   },
   "chatMenu": {
     "openPr": "PR 열기",
@@ -2351,55 +2342,6 @@
     "minimize": "최소화",
     "maximize": "최대화",
     "close": "닫기"
-  },
-  "pro": {
-    "title": "업그레이드",
-    "heading": "모든 컴퓨터에서 내 작업을",
-    "monthly": "월간",
-    "annual": "연간",
-    "save": "17% 절약",
-    "free": {
-      "name": "무료",
-      "tagline": "이 컴퓨터의 모든 CLI와 계정",
-      "forever": "영구",
-      "features": [
-        "Claude Code, Codex, Gemini, OpenCode",
-        "여러 계정 동시 사용, 채팅 또는 터미널",
-        "플러그인, 스킬, 커넥터",
-        "휴대폰 제어"
-      ]
-    },
-    "name": "Pro",
-    "tagline": "모든 컴퓨터 간 동기화",
-    "perMonth": "USD / 월",
-    "billedYearly": "연간 청구 {{price}} + 세금",
-    "billedMonthly": "월간 청구 + 세금",
-    "localCurrency": "결제 시 현지 통화로 청구됩니다",
-    "current": "현재 요금제",
-    "trial": "14일 무료 체험 시작",
-    "subscribe": "구독",
-    "noCommitment": "약정 없음 · 언제든 해지 가능",
-    "plus": "무료의 모든 기능과 함께:",
-    "features": [
-      "모든 컴퓨터에서 채팅, 프로젝트, 설정",
-      "종단 간 암호화, 양자 내성",
-      "플러그인, 스킬, 커넥터 동기화"
-    ],
-    "waiting": "결제 창에서 완료하세요",
-    "waitingBody": "완료하는 즉시 NexumAI Studio가 동기화를 켭니다.",
-    "cancel": "취소",
-    "manage": "구독 관리",
-    "welcome": "Pro를 사용 중입니다. 동기화가 다시 켜졌습니다.",
-    "line": {
-      "trial": "무료 체험 · {{date}} 종료",
-      "renews": "{{date}} 갱신",
-      "ends": "해지됨 · {{date}}까지 Pro",
-      "pastDue": "결제 실패 · Stripe가 다시 시도합니다",
-      "active": "활성"
-    },
-    "footnote": "결제는 NexumAI의 리셀러인 Stripe가 처리합니다. 카드 정보는 NexumAI Studio에 전달되지 않습니다.",
-    "signInFirst": "먼저 NexumAI 계정에 로그인하세요(설정 → 동기화 및 기기).",
-    "joined": "{{a}} · {{b}}"
   },
   "ui": {
     "command": {

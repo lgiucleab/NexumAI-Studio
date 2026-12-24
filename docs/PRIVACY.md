@@ -18,7 +18,7 @@ The NexumAI runs it. To contact us, open an issue in the repository: [https://gi
 - Your devices' public keys and pairing requests.
 - Relay connections for phone control. They pass messages between your computer and your phone without keeping them.
 - Skills you share with a link: their name, description and files. They are not encrypted: anyone with the link can read them. See "Shared skills" below.
-- If you subscribe to Studio Pro: your subscription's status, price and renewal or end dates. Card and billing details stay with Stripe.
+- If you subscribed to Studio Pro before sync became free: your subscription's status, price and renewal or end dates. Card and billing details stay with Stripe.
 
 ## What never leaves your computer
 
@@ -94,7 +94,7 @@ Sharing a skill sends its files to our server only after you have seen the list 
 
 ## Where it runs
 
-On Cloudflare: Workers, D1 and Durable Objects. Sign-in codes are emailed through Resend, which receives your email address and the code. Studio Pro is sold through Stripe, the merchant of record (Stripe Managed Payments): it handles the checkout, your payment details, tax and the invoices under its own privacy policy, and receives your email address and your account's random id to link the subscription to your account.
+On Cloudflare: Workers, D1 and Durable Objects. Sign-in codes are emailed through Resend, which receives your email address and the code. The app sells nothing any more. Subscriptions to Studio Pro from before are with Stripe, the merchant of record (Stripe Managed Payments), which has the payment details, invoices, email address and random account id of those subscribers under its own privacy policy.
 
 ## How long data is kept
 
@@ -102,7 +102,7 @@ Your data is kept until you delete your account. Signing out does not delete you
 
 ## How to delete everything
 
-In the app, go to Settings → Profile → Delete account. This cancels a running Studio Pro subscription and erases your sign-in, your subscription status, your encrypted synced data, the skills you shared, and your paired devices and phones from the server. Stripe keeps its own records of past payments, as the law requires. Everything on your computers, and your CLI logins, stays where it is.
+In the app, go to Settings → Profile → Delete account. This cancels a Studio Pro subscription that is still running and erases your sign-in, your subscription status, your encrypted synced data, the skills you shared, and your paired devices and phones from the server. Stripe keeps its own records of past payments, as the law requires. Everything on your computers, and your CLI logins, stays where it is.
 
 ## Anonymous usage data (off unless you turn it on)
 

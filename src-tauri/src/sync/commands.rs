@@ -16,7 +16,6 @@ use super::auth::{
     AppAuth, AuthStatus, Provider, REDIRECT_PORTS, ResultTexts, await_callback, clear_if_closed,
     listen_once, pkce, random_state, sign_in_url,
 };
-use super::billing;
 use super::devices::{DeviceInfo, Devices, JoinState, Pending, bind_account};
 use super::engine::{Engine, KeyHandle, Signal, SyncSink, Warning};
 use super::merge::{self, MergePair};
@@ -632,76 +631,6 @@ pub async fn sync_merge_candidates(state: State<'_, AppState>) -> Result<Vec<Mer
 #[tauri::command]
 pub async fn sync_merge(state: State<'_, AppState>, picks: Vec<MergePair>) -> Result<(), ApiError> {
     merge::merge(&state.ready()?.db, &picks)?;
-    parts(&state)?.signal(Signal::Start);
-    Ok(())
-}
-
-/// Opens an https link from the server in the default browser.
-fn open_in_browser(app: &AppHandle, url: &str) -> Result<(), ApiError> {
-    app.opener()
-        .open_url(url, None::<&str>)
-        .map_err(|e| SyncError::Server(format!("could not open the browser: {e}")).into())
-}
-
-/// The signed-in user's Nexum Pro plan.
-#[tauri::command]
-pub async fn sync_plan(state: State<'_, AppState>) -> Result<billing::Plan, ApiError> {
-    Ok(billing::plan(&parts(&state)?.auth).await?)
-}
-
-/// The label of the small checkout window.
-const CHECKOUT_WINDOW: &str = "checkout";
-
-/// Opens Stripe's checkout for `plan` (`monthly` or `yearly`) in a small
-/// Nexum window. It shows a page from the sync server and has no
-/// capabilities (only the `main` webview has any, and remote pages get no
-/// IPC), so Stripe's script there can't call Nexum's commands.
-#[tauri::command]
-pub async fn sync_checkout(
-    app: AppHandle,
-    state: State<'_, AppState>,
-    plan: String,
-) -> Result<(), ApiError> {
-    let url = billing::checkout_url(&parts(&state)?.auth, &plan).await?;
-    let url: tauri::Url = url
-        .parse()
-        .map_err(|e| SyncError::Server(format!("bad checkout link: {e}")))?;
-    let fail = |e: tauri::Error| ApiError::from(SyncError::Server(format!("checkout window: {e}")));
-    if let Some(old) = app.get_webview_window(CHECKOUT_WINDOW) {
-        old.close().map_err(fail)?;
-    }
-    tauri::WebviewWindowBuilder::new(&app, CHECKOUT_WINDOW, tauri::WebviewUrl::External(url))
-        .title("Nexum Pro")
-        .inner_size(520.0, 760.0)
-        .min_inner_size(400.0, 560.0)
-        // Stripe's pages and bank checks are all https; nothing else may load here.
-        .on_navigation(|u| u.scheme() == "https")
-        .build()
-        .map_err(fail)?;
-    Ok(())
-}
-
-/// Closes the checkout window, if open (after the upgrade, or on Cancel).
-#[tauri::command]
-pub fn sync_checkout_close(app: AppHandle) {
-    if let Some(w) = app.get_webview_window(CHECKOUT_WINDOW) {
-        let _ = w.close();
-    }
-}
-
-/// Opens the subscription's management page (change plan, cancel) in the browser.
-#[tauri::command]
-pub async fn sync_billing_portal(
-    app: AppHandle,
-    state: State<'_, AppState>,
-) -> Result<(), ApiError> {
-    let url = billing::portal_url(&parts(&state)?.auth).await?;
-    open_in_browser(&app, &url)
-}
-
-/// After the plan turned Pro: starts the sync loop again (it stops on a 402).
-#[tauri::command]
-pub fn sync_resume(state: State<'_, AppState>) -> Result<(), ApiError> {
     parts(&state)?.signal(Signal::Start);
     Ok(())
 }

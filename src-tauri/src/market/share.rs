@@ -10,7 +10,7 @@ use crate::adapters::AccountRef;
 use crate::commands::ApiError;
 use crate::sync::SyncError;
 use crate::sync::auth::AppAuth;
-use crate::sync::billing::call;
+use crate::sync::call::call;
 use aws_lc_rs::digest;
 use base64::{Engine, engine::general_purpose::STANDARD as B64};
 use serde::{Deserialize, Serialize};

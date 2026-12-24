@@ -939,15 +939,6 @@ export const phoneStatusSchema = z.object({
     phones: z.array(phoneInfoSchema)
 });
 
-export const planSchema = z.object({
-    pro: z.boolean(),
-    status: z.string().nullable(),
-    plan: z.string().nullable(),
-    renewsAt: z.string().nullable(),
-    endsAt: z.string().nullable(),
-    trialEndsAt: z.string().nullable()
-});
-
 export const pluginFieldsSchema = z.object({
     client: clientKindSchema,
     item_id: z.string(),

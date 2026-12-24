@@ -198,7 +198,6 @@
         "worker/src/user.ts",
         "src/features/changes/RightPanel.tsx",
         "src/features/sidebar/Sidebar.tsx",
-        "worker/src/billing.ts",
         "src/features/chat/transcript.ts"
       ],
       "rules": {

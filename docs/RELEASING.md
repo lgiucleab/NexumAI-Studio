@@ -12,6 +12,7 @@ How to cut a release, the update key, and the secrets that turn on code signing.
    ```
 3. The **Release** workflow checks that the tag matches the version (`scripts/check-version.ts`). It then builds every installer and the update files into a **draft** GitHub release.
 4. Open the draft on GitHub and check the files. `latest.json` must be there and list `darwin-aarch64`, `darwin-x86_64`, `windows-x86_64` and `linux-x86_64`; without it, installed copies won't see the release. It must also have `background` (the `feed` job adds it): it tells installed copies whether this version restarts the program that keeps terminals running. Without it, they wait for a click whenever something runs. The four `nexum-helper-…` files and their `.sig` files must be there too: without them, nobody can install the helper on an SSH host. Then write the notes and click **Publish**.
+   - If `worker/` changed since the last release, deploy the server first (`cd worker && bun run deploy`). After 0.3.0 this is a must: the old server refuses sync to accounts without a subscription.
    - Publishing is what makes the release the "latest", and installed copies find it from there (`releases/latest/download/latest.json`). Nothing reaches users before you publish.
    - Releases are never marked "prerelease", because GitHub's latest link skips those.
 

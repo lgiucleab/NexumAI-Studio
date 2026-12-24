@@ -59,8 +59,6 @@ export type SyncState = {
   lastSync: number | null
   /** Sync stopped: the data was wiped elsewhere or this device was removed. */
   stopped: 'wiped' | 'removed' | null
-  /** Sync stopped because the account has no Nexum Pro; it starts again when it does. */
-  paused: boolean
   clockSkew: boolean
   busy: boolean
 }
@@ -123,7 +121,6 @@ export const initialSync: SyncState = {
   progress: null,
   lastSync: null,
   stopped: null,
-  paused: false,
   clockSkew: false,
   busy: false
 }
@@ -161,10 +158,6 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
     const stop = STOPPING[err.code]
     if (err.code === 'sync.account_deleted') {
       void accountDeleted()
-    }
-    // No Pro: Sync settings shows "paused", not an error.
-    else if (err.code === 'sync.pro_required') {
-      set({ paused: true })
     } else if (stop) {
       set({ stopped: stop })
     } else {
@@ -470,10 +463,7 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
           }
         }),
         listen('sync://changed', () => void useApp.getState().load()),
-        listen('sync://synced', () => {
-          set({ paused: false })
-          void get().synced()
-        })
+        listen('sync://synced', () => void get().synced())
       ]
       let tick = 0
       const timer = setInterval(() => {

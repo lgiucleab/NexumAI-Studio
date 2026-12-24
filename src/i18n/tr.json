@@ -87,9 +87,7 @@
       "code_expired": "Bu kodun süresi doldu. Yeni bir kod gönderin.",
       "too_many_tries": "Çok fazla deneme. Bir dakika bekleyin, sonra yeni bir kod gönderin.",
       "bad_email": "Bu e-posta adresi doğru görünmüyor.",
-      "email_failed": "E-postayı gönderemedik. Biraz sonra tekrar deneyin veya GitHub ya da Google ile giriş yapın.",
-      "pro_required": "Eşitleme için Studio Pro gerekir. Eşitlenen verileriniz saklanır; yeniden açmak için profil menüsünden Pro'ya Yükselt'i seçin.",
-      "billing_not_set_up": "Ödemeler henüz kullanılamıyor. Daha sonra tekrar deneyin."
+      "email_failed": "E-postayı gönderemedik. Biraz sonra tekrar deneyin veya GitHub ya da Google ile giriş yapın."
     },
     "clients": {
       "no_method": "Burada yönetici hakkı olmadan çalışan bir kurulum yöntemi yok. Bunun yerine adımları izleyin."
@@ -1554,7 +1552,6 @@
     "loading": "Yükleniyor…",
     "addFromSource": "Bir kaynaktan ekle",
     "syncTitle": "Diğer bilgisayarlarımla eşitle",
-    "pro": "Pro",
     "syncBody": "Diğer bilgisayarlarınızdaki eklentileri, becerileri ve bağlayıcıları burada listeler; tek tıkla yükleyebilirsiniz. CLI oturumlarınız asla eşitlenmez.",
     "syncOff": "Önce Ayarlar → Eşitleme ve cihazlar bölümünden eşitlemeyi kurun.",
     "groups": {
@@ -1689,7 +1686,6 @@
     "removed": "Bu cihaz eşitlemeden kaldırıldı.",
     "startAgainNote": "Yeniden başlamak yeni bir kurtarma anahtarı oluşturur ve bu cihazın verilerini yükler.",
     "startAgain": "Yeniden başla",
-    "paused": "Eşitleme duraklatıldı: Studio Pro gerekiyor. Eşitlenen verileriniz saklanır ve her bilgisayarın kendi kopyası durur. Profil menüsünden yükseltin.",
     "deviceName": "Cihaz adı",
     "rename": "{{name}} adını değiştir",
     "renameShort": "Yeniden adlandır"
@@ -2261,12 +2257,7 @@
     "feedback": "Geri bildirim gönder",
     "more": "Daha fazla",
     "logOut": "Çıkış yap",
-    "upgrade": "Pro'ya yükselt",
-    "pro": "Studio Pro",
-    "usage": "Kullanım",
-    "planFree": "Ücretsiz",
-    "planPro": "Pro",
-    "withPlan": " · {{plan}}"
+    "usage": "Kullanım"
   },
   "chatMenu": {
     "openPr": "PR aç",
@@ -2352,55 +2343,6 @@
     "minimize": "Küçült",
     "maximize": "Büyüt",
     "close": "Kapat"
-  },
-  "pro": {
-    "title": "Yükselt",
-    "heading": "İşiniz her bilgisayarda",
-    "monthly": "Aylık",
-    "annual": "Yıllık",
-    "save": "%17 tasarruf",
-    "free": {
-      "name": "Ücretsiz",
-      "tagline": "Bu bilgisayardaki her CLI ve hesap",
-      "forever": "süresiz",
-      "features": [
-        "Claude Code, Codex, Gemini ve OpenCode",
-        "Aynı anda birden çok hesap, sohbet veya terminal",
-        "Eklentiler, beceriler ve bağlayıcılar",
-        "Telefondan denetim"
-      ]
-    },
-    "name": "Pro",
-    "tagline": "Tüm bilgisayarlarınız arasında eşitleme",
-    "perMonth": "USD / ay",
-    "billedYearly": "Yıllık faturalanır: {{price}} + vergi",
-    "billedMonthly": "Aylık faturalanır + vergi",
-    "localCurrency": "Ödeme sırasında yerel para biriminizle tahsil edilir",
-    "current": "Mevcut planınız",
-    "trial": "14 günlük ücretsiz denemeyi başlat",
-    "subscribe": "Abone ol",
-    "noCommitment": "Taahhüt yok · İstediğiniz zaman iptal edin",
-    "plus": "Ücretsiz'deki her şey, artı:",
-    "features": [
-      "Sohbetler, projeler ve ayarlar her bilgisayarda",
-      "Uçtan uca şifreli, kuantum sonrası",
-      "Eklenti, beceri ve bağlayıcı eşitleme"
-    ],
-    "waiting": "Ödeme penceresinde tamamlayın",
-    "waitingBody": "NexumAI Studio, işiniz biter bitmez eşitlemeyi açar.",
-    "cancel": "İptal",
-    "manage": "Aboneliği yönet",
-    "welcome": "Pro'dasınız. Eşitleme yeniden açık.",
-    "line": {
-      "trial": "Ücretsiz deneme · bitiş: {{date}}",
-      "renews": "Yenilenme: {{date}}",
-      "ends": "İptal edildi · Pro bitiş tarihi: {{date}}",
-      "pastDue": "Ödeme başarısız · Stripe yeniden deneyecek",
-      "active": "Etkin"
-    },
-    "footnote": "Ödemeler, NexumAI'nin bayisi Stripe tarafından alınır. Kart bilgileri NexumAI Studio'ya asla ulaşmaz.",
-    "signInFirst": "Önce NexumAI hesabınıza giriş yapın (Ayarlar → Eşitleme ve cihazlar).",
-    "joined": "{{a}} · {{b}}"
   },
   "ui": {
     "command": {

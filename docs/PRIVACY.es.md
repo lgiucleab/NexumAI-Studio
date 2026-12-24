@@ -18,7 +18,7 @@ El proyecto NexumAI Studio. Para contactarnos, abre una incidencia en el reposit
 - Las claves públicas de tus dispositivos y las solicitudes de emparejamiento.
 - Conexiones de retransmisión para el control desde el móvil. Pasan mensajes entre tu ordenador y tu móvil sin guardarlos.
 - Las skills que compartes con un enlace: su nombre, su descripción y sus archivos. No van cifradas: cualquiera con el enlace puede leerlas. Consulta «Skills compartidas» más abajo.
-- Si te suscribes a Studio Pro: el estado de tu suscripción, su precio y sus fechas de renovación o fin. Los datos de tarjeta y de facturación se quedan en Stripe.
+- Si te suscribiste a Studio Pro antes de que la sincronización fuera gratis: el estado de tu suscripción, su precio y sus fechas de renovación o fin. Los datos de tarjeta y de facturación se quedan en Stripe.
 
 ## Qué nunca sale de tu ordenador
 
@@ -94,7 +94,7 @@ Al compartir una skill, sus archivos van a nuestro servidor solo después de que
 
 ## Dónde se ejecuta
 
-En Cloudflare: Workers, D1 y Durable Objects. Los códigos de acceso se envían por correo a través de Resend, que recibe tu dirección y el código. Studio Pro se vende a través de Stripe, el vendedor oficial (merchant of record, con Stripe Managed Payments): gestiona el pago, tus datos de pago, los impuestos y las facturas según su propia política de privacidad, y recibe tu correo y el identificador aleatorio de tu cuenta para vincular la suscripción a ella.
+En Cloudflare: Workers, D1 y Durable Objects. Los códigos de acceso se envían por correo a través de Resend, que recibe tu dirección y el código. La app ya no vende nada. Las suscripciones a Studio Pro de antes están en Stripe, el vendedor oficial (merchant of record, con Stripe Managed Payments), que tiene los datos de pago, las facturas, el correo y el identificador aleatorio de cuenta de esos suscriptores según su propia política de privacidad.
 
 ## Cuánto tiempo se guardan los datos
 
@@ -102,7 +102,7 @@ Tus datos se guardan hasta que elimines tu cuenta. Cerrar sesión no elimina la 
 
 ## Cómo eliminarlo todo
 
-En la aplicación, ve a Ajustes → Perfil → Eliminar cuenta. Esto cancela una suscripción activa a Studio Pro y borra del servidor tu inicio de sesión, el estado de tu suscripción, tus datos sincronizados cifrados, las skills que compartiste y tus dispositivos y móviles emparejados. Stripe conserva sus propios registros de pagos anteriores, como exige la ley. Todo lo que hay en tus ordenadores, y tus inicios de sesión en las CLI, se queda donde está.
+En la aplicación, ve a Ajustes → Perfil → Eliminar cuenta. Esto cancela una suscripción a Studio Pro que siga activa y borra del servidor tu inicio de sesión, el estado de tu suscripción, tus datos sincronizados cifrados, las skills que compartiste y tus dispositivos y móviles emparejados. Stripe conserva sus propios registros de pagos anteriores, como exige la ley. Todo lo que hay en tus ordenadores, y tus inicios de sesión en las CLI, se queda donde está.
 
 ## Datos de uso anónimos (desactivados salvo que los actives)
 

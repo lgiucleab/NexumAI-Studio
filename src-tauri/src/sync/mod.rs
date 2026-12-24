@@ -11,7 +11,7 @@
 //! to the frontend. `secret_*` read and write the `sync_secrets` table.
 
 pub mod auth;
-pub mod billing;
+pub mod call;
 pub mod commands;
 pub mod crypto;
 pub mod devices;
@@ -94,12 +94,6 @@ pub enum SyncError {
     /// The joining device's revealed keys don't match its commitment.
     #[error("the pairing code doesn't match")]
     CodeMismatch,
-    /// Sync needs Nexum Pro (HTTP 402): sync pauses until the user subscribes.
-    #[error("sync needs Nexum Pro")]
-    ProRequired,
-    /// The server has no Stripe account configured yet (HTTP 503).
-    #[error("payments are not set up on the server")]
-    BillingNotSetUp,
 }
 
 impl SyncError {
@@ -118,8 +112,6 @@ impl SyncError {
             Self::AccountDeleted => "sync.account_deleted",
             Self::WrongRecoveryKey => "sync.wrong_recovery_key",
             Self::CodeMismatch => "sync.code_mismatch",
-            Self::ProRequired => "sync.pro_required",
-            Self::BillingNotSetUp => "sync.billing_not_set_up",
             Self::EmailCode(code) => code,
             Self::Invalid(_) | Self::Missing(_) | Self::Server(_) | Self::Conflict(_) => {
                 "sync.server"

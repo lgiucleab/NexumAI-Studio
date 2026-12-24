@@ -228,7 +228,7 @@ export type AttachmentRef = {
 export type AuthStatus = {
 	signedIn: boolean,
 	email: string | null,
-	/**  Sync may run: signed in. (Kept separate so a billing gate can join it.) */
+	/**  Sync may run: signed in. */
 	enabled: boolean,
 };
 
@@ -1702,20 +1702,6 @@ export type PhoneStatus = {
 	/**  The link as an SVG QR code. */
 	qrSvg: string | null,
 	phones: PhoneInfo[],
-};
-
-/**  The caller's plan (the server's `/v1/plan`). */
-export type Plan = {
-	/**  Sync may run: on trial, paid, or cancelled but not yet ended. */
-	pro: boolean,
-	/**  Stripe's status (`trialing`, `active`, `past_due`, `canceled`…); `None` with no subscription. */
-	status: string | null,
-	/**  `monthly` or `yearly`. */
-	plan: string | null,
-	renewsAt: string | null,
-	/**  Set when cancelled: Pro stays until then. */
-	endsAt: string | null,
-	trialEndsAt: string | null,
 };
 
 /**  Synced plugin body (`crate::market::synced`). */

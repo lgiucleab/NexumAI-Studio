@@ -22,7 +22,6 @@ import { useSidebar } from '../../stores/sidebar'
 import { Sidebar } from '../sidebar/Sidebar'
 import { ApproveDevice } from '../sync/ApproveDevice'
 import { SyncDialog } from '../sync/SyncSettings'
-import { UpgradeDialog } from '../pro/UpgradeDialog'
 import { Toaster } from '../../components/ui/sonner'
 import { AppRail } from './AppRail'
 import { isRailPage } from '../rail/pages'
@@ -142,7 +141,6 @@ export function Shell({ main }: { main: ReactNode }) {
       <SyncDialog />
       <UnsavedDialog />
       <QuitDialog />
-      <UpgradeDialog />
       <ApproveDevice />
       <Toaster />
     </div>

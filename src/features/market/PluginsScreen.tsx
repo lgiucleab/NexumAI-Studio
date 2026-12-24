@@ -256,9 +256,6 @@ export function PluginsScreen({ only }: { only?: 'skills' } = {}) {
                 <div className="flex items-center gap-3.5 border-b border-border py-3.5">
                   <div className="min-w-0 flex-1">
                     {t('market.syncTitle')}
-                    <span className="ml-1.5 rounded-[5px] border border-primary/40 px-1.5 text-[11px] font-semibold text-primary">
-                      {t('market.pro')}
-                    </span>
                     <p className="mt-0.5 text-[13.5px] text-muted-foreground">
                       {syncReady ? t('market.syncBody') : t('market.syncOff')}
                     </p>

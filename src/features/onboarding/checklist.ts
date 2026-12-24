@@ -7,7 +7,6 @@
 import { useSyncExternalStore } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useApp } from '../../stores/app'
-import { usePro } from '../../stores/pro'
 import { useSync } from '../../stores/sync'
 import { needsSetup, useSetup } from '../../stores/setup'
 
@@ -25,7 +24,6 @@ export type ChecklistInput = {
   chats: number
   worktrees: number
   reviewed: boolean
-  pro: boolean
   syncOn: boolean
   /** An account still needs its CLI installed or a sign-in on this device. */
   deviceNeedsSetup: boolean
@@ -45,8 +43,8 @@ export type StepId =
 /** One step, its section and whether it is done. */
 export type Step = { id: StepId; section: 'setup' | 'milestones'; done: boolean }
 
-/** The steps in order: Setup, then Milestones. Turn on sync is listed only with Pro; setting up
- * this device only once sync is on (only a joined device has accounts from elsewhere). */
+/** The steps in order: Setup, then Milestones. Setting up this device
+ * is listed only once sync is on (only a joined device has accounts from elsewhere). */
 export function checklistSteps(i: ChecklistInput): Step[] {
   const steps: Step[] = [
     { id: 'cli', section: 'setup', done: i.cliAnswered },
@@ -58,7 +56,7 @@ export function checklistSteps(i: ChecklistInput): Step[] {
     { id: 'worktree', section: 'milestones', done: i.worktrees > 0 },
     { id: 'review', section: 'milestones', done: i.reviewed }
   ]
-  return steps.filter((s) => (s.id !== 'sync' || i.pro) && (s.id !== 'device' || i.syncOn))
+  return steps.filter((s) => s.id !== 'device' || i.syncOn)
 }
 
 /** Subscribes to changes of the two localStorage flags (this window and others). */
@@ -116,9 +114,8 @@ export function useChecklist(): Step[] {
       }
     })
   )
-  const pro = usePro((s) => !!s.plan?.pro)
   const syncOn = useSync((s) => !!s.status?.signedIn && !!s.status.deviceReady)
   const reviewed = useFlag(REVIEWED_KEY)
   const deviceNeedsSetup = useSetup((s) => needsSetup(s.rows))
-  return checklistSteps({ ...app, pro, syncOn, reviewed, deviceNeedsSetup })
+  return checklistSteps({ ...app, syncOn, reviewed, deviceNeedsSetup })
 }

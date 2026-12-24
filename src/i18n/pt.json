@@ -87,9 +87,7 @@
       "code_expired": "Esse código expirou. Envie um novo.",
       "too_many_tries": "Tentativas demais. Espere um minuto e envie um novo código.",
       "bad_email": "Esse endereço de e-mail não parece correto.",
-      "email_failed": "Não conseguimos enviar o e-mail. Tente de novo em instantes ou entre com GitHub ou Google.",
-      "pro_required": "A sincronização exige o Studio Pro. Seus dados sincronizados foram mantidos; escolha Assinar o Pro no menu do perfil para reativá-la.",
-      "billing_not_set_up": "Os pagamentos ainda não estão disponíveis. Tente mais tarde."
+      "email_failed": "Não conseguimos enviar o e-mail. Tente de novo em instantes ou entre com GitHub ou Google."
     },
     "clients": {
       "no_method": "Nenhum método de instalação funciona aqui sem direitos de administrador. Siga os passos."
@@ -1554,7 +1552,6 @@
     "loading": "Carregando…",
     "addFromSource": "Adicionar de uma origem",
     "syncTitle": "Sincronizar com meus outros computadores",
-    "pro": "Pro",
     "syncBody": "Lista aqui os plugins, skills e conectores dos seus outros computadores para você instalá-los com um clique. Os logins das suas CLIs nunca são sincronizados.",
     "syncOff": "Configure primeiro a sincronização em Configurações → Sincronização e dispositivos.",
     "groups": {
@@ -1689,7 +1686,6 @@
     "removed": "Este dispositivo foi removido da sincronização.",
     "startAgainNote": "Recomeçar gera uma nova chave de recuperação e envia os dados deste dispositivo.",
     "startAgain": "Recomeçar",
-    "paused": "A sincronização está pausada: ela exige o Studio Pro. Seus dados sincronizados foram mantidos e cada computador ainda tem sua própria cópia. Assine pelo menu do perfil.",
     "deviceName": "Nome do dispositivo",
     "rename": "Renomear {{name}}",
     "renameShort": "Renomear"
@@ -2261,12 +2257,7 @@
     "feedback": "Enviar feedback",
     "more": "Mais",
     "logOut": "Sair",
-    "upgrade": "Assinar o Pro",
-    "pro": "Studio Pro",
-    "usage": "Uso",
-    "planFree": "Grátis",
-    "planPro": "Pro",
-    "withPlan": " · {{plan}}"
+    "usage": "Uso"
   },
   "chatMenu": {
     "openPr": "Abrir PR",
@@ -2352,55 +2343,6 @@
     "minimize": "Minimizar",
     "maximize": "Maximizar",
     "close": "Fechar"
-  },
-  "pro": {
-    "title": "Assinar",
-    "heading": "Seu trabalho, em todos os computadores",
-    "monthly": "Mensal",
-    "annual": "Anual",
-    "save": "Economize 17%",
-    "free": {
-      "name": "Grátis",
-      "tagline": "Todas as CLIs e contas neste computador",
-      "forever": "para sempre",
-      "features": [
-        "Claude Code, Codex, Gemini e OpenCode",
-        "Várias contas ao mesmo tempo, em chat ou terminal",
-        "Plugins, skills e conectores",
-        "Controle pelo celular"
-      ]
-    },
-    "name": "Pro",
-    "tagline": "Sincronização entre todos os seus computadores",
-    "perMonth": "USD / mês",
-    "billedYearly": "{{price}} cobrados anualmente + impostos",
-    "billedMonthly": "Cobrado mensalmente + impostos",
-    "localCurrency": "Cobrado na sua moeda local no checkout",
-    "current": "Seu plano atual",
-    "trial": "Iniciar teste grátis de 14 dias",
-    "subscribe": "Assinar",
-    "noCommitment": "Sem compromisso · Cancele quando quiser",
-    "plus": "Tudo do Grátis, mais:",
-    "features": [
-      "Chats, projetos e configurações em todos os computadores",
-      "Criptografia de ponta a ponta, pós-quântica",
-      "Sincronização de plugins, skills e conectores"
-    ],
-    "waiting": "Conclua na janela de checkout",
-    "waitingBody": "O NexumAI Studio ativa a sincronização assim que você terminar.",
-    "cancel": "Cancelar",
-    "manage": "Gerenciar assinatura",
-    "welcome": "Você está no Pro. A sincronização voltou.",
-    "line": {
-      "trial": "Teste grátis · termina em {{date}}",
-      "renews": "Renova em {{date}}",
-      "ends": "Cancelado · Pro até {{date}}",
-      "pastDue": "Pagamento falhou · o Stripe tentará de novo",
-      "active": "Ativo"
-    },
-    "footnote": "Pagamentos pelo Stripe, revendedor da NexumAI. Os dados do cartão nunca chegam ao NexumAI Studio.",
-    "signInFirst": "Entre primeiro na sua conta NexumAI (Configurações → Sincronização e dispositivos).",
-    "joined": "{{a}} · {{b}}"
   },
   "ui": {
     "command": {

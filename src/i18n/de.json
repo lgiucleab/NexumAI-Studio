@@ -87,9 +87,7 @@
       "code_expired": "Dieser Code ist abgelaufen. Fordere einen neuen an.",
       "too_many_tries": "Zu viele Versuche. Warte eine Minute und fordere dann einen neuen Code an.",
       "bad_email": "Diese E-Mail-Adresse sieht nicht richtig aus.",
-      "email_failed": "Die E-Mail konnte nicht gesendet werden. Versuche es gleich noch einmal oder melde dich mit GitHub oder Google an.",
-      "pro_required": "Für die Synchronisierung brauchst du Studio Pro. Deine synchronisierten Daten bleiben erhalten; wähle im Profilmenü „Auf Pro upgraden“, um sie wieder zu aktivieren.",
-      "billing_not_set_up": "Zahlungen sind noch nicht verfügbar. Versuche es später erneut."
+      "email_failed": "Die E-Mail konnte nicht gesendet werden. Versuche es gleich noch einmal oder melde dich mit GitHub oder Google an."
     },
     "clients": {
       "no_method": "Keine Installationsmethode funktioniert hier ohne Administratorrechte. Folge stattdessen den Schritten."
@@ -1554,7 +1552,6 @@
     "loading": "Wird geladen…",
     "addFromSource": "Aus einer Quelle hinzufügen",
     "syncTitle": "Mit meinen anderen Computern synchronisieren",
-    "pro": "Pro",
     "syncBody": "Listet die Plugins, Skills und Konnektoren deiner anderen Computer hier auf, damit du sie mit einem Klick installieren kannst. Deine CLI-Anmeldungen werden nie synchronisiert.",
     "syncOff": "Richte zuerst die Synchronisierung unter Einstellungen → Sync und Geräte ein.",
     "groups": {
@@ -1689,7 +1686,6 @@
     "removed": "Dieses Gerät wurde aus der Synchronisierung entfernt.",
     "startAgainNote": "Neu starten erstellt einen neuen Wiederherstellungsschlüssel und lädt die Daten dieses Geräts hoch.",
     "startAgain": "Neu starten",
-    "paused": "Sync ist pausiert: Er braucht Studio Pro. Deine synchronisierten Daten bleiben erhalten und jeder Computer hat weiterhin seine eigene Kopie. Upgrade im Profilmenü.",
     "deviceName": "Gerätename",
     "rename": "{{name}} umbenennen",
     "renameShort": "Umbenennen"
@@ -2261,12 +2257,7 @@
     "feedback": "Feedback senden",
     "more": "Mehr",
     "logOut": "Abmelden",
-    "upgrade": "Auf Pro upgraden",
-    "pro": "Studio Pro",
-    "usage": "Nutzung",
-    "planFree": "Free",
-    "planPro": "Pro",
-    "withPlan": " · {{plan}}"
+    "usage": "Nutzung"
   },
   "chatMenu": {
     "openPr": "PR öffnen",
@@ -2352,55 +2343,6 @@
     "minimize": "Minimieren",
     "maximize": "Maximieren",
     "close": "Schließen"
-  },
-  "pro": {
-    "title": "Upgrade",
-    "heading": "Deine Arbeit, auf jedem Computer",
-    "monthly": "Monatlich",
-    "annual": "Jährlich",
-    "save": "17% sparen",
-    "free": {
-      "name": "Free",
-      "tagline": "Jede CLI und jedes Konto auf diesem Computer",
-      "forever": "für immer",
-      "features": [
-        "Claude Code, Codex, Gemini und OpenCode",
-        "Mehrere Konten gleichzeitig, als Chat oder Terminal",
-        "Plugins, Skills und Konnektoren",
-        "Smartphone-Steuerung"
-      ]
-    },
-    "name": "Pro",
-    "tagline": "Synchronisierung zwischen all deinen Computern",
-    "perMonth": "USD / Monat",
-    "billedYearly": "{{price}} jährlich abgerechnet + Steuern",
-    "billedMonthly": "Monatlich abgerechnet + Steuern",
-    "localCurrency": "Wird beim Checkout in deiner Landeswährung berechnet",
-    "current": "Dein aktueller Tarif",
-    "trial": "14 Tage kostenlos testen",
-    "subscribe": "Abonnieren",
-    "noCommitment": "Keine Bindung · Jederzeit kündbar",
-    "plus": "Alles aus Free, plus:",
-    "features": [
-      "Chats, Projekte und Einstellungen auf jedem Computer",
-      "Ende-zu-Ende-verschlüsselt, Post-Quanten",
-      "Sync von Plugins, Skills und Konnektoren"
-    ],
-    "waiting": "Schließe im Checkout-Fenster ab",
-    "waitingBody": "NexumAI Studio aktiviert die Synchronisierung, sobald du fertig bist.",
-    "cancel": "Abbrechen",
-    "manage": "Abo verwalten",
-    "welcome": "Du bist jetzt bei Pro. Die Synchronisierung ist wieder an.",
-    "line": {
-      "trial": "Testphase · endet am {{date}}",
-      "renews": "Verlängert sich am {{date}}",
-      "ends": "Gekündigt · Pro bis {{date}}",
-      "pastDue": "Zahlung fehlgeschlagen · Stripe versucht es erneut",
-      "active": "Aktiv"
-    },
-    "footnote": "Zahlungen über Stripe, den Reseller von NexumAI. Kartendaten erreichen NexumAI Studio nie.",
-    "signInFirst": "Melde dich zuerst bei deinem NexumAI-Konto an (Einstellungen → Sync und Geräte).",
-    "joined": "{{a}} · {{b}}"
   },
   "ui": {
     "command": {
