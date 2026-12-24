@@ -3,7 +3,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 
 const accountsModels = vi.fn()
 vi.mock('../lib/api', () => ({ accountsModels: (id: string) => accountsModels(id) }))
-const { loadModels, modelsOf, rememberModels, useModels } = await import('./models')
+const { loadAllModels, loadModels, modelsOf, rememberModels, useModels } = await import('./models')
 const { MODELS } = await import('../features/chat/models')
 
 beforeEach(() => {
@@ -37,4 +37,17 @@ test('the CLI is asked again only after ten minutes, or when it failed', async (
 test('a CLI that only says so in a chat is remembered from there', () => {
   rememberModels('g', ['gemini-5'])
   expect(modelsOf('gemini', useModels.getState().g).main).toEqual(['gemini-5'])
+})
+
+test('at the start every account is asked, one after the other, also after one that fails', async () => {
+  accountsModels
+    .mockRejectedValueOnce(new Error('no CLI'))
+    .mockResolvedValue({ main: ['claude-opus-9'], more: [] })
+  await loadAllModels([
+    { id: 's1', client: 'claude' },
+    { id: 's2', client: 'gemini' },
+    { id: 's3', client: 'claude' }
+  ])
+  expect(accountsModels.mock.calls).toEqual([['s1'], ['s3']])
+  expect(useModels.getState().s3.main).toEqual(['claude-opus-9'])
 })

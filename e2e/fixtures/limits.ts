@@ -45,6 +45,8 @@ const mocha: TerminalTheme = {
 
 /** The accounts: the fixture one, and signed-in copies of it. */
 export const accountReplies: Record<string, (args: Record<string, unknown>) => unknown> = {
+  // No CLI to ask: the built-in list shows.
+  accounts_models: () => null,
   ...mcpReplies,
   ...speechReplies,
   ...usageReplies,

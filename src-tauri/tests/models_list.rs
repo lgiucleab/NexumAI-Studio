@@ -50,6 +50,40 @@ async fn claudes_aliases_are_its_newest_models_and_full_ids_its_older_ones() {
     assert_eq!(got.more, ids(&["claude-opus-5-5"]));
 }
 
+/// An older Claude Code lists a new model by its full id while its alias still means the one before.
+#[tokio::test]
+async fn claudes_newest_of_each_family_is_a_main_one_whatever_the_alias_says() {
+    let d = tempfile::tempdir().unwrap();
+    let answers = d.path().join("answers.json");
+    let models = serde_json::json!({"initialize": {"models": [
+        {"value": "opus", "resolvedModel": "claude-opus-5-5"},
+        {"value": "haiku", "resolvedModel": "claude-haiku-5-5"},
+        {"value": "claude-opus-5-6", "resolvedModel": "claude-opus-5-6"},
+        {"value": "claude-haiku-4-5-20251001", "resolvedModel": "claude-haiku-4-5-20251001"},
+        {"value": "claude-opus-5", "resolvedModel": "claude-opus-5"},
+        {"value": "claude-opus-4-20250514", "resolvedModel": "claude-opus-4-20250514"},
+    ]}});
+    std::fs::write(&answers, models.to_string()).unwrap();
+    let env = [
+        ("FAKE_CLI_CONTROL", answers.into()),
+        (
+            "FAKE_CLI_FIXTURE",
+            common::claude_fixture("auth_status_signed_out.json").into(),
+        ),
+    ];
+    let got = ask(ClientKind::Claude, &env).await.unwrap();
+    assert_eq!(got.main, ids(&["claude-opus-5-6", "claude-haiku-5-5"]));
+    assert_eq!(
+        got.more,
+        ids(&[
+            "claude-opus-5-5",
+            "claude-haiku-4-5-20251001",
+            "claude-opus-5",
+            "claude-opus-4-20250514"
+        ])
+    );
+}
+
 #[tokio::test]
 async fn codex_lists_the_newest_of_each_kind_first_and_no_hidden_one() {
     let d = tempfile::tempdir().unwrap();

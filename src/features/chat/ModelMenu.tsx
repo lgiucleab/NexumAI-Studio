@@ -6,7 +6,7 @@
  * "Switch account ›" (the account switch pane).
  */
 import { ChevronRight } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EffortSlider } from '../../components/ui/effort-slider'
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover'
@@ -50,6 +50,10 @@ export type ModelMenuProps = {
   onSwitch?: (accountId: string, model?: string | null) => void
 }
 
+/** How long the pointer rests on another row before the open pane changes, in ms: on its way to
+ * the pane it crosses rows. */
+const REST = 250
+
 /** The mark beside the model in use. */
 const CHECK = '✓'
 
@@ -67,9 +71,23 @@ export function ModelMenu(p: ModelMenuProps) {
   const narrow = window.innerWidth < 640
   const paneAt = narrow ? 'bottom-full right-0 mb-1.5' : 'right-full bottom-0 mr-1.5'
 
+  const resting = useRef<ReturnType<typeof setTimeout>>(undefined)
+  /** Keeps the open pane: the pointer reached it, or a click decided. */
+  const stay = () => clearTimeout(resting.current)
+  /** The pointer is on a row that has `next` as its pane (null = none). */
+  const lean = (next: typeof pane) => {
+    stay()
+    if (pane === null) {
+      setPane(next)
+    } else if (pane !== next) {
+      resting.current = setTimeout(() => setPane(next), REST)
+    }
+  }
+
   /** Opens or closes the menu; a closed menu forgets its open pane. */
   const show = (on: boolean) => {
     setOpen(on)
+    stay()
     if (!on) {
       setPane(null)
       return
@@ -111,7 +129,6 @@ export function ModelMenu(p: ModelMenuProps) {
         role="menuitem"
         aria-label={`${t(`clients.${o.client}`)} · ${displayModel(m)}`}
         aria-disabled={off || undefined}
-        onMouseEnter={() => setPane(null)}
         onClick={() => handTo(o.target, m)}
         className={row}
       >
@@ -159,14 +176,13 @@ export function ModelMenu(p: ModelMenuProps) {
         <div role="menu" aria-label={t('chat.options.model')} className="relative">
           {/* Only the model rows scroll: the side panes open outside the menu box and a
               scrolling ancestor would clip them. */}
-          <div className="max-h-[55vh] overflow-y-auto">
+          <div className="max-h-[55vh] overflow-y-auto" onMouseMove={() => lean(null)}>
             {p.models.map((m, i) => (
               <button
                 key={m ?? ''}
                 type="button"
                 role="menuitem"
                 aria-keyshortcuts={i < 9 ? String(i + 1) : undefined}
-                onMouseEnter={() => setPane(null)}
                 onClick={() => pick(m)}
                 className={row}
               >
@@ -191,8 +207,11 @@ export function ModelMenu(p: ModelMenuProps) {
               role="menuitem"
               aria-haspopup="true"
               aria-expanded={pane === 'effort'}
-              onMouseEnter={() => setPane('effort')}
-              onClick={() => setPane('effort')}
+              onMouseEnter={() => lean('effort')}
+              onClick={() => {
+                stay()
+                setPane('effort')
+              }}
               className={cn(row, pane === 'effort' && 'bg-default')}
             >
               {t('chat.options.effort')}
@@ -208,8 +227,11 @@ export function ModelMenu(p: ModelMenuProps) {
               role="menuitem"
               aria-haspopup="true"
               aria-expanded={pane === 'more'}
-              onMouseEnter={() => setPane('more')}
-              onClick={() => setPane('more')}
+              onMouseEnter={() => lean('more')}
+              onClick={() => {
+                stay()
+                setPane('more')
+              }}
               className={cn(row, pane === 'more' && 'bg-default')}
             >
               {t('chat.moreModels')}
@@ -221,8 +243,11 @@ export function ModelMenu(p: ModelMenuProps) {
             role="menuitem"
             aria-haspopup="true"
             aria-expanded={pane === 'switch'}
-            onMouseEnter={() => setPane('switch')}
-            onClick={() => setPane('switch')}
+            onMouseEnter={() => lean('switch')}
+            onClick={() => {
+              stay()
+              setPane('switch')
+            }}
             className={cn(row, pane === 'switch' && 'bg-default')}
           >
             {t('chat.switchAccount')}
@@ -230,6 +255,7 @@ export function ModelMenu(p: ModelMenuProps) {
           </button>
           {pane === 'more' && (
             <div
+              onMouseEnter={stay}
               className={cn(
                 'absolute flex max-h-[60vh] w-[240px] flex-col gap-px overflow-y-auto rounded-xl border border-input bg-overlay p-1.5 text-[14px] text-overlay-foreground shadow-md',
                 paneAt
@@ -262,7 +288,7 @@ export function ModelMenu(p: ModelMenuProps) {
             </div>
           )}
           {pane === 'effort' && p.stops && (
-            <div className={cn('absolute', paneAt)}>
+            <div className={cn('absolute', paneAt)} onMouseEnter={stay}>
               <EffortSlider
                 accent={p.accent}
                 levels={p.stops.ids.map((id) => ({ id, label: t(`effort.levels.${id}`) }))}
@@ -276,6 +302,7 @@ export function ModelMenu(p: ModelMenuProps) {
           {pane === 'switch' && (
             <SwitchPane
               className={paneAt}
+              onEnter={stay}
               targets={p.targets}
               onSwitch={
                 p.onSwitch &&
@@ -295,12 +322,15 @@ export function ModelMenu(p: ModelMenuProps) {
 /** "Switch account or provider": one group per provider, then the hint. */
 function SwitchPane(p: {
   className: string
+  /** The pointer reached it. */
+  onEnter: () => void
   targets: SwitchTarget[]
   onSwitch?: (accountId: string) => void
 }) {
   const { t } = useTranslation()
   return (
     <div
+      onMouseEnter={p.onEnter}
       className={cn(
         'absolute flex w-[260px] flex-col gap-px rounded-xl border border-input bg-overlay p-1.5 text-[14px] text-overlay-foreground shadow-md',
         p.className

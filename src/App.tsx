@@ -26,6 +26,7 @@ import { TrustDialog } from './features/ssh/TrustDialog'
 import { startQuit } from './features/quit/store'
 import { startWindows } from './features/windows/peers'
 import { useApp } from './stores/app'
+import { loadAllModels } from './stores/models'
 import { sendWhenBack } from './stores/followUps'
 import { useHosts } from './stores/hosts'
 import { useSync } from './stores/sync'
@@ -86,6 +87,8 @@ export default function App() {
   useEffect(() => void (ready === 'ok' && useHosts.getState().reconnect()), [ready])
   // Which agents are installed: menus offer only those.
   useEffect(() => void (ready === 'ok' && useSetup.getState().loadAgents()), [ready])
+  // Which models they offer, so the model menu has the newest ones before it opens.
+  useEffect(() => void (ready === 'ok' && loadAllModels(useApp.getState().accounts)), [ready])
   // Claude Code and Codex stay current, so new models arrive by themselves.
   useEffect(() => (ready === 'ok' ? startAgentUpdates() : undefined), [ready])
   useEffect(() => trackReviewMilestone(), [])

@@ -94,33 +94,48 @@ pub async fn list(
         .filter(|l| !l.main.is_empty() || !l.more.is_empty()))
 }
 
-/// Claude's list: an alias ("opus") stands for the newest of its family, a full id for an older one.
+/// Claude's list: the newest version of each family is a main one, in the CLI's own order. An alias
+/// ("opus") counts as the model it stands for, which may not be the newest: Claude Code lists a new
+/// model by its full id before it moves the alias.
 fn claude(answer: &Value) -> Option<ModelList> {
     if answer["type"] != "control_response" {
         return None;
     }
-    let mut list = ModelList::default();
+    let mut ids: Vec<&str> = Vec::new();
     for m in answer["response"]["response"]["models"].as_array()? {
         let Some(value) = m["value"].as_str().filter(|v| *v != "default") else {
             continue;
         };
-        let older = value.starts_with("claude-");
         let id = match m["resolvedModel"].as_str() {
-            Some(id) if !older => id,
+            Some(id) if !value.starts_with("claude-") => id,
             _ => value,
+        };
+        if !ids.contains(&id) {
+            ids.push(id);
         }
-        .to_string();
-        if list.main.contains(&id) || list.more.contains(&id) {
-            continue;
-        }
-        if older {
-            &mut list.more
-        } else {
-            &mut list.main
-        }
-        .push(id);
     }
-    Some(list)
+    let mut main: Vec<&str> = Vec::new();
+    for &id in &ids {
+        let (family, version) = claude_version(id);
+        match main.iter_mut().find(|m| claude_version(m).0 == family) {
+            Some(newest) if claude_version(newest).1 < version => *newest = id,
+            Some(_) => {}
+            None => main.push(id),
+        }
+    }
+    let more = ids.iter().filter(|id| !main.contains(id));
+    Some(ModelList {
+        more: more.map(|id| id.to_string()).collect(),
+        main: main.iter().map(|id| id.to_string()).collect(),
+    })
+}
+
+/// `claude-opus-5-6` → ("opus", [5, 6]); a date at the end is no part of the version.
+fn claude_version(id: &str) -> (&str, Vec<u32>) {
+    let name = id.strip_prefix("claude-").unwrap_or(id);
+    let (family, version) = name.split_once('-').unwrap_or((name, ""));
+    let numbers = version.split('-').map_while(|n| n.parse().ok());
+    (family, numbers.take_while(|n| *n < 1000).collect())
 }
 
 /// Codex's list (newest first), without the models it hides. `gpt-6.2-sol` is the newest "sol";

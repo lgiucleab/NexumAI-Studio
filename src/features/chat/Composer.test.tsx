@@ -99,13 +99,13 @@ test('the model button shows the reported model and effort; the menu sets both',
   const button = screen.getByRole('button', { name: /^Opus 5\.5\s*High$/ })
   await userEvent.click(button)
   // The newest model of each family, by exact name.
-  for (const name of ['Opus 5.5', 'Sonnet 5.5', 'Fable 5.2', 'Haiku 5.5']) {
+  for (const name of ['Opus 5.6', 'Sonnet 5.6', 'Fable 5.2', 'Haiku 5.5']) {
     expect(
       screen.getByRole('menuitem', { name: new RegExp(name.replace('.', '\\.')) })
     ).toBeInTheDocument()
   }
-  await userEvent.click(screen.getByRole('menuitem', { name: /Sonnet 5\.5/ }))
-  expect(p.onOptions).toHaveBeenCalledWith({ model: 'claude-sonnet-5-5' })
+  await userEvent.click(screen.getByRole('menuitem', { name: /Sonnet 5\.6/ }))
+  expect(p.onOptions).toHaveBeenCalledWith({ model: 'claude-sonnet-5-6' })
   await userEvent.click(button)
   await userEvent.click(screen.getByRole('menuitem', { name: /Effort/ }))
   const slider = screen.getByRole('slider')

@@ -1,6 +1,6 @@
 /**
- * The models each account's CLI offers, by account. Claude Code and Codex are asked when the
- * model menu opens, the others name theirs when a chat starts; both are kept, so the menu has the
+ * The models each account's CLI offers, by account. Claude Code and Codex are asked when the app
+ * starts and when the model menu opens, the others name theirs when a chat starts; both are kept, so the menu has the
  * last known list at once. Until a CLI was asked, the built-in list stands in.
  */
 import { create } from 'zustand'
@@ -50,6 +50,13 @@ export async function loadModels({ id: accountId, client }: Pick<Account, 'id' |
   } catch {
     // The last known list stays; the next look asks again.
     asked.delete(accountId)
+  }
+}
+
+/** Asks every account's CLI, one after the other, so the menu is up to date before it opens. */
+export async function loadAllModels(accounts: Pick<Account, 'id' | 'client'>[]) {
+  for (const account of accounts) {
+    await loadModels(account)
   }
 }
 
