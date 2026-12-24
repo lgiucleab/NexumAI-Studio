@@ -2836,7 +2836,8 @@
       "commitPush": "Commit y push",
       "commitSync": "Commit y sincronizar",
       "amend": "Modificar el último commit",
-      "commitForcePush": "Commit y force push"
+      "commitForcePush": "Commit y force push",
+      "createPrDetails": "Crear PR con detalles…"
     },
     "reason": {
       "committing": "Haciendo commit…",
@@ -2896,7 +2897,13 @@
       "needBase": "Elige una rama base.",
       "creating": "Creando…",
       "leftOut_one": "Hay {{count}} archivo modificado sin commit, así que no estará en el pull request.",
-      "leftOut_other": "Hay {{count}} archivos modificados sin commit, así que no estarán en el pull request."
+      "leftOut_other": "Hay {{count}} archivos modificados sin commit, así que no estarán en el pull request.",
+      "oneClick": "Hacer commit, push y crear un pull request",
+      "step": {
+        "message": "Escribiendo el mensaje del commit…",
+        "push": "Haciendo push…",
+        "details": "Escribiendo el pull request…"
+      }
     },
     "discardDialog": {
       "file": "¿Descartar los cambios de «{{name}}»?",
@@ -2935,7 +2942,9 @@
       "lint": "Lint",
       "details": "Detalles",
       "hide": "Ocultar detalles",
-      "dismiss": "Cerrar"
+      "dismiss": "Cerrar",
+      "pr": "No se creó el pull request",
+      "retry": "Reintentar"
     }
   },
   "tabs": {

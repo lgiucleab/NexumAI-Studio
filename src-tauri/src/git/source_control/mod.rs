@@ -301,7 +301,21 @@ pub struct NewPr {
     pub draft: bool,
 }
 
-/// Pushes the branch (setting its upstream) and opens a PR with gh; returns its URL.
+/// Whether the branch's own remote branch has its last commit, as of the last push or fetch.
+async fn published(dir: &Path) -> bool {
+    let branch = run(dir, &["symbolic-ref", "--short", "HEAD"], READ_TIMEOUT).await;
+    let name = format!(
+        "refs/remotes/{}/{}",
+        push_remote(dir).await,
+        branch.unwrap_or_default().trim()
+    );
+    let there = run(dir, &["rev-parse", "--verify", "-q", &name], READ_TIMEOUT).await;
+    let here = run(dir, &["rev-parse", "HEAD"], READ_TIMEOUT).await;
+    matches!((there, here), (Ok(there), Ok(here)) if there == here)
+}
+
+/// Pushes the branch (setting its upstream) if its remote lacks the last commit, so a push hook
+/// doesn't run twice, and opens a PR with gh; returns its URL.
 pub async fn pr_create(dir: &Path, pr: &NewPr) -> Result<String, GitError> {
     let gh = OsStr::new("gh");
     run_full(gh, dir, &[OsStr::new("--version")], READ_TIMEOUT, None)
@@ -313,7 +327,9 @@ pub async fn pr_create(dir: &Path, pr: &NewPr) -> Result<String, GitError> {
                 e
             }
         })?;
-    push(dir, PushMode::Plain).await?;
+    if !published(dir).await {
+        push(dir, PushMode::Plain).await?;
+    }
     let mut args = vec![
         "pr", "create", "--title", &pr.title, "--body", &pr.body, "--base", &pr.base,
     ];

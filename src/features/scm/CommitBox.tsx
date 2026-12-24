@@ -173,8 +173,17 @@ export function CommitBox({
               <ChevronDownIcon className="size-3.5" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-56">
-              {items.map((item) => (
-                <MenuRow key={item.id} item={item} act={act} />
+              {items.map((item, i) => (
+                <MenuRow
+                  key={item.id}
+                  item={item}
+                  act={act}
+                  // Create PR isn't listed when it is the button.
+                  apart={
+                    item.id === 'forcePush' ||
+                    (item.id.startsWith('createPr') && items[i - 1]?.id !== 'createPr')
+                  }
+                />
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
@@ -184,12 +193,20 @@ export function CommitBox({
   )
 }
 
-/** One menu row; Force Push and Fetch sit under a separator, as Orca. */
-function MenuRow({ item, act }: { item: MenuItem; act: (id: MenuItem['id']) => void }) {
+/** One menu row; the pull request rows, and Force Push and Fetch, sit under a separator. */
+function MenuRow({
+  item,
+  act,
+  apart
+}: {
+  item: MenuItem
+  act: (id: MenuItem['id']) => void
+  apart: boolean
+}) {
   const { t } = useTranslation()
   return (
     <>
-      {item.id === 'forcePush' && <DropdownMenuSeparator />}
+      {apart && <DropdownMenuSeparator />}
       <DropdownMenuItem disabled={item.disabled} onSelect={() => act(item.id)}>
         <span className={cn(item.id === 'forcePush' && !item.disabled && 'text-red')}>
           {actionLabel(t, item.id)}

@@ -2922,7 +2922,8 @@
       "commitPush": "Коммит и push",
       "commitSync": "Коммит и синхронизация",
       "amend": "Изменить последний коммит",
-      "commitForcePush": "Коммит и force push"
+      "commitForcePush": "Коммит и force push",
+      "createPrDetails": "Создать PR с подробностями…"
     },
     "reason": {
       "committing": "Создаю коммит…",
@@ -2990,7 +2991,13 @@
       "leftOut_one": "{{count}} изменённый файл не закоммичен и не попадёт в pull request.",
       "leftOut_other": "{{count}} изменённого файла не закоммичены и не попадут в pull request.",
       "leftOut_few": "{{count}} изменённых файла не закоммичены и не попадут в pull request.",
-      "leftOut_many": "{{count}} изменённых файлов не закоммичены и не попадут в pull request."
+      "leftOut_many": "{{count}} изменённых файлов не закоммичены и не попадут в pull request.",
+      "oneClick": "Сделать коммит, push и создать pull request",
+      "step": {
+        "message": "Пишу сообщение коммита…",
+        "push": "Выполняю push…",
+        "details": "Пишу pull request…"
+      }
     },
     "discardDialog": {
       "file": "Сбросить изменения в «{{name}}»?",
@@ -3031,7 +3038,9 @@
       "lint": "Lint",
       "details": "Подробности",
       "hide": "Скрыть подробности",
-      "dismiss": "Закрыть"
+      "dismiss": "Закрыть",
+      "pr": "Pull request не создан",
+      "retry": "Повторить"
     }
   },
   "tabs": {

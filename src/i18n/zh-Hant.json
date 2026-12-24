@@ -2829,7 +2829,8 @@
       "commitPush": "提交並推送",
       "commitSync": "提交並同步",
       "amend": "修改上次提交",
-      "commitForcePush": "提交並強制推送"
+      "commitForcePush": "提交並強制推送",
+      "createPrDetails": "填寫詳細資料建立 PR…"
     },
     "reason": {
       "committing": "正在提交…",
@@ -2886,7 +2887,13 @@
       "needBase": "請選擇基礎分支。",
       "creating": "正在建立…",
       "leftOut_one": "有 {{count}} 個變更的檔案未提交，不會包含在拉取請求中。",
-      "leftOut_other": "有 {{count}} 個變更的檔案未提交，不會包含在拉取請求中。"
+      "leftOut_other": "有 {{count}} 個變更的檔案未提交，不會包含在拉取請求中。",
+      "oneClick": "提交、推送並建立拉取請求",
+      "step": {
+        "message": "正在撰寫提交訊息…",
+        "push": "正在推送…",
+        "details": "正在撰寫拉取請求…"
+      }
     },
     "discardDialog": {
       "file": "捨棄對「{{name}}」的變更？",
@@ -2924,7 +2931,9 @@
       "lint": "Lint",
       "details": "詳細資料",
       "hide": "隱藏詳細資料",
-      "dismiss": "關閉"
+      "dismiss": "關閉",
+      "pr": "未能建立拉取請求",
+      "retry": "重試"
     }
   },
   "tabs": {

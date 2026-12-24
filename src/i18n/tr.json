@@ -2836,7 +2836,8 @@
       "commitPush": "Commit et ve gönder",
       "commitSync": "Commit et ve eşitle",
       "amend": "Son commit'i düzelt",
-      "commitForcePush": "Commit et ve zorla gönder"
+      "commitForcePush": "Commit et ve zorla gönder",
+      "createPrDetails": "Ayrıntılarla PR oluştur…"
     },
     "reason": {
       "committing": "Commit ediliyor…",
@@ -2896,7 +2897,13 @@
       "needBase": "Bir hedef dal seçin.",
       "creating": "Oluşturuluyor…",
       "leftOut_one": "{{count}} değişen dosya commit edilmedi, bu yüzden pull request'te olmayacak.",
-      "leftOut_other": "{{count}} değişen dosya commit edilmedi, bu yüzden pull request'te olmayacak."
+      "leftOut_other": "{{count}} değişen dosya commit edilmedi, bu yüzden pull request'te olmayacak.",
+      "oneClick": "Commit et, gönder ve pull request oluştur",
+      "step": {
+        "message": "Commit mesajı yazılıyor…",
+        "push": "Gönderiliyor…",
+        "details": "Pull request yazılıyor…"
+      }
     },
     "discardDialog": {
       "file": "“{{name}}” dosyasındaki değişikliklerden vazgeçilsin mi?",
@@ -2935,7 +2942,9 @@
       "lint": "Lint",
       "details": "Ayrıntılar",
       "hide": "Ayrıntıları gizle",
-      "dismiss": "Kapat"
+      "dismiss": "Kapat",
+      "pr": "Pull request oluşturulamadı",
+      "retry": "Yeniden dene"
     }
   },
   "tabs": {

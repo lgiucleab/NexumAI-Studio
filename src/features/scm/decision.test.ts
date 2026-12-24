@@ -1,7 +1,7 @@
 /** Tests for the adaptive button and its menu, in Orca's order. */
 import { expect, test } from 'vitest'
 import type { PrInfo } from '../../lib/api'
-import { decide, menuItems, type ScmInput } from './decision'
+import { createPrHint, decide, menuItems, type ScmInput } from './decision'
 import { isPushHookFailure } from './rows'
 
 const base: ScmInput = {
@@ -19,7 +19,8 @@ const base: ScmInput = {
   prLoading: false,
   base: 'main',
   headPushed: false,
-  hasCommits: true
+  hasCommits: true,
+  canWrite: true
 }
 const at = (p: Partial<ScmInput>) => decide({ ...base, ...p })
 
@@ -112,6 +113,33 @@ test('after a rebase, committing goes with a force push instead of asking for a 
   const s = { ...base, staged: 1, message: true, ahead: 2, behind: 2, patchEquivalent: true }
   const rows = menuItems(s, decide(s))
   expect(rows[0]).toEqual({ id: 'commitForcePush', disabled: false })
+})
+
+test('Create PR in one click: published or not, but never the base, over conflicts or a pull', () => {
+  const hint = (p: Partial<ScmInput>) => createPrHint({ ...base, stageable: true, ...p })
+  expect(hint({})).toBeUndefined()
+  expect(hint({ upstream: null })).toBeUndefined()
+  expect(hint({ ahead: 2 })).toBeUndefined()
+  expect(hint({ branch: 'main' })).toBe('upToDate')
+  expect(hint({ conflicts: true })).toBe('conflicts')
+  expect(hint({ ahead: 1, behind: 1 })).toBe('pullFirst')
+  expect(hint({ ahead: 1, behind: 1, patchEquivalent: true })).toBe('pullFirst')
+  // Nobody to write the message.
+  expect(hint({ canWrite: false })).toBe('needsMessage')
+  expect(hint({ canWrite: false, message: true })).toBeUndefined()
+  expect(hint({ canWrite: false, stageable: false })).toBeUndefined()
+})
+
+test('the menu offers it with details too', () => {
+  const ids = menuItems(base, decide(base)).map((i) => i.id)
+  expect(ids).not.toContain('createPr')
+  expect(ids).toContain('createPrDetails')
+  const s = { ...base, stageable: true }
+  const rows = menuItems(s, decide(s)).filter((i) => i.id.startsWith('createPr'))
+  expect(rows).toEqual([
+    { id: 'createPr', disabled: false },
+    { id: 'createPrDetails', disabled: false }
+  ])
 })
 
 test('a push refused by a hook is told from one the server refused', () => {

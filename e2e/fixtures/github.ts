@@ -87,6 +87,43 @@ export const page: PrPage = {
   }
 }
 
+/** A branch never pushed whose first commit a hook refuses (`?newpr`). */
+const newPr = { commits: 0, pushed: false, created: false }
+const newPrReplies: Record<string, (args: Record<string, unknown>) => unknown> = {
+  scm_open_prs: () => [],
+  git_status: () => ({
+    branch: 'nexum/login',
+    upstream: newPr.pushed ? 'origin/nexum/login' : null,
+    ahead: 0,
+    behind: 0,
+    hasCommits: true,
+    merging: null,
+    files:
+      newPr.commits > 1
+        ? []
+        : [{ path: 'src/login.ts', code: 'M', staged: false, unstaged: true, work: 'M' }]
+  }),
+  git_write_message: () => 'feat: limit logins',
+  scm_commit: () => {
+    newPr.commits += 1
+    if (newPr.commits === 1) {
+      throw { code: 'git.failed', message: 'husky - pre-commit hook failed\noxlint: 1 error' }
+    }
+    return null
+  },
+  scm_push: async () => {
+    await new Promise((done) => setTimeout(done, 800))
+    newPr.pushed = true
+    return null
+  },
+  scm_write_pr: () => 'Limit logins\n\nFive tries, then a wait.',
+  scm_pr_create: () => {
+    newPr.created = true
+    return 'https://github.com/demo/app/pull/42'
+  },
+  scm_pr_info: () => (newPr.created ? pr : null)
+}
+
 /** What `gh` answers. */
 export const githubReplies: Record<string, (args: Record<string, unknown>) => unknown> =
   location.search.includes('github')
@@ -136,4 +173,6 @@ export const githubReplies: Record<string, (args: Record<string, unknown>) => un
           throw { code: 'git.failed', message: 'husky - pre-commit hook failed\noxlint: 1 error' }
         }
       }
-    : { scm_open_prs: () => [] }
+    : location.search.includes('newpr')
+      ? newPrReplies
+      : { scm_open_prs: () => [] }

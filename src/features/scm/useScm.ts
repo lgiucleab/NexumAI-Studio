@@ -7,8 +7,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as api from '../../lib/api'
-import type { GitStatus, GitTarget, PrInfo } from '../../lib/api'
+import type { ApiError, GitStatus, GitTarget, PrInfo, Session } from '../../lib/api'
 import { useApp } from '../../stores/app'
+import { createPr, failedAttempt, forgetAttempt, hasText, type PrStep } from './createPr'
 import type { MenuItem, ScmOp } from './decision'
 import type { Confirm } from './ConfirmDialog'
 import type { PathOp } from './ScmFiles'
@@ -29,7 +30,8 @@ export function useScm(
   target: GitTarget,
   st: GitStatus | null,
   message: string,
-  clear: () => void
+  setMessage: (text: string) => void,
+  session: Session | undefined
 ) {
   const { t } = useTranslation()
   const gitRun = useApp((s) => s.gitRun)
@@ -40,6 +42,8 @@ export function useScm(
   const [base, setBase] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<Confirm | null>(null)
   const [composer, setComposer] = useState(false)
+  /** What Create PR is doing. */
+  const [step, setStep] = useState<PrStep | null>(null)
   const branch = st?.branch ?? null
 
   const loadPr = useCallback(async () => {
@@ -74,6 +78,9 @@ export function useScm(
   async function run(op: ScmOp | 'files', fn: () => Promise<unknown>): Promise<boolean> {
     setBusy(op)
     setLastOp(op)
+    if (op !== 'createPr') {
+      forgetAttempt(target)
+    }
     try {
       return await gitRun(target, fn)
     } finally {
@@ -84,7 +91,7 @@ export function useScm(
   const commit = async (amend: boolean) => {
     const ok = await run('commit', () => api.scmCommit(target, message, amend))
     if (ok) {
-      clear()
+      setMessage('')
     }
     return ok
   }
@@ -129,6 +136,30 @@ export function useScm(
     })
   }
 
+  /** Commits, pushes and creates the pull request; the form when it has no base or no text. */
+  const onePr = async () => {
+    if (!st || !base || !hasText({ target, st, session })) {
+      return setComposer(true)
+    }
+    const onStep = (now: PrStep) => {
+      setStep(now)
+      // The failure card says what was refused.
+      setLastOp(now === 'commit' || now === 'push' ? now : 'createPr')
+    }
+    const ok = await run('createPr', () =>
+      createPr({ target, st, message, setMessage, base, session, onStep }).catch((e: ApiError) => {
+        // Stopped from Background tasks: nothing to report.
+        if (e.code !== 'task.stopped') {
+          throw e
+        }
+      })
+    )
+    setStep(null)
+    if (ok) {
+      await loadPr()
+    }
+  }
+
   /** The button's or a menu row's action. */
   function act(id: ScmOp | MenuItem['id']) {
     const unstaged = st?.files.filter((f) => f.work).map((f) => f.path) ?? []
@@ -148,6 +179,8 @@ export function useScm(
       case 'fetch':
         return void remote(id)
       case 'createPr':
+        return void onePr()
+      case 'createPrDetails':
         return setComposer(true)
       case 'commitPush':
         return void commit(false).then((ok) => ok && push('plain'))
@@ -174,6 +207,9 @@ export function useScm(
     setConfirm,
     composer,
     setComposer,
+    step,
+    /** Whether what failed was Create PR, which can go on. */
+    canRetry: failedAttempt(target) !== undefined,
     loadPr,
     run,
     act,

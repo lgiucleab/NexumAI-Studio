@@ -2836,7 +2836,8 @@
       "commitPush": "Committen & pushen",
       "commitSync": "Committen & synchronisieren",
       "amend": "Letzten Commit ändern",
-      "commitForcePush": "Committen & Force Push"
+      "commitForcePush": "Committen & Force Push",
+      "createPrDetails": "PR mit Details erstellen …"
     },
     "reason": {
       "committing": "Committe …",
@@ -2896,7 +2897,13 @@
       "needBase": "Wähle einen Basis-Branch.",
       "creating": "Erstelle …",
       "leftOut_one": "{{count}} geänderte Datei ist nicht committet und fehlt deshalb im Pull Request.",
-      "leftOut_other": "{{count}} geänderte Dateien sind nicht committet und fehlen deshalb im Pull Request."
+      "leftOut_other": "{{count}} geänderte Dateien sind nicht committet und fehlen deshalb im Pull Request.",
+      "oneClick": "Committen, pushen und einen Pull Request erstellen",
+      "step": {
+        "message": "Commit-Nachricht wird geschrieben …",
+        "push": "Wird gepusht …",
+        "details": "Pull Request wird geschrieben …"
+      }
     },
     "discardDialog": {
       "file": "Änderungen an „{{name}}“ verwerfen?",
@@ -2935,7 +2942,9 @@
       "lint": "Lint",
       "details": "Details",
       "hide": "Details ausblenden",
-      "dismiss": "Schließen"
+      "dismiss": "Schließen",
+      "pr": "Pull Request nicht erstellt",
+      "retry": "Erneut versuchen"
     }
   },
   "tabs": {

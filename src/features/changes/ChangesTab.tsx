@@ -14,7 +14,8 @@ import type { ApiError, GitTarget } from '../../lib/api'
 import { findSession, panelTarget, repoNames, targetKey, useApp } from '../../stores/app'
 import { TriangleAlertIcon } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '../../components/ui/alert'
-import { decide, menuItems, type ScmInput } from '../scm/decision'
+import { canCreatePr, createPrHint, decide, menuItems, type ScmInput } from '../scm/decision'
+import { hintText } from '../scm/labels'
 import { isOpen, useScm } from '../scm/useScm'
 import { CommitBox } from '../scm/CommitBox'
 import { ScmFiles } from '../scm/ScmFiles'
@@ -75,7 +76,7 @@ function Changes({ target }: { target: GitTarget }) {
   )
   const [message, setMessage] = useState('')
   const repo = st === undefined || st === 'loading' ? null : st
-  const scm = useScm(target, repo, message, () => setMessage(''))
+  const scm = useScm(target, repo, message, setMessage, session)
   // The scroller as state: the windowed file list needs it once it is attached.
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
 
@@ -121,12 +122,15 @@ function Changes({ target }: { target: GitTarget }) {
     prLoading: scm.prLoading,
     base: scm.base,
     headPushed: st.headPushed ?? false,
-    hasCommits: st.hasCommits
+    hasCommits: st.hasCommits,
+    canWrite: !!session && session.status !== 'running'
   }
   const decided = decide(input)
   // Staging or discarding files holds the button too, with its usual label.
   const primary =
     scm.busy === 'files' ? { ...decided, disabled: true, reason: 'inProgress' as const } : decided
+  const hint = createPrHint(input)
+  const waits = scm.busy ? t('scm.reason.inProgress') : hint && hintText(t, hint)
   const dismiss = () =>
     useApp.setState((s) => {
       const rest = { ...s.gitOutput }
@@ -141,7 +145,9 @@ function Changes({ target }: { target: GitTarget }) {
         pr={scm.pr}
         onPr={(number) => showPr(target, number)}
         onGraph={() => openGraph(target)}
-        onCreate={st.upstream && !scm.prLoading ? () => scm.setComposer(true) : undefined}
+        onCreate={canCreatePr(input) && !scm.prLoading ? () => scm.act('createPr') : undefined}
+        waits={waits}
+        step={scm.step}
       />
       {scm.pr && isOpen(scm.pr) && (
         <>
@@ -205,11 +211,12 @@ function Changes({ target }: { target: GitTarget }) {
           repo={target.repo}
         />
       )}
-      {error && (
+      {error && !scm.step && (
         <FailureCard
           op={scm.lastOp}
           text={errorText(error, t)}
           onDismiss={dismiss}
+          onRetry={scm.canRetry && !waits ? () => scm.act('createPr') : undefined}
           fix={{ target, message }}
         />
       )}

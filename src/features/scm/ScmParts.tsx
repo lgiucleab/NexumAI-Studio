@@ -7,34 +7,41 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import { GitGraphIcon, SparklesIcon, XIcon } from 'lucide-react'
+import { GitGraphIcon, LoaderCircleIcon, SparklesIcon, XIcon } from 'lucide-react'
 import { BranchIcon } from '../../components/icons'
 import type { GitStatus, GitTarget, PrInfo } from '../../lib/api'
 import { Button } from '../../components/ui/button'
 import { Tip } from '../../components/ui/tooltip'
 import { cn } from '../../lib/cn'
 import { askToSend, fence } from '../send/send'
+import type { PrStep } from './createPr'
+import { stepText } from './labels'
 import { failureKind, isPushHookFailure } from './rows'
 
 /** The dot color per checks state. */
 const DOT = { none: 'bg-faint', pending: 'bg-primary', passing: 'bg-green', failing: 'bg-red' }
 
-/** Branch, then the PR link (its dot is the checks) or Create PR, then ↑/↓. */
+/** Branch, then the PR link (its dot is the checks) or Create PR and what it is doing, then ↑/↓. */
 export function BranchRow({
   st,
   pr,
   onCreate,
+  waits,
+  step,
   onGraph,
   onPr
 }: {
   st: GitStatus
   pr: PrInfo | null
   onCreate?: () => void
+  /** Why Create PR can't run now. */
+  waits?: string
+  step: PrStep | null
   onGraph: () => void
   onPr: (number: number) => void
 }) {
   const { t } = useTranslation()
-  return (
+  const row = (
     <div className="flex items-center gap-1.5 px-3.5 py-1 font-mono text-[13px] text-muted-foreground">
       <BranchIcon />
       <span className="truncate">{st.branch ?? t('changes.detached')}</span>
@@ -51,13 +58,19 @@ export function BranchRow({
         </Tip>
       ) : (
         onCreate && (
-          <button
-            type="button"
-            onClick={onCreate}
-            className="shrink-0 rounded border border-input px-1.5 font-sans text-[11.5px] hover:text-foreground"
-          >
-            {t('scm.pr.submit')}
-          </button>
+          <Tip label={waits ?? t('scm.pr.oneClick')}>
+            {/* A span keeps the tooltip on a disabled button. */}
+            <span className="flex shrink-0" tabIndex={waits ? 0 : -1}>
+              <button
+                type="button"
+                disabled={!!waits}
+                onClick={onCreate}
+                className="rounded border border-input px-1.5 font-sans text-[11.5px] hover:text-foreground disabled:opacity-40"
+              >
+                {t('scm.pr.submit')}
+              </button>
+            </span>
+          </Tip>
         )
       )}
       {st.upstream && (
@@ -82,6 +95,19 @@ export function BranchRow({
       </Tip>
     </div>
   )
+  return (
+    <>
+      {row}
+      <div role="status">
+        {step && (
+          <p className="flex items-center gap-1.5 px-3.5 pb-1 text-[12.5px] text-muted-foreground">
+            <LoaderCircleIcon aria-hidden className="size-3.5 animate-spin" />
+            {stepText(t, step)}
+          </p>
+        )}
+      </div>
+    </>
+  )
 }
 
 /** "PR #4 · Checks passed"'s second half. */
@@ -95,17 +121,20 @@ function checksText(t: TFunction, pr: PrInfo): string {
   return text[pr.checks]
 }
 
-/** The card a failed operation leaves: title, Hook/Lint pill, first lines, Details. */
+/** The card a failed operation leaves: title, Hook/Lint pill, first lines, Try again, Details. */
 export function FailureCard({
   op,
   text,
   onDismiss,
+  onRetry,
   repo,
   fix
 }: {
   op: string | null
   text: string
   onDismiss: () => void
+  /** Goes on with a Create PR that stopped. */
+  onRetry?: () => void
   /** The repository that failed, when several are listed. */
   repo?: string
   /** Where a refused commit or push was tried and its message, to offer "Fix with AI". */
@@ -123,7 +152,9 @@ export function FailureCard({
       ? t('scm.failure.commit')
       : op === 'push' || op === 'publish' || op === 'forcePush'
         ? t('scm.failure.push')
-        : t('scm.failure.other')
+        : op === 'createPr'
+          ? t('scm.failure.pr')
+          : t('scm.failure.other')
   /** Shows the message about a refused commit or push. */
   const ask = () => {
     if (!fix) {
@@ -170,6 +201,11 @@ export function FailureCard({
           <Button type="button" variant="outline" size="xs" onClick={ask}>
             <SparklesIcon aria-hidden />
             {t('ci.fix')}
+          </Button>
+        )}
+        {onRetry && (
+          <Button type="button" variant="outline" size="xs" onClick={onRetry}>
+            {t('scm.failure.retry')}
           </Button>
         )}
         {lines.length > 3 && (

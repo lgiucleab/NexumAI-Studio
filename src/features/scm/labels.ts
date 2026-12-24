@@ -1,5 +1,6 @@
 /** Translated text for the Source Control button, its reasons and the menu's hints (explicit keys for lint:keys). */
 import type { TFunction } from 'i18next'
+import type { PrStep } from './createPr'
 import type { MenuItem, Primary, ScmOp } from './decision'
 
 /** A button's or menu row's label. */
@@ -13,6 +14,7 @@ export function actionLabel(t: TFunction, id: ScmOp | MenuItem['id']): string {
     sync: t('scm.action.sync'),
     forcePush: t('scm.action.forcePush'),
     createPr: t('scm.action.createPr'),
+    createPrDetails: t('scm.action.createPrDetails'),
     fastForward: t('scm.action.fastForward'),
     fetch: t('scm.action.fetch'),
     commitPush: t('scm.action.commitPush'),
@@ -59,6 +61,18 @@ export function reasonText(t: TFunction, p: Primary, upstream: string | null): s
     case 'upToDate':
       return t('scm.reason.upToDate')
   }
+}
+
+/** What Create PR is doing. */
+export function stepText(t: TFunction, step: PrStep): string {
+  const steps: Record<PrStep, string> = {
+    message: t('scm.pr.step.message'),
+    commit: t('scm.reason.committing'),
+    push: t('scm.pr.step.push'),
+    details: t('scm.pr.step.details'),
+    create: t('scm.pr.creating')
+  }
+  return steps[step]
 }
 
 /** Why a menu row is greyed out. */

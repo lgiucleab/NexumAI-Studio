@@ -2836,7 +2836,8 @@
       "commitPush": "Commit & Push",
       "commitSync": "Commit & Sync",
       "amend": "Amend Last Commit",
-      "commitForcePush": "Commit & Force Push"
+      "commitForcePush": "Commit & Force Push",
+      "createPrDetails": "Create PR with details…"
     },
     "reason": {
       "committing": "Committing…",
@@ -2896,7 +2897,13 @@
       "needBase": "Choose a base branch.",
       "creating": "Creating…",
       "leftOut_one": "{{count}} changed file isn't committed, so it won't be in the pull request.",
-      "leftOut_other": "{{count}} changed files aren't committed, so they won't be in the pull request."
+      "leftOut_other": "{{count}} changed files aren't committed, so they won't be in the pull request.",
+      "oneClick": "Commit, push and create a pull request",
+      "step": {
+        "message": "Writing the commit message…",
+        "push": "Pushing…",
+        "details": "Writing the pull request…"
+      }
     },
     "discardDialog": {
       "file": "Discard changes to “{{name}}”?",
@@ -2935,7 +2942,9 @@
       "lint": "Lint",
       "details": "Details",
       "hide": "Hide details",
-      "dismiss": "Dismiss"
+      "dismiss": "Dismiss",
+      "pr": "Pull request not created",
+      "retry": "Try again"
     }
   },
   "tabs": {

@@ -37,6 +37,8 @@ export type ScmInput = {
   base: string | null
   headPushed: boolean
   hasCommits: boolean
+  /** A chat can write the commit message now. */
+  canWrite: boolean
 }
 
 /** Why the button is what it is: an i18n key under `scm.reason`. */
@@ -121,9 +123,25 @@ export function decide(s: ScmInput): Primary {
   return off('commit', 'upToDate')
 }
 
-/** A new PR makes sense: a pushed branch other than the base, with no open or merged PR. */
-function canCreatePr(s: ScmInput): boolean {
-  return !!s.branch && !!s.upstream && s.branch !== s.base && (!s.pr || s.pr.state === 'closed')
+/** A new PR makes sense: a branch other than the base, with no open or merged PR. */
+export function canCreatePr(s: ScmInput): boolean {
+  return !!s.branch && s.hasCommits && s.branch !== s.base && (!s.pr || s.pr.state === 'closed')
+}
+
+/** Why Create PR can't run now. It commits and pushes first, but never forces a push. */
+export function createPrHint(s: ScmInput, form = false): MenuItem['hint'] {
+  if (!canCreatePr(s)) {
+    return 'upToDate'
+  }
+  if (s.conflicts) {
+    return 'conflicts'
+  }
+  if (s.behind > 0) {
+    return 'pullFirst'
+  }
+  // The form has a title of its own.
+  const commits = s.staged > 0 || s.stageable
+  return !form && commits && !s.message && !s.canWrite ? 'needsMessage' : undefined
 }
 
 /** A menu row: what it runs, and why it can't when it can't. */
@@ -138,6 +156,7 @@ export type MenuItem = {
     | 'fastForward'
     | 'publish'
     | 'createPr'
+    | 'createPrDetails'
     | 'forcePush'
     | 'fetch'
   disabled: boolean
@@ -190,7 +209,8 @@ export function menuItems(s: ScmInput, primary: Primary): MenuItem[] {
     row('pull', !published ? 'notPublished' : s.behind === 0 ? 'upToDate' : undefined),
     row('fastForward', !published ? 'notPublished' : s.behind === 0 ? 'upToDate' : undefined),
     row('publish', published ? 'published' : !s.branch ? 'notPublished' : undefined),
-    row('createPr', canCreatePr(s) && s.ahead === 0 ? undefined : 'upToDate'),
+    row('createPr', createPrHint(s)),
+    row('createPrDetails', createPrHint(s, true)),
     row('forcePush', published && s.ahead > 0 ? undefined : 'upToDate'),
     row('fetch', published ? undefined : 'notPublished')
   ]

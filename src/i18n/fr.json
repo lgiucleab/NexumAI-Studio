@@ -2836,7 +2836,8 @@
       "commitPush": "Commit et push",
       "commitSync": "Commit et synchroniser",
       "amend": "Modifier le dernier commit",
-      "commitForcePush": "Commit et force push"
+      "commitForcePush": "Commit et force push",
+      "createPrDetails": "Créer la PR avec des détails…"
     },
     "reason": {
       "committing": "Commit en cours…",
@@ -2896,7 +2897,13 @@
       "needBase": "Choisissez une branche de base.",
       "creating": "Création…",
       "leftOut_one": "{{count}} fichier modifié n’est pas validé : il ne sera pas dans la pull request.",
-      "leftOut_other": "{{count}} fichiers modifiés ne sont pas validés : ils ne seront pas dans la pull request."
+      "leftOut_other": "{{count}} fichiers modifiés ne sont pas validés : ils ne seront pas dans la pull request.",
+      "oneClick": "Faire un commit, un push et créer une pull request",
+      "step": {
+        "message": "Rédaction du message de commit…",
+        "push": "Push en cours…",
+        "details": "Rédaction de la pull request…"
+      }
     },
     "discardDialog": {
       "file": "Abandonner les modifications de « {{name}} » ?",
@@ -2935,7 +2942,9 @@
       "lint": "Lint",
       "details": "Détails",
       "hide": "Masquer les détails",
-      "dismiss": "Fermer"
+      "dismiss": "Fermer",
+      "pr": "Pull request non créée",
+      "retry": "Réessayer"
     }
   },
   "tabs": {

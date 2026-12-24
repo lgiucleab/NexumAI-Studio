@@ -164,3 +164,15 @@ async fn pull_and_sync_reconcile_diverged_branches() {
     assert_eq!((st.ahead, st.behind), (0, 0));
     assert!(d.path().join("b.txt").exists());
 }
+
+#[tokio::test]
+async fn a_branch_is_pushed_again_only_when_its_remote_lacks_the_commit() {
+    let (d, _remote) = with_remote();
+    git(d.path(), &["checkout", "-q", "-b", "fix", "origin/main"]);
+    // Its commit is on the remote, but the branch itself is not.
+    assert!(!published(d.path()).await);
+    push(d.path(), PushMode::Plain).await.unwrap();
+    assert!(published(d.path()).await);
+    git(d.path(), &["commit", "-q", "--allow-empty", "-m", "more"]);
+    assert!(!published(d.path()).await);
+}

@@ -6,14 +6,13 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GitPullRequestArrowIcon, SparklesIcon } from 'lucide-react'
-import { toast } from 'sonner'
 import * as api from '../../lib/api'
 import type { ApiError, GitStatus, GitTarget, Session, StackParent } from '../../lib/api'
 import { Checkbox } from '../../components/ui/checkbox'
 import { Tip } from '../../components/ui/tooltip'
 import { cn } from '../../lib/cn'
-import { errorText, toastError } from '../../lib/toast'
-import { toastPrOpened } from './prToast'
+import { toastError } from '../../lib/toast'
+import { draftChosen, keepDraft, prOpened, splitText } from './createPr'
 import type { Scm } from './useScm'
 
 /** The inline Create PR composer, in place of the commit box. */
@@ -32,7 +31,7 @@ export function PrComposer({
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [base, setBase] = useState(scm.base ?? '')
-  const [draft, setDraft] = useState(false)
+  const [draft, setDraft] = useState(draftChosen)
   const [writing, setWriting] = useState(false)
   /** The base's own open pull request, which this one can go on top of. */
   const [parent, setParent] = useState<StackParent | null>(null)
@@ -67,13 +66,8 @@ export function PrComposer({
       url = await api.scmPrCreate(target, { title, body, base, draft })
     })
     if (ok) {
-      toastPrOpened(url)
-      const number = Number(/\/(\d+)\/?$/.exec(url)?.[1])
-      if (parent && stacked && number) {
-        await api
-          .scmStackAdd(target, parent.number, number)
-          .catch((e: ApiError) => toast.error(t('stack.notAdded'), { description: errorText(e) }))
-      }
+      keepDraft(draft)
+      await prOpened(target, url, stacked ? parent : null)
       scm.setComposer(false)
       await scm.loadPr()
     }
@@ -92,9 +86,9 @@ export function PrComposer({
               void api
                 .scmWritePr(session.id, base, target.repo)
                 .then((text) => {
-                  const [first, ...rest] = text.trim().split('\n')
-                  setTitle(first.replace(/^#+\s*/, ''))
-                  setBody(rest.join('\n').trim())
+                  const written = splitText(text)
+                  setTitle(written.title)
+                  setBody(written.body)
                 })
                 .catch((e: ApiError) => e.code !== 'task.stopped' && toastError(e))
                 .finally(() => setWriting(false))
