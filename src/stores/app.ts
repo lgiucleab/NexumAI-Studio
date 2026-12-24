@@ -67,6 +67,7 @@ import { useSettings } from './settings'
 import { useCreating } from './creating'
 import { useFollowUps } from './followUps'
 import { useLimits } from './limits'
+import { rememberModels } from './models'
 import { chatsBack, terminalEnded } from './restart'
 import { announceRemoved } from './cleanup'
 import { useHooks } from './hooks'
@@ -1082,6 +1083,10 @@ export const useApp = create<State & Actions>()((set, get) => {
     ) {
       const offered = { models: event.models ?? [], modes: event.modes ?? [] }
       set((s) => ({ cliOptions: { ...s.cliOptions, [accountId]: offered } }))
+      // Codex is asked for its list, which tells newer from older ones.
+      if (offered.models.length > 0 && session.client !== 'codex') {
+        rememberModels(accountId, offered.models)
+      }
     }
   }
 

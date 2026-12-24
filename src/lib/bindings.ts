@@ -1624,6 +1624,14 @@ export type MessageFields = {
 /**  The interface a theme is for. */
 export type Mode = "dark" | "light";
 
+/**  Model ids, as the CLI's `--model` takes them, in the CLI's own order. */
+export type ModelList = {
+	/**  The newest of each kind: the menu's main rows. */
+	main: string[],
+	/**  Older ones, under "More models". */
+	more: string[],
+};
+
 /**  The full name and alias the user typed; each wins over the sign-in name. */
 export type Names = {
 	fullName: string | null,

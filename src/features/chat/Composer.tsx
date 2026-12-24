@@ -39,6 +39,7 @@ import { Checkbox } from '../../components/ui/checkbox'
 import { Tip } from '../../components/ui/tooltip'
 import { LinkChip } from '../links/LinkMark'
 import type { DraftLink } from '../../stores/app'
+import { loadModels, modelsOf, useModels } from '../../stores/models'
 import { useSetup } from '../../stores/setup'
 import { cn } from '../../lib/cn'
 import { hostOf } from '../../lib/place'
@@ -59,7 +60,6 @@ import {
   type MentionDetail,
   type Token
 } from './mentions'
-import { MODELS } from './models'
 import { ModelMenu } from './ModelMenu'
 import { displayModel } from './modelName'
 import { OptionPill, type Choice } from './OptionPill'
@@ -316,6 +316,7 @@ export function Composer(p: ComposerProps) {
   }, [text])
 
   const client = p.account?.client ?? 'claude'
+  const known = useModels((s) => s[p.account?.id ?? ''])
   // Claude's options are known here; every other CLI reports its own.
   const fromCli = client !== 'claude'
   const cliModes = (p.cliOptions?.modes ?? KNOWN_MODES[client] ?? []).filter((m) => !SKIPS.test(m))
@@ -645,7 +646,9 @@ export function Composer(p: ComposerProps) {
     values.map((value) => ({ value, label: label(value) }))
   const model = fromCli ? offered(p.options.model, p.cliOptions?.models) : p.options.model
   const stops = effortStops(client)
-  const offeredModels = fromCli ? p.cliOptions?.models : undefined
+  // Its CLI's own list; before that was asked, what this chat's CLI named, else the built-in one.
+  const named = fromCli ? p.cliOptions?.models : undefined
+  const modelList = modelsOf(client, known ?? (named && { main: named, more: [] }))
   const savedLevel = stops ? levelFromStored(stops, p.options.effort) : ''
   // The pill follows the drag; the slider gets only the saved level, or it would see the
   // dragged level as already committed and never report the release.
@@ -904,6 +907,8 @@ export function Composer(p: ComposerProps) {
           </span>
           <span className="ml-auto flex items-center gap-1.5">
             <ModelMenu
+              // The last known lists show at once; what the CLIs answer replaces them.
+              onOpen={() => p.accounts.forEach((a) => void loadModels(a))}
               accent={clientAccent(client)}
               label={
                 p.handingOff ? (
@@ -919,8 +924,8 @@ export function Composer(p: ComposerProps) {
               }
               disabled={p.handingOff}
               client={client}
-              models={[null, ...(offeredModels ?? MODELS[client]?.main.map((m) => m.id) ?? [])]}
-              more={offeredModels ? [] : (MODELS[client]?.more.map((m) => m.id) ?? [])}
+              models={[null, ...modelList.main]}
+              more={modelList.more}
               model={model}
               onModel={(m) => p.onOptions({ model: m })}
               stops={stops}

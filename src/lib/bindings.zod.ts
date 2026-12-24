@@ -890,6 +890,11 @@ export const messageFieldsSchema = z.object({
 
 export const modeSchema = z.union([z.literal("dark"), z.literal("light")]);
 
+export const modelListSchema = z.object({
+    main: z.array(z.string()),
+    more: z.array(z.string())
+});
+
 export const namesSchema = z.object({
     fullName: z.string().nullable(),
     alias: z.string().nullable()

@@ -111,6 +111,7 @@ import type {
   MarketDetails,
   Marketplace,
   MergePair,
+  ModelList,
   PendingDevice,
   PermissionDecision,
   PhoneStatus,
@@ -306,6 +307,7 @@ export type {
   MarketItem,
   Marketplace,
   MergePair,
+  ModelList,
   PendingDevice,
   PermissionDecision,
   PhoneInfo,
@@ -574,6 +576,9 @@ export const accountsRemove = (id: string) => call<void>('accounts_remove', none
 /** The account's sign-in status; `null` when its CLI cannot tell (Gemini, OpenCode). */
 export const accountsStatus = (id: string) =>
   call<AccountStatus | null>('accounts_status', s.accountStatusSchema.nullable(), { id })
+/** The models the account's CLI offers now; null when it only says so in a chat. */
+export const accountsModels = (id: string) =>
+  call<ModelList | null>('accounts_models', s.modelListSchema.nullable(), { id })
 /** Checks one CLI on this device; `update` also asks how an installed one is updated. */
 export const clientsCheck = (client: ClientKind, update = false) =>
   call<ClientCheck>('clients_check', s.clientCheckSchema, { client, update })

@@ -157,13 +157,7 @@ impl AgentAdapter for CodexAdapter {
                 "version": env!("CARGO_PKG_VERSION")}, "capabilities": null});
             request(&wire, "initialize", info).await?;
             wire.write(&json!({"method": "initialized"})).await?;
-            let models: Vec<String> = request(&wire, "model/list", json!({})).await?["data"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter(|m| m["hidden"] != true)
-                .filter_map(|m| m["model"].as_str().map(String::from))
-                .collect();
+            let models = super::models::shown(&request(&wire, "model/list", json!({})).await?);
             let params = thread_params(project_dir, &options, &models);
             let opened = match &options.resume {
                 Some(id) => {

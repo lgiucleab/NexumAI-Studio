@@ -309,6 +309,7 @@ pub fn run() {
             commands::shared_config_copy,
             commands::accounts_remove,
             commands::accounts_status,
+            commands::accounts_models,
             commands::agents_list,
             commands::clients_check,
             commands::clients_install,

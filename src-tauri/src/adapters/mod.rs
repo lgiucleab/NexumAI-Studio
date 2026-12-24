@@ -19,6 +19,7 @@ pub mod limit;
 mod line_diff;
 pub mod mcp;
 pub mod mcp_apps;
+pub mod models;
 pub mod pi;
 pub mod pty;
 

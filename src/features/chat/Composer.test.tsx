@@ -7,6 +7,7 @@ import { expect, test, vi } from 'vitest'
 import en from '../../i18n/en.json'
 import type { Account } from '../../lib/api'
 import { TooltipProvider } from '../../components/ui/tooltip'
+import * as api from '../../lib/api'
 import { Composer, type ComposerProps } from './Composer'
 import { ConvertError } from './image-convert/convert'
 import type * as Convert from './image-convert/convert'
@@ -675,4 +676,23 @@ test('a reply shows what it answers, sends its quote, and Esc gives it up', asyn
   expect(p.onSend).toHaveBeenLastCalledWith('/compact now', [])
   await userEvent.type(box, '{Escape}')
   expect(onReplyDone).toHaveBeenCalledTimes(3)
+})
+
+test('opening the model menu asks the CLI, and a new model appears by itself', async () => {
+  const ask = vi
+    .spyOn(api, 'accountsModels')
+    .mockResolvedValue({ main: ['claude-opus-9-1'], more: ['claude-opus-5-5'] })
+  render(
+    <Composer
+      {...props({
+        isDraft: true,
+        account: { ...account, id: 'fresh' },
+        accounts: [{ ...account, id: 'fresh' }]
+      })}
+      reportedModel="claude-opus-5-5"
+    />
+  )
+  await userEvent.click(screen.getByRole('button', { name: /^Opus 5\.5/ }))
+  expect(await screen.findByRole('menuitem', { name: /Opus 9\.1/ })).toBeInTheDocument()
+  expect(ask).toHaveBeenCalledWith('fresh')
 })

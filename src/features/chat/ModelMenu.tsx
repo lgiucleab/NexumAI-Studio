@@ -14,7 +14,7 @@ import { AccountListBox } from '../accounts/AccountListBox'
 import { cn } from '../../lib/cn'
 import type { EffortStops } from './effort'
 import { displayModel } from './modelName'
-import { MODELS } from './models'
+import { modelsOf, useModels } from '../../stores/models'
 import { CLIENT_ORDER, type SwitchTarget } from './switchTargets'
 import { ClientBadge } from '../../components/ClientBadge'
 import type { ClientKind } from '../../lib/api'
@@ -23,6 +23,8 @@ import type { ClientKind } from '../../lib/api'
 export type ModelMenuProps = {
   /** The button's content: the model name and effort level. */
   label: ReactNode
+  /** The menu opens. */
+  onOpen?: () => void
   /** Greys the button (a hand-off is being written). */
   disabled?: boolean
   /** The AI this chat runs on. */
@@ -59,6 +61,7 @@ const row =
 export function ModelMenu(p: ModelMenuProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
+  const lists = useModels()
   const [pane, setPane] = useState<'effort' | 'more' | 'switch' | null>(null)
   // The chip sits at the composer's right edge: panes open to its left, or above on narrow windows.
   const narrow = window.innerWidth < 640
@@ -69,7 +72,9 @@ export function ModelMenu(p: ModelMenuProps) {
     setOpen(on)
     if (!on) {
       setPane(null)
+      return
     }
+    p.onOpen?.()
   }
   /** Picks a model and closes the menu. */
   const pick = (m: string | null) => {
@@ -91,10 +96,10 @@ export function ModelMenu(p: ModelMenuProps) {
       return []
     }
     const target = ts.find((x) => x.state === 'ok') ?? ts[0]
-    // Most CLIs list their models only once they run, so their default is offered.
-    const main = MODELS[client]?.main.map((m) => m.id) ?? [null]
-    const more = MODELS[client]?.more.map((m) => m.id) ?? []
-    return [{ client, target, main, more }]
+    const list = modelsOf(client, lists[target.account.id])
+    // Most CLIs list their models only once they run, so until then their default is offered.
+    const main = list.main.length > 0 ? list.main : [null]
+    return [{ client, target, main, more: list.more }]
   })
   /** One other AI's model row: labelled "AI · model", greyed when it can't take the chat now. */
   const otherRow = (o: (typeof others)[number], m: string | null) => {

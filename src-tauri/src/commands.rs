@@ -12,6 +12,7 @@ use crate::adapters::codex::CodexAdapter;
 use crate::adapters::discovery::{account_env, cli_of, find_cli};
 use crate::adapters::mcp::{McpAction, McpServers};
 use crate::adapters::mcp_apps::McpAppRequest;
+use crate::adapters::models::{self, ModelList};
 use crate::adapters::pi::PiAdapter;
 use crate::adapters::pty::{KeptTerminal, PtyEvent, PtyService, command_args};
 use crate::adapters::{AdapterError, AgentAdapter, ClientKind, agents, child, install};
@@ -985,6 +986,16 @@ pub async fn accounts_status(
     }
     let cli = cli_of(&a.to_ref(), None)?;
     Ok(auth_status(&cli, &a.to_ref(), &[]).await?)
+}
+
+/// The models `id`'s CLI offers now; None when it only says so in a chat.
+#[tauri::command]
+pub async fn accounts_models(
+    state: State<'_, AppState>,
+    id: Uuid,
+) -> Result<Option<ModelList>, ApiError> {
+    let a = account(state.ready()?, id)?.to_ref();
+    Ok(models::list(&a, None, &[]).await?)
 }
 
 /// One agent as Settings › Agents and the chat menus show it.
