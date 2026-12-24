@@ -44,3 +44,4 @@ playwright-report/
 
 # The helper built for a release (scripts/sidecar.ts)
 src-tauri/binaries/
+*.tsbuildinfo
