@@ -7,6 +7,13 @@ import { Button } from '@/components/ui/button'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ClientBadge } from '../../components/ClientBadge'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '../../components/ui/select'
 import type { Session } from '../../lib/api'
 import { useApp } from '../../stores/app'
 
@@ -36,21 +43,20 @@ export function ContinueHere({ session }: { session: Session }) {
       ) : (
         <>
           <div className="flex items-center gap-2.5">
-            <label className="flex items-center gap-2">
-              <span className="text-[13px] text-faint">{t('chat.remote.account')}</span>
-              {account && <ClientBadge client={account.client} />}
-              <select
-                className="rounded-lg border border-input bg-default px-2 py-1"
-                value={account?.id}
-                onChange={(e) => setPicked(e.target.value)}
-              >
+            <span className="text-[13px] text-faint">{t('chat.remote.account')}</span>
+            {account && <ClientBadge client={account.client} />}
+            <Select value={account?.id} onValueChange={setPicked}>
+              <SelectTrigger size="sm" aria-label={t('chat.remote.account')}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
                 {usable.map((a) => (
-                  <option key={a.id} value={a.id}>
+                  <SelectItem key={a.id} value={a.id}>
                     {a.name}
-                  </option>
+                  </SelectItem>
                 ))}
-              </select>
-            </label>
+              </SelectContent>
+            </Select>
             {project?.path ? (
               <Button
                 type="button"

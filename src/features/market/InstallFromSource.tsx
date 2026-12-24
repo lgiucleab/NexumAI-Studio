@@ -28,7 +28,7 @@ export function InstallFromSource({
   const gemini = client === 'gemini'
   return (
     <form
-      className="mx-6 mb-3 flex max-w-[560px] flex-col gap-1"
+      className="flex flex-col gap-1"
       onSubmit={(e) => {
         e.preventDefault()
         const s = value.trim()

@@ -43,7 +43,12 @@ export function SetupNotice() {
             {t('setup.notice', { count })}
           </p>
           <div className="flex items-center gap-1.5 pt-0.5">
-            <Button type="button" size="xs" onClick={() => useSetup.getState().show()}>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={() => useSetup.getState().show()}
+            >
               {t('setup.setUp')}
             </Button>
             <Button

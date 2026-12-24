@@ -23,16 +23,16 @@
     },
     "session": {
       "not_found": "Ese elemento ya no existe.",
-      "in_cli_view": "Esa sesión está abierta en la vista CLI. Ciérrala para volver al chat.",
+      "in_cli_view": "Esa sesión está abierta en la vista de terminal. Ciérrala para volver al chat.",
       "busy": "Esa sesión está en marcha. Detenla primero.",
       "already_answered": "Ya se ha respondido.",
       "bad_nest": "Un chat no se puede anidar bajo sí mismo, bajo un chat anidado en él ni bajo un chat de otro proyecto.",
       "no_copy": "Este agente no puede copiar su conversación, así que no puede continuar en otra pestaña. El chat quedó como estaba."
     },
     "cli": {
-      "missing": "La CLI no está instalada o NexumAI Studio no la encuentra.",
-      "failed": "La CLI no pudo iniciarse o se detuvo inesperadamente.",
-      "too_old": "Esta versión de la CLI es demasiado antigua para los chats. Actualízala en Ajustes › Cuentas y agentes.",
+      "missing": "El agente no está instalado o NexumAI Studio no lo encuentra.",
+      "failed": "El agente no pudo iniciarse o se detuvo inesperadamente.",
+      "too_old": "Este agente es demasiado antiguo para los chats. Actualízalo en Ajustes › Cuentas y agentes.",
       "install": "No se pudo cambiar el comando nexum. Puede que haya otro programa con ese nombre.",
       "not_allowed": "Tu organización no permite este cliente de IA en este equipo."
     },
@@ -1056,8 +1056,8 @@
       "ok": "Cambiar",
       "cancel": "Cancelar"
     },
-    "cliDivider": "Continúa en la vista CLI",
-    "worktreeOn": "Nuevo worktree",
+    "cliDivider": "Continúa en la vista de terminal",
+    "worktreeOn": "Copia separada nueva",
     "worktreeOff": "Misma carpeta",
     "worktreeNeedsCommit": "Los worktrees necesitan un repositorio git con al menos un commit.",
     "sharedWarning": "⚠ Otra sesión está trabajando en esta carpeta. Ambas editarán los mismos archivos.",
@@ -1278,7 +1278,7 @@
     "resetsIn": "{{h}} h {{m}} min",
     "percent": "{{pct}} %",
     "stopFirst": "Detén la respuesta primero",
-    "viewSwitch": "Chat o CLI",
+    "viewSwitch": "Chat o terminal",
     "run": "Ejecutar",
     "stop": "Detener",
     "closeCli": {
@@ -1322,14 +1322,14 @@
     "push": "Push",
     "dismiss": "Descartar",
     "loading": "Leyendo el estado de git…",
-    "worktreeTitle": "Worktree",
+    "worktreeTitle": "Copia separada",
     "worktreeBefore": "Esta sesión trabaja en su propia copia en",
     "worktreeAfter": ". Se conserva cuando la sesión termina.",
-    "deleteWorktree": "Eliminar worktree…",
+    "deleteWorktree": "Eliminar esta copia…",
     "stopFirst": "Detén la sesión primero.",
     "sharedTitle": "Misma carpeta",
     "sharedText": "Otra sesión está trabajando en esta carpeta. Ambas editarán los mismos archivos.",
-    "deleteTitle": "¿Eliminar este worktree?",
+    "deleteTitle": "¿Eliminar esta copia separada?",
     "deleteText": "Se eliminan la carpeta y la rama {{branch}}, con todo el trabajo sin commit o sin subir que tengan. La conversación no se podrá reanudar después.",
     "delete": "Eliminar",
     "cancel": "Cancelar",
@@ -1349,7 +1349,7 @@
     "mergeInto": "Fusionar en {{branch}}",
     "mergeIntoProject": "Fusionar en el proyecto",
     "prOpen": "PR abierta en GitHub",
-    "commitFirst": "Haz commit de los cambios del worktree primero.",
+    "commitFirst": "Haz commit de los cambios de esta copia primero.",
     "merging": "Fusionando {{from}} → {{into}}",
     "conflicts_one": "{{count}} archivo con conflictos",
     "conflicts_other": "{{count}} archivos con conflictos",
@@ -1374,8 +1374,8 @@
     "contents": "Contenido",
     "previewOf": "Vista previa de {{name}}",
     "noHeadings": "Sin encabezados",
-    "deleting": "Eliminando el worktree {{branch}}…",
-    "deleteFailed": "No se pudo eliminar el worktree {{branch}}",
+    "deleting": "Eliminando la copia {{branch}}…",
+    "deleteFailed": "No se pudo eliminar la copia {{branch}}",
     "deleteRetry": "Reintentar",
     "deleteAnyway": "Eliminar sin el script",
     "noGitHere": "Los cambios aparecerán aquí cuando esta carpeta tenga git."
@@ -1499,11 +1499,9 @@
   },
   "market": {
     "title": "Plugins",
-    "installingInto": "Instalando en",
     "pickAccount": "Elegir cuenta",
     "allAccounts_one": "Todas las cuentas de {{client}} ({{count}})",
     "allAccounts_other": "Todas las cuentas de {{client}} ({{count}})",
-    "providers": "Proveedores",
     "sectionsLabel": "Secciones",
     "sections": {
       "all": "Todo",
@@ -1597,16 +1595,16 @@
     "syncBody": "Muestra aquí los plugins, skills y conectores de tus otros ordenadores para instalarlos con un clic. Tus sesiones de las CLI nunca se sincronizan.",
     "syncOff": "Configura antes la sincronización en Ajustes → Sincronización y privacidad.",
     "groups": {
-      "connectors": "Conectores (MCP)",
+      "connectors": "Conectores",
       "plugins": "Plugins",
       "skills": "Skills",
       "elsewhere": "En tus otros ordenadores"
     },
-    "emptyInstalled": "Aún no hay nada instalado para {{client}}. Añade algo desde una fuente o desde la CLI.",
+    "emptyInstalled": "Aún no hay nada instalado para {{client}}.",
     "enabledLabel": "{{name}} activado",
     "catalog": {
       "title": "Catálogo de conectores",
-      "hint": "Conectores populares, añadidos con el propio comando de la CLI. Inicias sesión en el servicio cuando la CLI lo pida.",
+      "hint": "Conectores populares, que se añaden con un clic. Inicias sesión en el servicio cuando el agente lo pida.",
       "add": "Añadir",
       "addOne": "Añadir {{name}}",
       "added": "Añadido",
@@ -1648,7 +1646,14 @@
       "addTo": "Añadir a {{account}}",
       "mine": "Compartidas por ti"
     },
-    "checking": "Comprobando los conectores…"
+    "checking": "Comprobando los conectores…",
+    "searchPlugins": "Buscar plugins",
+    "connector": "Conector",
+    "seeWhy": "Ver por qué",
+    "why": {
+      "failed": "El agente probó este conector y no obtuvo respuesta. Revisa abajo su dirección o comando. Si está mal, quita el conector y añádelo de nuevo.",
+      "needsSignIn": "Este conector necesita que inicies sesión. Hazlo en Ajustes › Conexiones."
+    }
   },
   "sync": {
     "title": "Sincronización",
@@ -1807,7 +1812,7 @@
     "likelyOut": "A este ritmo, puede que ya esté agotado",
     "nearly": "Casi agotado",
     "noReadings": "Aún no hay lecturas: llegan con el próximo turno de chat de esta cuenta.",
-    "notReported": "Esta CLI no informa de sus límites a NexumAI Studio.",
+    "notReported": "Este agente no informa de sus límites a NexumAI Studio.",
     "duration": "{{h}} h {{m}} min",
     "durationDays": "{{d}} d {{h}} h",
     "ago": {
@@ -1840,7 +1845,7 @@
       "handOver": "Traspaso",
       "command": "Comando guardado",
       "shell": "Terminal",
-      "cliView": "Vista CLI"
+      "cliView": "Vista de terminal"
     },
     "oneShot": {
       "continue_here": "Continuar aquí",
@@ -1973,7 +1978,7 @@
   "compare": {
     "button": "Comparar",
     "title": "Comparar dos chats",
-    "body": "Los dos chats reciben el mismo mensaje. Cada uno trabaja en su propio worktree si el proyecto es un repositorio git.",
+    "body": "Los dos chats reciben el mismo mensaje. Cada uno trabaja en su propia copia separada del proyecto si este usa git.",
     "a": "Chat A",
     "b": "Chat B",
     "prompt": "Mensaje",
@@ -2063,7 +2068,7 @@
     "hostHint": "Host SSH. Los nuevos empiezan activados.",
     "mute": "Silenciar notificaciones",
     "muteChat": "Este chat",
-    "muteWorktree": "Este worktree",
+    "muteWorktree": "Esta copia separada",
     "muted": "Notificaciones silenciadas",
     "openChat": "Abrir chat",
     "openTerminal": "Abrir terminal",
@@ -2190,7 +2195,7 @@
     },
     "new": {
       "title": "Nuevo equipo",
-      "body": "Tres agentes planifican, construyen y revisan en un mismo worktree. Tú apruebas cada traspaso.",
+      "body": "Tres agentes planifican, construyen y revisan en una misma copia separada del proyecto. Tú apruebas cada traspaso.",
       "task": "Tarea",
       "taskPlaceholder": "En qué trabaja el equipo",
       "account": "Cuenta para {{role}}",
@@ -2198,7 +2203,7 @@
       "auto": "Traspasar automáticamente, hasta",
       "rounds": "rondas",
       "roundsLabel": "Rondas",
-      "worktree": "El equipo trabaja en un worktree nuevo.",
+      "worktree": "El equipo trabaja en una copia separada nueva.",
       "noAccounts": "Añade antes una cuenta de Claude Code u OpenCode.",
       "start": "Crear equipo",
       "cancel": "Cancelar",
@@ -2208,7 +2213,7 @@
     "card": {
       "sendTo": "Enviar a {{role}}",
       "round": "ronda {{n}} de {{max}}",
-      "withDiff": "+ los cambios del worktree",
+      "withDiff": "+ los cambios hechos hasta ahora",
       "send": "Enviar",
       "edit": "Editar",
       "done": "Listo",
@@ -2220,14 +2225,14 @@
       "setup": "Tipo de equipo",
       "title": "Coordinador y trabajadores",
       "roles": "Planificador, constructor, revisor",
-      "body": "Un agente divide el objetivo en tareas y da cada una a un trabajador en su propio worktree. Revisa y fusiona lo que vuelve.",
+      "body": "Un agente divide el objetivo en tareas y da cada una a un trabajador en su propia copia separada. Revisa y fusiona lo que vuelve.",
       "name": "Nombre",
       "namePlaceholder": "Versión 0.4",
       "goal": "Objetivo",
       "goalPlaceholder": "¿Qué debe estar hecho cuando el equipo termine?",
       "account": "Cuenta del coordinador",
       "mode": "Modo del coordinador",
-      "note": "Trabaja en un worktree nuevo. Los trabajadores te preguntan antes de editar, y cada uno gasta los límites de su cuenta.",
+      "note": "Trabaja en una copia separada nueva. Los trabajadores te preguntan antes de editar, y cada uno gasta los límites de su cuenta.",
       "start": "Empezar",
       "workers": "Trabajadores",
       "count": "Trabajadores: {{n}}",
@@ -2309,7 +2314,7 @@
     "openPr": "Abrir PR",
     "openIn": "Abrir en",
     "chat": "Chat",
-    "cliView": "Vista CLI",
+    "cliView": "Vista de terminal",
     "pin": "Fijar",
     "unpin": "Dejar de fijar",
     "markUnread": "Marcar como no leído",
@@ -2330,7 +2335,7 @@
     "delete": "Eliminar",
     "deleteTitle": "¿Eliminar «{{title}}»?",
     "deleteBody": "El chat y sus mensajes se quitan de NexumAI Studio en todos los dispositivos. No se puede deshacer.",
-    "removeWorktree": "Quitar también su carpeta de worktree",
+    "removeWorktree": "Quitar también su copia separada",
     "pinned": "Fijado",
     "unread": "No leído",
     "archived_one": "Archivados ({{count}})",
@@ -2478,7 +2483,7 @@
       },
       "parallel": {
         "title": "Empieza otra tarea en paralelo",
-        "body": "Cada sesión nueva puede tener su propio worktree, así los agentes no se pisan."
+        "body": "Cada sesión nueva puede tener su propia copia separada, así los agentes no se pisan."
       }
     },
     "compare": {
@@ -2507,16 +2512,16 @@
     "done": "Hecho",
     "steps": {
       "cli": {
-        "title": "Instala una CLI de programación",
-        "body": "NexumAI Studio usa la CLI oficial que instales: Claude Code, Codex, Gemini u OpenCode."
+        "title": "Instala un agente de programación",
+        "body": "NexumAI Studio usa el programa oficial que instales: Claude Code, Codex, Gemini u OpenCode."
       },
       "signIn": {
         "title": "Inicia sesión en una cuenta",
-        "body": "Cada cuenta inicia sesión con su propia CLI."
+        "body": "Cada cuenta inicia sesión con su propio agente."
       },
       "project": {
         "title": "Añade un proyecto",
-        "body": "Elige una carpeta para NexumAI Studio. Cada chat puede tener su propio worktree para que los agentes no se pisen."
+        "body": "Elige una carpeta para NexumAI Studio. Cada chat puede tener su propia copia separada para que los agentes no se pisen."
       },
       "sync": {
         "title": "Activa la sincronización",
@@ -2524,15 +2529,15 @@
       },
       "device": {
         "title": "Configura este dispositivo",
-        "body": "Tus cuentas vienen de otro dispositivo. Instala aquí la CLI de cada una e inicia sesión."
+        "body": "Tus cuentas vienen de otro dispositivo. Instala aquí el agente de cada una e inicia sesión."
       },
       "chat": {
         "title": "Empieza un chat",
         "body": "Pide a un agente que lea, explique o cambie tu código."
       },
       "worktree": {
-        "title": "Trabaja en un worktree",
-        "body": "Inicia una sesión en su propio worktree para probar algo sin tocar tu rama."
+        "title": "Trabaja en una copia separada",
+        "body": "Inicia una sesión en su propia copia para probar algo sin tocar tus archivos."
       },
       "review": {
         "title": "Revisa un diff",
@@ -2695,8 +2700,8 @@
         "keywords": "nuevo chat, nueva sesión, empezar chat, crear chat"
       },
       "newWorktreeChat": {
-        "title": "Nuevo chat en un worktree",
-        "description": "Empieza un chat en su propio worktree de git.",
+        "title": "Nuevo chat en una copia separada",
+        "description": "Empieza un chat en su propia copia del proyecto (un worktree de git).",
         "keywords": "nuevo worktree, crear worktree, añadir worktree"
       },
       "newTerminal": {
@@ -3052,7 +3057,7 @@
     }
   },
   "creating": {
-    "working": "Creando worktree",
+    "working": "Creando una copia separada",
     "copying": "Copiando archivos compartidos",
     "percent": "{{percent}} %",
     "failed": "No se pudo crear: {{reason}}",
@@ -3063,9 +3068,9 @@
     "cancelNamed": "Cancelar la creación de {{title}}",
     "dismissNamed": "Descartar {{title}}",
     "placeholder": "Pregunta lo que quieras. Lo que envíes ahora esperará su turno",
-    "retryToSend": "Reintenta crear el worktree para poder enviar",
+    "retryToSend": "Reintenta crear la copia para poder enviar",
     "steps": {
-      "worktree": "Crear worktree",
+      "worktree": "Crear la copia separada",
       "files": "Copiar archivos compartidos",
       "start": "Iniciar {{agent}}"
     }
@@ -3101,7 +3106,7 @@
     "delete": "Eliminar {{n}}…",
     "deleteTitle": "¿Eliminar estos chats? ({{n}})",
     "deleteBody": "Los chats y sus mensajes se eliminan de NexumAI Studio en todos los dispositivos. No se puede deshacer.",
-    "removeWorktrees": "Eliminar también las carpetas de sus worktrees"
+    "removeWorktrees": "Quitar también sus copias separadas"
   },
   "childChats": {
     "new": "Nuevo chat hijo",
@@ -3701,7 +3706,7 @@
     "precheckHint": "Un comando en la carpeta del proyecto. La automatización solo se ejecuta si termina bien. Se detiene a los 60 s.",
     "project": "Proyecto",
     "where": "Dónde",
-    "newWorktree": "Un worktree nuevo cada vez",
+    "newWorktree": "Una copia separada nueva cada vez",
     "folder": "La carpeta del proyecto",
     "account": "Agente y cuenta",
     "late": "Si el ordenador estaba apagado",
@@ -3763,7 +3768,7 @@
       "daily": "Todos los días",
       "weekdays": "Días laborables",
       "weekly": "Una vez por semana",
-      "custom": "Personalizado (cron)",
+      "custom": "Regla propia",
       "day": "Día",
       "time": "Hora",
       "minute": "En el minuto",
@@ -3772,7 +3777,9 @@
       "hourlyAt": "Cada hora, a y {{minute}}",
       "dailyAt": "Todos los días, {{time}}",
       "weekdaysAt": "Días laborables, {{time}}",
-      "weeklyAt": "Cada {{day}}, {{time}}"
+      "weeklyAt": "Cada {{day}}, {{time}}",
+      "own": "Una regla propia",
+      "monthlyAt_ordinal_other": "El {{count}} de cada mes, {{time}}"
     },
     "templates": {
       "audit": {
@@ -3818,7 +3825,7 @@
     "nobody": "Nadie",
     "startWork": "Empezar",
     "review": "Revisar",
-    "hasWorktree": "Tiene un worktree",
+    "hasWorktree": "Tiene una copia separada",
     "loading": "Cargando…",
     "empty": "No hay nada abierto",
     "emptyBody": "Aquí aparecen las incidencias y los pull requests abiertos.",

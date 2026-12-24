@@ -1,5 +1,6 @@
 /** Tests for the connector actions: adding goes through the CLI in the terminal. */
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 
 const calls: Record<string, unknown[][]> = {}
@@ -18,7 +19,7 @@ vi.mock('../../components/Terminal', async () => {
 })
 
 await import('../../i18n')
-const { ConnectorActions } = await import('./ConnectorActions')
+const { AddMenu } = await import('./AddMenu')
 
 test('add connector opens the terminal and runs nothing itself', async () => {
   const account = {
@@ -30,8 +31,9 @@ test('add connector opens the terminal and runs nothing itself', async () => {
     icon: null,
     createdAt: 1
   }
-  render(<ConnectorActions account={account} onDone={() => {}} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Add connector' }))
+  render(<AddMenu account={account} onSource={() => {}} onDone={() => {}} />)
+  await userEvent.click(screen.getByRole('button', { name: 'Add' }))
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Add connector' }))
   expect(screen.getByText(/keys and secrets stay in the CLI/)).toBeInTheDocument()
   await vi.waitFor(() => expect(calls.marketTerminal).toHaveLength(1))
   expect(calls.marketTerminal[0].slice(0, 2)).toEqual(['c1', { kind: 'addConnector' }])

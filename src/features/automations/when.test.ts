@@ -1,6 +1,7 @@
 /** Tests for how an automation's schedule is read, written and said. */
 import type { TFunction } from 'i18next'
 import { expect, test } from 'vitest'
+import i18n from '../../i18n'
 import { dayAndTime, readWhen, sayWhen, writeWhen } from './when'
 
 const t = ((key: string, o?: object) =>
@@ -30,14 +31,31 @@ test('anything else is kept as it was typed', () => {
   }
 })
 
-test('a schedule is said in words, a custom one as typed', () => {
+test('a schedule is said in words', () => {
   expect(sayWhen('FREQ=DAILY;BYHOUR=9;BYMINUTE=0', t, 'es')).toBe(
     'automations.when.dailyAt{"time":"9:00"}'
   )
   expect(sayWhen('FREQ=WEEKLY;BYDAY=TH;BYHOUR=14;BYMINUTE=0', t, 'es')).toBe(
     'automations.when.weeklyAt{"day":"jueves","time":"14:00"}'
   )
-  expect(sayWhen('0 9 1 * *', t, 'es')).toBe('0 9 1 * *')
+})
+
+test('a cron line or RRULE of one time a day is said in words too', () => {
+  const say = (rule: string) => sayWhen(rule, i18n.t, 'en').replaceAll('\u202f', ' ')
+  expect(say('0 9 1 * *')).toBe('1st of each month, 9:00 AM')
+  expect(say('30 14 22 * *')).toBe('22nd of each month, 2:30 PM')
+  expect(say('0 9 * * *')).toBe('Every day, 9:00 AM')
+  expect(say('0 9 * * 1-5')).toBe('Weekdays, 9:00 AM')
+  expect(say('0 9 * * 0')).toBe('Every Sunday, 9:00 AM')
+  expect(say('0 9 * * 1,4')).toBe('Every Monday and Thursday, 9:00 AM')
+  expect(say('FREQ=WEEKLY;BYDAY=MO,TH;BYHOUR=9;BYMINUTE=0')).toBe(
+    'Every Monday and Thursday, 9:00 AM'
+  )
+  expect(say('15 * * * *')).toBe('Every hour, at :15')
+  // Anything with more to it is not guessed at.
+  for (const rule of ['*/5 9 * * *', '0 9 1 * 1', '0 9 1 6 *', 'FREQ=MONTHLY;BYDAY=1MO']) {
+    expect(say(rule)).toBe('A rule of its own')
+  }
 })
 
 test('a time says its day by its distance', () => {

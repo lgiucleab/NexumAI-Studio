@@ -71,6 +71,23 @@ test("Teams: Orca's frame with a count, every team with its round, Open and New 
   expect(screen.getByRole('dialog', { name: en.teams.new.title })).toBeInTheDocument()
 })
 
+test('an empty page has its one button in the middle, and no search', () => {
+  useApp.setState({ teams: {} })
+  show('teams')
+  expect(screen.queryByRole('searchbox')).toBeNull()
+  const add = screen.getByRole('button', { name: en.teams.add })
+  expect(screen.getByRole('banner')).not.toContainElement(add)
+})
+
+test("Compare: the page uses the app's own menus", () => {
+  show('compare')
+  // Radix keeps a hidden one inside a form.
+  expect(document.querySelector('select:not([aria-hidden])')).toBeNull()
+  expect(screen.getByRole('combobox', { name: en.rail.compare.project })).toHaveTextContent(
+    project.name
+  )
+})
+
 test('Teams: search narrows the list', () => {
   show('teams')
   fireEvent.change(screen.getByRole('searchbox', { name: en.rail.teams.search }), {

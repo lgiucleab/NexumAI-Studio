@@ -63,7 +63,7 @@ export function SizeRow(props: {
       <Button type="button" size="xs" variant="ghost" onClick={() => onDone(null)}>
         {t('common.cancel')}
       </Button>
-      <Button type="submit" size="xs" disabled={!typed}>
+      <Button variant="outline" type="submit" size="xs" disabled={!typed}>
         {t('browser.size.apply')}
       </Button>
     </form>

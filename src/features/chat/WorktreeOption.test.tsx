@@ -73,13 +73,13 @@ beforeEach(() => {
 
 test('draft shows the worktree pill on by default when another session is active', () => {
   render(draft)
-  expect(screen.getByRole('button', { name: /New worktree/ })).toHaveClass('text-primary')
+  expect(screen.getByRole('button', { name: /New separate copy/ })).toHaveClass('text-primary')
   expect(screen.queryByText(/same files/)).toBeNull()
 })
 
 test('turning the worktree off while another session is active shows the warning', () => {
   render(draft)
-  fireEvent.click(screen.getByRole('button', { name: /New worktree/ }))
+  fireEvent.click(screen.getByRole('button', { name: /New separate copy/ }))
   expect(useApp.getState().draft.useWorktree).toBe(false)
   expect(screen.getByRole('button', { name: /Same folder/ })).toBeInTheDocument()
   expect(screen.getByText(/same files/)).toBeInTheDocument()

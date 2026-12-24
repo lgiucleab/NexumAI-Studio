@@ -10,22 +10,22 @@ import { Button } from '@/components/ui/button'
 import { toastError } from '../../lib/toast'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { PlusIcon } from '../../components/icons'
 import { Blocks, Sparkles, TriangleAlertIcon } from 'lucide-react'
 import { DelayedLoadingStatus } from '../../components/ui/DelayedLoadingStatus'
 import { EmptyState } from '../../components/ui/empty-state'
 import { Alert, AlertDescription } from '../../components/ui/alert'
+import { Dialog, DialogContent, DialogTitle } from '../../components/ui/dialog'
 import { Switch } from '../../components/ui/switch'
 import * as api from '../../lib/api'
 import type { Account, MarketItem, SyncedPlugin, TerminalAction } from '../../lib/api'
-import { cn } from '../../lib/cn'
 import { useApp } from '../../stores/app'
 import { targetAccounts, useMarket } from '../../stores/market'
 import { useSync } from '../../stores/sync'
 import { AccountDialog } from '../accounts/AccountDialog'
 import { SignInDialog } from '../accounts/SignInDialog'
+import { RailPageHeader, RailPageSearch } from '../rail/RailPage'
 import { AccountPicker } from './AccountPicker'
-import { ConnectorActions } from './ConnectorActions'
+import { AddMenu } from './AddMenu'
 import { ConnectorCatalog } from './ConnectorCatalog'
 import { ConsentDialog } from './ConsentDialog'
 import { DetailPanel } from './DetailPanel'
@@ -33,7 +33,6 @@ import { InstallFromSource } from './InstallFromSource'
 import { InstalledList } from './InstalledList'
 import { MarketplacesView } from './MarketplacesView'
 import { OpenCodeUninstallDialog } from './OpenCodeUninstallDialog'
-import { ProviderTabs } from './ProviderTabs'
 import { SkillLinksDialog } from './SkillLinksDialog'
 import { TerminalQueueDialog } from './TerminalQueueDialog'
 
@@ -134,15 +133,15 @@ export function PluginsScreen({ only }: { only?: 'skills' } = {}) {
   const items = useMemo(
     () =>
       (m.page?.items ?? []).filter(
-        (i) =>
-          i.installed &&
-          (!skillsOnly ||
-            (!i.kinds.plugin && !i.kinds.connector && i.name.toLowerCase().includes(q)))
+        (i) => i.installed && (!skillsOnly || (!i.kinds.plugin && !i.kinds.connector))
       ),
-    [m.page, skillsOnly, q]
+    [m.page, skillsOnly]
   )
+  const found = useMemo(() => items.filter((i) => i.name.toLowerCase().includes(q)), [items, q])
   const here = new Set(items.map((i) => syncKey(m.client, i)))
-  const elsewhere = skillsOnly ? [] : sync.synced.filter((p) => !here.has(p.itemId))
+  const elsewhere = skillsOnly
+    ? []
+    : sync.synced.filter((p) => !here.has(p.itemId) && p.name.toLowerCase().includes(q))
 
   /** On/off for one row. */
   const toggle = (item: MarketItem) =>
@@ -162,84 +161,47 @@ export function PluginsScreen({ only }: { only?: 'skills' } = {}) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {/* Orca's rail page band (spec 4.5), then the provider tabs. */}
-      <header className="border-b border-border">
-        <div className="flex h-13 shrink-0 items-center gap-3 border-b border-border pr-[max(1.5rem,calc(var(--wc)+0.75rem))] pl-6">
-          <h2 className="text-[15px] font-semibold">
-            {skillsOnly ? t('rail.pages.skills') : t('rail.pages.plugins')}
-          </h2>
-          <AccountPicker accounts={accounts} />
-          {skillsOnly && current && (
-            <Button
-              type="button"
-              onClick={() => setLinks(true)}
-              variant="secondary"
-              size="toolbar"
-              className="ml-auto"
-            >
-              {t('market.share.links')}
-            </Button>
-          )}
-          {skillsOnly && (
-            <input
-              type="search"
-              aria-label={t('rail.skills.search')}
-              placeholder={t('rail.skills.search')}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className={cn(
-                'h-7 w-56 rounded-md border border-input bg-transparent px-2 text-[13px] outline-none placeholder:text-faint focus:border-muted-foreground',
-                !current && 'ml-auto'
-              )}
-            />
-          )}
-          {hasAccount && !skillsOnly && (
-            <Button
-              type="button"
-              aria-expanded={fromSource}
-              onClick={() => setSourceFor(fromSource ? null : m.client)}
-              variant="secondary"
-              size="sm"
-              className="ml-auto"
-            >
-              <PlusIcon width={12} height={12} />
-              {t('market.addFromSource')}
-            </Button>
-          )}
-        </div>
-        <div className="px-6">
-          <ProviderTabs value={m.client} onChange={setClient} />
-        </div>
-      </header>
+      <RailPageHeader
+        title={t(skillsOnly ? 'rail.pages.skills' : 'rail.pages.plugins')}
+        actions={
+          <>
+            {hasAccount && (
+              <RailPageSearch
+                label={t(skillsOnly ? 'rail.skills.search' : 'market.searchPlugins')}
+                value={query}
+                onChange={setQuery}
+              />
+            )}
+            <AccountPicker />
+            {skillsOnly && current && (
+              <Button type="button" variant="outline" onClick={() => setLinks(true)} size="sm">
+                {t('market.share.links')}
+              </Button>
+            )}
+            {!skillsOnly && current && (
+              <AddMenu
+                account={current}
+                onSource={() => setSourceFor(m.client)}
+                onDone={() => void load(true)}
+              />
+            )}
+          </>
+        }
+      />
       <div className="flex min-h-0 flex-1">
         <div ref={setScroller} className="min-w-0 flex-1 overflow-y-auto px-6 pb-6">
           {!hasAccount ? (
-            <div className="mt-6 flex items-center gap-3 rounded-[10px] border border-input bg-surface px-4 py-3 text-[14px] text-muted-foreground">
-              {t('market.noAccounts', { client: clientName })}
-              <Button type="button" onClick={() => setAdding(true)} size="sm" className="ml-auto">
+            <EmptyState
+              icon={skillsOnly ? Sparkles : Blocks}
+              title={t('market.noAccounts', { client: clientName })}
+              className="h-full"
+            >
+              <Button type="button" onClick={() => setAdding(true)} size="sm">
                 {t('market.addAccount', { client: clientName })}
               </Button>
-            </div>
+            </EmptyState>
           ) : (
             <>
-              {fromSource && (
-                <div className="mt-4 rounded-[10px] border border-border">
-                  {withMarketplaces ? (
-                    <MarketplacesView />
-                  ) : (
-                    <div className="pt-3">
-                      <InstallFromSource
-                        client={m.client}
-                        onInstall={(id) =>
-                          m.client === 'gemini'
-                            ? setTerminal({ kind: 'install', id })
-                            : setNpmPending(id)
-                        }
-                      />
-                    </div>
-                  )}
-                </div>
-              )}
               {npmPending && (
                 <div className="mt-3 max-w-[560px]">
                   <ConsentDialog
@@ -253,11 +215,54 @@ export function PluginsScreen({ only }: { only?: 'skills' } = {}) {
                   />
                 </div>
               )}
+              {m.page?.cliMissing && (
+                <Alert variant="warning" className="mt-3 text-[13px]">
+                  <TriangleAlertIcon aria-hidden />
+                  <AlertDescription className="text-[13px]">
+                    {t('market.cliMissing', { client: clientName })}
+                  </AlertDescription>
+                </Alert>
+              )}
+              {!m.page && m.busy && (
+                <DelayedLoadingStatus label={t('market.loading')} className="py-6" />
+              )}
+              {m.page && !m.checking && found.length === 0 && elsewhere.length === 0 && (
+                <EmptyState
+                  icon={skillsOnly ? Sparkles : Blocks}
+                  title={
+                    q
+                      ? t('market.empty')
+                      : t(skillsOnly ? 'rail.skills.empty' : 'market.emptyInstalled', {
+                          client: clientName
+                        })
+                  }
+                />
+              )}
+              {m.page && m.checking && !skillsOnly && (
+                <DelayedLoadingStatus label={t('market.checking')} className="pt-4" />
+              )}
+              <InstalledList
+                items={found}
+                elsewhere={elsewhere}
+                busy={m.busy}
+                onOpen={(item) => void m.select(item.id)}
+                onToggle={toggle}
+                onRemove={(item) => void remove(item)}
+                onInstall={(p) => void m.select(p.itemId)}
+                scrollElement={scroller}
+              />
+              {current && m.page && !skillsOnly && !q && (
+                <ConnectorCatalog
+                  account={current}
+                  installed={items}
+                  onDone={() => void load(true)}
+                />
+              )}
               {!skillsOnly && (
-                <div className="flex items-center gap-3.5 border-b border-border py-3.5">
+                <div className="flex items-center gap-3.5 mt-6 border-t border-border py-3.5">
                   <div className="min-w-0 flex-1">
                     {t('market.syncTitle')}
-                    <p className="mt-0.5 text-[14px] text-muted-foreground">
+                    <p className="mt-0.5 text-[13px] text-muted-foreground">
                       {syncReady ? t('market.syncBody') : t('market.syncOff')}
                     </p>
                   </div>
@@ -269,57 +274,33 @@ export function PluginsScreen({ only }: { only?: 'skills' } = {}) {
                   />
                 </div>
               )}
-              {m.page?.cliMissing && (
-                <Alert variant="warning" className="mt-3 text-[13px]">
-                  <TriangleAlertIcon aria-hidden />
-                  <AlertDescription className="text-[13px]">
-                    {t('market.cliMissing', { client: clientName })}
-                  </AlertDescription>
-                </Alert>
-              )}
-              {current && !skillsOnly && (
-                <div className="mt-3 flex justify-end">
-                  <ConnectorActions account={current} onDone={() => void load(true)} />
-                </div>
-              )}
-              {!m.page && m.busy && (
-                <DelayedLoadingStatus label={t('market.loading')} className="py-6" />
-              )}
-              {m.page && !m.checking && items.length === 0 && elsewhere.length === 0 && (
-                <EmptyState
-                  icon={skillsOnly ? Sparkles : Blocks}
-                  title={
-                    skillsOnly
-                      ? t('rail.skills.empty', { client: clientName })
-                      : t('market.emptyInstalled', { client: clientName })
-                  }
-                />
-              )}
-              {m.page && m.checking && !skillsOnly && (
-                <DelayedLoadingStatus label={t('market.checking')} className="pt-4" />
-              )}
-              <InstalledList
-                items={items}
-                elsewhere={elsewhere}
-                busy={m.busy}
-                onOpen={(item) => void m.select(item.id)}
-                onToggle={toggle}
-                onRemove={(item) => void remove(item)}
-                onInstall={(p) => void m.select(p.itemId)}
-                scrollElement={scroller}
-              />
-              {current && m.page && !skillsOnly && (
-                <ConnectorCatalog
-                  account={current}
-                  installed={items}
-                  onDone={() => void load(true)}
-                />
-              )}
             </>
           )}
         </div>
         {hasAccount && <DetailPanel onTerminal={setTerminal} />}
       </div>
+      {fromSource && (
+        <Dialog open onOpenChange={(o) => !o && setSourceFor(null)}>
+          <DialogContent>
+            <DialogTitle>{t('market.addFromSource')}</DialogTitle>
+            {withMarketplaces ? (
+              <MarketplacesView />
+            ) : (
+              <InstallFromSource
+                client={m.client}
+                onInstall={(id) => {
+                  setSourceFor(null)
+                  if (m.client === 'gemini') {
+                    setTerminal({ kind: 'install', id })
+                  } else {
+                    setNpmPending(id)
+                  }
+                }}
+              />
+            )}
+          </DialogContent>
+        </Dialog>
+      )}
       {links && current && (
         <SkillLinksDialog
           account={current}

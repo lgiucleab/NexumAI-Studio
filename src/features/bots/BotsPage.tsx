@@ -35,23 +35,24 @@ export function BotsPage() {
       yes: t('common.remove'),
       run: () => botsRemove(id).catch((e: ApiError) => toastError(e))
     })
+  const empty = list?.length === 0
+  // On an empty page the one button is in the middle, else in the header.
+  const add = (
+    <Button size="sm" disabled={!ready} onClick={() => setEditing(null)}>
+      {t('bots.new')}
+    </Button>
+  )
   return (
     <RailPage
       label={t('rail.pages.bots')}
       header={
-        <RailPageHeader
-          title={t('rail.pages.bots')}
-          count={list?.length}
-          actions={
-            <Button size="sm" disabled={!ready} onClick={() => setEditing(null)}>
-              {t('bots.new')}
-            </Button>
-          }
-        />
+        <RailPageHeader title={t('rail.pages.bots')} count={list?.length} actions={!empty && add} />
       }
     >
-      {list?.length === 0 && (
-        <EmptyState icon={BotIcon} title={t('bots.empty')} description={t('bots.about')} />
+      {empty && (
+        <EmptyState icon={BotIcon} title={t('bots.empty')} description={t('bots.about')}>
+          {add}
+        </EmptyState>
       )}
       <div className="flex w-full max-w-[640px] flex-col gap-4 px-6 py-5 empty:hidden">
         {list?.map((row) => (

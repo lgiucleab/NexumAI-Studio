@@ -195,9 +195,9 @@ test('a single group with a chat keeps the full chat header and its Chat / CLI s
       <PaneGrid />
     </>
   )
-  expect(screen.getAllByRole('group', { name: 'Chat or CLI' })).toHaveLength(1)
+  expect(screen.getAllByRole('group', { name: 'Chat or terminal' })).toHaveLength(1)
   expect(screen.getByRole('banner')).toContainElement(
-    screen.getByRole('group', { name: 'Chat or CLI' })
+    screen.getByRole('group', { name: 'Chat or terminal' })
   )
 })
 

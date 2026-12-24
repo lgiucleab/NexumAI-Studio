@@ -23,7 +23,7 @@ import {
 import { AutomationDetail } from './AutomationDetail'
 import { AutomationDialog } from './AutomationDialog'
 import { RunState } from './RunState'
-import { dayAndTime, sayWhen } from './when'
+import { dayAndTime, ruleOf, sayWhen } from './when'
 
 const FILTERS = ['all', 'on', 'paused'] as const
 
@@ -49,6 +49,13 @@ export function AutomationsPage() {
       (filter === 'all' || setup.enabled === (filter === 'on'))
   )
   const head = 'px-3 py-2 text-left text-[12px] font-medium text-muted-foreground'
+  const empty = list?.length === 0
+  // On an empty page the one button is in the middle, else in the header.
+  const add = (
+    <Button size="sm" disabled={!hasProjects} onClick={() => setCreating(true)}>
+      {t('automations.new')}
+    </Button>
+  )
   return (
     <RailPage
       label={t('rail.pages.automations')}
@@ -56,31 +63,31 @@ export function AutomationsPage() {
         <RailPageHeader
           title={t('rail.pages.automations')}
           count={list?.length}
-          actions={
-            <Button size="sm" disabled={!hasProjects} onClick={() => setCreating(true)}>
-              {t('automations.new')}
-            </Button>
-          }
+          actions={!empty && add}
         />
       }
       toolbar={
-        <RailPageToolbar>
-          <RailPageSearch label={t('automations.search')} value={query} onChange={setQuery} />
-          <FilterPills
-            label={t('rail.filters.label')}
-            value={filter}
-            options={FILTERS.map((f) => ({ value: f, label: t(`automations.filters.${f}`) }))}
-            onChange={setFilter}
-          />
-        </RailPageToolbar>
+        !empty && (
+          <RailPageToolbar>
+            <RailPageSearch label={t('automations.search')} value={query} onChange={setQuery} />
+            <FilterPills
+              label={t('rail.filters.label')}
+              value={filter}
+              options={FILTERS.map((f) => ({ value: f, label: t(`automations.filters.${f}`) }))}
+              onChange={setFilter}
+            />
+          </RailPageToolbar>
+        )
       }
     >
-      {list?.length === 0 && (
+      {empty && (
         <EmptyState
           icon={CalendarClock}
           title={t('automations.empty')}
           description={t('automations.about')}
-        />
+        >
+          {add}
+        </EmptyState>
       )}
       {rows.length > 0 && (
         <table className="w-full text-[13px]">
@@ -121,7 +128,9 @@ function Row({ automation, onOpen }: { automation: api.Automation; onOpen: () =>
         </button>
         <div className="text-[12px] text-faint">{place}</div>
       </td>
-      <td className="px-3">{sayWhen(setup.schedule, t, i18n.language)}</td>
+      <td className="px-3" title={ruleOf(setup.schedule)}>
+        {sayWhen(setup.schedule, t, i18n.language)}
+      </td>
       <td className="px-3">
         {setup.enabled ? dayAndTime(nextRunAt, i18n.language) : t('automations.paused')}
       </td>

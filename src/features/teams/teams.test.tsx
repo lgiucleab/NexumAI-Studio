@@ -165,7 +165,8 @@ test('the hand-over card sends, edits, redirects and dismisses', async () => {
   await userEvent.click(screen.getByRole('button', { name: en.teams.card.send }))
   expect(onSend).toHaveBeenLastCalledWith(undefined, 'Only the mic button.')
 
-  await userEvent.selectOptions(screen.getByLabelText(en.teams.card.other), 'planner')
+  await userEvent.click(screen.getByRole('button', { name: en.teams.card.other }))
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Send to Planner' }))
   expect(onSend).toHaveBeenLastCalledWith('planner', undefined)
   await userEvent.click(screen.getByRole('button', { name: en.teams.card.dismiss }))
   expect(onDismiss).toHaveBeenCalled()

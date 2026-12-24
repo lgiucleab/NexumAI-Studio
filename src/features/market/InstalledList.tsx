@@ -7,10 +7,12 @@
  */
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Button } from '@/components/ui/button'
 import { VirtualizedList } from '../../components/ui/virtualized-list'
 import { cn } from '../../lib/cn'
 import { Switch } from '../../components/ui/switch'
 import type { MarketItem, SyncedPlugin } from '../../lib/api'
+import { DOT } from '../chat/format'
 import { ServiceLogo } from './ServiceLogo'
 
 /** The groups, in the order shown. */
@@ -33,9 +35,8 @@ function Heading({ children }: { children: string }) {
   return <h3 className="mt-5 mb-0.5 text-[13px] font-medium text-muted-foreground">{children}</h3>
 }
 
-/** Small text button used for Remove and Install. */
-const textButton =
-  'flex-none rounded-md px-2 py-1 text-[13px] text-muted-foreground hover:bg-default hover:text-foreground disabled:opacity-50'
+/** A connector that didn't answer or has no sign-in: its row says so in amber, with "See why". */
+const isBroken = (item: MarketItem) => item.health === 'failed' || item.health === 'needsSignIn'
 
 /** An item's key; module-level so the windowed list sees the same function every render. */
 const itemKey = (item: MarketItem) => item.id
@@ -103,8 +104,18 @@ export function InstalledList({
                         className="min-w-0 flex-1 text-left"
                       >
                         <span className="block truncate">{item.name}</span>
-                        <span className="block truncate text-[13px] text-muted-foreground">
-                          {[item.description, item.source].filter(Boolean).join(' · ')}
+                        <span
+                          className={cn(
+                            'block truncate text-[13px] text-muted-foreground',
+                            isBroken(item) && 'text-caution'
+                          )}
+                        >
+                          {/* How a connector runs, or where a skill is, waits in its details. */}
+                          {g === 'connectors'
+                            ? [t('market.connector'), item.health && t(`mcp.health.${item.health}`)]
+                                .filter(Boolean)
+                                .join(DOT)
+                            : item.description || (g === 'plugins' && item.source)}
                         </span>
                       </button>
                       {item.hooks && (
@@ -116,15 +127,21 @@ export function InstalledList({
                           {t('market.hooks')}
                         </span>
                       )}
+                      {isBroken(item) && (
+                        <Button variant="outline" size="toolbar" onClick={() => onOpen(item)}>
+                          {t('market.seeWhy')}
+                        </Button>
+                      )}
                       {removable && (
-                        <button
+                        <Button
+                          variant="ghost-muted"
+                          size="toolbar"
                           type="button"
                           disabled={busy}
                           onClick={() => onRemove(item)}
-                          className={textButton}
                         >
                           {t('market.remove')}
-                        </button>
+                        </Button>
                       )}
                       {toggles && (
                         <Switch
@@ -150,14 +167,15 @@ export function InstalledList({
               <div key={p.itemId} className="flex items-center gap-3 py-[11px]">
                 <ServiceLogo name={p.name} />
                 <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                <button
+                <Button
+                  variant="ghost-muted"
+                  size="toolbar"
                   type="button"
                   disabled={busy}
                   onClick={() => onInstall(p)}
-                  className={textButton}
                 >
                   {t('market.install')}
-                </button>
+                </Button>
               </div>
             ))}
           </div>

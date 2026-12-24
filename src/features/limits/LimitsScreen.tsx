@@ -16,6 +16,7 @@ import {
 } from '../../lib/api'
 import { cn } from '../../lib/cn'
 import { useApp } from '../../stores/app'
+import { RailPageHeader } from '../rail/RailPage'
 import {
   DEFAULT_RATE,
   RATE_KEY,
@@ -210,53 +211,58 @@ export function LimitsScreen() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {/* Orca's rail page band (spec 4.5): 52 px, 24 px gutter, room for the window controls. */}
-      <header className="flex h-13 shrink-0 items-center gap-3 border-b border-border pr-[max(1.5rem,calc(var(--wc)+0.75rem))] pl-6">
-        <h2 className="text-[15px] font-semibold">{t('rail.pages.usage')}</h2>
-        <span className="text-[13px] text-faint">
-          {t('limits.updated')}
-          {lastTs > 0 && ` · ${t('limits.lastReading', { ago: ago(t, now - lastTs) })}`}
-        </span>
-        <label className="ml-auto flex items-center gap-1.5 text-[13px] text-muted-foreground">
-          {t('limits.rateLabel')}
-          <input
-            aria-label={t('limits.rate')}
-            value={rateText}
-            onChange={(e) => {
-              setRateText(e.target.value)
-              localStorage.setItem(RATE_KEY, e.target.value)
-            }}
-            className={cn(
-              'w-16 rounded-md border bg-background px-2 py-0.5 font-mono text-foreground',
-              rate == null ? 'border-red' : 'border-input'
-            )}
-          />
-          {t('limits.rate')}
-        </label>
-        <div
-          role="radiogroup"
-          aria-label={t('limits.periodLabel')}
-          className="flex rounded-lg border border-input p-0.5"
-        >
-          {PERIODS.map((p) => (
-            <button
-              key={p}
-              type="button"
-              role="radio"
-              aria-checked={p === period}
-              onClick={() => setPeriod(p)}
-              className={cn(
-                'rounded-md px-3 py-0.5 text-[13px]',
-                p === period
-                  ? 'text-foreground shadow-[inset_0_0_0_1.5px_var(--color-primary)]'
-                  : 'text-muted-foreground'
-              )}
+      <RailPageHeader
+        title={t('rail.pages.usage')}
+        meta={
+          <>
+            {t('limits.updated')}
+            {lastTs > 0 && ` · ${t('limits.lastReading', { ago: ago(t, now - lastTs) })}`}
+          </>
+        }
+        actions={
+          <>
+            <label className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+              {t('limits.rateLabel')}
+              <input
+                aria-label={t('limits.rate')}
+                value={rateText}
+                onChange={(e) => {
+                  setRateText(e.target.value)
+                  localStorage.setItem(RATE_KEY, e.target.value)
+                }}
+                className={cn(
+                  'w-16 h-6 rounded-md border bg-background px-2 font-mono text-foreground',
+                  rate == null ? 'border-red' : 'border-input'
+                )}
+              />
+              {t('limits.rate')}
+            </label>
+            <div
+              role="radiogroup"
+              aria-label={t('limits.periodLabel')}
+              className="flex rounded-lg border border-input p-0.5"
             >
-              {t(`limits.period.${p}`)}
-            </button>
-          ))}
-        </div>
-      </header>
+              {PERIODS.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  role="radio"
+                  aria-checked={p === period}
+                  onClick={() => setPeriod(p)}
+                  className={cn(
+                    'h-6 rounded-md px-3 text-[13px]',
+                    p === period
+                      ? 'text-foreground shadow-[inset_0_0_0_1.5px_var(--color-primary)]'
+                      : 'text-muted-foreground'
+                  )}
+                >
+                  {t(`limits.period.${p}`)}
+                </button>
+              ))}
+            </div>
+          </>
+        }
+      />
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-6 py-5">
         <div className="grid grid-cols-4 gap-3">
           <Tile

@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog'
 import { Tip } from '../../components/ui/tooltip'
 import { cn } from '../../lib/cn'
+import { Choice } from '../automations/Choice'
 import { claudeAccounts, useApp } from '../../stores/app'
 
 /** Chat accounts that aren't known to be signed out. */
@@ -76,21 +77,12 @@ export function CompareForm({ projectId, accountId, onStarted, autoFocus = false
   }
 
   const picker = (label: string, value: string, set: (v: string) => void) => (
-    <label className="flex flex-1 flex-col gap-1 text-[13px] text-muted-foreground">
-      {label}
-      <select
-        aria-label={label}
-        value={value}
-        onChange={(e) => set(e.target.value)}
-        className="rounded-md border border-input bg-default px-2 py-1.5 text-[14px] text-foreground"
-      >
-        {usable.map((x) => (
-          <option key={x.id} value={x.id}>
-            {x.name}
-          </option>
-        ))}
-      </select>
-    </label>
+    <Choice
+      label={label}
+      value={value}
+      options={usable.map((x) => ({ value: x.id, label: x.name }))}
+      onChange={set}
+    />
   )
 
   return (

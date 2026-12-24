@@ -236,8 +236,8 @@ export function SharedConfigPanel({ onClose }: { onClose?: () => void }) {
               {t(done === null ? 'shared.cancel' : 'shared.close')}
             </Button>
           )}
-          {/* With no other account there is nothing to copy to. */}
-          {status?.targets.length !== 0 && (
+          {/* With no other account chosen there is nothing to copy to. */}
+          {targets.length > 0 && (
             <Button
               type="button"
               disabled={busy || !changes}

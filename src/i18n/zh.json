@@ -23,16 +23,16 @@
     },
     "session": {
       "not_found": "该项目已不存在。",
-      "in_cli_view": "该会话已在 CLI 视图中打开。关闭后才能继续聊天。",
+      "in_cli_view": "该会话已在终端视图中打开。关闭后即可继续聊天。",
       "busy": "该会话正在运行。请先停止它。",
       "already_answered": "已回答。",
       "bad_nest": "聊天不能嵌套在自身下、其子聊天下，或其他项目的聊天下。",
       "no_copy": "此智能体无法复制对话，因此不能在其他标签页中继续。聊天保持原样。"
     },
     "cli": {
-      "missing": "未安装该 CLI，或 NexumAI Studio 找不到它。",
-      "failed": "CLI 无法启动或意外停止。",
-      "too_old": "此版本的 CLI 过旧，无法用于聊天。请在“设置 › 账户和智能体”中更新。",
+      "missing": "智能体未安装，或 NexumAI Studio 找不到它。",
+      "failed": "智能体无法启动或意外停止。",
+      "too_old": "此智能体版本过旧，无法用于聊天。请在“设置 › 账户和智能体”中更新。",
       "install": "无法更改 nexum 命令。可能已有同名的其他程序。",
       "not_allowed": "你的组织不允许在此计算机上使用此 AI 客户端。"
     },
@@ -1056,8 +1056,8 @@
       "ok": "更改",
       "cancel": "取消"
     },
-    "cliDivider": "已在 CLI 视图中继续",
-    "worktreeOn": "新建工作树",
+    "cliDivider": "已在终端视图中继续",
+    "worktreeOn": "新的独立副本",
     "worktreeOff": "同一文件夹",
     "worktreeNeedsCommit": "工作树需要至少有一次提交的 git 仓库。",
     "sharedWarning": "⚠ 另一个会话正在此文件夹中工作。两者会编辑相同的文件。",
@@ -1278,7 +1278,7 @@
     "resetsIn": "{{h}}h {{m}}m",
     "percent": "{{pct}}%",
     "stopFirst": "请先停止回复",
-    "viewSwitch": "聊天或 CLI",
+    "viewSwitch": "聊天或终端",
     "run": "运行",
     "stop": "停止",
     "closeCli": {
@@ -1322,14 +1322,14 @@
     "push": "推送",
     "dismiss": "忽略",
     "loading": "正在读取 git 状态…",
-    "worktreeTitle": "工作树",
+    "worktreeTitle": "独立副本",
     "worktreeBefore": "此会话在其自己的检出中工作，位于",
     "worktreeAfter": "。会话结束后它仍会保留。",
-    "deleteWorktree": "删除工作树…",
+    "deleteWorktree": "删除此副本…",
     "stopFirst": "请先停止会话。",
     "sharedTitle": "同一文件夹",
     "sharedText": "另一个会话正在此文件夹中工作。两者会编辑相同的文件。",
-    "deleteTitle": "删除此工作树？",
+    "deleteTitle": "删除此独立副本？",
     "deleteText": "文件夹和分支 {{branch}} 将被删除，其中任何未提交或未推送的工作也会丢失。之后无法恢复该对话。",
     "delete": "删除",
     "cancel": "取消",
@@ -1349,7 +1349,7 @@
     "mergeInto": "合并到 {{branch}}",
     "mergeIntoProject": "合并到项目",
     "prOpen": "PR 已在 GitHub 上创建",
-    "commitFirst": "请先提交工作树中的更改。",
+    "commitFirst": "请先提交此副本的更改。",
     "merging": "正在合并 {{from}} → {{into}}",
     "conflicts_one": "{{count}} 个文件有冲突",
     "conflicts_other": "{{count}} 个文件有冲突",
@@ -1374,8 +1374,8 @@
     "contents": "目录",
     "previewOf": "预览 {{name}}",
     "noHeadings": "没有标题",
-    "deleting": "正在删除工作树 {{branch}}…",
-    "deleteFailed": "无法删除工作树 {{branch}}",
+    "deleting": "正在删除副本 {{branch}}…",
+    "deleteFailed": "无法删除副本 {{branch}}",
     "deleteRetry": "重试",
     "deleteAnyway": "不运行脚本直接删除",
     "noGitHere": "此文件夹有 git 后，更改会显示在这里。"
@@ -1499,11 +1499,9 @@
   },
   "market": {
     "title": "插件",
-    "installingInto": "安装到",
     "pickAccount": "选择账户",
     "allAccounts_one": "所有 {{client}} 账户（{{count}}）",
     "allAccounts_other": "所有 {{client}} 账户（{{count}}）",
-    "providers": "提供商",
     "sectionsLabel": "分区",
     "sections": {
       "all": "全部",
@@ -1597,16 +1595,16 @@
     "syncBody": "在此列出你其他电脑上的插件、技能和连接器，以便一键安装。你的 CLI 登录绝不会同步。",
     "syncOff": "请先在“设置 → 同步和隐私”中设置同步。",
     "groups": {
-      "connectors": "连接器 (MCP)",
+      "connectors": "连接器",
       "plugins": "插件",
       "skills": "技能",
       "elsewhere": "在你的其他电脑上"
     },
-    "emptyInstalled": "尚未为 {{client}} 安装任何内容。请从来源或 CLI 添加。",
+    "emptyInstalled": "{{client}} 尚未安装任何内容。",
     "enabledLabel": "{{name}} 已开启",
     "catalog": {
       "title": "连接器目录",
-      "hint": "热门连接器，通过 CLI 自带的命令添加。CLI 提示时，你需要登录该服务。",
+      "hint": "热门连接器，一键添加。智能体提示时再登录该服务。",
       "add": "添加",
       "addOne": "添加 {{name}}",
       "added": "已添加",
@@ -1648,7 +1646,14 @@
       "addTo": "添加到 {{account}}",
       "mine": "你分享的"
     },
-    "checking": "正在检查连接器…"
+    "checking": "正在检查连接器…",
+    "searchPlugins": "搜索插件",
+    "connector": "连接器",
+    "seeWhy": "查看原因",
+    "why": {
+      "failed": "智能体尝试了此连接器，但没有得到响应。请检查下面的地址或命令。如果有误，请移除后重新添加。",
+      "needsSignIn": "此连接器需要登录。请在 设置 › 连接 中登录。"
+    }
   },
   "sync": {
     "title": "同步",
@@ -1806,7 +1811,7 @@
     "likelyOut": "按此速度，可能已用完",
     "nearly": "即将用完",
     "noReadings": "尚无读数：它们会随此账户的下一轮聊天到达。",
-    "notReported": "此 CLI 不会向 NexumAI Studio 报告其限额。",
+    "notReported": "此智能体不会向 NexumAI Studio 报告其限额。",
     "duration": "{{h}}h {{m}}m",
     "durationDays": "{{d}}d {{h}}h",
     "ago": {
@@ -1839,7 +1844,7 @@
       "handOver": "交接",
       "command": "已保存的命令",
       "shell": "终端",
-      "cliView": "CLI 视图"
+      "cliView": "终端视图"
     },
     "oneShot": {
       "continue_here": "在此继续",
@@ -1972,7 +1977,7 @@
   "compare": {
     "button": "对比",
     "title": "对比两个聊天",
-    "body": "两个聊天收到相同的提示。当项目是 git 仓库时，各自在自己的工作树中工作。",
+    "body": "两个聊天收到相同的提示。如果项目使用 git，各自在自己的独立副本中工作。",
     "a": "聊天 A",
     "b": "聊天 B",
     "prompt": "提示",
@@ -2062,7 +2067,7 @@
     "hostHint": "SSH 主机。新主机默认开启。",
     "mute": "静音通知",
     "muteChat": "此聊天",
-    "muteWorktree": "此工作树",
+    "muteWorktree": "此独立副本",
     "muted": "通知已静音",
     "openChat": "打开聊天",
     "openTerminal": "打开终端",
@@ -2189,7 +2194,7 @@
     },
     "new": {
       "title": "新建团队",
-      "body": "三个代理在同一个工作树中规划、构建和审查。每次交接都由你批准。",
+      "body": "三个智能体在项目的同一个独立副本中规划、构建和审查。每次交接都由你批准。",
       "task": "任务",
       "taskPlaceholder": "团队要处理的内容",
       "account": "{{role}}使用的账户",
@@ -2197,7 +2202,7 @@
       "auto": "自动交接，最多",
       "rounds": "轮",
       "roundsLabel": "轮数",
-      "worktree": "团队在新的工作树中工作。",
+      "worktree": "团队在新的独立副本中工作。",
       "noAccounts": "请先添加 Claude Code 或 OpenCode 账户。",
       "start": "启动团队",
       "cancel": "取消",
@@ -2207,7 +2212,7 @@
     "card": {
       "sendTo": "发送给{{role}}",
       "round": "第 {{n}} / {{max}} 轮",
-      "withDiff": "+ 工作树中的更改",
+      "withDiff": "+ 目前为止的更改",
       "send": "发送",
       "edit": "编辑",
       "done": "完成",
@@ -2219,14 +2224,14 @@
       "setup": "配置",
       "title": "协调者和执行者",
       "roles": "规划、实现、审查",
-      "body": "一个代理把目标拆成任务，分给各自 worktree 中的执行者，并检查和合并结果。",
+      "body": "一个智能体将目标拆分为任务，分给各自在独立副本中的工作者，并检查和合并结果。",
       "name": "名称",
       "namePlaceholder": "版本 0.4",
       "goal": "目标",
       "goalPlaceholder": "团队完成时应做好什么？",
       "account": "协调者的账号",
       "mode": "协调者的模式",
-      "note": "在新的 worktree 中工作。执行者编辑前会询问你，且各自占用其账号的额度。",
+      "note": "在新的独立副本中工作。工作者编辑前会询问你，各自使用其账户的限额。",
       "start": "开始",
       "workers": "执行者",
       "count": "执行者：{{n}}",
@@ -2308,7 +2313,7 @@
     "openPr": "创建 PR",
     "openIn": "打开方式",
     "chat": "聊天",
-    "cliView": "CLI 视图",
+    "cliView": "终端视图",
     "pin": "置顶",
     "unpin": "取消置顶",
     "markUnread": "标为未读",
@@ -2329,7 +2334,7 @@
     "delete": "删除",
     "deleteTitle": "删除“{{title}}”？",
     "deleteBody": "该聊天及其消息将从所有设备上的 NexumAI Studio 中移除。此操作无法撤销。",
-    "removeWorktree": "同时移除其工作树文件夹",
+    "removeWorktree": "同时移除其独立副本",
     "pinned": "已置顶",
     "unread": "未读",
     "archived_one": "已归档（{{count}}）",
@@ -2477,7 +2482,7 @@
       },
       "parallel": {
         "title": "并行开始另一项任务",
-        "body": "每个新会话都可以有自己的 worktree，代理之间互不干扰。"
+        "body": "每个新会话都可以有自己的独立副本，智能体之间互不干扰。"
       }
     },
     "compare": {
@@ -2506,16 +2511,16 @@
     "done": "已完成",
     "steps": {
       "cli": {
-        "title": "安装编程 CLI",
-        "body": "NexumAI Studio 运行你安装的官方 CLI：Claude Code、Codex、Gemini 或 OpenCode。"
+        "title": "安装编程智能体",
+        "body": "NexumAI Studio 运行你安装的官方 Claude Code、Codex、Gemini 或 OpenCode。"
       },
       "signIn": {
         "title": "登录一个账号",
-        "body": "每个账号都通过自己的 CLI 登录。"
+        "body": "每个账户通过自己的智能体登录。"
       },
       "project": {
         "title": "添加项目",
-        "body": "给 NexumAI Studio 指定一个文件夹。每个聊天都可以有自己的 worktree，代理之间互不干扰。"
+        "body": "为 NexumAI Studio 指定一个文件夹。每个聊天都可以有自己的独立副本，智能体之间互不干扰。"
       },
       "sync": {
         "title": "开启同步",
@@ -2523,15 +2528,15 @@
       },
       "device": {
         "title": "设置此设备",
-        "body": "你的账户来自另一台设备。在这里安装每个账户的 CLI 并登录。"
+        "body": "你的账户来自另一台设备。请在此安装每个账户的智能体并登录。"
       },
       "chat": {
         "title": "开始聊天",
         "body": "让代理阅读、解释或修改你的代码。"
       },
       "worktree": {
-        "title": "在 worktree 中工作",
-        "body": "在独立的 worktree 中开始会话，尝试改动而不碰你的分支。"
+        "title": "在独立副本中工作",
+        "body": "在单独的副本中启动会话，尝试新想法而不影响你的文件。"
       },
       "review": {
         "title": "审查差异",
@@ -2688,8 +2693,8 @@
         "keywords": "新建聊天, 新会话, 开始聊天, 创建聊天"
       },
       "newWorktreeChat": {
-        "title": "新建 worktree 聊天",
-        "description": "在独立的 git worktree 中开始一个聊天。",
+        "title": "在独立副本中新建聊天",
+        "description": "在项目的独立副本（git worktree）中开始聊天。",
         "keywords": "新建 worktree, 创建 worktree, 添加 worktree"
       },
       "newTerminal": {
@@ -3041,7 +3046,7 @@
     }
   },
   "creating": {
-    "working": "正在创建工作树",
+    "working": "正在创建独立副本",
     "copying": "正在复制共享文件",
     "percent": "{{percent}}%",
     "failed": "创建失败：{{reason}}",
@@ -3052,9 +3057,9 @@
     "cancelNamed": "取消创建 {{title}}",
     "dismissNamed": "关闭 {{title}}",
     "placeholder": "随便问。现在发送的消息会排队等候",
-    "retryToSend": "重试创建工作树后才能发送",
+    "retryToSend": "重试创建副本后才能发送",
     "steps": {
-      "worktree": "创建工作树",
+      "worktree": "创建独立副本",
       "files": "复制共享文件",
       "start": "启动 {{agent}}"
     }
@@ -3090,7 +3095,7 @@
     "delete": "删除 {{n}} 个…",
     "deleteTitle": "删除这些聊天？（{{n}}）",
     "deleteBody": "这些聊天及其消息将从所有设备上的 NexumAI Studio 中删除。此操作无法撤销。",
-    "removeWorktrees": "同时移除它们的工作树文件夹"
+    "removeWorktrees": "同时移除它们的独立副本"
   },
   "childChats": {
     "new": "新建子聊天",
@@ -3690,7 +3695,7 @@
     "precheckHint": "在项目文件夹中运行的命令。只有它成功结束，自动化才会运行。60 秒后会被停止。",
     "project": "项目",
     "where": "位置",
-    "newWorktree": "每次新建一个工作树",
+    "newWorktree": "每次使用新的独立副本",
     "folder": "项目文件夹",
     "account": "代理和账户",
     "late": "如果电脑当时关机",
@@ -3752,7 +3757,7 @@
       "daily": "每天",
       "weekdays": "工作日",
       "weekly": "每周一次",
-      "custom": "自定义（cron）",
+      "custom": "自定义规则",
       "day": "星期",
       "time": "时刻",
       "minute": "第几分钟",
@@ -3761,7 +3766,9 @@
       "hourlyAt": "每小时的第 {{minute}} 分钟",
       "dailyAt": "每天 {{time}}",
       "weekdaysAt": "工作日 {{time}}",
-      "weeklyAt": "每周（{{day}}）{{time}}"
+      "weeklyAt": "每周（{{day}}）{{time}}",
+      "own": "自定义规则",
+      "monthlyAt_ordinal_other": "每月 {{count}} 日 {{time}}"
     },
     "templates": {
       "audit": {
@@ -3807,7 +3814,7 @@
     "nobody": "无人",
     "startWork": "开始工作",
     "review": "审查",
-    "hasWorktree": "已有工作树",
+    "hasWorktree": "有独立副本",
     "loading": "正在加载…",
     "empty": "这里没有未关闭的内容",
     "emptyBody": "未关闭的议题和拉取请求会显示在这里。",

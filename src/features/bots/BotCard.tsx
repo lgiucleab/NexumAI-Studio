@@ -110,7 +110,7 @@ function Pair({ bot }: { bot: api.BotRow['bot'] }) {
       <p className="text-muted-foreground">{t('bots.pair', { name: bot.username })}</p>
       <div className="mt-2 flex items-center gap-3">
         <code className="font-mono text-[14px] select-text">{data.text}</code>
-        <Button size="xs" onClick={() => void api.openLink(data.link)}>
+        <Button variant="outline" size="xs" onClick={() => void api.openLink(data.link)}>
           {t('bots.openTelegram')}
         </Button>
       </div>

@@ -29,9 +29,9 @@ export function MarketplacesView() {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-6 py-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
       <form
-        className="flex max-w-[560px] gap-2"
+        className="flex gap-2"
         onSubmit={(e) => {
           e.preventDefault()
           const s = source.trim()

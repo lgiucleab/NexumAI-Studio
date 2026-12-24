@@ -97,39 +97,41 @@ export function TasksPage() {
         />
       }
       toolbar={
-        <RailPageToolbar>
-          <Segmented
-            label={t('issues.source')}
-            value={source}
-            options={ISSUE_SOURCES.map((s) => ({ value: s, label: t(`issues.sources.${s}`) }))}
-            onChange={(s) => {
-              setSource(s)
-              setLastSource(s)
-            }}
-          />
-          {KINDS[source].length > 1 && (
-            <FilterPills
-              label={t('issues.kind')}
-              value={kind}
-              options={KINDS[source].map((k) => ({ value: k, label: kindName(k) }))}
-              onChange={setKind}
+        projectId && (
+          <RailPageToolbar>
+            <Segmented
+              label={t('issues.source')}
+              value={source}
+              options={ISSUE_SOURCES.map((s) => ({ value: s, label: t(`issues.sources.${s}`) }))}
+              onChange={(s) => {
+                setSource(s)
+                setLastSource(s)
+              }}
             />
-          )}
-          {listed && (
-            <div className="ml-auto flex items-center gap-2">
+            {KINDS[source].length > 1 && (
               <FilterPills
-                label={t('rail.filters.label')}
-                value={mine ? 'mine' : 'all'}
-                options={[
-                  { value: 'all', label: t('rail.filters.all') },
-                  { value: 'mine', label: t('issues.mine') }
-                ]}
-                onChange={(v) => setMine(v === 'mine')}
+                label={t('issues.kind')}
+                value={kind}
+                options={KINDS[source].map((k) => ({ value: k, label: kindName(k) }))}
+                onChange={setKind}
               />
-              <RailPageSearch label={t('issues.search')} value={text} onChange={setText} />
-            </div>
-          )}
-        </RailPageToolbar>
+            )}
+            {listed && (
+              <div className="ml-auto flex items-center gap-2">
+                <FilterPills
+                  label={t('rail.filters.label')}
+                  value={mine ? 'mine' : 'all'}
+                  options={[
+                    { value: 'all', label: t('rail.filters.all') },
+                    { value: 'mine', label: t('issues.mine') }
+                  ]}
+                  onChange={(v) => setMine(v === 'mine')}
+                />
+                <RailPageSearch label={t('issues.search')} value={text} onChange={setText} />
+              </div>
+            )}
+          </RailPageToolbar>
+        )
       }
     >
       {!projectId ? (
@@ -137,7 +139,11 @@ export function TasksPage() {
           icon={ListTodo}
           title={t('issues.noProject')}
           description={t('issues.noProjectBody')}
-        />
+        >
+          <Button size="sm" onClick={() => void useApp.getState().addProject()}>
+            {t('sidebar.addProject')}
+          </Button>
+        </EmptyState>
       ) : listed ? (
         <List
           // A new service, project or refresh starts from nothing; a new search keeps its place.

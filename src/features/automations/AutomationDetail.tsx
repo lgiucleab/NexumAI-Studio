@@ -19,7 +19,7 @@ import { modeKey } from '../chat/modes'
 import { RailPage, RailPageHeader } from '../rail/RailPage'
 import { AutomationDialog } from './AutomationDialog'
 import { RunState } from './RunState'
-import { dayAndTime, sayWhen } from './when'
+import { dayAndTime, ruleOf, sayWhen } from './when'
 
 /** The page of one automation. */
 export function AutomationDetail({
@@ -52,7 +52,9 @@ export function AutomationDetail({
       header={
         <RailPageHeader
           title={setup.name}
-          meta={sayWhen(setup.schedule, t, i18n.language)}
+          meta={
+            <span title={ruleOf(setup.schedule)}>{sayWhen(setup.schedule, t, i18n.language)}</span>
+          }
           actions={
             <>
               <Button variant="ghost" size="sm" onClick={onBack}>

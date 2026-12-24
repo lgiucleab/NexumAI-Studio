@@ -36,32 +36,35 @@ export function TeamsPage() {
     }))
     .filter((g) => g.teams.length > 0)
   const total = projects.reduce((n, p) => n + (teams[p.id]?.length ?? 0), 0)
+  const empty = total === 0
+  // On an empty page the one button is in the middle, else in the header.
+  const add = (
+    <Button size="sm" disabled={!target} onClick={() => setCreating(true)}>
+      {t('teams.add')}
+    </Button>
+  )
   return (
     <RailPage
       label={t('rail.pages.teams')}
       header={
-        <RailPageHeader
-          title={t('rail.pages.teams')}
-          count={total}
-          actions={
-            <Button size="sm" disabled={!target} onClick={() => setCreating(true)}>
-              {t('teams.add')}
-            </Button>
-          }
-        />
+        <RailPageHeader title={t('rail.pages.teams')} count={total} actions={!empty && add} />
       }
       toolbar={
-        <RailPageToolbar>
-          <RailPageSearch label={t('rail.teams.search')} value={query} onChange={setQuery} />
-        </RailPageToolbar>
+        !empty && (
+          <RailPageToolbar>
+            <RailPageSearch label={t('rail.teams.search')} value={query} onChange={setQuery} />
+          </RailPageToolbar>
+        )
       }
     >
-      {total === 0 && (
+      {empty && (
         <EmptyState
           icon={UsersRound}
           title={t('rail.teams.emptyTitle')}
           description={t('rail.teams.empty')}
-        />
+        >
+          {add}
+        </EmptyState>
       )}
       {groups.map((g) => (
         <section key={g.project.id} aria-label={g.project.name}>

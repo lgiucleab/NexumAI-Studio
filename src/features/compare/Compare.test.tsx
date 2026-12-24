@@ -44,8 +44,8 @@ beforeEach(() => {
 test('the dialog starts a compare on two accounts with the prompt', async () => {
   const close = vi.fn()
   render(<CompareDialog projectId="p1" accountId="a1" onClose={close} />)
-  expect(screen.getByLabelText('Chat A')).toHaveValue('a1')
-  expect(screen.getByLabelText('Chat B')).toHaveValue('a2')
+  expect(screen.getByRole('combobox', { name: 'Chat A' })).toHaveTextContent('Work')
+  expect(screen.getByRole('combobox', { name: 'Chat B' })).toHaveTextContent('Personal')
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Add rate limiting' } })
   fireEvent.click(screen.getByRole('button', { name: 'Start' }))
   await vi.waitFor(() => expect(close).toHaveBeenCalled())

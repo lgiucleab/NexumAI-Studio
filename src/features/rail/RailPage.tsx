@@ -50,7 +50,7 @@ export function RailPageHeader({
       className="flex h-13 shrink-0 items-center gap-2.5 border-b border-border pr-[max(1.5rem,calc(var(--wc)+0.75rem))] pl-6"
     >
       <h2 className="truncate text-[15px] font-semibold">{title}</h2>
-      {count != null && (
+      {!!count && (
         <span className="rounded-full bg-default px-1.5 text-[12px] text-muted-foreground tabular-nums">
           {count}
         </span>

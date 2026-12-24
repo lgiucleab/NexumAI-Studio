@@ -149,7 +149,7 @@ function Add(p: { name: string; onAdd: (there: number, here: number | null) => P
         {t('ssh.ports.hereLabel')}
         <Input {...field} value={here} onChange={(e) => setHere(e.target.value)} />
       </label>
-      <Button type="submit" size="xs">
+      <Button variant="outline" type="submit" size="xs">
         {t('ssh.ports.forward')}
       </Button>
     </form>

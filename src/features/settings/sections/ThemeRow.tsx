@@ -44,7 +44,7 @@ export function ThemeRow(p: {
           <span className="block text-settings-detail text-muted-foreground">{p.source}</span>
         </span>
         {p.used && (
-          <span className="flex-none rounded-full bg-success/15 px-2 py-0.5 text-[12px] text-success">
+          <span className="flex-none rounded-full bg-success/10 px-2 py-0.5 text-[12px] text-success">
             {t('settings.terminal.inUse')}
           </span>
         )}

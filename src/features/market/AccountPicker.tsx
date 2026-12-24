@@ -1,67 +1,91 @@
 /**
- * "Installing into: <account> ▾" plus the "All <provider> accounts" checkbox,
- * which makes every run go to all of the provider's accounts.
+ * The Plugins and Skills pages' one account menu: every provider with its accounts, "All … accounts"
+ * (each change then goes to all of that provider's), and for a provider with none, a way to add one.
  */
-import { Button } from '@/components/ui/button'
 import { useTranslation } from 'react-i18next'
-import { ChevronIcon } from '../../components/icons'
+import { ChevronDownIcon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { ClientBadge } from '../../components/ClientBadge'
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuTrigger
 } from '../../components/ui/dropdown-menu'
-import type { Account } from '../../lib/api'
+import type { ClientKind } from '../../lib/api'
+import { useApp } from '../../stores/app'
 import { useMarket } from '../../stores/market'
+import { DOT } from '../chat/format'
 
-/** The picker for `accounts` (the current provider's accounts only). */
-export function AccountPicker({ accounts }: { accounts: Account[] }) {
+/** The providers with plugins, in the menu's order. */
+const PROVIDERS: ClientKind[] = ['claude', 'codex', 'gemini', 'open_code']
+
+/** The menu; picking an account also picks its provider. */
+export function AccountPicker() {
   const { t } = useTranslation()
-  const client = useMarket((s) => s.client)
-  const chosen = useMarket((s) => s.accountByClient[s.client])
-  const all = useMarket((s) => s.allAccounts)
-  const setAccount = useMarket((s) => s.setAccount)
-  const setAllAccounts = useMarket((s) => s.setAllAccounts)
-  const current = accounts.find((a) => a.id === chosen)
-  if (!current) {
-    return null
-  }
+  const accounts = useApp((s) => s.accounts)
+  const { client, accountByClient, allAccounts, setClient, setAccount, setAllAccounts } =
+    useMarket()
+  const own = accounts.filter((a) => a.client === client)
+  const chosen = own.find((a) => a.id === accountByClient[client])
+  const all = own.length > 1 && allAccounts
+  const name = t(`clients.${client}`)
+  const allName = t('market.allAccounts', { client: name, count: own.length })
+  const label = all ? allName : [name, chosen?.name].filter(Boolean).join(DOT)
   return (
-    <div className="ml-auto flex items-center gap-3 text-[13px] text-muted-foreground">
-      <span>{t('market.installingInto')}</span>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            type="button"
-            aria-label={t('market.pickAccount')}
-            variant="outline"
-            size="toolbar"
-          >
-            <span className="h-[7px] w-[7px] rounded-full" style={{ background: current.color }} />
-            {current.name}
-            <ChevronIcon className="rotate-90 text-faint" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          {accounts.map((a) => (
-            <DropdownMenuItem key={a.id} onSelect={() => setAccount(a.id)}>
-              <span className="mr-2 h-[7px] w-[7px] rounded-full" style={{ background: a.color }} />
-              {a.name}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {accounts.length > 1 && (
-        <label className="flex items-center gap-1.5">
-          <input
-            type="checkbox"
-            checked={all}
-            onChange={(e) => setAllAccounts(e.target.checked)}
-            className="accent-primary"
-          />
-          {t('market.allAccounts', { client: t(`clients.${client}`), count: accounts.length })}
-        </label>
-      )}
-    </div>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          aria-label={[t('market.pickAccount'), label].join(DOT)}
+          variant="outline"
+          size="sm"
+        >
+          <ClientBadge client={client} size={16} />
+          <span className="max-w-56 truncate">{label}</span>
+          <ChevronDownIcon className="size-3.5 text-faint" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60">
+        {PROVIDERS.map((c) => {
+          const list = accounts.filter((a) => a.client === c)
+          return (
+            <div key={c}>
+              <DropdownMenuLabel>{t(`clients.${c}`)}</DropdownMenuLabel>
+              {list.map((a) => (
+                <DropdownMenuCheckboxItem
+                  key={a.id}
+                  role="menuitem"
+                  checked={!all && a.id === chosen?.id}
+                  onCheckedChange={() => {
+                    setClient(c)
+                    setAccount(a.id)
+                    setAllAccounts(false)
+                  }}
+                >
+                  <span className="truncate">{a.name}</span>
+                </DropdownMenuCheckboxItem>
+              ))}
+              {c === client && list.length > 1 && (
+                <DropdownMenuCheckboxItem checked={all} onCheckedChange={setAllAccounts}>
+                  {allName}
+                </DropdownMenuCheckboxItem>
+              )}
+              {list.length === 0 && (
+                <DropdownMenuItem
+                  className="text-muted-foreground"
+                  // Shows that provider's empty page, which has the button to add one.
+                  onSelect={() => setClient(c)}
+                >
+                  {t('market.addAccount', { client: t(`clients.${c}`) })}
+                </DropdownMenuItem>
+              )}
+            </div>
+          )
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

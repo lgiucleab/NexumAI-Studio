@@ -100,7 +100,8 @@ test('switching the source clears the old table until the new one arrives', asyn
   await userEvent.click(screen.getByRole('combobox'))
   await userEvent.click(await screen.findByRole('option', { name: 'Personal' }))
   expect(screen.queryByText('differs')).not.toBeInTheDocument()
-  expect(screen.getByRole('button', { name: /Copy to/ })).toBeDisabled()
+  // Nothing to copy to yet, so there is no button for it.
+  expect(screen.queryByRole('button', { name: /Copy to/ })).toBeNull()
   release(status)
   expect(await screen.findByText('differs')).toBeInTheDocument()
 })

@@ -23,16 +23,16 @@
     },
     "session": {
       "not_found": "その項目はもう存在しません。",
-      "in_cli_view": "そのセッションは CLI ビューで開いています。チャットに戻るには閉じてください。",
+      "in_cli_view": "このセッションはターミナルビューで開いています。チャットに戻るには閉じてください。",
       "busy": "そのセッションは実行中です。先に停止してください。",
       "already_answered": "回答済みです。",
       "bad_nest": "チャットは、それ自身の下、その中にネストされたチャットの下、別のプロジェクトのチャットの下にはネストできません。",
       "no_copy": "このエージェントは会話をコピーできないため、別のタブで続けられません。チャットは元のままです。"
     },
     "cli": {
-      "missing": "CLI がインストールされていないか、NexumAI Studio が見つけられません。",
-      "failed": "CLI を起動できなかったか、予期せず停止しました。",
-      "too_old": "このバージョンのCLIは古いためチャットに使えません。設定 › アカウントとエージェントで更新してください。",
+      "missing": "エージェントがインストールされていないか、NexumAI Studio が見つけられません。",
+      "failed": "エージェントを起動できなかったか、予期せず停止しました。",
+      "too_old": "このエージェントは古いためチャットに使えません。設定 › アカウントとエージェントで更新してください。",
       "install": "nexum コマンドを変更できませんでした。同じ名前の別のプログラムがある可能性があります。",
       "not_allowed": "組織により、このコンピューターではこのAIクライアントの使用が許可されていません。"
     },
@@ -1056,8 +1056,8 @@
       "ok": "変更",
       "cancel": "キャンセル"
     },
-    "cliDivider": "CLI ビューで継続",
-    "worktreeOn": "新しいワークツリー",
+    "cliDivider": "ターミナルビューで継続",
+    "worktreeOn": "新しい個別コピー",
     "worktreeOff": "同じフォルダ",
     "worktreeNeedsCommit": "ワークツリーには、コミットが 1 件以上ある git リポジトリが必要です。",
     "sharedWarning": "⚠ 別のセッションがこのフォルダで作業中です。両方が同じファイルを編集します。",
@@ -1278,7 +1278,7 @@
     "resetsIn": "{{h}}時間 {{m}}分",
     "percent": "{{pct}}%",
     "stopFirst": "先に返信を停止してください",
-    "viewSwitch": "チャットまたは CLI",
+    "viewSwitch": "チャットまたはターミナル",
     "run": "実行",
     "stop": "停止",
     "closeCli": {
@@ -1322,14 +1322,14 @@
     "push": "プッシュ",
     "dismiss": "閉じる",
     "loading": "git の状態を読み込み中…",
-    "worktreeTitle": "ワークツリー",
+    "worktreeTitle": "個別コピー",
     "worktreeBefore": "このセッションは次の専用チェックアウトで作業しています:",
     "worktreeAfter": "。セッション終了後も残ります。",
-    "deleteWorktree": "ワークツリーを削除…",
+    "deleteWorktree": "このコピーを削除…",
     "stopFirst": "先にセッションを停止してください。",
     "sharedTitle": "同じフォルダ",
     "sharedText": "別のセッションがこのフォルダで作業中です。両方が同じファイルを編集します。",
-    "deleteTitle": "このワークツリーを削除しますか?",
+    "deleteTitle": "この個別コピーを削除しますか？",
     "deleteText": "フォルダとブランチ {{branch}} が、コミットまたはプッシュされていない作業ごと削除されます。その後、会話は再開できません。",
     "delete": "削除",
     "cancel": "キャンセル",
@@ -1349,7 +1349,7 @@
     "mergeInto": "{{branch}} にマージ",
     "mergeIntoProject": "プロジェクトにマージ",
     "prOpen": "GitHub で PR を作成済み",
-    "commitFirst": "先にワークツリーの変更をコミットしてください。",
+    "commitFirst": "先にこのコピーの変更をコミットしてください。",
     "merging": "{{from}} → {{into}} をマージ中",
     "conflicts_one": "競合のあるファイル {{count}} 件",
     "conflicts_other": "競合のあるファイル {{count}} 件",
@@ -1374,8 +1374,8 @@
     "contents": "目次",
     "previewOf": "{{name}} をプレビュー",
     "noHeadings": "見出しなし",
-    "deleting": "ワークツリー {{branch}} を削除しています…",
-    "deleteFailed": "ワークツリー {{branch}} を削除できませんでした",
+    "deleting": "コピー {{branch}} を削除しています…",
+    "deleteFailed": "コピー {{branch}} を削除できませんでした",
     "deleteRetry": "再試行",
     "deleteAnyway": "スクリプトなしで削除",
     "noGitHere": "このフォルダで git を設定すると、変更がここに表示されます。"
@@ -1499,11 +1499,9 @@
   },
   "market": {
     "title": "プラグイン",
-    "installingInto": "インストール先",
     "pickAccount": "アカウントを選択",
     "allAccounts_one": "すべての {{client}} アカウント({{count}})",
     "allAccounts_other": "すべての {{client}} アカウント({{count}})",
-    "providers": "プロバイダー",
     "sectionsLabel": "セクション",
     "sections": {
       "all": "すべて",
@@ -1597,16 +1595,16 @@
     "syncBody": "他のコンピュータのプラグイン、スキル、コネクタをここに一覧表示し、ワンクリックでインストールできます。CLI のサインインは同期されません。",
     "syncOff": "先に設定 → 同期とプライバシーで同期をセットアップしてください。",
     "groups": {
-      "connectors": "コネクタ (MCP)",
+      "connectors": "コネクタ",
       "plugins": "プラグイン",
       "skills": "スキル",
       "elsewhere": "他のコンピュータ上"
     },
-    "emptyInstalled": "{{client}} にはまだ何もインストールされていません。ソースまたは CLI から追加してください。",
+    "emptyInstalled": "{{client}} にはまだ何もインストールされていません。",
     "enabledLabel": "{{name}} オン",
     "catalog": {
       "title": "コネクタカタログ",
-      "hint": "人気のコネクタを CLI 自身のコマンドで追加します。CLI から求められたら、サービスにサインインしてください。",
+      "hint": "人気のコネクタをワンクリックで追加できます。エージェントに求められたらサービスにサインインします。",
       "add": "追加",
       "addOne": "{{name}} を追加",
       "added": "追加済み",
@@ -1648,7 +1646,14 @@
       "addTo": "{{account}} に追加",
       "mine": "あなたが共有したもの"
     },
-    "checking": "コネクタを確認しています…"
+    "checking": "コネクタを確認しています…",
+    "searchPlugins": "プラグインを検索",
+    "connector": "コネクタ",
+    "seeWhy": "理由を見る",
+    "why": {
+      "failed": "エージェントがこのコネクタを試しましたが、応答がありませんでした。下のアドレスかコマンドを確認してください。間違っていれば、削除して追加し直してください。",
+      "needsSignIn": "このコネクタにはサインインが必要です。設定 › 接続 で行ってください。"
+    }
   },
   "sync": {
     "title": "同期",
@@ -1806,7 +1811,7 @@
     "likelyOut": "このペースだと、すでに使い切っている可能性があります",
     "nearly": "ほぼ使い切りました",
     "noReadings": "まだ取得値がありません。このアカウントの次のチャットターンで取得されます。",
-    "notReported": "この CLI は上限を NexumAI Studio に報告しません。",
+    "notReported": "このエージェントは上限を NexumAI Studio に報告しません。",
     "duration": "{{h}}時間 {{m}}分",
     "durationDays": "{{d}}日 {{h}}時間",
     "ago": {
@@ -1839,7 +1844,7 @@
       "handOver": "引き継ぎ",
       "command": "保存済みコマンド",
       "shell": "ターミナル",
-      "cliView": "CLI ビュー"
+      "cliView": "ターミナルビュー"
     },
     "oneShot": {
       "continue_here": "ここで続ける",
@@ -1972,7 +1977,7 @@
   "compare": {
     "button": "比較",
     "title": "2 つのチャットを比較",
-    "body": "両方のチャットに同じプロンプトが送られます。プロジェクトが git リポジトリの場合、それぞれ専用のワークツリーで作業します。",
+    "body": "両方のチャットに同じプロンプトが送られます。プロジェクトが git を使っていれば、それぞれ個別コピーで作業します。",
     "a": "チャット A",
     "b": "チャット B",
     "prompt": "プロンプト",
@@ -2062,7 +2067,7 @@
     "hostHint": "SSHホスト。新しいホストは最初からオンです。",
     "mute": "通知をミュート",
     "muteChat": "このチャット",
-    "muteWorktree": "このワークツリー",
+    "muteWorktree": "この個別コピー",
     "muted": "通知はミュート中",
     "openChat": "チャットを開く",
     "openTerminal": "ターミナルを開く",
@@ -2189,7 +2194,7 @@
     },
     "new": {
       "title": "新規チーム",
-      "body": "3 つのエージェントが 1 つのワークツリーでプラン、ビルド、レビューを行います。引き継ぎごとにあなたが承認します。",
+      "body": "3 つのエージェントが、プロジェクトの 1 つの個別コピーで計画、実装、レビューします。引き継ぎは毎回あなたが承認します。",
       "task": "タスク",
       "taskPlaceholder": "チームが取り組む内容",
       "account": "{{role}} のアカウント",
@@ -2197,7 +2202,7 @@
       "auto": "自動で引き継ぐ上限:",
       "rounds": "ラウンド",
       "roundsLabel": "ラウンド",
-      "worktree": "チームは新しいワークツリーで作業します。",
+      "worktree": "チームは新しい個別コピーで作業します。",
       "noAccounts": "先に Claude Code または OpenCode のアカウントを追加してください。",
       "start": "チームを開始",
       "cancel": "キャンセル",
@@ -2207,7 +2212,7 @@
     "card": {
       "sendTo": "{{role}} に送信",
       "round": "ラウンド {{n}} / {{max}}",
-      "withDiff": "+ ワークツリーの変更",
+      "withDiff": "+ これまでの変更",
       "send": "送信",
       "edit": "編集",
       "done": "完了",
@@ -2219,14 +2224,14 @@
       "setup": "構成",
       "title": "まとめ役とワーカー",
       "roles": "計画・実装・レビュー",
-      "body": "1 つのエージェントが目標をタスクに分け、それぞれを専用の worktree で働くワーカーに渡します。戻ってきた成果を確認してマージします。",
+      "body": "1 つのエージェントが目標をタスクに分け、それぞれ個別コピーのワーカーに渡します。戻ってきたものを確認してマージします。",
       "name": "名前",
       "namePlaceholder": "リリース 0.4",
       "goal": "目標",
       "goalPlaceholder": "チームが終わったとき、何ができていればよいですか？",
       "account": "まとめ役のアカウント",
       "mode": "まとめ役のモード",
-      "note": "新しい worktree で働きます。ワーカーは編集前に確認し、それぞれのアカウントの上限を使います。",
+      "note": "新しい個別コピーで作業します。ワーカーは編集前に確認を求め、それぞれ自分のアカウントの上限を使います。",
       "start": "開始",
       "workers": "ワーカー",
       "count": "ワーカー：{{n}}",
@@ -2308,7 +2313,7 @@
     "openPr": "PR を開く",
     "openIn": "開く",
     "chat": "チャット",
-    "cliView": "CLI ビュー",
+    "cliView": "ターミナルビュー",
     "pin": "ピン留め",
     "unpin": "ピン留めを解除",
     "markUnread": "未読にする",
@@ -2329,7 +2334,7 @@
     "delete": "削除",
     "deleteTitle": "「{{title}}」を削除しますか?",
     "deleteBody": "チャットとそのメッセージは、すべてのデバイスの NexumAI Studio から削除されます。この操作は元に戻せません。",
-    "removeWorktree": "ワークツリーフォルダも削除",
+    "removeWorktree": "個別コピーも削除",
     "pinned": "ピン留め",
     "unread": "未読",
     "archived_one": "アーカイブ済み({{count}})",
@@ -2477,7 +2482,7 @@
       },
       "parallel": {
         "title": "別のタスクを並行して開始",
-        "body": "新しいセッションごとに専用の worktree を使えるので、エージェント同士がぶつかりません。"
+        "body": "新しいセッションごとに個別コピーを持てるので、エージェント同士がぶつかりません。"
       }
     },
     "compare": {
@@ -2506,16 +2511,16 @@
     "done": "完了",
     "steps": {
       "cli": {
-        "title": "コーディング CLI をインストール",
-        "body": "NexumAI Studio は、インストールした公式 CLI（Claude Code、Codex、Gemini、OpenCode）を実行します。"
+        "title": "コーディングエージェントをインストール",
+        "body": "NexumAI Studio は、インストールした公式の Claude Code、Codex、Gemini、OpenCode を実行します。"
       },
       "signIn": {
         "title": "アカウントにサインイン",
-        "body": "各アカウントは自分の CLI からサインインします。"
+        "body": "各アカウントは自分のエージェントでサインインします。"
       },
       "project": {
         "title": "プロジェクトを追加",
-        "body": "NexumAI Studio にフォルダーを指定します。チャットごとに専用の worktree を使えるので、エージェント同士がぶつかりません。"
+        "body": "NexumAI Studio にフォルダを指定します。チャットごとに個別コピーを持てるので、エージェント同士がぶつかりません。"
       },
       "sync": {
         "title": "同期をオンにする",
@@ -2523,15 +2528,15 @@
       },
       "device": {
         "title": "このデバイスを設定",
-        "body": "アカウントは別のデバイスから来ています。ここで各アカウントの CLI をインストールし、サインインしてください。"
+        "body": "アカウントは別のデバイスから届きました。それぞれのエージェントをここにインストールしてサインインしてください。"
       },
       "chat": {
         "title": "チャットを始める",
         "body": "エージェントにコードの読解、説明、変更を頼みましょう。"
       },
       "worktree": {
-        "title": "worktree で作業する",
-        "body": "専用の worktree でセッションを始めれば、ブランチに触れずに試せます。"
+        "title": "個別コピーで作業する",
+        "body": "自分のファイルに触れずに試せるよう、個別コピーでセッションを始めます。"
       },
       "review": {
         "title": "差分をレビュー",
@@ -2688,8 +2693,8 @@
         "keywords": "新しいチャット, 新規セッション, チャット開始, チャット作成, new chat"
       },
       "newWorktreeChat": {
-        "title": "新しいworktreeチャット",
-        "description": "専用のgit worktreeでチャットを開始します。",
+        "title": "個別コピーで新しいチャット",
+        "description": "プロジェクトの個別コピー（git worktree）でチャットを始めます。",
         "keywords": "新しいworktree, worktree作成, worktree追加, new worktree"
       },
       "newTerminal": {
@@ -3041,7 +3046,7 @@
     }
   },
   "creating": {
-    "working": "ワークツリーを作成中",
+    "working": "個別コピーを作成中",
     "copying": "共有ファイルをコピー中",
     "percent": "{{percent}}%",
     "failed": "作成に失敗しました: {{reason}}",
@@ -3052,9 +3057,9 @@
     "cancelNamed": "{{title}} の作成をキャンセル",
     "dismissNamed": "{{title}} を閉じる",
     "placeholder": "何でも聞いてください。今送ったメッセージは順番を待ちます",
-    "retryToSend": "送信するにはワークツリーの作成を再試行してください",
+    "retryToSend": "送信するにはコピーの作成をやり直してください",
     "steps": {
-      "worktree": "ワークツリーを作成",
+      "worktree": "個別コピーを作成",
       "files": "共有ファイルをコピー",
       "start": "{{agent}} を起動"
     }
@@ -3090,7 +3095,7 @@
     "delete": "{{n}} 件を削除…",
     "deleteTitle": "これらのチャットを削除しますか？（{{n}}）",
     "deleteBody": "チャットとそのメッセージはすべてのデバイスの NexumAI Studio から削除されます。元に戻せません。",
-    "removeWorktrees": "worktree のフォルダーも削除"
+    "removeWorktrees": "それらの個別コピーも削除"
   },
   "childChats": {
     "new": "新しい子チャット",
@@ -3690,7 +3695,7 @@
     "precheckHint": "プロジェクトのフォルダーで実行するコマンド。正常に終了した場合だけ実行されます。60 秒で停止します。",
     "project": "プロジェクト",
     "where": "場所",
-    "newWorktree": "毎回新しいワークツリー",
+    "newWorktree": "毎回新しい個別コピー",
     "folder": "プロジェクトのフォルダー",
     "account": "エージェントとアカウント",
     "late": "コンピューターがオフだった場合",
@@ -3752,7 +3757,7 @@
       "daily": "毎日",
       "weekdays": "平日",
       "weekly": "週に1回",
-      "custom": "カスタム（cron）",
+      "custom": "カスタムルール",
       "day": "曜日",
       "time": "時刻",
       "minute": "分",
@@ -3761,7 +3766,9 @@
       "hourlyAt": "毎時 {{minute}} 分",
       "dailyAt": "毎日 {{time}}",
       "weekdaysAt": "平日 {{time}}",
-      "weeklyAt": "毎週{{day}} {{time}}"
+      "weeklyAt": "毎週{{day}} {{time}}",
+      "own": "独自のルール",
+      "monthlyAt_ordinal_other": "毎月 {{count}} 日 {{time}}"
     },
     "templates": {
       "audit": {
@@ -3807,7 +3814,7 @@
     "nobody": "担当者なし",
     "startWork": "作業を開始",
     "review": "レビュー",
-    "hasWorktree": "ワークツリーあり",
+    "hasWorktree": "個別コピーあり",
     "loading": "読み込み中…",
     "empty": "オープンなものはありません",
     "emptyBody": "オープンな Issue とプルリクエストがここに表示されます。",

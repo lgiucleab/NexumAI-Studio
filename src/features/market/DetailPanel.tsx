@@ -63,6 +63,9 @@ export function DetailPanel({ onTerminal }: { onTerminal: (action: TerminalActio
     )
   }
 
+  // The list's check of the connector; the details come without one.
+  const health = m.page?.items.find((i) => i.id === item.id)?.health
+
   /** What one verb button does. */
   function act(verb: Verb) {
     const id = item.id
@@ -141,6 +144,9 @@ export function DetailPanel({ onTerminal }: { onTerminal: (action: TerminalActio
           <XIcon />
         </button>
       </div>
+      {(health === 'failed' || health === 'needsSignIn') && (
+        <p className="text-[13px] text-caution">{t(`market.why.${health}`)}</p>
+      )}
       {item.author && <div className="text-[13px] text-muted-foreground">{item.author}</div>}
       {item.description && <p className="text-[14px] text-muted-foreground">{item.description}</p>}
       {item.url && <div className="font-mono text-[12px] break-all text-faint">{item.url}</div>}
