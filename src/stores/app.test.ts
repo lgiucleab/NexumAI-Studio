@@ -1454,6 +1454,33 @@ test('an agent in a terminal: its state shows, an ask notifies, and an end out o
   expect(useApp.getState().titles).toEqual({})
 })
 
+test('in front, only a chat out of sight says it needs you, and its message opens it', async () => {
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  const corner = vi.spyOn(toast, 'message').mockReturnValue(1)
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  await useApp.getState().send({ sessionId: 's1' }, 'hi')
+  const ask = { type: 'permission_request', id: 'r1', tool: 'Bash', input: {} } as const
+  vi.useFakeTimers()
+  try {
+    channels[0].onmessage(ask)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(corner).not.toHaveBeenCalled()
+    await useApp.getState().open({ kind: 'session', id: 's2', view: 'chat' })
+    channels[0].onmessage({ ...ask, id: 'r2' })
+    await vi.advanceTimersByTimeAsync(2000)
+  } finally {
+    vi.useRealTimers()
+  }
+  expect(calls.notify).toBeUndefined()
+  expect(corner).toHaveBeenCalledTimes(1)
+  const { action } = corner.mock.calls[0][1] as unknown as { action: { onClick(): void } }
+  action.onClick()
+  await flush()
+  expect(focusedContent(useApp.getState())).toMatchObject({ id: 's1' })
+  corner.mockRestore()
+})
+
 test('a reply that ends in the chat on screen leaves it read', async () => {
   vi.spyOn(document, 'hasFocus').mockReturnValue(true)
   await useApp.getState().load()

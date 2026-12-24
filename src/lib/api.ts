@@ -839,8 +839,8 @@ export const queueAdd = (
 ) => call<QueueItem>('queue_add', s.queueItemSchema, { sessionId, prompt, runAfter, window })
 export const queueRemove = (id: string) => call<void>('queue_remove', none, { id })
 /** Shows an OS notification. */
-export const notify = (title: string, body: string, sound: boolean) =>
-  call<void>('notify', none, { title, body, sound })
+export const notify = (title: string, body: string, sound: boolean, open: unknown = null) =>
+  call<void>('notify', none, { title, body, sound, open })
 /** Asks for a sound file; null when none was picked. */
 export const soundPick = () => call<string | null>('sound_pick', z.string().nullable())
 /** The bytes of a sound file picked before. */

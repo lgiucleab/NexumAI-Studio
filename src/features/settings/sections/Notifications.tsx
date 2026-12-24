@@ -103,7 +103,11 @@ export function NotificationsSection() {
   const hosts = useHosts((s) => s.list) ?? []
   const percent = Math.round(prefs.volume * 100)
   /** A setting that is only on or off. */
-  const toggle = (id: 'onlyUnfocused' | 'dockBadge', title: string, description: string) => (
+  const toggle = (
+    id: 'quietViewed' | 'quietInFront' | 'dockBadge',
+    title: string,
+    description: string
+  ) => (
     <SettingRow id={id} title={title} description={description}>
       <Switch
         aria-label={title}
@@ -140,7 +144,8 @@ export function NotificationsSection() {
             {t('notify.percent', { n: percent })}
           </span>
         </SettingRow>
-        {toggle('onlyUnfocused', t('notify.onlyUnfocused'), t('notify.onlyUnfocusedHint'))}
+        {toggle('quietViewed', t('notify.quietViewed'), t('notify.quietViewedHint'))}
+        {toggle('quietInFront', t('notify.quietInFront'), t('notify.quietInFrontHint'))}
         {toggle('dockBadge', t('activity.dockBadge'), t('activity.dockBadgeDescription'))}
       </div>
       <h3 className="mt-4 text-sm font-medium">{t('notify.computers')}</h3>

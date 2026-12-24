@@ -1987,9 +1987,11 @@
     "terminalHint": "A terminal or saved command exited, and whether it succeeded.",
     "queued": "Queued prompt sent",
     "queuedHint": "A prompt waiting for a limit reset went out.",
-    "onlyUnfocused": "Only when NexumAI Studio isn't in front",
-    "onlyUnfocusedHint": "Stay quiet while you're looking at the app.",
-    "clickNote": "On macOS, clicking a notification brings NexumAI Studio forward.",
+    "quietViewed": "Quiet for the chat you're looking at",
+    "quietViewedHint": "Other chats still tell you, in the corner of the app.",
+    "quietInFront": "Quiet while the app is in front",
+    "quietInFrontHint": "Nothing from any chat or terminal.",
+    "clickNote": "Clicking a notification opens its chat or terminal.",
     "questionBody": "“{{title}}” has a question for you",
     "near": "Limit nearly reached",
     "nearHint": "A 5-hour or weekly limit gets to 80%.",
@@ -2014,7 +2016,9 @@
     "mute": "Mute notifications",
     "muteChat": "This chat",
     "muteWorktree": "This worktree",
-    "muted": "Notifications muted"
+    "muted": "Notifications muted",
+    "openChat": "Open chat",
+    "openTerminal": "Open terminal"
   },
   "agent": {
     "empty": "Focus a chat to see its agent.",

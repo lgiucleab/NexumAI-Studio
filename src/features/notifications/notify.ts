@@ -1,12 +1,15 @@
 /**
  * Native notifications: which kinds are on and how each sounds, what is muted (all saved on this
- * device only), the "only when Nexum isn't in front" rule, and the one place that sends them.
+ * device only), the rules for when Nexum is in front, and the one place that sends them. While Nexum is in front they
+ * show in its corner (macOS hides the notifications of the app being used).
  */
 import { useMemo, useSyncExternalStore } from 'react'
 import * as api from '../../lib/api'
 import type { Session, UsageInfo } from '../../lib/api'
 import { hostOf } from '../../lib/place'
-import { appFocused } from '../../stores/windows'
+import type { TabContent } from '../../stores/layout'
+import { appFocused, ask, focusedExtra } from '../../stores/windows'
+import { showNote } from './note'
 import { play } from './sounds'
 
 /** The kinds of notification, in the order the settings list them. */
@@ -18,7 +21,10 @@ export const HERE = 'here'
 
 /** A switch per kind, the focus rule, and the Dock badge (Activity's unread count). */
 export type Prefs = Record<NoteKind, boolean> & {
-  onlyUnfocused: boolean
+  /** Nothing about a chat or terminal the user has in front of them. */
+  quietViewed: boolean
+  /** Nothing at all while Nexum is in front. */
+  quietInFront: boolean
   dockBadge: boolean
   /** The sound of each kind (`sounds.ts`); one that is missing has the system's. */
   sounds: Partial<Record<NoteKind, string>>
@@ -41,7 +47,8 @@ const DEFAULTS: Prefs = {
   near: false,
   terminal: true,
   queued: true,
-  onlyUnfocused: true,
+  quietViewed: true,
+  quietInFront: false,
   // Off by default, as in Orca.
   dockBadge: false,
   sounds: {},
@@ -56,7 +63,11 @@ export const loadPrefs = (): Prefs => parse(localStorage.getItem(KEY))
 /** The settings as they are saved. */
 function parse(raw: string | null): Prefs {
   try {
-    return { ...DEFAULTS, ...(JSON.parse(raw ?? '{}') as Partial<Prefs>) }
+    const { onlyUnfocused, ...saved } = JSON.parse(raw ?? '{}') as Partial<Prefs> & {
+      onlyUnfocused?: boolean
+    }
+    // The setting before these two: off meant everything, also about the chat on screen.
+    return { ...DEFAULTS, ...(onlyUnfocused === false && { quietViewed: false }), ...saved }
   } catch {
     return { ...DEFAULTS }
   }
@@ -98,25 +109,35 @@ export type About = Pick<Session, 'id' | 'worktreePath'>
 export const isMuted = (p: Prefs, about: About): boolean =>
   p.muted.includes(about.id) || (!!about.worktreePath && p.muted.includes(about.worktreePath))
 
-/** Whether a `kind` notification goes out, given the settings and whether Nexum has focus. */
-export function shouldNotify(kind: NoteKind, p: Prefs, focused: boolean, about?: About): boolean {
+/** Where the user is: in another app, in Nexum, or looking at what the notification is about. */
+export type Place = 'away' | 'here' | 'viewing'
+
+/** Whether a `kind` notification goes out, given the settings and where the user is. */
+export function shouldNotify(kind: NoteKind, p: Prefs, place: Place, about?: About): boolean {
   return (
     p[kind] &&
-    !(p.onlyUnfocused && focused) &&
+    !(p.quietInFront && place !== 'away') &&
+    !(p.quietViewed && place === 'viewing') &&
     !p.quiet.includes(hostOf(about?.worktreePath) ?? HERE) &&
     !(about && isMuted(p, about))
   )
 }
 
-/** Sends a `kind` notification, with its sound, if the settings allow it. Never throws. */
+/**
+ * Sends a `kind` notification, with its sound, if the settings allow it. `tab` is what a click
+ * opens; `viewing`: the user has it in front of them. Never throws.
+ */
 export async function send(
   kind: NoteKind,
   title: string,
   body: string,
-  about?: About
+  about?: About,
+  tab?: TabContent,
+  viewing = false
 ): Promise<void> {
   const p = loadPrefs()
-  if (!shouldNotify(kind, p, appFocused(), about)) {
+  const place = viewing ? 'viewing' : appFocused() ? 'here' : 'away'
+  if (!shouldNotify(kind, p, place, about)) {
     return
   }
   const sound = p.sounds[kind] ?? 'system'
@@ -127,7 +148,19 @@ export async function send(
       () => false,
       () => true
     ))
-  await api.notify(title, body, system).catch(() => undefined)
+  // Asked again: reading a sound takes a moment.
+  if (!appFocused()) {
+    await api.notify(title, body, system, tab ?? null).catch(() => undefined)
+    return
+  }
+  // In the window the user is in.
+  const extra = document.hasFocus() ? null : focusedExtra()
+  const note = { title, body, tab }
+  if (extra) {
+    void ask(extra, 'windows://note', note)
+  } else {
+    showNote(note)
+  }
 }
 
 /** A limit window that just got that far. */

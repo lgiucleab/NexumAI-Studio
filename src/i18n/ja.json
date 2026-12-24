@@ -1986,9 +1986,11 @@
     "terminalHint": "ターミナルまたは保存済みコマンドが終了しました。成功したかどうかも通知します。",
     "queued": "キュー済みプロンプトを送信",
     "queuedHint": "上限のリセットを待っていたプロンプトが送信されました。",
-    "onlyUnfocused": "NexumAI Studio が前面にないときのみ",
-    "onlyUnfocusedHint": "アプリを見ている間は通知しません。",
-    "clickNote": "macOS では、通知をクリックすると NexumAI Studio が前面に出ます。",
+    "quietViewed": "見ているチャットは通知しない",
+    "quietViewedHint": "ほかのチャットはアプリの隅でお知らせします。",
+    "quietInFront": "アプリが前面にある間は通知しない",
+    "quietInFrontHint": "どのチャットやターミナルからも通知しません。",
+    "clickNote": "通知をクリックすると、そのチャットまたはターミナルが開きます。",
     "questionBody": "「{{title}}」から質問があります",
     "near": "上限が近い",
     "nearHint": "5時間または週間の上限が80%に達したとき。",
@@ -2013,7 +2015,9 @@
     "mute": "通知をミュート",
     "muteChat": "このチャット",
     "muteWorktree": "このワークツリー",
-    "muted": "通知はミュート中"
+    "muted": "通知はミュート中",
+    "openChat": "チャットを開く",
+    "openTerminal": "ターミナルを開く"
   },
   "agent": {
     "empty": "チャットにフォーカスすると、そのエージェントが表示されます。",

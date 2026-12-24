@@ -285,7 +285,8 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
       keywords: ['sound', 'mp3', 'wav']
     },
     { id: 'computers', title: 'notify.computers', keywords: ['ssh', 'mute'] },
-    { id: 'onlyUnfocused', title: 'notify.onlyUnfocused', description: 'notify.onlyUnfocusedHint' },
+    { id: 'quietViewed', title: 'notify.quietViewed', description: 'notify.quietViewedHint' },
+    { id: 'quietInFront', title: 'notify.quietInFront', description: 'notify.quietInFrontHint' },
     {
       id: 'dockBadge',
       title: 'activity.dockBadge',

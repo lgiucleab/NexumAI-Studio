@@ -1986,9 +1986,11 @@
     "terminalHint": "终端或已保存的命令已退出，以及是否成功。",
     "queued": "排队的提示已发送",
     "queuedHint": "等待限额重置的提示已发出。",
-    "onlyUnfocused": "仅当 NexumAI Studio 不在前台时",
-    "onlyUnfocusedHint": "你正在看应用时保持安静。",
-    "clickNote": "在 macOS 上，点击通知会将 NexumAI Studio 调到前台。",
+    "quietViewed": "正在查看的聊天不通知",
+    "quietViewedHint": "其他聊天仍会在应用角落提醒您。",
+    "quietInFront": "应用在前台时不通知",
+    "quietInFrontHint": "所有聊天和终端都不通知。",
+    "clickNote": "点击通知会打开对应的聊天或终端。",
     "questionBody": "“{{title}}”有问题要问你",
     "near": "即将达到限额",
     "nearHint": "5 小时或每周限额达到 80%。",
@@ -2013,7 +2015,9 @@
     "mute": "静音通知",
     "muteChat": "此聊天",
     "muteWorktree": "此工作树",
-    "muted": "通知已静音"
+    "muted": "通知已静音",
+    "openChat": "打开聊天",
+    "openTerminal": "打开终端"
   },
   "agent": {
     "empty": "聚焦一个聊天以查看其代理。",

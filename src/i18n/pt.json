@@ -1987,9 +1987,11 @@
     "terminalHint": "Um terminal ou comando salvo encerrou, com ou sem sucesso.",
     "queued": "Prompt da fila enviado",
     "queuedHint": "Um prompt que esperava a renovação de um limite foi enviado.",
-    "onlyUnfocused": "Só quando o NexumAI Studio não está em primeiro plano",
-    "onlyUnfocusedHint": "Fica em silêncio enquanto você olha o app.",
-    "clickNote": "No macOS, clicar em uma notificação traz o NexumAI Studio para a frente.",
+    "quietViewed": "Silêncio para o chat que está a ver",
+    "quietViewedHint": "Os outros chats avisam na mesma, no canto da app.",
+    "quietInFront": "Silêncio enquanto a app está à frente",
+    "quietInFrontHint": "Nada de nenhum chat ou terminal.",
+    "clickNote": "Clicar numa notificação abre o seu chat ou terminal.",
     "questionBody": "“{{title}}” tem uma pergunta para você",
     "near": "Limite quase atingido",
     "nearHint": "Um limite de 5 horas ou semanal chega a 80%.",
@@ -2014,7 +2016,9 @@
     "mute": "Silenciar notificações",
     "muteChat": "Este chat",
     "muteWorktree": "Este worktree",
-    "muted": "Notificações silenciadas"
+    "muted": "Notificações silenciadas",
+    "openChat": "Abrir chat",
+    "openTerminal": "Abrir terminal"
   },
   "agent": {
     "empty": "Foque um chat para ver seu agente.",

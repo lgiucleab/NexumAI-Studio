@@ -126,6 +126,7 @@ pub fn run() {
             use tauri::{Emitter, Manager};
             let data_dir = app.path().app_data_dir()?;
             telemetry::start(&data_dir);
+            commands::open_on_click(app.handle());
             // Drops from the last run: their terminals are gone with it.
             drops::clear(&drops::root());
             // A run with the app closed gives way first: the app goes on with its chats.

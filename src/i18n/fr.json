@@ -1987,9 +1987,11 @@
     "terminalHint": "Un terminal ou une commande enregistrée s'est terminé, avec ou sans succès.",
     "queued": "Prompt en file envoyé",
     "queuedHint": "Un prompt en attente d'une réinitialisation de limite est parti.",
-    "onlyUnfocused": "Seulement quand NexumAI Studio n'est pas au premier plan",
-    "onlyUnfocusedHint": "Rester silencieux quand vous regardez l'application.",
-    "clickNote": "Sous macOS, cliquer sur une notification ramène NexumAI Studio au premier plan.",
+    "quietViewed": "Silence pour le chat que vous regardez",
+    "quietViewedHint": "Les autres chats vous préviennent toujours, dans le coin de l’app.",
+    "quietInFront": "Silence quand l’app est au premier plan",
+    "quietInFrontHint": "Rien d’aucun chat ni terminal.",
+    "clickNote": "Cliquer sur une notification ouvre son chat ou terminal.",
     "questionBody": "« {{title}} » a une question pour vous",
     "near": "Limite presque atteinte",
     "nearHint": "Une limite de 5 heures ou hebdomadaire atteint 80 %.",
@@ -2014,7 +2016,9 @@
     "mute": "Couper les notifications",
     "muteChat": "Ce chat",
     "muteWorktree": "Ce worktree",
-    "muted": "Notifications coupées"
+    "muted": "Notifications coupées",
+    "openChat": "Ouvrir le chat",
+    "openTerminal": "Ouvrir le terminal"
   },
   "agent": {
     "empty": "Sélectionnez une conversation pour voir son agent.",

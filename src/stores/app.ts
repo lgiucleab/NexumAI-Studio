@@ -60,7 +60,7 @@ import { useFloating } from '../features/floating/store'
 import { keyOfTab, noteFor, terminalsBack, type Back } from '../features/terminals/kept'
 import { terminals } from '../features/terminals/registry'
 import type { Address } from '../features/browser/urls'
-import { limitsReached, NEAR, send } from '../features/notifications/notify'
+import { limitsReached, NEAR, send, type NoteKind } from '../features/notifications/notify'
 import { agentTitles } from '../features/terminals/titles'
 import type { TitleStatus } from '../lib/terminal/agentTitle'
 import { useSettings } from './settings'
@@ -898,7 +898,19 @@ function projectOf(state: State, c: PaneContent): string | undefined {
 }
 
 /** Sends a notification and goes on: a sound may have to be read first. */
-const notify = (...args: Parameters<typeof send>) => void send(...args)
+const notify = (kind: NoteKind, title: string, body: string, about?: Session, tab?: TabContent) => {
+  const target = tab ?? (about && ({ kind: 'session', id: about.id, view: 'chat' } as const))
+  const viewing = !!target && onScreen(useApp.getState(), tabKey(target))
+  void send(kind, title, body, about, target, viewing)
+}
+
+/** Whether the tab `key` is on screen in a window with the keyboard, in any of its panes. */
+const onScreen = (s: State, key: string): boolean =>
+  (document.hasFocus() &&
+    s.screen === 'work' &&
+    !useSettings.getState().open &&
+    Object.values(s.layouts[s.activeProject ?? '']?.groups ?? {}).some((g) => g.active === key)) ||
+  watchedElsewhere(key)
 
 /** The chat a terminal was opened from. */
 function terminalChat(s: State, id: string): Session | undefined {
@@ -1192,8 +1204,10 @@ export const useApp = create<State & Actions>()((set, get) => {
     const own = key.startsWith('cli:') ? findSession(s, id) : undefined
     const about = own ?? terminalChat(s, id)
     const title = about?.title ?? i18n.t('notify.shell')
+    // An agent in a plain terminal is found there, not in the chat it was opened from.
+    const tab = own ? undefined : ({ kind: 'terminal', id } as const)
     if (now === 'idle') {
-      notify('reply', i18n.t('queue.replyReady'), title, about)
+      notify('reply', i18n.t('queue.replyReady'), title, about, tab)
       if (own) {
         endedUnseen(own)
       }
@@ -1204,7 +1218,8 @@ export const useApp = create<State & Actions>()((set, get) => {
       'permission',
       account ? i18n.t('notify.permissionTitle', { account }) : i18n.t('notify.permission'),
       i18n.t('notify.questionBody', { title }),
-      about
+      about,
+      tab
     )
   })
 
@@ -1238,7 +1253,8 @@ export const useApp = create<State & Actions>()((set, get) => {
         name: (command && commandName(command)) ?? i18n.t('notify.shell'),
         code: code ?? '?'
       }),
-      terminalChat(s, id)
+      terminalChat(s, id),
+      { kind, id }
     )
   }
 

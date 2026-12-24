@@ -1986,9 +1986,11 @@
     "terminalHint": "터미널 또는 저장된 명령이 종료되었으며 성공 여부도 알려 줍니다.",
     "queued": "대기 중이던 프롬프트 전송됨",
     "queuedHint": "한도 초기화를 기다리던 프롬프트가 전송되었습니다.",
-    "onlyUnfocused": "NexumAI Studio가 앞에 있지 않을 때만",
-    "onlyUnfocusedHint": "앱을 보고 있는 동안에는 알리지 않습니다.",
-    "clickNote": "macOS에서는 알림을 클릭하면 NexumAI Studio가 앞으로 나옵니다.",
+    "quietViewed": "보고 있는 채팅은 알리지 않기",
+    "quietViewedHint": "다른 채팅은 앱 모서리에서 계속 알려 줍니다.",
+    "quietInFront": "앱이 앞에 있을 때 알리지 않기",
+    "quietInFrontHint": "어떤 채팅이나 터미널에서도 알리지 않습니다.",
+    "clickNote": "알림을 클릭하면 해당 채팅이나 터미널이 열립니다.",
     "questionBody": "“{{title}}”에서 질문이 있습니다",
     "near": "한도 임박",
     "nearHint": "5시간 또는 주간 한도가 80%에 도달할 때.",
@@ -2013,7 +2015,9 @@
     "mute": "알림 끄기",
     "muteChat": "이 채팅",
     "muteWorktree": "이 워크트리",
-    "muted": "알림 꺼짐"
+    "muted": "알림 꺼짐",
+    "openChat": "채팅 열기",
+    "openTerminal": "터미널 열기"
   },
   "agent": {
     "empty": "채팅에 포커스하면 해당 에이전트가 표시됩니다.",

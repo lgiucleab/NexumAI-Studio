@@ -1254,15 +1254,51 @@ pub fn queue_remove(state: State<'_, AppState>, id: Uuid) -> Result<(), ApiError
 
 /// Shows an OS notification (texts come translated from the UI). Runs on the
 /// Rust side so the webview needs no notification permission. Failures are
-/// ignored: a missed notification must never break a send.
+/// ignored: a missed notification must never break a send. `open` is the tab a click shows.
 #[tauri::command]
-pub fn notify(app: tauri::AppHandle, title: String, body: String, sound: bool) {
+pub fn notify(
+    app: tauri::AppHandle,
+    title: String,
+    body: String,
+    sound: bool,
+    open: serde_json::Value,
+) {
     use tauri_plugin_notification::NotificationExt;
-    let mut note = app.notification().builder().title(title).body(body);
+    let mut note = app
+        .notification()
+        .builder()
+        .title(title)
+        .body(body)
+        .extra(OPEN, open);
     if sound {
         note = note.sound(crate::sounds::SYSTEM);
     }
     let _ = note.show();
+}
+
+/// The name a notification keeps its tab under.
+const OPEN: &str = "open";
+
+/// Shows the tab a clicked notification is about. Registered at start: only notifications sent
+/// after that report clicks.
+pub fn open_on_click(app: &tauri::AppHandle) {
+    use tauri::Emitter;
+    use tauri_plugin_notification::NotificationExt;
+    let handle = app.clone();
+    let _ = app.notification().on_action(move |click| {
+        let Some(tab) = clicked(click) else { return };
+        // The main window knows which window has the tab.
+        let main = crate::windows::MAIN;
+        let _ = crate::windows::window_show(handle.clone(), main.into());
+        let ask = serde_json::json!({ "action": "open", "args": [tab] });
+        let _ = handle.emit_to(main, "windows://do", ask);
+    });
+}
+
+/// The tab a click asks for, if its notification is about one.
+fn clicked(click: &tauri_plugin_notification::ActionPerformed) -> Option<serde_json::Value> {
+    let tab = click.notification()?.extra().get(OPEN)?;
+    (!tab.is_null()).then(|| tab.clone())
 }
 
 /// Pushes a local change soon, so other devices see it without waiting for a poll.
@@ -2818,6 +2854,19 @@ pub fn usage_history(
 mod tests {
     use super::*;
     use crate::storage::test_db;
+
+    #[test]
+    fn a_clicked_notification_opens_its_tab() {
+        let click = |extra: serde_json::Value| {
+            let note = serde_json::json!({ "id": 1, "title": "Reply ready", "extra": extra });
+            let click = serde_json::json!({ "actionId": "tap", "notification": note });
+            clicked(&serde_json::from_value(click).unwrap())
+        };
+        let tab = serde_json::json!({ "kind": "session", "id": "s1", "view": "chat" });
+        assert_eq!(click(serde_json::json!({ "open": tab })), Some(tab));
+        assert_eq!(click(serde_json::json!({ "open": null })), None);
+        assert_eq!(click(serde_json::json!({})), None);
+    }
 
     #[test]
     fn links_open_for_web_addresses_only() {

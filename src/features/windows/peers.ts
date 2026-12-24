@@ -21,6 +21,7 @@ import {
   type RemoteAction,
   type WindowMessages
 } from '../../stores/windows'
+import { showNote, type Note } from '../notifications/note'
 import { runMenuAction } from '../appmenu/actions'
 import { intoComposer } from '../chat/addToChat'
 import { terminals } from '../terminals/registry'
@@ -168,6 +169,7 @@ export function startWindows(): () => void {
       }
     }),
     listenTo('windows://next', z.string(), (id) => void useFollowUps.getState().next(id)),
+    listenTo('windows://note', from<Note>(), showNote),
     listenTo('windows://menu', z.string(), runMenuAction),
     listenTo('windows://settings', from<{ section: SectionId; projectId: string | null }>(), (m) =>
       useSettings.setState({ open: true, ...m })

@@ -1987,9 +1987,11 @@
     "terminalHint": "Bir terminal veya kayıtlı komut çıktı; başarılı olup olmadığı da bildirilir.",
     "queued": "Sıradaki istem gönderildi",
     "queuedHint": "Limit sıfırlanmasını bekleyen bir istem gönderildi.",
-    "onlyUnfocused": "Yalnızca NexumAI Studio önde değilken",
-    "onlyUnfocusedHint": "Uygulamaya bakarken sessiz kal.",
-    "clickNote": "macOS'ta bir bildirime tıklamak NexumAI Studio'yu öne getirir.",
+    "quietViewed": "Baktığın sohbet için sessiz",
+    "quietViewedHint": "Diğer sohbetler yine uygulamanın köşesinde haber verir.",
+    "quietInFront": "Uygulama öndeyken sessiz",
+    "quietInFrontHint": "Hiçbir sohbet veya terminalden bildirim yok.",
+    "clickNote": "Bir bildirime tıklamak sohbetini veya terminalini açar.",
     "questionBody": "“{{title}}” sana bir soru soruyor",
     "near": "Limite yaklaşıldı",
     "nearHint": "5 saatlik veya haftalık limit %80'e ulaşır.",
@@ -2014,7 +2016,9 @@
     "mute": "Bildirimleri sessize al",
     "muteChat": "Bu sohbet",
     "muteWorktree": "Bu worktree",
-    "muted": "Bildirimler sessiz"
+    "muted": "Bildirimler sessiz",
+    "openChat": "Sohbeti aç",
+    "openTerminal": "Terminali aç"
   },
   "agent": {
     "empty": "Ajanını görmek için bir sohbete odaklanın.",
