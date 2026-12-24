@@ -1,6 +1,7 @@
 /** Shortcuts the user can change (Phase 4 §6.9.4): new keys work at once and are shown everywhere. */
 import { expect, test } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
+import { openSettings } from './fixtures/settings'
 
 const K = en.keys
 
@@ -8,9 +9,7 @@ test('new keys open the Jump palette, the old ones no longer do, and the hint fo
   page
 }) => {
   await page.goto('/e2e/index.html')
-  await page.getByRole('button', { name: en.profileMenu.open }).click()
-  await page.getByRole('menuitem', { name: en.settings.title }).click()
-  await page.getByText(en.settings.sections.shortcuts, { exact: true }).click()
+  await openSettings(page, 'shortcuts')
   const jump = page.getByRole('button', { name: K.changeOf.replace('{{name}}', K.name.jump) })
   await jump.click()
   await expect(page.getByRole('status').filter({ hasText: K.press })).toBeVisible()

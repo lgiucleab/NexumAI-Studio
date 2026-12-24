@@ -32,7 +32,7 @@
     "cli": {
       "missing": "La CLI no está instalada o NexumAI Studio no la encuentra.",
       "failed": "La CLI no pudo iniciarse o se detuvo inesperadamente.",
-      "too_old": "Esta versión de la CLI es demasiado antigua para los chats. Actualízala en Ajustes › Agentes.",
+      "too_old": "Esta versión de la CLI es demasiado antigua para los chats. Actualízala en Ajustes › Cuentas y agentes.",
       "install": "No se pudo cambiar el comando nexum. Puede que haya otro programa con ese nombre.",
       "not_allowed": "Tu organización no permite este cliente de IA en este equipo."
     },
@@ -346,52 +346,48 @@
     "light": "Claro",
     "open": "Perfil y ajustes",
     "sections": {
-      "profile": "Perfil",
       "appearance": "Apariencia",
       "chat": "Chat",
-      "editor": "Editor",
-      "ssh": "SSH",
-      "browser": "Navegador",
+      "browser": "Navegador y contraseñas",
       "language": "Idioma",
-      "accounts": "Cuentas",
-      "sync": "Sincronización y dispositivos",
+      "accounts": "Cuentas y agentes",
+      "sync": "Sincronización y privacidad",
       "notifications": "Notificaciones",
-      "privacy": "Privacidad",
-      "updates": "Actualizaciones",
-      "about": "Acerca de",
+      "about": "Acerca de NexumAI Studio",
       "start": "Primeros pasos",
       "project": "Proyecto",
-      "cleanup": "Limpieza de worktrees",
-      "agents": "Agentes",
-      "terminal": "Terminal",
-      "passwords": "Contraseñas",
-      "integrations": "Integraciones",
-      "mcp": "Servidores MCP",
-      "usage": "Uso",
-      "shortcuts": "Atajos"
+      "shortcuts": "Atajos",
+      "general": "General",
+      "connections": "Conexiones",
+      "code": "Código y terminal"
     },
     "editor": {
       "body": "El editor de código que usa «Abrir en…». Se guarda solo en este dispositivo.",
       "none": "No se encontró ningún editor de código en este equipo.",
-      "autosave": "Guardado automático",
+      "autosave": "Guardar los archivos automáticamente",
       "autosaveBody": "Guarda el archivo un segundo después de que dejas de escribir. Los agentes leen los archivos del disco, así que solo ven el texto guardado.",
-      "wordWrap": "Ajuste de línea",
+      "wordWrap": "Ajustar las líneas largas",
       "wordWrapBody": "Las líneas largas siguen en la siguiente. Alt+Z (⌥Z en Mac) lo activa y desactiva en el editor.",
       "vim": "Teclas de Vim",
       "vimBody": "Edita archivos con los modos y comandos de Vim. :w guarda el archivo.",
-      "blame": "Autor de cada línea (git blame)",
-      "blameBody": "Muestra quién cambió por última vez la línea donde está el cursor, y en qué commit."
+      "blame": "Quién cambió esta línea",
+      "blameBody": "Muestra quién cambió por última vez la línea donde está el cursor, y en qué commit.",
+      "title": "Abrir archivos con",
+      "format": "Dar formato al guardar",
+      "formatHint": "Cada proyecto tiene su propio comando.",
+      "formatPick": "Elegir un proyecto"
     },
     "profile": {
-      "noName": "Aún sin nombre",
       "signedOut": "Inicia sesión en la sincronización para ver aquí tu nombre y tu foto.",
       "signInAgain": "Vuelve a iniciar sesión para ver tu foto",
       "choosePhoto": "Elegir foto",
       "removePhoto": "Quitar foto",
       "fromSignIn": "Foto de tu inicio de sesión",
-      "fullName": "Nombre completo",
+      "fullName": "Nombre",
       "alias": "Alias",
-      "aliasHint": "Se muestra abajo en la barra lateral en lugar de tu nombre completo."
+      "aliasHint": "Se muestra abajo en la barra lateral en lugar de tu nombre completo.",
+      "photo": "Foto",
+      "noName": "Aún sin nombre"
     },
     "deleteAccount": {
       "button": "Eliminar cuenta",
@@ -409,10 +405,11 @@
       "addButton": "Añadir",
       "switch": "Cambiar de cuenta al llegar a un límite",
       "switchDescription": "{{client}}. Elige la cuenta a la que le queda más límite.",
-      "canBeUsed": "Se puede usar"
+      "canBeUsed": "Se puede usar",
+      "title": "Cuentas"
     },
     "updates": {
-      "body": "Busca ahora una versión nueva, sea cual sea la opción de arriba."
+      "body": "Busca ahora una versión nueva."
     },
     "about": {
       "body": "NexumAI Studio es gratis para uso no comercial, con la licencia PolyForm Noncommercial 1.0.0. Para uso comercial, contacta con nosotros.",
@@ -488,7 +485,7 @@
       "imported": "{{from}} · sitios: {{n}} · importado {{when}}"
     },
     "uiZoom": {
-      "title": "Zoom de la interfaz",
+      "title": "Zoom",
       "description": "{{zoomIn}} / {{zoomOut}} fuera de un panel de terminal.",
       "zoomIn": "Acercar",
       "zoomOut": "Alejar",
@@ -529,16 +526,19 @@
       "increase": "Aumentar el tamaño de letra",
       "decrease": "Reducir el tamaño de letra",
       "behavior": "Mientras el agente trabaja",
-      "queueFollowUps": "Poner en cola los mensajes",
-      "queueFollowUpsDescription": "Intro pone tu mensaje en cola mientras el agente trabaja. Desactivado, Intro lo envía al turno en curso.",
-      "continueAfterReset": "Continuar los chats cuando se restablece un límite de uso",
+      "queueFollowUps": "Poner mis mensajes en cola",
+      "queueFollowUpsDescription": "Intro espera a que termine la respuesta. Si está desactivado, Intro envía el mensaje al momento.",
+      "continueAfterReset": "Continuar cuando se renueva un límite",
       "continueAfterResetDescription": "Solo con la aplicación abierta. Puedes desactivarlo en un chat mientras espera.",
-      "resumeAfterRestart": "Reanudar los chats en curso tras un reinicio",
+      "resumeAfterRestart": "Continuar después de reiniciar",
       "resumeAfterRestartDescription": "Los chats que estaban trabajando al cerrarse la app continúan cuando se vuelve a abrir, si pasó menos de un día.",
       "stopIdleAfter": "Detener agentes inactivos",
       "stopIdleAfterDescription": "El chat sigue abierto y se reactiva cuando escribes. Nunca se detiene uno con una tarea en curso, una pregunta o un comando en segundo plano.",
       "stopIdleMinutes": "Tras {{n}} minutos",
-      "stopIdleNever": "Nunca"
+      "stopIdleNever": "Nunca",
+      "look": "Texto del chat",
+      "lookHint": "Letra, interlineado, ancho y contraste.",
+      "size": "Tamaño del texto del chat"
     },
     "pet": {
       "title": "Mascota",
@@ -560,7 +560,9 @@
       "beta": "Beta",
       "betaHint": "Nadie ha probado aún este agente aquí con una cuenta real.",
       "docs": "Página de instalación",
-      "loginSlash": "Cuando se abra la CLI, escribe {{command}} para iniciar sesión."
+      "loginSlash": "Cuando se abra la CLI, escribe {{command}} para iniciar sesión.",
+      "title": "Agentes",
+      "hint": "Instala, actualiza o entra en cada agente."
     },
     "terminal": {
       "colors": "Colores",
@@ -584,7 +586,7 @@
       "keep": "Seguir trabajando cuando salgo",
       "cancel": "Cancelar",
       "close": "Cerrar",
-      "history": "Historial de la shell por proyecto",
+      "history": "Historial de comandos por proyecto",
       "historyDescription": "Los terminales nuevos recuerdan solo los comandos escritos en ese proyecto o worktree. Desactívalo para usar tu historial normal.",
       "command": "El comando nexum",
       "commandDescription": "Inicia y guía chats desde una terminal con la app abierta. Los agentes también pueden usarlo en los chats y terminales que abrió Nexum.",
@@ -594,10 +596,11 @@
       "keepDescription": "Agentes y terminales en este equipo y en tus hosts SSH.",
       "background": "En segundo plano",
       "backgroundNone": "Nada ahora",
-      "stopAll": "Detener todo…"
+      "stopAll": "Detener todo…",
+      "colorsTitle": "Colores de la terminal"
     },
     "passwords": {
-      "saved": "Accesos guardados",
+      "saved": "Contraseñas guardadas",
       "savedBody": "Se guardan en la base de datos cifrada de la app, con una clave en el llavero de tu sistema. Un acceso se rellena solo cuando tú lo eliges, y solo en el sitio exacto para el que se guardó.",
       "add": "Añadir",
       "import": "Importar CSV",
@@ -614,7 +617,7 @@
       "keep": "Déjalo vacío para conservar la contraseña que tiene.",
       "imported": "Accesos importados: {{n}}",
       "skipped": "Ya guardados: {{same}}. Guardados aquí con otra contraseña, que se conserva: {{other}}. Filas que no son un acceso web: {{bad}}.",
-      "offer": "Ofrecer guardar",
+      "offer": "Ofrecer guardar contraseñas",
       "offerBody": "Pregunta después de que inicies sesión en un sitio. Solo mientras esté activado la app busca formularios de inicio de sesión en las páginas.",
       "neverOn": "Nunca se pregunta en:",
       "askAgain": "Volver a preguntar en {{site}}",
@@ -680,7 +683,26 @@
       "mono": "Mono",
       "light": "Claro"
     },
-    "computer": "Ordenador"
+    "computer": "Ordenador",
+    "more": "Más opciones",
+    "intro": {
+      "general": "Tu nombre, el idioma y las actualizaciones.",
+      "appearance": "Cómo se ve la app.",
+      "accounts": "Con qué cuentas has entrado y qué agentes están instalados.",
+      "chat": "Qué pasa mientras trabaja un agente.",
+      "notifications": "Cuándo te avisa la app. Se guarda solo en este ordenador.",
+      "connections": "Servicios, herramientas y otros ordenadores que pueden usar tus agentes.",
+      "browser": "El navegador de la app.",
+      "code": "Editar archivos y ejecutar comandos.",
+      "shortcuts": "Haz clic en un atajo para cambiarlo.",
+      "sync": "Tus otros dispositivos y lo que comparte la app."
+    },
+    "mcpTitle": "Herramientas para agentes (MCP)",
+    "phone": {
+      "title": "Móvil",
+      "hint": "Responde a los agentes desde tu móvil.",
+      "open": "Configurar"
+    }
   },
   "layout": {
     "panes_one": "1 panel",
@@ -1560,7 +1582,7 @@
     "addFromSource": "Añadir desde una fuente",
     "syncTitle": "Sincronizar con mis otros ordenadores",
     "syncBody": "Muestra aquí los plugins, skills y conectores de tus otros ordenadores para instalarlos con un clic. Tus sesiones de las CLI nunca se sincronizan.",
-    "syncOff": "Configura antes la sincronización en Ajustes → Sincronización y dispositivos.",
+    "syncOff": "Configura antes la sincronización en Ajustes → Sincronización y privacidad.",
     "groups": {
       "connectors": "Conectores (MCP)",
       "plugins": "Plugins",
@@ -1953,7 +1975,7 @@
     "needTwo": "Necesita dos cuentas de Claude con sesión iniciada"
   },
   "shared": {
-    "title": "Compartir configuración entre cuentas",
+    "title": "Copiar ajustes entre cuentas",
     "body": "Copia tus propios archivos de una cuenta a otras. Nunca se copian inicios de sesión, plugins ni servidores MCP.",
     "from": "Desde",
     "defaultLogin": "inicio de sesión predeterminado",
@@ -1990,15 +2012,15 @@
     "terminalBody": "{{name}} terminó con código {{code}}",
     "shell": "Terminal",
     "body": "Notificaciones nativas de este ordenador. Se guardan solo en este dispositivo.",
-    "reply": "Respuesta lista",
+    "reply": "Hay una respuesta lista",
     "replyHint": "Una respuesta terminó.",
-    "permission": "Permiso necesario",
-    "permissionHint": "Un agente espera que permitas una herramienta o una edición.",
-    "failure": "Turno fallido o límite alcanzado",
+    "permission": "Un agente te necesita",
+    "permissionHint": "Una pregunta, o permiso para una herramienta o un cambio.",
+    "failure": "Algo falló o llegó a un límite",
     "failureHint": "Una respuesta terminó con un error, o un límite de 5 horas o semanal llegó al 100 %.",
-    "terminal": "Terminal terminado",
+    "terminal": "Terminó una terminal",
     "terminalHint": "Un terminal o un comando guardado terminó, y si salió bien.",
-    "queued": "Prompt en cola enviado",
+    "queued": "Mensaje en cola enviado",
     "queuedHint": "Salió un prompt que esperaba al reinicio de un límite.",
     "quietViewed": "Silencio para el chat que estás viendo",
     "quietViewedHint": "Los demás chats te avisan igualmente, en la esquina de la app.",
@@ -2031,7 +2053,10 @@
     "muteWorktree": "Este worktree",
     "muted": "Notificaciones silenciadas",
     "openChat": "Abrir chat",
-    "openTerminal": "Abrir terminal"
+    "openTerminal": "Abrir terminal",
+    "sound": "Sonido",
+    "soundEach": "Un sonido distinto para cada aviso",
+    "soundMixed": "Sonidos distintos"
   },
   "agent": {
     "empty": "Enfoca un chat para ver su agente.",
@@ -2072,7 +2097,7 @@
     "menu": "Buscar actualizaciones",
     "failed": "No se pudo instalar la actualización",
     "mode": {
-      "title": "Actualizaciones automáticas",
+      "title": "Actualizar la app automáticamente",
       "off": "No",
       "check": "Buscar",
       "install": "Instalar",
@@ -2115,7 +2140,7 @@
     "offline": "Ordenador sin conexión",
     "connecting": "Conectando…",
     "pairTitle": "Empareja este teléfono",
-    "pairBody": "En tu ordenador, abre NexumAI Studio → Ajustes → Teléfono, activa el control desde el teléfono y escanea el código QR con la cámara de este teléfono.",
+    "pairBody": "En tu ordenador, abre NexumAI Studio → Ajustes → Sincronización y privacidad → Teléfono, activa el control desde el teléfono y escanea el código QR con la cámara de este teléfono.",
     "noSessions": "No hay sesiones abiertas en tu ordenador.",
     "waiting": "Esperando tu respuesta",
     "working": "Trabajando…",
@@ -2616,7 +2641,7 @@
     "clearFilters": "Quitar filtros",
     "showRead": "Mostrar actividad leída",
     "rowMeta": "{{status}} · {{place}}",
-    "dockBadge": "Número de no leídos en el icono del Dock",
+    "dockBadge": "Número en el icono del Dock",
     "dockBadgeDescription": "Muestra cuántos chats están sin leer. Al abrir un chat se descuenta.",
     "newActivity": "Actividad nueva",
     "inbox": "Bandeja"
@@ -3140,7 +3165,9 @@
       "follow": "Reglas de la app",
       "off": "Desactivada",
       "custom": "Propias"
-    }
+    },
+    "settings": "Limpieza de worktrees",
+    "settingsHint": "Elimina las copias separadas (worktrees) fusionadas, sin cambios o sin usar."
   },
   "taskRepos": {
     "count": "Repos: {{n}}",
@@ -3910,7 +3937,7 @@
     }
   },
   "ssh": {
-    "hosts": "Equipos",
+    "hosts": "Otros ordenadores (SSH)",
     "empty": "Aún no hay equipos",
     "through": "a través de {{host}}",
     "state": {
@@ -3961,7 +3988,7 @@
       "stays": "Mantiene a los agentes trabajando cuando te desconectas.",
       "ends": "Termina solo 30 minutos después de que pare el último."
     },
-    "removeLater": "Quítalo cuando quieras en Ajustes → SSH.",
+    "removeLater": "Quítalo cuando quieras en Ajustes → Conexiones.",
     "notNow": "Ahora no",
     "install": "Instalar",
     "update": "Actualizar",
@@ -4029,7 +4056,7 @@
     "ask": {
       "title": "¿Mostrar el uso en vivo de tus proveedores?",
       "body": "NexumAI Studio lee en memoria la sesión que cada CLI ya tiene y la envía solo a la página de uso de ese proveedor. Nunca se guarda. Tu ordenador puede pedirte permiso para Claude y Cursor.",
-      "later": "Puedes desactivar cada uno en Ajustes → Uso.",
+      "later": "Puedes desactivar cada uno en Ajustes → Cuentas y agentes.",
       "no": "Ahora no",
       "yes": "Activar"
     },
@@ -4104,7 +4131,8 @@
       "reload": "Recargar la página",
       "hardReload": "Recargar la página sin caché",
       "devtools": "Herramientas de desarrollo"
-    }
+    },
+    "file": "Archivo de atajos"
   },
   "policy": {
     "set": "Definido por tu organización",

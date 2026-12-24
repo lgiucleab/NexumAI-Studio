@@ -1,5 +1,5 @@
 /**
- * Settings → Passwords (Phase 4 §6.6.8): the logins saved for the Browser's pages, CSV files in
+ * Settings → Browser and passwords (Phase 4 §6.6.8): the logins saved for the Browser's pages, CSV files in
  * and out, whether to offer saving, and whether they go to the user's other devices. The list
  * never holds a password: one is read only to be copied.
  */
@@ -135,17 +135,15 @@ export function PasswordsSection() {
   return (
     <div className={ROWS}>
       <div data-setting="saved" className="pb-3.5">
-        <SettingRow
-          title={t('settings.passwords.saved')}
-          description={t('settings.passwords.savedBody')}
-        >
+        {/* The fold's own row has the title and says how they are kept. */}
+        <div className="flex gap-2 pb-2">
           <Button size="sm" variant="secondary" onClick={() => setEditing('new')}>
             {t('settings.passwords.add')}
           </Button>
           <Button size="sm" variant="secondary" onClick={() => void act(importFile)}>
             {t('settings.passwords.import')}
           </Button>
-        </SettingRow>
+        </div>
         {list.length > SEARCHED && (
           <Input
             type="search"

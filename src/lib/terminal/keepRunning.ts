@@ -1,4 +1,4 @@
-/** Whether agents and terminals go on while the app is closed (Settings → Terminal); on this device. */
+/** Whether agents and terminals go on while the app is closed (Settings → General); on this device. */
 import { create } from 'zustand'
 import { backgroundSet, type ApiError } from '../api'
 import { isWindows } from '../platform'

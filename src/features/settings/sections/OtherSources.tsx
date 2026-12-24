@@ -1,4 +1,4 @@
-/** Settings → Worktree cleanup: which tools' worktrees the sidebar shows by default (Phase 4 §6.1.9). */
+/** Settings → Code and terminal: which tools' worktrees the sidebar shows by default (Phase 4 §6.1.9). */
 import { useTranslation } from 'react-i18next'
 import { Switch } from '../../../components/ui/switch'
 import { SOURCES, useOthers } from '../../../stores/others'

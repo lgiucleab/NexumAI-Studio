@@ -1,4 +1,4 @@
-/** Tests for Settings → Terminal: picking colors and importing them. */
+/** Tests for the terminals' settings: picking colors and importing them, history, keeping on. */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
@@ -27,7 +27,9 @@ vi.mock('../../../lib/platform', async (orig) => ({ ...(await orig<object>()), i
 const { default: en } = await import('../../../i18n/en.json')
 const { useTerminalColors } = await import('../../../lib/terminal/colors')
 const { useQuit } = await import('../../quit/store')
-const { TerminalSection } = await import('./Terminal')
+const { ShellHistory } = await import('./Terminal')
+const { TerminalColors } = await import('./TerminalColors')
+const { KeepRunning } = await import('./KeepRunning')
 const text = en.settings.terminal
 
 beforeEach(() => {
@@ -39,7 +41,7 @@ beforeEach(() => {
 
 test('import shows what it found first, and keeps only what is picked', async () => {
   find.mockResolvedValue([mocha, { ...mocha, name: 'Latte' }])
-  render(<TerminalSection />)
+  render(<TerminalColors />)
   expect(find).not.toHaveBeenCalled()
   await userEvent.click(screen.getByRole('button', { name: text.importGhostty }))
   expect(find).toHaveBeenCalledWith('ghostty')
@@ -57,7 +59,7 @@ test('import shows what it found first, and keeps only what is picked', async ()
 
 test('light has its own pick, and nothing found says so', async () => {
   useTerminalColors.setState({ themes: [{ ...mocha, id: 'ghostty:Mocha' }] })
-  render(<TerminalSection />)
+  render(<TerminalColors />)
   await userEvent.click(screen.getByRole('radio', { name: text.light }))
   await userEvent.click(screen.getByRole('radio', { name: /Mocha/ }))
   expect(useTerminalColors.getState()).toMatchObject({ dark: '', light: 'ghostty:Mocha' })
@@ -67,7 +69,7 @@ test('light has its own pick, and nothing found says so', async () => {
 
 test('a chosen file is read for its colors', async () => {
   read.mockResolvedValue({ ...mocha, source: 'file' })
-  const { container } = render(<TerminalSection />)
+  const { container } = render(<TerminalColors />)
   const file = new File(['background=#1e1e2e'], 'Mocha')
   fireEvent.change(container.querySelector('input[type=file]')!, { target: { files: [file] } })
   await screen.findByRole('checkbox', { name: 'Mocha' })
@@ -79,7 +81,7 @@ test('a chosen file is read for its colors', async () => {
 
 test('history per project is on until switched off, and stays so', async () => {
   const { useOwnHistory } = await import('../../../lib/terminal/history')
-  render(<TerminalSection />)
+  render(<ShellHistory />)
   const toggle = screen.getByRole('switch', { name: text.history })
   expect(toggle).toBeChecked()
   await userEvent.click(toggle)
@@ -89,7 +91,7 @@ test('history per project is on until switched off, and stays so', async () => {
 })
 
 test('work after a quit can be switched off, and what runs in the background stopped', async () => {
-  render(<TerminalSection />)
+  render(<KeepRunning />)
   expect(await screen.findByText('2 agents · 1 terminal')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: text.stopAll }))
   expect(useQuit.getState().asked).toEqual({ what: 'stop', count: { agents: 2, terminals: 1 } })

@@ -32,7 +32,7 @@
     "cli": {
       "missing": "Die CLI ist nicht installiert oder NexumAI Studio findet sie nicht.",
       "failed": "Die CLI konnte nicht starten oder wurde unerwartet beendet.",
-      "too_old": "Diese CLI-Version ist zu alt für Chats. Aktualisiere sie unter Einstellungen › Agenten.",
+      "too_old": "Diese CLI-Version ist zu alt für Chats. Aktualisiere sie unter Einstellungen › Konten und Agenten.",
       "install": "Der Befehl nexum konnte nicht geändert werden. Vielleicht ist ein anderes Programm mit diesem Namen im Weg.",
       "not_allowed": "Deine Organisation erlaubt diesen KI-Client auf diesem Computer nicht."
     },
@@ -346,29 +346,20 @@
     "light": "Hell",
     "open": "Profil und Einstellungen",
     "sections": {
-      "profile": "Profil",
       "appearance": "Darstellung",
       "chat": "Chat",
-      "editor": "Editor",
-      "ssh": "SSH",
-      "browser": "Browser",
+      "browser": "Browser und Passwörter",
       "language": "Sprache",
-      "accounts": "Konten",
-      "sync": "Sync und Geräte",
+      "accounts": "Konten und Agenten",
+      "sync": "Sync und Datenschutz",
       "notifications": "Benachrichtigungen",
-      "privacy": "Datenschutz",
-      "updates": "Updates",
-      "about": "Über",
+      "about": "Über NexumAI Studio",
       "start": "Erste Schritte",
       "project": "Projekt",
-      "cleanup": "Worktree-Bereinigung",
-      "agents": "Agenten",
-      "terminal": "Terminal",
-      "passwords": "Passwörter",
-      "integrations": "Integrationen",
-      "mcp": "MCP-Server",
-      "usage": "Nutzung",
-      "shortcuts": "Tastenkürzel"
+      "shortcuts": "Tastenkürzel",
+      "general": "Allgemein",
+      "connections": "Verbindungen",
+      "code": "Code und Terminal"
     },
     "editor": {
       "body": "Der Code-Editor, den „Öffnen in…“ verwendet. Wird nur auf diesem Gerät gespeichert.",
@@ -380,10 +371,13 @@
       "vim": "Vim-Tasten",
       "vimBody": "Dateien mit den Modi und Befehlen von Vim bearbeiten. :w speichert die Datei.",
       "blame": "Git Blame neben der Zeile",
-      "blameBody": "Zeigt, wer die Zeile am Cursor zuletzt geändert hat und in welchem Commit."
+      "blameBody": "Zeigt, wer die Zeile am Cursor zuletzt geändert hat und in welchem Commit.",
+      "title": "Dateien öffnen in",
+      "format": "Beim Speichern formatieren",
+      "formatHint": "Jedes Projekt hat einen eigenen Befehl.",
+      "formatPick": "Projekt wählen"
     },
     "profile": {
-      "noName": "Noch kein Name",
       "signedOut": "Melde dich für die Synchronisierung an, um hier deinen Namen und dein Bild zu zeigen.",
       "signInAgain": "Melde dich erneut an, um dein Foto zu erhalten",
       "choosePhoto": "Foto auswählen",
@@ -391,7 +385,9 @@
       "fromSignIn": "Bild aus deiner Anmeldung",
       "fullName": "Vollständiger Name",
       "alias": "Alias",
-      "aliasHint": "Wird unten in der Seitenleiste statt deines vollständigen Namens angezeigt."
+      "aliasHint": "Wird unten in der Seitenleiste statt deines vollständigen Namens angezeigt.",
+      "photo": "Foto",
+      "noName": "Noch kein Name"
     },
     "deleteAccount": {
       "button": "Konto löschen",
@@ -409,10 +405,11 @@
       "addButton": "Hinzufügen",
       "switch": "Konto wechseln, wenn ein Limit erreicht ist",
       "switchDescription": "{{client}}. Nimmt das Konto mit dem meisten verbleibenden Limit.",
-      "canBeUsed": "Darf genutzt werden"
+      "canBeUsed": "Darf genutzt werden",
+      "title": "Konten"
     },
     "updates": {
-      "body": "Sucht jetzt nach einer neuen Version, egal was oben gewählt ist."
+      "body": "Sucht jetzt nach einer neuen Version."
     },
     "about": {
       "body": "NexumAI Studio ist für die nicht kommerzielle Nutzung kostenlos, unter der PolyForm Noncommercial License 1.0.0. Für die kommerzielle Nutzung kontaktiere uns.",
@@ -538,7 +535,10 @@
       "stopIdleAfter": "Untätige Agenten beenden",
       "stopIdleAfterDescription": "Der Chat bleibt offen und startet wieder, wenn du schreibst. Einer mit laufender Aufgabe, offener Frage oder Hintergrundbefehl wird nie beendet.",
       "stopIdleMinutes": "Nach {{n}} Minuten",
-      "stopIdleNever": "Nie"
+      "stopIdleNever": "Nie",
+      "look": "Chat-Text",
+      "lookHint": "Schrift, Zeilenhöhe, Breite und Kontrast.",
+      "size": "Textgröße im Chat"
     },
     "pet": {
       "title": "Haustier",
@@ -560,7 +560,9 @@
       "beta": "Beta",
       "betaHint": "Noch niemand hat diesen Agenten hier mit einem echten Konto ausprobiert.",
       "docs": "Installationsseite",
-      "loginSlash": "Wenn die CLI geöffnet ist, gib {{command}} ein, um dich anzumelden."
+      "loginSlash": "Wenn die CLI geöffnet ist, gib {{command}} ein, um dich anzumelden.",
+      "title": "Agenten",
+      "hint": "Jeden Agenten installieren, aktualisieren oder anmelden."
     },
     "terminal": {
       "colors": "Farben",
@@ -594,7 +596,8 @@
       "keepDescription": "Agenten und Terminals auf diesem Computer und auf deinen SSH-Hosts.",
       "background": "Läuft im Hintergrund",
       "backgroundNone": "Gerade nichts",
-      "stopAll": "Alle stoppen…"
+      "stopAll": "Alle stoppen…",
+      "colorsTitle": "Terminalfarben"
     },
     "passwords": {
       "saved": "Gespeicherte Anmeldedaten",
@@ -680,7 +683,26 @@
       "mono": "Mono",
       "light": "Hell"
     },
-    "computer": "Computer"
+    "computer": "Computer",
+    "more": "Weitere Optionen",
+    "intro": {
+      "general": "Dein Name, die Sprache und Updates.",
+      "appearance": "So sieht die App aus.",
+      "accounts": "Mit wem du angemeldet bist und welche Agenten installiert sind.",
+      "chat": "Was passiert, während ein Agent arbeitet.",
+      "notifications": "Wann die App dir Bescheid gibt. Nur auf diesem Computer gespeichert.",
+      "connections": "Dienste, Werkzeuge und andere Computer, die deine Agenten nutzen können.",
+      "browser": "Der eingebaute Browser.",
+      "code": "Dateien bearbeiten und Befehle ausführen.",
+      "shortcuts": "Klicke auf ein Kürzel, um es zu ändern.",
+      "sync": "Deine anderen Geräte und was die App teilt."
+    },
+    "mcpTitle": "Werkzeuge für Agenten (MCP)",
+    "phone": {
+      "title": "Telefon",
+      "hint": "Antworte Agenten von deinem Telefon aus.",
+      "open": "Einrichten"
+    }
   },
   "layout": {
     "panes_one": "1 Bereich",
@@ -1560,7 +1582,7 @@
     "addFromSource": "Aus einer Quelle hinzufügen",
     "syncTitle": "Mit meinen anderen Computern synchronisieren",
     "syncBody": "Listet die Plugins, Skills und Konnektoren deiner anderen Computer hier auf, damit du sie mit einem Klick installieren kannst. Deine CLI-Anmeldungen werden nie synchronisiert.",
-    "syncOff": "Richte zuerst die Synchronisierung unter Einstellungen → Sync und Geräte ein.",
+    "syncOff": "Richte zuerst die Synchronisierung unter Einstellungen → Sync und Datenschutz ein.",
     "groups": {
       "connectors": "Konnektoren (MCP)",
       "plugins": "Plugins",
@@ -2031,7 +2053,10 @@
     "muteWorktree": "Dieser Worktree",
     "muted": "Benachrichtigungen stummgeschaltet",
     "openChat": "Chat öffnen",
-    "openTerminal": "Terminal öffnen"
+    "openTerminal": "Terminal öffnen",
+    "sound": "Ton",
+    "soundEach": "Ein eigener Ton für jede",
+    "soundMixed": "Verschiedene Töne"
   },
   "agent": {
     "empty": "Fokussiere einen Chat, um seinen Agent zu sehen.",
@@ -2115,7 +2140,7 @@
     "offline": "Computer offline",
     "connecting": "Verbindet…",
     "pairTitle": "Dieses Smartphone koppeln",
-    "pairBody": "Öffne auf deinem Computer NexumAI Studio → Einstellungen → Smartphone, aktiviere die Smartphone-Steuerung und scanne den QR-Code mit der Kamera dieses Smartphones.",
+    "pairBody": "Öffne auf deinem Computer NexumAI Studio → Einstellungen → Sync und Datenschutz → Smartphone, aktiviere die Smartphone-Steuerung und scanne den QR-Code mit der Kamera dieses Smartphones.",
     "noSessions": "Auf deinem Computer sind keine Sitzungen geöffnet.",
     "waiting": "Wartet auf dich",
     "working": "Arbeitet…",
@@ -3140,7 +3165,9 @@
       "follow": "App-Regeln",
       "off": "Aus",
       "custom": "Eigene"
-    }
+    },
+    "settings": "Worktree-Bereinigung",
+    "settingsHint": "Entfernt zusammengeführte, unveränderte oder ungenutzte separate Kopien (Worktrees)."
   },
   "taskRepos": {
     "count": "Repos: {{n}}",
@@ -3961,7 +3988,7 @@
       "stays": "Lässt Agenten weiterarbeiten, wenn du die Verbindung trennst.",
       "ends": "Beendet sich 30 Minuten nach dem letzten von selbst."
     },
-    "removeLater": "Du kannst ihn jederzeit unter Einstellungen → SSH entfernen.",
+    "removeLater": "Du kannst ihn jederzeit unter Einstellungen → Verbindungen entfernen.",
     "notNow": "Nicht jetzt",
     "install": "Installieren",
     "update": "Aktualisieren",
@@ -4029,7 +4056,7 @@
     "ask": {
       "title": "Live-Nutzung deiner Anbieter anzeigen?",
       "body": "NexumAI Studio liest die Anmeldung, die jede CLI schon hat, im Arbeitsspeicher und sendet sie nur an die Nutzungsseite dieses Anbieters. Sie wird nie gespeichert. Dein Computer fragt bei Claude und Cursor eventuell um Erlaubnis.",
-      "later": "Du kannst jeden in Einstellungen → Nutzung ausschalten.",
+      "later": "Du kannst jeden in Einstellungen → Konten und Agenten ausschalten.",
       "no": "Nicht jetzt",
       "yes": "Einschalten"
     },
@@ -4104,7 +4131,8 @@
       "reload": "Seite neu laden",
       "hardReload": "Seite ohne Cache neu laden",
       "devtools": "Entwicklertools"
-    }
+    },
+    "file": "Tastenkürzel-Datei"
   },
   "policy": {
     "set": "Von deiner Organisation festgelegt",

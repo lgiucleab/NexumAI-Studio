@@ -7,6 +7,7 @@ import { expect, test, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import fr from '../src/i18n/fr.json' with { type: 'json' }
 import { project, reply, session } from './fixtures/data'
+import { openSettings } from './fixtures/settings'
 
 /** The streamed reply's text, as the transcript shows it. */
 const replyText = reply.flatMap((e) => (e.type === 'text_delta' ? [e.text] : [])).join('')
@@ -15,14 +16,6 @@ const replyText = reply.flatMap((e) => (e.type === 'text_delta' ? [e.text] : [])
 async function boot(page: Page) {
   await page.goto('/e2e/index.html')
   await expect(page.getByText(project.name)).toBeVisible()
-}
-
-/** Clicks a section in the open Settings dialog (the empty tab group also offers a Browser). */
-async function settingsSection(page: Page, name: string) {
-  await page
-    .getByRole('dialog', { name: en.settings.title })
-    .getByRole('button', { name, exact: true })
-    .click()
 }
 
 /** Opens the fixture chat and types `text` into its composer. */
@@ -42,9 +35,7 @@ test('the app boots and the sidebar lists the project and its chat', async ({ pa
 
 test('Settings opens from the profile menu and switches the theme', async ({ page }) => {
   await boot(page)
-  await page.getByRole('button', { name: en.profileMenu.open }).click()
-  await page.getByRole('menuitem', { name: en.settings.title }).click()
-  await page.getByText(en.settings.sections.appearance, { exact: true }).click()
+  await openSettings(page, 'appearance')
   await page
     .getByRole('radiogroup', { name: en.settings.theme })
     .getByRole('radio', { name: en.settings.light })
@@ -61,9 +52,7 @@ test('Settings → Privacy: usage data is off until turned on, and the id can be
   page
 }) => {
   await boot(page)
-  await page.getByRole('button', { name: en.profileMenu.open }).click()
-  await page.getByRole('menuitem', { name: en.settings.title }).click()
-  await page.getByText(en.settings.sections.privacy, { exact: true }).click()
+  await openSettings(page, 'sync', en.settings.more, en.settings.privacy.sent.title)
   const share = page.getByRole('switch', { name: en.settings.privacy.share })
   await expect(share).not.toBeChecked()
   await expect(page.getByText(en.settings.privacy.sent.title)).toBeVisible()
@@ -75,17 +64,13 @@ test('Settings → Privacy: usage data is off until turned on, and the id can be
 
 test('Settings → SSH: Use system SSH stays on after a reload', async ({ page }) => {
   await boot(page)
-  await page.getByRole('button', { name: en.profileMenu.open }).click()
-  await page.getByRole('menuitem', { name: en.settings.title }).click()
-  await page.getByText(en.settings.sections.ssh, { exact: true }).click()
+  await openSettings(page, 'connections', en.settings.more)
   const system = page.getByRole('switch', { name: en.settings.ssh.system })
   await expect(system).not.toBeChecked()
   await system.click()
   await expect(system).toBeChecked()
   await page.reload()
-  await page.getByRole('button', { name: en.profileMenu.open }).click()
-  await page.getByRole('menuitem', { name: en.settings.title }).click()
-  await page.getByText(en.settings.sections.ssh, { exact: true }).click()
+  await openSettings(page, 'connections', en.settings.more)
   await expect(page.getByRole('switch', { name: en.settings.ssh.system })).toBeChecked()
 })
 
@@ -96,16 +81,12 @@ test('Settings → Browser: with Chromium in the build, the engine switch keeps 
     window.__engines = ['system', 'chromium']
   })
   await boot(page)
-  await page.getByRole('button', { name: en.profileMenu.open }).click()
-  await page.getByRole('menuitem', { name: en.settings.title }).click()
-  await settingsSection(page, en.settings.sections.browser)
+  await openSettings(page, 'browser', en.settings.more)
   await expect(page.getByRole('radio', { name: en.settings.browser.system })).toBeChecked()
   await page.getByRole('radio', { name: en.settings.browser.chromium }).click()
   await expect(page.getByText(en.settings.browser.beta)).toBeVisible()
   await page.reload()
-  await page.getByRole('button', { name: en.profileMenu.open }).click()
-  await page.getByRole('menuitem', { name: en.settings.title }).click()
-  await settingsSection(page, en.settings.sections.browser)
+  await openSettings(page, 'browser', en.settings.more)
   await expect(page.getByRole('radio', { name: en.settings.browser.chromium })).toBeChecked()
 })
 
@@ -113,9 +94,7 @@ test('choosing French in Settings loads it, says it is machine-translated, and s
   page
 }) => {
   await boot(page)
-  await page.getByRole('button', { name: en.profileMenu.open }).click()
-  await page.getByRole('menuitem', { name: en.settings.title }).click()
-  await page.getByText(en.settings.sections.appearance, { exact: true }).click()
+  await openSettings(page, 'general')
   await page.getByRole('combobox', { name: en.settings.language }).click()
   await page.getByRole('option', { name: 'Français' }).click()
   await expect(page.getByText(fr.settings.machineTranslated)).toBeVisible()
@@ -161,7 +140,7 @@ test('Settings search: type, pick a result, land on the tinted row (spec 3.13)',
   await expect(
     page
       .getByRole('dialog', { name: en.settings.title })
-      .getByRole('heading', { name: en.settings.sections.chat, exact: true })
+      .getByRole('heading', { name: en.settings.sections.appearance, exact: true })
   ).toBeVisible()
   await expect(page.locator('[data-setting="fontFamily"]')).toHaveClass(/settings-target-highlight/)
   await page.keyboard.press('Escape')
@@ -172,10 +151,8 @@ test('Settings search: type, pick a result, land on the tinted row (spec 3.13)',
 test('the nexum command is put in the terminal and taken away', async ({ page }) => {
   const T = en.settings.terminal
   await page.goto('/e2e/index.html')
-  await page.getByRole('button', { name: en.profileMenu.open }).click()
-  await page.getByRole('menuitem', { name: en.settings.title }).click()
   const settings = page.getByRole('dialog', { name: en.settings.title })
-  await settings.getByRole('button', { name: en.settings.sections.terminal, exact: true }).click()
+  await openSettings(page, 'general', en.settings.more)
   await settings.getByRole('button', { name: T.commandInstall }).click()
   await expect(settings.getByRole('status')).toContainText('/home/me/.local/bin')
   await page.screenshot({ path: 'test-results/nexum-command.png' })

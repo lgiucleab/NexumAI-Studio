@@ -1,4 +1,4 @@
-/** Settings → Usage: live usage on or off, for all providers and for each one. */
+/** Settings → Accounts and agents: live usage on or off, for all providers and for each one. */
 import { useTranslation } from 'react-i18next'
 import { ClientBadge } from '@/components/ClientBadge'
 import { Button } from '@/components/ui/button'

@@ -36,12 +36,12 @@ test('the interface uses Geist and code uses Orca’s mono stack', () => {
   expect(editor).toContain("fontFamily: readToken('--font-mono')")
 })
 
-test('sizes follow Orca: 13 px interface, 12 px / 1.5 code, its settings text tokens', () => {
+test('sizes follow Orca: 13 px interface, 12 px / 1.5 code, its settings text tokens (page title 20 px)', () => {
   expect(css).toMatch(/body \{[^}]*font-size: 13px;/)
   expect(editor).toMatch(/fontSize: 12,\s+lineHeight: 18,/)
   expect(css).toContain('--text-settings-detail: 0.78125rem;')
   expect(css).toContain('--text-settings-detail--line-height: 1.35;')
-  expect(css).toContain('--text-settings-heading: 0.9375rem;')
+  expect(css).toContain('--text-settings-heading: 1.25rem;')
   expect(css).toContain('--text-settings-heading--line-height: 1.4;')
   const rows = readFileSync('src/features/settings/rows.tsx', 'utf8')
   const window = readFileSync('src/features/settings/SettingsWindow.tsx', 'utf8')

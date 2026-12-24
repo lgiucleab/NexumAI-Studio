@@ -1,5 +1,5 @@
 /**
- * Settings → Phone: turns phone control on and off, shows the pairing QR
+ * Settings → Sync and privacy → Phone: turns phone control on and off, shows the pairing QR
  * code while it is on, and lists the phones that connected. "Forget phones"
  * makes a new pairing key, which cuts every paired phone off. Turning it on
  * needs the Nexum account; signed out, the dialog sends the user to sync's

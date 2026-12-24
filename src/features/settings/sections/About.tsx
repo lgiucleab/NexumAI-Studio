@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { openLink } from '../../../lib/api'
+import { CheckUpdates } from './Updates'
 
 /** Nexum's repository: the docs (README), the issue tracker and the releases. */
 const REPO = 'https://github.com/lgiucleab/NexumAI-Studio'
@@ -36,6 +37,7 @@ export function AboutSection() {
         <p className="text-[14px] font-medium">{t('settings.about.version', { version })}</p>
       )}
       <p className="text-muted-foreground">{t('settings.about.body')}</p>
+      <CheckUpdates />
       <div className="flex flex-wrap gap-2">
         {LINKS.map(([key, url]) => (
           <Button

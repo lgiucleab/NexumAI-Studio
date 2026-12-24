@@ -261,7 +261,7 @@
   /* Orca's settings text sizes. */
   --text-settings-detail: 0.78125rem;
   --text-settings-detail--line-height: 1.35;
-  --text-settings-heading: 0.9375rem;
+  --text-settings-heading: 1.25rem;
   --text-settings-heading--line-height: 1.4;
 }
 

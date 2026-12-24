@@ -32,7 +32,7 @@
     "cli": {
       "missing": "未安裝該 CLI，或 NexumAI Studio 找不到它。",
       "failed": "CLI 無法啟動或意外停止。",
-      "too_old": "此版本的 CLI 過舊，無法用於聊天。請在「設定 › 代理程式」中更新。",
+      "too_old": "此版本的 CLI 過舊，無法用於聊天。請在「設定 › 帳戶與代理」中更新。",
       "install": "無法變更 nexum 指令。可能已有同名的其他程式。",
       "not_allowed": "你的組織不允許在此電腦上使用此 AI 用戶端。"
     },
@@ -346,29 +346,20 @@
     "light": "淺色",
     "open": "個人資料與設定",
     "sections": {
-      "profile": "個人資料",
       "appearance": "外觀",
       "chat": "聊天",
-      "editor": "編輯器",
-      "ssh": "SSH",
-      "browser": "瀏覽器",
+      "browser": "瀏覽器與密碼",
       "language": "語言",
-      "accounts": "帳號",
-      "sync": "同步與裝置",
+      "accounts": "帳戶與代理",
+      "sync": "同步與隱私",
       "notifications": "通知",
-      "privacy": "隱私",
-      "updates": "更新",
-      "about": "關於",
+      "about": "關於 NexumAI Studio",
       "start": "入門",
       "project": "專案",
-      "cleanup": "工作樹清理",
-      "agents": "代理程式",
-      "terminal": "終端機",
-      "passwords": "密碼",
-      "integrations": "整合",
-      "mcp": "MCP 伺服器",
-      "usage": "用量",
-      "shortcuts": "快速鍵"
+      "shortcuts": "快速鍵",
+      "general": "一般",
+      "connections": "連線",
+      "code": "程式碼與終端機"
     },
     "editor": {
       "body": "「在…中開啟」所使用的程式碼編輯器。僅儲存於此裝置。",
@@ -380,10 +371,13 @@
       "vim": "Vim 按鍵",
       "vimBody": "使用 Vim 的模式和指令編輯檔案。:w 儲存檔案。",
       "blame": "在行旁顯示 Git blame",
-      "blameBody": "顯示游標所在行最後由誰、在哪個提交中修改。"
+      "blameBody": "顯示游標所在行最後由誰、在哪個提交中修改。",
+      "title": "用以下 App 開啟檔案",
+      "format": "儲存時格式化",
+      "formatHint": "每個專案都有自己的指令。",
+      "formatPick": "選擇專案"
     },
     "profile": {
-      "noName": "尚無名稱",
       "signedOut": "登入以同步，即可在此顯示你的名稱和相片。",
       "signInAgain": "請重新登入以取得你的相片",
       "choosePhoto": "選擇相片",
@@ -391,7 +385,9 @@
       "fromSignIn": "來自你登入帳號的圖片",
       "fullName": "全名",
       "alias": "別名",
-      "aliasHint": "顯示在側邊欄底部，取代你的全名。"
+      "aliasHint": "顯示在側邊欄底部，取代你的全名。",
+      "photo": "照片",
+      "noName": "尚無名稱"
     },
     "deleteAccount": {
       "button": "刪除帳號",
@@ -409,10 +405,11 @@
       "addButton": "新增",
       "switch": "達到上限時切換帳號",
       "switchDescription": "{{client}}。選擇剩餘額度最多的帳號。",
-      "canBeUsed": "可以使用"
+      "canBeUsed": "可以使用",
+      "title": "帳號"
     },
     "updates": {
-      "body": "無論上面如何選擇，立即尋找新版本。"
+      "body": "立即尋找新版本。"
     },
     "about": {
       "body": "NexumAI Studio 依 PolyForm Noncommercial License 1.0.0 可免費用於非商業用途。如需商業使用，請聯絡我們。",
@@ -538,7 +535,10 @@
       "stopIdleAfter": "停止閒置代理",
       "stopIdleAfterDescription": "聊天會保持開啟，您傳送訊息時會重新啟動。有執行中的工作、問題或背景指令的代理不會被停止。",
       "stopIdleMinutes": "{{n}} 分鐘後",
-      "stopIdleNever": "永不"
+      "stopIdleNever": "永不",
+      "look": "聊天文字",
+      "lookHint": "字型、行高、寬度和對比度。",
+      "size": "聊天文字大小"
     },
     "pet": {
       "title": "寵物",
@@ -560,7 +560,9 @@
       "beta": "測試版",
       "betaHint": "尚無人在此用真實帳號試用過此代理程式。",
       "docs": "安裝頁面",
-      "loginSlash": "CLI 開啟後，輸入 {{command}} 登入。"
+      "loginSlash": "CLI 開啟後，輸入 {{command}} 登入。",
+      "title": "代理程式",
+      "hint": "安裝、更新或登入各個代理。"
     },
     "terminal": {
       "colors": "顏色",
@@ -594,7 +596,8 @@
       "keepDescription": "此電腦和你的 SSH 主機上的代理與終端機。",
       "background": "背景執行中",
       "backgroundNone": "目前沒有",
-      "stopAll": "全部停止…"
+      "stopAll": "全部停止…",
+      "colorsTitle": "終端機顏色"
     },
     "passwords": {
       "saved": "已儲存的登入資訊",
@@ -680,7 +683,26 @@
       "mono": "單色",
       "light": "淺色"
     },
-    "computer": "電腦"
+    "computer": "電腦",
+    "more": "更多選項",
+    "intro": {
+      "general": "你的名字、語言和更新。",
+      "appearance": "App 的外觀。",
+      "accounts": "你登入的帳戶和已安裝的代理。",
+      "chat": "代理工作時會發生什麼。",
+      "notifications": "App 何時提醒你。僅儲存在這台電腦上。",
+      "connections": "你的代理可以使用的服務、工具和其他電腦。",
+      "browser": "內建瀏覽器。",
+      "code": "編輯檔案和執行指令。",
+      "shortcuts": "點擊快速鍵即可更改。",
+      "sync": "你的其他裝置以及 App 分享的內容。"
+    },
+    "mcpTitle": "代理工具 (MCP)",
+    "phone": {
+      "title": "手機",
+      "hint": "用手機回覆代理。",
+      "open": "設定"
+    }
   },
   "layout": {
     "panes_one": "1 個窗格",
@@ -1560,7 +1582,7 @@
     "addFromSource": "從來源新增",
     "syncTitle": "同步到我的其他電腦",
     "syncBody": "在此列出你其他電腦上的外掛程式、技能和連接器，讓你一鍵安裝。你的 CLI 登入絕不會同步。",
-    "syncOff": "請先在「設定 → 同步與裝置」中設定同步。",
+    "syncOff": "請先在「設定 → 同步與隱私」中設定同步。",
     "groups": {
       "connectors": "連接器 (MCP)",
       "plugins": "外掛程式",
@@ -2030,7 +2052,10 @@
     "muteWorktree": "此工作樹",
     "muted": "通知已靜音",
     "openChat": "開啟聊天",
-    "openTerminal": "開啟終端機"
+    "openTerminal": "開啟終端機",
+    "sound": "聲音",
+    "soundEach": "每種通知使用不同聲音",
+    "soundMixed": "各不相同"
   },
   "agent": {
     "empty": "聚焦於某個聊天即可查看其代理。",
@@ -2114,7 +2139,7 @@
     "offline": "電腦離線",
     "connecting": "連線中…",
     "pairTitle": "配對此手機",
-    "pairBody": "在你的電腦上開啟 NexumAI Studio → 設定 → 手機，開啟手機控制，並用此手機的相機掃描 QR code。",
+    "pairBody": "在你的電腦上開啟 NexumAI Studio → 設定 → 同步與隱私 → 手機，開啟手機控制，並用此手機的相機掃描 QR code。",
     "noSessions": "你的電腦上沒有開啟的工作階段。",
     "waiting": "等待你處理",
     "working": "處理中…",
@@ -3129,7 +3154,9 @@
       "follow": "應用程式規則",
       "off": "關閉",
       "custom": "自有規則"
-    }
+    },
+    "settings": "工作樹清理",
+    "settingsHint": "移除已合併、無變更或未使用的獨立副本 (worktree)。"
   },
   "taskRepos": {
     "count": "儲存庫：{{n}}",
@@ -3950,7 +3977,7 @@
       "stays": "中斷連線後代理程式會繼續工作。",
       "ends": "最後一個停止 30 分鐘後自行結束。"
     },
-    "removeLater": "可隨時在「設定 → SSH」中移除。",
+    "removeLater": "可隨時在「設定 → 連線」中移除。",
     "notNow": "暫不",
     "install": "安裝",
     "update": "更新",
@@ -4018,7 +4045,7 @@
     "ask": {
       "title": "顯示各供應商的即時用量？",
       "body": "NexumAI Studio 在記憶體中讀取各 CLI 已有的登入資訊，並僅傳送到該供應商自己的用量頁面，絕不儲存。對於 Claude 和 Cursor，電腦可能會請求你的許可。",
-      "later": "你可以在「設定 → 用量」中逐一關閉。",
+      "later": "你可以在「設定 → 帳戶與代理」中逐一關閉。",
       "no": "暫不",
       "yes": "開啟"
     },
@@ -4093,7 +4120,8 @@
       "reload": "重新載入網頁",
       "hardReload": "不使用快取重新載入",
       "devtools": "開發人員工具"
-    }
+    },
+    "file": "快速鍵檔案"
   },
   "policy": {
     "set": "由你的組織設定",

@@ -2,7 +2,7 @@
  * "Share config": copies one Claude account's own files (CLAUDE.md, settings,
  * skills…) to other Claude accounts. Shows how each account compares, warns
  * about hooks that name the source's folder, and backs up what it replaces.
- * The body is `SharedConfigPanel`, which Settings → Accounts also shows.
+ * The body is `SharedConfigPanel`, which Settings → Accounts and agents also shows.
  */
 import { toastError } from '../../lib/toast'
 import {
@@ -231,22 +231,25 @@ export function SharedConfigPanel({ onClose }: { onClose?: () => void }) {
         <p className="text-[13px] text-green">{t('shared.done', { count: done })}</p>
       )}
       <div className="flex items-center gap-2 text-[13px] text-faint">
-        {t('shared.backupNote')}
+        {status?.targets.length !== 0 && t('shared.backupNote')}
         <div className="ml-auto flex gap-1.5">
           {onClose && (
             <Button type="button" onClick={onClose} variant="outline">
               {t(done === null ? 'shared.cancel' : 'shared.close')}
             </Button>
           )}
-          <Button
-            type="button"
-            disabled={busy || !changes}
-            onClick={() => void copy()}
-            variant="default"
-            className="whitespace-nowrap"
-          >
-            {t(busy ? 'shared.copying' : 'shared.copy', { count: targets.length })}
-          </Button>
+          {/* With no other account there is nothing to copy to. */}
+          {status?.targets.length !== 0 && (
+            <Button
+              type="button"
+              disabled={busy || !changes}
+              onClick={() => void copy()}
+              variant="secondary"
+              className="whitespace-nowrap"
+            >
+              {t(busy ? 'shared.copying' : 'shared.copy', { count: targets.length })}
+            </Button>
+          )}
         </div>
       </div>
     </>

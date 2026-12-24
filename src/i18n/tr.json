@@ -32,7 +32,7 @@
     "cli": {
       "missing": "CLI yüklü değil veya NexumAI Studio onu bulamıyor.",
       "failed": "CLI başlatılamadı veya beklenmedik şekilde durdu.",
-      "too_old": "Bu CLI sürümü sohbetler için çok eski. Ayarlar › Ajanlar bölümünden güncelleyin.",
+      "too_old": "Bu CLI sürümü sohbetler için çok eski. Ayarlar › Hesaplar ve aracılar bölümünden güncelleyin.",
       "install": "nexum komutu değiştirilemedi. Aynı adlı başka bir program engelliyor olabilir.",
       "not_allowed": "Kuruluşunuz bu yapay zekâ istemcisine bu bilgisayarda izin vermiyor."
     },
@@ -346,29 +346,20 @@
     "light": "Açık",
     "open": "Profil ve ayarlar",
     "sections": {
-      "profile": "Profil",
       "appearance": "Görünüm",
       "chat": "Sohbet",
-      "editor": "Düzenleyici",
-      "ssh": "SSH",
-      "browser": "Tarayıcı",
+      "browser": "Tarayıcı ve parolalar",
       "language": "Dil",
-      "accounts": "Hesaplar",
-      "sync": "Eşitleme ve cihazlar",
+      "accounts": "Hesaplar ve aracılar",
+      "sync": "Eşitleme ve gizlilik",
       "notifications": "Bildirimler",
-      "privacy": "Gizlilik",
-      "updates": "Güncellemeler",
-      "about": "Hakkında",
+      "about": "NexumAI Studio hakkında",
       "start": "Başlarken",
       "project": "Proje",
-      "cleanup": "Worktree temizliği",
-      "agents": "Ajanlar",
-      "terminal": "Terminal",
-      "passwords": "Parolalar",
-      "integrations": "Entegrasyonlar",
-      "mcp": "MCP sunucuları",
-      "usage": "Kullanım",
-      "shortcuts": "Kısayollar"
+      "shortcuts": "Kısayollar",
+      "general": "Genel",
+      "connections": "Bağlantılar",
+      "code": "Kod ve terminal"
     },
     "editor": {
       "body": "\"Şununla aç…\" seçeneğinin kullandığı kod düzenleyici. Yalnızca bu cihazda saklanır.",
@@ -380,10 +371,13 @@
       "vim": "Vim tuşları",
       "vimBody": "Dosyaları Vim'in kipleri ve komutlarıyla düzenleyin. :w dosyayı kaydeder.",
       "blame": "Satırın yanında git blame",
-      "blameBody": "İmlecin bulunduğu satırı en son kimin, hangi commit'te değiştirdiğini gösterir."
+      "blameBody": "İmlecin bulunduğu satırı en son kimin, hangi commit'te değiştirdiğini gösterir.",
+      "title": "Dosyaları şurada aç",
+      "format": "Kaydederken biçimlendir",
+      "formatHint": "Her projenin kendi komutu vardır.",
+      "formatPick": "Bir proje seç"
     },
     "profile": {
-      "noName": "Henüz ad yok",
       "signedOut": "Adınızı ve resminizi burada görmek için eşitlemeye giriş yapın.",
       "signInAgain": "Fotoğrafınızı almak için yeniden giriş yapın",
       "choosePhoto": "Fotoğraf seç",
@@ -391,7 +385,9 @@
       "fromSignIn": "Girişinizdeki resim",
       "fullName": "Ad soyad",
       "alias": "Takma ad",
-      "aliasHint": "Kenar çubuğunun altında ad soyadınız yerine gösterilir."
+      "aliasHint": "Kenar çubuğunun altında ad soyadınız yerine gösterilir.",
+      "photo": "Fotoğraf",
+      "noName": "Henüz ad yok"
     },
     "deleteAccount": {
       "button": "Hesabı sil",
@@ -409,10 +405,11 @@
       "addButton": "Ekle",
       "switch": "Sınıra ulaşılınca hesap değiştir",
       "switchDescription": "{{client}}. En çok sınırı kalan hesabı seçer.",
-      "canBeUsed": "Kullanılabilir"
+      "canBeUsed": "Kullanılabilir",
+      "title": "Hesaplar"
     },
     "updates": {
-      "body": "Yukarıdaki seçim ne olursa olsun şimdi yeni sürüm arar."
+      "body": "Şimdi yeni sürüm arar."
     },
     "about": {
       "body": "NexumAI Studio, PolyForm Noncommercial License 1.0.0 altında ticari olmayan kullanım için ücretsizdir. Ticari kullanım için bizimle iletişime geçin.",
@@ -538,7 +535,10 @@
       "stopIdleAfter": "Boştaki aracıları durdur",
       "stopIdleAfterDescription": "Sohbet açık kalır ve yazdığınızda yeniden başlar. Çalışan görevi, sorusu veya arka plan komutu olan bir aracı asla durdurulmaz.",
       "stopIdleMinutes": "{{n}} dakika sonra",
-      "stopIdleNever": "Asla"
+      "stopIdleNever": "Asla",
+      "look": "Sohbet metni",
+      "lookHint": "Yazı tipi, satır yüksekliği, genişlik ve kontrast.",
+      "size": "Sohbet metni boyutu"
     },
     "pet": {
       "title": "Evcil hayvan",
@@ -560,7 +560,9 @@
       "beta": "Beta",
       "betaHint": "Bu ajan burada henüz gerçek bir hesapla denenmedi.",
       "docs": "Kurulum sayfası",
-      "loginSlash": "CLI açıldığında oturum açmak için {{command}} yazın."
+      "loginSlash": "CLI açıldığında oturum açmak için {{command}} yazın.",
+      "title": "Ajanlar",
+      "hint": "Her aracıyı kurun, güncelleyin veya oturum açın."
     },
     "terminal": {
       "colors": "Renkler",
@@ -594,7 +596,8 @@
       "keepDescription": "Bu bilgisayardaki ve SSH ana makinelerinizdeki ajanlar ve terminaller.",
       "background": "Arka planda çalışanlar",
       "backgroundNone": "Şu an hiçbir şey yok",
-      "stopAll": "Tümünü durdur…"
+      "stopAll": "Tümünü durdur…",
+      "colorsTitle": "Terminal renkleri"
     },
     "passwords": {
       "saved": "Kayıtlı girişler",
@@ -680,7 +683,26 @@
       "mono": "Mono",
       "light": "Açık"
     },
-    "computer": "Bilgisayar"
+    "computer": "Bilgisayar",
+    "more": "Diğer seçenekler",
+    "intro": {
+      "general": "Adınız, dil ve güncellemeler.",
+      "appearance": "Uygulamanın görünümü.",
+      "accounts": "Hangi hesaplarla oturum açtığınız ve kurulu aracılar.",
+      "chat": "Bir aracı çalışırken neler olur.",
+      "notifications": "Uygulamanın size ne zaman haber vereceği. Yalnızca bu bilgisayarda saklanır.",
+      "connections": "Aracılarınızın kullanabileceği hizmetler, araçlar ve diğer bilgisayarlar.",
+      "browser": "Yerleşik tarayıcı.",
+      "code": "Dosya düzenleme ve komut çalıştırma.",
+      "shortcuts": "Değiştirmek için bir kısayola tıklayın.",
+      "sync": "Diğer cihazlarınız ve uygulamanın paylaştıkları."
+    },
+    "mcpTitle": "Aracılar için araçlar (MCP)",
+    "phone": {
+      "title": "Telefon",
+      "hint": "Aracılara telefonunuzdan yanıt verin.",
+      "open": "Ayarla"
+    }
   },
   "layout": {
     "panes_one": "1 bölme",
@@ -1560,7 +1582,7 @@
     "addFromSource": "Bir kaynaktan ekle",
     "syncTitle": "Diğer bilgisayarlarımla eşitle",
     "syncBody": "Diğer bilgisayarlarınızdaki eklentileri, becerileri ve bağlayıcıları burada listeler; tek tıkla yükleyebilirsiniz. CLI oturumlarınız asla eşitlenmez.",
-    "syncOff": "Önce Ayarlar → Eşitleme ve cihazlar bölümünden eşitlemeyi kurun.",
+    "syncOff": "Önce Ayarlar → Eşitleme ve gizlilik bölümünden eşitlemeyi kurun.",
     "groups": {
       "connectors": "Bağlayıcılar (MCP)",
       "plugins": "Eklentiler",
@@ -2031,7 +2053,10 @@
     "muteWorktree": "Bu worktree",
     "muted": "Bildirimler sessiz",
     "openChat": "Sohbeti aç",
-    "openTerminal": "Terminali aç"
+    "openTerminal": "Terminali aç",
+    "sound": "Ses",
+    "soundEach": "Her biri için farklı ses",
+    "soundMixed": "Farklı sesler"
   },
   "agent": {
     "empty": "Ajanını görmek için bir sohbete odaklanın.",
@@ -2115,7 +2140,7 @@
     "offline": "Bilgisayar çevrimdışı",
     "connecting": "Bağlanıyor…",
     "pairTitle": "Bu telefonu eşleştir",
-    "pairBody": "Bilgisayarınızda NexumAI Studio → Ayarlar → Telefon bölümünü açın, telefondan denetimi etkinleştirin ve QR kodunu bu telefonun kamerasıyla tarayın.",
+    "pairBody": "Bilgisayarınızda NexumAI Studio → Ayarlar → Eşitleme ve gizlilik → Telefon bölümünü açın, telefondan denetimi etkinleştirin ve QR kodunu bu telefonun kamerasıyla tarayın.",
     "noSessions": "Bilgisayarınızda açık oturum yok.",
     "waiting": "Sizi bekliyor",
     "working": "Çalışıyor…",
@@ -3140,7 +3165,9 @@
       "follow": "Uygulama kuralları",
       "off": "Kapalı",
       "custom": "Kendine özel"
-    }
+    },
+    "settings": "Worktree temizliği",
+    "settingsHint": "Birleştirilmiş, değişmemiş veya kullanılmayan ayrı kopyaları (worktree) kaldırır."
   },
   "taskRepos": {
     "count": "Depo: {{n}}",
@@ -3961,7 +3988,7 @@
       "stays": "Bağlantıyı kestiğinizde ajanlar çalışmayı sürdürür.",
       "ends": "Sonuncusu durduktan 30 dakika sonra kendiliğinden kapanır."
     },
-    "removeLater": "İstediğiniz zaman Ayarlar → SSH'den kaldırın.",
+    "removeLater": "İstediğiniz zaman Ayarlar → Bağlantılar bölümünden kaldırın.",
     "notNow": "Şimdi değil",
     "install": "Kur",
     "update": "Güncelle",
@@ -4029,7 +4056,7 @@
     "ask": {
       "title": "Sağlayıcılarınızın canlı kullanımı gösterilsin mi?",
       "body": "NexumAI Studio, her CLI'nin mevcut oturumunu bellekte okur ve yalnızca o sağlayıcının kullanım sayfasına gönderir. Asla kaydedilmez. Bilgisayarınız Claude ve Cursor için izin isteyebilir.",
-      "later": "Her birini Ayarlar → Kullanım bölümünden kapatabilirsiniz.",
+      "later": "Her birini Ayarlar → Hesaplar ve aracılar bölümünden kapatabilirsiniz.",
       "no": "Şimdi değil",
       "yes": "Aç"
     },
@@ -4104,7 +4131,8 @@
       "reload": "Sayfayı yenile",
       "hardReload": "Sayfayı önbelleksiz yenile",
       "devtools": "Geliştirici araçları"
-    }
+    },
+    "file": "Kısayol dosyası"
   },
   "policy": {
     "set": "Kuruluşunuz tarafından ayarlandı",

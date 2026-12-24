@@ -5,6 +5,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import { project, session } from './fixtures/data'
+import { openSettings } from './fixtures/settings'
 
 /** Opens the app and waits for the sidebar. */
 async function boot(page: Page) {
@@ -33,11 +34,9 @@ test('Settings → Agents lists every agent with its next step', async ({ page }
     ]
   })
   await boot(page)
-  await page.getByRole('button', { name: en.profileMenu.open }).click()
-  await page.getByRole('menuitem', { name: en.settings.title }).click()
   const dialog = page.getByRole('dialog', { name: en.settings.title })
-  await dialog.getByRole('button', { name: en.settings.sections.agents, exact: true }).click()
-  const list = dialog.getByRole('list', { name: en.settings.sections.agents })
+  await openSettings(page, 'accounts', en.settings.agents.title)
+  const list = dialog.getByRole('list', { name: en.settings.agents.title })
   await expect(list.getByRole('listitem')).toHaveCount(5)
   await expect(list.getByRole('button', { name: 'Update Gemini' })).toBeVisible()
   await dialog.getByRole('searchbox', { name: en.settings.agents.search }).fill('cur')

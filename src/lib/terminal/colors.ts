@@ -1,5 +1,5 @@
 /**
- * The colors every terminal is drawn with (Settings → Terminal, spec 6.3.5): one theme for the
+ * The colors every terminal is drawn with (Settings → Appearance, spec 6.3.5): one theme for the
  * dark interface and one for the light, each Nexum's own or one imported from Ghostty, Warp or a
  * file. Kept on this device.
  */

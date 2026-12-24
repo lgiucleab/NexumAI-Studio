@@ -16,10 +16,7 @@ export function BarSettings() {
   const offered = useOfferedItems()
   return (
     <>
-      <SettingRow
-        title={t('statusBar.settings.title')}
-        description={t('statusBar.settings.description')}
-      >
+      <SettingRow id="statusBar" title={t('statusBar.settings.show')}>
         <Switch
           aria-label={t('statusBar.settings.show')}
           checked={visible}

@@ -22,17 +22,17 @@ El proyecto NexumAI Studio. Para contactarnos, abre una incidencia en el reposit
 
 ## Qué nunca sale de tu ordenador
 
-- Tus inicios de sesión y credenciales de las CLI (Claude Code, Codex, Gemini, OpenCode y las demás de Ajustes › Agentes). Iniciar sesión en ellas lo hace siempre la CLI oficial en tu ordenador. La única excepción es el uso en vivo, si lo activas: mira más abajo.
+- Tus inicios de sesión y credenciales de las CLI (Claude Code, Codex, Gemini, OpenCode y las demás de Ajustes → Cuentas y agentes). Iniciar sesión en ellas lo hace siempre la CLI oficial en tu ordenador. La única excepción es el uso en vivo, si lo activas: mira más abajo.
 - Lo que dices al dictar. La voz se convierte en texto en tu ordenador y el audio no se guarda. El dictado necesita un modelo de voz, que la app descarga de Hugging Face solo cuando pulsas Descargar; Hugging Face ve entonces tu dirección IP, como en cualquier descarga.
-- Lo que escribes en los terminales. El historial de la shell de cada proyecto se guarda en la carpeta de datos de la app, salvo que lo desactives en Ajustes → Terminal. Importar colores lee los archivos de Ghostty o Warp solo cuando pulsas el botón.
+- Lo que escribes en los terminales. El historial de la shell de cada proyecto se guarda en la carpeta de datos de la app, salvo que lo desactives en Ajustes → Código y terminal. Importar colores lee los archivos de Ghostty o Warp solo cuando pulsas el botón.
 - Lo que hablas con un agente en su propia terminal. Cuando vuelves de la vista de terminal al chat, la app lee el archivo de conversación que guardó Claude Code o Codex, solo el de ese chat, y añade al chat lo que se dijo mientras tanto, en la base de datos cifrada de la app. Para esto nunca lee sus archivos de inicio de sesión. Desde entonces son mensajes del chat como los demás.
-- Lo que hacen los agentes y los terminales mientras la app está cerrada. Un pequeño programa que viene con la app los mantiene en marcha, salvo que lo desactives en Ajustes → Terminal. Solo funciona en tu ordenador, no abre ningún puerto de red, no guarda ningún inicio de sesión y solo tu usuario puede acceder a él. Lo que dicen los agentes mientras tanto se queda en su memoria; si termina antes de que vuelvas a abrir la app, escribe lo que aún no has visto en archivos de la carpeta de datos de la app. Lo que muestra un terminal, hasta sus últimas 5000 líneas, se escribe ahí cada 30 segundos mientras cambia, también con la app abierta, para que lo encuentres de nuevo cuando se reinicie tu ordenador. Esos archivos no van cifrados, pero solo tu usuario puede leerlos. El archivo de un terminal se borra cuando cierras ese terminal, los demás cuando la app los ha leído, y todos cuando usas Salir por completo o desactivas esto y vuelves a abrir la app; los de más de 30 días desaparecen la próxima vez que arranca el programa. Termina solo 30 minutos después de su último agente o terminal.
+- Lo que hacen los agentes y los terminales mientras la app está cerrada. Un pequeño programa que viene con la app los mantiene en marcha, salvo que lo desactives en Ajustes → General. Solo funciona en tu ordenador, no abre ningún puerto de red, no guarda ningún inicio de sesión y solo tu usuario puede acceder a él. Lo que dicen los agentes mientras tanto se queda en su memoria; si termina antes de que vuelvas a abrir la app, escribe lo que aún no has visto en archivos de la carpeta de datos de la app. Lo que muestra un terminal, hasta sus últimas 5000 líneas, se escribe ahí cada 30 segundos mientras cambia, también con la app abierta, para que lo encuentres de nuevo cuando se reinicie tu ordenador. Esos archivos no van cifrados, pero solo tu usuario puede leerlos. El archivo de un terminal se borra cuando cierras ese terminal, los demás cuando la app los ha leído, y todos cuando usas Salir por completo o desactivas esto y vuelves a abrir la app; los de más de 30 días desaparecen la próxima vez que arranca el programa. Termina solo 30 minutos después de su último agente o terminal.
 - Los archivos de proyecto que abres y editas. El texto que aún no has guardado se conserva en la base de datos cifrada de la app hasta que lo guardas o lo descartas. Los cuadernos se ejecutan con el Python de tu ordenador, solo después de que lo permitas para ese cuaderno; lo que haga el código de un cuaderno depende de ese código. Si a tu Python le falta `ipykernel`, la app lo descarga de PyPI solo cuando pulsas el botón; PyPI ve entonces tu dirección IP.
 - Las mitades privadas de tus claves.
 
 ## Uso en vivo (desactivado salvo que lo actives)
 
-La aplicación puede preguntar a cada proveedor cuánto queda de tus límites. Solo lo hace después de que digas que sí, y puedes desactivarlo, para todos o para un proveedor, en Ajustes → Uso.
+La aplicación puede preguntar a cada proveedor cuánto queda de tus límites. Solo lo hace después de que digas que sí, y puedes desactivarlo, para todos o para un proveedor, en Ajustes → Cuentas y agentes.
 
 - **Qué lee.** El inicio de sesión que la CLI de ese proveedor ya guarda en tu ordenador. Si está en el llavero de macOS, tu sistema te pregunta antes, y solo tú puedes responder.
 - **Adónde va.** Directamente de tu ordenador a ese proveedor y a ningún otro sitio: Anthropic, OpenAI, Cursor, Google, xAI o Kimi. Algunos necesitan también el id de tu cuenta con ellos. Para Copilot, la aplicación pregunta a GitHub con tu propio `gh`.
@@ -41,7 +41,7 @@ La aplicación puede preguntar a cada proveedor cuánto queda de tus límites. S
 
 ## El navegador integrado
 
-El navegador abre las páginas que le pides, y esos sitios te ven como en cualquier navegador: tu dirección IP, sus propias cookies y lo que escribes en ellos. Siguen sus propias políticas de privacidad. Lo que escribes en la barra de direcciones y no es una dirección va al buscador elegido en Ajustes → Navegador. La app no añade ningún rastreo ni nos envía nada sobre las páginas que visitas.
+El navegador abre las páginas que le pides, y esos sitios te ven como en cualquier navegador: tu dirección IP, sus propias cookies y lo que escribes en ellos. Siguen sus propias políticas de privacidad. Lo que escribes en la barra de direcciones y no es una dirección va al buscador elegido en Ajustes → Navegador y contraseñas. La app no añade ningún rastreo ni nos envía nada sobre las páginas que visitas.
 
 Qué se guarda en tu ordenador:
 
@@ -53,14 +53,14 @@ Qué se guarda en tu ordenador:
 
 Qué hacen algunas de sus funciones:
 
-- **Ofrecer guardar una contraseña.** Mientras «Ofrecer guardar» esté activado en Ajustes → Contraseñas (viene activado), la app busca formularios de inicio de sesión en las páginas que abres, solo en tu ordenador. Conserva en memoria lo que enviaste con uno hasta que respondas si quieres guardarlo o cierres la pestaña. Si lo desactivas, no se miran las páginas.
+- **Ofrecer guardar una contraseña.** Mientras «Ofrecer guardar» esté activado en Ajustes → Navegador y contraseñas (viene activado), la app busca formularios de inicio de sesión en las páginas que abres, solo en tu ordenador. Conserva en memoria lo que enviaste con uno hasta que respondas si quieres guardarlo o cierres la pestaña. Si lo desactivas, no se miran las páginas.
 - **Importar cookies.** La app lee las cookies de Chrome solo cuando inicias una importación, y solo las de los sitios que elijas. En macOS, el sistema te pide antes permiso para la clave con la que Chrome protege sus cookies; la app la usa una vez y no la guarda. También puedes importarlas desde un archivo.
 - **Importar o exportar accesos.** Un archivo exportado no va cifrado: quien lo abra puede leer todas las contraseñas.
 - **Anotar.** La app lee las partes de la página que eliges, y hace una imagen de ella, solo mientras Anotar está activado. Van al cuadro de mensaje de tu chat, y al proveedor de tu CLI solo si envías ese mensaje.
 
-Las cookies nunca salen de tu ordenador a través de nuestra sincronización. Los accesos guardados solo se sincronizan si activas «Sincronizar con mis otros dispositivos» en Ajustes → Contraseñas, en cada dispositivo. Entonces se cifran de extremo a extremo en tu ordenador, con claves poscuánticas, y el servidor no puede leerlos. Al desactivarlo, cada dispositivo conserva los accesos que tiene.
+Las cookies nunca salen de tu ordenador a través de nuestra sincronización. Los accesos guardados solo se sincronizan si activas «Sincronizar con mis otros dispositivos» en Ajustes → Navegador y contraseñas, en cada dispositivo. Entonces se cifran de extremo a extremo en tu ordenador, con claves poscuánticas, y el servidor no puede leerlos. Al desactivarlo, cada dispositivo conserva los accesos que tiene.
 
-Para borrar estos datos: Ajustes → Navegador cierra la sesión de un perfil en sus sitios o lo elimina, y Ajustes → Contraseñas borra los accesos guardados.
+Para borrar estos datos: Ajustes → Navegador y contraseñas cierra la sesión de un perfil en sus sitios o lo elimina, y borra los accesos guardados.
 
 ## Automatizaciones, integraciones y bots
 
@@ -74,7 +74,7 @@ Para borrar estos datos: Ajustes → Navegador cierra la sesión de un perfil en
 
 ## Actualizaciones, sonidos, recursos y política de empresa
 
-- **Actualizaciones.** La aplicación busca versiones nuevas en las publicaciones de este proyecto en GitHub, que ve tu dirección IP. En Ajustes → Actualizaciones puedes hacer que no busque por su cuenta.
+- **Actualizaciones.** La aplicación busca versiones nuevas en las publicaciones de este proyecto en GitHub, que ve tu dirección IP. En Ajustes → General puedes hacer que no busque por su cuenta.
 - **Sonidos.** Si eliges tu propio archivo para una notificación, la aplicación solo guarda dónde está.
 - **Recursos.** Para mostrar el procesador y la memoria en uso, la aplicación mira los programas que ha iniciado. Nada de eso se guarda ni se envía.
 - **Política de empresa.** Un administrador puede desactivar los datos de uso anónimos, elegir cómo funcionan las actualizaciones y limitar qué CLI se inician. La aplicación lo lee de los ajustes del propio ordenador al abrirse y no envía nada sobre ello.
@@ -82,7 +82,7 @@ Para borrar estos datos: Ajustes → Navegador cierra la sesión de un perfil en
 ## Otros ordenadores (SSH, WSL y máquinas en la nube)
 
 - **Hosts SSH.** La app se conecta directamente desde tu ordenador a los hosts que añades; nada pasa por nuestro servidor. Lo que escribes a un agente de allí, y los archivos y comandos con los que trabaja, están en ese ordenador. El chat se guarda en la base de datos cifrada de tu ordenador. Los hosts y sus chats no se sincronizan.
-- **El ayudante.** Si aceptas, la app pone un pequeño programa en `~/.nexum-helper`, en el host. No abre ningún puerto ni necesita permisos de administrador. Mientras estás desconectado, o con la app cerrada, mantiene en marcha los agentes y los terminales y guarda lo que dicen hasta que vuelves; escribe eso, y lo que muestran tus terminales de allí, en archivos del host que solo tu usuario de allí puede leer, y borra los de más de 30 días la próxima vez que arranca. La app lo descarga de las versiones publicadas de este proyecto en GitHub, que ve tu dirección IP, y comprueba su firma. Se quita en Ajustes → SSH. Los worktrees creados en el host se quedan en `~/.nexum/worktrees` hasta que los borres.
+- **El ayudante.** Si aceptas, la app pone un pequeño programa en `~/.nexum-helper`, en el host. No abre ningún puerto ni necesita permisos de administrador. Mientras estás desconectado, o con la app cerrada, mantiene en marcha los agentes y los terminales y guarda lo que dicen hasta que vuelves; escribe eso, y lo que muestran tus terminales de allí, en archivos del host que solo tu usuario de allí puede leer, y borra los de más de 30 días la próxima vez que arranca. La app lo descarga de las versiones publicadas de este proyecto en GitHub, que ve tu dirección IP, y comprueba su firma. Se quita en Ajustes → Conexiones. Los worktrees creados en el host se quedan en `~/.nexum/worktrees` hasta que los borres.
 - **Inicios de sesión allí.** Inicias sesión en el host con la CLI oficial, en una terminal. Ninguna credencial se copia al host ni desde él.
 - **Claves de los hosts.** Cuando confías en un host nuevo, su clave se añade a tu archivo `known_hosts`, como hace `ssh`.
 - **WSL.** El mismo ayudante, dentro de la distribución de Linux de tu propio ordenador.
@@ -102,17 +102,17 @@ Tus datos se guardan hasta que elimines tu cuenta. Cerrar sesión no elimina la 
 
 ## Cómo eliminarlo todo
 
-En la aplicación, ve a Ajustes → Perfil → Eliminar cuenta. Esto cancela una suscripción a Studio Pro que siga activa y borra del servidor tu inicio de sesión, el estado de tu suscripción, tus datos sincronizados cifrados, las skills que compartiste y tus dispositivos y móviles emparejados. Stripe conserva sus propios registros de pagos anteriores, como exige la ley. Todo lo que hay en tus ordenadores, y tus inicios de sesión en las CLI, se queda donde está.
+En la aplicación, ve a Ajustes → Sincronización y privacidad → Eliminar cuenta. Esto cancela una suscripción a Studio Pro que siga activa y borra del servidor tu inicio de sesión, el estado de tu suscripción, tus datos sincronizados cifrados, las skills que compartiste y tus dispositivos y móviles emparejados. Stripe conserva sus propios registros de pagos anteriores, como exige la ley. Todo lo que hay en tus ordenadores, y tus inicios de sesión en las CLI, se queda donde está.
 
 ## Datos de uso anónimos (desactivados salvo que los actives)
 
-La aplicación no envía nada sobre cómo la usas salvo que actives Ajustes → Privacidad → «Compartir datos de uso anónimos». Viene desactivado, y sigue desactivado en un ordenador donde esté definido `DO_NOT_TRACK` o `NEXUM_TELEMETRY_DISABLED`, donde tu organización los haya desactivado, o en ejecuciones automáticas (CI).
+La aplicación no envía nada sobre cómo la usas salvo que actives Ajustes → Sincronización y privacidad → «Compartir datos de uso anónimos». Viene desactivado, y sigue desactivado en un ordenador donde esté definido `DO_NOT_TRACK` o `NEXUM_TELEMETRY_DISABLED`, donde tu organización los haya desactivado, o en ejecuciones automáticas (CI).
 
 Si lo activas, la aplicación envía estos eventos, y nada más, a la nube europea de PostHog, sin localizarte por tu dirección IP y sin perfiles de personas:
 
 - Con cada evento: la versión de la aplicación, el sistema operativo y su versión, el tipo de procesador, un id de instalación aleatorio y un id aleatorio para esta ejecución.
 - Aplicación abierta.
-- Sesión iniciada o creada: qué CLI (Claude Code, Codex, Gemini, OpenCode y las demás de Ajustes › Agentes), y chat o terminal.
+- Sesión iniciada o creada: qué CLI (Claude Code, Codex, Gemini, OpenCode y las demás de Ajustes → Cuentas y agentes), y chat o terminal.
 - Mensaje enviado: qué CLI.
 - Error del agente: qué CLI y una categoría (inicio de sesión, límite, red, cierre inesperado, otro).
 - Proyecto añadido: cómo (una carpeta) y si es un repositorio Git.
@@ -120,7 +120,7 @@ Si lo activas, la aplicación envía estos eventos, y nada más, a la nube europ
 - Ajuste cambiado: qué ajuste (tema, idioma, Usar el SSH del sistema) y su nuevo valor.
 - Datos de uso activados.
 
-Nunca incluye tu código, instrucciones, respuestas, salida del terminal, nombres de archivos o proyectos, rutas, nombres de ramas, ids de cuenta ni correos. El id de instalación es aleatorio y solo está en tu ordenador; Ajustes → Privacidad → Restablecer lo sustituye, así que los eventos posteriores no se pueden relacionar con los anteriores. Al desactivarlos, el envío se detiene en el acto; no se envía nada para avisarlo.
+Nunca incluye tu código, instrucciones, respuestas, salida del terminal, nombres de archivos o proyectos, rutas, nombres de ramas, ids de cuenta ni correos. El id de instalación es aleatorio y solo está en tu ordenador; Ajustes → Sincronización y privacidad → Restablecer lo sustituye, así que los eventos posteriores no se pueden relacionar con los anteriores. Al desactivarlos, el envío se detiene en el acto; no se envía nada para avisarlo.
 
 ## Qué no hace nunca NexumAI Studio
 

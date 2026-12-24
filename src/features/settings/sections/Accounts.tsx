@@ -1,9 +1,9 @@
 /**
- * Settings → Accounts: each account with its ring (the 5-hour usage and the
+ * Settings → Accounts and agents: each account with its ring (the 5-hour usage and the
  * sign-in dot), its status line, Sign in, and a menu with Check status, Edit
- * and Remove; "Add account"; then "Set up this device" and sharing one Claude
- * account's config with the others. This is where the old rail's account
- * rings and their menus live now.
+ * and Remove; "Add account"; what this device still needs; the agents to install or update; and
+ * live usage. Switching accounts at a limit and sharing one Claude account's config are under
+ * More options.
  */
 import { DeviceSetup } from '../../accounts/SetupDevice'
 import { Button } from '@/components/ui/button'
@@ -28,7 +28,10 @@ import { SharedConfigPanel } from '../../accounts/SharedConfigDialog'
 import { SignInDialog } from '../../accounts/SignInDialog'
 import { ProvidersDialog } from '../../accounts/ProvidersDialog'
 import { percentLeft, SWITCHES } from '../../../stores/limits'
+import { FoldRow, MoreOptions, ROWS } from '../rows'
 import { CanBeUsed, SwitchAccounts } from './AccountSwitching'
+import { AgentsSection } from './Agents'
+import { UsageSection } from './Usage'
 
 /** The Accounts section. */
 export function AccountsSection() {
@@ -81,7 +84,7 @@ export function AccountsSection() {
   }
   return (
     <>
-      <ul aria-label={t('settings.sections.accounts')} className="flex flex-col gap-1">
+      <ul aria-label={t('settings.accounts.title')} className="flex flex-col gap-1">
         {CLIENT_ORDER.flatMap((client) => {
           const group = accounts.filter((a) => a.client === client)
           if (group.length === 0) {
@@ -117,7 +120,6 @@ export function AccountsSection() {
                     {t('accounts.signInHere')}
                   </Button>
                 )}
-                {switches(client) && <CanBeUsed account={a} />}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
@@ -154,12 +156,7 @@ export function AccountsSection() {
                   </DropdownMenuContent>
                 </DropdownMenu>
               </li>
-            )),
-            switches(client) && (
-              <li key={`${client}-switch`} role="presentation">
-                <SwitchAccounts client={client} />
-              </li>
-            )
+            ))
           ]
         })}
         <li
@@ -192,11 +189,31 @@ export function AccountsSection() {
       {signIn && <SignInDialog account={signIn} onClose={() => setSignIn(null)} />}
       {providers && <ProvidersDialog account={providers} onClose={() => setProviders(null)} />}
       <DeviceSetup />
-      <div data-setting="sharedConfig" className="flex flex-col gap-3">
-        <h3 className="text-[14px] font-medium">{t('shared.title')}</h3>
-        <p className="text-[13px] text-muted-foreground">{t('shared.body')}</p>
-        <SharedConfigPanel />
+      <div className={ROWS}>
+        <FoldRow
+          id="agents"
+          title={t('settings.agents.title')}
+          description={t('settings.agents.hint')}
+        >
+          <AgentsSection />
+        </FoldRow>
+        <UsageSection />
       </div>
+      <MoreOptions>
+        {CLIENT_ORDER.filter(switches).map((client) => (
+          <div key={client}>
+            <SwitchAccounts client={client} />
+            {accounts
+              .filter((a) => a.client === client)
+              .map((a) => (
+                <CanBeUsed key={a.id} account={a} />
+              ))}
+          </div>
+        ))}
+        <FoldRow id="sharedConfig" title={t('shared.title')} description={t('shared.body')}>
+          <SharedConfigPanel />
+        </FoldRow>
+      </MoreOptions>
     </>
   )
 }

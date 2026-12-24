@@ -1,10 +1,9 @@
 /**
- * Settings → Profile: the user's name, alias, email and photo, and the avatar that
- * draws them (also used at the bottom of the rail). The photo is the sign-in
- * picture until the user chooses their own.
+ * Settings → General: the user's name, alias and photo, and the avatar that draws them (also used
+ * at the bottom of the rail). The photo is the sign-in picture until the user chooses their own.
  */
 import { UserIcon } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -12,10 +11,8 @@ import { Input } from '@/components/ui/input'
 import * as api from '../../../lib/api'
 import type { ApiError, Profile } from '../../../lib/api'
 import { useSettings } from '../../../stores/settings'
-import { ROWS, SettingRow } from '../rows'
-import { useSync } from '../../../stores/sync'
+import { SettingRow } from '../rows'
 import { toAvatarPng } from '../avatar'
-import { DeleteAccount } from './DeleteAccount'
 
 /** Up to two capital letters: first and last word of the name, else the email's first letter. */
 export function initials(name: string | null, email: string | null): string {
@@ -47,16 +44,14 @@ export function UserAvatar({
   )
 }
 
-/** The Profile section. */
-export function ProfileSection() {
+/** The photo: choose one, or go back to the sign-in's. */
+export function PhotoRow() {
   const { t } = useTranslation()
   const profile = useSettings((s) => s.profile)
   const loadProfile = useSettings((s) => s.loadProfile)
-  const signedIn = useSync((s) => s.status?.signedIn)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const picker = useRef<HTMLInputElement>(null)
-  useEffect(() => void loadProfile(), [loadProfile])
 
   /** Runs a photo change, then reads the profile again. */
   const change = async (f: () => Promise<void>) => {
@@ -78,124 +73,117 @@ export function ProfileSection() {
     }
   }
 
-  const named = profile?.name || profile?.email
   return (
-    <div className="flex flex-col">
-      <div className="flex flex-wrap items-center gap-4 pb-4">
-        <UserAvatar profile={profile} className="size-14 text-[18px]" />
-        <div className="min-w-0 flex-1">
-          <div className="text-[15px] font-medium">
-            {profile?.name || t('settings.profile.noName')}
-          </div>
-          {profile?.email && (
-            <div className="text-[13px] text-muted-foreground">{profile.email}</div>
-          )}
-          {profile?.source === 'sync' && (
-            <div className="text-[12.5px] text-faint">{t('settings.profile.fromSignIn')}</div>
-          )}
-        </div>
-        <div data-setting="photo" className="flex gap-1.5">
-          <Button type="button" size="sm" disabled={busy} onClick={() => picker.current?.click()}>
-            {t('settings.profile.choosePhoto')}
-          </Button>
-          {profile?.source === 'own' && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={busy}
-              onClick={() => void change(api.profileClearPhoto)}
-            >
-              {t('settings.profile.removePhoto')}
-            </Button>
-          )}
-        </div>
-        <input
-          ref={picker}
-          type="file"
-          accept="image/*"
-          hidden
-          onChange={(e) => {
-            const file = e.target.files?.[0]
-            e.target.value = ''
-            if (file) {
-              void change(async () => api.profileSetPhoto(await toAvatarPng(file)))
-            }
-          }}
-        />
-      </div>
-      <div className={`${ROWS} border-t border-border`}>
-        {profile && <NameFields key={`${profile.name}|${profile.alias}`} profile={profile} />}
-        {signedIn && <DeleteAccount />}
-      </div>
-      {profile?.needsSignInAgain ? (
+    <SettingRow
+      id="photo"
+      title={t('settings.profile.photo')}
+      description={
+        error ? (
+          <span role="alert" className="text-red">
+            {error}
+          </span>
+        ) : (
+          profile?.source === 'sync' && t('settings.profile.fromSignIn')
+        )
+      }
+    >
+      <UserAvatar profile={profile} className="size-8" />
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={busy}
+        onClick={() => picker.current?.click()}
+      >
+        {t('settings.profile.choosePhoto')}
+      </Button>
+      {profile?.source === 'own' && (
         <Button
           type="button"
-          variant="link"
-          className="mt-2 h-auto p-0"
-          onClick={() => useSettings.getState().show('sync')}
+          size="sm"
+          variant="outline"
+          disabled={busy}
+          onClick={() => void change(api.profileClearPhoto)}
         >
-          {t('settings.profile.signInAgain')}
+          {t('settings.profile.removePhoto')}
         </Button>
-      ) : (
-        !named && (
-          <p className="mt-2 text-[13px] text-muted-foreground">
-            {t('settings.profile.signedOut')}
-          </p>
-        )
       )}
-      {error && (
-        <p role="alert" className="mt-2 text-[13.5px] text-red">
-          {error}
-        </p>
-      )}
-    </div>
+      <input
+        ref={picker}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          e.target.value = ''
+          if (file) {
+            void change(async () => api.profileSetPhoto(await toAvatarPng(file)))
+          }
+        }}
+      />
+    </SettingRow>
   )
 }
 
-/** Full name and alias fields; each saves when it loses focus with a changed value. */
-function NameFields({ profile }: { profile: Profile }) {
+/** The name or the alias. */
+export function NameRow({ field }: { field: 'name' | 'alias' }) {
   const { t } = useTranslation()
-  const loadProfile = useSettings((s) => s.loadProfile)
-  const [fullName, setFullName] = useState(profile.name ?? '')
-  const [alias, setAlias] = useState(profile.alias ?? '')
+  const profile = useSettings((s) => s.profile)
+  const value = profile?.[field] ?? ''
+  let hint = null
+  if (field === 'alias') {
+    hint = t('settings.profile.aliasHint')
+  } else if (profile?.needsSignInAgain) {
+    hint = (
+      <Button
+        type="button"
+        variant="link"
+        className="h-auto p-0"
+        onClick={() => useSettings.getState().show('sync')}
+      >
+        {t('settings.profile.signInAgain')}
+      </Button>
+    )
+  } else if (profile && !profile.name && !profile.email) {
+    hint = t('settings.profile.signedOut')
+  }
+  const id = useId()
+  return (
+    <SettingRow
+      id={field === 'name' ? 'fullName' : 'alias'}
+      title={
+        <label htmlFor={id}>
+          {t(`settings.profile.${field === 'name' ? 'fullName' : 'alias'}`)}
+        </label>
+      }
+      description={hint}
+    >
+      {profile && <NameField key={value} id={id} field={field} value={value} />}
+    </SettingRow>
+  )
+}
+
+/** Its box, saved when it loses focus with a changed value. */
+function NameField(p: { id: string; field: 'name' | 'alias'; value: string }) {
+  const [text, setText] = useState(p.value)
   const save = () => {
-    if (fullName.trim() === (profile.name ?? '') && alias.trim() === (profile.alias ?? '')) {
+    if (text.trim() === p.value) {
       return
     }
-    void api.profileSetNames(fullName, alias).then(loadProfile, () => {})
+    // The other one goes along as it is now.
+    const now = { ...useSettings.getState().profile, [p.field]: text }
+    void api
+      .profileSetNames(now.name ?? '', now.alias ?? '')
+      .then(useSettings.getState().loadProfile, () => {})
   }
-  const input = 'w-[260px] max-w-full'
   return (
-    <>
-      <SettingRow
-        id="fullName"
-        title={<label htmlFor="full-name">{t('settings.profile.fullName')}</label>}
-      >
-        <Input
-          id="full-name"
-          className={input}
-          value={fullName}
-          maxLength={80}
-          onChange={(e) => setFullName(e.target.value)}
-          onBlur={save}
-        />
-      </SettingRow>
-      <SettingRow
-        id="alias"
-        title={<label htmlFor="alias">{t('settings.profile.alias')}</label>}
-        description={<span id="alias-hint">{t('settings.profile.aliasHint')}</span>}
-      >
-        <Input
-          id="alias"
-          className={input}
-          value={alias}
-          maxLength={80}
-          aria-describedby="alias-hint"
-          onChange={(e) => setAlias(e.target.value)}
-          onBlur={save}
-        />
-      </SettingRow>
-    </>
+    <Input
+      id={p.id}
+      className="w-[220px] max-w-full"
+      value={text}
+      maxLength={80}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={save}
+    />
   )
 }

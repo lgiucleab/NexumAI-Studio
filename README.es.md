@@ -27,7 +27,7 @@ Nunca llama a la API de un modelo ni te pide una clave de API. Tus inicios de se
 - **Todas las CLI, todas las cuentas.** Claude Code, Codex CLI, Gemini CLI y OpenCode, más otros 16 agentes en beta (Copilot, Cursor, Grok, Qwen Code…), con todas las cuentas que tengas. Cuando una llega a su límite, el chat puede pasar a la cuenta con más margen.
 - **Chat o terminal.** Un chat legible con diffs, Markdown y diagramas, o la terminal de la propia CLI, para la misma sesión. Lo que hablas con Claude Code o Codex en la terminal aparece en el chat cuando vuelves.
 - **Una terminal a tu gusto.** Comandos rápidos para un proyecto o para todos, una terminal flotante sobre cualquier pantalla, un historial de la shell por proyecto, rutas de archivos que se abren con ⌘-clic (Ctrl en los demás sistemas) y colores importados de Ghostty o Warp.
-- **El trabajo sigue cuando sales.** Cierra la app y tus agentes y terminales siguen en marcha, aquí y en tus hosts SSH; ábrela de nuevo y están donde los dejaste. Si se reinicia tu ordenador, los terminales vuelven con su último texto y una shell nueva. Un agente que necesita tu permiso te espera. **Salir por completo** lo detiene todo, y en Ajustes → Terminal se desactiva. (Desactivado de entrada en Windows, donde es nuevo).
+- **El trabajo sigue cuando sales.** Cierra la app y tus agentes y terminales siguen en marcha, aquí y en tus hosts SSH; ábrela de nuevo y están donde los dejaste. Si se reinicia tu ordenador, los terminales vuelven con su último texto y una shell nueva. Un agente que necesita tu permiso te espera. **Salir por completo** lo detiene todo, y en Ajustes → General se desactiva. (Desactivado de entrada en Windows, donde es nuevo).
 - **Pestañas y divisiones.** Arrastra chats, terminales, archivos y el navegador a grupos lado a lado o apilados.
 - **Control de código.** Prepara, confirma y sube cambios sin salir de la app. **Crear PR** lo hace todo con un clic, con los textos ya escritos.
 - **Revisión.** Compara con cualquier rama o commit, comenta una o varias líneas y envía los comentarios a un agente, mira qué líneas escribieron los agentes y sigue las comprobaciones e hilos de un pull request en una pestaña. Un grafo de Git muestra el historial.
@@ -45,7 +45,7 @@ Nunca llama a la API de un modelo ni te pide una clave de API. Tus inicios de se
 - **Tu propio bot de Telegram.** Escríbele desde el móvil; el agente trabaja en tu ordenador y te pregunta antes de editar.
 - **Temas.** Colores de un repositorio de git o de una carpeta, en el formato de Orca, y tres iconos de la app.
 - **Tus propios atajos.** Cambia cualquiera en los ajustes o en `keybindings.json`.
-- **Agentes en otros ordenadores.** Ejecuta un chat o una terminal en un ordenador con Linux o macOS al que llegues por SSH, o en una distribución de Linux de WSL. Sus archivos, cambios, commits y puertos se ven aquí, y los agentes siguen trabajando si se corta la conexión. Ajustes → Agentes y Cuentas muestra los de cada ordenador. La app instala allí un pequeño ayudante, solo si aceptas.
+- **Agentes en otros ordenadores.** Ejecuta un chat o una terminal en un ordenador con Linux o macOS al que llegues por SSH, o en una distribución de Linux de WSL. Sus archivos, cambios, commits y puertos se ven aquí, y los agentes siguen trabajando si se corta la conexión. Ajustes → Cuentas y agentes muestra los de cada ordenador. La app instala allí un pequeño ayudante, solo si aceptas.
 - **Máquinas en la nube (experimental).** Las crean y las destruyen tus propios scripts: mira [Máquinas en la nube](#máquinas-en-la-nube).
 - **Ventanas.** Lleva un chat, una terminal o un archivo a su propia ventana.
 - **Sincronización y móvil.** Sincronización cifrada de extremo a extremo entre tus dispositivos, y control desde el móvil.
@@ -62,14 +62,14 @@ Descarga el instalador para tu sistema desde la [última versión](https://githu
 | Windows | `.msi` o `.exe`      |
 | Linux   | `.AppImage` o `.deb` |
 
-La app se actualiza sola: cuando sale una versión nueva, un aviso ofrece **Reiniciar para actualizar**. En **Ajustes → Actualizaciones** puedes hacer que solo te avise, que nunca busque por su cuenta o que espere unos días desde que sale una versión.
+La app se actualiza sola: cuando sale una versión nueva, un aviso ofrece **Reiniciar para actualizar**. En **Ajustes → General** puedes hacer que solo te avise, que nunca busque por su cuenta o que espere unos días desde que sale una versión.
 
 Las versiones aún no están firmadas, así que la primera apertura necesita un paso más:
 
 - **macOS:** haz clic derecho en NexumAI Studio en Aplicaciones, elige **Abrir** y luego **Abrir** otra vez.
 - **Windows:** si aparece SmartScreen, haz clic en **Más información** y luego en **Ejecutar de todas formas**.
 
-También necesitas al menos una de las CLI. NexumAI Studio puede instalarlas desde **Ajustes → Cuentas → Este dispositivo**.
+También necesitas al menos una de las CLI. NexumAI Studio puede instalarlas desde **Ajustes → Cuentas y agentes**.
 
 ## Máquinas en la nube
 

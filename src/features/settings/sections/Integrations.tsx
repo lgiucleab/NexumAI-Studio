@@ -1,5 +1,5 @@
 /**
- * Settings → Integrations (Phase 4 §6.7.2): the services the Tasks page reads. GitHub and
+ * Settings → Connections (Phase 4 §6.7.2): the services the Tasks page reads. GitHub and
  * GitLab go through the user's own gh and glab, which sign in themselves in a terminal; Linear
  * and Jira need a key, kept in the system's secret store. The key is only ever sent from here,
  * never read back.
@@ -53,7 +53,6 @@ export function IntegrationsSection() {
     })
   return (
     <>
-      <p className="text-[13.5px] text-muted-foreground">{t('settings.integrations.intro')}</p>
       {error && <p className="text-[13px] text-red">{errorText(error)}</p>}
       <div className={ROWS}>
         {ISSUE_SOURCES.map((source) => {

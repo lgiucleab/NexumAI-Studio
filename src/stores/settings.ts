@@ -7,55 +7,32 @@ import { create } from 'zustand'
 import * as api from '../lib/api'
 import type { Profile } from '../lib/api'
 
-/** One section of the Settings window. */
+/** The ten pages of Settings, in the order of the list. */
+export const PAGES = [
+  'general',
+  'appearance',
+  'accounts',
+  'chat',
+  'notifications',
+  'connections',
+  'browser',
+  'code',
+  'shortcuts',
+  'sync'
+] as const
+
+/** One page of the Settings window. */
 export type SectionId =
-  | 'profile'
-  | 'accounts'
-  | 'agents'
-  | 'integrations'
-  | 'mcp'
-  | 'appearance'
-  | 'chat'
-  | 'terminal'
-  | 'editor'
-  | 'shortcuts'
-  | 'ssh'
-  | 'browser'
-  | 'passwords'
-  | 'cleanup'
-  | 'notifications'
-  | 'usage'
-  | 'privacy'
-  | 'sync'
-  | 'updates'
+  | (typeof PAGES)[number]
+  /** Apart, at the foot of the list. */
   | 'about'
-  /** Getting started: reached from the row under the section list, not listed in a group. */
+  /** Getting started: the row at the foot of the list. */
   | 'start'
-  /** One project's settings (`projectId`): listed under Projects, not in a group. */
+  /** One project's settings (`projectId`), listed under Projects. */
   | 'project'
 
-/** The sections in nav order, in groups the nav separates with a line. */
-export const SECTION_GROUPS: SectionId[][] = [
-  ['profile', 'accounts', 'agents', 'integrations', 'mcp'],
-  [
-    'appearance',
-    'chat',
-    'terminal',
-    'editor',
-    'shortcuts',
-    'ssh',
-    'browser',
-    'passwords',
-    'cleanup',
-    'notifications',
-    'usage',
-    'privacy'
-  ],
-  ['sync', 'updates', 'about']
-]
-
-/** Every section, in the order the nav lists them. */
-export const SECTIONS: SectionId[] = SECTION_GROUPS.flat()
+/** Every page search and the jump palette find. */
+export const SECTIONS = [...PAGES, 'about'] as const
 
 /** The settings store's data and actions. */
 export type SettingsStore = {
@@ -80,7 +57,7 @@ export type SettingsStore = {
 /** The Settings store. */
 export const useSettings = create<SettingsStore>()((set, get) => ({
   open: false,
-  section: 'profile',
+  section: 'general',
   projectId: null,
   host: null,
   profile: null,

@@ -2,6 +2,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import { project, session } from './fixtures/data'
+import { openSettings } from './fixtures/settings'
 
 const c = en.cleanup
 const worktree = (sessionId: string, title: string, extra = {}) => ({
@@ -81,9 +82,7 @@ test('removing by hand asks before losing changes and lists the branches kept', 
 })
 
 test('turning a rule on lists what it removes now and asks first', async ({ page }) => {
-  await page.getByRole('button', { name: en.profileMenu.open }).click()
-  await page.getByRole('menuitem', { name: en.settings.title }).click()
-  await page.getByRole('button', { name: en.settings.sections.cleanup }).click()
+  await openSettings(page, 'code', en.settings.more, c.settings)
   await expect(page.getByText('1 match now')).toBeVisible()
   await page.getByRole('switch', { name: c.rule.merged }).click()
   const ask = page.getByRole('dialog', { name: c.confirmTitle })

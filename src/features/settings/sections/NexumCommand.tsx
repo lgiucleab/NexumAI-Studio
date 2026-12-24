@@ -1,5 +1,5 @@
 /**
- * Settings → Terminal → The nexum command (Phase 4 §6.7.4): puts it in the user's own terminals.
+ * Settings → General → The nexum command (Phase 4 §6.7.4): puts it in the user's own terminals.
  * The chats and terminals the app opened have it anyway.
  */
 import { useEffect, useState } from 'react'

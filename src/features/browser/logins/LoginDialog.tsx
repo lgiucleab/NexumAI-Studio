@@ -1,4 +1,4 @@
-/** The dialog of Settings → Passwords that adds a login or changes one. */
+/** The dialog of Settings → Browser and passwords that adds a login or changes one. */
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../../components/ui/button'

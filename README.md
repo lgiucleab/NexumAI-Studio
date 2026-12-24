@@ -27,7 +27,7 @@ It never calls a model API and never asks for an API key. Your CLI sign-ins stay
 - **Every CLI, every account.** Claude Code, Codex CLI, Gemini CLI and OpenCode, plus 16 more agents in beta (Copilot, Cursor, Grok, Qwen Code…), with as many accounts as you have. When one hits its limit, the chat can move to the account with the most left.
 - **Chat or terminal.** A readable chat with diffs, Markdown and diagrams, or the CLI's own terminal, for the same session. What you say to Claude Code or Codex in the terminal shows in the chat when you go back.
 - **A terminal of your own.** Quick commands for one project or all, a floating terminal over any screen, a shell history per project, file paths that open with ⌘-click (Ctrl elsewhere), and colors imported from Ghostty or Warp.
-- **Work goes on after you quit.** Close the app and your agents and terminals keep running, here and on your SSH hosts; open it again and they are where you left them. After your computer restarts, terminals come back with their last text and a new shell. An agent that needs your permission waits for you. **Quit Completely** stops everything, and Settings → Terminal turns this off. (Off by default on Windows, where it is new.)
+- **Work goes on after you quit.** Close the app and your agents and terminals keep running, here and on your SSH hosts; open it again and they are where you left them. After your computer restarts, terminals come back with their last text and a new shell. An agent that needs your permission waits for you. **Quit Completely** stops everything, and Settings → General turns this off. (Off by default on Windows, where it is new.)
 - **Tabs and splits.** Drag chats, terminals, files and the browser into side-by-side or stacked groups.
 - **Source Control.** Stage, commit and push without leaving the app. **Create PR** does it all in one click, with the texts written for you.
 - **Review.** Compare with any branch or commit, comment on one line or several and send the comments to an agent, see which lines agents wrote, and follow a pull request's checks and threads in a tab. A Git graph shows the history.
@@ -45,7 +45,7 @@ It never calls a model API and never asks for an API key. Your CLI sign-ins stay
 - **A Telegram bot of your own.** Write to it from your phone; the agent works on your computer and asks you before it edits.
 - **Themes.** Colors from a git repository or a folder, in Orca's format, and three app icons.
 - **Your own shortcuts.** Change any of them in the settings or in `keybindings.json`.
-- **Agents on other computers.** Run a chat or a terminal on a Linux or macOS computer you reach by SSH, or in a Linux distribution of WSL. Its files, changes, commits and ports show up here, and agents keep working when the connection drops. Settings → Agents and Accounts shows each computer's own. It installs a small helper there, only after you say yes.
+- **Agents on other computers.** Run a chat or a terminal on a Linux or macOS computer you reach by SSH, or in a Linux distribution of WSL. Its files, changes, commits and ports show up here, and agents keep working when the connection drops. Settings → Accounts and agents shows each computer's own. It installs a small helper there, only after you say yes.
 - **Cloud machines (experimental).** Your own scripts make and destroy them: see [Cloud machines](#cloud-machines).
 - **Windows.** Move a chat, terminal or file to a window of its own.
 - **Sync and phone.** End-to-end encrypted sync between your devices, and control from your phone.
@@ -62,14 +62,14 @@ Download the installer for your system from the [latest release](https://github.
 | Windows | `.msi` or `.exe`      |
 | Linux   | `.AppImage` or `.deb` |
 
-The app updates itself: when a new version is out, a banner offers **Restart to update**. In **Settings → Updates** you can have it only tell you, never look by itself, or wait some days after a version comes out.
+The app updates itself: when a new version is out, a banner offers **Restart to update**. In **Settings → General** you can have it only tell you, never look by itself, or wait some days after a version comes out.
 
 Builds are not code-signed yet, so the first launch needs one extra step:
 
 - **macOS:** right-click NexumAI Studio in Applications, choose **Open**, then **Open** again.
 - **Windows:** if SmartScreen appears, click **More info**, then **Run anyway**.
 
-You also need at least one of the CLIs. NexumAI Studio can install them for you from **Settings → Accounts → This device**.
+You also need at least one of the CLIs. NexumAI Studio can install them for you from **Settings → Accounts and agents**.
 
 ## Cloud machines
 

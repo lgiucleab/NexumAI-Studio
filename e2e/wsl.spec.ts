@@ -1,6 +1,7 @@
 /** The Linux distributions of a Windows computer as hosts (Phase 4 §6.8.8). */
 import { expect, test } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
+import { openSettings } from './fixtures/settings'
 
 const S = en.ssh
 
@@ -14,9 +15,7 @@ test('a distribution is added, started only by that, and is a host from then on'
     ]
   })
   await page.goto('/e2e/index.html')
-  await page.getByRole('button', { name: en.profileMenu.open }).click()
-  await page.getByRole('menuitem', { name: en.settings.title }).click()
-  await page.getByText(en.settings.sections.ssh, { exact: true }).click()
+  await openSettings(page, 'connections')
   const wsl = page.getByRole('region', { name: S.wsl.title })
   const debian = wsl.getByRole('listitem', { name: 'Debian' })
   await expect(debian.getByText(S.wsl.stopped)).toBeVisible()

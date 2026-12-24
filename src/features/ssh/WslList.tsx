@@ -1,5 +1,5 @@
 /**
- * The Linux distributions of this computer (WSL, Phase 4 §6.8.8), in Settings → SSH: the ones
+ * The Linux distributions of this computer (WSL, Phase 4 §6.8.8), in Settings → Connections: the ones
  * added as hosts, and the others with a button to add them. Nothing where there is no WSL.
  */
 import { type ReactNode, useEffect, useState } from 'react'

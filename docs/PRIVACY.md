@@ -22,17 +22,17 @@ The NexumAI runs it. To contact us, open an issue in the repository: [https://gi
 
 ## What never leaves your computer
 
-- Your CLI logins and credentials (Claude Code, Codex, Gemini, OpenCode and the others in Settings › Agents). Signing in to them is always done by the official CLI on your computer. The one exception is live usage, if you turn it on: see below.
+- Your CLI logins and credentials (Claude Code, Codex, Gemini, OpenCode and the others in Settings → Accounts and agents). Signing in to them is always done by the official CLI on your computer. The one exception is live usage, if you turn it on: see below.
 - The private halves of your keys.
 - What you say when you dictate. Speech is turned into text on your computer and the audio is not kept. Dictation needs a speech model, which the app downloads from Hugging Face only when you press Download; Hugging Face then sees your IP address, as with any download.
-- What you type in terminals. Each project's shell history is kept in the app's data folder, unless you turn that off in Settings → Terminal. Importing terminal colors reads Ghostty's or Warp's files only when you press the button.
+- What you type in terminals. Each project's shell history is kept in the app's data folder, unless you turn that off in Settings → Code and terminal. Importing terminal colors reads Ghostty's or Warp's files only when you press the button.
 - What you say to an agent in its own terminal. When you go back from the terminal view to the chat, the app reads the conversation file that Claude Code or Codex saved, only the one of that chat, and adds what was said meanwhile to the chat, in the app's encrypted database. It never reads their sign-in files for this. From then on they are messages of the chat like any other.
-- What agents and terminals do while the app is closed. A small program that comes with the app keeps them running, unless you turn that off in Settings → Terminal. It runs only on your computer, opens no network port, holds no sign-in, and only your own user can reach it. What agents say meanwhile stays in its memory; if it ends before you open the app again, it writes what you have not seen yet to files in the app's data folder. What a terminal shows, up to its last 5,000 lines, is written there every 30 seconds while it changes, also while the app is open, so that you find it again after your computer restarts. Those files are not encrypted, but only your user can read them. A terminal's file goes when you close that terminal, the others once the app has read them, and all of them when you use Quit Completely or turn this off and open the app again; those older than 30 days go the next time the program starts. It ends by itself 30 minutes after its last agent or terminal.
+- What agents and terminals do while the app is closed. A small program that comes with the app keeps them running, unless you turn that off in Settings → General. It runs only on your computer, opens no network port, holds no sign-in, and only your own user can reach it. What agents say meanwhile stays in its memory; if it ends before you open the app again, it writes what you have not seen yet to files in the app's data folder. What a terminal shows, up to its last 5,000 lines, is written there every 30 seconds while it changes, also while the app is open, so that you find it again after your computer restarts. Those files are not encrypted, but only your user can read them. A terminal's file goes when you close that terminal, the others once the app has read them, and all of them when you use Quit Completely or turn this off and open the app again; those older than 30 days go the next time the program starts. It ends by itself 30 minutes after its last agent or terminal.
 - The project files you open and edit. Text you haven't saved yet is kept in the app's encrypted database until you save or discard it. Notebooks run with the Python on your computer, only after you allow it for that notebook; what a notebook's own code does is up to that code. If your Python lacks `ipykernel`, the app downloads it from PyPI only when you press the button; PyPI then sees your IP address.
 
 ## Live usage (off unless you turn it on)
 
-The app can ask each provider how much of your limits is left. It does so only after you say yes, and you can turn it off, for all or for one provider, in Settings → Usage.
+The app can ask each provider how much of your limits is left. It does so only after you say yes, and you can turn it off, for all or for one provider, in Settings → Accounts and agents.
 
 - **What it reads.** The sign-in that provider's CLI already keeps on your computer. If it is in the macOS keychain, your system asks you first, and only you can answer.
 - **Where it goes.** Straight from your computer to that provider and nowhere else: Anthropic, OpenAI, Cursor, Google, xAI or Kimi. Some also need your account's id with them. For Copilot, the app asks GitHub through your own `gh`.
@@ -41,7 +41,7 @@ The app can ask each provider how much of your limits is left. It does so only a
 
 ## The built-in browser
 
-The browser opens the pages you ask for, and those sites see you as they would in any browser: your IP address, their own cookies and what you type into them. They follow their own privacy policies. What you type in the address bar that is not an address goes to the search engine chosen in Settings → Browser. The app adds no tracking and sends us nothing about the pages you visit.
+The browser opens the pages you ask for, and those sites see you as they would in any browser: your IP address, their own cookies and what you type into them. They follow their own privacy policies. What you type in the address bar that is not an address goes to the search engine chosen in Settings → Browser and passwords. The app adds no tracking and sends us nothing about the pages you visit.
 
 What is kept on your computer:
 
@@ -53,14 +53,14 @@ What is kept on your computer:
 
 What some of its features do:
 
-- **Offer to save a password.** While "Offer to save" is on in Settings → Passwords (it is on by default), the app looks for sign-in forms in the pages you open, on your computer only. It holds what you sent with one in memory until you answer whether to save it, or close the tab. Turn it off and pages are not looked at.
+- **Offer to save a password.** While "Offer to save" is on in Settings → Browser and passwords (it is on by default), the app looks for sign-in forms in the pages you open, on your computer only. It holds what you sent with one in memory until you answer whether to save it, or close the tab. Turn it off and pages are not looked at.
 - **Import cookies.** The app reads Chrome's cookies only when you start an import, and only for the sites you choose. On macOS, your system asks you first for the key Chrome locks its cookies with; the app uses it once and does not keep it. You can also import from a file.
 - **Import or export logins.** An exported file is not encrypted: anyone who opens it can read every password.
 - **Annotate.** The app reads the parts of a page you pick, and takes a picture of it, only while Annotate is on. They go into your chat's message box, and to your CLI's provider only if you send that message.
 
-Cookies never leave your computer through our sync. Saved logins are synced only if you turn on "Sync to my other devices" in Settings → Passwords, on each device. They are then end-to-end encrypted on your computer, with post-quantum keys, and the server cannot read them. Turning it off leaves each device the logins it has.
+Cookies never leave your computer through our sync. Saved logins are synced only if you turn on "Sync to my other devices" in Settings → Browser and passwords, on each device. They are then end-to-end encrypted on your computer, with post-quantum keys, and the server cannot read them. Turning it off leaves each device the logins it has.
 
-To erase this data: Settings → Browser signs a profile out of its sites or removes it, and Settings → Passwords deletes saved logins.
+To erase this data: Settings → Browser and passwords signs a profile out of its sites or removes it, and deletes saved logins.
 
 ## Automations, integrations and bots
 
@@ -74,7 +74,7 @@ To erase this data: Settings → Browser signs a profile out of its sites or rem
 
 ## Updates, sounds, resources and company policy
 
-- **Updates.** The app looks for a new version in this project's releases on GitHub, which sees your IP address. In Settings → Updates you can stop it from looking by itself.
+- **Updates.** The app looks for a new version in this project's releases on GitHub, which sees your IP address. In Settings → General you can stop it from looking by itself.
 - **Sounds.** If you pick your own file for a notification, the app keeps only where the file is.
 - **Resources.** To show the processor and memory in use, the app looks at the programs it started. Nothing of it is saved or sent.
 - **Company policy.** An administrator can turn anonymous usage data off, choose how updates work and limit which CLIs start. The app reads that from the computer's own settings when it opens and sends nothing about it.
@@ -82,7 +82,7 @@ To erase this data: Settings → Browser signs a profile out of its sites or rem
 ## Other computers (SSH, WSL and cloud machines)
 
 - **SSH hosts.** The app connects straight from your computer to the hosts you add; nothing passes through our server. What you write to an agent there, and the files and commands it works with, are on that computer. The chat itself is kept in the encrypted database on your computer. Hosts and their chats are not synced.
-- **The helper.** After you say yes, the app puts a small program in `~/.nexum-helper` on the host. It opens no port and needs no administrator rights. While you are disconnected, or the app is closed, it keeps agents and terminals running and holds what they say until you are back; it writes that, and what your terminals there show, to files there that only your user on the host can read, and it deletes those older than 30 days the next time it starts. The app downloads it from this project's releases on GitHub, which sees your IP address, and checks its signature. Settings → SSH removes it. Worktrees made on the host stay in `~/.nexum/worktrees` until you delete them.
+- **The helper.** After you say yes, the app puts a small program in `~/.nexum-helper` on the host. It opens no port and needs no administrator rights. While you are disconnected, or the app is closed, it keeps agents and terminals running and holds what they say until you are back; it writes that, and what your terminals there show, to files there that only your user on the host can read, and it deletes those older than 30 days the next time it starts. The app downloads it from this project's releases on GitHub, which sees your IP address, and checks its signature. Settings → Connections removes it. Worktrees made on the host stay in `~/.nexum/worktrees` until you delete them.
 - **Sign-ins there.** You sign in on the host with the official CLI, in a terminal. No credential is copied to it or from it.
 - **Host keys.** When you trust a new host, its key is added to your `known_hosts` file, as `ssh` does.
 - **WSL.** The same helper, inside the Linux distribution on your own computer.
@@ -102,17 +102,17 @@ Your data is kept until you delete your account. Signing out does not delete you
 
 ## How to delete everything
 
-In the app, go to Settings → Profile → Delete account. This cancels a Studio Pro subscription that is still running and erases your sign-in, your subscription status, your encrypted synced data, the skills you shared, and your paired devices and phones from the server. Stripe keeps its own records of past payments, as the law requires. Everything on your computers, and your CLI logins, stays where it is.
+In the app, go to Settings → Sync and privacy → Delete account. This cancels a Studio Pro subscription that is still running and erases your sign-in, your subscription status, your encrypted synced data, the skills you shared, and your paired devices and phones from the server. Stripe keeps its own records of past payments, as the law requires. Everything on your computers, and your CLI logins, stays where it is.
 
 ## Anonymous usage data (off unless you turn it on)
 
-The app sends nothing about how you use it unless you turn on Settings → Privacy → "Share anonymous usage data". It is off by default, and it stays off on a computer where `DO_NOT_TRACK` or `NEXUM_TELEMETRY_DISABLED` is set, where your organization turned it off, or in automated (CI) runs.
+The app sends nothing about how you use it unless you turn on Settings → Sync and privacy → "Share anonymous usage data". It is off by default, and it stays off on a computer where `DO_NOT_TRACK` or `NEXUM_TELEMETRY_DISABLED` is set, where your organization turned it off, or in automated (CI) runs.
 
 When it is on, the app sends these events, and nothing else, to PostHog's EU Cloud, with location lookup from your IP address turned off and no person profiles:
 
 - With every event: the app version, the operating system and its version, the processor type, a random install id, and a random id for this launch.
 - App opened.
-- Session started or created: which CLI (Claude Code, Codex, Gemini, OpenCode and the others in Settings › Agents), and chat or terminal.
+- Session started or created: which CLI (Claude Code, Codex, Gemini, OpenCode and the others in Settings → Accounts and agents), and chat or terminal.
 - Message sent: which CLI.
 - Agent error: which CLI and a category (sign-in, limit, network, crash, other).
 - Project added: how (a folder), and whether it is a Git repository.
@@ -120,7 +120,7 @@ When it is on, the app sends these events, and nothing else, to PostHog's EU Clo
 - Setting changed: which setting (theme, language, Use system SSH) and its new value.
 - Usage data turned on.
 
-It never includes your code, prompts, replies, terminal output, file or project names, paths, branch names, account ids or emails. The install id is random and only on your computer; Settings → Privacy → Reset replaces it, so later events can't be linked to earlier ones. Turning usage data off stops it at once; nothing is sent to say so.
+It never includes your code, prompts, replies, terminal output, file or project names, paths, branch names, account ids or emails. The install id is random and only on your computer; Settings → Sync and privacy → Reset replaces it, so later events can't be linked to earlier ones. Turning usage data off stops it at once; nothing is sent to say so.
 
 ## What NexumAI Studio never does
 

@@ -1,5 +1,5 @@
 /**
- * Settings → Browser (Phase 4 §6.6): the profiles and their cookies, the search engine, when
+ * Settings → Browser and passwords (Phase 4 §6.6): the profiles and their cookies, the search engine, when
  * pages out of view are freed, and where clicked links open. Builds that include Chromium also
  * choose the engine here (spec step 2.22).
  */
@@ -42,7 +42,8 @@ import {
 } from '../../browser/profiles'
 import { NameDialog } from '../../sidebar/NameDialog'
 import { AskDialog, type Ask } from '../AskDialog'
-import { ROWS, Segmented, SettingRow } from '../rows'
+import { FoldRow, MoreOptions, ROWS, Segmented, SettingRow } from '../rows'
+import { PasswordsSection } from './Passwords'
 
 /** What each place links open in is called. */
 const LINK_LABEL = {
@@ -92,113 +93,126 @@ export function BrowserSection() {
   )
 
   return (
-    <div className={ROWS}>
-      <div data-setting="profiles" className="pb-3.5">
+    <>
+      <div className={ROWS}>
+        <SettingRow id="search" title={t('settings.browser.search')}>
+          {choice(
+            'search',
+            t('settings.browser.search'),
+            (Object.keys(SEARCH) as BrowserPrefs['search'][]).map(
+              (s) => [s, SEARCH[s].name] as const
+            )
+          )}
+        </SettingRow>
         <SettingRow
-          title={t('settings.browser.profiles')}
-          description={t('settings.browser.profilesBody')}
+          id="links"
+          title={t('settings.browser.links')}
+          description={t('settings.browser.linksBody', { keys: isMac ? '⇧⌘' : 'Ctrl+Shift' })}
         >
-          <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>
-            {t('settings.browser.addProfile')}
+          {choice(
+            'links',
+            t('settings.browser.links'),
+            LINK_PLACES.map((p) => [p, t(LINK_LABEL[p])] as const)
+          )}
+        </SettingRow>
+        <FoldRow
+          title={t('settings.passwords.saved')}
+          description={t('settings.passwords.savedBody')}
+          holds={['saved', 'offer', 'sync', 'all']}
+        >
+          <PasswordsSection />
+        </FoldRow>
+      </div>
+      <MoreOptions>
+        <div data-setting="profiles" className="pb-3.5">
+          <SettingRow
+            title={t('settings.browser.profiles')}
+            description={t('settings.browser.profilesBody')}
+          >
+            <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>
+              {t('settings.browser.addProfile')}
+            </Button>
+          </SettingRow>
+          <RadioGroup
+            aria-label={t('settings.browser.profiles')}
+            value={picked?.id ?? DEFAULT_PROFILE}
+            onValueChange={(profile) => setBrowserPrefs({ profile })}
+          >
+            {list.map((p) => {
+              const name = profileName(t, p)
+              return (
+                <div key={p.id} className="flex min-h-11 items-center gap-2.5">
+                  <RadioGroupItem value={p.id} aria-label={name} />
+                  <span className="min-w-0 flex-1 text-sm">
+                    <span className="block truncate">{name}</span>
+                    <span className="block truncate text-settings-detail text-muted-foreground">
+                      <Imported profile={p} />
+                    </span>
+                  </span>
+                  <ImportButtons profile={p} name={name} onImport={() => setImporting(p)} />
+                  {p.id !== DEFAULT_PROFILE && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label={t('settings.browser.removeProfile', { name })}
+                      onClick={() =>
+                        setAsk({
+                          title: t('settings.browser.removeTitle', { name }),
+                          body: t('settings.browser.removeBody'),
+                          yes: t('common.remove'),
+                          run: () => removeProfile(p.id)
+                        })
+                      }
+                    >
+                      {t('common.remove')}
+                    </Button>
+                  )}
+                </div>
+              )
+            })}
+          </RadioGroup>
+        </div>
+        <SettingRow
+          id="clear"
+          title={t('settings.browser.clear')}
+          description={t('settings.browser.clearBody', { name: profileName(t, picked) })}
+        >
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!picked}
+            onClick={() =>
+              picked &&
+              setAsk({
+                title: t('settings.browser.clearTitle', { name: profileName(t, picked) }),
+                body: t('settings.browser.clearBody', { name: profileName(t, picked) }),
+                yes: t('settings.browser.clearNow'),
+                run: () => clearProfile(picked.id)
+              })
+            }
+          >
+            {t('settings.browser.clearButton')}
           </Button>
         </SettingRow>
-        <RadioGroup
-          aria-label={t('settings.browser.profiles')}
-          value={picked?.id ?? DEFAULT_PROFILE}
-          onValueChange={(profile) => setBrowserPrefs({ profile })}
+        <SettingRow
+          id="free"
+          title={t('settings.browser.free')}
+          description={t('settings.browser.freeBody', { n: MAX_HIDDEN })}
         >
-          {list.map((p) => {
-            const name = profileName(t, p)
-            return (
-              <div key={p.id} className="flex min-h-11 items-center gap-2.5">
-                <RadioGroupItem value={p.id} aria-label={name} />
-                <span className="min-w-0 flex-1 text-sm">
-                  <span className="block truncate">{name}</span>
-                  <span className="block truncate text-settings-detail text-muted-foreground">
-                    <Imported profile={p} />
-                  </span>
-                </span>
-                <ImportButtons profile={p} name={name} onImport={() => setImporting(p)} />
-                {p.id !== DEFAULT_PROFILE && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    aria-label={t('settings.browser.removeProfile', { name })}
-                    onClick={() =>
-                      setAsk({
-                        title: t('settings.browser.removeTitle', { name }),
-                        body: t('settings.browser.removeBody'),
-                        yes: t('common.remove'),
-                        run: () => removeProfile(p.id)
-                      })
-                    }
-                  >
-                    {t('common.remove')}
-                  </Button>
-                )}
-              </div>
+          {choice(
+            'freeAfter',
+            t('settings.browser.free'),
+            FREE_AFTER.map(
+              (n) =>
+                [
+                  n,
+                  n ? t('settings.browser.freeAfter', { n }) : t('settings.browser.freeNever')
+                ] as const
             )
-          })}
-        </RadioGroup>
-      </div>
-      <SettingRow
-        id="clear"
-        title={t('settings.browser.clear')}
-        description={t('settings.browser.clearBody', { name: profileName(t, picked) })}
-      >
-        <Button
-          size="sm"
-          variant="secondary"
-          disabled={!picked}
-          onClick={() =>
-            picked &&
-            setAsk({
-              title: t('settings.browser.clearTitle', { name: profileName(t, picked) }),
-              body: t('settings.browser.clearBody', { name: profileName(t, picked) }),
-              yes: t('settings.browser.clearNow'),
-              run: () => clearProfile(picked.id)
-            })
-          }
-        >
-          {t('settings.browser.clearButton')}
-        </Button>
-      </SettingRow>
-      <SettingRow id="search" title={t('settings.browser.search')}>
-        {choice(
-          'search',
-          t('settings.browser.search'),
-          (Object.keys(SEARCH) as BrowserPrefs['search'][]).map((s) => [s, SEARCH[s].name] as const)
-        )}
-      </SettingRow>
-      <SettingRow
-        id="free"
-        title={t('settings.browser.free')}
-        description={t('settings.browser.freeBody', { n: MAX_HIDDEN })}
-      >
-        {choice(
-          'freeAfter',
-          t('settings.browser.free'),
-          FREE_AFTER.map(
-            (n) =>
-              [
-                n,
-                n ? t('settings.browser.freeAfter', { n }) : t('settings.browser.freeNever')
-              ] as const
-          )
-        )}
-      </SettingRow>
-      <SettingRow
-        id="links"
-        title={t('settings.browser.links')}
-        description={t('settings.browser.linksBody', { keys: isMac ? '⇧⌘' : 'Ctrl+Shift' })}
-      >
-        {choice(
-          'links',
-          t('settings.browser.links'),
-          LINK_PLACES.map((p) => [p, t(LINK_LABEL[p])] as const)
-        )}
-      </SettingRow>
-      {chromium && <EngineRow />}
+          )}
+        </SettingRow>
+        {chromium && <EngineRow />}
+      </MoreOptions>
       {adding && (
         <NameDialog
           title={t('settings.browser.addProfile')}
@@ -208,7 +222,7 @@ export function BrowserSection() {
       )}
       {importing && <ImportDialog profile={importing} onClose={() => setImporting(null)} />}
       {ask && <AskDialog ask={ask} onClose={() => setAsk(null)} />}
-    </div>
+    </>
   )
 }
 

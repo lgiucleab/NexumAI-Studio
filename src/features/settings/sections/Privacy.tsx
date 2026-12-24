@@ -1,5 +1,5 @@
 /**
- * Settings → Privacy (spec step 2.19): the "Share anonymous usage data" switch,
+ * Settings → Sync and privacy (spec step 2.19): the "Share anonymous usage data" switch,
  * off by default, the full list of what is sent, and the random install id
  * with a reset. The switch is off and explains itself when this build has no
  * PostHog key or the computer turns usage data off (DO_NOT_TRACK, CI).
@@ -14,7 +14,10 @@ import {
   telemetryStatus,
   type TelemetryStatus
 } from '../../../lib/api'
-import { ROWS, SettingRow } from '../rows'
+import { FoldRow, MoreOptions, ROWS, SettingRow } from '../rows'
+import { useSync } from '../../../stores/sync'
+import { openRailPage } from '../../rail/pages'
+import { DeleteAccount } from './DeleteAccount'
 
 /** The items of "Exactly what is sent", in order. */
 const SENT = [
@@ -32,6 +35,7 @@ const SENT = [
 /** The Privacy section. */
 export function PrivacySection() {
   const { t } = useTranslation()
+  const signedIn = useSync((s) => s.status?.signedIn)
   const [status, setStatus] = useState<TelemetryStatus | null>(null)
   useEffect(() => {
     telemetryStatus()
@@ -52,9 +56,17 @@ export function PrivacySection() {
       ? t('settings.privacy.noKey')
       : null
   return (
-    <div className="flex flex-col gap-2">
-      <p className="text-[13px] text-muted-foreground">{t('settings.privacy.body')}</p>
+    <>
       <div className={ROWS}>
+        <SettingRow
+          id="phone"
+          title={t('settings.phone.title')}
+          description={t('settings.phone.hint')}
+        >
+          <Button size="sm" variant="outline" onClick={() => openRailPage('phone')}>
+            {t('settings.phone.open')}
+          </Button>
+        </SettingRow>
         <SettingRow
           id="share"
           title={t('settings.privacy.share')}
@@ -72,18 +84,15 @@ export function PrivacySection() {
             onCheckedChange={(on) => change(() => telemetrySet(on))}
           />
         </SettingRow>
-        <div className="py-3.5">
-          <div className="rounded-lg border border-border text-[13px]">
-            <div className="border-b border-border px-3 py-2 font-medium text-muted-foreground">
-              {t('settings.privacy.sent.title')}
-            </div>
-            <ul className="list-disc py-2 pr-3 pl-7 text-muted-foreground">
-              {SENT.map((k) => (
-                <li key={k}>{t(`settings.privacy.sent.${k}`)}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
+      </div>
+      <MoreOptions>
+        <FoldRow title={t('settings.privacy.sent.title')}>
+          <ul className="list-disc pl-5 text-muted-foreground">
+            {SENT.map((k) => (
+              <li key={k}>{t(`settings.privacy.sent.${k}`)}</li>
+            ))}
+          </ul>
+        </FoldRow>
         <SettingRow
           id="installId"
           title={t('settings.privacy.id')}
@@ -93,7 +102,8 @@ export function PrivacySection() {
             {t('settings.privacy.reset')}
           </Button>
         </SettingRow>
-      </div>
-    </div>
+        {signedIn && <DeleteAccount />}
+      </MoreOptions>
+    </>
   )
 }

@@ -33,12 +33,12 @@ export function ProjectCleanup(p: {
   return (
     <>
       <SettingRow
-        title={t('settings.sections.cleanup')}
+        title={t('cleanup.settings')}
         description={t('cleanup.project.hint')}
         className="border-t border-border"
       >
         <Segmented<Mode>
-          label={t('settings.sections.cleanup')}
+          label={t('cleanup.settings')}
           value={settings.cleanup}
           options={MODES.map((value) => ({ value, label: t(`cleanup.project.${value}`) }))}
           onChange={(m) => void pick(m).catch(toastError)}

@@ -93,7 +93,7 @@ export function Failure({
         description={errorText(error)}
         action={{
           label: t('issues.openSettings'),
-          run: () => useSettings.getState().show('integrations')
+          run: () => useSettings.getState().show('connections')
         }}
       />
     )

@@ -1,14 +1,13 @@
 /** SSH hosts in a real browser (Phase 4 §6.8.2): adding, the first-time question, removing. */
 import { expect, test } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
+import { openSettings } from './fixtures/settings'
 
 const T = en.ssh
 
 test('a host of the SSH config is added, trusted once and connected', async ({ page }) => {
   await page.goto('/e2e/index.html')
-  await page.getByRole('button', { name: en.profileMenu.open }).click()
-  await page.getByRole('menuitem', { name: en.settings.title }).click()
-  await page.getByText(en.settings.sections.ssh, { exact: true }).click()
+  await openSettings(page, 'connections')
   await expect(page.getByText(T.empty)).toBeVisible()
 
   await page.getByRole('button', { name: T.addHost }).click()

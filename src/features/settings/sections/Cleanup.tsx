@@ -1,4 +1,4 @@
-/** Settings → Worktree cleanup (Phase 4 §6.1.7): the app's rules and what they removed. */
+/** Settings → Code and terminal (Phase 4 §6.1.7): the app's rules and what they removed. */
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'

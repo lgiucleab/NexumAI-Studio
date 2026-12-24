@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import { RESTART_PROMPT } from '../src/features/chat/restartPrompt'
 import { session } from './fixtures/data'
+import { openSettings } from './fixtures/settings'
 
 const stopped = {
   ...session,
@@ -84,9 +85,7 @@ test('the first quit says that agents go on; Quit Completely asks before it ends
   await expect(page.getByText('2 agents · 3 terminals')).toBeVisible()
   await shot('quit-all')
   await page.getByRole('button', { name: en.quit.cancel }).click()
-  await page.getByRole('button', { name: en.profileMenu.open }).click()
-  await page.getByRole('menuitem', { name: en.settings.title }).click()
-  await page.getByRole('button', { name: en.settings.sections.terminal, exact: true }).click()
+  await openSettings(page, 'general')
   await expect(page.getByText('2 agents · 3 terminals')).toBeVisible()
   await shot('quit-settings')
   await page.getByRole('button', { name: en.settings.terminal.stopAll }).click()

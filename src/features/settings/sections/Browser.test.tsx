@@ -105,8 +105,8 @@ test('a profile says what was imported, and Refresh reads the same sites again',
   render(<BrowserSection />)
   expect(
     await screen.findByText(/Chrome · Personal · sites: 2 · imported 2 days ago/)
-  ).toBeVisible()
-  expect(screen.getByText(T.notImported)).toBeVisible()
+  ).toBeInTheDocument()
+  expect(screen.getByText(T.notImported)).toBeInTheDocument()
   // Only what came from Chrome can be read again.
   expect(screen.getAllByText(T.refresh)).toHaveLength(1)
   await userEvent.click(

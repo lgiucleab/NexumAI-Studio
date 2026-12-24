@@ -1,4 +1,4 @@
-/** How the Browser behaves (Settings → Browser, Phase 4 §6.6). Kept on this device. */
+/** How the Browser behaves (Settings → Browser and passwords, Phase 4 §6.6). Kept on this device. */
 import { create } from 'zustand'
 
 /** The search engines, and where each takes words. */

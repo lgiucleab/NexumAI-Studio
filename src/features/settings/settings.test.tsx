@@ -88,7 +88,7 @@ beforeEach(() => {
   profile = { ...base }
   forgetEditors()
   useApp.setState({ ...initialState })
-  useSettings.setState({ open: true, section: 'profile', profile: null })
+  useSettings.setState({ open: true, section: 'general', profile: null })
 })
 
 /** Renders the open window on `section`. */
@@ -98,7 +98,7 @@ const page = (section: SectionId) => {
 }
 
 test('Usage, Plugins and Phone are rail pages now, not Settings sections (spec 4.5)', () => {
-  page('profile')
+  page('general')
   const nav = screen.getByRole('navigation', { name: en.settings.title })
   for (const gone of [en.rail.pages.usage, en.rail.pages.plugins, en.rail.pages.phone]) {
     expect(within(nav).queryByRole('button', { name: gone })).toBeNull()
@@ -111,7 +111,7 @@ test("lists each project under Projects; a click opens its hooks, titled by the 
   const load = vi.fn(async () => {})
   useHooks.setState({ load })
   useApp.setState({ projects: [project] })
-  page('profile')
+  page('general')
   const nav = screen.getByRole('navigation', { name: en.settings.title })
   expect(within(nav).getByText(en.settings.projects)).toBeInTheDocument()
   await userEvent.click(within(nav).getByRole('button', { name: project.name }))
@@ -120,35 +120,19 @@ test("lists each project under Projects; a click opens its hooks, titled by the 
   expect(load).toHaveBeenCalledWith('p1')
 })
 
-test('lists every section in groups, the active one marked', () => {
+test('the list marks the page shown, with its icon in the accent', () => {
   page('about')
   const nav = screen.getByRole('navigation', { name: en.settings.title })
-  // Getting started is the row under the list (with its ring and count), not a listed section.
-  const footer = within(nav).getByRole('button', { name: new RegExp(en.onboarding.title) })
-  expect(footer).toHaveTextContent(/\d+\/\d+/)
-  const items = within(nav)
-    .getAllByRole('button')
-    .filter((b) => b !== footer)
-  expect(items.map((i) => i.textContent).sort()).toEqual(
-    // Language has no section of its own: it sits in Appearance (the label stays for the profile menu).
-    Object.values(en.settings.sections)
-      .filter(
-        (l) =>
-          l !== en.settings.sections.language &&
-          l !== en.settings.sections.start &&
-          // A project's page is listed by its name, under Projects.
-          l !== en.settings.sections.project
-      )
-      .sort()
-  )
-  for (const i of items) {
-    expect(i.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
-  }
-  // Only the active section's icon takes the accent color.
+  // Getting started is the row at the foot (with its ring and count).
+  expect(
+    within(nav).getByRole('button', { name: new RegExp(en.onboarding.title) })
+  ).toHaveTextContent(/\d+\/\d+/)
   const about = within(nav).getByRole('button', { name: en.settings.sections.about })
   expect(about).toHaveAttribute('aria-current', 'page')
   expect(about.querySelector('svg')).toHaveClass('text-primary')
-  expect(items[0].querySelector('svg')).not.toHaveClass('text-primary')
+  const general = within(nav).getByRole('button', { name: en.settings.sections.general })
+  expect(general.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+  expect(general.querySelector('svg')).not.toHaveClass('text-primary')
 })
 
 /** Types `value` in the settings search box. */
@@ -159,33 +143,33 @@ function search(value: string) {
 }
 
 test('search lists matching settings from every section, with their section', () => {
-  page('profile')
+  page('general')
   search('font')
   const list = screen.getByRole('listbox', { name: en.settings.results })
   const options = within(list).getAllByRole('option')
   expect(options[0]).toHaveTextContent(en.settings.chat.fontFamily)
-  expect(options[0]).toHaveTextContent(en.settings.sections.chat)
+  expect(options[0]).toHaveTextContent(en.settings.sections.appearance)
   expect(options[0]).toHaveAttribute('aria-selected', 'true')
   expect(options.map((o) => o.textContent)).toContainEqual(
     expect.stringContaining(en.settings.chat.matchTerminal)
   )
   // The matched letters are bold.
   expect(options[0].querySelector('mark')).toHaveTextContent('Font')
-  // The section list is replaced while searching.
-  expect(screen.queryByRole('button', { name: en.settings.sections.about })).toBeNull()
+  // The list of pages is replaced while searching.
+  expect(screen.queryByRole('button', { name: en.settings.sections.general })).toBeNull()
 })
 
 test('a section name matches its section, opening it at the top', async () => {
-  page('profile')
+  page('general')
   search('priv')
   const option = screen.getAllByRole('option')[0]
-  expect(option).toHaveTextContent(en.settings.sections.privacy)
+  expect(option).toHaveTextContent(en.settings.sections.sync)
   fireEvent.click(option)
-  expect(useSettings.getState().section).toBe('privacy')
+  expect(useSettings.getState().section).toBe('sync')
 })
 
 test('arrows move through results; Enter opens the setting and tints its row', async () => {
-  page('profile')
+  page('general')
   const box = search('theme')
   fireEvent.keyDown(box, { key: 'ArrowDown' })
   fireEvent.keyDown(box, { key: 'ArrowUp' })
@@ -202,7 +186,7 @@ test('arrows move through results; Enter opens the setting and tints its row', a
 })
 
 test('no match offers to clear the search; Esc clears first, then closes', () => {
-  page('profile')
+  page('general')
   const box = search('kubernetes')
   expect(screen.getByRole('status')).toHaveTextContent(
     en.settings.noResults.replace('{{query}}', 'kubernetes')
@@ -224,7 +208,7 @@ test('no match offers to clear the search; Esc clears first, then closes', () =>
 })
 
 test('Settings opens with the cursor in the search box', async () => {
-  page('profile')
+  page('general')
   await waitFor(() =>
     expect(screen.getByRole('combobox', { name: en.settings.search })).toHaveFocus()
   )
@@ -236,6 +220,8 @@ test('every search entry points at a row its section shows', async () => {
   useSync.setState({ ...initialSync, status: synced, refresh: async () => {} })
   for (const [section, entries] of Object.entries(SETTING_ENTRIES)) {
     const { unmount } = page(section as SectionId)
+    // A row that opens in place makes what it holds then.
+    act(() => document.querySelectorAll('details').forEach((d) => (d.open = true)))
     for (const e of entries) {
       await waitFor(() =>
         expect(
@@ -249,7 +235,7 @@ test('every search entry points at a row its section shows', async () => {
 })
 
 test('closing the window clears the open flag', () => {
-  page('profile')
+  page('general')
   fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
   expect(useSettings.getState().open).toBe(false)
 })
@@ -258,7 +244,7 @@ test('at phone width the section list is its own screen, with a back button from
   const original = window.matchMedia
   setWidth(375)
   try {
-    page('profile')
+    page('general')
     const nav = screen.getByRole('navigation', { name: en.settings.title })
     const heading = () => screen.queryByRole('heading', { name: en.settings.sections.about })
     expect(heading()).toBeNull()
@@ -309,20 +295,23 @@ test('theme section offers system dark light', () => {
   localStorage.removeItem('nexum.theme')
 })
 
-test('accounts section has shared config and This device inline', () => {
+test('accounts: This device shows only while it needs something; shared config opens in place', () => {
   const load = vi.fn(async () => {})
-  useSetup.setState({ load, rows: [] })
+  const check = { installed: false, method: null, node: 'ok' as const, commands: [] }
+  useSetup.setState({ load, rows: [{ account, check, status: null, state: 'steps' }] })
   page('accounts')
-  expect(screen.getByText(en.shared.title)).toBeInTheDocument()
-  expect(screen.getByText(en.shared.from)).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: en.setup.section })).toBeInTheDocument()
+  act(() => useSetup.setState({ rows: [] }))
+  expect(screen.queryByRole('heading', { name: en.setup.section })).toBeNull()
+  fireEvent.click(screen.getByText(en.shared.title))
+  expect(screen.getByText(en.shared.from)).toBeInTheDocument()
   expect(load).toHaveBeenCalled()
 })
 
-test('updates section checks for updates', () => {
+test('about checks for updates', () => {
   const checkNow = vi.fn(async () => {})
   useUpdates.setState({ checkNow })
-  page('updates')
+  page('about')
   fireEvent.click(screen.getByRole('button', { name: en.updates.menu }))
   expect(checkNow).toHaveBeenCalledWith(true)
 })
@@ -330,7 +319,7 @@ test('updates section checks for updates', () => {
 test('updates section chooses the mode and shows an update that waits', () => {
   const until = new Date(2027, 0, 5).getTime()
   useUpdates.setState({ phase: 'held', until, update: { version: '0.4.0' } as never })
-  page('updates')
+  page('general')
   fireEvent.click(screen.getByRole('radio', { name: en.updates.mode.check }))
   expect(JSON.parse(localStorage.getItem('nexum.updates')!)).toEqual({ mode: 'check', wait: 0 })
   expect(screen.getByText(en.updates.mode.checkHint)).toBeInTheDocument()
@@ -379,7 +368,7 @@ test('shortcuts section: finds by keys, records, says what clashes, and sets bac
 
 test('usage section: live usage is off until turned on, then each provider has a switch', async () => {
   localStorage.removeItem('nexum.liveUsage')
-  page('usage')
+  page('accounts')
   expect(screen.queryByRole('switch', { name: en.clients.cursor })).toBeNull()
   await userEvent.click(screen.getByRole('switch', { name: en.usage.live }))
   await userEvent.click(screen.getByRole('switch', { name: en.clients.cursor }))
@@ -392,7 +381,7 @@ test('usage section: live usage is off until turned on, then each provider has a
 
 test('sign in again link when needed', async () => {
   profile = { ...base, name: 'Ada', needsSignInAgain: true }
-  page('profile')
+  page('general')
   const link = await screen.findByRole('button', { name: en.settings.profile.signInAgain })
   await act(async () => fireEvent.click(link))
   expect(useSettings.getState().section).toBe('sync')
@@ -400,8 +389,8 @@ test('sign in again link when needed', async () => {
 
 test('no sign in again link otherwise', async () => {
   profile = { ...base, name: 'Ada' }
-  page('profile')
-  expect(await screen.findByText('Ada')).toBeInTheDocument()
+  page('general')
+  expect(await screen.findByDisplayValue('Ada')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: en.settings.profile.signInAgain })).toBeNull()
 })
 
@@ -435,7 +424,7 @@ test('accounts section lists each account and offers edit and remove', async () 
   const other = { ...account, id: 'a2', name: 'Personal', color: '#22c55e' }
   useApp.setState({ accounts: [account, other], removeAccount })
   page('accounts')
-  const list = screen.getByRole('list', { name: en.settings.sections.accounts })
+  const list = screen.getByRole('list', { name: en.settings.accounts.title })
   const rows = within(list).getAllByRole('listitem')
   // Two accounts and the "Add account" row.
   expect(rows).toHaveLength(3)
@@ -459,9 +448,9 @@ test('about shows the app version', async () => {
   expect(await screen.findByText(/9\.8\.7/)).toBeInTheDocument()
 })
 
-/** Opens the Delete account dialog from the Profile section. */
+/** Opens the Delete account dialog from Sync and privacy. */
 const openDelete = async () => {
-  page('profile')
+  page('sync')
   fireEvent.click(await screen.findByRole('button', { name: en.settings.deleteAccount.button }))
   return screen.findByRole('alertdialog')
 }
@@ -512,8 +501,8 @@ test('a failed delete shows the error and keeps the user signed in', async () =>
 
 test('no delete row when signed out', async () => {
   useSync.setState({ ...initialSync, status: { ...synced, signedIn: false } })
-  page('profile')
-  await screen.findByText(en.settings.profile.noName)
+  page('sync')
+  await screen.findByRole('switch', { name: en.settings.privacy.share })
   expect(screen.queryByRole('button', { name: en.settings.deleteAccount.button })).toBeNull()
 })
 
@@ -522,7 +511,7 @@ test('editor section lists editors and saves the choice', async () => {
     { id: 'cursor', name: 'Cursor' },
     { id: 'zed', name: 'Zed' }
   ]
-  page('editor')
+  page('code')
   // Wait for the editor list to load, so the click lands on the final select.
   await screen.findAllByText('Cursor')
   // The nav also has an "Editor" button and the search box; the picker is the other combobox.
@@ -536,7 +525,7 @@ test('editor section lists editors and saves the choice', async () => {
 
 test('ssh section turns the system ssh on and off, saved on this device', async () => {
   localStorage.removeItem('nexum.systemSsh')
-  page('ssh')
+  page('connections')
   const toggle = screen.getByRole('switch', { name: en.settings.ssh.system })
   expect(toggle).not.toBeChecked()
   await userEvent.click(toggle)
@@ -548,10 +537,10 @@ test('ssh section turns the system ssh on and off, saved on this device', async 
 
 test('privacy: off by default, lists what is sent, can be turned on and the id reset', async () => {
   telemetry = { enabled: false, available: true, blockedBy: null, installId: 'id-1' }
-  page('privacy')
+  page('sync')
   const toggle = await screen.findByRole('switch', { name: en.settings.privacy.share })
   expect(toggle).not.toBeChecked()
-  expect(screen.getByText(en.settings.privacy.sent.title)).toBeInTheDocument()
+  fireEvent.click(screen.getByText(en.settings.privacy.sent.title))
   expect(screen.getByText(en.settings.privacy.sent.messageSent)).toBeInTheDocument()
   expect(screen.getByText('id-1')).toBeInTheDocument()
   await userEvent.click(toggle)
@@ -563,7 +552,7 @@ test('privacy: off by default, lists what is sent, can be turned on and the id r
 
 test('privacy: blocked on this computer, the switch is off and says why', async () => {
   telemetry = { enabled: true, available: false, blockedBy: 'DO_NOT_TRACK', installId: 'id-1' }
-  page('privacy')
+  page('sync')
   const toggle = await screen.findByRole('switch', { name: en.settings.privacy.share })
   expect(toggle).toBeDisabled()
   expect(toggle).not.toBeChecked()
@@ -574,13 +563,13 @@ test('privacy: blocked on this computer, the switch is off and says why', async 
 
 test('privacy: a build without a key says usage data is not available', async () => {
   telemetry = { enabled: false, available: false, blockedBy: null, installId: 'id-1' }
-  page('privacy')
+  page('sync')
   expect(await screen.findByText(en.settings.privacy.noKey)).toBeInTheDocument()
 })
 
 test('a fixed-choice setting change is recorded for usage data, with no free text', async () => {
   tracked = []
-  page('ssh')
+  page('connections')
   await userEvent.click(screen.getByRole('switch', { name: en.settings.ssh.system }))
   expect(tracked).toContainEqual({
     event: 'setting_changed',
@@ -620,14 +609,14 @@ test('browser: the engine switch starts on System and keeps Chromium on this dev
 
 test('editor section says when no editor is found', async () => {
   editors = []
-  page('editor')
+  page('code')
   expect(await screen.findByText('No code editor found on this computer.')).toBeInTheDocument()
 })
 
 test('the alias is saved on leaving its field and replaces the name at the bottom of the sidebar', async () => {
   saved = []
   profile = { ...base, name: 'Ada Lovelace' }
-  page('profile')
+  page('general')
   const alias = await screen.findByRole('textbox', { name: en.settings.profile.alias })
   fireEvent.blur(alias)
   expect(saved).toEqual([]) // unchanged: nothing to save

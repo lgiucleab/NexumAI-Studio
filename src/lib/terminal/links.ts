@@ -5,7 +5,7 @@ import type { BrowserPrefs } from '../browserPrefs'
 export type LinkGesture = 'builtin' | 'system' | 'popover' | null
 
 /**
- * The gesture a click makes: plain, what Settings → Browser says (`links`); with ⌘ (Ctrl off the
+ * The gesture a click makes: plain, what Settings → Browser and passwords says (`links`); with ⌘ (Ctrl off the
  * Mac) the same without asking; with ⇧ too, the other place.
  */
 export function linkGesture(

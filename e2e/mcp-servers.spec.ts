@@ -1,6 +1,7 @@
 /** Settings → MCP servers in a real browser (Phase 4 §6.7.3): the list, adding, changing, removing. */
 import { expect, test, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
+import { openSettings } from './fixtures/settings'
 
 const T = en.mcp
 
@@ -16,9 +17,7 @@ test.beforeEach(async ({ page }) => {
     window.__moreProjects = ['website']
   })
   await page.goto('/e2e/index.html')
-  await page.getByRole('button', { name: en.profileMenu.open }).click()
-  await page.getByRole('menuitem', { name: en.settings.title }).click()
-  await settings(page).getByRole('button', { name: en.settings.sections.mcp, exact: true }).click()
+  await openSettings(page, 'connections', en.settings.mcpTitle)
 })
 
 test('the list tells where a server is on, its sign-in, and what is missing', async ({ page }) => {

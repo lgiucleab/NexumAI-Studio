@@ -1,5 +1,5 @@
 /**
- * Settings → MCP servers (Phase 4 §6.7.3): one list of servers, with the agents and projects each
+ * Settings → Connections (Phase 4 §6.7.3): one list of servers, with the agents and projects each
  * is on for and how its sign-in stands. The CLIs do the writing and the signing in; the same list
  * shows what the user set up in a CLI without Nexum, read only.
  */
@@ -121,8 +121,7 @@ export function McpServersSection() {
 
   return (
     <>
-      <div data-setting="mcp" className="flex items-start gap-4">
-        <p className="flex-1 text-[13.5px] text-muted-foreground">{t('mcp.intro')}</p>
+      <div className="flex justify-end gap-2">
         <Button size="sm" variant="ghost" disabled={checking} onClick={refresh}>
           {checking ? t('mcp.checking') : t('mcp.checkAgain')}
         </Button>

@@ -1,5 +1,5 @@
 /**
- * Settings → Accounts, for a CLI with several accounts (Phase 4 §6.2.5): whether its chats move to
+ * Settings → Accounts and agents, for a CLI with several accounts (Phase 4 §6.2.5): whether its chats move to
  * another account when a limit is reached, and which accounts may be used for that.
  */
 import { useTranslation } from 'react-i18next'
@@ -38,7 +38,8 @@ export function CanBeUsed({ account }: { account: Account }) {
   const { t } = useTranslation()
   const { notUsed, switches } = useChatPrefs()
   return (
-    <label className="flex flex-none items-center gap-2 text-[12.5px] text-muted-foreground">
+    <label className="flex min-h-10 items-center gap-2 pl-4 text-[13px] text-muted-foreground">
+      <span className="min-w-0 flex-1 truncate">{account.name}</span>
       {t('settings.accounts.canBeUsed')}
       <Switch
         aria-label={`${account.name}: ${t('settings.accounts.canBeUsed')}`}

@@ -1,4 +1,4 @@
-/** Whether new terminals keep a shell history per project (Settings → Terminal); on this device. */
+/** Whether new terminals keep a shell history per project (Settings → Code and terminal); on this device. */
 import { create } from 'zustand'
 
 const KEY = 'nexum.shellHistoryPerProject'

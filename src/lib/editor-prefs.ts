@@ -1,4 +1,4 @@
-/** How the file editor behaves (Settings → Editor, Phase 4 §6.5). Kept on this device. */
+/** How the file editor behaves (Settings → Code and terminal, Phase 4 §6.5). Kept on this device. */
 import { create } from 'zustand'
 
 /** The choices. */

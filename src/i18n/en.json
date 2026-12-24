@@ -32,7 +32,7 @@
     "cli": {
       "missing": "The CLI isn't installed, or NexumAI Studio can't find it.",
       "failed": "The CLI couldn't start or stopped unexpectedly.",
-      "too_old": "This version of the CLI is too old for chats. Update it in Settings › Agents.",
+      "too_old": "This version of the CLI is too old for chats. Update it in Settings › Accounts and agents.",
       "install": "Couldn’t change the nexum command. Another program with that name may be in the way.",
       "not_allowed": "Your organization doesn't allow this AI client on this computer."
     },
@@ -346,52 +346,48 @@
     "light": "Light",
     "open": "Profile and settings",
     "sections": {
-      "profile": "Profile",
       "appearance": "Appearance",
       "chat": "Chat",
-      "editor": "Editor",
-      "ssh": "SSH",
-      "browser": "Browser",
+      "browser": "Browser and passwords",
       "language": "Language",
-      "accounts": "Accounts",
-      "sync": "Sync and devices",
+      "accounts": "Accounts and agents",
+      "sync": "Sync and privacy",
       "notifications": "Notifications",
-      "privacy": "Privacy",
-      "updates": "Updates",
-      "about": "About",
+      "about": "About NexumAI Studio",
       "start": "Getting started",
       "project": "Project",
-      "cleanup": "Worktree cleanup",
-      "agents": "Agents",
-      "terminal": "Terminal",
-      "passwords": "Passwords",
-      "integrations": "Integrations",
-      "mcp": "MCP servers",
-      "usage": "Usage",
-      "shortcuts": "Shortcuts"
+      "shortcuts": "Shortcuts",
+      "general": "General",
+      "connections": "Connections",
+      "code": "Code and terminal"
     },
     "editor": {
       "body": "The code editor that \"Open in…\" uses. Saved on this device only.",
       "none": "No code editor found on this computer.",
-      "autosave": "Autosave",
+      "autosave": "Save files by themselves",
       "autosaveBody": "Saves a file one second after you stop typing. Agents read files from disk, so they only see saved text.",
-      "wordWrap": "Word wrap",
+      "wordWrap": "Wrap long lines",
       "wordWrapBody": "Long lines continue on the next one. Alt+Z (⌥Z on a Mac) turns it on and off in the editor.",
       "vim": "Vim keys",
       "vimBody": "Edit files with Vim's modes and commands. :w saves the file.",
-      "blame": "Git blame beside the line",
-      "blameBody": "Shows who last changed the line your cursor is on, and in which commit."
+      "blame": "Who changed this line",
+      "blameBody": "Shows who last changed the line your cursor is on, and in which commit.",
+      "title": "Open files in",
+      "format": "Format when saving",
+      "formatHint": "Each project has its own command.",
+      "formatPick": "Choose a project"
     },
     "profile": {
-      "noName": "No name yet",
       "signedOut": "Sign in to sync to show your name and picture here.",
       "signInAgain": "Sign in again to get your photo",
       "choosePhoto": "Choose photo",
       "removePhoto": "Remove photo",
       "fromSignIn": "Picture from your sign-in",
-      "fullName": "Full name",
+      "fullName": "Name",
       "alias": "Alias",
-      "aliasHint": "Shown at the bottom of the sidebar instead of your full name."
+      "aliasHint": "Shown at the bottom of the sidebar instead of your full name.",
+      "photo": "Photo",
+      "noName": "No name yet"
     },
     "deleteAccount": {
       "button": "Delete account",
@@ -407,12 +403,13 @@
     "accounts": {
       "addBody": "Claude Code, Codex CLI, Gemini CLI or OpenCode.",
       "addButton": "Add",
-      "switch": "Switch accounts when a limit is reached",
+      "switch": "Switch account at a limit",
       "switchDescription": "{{client}}. Picks the account with the most limit left.",
-      "canBeUsed": "Can be used"
+      "canBeUsed": "Can be used",
+      "title": "Accounts"
     },
     "updates": {
-      "body": "Looks for a new version now, whatever is chosen above."
+      "body": "Looks for a new version now."
     },
     "about": {
       "body": "NexumAI Studio is free for non-commercial use, under the PolyForm Noncommercial License 1.0.0. For commercial use, contact us.",
@@ -488,7 +485,7 @@
       "imported": "{{from}} · sites: {{n}} · imported {{when}}"
     },
     "uiZoom": {
-      "title": "UI zoom",
+      "title": "Zoom",
       "description": "{{zoomIn}} / {{zoomOut}} when not in a terminal pane.",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
@@ -529,16 +526,19 @@
       "increase": "Increase font size",
       "decrease": "Decrease font size",
       "behavior": "While the agent works",
-      "queueFollowUps": "Queue follow-ups",
-      "queueFollowUpsDescription": "Enter queues your message while the agent works. When off, Enter sends it into the running turn.",
-      "continueAfterReset": "Continue chats when a usage limit resets",
+      "queueFollowUps": "Queue my messages",
+      "queueFollowUpsDescription": "Enter waits for the reply to end. When off, Enter sends your message right away.",
+      "continueAfterReset": "Continue when a limit resets",
       "continueAfterResetDescription": "Only while the app is open. You can turn it off for one chat while it waits.",
-      "resumeAfterRestart": "Resume working chats after a restart",
+      "resumeAfterRestart": "Continue after a restart",
       "resumeAfterRestartDescription": "Chats that were working when the app closed go on when it opens again, if that was less than a day ago.",
       "stopIdleAfter": "Stop idle agents",
       "stopIdleAfterDescription": "The chat stays open and starts again when you write. One with a running task, a question or a background command is never stopped.",
       "stopIdleMinutes": "After {{n}} minutes",
-      "stopIdleNever": "Never"
+      "stopIdleNever": "Never",
+      "look": "Chat text",
+      "lookHint": "Font, line height, width and contrast.",
+      "size": "Chat text size"
     },
     "pet": {
       "title": "Pet",
@@ -560,7 +560,9 @@
       "beta": "Beta",
       "betaHint": "Nobody has tried this agent here with a real account yet.",
       "docs": "Install page",
-      "loginSlash": "When the CLI opens, type {{command}} to sign in."
+      "loginSlash": "When the CLI opens, type {{command}} to sign in.",
+      "title": "Agents",
+      "hint": "Install, update or sign in to each agent."
     },
     "terminal": {
       "colors": "Colors",
@@ -584,7 +586,7 @@
       "keep": "Keep working after I quit",
       "cancel": "Cancel",
       "close": "Close",
-      "history": "Keep shell history per project",
+      "history": "Command history per project",
       "historyDescription": "New terminals remember only the commands typed in that project or worktree. Turn off to use your normal shell history.",
       "command": "The nexum command",
       "commandDescription": "Starts and guides chats from a terminal while the app is open. Agents can use it too, inside the chats and terminals Nexum opened.",
@@ -594,10 +596,11 @@
       "keepDescription": "Agents and terminals on this computer and on your SSH hosts.",
       "background": "Running in the background",
       "backgroundNone": "Nothing now",
-      "stopAll": "Stop all…"
+      "stopAll": "Stop all…",
+      "colorsTitle": "Terminal colors"
     },
     "passwords": {
-      "saved": "Saved logins",
+      "saved": "Saved passwords",
       "savedBody": "Kept in the app's encrypted database with a key in your system's keychain. A login fills only when you pick it, and only on the exact site it was saved for.",
       "add": "Add",
       "import": "Import CSV",
@@ -614,7 +617,7 @@
       "keep": "Leave it empty to keep the password it has.",
       "imported": "Logins imported: {{n}}",
       "skipped": "Already saved: {{same}}. Saved here with another password, which stays: {{other}}. Rows that are no website login: {{bad}}.",
-      "offer": "Offer to save",
+      "offer": "Offer to save passwords",
       "offerBody": "Asks after you sign in to a site. Only while this is on does the app look for sign-in forms in pages.",
       "neverOn": "Never asked on:",
       "askAgain": "Ask again on {{site}}",
@@ -680,7 +683,26 @@
       "mono": "Mono",
       "light": "Light"
     },
-    "computer": "Computer"
+    "computer": "Computer",
+    "more": "More options",
+    "intro": {
+      "general": "Your name, language and updates.",
+      "appearance": "How the app looks.",
+      "accounts": "Who you are signed in as, and which agents are installed.",
+      "chat": "What happens while an agent works.",
+      "notifications": "When the app tells you something. Saved on this computer only.",
+      "connections": "Services, tools and other computers your agents can use.",
+      "browser": "The built-in browser.",
+      "code": "Editing files and running commands.",
+      "shortcuts": "Click a shortcut to change it.",
+      "sync": "Your other devices, and what the app shares."
+    },
+    "mcpTitle": "Tools for agents (MCP)",
+    "phone": {
+      "title": "Phone",
+      "hint": "Answer agents from your phone.",
+      "open": "Set up"
+    }
   },
   "layout": {
     "panes_one": "1 pane",
@@ -1560,7 +1582,7 @@
     "addFromSource": "Add from a source",
     "syncTitle": "Sync to my other computers",
     "syncBody": "Lists the plugins, skills and connectors from your other computers here so you can install them in one click. Your CLI sign-ins never sync.",
-    "syncOff": "Set up sync in Settings → Sync and devices first.",
+    "syncOff": "Set up sync in Settings → Sync and privacy first.",
     "groups": {
       "connectors": "Connectors (MCP)",
       "plugins": "Plugins",
@@ -1953,7 +1975,7 @@
     "needTwo": "Needs two signed-in Claude accounts"
   },
   "shared": {
-    "title": "Share config between accounts",
+    "title": "Copy settings between accounts",
     "body": "Copies your own files from one account to others. Sign-ins, plugins and MCP servers are never copied.",
     "from": "From",
     "defaultLogin": "default login",
@@ -1990,15 +2012,15 @@
     "terminalBody": "{{name}} exited with code {{code}}",
     "shell": "Terminal",
     "body": "Native notifications from this computer. Saved on this device only.",
-    "reply": "Reply ready",
+    "reply": "A reply is ready",
     "replyHint": "A reply finished.",
-    "permission": "Permission needed",
-    "permissionHint": "An agent is waiting for you to allow a tool or an edit.",
-    "failure": "Turn failed or limit reached",
+    "permission": "An agent needs you",
+    "permissionHint": "A question, or a permission for a tool or an edit.",
+    "failure": "Something failed or hit a limit",
     "failureHint": "A reply ended with an error, or a 5-hour or weekly limit hit 100%.",
-    "terminal": "Terminal finished",
+    "terminal": "A terminal finished",
     "terminalHint": "A terminal or saved command exited, and whether it succeeded.",
-    "queued": "Queued prompt sent",
+    "queued": "Queued message sent",
     "queuedHint": "A prompt waiting for a limit reset went out.",
     "quietViewed": "Quiet for the chat you're looking at",
     "quietViewedHint": "Other chats still tell you, in the corner of the app.",
@@ -2031,7 +2053,10 @@
     "muteWorktree": "This worktree",
     "muted": "Notifications muted",
     "openChat": "Open chat",
-    "openTerminal": "Open terminal"
+    "openTerminal": "Open terminal",
+    "sound": "Sound",
+    "soundEach": "A different sound for each",
+    "soundMixed": "Different sounds"
   },
   "agent": {
     "empty": "Focus a chat to see its agent.",
@@ -2072,7 +2097,7 @@
     "menu": "Check for updates",
     "failed": "Couldn't install the update",
     "mode": {
-      "title": "Automatic updates",
+      "title": "Update the app by itself",
       "off": "Off",
       "check": "Check",
       "install": "Install",
@@ -2115,7 +2140,7 @@
     "offline": "Computer offline",
     "connecting": "Connecting…",
     "pairTitle": "Pair this phone",
-    "pairBody": "On your computer, open NexumAI Studio → Settings → Phone, turn on phone control and scan the QR code with this phone's camera.",
+    "pairBody": "On your computer, open NexumAI Studio → Settings → Sync and privacy → Phone, turn on phone control and scan the QR code with this phone's camera.",
     "noSessions": "No sessions open on your computer.",
     "waiting": "Waiting for you",
     "working": "Working…",
@@ -2616,7 +2641,7 @@
     "clearFilters": "Clear filters",
     "showRead": "Show read activity",
     "rowMeta": "{{status}} · {{place}}",
-    "dockBadge": "Unread count on Dock icon",
+    "dockBadge": "Number on the Dock icon",
     "dockBadgeDescription": "Shows how many chats are unread. Opening a chat clears it.",
     "newActivity": "New activity",
     "inbox": "Inbox"
@@ -3140,7 +3165,9 @@
       "follow": "App rules",
       "off": "Off",
       "custom": "Its own"
-    }
+    },
+    "settings": "Worktree cleanup",
+    "settingsHint": "Removes merged, unchanged or unused separate copies (worktrees)."
   },
   "taskRepos": {
     "count": "Repos: {{n}}",
@@ -3910,7 +3937,7 @@
     }
   },
   "ssh": {
-    "hosts": "Hosts",
+    "hosts": "Other computers (SSH)",
     "empty": "No hosts yet",
     "through": "through {{host}}",
     "state": {
@@ -3961,7 +3988,7 @@
       "stays": "Keeps agents working when you disconnect.",
       "ends": "Ends by itself 30 minutes after the last one stops."
     },
-    "removeLater": "Remove it any time from Settings → SSH.",
+    "removeLater": "Remove it any time from Settings → Connections.",
     "notNow": "Not now",
     "install": "Install",
     "update": "Update",
@@ -4029,7 +4056,7 @@
     "ask": {
       "title": "Show live usage from your providers?",
       "body": "NexumAI Studio reads the sign-in that each CLI already has, in memory, and sends it only to that provider's own usage page. It is never saved. Your computer may ask you to allow this for Claude and Cursor.",
-      "later": "You can turn off each one in Settings → Usage.",
+      "later": "You can turn off each one in Settings → Accounts and agents.",
       "no": "Not now",
       "yes": "Turn on"
     },
@@ -4104,7 +4131,8 @@
       "reload": "Reload the page",
       "hardReload": "Reload the page without the cache",
       "devtools": "Developer tools"
-    }
+    },
+    "file": "Shortcuts file"
   },
   "policy": {
     "set": "Set by your organization",

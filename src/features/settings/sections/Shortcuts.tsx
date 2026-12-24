@@ -24,7 +24,7 @@ import {
   type KeyCommand
 } from '../../../lib/keyboard/shortcuts'
 import { toastError } from '../../../lib/toast'
-import { ROWS, SettingRow } from '../rows'
+import { MoreOptions, ROWS, SettingRow } from '../rows'
 
 /** Shows why something about the keys failed. */
 const failed = (e: unknown) => toastError(e as ApiError)
@@ -77,23 +77,6 @@ export function ShortcutsSection() {
             }
           }}
         />
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={() => void keysOpen().catch(failed)}
-        >
-          {t('keys.openFile')}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={!broken && Object.keys(changed).length === 0}
-          onClick={() => void saveKeys({}).catch(failed)}
-        >
-          {t('keys.resetAll')}
-        </Button>
       </div>
       {broken && (
         <p role="alert" className="pb-3 text-settings-detail text-red">
@@ -126,6 +109,29 @@ export function ShortcutsSection() {
         )
       })}
       <p className="text-settings-detail text-muted-foreground">{t('keys.stay')}</p>
+      <MoreOptions>
+        <SettingRow id="keysFile" title={t('keys.file')}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => void keysOpen().catch(failed)}
+          >
+            {t('keys.openFile')}
+          </Button>
+        </SettingRow>
+        <SettingRow id="keysReset" title={t('keys.resetAll')}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={!broken && Object.keys(changed).length === 0}
+            onClick={() => void saveKeys({}).catch(failed)}
+          >
+            {t('keys.resetAll')}
+          </Button>
+        </SettingRow>
+      </MoreOptions>
     </div>
   )
 }

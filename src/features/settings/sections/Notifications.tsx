@@ -30,7 +30,7 @@ import {
   type Prefs
 } from '../../notifications/notify'
 import { FILE, play, SOUNDS } from '../../notifications/sounds'
-import { ROWS, SettingRow } from '../rows'
+import { FoldRow, MoreOptions, ROWS, SettingRow } from '../rows'
 
 /** Changes some of the settings, keeping what another window just saved. */
 const change = (patch: Partial<Prefs>) => savePrefs({ ...loadPrefs(), ...patch })
@@ -41,36 +41,45 @@ const setSound = (kind: NoteKind, sound: string) =>
 const failed = (e: unknown) =>
   toastError((e as ApiError).code ? (e as ApiError) : { code: 'sound.failed', message: String(e) })
 
-/** A kind's sound: a menu with the ones there are, and a button to hear it. */
-function Sound({ kind, value, volume }: { kind: NoteKind; value: string; volume: number }) {
+/** The kinds always shown; the others are under More options. */
+const COMMON = ['permission', 'reply', 'failure', 'terminal'] as const
+const LESS = ['near', 'queued'] as const
+
+/** A menu with the sounds there are, and a button to hear the one chosen; null shows they differ. */
+function Sound(p: {
+  value: string | null
+  volume: number
+  /** The menu's and the button's names. */
+  label: (sound: string) => string
+  playLabel: string
+  onPick: (sound: string) => void
+}) {
   const { t } = useTranslation()
-  const file = value.startsWith(FILE)
+  const { value, volume } = p
+  const file = value?.startsWith(FILE)
   const name = (s: string) =>
-    s.startsWith(FILE) ? s.split(/[\\/]/).at(-1) : t(`notify.sounds.${s}`)
+    s.startsWith(FILE) ? (s.split(/[\\/]/).at(-1) ?? s) : t(`notify.sounds.${s}`)
+  const shown = value === null ? t('notify.soundMixed') : name(value)
   /** Asks for a file; it is heard at once. */
   const pick = async () => {
     const path = await soundPick()
     if (path) {
       await play(FILE + path, volume)
-      setSound(kind, FILE + path)
+      p.onPick(FILE + path)
     }
   }
   return (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button
-            size="xs"
-            variant="outline"
-            aria-label={t('notify.soundOf', { name: t(`notify.${kind}`), sound: name(value) })}
-          >
-            <span className="max-w-32 truncate">{name(value)}</span>
+          <Button size="sm" variant="outline" aria-label={p.label(shown)}>
+            <span className="max-w-32 truncate">{shown}</span>
             <ChevronDown aria-hidden />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuRadioGroup value={value} onValueChange={(s) => setSound(kind, s)}>
-            {[...SOUNDS, ...(file ? [value] : [])].map((s) => (
+          <DropdownMenuRadioGroup value={value ?? ''} onValueChange={p.onPick}>
+            {[...SOUNDS, ...(file ? [value!] : [])].map((s) => (
               <DropdownMenuRadioItem key={s} value={s}>
                 {name(s)}
               </DropdownMenuRadioItem>
@@ -83,12 +92,12 @@ function Sound({ kind, value, volume }: { kind: NoteKind; value: string; volume:
         </DropdownMenuContent>
       </DropdownMenu>
       <Button
-        size="xs"
+        size="sm"
         variant="outline"
         // The system plays its own, with a notification.
-        disabled={value === 'system' || value === 'none'}
-        aria-label={t('notify.playOf', { name: t(`notify.${kind}`) })}
-        onClick={() => void play(value, volume).catch(failed)}
+        disabled={value === null || value === 'system' || value === 'none'}
+        aria-label={p.playLabel}
+        onClick={() => value !== null && void play(value, volume).catch(failed)}
       >
         {t('notify.play')}
       </Button>
@@ -96,7 +105,7 @@ function Sound({ kind, value, volume }: { kind: NoteKind; value: string; volume:
   )
 }
 
-/** The Notifications section. */
+/** The Notifications page. */
 export function NotificationsSection() {
   const { t } = useTranslation()
   const prefs = usePrefs()
@@ -116,20 +125,54 @@ export function NotificationsSection() {
       />
     </SettingRow>
   )
+  /** The sound of a kind. */
+  const soundOf = (k: NoteKind) => prefs.sounds[k] ?? 'system'
+  const used = new Set(NOTE_KINDS.map(soundOf))
+  const kind = (k: NoteKind) => (
+    <SettingRow key={k} id={k} title={t(`notify.${k}`)} description={t(`notify.${k}Hint`)}>
+      <Switch
+        aria-label={t(`notify.${k}`)}
+        checked={prefs[k]}
+        onCheckedChange={(on) => change({ [k]: on })}
+      />
+    </SettingRow>
+  )
   return (
-    <div className="flex flex-col gap-2">
-      <p className="text-[13px] text-muted-foreground">{t('notify.body')}</p>
+    <>
       <div className={ROWS}>
-        {NOTE_KINDS.map((k) => (
-          <SettingRow key={k} id={k} title={t(`notify.${k}`)} description={t(`notify.${k}Hint`)}>
-            <Sound kind={k} value={prefs.sounds[k] ?? 'system'} volume={prefs.volume} />
-            <Switch
-              aria-label={t(`notify.${k}`)}
-              checked={prefs[k]}
-              onCheckedChange={(on) => change({ [k]: on })}
-            />
-          </SettingRow>
-        ))}
+        {COMMON.map(kind)}
+        <SettingRow id="sound" title={t('notify.sound')}>
+          <Sound
+            value={used.size === 1 ? [...used][0] : null}
+            volume={prefs.volume}
+            label={(sound) => `${t('notify.sound')}: ${sound}`}
+            playLabel={t('notify.playOf', { name: t('notify.sound') })}
+            onPick={(sound) =>
+              change({ sounds: Object.fromEntries(NOTE_KINDS.map((k) => [k, sound])) })
+            }
+          />
+        </SettingRow>
+      </div>
+      <p className="text-settings-detail text-muted-foreground">{t('notify.clickNote')}</p>
+      <MoreOptions>
+        <FoldRow id="soundEach" title={t('notify.soundEach')}>
+          <div className={ROWS}>
+            {NOTE_KINDS.map((k) => {
+              const name = t(`notify.${k}`)
+              return (
+                <SettingRow key={k} title={name}>
+                  <Sound
+                    value={soundOf(k)}
+                    volume={prefs.volume}
+                    label={(sound) => t('notify.soundOf', { name, sound })}
+                    playLabel={t('notify.playOf', { name })}
+                    onPick={(sound) => setSound(k, sound)}
+                  />
+                </SettingRow>
+              )
+            })}
+          </div>
+        </FoldRow>
         <SettingRow id="volume" title={t('notify.volume')} description={t('notify.volumeHint')}>
           <Slider
             className="w-32"
@@ -144,31 +187,31 @@ export function NotificationsSection() {
             {t('notify.percent', { n: percent })}
           </span>
         </SettingRow>
+        {LESS.map(kind)}
         {toggle('quietViewed', t('notify.quietViewed'), t('notify.quietViewedHint'))}
         {toggle('quietInFront', t('notify.quietInFront'), t('notify.quietInFrontHint'))}
         {toggle('dockBadge', t('activity.dockBadge'), t('activity.dockBadgeDescription'))}
-      </div>
-      <h3 className="mt-4 text-sm font-medium">{t('notify.computers')}</h3>
-      <div className={ROWS}>
-        {[
-          { id: HERE, name: t('ssh.here'), hint: '' },
-          ...hosts.map((h) => ({ id: h.host.id, name: h.host.name, hint: t('notify.hostHint') }))
-        ].map((c, i) => (
-          <SettingRow
-            key={c.id}
-            id={i === 0 ? 'computers' : undefined}
-            title={c.name}
-            description={c.hint}
-          >
-            <Switch
-              aria-label={c.name}
-              checked={!prefs.quiet.includes(c.id)}
-              onCheckedChange={() => flip('quiet', c.id)}
-            />
-          </SettingRow>
-        ))}
-      </div>
-      <p className="text-[13px] text-faint">{t('notify.clickNote')}</p>
-    </div>
+        <FoldRow id="computers" title={t('notify.computers')}>
+          <div className={ROWS}>
+            {[
+              { id: HERE, name: t('ssh.here'), hint: '' },
+              ...hosts.map((h) => ({
+                id: h.host.id,
+                name: h.host.name,
+                hint: t('notify.hostHint')
+              }))
+            ].map((c) => (
+              <SettingRow key={c.id} title={c.name} description={c.hint}>
+                <Switch
+                  aria-label={c.name}
+                  checked={!prefs.quiet.includes(c.id)}
+                  onCheckedChange={() => flip('quiet', c.id)}
+                />
+              </SettingRow>
+            ))}
+          </div>
+        </FoldRow>
+      </MoreOptions>
+    </>
   )
 }

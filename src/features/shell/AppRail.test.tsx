@@ -18,7 +18,7 @@ const { AppRail } = await import('./AppRail')
 beforeEach(() => {
   localStorage.clear()
   useApp.setState({ ...initialState, ready: 'ok', screen: 'review' })
-  useSettings.setState({ open: false, section: 'profile' })
+  useSettings.setState({ open: false, section: 'general' })
 })
 
 /** Renders the rail. */

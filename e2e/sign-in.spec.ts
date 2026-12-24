@@ -1,6 +1,7 @@
 /** Signing in to Claude: the browser does it while a small window waits, and closes by itself. */
 import { expect, test } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
+import { openSettings } from './fixtures/settings'
 
 const T = en.accounts
 
@@ -10,10 +11,8 @@ test('Claude signs in through the browser, after a second try', async ({ page })
     window.__clientCheck = { installed: true, method: null, node: 'ok', commands: [] }
   })
   await page.goto('/e2e/index.html')
-  await page.getByRole('button', { name: en.profileMenu.open }).click()
-  await page.getByRole('menuitem', { name: en.settings.title }).click()
-  await page.getByText(en.settings.sections.accounts, { exact: true }).first().click()
-  const row = page.getByRole('list', { name: en.settings.sections.accounts })
+  await openSettings(page, 'accounts')
+  const row = page.getByRole('list', { name: en.settings.accounts.title })
   await row.getByRole('button', { name: T.signInHere }).first().click()
 
   await expect(page.getByText(T.signInWaiting)).toBeVisible()

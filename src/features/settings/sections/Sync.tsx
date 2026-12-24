@@ -1,5 +1,5 @@
 /**
- * Settings → Sync and devices: the same body as the Sync dialog, which follows
+ * Settings → Sync and privacy: the same body as the Sync dialog, which follows
  * the sync state. While shown, the sync store treats it like the open dialog
  * (fresh status, fast pairing checks, the merge shown here).
  */
@@ -14,7 +14,7 @@ export function SyncSection() {
     return () => useSync.getState().setPageOpen(false)
   }, [])
   return (
-    <div>
+    <div className="overflow-hidden rounded-lg border border-border p-5">
       <SyncSettings />
     </div>
   )

@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import type { HostRow } from '../src/lib/api'
 import { session } from './fixtures/data'
+import { openSettings } from './fixtures/settings'
 
 const N = en.notify
 const HOST: HostRow = {
@@ -24,9 +25,7 @@ test('each kind has its sound, and a chat can be muted', async ({ page }) => {
   await page.getByRole('menuitem', { name: N.mute }).click()
   await expect(page.getByRole('img', { name: N.muted })).toBeVisible()
 
-  await page.getByRole('button', { name: en.profileMenu.open }).click()
-  await page.getByRole('menuitem', { name: en.settings.title }).click()
-  await page.getByText(en.settings.sections.notifications, { exact: true }).click()
+  await openSettings(page, 'notifications', en.settings.more, N.soundEach, N.computers)
   const soundOf = (sound: string) =>
     page.getByRole('button', {
       name: N.soundOf.replace('{{name}}', N.reply).replace('{{sound}}', sound)

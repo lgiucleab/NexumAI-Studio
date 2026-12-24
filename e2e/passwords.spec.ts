@@ -2,6 +2,7 @@
 import { expect, test } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import { session } from './fixtures/data'
+import { openSettings } from './fixtures/settings'
 
 const T = en.browser.login
 const S = en.settings.passwords
@@ -51,10 +52,8 @@ test('a login is picked with the key, and one that worked is offered for saving'
 
 test('Settings lists the logins, adds one and deletes one after asking', async ({ page }) => {
   await page.goto('/e2e/index.html')
-  await page.getByRole('button', { name: en.profileMenu.open }).click()
-  await page.getByRole('menuitem', { name: en.settings.title }).click()
   const settings = page.getByRole('dialog', { name: en.settings.title })
-  await settings.getByRole('button', { name: en.settings.sections.passwords, exact: true }).click()
+  await openSettings(page, 'browser', S.saved)
   await expect(settings.getByText('bank.com')).toBeVisible()
   await settings.getByRole('button', { name: S.add }).click()
   const dialog = page.getByRole('dialog', { name: S.addTitle })

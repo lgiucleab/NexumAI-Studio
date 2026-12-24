@@ -32,7 +32,7 @@
     "cli": {
       "missing": "CLI가 설치되어 있지 않거나 NexumAI Studio가 찾을 수 없습니다.",
       "failed": "CLI를 시작하지 못했거나 예기치 않게 종료되었습니다.",
-      "too_old": "이 CLI 버전은 너무 오래되어 채팅에 쓸 수 없습니다. 설정 › 에이전트에서 업데이트하세요.",
+      "too_old": "이 CLI 버전은 너무 오래되어 채팅에 쓸 수 없습니다. 설정 › 계정 및 에이전트에서 업데이트하세요.",
       "install": "nexum 명령어를 바꾸지 못했습니다. 같은 이름의 다른 프로그램이 있을 수 있습니다.",
       "not_allowed": "조직에서 이 컴퓨터의 이 AI 클라이언트 사용을 허용하지 않습니다."
     },
@@ -346,29 +346,20 @@
     "light": "라이트",
     "open": "프로필 및 설정",
     "sections": {
-      "profile": "프로필",
       "appearance": "모양",
       "chat": "채팅",
-      "editor": "편집기",
-      "ssh": "SSH",
-      "browser": "브라우저",
+      "browser": "브라우저 및 비밀번호",
       "language": "언어",
-      "accounts": "계정",
-      "sync": "동기화 및 기기",
+      "accounts": "계정 및 에이전트",
+      "sync": "동기화 및 개인정보",
       "notifications": "알림",
-      "privacy": "개인정보",
-      "updates": "업데이트",
-      "about": "정보",
+      "about": "NexumAI Studio 정보",
       "start": "시작하기",
       "project": "프로젝트",
-      "cleanup": "워크트리 정리",
-      "agents": "에이전트",
-      "terminal": "터미널",
-      "passwords": "비밀번호",
-      "integrations": "연동",
-      "mcp": "MCP 서버",
-      "usage": "사용량",
-      "shortcuts": "단축키"
+      "shortcuts": "단축키",
+      "general": "일반",
+      "connections": "연결",
+      "code": "코드 및 터미널"
     },
     "editor": {
       "body": "\"다음에서 열기…\"에 사용할 코드 편집기입니다. 이 기기에만 저장됩니다.",
@@ -380,10 +371,13 @@
       "vim": "Vim 키",
       "vimBody": "Vim의 모드와 명령으로 파일을 편집합니다. :w로 저장합니다.",
       "blame": "줄 옆에 Git blame 표시",
-      "blameBody": "커서가 있는 줄을 마지막으로 변경한 사람과 커밋을 표시합니다."
+      "blameBody": "커서가 있는 줄을 마지막으로 변경한 사람과 커밋을 표시합니다.",
+      "title": "파일을 열 앱",
+      "format": "저장할 때 서식 지정",
+      "formatHint": "프로젝트마다 고유한 명령이 있습니다.",
+      "formatPick": "프로젝트 선택"
     },
     "profile": {
-      "noName": "이름 없음",
       "signedOut": "동기화에 로그인하면 이곳에 이름과 사진이 표시됩니다.",
       "signInAgain": "사진을 가져오려면 다시 로그인하세요",
       "choosePhoto": "사진 선택",
@@ -391,7 +385,9 @@
       "fromSignIn": "로그인 계정의 사진",
       "fullName": "전체 이름",
       "alias": "별칭",
-      "aliasHint": "사이드바 하단에 전체 이름 대신 표시됩니다."
+      "aliasHint": "사이드바 하단에 전체 이름 대신 표시됩니다.",
+      "photo": "사진",
+      "noName": "이름 없음"
     },
     "deleteAccount": {
       "button": "계정 삭제",
@@ -409,10 +405,11 @@
       "addButton": "추가",
       "switch": "한도에 도달하면 계정 전환",
       "switchDescription": "{{client}}. 한도가 가장 많이 남은 계정을 선택합니다.",
-      "canBeUsed": "사용 가능"
+      "canBeUsed": "사용 가능",
+      "title": "계정"
     },
     "updates": {
-      "body": "위 설정과 상관없이 지금 새 버전을 찾습니다."
+      "body": "지금 새 버전을 찾습니다."
     },
     "about": {
       "body": "NexumAI Studio는 PolyForm Noncommercial License 1.0.0에 따라 비상업적 용도로 무료입니다. 상업적 용도로 사용하려면 문의해 주세요.",
@@ -538,7 +535,10 @@
       "stopIdleAfter": "유휴 에이전트 중지",
       "stopIdleAfterDescription": "채팅은 열린 상태로 유지되며 메시지를 쓰면 다시 시작됩니다. 실행 중인 작업, 질문 또는 백그라운드 명령이 있으면 중지하지 않습니다.",
       "stopIdleMinutes": "{{n}}분 후",
-      "stopIdleNever": "안 함"
+      "stopIdleNever": "안 함",
+      "look": "채팅 텍스트",
+      "lookHint": "글꼴, 줄 높이, 너비, 대비.",
+      "size": "채팅 글자 크기"
     },
     "pet": {
       "title": "펫",
@@ -560,7 +560,9 @@
       "beta": "베타",
       "betaHint": "이 에이전트는 아직 실제 계정으로 시험되지 않았습니다.",
       "docs": "설치 페이지",
-      "loginSlash": "CLI가 열리면 {{command}}를 입력해 로그인하세요."
+      "loginSlash": "CLI가 열리면 {{command}}를 입력해 로그인하세요.",
+      "title": "에이전트",
+      "hint": "각 에이전트 설치, 업데이트, 로그인."
     },
     "terminal": {
       "colors": "색상",
@@ -594,7 +596,8 @@
       "keepDescription": "이 컴퓨터와 SSH 호스트의 에이전트와 터미널.",
       "background": "백그라운드에서 실행 중",
       "backgroundNone": "지금은 없음",
-      "stopAll": "모두 중지…"
+      "stopAll": "모두 중지…",
+      "colorsTitle": "터미널 색상"
     },
     "passwords": {
       "saved": "저장된 로그인",
@@ -680,7 +683,26 @@
       "mono": "모노",
       "light": "라이트"
     },
-    "computer": "컴퓨터"
+    "computer": "컴퓨터",
+    "more": "추가 옵션",
+    "intro": {
+      "general": "이름, 언어, 업데이트.",
+      "appearance": "앱의 모양.",
+      "accounts": "로그인한 계정과 설치된 에이전트.",
+      "chat": "에이전트가 작업하는 동안의 동작.",
+      "notifications": "앱이 알리는 시점. 이 컴퓨터에만 저장됩니다.",
+      "connections": "에이전트가 사용할 수 있는 서비스, 도구, 다른 컴퓨터.",
+      "browser": "내장 브라우저.",
+      "code": "파일 편집과 명령 실행.",
+      "shortcuts": "단축키를 클릭해 변경하세요.",
+      "sync": "다른 기기와 앱이 공유하는 내용."
+    },
+    "mcpTitle": "에이전트용 도구 (MCP)",
+    "phone": {
+      "title": "휴대폰",
+      "hint": "휴대폰에서 에이전트에게 답하세요.",
+      "open": "설정"
+    }
   },
   "layout": {
     "panes_one": "창 1개",
@@ -1560,7 +1582,7 @@
     "addFromSource": "소스에서 추가",
     "syncTitle": "내 다른 컴퓨터와 동기화",
     "syncBody": "다른 컴퓨터의 플러그인, 스킬, 커넥터를 여기에 나열하여 한 번에 설치할 수 있습니다. CLI 로그인은 동기화되지 않습니다.",
-    "syncOff": "먼저 설정 → 동기화 및 기기에서 동기화를 설정하세요.",
+    "syncOff": "먼저 설정 → 동기화 및 개인정보에서 동기화를 설정하세요.",
     "groups": {
       "connectors": "커넥터(MCP)",
       "plugins": "플러그인",
@@ -2030,7 +2052,10 @@
     "muteWorktree": "이 워크트리",
     "muted": "알림 꺼짐",
     "openChat": "채팅 열기",
-    "openTerminal": "터미널 열기"
+    "openTerminal": "터미널 열기",
+    "sound": "소리",
+    "soundEach": "알림마다 다른 소리",
+    "soundMixed": "서로 다름"
   },
   "agent": {
     "empty": "채팅에 포커스하면 해당 에이전트가 표시됩니다.",
@@ -2114,7 +2139,7 @@
     "offline": "컴퓨터 오프라인",
     "connecting": "연결 중…",
     "pairTitle": "이 휴대폰 페어링",
-    "pairBody": "컴퓨터에서 NexumAI Studio → 설정 → 휴대폰을 열고 휴대폰 제어를 켠 뒤 이 휴대폰의 카메라로 QR 코드를 스캔하세요.",
+    "pairBody": "컴퓨터에서 NexumAI Studio → 설정 → 동기화 및 개인정보 → 휴대폰을 열고 휴대폰 제어를 켠 뒤 이 휴대폰의 카메라로 QR 코드를 스캔하세요.",
     "noSessions": "컴퓨터에 열려 있는 세션이 없습니다.",
     "waiting": "응답 대기 중",
     "working": "작업 중…",
@@ -3129,7 +3154,9 @@
       "follow": "앱 규칙",
       "off": "끔",
       "custom": "자체 규칙"
-    }
+    },
+    "settings": "워크트리 정리",
+    "settingsHint": "병합되었거나 변경이 없거나 사용하지 않는 별도 사본(worktree)을 제거합니다."
   },
   "taskRepos": {
     "count": "저장소: {{n}}",
@@ -3950,7 +3977,7 @@
       "stays": "연결을 끊어도 에이전트가 계속 일합니다.",
       "ends": "마지막 에이전트가 멈춘 뒤 30분 후 스스로 종료됩니다."
     },
-    "removeLater": "설정 → SSH에서 언제든 제거할 수 있습니다.",
+    "removeLater": "설정 → 연결에서 언제든 제거할 수 있습니다.",
     "notNow": "나중에",
     "install": "설치",
     "update": "업데이트",
@@ -4018,7 +4045,7 @@
     "ask": {
       "title": "제공업체의 실시간 사용량을 표시할까요?",
       "body": "NexumAI Studio는 각 CLI가 이미 가진 로그인 정보를 메모리에서 읽어 해당 제공업체의 사용량 페이지에만 보냅니다. 절대 저장하지 않습니다. Claude와 Cursor의 경우 컴퓨터가 허용 여부를 물을 수 있습니다.",
-      "later": "설정 → 사용량에서 각각 끌 수 있습니다.",
+      "later": "설정 → 계정 및 에이전트에서 각각 끌 수 있습니다.",
       "no": "나중에",
       "yes": "켜기"
     },
@@ -4093,7 +4120,8 @@
       "reload": "페이지 새로 고침",
       "hardReload": "캐시 없이 새로 고침",
       "devtools": "개발자 도구"
-    }
+    },
+    "file": "단축키 파일"
   },
   "policy": {
     "set": "조직에서 설정함",

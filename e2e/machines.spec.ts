@@ -1,6 +1,7 @@
 /** Cloud machines made by the user's own scripts (Phase 4 §6.8.9). */
 import { expect, test } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
+import { openSettings } from './fixtures/settings'
 
 const M = en.ssh.machines
 const SCRIPT = '# create\n./scripts/vm-up.sh\n\n# destroy\n./scripts/vm-down.sh'
@@ -65,9 +66,7 @@ test('a machine is made after a yes, is a host, and is destroyed again', async (
   const key = page.getByRole('alertdialog')
   await key.getByRole('button', { name: en.ssh.trustYes }).click()
   await page.getByRole('dialog').getByRole('button', { name: en.ssh.notNow }).click()
-  await page.getByRole('button', { name: en.profileMenu.open }).click()
-  await page.getByRole('menuitem', { name: en.settings.title }).click()
-  await page.getByText(en.settings.sections.ssh, { exact: true }).click()
+  await openSettings(page, 'connections')
   const row = page.getByRole('listitem', { name: 'sandbox' })
   await row.getByRole('button', { name: en.ssh.manage.replace('{{name}}', 'sandbox') }).click()
   await page.getByRole('menuitem', { name: M.destroy }).click()

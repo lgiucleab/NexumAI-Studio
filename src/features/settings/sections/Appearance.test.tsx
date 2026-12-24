@@ -1,10 +1,10 @@
-/** Settings → Appearance's language dropdown: all of Orca's languages by native name, System, and the machine-translation hint. */
+/** Settings → General's language dropdown: all of Orca's languages by native name, System, and the machine-translation hint. */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 import i18n, { LANGUAGES, NATIVE_NAMES } from '../../../i18n'
 import en from '../../../i18n/en.json'
 import fr from '../../../i18n/fr.json'
-import { AppearanceSection } from './Appearance'
+import { LanguageRow } from './Language'
 
 afterEach(async () => {
   localStorage.clear()
@@ -12,7 +12,7 @@ afterEach(async () => {
 })
 
 test('the dropdown lists System and every language by its own name', async () => {
-  render(<AppearanceSection />)
+  render(<LanguageRow />)
   fireEvent.click(screen.getByRole('combobox', { name: en.settings.language }))
   const options = (await screen.findAllByRole('option')).map((o) => o.textContent)
   expect(options).toHaveLength(LANGUAGES.length + 1)
@@ -21,7 +21,7 @@ test('the dropdown lists System and every language by its own name', async () =>
 })
 
 test('choosing French switches the app and shows the machine-translation hint', async () => {
-  render(<AppearanceSection />)
+  render(<LanguageRow />)
   expect(screen.queryByText(en.settings.machineTranslated)).toBeNull()
   fireEvent.click(screen.getByRole('combobox', { name: en.settings.language }))
   await act(async () =>

@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import { session } from './fixtures/data'
 import { openTool } from './fixtures/panel'
+import { unfold } from './fixtures/settings'
 
 const text = en.settings.terminal
 
@@ -15,7 +16,9 @@ test('imported colors reach a terminal that is already open', async ({ page }) =
   await page.getByRole('button', { name: en.appMenu.open }).click()
   await page.getByRole('menuitem', { name: en.appMenu.file }).click()
   await page.getByRole('menuitem', { name: en.appMenu.settings }).click()
-  await page.getByRole('button', { name: en.settings.sections.terminal, exact: true }).click()
+  const nav = page.getByRole('navigation', { name: en.settings.title })
+  await nav.getByRole('button', { name: en.settings.sections.appearance, exact: true }).click()
+  await unfold(page, en.settings.more, text.colorsTitle)
   await page.getByRole('button', { name: text.importGhostty }).click()
   await page.getByRole('button', { name: text.keep }).click()
   await page.getByRole('radio', { name: /Catppuccin Mocha/ }).click()

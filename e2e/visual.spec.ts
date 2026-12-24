@@ -6,6 +6,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import { session } from './fixtures/data'
+import { openSettings } from './fixtures/settings'
 
 /** 0.1 % of the pixels may differ (anti-aliasing), as the spec allows. */
 const SAME = { maxDiffPixelRatio: 0.001 }
@@ -22,9 +23,7 @@ async function openChat(page: Page) {
 /** Opens Settings on its Appearance page. */
 async function openAppearance(page: Page) {
   await openChat(page)
-  await page.getByRole('button', { name: en.profileMenu.open }).click()
-  await page.getByRole('menuitem', { name: en.settings.title }).click()
-  await page.getByText(en.settings.sections.appearance, { exact: true }).click()
+  await openSettings(page, 'appearance')
 }
 
 test('start screen', async ({ page }) => {

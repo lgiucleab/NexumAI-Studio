@@ -1,5 +1,5 @@
 /**
- * Settings → Agents: every agent CLI NexumAI Studio can talk to, whether it is
+ * Settings → Accounts and agents: every agent CLI NexumAI Studio can talk to, whether it is
  * installed and signed in here, and the one button for its next step: Install,
  * Update or Sign in. Each runs the CLI's own command in the built-in terminal.
  */
@@ -55,7 +55,7 @@ export function AgentsSection() {
         aria-label={t('settings.agents.search')}
         placeholder={t('settings.agents.search')}
       />
-      <ul aria-label={t('settings.sections.agents')} className="flex flex-col">
+      <ul aria-label={t('settings.agents.title')} className="flex flex-col">
         {found.map((a) => (
           <Row key={a.client} agent={a} />
         ))}

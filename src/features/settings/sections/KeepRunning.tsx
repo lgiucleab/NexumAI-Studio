@@ -1,5 +1,5 @@
 /**
- * Settings → Terminal: whether agents and terminals go on while the app is closed, and what of
+ * Settings → General: whether agents and terminals go on while the app is closed, and what of
  * them runs now.
  */
 import { useEffect, useState } from 'react'

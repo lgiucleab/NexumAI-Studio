@@ -1,4 +1,4 @@
-/** Settings → Chat: Orca's Chat UI group, its controls kept on this device, Match terminal and Reset. */
+/** Settings → Appearance, the chat's text: Orca's Chat UI group, its controls kept on this device, Match terminal and Reset. */
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import '../../../i18n'
@@ -9,22 +9,28 @@ vi.mock('../../../lib/api', async (orig) => ({
   ...(await orig<object>()),
   systemFonts: async () => ['Arial', 'Inter', 'Menlo']
 }))
-const { ChatSection } = await import('./Chat')
+const { ChatLook, ChatTextSize } = await import('./ChatLook')
 
 afterEach(() => localStorage.clear())
 
 const c = en.settings.chat
+/** The size's row and the others. */
+const Look = () => (
+  <>
+    <ChatTextSize />
+    <ChatLook />
+  </>
+)
 
 test("the rows in Orca's order, with its defaults", async () => {
-  render(<ChatSection />)
-  expect(screen.getByRole('heading', { name: c.title })).toBeInTheDocument()
+  render(<Look />)
   expect(screen.getByRole('switch', { name: c.matchTerminal })).not.toBeChecked()
   expect(screen.getByRole('slider', { name: c.contrast })).toHaveAttribute('aria-valuenow', '100')
   expect(screen.getByRole('combobox', { name: c.fontFamily })).toHaveAttribute(
     'placeholder',
     c.sameAsInterface
   )
-  expect(screen.getByRole('spinbutton', { name: c.textSize })).toHaveValue(13)
+  expect(screen.getByRole('spinbutton', { name: c.size })).toHaveValue(13)
   expect(screen.getByRole('spinbutton', { name: c.codeTextSize })).toHaveValue(12)
   expect(screen.getByRole('spinbutton', { name: c.lineHeight })).toHaveValue(1.5)
   expect(screen.getByRole('radio', { name: c.comfortable })).toHaveAttribute('aria-checked', 'true')
@@ -41,8 +47,8 @@ test("the rows in Orca's order, with its defaults", async () => {
 })
 
 test('changes are kept in range and saved; Reset restores the defaults', () => {
-  render(<ChatSection />)
-  const text = screen.getByRole('spinbutton', { name: c.textSize })
+  render(<Look />)
+  const text = screen.getByRole('spinbutton', { name: c.size })
   fireEvent.change(text, { target: { value: '40' } })
   fireEvent.blur(text)
   expect(chatAppearance().fontSize).toBe(28)
@@ -58,10 +64,10 @@ test('changes are kept in range and saved; Reset restores the defaults', () => {
 })
 
 test('Match terminal interface sets font, sizes and contrast by the terminal', () => {
-  render(<ChatSection />)
+  render(<Look />)
   act(() => screen.getByRole('switch', { name: c.matchTerminal }).click())
   expect(chatAppearance().matchTerminal).toBe(true)
-  for (const name of [c.textSize, c.codeTextSize]) {
+  for (const name of [c.size, c.codeTextSize]) {
     expect(screen.getByRole('spinbutton', { name })).toBeDisabled()
   }
   expect(screen.getByRole('combobox', { name: c.fontFamily })).toBeDisabled()

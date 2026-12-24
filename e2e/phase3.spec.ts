@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import { session } from './fixtures/data'
 import { openTool } from './fixtures/panel'
+import { openSettings } from './fixtures/settings'
 
 test('the ≡ app menu opens Settings from File (spec 3.4)', async ({ page }) => {
   await page.goto('/e2e/index.html')
@@ -54,9 +55,7 @@ test('the setup notice is not a modal and stays dismissed (spec 3.8)', async ({ 
   await page.goto('/e2e/index.html')
   // The rows load when Settings → Accounts shows This device; no dialog opens by itself.
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await page.getByRole('button', { name: en.profileMenu.open }).click()
-  await page.getByRole('menuitem', { name: en.settings.title }).click()
-  await page.getByRole('button', { name: en.settings.sections.accounts }).click()
+  await openSettings(page, 'accounts')
   await page.keyboard.press('Escape')
   const notice = page.getByRole('region', { name: en.setup.title })
   await expect(notice).toBeVisible()

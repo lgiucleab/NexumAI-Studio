@@ -1,5 +1,5 @@
 /**
- * Settings → MCP servers (Phase 4 §6.7.3): what each agent's CLI can't do for a server, and what
+ * Settings → Connections (Phase 4 §6.7.3): what each agent's CLI can't do for a server, and what
  * the user then adds by hand. Mirrors `src-tauri/src/mcp_servers/args.rs`, which refuses the same.
  */
 import type { ClientKind, McpPlace, McpSetup } from '../../lib/api'

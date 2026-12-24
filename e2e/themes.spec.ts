@@ -1,6 +1,7 @@
 /** Adding a theme plugin in a real browser (Phase 4 §6.7.4). */
 import { expect, test } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
+import { openSettings } from './fixtures/settings'
 
 const T = en.settings.themes
 
@@ -15,10 +16,7 @@ test('a theme is added after its question, colors the page and code, and is remo
   })
   await page.goto('/e2e/index.html')
   const settings = async () => {
-    await page.getByRole('button', { name: en.profileMenu.open }).click()
-    await page.getByRole('menuitem', { name: en.settings.title }).click()
-    const name = en.settings.sections.appearance
-    await page.getByRole('navigation').getByRole('button', { name, exact: true }).click()
+    await openSettings(page, 'appearance')
   }
   await settings()
   const list = page.getByRole('radiogroup', { name: T.title })

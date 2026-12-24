@@ -1,5 +1,5 @@
 /**
- * Settings → Profile → Delete account: a row with a destructive button and a
+ * Settings → Sync and privacy → Delete account: a row with a destructive button and a
  * confirmation dialog (role alertdialog) that says what goes and what stays, and asks for the word `delete`
  * (a field error shows while something else is typed).
  * On success the sync store signs this computer out and the gate shows the

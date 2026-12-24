@@ -1,5 +1,5 @@
 /**
- * "This device" (Settings → Accounts): after a join or recovery the accounts are synced,
+ * "This device" (Settings → Accounts and agents): after a join or recovery the accounts are synced,
  * but each CLI must be installed here and signed in by hand (rule 2: the
  * CLI does the sign-in, Nexum never moves credentials). One row per
  * account: Install (official command, consent, visible terminal), Show
@@ -13,7 +13,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Terminal } from '../../components/LazyTerminal'
 import { accountsStatus, clientsInstall, type PtyMessage } from '../../lib/api'
-import { useSetup, type SetupRow } from '../../stores/setup'
+import { needsSetup, useSetup, type SetupRow } from '../../stores/setup'
 import { ConsentDialog } from '../market/ConsentDialog'
 
 import { InstallSteps } from './InstallSteps'
@@ -151,22 +151,28 @@ function Row({ row }: { row: SetupRow }) {
   )
 }
 
-/** Settings → Accounts → "This device": one row per account (spec 3.8: a section, never a modal). */
+/** Settings → Accounts and agents → "This device": one row per account (spec 3.8: a section, never a modal). */
 export function DeviceSetup() {
   const { t } = useTranslation()
   const rows = useSetup((s) => s.rows)
   const focus = useSetup((s) => s.focus)
+  // With nothing to do, the accounts above already say who is signed in. An install keeps it:
+  // its terminal is here.
+  const needed = needsSetup(rows) || rows.some((r) => r.state === 'installing')
   const ref = useRef<HTMLElement>(null)
   useEffect(() => {
     void useSetup.getState().load()
   }, [])
   useEffect(() => {
     // "Set up" (notice, checklist, a sign-in with no CLI) lands here: bring it into view once.
-    if (focus) {
+    if (focus && needed) {
       ref.current?.scrollIntoView({ block: 'start' })
       useSetup.setState({ focus: false })
     }
-  }, [focus])
+  }, [focus, needed])
+  if (!needed) {
+    return null
+  }
   return (
     <section ref={ref} aria-labelledby="device-setup" className="flex flex-col gap-1">
       <h3 id="device-setup" className="text-[14px] font-medium">

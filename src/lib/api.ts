@@ -633,7 +633,7 @@ export const portsScan = () => call<PortScan>('ports_scan', s.portScanSchema)
 /** Zooms the interface to Orca's zoom `level` (-3 to 5, 0 is 100%); returns the level used. */
 export const uiSetZoom = (level: number) => call<number>('ui_set_zoom', z.number(), { level })
 
-/** What Settings → Privacy shows: the choice, whether it can send here, and the install id. */
+/** What Settings → Sync and privacy shows: the choice, whether it can send here, and the install id. */
 export const telemetryStatus = () =>
   call<TelemetryStatus>('telemetry_status', s.telemetryStatusSchema)
 /** Turns "Share anonymous usage data" on or off. */

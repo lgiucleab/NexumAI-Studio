@@ -1,6 +1,6 @@
 /**
  * New-device setup: for every account, is its CLI installed here and is it
- * signed in? Drives Settings → Accounts → "This device", the sidebar notice
+ * signed in? Drives Settings → Accounts and agents → "This device", the sidebar notice
  * (spec 3.8: Orca's non-blocking notices, never a modal) and the getting-started step.
  * Rows load after a join or recovery (once the merge is done) and on start.
  */
@@ -54,7 +54,7 @@ export type SetupStore = {
   load(): Promise<void>
   /** Loads the rows after a join, a recovery or a start; the notice shows itself if needed. */
   check(): Promise<void>
-  /** Opens Settings → Accounts at "This device". */
+  /** Opens Settings → Accounts and agents at "This device". */
   show(): void
   /** Hides the sidebar notice for good on this device. */
   dismiss(): void

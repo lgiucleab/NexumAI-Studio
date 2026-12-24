@@ -22,8 +22,8 @@ import { SignInDialog } from '../accounts/SignInDialog'
 import { HostAccounts } from '../ssh/HostAccounts'
 import { HostDot } from '../ssh/HostDot'
 
-/** The pages whose content differs by computer. */
-const BY_COMPUTER: SectionId[] = ['agents', 'accounts']
+/** The page whose content differs by computer. */
+const BY_COMPUTER: SectionId[] = ['accounts']
 /** This computer in the picker: Radix takes no empty value. */
 const HERE = 'here'
 

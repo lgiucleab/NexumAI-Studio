@@ -2,6 +2,7 @@
 import { expect, test } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import type { FakeUsage } from './fixtures/usage'
+import { openSettings } from './fixtures/settings'
 
 const none = {
   five_hour_pct: null,
@@ -49,9 +50,7 @@ test('the first look asks; a yes fills every row, and one provider can be turned
   await page.screenshot({ path: 'test-results/usage.png', animations: 'disabled' })
   await page.keyboard.press('Escape')
 
-  await page.getByRole('button', { name: en.profileMenu.open }).click()
-  await page.getByRole('menuitem', { name: en.settings.title }).click()
-  await page.getByText(en.settings.sections.usage, { exact: true }).last().click()
+  await openSettings(page, 'accounts')
   await page.getByRole('switch', { name: en.clients.cursor }).click()
   await page.screenshot({ path: 'test-results/usage-settings.png', animations: 'disabled' })
   await page.keyboard.press('Escape')

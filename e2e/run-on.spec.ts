@@ -2,6 +2,7 @@
 import { expect, test } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import { session } from './fixtures/data'
+import { openSettings } from './fixtures/settings'
 
 const T = en.ssh
 const HOST = '0198c5a2-7c1e-7000-8000-000000000001'
@@ -64,9 +65,7 @@ test('a chat is made on a host, with the folder and the sign-in it has there', a
   await page.screenshot({ path: 'test-results/run-on-chat.png', animations: 'disabled' })
 
   // The same sign-ins, from the host's menu.
-  await page.getByRole('button', { name: en.profileMenu.open }).click()
-  await page.getByRole('menuitem', { name: en.settings.title }).click()
-  await page.getByText(en.settings.sections.ssh, { exact: true }).click()
+  await openSettings(page, 'connections')
   await page.getByRole('button', { name: T.manage.replace('{{name}}', 'web') }).click()
   await page.getByRole('menuitem', { name: T.accounts, exact: true }).click()
   const list = page.getByRole('dialog', { name: T.accountsOn.replace('{{name}}', 'web') })

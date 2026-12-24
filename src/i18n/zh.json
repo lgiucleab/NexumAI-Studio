@@ -32,7 +32,7 @@
     "cli": {
       "missing": "未安装该 CLI，或 NexumAI Studio 找不到它。",
       "failed": "CLI 无法启动或意外停止。",
-      "too_old": "此版本的 CLI 过旧，无法用于聊天。请在“设置 › 智能体”中更新。",
+      "too_old": "此版本的 CLI 过旧，无法用于聊天。请在“设置 › 账户和智能体”中更新。",
       "install": "无法更改 nexum 命令。可能已有同名的其他程序。",
       "not_allowed": "你的组织不允许在此计算机上使用此 AI 客户端。"
     },
@@ -346,29 +346,20 @@
     "light": "浅色",
     "open": "个人资料和设置",
     "sections": {
-      "profile": "个人资料",
       "appearance": "外观",
       "chat": "聊天",
-      "editor": "编辑器",
-      "ssh": "SSH",
-      "browser": "浏览器",
+      "browser": "浏览器和密码",
       "language": "语言",
-      "accounts": "账户",
-      "sync": "同步和设备",
+      "accounts": "账户和智能体",
+      "sync": "同步和隐私",
       "notifications": "通知",
-      "privacy": "隐私",
-      "updates": "更新",
-      "about": "关于",
+      "about": "关于 NexumAI Studio",
       "start": "入门",
       "project": "项目",
-      "cleanup": "工作树清理",
-      "agents": "智能体",
-      "terminal": "终端",
-      "passwords": "密码",
-      "integrations": "集成",
-      "mcp": "MCP 服务器",
-      "usage": "用量",
-      "shortcuts": "快捷键"
+      "shortcuts": "快捷键",
+      "general": "通用",
+      "connections": "连接",
+      "code": "代码和终端"
     },
     "editor": {
       "body": "“打开方式…”使用的代码编辑器。仅保存在此设备上。",
@@ -380,10 +371,13 @@
       "vim": "Vim 按键",
       "vimBody": "使用 Vim 的模式和命令编辑文件。:w 保存文件。",
       "blame": "在行旁显示 Git blame",
-      "blameBody": "显示光标所在行最后由谁、在哪个提交中修改。"
+      "blameBody": "显示光标所在行最后由谁、在哪个提交中修改。",
+      "title": "用以下应用打开文件",
+      "format": "保存时格式化",
+      "formatHint": "每个项目都有自己的命令。",
+      "formatPick": "选择项目"
     },
     "profile": {
-      "noName": "尚未设置名称",
       "signedOut": "登录以同步后，这里会显示你的姓名和头像。",
       "signInAgain": "重新登录以获取头像",
       "choosePhoto": "选择照片",
@@ -391,7 +385,9 @@
       "fromSignIn": "来自你登录账号的头像",
       "fullName": "全名",
       "alias": "别名",
-      "aliasHint": "显示在侧边栏底部，代替你的全名。"
+      "aliasHint": "显示在侧边栏底部，代替你的全名。",
+      "photo": "照片",
+      "noName": "尚未设置名称"
     },
     "deleteAccount": {
       "button": "删除账户",
@@ -409,10 +405,11 @@
       "addButton": "添加",
       "switch": "达到上限时切换账户",
       "switchDescription": "{{client}}。选择剩余额度最多的账户。",
-      "canBeUsed": "可以使用"
+      "canBeUsed": "可以使用",
+      "title": "账户"
     },
     "updates": {
-      "body": "无论上面如何选择，立即查找新版本。"
+      "body": "立即查找新版本。"
     },
     "about": {
       "body": "NexumAI Studio 依据 PolyForm Noncommercial License 1.0.0 可免费用于非商业用途。如需商业使用，请联系我们。",
@@ -538,7 +535,10 @@
       "stopIdleAfter": "停止空闲代理",
       "stopIdleAfterDescription": "聊天保持打开，您发消息时会重新启动。有正在运行的任务、问题或后台命令的代理不会被停止。",
       "stopIdleMinutes": "{{n}} 分钟后",
-      "stopIdleNever": "从不"
+      "stopIdleNever": "从不",
+      "look": "聊天文字",
+      "lookHint": "字体、行高、宽度和对比度。",
+      "size": "聊天文字大小"
     },
     "pet": {
       "title": "宠物",
@@ -560,7 +560,9 @@
       "beta": "测试版",
       "betaHint": "尚无人在此用真实账户试用过该智能体。",
       "docs": "安装页面",
-      "loginSlash": "CLI 打开后，输入 {{command}} 登录。"
+      "loginSlash": "CLI 打开后，输入 {{command}} 登录。",
+      "title": "智能体",
+      "hint": "安装、更新或登录各个智能体。"
     },
     "terminal": {
       "colors": "颜色",
@@ -594,7 +596,8 @@
       "keepDescription": "此电脑和你的 SSH 主机上的代理与终端。",
       "background": "后台运行中",
       "backgroundNone": "目前没有",
-      "stopAll": "全部停止…"
+      "stopAll": "全部停止…",
+      "colorsTitle": "终端颜色"
     },
     "passwords": {
       "saved": "已保存的登录信息",
@@ -680,7 +683,26 @@
       "mono": "单色",
       "light": "浅色"
     },
-    "computer": "电脑"
+    "computer": "电脑",
+    "more": "更多选项",
+    "intro": {
+      "general": "你的名字、语言和更新。",
+      "appearance": "应用的外观。",
+      "accounts": "你登录的账户和已安装的智能体。",
+      "chat": "智能体工作时会发生什么。",
+      "notifications": "应用何时提醒你。仅保存在这台电脑上。",
+      "connections": "你的智能体可以使用的服务、工具和其他电脑。",
+      "browser": "内置浏览器。",
+      "code": "编辑文件和运行命令。",
+      "shortcuts": "点击快捷键即可更改。",
+      "sync": "你的其他设备以及应用共享的内容。"
+    },
+    "mcpTitle": "智能体工具 (MCP)",
+    "phone": {
+      "title": "手机",
+      "hint": "用手机回复智能体。",
+      "open": "设置"
+    }
   },
   "layout": {
     "panes_one": "1 个窗格",
@@ -1560,7 +1582,7 @@
     "addFromSource": "从来源添加",
     "syncTitle": "同步到我的其他电脑",
     "syncBody": "在此列出你其他电脑上的插件、技能和连接器，以便一键安装。你的 CLI 登录绝不会同步。",
-    "syncOff": "请先在“设置 → 同步和设备”中设置同步。",
+    "syncOff": "请先在“设置 → 同步和隐私”中设置同步。",
     "groups": {
       "connectors": "连接器 (MCP)",
       "plugins": "插件",
@@ -2030,7 +2052,10 @@
     "muteWorktree": "此工作树",
     "muted": "通知已静音",
     "openChat": "打开聊天",
-    "openTerminal": "打开终端"
+    "openTerminal": "打开终端",
+    "sound": "声音",
+    "soundEach": "每种通知使用不同声音",
+    "soundMixed": "各不相同"
   },
   "agent": {
     "empty": "聚焦一个聊天以查看其代理。",
@@ -2114,7 +2139,7 @@
     "offline": "电脑离线",
     "connecting": "正在连接…",
     "pairTitle": "配对此手机",
-    "pairBody": "在电脑上打开 NexumAI Studio → 设置 → 手机，开启手机控制，并用此手机的相机扫描二维码。",
+    "pairBody": "在电脑上打开 NexumAI Studio → 设置 → 同步和隐私 → 手机，开启手机控制，并用此手机的相机扫描二维码。",
     "noSessions": "你的电脑上没有打开的会话。",
     "waiting": "等待你处理",
     "working": "处理中…",
@@ -3129,7 +3154,9 @@
       "follow": "应用规则",
       "off": "关闭",
       "custom": "自有规则"
-    }
+    },
+    "settings": "工作树清理",
+    "settingsHint": "移除已合并、无更改或未使用的独立副本 (worktree)。"
   },
   "taskRepos": {
     "count": "仓库：{{n}}",
@@ -3950,7 +3977,7 @@
       "stays": "断开连接后代理会继续工作。",
       "ends": "最后一个停止 30 分钟后自行结束。"
     },
-    "removeLater": "可随时在“设置 → SSH”中移除。",
+    "removeLater": "可随时在“设置 → 连接”中移除。",
     "notNow": "暂不",
     "install": "安装",
     "update": "更新",
@@ -4018,7 +4045,7 @@
     "ask": {
       "title": "显示各提供商的实时用量？",
       "body": "NexumAI Studio 在内存中读取各 CLI 已有的登录信息，并仅发送到该提供商自己的用量页面，绝不保存。对于 Claude 和 Cursor，电脑可能会请求你的许可。",
-      "later": "你可以在“设置 → 用量”中逐个关闭。",
+      "later": "你可以在“设置 → 账户和智能体”中逐个关闭。",
       "no": "暂不",
       "yes": "开启"
     },
@@ -4093,7 +4120,8 @@
       "reload": "重新加载网页",
       "hardReload": "不使用缓存重新加载",
       "devtools": "开发者工具"
-    }
+    },
+    "file": "快捷键文件"
   },
   "policy": {
     "set": "由你的组织设置",

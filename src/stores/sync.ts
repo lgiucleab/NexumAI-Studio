@@ -34,7 +34,7 @@ const POLL_MS = 5000
 /** The sync store's data. */
 export type SyncState = {
   dialogOpen: boolean
-  /** Settings → Sync and devices is on screen: it shows what the dialog would. */
+  /** Settings → Sync and privacy is on screen: it shows what the dialog would. */
   pageOpen: boolean
   status: SyncStatus | null
   /** The first status read finished (or failed): the sign-in gate can decide. */
@@ -66,7 +66,7 @@ export type SyncState = {
 /** The sync store's actions. */
 export type SyncActions = {
   setDialogOpen(open: boolean): void
-  /** Settings → Sync and devices shown or hidden; showing it refreshes, like the dialog. */
+  /** Settings → Sync and privacy shown or hidden; showing it refreshes, like the dialog. */
   setPageOpen(open: boolean): void
   /** Re-reads the status (and the device list when set up). */
   refresh(): Promise<void>
