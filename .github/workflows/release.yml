@@ -94,6 +94,21 @@ jobs:
           uploadUpdaterSignatures: false
           args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json
 
+  # Copies that update read here whether the new version ends what runs in the background.
+  feed:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Add the background program's versions to latest.json
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download "${{ github.ref_name }}" --pattern latest.json
+          bun scripts/release-info.ts latest.json
+          gh release upload "${{ github.ref_name }}" latest.json --clobber
+
   # The app fetches these when the user installs the helper on an SSH host, and
   # checks the signature (src-tauri/src/ssh/install.rs knows the names).
   helper:

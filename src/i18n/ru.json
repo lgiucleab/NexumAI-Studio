@@ -2099,6 +2099,16 @@
   },
   "updates": {
     "ready": "NexumAI Studio {{version}} готов",
+    "readyBut": "NexumAI Studio {{version}} готов. {{what}}",
+    "agentsStop_one": "Остановится {{count}} агент.",
+    "agentsStop_few": "Остановятся {{count}} агента.",
+    "agentsStop_many": "Остановятся {{count}} агентов.",
+    "agentsStop_other": "Остановятся {{count}} агента.",
+    "terminalsEnd_one": "Закроется {{count}} терминал.",
+    "terminalsEnd_few": "Закроются {{count}} терминала.",
+    "terminalsEnd_many": "Закроются {{count}} терминалов.",
+    "terminalsEnd_other": "Закроются {{count}} терминала.",
+    "restartAsk": "Перезапустить…",
     "restart": "Перезапустить для обновления",
     "later": "Позже",
     "download": "Скачать",
@@ -2117,7 +2127,7 @@
       "install": "Устанавливать",
       "offHint": "NexumAI Studio ищет обновления только по вашей просьбе.",
       "checkHint": "Сообщает о новой версии и ждёт вашего нажатия.",
-      "installHint": "Устанавливает новую версию при запуске, если ничего не выполняется. Во время работы только сообщает."
+      "installHint": "Устанавливает новую версию при запуске, если это ничего не прервёт. Иначе сообщает и ждёт вашего щелчка."
     },
     "wait": {
       "title": "Ждать перед обновлением",

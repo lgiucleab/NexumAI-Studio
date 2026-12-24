@@ -2040,6 +2040,12 @@
   },
   "updates": {
     "ready": "NexumAI Studio {{version}} 준비됨",
+    "readyBut": "NexumAI Studio {{version}} 준비 완료. {{what}}",
+    "agentsStop_one": "에이전트 {{count}}개가 중지됩니다.",
+    "agentsStop_other": "에이전트 {{count}}개가 중지됩니다.",
+    "terminalsEnd_one": "터미널 {{count}}개가 종료됩니다.",
+    "terminalsEnd_other": "터미널 {{count}}개가 종료됩니다.",
+    "restartAsk": "다시 시작…",
     "restart": "다시 시작하여 업데이트",
     "later": "나중에",
     "download": "다운로드",
@@ -2058,7 +2064,7 @@
       "install": "설치",
       "offHint": "NexumAI Studio는 요청할 때만 업데이트를 찾습니다.",
       "checkHint": "새 버전을 알려 주고 클릭을 기다립니다.",
-      "installHint": "앱이 시작될 때 실행 중인 작업이 없으면 새 버전을 설치합니다. 작업 중에는 알려 주기만 합니다."
+      "installHint": "실행 중인 작업이 종료되지 않으면 앱을 시작할 때 새 버전을 설치합니다. 그렇지 않으면 알려 주고 클릭을 기다립니다."
     },
     "wait": {
       "title": "업데이트 전 대기",

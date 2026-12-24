@@ -1,7 +1,9 @@
 /**
  * In-app updates: asks GitHub's latest release (through Tauri's updater) for
- * a newer Nexum. At startup it installs and restarts by itself when nothing is
- * running; otherwise, and for later checks, it waits for "Restart to update".
+ * a newer Nexum. At startup it installs and restarts by itself when that ends
+ * nothing; otherwise, and for later checks, it waits for "Restart to update".
+ * What goes on in the background program ends only with a version that restarts
+ * that program, which each release says in its feed (`scripts/release-info.ts`).
  * `prefs.ts` has the user's choices: less than that, and only after some days.
  * The update is signed with the owner's update key and checked before install.
  */
@@ -9,7 +11,9 @@ import { toastError } from '../../lib/toast'
 import { check, type Update } from '@tauri-apps/plugin-updater'
 import { relaunch } from '@tauri-apps/plugin-process'
 import { create } from 'zustand'
-import { useApp } from '../../stores/app'
+import { z } from 'zod'
+import { backgroundWork, type Work } from '../../lib/api'
+import { some } from '../quit/store'
 import { policyRead } from '../../lib/policy'
 import { updateMode, useUpdatePrefs, waitsUntil } from './prefs'
 
@@ -57,12 +61,35 @@ export const initialUpdates = {
   skipped: null
 }
 
-/** True while a chat turn, CLI view, terminal or command runs: a restart would kill it. */
-export function busy(s = useApp.getState()) {
-  return (
-    Object.values(s.running).some(Boolean) ||
-    Object.values(s.sessions).some((list) => list.some((x) => x.status === 'running'))
-  )
+/** Which background programs a version goes on with: from `oldest` to its own. */
+const feedSchema = z.object({ background: z.object({ version: z.number(), oldest: z.number() }) })
+
+/** Whether installing `update` leaves a background program of `version` running. */
+function goesOn(update: Update, version: number | null): boolean {
+  const feed = feedSchema.safeParse(update.rawJson)
+  if (!feed.success || version === null) {
+    return false
+  }
+  const { oldest, version: newest } = feed.data.background
+  return oldest <= version && version <= newest
+}
+
+/** How many agents and terminals restarting into `update` ends; null when that can't be told. */
+export async function whatEnds(update: Update): Promise<Work['all'] | null> {
+  const work = await backgroundWork().catch(() => null)
+  if (!work || !goesOn(update, work.version)) {
+    return work && work.all
+  }
+  return {
+    agents: work.all.agents - work.background.agents,
+    terminals: work.all.terminals - work.background.terminals
+  }
+}
+
+/** Whether installing `update` ends something, or might. */
+export async function endsWork(update: Update): Promise<boolean> {
+  const ends = await whatEnds(update)
+  return !ends || some(ends)
 }
 
 /** Puts an update failure in the window's error bar. */
@@ -116,7 +143,7 @@ export const useUpdates = create<Updates>()((set, get) => ({
       })
       // Work started during an automatic download: leave it to "Restart to update".
       // shortcut: that click downloads again; keep the bytes if updates get large.
-      if (get().auto && busy()) {
+      if (get().auto && (await endsWork(update))) {
         set({ phase: 'found', auto: false })
         return
       }
@@ -132,7 +159,8 @@ export const useUpdates = create<Updates>()((set, get) => ({
 
   async autoUpdate() {
     await get().lookAgain()
-    if (get().phase !== 'found' || updateMode() !== 'install' || busy()) {
+    const { update, phase } = get()
+    if (phase !== 'found' || !update || updateMode() !== 'install' || (await endsWork(update))) {
       return
     }
     set({ auto: true })

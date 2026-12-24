@@ -2041,6 +2041,12 @@
   },
   "updates": {
     "ready": "NexumAI Studio {{version}} est prêt",
+    "readyBut": "NexumAI Studio {{version}} est prêt. {{what}}",
+    "agentsStop_one": "{{count}} agent s’arrêterait.",
+    "agentsStop_other": "{{count}} agents s’arrêteraient.",
+    "terminalsEnd_one": "{{count}} terminal se fermerait.",
+    "terminalsEnd_other": "{{count}} terminaux se fermeraient.",
+    "restartAsk": "Redémarrer…",
     "restart": "Redémarrer pour mettre à jour",
     "later": "Plus tard",
     "download": "Télécharger",
@@ -2059,7 +2065,7 @@
       "install": "Installer",
       "offHint": "NexumAI Studio ne cherche des mises à jour que si vous le demandez.",
       "checkHint": "Vous signale une nouvelle version et attend votre clic.",
-      "installHint": "Installe la nouvelle version au démarrage si rien n'est en cours. Pendant que vous travaillez, elle vous prévient seulement."
+      "installHint": "Installe une nouvelle version au démarrage, si cela n’arrête rien en cours. Sinon, l’app vous prévient et attend votre clic."
     },
     "wait": {
       "title": "Attendre avant la mise à jour",

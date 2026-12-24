@@ -2040,6 +2040,12 @@
   },
   "updates": {
     "ready": "NexumAI Studio {{version}} の準備ができました",
+    "readyBut": "NexumAI Studio {{version}} の準備ができました。{{what}}",
+    "agentsStop_one": "{{count}} 個のエージェントが停止します。",
+    "agentsStop_other": "{{count}} 個のエージェントが停止します。",
+    "terminalsEnd_one": "{{count}} 個のターミナルが終了します。",
+    "terminalsEnd_other": "{{count}} 個のターミナルが終了します。",
+    "restartAsk": "再起動…",
     "restart": "再起動して更新",
     "later": "あとで",
     "download": "ダウンロード",
@@ -2058,7 +2064,7 @@
       "install": "インストール",
       "offHint": "NexumAI Studioは指示したときだけアップデートを探します。",
       "checkHint": "新しいバージョンを知らせ、クリックを待ちます。",
-      "installHint": "起動時に何も実行されていなければ新しいバージョンをインストールします。作業中はお知らせだけします。"
+      "installHint": "実行中のものが終了しない場合、起動時に新しいバージョンをインストールします。それ以外はお知らせしてクリックを待ちます。"
     },
     "wait": {
       "title": "アップデートまで待つ",

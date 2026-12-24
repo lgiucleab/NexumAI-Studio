@@ -8,6 +8,7 @@ use super::link::Line;
 use nexum_helper::proto::{self, Ask, Listed, Numbered, OLDEST, Pipe, Say, Start, VERSION};
 use std::collections::HashMap;
 use std::pin::Pin;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, ready};
 use std::time::Duration;
@@ -75,6 +76,8 @@ impl State {
 pub struct Helper {
     state: Mutex<State>,
     home: Mutex<String>,
+    /// The version it said it has.
+    version: AtomicU32,
     /// Begins the id of every program of this app on this host: another computer of the user may
     /// have programs there too.
     owner: Uuid,
@@ -132,6 +135,11 @@ impl Helper {
         s.line.as_ref().is_some_and(|l| !l.is_closed())
     }
 
+    /// The version of the helper last spoken to.
+    pub fn version(&self) -> u32 {
+        self.version.load(Ordering::Relaxed)
+    }
+
     /// The user's home folder on the host.
     pub fn home(&self) -> String {
         self.home.lock().unwrap().clone()
@@ -152,6 +160,7 @@ impl Helper {
                 if version == VERSION || (self.here && (OLDEST..VERSION).contains(&version)) =>
             {
                 *self.home.lock().unwrap() = home;
+                self.version.store(version, Ordering::Relaxed);
             }
             Ok(Ok(Some((Say::Hello { version, .. }, _)))) => {
                 return Err(SshError::Version(version));

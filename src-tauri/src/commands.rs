@@ -567,6 +567,7 @@ pub fn background_work(
             true => count(kept_agents, kept.len()),
             false => Count::default(),
         },
+        version: background.version(),
     })
 }
 

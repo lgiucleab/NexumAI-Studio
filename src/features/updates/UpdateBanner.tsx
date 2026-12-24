@@ -1,9 +1,10 @@
 /** The strip under the error bar that offers a new Nexum version. */
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { backgroundWork, openLink } from '../../lib/api'
+import { openLink, type Work } from '../../lib/api'
 import { useApp } from '../../stores/app'
-import { RELEASES_URL, busy, useUpdates } from './store'
+import { some } from '../quit/store'
+import { RELEASES_URL, endsWork, useUpdates, whatEnds } from './store'
 
 const strip =
   'flex w-full max-w-[640px] items-center gap-2 rounded-xl border border-input bg-surface px-3.5 py-2 text-[13px] shadow-lg'
@@ -12,20 +13,33 @@ const button = 'rounded-md border border-input px-2 py-0.5 hover:text-foreground
 /** How a wait's end is written. */
 export const DATE = { day: 'numeric', month: 'long' } as const
 
+/** What a restart into the update on offer ends, kept current as things start and end. */
+function useEnds(): Work['all'] | null {
+  const offered = useUpdates((s) => (s.phase === 'found' ? s.update : null))
+  const running = useApp((s) => s.running)
+  const sessions = useApp((s) => s.sessions)
+  const [ends, setEnds] = useState<Work['all'] | null>(null)
+  useEffect(() => {
+    let gone = false
+    if (offered) {
+      void whatEnds(offered).then((now) => !gone && setEnds(now))
+    }
+    return () => {
+      gone = true
+    }
+  }, [offered, running, sessions])
+  return ends && some(ends) ? ends : null
+}
+
 /** The update banner; renders nothing without news. */
 export function UpdateBanner() {
   const { t, i18n } = useTranslation()
   const { update, phase, progress, hidden, auto, until, install, skipWait, later } = useUpdates()
-  const running = useApp(busy)
+  const ends = useEnds()
   const [confirming, setConfirming] = useState(false)
-  /** Restarts, after a question when that ends something: what goes on without the app does not. */
+  /** Restarts, after a question when that ends something. */
   const restart = async () => {
-    const work = running ? await backgroundWork().catch(() => null) : null
-    const ends =
-      !work ||
-      work.all.agents > work.background.agents ||
-      work.all.terminals > work.background.terminals
-    if (running && ends) {
+    if (update && (await endsWork(update))) {
       setConfirming(true)
     } else {
       await install()
@@ -56,6 +70,14 @@ export function UpdateBanner() {
     progress === null
       ? ''
       : new Intl.NumberFormat(i18n.language, { style: 'percent' }).format(progress)
+  const what =
+    ends &&
+    [
+      ends.agents && t('updates.agentsStop', { count: ends.agents }),
+      ends.terminals && t('updates.terminalsEnd', { count: ends.terminals })
+    ]
+      .filter(Boolean)
+      .join(' ')
   return (
     <div role="status" className={strip}>
       <span className="flex-1">
@@ -72,7 +94,9 @@ export function UpdateBanner() {
                 })
               : confirming
                 ? t('updates.confirmRunning')
-                : t('updates.ready', { version: update.version })}
+                : ends
+                  ? t('updates.readyBut', { version: update.version, what })
+                  : t('updates.ready', { version: update.version })}
       </span>
       {phase === 'held' && (
         <>
@@ -87,7 +111,7 @@ export function UpdateBanner() {
       {phase === 'found' && !confirming && (
         <>
           <button type="button" className={button} onClick={() => void restart()}>
-            {t('updates.restart')}
+            {t(ends ? 'updates.restartAsk' : 'updates.restart')}
           </button>
           <button type="button" className={button} onClick={later}>
             {t('updates.later')}

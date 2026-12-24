@@ -2041,6 +2041,12 @@
   },
   "updates": {
     "ready": "NexumAI Studio {{version}} hazır",
+    "readyBut": "NexumAI Studio {{version}} hazır. {{what}}",
+    "agentsStop_one": "{{count}} ajan durur.",
+    "agentsStop_other": "{{count}} ajan durur.",
+    "terminalsEnd_one": "{{count}} terminal kapanır.",
+    "terminalsEnd_other": "{{count}} terminal kapanır.",
+    "restartAsk": "Yeniden başlat…",
     "restart": "Güncellemek için yeniden başlat",
     "later": "Sonra",
     "download": "İndir",
@@ -2059,7 +2065,7 @@
       "install": "Yükle",
       "offHint": "NexumAI Studio yalnızca siz istediğinizde güncelleme arar.",
       "checkHint": "Yeni sürümü haber verir ve tıklamanızı bekler.",
-      "installHint": "Uygulama açılırken bir şey çalışmıyorsa yeni sürümü yükler. Çalışırken yalnızca haber verir."
+      "installHint": "Çalışan bir şeyi sonlandırmayacaksa yeni sürümü açılışta kurar. Aksi halde haber verir ve tıklamanı bekler."
     },
     "wait": {
       "title": "Güncellemeden önce bekle",

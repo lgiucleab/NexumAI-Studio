@@ -2710,6 +2710,8 @@ export type WindowKind = "day" | "month";
 export type Work = {
 	all: Count,
 	background: Count,
+	/**  The version of the program it goes on in; None when there is none. */
+	version: number | null,
 };
 
 /**  What a worker is doing. */

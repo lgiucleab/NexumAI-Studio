@@ -86,7 +86,8 @@ export const accountReplies: Record<string, (args: Record<string, unknown>) => u
   quit_completely: () => null,
   background_work: () => ({
     all: { agents: 2, terminals: 3 },
-    background: { agents: 2, terminals: 3 }
+    background: { agents: 2, terminals: 3 },
+    version: 5
   }),
   sessions_cut_off: () => window.__cutOff?.splice(0) ?? [],
   accounts_status: () => (window.__accounts ? { signedIn: true, method: null } : null)

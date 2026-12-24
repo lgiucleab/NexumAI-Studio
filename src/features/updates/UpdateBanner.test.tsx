@@ -8,7 +8,12 @@ import type * as Api from '../../lib/api'
 const check = vi.fn()
 const relaunch = vi.fn(async () => {})
 const openLink = vi.fn<(url: string) => Promise<void>>(async () => {})
-let work = { all: { agents: 1, terminals: 0 }, background: { agents: 0, terminals: 0 } }
+const none = { agents: 0, terminals: 0 }
+/** Nothing runs, and a program of version 5 is in the background. */
+const idle = { all: none, background: none, version: 5 as number | null }
+let work = idle
+/** What a release says about the background programs its app goes on with. */
+const talksTo = { background: { version: 5, oldest: 4 } }
 vi.mock('@tauri-apps/plugin-updater', () => ({ check: () => check() }))
 vi.mock('@tauri-apps/plugin-process', () => ({ relaunch: () => relaunch() }))
 vi.mock('../../lib/api', async (orig) => ({
@@ -31,11 +36,12 @@ function found(version = '0.2.0', fail = false) {
       throw new Error('dpkg failed')
     }
   })
-  check.mockResolvedValue({ version, download, install })
+  check.mockResolvedValue({ version, download, install, rawJson: talksTo })
   return install
 }
 
 beforeEach(() => {
+  work = idle
   check.mockReset()
   relaunch.mockClear()
   openLink.mockClear()
@@ -56,12 +62,10 @@ test('shows the found version and restarts after installing', async () => {
 
 test('asks before restarting over a running session', async () => {
   const install = found()
-  useApp.setState({
-    sessions: { p1: [{ id: 's1', status: 'running' } as never] }
-  })
+  work = { ...idle, all: { agents: 1, terminals: 0 } }
   render(<UpdateBanner />)
   await act(() => useUpdates.getState().checkNow(false))
-  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Restart to update' })))
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Restart…' })))
   expect(
     screen.getByText('Restarting stops running sessions and terminals. Restart anyway?')
   ).toBeInTheDocument()
@@ -72,14 +76,12 @@ test('asks before restarting over a running session', async () => {
 
 test('a restart that ends nothing needs no question', async () => {
   const install = found()
-  const before = work
-  work = { ...before, background: before.all }
-  useApp.setState({ sessions: { p1: [{ id: 's1', status: 'running' } as never] } })
+  const all = { agents: 1, terminals: 0 }
+  work = { ...idle, all, background: all }
   render(<UpdateBanner />)
   await act(() => useUpdates.getState().checkNow(false))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Restart to update' })))
   expect(install).toHaveBeenCalled()
-  work = before
 })
 
 test('a failed install shows the error and a download link', async () => {
@@ -126,10 +128,10 @@ test('a manual check shows a dismissed update again', async () => {
 
 test('asks before restarting over a running CLI view, terminal or command', async () => {
   const install = found()
-  useApp.setState({ running: { 'cli:s1': true } })
+  work = { ...idle, all: { agents: 1, terminals: 0 } }
   render(<UpdateBanner />)
   await act(() => useUpdates.getState().checkNow(false))
-  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Restart to update' })))
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Restart…' })))
   expect(
     screen.getByText('Restarting stops running sessions and terminals. Restart anyway?')
   ).toBeInTheDocument()
@@ -138,10 +140,10 @@ test('asks before restarting over a running CLI view, terminal or command', asyn
 
 test('after a failed install the banner says so and can be dismissed', async () => {
   found('0.2.0', true)
-  useApp.setState({ running: { 'terminal:t1': true } })
+  work = { ...idle, all: { agents: 0, terminals: 1 } }
   render(<UpdateBanner />)
   await act(() => useUpdates.getState().checkNow(false))
-  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Restart to update' })))
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Restart…' })))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Restart' })))
   expect(screen.getByText("Couldn't install the update")).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Later' }))
@@ -157,11 +159,11 @@ test('at startup an update installs and restarts by itself when nothing runs', a
 
 test('at startup an update waits for a click while a session runs', async () => {
   const install = found('0.3.0')
-  useApp.setState({ running: { 'cli:s1': true } })
+  work = { ...idle, all: { agents: 1, terminals: 0 } }
   render(<UpdateBanner />)
   await act(() => useUpdates.getState().autoUpdate())
   expect(install).not.toHaveBeenCalled()
-  expect(screen.getByText('NexumAI Studio 0.3.0 is ready')).toBeInTheDocument()
+  expect(screen.getByText('NexumAI Studio 0.3.0 is ready. 1 agent would stop.')).toBeInTheDocument()
 })
 
 test('an automatic update stops before installing if work started during the download', async () => {
@@ -169,13 +171,42 @@ test('an automatic update stops before installing if work started during the dow
   check.mockResolvedValue({
     version: '0.3.0',
     install,
-    download: vi.fn(async () => useApp.setState({ running: { 'terminal:t1': true } }))
+    rawJson: talksTo,
+    download: vi.fn(async () => {
+      work = { ...idle, all: { agents: 0, terminals: 1 } }
+    })
   })
   render(<UpdateBanner />)
   await act(() => useUpdates.getState().autoUpdate())
   expect(install).not.toHaveBeenCalled()
   expect(relaunch).not.toHaveBeenCalled()
-  expect(screen.getByText('NexumAI Studio 0.3.0 is ready')).toBeInTheDocument()
+  expect(
+    screen.getByText('NexumAI Studio 0.3.0 is ready. 1 terminal would end.')
+  ).toBeInTheDocument()
+})
+
+const two = { agents: 0, terminals: 2 }
+
+test('terminals that go on in the background hold nothing back', async () => {
+  const install = found('0.4.0')
+  work = { ...idle, all: two, background: two }
+  await useUpdates.getState().autoUpdate()
+  expect(install).toHaveBeenCalled()
+})
+
+test.each([
+  ['it restarts the background program', { background: { version: 7, oldest: 6 } }],
+  ['it does not say', {}]
+])('a release waits for a click when %s', async (_, rawJson) => {
+  const install = found('0.4.0')
+  check.mockResolvedValue({ version: '0.4.0', install, download: vi.fn(), rawJson })
+  work = { ...idle, all: two, background: two }
+  render(<UpdateBanner />)
+  await act(() => useUpdates.getState().autoUpdate())
+  expect(install).not.toHaveBeenCalled()
+  expect(
+    screen.getByText('NexumAI Studio 0.4.0 is ready. 2 terminals would end.')
+  ).toBeInTheDocument()
 })
 
 /** An update that came out `days` ago. */
@@ -186,7 +217,7 @@ function out(days: number) {
     version: '0.4.0',
     install,
     download: vi.fn(async () => {}),
-    rawJson: { pub_date }
+    rawJson: { ...talksTo, pub_date }
   })
   return install
 }

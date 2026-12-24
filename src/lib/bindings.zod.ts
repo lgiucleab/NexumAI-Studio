@@ -1438,7 +1438,8 @@ export const viewSchema = z.union([z.literal("discover"), z.literal("installed")
 
 export const workSchema = z.object({
     all: countSchema,
-    background: countSchema
+    background: countSchema,
+    version: z.number().nullable()
 });
 
 export const workerStateSchema = z.union([z.literal("working"), z.literal("asks"), z.literal("done"), z.literal("failed")]);

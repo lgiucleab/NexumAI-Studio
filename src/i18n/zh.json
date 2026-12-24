@@ -2040,6 +2040,12 @@
   },
   "updates": {
     "ready": "NexumAI Studio {{version}} 已就绪",
+    "readyBut": "NexumAI Studio {{version}} 已就绪。{{what}}",
+    "agentsStop_one": "{{count}} 个代理会停止。",
+    "agentsStop_other": "{{count}} 个代理会停止。",
+    "terminalsEnd_one": "{{count}} 个终端会结束。",
+    "terminalsEnd_other": "{{count}} 个终端会结束。",
+    "restartAsk": "重新启动…",
     "restart": "重启以更新",
     "later": "稍后",
     "download": "下载",
@@ -2058,7 +2064,7 @@
       "install": "安装",
       "offHint": "NexumAI Studio 仅在你要求时查找更新。",
       "checkHint": "告知你有新版本，等待你点击。",
-      "installHint": "应用启动且没有任务运行时安装新版本。工作期间只会提醒你。"
+      "installHint": "如果不会结束正在运行的内容，应用启动时会安装新版本；否则会提醒您并等待点击。"
     },
     "wait": {
       "title": "更新前等待",

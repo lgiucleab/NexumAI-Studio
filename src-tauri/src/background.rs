@@ -46,6 +46,8 @@ pub struct Count {
 pub struct Work {
     pub all: Count,
     pub background: Count,
+    /// The version of the program it goes on in; None when there is none.
+    pub version: Option<u32>,
 }
 
 /// The helper on this computer.
@@ -159,6 +161,11 @@ impl Background {
     pub fn helper(&self) -> Option<Arc<Helper>> {
         let on = self.on() && self.helper.connected();
         on.then(|| self.helper.clone())
+    }
+
+    /// Which version of the helper runs: one from before an update may.
+    pub fn version(&self) -> Option<u32> {
+        self.helper().map(|h| h.version())
     }
 
     /// The app quits: what runs there goes on, or ends too when that is off.

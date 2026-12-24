@@ -83,6 +83,7 @@ async fn a_terminal_goes_on_without_the_app() {
     drop((pty, background));
 
     let (pty, background) = app(data.path(), true).await;
+    assert_eq!(background.version(), Some(nexum_helper::proto::VERSION));
     let helper = background.helper().unwrap();
     let kept = pty.kept(&helper).await.unwrap();
     assert_eq!(kept.len(), 1);

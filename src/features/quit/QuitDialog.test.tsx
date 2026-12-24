@@ -34,7 +34,11 @@ const button = (name: string) => screen.getByRole('button', { name })
 beforeEach(() => {
   localStorage.clear()
   done.length = 0
-  work = { all: { agents: 2, terminals: 3 }, background: { agents: 2, terminals: 3 } }
+  work = {
+    all: { agents: 2, terminals: 3 },
+    background: { agents: 2, terminals: 3 },
+    version: 5
+  }
   useQuit.setState({ asked: null, told: false })
   useKeepRunning.setState({ on: true })
 })
