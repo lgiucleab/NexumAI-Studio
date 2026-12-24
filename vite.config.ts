@@ -79,6 +79,8 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
     // Components need a DOM; the plain-logic tests run in it just as well.
     environment: 'happy-dom',
+    // CI's machines are several times slower than a laptop.
+    testTimeout: 20_000,
     setupFiles: ['src/test/setup.ts']
   }
 })
