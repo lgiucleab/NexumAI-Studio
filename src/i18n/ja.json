@@ -410,7 +410,7 @@
       "body": "上の設定に関係なく、今すぐ新しいバージョンを探します。"
     },
     "about": {
-      "body": "NexumAI Studio は GNU Affero General Public License 3.0 の下で提供されるフリーソフトウェアです。",
+      "body": "NexumAI Studio のソースコードは Functional Source License 1.1 (FSL-1.1-ALv2) の下で公開されています。各バージョンはリリースの 2 年後に Apache 2.0 になります。",
       "credits": "クレジット",
       "lumesec": "lumesec: MIT ライセンス、Copyright (c) 2026 LumeSec Technologies GmbH。全文は LICENSES/lumesec.txt にあります。",
       "lobe": "Lobe Icons: MIT ライセンス。AI クライアントとプロバイダーのロゴに使用しています。",
