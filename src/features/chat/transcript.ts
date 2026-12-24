@@ -483,6 +483,18 @@ function lastOf<T>(list: T[], test: (t: T) => boolean): T | undefined {
   }
 }
 
+/** A Markdown line as plain words: no heading, list, quote or fence signs, no bold, code or link marks. */
+function plain(line: string): string {
+  return line
+    .trim()
+    .replace(/^(?:`{3}.*|[-*_]{3,})$/, '')
+    .replace(/^(?:#{1,6}|[-*+>])\s+/, '')
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .trim()
+}
+
 /** The sidebar's status line: a pending permission first, else the last reply's first line. */
 export function sessionLine(
   items: Item[]
@@ -495,10 +507,7 @@ export function sessionLine(
   if (text?.kind !== 'text') {
     return null
   }
-  const line = text.text
-    .split('\n')
-    .map((l) => l.trim())
-    .find(Boolean)
+  const line = text.text.split('\n').map(plain).find(Boolean)
   return line ? { kind: 'text', text: line.slice(0, 80) } : null
 }
 

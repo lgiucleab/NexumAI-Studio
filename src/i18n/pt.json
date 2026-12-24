@@ -157,7 +157,7 @@
       "logins_many": "O arquivo é grande demais: no máximo 10.000 logins."
     },
     "ipc": {
-      "invalid": "O backend do NexumAI Studio enviou algo inesperado."
+      "invalid": "Uma parte do app não entendeu uma resposta. Reinicie o NexumAI Studio se algo parecer errado."
     },
     "telemetry": {
       "unavailable": "Os dados de uso não estão em execução."
@@ -597,7 +597,8 @@
       "background": "Em segundo plano",
       "backgroundNone": "Nada agora",
       "stopAll": "Parar tudo…",
-      "colorsTitle": "Cores do terminal"
+      "colorsTitle": "Cores do terminal",
+      "addColors": "Adicionar cores ({{n}})"
     },
     "passwords": {
       "saved": "Logins salvos",
@@ -764,7 +765,9 @@
   "shell": {
     "startupFailed": "O NexumAI Studio não conseguiu iniciar",
     "menu": "Abrir menu",
-    "navigation": "Navegação"
+    "navigation": "Navegação",
+    "getHelp": "Obter ajuda",
+    "details": "Detalhes para relatar o erro"
   },
   "statusBar": {
     "label": "Barra de status",
@@ -2415,7 +2418,7 @@
     "installed": "{{name}} instalado",
     "removed": "{{name}} removido",
     "syncOn": "Sincronização ativada",
-    "ipcInvalid": "Algo inesperado veio de {{command}}",
+    "ipcInvalid": "Uma parte do app não entendeu uma resposta. Reinicie o NexumAI Studio se algo parecer errado.",
     "projectAdded": "Projeto adicionado",
     "updated": "{{name}} atualizado",
     "signedIn": "Conectado ao {{client}}",
@@ -4186,5 +4189,12 @@
       "confirm": "Parar tudo"
     },
     "cancel": "Cancelar"
+  },
+  "part": {
+    "title": "Não foi possível mostrar esta parte",
+    "body": "O resto do app continua funcionando, e seus agentes também.",
+    "retry": "Tentar de novo",
+    "copy": "Copiar detalhes",
+    "loading": "Carregando…"
   }
 }

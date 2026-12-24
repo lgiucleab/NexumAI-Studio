@@ -3,7 +3,8 @@
  * the rail and the status bar, which are the main window's. So is everything that runs in the
  * background.
  */
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, useEffect } from 'react'
+import { Part } from '../../components/Part'
 import { Toaster } from '../../components/ui/sonner'
 import { TooltipProvider } from '../../components/ui/tooltip'
 import { cn } from '../../lib/cn'
@@ -54,9 +55,9 @@ export function ExtraWindow() {
               <PaneGrid />
             </div>
             {review && (
-              <Suspense fallback={null}>
+              <Part>
                 <ReviewScreen />
-              </Suspense>
+              </Part>
             )}
           </main>
           {!review && <RightPanel />}

@@ -201,7 +201,7 @@ function Found({ themes, onClose }: { themes: TerminalTheme[]; onClose: () => vo
                 onClose()
               }}
             >
-              {t('settings.terminal.keep')}
+              {t('settings.terminal.addColors', { n: kept.length })}
             </Button>
           )}
         </DialogFooter>

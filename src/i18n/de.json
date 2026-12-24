@@ -157,7 +157,7 @@
       "logins_many": "Diese Datei ist zu groß: höchstens 10.000 Anmeldedaten."
     },
     "ipc": {
-      "invalid": "Das Backend von NexumAI Studio hat etwas Unerwartetes gesendet."
+      "invalid": "Ein Teil der App hat eine Antwort nicht verstanden. Starte NexumAI Studio neu, falls etwas nicht stimmt."
     },
     "telemetry": {
       "unavailable": "Nutzungsdaten laufen nicht."
@@ -597,7 +597,8 @@
       "background": "Läuft im Hintergrund",
       "backgroundNone": "Gerade nichts",
       "stopAll": "Alle stoppen…",
-      "colorsTitle": "Terminalfarben"
+      "colorsTitle": "Terminalfarben",
+      "addColors": "Farben hinzufügen ({{n}})"
     },
     "passwords": {
       "saved": "Gespeicherte Anmeldedaten",
@@ -764,7 +765,9 @@
   "shell": {
     "startupFailed": "NexumAI Studio konnte nicht starten",
     "menu": "Menü öffnen",
-    "navigation": "Navigation"
+    "navigation": "Navigation",
+    "getHelp": "Hilfe holen",
+    "details": "Details für einen Fehlerbericht"
   },
   "statusBar": {
     "label": "Statusleiste",
@@ -2415,7 +2418,7 @@
     "installed": "{{name}} installiert",
     "removed": "{{name}} entfernt",
     "syncOn": "Sync ist an",
-    "ipcInvalid": "Unerwartete Antwort von {{command}}",
+    "ipcInvalid": "Ein Teil der App hat eine Antwort nicht verstanden. Starte NexumAI Studio neu, falls etwas nicht stimmt.",
     "projectAdded": "Projekt hinzugefügt",
     "updated": "{{name}} aktualisiert",
     "signedIn": "Bei {{client}} angemeldet",
@@ -4186,5 +4189,12 @@
       "confirm": "Alle stoppen"
     },
     "cancel": "Abbrechen"
+  },
+  "part": {
+    "title": "Dieser Teil konnte nicht angezeigt werden",
+    "body": "Der Rest der App funktioniert weiter, und deine Agenten arbeiten weiter.",
+    "retry": "Erneut versuchen",
+    "copy": "Details kopieren",
+    "loading": "Wird geladen…"
   }
 }

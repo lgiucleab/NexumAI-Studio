@@ -157,7 +157,7 @@
       "logins_many": "Bu dosya çok büyük: en fazla 10.000 giriş."
     },
     "ipc": {
-      "invalid": "NexumAI Studio arka ucu beklenmedik bir şey gönderdi."
+      "invalid": "Uygulamanın bir bölümü bir yanıtı anlamadı. Bir şey ters görünüyorsa NexumAI Studio’yu yeniden başlat."
     },
     "telemetry": {
       "unavailable": "Kullanım verileri çalışmıyor."
@@ -597,7 +597,8 @@
       "background": "Arka planda çalışanlar",
       "backgroundNone": "Şu an hiçbir şey yok",
       "stopAll": "Tümünü durdur…",
-      "colorsTitle": "Terminal renkleri"
+      "colorsTitle": "Terminal renkleri",
+      "addColors": "Renkleri ekle ({{n}})"
     },
     "passwords": {
       "saved": "Kayıtlı girişler",
@@ -764,7 +765,9 @@
   "shell": {
     "startupFailed": "NexumAI Studio başlatılamadı",
     "menu": "Menüyü aç",
-    "navigation": "Gezinme"
+    "navigation": "Gezinme",
+    "getHelp": "Yardım al",
+    "details": "Hata bildirimi için ayrıntılar"
   },
   "statusBar": {
     "label": "Durum çubuğu",
@@ -2415,7 +2418,7 @@
     "installed": "{{name}} yüklendi",
     "removed": "{{name}} kaldırıldı",
     "syncOn": "Eşitleme açık",
-    "ipcInvalid": "{{command}} beklenmedik bir yanıt döndürdü",
+    "ipcInvalid": "Uygulamanın bir bölümü bir yanıtı anlamadı. Bir şey ters görünüyorsa NexumAI Studio’yu yeniden başlat.",
     "projectAdded": "Proje eklendi",
     "updated": "{{name}} güncellendi",
     "signedIn": "{{client}} oturumu açıldı",
@@ -4186,5 +4189,12 @@
       "confirm": "Tümünü durdur"
     },
     "cancel": "İptal"
+  },
+  "part": {
+    "title": "Bu bölüm gösterilemedi",
+    "body": "Uygulamanın geri kalanı çalışıyor ve ajanların devam ediyor.",
+    "retry": "Yeniden dene",
+    "copy": "Ayrıntıları kopyala",
+    "loading": "Yükleniyor…"
   }
 }

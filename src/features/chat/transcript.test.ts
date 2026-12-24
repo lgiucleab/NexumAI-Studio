@@ -209,6 +209,18 @@ test('sessionLine prefers a pending permission', () => {
     text: 'x'.repeat(80)
   })
   expect(sessionLine([])).toBeNull()
+  // The list shows plain words, not Markdown's signs.
+  const line = (text: string) => sessionLine(buildTranscript(timed(delta(text))))
+  expect(line('## Done\nThe rest')).toEqual({ kind: 'text', text: 'Done' })
+  expect(line('- The **answer** to `79` is [here](https://a.b)')).toEqual({
+    kind: 'text',
+    text: 'The answer to 79 is here'
+  })
+  expect(line('```ts\nconst a_b = 2 * 3 * 4')).toEqual({
+    kind: 'text',
+    text: 'const a_b = 2 * 3 * 4'
+  })
+  expect(line('---')).toBeNull()
 })
 
 test('contextUse reads the last turn_end', () => {

@@ -20,7 +20,7 @@ test('imported colors reach a terminal that is already open', async ({ page }) =
   await nav.getByRole('button', { name: en.settings.sections.appearance, exact: true }).click()
   await unfold(page, en.settings.more, text.colorsTitle)
   await page.getByRole('button', { name: text.importGhostty }).click()
-  await page.getByRole('button', { name: text.keep }).click()
+  await page.getByRole('button', { name: text.addColors.replace('{{n}}', '1') }).click()
   await page.getByRole('radio', { name: /Catppuccin Mocha/ }).click()
   if (process.env.SHOT) {
     await page.waitForTimeout(400)

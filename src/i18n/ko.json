@@ -157,7 +157,7 @@
       "logins_many": "파일이 너무 큽니다. 로그인은 최대 10,000개입니다."
     },
     "ipc": {
-      "invalid": "NexumAI Studio 백엔드에서 예상치 못한 응답을 받았습니다."
+      "invalid": "앱의 일부가 응답을 이해하지 못했습니다. 이상해 보이면 NexumAI Studio를 다시 시작하세요."
     },
     "telemetry": {
       "unavailable": "사용 데이터가 실행 중이 아닙니다."
@@ -597,7 +597,8 @@
       "background": "백그라운드에서 실행 중",
       "backgroundNone": "지금은 없음",
       "stopAll": "모두 중지…",
-      "colorsTitle": "터미널 색상"
+      "colorsTitle": "터미널 색상",
+      "addColors": "색상 추가({{n}})"
     },
     "passwords": {
       "saved": "저장된 로그인",
@@ -764,7 +765,9 @@
   "shell": {
     "startupFailed": "NexumAI Studio를 시작하지 못했습니다",
     "menu": "메뉴 열기",
-    "navigation": "탐색"
+    "navigation": "탐색",
+    "getHelp": "도움 받기",
+    "details": "버그 신고용 세부 정보"
   },
   "statusBar": {
     "label": "상태 표시줄",
@@ -2414,7 +2417,7 @@
     "installed": "{{name}} 설치됨",
     "removed": "{{name}} 제거됨",
     "syncOn": "동기화 켜짐",
-    "ipcInvalid": "{{command}}에서 예상치 못한 응답을 받았습니다",
+    "ipcInvalid": "앱의 일부가 응답을 이해하지 못했습니다. 이상해 보이면 NexumAI Studio를 다시 시작하세요.",
     "projectAdded": "프로젝트를 추가했습니다",
     "updated": "{{name}} 업데이트됨",
     "signedIn": "{{client}}에 로그인했습니다",
@@ -4175,5 +4178,12 @@
       "confirm": "모두 중지"
     },
     "cancel": "취소"
+  },
+  "part": {
+    "title": "이 부분을 표시할 수 없습니다",
+    "body": "앱의 나머지는 계속 작동하며 에이전트도 계속 일합니다.",
+    "retry": "다시 시도",
+    "copy": "세부 정보 복사",
+    "loading": "불러오는 중…"
   }
 }

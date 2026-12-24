@@ -23,14 +23,8 @@ import {
   UsersIcon,
   type LucideIcon
 } from 'lucide-react'
-import {
-  Suspense,
-  useEffect,
-  useRef,
-  useState,
-  type ComponentType,
-  type KeyboardEvent
-} from 'react'
+import { useEffect, useRef, useState, type ComponentType, type KeyboardEvent } from 'react'
+import { Part } from '../../components/Part'
 import { useTranslation } from 'react-i18next'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useBreakpoint } from '../../lib/breakpoint'
@@ -303,9 +297,9 @@ export function SettingsWindow() {
                     : t(`settings.sections.${section}`)}
                 </h2>
                 {intro && <p className="text-[13px] text-muted-foreground">{t(intro)}</p>}
-                <Suspense fallback={null}>
+                <Part key={section}>
                   {computer ? <HostPage key={computer.host.id} row={computer} /> : <Body />}
-                </Suspense>
+                </Part>
               </div>
             </div>
           )}

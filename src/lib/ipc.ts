@@ -38,7 +38,7 @@ export function parsed<T>(source: string, schema: z.ZodType<T>, value: unknown):
   )
   if (!warned.has(source)) {
     warned.add(source)
-    toast.error(i18n.t('toast.ipcInvalid', { command: source }), { id: `ipc.invalid:${source}` })
+    toast.error(i18n.t('toast.ipcInvalid'), { id: `ipc.invalid:${source}` })
   }
   throw { code: 'ipc.invalid', message: source } satisfies ApiError
 }

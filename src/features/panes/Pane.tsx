@@ -5,6 +5,7 @@
  * tab or a sidebar row on its right half splits it side by side, on its bottom
  * half stacked, and anywhere else adds the tab to it.
  */
+import { Part } from '../../components/Part'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '../../lib/cn'
@@ -84,10 +85,14 @@ export function Pane({ id, top, several }: Props) {
         }}
       >
         {shown ? (
-          <TabBody content={shown} compact={several} group={id} />
+          <Part of={tabKey(shown)}>
+            <TabBody content={shown} compact={several} group={id} />
+          </Part>
         ) : start ? (
           // Not a tab: the message box is the start screen, and sending opens the chat.
-          <ChatView key={start} content={{ kind: 'draft', projectId: start }} compact={false} />
+          <Part key={start}>
+            <ChatView content={{ kind: 'draft', projectId: start }} compact={false} />
+          </Part>
         ) : (
           <EmptyGroup id={id} several={several} focused={focused} />
         )}

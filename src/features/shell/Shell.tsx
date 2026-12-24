@@ -12,6 +12,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { cn } from '../../lib/cn'
 import { useTranslation } from 'react-i18next'
 import { Dialog, DialogSheetContent, DialogTitle } from '../../components/ui/dialog'
+import { Part } from '../../components/Part'
 import { useBreakpoint } from '../../lib/breakpoint'
 import { RightPanel } from '../changes/RightPanel'
 import { useGitRefresh } from '../changes/useGitRefresh'
@@ -106,11 +107,17 @@ export function Shell({ main }: { main: ReactNode }) {
             <Dialog open={drawer} onOpenChange={setDrawer}>
               <DialogSheetContent aria-describedby={undefined}>
                 <DialogTitle className="sr-only">{t('shell.navigation')}</DialogTitle>
-                <Sidebar />
+                <Part>
+                  <Sidebar />
+                </Part>
               </DialogSheetContent>
             </Dialog>
           ) : (
-            !railPage && <Sidebar />
+            !railPage && (
+              <Part>
+                <Sidebar />
+              </Part>
+            )
           )}
           {/* The card: flush at the top, joined to the open right panel's seam, inset from
             the frame's left edge when no sidebar shows (Orca's [data-shell-card] rules). */}
@@ -134,9 +141,17 @@ export function Shell({ main }: { main: ReactNode }) {
             {main}
           </main>
           {/* Beside the main area it would leave ~75px at phone width. */}
-          {work && !phone && <RightPanel />}
+          {work && !phone && (
+            <Part>
+              <RightPanel />
+            </Part>
+          )}
         </div>
-        {!phone && <StatusBar />}
+        {!phone && (
+          <Part quiet>
+            <StatusBar />
+          </Part>
+        )}
       </div>
       <SyncDialog />
       <UnsavedDialog />

@@ -47,7 +47,7 @@ test('import shows what it found first, and keeps only what is picked', async ()
   expect(find).toHaveBeenCalledWith('ghostty')
   await userEvent.click(await screen.findByRole('checkbox', { name: 'Latte' }))
   expect(useTerminalColors.getState().themes).toEqual([])
-  await userEvent.click(screen.getByRole('button', { name: text.keep }))
+  await userEvent.click(screen.getByRole('button', { name: 'Add colors (1)' }))
   expect(useTerminalColors.getState().themes.map((t) => t.name)).toEqual(['Mocha'])
   // Kept, then used only when picked.
   expect(useTerminalColors.getState().dark).toBe('')

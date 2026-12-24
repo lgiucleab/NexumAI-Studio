@@ -28,16 +28,18 @@ export function errorText(error: ApiError): string {
 }
 
 /**
- * Shows a failed action, translated by its code. It stays until closed, and the code is its id,
- * so the same failure twice shows one toast instead of a pile.
+ * Shows a failed action, translated by its code, for 8 seconds (sonner waits while the pointer is
+ * on it). The code is its id, so the same failure twice shows one toast instead of a pile.
+ * `again` adds a "Try again" button.
  */
-export function toastError(error: ApiError): void {
+export function toastError(error: ApiError, again?: () => void): void {
   const key = i18n.exists(`errors.${error.code}`) ? `errors.${error.code}` : 'errors.unknown'
   toast.error(i18n.t(key), {
     id: error.code,
     // The tool's own words are the useful part of a failure, and only the backend has them.
     description: RAW_MESSAGE.has(error.code) && error.message ? error.message : undefined,
-    duration: Infinity,
+    duration: 8000,
+    action: again && { label: i18n.t('part.retry'), onClick: again },
     closeButton: true
   })
 }

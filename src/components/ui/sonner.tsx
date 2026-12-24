@@ -1,6 +1,7 @@
 /**
  * Toaster: shadcn/ui new-york-v4 on sonner, with Orca's icons, lifted notice surface and modal
- * layering. Bottom-right, three visible, errors stay until closed, others leave after 4 s.
+ * layering. Bottom-right, three visible, errors leave after 8 s, others after 4 s,
+ * above the message box so Send is never covered.
  * Orca's notification-card stack and toast telemetry are not ported (Nexum has neither).
  *
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
@@ -38,7 +39,8 @@ function blockModalToastInteraction(event: SyntheticEvent): void {
   }
 }
 
-const TOASTER_OFFSET = { bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))', right: '1rem' }
+// shortcut: clears a message box of up to five lines, measure the box when longer ones get covered
+const TOASTER_OFFSET = { bottom: 'calc(12rem + env(safe-area-inset-bottom, 0px))', right: '1rem' }
 
 const TOASTER_STYLE: React.CSSProperties & Record<`--${string}`, string> = {
   '--normal-bg': 'var(--notice-surface)',

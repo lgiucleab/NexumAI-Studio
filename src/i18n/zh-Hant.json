@@ -157,7 +157,7 @@
       "logins_many": "檔案太大：最多 10,000 筆登入資訊。"
     },
     "ipc": {
-      "invalid": "NexumAI Studio 後端傳回了非預期的內容。"
+      "invalid": "應用程式的某個部分無法理解收到的回應。如有異常，請重新啟動 NexumAI Studio。"
     },
     "telemetry": {
       "unavailable": "使用資料未在執行。"
@@ -597,7 +597,8 @@
       "background": "背景執行中",
       "backgroundNone": "目前沒有",
       "stopAll": "全部停止…",
-      "colorsTitle": "終端機顏色"
+      "colorsTitle": "終端機顏色",
+      "addColors": "新增配色（{{n}}）"
     },
     "passwords": {
       "saved": "已儲存的登入資訊",
@@ -764,7 +765,9 @@
   "shell": {
     "startupFailed": "NexumAI Studio 無法啟動",
     "menu": "開啟選單",
-    "navigation": "導覽"
+    "navigation": "導覽",
+    "getHelp": "取得協助",
+    "details": "用於錯誤回報的詳細資訊"
   },
   "statusBar": {
     "label": "狀態列",
@@ -2414,7 +2417,7 @@
     "installed": "已安裝 {{name}}",
     "removed": "已移除 {{name}}",
     "syncOn": "同步已開啟",
-    "ipcInvalid": "{{command}} 傳回了非預期的內容",
+    "ipcInvalid": "應用程式的某個部分無法理解收到的回應。如有異常，請重新啟動 NexumAI Studio。",
     "projectAdded": "已新增專案",
     "updated": "已更新 {{name}}",
     "signedIn": "已登入 {{client}}",
@@ -4175,5 +4178,12 @@
       "confirm": "全部停止"
     },
     "cancel": "取消"
+  },
+  "part": {
+    "title": "無法顯示此部分",
+    "body": "應用程式的其餘部分仍可使用，代理會繼續工作。",
+    "retry": "再試一次",
+    "copy": "複製詳細資訊",
+    "loading": "載入中…"
   }
 }

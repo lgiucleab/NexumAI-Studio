@@ -2,7 +2,8 @@
  * The rail page the store's screen names (spec 4.5), or nothing on the work and review screens.
  * The larger pages load on first use.
  */
-import { lazy, Suspense } from 'react'
+import { lazy } from 'react'
+import { Part } from '../../components/Part'
 import { useApp } from '../../stores/app'
 import { isRailPage, type RailPageId } from './pages'
 import { ComparePage } from './ComparePage'
@@ -52,7 +53,7 @@ function Page({ screen }: { screen: RailPageId }) {
   return (
     // Keyed so switching between Plugins and Skills starts each fresh.
     <div key={screen} className="flex min-h-0 flex-1 flex-col">
-      <Suspense fallback={null}>{PAGE[screen]()}</Suspense>
+      <Part>{PAGE[screen]()}</Part>
     </div>
   )
 }

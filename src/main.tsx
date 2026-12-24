@@ -6,6 +6,7 @@ import { installBodyOverlayAttributes } from './lib/overlay-interaction/body-ove
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
+import { Part } from './components/Part'
 import { ExtraWindow } from './features/windows/ExtraWindow'
 import { WindowControls } from './features/shell/WindowControls'
 import './i18n'
@@ -43,7 +44,7 @@ if (!isMac) {
 installBodyOverlayAttributes()
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
-    {isMain ? <App /> : <ExtraWindow />}
+    <Part whole>{isMain ? <App /> : <ExtraWindow />}</Part>
     <WindowControls />
   </React.StrictMode>
 )

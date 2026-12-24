@@ -2,7 +2,8 @@
  * The warning over a file that changed on disk while it has unsaved text (Phase 4 §6.5.1), after
  * Orca's: compare, take the file's version, replace it, or keep typing.
  */
-import { lazy, Suspense, useState } from 'react'
+import { lazy, useState } from 'react'
+import { Part } from '../../components/Part'
 import { TriangleAlertIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui/button'
@@ -58,11 +59,11 @@ export function ConflictBar({ id, buffer }: { id: string; buffer: FileBuffer }) 
           <DialogTitle>{t('editor.compareTitle', { path: buffer.path })}</DialogTitle>
           <DialogDescription>{t('editor.compareBody')}</DialogDescription>
           <div className="min-h-0 flex-1 overflow-hidden rounded-md border border-border">
-            <Suspense fallback={null}>
+            <Part>
               {theirs !== null && (
                 <CompareEditor path={buffer.path} left={theirs} right={buffer.text} />
               )}
-            </Suspense>
+            </Part>
           </div>
         </DialogContent>
       </Dialog>

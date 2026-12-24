@@ -6,12 +6,13 @@
  * all of it. A configured build that is signed out shows
  * only the sign-in screen; nothing shows until the first sync status is read.
  */
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { lazy, useEffect, useState, type ReactNode } from 'react'
 import { TooltipProvider } from './components/ui/tooltip'
 import { startAgentUpdates } from './features/updates/agentUpdates'
 import { PaneGrid } from './features/panes/PaneGrid'
 import { RailPages } from './features/rail/RailPages'
 import { Shell } from './features/shell/Shell'
+import { Part } from './components/Part'
 import { StartupError } from './features/shell/StartupError'
 import { cn } from './lib/cn'
 import { useQueueRunner } from './features/queue/useQueueRunner'
@@ -54,6 +55,22 @@ const ReviewScreen = lazy(() =>
 const SettingsWindow = lazy(() =>
   import('./features/settings/SettingsWindow').then((m) => ({ default: m.SettingsWindow }))
 )
+
+/** What floats over the window; each on its own, so one that crashes leaves the others. */
+const OVERLAYS = [
+  TourOverlay,
+  Pet,
+  DockBadge,
+  FloatingTerminal,
+  QuickCommandDialog,
+  SendDialog,
+  JumpPalette,
+  QuickOpen,
+  HookTrustDialog,
+  CleanupDialogs,
+  TrustDialog,
+  InstallDialog
+]
 
 /** Top-level application component. */
 export default function App() {
@@ -116,7 +133,7 @@ export default function App() {
   /** A screen, shown at once (no fade: Claude's app switches screens instantly). */
   const fade = (node: ReactNode) => (
     <div key={screen} className="flex min-h-0 flex-1 flex-col">
-      <Suspense fallback={null}>{node}</Suspense>
+      <Part>{node}</Part>
     </div>
   )
   return (
@@ -137,22 +154,15 @@ export default function App() {
           }
         />
         {settingsUsed && (
-          <Suspense fallback={null}>
+          <Part quiet>
             <SettingsWindow />
-          </Suspense>
+          </Part>
         )}
-        <TourOverlay />
-        <Pet />
-        <DockBadge />
-        <FloatingTerminal />
-        <QuickCommandDialog />
-        <SendDialog />
-        <JumpPalette />
-        <QuickOpen />
-        <HookTrustDialog />
-        <CleanupDialogs />
-        <TrustDialog />
-        <InstallDialog />
+        {OVERLAYS.map((Overlay, i) => (
+          <Part key={i} quiet>
+            <Overlay />
+          </Part>
+        ))}
       </Links>
     </TooltipProvider>
   )
