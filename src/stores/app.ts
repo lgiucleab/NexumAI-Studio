@@ -1038,6 +1038,24 @@ export const useApp = create<State & Actions>()((set, get) => {
     }
   }
 
+  /** Reads a loaded chat's history again: more was stored than was heard. */
+  async function reread(id: string) {
+    if (!(id in get().events)) {
+      return
+    }
+    // When it can't be read, the next time it is opened reads it.
+    const all = await api.sessionsMessages(id).catch(() => null)
+    if (all) {
+      set((s) => ({ events: { ...s.events, [id]: fromStored(all) } }))
+    }
+  }
+
+  /** The chat's terminal has ended: takes in what was said there. */
+  async function backFromCli(id: string) {
+    await attempt(() => api.sessionsCloseCli(id))
+    await reread(id)
+  }
+
   /** Keeps the account's `/` commands from a start-up event; `ifMissing` keeps a newer list. */
   function rememberCommands(sessionId: string, event: AgentEvent, ifMissing = false) {
     if (event.type !== 'session_started') {
@@ -1184,6 +1202,10 @@ export const useApp = create<State & Actions>()((set, get) => {
     const sessionId = key.slice(4)
     terminalEnded(sessionId, code)
     setView(sessionId, 'chat')
+    // When the app closed it, `closeCli` goes on.
+    if (code !== undefined) {
+      void backFromCli(sessionId)
+    }
     const session = findSession(get(), sessionId)
     if (session) {
       void refreshSessions(session.projectId)
@@ -1393,11 +1415,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       void useFollowUps.getState().load()
     }
     if (event.type === 'turn_end' && patchy.delete(sessionId)) {
-      void api.sessionsMessages(sessionId).then(
-        (all) => set((s) => ({ events: { ...s.events, [sessionId]: fromStored(all) } })),
-        // The next time it is opened reads it.
-        () => undefined
-      )
+      void reread(sessionId)
     }
     rememberCommands(sessionId, event)
     if (isMain) {
@@ -2406,7 +2424,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       }
       setView(sessionId, 'chat')
       await terminals.kill(`cli:${sessionId}`)
-      await attempt(() => api.sessionsCloseCli(sessionId))
+      await backFromCli(sessionId)
       const session = findSession(get(), sessionId)
       if (session) {
         await refreshSessions(session.projectId)

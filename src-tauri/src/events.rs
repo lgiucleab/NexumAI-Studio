@@ -163,6 +163,9 @@ pub enum AgentEvent {
     /// goes on in the real CLI, so the chat shows a divider instead of turns.
     /// Produced by Nexum, stored in the history.
     CliView,
+    /// Its terminal closed: what was said there comes before this, when it could be read
+    /// (`shown`). `remembered`: the CLI goes on with it. Produced by Nexum, stored in the history.
+    CliClosed { shown: bool, remembered: bool },
     /// A line the adapter does not understand yet. Kept instead of dropped so a
     /// CLI upgrade that adds new event types never breaks a session.
     Unknown { raw: String },

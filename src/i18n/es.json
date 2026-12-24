@@ -1226,7 +1226,13 @@
     "maybeUnread": "Puede que no se leyera antes de parar",
     "sendAgain": "Enviar de nuevo",
     "putBack_one": "1 mensaje no se leyó antes de parar. Ha vuelto a la cola.",
-    "putBack_other": "{{count}} mensajes no se leyeron antes de parar. Han vuelto a la cola."
+    "putBack_other": "{{count}} mensajes no se leyeron antes de parar. Han vuelto a la cola.",
+    "terminal": {
+      "divider": "Vista de terminal · de {{from}} a {{to}}",
+      "back": "De vuelta en el chat",
+      "remembered": "Lo que se dijo allí no se muestra aquí. {{name}} todavía lo recuerda.",
+      "missing": "Lo que se dijo allí no se muestra aquí."
+    }
   },
   "panes": {
     "terminal": "Terminal",

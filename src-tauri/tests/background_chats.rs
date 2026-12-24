@@ -461,7 +461,10 @@ async fn a_chat_open_as_a_terminal_is_still_one() {
     let mode = || sessions::get(&pc.db, chat.id).unwrap().unwrap().mode;
     assert_eq!(mode(), sessions::SessionMode::Cli);
     assert!(app.svc.send(chat.id, "go", nowhere()).await.is_err());
-    app.svc.close_cli(chat.id, Some(token)).await.unwrap();
+    app.svc
+        .close_cli(chat.id, Some(token), Path::new("/nowhere"))
+        .await
+        .unwrap();
     assert_eq!(mode(), sessions::SessionMode::Chat);
     app.end().await;
 }

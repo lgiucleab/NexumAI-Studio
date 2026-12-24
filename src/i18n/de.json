@@ -1226,7 +1226,13 @@
     "maybeUnread": "Vielleicht vor dem Stopp nicht gelesen",
     "sendAgain": "Erneut senden",
     "putBack_one": "1 Nachricht wurde vor dem Stopp nicht gelesen. Sie ist wieder in der Warteschlange.",
-    "putBack_other": "{{count}} Nachrichten wurden vor dem Stopp nicht gelesen. Sie sind wieder in der Warteschlange."
+    "putBack_other": "{{count}} Nachrichten wurden vor dem Stopp nicht gelesen. Sie sind wieder in der Warteschlange.",
+    "terminal": {
+      "divider": "Terminalansicht · {{from}} bis {{to}}",
+      "back": "Zurück im Chat",
+      "remembered": "Was dort gesagt wurde, wird hier nicht angezeigt. {{name}} erinnert sich noch daran.",
+      "missing": "Was dort gesagt wurde, wird hier nicht angezeigt."
+    }
   },
   "panes": {
     "terminal": "Terminal",

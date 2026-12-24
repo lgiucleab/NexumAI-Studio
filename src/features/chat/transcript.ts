@@ -100,7 +100,16 @@ export type Item =
     }
   | { kind: 'notice'; key: string; text: string }
   | { kind: 'resumed'; key: string; model: string | null }
-  | { kind: 'cliView'; key: string }
+  /** Opened as a terminal from then to then (null: not closed). `missing`: its talk isn't here. */
+  | {
+      kind: 'cliView'
+      key: string
+      from: number
+      to: number | null
+      missing: { remembered: boolean } | null
+    }
+  /** The end of what was said in the terminal. */
+  | { kind: 'cliBack'; key: string }
   /** Another account went on with the chat; `left`: percent of its limit left. */
   | { kind: 'switched'; key: string; account: string; left: number | null }
 
@@ -429,10 +438,23 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
         openTurns = 0
         // Opening the CLI again with nothing said since adds no second divider.
         if (items.at(-1)?.kind !== 'cliView') {
-          items.push({ kind: 'cliView', key })
+          items.push({ kind: 'cliView', key, from: at, to: null, missing: null })
         }
         exited = false
         break
+      case 'cli_closed': {
+        endTurn(null)
+        openTurns = 0
+        const view = lastOf(items, (i) => i.kind === 'cliView')
+        if (view?.kind === 'cliView') {
+          view.to = at
+          view.missing = e.shown ? view.missing : { remembered: e.remembered }
+          if (view !== last()) {
+            items.push({ kind: 'cliBack', key })
+          }
+        }
+        break
+      }
       case 'session_started':
         if (exited) {
           items.push({ kind: 'resumed', key, model: e.model })

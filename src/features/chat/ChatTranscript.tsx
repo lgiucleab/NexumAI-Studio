@@ -20,6 +20,7 @@ import { VirtualizedList } from '../../components/ui/virtualized-list'
 import type { ClientKind, PermissionDecision } from '../../lib/api'
 import { cn } from '../../lib/cn'
 import { ChangedFiles } from './ChangedFiles'
+import { Divider, TerminalDivider } from './Dividers'
 import { FindBar } from './FindBar'
 import { Answer, AnswerActions, MaybeUnread } from './MessageParts'
 import { MessageRail } from './MessageRail'
@@ -171,17 +172,10 @@ function Entry({
         </Divider>
       )
     case 'cliView':
-      return <Divider>{t('chat.cliDivider')}</Divider>
+      return <TerminalDivider view={item} client={client} />
+    case 'cliBack':
+      return <Divider>{t('chat.terminal.back')}</Divider>
   }
-}
-
-/** A line across the chat that says what happened there. */
-function Divider({ children }: { children: ReactNode }) {
-  return (
-    <div className="flex items-center gap-2.5 text-[13px] text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
-      {children}
-    </div>
-  )
 }
 
 /** The scrolling chat. */

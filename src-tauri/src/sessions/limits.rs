@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
 /// Where a CLI keeps its conversations, for the two whose accounts can stand in for each other.
-fn history_dir(account: &Account, home: &Path) -> Option<PathBuf> {
+pub(super) fn history_dir(account: &Account, home: &Path) -> Option<PathBuf> {
     let own = account.config_dir.as_deref();
     match account.client {
         ClientKind::Claude => Some(shared::account_dir(own, home).join("projects")),
@@ -32,7 +32,7 @@ fn history_dir(account: &Account, home: &Path) -> Option<PathBuf> {
 
 /// The conversation's file under `dir`, as a path relative to it: Claude's
 /// `<project>/<id>.jsonl`, Codex's `<year>/<month>/<day>/rollout-<time>-<id>.jsonl`.
-fn find(dir: &Path, id: &str) -> Option<PathBuf> {
+pub(super) fn find(dir: &Path, id: &str) -> Option<PathBuf> {
     // The id comes from the CLI: only a plain name may be looked for.
     if id.is_empty() || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
         return None;
@@ -145,14 +145,14 @@ fn limit_at_end(tail: &str, since: f64, now: DateTime<Utc>) -> Option<AgentEvent
     found
 }
 
-/// The end of a file, from its first whole line.
-fn tail(path: &Path) -> io::Result<String> {
+/// The end of a file: its last `most` bytes, which may start inside a line.
+pub(super) fn tail(path: &Path, most: u64) -> io::Result<String> {
     use std::io::{Read, Seek, SeekFrom};
     let mut file = std::fs::File::open(path)?;
-    let from = file.metadata()?.len().saturating_sub(TAIL);
+    let from = file.metadata()?.len().saturating_sub(most);
     file.seek(SeekFrom::Start(from))?;
     let mut bytes = Vec::new();
-    file.take(TAIL).read_to_end(&mut bytes)?;
+    file.take(most).read_to_end(&mut bytes)?;
     Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
 
@@ -231,7 +231,7 @@ impl SessionService {
             return Ok(None);
         };
         Ok(find(&dir, &id)
-            .and_then(|file| tail(&dir.join(file)).ok())
+            .and_then(|file| tail(&dir.join(file), TAIL).ok())
             .and_then(|text| limit_at_end(&text, since, Utc::now())))
     }
 }

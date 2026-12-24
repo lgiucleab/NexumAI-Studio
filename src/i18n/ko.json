@@ -1226,7 +1226,13 @@
     "maybeUnread": "중지 전에 읽지 못했을 수 있음",
     "sendAgain": "다시 보내기",
     "putBack_one": "중지 전에 읽지 못한 메시지 1개를 대기열로 되돌렸습니다.",
-    "putBack_other": "중지 전에 읽지 못한 메시지 {{count}}개를 대기열로 되돌렸습니다."
+    "putBack_other": "중지 전에 읽지 못한 메시지 {{count}}개를 대기열로 되돌렸습니다.",
+    "terminal": {
+      "divider": "터미널 보기 · {{from}}~{{to}}",
+      "back": "채팅으로 돌아옴",
+      "remembered": "그곳에서 나눈 대화는 여기에 표시되지 않습니다. {{name}}은(는) 아직 기억하고 있습니다.",
+      "missing": "그곳에서 나눈 대화는 여기에 표시되지 않습니다."
+    }
   },
   "panes": {
     "terminal": "터미널",

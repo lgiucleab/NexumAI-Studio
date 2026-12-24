@@ -1226,7 +1226,13 @@
     "maybeUnread": "停止前可能未读取",
     "sendAgain": "重新发送",
     "putBack_one": "1 条消息在停止前未被读取，已放回队列。",
-    "putBack_other": "{{count}} 条消息在停止前未被读取，已放回队列。"
+    "putBack_other": "{{count}} 条消息在停止前未被读取，已放回队列。",
+    "terminal": {
+      "divider": "终端视图 · {{from}} 至 {{to}}",
+      "back": "已返回聊天",
+      "remembered": "那里的对话不会显示在这里。{{name}} 仍然记得。",
+      "missing": "那里的对话不会显示在这里。"
+    }
   },
   "panes": {
     "terminal": "终端",

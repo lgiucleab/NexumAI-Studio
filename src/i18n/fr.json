@@ -1226,7 +1226,13 @@
     "maybeUnread": "Peut-être pas lu avant l’arrêt",
     "sendAgain": "Renvoyer",
     "putBack_one": "1 message n’a pas été lu avant l’arrêt. Il est de retour dans la file.",
-    "putBack_other": "{{count}} messages n’ont pas été lus avant l’arrêt. Ils sont de retour dans la file."
+    "putBack_other": "{{count}} messages n’ont pas été lus avant l’arrêt. Ils sont de retour dans la file.",
+    "terminal": {
+      "divider": "Vue terminal · de {{from}} à {{to}}",
+      "back": "De retour dans le chat",
+      "remembered": "Ce qui s'y est dit n'est pas affiché ici. {{name}} s'en souvient toujours.",
+      "missing": "Ce qui s'y est dit n'est pas affiché ici."
+    }
   },
   "panes": {
     "terminal": "Terminal",

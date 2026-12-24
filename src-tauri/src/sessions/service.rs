@@ -332,6 +332,8 @@ pub struct SessionService {
     /// Sessions whose CLI view is open. In memory only: after a restart no
     /// terminal is running, so nothing may stay blocked.
     pub(super) in_cli: StdMutex<HashMap<Uuid, u64>>,
+    /// Held while a CLI view closes.
+    closing: tokio::sync::Mutex<()>,
     /// What the last rewind of a chat removed, until its next message.
     pub(super) rewound: StdMutex<HashMap<Uuid, rewind::Undo>>,
     /// The last CLI-view token handed out.
@@ -364,6 +366,7 @@ impl SessionService {
             adapters,
             live: StdMutex::new(HashMap::new()),
             in_cli: StdMutex::new(HashMap::new()),
+            closing: tokio::sync::Mutex::new(()),
             rewound: StdMutex::new(HashMap::new()),
             cli_tokens: AtomicU64::new(0),
             // A slow observer loses old events (and resyncs), never blocks a session.
@@ -1620,7 +1623,7 @@ impl SessionService {
         }
         .await;
         if let Err(e) = switched {
-            self.close_cli(session_id, Some(token)).await?;
+            self.unlock_cli(session_id, Some(token))?;
             return Err(e);
         }
         telemetry::track(telemetry::Event::AgentStarted {
@@ -1639,15 +1642,32 @@ impl SessionService {
         Ok(token)
     }
 
-    /// The CLI view closed (its terminal exited or the user switched back):
-    /// the chat may send again, resuming the same conversation. With a token,
-    /// only that opening of the view is closed; a newer one stays open.
+    /// The CLI view closed (its terminal exited or the user switched back): what was said there
+    /// joins the chat, which may then send again, resuming the same conversation. With a token,
+    /// only that opening of the view is closed; a newer one stays open. `home` has the CLIs' files.
     pub async fn close_cli(
         &self,
         session_id: Uuid,
         token: Option<u64>,
+        home: &Path,
     ) -> Result<(), ServiceError> {
-        sessions::get(&self.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
+        // The terminal's end and the user's switch both close it: the second one waits.
+        let _one = self.closing.lock().await;
+        let session =
+            sessions::get(&self.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
+        let open = self.in_cli.lock().unwrap().get(&session_id).copied();
+        if open.is_some()
+            && (token.is_none() || token == open)
+            && let Err(e) = self.take_talk(&session, home).await
+        {
+            // The chat must open again all the same.
+            eprintln!("[terminal talk] {}", e.code());
+        }
+        self.unlock_cli(session_id, token)
+    }
+
+    /// Lets the chat send again, unless a newer opening of its CLI view holds it.
+    fn unlock_cli(&self, session_id: Uuid, token: Option<u64>) -> Result<(), ServiceError> {
         {
             let mut open = self.in_cli.lock().unwrap();
             if token.is_some() && open.get(&session_id).copied() != token {

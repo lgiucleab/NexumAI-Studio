@@ -1368,6 +1368,26 @@ test('a copy the CLI cannot make opens nothing', async () => {
   expect(focusedContent(useApp.getState())).toEqual({ kind: 'session', id: 's1', view: 'chat' })
 })
 
+test('what was said in the terminal shows in the chat once it closed, by hand or by itself', async () => {
+  impl.sessionsList = () => [session('s1', { cliSessionId: 'c-1' })]
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  const types = () => useApp.getState().events.s1.map((e) => e.event.type)
+  const stored = (text: string) => [
+    { seq: 1, role: 'user', event: { type: 'user_message', text, attachments: [] }, createdAt: 5 }
+  ]
+  await useApp.getState().openCli('s1')
+  expect(types()).toEqual(['cli_view'])
+  impl.sessionsMessages = () => stored('said there')
+  await useApp.getState().closeCli('s1')
+  expect(types()).toEqual(['user_message'])
+  await useApp.getState().openCli('s1')
+  term.live.delete('cli:s1')
+  term.listener('cli:s1', false, 0)
+  await vi.waitFor(() => expect(types()).toEqual(['user_message']))
+  expect(calls.sessionsCloseCli).toEqual([['s1'], ['s1']])
+})
+
 test('Restart agent closes the terminal and opens it again on the same chat', async () => {
   impl.sessionsList = () => [session('s1', { cliSessionId: 'c-1' })]
   await useApp.getState().load()

@@ -723,7 +723,7 @@ async fn chat_send_is_refused_while_cli_view_is_open() {
     let (sink, got) = collector();
     let err = e.svc.send(s.id, "hi", sink.clone()).await.unwrap_err();
     assert_eq!(err.code(), "session.in_cli_view");
-    e.svc.close_cli(s.id, None).await.unwrap();
+    e.svc.close_cli(s.id, None, e._dir.path()).await.unwrap();
     assert_eq!(
         sessions::get(&e.db, s.id).unwrap().unwrap().mode,
         sessions::SessionMode::Chat
@@ -735,17 +735,77 @@ async fn chat_send_is_refused_while_cli_view_is_open() {
 }
 
 #[tokio::test]
+async fn what_was_said_in_the_terminal_joins_the_chat_once() {
+    let e = env(&["resume.jsonl"]);
+    let s = e.session();
+    let home = e._dir.path();
+    let config = home.join("claude-config");
+    e.db.with(|c| {
+        c.execute(
+            "UPDATE accounts SET config_dir = ?1",
+            [config.to_str().unwrap()],
+        )
+    })
+    .unwrap();
+    e.svc.open_cli(s.id, None).await.unwrap();
+    let id = sessions::get(&e.db, s.id).unwrap().unwrap().cli_session_id;
+    let file = config
+        .join("projects/-demo")
+        .join(format!("{}.jsonl", id.unwrap()));
+    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    let said = chrono::Utc::now() + chrono::Duration::seconds(5);
+    let line = |kind: &str, uuid: &str, parent: &str, text: &str| {
+        serde_json::json!({
+            "type": kind, "uuid": uuid, "parentUuid": parent, "timestamp": said.to_rfc3339(),
+            "message": { "content": [{ "type": "text", "text": text }] }
+        })
+        .to_string()
+    };
+    let text = [
+        line("user", "a", "", "Test it too"),
+        line("assistant", "b", "a", "Done."),
+    ];
+    std::fs::write(&file, text.join("\n")).unwrap();
+    // The terminal's own end and the switch back, at the same time.
+    let (one, two) = tokio::join!(
+        e.svc.close_cli(s.id, None, home),
+        e.svc.close_cli(s.id, None, home)
+    );
+    one.and(two).unwrap();
+    let all = messages::list(&e.db, s.id).unwrap();
+    let kinds: Vec<_> = kinds(&e.db, &s);
+    assert_eq!(
+        kinds,
+        ["cli_view", "user_message", "text_delta", "cli_closed"]
+    );
+    assert_eq!(all[1].created_at, said.timestamp_millis());
+    assert_eq!(
+        all[3].event,
+        AgentEvent::CliClosed {
+            shown: true,
+            remembered: true
+        }
+    );
+}
+
+#[tokio::test]
 async fn a_stale_cli_exit_does_not_unlock_a_newer_cli_view() {
     let e = env(&["resume.jsonl"]);
     let s = e.session();
     let first = e.svc.open_cli(s.id, None).await.unwrap();
     let second = e.svc.open_cli(s.id, None).await.unwrap();
     // The first PTY's exit arrives after the second view opened.
-    e.svc.close_cli(s.id, Some(first.token)).await.unwrap();
+    e.svc
+        .close_cli(s.id, Some(first.token), e._dir.path())
+        .await
+        .unwrap();
     let (sink, _got) = collector();
     let err = e.svc.send(s.id, "hi", sink).await.unwrap_err();
     assert_eq!(err.code(), "session.in_cli_view");
-    e.svc.close_cli(s.id, Some(second.token)).await.unwrap();
+    e.svc
+        .close_cli(s.id, Some(second.token), e._dir.path())
+        .await
+        .unwrap();
     assert_eq!(
         sessions::get(&e.db, s.id).unwrap().unwrap().mode,
         sessions::SessionMode::Chat

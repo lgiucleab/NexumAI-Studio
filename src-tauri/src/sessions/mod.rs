@@ -10,6 +10,7 @@ pub mod rewind;
 pub mod rules;
 pub mod sections;
 pub mod service;
+mod talk;
 
 use crate::adapters::ClientKind;
 use crate::projects::repos::RepoPick;

@@ -1226,7 +1226,13 @@
     "maybeUnread": "Durdurmadan önce okunmamış olabilir",
     "sendAgain": "Yeniden gönder",
     "putBack_one": "1 mesaj durdurmadan önce okunmadı. Yeniden kuyrukta.",
-    "putBack_other": "{{count}} mesaj durdurmadan önce okunmadı. Yeniden kuyrukta."
+    "putBack_other": "{{count}} mesaj durdurmadan önce okunmadı. Yeniden kuyrukta.",
+    "terminal": {
+      "divider": "Terminal görünümü · {{from}} – {{to}}",
+      "back": "Sohbete dönüldü",
+      "remembered": "Orada söylenenler burada gösterilmiyor. {{name}} bunları hâlâ hatırlıyor.",
+      "missing": "Orada söylenenler burada gösterilmiyor."
+    }
   },
   "panes": {
     "terminal": "Terminal",

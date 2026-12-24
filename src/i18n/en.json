@@ -1226,7 +1226,13 @@
     "maybeUnread": "Maybe not read before Stop",
     "sendAgain": "Send again",
     "putBack_one": "1 message wasn't read before Stop. It is back in the queue.",
-    "putBack_other": "{{count}} messages weren't read before Stop. They are back in the queue."
+    "putBack_other": "{{count}} messages weren't read before Stop. They are back in the queue.",
+    "terminal": {
+      "divider": "Terminal view · {{from}} to {{to}}",
+      "back": "Back in the chat",
+      "remembered": "What was said there isn't shown here. {{name}} still remembers it.",
+      "missing": "What was said there isn't shown here."
+    }
   },
   "panes": {
     "terminal": "Terminal",

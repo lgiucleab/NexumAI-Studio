@@ -675,7 +675,7 @@ fn close_view(app: tauri::AppHandle, id: Uuid, token: u64) -> Box<dyn Fn() + Sen
         tauri::async_runtime::spawn(async move {
             use tauri::Manager;
             if let Ok(ready) = &app.state::<AppState>().0 {
-                let _ = ready.sessions.close_cli(id, Some(token)).await;
+                let _ = ready.sessions.close_cli(id, Some(token), &home_dir()).await;
             }
         });
     })
@@ -2048,7 +2048,7 @@ pub async fn sessions_open_cli(
     );
     if opened.is_err() {
         // No terminal means no CLI view: don't leave the chat blocked.
-        sessions.close_cli(id, Some(token)).await?;
+        sessions.close_cli(id, Some(token), &home_dir()).await?;
     }
     opened
 }
@@ -2078,10 +2078,14 @@ pub async fn sessions_cli_limit(
     Ok(state.ready()?.sessions.cli_limit(id, since, &home_dir())?)
 }
 
-/// Marks the CLI view closed (the frontend killed its terminal).
+/// Marks the CLI view closed (the frontend killed its terminal, or it ended).
 #[tauri::command]
 pub async fn sessions_close_cli(state: State<'_, AppState>, id: Uuid) -> Result<(), ApiError> {
-    Ok(state.ready()?.sessions.close_cli(id, None).await?)
+    Ok(state
+        .ready()?
+        .sessions
+        .close_cli(id, None, &home_dir())
+        .await?)
 }
 
 /// The folder a git command works in: the session's (its worktree, else

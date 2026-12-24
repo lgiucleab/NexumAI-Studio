@@ -437,3 +437,33 @@ test('one the agent may not have read says so until the user goes on', () => {
   expect(unread(stopped)).toEqual([false, true])
   expect(unread([...stopped, user('three')])).toEqual([false, false, false])
 })
+
+/** The terminal closed; its talk could be read or not. */
+const closed = (shown: boolean): AgentEvent => ({ type: 'cli_closed', shown, remembered: true })
+
+test('what was said in the terminal stands between two dividers, with its times', () => {
+  const items = buildTranscript([
+    { event: { type: 'cli_view' }, at: 100 },
+    { event: user('Test it too'), at: 150 },
+    { event: { type: 'text_delta', text: 'Done.' }, at: 160 },
+    { event: closed(true), at: 200 },
+    { event: user('Thanks'), at: 300 }
+  ])
+  expect(items.map((i) => i.kind)).toEqual(['cliView', 'user', 'text', 'cliBack', 'user'])
+  expect(items[0]).toMatchObject({ from: 100, to: 200, missing: null })
+})
+
+test('a terminal where nothing was said, or whose talk is not here, needs one divider', () => {
+  const view = (at: number) => ({ event: { type: 'cli_view' } as AgentEvent, at })
+  const quiet = buildTranscript([view(1), { event: closed(true), at: 2 }])
+  expect(quiet).toMatchObject([{ kind: 'cliView', from: 1, to: 2, missing: null }])
+  const unread = buildTranscript([
+    view(1),
+    { event: closed(false), at: 2 },
+    view(3),
+    { event: closed(false), at: 4 }
+  ])
+  expect(unread).toMatchObject([{ kind: 'cliView', from: 1, to: 4, missing: { remembered: true } }])
+  // Still open.
+  expect(buildTranscript([view(1)])).toMatchObject([{ kind: 'cliView', to: null }])
+})

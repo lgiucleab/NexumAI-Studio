@@ -27,6 +27,17 @@ pub fn append(
     role: &str,
     event: &AgentEvent,
 ) -> Result<i64, StorageError> {
+    append_at(db, session_id, role, event, now_ms())
+}
+
+/// [`append`] for something said at `at` (Unix ms), before it could be stored.
+pub fn append_at(
+    db: &Db,
+    session_id: Uuid,
+    role: &str,
+    event: &AgentEvent,
+    at: i64,
+) -> Result<i64, StorageError> {
     let payload = serde_json::to_value(event).expect("AgentEvent serializes");
     let kind = payload["type"].as_str().unwrap_or("unknown").to_string();
     let id = Uuid::now_v7();
@@ -44,12 +55,26 @@ pub fn append(
                 role,
                 kind,
                 payload.to_string(),
-                now_ms()
+                at
             ],
             |r| r.get(0),
         )?;
         outbox::enqueue(c, id, RecordKind::Message, false)?;
         Ok(seq)
+    })
+}
+
+/// Since when the session is open as a terminal (Unix ms); `None` once that was closed, or the
+/// chat went on.
+pub fn terminal_since(db: &Db, session_id: Uuid) -> Result<Option<i64>, StorageError> {
+    db.with(|c| {
+        c.query_row(
+            "SELECT MIN(created_at) FROM messages
+             WHERE session_id = ?1 AND kind = 'cli_view'
+               AND seq > COALESCE((SELECT MAX(seq) FROM messages WHERE session_id = ?1 AND kind IN ('cli_closed', 'user_message')), 0)",
+            [session_id.to_string()],
+            |r| r.get(0),
+        )
     })
 }
 
