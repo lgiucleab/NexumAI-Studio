@@ -327,7 +327,14 @@
       "terminalHint": "請依照 OpenCode 的步驟操作。供應商的模型之後會顯示在模型選單中。"
     },
     "openCodeByok": "OpenCode 適合使用你自己的 API 金鑰，搭配 OpenRouter、Groq 或 Mistral 等供應商進行開發；依用量向供應商付費。Claude、Codex 和 Gemini 則透過各自的 CLI 使用你的訂閱。",
-    "oneLogin": "{{client}} 每台電腦只保留一個登入，因此只有一個帳號。"
+    "oneLogin": "{{client}} 每台電腦只保留一個登入，因此只有一個帳號。",
+    "signInBrowser": "在 Anthropic 的頁面上為「{{name}}」選擇 Claude 帳號。",
+    "signInWaiting": "正在等待你在瀏覽器中完成",
+    "signInWaitingHint": "此視窗會自動關閉。",
+    "signInFailed": "登入未完成",
+    "signInFailedHint": "請再試一次，或使用終端機查看 Claude Code 的訊息。",
+    "signInTerminal": "改用終端機",
+    "signInRetry": "再試一次"
   },
   "settings": {
     "back": "返回",
@@ -543,7 +550,7 @@
     "moreResults": "還有 {{n}} 項 · 繼續輸入以縮小範圍",
     "projects": "專案",
     "agents": {
-      "intro": "安裝、更新和登入會在內建終端機中執行各 CLI 自己的指令。每個代理程式保留自己的登入資訊。",
+      "intro": "安裝、更新和登入會執行各 CLI 自己的指令。每個代理程式保留自己的登入資訊。",
       "search": "搜尋代理程式",
       "none": "沒有符合的代理程式",
       "accounts": "帳號：{{n}}",
@@ -2465,7 +2472,7 @@
       },
       "signIn": {
         "title": "登入一個帳號",
-        "body": "每個帳號都在內建終端機裡透過自己的 CLI 登入。"
+        "body": "每個帳號都透過自己的 CLI 登入。"
       },
       "project": {
         "title": "新增專案",
@@ -2477,7 +2484,7 @@
       },
       "device": {
         "title": "設定此裝置",
-        "body": "你的帳戶來自另一台裝置。在這裡安裝每個帳戶的 CLI，並在內建終端機中登入。"
+        "body": "你的帳戶來自另一台裝置。在這裡安裝每個帳戶的 CLI 並登入。"
       },
       "chat": {
         "title": "開始聊天",

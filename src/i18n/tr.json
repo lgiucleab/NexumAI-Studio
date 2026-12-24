@@ -327,7 +327,14 @@
       "terminalHint": "OpenCode'un adımlarını izleyin. Sağlayıcının modelleri sonra model menüsünde görünür."
     },
     "openCodeByok": "OpenCode, OpenRouter, Groq veya Mistral gibi sağlayıcıların kendi API anahtarınızla geliştirme yapmanız içindir; sağlayıcıya kullanım başına ödersiniz. Claude, Codex ve Gemini aboneliklerinizi kendi CLI'ları üzerinden kullanır.",
-    "oneLogin": "{{client}} bilgisayar başına tek oturum saklar, bu yüzden tek hesabı olur."
+    "oneLogin": "{{client}} bilgisayar başına tek oturum saklar, bu yüzden tek hesabı olur.",
+    "signInBrowser": "Anthropic'in sayfasında “{{name}}” için Claude hesabını seçin.",
+    "signInWaiting": "Tarayıcıda bitirmeniz bekleniyor",
+    "signInWaitingHint": "Bu pencere kendiliğinden kapanır.",
+    "signInFailed": "Oturum açma tamamlanmadı",
+    "signInFailedHint": "Yeniden deneyin ya da Claude Code'un ne dediğini görmek için terminali kullanın.",
+    "signInTerminal": "Bunun yerine terminali kullan",
+    "signInRetry": "Yeniden dene"
   },
   "settings": {
     "back": "Geri",
@@ -543,7 +550,7 @@
     "moreResults": "{{n}} tane daha · daraltmak için yazmaya devam edin",
     "projects": "Projeler",
     "agents": {
-      "intro": "Kurma, güncelleme ve oturum açma her CLI'nin kendi komutunu yerleşik terminalde çalıştırır. Her ajan kendi oturumunu saklar.",
+      "intro": "Kurma, güncelleme ve oturum açma her CLI'nin kendi komutunu çalıştırır. Her ajan kendi oturumunu saklar.",
       "search": "Ajan ara",
       "none": "Eşleşen ajan yok",
       "accounts": "Hesaplar: {{n}}",
@@ -2466,7 +2473,7 @@
       },
       "signIn": {
         "title": "Bir hesapla oturum açın",
-        "body": "Her hesap, yerleşik terminalde kendi CLI’siyle oturum açar."
+        "body": "Her hesap kendi CLI’siyle oturum açar."
       },
       "project": {
         "title": "Bir proje ekleyin",
@@ -2478,7 +2485,7 @@
       },
       "device": {
         "title": "Bu cihazı kur",
-        "body": "Hesaplarınız başka bir cihazdan geldi. Her birinin CLI'ını buraya kurun ve yerleşik terminalde oturum açın."
+        "body": "Hesaplarınız başka bir cihazdan geldi. Her birinin CLI'ını buraya kurun ve oturum açın."
       },
       "chat": {
         "title": "Bir sohbet başlatın",

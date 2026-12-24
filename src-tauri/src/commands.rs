@@ -4,7 +4,7 @@
 //! is only for logs.
 
 use crate::accounts::claude::AccountStatus;
-use crate::accounts::login::{auth_status, login_command};
+use crate::accounts::login::{SIGN_IN_LIMIT, auth_status, login_command, sign_in};
 use crate::accounts::{self, Account, shared};
 use crate::adapters::acp_agent::AcpAdapter;
 use crate::adapters::claude::ClaudeAdapter;
@@ -38,11 +38,13 @@ use crate::usage::provider_usage::{self, LiveState, World};
 use crate::usage::{self, AccountUsage, UsageSnapshot};
 use base64::Engine;
 use serde::Serialize;
+use std::collections::HashMap;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use tauri::State;
 use tauri::ipc::Channel;
+use tokio::sync::watch;
 use uuid::Uuid;
 
 /// An error as the frontend receives it.
@@ -1147,6 +1149,47 @@ pub fn accounts_login(
         on_output,
         None,
     )
+}
+
+/// The hidden sign-ins that wait for the browser, by account, and how each is stopped.
+#[derive(Default)]
+pub struct SignIns(Mutex<HashMap<Uuid, watch::Sender<bool>>>);
+
+/// Signs a Claude account of this computer in with no terminal: the CLI opens the browser.
+/// False when it did not finish. Starting again stops the one before.
+#[tauri::command]
+pub async fn accounts_sign_in(
+    state: State<'_, AppState>,
+    sign_ins: State<'_, SignIns>,
+    id: Uuid,
+) -> Result<bool, ApiError> {
+    let a = account(state.ready()?, id)?.to_ref();
+    // The others ask in the terminal, and a host would open the browser over there.
+    if a.client != ClientKind::Claude || a.host().is_some() {
+        return Err(ApiError::new(
+            "unknown",
+            "this account signs in in a terminal",
+        ));
+    }
+    let spec = login_command(&cli_of(&a, None)?, &a);
+    let (stop, stopped) = watch::channel(false);
+    if let Some(before) = sign_ins.0.lock().unwrap().insert(id, stop.clone()) {
+        before.send_replace(true);
+    }
+    let done = sign_in(spec, stopped, SIGN_IN_LIMIT).await;
+    let mut all = sign_ins.0.lock().unwrap();
+    if all.get(&id).is_some_and(|s| s.same_channel(&stop)) {
+        all.remove(&id);
+    }
+    Ok(done?)
+}
+
+/// Stops an account's hidden sign-in, if one waits.
+#[tauri::command]
+pub fn accounts_sign_in_stop(sign_ins: State<'_, SignIns>, id: Uuid) {
+    if let Some(stop) = sign_ins.0.lock().unwrap().remove(&id) {
+        stop.send_replace(true);
+    }
 }
 
 /// Every project.

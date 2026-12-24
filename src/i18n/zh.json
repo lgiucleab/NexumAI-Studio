@@ -327,7 +327,14 @@
       "terminalHint": "按 OpenCode 的步骤操作。之后该提供商的模型会显示在模型菜单中。"
     },
     "openCodeByok": "OpenCode 适合使用你自己在 OpenRouter、Groq 或 Mistral 等提供商处获得的 API 密钥进行开发；按用量向提供商付费。Claude、Codex 和 Gemini 通过各自的 CLI 使用你的订阅。",
-    "oneLogin": "{{client}} 每台电脑只保留一个登录，因此只有一个账户。"
+    "oneLogin": "{{client}} 每台电脑只保留一个登录，因此只有一个账户。",
+    "signInBrowser": "在 Anthropic 的页面上为“{{name}}”选择 Claude 账户。",
+    "signInWaiting": "正在等待你在浏览器中完成",
+    "signInWaitingHint": "此窗口会自动关闭。",
+    "signInFailed": "登录未完成",
+    "signInFailedHint": "请重试，或使用终端查看 Claude Code 的提示。",
+    "signInTerminal": "改用终端",
+    "signInRetry": "重试"
   },
   "settings": {
     "back": "返回",
@@ -543,7 +550,7 @@
     "moreResults": "还有 {{n}} 项 · 继续输入以缩小范围",
     "projects": "项目",
     "agents": {
-      "intro": "安装、更新和登录会在内置终端中运行各 CLI 自己的命令。每个智能体保留自己的登录信息。",
+      "intro": "安装、更新和登录会运行各 CLI 自己的命令。每个智能体保留自己的登录信息。",
       "search": "搜索智能体",
       "none": "没有匹配的智能体",
       "accounts": "账户：{{n}}",
@@ -2465,7 +2472,7 @@
       },
       "signIn": {
         "title": "登录一个账号",
-        "body": "每个账号都在内置终端里通过自己的 CLI 登录。"
+        "body": "每个账号都通过自己的 CLI 登录。"
       },
       "project": {
         "title": "添加项目",
@@ -2477,7 +2484,7 @@
       },
       "device": {
         "title": "设置此设备",
-        "body": "你的账户来自另一台设备。在这里安装每个账户的 CLI，并在内置终端中登录。"
+        "body": "你的账户来自另一台设备。在这里安装每个账户的 CLI 并登录。"
       },
       "chat": {
         "title": "开始聊天",

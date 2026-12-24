@@ -14,6 +14,8 @@ declare global {
   interface Window {
     /** How many Claude accounts there are (set by a test; none = one). */
     __accounts?: number
+    /** How each browser sign-in to Claude ends (set by a test; the last one signs in). */
+    __signIns?: boolean[]
     /** What the first message gets, in place of the short reply (set by a test). */
     __reply?: AgentEvent[]
     /** What the organization decided (set by a test; none = nothing). */
@@ -90,7 +92,17 @@ export const accountReplies: Record<string, (args: Record<string, unknown>) => u
     version: 5
   }),
   sessions_cut_off: () => window.__cutOff?.splice(0) ?? [],
-  accounts_status: () => (window.__accounts ? { signedIn: true, method: null } : null)
+  accounts_status: () =>
+    window.__signIns
+      ? { signedIn: window.__signIns.length === 0, method: null }
+      : window.__accounts
+        ? { signedIn: true, method: null }
+        : null,
+  accounts_sign_in: async () => {
+    await new Promise((r) => setTimeout(r, 1000))
+    return window.__signIns?.shift() ?? false
+  },
+  accounts_sign_in_stop: () => null
 }
 
 /** What a message gets back. */

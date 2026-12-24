@@ -327,7 +327,14 @@
       "terminalHint": "Suivez les étapes d'OpenCode. Les modèles du fournisseur apparaîtront ensuite dans le menu des modèles."
     },
     "openCodeByok": "OpenCode sert à développer avec votre propre clé API de fournisseurs comme OpenRouter, Groq ou Mistral ; vous payez le fournisseur à l'usage. Claude, Codex et Gemini utilisent vos abonnements via leurs propres CLI.",
-    "oneLogin": "{{client}} garde une seule connexion par ordinateur, donc un seul compte."
+    "oneLogin": "{{client}} garde une seule connexion par ordinateur, donc un seul compte.",
+    "signInBrowser": "Choisissez le compte Claude pour « {{name}} » sur la page d'Anthropic.",
+    "signInWaiting": "En attente de la fin de la connexion dans le navigateur",
+    "signInWaitingHint": "Cette fenêtre se ferme toute seule.",
+    "signInFailed": "La connexion n'a pas abouti",
+    "signInFailedHint": "Réessayez, ou utilisez le terminal pour voir ce que dit Claude Code.",
+    "signInTerminal": "Utiliser plutôt le terminal",
+    "signInRetry": "Réessayer"
   },
   "settings": {
     "back": "Retour",
@@ -543,7 +550,7 @@
     "moreResults": "{{n}} de plus · continuez à taper pour affiner",
     "projects": "Projets",
     "agents": {
-      "intro": "Installer, mettre à jour et se connecter exécutent la commande de chaque CLI dans le terminal intégré. Chaque agent garde sa propre connexion.",
+      "intro": "Installer, mettre à jour et se connecter exécutent la commande de chaque CLI. Chaque agent garde sa propre connexion.",
       "search": "Rechercher des agents",
       "none": "Aucun agent ne correspond",
       "accounts": "Comptes : {{n}}",
@@ -2466,7 +2473,7 @@
       },
       "signIn": {
         "title": "Connectez un compte",
-        "body": "Chaque compte se connecte avec sa propre CLI, dans le terminal intégré."
+        "body": "Chaque compte se connecte avec sa propre CLI."
       },
       "project": {
         "title": "Ajoutez un projet",
@@ -2478,7 +2485,7 @@
       },
       "device": {
         "title": "Configurer cet appareil",
-        "body": "Vos comptes viennent d’un autre appareil. Installez ici la CLI de chacun et connectez-vous dans le terminal intégré."
+        "body": "Vos comptes viennent d’un autre appareil. Installez ici la CLI de chacun et connectez-vous."
       },
       "chat": {
         "title": "Lancez une discussion",

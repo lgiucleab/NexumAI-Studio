@@ -327,7 +327,14 @@
       "terminalHint": "Siga os passos do OpenCode. Os modelos do provedor aparecem então no menu de modelos."
     },
     "openCodeByok": "O OpenCode serve para criar com sua própria chave de API de provedores como OpenRouter, Groq ou Mistral; você paga ao provedor por uso. Claude, Codex e Gemini usam suas assinaturas por meio das próprias CLIs.",
-    "oneLogin": "{{client}} guarda um único login por computador, então tem uma só conta."
+    "oneLogin": "{{client}} guarda um único login por computador, então tem uma só conta.",
+    "signInBrowser": "Escolha a conta do Claude para “{{name}}” na página da Anthropic.",
+    "signInWaiting": "Aguardando você terminar no navegador",
+    "signInWaitingHint": "Esta janela fecha sozinha.",
+    "signInFailed": "O login não foi concluído",
+    "signInFailedHint": "Tente de novo ou use o terminal para ver o que o Claude Code diz.",
+    "signInTerminal": "Usar o terminal",
+    "signInRetry": "Tentar de novo"
   },
   "settings": {
     "back": "Voltar",
@@ -543,7 +550,7 @@
     "moreResults": "Mais {{n}} · continue digitando para refinar",
     "projects": "Projetos",
     "agents": {
-      "intro": "Instalar, atualizar e entrar executam o comando de cada CLI no terminal integrado. Cada agente guarda o próprio login.",
+      "intro": "Instalar, atualizar e entrar executam o comando de cada CLI. Cada agente guarda o próprio login.",
       "search": "Buscar agentes",
       "none": "Nenhum agente corresponde",
       "accounts": "Contas: {{n}}",
@@ -2466,7 +2473,7 @@
       },
       "signIn": {
         "title": "Entre em uma conta",
-        "body": "Cada conta entra pela própria CLI, no terminal integrado."
+        "body": "Cada conta entra pela própria CLI."
       },
       "project": {
         "title": "Adicione um projeto",
@@ -2478,7 +2485,7 @@
       },
       "device": {
         "title": "Configurar este dispositivo",
-        "body": "Suas contas vieram de outro dispositivo. Instale aqui a CLI de cada uma e entre no terminal integrado."
+        "body": "Suas contas vieram de outro dispositivo. Instale aqui a CLI de cada uma e entre."
       },
       "chat": {
         "title": "Comece uma conversa",

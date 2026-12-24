@@ -107,7 +107,7 @@ Se lee al abrir la app. Si no se puede leer, se aplica lo más estricto: sin dat
 ## Privacidad y principios
 
 1. **Sin APIs ni claves de API de proveedores de IA.** Solo las CLI oficiales. La única excepción es el endpoint de uso de cada proveedor, para mostrar tus límites.
-2. **Tus credenciales no se mueven.** El inicio de sesión siempre lo hace la CLI oficial, en la terminal integrada. Si activas el uso en vivo, la app lee en memoria el token de una CLI y lo envía solo al endpoint de uso de ese proveedor. El navegador integrado guarda sus cookies y los accesos guardados en la base de datos cifrada de la app. Los accesos guardados solo se sincronizan si lo activas, cifrados de extremo a extremo con claves poscuánticas. Las claves que pegas para Linear, Jira o Telegram se quedan en el almacén de secretos de tu sistema y solo van a ese servicio.
+2. **Tus credenciales no se mueven.** El inicio de sesión siempre lo hace la CLI oficial, en la terminal integrada o en tu navegador. Si activas el uso en vivo, la app lee en memoria el token de una CLI y lo envía solo al endpoint de uso de ese proveedor. El navegador integrado guarda sus cookies y los accesos guardados en la base de datos cifrada de la app. Los accesos guardados solo se sincronizan si lo activas, cifrados de extremo a extremo con claves poscuánticas. Las claves que pegas para Linear, Jira o Telegram se quedan en el almacén de secretos de tu sistema y solo van a ese servicio.
 3. **Cambiar de cuenta solo cambia de carpeta.** La CLI pasa a usar la carpeta de configuración de otra cuenta, con una copia de esa única conversación para poder seguirla, y nunca se copian credenciales.
 4. **Los datos de uso anónimos están desactivados** hasta que los actives.
 

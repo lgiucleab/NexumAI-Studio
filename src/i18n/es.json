@@ -327,7 +327,14 @@
       "terminalHint": "Sigue los pasos de OpenCode. Los modelos del proveedor aparecerán luego en el menú de modelos."
     },
     "openCodeByok": "OpenCode es para construir con tu propia clave de API de proveedores como OpenRouter, Groq o Mistral; pagas al proveedor por uso. Claude, Codex y Gemini usan tus suscripciones a través de sus propias CLI.",
-    "oneLogin": "{{client}} guarda un solo inicio de sesión por ordenador, así que tiene una única cuenta."
+    "oneLogin": "{{client}} guarda un solo inicio de sesión por ordenador, así que tiene una única cuenta.",
+    "signInBrowser": "Elige la cuenta de Claude para «{{name}}» en la página de Anthropic.",
+    "signInWaiting": "Esperando a que termines en el navegador",
+    "signInWaitingHint": "Esta ventana se cierra sola.",
+    "signInFailed": "El inicio de sesión no terminó",
+    "signInFailedHint": "Inténtalo de nuevo o usa el terminal para ver qué dice Claude Code.",
+    "signInTerminal": "Usar el terminal",
+    "signInRetry": "Intentar de nuevo"
   },
   "settings": {
     "back": "Atrás",
@@ -543,7 +550,7 @@
     "moreResults": "{{n}} más · sigue escribiendo para acotar",
     "projects": "Proyectos",
     "agents": {
-      "intro": "Instalar, actualizar e iniciar sesión ejecutan el comando de cada CLI en la terminal integrada. Cada agente guarda su propio inicio de sesión.",
+      "intro": "Instalar, actualizar e iniciar sesión ejecutan el comando de cada CLI. Cada agente guarda su propio inicio de sesión.",
       "search": "Buscar agentes",
       "none": "Ningún agente coincide",
       "accounts": "Cuentas: {{n}}",
@@ -2466,7 +2473,7 @@
       },
       "signIn": {
         "title": "Inicia sesión en una cuenta",
-        "body": "Cada cuenta inicia sesión con su propia CLI, en la terminal integrada."
+        "body": "Cada cuenta inicia sesión con su propia CLI."
       },
       "project": {
         "title": "Añade un proyecto",
@@ -2478,7 +2485,7 @@
       },
       "device": {
         "title": "Configura este dispositivo",
-        "body": "Tus cuentas vienen de otro dispositivo. Instala aquí la CLI de cada una e inicia sesión en el terminal integrado."
+        "body": "Tus cuentas vienen de otro dispositivo. Instala aquí la CLI de cada una e inicia sesión."
       },
       "chat": {
         "title": "Empieza un chat",

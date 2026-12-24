@@ -327,7 +327,14 @@
       "terminalHint": "Folge den Schritten von OpenCode. Die Modelle des Anbieters erscheinen dann im Modellmenü."
     },
     "openCodeByok": "OpenCode ist zum Arbeiten mit deinem eigenen API-Schlüssel von Anbietern wie OpenRouter, Groq oder Mistral gedacht; du zahlst den Anbieter pro Nutzung. Claude, Codex und Gemini nutzen deine Abos über ihre eigenen CLIs.",
-    "oneLogin": "{{client}} speichert eine Anmeldung pro Computer und hat daher nur ein Konto."
+    "oneLogin": "{{client}} speichert eine Anmeldung pro Computer und hat daher nur ein Konto.",
+    "signInBrowser": "Wähle auf der Seite von Anthropic das Claude-Konto für „{{name}}“ aus.",
+    "signInWaiting": "Warten, bis du im Browser fertig bist",
+    "signInWaitingHint": "Dieses Fenster schließt sich von selbst.",
+    "signInFailed": "Die Anmeldung wurde nicht abgeschlossen",
+    "signInFailedHint": "Versuche es noch einmal oder sieh im Terminal nach, was Claude Code meldet.",
+    "signInTerminal": "Stattdessen das Terminal verwenden",
+    "signInRetry": "Erneut versuchen"
   },
   "settings": {
     "back": "Zurück",
@@ -543,7 +550,7 @@
     "moreResults": "{{n}} weitere · weitertippen zum Eingrenzen",
     "projects": "Projekte",
     "agents": {
-      "intro": "Installieren, Aktualisieren und Anmelden führen den eigenen Befehl der jeweiligen CLI im integrierten Terminal aus. Jeder Agent behält seine eigene Anmeldung.",
+      "intro": "Installieren, Aktualisieren und Anmelden führen den eigenen Befehl der jeweiligen CLI aus. Jeder Agent behält seine eigene Anmeldung.",
       "search": "Agenten suchen",
       "none": "Kein passender Agent",
       "accounts": "Konten: {{n}}",
@@ -2466,7 +2473,7 @@
       },
       "signIn": {
         "title": "Melde ein Konto an",
-        "body": "Jedes Konto meldet sich über seine eigene CLI im eingebauten Terminal an."
+        "body": "Jedes Konto meldet sich über seine eigene CLI an."
       },
       "project": {
         "title": "Füge ein Projekt hinzu",
@@ -2478,7 +2485,7 @@
       },
       "device": {
         "title": "Dieses Gerät einrichten",
-        "body": "Deine Konten stammen von einem anderen Gerät. Installiere hier die CLI jedes Kontos und melde dich im integrierten Terminal an."
+        "body": "Deine Konten stammen von einem anderen Gerät. Installiere hier die CLI jedes Kontos und melde dich an."
       },
       "chat": {
         "title": "Starte einen Chat",

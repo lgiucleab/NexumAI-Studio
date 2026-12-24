@@ -107,7 +107,7 @@ It is read when the app starts. If it can't be read, the strictest applies: no u
 ## Privacy and principles
 
 1. **No AI provider APIs or API keys.** Only the official CLIs. The one exception is each provider's own usage endpoint, to show your limits.
-2. **Your credentials stay put.** Sign-in always happens in the official CLI, in the built-in terminal. If you turn on live usage, the app reads a CLI's token in memory and sends it only to that provider's usage endpoint. The built-in browser keeps its cookies and saved logins in the app's encrypted database. Saved logins sync only if you turn that on, end-to-end encrypted with post-quantum keys. Keys you paste for Linear, Jira or Telegram stay in your system's secret store and go only to that service.
+2. **Your credentials stay put.** Sign-in always happens in the official CLI, in the built-in terminal or in your browser. If you turn on live usage, the app reads a CLI's token in memory and sends it only to that provider's usage endpoint. The built-in browser keeps its cookies and saved logins in the app's encrypted database. Saved logins sync only if you turn that on, end-to-end encrypted with post-quantum keys. Keys you paste for Linear, Jira or Telegram stay in your system's secret store and go only to that service.
 3. **Account switching only changes folders.** It points the CLI at another account's config folder, with a copy of that one conversation so it can go on, and never copies credentials.
 4. **Anonymous usage data is off** until you turn it on.
 

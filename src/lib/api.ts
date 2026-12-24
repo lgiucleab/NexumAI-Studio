@@ -593,6 +593,10 @@ export const accountsLogin = (
   rows: number,
   onOutput: Channel<PtyMessage>
 ) => call<string>('accounts_login', z.string(), { id, cols, rows, onOutput })
+/** Signs a Claude account of this computer in through the browser; false when it did not finish. */
+export const accountsSignIn = (id: string) => call<boolean>('accounts_sign_in', z.boolean(), { id })
+/** Stops that sign-in, if one waits. */
+export const accountsSignInStop = (id: string) => call<void>('accounts_sign_in_stop', none, { id })
 
 export const projectsList = () => call<Project[]>('projects_list', z.array(s.projectSchema))
 export const projectsAdd = (path: string) =>

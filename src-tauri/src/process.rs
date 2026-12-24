@@ -86,7 +86,7 @@ pub struct Watch<'a> {
 }
 
 /// Resolves once `stop` is raised; never if it no longer can be.
-async fn raised(mut stop: StopSignal) {
+pub(crate) async fn raised(mut stop: StopSignal) {
     if stop.wait_for(|on| *on).await.is_err() {
         std::future::pending::<()>().await;
     }

@@ -327,7 +327,14 @@
       "terminalHint": "Follow OpenCode's steps. The provider's models then show in the model menu."
     },
     "openCodeByok": "OpenCode is for building with your own API key from providers like OpenRouter, Groq or Mistral; you pay the provider per use. Claude, Codex and Gemini use your subscriptions through their own CLIs.",
-    "oneLogin": "{{client}} keeps one sign-in per computer, so it has a single account."
+    "oneLogin": "{{client}} keeps one sign-in per computer, so it has a single account.",
+    "signInBrowser": "Pick the Claude account for “{{name}}” on Anthropic's page.",
+    "signInWaiting": "Waiting for you to finish in the browser",
+    "signInWaitingHint": "This window closes by itself.",
+    "signInFailed": "The sign-in did not finish",
+    "signInFailedHint": "Try again, or use the terminal to see what Claude Code says.",
+    "signInTerminal": "Use the terminal instead",
+    "signInRetry": "Try again"
   },
   "settings": {
     "back": "Back",
@@ -543,7 +550,7 @@
     "moreResults": "{{n}} more · keep typing to narrow",
     "projects": "Projects",
     "agents": {
-      "intro": "Install, update and sign in run each CLI's own command in the built-in terminal. Every agent keeps its own login.",
+      "intro": "Install, update and sign in run each CLI's own command. Every agent keeps its own login.",
       "search": "Search agents",
       "none": "No agent matches",
       "accounts": "Accounts: {{n}}",
@@ -2466,7 +2473,7 @@
       },
       "signIn": {
         "title": "Sign in an account",
-        "body": "Each account signs in through its own CLI, in the built-in terminal."
+        "body": "Each account signs in through its own CLI."
       },
       "project": {
         "title": "Add a project",
@@ -2478,7 +2485,7 @@
       },
       "device": {
         "title": "Set up this device",
-        "body": "Your accounts came from another device. Install each one's CLI here and sign in, in the built-in terminal."
+        "body": "Your accounts came from another device. Install each one's CLI here and sign in."
       },
       "chat": {
         "title": "Start a chat",

@@ -327,7 +327,14 @@
       "terminalHint": "OpenCode의 안내를 따르세요. 이후 제공자의 모델이 모델 메뉴에 표시됩니다."
     },
     "openCodeByok": "OpenCode는 OpenRouter, Groq, Mistral 같은 제공자의 API 키로 개발할 때 사용합니다. 사용량에 따라 제공자에게 요금을 지불합니다. Claude, Codex, Gemini는 각자의 CLI를 통해 구독을 사용합니다.",
-    "oneLogin": "{{client}}는 컴퓨터마다 로그인 하나만 보관하므로 계정이 하나입니다."
+    "oneLogin": "{{client}}는 컴퓨터마다 로그인 하나만 보관하므로 계정이 하나입니다.",
+    "signInBrowser": "Anthropic 페이지에서 “{{name}}”에 사용할 Claude 계정을 선택하세요.",
+    "signInWaiting": "브라우저에서 완료하기를 기다리는 중",
+    "signInWaitingHint": "이 창은 자동으로 닫힙니다.",
+    "signInFailed": "로그인이 완료되지 않았습니다",
+    "signInFailedHint": "다시 시도하거나 터미널에서 Claude Code의 메시지를 확인하세요.",
+    "signInTerminal": "대신 터미널 사용",
+    "signInRetry": "다시 시도"
   },
   "settings": {
     "back": "뒤로",
@@ -543,7 +550,7 @@
     "moreResults": "{{n}}개 더 · 계속 입력해 범위를 좁히세요",
     "projects": "프로젝트",
     "agents": {
-      "intro": "설치, 업데이트, 로그인은 내장 터미널에서 각 CLI의 명령을 실행합니다. 로그인 정보는 각 에이전트가 보관합니다.",
+      "intro": "설치, 업데이트, 로그인은 각 CLI의 명령을 실행합니다. 로그인 정보는 각 에이전트가 보관합니다.",
       "search": "에이전트 검색",
       "none": "일치하는 에이전트가 없습니다",
       "accounts": "계정: {{n}}",
@@ -2465,7 +2472,7 @@
       },
       "signIn": {
         "title": "계정에 로그인",
-        "body": "각 계정은 내장 터미널에서 자체 CLI로 로그인합니다."
+        "body": "각 계정은 자체 CLI로 로그인합니다."
       },
       "project": {
         "title": "프로젝트 추가",
@@ -2477,7 +2484,7 @@
       },
       "device": {
         "title": "이 기기 설정",
-        "body": "계정이 다른 기기에서 왔습니다. 여기서 각 계정의 CLI를 설치하고 내장 터미널에서 로그인하세요."
+        "body": "계정이 다른 기기에서 왔습니다. 여기서 각 계정의 CLI를 설치하고 로그인하세요."
       },
       "chat": {
         "title": "채팅 시작",

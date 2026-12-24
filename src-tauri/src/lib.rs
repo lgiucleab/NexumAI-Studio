@@ -141,6 +141,7 @@ pub fn run() {
             app.manage(bots::commands::Bots::default());
             app.manage(ssh::commands::Hosts::default());
             app.manage(ssh::machines::Making::default());
+            app.manage(commands::SignIns::default());
             if let Ok(r) = &app.state::<commands::AppState>().0 {
                 let handle = app.handle().clone();
                 r.sessions.tasks.set_listener(Box::new(move |list| {
@@ -312,6 +313,8 @@ pub fn run() {
             commands::clients_check,
             commands::clients_install,
             commands::accounts_login,
+            commands::accounts_sign_in,
+            commands::accounts_sign_in_stop,
             commands::projects_list,
             commands::projects_add,
             commands::projects_reorder,

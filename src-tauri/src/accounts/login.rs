@@ -1,6 +1,7 @@
 //! Sign-in and status for every provider, always through the official CLI:
-//! the login runs in the built-in terminal, and the status comes from the
-//! CLI's own status command where it has one. The others
+//! the login runs in the built-in terminal, or hidden where it only opens the
+//! browser (Claude Code), and the status comes from the CLI's own status
+//! command where it has one. The others
 //! have none, and Nexum never looks at where a CLI keeps its login (rule 2), so
 //! their status is unknown.
 
@@ -8,10 +9,13 @@ use super::claude::{self, AccountStatus, LaunchSpec};
 use crate::adapters::agents::spec;
 use crate::adapters::discovery::account_env;
 use crate::adapters::{AccountRef, AdapterError, ClientKind};
+use crate::process::{StopSignal, raised, spawn_tree};
 use std::ffi::OsString;
 use std::path::Path;
+use std::process::Stdio;
+use std::time::Duration;
 
-/// The command that signs `account` in, to run in the built-in terminal.
+/// The command that signs `account` in.
 /// A CLI without a login subcommand asks when it starts.
 pub fn login_command(cli: &Path, account: &AccountRef) -> LaunchSpec {
     LaunchSpec {
@@ -22,6 +26,47 @@ pub fn login_command(cli: &Path, account: &AccountRef) -> LaunchSpec {
             .map(OsString::from)
             .collect(),
         env: account_env(account.client, cli, account.config_dir.as_deref()),
+    }
+}
+
+/// How long a hidden sign-in waits for the user to finish in the browser.
+pub const SIGN_IN_LIMIT: Duration = Duration::from_secs(600);
+
+/// Runs a [`login_command`] with no window: the CLI opens the browser and keeps the login itself.
+/// True when it says it worked; false when it failed, took longer than `limit` or was stopped.
+/// What it prints (a sign-in link) is never read (rule 2).
+pub async fn sign_in(
+    spec: LaunchSpec,
+    stop: StopSignal,
+    limit: Duration,
+) -> Result<bool, AdapterError> {
+    let mut cmd = tokio::process::Command::new(&spec.program);
+    cmd.args(&spec.args)
+        .envs(spec.env)
+        .current_dir(crate::commands::home_dir())
+        // Held open below: a closed input can end the CLI before the browser answers.
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    let mut child = spawn_tree(cmd).map_err(AdapterError::spawn)?;
+    let _input = child.stdin().take();
+    let ended = tokio::select! {
+        status = child.wait() => Some(status.map_err(AdapterError::Io)?.success()),
+        () = tokio::time::sleep(limit) => None,
+        () = raised(stop) => None,
+    };
+    match ended {
+        Some(worked) => {
+            // The job would close with us, and with it a browser the CLI had to start.
+            #[cfg(windows)]
+            std::mem::forget(child);
+            Ok(worked)
+        }
+        None => {
+            let _ = child.start_kill();
+            let _ = child.wait().await;
+            Ok(false)
+        }
     }
 }
 
