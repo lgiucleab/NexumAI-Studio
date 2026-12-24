@@ -220,7 +220,7 @@ export function ResourcesSegment() {
           data-bar-exempt
           aria-label={label}
           title={label}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 hover:bg-accent/70"
+          className="inline-flex h-6 cursor-pointer items-center gap-1.5 rounded px-1 hover:bg-accent/70"
         >
           <Activity className="-mx-0.5 size-3" />
           <span className="text-[11px] font-medium text-muted-foreground tabular-nums">

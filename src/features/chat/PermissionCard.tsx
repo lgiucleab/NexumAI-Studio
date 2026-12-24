@@ -73,7 +73,7 @@ export function PermissionCard({ item, client, onAnswer }: Props) {
               title={d.detail ?? undefined}
               // Shown whole (an approval must not hide part of what it approves), but
               // a huge command scrolls inside its own box instead of stretching the card.
-              className="inline-block max-h-40 max-w-full overflow-auto rounded-[5px] bg-default px-1.5 py-0.5 align-bottom font-mono text-[13.5px] break-all whitespace-pre-wrap text-foreground"
+              className="inline-block max-h-40 max-w-full overflow-auto rounded-[5px] bg-default px-1.5 py-0.5 align-bottom font-mono text-[14px] break-all whitespace-pre-wrap text-foreground"
             >
               {d.subject}
             </code>
@@ -81,13 +81,13 @@ export function PermissionCard({ item, client, onAnswer }: Props) {
           {d.added !== undefined && (
             <>
               {' '}
-              <span className="font-mono text-[13.5px] text-green">{PLUS + d.added}</span>{' '}
-              <span className="font-mono text-[13.5px] text-red">{MINUS + (d.removed ?? 0)}</span>
+              <span className="font-mono text-[14px] text-green">{PLUS + d.added}</span>{' '}
+              <span className="font-mono text-[14px] text-red">{MINUS + (d.removed ?? 0)}</span>
             </>
           )}
           {d.reason && <> {t('chat.permission.reason', { reason: d.reason })}</>}
         </p>
-        <div className="my-3.5 text-[14.5px] text-foreground">{t(ask, vars)}</div>
+        <div className="my-3.5 text-[14px] text-foreground">{t(ask, vars)}</div>
         <div className="flex gap-2">
           {/* Allow and its ⌄ are two buttons joined into one split button. */}
           <div className="flex">

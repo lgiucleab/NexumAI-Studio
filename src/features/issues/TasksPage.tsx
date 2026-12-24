@@ -239,7 +239,7 @@ function List({
           <button
             type="button"
             onClick={() => open(x)}
-            className="min-w-0 truncate text-left hover:underline"
+            className="h-6 min-w-0 truncate text-left hover:underline"
           >
             {x.title}
           </button>

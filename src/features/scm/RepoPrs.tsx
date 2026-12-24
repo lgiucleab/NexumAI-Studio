@@ -63,7 +63,7 @@ export function RepoPrs({ sessionId }: { sessionId: string }) {
       <DropdownMenuTrigger
         disabled={busy}
         className={cn(
-          'ml-auto flex items-center gap-1 rounded-full border border-input px-2 py-0.5 text-[12.5px] text-muted-foreground hover:text-foreground disabled:opacity-40',
+          'ml-auto flex items-center gap-1 rounded-full border border-input px-2 py-0.5 text-[13px] text-muted-foreground hover:text-foreground disabled:opacity-40',
           passing && 'border-green/40 text-green'
         )}
       >

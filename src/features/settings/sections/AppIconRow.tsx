@@ -32,7 +32,7 @@ export function AppIconRow() {
           <ToggleGroupItem
             key={id}
             value={id}
-            className="flex h-auto flex-col gap-1 rounded-lg px-2 py-1.5 text-[12.5px]"
+            className="flex h-auto flex-col gap-1 rounded-lg px-2 py-1.5 text-[13px]"
           >
             <img src={PICTURES[id]} alt="" className="size-12" />
             {t(`settings.appIcon.${id}`)}

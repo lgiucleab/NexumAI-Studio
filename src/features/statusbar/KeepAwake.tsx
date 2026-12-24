@@ -43,7 +43,7 @@ export function KeepAwake() {
         aria-label={title}
         title={title}
         className={cn(
-          'inline-flex cursor-pointer items-center rounded px-1 py-0.5 hover:bg-accent/70 hover:text-foreground',
+          'inline-flex size-6 cursor-pointer items-center justify-center rounded hover:bg-accent/70 hover:text-foreground',
           active ? 'text-foreground' : 'text-muted-foreground'
         )}
       >

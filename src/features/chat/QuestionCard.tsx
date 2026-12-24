@@ -184,11 +184,11 @@ function OpenCard({ questions, onAnswer }: Pick<Props, 'questions' | 'onAnswer'>
       className="max-w-[520px] rounded-[14px] border border-border bg-surface px-4 py-3.5 outline-none focus-within:border-attention/60 focus:border-attention/60"
     >
       <div className="flex items-start gap-2">
-        <p className="min-w-0 flex-1 text-[14.5px] leading-[1.5] text-foreground select-text">
+        <p className="min-w-0 flex-1 text-[14px] leading-[1.5] text-foreground select-text">
           {q.question}
         </p>
         {questions.length > 1 && (
-          <span className="flex-none pt-0.5 text-[12.5px] text-faint tabular-nums">
+          <span className="flex-none pt-0.5 text-[13px] text-faint tabular-nums">
             {t('chat.question.step', { n: at + 1, total: questions.length })}
           </span>
         )}
@@ -207,13 +207,13 @@ function OpenCard({ questions, onAnswer }: Pick<Props, 'questions' | 'onAnswer'>
                 on ? 'border-primary bg-primary-soft' : 'border-input'
               )}
             >
-              <kbd className="grid size-5 flex-none place-items-center rounded border border-input bg-default font-mono text-[11.5px] text-muted-foreground">
+              <kbd className="grid size-5 flex-none place-items-center rounded border border-input bg-default font-mono text-[12px] text-muted-foreground">
                 {i + 1}
               </kbd>
               <span className="min-w-0 flex-1">
-                <span className="block text-[13.5px] text-foreground">{o.label}</span>
+                <span className="block text-[14px] text-foreground">{o.label}</span>
                 {o.description && (
-                  <span className="block text-[12.5px] text-muted-foreground">{o.description}</span>
+                  <span className="block text-[13px] text-muted-foreground">{o.description}</span>
                 )}
               </span>
               {on && <Check aria-hidden className="mt-1 size-3.5 flex-none text-primary" />}
@@ -225,7 +225,7 @@ function OpenCard({ questions, onAnswer }: Pick<Props, 'questions' | 'onAnswer'>
           onChange={(e) => setOwn(own.map((w, i) => (i === at ? e.target.value : w)))}
           placeholder={t('chat.question.own')}
           aria-label={t('chat.question.own')}
-          className="h-9 rounded-lg border border-input bg-transparent px-2.5 text-[13.5px] outline-none placeholder:text-faint focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-9 rounded-lg border border-input bg-transparent px-2.5 text-[14px] outline-none placeholder:text-faint focus-visible:ring-2 focus-visible:ring-ring"
         />
       </div>
       <div className="mt-3 flex items-center gap-2">

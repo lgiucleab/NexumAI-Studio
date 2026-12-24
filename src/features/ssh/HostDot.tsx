@@ -27,7 +27,7 @@ export function HostChip({ id }: { id: string }) {
   return (
     <span
       title={t(`ssh.state.${row.state}`)}
-      className="flex max-w-28 min-w-0 flex-none items-center gap-1 rounded-full border border-input px-1.5 text-[11.5px] text-muted-foreground"
+      className="flex max-w-28 min-w-0 flex-none items-center gap-1 rounded-full border border-input px-1.5 text-[12px] text-muted-foreground"
     >
       <HostDot state={row.state} />
       <span className="truncate">{row.host.name}</span>

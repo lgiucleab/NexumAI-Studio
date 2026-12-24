@@ -934,7 +934,8 @@
     },
     "short": {
       "more": "Diğer",
-      "usage": "Kullanım"
+      "usage": "Kullanım",
+      "automations": "Otomasyon"
     }
   },
   "terminal": {

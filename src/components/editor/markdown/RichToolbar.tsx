@@ -105,7 +105,7 @@ export function RichToolbar({ editor }: { editor: Editor }) {
               editor.commands.focus()
             }
           }}
-          className="h-6 w-[220px] rounded-[5px] border border-input bg-background px-1.5 text-[12.5px] outline-none focus:border-focus"
+          className="h-6 w-[220px] rounded-[5px] border border-input bg-background px-1.5 text-[13px] outline-none focus:border-focus"
         />
       )}
       {line}

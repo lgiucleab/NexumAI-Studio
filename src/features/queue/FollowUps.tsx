@@ -91,7 +91,7 @@ export function FollowUpList({ session }: { session: Session }) {
       aria-label={t('followUps.list')}
       className="mx-auto mb-2 w-[calc(100%-36px)] max-w-(--chat-content-max-width) rounded-[12px] border border-input bg-background-secondary px-2 py-1.5"
     >
-      <div className="flex min-h-7 items-center gap-2 px-1 text-[12.5px] text-muted-foreground">
+      <div className="flex min-h-7 items-center gap-2 px-1 text-[13px] text-muted-foreground">
         <span>{t('followUps.count', { n: items.length })}</span>
         {items[0].paused && (
           <>

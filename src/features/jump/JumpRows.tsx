@@ -16,7 +16,7 @@ import type { Item, Row } from './model'
 
 /** Orca's small badge ("Current", "Project", "Settings"). */
 const BADGE =
-  'shrink-0 self-center rounded-[6px] border border-border/60 bg-background/45 px-1.5 py-px text-[9px] leading-normal font-medium text-muted-foreground/88'
+  'shrink-0 self-center rounded-[6px] border border-border/60 bg-background/45 px-1.5 py-px text-[11px] leading-normal font-medium text-muted-foreground/88'
 /** The location chip on the right. */
 const CHIP =
   'inline-flex max-w-[260px] items-center gap-1.5 truncate rounded-md border border-border bg-muted px-2 py-1 text-[11px] leading-none font-semibold'
@@ -24,7 +24,7 @@ const CHIP =
 const SEP = '·'
 /** A key cap. */
 const CAP =
-  'rounded-[4px] border border-border/60 bg-background/45 px-1 py-px text-[9px] text-muted-foreground/88'
+  'rounded-[4px] border border-border/60 bg-background/45 px-1 py-px text-[11px] text-muted-foreground/88'
 
 /** Orca's age token: <1m, Nm, Nh under two days, else Nd. */
 export function ageText(at: number, t: TFunction): string | null {

@@ -117,7 +117,7 @@ function TeamRow({ team }: { team: Team }) {
     >
       <StatusGlyph status={needs ? 'permission' : running ? 'working' : 'idle'} />
       <div className="min-w-0 flex-1">
-        <div className="truncate text-[13.5px]">{team.name}</div>
+        <div className="truncate text-[14px]">{team.name}</div>
         <div className="truncate text-[12px] text-muted-foreground">
           {[roles, details].join(' — ')}
         </div>

@@ -64,7 +64,7 @@ export function ProjectGroup({ project, drafting, onNewSession, onNewTeam, child
               <ChevronIcon className={cn('text-faint transition-transform', open && 'rotate-90')} />
               <span className="truncate">{project.name}</span>
               {repos > 0 && (
-                <span className="ml-1 flex-none rounded-full border border-input px-1.5 text-[11.5px] font-normal text-muted-foreground">
+                <span className="ml-1 flex-none rounded-full border border-input px-1.5 text-[12px] font-normal text-muted-foreground">
                   {t('taskRepos.count', { n: repos })}
                 </span>
               )}
@@ -209,7 +209,7 @@ export function SettledFold({ rows, label }: { rows: ReactNode[]; label?: string
         type="button"
         onClick={() => setShown(!shown)}
         aria-expanded={shown}
-        className="mx-2 my-px flex w-[calc(100%-16px)] items-center rounded-[7px] px-2.5 py-1 text-left text-[12.5px] text-faint hover:bg-default/60"
+        className="mx-2 my-px flex w-[calc(100%-16px)] items-center rounded-[7px] px-2.5 py-1 text-left text-[13px] text-faint hover:bg-default/60"
       >
         {label ?? t('sidebar.settled', { count: rows.length })}
       </button>

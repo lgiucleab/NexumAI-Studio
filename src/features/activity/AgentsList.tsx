@@ -247,7 +247,7 @@ export function AgentsList() {
                 <span className="min-w-0 flex-1 truncate text-[11px] font-semibold tracking-[0.05em] text-foreground/80 uppercase group-hover:text-foreground">
                   {groupLabel(g.key, g.threads)}
                 </span>
-                <span className="rounded-full border border-border/80 bg-muted/80 px-1.5 py-0.5 text-[10px] leading-none font-semibold text-foreground/80 tabular-nums shadow-xs">
+                <span className="rounded-full border border-border/80 bg-muted/80 px-1.5 py-0.5 text-[11px] leading-none font-semibold text-foreground/80 tabular-nums shadow-xs">
                   {g.threads.length}
                 </span>
                 <ChevronDown

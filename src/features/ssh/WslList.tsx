@@ -54,7 +54,7 @@ export function WslList({ children }: { children: ReactNode }) {
             </li>
           ))}
       </ul>
-      <p className="pt-2 text-[12.5px] text-faint">{t('ssh.wsl.note')}</p>
+      <p className="pt-2 text-[13px] text-faint">{t('ssh.wsl.note')}</p>
     </section>
   )
 }

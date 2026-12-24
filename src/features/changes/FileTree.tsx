@@ -266,7 +266,7 @@ export function FileTree({ target, onPick, onMention, note }: Props) {
             ref={setScroller}
             data-testid="file-tree"
             className={cn(
-              'min-h-0 flex-1 overflow-y-auto px-1.5 text-[13.5px]',
+              'min-h-0 flex-1 overflow-y-auto px-1.5 text-[14px]',
               over === '' && 'bg-theme-accent/10'
             )}
             onContextMenuCapture={(e) => {
@@ -354,7 +354,7 @@ export function FileTree({ target, onPick, onMention, note }: Props) {
         />
       </ContextMenu>
       {note}
-      <p className="border-t border-border px-3 py-2 text-[12.5px] text-faint">
+      <p className="border-t border-border px-3 py-2 text-[13px] text-faint">
         {files && <span className="block">{t('changes.fileCount', { count: files.length })}</span>}
         {t('files.dragHint')}
       </p>

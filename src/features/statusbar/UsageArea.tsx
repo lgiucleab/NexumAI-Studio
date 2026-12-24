@@ -97,7 +97,7 @@ export function UsageArea() {
       >
         <DropdownMenuTrigger
           aria-label={t('statusBar.usage')}
-          className="inline-flex min-w-0 cursor-pointer items-center gap-3 rounded px-1 py-0.5 hover:bg-accent/70 data-[state=open]:bg-accent/70"
+          className="inline-flex h-6 min-w-0 cursor-pointer items-center gap-3 rounded px-1 hover:bg-accent/70 data-[state=open]:bg-accent/70"
         >
           {rows.some((r) => r.pct != null) && (
             <span className="text-[11px]">
@@ -136,7 +136,7 @@ export function UsageArea() {
         aria-label={t('statusBar.refresh')}
         title={t('statusBar.refresh')}
         onClick={() => void refresh()}
-        className="rounded p-0.5 text-muted-foreground hover:bg-accent"
+        className="grid size-6 place-items-center rounded text-muted-foreground hover:bg-accent"
       >
         <RefreshCw size={11} className={busy ? 'animate-spin' : undefined} />
       </button>

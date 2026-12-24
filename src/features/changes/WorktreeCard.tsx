@@ -4,6 +4,7 @@
  * project folder with another active one, a warning. Nothing otherwise.
  * `useLanding` holds its landing rules.
  */
+import { Button } from '@/components/ui/button'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Tip } from '../../components/ui/tooltip'
@@ -72,20 +73,20 @@ export function WorktreeCard({ sessionId }: { sessionId: string }) {
     'mx-3 mt-auto mb-3 rounded-[10px] border border-input p-[11px] text-[13px] text-muted-foreground'
   if (session.worktreePath && session.branch) {
     const button = (
-      <button
+      <Button
         type="button"
+        variant="destructive-chip"
+        size="toolbar"
+        className="mt-2.5"
         disabled={working || deleting}
         onClick={() => setAsking(true)}
-        className="mt-2.5 rounded-[7px] border border-red/40 px-2.5 py-1 text-[13px] text-red disabled:opacity-40"
       >
         {t('changes.deleteWorktree')}
-      </button>
+      </Button>
     )
     // A chat working in the project folder would have files rewritten under it.
     const off = busy || dirty || pending !== null
     const offMerge = off || projectBusy
-    const small =
-      'rounded-[7px] border border-input bg-default px-2.5 py-1 text-[13px] text-foreground disabled:opacity-40'
     return (
       <div className={card}>
         <b className="mb-1 block text-foreground">{t('changes.worktreeTitle')}</b>
@@ -104,27 +105,28 @@ export function WorktreeCard({ sessionId }: { sessionId: string }) {
         {/* Several repositories: their pull requests are in the list above. */}
         <div className={cn('mt-2.5 flex flex-wrap gap-1.5', session.repos.length > 0 && 'hidden')}>
           {!prUrl && (
-            <button
+            <Button
               type="button"
               disabled={off}
               title={dirty ? t('changes.commitFirst') : undefined}
               onClick={() => void openPr(session.id)}
-              className="rounded-[7px] bg-primary px-2.5 py-1 text-[13px] font-semibold text-primary-foreground disabled:opacity-40"
+              size="toolbar"
             >
               {pending === 'pr' ? t('changes.opening') : t('changes.openPr')}
-            </button>
+            </Button>
           )}
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="toolbar"
             disabled={offMerge}
             title={
               dirty ? t('changes.commitFirst') : projectBusy ? t('changes.projectBusy') : undefined
             }
             onClick={() => void mergeWorktree(session.id)}
-            className={small}
           >
             {base ? t('changes.mergeInto', { branch: base }) : t('changes.mergeIntoProject')}
-          </button>
+          </Button>
         </div>
         <div className={cn(session.outside && 'hidden')}>
           {working ? (

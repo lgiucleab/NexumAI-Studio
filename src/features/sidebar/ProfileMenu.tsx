@@ -115,7 +115,7 @@ export function ProfileMenu({ compact = false }: { compact?: boolean }) {
           <M.Item className={ITEM} onSelect={() => show()}>
             <SettingsIcon aria-hidden />
             {t('settings.title')}
-            <span className="ml-auto pl-4 font-mono text-[12.5px] text-faint">{settingsKeys}</span>
+            <span className="ml-auto pl-4 font-mono text-[13px] text-faint">{settingsKeys}</span>
           </M.Item>
           <M.Item className={ITEM} onSelect={() => openRailPage('usage')}>
             <GaugeIcon aria-hidden />

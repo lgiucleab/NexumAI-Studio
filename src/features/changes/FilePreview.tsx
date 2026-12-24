@@ -156,7 +156,7 @@ export function FilePreview({ target, path, markdownPreview = false, showChanges
           <button
             type="button"
             onClick={() => void editor.open(target, path)}
-            className="flex-none rounded-md px-1.5 py-0.5 text-[12.5px] text-muted-foreground hover:bg-default hover:text-foreground"
+            className="flex-none rounded-md px-1.5 py-0.5 text-[13px] text-muted-foreground hover:bg-default hover:text-foreground"
           >
             {t('sidebar.openIn', { name: editor.current.name })}
           </button>
@@ -166,7 +166,7 @@ export function FilePreview({ target, path, markdownPreview = false, showChanges
       {markdown && !markdownPreview && refused && mode === 'source' && (
         <p
           role="status"
-          className="border-b border-border px-3 py-1.5 text-[12.5px] text-muted-foreground"
+          className="border-b border-border px-3 py-1.5 text-[13px] text-muted-foreground"
         >
           {t(`rich.refused.${refused.why}`, { line: refused.line })}
         </p>
@@ -243,7 +243,7 @@ function SaveState({ buffer }: { buffer: FileBuffer }) {
   const waits = unsaved(buffer)
   const autosave = useEditorPrefs((s) => s.autosave)
   return (
-    <span className={cn('text-[12.5px]', waits ? 'text-warning' : 'text-faint')}>
+    <span className={cn('text-[13px]', waits ? 'text-warning' : 'text-faint')}>
       {t(
         buffer.saving || (waits && autosave && !buffer.conflict)
           ? 'editor.saving'

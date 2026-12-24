@@ -19,7 +19,7 @@ function ToolDetail({ tool }: { tool: ToolEntry }) {
   const lines = (tool.output ?? '').split('\n')
   const shown = all ? lines : lines.slice(0, FOLD_LINES)
   return (
-    <div className="mt-1 rounded-lg border border-input bg-code font-mono text-[12.5px]">
+    <div className="mt-1 rounded-lg border border-input bg-code font-mono text-[13px]">
       <div className="border-b border-border px-2.5 py-1 text-faint">
         {tool.summary ? tool.name + DOT + tool.summary : tool.name}
       </div>

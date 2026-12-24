@@ -59,7 +59,7 @@ export function Machines({ projectId, onAsk }: { projectId: string; onAsk: () =>
         const busy = making.includes(keyOf(projectId, m.name))
         return (
           <div key={m.name} className="flex items-center gap-2 px-2 py-1 text-[13px]">
-            <span className="min-w-0 flex-1 truncate font-mono text-[12.5px]">{m.name}</span>
+            <span className="min-w-0 flex-1 truncate font-mono text-[13px]">{m.name}</span>
             {busy && (
               <span role="status" className="flex items-center gap-1.5 text-muted-foreground">
                 <LoadingSpinner />

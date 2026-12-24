@@ -17,7 +17,7 @@ import { useSidebar } from '../../stores/sidebar'
 import { cn } from '../../lib/cn'
 import { isMac } from '../../lib/platform'
 import { AccountListBox } from '../accounts/AccountListBox'
-import { accountMark } from '../accounts/mark'
+import { accountMark, markColor } from '../accounts/mark'
 import type { SwitchTarget } from './switchTargets'
 
 /** Props: what the header shows. */
@@ -90,9 +90,9 @@ export function ChatHeader({
                 variant="outline"
                 size="sm"
                 aria-label={t('chat.switchTitle')}
-                className="h-6 gap-1.5 px-2 font-mono text-[12.5px] text-muted-foreground"
+                className="h-6 gap-1.5 px-2 font-mono text-[13px] text-muted-foreground"
               >
-                <span style={{ color: account.color }}>{accountMark(account)}</span>
+                <span style={{ color: markColor(account.color) }}>{accountMark(account)}</span>
                 {account.name}
                 <ChevronDown aria-hidden size={12} />
               </Button>
@@ -102,13 +102,13 @@ export function ChatHeader({
             </PopoverContent>
           </Popover>
         ) : (
-          <span className="flex items-center gap-1.5 rounded-md border border-input px-2 py-px font-mono text-[12.5px] text-muted-foreground">
-            <span style={{ color: account.color }}>{accountMark(account)}</span>
+          <span className="flex items-center gap-1.5 rounded-md border border-input px-2 py-px font-mono text-[13px] text-muted-foreground">
+            <span style={{ color: markColor(account.color) }}>{accountMark(account)}</span>
             {account.name}
           </span>
         ))}
       {branch && (
-        <span className="flex items-center gap-1 rounded-md border border-input px-2 py-px font-mono text-[12.5px] text-muted-foreground">
+        <span className="flex items-center gap-1 rounded-md border border-input px-2 py-px font-mono text-[13px] text-muted-foreground">
           <BranchIcon width="11" height="11" />
           {branch}
         </span>

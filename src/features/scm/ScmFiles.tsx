@@ -150,7 +150,7 @@ function RowBody({
         type="button"
         aria-expanded={!collapsed}
         onClick={() => onToggle(row.key)}
-        className="flex w-full items-center gap-1 px-2 pt-2 pb-1 text-[11.5px] font-semibold tracking-wide text-muted-foreground uppercase"
+        className="flex w-full items-center gap-1 px-2 pt-2 pb-1 text-[12px] font-semibold tracking-wide text-muted-foreground uppercase"
       >
         {chevron}
         {t(row.section === 'changes' ? 'scm.changes' : 'scm.staged')}
@@ -240,7 +240,7 @@ function Lines({ lines }: { lines?: LineCount }) {
     return null
   }
   return (
-    <span className="font-mono text-[11.5px]">
+    <span className="font-mono text-[12px]">
       {lines.added > 0 && (
         <span className="text-green">{t('sidebar.added', { count: lines.added })}</span>
       )}

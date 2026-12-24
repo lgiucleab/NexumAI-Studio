@@ -54,7 +54,7 @@ export function LinkPopover({ link, onBuiltin, onSystem, onCopy, onClose }: Prop
         }}
       />
       <PopoverContent align="start" className="w-72 p-1">
-        <p className="truncate px-1.5 pb-1 font-mono text-[11.5px] text-faint" title={link?.uri}>
+        <p className="truncate px-1.5 pb-1 font-mono text-[12px] text-faint" title={link?.uri}>
           {link?.uri}
         </p>
         {row(

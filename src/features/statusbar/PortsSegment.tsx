@@ -95,7 +95,7 @@ export function PortsSegment() {
         data-bar-exempt
         aria-label={t('statusBar.ports.aria', { n: mine.length })}
         title={tooltip}
-        className="inline-flex cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 hover:bg-accent/70"
+        className="inline-flex h-6 cursor-pointer items-center gap-1.5 rounded px-1 hover:bg-accent/70"
       >
         {busy ? (
           <LoaderCircle className="size-3 animate-spin" />

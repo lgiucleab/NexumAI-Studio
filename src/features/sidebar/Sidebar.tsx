@@ -176,7 +176,7 @@ function Row(props: {
           <AgentRow
             key={a.id}
             agent={a}
-            className="mx-2 w-[calc(100%-16px)] pl-7 text-[12.5px]"
+            className="mx-2 w-[calc(100%-16px)] pl-7 text-[13px]"
             onOpen={() => {
               useAgentView.getState().show(props.session.id, a.id)
               void open({ kind: 'session', id: props.session.id, view: 'chat' })

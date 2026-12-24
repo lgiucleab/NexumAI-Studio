@@ -92,7 +92,7 @@ export function FindRow(props: { tab: string; url: string; asked: number; onClos
             step(e.shiftKey ? -1 : 1)
           }
         }}
-        className="min-w-0 flex-1 bg-transparent px-1 text-[12.5px] text-foreground outline-none"
+        className="min-w-0 flex-1 bg-transparent px-1 text-[13px] text-foreground outline-none"
       />
       <span aria-live="polite" className="flex-none px-1 text-[12px] text-muted-foreground">
         {shown &&

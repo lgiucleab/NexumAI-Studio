@@ -205,6 +205,10 @@
   --shadow-floating: 0 12px 32px rgba(0, 0, 0, 0.45);
   --text-2xs: 11px;
   --text-2xs--line-height: 14px;
+  /* Six sizes in all: 11, 12, 13, 14, 15 and 20 px (src/fonts.test.ts checks it). */
+  --text-base: 15px;
+  --text-lg: 15px;
+  --text-2xl: 20px;
 
   /* App-only tokens. */
   --color-faint: var(--faint);
@@ -259,10 +263,24 @@
   --spacing-pill: var(--pill-height);
   --spacing-pane-card-header: var(--pane-card-header-height);
   /* Orca's settings text sizes. */
-  --text-settings-detail: 0.78125rem;
+  --text-settings-detail: 0.8125rem;
   --text-settings-detail--line-height: 1.35;
   --text-settings-heading: 1.25rem;
   --text-settings-heading--line-height: 1.4;
+}
+
+/* A control drawn smaller than 24 px still answers to a press on 24 px around its middle. */
+@utility hit {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 24px;
+    height: 24px;
+    transform: translate(-50%, -50%);
+  }
 }
 
 /* Orca's layout shell (spec 4.1): the header row, rail, sidebar, right sidebar and status bar

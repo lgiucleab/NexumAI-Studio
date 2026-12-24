@@ -72,7 +72,7 @@ export function DesignRow({ tab }: { tab: string }) {
         {DESIGN_MODES.map((way) => {
           const Icon = ICONS[way]
           return (
-            <ToggleGroupItem key={way} value={way} className="gap-1.5 text-[12.5px]">
+            <ToggleGroupItem key={way} value={way} className="gap-1.5 text-[13px]">
               <Icon aria-hidden className="size-3.5" />
               {t(`browser.design.${way}`)}
             </ToggleGroupItem>

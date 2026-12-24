@@ -122,7 +122,7 @@ export function EmptyGroup({ id, several, focused }: Props) {
                   key={f}
                   value={`file ${f}`}
                   onSelect={() => app().openPreview({ projectId }, f)}
-                  className="font-mono text-[12.5px]"
+                  className="font-mono text-[13px]"
                 >
                   {f}
                 </CommandItem>

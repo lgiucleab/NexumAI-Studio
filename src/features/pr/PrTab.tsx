@@ -137,7 +137,7 @@ export function PrTab({ target, number }: { target: GitTarget; number: number })
         </TabsTrigger>
       </TabsList>
       {error && (
-        <p role="alert" className="border-t border-border px-3.5 py-1.5 text-[12.5px] text-danger">
+        <p role="alert" className="border-t border-border px-3.5 py-1.5 text-[13px] text-danger">
           {errorText(error)}
         </p>
       )}

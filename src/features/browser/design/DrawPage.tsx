@@ -105,7 +105,7 @@ export function DrawPage({ tab }: { tab: string }) {
           {TOOLS.map((k) => {
             const Icon = ICONS[k]
             return (
-              <ToggleGroupItem key={k} value={k} className="gap-1.5 text-[12.5px]">
+              <ToggleGroupItem key={k} value={k} className="gap-1.5 text-[13px]">
                 <Icon aria-hidden className="size-3.5" />
                 {t(`browser.design.${k}`)}
               </ToggleGroupItem>

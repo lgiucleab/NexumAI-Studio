@@ -45,7 +45,7 @@ export function RepoChips({ projectId }: { projectId: string }) {
       {rows.map((r) => (
         <span
           key={r.name}
-          className="flex max-w-full items-center gap-1.5 rounded-md border border-input px-2 py-0.5 text-[12.5px]"
+          className="flex max-w-full items-center gap-1.5 rounded-md border border-input px-2 py-0.5 text-[13px]"
         >
           <label className="flex min-w-0 items-center gap-1.5">
             <Checkbox

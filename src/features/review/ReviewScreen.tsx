@@ -25,9 +25,6 @@ import { ViewMenu } from './ViewMenu'
 import { cn } from '../../lib/cn'
 import { targetKey, useApp } from '../../stores/app'
 
-const BTN =
-  'rounded-[7px] border border-input bg-default px-2.5 py-0.5 text-[13px] disabled:opacity-40'
-
 /** How often the open file is read again. */
 const RELOAD_MS = 5000
 
@@ -147,7 +144,7 @@ export function ReviewScreen() {
         <h1 className="text-[14px] font-semibold">{t('review.title')}</h1>
         {review.path && <span className="truncate font-mono text-[13px]">{review.path}</span>}
         {diff && diff.hunks.length > 0 && !compare && (
-          <span className="text-[12.5px] text-faint">
+          <span className="text-[13px] text-faint">
             {left ? t('review.chunksLeft', { count: left }) : t('review.allKept')}
           </span>
         )}
@@ -237,7 +234,7 @@ export function ReviewScreen() {
               title={f.path}
               onClick={() => void select(f.path)}
               className={cn(
-                'flex w-full items-center gap-2 px-3.5 py-1 text-left text-[13.5px]',
+                'flex w-full items-center gap-2 px-3.5 py-1 text-left text-[14px]',
                 f.path === review.path && 'bg-default'
               )}
             >
@@ -271,11 +268,11 @@ export function ReviewScreen() {
             <OtherComments target={review.target} listed={files.map((f) => f.path)} />
           )}
           {(compare?.files ?? files)?.length === 0 ? (
-            <p className="text-[13.5px] text-faint">
+            <p className="text-[14px] text-faint">
               {t(compare ? 'review.noDifference' : 'review.noChanges')}
             </p>
           ) : !review.path ? (
-            <p className="text-[13.5px] text-faint">{t('review.pick')}</p>
+            <p className="text-[14px] text-faint">{t('review.pick')}</p>
           ) : conflict ? (
             <ConflictView
               conflict={conflict}
@@ -316,8 +313,14 @@ export function ReviewScreen() {
             {t(undo === 'file' ? 'review.undoFileBody' : 'review.undoChunkBody')}
           </DialogDescription>
           <div className="flex justify-end gap-2">
-            <DialogClose className={BTN}>{t('review.cancel')}</DialogClose>
-            <button
+            <DialogClose asChild>
+              <Button variant="outline" size="sm">
+                {t('review.cancel')}
+              </Button>
+            </DialogClose>
+            <Button
+              variant="destructive"
+              size="sm"
               type="button"
               onClick={() => {
                 const u = undo
@@ -326,10 +329,9 @@ export function ReviewScreen() {
                 }
                 setUndo(null)
               }}
-              className="rounded-[7px] bg-red px-3 py-1 text-[13px] font-semibold text-background"
             >
               {t('review.undoConfirm')}
-            </button>
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

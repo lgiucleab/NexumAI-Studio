@@ -130,7 +130,7 @@ export function McpServersSection() {
         </Button>
       </div>
       {error && <p className="text-[13px] text-red">{errorText(error)}</p>}
-      {data?.length === 0 && <p className="text-[13.5px] text-faint">{t('mcp.none')}</p>}
+      {data?.length === 0 && <p className="text-[14px] text-faint">{t('mcp.none')}</p>}
       <ul className={ROWS}>
         {data?.map((server) => {
           const { setup, places, missing } = server
@@ -218,7 +218,7 @@ function Row(p: {
         <div className="truncate font-mono text-[12px] text-muted-foreground" title={p.detail}>
           {p.detail}
         </div>
-        <div className="text-[12.5px] text-faint">
+        <div className="text-[13px] text-faint">
           {[
             clients.length > 0
               ? clients.map((c) => t(`clients.${c}`)).join(', ')
@@ -226,7 +226,7 @@ function Row(p: {
             ...(p.where && clients.length > 0 ? [p.where] : [])
           ].join(' · ')}
         </div>
-        {p.warning && <div className="text-[12.5px] text-warning">{p.warning}</div>}
+        {p.warning && <div className="text-[13px] text-warning">{p.warning}</div>}
       </div>
       <div className="flex flex-none items-center gap-1.5">
         {p.health === 'needsSignIn' && p.onSignIn ? (

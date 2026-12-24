@@ -215,7 +215,7 @@ function ConnectDialog({
             void connect()
           }}
         >
-          <p className="text-[13.5px] text-muted-foreground">
+          <p className="text-[14px] text-muted-foreground">
             {t(`settings.integrations.${source}Help`)}
           </p>
           <Button

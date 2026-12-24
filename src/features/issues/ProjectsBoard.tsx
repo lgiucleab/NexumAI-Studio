@@ -97,7 +97,7 @@ function Columns(p: { projectId: string; number: number; version: number }) {
           aria-label={c.name}
           className="flex w-64 flex-none flex-col rounded-lg bg-default/40"
         >
-          <h3 className="flex justify-between px-3 pt-2.5 pb-1.5 text-[12.5px] text-muted-foreground">
+          <h3 className="flex justify-between px-3 pt-2.5 pb-1.5 text-[13px] text-muted-foreground">
             <span className="truncate">{c.name}</span>
             <span className="tabular-nums">{c.cards.length}</span>
           </h3>

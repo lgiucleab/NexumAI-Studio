@@ -6,6 +6,7 @@
  * URL or npm package for Gemini and OpenCode). Banners cover a missing CLI
  * and a provider with no account.
  */
+import { Button } from '@/components/ui/button'
 import { toastError } from '../../lib/toast'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -169,13 +170,15 @@ export function PluginsScreen({ only }: { only?: 'skills' } = {}) {
           </h2>
           <AccountPicker accounts={accounts} />
           {skillsOnly && current && (
-            <button
+            <Button
               type="button"
               onClick={() => setLinks(true)}
-              className="ml-auto rounded-md bg-default px-2.5 py-1 text-[12.5px] hover:bg-secondary"
+              variant="secondary"
+              size="toolbar"
+              className="ml-auto"
             >
               {t('market.share.links')}
-            </button>
+            </Button>
           )}
           {skillsOnly && (
             <input
@@ -185,21 +188,23 @@ export function PluginsScreen({ only }: { only?: 'skills' } = {}) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className={cn(
-                'h-7 w-56 rounded-md border border-input bg-transparent px-2 text-[12.5px] outline-none placeholder:text-faint focus:border-muted-foreground',
+                'h-7 w-56 rounded-md border border-input bg-transparent px-2 text-[13px] outline-none placeholder:text-faint focus:border-muted-foreground',
                 !current && 'ml-auto'
               )}
             />
           )}
           {hasAccount && !skillsOnly && (
-            <button
+            <Button
               type="button"
               aria-expanded={fromSource}
               onClick={() => setSourceFor(fromSource ? null : m.client)}
-              className="ml-auto flex items-center gap-1.5 rounded-lg bg-default px-3 py-1.5 text-[13.5px] hover:bg-secondary"
+              variant="secondary"
+              size="sm"
+              className="ml-auto"
             >
               <PlusIcon width={12} height={12} />
               {t('market.addFromSource')}
-            </button>
+            </Button>
           )}
         </div>
         <div className="px-6">
@@ -209,15 +214,11 @@ export function PluginsScreen({ only }: { only?: 'skills' } = {}) {
       <div className="flex min-h-0 flex-1">
         <div ref={setScroller} className="min-w-0 flex-1 overflow-y-auto px-6 pb-6">
           {!hasAccount ? (
-            <div className="mt-6 flex items-center gap-3 rounded-[10px] border border-input bg-surface px-4 py-3 text-[13.5px] text-muted-foreground">
+            <div className="mt-6 flex items-center gap-3 rounded-[10px] border border-input bg-surface px-4 py-3 text-[14px] text-muted-foreground">
               {t('market.noAccounts', { client: clientName })}
-              <button
-                type="button"
-                onClick={() => setAdding(true)}
-                className="ml-auto rounded-[7px] bg-primary px-3 py-1 font-semibold text-primary-foreground"
-              >
+              <Button type="button" onClick={() => setAdding(true)} size="sm" className="ml-auto">
                 {t('market.addAccount', { client: clientName })}
-              </button>
+              </Button>
             </div>
           ) : (
             <>
@@ -256,7 +257,7 @@ export function PluginsScreen({ only }: { only?: 'skills' } = {}) {
                 <div className="flex items-center gap-3.5 border-b border-border py-3.5">
                   <div className="min-w-0 flex-1">
                     {t('market.syncTitle')}
-                    <p className="mt-0.5 text-[13.5px] text-muted-foreground">
+                    <p className="mt-0.5 text-[14px] text-muted-foreground">
                       {syncReady ? t('market.syncBody') : t('market.syncOff')}
                     </p>
                   </div>

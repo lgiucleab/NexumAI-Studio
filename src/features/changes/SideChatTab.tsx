@@ -182,7 +182,7 @@ function SideChat({ mainKey }: { mainKey: string }) {
         <Empty text={t('sidechat.empty')} />
       )}
       {options.permissionMode !== PLAN && (
-        <p className="mx-3 mb-2 text-[12.5px] text-caution">{t('sidechat.editsNote')}</p>
+        <p className="mx-3 mb-2 text-[13px] text-caution">{t('sidechat.editsNote')}</p>
       )}
       {main && (
         <div className="mx-3 mb-1.5">
@@ -190,7 +190,7 @@ function SideChat({ mainKey }: { mainKey: string }) {
             type="button"
             disabled={asking || !account}
             onClick={() => void ask()}
-            className="rounded-full border border-input px-2.5 py-0.5 text-[12.5px] text-muted-foreground hover:bg-default hover:text-foreground disabled:opacity-50"
+            className="rounded-full border border-input px-2.5 py-0.5 text-[13px] text-muted-foreground hover:bg-default hover:text-foreground disabled:opacity-50"
           >
             {asking ? t('sidechat.asking') : t('sidechat.ask')}
           </button>

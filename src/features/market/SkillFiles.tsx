@@ -18,10 +18,10 @@ export function SkillFiles({ skill }: { skill: SkillPreview }) {
       <div className="max-h-[40vh] overflow-y-auto rounded-lg border border-border px-3 py-1">
         {skill.files.map((file) => (
           <details key={file.path} className="py-1">
-            <summary className="cursor-pointer font-mono text-[12.5px] break-all">
+            <summary className="cursor-pointer font-mono text-[13px] break-all">
               {file.path}
               {file.script && (
-                <span className="ml-2 font-sans text-[11.5px] text-caution">
+                <span className="ml-2 font-sans text-[12px] text-caution">
                   {t('market.share.script')}
                 </span>
               )}

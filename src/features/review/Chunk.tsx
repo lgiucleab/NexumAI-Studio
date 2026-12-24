@@ -33,9 +33,9 @@ export function Chunk({ hunk, path, comments, untracked, busy, onKeep, onUndo }:
       )}
     >
       <div className="flex items-center gap-2 border-b border-border bg-default px-3 py-1">
-        <span className="font-mono text-[12.5px] text-faint">{hunk.header}</span>
+        <span className="font-mono text-[13px] text-faint">{hunk.header}</span>
         {hunk.kept && (
-          <span className="flex items-center gap-1 text-[12.5px] text-green">
+          <span className="flex items-center gap-1 text-[13px] text-green">
             <CheckIcon />
             {t('review.kept')}
           </span>

@@ -104,7 +104,7 @@ export function NoteEditor({ tab }: { tab: string }) {
           onValueChange={(v) => v && change(tab, { intent: v as Intent })}
         >
           {INTENTS.map((k) => (
-            <ToggleGroupItem key={k} value={k} className="text-[12.5px]">
+            <ToggleGroupItem key={k} value={k} className="text-[13px]">
               {t(`browser.design.${k}`)}
             </ToggleGroupItem>
           ))}

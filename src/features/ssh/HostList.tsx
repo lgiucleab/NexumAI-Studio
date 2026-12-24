@@ -101,7 +101,7 @@ function Row(p: {
     <li aria-label={host.name} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
       <div className="min-w-40 flex-1">
         <div className="truncate text-sm">{host.name}</div>
-        <div className="truncate text-[12.5px] text-muted-foreground">
+        <div className="truncate text-[13px] text-muted-foreground">
           {through ? t('ssh.through', { host: through }) : (address ?? host.host)}
         </div>
       </div>
@@ -111,7 +111,7 @@ function Row(p: {
           {t(`ssh.state.${state}`)}
         </span>
         {helper && (
-          <span className="block text-[12.5px] text-muted-foreground">
+          <span className="block text-[13px] text-muted-foreground">
             {helper === 'on' && running > 0
               ? t('ssh.running', { n: running })
               : t(`ssh.helper.${helper}`)}
@@ -177,7 +177,7 @@ function Row(p: {
         </DropdownMenu>
       </div>
       {error && (
-        <p role="alert" className="w-full text-[12.5px] text-red">
+        <p role="alert" className="w-full text-[13px] text-red">
           {errorText(error)}
         </p>
       )}

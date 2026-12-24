@@ -61,7 +61,7 @@ export function DeleteAccount() {
     <div data-setting="deleteAccount" className="flex items-center justify-between gap-6 py-3.5">
       <div className="min-w-0">
         <div className="text-[14px]">{t('settings.deleteAccount.button')}</div>
-        <p className="mt-0.5 text-[13.5px] text-muted-foreground">
+        <p className="mt-0.5 text-[14px] text-muted-foreground">
           {t('settings.deleteAccount.body')}
         </p>
       </div>
@@ -80,7 +80,7 @@ export function DeleteAccount() {
             <TriangleAlertIcon aria-hidden className="size-5 flex-none text-destructive" />
             <DialogTitle className="text-[15px]">{t('settings.deleteAccount.title')}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-3 text-[13.5px]">
+          <div className="space-y-3 text-[14px]">
             <div className="space-y-1.5 text-muted-foreground">
               <p>{t('settings.deleteAccount.goes')}</p>
               <p>{t('settings.deleteAccount.stays')}</p>

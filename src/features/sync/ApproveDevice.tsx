@@ -24,7 +24,7 @@ export function ApproveDevice() {
     // Closing without a choice leaves the request pending; it reopens on the next poll.
     <Dialog open onOpenChange={() => {}}>
       <DialogContent className="w-[520px]">
-        <DialogTitle className="text-[16px]">{t('sync.approveTitle')}</DialogTitle>
+        <DialogTitle className="text-[15px]">{t('sync.approveTitle')}</DialogTitle>
         {request.tampered ? (
           <p className="rounded-[10px] border border-red/30 bg-red/10 px-3 py-2.5 text-[13px] text-red">
             {t('sync.tampered')}

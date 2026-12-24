@@ -125,7 +125,7 @@ function MediaFile({ target, path }: Props) {
           <button
             type="button"
             onClick={() => void api.openProjectFile(target, path).catch(toastError)}
-            className="rounded-md border border-border bg-default px-2 py-0.5 text-[12.5px] hover:text-foreground"
+            className="rounded-md border border-border bg-default px-2 py-0.5 text-[13px] hover:text-foreground"
           >
             {t('changes.openFile')}
           </button>

@@ -71,7 +71,7 @@ export function FileRow(p: Props) {
           <span
             // A folder only repeats what its files say.
             aria-hidden={folder || undefined}
-            className={cn('w-3 text-center text-[11.5px] font-semibold', letterClass(p.letter))}
+            className={cn('w-3 text-center text-[12px] font-semibold', letterClass(p.letter))}
           >
             {p.letter}
           </span>

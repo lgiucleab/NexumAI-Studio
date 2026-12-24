@@ -237,7 +237,7 @@ export function RightPanel() {
                     type="button"
                     onClick={() => openItem(k)}
                     className={cn(
-                      'flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13.5px] text-muted-foreground hover:bg-default/60 hover:text-foreground',
+                      'flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-[14px] text-muted-foreground hover:bg-default/60 hover:text-foreground',
                       // The divider above Side chat, as in the + card.
                       k === 'sidechat' && 'mt-1 border-t border-border pt-2'
                     )}
@@ -397,7 +397,7 @@ function TabButton({ tab, active }: { tab: PanelTab; active: boolean }) {
             closePanelTab(tab.id)
           }}
           className={cn(
-            'grid h-4 w-4 flex-none place-items-center rounded text-faint hover:bg-default hover:text-foreground focus-visible:opacity-100',
+            'hit grid h-4 w-4 flex-none place-items-center rounded text-faint hover:bg-default hover:text-foreground focus-visible:opacity-100',
             !active && 'opacity-0 group-hover:opacity-100'
           )}
         >

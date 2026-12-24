@@ -88,7 +88,7 @@ export function IssueDrawer({
           ) : (
             <>
               <Fields {...{ source, busy }} page={data} onEdit={(c) => void edit(c)} />
-              <div className="text-[13.5px] select-text">
+              <div className="text-[14px] select-text">
                 {data.body.trim() ? (
                   <Markdown text={data.body} />
                 ) : (
@@ -96,14 +96,14 @@ export function IssueDrawer({
                 )}
               </div>
               <section aria-label={t('issues.comments')} className="flex flex-col gap-2">
-                <h3 className="text-[12.5px] text-muted-foreground">{t('issues.comments')}</h3>
+                <h3 className="text-[13px] text-muted-foreground">{t('issues.comments')}</h3>
                 {data.comments.map((c, i) => (
                   <article key={i} className="rounded-lg border border-border px-3 py-2">
-                    <div className="mb-1 flex gap-2 text-[12.5px]">
+                    <div className="mb-1 flex gap-2 text-[13px]">
                       <span className="font-medium">{c.author}</span>
                       <span className="text-faint">{timeAgo(c.at)}</span>
                     </div>
-                    <div className="text-[13.5px] select-text">
+                    <div className="text-[14px] select-text">
                       <Markdown text={c.body} />
                     </div>
                   </article>

@@ -3,6 +3,7 @@
  * files in green with an "A"), "Show N more", "View changes" and Undo, which
  * asks first and puts the reply's files back as they were before it.
  */
+import { Button } from '@/components/ui/button'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CodeIcon } from '../../components/icons'
@@ -89,7 +90,7 @@ export function ChangedFiles({
   }
 
   return (
-    <div className="overflow-hidden rounded-[14px] border border-border bg-surface text-[14.5px] animate-rise">
+    <div className="overflow-hidden rounded-[14px] border border-border bg-surface text-[14px] animate-rise">
       <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
         <span>{t('chat.changedFiles', { count: item.files })}</span>
         {onUndo &&
@@ -106,21 +107,22 @@ export function ChangedFiles({
                 <p>{t('chat.undo.confirm', { count: item.files })}</p>
                 {error && <p className="mt-2 text-red">{error}</p>}
                 <div className="mt-3 flex justify-end gap-1.5">
-                  <button
+                  <Button
                     type="button"
                     onClick={() => setConfirm(false)}
-                    className="rounded-md bg-default px-2.5 py-1 hover:bg-input"
+                    variant="secondary"
+                    size="toolbar"
                   >
                     {t('common.cancel')}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     disabled={state === 'busy'}
                     onClick={() => void undo()}
-                    className="rounded-md bg-primary px-2.5 py-1 text-primary-foreground disabled:opacity-50"
+                    size="toolbar"
                   >
                     {t('chat.undo.go')}
-                  </button>
+                  </Button>
                 </div>
               </PopoverContent>
             </Popover>

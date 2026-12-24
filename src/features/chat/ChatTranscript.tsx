@@ -131,7 +131,7 @@ function Entry({
             <button
               type="button"
               onClick={() => onSendText(item.text)}
-              className="mt-1 rounded-md border border-input px-2 py-0.5 text-[12.5px] text-muted-foreground hover:bg-default hover:text-foreground"
+              className="mt-1 rounded-md border border-input px-2 py-0.5 text-[13px] text-muted-foreground hover:bg-default hover:text-foreground"
             >
               {t('sidechat.sendToMain')}
             </button>
@@ -430,7 +430,7 @@ export function ChatTranscript({
           />
           {thinking && (
             <div className="mx-auto w-full max-w-(--chat-content-max-width)">
-              <span className="shimmer text-[14.5px]">{t('chat.thinking')}</span>
+              <span className="shimmer text-[14px]">{t('chat.thinking')}</span>
             </div>
           )}
         </div>

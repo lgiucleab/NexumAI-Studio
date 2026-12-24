@@ -2,6 +2,7 @@
  * Starts a compare: two accounts and one prompt. Start opens two new chats
  * side by side and sends the prompt to both (see `startCompare`).
  */
+import { Button } from '@/components/ui/button'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog'
@@ -24,18 +25,17 @@ export function CompareButton({ onOpen }: { onOpen: () => void }) {
   const { t } = useTranslation()
   const ready = useUsable().length >= 2
   const button = (
-    <button
+    <Button
       type="button"
       // aria-disabled, not disabled: the tooltip still shows on hover.
       aria-disabled={!ready || undefined}
       onClick={() => ready && onOpen()}
-      className={cn(
-        'rounded-[7px] border border-input bg-default px-2.5 py-0.5 text-[13px]',
-        !ready && 'cursor-default opacity-50'
-      )}
+      variant="outline"
+      size="toolbar"
+      className={cn(!ready && 'cursor-default opacity-50')}
     >
       {t('compare.button')}
-    </button>
+    </Button>
   )
   return ready ? button : <Tip label={t('compare.needTwo')}>{button}</Tip>
 }
@@ -118,13 +118,14 @@ export function CompareForm({ projectId, accountId, onStarted, autoFocus = false
           className="resize-none rounded-md border border-input bg-background px-2 py-1.5 text-[14px] text-foreground outline-none focus:border-attention"
         />
       </label>
-      <button
+      <Button
         type="submit"
         disabled={busy || same || !a || !b || !text.trim()}
-        className="self-end rounded-[7px] bg-primary px-3 py-1 text-[13px] font-semibold text-primary-foreground disabled:opacity-40"
+        size="sm"
+        className="self-end"
       >
         {t(busy ? 'compare.starting' : 'compare.start')}
-      </button>
+      </Button>
     </form>
   )
 }

@@ -83,7 +83,7 @@ function Form({ request }: { request: SendRequest }) {
     >
       {choice ? (
         <div className="flex flex-col gap-1.5">
-          <span className="text-[12.5px] text-muted-foreground">{t('send.to')}</span>
+          <span className="text-[13px] text-muted-foreground">{t('send.to')}</span>
           <Select value={choice} onValueChange={setPicked}>
             <SelectTrigger aria-label={t('send.to')} className="w-full">
               <SelectValue />
@@ -104,14 +104,14 @@ function Form({ request }: { request: SendRequest }) {
             </SelectContent>
           </Select>
           {chat?.status === 'running' && (
-            <span className="text-[12.5px] text-muted-foreground">{t('send.waits')}</span>
+            <span className="text-[13px] text-muted-foreground">{t('send.waits')}</span>
           )}
         </div>
       ) : (
         <p className="text-[13px] text-muted-foreground">{t('send.nobody')}</p>
       )}
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={id} className="text-[12.5px] text-muted-foreground">
+        <label htmlFor={id} className="text-[13px] text-muted-foreground">
           {t('send.message')}
         </label>
         <Textarea
@@ -120,7 +120,7 @@ function Form({ request }: { request: SendRequest }) {
           value={text}
           onChange={(e) => setText(e.target.value)}
           spellCheck={false}
-          className="max-h-[45vh] min-h-40 font-mono text-[12.5px]"
+          className="max-h-[45vh] min-h-40 font-mono text-[13px]"
         />
       </div>
       <DialogFooter>

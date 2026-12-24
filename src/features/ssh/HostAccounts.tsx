@@ -72,7 +72,7 @@ export function HostAccounts({ host, onSignIn, picked, onPick }: Props) {
                   {t('accounts.signIn')}
                 </Button>
               ) : (
-                <span className="flex-none text-[12.5px] text-muted-foreground">
+                <span className="flex-none text-[13px] text-muted-foreground">
                   {t(typeof known === 'object' ? 'ssh.signedInThere' : 'accounts.statusUnknown')}
                 </span>
               )}
@@ -85,7 +85,7 @@ export function HostAccounts({ host, onSignIn, picked, onPick }: Props) {
           {t(asking ? 'ssh.looking' : 'ssh.noAgents', { name: host.name })}
         </p>
       )}
-      <p className="pt-1 text-[12.5px] text-faint">{t('ssh.signInHint', { name: host.name })}</p>
+      <p className="pt-1 text-[13px] text-faint">{t('ssh.signInHint', { name: host.name })}</p>
     </>
   )
 }

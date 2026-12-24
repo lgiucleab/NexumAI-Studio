@@ -254,7 +254,7 @@ export function ChatMenu({ session, children }: { session: Session; children: Re
                       style={{ background: account.color }}
                     />
                     <span className="truncate">{account.name}</span>
-                    <span className="ml-auto pl-3 text-[12.5px] text-faint">
+                    <span className="ml-auto pl-3 text-[13px] text-faint">
                       {t(`clients.${account.client}`)}
                     </span>
                   </ContextMenuItem>

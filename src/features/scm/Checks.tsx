@@ -156,7 +156,7 @@ export function Checks({
           type="button"
           aria-expanded={rest}
           onClick={() => setRest(!rest)}
-          className="flex items-center gap-1.5 px-2.5 py-1 text-left text-[12.5px] text-muted-foreground"
+          className="flex items-center gap-1.5 px-2.5 py-1 text-left text-[13px] text-muted-foreground"
         >
           <span className="min-w-0 flex-1 truncate">{summary.join(DOT)}</span>
           <ChevronRightIcon

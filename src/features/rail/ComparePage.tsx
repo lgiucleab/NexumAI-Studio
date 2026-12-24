@@ -80,7 +80,7 @@ function OpenComparison() {
       </h3>
       <div className="flex items-center gap-3 border-b border-border px-6 py-2.5">
         <span aria-hidden className="size-[7px] flex-none rounded-full bg-accent" />
-        <span className="min-w-0 flex-1 truncate text-[13.5px]">{line}</span>
+        <span className="min-w-0 flex-1 truncate text-[14px]">{line}</span>
         <Button variant="outline" size="sm" onClick={() => useApp.getState().setScreen('work')}>
           {t('rail.compare.show')}
         </Button>

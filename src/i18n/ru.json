@@ -948,7 +948,8 @@
     },
     "short": {
       "more": "Ещё",
-      "usage": "Расход"
+      "usage": "Расход",
+      "automations": "Автомат."
     }
   },
   "terminal": {

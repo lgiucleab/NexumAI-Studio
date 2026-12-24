@@ -3,6 +3,7 @@
  * is read-only here, and "Continue here" starts a new local session whose
  * first message is a summary of this one, made by one run of the CLI.
  */
+import { Button } from '@/components/ui/button'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ClientBadge } from '../../components/ClientBadge'
@@ -51,22 +52,25 @@ export function ContinueHere({ session }: { session: Session }) {
               </select>
             </label>
             {project?.path ? (
-              <button
+              <Button
                 type="button"
-                className="ml-auto rounded-lg bg-primary px-3.5 py-1.5 font-medium text-primary-foreground disabled:opacity-50"
+                size="sm"
+                className="ml-auto"
                 disabled={continuing || !account}
                 onClick={() => account && void continueHere(session.id, account.id)}
               >
                 {t(continuing ? 'chat.remote.continuing' : 'chat.remote.continue')}
-              </button>
+              </Button>
             ) : (
-              <button
+              <Button
                 type="button"
-                className="ml-auto rounded-lg border border-input bg-default px-3.5 py-1.5"
+                variant="outline"
+                size="sm"
+                className="ml-auto"
                 onClick={() => void chooseFolder(session.projectId)}
               >
                 {t('chat.remote.chooseFolderFirst')}
-              </button>
+              </Button>
             )}
           </div>
           {account && (

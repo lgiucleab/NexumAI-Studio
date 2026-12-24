@@ -116,7 +116,7 @@ function Row({ automation, onOpen }: { automation: api.Automation; onOpen: () =>
   return (
     <tr aria-label={setup.name} className="border-b border-border hover:bg-accent/40">
       <td className="py-2 pr-3 pl-6">
-        <button type="button" className="font-medium hover:underline" onClick={onOpen}>
+        <button type="button" className="h-6 font-medium hover:underline" onClick={onOpen}>
           {setup.name}
         </button>
         <div className="text-[12px] text-faint">{place}</div>
@@ -128,7 +128,6 @@ function Row({ automation, onOpen }: { automation: api.Automation; onOpen: () =>
       <td className="max-w-60 px-3">{lastRun && <RunState run={lastRun} />}</td>
       <td className="pr-6 pl-3">
         <Switch
-          size="sm"
           aria-label={t('automations.onName', { name: setup.name })}
           checked={setup.enabled}
           onCheckedChange={(on) => void run(() => api.automationsSetEnabled(id, on))}

@@ -138,7 +138,7 @@ export function AgentBar({ agent, onBack }: { agent: Subagent; onBack: () => voi
       >
         <ChevronLeft aria-hidden className="size-3.5" />
         {t('chat.activity.back')}
-        <kbd className="ml-1 text-[11.5px] text-faint">{t('chat.activity.esc')}</kbd>
+        <kbd className="ml-1 text-[12px] text-faint">{t('chat.activity.esc')}</kbd>
       </button>
       <span className="min-w-0 truncate text-muted-foreground">{name}</span>
     </div>

@@ -2,6 +2,7 @@
  * Under a compare's two panes: one composer that sends to both chats, and
  * Stop both. Closing it gives each pane its own composer back.
  */
+import { Button } from '@/components/ui/button'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { XIcon } from '../../components/icons'
@@ -43,22 +44,18 @@ export function CompareBar() {
       <div className="flex items-center gap-2 text-[13px] text-faint">
         {t('compare.hint')}
         <div className="ml-auto flex items-center gap-1.5">
-          <button
+          <Button
             type="button"
             disabled={!running}
             onClick={() => void state.stopBoth()}
-            className="rounded-[7px] border border-input bg-default px-2.5 py-0.5 text-foreground disabled:opacity-40"
+            variant="outline"
+            size="toolbar"
           >
             {t('compare.stopBoth')}
-          </button>
-          <button
-            type="button"
-            disabled={!text.trim()}
-            onClick={send}
-            className="rounded-[7px] bg-primary px-2.5 py-0.5 font-semibold text-primary-foreground disabled:opacity-40"
-          >
+          </Button>
+          <Button type="button" disabled={!text.trim()} onClick={send} size="toolbar">
             {t('compare.sendBoth')}
-          </button>
+          </Button>
           <button
             type="button"
             aria-label={t('compare.close')}

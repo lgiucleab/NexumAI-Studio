@@ -190,7 +190,7 @@ export function UsagePanel(p: {
                   <span className="flex gap-3.5 pl-[30px]">
                     {windowsOf(r.usage, t).map((w) => (
                       <span key={w.short} className="flex items-center gap-1.5 text-[11px]">
-                        <span className="text-[10px] text-muted-foreground">{w.short}</span>
+                        <span className="text-[11px] text-muted-foreground">{w.short}</span>
                         <Gauge pct={value(w.pct)} className="h-[5px] w-7" />
                         {t('statusBar.pct', { pct: value(w.pct) })}
                       </span>

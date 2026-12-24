@@ -116,7 +116,7 @@ export function SkillLinksDialog({
             {alert}
             {mine.length > 0 && (
               <section aria-label={t('market.share.mine')} className="min-h-0">
-                <h3 className="text-[12.5px] font-medium text-muted-foreground">
+                <h3 className="text-[13px] font-medium text-muted-foreground">
                   {t('market.share.mine')}
                 </h3>
                 <ul className="max-h-[36vh] divide-y divide-border overflow-y-auto">

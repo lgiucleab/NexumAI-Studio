@@ -31,7 +31,7 @@ export function OtherComments({ target, listed }: { target: GitTarget; listed: s
   const others = useCommentsOf(target).filter((c) => !listed.includes(c.path))
   return [...new Set(others.map((c) => c.path))].map((path) => (
     <section key={path} aria-label={path} className="mb-3">
-      <div className="mb-1 truncate font-mono text-[12.5px] text-faint">{path}</div>
+      <div className="mb-1 truncate font-mono text-[13px] text-faint">{path}</div>
       {others
         .filter((c) => c.path === path)
         .map((c) => (
@@ -54,9 +54,9 @@ export function CommentsBar({ target }: { target: GitTarget }) {
     toast.success(t('review.copied'))
   }
   return (
-    <footer className="flex items-center gap-3 border-t border-border px-4 py-2 text-[13.5px]">
+    <footer className="flex items-center gap-3 border-t border-border px-4 py-2 text-[14px]">
       <span>{t('review.commentCount', { n: waiting })}</span>
-      <span className="text-[12.5px] text-faint">{t('review.pickHint')}</span>
+      <span className="text-[13px] text-faint">{t('review.pickHint')}</span>
       <div className="ml-auto flex items-center gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={() => discardComments(target)}>
           {t('review.discard')}

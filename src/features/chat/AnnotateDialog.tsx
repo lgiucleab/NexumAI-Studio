@@ -240,7 +240,7 @@ export function AnnotateDialog({ source, onAdd, onClose }: Props) {
                   }}
                   placeholder={t('chat.annotate.note')}
                   aria-label={t('chat.annotate.noteFor', { n: i + 1 })}
-                  className="h-8 min-w-0 flex-1 rounded-md border border-input bg-transparent px-2.5 text-[13.5px] outline-none placeholder:text-faint focus-visible:ring-2 focus-visible:ring-ring"
+                  className="h-8 min-w-0 flex-1 rounded-md border border-input bg-transparent px-2.5 text-[14px] outline-none placeholder:text-faint focus-visible:ring-2 focus-visible:ring-ring"
                 />
                 <button
                   type="button"

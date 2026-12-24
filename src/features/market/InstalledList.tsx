@@ -30,7 +30,7 @@ function groupOf(item: MarketItem): Group {
 
 /** The group heading. */
 function Heading({ children }: { children: string }) {
-  return <h3 className="mt-5 mb-0.5 text-[12.5px] font-medium text-muted-foreground">{children}</h3>
+  return <h3 className="mt-5 mb-0.5 text-[13px] font-medium text-muted-foreground">{children}</h3>
 }
 
 /** Small text button used for Remove and Install. */
@@ -111,7 +111,7 @@ export function InstalledList({
                         <span
                           data-testid="hooks-flag"
                           title={t('market.hooksTip')}
-                          className="flex-none rounded-[5px] bg-caution/10 px-1.5 text-[11.5px] text-caution"
+                          className="flex-none rounded-[5px] bg-caution/10 px-1.5 text-[12px] text-caution"
                         >
                           {t('market.hooks')}
                         </span>

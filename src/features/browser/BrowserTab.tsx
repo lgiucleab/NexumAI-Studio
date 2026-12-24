@@ -176,7 +176,7 @@ export function BrowserTab({ tab }: { tab: Page }) {
           disabled={!src}
           onClick={() => (designing ? finish(tabId) : change(tabId, { on: true }))}
           className={cn(
-            'flex h-6 flex-none items-center gap-1 rounded-md px-1.5 text-[12.5px] text-muted-foreground hover:bg-default hover:text-foreground disabled:opacity-40',
+            'flex h-6 flex-none items-center gap-1 rounded-md px-1.5 text-[13px] text-muted-foreground hover:bg-default hover:text-foreground disabled:opacity-40',
             designing && 'bg-default text-foreground'
           )}
         >
@@ -210,7 +210,7 @@ export function BrowserTab({ tab }: { tab: Page }) {
       {designing && <DesignRow tab={tabId} />}
       <DownloadRows tab={tabId} />
       {refused && (
-        <p className="border-b border-border px-3 py-1.5 text-[12.5px] text-muted-foreground">
+        <p className="border-b border-border px-3 py-1.5 text-[13px] text-muted-foreground">
           {t('browser.refused')}
         </p>
       )}
@@ -282,7 +282,7 @@ function AddressField({ value, onGo }: { value: string; onGo: (text: string) => 
         spellCheck={false}
         autoCapitalize="off"
         autoCorrect="off"
-        className="w-full rounded-md border border-input bg-background px-2 py-0.5 font-mono text-[12.5px] text-foreground outline-none focus:border-attention"
+        className="w-full rounded-md border border-input bg-background px-2 py-0.5 font-mono text-[13px] text-foreground outline-none focus:border-attention"
       />
     </form>
   )
@@ -325,8 +325,8 @@ function Empty({ projectId }: { projectId: string }) {
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
-      <p className="text-[13.5px] text-foreground">{t('browser.emptyTitle')}</p>
-      <p className="text-[12.5px] text-muted-foreground">{t('browser.emptyHint')}</p>
+      <p className="text-[14px] text-foreground">{t('browser.emptyTitle')}</p>
+      <p className="text-[13px] text-muted-foreground">{t('browser.emptyHint')}</p>
       {commands.length === 1 && (
         <p className="font-mono text-[12px] text-faint">{commands[0].command}</p>
       )}

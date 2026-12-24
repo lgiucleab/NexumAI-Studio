@@ -129,9 +129,7 @@ function Form({ command }: { command: SavedCommand | null }) {
                 </SelectContent>
               </Select>
             ) : (
-              <p className="text-[12.5px] text-muted-foreground">
-                {t('errors.command.no_account')}
-              </p>
+              <p className="text-[13px] text-muted-foreground">{t('errors.command.no_account')}</p>
             )}
           </Field>
           <Field label={t('quick.prompt')} htmlFor={`${id}-text`}>
@@ -192,7 +190,7 @@ function Form({ command }: { command: SavedCommand | null }) {
 function Field(p: { label: string; htmlFor?: string; children: ReactNode }) {
   return (
     <div className="flex flex-col items-start gap-1.5">
-      <label htmlFor={p.htmlFor} className="text-[12.5px] text-muted-foreground">
+      <label htmlFor={p.htmlFor} className="text-[13px] text-muted-foreground">
         {p.label}
       </label>
       {p.children}

@@ -94,7 +94,7 @@ export function Pictures(p: { target: GitTarget; path: string; base?: string; ve
                       className="max-h-[60vh] max-w-full object-contain"
                     />
                   </div>
-                  <figcaption className="pt-1.5 text-center text-[12.5px] text-faint">
+                  <figcaption className="pt-1.5 text-center text-[13px] text-faint">
                     {caption(side, s)}
                   </figcaption>
                 </figure>
@@ -173,7 +173,7 @@ function Swipe({ before, after }: { before: string; after: string }) {
           style={{ left: `${at}%` }}
         />
       </div>
-      <p className="text-[12.5px] text-faint">{t('review.picture.hint')}</p>
+      <p className="text-[13px] text-faint">{t('review.picture.hint')}</p>
     </div>
   )
 }
@@ -187,7 +187,7 @@ function Overlay({ before, after }: { before: string; after: string }) {
       <div className="relative overflow-hidden rounded-[9px] border border-border bg-default">
         <Stacked before={before} after={after} style={{ opacity: 1 - shown / 100 }} />
       </div>
-      <div className="flex w-72 max-w-full items-center gap-3 text-[12.5px] text-faint">
+      <div className="flex w-72 max-w-full items-center gap-3 text-[13px] text-faint">
         <span>{t('review.picture.before')}</span>
         <Slider
           value={[shown]}

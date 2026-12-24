@@ -147,7 +147,7 @@ function Preview({ colors }: { colors: Record<string, string> }) {
   return (
     <pre
       aria-hidden
-      className="mt-2.5 overflow-hidden rounded-lg border border-border px-3 py-2.5 font-mono text-[12.5px]/[1.6]"
+      className="mt-2.5 overflow-hidden rounded-lg border border-border px-3 py-2.5 font-mono text-[13px]/[1.6]"
       style={{ background: all.background }}
     >
       {lines.map(([color, line]) => (

@@ -180,7 +180,7 @@ export function SettingsWindow() {
         )}
       >
         <header className="flex items-center justify-between border-b border-border pr-12 pl-5">
-          <DialogTitle className="mb-0 py-3.5 text-[16px] font-medium">
+          <DialogTitle className="mb-0 py-3.5 text-[15px] font-medium">
             {t('settings.title')}
           </DialogTitle>
           {!listOnly && <ComputerPicker />}

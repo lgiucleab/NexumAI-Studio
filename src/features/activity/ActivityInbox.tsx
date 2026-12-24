@@ -98,7 +98,7 @@ function InboxRow({
           </span>
           <span className="sr-only">{bold ? t('activity.unread') : t('activity.read')}</span>
           {thread.todo && (
-            <span className="mt-0.5 shrink-0 rounded-sm border border-border px-1 text-[10px] leading-4 font-medium text-muted-foreground">
+            <span className="mt-0.5 shrink-0 rounded-sm border border-border px-1 text-[11px] leading-4 font-medium text-muted-foreground">
               {t('activity.todo')}
             </span>
           )}

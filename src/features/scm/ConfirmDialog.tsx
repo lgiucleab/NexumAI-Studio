@@ -3,6 +3,7 @@
  * changes, force push (with "Don't ask again") and amending a pushed commit.
  * Focus starts on the confirm button, as in Orca.
  */
+import { Button } from '@/components/ui/button'
 import { useRef, useState } from 'react'
 import {
   Dialog,
@@ -71,27 +72,23 @@ export function ConfirmDialog({
             </label>
           )}
           <div className="flex justify-end gap-2">
-            <DialogClose
-              ref={cancel}
-              onClick={confirm.onCancel}
-              className="rounded-[7px] border border-input bg-default px-3 py-1 text-[13px]"
-            >
-              {confirm.cancel}
+            <DialogClose asChild>
+              <Button ref={cancel} variant="outline" size="sm" onClick={confirm.onCancel}>
+                {confirm.cancel}
+              </Button>
             </DialogClose>
-            <button
+            <Button
               ref={button}
               type="button"
               onClick={() => {
                 onClose()
                 confirm.run(skip)
               }}
-              className={cn(
-                'rounded-[7px] px-3 py-1 text-[13px] font-semibold',
-                confirm.danger ? 'bg-red text-background' : 'bg-primary text-primary-foreground'
-              )}
+              variant={confirm.danger ? 'destructive' : 'default'}
+              size="sm"
             >
               {confirm.confirm}
-            </button>
+            </Button>
           </div>
         </DialogContent>
       )}

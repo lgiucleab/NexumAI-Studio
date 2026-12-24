@@ -5,6 +5,7 @@
  * PR composer), the failure card, Changes and Staged, and the worktree card.
  * A non-repository gets the init offer.
  */
+import { Button } from '@/components/ui/button'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
@@ -27,10 +28,6 @@ import { RepoChanges } from '../scm/RepoChanges'
 import { ConfirmDialog } from '../scm/ConfirmDialog'
 import { WorktreeCard } from './WorktreeCard'
 import { DelayedLoadingStatus } from '../../components/ui/DelayedLoadingStatus'
-
-/** Small bordered button used for Init and Abort. */
-const BUTTON =
-  'rounded-[7px] border border-input bg-default px-2.5 py-1 text-[13px] text-foreground disabled:opacity-40'
 
 const NO_NAMES: string[] = []
 
@@ -95,14 +92,16 @@ function Changes({ target }: { target: GitTarget }) {
         {/* A new chat beside it says so itself, with the button. */}
         {t(besideNew ? 'changes.noGitHere' : 'changes.notRepo')}
         {projectId && !target.repo && !besideNew && (
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="toolbar"
+            className="self-start"
             disabled={scm.busy !== null}
             onClick={() => void scm.run('files', () => initGit(projectId))}
-            className={`${BUTTON} self-start`}
           >
             {t('changes.init')}
-          </button>
+          </Button>
         )}
       </div>
     )
@@ -178,22 +177,19 @@ function Changes({ target }: { target: GitTarget }) {
           )}
           <div className="col-start-2 flex gap-1.5">
             {conflicts > 0 && (
-              <button
-                type="button"
-                onClick={() => void openReview(target)}
-                className="rounded-[7px] bg-primary px-2.5 py-1 text-[13px] font-semibold text-primary-foreground"
-              >
+              <Button type="button" onClick={() => void openReview(target)} size="toolbar">
                 {t('changes.resolve')}
-              </button>
+              </Button>
             )}
-            <button
+            <Button
               type="button"
               disabled={scm.busy !== null}
               onClick={() => void scm.run('files', () => endMerge(target, true))}
-              className={BUTTON}
+              variant="outline"
+              size="toolbar"
             >
               {t('changes.abortMerge')}
-            </button>
+            </Button>
           </div>
         </Alert>
       )}

@@ -3,6 +3,7 @@
  * store to the header, transcript and composer. ⌘↵ (Ctrl+Enter)
  * allows and Esc denies the newest open permission card.
  */
+import { Button } from '@/components/ui/button'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as api from '../../lib/api'
@@ -105,20 +106,12 @@ export function ConfirmStop({
         <DialogTitle>{t('chat.confirmStop.title')}</DialogTitle>
         <DialogDescription>{t('chat.confirmStop.body')}</DialogDescription>
         <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="rounded-[7px] border border-input bg-default px-3 py-1 text-[13px]"
-          >
+          <Button type="button" onClick={onCancel} variant="outline" size="sm">
             {t('chat.confirmStop.cancel')}
-          </button>
-          <button
-            type="button"
-            onClick={onOk}
-            className="rounded-[7px] bg-primary px-3 py-1 text-[13px] font-semibold text-primary-foreground"
-          >
+          </Button>
+          <Button type="button" onClick={onOk} size="sm">
             {t('chat.confirmStop.ok')}
-          </button>
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

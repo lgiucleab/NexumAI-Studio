@@ -107,9 +107,7 @@ export function McpServerDialog({
           }}
         >
           {server ? (
-            <p className="font-mono text-[12.5px] break-all text-muted-foreground">
-              {setup.target}
-            </p>
+            <p className="font-mono text-[13px] break-all text-muted-foreground">{setup.target}</p>
           ) : (
             <>
               <Known
@@ -172,7 +170,7 @@ export function McpServerDialog({
               />
             ))}
           </fieldset>
-          <p className="text-[12.5px] text-faint">{t('mcp.newChats')}</p>
+          <p className="text-[13px] text-faint">{t('mcp.newChats')}</p>
           {problems.length > 0 && (
             <ul role="alert" className="text-[13px] break-words text-red">
               {problems.map((p) => (
@@ -221,7 +219,7 @@ function Field(p: {
       {note && (
         <p
           id={`${id}-note`}
-          className={cn('mt-1 text-[12.5px]', p.error ? 'text-red' : 'text-faint')}
+          className={cn('mt-1 text-[13px]', p.error ? 'text-red' : 'text-faint')}
         >
           {note}
         </p>
@@ -269,7 +267,7 @@ function Tick({
   children: ReactNode
 }) {
   return (
-    <label className="flex items-center gap-2 py-1 text-[13.5px]">
+    <label className="flex items-center gap-2 py-1 text-[14px]">
       <Checkbox
         checked={checked}
         disabled={disabled}
@@ -307,10 +305,10 @@ function AccountRow({
         <span className="text-muted-foreground">{account.name}</span>
       </Tick>
       {limit === 'noProjects' && (
-        <p className="pl-6 text-[12.5px] text-faint">{t('mcp.noProjects', { client })}</p>
+        <p className="pl-6 text-[13px] text-faint">{t('mcp.noProjects', { client })}</p>
       )}
       {limit === 'byHand' && setup.name && setup.target && (
-        <details className="pl-6 text-[12.5px] text-faint">
+        <details className="pl-6 text-[13px] text-faint">
           <summary className="cursor-pointer">{t('mcp.byHand', { client })}</summary>
           <pre className="mt-1 overflow-auto rounded-md border border-border bg-background p-2 font-mono text-[12px] text-foreground select-text">
             {byHand(account.client, setup)}
@@ -318,7 +316,7 @@ function AccountRow({
         </details>
       )}
       {account.client === 'open_code' && wasOn && !on && (
-        <p className="pl-6 text-[12.5px] text-warning">
+        <p className="pl-6 text-[13px] text-warning">
           {t('mcp.removeOpenCode', { name: setup.name })}
         </p>
       )}

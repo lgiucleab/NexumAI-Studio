@@ -249,7 +249,7 @@ function Tab({ content, group, index, active, focused, lifted, liftedFrom, onLif
                 app().closeTab(key)
               }}
               className={cn(
-                'grid h-4 w-4 flex-none place-items-center rounded text-faint hover:bg-default hover:text-foreground',
+                'hit grid h-4 w-4 flex-none place-items-center rounded text-faint hover:bg-default hover:text-foreground',
                 !active && 'opacity-0 group-hover:opacity-100'
               )}
             >

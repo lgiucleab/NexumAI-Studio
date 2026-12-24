@@ -34,7 +34,7 @@ export function CrewCard({ session }: { session: Session }) {
       aria-label={t('teams.crew.workers')}
       className="mx-[18px] mb-2.5 max-h-48 overflow-y-auto rounded-[10px] border border-border bg-panel-field px-3 py-2"
     >
-      <h3 className="pb-1 text-[12.5px] text-muted-foreground">
+      <h3 className="pb-1 text-[13px] text-muted-foreground">
         {t('teams.crew.count', { n: workers.length })}
       </h3>
       <ul>
@@ -49,7 +49,7 @@ export function CrewCard({ session }: { session: Session }) {
               >
                 {chat && <ClientBadge client={chat.client} size={16} />}
                 <span className="min-w-0 flex-1 truncate text-foreground">{chat?.title}</span>
-                <span className={cn('max-w-[60%] truncate text-[12.5px]', COLORS[w.state])}>
+                <span className={cn('max-w-[60%] truncate text-[13px]', COLORS[w.state])}>
                   {w.question
                     ? t('teams.crew.asks', { question: w.question })
                     : t(`teams.crew.state.${w.state}`)}

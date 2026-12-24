@@ -14,7 +14,7 @@ function Command({ text }: { text: string }) {
   const { t } = useTranslation()
   return (
     <div className="mt-1 flex items-center gap-2">
-      <code className="flex-1 rounded-[7px] border border-input bg-code px-2.5 py-1.5 font-mono text-[12.5px] break-all text-foreground">
+      <code className="flex-1 rounded-[7px] border border-input bg-code px-2.5 py-1.5 font-mono text-[13px] break-all text-foreground">
         {text}
       </code>
       <Button type="button" variant="ghost" onClick={() => void copyText(text)}>

@@ -934,7 +934,8 @@
     },
     "short": {
       "more": "更多",
-      "usage": "用量"
+      "usage": "用量",
+      "automations": "自動化"
     }
   },
   "terminal": {

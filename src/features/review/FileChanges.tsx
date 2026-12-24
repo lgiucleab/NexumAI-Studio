@@ -110,12 +110,12 @@ export function FileChanges({ target, diff, base, busy, onKeep, onUndo }: Props)
   return (
     <AgentLinesContext value={agents}>
       {picture && <Pictures target={target} path={diff.path} base={base} version={diff} />}
-      {diff.binary && !picture && <p className="text-[13.5px] text-faint">{t('review.binary')}</p>}
+      {diff.binary && !picture && <p className="text-[14px] text-faint">{t('review.binary')}</p>}
       {!diff.binary && !picture && diff.hunks.length === 0 && (
-        <p className="text-[13.5px] text-faint">{t('review.noDifference')}</p>
+        <p className="text-[14px] text-faint">{t('review.noDifference')}</p>
       )}
       {!acts && base === undefined && diff.hunks.length > 0 && (
-        <p className="pb-3 text-[12.5px] text-faint">{t('review.spacesIgnored')}</p>
+        <p className="pb-3 text-[13px] text-faint">{t('review.spacesIgnored')}</p>
       )}
       {parts.map(({ gap, hunk }) =>
         gap ? (
@@ -158,7 +158,7 @@ function Unchanged(p: { hunk: Hunk; path: string; comments: ReviewComment[] }) {
         type="button"
         aria-expanded={open}
         onClick={() => setChosen(!open)}
-        className="flex w-full items-center gap-1.5 rounded-md px-2 py-0.5 text-left text-[12.5px] text-faint hover:bg-accent hover:text-foreground"
+        className="flex w-full items-center gap-1.5 rounded-md px-2 py-0.5 text-left text-[13px] text-faint hover:bg-accent hover:text-foreground"
       >
         <Icon aria-hidden className="size-3.5" />
         {t('review.unchanged', { n: p.hunk.lines.length })}

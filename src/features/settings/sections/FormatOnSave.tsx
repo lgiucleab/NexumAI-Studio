@@ -69,7 +69,7 @@ function Field(p: {
       placeholder={p.example}
       value={text}
       spellCheck={false}
-      className="w-72 font-mono text-[12.5px]"
+      className="w-72 font-mono text-[13px]"
       onChange={(e) => setText(e.target.value)}
       onBlur={() => text !== p.value && p.onSave(text)}
     />

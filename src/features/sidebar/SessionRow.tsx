@@ -156,7 +156,7 @@ export function SessionRow({
           <MutedMark chat={session} />
           {host && <HostChip id={host} />}
           {session.originDevice && (
-            <span className="flex-none rounded-full border border-input px-1.5 text-[11.5px] whitespace-nowrap text-faint">
+            <span className="flex-none rounded-full border border-input px-1.5 text-[12px] whitespace-nowrap text-faint">
               {t('sidebar.fromOther')}
             </span>
           )}
@@ -168,7 +168,7 @@ export function SessionRow({
                 e.stopPropagation()
                 onChecks?.()
               }}
-              className="flex flex-none items-center gap-0.5 rounded-full border border-red/40 bg-red/10 px-1.5 font-mono text-[11.5px] text-red"
+              className="flex flex-none items-center gap-0.5 rounded-full border border-red/40 bg-red/10 px-1.5 font-mono text-[12px] text-red"
             >
               <XIcon role="img" aria-label={t('ci.chip', { n: failedChecks })} size={10} />
               {failedChecks}
@@ -178,7 +178,7 @@ export function SessionRow({
             <span
               role="img"
               aria-label={t('sidebar.sideChats', { count: sideChats })}
-              className="flex flex-none items-center gap-0.5 font-mono text-[11.5px] text-faint"
+              className="flex flex-none items-center gap-0.5 font-mono text-[12px] text-faint"
             >
               <MessagesSquareIcon aria-hidden size={11} />
               {sideChats}
@@ -192,7 +192,7 @@ export function SessionRow({
                 e.stopPropagation()
                 onFold?.()
               }}
-              className="flex flex-none items-center gap-0.5 rounded-full border border-input px-1.5 font-mono text-[11.5px] text-muted-foreground hover:text-foreground"
+              className="flex flex-none items-center gap-0.5 rounded-full border border-input px-1.5 font-mono text-[12px] text-muted-foreground hover:text-foreground"
             >
               <ChevronIcon
                 aria-hidden
@@ -206,7 +206,7 @@ export function SessionRow({
           {queuedAt != null && (
             <span
               aria-label={t('queue.badge', { time: clock(queuedAt, i18n.language) })}
-              className="flex flex-none items-center gap-1 font-mono text-[11.5px] text-primary"
+              className="flex flex-none items-center gap-1 font-mono text-[12px] text-primary"
             >
               <ClockIcon width={11} height={11} />
               {clock(queuedAt, i18n.language)}
@@ -220,14 +220,12 @@ export function SessionRow({
           )}
         </span>
         {line?.kind === 'needs' && (
-          <span className="block pr-3 text-[12.5px] text-attention-text">
+          <span className="block pr-3 text-[13px] text-attention-text">
             {line.asks ? t('sidebar.asks') : t('sidebar.wantsToUse', { tool: line.tool })}
           </span>
         )}
         {line?.kind === 'text' && (
-          <span className="block truncate pr-3 text-[12.5px] text-muted-foreground">
-            {line.text}
-          </span>
+          <span className="block truncate pr-3 text-[13px] text-muted-foreground">{line.text}</span>
         )}
         <span className="flex items-center gap-2 text-faint">
           <span className="truncate text-[12px] text-faint">

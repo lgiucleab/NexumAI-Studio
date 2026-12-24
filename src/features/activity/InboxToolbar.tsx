@@ -67,7 +67,7 @@ export function InboxToolbar({
                 variant="outline"
                 size="icon-xs"
                 aria-label={t('activity.selectBy')}
-                className="h-6 w-5 rounded-l-none border-l-0"
+                className="size-6 rounded-l-none border-l-0"
               >
                 <ChevronDown className="size-3" />
               </Button>

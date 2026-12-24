@@ -217,7 +217,7 @@ export function CommentNote({ target, comment }: { target: GitTarget; comment: R
           {t('review.resolve')}
         </button>
       </div>
-      <div className="text-[13.5px] whitespace-pre-wrap">{comment.text}</div>
+      <div className="text-[14px] whitespace-pre-wrap">{comment.text}</div>
     </div>
   )
 }
@@ -262,7 +262,7 @@ function CommentBox(p: {
             p.onDone()
           }
         }}
-        className="min-h-0 flex-1 text-[13.5px]"
+        className="min-h-0 flex-1 text-[14px]"
       />
       <div className="flex flex-col gap-1">
         <Button type="button" variant="outline" size="sm" onClick={save}>

@@ -102,7 +102,7 @@ export function RunOn({ projectId }: { projectId: string }) {
           <button
             type="button"
             aria-label={t('ssh.runOnNow', { name })}
-            className="flex max-w-44 items-center gap-1.5 rounded-md bg-default px-2 py-0.5 text-[12.5px] whitespace-nowrap text-muted-foreground hover:text-foreground"
+            className="flex max-w-44 items-center gap-1.5 rounded-md bg-default px-2 py-0.5 text-[13px] whitespace-nowrap text-muted-foreground hover:text-foreground"
           >
             {row && <HostDot state={row.state} />}
             <span className="truncate">{name}</span>
@@ -131,7 +131,7 @@ export function RunOn({ projectId }: { projectId: string }) {
             >
               <HostDot state={h.state} />
               <span className="min-w-0 truncate">{h.host.name}</span>
-              <span className="ml-auto flex-none text-[12.5px] text-muted-foreground">
+              <span className="ml-auto flex-none text-[13px] text-muted-foreground">
                 <Hint row={h} picked={h === row} />
               </span>
             </button>
@@ -235,7 +235,7 @@ function Folder({ host, projectId }: { host: HostRow['host']; projectId: string 
         placeholder={t('ssh.folderHint', { name: project })}
         spellCheck={false}
         autoCapitalize="off"
-        className="h-8 font-mono text-[12.5px]"
+        className="h-8 font-mono text-[13px]"
         onChange={(e) => {
           setText(e.target.value)
           setError(null)
@@ -249,7 +249,7 @@ function Folder({ host, projectId }: { host: HostRow['host']; projectId: string 
         }}
       />
       {error && (
-        <p role="alert" className="px-2 pt-1 text-[12.5px] text-red">
+        <p role="alert" className="px-2 pt-1 text-[13px] text-red">
           {errorText(error)}
         </p>
       )}

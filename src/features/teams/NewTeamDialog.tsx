@@ -122,7 +122,7 @@ function RolesForm({ projectId, accounts, noRepo, onCreate, onClose }: Props) {
         })}
       </div>
       <label className="flex items-center gap-2 pb-3 text-muted-foreground">
-        <Switch size="sm" checked={auto} onCheckedChange={setAuto} />
+        <Switch checked={auto} onCheckedChange={setAuto} />
         {t('teams.new.auto')}
         <Input
           type="number"

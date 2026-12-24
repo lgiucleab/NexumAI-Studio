@@ -141,7 +141,7 @@ export function FindInFolder({
           </button>
         ))}
       </div>
-      <p role="status" className="mx-3 mb-1 text-[12.5px] text-faint empty:hidden">
+      <p role="status" className="mx-3 mb-1 text-[13px] text-faint empty:hidden">
         {!shown
           ? ''
           : shown.list === null
@@ -164,7 +164,7 @@ export function FindInFolder({
                 onClick={() => openAt(target, r.match.path, r.match.line)}
                 className="flex w-full items-baseline gap-2 rounded-[5px] py-[2px] pr-1.5 pl-2 text-left font-mono text-muted-foreground hover:bg-default"
               >
-                <span className="w-8 flex-none text-right text-[11.5px] text-faint">
+                <span className="w-8 flex-none text-right text-[12px] text-faint">
                   {r.match.line}
                 </span>
                 <span className="truncate">

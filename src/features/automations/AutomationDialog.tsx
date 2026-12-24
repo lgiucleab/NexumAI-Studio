@@ -149,7 +149,7 @@ export function AutomationDialog({
             <Textarea
               rows={1}
               spellCheck={false}
-              className="min-h-0 font-mono text-[12.5px]"
+              className="min-h-0 font-mono text-[13px]"
               value={setup.precheck ?? ''}
               onChange={(e) => change({ precheck: e.target.value || null })}
             />
@@ -218,7 +218,6 @@ export function AutomationDialog({
           <div>
             <label className="flex items-center gap-2 text-[13px]">
               <Switch
-                size="sm"
                 aria-describedby={closedHint}
                 checked={setup.whileClosed}
                 onCheckedChange={(whileClosed) => change({ whileClosed })}

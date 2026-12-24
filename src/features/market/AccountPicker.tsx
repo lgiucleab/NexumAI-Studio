@@ -2,6 +2,7 @@
  * "Installing into: <account> ▾" plus the "All <provider> accounts" checkbox,
  * which makes every run go to all of the provider's accounts.
  */
+import { Button } from '@/components/ui/button'
 import { useTranslation } from 'react-i18next'
 import { ChevronIcon } from '../../components/icons'
 import {
@@ -30,15 +31,16 @@ export function AccountPicker({ accounts }: { accounts: Account[] }) {
       <span>{t('market.installingInto')}</span>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button
+          <Button
             type="button"
             aria-label={t('market.pickAccount')}
-            className="flex items-center gap-1.5 rounded-[7px] border border-input bg-default px-2.5 py-1 text-foreground"
+            variant="outline"
+            size="toolbar"
           >
             <span className="h-[7px] w-[7px] rounded-full" style={{ background: current.color }} />
             {current.name}
             <ChevronIcon className="rotate-90 text-faint" />
-          </button>
+          </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {accounts.map((a) => (

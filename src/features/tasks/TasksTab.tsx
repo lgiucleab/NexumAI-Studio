@@ -40,7 +40,7 @@ export function TasksBadge() {
       aria-label={t('tasks.badge', { count })}
       data-needs={needs || undefined}
       className={cn(
-        'grid h-4 min-w-4 flex-none place-items-center rounded-full px-1 text-[11.5px] font-semibold',
+        'grid h-4 min-w-4 flex-none place-items-center rounded-full px-1 text-[12px] font-semibold',
         needs ? 'bg-attention text-background' : 'bg-default text-muted-foreground'
       )}
     >
@@ -221,11 +221,11 @@ function TaskRow({ row }: { row: Row }) {
       <span aria-hidden className="mt-1 grid">
         <StatusGlyph status={LOOK[row.state].mark} size="sm" />
       </span>
-      <span className="truncate text-[13.5px]" title={title}>
+      <span className="truncate text-[14px]" title={title}>
         {title}
       </span>
-      <span className={cn('text-[12.5px] whitespace-nowrap', LOOK[row.state].text)}>{state}</span>
-      <span className="col-start-2 truncate text-[12.5px] text-faint" title={meta}>
+      <span className={cn('text-[13px] whitespace-nowrap', LOOK[row.state].text)}>{state}</span>
+      <span className="col-start-2 truncate text-[13px] text-faint" title={meta}>
         {meta}
       </span>
       <span className="col-start-3 flex justify-end gap-1">
@@ -235,7 +235,7 @@ function TaskRow({ row }: { row: Row }) {
             type="button"
             variant="outline"
             size="xs"
-            className="h-5 px-2 text-[12.5px] font-normal"
+            className="h-5 px-2 text-[13px] font-normal"
             onClick={() => void run(row, a)}
           >
             {t(`tasks.actions.${a}`)}

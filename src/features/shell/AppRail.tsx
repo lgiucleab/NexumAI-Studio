@@ -133,7 +133,7 @@ export function AppRail() {
           <RailButton
             key={page}
             label={t(`rail.pages.${page}`)}
-            text={page === 'usage' ? t('rail.short.usage') : undefined}
+            text={page === 'usage' || page === 'automations' ? t(`rail.short.${page}`) : undefined}
             data-rail-item={page}
             active={current(page)}
             onClick={() => openRailPage(page)}

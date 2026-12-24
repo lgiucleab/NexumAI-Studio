@@ -65,7 +65,7 @@ export function RepoChanges({
       aria-pressed={(single?.repo ?? null) === name}
       onClick={() => setShown(name)}
       className={cn(
-        'max-w-40 truncate rounded-full border border-input px-2 py-0.5 text-[12.5px] text-muted-foreground hover:text-foreground',
+        'max-w-40 truncate rounded-full border border-input px-2 py-0.5 text-[13px] text-muted-foreground hover:text-foreground',
         (single?.repo ?? null) === name && 'bg-default text-foreground'
       )}
     >
@@ -224,9 +224,7 @@ function AllRepos({ target, names }: { target: GitTarget; names: string[] }) {
           )
         )
       })}
-      {staged && (
-        <p className="px-3.5 py-1 text-[12.5px] text-faint">{t('taskRepos.stagedOnly')}</p>
-      )}
+      {staged && <p className="px-3.5 py-1 text-[13px] text-faint">{t('taskRepos.stagedOnly')}</p>}
       {rows.length === 0 ? (
         <p className="px-3.5 py-1 text-[13px] text-faint">{t('changes.noChanges')}</p>
       ) : (
@@ -317,7 +315,7 @@ function RepoRowBody(p: {
         type="button"
         aria-expanded={!p.folded}
         onClick={p.onFold}
-        className="flex min-w-0 flex-1 items-center gap-1 pt-2 pr-3 pb-1 text-left text-[12.5px] font-semibold text-muted-foreground"
+        className="flex min-w-0 flex-1 items-center gap-1 pt-2 pr-3 pb-1 text-left text-[13px] font-semibold text-muted-foreground"
       >
         <ChevronRightIcon
           aria-hidden

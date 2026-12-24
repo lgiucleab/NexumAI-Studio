@@ -65,7 +65,7 @@ export function BranchRow({
                 type="button"
                 disabled={!!waits}
                 onClick={onCreate}
-                className="rounded border border-input px-1.5 font-sans text-[11.5px] hover:text-foreground disabled:opacity-40"
+                className="rounded border border-input px-1.5 font-sans text-[12px] hover:text-foreground disabled:opacity-40"
               >
                 {t('scm.pr.submit')}
               </button>
@@ -100,7 +100,7 @@ export function BranchRow({
       {row}
       <div role="status">
         {step && (
-          <p className="flex items-center gap-1.5 px-3.5 pb-1 text-[12.5px] text-muted-foreground">
+          <p className="flex items-center gap-1.5 px-3.5 pb-1 text-[13px] text-muted-foreground">
             <LoaderCircleIcon aria-hidden className="size-3.5 animate-spin" />
             {stepText(t, step)}
           </p>
@@ -176,7 +176,7 @@ export function FailureCard({
     })
   }
   return (
-    <div className="mx-3 mt-2.5 flex flex-col gap-1 rounded-md border border-red/40 bg-red/5 p-2 text-[12.5px]">
+    <div className="mx-3 mt-2.5 flex flex-col gap-1 rounded-md border border-red/40 bg-red/5 p-2 text-[13px]">
       <div className="flex items-center gap-1.5 font-semibold text-red">
         {[repo, title].filter(Boolean).join(' · ')}
         {kind && (

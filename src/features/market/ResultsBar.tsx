@@ -45,7 +45,7 @@ export function ResultsBar({ results, accounts }: { results: RunResult[]; accoun
       {ok
         .filter((r) => live.has(r.accountId))
         .map((r) => (
-          <p key={r.accountId} className="text-[12.5px] text-faint">
+          <p key={r.accountId} className="text-[13px] text-faint">
             {t('market.restart', { name: name(r.accountId) })}
           </p>
         ))}

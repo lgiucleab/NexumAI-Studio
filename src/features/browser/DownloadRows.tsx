@@ -46,7 +46,7 @@ function Row({ row }: { row: BrowserDownload }) {
     ? t('browser.download.of', { done: fileSize(received), total: fileSize(total) })
     : fileSize(received)
   return (
-    <li className="flex min-h-8 items-center gap-2 px-3 py-1 text-[12.5px]">
+    <li className="flex min-h-8 items-center gap-2 px-3 py-1 text-[13px]">
       <Icon
         aria-hidden
         size={14}

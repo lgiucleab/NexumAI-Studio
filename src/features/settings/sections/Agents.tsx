@@ -47,7 +47,7 @@ export function AgentsSection() {
   )
   return (
     <>
-      <p className="text-[13.5px] text-muted-foreground">{t('settings.agents.intro')}</p>
+      <p className="text-[14px] text-muted-foreground">{t('settings.agents.intro')}</p>
       <Input
         type="search"
         value={query}
@@ -154,7 +154,7 @@ function Row({ agent }: { agent: AgentInfo }) {
               </Tip>
             )}
           </div>
-          <div className="truncate text-[12.5px] text-faint">{line}</div>
+          <div className="truncate text-[13px] text-faint">{line}</div>
         </div>
         {!allowed ? null : !installed || needs ? (
           <Button

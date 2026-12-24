@@ -110,10 +110,10 @@ export function AccountDialog({ open, editing, client: preset, onOpenChange, onA
               </div>
               {/* OpenCode is the way in for people building with their own provider API key. */}
               {client === 'open_code' && (
-                <p className="text-[12.5px] text-faint">{t('accounts.openCodeByok')}</p>
+                <p className="text-[13px] text-faint">{t('accounts.openCodeByok')}</p>
               )}
               {single && (
-                <p className="text-[12.5px] text-faint">
+                <p className="text-[13px] text-faint">
                   {t('accounts.oneLogin', { client: t(`clients.${client}`) })}
                 </p>
               )}
@@ -178,12 +178,7 @@ export function AccountDialog({ open, editing, client: preset, onOpenChange, onA
           )}
           {!editing && defaultFree && !single && (
             <label className="flex items-start gap-2 text-[13px]">
-              <Switch
-                size="sm"
-                className="mt-0.5"
-                checked={useDefault}
-                onCheckedChange={setUseDefault}
-              />
+              <Switch className="mt-0.5" checked={useDefault} onCheckedChange={setUseDefault} />
               <span>
                 {t('accounts.useDefault')}
                 <DialogDescription className="mt-0.5 mb-0">

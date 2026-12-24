@@ -90,7 +90,7 @@ function SignedOut() {
     <div className="flex flex-col gap-3.5">
       <h3 className={heading}>{t('sync.title')}</h3>
       <div className="flex items-start gap-3">
-        <span className="grid h-10 w-10 flex-none place-items-center rounded-[10px] bg-primary-soft text-[19px] text-primary">
+        <span className="grid h-10 w-10 flex-none place-items-center rounded-[10px] bg-primary-soft text-[20px] text-primary">
           <LockIcon width="18" height="18" />
         </span>
         <div>

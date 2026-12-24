@@ -113,7 +113,7 @@ export function GitGraph({ target }: { target: GitTarget }) {
     <div className="@container flex min-h-0 flex-1 flex-col">
       <header className="flex items-center gap-2 border-b border-border px-3 py-1.5 text-[13px]">
         <span className="font-semibold">{t('graph.title')}</span>
-        <span className="truncate font-mono text-[12.5px] text-muted-foreground">{place}</span>
+        <span className="truncate font-mono text-[13px] text-muted-foreground">{place}</span>
         <Select value={all ? 'all' : 'this'} onValueChange={(v) => setAll(v === 'all')}>
           <SelectTrigger size="sm" aria-label={t('graph.show')} className="ml-auto">
             <SelectValue />
@@ -221,7 +221,7 @@ const CommitRow = memo(function CommitRow({ row, head, picked, onPick, ...rest }
     >
       <GraphLines row={row} head={head} />
       <span className="min-w-24 truncate">{commit.subject}</span>
-      <span className="flex min-w-0 shrink gap-2 overflow-hidden text-[12.5px]">
+      <span className="flex min-w-0 shrink gap-2 overflow-hidden text-[13px]">
         {commit.refs.map((r) => (
           <span
             key={`${r.kind} ${r.name}`}
@@ -265,11 +265,11 @@ function Details(p: { target: GitTarget; commit: GraphCommit; choices: Choice[] 
       className="flex max-h-[45%] shrink-0 flex-col gap-2 overflow-y-auto border-t border-border p-3 text-[13px] @xl:max-h-none @xl:w-[300px] @xl:border-t-0 @xl:border-l"
     >
       <h3 className="font-semibold break-words">{subject}</h3>
-      <p className="font-mono text-[12.5px] text-muted-foreground">
+      <p className="font-mono text-[13px] text-muted-foreground">
         {details ? t('graph.idFiles', { id: short(id), n: details.files.length }) : short(id)}
       </p>
       {body && <p className="break-words whitespace-pre-wrap text-muted-foreground">{body}</p>}
-      <ul className="font-mono text-[12.5px]">
+      <ul className="font-mono text-[13px]">
         {details?.files.map((f) => (
           <li key={f.path} className="flex gap-2">
             <span

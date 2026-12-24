@@ -20,8 +20,8 @@ const compactThumbClassName = 'size-2.5 data-[state=checked]:translate-x-2.5'
 
 /** Radix switch props plus size, thumb classes and a pending state. */
 type SwitchProps = React.ComponentProps<typeof SwitchPrimitive.Root> & {
-  /** `sm` is Nexum's slightly smaller switch for dense rows; `compact` is Orca's small one. */
-  size?: 'default' | 'sm' | 'compact'
+  /** `compact` is Orca's small one. */
+  size?: 'default' | 'compact'
   thumbClassName?: string
   /**
    * A change waiting to finish: a spinner in the thumb. `turning-on` also shows the track half on,
@@ -44,7 +44,6 @@ function Switch({
       className={cn(
         trackClassName,
         size === 'compact' && compactTrackClassName,
-        size === 'sm' && 'scale-90',
         'cursor-pointer outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed',
         // A pending switch is unavailable but stays at full strength; its spinner says why.
         !pending && 'aria-disabled:opacity-50',

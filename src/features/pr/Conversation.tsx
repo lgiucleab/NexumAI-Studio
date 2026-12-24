@@ -156,7 +156,7 @@ function Thread(p: {
   const state = thread.resolved ? t('pr.resolved') : thread.outdated ? t('pr.outdated') : null
   return (
     <Card>
-      <header className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-1.5 text-[12.5px]">
+      <header className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-1.5 text-[13px]">
         <button
           type="button"
           aria-expanded={open}
@@ -226,7 +226,7 @@ function Said(p: {
       <div className="flex items-center gap-2 text-[13px]">
         <span
           aria-hidden
-          className="grid size-5 shrink-0 place-items-center rounded-full bg-default text-[10px] uppercase"
+          className="grid size-5 shrink-0 place-items-center rounded-full bg-default text-[11px] uppercase"
         >
           {c.author.slice(0, 2)}
         </span>
@@ -234,7 +234,7 @@ function Said(p: {
         {c.verdict && (
           <span
             className={cn(
-              'text-[12.5px] text-muted-foreground',
+              'text-[13px] text-muted-foreground',
               c.verdict === 'approved' && 'text-green',
               c.verdict === 'changesRequested' && 'text-red'
             )}

@@ -3,6 +3,7 @@
  * the chat's CLI), base, draft, and whether it goes on top of the base's own pull request.
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
+import { Button } from '@/components/ui/button'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GitPullRequestArrowIcon, SparklesIcon } from 'lucide-react'
@@ -120,7 +121,7 @@ export function PrComposer({
         onChange={(e) => setBody(e.target.value)}
         className={cn(field, 'resize-none')}
       />
-      <label className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
+      <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
         {t('scm.pr.base')}
         <input
           aria-label={t('scm.pr.base')}
@@ -129,35 +130,36 @@ export function PrComposer({
           className={cn(field, 'flex-1 font-mono')}
         />
       </label>
-      <label className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
+      <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
         <Checkbox checked={draft} onCheckedChange={(v) => setDraft(v === true)} />
         {t('scm.pr.draft')}
       </label>
       {parent && (
-        <label className="flex items-center gap-2 text-[12.5px]">
+        <label className="flex items-center gap-2 text-[13px]">
           <Checkbox checked={stacked} onCheckedChange={(v) => setStacked(v === true)} />
           <span className="shrink-0">{t('stack.on', { n: parent.number })}</span>
           <span className="truncate text-faint">{parent.title}</span>
         </label>
       )}
       <div className="flex justify-end gap-1.5">
-        <button
+        <Button
           type="button"
           onClick={() => scm.setComposer(false)}
-          className="rounded-[7px] border border-input bg-default px-2.5 py-1 text-[13px]"
+          variant="outline"
+          size="toolbar"
         >
           {t('scm.pr.cancel')}
-        </button>
+        </Button>
         <Tip label={why ?? label}>
           <span tabIndex={why ? 0 : -1}>
-            <button
+            <Button
               type="button"
               disabled={!!why || scm.busy !== null}
               onClick={() => void submit()}
-              className="rounded-[7px] bg-primary px-2.5 py-1 text-[13px] font-semibold text-primary-foreground disabled:opacity-40"
+              size="toolbar"
             >
               {scm.busy === 'createPr' ? t('scm.pr.creating') : label}
-            </button>
+            </Button>
           </span>
         </Tip>
       </div>

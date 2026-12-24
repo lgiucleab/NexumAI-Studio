@@ -113,7 +113,7 @@ export function AccountsSection() {
                 />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[14px] font-medium">{a.name}</div>
-                  <div className="truncate text-[12.5px] text-faint">{line(a)}</div>
+                  <div className="truncate text-[13px] text-faint">{line(a)}</div>
                 </div>
                 {signedOut(a) && (
                   <Button type="button" size="xs" variant="outline" onClick={() => startSignIn(a)}>
@@ -165,7 +165,7 @@ export function AccountsSection() {
         >
           <div className="min-w-0 flex-1">
             <div className="text-[14px] font-medium">{t('accounts.add')}</div>
-            <div className="text-[12.5px] text-faint">{t('settings.accounts.addBody')}</div>
+            <div className="text-[13px] text-faint">{t('settings.accounts.addBody')}</div>
           </div>
           <Button
             type="button"

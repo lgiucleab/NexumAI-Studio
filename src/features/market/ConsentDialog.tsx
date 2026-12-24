@@ -4,6 +4,7 @@
  * hash), the npm warning before an OpenCode install, or a CLI's official
  * install command (new-device setup).
  */
+import { Button } from '@/components/ui/button'
 import { useTranslation } from 'react-i18next'
 import type { ShownCommand } from '../../lib/api'
 
@@ -40,14 +41,14 @@ export function ConsentDialog({
       {consent.kind === 'install' ? (
         <>
           <span>{t('market.consentInstall')}</span>
-          <code className="rounded-[7px] border border-input bg-code px-2.5 py-2 font-mono text-[12.5px] break-all text-foreground">
+          <code className="rounded-[7px] border border-input bg-code px-2.5 py-2 font-mono text-[13px] break-all text-foreground">
             {consent.command}
           </code>
         </>
       ) : consent.kind === 'command' ? (
         <>
           <span>{t('market.consentBody', { client: clientName })}</span>
-          <code className="rounded-[7px] border border-input bg-code px-2.5 py-2 font-mono text-[12.5px] break-all text-foreground">
+          <code className="rounded-[7px] border border-input bg-code px-2.5 py-2 font-mono text-[13px] break-all text-foreground">
             {consent.shown.command}
           </code>
           {consent.shown.mode && (
@@ -60,20 +61,12 @@ export function ConsentDialog({
         <span>{t('market.warnBody')}</span>
       )}
       <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={onConfirm}
-          className="rounded-[7px] bg-primary px-3 py-1.5 font-semibold text-primary-foreground"
-        >
+        <Button type="button" onClick={onConfirm} size="sm">
           {t(command ? 'market.runAndInstall' : 'market.installAnyway')}
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-[7px] border border-input bg-default px-3 py-1.5"
-        >
+        </Button>
+        <Button type="button" onClick={onCancel} variant="outline" size="sm">
           {t('market.cancel')}
-        </button>
+        </Button>
       </div>
     </div>
   )

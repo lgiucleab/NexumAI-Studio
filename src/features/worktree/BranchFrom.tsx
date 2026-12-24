@@ -76,7 +76,7 @@ export function BranchFrom({ projectId, message }: Props) {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="flex max-w-52 items-center gap-1 rounded-md bg-default px-2 py-0.5 text-[12.5px] whitespace-nowrap text-muted-foreground hover:text-foreground"
+          className="flex max-w-52 items-center gap-1 rounded-md bg-default px-2 py-0.5 text-[13px] whitespace-nowrap text-muted-foreground hover:text-foreground"
         >
           <span className="truncate">{t('branchFrom.from', { branch: from })}</span>
           <ChevronDownIcon aria-hidden size={12} className="flex-none" />
@@ -99,7 +99,7 @@ export function BranchFrom({ projectId, message }: Props) {
               placeholder={draftNames({ ...choice, branch: '' }, parts.link, message).branch}
               onChange={(e) => set({ branch: e.target.value })}
               spellCheck={false}
-              className="h-8 font-mono text-[12.5px]"
+              className="h-8 font-mono text-[13px]"
             />
           </Field>
         </div>

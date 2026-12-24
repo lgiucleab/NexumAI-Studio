@@ -37,13 +37,13 @@ export function SizeRow(props: {
         max={4000}
         value={value}
         onChange={(e) => set(e.target.value)}
-        className="h-6 w-20 px-1.5 text-[12.5px]"
+        className="h-6 w-20 px-1.5 text-[13px]"
       />
     </label>
   )
   return (
     <form
-      className="flex items-center gap-3 border-b border-border px-3 py-1 text-[12.5px] text-muted-foreground"
+      className="flex items-center gap-3 border-b border-border px-3 py-1 text-[13px] text-muted-foreground"
       onSubmit={(e) => {
         e.preventDefault()
         if (typed) {

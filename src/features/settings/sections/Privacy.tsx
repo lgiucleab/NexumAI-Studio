@@ -96,7 +96,7 @@ export function PrivacySection() {
         <SettingRow
           id="installId"
           title={t('settings.privacy.id')}
-          description={<span className="font-mono text-[12.5px]">{status?.installId}</span>}
+          description={<span className="font-mono text-[13px]">{status?.installId}</span>}
         >
           <Button size="sm" variant="outline" onClick={() => change(telemetryResetId)}>
             {t('settings.privacy.reset')}

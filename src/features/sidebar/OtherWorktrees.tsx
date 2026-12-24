@@ -53,7 +53,7 @@ export function OtherWorktrees({ projectId }: { projectId: string }) {
           type="button"
           aria-haspopup="dialog"
           onClick={() => setOpen(true)}
-          className={`${ROW} text-[12.5px] text-faint`}
+          className={`${ROW} text-[13px] text-faint`}
         >
           <CircleDashedIcon aria-hidden className="size-3.5 flex-none" />
           <span className="truncate">
@@ -85,7 +85,7 @@ function OthersDialog({ projectId, onClose }: { projectId: string; onClose: () =
             return (
               from.length > 0 && (
                 <section key={source} aria-label={name}>
-                  <h3 className="text-[12.5px] text-faint">{name}</h3>
+                  <h3 className="text-[13px] text-faint">{name}</h3>
                   <ul>
                     {from.map((w) => {
                       const on = isShown(others, w)

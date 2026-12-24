@@ -56,7 +56,7 @@ export function QuickCommandsMenu() {
           <CommandInput placeholder={t('quick.search')} value={query} onValueChange={setQuery} />
           <CommandList>
             {groups.length === 0 && (
-              <p className="px-3 py-4 text-center text-[12.5px] text-muted-foreground">
+              <p className="px-3 py-4 text-center text-[13px] text-muted-foreground">
                 {t(words ? 'quick.noneFound' : 'quick.empty')}
               </p>
             )}
@@ -99,7 +99,7 @@ function Row(p: { command: SavedCommand; onRun: () => void; onEdit: () => void }
       <QuickIcon command={c} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[13px]">{commandName(c)}</span>
-        <span className="block truncate font-mono text-[11.5px] text-muted-foreground">
+        <span className="block truncate font-mono text-[12px] text-muted-foreground">
           {c.agent ? [t(`clients.${c.agent}`), c.command].join(': ') : c.command}
         </span>
       </span>

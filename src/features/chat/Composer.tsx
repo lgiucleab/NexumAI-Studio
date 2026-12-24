@@ -691,7 +691,7 @@ export function Composer(p: ComposerProps) {
       >
         {p.above}
         {editing && (
-          <div className="flex items-center gap-2 pb-1 text-[12.5px] text-muted-foreground">
+          <div className="flex items-center gap-2 pb-1 text-[13px] text-muted-foreground">
             <Pencil aria-hidden className="size-3" />
             {t('followUps.editing')}
             <button
@@ -704,7 +704,7 @@ export function Composer(p: ComposerProps) {
           </div>
         )}
         {reply && (
-          <div className="mb-1 flex items-center gap-2 text-[12.5px] text-muted-foreground">
+          <div className="mb-1 flex items-center gap-2 text-[13px] text-muted-foreground">
             <Reply aria-hidden className="size-3.5 flex-none" />
             <span className="min-w-0 flex-1 truncate">{excerptOf(reply.text)}</span>
             <button
@@ -887,7 +887,7 @@ export function Composer(p: ComposerProps) {
             {p.worktree && <WorktreePill {...p.worktree} />}
             {p.worktree?.on && p.worktree.from(text)}
             {p.setup && (
-              <label className="flex items-center gap-1.5 text-[12.5px] whitespace-nowrap text-muted-foreground">
+              <label className="flex items-center gap-1.5 text-[13px] whitespace-nowrap text-muted-foreground">
                 <Checkbox size="sm" checked={p.setup.on} onCheckedChange={p.setup.onToggle} />
                 {t('hooks.runSetup')}
               </label>
@@ -1080,7 +1080,7 @@ function WorktreePill({ on, disabled, onToggle }: NonNullable<ComposerProps['wor
       disabled={disabled}
       onClick={onToggle}
       className={cn(
-        'flex items-center gap-1 rounded-md px-2 py-0.5 text-[12.5px] whitespace-nowrap disabled:opacity-50',
+        'flex items-center gap-1 rounded-md px-2 py-0.5 text-[13px] whitespace-nowrap disabled:opacity-50',
         on
           ? 'bg-primary-soft text-primary'
           : 'bg-default text-muted-foreground hover:text-foreground'
@@ -1128,7 +1128,7 @@ function MentionMenu(p: {
   }
   return (
     <div className="absolute bottom-full left-0 mb-1.5 w-[420px] max-w-full overflow-hidden rounded-[10px] border border-input bg-surface shadow-[0_10px_30px_#0008]">
-      <div className="px-3 pt-2 pb-1 text-[11.5px] tracking-[.06em] text-faint uppercase">
+      <div className="px-3 pt-2 pb-1 text-[12px] tracking-[.06em] text-faint uppercase">
         {t(p.kind === '@' ? 'chat.mention.files' : 'chat.mention.commands')}
       </div>
       {p.rows.length === 0 ? (
@@ -1176,7 +1176,7 @@ function MentionMenu(p: {
         </ul>
       )}
       {p.empty && <p className="px-3 py-2.5 text-[13px] text-faint">{p.empty}</p>}
-      <div className="border-t border-border px-3 py-1.5 text-[11.5px] text-faint">
+      <div className="border-t border-border px-3 py-1.5 text-[12px] text-faint">
         {t('chat.mention.help')}
       </div>
     </div>
@@ -1206,7 +1206,7 @@ function DraftAccount(p: {
         <button
           type="button"
           className={cn(
-            'rounded-md bg-default px-2 py-0.5 text-[12.5px] whitespace-nowrap text-muted-foreground hover:text-foreground',
+            'h-6 rounded-md bg-default px-2 text-[13px] whitespace-nowrap text-muted-foreground hover:text-foreground',
             !p.account && 'bg-warn-bg text-warn-text'
           )}
         >
@@ -1235,12 +1235,12 @@ function DraftAccount(p: {
 function Place({ path, branch }: { path: string; branch: string | null }) {
   const name = path.split(/[\\/]/).findLast(Boolean) ?? path
   return (
-    <div className="mt-1 flex h-5.5 min-w-0 items-center gap-3 px-3 text-2xs text-faint">
+    <div className="mt-1 flex h-6 min-w-0 items-center gap-3 px-3 text-2xs text-faint">
       <Tip label={path}>
         <button
           type="button"
           onClick={() => void copyText(path)}
-          className="flex min-w-0 items-center gap-1.5 hover:text-foreground"
+          className="flex h-6 min-w-0 items-center gap-1.5 hover:text-foreground"
         >
           <Folder aria-hidden className="size-3 flex-none" />
           <span className="truncate">{name}</span>

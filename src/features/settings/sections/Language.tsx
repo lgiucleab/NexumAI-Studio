@@ -54,7 +54,7 @@ export function LanguageRow() {
           </SelectContent>
         </Select>
         {isMachineTranslated(i18n.language) && (
-          <p className="max-w-[260px] text-right text-[12.5px] text-muted-foreground">
+          <p className="max-w-[260px] text-right text-[13px] text-muted-foreground">
             {t('settings.machineTranslated')}
           </p>
         )}

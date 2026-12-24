@@ -77,7 +77,7 @@ export function WhenFields({
             aria-invalid={next === null}
             placeholder={EXAMPLE}
             spellCheck={false}
-            className="h-8 flex-1 font-mono text-[12.5px]"
+            className="h-8 flex-1 font-mono text-[13px]"
             value={when.text}
             onChange={(e) => onChange({ ...when, text: e.target.value })}
           />

@@ -73,7 +73,7 @@ export function EmailSignIn({ buttonClass }: { buttonClass: string }) {
         <span className="h-px flex-1 bg-border" />
       </div>
       {error && (
-        <p role="alert" className="mb-2.5 text-center text-[13.5px] text-red-text">
+        <p role="alert" className="mb-2.5 text-center text-[14px] text-red-text">
           {error}
         </p>
       )}
@@ -121,7 +121,7 @@ export function EmailSignIn({ buttonClass }: { buttonClass: string }) {
             onChange={(e) => void type(e.target.value)}
             className={`${field} text-center font-mono text-[20px] tracking-[0.4em]`}
           />
-          <div className="flex gap-4 text-[13.5px] text-muted-foreground">
+          <div className="flex gap-4 text-[14px] text-muted-foreground">
             <button type="button" disabled={busy} onClick={() => void send()} className={link}>
               {t('signin.resend')}
             </button>

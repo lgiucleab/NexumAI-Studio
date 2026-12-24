@@ -74,7 +74,7 @@ export function LoginRow({
   }
 
   return (
-    <div className="flex items-center gap-2 border-b border-border px-3 py-1 text-[12.5px] text-muted-foreground">
+    <div className="flex items-center gap-2 border-b border-border px-3 py-1 text-[13px] text-muted-foreground">
       <KeyRoundIcon aria-hidden size={13} className="flex-none" />
       <span className="flex-none">{t('browser.login.title')}</span>
       <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto">

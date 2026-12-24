@@ -105,8 +105,8 @@ function Refs(p: {
               return (
                 <CommandItem key={h.full} value={h.full} onSelect={() => p.onPick(h)}>
                   {p.picked === h.full ? <CheckIcon aria-hidden /> : <Icon aria-hidden />}
-                  <span className="flex-none font-mono text-[12.5px]">{h.name}</span>
-                  <span className="truncate text-[12.5px] text-faint">{h.subject}</span>
+                  <span className="flex-none font-mono text-[13px]">{h.name}</span>
+                  <span className="truncate text-[13px] text-faint">{h.subject}</span>
                 </CommandItem>
               )
             })}

@@ -140,7 +140,7 @@ export function SharedConfigPanel({ onClose }: { onClose?: () => void }) {
         <p className="text-[13px] text-caution">{t('shared.noTargets')}</p>
       )}
       {status && status.targets.length > 0 && (
-        <table className="w-full border-collapse text-[13.5px]">
+        <table className="w-full border-collapse text-[14px]">
           <thead>
             <tr className="border-b border-border text-left text-[12px] text-faint">
               <th className="px-2 py-1.5 font-medium">{t('shared.item')}</th>
@@ -150,7 +150,6 @@ export function SharedConfigPanel({ onClose }: { onClose?: () => void }) {
                   <th key={x.accountId} className="px-2 py-1.5 text-center font-medium">
                     <label className="inline-flex items-center gap-1.5">
                       <Switch
-                        size="sm"
                         aria-label={a?.name}
                         checked={!offTargets.has(x.accountId)}
                         onCheckedChange={() => toggle(setOffTargets, x.accountId)}
@@ -172,7 +171,6 @@ export function SharedConfigPanel({ onClose }: { onClose?: () => void }) {
                 <td className="px-2 py-1.5">
                   <label className="flex items-center gap-2">
                     <Switch
-                      size="sm"
                       aria-label={item.name}
                       disabled={item.count === null}
                       checked={item.count !== null && !offItems.has(item.name)}
@@ -216,7 +214,7 @@ export function SharedConfigPanel({ onClose }: { onClose?: () => void }) {
           {status.hooks.map((h) => (
             <div
               key={`${h.event} ${h.command}`}
-              className="col-start-2 flex gap-2 font-mono text-[12.5px]"
+              className="col-start-2 flex gap-2 font-mono text-[13px]"
             >
               <span className="text-faint">{h.event}</span>
               <span className="text-foreground">{h.command}</span>

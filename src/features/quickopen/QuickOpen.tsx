@@ -110,7 +110,7 @@ function Open({ target, close }: { target: GitTarget; close: () => void }) {
           </CommandItem>
         ))}
       </CommandList>
-      <div className="flex items-center gap-3 border-t border-border/60 px-4 py-2 text-[10.5px] text-muted-foreground">
+      <div className="flex items-center gap-3 border-t border-border/60 px-4 py-2 text-[11px] text-muted-foreground">
         <Hint k={t('jump.keys.enter')} label={t('jump.footer.open')} />
         <Hint k={`${modLabel}${t('jump.keys.enter')}`} label={t('quickOpen.toSide')} />
         {line !== undefined && <span className="ml-auto">{t('quickOpen.line', { line })}</span>}
@@ -131,10 +131,10 @@ function FileName({ found }: { found: Found }) {
     )
   return (
     <>
-      <span className="flex-none text-[13.5px]">
+      <span className="flex-none text-[14px]">
         <Marked text={path.slice(name)} ranges={within(name, path.length)} />
       </span>
-      <span className="min-w-0 flex-1 truncate text-[12.5px] text-faint">
+      <span className="min-w-0 flex-1 truncate text-[13px] text-faint">
         <Marked text={path.slice(0, Math.max(0, name - 1))} ranges={within(0, name - 1)} />
       </span>
       {(found.ignored || found.recent) && (

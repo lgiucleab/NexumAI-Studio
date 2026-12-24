@@ -107,7 +107,7 @@ function Row({ row }: { row: SetupRow }) {
         <span className="h-2.5 w-2.5 rounded-full" style={{ background: account.color }} />
         <div className="min-w-0 flex-1">
           <b className="text-[14px]">{account.name}</b>
-          <p className="text-[12.5px] text-faint">
+          <p className="text-[13px] text-faint">
             {t('setup.row', { client: t(`clients.${account.client}`), state: t(stateLabel(row)) })}
           </p>
         </div>
@@ -178,7 +178,7 @@ export function DeviceSetup() {
       <h3 id="device-setup" className="text-[14px] font-medium">
         {t('setup.section')}
       </h3>
-      <p className="text-[13.5px] text-muted-foreground">{t('setup.intro')}</p>
+      <p className="text-[14px] text-muted-foreground">{t('setup.intro')}</p>
       <ul>
         {rows.map((r) => (
           <Row key={r.account.id} row={r} />

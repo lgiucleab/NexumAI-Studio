@@ -114,7 +114,7 @@ export function CommitBox({
             }
           }}
           rows={Math.min(12, Math.max(2, message.split('\n').length))}
-          className="w-full resize-none rounded-lg border border-input bg-transparent py-2 pr-8 pl-2.5 text-[13.5px] text-foreground outline-none placeholder:text-faint focus:border-attention"
+          className="w-full resize-none rounded-lg border border-input bg-transparent py-2 pr-8 pl-2.5 text-[14px] text-foreground outline-none placeholder:text-faint focus:border-attention"
         />
         {session && (
           <Tip label={writing ? t('scm.generating') : (why ?? generateLabel)}>

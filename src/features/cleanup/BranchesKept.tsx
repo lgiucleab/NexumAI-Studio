@@ -36,7 +36,7 @@ export function BranchesKept({ kept }: { kept: KeptBranch[] }) {
                 />
                 <span className="min-w-0">
                   <span className="block truncate font-mono text-[13px]">{b.name}</span>
-                  <span className="block text-[12.5px] text-faint">
+                  <span className="block text-[13px] text-faint">
                     {[
                       t('cleanup.kept.commits', { n: b.commits, base: b.base }),
                       daysAgo(b.committedAt)

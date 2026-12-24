@@ -198,7 +198,6 @@ function Row(p: {
         </Button>
       )}
       <Switch
-        size="sm"
         aria-label={t('chat.mcp.use', { name })}
         checked={status !== 'disabled'}
         disabled={!p.server.can_toggle}

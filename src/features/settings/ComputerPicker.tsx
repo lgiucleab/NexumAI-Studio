@@ -86,7 +86,7 @@ export function HostPage({ row }: { row: HostRow }) {
   const old = helper === 'old'
   const noHelper = state === 'on' && (old || helper === 'missing')
   return (
-    <div className="flex items-center gap-3 text-[13.5px]">
+    <div className="flex items-center gap-3 text-[14px]">
       <HostDot state={state} />
       <span role="status" className="flex-1">
         {t(noHelper ? `ssh.helper.${helper}` : `ssh.state.${state}`)}

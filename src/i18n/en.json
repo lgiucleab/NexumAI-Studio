@@ -934,7 +934,8 @@
     },
     "short": {
       "more": "More",
-      "usage": "Usage"
+      "usage": "Usage",
+      "automations": "Automate"
     }
   },
   "terminal": {

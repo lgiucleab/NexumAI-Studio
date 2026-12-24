@@ -151,7 +151,7 @@ function Panel() {
             <div
               key={tab.id}
               className={cn(
-                'flex flex-none items-center rounded-md text-[12.5px]',
+                'flex flex-none items-center rounded-md text-[13px]',
                 tab.id === active ? 'bg-accent text-foreground' : 'text-muted-foreground'
               )}
             >
@@ -236,7 +236,7 @@ export function FloatingButton() {
       title={title}
       onClick={toggle}
       className={cn(
-        'inline-flex cursor-pointer items-center rounded px-1 py-0.5 hover:bg-accent/70 hover:text-foreground',
+        'inline-flex size-6 cursor-pointer items-center justify-center rounded hover:bg-accent/70 hover:text-foreground',
         open && 'bg-accent text-foreground'
       )}
     >

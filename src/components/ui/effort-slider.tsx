@@ -503,7 +503,7 @@ export function EffortSlider({
             <span
               ref={captionRef}
               // The clamp lives in the class and only plain values go inline, so every DOM keeps them.
-              className="absolute top-0 left-[clamp(var(--caption-half),var(--caption-stop),calc(100%_-_var(--caption-half)))] -translate-x-1/2 text-[12.5px] whitespace-nowrap text-muted-foreground"
+              className="absolute top-0 left-[clamp(var(--caption-half),var(--caption-stop),calc(100%_-_var(--caption-half)))] -translate-x-1/2 text-[13px] whitespace-nowrap text-muted-foreground"
               style={
                 {
                   '--caption-half': `${captionHalfWidth}px`,

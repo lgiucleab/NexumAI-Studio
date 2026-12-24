@@ -135,7 +135,7 @@ function Tile({
   return (
     <div className="rounded-[10px] border border-border bg-surface px-3.5 py-3">
       <div className="text-[12px] tracking-wide text-faint uppercase">{label}</div>
-      <div className={cn('mt-0.5 text-[22px] font-semibold tabular-nums', tone)}>{value}</div>
+      <div className={cn('mt-0.5 text-[20px] font-semibold tabular-nums', tone)}>{value}</div>
       <div className="text-[13px] text-muted-foreground">{sub}</div>
     </div>
   )

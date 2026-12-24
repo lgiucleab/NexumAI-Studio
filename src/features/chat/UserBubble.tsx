@@ -51,7 +51,7 @@ export function UserBubble({ text, attachments, above, below, rise, onRewind, on
       {above}
       <div className="rounded-2xl bg-bubble px-3.5 py-2 text-(length:--chat-font-size) leading-(--chat-line-height) font-(family-name:--chat-font-family) text-chat-foreground whitespace-pre-wrap select-text">
         {quote && (
-          <span className="mb-1 line-clamp-2 border-l-2 border-input pl-2 text-[12.5px] leading-snug text-muted-foreground">
+          <span className="mb-1 line-clamp-2 border-l-2 border-input pl-2 text-[13px] leading-snug text-muted-foreground">
             {quote.excerpt}
           </span>
         )}
