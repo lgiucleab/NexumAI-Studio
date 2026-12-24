@@ -2268,8 +2268,8 @@
     }
   },
   "signin": {
-    "headline": "所有代理，一个地方",
-    "tagline": "你的 AI 编码 CLI，并排运行，覆盖每台电脑",
+    "headline": "欢迎使用 NexumAI Studio",
+    "tagline": "所有编程智能体，尽在一处。",
     "github": "使用 GitHub 继续",
     "google": "使用 Google 继续",
     "legal": "继续即表示你接受 NexumAI Studio 的<privacy>隐私政策</privacy>。",
@@ -2290,7 +2290,9 @@
     "code": "登录验证码",
     "codePlaceholder": "000000",
     "resend": "发送新验证码",
-    "otherEmail": "使用其他邮箱"
+    "otherEmail": "使用其他邮箱",
+    "local": "无需账号，直接开始",
+    "localNote": "账号仅用于同步和手机连接。你可以稍后在设置中登录。"
   },
   "sidechat": {
     "sendToMain": "发送到主聊天",

@@ -11,9 +11,9 @@ import { TriangleAlertIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Dialog, DialogContent, DialogTitle } from '../../components/ui/dialog'
-import { LockIcon } from '../../components/icons'
 import { useSetup } from '../../stores/setup'
 import { useSync } from '../../stores/sync'
+import { SignInOptions } from '../signin/SignInScreen'
 import { Devices } from './Devices'
 import { JoinOrRecover } from './JoinOrRecover'
 import { MergeScreen } from './MergeScreen'
@@ -81,30 +81,15 @@ export function SyncSettings({ onClose }: { onClose?: () => void }) {
   return <Synced onClose={onClose} />
 }
 
-/** Signed out: what sync is, and Sign in. */
+/** Signed out: what sync is, and the ways to sign in. */
 function SignedOut() {
   const { t } = useTranslation()
-  const signIn = useSync((s) => s.signIn)
-  const busy = useSync((s) => s.busy)
   return (
     <div className="flex flex-col gap-3.5">
-      <h3 className={heading}>{t('sync.title')}</h3>
-      <div className="flex items-start gap-3">
-        <span className="grid h-10 w-10 flex-none place-items-center rounded-[10px] bg-primary-soft text-[20px] text-primary">
-          <LockIcon width="18" height="18" />
-        </span>
-        <div>
-          <b>{t('sync.heroTitle')}</b>
-          <p className="text-muted-foreground">{t('sync.heroBody')}</p>
-        </div>
-      </div>
-      <p className={`${card} text-[13px] text-faint`}>
-        {busy ? t('sync.signingIn') : t('sync.browserNote')}
-      </p>
-      <div className={footer}>
-        <Button type="button" variant="default" disabled={busy} onClick={() => void signIn()}>
-          {t('sync.signIn')}
-        </Button>
+      <h3 className={heading}>{t('sync.heroTitle')}</h3>
+      <p className="text-muted-foreground">{t('sync.heroBody')}</p>
+      <div className="w-[340px] max-w-full">
+        <SignInOptions />
       </div>
     </div>
   )

@@ -2269,8 +2269,8 @@
     }
   },
   "signin": {
-    "headline": "Todos tus agentes, en un solo lugar",
-    "tagline": "Tus CLI de IA para programar, lado a lado, en cada ordenador",
+    "headline": "Te damos la bienvenida a NexumAI Studio",
+    "tagline": "Todos tus agentes de programación en un solo lugar.",
     "github": "Continuar con GitHub",
     "google": "Continuar con Google",
     "legal": "Al continuar aceptas la <privacy>Política de privacidad</privacy> de NexumAI Studio.",
@@ -2291,7 +2291,9 @@
     "code": "Código de acceso",
     "codePlaceholder": "000000",
     "resend": "Enviar otro código",
-    "otherEmail": "Usar otro correo"
+    "otherEmail": "Usar otro correo",
+    "local": "Empezar sin cuenta",
+    "localNote": "La cuenta solo sirve para sincronizar y usar el móvil. Puedes iniciar sesión más tarde en Ajustes."
   },
   "sidechat": {
     "sendToMain": "Enviar al chat principal",

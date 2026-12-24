@@ -2269,8 +2269,8 @@
     }
   },
   "signin": {
-    "headline": "Every agent, one place",
-    "tagline": "Your AI coding CLIs, side by side, on every computer",
+    "headline": "Welcome to NexumAI Studio",
+    "tagline": "All your coding agents in one place.",
     "github": "Continue with GitHub",
     "google": "Continue with Google",
     "legal": "By continuing you accept NexumAI Studio's <privacy>Privacy Policy</privacy>.",
@@ -2291,7 +2291,9 @@
     "code": "Sign-in code",
     "codePlaceholder": "000000",
     "resend": "Send a new code",
-    "otherEmail": "Use another email"
+    "otherEmail": "Use another email",
+    "local": "Start without an account",
+    "localNote": "An account is only for sync and your phone. You can sign in later in Settings."
   },
   "sidechat": {
     "sendToMain": "Send to main chat",

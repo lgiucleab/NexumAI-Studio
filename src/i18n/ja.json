@@ -2268,8 +2268,8 @@
     }
   },
   "signin": {
-    "headline": "すべてのエージェントを 1 か所に",
-    "tagline": "AI コーディング CLI を、すべてのコンピュータで並べて使えます",
+    "headline": "NexumAI Studio へようこそ",
+    "tagline": "すべてのコーディングエージェントを一か所に。",
     "github": "GitHub で続ける",
     "google": "Google で続ける",
     "legal": "続行すると、NexumAI Studio の<privacy>プライバシーポリシー</privacy>に同意したことになります。",
@@ -2290,7 +2290,9 @@
     "code": "サインインコード",
     "codePlaceholder": "000000",
     "resend": "新しいコードを送信",
-    "otherEmail": "別のメールを使う"
+    "otherEmail": "別のメールを使う",
+    "local": "アカウントなしで始める",
+    "localNote": "アカウントは同期とスマートフォン連携にのみ必要です。後から設定でサインインできます。"
   },
   "sidechat": {
     "sendToMain": "メインチャットに送信",

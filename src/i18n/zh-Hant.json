@@ -2268,8 +2268,8 @@
     }
   },
   "signin": {
-    "headline": "每個代理，集中一處",
-    "tagline": "你的 AI 程式開發 CLI，並排呈現，跨所有電腦",
+    "headline": "歡迎使用 NexumAI Studio",
+    "tagline": "所有程式設計代理，集中一處。",
     "github": "使用 GitHub 繼續",
     "google": "使用 Google 繼續",
     "legal": "繼續即表示你接受 NexumAI Studio 的<privacy>隱私權政策</privacy>。",
@@ -2290,7 +2290,9 @@
     "code": "登入代碼",
     "codePlaceholder": "000000",
     "resend": "傳送新代碼",
-    "otherEmail": "使用其他電子郵件"
+    "otherEmail": "使用其他電子郵件",
+    "local": "不使用帳號直接開始",
+    "localNote": "帳號僅用於同步和手機連線。你可以稍後在設定中登入。"
   },
   "sidechat": {
     "sendToMain": "傳送到主聊天",

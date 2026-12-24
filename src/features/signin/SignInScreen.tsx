@@ -1,10 +1,8 @@
 /**
- * The required first-launch sign-in: a full window (no rail, sidebar or
- * panes) with the Nexum logo, the headline and a card holding "Continue with
- * GitHub" and "Continue with Google". Pressing one opens the browser straight
- * to that provider; the card then waits for the browser, with Cancel. Below
- * them, email sign-in stays in the app: an address, then the emailed code. App
- * shows this instead of the shell while a configured build is signed out.
+ * The first screen of a signed-out build: start without an account, or sign in for sync and the
+ * phone. `SignInOptions` (also in Settings → Sync) holds "Continue with GitHub" and "Continue with
+ * Google", which open the browser straight to that provider and wait for it, with Cancel; email
+ * sign-in below them stays in the app. App shows the screen until one of them is chosen.
  */
 import { Button } from '../../components/ui/button'
 import { ButtonGroup } from '../../components/ui/button-group'
@@ -20,8 +18,40 @@ import { NexumMark } from '../../components/NexumMark'
 const optionClass =
   'mb-2.5 flex h-[42px] w-full items-center justify-center gap-2.5 rounded-[10px] border border-border bg-default text-[15px] font-medium text-foreground outline-none hover:bg-input focus-visible:ring-[3px] focus-visible:ring-ring/50'
 
-/** The full-window sign-in screen. */
+/** The full-window first screen. */
 export function SignInScreen() {
+  const { t } = useTranslation()
+  const startLocal = useSync((s) => s.startLocal)
+  const waiting = useSync((s) => !!s.signingIn)
+  return (
+    <div className="relative flex h-full flex-col items-center justify-center overflow-y-auto bg-background px-4 pb-10 text-foreground">
+      {/* The macOS overlay title bar has no strip of its own here: this keeps the window draggable. */}
+      <div data-tauri-drag-region className="absolute inset-x-0 top-0 h-10" />
+      <div className="mb-5">
+        <NexumMark size={44} />
+      </div>
+      <h1 className="text-center text-[20px] font-medium">{t('signin.headline')}</h1>
+      <p className="mt-1 mb-6 text-center text-muted-foreground">{t('signin.tagline')}</p>
+      <div className="w-[340px] max-w-full">
+        {!waiting && (
+          <Button className="mb-2.5 h-10 w-full" onClick={startLocal}>
+            {t('signin.local')}
+          </Button>
+        )}
+        <SignInOptions />
+      </div>
+      <p className="mt-4 max-w-[400px] text-center text-[13px] text-muted-foreground">
+        {t('signin.localNote')}
+      </p>
+      <p className="mt-2 max-w-[400px] text-center text-[12px] text-muted-foreground">
+        {t('signin.footer')}
+      </p>
+    </div>
+  )
+}
+
+/** The ways to sign in, or the wait for the browser; what went wrong last time above them. */
+export function SignInOptions() {
   const { t, i18n } = useTranslation()
   const signingIn = useSync((s) => s.signingIn)
   const notice = useSync((s) => s.signInNotice)
@@ -30,86 +60,62 @@ export function SignInScreen() {
   const cancelSignIn = useSync((s) => s.cancelSignIn)
   const noticeKey =
     notice && i18n.exists(`errors.${notice}`) ? `errors.${notice}` : 'errors.unknown'
-
+  if (signingIn) {
+    return (
+      <div className="flex flex-col items-center gap-3 pt-[18px] pb-2 text-center text-muted-foreground">
+        <span
+          role="status"
+          aria-label={t('signin.waiting')}
+          className="h-[22px] w-[22px] animate-spin rounded-full border-2 border-input border-t-attention"
+        />
+        <b className="text-[15px] font-medium text-foreground">{t('signin.waitTitle')}</b>
+        <span>{t('signin.waitBody', { provider: t(`signin.providers.${signingIn}`) })}</span>
+        <button
+          type="button"
+          onClick={() => void cancelSignIn()}
+          className="rounded underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+          {t('signin.cancel')}
+        </button>
+      </div>
+    )
+  }
   return (
-    <div className="relative flex h-full flex-col items-center justify-center bg-background px-4 pb-10 text-foreground">
-      {/* The macOS overlay title bar has no strip of its own here: this keeps the window draggable. */}
-      <div data-tauri-drag-region className="absolute inset-x-0 top-0 h-10" />
-      <div className="mb-[26px]">
-        <NexumMark size={44} />
-      </div>
-      <h1 className="mb-3.5 text-center text-[40px] leading-[1.05] font-semibold tracking-[-0.02em] sm:text-[60px]">
-        {t('signin.headline')}
-      </h1>
-      <p className="mb-[34px] text-center text-[19px] text-foreground/80">{t('signin.tagline')}</p>
-      <div className="w-[440px] max-w-[calc(100%-32px)] rounded-[20px] border border-border bg-surface px-7 pt-[26px] pb-5">
-        {signingIn ? (
-          <div className="flex flex-col items-center gap-3 pt-[18px] pb-2 text-center text-muted-foreground">
-            <span
-              role="status"
-              aria-label={t('signin.waiting')}
-              className="h-[22px] w-[22px] animate-spin rounded-full border-2 border-input border-t-attention"
-            />
-            <b className="text-[15px] font-medium text-foreground">{t('signin.waitTitle')}</b>
-            <span>{t('signin.waitBody', { provider: t(`signin.providers.${signingIn}`) })}</span>
-            <button
-              type="button"
-              onClick={() => void cancelSignIn()}
-              className="rounded underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            >
-              {t('signin.cancel')}
-            </button>
-          </div>
-        ) : (
-          <>
-            {notice && (
-              <p role="alert" className="mb-3 text-center text-[13.5px] text-red-text">
-                {t(noticeKey)}
-              </p>
-            )}
-            {/* The two providers are one button group. */}
-            <ButtonGroup orientation="vertical" className="mb-2.5 w-full">
-              <Button
-                variant="secondary"
-                className="h-[42px] w-full text-[15px]"
-                onClick={() => void signIn('github')}
-              >
-                <GitHubMark />
-                {t('signin.github')}
-              </Button>
-              <Button
-                variant="secondary"
-                className="h-[42px] w-full text-[15px]"
-                onClick={() => void signIn('google')}
-              >
-                <GoogleMark />
-                {t('signin.google')}
-              </Button>
-            </ButtonGroup>
-            <EmailSignIn buttonClass={optionClass} />
-            <p className="mt-2.5 text-center text-[12.5px] text-faint">
-              <Trans
-                i18nKey="signin.legal"
-                components={{
-                  privacy: (
-                    <button
-                      type="button"
-                      // Without a server URL the link has nowhere to go; the gate never shows then.
-                      disabled={!syncUrl}
-                      onClick={() => void api.openLink(`${syncUrl}/privacy`)}
-                      className="rounded text-muted-foreground underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                    />
-                  )
-                }}
+    <>
+      {notice && (
+        <p role="alert" className="mb-3 text-center text-[13px] text-red-text">
+          {t(noticeKey)}
+        </p>
+      )}
+      {/* The two providers are one button group. */}
+      <ButtonGroup orientation="vertical" className="mb-2.5 w-full">
+        <Button variant="secondary" className="h-10 w-full" onClick={() => void signIn('github')}>
+          <GitHubMark />
+          {t('signin.github')}
+        </Button>
+        <Button variant="secondary" className="h-10 w-full" onClick={() => void signIn('google')}>
+          <GoogleMark />
+          {t('signin.google')}
+        </Button>
+      </ButtonGroup>
+      <EmailSignIn buttonClass={optionClass} />
+      <p className="mt-2.5 text-center text-[12px] text-muted-foreground">
+        <Trans
+          i18nKey="signin.legal"
+          components={{
+            privacy: (
+              <button
+                type="button"
+                // Without a server URL the link has nowhere to go; the gate never shows then.
+                disabled={!syncUrl}
+                onClick={() => void api.openLink(`${syncUrl}/privacy`)}
+                className="rounded text-muted-foreground underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
               />
-            </p>
-          </>
-        )}
-      </div>
-      <p className="absolute inset-x-4 bottom-[18px] text-center text-[12.5px] text-faint">
-        {t('signin.footer')}
+            )
+          }}
+        />
       </p>
-    </div>
+    </>
   )
 }
 

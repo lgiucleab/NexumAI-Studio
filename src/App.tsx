@@ -85,7 +85,7 @@ export default function App() {
   }
   const checked = useSync((s) => s.checked)
   // Decided locally (no server call), so an offline start still opens the app.
-  const signInGate = useSync((s) => !!s.status?.configured && !s.status.signedIn)
+  const signInGate = useSync((s) => !!s.status?.configured && !s.status.signedIn && !s.local)
   useEffect(() => void load(), [load])
   // Dev-server addresses are collected from the start, so the Browser has them when opened.
   useEffect(() => watchAddresses(), [])

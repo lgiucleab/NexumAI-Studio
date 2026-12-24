@@ -39,6 +39,8 @@ export type SyncState = {
   status: SyncStatus | null
   /** The first status read finished (or failed): the sign-in gate can decide. */
   checked: boolean
+  /** The user started without an account: the sign-in screen stays away until they have one. */
+  local: boolean
   /** The provider whose browser sign-in is being waited for. */
   signingIn: 'github' | 'google' | null
   /** An error code the sign-in screen shows above its buttons. */
@@ -76,6 +78,8 @@ export type SyncActions = {
   cancelSignIn(): Promise<void>
   /** Signs in with an emailed code; throws the API error (e.g. `sync.bad_code`). */
   emailSignIn(email: string, code: string): Promise<void>
+  /** Uses the app on this computer only, without an account. */
+  startLocal(): void
   signOut(): Promise<void>
   /** Deletes the account on the server; the backend has already signed out here. Throws on failure. */
   deleteAccount(): Promise<void>
@@ -109,6 +113,7 @@ export const initialSync: SyncState = {
   pageOpen: false,
   status: null,
   checked: false,
+  local: false,
   signingIn: null,
   signInNotice: null,
   recoveryKey: null,
@@ -124,6 +129,11 @@ export const initialSync: SyncState = {
   clockSkew: false,
   busy: false
 }
+
+const LOCAL = 'nexum.local'
+
+/** Whether an earlier start was without an account. */
+export const startsLocal = () => localStorage.getItem(LOCAL) === '1'
 
 /** Error codes that stop sync; the dialog shows them instead of the error bar. */
 const STOPPING: Record<string, SyncState['stopped']> = {
@@ -179,7 +189,8 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
   }
   /** After either sign-in: load the account's profile, then sync setup. */
   const signedIn = async (status: SyncStatus) => {
-    set({ status })
+    localStorage.removeItem(LOCAL)
+    set({ status, local: false })
     // The avatar and Profile switch to the synced name, email and photo.
     await useSettings.getState().loadProfile()
     await get().refresh()
@@ -195,6 +206,12 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
 
   return {
     ...initialSync,
+    local: startsLocal(),
+
+    startLocal() {
+      localStorage.setItem(LOCAL, '1')
+      set({ local: true })
+    },
 
     setDialogOpen(dialogOpen) {
       set({ dialogOpen })

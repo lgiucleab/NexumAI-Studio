@@ -2269,8 +2269,8 @@
     }
   },
   "signin": {
-    "headline": "Jeder Agent, ein Ort",
-    "tagline": "Deine KI-Coding-CLIs nebeneinander, auf jedem Computer",
+    "headline": "Willkommen bei NexumAI Studio",
+    "tagline": "Alle deine Coding-Agenten an einem Ort.",
     "github": "Weiter mit GitHub",
     "google": "Weiter mit Google",
     "legal": "Mit dem Fortfahren akzeptierst du die <privacy>Datenschutzerklärung</privacy> von NexumAI Studio.",
@@ -2291,7 +2291,9 @@
     "code": "Anmeldecode",
     "codePlaceholder": "000000",
     "resend": "Neuen Code senden",
-    "otherEmail": "Andere E-Mail verwenden"
+    "otherEmail": "Andere E-Mail verwenden",
+    "local": "Ohne Konto starten",
+    "localNote": "Ein Konto brauchst du nur für die Synchronisierung und dein Handy. Du kannst dich später in den Einstellungen anmelden."
   },
   "sidechat": {
     "sendToMain": "An Hauptchat senden",

@@ -2269,8 +2269,8 @@
     }
   },
   "signin": {
-    "headline": "Tüm ajanlar tek yerde",
-    "tagline": "Yapay zekâ kodlama CLI'larınız, her bilgisayarda yan yana",
+    "headline": "NexumAI Studio’ya hoş geldin",
+    "tagline": "Tüm kodlama ajanların tek yerde.",
     "github": "GitHub ile devam et",
     "google": "Google ile devam et",
     "legal": "Devam ederek NexumAI Studio <privacy>Gizlilik Politikası</privacy>'nı kabul etmiş olursunuz.",
@@ -2291,7 +2291,9 @@
     "code": "Giriş kodu",
     "codePlaceholder": "000000",
     "resend": "Yeni kod gönder",
-    "otherEmail": "Başka bir e-posta kullan"
+    "otherEmail": "Başka bir e-posta kullan",
+    "local": "Hesap olmadan başla",
+    "localNote": "Hesap yalnızca eşitleme ve telefonun için gerekir. Daha sonra Ayarlar’dan giriş yapabilirsin."
   },
   "sidechat": {
     "sendToMain": "Ana sohbete gönder",
