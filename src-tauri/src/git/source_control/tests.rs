@@ -72,10 +72,9 @@ async fn stage_unstage_and_discard_chosen_files() {
     discard(d.path(), &paths(&["a.txt", "b c.txt"]))
         .await
         .unwrap();
-    assert_eq!(
-        fs::read_to_string(d.path().join("a.txt")).unwrap(),
-        "a\nb\n"
-    );
+    // With `core.autocrlf=true` (Windows runners) git writes CRLF back, as a checkout would.
+    let text = fs::read_to_string(d.path().join("a.txt")).unwrap();
+    assert_eq!(text.replace("\r\n", "\n"), "a\nb\n");
     assert!(!d.path().join("b c.txt").exists());
     assert!(discard(d.path(), &paths(&["../x"])).await.is_err());
 }

@@ -476,7 +476,17 @@ mod tests {
 
     #[tokio::test]
     async fn this_computer_lists_this_test() {
-        let table = Table::new(list().await.unwrap(), None, Instant::now());
+        // PowerShell may need longer than TIMEOUT while hundreds of tests start programs.
+        let start = Instant::now();
+        let rows = loop {
+            if let Some(rows) = list().await {
+                break rows;
+            }
+            let waited = start.elapsed();
+            assert!(waited < Duration::from_secs(60), "no list in {waited:?}");
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        };
+        let table = Table::new(rows, None, Instant::now());
         let all = table.load(vec![std::process::id()], &mut HashSet::new());
         assert!(all.programs >= 1 && all.memory > 1_000_000, "{all:?}");
     }

@@ -454,12 +454,15 @@ async fn a_closed_app_finds_its_terminals_as_they_were() {
         panic!("{say:?}")
     };
     assert!(text.contains("one\r\n\x1b[0;31mredE[2;4R two"), "{text:?}");
-    // What comes next follows right behind it, and the end is told.
+    // What comes next follows right behind it, and the end is told: of the output and of the
+    // program, in either order.
     second.ask(Ask::Kill { id: "t".into() }, b"").await;
-    loop {
+    let (mut ended, mut exited) = (false, false);
+    while !(ended && exited) {
         match second.next().await.0 {
             Say::Output { at, .. } => assert_eq!(at, out),
-            Say::Exit { .. } => break,
+            Say::End { .. } => ended = true,
+            Say::Exit { .. } => exited = true,
             _ => {}
         }
     }

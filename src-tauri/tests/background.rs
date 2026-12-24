@@ -171,10 +171,10 @@ async fn a_killed_terminal_is_gone_for_good() {
     let (id, rx) = open(&pty, &background, "echo begin; sleep 60");
     until(&rx, "begin");
     pty.kill(&id).unwrap();
-    assert!(matches!(
-        rx.recv_timeout(Duration::from_secs(5)),
-        Ok(PtyEvent::Exit(_))
-    ));
+    // The line's end may come in a piece of its own, after "begin".
+    let over = std::iter::from_fn(|| rx.recv_timeout(Duration::from_secs(5)).ok())
+        .any(|e| matches!(e, PtyEvent::Exit(_)));
+    assert!(over);
     let helper = background.helper().unwrap();
     assert!(pty.kept(&helper).await.unwrap().is_empty());
     helper.quit().await.unwrap();
