@@ -410,7 +410,7 @@
       "body": "위 설정과 상관없이 지금 새 버전을 찾습니다."
     },
     "about": {
-      "body": "NexumAI Studio의 소스 코드는 Functional Source License 1.1(FSL-1.1-ALv2)에 따라 공개됩니다. 각 버전은 출시 2년 후 Apache 2.0으로 바뀝니다.",
+      "body": "NexumAI Studio는 PolyForm Noncommercial License 1.0.0에 따라 비상업적 용도로 무료입니다. 상업적 용도로 사용하려면 문의해 주세요.",
       "credits": "크레딧",
       "lumesec": "lumesec: MIT 라이선스, Copyright (c) 2026 LumeSec Technologies GmbH. 전문은 LICENSES/lumesec.txt에 있습니다.",
       "lobe": "Lobe Icons: MIT 라이선스, AI 클라이언트 및 제공자 로고에 사용.",

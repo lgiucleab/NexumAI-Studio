@@ -7,7 +7,7 @@
 **Claude Code, Codex, Gemini CLI and OpenCode, with all your accounts, in one desktop app.**
 
 [![Latest release](https://img.shields.io/github/v/release/lgiucleab/NexumAI-Studio?label=release)](https://github.com/lgiucleab/NexumAI-Studio/releases/latest)
-[![License: FSL-1.1-ALv2](https://img.shields.io/badge/license-FSL--1.1--ALv2-blue)](LICENSE)
+[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm_Noncommercial_1.0.0-blue)](LICENSE)
 ![macOS · Windows · Linux](https://img.shields.io/badge/platform-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-lightgrey)
 
 [Download](https://github.com/lgiucleab/NexumAI-Studio/releases/latest) · [Privacy](docs/PRIVACY.md) · [Contributing](CONTRIBUTING.md) · [Español](README.es.md)
@@ -141,4 +141,4 @@ Dictation runs on [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2
 
 ## License
 
-[Functional Source License 1.1, Apache 2.0 future license](LICENSE) (FSL-1.1-ALv2). You may use, change and share the code for anything except a competing product, and each version becomes Apache 2.0 two years after its release. Versions up to 0.2.0 remain under AGPL-3.0.
+**Free for non-commercial use**, under the [PolyForm Noncommercial License 1.0.0](LICENSE). You may use, change and share the code for any non-commercial purpose. For commercial use, contact us by opening an [issue](https://github.com/lgiucleab/NexumAI-Studio/issues). Versions already released keep the license they came with: AGPL-3.0 up to 0.2.0, FSL-1.1-ALv2 for 0.3.0.

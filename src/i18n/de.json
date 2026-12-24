@@ -410,7 +410,7 @@
       "body": "Sucht jetzt nach einer neuen Version, egal was oben gewählt ist."
     },
     "about": {
-      "body": "Der Quellcode von NexumAI Studio ist unter der Functional Source License 1.1 (FSL-1.1-ALv2) verfügbar. Jede Version wird zwei Jahre nach ihrer Veröffentlichung zu Apache 2.0.",
+      "body": "NexumAI Studio ist für die nicht kommerzielle Nutzung kostenlos, unter der PolyForm Noncommercial License 1.0.0. Für die kommerzielle Nutzung kontaktiere uns.",
       "credits": "Danksagung",
       "lumesec": "lumesec: MIT-Lizenz, Copyright (c) 2026 LumeSec Technologies GmbH. Vollständiger Text in LICENSES/lumesec.txt.",
       "lobe": "Lobe Icons: MIT-Lizenz, für die Logos der KI-Clients und -Anbieter.",

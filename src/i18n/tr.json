@@ -410,7 +410,7 @@
       "body": "Yukarıdaki seçim ne olursa olsun şimdi yeni sürüm arar."
     },
     "about": {
-      "body": "NexumAI Studio’nun kaynak kodu Functional Source License 1.1 (FSL-1.1-ALv2) altında sunulur. Her sürüm, yayımlandıktan iki yıl sonra Apache 2.0 olur.",
+      "body": "NexumAI Studio, PolyForm Noncommercial License 1.0.0 altında ticari olmayan kullanım için ücretsizdir. Ticari kullanım için bizimle iletişime geçin.",
       "credits": "Katkıda bulunanlar",
       "lumesec": "lumesec: MIT lisansı, Copyright (c) 2026 LumeSec Technologies GmbH. Tam metin LICENSES/lumesec.txt içinde.",
       "lobe": "Lobe Icons: MIT lisansı, yapay zekâ istemcisi ve sağlayıcı logoları için.",

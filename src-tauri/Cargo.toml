@@ -8,7 +8,7 @@ name = "nexum"
 version = "0.3.0"
 description = "Desktop app for coding with several AI CLIs and accounts at once"
 authors = ["Nexum contributors"]
-license = "FSL-1.1-ALv2"
+license = "PolyForm-Noncommercial-1.0.0"
 repository = "https://github.com/lgiucleab/NexumAI-Studio"
 edition = "2024"
 # Two binaries with the `cef` feature: `cargo run` (and `tauri dev`) start the app.

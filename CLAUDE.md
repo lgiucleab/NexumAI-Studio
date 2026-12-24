@@ -1,6 +1,6 @@
 # Nexum: instructions for Claude
 
-Nexum is an FSL-1.1-ALv2 (Functional Source License) Tauri 2 desktop app that launches the official AI coding CLIs (Claude Code, Codex CLI, Gemini CLI, OpenCode and 16 more, listed in `src-tauri/src/adapters/agents.rs`) as child processes and shows them as a chat or a terminal, with several accounts at once. Full design: `docs/DESIGN.md`. Spike results: `docs/SPIKES.md`. Current plan: `docs/superpowers/plans/`.
+Nexum is a Tauri 2 desktop app, free for non-commercial use (PolyForm Noncommercial 1.0.0), that launches the official AI coding CLIs (Claude Code, Codex CLI, Gemini CLI, OpenCode and 16 more, listed in `src-tauri/src/adapters/agents.rs`) as child processes and shows them as a chat or a terminal, with several accounts at once. Full design: `docs/DESIGN.md`. Spike results: `docs/SPIKES.md`. Current plan: `docs/superpowers/plans/`.
 
 ## Rules that are never broken
 
