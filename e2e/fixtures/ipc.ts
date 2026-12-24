@@ -193,6 +193,7 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
     path
   }),
   agents_list: () => window.__agents ?? [],
+  agents_update: () => [],
   clients_check: () => window.__clientCheck ?? null,
   projects_list: () => [
     project,

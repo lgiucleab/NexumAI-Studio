@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import type { Profile } from '../../lib/api'
+import { usePolicy } from '../../lib/policy'
 import type { SectionId } from '../../stores/settings'
 
 let profile: Profile
@@ -327,6 +328,20 @@ test('updates section chooses the mode and shows an update that waits', () => {
   fireEvent.click(screen.getByRole('button', { name: en.updates.skipWait }))
   expect(useUpdates.getState().phase).toBe('found')
   useUpdates.setState({ phase: 'idle', update: null })
+})
+
+test('the agents update by themselves until switched off, or held back by the organization', () => {
+  page('general')
+  const row = () => screen.getByRole('switch', { name: en.updates.agents.title })
+  expect(row()).toBeChecked()
+  fireEvent.click(row())
+  expect(row()).not.toBeChecked()
+  expect(localStorage.getItem('nexum.updateAgents')).toBe('off')
+  fireEvent.click(row())
+  act(() => usePolicy.setState({ updates: 'check' }))
+  expect(row()).toBeDisabled()
+  expect(row()).not.toBeChecked()
+  act(() => usePolicy.setState({ updates: null }))
 })
 
 test('shortcuts section: finds by keys, records, says what clashes, and sets back', async () => {

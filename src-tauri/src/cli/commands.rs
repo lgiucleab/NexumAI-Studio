@@ -1,4 +1,4 @@
-//! What Settings → Terminal calls for the `nexum` command.
+//! What Settings → General calls for the `nexum` command.
 
 use super::install::{self, CommandStatus};
 use crate::commands::ApiError;

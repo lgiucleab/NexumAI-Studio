@@ -2132,7 +2132,11 @@
     "out": "La version {{version}} est sortie",
     "waitsUntil": "Attend jusqu'au {{date}}",
     "waits": "NexumAI Studio {{version}} est sorti. Selon votre choix, il attend jusqu'au {{date}}.",
-    "skipWait": "Ignorer l'attente une fois"
+    "skipWait": "Ignorer l'attente une fois",
+    "agents": {
+      "title": "Mettre à jour les agents automatiquement",
+      "hint": "Les nouveaux modèles arrivent avec les mises à jour de Claude Code ou de Codex. Elles se font quand ils ne tournent pas."
+    }
   },
   "phone": {
     "title": "Téléphone",

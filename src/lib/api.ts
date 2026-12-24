@@ -584,6 +584,8 @@ export const clientsCheck = (client: ClientKind, update = false) =>
   call<ClientCheck>('clients_check', s.clientCheckSchema, { client, update })
 /** Every agent CLI Nexum knows, and what this device has of it. */
 export const agentsList = () => call<AgentInfo[]>('agents_list', z.array(s.agentInfoSchema))
+/** Updates the agents that aren't running; returns those whose version changed. */
+export const agentsUpdate = () => call<ClientKind[]>('agents_update', z.array(s.clientKindSchema))
 /** Installs the CLI in a terminal with the method Rust picks; returns the PTY id. */
 export const clientsInstall = (
   client: ClientKind,

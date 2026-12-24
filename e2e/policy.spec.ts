@@ -9,7 +9,9 @@ test('updates and agents the organization decided are locked and say so', async 
   })
   await page.goto('/e2e/index.html')
   await openSettings(page, 'general')
-  await expect(page.getByText(en.policy.set)).toBeVisible()
+  // The app's own updates and the agents'.
+  await expect(page.getByText(en.policy.set)).toHaveCount(2)
+  await expect(page.getByRole('switch', { name: en.updates.agents.title })).toBeDisabled()
   await expect(page.getByRole('radio', { name: en.updates.mode.check, exact: true })).toBeChecked()
   await expect(page.getByRole('radio', { name: en.updates.mode.off, exact: true })).toBeDisabled()
   await page.screenshot({ path: 'test-results/policy.png', animations: 'disabled' })

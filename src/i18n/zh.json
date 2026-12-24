@@ -2131,7 +2131,11 @@
     "out": "版本 {{version}} 已发布",
     "waitsUntil": "等待至 {{date}}",
     "waits": "NexumAI Studio {{version}} 已发布。按你的选择，将等到 {{date}}。",
-    "skipWait": "跳过此次等待"
+    "skipWait": "跳过此次等待",
+    "agents": {
+      "title": "自动更新智能体",
+      "hint": "新模型随 Claude Code 或 Codex 的更新而来。更新会在它们未运行时进行。"
+    }
   },
   "phone": {
     "title": "手机",

@@ -2131,7 +2131,11 @@
     "out": "버전 {{version}}이(가) 나왔습니다",
     "waitsUntil": "{{date}}까지 대기",
     "waits": "NexumAI Studio {{version}}이(가) 나왔습니다. 설정대로 {{date}}까지 기다립니다.",
-    "skipWait": "이번만 대기 건너뛰기"
+    "skipWait": "이번만 대기 건너뛰기",
+    "agents": {
+      "title": "에이전트 자동 업데이트",
+      "hint": "새 모델은 Claude Code나 Codex를 업데이트하면 제공됩니다. 실행 중이 아닐 때 업데이트합니다."
+    }
   },
   "phone": {
     "title": "휴대폰",

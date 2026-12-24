@@ -187,7 +187,7 @@ answers: string[][] }) & { account?: never; app?: never; attachments?: never; cl
  */
 ({ type: "unknown"; raw: string }) & { account?: never; answers?: never; app?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; decision?: never; duration_ms?: never; event?: never; file?: never; from?: never; id?: never; input?: never; is_error?: never; kind?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; parent?: never; path?: never; queued?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; skills?: never; state?: never; text?: never; title?: never; tool?: never; unified?: never };
 
-/**  One agent as Settings › Agents and the chat menus show it. */
+/**  One agent as Settings › Accounts and agents and the chat menus show it. */
 export type AgentInfo = {
 	client: ClientKind,
 	installed: boolean,
@@ -2669,7 +2669,7 @@ export type TrustPin = {
 	head: [number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number],
 };
 
-/**  How the app updates, as in Settings › Updates. */
+/**  How the app updates, as in Settings › General. */
 export type UpdateMode = "off" | "check" | "install";
 
 /**

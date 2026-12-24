@@ -1,4 +1,4 @@
-//! What Settings → MCP servers calls: the list, a change to where a server is on, its removal.
+//! What Settings → Connections calls: the list, a change to where a server is on, its removal.
 
 use super::{Place, Setup, SharedServer, args, changes, forget, keep, list, set_place};
 use crate::accounts::Account;

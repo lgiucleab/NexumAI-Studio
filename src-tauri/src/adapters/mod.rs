@@ -22,6 +22,7 @@ pub mod mcp_apps;
 pub mod models;
 pub mod pi;
 pub mod pty;
+pub mod update;
 
 use crate::accounts::claude::LaunchSpec;
 use crate::events::{AgentEvent, PermissionDecision, UsageInfo};

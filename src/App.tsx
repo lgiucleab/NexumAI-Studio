@@ -8,6 +8,7 @@
  */
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { TooltipProvider } from './components/ui/tooltip'
+import { startAgentUpdates } from './features/updates/agentUpdates'
 import { PaneGrid } from './features/panes/PaneGrid'
 import { RailPages } from './features/rail/RailPages'
 import { Shell } from './features/shell/Shell'
@@ -85,6 +86,8 @@ export default function App() {
   useEffect(() => void (ready === 'ok' && useHosts.getState().reconnect()), [ready])
   // Which agents are installed: menus offer only those.
   useEffect(() => void (ready === 'ok' && useSetup.getState().loadAgents()), [ready])
+  // Claude Code and Codex stay current, so new models arrive by themselves.
+  useEffect(() => (ready === 'ok' ? startAgentUpdates() : undefined), [ready])
   useEffect(() => trackReviewMilestone(), [])
   // Tours show on their own only to first-run installs, decided once the projects are known.
   useEffect(() => {

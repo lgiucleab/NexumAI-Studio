@@ -998,7 +998,7 @@ pub async fn accounts_models(
     Ok(models::list(&a, None, &[]).await?)
 }
 
-/// One agent as Settings › Agents and the chat menus show it.
+/// One agent as Settings › Accounts and agents and the chat menus show it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct AgentInfo {
@@ -1047,6 +1047,20 @@ pub async fn agents_list() -> Vec<AgentInfo> {
         }
     });
     futures_util::future::join_all(asked).await
+}
+
+/// Updates Claude Code and Codex with their own command, each only when nothing runs it; returns
+/// those whose version changed.
+#[tauri::command]
+pub async fn agents_update(state: State<'_, AppState>) -> Result<Vec<ClientKind>, ApiError> {
+    let ready = state.ready()?;
+    let busy: Vec<_> = ready
+        .sessions
+        .agents()
+        .into_iter()
+        .filter_map(|(id, ..)| Some(sessions::get(&ready.db, id).ok()??.client))
+        .collect();
+    Ok(crate::adapters::update::update_all(&busy).await)
 }
 
 /// What the setup dialog needs to know about one CLI on this device.

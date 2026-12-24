@@ -74,7 +74,7 @@ Para borrar estos datos: Ajustes → Navegador y contraseñas cierra la sesión 
 
 ## Actualizaciones, sonidos, recursos y política de empresa
 
-- **Actualizaciones.** La aplicación busca versiones nuevas en las publicaciones de este proyecto en GitHub, que ve tu dirección IP. En Ajustes → General puedes hacer que no busque por su cuenta.
+- **Actualizaciones.** La aplicación busca versiones nuevas en las publicaciones de este proyecto en GitHub, que ve tu dirección IP. En Ajustes → General puedes hacer que no busque por su cuenta. También ejecuta los comandos de actualización propios de Claude Code y Codex cuando no están en marcha, y estos se conectan con sus fabricantes; el interruptor «Actualizar los agentes automáticamente», en el mismo sitio, lo desactiva.
 - **Sonidos.** Si eliges tu propio archivo para una notificación, la aplicación solo guarda dónde está.
 - **Recursos.** Para mostrar el procesador y la memoria en uso, la aplicación mira los programas que ha iniciado. Nada de eso se guarda ni se envía.
 - **Política de empresa.** Un administrador puede desactivar los datos de uso anónimos, elegir cómo funcionan las actualizaciones y limitar qué CLI se inician. La aplicación lo lee de los ajustes del propio ordenador al abrirse y no envía nada sobre ello.

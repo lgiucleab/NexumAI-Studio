@@ -53,6 +53,12 @@ export async function loadModels({ id: accountId, client }: Pick<Account, 'id' |
   }
 }
 
+/** Asks again now, after the CLI was updated. */
+export function reloadModels(account: Pick<Account, 'id' | 'client'>) {
+  asked.delete(account.id)
+  return loadModels(account)
+}
+
 /** Keeps the models a chat's CLI named when it started. */
 export function rememberModels(accountId: string, main: string[]) {
   keep(accountId, { main, more: [] })

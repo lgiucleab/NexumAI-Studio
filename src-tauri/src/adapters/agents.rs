@@ -56,6 +56,8 @@ pub struct AgentSpec {
     pub minimum: &'static [&'static str],
     /// The arguments that print the version.
     pub version: &'static [&'static str],
+    /// The arguments that update it, for one Nexum keeps current; empty = its own business.
+    pub update: &'static [&'static str],
     /// Install folders under the home folder that PATH may lack.
     pub dirs: &'static [&'static [&'static str]],
     pub unix: &'static [MethodSpec],
@@ -87,6 +89,7 @@ const BASE: AgentSpec = AgentSpec {
     resume: None,
     minimum: &[],
     version: VERSION,
+    update: &[],
     dirs: LOCAL_BIN,
     unix: &[],
     windows: &[],
@@ -102,6 +105,7 @@ pub static AGENTS: &[AgentSpec] = &[
         home: &[("CLAUDE_CONFIG_DIR", "")],
         login: &["auth", "login"],
         resume: Some(Resume::Arg("--resume")),
+        update: &["update"],
         unix: &[Script("curl -fsSL https://claude.ai/install.sh | bash")],
         windows: &[Script("irm https://claude.ai/install.ps1 | iex")],
         docs: "https://code.claude.com/docs",
@@ -115,6 +119,7 @@ pub static AGENTS: &[AgentSpec] = &[
         login: &["login"],
         resume: Some(Resume::Arg("resume")),
         minimum: &["0.136.0"],
+        update: &["update"],
         unix: &[
             Script("curl -fsSL https://chatgpt.com/codex/install.sh | sh"),
             Npm("@openai/codex"),

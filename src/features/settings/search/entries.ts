@@ -25,6 +25,12 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
       keywords: ['background', 'quit', 'daemon', 'agents', 'close']
     },
     { id: 'updateMode', title: 'updates.mode.title', keywords: ['auto update', 'off'] },
+    {
+      id: 'updateAgents',
+      title: 'updates.agents.title',
+      description: 'updates.agents.hint',
+      keywords: ['models', 'claude code', 'codex', 'cli', 'version']
+    },
     { id: 'photo', title: 'settings.profile.photo', keywords: ['avatar', 'picture'] },
     {
       id: 'alias',

@@ -2132,7 +2132,11 @@
     "out": "{{version}} sürümü çıktı",
     "waitsUntil": "{{date}} tarihine kadar bekler",
     "waits": "NexumAI Studio {{version}} çıktı. Seçtiğiniz gibi {{date}} tarihine kadar bekler.",
-    "skipWait": "Beklemeyi bir kez atla"
+    "skipWait": "Beklemeyi bir kez atla",
+    "agents": {
+      "title": "Aracıları kendiliğinden güncelle",
+      "hint": "Yeni modeller Claude Code veya Codex güncellenince gelir. Güncelleme, onlar çalışmıyorken yapılır."
+    }
   },
   "phone": {
     "title": "Telefon",

@@ -19,7 +19,7 @@ import { NameRow, PhotoRow } from './sections/Profile'
 import { SshOptions } from './sections/Ssh'
 import { SyncSection } from './sections/Sync'
 import { ShellHistory } from './sections/Terminal'
-import { UpdateMode, UpdateWait } from './sections/Updates'
+import { UpdateAgents, UpdateMode, UpdateWait } from './sections/Updates'
 
 /** The user's name, the language, and what the app does by itself. */
 export function GeneralPage() {
@@ -32,6 +32,7 @@ export function GeneralPage() {
         <LanguageRow />
         <KeepRunning />
         <UpdateMode />
+        <UpdateAgents />
       </div>
       <MoreOptions>
         <PhotoRow />

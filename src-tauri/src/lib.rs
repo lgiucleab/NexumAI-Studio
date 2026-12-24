@@ -311,6 +311,7 @@ pub fn run() {
             commands::accounts_status,
             commands::accounts_models,
             commands::agents_list,
+            commands::agents_update,
             commands::clients_check,
             commands::clients_install,
             commands::accounts_login,

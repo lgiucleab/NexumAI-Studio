@@ -1,4 +1,4 @@
-//! Settings → MCP servers (Phase 4 §6.7.3): one list of servers, each switched on for the accounts
+//! Settings → Connections (Phase 4 §6.7.3): one list of servers, each switched on for the accounts
 //! and projects the user ticks. Nexum keeps what a server is and where it put it; the writing is
 //! done by each CLI's own `mcp add` and `mcp remove`. A key is only ever known by the name of the
 //! environment variable that holds it. `args` builds the commands, `commands` is what the window calls.

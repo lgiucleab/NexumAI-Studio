@@ -7,6 +7,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import { useTranslation } from 'react-i18next'
 import { usePolicy } from '../../../lib/policy'
 import {
@@ -16,6 +17,7 @@ import {
   useUpdatePrefs,
   WAITS
 } from '../../updates/prefs'
+import { setAgentUpdates, useAgentUpdates } from '../../updates/agentUpdates'
 import { useUpdates } from '../../updates/store'
 import { DATE } from '../../updates/UpdateBanner'
 import { Segmented, SettingRow } from '../rows'
@@ -59,6 +61,32 @@ export function UpdateMode() {
         </SettingRow>
       )}
     </>
+  )
+}
+
+/** Whether Claude Code and Codex are kept current; an organization that holds updates back decides. */
+export function UpdateAgents() {
+  const { t } = useTranslation()
+  const on = useAgentUpdates((s) => s.on)
+  const held = usePolicy((p) => p.updates !== null && p.updates !== 'install')
+  return (
+    <SettingRow
+      id="updateAgents"
+      title={t('updates.agents.title')}
+      description={
+        <>
+          {t('updates.agents.hint')}
+          {held && <span className="mt-1 block text-warning">{t('policy.set')}</span>}
+        </>
+      }
+    >
+      <Switch
+        aria-label={t('updates.agents.title')}
+        checked={on && !held}
+        disabled={held}
+        onCheckedChange={setAgentUpdates}
+      />
+    </SettingRow>
   )
 }
 

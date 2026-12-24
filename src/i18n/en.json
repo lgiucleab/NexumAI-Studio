@@ -2132,7 +2132,11 @@
     "out": "Version {{version}} is out",
     "waitsUntil": "Waits until {{date}}",
     "waits": "NexumAI Studio {{version}} is out. As you chose, it waits until {{date}}.",
-    "skipWait": "Skip the wait once"
+    "skipWait": "Skip the wait once",
+    "agents": {
+      "title": "Update agents by themselves",
+      "hint": "New models arrive when Claude Code or Codex is updated. It happens while they are not running."
+    }
   },
   "phone": {
     "title": "Phone",

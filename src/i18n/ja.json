@@ -2131,7 +2131,11 @@
     "out": "バージョン{{version}}が公開されました",
     "waitsUntil": "{{date}}まで待ちます",
     "waits": "NexumAI Studio {{version}}が公開されました。設定どおり{{date}}まで待ちます。",
-    "skipWait": "今回だけ待たない"
+    "skipWait": "今回だけ待たない",
+    "agents": {
+      "title": "エージェントを自動で更新",
+      "hint": "新しいモデルは Claude Code や Codex の更新で使えるようになります。動いていないときに更新します。"
+    }
   },
   "phone": {
     "title": "スマートフォン",

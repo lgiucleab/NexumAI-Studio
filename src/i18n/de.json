@@ -2132,7 +2132,11 @@
     "out": "Version {{version}} ist da",
     "waitsUntil": "Wartet bis {{date}}",
     "waits": "NexumAI Studio {{version}} ist da. Wie gewählt, wartet es bis {{date}}.",
-    "skipWait": "Warten einmal überspringen"
+    "skipWait": "Warten einmal überspringen",
+    "agents": {
+      "title": "Agenten automatisch aktualisieren",
+      "hint": "Neue Modelle kommen mit Updates von Claude Code oder Codex. Das geschieht, während sie nicht laufen."
+    }
   },
   "phone": {
     "title": "Smartphone",
