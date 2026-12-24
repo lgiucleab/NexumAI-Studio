@@ -1612,7 +1612,8 @@
       "careful": "Votre agent suivra ses consignes et peut exécuter ses scripts. Ne l’ajoutez que si vous faites confiance à l’expéditeur.",
       "addTo": "Ajouter à {{account}}",
       "mine": "Partagées par vous"
-    }
+    },
+    "checking": "Vérification des connecteurs…"
   },
   "sync": {
     "title": "Synchronisation",

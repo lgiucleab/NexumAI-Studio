@@ -96,6 +96,17 @@ type Listing = (Vec<Item>, Option<CatalogInfo>);
 pub struct MarketState {
     /// Each account's lists, with when they were read.
     lists: Mutex<HashMap<(Uuid, List), (Instant, Listing)>>,
+    /// What each installed plugin brings. One run of the CLI each, so kept until it changes.
+    brings: Mutex<HashMap<Installed, claude::Inventory>>,
+}
+
+/// One copy of a plugin: its account, id, version and when it was last updated.
+type Installed = (Uuid, String, Option<String>, Option<String>);
+
+/// The copy `item` is in `account`.
+fn copy_of(account: Uuid, item: &Item) -> Installed {
+    let (version, updated) = (item.version.clone(), item.updated.clone());
+    (account, item.id.clone(), version, updated)
 }
 
 impl MarketState {
@@ -199,7 +210,7 @@ async fn installed(
     state: &MarketState,
     refresh: bool,
 ) -> Result<Vec<Item>, MarketError> {
-    let load = async { Ok((load_installed(ctx).await?, None)) };
+    let load = async { Ok((load_installed(ctx, state).await?, None)) };
     Ok(
         cached(state, ctx.account.id, List::Installed, refresh, load)
             .await?
@@ -208,11 +219,11 @@ async fn installed(
 }
 
 /// How many `plugin details` runs go at once.
-const DETAILS_AT_ONCE: usize = 4;
+const DETAILS_AT_ONCE: usize = 8;
 
 /// Reads the installed plugins from the CLI. Claude plugins also get their
 /// hooks, skills and connector flags from `plugin details`.
-async fn load_installed(ctx: &Ctx<'_>) -> Result<Vec<Item>, MarketError> {
+async fn load_installed(ctx: &Ctx<'_>, state: &MarketState) -> Result<Vec<Item>, MarketError> {
     let id = ctx.account.id;
     let items = match ctx.account.client {
         ClientKind::Claude => {
@@ -223,6 +234,14 @@ async fn load_installed(ctx: &Ctx<'_>) -> Result<Vec<Item>, MarketError> {
             let slots = std::sync::Arc::new(tokio::sync::Semaphore::new(DETAILS_AT_ONCE));
             for (i, item) in items.iter().enumerate() {
                 validate_id(&item.id)?;
+                if state
+                    .brings
+                    .lock()
+                    .unwrap()
+                    .contains_key(&copy_of(id, item))
+                {
+                    continue;
+                }
                 let slots = slots.clone();
                 let (cli, account, env) = (
                     ctx.cli()?.to_path_buf(),
@@ -250,9 +269,16 @@ async fn load_installed(ctx: &Ctx<'_>) -> Result<Vec<Item>, MarketError> {
             while let Some(joined) = set.join_next().await {
                 // A plugin whose details fail still shows, without flags.
                 if let Ok((i, Ok(inv))) = joined {
-                    items[i].hooks = inv.hooks;
-                    items[i].kinds.skill = inv.skill;
-                    items[i].kinds.connector = inv.connector;
+                    let copy = copy_of(id, &items[i]);
+                    state.brings.lock().unwrap().insert(copy, inv);
+                }
+            }
+            let brings = state.brings.lock().unwrap();
+            for item in &mut items {
+                if let Some(inv) = brings.get(&copy_of(id, item)) {
+                    item.hooks = inv.hooks;
+                    item.kinds.skill = inv.skill;
+                    item.kinds.connector = inv.connector;
                 }
             }
             items

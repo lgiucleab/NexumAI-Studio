@@ -34,12 +34,16 @@ export type MarketState = {
   view: View
   search: string
   page: ItemsPage | null
+  /** Each account's last page, shown at once while it is read again. */
+  pages: Record<string, ItemsPage>
   marketplaces: Marketplace[] | null
   showMarketplaces: boolean
   selected: MarketDetails | null
   /** The last run's per-account results, for the results bar. */
   results: RunResult[] | null
   busy: boolean
+  /** The rows are there, and the connectors are still being tried. */
+  checking: boolean
 }
 
 /** The market store's actions. */
@@ -79,11 +83,22 @@ export const initialMarket: MarketState = {
   view: 'installed',
   search: '',
   page: null,
+  pages: {},
   marketplaces: null,
   showMarketplaces: false,
   selected: null,
   results: null,
-  busy: false
+  busy: false,
+  checking: false
+}
+
+/** `page` with its plugins (or its loose skills) replaced by those of `fresh`. */
+function withRows(page: ItemsPage | null, fresh: ItemsPage, of: 'plugins' | 'skills'): ItemsPage {
+  const mine = ({ kinds }: ItemsPage['items'][number]) =>
+    of === 'plugins' ? kinds.plugin : !kinds.plugin && !kinds.connector
+  const kept = page?.items.filter((i) => !mine(i)) ?? []
+  const items = [...fresh.items.filter(mine), ...kept]
+  return { ...fresh, items, total: items.length }
 }
 
 /** The accounts a run goes to: every account of the provider, or the chosen one. */
@@ -115,7 +130,7 @@ export const useMarket = create<MarketState & MarketActions>()((set, get) => {
       set({
         client,
         accountByClient: { ...get().accountByClient, [client]: chosen },
-        page: null,
+        page: get().pages[chosen ?? ''] ?? null,
         selected: null,
         results: null,
         marketplaces: null
@@ -125,6 +140,7 @@ export const useMarket = create<MarketState & MarketActions>()((set, get) => {
       // The panel and results belonged to the other account.
       set({
         accountByClient: { ...get().accountByClient, [get().client]: accountId },
+        page: get().pages[accountId] ?? null,
         selected: null,
         results: null
       })
@@ -149,19 +165,35 @@ export const useMarket = create<MarketState & MarketActions>()((set, get) => {
       const accountId = current()
       const my = ++seq
       if (!accountId) {
-        set({ page: null, busy: false })
+        set({ page: null, busy: false, checking: false })
         return
       }
       const { view, section, search } = get()
-      set({ busy: true })
-      try {
-        const page = await api.marketItems(accountId, view, section, search, refresh)
-        if (my === seq) {
-          set({ page, busy: false })
+      /** Shows a page, unless a newer load took over; false then. */
+      const show = (page: ItemsPage, more: Partial<MarketState>) => {
+        if (my !== seq) {
+          return false
         }
+        set({ page, pages: { ...get().pages, [accountId]: page }, ...more })
+        return true
+      }
+      set({ busy: true, checking: false })
+      try {
+        // The whole list tries every connector, which takes seconds: the rest shows first.
+        if (view === 'installed' && section === 'all' && !search) {
+          for (const part of ['plugins', 'skills'] as const) {
+            const fresh = await api.marketItems(accountId, view, part, '', refresh)
+            const done = { busy: false, checking: true }
+            if (!show(withRows(get().page, fresh, part), done)) {
+              return
+            }
+          }
+        }
+        const page = await api.marketItems(accountId, view, section, search, refresh)
+        show(page, { busy: false, checking: false })
       } catch (e) {
         if (my === seq) {
-          fail(e, { busy: false })
+          fail(e, { busy: false, checking: false })
         }
       }
     },
@@ -200,7 +232,14 @@ export const useMarket = create<MarketState & MarketActions>()((set, get) => {
       if (ids.length === 0) {
         return []
       }
+      const page = get().page
       set({ busy: true })
+      // A switch moves at once; the reload puts it back if the CLI refused.
+      if (page && (action.kind === 'enable' || action.kind === 'disable')) {
+        const enabled = action.kind === 'enable'
+        const items = page.items.map((i) => (i.id === action.id ? { ...i, enabled } : i))
+        set({ page: { ...page, items } })
+      }
       let results: RunResult[] = []
       try {
         results = await api.marketRun(ids, action)

@@ -284,7 +284,7 @@ export function PluginsScreen({ only }: { only?: 'skills' } = {}) {
               {!m.page && m.busy && (
                 <DelayedLoadingStatus label={t('market.loading')} className="py-6" />
               )}
-              {m.page && items.length === 0 && elsewhere.length === 0 && (
+              {m.page && !m.checking && items.length === 0 && elsewhere.length === 0 && (
                 <EmptyState
                   icon={skillsOnly ? Sparkles : Blocks}
                   title={
@@ -293,6 +293,9 @@ export function PluginsScreen({ only }: { only?: 'skills' } = {}) {
                       : t('market.emptyInstalled', { client: clientName })
                   }
                 />
+              )}
+              {m.page && m.checking && !skillsOnly && (
+                <DelayedLoadingStatus label={t('market.checking')} className="pt-4" />
               )}
               <InstalledList
                 items={items}

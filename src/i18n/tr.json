@@ -1612,7 +1612,8 @@
       "careful": "Aracınız söylediklerini uygular ve betiklerini çalıştırabilir. Yalnızca gönderene güveniyorsanız ekleyin.",
       "addTo": "{{account}} hesabına ekle",
       "mine": "Paylaştıklarınız"
-    }
+    },
+    "checking": "Bağlayıcılar denetleniyor…"
   },
   "sync": {
     "title": "Eşitleme",

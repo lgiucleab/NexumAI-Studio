@@ -1612,7 +1612,8 @@
       "careful": "Dein Agent folgt den Anweisungen und kann die Skripte ausführen. Füge ihn nur hinzu, wenn du dem Absender vertraust.",
       "addTo": "Zu {{account}} hinzufügen",
       "mine": "Von dir geteilt"
-    }
+    },
+    "checking": "Konnektoren werden geprüft…"
   },
   "sync": {
     "title": "Sync",

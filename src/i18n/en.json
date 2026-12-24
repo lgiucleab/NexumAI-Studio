@@ -1612,7 +1612,8 @@
       "careful": "Your agent will follow what it says and may run its scripts. Add it only if you trust who sent it.",
       "addTo": "Add to {{account}}",
       "mine": "Shared by you"
-    }
+    },
+    "checking": "Checking connectors…"
   },
   "sync": {
     "title": "Sync",

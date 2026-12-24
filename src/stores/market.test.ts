@@ -57,6 +57,58 @@ beforeEach(() => {
   useMarket.setState(initialMarket)
 })
 
+/** A row of one kind. */
+const row = (id: string, kind: 'plugin' | 'skill' | 'connector', enabled = true) =>
+  ({
+    id,
+    enabled,
+    kinds: { plugin: false, skill: false, connector: false, [kind]: true }
+  }) as ItemsPage['items'][number]
+/** A page of rows. */
+const rows = (...items: ItemsPage['items']): ItemsPage => ({ ...page(items.length), items })
+/** The ids shown. */
+const shown = () => useMarket.getState().page?.items.map((i) => i.id)
+
+test('plugins and skills show while the connectors are still tried', async () => {
+  let tried: (p: ItemsPage) => void = () => {}
+  const all = rows(row('p', 'plugin'), row('s', 'skill'), row('c', 'connector'))
+  impl.marketItems = (_a, _v, section) =>
+    section === 'plugins'
+      ? rows(row('p', 'plugin'))
+      : section === 'skills'
+        ? rows(row('s', 'skill'))
+        : new Promise<ItemsPage>((r) => (tried = r))
+  useMarket.getState().setClient('claude')
+  const load = useMarket.getState().load()
+  await vi.waitFor(() => expect(calls.marketItems).toHaveLength(3))
+  expect(shown()).toHaveLength(2)
+  expect(useMarket.getState()).toMatchObject({ busy: false, checking: true })
+  tried(all)
+  await load
+  expect(shown()).toEqual(['p', 's', 'c'])
+  expect(useMarket.getState().checking).toBe(false)
+
+  // Another account and back: its last list is there at once.
+  useMarket.getState().setAccount('c2')
+  expect(shown()).toBeUndefined()
+  useMarket.getState().setAccount('c1')
+  expect(shown()).toEqual(['p', 's', 'c'])
+})
+
+test('a switch moves at once, and the connectors stay in the list', async () => {
+  useMarket.getState().setClient('claude')
+  useMarket.setState({ page: rows(row('p', 'plugin'), row('c', 'connector')) })
+  let ran: (r: unknown[]) => void = () => {}
+  impl.marketRun = () => new Promise<unknown[]>((r) => (ran = r))
+  impl.marketItems = (_a, _v, section) =>
+    section === 'all' ? new Promise(() => {}) : rows(row('p', 'plugin', false))
+  void useMarket.getState().run({ kind: 'disable', id: 'p' })
+  expect(useMarket.getState().page?.items[0].enabled).toBe(false)
+  ran([])
+  await vi.waitFor(() => expect(useMarket.getState().checking).toBe(true))
+  expect(shown()).toEqual(['p', 'c'])
+})
+
 test("setClient picks that provider's first account", () => {
   useMarket.getState().setClient('codex')
   const s = useMarket.getState()
@@ -96,7 +148,7 @@ test('run reloads the page and keeps results', async () => {
   const out = await useMarket.getState().run({ kind: 'install', id: 'p@m', accept: null })
   expect(out).toEqual([result])
   expect(calls.marketRun[0][0]).toEqual(['c1'])
-  expect(calls.marketItems.length).toBe(1)
+  expect(calls.marketItems.map((c) => c[2])).toEqual(['plugins', 'skills', 'all'])
   expect(useMarket.getState().results).toEqual([result])
   expect(useMarket.getState().page?.total).toBe(5)
 })

@@ -1612,7 +1612,8 @@
       "careful": "Seu agente seguirá o que ela diz e pode executar os scripts. Adicione só se confiar em quem enviou.",
       "addTo": "Adicionar a {{account}}",
       "mine": "Compartilhadas por você"
-    }
+    },
+    "checking": "Verificando os conectores…"
   },
   "sync": {
     "title": "Sincronização",
