@@ -2,7 +2,7 @@
  * Where a review comment's line is now. The line is looked for by its text: the same text first,
  * then the most alike one near where it was, with the lines around it breaking ties. (Orca shifts
  * comments by the edit between two versions; Nexum reads the file only now and then, so it
- * compares what each comment remembers of its line.)
+ * compares what each comment remembers of its line.) A comment on several lines finds each of them.
  */
 
 /** What a comment remembers of its line. */
@@ -20,6 +20,8 @@ const ALIKE = 0.6
 const REACH = 200
 /** What a line around it that is still there adds. */
 const NEIGHBOR = 0.15
+/** How far from the others a line of a range is looked for. */
+const SPREAD = 20
 /** Shorter lines (`}`, `end`) are everywhere: they only count next to a line they had. */
 const WEAK = 4
 
@@ -91,4 +93,27 @@ export function anchorAt(lines: string[], line: number): Anchor {
     code: lines[line - 1] ?? '',
     around: [lines[line - 2] ?? null, lines[line] ?? null]
   }
+}
+
+/**
+ * Where a range is in `lines` now: from the first to the last of its lines that are left, or null
+ * when none is. The longest one says where the others should be, so that a bracket or a copy
+ * somewhere else is not taken for one of them.
+ */
+export function locateRange(lines: string[], range: Anchor[]): [number, number] | null {
+  for (const guide of range.toSorted((a, b) => b.code.trim().length - a.code.trim().length)) {
+    const found = locate(lines, guide)
+    if (found === null) {
+      continue
+    }
+    const from = Math.max(0, found - range.length - SPREAD)
+    const near = lines.slice(from, found + range.length + SPREAD)
+    const all = range.flatMap((a) => {
+      const line = a.line + found - guide.line - from
+      const now = a === guide ? found - from : locate(near, { ...a, line })
+      return now === null ? [] : [now + from]
+    })
+    return [Math.min(...all), Math.max(...all)]
+  }
+  return null
 }

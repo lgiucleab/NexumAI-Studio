@@ -3,7 +3,7 @@ import { CheckIcon } from 'lucide-react'
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { create } from 'zustand'
-import { DiffView, type DiffLineTarget } from '../../components/diff'
+import { DiffView, type DiffLineTarget, type DiffRange } from '../../components/diff'
 import { hunkPatch } from '../../components/diff/patch'
 import { Button } from '../../components/ui/button'
 import { Textarea } from '../../components/ui/textarea'
@@ -17,6 +17,7 @@ import {
   editComment,
   isOn,
   lineNo,
+  linesBetween,
   resolveComment,
   type ReviewComment
 } from './comments'
@@ -25,14 +26,17 @@ import { useReviewView } from './view'
 /** The line picked with a click, one in the whole screen; C comments on it. */
 const usePicked = create<{ line: DiffLine | null }>()(() => ({ line: null }))
 
-/** What sits under a line: a comment, or the box for a new one. */
-type Note = { comment: ReviewComment } | { box: DiffLine }
+/** What sits under a line: a comment, or the box for a new one on these lines. */
+type Note = { comment: ReviewComment } | { box: DiffLine[] }
 
 /** Where a line is in the diff: removed lines on the old side, the rest on the new. */
 const at = (l: DiffLine) => ({
   side: l.kind === '-' ? ('deletions' as const) : ('additions' as const),
   lineNumber: lineNo(l)
 })
+
+/** Lines as the diff draws them picked. */
+const span = (lines: DiffLine[]) => ({ from: at(lines[0]!), to: at(lines.at(-1)!) })
 
 /** Whether a key press belongs to a field or a dialog. */
 const isTyping = (e: KeyboardEvent) =>
@@ -43,14 +47,17 @@ const isTyping = (e: KeyboardEvent) =>
 /** Props: the hunk, its file, and the comments on its lines. */
 type Props = { hunk: Hunk; path: string; comments: ReviewComment[] }
 
-/** A hunk's lines: a click on a number comments on it, a click on a line picks it for C. */
+/**
+ * A hunk's lines: a click on a number comments on it, a drag over several or a Shift-click on a
+ * second one comments on all of them, a click on a line picks it for C.
+ */
 export function HunkLines({ hunk, path, comments }: Props) {
   const { t } = useTranslation()
   const agents = useContext(AgentLinesContext)
   const marks = hunk.kept ? agents.kept : agents.now
   const spaces = useReviewView((s) => s.spaces)
   const target = useApp((s) => s.review?.target)
-  const [open, setOpen] = useState<DiffLine | null>(null)
+  const [open, setOpen] = useState<DiffLine[] | null>(null)
   const picked = usePicked((s) => (s.line && hunk.lines.includes(s.line) ? s.line : null))
   const patch = useMemo(() => hunkPatch(hunk), [hunk])
   const find = useCallback(
@@ -62,7 +69,21 @@ export function HunkLines({ hunk, path, comments }: Props) {
       ) ?? null,
     [hunk]
   )
-  const onNumber = useCallback((l: DiffLineTarget) => setOpen(find(l)), [find])
+  const onNumber = useCallback(
+    (target: DiffLineTarget) => {
+      const line = find(target)
+      // The + is on the last line of those picked: it keeps them.
+      setOpen((now) => (line && now?.at(-1) === line ? now : line && [line]))
+    },
+    [find]
+  )
+  const onRange = useCallback(
+    ({ from, to }: DiffRange) => {
+      const [a, b] = [find(from), find(to)]
+      setOpen(a && b && linesBetween(hunk.lines, a, b))
+    },
+    [find, hunk]
+  )
   const onLine = useCallback((l: DiffLineTarget) => usePicked.setState({ line: find(l) }), [find])
   useEffect(() => {
     if (!picked) {
@@ -75,7 +96,7 @@ export function HunkLines({ hunk, path, comments }: Props) {
       }
       if (e.key.toLowerCase() === 'c') {
         e.preventDefault()
-        setOpen(picked)
+        setOpen([picked])
       } else if (e.key === 'Escape') {
         usePicked.setState({ line: null })
       }
@@ -88,7 +109,7 @@ export function HunkLines({ hunk, path, comments }: Props) {
       const line = hunk.lines.find((l) => isOn(comment, l))
       return line ? [{ ...at(line), metadata: { comment } }] : []
     })
-    return open ? [...notes, { ...at(open), metadata: { box: open } }] : notes
+    return open ? [...notes, { ...at(open.at(-1)!), metadata: { box: open } }] : notes
   }, [comments, hunk, open])
   if (!target) {
     return null
@@ -110,7 +131,10 @@ export function HunkLines({ hunk, path, comments }: Props) {
             ]
               .filter(Boolean)
               .join(DOT)}
-            onClick={() => setOpen(l)}
+            title={t('review.commentMore')}
+            onClick={(e) =>
+              setOpen(e.shiftKey && open ? linesBetween(hunk.lines, open[0]!, l) : [l])
+            }
             className="font-mono"
           >
             {l.kind.trim() || ' '}
@@ -124,12 +148,18 @@ export function HunkLines({ hunk, path, comments }: Props) {
         spaces={spaces}
         marks={marks}
         annotations={annotations}
-        picked={picked ? at(picked) : undefined}
+        picked={open ? span(open) : picked ? span([picked]) : undefined}
         onLineNumberClick={onNumber}
+        onRange={onRange}
         onLineClick={onLine}
         renderAnnotation={({ metadata: n }) =>
           'box' in n ? (
             <CommentBox
+              title={
+                n.box.length > 1
+                  ? t('review.lines', { from: lineNo(n.box[0]!), to: lineNo(n.box.at(-1)!) })
+                  : undefined
+              }
               onSave={(text) => addComment(target, path, hunk, n.box, text)}
               onDone={() => setOpen(null)}
             />
@@ -164,7 +194,11 @@ export function CommentNote({ target, comment }: { target: GitTarget; comment: R
     >
       <div className="flex items-center gap-3 text-[12px] text-faint">
         <span>
-          {comment.gone ? t('review.lineGone') : t('review.yourComment', { line: comment.line })}
+          {comment.gone
+            ? t('review.lineGone')
+            : comment.from === undefined
+              ? t('review.yourComment', { line: comment.line })
+              : t('review.yourCommentRange', { from: comment.from, to: comment.line })}
         </span>
         {comment.sent && <span>{t('review.sentMark')}</span>}
         <button
@@ -189,7 +223,12 @@ export function CommentNote({ target, comment }: { target: GitTarget; comment: R
 }
 
 /** The box a comment is written in; Enter saves it, Escape leaves it. */
-function CommentBox(p: { text?: string; onSave: (text: string) => void; onDone: () => void }) {
+function CommentBox(p: {
+  title?: string
+  text?: string
+  onSave: (text: string) => void
+  onDone: () => void
+}) {
   const { t } = useTranslation()
   const [text, setText] = useState(p.text ?? '')
   const input = useRef<HTMLTextAreaElement>(null)
@@ -205,7 +244,8 @@ function CommentBox(p: { text?: string; onSave: (text: string) => void; onDone: 
     }
   }
   return (
-    <div className="mx-3 my-1 flex gap-2 font-sans">
+    <div className="mx-3 my-1 flex flex-wrap gap-2 font-sans">
+      {p.title && <div className="w-full text-[12px] text-faint">{p.title}</div>}
       <Textarea
         ref={input}
         rows={2}

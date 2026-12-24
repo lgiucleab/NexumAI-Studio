@@ -241,6 +241,28 @@ test('from the keyboard, Tab reaches each line of a chunk and Enter opens its co
   ])
 })
 
+test('from the keyboard, Shift with Enter on a second line comments on all from the first', async () => {
+  useApp.setState((s) => {
+    const [kept, open] = s.review!.diff!.hunks
+    const lines = [{ kind: ' ', old: 8, new: 8, text: 'fn run() {' }, ...open!.lines]
+    return {
+      review: { ...s.review!, diff: { ...diff, hunks: [kept!, { ...open!, lines }] } }
+    }
+  })
+  render(<ReviewScreen />)
+  await chunkDiffs()
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('button', { name: 'Comment on line 8' }))
+  await screen.findByPlaceholderText(en.review.commentPlaceholder)
+  await user.keyboard('{Shift>}')
+  await user.click(screen.getAllByRole('button', { name: 'Comment on line 9' })[1]!)
+  await user.keyboard('{/Shift}')
+  expect(await screen.findByText('Lines 8–9')).toBeInTheDocument()
+  await user.type(screen.getByPlaceholderText(en.review.commentPlaceholder), 'Rename it{Enter}')
+  expect(commentsOf(target)).toMatchObject([{ from: 8, line: 9, side: 'new', text: 'Rename it' }])
+  expect(await screen.findByText('Your comment · lines 8–9')).toBeInTheDocument()
+})
+
 test('a comment shows under its line, can be changed, and goes when resolved', async () => {
   useComments.setState({ all: { 'p:p1': [why] } })
   render(<ReviewScreen />)

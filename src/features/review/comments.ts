@@ -8,13 +8,16 @@ import * as api from '../../lib/api'
 import type { DiffLine, FileDiff, GitTarget, Hunk } from '../../lib/api'
 import { targetKey, useApp } from '../../stores/app'
 import { askToSend } from '../send/send'
-import { anchorAt, locate, type Anchor } from './anchor'
+import { anchorAt, locateRange, type Anchor } from './anchor'
 import { commentsPrompt } from './prompt'
 
-/** A comment on one line of a changed file. */
+/** A comment on a line of a changed file, or on several: it sits on the last one. */
 export type ReviewComment = Anchor & {
   id: string
   path: string
+  /** The first of several lines, and their code; both missing for one line. */
+  from?: number
+  lines?: string[]
   /** The side its line is on: a removed line is on the old one. */
   side: 'old' | 'new'
   text: string
@@ -85,14 +88,39 @@ export const lineNo = (l: DiffLine) => l.new ?? l.old ?? 0
 /** The side a line is on. */
 const sideOf = (l: DiffLine) => (l.kind === '-' ? 'old' : 'new')
 
-/** Adds a comment on `line` of `hunk`. */
+/**
+ * The lines of a hunk from `a` to `b`, whichever comes first, on the side of `a`. Removed lines
+ * end where the next line that is still there begins.
+ */
+export function linesBetween(all: DiffLine[], a: DiffLine, b: DiffLine): DiffLine[] {
+  const [start, end] = [all.indexOf(a), all.indexOf(b)]
+  if (a.kind !== '-') {
+    return all.slice(Math.min(start, end), Math.max(start, end) + 1).filter((l) => l.kind !== '-')
+  }
+  const step = end < start ? -1 : 1
+  let last = start
+  while (last !== end && all[last + step]?.kind === '-') {
+    last += step
+  }
+  return all.slice(Math.min(start, last), Math.max(start, last) + 1)
+}
+
+/** What a comment on several lines has besides its last one. */
+const range = (from: number, lines: string[]) =>
+  lines.length > 1 ? { from, lines } : { from: undefined, lines: undefined }
+
+/** Adds a comment on `on`, lines of `hunk` that follow each other on one side. */
 export function addComment(
   target: GitTarget,
   path: string,
   hunk: Hunk,
-  line: DiffLine,
+  on: DiffLine[],
   text: string
 ): void {
+  const line = on.at(-1)
+  if (!line) {
+    return
+  }
   const side = sideOf(line)
   const same = hunk.lines.filter((l) => (side === 'old' ? l.old : l.new) !== null)
   const at = same.indexOf(line)
@@ -103,6 +131,10 @@ export function addComment(
     line: lineNo(line),
     code: line.text,
     around: [same[at - 1]?.text ?? null, same[at + 1]?.text ?? null],
+    ...range(
+      lineNo(on[0]!),
+      on.map((l) => l.text)
+    ),
     text
   }
   put(target, (list) => [...list, comment])
@@ -127,22 +159,48 @@ export function discardComments(target: GitTarget): void {
 export const isOn = (comment: ReviewComment, line: DiffLine) =>
   comment.side === sideOf(line) && comment.line === lineNo(line) && comment.code === line.text
 
-/** `c` where its line is in `lines` now. */
+/** The code of every line `c` is on. */
+export const codeOf = (c: ReviewComment): string[] => c.lines ?? [c.code]
+
+/** Every line `c` is on, each with what it remembers. */
+const anchorsOf = (c: ReviewComment): Anchor[] =>
+  codeOf(c).map((code, i, all) =>
+    i === all.length - 1
+      ? c
+      : { line: (c.from ?? c.line) + i, code, around: [all[i - 1] ?? null, all[i + 1] ?? null] }
+  )
+
+/** `c` where its lines are in `lines` now. */
 function moved(c: ReviewComment, lines: string[]): ReviewComment {
-  const line = locate(lines, c)
-  if (line === null) {
+  const found = locateRange(lines, anchorsOf(c))
+  if (!found) {
     return { ...c, gone: true }
   }
-  return { ...c, ...anchorAt(lines, line), gone: false }
+  const [from, to] = found
+  return { ...c, ...anchorAt(lines, to), ...range(from, lines.slice(from - 1, to)), gone: false }
 }
 
-/** A removed line's comment, found in the diff's removed lines: only the nearest same one. */
+/** A removed line's comment, found in the diff's removed lines: only the nearest same ones. */
 function movedOld(c: ReviewComment, diff: FileDiff): ReviewComment {
-  const [nearest] = diff.hunks
-    .flatMap((h) => h.lines)
-    .filter((l) => l.kind === '-' && l.text === c.code)
-    .toSorted((a, b) => Math.abs(lineNo(a) - c.line) - Math.abs(lineNo(b) - c.line))
-  return nearest ? { ...c, line: lineNo(nearest), gone: false } : { ...c, gone: true }
+  const removed = diff.hunks.flatMap((h) => h.lines).filter((l) => l.kind === '-')
+  const code = codeOf(c)
+  // From the last line back: it goes on with those that are left.
+  for (let end = code.length; end > 0; end--) {
+    const was = c.line - (code.length - end)
+    const [last] = removed
+      .filter((l) => l.text === code[end - 1])
+      .toSorted((a, b) => Math.abs(lineNo(a) - was) - Math.abs(lineNo(b) - was))
+    if (last) {
+      const to = lineNo(last)
+      let n = 1
+      while (n < end && removed.some((l) => l.old === to - n && l.text === code[end - 1 - n])) {
+        n++
+      }
+      const left = range(to - n + 1, code.slice(end - n, end))
+      return { ...c, line: to, code: last.text, ...left, gone: false }
+    }
+  }
+  return { ...c, gone: true }
 }
 
 /**

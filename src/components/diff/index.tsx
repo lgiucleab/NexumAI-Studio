@@ -6,7 +6,7 @@ import { lazy, Suspense } from 'react'
 import type { DiffViewProps } from './DiffView'
 import { PlainPatch } from './PlainPatch'
 
-export type { DiffLineTarget, DiffViewProps } from './DiffView'
+export type { DiffLineTarget, DiffRange, DiffViewProps } from './DiffView'
 
 const Lazy = lazy(() => import('./DiffView'))
 
