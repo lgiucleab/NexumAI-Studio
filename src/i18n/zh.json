@@ -1222,7 +1222,11 @@
       "denied": "麦克风被阻止。请在系统隐私设置中允许 NexumAI Studio 使用。",
       "noMicrophone": "无法打开麦克风。",
       "lost": "麦克风已断开。之前说的内容已保留。"
-    }
+    },
+    "maybeUnread": "停止前可能未读取",
+    "sendAgain": "重新发送",
+    "putBack_one": "1 条消息在停止前未被读取，已放回队列。",
+    "putBack_other": "{{count}} 条消息在停止前未被读取，已放回队列。"
   },
   "panes": {
     "terminal": "终端",

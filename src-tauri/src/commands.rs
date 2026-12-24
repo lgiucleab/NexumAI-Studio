@@ -1679,10 +1679,54 @@ pub async fn sessions_send(
 ) -> Result<(), ApiError> {
     let r = state.ready()?;
     let sink = crate::windows::sink(&view, id, on_event);
+    // A message sent again names the chat's own copies, which are already in place.
+    let (mut saved, new) = own_copies(r, id, attachments.unwrap_or_default())?;
     // Copied before sending, so the stored message points at files that exist.
-    let saved = save_attachments(r, &picked, id, attachments.unwrap_or_default())?;
+    saved.extend(save_attachments(r, &picked, id, new)?);
     // A failed send keeps its copies: the user message is already stored and shows them.
     Ok(r.sessions.send_with(id, &text, saved, sink).await?)
+}
+
+/// Splits a message's files into those this chat already sent (its own copies) and the others.
+fn own_copies(
+    r: &Ready,
+    session_id: Uuid,
+    sources: Vec<crate::attachments::AttachmentSource>,
+) -> Result<
+    (
+        Vec<crate::attachments::AttachmentRef>,
+        Vec<crate::attachments::AttachmentSource>,
+    ),
+    ApiError,
+> {
+    let dir = r.data_dir.join("attachments").join(session_id.to_string());
+    let own = |s: &crate::attachments::AttachmentSource| matches!(s, crate::attachments::AttachmentSource::Path { path } if path.starts_with(&dir));
+    let (mut found, mut others) = (Vec::new(), Vec::new());
+    if !sources.iter().any(own) {
+        return Ok((found, sources));
+    }
+    // Only what a stored message names: a path alone proves nothing.
+    let sent: Vec<_> = sessions::messages::list(&r.db, session_id)?
+        .into_iter()
+        .filter_map(|m| match m.event {
+            AgentEvent::UserMessage { attachments, .. } => Some(attachments),
+            _ => None,
+        })
+        .flatten()
+        .collect();
+    for source in sources {
+        let known = match &source {
+            crate::attachments::AttachmentSource::Path { path } => {
+                sent.iter().find(|a| a.path.as_ref() == Some(path))
+            }
+            crate::attachments::AttachmentSource::Bytes { .. } => None,
+        };
+        match known {
+            Some(a) => found.push(a.clone()),
+            None => others.push(source),
+        }
+    }
+    Ok((found, others))
 }
 
 /// Copies a message's files into the chat's own folder, after checking the user picked them.

@@ -129,11 +129,35 @@ impl AgentAdapter for ClaudeAdapter {
 
 /// What the reader keeps for the session.
 #[derive(Default, Serialize, Deserialize)]
+#[serde(default)]
 struct State {
     /// Open permission requests: request id → tool input.
     pending: HashMap<String, Value>,
     /// The last message Claude itself wrote, which a rewound conversation can end at.
     last: Option<String>,
+    /// Ids of the messages sent that Claude has not started on, in order.
+    unread: Vec<String>,
+    /// This Claude says when it starts on a message (older ones don't).
+    tells: bool,
+}
+
+impl State {
+    /// Notes what Claude says about a message: anything but `queued` means it waits no more.
+    fn heard(&mut self, line: &str) {
+        // Most lines are streamed pieces: only the few that can match are parsed again.
+        if !line.contains(r#""command_lifecycle""#) {
+            return;
+        }
+        let Ok(v) = serde_json::from_str::<Value>(line) else {
+            return;
+        };
+        if v["type"] == "command_lifecycle" {
+            self.tells = true;
+            if v["state"] != "queued" {
+                self.unread.retain(|id| v["command_uuid"] != id.as_str());
+            }
+        }
+    }
 }
 
 /// Talks to a running CLI, which `again` says is one that ran without the app.
@@ -171,6 +195,7 @@ fn follow(piped: Piped, state: State, again: bool) -> Spawned {
                 settle(&out_wire, line);
                 let mut events = parse_line(line);
                 let mut state = out_state.lock().unwrap();
+                state.heard(line);
                 if let Some(id) = point(line) {
                     state.last = Some(id);
                 }
@@ -279,9 +304,12 @@ impl AgentSession for ClaudeSession {
         text: &str,
         attachments: &[PathBuf],
     ) -> Result<(), AdapterError> {
-        self.wire
-            .write_line(&encode_user_message_with(text, attachments)?)
-            .await
+        // With an id, Claude says when it starts on the message (`command_lifecycle`).
+        let id = uuid::Uuid::new_v4().to_string();
+        let line = encode_user_message_with(text, attachments)?;
+        let line = line.replacen('{', &format!(r#"{{"uuid":"{id}","#), 1);
+        self.state.lock().unwrap().unread.push(id);
+        self.wire.write_line(&line).await
     }
 
     /// Claude reads it at its next step, or after the turn if there is none:
@@ -338,6 +366,11 @@ impl AgentSession for ClaudeSession {
         child::memory(&self.state)
     }
 
+    fn unread(&self) -> Option<usize> {
+        let state = self.state.lock().unwrap();
+        state.tells.then_some(state.unread.len())
+    }
+
     fn usage(&self) -> Option<UsageInfo> {
         self.usage.lock().unwrap().clone()
     }
@@ -347,7 +380,8 @@ impl AgentSession for ClaudeSession {
         let req = serde_json::json!({
             "type": "control_request",
             "request_id": format!("nexum-stop-{}", self.next_request),
-            "request": { "subtype": "interrupt" },
+            // Waiting messages too, or it would start on the next one at once.
+            "request": { "subtype": "interrupt", "cancel_queued": true },
         });
         self.wire.write(&req).await
     }

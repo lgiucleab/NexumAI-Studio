@@ -15,6 +15,7 @@ type Props = {
   text: string
   attachments: AttachmentRef[]
   above?: ReactNode
+  below?: ReactNode
   rise?: boolean
   /** Asks to take the chat back to this message; absent = it can't be now. */
   onRewind?: () => void
@@ -37,7 +38,7 @@ function Action({ label, icon, onClick }: { label: string; icon: ReactNode; onCl
 }
 
 /** The bubble, on the right. */
-export function UserBubble({ text, attachments, above, rise, onRewind, onReply }: Props) {
+export function UserBubble({ text, attachments, above, below, rise, onRewind, onReply }: Props) {
   const { t } = useTranslation()
   const quote = quoteOf(text)
   return (
@@ -57,6 +58,7 @@ export function UserBubble({ text, attachments, above, rise, onRewind, onReply }
         {quote ? quote.rest : text}
       </div>
       <SentChips items={attachments} />
+      {below}
       <div className="absolute right-full bottom-1 mr-1 flex text-muted-foreground opacity-0 transition-opacity group-focus-within/bubble:opacity-100 group-hover/bubble:opacity-100 [@media(hover:none)]:opacity-100">
         <Action
           label={t('rewind.copy')}

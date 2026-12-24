@@ -42,7 +42,11 @@ export type Item =
       attachments: AttachmentRef[]
       /** The team agent it was handed over from. */
       from?: TeamRole
+      /** Stop may have come before the agent read it. */
+      unread?: boolean
     }
+  /** Messages stopped before the agent read them: they wait in the queue again. */
+  | { kind: 'putBack'; key: string; count: number }
   | { kind: 'text'; key: string; text: string }
   /** All tool uses of one turn, in one fold; placed where the first one was. */
   | {
@@ -253,6 +257,8 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
     lastAt = at
     switch (e.type) {
       case 'user_message':
+        // The user went on: what was left unread is no question any more.
+        items.forEach((i) => i.kind === 'user' && delete i.unread)
         items.push({
           kind: 'user',
           key,
@@ -372,6 +378,20 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
           isError: e.is_error,
           folded
         })
+        break
+      }
+      case 'not_read': {
+        const left = items.filter((i) => i.kind === 'user').slice(-e.count)
+        if (!e.queued) {
+          left.forEach((i) => (i.unread = true))
+          break
+        }
+        for (const item of left) {
+          const n = items.indexOf(item)
+          items.splice(n, 1)
+          turnStart -= Number(n < turnStart)
+        }
+        items.push({ kind: 'putBack', key, count: left.length })
         break
       }
       case 'account_switched':

@@ -1373,6 +1373,9 @@ export const useApp = create<State & Actions>()((set, get) => {
     } else {
       append(sessionId, event)
     }
+    if (event.type === 'not_read' && event.queued) {
+      void useFollowUps.getState().load()
+    }
     if (event.type === 'turn_end' && patchy.delete(sessionId)) {
       void api.sessionsMessages(sessionId).then(
         (all) => set((s) => ({ events: { ...s.events, [sessionId]: fromStored(all) } })),

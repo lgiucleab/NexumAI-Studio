@@ -397,6 +397,8 @@ export function ChatView({ content, compact }: Props) {
   const alive = running || session?.status === 'idle'
   const tasks = alive ? beside.tasks : []
   const sentCount = items.filter((i) => i.kind === 'user').length
+  /** How many messages were sent before the item `key` (an item's key is its event's place). */
+  const sentBefore = (key: string) => sentMessages(sessionEvents?.slice(0, Number(key))).length
   const handingOff = !!session && state.continuing === session.id
   // Made on another device: read-only here, no CLI view.
   const remote = session?.originDevice ? session : null
@@ -538,9 +540,10 @@ export function ChatView({ content, compact }: Props) {
                 onRewind={
                   session && !remote && !handingOff
                     ? (key) => {
-                        const sent = items.filter((i) => i.kind === 'user')
-                        const index = sent.findIndex((i) => i.key === key)
-                        setRewinding({ sessionId: session.id, index, text: sent[index].text })
+                        // Counted in the history: one that went back to the queue isn't drawn.
+                        const index = sentBefore(key)
+                        const [, text] = sentMessages(sessionEvents)[index]
+                        setRewinding({ sessionId: session.id, index, text })
                       }
                     : undefined
                 }
@@ -548,9 +551,8 @@ export function ChatView({ content, compact }: Props) {
                   session && !remote && !phone
                     ? (key) => {
                         // The copy ends at this answer: just before the next message, if there is one.
-                        const at = items.findIndex((i) => i.key === key)
-                        const index = items.slice(0, at).filter((i) => i.kind === 'user').length
-                        void state.forkSession(session.id, sentMessages(sessionEvents)[index])
+                        const next = sentMessages(sessionEvents)[sentBefore(key)]
+                        void state.forkSession(session.id, next)
                       }
                     : undefined
                 }
@@ -561,6 +563,16 @@ export function ChatView({ content, compact }: Props) {
                           sessionId: session.id,
                           target: { agent: own ? null : t(`clients.${session.client}`), text }
                         })
+                    : undefined
+                }
+                onSendAgain={
+                  session && !remote
+                    ? (m) =>
+                        void send(
+                          { sessionId: session.id },
+                          m.text,
+                          m.attachments.flatMap((a) => (a.path ? [{ path: a.path }] : []))
+                        )
                     : undefined
                 }
                 find={find}

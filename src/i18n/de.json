@@ -1222,7 +1222,11 @@
       "denied": "Das Mikrofon ist gesperrt. Erlaube es für NexumAI Studio in den Datenschutzeinstellungen des Systems.",
       "noMicrophone": "Es konnte kein Mikrofon geöffnet werden.",
       "lost": "Das Mikrofon wurde getrennt. Was du vorher gesagt hast, bleibt erhalten."
-    }
+    },
+    "maybeUnread": "Vielleicht vor dem Stopp nicht gelesen",
+    "sendAgain": "Erneut senden",
+    "putBack_one": "1 Nachricht wurde vor dem Stopp nicht gelesen. Sie ist wieder in der Warteschlange.",
+    "putBack_other": "{{count}} Nachrichten wurden vor dem Stopp nicht gelesen. Sie sind wieder in der Warteschlange."
   },
   "panes": {
     "terminal": "Terminal",

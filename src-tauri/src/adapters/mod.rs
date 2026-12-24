@@ -276,6 +276,10 @@ pub trait AgentSession: Send {
     fn memory(&self) -> Option<child::Memory> {
         None
     }
+    /// How many of the last messages sent the CLI has not read yet; `None` when it can't tell.
+    fn unread(&self) -> Option<usize> {
+        None
+    }
     /// Latest limits data seen in this session, if any.
     fn usage(&self) -> Option<UsageInfo>;
     /// Stops the current turn without ending the session.

@@ -421,3 +421,19 @@ test("a tool's page goes after its fold, even when it comes late", () => {
   ])
   expect(kinds(user('hi'), app)).toEqual(['user'])
 })
+
+test('a message stopped before it was read leaves the chat for the queue', () => {
+  const items = buildTranscript(
+    timed(user('one'), delta('Working'), user('two'), { type: 'not_read', count: 1, queued: true })
+  )
+  expect(items.map((i) => i.kind)).toEqual(['user', 'text', 'putBack'])
+  expect(items[0]).toMatchObject({ text: 'one' })
+})
+
+test('one the agent may not have read says so until the user goes on', () => {
+  const stopped = [user('one'), user('two'), { type: 'not_read', count: 1, queued: false } as const]
+  const unread = (events: AgentEvent[]) =>
+    buildTranscript(timed(...events)).flatMap((i) => (i.kind === 'user' ? [!!i.unread] : []))
+  expect(unread(stopped)).toEqual([false, true])
+  expect(unread([...stopped, user('three')])).toEqual([false, false, false])
+})

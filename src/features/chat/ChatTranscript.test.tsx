@@ -7,7 +7,7 @@ import type { AgentEvent } from '../../lib/api'
 import { ensurePierreHighlightsLoaded } from '../../lib/syntax/pierre-loader'
 import { servePierreWasm } from '../../test/pierre'
 import { ChatTranscript } from './ChatTranscript'
-import { buildTranscript } from './transcript'
+import { buildTranscript, type Item } from './transcript'
 import { TooltipProvider } from '../../components/ui/tooltip'
 
 /** Renders with the app's tooltip provider around it. */
@@ -406,4 +406,15 @@ test('each finished turn’s last answer offers Fork, given its key', async () =
     <ChatTranscript items={list} client="claude" onAnswer={() => {}} onFork={onFork} running />
   )
   expect(screen.getAllByRole('button', { name: en.chat.fork })).toHaveLength(1)
+})
+
+test('a message the agent may not have read can be sent again', async () => {
+  const onSendAgain = vi.fn()
+  const item: Item = { kind: 'user', key: '0', text: 'Use this', attachments: [], unread: true }
+  render(
+    <ChatTranscript items={[item]} client="codex" onAnswer={() => {}} onSendAgain={onSendAgain} />
+  )
+  expect(screen.getByText(/Maybe not read before Stop/)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Send again' }))
+  expect(onSendAgain).toHaveBeenCalledWith(item)
 })

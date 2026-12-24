@@ -1222,7 +1222,11 @@
       "denied": "Mikrofon engellendi. Sistem gizlilik ayarlarından NexumAI Studio için izin verin.",
       "noMicrophone": "Hiçbir mikrofon açılamadı.",
       "lost": "Mikrofonun bağlantısı kesildi. Önceden söyledikleriniz korunur."
-    }
+    },
+    "maybeUnread": "Durdurmadan önce okunmamış olabilir",
+    "sendAgain": "Yeniden gönder",
+    "putBack_one": "1 mesaj durdurmadan önce okunmadı. Yeniden kuyrukta.",
+    "putBack_other": "{{count}} mesaj durdurmadan önce okunmadı. Yeniden kuyrukta."
   },
   "panes": {
     "terminal": "Terminal",

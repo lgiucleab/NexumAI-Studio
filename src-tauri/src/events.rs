@@ -131,6 +131,13 @@ pub enum AgentEvent {
         /// How much of that account's limit was left, in percent, when known.
         left: Option<f64>,
     },
+    /// Stop came before the agent read the last `count` messages the user sent. Produced by
+    /// Nexum, stored in the history.
+    NotRead {
+        count: u32,
+        /// They wait in the chat's queue again; false = the agent can't say if it read them.
+        queued: bool,
+    },
     /// What the user sent. Produced by Nexum (not the CLI) so the stored
     /// history holds both sides of the conversation.
     UserMessage {

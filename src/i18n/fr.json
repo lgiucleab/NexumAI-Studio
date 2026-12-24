@@ -1222,7 +1222,11 @@
       "denied": "Le micro est bloqué. Autorisez-le pour NexumAI Studio dans les réglages de confidentialité du système.",
       "noMicrophone": "Aucun micro n’a pu être ouvert.",
       "lost": "Le micro a été déconnecté. Ce que vous avez dit avant est conservé."
-    }
+    },
+    "maybeUnread": "Peut-être pas lu avant l’arrêt",
+    "sendAgain": "Renvoyer",
+    "putBack_one": "1 message n’a pas été lu avant l’arrêt. Il est de retour dans la file.",
+    "putBack_other": "{{count}} messages n’ont pas été lus avant l’arrêt. Ils sont de retour dans la file."
   },
   "panes": {
     "terminal": "Terminal",

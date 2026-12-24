@@ -153,6 +153,16 @@ const CLEAR_LIMIT: Duration = Duration::from_secs(10);
 /// Every live event, tagged with its session, for observers (phone control).
 pub type EventFeed = tokio::sync::broadcast::Sender<(Uuid, AgentEvent)>;
 
+/// A message sent into a running turn, and what the agent did since.
+struct Steered {
+    text: String,
+    attachments: Vec<crate::attachments::AttachmentRef>,
+    /// A tool finished after it: the agent's next step reads the message.
+    step: bool,
+    /// The agent went on after that.
+    read: bool,
+}
+
 /// One session's live state, shared between calls and its event pumps.
 struct Live {
     /// The session these events belong to.
@@ -174,6 +184,8 @@ struct Live {
     generation: AtomicU64,
     /// Messages sent whose turn has not ended yet.
     turns: AtomicUsize,
+    /// Messages sent into the running turn, in order.
+    steered: StdMutex<Vec<Steered>>,
     /// When the user or the CLI last did something.
     active: StdMutex<Instant>,
     /// Subagents, shells and monitors the running CLI still works on, by id.
@@ -199,6 +211,7 @@ impl Live {
             pending: Default::default(),
             generation: Default::default(),
             turns: Default::default(),
+            steered: Default::default(),
             active: StdMutex::new(Instant::now()),
             tasks: Default::default(),
             app_calls: Default::default(),
@@ -1177,6 +1190,7 @@ impl SessionService {
             _ => None,
         };
         let cli_text = brief.map_or_else(|| text.to_string(), |b| format!("{b}\n\n{text}"));
+        let files = attachments.clone();
         let user = AgentEvent::UserMessage {
             text: text.into(),
             attachments,
@@ -1197,9 +1211,20 @@ impl SessionService {
             live.remember(&self.db);
             if !busy {
                 p.send_message(&cli_text, &paths).await?;
-            } else if p.steer(&cli_text, &paths).await? == Steer::Joined
-                && live.turns.fetch_sub(1, Ordering::SeqCst) == 1
-            {
+                return Ok(());
+            }
+            // Noted first: the agent may go on before the call returns.
+            live.steered.lock().unwrap().push(Steered {
+                text: text.into(),
+                attachments: files,
+                step: false,
+                read: false,
+            });
+            let steer = p.steer(&cli_text, &paths).await;
+            if steer.is_err() {
+                live.steered.lock().unwrap().pop();
+            }
+            if steer? == Steer::Joined && live.turns.fetch_sub(1, Ordering::SeqCst) == 1 {
                 // The turn it joined ended meanwhile, still counting this message.
                 sessions::set_status(&self.db, session_id, SessionStatus::Idle)?;
                 live.emit(&AgentEvent::Idle);
@@ -1211,6 +1236,7 @@ impl SessionService {
         live.turns.store(1, Ordering::SeqCst);
         // Nothing outlives the CLI that started it.
         live.tasks.lock().unwrap().clear();
+        live.steered.lock().unwrap().clear();
         let root = self.work_dir(&session)?;
         let (proc_, rx, early) = match self.start(&session, &live, &cli_text, &paths).await {
             Ok(v) => v,
@@ -1812,8 +1838,39 @@ async fn stop_live(db: &Db, id: Uuid, live: &Live) -> Result<(), ServiceError> {
     let_go(db, id, live)?;
     let taken = live.process.lock().await.take();
     if let Some(mut p) = taken {
+        // Asked first: once interrupted, the CLI may start on what waits.
+        keep_unread(db, id, live, p.unread())?;
         p.shutdown().await?;
     }
+    Ok(())
+}
+
+/// Saves the messages the agent had not read when it was stopped: `unread` of the last ones wait
+/// in the queue again. An agent that can't tell (`None`) leaves a "maybe" in the chat.
+fn keep_unread(db: &Db, id: Uuid, live: &Live, unread: Option<usize>) -> Result<(), ServiceError> {
+    let steered = std::mem::take(&mut *live.steered.lock().unwrap());
+    // They are read in order, so all after the last one read were not.
+    let from = match unread {
+        Some(n) => steered.len().saturating_sub(n),
+        None => steered.iter().rposition(|s| s.read).map_or(0, |i| i + 1),
+    };
+    let left: Vec<_> = steered
+        .into_iter()
+        .skip(from)
+        .map(|s| (s.text, s.attachments))
+        .collect();
+    if left.is_empty() {
+        return Ok(());
+    }
+    if unread.is_some() {
+        followups::put_back(db, id, &left)?;
+    }
+    let event = AgentEvent::NotRead {
+        count: left.len() as u32,
+        queued: unread.is_some(),
+    };
+    messages::append(db, id, "system", &event)?;
+    live.emit(&event);
     Ok(())
 }
 
@@ -2005,6 +2062,15 @@ impl Pump {
                 AgentEvent::TaskEnded { id, .. } => drop(tasks.remove(id)),
                 _ => {}
             }
+            let mut steered = self.live.steered.lock().unwrap();
+            match &e {
+                AgentEvent::ToolResult { .. } => steered.iter_mut().for_each(|s| s.step = true),
+                AgentEvent::TextDelta { .. } | AgentEvent::ToolCall { .. } => {
+                    steered.iter_mut().for_each(|s| s.read |= s.step)
+                }
+                AgentEvent::Idle | AgentEvent::Exited { .. } => steered.clear(),
+                _ => {}
+            }
         }
         if let AgentEvent::TextDelta { text } = &e {
             self.text.push_str(text);
@@ -2105,6 +2171,7 @@ impl Pump {
                     _ => self.live.turns.fetch_sub(1, Ordering::SeqCst) - 1,
                 };
                 if left == 0 {
+                    self.live.steered.lock().unwrap().clear();
                     let _ = sessions::set_status(&self.db, id, SessionStatus::Idle);
                 }
             }

@@ -86,6 +86,37 @@ pub fn add(
     })
 }
 
+/// Puts messages the agent never read back at the front of the chat's queue, which then waits
+/// for the user.
+pub fn put_back(
+    db: &Db,
+    session_id: Uuid,
+    unread: &[(String, Vec<AttachmentRef>)],
+) -> Result<(), StorageError> {
+    let session = session_id.to_string();
+    db.tx(|c| {
+        c.execute(
+            "UPDATE follow_ups SET pos = pos + ?2, paused = 1 WHERE session_id = ?1",
+            params![session, unread.len() as i64],
+        )?;
+        for (i, (text, attachments)) in unread.iter().enumerate() {
+            c.execute(
+                "INSERT INTO follow_ups (id, session_id, pos, text, attachments, paused, created_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, 1, ?6)",
+                params![
+                    Uuid::now_v7().to_string(),
+                    session,
+                    i as i64 + 1,
+                    text,
+                    json(attachments),
+                    now_ms()
+                ],
+            )?;
+        }
+        Ok(())
+    })
+}
+
 /// Changes a waiting message.
 pub fn update(
     db: &Db,
@@ -169,6 +200,16 @@ mod tests {
         assert_eq!(get(&db, a.id).unwrap().unwrap().attachments, [file]);
         remove(&db, &[c.id, b.id]).unwrap();
         assert_eq!(texts(&db), ["a2"]);
+    }
+
+    #[test]
+    fn unread_messages_go_back_to_the_front_and_the_queue_waits() {
+        let (_d, db) = test_db();
+        let s = session(&db);
+        add(&db, s.id, "c", vec![]).unwrap();
+        put_back(&db, s.id, &[("a".into(), vec![]), ("b".into(), vec![])]).unwrap();
+        assert_eq!(texts(&db), ["a", "b", "c"]);
+        assert!(list(&db).unwrap().iter().all(|f| f.paused));
     }
 
     #[test]

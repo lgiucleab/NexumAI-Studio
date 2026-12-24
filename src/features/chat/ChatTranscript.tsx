@@ -16,19 +16,15 @@ import {
   type ReactNode
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Copy, GitFork, Reply } from 'lucide-react'
-import { Button } from '../../components/ui/button'
 import { VirtualizedList } from '../../components/ui/virtualized-list'
 import type { ClientKind, PermissionDecision } from '../../lib/api'
 import { cn } from '../../lib/cn'
-import { copyText } from '../../lib/toast'
 import { ChangedFiles } from './ChangedFiles'
 import { FindBar } from './FindBar'
-import { Markdown } from './Markdown'
+import { Answer, AnswerActions, MaybeUnread } from './MessageParts'
 import { MessageRail } from './MessageRail'
 import { PermissionCard } from './PermissionCard'
 import { RESTART_PROMPT } from './restartPrompt'
-import { useSmoothText } from './smoothText'
 import { TurnFooter } from './TurnFooter'
 import type { Item } from './transcript'
 import type { Find } from './useFindKey'
@@ -73,41 +69,12 @@ type Props = {
   onFork?: (key: string) => void
   /** Answers a message, the user's own or the agent's; absent = no Reply. */
   onReply?: (message: { own: boolean; text: string }) => void
+  /** Sends a message again that the agent may not have read; absent = it can't be here. */
+  onSendAgain?: (message: Extract<Item, { kind: 'user' }>) => void
   /** Draws an MCP App's page; absent = this place shows none (the phone, side chats). */
   renderApp?: (app: Extract<Item, { kind: 'app' }>) => ReactNode
   /** Find in chat (⌘F); absent = this chat has none. */
   find?: Find
-}
-
-/** An answer: paced and fading in while it streams, plain once it is history. */
-function Answer({ text, live }: { text: string; live: boolean }) {
-  const { shown, paced } = useSmoothText(text, live)
-  return <Markdown text={shown} live={paced} />
-}
-
-/** What can be done with an answer, under it while the pointer or the focus is on it. */
-function AnswerActions(p: { text: string; onReply?: () => void; onFork?: () => void }) {
-  const { t } = useTranslation()
-  return (
-    <div className="mt-1 -ml-2 flex gap-1 text-muted-foreground opacity-0 transition-opacity group-focus-within/answer:opacity-100 group-hover/answer:opacity-100 [@media(hover:none)]:opacity-100">
-      <Button variant="ghost" size="xs" onClick={() => void copyText(p.text)}>
-        <Copy aria-hidden />
-        {t('chat.copy')}
-      </Button>
-      {p.onReply && (
-        <Button variant="ghost" size="xs" onClick={p.onReply}>
-          <Reply aria-hidden />
-          {t('chat.reply.action')}
-        </Button>
-      )}
-      {p.onFork && (
-        <Button variant="ghost" size="xs" onClick={p.onFork}>
-          <GitFork aria-hidden />
-          {t('chat.fork')}
-        </Button>
-      )}
-    </div>
-  )
 }
 
 /** One item. */
@@ -121,6 +88,7 @@ function Entry({
   onRewind,
   onFork,
   onReply,
+  onSendAgain,
   renderApp,
   live,
   last,
@@ -146,8 +114,13 @@ function Entry({
               </span>
             )
           }
+          below={
+            item.unread && <MaybeUnread onSendAgain={onSendAgain && (() => onSendAgain(item))} />
+          }
         />
       )
+    case 'putBack':
+      return <Divider>{t('chat.putBack', { count: item.count })}</Divider>
     case 'text':
       // The agent's answer is plain text; only the user's messages keep a bubble.
       return (
@@ -226,6 +199,7 @@ export function ChatTranscript({
   onRewind,
   onFork,
   onReply,
+  onSendAgain,
   renderApp,
   find
 }: Props) {
@@ -451,6 +425,7 @@ export function ChatTranscript({
                   onRewind={running ? undefined : onRewind}
                   onFork={onFork}
                   onReply={onReply}
+                  onSendAgain={onSendAgain}
                   renderApp={renderApp}
                   live={item.key === liveKey}
                   last={last.has(item.key)}

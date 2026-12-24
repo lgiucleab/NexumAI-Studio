@@ -192,8 +192,16 @@ fn main() {
         if let Some(f) = log.as_mut() {
             writeln!(f, "{input}").unwrap();
         }
+        // `$UUID` in a fixture is the message's own id; a line `---` waits for the next message.
+        let id = serde_json::from_str::<serde_json::Value>(&input)
+            .ok()
+            .and_then(|v| v["uuid"].as_str().map(String::from))
+            .unwrap_or_default();
         for line in lines.by_ref() {
-            writeln!(out, "{line}").unwrap();
+            if line == "---" {
+                break;
+            }
+            writeln!(out, "{}", line.replace("$UUID", &id)).unwrap();
             if line.contains(r#""type":"result""#) {
                 break;
             }

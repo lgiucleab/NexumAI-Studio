@@ -1222,7 +1222,11 @@
       "denied": "The microphone is blocked. Allow it for NexumAI Studio in your system’s privacy settings.",
       "noMicrophone": "No microphone could be opened.",
       "lost": "The microphone was disconnected. What you said before is kept."
-    }
+    },
+    "maybeUnread": "Maybe not read before Stop",
+    "sendAgain": "Send again",
+    "putBack_one": "1 message wasn't read before Stop. It is back in the queue.",
+    "putBack_other": "{{count}} messages weren't read before Stop. They are back in the queue."
   },
   "panes": {
     "terminal": "Terminal",

@@ -446,6 +446,90 @@ async fn a_failed_follow_up_stays_in_the_queue() {
     assert_eq!(sessions::followups::list(&e.db).unwrap().len(), 1);
 }
 
+/// One streamed word of Claude's reply.
+fn word(text: &str) -> String {
+    serde_json::json!({"type": "stream_event", "parent_tool_use_id": null, "event":
+        {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": text}}})
+    .to_string()
+}
+
+/// Claude saying where the message just sent is.
+fn lifecycle(state: &str) -> String {
+    format!(r#"{{"type":"command_lifecycle","command_uuid":"$UUID","state":"{state}"}}"#)
+}
+
+/// Sends "one", then "two" into its turn, and stops once Claude said "second". Returns what waits
+/// in the queue and what the chat was told about unread messages.
+async fn stopped_after_steering(
+    first: &[String],
+    second: &[String],
+) -> (Vec<sessions::followups::FollowUp>, Vec<AgentEvent>) {
+    let e = env(&["@steer.jsonl"]);
+    let lines = [first, &["---".into()], second].concat().join("\n");
+    std::fs::write(e._dir.path().join("steer.jsonl"), lines).unwrap();
+    let s = e.session();
+    let said = |w: &'static str| {
+        move |es: &[AgentEvent]| {
+            es.iter()
+                .any(|e| matches!(e, AgentEvent::TextDelta { text } if text == w))
+        }
+    };
+    let (sink, got) = collector();
+    e.svc.send(s.id, "one", sink.clone()).await.unwrap();
+    assert!(wait_for(&got, 10, said("first")).await);
+    e.svc.send(s.id, "two", sink).await.unwrap();
+    assert!(wait_for(&got, 10, said("second")).await);
+    e.svc.stop(s.id).await.unwrap();
+    let told = messages::list(&e.db, s.id)
+        .unwrap()
+        .into_iter()
+        .map(|m| m.event)
+        .filter(|e| matches!(e, AgentEvent::NotRead { .. }))
+        .collect();
+    (sessions::followups::list(&e.db).unwrap(), told)
+}
+
+#[tokio::test]
+async fn a_message_claude_had_not_read_at_stop_goes_back_to_the_queue() {
+    let (queue, told) = stopped_after_steering(
+        &[lifecycle("queued"), lifecycle("started"), word("first")],
+        &[lifecycle("queued"), word("second")],
+    )
+    .await;
+    assert_eq!(queue.len(), 1);
+    assert_eq!((queue[0].text.as_str(), queue[0].paused), ("two", true));
+    assert_eq!(
+        told,
+        [AgentEvent::NotRead {
+            count: 1,
+            queued: true
+        }]
+    );
+}
+
+#[tokio::test]
+async fn a_message_claude_had_read_at_stop_stays_in_the_chat() {
+    let (queue, told) = stopped_after_steering(
+        &[lifecycle("queued"), lifecycle("started"), word("first")],
+        &[lifecycle("queued"), lifecycle("started"), word("second")],
+    )
+    .await;
+    assert_eq!((queue, told), (vec![], vec![]));
+}
+
+#[tokio::test]
+async fn an_agent_that_does_not_say_what_it_read_leaves_a_maybe() {
+    let (queue, told) = stopped_after_steering(&[word("first")], &[word("second")]).await;
+    assert_eq!(queue, []);
+    assert_eq!(
+        told,
+        [AgentEvent::NotRead {
+            count: 1,
+            queued: false
+        }]
+    );
+}
+
 #[tokio::test]
 async fn stop_then_send_keeps_the_new_turn() {
     // The resumed run answers late, so the stopped process's exit is handled

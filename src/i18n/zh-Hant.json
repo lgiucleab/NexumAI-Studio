@@ -1222,7 +1222,11 @@
       "denied": "麥克風遭到封鎖。請在系統隱私權設定中允許 NexumAI Studio 使用。",
       "noMicrophone": "無法開啟麥克風。",
       "lost": "麥克風已中斷連線。先前說的內容已保留。"
-    }
+    },
+    "maybeUnread": "停止前可能未讀取",
+    "sendAgain": "重新傳送",
+    "putBack_one": "1 則訊息在停止前未被讀取，已放回佇列。",
+    "putBack_other": "{{count}} 則訊息在停止前未被讀取，已放回佇列。"
   },
   "panes": {
     "terminal": "終端機",

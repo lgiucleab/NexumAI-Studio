@@ -528,6 +528,11 @@ impl AgentSession for AcpSession {
             .map_err(acp_err)
     }
 
+    /// A message sent into a turn ends that turn, so none ever waits.
+    fn unread(&self) -> Option<usize> {
+        Some(0)
+    }
+
     fn usage(&self) -> Option<UsageInfo> {
         None
     }
