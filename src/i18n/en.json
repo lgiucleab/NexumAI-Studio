@@ -718,7 +718,7 @@
     "sessions": "Sessions",
     "openIn": "Open in {{name}}",
     "noEditor": "No code editor found",
-    "newSession": "New session",
+    "newSession": "New chat",
     "addProject": "Add project",
     "wantsToUse": "● Wants to use {{tool}}",
     "noSessions": "No sessions yet",
@@ -758,7 +758,8 @@
       "done": "finished while you were away",
       "waits": "waits for you",
       "working": "still working"
-    }
+    },
+    "newChatIn": "New chat in {{name}}"
   },
   "shell": {
     "startupFailed": "NexumAI Studio could not start",
@@ -891,7 +892,7 @@
   },
   "rail": {
     "label": "Pages",
-    "workspaces": "Workspaces",
+    "workspaces": "Chats",
     "more": "More pages",
     "pages": {
       "tasks": "Tasks",
@@ -930,6 +931,10 @@
     "skills": {
       "search": "Search skills",
       "empty": "No skills installed for {{client}}."
+    },
+    "short": {
+      "more": "More",
+      "usage": "Usage"
     }
   },
   "terminal": {
@@ -978,7 +983,7 @@
     "context": "{{pct}}% context",
     "chat": "Chat",
     "cli": "Terminal",
-    "newSession": "New session",
+    "newSession": "New chat",
     "emptyNoProjects": "Add a project to start",
     "emptyPick": "Pick a session or start a new one",
     "empty": {
@@ -1259,7 +1264,13 @@
       "back": "Back in the chat",
       "remembered": "What was said there isn't shown here. {{name}} still remembers it.",
       "missing": "What was said there isn't shown here."
-    }
+    },
+    "start": {
+      "title": "What should we work on in {{project}}?",
+      "terminal": "Open terminal",
+      "browser": "Open browser"
+    },
+    "accountPill": "{{client}} · {{name}}"
   },
   "panes": {
     "terminal": "Terminal",
@@ -1290,8 +1301,8 @@
     "openAnother": "{{key}}-click opens another tab",
     "mention": "Add to the message",
     "noPreview": "Can't preview this file.",
-    "notRepo": "This folder isn't a git repository, so sessions can't get their own worktree. Sessions will share the folder.",
-    "init": "Initialize git",
+    "notRepo": "This folder has no git yet, so chats share its files.",
+    "init": "Set up git",
     "detached": "Detached HEAD",
     "message": "Commit message",
     "commit": "Commit",
@@ -1365,7 +1376,8 @@
     "deleting": "Deleting worktree {{branch}}…",
     "deleteFailed": "Couldn't delete worktree {{branch}}",
     "deleteRetry": "Try again",
-    "deleteAnyway": "Delete without the script"
+    "deleteAnyway": "Delete without the script",
+    "noGitHere": "Changes show here once this folder has git."
   },
   "browser": {
     "address": "Address",
@@ -2331,7 +2343,7 @@
     "delete": "Delete section"
   },
   "projectMenu": {
-    "newSession": "New session",
+    "newSession": "New chat",
     "newSection": "New section…",
     "remove": "Remove project",
     "removeTitle": "Remove “{{name}}”?",
@@ -2446,7 +2458,7 @@
     "stepAria": "Step {{current}} of {{total}}",
     "rail": {
       "workspaces": {
-        "title": "Your workspaces",
+        "title": "Your chats",
         "body": "Chats, terminals and files for every project live here. Drag chats into panes to work on several things at once."
       },
       "pages": {
@@ -2455,7 +2467,7 @@
       },
       "customize": {
         "title": "Make the rail yours",
-        "body": "Pin the pages you use most with … → Customize rail. The rest stay one click away."
+        "body": "Pin the pages you use most with More → Customize rail. The rest stay one click away."
       }
     },
     "workspace": {

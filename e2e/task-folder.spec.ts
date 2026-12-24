@@ -19,9 +19,7 @@ test('a new chat gets a worktree of each ticked repository', async ({ page }) =>
   )
   await page.goto('/e2e/index.html')
   await expect(page.locator('[data-project-header]').first()).toContainText('Repos: 3')
-  await page.getByRole('button', { name: en.sidebar.newSession }).click()
-  await page.getByRole('button', { name: en.chat.pickAccount }).click()
-  await page.getByRole('option', { name: 'Work' }).click()
+  await page.getByRole('button', { name: en.sidebar.newSession, exact: true }).click()
   const same = page.getByRole('button', { name: en.chat.worktreeOff })
   if (await same.isVisible()) {
     await same.click()

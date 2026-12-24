@@ -1,11 +1,11 @@
 /**
  * One project in the sidebar: a collapsible heading with the folder's diff
- * counts (right-click: open in editor, new session, new section, remove),
- * "New session", and the project's session rows.
+ * counts and "+" for a new chat (right-click: open in editor, new chat, new team, new section,
+ * remove), and the project's chats.
  */
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BrushCleaningIcon, FolderPlusIcon, Trash2Icon } from 'lucide-react'
+import { BrushCleaningIcon, FolderPlusIcon, Trash2Icon, UsersRoundIcon } from 'lucide-react'
 import { Button } from '../../components/ui/button'
 import {
   ContextMenu,
@@ -19,16 +19,23 @@ import { NameDialog } from './NameDialog'
 import { loadEditors, OpenInEditorItem } from './OpenInEditor'
 import { ChevronIcon, PlusIcon } from '../../components/icons'
 import type { Project } from '../../lib/api'
+import { Tip } from '../../components/ui/tooltip'
 import { cn } from '../../lib/cn'
 import { useApp } from '../../stores/app'
 import { useCleanup } from '../../stores/cleanup'
 import { useProjectDrag } from './ProjectDrag'
 
 /** Props: the project, whether its draft is selected, and its rows as children. */
-type Props = { project: Project; drafting: boolean; onNewSession: () => void; children: ReactNode }
+type Props = {
+  project: Project
+  drafting: boolean
+  onNewSession: () => void
+  onNewTeam?: () => void
+  children: ReactNode
+}
 
 /** The project heading and its rows. */
-export function ProjectGroup({ project, drafting, onNewSession, children }: Props) {
+export function ProjectGroup({ project, drafting, onNewSession, onNewTeam, children }: Props) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(true)
   const chooseFolder = useApp((s) => s.chooseFolder)
@@ -43,32 +50,56 @@ export function ProjectGroup({ project, drafting, onNewSession, children }: Prop
   return (
     <section className={cn(drag.dragging && 'opacity-40')}>
       <ContextMenu>
-        <ContextMenuTrigger asChild>
-          <button
-            {...drag.handle}
-            type="button"
-            data-project-header={project.name}
-            onClick={() => setOpen(!open)}
-            aria-expanded={open}
-            className="flex w-full items-center gap-1 px-3.5 pt-2 pb-1 text-left font-semibold"
-            title={project.path ?? undefined}
-          >
-            <ChevronIcon className={cn('text-faint transition-transform', open && 'rotate-90')} />
-            <span className="truncate">{project.name}</span>
-            {repos > 0 && (
-              <span className="ml-1 flex-none rounded-full border border-input px-1.5 text-[11.5px] font-normal text-muted-foreground">
-                {t('taskRepos.count', { n: repos })}
-              </span>
-            )}
-            <Counts projectId={project.id} />
-          </button>
-        </ContextMenuTrigger>
+        <div className="flex items-center pr-2.5">
+          <ContextMenuTrigger asChild>
+            <button
+              {...drag.handle}
+              type="button"
+              data-project-header={project.name}
+              onClick={() => setOpen(!open)}
+              aria-expanded={open}
+              className="flex min-w-0 flex-1 items-center gap-1 py-1 pr-1.5 pl-3.5 text-left font-semibold"
+              title={project.path ?? undefined}
+            >
+              <ChevronIcon className={cn('text-faint transition-transform', open && 'rotate-90')} />
+              <span className="truncate">{project.name}</span>
+              {repos > 0 && (
+                <span className="ml-1 flex-none rounded-full border border-input px-1.5 text-[11.5px] font-normal text-muted-foreground">
+                  {t('taskRepos.count', { n: repos })}
+                </span>
+              )}
+              <Counts projectId={project.id} />
+            </button>
+          </ContextMenuTrigger>
+          {/* No folder here, so no new chat until one is chosen. */}
+          {project.path && (
+            <Tip label={t('sidebar.newChatIn', { name: project.name })}>
+              <button
+                type="button"
+                aria-label={t('sidebar.newChatIn', { name: project.name })}
+                onClick={onNewSession}
+                className={cn(
+                  'grid size-6 flex-none place-items-center rounded-md text-muted-foreground hover:bg-default hover:text-foreground',
+                  drafting && 'bg-default text-foreground'
+                )}
+              >
+                <PlusIcon />
+              </button>
+            </Tip>
+          )}
+        </div>
         <ContextMenuContent>
           <OpenInEditorItem target={{ projectId: project.id }} />
           {project.path && (
             <ContextMenuItem onSelect={onNewSession}>
               <PlusIcon />
               {t('projectMenu.newSession')}
+            </ContextMenuItem>
+          )}
+          {project.path && onNewTeam && (
+            <ContextMenuItem onSelect={onNewTeam}>
+              <UsersRoundIcon aria-hidden />
+              {t('teams.add')}
             </ContextMenuItem>
           )}
           <ContextMenuItem onSelect={() => setDialog('section')}>
@@ -135,26 +166,7 @@ export function ProjectGroup({ project, drafting, onNewSession, children }: Prop
           </button>
         </p>
       )}
-      {open && (
-        <>
-          {/* No folder here, so no new session until one is chosen. */}
-          {project.path && (
-            <button
-              type="button"
-              data-tour="new-session"
-              onClick={onNewSession}
-              className={cn(
-                'mx-2 my-px flex w-[calc(100%-16px)] items-center gap-2 rounded-[7px] border border-transparent px-2 py-1 text-left text-muted-foreground hover:text-foreground',
-                drafting && 'border-input bg-default text-foreground'
-              )}
-            >
-              <PlusIcon />
-              {t('sidebar.newSession')}
-            </button>
-          )}
-          {children}
-        </>
-      )}
+      {open && children}
     </section>
   )
 }

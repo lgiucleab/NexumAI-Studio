@@ -718,7 +718,7 @@
     "sessions": "工作階段",
     "openIn": "在 {{name}} 中開啟",
     "noEditor": "找不到程式碼編輯器",
-    "newSession": "新增工作階段",
+    "newSession": "新增聊天",
     "addProject": "新增專案",
     "wantsToUse": "● 想要使用 {{tool}}",
     "noSessions": "尚無工作階段",
@@ -758,7 +758,8 @@
       "done": "在你離開時已完成",
       "waits": "正在等你",
       "working": "仍在工作"
-    }
+    },
+    "newChatIn": "在 {{name}} 中新增聊天"
   },
   "shell": {
     "startupFailed": "NexumAI Studio 無法啟動",
@@ -891,7 +892,7 @@
   },
   "rail": {
     "label": "頁面",
-    "workspaces": "工作區",
+    "workspaces": "聊天",
     "more": "更多頁面",
     "pages": {
       "tasks": "任務",
@@ -930,6 +931,10 @@
     "skills": {
       "search": "搜尋技能",
       "empty": "{{client}} 沒有安裝技能。"
+    },
+    "short": {
+      "more": "更多",
+      "usage": "用量"
     }
   },
   "terminal": {
@@ -978,7 +983,7 @@
     "context": "{{pct}}% 上下文",
     "chat": "聊天",
     "cli": "終端機",
-    "newSession": "新增工作階段",
+    "newSession": "新增聊天",
     "emptyNoProjects": "新增專案以開始",
     "emptyPick": "選擇一個工作階段，或開始新的",
     "empty": {
@@ -1259,7 +1264,13 @@
       "back": "已返回聊天",
       "remembered": "那裡的對話不會顯示在這裡。{{name}} 仍然記得。",
       "missing": "那裡的對話不會顯示在這裡。"
-    }
+    },
+    "start": {
+      "title": "我們在 {{project}} 中做點什麼？",
+      "terminal": "開啟終端機",
+      "browser": "開啟瀏覽器"
+    },
+    "accountPill": "{{client}} · {{name}}"
   },
   "panes": {
     "terminal": "終端機",
@@ -1290,8 +1301,8 @@
     "openAnother": "{{key}}+點擊開啟另一個分頁",
     "mention": "加入訊息",
     "noPreview": "無法預覽此檔案。",
-    "notRepo": "此資料夾不是 git 儲存庫，因此工作階段無法擁有專屬的工作樹。工作階段將共用此資料夾。",
-    "init": "初始化 git",
+    "notRepo": "此資料夾還沒有 git，因此聊天會共用其中的檔案。",
+    "init": "設定 git",
     "detached": "分離的 HEAD",
     "message": "提交訊息",
     "commit": "提交",
@@ -1365,7 +1376,8 @@
     "deleting": "正在刪除工作樹 {{branch}}…",
     "deleteFailed": "無法刪除工作樹 {{branch}}",
     "deleteRetry": "重試",
-    "deleteAnyway": "不執行指令碼直接刪除"
+    "deleteAnyway": "不執行指令碼直接刪除",
+    "noGitHere": "此資料夾有 git 後，變更會顯示在這裡。"
   },
   "browser": {
     "address": "網址",
@@ -2330,7 +2342,7 @@
     "delete": "刪除區段"
   },
   "projectMenu": {
-    "newSession": "新增工作階段",
+    "newSession": "新增聊天",
     "newSection": "新增區段…",
     "remove": "移除專案",
     "removeTitle": "要移除「{{name}}」嗎？",
@@ -2445,7 +2457,7 @@
     "stepAria": "第 {{current}} 步，共 {{total}} 步",
     "rail": {
       "workspaces": {
-        "title": "你的工作區",
+        "title": "你的聊天",
         "body": "每個專案的聊天、終端機和檔案都在這裡。把聊天拖進窗格，可以同時處理多件事。"
       },
       "pages": {
@@ -2454,7 +2466,7 @@
       },
       "customize": {
         "title": "自訂側欄",
-        "body": "透過 … → 自訂側欄 釘選常用頁面，其餘頁面也只需一鍵。"
+        "body": "透過 更多 → 自訂側欄 釘選常用頁面，其餘頁面也只需一鍵。"
       }
     },
     "workspace": {

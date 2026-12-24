@@ -95,7 +95,6 @@ test('the sidebar shows the team, its agents and who needs the owner', async () 
       sessions={[session('t1'), session('t2'), session('t3', 'running')]}
       accounts={[claude]}
       needs={new Set()}
-      onNew={() => {}}
       onOpenTeam={onOpenTeam}
       onOpenAgent={onOpenAgent}
     />

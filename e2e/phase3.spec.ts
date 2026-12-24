@@ -31,16 +31,13 @@ test('Source Control stages a changed file (spec 3.5)', async ({ page }) => {
     .toMatchObject({ paths: ['src/login.ts'] })
 })
 
-test('a new chat shows the empty state, "the agent" until an account is picked (spec 3.6)', async ({
-  page
-}) => {
+test('a new chat asks what to work on, its account already chosen (UI audit)', async ({ page }) => {
   await page.goto('/e2e/index.html')
-  await page.getByRole('button', { name: en.chat.newSession }).first().click()
+  await page.getByRole('button', { name: en.sidebar.newSession, exact: true }).click()
   await expect(
-    page.getByRole('heading', {
-      name: en.chat.empty.title.replace('{{agent}}', en.chat.empty.agent)
-    })
+    page.getByRole('heading', { name: en.chat.start.title.replace('{{project}}', 'demo-app') })
   ).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Claude · Work', exact: true })).toBeVisible()
 })
 
 test('the setup notice is not a modal and stays dismissed (spec 3.8)', async ({ page }) => {
@@ -71,7 +68,7 @@ test('adding a project says so in a toast (spec 3.9)', async ({ page }) => {
     window.__pickFolder = '/projects/new-app'
   })
   await page.goto('/e2e/index.html')
-  await page.getByRole('button', { name: en.sidebar.addProject }).click()
+  await page.getByRole('button', { name: en.sidebar.addProject }).first().click()
   await expect(page.getByText(en.toast.projectAdded)).toBeVisible()
   await expect(page.getByText('new-app').first()).toBeVisible()
 })

@@ -12,7 +12,14 @@ import * as api from '../../lib/api'
 import type { Account, ApiError, HostRow } from '../../lib/api'
 import { hostOf } from '../../lib/place'
 import { errorText, toastError } from '../../lib/toast'
-import { accountOf, draftHost, draftParts, useApp, type WorktreeChoice } from '../../stores/app'
+import {
+  accountOf,
+  draftAccount,
+  draftHost,
+  draftParts,
+  useApp,
+  type WorktreeChoice
+} from '../../stores/app'
 import { useHosts } from '../../stores/hosts'
 import { SignInDialog } from '../accounts/SignInDialog'
 import { HostAccounts } from './HostAccounts'
@@ -31,7 +38,7 @@ export function runOn(projectId: string, host: WorktreeChoice['host']) {
   const before = draftHost(s, projectId)
   /** The CLI the draft has with a host's account, or with its own. */
   const client = (h: WorktreeChoice['host']) =>
-    accountOf(s, h?.accountId ?? s.draft.accountId)?.client
+    (h?.accountId ? accountOf(s, h.accountId) : draftAccount(s, projectId))?.client
   void s.setOptions(null, {
     useWorktree: true,
     worktree: {
@@ -57,7 +64,7 @@ async function pickHost(projectId: string, id: string) {
   if (now?.id !== id || now.accountId) {
     return
   }
-  const mine = accountOf(s, s.draft.accountId)?.client
+  const mine = draftAccount(s, projectId)?.client
   const ready = s.hostAccounts.filter((a) => {
     const known = s.status[a.id]
     return hostOf(a.configDir) === id && !(typeof known === 'object' && !known.signedIn)

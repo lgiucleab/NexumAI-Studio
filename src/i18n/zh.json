@@ -718,7 +718,7 @@
     "sessions": "会话",
     "openIn": "在 {{name}} 中打开",
     "noEditor": "未找到代码编辑器",
-    "newSession": "新会话",
+    "newSession": "新建聊天",
     "addProject": "添加项目",
     "wantsToUse": "● 想使用 {{tool}}",
     "noSessions": "暂无会话",
@@ -758,7 +758,8 @@
       "done": "在你离开时已完成",
       "waits": "正在等你",
       "working": "仍在工作"
-    }
+    },
+    "newChatIn": "在 {{name}} 中新建聊天"
   },
   "shell": {
     "startupFailed": "NexumAI Studio 无法启动",
@@ -891,7 +892,7 @@
   },
   "rail": {
     "label": "页面",
-    "workspaces": "工作区",
+    "workspaces": "聊天",
     "more": "更多页面",
     "pages": {
       "tasks": "任务",
@@ -930,6 +931,10 @@
     "skills": {
       "search": "搜索技能",
       "empty": "{{client}} 没有安装技能。"
+    },
+    "short": {
+      "more": "更多",
+      "usage": "用量"
     }
   },
   "terminal": {
@@ -978,7 +983,7 @@
     "context": "上下文 {{pct}}%",
     "chat": "聊天",
     "cli": "终端",
-    "newSession": "新会话",
+    "newSession": "新建聊天",
     "emptyNoProjects": "添加项目以开始",
     "emptyPick": "选择一个会话，或新建一个",
     "empty": {
@@ -1259,7 +1264,13 @@
       "back": "已返回聊天",
       "remembered": "那里的对话不会显示在这里。{{name}} 仍然记得。",
       "missing": "那里的对话不会显示在这里。"
-    }
+    },
+    "start": {
+      "title": "我们在 {{project}} 中做点什么？",
+      "terminal": "打开终端",
+      "browser": "打开浏览器"
+    },
+    "accountPill": "{{client}} · {{name}}"
   },
   "panes": {
     "terminal": "终端",
@@ -1290,8 +1301,8 @@
     "openAnother": "{{key}}+点击打开另一个标签页",
     "mention": "添加到消息",
     "noPreview": "无法预览此文件。",
-    "notRepo": "此文件夹不是 git 仓库，因此会话无法拥有自己的工作树。会话将共用该文件夹。",
-    "init": "初始化 git",
+    "notRepo": "此文件夹还没有 git，因此聊天会共用其中的文件。",
+    "init": "设置 git",
     "detached": "分离的 HEAD",
     "message": "提交信息",
     "commit": "提交",
@@ -1365,7 +1376,8 @@
     "deleting": "正在删除工作树 {{branch}}…",
     "deleteFailed": "无法删除工作树 {{branch}}",
     "deleteRetry": "重试",
-    "deleteAnyway": "不运行脚本直接删除"
+    "deleteAnyway": "不运行脚本直接删除",
+    "noGitHere": "此文件夹有 git 后，更改会显示在这里。"
   },
   "browser": {
     "address": "地址",
@@ -2330,7 +2342,7 @@
     "delete": "删除分区"
   },
   "projectMenu": {
-    "newSession": "新会话",
+    "newSession": "新建聊天",
     "newSection": "新建分区…",
     "remove": "移除项目",
     "removeTitle": "移除“{{name}}”？",
@@ -2445,7 +2457,7 @@
     "stepAria": "第 {{current}} 步，共 {{total}} 步",
     "rail": {
       "workspaces": {
-        "title": "你的工作区",
+        "title": "你的聊天",
         "body": "每个项目的聊天、终端和文件都在这里。把聊天拖进窗格，可以同时处理多件事。"
       },
       "pages": {
@@ -2454,7 +2466,7 @@
       },
       "customize": {
         "title": "定制侧栏",
-        "body": "通过 … → 自定义侧栏 固定常用页面，其余页面也只需一键。"
+        "body": "通过 更多 → 自定义侧栏 固定常用页面，其余页面也只需一键。"
       }
     },
     "workspace": {

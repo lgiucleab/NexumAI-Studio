@@ -139,7 +139,7 @@ test('session row shows a clock badge with the earliest send time', () => {
   expect(screen.getByLabelText(/^Queued, sends at (14|2):05/)).toBeInTheDocument()
 })
 
-test('card shows title, state, branch and agent on two lines', () => {
+test('card shows title, state, agent, account and its own branch on two lines', () => {
   const now = 100 * 3_600_000
   render(
     <SessionRow
@@ -157,10 +157,10 @@ test('card shows title, state, branch and agent on two lines', () => {
   expect(screen.getByRole('img', { name: 'Done' })).toBeInTheDocument()
   // The age stays beside every state.
   expect(screen.getByText('1h')).toBeInTheDocument()
-  expect(screen.getByText('nexum/fix · Claude')).toHaveClass('text-faint')
+  expect(screen.getByText('Claude · Work · nexum/fix')).toHaveClass('text-faint')
 })
 
-test('main-checkout session shows the project branch', () => {
+test("a chat in the project's folder shows only its agent and account", () => {
   render(
     <SessionRow
       session={session}
@@ -169,10 +169,9 @@ test('main-checkout session shows the project branch', () => {
       shortcut={null}
       active={false}
       onSelect={() => {}}
-      projectBranch="main"
     />
   )
-  expect(screen.getByText('main · Claude')).toBeInTheDocument()
+  expect(screen.getByText('Claude · Work')).toBeInTheDocument()
 })
 
 test('failed checks are a red chip that opens them, not the chat', () => {

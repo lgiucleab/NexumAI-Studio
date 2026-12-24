@@ -2,7 +2,7 @@
 // away and back, queued messages, a failure retried, and a cancel that gives the message back.
 import { expect, test, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
-import { account, session } from './fixtures/data'
+import { session } from './fixtures/data'
 
 const c = en.creating
 const made = {
@@ -24,8 +24,6 @@ async function start(page: Page) {
   await page.getByRole('button', { name: en.sidebar.newSession, exact: true }).click()
   const box = page.getByRole('textbox', { name: en.chat.placeholder })
   await box.fill('Add rate limiting')
-  await page.getByRole('button', { name: en.chat.pickAccount }).click()
-  await page.getByRole('option', { name: account.name }).click()
   await expect(page.getByRole('button', { name: en.chat.worktreeOn })).toBeVisible()
   await box.press('Enter')
   await expect(page.getByText(c.steps.worktree)).toBeVisible()
@@ -99,8 +97,6 @@ test('a picked start and a typed name reach the request', async ({ page }) => {
   await page.getByRole('button', { name: en.sidebar.newSession, exact: true }).click()
   const box = page.getByRole('textbox', { name: en.chat.placeholder })
   await box.fill('Add rate limiting')
-  await page.getByRole('button', { name: en.chat.pickAccount }).click()
-  await page.getByRole('option', { name: account.name }).click()
   await page.getByRole('button', { name: 'from main' }).click()
   const name = page.getByRole('textbox', { name: en.branchFrom.name, exact: true })
   await name.pressSequentially(':rocke')
@@ -132,8 +128,6 @@ test('a pasted issue address becomes a chip and goes with the message', async ({
   await page.getByRole('button', { name: en.sidebar.newSession, exact: true }).click()
   const box = page.getByRole('textbox', { name: en.chat.placeholder })
   await box.fill('Fix this one please')
-  await page.getByRole('button', { name: en.chat.pickAccount }).click()
-  await page.getByRole('option', { name: account.name }).click()
   await box.evaluate((el) => {
     const clipboardData = new DataTransfer()
     clipboardData.setData('text/plain', 'https://github.com/o/r/issues/482')

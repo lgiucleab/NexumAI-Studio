@@ -15,7 +15,7 @@ const replyText = reply.flatMap((e) => (e.type === 'text_delta' ? [e.text] : [])
 /** Opens the app and waits for the sidebar. */
 async function boot(page: Page) {
   await page.goto('/e2e/index.html')
-  await expect(page.getByText(project.name)).toBeVisible()
+  await expect(page.locator(`[data-project-header="${project.name}"]`)).toBeVisible()
 }
 
 /** Opens the fixture chat and types `text` into its composer. */

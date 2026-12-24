@@ -818,6 +818,37 @@ export function accountOf(
   return state.accounts.find(own) ?? state.hostAccounts.find(own)
 }
 
+/**
+ * The account a new chat of the project starts with: the one picked, else the last one used in
+ * the project, else the only one or the last one used anywhere. Undefined when nothing says which.
+ */
+export function draftAccount(
+  state: Pick<State, 'accounts' | 'hostAccounts' | 'sessions' | 'draft'>,
+  projectId: string
+): Account | undefined {
+  /** The account of the newest chat made on this computer. */
+  const last = (chats: Session[] = []) => {
+    const at = (s: Session) => s.lastActivityAt ?? s.createdAt
+    const newest = chats
+      .filter((s) => !s.originDevice && state.accounts.some((a) => a.id === s.accountId))
+      .reduce<Session | null>((a, b) => (a && at(a) >= at(b) ? a : b), null)
+    return state.accounts.find((a) => a.id === newest?.accountId)
+  }
+  return (
+    accountOf(state, state.draft.accountId) ??
+    last(state.sessions[projectId]) ??
+    (state.accounts.length === 1 ? state.accounts[0] : last(Object.values(state.sessions).flat()))
+  )
+}
+
+/** Whether the main area shows a new chat: its tab, or the start screen of a project with nothing open. */
+export function onNewChat(state: State): boolean {
+  const c = focusedContent(state)
+  return c
+    ? c.kind === 'draft'
+    : !!state.activeProject && Object.keys(activeLayout(state).groups).length <= 1
+}
+
 /** The accounts a chat of `id` can go on with: those of the same computer. */
 export function accountsBeside(
   state: Pick<State, 'accounts' | 'hostAccounts'>,
@@ -1600,7 +1631,9 @@ export const useApp = create<State & Actions>()((set, get) => {
   ): api.NewSession | undefined {
     const useWorktree = draftWorktree({ ...get(), draft }, projectId)
     const host = draftHost({ ...get(), draft }, projectId)
-    const account = accountOf(get(), host ? host.accountId : draft.accountId)
+    const account = host
+      ? accountOf(get(), host.accountId)
+      : draftAccount({ ...get(), draft }, projectId)
     if (!account) {
       return undefined
     }

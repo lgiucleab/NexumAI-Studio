@@ -1,6 +1,6 @@
 /**
  * The sidebar: a top row that drags the window (with room for the macOS
- * traffic lights) and holds the panes and hide buttons, search (⌘K), a
+ * traffic lights) and holds the panes and hide buttons, New chat, search (⌘K), a
  * "Projects" heading with "+" to add one, projects with their teams,
  * sessions (laid out by `arrange`: pinned first, nested, in sections, with
  * Settled and Archived folds; side chats only while searching, their main
@@ -16,6 +16,7 @@ import { cn } from '../../lib/cn'
 import { useBreakpoint } from '../../lib/breakpoint'
 import { useSidebar } from '../../stores/sidebar'
 import { ProfileMenu } from './ProfileMenu'
+import { Button } from '../../components/ui/button'
 import { Tip } from '../../components/ui/tooltip'
 import { pressed, pressedDigit, useKeyText } from '../../lib/keyboard/shortcuts'
 import { isMac } from '../../lib/platform'
@@ -28,7 +29,7 @@ import {
   type SidebarSection,
   type Team
 } from '../../lib/api'
-import { focusedContent, noRepo, runsAlone, targetKey, useApp, accountOf } from '../../stores/app'
+import { focusedContent, noRepo, runsAlone, useApp, accountOf } from '../../stores/app'
 import { allTabs } from '../../stores/layout'
 import { NewTeamDialog } from '../teams/NewTeamDialog'
 import { TeamsSection, teamSessionIds } from '../teams/TeamsSection'
@@ -55,6 +56,13 @@ import { GettingStartedRow } from '../onboarding/GettingStarted'
 import { ActivityBell, AgentsOptions } from '../activity/ActivityHeader'
 import { AgentsList } from '../activity/AgentsList'
 import { useActivityPrefs } from '../activity/prefs'
+
+/** Opens a new chat of the project. */
+function newChat(projectId: string) {
+  // A child chat's draft given up for a plain one.
+  useApp.getState().detachDraft()
+  void useApp.getState().open({ kind: 'draft', projectId })
+}
 
 /** What a ⌘n shortcut opens. */
 type Target =
@@ -120,11 +128,6 @@ function Row(props: {
         : [],
     [alive, sessionEvents]
   )
-  // The branch Nexum already reads for the project, for sessions in the main checkout.
-  const projectBranch = useApp((s) => {
-    const g = s.git[targetKey({ projectId: props.session.projectId })]
-    return g && g !== 'loading' ? g.branch : null
-  })
   const failed = usePrs((s) =>
     failedChecks(s.byProject[props.session.projectId]?.[props.session.branch ?? ''])
   )
@@ -143,7 +146,6 @@ function Row(props: {
           line={line}
           shortcut={props.shortcut}
           queuedAt={queuedAt}
-          projectBranch={projectBranch}
           lastTurnEndedAt={endedAt}
           failed={turnFailed(props.session, sessionEvents)}
           failedChecks={failed}
@@ -191,7 +193,7 @@ const NO_SESSIONS: Session[] = []
 const NO_SECTIONS: SidebarSection[] = []
 
 /** A project's teams, wired to the store; agents with an open permission question count as waiting. */
-function ProjectTeams({ projectId, onNew }: { projectId: string; onNew: () => void }) {
+function ProjectTeams({ projectId }: { projectId: string }) {
   const teams = useApp((s) => s.teams[projectId] ?? NO_TEAMS)
   const sessions = useApp((s) => s.sessions[projectId] ?? NO_SESSIONS)
   const accounts = useApp((s) => s.accounts)
@@ -216,7 +218,6 @@ function ProjectTeams({ projectId, onNew }: { projectId: string; onNew: () => vo
       sessions={sessions}
       accounts={accounts}
       needs={needs}
-      onNew={onNew}
       onOpenTeam={openTeam}
       onOpenAgent={(id) => void open({ kind: 'session', id, view: 'chat' })}
     />
@@ -427,6 +428,8 @@ export function Sidebar() {
     useSelection.setState({ order })
   }, [shown])
   const searchKeys = useKeyText('jump')
+  const newKeys = useKeyText('newChat')
+  const here = useApp((s) => s.projects.find((p) => p.id === s.activeProject && p.path))
   /** The ⌘n number of a row, or null past the ninth. */
   const shortcut = (kind: Target['kind'], id: string) => {
     const n = firstNine.findIndex((x) => x.kind === kind && x.id === id)
@@ -445,9 +448,7 @@ export function Sidebar() {
       const inShell = !isMac && (e.target as Element | null)?.closest?.('.xterm')
       if (pressed('newChat', e) && project !== null && !inShell) {
         e.preventDefault()
-        // A child chat's draft given up for a plain one.
-        useApp.getState().detachDraft()
-        void open({ kind: 'draft', projectId: project })
+        newChat(project)
       }
       const target = firstNine[pressedDigit(e) - 1]
       if (target) {
@@ -479,6 +480,20 @@ export function Sidebar() {
         {/* No title strip: this row drags the window and holds the fixed window buttons
             (WindowButtons). Phone width has the strip instead. */}
         <div data-tauri-drag-region className="h-app-header flex-none max-sm:hidden" />
+        {/* The project on screen gets the chat; one without its folder here can't. */}
+        {here && (
+          <div className="px-2.5 pb-2 max-sm:pt-2.5">
+            <Button
+              size="sm"
+              className="w-full"
+              data-tour="new-session"
+              title={newKeys || undefined}
+              onClick={() => newChat(here.id)}
+            >
+              {t('sidebar.newSession')}
+            </Button>
+          </div>
+        )}
         <div className="flex items-center px-2.5 pb-1 max-sm:pt-2.5">
           <label className="flex min-w-0 flex-1 items-center gap-2 rounded-[7px] border border-input px-2.5 py-1.5 text-faint focus-within:border-attention">
             <SearchIcon />
@@ -531,15 +546,10 @@ export function Sidebar() {
                   key={project.id}
                   project={project}
                   drafting={selected?.kind === 'draft' && selected.projectId === project.id}
-                  onNewSession={() => {
-                    // A child chat's draft given up for a plain one.
-                    useApp.getState().detachDraft()
-                    void open({ kind: 'draft', projectId: project.id })
-                  }}
+                  onNewSession={() => newChat(project.id)}
+                  onNewTeam={() => setTeaming(project.id)}
                 >
-                  {project.path && !query.trim() && (
-                    <ProjectTeams projectId={project.id} onNew={() => setTeaming(project.id)} />
-                  )}
+                  {project.path && !query.trim() && <ProjectTeams projectId={project.id} />}
                   {!query.trim() && <CreatingRows projectId={project.id} />}
                   <SessionRows
                     rows={rows}

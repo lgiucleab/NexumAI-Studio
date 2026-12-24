@@ -718,7 +718,7 @@
     "sessions": "セッション",
     "openIn": "{{name}} で開く",
     "noEditor": "コードエディタが見つかりません",
-    "newSession": "新規セッション",
+    "newSession": "新しいチャット",
     "addProject": "プロジェクトを追加",
     "wantsToUse": "● {{tool}} の使用を求めています",
     "noSessions": "セッションはまだありません",
@@ -758,7 +758,8 @@
       "done": "離席中に完了",
       "waits": "あなたを待っています",
       "working": "まだ作業中"
-    }
+    },
+    "newChatIn": "{{name}} で新しいチャット"
   },
   "shell": {
     "startupFailed": "NexumAI Studio を起動できませんでした",
@@ -891,7 +892,7 @@
   },
   "rail": {
     "label": "ページ",
-    "workspaces": "ワークスペース",
+    "workspaces": "チャット",
     "more": "その他のページ",
     "pages": {
       "tasks": "タスク",
@@ -930,6 +931,10 @@
     "skills": {
       "search": "スキルを検索",
       "empty": "{{client}} にインストールされたスキルはありません。"
+    },
+    "short": {
+      "more": "その他",
+      "usage": "使用量"
     }
   },
   "terminal": {
@@ -978,7 +983,7 @@
     "context": "コンテキスト {{pct}}%",
     "chat": "チャット",
     "cli": "ターミナル",
-    "newSession": "新規セッション",
+    "newSession": "新しいチャット",
     "emptyNoProjects": "プロジェクトを追加して開始",
     "emptyPick": "セッションを選ぶか、新しく開始してください",
     "empty": {
@@ -1259,7 +1264,13 @@
       "back": "チャットに戻りました",
       "remembered": "そこでの会話はここには表示されません。{{name}} はまだ覚えています。",
       "missing": "そこでの会話はここには表示されません。"
-    }
+    },
+    "start": {
+      "title": "{{project}} で何をしましょうか？",
+      "terminal": "ターミナルを開く",
+      "browser": "ブラウザを開く"
+    },
+    "accountPill": "{{client}} · {{name}}"
   },
   "panes": {
     "terminal": "ターミナル",
@@ -1290,8 +1301,8 @@
     "openAnother": "{{key}}+クリックで別のタブを開く",
     "mention": "メッセージに追加",
     "noPreview": "このファイルはプレビューできません。",
-    "notRepo": "このフォルダは git リポジトリではないため、セッションは専用のワークツリーを持てません。セッションはフォルダを共有します。",
-    "init": "git を初期化",
+    "notRepo": "このフォルダにはまだ git がないため、チャットはファイルを共有します。",
+    "init": "git を設定",
     "detached": "デタッチされた HEAD",
     "message": "コミットメッセージ",
     "commit": "コミット",
@@ -1365,7 +1376,8 @@
     "deleting": "ワークツリー {{branch}} を削除しています…",
     "deleteFailed": "ワークツリー {{branch}} を削除できませんでした",
     "deleteRetry": "再試行",
-    "deleteAnyway": "スクリプトなしで削除"
+    "deleteAnyway": "スクリプトなしで削除",
+    "noGitHere": "このフォルダで git を設定すると、変更がここに表示されます。"
   },
   "browser": {
     "address": "アドレス",
@@ -2330,7 +2342,7 @@
     "delete": "セクションを削除"
   },
   "projectMenu": {
-    "newSession": "新規セッション",
+    "newSession": "新しいチャット",
     "newSection": "新規セクション…",
     "remove": "プロジェクトを削除",
     "removeTitle": "「{{name}}」を削除しますか?",
@@ -2445,7 +2457,7 @@
     "stepAria": "ステップ {{current}} / {{total}}",
     "rail": {
       "workspaces": {
-        "title": "ワークスペース",
+        "title": "チャット",
         "body": "各プロジェクトのチャット、ターミナル、ファイルはここにあります。チャットをペインにドラッグすると、複数の作業を同時に進められます。"
       },
       "pages": {
@@ -2454,7 +2466,7 @@
       },
       "customize": {
         "title": "レールをカスタマイズ",
-        "body": "よく使うページは … → レールをカスタマイズ でピン留めできます。ほかのページもワンクリックで開けます。"
+        "body": "よく使うページは その他 → レールをカスタマイズ でピン留めできます。ほかのページもワンクリックで開けます。"
       }
     },
     "workspace": {

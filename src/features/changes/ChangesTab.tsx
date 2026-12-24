@@ -11,7 +11,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { XIcon } from '../../components/icons'
 import type { TFunction } from 'i18next'
 import type { ApiError, GitTarget } from '../../lib/api'
-import { findSession, panelTarget, repoNames, targetKey, useApp } from '../../stores/app'
+import { findSession, onNewChat, panelTarget, repoNames, targetKey, useApp } from '../../stores/app'
 import { TriangleAlertIcon } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '../../components/ui/alert'
 import { canCreatePr, createPrHint, decide, menuItems, type ScmInput } from '../scm/decision'
@@ -74,6 +74,7 @@ function Changes({ target }: { target: GitTarget }) {
       endMerge: s.endMerge
     }))
   )
+  const besideNew = useApp(onNewChat)
   const [message, setMessage] = useState('')
   const repo = st === undefined || st === 'loading' ? null : st
   const scm = useScm(target, repo, message, setMessage, session)
@@ -91,8 +92,9 @@ function Changes({ target }: { target: GitTarget }) {
   if (st === null) {
     return (
       <div className="m-3 flex flex-col gap-2.5 rounded-[10px] border border-dashed border-input p-3 text-[13px] text-muted-foreground">
-        {t('changes.notRepo')}
-        {projectId && !target.repo && (
+        {/* A new chat beside it says so itself, with the button. */}
+        {t(besideNew ? 'changes.noGitHere' : 'changes.notRepo')}
+        {projectId && !target.repo && !besideNew && (
           <button
             type="button"
             disabled={scm.busy !== null}

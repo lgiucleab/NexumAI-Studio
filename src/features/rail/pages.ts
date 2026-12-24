@@ -23,8 +23,10 @@ export const RAIL_PAGES = [
 /** One rail page. */
 export type RailPageId = (typeof RAIL_PAGES)[number]
 
-/** Pinned until the user changes it: the spec's main pages. */
+/** Pinned until the user changes it, on installs from before the UI audit. */
 const DEFAULT_PINNED: RailPageId[] = ['activity', 'tasks', 'automations', 'compare', 'teams']
+/** What a new install starts with; the others are under More. */
+const NEW_PINNED: RailPageId[] = ['activity', 'tasks', 'usage', 'plugins']
 const STORAGE_KEY = 'nexum.railPinned'
 /** Pages added since pins are saved, and what is set once the saved pins say whether each is one. */
 const ADDED: [RailPageId, string][] = [
@@ -61,14 +63,21 @@ export function setPinned(page: RailPageId, pinned: boolean) {
   } else {
     now.delete(page)
   }
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(RAIL_PAGES.filter((p) => now.has(p))))
+  save(RAIL_PAGES.filter((p) => now.has(p)))
+}
+
+/** Gives a new install its rail. */
+export const pinForNewInstall = () => save(NEW_PINNED)
+
+/** Keeps the pins and shows them. */
+function save(pages: RailPageId[]) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(pages))
   ADDED.forEach(([, key]) => localStorage.setItem(key, '1'))
-  snapshot = null
   listeners.forEach((l) => l())
 }
 
 // The same array until the pins change, as useSyncExternalStore needs.
-let snapshot: RailPageId[] | null = null
+let snapshot: RailPageId[] = []
 
 /** The pinned pages, re-rendering when they change. */
 export function usePinnedPages(): RailPageId[] {
@@ -77,7 +86,10 @@ export function usePinnedPages(): RailPageId[] {
       listeners.add(fn)
       return () => void listeners.delete(fn)
     },
-    () => (snapshot ??= pinnedPages())
+    () => {
+      const now = pinnedPages()
+      return now.join() === snapshot.join() ? snapshot : (snapshot = now)
+    }
   )
 }
 

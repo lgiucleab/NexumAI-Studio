@@ -32,6 +32,9 @@ async function lift(page: Page) {
   await page.evaluate(() => new Promise((done) => setTimeout(done)))
 }
 
+/** A project's header. */
+const header = (page: Page, name: string) => page.locator(`[data-project-header="${name}"]`)
+
 /** The project headers' names, top to bottom. */
 const projectOrder = (page: Page) =>
   page
@@ -49,8 +52,8 @@ test('a project dragged with the mouse moves above another and the order is save
   page
 }) => {
   await boot(page)
-  const from = page.getByRole('button', { name: 'docs-site' })
-  const to = page.getByRole('button', { name: project.name, exact: true })
+  const from = header(page, 'docs-site')
+  const to = header(page, project.name)
   const a = (await from.boundingBox())!
   const b = (await to.boundingBox())!
   await page.mouse.move(a.x + 20, a.y + a.height / 2)
@@ -64,9 +67,9 @@ test('a project dragged with the mouse moves above another and the order is save
 
 test('a short click on a project header still folds it', async ({ page }) => {
   await boot(page)
-  const header = page.getByRole('button', { name: project.name, exact: true })
-  await header.click()
-  await expect(header).toHaveAttribute('aria-expanded', 'false')
+  const demo = header(page, project.name)
+  await demo.click()
+  await expect(demo).toHaveAttribute('aria-expanded', 'false')
   expect(await savedOrder(page)).toBeUndefined()
 })
 
@@ -74,7 +77,7 @@ test('a project moves with the keyboard: Space lifts, arrows move, Space drops',
   page
 }) => {
   await boot(page)
-  await page.getByRole('button', { name: 'api-server' }).focus()
+  await header(page, 'api-server').focus()
   await lift(page)
   await announced(page, 'api-server is at position 2 of 3.')
   await page.keyboard.press('ArrowDown')
@@ -82,7 +85,7 @@ test('a project moves with the keyboard: Space lifts, arrows move, Space drops',
   await page.keyboard.press('Space')
   await expect.poll(() => projectOrder(page)).toEqual([project.name, 'docs-site', 'api-server'])
   // Escape puts a lifted project back.
-  await page.getByRole('button', { name: 'docs-site' }).focus()
+  await header(page, 'docs-site').focus()
   await lift(page)
   await announced(page, 'docs-site is at position 2 of 3.')
   await page.keyboard.press('ArrowUp')

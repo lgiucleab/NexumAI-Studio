@@ -718,7 +718,7 @@
     "sessions": "Sessions",
     "openIn": "Ouvrir dans {{name}}",
     "noEditor": "Aucun éditeur de code trouvé",
-    "newSession": "Nouvelle session",
+    "newSession": "Nouveau chat",
     "addProject": "Ajouter un projet",
     "wantsToUse": "● Veut utiliser {{tool}}",
     "noSessions": "Aucune session pour l'instant",
@@ -758,7 +758,8 @@
       "done": "terminé pendant votre absence",
       "waits": "vous attend",
       "working": "travaille encore"
-    }
+    },
+    "newChatIn": "Nouveau chat dans {{name}}"
   },
   "shell": {
     "startupFailed": "NexumAI Studio n'a pas pu démarrer",
@@ -891,8 +892,8 @@
   },
   "rail": {
     "label": "Pages",
-    "workspaces": "Espaces de travail",
-    "more": "Autres pages",
+    "workspaces": "Chats",
+    "more": "Plus de pages",
     "pages": {
       "tasks": "Tâches",
       "compare": "Comparer",
@@ -930,6 +931,10 @@
     "skills": {
       "search": "Rechercher des skills",
       "empty": "Aucun skill installé pour {{client}}."
+    },
+    "short": {
+      "more": "Plus",
+      "usage": "Usage"
     }
   },
   "terminal": {
@@ -978,7 +983,7 @@
     "context": "{{pct}} % de contexte",
     "chat": "Chat",
     "cli": "Terminal",
-    "newSession": "Nouvelle session",
+    "newSession": "Nouveau chat",
     "emptyNoProjects": "Ajoutez un projet pour commencer",
     "emptyPick": "Choisissez une session ou commencez-en une nouvelle",
     "empty": {
@@ -1259,7 +1264,13 @@
       "back": "De retour dans le chat",
       "remembered": "Ce qui s'y est dit n'est pas affiché ici. {{name}} s'en souvient toujours.",
       "missing": "Ce qui s'y est dit n'est pas affiché ici."
-    }
+    },
+    "start": {
+      "title": "Sur quoi travaillons-nous dans {{project}} ?",
+      "terminal": "Ouvrir un terminal",
+      "browser": "Ouvrir le navigateur"
+    },
+    "accountPill": "{{client}} · {{name}}"
   },
   "panes": {
     "terminal": "Terminal",
@@ -1290,8 +1301,8 @@
     "openAnother": "{{key}}-clic ouvre un autre onglet",
     "mention": "Ajouter au message",
     "noPreview": "Impossible d'afficher un aperçu de ce fichier.",
-    "notRepo": "Ce dossier n'est pas un dépôt git, les sessions ne peuvent donc pas avoir leur propre worktree. Elles partageront le dossier.",
-    "init": "Initialiser git",
+    "notRepo": "Ce dossier n'a pas encore git : les chats partagent donc ses fichiers.",
+    "init": "Configurer git",
     "detached": "HEAD détachée",
     "message": "Message de commit",
     "commit": "Commit",
@@ -1365,7 +1376,8 @@
     "deleting": "Suppression du worktree {{branch}}…",
     "deleteFailed": "Impossible de supprimer le worktree {{branch}}",
     "deleteRetry": "Réessayer",
-    "deleteAnyway": "Supprimer sans le script"
+    "deleteAnyway": "Supprimer sans le script",
+    "noGitHere": "Les modifications s'afficheront ici quand ce dossier aura git."
   },
   "browser": {
     "address": "Adresse",
@@ -2331,7 +2343,7 @@
     "delete": "Supprimer la section"
   },
   "projectMenu": {
-    "newSession": "Nouvelle session",
+    "newSession": "Nouveau chat",
     "newSection": "Nouvelle section…",
     "remove": "Retirer le projet",
     "removeTitle": "Retirer « {{name}} » ?",
@@ -2446,7 +2458,7 @@
     "stepAria": "Étape {{current}} sur {{total}}",
     "rail": {
       "workspaces": {
-        "title": "Vos espaces de travail",
+        "title": "Vos chats",
         "body": "Les discussions, terminaux et fichiers de chaque projet sont ici. Glissez des discussions dans des panneaux pour mener plusieurs choses à la fois."
       },
       "pages": {
@@ -2455,7 +2467,7 @@
       },
       "customize": {
         "title": "Personnalisez la barre",
-        "body": "Épinglez vos pages favorites via … → Personnaliser la barre. Les autres restent à un clic."
+        "body": "Épinglez vos pages favorites via Plus → Personnaliser la barre. Les autres restent à un clic."
       }
     },
     "workspace": {

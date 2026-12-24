@@ -166,7 +166,19 @@ test('the divider resizes a split from the keyboard', () => {
   expect(layout().root).toMatchObject({ ratio: 0.55 })
 })
 
-test('an empty group searches agents and files: / focuses the search, Enter opens the pick', async () => {
+test('with nothing open the project starts at a new chat', () => {
+  render(<PaneGrid />)
+  expect(
+    screen.getByRole('heading', { name: 'What should we work on in nexum?' })
+  ).toBeInTheDocument()
+  expect(screen.queryByPlaceholderText('Search agents and files')).toBeNull()
+})
+
+test('an empty side of a split searches agents and files: / focuses the search, Enter opens the pick', async () => {
+  const split = columns(chat('s2'), chat('s1'))
+  const [first] = groupOrder(split.root)
+  split.groups[first] = { ...split.groups[first], tabs: [] }
+  useApp.setState({ layouts: { p1: split } })
   render(<PaneGrid />)
   const search = screen.getByPlaceholderText('Search agents and files')
   fireEvent.keyDown(window, { key: '/' })

@@ -230,10 +230,43 @@ test("a chat in a git repository shows no Git card (the right panel's Changes ha
   expect(screen.queryByRole('button', { name: 'Git actions' })).toBeNull()
 })
 
-test("a new chat shows Orca's empty state for the chosen account's CLI", () => {
-  useApp.setState({ draft: { ...useApp.getState().draft, accountId: 'a1' } })
-  render(<ChatView content={{ kind: 'draft', projectId: 'p1' }} compact={false} />)
-  expect(screen.getByText('Start a chat with Claude')).toBeTruthy()
+const start = <ChatView content={{ kind: 'draft', projectId: 'p1' }} compact={false} />
+
+test('a new chat asks what to work on, with the account of the last chat already chosen', () => {
+  const zen = { ...account, id: 'a2', name: 'Zen' }
+  useApp.setState({
+    accounts: [account, zen],
+    sessions: { p1: [session('s1'), session('s2', { accountId: 'a2', createdAt: 5 })] }
+  })
+  render(start)
+  expect(
+    screen.getByRole('heading', { name: 'What should we work on in nexum?' })
+  ).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Claude · Zen' })).toBeInTheDocument()
+  expect(screen.queryByText('Choose account')).toBeNull()
+})
+
+test('an option picked in a new chat keeps the account it was picked for', () => {
+  render(start)
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: '/plan Add a cache' } })
+  expect(useApp.getState().draft).toMatchObject({ permissionMode: 'plan', accountId: 'a1' })
+})
+
+test('the start screen opens a terminal, a browser or a project, and sets up git', () => {
+  const openPanelItem = vi.fn()
+  const openBrowser = vi.fn()
+  const addProject = vi.fn(async () => {})
+  const initGit = vi.fn(async () => {})
+  useApp.setState({ openPanelItem, openBrowser, addProject, initGit, git: { 'p:p1': null } })
+  render(start)
+  for (const name of ['Open terminal', 'Open browser', 'Add project', 'Set up git']) {
+    fireEvent.click(screen.getByRole('button', { name }))
+  }
+  expect(openPanelItem).toHaveBeenCalledWith('terminal')
+  expect(openBrowser).toHaveBeenCalled()
+  expect(addProject).toHaveBeenCalled()
+  expect(initGit).toHaveBeenCalledWith('p1')
+  expect(screen.getByText(/has no git yet/)).toBeInTheDocument()
 })
 
 test('a loaded chat with no messages shows the empty state; one with messages does not', () => {

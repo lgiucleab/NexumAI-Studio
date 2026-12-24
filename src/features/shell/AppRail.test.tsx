@@ -1,6 +1,6 @@
 /**
  * Tests for the app rail (spec step 4.1, Orca's `components/app-rail/`): the
- * 40 px column of page buttons at the window's left edge, with Workspaces, a
+ * 68 px column of named page buttons at the window's left edge, with Chats, a
  * "More" menu for the pages kept in Settings, and Settings and the profile
  * menu at its foot.
  */
@@ -14,6 +14,7 @@ const { useApp, initialState } = await import('../../stores/app')
 const { useSettings } = await import('../../stores/settings')
 const { TooltipProvider } = await import('../../components/ui/tooltip')
 const { AppRail } = await import('./AppRail')
+const { decideEligibility } = await import('../tours/store')
 
 beforeEach(() => {
   localStorage.clear()
@@ -29,12 +30,48 @@ const rail = () =>
     </TooltipProvider>
   )
 
-test('the rail is a 40 px navigation column', () => {
+test('the rail is a 68 px navigation column with a name under each icon', () => {
   rail()
-  expect(screen.getByRole('navigation', { name: en.rail.label })).toHaveClass('w-10')
+  expect(screen.getByRole('navigation', { name: en.rail.label })).toHaveClass('w-17')
+  for (const [name, text] of [
+    [en.rail.workspaces, 'Chats'],
+    [en.rail.pages.tasks, 'Tasks'],
+    [en.rail.more, 'More'],
+    [en.settings.title, 'Settings']
+  ]) {
+    expect(screen.getByRole('button', { name })).toHaveTextContent(text)
+  }
 })
 
-test('Workspaces shows the work screen and is marked current there', () => {
+test('a new install starts with Activity, Tasks, Plugins and Usage; an older one keeps its rail', () => {
+  /** The pages on the rail, by name. */
+  const pages = () =>
+    within(screen.getByRole('navigation', { name: en.rail.label }))
+      .getAllByRole('button')
+      .slice(1, -3)
+      .map((b) => b.getAttribute('aria-label'))
+  decideEligibility(3)
+  const old = rail()
+  expect(pages()).toHaveLength(5)
+  old.unmount()
+  localStorage.clear()
+  decideEligibility(0)
+  rail()
+  expect(pages()).toEqual([
+    en.rail.pages.activity,
+    en.rail.pages.tasks,
+    en.rail.pages.usage,
+    en.rail.pages.plugins
+  ])
+})
+
+test('More is marked while one of its pages is open', () => {
+  useApp.setState({ screen: 'phone' })
+  rail()
+  expect(screen.getByRole('button', { name: en.rail.more })).toHaveAttribute('aria-current', 'page')
+})
+
+test('Chats shows the work screen and is marked current there', () => {
   rail()
   const button = screen.getByRole('button', { name: en.rail.workspaces })
   expect(button).not.toHaveAttribute('aria-current')
@@ -53,7 +90,7 @@ test('Settings opens the Settings window, and the profile menu sits at the foot'
   expect(screen.getByRole('button', { name: en.profileMenu.open })).toBeInTheDocument()
 })
 
-test('the pinned pages follow Workspaces, in order, and open as the current page', () => {
+test('the pinned pages follow Chats, in order, and open as the current page', () => {
   rail()
   const nav = screen.getByRole('navigation', { name: en.rail.label })
   const labels = within(nav)

@@ -13,7 +13,7 @@ import { pressed } from '../../lib/keyboard/shortcuts'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog'
 import {
   folderOf,
-  anotherActive,
+  draftAccount,
   canWorktree,
   draftParts,
   draftWorktree,
@@ -47,6 +47,7 @@ import { ChatTranscript } from './ChatTranscript'
 import { MessageSquare } from 'lucide-react'
 import { EmptyState } from '../../components/ui/empty-state'
 import { ChatEmpty } from './ChatEmpty'
+import { StartMore, StartTitle } from './StartScreen'
 import { ContinueHere } from './ContinueHere'
 import { PonytailBand } from './PonytailBand'
 import { questionsOf } from './questions'
@@ -127,35 +128,6 @@ export function ConfirmStop({
 /** Whether a project's hooks include a setup script, from its repo file or a local one. */
 function hasSetup(view: HooksView | undefined): boolean {
   return !!view && (!!view.file?.setup || !!view.settings.localSetup?.trim())
-}
-
-/** Above a draft's composer: the shared-folder warning, or the init offer
- * when the project is not a git repository. */
-function WorktreeNotice({ projectId }: { projectId: string }) {
-  const { t } = useTranslation()
-  const state = useAppQuiet([])
-  const st = state.git[`p:${projectId}`]
-  if (draftParts(state.draft, projectId).choice?.at) {
-    return null
-  }
-  if (st === null && !state.repos[projectId]?.length) {
-    return (
-      <div className="mx-[18px] my-2.5 flex items-center gap-2.5 rounded-[10px] border border-dashed border-input px-3 py-2.5 text-[13px] text-muted-foreground">
-        <span className="flex-1">{t('changes.notRepo')}</span>
-        <button
-          type="button"
-          onClick={() => void state.initGit(projectId)}
-          className="rounded-[7px] border border-input bg-default px-2.5 py-1 text-[13px] text-foreground"
-        >
-          {t('changes.init')}
-        </button>
-      </div>
-    )
-  }
-  if (draftWorktree(state, projectId) || !anotherActive(state, projectId)) {
-    return null
-  }
-  return <p className="mx-[18px] mb-2 text-[12.5px] text-caution">{t('chat.sharedWarning')}</p>
 }
 
 /** Props: the session or draft to show, and whether it sits in a smaller pane. */
@@ -387,7 +359,10 @@ export function ChatView({ content, compact }: Props) {
   const cli = content.kind === 'session' && content.view === 'cli'
   const made = session ?? creation?.request
   const host = draftProject ? draftHost(state, draftProject) : undefined
-  const account = accountOf(state, (made ?? host ?? draft).accountId)
+  const account =
+    draftProject && !host
+      ? draftAccount(state, draftProject)
+      : accountOf(state, (made ?? host)?.accountId)
   const accounts = host
     ? state.hostAccounts.filter((a) => hostOf(a.configDir) === host.id)
     : accountsBeside(state, account?.id)
@@ -445,7 +420,11 @@ export function ChatView({ content, compact }: Props) {
       ? useCreating.getState().setOptions(creation.id, p)
       : running
         ? setPending(p)
-        : void setOptions(session?.id ?? null, p)
+        : // A draft keeps the account its options were picked for: another CLI has others.
+          void setOptions(
+            session?.id ?? null,
+            isDraft && !host && account ? { accountId: account.id, ...p } : p
+          )
 
   return (
     <div
@@ -494,7 +473,7 @@ export function ChatView({ content, compact }: Props) {
       ) : creation ? (
         <CreatingBody creation={creation} />
       ) : isDraft ? (
-        <ChatEmpty client={account?.client} />
+        <StartTitle projectId={content.projectId} />
       ) : sessionEvents && items.length === 0 && !running ? (
         <ChatEmpty client={session?.client} />
       ) : (
@@ -585,7 +564,6 @@ export function ChatView({ content, compact }: Props) {
         </ChatAgents>
       )}
       {running && !cli && <MissedNote host={onHost} />}
-      {draftProject && <WorktreeNotice projectId={draftProject} />}
       {session && <SetupNotice sessionId={session.id} />}
       {session && <CrewCard session={session} />}
       {!cli && team && handOver && (
@@ -788,6 +766,7 @@ export function ChatView({ content, compact }: Props) {
           }
         />
       )}
+      {draftProject && <StartMore projectId={draftProject} />}
       {comparing && projectId && (
         <CompareDialog
           projectId={projectId}

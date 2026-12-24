@@ -1,10 +1,10 @@
 /**
- * A project's Teams part of the sidebar: the heading with "New team", then
- * each active team with its three agents and who needs the owner.
+ * A project's Teams part of the sidebar: nothing without a team, else the heading, then
+ * each active team with its three agents and who needs the owner. New team is in the
+ * project's menu and on the Teams page.
  */
 import { useTranslation } from 'react-i18next'
 import { ClientBadge } from '../../components/ClientBadge'
-import { PlusIcon } from '../../components/icons'
 import type { Account, Session, Team, TeamRole } from '../../lib/api'
 import { cn } from '../../lib/cn'
 
@@ -39,28 +39,19 @@ type Props = {
   accounts: Account[]
   /** Sessions with an open permission question. */
   needs: Set<string>
-  onNew: () => void
   onOpenTeam: (team: Team) => void
   onOpenAgent: (sessionId: string) => void
 }
 
 /** The Teams heading and the team rows. */
-export function TeamsSection({ teams, sessions, needs, onNew, onOpenTeam, onOpenAgent }: Props) {
+export function TeamsSection({ teams, sessions, needs, onOpenTeam, onOpenAgent }: Props) {
   const { t } = useTranslation()
+  if (teams.length === 0) {
+    return null
+  }
   return (
     <>
-      <div className="flex items-center px-3.5 pt-2.5 pb-1 text-[12px] text-faint">
-        <span className="flex-1">{t('teams.title')}</span>
-        <button
-          type="button"
-          onClick={onNew}
-          aria-label={t('teams.add')}
-          title={t('teams.add')}
-          className="rounded p-0.5 hover:bg-default hover:text-foreground"
-        >
-          <PlusIcon width="11" height="11" />
-        </button>
-      </div>
+      <div className="px-3.5 pt-2.5 pb-1 text-[12px] text-faint">{t('teams.title')}</div>
       {teams.map((team) => {
         const states = team.agents.map((a) =>
           agentState(

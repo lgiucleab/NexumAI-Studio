@@ -90,11 +90,21 @@ const focusSession = () =>
     }
   })
 
-test('not a repo shows the init offer', () => {
+test('beside a new chat, which offers to set up git itself, the tab only says why it is empty', () => {
   useApp.setState({ git: { 'p:p1': null } })
   render(<ChangesTab />)
-  expect(screen.getByText(/isn't a git repository/)).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Initialize git' }))
+  expect(screen.getByText('Changes show here once this folder has git.')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Set up git' })).toBeNull()
+})
+
+test('not a repo shows the init offer', () => {
+  useApp.setState({
+    git: { 'p:p1': null },
+    layouts: { p1: layoutOf({ kind: 'terminal', id: 't1' }) }
+  })
+  render(<ChangesTab />)
+  expect(screen.getByText(/has no git yet/)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Set up git' }))
   expect(calls).toEqual([['init', 'p1']])
 })
 
@@ -102,7 +112,7 @@ test('git errors show their text instead of the init offer', () => {
   useApp.setState({ gitOutput: { 'p:p1': { code: 'git.missing', message: 'spawn failed' } } })
   render(<ChangesTab />)
   expect(screen.getByText(/Git isn't installed/)).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Initialize git' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Set up git' })).toBeNull()
 })
 
 test('during a merge the tab shows the banner with Resolve and Abort', () => {

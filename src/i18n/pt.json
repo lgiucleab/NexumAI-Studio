@@ -718,7 +718,7 @@
     "sessions": "Sessões",
     "openIn": "Abrir em {{name}}",
     "noEditor": "Nenhum editor de código encontrado",
-    "newSession": "Nova sessão",
+    "newSession": "Novo chat",
     "addProject": "Adicionar projeto",
     "wantsToUse": "● Quer usar {{tool}}",
     "noSessions": "Nenhuma sessão ainda",
@@ -758,7 +758,8 @@
       "done": "terminou enquanto você estava fora",
       "waits": "espera por você",
       "working": "ainda trabalhando"
-    }
+    },
+    "newChatIn": "Novo chat em {{name}}"
   },
   "shell": {
     "startupFailed": "O NexumAI Studio não conseguiu iniciar",
@@ -891,7 +892,7 @@
   },
   "rail": {
     "label": "Páginas",
-    "workspaces": "Espaços de trabalho",
+    "workspaces": "Chats",
     "more": "Mais páginas",
     "pages": {
       "tasks": "Tarefas",
@@ -930,6 +931,10 @@
     "skills": {
       "search": "Buscar skills",
       "empty": "Nenhuma skill instalada para {{client}}."
+    },
+    "short": {
+      "more": "Mais",
+      "usage": "Uso"
     }
   },
   "terminal": {
@@ -978,7 +983,7 @@
     "context": "{{pct}}% de contexto",
     "chat": "Chat",
     "cli": "Terminal",
-    "newSession": "Nova sessão",
+    "newSession": "Novo chat",
     "emptyNoProjects": "Adicione um projeto para começar",
     "emptyPick": "Escolha uma sessão ou inicie uma nova",
     "empty": {
@@ -1259,7 +1264,13 @@
       "back": "De volta ao chat",
       "remembered": "O que foi dito lá não aparece aqui. {{name}} ainda se lembra.",
       "missing": "O que foi dito lá não aparece aqui."
-    }
+    },
+    "start": {
+      "title": "No que vamos trabalhar em {{project}}?",
+      "terminal": "Abrir terminal",
+      "browser": "Abrir navegador"
+    },
+    "accountPill": "{{client}} · {{name}}"
   },
   "panes": {
     "terminal": "Terminal",
@@ -1290,8 +1301,8 @@
     "openAnother": "{{key}}-clique abre outra aba",
     "mention": "Adicionar à mensagem",
     "noPreview": "Não é possível visualizar este arquivo.",
-    "notRepo": "Esta pasta não é um repositório git, então as sessões não podem ter um worktree próprio. As sessões compartilharão a pasta.",
-    "init": "Inicializar git",
+    "notRepo": "Esta pasta ainda não tem git, então os chats compartilham os arquivos dela.",
+    "init": "Configurar git",
     "detached": "HEAD desanexado",
     "message": "Mensagem de commit",
     "commit": "Commit",
@@ -1365,7 +1376,8 @@
     "deleting": "Excluindo o worktree {{branch}}…",
     "deleteFailed": "Não foi possível excluir o worktree {{branch}}",
     "deleteRetry": "Tentar de novo",
-    "deleteAnyway": "Excluir sem o script"
+    "deleteAnyway": "Excluir sem o script",
+    "noGitHere": "As alterações aparecem aqui quando esta pasta tiver git."
   },
   "browser": {
     "address": "Endereço",
@@ -2331,7 +2343,7 @@
     "delete": "Excluir seção"
   },
   "projectMenu": {
-    "newSession": "Nova sessão",
+    "newSession": "Novo chat",
     "newSection": "Nova seção…",
     "remove": "Remover projeto",
     "removeTitle": "Remover “{{name}}”?",
@@ -2446,7 +2458,7 @@
     "stepAria": "Passo {{current}} de {{total}}",
     "rail": {
       "workspaces": {
-        "title": "Seus espaços de trabalho",
+        "title": "Seus chats",
         "body": "Conversas, terminais e arquivos de cada projeto ficam aqui. Arraste conversas para painéis para trabalhar em várias coisas ao mesmo tempo."
       },
       "pages": {
@@ -2455,7 +2467,7 @@
       },
       "customize": {
         "title": "Personalize a barra",
-        "body": "Fixe as páginas que você mais usa em … → Personalizar barra. O resto fica a um clique."
+        "body": "Fixe as páginas que você mais usa em Mais → Personalizar barra. O resto fica a um clique."
       }
     },
     "workspace": {

@@ -29,8 +29,6 @@ test('a hidden worktree is shown and a chat starts in it', async ({ page }) => {
   await page.getByRole('button', { name: o.start.replace('{{name}}', 'hotfix') }).click()
   await expect(page.getByText(o.in.replace('{{name}}', 'hotfix'), { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: en.chat.worktreeOff })).toHaveCount(0)
-  await page.getByRole('button', { name: en.chat.pickAccount }).click()
-  await page.getByRole('option', { name: 'Work' }).click()
   const box = page.locator('[data-composer]')
   await box.fill('Finish the hotfix')
   await box.press('Enter')

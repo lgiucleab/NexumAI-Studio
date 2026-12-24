@@ -1210,9 +1210,12 @@ function DraftAccount(p: {
             !p.account && 'bg-warn-bg text-warn-text'
           )}
         >
-          {p.account && host
-            ? t('ssh.accountOn', { client: t(`clients.${p.account.client}`), name: p.account.name })
-            : (p.account?.name ?? t('chat.pickAccount'))}
+          {p.account
+            ? t(host ? 'ssh.accountOn' : 'chat.accountPill', {
+                client: t(`clients.${p.account.client}`),
+                name: p.account.name
+              })
+            : t('chat.pickAccount')}
         </button>
       </PopoverTrigger>
       <PopoverContent side="top" align="start" className="p-1">

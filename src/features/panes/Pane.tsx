@@ -1,7 +1,7 @@
 /**
  * One tab group of the main area: its strip and its shown tab (a chat or its
  * CLI view, a draft or a chat being created, a terminal, a command, a browser page or a file preview),
- * or Orca's empty-pane search when it has none. A press focuses it. Dropping a
+ * or, when it has none, a new chat (in a split, Orca's empty-pane search). A press focuses it. Dropping a
  * tab or a sidebar row on its right half splits it side by side, on its bottom
  * half stacked, and anywhere else adds the tab to it.
  */
@@ -43,6 +43,7 @@ export function Pane({ id, top, several }: Props) {
   const group = useApp((s) => activeLayout(s).groups[id])
   const focused = useApp((s) => activeLayout(s).focus === id)
   const focusGroup = useApp((s) => s.focusGroup)
+  const start = useApp((s) => (several ? null : s.activeProject))
   const [zone, setZone] = useState<Zone | null>(null)
   if (!group) {
     return null
@@ -84,6 +85,9 @@ export function Pane({ id, top, several }: Props) {
       >
         {shown ? (
           <TabBody content={shown} compact={several} group={id} />
+        ) : start ? (
+          // Not a tab: the message box is the start screen, and sending opens the chat.
+          <ChatView key={start} content={{ kind: 'draft', projectId: start }} compact={false} />
         ) : (
           <EmptyGroup id={id} several={several} focused={focused} />
         )}

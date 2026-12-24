@@ -718,7 +718,7 @@
     "sessions": "Oturumlar",
     "openIn": "{{name}} ile aç",
     "noEditor": "Kod düzenleyici bulunamadı",
-    "newSession": "Yeni oturum",
+    "newSession": "Yeni sohbet",
     "addProject": "Proje ekle",
     "wantsToUse": "● {{tool}} kullanmak istiyor",
     "noSessions": "Henüz oturum yok",
@@ -758,7 +758,8 @@
       "done": "siz yokken bitti",
       "waits": "sizi bekliyor",
       "working": "hâlâ çalışıyor"
-    }
+    },
+    "newChatIn": "{{name}} içinde yeni sohbet"
   },
   "shell": {
     "startupFailed": "NexumAI Studio başlatılamadı",
@@ -891,7 +892,7 @@
   },
   "rail": {
     "label": "Sayfalar",
-    "workspaces": "Çalışma alanları",
+    "workspaces": "Sohbetler",
     "more": "Diğer sayfalar",
     "pages": {
       "tasks": "Görevler",
@@ -930,6 +931,10 @@
     "skills": {
       "search": "Beceri ara",
       "empty": "{{client}} için yüklü beceri yok."
+    },
+    "short": {
+      "more": "Diğer",
+      "usage": "Kullanım"
     }
   },
   "terminal": {
@@ -978,7 +983,7 @@
     "context": "%{{pct}} bağlam",
     "chat": "Sohbet",
     "cli": "Terminal",
-    "newSession": "Yeni oturum",
+    "newSession": "Yeni sohbet",
     "emptyNoProjects": "Başlamak için bir proje ekleyin",
     "emptyPick": "Bir oturum seçin veya yenisini başlatın",
     "empty": {
@@ -1259,7 +1264,13 @@
       "back": "Sohbete dönüldü",
       "remembered": "Orada söylenenler burada gösterilmiyor. {{name}} bunları hâlâ hatırlıyor.",
       "missing": "Orada söylenenler burada gösterilmiyor."
-    }
+    },
+    "start": {
+      "title": "{{project}} içinde ne üzerinde çalışalım?",
+      "terminal": "Terminal aç",
+      "browser": "Tarayıcı aç"
+    },
+    "accountPill": "{{client}} · {{name}}"
   },
   "panes": {
     "terminal": "Terminal",
@@ -1290,8 +1301,8 @@
     "openAnother": "{{key}}-tıklama başka bir sekme açar",
     "mention": "Mesaja ekle",
     "noPreview": "Bu dosya önizlenemiyor.",
-    "notRepo": "Bu klasör bir git deposu değil, bu yüzden oturumlar kendi worktree'lerini alamaz. Oturumlar klasörü paylaşır.",
-    "init": "Git'i başlat",
+    "notRepo": "Bu klasörde henüz git yok, bu yüzden sohbetler dosyalarını paylaşır.",
+    "init": "Git'i kur",
     "detached": "Ayrık HEAD",
     "message": "Commit mesajı",
     "commit": "Commit",
@@ -1365,7 +1376,8 @@
     "deleting": "{{branch}} worktree'si siliniyor…",
     "deleteFailed": "{{branch}} worktree'si silinemedi",
     "deleteRetry": "Tekrar dene",
-    "deleteAnyway": "Betik olmadan sil"
+    "deleteAnyway": "Betik olmadan sil",
+    "noGitHere": "Bu klasörde git olunca değişiklikler burada görünür."
   },
   "browser": {
     "address": "Adres",
@@ -2331,7 +2343,7 @@
     "delete": "Bölümü sil"
   },
   "projectMenu": {
-    "newSession": "Yeni oturum",
+    "newSession": "Yeni sohbet",
     "newSection": "Yeni bölüm…",
     "remove": "Projeyi kaldır",
     "removeTitle": "“{{name}}” kaldırılsın mı?",
@@ -2446,7 +2458,7 @@
     "stepAria": "Adım {{current}} / {{total}}",
     "rail": {
       "workspaces": {
-        "title": "Çalışma alanlarınız",
+        "title": "Sohbetleriniz",
         "body": "Her projenin sohbetleri, terminalleri ve dosyaları burada. Aynı anda birkaç işle uğraşmak için sohbetleri bölmelere sürükleyin."
       },
       "pages": {
@@ -2455,7 +2467,7 @@
       },
       "customize": {
         "title": "Çubuğu kendinize göre ayarlayın",
-        "body": "En çok kullandığınız sayfaları … → Çubuğu özelleştir ile sabitleyin. Gerisi bir tık uzakta."
+        "body": "En çok kullandığınız sayfaları Diğer → Çubuğu özelleştir ile sabitleyin. Gerisi bir tık uzakta."
       }
     },
     "workspace": {

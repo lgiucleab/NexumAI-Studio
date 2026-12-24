@@ -5,7 +5,7 @@
  * closed, until it is opened. A chat nested
  * under another is indented by `depth`.
  * Then the status line (teal when waiting for a permission answer), and a
- * last line with the branch and the agent in faint mono.
+ * last line with the agent, its account and the branch of its own worktree, in faint.
  */
 import { useEffect, type DragEvent, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -38,8 +38,6 @@ type Props = {
   onDragStart?: (e: DragEvent) => void
   /** The earliest queued prompt's send time (Unix ms), if any. */
   queuedAt?: number | null
-  /** The project's current branch, shown for a session in the main checkout. */
-  projectBranch?: string | null
   /** When the session's last turn ended (Unix ms), if known. */
   lastTurnEndedAt?: number | null
   /** That turn ended in an error. */
@@ -71,7 +69,6 @@ export function SessionRow({
   onSelect,
   onDragStart,
   queuedAt,
-  projectBranch = null,
   lastTurnEndedAt = null,
   failed = false,
   failedChecks = 0,
@@ -88,7 +85,6 @@ export function SessionRow({
   const keys = useDigitText(shortcut)
   const { t, i18n } = useTranslation()
   const color = account?.color ?? '#64646c'
-  const branch = session.branch ?? projectBranch
   const host = hostOf(account?.configDir)
   const at = now ?? clockNow
   const terminal = useApp((s) => s.titles[`cli:${session.id}`])
@@ -234,8 +230,13 @@ export function SessionRow({
           </span>
         )}
         <span className="flex items-center gap-2 text-faint">
-          <span className="truncate font-mono text-[12px] text-faint">
-            {[branch, session.repos.join(', ') || t(`clients.${session.client}`)]
+          <span className="truncate text-[12px] text-faint">
+            {[
+              t(`clients.${session.client}`),
+              account?.name,
+              session.repos.join(', '),
+              session.branch
+            ]
               .filter(Boolean)
               .join(' · ')}
           </span>

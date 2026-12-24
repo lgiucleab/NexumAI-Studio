@@ -10,7 +10,7 @@ import { openSettings } from './fixtures/settings'
 /** Opens the app and waits for the sidebar. */
 async function boot(page: Page) {
   await page.goto('/e2e/index.html')
-  await expect(page.getByText(project.name)).toBeVisible()
+  await expect(page.locator(`[data-project-header="${project.name}"]`)).toBeVisible()
 }
 
 test('Settings → Agents lists every agent with its next step', async ({ page }) => {

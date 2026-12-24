@@ -89,7 +89,7 @@ test('not a repo shows the init notice and no pill', () => {
   useApp.setState({ git: { 'p:p1': null } })
   render(draft)
   expect(screen.queryByRole('button', { name: /worktree|Same folder/ })).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Initialize git' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Set up git' }))
   expect(inits).toEqual(['p1'])
 })
 

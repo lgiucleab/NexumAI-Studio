@@ -12,7 +12,8 @@ test('a coordinator is started, and its chat shows its workers and what they ask
     window.__loginChanged = true
   })
   await page.goto('/e2e/index.html')
-  await page.getByRole('button', { name: en.teams.add }).first().click()
+  await page.locator('[data-project-header]').first().click({ button: 'right' })
+  await page.getByRole('menuitem', { name: en.teams.add }).click()
   const dialog = page.getByRole('dialog', { name: en.teams.new.title })
   const start = dialog.getByRole('button', { name: T.start, exact: true })
   await dialog.getByRole('textbox', { name: T.name }).fill('Release 0.4')
