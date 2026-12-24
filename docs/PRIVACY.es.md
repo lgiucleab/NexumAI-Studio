@@ -2,7 +2,7 @@
 
 # Política de privacidad de NexumAI Studio
 
-Versión 2026-12-23
+Versión 2026-12-24
 
 Esta política cubre el servicio de inicio de sesión y sincronización que usa la aplicación de escritorio de NexumAI Studio. NexumAI Studio se ejecuta en tu ordenador; el servicio solo existe para que puedas iniciar sesión y sincronizar tus dispositivos.
 
@@ -25,6 +25,7 @@ El proyecto NexumAI Studio. Para contactarnos, abre una incidencia en el reposit
 - Tus inicios de sesión y credenciales de las CLI (Claude Code, Codex, Gemini, OpenCode y las demás de Ajustes › Agentes). Iniciar sesión en ellas lo hace siempre la CLI oficial en tu ordenador. La única excepción es el uso en vivo, si lo activas: mira más abajo.
 - Lo que dices al dictar. La voz se convierte en texto en tu ordenador y el audio no se guarda. El dictado necesita un modelo de voz, que la app descarga de Hugging Face solo cuando pulsas Descargar; Hugging Face ve entonces tu dirección IP, como en cualquier descarga.
 - Lo que escribes en los terminales. El historial de la shell de cada proyecto se guarda en la carpeta de datos de la app, salvo que lo desactives en Ajustes → Terminal. Importar colores lee los archivos de Ghostty o Warp solo cuando pulsas el botón.
+- Lo que hablas con un agente en su propia terminal. Cuando vuelves de la vista de terminal al chat, la app lee el archivo de conversación que guardó Claude Code o Codex, solo el de ese chat, y añade al chat lo que se dijo mientras tanto, en la base de datos cifrada de la app. Para esto nunca lee sus archivos de inicio de sesión. Desde entonces son mensajes del chat como los demás.
 - Lo que hacen los agentes y los terminales mientras la app está cerrada. Un pequeño programa que viene con la app los mantiene en marcha, salvo que lo desactives en Ajustes → Terminal. Solo funciona en tu ordenador, no abre ningún puerto de red, no guarda ningún inicio de sesión y solo tu usuario puede acceder a él. Lo que dicen los agentes mientras tanto se queda en su memoria; si termina antes de que vuelvas a abrir la app, escribe lo que aún no has visto en archivos de la carpeta de datos de la app. Lo que muestra un terminal, hasta sus últimas 5000 líneas, se escribe ahí cada 30 segundos mientras cambia, también con la app abierta, para que lo encuentres de nuevo cuando se reinicie tu ordenador. Esos archivos no van cifrados, pero solo tu usuario puede leerlos. El archivo de un terminal se borra cuando cierras ese terminal, los demás cuando la app los ha leído, y todos cuando usas Salir por completo o desactivas esto y vuelves a abrir la app; los de más de 30 días desaparecen la próxima vez que arranca el programa. Termina solo 30 minutos después de su último agente o terminal.
 - Los archivos de proyecto que abres y editas. El texto que aún no has guardado se conserva en la base de datos cifrada de la app hasta que lo guardas o lo descartas. Los cuadernos se ejecutan con el Python de tu ordenador, solo después de que lo permitas para ese cuaderno; lo que haga el código de un cuaderno depende de ese código. Si a tu Python le falta `ipykernel`, la app lo descarga de PyPI solo cuando pulsas el botón; PyPI ve entonces tu dirección IP.
 - Las mitades privadas de tus claves.
