@@ -64,6 +64,10 @@ pub fn account_env(
         for (k, v) in isolation_env(client, dir) {
             env.push((k.into(), v.into_os_string()));
         }
+        if client == ClientKind::Claude {
+            // It outranks the account's own sign-in; Claude Code takes an empty one as not set.
+            env.push(("CLAUDE_CODE_OAUTH_TOKEN".into(), "".into()));
+        }
     }
     env
 }
@@ -412,6 +416,19 @@ mod tests {
                 ("XDG_CACHE_HOME", d.join("cache")),
             ]
         );
+    }
+
+    #[test]
+    fn a_token_set_on_the_computer_is_ignored_for_a_saved_account_only() {
+        let token = |client, dir: Option<&str>| {
+            account_env(client, Path::new("/bin/claude"), dir.map(Path::new))
+                .into_iter()
+                .find(|(k, _)| k == "CLAUDE_CODE_OAUTH_TOKEN")
+                .map(|(_, v)| v)
+        };
+        assert_eq!(token(ClientKind::Claude, Some("/acc")), Some("".into()));
+        assert_eq!(token(ClientKind::Claude, None), None);
+        assert_eq!(token(ClientKind::Codex, Some("/acc")), None);
     }
 
     #[cfg(unix)]
