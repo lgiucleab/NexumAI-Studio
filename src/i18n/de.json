@@ -2214,7 +2214,8 @@
     "turnOn": "Einschalten",
     "turnOff": "Ausschalten",
     "step2": "2. Scanne den Code mit der Kamera",
-    "step3": "3. Prüfe, dass beide Bildschirme dieselbe Nummer zeigen"
+    "step3": "3. Prüfe, dass beide Bildschirme dieselbe Nummer zeigen",
+    "writing": "Auf deinem Handy wird geschrieben…"
   },
   "mobile": {
     "title": "NexumAI Studio",
@@ -2236,7 +2237,8 @@
     "message": "Nachricht an {{client}}…",
     "send": "Senden",
     "failed": "Das hat nicht geklappt. Versuche es erneut.",
-    "number": "Nummer {{n}}"
+    "number": "Nummer {{n}}",
+    "writing": "Auf deinem Computer wird geschrieben…"
   },
   "teams": {
     "title": "Teams",

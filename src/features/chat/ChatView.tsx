@@ -73,6 +73,8 @@ import { useCreating } from '../../stores/creating'
 import { useHooks } from '../../stores/hooks'
 import { RepoChips } from '../worktree/RepoChips'
 import { AwayBar, MissedNote } from '../ssh/AwayBar'
+import { PhoneWriting } from '../phone/PhoneWriting'
+import { writingSender } from '../../lib/writing'
 import { RunOn, runOn } from '../ssh/RunOn'
 import { BranchFrom } from '../worktree/BranchFrom'
 import { ParentChip } from '../sidebar/ParentChip'
@@ -177,13 +179,16 @@ export function ChatView({ content, compact }: Props) {
   const composerId = content.kind === 'draft' ? content.projectId : content.id
   const composerKey = useCreating((s) => s.composers[composerId] ?? composerId)
   const creationId = creation?.id
+  const writtenId = session?.id
   const onTyped = useMemo(
     () =>
       creationId
         ? (text: string, attachments: api.AttachmentSource[]) =>
             useCreating.getState().typed(creationId, { text, attachments })
-        : undefined,
-    [creationId]
+        : writtenId
+          ? writingSender((on) => void api.phoneTyping(writtenId, on).catch(() => {}))
+          : undefined,
+    [creationId, writtenId]
   )
   useTour('workspace', !!session && !compact)
   // The folder the chat works in (its worktree, else the project's) and its branch, for the
@@ -553,6 +558,9 @@ export function ChatView({ content, compact }: Props) {
             </div>
           )}
         </ChatAgents>
+      )}
+      {session && !cli && !remote && (
+        <PhoneWriting key={`phone-${session.id}`} sessionId={session.id} />
       )}
       {running && !cli && <MissedNote host={onHost} />}
       {session && <SetupNotice sessionId={session.id} />}

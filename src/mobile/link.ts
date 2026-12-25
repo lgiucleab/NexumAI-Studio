@@ -26,6 +26,7 @@ export type DeskMsg =
   | { type: 'sessions'; sessions: SessionRow[] }
   | { type: 'history'; id: string; events: AgentEvent[] }
   | { type: 'event'; id: string; event: AgentEvent }
+  | { type: 'typing'; id: string; on: boolean }
   | { type: 'error'; code: string }
 
 /** The link's state: `online`/`offline` say whether the desktop is connected. */

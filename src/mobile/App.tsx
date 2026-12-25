@@ -10,10 +10,12 @@ import { useTranslation } from 'react-i18next'
 import { ClientBadge } from '../components/ClientBadge'
 import { ArrowUpIcon, ChevronIcon } from '../components/icons'
 import { TooltipProvider } from '../components/ui/tooltip'
+import { WritingSign } from '../components/WritingSign'
 import { ChatTranscript } from '../features/chat/ChatTranscript'
 import { buildTranscript, type TimedEvent } from '../features/chat/transcript'
 import type { PermissionDecision } from '../lib/api'
 import { cn } from '../lib/cn'
+import { useWriting, writingSender } from '../lib/writing'
 import type { Connector, DeskMsg, Link, LinkState, SessionRow } from './link'
 
 /** How long an error toast stays. */
@@ -43,6 +45,7 @@ export function App({ connect, number }: { connect: Connector | null; number?: s
   // Events of the open session; null until its history arrives.
   const [events, setEvents] = useState<TimedEvent[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [writing, sayWriting] = useWriting()
   const link = useRef<Link | null>(null)
   const openRef = useRef<string | null>(null)
 
@@ -59,6 +62,8 @@ export function App({ connect, number }: { connect: Connector | null; number?: s
       // Before the history arrives, the history will hold this event.
       {
         setEvents((es) => (es ? [...es, { event: m.event, at: Date.now() }] : es))
+      } else if (m.type === 'typing' && m.id === openRef.current) {
+        sayWriting(m.on)
       } else if (m.type === 'error') {
         setError(m.code)
       }
@@ -78,7 +83,7 @@ export function App({ connect, number }: { connect: Connector | null; number?: s
     })
     link.current = l
     return () => l.close()
-  }, [connect])
+  }, [connect, sayWriting])
 
   useEffect(() => {
     if (!error) {
@@ -93,6 +98,7 @@ export function App({ connect, number }: { connect: Connector | null; number?: s
     openRef.current = id
     setOpenId(id)
     setEvents(null)
+    sayWriting(false)
     if (id) {
       link.current?.send({ type: 'history', id })
     }
@@ -150,11 +156,13 @@ export function App({ connect, number }: { connect: Connector | null; number?: s
         ) : (
           <p className="flex-1 p-6 text-center text-faint">{t('mobile.loading')}</p>
         )}
+        <WritingSign text={writing && t('mobile.writing')} />
         <Composer
           disabled={state !== 'online'}
           placeholder={t('mobile.message', {
             client: t(`clients.${session?.client ?? 'claude'}`)
           })}
+          onWriting={(on) => link.current?.send({ type: 'typing', id: openId, on })}
           onSend={(text) => link.current?.send({ type: 'send', id: openId, text })}
         />
         {toast}
@@ -271,9 +279,19 @@ function SessionList({
 }
 
 /** A one-line growing text box and a send button. */
-function Composer(p: { disabled: boolean; placeholder: string; onSend: (text: string) => void }) {
+function Composer(p: {
+  disabled: boolean
+  placeholder: string
+  onSend: (text: string) => void
+  /** Told when writing starts, goes on, and ends. */
+  onWriting: (on: boolean) => void
+}) {
   const { t } = useTranslation()
   const [text, setText] = useState('')
+  const onWriting = useRef(p.onWriting)
+  onWriting.current = p.onWriting
+  const [typed] = useState(() => writingSender((on) => onWriting.current(on)))
+  useEffect(() => typed(text), [typed, text])
   const send = () => {
     const v = text.trim()
     if (!v || p.disabled) {

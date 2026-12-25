@@ -2214,7 +2214,8 @@
     "turnOn": "Activer",
     "turnOff": "Désactiver",
     "step2": "2. Scannez le code avec votre appareil photo",
-    "step3": "3. Vérifiez que les deux écrans affichent le même numéro"
+    "step3": "3. Vérifiez que les deux écrans affichent le même numéro",
+    "writing": "Saisie en cours sur votre téléphone…"
   },
   "mobile": {
     "title": "NexumAI Studio",
@@ -2236,7 +2237,8 @@
     "message": "Message à {{client}}…",
     "send": "Envoyer",
     "failed": "Ça n'a pas marché. Réessayez.",
-    "number": "Numéro {{n}}"
+    "number": "Numéro {{n}}",
+    "writing": "Saisie en cours sur votre ordinateur…"
   },
   "teams": {
     "title": "Équipes",

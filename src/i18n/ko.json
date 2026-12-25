@@ -2213,7 +2213,8 @@
     "turnOn": "켜기",
     "turnOff": "끄기",
     "step2": "2. 카메라로 코드 스캔하기",
-    "step3": "3. 두 화면에 같은 번호가 보이는지 확인하기"
+    "step3": "3. 두 화면에 같은 번호가 보이는지 확인하기",
+    "writing": "휴대폰에서 입력 중…"
   },
   "mobile": {
     "title": "NexumAI Studio",
@@ -2235,7 +2236,8 @@
     "message": "{{client}}에게 메시지…",
     "send": "보내기",
     "failed": "작동하지 않았습니다. 다시 시도하세요.",
-    "number": "번호 {{n}}"
+    "number": "번호 {{n}}",
+    "writing": "컴퓨터에서 입력 중…"
   },
   "teams": {
     "title": "팀",

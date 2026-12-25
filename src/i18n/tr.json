@@ -2214,7 +2214,8 @@
     "turnOn": "Aç",
     "turnOff": "Kapat",
     "step2": "2. Kodu kameranla tara",
-    "step3": "3. İki ekranda da aynı numaranın göründüğünü kontrol et"
+    "step3": "3. İki ekranda da aynı numaranın göründüğünü kontrol et",
+    "writing": "Telefonunuzda yazılıyor…"
   },
   "mobile": {
     "title": "NexumAI Studio",
@@ -2236,7 +2237,8 @@
     "message": "{{client}} uygulamasına mesaj…",
     "send": "Gönder",
     "failed": "Olmadı. Tekrar deneyin.",
-    "number": "Numara {{n}}"
+    "number": "Numara {{n}}",
+    "writing": "Bilgisayarınızda yazılıyor…"
   },
   "teams": {
     "title": "Ekipler",

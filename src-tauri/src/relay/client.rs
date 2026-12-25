@@ -15,7 +15,7 @@ use futures_util::{SinkExt, StreamExt};
 use serde::Serialize;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager};
-use tokio::sync::{broadcast, mpsc};
+use tokio::sync::{broadcast, mpsc, watch};
 use tokio_tungstenite::connect_async;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
@@ -112,6 +112,8 @@ impl Phones {
 pub struct PhoneControl {
     task: Mutex<Option<tauri::async_runtime::JoinHandle<()>>>,
     pub phones: Arc<Phones>,
+    /// The chat last written in here, and whether it still is, for the phones.
+    pub typing: watch::Sender<Option<(Uuid, bool)>>,
 }
 
 impl PhoneControl {
@@ -218,6 +220,7 @@ async fn connection(
     };
     let (mut tx, mut rx) = ws.split();
     let mut feed = ready.sessions.subscribe();
+    let mut typing = app.state::<PhoneControl>().typing.subscribe();
     let (replies, mut outbox) = mpsc::channel::<Value>(64);
     let reopen_at = refresh_deadline(lifetime(&token));
     let send = |v: &Value| protocol::frame(key, v, now_ms()).map(Message::text);
@@ -237,6 +240,11 @@ async fn connection(
                         Some("hello" | "ping") => {
                             if phones.note(&m, now_ms()) {
                                 let _ = app.emit("phone://changed", ());
+                            }
+                        }
+                        Some("typing") => {
+                            if let Some((id, on)) = protocol::typing_of(&m) {
+                                let _ = app.emit("phone://typing", json!({"id": id, "on": on}));
                             }
                         }
                         // Run off the loop: a send can take a while to start its CLI.
@@ -261,6 +269,16 @@ async fn connection(
             },
             Some(r) = outbox.recv() => {
                 if let Some(m) = send(&r) && tx.send(m).await.is_err() { return Some(true) }
+            }
+            Ok(()) = typing.changed() => {
+                let said = *typing.borrow_and_update();
+                if let Some((id, on)) = said
+                    && watch.wants(id)
+                    && let Some(m) = send(&protocol::typing(id, on))
+                    && tx.send(m).await.is_err()
+                {
+                    return Some(true);
+                }
             }
             ev = feed.recv() => {
                 let frames = match ev {

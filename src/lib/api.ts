@@ -752,6 +752,8 @@ export const phoneStatus = () => call<PhoneStatus>('phone_status', s.phoneStatus
 export const phoneEnable = () => call<PhoneStatus>('phone_enable', s.phoneStatusSchema)
 /** Turns phone control off; paired phones must pair again. */
 export const phoneDisable = () => call<PhoneStatus>('phone_disable', s.phoneStatusSchema)
+/** Tells the phones that have this chat open whether it is being written in here. */
+export const phoneTyping = (id: string, on: boolean) => call<void>('phone_typing', none, { id, on })
 
 /** Sessions whose conversation text mentions `query` (newest match first). */
 export const messagesSearch = (query: string) =>

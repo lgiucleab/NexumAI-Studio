@@ -2213,7 +2213,8 @@
     "turnOn": "開啟",
     "turnOff": "關閉",
     "step2": "2. 用相機掃描代碼",
-    "step3": "3. 確認兩個螢幕顯示相同的數字"
+    "step3": "3. 確認兩個螢幕顯示相同的數字",
+    "writing": "正在手機上輸入…"
   },
   "mobile": {
     "title": "NexumAI Studio",
@@ -2235,7 +2236,8 @@
     "message": "傳訊息給 {{client}}…",
     "send": "傳送",
     "failed": "操作失敗。請再試一次。",
-    "number": "數字 {{n}}"
+    "number": "數字 {{n}}",
+    "writing": "正在電腦上輸入…"
   },
   "teams": {
     "title": "團隊",

@@ -359,6 +359,7 @@ pub fn run() {
             commands::follow_ups_send,
             commands::messages_search,
             relay::commands::phone_status,
+            relay::commands::phone_typing,
             speech::commands::speech_models,
             speech::commands::speech_download,
             speech::commands::speech_stop,

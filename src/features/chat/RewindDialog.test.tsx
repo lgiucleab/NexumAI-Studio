@@ -5,6 +5,7 @@ import en from '../../i18n/en.json'
 import type { AgentEvent } from '../../lib/api'
 import { Toaster } from '../../components/ui/sonner'
 
+vi.mock('@tauri-apps/api/event', () => ({ listen: async () => () => {} }))
 vi.mock('../terminals/registry', () => ({
   terminals: { subscribe: () => () => {}, isRunning: () => false, attach() {}, detach() {} }
 }))

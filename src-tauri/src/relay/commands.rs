@@ -7,6 +7,7 @@
 
 use serde::Serialize;
 use tauri::{AppHandle, State};
+use uuid::Uuid;
 
 use super::client::{KEY_SECRET, PhoneControl, PhoneInfo, saved_key};
 use super::crypto::RelayKey;
@@ -156,4 +157,11 @@ pub async fn phone_disable(
     crate::sync::secret_delete(&r.db, KEY_SECRET).map_err(|e| ApiError::from_sync(&e))?;
     control.phones.clear();
     Ok(status(r, &control).await)
+}
+
+/// Tells the phones that have session `id` open whether it is being written
+/// in here. Does nothing while phone control is off.
+#[tauri::command]
+pub fn phone_typing(control: State<'_, PhoneControl>, id: Uuid, on: bool) {
+    control.typing.send_replace(Some((id, on)));
 }

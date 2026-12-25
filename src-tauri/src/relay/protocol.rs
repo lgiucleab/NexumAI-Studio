@@ -48,6 +48,18 @@ impl Watch {
     }
 }
 
+/// The message that says whether session `id` is being written in. Both sides
+/// send it, and it never carries the text.
+pub fn typing(id: Uuid, on: bool) -> Value {
+    json!({"type": "typing", "id": id, "on": on})
+}
+
+/// What a `typing` message says; `None` when it is malformed.
+pub fn typing_of(msg: &Value) -> Option<(Uuid, bool)> {
+    let id = Uuid::parse_str(msg.get("id")?.as_str()?).ok()?;
+    Some((id, msg.get("on")?.as_bool()?))
+}
+
 /// The desktop as the phone sees it.
 #[async_trait]
 pub trait Desk: Send + Sync {
@@ -247,6 +259,17 @@ mod tests {
     const ID: &str = "00000000-0000-0000-0000-0000000000aa";
     /// A session the list hides (handed off, or synced from another device).
     const HIDDEN: &str = "00000000-0000-0000-0000-0000000000bb";
+
+    #[test]
+    fn typing_names_a_session_and_carries_no_text() {
+        let id = Uuid::parse_str(ID).unwrap();
+        let sent = typing(id, true);
+        assert_eq!(sent, json!({"type": "typing", "id": ID, "on": true}));
+        assert_eq!(typing_of(&sent), Some((id, true)));
+        assert_eq!(typing_of(&typing(id, false)), Some((id, false)));
+        assert_eq!(typing_of(&json!({"id": "not an id", "on": true})), None);
+        assert_eq!(typing_of(&json!({"id": ID})), None);
+    }
 
     #[tokio::test]
     async fn hidden_sessions_cannot_be_read_or_driven() {

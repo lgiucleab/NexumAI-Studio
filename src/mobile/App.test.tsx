@@ -89,3 +89,24 @@ test('errors from the desktop show translated', async () => {
   await f.say({ type: 'error', code: 'session.busy' })
   expect(screen.getByRole('alert')).toHaveTextContent(en.errors.session.busy)
 })
+
+test('writing is told to the computer, and its writing shows here in the open chat only', async () => {
+  const f = fake()
+  render(<App connect={f.connect} />)
+  await f.state('online')
+  await f.say({ type: 'sessions', sessions: [row('a', 'idle', 2), row('b', 'idle', 1)] })
+  await userEvent.click(screen.getByRole('button', { name: /Session a/ }))
+  await userEvent.type(screen.getByRole('textbox'), 'hi')
+  expect(f.sent.filter((m) => 'on' in m)).toEqual([{ type: 'typing', id: 'a', on: true }])
+  await userEvent.click(screen.getByRole('button', { name: en.mobile.send }))
+  expect(f.sent.at(-1)).toEqual({ type: 'typing', id: 'a', on: false })
+
+  await f.say({ type: 'typing', id: 'b', on: true })
+  expect(screen.queryByText(en.mobile.writing)).toBeNull()
+  await f.say({ type: 'typing', id: 'a', on: true })
+  expect(screen.getByText(en.mobile.writing)).toBeInTheDocument()
+  // The sign belongs to the chat it was shown in.
+  await userEvent.click(screen.getByRole('button', { name: en.mobile.back }))
+  await userEvent.click(screen.getByRole('button', { name: /Session b/ }))
+  expect(screen.queryByText(en.mobile.writing)).toBeNull()
+})

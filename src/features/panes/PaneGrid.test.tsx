@@ -10,6 +10,7 @@ import {
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 
+vi.mock('@tauri-apps/api/event', () => ({ listen: async () => () => {} }))
 vi.mock('../terminals/registry', () => ({
   terminals: {
     onLink: () => () => {},

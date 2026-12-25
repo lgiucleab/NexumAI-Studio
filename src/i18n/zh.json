@@ -2213,7 +2213,8 @@
     "turnOn": "打开",
     "turnOff": "关闭",
     "step2": "2. 用相机扫描二维码",
-    "step3": "3. 确认两个屏幕显示相同的数字"
+    "step3": "3. 确认两个屏幕显示相同的数字",
+    "writing": "正在手机上输入…"
   },
   "mobile": {
     "title": "NexumAI Studio",
@@ -2235,7 +2236,8 @@
     "message": "给 {{client}} 发消息…",
     "send": "发送",
     "failed": "操作未成功。请重试。",
-    "number": "数字 {{n}}"
+    "number": "数字 {{n}}",
+    "writing": "正在电脑上输入…"
   },
   "teams": {
     "title": "团队",
