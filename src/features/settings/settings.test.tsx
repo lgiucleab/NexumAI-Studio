@@ -70,7 +70,6 @@ const synced = {
   configured: true,
   signedIn: true,
   email: 'user@example.com',
-  enabled: true,
   deviceReady: true,
   accountHasData: null,
   syncUrl: 'https://sync.example.dev'
@@ -296,7 +295,7 @@ test('theme section offers system dark light', () => {
   localStorage.removeItem('nexum.theme')
 })
 
-test('accounts: This device shows only while it needs something; shared config opens in place', () => {
+test('accounts: This device shows only while it needs something; copying settings opens its dialog', () => {
   const load = vi.fn(async () => {})
   const check = { installed: false, method: null, node: 'ok' as const, commands: [] }
   useSetup.setState({ load, rows: [{ account, check, status: null, state: 'steps' }] })
@@ -304,8 +303,10 @@ test('accounts: This device shows only while it needs something; shared config o
   expect(screen.getByRole('heading', { name: en.setup.section })).toBeInTheDocument()
   act(() => useSetup.setState({ rows: [] }))
   expect(screen.queryByRole('heading', { name: en.setup.section })).toBeNull()
-  fireEvent.click(screen.getByText(en.shared.title))
-  expect(screen.getByText(en.shared.from)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: en.shared.open }))
+  expect(
+    within(screen.getByRole('dialog', { name: en.shared.title })).getByText(en.shared.from)
+  ).toBeInTheDocument()
   expect(load).toHaveBeenCalled()
 })
 
@@ -430,7 +431,7 @@ test('a merge while the sync section is open shows it there, not in a dialog', a
 test('the sync section has no Done button', () => {
   useSync.setState({ ...initialSync, status: synced, refresh: async () => {} })
   page('sync')
-  expect(screen.getByRole('button', { name: en.sync.deleteData })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: en.sync.now })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: en.sync.done })).toBeNull()
 })
 
@@ -441,8 +442,8 @@ test('accounts section lists each account and offers edit and remove', async () 
   page('accounts')
   const list = screen.getByRole('list', { name: en.settings.accounts.title })
   const rows = within(list).getAllByRole('listitem')
-  // Two accounts and the "Add account" row.
-  expect(rows).toHaveLength(3)
+  expect(rows).toHaveLength(2)
+  expect(screen.getByRole('button', { name: en.accounts.add })).toBeInTheDocument()
   expect(within(rows[0]).getByText(account.name)).toBeInTheDocument()
   expect(within(rows[1]).getByText('Personal')).toBeInTheDocument()
   const menu = (name: string) =>
@@ -456,6 +457,21 @@ test('accounts section lists each account and offers edit and remove', async () 
   menu(account.name)
   fireEvent.click(await screen.findByRole('menuitem', { name: en.accounts.edit }))
   expect(await screen.findByRole('dialog', { name: en.accounts.editTitle })).toBeInTheDocument()
+})
+
+test('an account whose sign-in could not be checked says so and checks again', async () => {
+  const refreshAccount = vi.fn(async () => {})
+  const pi = { ...account, id: 'a2', client: 'pi' as const, name: 'Mine' }
+  useApp.setState({ accounts: [account, pi], status: { [account.id]: 'unknown' }, refreshAccount })
+  page('accounts')
+  expect(screen.getByText(en.accounts.checkFailed)).toBeInTheDocument()
+  // An agent with no such command is not a failed check.
+  expect(
+    screen.getByText(en.accounts.cantTell.replace('{{client}}', en.clients.pi))
+  ).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: en.mcp.checkAgain }))
+  expect(refreshAccount).toHaveBeenCalledWith(account.id)
+  useApp.setState({ status: {} })
 })
 
 test('about shows the app version', async () => {
@@ -484,7 +500,7 @@ test('deleting calls the server and signs out', async () => {
   const signOut = vi.spyOn(await import('../../lib/api'), 'syncSignOut')
   const status = vi
     .spyOn(await import('../../lib/api'), 'syncStatus')
-    .mockResolvedValue({ ...synced, signedIn: false, email: null, enabled: false })
+    .mockResolvedValue({ ...synced, signedIn: false, email: null })
   useSync.setState({ ...initialSync, status: synced })
   const dialog = await openDelete()
   fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'delete' } })

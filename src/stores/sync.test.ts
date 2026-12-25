@@ -15,7 +15,6 @@ vi.mock('../lib/api', () => ({
   syncSignIn: async () => ({
     configured: true,
     signedIn: true,
-    enabled: false,
     deviceReady: false
   }),
   syncSignOut: async () => undefined,
@@ -97,7 +96,7 @@ test('cancel after the browser answered re-reads the sign-in state', async () =>
     checked: true,
     signingIn: 'github',
     busy: true,
-    status: { configured: true, signedIn: false, enabled: false, deviceReady: false } as SyncStatus
+    status: { configured: true, signedIn: false, deviceReady: false } as SyncStatus
   })
   await useSync.getState().cancelSignIn()
   expect(useSync.getState().status?.signedIn).toBe(true)
@@ -107,7 +106,7 @@ test('cancel after the browser answered re-reads the sign-in state', async () =>
 test('a refused pending check shows the gate, not an error', async () => {
   useSync.setState({
     checked: true,
-    status: { configured: true, signedIn: true, enabled: true, deviceReady: true } as SyncStatus
+    status: { configured: true, signedIn: true, deviceReady: true } as SyncStatus
   })
   await useSync.getState().loadPending()
   await vi.waitFor(() => expect(useSync.getState().status?.signedIn).toBe(false))

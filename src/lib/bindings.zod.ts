@@ -72,8 +72,7 @@ export const appIconSchema = z.union([z.literal("default"), z.literal("mono"), z
 
 export const authStatusSchema = z.object({
     signedIn: z.boolean(),
-    email: z.string().nullable(),
-    enabled: z.boolean()
+    email: z.string().nullable()
 });
 
 export const automationRunStatusSchema = z.union([z.literal("running"), z.literal("waiting"), z.literal("done"), z.literal("failed"), z.literal("skipped"), z.literal("missed")]);

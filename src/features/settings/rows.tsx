@@ -1,13 +1,19 @@
 /**
  * Settings building blocks in the layout of Claude's settings: a row with its
  * title and description on the left and its control on the right, rows split
- * by thin lines (`ROWS`), a segmented control for small choices, and the two folds:
- * a page's "More options" and a row that opens in place. Both are native `details`, so
- * search only has to open them (`highlight.ts`).
+ * by thin lines (`ROWS`), a row's "Options" menu, a segmented control for small choices, and
+ * the two folds: a page's "More options" and a row that opens in place. Both are native
+ * `details`, so search only has to open them (`highlight.ts`).
  */
 import { useState, type ReactNode } from 'react'
 import { ChevronRightIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { Button } from '../../components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger
+} from '../../components/ui/dropdown-menu'
 import { ToggleGroup, ToggleGroupItem } from '../../components/ui/toggle-group'
 import { cn } from '../../lib/cn'
 
@@ -45,18 +51,30 @@ const ARROW =
 const SUMMARY =
   'flex cursor-pointer list-none items-center gap-2 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden'
 
-/** The less used settings of a page or form, closed until opened (by hand or by search) unless `open`. */
-export function MoreOptions({ children, open }: { children: ReactNode; open?: boolean }) {
+/**
+ * The less used settings of a page or form, closed until opened (by hand or by search) unless
+ * `open`. `title` says what they are, else "More options"; `onOpen` runs when they are shown.
+ */
+export function MoreOptions(p: {
+  children: ReactNode
+  open?: boolean
+  title?: string
+  onOpen?: () => void
+}) {
   const { t } = useTranslation()
   return (
-    <details open={open} className="group/fold mt-2 border-t border-border pt-1">
+    <details
+      open={p.open}
+      onToggle={(e) => e.currentTarget.open && p.onOpen?.()}
+      className="group/fold mt-2 border-t border-border pt-1"
+    >
       <summary
         className={cn(SUMMARY, 'min-h-10 text-sm text-muted-foreground hover:text-foreground')}
       >
         <ChevronRightIcon aria-hidden className={ARROW} />
-        {t('settings.more')}
+        {p.title ?? t('settings.more')}
       </summary>
-      <div className={ROWS}>{children}</div>
+      <div className={ROWS}>{p.children}</div>
     </details>
   )
 }
@@ -93,6 +111,21 @@ export function FoldRow(p: {
       </summary>
       {opened && <div className="flex flex-col gap-2 pb-4">{p.children}</div>}
     </details>
+  )
+}
+
+/** What else can be done with a row, behind its "Options" button; `label` names the row's. */
+export function OptionsMenu({ label, children }: { label: string; children: ReactNode }) {
+  const { t } = useTranslation()
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" size="sm" variant="outline" aria-label={label}>
+          {t('settings.options')}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">{children}</DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

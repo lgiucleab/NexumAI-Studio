@@ -8,7 +8,6 @@ const signedOut: SyncStatus = {
   configured: true,
   signedIn: false,
   email: null,
-  enabled: false,
   deviceReady: false,
   accountHasData: null,
   syncUrl: 'https://sync.example.dev'
@@ -91,7 +90,7 @@ test("privacy link opens the sync server's /privacy", () => {
 test("a sign-in on a device that isn't set up opens the sync dialog", async () => {
   render(<SignInScreen />)
   fireEvent.click(screen.getByRole('button', { name: 'Continue with GitHub' }))
-  const signedIn = { ...signedOut, signedIn: true, enabled: true }
+  const signedIn = { ...signedOut, signedIn: true }
   api.syncStatus.mockImplementation(async () => signedIn)
   await act(async () => finish?.({ ok: signedIn }))
   expect(useSync.getState().dialogOpen).toBe(true)

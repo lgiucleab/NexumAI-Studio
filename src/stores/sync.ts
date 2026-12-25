@@ -100,6 +100,8 @@ export type SyncActions = {
   wipe(): Promise<void>
   startAgain(): Promise<void>
   loadMerge(): Promise<void>
+  /** Syncs without waiting for the next change. */
+  syncNow(): Promise<void>
   /** After each successful sync: the merge first, then the new-device setup. */
   synced(): Promise<void>
   merge(picks: MergePair[]): Promise<void>
@@ -152,7 +154,7 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
   const accountDeleted = async (notice = true) => {
     const s = get().status
     // Signed out at once, so the gate never flashes the app before the refresh answers.
-    const status = s && { ...s, signedIn: false, email: null, enabled: false, deviceReady: false }
+    const status = s && { ...s, signedIn: false, email: null, deviceReady: false }
     set({
       ...initialSync,
       status,
@@ -201,7 +203,7 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
   }
   const ready = () => {
     const s = get().status
-    return !!s?.enabled && s.deviceReady && !get().stopped
+    return !!s?.signedIn && s.deviceReady && !get().stopped
   }
 
   return {
@@ -231,7 +233,7 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
       try {
         const status = await api.syncStatus()
         set({ status })
-        if (status.enabled && status.deviceReady && !get().stopped) {
+        if (status.signedIn && status.deviceReady && !get().stopped) {
           set({ devices: await api.syncDevices() })
           if (get().mergePairs === null) {
             const pairs = await api.syncMergeCandidates()
@@ -443,6 +445,10 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
       } catch (e) {
         fail(e)
       }
+    },
+
+    async syncNow() {
+      await api.syncNow().catch(fail)
     },
 
     async synced() {

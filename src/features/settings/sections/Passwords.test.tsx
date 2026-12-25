@@ -188,7 +188,7 @@ test('sync is off until turned on, which needs sync set up on this device', asyn
   expect(toggle).toBeDisabled()
   expect(screen.getByText(en.market.syncOff)).toBeInTheDocument()
   unmount()
-  useSync.setState({ status: { enabled: true, deviceReady: true } as never })
+  useSync.setState({ status: { signedIn: true, deviceReady: true } as never })
   render(<PasswordsSection />)
   await userEvent.click(await screen.findByRole('switch', { name: T.sync }))
   await waitFor(() => expect(screen.getByRole('switch', { name: T.sync })).toBeChecked())

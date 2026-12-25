@@ -412,7 +412,6 @@ pub async fn sync_status(state: State<'_, AppState>) -> Result<SyncStatus, ApiEr
             auth: AuthStatus {
                 signed_in: false,
                 email: None,
-                enabled: false,
             },
             device_ready: false,
             account_has_data: None,
@@ -447,7 +446,7 @@ const STATUS_CHECK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs
 pub async fn status_of(p: &SyncParts) -> Result<SyncStatus, SyncError> {
     let auth = p.auth.status().await?;
     let device_ready = p.keys.read().unwrap_or_else(|e| e.into_inner()).is_some();
-    let account_has_data = if auth.enabled && !device_ready {
+    let account_has_data = if auth.signed_in && !device_ready {
         // Bounded: the window waits for this answer, and a hanging network
         // would otherwise hold it for the refresh's and the call's timeouts.
         // Spawned, so the deadline only stops the waiting: a token refresh in
@@ -481,6 +480,13 @@ async fn then_sync<T>(
     let v = checked(p, f.await).await?;
     p.signal(Signal::Start);
     Ok(v)
+}
+
+/// Syncs now instead of at the next change or poll; `sync://synced` tells when it is done.
+#[tauri::command]
+pub fn sync_now(state: State<'_, AppState>) -> Result<(), ApiError> {
+    parts(&state)?.signal(Signal::Focus);
+    Ok(())
 }
 
 /// First device: returns the recovery key text, shown once.

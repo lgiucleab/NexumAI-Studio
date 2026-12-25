@@ -120,6 +120,7 @@ export function SettingsWindow() {
   const highlight = useTargetHighlight()
   const Body = SECTION[section].body
   const computer = usePickedHost()
+  const project = section === 'project' ? projects.find((p) => p.id === projectId) : undefined
   const page = PAGES.find((p) => p === section)
   const intro = page && (`settings.intro.${page}` as const)
 
@@ -292,10 +293,17 @@ export function SettingsWindow() {
                     </button>
                   )}
                   {section === 'project'
-                    ? (projects.find((p) => p.id === projectId)?.name ??
-                      t('settings.sections.project'))
+                    ? (project?.name ?? t('settings.sections.project'))
                     : t(`settings.sections.${section}`)}
                 </h2>
+                {project?.path && (
+                  <p
+                    className="truncate font-mono text-[12px] text-muted-foreground"
+                    title={project.path}
+                  >
+                    {project.path}
+                  </p>
+                )}
                 {intro && <p className="text-[13px] text-muted-foreground">{t(intro)}</p>}
                 <Part key={section}>
                   {computer ? <HostPage key={computer.host.id} row={computer} /> : <Body />}

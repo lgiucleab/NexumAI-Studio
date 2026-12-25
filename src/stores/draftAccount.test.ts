@@ -41,3 +41,11 @@ test('the account picked in the draft wins, unless it is gone', () => {
   expect(picked({ sessions, draft })).toBe('a2')
   expect(picked({ sessions, draft: { ...draft, accountId: 'gone' } })).toBe('a1')
 })
+
+test("the project's usual account comes before the last one used, unless it is gone", () => {
+  const sessions = { p1: [session('s1')] }
+  expect(picked({ sessions, projectPrefs: { p1: { account: 'a2' } } })).toBe('a2')
+  expect(picked({ sessions, projectPrefs: { p1: { account: 'gone' } } })).toBe('a1')
+  const draft = { ...initialState.draft, accountId: 'a1' }
+  expect(picked({ sessions, draft, projectPrefs: { p1: { account: 'a2' } } })).toBe('a1')
+})

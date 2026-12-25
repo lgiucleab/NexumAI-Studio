@@ -228,8 +228,6 @@ export type AttachmentRef = {
 export type AuthStatus = {
 	signedIn: boolean,
 	email: string | null,
-	/**  Sync may run: signed in. */
-	enabled: boolean,
 };
 
 /**  How a run stands. */

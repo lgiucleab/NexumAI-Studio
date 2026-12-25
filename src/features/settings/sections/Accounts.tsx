@@ -1,37 +1,67 @@
 /**
- * Settings → Accounts and agents: each account with its ring (the 5-hour usage and the
- * sign-in dot), its status line, Sign in, and a menu with Check status, Edit
- * and Remove; "Add account"; what this device still needs; the agents to install or update; and
- * live usage. Switching accounts at a limit and sharing one Claude account's config are under
- * More options.
+ * Settings → Accounts and agents: the accounts by agent, each with whether it is signed in and
+ * the one next step; "Add an account"; what this device still needs; and the agents to install or
+ * update. Live usage, switching accounts at a limit and copying settings between Claude accounts
+ * are under More options.
  */
 import { DeviceSetup } from '../../accounts/SetupDevice'
 import { Button } from '@/components/ui/button'
-import { EllipsisIcon } from 'lucide-react'
+import { PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger
-} from '../../../components/ui/dropdown-menu'
+import { DropdownMenuItem, DropdownMenuSeparator } from '../../../components/ui/dropdown-menu'
 import { ClientBadge } from '../../../components/ClientBadge'
-import type { Account } from '../../../lib/api'
+import type { Account, AccountStatus } from '../../../lib/api'
 import { CLIENT_ORDER } from '../../chat/switchTargets'
 import { useApp } from '../../../stores/app'
 import { useSetup } from '../../../stores/setup'
 import { AccountDialog } from '../../accounts/AccountDialog'
 import { AccountRing } from '../../accounts/AccountRing'
-import { SharedConfigPanel } from '../../accounts/SharedConfigDialog'
+import { SharedConfigDialog } from '../../accounts/SharedConfigDialog'
 import { SignInDialog } from '../../accounts/SignInDialog'
 import { ProvidersDialog } from '../../accounts/ProvidersDialog'
 import { percentLeft, SWITCHES } from '../../../stores/limits'
-import { FoldRow, MoreOptions, ROWS } from '../rows'
+import { FoldRow, MoreOptions, OptionsMenu, ROWS, SettingRow } from '../rows'
 import { CanBeUsed, SwitchAccounts } from './AccountSwitching'
 import { AgentsSection } from './Agents'
 import { EuroRate, UsageSection } from './Usage'
+
+/** The CLIs that say whether they are signed in. */
+const TELLS: Account['client'][] = ['claude', 'codex']
+
+/** How an account's sign-in stands; null until it was asked. */
+type SignInState = 'signedIn' | 'signedOut' | 'failed' | 'cantTell' | null
+
+/** Reads it from what the CLI answered. */
+function signInState(account: Account, status: AccountStatus | 'unknown' | undefined): SignInState {
+  if (!TELLS.includes(account.client)) {
+    return 'cantTell'
+  }
+  if (status === undefined) {
+    return null
+  }
+  if (status === 'unknown') {
+    return 'failed'
+  }
+  return status.signedIn ? 'signedIn' : 'signedOut'
+}
+
+/** The sign-in in words: green when signed in, amber when not. */
+function SignInLine({ account, state }: { account: Account; state: SignInState }) {
+  const { t } = useTranslation()
+  switch (state) {
+    case 'signedIn':
+      return <span className="text-green">{t('accounts.signedIn')}</span>
+    case 'signedOut':
+      return <span className="text-caution">{t('accounts.signedOut')}</span>
+    case 'failed':
+      return <span>{t('accounts.checkFailed')}</span>
+    case 'cantTell':
+      return <span>{t('accounts.cantTell', { client: t(`clients.${account.client}`) })}</span>
+    case null:
+      return null
+  }
+}
 
 /** The Accounts section. */
 export function AccountsSection() {
@@ -44,6 +74,8 @@ export function AccountsSection() {
   // `editing: null` adds a new account.
   const [dialog, setDialog] = useState<{ editing: Account | null } | null>(null)
   const [signIn, setSignIn] = useState<Account | null>(null)
+  /** Whether copying settings between accounts is open. */
+  const [sharing, setSharing] = useState(false)
   const [providers, setProviders] = useState<Account | null>(null)
   /** Signs in, or opens "Set up this device" when the CLI is missing here. */
   const startSignIn = (a: Account) =>
@@ -54,34 +86,16 @@ export function AccountsSection() {
   /** Whether chats can move between this CLI's accounts: there must be two. */
   const switches = (client: Account['client']) =>
     SWITCHES.includes(client) && accounts.filter((a) => a.client === client).length > 1
-  /** The account's status line: CLI, sign-in state, and what is used or left of its limit. */
-  const line = (a: Account) => {
-    const s = status[a.id]
-    const state =
-      s === undefined || s === 'unknown'
-        ? 'accounts.statusUnknown'
-        : s.signedIn
-          ? 'accounts.signedIn'
-          : 'accounts.signedOutHere'
-    // No reading yet (limits arrive with a Claude turn) is not the same as 0%.
+  /** What is used or left of the account's 5-hour limit; null before the first reading. */
+  const limit = (a: Account) => {
     const pct = usage[a.id]?.usage.five_hour_pct
     const left = switches(a.client) ? percentLeft(usage[a.id], Date.now()) : null
-    return [
-      t(`clients.${a.client}`),
-      t(state),
-      left !== null
-        ? t('limit.left', { n: Math.round(left) })
-        : pct == null
-          ? null
-          : t('accounts.fiveHour', { pct: Math.round(pct) })
-    ]
-      .filter(Boolean)
-      .join(' · ')
+    if (left !== null) {
+      return t('limit.left', { n: Math.round(left) })
+    }
+    return pct == null ? null : t('accounts.fiveHour', { pct: Math.round(pct) })
   }
-  const signedOut = (a: Account) => {
-    const s = status[a.id]
-    return s !== undefined && s !== 'unknown' && !s.signedIn
-  }
+  const signedOut = (a: Account) => signInState(a, status[a.id]) === 'signedOut'
   return (
     <>
       <ul aria-label={t('settings.accounts.title')} className="flex flex-col gap-1">
@@ -113,70 +127,64 @@ export function AccountsSection() {
                 />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[14px] font-medium">{a.name}</div>
-                  <div className="truncate text-[13px] text-faint">{line(a)}</div>
+                  <div className="truncate text-[13px] text-muted-foreground">
+                    <SignInLine account={a} state={signInState(a, status[a.id])} />
+                    {limit(a) && (
+                      <span className="before:mx-1 before:content-['·']">{limit(a)}</span>
+                    )}
+                  </div>
                 </div>
                 {signedOut(a) && (
-                  <Button type="button" size="xs" variant="outline" onClick={() => startSignIn(a)}>
-                    {t('accounts.signInHere')}
+                  <Button type="button" size="sm" onClick={() => startSignIn(a)}>
+                    {t('accounts.signIn')}
                   </Button>
                 )}
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="ghost"
-                      aria-label={t('accounts.menu', { name: a.name })}
-                    >
-                      <EllipsisIcon aria-hidden size={15} />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onSelect={() => startSignIn(a)}>
-                      {t(signedOut(a) ? 'accounts.signInHere' : 'accounts.signIn')}
+                {signInState(a, status[a.id]) === 'failed' && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void refreshAccount(a.id)}
+                  >
+                    {t('mcp.checkAgain')}
+                  </Button>
+                )}
+                <OptionsMenu label={t('accounts.menu', { name: a.name })}>
+                  <DropdownMenuItem onSelect={() => startSignIn(a)}>
+                    {t('accounts.signIn')}
+                  </DropdownMenuItem>
+                  {a.client === 'open_code' && (
+                    <DropdownMenuItem onSelect={() => setProviders(a)}>
+                      {t('accounts.providers.open')}
                     </DropdownMenuItem>
-                    {a.client === 'open_code' && (
-                      <DropdownMenuItem onSelect={() => setProviders(a)}>
-                        {t('accounts.providers.open')}
-                      </DropdownMenuItem>
-                    )}
-                    <DropdownMenuItem onSelect={() => void refreshAccount(a.id)}>
-                      {t('accounts.checkStatus')}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => setDialog({ editing: a })}>
-                      {t('accounts.edit')}
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      className="text-red"
-                      onSelect={() => void removeAccount(a.id)}
-                    >
-                      {t('accounts.remove')}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                  )}
+                  <DropdownMenuItem onSelect={() => void refreshAccount(a.id)}>
+                    {t('accounts.checkStatus')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setDialog({ editing: a })}>
+                    {t('accounts.edit')}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="text-red" onSelect={() => void removeAccount(a.id)}>
+                    {t('accounts.remove')}
+                  </DropdownMenuItem>
+                </OptionsMenu>
               </li>
             ))
           ]
         })}
-        <li
-          data-setting="addAccount"
-          className="flex items-center gap-3 border-t border-border pt-2.5"
-        >
-          <div className="min-w-0 flex-1">
-            <div className="text-[14px] font-medium">{t('accounts.add')}</div>
-            <div className="text-[13px] text-faint">{t('settings.accounts.addBody')}</div>
-          </div>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => setDialog({ editing: null })}
-          >
-            {t('settings.accounts.addButton')}
-          </Button>
-        </li>
       </ul>
+      <Button
+        type="button"
+        size="sm"
+        variant={accounts.length === 0 ? 'default' : 'outline'}
+        data-setting="addAccount"
+        className="mt-3"
+        onClick={() => setDialog({ editing: null })}
+      >
+        <PlusIcon aria-hidden />
+        {t('accounts.add')}
+      </Button>
       {dialog && (
         <AccountDialog
           open
@@ -197,9 +205,9 @@ export function AccountsSection() {
         >
           <AgentsSection />
         </FoldRow>
-        <UsageSection />
       </div>
       <MoreOptions>
+        <UsageSection />
         <EuroRate />
         {CLIENT_ORDER.filter(switches).map((client) => (
           <div key={client}>
@@ -211,10 +219,13 @@ export function AccountsSection() {
               ))}
           </div>
         ))}
-        <FoldRow id="sharedConfig" title={t('shared.title')} description={t('shared.body')}>
-          <SharedConfigPanel />
-        </FoldRow>
+        <SettingRow id="sharedConfig" title={t('shared.title')} description={t('shared.short')}>
+          <Button type="button" size="sm" variant="outline" onClick={() => setSharing(true)}>
+            {t('shared.open')}
+          </Button>
+        </SettingRow>
       </MoreOptions>
+      {sharing && <SharedConfigDialog onClose={() => setSharing(false)} />}
     </>
   )
 }

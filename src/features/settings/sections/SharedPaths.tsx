@@ -34,18 +34,18 @@ export function SharedPaths(p: {
     <section
       role="group"
       aria-label={t('hooks.settings.shared.title')}
-      className="mt-2 flex flex-col gap-2"
+      className="flex flex-col gap-2 py-3"
     >
       <div className="flex items-start gap-6">
         <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-medium">{t('hooks.settings.shared.title')}</h3>
+          <h3 className="text-sm">{t('hooks.settings.shared.title')}</h3>
           <p className="text-settings-detail text-muted-foreground">
             {t('hooks.settings.shared.hint')}
           </p>
         </div>
         <Popover open={open} onOpenChange={close}>
           <PopoverTrigger asChild>
-            <Button size="sm" variant="secondary">
+            <Button size="sm" variant="outline">
               <PlusIcon aria-hidden />
               {t('hooks.settings.shared.add')}
             </Button>
@@ -117,9 +117,6 @@ export function SharedPaths(p: {
           ))}
         </ul>
       )}
-      <p className="text-settings-detail text-muted-foreground">
-        {t('hooks.settings.shared.team')}
-      </p>
     </section>
   )
 }

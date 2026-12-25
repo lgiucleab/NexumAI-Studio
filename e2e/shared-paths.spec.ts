@@ -3,6 +3,7 @@
 import { expect, test } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import { project, session } from './fixtures/data'
+import { unfold } from './fixtures/settings'
 
 const s = en.hooks.settings.shared
 
@@ -17,6 +18,7 @@ test('a shared path is picked, typed and removed', async ({ page }) => {
     .getByRole('navigation', { name: en.settings.title })
     .getByRole('button', { name: project.name })
     .click()
+  await unfold(page, en.settings.project.advanced)
   const shared = page.getByRole('group', { name: s.title })
   await shared.getByRole('button', { name: s.add }).click()
   await expect(page.getByRole('option', { name: 'node_modules' })).toBeDisabled()

@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import {
   marketItems,
   mcpServersList,
@@ -24,7 +25,7 @@ import { TerminalQueueDialog } from '../../market/TerminalQueueDialog'
 import { McpServerDialog } from '../../mcp/McpServerDialog'
 import { MCP_CLIENTS } from '../../mcp/servers'
 import { AskDialog, type Ask } from '../AskDialog'
-import { ROWS } from '../rows'
+import { MoreOptions, OptionsMenu, ROWS } from '../rows'
 
 /** What the user should see first when a server stands differently for its accounts. */
 const WORST: ConnectorHealth[] = ['needsSignIn', 'failed', 'open', 'signedIn', 'works']
@@ -74,7 +75,11 @@ export function McpServersSection() {
   const { data, error, reload } = useReply('mcp', mcpServersList)
   const [round, setRound] = useState(0)
   const able = accounts.filter((a) => MCP_CLIENTS.includes(a.client))
-  const { lists, checking } = useLists(able, round)
+  // A CLI starts all its servers to answer, so it is asked only when there is something to tell:
+  // a server of the app's, or the others opened.
+  const [open, setOpen] = useState(false)
+  const reading = open || !!data?.length
+  const { lists, checking } = useLists(reading ? able : [], round)
   // The dialog: a server to change, 'new', or closed.
   const [editing, setEditing] = useState<SharedServer | 'new' | null>(null)
   const [signIn, setSignIn] = useState<{ name: string; accounts: Account[] } | null>(null)
@@ -120,17 +125,22 @@ export function McpServersSection() {
   }
 
   return (
-    <>
-      <div className="flex justify-end gap-2">
-        <Button size="sm" variant="ghost" disabled={checking} onClick={refresh}>
-          {checking ? t('mcp.checking') : t('mcp.checkAgain')}
-        </Button>
-        <Button size="sm" onClick={() => setEditing('new')}>
+    <section data-setting="mcp" aria-label={t('settings.mcpTitle')} className="mt-5">
+      <header className="flex items-center gap-2 py-2">
+        <h3 className="flex-1 text-sm font-semibold">{t('settings.mcpTitle')}</h3>
+        {reading && (
+          <Button size="sm" variant="ghost" disabled={checking} onClick={refresh}>
+            {checking ? t('mcp.checking') : t('mcp.checkAgain')}
+          </Button>
+        )}
+        <Button size="sm" variant="outline" onClick={() => setEditing('new')}>
           {t('mcp.add')}
         </Button>
-      </div>
+      </header>
       {error && <p className="text-[13px] text-red">{errorText(error)}</p>}
-      {data?.length === 0 && <p className="text-[14px] text-faint">{t('mcp.none')}</p>}
+      {data?.length === 0 && (
+        <p className="pb-3 text-[13px] text-muted-foreground">{t('mcp.noneHint')}</p>
+      )}
       <ul className={ROWS}>
         {data?.map((server) => {
           const { setup, places, missing } = server
@@ -152,28 +162,30 @@ export function McpServersSection() {
               warning={missing.length > 0 && t('mcp.missing', { names: missing.join(', ') })}
               health={WORST.find((h) => on.some((a) => health(a) === h))}
               onSignIn={() => setSignIn({ name: setup.name, accounts: needs })}
+              onFix={() => setEditing(server)}
             >
-              <Button size="sm" variant="ghost" onClick={() => setEditing(server)}>
-                {t('mcp.edit')}
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => remove(server)}>
-                {t('mcp.remove')}
-              </Button>
+              <OptionsMenu label={t('accounts.menu', { name: setup.name })}>
+                <DropdownMenuItem onSelect={() => setEditing(server)}>
+                  {t('mcp.edit')}
+                </DropdownMenuItem>
+                <DropdownMenuItem variant="destructive" onSelect={() => remove(server)}>
+                  {t('mcp.remove')}
+                </DropdownMenuItem>
+              </OptionsMenu>
             </Row>
           )
         })}
       </ul>
-      {others.size > 0 && (
-        <>
-          <h3 className="mt-4 text-sm font-medium">{t('mcp.others')}</h3>
-          <p className="text-settings-detail text-muted-foreground">{t('mcp.othersHint')}</p>
-          <ul className={ROWS}>
-            {[...others].map(([name, { item, on }]) => (
-              <Row key={name} name={name} detail={item.description} on={on} health={item.health} />
-            ))}
-          </ul>
-        </>
-      )}
+      <MoreOptions title={t('mcp.others')} onOpen={() => setOpen(true)}>
+        <p className="py-2 text-settings-detail text-muted-foreground">
+          {t(others.size > 0 ? 'mcp.othersHint' : checking ? 'mcp.checking' : 'mcp.none')}
+        </p>
+        <ul className={ROWS}>
+          {[...others].map(([name, { item, on }]) => (
+            <Row key={name} name={name} detail={item.description} on={on} health={item.health} />
+          ))}
+        </ul>
+      </MoreOptions>
       {editing && (
         <McpServerDialog
           server={editing === 'new' ? null : editing}
@@ -192,7 +204,7 @@ export function McpServersSection() {
         />
       )}
       {ask && <AskDialog ask={ask} onClose={() => setAsk(null)} />}
-    </>
+    </section>
   )
 }
 
@@ -205,6 +217,8 @@ function Row(p: {
   warning?: string | false
   health?: ConnectorHealth
   onSignIn?: () => void
+  /** Opens what to change when it doesn't answer. */
+  onFix?: () => void
   children?: React.ReactNode
 }) {
   const { t } = useTranslation()
@@ -245,6 +259,11 @@ function Row(p: {
               {t(`mcp.health.${p.health}`)}
             </span>
           )
+        )}
+        {p.health === 'failed' && p.onFix && (
+          <Button size="sm" variant="outline" onClick={p.onFix}>
+            {t('mcp.fix')}
+          </Button>
         )}
         {p.children}
       </div>

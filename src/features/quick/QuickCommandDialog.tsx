@@ -44,9 +44,10 @@ export function QuickCommandDialog() {
 function Form({ command }: { command: SavedCommand | null }) {
   const { t } = useTranslation()
   const accounts = useApp((s) => s.accounts)
+  const asked = useQuickDialog((s) => s.projectId)
   const active = useApp((s) => s.activeProject)
   // One of another project keeps it; "this project" means the one it belongs to.
-  const home = command?.projectId ?? active
+  const home = command?.projectId ?? asked ?? active
   const homeName = useApp((s) => s.projects.find((p) => p.id === home)?.name)
   const clients = [...new Set(accounts.map((a) => a.client))]
   const [name, setName] = useState(command?.label ?? '')

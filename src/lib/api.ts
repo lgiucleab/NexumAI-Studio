@@ -669,6 +669,8 @@ export const projectsRemove = (id: string) => call<void>('projects_remove', none
 export const projectsRepos = (projectId: string) =>
   call<ProjectRepo[]>('projects_repos', z.array(s.projectRepoSchema), { projectId })
 export const projectsReorder = (ids: string[]) => call<void>('projects_reorder', none, { ids })
+export const projectsRename = (id: string, name: string) =>
+  call<void>('projects_rename', none, { id, name })
 
 export const sessionsList = (projectId: string) =>
   call<Session[]>('sessions_list', z.array(s.sessionSchema), { projectId })
@@ -908,6 +910,9 @@ export const hooksApprove = (projectId: string, hash: string | null, always: boo
   call<void>('hooks_approve', none, { projectId, hash, always })
 /** Forgets every approval of a project's repo file. */
 export const hooksRevoke = (projectId: string) => call<void>('hooks_revoke', none, { projectId })
+/** Writes the project's own scripts and shared paths into it, for the team; the files written. */
+export const hooksShare = (projectId: string) =>
+  call<string[]>('hooks_share', z.array(z.string()), { projectId })
 /** What setup would run in a new worktree session, if anything. */
 export const hooksSetupPlan = (sessionId: string) =>
   call<RunPlan | null>('hooks_setup_plan', s.runPlanSchema.nullable(), { sessionId })
@@ -1493,6 +1498,8 @@ export const marketForget = (accountId: string, packageName: string) =>
 // ------------------------------------------------------------------ sync
 
 export const syncStatus = () => call<SyncStatus>('sync_status', s.syncStatusSchema)
+/** Syncs without waiting for the next change; the `synced` event tells when it is done. */
+export const syncNow = () => call<void>('sync_now', none)
 /** Signs in in the browser; `provider` goes straight to GitHub or Google. */
 export const syncSignIn = (args: {
   provider?: 'github' | 'google'

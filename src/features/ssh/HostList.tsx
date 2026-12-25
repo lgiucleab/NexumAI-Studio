@@ -1,19 +1,13 @@
 /** The SSH hosts in Settings (Phase 4 §6.8.2): how each stands, and what can be done with it. */
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronDownIcon } from 'lucide-react'
 import { Button } from '../../components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger
-} from '../../components/ui/dropdown-menu'
+import { DropdownMenuItem } from '../../components/ui/dropdown-menu'
 import * as api from '../../lib/api'
 import { errorText, toastError } from '../../lib/toast'
 import { useHosts } from '../../stores/hosts'
 import { AskDialog, type Ask } from '../settings/AskDialog'
-import { ROWS } from '../settings/rows'
+import { OptionsMenu, ROWS, SettingRow } from '../settings/rows'
 import { HostAccountsDialog } from './HostAccounts'
 import { HostDialog } from './HostDialog'
 import { HostDot } from './HostDot'
@@ -68,15 +62,18 @@ export function HostList() {
   )
   const ssh = list?.filter((row) => !isWsl(row))
   return (
-    <section data-setting="sshHosts" aria-label={t('ssh.hosts')}>
+    <section data-setting="sshHosts" aria-label={t('ssh.hosts')} className="mt-5">
       <header className="flex items-center justify-between py-2">
         <h3 className="text-sm font-semibold">{t('ssh.hosts')}</h3>
         <Button size="sm" variant="outline" onClick={() => setEditing(null)}>
           {t('ssh.addHost')}
         </Button>
       </header>
-      {ssh?.length === 0 && <p className="py-3 text-[13px] text-faint">{t('ssh.empty')}</p>}
-      <ul className={ROWS}>{ssh?.map(rowOf)}</ul>
+      {ssh?.length === 0 ? (
+        <SettingRow title={t('ssh.empty')} description={t('ssh.emptyHint')} />
+      ) : (
+        <ul className={ROWS}>{ssh?.map(rowOf)}</ul>
+      )}
       <WslList>{list?.filter(isWsl).map(rowOf)}</WslList>
       {editing !== undefined && <HostDialog host={editing} onClose={() => setEditing(undefined)} />}
       {accounts && <HostAccountsDialog host={accounts} onClose={() => setAccounts(null)} />}
@@ -121,60 +118,50 @@ function Row(p: {
       <div className="flex items-center gap-1.5">
         {!linked && (
           <Button
-            size="xs"
+            size="sm"
             variant="outline"
             onClick={() => void useHosts.getState().connect(host.id)}
           >
             {t('ssh.connect')}
           </Button>
         )}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button size="xs" variant="ghost" aria-label={t('ssh.manage', { name: host.name })}>
-              {t('ssh.manageShort')}
-              <ChevronDownIcon />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {state !== 'off' && (
-              <DropdownMenuItem
-                onSelect={() =>
-                  void api.sshDisconnect(host.id).catch((e: api.ApiError) => toastError(e))
-                }
-              >
-                {t('ssh.disconnect')}
-              </DropdownMenuItem>
-            )}
-            {(helper === 'missing' || helper === 'old') && (
-              <DropdownMenuItem
-                onSelect={() =>
-                  useHosts
-                    .getState()
-                    .askInstall({ id: host.id, name: host.name, old: helper === 'old' })
-                }
-              >
-                {t(helper === 'old' ? 'ssh.updateHelper' : 'ssh.installHelper')}
-              </DropdownMenuItem>
-            )}
-            {helper === 'on' && (
-              <>
-                <DropdownMenuItem onSelect={p.onAccounts}>{t('ssh.accounts')}</DropdownMenuItem>
-                <DropdownMenuItem onSelect={p.onUninstall}>
-                  {t('ssh.removeHelper')}
-                </DropdownMenuItem>
-              </>
-            )}
-            <DropdownMenuItem onSelect={p.onRename}>{t('ssh.rename')}</DropdownMenuItem>
-            {p.row.machine && (
-              <DropdownMenuItem variant="destructive" onSelect={p.onDestroy}>
-                {t('ssh.machines.destroy')}
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuItem variant="destructive" onSelect={p.onRemove}>
-              {t('common.remove')}
+        <OptionsMenu label={t('accounts.menu', { name: host.name })}>
+          {state !== 'off' && (
+            <DropdownMenuItem
+              onSelect={() =>
+                void api.sshDisconnect(host.id).catch((e: api.ApiError) => toastError(e))
+              }
+            >
+              {t('ssh.disconnect')}
             </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+          )}
+          {(helper === 'missing' || helper === 'old') && (
+            <DropdownMenuItem
+              onSelect={() =>
+                useHosts
+                  .getState()
+                  .askInstall({ id: host.id, name: host.name, old: helper === 'old' })
+              }
+            >
+              {t(helper === 'old' ? 'ssh.updateHelper' : 'ssh.installHelper')}
+            </DropdownMenuItem>
+          )}
+          {helper === 'on' && (
+            <>
+              <DropdownMenuItem onSelect={p.onAccounts}>{t('ssh.accounts')}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={p.onUninstall}>{t('ssh.removeHelper')}</DropdownMenuItem>
+            </>
+          )}
+          <DropdownMenuItem onSelect={p.onRename}>{t('ssh.rename')}</DropdownMenuItem>
+          {p.row.machine && (
+            <DropdownMenuItem variant="destructive" onSelect={p.onDestroy}>
+              {t('ssh.machines.destroy')}
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem variant="destructive" onSelect={p.onRemove}>
+            {t('common.remove')}
+          </DropdownMenuItem>
+        </OptionsMenu>
       </div>
       {error && (
         <p role="alert" className="w-full text-[13px] text-red">

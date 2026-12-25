@@ -169,7 +169,8 @@
     "hooks": {
       "untrusted": "That script needs your approval before it runs.",
       "archive_failed": "The archive script failed, so the worktree was kept.",
-      "bad_path": "Use a path inside the project, like .env or node_modules."
+      "bad_path": "Use a path inside the project, like .env or node_modules.",
+      "file_there": "The project already has this file. Change it there."
     },
     "cleanup": {
       "changed": "This worktree has new changes that exist nowhere else, so it was kept."
@@ -298,7 +299,7 @@
     "omp": "OMP"
   },
   "accounts": {
-    "add": "Add account",
+    "add": "Add an account",
     "editTitle": "Edit account",
     "name": "Name",
     "namePlaceholder": "Work, Personal…",
@@ -306,21 +307,16 @@
     "useDefault": "Use the login I already have",
     "useDefaultHint": "NexumAI Studio runs {{client}} with its normal settings folder, so an existing sign-in is used as it is.",
     "provider": "Provider",
-    "create": "Add",
     "save": "Save",
     "signIn": "Sign in",
     "checkStatus": "Check status",
     "edit": "Edit",
     "remove": "Remove",
-    "ring": "{{name}} · {{client}} · {{pct}}%",
-    "ringNoUsage": "{{name}} · {{client}} · no limits read yet",
     "signedIn": "Signed in",
     "signedOut": "Not signed in",
     "statusUnknown": "Status unknown",
     "signInTitle": "Sign in to {{name}}",
     "signInHint": "Follow the steps in the terminal. Close this window when you are done.",
-    "signedOutHere": "Not signed in on this device",
-    "signInHere": "Sign in on this device…",
     "icon": "Icon",
     "iconInitial": "Initial",
     "menu": "{{name}} options",
@@ -341,7 +337,18 @@
     "signInFailed": "The sign-in did not finish",
     "signInFailedHint": "Try again, or use the terminal to see what Claude Code says.",
     "signInTerminal": "Use the terminal instead",
-    "signInRetry": "Try again"
+    "signInRetry": "Try again",
+    "checkFailed": "Couldn't check if you are signed in",
+    "cantTell": "{{client}} doesn't say if you are signed in",
+    "choose": "Choose the agent.",
+    "moreAgents": "{{n}} more agents",
+    "nameHint": "Only you see it.",
+    "plans": {
+      "claude": "Claude Pro, Max or Team",
+      "codex": "ChatGPT Plus or Pro",
+      "gemini": "Google account",
+      "open_code": "Many providers"
+    }
   },
   "settings": {
     "back": "Back",
@@ -408,8 +415,6 @@
       "cancel": "Cancel"
     },
     "accounts": {
-      "addBody": "Claude Code, Codex CLI, Gemini CLI or OpenCode.",
-      "addButton": "Add",
       "switch": "Switch account at a limit",
       "switchDescription": "{{client}}. Picks the account with the most limit left.",
       "canBeUsed": "Can be used",
@@ -568,8 +573,8 @@
       "betaHint": "Nobody has tried this agent here with a real account yet.",
       "docs": "Install page",
       "loginSlash": "When the CLI opens, type {{command}} to sign in.",
-      "title": "Agents",
-      "hint": "Install, update or sign in to each agent."
+      "title": "Install or update agents",
+      "hint": "Every agent the app can use, and which are on this computer."
     },
     "terminal": {
       "colors": "Colors",
@@ -644,11 +649,6 @@
       "encrypted": "Kept encrypted on this computer."
     },
     "integrations": {
-      "intro": "Where the Tasks page gets issues and pull requests from.",
-      "github": "Through your gh.",
-      "gitlab": "Through your glab.",
-      "linear": "A personal key you make in Linear, kept in your system’s keychain.",
-      "jira": "Cloud or your own server. Site, email and token, in the keychain.",
       "signedInAs": "Signed in as {{who}}",
       "checking": "Checking…",
       "unknown": "Couldn’t check",
@@ -658,7 +658,7 @@
       "disconnect": "Disconnect",
       "disconnectTitle": "Disconnect {{source}}?",
       "disconnectBody": "The key is deleted from this computer. To connect again you need a key. The old one still works until you delete it there too.",
-      "install": "How to install",
+      "install": "How to set up",
       "signIn": "Sign in in a terminal",
       "makeKey": "Make a key",
       "linearHelp": "Paste a personal API key. It stays in your system’s keychain and is sent only to Linear.",
@@ -666,7 +666,12 @@
       "site": "Site",
       "user": "Email or user name (optional)",
       "key": "Key or token",
-      "wrongKey": "That was not accepted. Check what you pasted and try again."
+      "wrongKey": "That was not accepted. Check what you pasted and try again.",
+      "viaApp": "Connected with the {{name}} app on this computer",
+      "needsApp": "Needs {{name}}'s own app first",
+      "work": "Work on issues",
+      "again": "Sign in again",
+      "newKey": "Use another key"
     },
     "themes": {
       "title": "Colors",
@@ -698,20 +703,46 @@
     "intro": {
       "general": "Your name, language and updates.",
       "appearance": "How the app looks.",
-      "accounts": "Who you are signed in as, and which agents are installed.",
+      "accounts": "Who you are signed in as.",
       "chat": "What happens while an agent works.",
       "notifications": "When the app tells you something. Saved on this computer only.",
-      "connections": "Services, tools and other computers your agents can use.",
+      "connections": "Services and computers your agents can use.",
       "browser": "The built-in browser.",
       "code": "Editing files and running commands.",
       "shortcuts": "Click a shortcut to change it.",
       "sync": "Your other devices, and what the app shares."
     },
-    "mcpTitle": "Tools for agents (MCP)",
+    "mcpTitle": "Tools for agents",
     "phone": {
       "title": "Phone",
       "hint": "Answer agents from your phone.",
       "open": "Set up"
+    },
+    "options": "Options",
+    "project": {
+      "name": "Name",
+      "account": "Usual account",
+      "accountHint": "New chats start with it.",
+      "accountLast": "Last used",
+      "chats": "New chats",
+      "chatsHint": "A separate copy keeps two chats from changing the same files. If needed: when another chat is working.",
+      "chatsAuto": "Separate copy if needed",
+      "chatsFolder": "Work in the project folder",
+      "chatsCopy": "Get a separate copy",
+      "run": "Run button",
+      "runHint": "What ▶ starts.",
+      "addCommand": "Add a command",
+      "advanced": "Advanced: scripts, shared files, clean up",
+      "setup": "When a separate copy is made",
+      "setupHint": "For example, install packages.",
+      "archive": "When a separate copy is removed",
+      "archiveHint": "For example, stop a server it started.",
+      "share": "Share these settings with your team",
+      "shareHint": "Saves the scripts and shared files in {{file}}, in the project.",
+      "shareThere": "Your team gets what is in {{file}}, in the project. Change it there.",
+      "shareSave": "Save",
+      "shared": "Saved in {{files}}. Commit it so your team gets it.",
+      "remove": "Remove from the app…"
     }
   },
   "layout": {
@@ -1675,7 +1706,6 @@
   },
   "sync": {
     "title": "Sync",
-    "on": "On",
     "result": {
       "approved": "You're signed in to NexumAI Studio",
       "close": "You can close this tab and go back to NexumAI Studio.",
@@ -1683,12 +1713,8 @@
       "retry": "Go back to NexumAI Studio and try again."
     },
     "notConfigured": "Sync isn't available in this build of NexumAI Studio.",
-    "notAllowed": "Sync isn't turned on for this account.",
     "heroTitle": "Your projects and chats on every computer",
     "heroBody": "End-to-end encrypted. Only your devices and your recovery key can read your data; the sync server can't.",
-    "browserNote": "Sign-in opens in your browser. Your CLI logins (Claude Code, Codex, …) never sync.",
-    "signIn": "Sign in to sync",
-    "signingIn": "Finish signing in in your browser…",
     "setupTitle": "Set up sync",
     "setupBody": "This is the first device for this account. NexumAI Studio will make a recovery key for you to save.",
     "setupButton": "Set up sync on this device",
@@ -1734,11 +1760,10 @@
     "uploading": "Uploading {{pushed}} of {{total}}",
     "clockSkew": "This computer's clock is more than 5 minutes off. Check its date and time settings.",
     "devices": "Devices",
-    "thisDevice": "This device",
+    "thisDevice": "This computer",
     "otherDevice": "Device {{id}}",
     "remove": "Remove",
     "removeNote": "Removing a device changes the sync key, so it can't read anything new.",
-    "deleteData": "Delete synced data…",
     "done": "Done",
     "signOut": "Sign out",
     "notNow": "Not now",
@@ -1754,7 +1779,19 @@
     "startAgain": "Start again",
     "deviceName": "Device name",
     "rename": "Rename {{name}}",
-    "renameShort": "Rename"
+    "renameShort": "Rename",
+    "onTitle": "Sync is on",
+    "encrypted": "Encrypted before it leaves this computer.",
+    "now": "Sync now",
+    "addDevice": "Add a device",
+    "addDeviceBody": "Open NexumAI Studio on the other computer and sign in with the same account. Both screens then show the same code, and you approve it here.",
+    "more": "Recovery key, sign out, delete",
+    "keyTitle": "Recovery key",
+    "keyHint": "The only way back if you lose every device. You saved it when you set up sync.",
+    "signOutHere": "Sign out on this computer",
+    "signOutHint": "Your chats stay here.",
+    "deleteHint": "From the server. Your other devices stop syncing.",
+    "deleteShort": "Delete…"
   },
   "setup": {
     "title": "Set up this device",
@@ -2024,7 +2061,9 @@
     "done_other": "Copied. {{count}} replaced items were backed up.",
     "noTargets": "Add another Claude account to share config with it.",
     "cancel": "Cancel",
-    "close": "Close"
+    "close": "Close",
+    "short": "Never copies sign-ins.",
+    "open": "Copy…"
   },
   "notify": {
     "permissionTitle": "Permission needed · {{account}}",
@@ -3036,50 +3075,41 @@
       "run": "Run"
     },
     "settings": {
-      "title": "Worktree hooks",
-      "intro": "Run when creating or deleting worktrees. Local scripts stay on this computer. Your team shares {{file}}.",
-      "noFolder": "This project has no folder on this device yet.",
-      "noFile": "No {{file}} in this project. Add one to share scripts with your team.",
+      "noFolder": "This project has no folder on this computer yet.",
       "fileError": "The repo file could not be read: {{error}}",
-      "found": "found",
       "needsApproval": "Needs approval",
       "approved": "Approved",
       "approve": "Approve",
-      "revoke": "Revoke approvals",
-      "local": "local",
       "localHint": "Saved on this computer only. Runs as one shell script.",
-      "addLocal": "Add local script",
-      "removeLocal": "Remove local script",
+      "removeLocal": "Remove command",
       "save": "Save",
-      "variables": "Available variables",
-      "varRoot": "Path to the main checkout. Useful for copying shared files, like .env, into the worktree.",
-      "varWorktree": "Path to the worktree being created. Setup runs from here.",
-      "varName": "Name of the worktree's folder.",
-      "whenToRun": "When to run setup",
-      "whenToRunHint": "The default when a new worktree is created.",
+      "variables": "Names a command can use",
+      "varRoot": "The project's folder. Useful for copying files such as .env into the copy.",
+      "varWorktree": "The separate copy's folder. The command runs there.",
+      "varName": "The name of that folder.",
+      "whenToRun": "Run the first command",
+      "whenToRunHint": "For each new separate copy.",
       "policyAsk": "Ask every time",
-      "policyRun": "Run by default",
-      "policySkip": "Skip by default",
-      "wait": "Wait for setup to complete before starting agent",
-      "advanced": "Advanced",
-      "advancedHint": "Command source and {{file}} details",
-      "sourceFile": "{{file}} only",
-      "sourceFileHint": "Run only committed repo commands; ignore local commands.",
-      "sourceLocal": "Local only",
-      "sourceLocalHint": "Ignore {{file}}; run only your local commands.",
-      "sourceBoth": "Run both",
-      "sourceBothHint": "{{file}} first, then your local commands.",
+      "policyRun": "Always",
+      "policySkip": "Never",
+      "wait": "The agent waits until it is done",
+      "sourceFile": "Only the project's {{file}}",
+      "sourceFileHint": "Yours on this computer don't run.",
+      "sourceLocal": "Only yours",
+      "sourceLocalHint": "Those in {{file}} don't run.",
+      "sourceBoth": "Both",
+      "sourceBothHint": "{{file}} first, then yours.",
       "shared": {
-        "title": "Shared paths",
-        "hint": "Files and folders new worktrees get from the main checkout. On macOS they are copied instantly when possible; otherwise they are linked, so edits are shared.",
-        "add": "Add path",
+        "title": "Files to share with copies",
+        "hint": "Git leaves out files such as .env. Add them here so each separate copy gets them.",
+        "add": "Add a file",
         "placeholder": "Type a path, like .env or node_modules…",
         "added": "added",
         "addTyped": "Add {{path}}",
         "remove": "Remove {{path}}",
-        "empty": "No shared paths for this project.",
-        "team": "Saved on this computer only. To share a list with your team, commit a .worktreeinclude file (copied) or sharedDirectories in nexum.yaml (linked)."
-      }
+        "empty": "None yet."
+      },
+      "source": "Which commands run"
     },
     "leftOut": {
       "title": "Some files were not copied to the new worktree",
@@ -3209,12 +3239,12 @@
       "delete": "Delete selected"
     },
     "project": {
-      "hint": "Which rules remove this project's worktrees.",
+      "hint": "Which rules remove this project's separate copies.",
       "follow": "App rules",
       "off": "Off",
       "custom": "Its own"
     },
-    "settings": "Worktree cleanup",
+    "settings": "Clean up old separate copies",
     "settingsHint": "Removes merged, unchanged or unused separate copies (worktrees)."
   },
   "taskRepos": {
@@ -3900,7 +3930,6 @@
     "noBoardsBody": "Projects of the repository’s owner on GitHub show up here."
   },
   "mcp": {
-    "intro": "Tools your agents can use. Add a server once and choose which agents and projects have it.",
     "add": "Add server",
     "addTitle": "Add an MCP server",
     "none": "No servers yet.",
@@ -3943,7 +3972,9 @@
     "saving": "Saving…",
     "failedFor": "{{who}}: {{why}}",
     "noProjects": "{{client}} can't keep a server to some projects only.",
-    "byHand": "{{client}} has no command for this. Add it by hand"
+    "byHand": "{{client}} has no command for this. Add it by hand",
+    "fix": "Fix",
+    "noneHint": "Give your agents things like your documents or a database."
   },
   "bots": {
     "new": "New bot",
@@ -3995,8 +4026,8 @@
     }
   },
   "ssh": {
-    "hosts": "Other computers (SSH)",
-    "empty": "No hosts yet",
+    "hosts": "Other computers",
+    "empty": "None yet",
     "through": "through {{host}}",
     "state": {
       "off": "Not connected",
@@ -4006,12 +4037,10 @@
     },
     "connect": "Connect",
     "disconnect": "Disconnect",
-    "manage": "Manage {{name}}",
-    "manageShort": "Manage",
     "rename": "Rename",
     "removeTitle": "Remove {{name}}?",
     "removeBody": "It leaves this list. Nothing on that computer or in your SSH config changes.",
-    "addHost": "Add host",
+    "addHost": "Add a computer",
     "fromConfig": "From your SSH config",
     "configSearch": "Search hosts",
     "added": "Added",
@@ -4108,7 +4137,8 @@
       "destroyBody": "Runs the destroy script it was made with. Everything on the machine is lost.",
       "destroyYes": "Destroy",
       "removeBody": "It only leaves this list. The machine goes on running and may cost money; “Destroy machine” ends it."
-    }
+    },
+    "emptyHint": "Run agents on a server of yours."
   },
   "usage": {
     "ask": {
@@ -4119,7 +4149,7 @@
       "yes": "Turn on"
     },
     "live": "Live usage",
-    "liveHint": "Asks each provider every 15 minutes while the app is in view, with the sign-in its CLI already has. It stays in memory and goes only to that provider.",
+    "liveHint": "Checks your limits every 15 minutes, with the sign-in each agent already has.",
     "noAccount": "No account yet",
     "copilot": "Read with the GitHub CLI (gh), signed in as the same person.",
     "state": {
@@ -4150,11 +4180,11 @@
     "taken": "These keys can't be used here. Try others.",
     "notSet": "Not set",
     "group": {
-      "general": "General",
-      "tabs": "Chats and tabs",
-      "tools": "Tools",
-      "chats": "In a chat",
-      "pages": "In a terminal or a page"
+      "chats": "Chats",
+      "most": "Most used",
+      "panels": "Panels and tabs",
+      "terminal": "Terminal and browser",
+      "window": "Settings, search and zoom"
     },
     "name": {
       "newChat": "New chat",

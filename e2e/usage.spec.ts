@@ -50,7 +50,7 @@ test('the first look asks; a yes fills every row, and one provider can be turned
   await page.screenshot({ path: 'test-results/usage.png', animations: 'disabled' })
   await page.keyboard.press('Escape')
 
-  await openSettings(page, 'accounts')
+  await openSettings(page, 'accounts', en.settings.more)
   await page.getByRole('switch', { name: en.clients.cursor }).click()
   await page.screenshot({ path: 'test-results/usage-settings.png', animations: 'disabled' })
   await page.keyboard.press('Escape')

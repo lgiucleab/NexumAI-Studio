@@ -6,7 +6,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BrushCleaningIcon, FolderPlusIcon, Trash2Icon, UsersRoundIcon } from 'lucide-react'
-import { Button } from '../../components/ui/button'
 import {
   ContextMenu,
   ContextMenuContent,
@@ -14,8 +13,8 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger
 } from '../../components/ui/context-menu'
-import { Dialog, DialogContent, DialogTitle } from '../../components/ui/dialog'
 import { NameDialog } from './NameDialog'
+import { RemoveProject } from './RemoveProject'
 import { loadEditors, OpenInEditorItem } from './OpenInEditor'
 import { ChevronIcon, PlusIcon } from '../../components/icons'
 import type { Project } from '../../lib/api'
@@ -131,29 +130,7 @@ export function ProjectGroup({ project, drafting, onNewSession, onNewTeam, child
           onClose={() => setDialog(null)}
         />
       )}
-      {dialog === 'remove' && (
-        <Dialog open onOpenChange={(o) => !o && setDialog(null)}>
-          <DialogContent aria-describedby={undefined}>
-            <DialogTitle>{t('projectMenu.removeTitle', { name: project.name })}</DialogTitle>
-            <p className="text-[14px] text-muted-foreground">{t('projectMenu.removeBody')}</p>
-            <div className="flex justify-end gap-2">
-              <Button variant="ghost" size="sm" onClick={() => setDialog(null)}>
-                {t('common.cancel')}
-              </Button>
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={() => {
-                  setDialog(null)
-                  void useApp.getState().removeProject(project.id)
-                }}
-              >
-                {t('common.remove')}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
+      {dialog === 'remove' && <RemoveProject project={project} onClose={() => setDialog(null)} />}
       {open && !project.path && (
         <p className="mt-0.5 mr-3.5 mb-1.5 ml-7 text-[13px] text-faint">
           {t('sidebar.notHere')}{' '}

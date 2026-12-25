@@ -19,7 +19,7 @@ vi.mock('../lib/api', () => {
     accountsStatus: rec('accountsStatus', (id) => statuses[id as string]),
     syncMergeCandidates: rec('syncMergeCandidates', () => []),
     syncMerge: rec('syncMerge'),
-    syncStatus: rec('syncStatus', () => ({ enabled: true, deviceReady: true })),
+    syncStatus: rec('syncStatus', () => ({ signedIn: true, deviceReady: true })),
     syncDevices: rec('syncDevices', () => [])
   }
 })

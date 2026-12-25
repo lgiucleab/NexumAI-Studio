@@ -169,7 +169,8 @@
     "hooks": {
       "untrusted": "このスクリプトは実行前に承認が必要です。",
       "archive_failed": "アーカイブスクリプトが失敗したため、ワークツリーは残されました。",
-      "bad_path": ".env や node_modules など、プロジェクト内のパスを指定してください。"
+      "bad_path": ".env や node_modules など、プロジェクト内のパスを指定してください。",
+      "file_there": "プロジェクトにはすでにこのファイルがあります。そちらを変更してください。"
     },
     "cleanup": {
       "changed": "この worktree には他にない新しい変更があるため、残しました。"
@@ -306,21 +307,16 @@
     "useDefault": "すでにあるログインを使う",
     "useDefaultHint": "NexumAI Studio は通常の設定フォルダで {{client}} を実行するため、既存のサインインがそのまま使われます。",
     "provider": "プロバイダー",
-    "create": "追加",
     "save": "保存",
     "signIn": "サインイン",
     "checkStatus": "状態を確認",
     "edit": "編集",
     "remove": "削除",
-    "ring": "{{name}} · {{client}} · {{pct}}%",
-    "ringNoUsage": "{{name}} · {{client}} · 上限情報はまだ取得されていません",
     "signedIn": "サインイン済み",
     "signedOut": "未サインイン",
     "statusUnknown": "状態不明",
     "signInTitle": "{{name}} にサインイン",
     "signInHint": "ターミナルの手順に従ってください。完了したらこのウィンドウを閉じてください。",
-    "signedOutHere": "このデバイスでは未サインイン",
-    "signInHere": "このデバイスでサインイン…",
     "icon": "アイコン",
     "iconInitial": "頭文字",
     "menu": "{{name}} のオプション",
@@ -341,7 +337,18 @@
     "signInFailed": "サインインが完了しませんでした",
     "signInFailedHint": "もう一度試すか、ターミナルで Claude Code の表示を確認してください。",
     "signInTerminal": "代わりにターミナルを使う",
-    "signInRetry": "もう一度試す"
+    "signInRetry": "もう一度試す",
+    "checkFailed": "サインイン状態を確認できませんでした",
+    "cantTell": "{{client}} はサインイン状態を知らせません",
+    "choose": "エージェントを選びます。",
+    "moreAgents": "ほかのエージェント {{n}} 種",
+    "nameHint": "自分にだけ表示されます。",
+    "plans": {
+      "claude": "Claude Pro、Max、Team",
+      "codex": "ChatGPT Plus、Pro",
+      "gemini": "Google アカウント",
+      "open_code": "多数のプロバイダー"
+    }
   },
   "settings": {
     "back": "戻る",
@@ -408,8 +415,6 @@
       "cancel": "キャンセル"
     },
     "accounts": {
-      "addBody": "Claude Code、Codex CLI、Gemini CLI、OpenCode。",
-      "addButton": "追加",
       "switch": "上限に達したらアカウントを切り替える",
       "switchDescription": "{{client}}。残りの上限が最も多いアカウントを選びます。",
       "canBeUsed": "使用可",
@@ -568,8 +573,8 @@
       "betaHint": "このエージェントはまだ実際のアカウントで試されていません。",
       "docs": "インストールページ",
       "loginSlash": "CLIが開いたら {{command}} と入力してサインインします。",
-      "title": "エージェント",
-      "hint": "各エージェントのインストール、更新、サインイン。"
+      "title": "エージェントのインストールと更新",
+      "hint": "アプリで使えるすべてのエージェントと、このコンピューターにあるもの。"
     },
     "terminal": {
       "colors": "配色",
@@ -644,11 +649,6 @@
       "encrypted": "このコンピューターに暗号化して保存します。"
     },
     "integrations": {
-      "intro": "タスクページが Issue とプルリクエストを取得する場所です。",
-      "github": "お使いの gh を通じて。",
-      "gitlab": "お使いの glab を通じて。",
-      "linear": "Linear で作成する個人キー。システムのキーチェーンに保存されます。",
-      "jira": "クラウドまたは自社サーバー。サイト、メール、トークンはキーチェーンに保存。",
       "signedInAs": "{{who}} としてサインイン中",
       "checking": "確認中…",
       "unknown": "確認できませんでした",
@@ -658,7 +658,7 @@
       "disconnect": "接続を解除",
       "disconnectTitle": "{{source}} の接続を解除しますか？",
       "disconnectBody": "キーはこのコンピューターから削除されます。再接続にはキーが必要です。古いキーは、サービス側でも削除するまで有効です。",
-      "install": "インストール方法",
+      "install": "設定方法",
       "signIn": "ターミナルでサインイン",
       "makeKey": "キーを作成",
       "linearHelp": "個人 API キーを貼り付けてください。システムのキーチェーンに保存され、Linear にのみ送信されます。",
@@ -666,7 +666,12 @@
       "site": "サイト",
       "user": "メールまたはユーザー名（任意）",
       "key": "キーまたはトークン",
-      "wrongKey": "受け付けられませんでした。貼り付けた内容を確認して、もう一度お試しください。"
+      "wrongKey": "受け付けられませんでした。貼り付けた内容を確認して、もう一度お試しください。",
+      "viaApp": "このコンピューターの {{name}} アプリで接続済み",
+      "needsApp": "先に {{name}} のアプリが必要です",
+      "work": "Issue に取り組む",
+      "again": "もう一度サインイン",
+      "newKey": "別のキーを使う"
     },
     "themes": {
       "title": "配色",
@@ -698,20 +703,46 @@
     "intro": {
       "general": "名前、言語、アップデート。",
       "appearance": "アプリの見た目。",
-      "accounts": "サインイン中のアカウントとインストール済みのエージェント。",
+      "accounts": "サインイン中のアカウント。",
       "chat": "エージェントの作業中の動作。",
       "notifications": "アプリが知らせるタイミング。このコンピューターにのみ保存されます。",
-      "connections": "エージェントが使えるサービス、ツール、他のコンピューター。",
+      "connections": "エージェントが使えるサービスとコンピューター。",
       "browser": "内蔵ブラウザ。",
       "code": "ファイルの編集とコマンドの実行。",
       "shortcuts": "ショートカットをクリックして変更します。",
-      "sync": "他のデバイスと、アプリが共有する内容。"
+      "sync": "ほかのデバイスと、アプリが共有する内容。"
     },
-    "mcpTitle": "エージェント用ツール (MCP)",
+    "mcpTitle": "エージェント用ツール",
     "phone": {
       "title": "スマートフォン",
       "hint": "スマートフォンからエージェントに返信できます。",
       "open": "設定"
+    },
+    "options": "オプション",
+    "project": {
+      "name": "名前",
+      "account": "いつものアカウント",
+      "accountHint": "新しいチャットはこのアカウントで始まります。",
+      "accountLast": "最後に使ったもの",
+      "chats": "新しいチャット",
+      "chatsHint": "個別コピーなら、2 つのチャットが同じファイルを変更することはありません。必要なら: ほかのチャットが作業中のとき。",
+      "chatsAuto": "必要なら個別コピー",
+      "chatsFolder": "プロジェクトのフォルダーで作業",
+      "chatsCopy": "個別コピーを作る",
+      "run": "実行ボタン",
+      "runHint": "▶ で始まるもの。",
+      "addCommand": "コマンドを追加",
+      "advanced": "詳細: スクリプト、共有ファイル、整理",
+      "setup": "個別コピーを作ったとき",
+      "setupHint": "たとえばパッケージのインストール。",
+      "archive": "個別コピーを削除するとき",
+      "archiveHint": "たとえば起動したサーバーの停止。",
+      "share": "この設定をチームと共有",
+      "shareHint": "スクリプトと共有ファイルをプロジェクトの {{file}} に保存します。",
+      "shareThere": "チームにはプロジェクトの {{file}} の内容が届きます。変更はそちらで行います。",
+      "shareSave": "保存",
+      "shared": "{{files}} に保存しました。コミットするとチームに届きます。",
+      "remove": "アプリから削除…"
     }
   },
   "layout": {
@@ -1675,7 +1706,6 @@
   },
   "sync": {
     "title": "同期",
-    "on": "オン",
     "result": {
       "approved": "NexumAI Studio にサインインしました",
       "close": "このタブを閉じて NexumAI Studio に戻れます。",
@@ -1683,12 +1713,8 @@
       "retry": "NexumAI Studio に戻ってもう一度お試しください。"
     },
     "notConfigured": "このビルドの NexumAI Studio では同期を利用できません。",
-    "notAllowed": "このアカウントでは同期がオンになっていません。",
     "heroTitle": "すべてのコンピュータでプロジェクトとチャットを同期",
     "heroBody": "エンドツーエンドで暗号化されます。データを読めるのはお使いのデバイスとリカバリーキーだけで、同期サーバーは読めません。",
-    "browserNote": "サインインはブラウザで開きます。CLI のログイン(Claude Code、Codex など)は同期されません。",
-    "signIn": "同期にサインイン",
-    "signingIn": "ブラウザでサインインを完了してください…",
     "setupTitle": "同期をセットアップ",
     "setupBody": "これはこのアカウントの最初のデバイスです。NexumAI Studio が、保存用のリカバリーキーを作成します。",
     "setupButton": "このデバイスで同期をセットアップ",
@@ -1734,11 +1760,10 @@
     "uploading": "アップロード中 {{pushed}} / {{total}}",
     "clockSkew": "このコンピュータの時計が 5 分以上ずれています。日付と時刻の設定を確認してください。",
     "devices": "デバイス",
-    "thisDevice": "このデバイス",
+    "thisDevice": "このコンピューター",
     "otherDevice": "デバイス {{id}}",
     "remove": "削除",
     "removeNote": "デバイスを削除すると同期キーが変わるため、そのデバイスは新しいデータを読めなくなります。",
-    "deleteData": "同期データを削除…",
     "done": "完了",
     "signOut": "サインアウト",
     "notNow": "今はしない",
@@ -1754,7 +1779,19 @@
     "startAgain": "最初からやり直す",
     "deviceName": "デバイス名",
     "rename": "{{name}} の名前を変更",
-    "renameShort": "名前を変更"
+    "renameShort": "名前を変更",
+    "onTitle": "同期はオンです",
+    "encrypted": "このコンピューターを出る前に暗号化されます。",
+    "now": "今すぐ同期",
+    "addDevice": "デバイスを追加",
+    "addDeviceBody": "もう一方のコンピューターで NexumAI Studio を開き、同じアカウントでサインインします。両方の画面に同じコードが表示されたら、ここで承認します。",
+    "more": "復元キー、サインアウト、削除",
+    "keyTitle": "復元キー",
+    "keyHint": "すべてのデバイスを失ったときの唯一の手段です。同期の設定時に保存したものです。",
+    "signOutHere": "このコンピューターでサインアウト",
+    "signOutHint": "チャットはここに残ります。",
+    "deleteHint": "サーバーから削除します。ほかのデバイスの同期は止まります。",
+    "deleteShort": "削除…"
   },
   "setup": {
     "title": "このデバイスをセットアップ",
@@ -2023,7 +2060,9 @@
     "done_other": "コピーしました。置き換えられた {{count}} 件をバックアップしました。",
     "noTargets": "設定を共有するには、別の Claude アカウントを追加してください。",
     "cancel": "キャンセル",
-    "close": "閉じる"
+    "close": "閉じる",
+    "short": "サインイン情報はコピーしません。",
+    "open": "コピー…"
   },
   "notify": {
     "permissionTitle": "権限が必要です · {{account}}",
@@ -3029,50 +3068,41 @@
       "run": "実行"
     },
     "settings": {
-      "title": "ワークツリーフック",
-      "intro": "ワークツリーの作成時と削除時に実行されます。ローカルスクリプトはこのコンピューターに残ります。チームでは {{file}} を共有します。",
-      "noFolder": "このプロジェクトにはこのデバイス上のフォルダーがまだありません。",
-      "noFile": "このプロジェクトに {{file}} はありません。チームとスクリプトを共有するには追加してください。",
+      "noFolder": "このプロジェクトのフォルダーはまだこのコンピューターにありません。",
       "fileError": "リポジトリのファイルを読み込めませんでした: {{error}}",
-      "found": "あり",
       "needsApproval": "承認が必要",
       "approved": "承認済み",
       "approve": "承認",
-      "revoke": "承認を取り消す",
-      "local": "ローカル",
       "localHint": "このコンピューターにのみ保存されます。1 つのシェルスクリプトとして実行されます。",
-      "addLocal": "ローカルスクリプトを追加",
-      "removeLocal": "ローカルスクリプトを削除",
+      "removeLocal": "コマンドを削除",
       "save": "保存",
-      "variables": "使用できる変数",
-      "varRoot": "メインのチェックアウトのパス。.env などの共有ファイルをワークツリーにコピーするのに便利です。",
-      "varWorktree": "作成中のワークツリーのパス。セットアップはここから実行されます。",
-      "varName": "ワークツリーのフォルダー名。",
-      "whenToRun": "セットアップを実行するタイミング",
-      "whenToRunHint": "新しいワークツリーを作成したときの既定値。",
+      "variables": "コマンドで使える名前",
+      "varRoot": "プロジェクトのフォルダー。.env などをコピーするときに使います。",
+      "varWorktree": "個別コピーのフォルダー。コマンドはここで実行されます。",
+      "varName": "そのフォルダーの名前。",
+      "whenToRun": "最初のコマンドの実行",
+      "whenToRunHint": "新しい個別コピーごと。",
       "policyAsk": "毎回確認",
-      "policyRun": "既定で実行",
-      "policySkip": "既定でスキップ",
-      "wait": "エージェントを開始する前にセットアップの完了を待つ",
-      "advanced": "詳細",
-      "advancedHint": "コマンドの取得元と {{file}} の詳細",
-      "sourceFile": "{{file}} のみ",
-      "sourceFileHint": "リポジトリのコマンドのみ実行し、ローカルのコマンドは無視します。",
-      "sourceLocal": "ローカルのみ",
-      "sourceLocalHint": "{{file}} を無視し、ローカルのコマンドのみ実行します。",
-      "sourceBoth": "両方を実行",
-      "sourceBothHint": "先に {{file}}、次にローカルのコマンド。",
+      "policyRun": "常に",
+      "policySkip": "しない",
+      "wait": "終わるまでエージェントが待つ",
+      "sourceFile": "プロジェクトの {{file}} のみ",
+      "sourceFileHint": "このコンピューターの自分のコマンドは実行されません。",
+      "sourceLocal": "自分のもののみ",
+      "sourceLocalHint": "{{file}} のコマンドは実行されません。",
+      "sourceBoth": "両方",
+      "sourceBothHint": "先に {{file}}、次に自分のもの。",
       "shared": {
-        "title": "共有パス",
-        "hint": "新しいワークツリーがメインのチェックアウトから受け取るファイルとフォルダー。macOS では可能なら瞬時にコピーされ、それ以外はリンクされるため編集が共有されます。",
-        "add": "パスを追加",
+        "title": "コピーと共有するファイル",
+        "hint": ".env などは Git に含まれません。ここに追加すると各個別コピーに入ります。",
+        "add": "ファイルを追加",
         "placeholder": ".env や node_modules などのパスを入力…",
         "added": "追加済み",
         "addTyped": "{{path}} を追加",
         "remove": "{{path}} を削除",
-        "empty": "このプロジェクトに共有パスはありません。",
-        "team": "このコンピューターにのみ保存されます。チームと共有するには、.worktreeinclude ファイル（コピー）または nexum.yaml の sharedDirectories（リンク）をコミットしてください。"
-      }
+        "empty": "まだありません。"
+      },
+      "source": "実行するコマンド"
     },
     "leftOut": {
       "title": "一部のファイルは新しいワークツリーにコピーされませんでした",
@@ -3202,12 +3232,12 @@
       "delete": "選択したものを削除"
     },
     "project": {
-      "hint": "このプロジェクトの worktree を削除するルール。",
+      "hint": "このプロジェクトの個別コピーを削除するルール。",
       "follow": "アプリのルール",
       "off": "オフ",
       "custom": "独自"
     },
-    "settings": "worktree の整理",
+    "settings": "古い個別コピーの整理",
     "settingsHint": "マージ済み、変更なし、未使用の個別コピー (worktree) を削除します。"
   },
   "taskRepos": {
@@ -3890,7 +3920,6 @@
     "noBoardsBody": "リポジトリ所有者の GitHub プロジェクトがここに表示されます。"
   },
   "mcp": {
-    "intro": "エージェントが使えるツールです。サーバーを一度追加し、使うエージェントとプロジェクトを選びます。",
     "add": "サーバーを追加",
     "addTitle": "MCP サーバーを追加",
     "none": "サーバーはまだありません。",
@@ -3933,7 +3962,9 @@
     "saving": "保存中…",
     "failedFor": "{{who}}: {{why}}",
     "noProjects": "{{client}} はサーバーを一部のプロジェクトだけに限定できません。",
-    "byHand": "{{client}} にはこのためのコマンドがありません。手動で追加"
+    "byHand": "{{client}} にはこのためのコマンドがありません。手動で追加",
+    "fix": "修正",
+    "noneHint": "書類やデータベースなどをエージェントで使えるようにします。"
   },
   "bots": {
     "new": "新しいボット",
@@ -3985,8 +4016,8 @@
     }
   },
   "ssh": {
-    "hosts": "ホスト",
-    "empty": "ホストはまだありません",
+    "hosts": "ほかのコンピューター",
+    "empty": "まだありません",
     "through": "{{host}} 経由",
     "state": {
       "off": "未接続",
@@ -3996,12 +4027,10 @@
     },
     "connect": "接続",
     "disconnect": "切断",
-    "manage": "{{name}} を管理",
-    "manageShort": "管理",
     "rename": "名前を変更",
     "removeTitle": "{{name}} を削除しますか？",
     "removeBody": "この一覧から外れます。相手のコンピューターや SSH 設定は変わりません。",
-    "addHost": "ホストを追加",
+    "addHost": "コンピューターを追加",
     "fromConfig": "SSH 設定から",
     "configSearch": "ホストを検索",
     "added": "追加済み",
@@ -4098,7 +4127,8 @@
       "destroyBody": "作成時の破棄スクリプトを実行します。マシン上のデータはすべて失われます。",
       "destroyYes": "破棄",
       "removeBody": "この一覧から消えるだけです。マシンは動き続け、料金がかかることがあります。終了するには「マシンを破棄」を選びます。"
-    }
+    },
+    "emptyHint": "自分のサーバーでエージェントを実行できます。"
   },
   "usage": {
     "ask": {
@@ -4109,7 +4139,7 @@
       "yes": "オンにする"
     },
     "live": "リアルタイムの使用状況",
-    "liveHint": "アプリが表示されている間、15分ごとにCLIの既存のサインイン情報で各プロバイダーに問い合わせます。情報はメモリ内にとどまり、そのプロバイダーにだけ送られます。",
+    "liveHint": "各エージェントの既存のサインインを使い、15 分ごとに上限を確認します。",
     "noAccount": "アカウントはまだありません",
     "copilot": "同じユーザーでサインインしたGitHub CLI（gh）で読み取ります。",
     "state": {
@@ -4140,11 +4170,11 @@
     "taken": "このキーはここでは使えません。別のキーをお試しください。",
     "notSet": "未設定",
     "group": {
-      "general": "一般",
-      "tabs": "チャットとタブ",
-      "tools": "ツール",
-      "chats": "チャット内",
-      "pages": "ターミナルまたはページ内"
+      "chats": "チャット",
+      "most": "よく使うもの",
+      "panels": "パネルとタブ",
+      "terminal": "ターミナルとブラウザー",
+      "window": "設定、検索、ズーム"
     },
     "name": {
       "newChat": "新しいチャット",

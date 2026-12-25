@@ -169,7 +169,8 @@
     "hooks": {
       "untrusted": "该脚本需要你批准后才能运行。",
       "archive_failed": "归档脚本失败，因此保留了工作树。",
-      "bad_path": "请使用项目内的路径，例如 .env 或 node_modules。"
+      "bad_path": "请使用项目内的路径，例如 .env 或 node_modules。",
+      "file_there": "项目里已有这个文件。请直接在其中修改。"
     },
     "cleanup": {
       "changed": "此工作树有别处没有的新更改，因此已保留。"
@@ -306,21 +307,16 @@
     "useDefault": "使用我已有的登录",
     "useDefaultHint": "NexumAI Studio 使用 {{client}} 的常规设置文件夹运行，因此会直接使用已有的登录。",
     "provider": "提供商",
-    "create": "添加",
     "save": "保存",
     "signIn": "登录",
     "checkStatus": "检查状态",
     "edit": "编辑",
     "remove": "移除",
-    "ring": "{{name}} · {{client}} · {{pct}}%",
-    "ringNoUsage": "{{name}} · {{client}} · 尚未读取限额",
     "signedIn": "已登录",
     "signedOut": "未登录",
     "statusUnknown": "状态未知",
     "signInTitle": "登录 {{name}}",
     "signInHint": "请按终端中的步骤操作。完成后关闭此窗口。",
-    "signedOutHere": "未在此设备上登录",
-    "signInHere": "在此设备上登录…",
     "icon": "图标",
     "iconInitial": "首字母",
     "menu": "{{name}} 选项",
@@ -341,7 +337,18 @@
     "signInFailed": "登录未完成",
     "signInFailedHint": "请重试，或使用终端查看 Claude Code 的提示。",
     "signInTerminal": "改用终端",
-    "signInRetry": "重试"
+    "signInRetry": "重试",
+    "checkFailed": "无法检查是否已登录",
+    "cantTell": "{{client}} 不会说明你是否已登录",
+    "choose": "选择智能体。",
+    "moreAgents": "另外 {{n}} 个智能体",
+    "nameHint": "只有你能看到。",
+    "plans": {
+      "claude": "Claude Pro、Max 或 Team",
+      "codex": "ChatGPT Plus 或 Pro",
+      "gemini": "Google 账户",
+      "open_code": "多家提供商"
+    }
   },
   "settings": {
     "back": "返回",
@@ -408,8 +415,6 @@
       "cancel": "取消"
     },
     "accounts": {
-      "addBody": "Claude Code、Codex CLI、Gemini CLI 或 OpenCode。",
-      "addButton": "添加",
       "switch": "达到上限时切换账户",
       "switchDescription": "{{client}}。选择剩余额度最多的账户。",
       "canBeUsed": "可以使用",
@@ -568,8 +573,8 @@
       "betaHint": "尚无人在此用真实账户试用过该智能体。",
       "docs": "安装页面",
       "loginSlash": "CLI 打开后，输入 {{command}} 登录。",
-      "title": "智能体",
-      "hint": "安装、更新或登录各个智能体。"
+      "title": "安装或更新智能体",
+      "hint": "应用可用的所有智能体，以及这台电脑上已有的。"
     },
     "terminal": {
       "colors": "颜色",
@@ -644,11 +649,6 @@
       "encrypted": "加密保存在这台电脑上。"
     },
     "integrations": {
-      "intro": "任务页面从这里获取议题和拉取请求。",
-      "github": "通过你的 gh。",
-      "gitlab": "通过你的 glab。",
-      "linear": "你在 Linear 中创建的个人密钥，保存在系统钥匙串中。",
-      "jira": "云端或自建服务器。站点、邮箱和令牌保存在钥匙串中。",
       "signedInAs": "已登录为 {{who}}",
       "checking": "正在检查…",
       "unknown": "无法检查",
@@ -658,7 +658,7 @@
       "disconnect": "断开连接",
       "disconnectTitle": "断开 {{source}}？",
       "disconnectBody": "密钥将从此电脑删除。重新连接需要密钥。旧密钥在你于该服务中删除之前仍然有效。",
-      "install": "如何安装",
+      "install": "如何设置",
       "signIn": "在终端中登录",
       "makeKey": "创建密钥",
       "linearHelp": "粘贴个人 API 密钥。它保存在系统钥匙串中，只会发送给 Linear。",
@@ -666,7 +666,12 @@
       "site": "站点",
       "user": "邮箱或用户名（可选）",
       "key": "密钥或令牌",
-      "wrongKey": "未被接受。请检查粘贴的内容后重试。"
+      "wrongKey": "未被接受。请检查粘贴的内容后重试。",
+      "viaApp": "已通过这台电脑上的 {{name}} 应用连接",
+      "needsApp": "需要先安装 {{name}} 自己的应用",
+      "work": "处理议题",
+      "again": "重新登录",
+      "newKey": "使用其他密钥"
     },
     "themes": {
       "title": "配色",
@@ -698,20 +703,46 @@
     "intro": {
       "general": "你的名字、语言和更新。",
       "appearance": "应用的外观。",
-      "accounts": "你登录的账户和已安装的智能体。",
+      "accounts": "你登录的账户。",
       "chat": "智能体工作时会发生什么。",
       "notifications": "应用何时提醒你。仅保存在这台电脑上。",
-      "connections": "你的智能体可以使用的服务、工具和其他电脑。",
+      "connections": "你的智能体可以使用的服务和电脑。",
       "browser": "内置浏览器。",
       "code": "编辑文件和运行命令。",
       "shortcuts": "点击快捷键即可更改。",
-      "sync": "你的其他设备以及应用共享的内容。"
+      "sync": "你的其他设备，以及应用共享的内容。"
     },
-    "mcpTitle": "智能体工具 (MCP)",
+    "mcpTitle": "智能体的工具",
     "phone": {
       "title": "手机",
       "hint": "用手机回复智能体。",
       "open": "设置"
+    },
+    "options": "选项",
+    "project": {
+      "name": "名称",
+      "account": "常用账户",
+      "accountHint": "新聊天用它开始。",
+      "accountLast": "上次使用的",
+      "chats": "新聊天",
+      "chatsHint": "独立副本可避免两个聊天修改同样的文件。需要时：有其他聊天在工作时。",
+      "chatsAuto": "需要时用独立副本",
+      "chatsFolder": "在项目文件夹中工作",
+      "chatsCopy": "使用独立副本",
+      "run": "运行按钮",
+      "runHint": "▶ 会启动什么。",
+      "addCommand": "添加命令",
+      "advanced": "高级：脚本、共享文件、清理",
+      "setup": "创建独立副本时",
+      "setupHint": "例如安装依赖包。",
+      "archive": "移除独立副本时",
+      "archiveHint": "例如停止它启动的服务器。",
+      "share": "与团队共享这些设置",
+      "shareHint": "把脚本和共享文件保存到项目的 {{file}} 中。",
+      "shareThere": "团队会得到项目中 {{file}} 的内容。请在其中修改。",
+      "shareSave": "保存",
+      "shared": "已保存到 {{files}}。提交后团队就能得到它。",
+      "remove": "从应用中移除…"
     }
   },
   "layout": {
@@ -1675,7 +1706,6 @@
   },
   "sync": {
     "title": "同步",
-    "on": "开",
     "result": {
       "approved": "你已登录 NexumAI Studio",
       "close": "你可以关闭此标签页并返回 NexumAI Studio。",
@@ -1683,12 +1713,8 @@
       "retry": "请返回 NexumAI Studio 重试。"
     },
     "notConfigured": "此版本的 NexumAI Studio 不支持同步。",
-    "notAllowed": "此账户未开启同步。",
     "heroTitle": "你的项目和聊天，在每台电脑上",
     "heroBody": "端到端加密。只有你的设备和恢复密钥能读取你的数据；同步服务器不能。",
-    "browserNote": "登录会在你的浏览器中打开。你的 CLI 登录（Claude Code、Codex 等）绝不会同步。",
-    "signIn": "登录以同步",
-    "signingIn": "请在浏览器中完成登录…",
     "setupTitle": "设置同步",
     "setupBody": "这是此账户的第一台设备。NexumAI Studio 将生成一个恢复密钥供你保存。",
     "setupButton": "在此设备上设置同步",
@@ -1734,11 +1760,10 @@
     "uploading": "正在上传 {{pushed}} / {{total}}",
     "clockSkew": "此电脑的时钟偏差超过 5 分钟。请检查其日期和时间设置。",
     "devices": "设备",
-    "thisDevice": "此设备",
+    "thisDevice": "这台电脑",
     "otherDevice": "设备 {{id}}",
     "remove": "移除",
     "removeNote": "移除设备会更改同步密钥，因此它无法读取任何新内容。",
-    "deleteData": "删除同步数据…",
     "done": "完成",
     "signOut": "退出登录",
     "notNow": "暂不",
@@ -1754,7 +1779,19 @@
     "startAgain": "重新开始",
     "deviceName": "设备名称",
     "rename": "重命名 {{name}}",
-    "renameShort": "重命名"
+    "renameShort": "重命名",
+    "onTitle": "同步已开启",
+    "encrypted": "离开这台电脑前就已加密。",
+    "now": "立即同步",
+    "addDevice": "添加设备",
+    "addDeviceBody": "在另一台电脑上打开 NexumAI Studio 并登录同一账户。两边屏幕会显示相同的代码，在这里批准即可。",
+    "more": "恢复密钥、退出登录、删除",
+    "keyTitle": "恢复密钥",
+    "keyHint": "丢失所有设备时唯一的恢复方式。设置同步时你已保存。",
+    "signOutHere": "在这台电脑上退出登录",
+    "signOutHint": "你的聊天会留在这里。",
+    "deleteHint": "从服务器删除。你的其他设备将停止同步。",
+    "deleteShort": "删除…"
   },
   "setup": {
     "title": "设置此设备",
@@ -2023,7 +2060,9 @@
     "done_other": "已复制。{{count}} 个被替换的项目已备份。",
     "noTargets": "添加另一个 Claude 账户后即可与其共享配置。",
     "cancel": "取消",
-    "close": "关闭"
+    "close": "关闭",
+    "short": "绝不复制登录信息。",
+    "open": "复制…"
   },
   "notify": {
     "permissionTitle": "需要权限 · {{account}}",
@@ -3029,50 +3068,41 @@
       "run": "运行"
     },
     "settings": {
-      "title": "工作树钩子",
-      "intro": "在创建或删除工作树时运行。本地脚本只保存在这台电脑上。你的团队共享 {{file}}。",
-      "noFolder": "此项目在这台设备上还没有文件夹。",
-      "noFile": "此项目中没有 {{file}}。添加一个即可与团队共享脚本。",
+      "noFolder": "这个项目在这台电脑上还没有文件夹。",
       "fileError": "无法读取仓库文件：{{error}}",
-      "found": "已找到",
       "needsApproval": "需要批准",
       "approved": "已批准",
       "approve": "批准",
-      "revoke": "撤销批准",
-      "local": "本地",
       "localHint": "仅保存在这台电脑上。作为一个 shell 脚本运行。",
-      "addLocal": "添加本地脚本",
-      "removeLocal": "移除本地脚本",
+      "removeLocal": "移除命令",
       "save": "保存",
-      "variables": "可用变量",
-      "varRoot": "主检出目录的路径。便于将 .env 等共享文件复制到工作树。",
-      "varWorktree": "正在创建的工作树的路径。设置从这里运行。",
-      "varName": "工作树文件夹的名称。",
-      "whenToRun": "何时运行设置",
-      "whenToRunHint": "创建新工作树时的默认行为。",
+      "variables": "命令可以使用的名称",
+      "varRoot": "项目文件夹。可用来把 .env 等文件复制到副本中。",
+      "varWorktree": "独立副本的文件夹。命令在其中运行。",
+      "varName": "该文件夹的名称。",
+      "whenToRun": "运行第一个命令",
+      "whenToRunHint": "用于每个新的独立副本。",
       "policyAsk": "每次询问",
-      "policyRun": "默认运行",
-      "policySkip": "默认跳过",
-      "wait": "启动代理前等待设置完成",
-      "advanced": "高级",
-      "advancedHint": "命令来源和 {{file}} 详情",
-      "sourceFile": "仅 {{file}}",
-      "sourceFileHint": "只运行仓库中的命令；忽略本地命令。",
-      "sourceLocal": "仅本地",
-      "sourceLocalHint": "忽略 {{file}}；只运行你的本地命令。",
+      "policyRun": "始终",
+      "policySkip": "从不",
+      "wait": "智能体等它完成",
+      "sourceFile": "仅项目的 {{file}}",
+      "sourceFileHint": "这台电脑上你自己的命令不会运行。",
+      "sourceLocal": "仅你自己的",
+      "sourceLocalHint": "{{file}} 中的命令不会运行。",
       "sourceBoth": "两者都运行",
-      "sourceBothHint": "先运行 {{file}}，再运行你的本地命令。",
+      "sourceBothHint": "先运行 {{file}}，再运行你自己的。",
       "shared": {
-        "title": "共享路径",
-        "hint": "新工作树从主检出获得的文件和文件夹。在 macOS 上会尽可能即时复制；否则使用链接，编辑会共享。",
-        "add": "添加路径",
+        "title": "与副本共享的文件",
+        "hint": "Git 不包含 .env 这类文件。在这里添加，每个独立副本就都会有。",
+        "add": "添加文件",
         "placeholder": "输入路径，例如 .env 或 node_modules…",
         "added": "已添加",
         "addTyped": "添加 {{path}}",
         "remove": "移除 {{path}}",
-        "empty": "此项目没有共享路径。",
-        "team": "仅保存在此电脑上。要与团队共享列表，请提交 .worktreeinclude 文件（复制）或 nexum.yaml 中的 sharedDirectories（链接）。"
-      }
+        "empty": "暂无。"
+      },
+      "source": "运行哪些命令"
     },
     "leftOut": {
       "title": "部分文件未复制到新工作树",
@@ -3202,12 +3232,12 @@
       "delete": "删除所选"
     },
     "project": {
-      "hint": "哪些规则会移除此项目的工作树。",
+      "hint": "用哪些规则移除此项目的独立副本。",
       "follow": "应用规则",
       "off": "关闭",
       "custom": "自有规则"
     },
-    "settings": "工作树清理",
+    "settings": "清理旧的独立副本",
     "settingsHint": "移除已合并、无更改或未使用的独立副本 (worktree)。"
   },
   "taskRepos": {
@@ -3890,7 +3920,6 @@
     "noBoardsBody": "仓库所有者的 GitHub 项目会显示在这里。"
   },
   "mcp": {
-    "intro": "供代理使用的工具。只需添加一次服务器，再选择哪些代理和项目可以使用。",
     "add": "添加服务器",
     "addTitle": "添加 MCP 服务器",
     "none": "还没有服务器。",
@@ -3933,7 +3962,9 @@
     "saving": "正在保存…",
     "failedFor": "{{who}}：{{why}}",
     "noProjects": "{{client}} 无法将服务器限制在部分项目。",
-    "byHand": "{{client}} 没有对应命令。请手动添加"
+    "byHand": "{{client}} 没有对应命令。请手动添加",
+    "fix": "修复",
+    "noneHint": "让智能体使用你的文档或数据库等。"
   },
   "bots": {
     "new": "新建机器人",
@@ -3985,8 +4016,8 @@
     }
   },
   "ssh": {
-    "hosts": "主机",
-    "empty": "还没有主机",
+    "hosts": "其他电脑",
+    "empty": "暂无",
     "through": "经由 {{host}}",
     "state": {
       "off": "未连接",
@@ -3996,12 +4027,10 @@
     },
     "connect": "连接",
     "disconnect": "断开连接",
-    "manage": "管理 {{name}}",
-    "manageShort": "管理",
     "rename": "重命名",
     "removeTitle": "移除 {{name}}？",
     "removeBody": "它会从列表中移除。那台电脑和你的 SSH 配置不会有任何变化。",
-    "addHost": "添加主机",
+    "addHost": "添加电脑",
     "fromConfig": "来自你的 SSH 配置",
     "configSearch": "搜索主机",
     "added": "已添加",
@@ -4098,7 +4127,8 @@
       "destroyBody": "运行创建时设定的销毁脚本。主机上的所有内容都会丢失。",
       "destroyYes": "销毁",
       "removeBody": "它只会从此列表中移除。主机会继续运行，并可能产生费用；要结束它，请选择“销毁主机”。"
-    }
+    },
+    "emptyHint": "在你自己的服务器上运行智能体。"
   },
   "usage": {
     "ask": {
@@ -4109,7 +4139,7 @@
       "yes": "开启"
     },
     "live": "实时用量",
-    "liveHint": "应用可见时，每 15 分钟用 CLI 已有的登录信息询问各提供商。登录信息只留在内存中，只发送给该提供商。",
+    "liveHint": "每 15 分钟用各智能体已有的登录检查一次限额。",
     "noAccount": "还没有账号",
     "copilot": "通过以同一用户登录的 GitHub CLI（gh）读取。",
     "state": {
@@ -4140,11 +4170,11 @@
     "taken": "这些按键不能用在这里，请换其他按键。",
     "notSet": "未设置",
     "group": {
-      "general": "通用",
-      "tabs": "聊天和标签页",
-      "tools": "工具",
-      "chats": "聊天中",
-      "pages": "终端或网页中"
+      "chats": "聊天",
+      "most": "最常用",
+      "panels": "面板和标签页",
+      "terminal": "终端和浏览器",
+      "window": "设置、搜索和缩放"
     },
     "name": {
       "newChat": "新建聊天",

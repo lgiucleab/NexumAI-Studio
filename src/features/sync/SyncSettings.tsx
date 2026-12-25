@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next'
 import { Dialog, DialogContent, DialogTitle } from '../../components/ui/dialog'
 import { useSetup } from '../../stores/setup'
 import { useSync } from '../../stores/sync'
+import { MoreOptions, SettingRow } from '../settings/rows'
 import { SignInOptions } from '../signin/SignInScreen'
 import { Devices } from './Devices'
 import { JoinOrRecover } from './JoinOrRecover'
@@ -54,19 +55,6 @@ export function SyncSettings({ onClose }: { onClose?: () => void }) {
   }
   if (s.recoveryKey) {
     return <SetupRecovery />
-  }
-  if (!status.enabled) {
-    return (
-      <div className="flex flex-col gap-3">
-        <h3 className={heading}>{t('sync.title')}</h3>
-        <p className="text-muted-foreground">{t('sync.notAllowed')}</p>
-        <div className={footer}>
-          <Button type="button" variant="ghost" onClick={() => void s.signOut()}>
-            {t('sync.signOut')}
-          </Button>
-        </div>
-      </div>
-    )
   }
   if (s.mergePairs?.length) {
     return <MergeScreen pairs={s.mergePairs} busy={s.busy} onMerge={(p) => void s.merge(p)} />
@@ -122,7 +110,7 @@ function SetupFirst({ onNotNow }: { onNotNow?: () => void }) {
   )
 }
 
-/** Synced: account, progress, devices, sign out and delete. */
+/** Synced: when it last did, the devices, and under a fold the key, signing out and deleting. */
 function Synced({ onClose }: { onClose?: () => void }) {
   const { t } = useTranslation()
   const s = useSync()
@@ -162,26 +150,25 @@ function Synced({ onClose }: { onClose?: () => void }) {
   }
 
   return (
-    <div className="flex flex-col gap-3.5">
-      <div className="flex items-center gap-2.5">
-        <h3 className={heading}>{t('sync.title')}</h3>
-        <span className="rounded-full border border-green/35 px-2 py-px text-[12px] text-green">
-          {t('sync.on')}
-        </span>
-      </div>
-      <div className="flex items-center gap-2.5">
-        <div>
-          <b>{s.status?.email}</b>
-          <p className="text-[13px] text-faint">
+    <div className="flex flex-col">
+      <SettingRow
+        title={<span className="font-medium text-green">{t('sync.onTitle')}</span>}
+        description={
+          <>
             {s.lastSync
               ? t('sync.lastSynced', { time: new Date(s.lastSync).toLocaleTimeString() })
               : t('sync.notSyncedYet')}
-          </p>
-        </div>
-        <Button type="button" variant="ghost" className="ml-auto" onClick={() => void s.signOut()}>
-          {t('sync.signOut')}
+            {s.status?.email && (
+              <span className="before:mx-1 before:content-['·']">{s.status.email}</span>
+            )}
+            <span className="block">{t('sync.encrypted')}</span>
+          </>
+        }
+      >
+        <Button type="button" size="sm" variant="outline" onClick={() => void s.syncNow()}>
+          {t('sync.now')}
         </Button>
-      </div>
+      </SettingRow>
       {s.progress && (
         <div className={card}>
           <p className="mb-1.5 text-[13px] text-faint">
@@ -200,28 +187,44 @@ function Synced({ onClose }: { onClose?: () => void }) {
       )}
       {s.clockSkew && <p className="text-[13px] text-caution">{t('sync.clockSkew')}</p>}
       <Devices />
-      <p className="text-[13px] text-faint">{t('sync.removeNote')}</p>
-      <Button
-        type="button"
-        variant="ghost"
-        className="self-start"
-        onClick={() => {
-          onClose?.()
-          useSetup.getState().show()
-        }}
-      >
-        {t('setup.openFromSettings')}
-      </Button>
-      <div className={`${footer} justify-between`}>
-        <Button type="button" variant="destructive" onClick={() => setWiping(true)}>
-          {t('sync.deleteData')}
-        </Button>
-        {onClose && (
-          <Button type="button" variant="outline" onClick={onClose}>
+      <MoreOptions title={t('sync.more')}>
+        <SettingRow title={t('sync.keyTitle')} description={t('sync.keyHint')} />
+        <SettingRow title={t('setup.openFromSettings')} description={t('setup.intro')}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              onClose?.()
+              useSetup.getState().show()
+            }}
+          >
+            {t('setup.setUp')}
+          </Button>
+        </SettingRow>
+        <SettingRow title={t('sync.signOutHere')} description={t('sync.signOutHint')}>
+          <Button type="button" size="sm" variant="outline" onClick={() => void s.signOut()}>
+            {t('sync.signOut')}
+          </Button>
+        </SettingRow>
+        <SettingRow title={t('sync.wipeButton')} description={t('sync.deleteHint')}>
+          <Button
+            type="button"
+            size="sm"
+            variant="destructive-chip"
+            onClick={() => setWiping(true)}
+          >
+            {t('sync.deleteShort')}
+          </Button>
+        </SettingRow>
+      </MoreOptions>
+      {onClose && (
+        <div className={footer}>
+          <Button type="button" size="sm" variant="outline" onClick={onClose}>
             {t('sync.done')}
           </Button>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   )
 }

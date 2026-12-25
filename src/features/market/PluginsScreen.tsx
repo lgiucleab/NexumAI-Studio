@@ -88,7 +88,7 @@ export function PluginsScreen({ only }: { only?: 'skills' } = {}) {
   const [query, setQuery] = useState('')
   const allAccounts = useApp((s) => s.accounts)
   const refreshAccount = useApp((s) => s.refreshAccount)
-  const syncReady = useSync((s) => !!s.status?.enabled && !!s.status.deviceReady)
+  const syncReady = useSync((s) => !!s.status?.signedIn && !!s.status.deviceReady)
   const m = useMarket()
   const accounts = allAccounts.filter((a) => a.client === m.client)
   const accountId = m.accountByClient[m.client]

@@ -27,15 +27,15 @@ beforeEach(() => {
   })
 })
 
-test('offers all four providers and sends the chosen one', async () => {
+test('offers four agents as cards and sends the chosen one', async () => {
   const onAdded = vi.fn()
   render(<AccountDialog open editing={null} onOpenChange={() => {}} onAdded={onAdded} />)
   for (const name of ['Claude', 'Codex', 'Gemini', 'OpenCode']) {
-    expect(screen.getByRole('radio', { name })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: new RegExp(`^${name}`) })).toBeInTheDocument()
   }
-  fireEvent.click(screen.getByRole('radio', { name: 'Codex' }))
-  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Work' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+  fireEvent.click(screen.getByRole('radio', { name: /^Codex/ }))
+  fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Work' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
   await vi.waitFor(() => expect(onAdded).toHaveBeenCalled())
   expect(added[0][0]).toBe('codex')
 })
@@ -44,7 +44,7 @@ test('the client prop presets the provider', async () => {
   render(
     <AccountDialog open editing={null} client="gemini" onOpenChange={() => {}} onAdded={() => {}} />
   )
-  expect(screen.getByRole('radio', { name: 'Gemini' })).toHaveAttribute('aria-checked', 'true')
+  expect(screen.getByRole('radio', { name: /^Gemini/ })).toHaveAttribute('aria-checked', 'true')
 })
 
 test('editing saves the picked icon, and Aa clears it', async () => {
@@ -82,9 +82,24 @@ test('editing saves the picked icon, and Aa clears it', async () => {
 test('each provider shows its logo, and OpenCode is explained as bring-your-own API key', () => {
   render(<AccountDialog open editing={null} onOpenChange={() => {}} onAdded={() => {}} />)
   for (const name of ['Claude', 'Codex', 'Gemini', 'OpenCode']) {
-    expect(screen.getByRole('radio', { name }).querySelector('img, svg')).not.toBeNull()
+    expect(
+      screen.getByRole('radio', { name: new RegExp(`^${name}`) }).querySelector('img, svg')
+    ).not.toBeNull()
   }
   expect(screen.queryByText(/your own API key/i)).toBeNull()
-  fireEvent.click(screen.getByRole('radio', { name: 'OpenCode' }))
+  fireEvent.click(screen.getByRole('radio', { name: /^OpenCode/ }))
   expect(screen.getByText(/your own API key/i)).toBeInTheDocument()
+})
+
+test('the other agents are in a list that can be searched', async () => {
+  const onAdded = vi.fn()
+  render(<AccountDialog open editing={null} onOpenChange={() => {}} onAdded={onAdded} />)
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'gro' } })
+  // The four cards, and the one found.
+  expect(screen.getAllByRole('radio', { name: /^(Claude|Codex|Gemini|OpenCode)/ })).toHaveLength(4)
+  fireEvent.click(screen.getByRole('radio', { name: 'Grok' }))
+  expect(screen.queryByRole('radio', { name: 'Cursor' })).toBeNull()
+  fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Mine' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+  await vi.waitFor(() => expect(added[0]?.[0]).toBe('grok'))
 })

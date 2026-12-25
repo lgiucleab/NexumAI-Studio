@@ -49,7 +49,7 @@ export function PasswordsSection() {
   const list = useLogins((s) => s.list)
   const profiles = useProfiles((s) => s.list)
   const preferred = useBrowserPrefs((s) => profileOf(profiles, s.profile)?.id ?? DEFAULT_PROFILE)
-  const syncReady = useSync((s) => !!s.status?.enabled && !!s.status.deviceReady)
+  const syncReady = useSync((s) => !!s.status?.signedIn && !!s.status.deviceReady)
   const [settings, setSettings] = useState<LoginSettings | null>(null)
   const [query, setQuery] = useState('')
   /** The login being changed, or `new`. */

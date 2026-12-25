@@ -108,7 +108,7 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
     { id: 'pet', title: 'settings.pet.title', description: 'settings.pet.description' }
   ],
   accounts: [
-    { id: 'addAccount', title: 'accounts.add', description: 'settings.accounts.addBody' },
+    { id: 'addAccount', title: 'accounts.add' },
     {
       id: 'agents',
       title: 'settings.agents.title',
@@ -181,24 +181,24 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
     }
   ],
   connections: [
-    { id: 'github', title: 'issues.sources.github', description: 'settings.integrations.github' },
-    { id: 'gitlab', title: 'issues.sources.gitlab', description: 'settings.integrations.gitlab' },
+    { id: 'github', title: 'issues.sources.github', description: 'settings.integrations.work' },
+    { id: 'gitlab', title: 'issues.sources.gitlab', description: 'settings.integrations.work' },
     {
       id: 'linear',
       title: 'issues.sources.linear',
-      description: 'settings.integrations.linear',
+      description: 'settings.integrations.work',
       keywords: ['issues', 'api key']
     },
     {
       id: 'jira',
       title: 'issues.sources.jira',
-      description: 'settings.integrations.jira',
+      description: 'settings.integrations.work',
       keywords: ['atlassian', 'issues', 'token']
     },
     {
       id: 'mcp',
       title: 'settings.mcpTitle',
-      description: 'mcp.intro',
+      description: 'mcp.noneHint',
       keywords: ['tools', 'connectors', 'server']
     },
     {

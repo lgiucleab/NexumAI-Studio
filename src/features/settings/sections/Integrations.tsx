@@ -8,6 +8,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogTitle } from '@/components/ui/dialog'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import {
   integrationConnect,
@@ -23,7 +24,7 @@ import { useApp } from '../../../stores/app'
 import { useReply } from '../../issues/useReply'
 import { runInTerminal, ISSUE_SOURCES } from '../../issues/work'
 import { AskDialog, type Ask } from '../AskDialog'
-import { ROWS, SettingRow } from '../rows'
+import { OptionsMenu, ROWS, SettingRow } from '../rows'
 
 /** The services with a CLI: how it signs in, and where to get it. */
 const CLI = {
@@ -62,16 +63,7 @@ export function IntegrationsSection() {
               key={source}
               id={source}
               title={t(`issues.sources.${source}`)}
-              description={
-                <>
-                  {t(`settings.integrations.${source}`)}
-                  {now?.who && (
-                    <span className="block">
-                      {t('settings.integrations.signedInAs', { who: now.who })}
-                    </span>
-                  )}
-                </>
-              }
+              description={now ? <Stands now={now} /> : t('settings.integrations.work')}
             >
               {now ? (
                 <Action
@@ -106,7 +98,28 @@ export function IntegrationsSection() {
   )
 }
 
-/** How a service stands, and its next step. */
+/** How a service stands, in words. */
+function Stands({ now: { source, state, who } }: { now: Integration }) {
+  const { t } = useTranslation()
+  const name = t(`issues.sources.${source}`)
+  if (state !== 'connected') {
+    return state === 'missing' && source in CLI
+      ? t('settings.integrations.needsApp', { name })
+      : t('settings.integrations.work')
+  }
+  return (
+    <>
+      <span className="text-green">
+        {source in CLI
+          ? t('settings.integrations.viaApp', { name })
+          : t('settings.integrations.connected')}
+      </span>
+      {who && <span className="block">{t('settings.integrations.signedInAs', { who })}</span>}
+    </>
+  )
+}
+
+/** A service's next step, or what else can be done with it once connected. */
 function Action({
   now: { source, state },
   onConnect,
@@ -132,16 +145,26 @@ function Action({
       </>
     )
   }
+  /** The CLI's own sign-in, in a terminal of a project. */
+  const signIn = () => cli && projectId && void runInTerminal(projectId, cli.login)
   if (state === 'connected') {
     return (
-      <>
-        <span className="text-[13px] text-green">{t('settings.integrations.connected')}</span>
-        {key && (
-          <Button size="sm" variant="ghost" onClick={() => onDisconnect(key)}>
-            {t('settings.integrations.disconnect')}
-          </Button>
+      <OptionsMenu label={t('accounts.menu', { name: t(`issues.sources.${source}`) })}>
+        {key ? (
+          <>
+            <DropdownMenuItem onSelect={() => onConnect(key)}>
+              {t('settings.integrations.newKey')}
+            </DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onSelect={() => onDisconnect(key)}>
+              {t('settings.integrations.disconnect')}
+            </DropdownMenuItem>
+          </>
+        ) : (
+          <DropdownMenuItem disabled={!projectId} onSelect={signIn}>
+            {t('settings.integrations.again')}
+          </DropdownMenuItem>
         )}
-      </>
+      </OptionsMenu>
     )
   }
   if (cli && state === 'missing') {
@@ -153,12 +176,7 @@ function Action({
   }
   if (cli) {
     return (
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={!projectId}
-        onClick={() => projectId && void runInTerminal(projectId, cli.login)}
-      >
+      <Button size="sm" variant="outline" disabled={!projectId} onClick={signIn}>
         {t('settings.integrations.signIn')}
       </Button>
     )

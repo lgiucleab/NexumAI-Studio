@@ -407,8 +407,6 @@ impl Tokens {
 pub struct AuthStatus {
     pub signed_in: bool,
     pub email: Option<String>,
-    /// Sync may run: signed in.
-    pub enabled: bool,
 }
 
 /// The Nexum account: exchanges and refreshes tokens and keeps them in the
@@ -552,13 +550,12 @@ impl AppAuth {
         self.exchange(&code, &verifier, port, before_save).await
     }
 
-    /// Signed in or not, the email, and whether sync may run.
+    /// Signed in or not, and the email.
     pub async fn status(&self) -> Result<AuthStatus, SyncError> {
         let t = self.load().await?;
         Ok(AuthStatus {
             signed_in: t.is_some(),
             email: t.as_ref().and_then(|t| t.email.clone()),
-            enabled: t.is_some(),
         })
     }
 

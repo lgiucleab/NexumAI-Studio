@@ -1,7 +1,7 @@
 /** Settings → MCP servers in a real browser (Phase 4 §6.7.3): the list, adding, changing, removing. */
 import { expect, test, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
-import { openSettings } from './fixtures/settings'
+import { openSettings, unfold } from './fixtures/settings'
 
 const T = en.mcp
 
@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
     window.__moreProjects = ['website']
   })
   await page.goto('/e2e/index.html')
-  await openSettings(page, 'connections', en.settings.mcpTitle)
+  await openSettings(page, 'connections')
 })
 
 test('the list tells where a server is on, its sign-in, and what is missing', async ({ page }) => {
@@ -28,6 +28,7 @@ test('the list tells where a server is on, its sign-in, and what is missing', as
   await expect(docs).toContainText('DOCS_TOKEN')
   await expect(docs).toContainText(T.health.works)
   // One the user made in the CLI is shown, and left alone.
+  await unfold(page, T.others)
   const own = settings(page).getByRole('listitem', { name: 'postgres' })
   await expect(own).toContainText(T.health.failed)
   await expect(own.getByRole('button')).toHaveCount(0)
@@ -70,14 +71,17 @@ test('what a CLI refuses stays in the dialog; a name in use is told', async ({ p
 
 test('a server is turned off, and removed after a question', async ({ page }) => {
   const docs = settings(page).getByRole('listitem', { name: 'docs' })
-  await docs.getByRole('button', { name: T.edit }).click()
+  const options = docs.getByRole('button', { name: en.accounts.menu.replace('{{name}}', 'docs') })
+  await options.click()
+  await page.getByRole('menuitem', { name: T.edit }).click()
   const dialog = page.getByRole('dialog', { name: 'docs' })
   await dialog.getByRole('group', { name: T.accounts }).getByRole('checkbox').first().click()
   await dialog.getByRole('button', { name: T.save }).click()
   await expect(docs).toContainText(T.offEverywhere)
-  await docs.getByRole('button', { name: T.remove }).click()
+  await options.click()
+  await page.getByRole('menuitem', { name: T.remove }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: T.remove }).click()
   // The CLI in the fixture still has it, so it moves to the servers Nexum didn't add.
-  await expect(docs.getByRole('button', { name: T.edit })).toBeHidden()
+  await expect(options).toBeHidden()
   expect(await sent(page, 'mcp_servers_remove')).toEqual({ name: 'docs' })
 })

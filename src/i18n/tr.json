@@ -169,7 +169,8 @@
     "hooks": {
       "untrusted": "Bu betik çalışmadan önce onayınızı gerektiriyor.",
       "archive_failed": "Arşiv betiği başarısız oldu, bu yüzden worktree korundu.",
-      "bad_path": "Proje içinde bir yol kullanın, örneğin .env veya node_modules."
+      "bad_path": "Proje içinde bir yol kullanın, örneğin .env veya node_modules.",
+      "file_there": "Projede bu dosya zaten var. Orada değiştir."
     },
     "cleanup": {
       "changed": "Bu worktree'de başka hiçbir yerde olmayan yeni değişiklikler var, bu yüzden korundu."
@@ -306,21 +307,16 @@
     "useDefault": "Mevcut oturumumu kullan",
     "useDefaultHint": "NexumAI Studio {{client}} uygulamasını normal ayar klasörüyle çalıştırır, bu yüzden mevcut oturum olduğu gibi kullanılır.",
     "provider": "Sağlayıcı",
-    "create": "Ekle",
     "save": "Kaydet",
     "signIn": "Giriş yap",
     "checkStatus": "Durumu denetle",
     "edit": "Düzenle",
     "remove": "Kaldır",
-    "ring": "{{name}} · {{client}} · %{{pct}}",
-    "ringNoUsage": "{{name}} · {{client}} · henüz limit okunmadı",
     "signedIn": "Giriş yapıldı",
     "signedOut": "Giriş yapılmadı",
     "statusUnknown": "Durum bilinmiyor",
     "signInTitle": "{{name}} hesabına giriş yap",
     "signInHint": "Terminaldeki adımları izleyin. İşiniz bitince bu pencereyi kapatın.",
-    "signedOutHere": "Bu cihazda giriş yapılmadı",
-    "signInHere": "Bu cihazda giriş yap…",
     "icon": "Simge",
     "iconInitial": "Baş harf",
     "menu": "{{name}} seçenekleri",
@@ -341,7 +337,18 @@
     "signInFailed": "Oturum açma tamamlanmadı",
     "signInFailedHint": "Yeniden deneyin ya da Claude Code'un ne dediğini görmek için terminali kullanın.",
     "signInTerminal": "Bunun yerine terminali kullan",
-    "signInRetry": "Yeniden dene"
+    "signInRetry": "Yeniden dene",
+    "checkFailed": "Giriş yapıp yapmadığın denetlenemedi",
+    "cantTell": "{{client}} giriş yapıp yapmadığını bildirmiyor",
+    "choose": "Ajanı seç.",
+    "moreAgents": "{{n}} ajan daha",
+    "nameHint": "Yalnızca sen görürsün.",
+    "plans": {
+      "claude": "Claude Pro, Max veya Team",
+      "codex": "ChatGPT Plus veya Pro",
+      "gemini": "Google hesabı",
+      "open_code": "Birçok sağlayıcı"
+    }
   },
   "settings": {
     "back": "Geri",
@@ -408,8 +415,6 @@
       "cancel": "İptal"
     },
     "accounts": {
-      "addBody": "Claude Code, Codex CLI, Gemini CLI veya OpenCode.",
-      "addButton": "Ekle",
       "switch": "Sınıra ulaşılınca hesap değiştir",
       "switchDescription": "{{client}}. En çok sınırı kalan hesabı seçer.",
       "canBeUsed": "Kullanılabilir",
@@ -568,8 +573,8 @@
       "betaHint": "Bu ajan burada henüz gerçek bir hesapla denenmedi.",
       "docs": "Kurulum sayfası",
       "loginSlash": "CLI açıldığında oturum açmak için {{command}} yazın.",
-      "title": "Ajanlar",
-      "hint": "Her aracıyı kurun, güncelleyin veya oturum açın."
+      "title": "Ajanları kur veya güncelle",
+      "hint": "Uygulamanın kullanabildiği tüm ajanlar ve bu bilgisayarda olanlar."
     },
     "terminal": {
       "colors": "Renkler",
@@ -644,11 +649,6 @@
       "encrypted": "Bu bilgisayarda şifreli saklanır."
     },
     "integrations": {
-      "intro": "Görevler sayfasının sorunları ve pull request'leri aldığı yerler.",
-      "github": "Senin gh'in üzerinden.",
-      "gitlab": "Senin glab'ın üzerinden.",
-      "linear": "Linear'da oluşturduğun kişisel anahtar, sisteminin anahtar zincirinde saklanır.",
-      "jira": "Bulut ya da kendi sunucun. Site, e-posta ve belirteç, anahtar zincirinde.",
       "signedInAs": "{{who}} olarak oturum açıldı",
       "checking": "Denetleniyor…",
       "unknown": "Denetlenemedi",
@@ -666,7 +666,12 @@
       "site": "Site",
       "user": "E-posta ya da kullanıcı adı (isteğe bağlı)",
       "key": "Anahtar ya da belirteç",
-      "wrongKey": "Kabul edilmedi. Yapıştırdığını denetleyip yeniden dene."
+      "wrongKey": "Kabul edilmedi. Yapıştırdığını denetleyip yeniden dene.",
+      "viaApp": "Bu bilgisayardaki {{name}} uygulamasıyla bağlı",
+      "needsApp": "Önce {{name}} uygulaması gerekir",
+      "work": "Sorunlar üzerinde çalış",
+      "again": "Yeniden giriş yap",
+      "newKey": "Başka bir anahtar kullan"
     },
     "themes": {
       "title": "Renkler",
@@ -698,20 +703,46 @@
     "intro": {
       "general": "Adınız, dil ve güncellemeler.",
       "appearance": "Uygulamanın görünümü.",
-      "accounts": "Hangi hesaplarla oturum açtığınız ve kurulu aracılar.",
+      "accounts": "Hangi hesaplarla giriş yaptığın.",
       "chat": "Bir aracı çalışırken neler olur.",
       "notifications": "Uygulamanın size ne zaman haber vereceği. Yalnızca bu bilgisayarda saklanır.",
-      "connections": "Aracılarınızın kullanabileceği hizmetler, araçlar ve diğer bilgisayarlar.",
+      "connections": "Ajanlarının kullanabileceği hizmetler ve bilgisayarlar.",
       "browser": "Yerleşik tarayıcı.",
       "code": "Dosya düzenleme ve komut çalıştırma.",
-      "shortcuts": "Değiştirmek için bir kısayola tıklayın.",
-      "sync": "Diğer cihazlarınız ve uygulamanın paylaştıkları."
+      "shortcuts": "Değiştirmek için bir kısayola tıkla.",
+      "sync": "Diğer cihazların ve uygulamanın paylaştıkları."
     },
-    "mcpTitle": "Aracılar için araçlar (MCP)",
+    "mcpTitle": "Ajanlar için araçlar",
     "phone": {
       "title": "Telefon",
       "hint": "Aracılara telefonunuzdan yanıt verin.",
       "open": "Ayarla"
+    },
+    "options": "Seçenekler",
+    "project": {
+      "name": "Ad",
+      "account": "Her zamanki hesap",
+      "accountHint": "Yeni sohbetler onunla başlar.",
+      "accountLast": "Son kullanılan",
+      "chats": "Yeni sohbetler",
+      "chatsHint": "Ayrı kopya, iki sohbetin aynı dosyaları değiştirmesini önler. Gerekirse: başka bir sohbet çalışırken.",
+      "chatsAuto": "Gerekirse ayrı kopya",
+      "chatsFolder": "Proje klasöründe çalış",
+      "chatsCopy": "Ayrı bir kopya al",
+      "run": "Çalıştır düğmesi",
+      "runHint": "▶ neyi başlatır.",
+      "addCommand": "Komut ekle",
+      "advanced": "Gelişmiş: betikler, paylaşılan dosyalar, temizlik",
+      "setup": "Ayrı bir kopya oluşturulunca",
+      "setupHint": "Örneğin paketleri kur.",
+      "archive": "Ayrı bir kopya kaldırılınca",
+      "archiveHint": "Örneğin başlattığı sunucuyu durdur.",
+      "share": "Bu ayarları ekibinle paylaş",
+      "shareHint": "Betikleri ve paylaşılan dosyaları projedeki {{file}} dosyasına kaydeder.",
+      "shareThere": "Ekibin projedeki {{file}} dosyasında olanı alır. Orada değiştir.",
+      "shareSave": "Kaydet",
+      "shared": "{{files}} içine kaydedildi. Ekibine ulaşması için commit et.",
+      "remove": "Uygulamadan kaldır…"
     }
   },
   "layout": {
@@ -1675,7 +1706,6 @@
   },
   "sync": {
     "title": "Eşitleme",
-    "on": "Açık",
     "result": {
       "approved": "NexumAI Studio'ya giriş yaptınız",
       "close": "Bu sekmeyi kapatıp NexumAI Studio'ya dönebilirsiniz.",
@@ -1683,12 +1713,8 @@
       "retry": "NexumAI Studio'ya dönüp tekrar deneyin."
     },
     "notConfigured": "Eşitleme NexumAI Studio'nun bu sürümünde kullanılamıyor.",
-    "notAllowed": "Eşitleme bu hesap için açık değil.",
     "heroTitle": "Projeleriniz ve sohbetleriniz her bilgisayarda",
     "heroBody": "Uçtan uca şifreli. Verilerinizi yalnızca cihazlarınız ve kurtarma anahtarınız okuyabilir; eşitleme sunucusu okuyamaz.",
-    "browserNote": "Giriş tarayıcınızda açılır. CLI oturumlarınız (Claude Code, Codex, …) asla eşitlenmez.",
-    "signIn": "Eşitlemek için giriş yap",
-    "signingIn": "Girişi tarayıcınızda tamamlayın…",
     "setupTitle": "Eşitlemeyi kur",
     "setupBody": "Bu, bu hesabın ilk cihazı. NexumAI Studio saklamanız için bir kurtarma anahtarı oluşturacak.",
     "setupButton": "Bu cihazda eşitlemeyi kur",
@@ -1734,11 +1760,10 @@
     "uploading": "Yükleniyor: {{pushed}} / {{total}}",
     "clockSkew": "Bu bilgisayarın saati 5 dakikadan fazla yanlış. Tarih ve saat ayarlarını kontrol edin.",
     "devices": "Cihazlar",
-    "thisDevice": "Bu cihaz",
+    "thisDevice": "Bu bilgisayar",
     "otherDevice": "Cihaz {{id}}",
     "remove": "Kaldır",
     "removeNote": "Bir cihazı kaldırmak eşitleme anahtarını değiştirir, böylece cihaz yeni hiçbir şeyi okuyamaz.",
-    "deleteData": "Eşitlenen verileri sil…",
     "done": "Bitti",
     "signOut": "Çıkış yap",
     "notNow": "Şimdi değil",
@@ -1754,7 +1779,19 @@
     "startAgain": "Yeniden başla",
     "deviceName": "Cihaz adı",
     "rename": "{{name}} adını değiştir",
-    "renameShort": "Yeniden adlandır"
+    "renameShort": "Yeniden adlandır",
+    "onTitle": "Eşitleme açık",
+    "encrypted": "Bu bilgisayardan çıkmadan önce şifrelenir.",
+    "now": "Şimdi eşitle",
+    "addDevice": "Cihaz ekle",
+    "addDeviceBody": "Diğer bilgisayarda NexumAI Studio'yu aç ve aynı hesapla giriş yap. İki ekranda da aynı kod görünür, burada onayla.",
+    "more": "Kurtarma anahtarı, çıkış, silme",
+    "keyTitle": "Kurtarma anahtarı",
+    "keyHint": "Tüm cihazlarını kaybedersen tek geri dönüş yolu. Eşitlemeyi kurarken kaydettin.",
+    "signOutHere": "Bu bilgisayarda çıkış yap",
+    "signOutHint": "Sohbetlerin burada kalır.",
+    "deleteHint": "Sunucudan. Diğer cihazların eşitlemeyi durdurur.",
+    "deleteShort": "Sil…"
   },
   "setup": {
     "title": "Bu cihazı kur",
@@ -2024,7 +2061,9 @@
     "done_other": "Kopyalandı. Değiştirilen {{count}} öğenin yedeği alındı.",
     "noTargets": "Yapılandırmayı paylaşmak için başka bir Claude hesabı ekleyin.",
     "cancel": "İptal",
-    "close": "Kapat"
+    "close": "Kapat",
+    "short": "Girişleri asla kopyalamaz.",
+    "open": "Kopyala…"
   },
   "notify": {
     "permissionTitle": "İzin gerekiyor · {{account}}",
@@ -3036,50 +3075,41 @@
       "run": "Çalıştır"
     },
     "settings": {
-      "title": "Worktree kancaları",
-      "intro": "Worktree oluşturulurken veya silinirken çalışır. Yerel betikler bu bilgisayarda kalır. Ekibiniz {{file}} dosyasını paylaşır.",
-      "noFolder": "Bu projenin bu cihazda henüz bir klasörü yok.",
-      "noFile": "Bu projede {{file}} yok. Betikleri ekibinizle paylaşmak için bir tane ekleyin.",
+      "noFolder": "Bu projenin bu bilgisayarda henüz klasörü yok.",
       "fileError": "Depo dosyası okunamadı: {{error}}",
-      "found": "bulundu",
       "needsApproval": "Onay gerekiyor",
       "approved": "Onaylandı",
       "approve": "Onayla",
-      "revoke": "Onayları geri al",
-      "local": "yerel",
       "localHint": "Yalnızca bu bilgisayarda kaydedilir. Tek bir kabuk betiği olarak çalışır.",
-      "addLocal": "Yerel betik ekle",
-      "removeLocal": "Yerel betiği kaldır",
+      "removeLocal": "Komutu kaldır",
       "save": "Kaydet",
-      "variables": "Kullanılabilir değişkenler",
-      "varRoot": "Ana kopyanın yolu. .env gibi paylaşılan dosyaları worktree'ye kopyalamak için kullanışlı.",
-      "varWorktree": "Oluşturulan worktree'nin yolu. Kurulum buradan çalışır.",
-      "varName": "Worktree klasörünün adı.",
-      "whenToRun": "Kurulum ne zaman çalışsın",
-      "whenToRunHint": "Yeni bir worktree oluşturulduğundaki varsayılan.",
+      "variables": "Komutun kullanabileceği adlar",
+      "varRoot": "Proje klasörü. .env gibi dosyaları kopyaya taşımak için kullanışlı.",
+      "varWorktree": "Ayrı kopyanın klasörü. Komut orada çalışır.",
+      "varName": "O klasörün adı.",
+      "whenToRun": "İlk komutu çalıştır",
+      "whenToRunHint": "Her yeni ayrı kopya için.",
       "policyAsk": "Her seferinde sor",
-      "policyRun": "Varsayılan olarak çalıştır",
-      "policySkip": "Varsayılan olarak atla",
-      "wait": "Ajanı başlatmadan önce kurulumun bitmesini bekle",
-      "advanced": "Gelişmiş",
-      "advancedHint": "Komut kaynağı ve {{file}} ayrıntıları",
-      "sourceFile": "Yalnızca {{file}}",
-      "sourceFileHint": "Yalnızca depodaki komutları çalıştır; yerel komutları yok say.",
-      "sourceLocal": "Yalnızca yerel",
-      "sourceLocalHint": "{{file}} dosyasını yok say; yalnızca yerel komutlarınızı çalıştır.",
-      "sourceBoth": "İkisini de çalıştır",
-      "sourceBothHint": "Önce {{file}}, sonra yerel komutlarınız.",
+      "policyRun": "Her zaman",
+      "policySkip": "Hiçbir zaman",
+      "wait": "Ajan bitene kadar bekler",
+      "sourceFile": "Yalnızca projenin {{file}} dosyası",
+      "sourceFileHint": "Bu bilgisayardaki seninkiler çalışmaz.",
+      "sourceLocal": "Yalnızca seninkiler",
+      "sourceLocalHint": "{{file}} içindekiler çalışmaz.",
+      "sourceBoth": "İkisi de",
+      "sourceBothHint": "Önce {{file}}, sonra seninkiler.",
       "shared": {
-        "title": "Paylaşılan yollar",
-        "hint": "Yeni worktree'lerin ana kopyadan aldığı dosya ve klasörler. macOS'ta mümkünse anında kopyalanır; aksi halde bağlanır ve değişiklikler paylaşılır.",
-        "add": "Yol ekle",
+        "title": "Kopyalarla paylaşılacak dosyalar",
+        "hint": "Git .env gibi dosyaları dışarıda bırakır. Her ayrı kopyada olmaları için buraya ekle.",
+        "add": "Dosya ekle",
         "placeholder": "Bir yol yazın, örneğin .env veya node_modules…",
         "added": "eklendi",
         "addTyped": "{{path}} ekle",
         "remove": "{{path}} kaldır",
-        "empty": "Bu projede paylaşılan yol yok.",
-        "team": "Yalnızca bu bilgisayarda saklanır. Listeyi ekibinizle paylaşmak için bir .worktreeinclude dosyası (kopyalanır) veya nexum.yaml içinde sharedDirectories (bağlanır) commit edin."
-      }
+        "empty": "Henüz yok."
+      },
+      "source": "Hangi komutlar çalışır"
     },
     "leftOut": {
       "title": "Bazı dosyalar yeni worktree'ye kopyalanmadı",
@@ -3209,12 +3239,12 @@
       "delete": "Seçilenleri sil"
     },
     "project": {
-      "hint": "Bu projenin worktree'lerini hangi kuralların kaldıracağı.",
+      "hint": "Bu projenin ayrı kopyalarını hangi kurallar kaldırır.",
       "follow": "Uygulama kuralları",
       "off": "Kapalı",
       "custom": "Kendine özel"
     },
-    "settings": "Worktree temizliği",
+    "settings": "Eski ayrı kopyaları temizle",
     "settingsHint": "Birleştirilmiş, değişmemiş veya kullanılmayan ayrı kopyaları (worktree) kaldırır."
   },
   "taskRepos": {
@@ -3897,7 +3927,6 @@
     "noBoardsBody": "Depo sahibinin GitHub projeleri burada görünür."
   },
   "mcp": {
-    "intro": "Ajanlarının kullanabileceği araçlar. Bir sunucuyu bir kez ekle, hangi ajan ve projelerde olacağını seç.",
     "add": "Sunucu ekle",
     "addTitle": "MCP sunucusu ekle",
     "none": "Henüz sunucu yok.",
@@ -3940,7 +3969,9 @@
     "saving": "Kaydediliyor…",
     "failedFor": "{{who}}: {{why}}",
     "noProjects": "{{client}} bir sunucuyu yalnızca bazı projelerle sınırlayamaz.",
-    "byHand": "{{client}} için bunun komutu yok. Elle ekle"
+    "byHand": "{{client}} için bunun komutu yok. Elle ekle",
+    "fix": "Düzelt",
+    "noneHint": "Ajanlarına belgelerin veya bir veritabanı gibi şeyler ver."
   },
   "bots": {
     "new": "Yeni bot",
@@ -3992,8 +4023,8 @@
     }
   },
   "ssh": {
-    "hosts": "Ana makineler",
-    "empty": "Henüz ana makine yok",
+    "hosts": "Diğer bilgisayarlar",
+    "empty": "Henüz yok",
     "through": "{{host}} üzerinden",
     "state": {
       "off": "Bağlı değil",
@@ -4003,12 +4034,10 @@
     },
     "connect": "Bağlan",
     "disconnect": "Bağlantıyı kes",
-    "manage": "{{name}} yönet",
-    "manageShort": "Yönet",
     "rename": "Yeniden adlandır",
     "removeTitle": "{{name}} kaldırılsın mı?",
     "removeBody": "Bu listeden çıkar. O bilgisayarda ve SSH yapılandırmanızda hiçbir şey değişmez.",
-    "addHost": "Ana makine ekle",
+    "addHost": "Bilgisayar ekle",
     "fromConfig": "SSH yapılandırmanızdan",
     "configSearch": "Ana makine ara",
     "added": "Eklendi",
@@ -4105,7 +4134,8 @@
       "destroyBody": "Oluşturulurken belirlenen yok etme betiğini çalıştırır. Makinedeki her şey kaybolur.",
       "destroyYes": "Yok et",
       "removeBody": "Yalnızca bu listeden çıkar. Makine çalışmaya devam eder ve ücret oluşturabilir; “Makineyi yok et” onu sonlandırır."
-    }
+    },
+    "emptyHint": "Ajanları kendi sunucunda çalıştır."
   },
   "usage": {
     "ask": {
@@ -4116,7 +4146,7 @@
       "yes": "Aç"
     },
     "live": "Canlı kullanım",
-    "liveHint": "Uygulama görünürken her sağlayıcıya 15 dakikada bir, CLI'sinin mevcut oturumuyla sorar. Oturum bellekte kalır ve yalnızca o sağlayıcıya gider.",
+    "liveHint": "Limitlerini 15 dakikada bir, her ajanın mevcut girişiyle denetler.",
     "noAccount": "Henüz hesap yok",
     "copilot": "Aynı kişiyle oturum açmış GitHub CLI (gh) ile okunur.",
     "state": {
@@ -4147,11 +4177,11 @@
     "taken": "Bu tuşlar burada kullanılamaz. Başkalarını deneyin.",
     "notSet": "Ayarlanmadı",
     "group": {
-      "general": "Genel",
-      "tabs": "Sohbetler ve sekmeler",
-      "tools": "Araçlar",
-      "chats": "Sohbette",
-      "pages": "Terminalde veya sayfada"
+      "chats": "Sohbetler",
+      "most": "En çok kullanılanlar",
+      "panels": "Paneller ve sekmeler",
+      "terminal": "Terminal ve tarayıcı",
+      "window": "Ayarlar, arama ve yakınlaştırma"
     },
     "name": {
       "newChat": "Yeni sohbet",

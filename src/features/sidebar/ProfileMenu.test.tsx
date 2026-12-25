@@ -102,7 +102,8 @@ test('an account without a login here offers Sign in in Settings › Accounts', 
       <AccountsSection />
     </TooltipProvider>
   )
-  expect(screen.getByRole('button', { name: en.accounts.signInHere })).toBeInTheDocument()
+  expect(screen.getByText(en.accounts.signedOut)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: en.accounts.signIn })).toBeInTheDocument()
 })
 
 test('an account with no limits reading yet does not claim 0%', () => {

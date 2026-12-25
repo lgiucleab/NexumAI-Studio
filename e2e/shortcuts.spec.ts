@@ -1,7 +1,7 @@
 /** Shortcuts the user can change (Phase 4 §6.9.4): new keys work at once and are shown everywhere. */
 import { expect, test } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
-import { openSettings } from './fixtures/settings'
+import { openSettings, unfold } from './fixtures/settings'
 
 const K = en.keys
 
@@ -15,6 +15,7 @@ test('new keys open the Jump palette, the old ones no longer do, and the hint fo
   await expect(page.getByRole('status').filter({ hasText: K.press })).toBeVisible()
   await page.keyboard.press('Control+Shift+L')
   await expect(page.getByText(K.changed)).toBeVisible()
+  await unfold(page, K.group.panels)
   // The same keys as another one: both say so.
   await page.getByRole('button', { name: K.changeOf.replace('{{name}}', K.name.sidechat) }).click()
   await page.keyboard.press('Control+j')

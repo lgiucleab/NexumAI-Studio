@@ -5,15 +5,19 @@ import type { SavedCommand } from '../../lib/api'
 import { useApp } from '../../stores/app'
 import { terminals } from '../terminals/registry'
 
-/** The dialog's state: closed, adding one, or changing `command`. */
-export const useQuickDialog = create<{ open: boolean; command: SavedCommand | null }>()(() => ({
-  open: false,
-  command: null
-}))
+/** The dialog's state: closed, adding one (to `projectId`, else the active project), or changing `command`. */
+export const useQuickDialog = create<{
+  open: boolean
+  command: SavedCommand | null
+  projectId: string | null
+}>()(() => ({ open: false, command: null, projectId: null }))
 
-/** Opens the dialog, to change `command` or to add one. */
-export function openQuickDialog(command: SavedCommand | null = null) {
-  useQuickDialog.setState({ open: true, command })
+/** Opens the dialog, to change `command` or to add one (to `projectId`, else the active project). */
+export function openQuickDialog(
+  command: SavedCommand | null = null,
+  projectId: string | null = null
+) {
+  useQuickDialog.setState({ open: true, command, projectId })
 }
 
 /** Types a command line into terminal `termKey`; a prompt opens its chat instead. */

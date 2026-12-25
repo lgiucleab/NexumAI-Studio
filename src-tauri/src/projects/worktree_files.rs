@@ -13,7 +13,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 /// The list of ignored paths to copy, one literal path per line.
-const INCLUDE_FILE: &str = ".worktreeinclude";
+pub(super) const INCLUDE_FILE: &str = ".worktreeinclude";
 /// Orca's limits: a bigger list is ignored, later entries are dropped.
 const MAX_FILE: u64 = 256 * 1024;
 const MAX_ENTRIES: usize = 1000;
@@ -56,7 +56,7 @@ pub fn clean_path(raw: &str) -> Option<String> {
 
 /// The usable entries of a `.worktreeinclude`. As in Orca they are literal paths: globs and
 /// `!` lines are skipped.
-fn parse_include(text: &str) -> Vec<String> {
+pub(super) fn parse_include(text: &str) -> Vec<String> {
     let mut seen = HashSet::new();
     text.lines()
         .map(str::trim)

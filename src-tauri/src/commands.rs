@@ -1232,6 +1232,16 @@ pub fn projects_reorder(state: State<'_, AppState>, ids: Vec<Uuid>) -> Result<()
     Ok(projects::reorder(&state.ready()?.db, &ids)?)
 }
 
+/// Calls a project something else; a blank name is refused.
+#[tauri::command]
+pub fn projects_rename(state: State<'_, AppState>, id: Uuid, name: String) -> Result<(), ApiError> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err(ApiError::new("project.no_name", "a project needs a name"));
+    }
+    Ok(projects::rename(&state.ready()?.db, id, name)?)
+}
+
 /// Adds a project folder.
 #[tauri::command]
 pub fn projects_add(state: State<'_, AppState>, path: PathBuf) -> Result<Project, ApiError> {

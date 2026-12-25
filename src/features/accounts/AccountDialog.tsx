@@ -1,20 +1,27 @@
 /**
- * Add or edit an account: its provider (when adding), name, color, icon, and (when
- * adding, and no account of that provider uses it yet) whether to use the
- * CLI's existing default login.
+ * Add or edit an account. Adding asks for its agent and a name; its color and (when no account of
+ * that agent uses it yet) whether to use the CLI's existing login are under "More options".
+ * Editing has its name, color and icon.
  */
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle
+} from '../../components/ui/dialog'
 import type { Account, ClientKind } from '../../lib/api'
 import { cn } from '../../lib/cn'
 import { useApp } from '../../stores/app'
 import { useSetup } from '../../stores/setup'
-import { CLIENT_ORDER } from '../chat/switchTargets'
-import { ClientBadge } from '../../components/ClientBadge'
+import { Field } from '../../components/Field'
+import { MoreOptions } from '../settings/rows'
+import { AgentPicker } from './AgentPicker'
 import { ACCOUNT_ICONS } from './mark'
 
 /** The colors an account can take (plan 1b, Global Constraints). */
@@ -48,6 +55,7 @@ export function AccountDialog({ open, editing, client: preset, onOpenChange, onA
   const [useDefault, setUseDefault] = useState(defaultFree)
   // A CLI with one sign-in per computer has one account, on that sign-in.
   const single = useSetup((s) => s.agents[client]?.severalAccounts === false)
+  const nameId = useId()
   const taken = !editing && single && accounts.some((a) => a.client === client)
 
   /** Saves and closes; adding hands the new account to `onAdded`. */
@@ -72,9 +80,31 @@ export function AccountDialog({ open, editing, client: preset, onOpenChange, onA
     }
   }
 
+  const colors = (
+    <div className="flex flex-col gap-1 py-3 text-[13px] text-muted-foreground">
+      {t('accounts.color')}
+      <div className="flex gap-2" role="radiogroup" aria-label={t('accounts.color')}>
+        {ACCOUNT_COLORS.map((c) => (
+          <button
+            key={c}
+            type="button"
+            role="radio"
+            aria-checked={c === color}
+            aria-label={c}
+            onClick={() => setColor(c)}
+            className={cn(
+              'h-6 w-6 rounded-full',
+              c === color && 'ring-2 ring-foreground ring-offset-2 ring-offset-background-secondary'
+            )}
+            style={{ background: c }}
+          />
+        ))}
+      </div>
+    </div>
+  )
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="w-[560px]">
         <DialogTitle>{t(editing ? 'accounts.editTitle' : 'accounts.add')}</DialogTitle>
         <form
           className="flex flex-col gap-3"
@@ -85,29 +115,8 @@ export function AccountDialog({ open, editing, client: preset, onOpenChange, onA
         >
           {!editing && (
             <div className="flex flex-col gap-1 text-[13px] text-muted-foreground">
-              {t('accounts.provider')}
-              <div
-                className="flex flex-wrap gap-1.5"
-                role="radiogroup"
-                aria-label={t('accounts.provider')}
-              >
-                {CLIENT_ORDER.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    role="radio"
-                    aria-checked={c === client}
-                    onClick={() => setClient(c)}
-                    className={cn(
-                      'flex items-center gap-1.5 rounded-md border border-input px-2.5 py-1 text-[13px] text-muted-foreground',
-                      c === client && 'border-primary bg-primary-soft text-foreground'
-                    )}
-                  >
-                    <ClientBadge client={c} size={15} />
-                    {t(`clients.${c}`)}
-                  </button>
-                ))}
-              </div>
+              <p>{t('accounts.choose')}</p>
+              <AgentPicker value={client} onChange={setClient} />
               {/* OpenCode is the way in for people building with their own provider API key. */}
               {client === 'open_code' && (
                 <p className="text-[13px] text-faint">{t('accounts.openCodeByok')}</p>
@@ -119,36 +128,17 @@ export function AccountDialog({ open, editing, client: preset, onOpenChange, onA
               )}
             </div>
           )}
-          <label className="flex flex-col gap-1 text-[13px] text-muted-foreground">
-            {t('accounts.name')}
+          <Field label={t('accounts.name')} htmlFor={nameId} hint={t('accounts.nameHint')}>
             <Input
-              autoFocus
+              id={nameId}
+              aria-describedby={`${nameId}-hint`}
+              autoFocus={!!editing}
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={t('accounts.namePlaceholder')}
             />
-          </label>
-          <div className="flex flex-col gap-1 text-[13px] text-muted-foreground">
-            {t('accounts.color')}
-            <div className="flex gap-2" role="radiogroup" aria-label={t('accounts.color')}>
-              {ACCOUNT_COLORS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  role="radio"
-                  aria-checked={c === color}
-                  aria-label={c}
-                  onClick={() => setColor(c)}
-                  className={cn(
-                    'h-6 w-6 rounded-full',
-                    c === color &&
-                      'ring-2 ring-foreground ring-offset-2 ring-offset-background-secondary'
-                  )}
-                  style={{ background: c }}
-                />
-              ))}
-            </div>
-          </div>
+          </Field>
+          {editing && colors}
           {editing && (
             <div className="flex flex-col gap-1 text-[13px] text-muted-foreground">
               {t('accounts.icon')}
@@ -176,26 +166,30 @@ export function AccountDialog({ open, editing, client: preset, onOpenChange, onA
               </div>
             </div>
           )}
-          {!editing && defaultFree && !single && (
-            <label className="flex items-start gap-2 text-[13px]">
-              <Switch className="mt-0.5" checked={useDefault} onCheckedChange={setUseDefault} />
-              <span>
-                {t('accounts.useDefault')}
-                <DialogDescription className="mt-0.5 mb-0">
-                  {t('accounts.useDefaultHint', { client: t(`clients.${client}`) })}
-                </DialogDescription>
-              </span>
-            </label>
+          {!editing && (
+            <MoreOptions>
+              {colors}
+              {defaultFree && !single && (
+                <label className="flex items-start gap-2 py-3 text-[13px]">
+                  <Switch className="mt-0.5" checked={useDefault} onCheckedChange={setUseDefault} />
+                  <span>
+                    {t('accounts.useDefault')}
+                    <DialogDescription className="mt-0.5 mb-0">
+                      {t('accounts.useDefaultHint', { client: t(`clients.${client}`) })}
+                    </DialogDescription>
+                  </span>
+                </label>
+              )}
+            </MoreOptions>
           )}
-          <Button
-            type="submit"
-            disabled={!name.trim() || taken}
-            variant="default"
-            size="sm"
-            className="self-end"
-          >
-            {t(editing ? 'accounts.save' : 'accounts.create')}
-          </Button>
+          <DialogFooter>
+            <Button type="button" size="sm" variant="ghost" onClick={() => onOpenChange(false)}>
+              {t('common.cancel')}
+            </Button>
+            <Button type="submit" size="sm" disabled={!name.trim() || taken}>
+              {t(editing ? 'accounts.save' : 'accounts.signIn')}
+            </Button>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

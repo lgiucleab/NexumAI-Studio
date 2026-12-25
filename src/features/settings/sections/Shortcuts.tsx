@@ -1,6 +1,7 @@
 /**
  * Settings → Shortcuts: every shortcut of the app with its keys, which can be recorded, removed or
- * set back, and the file they are saved in.
+ * set back, and the file they are saved in. The most used are shown; the others are folded by
+ * what they are for, until something is searched.
  */
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -57,6 +58,16 @@ export function ShortcutsSection() {
       (keys !== null && accelText(keys).toLowerCase().includes(q))
     )
   })
+  /** The rows of `list`. */
+  const rowsOf = (list: typeof SHORTCUTS) =>
+    list.map(({ id }) => (
+      <Row
+        key={id}
+        id={id}
+        recording={recording === id}
+        onRecord={(on) => setRecording(on ? id : null)}
+      />
+    ))
   return (
     <div>
       <div data-setting="shortcuts" className="flex flex-wrap items-center gap-2 pt-1 pb-3">
@@ -86,29 +97,25 @@ export function ShortcutsSection() {
       {shown.length === 0 && (
         <p className="text-settings-detail text-muted-foreground">{t('keys.none')}</p>
       )}
-      {KEY_GROUPS.map((group) => {
-        const rows = shown.filter((s) => s.group === group)
-        return (
-          rows.length > 0 && (
-            <section key={group} className="pb-4">
-              <h3 className="text-settings-detail pt-1 font-medium tracking-wide text-muted-foreground uppercase">
-                {t(`keys.group.${group}`)}
-              </h3>
-              <div className={ROWS}>
-                {rows.map(({ id }) => (
-                  <Row
-                    key={id}
-                    id={id}
-                    recording={recording === id}
-                    onRecord={(on) => setRecording(on ? id : null)}
-                  />
-                ))}
-              </div>
+      {q ? (
+        <div className={ROWS}>{rowsOf(shown)}</div>
+      ) : (
+        KEY_GROUPS.map((group) => {
+          const rows = rowsOf(SHORTCUTS.filter((s) => s.group === group))
+          const title = t(`keys.group.${group}`)
+          return group === 'most' ? (
+            <section key={group} aria-label={title}>
+              <h3 className="text-[13px] font-medium text-muted-foreground">{title}</h3>
+              <div className={ROWS}>{rows}</div>
             </section>
+          ) : (
+            <MoreOptions key={group} title={title}>
+              {rows}
+            </MoreOptions>
           )
-        )
-      })}
-      <p className="text-settings-detail text-muted-foreground">{t('keys.stay')}</p>
+        })
+      )}
+      <p className="mt-3 text-settings-detail text-muted-foreground">{t('keys.stay')}</p>
       <MoreOptions>
         <SettingRow id="keysFile" title={t('keys.file')}>
           <Button

@@ -4,6 +4,7 @@
  * the window calls. Components read this store and call its
  * actions; only this file talks to the backend API.
  */
+import { saveProjectPrefs, savedProjectPrefs, type ProjectPrefs } from '../lib/project-prefs'
 import { useBrowserPrefs } from '../lib/browserPrefs'
 import { useOwnHistory } from '../lib/terminal/history'
 import { arrayMove } from '@dnd-kit/sortable'
@@ -242,6 +243,8 @@ export type State = {
   /** Lines changed in each project's own folder (by project id), and in each worktree
    * session's worktree against its base (by `targetKey`, `s:<id>`); null = not a repository. */
   counts: Record<string, DiffCounts | null>
+  /** How new chats of each project start, where the user chose it. */
+  projectPrefs: Record<string, ProjectPrefs>
   /** Whether the right (Changes) panel is open. */
   rightPanel: boolean
   /** The right panel's tabs by project id; a project without any shows `DEFAULT_TABS`. */
@@ -397,6 +400,10 @@ export type Actions = {
   projectAdded(project: Project): Promise<void>
   /** Forgets a project and its chats on every device (the folder stays). */
   removeProject(projectId: string): Promise<void>
+  /** Calls a project something else on every device. */
+  renameProject(projectId: string, name: string): Promise<void>
+  /** Changes how a project's new chats start. */
+  setProjectPrefs(projectId: string, change: ProjectPrefs): void
   /** Moves a project to `index` in the sidebar (a drag) and saves the order; a failure puts it back. */
   moveProject(projectId: string, index: number): Promise<void>
   /** Picks this device's folder for a synced project that has none. */
@@ -620,6 +627,7 @@ export const initialState: State = {
   repos: {},
   gitOutput: {},
   counts: {},
+  projectPrefs: savedProjectPrefs(),
   // Closed at first in an extra window, which is small and leaves the main one's choice alone.
   rightPanel: isMain && localStorage.getItem(RIGHT_PANEL_KEY) === 'true',
   panelTabs: parseTabs(localStorage.getItem(TABS_KEY)),
@@ -789,10 +797,13 @@ export function noRepo(state: State, projectId: string): boolean {
   return none && !holdsRepos(state, projectId)
 }
 
-/** A new session gets a worktree by default when another one is active and
- * the project can have worktrees. */
+/** Whether a new session gets a worktree when nobody says: as the project's settings ask, else
+ * when another one is active; never when the project can't have worktrees. */
 export function worktreeDefault(state: State, projectId: string): boolean {
-  return anotherActive(state, projectId) && canWorktree(state, projectId)
+  const chosen = state.projectPrefs[projectId]?.chats
+  return (
+    (chosen ? chosen === 'copy' : anotherActive(state, projectId)) && canWorktree(state, projectId)
+  )
 }
 
 /** Whether the draft for `projectId` will get a worktree of its own. */
@@ -821,11 +832,11 @@ export function accountOf(
 }
 
 /**
- * The account a new chat of the project starts with: the one picked, else the last one used in
- * the project, else the only one or the last one used anywhere. Undefined when nothing says which.
+ * The account a new chat of the project starts with: the one picked, else the project's usual
+ * one, else the last one used in the project, else the only one or the last one used anywhere. Undefined when nothing says which.
  */
 export function draftAccount(
-  state: Pick<State, 'accounts' | 'hostAccounts' | 'sessions' | 'draft'>,
+  state: Pick<State, 'accounts' | 'hostAccounts' | 'sessions' | 'draft' | 'projectPrefs'>,
   projectId: string
 ): Account | undefined {
   /** The account of the newest chat made on this computer. */
@@ -838,6 +849,7 @@ export function draftAccount(
   }
   return (
     accountOf(state, state.draft.accountId) ??
+    state.accounts.find((a) => a.id === state.projectPrefs[projectId]?.account) ??
     last(state.sessions[projectId]) ??
     (state.accounts.length === 1 ? state.accounts[0] : last(Object.values(state.sessions).flat()))
   )
@@ -2630,6 +2642,23 @@ export const useApp = create<State & Actions>()((set, get) => {
           activeProject: s.activeProject === projectId ? (projects[0]?.id ?? null) : s.activeProject
         }
       })
+    },
+
+    async renameProject(projectId, name) {
+      if (await attempt(() => api.projectsRename(projectId, name).then(() => true))) {
+        set((s) => ({
+          projects: s.projects.map((p) => (p.id === projectId ? { ...p, name } : p))
+        }))
+      }
+    },
+
+    setProjectPrefs(projectId, change) {
+      const projectPrefs = {
+        ...get().projectPrefs,
+        [projectId]: { ...get().projectPrefs[projectId], ...change }
+      }
+      set({ projectPrefs })
+      saveProjectPrefs(projectPrefs)
     },
 
     async moveProject(projectId, index) {

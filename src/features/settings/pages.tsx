@@ -46,15 +46,10 @@ export function GeneralPage() {
 
 /** The services, tools and computers agents can use. */
 export function ConnectionsPage() {
-  const { t } = useTranslation()
   return (
     <>
       <IntegrationsSection />
-      <div className="border-y border-border">
-        <FoldRow id="mcp" title={t('settings.mcpTitle')} description={t('mcp.intro')}>
-          <McpServersSection />
-        </FoldRow>
-      </div>
+      <McpServersSection />
       <HostList />
       <MoreOptions>
         <SshOptions />

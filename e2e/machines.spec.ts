@@ -68,7 +68,7 @@ test('a machine is made after a yes, is a host, and is destroyed again', async (
   await page.getByRole('dialog').getByRole('button', { name: en.ssh.notNow }).click()
   await openSettings(page, 'connections')
   const row = page.getByRole('listitem', { name: 'sandbox' })
-  await row.getByRole('button', { name: en.ssh.manage.replace('{{name}}', 'sandbox') }).click()
+  await row.getByRole('button', { name: en.accounts.menu.replace('{{name}}', 'sandbox') }).click()
   await page.getByRole('menuitem', { name: M.destroy }).click()
   await expect(key).toContainText(M.destroyBody)
   await key.getByRole('button', { name: M.destroyYes }).click()

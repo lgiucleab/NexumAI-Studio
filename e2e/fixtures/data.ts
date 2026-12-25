@@ -61,7 +61,6 @@ export const syncStatus: SyncStatus = {
   configured: false,
   signedIn: false,
   email: null,
-  enabled: false,
   deviceReady: false,
   accountHasData: null,
   syncUrl: null

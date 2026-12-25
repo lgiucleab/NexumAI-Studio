@@ -13,7 +13,7 @@ test('Claude signs in through the browser, after a second try', async ({ page })
   await page.goto('/e2e/index.html')
   await openSettings(page, 'accounts')
   const row = page.getByRole('list', { name: en.settings.accounts.title })
-  await row.getByRole('button', { name: T.signInHere }).first().click()
+  await row.getByRole('button', { name: T.signIn, exact: true }).first().click()
 
   await expect(page.getByText(T.signInWaiting)).toBeVisible()
   await page.screenshot({ path: 'test-results/sign-in-waiting.png', animations: 'disabled' })

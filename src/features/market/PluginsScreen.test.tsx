@@ -187,7 +187,7 @@ test("plugins from other computers that aren't here offer Install", async () => 
 test('no accounts shows the add-account banner', () => {
   show({}, [])
   fireEvent.click(screen.getByRole('button', { name: 'Add a Claude account' }))
-  expect(screen.getByRole('radio', { name: 'Claude' })).toHaveAttribute('aria-checked', 'true')
+  expect(screen.getByRole('radio', { name: /^Claude/ })).toHaveAttribute('aria-checked', 'true')
 })
 
 test('cli missing shows the banner', () => {

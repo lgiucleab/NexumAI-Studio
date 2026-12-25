@@ -542,7 +542,7 @@ test("with no saved command, Add a command opens the project's command dialog", 
   render(<BrowserTab />)
   expect(screen.queryByRole('button', { name: en.browser.run })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: en.browser.addCommand }))
-  expect(useQuickDialog.getState()).toEqual({ open: true, command: null })
+  expect(useQuickDialog.getState()).toEqual({ open: true, command: null, projectId: null })
 })
 
 test('the page menu moves a tab to another profile, which loads its page again, and opens Settings', async () => {

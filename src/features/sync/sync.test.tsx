@@ -14,7 +14,6 @@ const synced: SyncStatus = {
   configured: true,
   signedIn: true,
   email: 'user@example.com',
-  enabled: true,
   deviceReady: true,
   accountHasData: null,
   syncUrl: 'https://sync.example.dev'
@@ -89,7 +88,7 @@ test('wipe_needs_confirmation', async () => {
   const wipe = vi.fn(async () => {})
   useSync.setState({ status: synced, devices: [{ id: 'd1', thisDevice: true, name: null }], wipe })
   render(<SyncSettings />)
-  fireEvent.click(screen.getByRole('button', { name: /Delete synced data/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Delete…', hidden: true }))
   const confirm = screen.getByRole('button', { name: 'Delete synced data' })
   expect(confirm).toBeDisabled()
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'DELETE' } })
@@ -167,7 +166,7 @@ test('devices show their names and can be renamed', async () => {
   })
   render(<Devices />)
   expect(screen.getByText('MacBook Pro')).toBeInTheDocument()
-  expect(screen.getByText('This device')).toBeInTheDocument()
+  expect(screen.getByText('This computer')).toBeInTheDocument()
   // An unnamed device keeps its short id.
   expect(screen.getByText('Device abcdef')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Rename Device abcdef' }))
@@ -175,4 +174,20 @@ test('devices show their names and can be renamed', async () => {
   fireEvent.change(field, { target: { value: 'Office PC' } })
   fireEvent.keyDown(field, { key: 'Enter' })
   expect(renameDevice).toHaveBeenCalledWith('d2-abcdef', 'Office PC')
+})
+
+test('synced: Sync now asks for one, and adding a device explains how', () => {
+  const syncNow = vi.fn(async () => {})
+  useSync.setState({
+    status: synced,
+    devices: [{ id: 'd1', thisDevice: true, name: null }],
+    syncNow
+  })
+  render(<SyncSettings />)
+  fireEvent.click(screen.getByRole('button', { name: 'Sync now' }))
+  expect(syncNow).toHaveBeenCalled()
+  const add = screen.getByRole('button', { name: 'Add a device' })
+  expect(add).toHaveAttribute('aria-expanded', 'false')
+  fireEvent.click(add)
+  expect(screen.getByText(/sign in with the same account/)).toBeInTheDocument()
 })

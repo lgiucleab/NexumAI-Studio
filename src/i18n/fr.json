@@ -169,7 +169,8 @@
     "hooks": {
       "untrusted": "Ce script doit être approuvé avant de s'exécuter.",
       "archive_failed": "Le script d'archivage a échoué, le worktree a donc été conservé.",
-      "bad_path": "Utilisez un chemin dans le projet, comme .env ou node_modules."
+      "bad_path": "Utilisez un chemin dans le projet, comme .env ou node_modules.",
+      "file_there": "Le projet a déjà ce fichier. Modifiez-le directement."
     },
     "cleanup": {
       "changed": "Ce worktree contient de nouvelles modifications qui n’existent nulle part ailleurs : il a été conservé."
@@ -306,21 +307,16 @@
     "useDefault": "Utiliser la connexion que j'ai déjà",
     "useDefaultHint": "NexumAI Studio lance {{client}} avec son dossier de réglages habituel, donc une connexion existante est utilisée telle quelle.",
     "provider": "Fournisseur",
-    "create": "Ajouter",
     "save": "Enregistrer",
     "signIn": "Se connecter",
     "checkStatus": "Vérifier l'état",
     "edit": "Modifier",
     "remove": "Retirer",
-    "ring": "{{name}} · {{client}} · {{pct}} %",
-    "ringNoUsage": "{{name}} · {{client}} · limites pas encore lues",
     "signedIn": "Connecté",
     "signedOut": "Non connecté",
     "statusUnknown": "État inconnu",
     "signInTitle": "Se connecter à {{name}}",
     "signInHint": "Suivez les étapes dans le terminal. Fermez cette fenêtre une fois terminé.",
-    "signedOutHere": "Non connecté sur cet appareil",
-    "signInHere": "Se connecter sur cet appareil…",
     "icon": "Icône",
     "iconInitial": "Initiale",
     "menu": "Options de {{name}}",
@@ -341,7 +337,18 @@
     "signInFailed": "La connexion n'a pas abouti",
     "signInFailedHint": "Réessayez, ou utilisez le terminal pour voir ce que dit Claude Code.",
     "signInTerminal": "Utiliser plutôt le terminal",
-    "signInRetry": "Réessayer"
+    "signInRetry": "Réessayer",
+    "checkFailed": "Impossible de vérifier si vous êtes connecté",
+    "cantTell": "{{client}} n'indique pas si vous êtes connecté",
+    "choose": "Choisissez l'agent.",
+    "moreAgents": "{{n}} autres agents",
+    "nameHint": "Vous seul le voyez.",
+    "plans": {
+      "claude": "Claude Pro, Max ou Team",
+      "codex": "ChatGPT Plus ou Pro",
+      "gemini": "Compte Google",
+      "open_code": "Nombreux fournisseurs"
+    }
   },
   "settings": {
     "back": "Retour",
@@ -408,8 +415,6 @@
       "cancel": "Annuler"
     },
     "accounts": {
-      "addBody": "Claude Code, Codex CLI, Gemini CLI ou OpenCode.",
-      "addButton": "Ajouter",
       "switch": "Changer de compte quand une limite est atteinte",
       "switchDescription": "{{client}}. Choisit le compte auquel il reste le plus de limite.",
       "canBeUsed": "Utilisable",
@@ -568,8 +573,8 @@
       "betaHint": "Personne n'a encore essayé cet agent ici avec un vrai compte.",
       "docs": "Page d'installation",
       "loginSlash": "Quand la CLI s'ouvre, tapez {{command}} pour vous connecter.",
-      "title": "Agents",
-      "hint": "Installer, mettre à jour ou se connecter à chaque agent."
+      "title": "Installer ou mettre à jour des agents",
+      "hint": "Tous les agents que l'app peut utiliser, et ceux présents sur cet ordinateur."
     },
     "terminal": {
       "colors": "Couleurs",
@@ -644,11 +649,6 @@
       "encrypted": "Conservé chiffré sur cet ordinateur."
     },
     "integrations": {
-      "intro": "D’où la page Tâches tire les tickets et les pull requests.",
-      "github": "Via votre gh.",
-      "gitlab": "Via votre glab.",
-      "linear": "Une clé personnelle créée dans Linear, gardée dans le trousseau de votre système.",
-      "jira": "Cloud ou votre propre serveur. Site, e-mail et jeton, dans le trousseau.",
       "signedInAs": "Connecté en tant que {{who}}",
       "checking": "Vérification…",
       "unknown": "Vérification impossible",
@@ -658,7 +658,7 @@
       "disconnect": "Déconnecter",
       "disconnectTitle": "Déconnecter {{source}} ?",
       "disconnectBody": "La clé est supprimée de cet ordinateur. Il en faudra une pour vous reconnecter. L’ancienne marche tant que vous ne la supprimez pas là-bas aussi.",
-      "install": "Comment l’installer",
+      "install": "Comment configurer",
       "signIn": "Se connecter dans un terminal",
       "makeKey": "Créer une clé",
       "linearHelp": "Collez une clé d’API personnelle. Elle reste dans le trousseau de votre système et n’est envoyée qu’à Linear.",
@@ -666,7 +666,12 @@
       "site": "Site",
       "user": "E-mail ou nom d’utilisateur (facultatif)",
       "key": "Clé ou jeton",
-      "wrongKey": "Refusé. Vérifiez ce que vous avez collé et réessayez."
+      "wrongKey": "Refusé. Vérifiez ce que vous avez collé et réessayez.",
+      "viaApp": "Connecté avec l'app {{name}} de cet ordinateur",
+      "needsApp": "Nécessite d'abord l'app de {{name}}",
+      "work": "Travaillez sur des tickets",
+      "again": "Se reconnecter",
+      "newKey": "Utiliser une autre clé"
     },
     "themes": {
       "title": "Couleurs",
@@ -698,20 +703,46 @@
     "intro": {
       "general": "Votre nom, la langue et les mises à jour.",
       "appearance": "L’apparence de l’app.",
-      "accounts": "Vos comptes connectés et les agents installés.",
+      "accounts": "Les comptes avec lesquels vous êtes connecté.",
       "chat": "Ce qui se passe pendant qu’un agent travaille.",
       "notifications": "Quand l’app vous prévient. Enregistré sur cet ordinateur uniquement.",
-      "connections": "Services, outils et autres ordinateurs que vos agents peuvent utiliser.",
+      "connections": "Services et ordinateurs que vos agents peuvent utiliser.",
       "browser": "Le navigateur intégré.",
       "code": "Modifier des fichiers et lancer des commandes.",
-      "shortcuts": "Cliquez sur un raccourci pour le modifier.",
-      "sync": "Vos autres appareils et ce que l’app partage."
+      "shortcuts": "Cliquez sur un raccourci pour le changer.",
+      "sync": "Vos autres appareils, et ce que l'app partage."
     },
-    "mcpTitle": "Outils pour les agents (MCP)",
+    "mcpTitle": "Outils pour les agents",
     "phone": {
       "title": "Téléphone",
       "hint": "Répondez aux agents depuis votre téléphone.",
       "open": "Configurer"
+    },
+    "options": "Options",
+    "project": {
+      "name": "Nom",
+      "account": "Compte habituel",
+      "accountHint": "Les nouvelles discussions commencent avec lui.",
+      "accountLast": "Le dernier utilisé",
+      "chats": "Nouvelles discussions",
+      "chatsHint": "Une copie séparée évite que deux discussions modifient les mêmes fichiers. Si besoin : quand une autre discussion travaille.",
+      "chatsAuto": "Copie séparée si besoin",
+      "chatsFolder": "Travailler dans le dossier du projet",
+      "chatsCopy": "Obtenir une copie séparée",
+      "run": "Bouton d'exécution",
+      "runHint": "Ce que ▶ lance.",
+      "addCommand": "Ajouter une commande",
+      "advanced": "Avancé : scripts, fichiers partagés, nettoyage",
+      "setup": "À la création d'une copie séparée",
+      "setupHint": "Par exemple, installer des paquets.",
+      "archive": "À la suppression d'une copie séparée",
+      "archiveHint": "Par exemple, arrêter un serveur qu'elle a lancé.",
+      "share": "Partager ces réglages avec votre équipe",
+      "shareHint": "Enregistre les scripts et fichiers partagés dans {{file}}, dans le projet.",
+      "shareThere": "Votre équipe reçoit ce que contient {{file}}, dans le projet. Modifiez-le là.",
+      "shareSave": "Enregistrer",
+      "shared": "Enregistré dans {{files}}. Faites un commit pour que votre équipe le reçoive.",
+      "remove": "Retirer de l'app…"
     }
   },
   "layout": {
@@ -1675,7 +1706,6 @@
   },
   "sync": {
     "title": "Synchronisation",
-    "on": "Activée",
     "result": {
       "approved": "Vous êtes connecté à NexumAI Studio",
       "close": "Vous pouvez fermer cet onglet et revenir à NexumAI Studio.",
@@ -1683,12 +1713,8 @@
       "retry": "Revenez à NexumAI Studio et réessayez."
     },
     "notConfigured": "La synchronisation n'est pas disponible dans cette version de NexumAI Studio.",
-    "notAllowed": "La synchronisation n'est pas activée pour ce compte.",
     "heroTitle": "Vos projets et conversations sur chaque ordinateur",
     "heroBody": "Chiffrée de bout en bout. Seuls vos appareils et votre clé de récupération peuvent lire vos données ; le serveur de synchronisation ne le peut pas.",
-    "browserNote": "La connexion s'ouvre dans votre navigateur. Vos connexions aux CLI (Claude Code, Codex, …) ne sont jamais synchronisées.",
-    "signIn": "Se connecter pour synchroniser",
-    "signingIn": "Terminez la connexion dans votre navigateur…",
     "setupTitle": "Configurer la synchronisation",
     "setupBody": "C'est le premier appareil de ce compte. NexumAI Studio va créer une clé de récupération que vous devrez conserver.",
     "setupButton": "Configurer la synchronisation sur cet appareil",
@@ -1734,11 +1760,10 @@
     "uploading": "Envoi de {{pushed}} sur {{total}}",
     "clockSkew": "L'horloge de cet ordinateur a plus de 5 minutes d'écart. Vérifiez ses réglages de date et d'heure.",
     "devices": "Appareils",
-    "thisDevice": "Cet appareil",
+    "thisDevice": "Cet ordinateur",
     "otherDevice": "Appareil {{id}}",
     "remove": "Retirer",
     "removeNote": "Retirer un appareil change la clé de synchronisation, il ne pourra donc rien lire de nouveau.",
-    "deleteData": "Supprimer les données synchronisées…",
     "done": "Terminé",
     "signOut": "Se déconnecter",
     "notNow": "Pas maintenant",
@@ -1754,7 +1779,19 @@
     "startAgain": "Recommencer",
     "deviceName": "Nom de l'appareil",
     "rename": "Renommer {{name}}",
-    "renameShort": "Renommer"
+    "renameShort": "Renommer",
+    "onTitle": "La synchronisation est activée",
+    "encrypted": "Chiffré avant de quitter cet ordinateur.",
+    "now": "Synchroniser maintenant",
+    "addDevice": "Ajouter un appareil",
+    "addDeviceBody": "Ouvrez NexumAI Studio sur l'autre ordinateur et connectez-vous avec le même compte. Les deux écrans affichent alors le même code, que vous approuvez ici.",
+    "more": "Clé de récupération, déconnexion, suppression",
+    "keyTitle": "Clé de récupération",
+    "keyHint": "Le seul moyen de revenir si vous perdez tous vos appareils. Vous l'avez enregistrée en configurant la synchronisation.",
+    "signOutHere": "Se déconnecter sur cet ordinateur",
+    "signOutHint": "Vos discussions restent ici.",
+    "deleteHint": "Du serveur. Vos autres appareils cessent de se synchroniser.",
+    "deleteShort": "Supprimer…"
   },
   "setup": {
     "title": "Configurer cet appareil",
@@ -2024,7 +2061,9 @@
     "done_other": "Copié. {{count}} éléments remplacés ont été sauvegardés.",
     "noTargets": "Ajoutez un autre compte Claude pour partager la configuration avec lui.",
     "cancel": "Annuler",
-    "close": "Fermer"
+    "close": "Fermer",
+    "short": "Ne copie jamais les connexions.",
+    "open": "Copier…"
   },
   "notify": {
     "permissionTitle": "Autorisation requise · {{account}}",
@@ -3036,50 +3075,41 @@
       "run": "Exécuter"
     },
     "settings": {
-      "title": "Hooks de worktree",
-      "intro": "S'exécutent à la création ou à la suppression des worktrees. Les scripts locaux restent sur cet ordinateur. Votre équipe partage {{file}}.",
-      "noFolder": "Ce projet n'a pas encore de dossier sur cet appareil.",
-      "noFile": "Aucun {{file}} dans ce projet. Ajoutez-en un pour partager des scripts avec votre équipe.",
+      "noFolder": "Ce projet n'a pas encore de dossier sur cet ordinateur.",
       "fileError": "Impossible de lire le fichier du dépôt : {{error}}",
-      "found": "trouvé",
       "needsApproval": "Approbation requise",
       "approved": "Approuvé",
       "approve": "Approuver",
-      "revoke": "Retirer les approbations",
-      "local": "local",
       "localHint": "Enregistré uniquement sur cet ordinateur. S'exécute comme un seul script shell.",
-      "addLocal": "Ajouter un script local",
-      "removeLocal": "Supprimer le script local",
+      "removeLocal": "Retirer la commande",
       "save": "Enregistrer",
-      "variables": "Variables disponibles",
-      "varRoot": "Chemin de la copie principale. Utile pour copier des fichiers partagés, comme .env, dans le worktree.",
-      "varWorktree": "Chemin du worktree en cours de création. La préparation s'exécute ici.",
-      "varName": "Nom du dossier du worktree.",
-      "whenToRun": "Quand exécuter la préparation",
-      "whenToRunHint": "Le comportement par défaut à la création d'un worktree.",
+      "variables": "Noms utilisables dans une commande",
+      "varRoot": "Le dossier du projet. Utile pour copier des fichiers comme .env dans la copie.",
+      "varWorktree": "Le dossier de la copie séparée. La commande s'y exécute.",
+      "varName": "Le nom de ce dossier.",
+      "whenToRun": "Exécuter la première commande",
+      "whenToRunHint": "Pour chaque nouvelle copie séparée.",
       "policyAsk": "Demander à chaque fois",
-      "policyRun": "Exécuter par défaut",
-      "policySkip": "Ignorer par défaut",
-      "wait": "Attendre la fin de la préparation avant de démarrer l'agent",
-      "advanced": "Avancé",
-      "advancedHint": "Source des commandes et détails de {{file}}",
-      "sourceFile": "{{file}} uniquement",
-      "sourceFileHint": "N'exécuter que les commandes du dépôt ; ignorer les commandes locales.",
-      "sourceLocal": "Local uniquement",
-      "sourceLocalHint": "Ignorer {{file}} ; n'exécuter que vos commandes locales.",
-      "sourceBoth": "Exécuter les deux",
-      "sourceBothHint": "{{file}} d'abord, puis vos commandes locales.",
+      "policyRun": "Toujours",
+      "policySkip": "Jamais",
+      "wait": "L'agent attend la fin",
+      "sourceFile": "Uniquement {{file}} du projet",
+      "sourceFileHint": "Les vôtres sur cet ordinateur ne s'exécutent pas.",
+      "sourceLocal": "Uniquement les vôtres",
+      "sourceLocalHint": "Celles de {{file}} ne s'exécutent pas.",
+      "sourceBoth": "Les deux",
+      "sourceBothHint": "D'abord {{file}}, puis les vôtres.",
       "shared": {
-        "title": "Chemins partagés",
-        "hint": "Fichiers et dossiers que les nouveaux worktrees reçoivent de la copie principale. Sur macOS, ils sont copiés instantanément si possible ; sinon ils sont liés et les modifications sont partagées.",
-        "add": "Ajouter un chemin",
+        "title": "Fichiers à partager avec les copies",
+        "hint": "Git laisse de côté des fichiers comme .env. Ajoutez-les ici pour que chaque copie séparée les reçoive.",
+        "add": "Ajouter un fichier",
         "placeholder": "Saisissez un chemin, comme .env ou node_modules…",
         "added": "ajouté",
         "addTyped": "Ajouter {{path}}",
         "remove": "Retirer {{path}}",
-        "empty": "Aucun chemin partagé pour ce projet.",
-        "team": "Enregistré sur cet ordinateur uniquement. Pour partager une liste avec votre équipe, committez un fichier .worktreeinclude (copié) ou sharedDirectories dans nexum.yaml (lié)."
-      }
+        "empty": "Aucun pour l'instant."
+      },
+      "source": "Quelles commandes s'exécutent"
     },
     "leftOut": {
       "title": "Certains fichiers n'ont pas été copiés dans le nouveau worktree",
@@ -3209,12 +3239,12 @@
       "delete": "Supprimer la sélection"
     },
     "project": {
-      "hint": "Les règles qui suppriment les worktrees de ce projet.",
+      "hint": "Les règles qui retirent les copies séparées de ce projet.",
       "follow": "Règles de l’app",
       "off": "Désactivé",
       "custom": "Propres au projet"
     },
-    "settings": "Nettoyage des worktrees",
+    "settings": "Nettoyer les anciennes copies séparées",
     "settingsHint": "Supprime les copies séparées (worktrees) fusionnées, inchangées ou inutilisées."
   },
   "taskRepos": {
@@ -3898,7 +3928,6 @@
     "noBoardsBody": "Les projets GitHub du propriétaire du dépôt apparaissent ici."
   },
   "mcp": {
-    "intro": "Des outils pour vos agents. Ajoutez un serveur une fois et choisissez les agents et projets qui l’ont.",
     "add": "Ajouter un serveur",
     "addTitle": "Ajouter un serveur MCP",
     "none": "Aucun serveur pour l’instant.",
@@ -3941,7 +3970,9 @@
     "saving": "Enregistrement…",
     "failedFor": "{{who}} : {{why}}",
     "noProjects": "{{client}} ne peut pas limiter un serveur à certains projets.",
-    "byHand": "{{client}} n’a pas de commande pour cela. Ajoutez-le à la main"
+    "byHand": "{{client}} n’a pas de commande pour cela. Ajoutez-le à la main",
+    "fix": "Corriger",
+    "noneHint": "Donnez à vos agents l'accès à vos documents ou à une base de données."
   },
   "bots": {
     "new": "Nouveau bot",
@@ -3993,8 +4024,8 @@
     }
   },
   "ssh": {
-    "hosts": "Hôtes",
-    "empty": "Aucun hôte pour l’instant",
+    "hosts": "Autres ordinateurs",
+    "empty": "Aucun pour l'instant",
     "through": "via {{host}}",
     "state": {
       "off": "Non connecté",
@@ -4004,12 +4035,10 @@
     },
     "connect": "Connecter",
     "disconnect": "Déconnecter",
-    "manage": "Gérer {{name}}",
-    "manageShort": "Gérer",
     "rename": "Renommer",
     "removeTitle": "Retirer {{name}} ?",
     "removeBody": "Il quitte cette liste. Rien ne change sur cet ordinateur ni dans votre configuration SSH.",
-    "addHost": "Ajouter un hôte",
+    "addHost": "Ajouter un ordinateur",
     "fromConfig": "Depuis votre configuration SSH",
     "configSearch": "Rechercher des hôtes",
     "added": "Ajouté",
@@ -4106,7 +4135,8 @@
       "destroyBody": "Exécute le script de destruction défini à sa création. Tout ce qui est sur la machine est perdu.",
       "destroyYes": "Détruire",
       "removeBody": "Elle quitte seulement cette liste. La machine continue de tourner et peut coûter de l’argent ; « Détruire la machine » y met fin."
-    }
+    },
+    "emptyHint": "Exécutez des agents sur l'un de vos serveurs."
   },
   "usage": {
     "ask": {
@@ -4117,7 +4147,7 @@
       "yes": "Activer"
     },
     "live": "Utilisation en direct",
-    "liveHint": "Interroge chaque fournisseur toutes les 15 minutes tant que l'app est visible, avec la connexion que sa CLI possède déjà. Elle reste en mémoire et ne va qu'à ce fournisseur.",
+    "liveHint": "Vérifie vos limites toutes les 15 minutes, avec la connexion que chaque agent possède déjà.",
     "noAccount": "Pas encore de compte",
     "copilot": "Lu avec la CLI GitHub (gh), connectée avec la même personne.",
     "state": {
@@ -4148,11 +4178,11 @@
     "taken": "Ces touches ne sont pas utilisables ici. Essayez-en d'autres.",
     "notSet": "Non défini",
     "group": {
-      "general": "Général",
-      "tabs": "Discussions et onglets",
-      "tools": "Outils",
-      "chats": "Dans une discussion",
-      "pages": "Dans un terminal ou une page"
+      "chats": "Discussions",
+      "most": "Les plus utilisés",
+      "panels": "Panneaux et onglets",
+      "terminal": "Terminal et navigateur",
+      "window": "Réglages, recherche et zoom"
     },
     "name": {
       "newChat": "Nouvelle discussion",

@@ -141,6 +141,30 @@ pub fn hooks_approve(
     Ok(hooks::save_settings(db, project_id, &s)?)
 }
 
+/// Writes the project's own scripts and shared paths into its folder, for the team; returns the
+/// files written. The scripts in them are the user's own, so they count as approved.
+#[tauri::command]
+pub fn hooks_share(state: State<'_, AppState>, project_id: Uuid) -> Result<Vec<String>, ApiError> {
+    let ready = state.ready()?;
+    let mut s = hooks::settings(&ready.db, project_id)?;
+    let dir = project_dir(ready, project_id)?;
+    let written = projects::share::write(&dir, &s).map_err(|e| match e.kind() {
+        std::io::ErrorKind::AlreadyExists => ApiError::new("hooks.file_there", e.to_string()),
+        _ => ApiError::new("storage.io", e.to_string()),
+    })?;
+    if let Ok(Some((_, file))) = hooks::read_repo_file(&dir) {
+        for (kind, script) in [
+            (HookKind::Setup, file.setup),
+            (HookKind::Archive, file.archive),
+        ] {
+            let hash = script.map(|text| hooks::content_hash(kind, &text));
+            s.approved.extend(hash.filter(|h| !s.approved.contains(h)));
+        }
+        hooks::save_settings(&ready.db, project_id, &s)?;
+    }
+    Ok(written)
+}
+
 /// Forgets every approval of the project's repo file.
 #[tauri::command]
 pub fn hooks_revoke(state: State<'_, AppState>, project_id: Uuid) -> Result<(), ApiError> {

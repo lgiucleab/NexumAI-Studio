@@ -66,7 +66,7 @@ test('a chat is made on a host, with the folder and the sign-in it has there', a
 
   // The same sign-ins, from the host's menu.
   await openSettings(page, 'connections')
-  await page.getByRole('button', { name: T.manage.replace('{{name}}', 'web') }).click()
+  await page.getByRole('button', { name: en.accounts.menu.replace('{{name}}', 'web') }).click()
   await page.getByRole('menuitem', { name: T.accounts, exact: true }).click()
   const list = page.getByRole('dialog', { name: T.accountsOn.replace('{{name}}', 'web') })
   await expect(list.getByText(T.signedInThere)).toBeVisible()

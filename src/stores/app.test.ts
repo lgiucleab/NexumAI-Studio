@@ -912,6 +912,14 @@ test('worktree is pre-selected only when another session is active in a repo wit
     running: { 'cli:s1': true }
   })
   expect(worktreeDefault(s(), 'p1')).toBe(true) // a CLI view counts as active
+  // The project's own choice decides instead, where a worktree can be made.
+  useApp.setState({ projectPrefs: { p1: { chats: 'folder' } } })
+  expect(worktreeDefault(s(), 'p1')).toBe(false)
+  useApp.setState({ projectPrefs: { p1: { chats: 'copy' } }, running: {} })
+  expect(worktreeDefault(s(), 'p1')).toBe(true)
+  useApp.setState({ git: { 'p:p1': null } })
+  expect(worktreeDefault(s(), 'p1')).toBe(false)
+  useApp.setState({ projectPrefs: {} })
 })
 
 test('draft sends its explicit worktree choice over the default', async () => {

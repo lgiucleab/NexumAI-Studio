@@ -13,43 +13,43 @@ import { layoutLetterFromKeyEvent } from './layout-letter'
 /** Where a shortcut works; two with the same keys only meet when one of them works everywhere. */
 type Where = 'app' | 'chat' | 'card' | 'terminal' | 'changes' | 'browser'
 /** The heading a shortcut is under in Settings. */
-export const KEY_GROUPS = ['general', 'tabs', 'tools', 'chats', 'pages'] as const
+export const KEY_GROUPS = ['most', 'chats', 'panels', 'terminal', 'window'] as const
 export type KeyGroup = (typeof KEY_GROUPS)[number]
 
 /** Id, heading, where it works, and its keys (null: none until the user sets them). */
 const TABLE = [
-  ['newChat', 'general', 'app', 'CmdOrCtrl+N'],
-  ['jump', 'general', 'app', 'CmdOrCtrl+K'],
-  ['quickOpen', 'general', 'app', 'CmdOrCtrl+P'],
-  ['settings', 'general', 'app', 'CmdOrCtrl+,'],
-  ['sidebar', 'general', 'app', 'CmdOrCtrl+B'],
-  ['rightPanel', 'general', 'app', null],
-  ['find', 'general', 'app', 'CmdOrCtrl+F'],
-  ['zoomIn', 'general', 'app', 'CmdOrCtrl+='],
-  ['zoomOut', 'general', 'app', 'CmdOrCtrl+-'],
-  ['zoomReset', 'general', 'app', 'CmdOrCtrl+0'],
-  ['openChat', 'tabs', 'app', 'CmdOrCtrl+1'],
-  ['nextTab', 'tabs', 'app', 'CmdOrCtrl+Shift+]'],
-  ['previousTab', 'tabs', 'app', 'CmdOrCtrl+Shift+['],
-  ['nextSameTab', 'tabs', 'app', 'CmdOrCtrl+Alt+]'],
-  ['previousSameTab', 'tabs', 'app', 'CmdOrCtrl+Alt+['],
-  ['recentTab', 'tabs', 'app', isMac ? 'Ctrl+Tab' : 'CmdOrCtrl+Tab'],
-  ['continueIn', 'tabs', 'app', isMac ? 'CmdOrCtrl+Shift+J' : 'CmdOrCtrl+Shift+F11'],
-  ['changes', 'tools', 'app', 'CmdOrCtrl+Shift+D'],
-  ['browser', 'tools', 'app', 'CmdOrCtrl+Shift+B'],
-  ['files', 'tools', 'app', 'CmdOrCtrl+Shift+F'],
-  ['terminal', 'tools', 'app', 'CmdOrCtrl+J'],
-  ['sidechat', 'tools', 'app', 'CmdOrCtrl+;'],
-  ['floatingTerminal', 'tools', 'app', 'CmdOrCtrl+Alt+A'],
+  ['newChat', 'most', 'app', 'CmdOrCtrl+N'],
+  ['jump', 'most', 'app', 'CmdOrCtrl+K'],
+  ['quickOpen', 'most', 'app', 'CmdOrCtrl+P'],
+  ['settings', 'window', 'app', 'CmdOrCtrl+,'],
+  ['sidebar', 'most', 'app', 'CmdOrCtrl+B'],
+  ['rightPanel', 'panels', 'app', null],
+  ['find', 'window', 'app', 'CmdOrCtrl+F'],
+  ['zoomIn', 'window', 'app', 'CmdOrCtrl+='],
+  ['zoomOut', 'window', 'app', 'CmdOrCtrl+-'],
+  ['zoomReset', 'window', 'app', 'CmdOrCtrl+0'],
+  ['openChat', 'chats', 'app', 'CmdOrCtrl+1'],
+  ['nextTab', 'panels', 'app', 'CmdOrCtrl+Shift+]'],
+  ['previousTab', 'panels', 'app', 'CmdOrCtrl+Shift+['],
+  ['nextSameTab', 'panels', 'app', 'CmdOrCtrl+Alt+]'],
+  ['previousSameTab', 'panels', 'app', 'CmdOrCtrl+Alt+['],
+  ['recentTab', 'panels', 'app', isMac ? 'Ctrl+Tab' : 'CmdOrCtrl+Tab'],
+  ['continueIn', 'chats', 'app', isMac ? 'CmdOrCtrl+Shift+J' : 'CmdOrCtrl+Shift+F11'],
+  ['changes', 'panels', 'app', 'CmdOrCtrl+Shift+D'],
+  ['browser', 'terminal', 'app', 'CmdOrCtrl+Shift+B'],
+  ['files', 'panels', 'app', 'CmdOrCtrl+Shift+F'],
+  ['terminal', 'terminal', 'app', 'CmdOrCtrl+J'],
+  ['sidechat', 'panels', 'app', 'CmdOrCtrl+;'],
+  ['floatingTerminal', 'terminal', 'app', 'CmdOrCtrl+Alt+A'],
   ['allow', 'chats', 'card', 'CmdOrCtrl+Enter'],
   ['sendOther', 'chats', 'chat', 'CmdOrCtrl+Enter'],
   ['stopAgent', 'chats', 'app', null],
   ['commit', 'chats', 'changes', 'CmdOrCtrl+Enter'],
-  ['findNext', 'pages', 'terminal', 'CmdOrCtrl+G'],
-  ['findPrevious', 'pages', 'terminal', 'CmdOrCtrl+Shift+G'],
-  ['reload', 'pages', 'browser', 'CmdOrCtrl+R'],
-  ['hardReload', 'pages', 'browser', 'CmdOrCtrl+Shift+R'],
-  ['devtools', 'pages', 'browser', isMac ? 'CmdOrCtrl+Alt+I' : 'CmdOrCtrl+Shift+I']
+  ['findNext', 'terminal', 'terminal', 'CmdOrCtrl+G'],
+  ['findPrevious', 'terminal', 'terminal', 'CmdOrCtrl+Shift+G'],
+  ['reload', 'terminal', 'browser', 'CmdOrCtrl+R'],
+  ['hardReload', 'terminal', 'browser', 'CmdOrCtrl+Shift+R'],
+  ['devtools', 'terminal', 'browser', isMac ? 'CmdOrCtrl+Alt+I' : 'CmdOrCtrl+Shift+I']
 ] as const satisfies readonly (readonly [string, KeyGroup, Where, string | null])[]
 
 export type KeyCommand = (typeof TABLE)[number][0]
