@@ -144,6 +144,28 @@ pub(super) fn point(db: &Db, session_id: Uuid, seq: i64) -> Result<Point, Storag
 }
 
 impl SessionService {
+    /// The snapshot of the chat's folder `dir` from before its last message, to compare with.
+    pub async fn last_reply(&self, session_id: Uuid, dir: &Path) -> Result<String, ServiceError> {
+        let seq = self.db.with(|c| {
+            c.query_row(
+                "SELECT MAX(seq) FROM rewind_points WHERE session_id = ?1",
+                params![session_id.to_string()],
+                |r| r.get::<_, Option<i64>>(0),
+            )
+        })?;
+        let trees = match seq {
+            Some(seq) => point(&self.db, session_id, seq)?.trees,
+            None => None,
+        };
+        let tree = trees.and_then(|t| t.get(dir).cloned());
+        match tree {
+            // git clears old ones away.
+            Some(tree) => crate::git::compare::tree(dir, &tree).await,
+            None => None,
+        }
+        .ok_or(ServiceError::NoSnapshot)
+    }
+
     /// Keeps what a rewind to message `seq` needs, before the CLI gets it. `mid_turn`: the CLI's
     /// conversation has no end to go back to. Files that can't be kept never stop the message.
     pub(super) async fn keep_point(&self, session: &Session, seq: i64, mid_turn: bool) {

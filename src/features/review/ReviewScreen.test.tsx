@@ -74,13 +74,21 @@ beforeAll(async () => {
 
 /** The chunks' diffs (@pierre/diffs draws each in a shadow root), once their rows are drawn. */
 async function chunkDiffs() {
-  return waitFor(() => {
-    const roots = [...document.querySelectorAll('diffs-container')].map((d) => d.shadowRoot!)
-    expect(roots).toHaveLength(2)
-    roots.forEach((r) => expect(r.querySelector('[data-line]')).not.toBeNull())
-    return roots
-  })
+  // The first one also loads the highlighter, slow on a busy computer.
+  return waitFor(
+    () => {
+      const roots = [...document.querySelectorAll('diffs-container')].map((d) => d.shadowRoot!)
+      expect(roots).toHaveLength(2)
+      roots.forEach((r) => expect(r.querySelector('[data-line]')).not.toBeNull())
+      return roots
+    },
+    { timeout: 5000 }
+  )
 }
+
+/** A button of the change that isn't kept yet (the file has a Keep of its own). */
+const part = (name: string) =>
+  within(document.querySelectorAll<HTMLElement>('[data-change]')[1]!).getByRole('button', { name })
 
 /** Clicks line `n`'s number on one side of a drawn diff, as a pointer would. */
 function clickLineNumber(root: ShadowRoot, n: number, type: 'change-addition' | 'change-deletion') {
@@ -122,17 +130,26 @@ test('lists the files, marks a fully kept one, and shows the chunks', async () =
   const [, open] = await chunkDiffs()
   expect(open!.textContent).toContain('new();')
   expect(
-    within(screen.getByText('done.rs').closest('button')!).getByLabelText(en.review.kept)
+    within(screen.getByText('done.rs').closest('button')!).getByText(en.review.kept)
   ).toBeInTheDocument()
-  expect(screen.getByText(en.review.kept)).toBeInTheDocument()
-  expect(screen.getByText('1 chunk left')).toBeInTheDocument()
+  expect(screen.getAllByText(en.review.kept)).toHaveLength(2)
+  // One line says how far it is, and each file how it stands.
+  expect(screen.getByText('2 files, 1 left to check')).toBeInTheDocument()
+  expect(
+    within(screen.getByRole('navigation')).getByRole('button', { name: /^a\.rs/ })
+  ).toHaveTextContent('To check')
+  // The file's own buttons are beside its name.
+  const head = screen.getByRole('group', { name: 'src/a.rs' })
+  expect(head).toHaveTextContent('+1')
+  await userEvent.click(within(head).getByRole('button', { name: en.review.keepFile }))
+  expect(actions.reviewWholeFile).toHaveBeenCalledWith(false)
 })
 
 test('Keep stages a chunk; Undo asks first, then reverts it', async () => {
   render(<ReviewScreen />)
-  await userEvent.click(screen.getByRole('button', { name: en.review.keep }))
+  await userEvent.click(part(en.review.keep))
   expect(actions.reviewChunk).toHaveBeenCalledWith('OPEN', 'keep')
-  await userEvent.click(screen.getByRole('button', { name: en.review.undo }))
+  await userEvent.click(part(en.review.undo))
   expect(actions.reviewChunk).toHaveBeenCalledTimes(1)
   // The confirm button shares the "Undo" label, so look inside the question.
   await userEvent.click(
@@ -187,10 +204,45 @@ test('comparing with a branch is read-only and lists what differs', async () => 
   }
 })
 
+test('only the last reply of a chat can be looked at', async () => {
+  const compareReview = vi.fn(async () => {})
+  useApp.setState({ compareReview })
+  const { unmount } = render(<ReviewScreen />)
+  await userEvent.click(screen.getByRole('button', { name: /^Compare with/ }))
+  // A project's own folder has no replies.
+  expect(screen.queryByText(en.review.lastReply)).toBeNull()
+  unmount()
+  const { git, review } = useApp.getState()
+  useApp.setState({
+    git: { 's:s1': git['p:p1']! },
+    review: { ...review!, target: { sessionId: 's1' } }
+  })
+  render(<ReviewScreen />)
+  await userEvent.click(screen.getByRole('button', { name: /^Compare with/ }))
+  await userEvent.click(await screen.findByText(en.review.lastReply))
+  expect(compareReview).toHaveBeenCalledWith('reply')
+})
+
+test('the comments go from the top line, and can be copied or deleted from its menu', async () => {
+  const { unmount } = render(<ReviewScreen />)
+  expect(screen.queryByRole('button', { name: /^Send/ })).toBeNull()
+  unmount()
+  useComments.setState({ all: { 'p:p1': [why, { ...why, id: 'c2' }] } })
+  render(<ReviewScreen />)
+  expect(
+    within(screen.getByRole('navigation')).getByRole('button', { name: /^a\.rs/ })
+  ).toHaveTextContent('2 comments')
+  expect(screen.getByRole('button', { name: 'Send 2 comments' })).toBeEnabled()
+  await userEvent.click(screen.getByRole('button', { name: en.review.viewOptions }))
+  expect(screen.getByRole('menuitem', { name: en.review.copy })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('menuitem', { name: en.review.discard }))
+  expect(commentsOf(target)).toEqual([])
+})
+
 test('without space changes a chunk has no Keep, and the screen says why', async () => {
   setReviewView({ ignoreSpace: true })
   render(<ReviewScreen />)
-  expect(screen.queryByRole('button', { name: en.review.keep })).toBeNull()
+  expect(screen.queryByRole('button', { name: en.review.undo })).toBeNull()
   expect(screen.getByText(en.review.spacesIgnored)).toBeInTheDocument()
   // The whole file still can be.
   expect(screen.getByRole('button', { name: en.review.keepFile })).toBeEnabled()
@@ -257,13 +309,14 @@ test('from the keyboard, Shift with Enter on a second line comments on all from 
   await user.keyboard('{Shift>}')
   await user.click(screen.getAllByRole('button', { name: 'Comment on line 9' })[1]!)
   await user.keyboard('{/Shift}')
-  expect(await screen.findByText('Lines 8–9')).toBeInTheDocument()
+  // The change's own heading, and the box's.
+  await waitFor(() => expect(screen.getAllByText('Lines 8–9')).toHaveLength(2))
   await user.type(screen.getByPlaceholderText(en.review.commentPlaceholder), 'Rename it{Enter}')
   expect(commentsOf(target)).toMatchObject([{ from: 8, line: 9, side: 'new', text: 'Rename it' }])
   expect(await screen.findByText('Your comment · lines 8–9')).toBeInTheDocument()
 })
 
-test('a comment shows under its line, can be changed, and goes when resolved', async () => {
+test('a comment shows under its line, can be changed, and goes when deleted', async () => {
   useComments.setState({ all: { 'p:p1': [why] } })
   render(<ReviewScreen />)
   await chunkDiffs()
@@ -274,7 +327,7 @@ test('a comment shows under its line, can be changed, and goes when resolved', a
   const box = await screen.findByDisplayValue('Why?')
   await userEvent.type(box, ' Say it{Enter}')
   expect(await screen.findByText('Why? Say it')).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: en.review.resolve }))
+  await userEvent.click(screen.getByRole('button', { name: en.review.delete }))
   expect(commentsOf(target)).toEqual([])
 })
 
@@ -282,7 +335,7 @@ test('a comment whose line is gone stays under the file and says so', async () =
   useComments.setState({ all: { 'p:p1': [{ ...why, code: 'other();' }] } })
   render(<ReviewScreen />)
   expect(await screen.findByText(en.review.lineGone)).toBeInTheDocument()
-  expect(screen.getByText('Comments: 1')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Send 1 comment' })).toBeInTheDocument()
 })
 
 test('C comments on the line picked with a click', async () => {
@@ -315,11 +368,10 @@ test('chunk buttons are disabled while an action runs', async () => {
   let finish = () => {}
   actions.reviewChunk.mockImplementationOnce(() => new Promise<void>((r) => (finish = r)))
   render(<ReviewScreen />)
-  await userEvent.click(screen.getByRole('button', { name: en.review.keep }))
-  expect(screen.getByRole('button', { name: en.review.keep })).toBeDisabled()
+  await userEvent.click(part(en.review.keep))
+  expect(part(en.review.keep)).toBeDisabled()
   finish()
-  await screen.findByRole('button', { name: en.review.keep, hidden: false })
-  await vi.waitFor(() => expect(screen.getByRole('button', { name: en.review.keep })).toBeEnabled())
+  await vi.waitFor(() => expect(part(en.review.keep)).toBeEnabled())
 })
 
 /** The project folder mid-merge: a.txt conflicted, b.txt merged cleanly. */
@@ -393,7 +445,7 @@ test('the list counts the comments of a file; those of files without changes sta
     .getAllByText('a.rs')
     .map((x) => x.closest('button'))
     .find(Boolean)!
-  expect(within(row).getByRole('img', { name: 'Comments: 1' })).toBeInTheDocument()
+  expect(within(row).getByText('1 comment')).toBeInTheDocument()
   const rest = screen.getByRole('region', { name: 'src/gone.rs' })
   expect(within(rest).getByText('Why?')).toBeInTheDocument()
 })

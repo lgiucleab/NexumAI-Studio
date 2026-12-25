@@ -213,6 +213,7 @@ pub const ERROR_CODES: &[&str] = &[
     "rewind.changed",
     "rewind.files_failed",
     "rewind.send_first",
+    "review.no_copy",
     "worktree.gone",
     "worktree.outside",
     "hooks.untrusted",

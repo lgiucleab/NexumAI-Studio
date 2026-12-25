@@ -1,7 +1,7 @@
 /**
- * The Review screen: the changed files on the left, the selected file's
- * chunks on the right with Keep / Unkeep / Undo, and comments on lines that
- * go to the chat as one prompt. Kept means staged in git.
+ * The Review screen: one line on top (how far it is, what it compares with, sending the comments),
+ * the changed files on the left, and the selected file with its own buttons and its chunks on the
+ * right. Comments on lines go to the chat as one prompt. Kept means staged in git.
  */
 import { Button } from '@/components/ui/button'
 import { Tip } from '@/components/ui/tooltip'
@@ -15,21 +15,19 @@ import {
   DialogDescription,
   DialogTitle
 } from '../../components/ui/dialog'
-import { CheckIcon, XIcon } from '../../components/icons'
+import { XIcon } from '../../components/icons'
 import { GitError, errorText } from '../changes/ChangesTab'
 import { ConflictView } from './ConflictView'
-import { CommentCount, CommentsBar, OtherComments } from './CommentsBar'
+import { OtherComments, SendComments } from './CommentsBar'
 import { CompareMenu } from './CompareMenu'
 import { FileChanges } from './FileChanges'
+import { ReviewFiles, isKept, type Listed } from './ReviewFiles'
 import { ViewMenu } from './ViewMenu'
-import { cn } from '../../lib/cn'
+import type { FileDiff } from '../../lib/api'
 import { targetKey, useApp } from '../../stores/app'
 
 /** How often the open file is read again. */
 const RELOAD_MS = 5000
-
-/** A file in the list; a comparison knows nothing of what is kept. */
-type Listed = { path: string; code: string; staged?: boolean; unstaged?: boolean }
 
 /** Focuses the change `by` steps from the focused one, round the ends. */
 function goToChange(main: HTMLElement, by: 1 | -1): void {
@@ -98,13 +96,15 @@ export function ReviewScreen() {
     void action().finally(() => setBusy(false))
   }
   const diff = review.diff
-  const left = diff?.hunks.filter((h) => !h.kept).length ?? 0
   const conflict = review.conflict
   const unresolved = files?.filter((f) => f.code === 'U').length ?? 0
   // Conflicted files first: they are what a merge is waiting on.
   const compare = review.compare
   const listed: Listed[] =
     compare?.files ?? [...(files ?? [])].sort((a, b) => +(b.code === 'U') - +(a.code === 'U'))
+  const left = compare ? 0 : listed.filter((f) => !isKept(f)).length
+  const count = listed.length
+  const picked = listed.find((f) => f.path === review.path)
   const into = st?.branch ?? t('changes.detached')
 
   return (
@@ -140,171 +140,171 @@ export function ReviewScreen() {
           </div>
         </div>
       )}
-      <header className="flex items-center gap-2 border-b border-border py-2 pr-[calc(1rem+var(--wc))] pl-4">
+      <header className="flex items-center gap-2 border-b border-border py-2 pr-[calc(1rem+var(--wc))] pl-4 whitespace-nowrap">
         <h1 className="text-[14px] font-semibold">{t('review.title')}</h1>
-        {review.path && <span className="truncate font-mono text-[13px]">{review.path}</span>}
-        {diff && diff.hunks.length > 0 && !compare && (
-          <span className="text-[13px] text-faint">
-            {left ? t('review.chunksLeft', { count: left }) : t('review.allKept')}
-          </span>
-        )}
-        {!st?.merging && <CompareMenu target={review.target} />}
-        <div className="ml-auto flex items-center gap-2">
-          {diff && diff.hunks.length > 0 && (
-            <>
-              {([-1, 1] as const).map((by) => {
-                const label = t(by === 1 ? 'review.nextChange' : 'review.previousChange')
-                const Icon = by === 1 ? ArrowDownIcon : ArrowUpIcon
-                return (
-                  <Tip key={by} label={`${label} (${by === 1 ? 'F7' : 'Shift+F7'})`}>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={label}
-                      onClick={() => main.current && goToChange(main.current, by)}
-                    >
-                      <Icon aria-hidden />
-                    </Button>
-                  </Tip>
-                )
-              })}
-            </>
-          )}
-          {diff && <ViewMenu />}
-          {conflict && (
-            <>
-              <Button
-                type="button"
-                disabled={busy}
-                variant="outline"
-                size="sm"
-                onClick={() => run(restartConflicts)}
-              >
-                {t('review.startOver')}
-              </Button>
-              {/* For a file fixed by hand or by a chat, or with example markers in it. */}
-              <Button
-                type="button"
-                disabled={busy}
-                variant="outline"
-                size="sm"
-                onClick={() => run(markResolved)}
-              >
-                {t('review.markResolved')}
-              </Button>
-            </>
-          )}
-          {review.path && !conflict && !compare && (
-            <>
-              <Button
-                type="button"
-                disabled={busy}
-                variant="outline"
-                size="sm"
-                onClick={() => setUndo('file')}
-              >
-                {t('review.undoFile')}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={busy}
-                onClick={() => run(() => reviewWholeFile(false))}
-              >
-                {t('review.keepFile')}
-              </Button>
-            </>
-          )}
-          <Button type="button" variant="outline" size="sm" onClick={close}>
-            <XIcon />
-            {t('review.close')}
-          </Button>
+        <span className="min-w-0 truncate text-[13px] text-muted-foreground">
+          {count > 0 &&
+            (compare
+              ? t('review.fileCount', { count })
+              : left > 0
+                ? t('review.progress', { count, left })
+                : t('review.progressDone', { count }))}
+        </span>
+        <div className="ml-auto flex min-w-0 items-center gap-2">
+          {!st?.merging && <CompareMenu target={review.target} />}
+          <ViewMenu target={review.target} />
+          <SendComments target={review.target} />
+          <Tip label={t('review.close')}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t('review.close')}
+              onClick={close}
+            >
+              <XIcon aria-hidden />
+            </Button>
+          </Tip>
         </div>
       </header>
 
       <div className="flex min-h-0 flex-1">
-        <nav className="w-60 shrink-0 overflow-y-auto border-r border-border py-2">
-          <div className="px-3.5 pb-1 text-[12px] uppercase text-faint">{t('review.files')}</div>
-          {listed.map((f) => (
-            <button
-              key={f.path}
-              type="button"
-              title={f.path}
-              onClick={() => void select(f.path)}
-              className={cn(
-                'flex w-full items-center gap-2 px-3.5 py-1 text-left text-[14px]',
-                f.path === review.path && 'bg-default'
-              )}
-            >
-              <span className="truncate font-mono">
-                {f.path.slice(f.path.lastIndexOf('/') + 1)}
-              </span>
-              <CommentCount target={review.target} path={f.path} />
-              {(f.code === '?' || f.code === 'A') && (
-                <span className="text-[12px] text-green">{t('review.new')}</span>
-              )}
-              {f.code === 'U' && (
-                <span
-                  aria-label={t('changes.status.U')}
-                  className="ml-auto font-mono text-[12px] text-primary"
-                >
-                  {f.code}
-                </span>
-              )}
-              {f.code !== 'U' && f.staged && !f.unstaged && (
-                <span role="img" aria-label={t('review.kept')} className="ml-auto text-green">
-                  <CheckIcon />
-                </span>
-              )}
-            </button>
-          ))}
-        </nav>
+        <ReviewFiles
+          target={review.target}
+          files={listed}
+          compared={!!compare}
+          picked={review.path}
+          onPick={(path) => void select(path)}
+        />
 
-        <main ref={main} className="min-w-0 flex-1 overflow-y-auto p-4">
-          {/* Not while comparing, whose files are others, nor before the changes were read. */}
-          {files && !compare && (
-            <OtherComments target={review.target} listed={files.map((f) => f.path)} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          {review.path && (
+            <div
+              role="group"
+              aria-label={review.path}
+              className="flex items-center gap-2 border-b border-border px-4 py-1.5 whitespace-nowrap"
+            >
+              <b className="min-w-0 truncate text-[13px] font-medium" title={review.path}>
+                {review.path}
+              </b>
+              {diff && <Lines diff={diff} />}
+              <div className="ml-auto flex items-center gap-2">
+                {diff && diff.hunks.length > 0 && (
+                  <>
+                    {([-1, 1] as const).map((by) => {
+                      const label = t(by === 1 ? 'review.nextChange' : 'review.previousChange')
+                      const Icon = by === 1 ? ArrowDownIcon : ArrowUpIcon
+                      return (
+                        <Tip key={by} label={`${label} (${by === 1 ? 'F7' : 'Shift+F7'})`}>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={label}
+                            onClick={() => main.current && goToChange(main.current, by)}
+                          >
+                            <Icon aria-hidden />
+                          </Button>
+                        </Tip>
+                      )
+                    })}
+                  </>
+                )}
+                {conflict && (
+                  <>
+                    <Button
+                      type="button"
+                      disabled={busy}
+                      variant="outline"
+                      size="sm"
+                      onClick={() => run(restartConflicts)}
+                    >
+                      {t('review.startOver')}
+                    </Button>
+                    {/* For a file fixed by hand or by a chat, or with example markers in it. */}
+                    <Button
+                      type="button"
+                      disabled={busy}
+                      variant="outline"
+                      size="sm"
+                      onClick={() => run(markResolved)}
+                    >
+                      {t('review.markResolved')}
+                    </Button>
+                  </>
+                )}
+                {!conflict && !compare && (
+                  <>
+                    <Button
+                      type="button"
+                      disabled={busy}
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setUndo('file')}
+                    >
+                      {t('review.undoFile')}
+                    </Button>
+                    {picked && isKept(picked) ? (
+                      <span className="text-[13px] text-green">{t('review.kept')}</span>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => run(() => reviewWholeFile(false))}
+                      >
+                        {t('review.keepFile')}
+                      </Button>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
           )}
-          {(compare?.files ?? files)?.length === 0 ? (
-            <p className="text-[14px] text-faint">
-              {t(compare ? 'review.noDifference' : 'review.noChanges')}
-            </p>
-          ) : !review.path ? (
-            <p className="text-[14px] text-faint">{t('review.pick')}</p>
-          ) : conflict ? (
-            <ConflictView
-              conflict={conflict}
-              ours={into}
-              theirs={st?.merging ?? ''}
-              busy={busy}
-              onResolve={(index, side) => run(() => resolveConflict(index, side))}
-            />
-          ) : (
-            diff && (
-              <FileChanges
-                key={diff.path}
-                target={review.target}
-                diff={diff}
-                base={compare?.base}
+          <main ref={main} className="min-w-0 flex-1 overflow-y-auto p-4">
+            {/* Not while comparing, whose files are others, nor before the changes were read. */}
+            {files && !compare && (
+              <OtherComments target={review.target} listed={files.map((f) => f.path)} />
+            )}
+            {(compare?.files ?? files)?.length === 0 ? (
+              <p className="text-[14px] text-faint">
+                {t(compare ? 'review.noDifference' : 'review.noChanges')}
+              </p>
+            ) : !review.path ? (
+              <p className="text-[14px] text-faint">{t('review.pick')}</p>
+            ) : conflict ? (
+              <ConflictView
+                conflict={conflict}
+                ours={into}
+                theirs={st?.merging ?? ''}
                 busy={busy}
-                onKeep={(h) =>
-                  run(() =>
-                    diff.untracked
-                      ? reviewWholeFile(false)
-                      : reviewChunk(h.patch, h.kept ? 'unkeep' : 'keep')
-                  )
-                }
-                onUndo={(h) => setUndo(diff.untracked ? 'file' : { patch: h.patch })}
+                onResolve={(index, side) => run(() => resolveConflict(index, side))}
               />
-            )
-          )}
-        </main>
+            ) : (
+              diff && (
+                <FileChanges
+                  key={diff.path}
+                  target={review.target}
+                  diff={diff}
+                  base={compare?.base}
+                  busy={busy}
+                  onKeep={(h) =>
+                    run(() =>
+                      diff.untracked
+                        ? reviewWholeFile(false)
+                        : reviewChunk(h.patch, h.kept ? 'unkeep' : 'keep')
+                    )
+                  }
+                  onUndo={(h) => setUndo(diff.untracked ? 'file' : { patch: h.patch })}
+                />
+              )
+            )}
+          </main>
+        </div>
       </div>
 
       {error && <GitError text={errorText(error, t)} target={review.target} />}
-      <CommentsBar target={review.target} />
 
       <Dialog open={undo !== null} onOpenChange={(o) => !o && setUndo(null)}>
         <DialogContent>
@@ -336,6 +336,22 @@ export function ReviewScreen() {
         </DialogContent>
       </Dialog>
     </div>
+  )
+}
+
+/** `+12 −4`, for the whole file. */
+function Lines({ diff }: { diff: FileDiff }) {
+  const { t } = useTranslation()
+  const count = (kind: string) =>
+    diff.hunks.reduce((n, h) => n + h.lines.filter((l) => l.kind === kind).length, 0)
+  const [added, removed] = [count('+'), count('-')]
+  return (
+    <span className="shrink-0 font-mono text-[12px]">
+      {added > 0 && <span className="text-green">{t('sidebar.added', { count: added })}</span>}
+      {removed > 0 && (
+        <span className="ml-1 text-red-text">{t('sidebar.removed', { count: removed })}</span>
+      )}
+    </span>
   )
 }
 

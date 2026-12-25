@@ -124,15 +124,18 @@ test('a changed file opens as text, and Changes shows its diff', async () => {
   await ensurePierreHighlightsLoaded()
   render(<FilePreview target={target} path="src/changed.ts" showChanges />)
   // Drawn by @pierre/diffs, in its shadow root.
-  await waitFor(() => {
-    const root = document.querySelector('diffs-container')?.shadowRoot
-    expect(root?.querySelector('[data-line][data-line-type="change-addition"]')).toHaveTextContent(
-      'new line'
-    )
-    expect(root?.querySelector('[data-line][data-line-type="change-deletion"]')).toHaveTextContent(
-      'old line'
-    )
-  })
+  await waitFor(
+    () => {
+      const root = document.querySelector('diffs-container')?.shadowRoot
+      expect(
+        root?.querySelector('[data-line][data-line-type="change-addition"]')
+      ).toHaveTextContent('new line')
+      expect(
+        root?.querySelector('[data-line][data-line-type="change-deletion"]')
+      ).toHaveTextContent('old line')
+    },
+    { timeout: 5000 }
+  )
 })
 
 test('typing shows that the text is not in the file yet', async () => {

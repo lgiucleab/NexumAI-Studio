@@ -3,7 +3,7 @@
 //! uncommitted changes included. Also the text around the chunks, and pictures before and after.
 
 use super::review::{spec, top_for};
-use super::{GIT, GitError, READ_TIMEOUT, branches, run, run_bytes, source_control};
+use super::{GIT, GitError, READ_TIMEOUT, branches, run, run_bytes, snapshot, source_control};
 use serde::Serialize;
 use std::ffi::OsStr;
 use std::path::Path;
@@ -57,8 +57,23 @@ enum Version {
     Now,
 }
 
-/// The commit `base` means, or that there is none.
+/// `base` when it is a snapshot (a tree's id, see `snapshot`) that git still has.
+pub async fn tree(dir: &Path, base: &str) -> Option<String> {
+    let id = matches!(base.len(), 40 | 64) && base.bytes().all(|b| b.is_ascii_hexdigit());
+    let kind = match id {
+        true => run(dir, &["cat-file", "-t", base], READ_TIMEOUT)
+            .await
+            .ok()?,
+        false => return None,
+    };
+    (kind.trim() == "tree").then(|| base.into())
+}
+
+/// The commit (or snapshot) `base` means, or that there is none.
 pub(super) async fn commit(dir: &Path, base: &str) -> Result<String, GitError> {
+    if let Some(tree) = tree(dir, base).await {
+        return Ok(tree);
+    }
     branches::commit_of(dir, base)
         .await
         .ok_or_else(|| GitError::NoBase(branches::branch_name(base).into()))
@@ -101,10 +116,16 @@ pub async fn start(dir: &Path, base: &str) -> Result<String, GitError> {
     found.ok_or_else(|| GitError::NoBase(base.into()))
 }
 
-/// The files that differ from `base`, new ones git doesn't know included.
+/// The files that differ from `base` (a commit or a snapshot), new ones git doesn't know included.
 pub async fn files(dir: &Path, base: &str) -> Result<Vec<ComparedFile>, GitError> {
     let commit = commit(dir, base).await?;
     let top = super::review::top(dir).await?;
+    if tree(dir, base).await.is_some() {
+        // It holds files git doesn't know, so what is there now is read the same way.
+        let now = snapshot::take(dir).await?;
+        let args = ["diff", "--name-status", "--no-renames", "-z", &commit, &now];
+        return Ok(read_status(&run(&top, &args, READ_TIMEOUT).await?));
+    }
     let args = ["diff", "--name-status", "--no-renames", "-z", &commit, "--"];
     let changed = run(&top, &args, READ_TIMEOUT).await?;
     let args = ["ls-files", "--others", "--exclude-standard", "-z"];
@@ -329,6 +350,34 @@ mod tests {
         assert_eq!(new.hunks[0].lines[0].text, "n");
         let gone = files(d.path(), "--output=x").await;
         assert!(matches!(gone, Err(GitError::NoBase(_))));
+    }
+
+    #[tokio::test]
+    async fn a_snapshot_is_compared_with_the_files_as_they_are_now() {
+        let d = branch();
+        fs::write(d.path().join("same.txt"), "s\n").unwrap();
+        let tree = super::super::snapshot::take(d.path()).await.unwrap();
+        fs::write(d.path().join("a.txt"), "a\nB\nC\n").unwrap();
+        fs::write(d.path().join("new.txt"), "n\nm\n").unwrap();
+        fs::write(d.path().join("later.txt"), "l\n").unwrap();
+        // What was uncommitted before it, or new to git, is not this reply's work.
+        let seen: Vec<_> = files(d.path(), &tree)
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|f| (f.path, f.code))
+            .collect();
+        let want = [("a.txt", 'M'), ("later.txt", 'A'), ("new.txt", 'M')];
+        assert_eq!(seen, want.map(|(p, c)| (p.to_string(), c)));
+        for (path, added) in [("a.txt", "C"), ("new.txt", "m"), ("later.txt", "l")] {
+            let f = file_diff(d.path(), path, Some(&tree), false).await.unwrap();
+            let lines: Vec<_> = f.hunks[0].lines.iter().filter(|l| l.kind == '+').collect();
+            assert_eq!((lines.len(), lines[0].text.as_str()), (1, added), "{path}");
+        }
+        let before = picture(d.path(), "new.txt", true, Some(&tree))
+            .await
+            .unwrap();
+        assert_eq!(before, b"n\n");
     }
 
     #[tokio::test]

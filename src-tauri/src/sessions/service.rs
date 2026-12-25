@@ -85,6 +85,9 @@ pub enum ServiceError {
     /// The project's folder on the host is not known.
     #[error("no folder of this project on the host")]
     NoFolder,
+    /// The files as they were before the last message were not kept, or git cleared them away.
+    #[error("no snapshot from before the last message")]
+    NoSnapshot,
 }
 
 impl From<Stopped> for ServiceError {
@@ -125,6 +128,7 @@ impl ServiceError {
             Self::FilesKept(_) => "rewind.files_failed",
             Self::JustRewound => "rewind.send_first",
             Self::NoFolder => "ssh.folder",
+            Self::NoSnapshot => "review.no_copy",
         }
     }
 }

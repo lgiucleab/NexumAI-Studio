@@ -173,10 +173,27 @@ pub async fn file_diff(
         READ_TIMEOUT,
     )
     .await?;
-    if st.starts_with("??") {
-        return untracked(&top, path).await;
-    }
     let space: &[&str] = if ignore_space { &["-w"] } else { &[] };
+    if st.starts_with("??") {
+        let snapshot = match base {
+            Some(base) => super::compare::tree(&top, base).await,
+            None => None,
+        };
+        let Some(before) = snapshot else {
+            return untracked(&top, path).await;
+        };
+        // `git diff` with one tree would leave out a file that is not in the index.
+        let now = super::snapshot::take(dir).await?;
+        let since = [&[before.as_str(), now.as_str()], space].concat();
+        let (binary, mut hunks) = parse(&diff(&top, path, &since).await?, false);
+        hunks.iter_mut().for_each(|h| h.patch.clear());
+        return Ok(FileDiff {
+            path: path.into(),
+            binary,
+            untracked: false,
+            hunks,
+        });
+    }
     let (b1, mut hunks, b2, rest);
     if let Some(base) = base {
         let commit = super::compare::commit(&top, base).await?;

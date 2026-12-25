@@ -77,6 +77,18 @@ pub async fn review_start(
     Ok(git::compare::start(&dir, &base).await?)
 }
 
+/// The snapshot from before a chat's last message: what differs from it is the last reply's work.
+#[tauri::command]
+pub async fn review_last_reply(
+    state: State<'_, AppState>,
+    session_id: Uuid,
+    repo: Option<String>,
+) -> Result<String, ApiError> {
+    let ready = state.ready()?;
+    let dir = git_dir(ready, Some(session_id), None, repo.as_deref())?;
+    Ok(ready.sessions.last_reply(session_id, &dir).await?)
+}
+
 /// The changes agents made to a file, the newest first, to mark the lines they wrote.
 #[tauri::command]
 pub async fn review_edits(

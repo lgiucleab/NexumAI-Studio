@@ -1,4 +1,5 @@
 /** One changed chunk in Review, with Keep / Unkeep / Undo and its lines. */
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { CheckIcon } from '../../components/icons'
 import { Button } from '../../components/ui/button'
@@ -19,6 +20,13 @@ type ChunkProps = {
   onUndo?: () => void
 }
 
+/** "Lines 4–9", as the file is now (as it was, for lines only taken out). */
+function where(t: TFunction, hunk: Hunk): string {
+  const now = hunk.lines.flatMap((l) => l.new ?? [])
+  const lines = now.length > 0 ? now : hunk.lines.flatMap((l) => l.old ?? [])
+  return t('review.lines', { from: lines[0] ?? 0, to: lines.at(-1) ?? 0 })
+}
+
 /** One chunk: its header, Keep or Unkeep, Undo, and the lines with comments. */
 export function Chunk({ hunk, path, comments, untracked, busy, onKeep, onUndo }: ChunkProps) {
   const { t } = useTranslation()
@@ -33,7 +41,7 @@ export function Chunk({ hunk, path, comments, untracked, busy, onKeep, onUndo }:
       )}
     >
       <div className="flex items-center gap-2 border-b border-border bg-default px-3 py-1">
-        <span className="font-mono text-[13px] text-faint">{hunk.header}</span>
+        <span className="text-[13px] text-faint">{where(t, hunk)}</span>
         {hunk.kept && (
           <span className="flex items-center gap-1 text-[13px] text-green">
             <CheckIcon />

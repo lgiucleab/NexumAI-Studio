@@ -1,5 +1,4 @@
 /** The lines of a hunk in Review with the comments on them, and the comments themselves. */
-import { CheckIcon } from 'lucide-react'
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { create } from 'zustand'
@@ -172,7 +171,7 @@ export function HunkLines({ hunk, path, comments }: Props) {
   )
 }
 
-/** A comment, with Edit and Resolve; it says so when its line is gone. */
+/** A comment, with Edit and Delete; it says so when its line is gone. */
 export function CommentNote({ target, comment }: { target: GitTarget; comment: ReviewComment }) {
   const { t } = useTranslation()
   const [editing, setEditing] = useState(false)
@@ -201,23 +200,21 @@ export function CommentNote({ target, comment }: { target: GitTarget; comment: R
               : t('review.yourCommentRange', { from: comment.from, to: comment.line })}
         </span>
         {comment.sent && <span>{t('review.sentMark')}</span>}
-        <button
-          type="button"
-          className="ml-auto hover:text-foreground"
-          onClick={() => setEditing(true)}
-        >
-          {t('review.edit')}
-        </button>
-        <button
-          type="button"
-          className="flex items-center gap-1 hover:text-foreground"
-          onClick={() => resolveComment(target, comment.id)}
-        >
-          <CheckIcon aria-hidden className="size-3" />
-          {t('review.resolve')}
-        </button>
       </div>
       <div className="text-[14px] whitespace-pre-wrap">{comment.text}</div>
+      <div className="mt-1 -ml-2 flex gap-1">
+        <Button type="button" variant="ghost" size="xs" onClick={() => setEditing(true)}>
+          {t('review.edit')}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          onClick={() => resolveComment(target, comment.id)}
+        >
+          {t('review.delete')}
+        </Button>
+      </div>
     </div>
   )
 }

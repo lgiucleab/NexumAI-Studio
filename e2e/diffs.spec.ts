@@ -85,7 +85,8 @@ test('Review: a drag over line numbers, or a Shift-click, comments on all of the
   const number = (n: number) =>
     page.locator(`diffs-container [data-column-number="${n}"]:not([data-line-type*="deletion"])`)
   const box = page.getByPlaceholder(en.review.commentPlaceholder)
-  const title = (from: number, to: number) => page.getByText(`Lines ${from}–${to}`, { exact: true })
+  const title = (from: number, to: number) =>
+    page.locator('diffs-container').getByText(`Lines ${from}–${to}`, { exact: true })
   await number(4).hover()
   await page.mouse.down()
   await number(6).hover()

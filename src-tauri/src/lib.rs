@@ -422,6 +422,7 @@ pub fn run() {
             review_commands::review_start,
             review_commands::review_edits,
             review_commands::review_refs,
+            review_commands::review_last_reply,
             review_commands::review_files,
             review_commands::review_text,
             review_commands::review_picture,

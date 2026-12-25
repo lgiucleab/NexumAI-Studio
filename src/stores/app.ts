@@ -282,9 +282,9 @@ export type State = {
     diff: FileDiff | null
     /** The selected file's conflicts, when it is conflicted (code U). */
     conflict: ConflictFile | null
-    /** What it is compared with (null: where the branch started) and what differs; else the
-     * last commit and what is staged. */
-    compare?: { base: string; name: string | null; files: ComparedFile[] }
+    /** What it is compared with (no name: where the branch started, or with `reply` the files from
+     * before the chat's last message) and what differs; else the last commit and what is staged. */
+    compare?: { base: string; name: string | null; reply?: boolean; files: ComparedFile[] }
   } | null
   /** The PR opened for a session's worktree branch, by session id. */
   // shortcut: in memory only, lost on restart; upgrade by asking `gh pr view` when the card shows.
@@ -554,7 +554,7 @@ export type Actions = {
   /** Opens the Review screen for `target`, on `path` or its first changed file. */
   openReview(target: GitTarget, path?: string): Promise<void>
   /** Compares the review with something else; null goes back to the uncommitted changes. */
-  compareReview(to: { full: string; name: string } | 'start' | null): Promise<void>
+  compareReview(to: { full: string; name: string } | 'start' | 'reply' | null): Promise<void>
   selectReviewFile(path: string): Promise<void>
   closeReview(): void
   /** Keeps, unkeeps or undoes one chunk of the reviewed file. */
@@ -3469,9 +3469,15 @@ export const useApp = create<State & Actions>()((set, get) => {
         return get().openReview(target, still && path ? path : undefined)
       }
       const compare = await attempt(async () => {
-        const base = to === 'start' ? await api.reviewStart(target) : to.full
+        const base =
+          to === 'start'
+            ? await api.reviewStart(target)
+            : to === 'reply'
+              ? await api.reviewLastReply(target)
+              : to.full
         const files = await api.reviewFiles(target, base)
-        return { base, name: to === 'start' ? null : to.name, files }
+        const name = typeof to === 'string' ? null : to.name
+        return { base, name, reply: to === 'reply', files }
       })
       if (!compare || get().review?.target !== target) {
         return

@@ -2627,6 +2627,13 @@ async fn rewind_takes_the_chat_and_its_files_back_and_undo_returns_them() {
     std::fs::write(dir.join("a.txt"), "two").unwrap();
     std::fs::write(dir.join("new.txt"), "x").unwrap();
 
+    // What the last reply did, and nothing for a folder that is not the chat's.
+    let before = e.svc.last_reply(s.id, &dir).await.unwrap();
+    let changed = nexum_lib::git::compare::files(&dir, &before).await.unwrap();
+    assert_eq!(changed.len(), 2);
+    let other = e.svc.last_reply(s.id, dir.parent().unwrap()).await;
+    assert_eq!(other.unwrap_err().code(), "review.no_copy");
+
     // Only the message the user pointed at.
     assert!(e.svc.rewind(s.id, 1, "another", true).await.is_err());
     let check = e.svc.rewind_check(s.id, 1, "second").await.unwrap();

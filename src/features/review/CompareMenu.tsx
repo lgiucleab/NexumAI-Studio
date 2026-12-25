@@ -1,4 +1,7 @@
-/** "Compare with": the last commit, where the branch started, or any branch, tag or commit. */
+/**
+ * "Compare with": the last commit, where the branch started, the files before
+ * the chat's last reply, or any branch, tag or commit.
+ */
 import { ChevronDownIcon, GitBranchIcon, GitCommitHorizontalIcon, TagIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -29,7 +32,11 @@ export function CompareMenu({ target }: { target: GitTarget }) {
   const [open, setOpen] = useState(false)
   const compare = useApp((s) => s.review?.compare)
   const compareReview = useApp((s) => s.compareReview)
-  const name = !compare ? t('review.uncommittedShort') : (compare.name ?? t('review.branchStart'))
+  const name = !compare
+    ? t('review.uncommitted')
+    : (compare.name ?? t(compare.reply ? 'review.lastReply' : 'review.branchStart'))
+  const fixed = compare?.reply ? 'reply' : 'start'
+  const picked = !compare ? 'uncommitted' : compare.name === null ? fixed : compare.base
   const pick = (to: Parameters<typeof compareReview>[0]) => {
     setOpen(false)
     void compareReview(to)
@@ -37,17 +44,19 @@ export function CompareMenu({ target }: { target: GitTarget }) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button type="button" variant="outline" size="sm" className="max-w-72 min-w-0">
-          <span className="truncate">{t('review.compareWith', { name })}</span>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-label={t('review.compareWith', { name })}
+          className="max-w-72 min-w-0 shrink"
+        >
+          <span className="truncate">{name}</span>
           <ChevronDownIcon aria-hidden />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[340px] p-0">
-        <Refs
-          target={target}
-          picked={!compare ? 'uncommitted' : compare.name === null ? 'start' : compare.base}
-          onPick={pick}
-        />
+        <Refs target={target} picked={picked} onPick={pick} />
       </PopoverContent>
     </Popover>
   )
@@ -57,7 +66,7 @@ export function CompareMenu({ target }: { target: GitTarget }) {
 function Refs(p: {
   target: GitTarget
   picked: string
-  onPick: (to: RefHit | 'start' | null) => void
+  onPick: (to: RefHit | 'start' | 'reply' | null) => void
 }) {
   const { t } = useTranslation()
   const [query, setQuery] = useState('')
@@ -96,6 +105,12 @@ function Refs(p: {
               {check('start')}
               {t('review.branchStart')}
             </CommandItem>
+            {'sessionId' in p.target && (
+              <CommandItem value="reply" onSelect={() => p.onPick('reply')}>
+                {check('reply')}
+                {t('review.lastReply')}
+              </CommandItem>
+            )}
           </CommandGroup>
         )}
         {hits && hits.length > 0 && (

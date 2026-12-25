@@ -84,6 +84,7 @@ const NAMES = [
   'reviewDiff',
   'reviewFiles',
   'reviewStart',
+  'reviewLastReply',
   'reviewApply',
   'reviewFile',
   'gitMergeWorktree',
@@ -1149,6 +1150,7 @@ test("openReview shows the review screen with the file's chunks", async () => {
 test('a comparison lists what differs, reads it from there, and goes back', async () => {
   impl.reviewDiff = (_t: unknown, path: unknown) => fileDiff(path as string)
   impl.reviewStart = () => 'abc'
+  impl.reviewLastReply = () => 'tree1'
   impl.reviewFiles = () => [
     { path: 'src/a.rs', code: 'M' },
     { path: 'src/b.rs', code: 'A' }
@@ -1160,6 +1162,9 @@ test('a comparison lists what differs, reads it from there, and goes back', asyn
   expect(review?.compare).toMatchObject({ base: 'abc', name: null })
   expect(review?.path).toBe('src/b.rs')
   expect(calls.reviewDiff?.at(-1)).toEqual([{ sessionId: 's1' }, 'src/b.rs', 'abc', false])
+  await useApp.getState().compareReview('reply')
+  expect(calls.reviewLastReply?.at(-1)).toEqual([{ sessionId: 's1' }])
+  expect(useApp.getState().review?.compare).toMatchObject({ base: 'tree1', reply: true })
   await useApp.getState().compareReview(null)
   expect(useApp.getState().review?.compare).toBeUndefined()
 })

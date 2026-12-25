@@ -1119,6 +1119,9 @@ export const scmPrAct = (target: GitTarget, number: number, action: PrAction) =>
 /** Branches, tags and commits to compare with. */
 export const reviewRefs = (target: GitTarget, query: string) =>
   call<RefHit[]>('review_refs', z.array(s.refHitSchema), { ...target, query })
+/** The snapshot from before a chat's last message, to compare with. */
+export const reviewLastReply = (target: GitTarget) =>
+  call<string>('review_last_reply', z.string(), target)
 /** The files that differ from `base`. */
 export const reviewFiles = (target: GitTarget, base: string) =>
   call<ComparedFile[]>('review_files', z.array(s.comparedFileSchema), { ...target, base })
