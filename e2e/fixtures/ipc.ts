@@ -232,6 +232,7 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
     })),
   cleanup_size: ({ sessionId }) => (sessionId === 'old' ? 1_440_000_000 : 212_000_000),
   cleanup_remove: ({ sessionId }) => (sessionId === 'old' ? [KEPT] : []),
+  cleanup_losing: () => [],
   cleanup_run: () => [],
   sessions_delete: ({ id }) => (id === 'old' ? [KEPT] : []),
   sessions_delete_worktree: () => [],

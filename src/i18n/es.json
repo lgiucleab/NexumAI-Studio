@@ -2412,7 +2412,9 @@
     "organize": "Organizar",
     "more": "Más",
     "compare": "Comparar con otra cuenta…",
-    "textSize": "Tamaño del texto y ancho…"
+    "textSize": "Tamaño del texto y ancho…",
+    "loseTitle": "Estas copias separadas tienen trabajo que no está en ningún otro sitio. Se perderá:",
+    "loseUnknown": "No se pudo comprobar si hay cambios"
   },
   "sectionMenu": {
     "title": "Nueva sección",

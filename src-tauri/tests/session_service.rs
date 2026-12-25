@@ -1382,6 +1382,44 @@ async fn delete_worktree_keeps_a_branch_with_unmerged_commits() {
     );
 }
 
+/// Asked before chats are deleted with their worktrees: which would lose work.
+#[tokio::test]
+async fn deleting_chats_tells_which_work_would_be_lost() {
+    let e = env(&[]);
+    let data = e._dir.path();
+    e.svc.attachments.set(data.join("attachments")).unwrap();
+    let request = e.worktree_request(false);
+    let mut made = Vec::new();
+    for _ in 0..4 {
+        made.push(e.svc.create(request.clone(), data).await.unwrap());
+    }
+    let ids: Vec<_> = made.iter().map(|s| s.id).collect();
+    let folder = |i: usize| made[i].worktree_path.clone().unwrap();
+    let losing = async |ids: &[uuid::Uuid]| {
+        nexum_lib::cleanup::losing(&e.svc, &e.db, ids)
+            .await
+            .unwrap()
+    };
+    assert_eq!(losing(&ids).await, []);
+    // One with a new file, one with commits its branch keeps, one that is part of another
+    // repository now that its `.git` file is gone.
+    std::fs::write(folder(1).join("new.txt"), "n").unwrap();
+    std::fs::write(folder(2).join("b.txt"), "b").unwrap();
+    git(&folder(2), &["add", "-A"]);
+    git(&folder(2), &["commit", "-q", "-m", "work"]);
+    git(data, &["init", "-q"]);
+    std::fs::write(data.join(".gitignore"), "*\n").unwrap();
+    std::fs::remove_file(folder(3).join(".git")).unwrap();
+    assert_eq!(losing(&ids).await, [(ids[1], Some(1)), (ids[3], None)]);
+    // Another chat in the folder keeps it.
+    let mut sharing = request.clone();
+    sharing.use_worktree = false;
+    sharing.worktree_path = made[1].worktree_path.clone();
+    let other = e.svc.create(sharing, data).await.unwrap();
+    assert_eq!(losing(&ids[1..2]).await, []);
+    assert_eq!(losing(&[ids[1], other.id]).await, [(ids[1], Some(1))]);
+}
+
 /// Git forgets a worktree before it deletes its files, so a removal that stopped halfway (or a
 /// `.git` file that is gone) is finished without it.
 #[tokio::test]

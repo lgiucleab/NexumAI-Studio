@@ -2412,7 +2412,9 @@
     "organize": "Ordnen",
     "more": "Mehr",
     "compare": "Mit einem anderen Konto vergleichen…",
-    "textSize": "Textgröße und Breite…"
+    "textSize": "Textgröße und Breite…",
+    "loseTitle": "Diese separaten Kopien enthalten Arbeit, die es sonst nirgends gibt. Sie geht verloren:",
+    "loseUnknown": "Änderungen konnten nicht geprüft werden"
   },
   "sectionMenu": {
     "title": "Neuer Bereich",

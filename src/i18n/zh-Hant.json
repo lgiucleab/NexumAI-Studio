@@ -2411,7 +2411,9 @@
     "organize": "整理",
     "more": "更多",
     "compare": "與另一個帳號比較…",
-    "textSize": "文字大小與寬度…"
+    "textSize": "文字大小與寬度…",
+    "loseTitle": "這些獨立副本中有其他地方沒有的工作，將會遺失：",
+    "loseUnknown": "無法檢查變更"
   },
   "sectionMenu": {
     "title": "新增區段",

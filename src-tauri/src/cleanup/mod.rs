@@ -5,10 +5,12 @@
 
 pub mod commands;
 
-use crate::git::{self, GitError, READ_TIMEOUT, branches, leftover};
+use crate::git::{self, GitError, READ_TIMEOUT, branches, compare, leftover};
 use crate::projects::repos::{self, Checkout};
 use crate::projects::{self, Project, hooks};
+use crate::sessions::service::{ServiceError, SessionService};
 use crate::sessions::{self, Session, SessionStatus};
+use crate::ssh::place;
 use crate::storage::{Db, StorageError, now_ms};
 use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
@@ -274,6 +276,12 @@ struct Work {
 
 /// Looks at one checkout, whose branch is `branch`.
 async fn work(c: &Checkout, branch: &str) -> Result<Work, GitError> {
+    // Without its `.git` file a folder counts as part of whatever repository is above it (a home
+    // folder kept in git): what git says there is not about this one.
+    let at = compare::prefix(&c.path).await?;
+    if !at.is_empty() && at != compare::prefix(&c.repo).await? {
+        return Err(GitError::NotRepo);
+    }
     let status = git::status(&c.path).await?.ok_or(GitError::NotRepo)?;
     let bases = leftover::bases(&c.repo, c.base.as_deref(), c.default.as_deref()).await;
     let head = branches::commit_of(&c.path, "HEAD").await;
@@ -371,6 +379,47 @@ pub async fn look(
                 .filter(|(_, on)| *on)
                 .map(|(r, _)| r)
                 .collect();
+        }
+    }
+    Ok(found)
+}
+
+/// Which of the chats `ids`, deleted together with their worktrees, would lose work that exists
+/// nowhere else, and how many changes (`None`: git can't tell). A worktree that another chat
+/// shares stays, so it loses nothing.
+pub async fn losing(
+    service: &SessionService,
+    db: &Db,
+    ids: &[Uuid],
+) -> Result<Vec<(Uuid, Option<u32>)>, ServiceError> {
+    let mut seen: Vec<PathBuf> = Vec::new();
+    let mut found = Vec::new();
+    for id in ids {
+        let s = sessions::get(db, *id)?.ok_or(ServiceError::NotFound(*id))?;
+        let (false, Some(path), Some(branch)) = (s.outside, &s.worktree_path, &s.branch) else {
+            continue;
+        };
+        let stays = sessions::list(db, s.project_id)?
+            .iter()
+            .any(|o| o.worktree_path.as_ref() == Some(path) && !ids.contains(&o.id));
+        if stays || seen.contains(path) {
+            continue;
+        }
+        // Only a host that is away can't say.
+        if !place::exists(path).await.map_err(|_| GitError::HostAway)? {
+            continue;
+        }
+        seen.push(path.clone());
+        let repo = service.repo(s.project_id, place::host(path))?;
+        let w = Shared {
+            checkouts: repos::checkouts(db, &s, &repo)?,
+            path: path.clone(),
+            branch: branch.clone(),
+            chats: vec![s],
+        };
+        let changes = look(&w, None, false).await.ok().map(|l| l.changes);
+        if changes != Some(0) {
+            found.push((*id, changes));
         }
     }
     Ok(found)

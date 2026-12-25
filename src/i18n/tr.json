@@ -2412,7 +2412,9 @@
     "organize": "Düzenle",
     "more": "Daha fazla",
     "compare": "Başka bir hesapla karşılaştır…",
-    "textSize": "Metin boyutu ve genişlik…"
+    "textSize": "Metin boyutu ve genişlik…",
+    "loseTitle": "Bu ayrı kopyalarda başka hiçbir yerde olmayan çalışmalar var. Kaybolacaklar:",
+    "loseUnknown": "Değişiklikler denetlenemedi"
   },
   "sectionMenu": {
     "title": "Yeni bölüm",

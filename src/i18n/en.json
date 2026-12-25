@@ -2412,7 +2412,9 @@
     "organize": "Organize",
     "more": "More",
     "compare": "Compare with another account…",
-    "textSize": "Text size and width…"
+    "textSize": "Text size and width…",
+    "loseTitle": "These separate copies have work that exists nowhere else. It will be lost:",
+    "loseUnknown": "Couldn't check for changes"
   },
   "sectionMenu": {
     "title": "New section",

@@ -2411,7 +2411,9 @@
     "organize": "整理",
     "more": "その他",
     "compare": "別のアカウントと比較…",
-    "textSize": "文字サイズと幅…"
+    "textSize": "文字サイズと幅…",
+    "loseTitle": "これらの個別コピーには、ほかのどこにもない作業があります。失われます:",
+    "loseUnknown": "変更を確認できませんでした"
   },
   "sectionMenu": {
     "title": "新規セクション",

@@ -1,10 +1,12 @@
 /** Tests for the chat right-click menu: its items, its letter keys and the delete question. */
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 
 vi.mock('../terminals/registry', () => ({
   terminals: { subscribe: () => () => {}, isRunning: () => false, attach() {}, detach() {} }
 }))
+const cleanupLosing = vi.hoisted(() => vi.fn(async (): Promise<[string, number | null][]> => []))
+vi.mock('../../lib/api', async (original) => ({ ...(await original<object>()), cleanupLosing }))
 const { useApp, initialState } = await import('../../stores/app')
 const { ChatMenu } = await import('./ChatMenu')
 const { useSelection } = await import('./selection')
@@ -19,6 +21,7 @@ beforeEach(() => {
   updateSession.mockClear()
   deleteSessions.mockClear()
   sleep.mockClear()
+  cleanupLosing.mockReset().mockResolvedValue([])
   useSelection.setState({ ids: [], folded: [] })
   useApp.setState({
     ...initialState,
@@ -89,7 +92,47 @@ test('⌫ asks before deleting, and can remove the worktree too', async () => {
   expect(deleteSessions).not.toHaveBeenCalled()
   fireEvent.click(await screen.findByRole('checkbox', { name: en.chatMenu.removeWorktree }))
   fireEvent.click(screen.getByRole('button', { name: en.common.delete }))
-  expect(deleteSessions).toHaveBeenCalledWith(['s1'], true)
+  await waitFor(() => expect(deleteSessions).toHaveBeenCalledWith(['s1'], true))
+})
+
+test('separate copies with work that exists nowhere else are named, and asked about again', async () => {
+  useApp.setState({
+    sessions: { p1: [session('s1', { worktreePath: '/w' }), session('s2', { worktreePath: '/v' })] }
+  })
+  useSelection.setState({ ids: ['s1', 's2'] })
+  cleanupLosing.mockResolvedValue([['s2', 3]])
+  openMenu()
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Delete 2…' }))
+  fireEvent.click(await screen.findByRole('checkbox', { name: en.multi.removeWorktrees }))
+  fireEvent.click(screen.getByRole('button', { name: en.common.delete }))
+  const alert = await screen.findByRole('alert')
+  expect(cleanupLosing).toHaveBeenCalledWith(['s1', 's2'])
+  expect(alert).toHaveTextContent('Title s2')
+  expect(alert).toHaveTextContent('Changes not committed: 3')
+  expect(alert).not.toHaveTextContent('Title s1')
+  expect(deleteSessions).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: en.cleanup.loseConfirm }))
+  expect(deleteSessions).toHaveBeenCalledWith(['s1', 's2'], true)
+})
+
+test('nothing is deleted when the question is closed, or fails, while the copies are looked at', async () => {
+  let answer: (found: [string, number | null][]) => void = () => {}
+  cleanupLosing.mockReturnValueOnce(new Promise((done) => (answer = done)))
+  fireEvent.keyDown(openMenu(), { key: 'Backspace' })
+  fireEvent.click(await screen.findByRole('checkbox', { name: en.chatMenu.removeWorktree }))
+  fireEvent.click(screen.getByRole('button', { name: en.common.delete }))
+  fireEvent.click(screen.getByRole('button', { name: en.common.cancel }))
+  await act(async () => answer([]))
+  expect(deleteSessions).not.toHaveBeenCalled()
+
+  cleanupLosing.mockRejectedValueOnce({ code: 'ssh.away', message: '' })
+  fireEvent.contextMenu(screen.getByRole('button', { name: 'Title s1' }))
+  fireEvent.keyDown(screen.getByRole('menu'), { key: 'Backspace' })
+  fireEvent.click(await screen.findByRole('checkbox', { name: en.chatMenu.removeWorktree }))
+  const button = screen.getByRole('button', { name: en.common.delete })
+  fireEvent.click(button)
+  await waitFor(() => expect(button).toBeEnabled())
+  expect(deleteSessions).not.toHaveBeenCalled()
 })
 
 test('a chat can be linked to an issue: only an issue address is taken', async () => {

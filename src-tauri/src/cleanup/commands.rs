@@ -166,6 +166,17 @@ pub async fn cleanup_remove(
     remove(ready, &w, archive.as_deref()).await
 }
 
+/// Which of the chats `ids` would lose work that exists nowhere else if they were deleted
+/// together with their worktrees; asked before anything is deleted.
+#[tauri::command]
+pub async fn cleanup_losing(
+    state: State<'_, AppState>,
+    ids: Vec<Uuid>,
+) -> Result<Vec<(Uuid, Option<u32>)>, ApiError> {
+    let ready = state.ready()?;
+    Ok(super::losing(&ready.sessions, &ready.db, &ids).await?)
+}
+
 /// Deletes kept branches the user picked, with their commits.
 #[tauri::command]
 pub async fn branches_delete(

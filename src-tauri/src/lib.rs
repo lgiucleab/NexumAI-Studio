@@ -232,6 +232,7 @@ pub fn run() {
             cleanup::commands::cleanup_scan,
             cleanup::commands::cleanup_size,
             cleanup::commands::cleanup_remove,
+            cleanup::commands::cleanup_losing,
             cleanup::commands::cleanup_run,
             cleanup::commands::branches_delete,
             hooks_commands::hooks_get,

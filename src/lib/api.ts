@@ -700,6 +700,16 @@ export const cleanupSize = (sessionId: string) =>
 /** Removes a chat's worktree and archives its chats; `changes`: its uncommitted work may go. */
 export const cleanupRemove = (sessionId: string, changes: boolean, archive: ArchiveChoice) =>
   call<KeptBranch[]>('cleanup_remove', kept, { sessionId, changes, ...archive })
+/**
+ * Of these chats, those that would lose work that exists nowhere else if they were deleted with
+ * their worktrees, with how many changes (null = git can't tell).
+ */
+export const cleanupLosing = (ids: string[]) =>
+  call<[string, number | null][]>(
+    'cleanup_losing',
+    z.array(z.tuple([z.string(), z.number().nullable()])),
+    { ids }
+  )
 /** Dictation's speech models, and which are on this computer. */
 export const speechModels = () => call<SpeechModel[]>('speech_models', z.array(s.speechModelSchema))
 /** Downloads a speech model, telling `onProgress` the bytes so far; false when it was stopped. */

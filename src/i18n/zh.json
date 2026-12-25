@@ -2411,7 +2411,9 @@
     "organize": "整理",
     "more": "更多",
     "compare": "与另一个账号比较…",
-    "textSize": "文字大小和宽度…"
+    "textSize": "文字大小和宽度…",
+    "loseTitle": "这些独立副本中有其他地方没有的工作，将会丢失：",
+    "loseUnknown": "无法检查更改"
   },
   "sectionMenu": {
     "title": "新建分区",
