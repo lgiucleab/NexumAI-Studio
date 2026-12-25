@@ -1,5 +1,6 @@
 /** Tests for the Changes tab (Orca's Source Control): init offer, commit box, adaptive button, rows, confirms, PR. */
 import { act, fireEvent, render as rtlRender, screen, waitFor } from '@testing-library/react'
+import { toast } from 'sonner'
 import { beforeEach, expect, test, vi } from 'vitest'
 import type { ChangedFile, GitStatus, Session } from '../../lib/api'
 import { layoutOf } from '../../stores/layout'
@@ -304,6 +305,21 @@ test('Undo changes asks first, then does it', async () => {
   await waitFor(() =>
     expect(scm.scmPaths).toHaveBeenCalledWith('discard', { projectId: 'p1' }, ['src/a.rs'])
   )
+})
+
+test('undoing says which repository inside was left, and is no git failure', async () => {
+  scm.scmPaths.mockRejectedValueOnce({ code: 'git.nested_repo', message: 'inner' })
+  useApp.setState({ git: { 'p:p1': status({ files: [file('inner/', undefined, '?')] }) } })
+  render(<ChangesTab />)
+  expect(screen.getByTitle('inner/')).toHaveTextContent('inner/')
+  fireEvent.click(screen.getByRole('button', { name: 'Undo changes inner/' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+  await waitFor(() =>
+    expect(toast.getToasts().map((x) => 'title' in x && x.title)).toContainEqual(
+      expect.stringContaining('it was not deleted: inner')
+    )
+  )
+  expect(screen.queryByText('Git stopped with an error')).toBeNull()
 })
 
 test('after a rebase Replace asks first, then pushes with lease', async () => {

@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as api from '../../lib/api'
 import type { ApiError, GitStatus, GitTarget, PrInfo, Session } from '../../lib/api'
+import { toastError } from '../../lib/toast'
 import { useApp } from '../../stores/app'
 import { createPr, failedAttempt, forgetAttempt, hasText, type PrStep } from './createPr'
 import type { MenuItem, ScmOp } from './decision'
@@ -290,11 +291,19 @@ export function useScm(
         name,
         () =>
           void run('files', () =>
-            api.scmPaths(
-              'discard',
-              target,
-              found.map((f) => f.path)
-            )
+            api
+              .scmPaths(
+                'discard',
+                target,
+                found.map((f) => f.path)
+              )
+              .catch((e: ApiError) => {
+                // The rest was undone, so git didn't fail: only say what stayed.
+                if (e.code !== 'git.nested_repo') {
+                  throw e
+                }
+                toastError(e)
+              })
           )
       )
     )

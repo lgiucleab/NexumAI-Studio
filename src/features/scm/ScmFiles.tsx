@@ -221,7 +221,8 @@ export function FileName({
   className?: string
   onOpen: () => void
 }) {
-  const at = file.path.lastIndexOf('/')
+  // Not a last slash: git lists a repository inside this one as "folder/".
+  const at = file.path.lastIndexOf('/', file.path.length - 2)
   return (
     <button
       type="button"
