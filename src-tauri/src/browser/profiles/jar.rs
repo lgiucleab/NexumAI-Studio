@@ -34,7 +34,7 @@ struct Jar {
     dirty: bool,
     /// The cookies as the database has them.
     saved: HashMap<Key, Cookie>,
-    /// The mark was put back and must be there now: a system that can't hold it is not asked again.
+    /// The mark was put back and not seen since: a system that can't hold it is not asked again.
     refilled: bool,
 }
 
@@ -81,9 +81,13 @@ enum Step {
 }
 
 /// What to do about `found`, the cookies now in `jar`'s store.
-fn step(jar: &Jar, found: Vec<Cookie>) -> Step {
+fn step(jar: &mut Jar, found: Vec<Cookie>) -> Step {
     let marked = found.iter().any(|k| k.domain == MARK);
     let found = kept::lasting(found.into_iter().filter(|k| k.domain != MARK).collect());
+    if marked {
+        // Seen: the next time it is missing, the store was emptied again.
+        jar.refilled = false;
+    }
     // A system that can't hold the mark: only an empty store then counts as emptied.
     if marked || (jar.refilled && !found.is_empty()) {
         return Step::Save(found);
@@ -232,14 +236,17 @@ fn sync(app: &AppHandle, jars: &Jars, profile: &str) -> bool {
     let Some(found) = read.flatten() else {
         return false;
     };
-    let next = match lock(&jars.open).get(profile) {
+    let next = match lock(&jars.open).get_mut(profile) {
         Some(jar) => step(jar, found),
         None => return true,
     };
     match next {
         Step::Fill(cookies) => {
-            fill(app, profile, cookies);
-            if let Some(jar) = lock(&jars.open).get_mut(profile) {
+            // One that did not answer in time is looked at again, two seconds later at the
+            // earliest (`views::watch`), and not taken for one that can't hold the mark.
+            if fill(app, profile, cookies)
+                && let Some(jar) = lock(&jars.open).get_mut(profile)
+            {
                 jar.refilled = true;
             }
             false
@@ -332,18 +339,18 @@ mod tests {
 
     #[test]
     fn a_marked_store_is_saved_as_it_is_a_sign_out_included() {
-        let jar = jar(&[cookie("sid", "1")]);
+        let mut jar = jar(&[cookie("sid", "1")]);
         let now = vec![cookie("theme", "dark"), mark()];
         let saved = kept::lasting(vec![cookie("theme", "dark")]);
-        assert_eq!(step(&jar, now), Step::Save(saved));
-        assert_eq!(step(&jar, vec![mark()]), Step::Save(HashMap::new()));
+        assert_eq!(step(&mut jar, now), Step::Save(saved));
+        assert_eq!(step(&mut jar, vec![mark()]), Step::Save(HashMap::new()));
     }
 
     #[test]
     fn a_store_the_system_emptied_gets_its_cookies_back_beside_newer_ones() {
-        let jar = jar(&[cookie("sid", "1"), cookie("theme", "dark")]);
+        let mut jar = jar(&[cookie("sid", "1"), cookie("theme", "dark")]);
         // The page already set a new `theme` after the crash: that one stays.
-        let next = step(&jar, vec![cookie("theme", "light")]);
+        let next = step(&mut jar, vec![cookie("theme", "light")]);
         assert_eq!(next, Step::Fill(vec![cookie("sid", "1")]));
     }
 
@@ -352,7 +359,17 @@ mod tests {
         let mut jar = jar(&[cookie("sid", "1")]);
         jar.refilled = true;
         let now = vec![cookie("sid", "2")];
-        assert_eq!(step(&jar, now.clone()), Step::Save(kept::lasting(now)));
-        assert_eq!(step(&jar, vec![]), Step::Fill(vec![cookie("sid", "1")]));
+        assert_eq!(step(&mut jar, now.clone()), Step::Save(kept::lasting(now)));
+        assert_eq!(step(&mut jar, vec![]), Step::Fill(vec![cookie("sid", "1")]));
+    }
+
+    #[test]
+    fn a_store_emptied_a_second_time_is_filled_again() {
+        let mut jar = jar(&[cookie("sid", "1")]);
+        jar.refilled = true;
+        // The mark holds here, so a store without it was emptied.
+        step(&mut jar, vec![cookie("sid", "1"), mark()]);
+        let next = step(&mut jar, vec![cookie("theme", "light")]);
+        assert_eq!(next, Step::Fill(vec![cookie("sid", "1")]));
     }
 }
