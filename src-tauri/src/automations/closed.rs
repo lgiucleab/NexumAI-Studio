@@ -151,7 +151,10 @@ pub async fn run_due(ready: &Arc<Ready>, app_opened: impl Fn() -> bool) {
             }
             // An event lost to a full queue is made up for by the next one of its chat.
             Ok((chat, event)) = feed.recv() => {
-                if matches!(event, AgentEvent::PermissionRequest { .. }) {
+                // One a rule answered never waited.
+                if let AgentEvent::PermissionRequest { id, .. } = &event
+                    && ready.sessions.asks(chat, id)
+                {
                     wait_for_app(ready, chat).await;
                     asked.push(chat);
                 } else {

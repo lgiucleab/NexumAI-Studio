@@ -10,7 +10,7 @@ use nexum_lib::automations::{self, Automation, AutomationSetup, Run, RunStatus, 
 use nexum_lib::commands::Ready;
 use nexum_lib::events::AgentEvent;
 use nexum_lib::projects::hooks::{self, HookSettings};
-use nexum_lib::sessions::{self, SessionStatus};
+use nexum_lib::sessions::{self, SessionStatus, rules};
 use nexum_lib::storage::Db;
 use nexum_lib::{accounts, projects};
 use std::ffi::OsString;
@@ -30,6 +30,8 @@ fn env(fixture: &str) -> Env {
     let db = Arc::new(Db::open(&dir.path().join("n.db"), &[7; 32]).unwrap());
     let file = match fixture {
         "hang" => "hang".into(),
+        // `@name`: a fixture the test writes into its own temp folder.
+        own if own.starts_with('@') => dir.path().join(&own[1..]).display().to_string(),
         name => common::claude_fixture(name).display().to_string(),
     };
     let extra: Vec<(OsString, OsString)> = vec![
@@ -244,6 +246,32 @@ async fn with_the_app_closed_a_question_waits_for_the_app() {
     // The app goes on with it when it opens.
     let cut = sessions::take_cut_off(&e.ready.db).unwrap();
     assert_eq!(cut, [run.session_id.unwrap()]);
+}
+
+#[tokio::test]
+async fn with_the_app_closed_what_a_rule_allows_does_not_stop_the_run() {
+    let e = env("@perm.jsonl");
+    // The recording writes /PROJECT/perm.txt: point it inside this project.
+    let project = projects::get(&e.ready.db, e.setup.project_id).unwrap();
+    let folder = project.unwrap().path.unwrap();
+    let inside = serde_json::to_string(&folder.join("perm.txt")).unwrap();
+    let recorded = std::fs::read_to_string(common::claude_fixture("perm_allow.jsonl")).unwrap();
+    std::fs::write(
+        e.dir.path().join("perm.jsonl"),
+        recorded.replace("\"/PROJECT/perm.txt\"", &inside),
+    )
+    .unwrap();
+    rules::add(
+        &e.ready.db,
+        e.setup.project_id,
+        ClientKind::Claude,
+        "Write",
+        "*",
+    )
+    .unwrap();
+    e.due_now();
+    e.closed(|| false, 30).await;
+    assert_eq!(e.last().status, RunStatus::Done);
 }
 
 #[tokio::test]
