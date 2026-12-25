@@ -2422,6 +2422,33 @@ test("a list that can't be read again leaves the chats and their tabs", async ()
   expect(allTabs(s.layouts.p1)).toHaveLength(1)
 })
 
+test("a sync brings an open chat of another computer its new messages, and leaves this one's", async () => {
+  const said = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      sessionId: 's1',
+      seq: i,
+      role: 'user',
+      event: { type: 'user_message', text: `m${i}`, attachments: [] },
+      createdAt: i
+    }))
+  impl.sessionsList = () => [session('s1', { originDevice: 'laptop' }), session('s2')]
+  impl.sessionsMessages = () => said(1)
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  await useApp.getState().open({ kind: 'session', id: 's2', view: 'chat' })
+  const before = useApp.getState().events
+  await useApp.getState().load()
+  await flush()
+  // Nothing new: the transcript is not drawn again.
+  expect(useApp.getState().events.s1).toBe(before.s1)
+  impl.sessionsMessages = () => said(3)
+  await useApp.getState().load()
+  await flush()
+  const { events } = useApp.getState()
+  expect(events.s1).toHaveLength(3)
+  expect(events.s2).toBe(before.s2)
+})
+
 test("a new chat whose first message can't be sent gives it back in that chat", async () => {
   await useApp.getState().load()
   await useApp.getState().open({ kind: 'draft', projectId: 'p1' })

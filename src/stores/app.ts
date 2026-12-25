@@ -1111,6 +1111,21 @@ export const useApp = create<State & Actions>()((set, get) => {
     }
   }
 
+  /** Reads an open chat of another computer again, whose new messages a sync brings. */
+  async function readSynced(id: string) {
+    const before = get().events[id]
+    const all = await api.sessionsMessages(id).catch(() => null)
+    const last = all?.at(-1)?.createdAt
+    // Nothing new isn't drawn again, and what came in live meanwhile is not replaced.
+    if (
+      all &&
+      get().events[id] === before &&
+      (all.length !== before.length || last !== before.at(-1)?.at)
+    ) {
+      set((s) => ({ events: { ...s.events, [id]: fromStored(all) } }))
+    }
+  }
+
   /** The chat's terminal has ended: takes in what was said there. */
   async function backFromCli(id: string) {
     await attempt(() => api.sessionsCloseCli(id))
@@ -2079,6 +2094,13 @@ export const useApp = create<State & Actions>()((set, get) => {
         for (const row of useHosts.getState().list ?? []) {
           if (isOn(row)) {
             void hostBack(row.host.id)
+          }
+        }
+      }
+      if (!starting) {
+        for (const { id, originDevice } of Object.values(sessions).flat()) {
+          if (originDevice !== null && id in get().events) {
+            void readSynced(id)
           }
         }
       }
