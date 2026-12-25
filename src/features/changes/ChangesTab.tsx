@@ -1,9 +1,8 @@
 /**
- * The Changes tab of the right panel: Orca's Source Control for the focused
- * session's folder (its worktree, else the project) or the active project.
- * Branch row with the PR, commit box with the adaptive button (or the Create
- * PR composer), the failure card, Changes and Staged, and the worktree card.
- * A non-repository gets the init offer.
+ * The Changes tab of the right panel, for the focused session's folder (its worktree, else the
+ * project) or the active project: the changed files with a check box each, what changed and one
+ * button for the next step (or the Create PR form), a failure's card, the pull request, and where
+ * the files are, folded. A non-repository gets the init offer.
  */
 import { Button } from '@/components/ui/button'
 import { useEffect, useState } from 'react'
@@ -22,10 +21,11 @@ import { CommitBox } from '../scm/CommitBox'
 import { ScmFiles } from '../scm/ScmFiles'
 import { Checks } from '../scm/Checks'
 import { PrComposer } from '../scm/PrComposer'
-import { BranchRow, FailureCard } from '../scm/ScmParts'
+import { FailureCard, PrCard, StepLine } from '../scm/ScmParts'
 import { StackMap } from '../scm/StackMap'
 import { RepoChanges } from '../scm/RepoChanges'
 import { ConfirmDialog } from '../scm/ConfirmDialog'
+import { FilesPlace } from './FilesPlace'
 import { WorktreeCard } from './WorktreeCard'
 import { DelayedLoadingStatus } from '../../components/ui/DelayedLoadingStatus'
 
@@ -75,8 +75,6 @@ function Changes({ target }: { target: GitTarget }) {
   const [message, setMessage] = useState('')
   const repo = st === undefined || st === 'loading' ? null : st
   const scm = useScm(target, repo, message, setMessage, session)
-  // The scroller as state: the windowed file list needs it once it is attached.
-  const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
 
   useEffect(() => void refreshGit(target), [key]) // oxlint-disable-line react-hooks/exhaustive-deps
 
@@ -109,8 +107,9 @@ function Changes({ target }: { target: GitTarget }) {
 
   const conflicts = st.files.filter((f) => f.code === 'U').length
   const input: ScmInput = {
-    staged: st.files.filter((f) => f.index).length,
-    stageable: st.files.some((f) => f.work),
+    ticked: scm.ticked,
+    unticked: st.files.length > 0 && scm.ticked === 0,
+    remote: !st.noRemote,
     conflicts: conflicts > 0,
     message: message.trim() !== '',
     busy: scm.busy === 'files' ? null : scm.busy,
@@ -128,8 +127,8 @@ function Changes({ target }: { target: GitTarget }) {
   }
   const decided = decide(input)
   // Staging or discarding files holds the button too, with its usual label.
-  const primary =
-    scm.busy === 'files' ? { ...decided, disabled: true, reason: 'inProgress' as const } : decided
+  const primary = scm.busy === 'files' ? { ...decided, disabled: true } : decided
+  const pr = scm.pr && isOpen(scm.pr) ? scm.pr : null
   const hint = createPrHint(input)
   const waits = scm.busy ? t('scm.reason.inProgress') : hint && hintText(t, hint)
   const dismiss = () =>
@@ -140,29 +139,9 @@ function Changes({ target }: { target: GitTarget }) {
     })
 
   return (
-    <div ref={setScroller} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <BranchRow
-        st={st}
-        pr={scm.pr}
-        onPr={(number) => showPr(target, number)}
-        onGraph={() => openGraph(target)}
-        onCreate={canCreatePr(input) && !scm.prLoading ? () => scm.act('createPr') : undefined}
-        waits={waits}
-        step={scm.step}
-      />
-      {scm.pr && isOpen(scm.pr) && (
-        <>
-          <Checks
-            key={scm.pr.number}
-            target={target}
-            pr={scm.pr}
-            onChange={() => void scm.loadPr()}
-          />
-          <StackMap target={target} pr={scm.pr} onChange={() => void scm.loadPr()} />
-        </>
-      )}
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       {st.merging && (
-        <Alert variant="warning" className="mx-3 my-1.5 w-auto gap-y-2 text-[13px]">
+        <Alert variant="warning" className="mx-3 my-1.5 w-auto flex-none gap-y-2 text-[13px]">
           <TriangleAlertIcon aria-hidden />
           <AlertTitle className="line-clamp-none">
             {t('changes.merging', {
@@ -193,6 +172,24 @@ function Changes({ target }: { target: GitTarget }) {
           </div>
         </Alert>
       )}
+      {st.files.length > 0 ? (
+        <ScmFiles
+          files={st.files}
+          busy={scm.busy !== null}
+          tick={scm.tickFor}
+          onTick={scm.tick}
+          onDiscard={scm.discard}
+          onOpen={(f) =>
+            // A conflicted file opens the Review screen's conflict view; the rest preview here.
+            f.code === 'U'
+              ? void openReview(target, f.path)
+              : openPreview(target, f.path, { changes: true })
+          }
+          onReview={() => void openReview(target)}
+        />
+      ) : (
+        <p className="px-3 pt-2.5 pb-1 text-[13px] text-faint">{t('changes.noChanges')}</p>
+      )}
       {scm.composer ? (
         <PrComposer target={target} st={st} session={session} scm={scm} />
       ) : (
@@ -200,15 +197,29 @@ function Changes({ target }: { target: GitTarget }) {
           message={message}
           setMessage={setMessage}
           session={session}
-          staged={input.staged}
+          ticked={scm.ticked}
+          canWrite={input.canWrite}
+          write={scm.write}
           upstream={st.upstream}
           primary={primary}
           items={menuItems(input, primary)}
           busy={scm.busy !== null}
           act={scm.act}
-          repo={target.repo}
+          onDiscardAll={
+            st.files.some((f) => f.work)
+              ? () =>
+                  scm.discard(
+                    st.files.map((f) => f.path),
+                    ''
+                  )
+              : undefined
+          }
+          label={
+            primary.kind === 'commitPush' && pr ? t('scm.sendToPr', { n: pr.number }) : undefined
+          }
         />
       )}
+      <StepLine step={scm.step} />
       {error && !scm.step && (
         <FailureCard
           op={scm.lastOp}
@@ -218,26 +229,25 @@ function Changes({ target }: { target: GitTarget }) {
           fix={{ target, message }}
         />
       )}
-      {st.files.length > 0 ? (
-        <ScmFiles
-          files={st.files}
-          scrollElement={scroller}
-          busy={scm.busy !== null}
-          onOpen={(f) =>
-            // A conflicted file opens the Review screen's conflict view; the rest preview here.
-            f.code === 'U'
-              ? void openReview(target, f.path)
-              : openPreview(target, f.path, { changes: true })
-          }
-          onPaths={scm.paths}
-          ask={scm.setConfirm}
-          onReview={() => void openReview(target)}
-        />
-      ) : (
-        <p className="px-3.5 py-1 text-[13px] text-faint">{t('changes.noChanges')}</p>
+      <PrCard
+        pr={scm.pr}
+        onPr={(number) => showPr(target, number)}
+        onCreate={
+          canCreatePr(input) && !scm.prLoading && !scm.composer && primary.kind !== 'createPr'
+            ? () => scm.act('createPr')
+            : undefined
+        }
+        waits={waits}
+      />
+      {pr && (
+        <>
+          <Checks key={pr.number} target={target} pr={pr} onChange={() => void scm.loadPr()} />
+          <StackMap target={target} pr={pr} onChange={() => void scm.loadPr()} />
+        </>
       )}
+      {session && !session.worktreePath && <WorktreeCard sessionId={session.id} />}
+      <FilesPlace st={st} session={session} onGraph={() => openGraph(target)} />
       <ConfirmDialog confirm={scm.confirm} onClose={() => scm.setConfirm(null)} />
-      {sessionId && <WorktreeCard sessionId={sessionId} />}
     </div>
   )
 }

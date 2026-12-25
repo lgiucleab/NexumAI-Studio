@@ -67,6 +67,8 @@ type Click = {
   /** The commit box's text. */
   message: string
   setMessage: (text: string) => void
+  /** The files left out. */
+  left: Set<string>
   base: string
   /** The chat whose CLI writes the texts. */
   session: Session | undefined
@@ -74,8 +76,10 @@ type Click = {
 }
 
 /** Whether there is a text for the pull request; without one the form asks for it. */
-export const hasText = (c: Pick<Click, 'target' | 'st' | 'session'>) =>
-  !!c.session || c.st.files.length > 0 || !!failedAttempt(c.target)?.committed
+export const hasText = (c: Pick<Click, 'target' | 'st' | 'session' | 'left'>) =>
+  !!c.session ||
+  c.st.files.some((f) => f.index || !c.left.has(f.path)) ||
+  !!failedAttempt(c.target)?.committed
 
 /** Runs the steps left; its URL. Throws what stopped it. */
 export async function createPr(c: Click): Promise<string> {
@@ -88,11 +92,12 @@ export async function createPr(c: Click): Promise<string> {
   const refresh = () => useApp.getState().refreshGit(target)
 
   let pushes = !st.upstream || st.ahead > 0
-  if (attempt.committed === null && st.files.length > 0) {
-    // On another try, files it had staged itself are taken as they are now (a hook's complaint
-    // was fixed); one taken out since stays out.
-    const from = staged.length === 0 ? st.files : before?.all ? staged : []
-    const paths = from.filter((f) => f.work).map((f) => f.path)
+  // On another try, files it had staged itself are taken as they are now (a hook's complaint
+  // was fixed); one taken out since stays out.
+  const from =
+    staged.length === 0 ? st.files.filter((f) => !c.left.has(f.path)) : before?.all ? staged : []
+  const paths = from.filter((f) => f.work).map((f) => f.path)
+  if (attempt.committed === null && staged.length + paths.length > 0) {
     if (paths.length > 0) {
       onStep('commit')
       await api.scmPaths('stage', target, paths)

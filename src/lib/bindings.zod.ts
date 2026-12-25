@@ -2703,7 +2703,8 @@ export const gitStatusSchema = z.object({
     files: z.array(changedFileSchema),
     merging: z.string().nullable(),
     headPushed: z.boolean().optional(),
-    behindPatchEquivalent: z.boolean().optional()
+    behindPatchEquivalent: z.boolean().optional(),
+    noRemote: z.boolean().optional()
 });
 
 export const graphRefSchema = z.object({

@@ -1,8 +1,8 @@
 /**
  * The Source Control panel's state and operations for one target: what runs
  * (one operation at a time), the last one (for the failure card's title), the
- * branch's PR and the base a new one proposes, and every action of the button
- * and its menu, with the force-push and amend confirms.
+ * branch's PR and the base a new one proposes, which files go into the next save,
+ * and every action of the button and its menu, with the force-push and amend confirms.
  */
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -12,7 +12,8 @@ import { useApp } from '../../stores/app'
 import { createPr, failedAttempt, forgetAttempt, hasText, type PrStep } from './createPr'
 import type { MenuItem, ScmOp } from './decision'
 import type { Confirm } from './ConfirmDialog'
-import type { PathOp } from './ScmFiles'
+import { discardConfirm } from './discard'
+import { tickOf } from './rows'
 
 /** How often an open pull request is read again while the window is visible. */
 const PR_MS = 30_000
@@ -44,7 +45,14 @@ export function useScm(
   const [composer, setComposer] = useState(false)
   /** What Create PR is doing. */
   const [step, setStep] = useState<PrStep | null>(null)
+  /** The files left out while git has nothing staged. */
+  const [left, setLeft] = useState<Set<string>>(() => new Set())
   const branch = st?.branch ?? null
+  const files = st?.files ?? []
+  const staged = files.some((f) => f.index)
+  const ticked = files.filter((f) => tickOf(f, staged, left) !== false)
+  /** What a save stages first: nothing when the user (or git) picked files already. */
+  const toStage = staged ? [] : ticked.map((f) => f.path)
 
   const loadPr = useCallback(async () => {
     setPrLoading(true)
@@ -88,12 +96,68 @@ export function useScm(
     }
   }
 
+  /** Runs `fn` with the ticked files staged; when it fails they are as they were. */
+  const withStaged = async <T>(fn: () => Promise<T>): Promise<T> => {
+    if (toStage.length > 0) {
+      await api.scmPaths('stage', target, toStage)
+    }
+    try {
+      return await fn()
+    } catch (e) {
+      // Left staged, they would change what the next save takes.
+      if (toStage.length > 0) {
+        await api.scmPaths('unstage', target, toStage).catch(() => undefined)
+      }
+      throw e
+    }
+  }
+  /** Commits the ticked files; with no text the chat's CLI writes it first. */
   const commit = async (amend: boolean) => {
-    const ok = await run('commit', () => api.scmCommit(target, message, amend))
-    if (ok) {
+    let stopped = false
+    const ok = await run('commit', () =>
+      withStaged(async () => {
+        let text = message
+        if (!amend && !text.trim() && session) {
+          setStep('message')
+          text = await api.gitWriteMessage(session.id, target.repo)
+          // Kept for another try, and for whoever fixes what a hook found.
+          setMessage(text)
+          setStep(null)
+        }
+        await api.scmCommit(target, text, amend)
+      }).catch((e: ApiError) => {
+        // Stopped from Background tasks: nothing to report.
+        if (e.code !== 'task.stopped') {
+          throw e
+        }
+        stopped = true
+      })
+    )
+    setStep(null)
+    if (ok && !stopped) {
       setMessage('')
     }
-    return ok
+    return ok && !stopped
+  }
+  /** The text for the ticked files, written by the chat's CLI; null when it could not. */
+  const write = async (): Promise<string | null> => {
+    if (!session) {
+      return null
+    }
+    const ask = () => useApp.getState().writeMessage(session.id, target.repo)
+    if (staged || left.size === 0) {
+      return ask()
+    }
+    let text: string | null = null
+    await run('files', async () => {
+      await api.scmPaths('stage', target, toStage)
+      try {
+        text = await ask()
+      } finally {
+        await api.scmPaths('unstage', target, toStage)
+      }
+    })
+    return text
   }
   const push = (mode: api.PushMode) =>
     run(
@@ -138,7 +202,7 @@ export function useScm(
 
   /** Commits, pushes and creates the pull request; the form when it has no base or no text. */
   const onePr = async () => {
-    if (!st || !base || !hasText({ target, st, session })) {
+    if (!st || !base || !hasText({ target, st, session, left })) {
       return setComposer(true)
     }
     const onStep = (now: PrStep) => {
@@ -147,12 +211,14 @@ export function useScm(
       setLastOp(now === 'commit' || now === 'push' ? now : 'createPr')
     }
     const ok = await run('createPr', () =>
-      createPr({ target, st, message, setMessage, base, session, onStep }).catch((e: ApiError) => {
-        // Stopped from Background tasks: nothing to report.
-        if (e.code !== 'task.stopped') {
-          throw e
+      createPr({ target, st, message, setMessage, left, base, session, onStep }).catch(
+        (e: ApiError) => {
+          // Stopped from Background tasks: nothing to report.
+          if (e.code !== 'task.stopped') {
+            throw e
+          }
         }
-      })
+      )
     )
     setStep(null)
     if (ok) {
@@ -162,12 +228,9 @@ export function useScm(
 
   /** The button's or a menu row's action. */
   function act(id: ScmOp | MenuItem['id']) {
-    const unstaged = st?.files.filter((f) => f.work).map((f) => f.path) ?? []
     switch (id) {
       case 'commit':
         return void commit(false)
-      case 'stage':
-        return void run('stage', () => api.scmPaths('stage', target, unstaged))
       case 'publish':
       case 'push':
         return void push('plain')
@@ -193,9 +256,49 @@ export function useScm(
     }
   }
 
-  /** Stages, unstages or discards paths (the discard was confirmed already). */
-  const paths = (op: PathOp, list: string[]) =>
-    void run('files', () => api.scmPaths(op, target, list))
+  /** Puts files into the next save or leaves them out. */
+  const tick = (list: string[], on: boolean) => {
+    if (staged) {
+      const some = new Set(list)
+      const paths = files.filter((f) => some.has(f.path) && (on ? f.work : f.index))
+      if (!on && files.every((f) => !f.index || some.has(f.path))) {
+        // Nothing stays staged: that means no file, not every file again.
+        setLeft(new Set(files.map((f) => f.path)))
+      }
+      const op = on ? 'stage' : 'unstage'
+      return void run('files', () =>
+        api.scmPaths(
+          op,
+          target,
+          paths.map((f) => f.path)
+        )
+      )
+    }
+    setLeft((old) =>
+      on ? new Set([...old].filter((p) => !list.includes(p))) : new Set([...old, ...list])
+    )
+  }
+
+  /** Undoes the changes of files, after asking (one file, new ones, deleted ones, many). */
+  const discard = (list: string[], name: string) => {
+    const some = new Set(list)
+    const found = files.filter((f) => f.work && some.has(f.path))
+    setConfirm(
+      discardConfirm(
+        t,
+        found,
+        name,
+        () =>
+          void run('files', () =>
+            api.scmPaths(
+              'discard',
+              target,
+              found.map((f) => f.path)
+            )
+          )
+      )
+    )
+  }
 
   return {
     busy,
@@ -213,6 +316,14 @@ export function useScm(
     loadPr,
     run,
     act,
-    paths
+    /** How many files go into the next save, and whether one does. */
+    ticked: ticked.length,
+    tickFor: (path: string) => {
+      const f = files.find((x) => x.path === path)
+      return !!f && tickOf(f, staged, left)
+    },
+    tick,
+    discard,
+    write
   }
 }

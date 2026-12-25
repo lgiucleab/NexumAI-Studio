@@ -20,7 +20,7 @@ import { folderOf, hostOfTarget, sameFolder, targetKey, useApp } from '../../sto
 import { MAX_ROWS, rank } from '../chat/mentions'
 import { FILE_MIME, dragFile, droppedFile } from '../panes/drag'
 import { ConfirmDialog, type Confirm } from '../scm/ConfirmDialog'
-import { discardConfirm } from '../scm/ScmFiles'
+import { discardConfirm } from '../scm/discard'
 import { FileMenu, keyAction, type FileAction } from './FileMenu'
 import { FileRow, NameRow } from './FileRow'
 import { FindInFolder } from './FindInFolder'

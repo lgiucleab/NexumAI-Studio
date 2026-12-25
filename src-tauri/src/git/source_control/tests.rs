@@ -48,6 +48,8 @@ async fn status_full_counts_lines_per_side() {
     let n = st.files.iter().find(|f| f.path == "new.txt").unwrap();
     assert_eq!((n.work, n.lines_work), (Some('?'), None));
     assert!(!st.head_pushed);
+    // Nowhere to send to.
+    assert!(st.no_remote);
 }
 
 #[tokio::test]
@@ -113,6 +115,7 @@ async fn commit_takes_only_the_staged_side_and_amend_keeps_the_message() {
 #[tokio::test]
 async fn a_rewritten_pushed_commit_needs_force_with_lease() {
     let (d, _remote) = with_remote();
+    assert!(!status_full(d.path()).await.unwrap().unwrap().no_remote);
     fs::write(d.path().join("a.txt"), "1\n").unwrap();
     stage(d.path(), &paths(&["a.txt"])).await.unwrap();
     commit(d.path(), "one", false).await.unwrap();

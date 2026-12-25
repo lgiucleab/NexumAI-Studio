@@ -967,6 +967,8 @@ export type GitStatus = {
 	 *  rebase): Force Push with lease is the way on. Filled by `status_full`.
 	 */
 	behindPatchEquivalent?: boolean,
+	/**  The folder has no remote, so there is nowhere to push. Filled by `status_full`. */
+	noRemote?: boolean,
 };
 
 /**  What to do from a commit. */

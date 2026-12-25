@@ -43,6 +43,9 @@ pub async fn status_full(dir: &Path) -> Result<Option<GitStatus>, GitError> {
         f.lines_staged = f.index.and(staged.get(&f.path).copied());
         f.lines_work = f.work.filter(|w| *w != '?').and(work.get(&f.path).copied());
     }
+    if st.upstream.is_none() {
+        st.no_remote = run(dir, &["remote"], READ_TIMEOUT).await?.trim().is_empty();
+    }
     if st.upstream.is_some() && st.has_commits {
         // Exit 0: HEAD is an ancestor of (or is) the upstream.
         st.head_pushed = run(

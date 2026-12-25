@@ -1,7 +1,6 @@
 /**
- * The card at the bottom of the Changes tab: for a session in its own
- * worktree, where it works and a way to delete it; for a session sharing the
- * project folder with another active one, a warning. Nothing otherwise.
+ * Where a chat works: for one in its own worktree, its branch, landing it and a way to delete it;
+ * for one sharing the project folder with another active chat, a warning. Nothing otherwise.
  * `useLanding` holds its landing rules.
  */
 import { Button } from '@/components/ui/button'
@@ -69,8 +68,7 @@ export function WorktreeCard({ sessionId }: { sessionId: string }) {
   if (!session) {
     return null
   }
-  const card =
-    'mx-3 mt-auto mb-3 rounded-[10px] border border-input p-[11px] text-[13px] text-muted-foreground'
+  const card = 'text-[13px] text-muted-foreground'
   if (session.worktreePath && session.branch) {
     const button = (
       <Button
@@ -89,7 +87,6 @@ export function WorktreeCard({ sessionId }: { sessionId: string }) {
     const offMerge = off || projectBusy
     return (
       <div className={card}>
-        <b className="mb-1 block text-foreground">{t('changes.worktreeTitle')}</b>
         {t('changes.worktreeBefore')}{' '}
         <span className="font-mono text-foreground">{session.branch}</span>
         {session.outside ? t('otherWorktrees.after') : t('changes.worktreeAfter')}
@@ -151,7 +148,7 @@ export function WorktreeCard({ sessionId }: { sessionId: string }) {
     return null
   }
   return (
-    <div className={card}>
+    <div className={cn(card, 'mx-3 my-1.5 flex-none rounded-lg border border-input p-2.5')}>
       <b className="mb-1 block text-foreground">{t('changes.sharedTitle')}</b>
       {t('changes.sharedText')}
     </div>

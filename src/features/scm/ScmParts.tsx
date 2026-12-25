@@ -1,15 +1,13 @@
 /**
- * Smaller pieces of the Source Control panel (Orca's): the branch row with
- * the PR link and ahead/behind, and the card a failed commit or push leaves
+ * Smaller pieces of the Changes panel: what runs now, the pull request's card, and the card a failed commit or push leaves
  * (title, Hook/Lint pill, first lines, Details).
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import { GitGraphIcon, LoaderCircleIcon, SparklesIcon, XIcon } from 'lucide-react'
-import { BranchIcon } from '../../components/icons'
-import type { GitStatus, GitTarget, PrInfo } from '../../lib/api'
+import { LoaderCircleIcon, SparklesIcon, XIcon } from 'lucide-react'
+import { openLink, type GitTarget, type PrInfo } from '../../lib/api'
 import { Button } from '../../components/ui/button'
 import { Tip } from '../../components/ui/tooltip'
 import { cn } from '../../lib/cn'
@@ -17,100 +15,85 @@ import { askToSend, fence } from '../send/send'
 import type { PrStep } from './createPr'
 import { stepText } from './labels'
 import { failureKind, isPushHookFailure } from './rows'
+import { isOpen } from './useScm'
 
 /** The dot color per checks state. */
 const DOT = { none: 'bg-faint', pending: 'bg-primary', passing: 'bg-green', failing: 'bg-red' }
 
-/** Branch, then the PR link (its dot is the checks) or Create PR and what it is doing, then ↑/↓. */
-export function BranchRow({
-  st,
-  pr,
-  onCreate,
-  waits,
-  step,
-  onGraph,
-  onPr
-}: {
-  st: GitStatus
-  pr: PrInfo | null
-  onCreate?: () => void
-  /** Why Create PR can't run now. */
-  waits?: string
-  step: PrStep | null
-  onGraph: () => void
-  onPr: (number: number) => void
-}) {
+/** What Create PR, or a save that writes its own text, is doing. */
+export function StepLine({ step }: { step: PrStep | null }) {
   const { t } = useTranslation()
-  const row = (
-    <div className="flex items-center gap-1.5 px-3.5 py-1 font-mono text-[13px] text-muted-foreground">
-      <BranchIcon />
-      <span className="truncate">{st.branch ?? t('changes.detached')}</span>
-      {pr ? (
-        <Tip label={`${t('scm.pr.link', { n: pr.number })} · ${checksText(t, pr)}`}>
-          <button
-            type="button"
-            onClick={() => onPr(pr.number)}
-            className="flex shrink-0 items-center gap-1 underline underline-offset-2 hover:text-foreground"
-          >
-            <span className={cn('size-1.5 rounded-full', DOT[pr.checks])} />
-            {t('scm.pr.link', { n: pr.number })}
-          </button>
-        </Tip>
-      ) : (
-        onCreate && (
-          <Tip label={waits ?? t('scm.pr.oneClick')}>
-            {/* A span keeps the tooltip on a disabled button. */}
-            <span className="flex shrink-0" tabIndex={waits ? 0 : -1}>
-              <button
-                type="button"
-                disabled={!!waits}
-                onClick={onCreate}
-                className="rounded border border-input px-1.5 font-sans text-[12px] hover:text-foreground disabled:opacity-40"
-              >
-                {t('scm.pr.submit')}
-              </button>
-            </span>
-          </Tip>
-        )
-      )}
-      {st.upstream && (
-        <span className="flex shrink-0 gap-1.5 text-[12px]">
-          <span aria-label={t('scm.ahead', { n: st.ahead })}>
-            {t('scm.aheadShort', { n: st.ahead })}
-          </span>
-          <span aria-label={t('scm.behind', { n: st.behind })}>
-            {t('scm.behindShort', { n: st.behind })}
-          </span>
-        </span>
-      )}
-      <Tip label={t('graph.title')}>
-        <button
-          type="button"
-          aria-label={t('graph.title')}
-          onClick={onGraph}
-          className="ml-auto shrink-0 rounded p-0.5 hover:bg-default hover:text-foreground"
-        >
-          <GitGraphIcon aria-hidden className="size-3.5" />
-        </button>
-      </Tip>
-    </div>
-  )
   return (
-    <>
-      {row}
-      <div role="status">
-        {step && (
-          <p className="flex items-center gap-1.5 px-3.5 pb-1 text-[13px] text-muted-foreground">
-            <LoaderCircleIcon aria-hidden className="size-3.5 animate-spin" />
-            {stepText(t, step)}
-          </p>
-        )}
-      </div>
-    </>
+    <div role="status" className="flex-none">
+      {step && (
+        <p className="flex items-center gap-1.5 px-3 pb-1 text-[13px] text-muted-foreground">
+          <LoaderCircleIcon aria-hidden className="size-3.5 animate-spin" />
+          {stepText(t, step)}
+        </p>
+      )}
+    </div>
   )
 }
 
-/** "PR #4 · Checks passed"'s second half. */
+/** The branch's pull request: how it is doing, opened here or on its site; or a way to create it. */
+export function PrCard({
+  pr,
+  onCreate,
+  waits,
+  onPr
+}: {
+  pr: PrInfo | null
+  onCreate?: () => void
+  /** Why it can't be created now. */
+  waits?: string
+  onPr: (number: number) => void
+}) {
+  const { t } = useTranslation()
+  if (!pr && !onCreate) {
+    return null
+  }
+  return (
+    <div className="mx-3 my-1.5 flex flex-none flex-col items-start gap-2 rounded-lg border border-input p-2.5 text-[13px]">
+      {pr && (
+        <>
+          <div className="flex w-full items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onPr(pr.number)}
+              className="min-w-0 truncate rounded-sm font-medium underline-offset-2 outline-none hover:underline focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              {t('scm.pr.card', { n: pr.number })}
+            </button>
+            <span className="ml-auto flex shrink-0 items-center gap-1.5 text-muted-foreground">
+              <span aria-hidden className={cn('size-1.5 rounded-full', DOT[pr.checks])} />
+              {isOpen(pr) ? checksText(t, pr) : stateText(t, pr)}
+            </span>
+          </div>
+          <Button type="button" variant="outline" size="xs" onClick={() => void openLink(pr.url)}>
+            {pr.url.startsWith('https://github.com/') ? t('scm.pr.onGithub') : t('scm.pr.onWeb')}
+          </Button>
+        </>
+      )}
+      {onCreate && (
+        <Tip label={waits ?? t('scm.pr.oneClick')}>
+          {/* A span keeps the tooltip on a disabled button. */}
+          <span className="flex" tabIndex={waits ? 0 : -1}>
+            <Button type="button" variant="outline" size="xs" disabled={!!waits} onClick={onCreate}>
+              {t('scm.pr.submit')}
+            </Button>
+          </span>
+        </Tip>
+      )}
+    </div>
+  )
+}
+
+/** A pull request that is over, or closed. */
+function stateText(t: TFunction, pr: PrInfo): string {
+  return pr.state === 'merged' ? t('scm.pr.state.merged') : t('scm.pr.state.closed')
+}
+
+/** Its checks, in words. */
 function checksText(t: TFunction, pr: PrInfo): string {
   const text = {
     none: t('scm.pr.checks.none'),
@@ -176,7 +159,7 @@ export function FailureCard({
     })
   }
   return (
-    <div className="mx-3 mt-2.5 flex flex-col gap-1 rounded-md border border-red/40 bg-red/5 p-2 text-[13px]">
+    <div className="mx-3 my-1.5 flex flex-none flex-col gap-1 rounded-md border border-red/40 bg-red/5 p-2 text-[13px]">
       <div className="flex items-center gap-1.5 font-semibold text-red">
         {[repo, title].filter(Boolean).join(' · ')}
         {kind && (

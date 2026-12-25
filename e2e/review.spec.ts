@@ -82,6 +82,7 @@ test('the Git graph opens from Changes, shows a commit and goes to its branch', 
   page
 }) => {
   await openChat(page)
+  await page.getByRole('button', { name: en.scm.place.title }).click()
   await page.getByRole('button', { name: en.graph.title }).click()
   await page.getByRole('button', { name: /Limit login attempts/ }).click()
   await expect(page.getByText('src/auth/limit.ts')).toBeVisible()

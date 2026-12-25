@@ -56,13 +56,10 @@ test('merging a stack asks first and names what goes in', async ({ page }) => {
 
 test('a refused commit offers the same', async ({ page }) => {
   await page.getByRole('img', { name: 'Failed checks: 1' }).click({ timeout: 10_000 })
-  await page
-    .getByLabel(/^Message/)
-    .last()
-    .fill('feat: lock')
-  await page.getByRole('button', { name: 'Commit', exact: true }).click()
+  await page.getByLabel(en.scm.message).last().fill('feat: lock')
+  await page.getByRole('button', { name: en.scm.saveOnly }).click()
   await expect(page.getByText(en.scm.failure.commit)).toBeVisible()
-  await page.getByRole('button', { name: en.ci.fix }).last().click()
+  await page.getByRole('button', { name: en.ci.fix }).first().click()
   await expect(
     page.getByRole('dialog', { name: en.ci.hookTitle }).getByRole('textbox')
   ).toHaveValue(/feat: lock[\s\S]*oxlint: 1 error/)
@@ -70,7 +67,7 @@ test('a refused commit offers the same', async ({ page }) => {
 
 test('the pull request opens in a tab', async ({ page }) => {
   await openTool(page, en.changes.changes)
-  await page.getByRole('button', { name: 'PR #42' }).click({ timeout: 10_000 })
+  await page.getByRole('button', { name: 'Pull request 42' }).click({ timeout: 10_000 })
   await expect(page.getByRole('heading', { name: 'Limit login attempts' })).toBeVisible()
   await expect(page.getByText('#42 · main ← nexum/login')).toBeVisible()
   await expect(page.getByText('src/auth/limit.ts:27')).toBeVisible()

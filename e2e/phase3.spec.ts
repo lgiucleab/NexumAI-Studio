@@ -23,9 +23,10 @@ test('Source Control stages a changed file (spec 3.5)', async ({ page }) => {
   await page.goto('/e2e/index.html')
   await page.getByText(session.title).first().click()
   await openTool(page, en.changes.changes)
-  // Row actions show on hover, as in Orca.
-  await page.getByRole('button', { name: /^login\.ts src/ }).hover()
-  await page.getByRole('button', { name: `${en.scm.stage} src/login.ts` }).click()
+  await page.getByRole('checkbox', { name: en.scm.allFiles }).uncheck()
+  await page.getByRole('checkbox', { name: 'src/login.ts' }).check()
+  await page.getByLabel(en.scm.message).fill('fix: login')
+  await page.getByRole('button', { name: en.scm.action.commit, exact: true }).click()
   await expect
     .poll(() => page.evaluate(() => window.__ipc.find((c) => c.cmd === 'scm_stage')?.args))
     .toMatchObject({ paths: ['src/login.ts'] })

@@ -7,7 +7,6 @@ import type { MenuItem, Primary, ScmOp } from './decision'
 export function actionLabel(t: TFunction, id: ScmOp | MenuItem['id']): string {
   const labels: Record<ScmOp | MenuItem['id'], string> = {
     commit: t('scm.action.commit'),
-    stage: t('scm.action.stage'),
     publish: t('scm.action.publish'),
     push: t('scm.action.push'),
     pull: t('scm.action.pull'),
@@ -38,8 +37,10 @@ export function reasonText(t: TFunction, p: Primary, upstream: string | null): s
       return t('scm.reason.commitStaged')
     case 'enterMessage':
       return t('scm.reason.enterMessage')
-    case 'stageAll':
-      return t('scm.reason.stageAll')
+    case 'commitPush':
+      return t('scm.reason.commitPush')
+    case 'tickFiles':
+      return t('scm.reason.tickFiles')
     case 'noBranch':
       return t('scm.reason.noBranch')
     case 'checkingPr':
@@ -61,6 +62,19 @@ export function reasonText(t: TFunction, p: Primary, upstream: string | null): s
     case 'upToDate':
       return t('scm.reason.upToDate')
   }
+}
+
+/** What the button says while its operation runs; null while none does. */
+export function busyText(t: TFunction, p: Primary): string | null {
+  if (p.reason === 'committing') {
+    return t('scm.reason.committing')
+  }
+  if (p.reason !== 'inProgress') {
+    return null
+  }
+  return ['push', 'publish', 'forcePush'].includes(p.kind)
+    ? t('scm.pr.step.push')
+    : t('scm.reason.inProgress')
 }
 
 /** What Create PR is doing. */

@@ -189,53 +189,28 @@ function AllRepos({ target, names }: { target: GitTarget; names: string[] }) {
     })
 
   return (
-    <div ref={setScroller} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <CommitBox
-        message={message}
-        setMessage={setMessage}
-        session={session}
-        staged={commits.length}
-        upstream={null}
-        primary={primary}
-        items={NO_ITEMS}
-        busy={busy}
-        act={() => void commit()}
-        label={commits.length > 1 ? t('taskRepos.commit', { n: commits.length }) : undefined}
-      />
-      {own && (
-        <FailureCard
-          op={null}
-          text={errorText(own, t)}
-          onDismiss={() => dismiss(targetKey(target))}
-        />
-      )}
-      {names.map((repo, i) => {
-        const error = errors[i]
-        return (
-          error && (
-            <FailureCard
-              key={repo}
-              repo={repo}
-              op="commit"
-              text={errorText(error, t)}
-              onDismiss={() => dismiss(targetKey({ ...target, repo }))}
-              fix={{ target: { ...target, repo }, message }}
-            />
-          )
-        )
-      })}
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pt-1.5">
       {staged && <p className="px-3.5 py-1 text-[13px] text-faint">{t('taskRepos.stagedOnly')}</p>}
       {rows.length === 0 ? (
         <p className="px-3.5 py-1 text-[13px] text-faint">{t('changes.noChanges')}</p>
       ) : (
-        <div role="list" className="flex flex-col">
+        <div
+          ref={setScroller}
+          role="list"
+          className="flex shrink flex-col overflow-y-auto"
+          style={{ minHeight: Math.min(rows.length, 4) * 28 }}
+        >
           <VirtualizedList
             rows={rows}
             getRowKey={rowKey}
             scrollElement={scroller}
-            estimateRowHeightPx={26}
+            estimateRowHeightPx={28}
             renderRow={(r) => (
-              <div role="listitem" key={r.key} className="flex items-center gap-2 pl-3.5">
+              <div
+                role="listitem"
+                key={r.key}
+                className="flex h-7 items-center gap-2 pl-3 hover:bg-default"
+              >
                 {r.kind === 'repo' ? (
                   <RepoRowBody
                     row={r}
@@ -274,7 +249,47 @@ function AllRepos({ target, names }: { target: GitTarget; names: string[] }) {
           />
         </div>
       )}
-      {sessionId && <WorktreeCard sessionId={sessionId} />}
+      <CommitBox
+        message={message}
+        setMessage={setMessage}
+        session={session}
+        ticked={commits.length}
+        canWrite={false}
+        write={() => (session ? useApp.getState().writeMessage(session.id) : Promise.resolve(null))}
+        upstream={null}
+        primary={primary}
+        items={NO_ITEMS}
+        busy={busy}
+        act={() => void commit()}
+        label={commits.length > 1 ? t('taskRepos.commit', { n: commits.length }) : undefined}
+      />
+      {own && (
+        <FailureCard
+          op={null}
+          text={errorText(own, t)}
+          onDismiss={() => dismiss(targetKey(target))}
+        />
+      )}
+      {names.map((repo, i) => {
+        const error = errors[i]
+        return (
+          error && (
+            <FailureCard
+              key={repo}
+              repo={repo}
+              op="commit"
+              text={errorText(error, t)}
+              onDismiss={() => dismiss(targetKey({ ...target, repo }))}
+              fix={{ target: { ...target, repo }, message }}
+            />
+          )
+        )
+      })}
+      {sessionId && (
+        <div className="mx-3 my-1.5 flex-none">
+          <WorktreeCard sessionId={sessionId} />
+        </div>
+      )}
     </div>
   )
 }
@@ -315,7 +330,7 @@ function RepoRowBody(p: {
         type="button"
         aria-expanded={!p.folded}
         onClick={p.onFold}
-        className="flex min-w-0 flex-1 items-center gap-1 pt-2 pr-3 pb-1 text-left text-[13px] font-semibold text-muted-foreground"
+        className="flex min-w-0 flex-1 items-center gap-1 pr-3 text-left text-[13px] font-semibold text-muted-foreground"
       >
         <ChevronRightIcon
           aria-hidden

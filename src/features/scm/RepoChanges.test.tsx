@@ -76,7 +76,7 @@ async function commit(button: string) {
 
 test('commits the ticked files of each repository', async () => {
   await userEvent.click(screen.getByRole('checkbox', { name: 'api/b.rs' }))
-  await commit('Commit to 2 repos')
+  await commit('Save in 2 repos')
   await waitFor(() => expect(scm.scmCommit).toHaveBeenCalledTimes(2))
   expect(scm.scmPaths.mock.calls).toEqual([
     ['stage', api, ['src/a.rs']],
@@ -93,9 +93,9 @@ test('a repository that fails says why, and the others stay committed', async ()
   scm.scmCommit.mockImplementationOnce(async () => {
     throw { code: 'git.failed', message: 'hook says no' }
   })
-  await commit('Commit to 2 repos')
+  await commit('Save in 2 repos')
   expect(await screen.findByText('hook says no')).toBeInTheDocument()
-  expect(screen.getByText('api · Commit blocked')).toBeInTheDocument()
+  expect(screen.getByText('api · Not saved')).toBeInTheDocument()
   expect(scm.scmCommit).toHaveBeenLastCalledWith(web, 'Do it', false)
   // Unstaged again, and the message kept to try once more.
   expect(scm.scmPaths).toHaveBeenCalledWith('unstage', api, ['src/a.rs', 'b.rs'])
@@ -104,7 +104,7 @@ test('a repository that fails says why, and the others stay committed', async ()
 
 test('unticking a repository leaves it out', async () => {
   await userEvent.click(screen.getByRole('checkbox', { name: 'web' }))
-  await commit('Commit')
+  await commit('Save')
   await waitFor(() => expect(scm.scmCommit.mock.calls).toEqual([[api, 'Do it', false]]))
 })
 

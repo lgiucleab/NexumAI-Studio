@@ -9,7 +9,6 @@ import type { PrInfo } from '../../lib/api'
 /** An operation the panel runs; at most one at a time. */
 export type ScmOp =
   | 'commit'
-  | 'stage'
   | 'publish'
   | 'push'
   | 'pull'
@@ -21,8 +20,12 @@ export type ScmOp =
 
 /** What the decision reads. */
 export type ScmInput = {
-  staged: number
-  stageable: boolean
+  /** Files that go into the next save. */
+  ticked: number
+  /** There are changed files, all left out. */
+  unticked: boolean
+  /** There is somewhere to push. */
+  remote: boolean
   conflicts: boolean
   message: boolean
   busy: ScmOp | null
@@ -47,8 +50,9 @@ export type Reason =
   | 'inProgress'
   | 'conflicts'
   | 'commitStaged'
+  | 'commitPush'
   | 'enterMessage'
-  | 'stageAll'
+  | 'tickFiles'
   | 'noBranch'
   | 'checkingPr'
   | 'merged'
@@ -62,7 +66,7 @@ export type Reason =
 
 /** The button. */
 export type Primary = {
-  kind: ScmOp
+  kind: ScmOp | 'commitPush'
   disabled: boolean
   reason: Reason
   count?: number
@@ -70,15 +74,23 @@ export type Primary = {
   behind?: number
 }
 
+/**
+ * Whether a save goes straight on to be sent: from a branch of its own that can be pushed. The
+ * branch everybody shares is sent in a step of its own.
+ */
+function sends(s: ScmInput): boolean {
+  return s.remote && !!s.branch && s.branch !== s.base && s.behind === 0 && s.pr?.state !== 'merged'
+}
+
 /** The button for this state, in Orca's order of checks. */
 export function decide(s: ScmInput): Primary {
-  const on = (kind: ScmOp, reason: Reason, extra: Partial<Primary> = {}): Primary => ({
+  const on = (kind: Primary['kind'], reason: Reason, extra: Partial<Primary> = {}): Primary => ({
     kind,
     disabled: false,
     reason,
     ...extra
   })
-  const off = (kind: ScmOp, reason: Reason): Primary => ({ kind, disabled: true, reason })
+  const off = (kind: Primary['kind'], reason: Reason): Primary => ({ kind, disabled: true, reason })
   if (s.busy === 'commit') {
     return off('commit', 'committing')
   }
@@ -88,11 +100,18 @@ export function decide(s: ScmInput): Primary {
   if (s.conflicts) {
     return off('commit', 'conflicts')
   }
-  if (s.staged > 0) {
-    return s.message ? on('commit', 'commitStaged') : off('commit', 'enterMessage')
+  if (s.ticked > 0) {
+    const kind = sends(s) ? 'commitPush' : 'commit'
+    if (kind === 'commitPush' && s.prLoading) {
+      return off(kind, 'checkingPr')
+    }
+    return s.message || s.canWrite
+      ? on(kind, kind === 'commit' ? 'commitStaged' : 'commitPush')
+      : off(kind, 'enterMessage')
   }
-  if (s.stageable) {
-    return on('stage', 'stageAll')
+  const done = off('commit', s.unticked ? 'tickFiles' : 'upToDate')
+  if (!s.upstream && !s.remote) {
+    return done
   }
   if (!s.upstream) {
     if (!s.branch) {
@@ -120,12 +139,18 @@ export function decide(s: ScmInput): Primary {
   if (canCreatePr(s)) {
     return on('createPr', 'createPr')
   }
-  return off('commit', 'upToDate')
+  return done
 }
 
 /** A new PR makes sense: a branch other than the base, with no open or merged PR. */
 export function canCreatePr(s: ScmInput): boolean {
-  return !!s.branch && s.hasCommits && s.branch !== s.base && (!s.pr || s.pr.state === 'closed')
+  return (
+    s.remote &&
+    !!s.branch &&
+    s.hasCommits &&
+    s.branch !== s.base &&
+    (!s.pr || s.pr.state === 'closed')
+  )
 }
 
 /** Why Create PR can't run now. It commits and pushes first, but never forces a push. */
@@ -140,8 +165,7 @@ export function createPrHint(s: ScmInput, form = false): MenuItem['hint'] {
     return 'pullFirst'
   }
   // The form has a title of its own.
-  const commits = s.staged > 0 || s.stageable
-  return !form && commits && !s.message && !s.canWrite ? 'needsMessage' : undefined
+  return !form && s.ticked > 0 && !s.message && !s.canWrite ? 'needsMessage' : undefined
 }
 
 /** A menu row: what it runs, and why it can't when it can't. */
@@ -172,14 +196,14 @@ export type MenuItem = {
     | 'noCommit'
 }
 
-/** The chevron's menu: Orca's rows (plus Amend), without the one the button already runs. */
+/** The "Other actions" menu: Orca's rows (plus Amend), without the one the button already runs. */
 export function menuItems(s: ScmInput, primary: Primary): MenuItem[] {
   const busy = s.busy !== null
   const commitHint: MenuItem['hint'] = s.conflicts
     ? 'conflicts'
-    : s.staged === 0
+    : s.ticked === 0
       ? 'nothingStaged'
-      : !s.message
+      : !s.message && !s.canWrite
         ? 'needsMessage'
         : undefined
   const row = (id: MenuItem['id'], hint?: MenuItem['hint']): MenuItem => ({
@@ -194,7 +218,7 @@ export function menuItems(s: ScmInput, primary: Primary): MenuItem[] {
       ? row('commitForcePush', commitHint)
       : row('commitPush', commitHint ?? (s.behind > 0 ? 'pullFirst' : undefined)),
     row('commitSync', commitHint ?? (published ? undefined : 'notPublished')),
-    // Amend needs a commit; the staged side (or a new message) is what it changes.
+    // Amend needs a commit; the ticked files (or a new message) are what it changes.
     row('amend', !s.hasCommits ? 'noCommit' : s.conflicts ? 'conflicts' : undefined),
     row(
       'push',
@@ -208,7 +232,7 @@ export function menuItems(s: ScmInput, primary: Primary): MenuItem[] {
     ),
     row('pull', !published ? 'notPublished' : s.behind === 0 ? 'upToDate' : undefined),
     row('fastForward', !published ? 'notPublished' : s.behind === 0 ? 'upToDate' : undefined),
-    row('publish', published ? 'published' : !s.branch ? 'notPublished' : undefined),
+    row('publish', published ? 'published' : !s.branch || !s.remote ? 'notPublished' : undefined),
     row('createPr', createPrHint(s)),
     row('createPrDetails', createPrHint(s, true)),
     row('forcePush', published && s.ahead > 0 ? undefined : 'upToDate'),

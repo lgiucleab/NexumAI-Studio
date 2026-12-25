@@ -109,7 +109,7 @@ test('unticked, or with nothing to stack on, it is an ordinary pull request', as
   calls.scmStackParent.mockResolvedValue({ number: 42, title: 'Limit logins' })
   composer('nexum/api')
   await userEvent.click(await screen.findByRole('checkbox', { name: /Stack this PR/ }))
-  await userEvent.click(screen.getByRole('button', { name: 'Create PR' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Create pull request' }))
   await waitFor(() => expect(calls.scmPrCreate).toHaveBeenCalled())
   expect(calls.scmStackAdd).not.toHaveBeenCalled()
 })

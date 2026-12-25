@@ -66,7 +66,7 @@ function show(st: GitStatus, session = true) {
     </TooltipProvider>
   )
 }
-const button = () => screen.findByRole('button', { name: 'Create PR' })
+const button = () => screen.findByRole('button', { name: 'Create pull request' })
 const names = () => calls.map((c) => c[0])
 
 beforeEach(() => {
@@ -89,10 +89,18 @@ test('one click stages everything, commits, pushes and creates it', async () => 
   ])
 })
 
+test('a file that is not ticked stays out', async () => {
+  show(status({ files: [file('a.rs', undefined, 'M'), file('b.rs', undefined, 'M')] }))
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'b.rs' }))
+  fireEvent.click(await button())
+  await waitFor(() => expect(names()).toContain('create'))
+  expect(calls[0]).toEqual(['stage', ['a.rs']])
+})
+
 test('once something is staged only that goes in, with the typed message', async () => {
   localStorage.setItem('nexum.scm.draft', '1')
   show(status({ files: [file('a.rs', 'M'), file('b.rs', undefined, 'M')] }))
-  fireEvent.change(await screen.findByLabelText(/^Message/), { target: { value: 'fix: mine' } })
+  fireEvent.change(await screen.findByLabelText('What changed'), { target: { value: 'fix: mine' } })
   fireEvent.click(await button())
   await waitFor(() => expect(names()).toContain('create'))
   expect(names()).toEqual(['commit', 'push', 'details', 'create'])
@@ -100,24 +108,23 @@ test('once something is staged only that goes in, with the typed message', async
   expect(calls.at(-1)![1]).toMatchObject({ draft: true })
 })
 
-test('the step that runs shows under the branch, and the button waits', async () => {
+test('the step that runs shows under the button, and the button waits', async () => {
   let go = () => {}
   scm.scmPush.mockImplementationOnce(() => new Promise<void>((done) => (go = done)))
   show(status({ files: [file('a.rs', 'M')] }))
   fireEvent.click(await button())
-  expect(await screen.findByText('Pushing…')).toBeInTheDocument()
-  for (const b of screen.getAllByRole('button', { name: 'Create PR' })) {
-    expect(b).toBeDisabled()
-  }
+  expect(await screen.findByText('Sending…')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Working…' })).toBeDisabled()
+  expect(screen.queryByRole('button', { name: 'Create pull request' })).toBeNull()
   go()
-  await waitFor(() => expect(screen.queryByText('Pushing…')).toBeNull())
+  await waitFor(() => expect(screen.queryByText('Sending…')).toBeNull())
 })
 
 test('a hook stops the commit: Try again takes the fixed files, and keeps the message', async () => {
   scm.scmCommit.mockRejectedValueOnce({ code: 'git.failed', message: 'husky hook\neslint: 2' })
   show(status({ files: [file('a.rs', undefined, 'M')] }))
   fireEvent.click(await button())
-  expect(await screen.findByText('Commit blocked')).toBeInTheDocument()
+  expect(await screen.findByText('Not saved')).toBeInTheDocument()
   expect(names()).toEqual(['stage', 'message'])
   expect(screen.getByDisplayValue('feat: rows')).toBeInTheDocument()
   // Fixed since, and another file was taken out on purpose.
@@ -135,7 +142,7 @@ test('a refused push: Try again does not commit what was left out', async () => 
   scm.scmPush.mockRejectedValueOnce({ code: 'git.failed', message: 'rejected (fetch first)' })
   show(status({ files: [file('a.rs', 'M'), file('left.rs', undefined, 'M')] }))
   fireEvent.click(await button())
-  expect(await screen.findByText('Push failed')).toBeInTheDocument()
+  expect(await screen.findByText('Not sent')).toBeInTheDocument()
   useApp.setState({ git: { 's:s1': status({ files: [file('left.rs', undefined, 'M')] }) } })
   calls.length = 0
   fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
@@ -146,7 +153,7 @@ test('a refused push: Try again does not commit what was left out', async () => 
 test('without a chat it waits for a message, which is also the pull request’s text', async () => {
   show(status({ files: [file('a.rs', 'M')] }), false)
   expect(await button()).toBeDisabled()
-  fireEvent.change(screen.getByLabelText(/^Message/), { target: { value: 'fix: x\n\nWhy' } })
+  fireEvent.change(screen.getByLabelText('What changed'), { target: { value: 'fix: x\n\nWhy' } })
   fireEvent.click(await button())
   await waitFor(() => expect(names()).toContain('create'))
   expect(names()).toEqual(['commit', 'push', 'create'])
@@ -156,7 +163,7 @@ test('without a chat it waits for a message, which is also the pull request’s 
 test('without a chat or anything to commit, the form asks for the title', async () => {
   show(status({ upstream: 'origin/fix', ahead: 1 }), false)
   fireEvent.click(await button())
-  expect(await screen.findByText('New PR')).toBeInTheDocument()
+  expect(await screen.findByText('New pull request')).toBeInTheDocument()
   expect(calls).toEqual([])
 })
 
