@@ -5,7 +5,7 @@
 mod sync_support;
 
 use std::path::PathBuf;
-use std::sync::atomic::AtomicU8;
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Arc, RwLock};
 
 use async_trait::async_trait;
@@ -162,12 +162,21 @@ async fn setup_refuses_an_account_that_has_data_and_checks_the_last_group() {
     ));
 }
 
+/// `Mitm` passes everything on as it is.
+const HONEST: u8 = 0;
+/// `Mitm` swaps the joining device.
+const DEVICE: u8 = 1;
+/// `Mitm` swaps the approver's nonce.
+const APPROVER_NONCE: u8 = 2;
+
 /// A server that swaps the joining device's keys (and commitment and
-/// revealed nonce, consistently) for its own when the approver reads them.
+/// revealed nonce, consistently) for its own when the approver reads them, or
+/// the approver's nonce when the joining device does.
 struct Mitm {
     inner: FakeUser,
     fake: DevicePublic,
     nonce: PairingNonce,
+    swap: AtomicU8,
 }
 
 impl Mitm {
@@ -182,7 +191,20 @@ impl Mitm {
                 sign: sign.public,
             },
             nonce: PairingNonce::generate(),
+            swap: AtomicU8::new(DEVICE),
         }
+    }
+
+    /// One that swaps nothing until told to.
+    fn honest(inner: FakeUser) -> Arc<Self> {
+        let m = Self::new(inner);
+        m.swap(HONEST);
+        Arc::new(m)
+    }
+
+    /// Changes what is swapped from now on.
+    fn swap(&self, what: u8) {
+        self.swap.store(what, Ordering::SeqCst);
     }
 }
 
@@ -190,7 +212,14 @@ impl Mitm {
 impl SyncTransport for Mitm {
     async fn devices(&self) -> Result<Vec<DeviceRequest>, SyncError> {
         let mut v = self.inner.devices().await?;
+        let swap = self.swap.load(Ordering::SeqCst);
         for r in &mut v {
+            if swap == APPROVER_NONCE {
+                r.approver_nonce = Some(self.nonce.clone());
+            }
+            if swap != DEVICE {
+                continue;
+            }
             r.device = DevicePublic {
                 id: r.device.id,
                 ..self.fake.clone()
@@ -289,6 +318,67 @@ async fn server_swapped_key_shows_different_codes() {
     let code_b = b.devices.join_poll().await.unwrap().code.unwrap();
     let code_a = a.devices.pending().await.unwrap()[0].code.clone().unwrap();
     assert_ne!(code_a, code_b, "a swapped key must show a different code");
+}
+
+/// The codes matched, then the server puts its own device in the request for
+/// the approval: nothing is signed and no key is handed out.
+#[tokio::test]
+async fn device_swapped_after_the_codes_matched_is_not_approved() {
+    let server = FakeServer::strict();
+    let evil = Mitm::honest(server.user("u"));
+    let (a, _) = set_up(node_with(evil.clone())).await;
+    let b = node(&server);
+    b.devices.join_request().await.unwrap();
+    a.devices.pending().await.unwrap();
+    let code_b = b.devices.join_poll().await.unwrap().code;
+    let shown = a.devices.pending().await.unwrap().remove(0);
+    assert_eq!(shown.code, code_b);
+    evil.swap(DEVICE);
+    assert!(matches!(
+        a.devices.approve(shown.id).await,
+        Err(SyncError::CodeMismatch)
+    ));
+    let list = server.user("u").trust_get().await.unwrap().unwrap();
+    assert_eq!(list.version, 2, "no new entry");
+    // The device whose code was shown can still be approved.
+    evil.swap(HONEST);
+    a.devices.approve(shown.id).await.unwrap();
+    b.devices.join_finish().await.unwrap();
+}
+
+/// Once the approver's nonce is out, a server could look for keys that give
+/// the code it wants: a commitment that changes after that shows no code.
+#[tokio::test]
+async fn commitment_changed_after_the_answer_is_tampering() {
+    let server = FakeServer::strict();
+    let evil = Mitm::honest(server.user("u"));
+    let (a, _) = set_up(node_with(evil.clone())).await;
+    let b = node(&server);
+    b.devices.join_request().await.unwrap();
+    a.devices.pending().await.unwrap();
+    b.devices.join_poll().await.unwrap();
+    evil.swap(DEVICE);
+    let seen = a.devices.pending().await.unwrap().remove(0);
+    assert!(seen.tampered);
+    assert_eq!(seen.code, None);
+}
+
+/// The same on the joining side: its own nonce is out after the first answer
+/// it saw, so the approver's nonce may not change any more.
+#[tokio::test]
+async fn approver_nonce_changed_after_the_reveal_is_refused() {
+    let server = FakeServer::strict();
+    let (a, _) = first(&server).await;
+    let evil = Mitm::honest(server.user("u"));
+    let b = node_with(evil.clone());
+    b.devices.join_request().await.unwrap();
+    a.devices.pending().await.unwrap();
+    b.devices.join_poll().await.unwrap();
+    evil.swap(APPROVER_NONCE);
+    assert!(matches!(
+        b.devices.join_poll().await,
+        Err(SyncError::Untrusted)
+    ));
 }
 
 #[tokio::test]
@@ -598,9 +688,7 @@ async fn delete_account_failure_changes_nothing() {
     assert_eq!(bound_account(&a.db).as_deref(), Some("u"));
 
     // Retried once the server is back: gone there, forgotten here.
-    flaky
-        .mode
-        .store(NORMAL, std::sync::atomic::Ordering::SeqCst);
+    flaky.mode.store(NORMAL, Ordering::SeqCst);
     delete_account(&parts).await.unwrap();
     assert!(!parts.auth.status().await.unwrap().signed_in);
     assert!(!has_keys(&a.db, &server));

@@ -104,8 +104,28 @@ struct Joining {
     kem: KemKeyPair,
     sign: SignKeyPair,
     nonce: PairingNonce,
-    /// The approver key the code was computed with, once revealed.
-    approver: Option<SignPublic>,
+    /// The approver key and nonce the code was computed with, once revealed.
+    approver: Option<(SignPublic, PairingNonce)>,
+}
+
+/// What this device answered a pairing request with, and to what.
+#[derive(Clone)]
+struct Answered {
+    /// The nonce it sent.
+    nonce: PairingNonce,
+    /// The joining device and its commitment, as they were before the nonce
+    /// went out. The server knows the nonce from then on and could look for
+    /// keys that give the same code, so nothing else is shown or approved.
+    device: DevicePublic,
+    commitment: [u8; 32],
+}
+
+impl Answered {
+    /// Whether `r` still is the request that was answered, with the revealed
+    /// nonce `n` it committed to.
+    fn is(&self, r: &DeviceRequest, n: &PairingNonce) -> bool {
+        r.device == self.device && check_commitment(&self.device, n, &self.commitment).is_ok()
+    }
 }
 
 /// Device flows for one local database and one signed-in user.
@@ -118,8 +138,8 @@ pub struct Devices {
     // to show it again; persist it encrypted if users hit that.
     pending_recovery: Mutex<Option<RecoveryKey>>,
     joining: Mutex<Option<Joining>>,
-    /// Requests this device answered, with the nonce it sent.
-    answered: Mutex<HashMap<Uuid, PairingNonce>>,
+    /// Requests this device answered.
+    answered: Mutex<HashMap<Uuid, Answered>>,
 }
 
 /// Locks a mutex, ignoring poisoning (the data stays usable).
@@ -484,12 +504,15 @@ impl Devices {
             let j = j
                 .as_mut()
                 .ok_or_else(|| SyncError::Invalid("no join in progress".into()))?;
-            // The code binds the approver key we revealed to; a later swap is refused.
+            // The code binds the approver key and nonce we revealed to. The server
+            // knows our nonce from then on, so a later swap of either is refused.
             match &j.approver {
-                Some(a) if a != &approver => return Err(SyncError::Untrusted),
+                Some((a, n)) if a != &approver || n != &their => {
+                    return Err(SyncError::Untrusted);
+                }
                 Some(_) => (j.nonce.clone(), false),
                 None => {
-                    j.approver = Some(approver.clone());
+                    j.approver = Some((approver.clone(), their.clone()));
                     (j.nonce.clone(), true)
                 }
             }
@@ -513,7 +536,8 @@ impl Devices {
                 .ok_or_else(|| SyncError::Invalid("no join in progress".into()))?;
             (j.request, j.public.clone(), j.approver.clone())
         };
-        let approver = approver.ok_or_else(|| SyncError::Invalid("no code shown yet".into()))?;
+        let (approver, _) =
+            approver.ok_or_else(|| SyncError::Invalid("no code shown yet".into()))?;
         if self.request(id).await?.state != RequestState::Approved {
             return Err(SyncError::Conflict("not approved yet".into()));
         }
@@ -570,12 +594,20 @@ impl Devices {
         let me = self.with_keys(|k| k.sign.public.clone())?;
         let mut out = Vec::new();
         for r in self.transport.devices().await? {
+            let ours = lock(&self.answered).get(&r.id).cloned();
             match r.state {
-                RequestState::Pending => {
+                // Answered once only, whatever the server says: a second
+                // nonce would undo what the first one was given for.
+                RequestState::Pending if ours.is_none() => {
                     let nonce = PairingNonce::generate();
                     match self.transport.answer_device(r.id, &me, &nonce).await {
                         Ok(()) => {
-                            lock(&self.answered).insert(r.id, nonce);
+                            let answered = Answered {
+                                nonce,
+                                device: r.device,
+                                commitment: r.commitment,
+                            };
+                            lock(&self.answered).insert(r.id, answered);
                             out.push(Pending {
                                 id: r.id,
                                 code: None,
@@ -590,15 +622,16 @@ impl Devices {
                 RequestState::Answered | RequestState::Revealed
                     if r.approver.as_ref() == Some(&me) =>
                 {
-                    let Some(ours) = lock(&self.answered).get(&r.id).cloned() else {
+                    let Some(ours) = ours else {
                         continue; // answered before a restart: the joiner starts again
                     };
                     let (code, tampered) = match &r.revealed_nonce {
                         None => (None, false),
-                        Some(n) => match check_commitment(&r.device, n, &r.commitment) {
-                            Ok(()) => (Some(verification_code(&r.device, &me, n, &ours)), false),
-                            Err(_) => (None, true),
-                        },
+                        Some(n) if ours.is(&r, n) => (
+                            Some(verification_code(&ours.device, &me, n, &ours.nonce)),
+                            false,
+                        ),
+                        Some(_) => (None, true),
                     };
                     out.push(Pending {
                         id: r.id,
@@ -665,7 +698,8 @@ impl Devices {
 
     /// Approves request `id` after the user compared the codes: signs the
     /// device into the trust list and hands it every epoch key. Approving an
-    /// approved request does nothing.
+    /// approved request does nothing. Only the device whose code was shown is
+    /// signed: the server may have changed the request since.
     pub async fn approve(&self, id: Uuid) -> Result<(), SyncError> {
         let req = self.request(id).await?;
         if req.state == RequestState::Approved {
@@ -673,15 +707,17 @@ impl Devices {
         }
         let me = self.with_keys(|k| k.sign.public.clone())?;
         let ours = lock(&self.answered).get(&id).cloned();
-        let (Some(_), Some(n), RequestState::Revealed) = (ours, &req.revealed_nonce, req.state)
+        let (Some(ours), Some(n), RequestState::Revealed) = (ours, &req.revealed_nonce, req.state)
         else {
             return Err(SyncError::Conflict("no code to compare yet".into()));
         };
         if req.approver.as_ref() != Some(&me) {
             return Err(SyncError::Conflict("another device answered".into()));
         }
-        check_commitment(&req.device, n, &req.commitment).map_err(|_| SyncError::CodeMismatch)?;
-        let device = req.device.clone();
+        if !ours.is(&req, n) {
+            return Err(SyncError::CodeMismatch);
+        }
+        let device = ours.device;
         let (list, trust) = self
             .append_trust(|list, trust, k| {
                 if trust.active().iter().any(|d| d.id == device.id) {
