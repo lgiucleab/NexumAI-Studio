@@ -26,7 +26,7 @@ export function WhenFields({
     <div>
       <div className="flex items-end gap-2.5">
         <Choice
-          label={t('automations.when.label')}
+          label={t('automations.when.ask')}
           value={when.repeat}
           options={REPEATS.map((r) => ({ value: r, label: t(`automations.when.${r}`) }))}
           onChange={(repeat) => onChange({ ...when, repeat: repeat as When['repeat'] })}

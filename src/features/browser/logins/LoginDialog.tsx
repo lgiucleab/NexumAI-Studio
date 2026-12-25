@@ -1,6 +1,7 @@
 /** The dialog of Settings → Browser and passwords that adds a login or changes one. */
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Field } from '../../../components/Field'
 import { Button } from '../../../components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogTitle } from '../../../components/ui/dialog'
 import { Input } from '../../../components/ui/input'
@@ -17,6 +18,9 @@ import { errorText } from '../../../lib/toast'
 import { DEFAULT_PROFILE, profileName, profileOf, useProfiles } from '../profiles'
 import { PasswordField } from './PasswordField'
 
+/** What an address looks like. */
+const EXAMPLE = 'example.com'
+
 /** Changes `login`, or adds one when there is none; `onSaved` runs once it is stored. */
 export function LoginDialog(props: {
   login?: BrowserLogin
@@ -32,7 +36,7 @@ export function LoginDialog(props: {
   const [password, setPassword] = useState('')
   const [profile, setProfile] = useState(login?.profile ?? preferred)
   const [error, setError] = useState<string | null>(null)
-  const hint = useId()
+  const id = useId()
 
   /** Saves it, or says why it can't be. */
   async function save() {
@@ -59,45 +63,45 @@ export function LoginDialog(props: {
             void save()
           }}
         >
-          <Input
-            autoFocus
-            aria-label={t('settings.passwords.site')}
-            placeholder={t('settings.passwords.site')}
-            spellCheck={false}
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-          />
-          <Input
-            aria-label={t('browser.login.username')}
-            placeholder={t('browser.login.username')}
-            autoComplete="off"
-            spellCheck={false}
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-          />
+          <Field label={t('settings.passwords.site')} htmlFor={`${id}-site`}>
+            <Input
+              autoFocus
+              id={`${id}-site`}
+              placeholder={EXAMPLE}
+              spellCheck={false}
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+            />
+          </Field>
+          <Field label={t('browser.login.username')} htmlFor={`${id}-user`}>
+            <Input
+              id={`${id}-user`}
+              autoComplete="off"
+              spellCheck={false}
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+            />
+          </Field>
           <PasswordField
             value={password}
             onChange={setPassword}
-            describedBy={login ? hint : undefined}
+            hint={t(login ? 'settings.passwords.keep' : 'settings.passwords.encrypted')}
           />
-          {login && (
-            <p id={hint} className="-mt-1.5 text-[13px] text-muted-foreground">
-              {t('settings.passwords.keep')}
-            </p>
-          )}
           {!login && profiles.length > 1 && (
-            <Select value={profile} onValueChange={setProfile}>
-              <SelectTrigger size="sm" aria-label={t('browser.profile.title')}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {profiles.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    {profileName(t, p)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Field label={t('browser.profile.title')} htmlFor={`${id}-profile`}>
+              <Select value={profile} onValueChange={setProfile}>
+                <SelectTrigger size="sm" id={`${id}-profile`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {profiles.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {profileName(t, p)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
           )}
           {error && (
             <p role="alert" className="text-[13px] text-red">

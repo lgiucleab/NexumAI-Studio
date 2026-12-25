@@ -23,7 +23,11 @@ export function UnsavedDialog() {
           <Button size="sm" variant="outline" onClick={() => void answerClose('discard')}>
             {t('editor.dontSave')}
           </Button>
-          <Button size="sm" onClick={() => void answerClose('save')}>
+          <Button
+            size="sm"
+            variant={file?.conflict ? 'destructive' : 'default'}
+            onClick={() => void answerClose('save')}
+          >
             {t(file?.conflict ? 'editor.overwrite' : 'common.save')}
           </Button>
         </div>

@@ -45,11 +45,11 @@ const ARROW =
 const SUMMARY =
   'flex cursor-pointer list-none items-center gap-2 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden'
 
-/** The less used settings of a page, closed until opened (by hand or by search). */
-export function MoreOptions({ children }: { children: ReactNode }) {
+/** The less used settings of a page or form, closed until opened (by hand or by search) unless `open`. */
+export function MoreOptions({ children, open }: { children: ReactNode; open?: boolean }) {
   const { t } = useTranslation()
   return (
-    <details className="group/fold mt-2 border-t border-border pt-1">
+    <details open={open} className="group/fold mt-2 border-t border-border pt-1">
       <summary
         className={cn(SUMMARY, 'min-h-10 text-sm text-muted-foreground hover:text-foreground')}
       >

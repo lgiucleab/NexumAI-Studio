@@ -171,23 +171,28 @@ function Found({ themes, onClose }: { themes: TerminalTheme[]; onClose: () => vo
         {themes.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('settings.terminal.noneFound')}</p>
         ) : (
-          <div className="-mx-2 flex max-h-[50vh] flex-col overflow-y-auto">
-            {themes.map((theme, i) => (
-              <label
-                // Two files can carry the same name.
-                key={`${i}:${theme.name}`}
-                className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-accent"
-              >
-                <Checkbox
-                  aria-label={theme.name}
-                  checked={!left.includes(i)}
-                  onCheckedChange={(on) => setLeft(on ? left.filter((x) => x !== i) : [...left, i])}
-                />
-                <span className="min-w-0 flex-1 truncate text-sm">{theme.name}</span>
-                <Swatches colors={theme.colors} />
-              </label>
-            ))}
-          </div>
+          <>
+            <p className="text-sm text-muted-foreground">{t('settings.terminal.foundBody')}</p>
+            <div className="-mx-2 flex max-h-[50vh] flex-col overflow-y-auto">
+              {themes.map((theme, i) => (
+                <label
+                  // Two files can carry the same name.
+                  key={`${i}:${theme.name}`}
+                  className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-accent"
+                >
+                  <Checkbox
+                    aria-label={theme.name}
+                    checked={!left.includes(i)}
+                    onCheckedChange={(on) =>
+                      setLeft(on ? left.filter((x) => x !== i) : [...left, i])
+                    }
+                  />
+                  <span className="min-w-0 flex-1 truncate text-sm">{theme.name}</span>
+                  <Swatches colors={theme.colors} />
+                </label>
+              ))}
+            </div>
+          </>
         )}
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>

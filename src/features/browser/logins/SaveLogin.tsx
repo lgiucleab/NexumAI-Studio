@@ -1,6 +1,7 @@
 /** The question after a login worked in a page: save it? */
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Field } from '../../../components/Field'
 import { Button } from '../../../components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogTitle } from '../../../components/ui/dialog'
 import { Input } from '../../../components/ui/input'
@@ -35,6 +36,7 @@ function Ask({ offer }: { offer: LoginOffer }) {
   const profile = useProfiles((s) => profileOf(s.list, offer.profile))
   const [username, setUsername] = useState(offer.username)
   const [password, setPassword] = useState(HIDDEN)
+  const id = useId()
 
   /** Sends the user's answer; the question goes once it is done. */
   async function answer(what: LoginAnswer) {
@@ -64,14 +66,15 @@ function Ask({ offer }: { offer: LoginOffer }) {
             void answer({ kind: 'save', username })
           }}
         >
-          <Input
-            aria-label={t('browser.login.username')}
-            placeholder={t('browser.login.username')}
-            autoComplete="off"
-            spellCheck={false}
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-          />
+          <Field label={t('browser.login.username')} htmlFor={id}>
+            <Input
+              id={id}
+              autoComplete="off"
+              spellCheck={false}
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+            />
+          </Field>
           <PasswordField
             value={password}
             onShow={() =>

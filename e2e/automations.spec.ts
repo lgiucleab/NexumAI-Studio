@@ -29,14 +29,19 @@ test('the list says when each runs, and one opens on its runs', async ({ page })
   await expect(page.getByRole('button', { name: T.runNow })).toBeHidden()
 })
 
-test('one is made from a template, and nothing is saved without a name', async ({ page }) => {
+test('one is made from a template, or from its task alone', async ({ page }) => {
   await page.getByRole('button', { name: T.new }).click()
   const dialog = page.getByRole('dialog')
   const create = dialog.getByRole('button', { name: T.create })
   await expect(create).toBeDisabled()
+  await expect(dialog.getByRole('textbox', { name: T.name, exact: true })).toBeHidden()
+  await page.screenshot({ path: 'test-results/automation-short.png' })
   await dialog.getByRole('button', { name: T.fromTemplate }).click()
   await page.getByRole('menuitem', { name: T.templates.release.name }).click()
-  await expect(dialog.getByRole('textbox', { name: T.name })).toHaveValue(T.templates.release.name)
+  await dialog.getByText(en.settings.more).click()
+  await expect(dialog.getByRole('textbox', { name: T.name, exact: true })).toHaveValue(
+    T.templates.release.name
+  )
   await dialog.getByRole('switch', { name: T.whileClosed }).click()
   await page.screenshot({ path: 'test-results/automation-new.png' })
   await create.click()
@@ -57,12 +62,21 @@ test('one is made from a template, and nothing is saved without a name', async (
       graceMinutes: 1440
     }
   })
+
+  // Without a name of its own, it is called what its task starts with.
+  await page.getByRole('button', { name: T.new }).click()
+  await dialog.getByRole('textbox', { name: T.ask }).fill('Look for dead links\nin the docs')
+  await create.click()
+  await expect(page.getByRole('row', { name: 'Look for dead links' })).toBeVisible()
 })
 
 test('a schedule of its own that never runs is refused, and one is deleted', async ({ page }) => {
   await page.getByRole('button', { name: 'Dependency updates' }).click()
   await page.getByRole('button', { name: T.edit }).click()
   const dialog = page.getByRole('dialog')
+  await expect(
+    dialog.getByRole('heading', { name: T.editTitle.replace('{{name}}', 'Dependency updates') })
+  ).toBeVisible()
   const custom = dialog.getByRole('textbox', { name: T.when.custom })
   await expect(custom).toHaveValue('0 9 1 * *')
   await custom.fill('never')

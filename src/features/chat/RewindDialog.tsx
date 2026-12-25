@@ -51,6 +51,7 @@ export function RewindDialog({ target, onClose }: { target: RewindTarget; onClos
             </label>
             <p id={`${id}-note`} aria-live="polite" className="text-[13px] text-muted-foreground">
               {note}
+              {files && <span className="block text-warning">{t('rewind.own')}</span>}
             </p>
           </div>
         </div>
@@ -60,6 +61,7 @@ export function RewindDialog({ target, onClose }: { target: RewindTarget; onClos
           </Button>
           <Button
             size="sm"
+            variant={files ? 'destructive' : 'default'}
             autoFocus
             onClick={() => {
               onClose()

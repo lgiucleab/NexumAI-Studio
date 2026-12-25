@@ -24,23 +24,15 @@ export function ConflictBar({ id, buffer }: { id: string; buffer: FileBuffer }) 
       className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-warning/30 bg-warning/10 px-3 py-2 text-[13px]"
     >
       <TriangleAlertIcon aria-hidden className="size-3.5 flex-none text-warning" />
-      <span className="min-w-[200px] flex-1">{t(gone ? 'editor.gone' : 'editor.changed')}</span>
+      <span className="min-w-[200px] flex-1">
+        {gone ? t('editor.gone') : t('editor.changed', { name: buffer.path.split('/').pop() })}
+      </span>
       <span className="flex flex-wrap gap-1">
-        {!gone && (
-          <>
-            <Button
-              size="xs"
-              variant="outline"
-              onClick={() => void readDisk(buffer).then(setTheirs)}
-            >
-              {t('editor.compare')}
-            </Button>
-            <Button size="xs" variant="outline" onClick={() => void reloadBuffer(id)}>
-              {t('editor.reload')}
-            </Button>
-          </>
-        )}
-        <Button size="xs" variant="outline" onClick={() => void saveBuffer(id, true)}>
+        <Button
+          size="xs"
+          variant={gone ? 'default' : 'destructive-chip'}
+          onClick={() => void saveBuffer(id, true)}
+        >
           {t(gone ? 'editor.restore' : 'editor.overwrite')}
         </Button>
         {!gone && (
@@ -52,6 +44,16 @@ export function ConflictBar({ id, buffer }: { id: string; buffer: FileBuffer }) 
           >
             {t('editor.keep')}
           </Button>
+        )}
+        {!gone && (
+          <>
+            <Button size="xs" variant="outline" onClick={() => void reloadBuffer(id)}>
+              {t('editor.reload')}
+            </Button>
+            <Button size="xs" onClick={() => void readDisk(buffer).then(setTheirs)}>
+              {t('editor.compare')}
+            </Button>
+          </>
         )}
       </span>
       <Dialog open={theirs !== null} onOpenChange={(open) => !open && setTheirs(null)}>

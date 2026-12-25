@@ -4,8 +4,9 @@
  * reaches all accounts when "All accounts" is on.
  */
 import { Button } from '@/components/ui/button'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Field } from '../../components/Field'
 import type { MarketAction } from '../../lib/api'
 import { useApp } from '../../stores/app'
 import { useMarket } from '../../stores/market'
@@ -20,6 +21,7 @@ export function MarketplacesView() {
   const busy = useMarket((s) => s.busy)
   const run = useMarket((s) => s.run)
   const loadMarketplaces = useMarket((s) => s.loadMarketplaces)
+  const id = useId()
   const [source, setSource] = useState('')
 
   /** Runs a marketplace change, then reads the list again. */
@@ -31,7 +33,7 @@ export function MarketplacesView() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
       <form
-        className="flex gap-2"
+        className="flex items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault()
           const s = source.trim()
@@ -42,13 +44,17 @@ export function MarketplacesView() {
           void change({ kind: 'marketplaceAdd', source: s })
         }}
       >
-        <input
-          value={source}
-          onChange={(e) => setSource(e.target.value)}
-          aria-label={t('market.marketplaceSource')}
-          placeholder={t('market.marketplacePlaceholder')}
-          className="min-w-0 flex-1 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-foreground outline-none placeholder:text-faint focus:border-faint"
-        />
+        <div className="min-w-0 flex-1">
+          <Field label={t('market.marketplaceSource')} htmlFor={id}>
+            <input
+              id={id}
+              value={source}
+              onChange={(e) => setSource(e.target.value)}
+              placeholder={t('market.marketplacePlaceholder')}
+              className="min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-foreground outline-none placeholder:text-faint focus:border-faint"
+            />
+          </Field>
+        </div>
         <Button type="submit" disabled={busy} variant="outline" size="toolbar">
           {t('market.addMarketplace')}
         </Button>

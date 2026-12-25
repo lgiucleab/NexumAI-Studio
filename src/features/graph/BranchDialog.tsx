@@ -1,6 +1,7 @@
 /** Asks for the name of a branch that starts at a commit of the Git graph. */
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Field } from '../../components/Field'
 import { Button } from '../../components/ui/button'
 import {
   Dialog,
@@ -42,6 +43,7 @@ export function BranchDialog({ commit, onClose, onName }: Props) {
 /** The name and its buttons; stays open when git refuses the name. */
 function NameForm({ commit, onClose, onName }: Props & { commit: GraphCommit }) {
   const { t } = useTranslation()
+  const id = useId()
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const submit = async () => {
@@ -60,14 +62,15 @@ function NameForm({ commit, onClose, onName }: Props & { commit: GraphCommit }) 
         void submit()
       }}
     >
-      <Input
-        autoFocus
-        value={name}
-        aria-label={t('graph.branchName')}
-        placeholder={t('graph.branchName')}
-        spellCheck={false}
-        onChange={(e) => setName(e.target.value)}
-      />
+      <Field label={t('graph.branchName')} htmlFor={id}>
+        <Input
+          autoFocus
+          value={name}
+          id={id}
+          spellCheck={false}
+          onChange={(e) => setName(e.target.value)}
+        />
+      </Field>
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onClose}>
           {t('graph.cancel')}

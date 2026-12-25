@@ -2,9 +2,10 @@
  * Adds or changes a quick command (Orca's dialog): its name, a command line or an agent prompt,
  * and whether it shows in one project or in all. Mounted once, in `App`.
  */
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ClientBadge } from '../../components/ClientBadge'
+import { Field } from '../../components/Field'
 import { Button } from '../../components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogTitle } from '../../components/ui/dialog'
 import { Input } from '../../components/ui/input'
@@ -183,17 +184,5 @@ function Form({ command }: { command: SavedCommand | null }) {
         </Button>
       </DialogFooter>
     </form>
-  )
-}
-
-/** A field under its label. */
-function Field(p: { label: string; htmlFor?: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col items-start gap-1.5">
-      <label htmlFor={p.htmlFor} className="text-[13px] text-muted-foreground">
-        {p.label}
-      </label>
-      {p.children}
-    </div>
   )
 }

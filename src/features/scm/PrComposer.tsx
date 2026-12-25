@@ -4,11 +4,12 @@
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
 import { Button } from '@/components/ui/button'
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GitPullRequestArrowIcon, SparklesIcon } from 'lucide-react'
 import * as api from '../../lib/api'
 import type { ApiError, GitStatus, GitTarget, Session, StackParent } from '../../lib/api'
+import { Field } from '../../components/Field'
 import { Checkbox } from '../../components/ui/checkbox'
 import { Tip } from '../../components/ui/tooltip'
 import { cn } from '../../lib/cn'
@@ -29,6 +30,7 @@ export function PrComposer({
   scm: Scm
 }) {
   const { t } = useTranslation()
+  const id = useId()
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [base, setBase] = useState(scm.base ?? '')
@@ -106,21 +108,23 @@ export function PrComposer({
           {t('scm.pr.leftOut', { count: st.files.length })}
         </p>
       )}
-      <input
-        aria-label={t('scm.pr.title')}
-        placeholder={t('scm.pr.title')}
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        className={field}
-      />
-      <textarea
-        aria-label={t('scm.pr.body')}
-        placeholder={t('scm.pr.body')}
-        value={body}
-        rows={4}
-        onChange={(e) => setBody(e.target.value)}
-        className={cn(field, 'resize-none')}
-      />
+      <Field label={t('scm.pr.title')} htmlFor={`${id}-title`}>
+        <input
+          id={`${id}-title`}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          className={field}
+        />
+      </Field>
+      <Field label={t('scm.pr.body')} htmlFor={`${id}-body`}>
+        <textarea
+          id={`${id}-body`}
+          value={body}
+          rows={4}
+          onChange={(e) => setBody(e.target.value)}
+          className={cn(field, 'resize-none')}
+        />
+      </Field>
       <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
         {t('scm.pr.base')}
         <input

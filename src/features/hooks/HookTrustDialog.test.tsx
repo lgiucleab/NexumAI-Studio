@@ -37,7 +37,7 @@ test('shows the commands and answers Run once', async () => {
   expect(useHooks.getState().trust).toBeNull()
 })
 
-test("a changed archive script says so; Don't run and Always trust answer", async () => {
+test("a changed archive script says so; Don't run answers, and the box trusts the project", async () => {
   ask('archive', true)
   expect(
     screen.getByRole('heading', {
@@ -47,6 +47,13 @@ test("a changed archive script says so; Don't run and Always trust answer", asyn
   await userEvent.click(screen.getByRole('button', { name: en.hooks.trust.skip }))
   expect(resolve).toHaveBeenLastCalledWith('skip')
   ask('archive', true)
-  await userEvent.click(screen.getByRole('button', { name: en.hooks.trust.always }))
+  // The box starts empty each time; ticked, the button no longer says "once".
+  const box = screen.getByRole('checkbox', {
+    name: en.hooks.trust.dontAsk.replace('{{project}}', 'demo-app')
+  })
+  expect(box).not.toBeChecked()
+  await userEvent.click(box)
+  expect(screen.queryByRole('button', { name: en.hooks.trust.once })).toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: en.hooks.trust.run }))
   expect(resolve).toHaveBeenLastCalledWith('trust')
 })

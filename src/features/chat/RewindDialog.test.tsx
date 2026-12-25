@@ -77,7 +77,14 @@ test('the files stay unless ticked, and the message goes back to the composer', 
 
 test('ticked, the files go back too', async () => {
   await ask()
+  expect(screen.queryByText(en.rewind.own)).toBeNull()
   fireEvent.click(screen.getByRole('checkbox', { name: en.rewind.files }))
+  // What would be lost is said, and the button is red.
+  expect(screen.getByText(en.rewind.own)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: en.rewind.runFiles })).toHaveAttribute(
+    'data-variant',
+    'destructive'
+  )
   await act(async () => fireEvent.click(screen.getByRole('button', { name: en.rewind.runFiles })))
   expect(run).toHaveBeenCalledWith('s1', 1, 'two', true)
 })

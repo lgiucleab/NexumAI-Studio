@@ -1,7 +1,7 @@
 /**
- * The automation editor (Phase 4 §6.7.1): what to do, the check before it, the project and where
- * it works, the account, when, its permissions, how late it may run, and whether it also runs
- * with the app closed. New ones may start from a template.
+ * The automation editor (Phase 4 §6.7.1): what to do, when and in which project. Under "More
+ * options": its name, the account, where it works, the check before it, its permissions, how late
+ * it may run, and whether it also runs with the app closed. New ones may start from a template.
  */
 import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -21,6 +21,7 @@ import * as api from '../../lib/api'
 import { noRepo, useApp } from '../../stores/app'
 import { useAutomations } from '../../stores/automations'
 import { modeKey, modes } from '../chat/modes'
+import { MoreOptions } from '../settings/rows'
 import { Choice } from './Choice'
 import { GRACES, TEMPLATES } from './templates'
 import { readWhen, writeWhen } from './when'
@@ -29,6 +30,9 @@ import { WhenFields } from './WhenFields'
 /** Select value standing for the CLI's own mode (Radix Select forbids empty values). */
 const DEFAULT_MODE = '__default'
 const LABEL = 'mb-1 block text-[13px] text-muted-foreground'
+
+/** The name of an automation without one of its own: how its task starts. */
+const nameOf = (prompt: string) => prompt.trim().split('\n')[0].slice(0, 60)
 
 /** The dialog; `automation` is the one being changed, or null for a new one. */
 export function AutomationDialog({
@@ -78,19 +82,19 @@ export function AutomationDialog({
     }
   }, [schedule])
 
+  const name = setup.name.trim() || nameOf(setup.prompt)
   const save = async (enabled: boolean) => {
     setBusy(true)
     const worktree = setup.worktree && !cannotBranch
     const saved = await run(() =>
-      api.automationsSave(automation?.id ?? null, { ...setup, schedule, enabled, worktree })
+      api.automationsSave(automation?.id ?? null, { ...setup, name, schedule, enabled, worktree })
     )
     setBusy(false)
     if (saved) {
       onClose()
     }
   }
-  const incomplete =
-    busy || !setup.name.trim() || !setup.prompt.trim() || !setup.projectId || !account || !next
+  const incomplete = busy || !setup.prompt.trim() || !setup.projectId || !account || !next
 
   // A mode saved by another version stays pickable.
   const offered = account ? modes(account.client) : [null]
@@ -101,7 +105,11 @@ export function AutomationDialog({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] w-[560px] overflow-y-auto">
         <div className="flex items-center justify-between pr-8">
-          <DialogTitle>{t(automation ? 'automations.edit' : 'automations.new')}</DialogTitle>
+          <DialogTitle>
+            {automation
+              ? t('automations.editTitle', { name: automation.setup.name })
+              : t('automations.new')}
+          </DialogTitle>
           {!automation && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -133,101 +141,112 @@ export function AutomationDialog({
         <DialogDescription>{t('automations.about')}</DialogDescription>
         <div className="flex flex-col gap-3">
           <label>
-            <span className={LABEL}>{t('automations.name')}</span>
-            <Input value={setup.name} onChange={(e) => change({ name: e.target.value })} />
-          </label>
-          <label>
-            <span className={LABEL}>{t('automations.prompt')}</span>
+            <span className={LABEL}>{t('automations.ask')}</span>
             <Textarea
               rows={4}
+              placeholder={t('automations.promptExample')}
               value={setup.prompt}
               onChange={(e) => change({ prompt: e.target.value })}
             />
           </label>
-          <label>
-            <span className={LABEL}>{t('automations.precheck')}</span>
-            <Textarea
-              rows={1}
-              spellCheck={false}
-              className="min-h-0 font-mono text-[13px]"
-              value={setup.precheck ?? ''}
-              onChange={(e) => change({ precheck: e.target.value || null })}
-            />
-            <span className="mt-1 block text-[12px] text-faint">
-              {t('automations.precheckHint')}
-            </span>
-          </label>
-          <div className="flex gap-2.5">
-            <Choice
-              label={t('automations.project')}
-              value={setup.projectId}
-              options={projects.map((p) => ({ value: p.id, label: p.name }))}
-              onChange={(projectId) => change({ projectId })}
-            />
-            <Choice
-              label={t('automations.where')}
-              value={setup.worktree && !cannotBranch ? 'worktree' : 'folder'}
-              options={[
-                { value: 'worktree', label: t('automations.newWorktree'), disabled: cannotBranch },
-                { value: 'folder', label: t('automations.folder') }
-              ]}
-              onChange={(v) => change({ worktree: v === 'worktree' })}
-            />
-          </div>
-          <Choice
-            label={t('automations.account')}
-            value={account?.id ?? ''}
-            options={accounts.map((a) => ({
-              value: a.id,
-              label: t('teams.new.accountOption', {
-                client: t(`clients.${a.client}`),
-                name: a.name
-              })
-            }))}
-            onChange={(accountId) =>
-              change({
-                accountId,
-                permissionMode: modes(accounts.find((a) => a.id === accountId)!.client)[0]
-              })
-            }
-          />
           <WhenFields when={when} next={next} onChange={setWhen} />
-          <div className="flex gap-2.5">
-            <Choice
-              label={t('chat.options.mode')}
-              value={setup.permissionMode ?? DEFAULT_MODE}
-              options={shown.map((m) => ({
-                value: m ?? DEFAULT_MODE,
-                label: account ? t(modeKey(m, account.client), { defaultValue: m ?? '' }) : ''
-              }))}
-              onChange={(m) => change({ permissionMode: m === DEFAULT_MODE ? null : m })}
-            />
-            <Choice
-              label={t('automations.late')}
-              value={String(setup.graceMinutes)}
-              options={GRACES.map((m) => ({
-                value: String(m),
-                label:
-                  m < 60
-                    ? t('automations.lateMinutes', { n: m })
-                    : t('automations.lateHours', { n: m / 60 })
-              }))}
-              onChange={(m) => change({ graceMinutes: Number(m) })}
-            />
-          </div>
-          <div>
-            <label className="flex items-center gap-2 text-[13px]">
-              <Switch
-                aria-describedby={closedHint}
-                checked={setup.whileClosed}
-                onCheckedChange={(whileClosed) => change({ whileClosed })}
+          <Choice
+            label={t('automations.project')}
+            value={setup.projectId}
+            options={projects.map((p) => ({ value: p.id, label: p.name }))}
+            onChange={(projectId) => change({ projectId })}
+          />
+          <MoreOptions open={!!automation || !account}>
+            <div className="flex flex-col gap-3 pt-1">
+              <label>
+                <span className={LABEL}>{t('automations.name')}</span>
+                <Input
+                  value={setup.name}
+                  placeholder={nameOf(setup.prompt)}
+                  onChange={(e) => change({ name: e.target.value })}
+                />
+              </label>
+              <Choice
+                label={t('automations.account')}
+                value={account?.id ?? ''}
+                options={accounts.map((a) => ({
+                  value: a.id,
+                  label: t('teams.new.accountOption', {
+                    client: t(`clients.${a.client}`),
+                    name: a.name
+                  })
+                }))}
+                onChange={(accountId) =>
+                  change({
+                    accountId,
+                    permissionMode: modes(accounts.find((a) => a.id === accountId)!.client)[0]
+                  })
+                }
               />
-              {t('automations.whileClosed')}
-            </label>
-            <p id={closedHint} className="mt-1 text-[12px] text-faint">
-              {t('automations.whileClosedHint')}
-            </p>
-          </div>
+              <Choice
+                label={t('automations.where')}
+                value={setup.worktree && !cannotBranch ? 'worktree' : 'folder'}
+                options={[
+                  {
+                    value: 'worktree',
+                    label: t('automations.newWorktree'),
+                    disabled: cannotBranch
+                  },
+                  { value: 'folder', label: t('automations.folder') }
+                ]}
+                onChange={(v) => change({ worktree: v === 'worktree' })}
+              />
+              <label>
+                <span className={LABEL}>{t('automations.precheck')}</span>
+                <Textarea
+                  rows={1}
+                  spellCheck={false}
+                  className="min-h-0 font-mono text-[13px]"
+                  value={setup.precheck ?? ''}
+                  onChange={(e) => change({ precheck: e.target.value || null })}
+                />
+                <span className="mt-1 block text-[12px] text-faint">
+                  {t('automations.precheckHint')}
+                </span>
+              </label>
+              <div className="flex gap-2.5">
+                <Choice
+                  label={t('chat.options.mode')}
+                  value={setup.permissionMode ?? DEFAULT_MODE}
+                  options={shown.map((m) => ({
+                    value: m ?? DEFAULT_MODE,
+                    label: account ? t(modeKey(m, account.client), { defaultValue: m ?? '' }) : ''
+                  }))}
+                  onChange={(m) => change({ permissionMode: m === DEFAULT_MODE ? null : m })}
+                />
+                <Choice
+                  label={t('automations.late')}
+                  value={String(setup.graceMinutes)}
+                  options={GRACES.map((m) => ({
+                    value: String(m),
+                    label:
+                      m < 60
+                        ? t('automations.lateMinutes', { n: m })
+                        : t('automations.lateHours', { n: m / 60 })
+                  }))}
+                  onChange={(m) => change({ graceMinutes: Number(m) })}
+                />
+              </div>
+              <div>
+                <label className="flex items-center gap-2 text-[13px]">
+                  <Switch
+                    aria-describedby={closedHint}
+                    checked={setup.whileClosed}
+                    onCheckedChange={(whileClosed) => change({ whileClosed })}
+                  />
+                  {t('automations.whileClosed')}
+                </label>
+                <p id={closedHint} className="mt-1 text-[12px] text-faint">
+                  {t('automations.whileClosedHint')}
+                </p>
+              </div>
+            </div>
+          </MoreOptions>
         </div>
         <div className="mt-4 flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>
