@@ -83,11 +83,14 @@ export async function shareSkill(req: Request, env: Env, user: string) {
     .replaceAll('+', '-')
     .replaceAll('/', '_')
     .replaceAll('=', '')
-  // Counted in the insert itself, so requests sent together can't pass the limit.
+  // Counted in the insert itself, so requests sent together can't pass the limit. Only for an
+  // account that still exists: a token outlives its account by minutes, and nobody could take
+  // such a link back.
   const { meta } = await env.AUTH_DB.prepare(
     `INSERT INTO "skill_share" ("id", "userId", "name", "description", "files", "createdAt")
      SELECT ?1, ?2, ?3, ?4, ?5, ?6
-     WHERE (SELECT COUNT(*) FROM "skill_share" WHERE "userId" = ?2) < ?7`
+     WHERE (SELECT COUNT(*) FROM "skill_share" WHERE "userId" = ?2) < ?7
+       AND EXISTS (SELECT 1 FROM "user" WHERE id = ?2)`
   )
     .bind(
       id,
@@ -100,6 +103,9 @@ export async function shareSkill(req: Request, env: Env, user: string) {
     )
     .run()
   if (meta.changes === 0) {
+    if (!(await env.AUTH_DB.prepare('SELECT 1 FROM "user" WHERE id = ?').bind(user).first())) {
+      throw new HttpError(401, 'account deleted')
+    }
     throw new HttpError(409, 'too many links')
   }
   return { id, url: linkOf(env, id) }

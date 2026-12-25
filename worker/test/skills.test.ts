@@ -11,9 +11,15 @@ const SKILL = {
 }
 type Shared = { id: string; url: string }
 
-/** Shares `body` as `sub` and returns the reply. */
-const share = async (sub: string, body: unknown = SKILL) =>
-  v1('skill_share', body, await token({ sub }))
+/** Shares `body` as `sub`, who has an account, and returns the reply. */
+const share = async (sub: string, body: unknown = SKILL) => {
+  await env.AUTH_DB.prepare(
+    'INSERT OR IGNORE INTO "user" (id, name, email, "emailVerified", "createdAt", "updatedAt") VALUES (?1, ?1, ?2, 1, 0, 0)'
+  )
+    .bind(sub, `${sub}@example.test`)
+    .run()
+  return v1('skill_share', body, await token({ sub }))
+}
 /** What anyone with the link gets. */
 const read = (id: string) => SELF.fetch(`${env.BASE_URL}/v1/skill/${id}`)
 
@@ -88,5 +94,9 @@ describe('shared skills', () => {
     const r = await v1('account_delete', {}, await token({ sub: 'skill-gone' }))
     expect(r.status).toBe(204)
     expect((await read(id)).status).toBe(404)
+    // Another computer's token still works for some minutes: no link nobody could take back.
+    const late = await v1('skill_share', SKILL, await token({ sub: 'skill-gone' }))
+    expect(late.status).toBe(401)
+    expect(await late.json()).toEqual({ message: 'account deleted' })
   })
 })

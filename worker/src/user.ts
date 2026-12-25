@@ -354,6 +354,7 @@ export class UserSync extends DurableObject<Env> {
         'device_keys',
         'recovery',
         'queue_claims',
+        'device_secrets',
         'state'
       ]) {
         this.sql.exec(`DELETE FROM ${t}`)
