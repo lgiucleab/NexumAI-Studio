@@ -4,7 +4,7 @@
 //! (`git diff`). Each chunk carries its own patch, which `apply` hands back
 //! to `git apply`; a patch that no longer fits fails there, untouched.
 
-use super::{GIT, GitError, READ_TIMEOUT, WRITE_TIMEOUT, run, run_full};
+use super::{GIT, GitError, READ_TIMEOUT, WRITE_TIMEOUT, run, run_bytes, run_full};
 use crate::files::Op;
 use crate::ssh::place;
 use serde::{Deserialize, Serialize};
@@ -137,9 +137,15 @@ pub(super) async fn top_for(dir: &Path, path: &str) -> Result<PathBuf, GitError>
     top(dir).await
 }
 
-/// `git diff` of one file (`extra` says between what) with fixed prefixes, so patches apply
-/// whatever the user's config.
-async fn diff(top: &Path, path: &str, extra: &[&str]) -> Result<String, GitError> {
+/// `git diff` of one file (`extra` says between what), parsed, with fixed prefixes, so patches
+/// apply whatever the user's config. Chunks in another encoding than UTF-8 carry no patch: it
+/// would write what is shown in place of the bytes that can't be.
+async fn diff(
+    top: &Path,
+    path: &str,
+    extra: &[&str],
+    kept: bool,
+) -> Result<(bool, Vec<Hunk>), GitError> {
     let mut args = vec![
         "diff",
         "--no-color",
@@ -154,12 +160,20 @@ async fn diff(top: &Path, path: &str, extra: &[&str]) -> Result<String, GitError
     args.extend(extra);
     let spec = spec(path);
     args.extend(["--", spec.as_str()]);
-    run(top, &args, READ_TIMEOUT).await
+    let args: Vec<&OsStr> = args.iter().map(OsStr::new).collect();
+    let out = run_bytes(OsStr::new(GIT), top, &args, READ_TIMEOUT, None, None).await?;
+    let text = String::from_utf8_lossy(&out);
+    let (binary, mut hunks) = parse(&text, kept);
+    // Borrowed: every byte was valid.
+    if matches!(text, std::borrow::Cow::Owned(_)) {
+        hunks.iter_mut().for_each(|h| h.patch.clear());
+    }
+    Ok((binary, hunks))
 }
 
 /// One file's changes: kept chunks, then the rest; with `base`, all of them since that commit.
 /// An untracked file is one added chunk made from its text. With a `base` or without space
-/// changes the chunks carry no patch: they can't be kept or undone.
+/// changes, or in another encoding, the chunks carry no patch: they can't be kept or undone.
 pub async fn file_diff(
     dir: &Path,
     path: &str,
@@ -185,7 +199,7 @@ pub async fn file_diff(
         // `git diff` with one tree would leave out a file that is not in the index.
         let now = super::snapshot::take(dir).await?;
         let since = [&[before.as_str(), now.as_str()], space].concat();
-        let (binary, mut hunks) = parse(&diff(&top, path, &since).await?, false);
+        let (binary, mut hunks) = diff(&top, path, &since, false).await?;
         hunks.iter_mut().for_each(|h| h.patch.clear());
         return Ok(FileDiff {
             path: path.into(),
@@ -198,12 +212,12 @@ pub async fn file_diff(
     if let Some(base) = base {
         let commit = super::compare::commit(&top, base).await?;
         let since = [&[commit.as_str()], space].concat();
-        (b1, hunks) = parse(&diff(&top, path, &since).await?, false);
+        (b1, hunks) = diff(&top, path, &since, false).await?;
         (b2, rest) = (false, vec![]);
     } else {
         let kept = [&["--cached"], space].concat();
-        (b1, hunks) = parse(&diff(&top, path, &kept).await?, true);
-        (b2, rest) = parse(&diff(&top, path, space).await?, false);
+        (b1, hunks) = diff(&top, path, &kept, true).await?;
+        (b2, rest) = diff(&top, path, space, false).await?;
     }
     hunks.extend(rest);
     if base.is_some() || ignore_space {
@@ -416,6 +430,24 @@ mod tests {
         assert!(!f.untracked && f.hunks.iter().all(|h| h.kept));
         undo_file(d.path(), "new.rs").await.unwrap();
         assert!(!d.path().join("new.rs").exists());
+    }
+
+    #[tokio::test]
+    async fn chunks_of_a_file_in_another_encoding_have_no_patch() {
+        let d = repo_with_commit();
+        // Latin-1's "é" is no UTF-8: a patch made of the shown text would write U+FFFD.
+        std::fs::write(d.path().join("a.txt"), b"caf\xe9\n").unwrap();
+        let f = file_diff(d.path(), "a.txt", None, false).await.unwrap();
+        assert!(!f.binary && !f.hunks.is_empty());
+        assert!(f.hunks.iter().all(|h| h.patch.is_empty()));
+        // A real U+FFFD in valid UTF-8 is a character like any other.
+        std::fs::write(d.path().join("a.txt"), "a\nb\n\u{fffd}\n").unwrap();
+        let f = file_diff(d.path(), "a.txt", None, false).await.unwrap();
+        apply(d.path(), &f.hunks[0].patch, Action::Undo)
+            .await
+            .unwrap();
+        let text = std::fs::read_to_string(d.path().join("a.txt")).unwrap();
+        assert_eq!(text, "a\nb\n");
     }
 
     #[tokio::test]

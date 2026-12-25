@@ -2022,7 +2022,8 @@
     "sendComments_other": "傳送 {{count}} 則留言",
     "comments_one": "{{count}} 則留言",
     "comments_other": "{{count}} 則留言",
-    "delete": "刪除"
+    "delete": "刪除",
+    "oddText": "此檔案的文字是較舊的格式（不是 UTF-8），因此只能保留或復原整個檔案。"
   },
   "compare": {
     "title": "向兩個代理提出同一個問題",

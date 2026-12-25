@@ -2022,7 +2022,8 @@
     "sendComments_other": "发送 {{count}} 条评论",
     "comments_one": "{{count}} 条评论",
     "comments_other": "{{count}} 条评论",
-    "delete": "删除"
+    "delete": "删除",
+    "oddText": "此文件的文本是较旧的格式（不是 UTF-8），因此只能保留或撤销整个文件。"
   },
   "compare": {
     "title": "向两个智能体提出同一个问题",

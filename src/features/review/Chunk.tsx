@@ -15,7 +15,7 @@ type ChunkProps = {
   comments: ReviewComment[]
   untracked: boolean
   busy: boolean
-  /** Without these (a comparison, or space changes left out) it can't be kept or undone. */
+  /** Without these (a comparison, space changes left out, or another text encoding) it can't be kept or undone. */
   onKeep?: () => void
   onUndo?: () => void
 }

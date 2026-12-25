@@ -248,6 +248,20 @@ test('without space changes a chunk has no Keep, and the screen says why', async
   expect(screen.getByRole('button', { name: en.review.keepFile })).toBeEnabled()
 })
 
+test('a chunk without a patch (another text encoding) has no Keep, and the screen says why', () => {
+  useApp.setState((s) => {
+    const hunks = diff.hunks.map((h) => ({ ...h, patch: '' }))
+    return { review: { ...s.review!, diff: { ...diff, hunks } } }
+  })
+  render(<ReviewScreen />)
+  for (const name of [en.review.keep, en.review.unkeep, en.review.undo]) {
+    expect(screen.queryByRole('button', { name })).toBeNull()
+  }
+  expect(screen.getByText(en.review.oddText)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: en.review.keepFile })).toBeEnabled()
+  expect(screen.getByRole('button', { name: en.review.undoFile })).toBeEnabled()
+})
+
 test('spaces and tabs can be shown', async () => {
   setReviewView({ spaces: true })
   useApp.setState((s) => {

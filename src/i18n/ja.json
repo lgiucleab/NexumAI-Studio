@@ -2022,7 +2022,8 @@
     "sendComments_other": "コメント{{count}}件を送る",
     "comments_one": "コメント{{count}}件",
     "comments_other": "コメント{{count}}件",
-    "delete": "削除"
+    "delete": "削除",
+    "oddText": "このファイルのテキストは古い形式（UTF-8 以外）のため、保持や取り消しはファイル全体でのみ行えます。"
   },
   "compare": {
     "title": "2つのエージェントに同じことを聞く",

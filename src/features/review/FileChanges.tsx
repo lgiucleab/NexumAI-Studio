@@ -106,6 +106,8 @@ export function FileChanges({ target, diff, base, busy, onKeep, onUndo }: Props)
     kept: texts.kept
   })
   const acts = base === undefined && (!ignoreSpace || diff.untracked)
+  // A file's chunks have no patch when its text is not UTF-8; a new file's act on all of it.
+  const odd = acts && !diff.untracked && diff.hunks.some((h) => !h.patch)
   const picture = isPicture(diff.path)
   return (
     <AgentLinesContext value={agents}>
@@ -117,6 +119,7 @@ export function FileChanges({ target, diff, base, busy, onKeep, onUndo }: Props)
       {!acts && base === undefined && diff.hunks.length > 0 && (
         <p className="pb-3 text-[13px] text-faint">{t('review.spacesIgnored')}</p>
       )}
+      {odd && <p className="pb-3 text-[13px] text-faint">{t('review.oddText')}</p>}
       {parts.map(({ gap, hunk }) =>
         gap ? (
           <Unchanged
@@ -133,8 +136,8 @@ export function FileChanges({ target, diff, base, busy, onKeep, onUndo }: Props)
             comments={on.get(hunk) ?? NONE}
             untracked={diff.untracked}
             busy={busy}
-            onKeep={acts ? () => onKeep(hunk) : undefined}
-            onUndo={acts ? () => onUndo(hunk) : undefined}
+            onKeep={acts && !odd ? () => onKeep(hunk) : undefined}
+            onUndo={acts && !odd ? () => onUndo(hunk) : undefined}
           />
         )
       )}

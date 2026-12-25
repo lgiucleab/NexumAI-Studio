@@ -2023,7 +2023,8 @@
     "sendComments_other": "{{count}} yorumu gönder",
     "comments_one": "{{count}} yorum",
     "comments_other": "{{count}} yorum",
-    "delete": "Sil"
+    "delete": "Sil",
+    "oddText": "Bu dosyanın metni eski bir biçimde (UTF-8 değil), bu yüzden yalnızca dosyanın tamamı tutulabilir veya geri alınabilir."
   },
   "compare": {
     "title": "İki ajana aynı şeyi sor",

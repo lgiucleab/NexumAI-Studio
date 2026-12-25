@@ -2023,7 +2023,8 @@
     "sendComments_other": "Enviar {{count}} comentarios",
     "comments_one": "{{count}} comentario",
     "comments_other": "{{count}} comentarios",
-    "delete": "Eliminar"
+    "delete": "Eliminar",
+    "oddText": "El texto de este archivo está en un formato antiguo (no UTF-8), así que solo se puede conservar o deshacer el archivo entero."
   },
   "compare": {
     "title": "Pregunta lo mismo a dos agentes",
