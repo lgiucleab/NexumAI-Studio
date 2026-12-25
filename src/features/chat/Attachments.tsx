@@ -128,7 +128,7 @@ function Chip(p: {
       type="button"
       aria-label={t('chat.attach.remove', { name: p.name })}
       onClick={p.onRemove}
-      className="ml-1 rounded text-faint hover:text-foreground"
+      className="-my-1 ml-0.5 -mr-1 grid size-6 flex-none place-items-center rounded text-faint hover:text-foreground"
     >
       <XIcon width={11} height={11} />
     </button>

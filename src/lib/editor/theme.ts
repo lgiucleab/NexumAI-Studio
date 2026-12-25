@@ -59,7 +59,14 @@ export function nexumTheme(
   theme: Theme,
   read: (name: string) => string
 ): editor.IStandaloneThemeData {
-  const colors: Record<string, string> = {}
+  // Monaco's light green and red brackets are under WCAG AA on white.
+  const colors: Record<string, string> =
+    theme === 'light'
+      ? {
+          'editorBracketHighlight.foreground2': '#267326',
+          'editorBracketHighlight.unexpectedBracket.foreground': '#c70012'
+        }
+      : {}
   for (const [id, token] of FROM_TOKENS) {
     const hex = toHex(read(token))
     if (hex) {

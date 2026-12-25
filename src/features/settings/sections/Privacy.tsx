@@ -84,8 +84,6 @@ export function PrivacySection() {
             onCheckedChange={(on) => change(() => telemetrySet(on))}
           />
         </SettingRow>
-      </div>
-      <MoreOptions>
         <FoldRow title={t('settings.privacy.sent.title')}>
           <ul className="list-disc pl-5 text-muted-foreground">
             {SENT.map((k) => (
@@ -93,6 +91,8 @@ export function PrivacySection() {
             ))}
           </ul>
         </FoldRow>
+      </div>
+      <MoreOptions>
         <SettingRow
           id="installId"
           title={t('settings.privacy.id')}

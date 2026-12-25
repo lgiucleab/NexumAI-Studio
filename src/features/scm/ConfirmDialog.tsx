@@ -73,7 +73,7 @@ export function ConfirmDialog({
           )}
           <div className="flex justify-end gap-2">
             <DialogClose asChild>
-              <Button ref={cancel} variant="outline" size="sm" onClick={confirm.onCancel}>
+              <Button ref={cancel} variant="ghost" size="sm" onClick={confirm.onCancel}>
                 {confirm.cancel}
               </Button>
             </DialogClose>

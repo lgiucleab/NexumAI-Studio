@@ -139,7 +139,7 @@ export function DetailPanel({ onTerminal }: { onTerminal: (action: TerminalActio
           type="button"
           aria-label={t('market.close')}
           onClick={() => void m.select(null)}
-          className="text-faint hover:text-foreground"
+          className="grid size-6 flex-none place-items-center rounded text-faint hover:text-foreground"
         >
           <XIcon />
         </button>

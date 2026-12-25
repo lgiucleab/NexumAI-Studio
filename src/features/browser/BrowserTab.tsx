@@ -15,6 +15,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '../../components/ui/dropdown-menu'
+import { Button } from '../../components/ui/button'
 import { Tip } from '../../components/ui/tooltip'
 import type { SavedCommand } from '../../lib/api'
 import { cn } from '../../lib/cn'
@@ -293,21 +294,19 @@ function Empty({ projectId }: { projectId: string }) {
   const { t } = useTranslation()
   const commands = useApp(useShallow((s) => (s.commands[projectId] ?? NONE).filter(runsAlone)))
   const runCommand = useApp((s) => s.runCommand)
-  const button =
-    'rounded-[7px] bg-primary px-3 py-1 text-[13px] font-semibold text-primary-foreground'
 
   /** One command runs at once; several open a menu of them. */
   const run = (list: SavedCommand[]) =>
     list.length === 1 ? (
-      <button type="button" className={button} onClick={() => void runCommand(list[0].id)}>
+      <Button type="button" size="sm" onClick={() => void runCommand(list[0].id)}>
         {t('browser.run')}
-      </button>
+      </Button>
     ) : (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button type="button" className={button}>
+          <Button type="button" size="sm">
             {t('browser.run')}
-          </button>
+          </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent>
           {list.map((c) => (
@@ -333,9 +332,9 @@ function Empty({ projectId }: { projectId: string }) {
       {commands.length > 0 ? (
         run(commands)
       ) : (
-        <button type="button" className={button} onClick={() => openQuickDialog()}>
+        <Button type="button" size="sm" onClick={() => openQuickDialog()}>
           {t('browser.addCommand')}
-        </button>
+        </Button>
       )}
     </div>
   )

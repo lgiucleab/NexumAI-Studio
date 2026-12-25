@@ -26,6 +26,8 @@ export const XTERM_OPTIONS: ConstructorParameters<typeof XTerm>[0] = {
   cursorBlink: true,
   // As many lines as the background program keeps, and as Orca has.
   scrollback: 5000,
+  // Any program's colors, on any theme, stay readable (WCAG AA).
+  minimumContrastRatio: 4.5,
   // Unicode 11 widths (term.unicode) are a proposed API in xterm.js.
   allowProposedApi: true
 }

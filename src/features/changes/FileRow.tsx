@@ -32,7 +32,7 @@ export function FileRow(p: Props) {
   const { t } = useTranslation()
   const { path, label, depth, folder, dim } = p.row
   const button =
-    'text-faint opacity-0 group-hover:opacity-100 hover:text-foreground focus:opacity-100'
+    '-my-1 grid size-6 flex-none place-items-center rounded text-faint opacity-0 group-hover:opacity-100 hover:bg-background hover:text-foreground focus:opacity-100'
   return (
     <div
       data-path={path}

@@ -116,7 +116,7 @@ export function UsagePanel(p: {
           type="button"
           aria-label={t('statusBar.refresh')}
           onClick={() => void p.onRefresh()}
-          className="ml-auto rounded p-1 text-muted-foreground hover:bg-accent"
+          className="ml-auto grid size-6 place-items-center rounded text-muted-foreground hover:bg-accent"
         >
           <RefreshCw size={12} className={p.busy ? 'animate-spin' : undefined} />
         </button>
@@ -261,7 +261,7 @@ function ProviderCard({ row }: { row: RosterRow }) {
         ))}
       </div>
       <div className="border-t border-border/70" />
-      <div className="flex justify-between px-3.5 py-1.5 text-[11px] text-muted-foreground uppercase">
+      <div className="flex justify-between px-3.5 py-1.5 text-[11px] text-muted-foreground">
         {t('statusBar.accounts')}
         <span>{show === 'used' ? t('statusBar.optUsed') : t('statusBar.optLeft')}</span>
       </div>

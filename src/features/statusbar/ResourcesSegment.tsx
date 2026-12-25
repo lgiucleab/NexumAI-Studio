@@ -133,7 +133,7 @@ function Row({ item, onEnd }: { item: Item; onEnd: (c: Confirm) => void }) {
       <button
         type="button"
         aria-label={t('statusBar.resources.endOf', { name })}
-        className="justify-self-end truncate rounded px-1.5 py-0.5 hover:bg-accent"
+        className="h-6 justify-self-end truncate rounded px-1.5 hover:bg-accent"
         onClick={ask}
       >
         {t('statusBar.resources.end')}

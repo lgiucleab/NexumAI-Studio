@@ -314,7 +314,7 @@ export function ReviewScreen() {
           </DialogDescription>
           <div className="flex justify-end gap-2">
             <DialogClose asChild>
-              <Button variant="outline" size="sm">
+              <Button variant="ghost" size="sm">
                 {t('review.cancel')}
               </Button>
             </DialogClose>

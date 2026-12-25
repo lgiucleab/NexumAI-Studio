@@ -120,6 +120,9 @@ export function UpdateBanner() {
       )}
       {phase === 'found' && confirming && (
         <>
+          <Button type="button" variant="ghost" size="toolbar" onClick={() => setConfirming(false)}>
+            {t('updates.cancel')}
+          </Button>
           <Button
             type="button"
             variant="outline"
@@ -130,14 +133,6 @@ export function UpdateBanner() {
             }}
           >
             {t('updates.restartAnyway')}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="toolbar"
-            onClick={() => setConfirming(false)}
-          >
-            {t('updates.cancel')}
           </Button>
         </>
       )}

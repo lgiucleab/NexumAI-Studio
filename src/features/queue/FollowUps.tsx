@@ -171,7 +171,7 @@ function Card({
         {...attributes}
         {...listeners}
         aria-label={t('followUps.move')}
-        className="grid size-5 flex-none cursor-grab place-items-center rounded text-faint hover:text-foreground"
+        className="grid size-6 flex-none cursor-grab place-items-center rounded text-faint hover:text-foreground"
       >
         <GripVertical aria-hidden className="size-3.5" />
       </button>

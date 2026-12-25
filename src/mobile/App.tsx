@@ -101,7 +101,7 @@ export function App({ connect, number }: { connect: Connector | null; number?: s
   if (state === 'unpaired') {
     return (
       <main className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
-        <h1 className="text-[18px] font-semibold">{t('mobile.pairTitle')}</h1>
+        <h1 className="text-[20px] font-semibold">{t('mobile.pairTitle')}</h1>
         <p className="text-muted-foreground">{t('mobile.pairBody')}</p>
       </main>
     )
@@ -130,8 +130,8 @@ export function App({ connect, number }: { connect: Connector | null; number?: s
             <ChevronIcon className="rotate-180" />
           </button>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-[16px] font-semibold">{session?.title}</div>
-            <div className="truncate text-[12.5px] text-faint">
+            <div className="truncate text-[15px] font-semibold">{session?.title}</div>
+            <div className="truncate text-[12px] text-faint">
               {session && `${session.project} · ${t(`clients.${session.client}`)}`}
             </div>
           </div>
@@ -172,8 +172,8 @@ export function App({ connect, number }: { connect: Connector | null; number?: s
           {t('mobile.title').slice(0, 1)}
         </div>
         <div className="flex-1">
-          <div className="text-[16px] font-semibold">{t('mobile.title')}</div>
-          <div className="text-[12.5px] text-faint">
+          <div className="text-[15px] font-semibold">{t('mobile.title')}</div>
+          <div className="text-[12px] text-faint">
             {number ? t('mobile.number', { n: number }) : t('mobile.computer')}
           </div>
         </div>
@@ -225,9 +225,7 @@ function SessionList({
     <div className="flex-1 overflow-y-auto py-1.5">
       {groups.map(([project, rows]) => (
         <section key={project}>
-          <h2 className="px-4 pt-3 pb-1 text-[12px] tracking-wide text-faint uppercase">
-            {project}
-          </h2>
+          <h2 className="px-4 pt-3 pb-1 text-[12px] text-faint">{project}</h2>
           {rows.map((s) => (
             <button
               key={s.id}
@@ -245,11 +243,11 @@ function SessionList({
               <span className="min-w-0 flex-1">
                 <span className="flex justify-between gap-2 text-[15px]">
                   <span className="truncate">{s.title}</span>
-                  <span className="flex-none text-[12.5px] text-faint">{ago(s.at, now, t)}</span>
+                  <span className="flex-none text-[12px] text-faint">{ago(s.at, now, t)}</span>
                 </span>
                 <span
                   className={cn(
-                    'block truncate text-[13.5px]',
+                    'block truncate text-[14px]',
                     s.state === 'waiting'
                       ? 'text-attention-text'
                       : s.state === 'working'
@@ -299,7 +297,7 @@ function Composer(p: { disabled: boolean; placeholder: string; onSend: (text: st
         aria-label={t('mobile.send')}
         disabled={p.disabled || !text.trim()}
         onClick={send}
-        className="grid h-[38px] w-[38px] flex-none place-items-center rounded-full bg-primary text-primary-foreground disabled:opacity-40"
+        className="grid h-[38px] w-[38px] flex-none place-items-center rounded-full bg-theme-accent-fill text-theme-accent-foreground disabled:opacity-40"
       >
         <ArrowUpIcon />
       </button>

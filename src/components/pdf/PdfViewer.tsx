@@ -126,7 +126,7 @@ export default function PdfViewer({ name, bytes }: { name: string; bytes: Uint8A
     setFindOpen(false)
   }
   const button =
-    'rounded p-1 hover:bg-accent-soft hover:text-foreground disabled:opacity-50 disabled:hover:bg-transparent'
+    'grid size-6 flex-none place-items-center rounded hover:bg-accent-soft hover:text-foreground disabled:opacity-50 disabled:hover:bg-transparent'
 
   return (
     <div ref={root} className="flex h-full min-h-0 flex-col">
@@ -146,7 +146,7 @@ export default function PdfViewer({ name, bytes }: { name: string; bytes: Uint8A
         {error && (
           <div
             role="alert"
-            className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background p-8 text-sm text-muted"
+            className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background p-8 text-sm text-muted-foreground"
           >
             <FileWarning size={40} />
             <div>{t(`pdf.${error}`)}</div>
@@ -154,7 +154,7 @@ export default function PdfViewer({ name, bytes }: { name: string; bytes: Uint8A
           </div>
         )}
       </div>
-      <div className="flex items-center gap-4 border-t px-4 py-2 text-xs text-muted">
+      <div className="flex items-center gap-4 border-t px-4 py-2 text-xs text-muted-foreground">
         <div className="flex items-center gap-1">
           <button
             type="button"

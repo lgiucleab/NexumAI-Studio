@@ -25,7 +25,7 @@ function Trust({ id }: { id: string }) {
       <DialogTitle>{t('notebook.trustTitle')}</DialogTitle>
       <DialogDescription>{t('notebook.trustBody')}</DialogDescription>
       <div className="flex justify-end gap-2">
-        <Button size="sm" variant="outline" onClick={() => cancel(id)}>
+        <Button size="sm" variant="ghost" onClick={() => cancel(id)}>
           {t('common.cancel')}
         </Button>
         <Button size="sm" onClick={() => trust(id)}>
@@ -66,7 +66,7 @@ function Install({ id }: { id: string }) {
         <Button size="sm" variant="ghost" disabled={busy} onClick={() => void pickPython(id)}>
           {t('notebook.choosePython')}
         </Button>
-        <Button size="sm" variant="outline" onClick={() => cancel(id)}>
+        <Button size="sm" variant="ghost" onClick={() => cancel(id)}>
           {t('common.cancel')}
         </Button>
         <Button size="sm" disabled={busy} onClick={() => void install(id)}>

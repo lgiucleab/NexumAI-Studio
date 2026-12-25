@@ -60,7 +60,7 @@ export function PrCard({
             <button
               type="button"
               onClick={() => onPr(pr.number)}
-              className="min-w-0 truncate rounded-sm font-medium underline-offset-2 outline-none hover:underline focus-visible:ring-1 focus-visible:ring-ring"
+              className="h-6 min-w-0 truncate rounded-sm font-medium underline-offset-2 outline-none hover:underline focus-visible:ring-1 focus-visible:ring-ring"
             >
               {t('scm.pr.card', { n: pr.number })}
             </button>
@@ -171,7 +171,7 @@ export function FailureCard({
           type="button"
           aria-label={t('scm.failure.dismiss')}
           onClick={onDismiss}
-          className="ml-auto text-faint hover:text-foreground"
+          className="ml-auto grid size-6 flex-none place-items-center rounded text-faint hover:text-foreground"
         >
           <XIcon className="size-3.5" />
         </button>

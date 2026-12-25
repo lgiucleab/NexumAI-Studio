@@ -67,14 +67,14 @@ test('starts on the default login and shows how each account compares', async ()
   expect(within(row).getByText('differs')).toBeInTheDocument()
   expect(within(row).getByText('same')).toBeInTheDocument()
   expect(screen.getByText('~/.claude/hooks/notify.sh')).toBeInTheDocument()
-  expect(screen.getByRole('switch', { name: 'agents' })).toBeDisabled()
+  expect(screen.getByRole('checkbox', { name: 'agents' })).toBeDisabled()
 })
 
 test('copies the ticked items to the ticked accounts and reports the backups', async () => {
   render(<SharedConfigDialog onClose={() => {}} />)
   await screen.findByText('differs')
-  fireEvent.click(screen.getByRole('switch', { name: 'Client' }))
-  fireEvent.click(screen.getByRole('switch', { name: 'skills' }))
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Client' }))
+  fireEvent.click(screen.getByRole('checkbox', { name: 'skills' }))
   fireEvent.click(screen.getByRole('button', { name: 'Copy to 1 account' }))
   expect(await screen.findByText(/2 replaced items were backed up/)).toBeInTheDocument()
   expect(calls.copy).toEqual([['a1', ['a2'], ['CLAUDE.md', 'settings.json']]])
@@ -85,14 +85,14 @@ test('copies the ticked items to the ticked accounts and reports the backups', a
 test('opened for the skills, only they are ticked', async () => {
   render(<SharedConfigDialog only="skills" onClose={() => {}} />)
   await screen.findByText('differs')
-  expect(screen.getByRole('switch', { name: 'skills' })).toBeChecked()
-  expect(screen.getByRole('switch', { name: 'CLAUDE.md' })).not.toBeChecked()
+  expect(screen.getByRole('checkbox', { name: 'skills' })).toBeChecked()
+  expect(screen.getByRole('checkbox', { name: 'CLAUDE.md' })).not.toBeChecked()
 })
 
 test("can't copy when every ticked account already has the same files", async () => {
   render(<SharedConfigDialog onClose={() => {}} />)
   await screen.findByText('differs')
-  fireEvent.click(screen.getByRole('switch', { name: 'Personal' }))
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Personal' }))
   expect(screen.getByRole('button', { name: 'Copy to 1 account' })).toBeDisabled()
 })
 

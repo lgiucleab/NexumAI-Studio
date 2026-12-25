@@ -240,7 +240,7 @@ function ConnectDialog({
             type="button"
             variant="link"
             size="sm"
-            className="h-auto self-start p-0"
+            className="h-6 self-start p-0"
             onClick={() => void openLink(KEYS[source])}
           >
             {t('settings.integrations.makeKey')}

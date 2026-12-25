@@ -254,7 +254,7 @@ export function FileTree({ target, onPick, onMention, note }: Props) {
             aria-label={b.label}
             title={b.label}
             onClick={b.run}
-            className="rounded-[5px] p-1 text-muted-foreground hover:bg-default hover:text-foreground"
+            className="grid size-6 flex-none place-items-center rounded-[5px] text-muted-foreground hover:bg-default hover:text-foreground"
           >
             <b.Icon aria-hidden width={14} height={14} />
           </button>

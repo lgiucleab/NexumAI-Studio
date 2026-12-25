@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { openLink } from '../../../lib/api'
+import { FoldRow } from '../rows'
 import { CheckUpdates } from './Updates'
 
 /** Nexum's repository: the docs (README), the issue tracker and the releases. */
@@ -36,7 +37,6 @@ export function AboutSection() {
       {version && (
         <p className="text-[14px] font-medium">{t('settings.about.version', { version })}</p>
       )}
-      <p className="text-muted-foreground">{t('settings.about.body')}</p>
       <CheckUpdates />
       <div className="flex flex-wrap gap-2">
         {LINKS.map(([key, url]) => (
@@ -51,14 +51,14 @@ export function AboutSection() {
           </Button>
         ))}
       </div>
-      <h3 data-setting="credits" className="mt-2 text-[14px] font-medium">
-        {t('settings.about.credits')}
-      </h3>
-      <ul className="flex flex-col gap-1 text-muted-foreground">
-        {CREDITS.map((c) => (
-          <li key={c}>{t(`settings.about.${c}`)}</li>
-        ))}
-      </ul>
+      <p className="text-muted-foreground">{t('settings.about.body')}</p>
+      <FoldRow id="credits" title={t('settings.about.credits')}>
+        <ul className="flex flex-col gap-1 text-muted-foreground">
+          {CREDITS.map((c) => (
+            <li key={c}>{t(`settings.about.${c}`)}</li>
+          ))}
+        </ul>
+      </FoldRow>
     </div>
   )
 }

@@ -333,11 +333,11 @@
   --primary-soft: rgba(20, 20, 19, 0.06);
   --attention-soft: rgba(11, 116, 113, 0.1);
   --attention-text: #0a6b68;
-  --faint: #706e68;
+  --faint: #6b6963;
   --input: #e5e5e5;
   --glint: #b5b2a8;
   --green: #337546;
-  --red: #c2463a;
+  --red: #ab3329;
   --green-text: #15803d;
   --red-text: #b91c1c;
   --warn-bg: #f8efdf;
@@ -366,11 +366,12 @@
   --border-secondary: color-mix(in oklab, var(--surface) 78%, var(--surface-foreground) 22%);
 }
 :root[data-theme='light'] {
-  --danger: #e40014;
+  --danger: #b50010;
   --danger-foreground: #ffffff;
   --success: #147638;
   --success-foreground: #ffffff;
-  --warning: #ca8a04;
+  --warning: #92600a;
+  --warning-foreground: #ffffff;
   --backdrop: rgba(0, 0, 0, 0.5);
   --surface-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.04);
   --overlay-shadow:
@@ -646,6 +647,11 @@ body[data-modal-overlay-open] [data-toasts-raised] [data-sonner-toaster] {
 }
 
 /* The icon carries the kind (as in the approved mockup); the card stays the neutral notice surface. */
+/* Sonner's own X is 20px. */
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-close-button] {
+  width: 24px;
+  height: 24px;
+}
 [data-sonner-toaster] [data-sonner-toast][data-type='error'] [data-icon] {
   color: var(--danger);
 }

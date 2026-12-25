@@ -697,7 +697,7 @@ export function Composer(p: ComposerProps) {
             <button
               type="button"
               onClick={p.followUps?.onCancelEdit}
-              className="ml-auto rounded px-1 hover:bg-default hover:text-foreground"
+              className="ml-auto h-6 rounded px-1.5 hover:bg-default hover:text-foreground"
             >
               {t('queue.cancel')}
             </button>
@@ -711,7 +711,7 @@ export function Composer(p: ComposerProps) {
               type="button"
               aria-label={t('chat.reply.cancel')}
               onClick={p.onReplyDone}
-              className="grid size-5 flex-none place-items-center rounded hover:bg-default hover:text-foreground"
+              className="grid size-6 flex-none place-items-center rounded hover:bg-default hover:text-foreground"
             >
               <X aria-hidden className="size-3" />
             </button>
@@ -963,7 +963,7 @@ export function Composer(p: ComposerProps) {
                   aria-label={t(
                     editing ? 'followUps.save' : queues ? 'followUps.queueButton' : 'chat.send'
                   )}
-                  className="grid size-8 flex-none place-items-center rounded-full bg-primary text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:bg-foreground/12 disabled:text-muted-foreground"
+                  className="grid size-8 flex-none place-items-center rounded-full bg-theme-accent-fill text-theme-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:bg-foreground/12 disabled:text-muted-foreground"
                 >
                   <ArrowUp className="size-4" />
                 </button>
@@ -988,7 +988,7 @@ function FooterChip(p: { label: string; icon?: ReactNode; off: string; onOff: ()
           type="button"
           aria-label={p.off}
           onClick={p.onOff}
-          className="grid size-5 place-items-center rounded hover:bg-primary/15"
+          className="grid size-6 place-items-center rounded hover:bg-primary/15"
         >
           <X aria-hidden className="size-3" />
         </button>
@@ -1124,7 +1124,7 @@ function MentionMenu(p: {
   }
   return (
     <div className="absolute bottom-full left-0 mb-1.5 w-[420px] max-w-full overflow-hidden rounded-[10px] border border-input bg-surface shadow-[0_10px_30px_#0008]">
-      <div className="px-3 pt-2 pb-1 text-[12px] tracking-[.06em] text-faint uppercase">
+      <div className="px-3 pt-2 pb-1 text-[12px] text-faint">
         {t(p.kind === '@' ? 'chat.mention.files' : 'chat.mention.commands')}
       </div>
       {p.rows.length === 0 ? (

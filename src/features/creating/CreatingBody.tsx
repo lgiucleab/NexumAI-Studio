@@ -137,7 +137,7 @@ function Steps({ creation: c }: { creation: Creation }) {
           </div>
         </div>
       ) : (
-        <Button variant="outline" size="sm" className="my-1" onClick={() => cancel(c.id)}>
+        <Button variant="ghost" size="sm" className="my-1 -ml-3" onClick={() => cancel(c.id)}>
           {t('common.cancel')}
         </Button>
       )}

@@ -55,9 +55,7 @@ export function MessageHits({ query, search, projectName, onOpen }: MessageHitsP
   const shown = all ? hits : hits.slice(0, FIRST)
   return (
     <section className="mt-2 px-2.5">
-      <h3 className="px-1.5 pb-1 text-[12px] font-medium tracking-wide text-faint uppercase">
-        {t('sidebar.inMessages')}
-      </h3>
+      <h3 className="px-1.5 pb-1 text-[12px] font-medium text-faint">{t('sidebar.inMessages')}</h3>
       {shown.map((h) => (
         <button
           key={h.sessionId}

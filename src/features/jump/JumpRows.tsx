@@ -16,7 +16,7 @@ import type { Item, Row } from './model'
 
 /** Orca's small badge ("Current", "Project", "Settings"). */
 const BADGE =
-  'shrink-0 self-center rounded-[6px] border border-border/60 bg-background/45 px-1.5 py-px text-[11px] leading-normal font-medium text-muted-foreground/88'
+  'shrink-0 self-center rounded-[6px] border border-border/60 bg-background/45 px-1.5 py-px text-[11px] leading-normal font-medium text-muted-foreground'
 /** The location chip on the right. */
 const CHIP =
   'inline-flex max-w-[260px] items-center gap-1.5 truncate rounded-md border border-border bg-muted px-2 py-1 text-[11px] leading-none font-semibold'
@@ -24,7 +24,7 @@ const CHIP =
 const SEP = '·'
 /** A key cap. */
 const CAP =
-  'rounded-[4px] border border-border/60 bg-background/45 px-1 py-px text-[11px] text-muted-foreground/88'
+  'rounded-[4px] border border-border/60 bg-background/45 px-1 py-px text-[11px] text-muted-foreground'
 
 /** Orca's age token: <1m, Nm, Nh under two days, else Nd. */
 export function ageText(at: number, t: TFunction): string | null {
@@ -119,7 +119,7 @@ function ItemRow({ row, onSelect }: { row: Extract<Row, { type: 'item' }>; onSel
           {age && (
             <span
               aria-label={t('jump.lastActive', { age })}
-              className="shrink-0 text-[11px] font-medium text-muted-foreground/70 tabular-nums"
+              className="shrink-0 text-[11px] font-medium text-muted-foreground tabular-nums"
             >
               {age}
             </span>
@@ -129,7 +129,7 @@ function ItemRow({ row, onSelect }: { row: Extract<Row, { type: 'item' }>; onSel
           {item.kind === 'action' && <span className={BADGE}>{t(`jump.badge.${item.badge}`)}</span>}
         </span>
         {item.kind === 'action' && item.description && (
-          <span className="mt-1 block truncate text-[12px] leading-5 text-muted-foreground/88">
+          <span className="mt-1 block truncate text-[12px] leading-5 text-muted-foreground">
             {item.description}
           </span>
         )}
@@ -162,7 +162,7 @@ export function JumpRow({
   const { t } = useTranslation()
   if (row.type === 'header') {
     return (
-      <div className="mx-0.5 mt-2.5 mb-1 h-4 truncate px-3 text-[11px] leading-4 font-medium tracking-wider text-muted-foreground/70 uppercase first:mt-0.5">
+      <div className="mx-0.5 mt-2.5 mb-1 h-4 truncate px-3 text-[11px] leading-4 font-medium text-muted-foreground first:mt-0.5">
         {t(`jump.sections.${row.label}`)}
       </div>
     )

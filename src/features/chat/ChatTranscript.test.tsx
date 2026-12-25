@@ -418,3 +418,37 @@ test('a message the agent may not have read can be sent again', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Send again' }))
   expect(onSendAgain).toHaveBeenCalledWith(item)
 })
+
+test('the last reply that failed has Try again beside it, which sends its message again', async () => {
+  const onTryAgain = vi.fn()
+  const turn = {
+    kind: 'turn',
+    costUsd: null,
+    durationMs: 1000,
+    fiveHourPct: null,
+    folded: false
+  } as const
+  const asked: Item = { kind: 'user', key: '2', text: 'Fix it', attachments: [] }
+  const items: Item[] = [
+    { kind: 'user', key: '0', text: 'Before', attachments: [] },
+    { ...turn, key: '1', isError: true },
+    asked,
+    { ...turn, key: '3', isError: true }
+  ]
+  const { rerender } = render(
+    <ChatTranscript items={items} client="codex" onAnswer={() => {}} onTryAgain={onTryAgain} />
+  )
+  // Only the last one: an older failure is behind the user.
+  await userEvent.click(screen.getByRole('button', { name: en.chat.tryAgain }))
+  expect(onTryAgain).toHaveBeenCalledExactlyOnceWith(asked)
+  rerender(
+    <ChatTranscript
+      items={items}
+      client="codex"
+      onAnswer={() => {}}
+      onTryAgain={onTryAgain}
+      running
+    />
+  )
+  expect(screen.queryByRole('button', { name: en.chat.tryAgain })).toBeNull()
+})

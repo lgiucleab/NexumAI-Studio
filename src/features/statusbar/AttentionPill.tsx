@@ -45,7 +45,7 @@ export function AttentionPill() {
           failed ? t('statusBar.attention.needAttention') : t('statusBar.attention.updates')
         }
         title={t('statusBar.attention.updates')}
-        className="relative -ms-1 inline-flex h-[18px] shrink-0 cursor-pointer items-center gap-1 rounded-full bg-foreground/[0.06] px-1.5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground data-[state=open]:bg-foreground/10"
+        className="relative -ms-1 inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-foreground/[0.06] px-1.5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground data-[state=open]:bg-foreground/10"
       >
         <Download className="size-3" />
         {failed && (
@@ -60,7 +60,7 @@ export function AttentionPill() {
         className="w-[360px] p-0 text-xs"
         data-bar-exempt
       >
-        <div className="px-3 pt-2.5 pb-1 text-[11px] tracking-[0.05em] text-muted-foreground uppercase">
+        <div className="px-3 pt-2.5 pb-1 text-[11px] text-muted-foreground">
           {t('statusBar.attention.updates')}
         </div>
         <div className="flex items-center gap-2 px-3 pt-1 pb-3">

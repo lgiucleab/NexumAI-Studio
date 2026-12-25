@@ -68,11 +68,6 @@ export function CodePage() {
         <EditorSwitch id="autosave" />
         <EditorSwitch id="wordWrap" />
         <FormatRow />
-      </div>
-      <MoreOptions>
-        <EditorSwitch id="vim" />
-        <EditorSwitch id="blame" />
-        <ShellHistory />
         <FoldRow
           title={t('cleanup.settings')}
           description={t('cleanup.settingsHint')}
@@ -80,6 +75,11 @@ export function CodePage() {
         >
           <CleanupSection />
         </FoldRow>
+      </div>
+      <MoreOptions>
+        <EditorSwitch id="vim" />
+        <EditorSwitch id="blame" />
+        <ShellHistory />
       </MoreOptions>
     </>
   )

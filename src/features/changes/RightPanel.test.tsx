@@ -92,18 +92,19 @@ test('the bar names Changes, Files and Browser, marks the one shown, and has the
   ])
 })
 
-test('a tool click shows its open tab, else opens one; the row switches tabs', () => {
+test('a tool click shows its open tab, else opens one; the bar alone switches tools', () => {
   useApp.setState({ panelTabs: tabs('changes', 'files') })
   render(<RightPanel />)
   expect(screen.getByTestId('changes')).toBeInTheDocument()
   fireEvent.click(tool(en.changes.files))
   expect(screen.getByTestId('files')).toBeInTheDocument()
-  expect(tabLabels()).toEqual([en.changes.changes, en.changes.files])
+  // One row of tabs: the bar's, while no tool is open twice.
+  expect(screen.queryByRole('tablist')).toBeNull()
   // Browser opens a main-area tab; the panel keeps its tools.
   fireEvent.click(tool(en.changes.browser))
-  expect(tabLabels()).toEqual([en.changes.changes, en.changes.files])
+  expect(screen.getByTestId('files')).toBeInTheDocument()
   expect(focusedContent(useApp.getState())?.kind).toBe('browser')
-  fireEvent.click(screen.getByRole('tab', { name: en.changes.changes }))
+  fireEvent.click(tool(en.changes.changes))
   expect(screen.getByTestId('changes')).toBeInTheDocument()
 })
 
@@ -122,7 +123,7 @@ test('a tool from More takes a place in the bar while it shows', async () => {
   expect(tool(en.changes.agent)).toHaveAttribute('aria-current', 'page')
 })
 
-test('Ctrl-click opens another tab of a tool; the tab row shows while more than one is open', () => {
+test('Ctrl-click opens another tab of a tool; the tab row shows while a tool is open twice', () => {
   useApp.setState({ panelTabs: tabs('files') })
   render(<RightPanel />)
   expect(screen.queryByRole('tablist')).toBeNull()
@@ -131,18 +132,19 @@ test('Ctrl-click opens another tab of a tool; the tab row shows while more than 
 })
 
 test('× and a middle click close tabs; the last one leaves a menu tab', () => {
-  useApp.setState({ panelTabs: tabs('changes', 'files', 'agent') })
+  useApp.setState({ panelTabs: tabs('changes', 'files', 'agent', 'agent') })
   render(<RightPanel />)
   fireEvent.click(closeButton(en.changes.changes))
   // The active tab moves to its neighbour.
   expect(screen.getByTestId('files')).toBeInTheDocument()
   fireEvent(
-    screen.getByRole('tab', { name: en.changes.agent }),
+    screen.getAllByRole('tab', { name: en.changes.agent })[0]!,
     new MouseEvent('auxclick', { bubbles: true, button: 1 })
   )
-  // One tab left: the row hides, and closing that one leaves the menu tab.
+  // No tool open twice: the row hides, and closing what is left leaves the menu tab.
   expect(screen.queryByRole('tablist')).toBeNull()
   expect(tool(en.changes.files)).toHaveAttribute('aria-current', 'page')
+  act(() => useApp.getState().closePanelTab(activeTab(useApp.getState()).id))
   act(() => useApp.getState().closePanelTab(activeTab(useApp.getState()).id))
   expect(row(en.changes.changes)).toBeInTheDocument()
 })

@@ -152,9 +152,6 @@ export function NotificationsSection() {
             }
           />
         </SettingRow>
-      </div>
-      <p className="text-settings-detail text-muted-foreground">{t('notify.clickNote')}</p>
-      <MoreOptions>
         <FoldRow id="soundEach" title={t('notify.soundEach')}>
           <div className={ROWS}>
             {NOTE_KINDS.map((k) => {
@@ -173,24 +170,6 @@ export function NotificationsSection() {
             })}
           </div>
         </FoldRow>
-        <SettingRow id="volume" title={t('notify.volume')} description={t('notify.volumeHint')}>
-          <Slider
-            className="w-32"
-            min={0}
-            max={100}
-            step={5}
-            value={[percent]}
-            thumbLabels={[t('notify.volume')]}
-            onValueChange={([v]) => change({ volume: v / 100 })}
-          />
-          <span className="w-10 text-right text-[13px] tabular-nums">
-            {t('notify.percent', { n: percent })}
-          </span>
-        </SettingRow>
-        {LESS.map(kind)}
-        {toggle('quietViewed', t('notify.quietViewed'), t('notify.quietViewedHint'))}
-        {toggle('quietInFront', t('notify.quietInFront'), t('notify.quietInFrontHint'))}
-        {toggle('dockBadge', t('activity.dockBadge'), t('activity.dockBadgeDescription'))}
         <FoldRow id="computers" title={t('notify.computers')}>
           <div className={ROWS}>
             {[
@@ -211,6 +190,27 @@ export function NotificationsSection() {
             ))}
           </div>
         </FoldRow>
+      </div>
+      <p className="text-settings-detail text-muted-foreground">{t('notify.clickNote')}</p>
+      <MoreOptions>
+        <SettingRow id="volume" title={t('notify.volume')} description={t('notify.volumeHint')}>
+          <Slider
+            className="w-32"
+            min={0}
+            max={100}
+            step={5}
+            value={[percent]}
+            thumbLabels={[t('notify.volume')]}
+            onValueChange={([v]) => change({ volume: v / 100 })}
+          />
+          <span className="w-10 text-right text-[13px] tabular-nums">
+            {t('notify.percent', { n: percent })}
+          </span>
+        </SettingRow>
+        {LESS.map(kind)}
+        {toggle('quietViewed', t('notify.quietViewed'), t('notify.quietViewedHint'))}
+        {toggle('quietInFront', t('notify.quietInFront'), t('notify.quietInFrontHint'))}
+        {toggle('dockBadge', t('activity.dockBadge'), t('activity.dockBadgeDescription'))}
       </MoreOptions>
     </>
   )

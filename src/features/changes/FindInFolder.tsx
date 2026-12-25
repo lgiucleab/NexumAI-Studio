@@ -109,7 +109,7 @@ export function FindInFolder({
           aria-label={t('files.find.close')}
           title={t('files.find.close')}
           onClick={onClose}
-          className="text-faint hover:text-foreground"
+          className="grid size-6 flex-none place-items-center rounded text-faint hover:bg-default hover:text-foreground"
         >
           <XIcon width={13} height={13} />
         </button>
@@ -133,7 +133,7 @@ export function FindInFolder({
             aria-pressed={how[key]}
             onClick={() => setHow({ ...how, [key]: !how[key] })}
             className={cn(
-              'rounded-[4px] p-0.5',
+              'grid size-6 flex-none place-items-center rounded-[4px]',
               how[key] ? 'bg-default text-foreground' : 'text-faint hover:text-foreground'
             )}
           >

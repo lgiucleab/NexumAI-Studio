@@ -121,7 +121,7 @@ function RolesForm({ projectId, accounts, noRepo, onCreate, onClose }: Props) {
           )
         })}
       </div>
-      <label className="flex items-center gap-2 pb-3 text-muted-foreground">
+      <label className="flex items-center gap-2 text-muted-foreground">
         <Switch checked={auto} onCheckedChange={setAuto} />
         {t('teams.new.auto')}
         <Input
@@ -135,6 +135,7 @@ function RolesForm({ projectId, accounts, noRepo, onCreate, onClose }: Props) {
         />
         {t('teams.new.rounds')}
       </label>
+      <p className="pt-1 pb-3 text-[13px] text-faint">{t('teams.new.roundsHint')}</p>
       <div className="flex items-center justify-between">
         <span className={noRepo ? 'text-[13px] text-red' : 'text-[13px] text-faint'}>
           {t(noRepo ? 'teams.new.needsGit' : 'teams.new.worktree')}

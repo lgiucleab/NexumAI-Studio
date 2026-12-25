@@ -27,9 +27,7 @@ export function ResultsBar({ results, accounts }: { results: RunResult[]; accoun
   }
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="text-[12px] tracking-[.04em] text-faint uppercase">
-        {t('market.lastResult')}
-      </div>
+      <div className="text-[12px] text-faint">{t('market.lastResult')}</div>
       <div className="flex flex-col gap-1 rounded-[9px] border border-input px-3 py-2 text-[13px]">
         {ok.length > 0 && (
           <span className="text-green">

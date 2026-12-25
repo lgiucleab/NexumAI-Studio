@@ -63,7 +63,7 @@
       "timeout": "Git 耗時過長，已被停止。",
       "empty_message": "請先撰寫提交訊息。",
       "no_changes": "沒有可提交的變更。",
-      "no_worktree": "此工作階段沒有專屬的工作樹。",
+      "no_worktree": "此聊天沒有自己的獨立副本。",
       "uncommitted": "請先提交或復原變更，並完成進行中的合併。",
       "detached": "專案資料夾沒有簽出任何分支。",
       "pr_incomplete": "拉取請求需要標題和基礎分支。",
@@ -168,16 +168,16 @@
     },
     "hooks": {
       "untrusted": "此指令碼需要你核准後才能執行。",
-      "archive_failed": "封存指令碼失敗，因此保留了工作樹。",
+      "archive_failed": "封存指令碼失敗，因此保留了獨立副本。",
       "bad_path": "請使用專案內的路徑，例如 .env 或 node_modules。",
       "file_there": "專案裡已有這個檔案。請直接在其中修改。"
     },
     "cleanup": {
-      "changed": "此工作樹有別處沒有的新變更，因此已保留。"
+      "changed": "此獨立副本有別處沒有的新變更，因此已保留。"
     },
     "worktree": {
-      "gone": "該 worktree 已不存在。",
-      "outside": "此 worktree 由其他工具建立，因此 Nexum 不會刪除它。"
+      "gone": "該獨立副本已不存在。",
+      "outside": "此獨立副本由其他工具建立，因此 NexumAI Studio 不會刪除它。"
     },
     "rewind": {
       "working": "有代理程式正在此資料夾中工作。請先停止它。",
@@ -554,7 +554,7 @@
     },
     "pet": {
       "title": "寵物",
-      "description": "一個小小的 Nexum 標誌浮在應用程式上方，顯示代理在做什麼。可以拖到任何位置。"
+      "description": "一個小小的 NexumAI Studio 標誌浮在應用程式上方，顯示代理在做什麼。可以拖到任何位置。"
     },
     "results": "設定搜尋結果",
     "noResults": "沒有符合「{{query}}」的設定",
@@ -599,9 +599,9 @@
       "cancel": "取消",
       "close": "關閉",
       "history": "依專案保存 Shell 歷史",
-      "historyDescription": "新終端機只記住在該專案或 worktree 中輸入的指令。關閉後使用你平常的 Shell 歷史。",
+      "historyDescription": "新終端機只記住在該專案或獨立副本中輸入的指令。關閉後使用你平常的 Shell 歷史。",
       "command": "nexum 指令",
-      "commandDescription": "應用程式開啟時，可從終端機啟動並指揮聊天。在 Nexum 開啟的聊天和終端機裡，代理也能使用它。",
+      "commandDescription": "應用程式開啟時，可從終端機啟動並指揮聊天。在 NexumAI Studio 開啟的聊天和終端機裡，代理也能使用它。",
       "commandInstall": "安裝到終端機",
       "commandRemove": "從終端機移除",
       "commandPath": "你的終端機還不會在 {{folder}} 中尋找。請將該資料夾加入 PATH。",
@@ -689,7 +689,8 @@
       "can": "變更應用程式的顏色",
       "cannot": "它不能讀取你的檔案、聊天或帳號，也不能使用網路。",
       "confirm": "新增",
-      "unreadable": "其文字在背景上無法看清，因此未新增。"
+      "unreadable": "其文字在背景上無法看清，因此未新增。",
+      "hard": "部分小字難以看清。"
     },
     "appIcon": {
       "title": "應用程式圖示",
@@ -1041,7 +1042,7 @@
     },
     "resumed": "✳ 已恢復工作階段",
     "resumedModel": "✳ 已恢復工作階段 · {{model}}",
-    "turnFailed": "此回合以錯誤結束",
+    "turnFailed": "回覆因錯誤而結束",
     "seconds": "{{value}} 秒",
     "fiveHour": "5 小時限額 {{pct}}%",
     "workedFor": "工作了 {{duration}}",
@@ -1107,7 +1108,7 @@
     "cliDivider": "已在終端機檢視中繼續",
     "worktreeOn": "新的獨立副本",
     "worktreeOff": "同一資料夾",
-    "worktreeNeedsCommit": "工作樹需要至少有一個提交的 git 儲存庫。",
+    "worktreeNeedsCommit": "獨立副本需要至少有一個提交的 git 儲存庫。",
     "sharedWarning": "⚠ 另一個工作階段正在此資料夾中運作。兩者會編輯相同的檔案。",
     "remote": {
       "readOnly": "唯讀",
@@ -1318,7 +1319,8 @@
       "terminal": "開啟終端機",
       "browser": "開啟瀏覽器"
     },
-    "accountPill": "{{client}} · {{name}}"
+    "accountPill": "{{client}} · {{name}}",
+    "tryAgain": "重試"
   },
   "panes": {
     "terminal": "終端機",
@@ -2136,7 +2138,7 @@
     "contextValue": "{{used}} / {{total}} 個 token · {{pct}}%",
     "noContext": "第一則回覆後顯示。",
     "thisSession": "此工作階段",
-    "turns": "回合",
+    "turns": "回覆",
     "cost": "等同 API 費用",
     "files": "已編輯的檔案",
     "limits": "帳號限額",
@@ -2216,7 +2218,7 @@
     "offline": "電腦離線",
     "connecting": "連線中…",
     "pairTitle": "配對此手機",
-    "pairBody": "在你的電腦上開啟 NexumAI Studio → 設定 → 同步與隱私 → 手機，開啟手機控制，並用此手機的相機掃描 QR code。",
+    "pairBody": "在你的電腦上開啟 NexumAI Studio → 手機，開啟手機控制，並用此手機的相機掃描 QR code。",
     "noSessions": "你的電腦上沒有開啟的工作階段。",
     "waiting": "等待你處理",
     "working": "處理中…",
@@ -2267,7 +2269,8 @@
       "start": "開始團隊",
       "cancel": "取消",
       "accountOption": "{{client}} · {{name}}",
-      "needsGit": "團隊需要 git 儲存庫"
+      "needsGit": "團隊需要 git 儲存庫",
+      "roundsHint": "一輪包括一次建置和一次審查。最後一輪結束後，團隊會停下來詢問你。"
     },
     "card": {
       "sendTo": "傳送給 {{role}}",
@@ -2428,10 +2431,10 @@
     "callers": "呼叫者",
     "tests": "測試",
     "level": "ponytail 等級",
-    "turns_one": "{{count}} 個回合",
-    "turns_other": "{{count}} 個回合",
+    "turns_one": "{{count}} 則回覆",
+    "turns_other": "{{count}} 則回覆",
     "last": "上次 {{cost}}",
-    "perTurn": "⌀ 每回合 {{time}}",
+    "perTurn": "⌀ 每則回覆 {{time}}",
     "pct": "{{pct}}%",
     "reuseInline": "重用 {{pct}}",
     "used": "已使用 {{used}} · 新增 {{created}}",
@@ -2745,7 +2748,7 @@
     },
     "more": "另外 {{n}} 項",
     "seeMore": "顯示更多",
-    "create": "在 worktree 中新增聊天「{{text}}」",
+    "create": "在獨立副本中新增聊天「{{text}}」",
     "current": "目前",
     "badge": {
       "project": "專案",
@@ -2769,7 +2772,7 @@
       },
       "newWorktreeChat": {
         "title": "在獨立副本中新增聊天",
-        "description": "在專案的獨立副本（git worktree）中開始聊天。",
+        "description": "在專案的獨立副本中開始聊天。",
         "keywords": "新增 worktree, 建立 worktree, 加入 worktree"
       },
       "newTerminal": {
@@ -2784,7 +2787,7 @@
       },
       "openPr": {
         "title": "開啟 pull request",
-        "description": "推送此 worktree 的分支並開啟 pull request。",
+        "description": "傳送此聊天的分支並開啟 pull request。",
         "keywords": "pull request, 開啟 PR, 建立 PR, 合併請求"
       }
     },
@@ -3114,8 +3117,8 @@
       "source": "執行哪些指令"
     },
     "leftOut": {
-      "title": "部分檔案未複製到新工作樹",
-      "body": "未複製：{{paths}}。複製上限為 2 GB 或 50,000 個檔案。請手動複製此工作樹需要的內容。"
+      "title": "部分檔案未複製到新的獨立副本",
+      "body": "未複製：{{paths}}。複製上限為 2 GB 或 50,000 個檔案。請手動複製此聊天需要的內容。"
     }
   },
   "creating": {
@@ -3198,16 +3201,16 @@
     "always": "一律保留",
     "alwaysHint": "釘選聊天、執行中的代理和終端機、未提交的變更、未推送的提交",
     "ignored": "同時保留被忽略的檔案",
-    "ignoredHint": "保留含有 git 忽略檔案（如 .env）的工作樹",
+    "ignoredHint": "保留含有 git 忽略檔案（如 .env）的副本",
     "activity": "活動",
     "noActivity": "尚未移除任何項目。",
-    "removed": "已移除工作樹：{{n}}",
+    "removed": "已移除獨立副本：{{n}}",
     "freed": "已釋放 {{size}}",
     "runNow": "立即執行",
-    "nothing": "沒有工作樹符合規則。",
-    "open": "清理工作樹…",
-    "title": "清理工作樹",
-    "confirmTitle": "現在移除這些工作樹？",
+    "nothing": "沒有獨立副本符合規則。",
+    "open": "清理獨立副本…",
+    "title": "清理獨立副本",
+    "confirmTitle": "現在移除這些獨立副本？",
     "confirmBody": "此變更後它們符合規則。之後符合的將直接移除，不再詢問。",
     "confirm": "開啟並移除",
     "filter": {
@@ -3222,13 +3225,13 @@
       "unpushed": "未推送的提交：{{n}}",
       "inUse": "使用中"
     },
-    "search": "搜尋工作樹",
+    "search": "搜尋獨立副本",
     "selectAll": "全選",
-    "none": "這裡沒有工作樹。",
+    "none": "這裡沒有獨立副本。",
     "selected": "已選 {{n}} 個",
     "frees": "可釋放 {{size}}",
-    "remove": "移除工作樹（{{n}}）",
-    "loseTitle": "部分所選工作樹有別處沒有的變更，這些變更將遺失：",
+    "remove": "移除副本（{{n}}）",
+    "loseTitle": "部分所選副本有別處沒有的變更，這些變更將遺失：",
     "loseConfirm": "仍然移除",
     "archives": "資料夾將從磁碟移除，聊天會被封存：對話仍可閱讀。",
     "kept": {
@@ -3247,12 +3250,12 @@
       "custom": "自有規則"
     },
     "settings": "清理舊的獨立副本",
-    "settingsHint": "移除已合併、無變更或未使用的獨立副本 (worktree)。"
+    "settingsHint": "移除已合併、無變更或未使用的獨立副本。"
   },
   "taskRepos": {
     "count": "儲存庫：{{n}}",
     "title": "儲存庫",
-    "hint": "此資料夾包含多個儲存庫。擁有獨立 worktree 的聊天會為所需的每個儲存庫各取得一個，且位於同一分支。在這裡選擇新聊天預設使用哪些儲存庫、分支推送到哪裡以及從哪裡開始。AGENTS.md 等零散檔案以連結方式提供：編輯它們會更改原始檔案。",
+    "hint": "此資料夾包含多個儲存庫。擁有獨立副本的聊天會為所需的每個儲存庫各取得一個，且位於同一分支。在這裡選擇新聊天預設使用哪些儲存庫、分支傳送到哪裡以及從哪裡開始。AGENTS.md 等零散檔案以連結方式提供：編輯它們會更改原始檔案。",
     "noCommits": "尚無提交",
     "remote": "遠端",
     "base": "基礎分支",
@@ -3265,17 +3268,17 @@
     "createPrs": "建立缺少的 PR：{{repos}}"
   },
   "otherWorktrees": {
-    "hidden": "隱藏的 worktree：{{n}}",
-    "manage": "其他 worktree",
-    "title": "{{project}} 中的其他 worktree",
-    "hint": "由其他工具建立。顯示後即可在其中開始聊天。Nexum 絕不會刪除它們。",
+    "hidden": "隱藏的副本：{{n}}",
+    "manage": "其他工具的副本",
+    "title": "其他工具建立的 {{project}} 副本",
+    "hint": "由其他工具建立。顯示後即可在其中開始聊天。NexumAI Studio 絕不會刪除它們。",
     "show": "顯示",
     "hide": "隱藏",
     "start": "在 {{name}} 中新增聊天",
     "in": "在 {{name}} 中",
-    "after": "。它由其他工具建立，因此 Nexum 絕不會刪除它。",
-    "settings": "由其他工具建立的 worktree",
-    "settingsHint": "預設在側邊欄中顯示這些 worktree。對單一 worktree 的「顯示」或「隱藏」優先。Nexum 絕不會刪除它們。",
+    "after": "。它由其他工具建立，因此 NexumAI Studio 絕不會刪除它。",
+    "settings": "由其他工具建立的副本",
+    "settingsHint": "預設在側邊欄中顯示這些副本。對單一副本的「顯示」或「隱藏」優先。NexumAI Studio 絕不會刪除它們。",
     "source": {
       "claude": "Claude Code",
       "gsd": "GSD",
@@ -3409,7 +3412,7 @@
     "send": "傳送",
     "cancel": "取消",
     "newChat": "新聊天 · {{name}}",
-    "waits": "此聊天正在工作。訊息會等待，在本輪結束後送出。",
+    "waits": "此聊天正在工作。訊息會等待，在回覆結束後送出。",
     "sent": "已傳送給 {{title}}",
     "open": "開啟",
     "nobody": "新增帳號後才能傳送給代理。"
@@ -3939,14 +3942,14 @@
     "removeTitle": "移除 {{name}}？",
     "removeBody": "將從所有啟用它的代理和專案中移除。",
     "removeOpenCode": "OpenCode 沒有移除伺服器的指令。請自行從 opencode.json 刪除「{{name}}」。",
-    "others": "在 Nexum 之外設定",
+    "others": "在 NexumAI Studio 之外設定",
     "othersHint": "這些是在代理中新增的。請在代理或外掛中變更。",
     "allProjects": "所有專案",
     "offEverywhere": "全部關閉",
     "missing": "此電腦上未設定：{{names}}",
     "signIn": "登入…",
     "signInTo": "登入 {{name}}",
-    "signInHint": "由代理自己的指令完成登入，Nexum 看不到。",
+    "signInHint": "由代理自己的指令完成登入，NexumAI Studio 看不到。",
     "signInGemini": "Gemini 在聊天中登入：開啟聊天並輸入 /mcp auth {{name}}",
     "ok": "好",
     "health": {

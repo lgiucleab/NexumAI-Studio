@@ -181,7 +181,7 @@ export function PasswordsSection() {
                     type="button"
                     aria-label={t('settings.passwords.askAgain', { site: siteName(site) })}
                     onClick={() => void act(() => browserLoginsOffer(site, true))}
-                    className="flex items-center gap-1 rounded-md bg-default px-1.5 py-0.5 text-[12px] hover:text-foreground"
+                    className="flex h-6 items-center gap-1 rounded-md bg-default px-1.5 text-[12px] hover:text-foreground"
                   >
                     {siteName(site)}
                     <XIcon aria-hidden size={11} />

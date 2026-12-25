@@ -169,7 +169,7 @@ function Panel() {
                 type="button"
                 aria-label={t('floating.close', { n: tab.n })}
                 onClick={() => close(tab.id)}
-                className="mx-1 rounded p-0.5 hover:bg-foreground/10 hover:text-foreground"
+                className="grid size-6 flex-none place-items-center rounded hover:bg-foreground/10 hover:text-foreground"
               >
                 <X className="size-3" />
               </button>

@@ -275,7 +275,7 @@ export function GitError({ text, target }: { text: string; target: GitTarget }) 
             return { gitOutput: rest }
           })
         }
-        className="self-start text-faint hover:text-foreground"
+        className="-m-1 grid size-6 flex-none place-items-center rounded text-faint hover:text-foreground"
       >
         <XIcon />
       </button>

@@ -63,7 +63,7 @@
       "timeout": "Git çok uzun sürdü ve durduruldu.",
       "empty_message": "Önce bir commit mesajı yazın.",
       "no_changes": "Commit edilecek değişiklik yok.",
-      "no_worktree": "Bu oturumun kendi worktree'si yok.",
+      "no_worktree": "Bu sohbetin kendi ayrı kopyası yok.",
       "uncommitted": "Önce değişikliklerinizi commit edin ya da geri alın ve süren birleştirmeyi bitirin.",
       "detached": "Proje klasöründe checkout edilmiş bir dal yok.",
       "pr_incomplete": "Bir pull request için başlık ve hedef dal gerekir.",
@@ -168,16 +168,16 @@
     },
     "hooks": {
       "untrusted": "Bu betik çalışmadan önce onayınızı gerektiriyor.",
-      "archive_failed": "Arşiv betiği başarısız oldu, bu yüzden worktree korundu.",
+      "archive_failed": "Arşiv betiği başarısız oldu, bu yüzden ayrı kopya korundu.",
       "bad_path": "Proje içinde bir yol kullanın, örneğin .env veya node_modules.",
       "file_there": "Projede bu dosya zaten var. Orada değiştir."
     },
     "cleanup": {
-      "changed": "Bu worktree'de başka hiçbir yerde olmayan yeni değişiklikler var, bu yüzden korundu."
+      "changed": "Bu ayrı kopyada başka hiçbir yerde olmayan yeni değişiklikler var, bu yüzden korundu."
     },
     "worktree": {
-      "gone": "Bu worktree artık yok.",
-      "outside": "Bu worktree'yi başka bir araç oluşturdu, bu yüzden Nexum onu silmez."
+      "gone": "Bu ayrı kopya artık yok.",
+      "outside": "Bu ayrı kopyayı başka bir araç oluşturdu, bu yüzden NexumAI Studio onu silmez."
     },
     "rewind": {
       "working": "Bu klasörde bir ajan çalışıyor. Önce onu durdur.",
@@ -554,7 +554,7 @@
     },
     "pet": {
       "title": "Evcil hayvan",
-      "description": "Küçük bir Nexum logosu uygulamanın üzerinde durur ve ajanlarınızın ne yaptığını gösterir. İstediğiniz yere sürükleyin."
+      "description": "Küçük bir NexumAI Studio logosu uygulamanın üzerinde durur ve ajanlarınızın ne yaptığını gösterir. İstediğiniz yere sürükleyin."
     },
     "results": "Ayar arama sonuçları",
     "noResults": "“{{query}}” ile eşleşen ayar yok",
@@ -599,9 +599,9 @@
       "cancel": "İptal",
       "close": "Kapat",
       "history": "Kabuk geçmişini projeye göre tut",
-      "historyDescription": "Yeni terminaller yalnızca o projede veya worktree’de yazılan komutları hatırlar. Normal geçmişinizi kullanmak için kapatın.",
+      "historyDescription": "Yeni terminaller yalnızca o projede veya ayrı kopyada yazılan komutları hatırlar. Normal geçmişini kullanmak için kapat.",
       "command": "nexum komutu",
-      "commandDescription": "Uygulama açıkken sohbetleri terminalden başlatır ve yönlendirir. Ajanlar da Nexum’un açtığı sohbet ve terminallerde kullanabilir.",
+      "commandDescription": "Uygulama açıkken sohbetleri terminalden başlatır ve yönlendirir. Ajanlar da NexumAI Studio’nun açtığı sohbet ve terminallerde kullanabilir.",
       "commandInstall": "Terminale kur",
       "commandRemove": "Terminalden kaldır",
       "commandPath": "Terminaliniz henüz {{folder}} klasörüne bakmıyor. Bu klasörü PATH’e ekleyin.",
@@ -689,7 +689,8 @@
       "can": "Uygulamanın renklerini değiştirmek",
       "cannot": "Dosyalarınızı, sohbetlerinizi veya hesaplarınızı okuyamaz, ağı kullanamaz.",
       "confirm": "Ekle",
-      "unreadable": "Metni arka planında okunamayacağı için eklenmedi."
+      "unreadable": "Metni arka planında okunamayacağı için eklenmedi.",
+      "hard": "Küçük yazıların bir kısmı zor okunuyor."
     },
     "appIcon": {
       "title": "Uygulama simgesi",
@@ -1041,7 +1042,7 @@
     },
     "resumed": "✳ Oturum sürdürüldü",
     "resumedModel": "✳ Oturum sürdürüldü · {{model}}",
-    "turnFailed": "Tur bir hatayla sona erdi",
+    "turnFailed": "Yanıt bir hatayla sona erdi",
     "seconds": "{{value}} sn",
     "fiveHour": "5 saatlik limit %{{pct}}",
     "workedFor": "{{duration}} çalıştı",
@@ -1107,7 +1108,7 @@
     "cliDivider": "Terminal görünümünde sürdürüldü",
     "worktreeOn": "Yeni ayrı kopya",
     "worktreeOff": "Aynı klasör",
-    "worktreeNeedsCommit": "Worktree'ler için en az bir commit'i olan bir git deposu gerekir.",
+    "worktreeNeedsCommit": "Ayrı kopya için en az bir commit'i olan bir git deposu gerekir.",
     "sharedWarning": "⚠ Başka bir oturum bu klasörde çalışıyor. İkisi de aynı dosyaları düzenleyecek.",
     "remote": {
       "readOnly": "Salt okunur",
@@ -1318,7 +1319,8 @@
       "terminal": "Terminal aç",
       "browser": "Tarayıcı aç"
     },
-    "accountPill": "{{client}} · {{name}}"
+    "accountPill": "{{client}} · {{name}}",
+    "tryAgain": "Tekrar dene"
   },
   "panes": {
     "terminal": "Terminal",
@@ -2137,7 +2139,7 @@
     "contextValue": "{{total}} token içinden {{used}} · %{{pct}}",
     "noContext": "İlk yanıttan sonra gösterilir.",
     "thisSession": "Bu oturum",
-    "turns": "Turlar",
+    "turns": "Yanıtlar",
     "cost": "API maliyet karşılığı",
     "files": "Düzenlenen dosyalar",
     "limits": "Hesap limitleri",
@@ -2217,7 +2219,7 @@
     "offline": "Bilgisayar çevrimdışı",
     "connecting": "Bağlanıyor…",
     "pairTitle": "Bu telefonu eşleştir",
-    "pairBody": "Bilgisayarınızda NexumAI Studio → Ayarlar → Eşitleme ve gizlilik → Telefon bölümünü açın, telefondan denetimi etkinleştirin ve QR kodunu bu telefonun kamerasıyla tarayın.",
+    "pairBody": "Bilgisayarınızda NexumAI Studio → Telefon bölümünü açın, telefondan denetimi etkinleştirin ve QR kodunu bu telefonun kamerasıyla tarayın.",
     "noSessions": "Bilgisayarınızda açık oturum yok.",
     "waiting": "Sizi bekliyor",
     "working": "Çalışıyor…",
@@ -2268,7 +2270,8 @@
       "start": "Ekibi başlat",
       "cancel": "İptal",
       "accountOption": "{{client}} · {{name}}",
-      "needsGit": "Ekipler için bir git deposu gerekir"
+      "needsGit": "Ekipler için bir git deposu gerekir",
+      "roundsHint": "Bir tur, bir yapım ve bir incelemedir. Sonuncusundan sonra ekip durur ve sana sorar."
     },
     "card": {
       "sendTo": "{{role}} rolüne gönder",
@@ -2429,10 +2432,10 @@
     "callers": "çağıranlar",
     "tests": "testler",
     "level": "ponytail düzeyi",
-    "turns_one": "{{count}} tur",
-    "turns_other": "{{count}} tur",
+    "turns_one": "{{count}} yanıt",
+    "turns_other": "{{count}} yanıt",
     "last": "son {{cost}}",
-    "perTurn": "⌀ {{time}} / tur",
+    "perTurn": "⌀ {{time}} / yanıt",
     "pct": "%{{pct}}",
     "reuseInline": "%{{pct}} yeniden kullanım",
     "used": "{{used}} kullanıldı · {{created}} yeni",
@@ -2752,7 +2755,7 @@
     },
     "more": "{{n}} tane daha",
     "seeMore": "Daha fazla göster",
-    "create": "Bir worktree'de yeni sohbet \"{{text}}\"",
+    "create": "Ayrı bir kopyada yeni sohbet \"{{text}}\"",
     "current": "Geçerli",
     "badge": {
       "project": "Proje",
@@ -2776,7 +2779,7 @@
       },
       "newWorktreeChat": {
         "title": "Ayrı kopyada yeni sohbet",
-        "description": "Projenin kendi kopyasında (git worktree) bir sohbet başlatın.",
+        "description": "Projenin ayrı bir kopyasında sohbet başlat.",
         "keywords": "yeni worktree, worktree oluştur, worktree ekle"
       },
       "newTerminal": {
@@ -2791,7 +2794,7 @@
       },
       "openPr": {
         "title": "Pull request aç",
-        "description": "Bu worktree'nin dalını gönder ve bir pull request aç.",
+        "description": "Bu sohbetin dalını gönder ve bir pull request aç.",
         "keywords": "pull request, pr aç, pr oluştur"
       }
     },
@@ -3121,8 +3124,8 @@
       "source": "Hangi komutlar çalışır"
     },
     "leftOut": {
-      "title": "Bazı dosyalar yeni worktree'ye kopyalanmadı",
-      "body": "Kopyalanmadı: {{paths}}. Kopyalama 2 GB veya 50.000 dosyada durur. Bu worktree'nin ihtiyaç duyduklarını elle kopyalayın."
+      "title": "Bazı dosyalar yeni ayrı kopyaya kopyalanmadı",
+      "body": "Kopyalanmadı: {{paths}}. Kopyalama 2 GB veya 50.000 dosyada durur. Bu sohbetin ihtiyaç duyduklarını elle kopyala."
     }
   },
   "creating": {
@@ -3205,16 +3208,16 @@
     "always": "Her zaman korunur",
     "alwaysHint": "Sabitlenmiş sohbetler, çalışan aracılar ve terminaller, commit edilmemiş değişiklikler, gönderilmemiş commit'ler",
     "ignored": "Yok sayılan dosyaları da koru",
-    "ignoredHint": "Git'in yok saydığı dosyaları (.env gibi) olan worktree'yi koru",
+    "ignoredHint": "Git'in yok saydığı dosyaları (.env gibi) olan kopyayı koru",
     "activity": "Etkinlik",
     "noActivity": "Henüz bir şey kaldırılmadı.",
-    "removed": "Kaldırılan worktree: {{n}}",
+    "removed": "Kaldırılan ayrı kopya: {{n}}",
     "freed": "{{size}} boşaltıldı",
     "runNow": "Şimdi çalıştır",
-    "nothing": "Kurallara uyan worktree yok.",
-    "open": "Worktree'leri temizle…",
-    "title": "Worktree'leri temizle",
-    "confirmTitle": "Bu worktree'ler şimdi kaldırılsın mı?",
+    "nothing": "Kurallara uyan ayrı kopya yok.",
+    "open": "Ayrı kopyaları temizle…",
+    "title": "Ayrı kopyaları temizle",
+    "confirmTitle": "Bu ayrı kopyalar şimdi kaldırılsın mı?",
     "confirmBody": "Bu değişiklikle kurallar bunlarla eşleşiyor. Sonraki eşleşmeler sorulmadan kaldırılır.",
     "confirm": "Aç ve kaldır",
     "filter": {
@@ -3229,13 +3232,13 @@
       "unpushed": "Gönderilmemiş commit: {{n}}",
       "inUse": "Kullanımda"
     },
-    "search": "Worktree ara",
+    "search": "Ayrı kopya ara",
     "selectAll": "Tümünü seç",
-    "none": "Burada worktree yok.",
+    "none": "Burada ayrı kopya yok.",
     "selected": "{{n}} seçili",
     "frees": "{{size}} boşaltır",
-    "remove": "Worktree'leri kaldır ({{n}})",
-    "loseTitle": "Seçilen bazı worktree'lerde başka hiçbir yerde olmayan değişiklikler var. Kaybolacaklar:",
+    "remove": "Kopyaları kaldır ({{n}})",
+    "loseTitle": "Seçilen bazı kopyalarda başka hiçbir yerde olmayan değişiklikler var. Kaybolacaklar:",
     "loseConfirm": "Yine de kaldır",
     "archives": "Klasör diskten kaldırılır ve sohbet arşivlenir: konuşma okunabilir kalır.",
     "kept": {
@@ -3254,12 +3257,12 @@
       "custom": "Kendine özel"
     },
     "settings": "Eski ayrı kopyaları temizle",
-    "settingsHint": "Birleştirilmiş, değişmemiş veya kullanılmayan ayrı kopyaları (worktree) kaldırır."
+    "settingsHint": "Birleştirilmiş, değişmemiş veya kullanılmayan ayrı kopyaları kaldırır."
   },
   "taskRepos": {
     "count": "Depo: {{n}}",
     "title": "Depolar",
-    "hint": "Bu klasörde birden çok depo var. Kendi worktree'si olan bir sohbet, gereken her depo için aynı dalda bir worktree alır. Yeni sohbetlerin hangileriyle başlayacağını, dalların nereye gönderileceğini ve nereden başlayacağını burada seçersiniz. AGENTS.md gibi tek dosyalar bağlanır: düzenlemek asıllarını değiştirir.",
+    "hint": "Bu klasörde birden çok depo var. Kendi ayrı kopyası olan bir sohbet, gereken her deponun aynı dalda bir kopyasını alır. Yeni sohbetlerin hangileriyle başlayacağını, dalların nereye gönderileceğini ve nereden başlayacağını burada seçersin. AGENTS.md gibi tek dosyalar bağlanır: düzenlemek asıllarını değiştirir.",
     "noCommits": "henüz commit yok",
     "remote": "Uzak depo",
     "base": "Temel dal",
@@ -3272,17 +3275,17 @@
     "createPrs": "Eksik PR'leri oluştur: {{repos}}"
   },
   "otherWorktrees": {
-    "hidden": "Gizli worktree: {{n}}",
-    "manage": "Diğer worktree'ler",
-    "title": "{{project}} içindeki diğer worktree'ler",
-    "hint": "Başka araçlar tarafından oluşturuldu. İçinde sohbet başlatmak için birini gösterin. Nexum bunları asla silmez.",
+    "hidden": "Gizli kopya: {{n}}",
+    "manage": "Diğer araçların kopyaları",
+    "title": "{{project}} projesinin diğer araçlardaki kopyaları",
+    "hint": "Başka araçlar tarafından oluşturuldu. İçinde sohbet başlatmak için birini göster. NexumAI Studio bunları asla silmez.",
     "show": "Göster",
     "hide": "Gizle",
     "start": "{{name}} içinde yeni sohbet",
     "in": "{{name}} içinde",
-    "after": ". Başka bir araç oluşturdu, bu yüzden Nexum onu asla silmez.",
-    "settings": "Başka araçların oluşturduğu worktree'ler",
-    "settingsHint": "Bunları varsayılan olarak kenar çubuğunda göster. Tek bir worktree için Göster veya Gizle seçimi önceliklidir. Nexum bunları asla silmez.",
+    "after": ". Başka bir araç oluşturdu, bu yüzden NexumAI Studio onu asla silmez.",
+    "settings": "Başka araçların oluşturduğu kopyalar",
+    "settingsHint": "Bunları varsayılan olarak kenar çubuğunda göster. Tek bir kopya için Göster veya Gizle seçimi önceliklidir. NexumAI Studio bunları asla silmez.",
     "source": {
       "claude": "Claude Code",
       "gsd": "GSD",
@@ -3416,7 +3419,7 @@
     "send": "Gönder",
     "cancel": "İptal",
     "newChat": "Yeni sohbet · {{name}}",
-    "waits": "Bu sohbet çalışıyor. Mesaj bekler ve sırası bitince gönderilir.",
+    "waits": "Bu sohbet çalışıyor. Mesaj bekler ve yanıtı bitince gönderilir.",
     "sent": "{{title}} sohbetine gönderildi",
     "open": "Aç",
     "nobody": "Bunu bir ajana göndermek için hesap ekleyin."
@@ -3946,14 +3949,14 @@
     "removeTitle": "{{name}} kaldırılsın mı?",
     "removeBody": "Açık olduğu tüm ajan ve projelerden kaldırılır.",
     "removeOpenCode": "OpenCode’da sunucu kaldırma komutu yok. \"{{name}}\" öğesini opencode.json dosyasından kendin sil.",
-    "others": "Nexum dışında kurulanlar",
+    "others": "NexumAI Studio dışında kurulanlar",
     "othersHint": "Bunları ajanın kendisinde ekledin. Orada ya da Eklentiler’de değiştir.",
     "allProjects": "Tüm projeler",
     "offEverywhere": "Her yerde kapalı",
     "missing": "Bu bilgisayarda tanımlı değil: {{names}}",
     "signIn": "Oturum aç…",
     "signInTo": "{{name}} için oturum aç",
-    "signInHint": "Oturumu ajanın kendi komutu açar. Nexum bunu görmez.",
+    "signInHint": "Oturumu ajanın kendi komutu açar. NexumAI Studio bunu görmez.",
     "signInGemini": "Gemini oturumu sohbetten açar: bir sohbet aç ve /mcp auth {{name}} yaz",
     "ok": "Tamam",
     "health": {

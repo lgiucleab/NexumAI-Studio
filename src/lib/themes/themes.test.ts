@@ -3,7 +3,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import type { ThemePlugin } from '../api'
 import { terminalTheme } from '../terminal/colors'
 import { applyTheme, onThemeChange, setTheme, xtermTheme } from '../theme'
-import { contrast, overridable } from './page-colors'
+import { contrast, isHardToRead, overridable } from './page-colors'
 import { addAppThemes, pickAppTheme, removeAppTheme, usable, useAppThemes } from './store'
 
 const plugin = (colors: Record<string, string> = {}): ThemePlugin => ({
@@ -95,4 +95,13 @@ test('a highlighter color gives way to the most exact variable', () => {
   )
   expect(overridable('punctuation.bracket.jsx', '#fff')).toBe('var(--code-punctuation, #fff)')
   expect(overridable('hint', '#fff')).toBe('#fff')
+})
+
+test('a theme whose small text is too weak for its surfaces is told apart', () => {
+  const clear = { background: '#000000', foreground: '#ffffff', 'muted-foreground': '#bbbbbb' }
+  expect(isHardToRead(clear)).toBe(false)
+  // 3.4 to 1: drawn as the theme says, but under what small text needs.
+  expect(isHardToRead({ ...clear, 'muted-foreground': '#666666' })).toBe(true)
+  // Fine on the background, not on the card.
+  expect(isHardToRead({ ...clear, card: '#555555' })).toBe(true)
 })

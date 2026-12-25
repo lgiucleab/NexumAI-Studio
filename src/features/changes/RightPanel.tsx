@@ -530,7 +530,10 @@ function ActivityBar() {
   )
 }
 
-/** The active project's tabs while more than one is open, scrolling sideways when they overflow. */
+/**
+ * The active project's tabs while a tool is open more than once (else the bar above already has
+ * them all), scrolling sideways when they overflow.
+ */
 function TabRow() {
   const { t } = useTranslation()
   const { tabs, active } = useApp((s) => tabsOf(s, s.activeProject))
@@ -541,7 +544,7 @@ function TabRow() {
       ?.querySelector('[role="tab"][aria-selected="true"]')
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [active, tabs.length])
-  if (tabs.length < 2) {
+  if (new Set(tabs.map((tab) => tab.kind)).size === tabs.length) {
     return null
   }
   return (

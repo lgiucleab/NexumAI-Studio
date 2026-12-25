@@ -63,11 +63,12 @@ import { RestartBar } from './RestartBar'
 import { RESTART_PROMPT } from './restartPrompt'
 import { switchTargets } from './switchTargets'
 import { quoteOf, type ReplyTarget } from './reply'
-import { buildTranscript, contextUse } from './transcript'
+import { buildTranscript, contextUse, type Item } from './transcript'
 import { useFindKey } from './useFindKey'
 import { useTour } from '../tours/useTour'
 import { SetupNotice } from '../hooks/SetupNotice'
 import { CreatingBody } from '../creating/CreatingBody'
+import { useLimits } from '../../stores/limits'
 import { useCreating } from '../../stores/creating'
 import { useHooks } from '../../stores/hooks'
 import { RepoChips } from '../worktree/RepoChips'
@@ -106,7 +107,7 @@ export function ConfirmStop({
         <DialogTitle>{t('chat.confirmStop.title')}</DialogTitle>
         <DialogDescription>{t('chat.confirmStop.body')}</DialogDescription>
         <div className="flex justify-end gap-2">
-          <Button type="button" onClick={onCancel} variant="outline" size="sm">
+          <Button type="button" onClick={onCancel} variant="ghost" size="sm">
             {t('chat.confirmStop.cancel')}
           </Button>
           <Button type="button" onClick={onOk} size="sm">
@@ -144,6 +145,7 @@ export function ChatView({ content, compact }: Props) {
   const { draft, events, send, stop, answer, setOptions, jump, clearJump } = state
   const session = content.kind === 'session' ? findSession(state, content.id) : undefined
   const followUps = useComposerQueue(session)
+  const waits = useLimits((s) => !!session && (!!s.waits[session.id] || !!s.switching[session.id]))
   const sessionEvents = session ? events[session.id] : undefined
   const items = useMemo(() => buildTranscript(sessionEvents ?? []), [sessionEvents])
   // What goes on beside the chat, and the subagent whose transcript is shown instead of it.
@@ -408,6 +410,16 @@ export function ChatView({ content, compact }: Props) {
           }
           void setOptions(null, model === undefined ? { accountId } : { accountId, model })
         }
+  /** Sends a message of this chat once more, with its files. */
+  const sendAgain =
+    session && !remote
+      ? (m: Extract<Item, { kind: 'user' }>) =>
+          void send(
+            { sessionId: session.id },
+            m.text,
+            m.attachments.flatMap((a) => (a.path ? [{ path: a.path }] : []))
+          )
+      : undefined
   const onOptions = (p: Partial<Options>) =>
     creation
       ? useCreating.getState().setOptions(creation.id, p)
@@ -530,16 +542,9 @@ export function ChatView({ content, compact }: Props) {
                         })
                     : undefined
                 }
-                onSendAgain={
-                  session && !remote
-                    ? (m) =>
-                        void send(
-                          { sessionId: session.id },
-                          m.text,
-                          m.attachments.flatMap((a) => (a.path ? [{ path: a.path }] : []))
-                        )
-                    : undefined
-                }
+                onSendAgain={sendAgain}
+                // A chat at its limit has its own bar, with what can be done.
+                onTryAgain={waits ? undefined : sendAgain}
                 find={find}
                 onAnswer={(id, d, a) => session && void answer(session.id, id, d, a)}
                 // The right panel the diff opens in is not drawn at phone width.

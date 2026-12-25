@@ -16,6 +16,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { projectsPickFolder, themePluginRead, type ApiError } from '../../../lib/api'
 import { currentTheme, setTheme } from '../../../lib/theme'
+import { isHardToRead } from '../../../lib/themes/page-colors'
 import { addAppThemes, usable, type AppTheme } from '../../../lib/themes/store'
 import { errorText } from '../../../lib/toast'
 import { Swatches } from './ThemeRow'
@@ -76,7 +77,14 @@ export function AddTheme({ onClose }: { onClose: () => void }) {
             <ul className="max-h-[36vh] overflow-y-auto rounded-lg border border-border px-3 py-1">
               {found.themes.map((theme) => (
                 <li key={theme.id} className="flex items-center gap-3 py-1.5 text-sm">
-                  <span className="min-w-0 flex-1 truncate">{theme.name}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{theme.name}</span>
+                    {isHardToRead(theme.colors) && (
+                      <span className="block text-xs text-warning">
+                        {t('settings.themes.hard')}
+                      </span>
+                    )}
+                  </span>
                   <Swatches colors={theme.terminal} />
                 </li>
               ))}

@@ -58,8 +58,6 @@ export function AppearanceSection() {
           <ZoomControl />
         </SettingRow>
         <ChatTextSize />
-      </div>
-      <MoreOptions>
         <FoldRow
           title={t('settings.chat.look')}
           description={t('settings.chat.lookHint')}
@@ -74,7 +72,6 @@ export function AppearanceSection() {
         >
           <TerminalColors />
         </FoldRow>
-        <AppIconRow />
         <FoldRow
           title={t('statusBar.settings.title')}
           description={t('statusBar.settings.description')}
@@ -84,6 +81,9 @@ export function AppearanceSection() {
             <BarSettings />
           </div>
         </FoldRow>
+      </div>
+      <MoreOptions>
+        <AppIconRow />
         <SettingRow
           id="pet"
           title={t('settings.pet.title')}

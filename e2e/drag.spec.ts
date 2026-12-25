@@ -5,7 +5,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import { project, session } from './fixtures/data'
-import { openTool } from './fixtures/panel'
+import { openAnother, openTool } from './fixtures/panel'
 
 /** Boots with two more projects in the sidebar. */
 async function boot(page: Page) {
@@ -101,20 +101,22 @@ test('a panel tab moves with the keyboard and the order stays', async ({ page })
   await boot(page)
   await page.getByText(session.title).first().click()
   const tabs = page.getByRole('tablist', { name: en.changes.tabs })
-  for (const item of [en.changes.files, en.changes.tasks]) {
-    await openTool(page, item)
-  }
+  await openTool(page, en.changes.files)
+  // The row of tabs is there while a tool is open twice.
+  await openTool(page, en.changes.tasks)
+  await openAnother(page, en.changes.files)
   const names = () => tabs.getByRole('tab').allInnerTexts()
-  await expect.poll(names).toEqual([en.changes.changes, en.changes.files, en.changes.tasks])
+  const { changes, files, tasks } = en.changes
+  await expect.poll(names).toEqual([changes, files, tasks, files])
   await tabs.getByRole('tab', { name: en.changes.tasks }).focus()
   await lift(page)
-  await announced(page, `${en.changes.tasks} is at position 3 of 3.`)
+  await announced(page, `${en.changes.tasks} is at position 3 of 4.`)
   await page.keyboard.press('ArrowLeft')
-  await announced(page, `${en.changes.tasks} is at position 2 of 3.`)
+  await announced(page, `${en.changes.tasks} is at position 2 of 4.`)
   await page.keyboard.press('ArrowLeft')
-  await announced(page, `${en.changes.tasks} is at position 1 of 3.`)
+  await announced(page, `${en.changes.tasks} is at position 1 of 4.`)
   await page.keyboard.press('Space')
-  await expect.poll(names).toEqual([en.changes.tasks, en.changes.changes, en.changes.files])
+  await expect.poll(names).toEqual([tasks, changes, files, files])
 })
 
 test('a panel tab dragged with the mouse lands where the bar showed', async ({ page }) => {
@@ -124,7 +126,8 @@ test('a panel tab dragged with the mouse lands where the bar showed', async ({ p
   await page.getByText(session.title).first().click()
   const tabs = page.getByRole('tablist', { name: en.changes.tabs })
   await openTool(page, en.changes.files)
-  const a = (await tabs.getByRole('tab', { name: en.changes.files }).boundingBox())!
+  await openAnother(page, en.changes.files)
+  const a = (await tabs.getByRole('tab', { name: en.changes.files }).last().boundingBox())!
   const b = (await tabs.getByRole('tab', { name: en.changes.changes }).boundingBox())!
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
   await page.mouse.down()
@@ -134,5 +137,5 @@ test('a panel tab dragged with the mouse lands where the bar showed', async ({ p
   await page.mouse.up()
   await expect
     .poll(() => tabs.getByRole('tab').allInnerTexts())
-    .toEqual([en.changes.files, en.changes.changes])
+    .toEqual([en.changes.files, en.changes.changes, en.changes.files])
 })

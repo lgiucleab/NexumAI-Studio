@@ -56,12 +56,12 @@ export function ThemeRow(p: {
           aria-label={t('settings.terminal.remove')}
           title={t('settings.terminal.remove')}
           onClick={p.onRemove}
-          className="ml-1.5 rounded p-1 text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
+          className="ml-1.5 grid size-6 place-items-center rounded text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
         >
           <XIcon size={14} />
         </button>
       ) : (
-        <span className="ml-1.5 w-[22px]" />
+        <span className="ml-1.5 w-6" />
       )}
     </div>
   )

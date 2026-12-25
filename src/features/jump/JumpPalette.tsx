@@ -177,7 +177,7 @@ function OpenPalette({ close }: { close: () => void }) {
       <div className="sr-only" aria-live="polite">
         {t('jump.results', { n: rows.filter((r) => r.type === 'item').length })}
       </div>
-      <div className="flex items-center justify-end gap-x-1.5 border-t border-border/60 py-2.5 pr-[25px] pl-[25px] text-[11px] text-muted-foreground/82">
+      <div className="flex items-center justify-end gap-x-1.5 border-t border-border/60 py-2.5 pr-[25px] pl-[25px] text-[11px] text-muted-foreground">
         <Hint k={t('jump.keys.enter')} label={t('jump.footer.open')} />
         <Hint k={t('jump.keys.esc')} label={t('jump.footer.close')} />
         <Hint k="↑↓" label={t('jump.footer.move')} />

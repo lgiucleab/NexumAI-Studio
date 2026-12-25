@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { TriangleAlertIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -150,7 +150,7 @@ export function SharedConfigPanel({ onClose, only }: { onClose?: () => void; onl
                 return (
                   <th key={x.accountId} className="px-2 py-1.5 text-center font-medium">
                     <label className="inline-flex items-center gap-1.5">
-                      <Switch
+                      <Checkbox
                         aria-label={a?.name}
                         checked={!offTargets.has(x.accountId)}
                         onCheckedChange={() => toggle(setOffTargets, x.accountId)}
@@ -171,7 +171,7 @@ export function SharedConfigPanel({ onClose, only }: { onClose?: () => void; onl
               >
                 <td className="px-2 py-1.5">
                   <label className="flex items-center gap-2">
-                    <Switch
+                    <Checkbox
                       aria-label={item.name}
                       disabled={item.count === null}
                       checked={item.count !== null && ticked(item.name)}
@@ -233,7 +233,7 @@ export function SharedConfigPanel({ onClose, only }: { onClose?: () => void; onl
         {status?.targets.length !== 0 && t('shared.backupNote')}
         <div className="ml-auto flex gap-1.5">
           {onClose && (
-            <Button type="button" onClick={onClose} variant="outline">
+            <Button type="button" onClick={onClose} variant="ghost">
               {t(done === null ? 'shared.cancel' : 'shared.close')}
             </Button>
           )}
@@ -243,7 +243,6 @@ export function SharedConfigPanel({ onClose, only }: { onClose?: () => void; onl
               type="button"
               disabled={busy || !changes}
               onClick={() => void copy()}
-              variant="secondary"
               className="whitespace-nowrap"
             >
               {t(busy ? 'shared.copying' : 'shared.copy', { count: targets.length })}

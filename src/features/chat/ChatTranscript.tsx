@@ -72,6 +72,8 @@ type Props = {
   onReply?: (message: { own: boolean; text: string }) => void
   /** Sends a message again that the agent may not have read; absent = it can't be here. */
   onSendAgain?: (message: Extract<Item, { kind: 'user' }>) => void
+  /** Sends the last message again after its reply failed; absent = something else says what to do. */
+  onTryAgain?: (message: Extract<Item, { kind: 'user' }>) => void
   /** Draws an MCP App's page; absent = this place shows none (the phone, side chats). */
   renderApp?: (app: Extract<Item, { kind: 'app' }>) => ReactNode
   /** Find in chat (⌘F); absent = this chat has none. */
@@ -90,11 +92,19 @@ function Entry({
   onFork,
   onReply,
   onSendAgain,
+  retry,
   renderApp,
   live,
   last,
   rise
-}: { item: Item; live: boolean; last: boolean; rise: boolean } & Omit<Props, 'items' | 'find'>) {
+}: {
+  item: Item
+  live: boolean
+  last: boolean
+  rise: boolean
+  /** On the failed reply that can be asked for again. */
+  retry?: () => void
+} & Omit<Props, 'items' | 'find' | 'onTryAgain'>) {
   const { t } = useTranslation()
   switch (item.kind) {
     case 'user':
@@ -154,7 +164,7 @@ function Entry({
     case 'permission':
       return <PermissionCard item={item} client={client} onAnswer={onAnswer} />
     case 'turn':
-      return <TurnFooter item={item} />
+      return <TurnFooter item={item} onRetry={retry} />
     case 'notice':
       return <div className="text-[13px] text-caution select-text">{item.text}</div>
     case 'resumed':
@@ -194,6 +204,7 @@ export function ChatTranscript({
   onFork,
   onReply,
   onSendAgain,
+  onTryAgain,
   renderApp,
   find
 }: Props) {
@@ -339,6 +350,10 @@ export function ChatTranscript({
   // While a reply runs: the last answer after the last message is live, and the
   // changed-files cards wait until all work (background follow-ups too) is done.
   // Memoized: the windowed list needs the same rows array until the items change.
+  // A failed last reply, and the message it was for.
+  const end = items.findLast((i) => i.kind === 'turn' || i.kind === 'user')
+  const failed = !running && onTryAgain && end?.kind === 'turn' && end.isError ? end : undefined
+  const asked = failed && items.findLast((i) => i.kind === 'user')
   const { shown, liveKey, last } = useMemo(() => {
     let lastUser = -1
     let lastText = -1
@@ -420,6 +435,11 @@ export function ChatTranscript({
                   onFork={onFork}
                   onReply={onReply}
                   onSendAgain={onSendAgain}
+                  retry={
+                    failed && asked && item.key === failed.key
+                      ? () => onTryAgain?.(asked)
+                      : undefined
+                  }
                   renderApp={renderApp}
                   live={item.key === liveKey}
                   last={last.has(item.key)}

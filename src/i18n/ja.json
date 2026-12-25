@@ -63,7 +63,7 @@
       "timeout": "Git の処理に時間がかかりすぎたため停止しました。",
       "empty_message": "先にコミットメッセージを入力してください。",
       "no_changes": "コミットする変更がありません。",
-      "no_worktree": "このセッションには専用のワークツリーがありません。",
+      "no_worktree": "このチャットには専用の個別コピーがありません。",
       "uncommitted": "先に変更をコミットするか元に戻し、進行中のマージを終えてください。",
       "detached": "プロジェクトフォルダでブランチがチェックアウトされていません。",
       "pr_incomplete": "プルリクエストにはタイトルとベースブランチが必要です。",
@@ -168,16 +168,16 @@
     },
     "hooks": {
       "untrusted": "このスクリプトは実行前に承認が必要です。",
-      "archive_failed": "アーカイブスクリプトが失敗したため、ワークツリーは残されました。",
+      "archive_failed": "アーカイブスクリプトが失敗したため、個別コピーは残されました。",
       "bad_path": ".env や node_modules など、プロジェクト内のパスを指定してください。",
       "file_there": "プロジェクトにはすでにこのファイルがあります。そちらを変更してください。"
     },
     "cleanup": {
-      "changed": "この worktree には他にない新しい変更があるため、残しました。"
+      "changed": "この個別コピーには他にない新しい変更があるため、残しました。"
     },
     "worktree": {
-      "gone": "その worktree はもうありません。",
-      "outside": "この worktree は別のツールが作成したため、Nexum は削除しません。"
+      "gone": "その個別コピーはもうありません。",
+      "outside": "この個別コピーは別のツールが作成したため、NexumAI Studio は削除しません。"
     },
     "rewind": {
       "working": "このフォルダーでエージェントが作業中です。先に停止してください。",
@@ -554,7 +554,7 @@
     },
     "pet": {
       "title": "ペット",
-      "description": "小さな Nexum マークがアプリの上に浮かび、エージェントの状態を表示します。好きな場所にドラッグできます。"
+      "description": "小さな NexumAI Studio マークがアプリの上に浮かび、エージェントの状態を表示します。好きな場所にドラッグできます。"
     },
     "results": "設定の検索結果",
     "noResults": "「{{query}}」に一致する設定はありません",
@@ -599,9 +599,9 @@
       "cancel": "キャンセル",
       "close": "閉じる",
       "history": "シェルの履歴をプロジェクトごとに保存",
-      "historyDescription": "新しいターミナルは、そのプロジェクトまたは worktree で入力したコマンドだけを記憶します。オフにすると通常の履歴を使います。",
+      "historyDescription": "新しいターミナルは、そのプロジェクトまたは個別コピーで入力したコマンドだけを記憶します。オフにすると通常の履歴を使います。",
       "command": "nexum コマンド",
-      "commandDescription": "アプリを開いている間、ターミナルからチャットを開始して指示できます。Nexum が開いたチャットとターミナルではエージェントも使えます。",
+      "commandDescription": "アプリを開いている間、ターミナルからチャットを開始して指示できます。NexumAI Studio が開いたチャットとターミナルではエージェントも使えます。",
       "commandInstall": "ターミナルにインストール",
       "commandRemove": "ターミナルから削除",
       "commandPath": "ターミナルはまだ {{folder}} を探しません。このフォルダを PATH に追加してください。",
@@ -689,7 +689,8 @@
       "can": "アプリの色を変える",
       "cannot": "ファイル、チャット、アカウントを読んだり、ネットワークを使ったりはできません。",
       "confirm": "追加",
-      "unreadable": "背景の上で文字が読めないため、追加しませんでした。"
+      "unreadable": "背景の上で文字が読めないため、追加しませんでした。",
+      "hard": "小さい文字の一部が読みにくいテーマです。"
     },
     "appIcon": {
       "title": "アプリのアイコン",
@@ -1041,7 +1042,7 @@
     },
     "resumed": "✳ セッションを再開しました",
     "resumedModel": "✳ セッションを再開しました · {{model}}",
-    "turnFailed": "ターンがエラーで終了しました",
+    "turnFailed": "返信がエラーで終了しました",
     "seconds": "{{value}} 秒",
     "fiveHour": "5 時間の上限 {{pct}}%",
     "workedFor": "{{duration}} 作業しました",
@@ -1107,7 +1108,7 @@
     "cliDivider": "ターミナルビューで継続",
     "worktreeOn": "新しい個別コピー",
     "worktreeOff": "同じフォルダ",
-    "worktreeNeedsCommit": "ワークツリーには、コミットが 1 件以上ある git リポジトリが必要です。",
+    "worktreeNeedsCommit": "個別コピーには、コミットが 1 件以上ある git リポジトリが必要です。",
     "sharedWarning": "⚠ 別のセッションがこのフォルダで作業中です。両方が同じファイルを編集します。",
     "remote": {
       "readOnly": "読み取り専用",
@@ -1318,7 +1319,8 @@
       "terminal": "ターミナルを開く",
       "browser": "ブラウザを開く"
     },
-    "accountPill": "{{client}} · {{name}}"
+    "accountPill": "{{client}} · {{name}}",
+    "tryAgain": "もう一度試す"
   },
   "panes": {
     "terminal": "ターミナル",
@@ -2136,7 +2138,7 @@
     "contextValue": "{{used}} / {{total}} トークン · {{pct}}%",
     "noContext": "最初の返信の後に表示されます。",
     "thisSession": "このセッション",
-    "turns": "ターン",
+    "turns": "返信",
     "cost": "API 料金換算",
     "files": "編集したファイル",
     "limits": "アカウントの上限",
@@ -2216,7 +2218,7 @@
     "offline": "コンピュータがオフライン",
     "connecting": "接続中…",
     "pairTitle": "このスマートフォンをペアリング",
-    "pairBody": "コンピュータで NexumAI Studio → 設定 → 同期とプライバシー → スマートフォン を開き、スマートフォン操作をオンにして、このスマートフォンのカメラで QR コードをスキャンしてください。",
+    "pairBody": "コンピュータで NexumAI Studio → スマートフォン を開き、スマートフォン操作をオンにして、このスマートフォンのカメラで QR コードをスキャンしてください。",
     "noSessions": "コンピュータで開いているセッションはありません。",
     "waiting": "あなたを待っています",
     "working": "作業中…",
@@ -2267,7 +2269,8 @@
       "start": "チームを開始",
       "cancel": "キャンセル",
       "accountOption": "{{client}} · {{name}}",
-      "needsGit": "チームには git リポジトリが必要です"
+      "needsGit": "チームには git リポジトリが必要です",
+      "roundsHint": "1ラウンドは作成とレビューの1回ずつです。最後のラウンドが終わると、チームは止まって確認します。"
     },
     "card": {
       "sendTo": "{{role}} に送信",
@@ -2428,10 +2431,10 @@
     "callers": "呼び出し元",
     "tests": "テスト",
     "level": "ponytail レベル",
-    "turns_one": "{{count}} ターン",
-    "turns_other": "{{count}} ターン",
+    "turns_one": "返信 {{count}} 件",
+    "turns_other": "返信 {{count}} 件",
     "last": "直近 {{cost}}",
-    "perTurn": "⌀ {{time}} / ターン",
+    "perTurn": "⌀ {{time}} / 返信",
     "pct": "{{pct}}%",
     "reuseInline": "再利用 {{pct}}",
     "used": "使用 {{used}} · 新規 {{created}}",
@@ -2745,7 +2748,7 @@
     },
     "more": "さらに{{n}}件",
     "seeMore": "もっと見る",
-    "create": "worktreeで新しいチャット「{{text}}」",
+    "create": "個別コピーで新しいチャット「{{text}}」",
     "current": "現在",
     "badge": {
       "project": "プロジェクト",
@@ -2769,7 +2772,7 @@
       },
       "newWorktreeChat": {
         "title": "個別コピーで新しいチャット",
-        "description": "プロジェクトの個別コピー（git worktree）でチャットを始めます。",
+        "description": "プロジェクトの個別コピーでチャットを始めます。",
         "keywords": "新しいworktree, worktree作成, worktree追加, new worktree"
       },
       "newTerminal": {
@@ -2784,7 +2787,7 @@
       },
       "openPr": {
         "title": "プルリクエストを開く",
-        "description": "このworktreeのブランチをプッシュしてプルリクエストを開きます。",
+        "description": "このチャットのブランチを送ってプルリクエストを開きます。",
         "keywords": "プルリクエスト, pull request, PRを開く, PR作成"
       }
     },
@@ -3114,8 +3117,8 @@
       "source": "実行するコマンド"
     },
     "leftOut": {
-      "title": "一部のファイルは新しいワークツリーにコピーされませんでした",
-      "body": "コピーされなかったもの: {{paths}}。コピーは 2 GB または 50,000 ファイルまでです。このワークツリーに必要なものは手動でコピーしてください。"
+      "title": "一部のファイルは新しい個別コピーにコピーされませんでした",
+      "body": "コピーされなかったもの: {{paths}}。コピーは 2 GB または 50,000 ファイルまでです。このチャットに必要なものは手動でコピーしてください。"
     }
   },
   "creating": {
@@ -3198,16 +3201,16 @@
     "always": "常に残すもの",
     "alwaysHint": "ピン留めしたチャット、実行中のエージェントとターミナル、未コミットの変更、未プッシュのコミット",
     "ignored": "無視されたファイルも残す",
-    "ignoredHint": ".env など git が無視するファイルがある worktree を残します",
+    "ignoredHint": ".env など git が無視するファイルがあるコピーを残します",
     "activity": "アクティビティ",
     "noActivity": "まだ何も削除していません。",
-    "removed": "削除した worktree: {{n}}",
+    "removed": "削除した個別コピー: {{n}}",
     "freed": "{{size}} を解放",
     "runNow": "今すぐ実行",
-    "nothing": "ルールに該当する worktree はありません。",
-    "open": "worktree を整理…",
-    "title": "worktree を整理",
-    "confirmTitle": "これらの worktree を今すぐ削除しますか？",
+    "nothing": "ルールに該当する個別コピーはありません。",
+    "open": "個別コピーを整理…",
+    "title": "個別コピーを整理",
+    "confirmTitle": "これらの個別コピーを今すぐ削除しますか？",
     "confirmBody": "この変更でルールに該当します。今後該当するものは確認なしで削除されます。",
     "confirm": "オンにして削除",
     "filter": {
@@ -3222,13 +3225,13 @@
       "unpushed": "未プッシュのコミット: {{n}}",
       "inUse": "使用中"
     },
-    "search": "worktree を検索",
+    "search": "個別コピーを検索",
     "selectAll": "すべて選択",
-    "none": "worktree はありません。",
+    "none": "個別コピーはありません。",
     "selected": "{{n}} 件選択中",
     "frees": "{{size}} を解放",
-    "remove": "worktree を削除（{{n}}）",
-    "loseTitle": "選択した worktree の一部には他にない変更があります。次の変更は失われます:",
+    "remove": "コピーを削除（{{n}}）",
+    "loseTitle": "選択したコピーの一部には他にない変更があります。次の変更は失われます:",
     "loseConfirm": "それでも削除",
     "archives": "フォルダーはディスクから削除され、チャットはアーカイブされます。会話は引き続き読めます。",
     "kept": {
@@ -3247,12 +3250,12 @@
       "custom": "独自"
     },
     "settings": "古い個別コピーの整理",
-    "settingsHint": "マージ済み、変更なし、未使用の個別コピー (worktree) を削除します。"
+    "settingsHint": "マージ済み、変更なし、未使用の個別コピーを削除します。"
   },
   "taskRepos": {
     "count": "リポジトリ: {{n}}",
     "title": "リポジトリ",
-    "hint": "このフォルダには複数のリポジトリがあります。専用の worktree を持つチャットは、必要なリポジトリごとに同じブランチの worktree を受け取ります。新しいチャットで使うリポジトリ、ブランチのプッシュ先、開始元をここで選びます。AGENTS.md などの単独ファイルはリンクされ、編集すると元のファイルが変わります。",
+    "hint": "このフォルダには複数のリポジトリがあります。専用の個別コピーを持つチャットは、必要なリポジトリごとに同じブランチのコピーを受け取ります。新しいチャットで使うリポジトリ、ブランチの送り先、開始元をここで選びます。AGENTS.md などの単独ファイルはリンクされ、編集すると元のファイルが変わります。",
     "noCommits": "コミットなし",
     "remote": "リモート",
     "base": "ベースブランチ",
@@ -3265,17 +3268,17 @@
     "createPrs": "不足している PR を作成: {{repos}}"
   },
   "otherWorktrees": {
-    "hidden": "非表示の worktree: {{n}}",
-    "manage": "その他の worktree",
-    "title": "{{project}} のその他の worktree",
-    "hint": "別のツールが作成したものです。表示すると、そこでチャットを開始できます。Nexum が削除することはありません。",
+    "hidden": "非表示のコピー: {{n}}",
+    "manage": "別のツールのコピー",
+    "title": "別のツールが作った {{project}} のコピー",
+    "hint": "別のツールが作成したものです。表示すると、そこでチャットを開始できます。NexumAI Studio が削除することはありません。",
     "show": "表示",
     "hide": "非表示",
     "start": "{{name}} で新しいチャット",
     "in": "{{name}} 内",
-    "after": "。別のツールが作成したため、Nexum が削除することはありません。",
-    "settings": "別のツールが作成した worktree",
-    "settingsHint": "これらを既定でサイドバーに表示します。個別の worktree の「表示」「非表示」が優先されます。Nexum が削除することはありません。",
+    "after": "。別のツールが作成したため、NexumAI Studio が削除することはありません。",
+    "settings": "別のツールが作成したコピー",
+    "settingsHint": "これらを既定でサイドバーに表示します。個別のコピーの「表示」「非表示」が優先されます。NexumAI Studio が削除することはありません。",
     "source": {
       "claude": "Claude Code",
       "gsd": "GSD",
@@ -3409,7 +3412,7 @@
     "send": "送信",
     "cancel": "キャンセル",
     "newChat": "新しいチャット · {{name}}",
-    "waits": "このチャットは作業中です。メッセージは待機し、ターンが終わると送信されます。",
+    "waits": "このチャットは作業中です。メッセージは待機し、返信が終わると送信されます。",
     "sent": "{{title}} に送信しました",
     "open": "開く",
     "nobody": "エージェントに送るにはアカウントを追加してください。"
@@ -3939,14 +3942,14 @@
     "removeTitle": "{{name}} を削除しますか？",
     "removeBody": "有効なすべてのエージェントとプロジェクトから削除されます。",
     "removeOpenCode": "OpenCode にはサーバーを削除するコマンドがありません。opencode.json から「{{name}}」を自分で削除してください。",
-    "others": "Nexum の外で設定したもの",
+    "others": "NexumAI Studio の外で設定したもの",
     "othersHint": "エージェント側で追加したものです。変更はそちらかプラグインで行います。",
     "allProjects": "すべてのプロジェクト",
     "offEverywhere": "すべてオフ",
     "missing": "このコンピューターで未設定: {{names}}",
     "signIn": "サインイン…",
     "signInTo": "{{name}} にサインイン",
-    "signInHint": "エージェント自身のコマンドでサインインします。Nexum には見えません。",
+    "signInHint": "エージェント自身のコマンドでサインインします。NexumAI Studio には見えません。",
     "signInGemini": "Gemini はチャットからサインインします。チャットを開いて /mcp auth {{name}} と入力してください",
     "ok": "OK",
     "health": {

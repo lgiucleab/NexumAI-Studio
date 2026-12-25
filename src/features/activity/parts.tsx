@@ -30,7 +30,7 @@ export function ShortTime({ at }: { at: number }) {
     <time
       dateTime={new Date(at).toISOString()}
       title={new Date(at).toLocaleString()}
-      className="shrink-0 py-0.5 text-xs font-medium whitespace-nowrap text-foreground/60 tabular-nums"
+      className="shrink-0 py-0.5 text-xs font-medium whitespace-nowrap text-muted-foreground tabular-nums"
     >
       {text}
     </time>

@@ -22,7 +22,7 @@ export function SpeechModels() {
   useEffect(() => void useSpeech.getState().load(), [])
   return (
     <div data-setting="dictation" className="pt-6">
-      <h3 className="text-settings-detail font-medium tracking-wide text-muted-foreground uppercase">
+      <h3 className="text-settings-detail font-medium text-muted-foreground">
         {t('speech.title')}
       </h3>
       <p className="mt-1 text-settings-detail text-muted-foreground">{t('speech.description')}</p>

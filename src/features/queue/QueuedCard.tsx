@@ -45,7 +45,7 @@ export function QueuedCard({ item, account, canSendNow, lost, onCancel, onSendNo
         )}
       </p>
       <div className="mt-2 flex justify-end gap-1.5">
-        <Button type="button" onClick={onCancel} variant="outline" size="sm">
+        <Button type="button" onClick={onCancel} variant="ghost" size="sm">
           {t('queue.cancel')}
         </Button>
         {!lost && (

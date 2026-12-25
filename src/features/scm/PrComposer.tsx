@@ -146,12 +146,7 @@ export function PrComposer({
         </label>
       )}
       <div className="flex justify-end gap-1.5">
-        <Button
-          type="button"
-          onClick={() => scm.setComposer(false)}
-          variant="outline"
-          size="toolbar"
-        >
+        <Button type="button" onClick={() => scm.setComposer(false)} variant="ghost" size="toolbar">
           {t('scm.pr.cancel')}
         </Button>
         <Tip label={why ?? label}>

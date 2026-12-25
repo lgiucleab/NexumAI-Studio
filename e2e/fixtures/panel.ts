@@ -19,6 +19,13 @@ export async function openTool(page: Page, name: string): Promise<void> {
   await page.getByRole('menuitem', { name, exact: true }).click()
 }
 
+/** Opens a second tab of a tool that has a button in the bar, as a Ctrl-click does (sent as an
+ * event: on a Mac a real one is a right click). */
+export async function openAnother(page: Page, name: string): Promise<void> {
+  const bar = page.getByRole('toolbar', { name: en.changes.tools })
+  await bar.getByRole('button', { name, exact: true }).dispatchEvent('click', { ctrlKey: true })
+}
+
 /** Opens login.ts, beside these other project files. */
 export async function openLogin(page: Page, files: Record<string, string> = {}) {
   await page.goto('/e2e/index.html')

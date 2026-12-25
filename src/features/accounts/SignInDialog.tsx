@@ -108,7 +108,7 @@ function BrowserSignIn({
           </Button>
         }
       >
-        <Button variant="outline" onClick={onCancel}>
+        <Button variant="ghost" onClick={onCancel}>
           {t('common.cancel')}
         </Button>
         {failed && (

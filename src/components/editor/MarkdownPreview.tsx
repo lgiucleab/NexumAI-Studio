@@ -211,7 +211,7 @@ function Contents({
           type="button"
           aria-label={t('common.close')}
           onClick={onClose}
-          className="ml-auto rounded p-0.5 hover:bg-default hover:text-foreground"
+          className="ml-auto grid size-6 flex-none place-items-center rounded hover:bg-default hover:text-foreground"
         >
           <XIcon className="size-3.5" />
         </button>

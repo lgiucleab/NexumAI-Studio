@@ -59,12 +59,12 @@ test('removing by hand asks before losing changes and lists the branches kept', 
   await expect(dialog.getByRole('checkbox', { name: 'Long task' })).toBeDisabled()
 
   await dialog.getByRole('checkbox', { name: 'Payment form' }).click()
-  await dialog.getByRole('button', { name: 'Remove worktrees (3)' }).click()
+  await dialog.getByRole('button', { name: 'Remove copies (3)' }).click()
   await expect(dialog.getByRole('alert')).toContainText('Payment form')
   expect(await calls(page, 'cleanup_remove')).toEqual([])
   await dialog.getByRole('button', { name: c.loseConfirm }).click()
 
-  await expect(page.getByText('Worktrees removed: 3')).toBeVisible()
+  await expect(page.getByText('Separate copies removed: 3')).toBeVisible()
   expect(await calls(page, 'cleanup_remove')).toMatchObject([
     { sessionId: 'typo', changes: false },
     { sessionId: 'old', changes: false },

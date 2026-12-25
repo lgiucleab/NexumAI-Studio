@@ -323,7 +323,7 @@ export function CsvTable({ path, value, onChange, onSave, readOnly }: Props) {
                 sort: sort?.down ? null : { column, down: !!sort }
               }))
             }}
-            className="flex-none rounded p-0.5 text-faint hover:text-foreground"
+            className="hit flex-none rounded p-0.5 text-faint hover:text-foreground"
           >
             {sort ? (
               sort.down ? (

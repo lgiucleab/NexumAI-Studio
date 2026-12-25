@@ -60,12 +60,12 @@ export function ConsentDialog({
       ) : (
         <span>{t('market.warnBody')}</span>
       )}
-      <div className="flex gap-2">
+      <div className="flex justify-end gap-2">
+        <Button type="button" onClick={onCancel} variant="ghost" size="sm">
+          {t('market.cancel')}
+        </Button>
         <Button type="button" onClick={onConfirm} size="sm">
           {t(command ? 'market.runAndInstall' : 'market.installAnyway')}
-        </Button>
-        <Button type="button" onClick={onCancel} variant="outline" size="sm">
-          {t('market.cancel')}
         </Button>
       </div>
     </div>

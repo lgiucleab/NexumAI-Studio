@@ -61,7 +61,7 @@ export function Work({ url, children }: { url: string | null; children?: ReactNo
     <button
       type="button"
       onClick={() => void useApp.getState().open({ kind: 'session', id: chat.id, view: 'chat' })}
-      className="inline-flex items-center gap-1 rounded-sm text-[13px] whitespace-nowrap text-attention-text hover:underline"
+      className="inline-flex h-6 items-center gap-1 rounded-sm text-[13px] whitespace-nowrap text-attention-text hover:underline"
     >
       <Diamond className="size-2 fill-current" aria-hidden="true" />
       {t('issues.hasWorktree')}

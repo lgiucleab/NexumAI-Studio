@@ -104,7 +104,7 @@ export function DictationChip({ d }: { d: Dictation }) {
           type="button"
           aria-label={t('chat.dictate.cancel')}
           onClick={d.cancel}
-          className="grid size-5 place-items-center rounded hover:bg-danger/20"
+          className="grid size-6 place-items-center rounded hover:bg-danger/20"
         >
           <X aria-hidden className="size-3" />
         </button>

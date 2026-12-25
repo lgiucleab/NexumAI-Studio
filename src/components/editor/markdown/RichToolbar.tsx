@@ -48,7 +48,7 @@ export function RichToolbar({ editor }: { editor: Editor }) {
       onMouseDown={(e) => e.preventDefault()}
       onClick={run}
       className={cn(
-        'rounded-[5px] p-1 text-muted-foreground hover:bg-default hover:text-foreground',
+        'grid size-6 flex-none place-items-center rounded-[5px] text-muted-foreground hover:bg-default hover:text-foreground',
         pressed && 'bg-default text-foreground'
       )}
     >

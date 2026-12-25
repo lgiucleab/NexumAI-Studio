@@ -226,7 +226,12 @@ const CommitRow = memo(function CommitRow({ row, head, picked, onPick, ...rest }
           <span
             key={`${r.kind} ${r.name}`}
             className={cn('truncate', r.kind === 'tag' && 'text-muted-foreground')}
-            style={r.kind === 'tag' ? undefined : { color: laneColor(row.color) }}
+            // Its line's colour, deeper: the palette's orange is too pale to read on white.
+            style={
+              r.kind === 'tag'
+                ? undefined
+                : { color: `color-mix(in oklab, ${laneColor(row.color)} 65%, var(--foreground))` }
+            }
           >
             {r.name}
           </span>

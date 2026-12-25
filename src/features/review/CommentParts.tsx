@@ -262,10 +262,10 @@ function CommentBox(p: {
         className="min-h-0 flex-1 text-[14px]"
       />
       <div className="flex flex-col gap-1">
-        <Button type="button" variant="outline" size="sm" onClick={save}>
+        <Button type="button" size="sm" onClick={save}>
           {t(p.text === undefined ? 'review.addComment' : 'review.save')}
         </Button>
-        <Button type="button" variant="outline" size="sm" onClick={p.onDone}>
+        <Button type="button" variant="ghost" size="sm" onClick={p.onDone}>
           {t('review.cancel')}
         </Button>
       </div>

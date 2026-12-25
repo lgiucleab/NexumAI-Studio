@@ -99,7 +99,10 @@ export function ChangedFiles({
           ) : (
             <Popover open={confirm} onOpenChange={setConfirm}>
               <PopoverTrigger asChild>
-                <button type="button" className="text-muted-foreground hover:text-foreground">
+                <button
+                  type="button"
+                  className="-my-0.5 h-6 text-muted-foreground hover:text-foreground"
+                >
                   {t('chat.undo.button')}
                 </button>
               </PopoverTrigger>
@@ -110,7 +113,7 @@ export function ChangedFiles({
                   <Button
                     type="button"
                     onClick={() => setConfirm(false)}
-                    variant="secondary"
+                    variant="ghost"
                     size="toolbar"
                   >
                     {t('common.cancel')}

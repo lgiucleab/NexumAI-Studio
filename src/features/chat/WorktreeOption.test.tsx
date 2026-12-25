@@ -88,7 +88,7 @@ test('turning the worktree off while another session is active shows the warning
 test('not a repo shows the init notice and no pill', () => {
   useApp.setState({ git: { 'p:p1': null } })
   render(draft)
-  expect(screen.queryByRole('button', { name: /worktree|Same folder/ })).toBeNull()
+  expect(screen.queryByRole('button', { name: /separate copy|Same folder/ })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Set up git' }))
   expect(inits).toEqual(['p1'])
 })

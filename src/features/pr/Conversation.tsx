@@ -248,7 +248,7 @@ function Said(p: {
         <div className="ml-auto">{p.children}</div>
       </div>
       {c.body.trim() ? (
-        <div className="min-w-0 overflow-x-auto [--chat-font-size:13.5px]">
+        <div className="min-w-0 overflow-x-auto [--chat-font-size:13px]">
           <Markdown text={c.body} />
         </div>
       ) : (
@@ -264,7 +264,7 @@ function Said(p: {
             aria-label={t('pr.reactions', { name: reactionText(t, r.reaction), n: r.count })}
             onClick={() => react(r.reaction, !r.mine)}
             className={cn(
-              'flex items-center gap-1 rounded-full border border-border px-1.5 text-[12px] hover:bg-accent',
+              'flex h-6 items-center gap-1 rounded-full border border-border px-2 text-[12px] hover:bg-accent',
               r.mine && 'border-theme-accent'
             )}
           >
@@ -278,7 +278,7 @@ function Said(p: {
               type="button"
               disabled={busy}
               aria-label={t('pr.react')}
-              className="rounded-full border border-border px-1.5 py-0.5 text-faint hover:bg-accent hover:text-foreground"
+              className="flex h-6 items-center rounded-full border border-border px-2 text-faint hover:bg-accent hover:text-foreground"
             >
               <SmilePlusIcon aria-hidden className="size-3.5" />
             </button>

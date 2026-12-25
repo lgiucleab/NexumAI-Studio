@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
+import { Checkbox } from '@/components/ui/checkbox'
 import { ChevronDownIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -67,10 +67,10 @@ export function ProjectRepos(p: {
                 picked={own?.baseRef ?? null}
                 onPick={(baseRef) => save(r.name, { baseRef })}
               />
-              <Switch
+              <Checkbox
                 aria-label={`${r.name}: ${t('taskRepos.inNewChats')}`}
                 checked={!own?.unticked}
-                onCheckedChange={(on) => save(r.name, { unticked: !on })}
+                onCheckedChange={(on) => save(r.name, { unticked: on !== true })}
               />
             </SettingRow>
           )

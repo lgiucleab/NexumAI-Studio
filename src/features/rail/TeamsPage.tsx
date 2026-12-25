@@ -68,7 +68,7 @@ export function TeamsPage() {
       )}
       {groups.map((g) => (
         <section key={g.project.id} aria-label={g.project.name}>
-          <h3 className="px-6 pt-3 pb-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+          <h3 className="px-6 pt-3 pb-1 text-[11px] font-medium text-muted-foreground">
             {g.project.name}
           </h3>
           <ul>

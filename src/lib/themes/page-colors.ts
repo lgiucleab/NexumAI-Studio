@@ -104,6 +104,16 @@ export function pageColors(colors: Record<string, string>): Record<string, strin
   return page
 }
 
+/** Whether some of the page's words would be under WCAG AA's 4.5 to 1 in this theme. */
+export function isHardToRead(colors: Record<string, string>): boolean {
+  const page = pageColors(colors)
+  return ['--foreground', '--muted', '--link', '--green', '--red'].some((words) =>
+    ['--background', '--background-secondary', '--surface'].some(
+      (under) => page[words] && contrast(page[words], page[under]!) < 4.5
+    )
+  )
+}
+
 /**
  * The parts of code that get a color: the highlighter's name for each, TextMate's names for it
  * (the first a theme colors is used), and Monaco's.

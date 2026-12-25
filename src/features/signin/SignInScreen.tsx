@@ -5,7 +5,6 @@
  * sign-in below them stays in the app. App shows the screen until one of them is chosen.
  */
 import { Button } from '../../components/ui/button'
-import { ButtonGroup } from '../../components/ui/button-group'
 import { Trans, useTranslation } from 'react-i18next'
 import { siGithub } from 'simple-icons'
 import googleLogo from '../../assets/logos/google.svg'
@@ -88,7 +87,7 @@ export function SignInOptions() {
         </p>
       )}
       {/* The two providers are one button group. */}
-      <ButtonGroup orientation="vertical" className="mb-2.5 w-full">
+      <div className="mb-2.5 flex flex-col gap-2.5">
         <Button variant="secondary" className="h-10 w-full" onClick={() => void signIn('github')}>
           <GitHubMark />
           {t('signin.github')}
@@ -97,7 +96,7 @@ export function SignInOptions() {
           <GoogleMark />
           {t('signin.google')}
         </Button>
-      </ButtonGroup>
+      </div>
       <EmailSignIn buttonClass={optionClass} />
       <p className="mt-2.5 text-center text-[12px] text-muted-foreground">
         <Trans

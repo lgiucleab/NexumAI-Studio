@@ -65,7 +65,7 @@ export function PortsSegment() {
           type="button"
           aria-label={t('statusBar.ports.open')}
           title={t('statusBar.ports.open')}
-          className="rounded p-1 hover:bg-accent"
+          className="grid size-6 place-items-center rounded hover:bg-accent"
           onClick={() => {
             openInBrowser(p.url)
             setOpen(false)
@@ -77,7 +77,7 @@ export function PortsSegment() {
           type="button"
           aria-label={t('statusBar.ports.copy')}
           title={t('statusBar.ports.copy')}
-          className="rounded p-1 hover:bg-accent"
+          className="grid size-6 place-items-center rounded hover:bg-accent"
           onClick={() => void copyText(address(p))}
         >
           <Copy className="size-3.5" />
@@ -149,7 +149,7 @@ export function PortsSegment() {
           <button
             type="button"
             onClick={() => setExternal(!external)}
-            className="sticky top-0 flex w-full items-center gap-1 border-t border-border bg-popover px-3 py-1.5 text-[11px] tracking-[0.05em] text-muted-foreground uppercase"
+            className="sticky top-0 flex w-full items-center gap-1 border-t border-border bg-popover px-3 py-1.5 text-[11px] text-muted-foreground"
           >
             {external ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
             {t('statusBar.ports.external')}

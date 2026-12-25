@@ -216,7 +216,7 @@ export function InboxToolbar({
               type="button"
               aria-label={t('activity.clearSearch')}
               onClick={() => setQuery('')}
-              className="absolute top-1/2 right-1.5 grid size-4 -translate-y-1/2 place-items-center rounded text-muted-foreground hover:text-foreground"
+              className="absolute top-1/2 right-0.5 grid size-6 -translate-y-1/2 place-items-center rounded text-muted-foreground hover:text-foreground"
             >
               <X className="size-3" />
             </button>

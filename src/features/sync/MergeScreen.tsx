@@ -2,7 +2,7 @@
  * The one-time merge list after joining with data already on this device:
  * every likely pair starts ticked, and only ticked pairs are merged.
  */
-import { Switch } from '@/components/ui/switch'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
 import { useState } from 'react'
 import { ArrowRightIcon } from '../../components/icons'
@@ -42,7 +42,7 @@ export function MergeScreen({
           key={p.local}
           className="flex cursor-pointer items-center gap-2.5 rounded-[10px] border border-border bg-background px-3 py-2.5"
         >
-          <Switch checked={ticked.has(p.local)} onCheckedChange={() => toggle(p.local)} />
+          <Checkbox checked={ticked.has(p.local)} onCheckedChange={() => toggle(p.local)} />
           <b>{p.name}</b>
           <span className="text-[13px] text-faint">
             {t(p.kind === 'project' ? 'sync.kindProject' : 'sync.kindAccount')}

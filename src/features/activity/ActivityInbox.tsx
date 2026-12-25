@@ -138,7 +138,6 @@ function InboxRow({
           <Button
             variant="ghost"
             size="icon-xs"
-            className="size-5"
             aria-label={thread.unread ? t('activity.markAsRead') : t('activity.markAsUnread')}
             title={thread.unread ? t('activity.markAsRead') : t('activity.markAsUnread')}
             onClick={() => markThreads([thread], !thread.unread)}
@@ -149,7 +148,6 @@ function InboxRow({
             <Button
               variant="ghost"
               size="icon-xs"
-              className="size-5"
               aria-label={t('activity.clear')}
               title={t('activity.clear')}
               onClick={() => clearThreads([thread])}

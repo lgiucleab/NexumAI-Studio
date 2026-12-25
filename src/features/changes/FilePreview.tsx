@@ -307,7 +307,7 @@ function IconButton({
         aria-pressed={pressed}
         onClick={onClick}
         className={cn(
-          'flex-none rounded p-1 text-muted-foreground transition-colors hover:bg-default hover:text-foreground',
+          'grid size-6 flex-none place-items-center rounded text-muted-foreground transition-colors hover:bg-default hover:text-foreground',
           pressed && 'bg-default text-foreground'
         )}
       >
@@ -333,14 +333,14 @@ function ModeToggle({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => 
       value={mode}
       // Radix gives '' when the pressed item is clicked again; keep the current mode then.
       onValueChange={(v) => v && onChange(v as Mode)}
-      className="h-[23px] flex-none"
+      className="h-6 flex-none"
     >
       {items.map(([value, label, Icon]) => (
         <Tip key={value} label={label}>
           <ToggleGroupItem
             value={value}
             aria-label={label}
-            className="h-[23px] min-w-[24px] px-2 data-[state=on]:border-foreground/20 data-[state=on]:bg-foreground/10 data-[state=on]:text-foreground"
+            className="h-6 min-w-6 px-2 data-[state=on]:border-foreground/20 data-[state=on]:bg-foreground/10 data-[state=on]:text-foreground"
           >
             <Icon className="size-3.5" />
           </ToggleGroupItem>

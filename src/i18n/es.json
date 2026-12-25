@@ -63,7 +63,7 @@
       "timeout": "Git tardó demasiado y se detuvo.",
       "empty_message": "Escribe primero un mensaje de commit.",
       "no_changes": "No hay cambios para hacer commit.",
-      "no_worktree": "Esta sesión no tiene worktree propio.",
+      "no_worktree": "Este chat no tiene una copia separada propia.",
       "uncommitted": "Primero haz commit de tus cambios o deshazlos, y termina el merge en curso si lo hay.",
       "detached": "La carpeta del proyecto no tiene ninguna rama activa.",
       "pr_incomplete": "Una pull request necesita un título y una rama base.",
@@ -168,16 +168,16 @@
     },
     "hooks": {
       "untrusted": "Ese script necesita tu aprobación antes de ejecutarse.",
-      "archive_failed": "El script de archivado falló, así que el worktree se conservó.",
+      "archive_failed": "El script de archivado falló, así que la copia separada se conservó.",
       "bad_path": "Usa una ruta dentro del proyecto, como .env o node_modules.",
       "file_there": "El proyecto ya tiene este archivo. Cámbialo ahí."
     },
     "cleanup": {
-      "changed": "Este worktree tiene cambios nuevos que no están en ningún otro sitio, así que se conservó."
+      "changed": "Esta copia separada tiene cambios nuevos que no están en ningún otro sitio, así que se conservó."
     },
     "worktree": {
-      "gone": "Ese worktree ya no existe.",
-      "outside": "Otra herramienta creó este worktree, así que Nexum no lo elimina."
+      "gone": "Esa copia separada ya no existe.",
+      "outside": "Otra herramienta creó esta copia separada, así que NexumAI Studio no la elimina."
     },
     "rewind": {
       "working": "Un agente está trabajando en esta carpeta. Detenlo primero.",
@@ -554,7 +554,7 @@
     },
     "pet": {
       "title": "Mascota",
-      "description": "Un pequeño logo de Nexum flota sobre la app y muestra lo que hacen tus agentes. Arrástralo a donde quieras."
+      "description": "Un pequeño logo de NexumAI Studio flota sobre la app y muestra lo que hacen tus agentes. Arrástralo a donde quieras."
     },
     "results": "Resultados de la búsqueda de ajustes",
     "noResults": "Ningún ajuste coincide con «{{query}}»",
@@ -599,9 +599,9 @@
       "cancel": "Cancelar",
       "close": "Cerrar",
       "history": "Historial de comandos por proyecto",
-      "historyDescription": "Los terminales nuevos recuerdan solo los comandos escritos en ese proyecto o worktree. Desactívalo para usar tu historial normal.",
+      "historyDescription": "Los terminales nuevos recuerdan solo los comandos escritos en ese proyecto o copia separada. Desactívalo para usar tu historial normal.",
       "command": "El comando nexum",
-      "commandDescription": "Inicia y guía chats desde una terminal con la app abierta. Los agentes también pueden usarlo en los chats y terminales que abrió Nexum.",
+      "commandDescription": "Inicia y guía chats desde una terminal con la app abierta. Los agentes también pueden usarlo en los chats y terminales que abrió NexumAI Studio.",
       "commandInstall": "Instalar en la terminal",
       "commandRemove": "Quitar de la terminal",
       "commandPath": "Tu terminal todavía no busca en {{folder}}. Añade esa carpeta a tu PATH.",
@@ -689,7 +689,8 @@
       "can": "Cambiar los colores de la app",
       "cannot": "No puede leer tus archivos, chats ni cuentas, ni usar la red.",
       "confirm": "Añadir",
-      "unreadable": "Su texto no se leería sobre su fondo, así que no se ha añadido."
+      "unreadable": "Su texto no se leería sobre su fondo, así que no se ha añadido.",
+      "hard": "Parte de su texto pequeño cuesta de leer."
     },
     "appIcon": {
       "title": "Icono de la app",
@@ -1041,7 +1042,7 @@
     },
     "resumed": "✳ Sesión reanudada",
     "resumedModel": "✳ Sesión reanudada · {{model}}",
-    "turnFailed": "El turno terminó con un error",
+    "turnFailed": "La respuesta terminó con un error",
     "seconds": "{{value}} s",
     "fiveHour": "límite de 5 horas {{pct}} %",
     "workedFor": "Trabajó {{duration}}",
@@ -1107,7 +1108,7 @@
     "cliDivider": "Continúa en la vista de terminal",
     "worktreeOn": "Copia separada nueva",
     "worktreeOff": "Misma carpeta",
-    "worktreeNeedsCommit": "Los worktrees necesitan un repositorio git con al menos un commit.",
+    "worktreeNeedsCommit": "Una copia separada necesita un repositorio git con al menos un commit.",
     "sharedWarning": "⚠ Otra sesión está trabajando en esta carpeta. Ambas editarán los mismos archivos.",
     "remote": {
       "readOnly": "Solo lectura",
@@ -1318,7 +1319,8 @@
       "terminal": "Abrir terminal",
       "browser": "Abrir navegador"
     },
-    "accountPill": "{{client}} · {{name}}"
+    "accountPill": "{{client}} · {{name}}",
+    "tryAgain": "Intentar de nuevo"
   },
   "panes": {
     "terminal": "Terminal",
@@ -2137,7 +2139,7 @@
     "contextValue": "{{used}} de {{total}} tokens · {{pct}} %",
     "noContext": "Se muestra tras la primera respuesta.",
     "thisSession": "Esta sesión",
-    "turns": "Turnos",
+    "turns": "Respuestas",
     "cost": "Coste equivalente en API",
     "files": "Archivos editados",
     "limits": "Límites de la cuenta",
@@ -2217,7 +2219,7 @@
     "offline": "Ordenador sin conexión",
     "connecting": "Conectando…",
     "pairTitle": "Empareja este teléfono",
-    "pairBody": "En tu ordenador, abre NexumAI Studio → Ajustes → Sincronización y privacidad → Teléfono, activa el control desde el teléfono y escanea el código QR con la cámara de este teléfono.",
+    "pairBody": "En tu ordenador, abre NexumAI Studio → Teléfono, activa el control desde el teléfono y escanea el código QR con la cámara de este teléfono.",
     "noSessions": "No hay sesiones abiertas en tu ordenador.",
     "waiting": "Esperando tu respuesta",
     "working": "Trabajando…",
@@ -2268,7 +2270,8 @@
       "start": "Crear equipo",
       "cancel": "Cancelar",
       "accountOption": "{{client}} · {{name}}",
-      "needsGit": "Los equipos necesitan un repositorio git"
+      "needsGit": "Los equipos necesitan un repositorio git",
+      "roundsHint": "Una ronda es una construcción y una revisión. Tras la última, el equipo se detiene y te pregunta."
     },
     "card": {
       "sendTo": "Enviar a {{role}}",
@@ -2429,10 +2432,10 @@
     "callers": "llamadas",
     "tests": "tests",
     "level": "nivel de ponytail",
-    "turns_one": "{{count}} turno",
-    "turns_other": "{{count}} turnos",
+    "turns_one": "{{count}} respuesta",
+    "turns_other": "{{count}} respuestas",
     "last": "último {{cost}}",
-    "perTurn": "⌀ {{time}} / turno",
+    "perTurn": "⌀ {{time}} / respuesta",
     "pct": "{{pct}} %",
     "reuseInline": "{{pct}} reutilizado",
     "used": "{{used}} usadas · {{created}} nuevas",
@@ -2752,7 +2755,7 @@
     },
     "more": "{{n}} más",
     "seeMore": "Ver más",
-    "create": "Nuevo chat en un worktree \"{{text}}\"",
+    "create": "Nuevo chat en una copia separada \"{{text}}\"",
     "current": "Actual",
     "badge": {
       "project": "Proyecto",
@@ -2776,7 +2779,7 @@
       },
       "newWorktreeChat": {
         "title": "Nuevo chat en una copia separada",
-        "description": "Empieza un chat en su propia copia del proyecto (un worktree de git).",
+        "description": "Empieza un chat en una copia separada del proyecto.",
         "keywords": "nuevo worktree, crear worktree, añadir worktree"
       },
       "newTerminal": {
@@ -2791,7 +2794,7 @@
       },
       "openPr": {
         "title": "Abrir pull request",
-        "description": "Sube la rama de este worktree y abre una pull request.",
+        "description": "Envía la rama de este chat y abre una pull request.",
         "keywords": "pull request, abrir pr, crear pr"
       }
     },
@@ -3121,8 +3124,8 @@
       "source": "Qué comandos se ejecutan"
     },
     "leftOut": {
-      "title": "Algunos archivos no se copiaron al nuevo worktree",
-      "body": "Sin copiar: {{paths}}. Las copias se detienen en 2 GB o 50.000 archivos. Copia a mano lo que necesite este worktree."
+      "title": "Algunos archivos no se copiaron a la nueva copia separada",
+      "body": "Sin copiar: {{paths}}. Las copias se detienen en 2 GB o 50.000 archivos. Copia a mano lo que necesite este chat."
     }
   },
   "creating": {
@@ -3205,16 +3208,16 @@
     "always": "Siempre se conservan",
     "alwaysHint": "Chats fijados, agentes y terminales en marcha, cambios sin confirmar, commits sin subir",
     "ignored": "Conservar también los archivos ignorados",
-    "ignoredHint": "Conserva un worktree que tenga archivos que git ignora, como .env",
+    "ignoredHint": "Conserva una copia que tenga archivos que git ignora, como .env",
     "activity": "Actividad",
     "noActivity": "Todavía no se ha eliminado nada.",
-    "removed": "Worktrees eliminados: {{n}}",
+    "removed": "Copias separadas eliminadas: {{n}}",
     "freed": "{{size}} liberados",
     "runNow": "Ejecutar ahora",
-    "nothing": "Ningún worktree cumple las reglas.",
-    "open": "Limpiar worktrees…",
-    "title": "Limpiar worktrees",
-    "confirmTitle": "¿Eliminar estos worktrees ahora?",
+    "nothing": "Ninguna copia separada cumple las reglas.",
+    "open": "Limpiar copias separadas…",
+    "title": "Limpiar copias separadas",
+    "confirmTitle": "¿Eliminar estas copias separadas ahora?",
     "confirmBody": "Con este cambio, las reglas los incluyen. Los que coincidan más adelante se eliminan sin preguntar.",
     "confirm": "Activar y eliminar",
     "filter": {
@@ -3229,13 +3232,13 @@
       "unpushed": "Commits sin subir: {{n}}",
       "inUse": "En uso"
     },
-    "search": "Buscar worktrees",
+    "search": "Buscar copias separadas",
     "selectAll": "Seleccionar todos",
-    "none": "No hay worktrees aquí.",
+    "none": "No hay copias separadas aquí.",
     "selected": "{{n}} seleccionados",
     "frees": "libera {{size}}",
-    "remove": "Eliminar worktrees ({{n}})",
-    "loseTitle": "Algunos worktrees seleccionados tienen cambios que no están en ningún otro sitio. Se perderán:",
+    "remove": "Eliminar copias ({{n}})",
+    "loseTitle": "Algunas copias seleccionadas tienen cambios que no están en ningún otro sitio. Se perderán:",
     "loseConfirm": "Eliminar de todos modos",
     "archives": "La carpeta se borra del disco y el chat se archiva: la conversación se puede seguir leyendo.",
     "kept": {
@@ -3254,12 +3257,12 @@
       "custom": "Propias"
     },
     "settings": "Limpiar copias separadas antiguas",
-    "settingsHint": "Elimina las copias separadas (worktrees) fusionadas, sin cambios o sin usar."
+    "settingsHint": "Elimina las copias separadas fusionadas, sin cambios o sin usar."
   },
   "taskRepos": {
     "count": "Repos: {{n}}",
     "title": "Repositorios",
-    "hint": "Esta carpeta contiene varios repositorios. Un chat con su propio worktree recibe uno de cada repositorio que necesita, en la misma rama. Aquí eliges con cuáles empiezan los chats nuevos, a dónde se suben las ramas y de dónde parten. Los archivos sueltos como AGENTS.md se enlazan: editarlos cambia los originales.",
+    "hint": "Esta carpeta contiene varios repositorios. Un chat con su propia copia separada recibe una de cada repositorio que necesita, en la misma rama. Aquí eliges con cuáles empiezan los chats nuevos, a dónde se envían las ramas y de dónde parten. Los archivos sueltos como AGENTS.md se enlazan: editarlos cambia los originales.",
     "noCommits": "aún sin commits",
     "remote": "Remoto",
     "base": "Rama base",
@@ -3272,17 +3275,17 @@
     "createPrs": "Crear los PR que faltan: {{repos}}"
   },
   "otherWorktrees": {
-    "hidden": "Worktrees ocultos: {{n}}",
-    "manage": "Otros worktrees",
-    "title": "Otros worktrees en {{project}}",
-    "hint": "Creados por otras herramientas. Muestra uno para iniciar chats en él. Nexum nunca los elimina.",
+    "hidden": "Copias ocultas: {{n}}",
+    "manage": "Copias de otras herramientas",
+    "title": "Copias de {{project}} de otras herramientas",
+    "hint": "Creadas por otras herramientas. Muestra una para iniciar chats en ella. NexumAI Studio nunca las elimina.",
     "show": "Mostrar",
     "hide": "Ocultar",
     "start": "Nuevo chat en {{name}}",
     "in": "En {{name}}",
-    "after": ". Lo creó otra herramienta, así que Nexum nunca lo elimina.",
-    "settings": "Worktrees creados por otras herramientas",
-    "settingsHint": "Mostrar estos en la barra lateral de forma predeterminada. Mostrar u Ocultar en un worktree concreto tiene prioridad. Nexum nunca los elimina.",
+    "after": ". La creó otra herramienta, así que NexumAI Studio nunca la elimina.",
+    "settings": "Copias creadas por otras herramientas",
+    "settingsHint": "Mostrar estas en la barra lateral de forma predeterminada. Mostrar u Ocultar en una copia concreta tiene prioridad. NexumAI Studio nunca las elimina.",
     "source": {
       "claude": "Claude Code",
       "gsd": "GSD",
@@ -3416,7 +3419,7 @@
     "send": "Enviar",
     "cancel": "Cancelar",
     "newChat": "Chat nuevo · {{name}}",
-    "waits": "Este chat está trabajando. El mensaje espera y se envía cuando termine su turno.",
+    "waits": "Este chat está trabajando. El mensaje espera y se envía cuando termine su respuesta.",
     "sent": "Enviado a {{title}}",
     "open": "Abrir",
     "nobody": "Añade una cuenta para enviar esto a un agente."
@@ -3946,14 +3949,14 @@
     "removeTitle": "¿Quitar {{name}}?",
     "removeBody": "Se quita de todos los agentes y proyectos que lo tienen.",
     "removeOpenCode": "OpenCode no tiene un comando para quitar servidores. Borra tú «{{name}}» de su opencode.json.",
-    "others": "Configurados fuera de Nexum",
+    "others": "Configurados fuera de NexumAI Studio",
     "othersHint": "Los añadiste en el propio agente. Cámbialos allí o en Plugins.",
     "allProjects": "Todos los proyectos",
     "offEverywhere": "Apagado en todas partes",
     "missing": "Sin definir en este ordenador: {{names}}",
     "signIn": "Iniciar sesión…",
     "signInTo": "Iniciar sesión en {{name}}",
-    "signInHint": "Inicias sesión con el comando del propio agente. Nexum no lo ve.",
+    "signInHint": "Inicias sesión con el comando del propio agente. NexumAI Studio no lo ve.",
     "signInGemini": "Gemini inicia sesión desde un chat: abre uno y escribe /mcp auth {{name}}",
     "ok": "Aceptar",
     "health": {

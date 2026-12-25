@@ -137,7 +137,7 @@ export const CellView = memo(function CellView(p: Props) {
                 title={t('notebook.runCell')}
                 disabled={!!waiting}
                 onClick={() => on.run(key, false)}
-                className="rounded p-0.5 hover:bg-default hover:text-foreground disabled:opacity-40"
+                className="grid size-6 flex-none place-items-center rounded hover:bg-default hover:text-foreground disabled:opacity-40"
               >
                 <PlayIcon className="size-3" />
               </button>
@@ -199,7 +199,7 @@ export const CellView = memo(function CellView(p: Props) {
         <DropdownMenu>
           <DropdownMenuTrigger
             aria-label={t('notebook.options', { n: index + 1 })}
-            className="h-6 flex-none rounded p-1 text-faint opacity-0 group-focus-within/cell:opacity-100 group-hover/cell:opacity-100 hover:bg-default hover:text-foreground focus:opacity-100 data-[state=open]:opacity-100"
+            className="grid size-6 flex-none place-items-center rounded text-faint opacity-0 group-focus-within/cell:opacity-100 group-hover/cell:opacity-100 hover:bg-default hover:text-foreground focus:opacity-100 data-[state=open]:opacity-100"
           >
             <DotsIcon className="size-3.5" />
           </DropdownMenuTrigger>

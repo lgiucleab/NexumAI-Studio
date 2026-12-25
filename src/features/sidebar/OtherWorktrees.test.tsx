@@ -40,12 +40,12 @@ beforeEach(() => {
 })
 
 test('a worktree gets a row once shown, and keeps it after a restart', async () => {
-  await userEvent.click(await screen.findByRole('button', { name: 'Hidden worktrees: 2' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Hidden copies: 2' }))
   await userEvent.click(screen.getByRole('button', { name: 'Show: hotfix' }))
   expect(screen.getByRole('button', { name: 'Hide: hotfix' })).toBeInTheDocument()
   await userEvent.keyboard('{Escape}')
   expect(await screen.findByRole('button', { name: 'New chat in hotfix' })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Hidden worktrees: 1' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Hidden copies: 1' })).toBeInTheDocument()
   expect(JSON.parse(localStorage.getItem('nexum.otherWorktrees')!).paths).toEqual({
     '/w/hotfix': true
   })
@@ -55,7 +55,7 @@ test('a source shown by default loses to Hide on one of its worktrees', async ()
   useOthers.getState().showSource('claude', true)
   expect(await screen.findByRole('button', { name: 'New chat in agent-a41' })).toBeInTheDocument()
   useOthers.getState().show('/w/agent-a41', false)
-  expect(await screen.findByRole('button', { name: 'Hidden worktrees: 2' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Hidden copies: 2' })).toBeInTheDocument()
 })
 
 test('its row starts a chat there, without a new worktree', async () => {

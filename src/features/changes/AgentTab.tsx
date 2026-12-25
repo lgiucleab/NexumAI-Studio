@@ -19,9 +19,7 @@ import { EmptyState } from '../../components/ui/empty-state'
 function Section(p: { title: string; children: React.ReactNode; last?: boolean }) {
   return (
     <section className={p.last ? 'px-3.5 py-2.5' : 'border-b border-border px-3.5 py-2.5'}>
-      <h4 className="mb-1.5 text-[12px] font-medium tracking-[.06em] text-faint uppercase">
-        {p.title}
-      </h4>
+      <h4 className="mb-1.5 text-[12px] font-medium text-faint">{p.title}</h4>
       {p.children}
     </section>
   )

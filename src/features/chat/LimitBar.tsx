@@ -13,7 +13,8 @@ import {
   DropdownMenuTrigger
 } from '../../components/ui/dropdown-menu'
 import type { Session } from '../../lib/api'
-import { useApp } from '../../stores/app'
+import { hostOfTarget, useApp } from '../../stores/app'
+import { useAway } from '../../stores/hosts'
 import { STALE, useLimits, whyNone } from '../../stores/limits'
 import { useNow } from '../sidebar/settled'
 import { sendTime } from './format'
@@ -29,7 +30,9 @@ export function LimitBar({ session }: { session: Session }) {
   const now = useNow()
   const account = accounts.find((a) => a.id === session.accountId)
   const why = wait && account ? whyNone(account, now) : null
-  if (!wait && !switching) {
+  // One bar at a time: nothing goes on before its computer is back.
+  const away = useAway(useApp((s) => hostOfTarget(s, { sessionId: session.id })))
+  if (away || (!wait && !switching)) {
     return null
   }
   const client = t(`clients.${session.client}`)
