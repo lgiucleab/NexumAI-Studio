@@ -68,7 +68,8 @@
       "detached": "專案資料夾沒有簽出任何分支。",
       "pr_incomplete": "拉取請求需要標題和基礎分支。",
       "no_base": "找不到作為起點的分支或提交。請在「分支起點」中另選一個。",
-      "branch_name": "這不是有效的分支名稱。"
+      "branch_name": "這不是有效的分支名稱。",
+      "nested_repo": "其中有自己的 git 儲存庫，因此沒有刪除：{{message}}。如果不需要，請自行刪除。"
     },
     "sync": {
       "signed_out": "你已登出 NexumAI 帳號。請重新登入以同步。",

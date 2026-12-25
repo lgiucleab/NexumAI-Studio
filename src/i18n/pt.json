@@ -68,7 +68,8 @@
       "detached": "A pasta do projeto não tem nenhuma branch em checkout.",
       "pr_incomplete": "Um pull request precisa de um título e de uma branch base.",
       "no_base": "O branch ou commit de partida não foi encontrado. Escolha outro em “Criar o branch a partir de”.",
-      "branch_name": "Esse não é um nome de branch válido."
+      "branch_name": "Esse não é um nome de branch válido.",
+      "nested_repo": "Isto tem seu próprio repositório git dentro, então não foi excluído: {{message}}. Se você não precisa dele, exclua-o você mesmo."
     },
     "sync": {
       "signed_out": "Você saiu da sua conta NexumAI. Entre de novo para sincronizar.",

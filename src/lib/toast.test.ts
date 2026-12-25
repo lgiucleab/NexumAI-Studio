@@ -2,7 +2,7 @@
 import { toast } from 'sonner'
 import { expect, test, vi } from 'vitest'
 import en from '../i18n/en.json'
-import { toastError, toastLeftOut } from './toast'
+import { errorText, toastError, toastLeftOut } from './toast'
 
 /** The one toast on screen, as sonner holds it. */
 const only = () => {
@@ -59,4 +59,10 @@ test('an error that can be tried again has a button for it', () => {
   expect(action.label).toBe(en.part.retry)
   action.onClick()
   expect(again).toHaveBeenCalled()
+})
+
+test('a nested repository that was left alone is named', () => {
+  expect(errorText({ code: 'git.nested_repo', message: 'lib, new/repo' })).toContain(
+    'lib, new/repo'
+  )
 })

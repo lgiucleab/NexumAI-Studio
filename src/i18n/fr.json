@@ -68,7 +68,8 @@
       "detached": "Aucune branche n'est extraite dans le dossier du projet.",
       "pr_incomplete": "Une pull request nécessite un titre et une branche de base.",
       "no_base": "La branche ou le commit de départ est introuvable. Choisissez-en un autre sous « Créer la branche depuis ».",
-      "branch_name": "Ce nom de branche n’est pas valide."
+      "branch_name": "Ce nom de branche n’est pas valide.",
+      "nested_repo": "Ceci contient son propre dépôt git et n’a donc pas été supprimé : {{message}}. Si vous n’en avez pas besoin, supprimez-le vous-même."
     },
     "sync": {
       "signed_out": "Vous êtes déconnecté de votre compte NexumAI. Reconnectez-vous pour synchroniser.",

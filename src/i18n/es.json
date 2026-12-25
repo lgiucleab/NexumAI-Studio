@@ -68,7 +68,8 @@
       "detached": "La carpeta del proyecto no tiene ninguna rama activa.",
       "pr_incomplete": "Una pull request necesita un título y una rama base.",
       "no_base": "No se encontró la rama o el commit de partida. Elige otro en «Crear la rama desde».",
-      "branch_name": "Ese no es un nombre de rama válido."
+      "branch_name": "Ese no es un nombre de rama válido.",
+      "nested_repo": "Esto tiene su propio repositorio git dentro, así que no se eliminó: {{message}}. Si no lo necesitas, elimínalo tú."
     },
     "sync": {
       "signed_out": "Cerraste sesión en tu cuenta de NexumAI. Vuelve a iniciar sesión para sincronizar.",

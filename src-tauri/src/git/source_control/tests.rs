@@ -82,6 +82,36 @@ async fn stage_unstage_and_discard_chosen_files() {
 }
 
 #[tokio::test]
+async fn discard_leaves_nested_repositories_and_names_them() {
+    let d = repo_with_commit();
+    fs::write(d.path().join("a.txt"), "changed\n").unwrap();
+    fs::create_dir(d.path().join("new")).unwrap();
+    fs::write(d.path().join("new/f.txt"), "new\n").unwrap();
+    // One with a commit, one just made in a new folder, and a worktree (its `.git` is a file).
+    git(d.path(), &["worktree", "add", "-q", "wt", "-b", "x"]);
+    git(d.path(), &["clone", "-q", ".", "lib"]);
+    git(d.path(), &["init", "-q", "new/repo"]);
+    fs::write(d.path().join("new/repo/work.txt"), "work\n").unwrap();
+    let st = status(d.path()).await.unwrap().unwrap();
+    let all: Vec<String> = st.files.into_iter().map(|f| f.path).collect();
+    let err = discard(d.path(), &all).await.unwrap_err();
+    assert_eq!(err.code(), "git.nested_repo");
+    assert_eq!(err.to_string(), "lib, new/repo, wt");
+    for kept in [
+        "lib/a.txt",
+        "lib/.git/HEAD",
+        "new/repo/work.txt",
+        "wt/a.txt",
+    ] {
+        assert!(d.path().join(kept).exists(), "{kept}");
+    }
+    // The ordinary files are undone all the same.
+    assert!(!d.path().join("new/f.txt").exists());
+    let text = fs::read_to_string(d.path().join("a.txt")).unwrap();
+    assert_eq!(text.replace("\r\n", "\n"), "a\nb\n");
+}
+
+#[tokio::test]
 async fn unstage_works_before_the_first_commit() {
     let d = repo();
     fs::write(d.path().join("a.txt"), "a\n").unwrap();

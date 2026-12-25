@@ -68,7 +68,8 @@
       "detached": "项目文件夹没有检出任何分支。",
       "pr_incomplete": "拉取请求需要标题和基础分支。",
       "no_base": "找不到作为起点的分支或提交。请在“分支起点”中另选一个。",
-      "branch_name": "这不是有效的分支名称。"
+      "branch_name": "这不是有效的分支名称。",
+      "nested_repo": "其中有自己的 git 仓库，因此没有删除：{{message}}。如果不需要，请自行删除。"
     },
     "sync": {
       "signed_out": "你已退出 NexumAI 账户。请重新登录以同步。",

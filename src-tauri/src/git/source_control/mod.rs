@@ -148,7 +148,8 @@ pub async fn unstage(dir: &Path, paths: &[String]) -> Result<(), GitError> {
 }
 
 /// Throws away the unstaged side of `paths`: tracked files go back to the
-/// staged version (`restore --worktree`), untracked ones are deleted (`clean`).
+/// staged version (`restore --worktree`), untracked ones are deleted (`clean`). A repository
+/// inside this one stays, its commits may be nowhere else: the error then names it.
 pub async fn discard(dir: &Path, paths: &[String]) -> Result<(), GitError> {
     checked(paths)?;
     let st = status(dir).await?.ok_or(GitError::NotRepo)?;
@@ -164,13 +165,18 @@ pub async fn discard(dir: &Path, paths: &[String]) -> Result<(), GitError> {
         .partition(|p| untracked.contains(p.as_str()));
     with_paths(dir, &["restore", "--worktree"], &tracked).await?;
     // `clean` takes no pathspec file: paths as arguments, in chunks under any OS's limit.
-    // -f twice also removes nested repositories' files; no -x: ignored files stay.
+    // -f only once: twice would also delete nested repositories. No -x: ignored files stay.
     let top = review::top(dir).await?;
     for chunk in new.chunks(200) {
         let specs: Vec<String> = chunk.iter().map(|p| format!(":(top,literal){p}")).collect();
-        let mut args = vec!["clean", "-f", "-f", "-q", "--"];
+        let mut args = vec!["clean", "-f", "-q", "--"];
         args.extend(specs.iter().map(String::as_str));
         run(&top, &args, WRITE_TIMEOUT).await?;
+    }
+    // Git lists each file of a new folder, but a repository or worktree as one "folder/".
+    let nested: Vec<&str> = new.iter().filter_map(|p| p.strip_suffix('/')).collect();
+    if !nested.is_empty() {
+        return Err(GitError::NestedRepo(nested.join(", ")));
     }
     Ok(())
 }

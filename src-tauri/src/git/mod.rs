@@ -56,6 +56,9 @@ pub enum GitError {
     Uncommitted,
     #[error("not a valid branch name")]
     BranchName,
+    /// Repositories inside this one, which are never deleted: their paths.
+    #[error("{0}")]
+    NestedRepo(String),
     /// The folder is on a host that is not connected.
     #[error("the host is not connected")]
     HostAway,
@@ -75,6 +78,7 @@ impl GitError {
             Self::NoBase(_) => "git.no_base",
             Self::Uncommitted => "git.uncommitted",
             Self::BranchName => "git.branch_name",
+            Self::NestedRepo(_) => "git.nested_repo",
             Self::HostAway => "ssh.away",
             Self::GhMissing => "gh.missing",
         }

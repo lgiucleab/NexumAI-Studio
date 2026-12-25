@@ -68,7 +68,8 @@
       "detached": "Proje klasöründe checkout edilmiş bir dal yok.",
       "pr_incomplete": "Bir pull request için başlık ve hedef dal gerekir.",
       "no_base": "Başlangıç dalı veya commit'i bulunamadı. “Dalın başlangıcı” altından başka birini seçin.",
-      "branch_name": "Bu geçerli bir dal adı değil."
+      "branch_name": "Bu geçerli bir dal adı değil.",
+      "nested_repo": "Bunun içinde kendi git deposu var, bu yüzden silinmedi: {{message}}. İhtiyacınız yoksa kendiniz silin."
     },
     "sync": {
       "signed_out": "NexumAI hesabınızdan çıkış yaptınız. Eşitlemek için yeniden giriş yapın.",

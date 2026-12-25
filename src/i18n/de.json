@@ -68,7 +68,8 @@
       "detached": "Im Projektordner ist kein Branch ausgecheckt.",
       "pr_incomplete": "Ein Pull Request braucht einen Titel und einen Basis-Branch.",
       "no_base": "Der Branch oder Commit für den Start wurde nicht gefunden. Wähle unter „Branch erstellen von“ einen anderen.",
-      "branch_name": "Das ist kein gültiger Branch-Name."
+      "branch_name": "Das ist kein gültiger Branch-Name.",
+      "nested_repo": "Hierin liegt ein eigenes Git-Repository, daher wurde es nicht gelöscht: {{message}}. Wenn du es nicht brauchst, lösche es selbst."
     },
     "sync": {
       "signed_out": "Du bist von deinem NexumAI-Konto abgemeldet. Melde dich erneut an, um zu synchronisieren.",

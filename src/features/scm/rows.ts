@@ -30,6 +30,9 @@ export function tickAll(ticks: Tick[]): Tick {
   return ticks.every((x) => x === true) ? true : ticks.some((x) => x !== false) && 'indeterminate'
 }
 
+/** A file's name; git lists a repository inside this one as "folder/", which has one too. */
+export const nameOf = (path: string) => path.replace(/\/$/, '').split('/').at(-1)!
+
 /** The visible rows. `collapsed` holds the paths of the folded folders. */
 export function scmRows(
   files: ChangedFile[],
@@ -44,7 +47,7 @@ export function scmRows(
     depth
   })
   if (view === 'list') {
-    return files.map((f) => row(f.path.split('/').at(-1)!, f, 0))
+    return files.map((f) => row(nameOf(f.path), f, 0))
   }
   const rows: ScmRow[] = []
   const byPath = new Map(files.map((f) => [f.path, f]))

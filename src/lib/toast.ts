@@ -19,12 +19,17 @@ const RAW_MESSAGE = new Set([
   'issues.offline'
 ])
 
+/** A failure's text by its code; a few name what the backend's message holds. */
+function translated({ code, message }: ApiError): string {
+  return i18n.t(i18n.exists(`errors.${code}`) ? `errors.${code}` : 'errors.unknown', { message })
+}
+
 /** A failure in one line of text: the tool's own words where they say more, else its translation. */
 export function errorText(error: ApiError): string {
   if (RAW_MESSAGE.has(error.code) && error.message) {
     return error.message
   }
-  return i18n.t(i18n.exists(`errors.${error.code}`) ? `errors.${error.code}` : 'errors.unknown')
+  return translated(error)
 }
 
 /**
@@ -33,8 +38,7 @@ export function errorText(error: ApiError): string {
  * `again` adds a "Try again" button.
  */
 export function toastError(error: ApiError, again?: () => void): void {
-  const key = i18n.exists(`errors.${error.code}`) ? `errors.${error.code}` : 'errors.unknown'
-  toast.error(i18n.t(key), {
+  toast.error(translated(error), {
     id: error.code,
     // The tool's own words are the useful part of a failure, and only the backend has them.
     description: RAW_MESSAGE.has(error.code) && error.message ? error.message : undefined,

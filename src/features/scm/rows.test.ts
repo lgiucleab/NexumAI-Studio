@@ -19,6 +19,12 @@ test('a list has every file once, whichever side changed', () => {
   expect(brief(scmRows(files, 'list', new Set()))).toEqual(['a.ts', 'c.ts', 'z.md'])
 })
 
+test('a repository inside this one, which git lists as a folder, has its name', () => {
+  const nested = [f('new/lib/', undefined, '?')]
+  expect(brief(scmRows(nested, 'list', new Set()))).toEqual(['lib'])
+  expect(brief(scmRows(nested, 'tree', new Set()))).toEqual(['new/', '.lib'])
+})
+
 test('a tree has its folders, and a folded one hides what is in it', () => {
   expect(brief(scmRows(files, 'tree', new Set()))).toEqual([
     'src/',
