@@ -334,6 +334,7 @@ impl Engine {
         if self.device_id().is_none() {
             return Ok(PullReport::default());
         }
+        self.db.tx(records::reread_unknown)?;
         let mut report = PullReport::default();
         loop {
             let (stored, cursor) = self

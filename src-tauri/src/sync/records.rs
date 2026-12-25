@@ -615,6 +615,30 @@ pub fn apply(
     Ok(result)
 }
 
+/// After an app update, takes back what the version before could not read
+/// (`unknown:<id>`): with a body, `retry_orphans` applies it again; without
+/// one, it waits as `noepoch:<id>` to be opened again. What is still unknown
+/// is parked again. Does nothing while the version stays the same.
+pub fn reread_unknown(conn: &Connection) -> rusqlite::Result<()> {
+    let news = conn.execute(
+        "INSERT INTO sync_state (key, value) VALUES ('read_by', ?1)
+         ON CONFLICT (key) DO UPDATE SET value = excluded.value WHERE value <> excluded.value",
+        [env!("CARGO_PKG_VERSION")],
+    )? > 0;
+    if news {
+        conn.execute_batch(
+            "UPDATE OR IGNORE sync_state SET key = 'orphan:' || substr(key, 9)
+                 WHERE key LIKE 'unknown:%' AND json_valid(value)
+                   AND json_type(value, '$.body') = 'object';
+             UPDATE OR IGNORE sync_state
+                 SET key = 'noepoch:' || substr(key, 9), value = json_extract(value, '$.remote')
+                 WHERE key LIKE 'unknown:%' AND json_valid(value)
+                   AND json_type(value, '$.body') = 'null';",
+        )?;
+    }
+    Ok(())
+}
+
 /// Re-applies parked orphans whose parent has since arrived, until a pass
 /// places nothing more (a parked session can unblock its parked messages).
 /// Returns how many of them changed local data.
