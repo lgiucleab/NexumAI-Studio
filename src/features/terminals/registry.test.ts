@@ -202,6 +202,17 @@ test("a terminal's actions reach its xterm; an unknown key is a no-op", async ()
   await vi.waitFor(() => expect(terminals.search('terminal:a')).toEqual({ tag: 'search' }))
 })
 
+test('tells when a search has loaded, until unsubscribed', async () => {
+  const heard = vi.fn()
+  const off = terminals.onSearch(heard)
+  await terminals.start('terminal:a', opener().open)
+  await vi.waitFor(() => expect(heard).toHaveBeenCalledTimes(1))
+  off()
+  await terminals.start('terminal:b', opener().open)
+  await vi.waitFor(() => expect(terminals.search('terminal:b')).not.toBeNull())
+  expect(heard).toHaveBeenCalledTimes(1)
+})
+
 test("a link click goes to the view's handler; with no view showing it, to the system browser", async () => {
   await terminals.start('terminal:a', opener().open)
   await vi.waitFor(() => expect(linkHandler).toBeDefined())

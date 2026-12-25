@@ -18,7 +18,7 @@ import {
   type PtyMessage
 } from '../../lib/api'
 import { base64ToBytes } from '../../lib/base64'
-import type { Entry, Opener, Released } from './entry'
+import { refit, type Entry, type LinkHandler, type Opener, type Released } from './entry'
 import { termImages } from './images'
 import { park } from './park'
 import { agentTitles } from './titles'
@@ -28,11 +28,12 @@ const entries = new Map<string, Entry>()
 type Listener = (key: string, running: boolean, code?: number | null) => void
 const listeners = new Set<Listener>()
 /** Link-click handlers of the views showing a terminal, by key. */
-type LinkHandler = (event: MouseEvent, uri: string) => void
 const linkHandlers = new Map<string, LinkHandler>()
 /** Called with (key, text): a terminal's output, whole lines only (for the Browser's addresses). */
 type Watcher = (key: string, text: string) => void
 const watchers = new Set<Watcher>()
+/** Called when a terminal's addons have loaded. */
+const searchListeners = new Set<() => void>()
 /** Panes that asked to show a key before it started; `start` attaches to them. */
 const waiting = new Map<string, HTMLElement>()
 
@@ -43,14 +44,6 @@ function notify(key: string, running: boolean, code?: number | null) {
   }
   for (const fn of listeners) {
     fn(key, running, code)
-  }
-}
-
-/** Fits the terminal to its element and tells the PTY the new size. */
-function refit(e: Entry) {
-  e.fit.fit()
-  if (e.id) {
-    void ptyResize(e.id, e.term.cols, e.term.rows)
   }
 }
 
@@ -122,7 +115,10 @@ export const terminals = {
     const onLink: LinkHandler = (event, uri) =>
       (linkHandlers.get(key) ?? ((_e, u) => void openLink(u)))(event, uri)
     void setupTerminal(term, { onLink }).then(
-      (addons) => (e.addons = addons),
+      (addons) => {
+        e.addons = addons
+        searchListeners.forEach((fn) => fn())
+      },
       (err) => console.warn('[terminal] addons failed to load:', err)
     )
     term.onData((data) => e.id && void ptyWrite(e.id, data))
@@ -345,6 +341,12 @@ export const terminals = {
   /** The terminal's search addon, once its addons have loaded. */
   search(key: string): TerminalAddons['search'] | null {
     return entries.get(key)?.addons?.search ?? null
+  },
+
+  /** Calls `fn` whenever a terminal's search has loaded. Returns the unsubscribe. */
+  onSearch(fn: () => void): () => void {
+    searchListeners.add(fn)
+    return () => void searchListeners.delete(fn)
   },
 
   /** Routes `key`'s link clicks to `fn` (the view showing it). Returns the unsubscribe. */

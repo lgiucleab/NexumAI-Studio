@@ -13,6 +13,9 @@ import { errorToasts } from '../../test/toasts'
 /** What the fake registry was asked to do, in order. */
 const did: unknown[][] = []
 let selection = ''
+/** The search addon, and who hears that it loaded. */
+let search: object | null = null
+let searchLoaded = () => {}
 let onLink: ((e: MouseEvent, uri: string) => void) | null = null
 vi.mock('./registry', () => ({
   terminals: {
@@ -27,7 +30,11 @@ vi.mock('./registry', () => ({
     clear: (key: string) => did.push(['clear', key]),
     selectAll: (key: string) => did.push(['selectAll', key]),
     selection: () => selection,
-    search: () => null,
+    search: () => search,
+    onSearch: (fn: () => void) => {
+      searchLoaded = fn
+      return () => {}
+    },
     onLink: (_key: string, fn: typeof onLink) => {
       onLink = fn
       return () => (onLink = null)
@@ -65,6 +72,7 @@ beforeEach(() => {
   did.length = 0
   staged.length = 0
   selection = ''
+  search = null
   termImages.clear('terminal:t1')
   openBrowser.mockClear()
   useApp.setState({
@@ -278,4 +286,20 @@ test('a path in the output opens its file at the line', async () => {
   expect(await to.exists('src/lib')).toBe(false)
   to.open('src/a.ts', 3)
   expect(useReveal.getState().at).toMatchObject({ target: { projectId: 'p1' }, line: 3 })
+})
+
+test('find opened before the search has loaded looks once it has', () => {
+  render(<TerminalView termKey="terminal:t1" />)
+  fireEvent.keyDown(screen.getByTestId('terminal'), { key: 'f', ctrlKey: true })
+  fireEvent.change(screen.getByRole('textbox', { name: en.terminal.find.label }), {
+    target: { value: 'ready' }
+  })
+  const findNext = vi.fn(() => true)
+  search = {
+    findNext,
+    clearDecorations: () => {},
+    onDidChangeResults: () => ({ dispose: () => {} })
+  }
+  act(() => searchLoaded())
+  expect(findNext).toHaveBeenCalledWith('ready', expect.anything())
 })

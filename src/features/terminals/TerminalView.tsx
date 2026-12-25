@@ -10,6 +10,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ClipboardEvent,
   type DragEvent,
   type KeyboardEvent
@@ -54,6 +55,8 @@ export function TerminalView({ termKey, onSplit, onClose }: Props) {
   const findKeys = useKeyText('find')
   const box = useRef<HTMLDivElement>(null)
   const [find, setFind] = useState(false)
+  // Loads after the terminal shows, so find can be open before it.
+  const search = useSyncExternalStore(terminals.onSearch, () => terminals.search(termKey))
   const [step, setStep] = useState<{ dir: 1 | -1; n: number }>({ dir: 1, n: 0 })
   const follow = useContext(FollowLink)
   const [selected, setSelected] = useState(false)
@@ -268,7 +271,7 @@ export function TerminalView({ termKey, onSplit, onClose }: Props) {
       </ContextMenu>
       {find && (
         <TerminalFind
-          search={terminals.search(termKey)}
+          search={search}
           step={step}
           onClose={() => {
             setFind(false)

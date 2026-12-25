@@ -1799,11 +1799,12 @@ async fn a_question_waits_for_answers_even_with_an_allow_rule() {
             |e| matches!(e, AgentEvent::PermissionAnswered { answers: a, .. } if *a == answers)
         )
     );
-    let sent = std::fs::read_to_string(&e.stdin).unwrap();
-    assert!(
-        sent.contains(r#""answers":{"Which database?":"SQLite"}"#),
-        "{sent}"
-    );
+    // The fake CLI writes down what it reads in its own time.
+    let written = r#""answers":{"Which database?":"SQLite"}"#;
+    let got_it = |_: &[AgentEvent]| {
+        std::fs::read_to_string(&e.stdin).is_ok_and(|sent| sent.contains(written))
+    };
+    assert!(wait_for(&got, 10, got_it).await);
 }
 
 #[tokio::test]

@@ -61,6 +61,7 @@ test('a terminal that went on while the app was closed is back as it was', async
   await page.getByRole('tab', { name: 'Dev server' }).click()
   const term = page.getByTestId('terminal')
   await term.click()
+  await expect(term.locator('.xterm-helper-textarea')).toBeFocused()
   await page.keyboard.press('Control+f')
   await page.getByRole('textbox', { name: en.terminal.find.label }).fill('ready on 5173')
   await expect(page.getByText('1/1')).toBeVisible()
