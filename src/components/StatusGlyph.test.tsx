@@ -12,6 +12,13 @@ test('each state is a picture with its own name', () => {
   }
 })
 
+test('only what needs a look has a mark: a question, work or a failure', () => {
+  render(STATUSES.map((s) => <StatusGlyph key={s} status={s} />))
+  const mark = (s: (typeof STATUSES)[number]) =>
+    screen.getByRole('img', { name: en.activity.status[s] }).childElementCount
+  expect(STATUSES.filter(mark)).toEqual(['permission', 'failed', 'working'])
+})
+
 test('unread is said too', () => {
   render(<StatusGlyph status="done" unread />)
   expect(screen.getByRole('img', { name: 'Done · Unread' })).toBeInTheDocument()

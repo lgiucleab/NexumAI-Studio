@@ -15,6 +15,7 @@ import {
 import type { SavedCommand } from '../../lib/api'
 import { cn } from '../../lib/cn'
 import { useDigitText } from '../../lib/keyboard/shortcuts'
+import { useModDown } from '../../lib/platform'
 import { commandName, focusedContent, useApp } from '../../stores/app'
 import type { PaneContent } from '../../stores/layout'
 import { sameThing } from '../../stores/layout'
@@ -46,7 +47,8 @@ export function TermRow({
   onDragStart,
   menu
 }: Props) {
-  const keys = useDigitText(shortcut)
+  const digit = useDigitText(shortcut)
+  const keys = useModDown() && digit
   const { t } = useTranslation()
   return (
     <div

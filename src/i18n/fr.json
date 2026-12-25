@@ -721,7 +721,6 @@
     "noEditor": "Aucun éditeur de code trouvé",
     "newSession": "Nouveau chat",
     "addProject": "Ajouter un projet",
-    "wantsToUse": "● Veut utiliser {{tool}}",
     "noSessions": "Aucune session pour l'instant",
     "terminals": "Terminaux et commandes",
     "running": "En cours",
@@ -754,13 +753,16 @@
     "sideChats_one": "{{count}} conversation annexe",
     "sideChats_other": "{{count}} conversations annexes",
     "projects": "Projets",
-    "asks": "● A une question",
     "back": {
       "done": "terminé pendant votre absence",
       "waits": "vous attend",
       "working": "travaille encore"
     },
-    "newChatIn": "Nouveau chat dans {{name}}"
+    "newChatIn": "Nouveau chat dans {{name}}",
+    "needsAnswer": "Attend votre réponse",
+    "working": "En cours…",
+    "workingOn": "En cours : {{what}}",
+    "failed": "Arrêté par une erreur"
   },
   "shell": {
     "startupFailed": "NexumAI Studio n'a pas pu démarrer",
@@ -1132,7 +1134,6 @@
     },
     "switchAccount": "Changer de compte",
     "breadcrumbs": "Fil d'Ariane",
-    "settings": "Réglages du chat",
     "fork": "Dupliquer à partir de cette réponse",
     "own": {
       "plan": "Planifier d'abord, sans rien modifier",
@@ -1979,7 +1980,6 @@
     "markAgents": "Marquer les lignes écrites par des agents"
   },
   "compare": {
-    "button": "Comparer",
     "title": "Comparer deux conversations",
     "body": "Les deux conversations reçoivent le même prompt. Chacune travaille dans sa propre copie séparée du projet s’il utilise git.",
     "a": "Conversation A",
@@ -2321,9 +2321,6 @@
   },
   "chatMenu": {
     "openPr": "Ouvrir une PR",
-    "openIn": "Ouvrir dans",
-    "chat": "Chat",
-    "cliView": "Vue terminal",
     "pin": "Épingler",
     "unpin": "Désépingler",
     "markUnread": "Marquer comme non lu",
@@ -2341,7 +2338,7 @@
     "keepAwake": "Garder éveillé pour cette session",
     "archive": "Archiver",
     "unarchive": "Désarchiver",
-    "delete": "Supprimer",
+    "delete": "Supprimer…",
     "deleteTitle": "Supprimer « {{title}} » ?",
     "deleteBody": "La conversation et ses messages sont supprimés de NexumAI Studio sur tous les appareils. Cette action est irréversible.",
     "removeWorktree": "Supprimer aussi sa copie séparée",
@@ -2349,7 +2346,13 @@
     "unread": "Non lues",
     "archived_one": "Archivées ({{count}})",
     "archived_other": "Archivées ({{count}})",
-    "awake": "L'ordinateur reste éveillé"
+    "awake": "L'ordinateur reste éveillé",
+    "options": "Options du chat",
+    "openTerminal": "Ouvrir dans le terminal",
+    "organize": "Organiser",
+    "more": "Plus",
+    "compare": "Comparer avec un autre compte…",
+    "textSize": "Taille du texte et largeur…"
   },
   "sectionMenu": {
     "title": "Nouvelle section",

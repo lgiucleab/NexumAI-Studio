@@ -43,21 +43,29 @@ function openMenu(extra = {}) {
   return screen.getByRole('menu')
 }
 
-test('lists every item, Open PR only for a chat with a worktree', () => {
+/** Opens the menu's submenu `name`. */
+const sub = (name: string) => fireEvent.click(screen.getByRole('menuitem', { name }))
+
+test('the menu is short: ten items at most, the rest under Organize and More', () => {
   openMenu()
+  const top = screen.getAllByRole('menuitem').map((x) => x.textContent)
+  expect(top.length).toBeLessThanOrEqual(10)
   for (const name of [
-    en.chatMenu.openPr,
-    en.chatMenu.pin,
-    en.chatMenu.markUnread,
-    en.chatMenu.rename,
-    en.chatMenu.fork,
-    en.chatMenu.keepAwake,
-    en.chatMenu.archive,
-    en.chatMenu.delete
-  ]) {
-    expect(screen.getByRole('menuitem', { name: new RegExp(name) })).toBeInTheDocument()
+    'rename',
+    'pin',
+    'markUnread',
+    'openTerminal',
+    'archive',
+    'delete'
+  ] as const) {
+    expect(screen.getByRole('menuitem', { name: new RegExp(en.chatMenu[name]) })).toBeVisible()
   }
-  for (const name of [en.chatMenu.openIn, en.chatMenu.moveToSection, en.chatMenu.nestUnder]) {
+  sub(en.chatMenu.organize)
+  for (const name of [en.chatMenu.moveToSection, en.chatMenu.nestUnder]) {
+    expect(screen.getByRole('menuitem', { name })).toBeInTheDocument()
+  }
+  sub(en.chatMenu.more)
+  for (const name of [en.chatMenu.openPr, en.chatMenu.fork, en.chatMenu.keepAwake]) {
     expect(screen.getByRole('menuitem', { name })).toBeInTheDocument()
   }
 })
@@ -86,6 +94,7 @@ test('⌫ asks before deleting, and can remove the worktree too', async () => {
 
 test('a chat can be linked to an issue: only an issue address is taken', async () => {
   openMenu()
+  sub(en.chatMenu.more)
   fireEvent.click(screen.getByRole('menuitem', { name: en.links.link }))
   const box = await screen.findByRole('textbox', { name: en.links.title })
   fireEvent.change(box, { target: { value: 'https://example.com' } })
@@ -100,6 +109,7 @@ test('a chat can be linked to an issue: only an issue address is taken', async (
 
 test('a linked chat offers to open and unlink it', () => {
   openMenu({ link: 'https://github.com/o/r/pull/7' })
+  sub(en.chatMenu.more)
   expect(screen.getByRole('menuitem', { name: 'Open #7' })).toBeInTheDocument()
   fireEvent.click(screen.getByRole('menuitem', { name: en.links.unlink }))
   expect(updateSession).toHaveBeenCalledWith('s1', { link: null })
@@ -110,6 +120,7 @@ test('a parent chat sleeps or is deleted alone or with its children', async () =
     sessions: { p1: [session('s1'), session('s2', { nestParentId: 's1', worktreePath: '/w2' })] }
   })
   const menu = openMenu({ worktreePath: null })
+  sub(en.chatMenu.more)
   fireEvent.click(screen.getByRole('menuitem', { name: en.multi.sleep }))
   fireEvent.click(screen.getByRole('menuitem', { name: 'With children (1)' }))
   expect(sleep).toHaveBeenCalledWith(['s1', 's2'])

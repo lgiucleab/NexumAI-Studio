@@ -721,7 +721,6 @@
     "noEditor": "Kod düzenleyici bulunamadı",
     "newSession": "Yeni sohbet",
     "addProject": "Proje ekle",
-    "wantsToUse": "● {{tool}} kullanmak istiyor",
     "noSessions": "Henüz oturum yok",
     "terminals": "Terminaller ve komutlar",
     "running": "Çalışıyor",
@@ -754,13 +753,16 @@
     "sideChats_one": "{{count}} yan sohbet",
     "sideChats_other": "{{count}} yan sohbet",
     "projects": "Projeler",
-    "asks": "● Bir sorusu var",
     "back": {
       "done": "siz yokken bitti",
       "waits": "sizi bekliyor",
       "working": "hâlâ çalışıyor"
     },
-    "newChatIn": "{{name}} içinde yeni sohbet"
+    "newChatIn": "{{name}} içinde yeni sohbet",
+    "needsAnswer": "Yanıtını bekliyor",
+    "working": "Çalışıyor…",
+    "workingOn": "Çalışıyor: {{what}}",
+    "failed": "Bir hatayla durdu"
   },
   "shell": {
     "startupFailed": "NexumAI Studio başlatılamadı",
@@ -1132,7 +1134,6 @@
     },
     "switchAccount": "Hesap değiştir",
     "breadcrumbs": "Gezinti yolu",
-    "settings": "Sohbet ayarları",
     "fork": "Bu yanıttan çatalla",
     "own": {
       "plan": "Önce planla, henüz değiştirme",
@@ -1979,7 +1980,6 @@
     "markAgents": "Ajanların yazdığı satırları işaretle"
   },
   "compare": {
-    "button": "Karşılaştır",
     "title": "İki sohbeti karşılaştır",
     "body": "Her iki sohbet de aynı istemi alır. Proje git kullanıyorsa her biri kendi ayrı kopyasında çalışır.",
     "a": "Sohbet A",
@@ -2321,9 +2321,6 @@
   },
   "chatMenu": {
     "openPr": "PR aç",
-    "openIn": "Şununla aç",
-    "chat": "Sohbet",
-    "cliView": "Terminal görünümü",
     "pin": "Sabitle",
     "unpin": "Sabitlemeyi kaldır",
     "markUnread": "Okunmadı olarak işaretle",
@@ -2341,7 +2338,7 @@
     "keepAwake": "Bu oturum için uyanık tut",
     "archive": "Arşivle",
     "unarchive": "Arşivden çıkar",
-    "delete": "Sil",
+    "delete": "Sil…",
     "deleteTitle": "“{{title}}” silinsin mi?",
     "deleteBody": "Sohbet ve mesajları NexumAI Studio'dan tüm cihazlarda kaldırılır. Bu geri alınamaz.",
     "removeWorktree": "Ayrı kopyasını da kaldır",
@@ -2349,7 +2346,13 @@
     "unread": "Okunmamış",
     "archived_one": "Arşivlenenler ({{count}})",
     "archived_other": "Arşivlenenler ({{count}})",
-    "awake": "Bilgisayar uyanık tutuluyor"
+    "awake": "Bilgisayar uyanık tutuluyor",
+    "options": "Sohbet seçenekleri",
+    "openTerminal": "Terminalde aç",
+    "organize": "Düzenle",
+    "more": "Daha fazla",
+    "compare": "Başka bir hesapla karşılaştır…",
+    "textSize": "Metin boyutu ve genişlik…"
   },
   "sectionMenu": {
     "title": "Yeni bölüm",

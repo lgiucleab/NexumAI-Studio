@@ -29,6 +29,7 @@ test('a parent folds its children and starts new ones', async ({ page }) => {
   await expect(row(page, 'Payment form')).toBeVisible()
 
   await parent.click({ button: 'right' })
+  await page.getByRole('menuitem', { name: en.chatMenu.more }).click()
   await page.getByRole('menuitem', { name: en.multi.sleep }).click()
   await page.getByRole('menuitem', { name: 'With children (2)' }).click()
   await expect
@@ -36,6 +37,7 @@ test('a parent folds its children and starts new ones', async ({ page }) => {
     .toBe(3)
 
   await row(page, 'Payment form').click({ button: 'right' })
+  await page.getByRole('menuitem', { name: en.chatMenu.more }).click()
   await page.getByRole('menuitem', { name: en.childChats.new }).click()
   await expect(page.getByText('Child of Payment form')).toBeVisible()
   await page.getByRole('button', { name: en.childChats.detach }).click()

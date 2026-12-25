@@ -80,7 +80,7 @@ test('session row shows the attention line when a permission is pending', () => 
       onSelect={() => {}}
     />
   )
-  const line = screen.getByText(i18n.t('sidebar.wantsToUse', { tool: 'Edit' }))
+  const line = screen.getByText(en.sidebar.needsAnswer)
   expect(line).toHaveClass('text-attention-text')
 })
 
@@ -95,32 +95,53 @@ test('session row shows the last reply line otherwise', () => {
       onSelect={() => {}}
     />
   )
-  expect(screen.getByText('Tests green.')).toHaveClass('text-muted-foreground')
+  expect(screen.getByText('Tests green.')).not.toHaveClass('text-attention-text')
 })
 
-test('session row shows the shortcut for the first nine rows only', () => {
-  const { rerender } = render(
+test('the number that opens a chat shows only while the shortcut key is held', () => {
+  vi.useFakeTimers()
+  const row = (shortcut: number | null) => (
     <SessionRow
       session={session}
       account={account}
       line={null}
-      shortcut={3}
+      shortcut={shortcut}
       active={false}
       onSelect={() => {}}
     />
   )
+  const { rerender } = render(row(3))
+  expect(screen.queryByText(/3$/)).toBeNull()
+  fireEvent.keyDown(window, { key: 'Control', ctrlKey: true })
+  act(() => void vi.advanceTimersByTime(500))
   expect(screen.getByText(/3$/)).toBeInTheDocument()
-  rerender(
+  rerender(row(null))
+  expect(screen.queryByText(/3$/)).toBeNull()
+  rerender(row(3))
+  fireEvent.keyUp(window, { key: 'Control' })
+  expect(screen.queryByText(/3$/)).toBeNull()
+  vi.useRealTimers()
+})
+
+test('one plain line says what the chat is doing', () => {
+  const row = (more: object, text: string | null = 'Tests green.', failed = false) => (
     <SessionRow
-      session={session}
+      session={{ ...session, ...more }}
       account={account}
-      line={null}
+      line={text === null ? null : { kind: 'text', text }}
       shortcut={null}
       active={false}
       onSelect={() => {}}
+      lastTurnEndedAt={Date.now()}
+      failed={failed}
     />
   )
-  expect(screen.queryByText(/\d$/)).toBeNull()
+  const { rerender } = render(row({ status: 'running' }))
+  expect(screen.getByText('Working: Tests green.')).toBeInTheDocument()
+  rerender(row({ status: 'running' }, null))
+  expect(screen.getByText(en.sidebar.working)).toBeInTheDocument()
+  rerender(row({}, 'Tests green.', true))
+  expect(screen.getByText(en.sidebar.failed)).toHaveClass('text-red-text')
 })
 
 test('session row shows a clock badge with the earliest send time', () => {
@@ -139,7 +160,7 @@ test('session row shows a clock badge with the earliest send time', () => {
   expect(screen.getByLabelText(/^Queued, sends at (14|2):05/)).toBeInTheDocument()
 })
 
-test('card shows title, state, agent, account and its own branch on two lines', () => {
+test('the agent, account and branch are said on hover, not in a line of their own', () => {
   const now = 100 * 3_600_000
   render(
     <SessionRow
@@ -157,21 +178,8 @@ test('card shows title, state, agent, account and its own branch on two lines', 
   expect(screen.getByRole('img', { name: 'Done' })).toBeInTheDocument()
   // The age stays beside every state.
   expect(screen.getByText('1h')).toBeInTheDocument()
-  expect(screen.getByText('Claude · Work · nexum/fix')).toHaveClass('text-faint')
-})
-
-test("a chat in the project's folder shows only its agent and account", () => {
-  render(
-    <SessionRow
-      session={session}
-      account={account}
-      line={null}
-      shortcut={null}
-      active={false}
-      onSelect={() => {}}
-    />
-  )
-  expect(screen.getByText('Claude · Work')).toBeInTheDocument()
+  expect(screen.queryByText('Claude · Work · nexum/fix')).toBeNull()
+  expect(screen.getByRole('button')).toHaveAttribute('title', 'Claude · Work · nexum/fix')
 })
 
 test('failed checks are a red chip that opens them, not the chat', () => {

@@ -1,11 +1,10 @@
 /**
- * One session card in the sidebar. Line 1: its status mark, title (bold while unread), account dot,
- * pin and keep-awake marks, side-chat mark, queued-prompt clock, ⌘n number
- * and how long since it last did something, or how it was found if it went on while the app was
- * closed, until it is opened. A chat nested
- * under another is indented by `depth`.
- * Then the status line (teal when waiting for a permission answer), and a
- * last line with the agent, its account and the branch of its own worktree, in faint.
+ * One session card in the sidebar. Line 1: its status mark (only when it means something), title
+ * (bold while unread) and how long since it last did something, or the keys that open it while the
+ * shortcut key is held. Line 2: what is happening in plain words (amber when it waits for an
+ * answer, red after an error), then the small marks: pin, muted, host, failed checks, side chats,
+ * nested chats, queued prompt, link. Agent, account and branch are the row's tooltip. A chat
+ * nested under another is indented by `depth`.
  */
 import { useEffect, type DragEvent, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -18,6 +17,7 @@ import type { Account, Session } from '../../lib/api'
 import { cn } from '../../lib/cn'
 import { hostOf } from '../../lib/place'
 import { useDigitText } from '../../lib/keyboard/shortcuts'
+import { useModDown } from '../../lib/platform'
 import { HostChip } from '../ssh/HostDot'
 import { MutedMark } from '../notifications/MuteItems'
 import { LinkMark } from '../links/LinkMark'
@@ -82,9 +82,9 @@ export function SessionRow({
   now
 }: Props) {
   const clockNow = useNow()
-  const keys = useDigitText(shortcut)
+  const digit = useDigitText(shortcut)
+  const keys = useModDown() && digit
   const { t, i18n } = useTranslation()
-  const color = account?.color ?? '#64646c'
   const host = hostOf(account?.configDir)
   const at = now ?? clockNow
   const terminal = useApp((s) => s.titles[`cli:${session.id}`])
@@ -108,12 +108,33 @@ export function SessionRow({
       useBack.setState({ [session.id]: undefined })
     }
   }, [active, went, session.id])
+  const text = line?.kind === 'text' ? line.text : ''
+  /** What is happening, in one plain line. */
+  const says = back
+    ? t(`sidebar.back.${back}`)
+    : status === 'permission'
+      ? t('sidebar.needsAnswer')
+      : status === 'working'
+        ? text
+          ? t('sidebar.workingOn', { what: text })
+          : t('sidebar.working')
+        : status === 'failed'
+          ? t('sidebar.failed')
+          : text
   const age = formatAge(Math.max(0, at - (session.lastActivityAt ?? session.createdAt)))
   return (
     <button
       type="button"
       onClick={onSelect}
       aria-pressed={selected || undefined}
+      title={[
+        t(`clients.${session.client}`),
+        account?.name,
+        session.repos.join(', '),
+        session.branch
+      ]
+        .filter(Boolean)
+        .join(' · ')}
       draggable={onDragStart !== undefined}
       onDragStart={onDragStart}
       // Nested chats step in 14 px a level.
@@ -129,14 +150,30 @@ export function SessionRow({
       )}
     >
       <span className="min-w-0 flex-1">
-        <span className="flex items-center justify-between gap-2">
-          <span className={cn('truncate', session.unread && 'font-semibold')}>
+        <span className="flex items-baseline gap-2">
+          <span className={cn('min-w-0 flex-1 truncate', session.unread && 'font-semibold')}>
             {session.title}
-            <span
-              className="ml-1.5 inline-block h-[7px] w-[7px] rounded-full align-[1px]"
-              style={{ background: color }}
-            />
           </span>
+          {keys ? (
+            <Kbd>{keys}</Kbd>
+          ) : (
+            <span className="flex-none text-[12px] text-faint">
+              {t(`sidebar.age.${age.unit}`, { n: age.n })}
+            </span>
+          )}
+        </span>
+        <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
+          {says && (
+            <span
+              className={cn(
+                'min-w-0 truncate',
+                status === 'permission' && 'text-attention-text',
+                status === 'failed' && !back && 'text-red-text'
+              )}
+            >
+              {says}
+            </span>
+          )}
           {session.pinned && (
             <PinIcon
               role="img"
@@ -203,6 +240,7 @@ export function SessionRow({
               {kids}
             </span>
           )}
+          {session.link && <LinkMark url={session.link} />}
           {queuedAt != null && (
             <span
               aria-label={t('queue.badge', { time: clock(queuedAt, i18n.language) })}
@@ -211,37 +249,6 @@ export function SessionRow({
               <ClockIcon width={11} height={11} />
               {clock(queuedAt, i18n.language)}
             </span>
-          )}
-          {keys && <Kbd>{keys}</Kbd>}
-          {!back && (
-            <span className="flex-none font-mono text-[12px] text-faint">
-              {t(`sidebar.age.${age.unit}`, { n: age.n })}
-            </span>
-          )}
-        </span>
-        {line?.kind === 'needs' && (
-          <span className="block pr-3 text-[13px] text-attention-text">
-            {line.asks ? t('sidebar.asks') : t('sidebar.wantsToUse', { tool: line.tool })}
-          </span>
-        )}
-        {line?.kind === 'text' && (
-          <span className="block truncate pr-3 text-[13px] text-muted-foreground">{line.text}</span>
-        )}
-        <span className="flex items-center gap-2 text-faint">
-          <span className="truncate text-[12px] text-faint">
-            {[
-              t(`clients.${session.client}`),
-              account?.name,
-              session.repos.join(', '),
-              session.branch
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </span>
-          {session.link && <LinkMark url={session.link} />}
-          {/* Not up there: it is too long to leave the title any room. */}
-          {back && (
-            <span className="ml-auto flex-none text-[12px]">{t(`sidebar.back.${back}`)}</span>
           )}
         </span>
       </span>

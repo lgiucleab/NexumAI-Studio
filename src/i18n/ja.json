@@ -721,7 +721,6 @@
     "noEditor": "コードエディタが見つかりません",
     "newSession": "新しいチャット",
     "addProject": "プロジェクトを追加",
-    "wantsToUse": "● {{tool}} の使用を求めています",
     "noSessions": "セッションはまだありません",
     "terminals": "ターミナルとコマンド",
     "running": "実行中",
@@ -754,13 +753,16 @@
     "sideChats_one": "サイドチャット {{count}} 件",
     "sideChats_other": "サイドチャット {{count}} 件",
     "projects": "プロジェクト",
-    "asks": "● 質問があります",
     "back": {
       "done": "離席中に完了",
       "waits": "あなたを待っています",
       "working": "まだ作業中"
     },
-    "newChatIn": "{{name}} で新しいチャット"
+    "newChatIn": "{{name}} で新しいチャット",
+    "needsAnswer": "回答が必要です",
+    "working": "作業中…",
+    "workingOn": "作業中: {{what}}",
+    "failed": "エラーで停止しました"
   },
   "shell": {
     "startupFailed": "NexumAI Studio を起動できませんでした",
@@ -1132,7 +1134,6 @@
     },
     "switchAccount": "アカウントを切り替え",
     "breadcrumbs": "パンくずリスト",
-    "settings": "チャットの設定",
     "fork": "この回答からフォーク",
     "own": {
       "plan": "まず計画し、まだ変更しない",
@@ -1978,7 +1979,6 @@
     "markAgents": "エージェントが書いた行に印を付ける"
   },
   "compare": {
-    "button": "比較",
     "title": "2 つのチャットを比較",
     "body": "両方のチャットに同じプロンプトが送られます。プロジェクトが git を使っていれば、それぞれ個別コピーで作業します。",
     "a": "チャット A",
@@ -2320,9 +2320,6 @@
   },
   "chatMenu": {
     "openPr": "PR を開く",
-    "openIn": "開く",
-    "chat": "チャット",
-    "cliView": "ターミナルビュー",
     "pin": "ピン留め",
     "unpin": "ピン留めを解除",
     "markUnread": "未読にする",
@@ -2340,7 +2337,7 @@
     "keepAwake": "このセッション中はスリープさせない",
     "archive": "アーカイブ",
     "unarchive": "アーカイブを解除",
-    "delete": "削除",
+    "delete": "削除…",
     "deleteTitle": "「{{title}}」を削除しますか?",
     "deleteBody": "チャットとそのメッセージは、すべてのデバイスの NexumAI Studio から削除されます。この操作は元に戻せません。",
     "removeWorktree": "個別コピーも削除",
@@ -2348,7 +2345,13 @@
     "unread": "未読",
     "archived_one": "アーカイブ済み({{count}})",
     "archived_other": "アーカイブ済み({{count}})",
-    "awake": "コンピュータをスリープさせません"
+    "awake": "コンピュータをスリープさせません",
+    "options": "チャットのオプション",
+    "openTerminal": "ターミナルで開く",
+    "organize": "整理",
+    "more": "その他",
+    "compare": "別のアカウントと比較…",
+    "textSize": "文字サイズと幅…"
   },
   "sectionMenu": {
     "title": "新規セクション",

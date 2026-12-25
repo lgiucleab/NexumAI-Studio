@@ -721,7 +721,6 @@
     "noEditor": "未找到代码编辑器",
     "newSession": "新建聊天",
     "addProject": "添加项目",
-    "wantsToUse": "● 想使用 {{tool}}",
     "noSessions": "暂无会话",
     "terminals": "终端和命令",
     "running": "运行中",
@@ -754,13 +753,16 @@
     "sideChats_one": "{{count}} 个侧边聊天",
     "sideChats_other": "{{count}} 个侧边聊天",
     "projects": "项目",
-    "asks": "● 有问题要问",
     "back": {
       "done": "在你离开时已完成",
       "waits": "正在等你",
       "working": "仍在工作"
     },
-    "newChatIn": "在 {{name}} 中新建聊天"
+    "newChatIn": "在 {{name}} 中新建聊天",
+    "needsAnswer": "需要你的回答",
+    "working": "正在工作…",
+    "workingOn": "正在工作：{{what}}",
+    "failed": "因错误停止"
   },
   "shell": {
     "startupFailed": "NexumAI Studio 无法启动",
@@ -1132,7 +1134,6 @@
     },
     "switchAccount": "切换账户",
     "breadcrumbs": "面包屑",
-    "settings": "聊天设置",
     "fork": "从此回复分叉",
     "own": {
       "plan": "先计划，暂不更改",
@@ -1978,7 +1979,6 @@
     "markAgents": "标记智能体编写的行"
   },
   "compare": {
-    "button": "对比",
     "title": "对比两个聊天",
     "body": "两个聊天收到相同的提示。如果项目使用 git，各自在自己的独立副本中工作。",
     "a": "聊天 A",
@@ -2320,9 +2320,6 @@
   },
   "chatMenu": {
     "openPr": "创建 PR",
-    "openIn": "打开方式",
-    "chat": "聊天",
-    "cliView": "终端视图",
     "pin": "置顶",
     "unpin": "取消置顶",
     "markUnread": "标为未读",
@@ -2340,7 +2337,7 @@
     "keepAwake": "此会话期间保持唤醒",
     "archive": "归档",
     "unarchive": "取消归档",
-    "delete": "删除",
+    "delete": "删除…",
     "deleteTitle": "删除“{{title}}”？",
     "deleteBody": "该聊天及其消息将从所有设备上的 NexumAI Studio 中移除。此操作无法撤销。",
     "removeWorktree": "同时移除其独立副本",
@@ -2348,7 +2345,13 @@
     "unread": "未读",
     "archived_one": "已归档（{{count}}）",
     "archived_other": "已归档（{{count}}）",
-    "awake": "正在保持电脑唤醒"
+    "awake": "正在保持电脑唤醒",
+    "options": "聊天选项",
+    "openTerminal": "在终端中打开",
+    "organize": "整理",
+    "more": "更多",
+    "compare": "与另一个账号比较…",
+    "textSize": "文字大小和宽度…"
   },
   "sectionMenu": {
     "title": "新建分区",

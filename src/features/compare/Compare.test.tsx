@@ -1,13 +1,17 @@
 /** Tests for Compare: the start dialog and the bar that sends to both chats. */
-import userEvent from '@testing-library/user-event'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import '../../i18n'
+import en from '../../i18n/en.json'
 import type { Account, Session } from '../../lib/api'
 import { useApp } from '../../stores/app'
 import { CompareBar } from './CompareBar'
-import { CompareButton, CompareDialog } from './CompareDialog'
-import { TooltipProvider } from '../../components/ui/tooltip'
+import { CompareDialog, CompareItem } from './CompareDialog'
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuTrigger
+} from '../../components/ui/context-menu'
 
 const acc = (id: string, name: string): Account => ({
   id,
@@ -63,14 +67,31 @@ test('the bar sends to both, stops both and closes', () => {
   expect(log).toEqual([['send', 'again'], ['stop'], ['close']])
 })
 
-test("an OpenCode account doesn't count toward Compare", () => {
+test('the menu offers Compare with two usable Claude accounts, and says so without them', () => {
+  const opened = vi.fn()
+  const open = () => {
+    const view = render(
+      <ContextMenu>
+        <ContextMenuTrigger>chat</ContextMenuTrigger>
+        <ContextMenuContent>
+          <CompareItem onOpen={opened} />
+        </ContextMenuContent>
+      </ContextMenu>
+    )
+    fireEvent.contextMenu(screen.getByText('chat'))
+    return view
+  }
+  const view = open()
+  fireEvent.click(screen.getByRole('menuitem', { name: en.chatMenu.compare }))
+  expect(opened).toHaveBeenCalledTimes(1)
+  view.unmount()
+  // An OpenCode account doesn't count.
   useApp.setState({ accounts: [acc('a1', 'Work'), { ...acc('o1', 'Free'), client: 'open_code' }] })
-  render(
-    <TooltipProvider>
-      <CompareButton onOpen={() => {}} />
-    </TooltipProvider>
+  open()
+  expect(screen.getByRole('menuitem', { name: en.compare.needTwo })).toHaveAttribute(
+    'aria-disabled',
+    'true'
   )
-  expect(screen.getByRole('button', { name: 'Compare' })).toHaveAttribute('aria-disabled', 'true')
 })
 
 test('with one account the dialog says a second one is needed', () => {
@@ -78,32 +99,4 @@ test('with one account the dialog says a second one is needed', () => {
   render(<CompareDialog projectId="p1" accountId="a1" onClose={() => {}} />)
   expect(screen.getByText('Pick two different accounts')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Start' })).toBeDisabled()
-})
-
-test('the Compare button needs two usable accounts, and says so when greyed out', async () => {
-  const opened: number[] = []
-  const view = render(
-    <TooltipProvider>
-      <CompareButton onOpen={() => opened.push(1)} />
-    </TooltipProvider>
-  )
-  fireEvent.click(screen.getByRole('button', { name: 'Compare' }))
-  expect(opened).toEqual([1])
-  view.unmount()
-  useApp.setState({ accounts: [acc('a1', 'Work')] })
-  render(
-    <TooltipProvider>
-      <CompareButton onOpen={() => opened.push(2)} />
-    </TooltipProvider>
-  )
-  const button = screen.getByRole('button', { name: 'Compare' })
-  expect(button).toHaveAttribute('aria-disabled', 'true')
-  // React Aria shows tooltips on keyboard focus.
-  await userEvent.tab()
-  expect(button).toHaveFocus()
-  expect(
-    (await screen.findAllByText('Needs two signed-in Claude accounts')).length
-  ).toBeGreaterThan(0)
-  fireEvent.click(button)
-  expect(opened).toEqual([1])
 })

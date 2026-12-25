@@ -721,7 +721,6 @@
     "noEditor": "No code editor found",
     "newSession": "New chat",
     "addProject": "Add project",
-    "wantsToUse": "● Wants to use {{tool}}",
     "noSessions": "No sessions yet",
     "terminals": "Terminals and commands",
     "running": "Running",
@@ -754,13 +753,16 @@
     "sideChats_one": "{{count}} side chat",
     "sideChats_other": "{{count}} side chats",
     "projects": "Projects",
-    "asks": "● Has a question",
     "back": {
       "done": "finished while you were away",
       "waits": "waits for you",
       "working": "still working"
     },
-    "newChatIn": "New chat in {{name}}"
+    "newChatIn": "New chat in {{name}}",
+    "needsAnswer": "Needs your answer",
+    "working": "Working…",
+    "workingOn": "Working: {{what}}",
+    "failed": "Stopped with an error"
   },
   "shell": {
     "startupFailed": "NexumAI Studio could not start",
@@ -1132,7 +1134,6 @@
     },
     "switchAccount": "Switch account",
     "breadcrumbs": "Breadcrumb",
-    "settings": "Chat settings",
     "fork": "Fork from this response",
     "own": {
       "plan": "Plan first, change nothing yet",
@@ -1979,7 +1980,6 @@
     "markAgents": "Mark lines written by agents"
   },
   "compare": {
-    "button": "Compare",
     "title": "Compare two chats",
     "body": "Both chats get the same prompt. Each works in its own separate copy of the project when it uses git.",
     "a": "Chat A",
@@ -2321,9 +2321,6 @@
   },
   "chatMenu": {
     "openPr": "Open PR",
-    "openIn": "Open in",
-    "chat": "Chat",
-    "cliView": "Terminal view",
     "pin": "Pin",
     "unpin": "Unpin",
     "markUnread": "Mark as unread",
@@ -2341,7 +2338,7 @@
     "keepAwake": "Keep awake for this session",
     "archive": "Archive",
     "unarchive": "Unarchive",
-    "delete": "Delete",
+    "delete": "Delete…",
     "deleteTitle": "Delete “{{title}}”?",
     "deleteBody": "The chat and its messages are removed from NexumAI Studio on every device. This cannot be undone.",
     "removeWorktree": "Also remove its separate copy",
@@ -2349,7 +2346,13 @@
     "unread": "Unread",
     "archived_one": "Archived ({{count}})",
     "archived_other": "Archived ({{count}})",
-    "awake": "Keeping the computer awake"
+    "awake": "Keeping the computer awake",
+    "options": "Chat options",
+    "openTerminal": "Open in terminal",
+    "organize": "Organize",
+    "more": "More",
+    "compare": "Compare with another account…",
+    "textSize": "Text size and width…"
   },
   "sectionMenu": {
     "title": "New section",

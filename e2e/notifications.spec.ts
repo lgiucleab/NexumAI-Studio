@@ -22,6 +22,7 @@ test('each kind has its sound, and a chat can be muted', async ({ page }) => {
   await page.goto('/e2e/index.html')
   const chat = page.getByRole('button', { name: session.title }).first()
   await chat.click({ button: 'right' })
+  await page.getByRole('menuitem', { name: en.chatMenu.more }).click()
   await page.getByRole('menuitem', { name: N.mute }).click()
   await expect(page.getByRole('img', { name: N.muted })).toBeVisible()
 

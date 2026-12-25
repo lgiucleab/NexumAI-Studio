@@ -27,14 +27,7 @@ function Harness() {
     <TooltipProvider>
       <WindowButtons work />
       <Sidebar />
-      <ChatHeader
-        client="claude"
-        projectName=""
-        title={TITLE}
-        account={undefined}
-        branch={null}
-        viewSwitch={null}
-      />
+      <ChatHeader projectName="" title={TITLE} />
     </TooltipProvider>
   )
 }

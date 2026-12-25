@@ -187,8 +187,9 @@ test('an empty side of a split searches agents and files: / focuses the search, 
   expect(focusedTab(layout())).toEqual(chat('s2'))
 })
 
-test('a single group with a chat keeps the full chat header and its Chat / CLI switch', () => {
-  useApp.setState({ layouts: { p1: layoutOf(chat('s1')) } })
+test('a single group with a chat keeps the full chat header, with the way back while the chat is in its terminal', () => {
+  const cli = { ...chat('s1'), view: 'cli' as const }
+  useApp.setState({ layouts: { p1: layoutOf(cli) } })
   render(
     <>
       <WindowButtons work />

@@ -721,7 +721,6 @@
     "noEditor": "No se encontró ningún editor de código",
     "newSession": "Nuevo chat",
     "addProject": "Añadir proyecto",
-    "wantsToUse": "● Quiere usar {{tool}}",
     "noSessions": "Aún no hay sesiones",
     "terminals": "Terminales y comandos",
     "running": "En marcha",
@@ -754,13 +753,16 @@
     "sideChats_one": "{{count}} chat lateral",
     "sideChats_other": "{{count}} chats laterales",
     "projects": "Proyectos",
-    "asks": "● Tiene una pregunta",
     "back": {
       "done": "terminó mientras no estabas",
       "waits": "te espera",
       "working": "sigue trabajando"
     },
-    "newChatIn": "Nuevo chat en {{name}}"
+    "newChatIn": "Nuevo chat en {{name}}",
+    "needsAnswer": "Necesita tu respuesta",
+    "working": "Trabajando…",
+    "workingOn": "Trabajando: {{what}}",
+    "failed": "Se detuvo con un error"
   },
   "shell": {
     "startupFailed": "NexumAI Studio no se pudo iniciar",
@@ -1132,7 +1134,6 @@
     },
     "switchAccount": "Cambiar de cuenta",
     "breadcrumbs": "Ruta",
-    "settings": "Ajustes del chat",
     "fork": "Bifurcar desde esta respuesta",
     "own": {
       "plan": "Planificar primero, sin cambiar nada aún",
@@ -1979,7 +1980,6 @@
     "markAgents": "Marcar las líneas escritas por agentes"
   },
   "compare": {
-    "button": "Comparar",
     "title": "Comparar dos chats",
     "body": "Los dos chats reciben el mismo mensaje. Cada uno trabaja en su propia copia separada del proyecto si este usa git.",
     "a": "Chat A",
@@ -2321,9 +2321,6 @@
   },
   "chatMenu": {
     "openPr": "Abrir PR",
-    "openIn": "Abrir en",
-    "chat": "Chat",
-    "cliView": "Vista de terminal",
     "pin": "Fijar",
     "unpin": "Dejar de fijar",
     "markUnread": "Marcar como no leído",
@@ -2341,7 +2338,7 @@
     "keepAwake": "Mantener activo durante esta sesión",
     "archive": "Archivar",
     "unarchive": "Desarchivar",
-    "delete": "Eliminar",
+    "delete": "Eliminar…",
     "deleteTitle": "¿Eliminar «{{title}}»?",
     "deleteBody": "El chat y sus mensajes se quitan de NexumAI Studio en todos los dispositivos. No se puede deshacer.",
     "removeWorktree": "Quitar también su copia separada",
@@ -2349,7 +2346,13 @@
     "unread": "No leído",
     "archived_one": "Archivados ({{count}})",
     "archived_other": "Archivados ({{count}})",
-    "awake": "Manteniendo el ordenador activo"
+    "awake": "Manteniendo el ordenador activo",
+    "options": "Opciones del chat",
+    "openTerminal": "Abrir en la terminal",
+    "organize": "Organizar",
+    "more": "Más",
+    "compare": "Comparar con otra cuenta…",
+    "textSize": "Tamaño del texto y ancho…"
   },
   "sectionMenu": {
     "title": "Nueva sección",

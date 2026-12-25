@@ -5,14 +5,13 @@
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
 import { useTranslation } from 'react-i18next'
-import { Check, CircleCheck, MessageCircleQuestion } from 'lucide-react'
 import { cn } from '../lib/cn'
 
 /** The states: needs you, failed, working, done, idle. */
 export const STATUSES = ['permission', 'failed', 'working', 'done', 'idle'] as const
 export type Status = (typeof STATUSES)[number]
 
-/** A spinner, a question, a red dot, a check (in a circle while unread) or a grey dot. */
+/** An amber dot, a red dot or a spinner; done and idle have a name but no mark: nothing to look at. */
 export function StatusGlyph({
   status,
   unread = false,
@@ -37,20 +36,13 @@ export function StatusGlyph({
       {status === 'working' && (
         <span
           className={cn(
-            'animate-spin rounded-full border-2 border-yellow-500 border-r-transparent',
+            'animate-spin rounded-full border-2 border-theme-accent border-r-transparent',
             box
           )}
         />
       )}
-      {status === 'permission' && <MessageCircleQuestion className={cn(box, 'text-orange-500')} />}
+      {status === 'permission' && <span className={cn('rounded-full bg-attention', dot)} />}
       {status === 'failed' && <span className={cn('rounded-full bg-destructive', dot)} />}
-      {status === 'done' &&
-        (unread ? (
-          <CircleCheck className={cn(box, 'text-emerald-500')} />
-        ) : (
-          <Check className={cn(box, 'text-emerald-500')} />
-        ))}
-      {status === 'idle' && <span className={cn('rounded-full bg-muted-foreground/50', dot)} />}
     </span>
   )
 }

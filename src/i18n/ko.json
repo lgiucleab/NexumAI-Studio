@@ -721,7 +721,6 @@
     "noEditor": "코드 편집기를 찾지 못함",
     "newSession": "새 채팅",
     "addProject": "프로젝트 추가",
-    "wantsToUse": "● {{tool}} 사용 요청",
     "noSessions": "아직 세션이 없습니다",
     "terminals": "터미널 및 명령",
     "running": "실행 중",
@@ -754,13 +753,16 @@
     "sideChats_one": "사이드 채팅 {{count}}개",
     "sideChats_other": "사이드 채팅 {{count}}개",
     "projects": "프로젝트",
-    "asks": "● 질문이 있습니다",
     "back": {
       "done": "자리를 비운 사이 완료됨",
       "waits": "기다리는 중",
       "working": "아직 작업 중"
     },
-    "newChatIn": "{{name}}에서 새 채팅"
+    "newChatIn": "{{name}}에서 새 채팅",
+    "needsAnswer": "답변이 필요합니다",
+    "working": "작업 중…",
+    "workingOn": "작업 중: {{what}}",
+    "failed": "오류로 중지됨"
   },
   "shell": {
     "startupFailed": "NexumAI Studio를 시작하지 못했습니다",
@@ -1132,7 +1134,6 @@
     },
     "switchAccount": "계정 전환",
     "breadcrumbs": "이동 경로",
-    "settings": "채팅 설정",
     "fork": "이 응답에서 포크",
     "own": {
       "plan": "먼저 계획만, 아직 변경 안 함",
@@ -1978,7 +1979,6 @@
     "markAgents": "에이전트가 작성한 줄 표시"
   },
   "compare": {
-    "button": "비교",
     "title": "채팅 두 개 비교",
     "body": "두 채팅이 같은 프롬프트를 받습니다. 프로젝트가 git을 사용하면 각각 별도 사본에서 작업합니다.",
     "a": "채팅 A",
@@ -2320,9 +2320,6 @@
   },
   "chatMenu": {
     "openPr": "PR 열기",
-    "openIn": "다음에서 열기",
-    "chat": "채팅",
-    "cliView": "터미널 보기",
     "pin": "고정",
     "unpin": "고정 해제",
     "markUnread": "읽지 않음으로 표시",
@@ -2340,7 +2337,7 @@
     "keepAwake": "이 세션 동안 절전 방지",
     "archive": "보관",
     "unarchive": "보관 해제",
-    "delete": "삭제",
+    "delete": "삭제…",
     "deleteTitle": "“{{title}}”을(를) 삭제할까요?",
     "deleteBody": "채팅과 메시지가 모든 기기의 NexumAI Studio에서 삭제됩니다. 이 작업은 되돌릴 수 없습니다.",
     "removeWorktree": "별도 사본도 제거",
@@ -2348,7 +2345,13 @@
     "unread": "읽지 않음",
     "archived_one": "보관됨({{count}})",
     "archived_other": "보관됨({{count}})",
-    "awake": "컴퓨터 절전 방지 중"
+    "awake": "컴퓨터 절전 방지 중",
+    "options": "채팅 옵션",
+    "openTerminal": "터미널에서 열기",
+    "organize": "정리",
+    "more": "더 보기",
+    "compare": "다른 계정과 비교…",
+    "textSize": "글자 크기와 너비…"
   },
   "sectionMenu": {
     "title": "새 섹션",

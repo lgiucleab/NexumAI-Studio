@@ -3,11 +3,11 @@
  * side by side and sends the prompt to both (see `startCompare`).
  */
 import { Button } from '@/components/ui/button'
+import { ColumnsIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ContextMenuItem } from '../../components/ui/context-menu'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog'
-import { Tip } from '../../components/ui/tooltip'
-import { cn } from '../../lib/cn'
 import { Choice } from '../automations/Choice'
 import { claudeAccounts, useApp } from '../../stores/app'
 
@@ -21,24 +21,16 @@ function useUsable() {
   })
 }
 
-/** The header's Compare button; greyed out, with the reason, until two accounts can answer. */
-export function CompareButton({ onOpen }: { onOpen: () => void }) {
+/** Compare in a chat's menu; greyed out, with the reason, until two accounts can answer. */
+export function CompareItem({ onOpen }: { onOpen: () => void }) {
   const { t } = useTranslation()
   const ready = useUsable().length >= 2
-  const button = (
-    <Button
-      type="button"
-      // aria-disabled, not disabled: the tooltip still shows on hover.
-      aria-disabled={!ready || undefined}
-      onClick={() => ready && onOpen()}
-      variant="outline"
-      size="toolbar"
-      className={cn(!ready && 'cursor-default opacity-50')}
-    >
-      {t('compare.button')}
-    </Button>
+  return (
+    <ContextMenuItem disabled={!ready} onSelect={onOpen}>
+      <ColumnsIcon aria-hidden />
+      {t(ready ? 'chatMenu.compare' : 'compare.needTwo')}
+    </ContextMenuItem>
   )
-  return ready ? button : <Tip label={t('compare.needTwo')}>{button}</Tip>
 }
 
 /** Props: the project and the account chat A starts on; `onStarted` runs once both chats are open. */

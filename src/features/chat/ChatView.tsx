@@ -40,12 +40,12 @@ import { HandOverCard } from '../teams/HandOverCard'
 import { TerminalView } from '../terminals/TerminalView'
 import { ViewSwitch } from '../panes/ViewSwitch'
 import { ChatHeader } from './ChatHeader'
-import { ChatSettingsMenu } from './ChatSettingsMenu'
 import { useChatAppearance } from '../../lib/chat-appearance'
 import { useTerminalTheme } from '../../lib/terminal/colors'
 import { Composer, type Options } from './Composer'
 import { ChatTranscript } from './ChatTranscript'
-import { MessageSquare } from 'lucide-react'
+import { ALargeSmallIcon, MessageSquare } from 'lucide-react'
+import { ContextMenuItem } from '../../components/ui/context-menu'
 import { EmptyState } from '../../components/ui/empty-state'
 import { ChatEmpty } from './ChatEmpty'
 import { StartMore, StartTitle } from './StartScreen'
@@ -54,7 +54,7 @@ import { PonytailBand } from './PonytailBand'
 import { questionsOf } from './questions'
 import type { RewindTarget } from './rewind'
 import { RewindDialog } from './RewindDialog'
-import { CompareButton, CompareDialog } from '../compare/CompareDialog'
+import { CompareDialog, CompareItem } from '../compare/CompareDialog'
 import { HandedOffNote } from './HandOff'
 import { LimitBar } from './LimitBar'
 import { McpApp } from './mcp-app/McpApp'
@@ -429,36 +429,28 @@ export function ChatView({ content, compact }: Props) {
     >
       {!compact && (
         <ChatHeader
-          client={account?.client ?? 'claude'}
           projectName={state.projects.find((p) => p.id === projectId)?.name ?? ''}
           title={made?.title ?? t('chat.newSession')}
-          account={account}
-          branch={session?.branch ?? null}
-          actions={
+          session={session}
+          more={
             <>
-              {!remote && !creation && projectId && (
-                <CompareButton onOpen={() => setComparing(true)} />
-              )}
-              <ChatSettingsMenu />
+              {!remote && <CompareItem onOpen={() => setComparing(true)} />}
+              <ContextMenuItem onSelect={() => useSettings.getState().show('appearance')}>
+                <ALargeSmallIcon aria-hidden />
+                {t('chatMenu.textSize')}
+              </ContextMenuItem>
             </>
           }
-          targets={remote || creation ? undefined : targets}
-          onSwitch={onSwitch}
-          viewSwitch={
-            remote ? (
-              <span className="flex gap-1.5 text-[12px] text-muted-foreground">
-                <span className="rounded-full border border-input px-2 py-px">
-                  {t('sidebar.fromOther')}
-                </span>
-                <span className="rounded-full border border-input px-2 py-px">
-                  {t('chat.remote.readOnly')}
-                </span>
-              </span>
-            ) : session && content.kind === 'session' ? (
-              <ViewSwitch session={session} view={content.view} />
-            ) : null
-          }
-        />
+        >
+          {remote ? (
+            <span className="flex gap-2.5 text-[13px] text-muted-foreground">
+              <span>{t('sidebar.fromOther')}</span>
+              <span>{t('chat.remote.readOnly')}</span>
+            </span>
+          ) : session && cli ? (
+            <ViewSwitch session={session} view="cli" />
+          ) : null}
+        </ChatHeader>
       )}
       <AwayBar host={onHost} running={running} />
       {cli ? (
