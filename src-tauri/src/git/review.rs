@@ -447,7 +447,8 @@ mod tests {
             .await
             .unwrap();
         let text = std::fs::read_to_string(d.path().join("a.txt")).unwrap();
-        assert_eq!(text, "a\nb\n");
+        // CRLF with `core.autocrlf=true` (Windows runners), as above.
+        assert_eq!(text.replace("\r\n", "\n"), "a\nb\n");
     }
 
     #[tokio::test]
