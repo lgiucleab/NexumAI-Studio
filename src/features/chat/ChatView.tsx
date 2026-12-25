@@ -617,12 +617,7 @@ export function ChatView({ content, compact }: Props) {
       {!cli && !remote && !inCompare && (
         <Composer
           followUps={followUps}
-          // A draft remounts when the Jump palette prefills it.
-          key={
-            content.kind === 'draft'
-              ? `${content.projectId}:${state.prefill[content.projectId] ?? ''}`
-              : composerKey
-          }
+          key={composerKey}
           place={placePath && !host ? { path: ownPath(placePath), branch: placeBranch } : undefined}
           account={account}
           accounts={accounts}
@@ -634,7 +629,11 @@ export function ChatView({ content, compact }: Props) {
               : state.prefillFiles[composerId]
           }
           onTyped={onTyped}
-          onLeave={session ? (text, files) => state.keepTyped(session.id, text, files) : undefined}
+          onLeave={
+            session || content.kind === 'draft'
+              ? (text, files) => state.keepTyped(composerId, text, files)
+              : undefined
+          }
           placeholder={
             creation && t(creation.error ? 'creating.retryToSend' : 'creating.placeholder')
           }
@@ -648,15 +647,16 @@ export function ChatView({ content, compact }: Props) {
               useCreating.getState().queue(creation.id, { text, attachments })
               return true
             }
-            if (content.kind === 'draft') {
-              return send({ draftProjectId: content.projectId }, text, attachments)
-            }
-            const sent = await send({ sessionId: content.id }, text, attachments)
-            if (sent) {
-              // Used once, or it would be back after a look at another tab.
-              state.clearPrefill(content.id)
-            }
-            return sent
+            // Used once, or it would be back after a look at another tab. Before the send, which
+            // takes a while: what is typed and left meanwhile stays.
+            state.clearPrefill(composerId)
+            return send(
+              content.kind === 'draft'
+                ? { draftProjectId: content.projectId }
+                : { sessionId: content.id },
+              text,
+              attachments
+            )
           }}
           pickFiles={api.attachmentsPick}
           stageFile={api.attachmentsStage}

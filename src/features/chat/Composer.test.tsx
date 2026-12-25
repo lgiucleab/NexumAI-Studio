@@ -5,7 +5,7 @@ import type { ReactElement } from 'react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import en from '../../i18n/en.json'
-import type { Account } from '../../lib/api'
+import type { Account, FollowUp } from '../../lib/api'
 import { TooltipProvider } from '../../components/ui/tooltip'
 import * as api from '../../lib/api'
 import { Composer, type ComposerProps } from './Composer'
@@ -707,4 +707,69 @@ test('opening the model menu asks the CLI, and a new model appears by itself', a
   await userEvent.click(screen.getByRole('button', { name: /^Opus 5\.5/ }))
   expect(await screen.findByRole('menuitem', { name: /Opus 9\.1/ })).toBeInTheDocument()
   expect(ask).toHaveBeenCalledWith('fresh')
+})
+
+/** An `onSend` whose answer the test gives. */
+const later = () => {
+  const answers: ((ok: boolean) => void)[] = []
+  const onSend = vi.fn(() => new Promise<boolean>((r) => answers.push(r)))
+  return { onSend, answer: (ok: boolean, n = 0) => act(async () => answers[n](ok)) }
+}
+
+test('the box is empty at once: a second Enter sends nothing, and what is typed next stays', async () => {
+  const { onSend, answer } = later()
+  render(<Composer {...props({ onSend })} />)
+  const box = screen.getByRole('textbox')
+  await userEvent.type(box, 'first{Enter}')
+  expect(box).toHaveValue('')
+  await userEvent.type(box, '{Enter}next')
+  expect(onSend).toHaveBeenCalledOnce()
+  await answer(true)
+  expect(box).toHaveValue('next')
+})
+
+test('a failed send comes back before what was typed since, its picture still shown', async () => {
+  URL.createObjectURL = vi.fn(() => 'blob:x')
+  URL.revokeObjectURL = vi.fn()
+  const { onSend, answer } = later()
+  const { unmount } = render(<Composer {...props({ onSend })} />)
+  const box = screen.getByRole('textbox')
+  await paste([file('shot.png', 'image/png', 10)])
+  await userEvent.type(box, 'first{Enter}')
+  expect(screen.queryByAltText('shot.png')).toBeNull()
+  await userEvent.type(box, 'next')
+  await answer(false)
+  expect(box).toHaveValue('first\n\nnext')
+  expect(screen.getByAltText('shot.png')).toHaveAttribute('src', 'blob:x')
+  expect(URL.revokeObjectURL).not.toHaveBeenCalled()
+  // Sent this time: the picture is let go.
+  await userEvent.type(box, '{Enter}')
+  await answer(true, 1)
+  expect(URL.revokeObjectURL).toHaveBeenCalledExactlyOnceWith('blob:x')
+  await paste([file('two.png', 'image/png', 10)])
+  unmount()
+  expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2)
+})
+
+test('a new chat is made once, however often Enter is pressed', async () => {
+  const { onSend, answer } = later()
+  const link = { current: { url: 'u', title: 'Bug' } as never, onPaste: () => false, onRemove() {} }
+  render(<Composer {...props({ onSend, isDraft: true, link })} />)
+  await userEvent.type(screen.getByRole('textbox'), 'go{Enter}{Enter}')
+  expect(onSend).toHaveBeenCalledOnce()
+  await answer(false)
+  expect(screen.getByRole('textbox')).toHaveValue('go')
+})
+
+test('a message that fails while a waiting one is edited goes to the box, not into that one', async () => {
+  const { onSend, answer } = later()
+  const waiting = { id: 'f1', text: 'waiting', attachments: [] } as unknown as FollowUp
+  const p = props({ onSend })
+  const { rerender } = render(<Composer {...p} />)
+  await userEvent.type(screen.getByRole('textbox'), 'mine{Enter}')
+  rerender(<Composer {...p} followUps={followUps({ editing: waiting })} />)
+  await answer(false)
+  expect(screen.getByRole('textbox')).toHaveValue('waiting')
+  rerender(<Composer {...p} followUps={followUps()} />)
+  expect(screen.getByRole('textbox')).toHaveValue('mine')
 })

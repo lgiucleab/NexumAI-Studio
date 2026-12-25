@@ -116,7 +116,8 @@ function SideChat({ mainKey }: { mainKey: string }) {
     ? { model: side.model, effort: side.effort, permissionMode: side.permissionMode }
     : draft
   const running = side?.status === 'running'
-  const composerId = side?.id ?? `side:${mainKey}`
+  // One box for the main chat's side chats: its text stays when the first message makes one.
+  const composerId = `side:${mainKey}`
   const projectId = main?.projectId ?? mainKey.slice(2)
   const toMain = mainComposer(state)
 
@@ -211,6 +212,9 @@ function SideChat({ mainKey }: { mainKey: string }) {
           accounts={accounts}
           isDraft={!side}
           id={composerId}
+          initialText={state.prefill[composerId]}
+          initialFiles={state.prefillFiles[composerId]}
+          onLeave={(text, files) => state.keepTyped(composerId, text, files)}
           running={running}
           options={options}
           context={context}

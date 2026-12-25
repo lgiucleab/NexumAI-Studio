@@ -278,3 +278,54 @@ test('a loaded chat with no messages shows the empty state; one with messages do
   render(view)
   expect(screen.queryByText('Start a chat with Claude')).toBeNull()
 })
+
+test("a new chat's text is there after a look at another chat; once sent it isn't", async () => {
+  useApp.setState({ events: { s1: [] } })
+  const at = (draft: boolean) => (
+    <TooltipProvider>
+      <ChatView
+        content={
+          draft ? { kind: 'draft', projectId: 'p1' } : { kind: 'session', id: 's1', view: 'chat' }
+        }
+        compact={false}
+      />
+    </TooltipProvider>
+  )
+  const { rerender } = rtlRender(at(true))
+  const type = (value: string) =>
+    fireEvent.change(screen.getByRole('textbox'), { target: { value } })
+  type('a long prompt')
+  rerender(at(false))
+  expect(screen.getByRole('textbox')).toHaveValue('')
+  rerender(at(true))
+  expect(screen.getByRole('textbox')).toHaveValue('a long prompt')
+  await act(async () => void fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' }))
+  expect(send).toHaveBeenCalledWith({ draftProjectId: 'p1' }, 'a long prompt', [])
+  rerender(at(false))
+  rerender(at(true))
+  expect(screen.getByRole('textbox')).toHaveValue('')
+})
+
+test('a send that fails after a switch comes back in its own chat', async () => {
+  let answer: (sent: boolean) => void = () => {}
+  useApp.setState({
+    sessions: { p1: [session('s1'), session('s2')] },
+    events: { s1: [], s2: [] },
+    send: () => new Promise<boolean>((r) => (answer = r))
+  })
+  const at = (id: string) => (
+    <TooltipProvider>
+      <ChatView content={{ kind: 'session', id, view: 'chat' }} compact={false} />
+    </TooltipProvider>
+  )
+  const { rerender } = rtlRender(at('s1'))
+  const box = () => screen.getByRole('textbox')
+  fireEvent.change(box(), { target: { value: 'for one' } })
+  fireEvent.keyDown(box(), { key: 'Enter' })
+  fireEvent.change(box(), { target: { value: 'next' } })
+  rerender(at('s2'))
+  await act(async () => answer(false))
+  expect(box()).toHaveValue('')
+  rerender(at('s1'))
+  expect(box()).toHaveValue('for one\n\nnext')
+})

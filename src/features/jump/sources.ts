@@ -6,6 +6,7 @@ import type { TFunction } from 'i18next'
 import { focusedContent, useApp } from '../../stores/app'
 import { SECTIONS, useSettings } from '../../stores/settings'
 import { activityThreads, liveStatus } from '../activity/threads'
+import { intoComposer } from '../chat/addToChat'
 import { openRailPage, RAIL_PAGES, type RailPageId } from '../rail/pages'
 import type { Item } from './model'
 
@@ -177,7 +178,7 @@ export function createWorktreeChat(text: string) {
   if (!project) {
     return
   }
-  useApp.setState((s) => ({ prefill: { ...s.prefill, [project]: text } }))
+  intoComposer(project, text)
   void app.setOptions(null, { useWorktree: true })
   void app.open({ kind: 'draft', projectId: project })
 }

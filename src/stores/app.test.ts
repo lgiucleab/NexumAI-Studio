@@ -2350,3 +2350,14 @@ test('a browser tab opens in the profile new tabs use, or the one of the page th
   expect(opened('https://d.com/')).not.toHaveProperty('profile')
   setBrowserPrefs({ profile: 'default' })
 })
+
+test("a new chat whose first message can't be sent gives it back in that chat", async () => {
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'draft', projectId: 'p1' })
+  impl.sessionsCreate = () => session('s3')
+  impl.sessionsSend = () => Promise.reject({ code: 'attachment.too_big', message: '' })
+  await useApp.getState().send({ draftProjectId: 'p1' }, 'a long prompt', [{ path: '/big.png' }])
+  const s = useApp.getState()
+  expect(s.prefill).toEqual({ s3: 'a long prompt' })
+  expect(s.prefillFiles).toEqual({ s3: ['/big.png'] })
+})

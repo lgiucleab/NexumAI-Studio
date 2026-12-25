@@ -53,6 +53,7 @@ import type {
   TeamRole,
   UsageSnapshot
 } from '../lib/api'
+import { intoComposer } from '../features/chat/addToChat'
 import { questionsOf } from '../features/chat/questions'
 import { fromStored, type TimedEvent } from '../features/chat/transcript'
 import { useReviewView } from '../features/review/view'
@@ -335,9 +336,9 @@ export type Actions = {
   openBehind(projectId: string, key: string, content: TabContent): void
   /** Adds a chat just created, with its empty history. */
   addSession(session: Session): void
-  /** Forgets the text a composer starts with, once it is sent. */
+  /** Forgets the text a composer starts with, as it is sent. */
   clearPrefill(id: string): void
-  /** Keeps a chat's unsent text and files while its composer is off screen. */
+  /** Keeps the unsent text and files of a chat (or a project's new one) while its composer is off screen. */
   keepTyped(id: string, text: string, attachments: api.AttachmentSource[]): void
   /** Closes tab `key` of the active project (a terminal or command keeps running). */
   closeTab(key: string): void
@@ -2511,8 +2512,6 @@ export const useApp = create<State & Actions>()((set, get) => {
             .start(request, get().draft.runSetup, { text, attachments }, get().draft.worktree)
           drawCreature()
           set((s) => ({ draft: { ...s.draft, worktree: null, link: null, parent: null } }))
-          // The draft's prefilled text (the Jump palette's Create row) is used once.
-          get().clearPrefill(projectId)
           await replaceDraft(projectId, { kind: 'creating', id })
           return true
         }
@@ -2529,7 +2528,6 @@ export const useApp = create<State & Actions>()((set, get) => {
             worktree: s.draft.worktree?.at ? null : s.draft.worktree
           }
         }))
-        get().clearPrefill(projectId)
         await replaceDraft(projectId, { kind: 'session', id: session.id, view: 'chat' })
         sessionId = session.id
       } else {
@@ -2548,6 +2546,12 @@ export const useApp = create<State & Actions>()((set, get) => {
         const session = findSession(get(), sessionId)
         if (session) {
           await refreshSessions(session.projectId)
+        }
+        // The new chat took the draft's place: what it was to say waits in its own box.
+        if ('draftProjectId' in target) {
+          const paths = attachments.flatMap((a) => ('path' in a ? [a.path] : []))
+          intoComposer(sessionId, text, paths, true)
+          return true
         }
       }
       return sent

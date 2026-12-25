@@ -30,16 +30,24 @@ export function quoteFor(source: QuoteSource, text: string): string {
 
 /**
  * Puts text and files in the composer of `id` (a session, or a draft's project). When it isn't on
- * screen it starts with them once it is shown, and this returns false.
+ * screen it starts with them once it is shown, and this returns false. `first`: a message that
+ * couldn't be sent, which goes before what was typed since.
  */
-export function intoComposer(id: string, text: string, paths: string[] = []): boolean {
-  if (fillComposer(id, text, paths)) {
+export function intoComposer(
+  id: string,
+  text: string,
+  paths: string[] = [],
+  first = false
+): boolean {
+  if (fillComposer(id, text, paths, first)) {
     return true
   }
+  /** What is there and what is added, in order. */
+  const inOrder = <T>(there: T, added: T): T[] => (first ? [added, there] : [there, added])
   useApp.setState((s) => ({
-    prefill: { ...s.prefill, [id]: [s.prefill[id], text].filter(Boolean).join('\n\n') },
+    prefill: { ...s.prefill, [id]: inOrder(s.prefill[id], text).filter(Boolean).join('\n\n') },
     prefillFiles: paths.length
-      ? { ...s.prefillFiles, [id]: [...(s.prefillFiles[id] ?? []), ...paths] }
+      ? { ...s.prefillFiles, [id]: inOrder(s.prefillFiles[id] ?? [], paths).flat() }
       : s.prefillFiles
   }))
   return false

@@ -32,6 +32,10 @@ export type Pending = {
   preview?: string
 }
 
+/** Lets go of the pictures shown for files the composer no longer holds. */
+export const freePreviews = (files: Pending[]) =>
+  files.forEach((a) => a.preview && URL.revokeObjectURL(a.preview))
+
 /** The file name at the end of a path (either separator). */
 export const baseName = (path: string) => path.split(/[\\/]/).pop() ?? path
 

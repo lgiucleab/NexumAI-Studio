@@ -81,6 +81,8 @@ export type MentionDetail = {
   attach?: string[]
   /** Takes `text` and the `attach` files out again, if the box still holds just that text. */
   drop?: boolean
+  /** Puts `text` and the files before what the box holds, without taking the focus. */
+  first?: boolean
   received?: boolean
 }
 
@@ -93,9 +95,10 @@ export function mention(id: string, path: string): boolean {
 }
 
 /** Adds `text` to the composer of `id` on its own paragraph and focuses it
- * (empty text only focuses it); never sends. False when no such composer is on screen. */
-export function fillComposer(id: string, text: string, attach?: string[]): boolean {
-  const detail: MentionDetail = { id, text, attach }
+ * (empty text only focuses it); never sends. `first`: before what the box holds, without the
+ * focus. False when no such composer is on screen. */
+export function fillComposer(id: string, text: string, attach?: string[], first = false): boolean {
+  const detail: MentionDetail = { id, text, attach, first }
   window.dispatchEvent(new CustomEvent(MENTION_EVENT, { detail }))
   return !!detail.received
 }

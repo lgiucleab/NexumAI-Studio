@@ -44,7 +44,15 @@ import { useSetup } from '../../stores/setup'
 import { cn } from '../../lib/cn'
 import { hostOf } from '../../lib/place'
 import type { Account, AttachmentSource, ClientKind, FollowUp, QueueWindow } from '../../lib/api'
-import { fromFile, fromPath, MAX_ATTACHMENTS, PendingChips, type Pending } from './Attachments'
+import {
+  fromFile,
+  freePreviews,
+  fromPath,
+  MAX_ATTACHMENTS,
+  PendingChips,
+  type Pending
+} from './Attachments'
+import { intoComposer } from './addToChat'
 import { AnnotateDialog } from './AnnotateDialog'
 import { DictationButton, DictationChip } from './dictation/DictationButton'
 import { insertSpoken } from './dictation/speech'
@@ -99,7 +107,7 @@ export type ComposerProps = {
   blocked?: boolean
   /** The session id (or a draft's project id) the Files tab's `@` targets. */
   id?: string
-  /** Sends the text and attachments; resolves false when it failed (both are kept). */
+  /** Sends the text and attachments; resolves false when it failed (both come back to the box). */
   onSend: (text: string, attachments: AttachmentSource[]) => Promise<boolean>
   /** Saves pasted or dropped bytes for sending; returns their path. */
   stageFile?: (name: string, bytes: Uint8Array) => Promise<string>
@@ -253,12 +261,48 @@ export function Composer(p: ComposerProps) {
   }, [onTyped, text, pending])
   // Read at unmount: what was being typed, not the waiting message being edited.
   const leave = useRef(() => {})
-  leave.current = () =>
+  leave.current = () => {
     p.onLeave?.(
       edited?.text ?? text,
       (edited?.pending ?? pending).map((a) => a.source)
     )
-  useEffect(() => () => leave.current(), [])
+    freePreviews([...pending, ...(edited?.pending ?? [])])
+  }
+  const onScreen = useRef(false)
+  useEffect(() => {
+    onScreen.current = true
+    return () => {
+      onScreen.current = false
+      leave.current()
+    }
+  }, [])
+  /** Puts a message that couldn't be sent before what was typed since. */
+  const putFirst = useRef((_text: string, _files: Pending[]) => {})
+  putFirst.current = (back, files) => {
+    const before = (now: string) => [back, now].filter((x) => x.trim()).join('\n\n')
+    if (edited) {
+      // The box holds a waiting message now: it goes with the text set aside for it.
+      setEdited({
+        ...edited,
+        text: before(edited.text),
+        pending: [...files, ...edited.pending]
+      })
+      return
+    }
+    setText(before)
+    setAttached((now) => ({ ...now, pending: [...files, ...now.pending] }))
+  }
+  /** What couldn't be sent goes back to its chat's box, on screen or not. */
+  function giveBack(back: string, files: Pending[]) {
+    if (onScreen.current) {
+      return putFirst.current(back, files)
+    }
+    freePreviews(files)
+    if (p.id) {
+      const paths = files.flatMap((a) => ('path' in a.source ? [a.source.path] : []))
+      intoComposer(p.id, back, paths, true)
+    }
+  }
   const listId = useId()
   const [caret, setCaret] = useState(text.length)
   // The menu only shows while the box has focus.
@@ -291,8 +335,11 @@ export function Composer(p: ComposerProps) {
         setAttached((now) => ({ ...now, pending: now.pending.filter((a) => !gone(a)) }))
         return
       }
-      if (paths.length > 0) {
-        const files = paths.map(fromPath).filter((f) => 'source' in f)
+      const files = paths.map(fromPath).filter((f) => 'source' in f)
+      if (detail.first) {
+        return putFirst.current(added ?? '', files)
+      }
+      if (files.length > 0) {
         setAttached((now) => ({ ...now, pending: [...now.pending, ...files] }))
       }
       if (path !== undefined) {
@@ -545,10 +592,7 @@ export function Composer(p: ComposerProps) {
 
   /** Removes one pending attachment. */
   function unattach(index: number) {
-    const gone = pending[index]
-    if (gone?.preview) {
-      URL.revokeObjectURL(gone.preview)
-    }
+    freePreviews(pending.slice(index, index + 1))
     setAttached({ pending: pending.filter((_, i) => i !== index), attachError: null })
   }
 
@@ -556,12 +600,20 @@ export function Composer(p: ComposerProps) {
   const away = !aside && !!p.followUps?.away
   const working = (p.running || away) && !aside ? p.followUps : undefined
   const queues = away || !!working?.queues
-  /** Queues, saves or sends, and clears the box unless that failed. `other`: ⌘Enter. */
+  // A new chat's message is on its way: another would make a second chat.
+  const making = useRef(false)
+  if (!p.isDraft) {
+    making.current = false
+  }
+  /** Queues, saves or sends, and clears the box; what fails comes back. `other`: ⌘Enter. */
   async function send(other = false) {
     if (dictation.state !== 'idle') {
       if (await dictation.finish()) {
         setSendNext({ other })
       }
+      return
+    }
+    if (p.isDraft && making.current) {
       return
     }
     if (!canSend) {
@@ -593,14 +645,30 @@ export function Composer(p: ComposerProps) {
           : p.onSend
     // A CLI command only works as the first word, so it goes without the quote.
     const isCommand = names?.some((n) => text === `/${n}` || text.startsWith(`/${n} `))
-    if (await go(isCommand ? text : withQuote(text, reply), files)) {
-      setAside(false)
-      if (reply) {
-        p.onReplyDone?.()
+    const message = isCommand ? text : withQuote(text, reply)
+    // Emptied now: a start can take half a minute, and what is typed meanwhile is the next message.
+    setText('')
+    setAttached({ pending: [], attachError: null })
+    // A box that closes at once is never drawn empty: it must not leave the sent text behind.
+    leave.current = () => p.onLeave?.('', [])
+    setAside(false)
+    if (reply) {
+      p.onReplyDone?.()
+    }
+    let sent = false
+    making.current = p.isDraft
+    try {
+      sent = await go(message, files)
+    } finally {
+      making.current = false
+      if (sent) {
+        freePreviews(pending)
+      } else {
+        giveBack(message, pending)
+        if (aside) {
+          setAside(true)
+        }
       }
-      setText('')
-      pending.forEach((a) => a.preview && URL.revokeObjectURL(a.preview))
-      setAttached({ pending: [], attachError: null })
     }
   }
 
@@ -897,8 +965,9 @@ export function Composer(p: ComposerProps) {
                 {...p.queue}
                 account={p.account?.name ?? ''}
                 onPick={async (w, at) => {
-                  if (await p.queue?.onQueue(text, w, at)) {
-                    setText('')
+                  setText('')
+                  if (!(await p.queue?.onQueue(text, w, at))) {
+                    giveBack(text, [])
                   }
                 }}
               />

@@ -167,3 +167,16 @@ test("for a draft pane the tab offers to start in the project's folder", async (
   expect(screen.queryByRole('button', { name: en.sidechat.ask })).toBeNull()
   unlisten()
 })
+
+test("a side chat's unsent text waits while another main chat is shown", () => {
+  const { unlisten } = renderPanel()
+  const box = () => screen.getByPlaceholderText(en.chat.placeholder)
+  const focus = (n: number) =>
+    act(() => useApp.getState().focusGroup(groupOrder(useApp.getState().layouts.p1.root)[n]))
+  fireEvent.change(box(), { target: { value: 'half a question' } })
+  focus(1)
+  expect(box()).toHaveValue('')
+  focus(0)
+  expect(box()).toHaveValue('half a question')
+  unlisten()
+})
