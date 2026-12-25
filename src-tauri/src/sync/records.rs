@@ -81,6 +81,13 @@ pub enum Applied {
     Unknown,
 }
 
+impl Applied {
+    /// Whether local data is different now, so the UI has something to reload.
+    pub fn changed(self) -> bool {
+        matches!(self, Self::Written | Self::Deleted | Self::Hidden)
+    }
+}
+
 /// Account body. `default_login` = the encoding device uses the CLI's own
 /// default login; the folder itself never leaves the device.
 #[derive(Serialize, Deserialize, specta::Type)]
@@ -610,7 +617,7 @@ pub fn apply(
 
 /// Re-applies parked orphans whose parent has since arrived, until a pass
 /// places nothing more (a parked session can unblock its parked messages).
-/// Returns how many were placed.
+/// Returns how many of them changed local data.
 pub fn retry_orphans(conn: &Connection, data_dir: &Path) -> Result<usize, SyncError> {
     let mut placed = 0;
     loop {
@@ -623,14 +630,13 @@ pub fn retry_orphans(conn: &Connection, data_dir: &Path) -> Result<usize, SyncEr
         for value in parked {
             let p: Parked = serde_json::from_str(&value)
                 .map_err(|e| SyncError::Invalid(format!("parked record: {e}")))?;
-            if apply(conn, data_dir, p.remote, p.body)? != Applied::Orphaned {
-                pass += 1;
-            }
+            let applied = apply(conn, data_dir, p.remote, p.body)?;
+            pass += usize::from(applied != Applied::Orphaned);
+            placed += usize::from(applied.changed());
         }
         if pass == 0 {
             return Ok(placed);
         }
-        placed += pass;
     }
 }
 
@@ -686,11 +692,15 @@ fn delete(conn: &Connection, id: Uuid) -> Result<Applied, SyncError> {
         |r| r.get(0),
     )?;
     if used {
-        conn.execute(
-            "UPDATE accounts SET hidden = 1 WHERE id = ?1",
+        let hid = conn.execute(
+            "UPDATE accounts SET hidden = 1 WHERE id = ?1 AND hidden = 0",
             [id.to_string()],
-        )?;
-        return Ok(Applied::Hidden);
+        )? > 0;
+        return Ok(if hid {
+            Applied::Hidden
+        } else {
+            Applied::Unchanged
+        });
     }
     for table in [
         "accounts",

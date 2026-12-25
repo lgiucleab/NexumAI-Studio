@@ -380,21 +380,17 @@ async fn poison_outbox_row_does_not_block_others_or_pull() {
     assert!(projects::get(&a.db, from_b.id).unwrap().is_some());
 }
 
+/// The key of epoch 1, as `dev` holds it.
+fn epoch_1(dev: &Dev) -> SymKey {
+    let keys = dev.keys.read().unwrap();
+    SymKey(keys.as_ref().unwrap().epochs.get(1).unwrap().0)
+}
+
 #[tokio::test]
 async fn unreadable_body_is_parked_as_unknown() {
     let server = FakeServer::new();
     let (_a, b, _) = pair(&server, "u").await;
-    let key = SymKey(
-        b.keys
-            .read()
-            .unwrap()
-            .as_ref()
-            .unwrap()
-            .epochs
-            .get(1)
-            .unwrap()
-            .0,
-    );
+    let key = epoch_1(&b);
     let id = Uuid::now_v7();
     let record = RemoteRecord {
         id,
@@ -416,4 +412,19 @@ async fn unreadable_body_is_parked_as_unknown() {
         })
         .unwrap();
     assert_eq!(parked, 1);
+}
+
+/// A device's own records come back by pull; nothing changed, so the UI is
+/// not told to reload.
+#[tokio::test]
+async fn own_records_coming_back_are_not_a_change() {
+    let server = FakeServer::new();
+    let (a, _b, _) = pair(&server, "u").await;
+    a.session();
+    let gone = projects::add(&a.db, &tmp_path("gone")).unwrap();
+    a.engine.push_once().await.unwrap();
+    projects::remove(&a.db, gone.id).unwrap();
+    a.engine.push_once().await.unwrap();
+    assert_eq!(a.engine.pull_once().await.unwrap().applied, 0);
+    assert!(!a.events().contains(&SinkEvent::Changed));
 }

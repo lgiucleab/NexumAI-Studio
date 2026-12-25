@@ -329,6 +329,7 @@ fn remote_account_delete_hides_when_in_use() {
         })
         .unwrap();
     assert!(hidden);
+    assert_eq!(b.delete(s.account_id), Applied::Unchanged, "hidden already");
     let unused = accounts::create(&b.db, ClientKind::Claude, "Spare", "#000", None).unwrap();
     assert_eq!(b.delete(unused.id), Applied::Deleted);
     assert!(accounts::get(&b.db, unused.id).unwrap().is_none());

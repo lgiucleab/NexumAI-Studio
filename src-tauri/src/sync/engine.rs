@@ -154,7 +154,8 @@ pub struct PushReport {
 /// What `pull_once` did.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct PullReport {
-    /// Records applied (including unchanged and parked ones).
+    /// Records that changed local data: not unchanged ones (this device's own
+    /// coming back) nor parked ones.
     pub applied: usize,
     /// Pages read.
     pub pages: usize,
@@ -345,8 +346,8 @@ impl Engine {
             let full = page.records.len() == PULL_MAX as usize;
             let opened = self.open_all(page.records).await?;
             report.applied += self.in_tx(|c| {
-                let n = self.apply_all(c, opened)?;
-                records::retry_orphans(c, &self.data_dir)?;
+                let mut n = self.apply_all(c, opened)?;
+                n += records::retry_orphans(c, &self.data_dir)?;
                 set_state(c, "cursor", page.cursor)?;
                 set_state(c, "generation", page.generation)?;
                 Ok(n)
@@ -552,7 +553,7 @@ impl Engine {
     /// `noepoch:<id>` (the record), unreadable ones as `unknown:<id>` (the
     /// record, still sealed, with a null body). A record `apply` refuses as
     /// invalid (a header that disagrees with its body) is skipped so one bad
-    /// row can't stall sync.
+    /// row can't stall sync. Returns how many changed local data.
     fn apply_all(
         &self,
         c: &Connection,
@@ -572,13 +573,12 @@ impl Engine {
                     c.execute("DELETE FROM sync_state WHERE key = ?1", [&key])?;
                     let value = serde_json::json!({ "remote": remote, "body": null });
                     put_state(c, &format!("unknown:{}", remote.id), &value.to_string())?;
-                    n += 1;
                     continue;
                 }
             };
             c.execute("DELETE FROM sync_state WHERE key = ?1", [&key])?;
             match records::apply(c, &self.data_dir, remote, body) {
-                Ok(_) => n += 1,
+                Ok(a) => n += usize::from(a.changed()),
                 Err(SyncError::Invalid(_)) => {}
                 Err(e) => return Err(e),
             }
@@ -607,11 +607,7 @@ impl Engine {
         if opened.is_empty() {
             return Ok(0);
         }
-        self.in_tx(|c| {
-            let n = self.apply_all(c, opened)?;
-            records::retry_orphans(c, &self.data_dir)?;
-            Ok(n)
-        })
+        self.in_tx(|c| Ok(self.apply_all(c, opened)? + records::retry_orphans(c, &self.data_dir)?))
     }
 
     /// Runs `f` in one transaction, rolled back if it fails.
