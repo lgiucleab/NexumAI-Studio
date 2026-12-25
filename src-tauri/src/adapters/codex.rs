@@ -326,10 +326,11 @@ fn route(wire: &Wire, state: &Mutex<State>, msg: &Value) -> Vec<AgentEvent> {
             input: json!({ "plan": params["plan"] }),
         }],
         // Answered or withdrawn: the card has nothing left to answer.
-        "serverRequest/resolved" => {
-            s.approvals.retain(|_, (id, ..)| *id != params["requestId"]);
-            vec![]
-        }
+        "serverRequest/resolved" => s
+            .approvals
+            .extract_if(|_, (id, ..)| *id == params["requestId"])
+            .map(|(id, _)| super::taken_back(id))
+            .collect(),
         "turn/started" => {
             s.turn = params["turn"]["id"].as_str().map(String::from);
             vec![]

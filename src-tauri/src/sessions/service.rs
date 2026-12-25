@@ -2195,6 +2195,10 @@ impl Pump {
                     .unwrap()
                     .insert(req.clone(), (tool.clone(), input.clone()));
             }
+            // The CLI took its question back: nobody can answer it any more.
+            AgentEvent::PermissionAnswered { id: req, .. } if self.current() => {
+                self.live.pending.lock().unwrap().remove(req);
+            }
             AgentEvent::ToolCall { id, name, input } if name.starts_with("mcp__") => {
                 self.mcp_calls
                     .insert(id.clone(), (name.clone(), input.clone()));

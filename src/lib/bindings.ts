@@ -165,7 +165,8 @@ attachments: AttachmentRef[];
 from?: TeamRole }) & { account?: never; answers?: never; app?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; decision?: never; duration_ms?: never; event?: never; file?: never; id?: never; input?: never; is_error?: never; kind?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; parent?: never; path?: never; queued?: never; raw?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; skills?: never; state?: never; title?: never; tool?: never; unified?: never } | 
 /**
  *  How a permission request was answered; `automatic` when an "always
- *  allow" rule answered it. Produced by Nexum, stored in the history.
+ *  allow" rule answered it. Produced by Nexum, stored in the history. An adapter sends it,
+ *  denied, for a request its CLI took back.
  */
 ({ type: "permission_answered"; id: string; decision: PermissionDecision; automatic: boolean; 
 /**  What the user picked or wrote, one list per question (`QUESTION_TOOL` only). */

@@ -464,6 +464,9 @@ impl AcpSession {
                     true
                 }
             };
+            for id in client.take_cancelled() {
+                let _ = tx.send(super::taken_back(id)).await;
+            }
             let _ = tx
                 .send(AgentEvent::TurnEnd {
                     // usage_update carries the conversation's running cost: a turn's own

@@ -740,3 +740,23 @@ async fn a_message_the_running_cli_refuses_leaves_no_turn_open() {
     assert_eq!(ended().await, SessionStatus::Idle);
     svc.shutdown_all().await;
 }
+
+#[tokio::test]
+async fn codex_tells_of_a_question_it_took_back() {
+    let d = tempfile::tempdir().unwrap();
+    let mut all = recorded("codex/app_turn.jsonl", 3);
+    let lines = [
+        r#"{"id":1,"result":{"turn":{"id":"t1","status":"inProgress","items":[]}}}"#,
+        r#"{"id":7,"method":"item/commandExecution/requestApproval","params":{"threadId":"id-1","itemId":"i1","command":"ls"}}"#,
+        r#"{"method":"serverRequest/resolved","params":{"threadId":"id-1","requestId":7}}"#,
+    ];
+    all.push(lines.join("\n"));
+    let (mut s, _dir) = codex(&blocks(d.path(), &all), SpawnOptions::default()).await;
+    s.session.send_message("go", &[]).await.unwrap();
+    let told = |e: &AgentEvent| matches!(e, AgentEvent::PermissionAnswered { .. });
+    let events = until(&mut s, told).await;
+    assert!(matches!(
+        events.last(),
+        Some(AgentEvent::PermissionAnswered { id, decision: PermissionDecision::Deny, .. }) if id == "i1"
+    ));
+}

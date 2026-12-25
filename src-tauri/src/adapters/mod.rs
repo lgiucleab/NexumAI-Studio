@@ -118,6 +118,16 @@ pub enum Steer {
     OwnTurn,
 }
 
+/// The event for a permission request the CLI no longer waits for.
+fn taken_back(id: String) -> AgentEvent {
+    AgentEvent::PermissionAnswered {
+        id,
+        decision: PermissionDecision::Deny,
+        automatic: false,
+        answers: vec![],
+    }
+}
+
 /// A running session plus the stream of its normalized events.
 /// The receiver is handed out once, at spawn, so exactly one consumer owns it.
 pub struct Spawned {

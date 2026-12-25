@@ -74,6 +74,9 @@ struct Shared {
     waiting: HashMap<u64, oneshot::Sender<Result<Value, AcpError>>>,
     /// Open permission requests: our string id → (the agent's raw id, its options).
     permissions: HashMap<String, (Value, Vec<PermissionOption>)>,
+    /// Requests cancelled with their turn, by our id; its end tells of them.
+    #[serde(default)]
+    cancelled: Vec<String>,
     usage: AcpUsage,
     prompt: Option<Prompt>,
     /// The `/` commands the agent last announced.
@@ -276,16 +279,28 @@ impl AcpClient {
     pub async fn cancel_permissions(&self) -> Result<(), AcpError> {
         let open: Vec<Value> = {
             let mut s = self.shared.lock().unwrap();
-            s.permissions
+            let (ids, raw): (Vec<_>, Vec<_>) = s
+                .permissions
                 .drain()
-                .map(|(_, (raw_id, _))| raw_id)
-                .collect()
+                .map(|(id, (raw_id, _))| (id, raw_id))
+                .unzip();
+            s.cancelled.extend(ids);
+            raw
         };
         for id in open {
             let cancelled = RequestPermissionResponse::new(RequestPermissionOutcome::Cancelled);
             self.reply(id, cancelled).await?;
         }
         Ok(())
+    }
+
+    /// The requests cancelled since the last call, except one the agent made again. Told only at
+    /// the turn's end: by then the requests themselves were surely passed on.
+    pub fn take_cancelled(&self) -> Vec<String> {
+        let mut s = self.shared.lock().unwrap();
+        let mut ids = std::mem::take(&mut s.cancelled);
+        ids.retain(|id| !s.permissions.contains_key(id));
+        ids
     }
 
     /// While `on`, `session/update`s are dropped (history replayed by `session/load`).

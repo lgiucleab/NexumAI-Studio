@@ -150,7 +150,8 @@ pub enum AgentEvent {
         from: Option<crate::teams::Role>,
     },
     /// How a permission request was answered; `automatic` when an "always
-    /// allow" rule answered it. Produced by Nexum, stored in the history.
+    /// allow" rule answered it. Produced by Nexum, stored in the history. An adapter sends it,
+    /// denied, for a request its CLI took back.
     PermissionAnswered {
         id: String,
         decision: PermissionDecision,

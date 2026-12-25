@@ -424,6 +424,46 @@ done
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_message_past_an_acp_agents_question_withdraws_only_that_question() {
+    let pc = Computer::new(
+        ClientKind::OpenCode,
+        r#"
+n=0
+while read -r l; do
+  id=$(printf '%s' "$l" | sed -n 's/.*"id":\([0-9]*\).*/\1/p')
+  case "$l" in
+    *'"initialize"'*) say "{\"jsonrpc\":\"2.0\",\"id\":$id,\"result\":{\"protocolVersion\":1,\"agentCapabilities\":{}}}" ;;
+    *'"session/new"'*) say "{\"jsonrpc\":\"2.0\",\"id\":$id,\"result\":{\"sessionId\":\"s1\"}}" ;;
+    *'"session/prompt"'*) turn=$id; n=$((n + 1))
+      say "{\"jsonrpc\":\"2.0\",\"id\":7$n,\"method\":\"session/request_permission\",\"params\":{\"sessionId\":\"s1\",\"toolCall\":{\"toolCallId\":\"i$n\",\"title\":\"bash\"},\"options\":[{\"optionId\":\"once\",\"name\":\"Yes\",\"kind\":\"allow_once\"}]}}" ;;
+    *'"id":7'*) say "{\"jsonrpc\":\"2.0\",\"id\":$turn,\"result\":{\"stopReason\":\"end_turn\"}}" ;;
+  esac
+done
+"#,
+    );
+    let app = pc.app().await;
+    let chat = pc.chat();
+    app.send(&chat, "one").await;
+    pc.until(&chat, asks).await;
+    app.send(&chat, "two").await;
+    let asked = |all: &[AgentEvent]| {
+        let of_two =
+            |e: &AgentEvent| matches!(e, AgentEvent::PermissionRequest { id, .. } if id == "i2");
+        all.iter().any(of_two)
+    };
+    pc.until(&chat, asked).await;
+    assert!(!app.svc.asks(chat.id, "i1"));
+    assert!(app.svc.asks(chat.id, "i2"));
+    let answered = app
+        .svc
+        .answer_permission(chat.id, "i2", PermissionDecision::Allow);
+    answered.await.unwrap();
+    pc.until(&chat, |all| turns(all) == 2).await;
+    assert!(!app.svc.waiting(chat.id));
+    app.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn pi_ends_the_turn_the_last_run_started() {
     let pc = Computer::new(
         ClientKind::Pi,
