@@ -273,3 +273,19 @@ test('a rename that fails changes nothing, and the text is still saved', async (
   expect(disk['a.ts']).toBe('typed')
   expect(tabs()).toEqual(['a.ts'])
 })
+
+test('a deleted file that returns with other text offers it, also after a restart', async () => {
+  delete disk['a.ts']
+  await b.checkDisk(key)
+  disk['a.ts'] = 'agent 2'
+  await b.checkDisk(key)
+  expect(file()).toMatchObject({ text: 'one', disk: 'agent 2', conflict: true })
+  await vi.advanceTimersByTimeAsync(b.AUTOSAVE_MS)
+  b.editBuffer(key, 'one more')
+  await vi.advanceTimersByTimeAsync(b.AUTOSAVE_MS)
+  b.useBuffers.setState({ files: {} })
+  await b.openBuffer(target, 'a.ts')
+  expect(file().conflict).toBe(true)
+  await vi.advanceTimersByTimeAsync(b.AUTOSAVE_MS)
+  expect(disk['a.ts']).toBe('agent 2')
+})

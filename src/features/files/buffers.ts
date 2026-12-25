@@ -137,7 +137,8 @@ async function keepDraft(key: string): Promise<void> {
   if (unsaved(b)) {
     drafted.add(key)
     await api
-      .filesKeepDraft(b.target, b.path, { text: b.text, base: b.disk ?? '' })
+      // Under a conflict no base: the user still has to choose when it is opened again.
+      .filesKeepDraft(b.target, b.path, { text: b.text, base: b.conflict ? '' : (b.disk ?? '') })
       .catch(toastError)
   } else if (drafted.delete(key)) {
     await api.filesKeepDraft(b.target, b.path, null).catch(toastError)
@@ -223,7 +224,8 @@ export async function checkDisk(key: string): Promise<void> {
     settle(key)
   } else if (unsaved(b)) {
     cancel(key)
-    patch(key, { conflict: true })
+    // A file that was gone is back: its text can be compared and taken again.
+    patch(key, { conflict: true, ...(b.disk === null && { disk }) })
     void keepDraft(key)
   } else if (disk !== null) {
     patch(key, { disk, text: disk })
