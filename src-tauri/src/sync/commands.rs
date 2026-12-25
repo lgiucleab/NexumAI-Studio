@@ -195,8 +195,11 @@ pub struct SyncStatus {
     pub configured: bool,
     #[serde(flatten)]
     pub auth: AuthStatus,
-    /// This device holds sync keys.
+    /// This device holds sync keys and its setup is finished.
     pub device_ready: bool,
+    /// The first setup here waits for the user to confirm the recovery key:
+    /// `sync_setup` returns it again.
+    pub recovery_unconfirmed: bool,
     /// Signed in and not set up here: whether the account already syncs
     /// elsewhere (join or recover) or not (set up as the first device).
     pub account_has_data: Option<bool>,
@@ -422,6 +425,7 @@ pub async fn sync_status(state: State<'_, AppState>) -> Result<SyncStatus, ApiEr
                 email: None,
             },
             device_ready: false,
+            recovery_unconfirmed: false,
             account_has_data: None,
             sync_url: None,
         });
@@ -453,8 +457,14 @@ const STATUS_CHECK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs
 /// without the server; a refusal (signed out, account deleted) is an error.
 pub async fn status_of(p: &SyncParts) -> Result<SyncStatus, SyncError> {
     let auth = p.auth.status().await?;
-    let device_ready = p.keys.read().unwrap_or_else(|e| e.into_inner()).is_some();
-    let account_has_data = if auth.signed_in && !device_ready {
+    let recovery_unconfirmed = p.devices.unconfirmed()?;
+    let has_keys = p.keys.read().unwrap_or_else(|e| e.into_inner()).is_some();
+    let device_ready = has_keys && !recovery_unconfirmed;
+    let account_has_data = if p.devices.setup_begun()? {
+        // What the server may hold is this device's own unfinished setup,
+        // which setting up again finishes: nothing to join.
+        Some(false)
+    } else if auth.signed_in && !device_ready {
         // Bounded: the window waits for this answer, and a hanging network
         // would otherwise hold it for the refresh's and the call's timeouts.
         // Spawned, so the deadline only stops the waiting: a token refresh in
@@ -474,6 +484,7 @@ pub async fn status_of(p: &SyncParts) -> Result<SyncStatus, SyncError> {
         configured: true,
         auth,
         device_ready,
+        recovery_unconfirmed,
         account_has_data,
         sync_url: Some(p.auth.config().base().to_string()),
     })
@@ -497,7 +508,7 @@ pub fn sync_now(state: State<'_, AppState>) -> Result<(), ApiError> {
     Ok(())
 }
 
-/// First device: returns the recovery key text, shown once.
+/// First device: returns the recovery key text, again until it is confirmed.
 #[tauri::command]
 pub async fn sync_setup(state: State<'_, AppState>) -> Result<String, ApiError> {
     let p = parts(&state)?;

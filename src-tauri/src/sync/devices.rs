@@ -12,8 +12,9 @@
 //! - Removal appends a signed "removed" entry and starts a new epoch whose
 //!   key goes to the remaining devices and recovery only.
 //!
-//! Device private keys and epoch keys live in `sync_secrets` (SQLCipher);
-//! the recovery key is never stored.
+//! Device private keys and epoch keys live in `sync_secrets` (SQLCipher). The
+//! recovery key is there only from the start of the first setup until the user
+//! confirms having saved it, so a setup that was cut off can be finished.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -39,14 +40,19 @@ use super::{merge, outbox};
 use crate::storage::Db;
 
 /// `sync_secrets` rows that hold this device's keys.
-const KEY_ROWS: [&str; 6] = [
+const KEY_ROWS: [&str; 7] = [
     "device_id",
     "device_kem",
     "device_sign",
     "epochs",
     "trust_list",
     DEVICE_SECRET,
+    RECOVERY_KEY,
 ];
+
+/// The `sync_secrets` row with the recovery key text while the first setup is
+/// unfinished: its presence is what marks it so.
+const RECOVERY_KEY: &str = "recovery_key";
 
 /// The `sync_secrets` row with this device's enrolled secret: the server
 /// accepts writes only with it, so a removed device can't wipe or delete.
@@ -109,6 +115,9 @@ struct Joining {
     approver: Option<(SignPublic, PairingNonce)>,
 }
 
+/// A first setup's device identity, key pairs and recovery key.
+type Begun = (DevicePublic, KemKeyPair, SignKeyPair, RecoveryKey);
+
 /// What this device answered a pairing request with, and to what.
 #[derive(Clone)]
 struct Answered {
@@ -134,10 +143,8 @@ pub struct Devices {
     db: Arc<Db>,
     transport: Arc<dyn SyncTransport>,
     keys: KeyHandle,
-    /// The recovery key between `setup` and `setup_confirm`.
-    // shortcut: memory only, so a restart before confirming loses the chance
-    // to show it again; persist it encrypted if users hit that.
-    pending_recovery: Mutex<Option<RecoveryKey>>,
+    /// Held while `setup` runs, so a second call returns the first one's key.
+    setting_up: tokio::sync::Mutex<()>,
     joining: Mutex<Option<Joining>>,
     /// Requests this device answered.
     answered: Mutex<HashMap<Uuid, Answered>>,
@@ -233,7 +240,7 @@ impl Devices {
             db,
             transport,
             keys,
-            pending_recovery: Mutex::new(None),
+            setting_up: tokio::sync::Mutex::new(()),
             joining: Mutex::new(None),
             answered: Mutex::new(HashMap::new()),
             unfinished: AtomicBool::new(true),
@@ -355,10 +362,12 @@ impl Devices {
 
     /// Turns change capture on. A first device queues all its data; a
     /// joining one remembers its own ids so the merge screen can pair them
-    /// with synced ones (its data uploads when the merge finishes).
+    /// with synced ones (its data uploads when the merge finishes). The first
+    /// setup, if one was begun here, is over either way.
     fn enable(&self, first_device: bool) -> Result<(), SyncError> {
         self.db.tx(|c| {
             outbox::set_enabled(c, true)?;
+            c.execute("DELETE FROM sync_secrets WHERE name = ?1", [RECOVERY_KEY])?;
             if first_device {
                 merge::enqueue_existing(c)
             } else {
@@ -386,34 +395,56 @@ impl Devices {
     /// First device of the account: makes the trust list, the recovery key and
     /// the first epoch, and returns the recovery key text (shown once). Sync
     /// starts after `setup_confirm`. `Conflict` if the account already has
-    /// sync data (the user joins or recovers instead).
+    /// sync data (the user joins or recovers instead). A setup that was cut
+    /// off is finished, with the same recovery key.
     pub async fn setup(&self) -> Result<String, SyncError> {
+        let _one = self.setting_up.lock().await;
+        if self.unconfirmed()? {
+            return self.recovery_text();
+        }
         self.require_unset()?;
         let st = self.transport.state().await?;
-        if self.transport.trust_get().await?.is_some() {
-            return Err(SyncError::Conflict(
-                "the account already has sync data".into(),
-            ));
-        }
-        let (public, kem, sign) = identity();
-        let rk = RecoveryKey::generate();
+        let stored = self.transport.trust_get().await?;
+        let taken = || SyncError::Conflict("the account already has sync data".into());
+        let (public, kem, sign, rk) = match self.begun()? {
+            Some(b) => b,
+            None if stored.is_some() => return Err(taken()),
+            None => self.begin()?,
+        };
+        let text = rk.encode();
         let (rkem, rsign) = rk.keys();
-        let list = TrustList::genesis(public.clone(), rkem.public.clone(), &rsign);
+        let list = match stored {
+            Some(l)
+                if l.verify(&rsign.public)
+                    .is_ok_and(|t| t.active() == [public.clone()]) =>
+            {
+                l
+            }
+            // Another computer set the account up since: this one joins instead.
+            Some(_) => {
+                self.forget()?;
+                return Err(taken());
+            }
+            None => {
+                let l = TrustList::genesis(public.clone(), rkem.public.clone(), &rsign);
+                self.transport.trust_put(0, &l).await?;
+                l
+            }
+        };
         let trust = list
             .verify(&rsign.public)
             .map_err(|_| SyncError::Untrusted)?;
-        self.transport.trust_put(0, &list).await?;
         // Enrolled before the writes that follow need it.
         self.enroll_as(public.id, &sign).await?;
         self.transport.recovery_put(trust.recovery()).await?;
-        // The epoch number continues after a wipe, so old writes stay refused.
+        // The epoch number continues after a wipe, so old writes stay refused,
+        // and after a setup cut off here (nothing was written in its epoch).
         let epoch = st.current_epoch + 1;
         let mut epochs = EpochKeys::default();
         epochs.insert(epoch, SymKey::generate());
         let mine = make_handout(&epochs, &public, &sign);
         let rec = make_handout(&epochs, trust.recovery(), &sign).remove(0);
         self.transport.rotate(epoch, &mine, &rec).await?;
-        let text = rk.encode();
         self.activate(
             DeviceKeys {
                 device_id: public.id,
@@ -426,22 +457,73 @@ impl Devices {
             &list,
             st.generation,
         )?;
-        *lock(&self.pending_recovery) = Some(rk);
         Ok(text)
+    }
+
+    /// Makes this device's keys and the recovery key for a first setup and
+    /// stores them, before the server hears of them: with the list there and
+    /// the keys lost, nothing could ever open the account's sync.
+    fn begin(&self) -> Result<Begun, SyncError> {
+        let (public, kem, sign) = identity();
+        let rk = RecoveryKey::generate();
+        self.db.tx(|c| {
+            put(c, "device_id", public.id.as_bytes())?;
+            put(c, "device_kem", &kem.to_bytes())?;
+            put(c, "device_sign", &sign.to_bytes())?;
+            put(c, RECOVERY_KEY, rk.encode().as_bytes())
+        })?;
+        Ok((public, kem, sign, rk))
+    }
+
+    /// What `begin` stored, if a first setup was begun and not confirmed.
+    fn begun(&self) -> Result<Option<Begun>, SyncError> {
+        let get = |n: &str| super::secret_get(&self.db, n);
+        let (Some(id), Some(kem), Some(sign), Some(_)) = (
+            get("device_id")?,
+            get("device_kem")?,
+            get("device_sign")?,
+            get(RECOVERY_KEY)?,
+        ) else {
+            return Ok(None);
+        };
+        let bad = || SyncError::Invalid("stored device keys are damaged".into());
+        let kem = KemKeyPair::from_bytes(&kem).map_err(|_| bad())?;
+        let sign = SignKeyPair::from_bytes(&sign).map_err(|_| bad())?;
+        let public = DevicePublic {
+            id: Uuid::from_slice(&id).map_err(|_| bad())?,
+            kem: kem.public.clone(),
+            sign: sign.public.clone(),
+        };
+        let rk = RecoveryKey::parse(&self.recovery_text()?).map_err(|_| bad())?;
+        Ok(Some((public, kem, sign, rk)))
+    }
+
+    /// The stored recovery key text of an unfinished first setup.
+    fn recovery_text(&self) -> Result<String, SyncError> {
+        super::secret_get(&self.db, RECOVERY_KEY)?
+            .and_then(|b| String::from_utf8(b).ok())
+            .ok_or_else(|| SyncError::Invalid("no recovery key to confirm".into()))
+    }
+
+    /// Whether a first setup was begun here and not finished: the account's
+    /// data on the server, if any, is this device's own.
+    pub fn setup_begun(&self) -> Result<bool, SyncError> {
+        Ok(super::secret_get(&self.db, RECOVERY_KEY)?.is_some())
+    }
+
+    /// Whether setup is done but for `setup_confirm`: sync is not on yet.
+    pub fn unconfirmed(&self) -> Result<bool, SyncError> {
+        Ok(self.with_keys(|_| ()).is_ok() && self.setup_begun()?)
     }
 
     /// The user typed the recovery key's last group back: sync starts.
     pub fn setup_confirm(&self, last_group: &str) -> Result<(), SyncError> {
-        let mut pending = lock(&self.pending_recovery);
-        let text = pending
-            .as_ref()
-            .ok_or_else(|| SyncError::Invalid("no recovery key to confirm".into()))?
-            .encode();
+        self.with_keys(|_| ())?;
+        let text = self.recovery_text()?;
         let last = text.rsplit('-').next().unwrap_or_default();
         if !last.eq_ignore_ascii_case(last_group.trim()) {
             return Err(SyncError::WrongRecoveryKey);
         }
-        *pending = None;
         self.enable(true)
     }
 
@@ -952,8 +1034,11 @@ impl Devices {
     }
 
     /// After a wipe seen elsewhere: forgets the old keys and sets up anew.
+    /// Tried again after a failure, it goes on with the setup it began.
     pub async fn start_again(&self) -> Result<String, SyncError> {
-        self.forget()?;
+        if self.with_keys(|_| ()).is_ok() {
+            self.forget()?;
+        }
         self.setup().await
     }
 
@@ -972,7 +1057,6 @@ impl Devices {
             outbox::set_enabled(c, false)
         })?;
         *self.keys.write().unwrap_or_else(|p| p.into_inner()) = None;
-        *lock(&self.pending_recovery) = None;
         self.transport.set_device(None);
         Ok(())
     }

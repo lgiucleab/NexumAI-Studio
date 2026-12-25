@@ -45,7 +45,7 @@ export type SyncState = {
   signingIn: 'github' | 'google' | null
   /** An error code the sign-in screen shows above its buttons. */
   signInNotice: string | null
-  /** Shown once right after setup, until the last group is typed back. */
+  /** Shown right after setup, and again after a restart, until the last group is typed back. */
   recoveryKey: string | null
   joinState: JoinState | null
   pending: PendingDevice[]
@@ -233,6 +233,10 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
       try {
         const status = await api.syncStatus()
         set({ status })
+        // Closed before confirming: the key is shown again, and sync isn't on yet.
+        if (status.signedIn && status.recoveryUnconfirmed && !get().recoveryKey) {
+          set({ recoveryKey: await api.syncSetup() })
+        }
         if (status.signedIn && status.deviceReady && !get().stopped) {
           set({ devices: await api.syncDevices() })
           if (get().mergePairs === null) {

@@ -40,6 +40,7 @@ const status = (signedIn: boolean): SyncStatus => ({
   signedIn,
   email: null,
   deviceReady: signedIn,
+  recoveryUnconfirmed: false,
   accountHasData: null,
   syncUrl: 'https://sync.example.dev'
 })

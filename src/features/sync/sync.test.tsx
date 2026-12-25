@@ -15,6 +15,7 @@ const synced: SyncStatus = {
   signedIn: true,
   email: 'user@example.com',
   deviceReady: true,
+  recoveryUnconfirmed: false,
   accountHasData: null,
   syncUrl: 'https://sync.example.dev'
 }

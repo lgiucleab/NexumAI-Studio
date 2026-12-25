@@ -2471,8 +2471,13 @@ export type Surface = "chat" | "terminal";
 export type SyncStatus = {
 	/**  This build has a sync server configured (`sync.toml`). */
 	configured: boolean,
-	/**  This device holds sync keys. */
+	/**  This device holds sync keys and its setup is finished. */
 	deviceReady: boolean,
+	/**
+	 *  The first setup here waits for the user to confirm the recovery key:
+	 *  `sync_setup` returns it again.
+	 */
+	recoveryUnconfirmed: boolean,
 	/**
 	 *  Signed in and not set up here: whether the account already syncs
 	 *  elsewhere (join or recover) or not (set up as the first device).

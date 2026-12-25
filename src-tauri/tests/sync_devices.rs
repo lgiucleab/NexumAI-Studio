@@ -13,7 +13,7 @@ use nexum_lib::projects;
 use nexum_lib::storage::Db;
 use nexum_lib::sync::auth::AppAuth;
 use nexum_lib::sync::commands::{
-    SyncParts, bind_signed_in, delete_account, forget_account_locally,
+    SyncParts, bind_signed_in, delete_account, forget_account_locally, status_of,
 };
 use nexum_lib::sync::crypto::{
     DevicePublic, KemKeyPair, PairingNonce, SignKeyPair, SignPublic, Signature, commitment,
@@ -26,7 +26,7 @@ use nexum_lib::sync::records::RemoteRecord;
 use nexum_lib::sync::transport::{
     DeviceRequest, PullPage, PushResult, SyncConfig, SyncState, SyncTransport,
 };
-use nexum_lib::sync::{SyncError, secret_put};
+use nexum_lib::sync::{SyncError, outbox, secret_get, secret_put};
 use sync_support::{Flaky, KEY, NORMAL, ROTATE_FAILS, ROTATE_RACE_ONCE, SERVER_ERROR, tmp_path};
 use uuid::Uuid;
 
@@ -42,6 +42,16 @@ struct Node {
 fn node_with(transport: Arc<dyn SyncTransport>) -> Node {
     let dir = tempfile::tempdir().unwrap();
     let db = Arc::new(Db::open(&dir.path().join("n.db"), &KEY).unwrap());
+    node_of(dir, db, transport)
+}
+
+/// `n`'s database after a restart, talking through `transport`.
+fn node_on(n: &Node, transport: Arc<dyn SyncTransport>) -> Node {
+    node_of(tempfile::tempdir().unwrap(), n.db.clone(), transport)
+}
+
+/// A device on `db`, with its files in `dir`.
+fn node_of(dir: tempfile::TempDir, db: Arc<Db>, transport: Arc<dyn SyncTransport>) -> Node {
     let keys: KeyHandle = Arc::new(RwLock::new(None));
     let devices = Devices::new(db.clone(), transport.clone(), keys.clone());
     let engine = Engine::new(
@@ -160,6 +170,87 @@ async fn setup_refuses_an_account_that_has_data_and_checks_the_last_group() {
         c.devices.setup_confirm("ZZZZ"),
         Err(SyncError::WrongRecoveryKey)
     ));
+}
+
+/// `a` after a restart: the same database and server, nothing kept in memory.
+fn restarted(a: &Node, server: &Arc<FakeServer>) -> SyncParts {
+    parts_for(a, Arc::new(server.user("u")))
+}
+
+/// Closed on the recovery-key screen: the same key is shown again, sync is
+/// not reported as on, and confirming it turns sync on and forgets it.
+#[tokio::test]
+async fn setup_closed_before_confirming_shows_the_key_again() {
+    let server = FakeServer::strict();
+    let a = node(&server);
+    let text = a.devices.setup().await.unwrap();
+    store_sign_in(&a.db, "u");
+
+    let parts = restarted(&a, &server);
+    let st = status_of(&parts).await.unwrap();
+    assert!(st.recovery_unconfirmed && !st.device_ready);
+    assert_eq!(parts.devices.setup().await.unwrap(), text);
+    let last = text.rsplit('-').next().unwrap();
+    parts.devices.setup_confirm(last).unwrap();
+    let st = status_of(&parts).await.unwrap();
+    assert!(!st.recovery_unconfirmed && st.device_ready);
+    assert_eq!(secret_get(&a.db, "recovery_key").unwrap(), None);
+    assert!(a.db.with(outbox::is_enabled).unwrap());
+    assert!(matches!(
+        parts.devices.setup().await,
+        Err(SyncError::Conflict(_))
+    ));
+}
+
+/// Cut off with the list on the server and no keys here: setting up again
+/// finishes that setup, and its recovery key works.
+#[tokio::test]
+async fn setup_cut_off_halfway_is_finished_by_setting_up_again() {
+    let server = FakeServer::strict();
+    let flaky = Arc::new(Flaky {
+        inner: server.user("u"),
+        mode: AtomicU8::new(ROTATE_FAILS),
+    });
+    let a = node_with(flaky);
+    store_sign_in(&a.db, "u");
+    let name = add_project(&a.db, "mine");
+    assert!(a.devices.setup().await.is_err());
+
+    let parts = restarted(&a, &server);
+    let st = status_of(&parts).await.unwrap();
+    assert_eq!(st.account_has_data, Some(false), "offers to set up");
+    let text = parts.devices.setup().await.unwrap();
+    parts
+        .devices
+        .setup_confirm(text.rsplit('-').next().unwrap())
+        .unwrap();
+    let again = node_on(&a, Arc::new(server.user("u")));
+    assert!(again.devices.load().unwrap());
+    again.engine.push_once().await.unwrap();
+    let fresh = node(&server);
+    fresh.devices.recover(&text).await.unwrap();
+    fresh.engine.pull_once().await.unwrap();
+    assert!(project_names(&fresh.db).contains(&name));
+}
+
+/// Another computer set the account up in the meantime: this one's unfinished
+/// setup is dropped, so it can join.
+#[tokio::test]
+async fn an_unfinished_setup_gives_way_to_another_computers() {
+    let server = FakeServer::strict();
+    let a = node(&FakeServer::strict());
+    a.devices.setup().await.unwrap();
+    // As if cut off before anything reached the server.
+    a.db.with(|c| c.execute("DELETE FROM sync_secrets WHERE name = 'epochs'", []))
+        .unwrap();
+    let (b, _) = first(&server).await;
+    let late = node_on(&a, Arc::new(server.user("u")));
+    assert!(matches!(
+        late.devices.setup().await,
+        Err(SyncError::Conflict(_))
+    ));
+    assert_eq!(secret_get(&a.db, "recovery_key").unwrap(), None);
+    pair(&b, &late).await;
 }
 
 /// `Mitm` passes everything on as it is.

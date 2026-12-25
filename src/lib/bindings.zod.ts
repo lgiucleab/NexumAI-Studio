@@ -1323,6 +1323,7 @@ export const surfaceSchema = z.union([z.literal("chat"), z.literal("terminal")])
 export const syncStatusSchema = z.object({
     configured: z.boolean(),
     deviceReady: z.boolean(),
+    recoveryUnconfirmed: z.boolean(),
     accountHasData: z.boolean().nullable(),
     syncUrl: z.string().nullable()
 }).and(authStatusSchema);

@@ -9,6 +9,7 @@ const signedOut: SyncStatus = {
   signedIn: false,
   email: null,
   deviceReady: false,
+  recoveryUnconfirmed: false,
   accountHasData: null,
   syncUrl: 'https://sync.example.dev'
 }
