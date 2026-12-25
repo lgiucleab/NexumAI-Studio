@@ -1,12 +1,39 @@
 /** Settings → Accounts and agents: live usage on or off, for all providers and for each one. */
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ClientBadge } from '@/components/ClientBadge'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { useApp } from '../../../stores/app'
+import { euroRate, parseRate, RATE_KEY } from '../../limits/math'
 import { askLive, setLive, useLive } from '../../statusbar/live'
 import { LIVE_CLIENTS } from '../../statusbar/prefs'
 import { ROWS, SettingRow } from '../rows'
+
+/** How many euros a dollar is, for the costs on the Usage page; only a good number is kept. */
+export function EuroRate() {
+  const { t } = useTranslation()
+  const [text, setText] = useState(() => String(euroRate()))
+  return (
+    <SettingRow id="euroRate" title={t('limits.rateLabel')} description={t('limits.rateHint')}>
+      <Input
+        aria-label={t('limits.rateLabel')}
+        aria-invalid={parseRate(text) === null}
+        inputMode="decimal"
+        className="h-8 w-20 text-right"
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value)
+          if (parseRate(e.target.value) !== null) {
+            localStorage.setItem(RATE_KEY, e.target.value)
+          }
+        }}
+        onBlur={() => setText(String(euroRate()))}
+      />
+    </SettingRow>
+  )
+}
 
 /** The Usage section. */
 export function UsageSection() {

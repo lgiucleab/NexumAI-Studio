@@ -31,7 +31,7 @@ import { percentLeft, SWITCHES } from '../../../stores/limits'
 import { FoldRow, MoreOptions, ROWS } from '../rows'
 import { CanBeUsed, SwitchAccounts } from './AccountSwitching'
 import { AgentsSection } from './Agents'
-import { UsageSection } from './Usage'
+import { EuroRate, UsageSection } from './Usage'
 
 /** The Accounts section. */
 export function AccountsSection() {
@@ -200,6 +200,7 @@ export function AccountsSection() {
         <UsageSection />
       </div>
       <MoreOptions>
+        <EuroRate />
         {CLIENT_ORDER.filter(switches).map((client) => (
           <div key={client}>
             <SwitchAccounts client={client} />

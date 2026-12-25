@@ -1,5 +1,5 @@
-/** Tests for the Limits screen: account rows, forecasts, € totals, the period switch and the rate. */
-import { fireEvent, render, screen, within } from '@testing-library/react'
+/** Tests for the Usage page: what matters first, each account's limits, and the cost last. */
+import { act, render, screen, within } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import type { Account, AccountUsage, UsageSnapshot } from '../../lib/api'
 
@@ -56,68 +56,59 @@ beforeEach(() => {
   })
 })
 
-test('a Claude row shows its bars and forecast', async () => {
+test('first what matters, then each account with its limits', async () => {
+  answer = [
+    { accountId: 'Main', snapshots: [snap(0, 96, H)], costUsd: 0 },
+    { accountId: 'Work', snapshots: [snap(0, 8, 4 * H)], costUsd: 0 }
+  ]
   render(<LimitsScreen />)
-  expect(await screen.findByText(/60%/)).toBeInTheDocument()
-  expect(screen.getByText(/runs out in ~1h 5\dm|runs out in ~2h 0m/)).toBeInTheDocument()
-  expect(screen.getByText(/41%/)).toBeInTheDocument()
+  expect(await screen.findByText('Claude · Main is almost full')).toBeInTheDocument()
+  expect(
+    screen.getByText('It resets in 60 minutes. Claude · Work has the most room now.')
+  ).toBeInTheDocument()
+  const list = within(screen.getByRole('list', { name: 'Limits' }))
+  expect(list.getAllByRole('listitem')).toHaveLength(2)
+  expect(list.getByText('96% used')).toBeInTheDocument()
+  expect(list.getAllByText('41% used')).toHaveLength(2)
 })
 
-test('an account with no readings and a CLI that reports none say so', async () => {
+test('a warning only when it runs out before it resets', async () => {
   render(<LimitsScreen />)
-  expect(await screen.findByText(/No readings yet/)).toBeInTheDocument()
-  expect(screen.getByText(/doesn't report its limits/)).toBeInTheDocument()
+  expect(await screen.findByText('At this speed it runs out in 2 hours.')).toBeInTheDocument()
+  // 30% an hour ago and now 31%: it lasts.
+  answer = [{ accountId: 'Main', snapshots: [snap(H, 30, 3 * H), snap(0, 31, 3 * H)], costUsd: 0 }]
+  act(() => useApp.setState({ usage: {} }))
+  expect(await screen.findByText('31% used')).toBeInTheDocument()
+  expect(screen.queryByText(/At this speed/)).toBeNull()
+  expect(screen.getByText('No account is close to its limit')).toBeInTheDocument()
 })
 
-test('a reading without percents still counts as no readings', async () => {
+test('an account with no readings says when they come; an agent that never tells is named', async () => {
+  // A bare status has no percent: it counts as no reading.
   const empty = {
     ...snap(0, 0, H),
     usage: { ...snap(0, 0, H).usage, five_hour_pct: null, seven_day_pct: null }
   }
   answer = [{ accountId: 'Main', snapshots: [empty], costUsd: 0 }]
-  useApp.setState({ accounts: [acct('Main', 'claude')] })
   render(<LimitsScreen />)
-  expect(await screen.findByText(/No readings yet/)).toBeInTheDocument()
+  expect(await screen.findAllByText(/after the next message/)).toHaveLength(2)
+  expect(screen.getByText('Gemini doesn’t share its limits.')).toBeInTheDocument()
 })
 
-test('the cost total is in euros at the default rate', async () => {
+test('the cost comes last, in euros at the rate of this device, for the time chosen', async () => {
+  localStorage.setItem('nexum.eurPerUsd', '1')
   render(<LimitsScreen />)
-  expect(await screen.findByText('€138.00')).toBeInTheDocument()
+  const cost = within(screen.getByRole('region', { name: 'What it would cost without a plan' }))
+  expect(await cost.findByText('€150.00')).toBeInTheDocument()
+  expect(cost.getByText('Claude · Main').nextSibling).toHaveTextContent('€100.00')
+  // Gemini cost nothing: no row.
+  expect(cost.queryByText(/Gm/)).toBeNull()
+  expect(Math.abs(calls[0] - (Date.now() - 7 * 24 * H))).toBeLessThan(5_000)
 })
 
-test('changing the rate updates totals and is remembered', async () => {
+test('without an account there is one thing to do: add one', () => {
+  useApp.setState({ accounts: [] })
   render(<LimitsScreen />)
-  await screen.findByText('€138.00')
-  fireEvent.change(screen.getByRole('textbox', { name: /€ per \$/ }), { target: { value: '1' } })
-  expect(await screen.findByText('€150.00')).toBeInTheDocument()
-  expect(localStorage.getItem('nexum.eurPerUsd')).toBe('1')
-})
-
-test('a bad rate shows no euro amounts', async () => {
-  render(<LimitsScreen />)
-  await screen.findByText('€138.00')
-  fireEvent.change(screen.getByRole('textbox', { name: /€ per \$/ }), { target: { value: 'x' } })
-  expect(screen.queryByText(/NaN/)).toBeNull()
-  expect(screen.queryByText('€138.00')).toBeNull()
-})
-
-test('the period switch asks for costs since the new start', async () => {
-  render(<LimitsScreen />)
-  await screen.findByText('€138.00')
-  fireEvent.click(screen.getByRole('radio', { name: '30 days' }))
-  await vi.waitFor(() => expect(calls).toHaveLength(2))
-  expect(Math.abs(calls[1] - (Date.now() - 30 * 24 * H))).toBeLessThan(5_000)
-})
-
-test('an OpenCode row shows its cost; a Codex row shows none', async () => {
-  answer = [
-    { accountId: 'Oc', snapshots: [], costUsd: 10 },
-    { accountId: 'Cx', snapshots: [], costUsd: 0 }
-  ]
-  useApp.setState({ accounts: [acct('Oc', 'open_code'), acct('Cx', 'codex')] })
-  render(<LimitsScreen />)
-  const rows = await screen.findAllByRole('listitem')
-  const row = (name: string) => rows.find((r) => within(r).queryByText(name))!
-  expect(within(row('Oc')).getByText('€9.20')).toBeInTheDocument()
-  expect(within(row('Cx')).queryByText(/€/)).toBeNull()
+  expect(screen.getByText('No usage yet')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Add an account' })).toBeInTheDocument()
 })

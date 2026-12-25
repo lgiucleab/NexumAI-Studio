@@ -1,6 +1,6 @@
 /** Live usage (Phase 4 §6.9.3): what each provider would say, once the user says yes. */
 import { emit } from '@tauri-apps/api/event'
-import type { ClientKind, LiveState, UsageSnapshot } from '../../src/lib/api'
+import type { AccountUsage, ClientKind, LiveState, UsageSnapshot } from '../../src/lib/api'
 
 /** One CLI's account, how asking its provider goes, and the limits. */
 export type FakeUsage = { client: ClientKind; state: LiveState; usage: UsageSnapshot['usage'] }
@@ -11,6 +11,8 @@ declare global {
   interface Window {
     /** One account per entry, in place of the usual one (set by a test). */
     __usage?: FakeUsage[]
+    /** What the Usage page reads: each account's readings and cost (set by a test). */
+    __usageHistory?: AccountUsage[]
     /** The accounts whose provider was asked. */
     __asked?: string[]
   }
@@ -29,6 +31,7 @@ export const usageReplies: Record<string, (args: Record<string, unknown>) => unk
     }
     return state
   },
+  usage_history: () => window.__usageHistory ?? [],
   usage_live_forget: () => null,
   usage_latest: ({ accountId }) => {
     const found = of(accountId)

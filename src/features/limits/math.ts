@@ -1,7 +1,7 @@
 /**
- * The limits screen's arithmetic, kept pure so it can be tested without a UI:
- * the state of a 5-hour or weekly window (percent, staleness, forecast), the
- * room left across accounts, the euro rate, and where each period starts.
+ * The Usage page's arithmetic, kept pure so it can be tested without a UI:
+ * the state of a 5-hour or weekly window (percent, staleness, forecast), times
+ * in words, the euro rate, and where each period starts.
  */
 import type { UsageSnapshot } from '../../lib/api'
 
@@ -27,8 +27,6 @@ export type WindowState = {
   stale: boolean
   /** When the limit runs out at the current pace, if before the reset. */
   runsOutAt: number | null
-  /** There is a pace to judge, and it won't run out before the reset. */
-  safe: boolean
   /** At the last pace it would already have run out by now (no newer reading says). */
   likelyOut: boolean
   /** The last reading says 100% and the window hasn't reset: used up now. */
@@ -47,7 +45,7 @@ export function windowState(snaps: UsageSnapshot[], key: WindowKey, now: number)
     return pct == null ? [] : [{ ts: s.ts, pct, resetsAt: at ? Date.parse(at) : null }]
   })
   const last = points.at(-1)
-  const none = { runsOutAt: null, safe: false, likelyOut: false }
+  const none = { runsOutAt: null, likelyOut: false }
   if (!last) {
     return { pct: null, used: null, resetsAt: null, stale: false, out: false, ...none }
   }
@@ -80,7 +78,7 @@ export function windowState(snaps: UsageSnapshot[], key: WindowKey, now: number)
   }
   return runsOut < last.resetsAt
     ? { ...base, ...none, runsOutAt: Math.round(runsOut) }
-    : { ...base, ...none, safe: true }
+    : { ...base, ...none }
 }
 
 /** The bar colour for a percent: grey, caution from 60, red from 90. */
@@ -101,21 +99,6 @@ export function accountUsed(used: (number | null)[]): number | null {
   return known.length ? Math.max(...known) : null
 }
 
-/** How many accounts' worth of room is left, from each known `used` percent. */
-export function roomLeft(used: (number | null)[]): number {
-  return used.reduce<number>((sum, u) => (u == null ? sum : sum + Math.max(0, 100 - u) / 100), 0)
-}
-
-/** The item with the earliest `at`, ignoring unknown ones. */
-export function soonest<T extends { at: number | null }>(items: T[]): T | null {
-  return items.reduce<T | null>((best, i) => {
-    if (i.at == null) {
-      return best
-    }
-    return best == null || i.at < (best.at as number) ? i : best
-  }, null)
-}
-
 /** Where the € per $ rate is kept on this device, and its default. */
 export const RATE_KEY = 'nexum.eurPerUsd'
 export const DEFAULT_RATE = '0.92'
@@ -125,6 +108,31 @@ export function parseRate(text: string): number | null {
   const n = Number(text.trim().replace(',', '.'))
   return text.trim() !== '' && Number.isFinite(n) && n > 0 ? n : null
 }
+
+/** The rate this device uses. */
+export const euroRate = (): number =>
+  parseRate(localStorage.getItem(RATE_KEY) ?? '') ?? Number(DEFAULT_RATE)
+
+/** `ms` from now in words: "in 59 minutes", "in 3 hours", "2 days ago". */
+export function fromNow(ms: number, lang: string): string {
+  const words = new Intl.RelativeTimeFormat(lang)
+  const size = Math.abs(ms)
+  const [unit, length] =
+    size < 90 * 60_000
+      ? (['minute', 60_000] as const)
+      : size < 2 * DAY
+        ? (['hour', HOUR] as const)
+        : (['day', DAY] as const)
+  // Never "in 0 minutes".
+  return words.format(Math.sign(ms) * Math.max(1, Math.round(size / length)) || 1, unit)
+}
+
+/** The day a limit starts again: "Monday", or "5 Jan" when it is more than a week away. */
+export const resetDay = (at: number, until: number, lang: string): string =>
+  new Intl.DateTimeFormat(
+    lang,
+    until < 6 * DAY ? { weekday: 'long' } : { day: 'numeric', month: 'short' }
+  ).format(at)
 
 /** When `period` starts: local midnight today, or 7 or 30 days back. */
 export function sinceFor(period: Period, now: number): number {

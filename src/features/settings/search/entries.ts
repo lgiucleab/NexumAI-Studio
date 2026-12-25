@@ -115,6 +115,7 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
       description: 'settings.agents.hint',
       keywords: ['install', 'update', 'version']
     },
+    { id: 'euroRate', title: 'limits.rateLabel', description: 'limits.rateHint' },
     { id: 'liveUsage', title: 'usage.live', description: 'usage.liveHint' },
     { id: 'sharedConfig', title: 'shared.title' }
   ],
