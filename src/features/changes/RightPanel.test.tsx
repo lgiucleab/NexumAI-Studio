@@ -66,25 +66,30 @@ test("the menu lists Changes with the target's +/− counts, Files, Terminal and
   expect(screen.queryByRole('tablist')).toBeNull()
 })
 
-test('the activity bar lists the tools in order and marks the one shown', () => {
+/** Opens More in the bar and picks a tool there. */
+const pickMore = async (label: string) => {
+  await userEvent.click(tool(en.changes.moreTools))
+  await userEvent.click(screen.getByRole('menuitem', { name: label }))
+}
+
+test('the bar names Changes, Files and Browser, marks the one shown, and has the rest under More', async () => {
   useApp.setState({ panelTabs: tabs('files') })
   render(<RightPanel />)
   const bar = screen.getByRole('toolbar', { name: en.changes.tools })
   expect(
     within(bar)
       .getAllByRole('button')
-      .map((b) => b.getAttribute('aria-label'))
-  ).toEqual([
-    en.changes.changes,
-    en.changes.browser,
-    en.changes.files,
+      .map((b) => b.textContent)
+  ).toEqual([en.changes.changes, en.changes.files, en.changes.browser, en.chatMenu.more])
+  expect(tool(en.changes.files)).toHaveAttribute('aria-current', 'page')
+  expect(tool(en.changes.changes)).not.toHaveAttribute('aria-current')
+  await userEvent.click(tool(en.changes.moreTools))
+  expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual([
     en.changes.terminal,
     en.changes.agent,
     en.changes.sidechat,
     en.changes.tasks
   ])
-  expect(tool(en.changes.files)).toHaveAttribute('aria-current', 'page')
-  expect(tool(en.changes.changes)).not.toHaveAttribute('aria-current')
 })
 
 test('a tool click shows its open tab, else opens one; the row switches tabs', () => {
@@ -102,25 +107,19 @@ test('a tool click shows its open tab, else opens one; the row switches tabs', (
   expect(screen.getByTestId('changes')).toBeInTheDocument()
 })
 
-test('tools that do not fit beside the panel button go under More', async () => {
-  // A 140 px strip: More (32), the shown tool and two more (36 each; activity-bar-overflow).
-  const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-    this: HTMLElement
-  ) {
-    return this.dataset.toolStrip === undefined ? 0 : 140
-  })
-  useApp.setState({ panelTabs: tabs('tasks') })
+test('where the window buttons sit over the panel, the tabs have a row of their own below them', () => {
   render(<RightPanel />)
+  // Tests run as Windows or Linux do: not on a Mac.
   const bar = screen.getByRole('toolbar', { name: en.changes.tools })
-  expect(
-    within(bar)
-      .getAllByRole('button')
-      .map((b) => b.getAttribute('aria-label'))
-  ).toEqual([en.changes.changes, en.changes.browser, en.changes.tasks, en.changes.moreTools])
-  await userEvent.click(tool(en.changes.moreTools))
-  await userEvent.click(screen.getByRole('menuitem', { name: en.changes.agent }))
+  expect(bar.previousElementSibling).toHaveAttribute('data-tauri-drag-region')
+  expect(bar.className).not.toContain('--wc')
+})
+
+test('a tool from More takes a place in the bar while it shows', async () => {
+  render(<RightPanel />)
+  await pickMore(en.changes.agent)
   expect(screen.getByTestId('agent')).toBeInTheDocument()
-  width.mockRestore()
+  expect(tool(en.changes.agent)).toHaveAttribute('aria-current', 'page')
 })
 
 test('Ctrl-click opens another tab of a tool; the tab row shows while more than one is open', () => {
@@ -165,12 +164,12 @@ test.each([
   }
 )
 
-test('Browser sits between Changes and Files with Ctrl+Shift+B', () => {
+test('Browser sits after Files with Ctrl+Shift+B', () => {
   render(<RightPanel />)
   const labels = screen.getAllByRole('button').map((b) => b.textContent ?? '')
   const at = (label: string) => labels.findIndex((l) => l.startsWith(label))
-  expect(at(en.changes.browser)).toBe(at(en.changes.changes) + 1)
-  expect(at(en.changes.files)).toBe(at(en.changes.browser) + 1)
+  expect(at(en.changes.files)).toBe(at(en.changes.changes) + 1)
+  expect(at(en.changes.browser)).toBe(at(en.changes.files) + 1)
   expect(row(en.changes.browser)).toHaveTextContent('Ctrl+Shift+B')
   fireEvent.click(row(en.changes.browser))
   expect(focusedContent(useApp.getState())?.kind).toBe('browser')

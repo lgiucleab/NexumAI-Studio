@@ -2,6 +2,7 @@
 import { expect, test } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import { session } from './fixtures/data'
+import { openTool } from './fixtures/panel'
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(
@@ -68,6 +69,7 @@ test('a refused commit offers the same', async ({ page }) => {
 })
 
 test('the pull request opens in a tab', async ({ page }) => {
+  await openTool(page, en.changes.changes)
   await page.getByRole('button', { name: 'PR #42' }).click({ timeout: 10_000 })
   await expect(page.getByRole('heading', { name: 'Limit login attempts' })).toBeVisible()
   await expect(page.getByText('#42 · main ← nexum/login')).toBeVisible()

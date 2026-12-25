@@ -2,6 +2,7 @@
 import { expect, test } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import { session } from './fixtures/data'
+import { openTool } from './fixtures/panel'
 
 test('commits, pushes and creates it, and goes on after a hook stopped it', async ({ page }) => {
   await page.addInitScript(
@@ -20,6 +21,7 @@ test('commits, pushes and creates it, and goes on after a hook stopped it', asyn
   )
   await page.goto('/e2e/index.html?newpr')
   await page.getByText('Limit logins').first().click()
+  await openTool(page, en.changes.changes)
   await page.getByRole('button', { name: en.scm.pr.submit }).first().click()
   await expect(page.getByText(en.scm.failure.commit)).toBeVisible()
   // The written message is kept for the next try.

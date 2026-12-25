@@ -427,7 +427,8 @@ export function ChatView({ content, compact }: Props) {
       className="flex min-h-0 flex-1 flex-col"
       style={terminalColors}
     >
-      {!compact && (
+      {/* A new chat has only its question and the message box. */}
+      {!compact && !isDraft && (
         <ChatHeader
           projectName={state.projects.find((p) => p.id === projectId)?.name ?? ''}
           title={made?.title ?? t('chat.newSession')}

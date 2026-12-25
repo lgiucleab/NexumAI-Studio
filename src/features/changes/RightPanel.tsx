@@ -1,7 +1,7 @@
 /**
  * The right panel beside the pane grid, resizable by its left edge, laid out
- * as Orca's right sidebar (spec 4.1): an activity bar of the tools (Changes,
- * Browser, Files, Terminal, Agent, Side chat, Background tasks) where a click
+ * as Orca's right sidebar (spec 4.1): a bar that names the tools (Changes, Files,
+ * Browser; Terminal, Agent, Side chat and Background tasks under More) where a click
  * shows that tool's tab (opening one if none is open) and a Ctrl/⌘-click opens
  * another; Browser and Terminal open tabs in the main area instead (Orca's tab
  * model, spec 3.11), as do file previews. A slim row of tabs shows while more
@@ -12,7 +12,7 @@
 import {
   ActivityIcon,
   BotIcon,
-  EllipsisIcon,
+  ChevronDownIcon,
   FileDiffIcon,
   FolderIcon,
   GlobeIcon,
@@ -97,7 +97,7 @@ const ICONS: Record<ItemKind | 'menu', LucideIcon | typeof TerminalIcon> = {
 
 /** The tools, top to bottom in the menu tab and left to right in the activity bar; `BELOW`
  * follows them below a divider in the menu tab. */
-const ITEMS: Tab[] = ['changes', 'browser', 'files', 'terminal', 'agent']
+const ITEMS: Tab[] = ['changes', 'files', 'browser', 'terminal', 'agent']
 
 /** The tools after the divider. */
 const BELOW: Tab[] = ['sidechat', 'tasks']
@@ -435,76 +435,81 @@ function useWidth(el: RefObject<HTMLElement | null>): number {
   return width
 }
 
+/** About how wide a tab with this name is, px (13 px text and its padding). */
+// shortcut: estimated, not measured; measure the buttons if a name gets cut.
+const nameWidth = (name: string) =>
+  16 + [...name].reduce((sum, c) => sum + (c > '\u2e80' ? 13 : 7.2), 0)
+
+/** The bar's buttons, on or off. */
+const BAR_TAB =
+  'inline-flex h-7 flex-none items-center gap-1 rounded-md px-2 text-[13px] whitespace-nowrap outline-none focus-visible:ring-1 focus-visible:ring-ring'
+
 /**
- * Orca's top activity bar: one 36 px button per tool, the shown tool's marked; tools that don't
- * fit beside the panel button go under More (the shown one always stays). A click shows that
- * tool's tab (opening one if none is open); a Ctrl/⌘-click opens another. (A title, not a Tip:
- * a tooltip over the Browser's webview would hide the page.)
+ * The tools by name, the shown one marked; the rest, and what doesn't fit beside the panel button,
+ * under More. A click shows that tool's tab (opening one if none is open); a Ctrl/⌘-click opens
+ * another. (A title, not a Tip: a tooltip over the Browser's webview would hide the page.)
  */
 function ActivityBar() {
   const { t } = useTranslation()
   const shown = useApp((s) => activeTab(s).kind)
-  const counts = useTargetCounts(useApp(useShallow(panelTarget)))
   const another = t('changes.openAnother', { key: modLabel })
   const toolKeys = useToolKeys()
   const strip = useRef<HTMLDivElement>(null)
-  const { visible, overflow } = fitTools([...ITEMS, ...BELOW], useWidth(strip), shown)
+  const { visible, overflow } = fitTools([...ITEMS, ...BELOW], useWidth(strip), shown, (k) =>
+    nameWidth(t(`changes.${k}`))
+  )
   return (
-    // As tall as the chat header; the right end leaves room for the fixed panel button.
-    <div
-      role="toolbar"
-      aria-label={t('changes.tools')}
-      className="flex h-app-header flex-none items-center border-b border-border pr-[calc(var(--wc)+2.75rem)] pl-1"
-    >
-      <div ref={strip} data-tool-strip="" className="flex min-w-0 flex-1 items-center">
-        {visible.map((k) => {
-          const Icon = ICONS[k]
-          const label = t(`changes.${k}`)
-          const shortcut = toolKeys(k)
-          const active = k === shown
-          return (
-            <button
-              key={k}
-              type="button"
-              aria-label={label}
-              aria-current={active ? 'page' : undefined}
-              title={[shortcut ? `${label} (${shortcut})` : label, another].join('\n')}
-              onClick={(e) => pickTool(k, e)}
-              className={cn(
-                'group relative grid h-app-header w-9 flex-none place-items-center outline-none',
-                active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              {/* The hit area keeps the strip's full size; the pill inside it marks the shown tool. */}
-              <span
+    <>
+      {/* Windows and Linux: the window's own buttons fill the top row, so the tabs go below it. */}
+      {!isMac && <div data-tauri-drag-region className="h-app-header flex-none" />}
+      <div
+        role="toolbar"
+        aria-label={t('changes.tools')}
+        className={cn(
+          'flex h-app-header flex-none items-center border-b border-border px-1.5',
+          // Room for the fixed panel button.
+          isMac && 'pr-11'
+        )}
+      >
+        <div ref={strip} data-tool-strip="" className="flex min-w-0 flex-1 items-center">
+          {visible.map((k) => {
+            const label = t(`changes.${k}`)
+            const shortcut = toolKeys(k)
+            const active = k === shown
+            return (
+              <button
+                key={k}
+                type="button"
+                aria-label={label}
+                aria-current={active ? 'page' : undefined}
+                title={[shortcut ? `${label} (${shortcut})` : label, another].join('\n')}
+                onClick={(e) => pickTool(k, e)}
                 className={cn(
-                  'grid size-7 place-items-center rounded-md group-focus-visible:ring-1 group-focus-visible:ring-ring',
-                  active ? 'bg-default' : 'group-hover:bg-default/60'
+                  BAR_TAB,
+                  active
+                    ? 'bg-default text-foreground'
+                    : 'text-muted-foreground hover:bg-default/60 hover:text-foreground'
                 )}
               >
-                <Icon aria-hidden width={14} height={14} />
-              </span>
-              {k === 'changes' && counts && counts.added + counts.removed > 0 && (
-                <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-muted-foreground" />
-              )}
-              {k === 'tasks' && (
-                <span className="absolute top-0.5 right-0 scale-75">
-                  <TasksBadge />
-                </span>
-              )}
-            </button>
-          )
-        })}
-        {overflow.length > 0 && (
+                {label}
+                {k === 'tasks' && <TasksBadge />}
+              </button>
+            )
+          })}
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
                 aria-label={t('changes.moreTools')}
                 title={t('changes.moreTools')}
-                className="grid h-app-header w-8 flex-none place-items-center text-muted-foreground outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
+                className={cn(
+                  BAR_TAB,
+                  'text-muted-foreground hover:bg-default/60 hover:text-foreground'
+                )}
               >
-                <EllipsisIcon aria-hidden width={14} height={14} />
+                {t('chatMenu.more')}
+                {overflow.includes('tasks') && <TasksBadge />}
+                <ChevronDownIcon aria-hidden size={12} />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-44">
@@ -519,9 +524,9 @@ function ActivityBar() {
               })}
             </DropdownMenuContent>
           </DropdownMenu>
-        )}
+        </div>
       </div>
-    </div>
+    </>
   )
 }
 

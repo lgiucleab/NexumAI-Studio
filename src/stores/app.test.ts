@@ -2074,6 +2074,39 @@ test('a shortcut switches to an open tab of its kind, else opens one; a repeat c
   expect(useApp.getState().rightPanel).toBe(true)
 })
 
+test('the panel opens by itself when the shown chat gets a changed file, unless the user closed it', async () => {
+  localStorage.clear()
+  const files = (...paths: string[]) =>
+    paths.map((path) => ({ path, code: 'M', work: 'M' })) as ReturnType<typeof status>['files']
+  const refresh = async (...paths: string[]) => {
+    impl.gitStatus = () => ({ ...status(), files: files(...paths) })
+    await useApp.getState().refreshGit({ sessionId: 's1' })
+  }
+  impl.sessionsList = () => [session('s1')]
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  useApp.setState({ rightPanel: false, git: {} })
+  // What was changed before is no news.
+  await refresh('a.ts')
+  expect(useApp.getState().rightPanel).toBe(false)
+  await refresh('a.ts', 'b.ts')
+  expect(useApp.getState().rightPanel).toBe(true)
+  expect(activeTab()!.kind).toBe('changes')
+  useApp.getState().toggleRightPanel()
+  await refresh('a.ts', 'b.ts', 'c.ts')
+  expect(useApp.getState().rightPanel).toBe(false)
+})
+
+test('a new chat starts with the panel closed, and the choice of the others is kept', async () => {
+  localStorage.clear()
+  await useApp.getState().load()
+  useApp.setState({ rightPanel: false })
+  useApp.getState().toggleRightPanel()
+  await useApp.getState().open({ kind: 'draft', projectId: 'p1' })
+  expect(useApp.getState().rightPanel).toBe(false)
+  expect(localStorage.getItem('nexum.rightPanel')).toBe('true')
+})
+
 test('showChanges switches to the Changes tab, opening one if it was closed', () => {
   useApp.setState({ activeProject: 'p1', rightPanel: false })
   useApp.getState().panelShortcut('files')

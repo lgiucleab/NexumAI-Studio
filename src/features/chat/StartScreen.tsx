@@ -24,13 +24,13 @@ export function StartMore({ projectId }: { projectId: string }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center gap-4 overflow-hidden px-[18px] text-center">
       <div className="flex flex-wrap justify-center gap-2">
-        <Button variant="outline" size="sm" onClick={() => app().openPanelItem('terminal')}>
+        <Button variant="ghost" size="sm" onClick={() => app().openPanelItem('terminal')}>
           {t('chat.start.terminal')}
         </Button>
-        <Button variant="outline" size="sm" onClick={() => app().openBrowser()}>
+        <Button variant="ghost" size="sm" onClick={() => app().openBrowser()}>
           {t('chat.start.browser')}
         </Button>
-        <Button variant="outline" size="sm" onClick={() => void app().addProject()}>
+        <Button variant="ghost" size="sm" onClick={() => void app().addProject()}>
           {t('sidebar.addProject')}
         </Button>
       </div>

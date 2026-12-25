@@ -1,5 +1,5 @@
 /** Tests for the git refresh hook: timer, focus and visibility. */
-import { renderHook } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 vi.mock('../terminals/registry', () => ({
@@ -50,7 +50,10 @@ test('refreshes every 10 s while visible and on focus, not while hidden', () => 
   useApp.setState({ rightPanel: false })
   vi.advanceTimersByTime(10_000)
   expect(counts).toBe(4)
-  expect(statuses).toHaveLength(3) // the closed panel is not refreshed
+  expect(statuses).toHaveLength(4) // closed too: a new change opens it, and the header counts
+  // Another chat is read at once, not at the next tick.
+  act(() => useApp.setState({ activeProject: 'p2' }))
+  expect(statuses.at(-1)).toEqual({ projectId: 'p2' })
   unmount()
   vi.advanceTimersByTime(10_000)
   expect(counts).toBe(4)

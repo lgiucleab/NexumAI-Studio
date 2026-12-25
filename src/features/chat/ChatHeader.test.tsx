@@ -4,6 +4,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import '../../i18n'
 import en from '../../i18n/en.json'
 import { initialState, useApp } from '../../stores/app'
+import { useSidebar } from '../../stores/sidebar'
 import { project, session } from '../panes/testing'
 import { ChatHeader } from './ChatHeader'
 
@@ -35,6 +36,16 @@ test('the title comes first and is never squeezed out by the project', () => {
   expect(place).toHaveClass('shrink-[4]')
 })
 
+test('with the sidebar and the panel hidden it keeps its place: the tab row above has the window buttons', () => {
+  useSidebar.setState({ collapsed: true })
+  useApp.setState({ rightPanel: false })
+  setup()
+  const header = screen.getByRole('banner')
+  expect(header.className).not.toMatch(/\bp[lr]-/)
+  expect(header).not.toHaveAttribute('data-tauri-drag-region')
+  useSidebar.setState({ collapsed: false })
+})
+
 test('Changes says how many files, and opens and closes the panel there', () => {
   const file = (path: string) => ({ path, index: null, work: 'M' })
   useApp.setState({
@@ -54,14 +65,4 @@ test('⋯ opens the same menu as a right-click on the chat', () => {
   setup()
   fireEvent.click(screen.getByRole('button', { name: en.chatMenu.options }))
   expect(screen.getByRole('menuitem', { name: new RegExp(en.chatMenu.rename) })).toBeVisible()
-})
-
-test('the header keeps its right end clear for the fixed panel button only while the panel is hidden', () => {
-  useApp.setState({ rightPanel: false })
-  const { unmount } = setup()
-  expect(screen.getByRole('banner')).toHaveClass('pr-[calc(var(--wc)+3rem)]')
-  unmount()
-  useApp.setState({ rightPanel: true })
-  setup()
-  expect(screen.getByRole('banner')).not.toHaveClass('pr-[calc(var(--wc)+3rem)]')
 })

@@ -579,7 +579,7 @@ export type Actions = {
   endMerge(target: GitTarget, abort: boolean): Promise<void>
 }
 
-/** Where the right panel's open/closed choice is kept. */
+/** Where the right panel's open/closed choice is kept; none = it opens when a file changes. */
 const RIGHT_PANEL_KEY = 'nexum.rightPanel'
 /** Where the right panel's tabs are kept (by project id). */
 const TABS_KEY = 'nexum.panelTabs'
@@ -619,7 +619,7 @@ export const initialState: State = {
   gitOutput: {},
   counts: {},
   // Closed at first in an extra window, which is small and leaves the main one's choice alone.
-  rightPanel: isMain && localStorage.getItem(RIGHT_PANEL_KEY) !== 'false',
+  rightPanel: isMain && localStorage.getItem(RIGHT_PANEL_KEY) === 'true',
   panelTabs: parseTabs(localStorage.getItem(TABS_KEY)),
   addresses: {},
   jump: null,
@@ -2004,6 +2004,10 @@ export const useApp = create<State & Actions>()((set, get) => {
         activeProject: (isMain ? null : get().activeProject) ?? projects[0]?.id ?? null,
         status: Object.fromEntries(accounts.map((a) => [a.id, 'unknown' as const]))
       })
+      // Nothing to go back to: the new chat's screen, with the panel closed.
+      if (starting && onNewChat(get())) {
+        set({ rightPanel: false })
+      }
       if (back) {
         takeUp(back)
       } else {
@@ -2136,6 +2140,10 @@ export const useApp = create<State & Actions>()((set, get) => {
       }
       // Opening something means showing it, whichever screen is up.
       set({ activeProject: projectId, screen: 'work' })
+      // A new chat has the room to itself; the kept choice stays for the others.
+      if (content.kind === 'draft') {
+        set({ rightPanel: false })
+      }
       useSettings.getState().close()
       const l = get().layouts[projectId] ?? EMPTY_LAYOUT
       // Already open: show it as it is (a CLI view stays a CLI view).
@@ -2834,6 +2842,18 @@ export const useApp = create<State & Actions>()((set, get) => {
               }
             : null
         const stale = statusErrors.delete(key)
+        const before = get().git[key]
+        const shown = panelTarget(get())
+        // A file that changed in the shown chat opens the panel, unless the user closed it.
+        const news =
+          'sessionId' in target &&
+          shown !== null &&
+          targetKey(shown) === key &&
+          before !== 'loading' &&
+          (st?.files.length ?? 0) > (before?.files.length ?? Infinity) &&
+          !get().rightPanel &&
+          isMain &&
+          localStorage.getItem(RIGHT_PANEL_KEY) !== 'false'
         set((s) => {
           const gitOutput = { ...s.gitOutput }
           if (stale) {
@@ -2841,6 +2861,9 @@ export const useApp = create<State & Actions>()((set, get) => {
           }
           return { git: { ...s.git, [key]: st }, gitOutput, repos: { ...s.repos, ...inside } }
         })
+        if (news) {
+          showKind('changes')
+        }
         await Promise.all(
           repoNames(get(), target).map((repo) => get().refreshGit({ ...target, repo }))
         )

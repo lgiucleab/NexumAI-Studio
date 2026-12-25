@@ -2,6 +2,7 @@
 import { expect, test } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import { session } from './fixtures/data'
+import { openTool } from './fixtures/panel'
 
 test('an edit in the chat shows its diff, coloured, with counts', async ({ page }) => {
   const errors: string[] = []
@@ -48,6 +49,7 @@ test('Review: a click on a line number opens a comment that shows under the line
   })
   await page.goto('/e2e/index.html')
   await page.getByText(session.title).first().click()
+  await openTool(page, en.changes.changes)
   await page.getByRole('button', { name: en.review.open }).click()
   await page
     .getByRole('button', { name: /login\.ts/ })
@@ -74,6 +76,7 @@ test('Review: a drag over line numbers, or a Shift-click, comments on all of the
   })
   await page.goto('/e2e/index.html')
   await page.getByText(session.title).first().click()
+  await openTool(page, en.changes.changes)
   await page.getByRole('button', { name: en.review.open }).click()
   await page
     .getByRole('button', { name: /login\.ts/ })
@@ -107,6 +110,7 @@ test('Review: the keyboard reaches a comment button per line, shown while it has
   })
   await page.goto('/e2e/index.html')
   await page.getByText(session.title).first().click()
+  await openTool(page, en.changes.changes)
   await page.getByRole('button', { name: en.review.open }).click()
   await page
     .getByRole('button', { name: /login\.ts/ })

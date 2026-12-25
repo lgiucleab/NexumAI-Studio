@@ -2,12 +2,14 @@
 import { expect, test, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import { session } from './fixtures/data'
+import { openTool } from './fixtures/panel'
 
 /** Opens the chat, whose folder has one changed file. */
 async function openChat(page: Page) {
   await page.addInitScript(() => void (window.__loginChanged = true))
   await page.goto('/e2e/index.html')
   await page.getByText(session.title).first().click()
+  await openTool(page, en.changes.changes)
 }
 
 /** Opens Review on the one changed file. */

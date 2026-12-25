@@ -1,8 +1,7 @@
 /**
  * The chat's header: its title (always readable), the project, then how many files changed (shows
  * or hides the Changes panel) and ⋯, the chat's menu. A chat open in its terminal has the switch
- * back too. It leaves room for the fixed window buttons (WindowButtons) that sit over its ends
- * while the sidebar or the right panel is hidden.
+ * back too. The tab row above it has the window's buttons.
  */
 import { EllipsisIcon } from 'lucide-react'
 import type { MouseEvent, ReactNode } from 'react'
@@ -10,9 +9,6 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui/button'
 import type { Session } from '../../lib/api'
 import { activeTab, targetKey, useApp } from '../../stores/app'
-import { useSidebar } from '../../stores/sidebar'
-import { cn } from '../../lib/cn'
-import { isMac } from '../../lib/platform'
 import { ChatMenu } from '../sidebar/ChatMenu'
 
 /** Props: what the header shows. */
@@ -36,23 +32,11 @@ function openMenu(e: MouseEvent<HTMLElement>) {
   )
 }
 
-/** The header bar, as tall as the app header row. */
+/** The header bar, as tall as the tab row above it. */
 export function ChatHeader({ projectName, title, session, more, children }: Props) {
   const { t } = useTranslation()
-  const collapsed = useSidebar((s) => s.collapsed)
-  const panelHidden = useApp((s) => !s.rightPanel)
   return (
-    <header
-      // With the sidebar hidden this row is the window's top edge: it drags the window and,
-      // on macOS, leaves room for the traffic lights.
-      data-tauri-drag-region={collapsed || undefined}
-      className={cn(
-        'flex h-app-header flex-none items-center gap-2.5 border-b border-border px-3.5 whitespace-nowrap',
-        // Room for the fixed sidebar button (and the traffic lights).
-        collapsed && (isMac ? 'pl-[120px]' : 'pl-[48px]'),
-        panelHidden && 'pr-[calc(var(--wc)+3rem)]'
-      )}
-    >
+    <header className="flex h-app-header flex-none items-center gap-2.5 border-b border-border px-3.5 whitespace-nowrap">
       <h1 className="min-w-0 truncate font-medium text-foreground" title={title}>
         {title}
       </h1>
