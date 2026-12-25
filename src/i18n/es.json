@@ -845,7 +845,8 @@
       "offDescription": "Dejar que el equipo entre en reposo como siempre",
       "screen": "Mantener la pantalla encendida",
       "screenDescription": "No dejar que la pantalla se apague",
-      "chatNote": "Un chat marcado como «Mantener activo» lo mantiene en cualquier modo."
+      "chatNote": "Un chat marcado como «Mantener activo» lo mantiene en cualquier modo.",
+      "keeps": "Sin suspender"
     },
     "ports": {
       "title": "Puertos",
@@ -863,7 +864,9 @@
       "open": "Abrir en el navegador",
       "copy": "Copiar dirección",
       "timeout": "La búsqueda de puertos está en pausa: tardó demasiado. Volverá a intentarlo pronto.",
-      "failed": "La búsqueda de puertos no está disponible en este equipo."
+      "failed": "La búsqueda de puertos no está disponible en este equipo.",
+      "running_one": "{{count}} servidor en marcha",
+      "running_other": "{{count}} servidores en marcha"
     },
     "attention": {
       "updates": "Actualizaciones",
@@ -893,7 +896,9 @@
       "cancel": "Cancelar",
       "measuring": "Midiendo…",
       "note": "Se actualiza cada 2 segundos mientras está abierto. Los chats en otros equipos no se miden."
-    }
+    },
+    "chip": "{{name}} {{pct}} %",
+    "chipUntil": "Límite de {{name}}: {{pct}} % hasta {{time}}"
   },
   "rail": {
     "label": "Páginas",
@@ -1053,7 +1058,8 @@
       "opencodeMode": "Modo",
       "build": "Construir",
       "read-only": "Solo lectura",
-      "auto": "Preguntar si hace falta"
+      "auto": "Preguntar si hace falta",
+      "modelDefault": "Modelo predeterminado"
     },
     "confirmStop": {
       "title": "¿Cambiarlo ahora?",

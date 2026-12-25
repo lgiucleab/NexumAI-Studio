@@ -845,7 +845,8 @@
       "offDescription": "Normal sistem uyku davranışına izin ver",
       "screen": "Ekranı açık tut",
       "screenDescription": "Ekranın kapanmasına izin verme",
-      "chatNote": "“Uyanık tut” olarak işaretlenmiş bir sohbet, her modda bilgisayarı uyanık tutar."
+      "chatNote": "“Uyanık tut” olarak işaretlenmiş bir sohbet, her modda bilgisayarı uyanık tutar.",
+      "keeps": "Uyanık tutuluyor"
     },
     "ports": {
       "title": "Portlar",
@@ -863,7 +864,9 @@
       "open": "Tarayıcıda aç",
       "copy": "Adresi kopyala",
       "timeout": "Port taraması duraklatıldı: bir tarama çok uzun sürdü. Yakında yeniden denenecek.",
-      "failed": "Port taraması bu bilgisayarda kullanılamıyor."
+      "failed": "Port taraması bu bilgisayarda kullanılamıyor.",
+      "running_one": "{{count}} sunucu çalışıyor",
+      "running_other": "{{count}} sunucu çalışıyor"
     },
     "attention": {
       "updates": "Güncellemeler",
@@ -893,7 +896,9 @@
       "cancel": "İptal",
       "measuring": "Ölçülüyor…",
       "note": "Açıkken her 2 saniyede bir yenilenir. Diğer bilgisayarlardaki sohbetler ölçülmez."
-    }
+    },
+    "chip": "{{name}} %{{pct}}",
+    "chipUntil": "{{name}} sınırı %{{pct}}, {{time}} saatine kadar"
   },
   "rail": {
     "label": "Sayfalar",
@@ -1053,7 +1058,8 @@
       "opencodeMode": "Mod",
       "build": "Geliştir",
       "read-only": "Salt okunur",
-      "auto": "Gerektiğinde sor"
+      "auto": "Gerektiğinde sor",
+      "modelDefault": "Varsayılan model"
     },
     "confirmStop": {
       "title": "Şimdi değiştirilsin mi?",

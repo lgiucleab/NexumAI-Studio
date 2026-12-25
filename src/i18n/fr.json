@@ -845,7 +845,8 @@
       "offDescription": "Autoriser la mise en veille normale du système",
       "screen": "Garder l’écran allumé",
       "screenDescription": "Ne pas laisser l’écran s’éteindre",
-      "chatNote": "Une conversation marquée « Garder éveillé » le maintient dans tous les modes."
+      "chatNote": "Une conversation marquée « Garder éveillé » le maintient dans tous les modes.",
+      "keeps": "Reste éveillé"
     },
     "ports": {
       "title": "Ports",
@@ -863,7 +864,9 @@
       "open": "Ouvrir dans le navigateur",
       "copy": "Copier l’adresse",
       "timeout": "L’analyse des ports est en pause : une analyse a pris trop de temps. Nouvel essai bientôt.",
-      "failed": "L’analyse des ports n’est pas disponible sur cet ordinateur."
+      "failed": "L’analyse des ports n’est pas disponible sur cet ordinateur.",
+      "running_one": "{{count}} serveur actif",
+      "running_other": "{{count}} serveurs actifs"
     },
     "attention": {
       "updates": "Mises à jour",
@@ -893,7 +896,9 @@
       "cancel": "Annuler",
       "measuring": "Mesure en cours…",
       "note": "Actualisé toutes les 2 secondes quand il est ouvert. Les chats sur d’autres ordinateurs ne sont pas mesurés."
-    }
+    },
+    "chip": "{{name}} {{pct}} %",
+    "chipUntil": "Limite {{name}} : {{pct}} % jusqu’à {{time}}"
   },
   "rail": {
     "label": "Pages",
@@ -1053,7 +1058,8 @@
       "opencodeMode": "Mode",
       "build": "Build",
       "read-only": "Lecture seule",
-      "auto": "Demander si nécessaire"
+      "auto": "Demander si nécessaire",
+      "modelDefault": "Modèle par défaut"
     },
     "confirmStop": {
       "title": "Changer maintenant ?",

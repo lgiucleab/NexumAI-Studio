@@ -1,11 +1,11 @@
 /**
  * The status bar's usage roster (Orca's `StatusBarUsageArea` and
  * `StatusBarProviderSegment`): one chip per CLI that has an account, worst
- * first, amber from 80% and red from 90%; chips fold into "+N" when the bar is narrow.
- * The whole row opens the Usage popover; ↻ re-reads every account.
+ * first, in words ("Claude limit 60% until 14:30", "Codex 8%"), amber from 80% and red from
+ * 90%; a CLI without a reading has none; chips fold into "+N" when the bar is narrow.
+ * The whole row opens the Usage popover, which can re-read every account.
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
-import { RefreshCw } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
@@ -21,17 +21,16 @@ import { useApp } from '../../stores/app'
 import { askLive, setLive, useLive } from './live'
 import { LiveUsageDialog } from './LiveUsageDialog'
 import { LIVE_CLIENTS, useBar } from './prefs'
-import { chipTitle, resetText } from './format'
+import { chipText, chipTitle, resetText } from './format'
 import { foldChips, rosterRows, USAGE_URGENT, USAGE_WARNING, type RosterRow } from './roster'
 import { UsagePanel } from './UsagePanel'
 
 const SEP = '·'
 const PLUS = '+'
-const NO_READING = '···'
-/** Width a chip takes, by view, plus room for the unit label, ↻ and "+N". */
+/** Width a chip takes, by view, plus room for the first one's reset time and "+N". */
 // shortcut: estimated widths, not measured off-layout like Orca; measure chips if they get cut.
-const CHIP_PX = { compact: 56, detailed: 180 }
-const RESERVED_PX = 96
+const CHIP_PX = { compact: 84, detailed: 180 }
+const RESERVED_PX = 130
 
 /** The roster's input from the app state. */
 function useRows(): RosterRow[] {
@@ -52,6 +51,7 @@ export function UsageArea() {
   const { t } = useTranslation()
   const { items, mode, show } = useBar()
   const rows = useRows().filter((r) => items.includes(r.client))
+  const read = rows.filter((r) => r.pct != null)
   const ref = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
   useEffect(() => {
@@ -59,8 +59,8 @@ export function UsageArea() {
     return el ? observeElementResize(el, () => setWidth(el.clientWidth)) : undefined
   }, [])
   // Unmeasured (0) shows every chip.
-  const fit = width ? Math.floor((width - RESERVED_PX) / CHIP_PX[mode]) : rows.length
-  const { shown, hidden } = foldChips(rows, fit)
+  const fit = width ? Math.floor((width - RESERVED_PX) / CHIP_PX[mode]) : read.length
+  const { shown, hidden } = foldChips(read, fit)
   const [busy, setBusy] = useState(false)
   const [open, setOpen] = useState(false)
   // The first look at the usage asks whether the providers may be asked.
@@ -99,13 +99,9 @@ export function UsageArea() {
           aria-label={t('statusBar.usage')}
           className="inline-flex h-6 min-w-0 cursor-pointer items-center gap-3 rounded px-1 hover:bg-accent/70 data-[state=open]:bg-accent/70"
         >
-          {rows.some((r) => r.pct != null) && (
-            <span className="text-[11px]">
-              {show === 'used' ? t('statusBar.used') : t('statusBar.remaining')}
-            </span>
-          )}
-          {shown.map((r) => (
-            <Chip key={r.client} row={r} />
+          {read.length === 0 && t('statusBar.usage')}
+          {shown.map((r, i) => (
+            <Chip key={r.client} row={r} first={i === 0} />
           ))}
           {hidden.length > 0 && (
             <span
@@ -130,23 +126,13 @@ export function UsageArea() {
           <UsagePanel rows={rows} onRefresh={refresh} busy={busy} />
         </DropdownMenuContent>
       </DropdownMenu>
-      <button
-        type="button"
-        data-bar-exempt
-        aria-label={t('statusBar.refresh')}
-        title={t('statusBar.refresh')}
-        onClick={() => void refresh()}
-        className="grid size-6 place-items-center rounded text-muted-foreground hover:bg-accent"
-      >
-        <RefreshCw size={11} className={busy ? 'animate-spin' : undefined} />
-      </button>
     </div>
   )
 }
 
-/** One chip: logo and headline percent (compact) or a bar and every window (detailed). */
-function Chip({ row }: { row: RosterRow }) {
-  const { t } = useTranslation()
+/** One chip: its words (compact), or the logo with a bar and every window (detailed). */
+function Chip({ row, first }: { row: RosterRow; first: boolean }) {
+  const { t, i18n } = useTranslation()
   const { mode, show } = useBar()
   const shown = (p: number) => Math.round(show === 'used' ? p : 100 - p)
   const u = row.usage?.usage
@@ -165,24 +151,18 @@ function Chip({ row }: { row: RosterRow }) {
       title={chipTitle(row, show, t)}
       className={cn(
         'inline-flex items-center gap-1.5',
-        near && 'rounded-full px-1.5',
-        near && ((row.pct ?? 0) >= USAGE_URGENT ? 'bg-red-500/20' : 'bg-yellow-500/20')
+        near && ((row.pct ?? 0) >= USAGE_URGENT ? 'text-red-text' : 'text-attention-text')
       )}
     >
-      <ClientBadge client={row.client} size={12} />
-      {row.pct == null ? (
-        <span className="text-muted-foreground">{NO_READING}</span>
-      ) : mode === 'compact' ? (
-        <span>
-          <span className="text-foreground">{shown(row.pct)}</span>
-          <span className="text-[0.82em] opacity-70">{t('statusBar.percentSign')}</span>
-        </span>
+      {mode === 'compact' ? (
+        chipText(row, show, first, t, i18n.language)
       ) : (
         <>
+          <ClientBadge client={row.client} size={12} />
           <span className="h-[6px] w-[48px] overflow-hidden rounded-full bg-muted">
             <span
               className="block h-full bg-muted-foreground/40"
-              style={{ width: `${shown(row.pct)}%` }}
+              style={{ width: `${shown(row.pct ?? 0)}%` }}
             />
           </span>
           {windows.map((w, i) => (

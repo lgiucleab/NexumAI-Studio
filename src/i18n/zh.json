@@ -845,7 +845,8 @@
       "offDescription": "允许系统正常休眠",
       "screen": "保持屏幕常亮",
       "screenDescription": "不让屏幕关闭",
-      "chatNote": "标记为“保持唤醒”的聊天在任何模式下都会保持唤醒。"
+      "chatNote": "标记为“保持唤醒”的聊天在任何模式下都会保持唤醒。",
+      "keeps": "保持唤醒"
     },
     "ports": {
       "title": "端口",
@@ -863,7 +864,9 @@
       "open": "在浏览器中打开",
       "copy": "复制地址",
       "timeout": "端口扫描已暂停：一次扫描耗时过长。稍后将重试。",
-      "failed": "此电脑无法使用端口扫描。"
+      "failed": "此电脑无法使用端口扫描。",
+      "running_one": "{{count}} 个服务器正在运行",
+      "running_other": "{{count}} 个服务器正在运行"
     },
     "attention": {
       "updates": "更新",
@@ -893,7 +896,9 @@
       "cancel": "取消",
       "measuring": "正在测量…",
       "note": "打开时每 2 秒刷新一次。不测量其他计算机上的聊天。"
-    }
+    },
+    "chip": "{{name}} {{pct}}%",
+    "chipUntil": "{{name}} 限额 {{pct}}%，{{time}} 重置"
   },
   "rail": {
     "label": "页面",
@@ -1053,7 +1058,8 @@
       "opencodeMode": "模式",
       "build": "构建",
       "read-only": "只读",
-      "auto": "必要时询问"
+      "auto": "必要时询问",
+      "modelDefault": "默认模型"
     },
     "confirmStop": {
       "title": "立即更改？",

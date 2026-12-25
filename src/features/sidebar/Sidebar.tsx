@@ -490,6 +490,7 @@ export function Sidebar() {
               title={newKeys || undefined}
               onClick={() => newChat(here.id)}
             >
+              <PlusIcon aria-hidden />
               {t('sidebar.newSession')}
             </Button>
           </div>

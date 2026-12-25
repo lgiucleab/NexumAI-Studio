@@ -10,7 +10,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { clientAccent } from '../../components/ClientBadge'
-import { BranchIcon, ClockIcon, StopIcon } from '../../components/icons'
+import { BranchIcon, StopIcon } from '../../components/icons'
 import {
   ArrowUp,
   ChevronDown,
@@ -835,6 +835,14 @@ export function Composer(p: ComposerProps) {
                 </button>
               </Tip>
             )}
+            {(p.isDraft || p.account) && (
+              <AccountPill
+                account={p.account}
+                targets={p.targets ?? []}
+                accounts={p.accounts}
+                onPick={p.isDraft ? p.onAccount : p.onSwitch}
+              />
+            )}
             {fromCli ? (
               // An agent without modes has no pill.
               cliModes.length > 0 && (
@@ -876,14 +884,6 @@ export function Composer(p: ComposerProps) {
                 }}
               />
             )}
-            {p.isDraft && (
-              <DraftAccount
-                account={p.account}
-                targets={p.targets ?? []}
-                accounts={p.accounts}
-                onPick={p.onAccount}
-              />
-            )}
             {p.worktree && <WorktreePill {...p.worktree} />}
             {p.worktree?.on && p.worktree.from(text)}
             {p.setup && (
@@ -892,11 +892,10 @@ export function Composer(p: ComposerProps) {
                 {t('hooks.runSetup')}
               </label>
             )}
-            {p.queue && (
+            {p.queue && text.trim() !== '' && (
               <SendLater
                 {...p.queue}
                 account={p.account?.name ?? ''}
-                disabled={text.trim() === ''}
                 onPick={async (w, at) => {
                   if (await p.queue?.onQueue(text, w, at)) {
                     setText('')
@@ -1024,11 +1023,10 @@ function ContextRing({ use }: { use: number }) {
   )
 }
 
-/** The clock button and its "Send when <account>'s limit resets" menu. */
+/** Send later and its "Send when <account>'s limit resets" menu. */
 function SendLater(
   p: NonNullable<ComposerProps['queue']> & {
     account: string
-    disabled: boolean
     onPick: (window: QueueWindow, at: number) => void
   }
 ) {
@@ -1040,11 +1038,9 @@ function SendLater(
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          disabled={p.disabled}
-          aria-label={t('queue.sendLater')}
-          className="grid h-7 w-7 place-items-center rounded-full text-muted-foreground hover:bg-default hover:text-foreground disabled:opacity-40"
+          className="h-7 rounded-md px-2 text-[13px] whitespace-nowrap text-muted-foreground hover:bg-default hover:text-foreground"
         >
-          <ClockIcon />
+          {t('queue.sendLater')}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="end">
@@ -1183,12 +1179,13 @@ function MentionMenu(p: {
   )
 }
 
-/** A new chat's account: a pill that opens the accounts list box, grouped by provider. */
-function DraftAccount(p: {
+/** The account that answers: a pill that opens the accounts list, grouped by provider. */
+function AccountPill(p: {
   account?: Account
   targets: SwitchTarget[]
   accounts: Account[]
-  onPick: (id: string) => void
+  /** Absent while the chat can't change accounts (mid-reply). */
+  onPick?: (id: string) => void
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
@@ -1205,8 +1202,9 @@ function DraftAccount(p: {
       <PopoverTrigger asChild>
         <button
           type="button"
+          disabled={!p.onPick}
           className={cn(
-            'h-6 rounded-md bg-default px-2 text-[13px] whitespace-nowrap text-muted-foreground hover:text-foreground',
+            'h-6 max-w-[14rem] truncate rounded-md bg-default px-2 text-[13px] whitespace-nowrap text-muted-foreground hover:text-foreground',
             !p.account && 'bg-warn-bg text-warn-text'
           )}
         >
@@ -1222,7 +1220,7 @@ function DraftAccount(p: {
         <AccountListBox
           targets={p.targets.filter((x) => ids.has(x.account.id))}
           onSelect={(id) => {
-            p.onPick(id)
+            p.onPick?.(id)
             setOpen(false)
           }}
         />

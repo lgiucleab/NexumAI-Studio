@@ -23,6 +23,7 @@ const { useSync, initialSync } = await import('../../stores/sync')
 const { TooltipProvider } = await import('../../components/ui/tooltip')
 const { Shell } = await import('./Shell')
 const { StatusBar } = await import('./StatusBar')
+const { clock } = await import('../chat/format')
 const { loadBar, setBar, toggleItem, useBar } = await import('../statusbar/prefs')
 
 const session = { id: 's1', projectId: 'p1', accountId: 'a1', branch: null } as Session
@@ -30,14 +31,14 @@ const account = { id: 'a1', name: 'Work', client: 'claude' } as Account
 const git = { branch: 'fix/sidebar-drag', files: [] } as unknown as GitStatus
 
 /** A reading with `pct` used in the five-hour window. */
-const reading = (pct: number) =>
+const reading = (pct: number, resets: string | null = null) =>
   ({
     ts: 0,
     status: null,
     costUsd: null,
     usage: {
       five_hour_pct: pct,
-      five_hour_resets_at: null,
+      five_hour_resets_at: resets,
       seven_day_pct: null,
       seven_day_resets_at: null
     }
@@ -84,10 +85,28 @@ test('the bar shows one usage chip per CLI, worst first, and no branch, account 
   render(<StatusBar />)
   const chips = screen.getAllByTitle(/% used$/)
   expect(chips.map((c) => c.title)).toEqual(['Codex 86% used', 'Claude 42% used'])
+  expect(chips.map((c) => c.textContent)).toEqual(['Codex 86%', 'Claude 42%'])
   expect(screen.queryByText('fix/sidebar-drag')).toBeNull()
   expect(screen.queryByText('Work')).toBeNull()
   await Promise.resolve()
   expect(screen.queryByText('v9.8.7')).toBeNull()
+})
+
+test('the bar speaks in words: the fullest limit says until when, and what says nothing is left out', () => {
+  focus()
+  const at = new Date(Date.now() + 3_600_000)
+  useApp.setState({
+    accounts: [account, { id: 'x1', name: 'Personal', client: 'codex' } as Account],
+    usage: { a1: reading(60, at.toISOString()) }
+  })
+  const { container } = render(<StatusBar />)
+  const time = clock(at.getTime(), 'en')
+  expect(screen.getByRole('button', { name: en.statusBar.usage })).toHaveTextContent(
+    `Claude limit 60% until ${time}`
+  )
+  // No reading, no server, awake off, resources unasked: nothing about them.
+  expect(container).not.toHaveTextContent(/Codex|···| GB/)
+  expect(screen.queryByRole('button', { name: /^Ports|^Resources|Keep computer awake/ })).toBeNull()
 })
 
 test('sync shows only when signed in and its item is on', () => {

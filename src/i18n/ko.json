@@ -845,7 +845,8 @@
       "offDescription": "일반 시스템 절전 동작 허용",
       "screen": "화면 계속 켜기",
       "screenDescription": "화면이 꺼지지 않게 하기",
-      "chatNote": "'절전 방지'로 표시된 채팅은 어떤 모드에서든 이를 유지합니다."
+      "chatNote": "'절전 방지'로 표시된 채팅은 어떤 모드에서든 이를 유지합니다.",
+      "keeps": "깨어 있음"
     },
     "ports": {
       "title": "포트",
@@ -863,7 +864,9 @@
       "open": "브라우저에서 열기",
       "copy": "주소 복사",
       "timeout": "포트 검색이 일시 중지되었습니다. 검색 시간이 너무 오래 걸렸습니다. 곧 다시 시도합니다.",
-      "failed": "이 컴퓨터에서는 포트 검색을 사용할 수 없습니다."
+      "failed": "이 컴퓨터에서는 포트 검색을 사용할 수 없습니다.",
+      "running_one": "서버 {{count}}개 실행 중",
+      "running_other": "서버 {{count}}개 실행 중"
     },
     "attention": {
       "updates": "업데이트",
@@ -893,7 +896,9 @@
       "cancel": "취소",
       "measuring": "측정 중…",
       "note": "열려 있는 동안 2초마다 새로 고침됩니다. 다른 컴퓨터의 채팅은 측정하지 않습니다."
-    }
+    },
+    "chip": "{{name}} {{pct}}%",
+    "chipUntil": "{{name}} 한도 {{pct}}% ({{time}}까지)"
   },
   "rail": {
     "label": "페이지",
@@ -1053,7 +1058,8 @@
       "opencodeMode": "모드",
       "build": "빌드",
       "read-only": "읽기 전용",
-      "auto": "필요할 때 묻기"
+      "auto": "필요할 때 묻기",
+      "modelDefault": "기본 모델"
     },
     "confirmStop": {
       "title": "지금 변경할까요?",

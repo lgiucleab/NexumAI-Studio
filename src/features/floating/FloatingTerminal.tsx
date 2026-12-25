@@ -236,11 +236,12 @@ export function FloatingButton() {
       title={title}
       onClick={toggle}
       className={cn(
-        'inline-flex size-6 cursor-pointer items-center justify-center rounded hover:bg-accent/70 hover:text-foreground',
+        'inline-flex h-6 cursor-pointer items-center gap-1.5 rounded px-1 hover:bg-accent/70 hover:text-foreground',
         open && 'bg-accent text-foreground'
       )}
     >
-      <SquareTerminal className="size-3" />
+      <SquareTerminal aria-hidden className="size-3" />
+      {t('changes.terminal')}
     </button>
   )
 }

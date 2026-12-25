@@ -1,7 +1,7 @@
 /**
  * The ☕ segment (Orca's `CaffeinateStatusSegment` and `KeepScreenOnMenuItem`):
- * bright while the computer is really kept awake; its menu picks On, Agent or
- * Off and whether the screen stays on too.
+ * there only while keep-awake is chosen, bright while the computer is really kept awake; its menu
+ * picks On, Agent or Off and whether the screen stays on too. Settings turns it on.
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
 import { Coffee } from 'lucide-react'
@@ -36,6 +36,9 @@ export function KeepAwake() {
       : t(`statusBar.awake.${mode}`)
   const title = t('statusBar.awake.tooltip', { state })
   const modeName = t(`statusBar.awake.${mode}`)
+  if (mode === 'off') {
+    return null
+  }
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
@@ -43,11 +46,12 @@ export function KeepAwake() {
         aria-label={title}
         title={title}
         className={cn(
-          'inline-flex size-6 cursor-pointer items-center justify-center rounded hover:bg-accent/70 hover:text-foreground',
+          'inline-flex h-6 cursor-pointer items-center gap-1.5 rounded px-1 hover:bg-accent/70 hover:text-foreground',
           active ? 'text-foreground' : 'text-muted-foreground'
         )}
       >
-        <Coffee className="size-3" />
+        <Coffee aria-hidden className="size-3" />
+        {t('statusBar.awake.keeps')}
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="end" className="w-64" data-bar-exempt>
         <DropdownMenuLabel className="flex justify-between gap-2">
@@ -73,8 +77,7 @@ export function KeepAwake() {
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
         <DropdownMenuCheckboxItem
-          checked={mode !== 'off' && screen}
-          disabled={mode === 'off'}
+          checked={screen}
           onCheckedChange={(on) => void setAwake({ screen: on })}
           className="py-1.5"
         >

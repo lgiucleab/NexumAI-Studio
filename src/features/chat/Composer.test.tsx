@@ -139,6 +139,17 @@ test('the send-later menu lists the windows and disables one with no reading', a
   expect(items[1]).toHaveAttribute('aria-disabled', 'true')
 })
 
+test('the message box says which account answers, and Send later only with something to send', () => {
+  const p = props({ queue: { windows: [], onQueue: vi.fn() } })
+  render(<Composer {...p} />)
+  expect(screen.getByRole('button', { name: 'Claude · Work' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: en.queue.sendLater })).toBeNull()
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'later' } })
+  expect(screen.getByRole('button', { name: en.queue.sendLater })).toHaveTextContent(
+    en.queue.sendLater
+  )
+})
+
 test('queuing hands over the text and reset time, then clears the box', async () => {
   const at = Date.now() + 3_600_000
   const onQueue = vi.fn(async () => true)
@@ -275,7 +286,7 @@ test('an OpenCode account offers its own models and modes, and no effort', async
     cliOptions: { models: ['opencode/big-pickle', 'opencode/beam-free'], modes: ['build', 'plan'] }
   })
   render(<Composer {...p} />)
-  await userEvent.click(screen.getByRole('button', { name: en.chat.options.defaultModel }))
+  await userEvent.click(screen.getByRole('button', { name: en.chat.options.modelDefault }))
   expect(screen.queryByRole('menuitem', { name: /Effort/ })).toBeNull()
   expect(screen.getByRole('menuitem', { name: 'big-pickle' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('menuitem', { name: 'beam-free' }))
@@ -299,7 +310,7 @@ test("an OpenCode pill shows the default for a value OpenCode doesn't offer", ()
       })}
     />
   )
-  expect(screen.getByRole('button', { name: en.chat.options.defaultModel })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: en.chat.options.modelDefault })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: en.chat.options.build })).toBeInTheDocument()
 })
 
@@ -310,7 +321,7 @@ test('an agent that reports no modes has no mode pill, and modes that skip quest
       {...props({ account: pi, accounts: [pi], cliOptions: { models: ['m'], modes: [] } })}
     />
   )
-  expect(screen.getAllByRole('button', { name: en.chat.options.defaultModel })).toHaveLength(1)
+  expect(screen.getAllByRole('button', { name: en.chat.options.modelDefault })).toHaveLength(1)
   unmount()
   const qwen: Account = { ...account, client: 'qwen' }
   const url = 'https://agentclientprotocol.com/protocol/session-modes#agent'
@@ -320,7 +331,7 @@ test('an agent that reports no modes has no mode pill, and modes that skip quest
     cliOptions: { models: [], modes: ['plan', 'yolo', url] }
   })
   render(<Composer {...p} />)
-  await userEvent.click(screen.getAllByRole('button', { name: en.chat.options.defaultModel })[0])
+  await userEvent.click(screen.getByRole('button', { name: en.chat.options.defaultModel }))
   expect(screen.queryByRole('menuitem', { name: /yolo/ })).toBeNull()
   await userEvent.click(screen.getByRole('menuitem', { name: 'agent' }))
   expect(p.onOptions).toHaveBeenCalledWith({ permissionMode: url })
@@ -470,7 +481,7 @@ test('the message box has an accessible name', () => {
   expect(screen.getByRole('textbox', { name: en.chat.placeholder })).toBeInTheDocument()
 })
 
-test("footer, as Orca's: attach and the permission pill left, the model pill and a round send right", () => {
+test("footer, as Orca's: attach, the account and the permission pill left, the model pill and a round send right", () => {
   render(
     <TooltipProvider>
       <Composer {...props({ pickFiles: vi.fn(async () => []) })} />
@@ -480,7 +491,8 @@ test("footer, as Orca's: attach and the permission pill left, the model pill and
   const box = screen.getByRole('textbox').closest<HTMLElement>('[data-composer-box]')!
   const buttons = within(box).getAllByRole('button')
   expect(buttons[0]).toHaveAccessibleName(en.chat.attach.button)
-  expect(buttons[1]).toHaveTextContent(en.chat.options.ask)
+  expect(buttons[1]).toHaveTextContent('Claude · Work')
+  expect(buttons[2]).toHaveTextContent(en.chat.options.ask)
   const send = buttons.at(-1)!
   expect(send).toHaveAccessibleName(en.chat.send)
   expect(send).toHaveClass('size-8', 'rounded-full')

@@ -845,7 +845,8 @@
       "offDescription": "Allow normal system sleep behavior",
       "screen": "Keep the screen on",
       "screenDescription": "Don’t let the screen turn off",
-      "chatNote": "A chat marked “Keep awake” holds it in any mode."
+      "chatNote": "A chat marked “Keep awake” holds it in any mode.",
+      "keeps": "Kept awake"
     },
     "ports": {
       "title": "Ports",
@@ -863,7 +864,9 @@
       "open": "Open in Browser",
       "copy": "Copy address",
       "timeout": "Port scanning is paused: a scan took too long. It will try again soon.",
-      "failed": "Port scanning is unavailable on this computer."
+      "failed": "Port scanning is unavailable on this computer.",
+      "running_one": "{{count}} server running",
+      "running_other": "{{count}} servers running"
     },
     "attention": {
       "updates": "Updates",
@@ -893,7 +896,9 @@
       "cancel": "Cancel",
       "measuring": "Measuring…",
       "note": "Refreshes every 2 seconds while open. Chats on other computers are not measured."
-    }
+    },
+    "chip": "{{name}} {{pct}}%",
+    "chipUntil": "{{name}} limit {{pct}}% until {{time}}"
   },
   "rail": {
     "label": "Pages",
@@ -1053,7 +1058,8 @@
       "opencodeMode": "Mode",
       "build": "Build",
       "read-only": "Read only",
-      "auto": "Ask when needed"
+      "auto": "Ask when needed",
+      "modelDefault": "Default model"
     },
     "confirmStop": {
       "title": "Change it now?",

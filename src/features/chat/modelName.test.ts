@@ -13,7 +13,7 @@ test('an alias is capitalised', () => {
 })
 
 test('no model and no reported id is the translated default', () => {
-  expect(displayModel(null)).toBe('Default')
+  expect(displayModel(null)).toBe('Default model')
 })
 
 test('a freshly picked alias wins over an older reported id', () => {

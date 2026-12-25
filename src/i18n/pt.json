@@ -845,7 +845,8 @@
       "offDescription": "Permitir o comportamento normal de suspensão do sistema",
       "screen": "Manter a tela ligada",
       "screenDescription": "Não deixar a tela desligar",
-      "chatNote": "Um chat marcado como “Manter ativo” o mantém em qualquer modo."
+      "chatNote": "Um chat marcado como “Manter ativo” o mantém em qualquer modo.",
+      "keeps": "Fica acordado"
     },
     "ports": {
       "title": "Portas",
@@ -863,7 +864,9 @@
       "open": "Abrir no navegador",
       "copy": "Copiar endereço",
       "timeout": "A busca de portas está pausada: uma busca demorou demais. Ela tentará de novo em breve.",
-      "failed": "A busca de portas não está disponível neste computador."
+      "failed": "A busca de portas não está disponível neste computador.",
+      "running_one": "{{count}} servidor ativo",
+      "running_other": "{{count}} servidores ativos"
     },
     "attention": {
       "updates": "Atualizações",
@@ -893,7 +896,9 @@
       "cancel": "Cancelar",
       "measuring": "Medindo…",
       "note": "Atualiza a cada 2 segundos enquanto está aberto. Chats em outros computadores não são medidos."
-    }
+    },
+    "chip": "{{name}} {{pct}}%",
+    "chipUntil": "Limite do {{name}}: {{pct}}% até {{time}}"
   },
   "rail": {
     "label": "Páginas",
@@ -1053,7 +1058,8 @@
       "opencodeMode": "Modo",
       "build": "Build",
       "read-only": "Somente leitura",
-      "auto": "Perguntar quando preciso"
+      "auto": "Perguntar quando preciso",
+      "modelDefault": "Modelo padrão"
     },
     "confirmStop": {
       "title": "Mudar agora?",

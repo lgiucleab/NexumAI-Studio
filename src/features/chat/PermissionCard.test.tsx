@@ -53,11 +53,15 @@ test('open card shows a 1000-character command whole, in a bounded scroll box', 
   expect(code).toHaveClass('max-h-40', 'overflow-auto')
 })
 
-test('Allow menu offers always allow', async () => {
+test('Allow is the main button; Always allow and Deny stand beside it', async () => {
   const onAnswer = vi.fn()
   render(<PermissionCard item={item('open')} client="claude" onAnswer={onAnswer} />)
-  await userEvent.click(screen.getByRole('button', { name: en.chat.permission.more }))
-  await userEvent.click(screen.getByRole('menuitem', { name: en.chat.permission.always }))
+  expect(screen.getAllByRole('button').map((b) => b.dataset.variant)).toEqual([
+    'default',
+    'outline',
+    'ghost'
+  ])
+  await userEvent.click(screen.getByRole('button', { name: en.chat.permission.always }))
   expect(onAnswer).toHaveBeenCalledWith('req-1', 'always_allow')
 })
 

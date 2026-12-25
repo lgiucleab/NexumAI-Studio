@@ -1,6 +1,6 @@
 /**
- * The 🔌 segment (Orca's `PortsStatusSegment`): the number of ports your
- * projects listen on; its popover lists them by project, then the rest under
+ * The 🔌 segment (Orca's `PortsStatusSegment`): how many servers your
+ * projects run, and nothing while there is none (nor a connected host); its popover lists them by project, then the rest under
  * a folded "External Ports". A row opens its address in a browser tab of the
  * active project, or copies it. Below them, the ports of the connected SSH hosts.
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
@@ -43,6 +43,10 @@ export function PortsSegment() {
     n: mine.length,
     m: others.length
   })
+  // The hosts' ports are listed below, so a connected one keeps the way in.
+  if (!mine.length && !open && !hosts?.some(isOn)) {
+    return null
+  }
   /** One port's row, with Open and Copy on hover. */
   const row = (p: Port) => (
     <div key={p.id} className="group grid grid-cols-[56px_1fr_auto] items-center gap-2 px-3 py-1.5">
@@ -102,9 +106,9 @@ export function PortsSegment() {
         ) : (
           <Plug className="-mx-0.5 size-3" />
         )}
-        <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
-          {mine.length}
-        </span>
+        {mine.length
+          ? t('statusBar.ports.running', { count: mine.length })
+          : t('statusBar.ports.title')}
       </PopoverTrigger>
       <PopoverContent
         side="top"

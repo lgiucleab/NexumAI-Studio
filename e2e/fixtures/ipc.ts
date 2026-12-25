@@ -60,7 +60,7 @@ declare global {
     /** The worktrees cleanup finds, and what its rules removed (set by a test before loading). */
     __worktrees?: Worktree[]
     __cleanupLog?: Removal[]
-    /** A project folder of several repositories: them, and each one's status and pull request. */
+    /** Several repositories in the project folder, then its other worktrees. */
     __repos?: ProjectRepo[]
     __repoStatus?: Record<string, GitStatus>
     __repoPrs?: Record<string, PrInfo>
@@ -175,7 +175,7 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   ...browserReplies,
   system_fonts: () => ['Arial', 'Georgia', 'Menlo'],
   keep_awake_set: ({ mode, screen }) => ({ mode, screen, active: mode === 'on' }),
-  ports_scan: () => ({ ports: [], unavailable: null }),
+  ports_scan: () => ({ ports: window.__ports ?? [], unavailable: null }),
   telemetry_status: () => window.__telemetry,
   telemetry_set: ({ enabled }) =>
     (window.__telemetry = { ...window.__telemetry, enabled: !!enabled }),

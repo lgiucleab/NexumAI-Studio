@@ -845,7 +845,8 @@
       "offDescription": "允許系統正常睡眠",
       "screen": "保持螢幕開啟",
       "screenDescription": "不讓螢幕關閉",
-      "chatNote": "標記為「保持喚醒」的對話在任何模式下都會保持喚醒。"
+      "chatNote": "標記為「保持喚醒」的對話在任何模式下都會保持喚醒。",
+      "keeps": "保持喚醒"
     },
     "ports": {
       "title": "連接埠",
@@ -863,7 +864,9 @@
       "open": "在瀏覽器中開啟",
       "copy": "複製位址",
       "timeout": "連接埠掃描已暫停：一次掃描耗時過長。稍後將重試。",
-      "failed": "此電腦無法使用連接埠掃描。"
+      "failed": "此電腦無法使用連接埠掃描。",
+      "running_one": "{{count}} 個伺服器執行中",
+      "running_other": "{{count}} 個伺服器執行中"
     },
     "attention": {
       "updates": "更新",
@@ -893,7 +896,9 @@
       "cancel": "取消",
       "measuring": "正在測量…",
       "note": "開啟時每 2 秒重新整理一次。不測量其他電腦上的聊天。"
-    }
+    },
+    "chip": "{{name}} {{pct}}%",
+    "chipUntil": "{{name}} 限額 {{pct}}%，{{time}} 重設"
   },
   "rail": {
     "label": "頁面",
@@ -1053,7 +1058,8 @@
       "opencodeMode": "模式",
       "build": "建置",
       "read-only": "唯讀",
-      "auto": "必要時詢問"
+      "auto": "必要時詢問",
+      "modelDefault": "預設模型"
     },
     "confirmStop": {
       "title": "現在變更嗎？",

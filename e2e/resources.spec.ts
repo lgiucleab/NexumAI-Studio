@@ -7,6 +7,9 @@ const R = en.statusBar.resources
 test('the status bar opens what uses the computer, and End stops a chat after asking', async ({
   page
 }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem('nexum.statusBar', JSON.stringify({ items: ['resources'] }))
+  )
   await page.goto('/e2e/index.html')
   await page.getByRole('button', { name: R.aria.replace('{{memory}}', '1.4 GB') }).click()
   await expect(page.getByText(R.note)).toBeVisible()

@@ -46,6 +46,7 @@ test('the segment counts project ports; the popover groups them and folds extern
   const user = userEvent.setup()
   render(<PortsSegment />)
   const trigger = screen.getByRole('button', { name: 'Ports, 2 project ports' })
+  expect(trigger).toHaveTextContent('2 servers running')
   await user.click(trigger)
   expect(screen.getByText('2 project · 1 external')).toBeInTheDocument()
   expect(screen.getByText('demo-app')).toBeInTheDocument()

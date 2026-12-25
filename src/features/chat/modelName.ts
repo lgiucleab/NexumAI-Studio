@@ -13,7 +13,7 @@ export function displayModel(alias: string | null, reportedId?: string | null): 
   // The reported id is exact, but an alias picked since then wins until the CLI reports it.
   const id = reportedId && (!alias || reportedId.includes(alias)) ? reportedId : alias
   if (!id) {
-    return i18n.t('chat.options.defaultModel')
+    return i18n.t('chat.options.modelDefault')
   }
   const known = catalogName(id)
   if (known) {

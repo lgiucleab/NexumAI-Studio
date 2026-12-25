@@ -845,7 +845,8 @@
       "offDescription": "Normalen Ruhezustand des Systems zulassen",
       "screen": "Bildschirm eingeschaltet lassen",
       "screenDescription": "Den Bildschirm nicht ausschalten lassen",
-      "chatNote": "Ein Chat mit „Wach halten“ hält ihn in jedem Modus wach."
+      "chatNote": "Ein Chat mit „Wach halten“ hält ihn in jedem Modus wach.",
+      "keeps": "Bleibt wach"
     },
     "ports": {
       "title": "Ports",
@@ -863,7 +864,9 @@
       "open": "Im Browser öffnen",
       "copy": "Adresse kopieren",
       "timeout": "Die Port-Suche ist pausiert: Ein Durchlauf hat zu lange gedauert. Sie wird bald erneut versucht.",
-      "failed": "Die Port-Suche ist auf diesem Computer nicht verfügbar."
+      "failed": "Die Port-Suche ist auf diesem Computer nicht verfügbar.",
+      "running_one": "{{count}} Server läuft",
+      "running_other": "{{count}} Server laufen"
     },
     "attention": {
       "updates": "Updates",
@@ -893,7 +896,9 @@
       "cancel": "Abbrechen",
       "measuring": "Wird gemessen…",
       "note": "Aktualisiert sich alle 2 Sekunden, solange es offen ist. Chats auf anderen Computern werden nicht gemessen."
-    }
+    },
+    "chip": "{{name}} {{pct}} %",
+    "chipUntil": "{{name}}-Limit {{pct}} % bis {{time}}"
   },
   "rail": {
     "label": "Seiten",
@@ -1053,7 +1058,8 @@
       "opencodeMode": "Modus",
       "build": "Bauen",
       "read-only": "Nur lesen",
-      "auto": "Bei Bedarf fragen"
+      "auto": "Bei Bedarf fragen",
+      "modelDefault": "Standardmodell"
     },
     "confirmStop": {
       "title": "Jetzt ändern?",
