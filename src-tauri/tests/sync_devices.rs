@@ -27,7 +27,7 @@ use nexum_lib::sync::transport::{
     DeviceRequest, PullPage, PushResult, SyncConfig, SyncState, SyncTransport,
 };
 use nexum_lib::sync::{SyncError, secret_put};
-use sync_support::{Flaky, KEY, NORMAL, SERVER_ERROR, tmp_path};
+use sync_support::{Flaky, KEY, NORMAL, ROTATE_FAILS, ROTATE_RACE_ONCE, SERVER_ERROR, tmp_path};
 use uuid::Uuid;
 
 /// One device: its database, device flows and engine on a shared server.
@@ -507,6 +507,84 @@ async fn removed_device_cannot_read_new_or_write() {
         b.engine.push_once().await,
         Err(SyncError::Removed)
     ));
+}
+
+/// Device A, whose transport can misbehave, with B and C paired.
+async fn three(server: &Arc<FakeServer>) -> (Node, Arc<Flaky>, Node, Node) {
+    let flaky = Arc::new(Flaky {
+        inner: server.user("u"),
+        mode: AtomicU8::new(NORMAL),
+    });
+    let (a, _) = set_up(node_with(flaky.clone())).await;
+    let (b, c) = (node(server), node(server));
+    pair(&a, &b).await;
+    pair(&a, &c).await;
+    (a, flaky, b, c)
+}
+
+/// The id of `n` in the trust list.
+async fn id_of(n: &Node) -> Uuid {
+    let list = n.devices.list().await.unwrap();
+    list.into_iter().find(|d| d.this_device).unwrap().id
+}
+
+/// `from` writes something new: `gone` can't read it, `kept` can.
+async fn assert_locked_out(from: &Node, gone: &Node, kept: &Node) {
+    let secret = add_project(&from.db, "after-removal");
+    from.engine.push_once().await.unwrap();
+    let _ = gone.engine.pull_once().await;
+    assert!(!project_names(&gone.db).contains(&secret));
+    kept.engine.pull_once().await.unwrap();
+    assert!(project_names(&kept.db).contains(&secret));
+}
+
+/// The removal is in the trust list but the key change failed: removing again
+/// changes the key.
+#[tokio::test]
+async fn a_removal_cut_off_before_the_new_key_can_be_retried() {
+    let server = FakeServer::strict();
+    let (a, flaky, b, c) = three(&server).await;
+    let b_id = id_of(&b).await;
+    flaky.mode.store(ROTATE_FAILS, Ordering::SeqCst);
+    assert!(a.devices.remove(b_id).await.is_err());
+    flaky.mode.store(NORMAL, Ordering::SeqCst);
+    a.devices.remove(b_id).await.unwrap();
+    assert_locked_out(&a, &b, &c).await;
+}
+
+/// Nobody has to remove it again: any remaining device finishes the removal
+/// when it next looks, and looks only once when there is nothing to finish.
+#[tokio::test]
+async fn a_removal_cut_off_is_finished_by_any_device() {
+    let server = FakeServer::strict();
+    let (a, flaky, b, c) = three(&server).await;
+    let b_id = id_of(&b).await;
+    a.devices.finish_removals().await.unwrap();
+    flaky.mode.store(ROTATE_FAILS, Ordering::SeqCst);
+    assert!(a.devices.remove(b_id).await.is_err());
+    assert!(a.devices.finish_removals().await.is_err(), "still offline");
+    c.devices.finish_removals().await.unwrap();
+    assert_locked_out(&c, &b, &a).await;
+
+    flaky.mode.store(NORMAL, Ordering::SeqCst);
+    a.devices.finish_removals().await.unwrap();
+    let calls = server.calls("trust_get");
+    a.devices.finish_removals().await.unwrap();
+    assert_eq!(server.calls("trust_get"), calls);
+    assert_eq!(server.calls("rotate"), 2, "setup's and one for the removal");
+}
+
+/// Another device started an epoch at the same moment: caught up, then one more.
+#[tokio::test]
+async fn a_removal_that_loses_the_race_for_the_epoch_takes_the_next() {
+    let server = FakeServer::strict();
+    let (a, flaky, b, c) = three(&server).await;
+    let b_id = id_of(&b).await;
+    flaky.mode.store(ROTATE_RACE_ONCE, Ordering::SeqCst);
+    a.devices.remove(b_id).await.unwrap();
+    let st = server.user("u").state().await.unwrap();
+    assert_eq!(st.current_epoch, 3);
+    assert_locked_out(&a, &b, &c).await;
 }
 
 #[tokio::test]

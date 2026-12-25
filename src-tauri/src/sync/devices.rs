@@ -16,6 +16,7 @@
 //! the recovery key is never stored.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use rusqlite::{Connection, params};
@@ -140,6 +141,10 @@ pub struct Devices {
     joining: Mutex<Option<Joining>>,
     /// Requests this device answered.
     answered: Mutex<HashMap<Uuid, Answered>>,
+    /// A removal may lack its new epoch (see `finish_removals`).
+    unfinished: AtomicBool,
+    /// Held while a removal runs, so two don't start epochs against each other.
+    rotating: tokio::sync::Mutex<()>,
 }
 
 /// Locks a mutex, ignoring poisoning (the data stays usable).
@@ -231,6 +236,8 @@ impl Devices {
             pending_recovery: Mutex::new(None),
             joining: Mutex::new(None),
             answered: Mutex::new(HashMap::new()),
+            unfinished: AtomicBool::new(true),
+            rotating: tokio::sync::Mutex::new(()),
         }
     }
 
@@ -331,6 +338,7 @@ impl Devices {
             Ok(())
         })?;
         *self.keys.write().unwrap_or_else(|p| p.into_inner()) = Some(keys);
+        self.unfinished.store(true, Ordering::SeqCst);
         Ok(())
     }
 
@@ -818,16 +826,18 @@ impl Devices {
         Ok(out)
     }
 
-    /// Fetches handouts addressed to this device for epochs it lacks.
+    /// Fetches handouts addressed to this device for epochs it lacks. One that
+    /// fails its check (its signer was removed since) is left out, as in the
+    /// engine: it must not stop a removal.
     async fn catch_up(&self) -> Result<(), SyncError> {
         let me = self.with_keys(|k| k.device_id)?;
         let handouts = self.transport.handouts(me).await?;
         let mut g = self.keys.write().unwrap_or_else(|p| p.into_inner());
         let Some(k) = g.as_mut() else { return Ok(()) };
         for h in handouts {
-            if k.epochs.get(h.epoch).is_err() {
-                let (e, key) =
-                    accept_handout(&h, &k.trust, &k.kem).map_err(|_| SyncError::Untrusted)?;
+            if k.epochs.get(h.epoch).is_err()
+                && let Ok((e, key)) = accept_handout(&h, &k.trust, &k.kem)
+            {
                 k.epochs.insert(e, key);
             }
         }
@@ -836,34 +846,100 @@ impl Devices {
 
     /// Removes device `id`: a signed "removed" entry, then a new epoch whose
     /// key only the remaining devices and recovery get, so `id` can no longer
-    /// read new data or write.
+    /// read new data or write. One that is in the list as removed already
+    /// (the new epoch failed) only gets the new epoch.
     pub async fn remove(&self, id: Uuid) -> Result<(), SyncError> {
         if self.with_keys(|k| k.device_id)? == id {
             return Err(SyncError::Invalid("a device can't remove itself".into()));
         }
-        self.catch_up().await?;
-        let (list, trust) = self
-            .append_trust(|list, trust, k| {
-                let Some(d) = trust.active().iter().find(|d| d.id == id) else {
-                    return Err(SyncError::Invalid("unknown device".into()));
-                };
-                list.append(d.clone(), EntryState::Removed, &k.sign);
-                Ok(true)
-            })
-            .await?;
-        let (epochs, handouts) =
-            self.with_keys(|k| rotate(copy_epochs(&k.epochs), &trust, &k.sign))?;
-        let epoch = epochs.current().map(|(e, _)| e).unwrap_or(1);
-        let (devs, rec) = split_recovery(handouts)?;
-        self.transport.rotate(epoch, &devs, &rec).await?;
-        self.transport.remove_device(id).await?;
-        {
-            let mut g = self.keys.write().unwrap_or_else(|p| p.into_inner());
-            if let Some(k) = g.as_mut() {
-                k.epochs = epochs;
+        let _one = self.rotating.lock().await;
+        self.unfinished.store(true, Ordering::SeqCst);
+        self.append_trust(|list, trust, k| {
+            if trust.removed().iter().any(|d| d.id == id) {
+                return Ok(false);
+            }
+            let Some(d) = trust.active().iter().find(|d| d.id == id) else {
+                return Err(SyncError::Invalid("unknown device".into()));
+            };
+            list.append(d.clone(), EntryState::Removed, &k.sign);
+            Ok(true)
+        })
+        .await?;
+        self.rotate_out(&[id]).await
+    }
+
+    /// Starts a new epoch without the removed devices `gone`, then drops what
+    /// the server holds for them. Catches up and tries again when another
+    /// device started an epoch at the same moment.
+    async fn rotate_out(&self, gone: &[Uuid]) -> Result<(), SyncError> {
+        for attempt in 0..3 {
+            // Both before and after the list is refreshed: a handout may come
+            // from a device removed or added since this one last looked.
+            self.catch_up().await?;
+            let (list, trust) = self.fresh_trust().await?;
+            self.adopt(&list, trust.clone())?;
+            self.catch_up().await?;
+            let current = self.transport.state().await?.current_epoch;
+            let (epochs, handouts) =
+                self.with_keys(|k| rotate(copy_epochs(&k.epochs), current, &trust, &k.sign))?;
+            let (epoch, key) = epochs.current().expect("rotate adds an epoch");
+            let (devs, rec) = split_recovery(handouts)?;
+            match self.transport.rotate(epoch, &devs, &rec).await {
+                Err(SyncError::Conflict(_)) if attempt < 2 => continue,
+                r => r?,
+            }
+            if let Some(k) = self
+                .keys
+                .write()
+                .unwrap_or_else(|p| p.into_inner())
+                .as_mut()
+            {
+                k.epochs.insert(epoch, SymKey(key.0));
+            }
+            self.save(&list)?;
+            for id in gone {
+                self.transport.remove_device(*id).await?;
+            }
+            return Ok(());
+        }
+        unreachable!("the loop returns on its third attempt")
+    }
+
+    /// Finishes removals that got no new epoch, by any device: until then the
+    /// removed one still reads what is new. Asks the server once per start
+    /// and after a removal here failed; the background task calls it often.
+    pub async fn finish_removals(&self) -> Result<(), SyncError> {
+        if !self.unfinished.load(Ordering::SeqCst) || self.with_keys(|_| ()).is_err() {
+            return Ok(());
+        }
+        let _one = self.rotating.lock().await;
+        let r = self.finish_now().await;
+        // Wiped, removed or a bad list: asking again won't help.
+        let again = matches!(
+            r,
+            Err(SyncError::Network(_)
+                | SyncError::Server(_)
+                | SyncError::Conflict(_)
+                | SyncError::Unauthorized)
+        );
+        self.unfinished.store(again, Ordering::SeqCst);
+        r
+    }
+
+    /// `finish_removals` without the check. The server drops a removed
+    /// device's handouts last, so any still there mean it was cut off.
+    async fn finish_now(&self) -> Result<(), SyncError> {
+        let (_, trust) = self.fresh_trust().await?;
+        let mut gone = Vec::new();
+        for d in trust.removed() {
+            if !self.transport.handouts(d.id).await?.is_empty() {
+                gone.push(d.id);
             }
         }
-        self.adopt(&list, trust)
+        if gone.is_empty() {
+            return Ok(());
+        }
+        self.rotate_out(&gone).await
     }
 
     // ----------------------------------------------------------------- wipe

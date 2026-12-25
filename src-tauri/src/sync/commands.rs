@@ -17,7 +17,7 @@ use super::auth::{
     listen_once, pkce, random_state, sign_in_url,
 };
 use super::devices::{DeviceInfo, Devices, JoinState, Pending, bind_account};
-use super::engine::{Engine, KeyHandle, Signal, SyncSink, Warning};
+use super::engine::{Engine, KeyHandle, POLL, Signal, SyncSink, Warning};
 use super::merge::{self, MergePair};
 use super::realtime::realtime;
 use super::transport::{CloudflareTransport, SyncConfig, SyncTransport, TokenSource};
@@ -145,6 +145,14 @@ pub fn start(app: &AppHandle) {
     parts.signal(Signal::Start);
     let app = app.clone();
     let devices = parts.devices.clone();
+    let removals = devices.clone();
+    tauri::async_runtime::spawn(async move {
+        loop {
+            // Beside the engine, so it can't hold sync up; a failure is tried again.
+            let _ = removals.finish_removals().await;
+            tokio::time::sleep(POLL).await;
+        }
+    });
     tauri::async_runtime::spawn(async move {
         loop {
             // A device set up before writes were bound to devices enrolls
