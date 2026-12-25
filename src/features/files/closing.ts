@@ -24,7 +24,12 @@ export async function answerClose(answer: 'save' | 'discard' | 'cancel'): Promis
   }
   if (answer === 'discard') {
     dropBuffer(asked.key)
-  } else if (!(await saveBuffer(asked.key, true))) {
+  } else if (
+    // Only a version the question told of is replaced.
+    !(await saveBuffer(asked.key, useBuffers.getState().files[asked.key]?.conflict))
+  ) {
+    // It stays open: the warning over its text says why.
+    useApp.getState().activateTab(asked.tab)
     return
   }
   useApp.getState().closeTab(asked.tab)

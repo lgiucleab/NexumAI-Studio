@@ -289,3 +289,21 @@ test('a deleted file that returns with other text offers it, also after a restar
   await vi.advanceTimersByTimeAsync(b.AUTOSAVE_MS)
   expect(disk['a.ts']).toBe('agent 2')
 })
+
+test("saving while closing never replaces a version the user hasn't been told of", async () => {
+  setEditorPrefs({ autosave: false })
+  b.editBuffer(key, 'mine')
+  disk['a.ts'] = 'agent'
+  useApp.getState().openPreview(target, 'b.ts')
+  const aTab = tabKey(allTabs(useApp.getState().layouts.p1)[0])
+  useApp.getState().closeTab(aTab)
+  await closing.answerClose('save')
+  expect(disk['a.ts']).toBe('agent')
+  expect(file()).toMatchObject({ text: 'mine', conflict: true })
+  // Its tab is shown, with the warning.
+  const [group] = Object.values(useApp.getState().layouts.p1.groups)
+  expect(group.active).toBe(aTab)
+  useApp.getState().closeTab(aTab)
+  await closing.answerClose('save')
+  expect(disk['a.ts']).toBe('mine')
+})
