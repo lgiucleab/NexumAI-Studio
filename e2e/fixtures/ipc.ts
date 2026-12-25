@@ -29,8 +29,9 @@ import { fileReplies } from './files'
 import { followUpReplies } from './followUps'
 import { accountReplies, turn } from './limits'
 import { notebookReplies } from './notebooks'
+import { projectReplies } from './projects'
 import { forks, rewindReplies } from './rewind'
-import { LOGIN_HUNK, profile, project, session, syncStatus } from './data'
+import { LOGIN_HUNK, profile, session, syncStatus } from './data'
 
 /** A Channel as the app passes it to invoke(): only its callback id matters here. */
 type ChannelArg = { id: number }
@@ -53,8 +54,6 @@ declare global {
     __loginChanged?: boolean
     /** The window's label, for an extra one (set by a test before loading). */
     __window?: string
-    /** Extra projects the sidebar lists after the fixture one (set by a test before the app loads). */
-    __moreProjects?: string[]
     /** The first Telegram bot's owner sent the code (`bots.ts`). */
     __pairBot?: () => void
     /** The worktrees cleanup finds, and what its rules removed (set by a test before loading). */
@@ -84,8 +83,6 @@ declare global {
       done: (session: unknown) => void
       fail: (error: unknown) => void
     }
-    /** The folder the Add project picker returns (set by a test; none = cancelled). */
-    __pickFolder?: string
     /** The agent CLIs `agents_list` reports (set by a test; none = an empty list). */
     __agents?: AgentInfo[]
     /** What `clients_check` reports for every CLI (set by a test; none = no reply). */
@@ -185,28 +182,13 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
       installId: '00000000-0000-4000-8000-000000000002'
     }),
   telemetry_track: () => null,
-  projects_pick_folder: () => window.__pickFolder ?? null,
-  projects_add: ({ path }) => ({
-    ...project,
-    id: 'proj-new',
-    name: String(path).split('/').pop(),
-    path
-  }),
   agents_list: () => window.__agents ?? [],
   agents_update: () => [],
   clients_check: () => window.__clientCheck ?? null,
-  projects_list: () => [
-    project,
-    ...(window.__moreProjects ?? []).map((name, i) => ({
-      ...project,
-      id: `proj-${i + 2}`,
-      name,
-      path: `/projects/${name}`
-    }))
-  ],
+  ...projectReplies,
   ...windowReplies,
   sessions_list: () => [
-    session,
+    ...(window.__noProjects ? [] : [session]),
     ...(window.__sessions ?? []),
     ...created,
     ...forks,

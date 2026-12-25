@@ -269,6 +269,10 @@
     },
     "review": {
       "no_copy": "Il n’y a pas de copie des fichiers d’avant la dernière réponse, la comparaison est donc impossible."
+    },
+    "project": {
+      "name": "Ce n’est pas un nom de dossier possible.",
+      "exists": "Il y a déjà un dossier de ce nom à cet endroit."
     }
   },
   "clients": {
@@ -1000,7 +1004,6 @@
     "chat": "Chat",
     "cli": "Terminal",
     "newSession": "Nouveau chat",
-    "emptyNoProjects": "Ajoutez un projet pour commencer",
     "emptyPick": "Choisissez une session ou commencez-en une nouvelle",
     "empty": {
       "title": "Démarrer un chat avec {{agent}}",
@@ -2530,52 +2533,62 @@
   },
   "onboarding": {
     "title": "Bien démarrer",
-    "description": "Terminez les étapes de base pour faire travailler des agents en parallèle avec NexumAI Studio.",
-    "setup": "Configuration",
-    "milestones": "Étapes clés",
     "hide": "Masquer",
     "count": "{{done}}/{{total}}",
-    "progress": "{{done}} étapes sur {{total}} terminées",
+    "progress": "{{done}} sur {{total}} terminées",
     "done": "Terminé",
     "steps": {
-      "cli": {
-        "title": "Installez un agent de code",
-        "body": "NexumAI Studio lance le programme officiel que vous installez : Claude Code, Codex, Gemini ou OpenCode."
-      },
       "signIn": {
-        "title": "Connectez un compte",
-        "body": "Chaque compte se connecte avec son propre agent."
+        "title": "Se connecter à un agent"
       },
       "project": {
-        "title": "Ajoutez un projet",
-        "body": "Indiquez un dossier à NexumAI Studio. Chaque discussion peut avoir sa propre copie séparée pour que les agents ne se gênent jamais."
-      },
-      "sync": {
-        "title": "Activez la synchronisation",
-        "body": "Retrouvez vos projets, discussions et réglages sur tous vos ordinateurs, chiffrés de bout en bout."
-      },
-      "device": {
-        "title": "Configurer cet appareil",
-        "body": "Vos comptes viennent d’un autre appareil. Installez ici l’agent de chacun et connectez-vous."
+        "title": "Ouvrir un projet"
       },
       "chat": {
-        "title": "Lancez une discussion",
-        "body": "Demandez à un agent de lire, d’expliquer ou de modifier votre code."
+        "title": "Envoyer votre premier message"
       },
-      "worktree": {
-        "title": "Travaillez dans une copie séparée",
-        "body": "Lancez une session dans sa propre copie pour essayer sans toucher à vos fichiers."
-      },
-      "review": {
-        "title": "Relisez un diff",
-        "body": "Ouvrez les modifications d’une discussion dans Relecture pour lire chaque ligne avant de valider."
+      "notifications": {
+        "title": "Activer les notifications",
+        "body": "Pour savoir quand un agent a besoin de vous."
       }
     },
     "actions": {
-      "accounts": "Ouvrir les comptes",
-      "project": "Ajouter un projet",
-      "sync": "Configurer la synchronisation",
-      "device": "Configurer cet appareil"
+      "project": "Ouvrir un dossier",
+      "signIn": "Choisir un agent",
+      "chat": "Commencer",
+      "notifications": "Activer"
+    },
+    "hideList": "Masquer cette liste",
+    "notified": {
+      "title": "Les notifications sont activées",
+      "body": "Vous serez prévenu ici quand un agent a besoin de vous."
+    },
+    "agent": {
+      "title": "Choisissez votre agent",
+      "body": "Utilisez celui que vous payez déjà. Vous pourrez ajouter les autres plus tard.",
+      "installed": "Installé. Connectez-vous pour commencer",
+      "missing": "Nous l’installons pour vous",
+      "other": "Un autre agent",
+      "otherList": "OpenCode, Pi et {{n}} autres",
+      "skip": "Regarder d’abord",
+      "signIn": "Se connecter à {{name}}",
+      "install": "Installer {{name}}",
+      "back": "Choisir un autre agent"
+    },
+    "open": {
+      "title": "Ouvrez un projet",
+      "body": "Un projet est un dossier de cet ordinateur. L’agent y travaille.",
+      "folder": "Ouvrir un dossier",
+      "folderHint": "Un dossier que vous avez déjà",
+      "clone": "Copier depuis GitHub",
+      "cloneHint": "Collez un lien",
+      "empty": "Partir de zéro",
+      "emptyHint": "Un nouveau dossier",
+      "link": "Lien du projet",
+      "name": "Nom du dossier",
+      "where": "Vous choisirez ensuite où le mettre.",
+      "choose": "Choisir un emplacement…",
+      "copying": "Copie en cours…"
     }
   },
   "pet": {

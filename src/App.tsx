@@ -36,7 +36,6 @@ import { useSettings } from './stores/settings'
 import { SignInScreen } from './features/signin/SignInScreen'
 import { TourOverlay } from './features/tours/TourOverlay'
 import { decideEligibility } from './features/tours/store'
-import { trackReviewMilestone } from './features/onboarding/checklist'
 import { Pet } from './features/pet/Pet'
 import { DockBadge } from './features/activity/DockBadge'
 import { FloatingTerminal } from './features/floating/FloatingTerminal'
@@ -108,7 +107,6 @@ export default function App() {
   useEffect(() => void (ready === 'ok' && loadAllModels(useApp.getState().accounts)), [ready])
   // Claude Code and Codex stay current, so new models arrive by themselves.
   useEffect(() => (ready === 'ok' ? startAgentUpdates() : undefined), [ready])
-  useEffect(() => trackReviewMilestone(), [])
   // Tours show on their own only to first-run installs, decided once the projects are known.
   useEffect(() => {
     if (ready === 'ok') {

@@ -269,6 +269,10 @@
     },
     "review": {
       "no_copy": "마지막 답변 이전의 파일 사본이 없어 비교할 수 없습니다."
+    },
+    "project": {
+      "name": "폴더 이름으로 쓸 수 없습니다.",
+      "exists": "그곳에 같은 이름의 폴더가 이미 있습니다."
     }
   },
   "clients": {
@@ -1000,7 +1004,6 @@
     "chat": "채팅",
     "cli": "터미널",
     "newSession": "새 채팅",
-    "emptyNoProjects": "시작하려면 프로젝트를 추가하세요",
     "emptyPick": "세션을 선택하거나 새로 시작하세요",
     "empty": {
       "title": "{{agent}}와 채팅 시작",
@@ -2529,52 +2532,62 @@
   },
   "onboarding": {
     "title": "시작하기",
-    "description": "NexumAI Studio에서 에이전트를 병렬로 실행하기 위한 기본 단계를 마치세요.",
-    "setup": "설정",
-    "milestones": "마일스톤",
     "hide": "숨기기",
     "count": "{{done}}/{{total}}",
-    "progress": "{{total}}단계 중 {{done}}단계 완료",
+    "progress": "{{total}}개 중 {{done}}개 완료",
     "done": "완료",
     "steps": {
-      "cli": {
-        "title": "코딩 에이전트 설치",
-        "body": "NexumAI Studio는 설치한 공식 Claude Code, Codex, Gemini 또는 OpenCode를 실행합니다."
-      },
       "signIn": {
-        "title": "계정에 로그인",
-        "body": "각 계정은 자신의 에이전트로 로그인합니다."
+        "title": "에이전트에 로그인"
       },
       "project": {
-        "title": "프로젝트 추가",
-        "body": "NexumAI Studio에 폴더를 지정하세요. 채팅마다 별도 사본을 가질 수 있어 에이전트끼리 충돌하지 않습니다."
-      },
-      "sync": {
-        "title": "동기화 켜기",
-        "body": "프로젝트, 채팅, 설정을 모든 컴퓨터에 종단 간 암호화로 유지하세요."
-      },
-      "device": {
-        "title": "이 기기 설정",
-        "body": "계정이 다른 기기에서 왔습니다. 각 계정의 에이전트를 여기에 설치하고 로그인하세요."
+        "title": "프로젝트 열기"
       },
       "chat": {
-        "title": "채팅 시작",
-        "body": "에이전트에게 코드를 읽고, 설명하고, 바꿔 달라고 요청하세요."
+        "title": "첫 메시지 보내기"
       },
-      "worktree": {
-        "title": "별도 사본에서 작업",
-        "body": "내 파일을 건드리지 않고 시험해 보려면 별도 사본에서 세션을 시작하세요."
-      },
-      "review": {
-        "title": "diff 검토",
-        "body": "커밋하기 전에 채팅의 변경 사항을 검토에서 열어 모든 줄을 읽으세요."
+      "notifications": {
+        "title": "알림 켜기",
+        "body": "에이전트가 나를 필요로 할 때 알 수 있습니다."
       }
     },
     "actions": {
-      "accounts": "계정 열기",
-      "project": "프로젝트 추가",
-      "sync": "동기화 설정",
-      "device": "이 기기 설정"
+      "project": "폴더 열기",
+      "signIn": "에이전트 고르기",
+      "chat": "시작",
+      "notifications": "켜기"
+    },
+    "hideList": "이 목록 숨기기",
+    "notified": {
+      "title": "알림이 켜졌습니다",
+      "body": "에이전트가 나를 필요로 하면 여기로 알려 줍니다."
+    },
+    "agent": {
+      "title": "에이전트를 고르세요",
+      "body": "이미 결제 중인 것을 쓰세요. 나머지는 나중에 추가할 수 있습니다.",
+      "installed": "설치됨. 로그인하면 시작됩니다",
+      "missing": "대신 설치해 드립니다",
+      "other": "다른 에이전트",
+      "otherList": "OpenCode, Pi 외 {{n}}개",
+      "skip": "먼저 둘러보기",
+      "signIn": "{{name}}에 로그인",
+      "install": "{{name}} 설치",
+      "back": "다른 에이전트 고르기"
+    },
+    "open": {
+      "title": "프로젝트를 여세요",
+      "body": "프로젝트는 이 컴퓨터의 폴더입니다. 에이전트는 그 안에서 일합니다.",
+      "folder": "폴더 열기",
+      "folderHint": "이미 있는 폴더",
+      "clone": "GitHub에서 복사",
+      "cloneHint": "링크 붙여넣기",
+      "empty": "빈 폴더로 시작",
+      "emptyHint": "새 폴더",
+      "link": "프로젝트 링크",
+      "name": "폴더 이름",
+      "where": "다음으로 둘 곳을 고릅니다.",
+      "choose": "위치 고르기…",
+      "copying": "복사하는 중…"
     }
   },
   "pet": {

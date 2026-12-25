@@ -269,6 +269,10 @@
     },
     "review": {
       "no_copy": "No hay una copia de los archivos de antes de la última respuesta, así que no se puede comparar."
+    },
+    "project": {
+      "name": "Ese no puede ser el nombre de una carpeta.",
+      "exists": "Ya hay una carpeta con ese nombre ahí."
     }
   },
   "clients": {
@@ -1000,7 +1004,6 @@
     "chat": "Chat",
     "cli": "Terminal",
     "newSession": "Nuevo chat",
-    "emptyNoProjects": "Añade un proyecto para empezar",
     "emptyPick": "Elige una sesión o empieza una nueva",
     "empty": {
       "title": "Empieza un chat con {{agent}}",
@@ -2530,52 +2533,62 @@
   },
   "onboarding": {
     "title": "Primeros pasos",
-    "description": "Completa los pasos básicos para sacar partido a NexumAI Studio con agentes en paralelo.",
-    "setup": "Configuración",
-    "milestones": "Hitos",
     "hide": "Ocultar",
     "count": "{{done}}/{{total}}",
-    "progress": "{{done}} de {{total}} pasos hechos",
+    "progress": "{{done}} de {{total}} hechos",
     "done": "Hecho",
     "steps": {
-      "cli": {
-        "title": "Instala un agente de programación",
-        "body": "NexumAI Studio usa el programa oficial que instales: Claude Code, Codex, Gemini u OpenCode."
-      },
       "signIn": {
-        "title": "Inicia sesión en una cuenta",
-        "body": "Cada cuenta inicia sesión con su propio agente."
+        "title": "Inicia sesión en un agente"
       },
       "project": {
-        "title": "Añade un proyecto",
-        "body": "Elige una carpeta para NexumAI Studio. Cada chat puede tener su propia copia separada para que los agentes no se pisen."
-      },
-      "sync": {
-        "title": "Activa la sincronización",
-        "body": "Ten tus proyectos, chats y ajustes en todos tus ordenadores, con cifrado de extremo a extremo."
-      },
-      "device": {
-        "title": "Configura este dispositivo",
-        "body": "Tus cuentas vienen de otro dispositivo. Instala aquí el agente de cada una e inicia sesión."
+        "title": "Abre un proyecto"
       },
       "chat": {
-        "title": "Empieza un chat",
-        "body": "Pide a un agente que lea, explique o cambie tu código."
+        "title": "Envía tu primer mensaje"
       },
-      "worktree": {
-        "title": "Trabaja en una copia separada",
-        "body": "Inicia una sesión en su propia copia para probar algo sin tocar tus archivos."
-      },
-      "review": {
-        "title": "Revisa un diff",
-        "body": "Abre los cambios de un chat en Revisión para leer cada línea antes de hacer commit."
+      "notifications": {
+        "title": "Activa las notificaciones",
+        "body": "Para saber cuándo te necesita un agente."
       }
     },
     "actions": {
-      "accounts": "Abrir cuentas",
-      "project": "Añadir un proyecto",
-      "sync": "Configurar la sincronización",
-      "device": "Configurar este dispositivo"
+      "project": "Abrir una carpeta",
+      "signIn": "Elegir un agente",
+      "chat": "Empezar",
+      "notifications": "Activar"
+    },
+    "hideList": "Ocultar esta lista",
+    "notified": {
+      "title": "Las notificaciones están activadas",
+      "body": "Aquí te avisamos cuando un agente te necesite."
+    },
+    "agent": {
+      "title": "Elige tu agente",
+      "body": "Usa uno que ya pagues. Puedes añadir los demás después.",
+      "installed": "Instalado. Inicia sesión para empezar",
+      "missing": "Lo instalamos por ti",
+      "other": "Otro agente",
+      "otherList": "OpenCode, Pi y {{n}} más",
+      "skip": "Echar un vistazo primero",
+      "signIn": "Iniciar sesión en {{name}}",
+      "install": "Instalar {{name}}",
+      "back": "Elegir otro agente"
+    },
+    "open": {
+      "title": "Abre un proyecto",
+      "body": "Un proyecto es una carpeta de este equipo. El agente trabaja en ella.",
+      "folder": "Abrir una carpeta",
+      "folderHint": "Una que ya tienes",
+      "clone": "Copiar de GitHub",
+      "cloneHint": "Pega un enlace",
+      "empty": "Empezar de cero",
+      "emptyHint": "Una carpeta nueva",
+      "link": "Enlace del proyecto",
+      "name": "Nombre de la carpeta",
+      "where": "Después eliges dónde ponerlo.",
+      "choose": "Elegir un lugar…",
+      "copying": "Copiando…"
     }
   },
   "pet": {

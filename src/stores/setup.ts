@@ -62,6 +62,10 @@ export type SetupStore = {
   markSignedIn(accountId: string): void
   /** Re-checks one CLI (after an install ends) and updates its rows. */
   recheck(client: ClientKind): Promise<void>
+  /** Whether `client`'s CLI is installed here, asked now. */
+  hasCli(client: ClientKind): Promise<boolean>
+  /** A sign-in's window closed: a CLI that can't tell whether it worked counts as signed in. */
+  signInEnded(accountId: string): Promise<void>
   /**
    * Before a sign-in: true if `client`'s CLI is installed here. If not, opens
    * "This device" (where it can be installed) and returns false.
@@ -148,8 +152,19 @@ export const useSetup = create<SetupStore>()((set, get) => ({
     set({ rows: get().rows.map((r) => byId.get(r.account.id) ?? r) })
   },
 
+  async hasCli(client) {
+    return (await api.clientsCheck(client)).installed
+  },
+
+  async signInEnded(accountId) {
+    await get().load()
+    if (get().rows.some((r) => r.account.id === accountId && r.status === null)) {
+      get().markSignedIn(accountId)
+    }
+  },
+
   async readyToSignIn(client) {
-    if ((await api.clientsCheck(client)).installed) {
+    if (await get().hasCli(client)) {
       return true
     }
     get().show()

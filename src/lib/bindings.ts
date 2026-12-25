@@ -45,7 +45,7 @@ export type Account = {
 };
 
 /**  How a project was added. */
-export type AddMethod = "folder";
+export type AddMethod = "folder" | "clone" | "empty";
 
 /**  One change to a file, by an agent. */
 export type AgentEdit = {

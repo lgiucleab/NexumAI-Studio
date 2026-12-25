@@ -269,6 +269,10 @@
     },
     "review": {
       "no_copy": "Son yanıttan önceki dosyaların kopyası yok, bu yüzden karşılaştırılamıyor."
+    },
+    "project": {
+      "name": "Bu bir klasör adı olamaz.",
+      "exists": "Orada bu adda bir klasör zaten var."
     }
   },
   "clients": {
@@ -1000,7 +1004,6 @@
     "chat": "Sohbet",
     "cli": "Terminal",
     "newSession": "Yeni sohbet",
-    "emptyNoProjects": "Başlamak için bir proje ekleyin",
     "emptyPick": "Bir oturum seçin veya yenisini başlatın",
     "empty": {
       "title": "{{agent}} ile sohbet başlat",
@@ -2530,52 +2533,62 @@
   },
   "onboarding": {
     "title": "Başlarken",
-    "description": "NexumAI Studio’da ajanları paralel çalıştırmak için temel adımları tamamlayın.",
-    "setup": "Kurulum",
-    "milestones": "Kilometre taşları",
     "hide": "Gizle",
     "count": "{{done}}/{{total}}",
-    "progress": "{{total}} adımdan {{done}} tanesi tamam",
+    "progress": "{{total}} adımdan {{done}} tamam",
     "done": "Tamam",
     "steps": {
-      "cli": {
-        "title": "Bir kodlama aracısı yükleyin",
-        "body": "NexumAI Studio, yüklediğiniz resmi programı çalıştırır: Claude Code, Codex, Gemini veya OpenCode."
-      },
       "signIn": {
-        "title": "Bir hesapla oturum açın",
-        "body": "Her hesap kendi aracısıyla giriş yapar."
+        "title": "Bir ajanda oturum aç"
       },
       "project": {
-        "title": "Bir proje ekleyin",
-        "body": "NexumAI Studio'ya bir klasör gösterin. Her sohbet kendi ayrı kopyasını alabilir, böylece aracılar birbirine karışmaz."
-      },
-      "sync": {
-        "title": "Eşitlemeyi açın",
-        "body": "Projeleriniz, sohbetleriniz ve ayarlarınız tüm bilgisayarlarınızda, uçtan uca şifreli."
-      },
-      "device": {
-        "title": "Bu cihazı kur",
-        "body": "Hesaplarınız başka bir cihazdan geldi. Her birinin aracısını buraya yükleyin ve giriş yapın."
+        "title": "Bir proje aç"
       },
       "chat": {
-        "title": "Bir sohbet başlatın",
-        "body": "Bir ajandan kodunuzu okumasını, açıklamasını veya değiştirmesini isteyin."
+        "title": "İlk mesajını gönder"
       },
-      "worktree": {
-        "title": "Ayrı bir kopyada çalışın",
-        "body": "Dosyalarınıza dokunmadan bir şey denemek için kendi kopyasında bir oturum başlatın."
-      },
-      "review": {
-        "title": "Bir diff’i inceleyin",
-        "body": "Commit etmeden önce bir sohbetin değişikliklerini İnceleme’de açıp her satırı okuyun."
+      "notifications": {
+        "title": "Bildirimleri aç",
+        "body": "Bir ajanın sana ihtiyacı olduğunda haberin olsun."
       }
     },
     "actions": {
-      "accounts": "Hesapları aç",
-      "project": "Proje ekle",
-      "sync": "Eşitlemeyi kur",
-      "device": "Bu cihazı kur"
+      "project": "Klasör aç",
+      "signIn": "Ajan seç",
+      "chat": "Başla",
+      "notifications": "Aç"
+    },
+    "hideList": "Bu listeyi gizle",
+    "notified": {
+      "title": "Bildirimler açık",
+      "body": "Bir ajanın sana ihtiyacı olduğunda burada haber vereceğiz."
+    },
+    "agent": {
+      "title": "Ajanını seç",
+      "body": "Zaten ücretini ödediğin birini kullan. Diğerlerini sonra ekleyebilirsin.",
+      "installed": "Kurulu. Başlamak için oturum aç",
+      "missing": "Senin için kurarız",
+      "other": "Başka bir ajan",
+      "otherList": "OpenCode, Pi ve {{n}} tane daha",
+      "skip": "Önce etrafa bak",
+      "signIn": "{{name}} ile oturum aç",
+      "install": "{{name}} kur",
+      "back": "Başka bir ajan seç"
+    },
+    "open": {
+      "title": "Bir proje aç",
+      "body": "Proje, bu bilgisayardaki bir klasördür. Ajan onun içinde çalışır.",
+      "folder": "Klasör aç",
+      "folderHint": "Zaten sahip olduğun",
+      "clone": "GitHub’dan kopyala",
+      "cloneHint": "Bir bağlantı yapıştır",
+      "empty": "Boş başla",
+      "emptyHint": "Yeni bir klasör",
+      "link": "Projenin bağlantısı",
+      "name": "Klasörün adı",
+      "where": "Sonra nereye konacağını seçersin.",
+      "choose": "Yer seç…",
+      "copying": "Kopyalanıyor…"
     }
   },
   "pet": {

@@ -319,6 +319,8 @@ pub fn run() {
             commands::accounts_sign_in_stop,
             commands::projects_list,
             commands::projects_add,
+            commands::projects_clone,
+            commands::projects_create,
             commands::projects_reorder,
             commands::projects_repos,
             commands::projects_other_worktrees,

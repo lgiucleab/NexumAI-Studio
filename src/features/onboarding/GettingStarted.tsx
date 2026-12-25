@@ -1,6 +1,6 @@
 /**
- * Getting started (spec 4.6): a sidebar row with a progress ring and count that opens the
- * checklist, the checklist itself (steps left, the picked step's detail right), and Settings' row.
+ * Getting started (approved UI audit 2): a sidebar row with a progress ring and count that opens
+ * the checklist, the checklist itself (four steps, each with its button), and Settings' row.
  *
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
@@ -9,12 +9,16 @@ import { useTranslation } from 'react-i18next'
 import { Check } from 'lucide-react'
 import { Button } from '../../components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog'
+import i18n from '../../i18n'
+import { notify } from '../../lib/api'
 import { cn } from '../../lib/cn'
+import { toastError } from '../../lib/toast'
 import { useApp } from '../../stores/app'
 import { useSettings } from '../../stores/settings'
-import { useSetup } from '../../stores/setup'
+import { loadPrefs, savePrefs } from '../notifications/notify'
 import {
   hideChecklistRow,
+  markNotified,
   useChecklist,
   useChecklistHidden,
   type Step,
@@ -57,123 +61,78 @@ export function ProgressRing({ done, total }: { done: number; total: number }) {
   )
 }
 
-/** The button a step offers, if any (milestones are done by doing them). */
-function useStepAction(id: StepId): { label: string; run: () => void } | null {
-  const { t } = useTranslation()
-  const settings = (section: 'accounts' | 'sync') => () => useSettings.getState().show(section)
+/** Does a step, or opens the place where it is done. */
+function run(id: StepId) {
+  const app = useApp.getState()
   switch (id) {
-    case 'cli':
     case 'signIn':
-      return { label: t('onboarding.actions.accounts'), run: settings('accounts') }
+      return useSettings.getState().show('accounts')
     case 'project':
-      return {
-        label: t('onboarding.actions.project'),
-        run: () => void useApp.getState().addProject()
-      }
-    case 'sync':
-      return { label: t('onboarding.actions.sync'), run: settings('sync') }
-    case 'device':
-      return { label: t('onboarding.actions.device'), run: () => useSetup.getState().show() }
-    default:
-      return null
+      return void app.addProject()
+    case 'chat': {
+      const projectId = app.activeProject ?? app.projects[0]?.id
+      useSettings.getState().close()
+      return void (projectId ? app.open({ kind: 'draft', projectId }) : app.addProject())
+    }
+    case 'notifications':
+      savePrefs({ ...loadPrefs(), permission: true })
+      markNotified()
+      // A real one: the system asks for its own permission now, not in the middle of some work.
+      return void notify(
+        i18n.t('onboarding.notified.title'),
+        i18n.t('onboarding.notified.body'),
+        true
+      ).catch(toastError)
   }
 }
 
-/** One section's heading and its steps. */
-function Section({
-  label,
-  steps,
-  numberFrom,
-  picked,
-  onPick
-}: {
-  label: string
-  steps: Step[]
-  numberFrom: number
-  picked: StepId
-  onPick: (id: StepId) => void
-}) {
+/** The steps, one per row: done, or with its button; the first one left has the bright one. */
+export function Checklist({ steps, onLeave }: { steps: Step[]; onLeave?: () => void }) {
   const { t } = useTranslation()
+  const next = steps.find((s) => !s.done)?.id
   return (
-    <div>
-      <div className="flex items-center justify-between px-2.5 py-1.5 text-[11px] font-semibold tracking-[0.05em] text-muted-foreground uppercase">
-        <span>{label}</span>
-        <span className="tabular-nums">
-          {t('onboarding.count', { done: steps.filter((s) => s.done).length, total: steps.length })}
-        </span>
-      </div>
-      {steps.map((s, i) => (
-        <button
-          key={s.id}
-          type="button"
-          aria-current={s.id === picked ? 'step' : undefined}
-          onClick={() => onPick(s.id)}
-          className={cn(
-            'flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left text-[13px]',
-            s.id === picked ? 'bg-accent' : 'hover:bg-accent/60'
-          )}
+    <ul className="flex flex-col">
+      {steps.map(({ id, done }) => (
+        <li
+          key={id}
+          className="flex min-h-14 items-center gap-3 border-b border-border py-2.5 last:border-0"
         >
           <span
+            aria-hidden
             className={cn(
-              'grid size-5 flex-none place-items-center rounded-full border text-[11px]',
-              s.done ? 'border-transparent bg-foreground text-background' : 'border-input'
+              'grid size-5 flex-none place-items-center rounded-full border',
+              done ? 'border-transparent bg-foreground text-background' : 'border-input'
             )}
           >
-            {s.done ? <Check aria-hidden className="size-3" strokeWidth={3} /> : numberFrom + i}
+            {done && <Check className="size-3" strokeWidth={3} />}
           </span>
-          {t(`onboarding.steps.${s.id}.title`)}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-/** The checklist: Setup and Milestones on the left, the picked step on the right. */
-export function Checklist({ steps }: { steps: Step[] }) {
-  const { t } = useTranslation()
-  const [picked, setPicked] = useState<StepId>(() => (steps.find((s) => !s.done) ?? steps[0]).id)
-  const step = steps.find((s) => s.id === picked) ?? steps[0]
-  const action = useStepAction(step.id)
-  const setup = steps.filter((s) => s.section === 'setup')
-  const milestones = steps.filter((s) => s.section === 'milestones')
-  return (
-    <div className="grid min-h-[22rem] md:grid-cols-[minmax(190px,260px)_minmax(0,1fr)]">
-      <div className="flex flex-col gap-2 border-border p-2.5 md:border-r">
-        <Section
-          label={t('onboarding.setup')}
-          steps={setup}
-          numberFrom={1}
-          picked={picked}
-          onPick={setPicked}
-        />
-        <Section
-          label={t('onboarding.milestones')}
-          steps={milestones}
-          numberFrom={setup.length + 1}
-          picked={picked}
-          onPick={setPicked}
-        />
-      </div>
-      <div className="p-7">
-        <div className="flex items-center gap-2.5">
-          <h3 className="text-xl font-semibold">{t(`onboarding.steps.${step.id}.title`)}</h3>
-          {step.done && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-default px-2 py-0.5 text-xs text-muted-foreground">
-              <Check aria-hidden className="size-3" />
-              {t('onboarding.done')}
-            </span>
+          <div className="min-w-0 flex-1">
+            <div className="text-sm">{t(`onboarding.steps.${id}.title`)}</div>
+            {id === 'notifications' && !done && (
+              <div className="text-[13px] text-muted-foreground">
+                {t('onboarding.steps.notifications.body')}
+              </div>
+            )}
+          </div>
+          {done ? (
+            <span className="text-[13px] text-green">{t('onboarding.done')}</span>
+          ) : (
+            <Button
+              size="sm"
+              variant={id === next ? 'default' : 'outline'}
+              onClick={() => {
+                run(id)
+                if (id !== 'notifications') {
+                  onLeave?.()
+                }
+              }}
+            >
+              {t(`onboarding.actions.${id}`)}
+            </Button>
           )}
-        </div>
-        <p className="mt-2 max-w-[30rem] text-sm leading-relaxed text-muted-foreground">
-          {t(`onboarding.steps.${step.id}.body`)}
-        </p>
-        {action && !step.done && (
-          <Button className="mt-4" onClick={action.run}>
-            {action.label}
-          </Button>
-        )}
-      </div>
-    </div>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -211,14 +170,23 @@ export function GettingStartedRow() {
         </Button>
       </div>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="w-[min(1080px,100vw-2rem)] max-w-none gap-0 p-0">
-          <div className="border-b border-border px-7 pt-6 pb-4">
-            <DialogTitle className="text-lg font-semibold">{t('onboarding.title')}</DialogTitle>
-            <DialogDescription className="mt-1 text-sm text-muted-foreground">
-              {t('onboarding.description')}
-            </DialogDescription>
-          </div>
-          <Checklist steps={steps} />
+        <DialogContent className="sm:max-w-md">
+          <DialogTitle>{t('onboarding.title')}</DialogTitle>
+          <DialogDescription>
+            {t('onboarding.progress', { done, total: steps.length })}
+          </DialogDescription>
+          <Checklist steps={steps} onLeave={() => setOpen(false)} />
+          <Button
+            variant="ghost"
+            size="sm"
+            className="self-start"
+            onClick={() => {
+              setOpen(false)
+              hideChecklistRow()
+            }}
+          >
+            {t('onboarding.hideList')}
+          </Button>
         </DialogContent>
       </Dialog>
     </>
@@ -255,16 +223,17 @@ export function GettingStartedFooter({
   )
 }
 
-/** Settings → Getting started: the description and the checklist. */
+/** Settings → Getting started: how far it is, and the steps. */
 export function GettingStartedSection() {
   const { t } = useTranslation()
   const steps = useChecklist()
+  const done = steps.filter((s) => s.done).length
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-muted-foreground">{t('onboarding.description')}</p>
-      <div className="rounded-lg border border-border">
-        <Checklist steps={steps} />
-      </div>
+      <p className="text-sm text-muted-foreground">
+        {t('onboarding.progress', { done, total: steps.length })}
+      </p>
+      <Checklist steps={steps} />
     </div>
   )
 }

@@ -393,6 +393,8 @@ export type Actions = {
   /** Changes a session's options, or the draft's when `sessionId` is null. */
   setOptions(sessionId: string | null, p: Partial<Draft>): Promise<void>
   addProject(): Promise<void>
+  /** Shows a project that was just added, in a new chat. */
+  projectAdded(project: Project): Promise<void>
   /** Forgets a project and its chats on every device (the folder stays). */
   removeProject(projectId: string): Promise<void>
   /** Moves a project to `index` in the sidebar (a drag) and saves the order; a failure puts it back. */
@@ -2595,9 +2597,12 @@ export const useApp = create<State & Actions>()((set, get) => {
         return
       }
       const project = await attempt(() => api.projectsAdd(path))
-      if (!project) {
-        return
+      if (project) {
+        await get().projectAdded(project)
       }
+    },
+
+    async projectAdded(project) {
       set((s) => ({
         projects: [...s.projects, project],
         sessions: { ...s.sessions, [project.id]: [] },

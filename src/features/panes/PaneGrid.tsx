@@ -16,8 +16,8 @@ import { useBreakpoint } from '../../lib/breakpoint'
 import { pressed, type KeyCommand } from '../../lib/keyboard/shortcuts'
 import { activeLayout, compareOpen, findSession, focusedContent, useApp } from '../../stores/app'
 import type { LayoutNode } from '../../stores/layout'
-import { Empty } from '../chat/ChatView'
 import { CompareBar } from '../compare/CompareBar'
+import { FirstRun } from '../onboarding/FirstRun'
 import i18n from '../../i18n'
 import { Pane } from './Pane'
 import { canContinue } from './SessionTabItems'
@@ -80,21 +80,14 @@ function useTabKeys() {
 
 /** The main area. */
 export function PaneGrid() {
-  const { t } = useTranslation()
   const hasProjects = useApp((s) => s.projects.length > 0)
-  const addProject = useApp((s) => s.addProject)
   const layout = useApp(activeLayout)
   const comparing = useApp(compareOpen)
   // The phone layout has its own title strip.
   const phone = useBreakpoint() === 'phone'
   useTabKeys()
   if (!hasProjects) {
-    return (
-      <Empty
-        text={t('chat.emptyNoProjects')}
-        action={{ label: t('sidebar.addProject'), run: () => void addProject() }}
-      />
-    )
+    return <FirstRun />
   }
   const single = 'group' in layout.root
   return (

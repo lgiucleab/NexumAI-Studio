@@ -9,12 +9,15 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Download } from 'lucide-react'
 import { Button } from '../../components/ui/button'
+import { useApp } from '../../stores/app'
 import { needsSetup, showNotice, useSetup } from '../../stores/setup'
 
 /** The notice, or nothing when no account needs anything or it was dismissed. */
 export function SetupNotice() {
   const { t } = useTranslation()
-  const shown = useSetup(showNotice)
+  // Before the first project, the first run's own screens ask for the same.
+  const started = useApp((s) => s.projects.length > 0)
+  const shown = useSetup(showNotice) && started
   const count = useSetup((s) => s.rows.filter((r) => needsSetup([r])).length)
   useEffect(() => {
     if (!shown) {

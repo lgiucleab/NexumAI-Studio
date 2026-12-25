@@ -3,6 +3,7 @@
 pub mod commands;
 pub mod hooks;
 pub mod repos;
+pub mod start;
 pub mod worktree_files;
 
 use crate::storage::{Db, StorageError, now_ms, path_text, uuid_from};

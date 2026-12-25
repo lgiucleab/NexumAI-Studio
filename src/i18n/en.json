@@ -269,6 +269,10 @@
     },
     "review": {
       "no_copy": "There is no copy of the files from before the last reply, so it can't be compared."
+    },
+    "project": {
+      "name": "That can’t be the name of a folder.",
+      "exists": "There is already a folder with that name there."
     }
   },
   "clients": {
@@ -1000,7 +1004,6 @@
     "chat": "Chat",
     "cli": "Terminal",
     "newSession": "New chat",
-    "emptyNoProjects": "Add a project to start",
     "emptyPick": "Pick a session or start a new one",
     "empty": {
       "title": "Start a chat with {{agent}}",
@@ -2530,52 +2533,62 @@
   },
   "onboarding": {
     "title": "Getting started",
-    "description": "Finish the core steps that make NexumAI Studio useful for running agents in parallel.",
-    "setup": "Setup",
-    "milestones": "Milestones",
     "hide": "Hide",
     "count": "{{done}}/{{total}}",
-    "progress": "{{done}} of {{total}} steps done",
+    "progress": "{{done}} of {{total}} done",
     "done": "Done",
     "steps": {
-      "cli": {
-        "title": "Install a coding agent",
-        "body": "NexumAI Studio runs the official Claude Code, Codex, Gemini or OpenCode you install."
-      },
       "signIn": {
-        "title": "Sign in an account",
-        "body": "Each account signs in with its own agent."
+        "title": "Sign in to an agent"
       },
       "project": {
-        "title": "Add a project",
-        "body": "Point NexumAI Studio at a folder. Each chat can get its own separate copy so agents never step on each other."
-      },
-      "sync": {
-        "title": "Turn on sync",
-        "body": "Keep your projects, chats and settings on all your computers, end-to-end encrypted."
-      },
-      "device": {
-        "title": "Set up this device",
-        "body": "Your accounts came from another device. Install each one's agent here and sign in."
+        "title": "Open a project"
       },
       "chat": {
-        "title": "Start a chat",
-        "body": "Ask an agent to read, explain or change your code."
+        "title": "Send your first message"
       },
-      "worktree": {
-        "title": "Work in a separate copy",
-        "body": "Start a session in its own copy to try something without touching your files."
-      },
-      "review": {
-        "title": "Review a diff",
-        "body": "Open a chat's changes in Review to read every line before you commit."
+      "notifications": {
+        "title": "Turn on notifications",
+        "body": "So you know when an agent needs you."
       }
     },
     "actions": {
-      "accounts": "Open accounts",
-      "project": "Add a project",
-      "sync": "Set up sync",
-      "device": "Set up this device"
+      "project": "Open a folder",
+      "signIn": "Choose an agent",
+      "chat": "Start",
+      "notifications": "Turn on"
+    },
+    "hideList": "Hide this list",
+    "notified": {
+      "title": "Notifications are on",
+      "body": "You will hear here when an agent needs you."
+    },
+    "agent": {
+      "title": "Choose your agent",
+      "body": "Use one you already pay for. You can add the others later.",
+      "installed": "Installed. Sign in to start",
+      "missing": "We install it for you",
+      "other": "Another agent",
+      "otherList": "OpenCode, Pi and {{n}} more",
+      "skip": "Look around first",
+      "signIn": "Sign in to {{name}}",
+      "install": "Install {{name}}",
+      "back": "Choose another agent"
+    },
+    "open": {
+      "title": "Open a project",
+      "body": "A project is a folder on this computer. The agent works in it.",
+      "folder": "Open a folder",
+      "folderHint": "One you already have",
+      "clone": "Copy from GitHub",
+      "cloneHint": "Paste a link",
+      "empty": "Start empty",
+      "emptyHint": "A new folder",
+      "link": "Link to the project",
+      "name": "Name of the folder",
+      "where": "Next you choose where to put it.",
+      "choose": "Choose a place…",
+      "copying": "Copying…"
     }
   },
   "pet": {

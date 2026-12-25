@@ -113,8 +113,9 @@ export function AppRail() {
     useApp.getState().setScreen('work')
   }
   const current = (page: string) => screen === page && !settingsOpen
-  // First-run installs meet the rail through its tour, on the workspaces.
-  useTour('rail', screen === 'work' && !settingsOpen)
+  // First-run installs meet the rail through its tour, once the first questions are answered.
+  const started = useApp((s) => s.projects.length > 0)
+  useTour('rail', started && screen === 'work' && !settingsOpen)
   return (
     <nav
       aria-label={t('rail.label')}

@@ -19,7 +19,7 @@ export const accountSchema = z.object({
     icon: z.string().nullable()
 });
 
-export const addMethodSchema = z.literal("folder");
+export const addMethodSchema = z.union([z.literal("folder"), z.literal("clone"), z.literal("empty")]);
 
 export const agentEditSchema = z.object({
     sessionId: z.string(),

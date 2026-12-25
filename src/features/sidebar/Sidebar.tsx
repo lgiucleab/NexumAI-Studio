@@ -529,6 +529,7 @@ export function Sidebar() {
         {/* Unselectable: a right-click would otherwise select the word under it. */}
         <div
           ref={setScroller}
+          data-tour="chats"
           className={cn('min-h-0 flex-1 overflow-y-auto pb-2 select-none', agents && 'hidden')}
         >
           <ProjectDragArea projects={projects} enabled={!query.trim()}>

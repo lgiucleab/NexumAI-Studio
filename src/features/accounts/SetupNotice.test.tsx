@@ -6,6 +6,7 @@ import type { Account, ClientCheck } from '../../lib/api'
 await import('../../i18n')
 const { SetupNotice } = await import('./SetupNotice')
 const { useSetup } = await import('../../stores/setup')
+const { useApp } = await import('../../stores/app')
 
 const acct = (id: string): Account => ({
   id,
@@ -30,6 +31,7 @@ beforeEach(() => {
   localStorage.clear()
   show.mockClear()
   load.mockClear()
+  useApp.setState({ projects: [{ id: 'p', name: 'demo', path: '/demo', createdAt: 1 }] })
   useSetup.setState({ rows: [row('a'), row('b')], dismissed: false, show, load })
 })
 
@@ -53,4 +55,10 @@ test('checks again when the window gets focus back, and shows nothing when all i
   expect(load).toHaveBeenCalled()
   act(() => useSetup.setState({ rows: [] }))
   expect(screen.queryByText('Set up this device')).toBeNull()
+})
+
+test('stays out of the first run, whose screens ask for the same', () => {
+  useApp.setState({ projects: [] })
+  const { container } = render(<SetupNotice />)
+  expect(container).toBeEmptyDOMElement()
 })

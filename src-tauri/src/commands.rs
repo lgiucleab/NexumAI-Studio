@@ -201,6 +201,8 @@ pub const ERROR_CODES: &[&str] = &[
     "themes.address",
     "themes.fetch",
     "themes.none",
+    "project.exists",
+    "project.name",
     "storage.key_unavailable",
     "storage.wrong_key",
     "storage.sql",
@@ -1239,9 +1241,40 @@ pub fn projects_add(state: State<'_, AppState>, path: PathBuf) -> Result<Project
             format!("not a folder: {}", path.display()),
         ));
     }
-    let project = projects::add(&state.ready()?.db, &path)?;
+    add_project(&state, &path, crate::telemetry::AddMethod::Folder)
+}
+
+/// Copies a repository into a new folder of `parent` and adds it.
+#[tauri::command]
+pub async fn projects_clone(
+    state: State<'_, AppState>,
+    parent: PathBuf,
+    link: String,
+) -> Result<Project, ApiError> {
+    let path = projects::start::clone(&parent, &link).await?;
+    add_project(&state, &path, crate::telemetry::AddMethod::Clone)
+}
+
+/// Makes an empty folder in `parent` and adds it.
+#[tauri::command]
+pub async fn projects_create(
+    state: State<'_, AppState>,
+    parent: PathBuf,
+    name: String,
+) -> Result<Project, ApiError> {
+    let path = projects::start::empty(&parent, &name).await?;
+    add_project(&state, &path, crate::telemetry::AddMethod::Empty)
+}
+
+/// Adds the folder at `path`, and counts how it came.
+fn add_project(
+    state: &AppState,
+    path: &Path,
+    method: crate::telemetry::AddMethod,
+) -> Result<Project, ApiError> {
+    let project = projects::add(&state.ready()?.db, path)?;
     crate::telemetry::track(crate::telemetry::Event::ProjectAdded {
-        method: crate::telemetry::AddMethod::Folder,
+        method,
         // The folder or one above it holds the repository (a project may be a subfolder).
         is_git_repo: path.ancestors().any(|a| a.join(".git").exists()),
     });

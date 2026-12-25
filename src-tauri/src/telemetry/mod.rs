@@ -81,6 +81,8 @@ pub enum ErrorClass {
 #[serde(rename_all = "snake_case")]
 pub enum AddMethod {
     Folder,
+    Clone,
+    Empty,
 }
 
 /// A setting and its new value, for settings with fixed choices only.

@@ -269,6 +269,10 @@
     },
     "review": {
       "no_copy": "Es gibt keine Kopie der Dateien von vor der letzten Antwort, daher ist kein Vergleich möglich."
+    },
+    "project": {
+      "name": "Das kann kein Ordnername sein.",
+      "exists": "Dort gibt es schon einen Ordner mit diesem Namen."
     }
   },
   "clients": {
@@ -1000,7 +1004,6 @@
     "chat": "Chat",
     "cli": "Terminal",
     "newSession": "Neuer Chat",
-    "emptyNoProjects": "Füge ein Projekt hinzu, um zu starten",
     "emptyPick": "Wähle eine Sitzung oder starte eine neue",
     "empty": {
       "title": "Starte einen Chat mit {{agent}}",
@@ -2530,52 +2533,62 @@
   },
   "onboarding": {
     "title": "Erste Schritte",
-    "description": "Schließe die Grundschritte ab, mit denen NexumAI Studio Agenten parallel arbeiten lässt.",
-    "setup": "Einrichtung",
-    "milestones": "Meilensteine",
     "hide": "Ausblenden",
     "count": "{{done}}/{{total}}",
-    "progress": "{{done}} von {{total}} Schritten erledigt",
+    "progress": "{{done}} von {{total}} erledigt",
     "done": "Erledigt",
     "steps": {
-      "cli": {
-        "title": "Installiere einen Coding-Agenten",
-        "body": "NexumAI Studio startet das offizielle Programm, das du installierst: Claude Code, Codex, Gemini oder OpenCode."
-      },
       "signIn": {
-        "title": "Melde ein Konto an",
-        "body": "Jedes Konto meldet sich mit seinem eigenen Agenten an."
+        "title": "Bei einem Agenten anmelden"
       },
       "project": {
-        "title": "Füge ein Projekt hinzu",
-        "body": "Gib NexumAI Studio einen Ordner. Jeder Chat kann seine eigene separate Kopie bekommen, damit sich Agenten nicht in die Quere kommen."
-      },
-      "sync": {
-        "title": "Schalte die Synchronisierung ein",
-        "body": "Halte Projekte, Chats und Einstellungen auf all deinen Computern aktuell, Ende-zu-Ende-verschlüsselt."
-      },
-      "device": {
-        "title": "Dieses Gerät einrichten",
-        "body": "Deine Konten stammen von einem anderen Gerät. Installiere hier den Agenten jedes Kontos und melde dich an."
+        "title": "Ein Projekt öffnen"
       },
       "chat": {
-        "title": "Starte einen Chat",
-        "body": "Bitte einen Agenten, deinen Code zu lesen, zu erklären oder zu ändern."
+        "title": "Deine erste Nachricht senden"
       },
-      "worktree": {
-        "title": "Arbeite in einer separaten Kopie",
-        "body": "Starte eine Sitzung in einer eigenen Kopie, um etwas auszuprobieren, ohne deine Dateien anzufassen."
-      },
-      "review": {
-        "title": "Prüfe einen Diff",
-        "body": "Öffne die Änderungen eines Chats in der Prüfung, um jede Zeile vor dem Commit zu lesen."
+      "notifications": {
+        "title": "Mitteilungen einschalten",
+        "body": "Damit du weißt, wann ein Agent dich braucht."
       }
     },
     "actions": {
-      "accounts": "Konten öffnen",
-      "project": "Projekt hinzufügen",
-      "sync": "Synchronisierung einrichten",
-      "device": "Dieses Gerät einrichten"
+      "project": "Ordner öffnen",
+      "signIn": "Agenten wählen",
+      "chat": "Starten",
+      "notifications": "Einschalten"
+    },
+    "hideList": "Diese Liste ausblenden",
+    "notified": {
+      "title": "Mitteilungen sind an",
+      "body": "Hier erfährst du, wenn ein Agent dich braucht."
+    },
+    "agent": {
+      "title": "Wähle deinen Agenten",
+      "body": "Nimm einen, für den du schon bezahlst. Die anderen kannst du später hinzufügen.",
+      "installed": "Installiert. Zum Starten anmelden",
+      "missing": "Wir installieren ihn für dich",
+      "other": "Ein anderer Agent",
+      "otherList": "OpenCode, Pi und {{n}} weitere",
+      "skip": "Erst umsehen",
+      "signIn": "Bei {{name}} anmelden",
+      "install": "{{name}} installieren",
+      "back": "Anderen Agenten wählen"
+    },
+    "open": {
+      "title": "Öffne ein Projekt",
+      "body": "Ein Projekt ist ein Ordner auf diesem Computer. Der Agent arbeitet darin.",
+      "folder": "Ordner öffnen",
+      "folderHint": "Einen, den du schon hast",
+      "clone": "Von GitHub kopieren",
+      "cloneHint": "Link einfügen",
+      "empty": "Leer anfangen",
+      "emptyHint": "Ein neuer Ordner",
+      "link": "Link zum Projekt",
+      "name": "Name des Ordners",
+      "where": "Danach wählst du, wohin er kommt.",
+      "choose": "Ort wählen…",
+      "copying": "Wird kopiert…"
     }
   },
   "pet": {

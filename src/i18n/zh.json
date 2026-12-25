@@ -269,6 +269,10 @@
     },
     "review": {
       "no_copy": "没有最后一次回复之前的文件副本，无法比较。"
+    },
+    "project": {
+      "name": "这不能用作文件夹名称。",
+      "exists": "那里已有同名文件夹。"
     }
   },
   "clients": {
@@ -1000,7 +1004,6 @@
     "chat": "聊天",
     "cli": "终端",
     "newSession": "新建聊天",
-    "emptyNoProjects": "添加项目以开始",
     "emptyPick": "选择一个会话，或新建一个",
     "empty": {
       "title": "开始与 {{agent}} 聊天",
@@ -2529,52 +2532,62 @@
   },
   "onboarding": {
     "title": "入门",
-    "description": "完成这些基本步骤，用 NexumAI Studio 并行运行代理。",
-    "setup": "设置",
-    "milestones": "里程碑",
     "hide": "隐藏",
     "count": "{{done}}/{{total}}",
-    "progress": "已完成 {{done}}/{{total}} 步",
+    "progress": "已完成 {{done}}/{{total}}",
     "done": "已完成",
     "steps": {
-      "cli": {
-        "title": "安装编程智能体",
-        "body": "NexumAI Studio 运行你安装的官方 Claude Code、Codex、Gemini 或 OpenCode。"
-      },
       "signIn": {
-        "title": "登录一个账号",
-        "body": "每个账户通过自己的智能体登录。"
+        "title": "登录一个智能体"
       },
       "project": {
-        "title": "添加项目",
-        "body": "为 NexumAI Studio 指定一个文件夹。每个聊天都可以有自己的独立副本，智能体之间互不干扰。"
-      },
-      "sync": {
-        "title": "开启同步",
-        "body": "在你的所有电脑上保留项目、聊天和设置，端到端加密。"
-      },
-      "device": {
-        "title": "设置此设备",
-        "body": "你的账户来自另一台设备。请在此安装每个账户的智能体并登录。"
+        "title": "打开一个项目"
       },
       "chat": {
-        "title": "开始聊天",
-        "body": "让代理阅读、解释或修改你的代码。"
+        "title": "发送第一条消息"
       },
-      "worktree": {
-        "title": "在独立副本中工作",
-        "body": "在单独的副本中启动会话，尝试新想法而不影响你的文件。"
-      },
-      "review": {
-        "title": "审查差异",
-        "body": "在审查中打开聊天的改动，提交前逐行查看。"
+      "notifications": {
+        "title": "开启通知",
+        "body": "这样你就知道智能体何时需要你。"
       }
     },
     "actions": {
-      "accounts": "打开账号",
-      "project": "添加项目",
-      "sync": "设置同步",
-      "device": "设置此设备"
+      "project": "打开文件夹",
+      "signIn": "选择智能体",
+      "chat": "开始",
+      "notifications": "开启"
+    },
+    "hideList": "隐藏此列表",
+    "notified": {
+      "title": "通知已开启",
+      "body": "智能体需要你时会在这里通知。"
+    },
+    "agent": {
+      "title": "选择你的智能体",
+      "body": "使用你已经付费的那个。其他的以后可以再加。",
+      "installed": "已安装。登录即可开始",
+      "missing": "我们为你安装",
+      "other": "其他智能体",
+      "otherList": "OpenCode、Pi 等，另有 {{n}} 个",
+      "skip": "先看看",
+      "signIn": "登录 {{name}}",
+      "install": "安装 {{name}}",
+      "back": "选择其他智能体"
+    },
+    "open": {
+      "title": "打开一个项目",
+      "body": "项目就是这台电脑上的一个文件夹。智能体在其中工作。",
+      "folder": "打开文件夹",
+      "folderHint": "你已有的文件夹",
+      "clone": "从 GitHub 复制",
+      "cloneHint": "粘贴链接",
+      "empty": "从空白开始",
+      "emptyHint": "新文件夹",
+      "link": "项目链接",
+      "name": "文件夹名称",
+      "where": "接下来选择存放位置。",
+      "choose": "选择位置…",
+      "copying": "正在复制…"
     }
   },
   "pet": {

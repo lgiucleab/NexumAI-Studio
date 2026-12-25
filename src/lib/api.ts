@@ -417,6 +417,8 @@ export const ERROR_CODES = [
   'themes.address',
   'themes.fetch',
   'themes.none',
+  'project.exists',
+  'project.name',
   'storage.key_unavailable',
   'storage.wrong_key',
   'storage.sql',
@@ -608,6 +610,12 @@ export const accountsSignInStop = (id: string) => call<void>('accounts_sign_in_s
 export const projectsList = () => call<Project[]>('projects_list', z.array(s.projectSchema))
 export const projectsAdd = (path: string) =>
   call<Project>('projects_add', s.projectSchema, { path })
+/** Copies the repository at `link` into a new folder of `parent`, as a project. */
+export const projectsClone = (parent: string, link: string) =>
+  call<Project>('projects_clone', s.projectSchema, { parent, link })
+/** Makes an empty folder called `name` in `parent`, as a project. */
+export const projectsCreate = (parent: string, name: string) =>
+  call<Project>('projects_create', s.projectSchema, { parent, name })
 /** Shows `count` on the dock or taskbar icon; `null` clears it (Windows shows none). */
 export const appSetIcon = (icon: AppIcon) => call<void>('app_set_icon', none, { icon })
 /** Shows a count on the dock or taskbar icon. */

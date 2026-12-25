@@ -36,7 +36,7 @@ function stateLabel(row: SetupRow): string {
 }
 
 /** One account's row; `open` is what is expanded under it. */
-function Row({ row }: { row: SetupRow }) {
+export function DeviceRow({ row }: { row: SetupRow }) {
   const { t } = useTranslation()
   const { recheck, setInstalling, markSignedIn } = useSetup.getState()
   const [open, setOpen] = useState<'consent' | 'terminal' | 'steps' | null>(null)
@@ -181,7 +181,7 @@ export function DeviceSetup() {
       <p className="text-[14px] text-muted-foreground">{t('setup.intro')}</p>
       <ul>
         {rows.map((r) => (
-          <Row key={r.account.id} row={r} />
+          <DeviceRow key={r.account.id} row={r} />
         ))}
       </ul>
     </section>

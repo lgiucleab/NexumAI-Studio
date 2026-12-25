@@ -269,6 +269,10 @@
     },
     "review": {
       "no_copy": "沒有最後一次回覆之前的檔案副本，無法比較。"
+    },
+    "project": {
+      "name": "這不能用作資料夾名稱。",
+      "exists": "那裡已有同名資料夾。"
     }
   },
   "clients": {
@@ -1000,7 +1004,6 @@
     "chat": "聊天",
     "cli": "終端機",
     "newSession": "新增聊天",
-    "emptyNoProjects": "新增專案以開始",
     "emptyPick": "選擇一個工作階段，或開始新的",
     "empty": {
       "title": "開始與 {{agent}} 聊天",
@@ -2529,52 +2532,62 @@
   },
   "onboarding": {
     "title": "入門",
-    "description": "完成這些基本步驟，用 NexumAI Studio 並行執行代理。",
-    "setup": "設定",
-    "milestones": "里程碑",
     "hide": "隱藏",
     "count": "{{done}}/{{total}}",
-    "progress": "已完成 {{done}}/{{total}} 步",
+    "progress": "已完成 {{done}}/{{total}}",
     "done": "已完成",
     "steps": {
-      "cli": {
-        "title": "安裝程式設計代理",
-        "body": "NexumAI Studio 執行你安裝的官方 Claude Code、Codex、Gemini 或 OpenCode。"
-      },
       "signIn": {
-        "title": "登入一個帳號",
-        "body": "每個帳號透過自己的代理登入。"
+        "title": "登入一個代理"
       },
       "project": {
-        "title": "新增專案",
-        "body": "為 NexumAI Studio 指定一個資料夾。每個聊天都可以有自己的獨立副本，代理之間互不干擾。"
-      },
-      "sync": {
-        "title": "開啟同步",
-        "body": "在你的所有電腦上保留專案、聊天和設定，端對端加密。"
-      },
-      "device": {
-        "title": "設定此裝置",
-        "body": "你的帳號來自另一部裝置。請在此安裝每個帳號的代理並登入。"
+        "title": "開啟一個專案"
       },
       "chat": {
-        "title": "開始聊天",
-        "body": "讓代理閱讀、解釋或修改你的程式碼。"
+        "title": "傳送第一則訊息"
       },
-      "worktree": {
-        "title": "在獨立副本中工作",
-        "body": "在單獨的副本中啟動工作階段，嘗試新想法而不影響你的檔案。"
-      },
-      "review": {
-        "title": "審查差異",
-        "body": "在審查中開啟聊天的改動，提交前逐行查看。"
+      "notifications": {
+        "title": "開啟通知",
+        "body": "這樣你就知道代理何時需要你。"
       }
     },
     "actions": {
-      "accounts": "開啟帳號",
-      "project": "新增專案",
-      "sync": "設定同步",
-      "device": "設定此裝置"
+      "project": "開啟資料夾",
+      "signIn": "選擇代理",
+      "chat": "開始",
+      "notifications": "開啟"
+    },
+    "hideList": "隱藏此清單",
+    "notified": {
+      "title": "通知已開啟",
+      "body": "代理需要你時會在這裡通知。"
+    },
+    "agent": {
+      "title": "選擇你的代理",
+      "body": "使用你已經付費的那個。其他的之後可以再加。",
+      "installed": "已安裝。登入即可開始",
+      "missing": "我們為你安裝",
+      "other": "其他代理",
+      "otherList": "OpenCode、Pi 等，另有 {{n}} 個",
+      "skip": "先看看",
+      "signIn": "登入 {{name}}",
+      "install": "安裝 {{name}}",
+      "back": "選擇其他代理"
+    },
+    "open": {
+      "title": "開啟一個專案",
+      "body": "專案就是這台電腦上的一個資料夾。代理在其中工作。",
+      "folder": "開啟資料夾",
+      "folderHint": "你已有的資料夾",
+      "clone": "從 GitHub 複製",
+      "cloneHint": "貼上連結",
+      "empty": "從空白開始",
+      "emptyHint": "新資料夾",
+      "link": "專案連結",
+      "name": "資料夾名稱",
+      "where": "接著選擇存放位置。",
+      "choose": "選擇位置…",
+      "copying": "正在複製…"
     }
   },
   "pet": {
