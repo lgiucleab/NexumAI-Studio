@@ -428,10 +428,11 @@
       "credits": "크레딧",
       "lumesec": "lumesec: MIT 라이선스, Copyright (c) 2026 LumeSec Technologies GmbH. 전문은 LICENSES/lumesec.txt에 있습니다.",
       "lobe": "Lobe Icons: MIT 라이선스, AI 클라이언트 및 제공자 로고에 사용.",
-      "simpleIcons": "Simple Icons: CC0, GitHub 및 Google 마크에 사용.",
+      "simpleIcons": "Simple Icons: CC0, GitHub 및 Google 마크와 일부 에이전트 로고에 사용.",
       "magicUi": "Magic UI: MIT 라이선스, BlurFade 모션에 사용.",
       "version": "NexumAI Studio {{version}}",
-      "geist": "Geist: SIL Open Font License 1.1, Copyright 2024 The Geist Project Authors, 인터페이스 글꼴."
+      "geist": "Geist: SIL Open Font License 1.1, Copyright 2024 The Geist Project Authors, 인터페이스 글꼴.",
+      "omp": "Oh My Pi: MIT 라이선스, 자체 로고에 사용. 전문은 LICENSES/oh-my-pi.txt에 있습니다."
     },
     "search": "설정 검색",
     "languageSystem": "시스템",

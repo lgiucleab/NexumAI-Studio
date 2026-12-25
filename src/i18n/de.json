@@ -428,10 +428,11 @@
       "credits": "Danksagung",
       "lumesec": "lumesec: MIT-Lizenz, Copyright (c) 2026 LumeSec Technologies GmbH. Vollständiger Text in LICENSES/lumesec.txt.",
       "lobe": "Lobe Icons: MIT-Lizenz, für die Logos der KI-Clients und -Anbieter.",
-      "simpleIcons": "Simple Icons: CC0, für die Zeichen von GitHub und Google.",
+      "simpleIcons": "Simple Icons: CC0, für die Zeichen von GitHub und Google und die Logos einiger Agenten.",
       "magicUi": "Magic UI: MIT-Lizenz, für die BlurFade-Animation.",
       "version": "NexumAI Studio {{version}}",
-      "geist": "Geist: SIL Open Font License 1.1, Copyright 2024 The Geist Project Authors, für die Schrift der Oberfläche."
+      "geist": "Geist: SIL Open Font License 1.1, Copyright 2024 The Geist Project Authors, für die Schrift der Oberfläche.",
+      "omp": "Oh My Pi: MIT-Lizenz, für das eigene Logo. Vollständiger Text in LICENSES/oh-my-pi.txt."
     },
     "search": "Einstellungen durchsuchen",
     "languageSystem": "System",

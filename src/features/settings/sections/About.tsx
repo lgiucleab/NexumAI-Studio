@@ -22,7 +22,7 @@ const LINKS = [
 ] as const
 
 /** Credit lines, in `settings.about`. */
-const CREDITS = ['lumesec', 'lobe', 'simpleIcons', 'magicUi', 'geist'] as const
+const CREDITS = ['lumesec', 'lobe', 'simpleIcons', 'omp', 'magicUi', 'geist'] as const
 
 /** The About section. */
 export function AboutSection() {

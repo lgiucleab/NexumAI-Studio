@@ -428,10 +428,11 @@
       "credits": "致谢",
       "lumesec": "lumesec：MIT 许可证，Copyright (c) 2026 LumeSec Technologies GmbH。全文见 LICENSES/lumesec.txt。",
       "lobe": "Lobe Icons：MIT 许可证，用于 AI 客户端和提供商的标志。",
-      "simpleIcons": "Simple Icons：CC0，用于 GitHub 和 Google 的标志。",
+      "simpleIcons": "Simple Icons：CC0，用于 GitHub 和 Google 的标志以及部分智能体的标志。",
       "magicUi": "Magic UI：MIT 许可证，用于 BlurFade 动效。",
       "version": "NexumAI Studio {{version}}",
-      "geist": "Geist：SIL Open Font License 1.1，Copyright 2024 The Geist Project Authors，用于界面字体。"
+      "geist": "Geist：SIL Open Font License 1.1，Copyright 2024 The Geist Project Authors，用于界面字体。",
+      "omp": "Oh My Pi：MIT 许可证，用于其自身的标志。全文见 LICENSES/oh-my-pi.txt。"
     },
     "search": "搜索设置",
     "languageSystem": "系统",
