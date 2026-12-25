@@ -350,15 +350,22 @@ pub async fn resolve(
 pub async fn resolve_file(dir: &Path, path: &str, side: Side) -> Result<(), GitError> {
     let top = top_for(dir, path).await?;
     let spec = spec(path);
-    let flag = if side == Side::Theirs {
-        "--theirs"
+    let (flag, stage) = if side == Side::Theirs {
+        ("--theirs", "3")
     } else {
-        "--ours"
+        ("--ours", "2")
     };
-    if run(&top, &["checkout", flag, "--", &spec], WRITE_TIMEOUT)
-        .await
-        .is_ok()
-    {
+    // "mode id stage\tpath" for each side that has the file: a checkout also fails for other
+    // reasons (a full disk, Git LFS), and those must not delete it.
+    let listed = run(&top, &["ls-files", "-u", "-z", "--", &spec], READ_TIMEOUT).await?;
+    let stages: Vec<&str> = listed
+        .split('\0')
+        .filter_map(|e| e.split_once('\t'))
+        .filter(|(_, p)| *p == path)
+        .filter_map(|(entry, _)| entry.rsplit(' ').next())
+        .collect();
+    if stages.is_empty() || stages.contains(&stage) {
+        run(&top, &["checkout", flag, "--", &spec], WRITE_TIMEOUT).await?;
         run(&top, &["add", "--", &spec], WRITE_TIMEOUT).await?;
     } else {
         run(&top, &["rm", "-q", "--", &spec], WRITE_TIMEOUT).await?;
@@ -551,6 +558,25 @@ mod tests {
         resolve_file(d.path(), "a.txt", Side::Theirs).await.unwrap();
         assert!(!d.path().join("a.txt").exists());
         finish(d.path()).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_failed_checkout_of_one_side_deletes_nothing() {
+        let d = diverged();
+        // A required filter that fails, as Git LFS does with its server away.
+        git(d.path(), &["config", "filter.bad.clean", "cat"]);
+        git(d.path(), &["config", "filter.bad.smudge", "cat"]);
+        git(d.path(), &["config", "filter.bad.required", "true"]);
+        std::fs::write(d.path().join(".git/info/attributes"), "*.txt filter=bad\n").unwrap();
+        assert!(merge(d.path(), "feature").await.unwrap());
+        git(d.path(), &["config", "filter.bad.smudge", "false"]);
+        assert!(resolve_file(d.path(), "a.txt", Side::Theirs).await.is_err());
+        // The conflict is as it was in git, so it works once the filter does.
+        let st = super::super::status(d.path()).await.unwrap().unwrap();
+        assert!(st.files.iter().any(|f| f.path == "a.txt" && f.code == 'U'));
+        git(d.path(), &["config", "filter.bad.smudge", "cat"]);
+        resolve_file(d.path(), "a.txt", Side::Theirs).await.unwrap();
+        assert!(d.path().join("a.txt").exists());
     }
 
     #[tokio::test]
