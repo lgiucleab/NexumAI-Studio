@@ -211,6 +211,29 @@ fn gone(e: std::io::Error) -> GitError {
     }
 }
 
+/// Deletes the folder `rel` of Nexum's own worktrees folder `all` when git no longer knows it
+/// as a worktree of `repo`: git forgets one before it deletes its files, so a removal that
+/// stopped halfway could never be finished. One git still knows is left to git.
+pub async fn clear_forgotten(repo: &Path, all: &Path, rel: &Path) -> Result<(), GitError> {
+    let folder = all.join(rel);
+    if !place::exists(&folder).await.map_err(gone)? {
+        return Ok(());
+    }
+    // Git still lists one whose `.git` file is gone, but refuses to remove it.
+    run(repo, &["worktree", "prune"], READ_TIMEOUT).await?;
+    let listed = run(repo, &["worktree", "list", "--porcelain"], READ_TIMEOUT).await?;
+    // By its end, which starts with a UUID: git may write the rest its own way (links resolved).
+    let names: Vec<_> = rel.iter().map(|n| n.to_string_lossy()).collect();
+    let end = format!("/{}", names.join("/"));
+    if listed
+        .lines()
+        .any(|l| l.starts_with("worktree ") && l.replace('\\', "/").ends_with(&end))
+    {
+        return Ok(());
+    }
+    place::remove_dir_all(&folder).await.map_err(gone)
+}
+
 /// Removes the worktree at `path`, uncommitted work included; its branch stays.
 pub async fn remove_folder(repo: &Path, path: &Path) -> Result<(), GitError> {
     if place::exists(path).await.map_err(gone)? {

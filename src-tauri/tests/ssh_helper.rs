@@ -385,6 +385,15 @@ async fn a_chat_works_in_a_worktree_there() {
     let dir = svc.work_dir(&session).unwrap();
     assert_eq!(place::own(&dir), code);
     assert_eq!(place::host(&dir), Some(id));
+    // One git there can no longer remove goes too.
+    let session = svc
+        .create(new(account.id, Some(id)), here.path())
+        .await
+        .unwrap();
+    let there = place::own(session.worktree_path.as_ref().unwrap());
+    std::fs::remove_file(there.join(".git")).unwrap();
+    svc.delete_worktree(session.id, None).await.unwrap();
+    assert!(!there.exists());
     install::remove(&link).await.unwrap();
 }
 

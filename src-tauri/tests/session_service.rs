@@ -1382,6 +1382,49 @@ async fn delete_worktree_keeps_a_branch_with_unmerged_commits() {
     );
 }
 
+/// Git forgets a worktree before it deletes its files, so a removal that stopped halfway (or a
+/// `.git` file that is gone) is finished without it.
+#[tokio::test]
+async fn a_removal_git_can_no_longer_finish_is_finished() {
+    for half in [true, false] {
+        let e = env(&[]);
+        let data = e._dir.path();
+        e.svc.attachments.set(data.join("attachments")).unwrap();
+        let s = e.svc.create(e.worktree_request(false), data).await.unwrap();
+        let wt = s.worktree_path.clone().unwrap();
+        // As in a home folder kept in git: the folder looks like part of that repository.
+        git(data, &["init", "-q"]);
+        std::fs::write(wt.join("left"), "l").unwrap();
+        std::fs::remove_file(wt.join(".git")).unwrap();
+        if half {
+            let repo = projects::list(&e.db).unwrap()[0].path.clone().unwrap();
+            git(&repo, &["worktree", "prune"]);
+        }
+        e.svc.delete_worktree(s.id, None).await.unwrap();
+        assert!(!wt.exists());
+        assert!(wt.parent().unwrap().exists());
+        let after = sessions::get(&e.db, s.id).unwrap().unwrap();
+        assert_eq!(after.worktree_path, None);
+    }
+}
+
+/// Only a folder the app made is deleted without git.
+#[tokio::test]
+async fn a_folder_elsewhere_is_never_deleted_without_git() {
+    let e = env(&[]);
+    let s = e
+        .svc
+        .create(e.worktree_request(false), e._dir.path())
+        .await
+        .unwrap();
+    let elsewhere = e._dir.path().join("other-data/attachments");
+    e.svc.attachments.set(elsewhere).unwrap();
+    let wt = s.worktree_path.clone().unwrap();
+    std::fs::remove_file(wt.join(".git")).unwrap();
+    assert!(e.svc.delete_worktree(s.id, None).await.is_err());
+    assert!(wt.join("a.txt").exists());
+}
+
 #[tokio::test]
 async fn delete_worktree_clears_session_fields() {
     let e = env(&["multi_turn.jsonl"]);

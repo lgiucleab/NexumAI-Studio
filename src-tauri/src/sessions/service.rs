@@ -1030,6 +1030,30 @@ impl SessionService {
             .collect()
     }
 
+    /// Nexum's own worktrees folder and which folder in it is the checkout `path` is in; `None`
+    /// for one somewhere else. `whole`: the checkout is the folder made for the chat, and `path`
+    /// may be a subfolder of it; else `path` is one repository's folder in there.
+    fn made(&self, path: &Path, whole: bool) -> Option<(PathBuf, PathBuf)> {
+        let all = match place::host(path) {
+            Some(host) => {
+                let home = place::helper(host).ok()?.home();
+                place::at(host, &format!("{home}/.nexum/worktrees"))
+            }
+            None => self.attachments.get()?.parent()?.join("worktrees"),
+        };
+        let rel = path.strip_prefix(&all).ok()?;
+        let plain = |c| matches!(c, std::path::Component::Normal(_));
+        if !rel.components().all(plain) {
+            return None;
+        }
+        let rel = if whole {
+            rel.iter().next()?.into()
+        } else {
+            rel.into()
+        };
+        Some((all, rel))
+    }
+
     /// Removes a session's worktree, uncommitted work included, and its branch unless it has
     /// commits its base lacks: that one is kept and returned.
     /// Refused while its CLI runs or its CLI view is open. `archive`, the project's
@@ -1079,6 +1103,9 @@ impl SessionService {
         }
         let mut kept = Vec::new();
         for c in projects::repos::checkouts(&self.db, &session, &repo)? {
+            if let Some((all, rel)) = self.made(&c.path, session.repos.is_empty()) {
+                worktree::clear_forgotten(&c.repo, &all, &rel).await?;
+            }
             // The stored folder may be a subfolder of the checkout (see `create`).
             let root = match git::review::top(&c.path).await {
                 Ok(top) => top,
