@@ -741,6 +741,23 @@ export function sideKey(state: State): string | null {
   return state.activeProject ? `p:${state.activeProject}` : null
 }
 
+/** `read` with what this window added or took away since the read began (it had `had`, it has `has`). */
+function withChanges<T extends { id: string }>(read: T[], had: T[], has: T[]): T[] {
+  const [before, now, got] = [had, has, read].map((l) => new Set(l.map((x) => x.id)))
+  return [
+    ...read.filter((x) => now.has(x.id) || !before.has(x.id)),
+    ...has.filter((x) => !before.has(x.id) && !got.has(x.id))
+  ]
+}
+
+/** A tab once the chats and commands in `gone` are: null closes it. A chat's page is the project's then. */
+function withoutGone(c: TabContent, projectId: string, gone: Set<string>): TabContent | null {
+  if ('target' in c && c.target && 'sessionId' in c.target && gone.has(c.target.sessionId)) {
+    return c.kind === 'browser' ? { ...c, target: { projectId } } : null
+  }
+  return 'id' in c && gone.has(c.id) ? null : c
+}
+
 /** A chat's sent messages, in order. */
 export function sentMessages(events: TimedEvent[] | undefined): api.SentAt[] {
   return (events ?? [])
@@ -1881,6 +1898,7 @@ export const useApp = create<State & Actions>()((set, get) => {
     ...initialState,
 
     async load() {
+      const before = get()
       try {
         await api.appStatus()
       } catch (e) {
@@ -1950,12 +1968,12 @@ export const useApp = create<State & Actions>()((set, get) => {
         remoteListening = true
         void listenTo('session://event', remoteEvent, (e) => onEvent(e.sessionId, e.event, true))
       }
-      const [accounts, projects] = loaded
+      const [accountsRead, projectsRead] = loaded
       void attempt(() => api.sshKnownAccounts()).then(
         (hostAccounts) => hostAccounts && set({ hostAccounts })
       )
       const perProject = await Promise.all(
-        projects.map((p) =>
+        projectsRead.map((p) =>
           Promise.all([
             attempt(() => api.sessionsList(p.id)),
             attempt(() => api.commandsList(p.id)),
@@ -1965,11 +1983,12 @@ export const useApp = create<State & Actions>()((set, get) => {
           ])
         )
       )
+      const lists = new Map(projectsRead.map((p, i) => [p.id, perProject[i]]))
       const everywhere = await attempt(() => api.commandsList(null))
       /** Whether there still is what a terminal belongs to. */
       const hasPlace = (tab: Back['tab']) =>
         tab.kind === 'floating' ||
-        projects.some(
+        projectsRead.some(
           (p, i) =>
             p.id === tab.projectId &&
             (tab.kind === 'terminal' ||
@@ -1982,39 +2001,63 @@ export const useApp = create<State & Actions>()((set, get) => {
         ...(back ?? []).map((b) => b.tab.id),
         ...Object.values(get().terminalsByProject).flatMap((all) => all.map((t) => t.id))
       ])
+      const now = get()
+      const projects = withChanges(projectsRead, before.projects, now.projects)
+      const accounts = withChanges(accountsRead, before.accounts, now.accounts)
+      const sessions: State['sessions'] = {}
+      const commands: State['commands'] = {}
+      const teams: State['teams'] = {}
+      const sections: State['sections'] = {}
       const layouts: Record<string, ProjectLayout> = {}
-      projects.forEach((p, i) => {
-        const [sessions, commands, layout] = perProject[i]
-        // An extra window has only what it was given.
-        const stored = isMain
-          ? parseLayout(layout ?? null, {
-              sessions: new Set((sessions ?? []).map((x) => x.id)),
-              commands: new Set((commands ?? []).map((x) => x.id)),
-              terminals: shells
-            })
-          : (get().layouts[p.id] ?? EMPTY_LAYOUT)
-        layouts[p.id] = mapTabs(stored, (c) => (windowOf(tabKey(c)) ? null : c))
-      })
+      for (const { id } of projects) {
+        // A list that couldn't be read stays as it was.
+        const [chats, saved, layout, team, groups] = lists.get(id) ?? []
+        const [hadChats, hasChats] = [before.sessions[id] ?? [], now.sessions[id] ?? []]
+        const [hadSaved, hasSaved] = [before.commands[id] ?? [], now.commands[id] ?? []]
+        sessions[id] = chats ? withChanges(chats, hadChats, hasChats) : hasChats
+        commands[id] = saved ? withChanges(saved, hadSaved, hasSaved) : hasSaved
+        teams[id] = team ?? now.teams[id] ?? []
+        sections[id] = groups ?? now.sections[id] ?? []
+        const known = new Set([...sessions[id], ...commands[id]].map((x) => x.id))
+        const gone = new Set(
+          [...hadChats, ...hadSaved].flatMap((x) => (known.has(x.id) ? [] : [x.id]))
+        )
+        // While the window is open its own tabs count, not those another computer saved.
+        const open = starting ? undefined : now.layouts[id]
+        const shown = open
+          ? mapTabs(open, (c) => withoutGone(c, id, gone))
+          : isMain
+            ? parseLayout(layout ?? null, {
+                sessions: new Set(sessions[id].map((x) => x.id)),
+                commands: new Set(commands[id].map((x) => x.id)),
+                terminals: shells
+              })
+            : // An extra window has only what it was given.
+              EMPTY_LAYOUT
+        layouts[id] = mapTabs(shown, (c) => (windowOf(tabKey(c)) ? null : c))
+      }
+      // Last: a project's own command is found in its project first.
+      commands[''] = everywhere ?? now.commands[''] ?? []
+      const panels = starting ? parseTabs(localStorage.getItem(TABS_KEY)) : now.panelTabs
+      const has = (id: string) => projects.some((p) => p.id === id)
       set({
         ready: 'ok',
         accounts,
         projects,
-        sessions: Object.fromEntries(projects.map((p, i) => [p.id, perProject[i][0] ?? []])),
-        commands: {
-          ...Object.fromEntries(projects.map((p, i) => [p.id, perProject[i][1] ?? []])),
-          '': everywhere ?? []
-        },
-        teams: Object.fromEntries(projects.map((p, i) => [p.id, perProject[i][3] ?? []])),
-        sections: Object.fromEntries(projects.map((p, i) => [p.id, perProject[i][4] ?? []])),
+        sessions,
+        commands,
+        teams,
+        sections,
         layouts,
         // Tabs saved for a project that is gone go with it.
-        panelTabs: Object.fromEntries(
-          Object.entries(parseTabs(localStorage.getItem(TABS_KEY))).filter(([id]) =>
-            projects.some((p) => p.id === id)
-          )
-        ),
-        activeProject: (isMain ? null : get().activeProject) ?? projects[0]?.id ?? null,
-        status: Object.fromEntries(accounts.map((a) => [a.id, 'unknown' as const]))
+        panelTabs: Object.fromEntries(Object.entries(panels).filter(([id]) => has(id))),
+        activeProject:
+          !starting && now.activeProject && has(now.activeProject)
+            ? now.activeProject
+            : (projects[0]?.id ?? null),
+        status: Object.fromEntries(
+          accounts.map((a) => [a.id, (!starting && now.status[a.id]) || ('unknown' as const)])
+        )
       })
       // Nothing to go back to: the new chat's screen, with the panel closed.
       if (starting && onNewChat(get())) {

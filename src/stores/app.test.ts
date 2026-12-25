@@ -2351,6 +2351,77 @@ test('a browser tab opens in the profile new tabs use, or the one of the page th
   setBrowserPrefs({ profile: 'default' })
 })
 
+test('loading again keeps where the user is: project, statuses, live and unfinished tabs', async () => {
+  const other: Project = { id: 'p2', name: 'site', path: '/q', createdAt: 2 }
+  const lists: Record<string, Session[]> = {
+    p1: [session('s1'), session('s2')],
+    p2: [session('s9', { projectId: 'p2' }), session('s8', { projectId: 'p2' })]
+  }
+  impl.projectsList = () => [project, other]
+  impl.sessionsList = (id) => lists[id as string]
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's8', view: 'chat' })
+  await useApp.getState().open({ kind: 'session', id: 's9', view: 'chat' })
+  await useApp.getState().openCli('s9')
+  useCreating.setState({ list: { c1: { request: { projectId: 'p2' } } as never } })
+  await useApp.getState().open({ kind: 'creating', id: 'c1' })
+  await useApp.getState().open({ kind: 'setup', id: 's9' })
+  const panelTabs = { p2: { tabs: [{ id: 't', kind: 'changes' as const }], active: 't' } }
+  useApp.setState({ panelTabs })
+  impl.accountsStatus = () => new Promise(() => {})
+  lists.p2 = [session('s9', { projectId: 'p2', title: 'renamed' })]
+  let shown = 0
+  const stop = useApp.subscribe((s) => (shown += s.activeProject === 'p2' ? 0 : 1))
+
+  void useApp.getState().load()
+  await flush()
+  stop()
+  const s = useApp.getState()
+  expect(shown).toBe(0)
+  expect(s.sessions.p2.map((x) => x.title)).toEqual(['renamed'])
+  // Only the tab of the chat that is gone went.
+  expect(allTabs(s.layouts.p2)).toEqual([
+    { kind: 'session', id: 's9', view: 'cli' },
+    { kind: 'creating', id: 'c1' },
+    { kind: 'setup', id: 's9' }
+  ])
+  expect(s.panelTabs).toEqual(panelTabs)
+  expect(s.status.a1).toEqual({ signedIn: true, method: 'claude.ai' })
+
+  // The project shown is gone: the first one takes its place.
+  impl.projectsList = () => [project]
+  void useApp.getState().load()
+  await flush()
+  expect(useApp.getState().activeProject).toBe('p1')
+  expect(useApp.getState().layouts.p2).toBeUndefined()
+  useCreating.setState({ list: {} })
+})
+
+test('what is made or opened while the lists are read stays', async () => {
+  await useApp.getState().load()
+  let answer: (list: unknown) => void = () => {}
+  impl.sectionsList = () => new Promise((r) => (answer = r))
+  const again = useApp.getState().load()
+  await flush()
+  useApp.getState().addSession(session('s3'))
+  await useApp.getState().open({ kind: 'session', id: 's3', view: 'chat' })
+  answer([])
+  await again
+  const s = useApp.getState()
+  expect(s.sessions.p1.map((x) => x.id)).toEqual(['s1', 's2', 's3'])
+  expect(allTabs(s.layouts.p1)).toEqual([{ kind: 'session', id: 's3', view: 'chat' }])
+})
+
+test("a list that can't be read again leaves the chats and their tabs", async () => {
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  impl.sessionsList = () => Promise.reject({ code: 'storage.failed', message: '' })
+  await useApp.getState().load()
+  const s = useApp.getState()
+  expect(s.sessions.p1.map((x) => x.id)).toEqual(['s1', 's2'])
+  expect(allTabs(s.layouts.p1)).toHaveLength(1)
+})
+
 test("a new chat whose first message can't be sent gives it back in that chat", async () => {
   await useApp.getState().load()
   await useApp.getState().open({ kind: 'draft', projectId: 'p1' })
