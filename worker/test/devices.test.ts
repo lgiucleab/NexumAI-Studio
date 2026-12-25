@@ -209,6 +209,58 @@ describe('size limits outside the record quota', () => {
     expect((await call('big', 'devices')).body).toHaveLength(0)
   })
 
+  // Real key sizes: the short fake keys elsewhere in this file never reach a limit.
+  const b64 = (bytes: number) => 'A'.repeat(4 * Math.ceil(bytes / 3))
+  const entry = (n: number) => ({
+    device: { id: DEV.replace(/.{2}$/, String(n + 10)), kem: b64(1216), sign: b64(1984) },
+    added_by: b64(1984),
+    state: 'Active',
+    sig: b64(3373)
+  })
+  const handout = (device: string, epoch: number) => ({
+    device,
+    epoch,
+    sealed: Array.from({ length: 1164 }, () => 200),
+    signer: b64(1984),
+    sig: b64(3373)
+  })
+
+  it('a trust list of 40 real entries still grows, and is charged by its growth', async () => {
+    const list = (n: number) => ({
+      entries: Array.from({ length: n }, (_, i) => entry(i)),
+      version: n
+    })
+    for (const n of [5, 6, 40]) {
+      const had = n === 5 ? 0 : n === 6 ? 5 : 6
+      expect(
+        (await call('long', 'trust_put', { expected_version: had, list: list(n) })).status
+      ).toBe(200)
+    }
+    const bytes = await runInDurableObject(user('long'), (o) => o.state().bytes)
+    expect(bytes).toBe(JSON.stringify(list(40)).length)
+    const huge = { entries: [], version: 41, pad: 'x'.repeat(1024 * 1024) }
+    const r = await call('long', 'trust_put', { expected_version: 40, list: huge })
+    expect(r.body.message).toBe('arguments too large')
+  })
+
+  it('a key change for many devices and an approval for many epochs fit', async () => {
+    const epochs = Array.from({ length: 12 }, (_, i) => i + 1)
+    for (const epoch of epochs) {
+      const handouts = epochs.map((n) => handout(entry(n).device.id, epoch))
+      const r = await call('wide', 'rotate', { epoch, handouts, recovery: handout(NIL, epoch) })
+      expect(r.status).toBe(200)
+    }
+    const id = (await call('wide', 'device_request', { device: pub(DEV), commitment: 'Yw==' })).body
+    await call('wide', 'device_answer', { request: id, approver: 'YQ==', nonce: 'bg==' })
+    await call('wide', 'device_reveal', { request: id, nonce: 'bg==' })
+    const r = await call('wide', 'device_approve', {
+      request: id,
+      handouts: epochs.map((e) => handout(DEV, e))
+    })
+    expect(r.status).toBe(200)
+    expect((await call('wide', 'handouts', { device: DEV })).body).toHaveLength(12)
+  })
+
   it('open pairing requests are capped', async () => {
     for (let i = 0; i < 20; i++) {
       expect(

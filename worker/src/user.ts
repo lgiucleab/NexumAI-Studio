@@ -20,8 +20,15 @@ export const PUSH_MAX = 200
 export const PULL_MAX = 500
 /** Bytes one user may store (records, keys, lists, requests), so nobody fills the account's free 5 GB. */
 export const QUOTA_BYTES = 100 * 1024 * 1024
-/** Largest JSON argument for anything but push (whose records the quota covers). */
+/** Largest JSON argument for anything but push (whose records the quota covers) and `KEY_CALLS`. */
 const ARGS_MAX = 64 * 1024
+/**
+ * Calls that carry the whole trust list or one handout per device or epoch, at
+ * about 11.5 KB each (post-quantum keys and signatures). A row holds 2 MB.
+ * shortcut: about 90 trust-list entries in an account's life; compact the list if anyone nears it.
+ */
+const KEY_CALLS = new Set(['trust_put', 'rotate', 'device_approve'])
+const KEY_ARGS_MAX = 1024 * 1024
 /** Most pairing requests that are neither approved nor rejected. */
 const OPEN_REQUESTS_MAX = 20
 /** The recovery entry's device id. */
@@ -211,7 +218,8 @@ export class UserSync extends DurableObject<Env> {
     try {
       this.refuseIfDeleted()
       const a = args === undefined || args === null ? {} : obj(args, 'arguments')
-      if (fn !== 'push' && JSON.stringify(a).length > ARGS_MAX) {
+      const max = KEY_CALLS.has(fn) ? KEY_ARGS_MAX : ARGS_MAX
+      if (fn !== 'push' && JSON.stringify(a).length > max) {
         throw invalid('arguments too large')
       }
       const out = this.ctx.storage.transactionSync(() => method.call(this, a))
@@ -598,7 +606,9 @@ function trust_get(this: UserSync) {
 function trust_put(this: UserSync, a: Record<string, unknown>) {
   const expected = int(a.expected_version, 'expected_version')
   const list = obj(a.list, 'list')
-  const row = this.run('SELECT version FROM trust').toArray()[0] as { version: number } | undefined
+  const row = this.run('SELECT version, length(list) AS size FROM trust').toArray()[0] as
+    | { version: number; size: number }
+    | undefined
   const cur = row?.version ?? 0
   if (cur !== expected) {
     throw new HttpError(409, `trust list is at version ${cur}`)
@@ -607,7 +617,8 @@ function trust_put(this: UserSync, a: Record<string, unknown>) {
     throw invalid('trust list must grow')
   }
   const json = JSON.stringify(list)
-  charge(this, json.length)
+  // Only what it grew by: each version holds the ones before it.
+  charge(this, json.length - (row?.size ?? 0))
   this.run(
     'INSERT INTO trust (id, version, list) VALUES (1, ?, ?) ON CONFLICT DO UPDATE SET version = excluded.version, list = excluded.list',
     list.version,
