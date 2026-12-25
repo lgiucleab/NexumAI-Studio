@@ -12,10 +12,11 @@ use nexum_lib::adapters::agents::{AGENTS, Chat};
 use nexum_lib::adapters::codex::CodexAdapter;
 use nexum_lib::adapters::pi::PiAdapter;
 use nexum_lib::adapters::{AccountRef, AgentAdapter, ClientKind, SpawnOptions, Spawned, Steer};
+use nexum_lib::attachments::AttachmentRef;
 use nexum_lib::events::{AgentEvent, PermissionDecision};
 use nexum_lib::sessions::fork::Fork;
-use nexum_lib::sessions::service::SessionService;
-use nexum_lib::sessions::{self, NewSession};
+use nexum_lib::sessions::service::{EventSink, SessionService};
+use nexum_lib::sessions::{self, NewSession, SessionStatus};
 use nexum_lib::storage::Db;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -677,4 +678,65 @@ async fn pi_takes_a_message_into_the_running_turn() {
     );
     assert!(logged(dir.path(), r#""streamingBehavior":"steer""#).await);
     until(&mut s, turn_end).await;
+}
+
+#[tokio::test]
+async fn a_message_the_running_cli_refuses_leaves_no_turn_open() {
+    let d = tempfile::tempdir().unwrap();
+    let mut all = recorded("codex/app_turn.jsonl", 3);
+    let turn = |s: &str| {
+        format!(r#"{{"turn":{{"id":"t1","status":"{s}","items":[]}},"threadId":"id-1"}}"#)
+    };
+    all.push(format!(
+        "{{\"id\":1,\"result\":{}}}\n{{\"method\":\"turn/started\",\"params\":{}}}",
+        turn("inProgress"),
+        turn("inProgress")
+    ));
+    all.push(format!(
+        "{{\"id\":1,\"result\":{{\"turnId\":\"t1\"}}}}\n{{\"method\":\"turn/completed\",\"params\":{}}}",
+        turn("completed")
+    ));
+    // Two turns: the first ends by itself, the second with the message sent into it.
+    all.insert(
+        3,
+        format!(
+            "{{\"id\":1,\"result\":{}}}\n{{\"method\":\"turn/completed\",\"params\":{}}}",
+            turn("inProgress"),
+            turn("completed")
+        ),
+    );
+    let (svc, db, id, dir) = service(ClientKind::Codex, &blocks(d.path(), &all));
+    let status = || sessions::get(&db, id).unwrap().unwrap().status;
+    let ended = async || {
+        for _ in 0..250 {
+            if status() != SessionStatus::Running {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        status()
+    };
+    // Codex reads no PDF.
+    let path = dir.path().join("a.pdf");
+    std::fs::write(&path, "%PDF").unwrap();
+    let pdf = AttachmentRef {
+        name: "a.pdf".into(),
+        mime: "application/pdf".into(),
+        path: Some(path),
+    };
+    let nowhere = || -> EventSink { Arc::new(|_| {}) };
+    svc.send(id, "hi", nowhere()).await.unwrap();
+    assert_eq!(ended().await, SessionStatus::Idle);
+    // Nothing runs: as when a CLI doesn't start.
+    let refused = svc.send_with(id, "read", vec![pdf.clone()], nowhere());
+    assert!(refused.await.is_err());
+    assert_eq!(status(), SessionStatus::Error);
+    svc.send(id, "go", nowhere()).await.unwrap();
+    let refused = svc.send_with(id, "read", vec![pdf], nowhere());
+    assert!(refused.await.is_err());
+    // The turn it was sent into goes on, and its end is the end of all.
+    assert_eq!(status(), SessionStatus::Running);
+    svc.send(id, "also this", nowhere()).await.unwrap();
+    assert_eq!(ended().await, SessionStatus::Idle);
+    svc.shutdown_all().await;
 }

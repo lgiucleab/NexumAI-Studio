@@ -245,6 +245,14 @@ impl Live {
         found.map(|i| calls.swap_remove(i)).is_some()
     }
 
+    /// Takes one message off those whose turn has not ended, never below none; returns how many
+    /// there were. In one step: a turn's end and a message the CLI refused may come together.
+    fn uncount(&self) -> usize {
+        self.turns
+            .try_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1))
+            .unwrap_or(0)
+    }
+
     /// Sends `e` to the current sink, if any, and to the observers.
     fn emit(&self, e: &AgentEvent) {
         if let Some(sink) = self.sink.lock().unwrap().clone() {
@@ -1217,8 +1225,14 @@ impl SessionService {
             let busy = live.turns.fetch_add(1, Ordering::SeqCst) > 0;
             live.remember(&self.db);
             if !busy {
-                p.send_message(&cli_text, &paths).await?;
-                return Ok(());
+                let sent = p.send_message(&cli_text, &paths).await;
+                // No turn began, so none ends. An error and no `Idle`, as when a CLI doesn't
+                // start: `Idle` would hand this message's missing reply on to a team.
+                if sent.is_err() && live.uncount() == 1 {
+                    sessions::set_status(&self.db, session_id, SessionStatus::Error)?;
+                    live.remember(&self.db);
+                }
+                return Ok(sent?);
             }
             // Noted first: the agent may go on before the call returns.
             live.steered.lock().unwrap().push(Steered {
@@ -1231,11 +1245,16 @@ impl SessionService {
             if steer.is_err() {
                 live.steered.lock().unwrap().pop();
             }
-            if steer? == Steer::Joined && live.turns.fetch_sub(1, Ordering::SeqCst) == 1 {
-                // The turn it joined ended meanwhile, still counting this message.
-                sessions::set_status(&self.db, session_id, SessionStatus::Idle)?;
-                live.emit(&AgentEvent::Idle);
+            // One that joined the running turn, or was refused, gets no end of its own.
+            if !matches!(steer, Ok(Steer::OwnTurn)) {
+                if live.uncount() == 1 {
+                    // The running turn ended meanwhile, still counting this message.
+                    sessions::set_status(&self.db, session_id, SessionStatus::Idle)?;
+                    live.emit(&AgentEvent::Idle);
+                }
+                live.remember(&self.db);
             }
+            steer?;
             return Ok(());
         }
         // A new process: any pump still draining an old one is now stale.
@@ -2189,12 +2208,7 @@ impl Pump {
             }
             AgentEvent::TurnEnd { .. } if self.current() => {
                 // Idle only when every message sent has had its turn.
-                // Only this pump decrements, so load-then-sub cannot go below zero.
-                let left = match self.live.turns.load(Ordering::SeqCst) {
-                    0 => 0,
-                    _ => self.live.turns.fetch_sub(1, Ordering::SeqCst) - 1,
-                };
-                if left == 0 {
+                if self.live.uncount() <= 1 {
                     self.live.steered.lock().unwrap().clear();
                     let _ = sessions::set_status(&self.db, id, SessionStatus::Idle);
                 }
