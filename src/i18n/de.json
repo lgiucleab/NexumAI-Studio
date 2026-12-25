@@ -87,7 +87,8 @@
       "code_expired": "Dieser Code ist abgelaufen. Fordere einen neuen an.",
       "too_many_tries": "Zu viele Versuche. Warte eine Minute und fordere dann einen neuen Code an.",
       "bad_email": "Diese E-Mail-Adresse sieht nicht richtig aus.",
-      "email_failed": "Die E-Mail konnte nicht gesendet werden. Versuche es gleich noch einmal oder melde dich mit GitHub oder Google an."
+      "email_failed": "Die E-Mail konnte nicht gesendet werden. Versuche es gleich noch einmal oder melde dich mit GitHub oder Google an.",
+      "storage_full": "Dein Synchronisierungsspeicher ist voll. Lösche Chats, die du nicht brauchst, um Platz zu schaffen; Löschungen werden weiterhin synchronisiert."
     },
     "clients": {
       "no_method": "Keine Installationsmethode funktioniert hier ohne Administratorrechte. Folge stattdessen den Schritten."

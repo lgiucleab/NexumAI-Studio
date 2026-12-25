@@ -87,7 +87,8 @@
       "code_expired": "Bu kodun süresi doldu. Yeni bir kod gönderin.",
       "too_many_tries": "Çok fazla deneme. Bir dakika bekleyin, sonra yeni bir kod gönderin.",
       "bad_email": "Bu e-posta adresi doğru görünmüyor.",
-      "email_failed": "E-postayı gönderemedik. Biraz sonra tekrar deneyin veya GitHub ya da Google ile giriş yapın."
+      "email_failed": "E-postayı gönderemedik. Biraz sonra tekrar deneyin veya GitHub ya da Google ile giriş yapın.",
+      "storage_full": "Eşitleme alanınız dolu. Yer açmak için ihtiyacınız olmayan sohbetleri silin; silme işlemleri eşitlenmeye devam eder."
     },
     "clients": {
       "no_method": "Burada yönetici hakkı olmadan çalışan bir kurulum yöntemi yok. Bunun yerine adımları izleyin."

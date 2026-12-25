@@ -54,6 +54,10 @@ pub enum SyncError {
     /// pairing state): re-read and retry.
     #[error("conflict: {0}")]
     Conflict(String),
+    /// The account's synced data reached the server's storage limit. Deletions
+    /// still go through.
+    #[error("sync storage is full")]
+    StorageFull,
     /// The session token was missing, expired or refused.
     #[error("not signed in to sync")]
     Unauthorized,
@@ -102,6 +106,7 @@ impl SyncError {
         match self {
             Self::Storage(e) => e.code(),
             Self::Network(_) => "sync.network",
+            Self::StorageFull => "sync.storage_full",
             Self::Unauthorized => "sync.signed_out",
             Self::Wiped => "sync.wiped",
             Self::Removed => "sync.removed",

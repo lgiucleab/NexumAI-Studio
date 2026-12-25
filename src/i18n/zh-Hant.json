@@ -87,7 +87,8 @@
       "code_expired": "該代碼已過期。請重新傳送。",
       "too_many_tries": "嘗試次數過多。請稍候一分鐘，再傳送新代碼。",
       "bad_email": "該電子郵件地址似乎不正確。",
-      "email_failed": "無法寄出電子郵件。請稍後再試，或使用 GitHub 或 Google 登入。"
+      "email_failed": "無法寄出電子郵件。請稍後再試，或使用 GitHub 或 Google 登入。",
+      "storage_full": "同步空間已滿。請刪除不需要的聊天以騰出空間；刪除操作仍會同步。"
     },
     "clients": {
       "no_method": "沒有不需要管理員權限的安裝方式可用。請改為依照步驟操作。"

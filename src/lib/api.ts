@@ -450,6 +450,7 @@ export const ERROR_CODES = [
   'sync.wiped',
   'sync.removed',
   'sync.server',
+  'sync.storage_full',
   'sync.sign_in_failed',
   'sync.cancelled',
   'sync.account_deleted',

@@ -250,6 +250,7 @@ pub const ERROR_CODES: &[&str] = &[
     "sync.wiped",
     "sync.removed",
     "sync.server",
+    "sync.storage_full",
     "sync.sign_in_failed",
     "sync.cancelled",
     "sync.account_deleted",

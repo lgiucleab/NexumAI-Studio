@@ -87,7 +87,8 @@
       "code_expired": "验证码已过期。请重新发送。",
       "too_many_tries": "尝试次数过多。请等待一分钟，然后重新发送验证码。",
       "bad_email": "该邮箱地址似乎不正确。",
-      "email_failed": "无法发送邮件。请稍后重试，或使用 GitHub 或 Google 登录。"
+      "email_failed": "无法发送邮件。请稍后重试，或使用 GitHub 或 Google 登录。",
+      "storage_full": "同步空间已满。请删除不需要的聊天以腾出空间；删除操作仍会同步。"
     },
     "clients": {
       "no_method": "没有无需管理员权限即可使用的安装方式。请按步骤操作。"

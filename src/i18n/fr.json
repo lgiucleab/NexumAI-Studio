@@ -87,7 +87,8 @@
       "code_expired": "Ce code a expiré. Envoyez-en un nouveau.",
       "too_many_tries": "Trop de tentatives. Patientez une minute, puis envoyez un nouveau code.",
       "bad_email": "Cette adresse e-mail semble incorrecte.",
-      "email_failed": "Nous n'avons pas pu envoyer l'e-mail. Réessayez dans un instant, ou connectez-vous avec GitHub ou Google."
+      "email_failed": "Nous n'avons pas pu envoyer l'e-mail. Réessayez dans un instant, ou connectez-vous avec GitHub ou Google.",
+      "storage_full": "Votre espace de synchronisation est plein. Supprimez des chats inutiles pour faire de la place ; les suppressions sont toujours synchronisées."
     },
     "clients": {
       "no_method": "Aucune méthode d'installation ne fonctionne ici sans droits d'administrateur. Suivez plutôt les étapes."

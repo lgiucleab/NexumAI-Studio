@@ -20,6 +20,8 @@ export const PUSH_MAX = 200
 export const PULL_MAX = 500
 /** Bytes one user may store (records, keys, lists, requests), so nobody fills the account's free 5 GB. */
 export const QUOTA_BYTES = 100 * 1024 * 1024
+/** How far past the quota deletion markers may go: at a full store, deleting is the way out. */
+const DELETIONS_SLACK = QUOTA_BYTES / 10
 /** Largest JSON argument for anything but push (whose records the quota covers) and `KEY_CALLS`. */
 const ARGS_MAX = 64 * 1024
 /**
@@ -452,10 +454,6 @@ function push(this: UserSync, a: Record<string, unknown>) {
       sealed: fromB64(o.sealed, `records[${i}].sealed`)
     }
   })
-  const incoming = rows.reduce((n, r) => n + r.sealed.length, 0)
-  if (st.bytes + incoming > QUOTA_BYTES) {
-    throw invalid('storage quota')
-  }
   let { seq, bytes } = st
   const accepted: string[] = []
   for (const r of rows) {
@@ -500,6 +498,12 @@ function push(this: UserSync, a: Record<string, unknown>) {
       )
     }
     accepted.push(r.id)
+  }
+  // The total after the batch, so replacing or deleting can free space. A
+  // refusal undoes the whole transaction.
+  const cap = rows.every((r) => r.deleted) ? QUOTA_BYTES + DELETIONS_SLACK : QUOTA_BYTES
+  if (bytes > st.bytes && bytes > cap) {
+    throw invalid('storage quota')
   }
   this.run('UPDATE state SET seq = ?, bytes = ?', seq, bytes)
   return { now: Date.now(), accepted }

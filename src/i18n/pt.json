@@ -87,7 +87,8 @@
       "code_expired": "Esse código expirou. Envie um novo.",
       "too_many_tries": "Tentativas demais. Espere um minuto e envie um novo código.",
       "bad_email": "Esse endereço de e-mail não parece correto.",
-      "email_failed": "Não conseguimos enviar o e-mail. Tente de novo em instantes ou entre com GitHub ou Google."
+      "email_failed": "Não conseguimos enviar o e-mail. Tente de novo em instantes ou entre com GitHub ou Google.",
+      "storage_full": "Seu espaço de sincronização está cheio. Exclua chats de que não precisa para liberar espaço; as exclusões continuam sendo sincronizadas."
     },
     "clients": {
       "no_method": "Nenhum método de instalação funciona aqui sem direitos de administrador. Siga os passos."

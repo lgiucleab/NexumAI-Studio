@@ -1,6 +1,7 @@
 //! The sync engine: pushes the outbox, pulls remote changes and applies them.
 //!
-//! - **Push** reads the outbox in batches of `PUSH_MAX`, encodes each record's
+//! - **Push** reads the outbox in batches of `PUSH_MAX`, deletions first and
+//!   apart (a full store takes nothing else, and they free space), encodes each record's
 //!   current state, seals it under the newest epoch key (so a queued change is
 //!   always re-encrypted under the newest key) and removes outbox rows only
 //!   for ids the server accepted. A refusal under an older epoch fetches this
@@ -273,12 +274,12 @@ impl Engine {
         let generation = self.generation().await?;
         // Keyset position, so rows that stay queued (refused) are not re-read
         // forever within one call.
-        let mut after = (i64::MIN, String::new());
+        let mut after = (false, i64::MIN, String::new());
         let mut retried = false;
         loop {
             let rows = self.db.with(|c| read_outbox(c, &after))?;
             let Some(last) = rows.last() else { break };
-            let next = (last.queued_at, last.id.to_string());
+            let next = (!last.deleted, last.queued_at, last.id.to_string());
             let (epoch, sealed, nothing_to_send) = self.seal_batch(me, &rows)?;
             self.db.tx(|c| dequeue(c, &nothing_to_send))?;
             if sealed.is_empty() {
@@ -646,22 +647,29 @@ impl Engine {
     }
 }
 
-/// Up to `PUSH_MAX` outbox rows after `after` (queued_at, record id).
-fn read_outbox(c: &Connection, after: &(i64, String)) -> rusqlite::Result<Vec<Queued>> {
+/// Up to `PUSH_MAX` outbox rows after `after` (whether it is live, queued_at,
+/// record id): deletions first, and never together with live rows, which a
+/// full store refuses with their whole batch.
+fn read_outbox(c: &Connection, after: &(bool, i64, String)) -> rusqlite::Result<Vec<Queued>> {
     let mut st = c.prepare(
         "SELECT record_id, kind, deleted, queued_at FROM sync_outbox
-         WHERE (queued_at, record_id) > (?1, ?2)
-         ORDER BY queued_at, record_id LIMIT ?3",
+         WHERE (NOT deleted, queued_at, record_id) > (?1, ?2, ?3)
+         ORDER BY NOT deleted, queued_at, record_id LIMIT ?4",
     )?;
-    st.query_map(params![after.0, after.1, PUSH_MAX as i64], |r| {
-        Ok(Queued {
-            id: storage::uuid_from(&r.get::<_, String>(0)?)?,
-            kind: enum_from(&r.get::<_, String>(1)?)?,
-            deleted: r.get(2)?,
-            queued_at: r.get(3)?,
-        })
-    })?
-    .collect()
+    let mut rows: Vec<Queued> = st
+        .query_map(params![after.0, after.1, after.2, PUSH_MAX as i64], |r| {
+            Ok(Queued {
+                id: storage::uuid_from(&r.get::<_, String>(0)?)?,
+                kind: enum_from(&r.get::<_, String>(1)?)?,
+                deleted: r.get(2)?,
+                queued_at: r.get(3)?,
+            })
+        })?
+        .collect::<rusqlite::Result<_>>()?;
+    if rows.first().is_some_and(|q| q.deleted) {
+        rows.truncate(rows.partition_point(|q| q.deleted));
+    }
+    Ok(rows)
 }
 
 /// Removes outbox rows, each only if it wasn't re-queued since it was read

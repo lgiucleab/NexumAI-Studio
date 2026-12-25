@@ -428,3 +428,21 @@ async fn own_records_coming_back_are_not_a_change() {
     assert_eq!(a.engine.pull_once().await.unwrap().applied, 0);
     assert!(!a.events().contains(&SinkEvent::Changed));
 }
+
+/// A full store refuses new data but takes deletions, so they go out first
+/// and alone, and free the space.
+#[tokio::test]
+async fn deletions_go_out_first_when_the_store_is_full() {
+    let server = FakeServer::new();
+    let (a, _b, _) = pair(&server, "u").await;
+    let old = projects::add(&a.db, &tmp_path("old")).unwrap();
+    a.engine.push_once().await.unwrap();
+    projects::add(&a.db, &tmp_path("new")).unwrap();
+    projects::remove(&a.db, old.id).unwrap();
+    a.transport.mode.store(FULL, Ordering::SeqCst);
+    let err = a.engine.push_once().await.unwrap_err();
+    assert_eq!(err.code(), "sync.storage_full");
+    assert_eq!(a.queued(), 1, "only the new project still waits");
+    let page = server.user("u").pull(0, 500).await.unwrap();
+    assert!(page.records.iter().any(|r| r.id == old.id && r.deleted));
+}

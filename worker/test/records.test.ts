@@ -209,6 +209,40 @@ describe('records', () => {
     expect((await call('quota', 'pull', { after: 0, lim: 500 })).body.records).toHaveLength(1)
   })
 
+  it('a full store takes changes that shrink it and deletions, but nothing that grows it', async () => {
+    const big = btoa('x'.repeat(600))
+    await rotate('full', 1)
+    await call('full', 'push', {
+      generation: 0,
+      records: [rec(id(40), 1, 1, false, big), rec(id(41), 1, 1, false, big)]
+    })
+    await runInDurableObject(user('full'), (_o, state) => {
+      state.storage.sql.exec('UPDATE state SET bytes = ?', QUOTA_BYTES)
+    })
+    const push = (...records: ReturnType<typeof rec>[]) =>
+      call('full', 'push', { generation: 0, records })
+    // One it never held (made and deleted while the store was full) goes through too.
+    const gone = await push(rec(id(42), 1, 2, true, 'bQ=='), rec(id(40), 1, 2, true, 'bQ=='))
+    expect(gone.body.accepted).toEqual([id(42), id(40)])
+    expect((await push(rec(id(41), 1, 2, false, 'eA=='))).status).toBe(200)
+    expect((await push(rec(id(43), 1, 2, false, btoa('x'.repeat(5000))))).body.message).toBe(
+      'storage quota'
+    )
+    expect((await push(rec(id(43), 1, 2, false, big))).status).toBe(200)
+  })
+
+  it('deletions alone cannot fill the store without end', async () => {
+    await rotate('markers', 1)
+    await runInDurableObject(user('markers'), (_o, state) => {
+      state.storage.sql.exec('UPDATE state SET bytes = ?', QUOTA_BYTES * 1.1)
+    })
+    const r = await call('markers', 'push', {
+      generation: 0,
+      records: [rec(id(44), 1, 1, true, 'bQ==')]
+    })
+    expect(r.body.message).toBe('storage quota')
+  })
+
   it('two concurrent pushes both land in seq order', async () => {
     await rotate('race', 1)
     const [a, b] = await Promise.all([
