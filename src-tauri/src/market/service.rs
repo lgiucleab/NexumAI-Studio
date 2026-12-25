@@ -586,6 +586,19 @@ fn timeout_for(action: &Action) -> Duration {
 /// Runs `action` in this account. A Claude result line is read for a
 /// refused declared command; an OpenCode install is recorded.
 pub async fn run(ctx: &Ctx<'_>, action: &Action) -> Result<(), MarketError> {
+    // No CLI switches a loose skill: its folder moves.
+    let (Action::Enable { id } | Action::Disable { id }) = action else {
+        return run_cli_action(ctx, action).await;
+    };
+    if id.starts_with("skill:") {
+        let on = matches!(action, Action::Enable { .. });
+        return skills::switch(&ctx.account.to_ref(), ctx.home, id, on);
+    }
+    run_cli_action(ctx, action).await
+}
+
+/// Has the account's CLI do `action`.
+async fn run_cli_action(ctx: &Ctx<'_>, action: &Action) -> Result<(), MarketError> {
     let args = match ctx.account.client {
         ClientKind::Claude => claude::action_args(action)?,
         ClientKind::Codex => codex::action_args(action)?,

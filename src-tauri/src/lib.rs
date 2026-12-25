@@ -181,6 +181,7 @@ pub fn run() {
             bots::commands::bots_add,
             bots::commands::bots_save,
             bots::commands::bots_remove,
+            bots::commands::bots_pause,
             bots::commands::bots_code,
             ssh::commands::ssh_hosts,
             ssh::commands::ssh_config_hosts,

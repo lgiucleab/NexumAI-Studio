@@ -20,6 +20,7 @@ import { hostReplies } from './hosts'
 import { browserReplies } from './browser'
 import { cliReplies } from './cli'
 import { crewChats, crewReplies } from './crew'
+import { phoneReplies } from './phone'
 import { skillReplies } from './skills'
 import { themeReplies } from './themes'
 import { windowReplies } from './windows'
@@ -166,6 +167,7 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   ...issueReplies,
   ...cliReplies,
   ...crewReplies,
+  ...phoneReplies,
   ...skillReplies,
   ...themeReplies,
   ...mcpServerReplies,

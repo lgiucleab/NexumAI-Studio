@@ -26,6 +26,6 @@ if (location.hash) {
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
-    <App connect={relay ? relayConnector(relay) : null} />
+    <App connect={relay ? relayConnector(relay) : null} number={relay?.number} />
   </React.StrictMode>
 )

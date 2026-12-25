@@ -6,6 +6,7 @@ import { Relay, keyFromFragment } from './relay'
 test("opens the desktop's fixture frame", async () => {
   const r = await Relay.fromKey(vector.key)
   expect(r?.channel).toBe(vector.channel)
+  expect(r?.number).toBe(vector.number)
   // The fixture is a phone→desktop frame: open it as the desktop would.
   expect(await r!.open(vector.frame, 'p', vector.now)).toEqual(vector.message)
 })

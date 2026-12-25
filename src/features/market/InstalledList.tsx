@@ -50,6 +50,7 @@ export function InstalledList({
   onToggle,
   onRemove,
   onInstall,
+  plain = false,
   scrollElement = null
 }: {
   items: MarketItem[]
@@ -62,6 +63,8 @@ export function InstalledList({
   onToggle: (item: MarketItem) => void
   onRemove: (item: MarketItem) => void
   onInstall: (plugin: SyncedPlugin) => void
+  /** One kind of thing: no group headings. */
+  plain?: boolean
 }) {
   const { t } = useTranslation()
   // Each group's rows, memoized so the windowed list keeps them until the items change.
@@ -77,7 +80,7 @@ export function InstalledList({
         }
         return (
           <section key={g}>
-            <Heading>{t(`market.groups.${g}`)}</Heading>
+            {!plain && <Heading>{t(`market.groups.${g}`)}</Heading>}
             <div className="flex flex-col">
               <VirtualizedList
                 rows={rows}

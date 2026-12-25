@@ -79,7 +79,11 @@ test('an empty page has its one button in the middle, and no search', () => {
   expect(screen.getByRole('banner')).not.toContainElement(add)
 })
 
-test("Compare: the page uses the app's own menus", () => {
+test("Compare: the page uses the app's own menus, and asks for a project only with several", () => {
+  const only = show('compare')
+  expect(screen.queryByRole('combobox', { name: en.rail.compare.project })).toBeNull()
+  only.unmount()
+  useApp.setState({ projects: [project, { ...project, id: 'p2', name: 'other' }] })
   show('compare')
   // Radix keeps a hidden one inside a form.
   expect(document.querySelector('select:not([aria-hidden])')).toBeNull()
@@ -101,7 +105,7 @@ test('Teams: search narrows the list', () => {
 test('Compare: the open comparison, and a new one started from the page', async () => {
   useApp.setState({ compare: { projectId: 'p1', ids: ['s1', 's2'] } })
   show('compare')
-  expect(screen.getByRole('heading', { name: en.rail.compare.openNow })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: en.rail.compare.show })).toBeInTheDocument()
   fireEvent.change(screen.getByRole('textbox', { name: en.compare.prompt }), {
     target: { value: 'Which is faster?' }
   })

@@ -1,5 +1,12 @@
 /** Tests for the plugins screen: banners, the installed rows, their actions and plugin sync. */
-import { act, fireEvent, render as rtlRender, screen, waitFor } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render as rtlRender,
+  screen,
+  waitFor
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 import '../../i18n'
@@ -207,10 +214,15 @@ test('while the first page loads, the list says so after 200 ms', async () => {
   expect(await screen.findByText('Loading…')).toBeInTheDocument()
 })
 
-test('the Skills page lists only the installed skills, with a search box (spec 4.5)', () => {
+test('the Skills page lists only the installed skills, with a search box once there are many', () => {
   const skill = (id: string) =>
     item(id, { kinds: { plugin: false, skill: true, connector: false } })
-  show({ items: [item('big-plugin'), skill('pdf-tools'), skill('review-pr')] }, [account], 'skills')
+  const few = [item('big-plugin'), skill('pdf-tools'), skill('review-pr')]
+  show({ items: few }, [account], 'skills')
+  expect(screen.queryByRole('searchbox')).toBeNull()
+  cleanup()
+  const more = Array.from({ length: 7 }, (_, i) => skill(`other-${i}`))
+  show({ items: [...few, ...more] }, [account], 'skills')
   expect(screen.getByRole('heading', { level: 2, name: en.rail.pages.skills })).toBeInTheDocument()
   expect(screen.queryByText('big-plugin')).toBeNull()
   expect(screen.getByText('pdf-tools')).toBeInTheDocument()

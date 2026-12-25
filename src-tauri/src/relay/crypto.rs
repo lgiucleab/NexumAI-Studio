@@ -64,6 +64,14 @@ impl RelayKey {
         out.iter().map(|b| format!("{b:02x}")).collect()
     }
 
+    /// The number both screens show, so that the user sees they hold the same key: `123 456`.
+    pub fn number(&self) -> String {
+        let mut out = [0u8; 4];
+        hkdf_fill(&self.0.0, b"nexum/v1/relay-number", &mut out);
+        let n = u32::from_be_bytes(out) % 1_000_000;
+        format!("{:03} {:03}", n / 1000, n % 1000)
+    }
+
     /// The frame key, separate from the channel derivation.
     fn aead(&self) -> SymKey {
         let mut k = SymKey([0; 32]);
@@ -219,6 +227,7 @@ mod tests {
             serde_json::from_str(include_str!("../../tests/fixtures/relay/vector.json")).unwrap();
         let k = RelayKey::from_b64(v["key"].as_str().unwrap()).unwrap();
         assert_eq!(k.channel(), v["channel"].as_str().unwrap());
+        assert_eq!(k.number(), v["number"].as_str().unwrap());
         let got = Replay::default().open(
             &k,
             Dir::ToDesktop,

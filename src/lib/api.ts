@@ -1600,6 +1600,9 @@ export const botsSave = (id: string, setup: BotSetup) =>
   call<void>('bots_save', none, { id, setup })
 /** Stops a bot and forgets it and its token; its chats stay. */
 export const botsRemove = (id: string) => call<void>('bots_remove', none, { id })
+/** Switches a bot off, or on again. */
+export const botsPause = (id: string, paused: boolean) =>
+  call<void>('bots_pause', none, { id, paused })
 /** What makes its sender the bot's owner; null once it has one. */
 export const botsCode = (id: string) =>
   call<BotCode | null>('bots_code', s.botCodeSchema.nullable(), { id })

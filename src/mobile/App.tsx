@@ -34,8 +34,8 @@ function ago(at: number, now: number, t: TFunction): string {
   return t('mobile.days', { n: Math.floor(m / 1440) })
 }
 
-/** The app; `connect` is null when the phone has no pairing key. */
-export function App({ connect }: { connect: Connector | null }) {
+/** The app; `connect` is null when the phone has no pairing key. `number` is on the computer too. */
+export function App({ connect, number }: { connect: Connector | null; number?: string }) {
   const { t } = useTranslation()
   const [state, setState] = useState<LinkState>(connect ? 'connecting' : 'unpaired')
   const [sessions, setSessions] = useState<SessionRow[]>([])
@@ -173,7 +173,9 @@ export function App({ connect }: { connect: Connector | null }) {
         </div>
         <div className="flex-1">
           <div className="text-[16px] font-semibold">{t('mobile.title')}</div>
-          <div className="text-[12.5px] text-faint">{t('mobile.computer')}</div>
+          <div className="text-[12.5px] text-faint">
+            {number ? t('mobile.number', { n: number }) : t('mobile.computer')}
+          </div>
         </div>
         <StatePill state={state} />
       </header>

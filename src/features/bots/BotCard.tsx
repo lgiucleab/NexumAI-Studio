@@ -1,17 +1,20 @@
 /**
- * One bot (Phase 4 §6.7.8): who it is, how its line to Telegram stands, the code that makes you
- * its owner, and what its agent asks right now.
+ * One bot (Phase 4 §6.7.8): its name, how its line to Telegram stands, its options and its switch;
+ * under them the code that makes you its owner, and what its agent asks right now.
  */
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Badge } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
+import { DropdownMenuItem } from '../../components/ui/dropdown-menu'
+import { Switch } from '../../components/ui/switch'
 import * as api from '../../lib/api'
+import { cn } from '../../lib/cn'
+import { toastError } from '../../lib/toast'
 import { useApp } from '../../stores/app'
-import { DOT } from '../chat/format'
 import { PermissionCard } from '../chat/PermissionCard'
 import { buildTranscript } from '../chat/transcript'
 import { useReply } from '../issues/useReply'
+import { OptionsMenu } from '../settings/rows'
 
 /** How often a shown code is asked for again: it lives an hour. */
 const CODE_AGAIN = 5 * 60_000
@@ -22,10 +25,11 @@ const TONE: Record<api.BotRow['state'], string> = {
   on: 'text-green',
   offline: 'text-faint',
   elsewhere: 'text-red',
-  token: 'text-red'
+  token: 'text-red',
+  paused: 'text-faint'
 }
 
-/** The card and its buttons. */
+/** The bot's row and what is under it. */
 export function BotCard({
   row: { bot, state },
   onEdit,
@@ -38,59 +42,59 @@ export function BotCard({
   const { t } = useTranslation()
   const { setup, sessionId } = bot
   const client = useApp((s) => s.accounts.find((a) => a.id === setup.accountId)?.client)
-  const project = useApp((s) => s.projects.find((p) => p.id === setup.projectId)?.name)
   const open = useApp((s) => s.open)
-  const about = [t('bots.tag'), client && t(`clients.${client}`), t('bots.here')]
+  const [busy, setBusy] = useState(false)
   const waiting = state === 'on' && !bot.owner
+  /** Switches the bot on or off; the list is read again when the backend says so. */
+  const pause = async (paused: boolean) => {
+    setBusy(true)
+    await api.botsPause(bot.id, paused).catch((e: api.ApiError) => toastError(e))
+    setBusy(false)
+  }
   return (
-    <section aria-label={setup.name} className="rounded-xl border border-border bg-surface">
-      <header className="flex items-center gap-2.5 border-b border-border px-4 py-2.5">
-        <h3 className="truncate text-[14px] font-semibold">{setup.name}</h3>
-        <Badge variant="compactMuted">{about.filter(Boolean).join(DOT)}</Badge>
-        <span className="min-w-0 flex-1 truncate text-[12px] text-faint">{project}</span>
-        {sessionId && (
-          <Button
-            size="xs"
-            variant="outline"
-            onClick={() => void open({ kind: 'session', id: sessionId, view: 'chat' })}
-          >
-            {t('bots.openChat')}
-          </Button>
-        )}
-        <Button size="xs" variant="ghost" onClick={onEdit}>
-          {t('bots.edit')}
-        </Button>
-        <Button size="xs" variant="ghost" onClick={onRemove}>
-          {t('common.remove')}
-        </Button>
-      </header>
-      <div className="flex flex-col gap-2 px-4 py-3 text-[13px]">
-        <Line name={t('bots.telegram')}>
-          <span className={waiting ? 'text-faint' : TONE[state]}>
-            {t(waiting ? 'bots.unpaired' : `bots.state.${state}`)}
-          </span>
-        </Line>
-        {waiting && <Pair bot={bot} />}
-        {!client && <p className="text-red">{t('bots.noAccount')}</p>}
-        <Line name={t('bots.slack')}>
-          <span className="text-faint">{t('bots.later')}</span>
-        </Line>
-        <Line name={t('bots.mentions')}>
-          <span className="text-faint">{t('bots.later')}</span>
-        </Line>
-        {sessionId && client && <NeedsYou chat={sessionId} client={client} />}
+    <section
+      aria-label={setup.name}
+      className="flex flex-col gap-2 border-b border-border py-3 text-[13px]"
+    >
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-[14px] font-medium">{setup.name}</h3>
+          <p className="text-muted-foreground">
+            <span>{t('bots.telegram')}</span>
+            <span
+              className={cn(
+                'before:mx-1 before:text-muted-foreground before:content-["·"]',
+                waiting ? 'text-faint' : TONE[state]
+              )}
+            >
+              {t(waiting ? 'bots.unpaired' : `bots.state.${state}`)}
+            </span>
+          </p>
+        </div>
+        <OptionsMenu label={t('accounts.menu', { name: setup.name })}>
+          {sessionId && (
+            <DropdownMenuItem
+              onSelect={() => void open({ kind: 'session', id: sessionId, view: 'chat' })}
+            >
+              {t('bots.openChat')}
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onSelect={onEdit}>{t('bots.edit')}</DropdownMenuItem>
+          <DropdownMenuItem variant="destructive" onSelect={onRemove}>
+            {t('common.remove')}
+          </DropdownMenuItem>
+        </OptionsMenu>
+        <Switch
+          aria-label={setup.name}
+          checked={state !== 'paused'}
+          disabled={busy}
+          onCheckedChange={(on) => void pause(!on)}
+        />
       </div>
+      {waiting && <Pair bot={bot} />}
+      {!client && <p className="text-red">{t('bots.noAccount')}</p>}
+      {sessionId && client && <NeedsYou chat={sessionId} client={client} />}
     </section>
-  )
-}
-
-/** One place a bot can be asked from. */
-function Line({ name, children }: { name: string; children: React.ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <span>{name}</span>
-      {children}
-    </div>
   )
 }
 

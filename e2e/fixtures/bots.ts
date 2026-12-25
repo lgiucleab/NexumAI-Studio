@@ -46,5 +46,9 @@ export const botReplies: Record<string, (args: Record<string, unknown>) => unkno
     list = []
     return changed()
   },
+  bots_pause: ({ paused }) => {
+    list = list.map((r) => ({ ...r, state: paused ? 'paused' : 'on' }))
+    return changed()
+  },
   bots_code: () => ({ text: '/start 123456', link: 'https://t.me/scout_bot?start=123456' })
 }

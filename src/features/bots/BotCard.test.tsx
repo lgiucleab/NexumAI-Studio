@@ -8,6 +8,9 @@ import type { Account, BotRow } from '../../lib/api'
 import { initialState, useApp } from '../../stores/app'
 import { BotCard } from './BotCard'
 
+const botsPause = vi.hoisted(() => vi.fn(async () => {}))
+vi.mock('../../lib/api', async (orig) => ({ ...(await orig<object>()), botsPause }))
+
 afterEach(cleanup)
 
 const row: BotRow = {
@@ -20,6 +23,17 @@ const row: BotRow = {
   },
   state: 'on'
 }
+
+test('a bot is switched off and on, and says how it stands', async () => {
+  const { rerender } = render(<BotCard row={row} onEdit={() => {}} onRemove={() => {}} />)
+  expect(screen.getByText(en.bots.state.on)).toBeTruthy()
+  await userEvent.click(screen.getByRole('switch', { name: 'Scout' }))
+  expect(botsPause).toHaveBeenLastCalledWith('b1', true)
+  rerender(<BotCard row={{ ...row, state: 'paused' }} onEdit={() => {}} onRemove={() => {}} />)
+  expect(screen.getByText(en.bots.state.paused)).toBeTruthy()
+  await userEvent.click(screen.getByRole('switch', { name: 'Scout' }))
+  expect(botsPause).toHaveBeenLastCalledWith('b1', false)
+})
 
 test('a question of its agent is answered on the card, and one that was is gone', async () => {
   const answer = vi.fn(async () => {})

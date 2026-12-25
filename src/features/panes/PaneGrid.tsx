@@ -16,7 +16,7 @@ import { useBreakpoint } from '../../lib/breakpoint'
 import { pressed, type KeyCommand } from '../../lib/keyboard/shortcuts'
 import { activeLayout, compareOpen, findSession, focusedContent, useApp } from '../../stores/app'
 import type { LayoutNode } from '../../stores/layout'
-import { CompareBar } from '../compare/CompareBar'
+import { CompareBar, CompareHead } from '../compare/CompareBar'
 import { FirstRun } from '../onboarding/FirstRun'
 import i18n from '../../i18n'
 import { Pane } from './Pane'
@@ -94,8 +94,13 @@ export function PaneGrid() {
     <div className="flex min-h-0 flex-1 flex-col">
       {/* With splits this row is the top bar: it drags the window and holds the fixed
           window buttons (WindowButtons). */}
-      {!single && !phone && (
-        <div data-tauri-drag-region className="h-app-header flex-none border-b border-border" />
+      {comparing ? (
+        <CompareHead />
+      ) : (
+        !single &&
+        !phone && (
+          <div data-tauri-drag-region className="h-app-header flex-none border-b border-border" />
+        )
       )}
       <div className="flex min-h-0 flex-1">
         {phone ? (

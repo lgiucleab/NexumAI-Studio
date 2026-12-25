@@ -190,7 +190,6 @@ const {
   focusedContent,
   panelTarget,
   worktreeDefault,
-  claudeAccounts,
   compareOpen,
   sideKey,
   shownSideChat,
@@ -1013,11 +1012,6 @@ test('refreshAccount maps a null status to unknown and reads the usage of every 
   expect(calls.usageLatest?.length ?? 0).toBe(before + 1)
 })
 
-test('Compare and Hand off keep to Claude accounts', () => {
-  const opencode: Account = { ...account, id: 'o1', client: 'open_code' }
-  expect(claudeAccounts([account, opencode])).toEqual([account])
-})
-
 test('addAccount sends the chosen provider', async () => {
   impl.accountsAdd = (client, name) => ({ ...account, id: 'n1', client, name })
   const a = await useApp.getState().addAccount('codex', 'Work', '#fff', false)
@@ -1655,6 +1649,20 @@ test('sendBoth and stopBoth reach both compared chats; closeCompare ends it', as
   await useApp.getState().stopBoth()
   expect(calls.sessionsStop).toEqual([['s1'], ['s2']])
   useApp.getState().closeCompare()
+  expect(useApp.getState().compare).toBeNull()
+})
+
+test('keeping one compared chat archives the other and leaves the kept one alone', async () => {
+  await useApp.getState().load()
+  const pane = (id: string) => ({ kind: 'session' as const, id, view: 'chat' as const })
+  useApp.setState({
+    compare: { projectId: 'p1', ids: ['s1', 's2'] },
+    activeProject: 'p1',
+    layouts: { p1: columns(pane('s1'), pane('s2')) }
+  })
+  await useApp.getState().keepCompared('s2')
+  expect(calls.sessionsUpdate).toEqual([['s1', { archived: true }]])
+  expect(groupsOf('p1')).toEqual([[pane('s2')]])
   expect(useApp.getState().compare).toBeNull()
 })
 

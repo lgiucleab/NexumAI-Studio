@@ -421,6 +421,8 @@ export type Actions = {
   stopBoth(): Promise<void>
   /** Closes the compare bar; the two chats stay as ordinary chats. */
   closeCompare(): void
+  /** Ends the comparison with chat `id`: the other one stops, leaves the panes and is archived. */
+  keepCompared(id: string): Promise<void>
   /** Adds a Claude account; null when it failed. */
   addAccount(
     client: ClientKind,
@@ -663,11 +665,6 @@ export function compareOpen(state: State): boolean {
   }
   const open = allTabs(activeLayout(state))
   return c.ids.every((id) => open.some((p) => p.kind === 'session' && p.id === id))
-}
-
-/** The accounts Compare may use: still Claude only. */
-export function claudeAccounts(accounts: Account[]): Account[] {
-  return accounts.filter((a) => a.client === 'claude')
 }
 
 /** The key a git target's state is stored under. */
@@ -2746,6 +2743,10 @@ export const useApp = create<State & Actions>()((set, get) => {
     async startCompare(projectId, accountIds, text) {
       const title = (text.split('\n').find((l) => l.trim()) ?? '').trim().slice(0, 60)
       const made: Session[] = []
+      // Another project's state may not be read yet, and without it nobody gets a copy.
+      if (!get().git[targetKey({ projectId })]) {
+        await get().refreshGit({ projectId })
+      }
       for (const id of accountIds) {
         const account = get().accounts.find((a) => a.id === id)
         if (!account) {
@@ -2803,6 +2804,24 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     closeCompare() {
       set({ compare: null })
+    },
+
+    async keepCompared(id) {
+      const { compare } = get()
+      const other = compare?.ids.find((x) => x !== id)
+      if (!compare || !other) {
+        return
+      }
+      const session = findSession(get(), other)
+      if (session && isBusy(get(), session)) {
+        await get().stop(other)
+      }
+      set({ compare: null })
+      setLayout(compare.projectId, (l) => tabs.closeTab(l, `session:${other}`))
+      await get().updateSession(other, { archived: true })
+      if (findSession(get(), other)?.archivedAt) {
+        toast.success(i18n.t('compare.kept'))
+      }
     },
 
     async addAccount(client, name, color, useDefaultLogin) {

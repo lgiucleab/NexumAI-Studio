@@ -26,7 +26,8 @@ const notes: MarketItem = {
   id: 'skill:release-notes',
   kinds: { plugin: false, skill: true, connector: false },
   source: 'skills',
-  verbs: ['openFolder']
+  enabled: true,
+  verbs: ['disable', 'openFolder']
 }
 
 let servers: SharedServer[] | null = null

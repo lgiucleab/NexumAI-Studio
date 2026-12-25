@@ -963,8 +963,6 @@
       "running": "Running"
     },
     "compare": {
-      "openNow": "Open now",
-      "new": "New comparison",
       "project": "Project",
       "show": "Show",
       "versus": "{{a}} vs {{b}}"
@@ -1686,14 +1684,15 @@
       "copy": "Copy link",
       "takeBack": "Take it back",
       "cancel": "Cancel",
-      "links": "Links",
+      "links": "Add a skill",
       "linksDescription": "Add a skill someone shared, after a look at its files.",
       "paste": "Paste a skill link",
       "look": "See files",
       "question": "Add “{{name}}”?",
       "careful": "Your agent will follow what it says and may run its scripts. Add it only if you trust who sent it.",
       "addTo": "Add to {{account}}",
-      "mine": "Shared by you"
+      "mine": "Shared by you",
+      "between": "Share skills between accounts…"
     },
     "checking": "Checking connectors…",
     "searchPlugins": "Search plugins",
@@ -2022,20 +2021,26 @@
     "delete": "Delete"
   },
   "compare": {
-    "title": "Compare two chats",
-    "body": "Both chats get the same prompt. Each works in its own separate copy of the project when it uses git.",
-    "a": "Chat A",
-    "b": "Chat B",
-    "prompt": "Prompt",
-    "placeholder": "Ask both…",
-    "start": "Start",
+    "title": "Ask two agents the same thing",
+    "body": "See both answers side by side and keep the better one.",
+    "a": "First",
+    "b": "Second",
+    "prompt": "Question",
+    "placeholder": "For example: make the search faster",
+    "start": "Compare",
     "starting": "Starting…",
     "sendBoth": "Send to both",
     "stopBoth": "Stop both",
-    "close": "Close compare",
-    "hint": "Sends the same message to both chats",
+    "close": "End compare",
     "same": "Pick two different accounts",
-    "needTwo": "Needs two signed-in Claude accounts"
+    "needTwo": "Needs two signed-in accounts",
+    "copies": "Each works in its own copy, so your files don’t change.",
+    "noCopies": "This project has no Git, so both change the same files. Ask something that changes nothing.",
+    "write": "Write to both",
+    "changes": "See changes",
+    "keep": "Keep this one",
+    "kept": "Kept. The other chat is in Archived.",
+    "noFiles": "No files changed"
   },
   "shared": {
     "title": "Copy settings between accounts",
@@ -2186,13 +2191,8 @@
     }
   },
   "phone": {
-    "title": "Phone",
-    "body": "See your sessions, answer permission requests and send messages from your phone. NexumAI Studio must stay open on this computer.",
-    "allow": "Allow phone control",
     "qr": "Pairing QR code",
-    "scan": "Scan with your phone's camera.",
     "how": "It opens NexumAI Studio in the browser. Add it to your home screen to keep it one tap away.",
-    "private": "Messages are encrypted on this computer and the phone; the server only relays ciphertext.",
     "phones": "Paired phones",
     "none": "No phone has connected yet.",
     "connected": "Connected now",
@@ -2200,7 +2200,15 @@
     "forget": "Forget phones",
     "forgetHint": "Cuts every paired phone off and shows a new QR code.",
     "signInBody": "Phone control uses your NexumAI account, the same one sync uses.",
-    "signIn": "Sign in"
+    "signIn": "Sign in",
+    "heading": "Answer your agents from your phone",
+    "lead": "No app to install. This computer must be on, with NexumAI Studio open.",
+    "step1": "1. Turn it on",
+    "step1Hint": "Only the phones you pair can connect. Messages are encrypted.",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "step2": "2. Scan the code with your camera",
+    "step3": "3. Check that both screens show the same number"
   },
   "mobile": {
     "title": "NexumAI Studio",
@@ -2221,7 +2229,8 @@
     "loading": "Loading…",
     "message": "Message {{client}}…",
     "send": "Send",
-    "failed": "That didn't work. Try again."
+    "failed": "That didn't work. Try again.",
+    "number": "Number {{n}}"
   },
   "teams": {
     "title": "Teams",
@@ -3980,18 +3989,14 @@
     "new": "New bot",
     "empty": "No bots yet",
     "about": "A bot of your own in Telegram: write to it from your phone, and an agent works on this computer. It answers while NexumAI Studio is open.",
-    "tag": "Bot",
-    "here": "this computer",
     "telegram": "Telegram",
-    "slack": "Slack",
-    "mentions": "Linear, GitHub mentions",
-    "later": "Later",
     "state": {
       "connecting": "Connecting…",
-      "on": "Connected, only you can ask",
+      "on": "Listening",
       "offline": "No connection, trying again",
       "elsewhere": "Another program is using this bot",
-      "token": "The token does not work. Remove the bot and add it again."
+      "token": "The token does not work. Remove the bot and add it again.",
+      "paused": "Off"
     },
     "unpaired": "Waiting for you",
     "pair": "Send this to @{{name}} from your own Telegram account. Whoever sends it owns the bot, so don’t share it.",

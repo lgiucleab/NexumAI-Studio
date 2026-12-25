@@ -31,22 +31,22 @@ const STATE_CLASS: Record<ItemState, string> = {
   missing: 'text-muted-foreground'
 }
 
-/** The dialog; `onClose` hides it. */
-export function SharedConfigDialog({ onClose }: { onClose: () => void }) {
+/** The dialog; `onClose` hides it, and `only` is the one item ticked at first. */
+export function SharedConfigDialog({ onClose, only }: { onClose: () => void; only?: string }) {
   const { t } = useTranslation()
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="w-[640px]">
         <DialogTitle>{t('shared.title')}</DialogTitle>
         <DialogDescription>{t('shared.body')}</DialogDescription>
-        <SharedConfigPanel onClose={onClose} />
+        <SharedConfigPanel onClose={onClose} only={only} />
       </DialogContent>
     </Dialog>
   )
 }
 
 /** The source picker, comparison table and copy button; without `onClose` there is no Cancel. */
-export function SharedConfigPanel({ onClose }: { onClose?: () => void }) {
+export function SharedConfigPanel({ onClose, only }: { onClose?: () => void; only?: string }) {
   const { t } = useTranslation()
   const accounts = useApp((s) => s.accounts)
   const claude = accounts.filter((a) => a.client === 'claude')
@@ -54,8 +54,8 @@ export function SharedConfigPanel({ onClose }: { onClose?: () => void }) {
     () => (claude.find((a) => a.configDir === null) ?? claude[0])?.id ?? ''
   )
   const [status, setStatus] = useState<SharedStatus | null>(null)
-  // Unticked items and accounts: every one the source can copy starts ticked.
-  const [offItems, setOffItems] = useState<Set<string>>(new Set())
+  // Items and accounts changed by hand: all (or only `only`) start ticked.
+  const [changedItems, setChangedItems] = useState<Set<string>>(new Set())
   const [offTargets, setOffTargets] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<number | null>(null)
@@ -76,8 +76,9 @@ export function SharedConfigPanel({ onClose }: { onClose?: () => void }) {
     }
   }, [source, reads])
 
+  const ticked = (item: string) => (!only || item === only) !== changedItems.has(item)
   const sourceName = claude.find((a) => a.id === source)?.name ?? ''
-  const items = (status?.items ?? []).filter((i) => i.count !== null && !offItems.has(i.name))
+  const items = (status?.items ?? []).filter((i) => i.count !== null && ticked(i.name))
   const targets = (status?.targets ?? []).filter((x) => !offTargets.has(x.accountId))
   // Whether some ticked cell is not already "same": otherwise a copy would do nothing.
   const changes = targets.some((x) =>
@@ -173,8 +174,8 @@ export function SharedConfigPanel({ onClose }: { onClose?: () => void }) {
                     <Switch
                       aria-label={item.name}
                       disabled={item.count === null}
-                      checked={item.count !== null && !offItems.has(item.name)}
-                      onCheckedChange={() => toggle(setOffItems, item.name)}
+                      checked={item.count !== null && ticked(item.name)}
+                      onCheckedChange={() => toggle(setChangedItems, item.name)}
                     />
                     <span className="font-mono">{item.name}</span>
                     <span className="text-faint">

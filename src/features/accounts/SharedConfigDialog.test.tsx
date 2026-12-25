@@ -82,6 +82,13 @@ test('copies the ticked items to the ticked accounts and reports the backups', a
   await waitFor(() => expect(calls.status).toHaveLength(2))
 })
 
+test('opened for the skills, only they are ticked', async () => {
+  render(<SharedConfigDialog only="skills" onClose={() => {}} />)
+  await screen.findByText('differs')
+  expect(screen.getByRole('switch', { name: 'skills' })).toBeChecked()
+  expect(screen.getByRole('switch', { name: 'CLAUDE.md' })).not.toBeChecked()
+})
+
 test("can't copy when every ticked account already has the same files", async () => {
   render(<SharedConfigDialog onClose={() => {}} />)
   await screen.findByText('differs')

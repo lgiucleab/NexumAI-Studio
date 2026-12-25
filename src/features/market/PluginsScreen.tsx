@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { toastError } from '../../lib/toast'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Blocks, Sparkles, TriangleAlertIcon } from 'lucide-react'
+import { Blocks, PlusIcon, Sparkles, TriangleAlertIcon } from 'lucide-react'
 import { DelayedLoadingStatus } from '../../components/ui/DelayedLoadingStatus'
 import { EmptyState } from '../../components/ui/empty-state'
 import { Alert, AlertDescription } from '../../components/ui/alert'
@@ -22,6 +22,7 @@ import { useApp } from '../../stores/app'
 import { targetAccounts, useMarket } from '../../stores/market'
 import { useSync } from '../../stores/sync'
 import { AccountDialog } from '../accounts/AccountDialog'
+import { SharedConfigDialog } from '../accounts/SharedConfigDialog'
 import { SignInDialog } from '../accounts/SignInDialog'
 import { RailPageHeader, RailPageSearch } from '../rail/RailPage'
 import { AccountPicker } from './AccountPicker'
@@ -78,6 +79,9 @@ function usePluginSync(client: api.ClientKind) {
   return { on, synced, reload, toggle }
 }
 
+/** The Skills page has a search box from this many skills on. */
+const SEARCH_FROM = 8
+
 /**
  * The whole screen: the Plugins rail page, or with `only="skills"` the Skills page, which lists
  * the installed skills with a search and leaves browsing and plugin sync to Plugins (spec 4.5).
@@ -94,6 +98,7 @@ export function PluginsScreen({ only }: { only?: 'skills' } = {}) {
   const accountId = m.accountByClient[m.client]
   const [adding, setAdding] = useState(false)
   const [links, setLinks] = useState(false)
+  const [sharing, setSharing] = useState(false)
   // The scroller as state: the windowed installed list needs it once it is attached.
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
   // The provider whose "Add from a source" box is open; switching provider closes it.
@@ -165,7 +170,7 @@ export function PluginsScreen({ only }: { only?: 'skills' } = {}) {
         title={t(skillsOnly ? 'rail.pages.skills' : 'rail.pages.plugins')}
         actions={
           <>
-            {hasAccount && (
+            {hasAccount && (!skillsOnly || items.length > SEARCH_FROM) && (
               <RailPageSearch
                 label={t(skillsOnly ? 'rail.skills.search' : 'market.searchPlugins')}
                 value={query}
@@ -174,8 +179,9 @@ export function PluginsScreen({ only }: { only?: 'skills' } = {}) {
             )}
             <AccountPicker />
             {skillsOnly && current && (
-              <Button type="button" variant="outline" onClick={() => setLinks(true)} size="sm">
-                {t('market.share.links')}
+              <Button type="button" onClick={() => setLinks(true)} size="sm">
+                <PlusIcon aria-hidden />
+                {t('market.catalog.add')}
               </Button>
             )}
             {!skillsOnly && current && (
@@ -248,6 +254,7 @@ export function PluginsScreen({ only }: { only?: 'skills' } = {}) {
                 onOpen={(item) => void m.select(item.id)}
                 onToggle={toggle}
                 onRemove={(item) => void remove(item)}
+                plain={skillsOnly}
                 onInstall={(p) => void m.select(p.itemId)}
                 scrollElement={scroller}
               />
@@ -257,6 +264,17 @@ export function PluginsScreen({ only }: { only?: 'skills' } = {}) {
                   installed={items}
                   onDone={() => void load(true)}
                 />
+              )}
+              {skillsOnly && m.client === 'claude' && accounts.length > 1 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="mt-3 -ml-2.5"
+                  onClick={() => setSharing(true)}
+                >
+                  {t('market.share.between')}
+                </Button>
               )}
               {!skillsOnly && (
                 <div className="flex items-center gap-3.5 mt-6 border-t border-border py-3.5">
@@ -308,6 +326,7 @@ export function PluginsScreen({ only }: { only?: 'skills' } = {}) {
           onClose={() => setLinks(false)}
         />
       )}
+      {sharing && <SharedConfigDialog only="skills" onClose={() => setSharing(false)} />}
       {adding && (
         <AccountDialog
           open

@@ -1,41 +1,19 @@
 /**
- * Settings → Sync and privacy → Phone: turns phone control on and off, shows the pairing QR
- * code while it is on, and lists the phones that connected. "Forget phones"
- * makes a new pairing key, which cuts every paired phone off. Turning it on
- * needs the Nexum account; signed out, the dialog sends the user to sync's
- * sign-in instead. The body is `PhonePanel`, which the Settings page also shows.
+ * The Phone page's body: three steps that pair a phone (turn it on, scan the QR code, check that
+ * both screens show the same number), then the phones that connected. "Forget phones" makes a new
+ * pairing key, which cuts every paired phone off. Turning it on needs the Nexum account; signed
+ * out, the page offers the sign-in instead.
  */
-import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
 import { listen } from '@tauri-apps/api/event'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog'
 import * as api from '../../lib/api'
 import type { ApiError, PhoneStatus } from '../../lib/api'
 import { cn } from '../../lib/cn'
-import { useSync } from '../../stores/sync'
+import { SettingRow } from '../settings/rows'
 
-/** The dialog; `onClose` hides it. Signing in opens sync's dialog. */
-export function PhoneDialog({ onClose }: { onClose: () => void }) {
-  const { t } = useTranslation()
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="w-[460px]">
-        <DialogTitle>{t('phone.title')}</DialogTitle>
-        <DialogDescription>{t('phone.body')}</DialogDescription>
-        <PhonePanel
-          onSignIn={() => {
-            useSync.getState().setDialogOpen(true)
-            onClose()
-          }}
-        />
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-/** The switch, QR code and phone list; `onSignIn` leads a signed-out user to sync's sign-in. */
+/** The steps and the phone list; `onSignIn` leads a signed-out user to sync's sign-in. */
 export function PhonePanel({ onSignIn }: { onSignIn: () => void }) {
   const { t } = useTranslation()
   const [status, setStatus] = useState<PhoneStatus | null>(null)
@@ -85,34 +63,38 @@ export function PhonePanel({ onSignIn }: { onSignIn: () => void }) {
         </div>
       ) : status ? (
         <>
-          <div className="flex items-center justify-between border-t border-border py-2.5">
-            <span>{t('phone.allow')}</span>
-            <Switch
-              checked={status.enabled}
-              aria-label={t('phone.allow')}
-              disabled={busy}
-              onCheckedChange={() => void run(status.enabled ? api.phoneDisable : api.phoneEnable)}
-            />
+          <div className="divide-y divide-border">
+            <SettingRow title={t('phone.step1')} description={t('phone.step1Hint')}>
+              <Button
+                type="button"
+                variant={status.enabled ? 'outline' : 'default'}
+                disabled={busy}
+                onClick={() => void run(status.enabled ? api.phoneDisable : api.phoneEnable)}
+              >
+                {t(status.enabled ? 'phone.turnOff' : 'phone.turnOn')}
+              </Button>
+            </SettingRow>
+            <SettingRow
+              title={<Step on={status.enabled}>{t('phone.step2')}</Step>}
+              description={status.enabled && t('phone.how')}
+            >
+              {status.qrSvg && (
+                <img
+                  alt={t('phone.qr')}
+                  src={`data:image/svg+xml;utf8,${encodeURIComponent(status.qrSvg)}`}
+                  className="size-[132px] flex-none rounded-lg bg-white"
+                />
+              )}
+            </SettingRow>
+            <SettingRow title={<Step on={status.enabled}>{t('phone.step3')}</Step>}>
+              {status.number && (
+                <output className="font-mono text-[20px] tabular-nums">{status.number}</output>
+              )}
+            </SettingRow>
           </div>
-          {status.enabled && status.qrSvg && (
-            <div className="flex items-center gap-4 border-t border-border py-3.5">
-              <img
-                alt={t('phone.qr')}
-                src={`data:image/svg+xml;utf8,${encodeURIComponent(status.qrSvg)}`}
-                className="h-[132px] w-[132px] flex-none rounded-lg bg-white"
-              />
-              <div className="text-[14px] text-muted-foreground">
-                <p className="font-medium text-foreground">{t('phone.scan')}</p>
-                <p className="mt-1">{t('phone.how')}</p>
-                <p className="mt-3">{t('phone.private')}</p>
-              </div>
-            </div>
-          )}
           {status.enabled && (
             <div className="border-t border-border pt-3">
-              <div className="text-[12px] tracking-wide text-faint uppercase">
-                {t('phone.phones')}
-              </div>
+              <h4 className="text-[13px] font-medium text-muted-foreground">{t('phone.phones')}</h4>
               {status.phones.length === 0 ? (
                 <p className="py-1.5 text-[14px] text-faint">{t('phone.none')}</p>
               ) : (
@@ -158,4 +140,9 @@ export function PhonePanel({ onSignIn }: { onSignIn: () => void }) {
       )}
     </>
   )
+}
+
+/** A later step's name, faint until the first one is done. */
+function Step({ on, children }: { on: boolean; children: string }) {
+  return <span className={cn(!on && 'text-faint')}>{children}</span>
 }

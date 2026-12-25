@@ -963,8 +963,6 @@
       "running": "Em execução"
     },
     "compare": {
-      "openNow": "Aberta agora",
-      "new": "Nova comparação",
       "project": "Projeto",
       "show": "Mostrar",
       "versus": "{{a}} vs {{b}}"
@@ -1686,14 +1684,15 @@
       "copy": "Copiar link",
       "takeBack": "Retirar",
       "cancel": "Cancelar",
-      "links": "Links",
+      "links": "Adicionar uma skill",
       "linksDescription": "Adicione uma skill compartilhada, depois de ver os arquivos.",
       "paste": "Cole o link de uma skill",
       "look": "Ver arquivos",
       "question": "Adicionar “{{name}}”?",
       "careful": "Seu agente seguirá o que ela diz e pode executar os scripts. Adicione só se confiar em quem enviou.",
       "addTo": "Adicionar a {{account}}",
-      "mine": "Compartilhadas por você"
+      "mine": "Compartilhadas por você",
+      "between": "Compartilhar skills entre contas…"
     },
     "checking": "Verificando os conectores…",
     "searchPlugins": "Buscar plugins",
@@ -2022,20 +2021,26 @@
     "delete": "Excluir"
   },
   "compare": {
-    "title": "Comparar dois chats",
-    "body": "Os dois chats recebem o mesmo prompt. Cada um trabalha na sua própria cópia separada do projeto quando ele usa git.",
-    "a": "Chat A",
-    "b": "Chat B",
-    "prompt": "Prompt",
-    "placeholder": "Perguntar aos dois…",
-    "start": "Iniciar",
+    "title": "Pergunte a mesma coisa a dois agentes",
+    "body": "Veja as duas respostas lado a lado e fique com a melhor.",
+    "a": "Primeiro",
+    "b": "Segundo",
+    "prompt": "Pergunta",
+    "placeholder": "Por exemplo: deixe a busca mais rápida",
+    "start": "Comparar",
     "starting": "Iniciando…",
     "sendBoth": "Enviar aos dois",
     "stopBoth": "Parar os dois",
-    "close": "Fechar comparação",
-    "hint": "Envia a mesma mensagem aos dois chats",
+    "close": "Encerrar comparação",
     "same": "Escolha duas contas diferentes",
-    "needTwo": "Requer duas contas Claude conectadas"
+    "needTwo": "Precisa de duas contas conectadas",
+    "copies": "Cada um trabalha na própria cópia, então seus arquivos não mudam.",
+    "noCopies": "Este projeto não tem Git, então os dois mudam os mesmos arquivos. Pergunte algo que não mude nada.",
+    "write": "Escreva para os dois",
+    "changes": "Ver mudanças",
+    "keep": "Ficar com este",
+    "kept": "Pronto. O outro chat está em Arquivados.",
+    "noFiles": "Nenhum arquivo alterado"
   },
   "shared": {
     "title": "Compartilhar configuração entre contas",
@@ -2186,13 +2191,8 @@
     }
   },
   "phone": {
-    "title": "Celular",
-    "body": "Veja suas sessões, responda a pedidos de permissão e envie mensagens pelo celular. O NexumAI Studio precisa ficar aberto neste computador.",
-    "allow": "Permitir controle pelo celular",
     "qr": "QR code de pareamento",
-    "scan": "Escaneie com a câmera do celular.",
     "how": "Abre o NexumAI Studio no navegador. Adicione à tela inicial para tê-lo a um toque.",
-    "private": "As mensagens são criptografadas neste computador e no celular; o servidor apenas repassa o texto cifrado.",
     "phones": "Celulares pareados",
     "none": "Nenhum celular conectou ainda.",
     "connected": "Conectado agora",
@@ -2200,7 +2200,15 @@
     "forget": "Esquecer celulares",
     "forgetHint": "Desconecta todos os celulares pareados e mostra um novo QR code.",
     "signInBody": "O controle pelo celular usa sua conta NexumAI, a mesma da sincronização.",
-    "signIn": "Entrar"
+    "signIn": "Entrar",
+    "heading": "Responda aos seus agentes pelo celular",
+    "lead": "Nenhum app para instalar. Este computador precisa estar ligado, com o NexumAI Studio aberto.",
+    "step1": "1. Ative",
+    "step1Hint": "Só os celulares que você parear podem se conectar. As mensagens são criptografadas.",
+    "turnOn": "Ativar",
+    "turnOff": "Desativar",
+    "step2": "2. Escaneie o código com a câmera",
+    "step3": "3. Confira se as duas telas mostram o mesmo número"
   },
   "mobile": {
     "title": "NexumAI Studio",
@@ -2221,7 +2229,8 @@
     "loading": "Carregando…",
     "message": "Mensagem para {{client}}…",
     "send": "Enviar",
-    "failed": "Não funcionou. Tente de novo."
+    "failed": "Não funcionou. Tente de novo.",
+    "number": "Número {{n}}"
   },
   "teams": {
     "title": "Equipes",
@@ -3977,18 +3986,14 @@
     "new": "Novo bot",
     "empty": "Ainda não há bots",
     "about": "Um bot seu no Telegram: escreva para ele do telemóvel e um agente trabalha neste computador. Responde enquanto o NexumAI Studio estiver aberto.",
-    "tag": "Bot",
-    "here": "este computador",
     "telegram": "Telegram",
-    "slack": "Slack",
-    "mentions": "Menções no Linear e GitHub",
-    "later": "Mais tarde",
     "state": {
       "connecting": "A ligar…",
-      "on": "Ligado, só você pode pedir",
+      "on": "Ouvindo",
       "offline": "Sem ligação, a tentar de novo",
       "elsewhere": "Outro programa está a usar este bot",
-      "token": "O token não funciona. Remova o bot e adicione-o de novo."
+      "token": "O token não funciona. Remova o bot e adicione-o de novo.",
+      "paused": "Desligado"
     },
     "unpaired": "À sua espera",
     "pair": "Envie isto a @{{name}} a partir da sua conta do Telegram. Quem o enviar fica dono do bot, por isso não o partilhe.",

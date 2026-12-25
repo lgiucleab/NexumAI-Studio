@@ -4,18 +4,20 @@
  */
 import { Button } from '@/components/ui/button'
 import { ColumnsIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ContextMenuItem } from '../../components/ui/context-menu'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog'
+import { cn } from '../../lib/cn'
 import { Choice } from '../automations/Choice'
-import { claudeAccounts, useApp } from '../../stores/app'
+import { noRepo, useApp } from '../../stores/app'
+import { useAccountLabel } from './useAccountLabel'
 
-/** Chat accounts that aren't known to be signed out. */
+/** The accounts that aren't known to be signed out. */
 function useUsable() {
   const accounts = useApp((s) => s.accounts)
   const status = useApp((s) => s.status)
-  return claudeAccounts(accounts).filter((a) => {
+  return accounts.filter((a) => {
     const st = status[a.id]
     return !(st && st !== 'unknown' && !st.signedIn)
   })
@@ -45,6 +47,11 @@ type FormProps = {
 export function CompareForm({ projectId, accountId, onStarted, autoFocus = false }: FormProps) {
   const { t } = useTranslation()
   const startCompare = useApp((s) => s.startCompare)
+  const refreshGit = useApp((s) => s.refreshGit)
+  const shared = useApp((s) => noRepo(s, projectId))
+  const label = useAccountLabel()
+  // Says whether each gets a copy; the project may not be the open one.
+  useEffect(() => void refreshGit({ projectId }), [refreshGit, projectId])
   // An account known to be signed out can't answer.
   const usable = useUsable()
   const first = usable.find((x) => x.id === accountId)?.id ?? usable[0]?.id ?? ''
@@ -68,11 +75,11 @@ export function CompareForm({ projectId, accountId, onStarted, autoFocus = false
     }
   }
 
-  const picker = (label: string, value: string, set: (v: string) => void) => (
+  const picker = (title: string, value: string, set: (v: string) => void) => (
     <Choice
-      label={label}
+      label={title}
       value={value}
-      options={usable.map((x) => ({ value: x.id, label: x.name }))}
+      options={usable.map((x) => ({ value: x.id, label: label(x) }))}
       onChange={set}
     />
   )
@@ -89,7 +96,11 @@ export function CompareForm({ projectId, accountId, onStarted, autoFocus = false
         {picker(t('compare.a'), a, setA)}
         {picker(t('compare.b'), b, setB)}
       </div>
-      {same && <p className="text-[13px] text-caution">{t('compare.same')}</p>}
+      {same && (
+        <p className="text-[13px] text-caution">
+          {t(usable.length < 2 ? 'compare.needTwo' : 'compare.same')}
+        </p>
+      )}
       <label className="flex flex-col gap-1 text-[13px] text-muted-foreground">
         {t('compare.prompt')}
         <textarea
@@ -102,6 +113,9 @@ export function CompareForm({ projectId, accountId, onStarted, autoFocus = false
           className="resize-none rounded-md border border-input bg-background px-2 py-1.5 text-[14px] text-foreground outline-none focus:border-attention"
         />
       </label>
+      <p className={cn('text-[12px]', shared ? 'text-caution' : 'text-muted-foreground')}>
+        {t(shared ? 'compare.noCopies' : 'compare.copies')}
+      </p>
       <Button
         type="submit"
         disabled={busy || same || !a || !b || !text.trim()}

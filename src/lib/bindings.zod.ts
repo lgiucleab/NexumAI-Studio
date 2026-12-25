@@ -147,7 +147,7 @@ export const botCodeSchema = z.object({
     link: z.string()
 });
 
-export const botStateSchema = z.union([z.literal("connecting"), z.literal("on"), z.literal("offline"), z.literal("elsewhere"), z.literal("token")]);
+export const botStateSchema = z.union([z.literal("connecting"), z.literal("on"), z.literal("offline"), z.literal("elsewhere"), z.literal("token"), z.literal("paused")]);
 
 export const botSetupSchema = z.object({
     name: z.string(),
@@ -940,6 +940,7 @@ export const phoneStatusSchema = z.object({
     signedIn: z.boolean(),
     link: z.string().nullable(),
     qrSvg: z.string().nullable(),
+    number: z.string().nullable(),
     phones: z.array(phoneInfoSchema)
 });
 

@@ -963,8 +963,6 @@
       "running": "En cours"
     },
     "compare": {
-      "openNow": "Ouverte maintenant",
-      "new": "Nouvelle comparaison",
       "project": "Projet",
       "show": "Afficher",
       "versus": "{{a}} contre {{b}}"
@@ -1686,14 +1684,15 @@
       "copy": "Copier le lien",
       "takeBack": "Retirer",
       "cancel": "Annuler",
-      "links": "Liens",
+      "links": "Ajouter un skill",
       "linksDescription": "Ajoutez une skill partagée, après un coup d’œil à ses fichiers.",
       "paste": "Collez un lien de skill",
       "look": "Voir les fichiers",
       "question": "Ajouter « {{name}} » ?",
       "careful": "Votre agent suivra ses consignes et peut exécuter ses scripts. Ne l’ajoutez que si vous faites confiance à l’expéditeur.",
       "addTo": "Ajouter à {{account}}",
-      "mine": "Partagées par vous"
+      "mine": "Partagées par vous",
+      "between": "Partager des skills entre comptes…"
     },
     "checking": "Vérification des connecteurs…",
     "searchPlugins": "Rechercher des plugins",
@@ -2022,20 +2021,26 @@
     "delete": "Supprimer"
   },
   "compare": {
-    "title": "Comparer deux conversations",
-    "body": "Les deux conversations reçoivent le même prompt. Chacune travaille dans sa propre copie séparée du projet s’il utilise git.",
-    "a": "Conversation A",
-    "b": "Conversation B",
-    "prompt": "Prompt",
-    "placeholder": "Demandez aux deux…",
-    "start": "Démarrer",
+    "title": "Demandez la même chose à deux agents",
+    "body": "Voyez les deux réponses côte à côte et gardez la meilleure.",
+    "a": "Premier",
+    "b": "Second",
+    "prompt": "Question",
+    "placeholder": "Par exemple : accélère la recherche",
+    "start": "Comparer",
     "starting": "Démarrage…",
     "sendBoth": "Envoyer aux deux",
     "stopBoth": "Arrêter les deux",
-    "close": "Fermer la comparaison",
-    "hint": "Envoie le même message aux deux conversations",
+    "close": "Terminer la comparaison",
     "same": "Choisissez deux comptes différents",
-    "needTwo": "Nécessite deux comptes Claude connectés"
+    "needTwo": "Nécessite deux comptes connectés",
+    "copies": "Chacun travaille dans sa propre copie, vos fichiers ne changent donc pas.",
+    "noCopies": "Ce projet n’a pas de Git, les deux modifient donc les mêmes fichiers. Demandez quelque chose qui ne change rien.",
+    "write": "Écrivez aux deux",
+    "changes": "Voir les modifications",
+    "keep": "Garder celui-ci",
+    "kept": "C’est gardé. L’autre chat est dans Archivées.",
+    "noFiles": "Aucun fichier modifié"
   },
   "shared": {
     "title": "Partager la configuration entre comptes",
@@ -2186,13 +2191,8 @@
     }
   },
   "phone": {
-    "title": "Téléphone",
-    "body": "Consultez vos sessions, répondez aux demandes d'autorisation et envoyez des messages depuis votre téléphone. NexumAI Studio doit rester ouvert sur cet ordinateur.",
-    "allow": "Autoriser le contrôle par téléphone",
     "qr": "QR code d'appairage",
-    "scan": "Scannez avec l'appareil photo de votre téléphone.",
     "how": "Cela ouvre NexumAI Studio dans le navigateur. Ajoutez-le à votre écran d'accueil pour l'avoir à portée de main.",
-    "private": "Les messages sont chiffrés sur cet ordinateur et sur le téléphone ; le serveur ne relaie que du texte chiffré.",
     "phones": "Téléphones appairés",
     "none": "Aucun téléphone ne s'est encore connecté.",
     "connected": "Connecté maintenant",
@@ -2200,7 +2200,15 @@
     "forget": "Oublier les téléphones",
     "forgetHint": "Déconnecte tous les téléphones appairés et affiche un nouveau QR code.",
     "signInBody": "Le contrôle par téléphone utilise votre compte NexumAI, le même que la synchronisation.",
-    "signIn": "Se connecter"
+    "signIn": "Se connecter",
+    "heading": "Répondez à vos agents depuis votre téléphone",
+    "lead": "Aucune application à installer. Cet ordinateur doit être allumé, avec NexumAI Studio ouvert.",
+    "step1": "1. Activez-le",
+    "step1Hint": "Seuls les téléphones que vous associez peuvent se connecter. Les messages sont chiffrés.",
+    "turnOn": "Activer",
+    "turnOff": "Désactiver",
+    "step2": "2. Scannez le code avec votre appareil photo",
+    "step3": "3. Vérifiez que les deux écrans affichent le même numéro"
   },
   "mobile": {
     "title": "NexumAI Studio",
@@ -2221,7 +2229,8 @@
     "loading": "Chargement…",
     "message": "Message à {{client}}…",
     "send": "Envoyer",
-    "failed": "Ça n'a pas marché. Réessayez."
+    "failed": "Ça n'a pas marché. Réessayez.",
+    "number": "Numéro {{n}}"
   },
   "teams": {
     "title": "Équipes",
@@ -3978,18 +3987,14 @@
     "new": "Nouveau bot",
     "empty": "Aucun bot pour l’instant",
     "about": "Un bot à vous dans Telegram : écrivez-lui depuis votre téléphone et un agent travaille sur cet ordinateur. Il répond tant que NexumAI Studio est ouvert.",
-    "tag": "Bot",
-    "here": "cet ordinateur",
     "telegram": "Telegram",
-    "slack": "Slack",
-    "mentions": "Mentions dans Linear et GitHub",
-    "later": "Plus tard",
     "state": {
       "connecting": "Connexion…",
-      "on": "Connecté, vous seul pouvez lui parler",
+      "on": "À l’écoute",
       "offline": "Pas de connexion, nouvel essai",
       "elsewhere": "Un autre programme utilise ce bot",
-      "token": "Le jeton ne fonctionne pas. Retirez le bot et ajoutez-le de nouveau."
+      "token": "Le jeton ne fonctionne pas. Retirez le bot et ajoutez-le de nouveau.",
+      "paused": "Désactivé"
     },
     "unpaired": "En attente de vous",
     "pair": "Envoyez ceci à @{{name}} depuis votre compte Telegram. Celui qui l’envoie devient propriétaire du bot : ne le partagez pas.",

@@ -306,6 +306,25 @@ async fn a_permission_is_answered_with_a_button_by_the_owner_only() {
 }
 
 #[tokio::test]
+async fn a_bot_switched_off_keeps_its_owner_and_chat() {
+    let e = env("multi_turn.jsonl").await;
+    e.pair().await;
+    e.take(message(OWNER, "Look around")).await;
+    let before = e.bot();
+    assert!(!before.paused);
+    bots::pause(&e.ready.db, before.id, true).unwrap();
+    let off = e.bot();
+    assert!(off.paused);
+    assert_eq!(
+        (off.owner_id, off.session_id),
+        (before.owner_id, before.session_id)
+    );
+    bots::pause(&e.ready.db, before.id, false).unwrap();
+    assert!(!e.bot().paused);
+    e.ready.sessions.shutdown_all().await;
+}
+
+#[tokio::test]
 async fn another_project_or_account_starts_another_chat() {
     let e = env("multi_turn.jsonl").await;
     e.pair().await;

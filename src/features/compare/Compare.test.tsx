@@ -1,11 +1,11 @@
 /** Tests for Compare: the start dialog and the bar that sends to both chats. */
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import '../../i18n'
 import en from '../../i18n/en.json'
-import type { Account, Session } from '../../lib/api'
+import type { Account, AgentEvent, Session } from '../../lib/api'
 import { useApp } from '../../stores/app'
-import { CompareBar } from './CompareBar'
+import { CompareBar, CompareHead } from './CompareBar'
 import { CompareDialog, CompareItem } from './CompareDialog'
 import {
   ContextMenu,
@@ -47,27 +47,74 @@ beforeEach(() => {
 
 test('the dialog starts a compare on two accounts with the prompt', async () => {
   const close = vi.fn()
+  // Any two agents, not only Claude.
+  useApp.setState({ accounts: [acc('a1', 'Work'), { ...acc('a2', 'Personal'), client: 'codex' }] })
   render(<CompareDialog projectId="p1" accountId="a1" onClose={close} />)
-  expect(screen.getByRole('combobox', { name: 'Chat A' })).toHaveTextContent('Work')
-  expect(screen.getByRole('combobox', { name: 'Chat B' })).toHaveTextContent('Personal')
+  expect(screen.getByRole('combobox', { name: en.compare.a })).toHaveTextContent('Claude · Work')
+  expect(screen.getByRole('combobox', { name: en.compare.b })).toHaveTextContent('Codex · Personal')
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Add rate limiting' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+  fireEvent.click(screen.getByRole('button', { name: en.compare.start }))
   await vi.waitFor(() => expect(close).toHaveBeenCalled())
   expect(log).toEqual([['start', 'p1', ['a1', 'a2'], 'Add rate limiting']])
 })
 
-test('the bar sends to both, stops both and closes', () => {
-  const running = { id: 'c1', projectId: 'p1', status: 'running' } as Session
+test('the bar on top names the question, stops both and ends the comparison', () => {
+  const running = {
+    id: 'c1',
+    projectId: 'p1',
+    title: 'Faster search',
+    status: 'running'
+  } as Session
   useApp.setState({ sessions: { p1: [running] } })
-  render(<CompareBar />)
-  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'again' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Send to both' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Stop both' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Close compare' }))
-  expect(log).toEqual([['send', 'again'], ['stop'], ['close']])
+  render(<CompareHead />)
+  expect(screen.getByRole('heading', { name: 'Faster search' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: en.compare.stopBoth }))
+  fireEvent.click(screen.getByRole('button', { name: en.compare.close }))
+  expect(log).toEqual([['stop'], ['close']])
 })
 
-test('the menu offers Compare with two usable Claude accounts, and says so without them', () => {
+test('under the panes: what each did, keep one, and a box for both', () => {
+  const chat = (id: string, accountId: string, status: string) =>
+    ({ id, accountId, projectId: 'p1', status }) as Session
+  const done = [
+    { type: 'user_message', text: 'go', attachments: [] },
+    { type: 'diff', path: 'src/a.ts', unified: '@@ -1 +1 @@\n-a\n+b\n' },
+    {
+      type: 'turn_end',
+      cost_usd: null,
+      is_error: false,
+      duration_ms: 100_000,
+      context_tokens: null,
+      context_window: null
+    }
+  ] as unknown as AgentEvent[]
+  useApp.setState({
+    sessions: { p1: [chat('c1', 'a1', 'idle'), chat('c2', 'a2', 'running')] },
+    events: { c1: done.map((event, at) => ({ event, at })), c2: [] },
+    keepCompared: async (id) => void log.push(['keep', id]),
+    openReview: async (target) => void log.push(['review', target])
+  })
+  render(<CompareBar />)
+  const first = within(screen.getByRole('region', { name: 'Claude · Work' }))
+  expect(first.getByText('Changed 1 file')).toBeInTheDocument()
+  expect(first.getByText('1m 40s')).toBeInTheDocument()
+  // The one still at work can't be kept yet.
+  const second = within(screen.getByRole('region', { name: 'Claude · Personal' }))
+  expect(second.getByRole('button', { name: en.compare.keep })).toBeDisabled()
+  fireEvent.click(first.getByRole('button', { name: en.compare.changes }))
+  fireEvent.click(first.getByRole('button', { name: en.compare.keep }))
+  fireEvent.change(screen.getByRole('textbox', { name: en.compare.write }), {
+    target: { value: 'again' }
+  })
+  fireEvent.click(screen.getByRole('button', { name: en.compare.sendBoth }))
+  expect(log).toEqual([
+    ['review', { sessionId: 'c1' }],
+    ['keep', 'c1'],
+    ['send', 'again']
+  ])
+})
+
+test('the menu offers Compare with two usable accounts, and says so without them', () => {
   const opened = vi.fn()
   const open = () => {
     const view = render(
@@ -85,8 +132,10 @@ test('the menu offers Compare with two usable Claude accounts, and says so witho
   fireEvent.click(screen.getByRole('menuitem', { name: en.chatMenu.compare }))
   expect(opened).toHaveBeenCalledTimes(1)
   view.unmount()
-  // An OpenCode account doesn't count.
-  useApp.setState({ accounts: [acc('a1', 'Work'), { ...acc('o1', 'Free'), client: 'open_code' }] })
+  // One known to be signed out doesn't count.
+  useApp.setState({
+    status: { a1: { signedIn: true, method: null }, a2: { signedIn: false, method: null } }
+  })
   open()
   expect(screen.getByRole('menuitem', { name: en.compare.needTwo })).toHaveAttribute(
     'aria-disabled',
@@ -97,6 +146,6 @@ test('the menu offers Compare with two usable Claude accounts, and says so witho
 test('with one account the dialog says a second one is needed', () => {
   useApp.setState({ accounts: [acc('a1', 'Work')] })
   render(<CompareDialog projectId="p1" accountId="a1" onClose={() => {}} />)
-  expect(screen.getByText('Pick two different accounts')).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Start' })).toBeDisabled()
+  expect(screen.getByText(en.compare.needTwo)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: en.compare.start })).toBeDisabled()
 })

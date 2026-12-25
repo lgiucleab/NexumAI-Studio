@@ -963,8 +963,6 @@
       "running": "运行中"
     },
     "compare": {
-      "openNow": "当前打开",
-      "new": "新建对比",
       "project": "项目",
       "show": "显示",
       "versus": "{{a}} 对比 {{b}}"
@@ -1686,14 +1684,15 @@
       "copy": "复制链接",
       "takeBack": "收回",
       "cancel": "取消",
-      "links": "链接",
+      "links": "添加技能",
       "linksDescription": "查看文件后，添加他人分享的技能。",
       "paste": "粘贴技能链接",
       "look": "查看文件",
       "question": "添加“{{name}}”？",
       "careful": "你的代理会遵循其中的内容，并可能运行其脚本。仅在信任发送者时添加。",
       "addTo": "添加到 {{account}}",
-      "mine": "你分享的"
+      "mine": "你分享的",
+      "between": "在账户之间共享技能…"
     },
     "checking": "正在检查连接器…",
     "searchPlugins": "搜索插件",
@@ -2021,20 +2020,26 @@
     "delete": "删除"
   },
   "compare": {
-    "title": "对比两个聊天",
-    "body": "两个聊天收到相同的提示。如果项目使用 git，各自在自己的独立副本中工作。",
-    "a": "聊天 A",
-    "b": "聊天 B",
-    "prompt": "提示",
-    "placeholder": "同时询问两者…",
-    "start": "开始",
+    "title": "向两个智能体提出同一个问题",
+    "body": "并排查看两个回答，保留更好的那个。",
+    "a": "第一个",
+    "b": "第二个",
+    "prompt": "问题",
+    "placeholder": "例如：让搜索更快",
+    "start": "比较",
     "starting": "正在启动…",
     "sendBoth": "发送给两者",
     "stopBoth": "同时停止",
-    "close": "关闭对比",
-    "hint": "向两个聊天发送相同的消息",
+    "close": "结束比较",
     "same": "请选择两个不同的账户",
-    "needTwo": "需要两个已登录的 Claude 账户"
+    "needTwo": "需要两个已登录的账户",
+    "copies": "它们各自在自己的副本中工作，你的文件不会改变。",
+    "noCopies": "此项目没有 Git，两者会改动相同的文件。请提一个不改动文件的问题。",
+    "write": "写给两者",
+    "changes": "查看更改",
+    "keep": "保留这个",
+    "kept": "已保留。另一个聊天在“已归档”中。",
+    "noFiles": "没有更改文件"
   },
   "shared": {
     "title": "在账户之间共享配置",
@@ -2185,13 +2190,8 @@
     }
   },
   "phone": {
-    "title": "手机",
-    "body": "在手机上查看会话、回应权限请求并发送消息。NexumAI Studio 必须在此电脑上保持打开。",
-    "allow": "允许手机控制",
     "qr": "配对二维码",
-    "scan": "用手机相机扫描。",
     "how": "它会在浏览器中打开 NexumAI Studio。将其添加到主屏幕，即可一键打开。",
-    "private": "消息在此电脑和手机上加密；服务器只转发密文。",
     "phones": "已配对的手机",
     "none": "尚无手机连接过。",
     "connected": "当前已连接",
@@ -2199,7 +2199,15 @@
     "forget": "忘记手机",
     "forgetHint": "断开所有已配对的手机，并显示新的二维码。",
     "signInBody": "手机控制使用你的 NexumAI 账户，与同步使用的是同一个。",
-    "signIn": "登录"
+    "signIn": "登录",
+    "heading": "用手机回复你的智能体",
+    "lead": "无需安装应用。这台电脑必须开着，并打开 NexumAI Studio。",
+    "step1": "1. 打开",
+    "step1Hint": "只有你配对的手机才能连接。消息已加密。",
+    "turnOn": "打开",
+    "turnOff": "关闭",
+    "step2": "2. 用相机扫描二维码",
+    "step3": "3. 确认两个屏幕显示相同的数字"
   },
   "mobile": {
     "title": "NexumAI Studio",
@@ -2220,7 +2228,8 @@
     "loading": "加载中…",
     "message": "给 {{client}} 发消息…",
     "send": "发送",
-    "failed": "操作未成功。请重试。"
+    "failed": "操作未成功。请重试。",
+    "number": "数字 {{n}}"
   },
   "teams": {
     "title": "团队",
@@ -3970,18 +3979,14 @@
     "new": "新建机器人",
     "empty": "还没有机器人",
     "about": "你自己的 Telegram 机器人：用手机给它发消息，代理就在这台电脑上工作。NexumAI Studio 打开时它才会回复。",
-    "tag": "机器人",
-    "here": "这台电脑",
     "telegram": "Telegram",
-    "slack": "Slack",
-    "mentions": "Linear、GitHub 提及",
-    "later": "以后",
     "state": {
       "connecting": "正在连接…",
-      "on": "已连接，只有你能提问",
+      "on": "正在监听",
       "offline": "没有连接，正在重试",
       "elsewhere": "另一个程序正在使用此机器人",
-      "token": "令牌无效。请移除机器人后重新添加。"
+      "token": "令牌无效。请移除机器人后重新添加。",
+      "paused": "已关闭"
     },
     "unpaired": "等你连接",
     "pair": "用你自己的 Telegram 账号把它发给 @{{name}}。谁发送谁就是机器人的主人，请勿分享。",

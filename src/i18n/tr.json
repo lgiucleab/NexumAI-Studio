@@ -963,8 +963,6 @@
       "running": "Çalışıyor"
     },
     "compare": {
-      "openNow": "Şu an açık",
-      "new": "Yeni karşılaştırma",
       "project": "Proje",
       "show": "Göster",
       "versus": "{{a}} - {{b}}"
@@ -1686,14 +1684,15 @@
       "copy": "Bağlantıyı kopyala",
       "takeBack": "Geri al",
       "cancel": "İptal",
-      "links": "Bağlantılar",
+      "links": "Beceri ekle",
       "linksDescription": "Paylaşılan bir beceriyi, dosyalarına baktıktan sonra ekleyin.",
       "paste": "Beceri bağlantısını yapıştırın",
       "look": "Dosyaları gör",
       "question": "“{{name}}” eklensin mi?",
       "careful": "Aracınız söylediklerini uygular ve betiklerini çalıştırabilir. Yalnızca gönderene güveniyorsanız ekleyin.",
       "addTo": "{{account}} hesabına ekle",
-      "mine": "Paylaştıklarınız"
+      "mine": "Paylaştıklarınız",
+      "between": "Becerileri hesaplar arasında paylaş…"
     },
     "checking": "Bağlayıcılar denetleniyor…",
     "searchPlugins": "Eklenti ara",
@@ -2022,20 +2021,26 @@
     "delete": "Sil"
   },
   "compare": {
-    "title": "İki sohbeti karşılaştır",
-    "body": "Her iki sohbet de aynı istemi alır. Proje git kullanıyorsa her biri kendi ayrı kopyasında çalışır.",
-    "a": "Sohbet A",
-    "b": "Sohbet B",
-    "prompt": "İstem",
-    "placeholder": "İkisine de sorun…",
-    "start": "Başlat",
+    "title": "İki ajana aynı şeyi sor",
+    "body": "İki yanıtı yan yana gör ve iyi olanı tut.",
+    "a": "Birinci",
+    "b": "İkinci",
+    "prompt": "Soru",
+    "placeholder": "Örneğin: aramayı hızlandır",
+    "start": "Karşılaştır",
     "starting": "Başlatılıyor…",
     "sendBoth": "İkisine de gönder",
     "stopBoth": "İkisini de durdur",
-    "close": "Karşılaştırmayı kapat",
-    "hint": "Aynı mesajı iki sohbete de gönderir",
+    "close": "Karşılaştırmayı bitir",
     "same": "İki farklı hesap seçin",
-    "needTwo": "Giriş yapılmış iki Claude hesabı gerekir"
+    "needTwo": "Giriş yapılmış iki hesap gerekir",
+    "copies": "Her biri kendi kopyasında çalışır, dosyaların değişmez.",
+    "noCopies": "Bu projede Git yok, ikisi de aynı dosyaları değiştirir. Hiçbir şeyi değiştirmeyen bir şey sor.",
+    "write": "İkisine de yaz",
+    "changes": "Değişiklikleri gör",
+    "keep": "Bunu tut",
+    "kept": "Tutuldu. Diğer sohbet Arşivlenenler’de.",
+    "noFiles": "Dosya değişmedi"
   },
   "shared": {
     "title": "Hesaplar arasında yapılandırma paylaş",
@@ -2186,13 +2191,8 @@
     }
   },
   "phone": {
-    "title": "Telefon",
-    "body": "Oturumlarınızı görün, izin isteklerini yanıtlayın ve telefonunuzdan mesaj gönderin. NexumAI Studio bu bilgisayarda açık kalmalıdır.",
-    "allow": "Telefondan denetime izin ver",
     "qr": "Eşleştirme QR kodu",
-    "scan": "Telefonunuzun kamerasıyla tarayın.",
     "how": "NexumAI Studio'yu tarayıcıda açar. Tek dokunuşla ulaşmak için ana ekrana ekleyin.",
-    "private": "Mesajlar bu bilgisayarda ve telefonda şifrelenir; sunucu yalnızca şifreli metni aktarır.",
     "phones": "Eşleştirilmiş telefonlar",
     "none": "Henüz bağlanan telefon yok.",
     "connected": "Şu an bağlı",
@@ -2200,7 +2200,15 @@
     "forget": "Telefonları unut",
     "forgetHint": "Eşleştirilmiş tüm telefonların bağlantısını keser ve yeni bir QR kodu gösterir.",
     "signInBody": "Telefondan denetim, eşitlemenin kullandığı NexumAI hesabınızı kullanır.",
-    "signIn": "Giriş yap"
+    "signIn": "Giriş yap",
+    "heading": "Ajanlarını telefonundan yanıtla",
+    "lead": "Uygulama kurman gerekmez. Bu bilgisayar açık olmalı ve NexumAI Studio çalışmalı.",
+    "step1": "1. Aç",
+    "step1Hint": "Yalnızca eşleştirdiğin telefonlar bağlanabilir. Mesajlar şifrelidir.",
+    "turnOn": "Aç",
+    "turnOff": "Kapat",
+    "step2": "2. Kodu kameranla tara",
+    "step3": "3. İki ekranda da aynı numaranın göründüğünü kontrol et"
   },
   "mobile": {
     "title": "NexumAI Studio",
@@ -2221,7 +2229,8 @@
     "loading": "Yükleniyor…",
     "message": "{{client}} uygulamasına mesaj…",
     "send": "Gönder",
-    "failed": "Olmadı. Tekrar deneyin."
+    "failed": "Olmadı. Tekrar deneyin.",
+    "number": "Numara {{n}}"
   },
   "teams": {
     "title": "Ekipler",
@@ -3977,18 +3986,14 @@
     "new": "Yeni bot",
     "empty": "Henüz bot yok",
     "about": "Telegram’da size ait bir bot: telefonunuzdan yazın, bir ajan bu bilgisayarda çalışsın. NexumAI Studio açıkken yanıt verir.",
-    "tag": "Bot",
-    "here": "bu bilgisayar",
     "telegram": "Telegram",
-    "slack": "Slack",
-    "mentions": "Linear ve GitHub bahsetmeleri",
-    "later": "Daha sonra",
     "state": {
       "connecting": "Bağlanıyor…",
-      "on": "Bağlı, yalnızca siz sorabilirsiniz",
+      "on": "Dinliyor",
       "offline": "Bağlantı yok, yeniden deneniyor",
       "elsewhere": "Bu botu başka bir program kullanıyor",
-      "token": "Belirteç çalışmıyor. Botu kaldırıp yeniden ekleyin."
+      "token": "Belirteç çalışmıyor. Botu kaldırıp yeniden ekleyin.",
+      "paused": "Kapalı"
     },
     "unpaired": "Sizi bekliyor",
     "pair": "Bunu kendi Telegram hesabınızdan @{{name}} botuna gönderin. Gönderen kişi botun sahibi olur, bu yüzden paylaşmayın.",

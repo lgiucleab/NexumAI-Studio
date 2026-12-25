@@ -35,6 +35,11 @@ test('no key shows pairing help', () => {
   expect(screen.getByText(en.mobile.pairTitle)).toBeInTheDocument()
 })
 
+test('the number of the pairing is on the list, to compare with the computer', () => {
+  render(<App connect={fake().connect} number="123 456" />)
+  expect(screen.getByText(/123 456/)).toBeInTheDocument()
+})
+
 test('the sessions list puts waiting ones first', async () => {
   const f = fake()
   render(<App connect={f.connect} />)

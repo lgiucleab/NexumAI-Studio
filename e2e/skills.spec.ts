@@ -31,7 +31,7 @@ test('a skill is shared after its files are shown, taken back, and one is added 
   await page.keyboard.press('Escape')
   await expect(page.getByText('sent something unexpected')).toHaveCount(0)
 
-  await page.getByRole('button', { name: T.links, exact: true }).click()
+  await page.getByRole('button', { name: en.market.catalog.add, exact: true }).click()
   const mine = dialog.getByRole('region', { name: T.mine })
   await expect(mine.getByRole('listitem')).toHaveCount(2)
   await page.screenshot({ path: 'test-results/skill-links.png' })

@@ -299,7 +299,8 @@ pub fn add(skill: &SharedSkill, account: &AccountRef, home: &Path) -> Result<Pat
         .pop()
         .ok_or(ShareError::NoFolder)?;
     let dir = root.join(&skill.name);
-    if dir.symlink_metadata().is_ok() {
+    let off = skills::off(&root).join(&skill.name);
+    if dir.symlink_metadata().is_ok() || off.symlink_metadata().is_ok() {
         return Err(ShareError::Exists(skill.name.clone()));
     }
     std::fs::create_dir_all(&root)?;

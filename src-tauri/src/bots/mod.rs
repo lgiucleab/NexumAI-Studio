@@ -46,6 +46,9 @@ pub struct Bot {
     /// The last Telegram update read.
     #[serde(skip)]
     pub seen: i64,
+    /// Switched off: it reads nothing until it is on again.
+    #[serde(skip)]
+    pub paused: bool,
 }
 
 /// Maps a row of `list`.
@@ -64,6 +67,7 @@ fn bot(r: &rusqlite::Row) -> rusqlite::Result<Bot> {
         session_id: opt_uuid(r, 8)?,
         told: r.get(9)?,
         seen: r.get(10)?,
+        paused: r.get(11)?,
     })
 }
 
@@ -72,7 +76,7 @@ pub fn list(db: &Db) -> Result<Vec<Bot>, StorageError> {
     db.with(|c| {
         c.prepare(
             "SELECT id, name, project_id, account_id, permission_mode, username, owner_id, owner,
-                 session_id, told, seen
+                 session_id, told, seen, paused
              FROM bots ORDER BY rowid",
         )?
         .query_map([], bot)?
@@ -137,6 +141,17 @@ pub fn save(db: &Db, id: Uuid, setup: &BotSetup) -> Result<(), StorageError> {
                 setup.account_id.map(|a| a.to_string()),
                 setup.permission_mode,
             ],
+        )
+    })?;
+    Ok(())
+}
+
+/// Switches a bot off, or on again.
+pub fn pause(db: &Db, id: Uuid, paused: bool) -> Result<(), StorageError> {
+    db.with(|c| {
+        c.execute(
+            "UPDATE bots SET paused = ?2 WHERE id = ?1",
+            params![id.to_string(), paused],
         )
     })?;
     Ok(())

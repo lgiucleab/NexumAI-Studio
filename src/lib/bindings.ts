@@ -394,7 +394,9 @@ export type BotState = "connecting" | "on" | "offline" |
 /**  Another program reads its messages. */
 "elsewhere" | 
 /**  Its token is gone or no longer works. */
-"token";
+"token" | 
+/**  The user switched it off. */
+"paused";
 
 /**  What the bot itself says, translated by the window. */
 export type BotTexts = {
@@ -1709,6 +1711,8 @@ export type PhoneStatus = {
 	link: string | null,
 	/**  The link as an SVG QR code. */
 	qrSvg: string | null,
+	/**  What the phone shows too, once it is paired. */
+	number: string | null,
 	phones: PhoneInfo[],
 };
 

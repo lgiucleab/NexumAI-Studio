@@ -25,6 +25,8 @@ pub struct PhoneStatus {
     pub link: Option<String>,
     /// The link as an SVG QR code.
     pub qr_svg: Option<String>,
+    /// What the phone shows too, once it is paired.
+    pub number: Option<String>,
     pub phones: Vec<PhoneInfo>,
 }
 
@@ -90,6 +92,7 @@ async fn status(r: &Ready, control: &PhoneControl) -> PhoneStatus {
         enabled: key.is_some(),
         signed_in,
         qr_svg: link.as_deref().and_then(qr),
+        number: key.as_ref().map(RelayKey::number),
         link,
         phones: control.phones.list(crate::storage::now_ms()),
     }

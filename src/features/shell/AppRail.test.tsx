@@ -65,10 +65,14 @@ test('a new install starts with Activity, Tasks, Plugins and Usage; an older one
   ])
 })
 
-test('More is marked while one of its pages is open', () => {
+test('a page of More has its own button while it is open', () => {
   useApp.setState({ screen: 'phone' })
   rail()
-  expect(screen.getByRole('button', { name: en.rail.more })).toHaveAttribute('aria-current', 'page')
+  expect(screen.getByRole('button', { name: en.rail.pages.phone })).toHaveAttribute(
+    'aria-current',
+    'page'
+  )
+  expect(screen.getByRole('button', { name: en.rail.more })).not.toHaveAttribute('aria-current')
 })
 
 test('Chats shows the work screen and is marked current there', () => {

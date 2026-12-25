@@ -515,6 +515,10 @@ pub const MIGRATIONS: &[&str] = &[
     r#"
     ALTER TABLE sessions ADD COLUMN kept TEXT; -- JSON; NULL: no agent of it goes on without the app
     "#,
+    // 38: a bot can be switched off without forgetting it or its token.
+    r#"
+    ALTER TABLE bots ADD COLUMN paused INTEGER NOT NULL DEFAULT 0;
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

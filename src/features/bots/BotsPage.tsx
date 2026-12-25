@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BotIcon } from 'lucide-react'
+import { BotIcon, PlusIcon } from 'lucide-react'
 import { Button } from '../../components/ui/button'
 import { EmptyState } from '../../components/ui/empty-state'
 import { botsRemove, type ApiError, type BotRow } from '../../lib/api'
@@ -17,7 +17,7 @@ import { AskDialog, type Ask } from '../settings/AskDialog'
 import { BotCard } from './BotCard'
 import { BotDialog } from './BotDialog'
 
-/** The page: a card for each bot. */
+/** The page: a row for each bot. */
 export function BotsPage() {
   const { t } = useTranslation()
   const list = useBots((s) => s.list)
@@ -39,6 +39,7 @@ export function BotsPage() {
   // On an empty page the one button is in the middle, else in the header.
   const add = (
     <Button size="sm" disabled={!ready} onClick={() => setEditing(null)}>
+      {!empty && <PlusIcon aria-hidden />}
       {t('bots.new')}
     </Button>
   )
@@ -54,7 +55,7 @@ export function BotsPage() {
           {add}
         </EmptyState>
       )}
-      <div className="flex w-full max-w-[640px] flex-col gap-4 px-6 py-5 empty:hidden">
+      <div className="flex w-full max-w-[640px] flex-col px-6 py-2 empty:hidden">
         {list?.map((row) => (
           <BotCard
             key={row.bot.id}

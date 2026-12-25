@@ -113,6 +113,8 @@ export function AppRail() {
     useApp.getState().setScreen('work')
   }
   const current = (page: string) => screen === page && !settingsOpen
+  // An open page has its own button, also when it lives under More.
+  const shown = RAIL_PAGES.filter((p) => pinned.includes(p) || current(p))
   // First-run installs meet the rail through its tour, once the first questions are answered.
   const started = useApp((s) => s.projects.length > 0)
   useTour('rail', started && screen === 'work' && !settingsOpen)
@@ -130,7 +132,7 @@ export function AppRail() {
         >
           <LayersIcon {...ICON} />
         </RailButton>
-        {pinned.map((page) => (
+        {shown.map((page) => (
           <RailButton
             key={page}
             label={t(`rail.pages.${page}`)}
@@ -144,13 +146,7 @@ export function AppRail() {
         ))}
         <M.Root>
           <M.Trigger asChild>
-            <RailButton
-              label={t('rail.more')}
-              text={t('rail.short.more')}
-              data-rail-item="more"
-              // A page without a button of its own still shows where it is.
-              active={unpinned.some(current)}
-            >
+            <RailButton label={t('rail.more')} text={t('rail.short.more')} data-rail-item="more">
               <EllipsisIcon {...ICON} />
             </RailButton>
           </M.Trigger>

@@ -27,15 +27,13 @@ import {
 } from '../../components/ui/dropdown-menu'
 import { TabHoverCard } from '../../components/ui/tab-hover-card'
 import { cn } from '../../lib/cn'
-import { isMain } from '../../lib/windowLabel'
-import { isMac } from '../../lib/platform'
 import { panelTarget, useApp } from '../../stores/app'
 import { tabKey, type Edge, type TabContent, type TabGroup } from '../../stores/layout'
-import { useSidebar } from '../../stores/sidebar'
 import { QuickCommandsMenu } from '../quick/QuickCommandsMenu'
 import { SessionTabItems } from './SessionTabItems'
 import { dragContent, droppedContent, isPaneDrag } from './drag'
 import { useTabLabel } from './useTabLabel'
+import { useTopRoom } from './topRoom'
 import { MoveItems } from '../windows/MoveItems'
 import { canMove, moveTabs } from '../windows/moves'
 
@@ -55,8 +53,7 @@ type Props = { group: TabGroup; focused: boolean; top: boolean }
 export function TabStrip({ group, focused, top }: Props) {
   const { t } = useTranslation()
   const moveTab = useApp((s) => s.moveTab)
-  const collapsed = useSidebar((s) => s.collapsed)
-  const panelHidden = useApp((s) => !s.rightPanel)
+  const room = useTopRoom()
   // The tab picked up from the keyboard, and where it started.
   const [lifted, setLifted] = useState<{ key: string; from: number } | null>(null)
 
@@ -67,10 +64,7 @@ export function TabStrip({ group, focused, top }: Props) {
       className={cn(
         'flex flex-none items-center gap-0.5 border-b border-border px-1.5',
         top ? 'h-app-header' : 'h-9',
-        // An extra window has only the system's buttons there, and only on macOS.
-        top && !isMain && isMac && 'pl-[84px]',
-        top && isMain && collapsed && (isMac ? 'pl-[120px]' : 'pl-[48px]'),
-        top && panelHidden && 'pr-[calc(var(--wc)+3rem)]'
+        top && room
       )}
     >
       <div

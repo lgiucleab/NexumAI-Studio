@@ -28,6 +28,8 @@ pub enum BotState {
     Elsewhere,
     /// Its token is gone or no longer works.
     Token,
+    /// The user switched it off.
+    Paused,
 }
 
 /// A bot as the window shows it.
@@ -187,6 +189,14 @@ fn start(app: &AppHandle, r: &Ready, id: Uuid, api: Telegram) {
     running.insert(id, new);
 }
 
+/// Puts a bot to work with its kept token. One without a token stays in the list, and says so.
+fn wake(app: &AppHandle, r: &Ready, id: Uuid) {
+    let token = key::login(&name(id)).ok().flatten();
+    if let Some(Ok(api)) = token.map(|t| Telegram::new(telegram::API, &t)) {
+        start(app, r, id, api);
+    }
+}
+
 /// The window is up: the bots speak its language from now on, and start if they had not.
 #[tauri::command]
 pub async fn bots_start(
@@ -199,12 +209,8 @@ pub async fn bots_start(
     if bots.texts.lock().unwrap().replace(texts).is_some() {
         return Ok(());
     }
-    for bot in super::list(&r.db)? {
-        // One without a token stays in the list, and says so.
-        let token = key::login(&name(bot.id)).ok().flatten();
-        if let Some(Ok(api)) = token.map(|t| Telegram::new(telegram::API, &t)) {
-            start(&app, r, bot.id, api);
-        }
+    for bot in super::list(&r.db)?.iter().filter(|b| !b.paused) {
+        wake(&app, r, bot.id);
     }
     changed(&app);
     Ok(())
@@ -219,7 +225,11 @@ pub fn bots_list(
     let all = super::list(&state.ready()?.db)?;
     let running = bots.running.lock().unwrap();
     let row = |bot: Bot| BotRow {
-        state: running.get(&bot.id).map_or(BotState::Token, |r| r.state),
+        state: match running.get(&bot.id) {
+            _ if bot.paused => BotState::Paused,
+            Some(r) => r.state,
+            None => BotState::Token,
+        },
         bot,
     };
     Ok(all.into_iter().map(row).collect())
@@ -282,6 +292,26 @@ pub fn bots_save(
     let r = state.ready()?;
     check(r, &setup)?;
     super::save(&r.db, id, &setup)?;
+    changed(&app);
+    Ok(())
+}
+
+/// Switches a bot off, or on again. What is written to it meanwhile waits in Telegram.
+#[tauri::command]
+pub async fn bots_pause(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    bots: State<'_, Bots>,
+    id: Uuid,
+    paused: bool,
+) -> Result<(), ApiError> {
+    let r = state.ready()?;
+    super::pause(&r.db, id, paused)?;
+    // Dropped either way, so that two never read the same messages.
+    bots.running.lock().unwrap().remove(&id);
+    if !paused {
+        wake(&app, r, id);
+    }
     changed(&app);
     Ok(())
 }
