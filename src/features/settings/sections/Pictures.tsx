@@ -43,7 +43,7 @@ export function Pictures(p: {
           >
             <i
               aria-hidden
-              style={{ background: item.look }}
+              style={{ background: item.look, backgroundOrigin: 'border-box' }}
               className="mb-1 block h-12 rounded-lg border border-border ring-offset-2 ring-offset-background group-focus-visible:ring-2 group-focus-visible:ring-ring group-data-[state=checked]:border-theme-accent group-data-[state=checked]:ring-1 group-data-[state=checked]:ring-theme-accent"
             />
             <span className="block truncate px-0.5">{item.name}</span>
