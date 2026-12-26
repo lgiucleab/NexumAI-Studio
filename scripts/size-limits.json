@@ -1,0 +1,4 @@
+[
+  { "dir": "dist", "base": "/", "limit": 866000 },
+  { "dir": "worker/public/m", "base": "/m/", "limit": 481000 }
+]
