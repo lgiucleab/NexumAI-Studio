@@ -157,6 +157,7 @@ impl From<std::io::Error> for ApiError {
 /// Every error code the backend can send (each needs `errors.<code>` text).
 pub const ERROR_CODES: &[&str] = &[
     "keys.failed",
+    "ports.changed",
     "resources.failed",
     "window.open",
     "window.icon",

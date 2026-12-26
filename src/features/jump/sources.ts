@@ -6,6 +6,7 @@ import type { TFunction } from 'i18next'
 import { focusedContent, useApp } from '../../stores/app'
 import { SECTIONS, useSettings } from '../../stores/settings'
 import { activityThreads, liveStatus } from '../activity/threads'
+import { useFindFiles } from '../changes/findFiles'
 import { intoComposer } from '../chat/addToChat'
 import { openRailPage, RAIL_PAGES, type RailPageId } from '../rail/pages'
 import type { Item } from './model'
@@ -30,6 +31,8 @@ function actionIds(state: State): string[] {
   return [
     ...(state.activeProject ? ['new-chat', 'new-worktree-chat', 'new-terminal'] : []),
     'add-project',
+    ...(state.activeProject ? ['search-files'] : []),
+    'settings',
     ...(session?.worktreePath && !state.prUrls[session.id] ? ['open-pr'] : []),
     ...RAIL_PAGES.map((p) => `page:${p}`),
     ...SECTIONS.map((s) => `settings:${s}`)
@@ -39,7 +42,7 @@ function actionIds(state: State): string[] {
 /** An action's row. */
 function actionItem(id: string, t: TFunction): Item {
   const [kind, rest] = id.split(':') as [string, string | undefined]
-  if (kind === 'settings') {
+  if (kind === 'settings' && rest) {
     const title = t(`settings.sections.${rest}`)
     return {
       kind: 'action',
@@ -149,7 +152,7 @@ function runAction(id: string) {
   const project = app.activeProject
   const [kind, rest] = id.split(':')
   if (kind === 'settings') {
-    return useSettings.getState().show(rest as (typeof SECTIONS)[number])
+    return useSettings.getState().show(rest as (typeof SECTIONS)[number] | undefined)
   }
   if (kind === 'page') {
     return openRailPage(rest as RailPageId)
@@ -162,6 +165,10 @@ function runAction(id: string) {
   }
   if (id === 'new-terminal') {
     return void app.openTerminal(project)
+  }
+  if (id === 'search-files') {
+    useFindFiles.setState({ asked: true })
+    return app.showPanelItem('files')
   }
   if (id === 'open-pr') {
     const c = focusedContent(app)

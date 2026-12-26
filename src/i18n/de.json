@@ -281,6 +281,9 @@
     },
     "drafts": {
       "full": "Es gibt schon 100 gespeicherte Entwürfe. Lösche zuerst einen."
+    },
+    "ports": {
+      "changed": "Dieser Server ist nicht mehr der aus der Liste. Sieh dir die Liste noch einmal an."
     }
   },
   "clients": {
@@ -932,7 +935,12 @@
       "timeout": "Die Port-Suche ist pausiert: Ein Durchlauf hat zu lange gedauert. Sie wird bald erneut versucht.",
       "failed": "Die Port-Suche ist auf diesem Computer nicht verfügbar.",
       "running_one": "{{count}} Server läuft",
-      "running_other": "{{count}} Server laufen"
+      "running_other": "{{count}} Server laufen",
+      "stop": "Stoppen",
+      "stopNow": "Ja, stoppen",
+      "stopCancel": "Abbrechen",
+      "stopTitle": "{{name}} auf Port {{port}} stoppen?",
+      "stopNote": "Was es gerade tat, endet jetzt."
     },
     "attention": {
       "updates": "Updates",
@@ -2890,6 +2898,16 @@
         "title": "Pull Request öffnen",
         "description": "Den Branch dieses Chats senden und einen Pull Request öffnen.",
         "keywords": "pull request, pr öffnen, pr erstellen"
+      },
+      "searchFiles": {
+        "title": "In Dateien suchen",
+        "description": "Text in den Dateien des Projekts finden.",
+        "keywords": "textsuche, grep, in dateien finden"
+      },
+      "settings": {
+        "title": "Einstellungen",
+        "description": "Ändere, wie die App arbeitet und aussieht.",
+        "keywords": "einstellungen, optionen"
       }
     },
     "footer": {
@@ -4283,7 +4301,8 @@
       "most": "Meistgenutzt",
       "panels": "Bereiche und Tabs",
       "terminal": "Terminal und Browser",
-      "window": "Einstellungen, Suche und Zoom"
+      "window": "Einstellungen, Suche und Zoom",
+      "quick": "Schnellbefehle"
     },
     "name": {
       "newChat": "Neuer Chat",
@@ -4320,7 +4339,8 @@
       "devtools": "Entwicklertools",
       "saveDraft": "Nachricht als Entwurf speichern"
     },
-    "file": "Tastenkürzel-Datei"
+    "file": "Tastenkürzel-Datei",
+    "add": "Taste hinzufügen"
   },
   "policy": {
     "set": "Von deiner Organisation festgelegt",

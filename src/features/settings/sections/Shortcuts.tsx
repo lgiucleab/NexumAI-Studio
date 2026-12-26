@@ -22,9 +22,11 @@ import {
   setKeys,
   SHORTCUTS,
   useKeys,
-  type KeyCommand
+  type KeyId
 } from '../../../lib/keyboard/shortcuts'
+import type { SavedCommand } from '../../../lib/api'
 import { toastError } from '../../../lib/toast'
+import { commandName, useApp } from '../../../stores/app'
 import { MoreOptions, ROWS, SettingRow } from '../rows'
 
 /** Shows why something about the keys failed. */
@@ -47,7 +49,7 @@ export function ShortcutsSection() {
   const broken = useKeys((s) => s.broken)
   const [query, setQuery] = useState('')
   const [searching, setSearching] = useState(false)
-  const [recording, setRecording] = useState<KeyCommand | null>(null)
+  const [recording, setRecording] = useState<KeyId | null>(null)
   useNoShortcuts(searching || recording !== null)
   useEffect(() => void loadKeys().catch(failed), [])
   const q = query.trim().toLowerCase()
@@ -58,12 +60,32 @@ export function ShortcutsSection() {
       (keys !== null && accelText(keys).toLowerCase().includes(q))
     )
   })
+  const saved = useApp((s) => s.commands)
+  const projects = useApp((s) => s.projects)
+  const every = Object.values(saved).flat()
+  const commands = every.filter((c) => {
+    const keys = keysOf(`quick:${c.id}`, changed)
+    return [c.label, c.command, keys && accelText(keys)].join('\n').toLowerCase().includes(q)
+  })
+  /** A quick command's row. */
+  const quickRow = (c: SavedCommand) => (
+    <Row
+      key={c.id}
+      id={`quick:${c.id}`}
+      name={commandName(c)}
+      about={[projects.find((p) => p.id === c.projectId)?.name, c.label && c.command]}
+      others={every.filter((o) => o.id !== c.id)}
+      recording={recording === `quick:${c.id}`}
+      onRecord={(on) => setRecording(on ? `quick:${c.id}` : null)}
+    />
+  )
   /** The rows of `list`. */
   const rowsOf = (list: typeof SHORTCUTS) =>
     list.map(({ id }) => (
       <Row
         key={id}
         id={id}
+        name={t(`keys.name.${id}`)}
         recording={recording === id}
         onRecord={(on) => setRecording(on ? id : null)}
       />
@@ -94,11 +116,14 @@ export function ShortcutsSection() {
           {t('keys.broken')}
         </p>
       )}
-      {shown.length === 0 && (
+      {shown.length + commands.length === 0 && (
         <p className="text-settings-detail text-muted-foreground">{t('keys.none')}</p>
       )}
       {q ? (
-        <div className={ROWS}>{rowsOf(shown)}</div>
+        <div className={ROWS}>
+          {rowsOf(shown)}
+          {commands.map(quickRow)}
+        </div>
       ) : (
         KEY_GROUPS.map((group) => {
           const rows = rowsOf(SHORTCUTS.filter((s) => s.group === group))
@@ -114,6 +139,9 @@ export function ShortcutsSection() {
             </MoreOptions>
           )
         })
+      )}
+      {!q && commands.length > 0 && (
+        <MoreOptions title={t('keys.group.quick')}>{commands.map(quickRow)}</MoreOptions>
       )}
       <p className="mt-3 text-settings-detail text-muted-foreground">{t('keys.stay')}</p>
       <MoreOptions>
@@ -144,13 +172,28 @@ export function ShortcutsSection() {
 }
 
 /** One shortcut: its name, what to know about its keys, and the keys. */
-function Row(p: { id: KeyCommand; recording: boolean; onRecord: (on: boolean) => void }) {
+function Row(p: {
+  id: KeyId
+  name: string
+  /** What else to say about it. */
+  about?: (string | undefined)[]
+  /** Quick commands that could have the same keys. */
+  others?: SavedCommand[]
+  recording: boolean
+  onRecord: (on: boolean) => void
+}) {
   const { t } = useTranslation()
   const changed = useKeys((s) => s.changed)
   const keys = keysOf(p.id, changed)
-  const mine = p.id in changed
-  const others = sameKeys(p.id, changed).map((o) => t(`keys.name.${o}`))
-  const name = t(`keys.name.${p.id}`)
+  const quick = p.id.startsWith('quick:')
+  const mine = !quick && p.id in changed
+  const others = [
+    ...sameKeys(p.id, changed).map((o) => t(`keys.name.${o}`)),
+    ...(p.others ?? [])
+      .filter((o) => keys !== null && keysOf(`quick:${o.id}`, changed) === keys)
+      .map(commandName)
+  ]
+  const { name } = p
   const [taken, setTaken] = useState(false)
   const { recording, onRecord } = p
   /** Saves new keys (undefined: the standard ones). */
@@ -179,6 +222,7 @@ function Row(p: { id: KeyCommand; recording: boolean; onRecord: (on: boolean) =>
     onRecord(false)
   }
   const note = [
+    ...(p.about ?? []),
     mine && t('keys.changed'),
     others.length > 0 && t('keys.also', { names: others.join(', ') })
   ].filter(Boolean)
@@ -225,7 +269,7 @@ function Row(p: { id: KeyCommand; recording: boolean; onRecord: (on: boolean) =>
         ) : keys ? (
           <ShortcutKeyCombo keys={capsOf(p.id, keys)} size="compact" />
         ) : (
-          t('keys.notSet')
+          t(quick ? 'keys.add' : 'keys.notSet')
         )}
       </button>
     </SettingRow>
@@ -233,7 +277,7 @@ function Row(p: { id: KeyCommand; recording: boolean; onRecord: (on: boolean) =>
 }
 
 /** The key caps of `id`: "1–9" for the chats' digits. */
-function capsOf(id: KeyCommand, keys: string): string[] {
+function capsOf(id: KeyId, keys: string): string[] {
   const caps = keyCaps(keys)
   return id === 'openChat' ? [...caps.slice(0, -1), '1–9'] : caps
 }

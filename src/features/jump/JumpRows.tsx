@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next'
 import { Compass, FolderTree, Plus, Settings, SquareTerminal } from 'lucide-react'
 import { ClientBadge } from '../../components/ClientBadge'
 import { CommandItem } from '../../components/ui/command'
+import { keyCaps, keysOf, useKeys, type KeyCommand } from '../../lib/keyboard/shortcuts'
 import { modLabel } from '../../lib/platform'
 import type { Item, Row } from './model'
 
@@ -90,10 +91,15 @@ function Lead({ item }: { item: Item }) {
   )
 }
 
+/** The actions whose shortcut does the same. */
+const KEYS_OF: Record<string, KeyCommand> = { 'new-chat': 'newChat', settings: 'settings' }
+
 /** One item row. */
 function ItemRow({ row, onSelect }: { row: Extract<Row, { type: 'item' }>; onSelect: () => void }) {
   const { t } = useTranslation()
   const { item } = row
+  const command = KEYS_OF[item.id]
+  const keys = useKeys((s) => (command ? keysOf(command, s.changed) : null))
   const age = 'at' in item ? ageText(item.at, t) : null
   const place =
     item.kind === 'chat' || item.kind === 'terminal' ? (
@@ -136,6 +142,15 @@ function ItemRow({ row, onSelect }: { row: Extract<Row, { type: 'item' }>; onSel
       </span>
       <span className="flex max-w-[40%] min-w-0 shrink-0 items-center justify-end gap-1.5">
         {place}
+        {keys && (
+          <span className="inline-flex items-center gap-0.5">
+            {keyCaps(keys).map((k) => (
+              <span key={k} className={CAP}>
+                {k}
+              </span>
+            ))}
+          </span>
+        )}
         {row.digit && (
           <span className="inline-flex items-center gap-0.5">
             <span className={CAP}>{modLabel.replace('+', '')}</span>

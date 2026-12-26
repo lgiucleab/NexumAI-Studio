@@ -281,6 +281,9 @@
     },
     "drafts": {
       "full": "Já há 100 rascunhos salvos. Exclua um primeiro."
+    },
+    "ports": {
+      "changed": "Esse servidor não é mais o da lista. Veja a lista de novo."
     }
   },
   "clients": {
@@ -932,7 +935,12 @@
       "timeout": "A busca de portas está pausada: uma busca demorou demais. Ela tentará de novo em breve.",
       "failed": "A busca de portas não está disponível neste computador.",
       "running_one": "{{count}} servidor ativo",
-      "running_other": "{{count}} servidores ativos"
+      "running_other": "{{count}} servidores ativos",
+      "stop": "Parar",
+      "stopNow": "Sim, parar",
+      "stopCancel": "Cancelar",
+      "stopTitle": "Parar {{name}} na porta {{port}}?",
+      "stopNote": "O que estava fazendo termina agora."
     },
     "attention": {
       "updates": "Atualizações",
@@ -2890,6 +2898,16 @@
         "title": "Abrir pull request",
         "description": "Enviar a branch deste chat e abrir um pull request.",
         "keywords": "pull request, abrir pr, criar pr"
+      },
+      "searchFiles": {
+        "title": "Buscar nos arquivos",
+        "description": "Encontre texto nos arquivos do projeto.",
+        "keywords": "buscar texto, grep, encontrar nos arquivos"
+      },
+      "settings": {
+        "title": "Configurações",
+        "description": "Mude como o app funciona e aparece.",
+        "keywords": "configurações, preferências, opções"
       }
     },
     "footer": {
@@ -4283,7 +4301,8 @@
       "most": "Mais usados",
       "panels": "Painéis e abas",
       "terminal": "Terminal e navegador",
-      "window": "Configurações, busca e zoom"
+      "window": "Configurações, busca e zoom",
+      "quick": "Comandos rápidos"
     },
     "name": {
       "newChat": "Novo chat",
@@ -4320,7 +4339,8 @@
       "devtools": "Ferramentas do desenvolvedor",
       "saveDraft": "Salvar a mensagem como rascunho"
     },
-    "file": "Arquivo de atalhos"
+    "file": "Arquivo de atalhos",
+    "add": "Adicionar uma tecla"
   },
   "policy": {
     "set": "Definido pela sua organização",

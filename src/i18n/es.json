@@ -281,6 +281,9 @@
     },
     "drafts": {
       "full": "Ya hay 100 borradores guardados. Elimina uno primero."
+    },
+    "ports": {
+      "changed": "Ese servidor ya no es el de la lista. Mira la lista otra vez."
     }
   },
   "clients": {
@@ -932,7 +935,12 @@
       "timeout": "La búsqueda de puertos está en pausa: tardó demasiado. Volverá a intentarlo pronto.",
       "failed": "La búsqueda de puertos no está disponible en este equipo.",
       "running_one": "{{count}} servidor en marcha",
-      "running_other": "{{count}} servidores en marcha"
+      "running_other": "{{count}} servidores en marcha",
+      "stop": "Detener",
+      "stopNow": "Sí, detener",
+      "stopCancel": "Cancelar",
+      "stopTitle": "¿Detener {{name}} en el puerto {{port}}?",
+      "stopNote": "Lo que estaba haciendo termina ahora."
     },
     "attention": {
       "updates": "Actualizaciones",
@@ -2890,6 +2898,16 @@
         "title": "Abrir pull request",
         "description": "Envía la rama de este chat y abre una pull request.",
         "keywords": "pull request, abrir pr, crear pr"
+      },
+      "searchFiles": {
+        "title": "Buscar en los archivos",
+        "description": "Busca texto en los archivos del proyecto.",
+        "keywords": "buscar texto, encontrar en archivos, grep"
+      },
+      "settings": {
+        "title": "Ajustes",
+        "description": "Cambia cómo funciona y se ve la app.",
+        "keywords": "ajustes, preferencias, opciones"
       }
     },
     "footer": {
@@ -4283,7 +4301,8 @@
       "most": "Los más usados",
       "panels": "Paneles y pestañas",
       "terminal": "Terminal y navegador",
-      "window": "Ajustes, búsqueda y zoom"
+      "window": "Ajustes, búsqueda y zoom",
+      "quick": "Comandos rápidos"
     },
     "name": {
       "newChat": "Chat nuevo",
@@ -4320,7 +4339,8 @@
       "devtools": "Herramientas de desarrollo",
       "saveDraft": "Guardar el mensaje como borrador"
     },
-    "file": "Archivo de atajos"
+    "file": "Archivo de atajos",
+    "add": "Añadir una tecla"
   },
   "policy": {
     "set": "Definido por tu organización",

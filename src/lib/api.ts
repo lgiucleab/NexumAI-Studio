@@ -384,6 +384,7 @@ export type {
 /** Every code the backend sends (mirrors `ERROR_CODES` in commands.rs). */
 export const ERROR_CODES = [
   'keys.failed',
+  'ports.changed',
   'resources.failed',
   'window.open',
   'window.icon',
@@ -653,6 +654,9 @@ export const resourcesRead = () => call<Resources>('resources_read', s.resources
 
 /** Every listening TCP port on this computer, each with its project when it has one. */
 export const portsScan = () => call<PortScan>('ports_scan', s.portScanSchema)
+/** Ends the project's program `pid` that listens on `port`, with everything it started. */
+export const portsStop = (port: number, pid: number) =>
+  call<void>('ports_stop', none, { port, pid })
 /** Zooms the interface to Orca's zoom `level` (-3 to 5, 0 is 100%); returns the level used. */
 export const uiSetZoom = (level: number) => call<number>('ui_set_zoom', z.number(), { level })
 

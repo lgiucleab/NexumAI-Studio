@@ -281,6 +281,9 @@
     },
     "drafts": {
       "full": "Il y a déjà 100 brouillons enregistrés. Supprimez-en un d’abord."
+    },
+    "ports": {
+      "changed": "Ce serveur n’est plus celui de la liste. Regardez à nouveau la liste."
     }
   },
   "clients": {
@@ -932,7 +935,12 @@
       "timeout": "L’analyse des ports est en pause : une analyse a pris trop de temps. Nouvel essai bientôt.",
       "failed": "L’analyse des ports n’est pas disponible sur cet ordinateur.",
       "running_one": "{{count}} serveur actif",
-      "running_other": "{{count}} serveurs actifs"
+      "running_other": "{{count}} serveurs actifs",
+      "stop": "Arrêter",
+      "stopNow": "Oui, arrêter",
+      "stopCancel": "Annuler",
+      "stopTitle": "Arrêter {{name}} sur le port {{port}} ?",
+      "stopNote": "Ce qu’il faisait s’arrête maintenant."
     },
     "attention": {
       "updates": "Mises à jour",
@@ -2890,6 +2898,16 @@
         "title": "Ouvrir une pull request",
         "description": "Envoyer la branche de ce chat et ouvrir une pull request.",
         "keywords": "pull request, ouvrir une pr, créer une pr"
+      },
+      "searchFiles": {
+        "title": "Rechercher dans les fichiers",
+        "description": "Trouver du texte dans les fichiers du projet.",
+        "keywords": "recherche de texte, grep, trouver dans les fichiers"
+      },
+      "settings": {
+        "title": "Réglages",
+        "description": "Changez le fonctionnement et l’apparence de l’app.",
+        "keywords": "réglages, préférences, options"
       }
     },
     "footer": {
@@ -4284,7 +4302,8 @@
       "most": "Les plus utilisés",
       "panels": "Panneaux et onglets",
       "terminal": "Terminal et navigateur",
-      "window": "Réglages, recherche et zoom"
+      "window": "Réglages, recherche et zoom",
+      "quick": "Commandes rapides"
     },
     "name": {
       "newChat": "Nouvelle discussion",
@@ -4321,7 +4340,8 @@
       "devtools": "Outils de développement",
       "saveDraft": "Enregistrer le message comme brouillon"
     },
-    "file": "Fichier des raccourcis"
+    "file": "Fichier des raccourcis",
+    "add": "Ajouter une touche"
   },
   "policy": {
     "set": "Défini par votre organisation",

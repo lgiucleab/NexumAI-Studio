@@ -281,6 +281,9 @@
     },
     "drafts": {
       "full": "已有 100 份草稿。請先刪除一份。"
+    },
+    "ports": {
+      "changed": "該伺服器已不是清單中的那個。請重新查看清單。"
     }
   },
   "clients": {
@@ -932,7 +935,12 @@
       "timeout": "連接埠掃描已暫停：一次掃描耗時過長。稍後將重試。",
       "failed": "此電腦無法使用連接埠掃描。",
       "running_one": "{{count}} 個伺服器執行中",
-      "running_other": "{{count}} 個伺服器執行中"
+      "running_other": "{{count}} 個伺服器執行中",
+      "stop": "停止",
+      "stopNow": "確認停止",
+      "stopCancel": "取消",
+      "stopTitle": "停止連接埠 {{port}} 上的 {{name}}？",
+      "stopNote": "它正在做的事會立即結束。"
     },
     "attention": {
       "updates": "更新",
@@ -2883,6 +2891,16 @@
         "title": "開啟 pull request",
         "description": "傳送此聊天的分支並開啟 pull request。",
         "keywords": "pull request, 開啟 PR, 建立 PR, 合併請求"
+      },
+      "searchFiles": {
+        "title": "在檔案中搜尋",
+        "description": "在專案檔案中尋找文字。",
+        "keywords": "文字搜尋, grep, 在檔案中尋找"
+      },
+      "settings": {
+        "title": "設定",
+        "description": "變更應用程式的行為和外觀。",
+        "keywords": "設定, 偏好, 選項"
       }
     },
     "footer": {
@@ -4276,7 +4294,8 @@
       "most": "最常用",
       "panels": "面板與分頁",
       "terminal": "終端機與瀏覽器",
-      "window": "設定、搜尋與縮放"
+      "window": "設定、搜尋與縮放",
+      "quick": "快速指令"
     },
     "name": {
       "newChat": "新增聊天",
@@ -4313,7 +4332,8 @@
       "devtools": "開發人員工具",
       "saveDraft": "將訊息儲存為草稿"
     },
-    "file": "快速鍵檔案"
+    "file": "快速鍵檔案",
+    "add": "新增快速鍵"
   },
   "policy": {
     "set": "由你的組織設定",

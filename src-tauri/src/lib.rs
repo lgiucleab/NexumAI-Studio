@@ -221,6 +221,7 @@ pub fn run() {
             app_window::icon::app_set_icon,
             keep_awake::keep_awake_set,
             ports::scan::ports_scan,
+            ports::stop::ports_stop,
             resources::resources_read,
             policy::policy_get,
             app_menu::app_menu_set,

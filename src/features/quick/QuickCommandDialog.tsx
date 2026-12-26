@@ -1,8 +1,9 @@
 /**
  * Adds or changes a quick command (Orca's dialog): its name, a command line or an agent prompt,
- * and whether it shows in one project or in all. Mounted once, in `App`.
+ * and whether it shows in one project or in all. Mounted once, in `App`, so it also runs the
+ * commands that have a key.
  */
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ClientBadge } from '../../components/ClientBadge'
 import { Field } from '../../components/Field'
@@ -19,6 +20,8 @@ import {
 import { Switch } from '../../components/ui/switch'
 import { Textarea } from '../../components/ui/textarea'
 import type { ClientKind, SavedCommand } from '../../lib/api'
+import { quickPressed } from '../../lib/keyboard/shortcuts'
+import { isMac } from '../../lib/platform'
 import { useApp } from '../../stores/app'
 import { Segmented } from '../settings/rows'
 import { useQuickDialog } from './dialog'
@@ -26,10 +29,37 @@ import { useQuickDialog } from './dialog'
 /** Closes the dialog. */
 const close = () => useQuickDialog.setState({ open: false })
 
+/** Runs the active project's (or every project's) quick command whose key is pressed. */
+function useQuickKeys() {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const { activeProject, commands, runCommand } = useApp.getState()
+      // Off macOS a terminal's program has its own use for Ctrl and a letter.
+      const inShell = !isMac && (e.target as Element | null)?.closest?.('.xterm')
+      // A key held down must not start it again and again.
+      if (!activeProject || inShell || e.repeat) {
+        return
+      }
+      const usable = [...(commands[activeProject] ?? []), ...(commands[''] ?? [])]
+      const id = quickPressed(
+        e,
+        usable.map((c) => c.id)
+      )
+      if (id) {
+        e.preventDefault()
+        void runCommand(id)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+}
+
 /** The dialog, while open. */
 export function QuickCommandDialog() {
   const { t } = useTranslation()
   const { open, command } = useQuickDialog()
+  useQuickKeys()
   return (
     <Dialog open={open} onOpenChange={(o) => !o && close()}>
       <DialogContent className="w-[460px]" aria-describedby={undefined}>

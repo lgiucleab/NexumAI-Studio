@@ -1,5 +1,6 @@
 //! Tests for the port scanner's parsers and its project attribution.
 
+use super::stop::*;
 use super::*;
 use std::path::PathBuf;
 
@@ -157,4 +158,48 @@ fn windows_cim_lines_give_names_and_command_lines() {
         ("node.exe".into(), "node C:\\repo\\web\\vite.js".into())
     );
     assert_eq!(m[&12].1, "");
+}
+
+#[test]
+fn only_the_same_process_of_a_project_may_be_stopped() {
+    let ports = attribute(
+        vec![
+            raw("*", 3000, Some(7), Some("/repo/web"), None),
+            raw("*", 5432, Some(8), Some("/"), None),
+            raw("*", 4000, Some(std::process::id()), Some("/repo/web"), None),
+        ],
+        &[root("web", "/repo/web")],
+    );
+    assert!(may_stop(&ports, 3000, 7));
+    assert!(!may_stop(&ports, 3000, 9), "another process took the port");
+    assert!(!may_stop(&ports, 3001, 7), "another port");
+    assert!(!may_stop(&ports, 5432, 8), "outside the projects");
+    assert!(!may_stop(&ports, 4000, std::process::id()), "this app");
+}
+
+#[test]
+fn a_tree_is_a_process_with_everything_it_started() {
+    let table = parse_tree("  10   1 Ss\n  11  10 S\n  12  11 S+\n  13   1 S\n  14  10 Z\n");
+    assert_eq!(tree_of(&table, 10), vec![10, 11, 12]);
+    assert_eq!(tree_of(&table, 99), Vec::<u32>::new());
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_server_that_ignores_the_request_is_ended_with_its_children() {
+    let mut child = tokio::process::Command::new("/bin/sh")
+        .args(["-c", "trap '' TERM; sleep 60 & while :; do sleep 1; done"])
+        .spawn()
+        .unwrap();
+    let pid = child.id().unwrap();
+    // The shell needs a moment to start the first `sleep`.
+    let mut tree = Vec::new();
+    while tree.len() < 2 {
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        tree = tree_of(&processes().await, pid);
+    }
+    stop_tree(pid).await;
+    child.wait().await.unwrap();
+    let left = processes().await;
+    assert!(tree.iter().all(|p| tree_of(&left, *p).is_empty()));
 }

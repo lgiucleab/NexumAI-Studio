@@ -281,6 +281,9 @@
     },
     "drafts": {
       "full": "Zaten 100 kayıtlı taslak var. Önce birini silin."
+    },
+    "ports": {
+      "changed": "Bu sunucu artık listedeki sunucu değil. Listeye yeniden bak."
     }
   },
   "clients": {
@@ -932,7 +935,12 @@
       "timeout": "Port taraması duraklatıldı: bir tarama çok uzun sürdü. Yakında yeniden denenecek.",
       "failed": "Port taraması bu bilgisayarda kullanılamıyor.",
       "running_one": "{{count}} sunucu çalışıyor",
-      "running_other": "{{count}} sunucu çalışıyor"
+      "running_other": "{{count}} sunucu çalışıyor",
+      "stop": "Durdur",
+      "stopNow": "Evet, durdur",
+      "stopCancel": "İptal",
+      "stopTitle": "{{port}} portundaki {{name}} durdurulsun mu?",
+      "stopNote": "Yaptığı iş hemen sona erer."
     },
     "attention": {
       "updates": "Güncellemeler",
@@ -2890,6 +2898,16 @@
         "title": "Pull request aç",
         "description": "Bu sohbetin dalını gönder ve bir pull request aç.",
         "keywords": "pull request, pr aç, pr oluştur"
+      },
+      "searchFiles": {
+        "title": "Dosyalarda ara",
+        "description": "Projenin dosyalarında metin bul.",
+        "keywords": "metin ara, grep, dosyalarda bul"
+      },
+      "settings": {
+        "title": "Ayarlar",
+        "description": "Uygulamanın çalışmasını ve görünümünü değiştir.",
+        "keywords": "ayarlar, tercihler, seçenekler"
       }
     },
     "footer": {
@@ -4283,7 +4301,8 @@
       "most": "En çok kullanılanlar",
       "panels": "Paneller ve sekmeler",
       "terminal": "Terminal ve tarayıcı",
-      "window": "Ayarlar, arama ve yakınlaştırma"
+      "window": "Ayarlar, arama ve yakınlaştırma",
+      "quick": "Hızlı komutlar"
     },
     "name": {
       "newChat": "Yeni sohbet",
@@ -4320,7 +4339,8 @@
       "devtools": "Geliştirici araçları",
       "saveDraft": "Mesajı taslak olarak kaydet"
     },
-    "file": "Kısayol dosyası"
+    "file": "Kısayol dosyası",
+    "add": "Tuş ekle"
   },
   "policy": {
     "set": "Kuruluşunuz tarafından ayarlandı",

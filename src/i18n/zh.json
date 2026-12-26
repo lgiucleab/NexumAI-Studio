@@ -281,6 +281,9 @@
     },
     "drafts": {
       "full": "已有 100 份草稿。请先删除一份。"
+    },
+    "ports": {
+      "changed": "该服务器已不是列表中的那个。请重新查看列表。"
     }
   },
   "clients": {
@@ -932,7 +935,12 @@
       "timeout": "端口扫描已暂停：一次扫描耗时过长。稍后将重试。",
       "failed": "此电脑无法使用端口扫描。",
       "running_one": "{{count}} 个服务器正在运行",
-      "running_other": "{{count}} 个服务器正在运行"
+      "running_other": "{{count}} 个服务器正在运行",
+      "stop": "停止",
+      "stopNow": "确认停止",
+      "stopCancel": "取消",
+      "stopTitle": "停止端口 {{port}} 上的 {{name}}？",
+      "stopNote": "它正在做的事会立即结束。"
     },
     "attention": {
       "updates": "更新",
@@ -2883,6 +2891,16 @@
         "title": "打开拉取请求",
         "description": "发送此聊天的分支并打开拉取请求。",
         "keywords": "拉取请求, pull request, 打开 PR, 创建 PR"
+      },
+      "searchFiles": {
+        "title": "在文件中搜索",
+        "description": "在项目文件中查找文本。",
+        "keywords": "文本搜索, grep, 在文件中查找"
+      },
+      "settings": {
+        "title": "设置",
+        "description": "更改应用的行为和外观。",
+        "keywords": "设置, 偏好, 选项"
       }
     },
     "footer": {
@@ -4276,7 +4294,8 @@
       "most": "最常用",
       "panels": "面板和标签页",
       "terminal": "终端和浏览器",
-      "window": "设置、搜索和缩放"
+      "window": "设置、搜索和缩放",
+      "quick": "快捷命令"
     },
     "name": {
       "newChat": "新建聊天",
@@ -4313,7 +4332,8 @@
       "devtools": "开发者工具",
       "saveDraft": "将消息保存为草稿"
     },
-    "file": "快捷键文件"
+    "file": "快捷键文件",
+    "add": "添加快捷键"
   },
   "policy": {
     "set": "由你的组织设置",

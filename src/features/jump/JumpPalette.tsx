@@ -57,7 +57,10 @@ function OpenPalette({ close }: { close: () => void }) {
   }
   const rows = layout(items, { ...base, query, expand, frozen: frozen.current.keys })
   const projects = state.projects.map((p) => ({ id: p.id, name: p.name }))
-  const hasItems = rows.some((r) => r.type === 'item')
+  // Actions are always there: with nothing typed they don't hide that there is no chat.
+  const hasItems = rows.some(
+    (r) => r.type === 'item' && (query.trim() !== '' || r.item.kind !== 'action')
+  )
 
   const run = (item: Item) => {
     close()

@@ -281,6 +281,9 @@
     },
     "drafts": {
       "full": "There are 100 saved drafts already. Delete one first."
+    },
+    "ports": {
+      "changed": "That server is no longer the one in the list. Look at the list again."
     }
   },
   "clients": {
@@ -932,7 +935,12 @@
       "timeout": "Port scanning is paused: a scan took too long. It will try again soon.",
       "failed": "Port scanning is unavailable on this computer.",
       "running_one": "{{count}} server running",
-      "running_other": "{{count}} servers running"
+      "running_other": "{{count}} servers running",
+      "stop": "Stop",
+      "stopNow": "Stop it",
+      "stopCancel": "Cancel",
+      "stopTitle": "Stop {{name}} on port {{port}}?",
+      "stopNote": "What it was doing ends now."
     },
     "attention": {
       "updates": "Updates",
@@ -2890,6 +2898,16 @@
         "title": "Open pull request",
         "description": "Send this chat's branch and open a pull request.",
         "keywords": "pull request, open pr, create pr"
+      },
+      "searchFiles": {
+        "title": "Search in files",
+        "description": "Find text in the project's files.",
+        "keywords": "find in files, grep, text search"
+      },
+      "settings": {
+        "title": "Settings",
+        "description": "Change how the app works and looks.",
+        "keywords": "settings, preferences, options"
       }
     },
     "footer": {
@@ -4286,7 +4304,8 @@
       "most": "Most used",
       "panels": "Panels and tabs",
       "terminal": "Terminal and browser",
-      "window": "Settings, search and zoom"
+      "window": "Settings, search and zoom",
+      "quick": "Quick commands"
     },
     "name": {
       "newChat": "New chat",
@@ -4323,7 +4342,8 @@
       "devtools": "Developer tools",
       "saveDraft": "Save the message as a draft"
     },
-    "file": "Shortcuts file"
+    "file": "Shortcuts file",
+    "add": "Add a key"
   },
   "policy": {
     "set": "Set by your organization",

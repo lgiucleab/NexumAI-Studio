@@ -11,6 +11,7 @@ import {
   pageKey,
   pressed,
   pressedDigit,
+  quickPressed,
   sameKeys,
   setKeys,
   SHORTCUTS,
@@ -142,4 +143,20 @@ test('keys are written as each system does', () => {
   expect(accelText('CmdOrCtrl+Shift+Z', false)).toBe('Ctrl+Shift+Z')
   expect(keyCaps('CmdOrCtrl+Alt+ArrowUp', true)).toEqual(['⌥', '⌘', '↑'])
   expect(accelText('CmdOrCtrl+Enter', false)).toBe('Ctrl+Enter')
+})
+
+test("a quick command's key runs it, unless a fixed shortcut has the same keys", async () => {
+  await setKeys('quick:c1', 'CmdOrCtrl+Alt+T')
+  const t = press('t', { altKey: true, code: 'KeyT' })
+  expect(quickPressed(t, ['c1'])).toBe('c1')
+  // One that was deleted, or belongs to another project, is not among the ids.
+  expect(quickPressed(t, ['c2'])).toBeUndefined()
+  await setKeys('quick:c1', 'CmdOrCtrl+K')
+  expect(sameKeys('quick:c1')).toEqual(['jump'])
+  expect(quickPressed(press('k'), ['c1'])).toBeUndefined()
+  // ⌘5 opens the fifth chat, though the table says ⌘1.
+  await setKeys('quick:c1', 'CmdOrCtrl+5')
+  expect(sameKeys('quick:c1')).toEqual(['openChat'])
+  await setKeys('quick:c1', null)
+  expect(useKeys.getState().changed).toEqual({})
 })

@@ -5,7 +5,12 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import type { Port, PortScan } from '../../lib/api'
 
 const scan = vi.fn<() => Promise<PortScan>>()
-vi.mock('../../lib/api', async (orig) => ({ ...(await orig<object>()), portsScan: () => scan() }))
+const stop = vi.fn(async (_port: number, _pid: number) => {})
+vi.mock('../../lib/api', async (orig) => ({
+  ...(await orig<object>()),
+  portsScan: () => scan(),
+  portsStop: (port: number, pid: number) => stop(port, pid)
+}))
 const copyText = vi.fn(async (_text: string) => {})
 vi.mock('../../lib/toast', async (orig) => ({
   ...(await orig<object>()),
@@ -77,4 +82,20 @@ test('a failed scan keeps the last good rows and says why', async () => {
   await user.click(screen.getByRole('button', { name: /Ports, 2/ }))
   expect(screen.getByText(en.statusBar.ports.timeout)).toBeInTheDocument()
   expect(screen.getByText('demo-app')).toBeInTheDocument()
+})
+
+test('Stop is only on project rows, asks once, and reads the list again', async () => {
+  const user = userEvent.setup()
+  render(<PortsSegment />)
+  await user.click(screen.getByRole('button', { name: /Ports, 2/ }))
+  await user.click(screen.getByRole('button', { name: /External Ports/ }))
+  const stops = screen.getAllByRole('button', { name: en.statusBar.ports.stop })
+  expect(stops).toHaveLength(2)
+  await user.click(stops[0])
+  expect(stop).not.toHaveBeenCalled()
+  expect(screen.getByText('Stop bun on port 3000?')).toBeInTheDocument()
+  scan.mockClear()
+  await user.click(screen.getByRole('button', { name: en.statusBar.ports.stopNow }))
+  expect(stop).toHaveBeenCalledExactlyOnceWith(3000, 1)
+  expect(scan).toHaveBeenCalledOnce()
 })
