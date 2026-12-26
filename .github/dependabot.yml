@@ -1,0 +1,13 @@
+# Dependabot: keeps the workflows' actions, pinned by commit, up to date.
+# Security fixes for packages come on their own (a repository setting).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: ci
