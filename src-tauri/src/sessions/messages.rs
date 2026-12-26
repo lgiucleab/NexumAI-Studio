@@ -89,9 +89,8 @@ pub fn list(db: &Db, session_id: Uuid) -> Result<Vec<StoredMessage>, StorageErro
             Ok(StoredMessage {
                 seq: r.get(0)?,
                 role: r.get(1)?,
-                event: serde_json::from_str(&json).map_err(|e| {
-                    rusqlite::Error::FromSqlConversionFailure(2, rusqlite::types::Type::Text, Box::new(e))
-                })?,
+                // A newer version's, synced here: one message must not close the whole chat.
+                event: serde_json::from_str(&json).unwrap_or(AgentEvent::Unknown { raw: json }),
                 created_at: r.get(3)?,
             })
         })?
@@ -305,6 +304,33 @@ mod tests {
 
     fn seqs(db: &Db, id: Uuid) -> Vec<i64> {
         list(db, id).unwrap().iter().map(|m| m.seq).collect()
+    }
+
+    #[test]
+    fn a_message_of_a_kind_this_version_does_not_know_leaves_the_others() {
+        let (_d, db) = test_db();
+        let id = fixture::session(&db).id;
+        append(&db, id, "assistant", &text("one")).unwrap();
+        append(&db, id, "assistant", &text("two")).unwrap();
+        // As a newer version on another device stored it.
+        let new = r#"{"type":"future","what":1}"#;
+        db.with(|c| {
+            c.execute(
+                "UPDATE messages SET kind = 'future', payload_json = ?1
+                 WHERE seq = (SELECT MIN(seq) FROM messages)",
+                [new],
+            )
+        })
+        .unwrap();
+        let events: Vec<_> = list(&db, id)
+            .unwrap()
+            .into_iter()
+            .map(|m| m.event)
+            .collect();
+        assert_eq!(
+            events,
+            [AgentEvent::Unknown { raw: new.into() }, text("two")]
+        );
     }
 
     #[test]
