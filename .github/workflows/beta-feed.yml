@@ -1,0 +1,36 @@
+# When a release is published, copies its update file to the fixed release `beta`, which copies of
+# the app with "Get test versions" on ask (src-tauri/src/diagnostics.rs). Finished versions go
+# there too, so testers are never behind; a version older than the one there does not.
+name: Test versions feed
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency: beta-feed
+
+jobs:
+  feed:
+    if: startsWith(github.event.release.tag_name, 'v')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      - run: |
+          gh release download "$TAG" --pattern latest.json
+          if ! gh release view beta > /dev/null 2>&1; then
+            gh release create beta latest.json --prerelease --target main --title "Test versions feed" \
+              --notes "Only the update file for copies with \"Get test versions\" on. The versions themselves are the other releases."
+            exit
+          fi
+          gh release download beta --pattern latest.json --output there.json || echo '{"version":"0.0.0"}' > there.json
+          older=$(bun -e 'const v = async (f) => (await Bun.file(f).json()).version; console.log(Bun.semver.order(await v("latest.json"), await v("there.json")) < 0)')
+          if [ "$older" = false ]; then
+            gh release upload beta latest.json --clobber
+          fi

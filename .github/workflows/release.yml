@@ -1,6 +1,6 @@
 # Release: on a v* tag, check the tag matches the app version and the update
 # public key is set, build installers and signed update files (one universal
-# macOS app, one Windows setup .exe and a Linux AppImage for Intel and for ARM),
+# macOS app, one Windows setup .exe and a Linux AppImage and .deb for Intel and for ARM),
 # and attach them to a draft GitHub release, together with the signed helper
 # that the app puts on SSH hosts (Linux and macOS). The update files come from
 # src-tauri/tauri.release.conf.json, merged over the base config; that also puts
@@ -29,12 +29,13 @@ jobs:
           # One Windows installer: the setup .exe (NSIS), which the updater also uses.
           - os: windows-latest
             args: --bundles nsis
-          # One Linux installer: the AppImage, which runs on any distribution.
+          # The AppImage runs on any Linux and updates itself. The .deb is for who wants a package:
+          # the app never updates that one (src-tauri/src/diagnostics.rs).
           - os: ubuntu-22.04
-            args: --bundles appimage
+            args: --bundles appimage,deb
           # The same for ARM computers.
           - os: ubuntu-22.04-arm
-            args: --bundles appimage
+            args: --bundles appimage,deb
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -70,8 +71,9 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: NexumAI Studio ${{ github.ref_name }}
           releaseDraft: true
-          # GitHub's "latest release" link (the updater's feed) skips prereleases.
-          prerelease: false
+          # A test version such as v1.1.0-beta.1. GitHub's "latest release" link (the updater's
+          # feed) skips these; beta-feed.yml tells testers.
+          prerelease: ${{ contains(github.ref_name, '-') }}
           # The signatures are inside latest.json; separate .sig files only clutter the release.
           uploadUpdaterSignatures: false
           args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json
@@ -92,7 +94,7 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: NexumAI Studio ${{ github.ref_name }}
           releaseDraft: true
-          prerelease: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
           # The signatures are inside latest.json; separate .sig files only clutter the release.
           uploadUpdaterSignatures: false
           args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json
