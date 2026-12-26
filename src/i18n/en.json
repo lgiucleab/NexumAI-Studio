@@ -125,7 +125,8 @@
       "exists": "Something with that name is already there."
     },
     "update": {
-      "failed": "Couldn't check for or install the update."
+      "failed": "Couldn't check for or install the update.",
+      "package": "Update it with your package manager."
     },
     "attachment": {
       "type": "Only images, .md and PDF can be attached.",
@@ -433,9 +434,6 @@
       "canBeUsed": "Can be used",
       "title": "Accounts"
     },
-    "updates": {
-      "body": "Looks for a new version now."
-    },
     "about": {
       "body": "NexumAI Studio is free for non-commercial use, under the PolyForm Noncommercial License 1.0.0. For commercial use, contact us.",
       "credits": "Credits",
@@ -445,7 +443,9 @@
       "magicUi": "Magic UI: MIT licence, for the BlurFade motion.",
       "version": "NexumAI Studio {{version}}",
       "geist": "Geist: SIL Open Font License 1.1, Copyright 2024 The Geist Project Authors, for the interface font.",
-      "omp": "Oh My Pi: MIT licence, for its own logo. Full text in LICENSES/oh-my-pi.txt."
+      "omp": "Oh My Pi: MIT licence, for its own logo. Full text in LICENSES/oh-my-pi.txt.",
+      "links": "Links",
+      "privacy": "Privacy"
     },
     "search": "Search settings",
     "languageSystem": "System",
@@ -2309,7 +2309,23 @@
     "skipWait": "Skip the wait once",
     "agents": {
       "title": "Update agents by themselves",
-      "hint": "New models arrive when Claude Code or Codex is updated. It happens while they are not running."
+      "hint": "New models arrive when an agent is updated. It happens while the agent is not running."
+    },
+    "list": {
+      "title": "Updates",
+      "hint": "Agents and computers first, then the app, because it restarts. An agent looks for its own update when you press the button.",
+      "all": "Update all",
+      "own": "Updates itself in its own way",
+      "updating": "Updating…",
+      "updated": "Updated",
+      "current": "Up to date",
+      "busy": "Running now. Try again when it stops.",
+      "failed": "Couldn't update"
+    },
+    "test": {
+      "title": "Get test versions",
+      "hint": "New features earlier, with more mistakes in them.",
+      "onHint": "You get test versions. If you turn this off, you keep this version until a newer finished one is out."
     }
   },
   "phone": {
@@ -4303,7 +4319,9 @@
       "destroyYes": "Destroy",
       "removeBody": "It only leaves this list. The machine goes on running and may cost money; “Destroy machine” ends it."
     },
-    "emptyHint": "Run agents on a server of yours."
+    "emptyHint": "Run agents on a server of yours.",
+    "oldBusy": "Running there: {{n}}. Update the helper when they finish.",
+    "oldTitle": "{{name}} has an old helper"
   },
   "usage": {
     "ask": {
@@ -4434,5 +4452,26 @@
     "memory": "Almost no memory left",
     "memoryHint": "Agents and builds may stop.",
     "see": "See what uses it"
+  },
+  "diagnostics": {
+    "title": "Diagnostics",
+    "hint": "What the app wrote down about problems. It stays on this computer. Messages, code, emails and passwords are never written.",
+    "last": "Last problems",
+    "none": "Nothing in the last 7 days",
+    "count": "In the last 7 days: {{n}}",
+    "show": "Show",
+    "hide": "Hide",
+    "copy": "Copy report",
+    "folder": "Open logs folder",
+    "crash": "The app closed by surprise",
+    "ended": "{{name}} ended with code {{code}}",
+    "endedPlain": "{{name}} stopped by surprise",
+    "notUpdated": "{{name}} couldn't be updated",
+    "lost": "The connection to {{name}} was lost",
+    "lostOther": "The connection to a computer was lost",
+    "phone": "The link to the phone was lost",
+    "askBody": "Do you want to report it? This is all that would be sent. It opens as a public GitHub issue, and nothing is published until you press Submit there.",
+    "never": "Don't ask again",
+    "open": "Open the report"
   }
 }

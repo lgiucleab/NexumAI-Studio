@@ -19,6 +19,8 @@ test('Settings → Agents lists every agent with its next step', async ({ page }
       installed: true,
       version: '1.0.0',
       needs: null,
+      binary: 'agent',
+      updates: false,
       severalAccounts: true,
       loginSlash: null,
       steers: true,

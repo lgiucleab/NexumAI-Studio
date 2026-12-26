@@ -268,6 +268,12 @@ impl Hosts {
             Some(s) => (s.state, s.helper.clone()),
             None => return (None, 0),
         };
+        if state == Some(HelperState::Old)
+            && let Some(link) = self.links.get(id)
+        {
+            let count = tokio::time::timeout(LIST_LIMIT, install::old_running(&link)).await;
+            return (state, count.unwrap_or(1));
+        }
         if state != Some(HelperState::On) {
             return (state, 0);
         }

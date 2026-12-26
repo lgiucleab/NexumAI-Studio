@@ -1,6 +1,6 @@
 /**
- * Settings → About: Nexum's version and licence, links to the docs, problem
- * reports, feedback and release notes, and the credits for the third-party work it includes.
+ * Settings → About: Nexum's version, updates of everything it runs, the diagnostics, links,
+ * its licence, and the credits for the third-party work it includes.
  */
 import { getVersion } from '@tauri-apps/api/app'
 import { useEffect, useState } from 'react'
@@ -8,17 +8,15 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { openLink } from '../../../lib/api'
 import { FoldRow } from '../rows'
-import { CheckUpdates } from './Updates'
-
-/** Nexum's repository: the docs (README), the issue tracker and the releases. */
-const REPO = 'https://github.com/lgiucleab/NexumAI-Studio'
+import { REPO } from '../../diagnostics/report'
+import { DiagnosticsSection } from './Diagnostics'
+import { TestVersions, UpdateList } from './UpdateList'
 
 /** The help links, as [label key, URL]. */
 const LINKS = [
-  ['docs', `${REPO}#readme`],
-  ['reportProblem', `${REPO}/issues/new`],
-  ['feedback', `${REPO}/issues/new?title=Feedback%3A%20`],
-  ['releaseNotes', `${REPO}/releases`]
+  ['profileMenu.docs', `${REPO}#readme`],
+  ['profileMenu.releaseNotes', `${REPO}/releases`],
+  ['settings.about.privacy', `${REPO}/blob/main/docs/PRIVACY.md`]
 ] as const
 
 /** Credit lines, in `settings.about`. */
@@ -37,7 +35,10 @@ export function AboutSection() {
       {version && (
         <p className="text-[14px] font-medium">{t('settings.about.version', { version })}</p>
       )}
-      <CheckUpdates />
+      <UpdateList version={version} />
+      <TestVersions />
+      <DiagnosticsSection />
+      <h3 className="mt-4 text-sm font-semibold">{t('settings.about.links')}</h3>
       <div className="flex flex-wrap gap-2">
         {LINKS.map(([key, url]) => (
           <Button
@@ -47,7 +48,7 @@ export function AboutSection() {
             variant="outline"
             onClick={() => void openLink(url)}
           >
-            {t(`profileMenu.${key}`)}
+            {t(key)}
           </Button>
         ))}
       </div>

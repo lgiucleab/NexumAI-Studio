@@ -58,10 +58,14 @@ export const agentInfoSchema = z.object({
     needs: z.string().nullable(),
     severalAccounts: z.boolean(),
     loginSlash: z.string().nullable(),
+    binary: z.string(),
+    updates: z.boolean(),
     steers: z.boolean(),
     terminal: z.boolean(),
     docs: z.string()
 });
+
+export const outcomeSchema = z.union([z.literal("updated"), z.literal("current"), z.literal("busy"), z.literal("failed")]);
 
 export const apiErrorSchema = z.object({
     code: z.string(),
@@ -402,6 +406,11 @@ export const devicePublicSchema = z.object({
     sign: z.string()
 });
 
+export const diagnosticsSchema = z.object({
+    system: z.string(),
+    problems: z.array(z.string())
+});
+
 export const diffCountsSchema = z.object({
     added: z.number(),
     removed: z.number(),
@@ -464,6 +473,13 @@ export const formatSettingsSchema = z.object({
     on: z.boolean(),
     command: z.string(),
     files: z.string()
+});
+
+export const foundUpdateSchema = z.object({
+    rid: z.number(),
+    currentVersion: z.string(),
+    version: z.string(),
+    feed: z.string()
 });
 
 export const changedFileSchema = z.object({
@@ -2623,6 +2639,11 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         tool: z.never().optional(),
         unified: z.never().optional()
     }))]));
+
+export const agentUpdateSchema = z.object({
+    client: clientKindSchema,
+    outcome: outcomeSchema
+});
 
 export const backChatSchema = z.object({
     id: z.string(),

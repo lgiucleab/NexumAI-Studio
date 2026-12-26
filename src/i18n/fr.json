@@ -125,7 +125,8 @@
       "exists": "Un élément porte déjà ce nom."
     },
     "update": {
-      "failed": "Impossible de rechercher ou d'installer la mise à jour."
+      "failed": "Impossible de rechercher ou d'installer la mise à jour.",
+      "package": "Mettez-la à jour avec votre gestionnaire de paquets."
     },
     "attachment": {
       "type": "Seuls les images, les .md et les PDF peuvent être joints.",
@@ -433,9 +434,6 @@
       "canBeUsed": "Utilisable",
       "title": "Comptes"
     },
-    "updates": {
-      "body": "Cherche une nouvelle version maintenant."
-    },
     "about": {
       "body": "NexumAI Studio est gratuit pour un usage non commercial, sous la licence PolyForm Noncommercial 1.0.0. Pour un usage commercial, contactez-nous.",
       "credits": "Crédits",
@@ -445,7 +443,9 @@
       "magicUi": "Magic UI : licence MIT, pour l'animation BlurFade.",
       "version": "NexumAI Studio {{version}}",
       "geist": "Geist : SIL Open Font License 1.1, Copyright 2024 The Geist Project Authors, pour la police de l'interface.",
-      "omp": "Oh My Pi : licence MIT, pour son propre logo. Texte complet dans LICENSES/oh-my-pi.txt."
+      "omp": "Oh My Pi : licence MIT, pour son propre logo. Texte complet dans LICENSES/oh-my-pi.txt.",
+      "links": "Liens",
+      "privacy": "Confidentialité"
     },
     "search": "Rechercher dans les réglages",
     "languageSystem": "Système",
@@ -2309,7 +2309,23 @@
     "skipWait": "Ignorer l'attente une fois",
     "agents": {
       "title": "Mettre à jour les agents automatiquement",
-      "hint": "Les nouveaux modèles arrivent avec les mises à jour de Claude Code ou de Codex. Elles se font quand ils ne tournent pas."
+      "hint": "Les nouveaux modèles arrivent avec la mise à jour d’un agent. Elle se fait quand il ne tourne pas."
+    },
+    "list": {
+      "title": "Mises à jour",
+      "hint": "D’abord les agents et les ordinateurs, puis l’application, car elle redémarre. Un agent cherche sa mise à jour quand vous cliquez sur le bouton.",
+      "all": "Tout mettre à jour",
+      "own": "Se met à jour à sa façon",
+      "updating": "Mise à jour…",
+      "updated": "Mis à jour",
+      "current": "À jour",
+      "busy": "En cours. Réessayez quand il s’arrête.",
+      "failed": "Échec de la mise à jour"
+    },
+    "test": {
+      "title": "Recevoir les versions de test",
+      "hint": "Les nouveautés plus tôt, avec plus d’erreurs.",
+      "onHint": "Vous recevez les versions de test. Si vous désactivez ceci, vous gardez cette version jusqu’à la sortie d’une version finale plus récente."
     }
   },
   "phone": {
@@ -4301,7 +4317,9 @@
       "destroyYes": "Détruire",
       "removeBody": "Elle quitte seulement cette liste. La machine continue de tourner et peut coûter de l’argent ; « Détruire la machine » y met fin."
     },
-    "emptyHint": "Exécutez des agents sur l'un de vos serveurs."
+    "emptyHint": "Exécutez des agents sur l'un de vos serveurs.",
+    "oldBusy": "En cours là-bas : {{n}}. Mettez l’assistant à jour quand ils ont fini.",
+    "oldTitle": "{{name}} a un ancien assistant"
   },
   "usage": {
     "ask": {
@@ -4432,5 +4450,26 @@
     "memory": "Presque plus de mémoire",
     "memoryHint": "Les agents et les builds peuvent s'arrêter.",
     "see": "Voir ce qui l'utilise"
+  },
+  "diagnostics": {
+    "title": "Diagnostic",
+    "hint": "Ce que l’application a noté sur les problèmes. Tout reste sur cet ordinateur. Les messages, le code, les e-mails et les mots de passe ne sont jamais notés.",
+    "last": "Derniers problèmes",
+    "none": "Rien ces 7 derniers jours",
+    "count": "Ces 7 derniers jours : {{n}}",
+    "show": "Afficher",
+    "hide": "Masquer",
+    "copy": "Copier le rapport",
+    "folder": "Ouvrir le dossier des journaux",
+    "crash": "L’application s’est fermée de façon inattendue",
+    "ended": "{{name}} s’est terminé avec le code {{code}}",
+    "endedPlain": "{{name}} s’est arrêté de façon inattendue",
+    "notUpdated": "{{name}} n’a pas pu être mis à jour",
+    "lost": "La connexion à {{name}} a été perdue",
+    "lostOther": "La connexion à un ordinateur a été perdue",
+    "phone": "La liaison avec le téléphone a été perdue",
+    "askBody": "Voulez-vous le signaler ? Voici tout ce qui serait envoyé. Cela s’ouvre comme un ticket GitHub public, et rien n’est publié avant que vous le validiez là-bas.",
+    "never": "Ne plus demander",
+    "open": "Ouvrir le rapport"
   }
 }

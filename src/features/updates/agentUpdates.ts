@@ -1,9 +1,9 @@
 /**
- * Agents (Claude Code, Codex) update by themselves with their own update command, a little after
+ * The agents that have an update command update by themselves with their own update command, a little after
  * the app starts and then every few hours, when they aren't running (Settings → General).
  */
 import { create } from 'zustand'
-import { agentsUpdate, type ClientKind } from '../../lib/api'
+import { agentsUpdate, type AgentUpdate } from '../../lib/api'
 import { usePolicy } from '../../lib/policy'
 import { useApp } from '../../stores/app'
 import { reloadModels } from '../../stores/models'
@@ -25,21 +25,27 @@ export function setAgentUpdates(on: boolean) {
   useAgentUpdates.setState({ on })
 }
 
-/** Updates the agents now, and reads the versions and models of those that changed. */
+/** Updates the agents now, reads the versions and models of those that changed, says how it went. */
+export async function runAgentUpdates(): Promise<AgentUpdate[]> {
+  const done = await agentsUpdate()
+  const changed = done.filter((a) => a.outcome === 'updated').map((a) => a.client)
+  if (changed.length > 0) {
+    await useSetup.getState().loadAgents()
+    for (const a of useApp.getState().accounts.filter((x) => changed.includes(x.client))) {
+      void reloadModels(a)
+    }
+  }
+  return done
+}
+
+/** One round, unless it is switched off or held back. */
 export async function updateAgents() {
   // An organization that holds updates back holds these back too.
   if (!useAgentUpdates.getState().on || (usePolicy.getState().updates ?? 'install') !== 'install') {
     return
   }
   // What failed is tried again next time.
-  const changed = await agentsUpdate().catch((): ClientKind[] => [])
-  if (changed.length === 0) {
-    return
-  }
-  await useSetup.getState().loadAgents()
-  for (const a of useApp.getState().accounts.filter((x) => changed.includes(x.client))) {
-    void reloadModels(a)
-  }
+  await runAgentUpdates().catch(() => {})
 }
 
 /** Starts the rounds; returns what stops them. */

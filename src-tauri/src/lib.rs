@@ -17,6 +17,7 @@ pub mod browser;
 pub mod cleanup;
 pub mod cli;
 pub mod commands;
+pub mod diagnostics;
 pub mod drafts;
 pub mod drops;
 pub mod editors;
@@ -322,6 +323,10 @@ pub fn run() {
             commands::accounts_models,
             commands::agents_list,
             commands::agents_update,
+            diagnostics::diagnostics,
+            diagnostics::crash_take,
+            diagnostics::logs_open,
+            diagnostics::update_check,
             commands::clients_check,
             commands::clients_install,
             commands::accounts_login,

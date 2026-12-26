@@ -14,12 +14,20 @@ const idle = { all: none, background: none, version: 5 as number | null }
 let work = idle
 /** What a release says about the background programs its app goes on with. */
 const talksTo = { background: { version: 5, oldest: 4 } }
-vi.mock('@tauri-apps/plugin-updater', () => ({ check: () => check() }))
+vi.mock('@tauri-apps/plugin-updater', () => ({
+  /** What was found, as it is. */
+  Update: class {
+    constructor(found: object) {
+      Object.assign(this, found)
+    }
+  }
+}))
 vi.mock('@tauri-apps/plugin-process', () => ({ relaunch: () => relaunch() }))
 vi.mock('../../lib/api', async (orig) => ({
   ...(await orig<typeof Api>()),
   openLink: (url: string) => openLink(url),
-  backgroundWork: async () => work
+  backgroundWork: async () => work,
+  updateCheck: (test: boolean) => check(test)
 }))
 
 const { useApp, initialState } = await import('../../stores/app')
@@ -36,7 +44,7 @@ function found(version = '0.2.0', fail = false) {
       throw new Error('dpkg failed')
     }
   })
-  check.mockResolvedValue({ version, download, install, rawJson: talksTo })
+  check.mockResolvedValue({ version, download, install, feed: JSON.stringify(talksTo) })
   return install
 }
 
@@ -47,7 +55,7 @@ beforeEach(() => {
   openLink.mockClear()
   useApp.setState({ ...initialState })
   useUpdates.setState(initialUpdates)
-  setUpdatePrefs({ mode: 'install', wait: 0 })
+  setUpdatePrefs({ mode: 'install', wait: 0, test: false })
 })
 
 test('shows the found version and restarts after installing', async () => {
@@ -171,7 +179,7 @@ test('an automatic update stops before installing if work started during the dow
   check.mockResolvedValue({
     version: '0.3.0',
     install,
-    rawJson: talksTo,
+    feed: JSON.stringify(talksTo),
     download: vi.fn(async () => {
       work = { ...idle, all: { agents: 0, terminals: 1 } }
     })
@@ -199,7 +207,12 @@ test.each([
   ['it does not say', {}]
 ])('a release waits for a click when %s', async (_, rawJson) => {
   const install = found('0.4.0')
-  check.mockResolvedValue({ version: '0.4.0', install, download: vi.fn(), rawJson })
+  check.mockResolvedValue({
+    version: '0.4.0',
+    install,
+    download: vi.fn(),
+    feed: JSON.stringify(rawJson)
+  })
   work = { ...idle, all: two, background: two }
   render(<UpdateBanner />)
   await act(() => useUpdates.getState().autoUpdate())
@@ -217,7 +230,7 @@ function out(days: number) {
     version: '0.4.0',
     install,
     download: vi.fn(async () => {}),
-    rawJson: { ...talksTo, pub_date }
+    feed: JSON.stringify({ ...talksTo, pub_date })
   })
   return install
 }
@@ -264,7 +277,7 @@ test('an update that has been out long enough installs by itself', async () => {
 
 test('a broken saved choice is what the app always did', () => {
   localStorage.setItem('nexum.updates', '{"mode":"sometimes","wait":2}')
-  expect(loadUpdatePrefs()).toEqual({ mode: 'install', wait: 0 })
+  expect(loadUpdatePrefs()).toEqual({ mode: 'install', wait: 0, test: false })
 })
 
 test('a skipped wait stays skipped for that version at the next check', async () => {
@@ -289,4 +302,20 @@ test("the organization's mode comes before the user's", async () => {
   expect(updateMode()).toBe('off')
   usePolicy.setState({ updates: null })
   expect(updateMode()).toBe('install')
+})
+
+test('test versions are asked for only with the switch on', async () => {
+  check.mockResolvedValue(null)
+  await useUpdates.getState().checkNow(false)
+  setUpdatePrefs({ test: true })
+  await useUpdates.getState().checkNow(false)
+  expect(check.mock.calls).toEqual([[false], [true]])
+  expect(loadUpdatePrefs().test).toBe(true)
+})
+
+test('a copy from a package manager never downloads, and that is no error', async () => {
+  check.mockRejectedValue({ code: 'update.package', message: '' })
+  await useUpdates.getState().checkNow(true)
+  expect(useUpdates.getState()).toMatchObject({ phase: 'package', update: null })
+  expect(errorToasts()).toEqual([])
 })

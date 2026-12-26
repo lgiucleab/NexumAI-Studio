@@ -8,11 +8,11 @@
  * The update is signed with the owner's update key and checked before install.
  */
 import { toastError } from '../../lib/toast'
-import { check, type Update } from '@tauri-apps/plugin-updater'
+import { Update } from '@tauri-apps/plugin-updater'
 import { relaunch } from '@tauri-apps/plugin-process'
 import { create } from 'zustand'
 import { z } from 'zod'
-import { backgroundWork, type Work } from '../../lib/api'
+import { backgroundWork, updateCheck, type ApiError, type Work } from '../../lib/api'
 import { some } from '../quit/store'
 import { policyRead } from '../../lib/policy'
 import { updateMode, useUpdatePrefs, waitsUntil } from './prefs'
@@ -22,9 +22,9 @@ export const RELEASES_URL = 'https://github.com/lgiucleab/NexumAI-Studio/release
 
 /**
  * Where an update stands. `held`: it has not been out as long as the user wants. `failed`: the
- * install broke, offer the download page.
+ * install broke, offer the download page. `package`: a package manager updates this copy.
  */
-export type Phase = 'idle' | 'held' | 'found' | 'downloading' | 'upToDate' | 'failed'
+export type Phase = 'idle' | 'held' | 'found' | 'downloading' | 'upToDate' | 'failed' | 'package'
 
 /** The update state and its actions. */
 type Updates = {
@@ -94,7 +94,18 @@ export async function endsWork(update: Update): Promise<boolean> {
 
 /** Puts an update failure in the window's error bar. */
 function fail(e: unknown) {
-  toastError({ code: 'update.failed', message: String(e) })
+  const message = e instanceof Error ? String(e) : ((e as ApiError).message ?? String(e))
+  toastError({ code: 'update.failed', message })
+}
+
+/** The newest version, or null when this is it. */
+async function check(): Promise<Update | null> {
+  const found = await updateCheck(useUpdatePrefs.getState().test)
+  if (!found) {
+    return null
+  }
+  const { feed, ...update } = found
+  return new Update({ ...update, rawJson: JSON.parse(feed) as Record<string, unknown> })
 }
 
 /** The update store. */
@@ -115,6 +126,10 @@ export const useUpdates = create<Updates>()((set, get) => ({
         set({ phase: 'upToDate' })
       }
     } catch (e) {
+      if ((e as ApiError).code === 'update.package') {
+        set({ phase: 'package' })
+        return
+      }
       // At startup people are often offline: only a check they asked for reports.
       if (manual) {
         fail(e)

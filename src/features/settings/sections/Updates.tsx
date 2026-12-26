@@ -1,4 +1,4 @@
-/** Settings → General: whether Nexum updates by itself, after how many days, and a look now. */
+/** Settings → General: whether Nexum and the agents update by themselves, and after how many days. */
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -64,7 +64,7 @@ export function UpdateMode() {
   )
 }
 
-/** Whether Claude Code and Codex are kept current; an organization that holds updates back decides. */
+/** Whether the agents are kept current; an organization that holds updates back decides. */
 export function UpdateAgents() {
   const { t } = useTranslation()
   const on = useAgentUpdates((s) => s.on)
@@ -123,23 +123,6 @@ export function UpdateWait() {
           ))}
         </SelectContent>
       </Select>
-    </SettingRow>
-  )
-}
-
-/** Looks for a new version now; what it finds shows in the update banner. */
-export function CheckUpdates() {
-  const { t } = useTranslation()
-  const checkNow = useUpdates((s) => s.checkNow)
-  return (
-    <SettingRow
-      id="checkUpdates"
-      title={t('updates.menu')}
-      description={t('settings.updates.body')}
-    >
-      <Button type="button" size="sm" variant="outline" onClick={() => void checkNow(true)}>
-        {t('updates.menu')}
-      </Button>
     </SettingRow>
   )
 }

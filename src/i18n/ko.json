@@ -125,7 +125,8 @@
       "exists": "같은 이름의 항목이 이미 있습니다."
     },
     "update": {
-      "failed": "업데이트를 확인하거나 설치하지 못했습니다."
+      "failed": "업데이트를 확인하거나 설치하지 못했습니다.",
+      "package": "패키지 관리자로 업데이트하세요."
     },
     "attachment": {
       "type": "이미지, .md, PDF만 첨부할 수 있습니다.",
@@ -433,9 +434,6 @@
       "canBeUsed": "사용 가능",
       "title": "계정"
     },
-    "updates": {
-      "body": "지금 새 버전을 찾습니다."
-    },
     "about": {
       "body": "NexumAI Studio는 PolyForm Noncommercial License 1.0.0에 따라 비상업적 용도로 무료입니다. 상업적 용도로 사용하려면 문의해 주세요.",
       "credits": "크레딧",
@@ -445,7 +443,9 @@
       "magicUi": "Magic UI: MIT 라이선스, BlurFade 모션에 사용.",
       "version": "NexumAI Studio {{version}}",
       "geist": "Geist: SIL Open Font License 1.1, Copyright 2024 The Geist Project Authors, 인터페이스 글꼴.",
-      "omp": "Oh My Pi: MIT 라이선스, 자체 로고에 사용. 전문은 LICENSES/oh-my-pi.txt에 있습니다."
+      "omp": "Oh My Pi: MIT 라이선스, 자체 로고에 사용. 전문은 LICENSES/oh-my-pi.txt에 있습니다.",
+      "links": "링크",
+      "privacy": "개인정보"
     },
     "search": "설정 검색",
     "languageSystem": "시스템",
@@ -2308,7 +2308,23 @@
     "skipWait": "이번만 대기 건너뛰기",
     "agents": {
       "title": "에이전트 자동 업데이트",
-      "hint": "새 모델은 Claude Code나 Codex를 업데이트하면 제공됩니다. 실행 중이 아닐 때 업데이트합니다."
+      "hint": "새 모델은 에이전트를 업데이트하면 제공됩니다. 실행 중이 아닐 때 업데이트합니다."
+    },
+    "list": {
+      "title": "업데이트",
+      "hint": "에이전트와 컴퓨터를 먼저, 다시 시작되는 앱은 마지막에 업데이트합니다. 버튼을 누르면 에이전트가 자체 업데이트를 찾습니다.",
+      "all": "모두 업데이트",
+      "own": "자체 방식으로 업데이트됩니다",
+      "updating": "업데이트 중…",
+      "updated": "업데이트됨",
+      "current": "최신 상태",
+      "busy": "실행 중입니다. 멈춘 뒤 다시 시도하세요.",
+      "failed": "업데이트하지 못함"
+    },
+    "test": {
+      "title": "테스트 버전 받기",
+      "hint": "새 기능을 먼저 쓰지만 오류가 더 많습니다.",
+      "onHint": "테스트 버전을 받고 있습니다. 끄면 더 새로운 정식 버전이 나올 때까지 이 버전을 유지합니다."
     }
   },
   "phone": {
@@ -4293,7 +4309,9 @@
       "destroyYes": "삭제",
       "removeBody": "이 목록에서만 사라집니다. 머신은 계속 실행되어 비용이 들 수 있습니다. 끝내려면 ‘머신 삭제’를 선택하세요."
     },
-    "emptyHint": "내 서버에서 에이전트를 실행하세요."
+    "emptyHint": "내 서버에서 에이전트를 실행하세요.",
+    "oldBusy": "실행 중: {{n}}. 끝나면 도우미를 업데이트하세요.",
+    "oldTitle": "{{name}}의 도우미가 오래되었습니다"
   },
   "usage": {
     "ask": {
@@ -4424,5 +4442,26 @@
     "memory": "메모리가 거의 없습니다",
     "memoryHint": "에이전트와 빌드가 멈출 수 있습니다.",
     "see": "무엇이 쓰는지 보기"
+  },
+  "diagnostics": {
+    "title": "진단",
+    "hint": "앱이 문제에 대해 기록한 내용입니다. 이 컴퓨터에만 남습니다. 메시지, 코드, 이메일, 비밀번호는 기록하지 않습니다.",
+    "last": "최근 문제",
+    "none": "지난 7일 동안 없음",
+    "count": "지난 7일: {{n}}",
+    "show": "보기",
+    "hide": "숨기기",
+    "copy": "보고서 복사",
+    "folder": "로그 폴더 열기",
+    "crash": "앱이 예기치 않게 종료되었습니다",
+    "ended": "{{name}}이(가) 코드 {{code}}(으)로 종료됨",
+    "endedPlain": "{{name}}이(가) 예기치 않게 멈춤",
+    "notUpdated": "{{name}}을(를) 업데이트하지 못함",
+    "lost": "{{name}} 연결이 끊어짐",
+    "lostOther": "컴퓨터 연결이 끊어짐",
+    "phone": "휴대폰 연결이 끊어짐",
+    "askBody": "신고할까요? 보내는 내용은 이것뿐입니다. 공개 GitHub 이슈로 열리며, 거기서 제출하기 전에는 아무것도 게시되지 않습니다.",
+    "never": "다시 묻지 않기",
+    "open": "보고서 열기"
   }
 }

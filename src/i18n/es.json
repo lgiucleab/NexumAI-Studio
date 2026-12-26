@@ -125,7 +125,8 @@
       "exists": "Ya hay algo con ese nombre."
     },
     "update": {
-      "failed": "No se pudo buscar o instalar la actualización."
+      "failed": "No se pudo buscar o instalar la actualización.",
+      "package": "Actualízala con tu gestor de paquetes."
     },
     "attachment": {
       "type": "Solo se pueden adjuntar imágenes, .md y PDF.",
@@ -433,9 +434,6 @@
       "canBeUsed": "Se puede usar",
       "title": "Cuentas"
     },
-    "updates": {
-      "body": "Busca ahora una versión nueva."
-    },
     "about": {
       "body": "NexumAI Studio es gratis para uso no comercial, con la licencia PolyForm Noncommercial 1.0.0. Para uso comercial, contacta con nosotros.",
       "credits": "Créditos",
@@ -445,7 +443,9 @@
       "magicUi": "Magic UI: licencia MIT, para la animación BlurFade.",
       "version": "NexumAI Studio {{version}}",
       "geist": "Geist: SIL Open Font License 1.1, Copyright 2024 The Geist Project Authors, para la fuente de la interfaz.",
-      "omp": "Oh My Pi: licencia MIT, para su propio logo. Texto completo en LICENSES/oh-my-pi.txt."
+      "omp": "Oh My Pi: licencia MIT, para su propio logo. Texto completo en LICENSES/oh-my-pi.txt.",
+      "links": "Enlaces",
+      "privacy": "Privacidad"
     },
     "search": "Buscar ajustes",
     "languageSystem": "Sistema",
@@ -2309,7 +2309,23 @@
     "skipWait": "Saltar la espera una vez",
     "agents": {
       "title": "Actualizar los agentes automáticamente",
-      "hint": "Los modelos nuevos llegan al actualizar Claude Code o Codex. Se hace cuando no están en marcha."
+      "hint": "Los modelos nuevos llegan al actualizar un agente. Se hace cuando el agente no está en marcha."
+    },
+    "list": {
+      "title": "Actualizaciones",
+      "hint": "Primero los agentes y los ordenadores, y al final la app, porque se reinicia. Cada agente busca su actualización cuando pulsas el botón.",
+      "all": "Actualizar todo",
+      "own": "Se actualiza a su manera",
+      "updating": "Actualizando…",
+      "updated": "Actualizado",
+      "current": "Al día",
+      "busy": "En marcha. Prueba otra vez cuando pare.",
+      "failed": "No se pudo actualizar"
+    },
+    "test": {
+      "title": "Recibir versiones de prueba",
+      "hint": "Novedades antes, pero con más errores.",
+      "onHint": "Recibes versiones de prueba. Si lo desactivas, te quedas con esta versión hasta que salga una definitiva más nueva."
     }
   },
   "phone": {
@@ -4300,7 +4316,9 @@
       "destroyYes": "Destruir",
       "removeBody": "Solo sale de esta lista. La máquina sigue en marcha y puede costar dinero; «Destruir la máquina» la termina."
     },
-    "emptyHint": "Ejecuta agentes en un servidor tuyo."
+    "emptyHint": "Ejecuta agentes en un servidor tuyo.",
+    "oldBusy": "En marcha allí: {{n}}. Actualiza el asistente cuando terminen.",
+    "oldTitle": "{{name}} tiene un asistente antiguo"
   },
   "usage": {
     "ask": {
@@ -4431,5 +4449,26 @@
     "memory": "Casi no queda memoria",
     "memoryHint": "Los agentes y las compilaciones pueden detenerse.",
     "see": "Ver qué la usa"
+  },
+  "diagnostics": {
+    "title": "Diagnóstico",
+    "hint": "Lo que la app anotó sobre los problemas. Se queda en este ordenador. Nunca se anotan mensajes, código, correos ni contraseñas.",
+    "last": "Últimos problemas",
+    "none": "Nada en los últimos 7 días",
+    "count": "En los últimos 7 días: {{n}}",
+    "show": "Mostrar",
+    "hide": "Ocultar",
+    "copy": "Copiar informe",
+    "folder": "Abrir la carpeta de registros",
+    "crash": "La app se cerró de golpe",
+    "ended": "{{name}} terminó con el código {{code}}",
+    "endedPlain": "{{name}} se paró de golpe",
+    "notUpdated": "No se pudo actualizar {{name}}",
+    "lost": "Se perdió la conexión con {{name}}",
+    "lostOther": "Se perdió la conexión con un ordenador",
+    "phone": "Se perdió la conexión con el teléfono",
+    "askBody": "¿Quieres avisarnos? Esto es todo lo que se enviaría. Se abre como una incidencia pública de GitHub, y no se publica nada hasta que la confirmes allí.",
+    "never": "No volver a preguntar",
+    "open": "Abrir el informe"
   }
 }

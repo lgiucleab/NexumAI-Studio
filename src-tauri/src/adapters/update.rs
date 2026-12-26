@@ -1,4 +1,4 @@
-//! Keeps the agents current: runs a CLI's own update command (`claude update`, `codex update`)
+//! Keeps the agents current: runs a CLI's own update command (`claude update`, `opencode upgrade`)
 //! when that CLI isn't running, so new models arrive without the user doing anything. Settings →
 //! General turns it off.
 
@@ -9,6 +9,25 @@ use crate::process::output_within;
 use std::path::Path;
 use std::time::Duration;
 use tokio::process::Command;
+
+/// How an agent's update went.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum Outcome {
+    Updated,
+    /// It had the newest version.
+    Current,
+    /// Left alone, because it is running.
+    Busy,
+    Failed,
+}
+
+/// One agent's update.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, specta::Type)]
+pub struct AgentUpdate {
+    pub client: ClientKind,
+    pub outcome: Outcome,
+}
 
 /// How long an update may take; it downloads the whole CLI.
 const LIMIT: Duration = Duration::from_secs(10 * 60);
@@ -54,23 +73,30 @@ async fn programs() -> Option<String> {
 }
 
 /// Updates every installed agent that has an update command, is allowed here, and isn't running
-/// (`busy` says which ones a chat uses); returns those whose version changed.
+/// (`busy` says which ones a chat uses); says how each went. Nothing while a round is on its way.
 // shortcut: a chat started during the update may meet a CLI half replaced and has to be sent
 // again; hold new chats back if that ever shows.
-pub async fn update_all(busy: &[ClientKind]) -> Vec<ClientKind> {
+pub async fn update_all(busy: &[ClientKind]) -> Vec<AgentUpdate> {
     let Ok(_one) = UPDATING.try_lock() else {
         return vec![];
     };
-    let mut changed = Vec::new();
+    let mut done = Vec::new();
     for a in AGENTS.iter().filter(|a| !a.update.is_empty()) {
-        if busy.contains(&a.client) || crate::policy::check(a.client).is_err() {
+        if crate::policy::check(a.client).is_err() {
             continue;
         }
         let Some(cli) = find_cli(a.client, None) else {
             continue;
         };
+        let mut said = |outcome| {
+            done.push(AgentUpdate {
+                client: a.client,
+                outcome,
+            })
+        };
         // Unlisted counts as running.
-        if programs().await.is_none_or(|p| has(&p, a.binary)) {
+        if busy.contains(&a.client) || programs().await.is_none_or(|p| has(&p, a.binary)) {
+            said(Outcome::Busy);
             continue;
         }
         let env = account_env(a.client, &cli, None);
@@ -80,12 +106,17 @@ pub async fn update_all(busy: &[ClientKind]) -> Vec<ClientKind> {
             .envs(env.iter().map(|(k, v)| (k, v)))
             .current_dir(std::env::temp_dir());
         // One that fails (no network, no rights) keeps the version it has; the next round tries again.
-        let _ = output_within(cmd, None, LIMIT).await;
+        let out = output_within(cmd, None, LIMIT).await;
         if child::version(a.client, &cli, &env).await != before {
-            changed.push(a.client);
+            said(Outcome::Updated);
+        } else if out.is_ok_and(|o| o.status.success()) {
+            said(Outcome::Current);
+        } else {
+            crate::app_log::note(a.binary, "update failed", None);
+            said(Outcome::Failed);
         }
     }
-    changed
+    done
 }
 
 #[cfg(test)]
@@ -93,13 +124,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_the_two_with_an_update_command_update() {
-        let with: Vec<_> = AGENTS.iter().filter(|a| !a.update.is_empty()).collect();
+    fn an_agent_updates_only_with_the_words_its_own_help_shows() {
+        let with = AGENTS.iter().filter(|a| !a.update.is_empty());
         assert_eq!(
-            with.iter().map(|a| a.client).collect::<Vec<_>>(),
-            [ClientKind::Claude, ClientKind::Codex]
+            with.map(|a| (a.client, a.update)).collect::<Vec<_>>(),
+            [
+                (ClientKind::Claude, ["update"].as_slice()),
+                (ClientKind::Codex, ["update"].as_slice()),
+                (ClientKind::OpenCode, ["upgrade"].as_slice())
+            ]
         );
-        assert!(with.iter().all(|a| a.update == ["update"]));
     }
 
     #[test]

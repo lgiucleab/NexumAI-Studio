@@ -12,10 +12,15 @@ const MAX_BYTES: u64 = 1_000_000;
 /// The same line is written once in this time: some things are tried again every few seconds.
 const AGAIN: Duration = Duration::from_secs(60);
 
+/// How a line's time is written; as text it sorts by time.
+const TIME: &str = "%Y-%m-%dT%H:%M:%SZ";
+
 /// The log's folder and the last line, with when it was written.
 struct Log {
     dir: PathBuf,
     last: Mutex<Option<(String, Instant)>>,
+    /// The crash that ended the run before this one, until it is asked about.
+    crash: Mutex<Option<String>>,
 }
 
 static LOG: OnceLock<Log> = OnceLock::new();
@@ -27,8 +32,10 @@ pub fn folder(data_dir: &Path) -> PathBuf {
 
 /// Starts the log, and writes where the app is when it crashes.
 pub fn start(data_dir: &Path) {
+    let dir = folder(data_dir);
     let log = Log {
-        dir: folder(data_dir),
+        crash: Mutex::new(last_crash(&dir)),
+        dir,
         last: Mutex::new(None),
     };
     if LOG.set(log).is_err() {
@@ -54,6 +61,39 @@ pub fn start(data_dir: &Path) {
 pub fn note(part: &'static str, what: &'static str, number: Option<i64>) {
     let number = number.map(|n| format!(" {n}")).unwrap_or_default();
     write(&format!("{part} {what}{number}"));
+}
+
+/// The crash that ended the last run (`<file>:<line> <message>`), given once.
+pub fn take_crash() -> Option<String> {
+    let mut crash = LOG.get()?.crash.lock().unwrap_or_else(|e| e.into_inner());
+    crash.take()
+}
+
+/// The crash in the newest line: a release build ends with it, so nothing follows it.
+fn last_crash(dir: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(dir.join("app.log")).ok()?;
+    let (_, line) = text.lines().last()?.split_once(' ')?;
+    Some(line.strip_prefix("crash ")?.to_string())
+}
+
+/// The problems written since `since`, oldest first, each `<time> <line>`; one that repeats
+/// without another between is there once, with its last time.
+pub fn problems(dir: &Path, since: chrono::DateTime<chrono::Utc>) -> Vec<String> {
+    let since = since.format(TIME).to_string();
+    let read = |name| std::fs::read_to_string(dir.join(name)).unwrap_or_default();
+    let text = read("app.old.log") + &read("app.log");
+    let mut found: Vec<(&str, &str)> = vec![];
+    for (at, line) in text.lines().filter_map(|l| l.split_once(' ')) {
+        if at < since.as_str() || line.starts_with("app start") {
+            continue;
+        }
+        if found.last().is_some_and(|(_, l)| *l == line) {
+            found.pop();
+        }
+        found.push((at, line));
+    }
+    let all = found.iter();
+    all.map(|(at, line)| format!("{at} {line}")).collect()
 }
 
 /// The end of a source file's path: a library's starts with the folder it was built in.
@@ -84,7 +124,7 @@ fn append(dir: &Path, line: &str) -> std::io::Result<()> {
     if std::fs::metadata(&file).is_ok_and(|m| m.len() >= MAX_BYTES) {
         std::fs::rename(&file, dir.join("app.old.log"))?;
     }
-    let now = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ");
+    let now = chrono::Utc::now().format(TIME);
     let mut out = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
@@ -126,6 +166,43 @@ mod tests {
         assert_eq!(text.matches("crash src/app_log.rs:").count(), 2, "{text}");
         assert!(text.contains("a fixed text"));
         assert!(text.contains("agent claude ended 1"));
+    }
+
+    #[test]
+    fn problems_are_the_new_ones_without_starts_and_repeats() {
+        let d = tempfile::tempdir().unwrap();
+        std::fs::write(
+            d.path().join("app.old.log"),
+            "2026-01-01T00:00:00Z ssh lost 7\n2026-03-01T00:00:00Z ssh lost 7\n",
+        )
+        .unwrap();
+        std::fs::write(
+            d.path().join("app.log"),
+            "2026-03-01T01:00:00Z app start 1.0.0\n2026-03-01T02:00:00Z phone relay lost\n\
+             2026-03-01T03:00:00Z phone relay lost\n",
+        )
+        .unwrap();
+        let since = "2026-02-01T00:00:00Z".parse().unwrap();
+        assert_eq!(
+            problems(d.path(), since),
+            [
+                "2026-03-01T00:00:00Z ssh lost 7",
+                "2026-03-01T03:00:00Z phone relay lost"
+            ]
+        );
+    }
+
+    #[test]
+    fn only_a_crash_that_ended_the_run_is_asked_about() {
+        let d = tempfile::tempdir().unwrap();
+        assert_eq!(last_crash(d.path()), None);
+        append(d.path(), "crash src/a.rs:7 a fixed text").unwrap();
+        assert_eq!(
+            last_crash(d.path()).as_deref(),
+            Some("src/a.rs:7 a fixed text")
+        );
+        append(d.path(), "app start 1.0.0").unwrap();
+        assert_eq!(last_crash(d.path()), None);
     }
 
     #[test]

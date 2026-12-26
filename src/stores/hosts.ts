@@ -5,6 +5,8 @@
 import { create } from 'zustand'
 import * as api from '../lib/api'
 import { sshReconnect, systemSsh } from '../lib/ssh'
+import { toast } from 'sonner'
+import i18n from '../i18n'
 import { toastError } from '../lib/toast'
 import { useApp } from './app'
 
@@ -97,6 +99,11 @@ export const useHosts = create<Hosts>()((set, get) => ({
     const { name } = row.host
     if (fingerprint) {
       set({ asking: { id, name, fingerprint } })
+    } else if (row.helper === 'old' && row.running > 0) {
+      // An update would end what runs there.
+      toast.warning(i18n.t('ssh.oldTitle', { name }), {
+        description: i18n.t('ssh.oldBusy', { n: row.running })
+      })
     } else if (row.helper === 'missing' || row.helper === 'old') {
       set({ installing: { id, name, old: row.helper === 'old' } })
     }

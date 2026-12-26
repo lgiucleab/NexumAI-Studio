@@ -75,10 +75,11 @@ Para borrar estos datos: Ajustes → Navegador y contraseñas cierra la sesión 
 
 ## Actualizaciones, sonidos, recursos y política de empresa
 
-- **Actualizaciones.** La aplicación busca versiones nuevas en las publicaciones de este proyecto en GitHub, que ve tu dirección IP. En Ajustes → General puedes hacer que no busque por su cuenta. También ejecuta los comandos de actualización propios de Claude Code y Codex cuando no están en marcha, y estos se conectan con sus fabricantes; el interruptor «Actualizar los agentes automáticamente», en el mismo sitio, lo desactiva.
+- **Actualizaciones.** La aplicación busca versiones nuevas en las publicaciones de este proyecto en GitHub, que ve tu dirección IP. En Ajustes → General puedes hacer que no busque por su cuenta. También ejecuta los comandos de actualización de los agentes que tienen uno, como Claude Code y Codex, cuando no están en marcha, y estos se conectan con sus fabricantes; el interruptor «Actualizar los agentes automáticamente», en el mismo sitio, lo desactiva.
 - **Sonidos.** Si eliges tu propio archivo para una notificación, la aplicación solo guarda dónde está.
 - **Recursos.** Para mostrar el procesador y la memoria en uso, la aplicación mira los programas que ha iniciado. Nada de eso se guarda ni se envía.
 - **Política de empresa.** Un administrador puede desactivar los datos de uso anónimos, elegir cómo funcionan las actualizaciones y limitar qué CLI se inician. La aplicación lo lee de los ajustes del propio ordenador al abrirse y no envía nada sobre ello.
+- **Informes de problemas.** La aplicación anota los problemas en un pequeño registro que se queda en tu ordenador: cuándo, qué parte y un código o número de error, nunca tus mensajes, código, correos ni contraseñas. Si la aplicación se cerró de golpe, al abrirla de nuevo te pregunta si quieres avisar y te enseña el texto completo. Solo si dices que sí abre en tu navegador una incidencia pública de GitHub con ese texto ya escrito; GitHub recibe el texto en ese momento, y se publica cuando la envías.
 
 ## Otros ordenadores (SSH, WSL y máquinas en la nube)
 

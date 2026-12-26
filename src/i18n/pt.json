@@ -125,7 +125,8 @@
       "exists": "Já existe algo com esse nome."
     },
     "update": {
-      "failed": "Não foi possível verificar ou instalar a atualização."
+      "failed": "Não foi possível verificar ou instalar a atualização.",
+      "package": "Atualize com o seu gerenciador de pacotes."
     },
     "attachment": {
       "type": "Só é possível anexar imagens, .md e PDF.",
@@ -433,9 +434,6 @@
       "canBeUsed": "Pode ser usada",
       "title": "Contas"
     },
-    "updates": {
-      "body": "Procura uma nova versão agora."
-    },
     "about": {
       "body": "O NexumAI Studio é gratuito para uso não comercial, sob a licença PolyForm Noncommercial 1.0.0. Para uso comercial, fale conosco.",
       "credits": "Créditos",
@@ -445,7 +443,9 @@
       "magicUi": "Magic UI: licença MIT, para o movimento BlurFade.",
       "version": "NexumAI Studio {{version}}",
       "geist": "Geist: SIL Open Font License 1.1, Copyright 2024 The Geist Project Authors, para a fonte da interface.",
-      "omp": "Oh My Pi: licença MIT, para o próprio logo. Texto completo em LICENSES/oh-my-pi.txt."
+      "omp": "Oh My Pi: licença MIT, para o próprio logo. Texto completo em LICENSES/oh-my-pi.txt.",
+      "links": "Links",
+      "privacy": "Privacidade"
     },
     "search": "Buscar configurações",
     "languageSystem": "Sistema",
@@ -2309,7 +2309,23 @@
     "skipWait": "Pular a espera uma vez",
     "agents": {
       "title": "Atualizar os agentes automaticamente",
-      "hint": "Novos modelos chegam quando o Claude Code ou o Codex é atualizado. Isso acontece quando eles não estão em execução."
+      "hint": "Novos modelos chegam quando um agente é atualizado. Isso acontece quando ele não está em execução."
+    },
+    "list": {
+      "title": "Atualizações",
+      "hint": "Primeiro os agentes e os computadores, depois o app, porque ele reinicia. Cada agente procura a própria atualização quando você clica no botão.",
+      "all": "Atualizar tudo",
+      "own": "Atualiza-se do seu próprio jeito",
+      "updating": "Atualizando…",
+      "updated": "Atualizado",
+      "current": "Em dia",
+      "busy": "Em execução. Tente de novo quando parar.",
+      "failed": "Não foi possível atualizar"
+    },
+    "test": {
+      "title": "Receber versões de teste",
+      "hint": "Novidades mais cedo, com mais erros.",
+      "onHint": "Você recebe versões de teste. Se desativar, fica com esta versão até sair uma final mais nova."
     }
   },
   "phone": {
@@ -4300,7 +4316,9 @@
       "destroyYes": "Destruir",
       "removeBody": "Ela só sai desta lista. A máquina continua em execução e pode custar dinheiro; “Destruir a máquina” a encerra."
     },
-    "emptyHint": "Execute agentes em um servidor seu."
+    "emptyHint": "Execute agentes em um servidor seu.",
+    "oldBusy": "Em execução lá: {{n}}. Atualize o auxiliar quando terminarem.",
+    "oldTitle": "{{name}} tem um auxiliar antigo"
   },
   "usage": {
     "ask": {
@@ -4431,5 +4449,26 @@
     "memory": "Quase sem memória",
     "memoryHint": "Agentes e builds podem parar.",
     "see": "Ver o que a usa"
+  },
+  "diagnostics": {
+    "title": "Diagnóstico",
+    "hint": "O que o app anotou sobre problemas. Fica neste computador. Mensagens, código, e-mails e senhas nunca são anotados.",
+    "last": "Últimos problemas",
+    "none": "Nada nos últimos 7 dias",
+    "count": "Nos últimos 7 dias: {{n}}",
+    "show": "Mostrar",
+    "hide": "Ocultar",
+    "copy": "Copiar relatório",
+    "folder": "Abrir a pasta de registros",
+    "crash": "O app fechou de repente",
+    "ended": "{{name}} terminou com o código {{code}}",
+    "endedPlain": "{{name}} parou de repente",
+    "notUpdated": "Não foi possível atualizar {{name}}",
+    "lost": "A conexão com {{name}} foi perdida",
+    "lostOther": "A conexão com um computador foi perdida",
+    "phone": "A ligação com o telefone foi perdida",
+    "askBody": "Quer relatar? Isto é tudo o que seria enviado. Abre como uma issue pública no GitHub, e nada é publicado até você confirmar lá.",
+    "never": "Não perguntar de novo",
+    "open": "Abrir o relatório"
   }
 }

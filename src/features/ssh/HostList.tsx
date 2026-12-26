@@ -105,15 +105,15 @@ function Row(p: {
           </Private>
         </div>
       </div>
-      <div className="text-[13px]">
+      <div className="max-w-60 text-[13px]">
         <span className="flex items-center gap-2" role="status">
           <HostDot state={state} />
           {t(`ssh.state.${state}`)}
         </span>
         {helper && (
           <span className="block text-[13px] text-muted-foreground">
-            {helper === 'on' && running > 0
-              ? t('ssh.running', { n: running })
+            {running > 0
+              ? t(helper === 'old' ? 'ssh.oldBusy' : 'ssh.running', { n: running })
               : t(`ssh.helper.${helper}`)}
           </span>
         )}
@@ -126,6 +126,19 @@ function Row(p: {
             onClick={() => void useHosts.getState().connect(host.id)}
           >
             {t('ssh.connect')}
+          </Button>
+        )}
+        {helper === 'old' && (
+          <Button
+            size="sm"
+            variant="outline"
+            aria-label={t('ssh.updateHelper')}
+            disabled={running > 0}
+            onClick={() =>
+              useHosts.getState().askInstall({ id: host.id, name: host.name, old: true })
+            }
+          >
+            {t('ssh.update')}
           </Button>
         )}
         <OptionsMenu label={t('accounts.menu', { name: host.name })}>
