@@ -23,6 +23,16 @@ import { cn } from '../../lib/cn'
 import type { MenuItem, Primary, ScmOp } from './decision'
 import { actionLabel, busyText, hintText, reasonText } from './labels'
 
+/** The text's box while it is on screen, and whether it was asked for before that. */
+let box: HTMLTextAreaElement | null = null
+let wanted = false
+
+/** Puts the cursor in the commit text, now or as soon as the Changes panel has it. */
+export function focusCommit() {
+  wanted = !box
+  box?.focus()
+}
+
 /** Props: the text, the chat (for ✦), the decision and the actions. */
 type Props = {
   message: string
@@ -86,6 +96,13 @@ export function CommitBox({
       <div className="relative">
         <textarea
           id={id}
+          ref={(el) => {
+            box = el
+            if (el && wanted) {
+              wanted = false
+              el.focus()
+            }
+          }}
           placeholder={canWrite ? t('scm.messageHint', { name }) : t('scm.messageEmpty')}
           value={message}
           onChange={(e) => setMessage(e.target.value)}

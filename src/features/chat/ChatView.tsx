@@ -40,6 +40,7 @@ import { HandOverCard } from '../teams/HandOverCard'
 import { TerminalView } from '../terminals/TerminalView'
 import { ViewSwitch } from '../panes/ViewSwitch'
 import { ChatHeader } from './ChatHeader'
+import { DetailsCard, useBeside } from './DetailsCard'
 import { SessionTabItems } from '../panes/SessionTabItems'
 import { useChatAppearance } from '../../lib/chat-appearance'
 import { useTerminalTheme } from '../../lib/terminal/colors'
@@ -66,6 +67,7 @@ import { switchTargets } from './switchTargets'
 import { quoteOf, type ReplyTarget } from './reply'
 import { buildTranscript, contextUse, type Item } from './transcript'
 import { useFindKey } from './useFindKey'
+import { cn } from '../../lib/cn'
 import { useTour } from '../tours/useTour'
 import { SetupNotice } from '../hooks/SetupNotice'
 import { CreatingBody } from '../creating/CreatingBody'
@@ -386,6 +388,10 @@ export function ChatView({ content, compact, top }: Props) {
   const handingOff = !!session && state.continuing === session.id
   // Made on another device: read-only here, no CLI view.
   const remote = session?.originDevice ? session : null
+  // An agent's transcript and the terminal use the whole width.
+  const mayDetail = !compact && !cli && !agent
+  const replaced = useBeside(mayDetail ? session : undefined)
+  const details = replaced ? session : undefined
   const onHost = session && !remote ? hostOfTarget(state, { sessionId: session.id }) : null
   const queued = session ? state.queue.filter((q) => q.sessionId === session.id) : []
   // A team agent's pending hand-over shows as a card under its chat.
@@ -450,7 +456,7 @@ export function ChatView({ content, compact, top }: Props) {
       ref={root}
       // The zoom keys size the chat's text while focus is in here (lib/zoom).
       data-chat-root=""
-      className="flex min-h-0 flex-1 flex-col"
+      className="@container/chat flex min-h-0 flex-1 flex-col"
       style={terminalColors}
     >
       {/* A new chat has only its question and the message box. */}
@@ -459,6 +465,7 @@ export function ChatView({ content, compact, top }: Props) {
           projectName={state.projects.find((p) => p.id === projectId)?.name ?? ''}
           title={made?.title ?? t('chat.newSession')}
           top={top}
+          mayDetail={mayDetail}
           session={session}
           more={
             <>
@@ -483,6 +490,11 @@ export function ChatView({ content, compact, top }: Props) {
         </ChatHeader>
       )}
       <AwayBar host={onHost} running={running} />
+      {details && (
+        <div className="relative">
+          <DetailsCard session={details} />
+        </div>
+      )}
       {cli ? (
         <TerminalView termKey={`cli:${content.id}`} />
       ) : creation ? (
@@ -511,7 +523,7 @@ export function ChatView({ content, compact, top }: Props) {
               </div>
             </div>
           ) : (
-            <div className="flex min-h-0 flex-1">
+            <div className={cn('flex min-h-0 flex-1', details && '@[900px]/chat:pr-[272px]')}>
               <ChatTranscript
                 items={items}
                 jumpTo={jump?.sessionId === content.id ? jump.index : undefined}
@@ -576,7 +588,7 @@ export function ChatView({ content, compact, top }: Props) {
       )}
       {running && !cli && <MissedNote host={onHost} />}
       {session && <SetupNotice sessionId={session.id} />}
-      {session && <CrewCard session={session} />}
+      {session && <CrewCard session={session} className={replaced} />}
       {!cli && team && handOver && (
         <HandOverCard
           key={handOver.id}

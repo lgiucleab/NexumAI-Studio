@@ -4,17 +4,19 @@
  * switch back too. A chat alone has no tab row: its header is the window's top bar, with the tab
  * row's + and quick commands.
  */
-import { EllipsisIcon } from 'lucide-react'
+import { EllipsisIcon, InfoIcon } from 'lucide-react'
 import type { MouseEvent, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui/button'
 import type { Session } from '../../lib/api'
+import { setChatPrefs, useChatPrefs } from '../../lib/chat-prefs'
 import { cn } from '../../lib/cn'
 import { activeTab, targetKey, useApp } from '../../stores/app'
 import { NewTab } from '../panes/TabStrip'
 import { useTopRoom } from '../panes/topRoom'
 import { QuickCommandsMenu } from '../quick/QuickCommandsMenu'
 import { ChatMenu } from '../sidebar/ChatMenu'
+import { useBeside, useChatGit } from './DetailsCard'
 
 /** Between the project and the title: punctuation, not a translatable string. */
 const SLASH = '/'
@@ -26,6 +28,8 @@ type Props = {
   title: string
   /** It is the window's top bar. */
   top?: boolean
+  /** The chat shows here, so its details card can. */
+  mayDetail?: boolean
   /** The saved chat; none for a draft. */
   session?: Session
   /** Extra items for the menu's "More". */
@@ -43,9 +47,13 @@ function openMenu(e: MouseEvent<HTMLElement>) {
 }
 
 /** The header bar, as tall as the tab row. */
-export function ChatHeader({ projectName, title, top, session, more, children }: Props) {
+export function ChatHeader({ projectName, title, top, mayDetail, session, more, children }: Props) {
   const { t } = useTranslation()
   const room = useTopRoom()
+  const details = useChatPrefs((s) => s.details)
+  const detailed = mayDetail ? session : undefined
+  const hasDetails = useChatGit(detailed) !== null
+  const beside = useBeside(detailed)
   // Tauri drags the window only from the pressed element itself, so each part says it.
   const drag = top || undefined
   return (
@@ -78,7 +86,20 @@ export function ChatHeader({ projectName, title, top, session, more, children }:
       </h1>
       <div className="ml-auto flex flex-none items-center gap-1.5">
         {children}
-        {session && !session.originDevice && <ChangesButton id={session.id} />}
+        {session && !session.originDevice && <ChangesButton id={session.id} className={beside} />}
+        {hasDetails && (
+          <Button
+            variant="ghost-muted"
+            size="toolbar"
+            aria-label={t('chat.details.title')}
+            title={t('chat.details.title')}
+            aria-pressed={details}
+            className="hidden @[900px]/chat:inline-flex"
+            onClick={() => setChatPrefs({ details: !details })}
+          >
+            <InfoIcon aria-hidden />
+          </Button>
+        )}
         {top && (
           <>
             <NewTab />
@@ -104,7 +125,7 @@ export function ChatHeader({ projectName, title, top, session, more, children }:
 }
 
 /** "Changes 3": shows or hides the panel's Changes; nothing while no file changed. */
-function ChangesButton({ id }: { id: string }) {
+function ChangesButton({ id, className }: { id: string; className?: string }) {
   const { t } = useTranslation()
   const files = useApp((s) => {
     const st = s.git[targetKey({ sessionId: id })]
@@ -119,6 +140,7 @@ function ChangesButton({ id }: { id: string }) {
       variant="outline"
       size="toolbar"
       aria-pressed={open}
+      className={className}
       onClick={() => useApp.getState().panelShortcut('changes')}
     >
       {t('changes.changes')} <span className="text-muted-foreground">{files}</span>

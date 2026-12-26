@@ -1036,6 +1036,12 @@
     }
   },
   "chat": {
+    "details": {
+      "title": "Sohbet ayrıntıları",
+      "copyBranch": "Dal adını kopyala",
+      "commit": "Commit…",
+      "pr": "Pull request {{n}}"
+    },
     "placeholder": "Her şeyi sorun; dosyalardan bahsetmek için @, komutlar için /",
     "send": "Gönder",
     "stop": "Durdur",

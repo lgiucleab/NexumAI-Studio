@@ -1036,6 +1036,12 @@
     }
   },
   "chat": {
+    "details": {
+      "title": "Chat-Details",
+      "copyBranch": "Branch-Namen kopieren",
+      "commit": "Commit…",
+      "pr": "Pull Request {{n}}"
+    },
     "placeholder": "Frag einfach, @ um Dateien zu erwähnen, / für Befehle",
     "send": "Senden",
     "stop": "Stopp",

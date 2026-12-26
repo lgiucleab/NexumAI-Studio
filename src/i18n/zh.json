@@ -1036,6 +1036,12 @@
     }
   },
   "chat": {
+    "details": {
+      "title": "聊天详情",
+      "copyBranch": "复制分支名称",
+      "commit": "提交…",
+      "pr": "拉取请求 {{n}}"
+    },
     "placeholder": "随便问，@ 提及文件，/ 使用命令",
     "send": "发送",
     "stop": "停止",

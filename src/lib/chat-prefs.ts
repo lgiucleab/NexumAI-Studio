@@ -10,6 +10,8 @@ export type ChatPrefs = {
   queueFollowUps: boolean
   /** How a finished reply shows the agent's steps; what failed always shows. */
   toolDetail: 'hidden' | 'folded' | 'open'
+  /** The details card shows beside a chat that has room for it. */
+  details: boolean
   /** A chat stopped by a usage limit goes on by itself once the limit resets. */
   continueAfterReset: boolean
   /** Chats cut off by the end of the app go on when it opens again. */
@@ -33,6 +35,7 @@ const KEY = 'nexum.chatPrefs'
 const DEFAULTS: ChatPrefs = {
   queueFollowUps: true,
   toolDetail: 'folded',
+  details: true,
   continueAfterReset: true,
   resumeAfterRestart: true,
   stopIdleAfter: 30,
