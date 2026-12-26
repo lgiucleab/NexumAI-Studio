@@ -248,18 +248,25 @@ async fn codex_starts_a_thread_and_lists_its_visible_models() {
 
 /// The recorded turn with a question in place of its approval.
 fn codex_question(d: &std::path::Path, secret: bool) -> String {
+    codex_asks(
+        d,
+        serde_json::json!({"method": "item/tool/requestUserInput", "id": 0, "params": {
+            "threadId": "id-1", "turnId": "id-2", "itemId": "ask_1", "isBlocking": true,
+            "questions": [{"id": "db", "header": "DB", "question": "Which database?",
+                "isOther": true, "isSecret": secret,
+                "options": [{"label": "SQLite", "description": "One file"}]}]}}),
+    )
+}
+
+/// The recorded turn with `request` in place of its approval.
+fn codex_asks(d: &std::path::Path, request: serde_json::Value) -> String {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/codex/app_turn.jsonl");
     let lines: Vec<String> = std::fs::read_to_string(path)
         .unwrap()
         .lines()
         .map(|l| match l.contains("requestApproval") {
-            true => serde_json::json!({"method": "item/tool/requestUserInput", "id": 0, "params": {
-                "threadId": "id-1", "turnId": "id-2", "itemId": "ask_1", "isBlocking": true,
-                "questions": [{"id": "db", "header": "DB", "question": "Which database?",
-                    "isOther": true, "isSecret": secret,
-                    "options": [{"label": "SQLite", "description": "One file"}]}]}})
-            .to_string(),
+            true => request.to_string(),
             false => l.to_string(),
         })
         .collect();
@@ -290,6 +297,48 @@ async fn a_codex_question_is_asked_and_answered_by_its_id() {
         )
         .await
     );
+}
+
+#[tokio::test]
+async fn what_a_codex_connector_asks_is_shown_and_answered() {
+    let dir = tempfile::tempdir().unwrap();
+    let ask = |schema: serde_json::Value| {
+        codex_asks(
+            dir.path(),
+            serde_json::json!({"method": "mcpServer/elicitation/request", "id": 0, "params": {
+                "threadId": "id-1", "turnId": null, "serverName": "tracker", "mode": "form",
+                "_meta": null, "message": "Close it?", "requestedSchema": schema}}),
+        )
+    };
+    let plain = ask(serde_json::json!({"type": "object", "properties": {}}));
+    for (decision, action) in [
+        (PermissionDecision::Allow, r#""action":"accept""#),
+        (PermissionDecision::Deny, r#""action":"decline""#),
+    ] {
+        let (mut s, d) = codex(&plain, SpawnOptions::default()).await;
+        s.session.send_message("go", &[]).await.unwrap();
+        let ev = until(&mut s, turn_end).await;
+        assert!(ev.iter().any(
+            |e| matches!(e, AgentEvent::PermissionRequest { id, tool, .. }
+            if id == "elicitation-0" && tool == "MCP: tracker")
+        ));
+        s.session
+            .answer_permission("elicitation-0", decision)
+            .await
+            .unwrap();
+        assert!(logged(d.path(), action).await);
+    }
+    // One that can't be shown is not the user's refusal.
+    let number =
+        ask(serde_json::json!({"type": "object", "properties": {"n": {"type": "number"}}}));
+    let (mut s, d) = codex(&number, SpawnOptions::default()).await;
+    s.session.send_message("go", &[]).await.unwrap();
+    let ev = until(&mut s, turn_end).await;
+    assert!(
+        !ev.iter()
+            .any(|e| matches!(e, AgentEvent::PermissionRequest { .. }))
+    );
+    assert!(logged(d.path(), r#""action":"cancel""#).await);
 }
 
 #[tokio::test]

@@ -92,3 +92,10 @@ test('an answered card shows what was chosen, and what was skipped', () => {
   expect(screen.getByText(T.skipped)).toBeVisible()
   expect(screen.queryByRole('button')).toBeNull()
 })
+
+test('a question with fixed answers takes no other', () => {
+  const { show } = setup([{ ...DB, fixed: true }])
+  show()
+  expect(screen.getByRole('button', { name: /SQLite/ })).toBeInTheDocument()
+  expect(screen.queryByRole('textbox', { name: T.own })).toBeNull()
+})
