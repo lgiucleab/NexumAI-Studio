@@ -1,7 +1,7 @@
 /**
  * Settings › Appearance › Status bar (Orca's `AppearanceStatusBarToggles`):
  * show the whole bar, and the same per-item switches as its right-click menu; then keep-awake,
- * which the bar only shows while it is on.
+ * which the bar shows until it is off.
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
 import { useTranslation } from 'react-i18next'
@@ -47,12 +47,12 @@ export function BarSettings() {
       <SettingRow
         id="keepAwake"
         title={t('statusBar.awake.title')}
-        description={t('statusBar.awake.onDescription')}
+        description={t(`statusBar.awake.${awake === 'on' ? 'on' : 'agent'}Description`)}
       >
         <Switch
           aria-label={t('statusBar.awake.title')}
           checked={awake !== 'off'}
-          onCheckedChange={(on) => void setAwake({ mode: on ? 'on' : 'off' })}
+          onCheckedChange={(on) => void setAwake({ mode: on ? 'agent' : 'off' })}
         />
       </SettingRow>
     </>

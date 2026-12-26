@@ -2,11 +2,10 @@
 //! On, Agent (while any chat is running) or Off, plus "keep the screen on".
 //! A chat marked "keep awake" holds the request in any mode while it runs.
 //! No extra crate: macOS runs `caffeinate`, Linux `systemd-inhibit` when it
-//! is installed. Both helpers end on their own if Nexum dies.
+//! is installed, and Windows is asked by a thread of Nexum's. All three end on
+//! their own if Nexum dies.
 
 use crate::commands::{ApiError, AppState};
-use crate::process::spawn_tree;
-use process_wrap::tokio::ChildWrapper;
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use std::time::Duration;
@@ -15,13 +14,13 @@ use tauri::{AppHandle, Emitter, Manager};
 /// How often the running chats are checked.
 const INTERVAL: Duration = Duration::from_secs(5);
 
-/// When the computer is kept awake. Off by default (as Orca).
+/// When the computer is kept awake. By default while an agent works, so none is cut off by sleep.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "lowercase")]
 pub enum AwakeMode {
     On,
-    Agent,
     #[default]
+    Agent,
     Off,
 }
 
@@ -35,10 +34,13 @@ pub struct AwakeStatus {
 }
 
 /// The chosen mode and screen choice; the UI sends them at start and on change.
-static CHOICE: Mutex<(AwakeMode, bool)> = Mutex::new((AwakeMode::Off, false));
+static CHOICE: Mutex<(AwakeMode, bool)> = Mutex::new((AwakeMode::Agent, false));
 
-/// The helper process holding the request, and whether it keeps the screen on.
-static HELD: Mutex<Option<(Box<dyn ChildWrapper>, bool)>> = Mutex::new(None);
+/// Lets a request go.
+type Release = Box<dyn FnOnce() + Send>;
+
+/// What lets the held request go, and whether it keeps the screen on.
+static HELD: Mutex<Option<(Release, bool)>> = Mutex::new(None);
 
 /// Whether to hold the request: On always; Agent while a chat runs; any mode
 /// while a chat marked "keep awake" runs.
@@ -77,7 +79,7 @@ fn check(app: &AppHandle) {
     }
 }
 
-/// Whether a helper holds the request now.
+/// Whether the request is held now.
 fn is_held() -> bool {
     HELD.lock().unwrap().is_some()
 }
@@ -100,22 +102,19 @@ pub fn hold(on: bool, screen: bool) {
     if held.as_ref().map(|(_, s)| *s) == target {
         return;
     }
-    // Kills the helper's whole process group.
-    if let Some((mut child, _)) = held.take() {
-        let _ = child.start_kill();
+    if let Some((release, _)) = held.take() {
+        release();
     }
     if on {
         // A helper that can't start (not installed) is skipped silently.
-        *held = inhibitor(screen)
-            .and_then(|cmd| spawn_tree(cmd).ok())
-            .map(|c| (c, screen));
+        *held = request(screen).map(|release| (release, screen));
     }
 }
 
 /// Releases the request (app exit).
 pub fn release() {
-    if let Some((mut child, _)) = HELD.lock().unwrap().take() {
-        let _ = child.start_kill();
+    if let Some((release, _)) = HELD.lock().unwrap().take() {
+        release();
     }
 }
 
@@ -129,6 +128,46 @@ pub fn keep_awake_set(
     *CHOICE.lock().unwrap() = (mode, screen);
     check(&app);
     Ok(status())
+}
+
+/// Asks the system to stay awake, through a helper program.
+#[cfg(unix)]
+fn request(screen: bool) -> Option<Release> {
+    let mut child = crate::process::spawn_tree(inhibitor(screen)?).ok()?;
+    // Kills the helper's whole process group.
+    Some(Box::new(move || {
+        let _ = child.start_kill();
+    }))
+}
+
+/// Asks Windows to stay awake. It ties the request to the thread that made it, so one waits here
+/// until the request is let go.
+#[cfg(windows)]
+fn request(screen: bool) -> Option<Release> {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn SetThreadExecutionState(flags: u32) -> u32;
+    }
+    const CONTINUOUS: u32 = 0x8000_0000;
+    const SYSTEM: u32 = 0x1;
+    const DISPLAY: u32 = 0x2;
+    let flags = CONTINUOUS | SYSTEM | if screen { DISPLAY } else { 0 };
+    let (release, released) = std::sync::mpsc::channel::<()>();
+    let (tell, told) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        // SAFETY: it takes only flags, and they are ones it documents. 0 means refused.
+        let held = unsafe { SetThreadExecutionState(flags) } != 0;
+        let _ = tell.send(held);
+        if held {
+            // Ends when `release` is dropped.
+            let _ = released.recv();
+            // SAFETY: as above.
+            unsafe { SetThreadExecutionState(CONTINUOUS) };
+        }
+    });
+    told.recv()
+        .unwrap_or(false)
+        .then(|| Box::new(move || drop(release)) as Release)
 }
 
 /// The command that keeps the computer awake until killed or Nexum exits.
@@ -160,15 +199,6 @@ fn inhibitor(screen: bool) -> Option<tokio::process::Command> {
     Some(cmd)
 }
 
-/// The command that keeps the computer awake until killed or Nexum exits.
-// shortcut: no-op on Windows (and other systems); SetThreadExecutionState
-// needs the `windows-sys` crate, which Nexum does not depend on yet. Add it
-// when Windows users ask for keep-awake. The UI then shows it as inactive.
-#[cfg(not(any(target_os = "macos", target_os = "linux")))]
-fn inhibitor(_screen: bool) -> Option<tokio::process::Command> {
-    None
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -186,12 +216,25 @@ mod tests {
         assert!(wants(AwakeMode::Off, true, true));
     }
 
+    #[tokio::test]
+    async fn the_request_is_held_until_it_is_let_go() {
+        // `systemd-inhibit` may be missing.
+        let can = cfg!(not(target_os = "linux")) || which::which("systemd-inhibit").is_ok();
+        hold(true, false);
+        assert_eq!(is_held(), can);
+        // Another screen choice asks anew.
+        hold(true, true);
+        assert_eq!(is_held(), can);
+        hold(false, true);
+        assert!(!is_held());
+    }
+
     #[test]
     fn the_mode_is_lowercase_on_the_wire() {
         assert_eq!(
             serde_json::to_string(&AwakeMode::Agent).unwrap(),
             "\"agent\""
         );
-        assert_eq!(AwakeMode::default(), AwakeMode::Off);
+        assert_eq!(AwakeMode::default(), AwakeMode::Agent);
     }
 }

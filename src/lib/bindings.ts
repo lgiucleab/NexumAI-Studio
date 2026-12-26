@@ -287,7 +287,7 @@ export type Automation = {
 	lastRun: AutomationRun | null,
 };
 
-/**  When the computer is kept awake. Off by default (as Orca). */
+/**  When the computer is kept awake. By default while an agent works, so none is cut off by sleep. */
 export type AwakeMode = "on" | "agent" | "off";
 
 /**  The mode, whether the screen stays on too, and whether a request is held now. */
