@@ -97,7 +97,9 @@
       "no_method": "관리자 권한 없이 사용할 수 있는 설치 방법이 없습니다. 대신 안내 단계를 따르세요."
     },
     "gh": {
-      "missing": "GitHub CLI(gh)가 설치되어 있지 않거나 NexumAI Studio가 찾을 수 없습니다. 설치한 뒤 NexumAI Studio 터미널에서 gh auth login을 실행하세요."
+      "missing": "GitHub CLI(gh)가 설치되어 있지 않거나 NexumAI Studio가 찾을 수 없습니다. 설치한 뒤 NexumAI Studio 터미널에서 gh auth login을 실행하세요.",
+      "repo_name": "GitHub에서 쓸 수 없는 이름입니다. 문자, 숫자, 하이픈, 점, 밑줄을 사용하세요.",
+      "not_pushed": "저장소는 GitHub에 만들어졌지만 커밋을 보내지 못했습니다. 다시 보내세요."
     },
     "profile": {
       "invalid_photo": "NexumAI Studio에서 사용할 수 없는 이미지 파일입니다."
@@ -3010,7 +3012,8 @@
       "commitSync": "저장, 가져오고 보내기 (sync)",
       "amend": "마지막 저장에 추가 (amend)",
       "commitForcePush": "저장하고 보낸 내용 바꾸기 (force push)",
-      "createPrDetails": "세부 정보로 풀 리퀘스트 만들기…"
+      "createPrDetails": "세부 정보로 풀 리퀘스트 만들기…",
+      "publishRepo": "GitHub에 게시…"
     },
     "reason": {
       "committing": "저장 중…",
@@ -3032,7 +3035,8 @@
       "tickFiles": "저장할 파일을 선택하세요",
       "forcePush_one": "{{upstream}}에는 커밋 {{count}}개의 이전 사본만 있습니다. 이를 바꿉니다.",
       "pullCount_one": "가져올 커밋 {{count}}개",
-      "pushCount_one": "보낼 커밋 {{count}}개"
+      "pushCount_one": "보낼 커밋 {{count}}개",
+      "publishRepo": "이 프로젝트의 사본을 GitHub에 만듭니다"
     },
     "hint": {
       "nothingStaged": "선택한 파일 없음",
@@ -3134,6 +3138,12 @@
       "projectTitle": "이 프로젝트의 파일",
       "chat": "이 채팅은 프로젝트 폴더의 {{branch}}에서 작업합니다.",
       "project": "프로젝트 폴더는 {{branch}}에 있습니다."
+    },
+    "publish": {
+      "text": "이 프로젝트는 아직 GitHub에 사본이 없습니다. 사본을 만들고 커밋을 보냅니다.",
+      "name": "이름",
+      "private": "비공개: 나와 초대한 사람만 볼 수 있습니다",
+      "confirm": "게시"
     }
   },
   "tabs": {
@@ -4060,7 +4070,7 @@
     "removeBody": "켜져 있는 모든 에이전트와 프로젝트에서 제거됩니다.",
     "removeOpenCode": "OpenCode에는 서버 제거 명령이 없습니다. opencode.json에서 \"{{name}}\"을(를) 직접 지우세요.",
     "others": "NexumAI Studio 밖에서 설정됨",
-    "othersHint": "에이전트에서 직접 추가한 서버입니다. 거기나 플러그인에서 바꾸세요.",
+    "othersHint": "에이전트에서 직접 추가한 항목입니다. 그곳에서 바꾸거나 여기서 관리하세요.",
     "allProjects": "모든 프로젝트",
     "offEverywhere": "모두 꺼짐",
     "missing": "이 컴퓨터에 설정되지 않음: {{names}}",
@@ -4093,7 +4103,12 @@
     "noProjects": "{{client}}은(는) 서버를 일부 프로젝트로만 제한할 수 없습니다.",
     "byHand": "{{client}}에는 이 명령이 없습니다. 직접 추가하세요",
     "fix": "고치기",
-    "noneHint": "에이전트에 문서나 데이터베이스 등을 연결하세요."
+    "noneHint": "에이전트에 문서나 데이터베이스 등을 연결하세요.",
+    "manage": "여기서 관리",
+    "manageTitle": "\"{{name}}\"을(를) 여기서 관리",
+    "manageText": "주소나 명령을 완성하세요. 이미 가지고 있는 에이전트는 바뀌지 않습니다.",
+    "hasIt": "이미 있음",
+    "signInEach": "에이전트마다 로그인을 따로 보관하므로 각각 묻습니다."
   },
   "bots": {
     "new": "새 봇",

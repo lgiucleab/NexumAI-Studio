@@ -250,6 +250,7 @@ pub fn run() {
             scm_commands::scm_discard,
             scm_commands::scm_commit,
             scm_commands::scm_push,
+            scm_commands::scm_publish,
             scm_commands::scm_remote,
             scm_commands::scm_pr_info,
             scm_commands::scm_pr_page,

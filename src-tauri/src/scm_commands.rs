@@ -80,6 +80,26 @@ pub async fn scm_push(
     Ok(sc::push(&dir, mode).await?)
 }
 
+/// Makes a repository on GitHub for a project without a remote, and pushes to it.
+#[tauri::command]
+pub async fn scm_publish(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    repo: Option<String>,
+    name: String,
+    private: bool,
+) -> Result<(), ApiError> {
+    let r = state.ready()?;
+    // A chat's worktree has a branch of its own: the project's folder is what gets published.
+    let project_id = match session_id {
+        Some(id) => sessions::get(&r.db, id)?.map(|s| s.project_id),
+        None => project_id,
+    };
+    let dir = git_dir(r, None, project_id, repo.as_deref())?;
+    Ok(github::publish(&dir, &name, private).await?)
+}
+
 /// Pull, fast-forward, fetch or sync.
 #[tauri::command]
 pub async fn scm_remote(

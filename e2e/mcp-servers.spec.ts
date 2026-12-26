@@ -27,11 +27,11 @@ test('the list tells where a server is on, its sign-in, and what is missing', as
   const docs = settings(page).getByRole('listitem', { name: 'docs' })
   await expect(docs).toContainText('DOCS_TOKEN')
   await expect(docs).toContainText(T.health.works)
-  // One the user made in the CLI is shown, and left alone.
+  // One the user made in the CLI is shown too.
   await unfold(page, T.others)
   const own = settings(page).getByRole('listitem', { name: 'postgres' })
   await expect(own).toContainText(T.health.failed)
-  await expect(own.getByRole('button')).toHaveCount(0)
+  await expect(own.getByRole('button')).toHaveText([T.manage])
   await page.screenshot({ path: 'test-results/mcp.png' })
   await linear.getByRole('button', { name: T.signIn }).click()
   await expect
@@ -53,9 +53,26 @@ test('a known server is added to one project', async ({ page }) => {
   await expect(dialog).toBeHidden()
   expect(await sent(page, 'mcp_servers_save')).toEqual({
     setup: { name: 'notion', target: 'https://mcp.notion.com/mcp', keys: [] },
-    places: [{ accountId: 'acc-1', projectId: 'proj-2' }]
+    places: [{ accountId: 'acc-1', projectId: 'proj-2' }],
+    had: []
   })
   await expect(settings(page).getByRole('listitem', { name: 'notion' })).toContainText('website')
+})
+
+test('a server set up in the agent is managed here from now on', async ({ page }) => {
+  await unfold(page, T.others)
+  const own = settings(page).getByRole('listitem', { name: 'postgres' })
+  await own.getByRole('button', { name: T.manage }).click()
+  const dialog = page.getByRole('dialog', { name: T.manageTitle.replace('{{name}}', 'postgres') })
+  await expect(dialog.getByRole('checkbox', { checked: true }).first()).toBeDisabled()
+  await dialog.getByRole('textbox', { name: T.target }).fill('npx -y pg-server')
+  await page.screenshot({ path: 'test-results/mcp-manage.png' })
+  await dialog.getByRole('button', { name: T.save }).click()
+  await expect(dialog).toBeHidden()
+  expect(await sent(page, 'mcp_servers_save')).toMatchObject({
+    setup: { name: 'postgres', target: 'npx -y pg-server' },
+    had: ['acc-1']
+  })
 })
 
 test('what a CLI refuses stays in the dialog; a name in use is told', async ({ page }) => {

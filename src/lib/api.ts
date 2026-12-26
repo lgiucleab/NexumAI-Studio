@@ -1220,6 +1220,9 @@ export const scmCommit = (target: GitTarget, message: string, amend: boolean) =>
   call<void>('scm_commit', none, { ...target, message, amend })
 export const scmPush = (target: GitTarget, mode: PushMode) =>
   call<void>('scm_push', none, { ...target, mode })
+/** Makes a repository on GitHub for a project without a remote, and pushes to it. */
+export const scmPublish = (target: GitTarget, name: string, isPrivate: boolean) =>
+  call<void>('scm_publish', none, { ...target, name, private: isPrivate })
 /** Pull, fast-forward, fetch or sync (fetch, pull, push). */
 export const scmRemote = (target: GitTarget, op: Remote) =>
   call<void>('scm_remote', none, { ...target, op })
@@ -1531,9 +1534,9 @@ export const mcpServersList = () =>
 /** Well-known MCP servers: name and address. */
 export const mcpServersKnown = () =>
   call<[string, string][]>('mcp_servers_known', z.array(z.tuple([z.string(), z.string()])))
-/** Turns a server on in `places` and off elsewhere; one result for each change. */
-export const mcpServersSave = (setup: McpSetup, places: McpPlace[]) =>
-  call<RunResult[]>('mcp_servers_save', z.array(s.runResultSchema), { setup, places })
+/** Turns a server on in `places` and off elsewhere; one result for each change. `had`: accounts whose CLI has it. */
+export const mcpServersSave = (setup: McpSetup, places: McpPlace[], had: string[] = []) =>
+  call<RunResult[]>('mcp_servers_save', z.array(s.runResultSchema), { setup, places, had })
 /** Turns a server off everywhere and forgets it. */
 export const mcpServersRemove = (name: string) =>
   call<RunResult[]>('mcp_servers_remove', z.array(s.runResultSchema), { name })

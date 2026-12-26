@@ -97,7 +97,9 @@
       "no_method": "管理者権限なしで使えるインストール方法がありません。代わりに手順に従ってください。"
     },
     "gh": {
-      "missing": "GitHub CLI (gh) がインストールされていないか、NexumAI Studio が見つけられません。インストールしてから、NexumAI Studio のターミナルで gh auth login を実行してください。"
+      "missing": "GitHub CLI (gh) がインストールされていないか、NexumAI Studio が見つけられません。インストールしてから、NexumAI Studio のターミナルで gh auth login を実行してください。",
+      "repo_name": "その名前は GitHub で使えません。文字、数字、ハイフン、ピリオド、アンダースコアを使ってください。",
+      "not_pushed": "リポジトリは GitHub に作成されましたが、コミットを送信できませんでした。もう一度送信してください。"
     },
     "profile": {
       "invalid_photo": "そのファイルは NexumAI Studio で使える画像ではありません。"
@@ -3010,7 +3012,8 @@
       "commitSync": "保存、取得して送る (sync)",
       "amend": "前回の保存に追加 (amend)",
       "commitForcePush": "保存して送った内容を置き換える (force push)",
-      "createPrDetails": "詳細を入力してプルリクエストを作成…"
+      "createPrDetails": "詳細を入力してプルリクエストを作成…",
+      "publishRepo": "GitHub に公開…"
     },
     "reason": {
       "committing": "保存中…",
@@ -3032,7 +3035,8 @@
       "tickFiles": "保存するファイルを選んでください",
       "forcePush_one": "{{upstream}}には{{count}}件のコミットの古いコピーしかありません。置き換えます。",
       "pullCount_one": "取得するコミット: {{count}}",
-      "pushCount_one": "送るコミット: {{count}}"
+      "pushCount_one": "送るコミット: {{count}}",
+      "publishRepo": "このプロジェクトのコピーを GitHub に作成します"
     },
     "hint": {
       "nothingStaged": "ファイル未選択",
@@ -3134,6 +3138,12 @@
       "projectTitle": "このプロジェクトのファイル",
       "chat": "このチャットはプロジェクトフォルダーの{{branch}}で作業しています。",
       "project": "プロジェクトフォルダーは{{branch}}にあります。"
+    },
+    "publish": {
+      "text": "このプロジェクトのコピーはまだ GitHub にありません。作成してコミットを送信します。",
+      "name": "名前",
+      "private": "非公開: 自分と招待した人だけが見られます",
+      "confirm": "公開"
     }
   },
   "tabs": {
@@ -4060,7 +4070,7 @@
     "removeBody": "有効なすべてのエージェントとプロジェクトから削除されます。",
     "removeOpenCode": "OpenCode にはサーバーを削除するコマンドがありません。opencode.json から「{{name}}」を自分で削除してください。",
     "others": "NexumAI Studio の外で設定したもの",
-    "othersHint": "エージェント側で追加したものです。変更はそちらかプラグインで行います。",
+    "othersHint": "エージェント側で追加したものです。そちらで変更するか、ここで管理できます。",
     "allProjects": "すべてのプロジェクト",
     "offEverywhere": "すべてオフ",
     "missing": "このコンピューターで未設定: {{names}}",
@@ -4093,7 +4103,12 @@
     "noProjects": "{{client}} はサーバーを一部のプロジェクトだけに限定できません。",
     "byHand": "{{client}} にはこのためのコマンドがありません。手動で追加",
     "fix": "修正",
-    "noneHint": "書類やデータベースなどをエージェントで使えるようにします。"
+    "noneHint": "書類やデータベースなどをエージェントで使えるようにします。",
+    "manage": "ここで管理",
+    "manageTitle": "「{{name}}」をここで管理",
+    "manageText": "アドレスまたはコマンドを入力してください。すでにあるエージェントは変更されません。",
+    "hasIt": "設定済み",
+    "signInEach": "エージェントごとにサインインを保持するため、それぞれ確認します。"
   },
   "bots": {
     "new": "新しいボット",

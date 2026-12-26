@@ -97,7 +97,9 @@
       "no_method": "Burada yönetici hakkı olmadan çalışan bir kurulum yöntemi yok. Bunun yerine adımları izleyin."
     },
     "gh": {
-      "missing": "GitHub CLI (gh) yüklü değil veya NexumAI Studio onu bulamıyor. Yükleyin, ardından bir NexumAI Studio terminalinde gh auth login çalıştırın."
+      "missing": "GitHub CLI (gh) yüklü değil veya NexumAI Studio onu bulamıyor. Yükleyin, ardından bir NexumAI Studio terminalinde gh auth login çalıştırın.",
+      "repo_name": "Bu ad GitHub'da kullanılamaz. Harf, rakam, tire, nokta ve alt çizgi kullanın.",
+      "not_pushed": "Depo artık GitHub'da, ancak commit'leriniz gönderilemedi. Yeniden gönderin."
     },
     "profile": {
       "invalid_photo": "Bu dosya NexumAI Studio'nun kullanabileceği bir resim değil."
@@ -3017,7 +3019,8 @@
       "commitSync": "Kaydet, al ve gönder (sync)",
       "amend": "Son kayda ekle (amend)",
       "commitForcePush": "Kaydet ve gönderileni değiştir (force push)",
-      "createPrDetails": "Ayrıntılarla pull request oluştur…"
+      "createPrDetails": "Ayrıntılarla pull request oluştur…",
+      "publishRepo": "GitHub'da yayımla…"
     },
     "reason": {
       "committing": "Kaydediliyor…",
@@ -3039,7 +3042,8 @@
       "createPr": "Bu dal için bir pull request oluştur",
       "upToDate": "Her şey kaydedildi",
       "commitPush": "İşaretli dosyaları bir commit olarak kaydedip gönderir",
-      "tickFiles": "Kaydetmek için bir dosya işaretleyin"
+      "tickFiles": "Kaydetmek için bir dosya işaretleyin",
+      "publishRepo": "Bu projenin GitHub'da bir kopyasını oluşturur"
     },
     "hint": {
       "nothingStaged": "İşaretli dosya yok",
@@ -3141,6 +3145,12 @@
       "projectTitle": "Bu projenin dosyaları",
       "chat": "Bu sohbet proje klasöründe, {{branch}} üzerinde çalışıyor.",
       "project": "Proje klasörü {{branch}} üzerinde."
+    },
+    "publish": {
+      "text": "Bu projenin henüz GitHub'da kopyası yok. Bu işlem bir kopya oluşturur ve commit'lerinizi gönderir.",
+      "name": "Ad",
+      "private": "Özel: yalnızca siz ve davet ettikleriniz görebilir",
+      "confirm": "Yayımla"
     }
   },
   "tabs": {
@@ -4067,7 +4077,7 @@
     "removeBody": "Açık olduğu tüm ajan ve projelerden kaldırılır.",
     "removeOpenCode": "OpenCode’da sunucu kaldırma komutu yok. \"{{name}}\" öğesini opencode.json dosyasından kendin sil.",
     "others": "NexumAI Studio dışında kurulanlar",
-    "othersHint": "Bunları ajanın kendisinde ekledin. Orada ya da Eklentiler’de değiştir.",
+    "othersHint": "Bunları ajanın kendisinde eklediniz. Orada değiştirin veya buradan yönetin.",
     "allProjects": "Tüm projeler",
     "offEverywhere": "Her yerde kapalı",
     "missing": "Bu bilgisayarda tanımlı değil: {{names}}",
@@ -4100,7 +4110,12 @@
     "noProjects": "{{client}} bir sunucuyu yalnızca bazı projelerle sınırlayamaz.",
     "byHand": "{{client}} için bunun komutu yok. Elle ekle",
     "fix": "Düzelt",
-    "noneHint": "Ajanlarına belgelerin veya bir veritabanı gibi şeyler ver."
+    "noneHint": "Ajanlarına belgelerin veya bir veritabanı gibi şeyler ver.",
+    "manage": "Buradan yönet",
+    "manageTitle": "\"{{name}}\" sunucusunu buradan yönet",
+    "manageText": "Adresi veya komutu tamamlayın. Zaten sahip olan ajanlar değişmez.",
+    "hasIt": "zaten var",
+    "signInEach": "Her ajan kendi oturumunu tutar, bu yüzden her biri sorar."
   },
   "bots": {
     "new": "Yeni bot",

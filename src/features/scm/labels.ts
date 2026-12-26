@@ -8,6 +8,7 @@ export function actionLabel(t: TFunction, id: ScmOp | MenuItem['id']): string {
   const labels: Record<ScmOp | MenuItem['id'], string> = {
     commit: t('scm.action.commit'),
     publish: t('scm.action.publish'),
+    publishRepo: t('scm.action.publishRepo'),
     push: t('scm.action.push'),
     pull: t('scm.action.pull'),
     sync: t('scm.action.sync'),
@@ -49,6 +50,8 @@ export function reasonText(t: TFunction, p: Primary, upstream: string | null): s
       return t('scm.reason.merged')
     case 'publish':
       return t('scm.reason.publish')
+    case 'publishRepo':
+      return t('scm.reason.publishRepo')
     case 'forcePush':
       return t('scm.reason.forcePush', { count: p.count, upstream })
     case 'syncCounts':
@@ -72,7 +75,7 @@ export function busyText(t: TFunction, p: Primary): string | null {
   if (p.reason !== 'inProgress') {
     return null
   }
-  return ['push', 'publish', 'forcePush'].includes(p.kind)
+  return ['push', 'publish', 'publishRepo', 'forcePush'].includes(p.kind)
     ? t('scm.pr.step.push')
     : t('scm.reason.inProgress')
 }

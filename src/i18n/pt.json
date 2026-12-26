@@ -97,7 +97,9 @@
       "no_method": "Nenhum método de instalação funciona aqui sem direitos de administrador. Siga os passos."
     },
     "gh": {
-      "missing": "A CLI do GitHub (gh) não está instalada ou o NexumAI Studio não consegue encontrá-la. Instale-a e execute gh auth login em um terminal do NexumAI Studio."
+      "missing": "A CLI do GitHub (gh) não está instalada ou o NexumAI Studio não consegue encontrá-la. Instale-a e execute gh auth login em um terminal do NexumAI Studio.",
+      "repo_name": "Esse nome não pode ser usado no GitHub. Use letras, números, hífens, pontos e sublinhados.",
+      "not_pushed": "O repositório já está no GitHub, mas seus commits não puderam ser enviados. Envie-os de novo."
     },
     "profile": {
       "invalid_photo": "Esse arquivo não é uma imagem que o NexumAI Studio possa usar."
@@ -3017,7 +3019,8 @@
       "commitSync": "Salvar, buscar e enviar (sync)",
       "amend": "Adicionar ao último salvamento (amend)",
       "commitForcePush": "Salvar e substituir o que foi enviado (force push)",
-      "createPrDetails": "Criar pull request com detalhes…"
+      "createPrDetails": "Criar pull request com detalhes…",
+      "publishRepo": "Publicar no GitHub…"
     },
     "reason": {
       "committing": "Salvando…",
@@ -3039,7 +3042,8 @@
       "createPr": "Criar um pull request para esta branch",
       "upToDate": "Tudo está salvo",
       "commitPush": "Salva os arquivos marcados em um commit e o envia",
-      "tickFiles": "Marque um arquivo para salvá-lo"
+      "tickFiles": "Marque um arquivo para salvá-lo",
+      "publishRepo": "Cria uma cópia deste projeto no GitHub"
     },
     "hint": {
       "nothingStaged": "Nenhum arquivo marcado",
@@ -3141,6 +3145,12 @@
       "projectTitle": "Arquivos deste projeto",
       "chat": "Este chat trabalha na pasta do projeto, em {{branch}}.",
       "project": "A pasta do projeto está em {{branch}}."
+    },
+    "publish": {
+      "text": "Este projeto ainda não tem cópia no GitHub. Isto cria uma e envia seus commits.",
+      "name": "Nome",
+      "private": "Privado: só você e quem você convidar podem ver",
+      "confirm": "Publicar"
     }
   },
   "tabs": {
@@ -4067,7 +4077,7 @@
     "removeBody": "É removido de todos os agentes e projetos que o têm.",
     "removeOpenCode": "O OpenCode não tem um comando para remover servidores. Apague você mesmo \"{{name}}\" do opencode.json.",
     "others": "Configurados fora do NexumAI Studio",
-    "othersHint": "Adicionou-os no próprio agente. Altere-os lá ou em Plugins.",
+    "othersHint": "Você os adicionou no próprio agente. Altere-os lá ou gerencie-os aqui.",
     "allProjects": "Todos os projetos",
     "offEverywhere": "Desligado em todo o lado",
     "missing": "Não definido neste computador: {{names}}",
@@ -4100,7 +4110,12 @@
     "noProjects": "O {{client}} não consegue limitar um servidor a alguns projetos.",
     "byHand": "O {{client}} não tem um comando para isto. Adicione à mão",
     "fix": "Corrigir",
-    "noneHint": "Dê aos seus agentes coisas como seus documentos ou um banco de dados."
+    "noneHint": "Dê aos seus agentes coisas como seus documentos ou um banco de dados.",
+    "manage": "Gerenciar aqui",
+    "manageTitle": "Gerenciar \"{{name}}\" aqui",
+    "manageText": "Complete o endereço ou o comando. Os agentes que já o têm não mudam.",
+    "hasIt": "já tem",
+    "signInEach": "Cada agente guarda o próprio login, por isso cada um pede."
   },
   "bots": {
     "new": "Novo bot",

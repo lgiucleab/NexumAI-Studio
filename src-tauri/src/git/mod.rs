@@ -64,6 +64,11 @@ pub enum GitError {
     HostAway,
     #[error("the GitHub CLI (gh) is not installed or not on PATH")]
     GhMissing,
+    #[error("not a valid repository name")]
+    RepoName,
+    /// The repository was made on GitHub, but the commits didn't get there.
+    #[error("{0}")]
+    NotPushed(String),
 }
 
 impl GitError {
@@ -81,6 +86,8 @@ impl GitError {
             Self::NestedRepo(_) => "git.nested_repo",
             Self::HostAway => "ssh.away",
             Self::GhMissing => "gh.missing",
+            Self::RepoName => "gh.repo_name",
+            Self::NotPushed(_) => "gh.not_pushed",
         }
     }
 }

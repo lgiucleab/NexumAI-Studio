@@ -62,8 +62,12 @@ test('conflicts block first; with no file ticked the next step is offered, or it
   })
 })
 
-test('nothing to send to: no publish, and no pull request', () => {
+test('nothing to send to: a copy on GitHub is offered once something is saved, and no pull request', () => {
   expect(at({ upstream: null, remote: false })).toMatchObject({
+    kind: 'publishRepo',
+    disabled: false
+  })
+  expect(at({ upstream: null, remote: false, hasCommits: false })).toMatchObject({
     kind: 'commit',
     disabled: true,
     reason: 'upToDate'

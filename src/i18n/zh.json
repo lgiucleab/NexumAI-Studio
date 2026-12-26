@@ -97,7 +97,9 @@
       "no_method": "没有无需管理员权限即可使用的安装方式。请按步骤操作。"
     },
     "gh": {
-      "missing": "未安装 GitHub CLI (gh)，或 NexumAI Studio 找不到它。请安装后，在 NexumAI Studio 终端中运行 gh auth login。"
+      "missing": "未安装 GitHub CLI (gh)，或 NexumAI Studio 找不到它。请安装后，在 NexumAI Studio 终端中运行 gh auth login。",
+      "repo_name": "该名称无法在 GitHub 上使用。请使用字母、数字、短横线、点和下划线。",
+      "not_pushed": "仓库已在 GitHub 上创建，但提交未能发送。请重新发送。"
     },
     "profile": {
       "invalid_photo": "该文件不是 NexumAI Studio 可使用的图片。"
@@ -3010,7 +3012,8 @@
       "commitSync": "保存、获取并发送 (sync)",
       "amend": "加入上次保存 (amend)",
       "commitForcePush": "保存并替换已发送的内容 (force push)",
-      "createPrDetails": "填写详情并创建拉取请求…"
+      "createPrDetails": "填写详情并创建拉取请求…",
+      "publishRepo": "发布到 GitHub…"
     },
     "reason": {
       "committing": "正在保存…",
@@ -3032,7 +3035,8 @@
       "tickFiles": "勾选文件以保存",
       "forcePush_one": "{{upstream}} 只有 {{count}} 个提交的旧副本，将替换它。",
       "pullCount_one": "{{count}} 个提交待获取",
-      "pushCount_one": "{{count}} 个提交待发送"
+      "pushCount_one": "{{count}} 个提交待发送",
+      "publishRepo": "在 GitHub 上创建此项目的副本"
     },
     "hint": {
       "nothingStaged": "未勾选文件",
@@ -3134,6 +3138,12 @@
       "projectTitle": "此项目的文件",
       "chat": "此聊天在项目文件夹中工作，位于 {{branch}}。",
       "project": "项目文件夹位于 {{branch}}。"
+    },
+    "publish": {
+      "text": "此项目在 GitHub 上还没有副本。这将创建一个并推送你的提交。",
+      "name": "名称",
+      "private": "私有：只有你和你邀请的人可以看到",
+      "confirm": "发布"
     }
   },
   "tabs": {
@@ -4060,7 +4070,7 @@
     "removeBody": "将从所有启用它的代理和项目中移除。",
     "removeOpenCode": "OpenCode 没有移除服务器的命令。请自行从 opencode.json 中删除“{{name}}”。",
     "others": "在 NexumAI Studio 之外设置",
-    "othersHint": "这些是在代理中添加的。请在代理或插件中更改。",
+    "othersHint": "这些是你在代理中添加的。可在那里更改，或在此管理。",
     "allProjects": "所有项目",
     "offEverywhere": "全部关闭",
     "missing": "此电脑上未设置：{{names}}",
@@ -4093,7 +4103,12 @@
     "noProjects": "{{client}} 无法将服务器限制在部分项目。",
     "byHand": "{{client}} 没有对应命令。请手动添加",
     "fix": "修复",
-    "noneHint": "让智能体使用你的文档或数据库等。"
+    "noneHint": "让智能体使用你的文档或数据库等。",
+    "manage": "在此管理",
+    "manageTitle": "在此管理“{{name}}”",
+    "manageText": "补全地址或命令。已有它的代理不会改变。",
+    "hasIt": "已有",
+    "signInEach": "每个代理各自保存登录，因此都会询问。"
   },
   "bots": {
     "new": "新建机器人",

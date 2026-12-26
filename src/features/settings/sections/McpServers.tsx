@@ -22,13 +22,16 @@ import { useApp } from '../../../stores/app'
 import { useReply } from '../../issues/useReply'
 import { ServiceLogo } from '../../market/ServiceLogo'
 import { TerminalQueueDialog } from '../../market/TerminalQueueDialog'
-import { McpServerDialog } from '../../mcp/McpServerDialog'
+import { McpServerDialog, type Found } from '../../mcp/McpServerDialog'
 import { MCP_CLIENTS } from '../../mcp/servers'
 import { AskDialog, type Ask } from '../AskDialog'
 import { MoreOptions, OptionsMenu, ROWS } from '../rows'
 
 /** What the user should see first when a server stands differently for its accounts. */
 const WORST: ConnectorHealth[] = ['needsSignIn', 'failed', 'open', 'signedIn', 'works']
+
+/** The names Nexum gives a server: one a CLI made for itself (`plugin:…`) stays the CLI's. */
+const NAME = /^\w[\w-]*$/
 
 /** Each account's own list of servers, as its CLI tells it. */
 type Lists = Record<string, MarketItem[]>
@@ -81,13 +84,24 @@ export function McpServersSection() {
   const reading = open || !!data?.length
   const { lists, checking } = useLists(reading ? able : [], round)
   // The dialog: a server to change, 'new', or closed.
-  const [editing, setEditing] = useState<SharedServer | 'new' | null>(null)
+  const [editing, setEditing] = useState<SharedServer | Found | 'new' | null>(null)
   const [signIn, setSignIn] = useState<{ name: string; accounts: Account[] } | null>(null)
+  // The accounts that got a server just now: those that need a sign-in are asked at once.
+  const [added, setAdded] = useState<{ name: string; ids: string[] } | null>(null)
   const [ask, setAsk] = useState<Ask | null>(null)
   const refresh = useCallback(() => {
     reload()
     setRound((n) => n + 1)
   }, [reload])
+
+  const healthOf = (id: string, name: string) => lists[id]?.find((i) => i.name === name)?.health
+  const asked =
+    added && !checking
+      ? accounts.filter(
+          (a) => added.ids.includes(a.id) && healthOf(a.id, added.name) === 'needsSignIn'
+        )
+      : []
+  const queue = signIn ?? (added && asked.length > 0 ? { name: added.name, accounts: asked } : null)
 
   /** Asks, then turns the server off everywhere. */
   const remove = ({ setup: { name }, places }: SharedServer) => {
@@ -129,7 +143,15 @@ export function McpServersSection() {
       <header className="flex items-center gap-2 py-2">
         <h3 className="flex-1 text-sm font-semibold">{t('settings.mcpTitle')}</h3>
         {reading && (
-          <Button size="sm" variant="ghost" disabled={checking} onClick={refresh}>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={checking}
+            onClick={() => {
+              setAdded(null)
+              refresh()
+            }}
+          >
             {checking ? t('mcp.checking') : t('mcp.checkAgain')}
           </Button>
         )}
@@ -146,7 +168,7 @@ export function McpServersSection() {
           const { setup, places, missing } = server
           const on = accounts.filter((a) => places.some((p) => p.accountId === a.id))
           const inProjects = projects.filter((p) => places.some((x) => x.projectId === p.id))
-          const health = (a: Account) => lists[a.id]?.find((i) => i.name === setup.name)?.health
+          const health = (a: Account) => healthOf(a.id, setup.name)
           const needs = on.filter((a) => health(a) === 'needsSignIn')
           return (
             <Row
@@ -182,23 +204,40 @@ export function McpServersSection() {
         </p>
         <ul className={ROWS}>
           {[...others].map(([name, { item, on }]) => (
-            <Row key={name} name={name} detail={item.description} on={on} health={item.health} />
+            <Row key={name} name={name} detail={item.description} on={on} health={item.health}>
+              {NAME.test(name) && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    setEditing({ name, shows: item.description, on: on.map((a) => a.id) })
+                  }
+                >
+                  {t('mcp.manage')}
+                </Button>
+              )}
+            </Row>
           ))}
         </ul>
       </MoreOptions>
       {editing && (
         <McpServerDialog
-          server={editing === 'new' ? null : editing}
+          server={editing !== 'new' && 'setup' in editing ? editing : null}
+          found={editing !== 'new' && 'shows' in editing ? editing : undefined}
           taken={[...ours]}
           onClose={() => setEditing(null)}
-          onSaved={refresh}
+          onSaved={(name, ids) => {
+            setAdded({ name, ids })
+            refresh()
+          }}
         />
       )}
-      {signIn && (
+      {queue && (
         <SignIn
-          {...signIn}
+          {...queue}
           onDone={() => {
             setSignIn(null)
+            setAdded(null)
             refresh()
           }}
         />
@@ -300,7 +339,7 @@ function SignIn({
     <TerminalQueueDialog
       accounts={able}
       action={{ kind: 'connectorSignIn', id: name }}
-      hint={t('mcp.signInHint')}
+      hint={[t('mcp.signInHint'), able.length > 1 && t('mcp.signInEach')].filter(Boolean).join(' ')}
       onDone={onDone}
     />
   )
