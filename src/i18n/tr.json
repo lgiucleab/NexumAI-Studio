@@ -218,7 +218,8 @@
     "themes": {
       "address": "https:// ile başlayan, içinde oturum bilgisi olmayan bir adres kullanın.",
       "fetch": "Bu depo okunamadı. Adresi ve git’in açabildiğini kontrol edin.",
-      "none": "Orada tema bulunamadı."
+      "none": "Orada tema bulunamadı.",
+      "unreadable": "Metni arka planında okunamadığı için eklenmedi."
     },
     "skills": {
       "changed": "Beceri, baktığınızdan beri değişti. Yeniden açın.",
@@ -366,7 +367,7 @@
     "back": "Geri",
     "title": "Ayarlar",
     "language": "Dil",
-    "theme": "Tema",
+    "theme": "Mod",
     "system": "Sisteme uy",
     "dark": "Koyu",
     "light": "Açık",
@@ -576,7 +577,14 @@
       "writeTitlesDescription": "İlk yanıttan sonra sohbetin kendi ajanı kısa bir başlık yazar. Planınızdan biraz kullanır. Sizin yazdığınız başlık asla değişmez.",
       "writer": "Yazma modeli",
       "writerDescription": "Başlıkları, commit mesajlarını, pull request’leri ve özetleri yazar. Değişiklikler bu durumda o sağlayıcıya gönderilir.",
-      "writerOwn": "Sohbetin kendi modeli"
+      "writerOwn": "Sohbetin kendi modeli",
+      "stars": "Yıldızlı modeller",
+      "starsHint": "Model penceresinde önce gelirler. Buraya eklemek için orada bir modelin yıldızına tıklayın.",
+      "starName": "Model adı",
+      "starRename": "Yeniden adlandır",
+      "starRenameOf": "{{name}} adını değiştir",
+      "starUp": "{{name}} yukarı taşı",
+      "starDown": "{{name}} aşağı taşı"
     },
     "pet": {
       "title": "Evcil hayvan",
@@ -700,7 +708,7 @@
       "newKey": "Başka bir anahtar kullan"
     },
     "themes": {
-      "title": "Renkler",
+      "title": "Tema",
       "description": "Uygulama, kod ve terminaller için temalar.",
       "add": "Tema ekle",
       "addDescription": "Git deposunun adresi veya bir klasör. Orca için yapılmış temalar da çalışır.",
@@ -716,7 +724,21 @@
       "cannot": "Dosyalarınızı, sohbetlerinizi veya hesaplarınızı okuyamaz, ağı kullanamaz.",
       "confirm": "Ekle",
       "unreadable": "Metni arka planında okunamayacağı için eklenmedi.",
-      "hard": "Küçük yazıların bir kısmı zor okunuyor."
+      "hard": "Küçük yazıların bir kısmı zor okunuyor.",
+      "contrast": "Tüm uygulamadaki ikincil metin ve çizgiler için.",
+      "mine": "Temam",
+      "mineHint": "Değişiklikler hemen görünür. “İçe aktar” VS Code tema dosyasını da alır.",
+      "import": "İçe aktar",
+      "export": "Dışa aktar",
+      "weak": "Bu metin bu arka planda zor okunuyor.",
+      "tooWeak": "Bu metin bu arka planda okunamıyor. Uygulama okunabilen son renkleri korur.",
+      "color": {
+        "background": "Arka plan",
+        "panels": "Paneller",
+        "text": "Metin",
+        "quiet": "İkincil metin",
+        "accent": "Vurgu"
+      }
     },
     "appIcon": {
       "title": "Uygulama simgesi",

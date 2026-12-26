@@ -2160,7 +2160,8 @@ pub async fn sessions_answer_plan(
         .await?)
 }
 
-/// Lets the user pick where `text` goes as a Markdown file called `name`. False: they cancelled.
+/// Lets the user pick where `text` goes as a file called `name`: Markdown, or JSON when the name
+/// says so. False: they cancelled.
 #[tauri::command]
 pub async fn text_save(
     app: tauri::AppHandle,
@@ -2169,7 +2170,11 @@ pub async fn text_save(
 ) -> Result<bool, ApiError> {
     use tauri_plugin_dialog::DialogExt;
     let (tx, rx) = tokio::sync::oneshot::channel();
-    let files = app.dialog().file().add_filter("Markdown", &["md"]);
+    let (kind, ending) = match name.ends_with(".json") {
+        true => ("JSON", "json"),
+        false => ("Markdown", "md"),
+    };
+    let files = app.dialog().file().add_filter(kind, &[ending]);
     files.set_file_name(name).save_file(move |f| {
         let _ = tx.send(f);
     });

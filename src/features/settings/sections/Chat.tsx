@@ -19,6 +19,7 @@ import { useApp } from '../../../stores/app'
 import { displayModel } from '../../chat/modelName'
 import { MoreOptions, ROWS, Segmented, SettingRow } from '../rows'
 import { SpeechModels } from './SpeechModels'
+import { StarredModels } from './StarredModels'
 
 /** Picks the account and model that write titles and commits: each account's default and main models. */
 function WriterSelect() {
@@ -130,6 +131,7 @@ export function ChatSection() {
         >
           <WriterSelect />
         </SettingRow>
+        <StarredModels />
       </div>
       <SpeechModels />
       <MoreOptions>

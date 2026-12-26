@@ -41,7 +41,7 @@ import { LinkChip } from '../links/LinkMark'
 import type { DraftLink } from '../../stores/app'
 import type { KeptDraft } from '../../lib/api'
 import { useKeptDrafts } from '../../stores/keptDrafts'
-import { loadModels, modelsOf, useModels, useStars } from '../../stores/models'
+import { loadModels, modelsOf, useModelNames, useModels, useStars } from '../../stores/models'
 import { KeptDrafts } from './KeptDrafts'
 import { useSetup } from '../../stores/setup'
 import { cn } from '../../lib/cn'
@@ -401,6 +401,8 @@ export function Composer(p: ComposerProps) {
   const client = p.account?.client ?? 'claude'
   const known = useModels((s) => s[p.account?.id ?? ''])
   const stars = useStars()
+  // The button shows a new name at once.
+  useModelNames()
   // Back on the default, what the CLI reported last is still the model picked before.
   const [outdated, setOutdated] = useState<string | null>(null)
   // Claude's options are known here; every other CLI reports its own.

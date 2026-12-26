@@ -458,6 +458,7 @@ pub fn run() {
             terminal_themes::terminal_themes_find,
             terminal_themes::terminal_themes_read,
             theme_plugins::theme_plugin_read,
+            theme_plugins::theme_file_read,
             browser::browser_open,
             browser::browser_bounds,
             browser::browser_hide,

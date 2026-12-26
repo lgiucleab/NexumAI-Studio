@@ -218,7 +218,8 @@
     "themes": {
       "address": "Verwende eine Adresse, die mit https:// beginnt, ohne Anmeldedaten.",
       "fetch": "Dieses Repository konnte nicht gelesen werden. Prüfe die Adresse und ob git es öffnen kann.",
-      "none": "Dort wurde kein Design gefunden."
+      "none": "Dort wurde kein Design gefunden.",
+      "unreadable": "Der Text wäre auf dem Hintergrund nicht lesbar, daher wurde es nicht hinzugefügt."
     },
     "skills": {
       "changed": "Der Skill hat sich geändert, seit du ihn angesehen hast. Öffne ihn erneut.",
@@ -366,7 +367,7 @@
     "back": "Zurück",
     "title": "Einstellungen",
     "language": "Sprache",
-    "theme": "Design",
+    "theme": "Modus",
     "system": "Wie System",
     "dark": "Dunkel",
     "light": "Hell",
@@ -576,7 +577,14 @@
       "writeTitlesDescription": "Nach der ersten Antwort schreibt der Agent des Chats einen kurzen Titel. Das verbraucht etwas von deinem Kontingent. Ein selbst getippter Titel wird nie geändert.",
       "writer": "Schreibmodell",
       "writerDescription": "Schreibt Titel, Commit-Nachrichten, Pull Requests und Zusammenfassungen. Die Änderungen werden dann an diesen Anbieter gesendet.",
-      "writerOwn": "Das des Chats"
+      "writerOwn": "Das des Chats",
+      "stars": "Markierte Modelle",
+      "starsHint": "Sie stehen im Modellfenster zuerst. Klicke dort auf den Stern eines Modells, um es hinzuzufügen.",
+      "starName": "Modellname",
+      "starRename": "Umbenennen",
+      "starRenameOf": "{{name}} umbenennen",
+      "starUp": "{{name}} nach oben",
+      "starDown": "{{name}} nach unten"
     },
     "pet": {
       "title": "Haustier",
@@ -700,7 +708,7 @@
       "newKey": "Anderen Schlüssel verwenden"
     },
     "themes": {
-      "title": "Farben",
+      "title": "Design",
       "description": "Designs für die App, ihren Code und ihre Terminals.",
       "add": "Design hinzufügen",
       "addDescription": "Die Adresse seines Git-Repositorys oder ein Ordner. Designs für Orca funktionieren auch.",
@@ -716,7 +724,21 @@
       "cannot": "Es kann weder deine Dateien, Chats oder Konten lesen noch das Netzwerk nutzen.",
       "confirm": "Hinzufügen",
       "unreadable": "Der Text wäre auf dem Hintergrund nicht lesbar, daher wurde es nicht hinzugefügt.",
-      "hard": "Ein Teil der kleinen Schrift ist schwer zu lesen."
+      "hard": "Ein Teil der kleinen Schrift ist schwer zu lesen.",
+      "contrast": "Von Nebentext und Linien, in der ganzen App.",
+      "mine": "Mein Design",
+      "mineHint": "Änderungen sind sofort sichtbar. „Importieren“ nimmt auch eine VS-Code-Designdatei.",
+      "import": "Importieren",
+      "export": "Exportieren",
+      "weak": "Dieser Text ist auf diesem Hintergrund schwer lesbar.",
+      "tooWeak": "Dieser Text ist auf diesem Hintergrund nicht lesbar. Die App behält die letzten lesbaren Farben.",
+      "color": {
+        "background": "Hintergrund",
+        "panels": "Bereiche",
+        "text": "Text",
+        "quiet": "Nebentext",
+        "accent": "Akzent"
+      }
     },
     "appIcon": {
       "title": "App-Symbol",

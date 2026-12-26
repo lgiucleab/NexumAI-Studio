@@ -45,6 +45,38 @@ export function toggleStar(id: string) {
   localStorage.setItem(STARS, JSON.stringify(next))
 }
 
+/** Moves a starred model one place: `by` is -1 (up) or 1 (down). */
+export function moveStar(id: string, by: -1 | 1) {
+  const next = [...useStars.getState()]
+  const at = next.indexOf(id)
+  if (at === -1 || !(at + by in next)) {
+    return
+  }
+  next.splice(at + by, 0, ...next.splice(at, 1))
+  useStars.setState(next, true)
+  localStorage.setItem(STARS, JSON.stringify(next))
+}
+
+const NAMES = 'nexum.modelNames'
+
+/** The names the user gave models, by id. */
+export const useModelNames = create<Record<string, string>>()(() => {
+  try {
+    const names = Object.entries(JSON.parse(localStorage.getItem(NAMES) ?? '{}') ?? {})
+    return Object.fromEntries(names.filter((n): n is [string, string] => typeof n[1] === 'string'))
+  } catch {
+    return {}
+  }
+})
+
+/** Names a model; an empty name gives back its own. */
+export function renameModel(id: string, name: string) {
+  const { [id]: _, ...rest } = useModelNames.getState()
+  const next = name.trim() ? { ...rest, [id]: name.trim() } : rest
+  useModelNames.setState(next, true)
+  localStorage.setItem(NAMES, JSON.stringify(next))
+}
+
 /** When each account's CLI was last asked. */
 const asked = new Map<string, number>()
 

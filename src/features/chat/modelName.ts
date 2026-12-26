@@ -3,6 +3,7 @@
  * reports, or the picked alias ("Haiku") until the CLI reports one.
  */
 import i18n from '../../i18n'
+import { useModelNames } from '../../stores/models'
 import { catalogName } from './models'
 
 /** Upper-cases the first letter. */
@@ -14,8 +15,14 @@ export const defaultModel = (reportedId?: string | null) =>
     ? i18n.t('chat.options.defaultNamed', { name: displayModel(null, reportedId) })
     : i18n.t('chat.options.modelDefault')
 
-/** A readable model name from the picked alias and the id the CLI reported, if any. */
+/** The name the user gave the model, or its own. */
 export function displayModel(alias: string | null, reportedId?: string | null): string {
+  const names = useModelNames.getState()
+  return names[alias ?? reportedId ?? ''] ?? ownName(alias, reportedId)
+}
+
+/** A readable model name from the picked alias and the id the CLI reported, if any. */
+export function ownName(alias: string | null, reportedId?: string | null): string {
   // The reported id is exact, but an alias picked since then wins until the CLI reports it.
   const id = reportedId && (!alias || reportedId.includes(alias)) ? reportedId : alias
   if (!id) {

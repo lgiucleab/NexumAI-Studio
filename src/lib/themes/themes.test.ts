@@ -4,7 +4,18 @@ import type { ThemePlugin } from '../api'
 import { terminalTheme } from '../terminal/colors'
 import { applyTheme, onThemeChange, setTheme, xtermTheme } from '../theme'
 import { contrast, isHardToRead, overridable } from './page-colors'
-import { addAppThemes, pickAppTheme, removeAppTheme, usable, useAppThemes } from './store'
+import { BUILT_IN, fiveOf, OWN } from './five'
+import {
+  addAppThemes,
+  mineId,
+  pickAppTheme,
+  removeAppTheme,
+  setContrast,
+  setMine,
+  themeFile,
+  usable,
+  useAppThemes
+} from './store'
 
 const plugin = (colors: Record<string, string> = {}): ThemePlugin => ({
   name: 'Solarized',
@@ -104,4 +115,47 @@ test('a theme whose small text is too weak for its surfaces is told apart', () =
   expect(isHardToRead({ ...clear, 'muted-foreground': '#666666' })).toBe(true)
   // Fine on the background, not on the card.
   expect(isHardToRead({ ...clear, card: '#555555' })).toBe(true)
+})
+
+test('the themes that come with the app can be read, and one is remembered', async () => {
+  for (const theme of BUILT_IN) {
+    expect(isHardToRead(theme.colors), theme.name).toBe(false)
+  }
+  pickAppTheme('dark', 'forest')
+  expect(page('--accent')).toBe('#86c994')
+  vi.resetModules()
+  const fresh = await import('./store')
+  expect(fresh.useAppThemes.getState().dark).toBe('forest')
+})
+
+test('my own theme shows at once, but never with text that cannot be read', () => {
+  addAppThemes(usable(plugin()))
+  const five = { ...fiveOf(undefined, 'dark'), background: '#201a26', accent: '#c79bff' }
+  expect(setMine('dark', 'My theme', five)).toBe(true)
+  expect(useAppThemes.getState().dark).toBe(mineId('dark'))
+  expect(page('--background')).toBe('#201a26')
+  // Code and terminals start as in the theme used before.
+  expect(page('--code-keyword')).toBe('#859900')
+  expect(terminalTheme('dark')).toMatchObject({ background: '#201a26', red: '#dc322f' })
+  expect(setMine('dark', 'My theme', { ...five, text: '#201a27' })).toBe(false)
+  expect(page('--foreground')).toBe(OWN.dark.text)
+  // Its file has all of it.
+  const mine = useAppThemes.getState().themes.find((x) => x.id === mineId('dark'))!
+  const [saved] = JSON.parse(themeFile(mine)).contributes.themes
+  expect(saved).toMatchObject({ base: 'dark', tokens: mine.colors, terminal: mine.terminal })
+  expect(saved.tokenColors[0]).toEqual({ scope: ['comment'], settings: { foreground: '#586e75' } })
+})
+
+test('contrast changes quiet text and lines, and the middle leaves the theme as it is', () => {
+  pickAppTheme('dark', 'graphite')
+  const plain = page('--muted')
+  const line = page('--border')
+  setContrast(100)
+  expect(contrast(page('--muted'), '#131417')).toBeGreaterThan(contrast(plain, '#131417'))
+  expect(page('--border')).toContain('var(--foreground) 25%')
+  setContrast(0)
+  expect(contrast(page('--muted'), '#131417')).toBeLessThan(contrast(plain, '#131417'))
+  expect(contrast(page('--muted'), '#131417')).toBeGreaterThan(4)
+  setContrast(50)
+  expect([page('--muted'), page('--border')]).toEqual([plain, line])
 })

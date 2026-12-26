@@ -218,7 +218,8 @@
     "themes": {
       "address": "Use an address that starts with https://, without a sign-in in it.",
       "fetch": "That repository couldn’t be read. Check the address, and that git can open it.",
-      "none": "No theme was found there."
+      "none": "No theme was found there.",
+      "unreadable": "Its text couldn’t be read on its background, so it wasn’t added."
     },
     "skills": {
       "changed": "The skill changed since you looked at it. Open it again.",
@@ -366,7 +367,7 @@
     "back": "Back",
     "title": "Settings",
     "language": "Language",
-    "theme": "Theme",
+    "theme": "Mode",
     "system": "Match system",
     "dark": "Dark",
     "light": "Light",
@@ -576,7 +577,14 @@
       "writeTitlesDescription": "After the first reply, the chat's own agent writes a short title. It uses a little of your plan. A title you typed is never changed.",
       "writer": "Writing model",
       "writerDescription": "Writes titles, commit messages, pull requests and summaries. The changes are then sent to that provider.",
-      "writerOwn": "The chat's own"
+      "writerOwn": "The chat's own",
+      "stars": "Starred models",
+      "starsHint": "They come first in the model window. Click a model's star there to add it here.",
+      "starName": "Model name",
+      "starRename": "Rename",
+      "starRenameOf": "Rename {{name}}",
+      "starUp": "Move {{name}} up",
+      "starDown": "Move {{name}} down"
     },
     "pet": {
       "title": "Pet",
@@ -700,7 +708,7 @@
       "newKey": "Use another key"
     },
     "themes": {
-      "title": "Colors",
+      "title": "Theme",
       "description": "Themes for the app, its code and its terminals.",
       "add": "Add a theme",
       "addDescription": "The address of its git repository, or a folder. Themes made for Orca work too.",
@@ -716,7 +724,21 @@
       "cannot": "It can’t read your files, chats or accounts, or use the network.",
       "confirm": "Add",
       "unreadable": "Its text couldn’t be read on its background, so it wasn’t added.",
-      "hard": "Some of its small text is hard to read."
+      "hard": "Some of its small text is hard to read.",
+      "contrast": "Of secondary text and lines, in the whole app.",
+      "mine": "My theme",
+      "mineHint": "Changes show at once. “Import” also takes a VS Code theme file.",
+      "import": "Import",
+      "export": "Export",
+      "weak": "This text is hard to read on this background.",
+      "tooWeak": "This text can’t be read on this background. The app keeps the last colors that can.",
+      "color": {
+        "background": "Background",
+        "panels": "Panels",
+        "text": "Text",
+        "quiet": "Quiet text",
+        "accent": "Accent"
+      }
     },
     "appIcon": {
       "title": "App icon",

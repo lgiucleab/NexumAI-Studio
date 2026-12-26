@@ -1338,6 +1338,9 @@ export const skillLinkAdd = (accountId: string, link: string, digest: string) =>
 /** The themes of the plugin at an https address or in a folder; only its colors are read. */
 export const themePluginRead = (source: string) =>
   call<ThemePlugin>('theme_plugin_read', s.themePluginSchema, { source })
+/** The themes in a file the user picked: one the app saved, or a VS Code theme. */
+export const themeFileRead = (name: string, text: string) =>
+  call<ThemePlugin>('theme_file_read', s.themePluginSchema, { name, text })
 /** The colors in a file the user picked; null when it has none. */
 export const terminalThemesRead = (name: string, text: string) =>
   call<TerminalTheme | null>('terminal_themes_read', s.terminalThemeSchema.nullable(), {

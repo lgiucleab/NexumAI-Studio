@@ -218,7 +218,8 @@
     "themes": {
       "address": "Utilisez une adresse commençant par https://, sans identifiants.",
       "fetch": "Impossible de lire ce dépôt. Vérifiez l’adresse et que git peut l’ouvrir.",
-      "none": "Aucun thème trouvé à cet endroit."
+      "none": "Aucun thème trouvé à cet endroit.",
+      "unreadable": "Son texte serait illisible sur son fond, il n’a donc pas été ajouté."
     },
     "skills": {
       "changed": "La skill a changé depuis que vous l’avez vue. Rouvrez-la.",
@@ -366,7 +367,7 @@
     "back": "Retour",
     "title": "Réglages",
     "language": "Langue",
-    "theme": "Thème",
+    "theme": "Mode",
     "system": "Suivre le système",
     "dark": "Sombre",
     "light": "Clair",
@@ -576,7 +577,14 @@
       "writeTitlesDescription": "Après la première réponse, l’agent du chat écrit un titre court. Cela utilise un peu de votre forfait. Un titre que vous avez saisi n’est jamais modifié.",
       "writer": "Modèle de rédaction",
       "writerDescription": "Écrit les titres, messages de commit, pull requests et résumés. Les modifications sont alors envoyées à ce fournisseur.",
-      "writerOwn": "Celui du chat"
+      "writerOwn": "Celui du chat",
+      "stars": "Modèles favoris",
+      "starsHint": "Ils viennent en premier dans la fenêtre des modèles. Cliquez sur l’étoile d’un modèle pour l’ajouter ici.",
+      "starName": "Nom du modèle",
+      "starRename": "Renommer",
+      "starRenameOf": "Renommer {{name}}",
+      "starUp": "Monter {{name}}",
+      "starDown": "Descendre {{name}}"
     },
     "pet": {
       "title": "Compagnon",
@@ -700,7 +708,7 @@
       "newKey": "Utiliser une autre clé"
     },
     "themes": {
-      "title": "Couleurs",
+      "title": "Thème",
       "description": "Thèmes pour l’app, le code et les terminaux.",
       "add": "Ajouter un thème",
       "addDescription": "L’adresse de son dépôt git, ou un dossier. Les thèmes faits pour Orca fonctionnent aussi.",
@@ -716,7 +724,21 @@
       "cannot": "Il ne peut ni lire vos fichiers, chats ou comptes, ni utiliser le réseau.",
       "confirm": "Ajouter",
       "unreadable": "Son texte serait illisible sur son fond : il n’a pas été ajouté.",
-      "hard": "Une partie de ses petits textes est difficile à lire."
+      "hard": "Une partie de ses petits textes est difficile à lire.",
+      "contrast": "Du texte secondaire et des lignes, dans toute l’application.",
+      "mine": "Mon thème",
+      "mineHint": "Les changements s’affichent tout de suite. « Importer » accepte aussi un fichier de thème VS Code.",
+      "import": "Importer",
+      "export": "Exporter",
+      "weak": "Ce texte est difficile à lire sur ce fond.",
+      "tooWeak": "Ce texte est illisible sur ce fond. L’application garde les dernières couleurs lisibles.",
+      "color": {
+        "background": "Arrière-plan",
+        "panels": "Panneaux",
+        "text": "Texte",
+        "quiet": "Texte secondaire",
+        "accent": "Accent"
+      }
     },
     "appIcon": {
       "title": "Icône de l’app",

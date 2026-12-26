@@ -3,8 +3,17 @@ import { beforeEach, expect, test, vi } from 'vitest'
 
 const accountsModels = vi.fn()
 vi.mock('../lib/api', () => ({ accountsModels: (id: string) => accountsModels(id) }))
-const { loadAllModels, loadModels, modelsOf, rememberModels, toggleStar, useModels, useStars } =
-  await import('./models')
+const {
+  loadAllModels,
+  loadModels,
+  modelsOf,
+  moveStar,
+  rememberModels,
+  renameModel,
+  toggleStar,
+  useModels,
+  useStars
+} = await import('./models')
 const { MODELS } = await import('../features/chat/models')
 
 beforeEach(() => {
@@ -65,4 +74,22 @@ test('starred models come first in their order; one the CLI no longer has is lef
   })
   toggleStar('b')
   expect(useStars.getState()).toEqual(['old', 'gone'])
+})
+
+test('starred models can be put in order and named', async () => {
+  const { displayModel, ownName } = await import('../features/chat/modelName')
+  useStars.setState(['a', 'b', 'c'], true)
+  moveStar('c', -1)
+  moveStar('a', -1)
+  moveStar('gone', 1)
+  expect(useStars.getState()).toEqual(['a', 'c', 'b'])
+  expect(JSON.parse(localStorage.getItem('nexum.modelStars')!)).toEqual(['a', 'c', 'b'])
+  renameModel('claude-opus-5-5', ' Big one ')
+  expect(displayModel('claude-opus-5-5')).toBe('Big one')
+  // Also once the CLI said which one it runs.
+  expect(displayModel('claude-opus-5-5', 'claude-opus-5-5-20260101')).toBe('Big one')
+  expect(ownName('claude-opus-5-5')).toBe('Opus 5.5')
+  renameModel('claude-opus-5-5', ' ')
+  expect(displayModel('claude-opus-5-5')).toBe('Opus 5.5')
+  useStars.setState([], true)
 })

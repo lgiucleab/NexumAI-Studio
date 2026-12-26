@@ -218,7 +218,8 @@
     "themes": {
       "address": "請使用以 https:// 開頭且不含登入資訊的位址。",
       "fetch": "無法讀取該儲存庫。請檢查位址以及 git 能否開啟它。",
-      "none": "那裡沒有找到主題。"
+      "none": "那裡沒有找到主題。",
+      "unreadable": "文字在其背景上無法閱讀，因此未加入。"
     },
     "skills": {
       "changed": "你查看後該技能已變更。請重新開啟。",
@@ -366,7 +367,7 @@
     "back": "返回",
     "title": "設定",
     "language": "語言",
-    "theme": "主題",
+    "theme": "模式",
     "system": "跟隨系統",
     "dark": "深色",
     "light": "淺色",
@@ -576,7 +577,14 @@
       "writeTitlesDescription": "首次回覆後，由該對話的代理撰寫簡短標題。會用掉少量方案用量。你自己輸入的標題不會被更改。",
       "writer": "撰寫模型",
       "writerDescription": "撰寫標題、提交訊息、拉取請求和摘要。變更內容會傳送給該供應商。",
-      "writerOwn": "對話自身的"
+      "writerOwn": "對話自身的",
+      "stars": "星號模型",
+      "starsHint": "它們在模型視窗中排在最前。在那裡點擊模型的星號即可加入這裡。",
+      "starName": "模型名稱",
+      "starRename": "重新命名",
+      "starRenameOf": "重新命名 {{name}}",
+      "starUp": "上移 {{name}}",
+      "starDown": "下移 {{name}}"
     },
     "pet": {
       "title": "寵物",
@@ -700,7 +708,7 @@
       "newKey": "使用其他金鑰"
     },
     "themes": {
-      "title": "配色",
+      "title": "主題",
       "description": "用於應用程式、程式碼和終端機的主題。",
       "add": "新增主題",
       "addDescription": "其 git 儲存庫的位址，或一個資料夾。為 Orca 製作的主題也可用。",
@@ -716,7 +724,21 @@
       "cannot": "它不能讀取你的檔案、聊天或帳號，也不能使用網路。",
       "confirm": "新增",
       "unreadable": "其文字在背景上無法看清，因此未新增。",
-      "hard": "部分小字難以看清。"
+      "hard": "部分小字難以看清。",
+      "contrast": "整個應用程式中次要文字和線條的對比。",
+      "mine": "我的主題",
+      "mineHint": "變更會立即顯示。「匯入」也支援 VS Code 主題檔。",
+      "import": "匯入",
+      "export": "匯出",
+      "weak": "此文字在此背景上難以閱讀。",
+      "tooWeak": "此文字在此背景上無法閱讀。應用程式會保留上一組可讀的顏色。",
+      "color": {
+        "background": "背景",
+        "panels": "面板",
+        "text": "文字",
+        "quiet": "次要文字",
+        "accent": "強調色"
+      }
     },
     "appIcon": {
       "title": "應用程式圖示",

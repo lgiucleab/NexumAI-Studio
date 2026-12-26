@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { useKeyText } from '../../../lib/keyboard/shortcuts'
 import { setTheme, useThemePref, type ThemePref } from '../../../lib/theme'
+import { OWN } from '../../../lib/themes/five'
 import {
   setZoom,
   useZoomLevel,
@@ -19,11 +20,19 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { setPet, usePet } from '../../pet/settings'
 import { BarSettings } from '../../statusbar/BarSettings'
-import { FoldRow, MoreOptions, ROWS, Segmented, SettingRow } from '../rows'
+import { FoldRow, MoreOptions, ROWS, SettingRow } from '../rows'
 import { AppColors } from './AppColors'
 import { AppIconRow } from './AppIconRow'
 import { CHAT_LOOK_ROWS, ChatLook, ChatTextSize } from './ChatLook'
+import { Pictures } from './Pictures'
 import { TerminalColors } from './TerminalColors'
+
+/** The modes' pictures: the app's own panels. */
+const MODE_LOOK = {
+  system: `linear-gradient(90deg, ${OWN.light.panels} 50%, ${OWN.dark.panels} 50%)`,
+  light: OWN.light.panels,
+  dark: OWN.dark.panels
+}
 
 /** The Appearance page. */
 export function AppearanceSection() {
@@ -36,13 +45,14 @@ export function AppearanceSection() {
     <>
       <div className={ROWS}>
         <SettingRow id="theme" title={t('settings.theme')}>
-          <Segmented
+          <Pictures
             label={t('settings.theme')}
             value={theme}
-            onChange={setTheme}
-            options={(['system', 'dark', 'light'] as ThemePref[]).map((v) => ({
-              value: v,
-              label: t(`settings.${v}`)
+            onChange={(v) => setTheme(v as ThemePref)}
+            items={(['system', 'light', 'dark'] as const).map((v) => ({
+              id: v,
+              name: t(`settings.${v}`),
+              look: MODE_LOOK[v]
             }))}
           />
         </SettingRow>
