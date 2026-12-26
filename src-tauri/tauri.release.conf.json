@@ -1,3 +1,4 @@
 {
+  "build": { "beforeBundleCommand": "bun scripts/join-mac.ts" },
   "bundle": { "createUpdaterArtifacts": true, "externalBin": ["binaries/nexum-helper"] }
 }
