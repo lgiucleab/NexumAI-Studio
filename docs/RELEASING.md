@@ -4,8 +4,8 @@ How to cut a release, the update key, and the secrets that turn on code signing.
 
 ## Cut a release
 
-1. Set `version` in `src-tauri/tauri.conf.json` (for example `0.2.0`) and commit it to `main`.
-2. Tag that commit and push the tag:
+1. Set `version` in `src-tauri/tauri.conf.json` (for example `0.2.0`) in a pull request and merge it: `main` takes no direct pushes.
+2. Tag the merge commit (only the owner can make or move `v*` tags) and push the tag:
    ```bash
    git tag v0.2.0
    git push origin v0.2.0

@@ -12,7 +12,7 @@ By signing this agreement (by commenting on a pull request as instructed by the 
 
 ## 2. Copyright license
 
-You grant the Maintainer, and recipients of software distributed by the Maintainer, a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright license to reproduce, prepare derivative works of, publicly display, publicly perform, sublicense and distribute Your Contributions and such derivative works, **under any license terms, including terms other than the AGPL-3.0**.
+You grant the Maintainer, and recipients of software distributed by the Maintainer, a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright license to reproduce, prepare derivative works of, publicly display, publicly perform, sublicense and distribute Your Contributions and such derivative works, **under any license terms, including terms other than the project's public license**.
 
 ## 3. Patent license
 
