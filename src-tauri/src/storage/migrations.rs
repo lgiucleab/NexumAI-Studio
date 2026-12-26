@@ -519,6 +519,14 @@ pub const MIGRATIONS: &[&str] = &[
     r#"
     ALTER TABLE bots ADD COLUMN paused INTEGER NOT NULL DEFAULT 0;
     "#,
+    // 39: what workers told a coordinator that has not heard it yet. Local only, as crews are.
+    r#"
+    CREATE TABLE crew_reports (
+        id INTEGER PRIMARY KEY,         -- in the order they came
+        coordinator_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+        text TEXT NOT NULL
+    );
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

@@ -8,6 +8,7 @@
 use crate::accounts;
 use crate::sessions::service::{EventSink, ServiceError, SessionService};
 use crate::sessions::{self, NewSession, Session, SessionStatus, messages};
+use crate::ssh::place;
 use crate::storage::{Db, StorageError, enum_text, uuid_from};
 use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
@@ -225,10 +226,9 @@ End with a short report: what you changed, what you tested, and what is left. If
 
 The task:"#;
 
-/// A worker's turn ended: sends its coordinator the reply, once for each turn. Returns whether
-/// it was sent. A worker that was stopped (by the user, or as the app closes) tells nothing.
-/// shortcut: a report the coordinator can't take now (it is open in the terminal) is not kept,
-/// only shown in its list of workers; keep a queue if that turns out to happen.
+/// A worker's turn ended: tells its coordinator the reply, once for each turn, now or when that
+/// can hear it. Returns whether there was one to tell. A worker that was stopped (by the user, or
+/// as the app closes) tells nothing.
 pub async fn report(
     svc: &SessionService,
     db: &Db,
@@ -253,21 +253,6 @@ pub async fn report(
         // Still at it, or waiting for the user.
         _ => return Ok(false),
     };
-    // Counted before it is sent, and only while some are left. A CLI that ends after its turn
-    // brings nothing new; one that crashed in it has the message it was on.
-    let count: Option<u32> = db.with(|c| {
-        c.query_row(
-            "UPDATE crew SET reports = reports + 1, reported = last.seq
-             FROM (SELECT MAX(seq) AS seq FROM messages WHERE session_id = ?1
-                   AND kind IN ('user_message', 'turn_end', 'limit')) AS last
-             WHERE session_id = ?1 AND reports < ?2 AND reported < last.seq
-             RETURNING reports",
-            params![chat.to_string(), MAX_REPORTS],
-            |r| r.get(0),
-        )
-        .optional()
-    })?;
-    let Some(count) = count else { return Ok(false) };
     let reply = messages::turn_reply(db, chat)?;
     let branch = s.branch.as_deref().unwrap_or("-");
     let mut text = format!("Worker \"{}\" {what} (branch {branch}).", s.title);
@@ -275,13 +260,93 @@ pub async fn report(
         text.push_str("\n\n");
         text.extend(reply.trim().chars().take(LONGEST));
     }
-    if count == MAX_REPORTS {
-        text.push_str(
-            "\n\n(This worker's last report by itself. Ask the user before giving it more.)",
-        );
+    // Counted and kept together, and only while some are left. A CLI that ends after its turn
+    // brings nothing new; one that crashed in it has the message it was on.
+    let new = db.tx(|c| {
+        let count: Option<u32> = c
+            .query_row(
+                "UPDATE crew SET reports = reports + 1, reported = last.seq
+                 FROM (SELECT MAX(seq) AS seq FROM messages WHERE session_id = ?1
+                       AND kind IN ('user_message', 'turn_end', 'limit')) AS last
+                 WHERE session_id = ?1 AND reports < ?2 AND reported < last.seq
+                 RETURNING reports",
+                params![chat.to_string(), MAX_REPORTS],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let Some(count) = count else { return Ok(false) };
+        if count == MAX_REPORTS {
+            text.push_str(
+                "\n\n(This worker's last report by itself. Ask the user before giving it more.)",
+            );
+        }
+        c.execute(
+            "INSERT INTO crew_reports (coordinator_id, text) VALUES (?1, ?2)",
+            params![coordinator.to_string(), text],
+        )?;
+        Ok(true)
+    })?;
+    if new {
+        deliver(svc, db, sink, coordinator).await?;
     }
-    svc.send(coordinator, &text, sink(coordinator)).await?;
-    Ok(true)
+    Ok(new)
+}
+
+/// Sends `coordinator` the reports that wait for it, oldest first; while it is open in the
+/// terminal they go on waiting.
+pub async fn deliver(
+    svc: &SessionService,
+    db: &Db,
+    sink: &(impl Fn(Uuid) -> EventSink + ?Sized),
+    coordinator: Uuid,
+) -> Result<(), ServiceError> {
+    // One at a time: two would send the same report.
+    static SENDING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let _one = SENDING.lock().await;
+    loop {
+        let next: Option<(i64, String)> = db.with(|c| {
+            c.query_row(
+                "SELECT id, text FROM crew_reports WHERE coordinator_id = ?1 ORDER BY id LIMIT 1",
+                [coordinator.to_string()],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()
+        })?;
+        let Some((id, text)) = next else {
+            return Ok(());
+        };
+        let sent = svc.send(coordinator, &text, sink(coordinator)).await;
+        if matches!(sent, Err(ServiceError::InCliView(_))) {
+            return Ok(());
+        }
+        // Any other failure shows in its chat, with the report, as for any message.
+        db.with(|c| c.execute("DELETE FROM crew_reports WHERE id = ?1", [id]))?;
+        sent?;
+    }
+}
+
+/// The app has taken up again what runs on `host` (None: this computer): sends the coordinators
+/// there the reports kept from before.
+pub async fn deliver_waiting(
+    svc: &SessionService,
+    db: &Db,
+    sink: &(impl Fn(Uuid) -> EventSink + ?Sized),
+    host: Option<Uuid>,
+) {
+    let waiting: Vec<String> = db
+        .with(|c| {
+            c.prepare("SELECT DISTINCT coordinator_id FROM crew_reports")?
+                .query_map([], |r| r.get(0))?
+                .collect()
+        })
+        .unwrap_or_default();
+    for id in waiting.iter().filter_map(|id| uuid_from(id).ok()) {
+        let chat = sessions::get(db, id).ok().flatten();
+        let dir = chat.and_then(|chat| svc.work_dir(&chat).ok());
+        if dir.is_some_and(|dir| place::host(&dir) == host) {
+            let _ = deliver(svc, db, sink, id).await;
+        }
+    }
 }
 
 #[cfg(test)]

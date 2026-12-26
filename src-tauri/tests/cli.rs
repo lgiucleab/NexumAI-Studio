@@ -347,3 +347,47 @@ async fn a_workers_question_reaches_the_coordinator_and_reports_have_an_end() {
     )));
     r.sessions.shutdown_all().await;
 }
+
+#[tokio::test]
+async fn a_report_waits_while_the_coordinator_is_open_in_the_terminal() {
+    let e = env("multi_turn.jsonl");
+    let boss = coordinator(&e).await;
+    settled(&e, boss).await;
+    let folder = e.dir.path().to_path_buf();
+    let made = e
+        .from(Some(boss), folder, "worker start --name docs 'Update'")
+        .await
+        .unwrap();
+    let worker = id(&made);
+    settled(&e, worker).await;
+    let r = &e.ready;
+    let sink = |_| Arc::new(|_: &AgentEvent| {}) as nexum_lib::sessions::service::EventSink;
+    let heard = || {
+        let all = messages::list(&r.db, boss).unwrap();
+        all.iter()
+            .filter(|m| {
+                matches!(&m.event, AgentEvent::UserMessage { text, .. }
+                    if text.contains("\"docs\" is done"))
+            })
+            .count()
+    };
+    r.sessions.open_cli(boss, None).await.unwrap();
+    assert!(
+        crew::report(&r.sessions, &r.db, &sink, worker)
+            .await
+            .unwrap()
+    );
+    crew::deliver_waiting(&r.sessions, &r.db, &sink, None).await;
+    assert_eq!(heard(), 0);
+    r.sessions
+        .close_cli(boss, None, e.dir.path())
+        .await
+        .unwrap();
+    // Both at once, as when two workers end together: it arrives once.
+    tokio::join!(
+        crew::deliver_waiting(&r.sessions, &r.db, &sink, None),
+        crew::deliver_waiting(&r.sessions, &r.db, &sink, None),
+    );
+    assert_eq!(heard(), 1);
+    e.ready.sessions.shutdown_all().await;
+}
