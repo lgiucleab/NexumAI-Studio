@@ -367,6 +367,45 @@ test('too big and unsupported files are refused with the reason', async () => {
   expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull()
 })
 
+/** Pastes text into the composer's text box; whether the box is left to insert it itself. */
+const pasteText = async (said: string) => {
+  let normal = false
+  await act(async () => {
+    const clipboardData = { files: [], getData: () => said }
+    normal = fireEvent.paste(screen.getByRole('textbox'), { clipboardData })
+  })
+  return normal
+}
+
+test('a long pasted text becomes a file; a short one, or ⇧ with the keys, stays text', async () => {
+  const p = props()
+  render(<Composer {...p} />)
+  const box = screen.getByRole('textbox')
+  const long = 'é'.repeat(16 * 1024)
+  expect(await pasteText(long.slice(1))).toBe(true)
+  fireEvent.keyDown(box, { key: 'V', shiftKey: true, metaKey: true })
+  expect(await pasteText(long)).toBe(true)
+  // Over what a file may hold.
+  fireEvent.keyDown(box, { key: 'v', metaKey: true })
+  expect(await pasteText('x'.repeat(1024 * 1024 + 1))).toBe(true)
+  expect(p.stageFile).not.toHaveBeenCalled()
+  expect(await pasteText(long)).toBe(false)
+  expect(await screen.findByRole('button', { name: 'Remove pasted-text.md' })).toBeInTheDocument()
+  expect(box).toHaveValue('')
+})
+
+test('a long pasted text that cannot be a file goes where the caret was', async () => {
+  const p = props({ stageFile: vi.fn(() => Promise.reject(new Error('full'))) })
+  render(<Composer {...p} />)
+  const box = screen.getByRole<HTMLTextAreaElement>('textbox')
+  await userEvent.type(box, 'ab')
+  box.setSelectionRange(1, 1)
+  const long = 'x'.repeat(32 * 1024)
+  await pasteText(long)
+  await vi.waitFor(() => expect(box).toHaveValue(`a${long}b`))
+  expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull()
+})
+
 test('a pasted TIFF attaches as a JPEG; a multi-page one is refused with the reason', async () => {
   URL.createObjectURL = vi.fn(() => 'blob:x')
   const p = props()

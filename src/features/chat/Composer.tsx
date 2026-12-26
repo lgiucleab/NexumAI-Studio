@@ -211,6 +211,9 @@ const KNOWN_MODES: Partial<Record<ClientKind, string[]>> = {
 /** CLI modes that skip every question, left out as Claude's is. */
 const SKIPS = /yolo|bypass|full.?access|autopilot|dont.?ask|danger/i
 
+/** From this many bytes on, pasted text becomes a file. */
+const LONG_PASTE = 32 * 1024
+
 /** The composer. */
 export function Composer(p: ComposerProps) {
   const { t } = useTranslation()
@@ -576,6 +579,23 @@ export function Composer(p: ComposerProps) {
     }
     void attach(all.filter((f) => !f.type.startsWith('video/')).map(stagedFrom))
   }
+  // ⇧ held with V: that paste stays text.
+  const asText = useRef(false)
+  /** Turns a long pasted text into a file; false leaves the paste to the box. */
+  function takeText(said: string, at: { selectionStart: number; selectionEnd: number }): boolean {
+    const file = new File([said], 'pasted-text.md', { type: 'text/markdown' })
+    const fits = file.size >= LONG_PASTE && file.size <= 1024 * 1024
+    if (asText.current || !fits || pending.length >= MAX_ATTACHMENTS) {
+      return false
+    }
+    const { selectionStart: from, selectionEnd: to } = at
+    void stagedFrom(file).then((made) =>
+      'error' in made
+        ? setText((now) => now.slice(0, from) + said + now.slice(to))
+        : attach([Promise.resolve(made)])
+    )
+    return true
+  }
   /** Closes the notes; a video's URL was made for them. */
   function closeNotes() {
     if (annotating?.source.video) {
@@ -815,7 +835,8 @@ export function Composer(p: ComposerProps) {
           onPaste={(e) => {
             const files = e.clipboardData?.files
             if (!files || files.length === 0) {
-              if (p.link?.onPaste(e.clipboardData?.getData('text/plain') ?? '')) {
+              const said = e.clipboardData?.getData('text/plain') ?? ''
+              if (p.link?.onPaste(said) || takeText(said, e.currentTarget)) {
                 e.preventDefault()
               }
               return
@@ -835,6 +856,7 @@ export function Composer(p: ComposerProps) {
           }}
           onBlur={() => setFocused(false)}
           onKeyDown={(e) => {
+            asText.current = e.shiftKey && e.key.toLowerCase() === 'v'
             // Keys inside an IME composition belong to the IME (picking a candidate).
             if (e.nativeEvent.isComposing) {
               return
