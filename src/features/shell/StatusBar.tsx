@@ -18,6 +18,7 @@ import { BarMenu, type MenuPoint } from '../statusbar/BarMenu'
 import { KeepAwake } from '../statusbar/KeepAwake'
 import { PortsSegment } from '../statusbar/PortsSegment'
 import { useBar } from '../statusbar/prefs'
+import { useResources } from '../statusbar/resources'
 import { ResourcesSegment } from '../statusbar/ResourcesSegment'
 import { UsageArea } from '../statusbar/UsageArea'
 
@@ -29,7 +30,9 @@ export function StatusBar() {
   const signedIn = useSync((s) => !!s.status?.signedIn)
   const syncing = useSync((s) => s.progress !== null)
   const [point, setPoint] = useState<MenuPoint>(null)
-  if (!visible) {
+  // The memory warning opens it wherever the bar stands.
+  const resources = useResources((s) => s.open)
+  if (!visible && !resources) {
     return null
   }
   /** Opens the item menu at the pointer, except over a segment's own controls. */
@@ -53,7 +56,7 @@ export function StatusBar() {
         <div className="flex w-max items-center gap-3 px-1">
           <FloatingButton />
           <KeepAwake />
-          {items.includes('resources') && <ResourcesSegment />}
+          {(resources || items.includes('resources')) && <ResourcesSegment />}
           {items.includes('ports') && <PortsSegment />}
           {signedIn && items.includes('sync') && (
             <span className="inline-flex items-center gap-1.5">

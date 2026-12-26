@@ -63,6 +63,7 @@ export const accountReplies: Record<string, (args: Record<string, unknown>) => u
   keys_write: () => null,
   keys_open: () => null,
   browser_keys: () => null,
+  resources_room: () => ({ disk: 90e9, memory: 60 }),
   // The app, the first chat's agent and a terminal another window shows.
   resources_read: () => ({
     app: { cpu: 3.2, memory: 432_013_312, programs: 4 },

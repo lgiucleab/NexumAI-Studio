@@ -473,7 +473,10 @@
         "paneSplit": "Panel dividido: cuántos paneles hay abiertos",
         "settingChanged": "Ajuste cambiado: qué ajuste (tema, idioma, Usar el SSH del sistema) y su nuevo valor",
         "optedIn": "Datos de uso activados"
-      }
+      },
+      "hide": "Ocultar datos personales",
+      "hideBody": "Oculta correos, códigos de vinculación, nombres de dispositivos y direcciones SSH hasta que haces clic en ellos. Los chats y las terminales no se cubren.",
+      "reveal": "Oculto. Haz clic para mostrar"
     },
     "browser": {
       "engine": "Motor del navegador",
@@ -4357,7 +4360,8 @@
       "reload": "Recargar la página",
       "hardReload": "Recargar la página sin caché",
       "devtools": "Herramientas de desarrollo",
-      "saveDraft": "Guardar el mensaje como borrador"
+      "saveDraft": "Guardar el mensaje como borrador",
+      "hidePersonal": "Ocultar o mostrar datos personales"
     },
     "file": "Archivo de atajos",
     "add": "Añadir una tecla"
@@ -4397,5 +4401,13 @@
     "retry": "Reintentar",
     "copy": "Copiar detalles",
     "loading": "Cargando…"
+  },
+  "room": {
+    "disk": "Quedan {{left}} en este disco",
+    "diskHint": "Los agentes y las compilaciones pueden fallar. Los worktrees viejos pueden ocupar espacio.",
+    "cleanUp": "Limpiar",
+    "memory": "Casi no queda memoria",
+    "memoryHint": "Los agentes y las compilaciones pueden detenerse.",
+    "see": "Ver qué la usa"
   }
 }

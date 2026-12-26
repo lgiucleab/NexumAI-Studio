@@ -30,6 +30,8 @@ import { StatusBar } from './StatusBar'
 import { startAwake } from '../statusbar/awake'
 import { startPorts } from '../statusbar/portScan'
 import { startResources } from '../statusbar/resources'
+import { startRoom } from '../statusbar/room'
+import { startPrivacy } from '../../lib/privacy'
 import { startLive } from '../statusbar/live'
 import { startAppMenu } from '../appmenu/native'
 import { startBots } from '../bots/says'
@@ -53,6 +55,8 @@ export function Shell({ main }: { main: ReactNode }) {
   useEffect(startAwake, [])
   useEffect(startPorts, [])
   useEffect(startResources, [])
+  useEffect(startRoom, [])
+  useEffect(startPrivacy, [])
   useEffect(startLive, [])
   useEffect(startAppMenu, [])
   useEffect(startBots, [])

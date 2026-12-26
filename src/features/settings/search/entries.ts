@@ -281,6 +281,11 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
       description: 'settings.phone.hint',
       keywords: ['mobile', 'telegram']
     },
+    {
+      id: 'hidePersonal',
+      title: 'settings.privacy.hide',
+      description: 'settings.privacy.hideBody'
+    },
     { id: 'share', title: 'settings.privacy.share', description: 'settings.privacy.shareBody' },
     { id: 'installId', title: 'settings.privacy.id' },
     {

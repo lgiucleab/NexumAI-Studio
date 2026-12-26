@@ -2151,6 +2151,14 @@ export type RewindCheck = {
 	kept: FilesKept | null,
 };
 
+/**  What is left; none where the system doesn't say. */
+export type Room = {
+	/**  Bytes left on the fuller of the two disks: the app's data and the folder in use. */
+	disk: number | null,
+	/**  Percent of memory programs can still get, with what the system can take back. */
+	memory: number | null,
+};
+
 /**  Why a rule removes a worktree. */
 export type Rule = 
 /**  Its branch is already in the base branch. */

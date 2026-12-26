@@ -14,6 +14,7 @@ import {
   telemetryStatus,
   type TelemetryStatus
 } from '../../../lib/api'
+import { setHidePersonal, usePrivacy } from '../../../lib/privacy'
 import { FoldRow, MoreOptions, ROWS, SettingRow } from '../rows'
 import { useSync } from '../../../stores/sync'
 import { openRailPage } from '../../rail/pages'
@@ -36,6 +37,7 @@ const SENT = [
 export function PrivacySection() {
   const { t } = useTranslation()
   const signedIn = useSync((s) => s.status?.signedIn)
+  const hide = usePrivacy((s) => s.hide)
   const [status, setStatus] = useState<TelemetryStatus | null>(null)
   useEffect(() => {
     telemetryStatus()
@@ -66,6 +68,17 @@ export function PrivacySection() {
           <Button size="sm" variant="outline" onClick={() => openRailPage('phone')}>
             {t('settings.phone.open')}
           </Button>
+        </SettingRow>
+        <SettingRow
+          id="hidePersonal"
+          title={t('settings.privacy.hide')}
+          description={t('settings.privacy.hideBody')}
+        >
+          <Switch
+            aria-label={t('settings.privacy.hide')}
+            checked={hide}
+            onCheckedChange={setHidePersonal}
+          />
         </SettingRow>
         <SettingRow
           id="share"

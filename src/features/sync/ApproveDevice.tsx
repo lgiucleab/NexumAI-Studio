@@ -6,6 +6,7 @@
  */
 import { Button } from '@/components/ui/button'
 import { useTranslation } from 'react-i18next'
+import { Private } from '../../components/Private'
 import { Dialog, DialogContent, DialogTitle } from '../../components/ui/dialog'
 import { useSync } from '../../stores/sync'
 import { footer, formatCode } from './ui'
@@ -33,7 +34,7 @@ export function ApproveDevice() {
           <>
             <p className="text-muted-foreground">{t('sync.approveBody')}</p>
             <p className="py-2.5 text-center font-mono text-[30px] tracking-[0.18em]">
-              {formatCode(request.code)}
+              <Private>{formatCode(request.code)}</Private>
             </p>
             <p className="rounded-[10px] border border-red/30 bg-red/10 px-3 py-2.5 text-[13px] text-red">
               {t('sync.approveWarn')}

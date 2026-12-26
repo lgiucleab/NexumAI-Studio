@@ -60,6 +60,7 @@ import type {
   Policy,
   PortScan,
   Resources,
+  Room,
   AccountUsage,
   AgentEdit,
   Blame,
@@ -239,6 +240,7 @@ export type {
   Policy,
   PortScan,
   Resources,
+  Room,
   AccountStatus,
   AgentInfo,
   AccountUsage,
@@ -651,6 +653,9 @@ export const appMenuSet = (menu: MenuNode[]) => call<null>('app_menu_set', z.nul
 export const policyGet = () => call<Policy>('policy_get', s.policySchema)
 /** What the app, each chat and each terminal use of this computer. */
 export const resourcesRead = () => call<Resources>('resources_read', s.resourcesSchema)
+/** What disk and memory have left; `target`: the folder in use. */
+export const resourcesRoom = (target: GitTarget | null) =>
+  call<Room>('resources_room', s.roomSchema, { ...target })
 
 /** Every listening TCP port on this computer, each with its project when it has one. */
 export const portsScan = () => call<PortScan>('ports_scan', s.portScanSchema)

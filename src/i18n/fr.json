@@ -473,7 +473,10 @@
         "paneSplit": "Volet divisé : combien de volets sont ouverts",
         "settingChanged": "Réglage modifié : quel réglage (thème, langue, Utiliser le SSH du système) et sa nouvelle valeur",
         "optedIn": "Données d'utilisation activées"
-      }
+      },
+      "hide": "Masquer les détails personnels",
+      "hideBody": "Masque les e-mails, codes d'association, noms d'appareils et adresses SSH jusqu'à ce que vous cliquiez dessus. Les chats et terminaux ne sont pas couverts.",
+      "reveal": "Masqué. Cliquez pour afficher"
     },
     "browser": {
       "engine": "Moteur du navigateur",
@@ -4358,7 +4361,8 @@
       "reload": "Recharger la page",
       "hardReload": "Recharger la page sans le cache",
       "devtools": "Outils de développement",
-      "saveDraft": "Enregistrer le message comme brouillon"
+      "saveDraft": "Enregistrer le message comme brouillon",
+      "hidePersonal": "Masquer ou afficher les détails personnels"
     },
     "file": "Fichier des raccourcis",
     "add": "Ajouter une touche"
@@ -4398,5 +4402,13 @@
     "retry": "Réessayer",
     "copy": "Copier les détails",
     "loading": "Chargement…"
+  },
+  "room": {
+    "disk": "{{left}} restants sur ce disque",
+    "diskHint": "Les agents et les builds peuvent échouer. D'anciens worktrees peuvent occuper de la place.",
+    "cleanUp": "Nettoyer",
+    "memory": "Presque plus de mémoire",
+    "memoryHint": "Les agents et les builds peuvent s'arrêter.",
+    "see": "Voir ce qui l'utilise"
   }
 }

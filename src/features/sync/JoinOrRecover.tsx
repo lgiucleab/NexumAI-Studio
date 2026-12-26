@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Private } from '../../components/Private'
 import { useSync } from '../../stores/sync'
 import { card, footer, formatCode, heading } from './ui'
 
@@ -34,7 +35,7 @@ export function JoinOrRecover({ onNotNow }: { onNotNow?: () => void }) {
           ) : state?.code ? (
             <>
               <p className="py-1 text-center font-mono text-[24px] tracking-[0.18em]">
-                {formatCode(state.code)}
+                <Private>{formatCode(state.code)}</Private>
               </p>
               <p className="text-[13px] text-faint">{t('sync.compareHint')}</p>
             </>

@@ -1,5 +1,5 @@
 /** Tests for the sidebar's profile button and menu, and Settings › Accounts (the old rail's job). */
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 
 vi.mock('../terminals/registry', () => ({
@@ -123,4 +123,31 @@ test('Usage opens the Usage rail page (spec 4.5)', async () => {
   fireEvent.click(await screen.findByRole('menuitem', { name: en.profileMenu.usage }))
   expect(useApp.getState().screen).toBe('usage')
   expect(useSettings.getState().open).toBe(false)
+})
+
+test('with personal details hidden the email is not in the page until it is clicked', async () => {
+  const { setHidePersonal } = await import('../../lib/privacy')
+  useSettings.setState({
+    profile: {
+      name: null,
+      alias: null,
+      email: 'ada@example.com',
+      photo: null,
+      source: 'own',
+      needsSignInAgain: false
+    },
+    loadProfile: async () => {}
+  })
+  act(() => setHidePersonal(true))
+  render(<ProfileMenu />)
+  press(screen.getByRole('button', { name: en.profileMenu.open }))
+  const dots = await screen.findByRole('button', { name: en.settings.privacy.reveal })
+  expect(document.body.innerHTML).not.toContain('ada@example.com')
+  fireEvent.click(dots)
+  expect(screen.getByText('ada@example.com')).toBeInTheDocument()
+  // Hiding again covers what was clicked open.
+  act(() => setHidePersonal(true))
+  expect(document.body.innerHTML).not.toContain('ada@example.com')
+  act(() => setHidePersonal(false))
+  expect(screen.getAllByText('ada@example.com').length).toBeGreaterThan(0)
 })

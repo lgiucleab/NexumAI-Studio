@@ -12,10 +12,19 @@ const OPEN = 2_000
 const CLOSED = 30_000
 
 /** The last reading, and why there is no newer one. */
-type State = { now: Resources | null; error: string | null }
+type State = {
+  now: Resources | null
+  error: string | null
+  /** The panel shows, also when the bar has no such item. */
+  open: boolean
+}
 
 /** The measurements' store. */
-export const useResources = create<State>()(() => ({ now: null, error: null }))
+export const useResources = create<State>()(() => ({
+  now: null,
+  error: null,
+  open: false
+}))
 
 /** The reading under way: a slow one is never overtaken. */
 let busy: Promise<void> | null = null

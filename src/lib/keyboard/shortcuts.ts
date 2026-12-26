@@ -28,6 +28,7 @@ const TABLE = [
   ['zoomIn', 'window', 'app', 'CmdOrCtrl+='],
   ['zoomOut', 'window', 'app', 'CmdOrCtrl+-'],
   ['zoomReset', 'window', 'app', 'CmdOrCtrl+0'],
+  ['hidePersonal', 'window', 'app', 'CmdOrCtrl+Shift+H'],
   ['openChat', 'chats', 'app', 'CmdOrCtrl+1'],
   ['nextTab', 'panels', 'app', 'CmdOrCtrl+Shift+]'],
   ['previousTab', 'panels', 'app', 'CmdOrCtrl+Shift+['],

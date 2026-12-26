@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { TriangleAlertIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Private } from '../../components/Private'
 import { Dialog, DialogContent, DialogTitle } from '../../components/ui/dialog'
 import { useSetup } from '../../stores/setup'
 import { useSync } from '../../stores/sync'
@@ -159,7 +160,9 @@ function Synced({ onClose }: { onClose?: () => void }) {
               ? t('sync.lastSynced', { time: new Date(s.lastSync).toLocaleTimeString() })
               : t('sync.notSyncedYet')}
             {s.status?.email && (
-              <span className="before:mx-1 before:content-['·']">{s.status.email}</span>
+              <span className="before:mx-1 before:content-['·']">
+                <Private>{s.status.email}</Private>
+              </span>
             )}
             <span className="block">{t('sync.encrypted')}</span>
           </>

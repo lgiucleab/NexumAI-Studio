@@ -473,7 +473,10 @@
         "paneSplit": "Bereich geteilt: wie viele Bereiche offen sind",
         "settingChanged": "Einstellung geändert: welche Einstellung (Design, Sprache, System-SSH verwenden) und ihr neuer Wert",
         "optedIn": "Nutzungsdaten aktiviert"
-      }
+      },
+      "hide": "Persönliche Angaben ausblenden",
+      "hideBody": "Blendet E-Mails, Kopplungscodes, Gerätenamen und SSH-Adressen aus, bis du darauf klickst. Chats und Terminals sind nicht abgedeckt.",
+      "reveal": "Ausgeblendet. Zum Anzeigen klicken"
     },
     "browser": {
       "engine": "Browser-Engine",
@@ -4357,7 +4360,8 @@
       "reload": "Seite neu laden",
       "hardReload": "Seite ohne Cache neu laden",
       "devtools": "Entwicklertools",
-      "saveDraft": "Nachricht als Entwurf speichern"
+      "saveDraft": "Nachricht als Entwurf speichern",
+      "hidePersonal": "Persönliche Angaben aus- oder einblenden"
     },
     "file": "Tastenkürzel-Datei",
     "add": "Taste hinzufügen"
@@ -4397,5 +4401,13 @@
     "retry": "Erneut versuchen",
     "copy": "Details kopieren",
     "loading": "Wird geladen…"
+  },
+  "room": {
+    "disk": "Noch {{left}} auf diesem Laufwerk frei",
+    "diskHint": "Agenten und Builds können fehlschlagen. Alte Worktrees belegen vielleicht Platz.",
+    "cleanUp": "Aufräumen",
+    "memory": "Fast kein Arbeitsspeicher mehr frei",
+    "memoryHint": "Agenten und Builds können abbrechen.",
+    "see": "Anzeigen, was ihn belegt"
   }
 }

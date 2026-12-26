@@ -473,7 +473,10 @@
         "paneSplit": "Bölme ayrıldı: kaç bölme açık",
         "settingChanged": "Ayar değişti: hangi ayar (tema, dil, Sistem SSH'ını kullan) ve yeni değeri",
         "optedIn": "Kullanım verileri açıldı"
-      }
+      },
+      "hide": "Kişisel bilgileri gizle",
+      "hideBody": "E-postaları, eşleştirme kodlarını, cihaz adlarını ve SSH adreslerini tıklayana kadar gizler. Sohbetler ve terminaller kapsam dışıdır.",
+      "reveal": "Gizli. Göstermek için tıklayın"
     },
     "browser": {
       "engine": "Tarayıcı motoru",
@@ -4357,7 +4360,8 @@
       "reload": "Sayfayı yenile",
       "hardReload": "Sayfayı önbelleksiz yenile",
       "devtools": "Geliştirici araçları",
-      "saveDraft": "Mesajı taslak olarak kaydet"
+      "saveDraft": "Mesajı taslak olarak kaydet",
+      "hidePersonal": "Kişisel bilgileri gizle veya göster"
     },
     "file": "Kısayol dosyası",
     "add": "Tuş ekle"
@@ -4397,5 +4401,13 @@
     "retry": "Yeniden dene",
     "copy": "Ayrıntıları kopyala",
     "loading": "Yükleniyor…"
+  },
+  "room": {
+    "disk": "Bu diskte {{left}} kaldı",
+    "diskHint": "Ajanlar ve derlemeler başarısız olabilir. Eski çalışma ağaçları yer kaplıyor olabilir.",
+    "cleanUp": "Temizle",
+    "memory": "Neredeyse hiç bellek kalmadı",
+    "memoryHint": "Ajanlar ve derlemeler durabilir.",
+    "see": "Neyin kullandığını gör"
   }
 }

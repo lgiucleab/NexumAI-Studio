@@ -473,7 +473,10 @@
         "paneSplit": "Pane split: how many panes are open",
         "settingChanged": "Setting changed: which setting (theme, language, Use system SSH) and its new value",
         "optedIn": "Usage data turned on"
-      }
+      },
+      "hide": "Hide personal details",
+      "hideBody": "Hides emails, pairing codes, device names and SSH addresses until you click them. Chats and terminals are not covered.",
+      "reveal": "Hidden. Click to show"
     },
     "browser": {
       "engine": "Browser engine",
@@ -4360,7 +4363,8 @@
       "reload": "Reload the page",
       "hardReload": "Reload the page without the cache",
       "devtools": "Developer tools",
-      "saveDraft": "Save the message as a draft"
+      "saveDraft": "Save the message as a draft",
+      "hidePersonal": "Hide or show personal details"
     },
     "file": "Shortcuts file",
     "add": "Add a key"
@@ -4400,5 +4404,13 @@
     "retry": "Try again",
     "copy": "Copy details",
     "loading": "Loading…"
+  },
+  "room": {
+    "disk": "{{left}} left on this disk",
+    "diskHint": "Agents and builds may fail. Old worktrees may take up space.",
+    "cleanUp": "Clean up",
+    "memory": "Almost no memory left",
+    "memoryHint": "Agents and builds may stop.",
+    "see": "See what uses it"
   }
 }

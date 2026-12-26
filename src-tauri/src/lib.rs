@@ -47,6 +47,7 @@ pub mod queue;
 pub mod relay;
 pub mod resources;
 pub mod review_commands;
+pub mod room;
 mod scm_commands;
 pub mod sealed;
 pub mod sessions;
@@ -223,6 +224,7 @@ pub fn run() {
             ports::scan::ports_scan,
             ports::stop::ports_stop,
             resources::resources_read,
+            room::resources_room,
             policy::policy_get,
             app_menu::app_menu_set,
             keys::keys_read,

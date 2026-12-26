@@ -1177,6 +1177,11 @@ export const rewindCheckSchema = z.object({
     kept: filesKeptSchema.nullable()
 });
 
+export const roomSchema = z.object({
+    disk: z.number().nullable(),
+    memory: z.number().nullable()
+});
+
 export const runPlanSchema = z.object({
     plan: hookPlanSchema,
     trusted: z.boolean(),
