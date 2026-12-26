@@ -20,6 +20,7 @@ const chat = (id: string, extra: Partial<Session> = {}) =>
     status: 'stopped',
     unread: false,
     archivedAt: null,
+    snoozedUntil: null,
     parentSessionId: null,
     lastActivityAt: at(1),
     activityClearedAt: null,

@@ -2267,6 +2267,8 @@ export type SessionFields = {
 	/**  Activity's read state and clear cutoff; missing in records from before Activity. */
 	unread: boolean,
 	activity_cleared_at: number | null,
+	/**  Missing in records from before snoozing. */
+	snoozed_until: number | null,
 };
 
 /**  Which view the session was last shown in. */
@@ -2322,6 +2324,8 @@ export type Session = {
 	unread: boolean,
 	/**  When the chat was archived (Unix ms); None = not archived. Synced. */
 	archivedAt: number | null,
+	/**  Put away in "Snoozed" until then (Unix ms); None = not snoozed. Synced. */
+	snoozedUntil: number | null,
 	/**  The sidebar section it is in; None = the project itself. Synced. */
 	sectionId: string | null,
 	/**  The chat it is shown nested under (not a side chat's parent). Synced. */

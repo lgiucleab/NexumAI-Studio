@@ -762,8 +762,8 @@
     "grid": "2 × 2 網格"
   },
   "sidebar": {
-    "settled_one": "已處理 {{count}} ›",
-    "settled_other": "已處理 {{count}} ›",
+    "settled_one": "已處理 {{count}}",
+    "settled_other": "已處理 {{count}}",
     "hide": "隱藏側邊欄",
     "show": "顯示側邊欄",
     "search": "搜尋",
@@ -803,7 +803,10 @@
     },
     "sideChats_one": "{{count}} 個側邊聊天",
     "sideChats_other": "{{count}} 個側邊聊天",
-    "projects": "專案",
+    "view": {
+      "project": "依專案",
+      "latest": "最新優先"
+    },
     "back": {
       "done": "在你離開時已完成",
       "waits": "正在等你",
@@ -813,7 +816,11 @@
     "needsAnswer": "需要你的回答",
     "working": "工作中…",
     "workingOn": "工作中：{{what}}",
-    "failed": "因錯誤而停止"
+    "failed": "因錯誤而停止",
+    "workingFold_one": "進行中 {{count}}",
+    "workingFold_other": "進行中 {{count}}",
+    "snoozed_one": "已延後 {{count}}",
+    "snoozed_other": "已延後 {{count}}"
   },
   "shell": {
     "startupFailed": "NexumAI Studio 無法啟動",
@@ -2158,7 +2165,8 @@
     "openTerminal": "開啟終端機",
     "sound": "聲音",
     "soundEach": "每種通知使用不同聲音",
-    "soundMixed": "各不相同"
+    "soundMixed": "各不相同",
+    "snoozeOver": "延後已結束"
   },
   "agent": {
     "empty": "聚焦於某個聊天即可查看其代理。",
@@ -2413,6 +2421,15 @@
     "unpin": "取消釘選",
     "markUnread": "標示為未讀",
     "markRead": "標示為已讀",
+    "snooze": "延後",
+    "unsnooze": "立即恢復",
+    "snoozeFor": {
+      "hour": "1 小時",
+      "evening": "今天傍晚",
+      "tomorrow": "明天",
+      "nextWeek": "下週",
+      "wake": "直到我恢復"
+    },
     "rename": "重新命名",
     "renameTitle": "重新命名聊天",
     "fork": "分支",

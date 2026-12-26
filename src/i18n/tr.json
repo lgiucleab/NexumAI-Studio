@@ -762,8 +762,8 @@
     "grid": "2 × 2 ızgara"
   },
   "sidebar": {
-    "settled_one": "Tamamlanan {{count}} ›",
-    "settled_other": "Tamamlanan {{count}} ›",
+    "settled_one": "Tamamlanan {{count}}",
+    "settled_other": "Tamamlanan {{count}}",
     "hide": "Kenar çubuğunu gizle",
     "show": "Kenar çubuğunu göster",
     "search": "Ara",
@@ -803,7 +803,10 @@
     },
     "sideChats_one": "{{count}} yan sohbet",
     "sideChats_other": "{{count}} yan sohbet",
-    "projects": "Projeler",
+    "view": {
+      "project": "Projeye göre",
+      "latest": "Önce en yeniler"
+    },
     "back": {
       "done": "siz yokken bitti",
       "waits": "sizi bekliyor",
@@ -813,7 +816,11 @@
     "needsAnswer": "Yanıtını bekliyor",
     "working": "Çalışıyor…",
     "workingOn": "Çalışıyor: {{what}}",
-    "failed": "Bir hatayla durdu"
+    "failed": "Bir hatayla durdu",
+    "workingFold_one": "Çalışıyor {{count}}",
+    "workingFold_other": "Çalışıyor {{count}}",
+    "snoozed_one": "Ertelenen {{count}}",
+    "snoozed_other": "Ertelenen {{count}}"
   },
   "shell": {
     "startupFailed": "NexumAI Studio başlatılamadı",
@@ -2159,7 +2166,8 @@
     "openTerminal": "Terminali aç",
     "sound": "Ses",
     "soundEach": "Her biri için farklı ses",
-    "soundMixed": "Farklı sesler"
+    "soundMixed": "Farklı sesler",
+    "snoozeOver": "Erteleme bitti"
   },
   "agent": {
     "empty": "Ajanını görmek için bir sohbete odaklanın.",
@@ -2414,6 +2422,15 @@
     "unpin": "Sabitlemeyi kaldır",
     "markUnread": "Okunmadı olarak işaretle",
     "markRead": "Okundu olarak işaretle",
+    "snooze": "Ertele",
+    "unsnooze": "Şimdi geri getir",
+    "snoozeFor": {
+      "hour": "1 saat",
+      "evening": "Bu akşam",
+      "tomorrow": "Yarın",
+      "nextWeek": "Gelecek hafta",
+      "wake": "Ben geri getirene kadar"
+    },
     "rename": "Yeniden adlandır",
     "renameTitle": "Sohbeti yeniden adlandır",
     "fork": "Çatalla",

@@ -1,7 +1,7 @@
 /** Tests for the sidebar's chat layout. */
 import { expect, test } from 'vitest'
 import type { Session } from '../../lib/api'
-import { arrange } from './arrange'
+import { arrange, hold, latest } from './arrange'
 
 /** A chat with just the fields the layout reads. */
 const chat = (id: string, extra: Partial<Session> = {}) => ({ id, title: id, ...extra }) as Session
@@ -85,4 +85,58 @@ test('a folded parent hides its children but still counts them', () => {
   const a = arrange(list, [], false, never, ['a'])
   expect(ids(a.rows)).toEqual(['a@0', 'd@0'])
   expect(a.rows[0].kids).toBe(2)
+})
+
+test('a snoozed chat leaves the list for its fold, and is found by a search', () => {
+  const list = [chat('a', { snoozedUntil: 5 }), chat('b')]
+  const at = (now: number, searching = false) =>
+    arrange(list, [], searching, never, [], (s) => (s.snoozedUntil ?? 0) > now)
+  expect(ids(at(1).snoozed)).toEqual(['a@0'])
+  expect(ids(at(1).rows)).toEqual(['b@0'])
+  expect(ids(at(5).rows)).toEqual(['a@0', 'b@0'])
+  expect(ids(at(1, true).rows)).toEqual(['a@0', 'b@0'])
+})
+
+/** `latest` with chats asking, working, settled or snoozed by the first letters of their id. */
+const byLatest = (list: Session[]) =>
+  latest(list, {
+    asks: (s) => s.id.startsWith('ask'),
+    works: (s) => s.id.startsWith('ask') || s.id.startsWith('run'),
+    folds: (s) => s.id.startsWith('old'),
+    snoozed: (s) => s.id.startsWith('zzz')
+  })
+
+test('latest first: what asks, then pinned, then by last activity; the rest in folds', () => {
+  const at = (id: string, lastActivityAt: number, extra: Partial<Session> = {}) =>
+    chat(id, { lastActivityAt, ...extra })
+  const a = byLatest([
+    at('b', 2, { projectId: 'p1' }),
+    at('run', 9),
+    at('c', 5, { projectId: 'p2' }),
+    at('pin', 1, { pinned: true }),
+    at('ask', 1),
+    at('old', 0),
+    at('old-unread', 0, { unread: true }),
+    at('zzz', 8),
+    at('gone', 7, { archivedAt: 1 })
+  ])
+  expect(ids(a.rows)).toEqual(['ask@0', 'pin@0', 'c@0', 'b@0', 'old-unread@0'])
+  expect(ids(a.working)).toEqual(['run@0'])
+  expect(ids(a.settled)).toEqual(['old@0'])
+  expect(ids(a.snoozed)).toEqual(['zzz@0'])
+})
+
+test('held rows stay where they are, but one put away goes and a new one comes last', () => {
+  const before = byLatest([chat('a'), chat('b'), chat('c'), chat('run')])
+  const next = {
+    ...byLatest([chat('new'), chat('c'), chat('a'), chat('zzz')]),
+    rows: byLatest([chat('new'), chat('run', { title: 'x' }), chat('c'), chat('a')]).rows.concat(
+      byLatest([chat('run', { title: 'x' })]).working
+    )
+  }
+  const held = hold(before, next)
+  expect(ids(held.rows)).toEqual(['a@0', 'c@0', 'new@0'])
+  expect(ids(held.working)).toEqual(['run@0'])
+  // The chat itself is the new one.
+  expect(held.working[0].session.title).toBe('x')
 })

@@ -536,6 +536,8 @@ pub const MIGRATIONS: &[&str] = &[
         files TEXT NOT NULL             -- JSON: the paths attached
     );
     "#,
+    // 41: a chat put away until a time (Unix ms); NULL = not snoozed. Synced with it.
+    "ALTER TABLE sessions ADD COLUMN snoozed_until INTEGER;",
 ];
 
 /// The schema version a fully migrated database has.

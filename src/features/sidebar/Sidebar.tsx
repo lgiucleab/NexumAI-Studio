@@ -6,7 +6,9 @@
  * Settled and Archived folds; side chats only while searching, their main
  * chat's row counts them), terminals and saved commands (⌘1–9 jumps to the
  * first nine: sessions first, then terminals and commands), and the profile
- * button. Every chat row has the chat right-click menu.
+ * button. The heading's menu changes the list to "Latest first": the chats of every project in
+ * one list (`latest`), with Working, Snoozed and Settled folds and no sections, teams or dragging.
+ * Every chat row has the chat right-click menu.
  */
 import { SetupNotice } from '../accounts/SetupNotice'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -48,7 +50,9 @@ import { SessionRow } from './SessionRow'
 import { ChatMenu } from './ChatMenu'
 import { SectionHeading } from './SectionHeading'
 import { useSelection } from './selection'
-import { arrange, type Entry } from './arrange'
+import { arrange, hold, latest, type Entry, type Latest } from './arrange'
+import { isSnoozed } from './snooze'
+import { ViewMenu } from './ViewMenu'
 import { CommandRow, TerminalRow } from './TermRow'
 import { VirtualizedList } from '../../components/ui/virtualized-list'
 import { ProjectDragArea } from './ProjectDrag'
@@ -106,6 +110,8 @@ function Row(props: {
   sideChats?: number
   depth?: number
   kids?: number
+  /** Its project's name, in "Latest first". */
+  project?: string
 }) {
   const selected = useSelection((s) => s.ids.includes(props.session.id))
   const folded = useSelection((s) => s.folded.includes(props.session.id))
@@ -142,6 +148,7 @@ function Row(props: {
         <SessionRow
           session={props.session}
           depth={props.depth}
+          project={props.project}
           account={account}
           line={line}
           shortcut={props.shortcut}
@@ -256,12 +263,13 @@ function TermsSection(props: {
 }
 
 /** A folded row (no ⌘n number). */
-const entryRow = (r: Entry, sideCount: Map<string, number>) => (
+const entryRow = (r: Entry, sideCount: Map<string, number>, project?: string) => (
   <Row
     key={r.session.id}
     session={r.session}
     depth={r.depth}
     kids={r.kids}
+    project={project}
     shortcut={null}
     sideChats={sideCount.get(r.session.id)}
   />
@@ -280,6 +288,8 @@ function SessionRows(props: {
   scroller: HTMLDivElement | null
   sideCount: Map<string, number>
   shortcut: (id: string) => number | null
+  /** The name each row says its project has, in "Latest first". */
+  projectOf?: (s: Session) => string | undefined
 }) {
   return (
     <VirtualizedList
@@ -293,6 +303,7 @@ function SessionRows(props: {
           session={r.session}
           depth={r.depth}
           kids={r.kids}
+          project={props.projectOf?.(r.session)}
           shortcut={props.shortcut(r.session.id)}
           sideChats={props.sideCount.get(r.session.id)}
         />
@@ -327,6 +338,8 @@ export function Sidebar() {
   // At phone width the sidebar is the drawer, which is never collapsed.
   const phone = useBreakpoint() === 'phone'
   const collapsed = useSidebar((s) => s.collapsed) && !phone
+  // A search always lists by project, with archived chats and terminals too.
+  const newest = useSidebar((s) => s.view === 'latest') && !query.trim()
 
   const now = useNow()
   // Sessions that must stay visible: open in any tab (focused or not) or with a queued prompt
@@ -349,6 +362,28 @@ export function Sidebar() {
     [sessions, now]
   )
   const askingIds = useApp(useShallow((s) => stale.filter((id) => asking(s.events[id]))))
+  /** In "Latest first": the chats that wait for an answer, or have an agent at work in a terminal. */
+  const inTerminal = (s: ReturnType<typeof useApp.getState>, id: string) => s.titles[`cli:${id}`]
+  const waiting = useApp(
+    useShallow((s) =>
+      newest
+        ? Object.values(s.sessions)
+            .flat()
+            .filter((x) => inTerminal(s, x.id) === 'permission' || asking(s.events[x.id]))
+            .map((x) => x.id)
+        : []
+    )
+  )
+  const working = useApp(
+    useShallow((s) =>
+      newest
+        ? Object.values(s.sessions)
+            .flat()
+            .filter((x) => x.status === 'running' || inTerminal(s, x.id) === 'working')
+            .map((x) => x.id)
+        : []
+    )
+  )
   // Make sure every project's branch is known for the cards' second line.
   useEffect(() => {
     for (const p of projects) {
@@ -380,9 +415,11 @@ export function Sidebar() {
       )
       const folds = (s: Session) =>
         !keep.includes(s.id) && isSettled(s, askingIds.includes(s.id), now)
+      const away = (s: Session) => isSnoozed(s, now)
       return {
         project: p,
-        ...arrange(all, sections[p.id] ?? NO_SECTIONS, !!q, folds, folded),
+        all,
+        ...arrange(all, sections[p.id] ?? NO_SECTIONS, !!q, folds, folded, away),
         sideCount,
         commands: (commands[p.id] ?? []).filter(
           (c) => runsAlone(c) && (!q || [c.label, c.command].join('\n').toLowerCase().includes(q))
@@ -403,30 +440,43 @@ export function Sidebar() {
     now,
     folded
   ])
+  const ordered = useMemo(
+    () =>
+      latest(newest ? shown.flatMap((g) => g.all) : [], {
+        asks: (s) => waiting.includes(s.id),
+        works: (s) => working.includes(s.id),
+        folds: (s) => !keep.includes(s.id) && isSettled(s, false, now),
+        snoozed: (s) => isSnoozed(s, now)
+      }),
+    [newest, shown, waiting, working, keep, now]
+  )
+  // Rows that move by themselves would take a click meant for another: none does under the pointer.
+  const [held, setHeld] = useState<Latest | null>(null)
+  const flat = useMemo(() => (held ? hold(held, ordered) : ordered), [held, ordered])
+  const sideCounts = useMemo(() => new Map(shown.flatMap((g) => [...g.sideCount])), [shown])
+  const nameOf = (s: Session) => projects.find((p) => p.id === s.projectId)?.name
   // ⌘1–9: every session shown first, then terminals and commands.
   const firstNine = useMemo<Target[]>(
     () =>
       [
-        ...shown.flatMap((g) =>
-          [...g.rows, ...g.groups.flatMap((x) => x.rows)].map((r) => ({
-            kind: 'session' as const,
-            id: r.session.id
-          }))
-        ),
-        ...shown.flatMap((g) => [
+        ...(newest
+          ? [...flat.rows, ...flat.working]
+          : shown.flatMap((g) => [...g.rows, ...g.groups.flatMap((x) => x.rows)])
+        ).map((r) => ({ kind: 'session' as const, id: r.session.id })),
+        ...(newest ? [] : shown).flatMap((g) => [
           ...g.commands.map((c) => ({ kind: 'command' as const, id: c.id })),
           ...g.terminals.map((x) => ({ kind: 'terminal' as const, id: x.id }))
         ])
       ].slice(0, 9),
-    [shown]
+    [shown, newest, flat]
   )
   // A Shift-click's range follows the rows on screen (not the closed folds).
   useEffect(() => {
-    const order = shown.map((g) =>
-      [...g.rows, ...g.groups.flatMap((x) => x.rows)].map((r) => r.session.id)
-    )
-    useSelection.setState({ order })
-  }, [shown])
+    const lists = newest
+      ? [[...flat.rows, ...flat.working]]
+      : shown.map((g) => [...g.rows, ...g.groups.flatMap((x) => x.rows)])
+    useSelection.setState({ order: lists.map((l) => l.map((r) => r.session.id)) })
+  }, [shown, newest, flat])
   const searchKeys = useKeyText('jump')
   const newKeys = useKeyText('newChat')
   const here = useApp((s) => s.projects.find((p) => p.id === s.activeProject && p.path))
@@ -512,7 +562,8 @@ export function Sidebar() {
         </div>
         <SetupNotice />
         <div className="flex items-center px-3.5 pt-2 text-[12px] text-faint">
-          <span className="flex-1">{t('sidebar.projects')}</span>
+          <ViewMenu />
+          <span className="flex-1" />
           <ActivityBell />
           {agents && <AgentsOptions />}
           <Tip label={t('sidebar.addProject')}>
@@ -533,13 +584,40 @@ export function Sidebar() {
           data-tour="chats"
           className={cn('min-h-0 flex-1 overflow-y-auto pb-2 select-none', agents && 'hidden')}
         >
+          {newest && (
+            <div onPointerEnter={() => setHeld(ordered)} onPointerLeave={() => setHeld(null)}>
+              {projects.map((p) => (
+                <CreatingRows key={p.id} projectId={p.id} />
+              ))}
+              <SessionRows
+                rows={flat.rows}
+                scroller={scroller}
+                sideCount={sideCounts}
+                shortcut={(id) => shortcut('session', id)}
+                projectOf={nameOf}
+              />
+              <SettledFold
+                open
+                label={t('sidebar.workingFold', { count: flat.working.length })}
+                rows={flat.working.map((r) => entryRow(r, sideCounts, nameOf(r.session)))}
+              />
+              <SettledFold
+                label={t('sidebar.snoozed', { count: flat.snoozed.length })}
+                rows={flat.snoozed.map((r) => entryRow(r, sideCounts, nameOf(r.session)))}
+              />
+              <SettledFold
+                rows={flat.settled.map((r) => entryRow(r, sideCounts, nameOf(r.session)))}
+              />
+            </div>
+          )}
           <ProjectDragArea projects={projects} enabled={!query.trim()}>
-            {shown.map(
+            {(newest ? [] : shown).map(
               ({
                 project,
                 rows,
                 settled,
                 groups,
+                snoozed,
                 archived,
                 sideCount,
                 commands: saved,
@@ -573,6 +651,10 @@ export function Sidebar() {
                       />
                     </div>
                   ))}
+                  <SettledFold
+                    label={t('sidebar.snoozed', { count: snoozed.length })}
+                    rows={snoozed.map((r) => entryRow(r, sideCount))}
+                  />
                   <SettledFold
                     label={t('chatMenu.archived', { count: archived.length })}
                     rows={archived.map((r) => entryRow(r, sideCount))}

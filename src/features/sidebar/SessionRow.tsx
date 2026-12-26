@@ -3,13 +3,15 @@
  * (bold while unread) and how long since it last did something, or the keys that open it while the
  * shortcut key is held. Line 2: what is happening in plain words (amber when it waits for an
  * answer, red after an error), then the small marks: pin, muted, host, failed checks, side chats,
- * nested chats, queued prompt, link. Agent, account and branch are the row's tooltip. A chat
+ * nested chats, queued prompt, link. With nothing to say it has the agent's logo and the branch.
+ * Agent, account and branch are the row's tooltip. A chat
  * nested under another is indented by `depth`.
  */
 import { useEffect, type DragEvent, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CoffeeIcon, MessagesSquareIcon, PinIcon, XIcon } from 'lucide-react'
 import { ChevronIcon, ClockIcon } from '../../components/icons'
+import { ClientBadge } from '../../components/ClientBadge'
 import { Kbd } from '../../components/Kbd'
 import { StatusGlyph } from '../../components/StatusGlyph'
 import { useApp } from '../../stores/app'
@@ -21,7 +23,7 @@ import { useModDown } from '../../lib/platform'
 import { HostChip } from '../ssh/HostDot'
 import { MutedMark } from '../notifications/MuteItems'
 import { LinkMark } from '../links/LinkMark'
-import { clock } from '../chat/format'
+import { clock, DOT } from '../chat/format'
 import type { sessionLine } from '../chat/transcript'
 import { useBack } from '../../stores/restart'
 import { cardState, formatAge, useNow } from './settled'
@@ -30,6 +32,8 @@ import { cardState, formatAge, useNow } from './settled'
 type Props = {
   session: Session
   account: Account | undefined
+  /** Its project's name, where the list is not by project. */
+  project?: string
   line: ReturnType<typeof sessionLine>
   shortcut: number | null
   active: boolean
@@ -63,6 +67,7 @@ type Props = {
 export function SessionRow({
   session,
   account,
+  project,
   line,
   shortcut,
   active,
@@ -93,6 +98,10 @@ export function SessionRow({
     terminal && terminal !== 'idle'
       ? terminal
       : cardState(session, line, lastTurnEndedAt, failed, at)
+  const branch = useApp((s) => {
+    const git = session.originDevice ? undefined : s.git[`p:${session.projectId}`]
+    return session.branch ?? (git && git !== 'loading' ? git.branch : null)
+  })
   const went = useBack((s) => s[session.id])
   // As it is by now: one found working may have finished since, in front of the user.
   const back =
@@ -163,6 +172,14 @@ export function SessionRow({
           )}
         </span>
         <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
+          {project && <span className="max-w-[45%] flex-none truncate">{project}</span>}
+          {project && (says || branch) && <span aria-hidden>{DOT.trim()}</span>}
+          {!says && branch && (
+            <span className="flex min-w-0 items-center gap-1.5">
+              <ClientBadge client={session.client} size={12} />
+              <span className="truncate font-mono text-[12px]">{branch}</span>
+            </span>
+          )}
           {says && (
             <span
               className={cn(

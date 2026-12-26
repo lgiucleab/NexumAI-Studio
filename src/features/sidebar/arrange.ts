@@ -2,7 +2,8 @@
  * How a project's chats are laid out in the sidebar: pinned chats first,
  * nested chats under their parent, chats in sections grouped under the
  * section's heading, old idle chats folded into "Settled", and archived chats
- * in their own fold. A search shows every match flat.
+ * in their own fold, as snoozed ones are. A search shows every match flat. `latest` is the other
+ * view: one list of every project's chats, the newest first.
  */
 import type { Session, SidebarSection } from '../../lib/api'
 
@@ -14,8 +15,12 @@ export type Arranged = {
   rows: Entry[]
   settled: Entry[]
   groups: { section: SidebarSection; rows: Entry[] }[]
+  snoozed: Entry[]
   archived: Entry[]
 }
+
+/** Chats without nesting. */
+const flat = (list: Session[]): Entry[] => list.map((session) => ({ session, depth: 0, kids: 0 }))
 
 /** Pinned chats first; otherwise the order given. */
 const pinnedFirst = (list: Session[]) =>
@@ -31,17 +36,20 @@ export function arrange(
   searching: boolean,
   folds: (s: Session) => boolean,
   /** Parents whose child chats are hidden. */
-  folded: string[] = []
+  folded: string[] = [],
+  /** Whether a chat is put away for now. */
+  snoozed: (s: Session) => boolean = () => false
 ): Arranged {
   if (searching) {
     return {
-      rows: list.map((session) => ({ session, depth: 0, kids: 0 })),
+      rows: flat(list),
       settled: [],
       groups: [],
+      snoozed: [],
       archived: []
     }
   }
-  const live = list.filter((s) => !s.archivedAt)
+  const live = list.filter((s) => !s.archivedAt && !snoozed(s))
   const ids = new Set(live.map((s) => s.id))
   const kids = new Map<string, Session[]>()
   for (const s of live) {
@@ -85,6 +93,68 @@ export function arrange(
       section,
       rows: roots.filter((s) => s.sectionId === section.id).flatMap((s) => tree(s, 0))
     })),
-    archived: list.filter((s) => s.archivedAt).map((session) => ({ session, depth: 0, kids: 0 }))
+    snoozed: flat(list.filter((s) => !s.archivedAt && snoozed(s))),
+    archived: flat(list.filter((s) => s.archivedAt))
+  }
+}
+
+/** The chats of every project in one list, ready to render. */
+export type Latest = Pick<Arranged, 'rows' | 'settled' | 'snoozed'> & { working: Entry[] }
+
+/**
+ * Lays out `list` by last activity: what waits for an answer, then pinned chats, then the rest.
+ * Working, snoozed and old idle chats have their own folds. Archived ones are left to a search
+ * and the view by project.
+ */
+export function latest(
+  list: Session[],
+  is: Record<'asks' | 'works' | 'folds' | 'snoozed', (s: Session) => boolean>
+): Latest {
+  const at = (s: Session) => s.lastActivityAt ?? s.createdAt
+  const out: Record<keyof Latest | 'asking', Session[]> = {
+    asking: [],
+    rows: [],
+    working: [],
+    settled: [],
+    snoozed: []
+  }
+  for (const s of list.filter((x) => !x.archivedAt).sort((a, b) => at(b) - at(a))) {
+    const place = is.snoozed(s)
+      ? 'snoozed'
+      : is.asks(s)
+        ? 'asking'
+        : is.works(s)
+          ? 'working'
+          : !s.pinned && !s.unread && is.folds(s)
+            ? 'settled'
+            : 'rows'
+    out[place].push(s)
+  }
+  return {
+    rows: flat([...out.asking, ...pinnedFirst(out.rows)]),
+    working: flat(out.working),
+    settled: flat(out.settled),
+    snoozed: flat(out.snoozed)
+  }
+}
+
+/**
+ * `next` with its rows where `before` had them, so none moves under the pointer. One that is put
+ * away goes at once; one that is new comes last.
+ */
+export function hold(before: Latest, next: Latest): Latest {
+  const now = new Map([...next.rows, ...next.working].map((e) => [e.session.id, e]))
+  const take = (list: Entry[]) =>
+    list.flatMap(({ session: { id } }) => {
+      const e = now.get(id)
+      now.delete(id)
+      return e ? [e] : []
+    })
+  const rows = take(before.rows)
+  const working = take(before.working)
+  return {
+    ...next,
+    rows: [...rows, ...next.rows.filter((e) => now.has(e.session.id))],
+    working: [...working, ...next.working.filter((e) => now.has(e.session.id))]
   }
 }

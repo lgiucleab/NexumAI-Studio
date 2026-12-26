@@ -762,8 +762,8 @@
     "grid": "2 × 2 grid"
   },
   "sidebar": {
-    "settled_one": "Settled {{count}} ›",
-    "settled_other": "Settled {{count}} ›",
+    "settled_one": "Settled {{count}}",
+    "settled_other": "Settled {{count}}",
     "hide": "Hide sidebar",
     "show": "Show sidebar",
     "search": "Search",
@@ -803,7 +803,10 @@
     },
     "sideChats_one": "{{count}} side chat",
     "sideChats_other": "{{count}} side chats",
-    "projects": "Projects",
+    "view": {
+      "project": "By project",
+      "latest": "Latest first"
+    },
     "back": {
       "done": "finished while you were away",
       "waits": "waits for you",
@@ -813,7 +816,11 @@
     "needsAnswer": "Needs your answer",
     "working": "Working…",
     "workingOn": "Working: {{what}}",
-    "failed": "Stopped with an error"
+    "failed": "Stopped with an error",
+    "workingFold_one": "Working {{count}}",
+    "workingFold_other": "Working {{count}}",
+    "snoozed_one": "Snoozed {{count}}",
+    "snoozed_other": "Snoozed {{count}}"
   },
   "shell": {
     "startupFailed": "NexumAI Studio could not start",
@@ -2159,7 +2166,8 @@
     "openTerminal": "Open terminal",
     "sound": "Sound",
     "soundEach": "A different sound for each",
-    "soundMixed": "Different sounds"
+    "soundMixed": "Different sounds",
+    "snoozeOver": "Snooze ended"
   },
   "agent": {
     "empty": "Focus a chat to see its agent.",
@@ -2414,6 +2422,15 @@
     "unpin": "Unpin",
     "markUnread": "Mark as unread",
     "markRead": "Mark as read",
+    "snooze": "Snooze",
+    "unsnooze": "Wake it now",
+    "snoozeFor": {
+      "hour": "1 hour",
+      "evening": "This evening",
+      "tomorrow": "Tomorrow",
+      "nextWeek": "Next week",
+      "wake": "Until I wake it"
+    },
     "rename": "Rename",
     "renameTitle": "Rename chat",
     "fork": "Fork",

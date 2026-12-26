@@ -494,6 +494,8 @@ export type Actions = {
   openAsChat(sessionId: string): Promise<void>
   /** A chat-menu change (rename, pin, unread, archive, section, nest, keep awake). */
   updateSession(sessionId: string, patch: SessionPatch): Promise<void>
+  /** Brings back the chats whose snooze ended by `now`: unread, with one notification each. */
+  wakeDue(now: number): Promise<void>
   /** Deletes a chat and its messages; `removeWorktree` also removes its own worktree. */
   deleteSession(sessionId: string, removeWorktree: boolean): Promise<KeptBranch[]>
   /** Deletes several chats, one after the other. */
@@ -1404,6 +1406,7 @@ export const useApp = create<State & Actions>()((set, get) => {
               t.event.type === 'exited'
           )
         if (!settled) {
+          wake(sessionId)
           notify(
             'permission',
             i18n.t('notify.permissionTitle', { account }),
@@ -1547,9 +1550,24 @@ export const useApp = create<State & Actions>()((set, get) => {
     })
   }
 
+  /** Ends a chat's snooze early: something in it needs the user. */
+  function wake(sessionId: string) {
+    if (findSession(get(), sessionId)?.snoozedUntil) {
+      void get().updateSession(sessionId, { snoozedUntil: null })
+    }
+  }
+
   /** What an event calls for once, whichever windows are open: the main one does it. */
   function sideEffects(sessionId: string, event: AgentEvent) {
     notifyFor(sessionId, event)
+    if (
+      event.type === 'user_message' ||
+      event.type === 'error' ||
+      event.type === 'limit' ||
+      (event.type === 'turn_end' && event.is_error)
+    ) {
+      wake(sessionId)
+    }
     if (event.type === 'limit') {
       useLimits.getState().hit(sessionId, event)
     } else if (event.type === 'user_message') {
@@ -3229,6 +3247,19 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     sideContext(sessionId, accountId) {
       return attempt(() => api.sessionsSideContext(sessionId, accountId))
+    },
+
+    async wakeDue(now) {
+      const due = Object.values(get().sessions)
+        .flat()
+        .filter((s) => s.snoozedUntil !== null && s.snoozedUntil <= now)
+      for (const s of due) {
+        await get().updateSession(s.id, { snoozedUntil: null, unread: true })
+        // Not saved: tried again on the next round, and told only then.
+        if (findSession(get(), s.id)?.snoozedUntil === null) {
+          notify('queued', i18n.t('notify.snoozeOver'), s.title, s)
+        }
+      }
     },
 
     async updateSession(sessionId, patch) {

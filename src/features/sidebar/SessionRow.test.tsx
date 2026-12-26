@@ -1,5 +1,6 @@
 /** Tests for a session row in the sidebar. */
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import type { ComponentProps } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import i18n from '../../i18n'
 import en from '../../i18n/en.json'
@@ -38,6 +39,7 @@ const session: Session = {
   pinned: false,
   unread: false,
   archivedAt: null,
+  snoozedUntil: null,
   sectionId: null,
   nestParentId: null,
   keepAwake: false,
@@ -226,4 +228,24 @@ test('a chat that went on without the app says so until it is opened', () => {
   rerender(row({ status: 'idle' }, true))
   expect(screen.queryByText(en.sidebar.back.done)).toBeNull()
   expect(useBack.getState().s1).toBeUndefined()
+})
+
+test('a quiet chat shows its branch, one that waits says so; both name the project if asked', () => {
+  const row = (line: ComponentProps<typeof SessionRow>['line']) => (
+    <SessionRow
+      session={{ ...session, branch: 'nexum/fix-login' }}
+      account={account}
+      project="demo-app"
+      line={line}
+      shortcut={null}
+      active={false}
+      onSelect={() => {}}
+    />
+  )
+  const { rerender } = render(row(null))
+  expect(screen.getByText('nexum/fix-login')).toBeInTheDocument()
+  expect(screen.getByText('demo-app')).toBeInTheDocument()
+  rerender(row({ kind: 'needs', tool: 'Edit', asks: false }))
+  expect(screen.queryByText('nexum/fix-login')).toBeNull()
+  expect(screen.getByText(en.sidebar.needsAnswer)).toBeInTheDocument()
 })

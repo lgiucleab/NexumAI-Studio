@@ -1,5 +1,5 @@
 /** Tests for the chat right-click menu: its items, its letter keys and the delete question. */
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 
 vi.mock('../terminals/registry', () => ({
@@ -188,4 +188,15 @@ test('several selected chats share one menu, and an action ends the selection', 
     ['s2', { pinned: true }]
   ])
   expect(useSelection.getState().ids).toEqual([])
+})
+
+test('Snooze puts the chat away for the time picked; a snoozed one can be woken', () => {
+  openMenu()
+  sub(en.chatMenu.snooze)
+  fireEvent.click(screen.getByRole('menuitem', { name: en.chatMenu.snoozeFor.wake }))
+  expect(updateSession).toHaveBeenLastCalledWith('s1', { snoozedUntil: 8.64e15 })
+  cleanup()
+  openMenu({ snoozedUntil: 8.64e15 })
+  fireEvent.click(screen.getByRole('menuitem', { name: en.chatMenu.unsnooze }))
+  expect(updateSession).toHaveBeenLastCalledWith('s1', { snoozedUntil: null })
 })

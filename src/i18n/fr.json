@@ -762,8 +762,8 @@
     "grid": "Grille 2 × 2"
   },
   "sidebar": {
-    "settled_one": "Réglées {{count}} ›",
-    "settled_other": "Réglées {{count}} ›",
+    "settled_one": "Réglées {{count}}",
+    "settled_other": "Réglées {{count}}",
     "hide": "Masquer la barre latérale",
     "show": "Afficher la barre latérale",
     "search": "Rechercher",
@@ -803,7 +803,10 @@
     },
     "sideChats_one": "{{count}} conversation annexe",
     "sideChats_other": "{{count}} conversations annexes",
-    "projects": "Projets",
+    "view": {
+      "project": "Par projet",
+      "latest": "Les plus récents"
+    },
     "back": {
       "done": "terminé pendant votre absence",
       "waits": "vous attend",
@@ -813,7 +816,11 @@
     "needsAnswer": "Attend votre réponse",
     "working": "En cours…",
     "workingOn": "En cours : {{what}}",
-    "failed": "Arrêté par une erreur"
+    "failed": "Arrêté par une erreur",
+    "workingFold_one": "En cours {{count}}",
+    "workingFold_other": "En cours {{count}}",
+    "snoozed_one": "En veille {{count}}",
+    "snoozed_other": "En veille {{count}}"
   },
   "shell": {
     "startupFailed": "NexumAI Studio n'a pas pu démarrer",
@@ -2159,7 +2166,8 @@
     "openTerminal": "Ouvrir le terminal",
     "sound": "Son",
     "soundEach": "Un son différent pour chacun",
-    "soundMixed": "Sons différents"
+    "soundMixed": "Sons différents",
+    "snoozeOver": "Fin de la mise en veille"
   },
   "agent": {
     "empty": "Sélectionnez une conversation pour voir son agent.",
@@ -2414,6 +2422,15 @@
     "unpin": "Désépingler",
     "markUnread": "Marquer comme non lu",
     "markRead": "Marquer comme lu",
+    "snooze": "Mettre en veille",
+    "unsnooze": "Réveiller maintenant",
+    "snoozeFor": {
+      "hour": "1 heure",
+      "evening": "Ce soir",
+      "tomorrow": "Demain",
+      "nextWeek": "La semaine prochaine",
+      "wake": "Jusqu’à ce que je le réveille"
+    },
     "rename": "Renommer",
     "renameTitle": "Renommer la conversation",
     "fork": "Dupliquer",

@@ -762,8 +762,8 @@
     "grid": "Grade 2 × 2"
   },
   "sidebar": {
-    "settled_one": "Resolvidos {{count}} ›",
-    "settled_other": "Resolvidos {{count}} ›",
+    "settled_one": "Resolvidos {{count}}",
+    "settled_other": "Resolvidos {{count}}",
     "hide": "Ocultar barra lateral",
     "show": "Mostrar barra lateral",
     "search": "Buscar",
@@ -803,7 +803,10 @@
     },
     "sideChats_one": "{{count}} chat lateral",
     "sideChats_other": "{{count}} chats laterais",
-    "projects": "Projetos",
+    "view": {
+      "project": "Por projeto",
+      "latest": "Mais recentes primeiro"
+    },
     "back": {
       "done": "terminou enquanto você estava fora",
       "waits": "espera por você",
@@ -813,7 +816,11 @@
     "needsAnswer": "Precisa da sua resposta",
     "working": "Trabalhando…",
     "workingOn": "Trabalhando: {{what}}",
-    "failed": "Parou com um erro"
+    "failed": "Parou com um erro",
+    "workingFold_one": "Trabalhando {{count}}",
+    "workingFold_other": "Trabalhando {{count}}",
+    "snoozed_one": "Adiados {{count}}",
+    "snoozed_other": "Adiados {{count}}"
   },
   "shell": {
     "startupFailed": "O NexumAI Studio não conseguiu iniciar",
@@ -2159,7 +2166,8 @@
     "openTerminal": "Abrir terminal",
     "sound": "Som",
     "soundEach": "Um som diferente para cada",
-    "soundMixed": "Sons diferentes"
+    "soundMixed": "Sons diferentes",
+    "snoozeOver": "O adiamento terminou"
   },
   "agent": {
     "empty": "Foque um chat para ver seu agente.",
@@ -2414,6 +2422,15 @@
     "unpin": "Desafixar",
     "markUnread": "Marcar como não lido",
     "markRead": "Marcar como lido",
+    "snooze": "Adiar",
+    "unsnooze": "Reativar agora",
+    "snoozeFor": {
+      "hour": "1 hora",
+      "evening": "Esta noite",
+      "tomorrow": "Amanhã",
+      "nextWeek": "Próxima semana",
+      "wake": "Até eu reativar"
+    },
     "rename": "Renomear",
     "renameTitle": "Renomear chat",
     "fork": "Bifurcar",

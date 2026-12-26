@@ -1254,6 +1254,7 @@ export const sessionSchema = z.object({
     pinned: z.boolean(),
     unread: z.boolean(),
     archivedAt: z.number().nullable(),
+    snoozedUntil: z.number().nullable(),
     sectionId: z.string().nullable(),
     nestParentId: z.string().nullable(),
     keepAwake: z.boolean(),
@@ -2911,7 +2912,8 @@ export const sessionFieldsSchema = z.object({
     section_id: z.string().nullable(),
     nest_parent_id: z.string().nullable(),
     unread: z.boolean(),
-    activity_cleared_at: z.number().nullable()
+    activity_cleared_at: z.number().nullable(),
+    snoozed_until: z.number().nullable()
 });
 
 export const sharedStatusSchema = z.object({

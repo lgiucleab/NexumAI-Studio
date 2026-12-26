@@ -135,7 +135,7 @@ test('settled sessions fold into one row', () => {
   )
   expect(screen.getByText('fresh card')).toBeInTheDocument()
   expect(screen.queryByText('old a')).toBeNull()
-  fireEvent.click(screen.getByText('Settled 2 ›'))
+  fireEvent.click(screen.getByText('Settled 2'))
   expect(screen.getByText('old a')).toBeInTheDocument()
   expect(screen.getByText('old b')).toBeInTheDocument()
 })
@@ -165,6 +165,7 @@ function seedSidebar(selectedId?: string, extra: Record<string, unknown> = {}) {
     pinned: false,
     unread: false,
     archivedAt: null,
+    snoozedUntil: null,
     sectionId: null,
     nestParentId: null,
     keepAwake: false,
@@ -226,7 +227,7 @@ test('sidebar folds old sessions and the click shows all three', () => {
   seedSidebar()
   expect(screen.getByText('fresh one')).toBeInTheDocument()
   expect(screen.queryByText('old two')).toBeNull()
-  fireEvent.click(screen.getByText('Settled 2 ›'))
+  fireEvent.click(screen.getByText('Settled 2'))
   expect(screen.getByText('old two')).toBeInTheDocument()
   expect(screen.getByText('old three')).toBeInTheDocument()
 })
@@ -242,7 +243,7 @@ test('the selected session never folds', () => {
   seedSidebar('s2')
   expect(screen.getByText('old two')).toBeInTheDocument()
   expect(screen.queryByText('old three')).toBeNull()
-  expect(screen.getByText('Settled 1 ›')).toBeInTheDocument()
+  expect(screen.getByText('Settled 1')).toBeInTheDocument()
 })
 
 test('a stopped session with no loaded history shows Done', () => {
@@ -306,6 +307,7 @@ test('side chats get no row and no place in Settled; their main chat shows the m
     pinned: false,
     unread: false,
     archivedAt: null,
+    snoozedUntil: null,
     sectionId: null,
     nestParentId: null,
     keepAwake: false,
@@ -333,7 +335,7 @@ test('side chats get no row and no place in Settled; their main chat shows the m
   )
   expect(screen.queryByText('side question')).toBeNull()
   expect(screen.getByRole('img', { name: '2 side chats' })).toBeInTheDocument()
-  expect(screen.getByText('Settled 1 ›')).toBeInTheDocument()
+  expect(screen.getByText('Settled 1')).toBeInTheDocument()
   fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'side' } })
   expect(screen.getByText('side question')).toBeInTheDocument()
   expect(screen.getByText('old side')).toBeInTheDocument()

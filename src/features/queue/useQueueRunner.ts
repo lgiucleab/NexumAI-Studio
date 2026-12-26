@@ -1,6 +1,6 @@
 /**
  * Sends queued prompts when they are due, and goes on with chats whose usage
- * limit reset; then stops agents idle for long. Checks every 15 seconds while the app is open, one
+ * limit reset; wakes snoozed chats; then stops agents idle for long. Checks every 15 seconds while the app is open, one
  * at a time. Mounted once, in `App`.
  */
 import { useEffect } from 'react'
@@ -38,6 +38,7 @@ export function useQueueRunner(active: boolean) {
           await s.sendQueued(item)
         }
         await useLimits.getState().tick(Date.now())
+        await s.wakeDue(Date.now())
         const { stopIdleAfter } = useChatPrefs.getState()
         if (stopIdleAfter > 0) {
           // Only saves memory: a failure is tried again on the next tick.

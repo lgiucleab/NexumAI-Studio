@@ -1,6 +1,6 @@
 /**
  * The menu of a chat, on a right-click in the sidebar and under ⋯ in its header: rename, pin, mark
- * unread; open in a terminal, continue on another account; Organize (section, nesting) and More
+ * unread, snooze; open in a terminal, continue on another account; Organize (section, nesting) and More
  * (its PR, an editor, fork, child chats, link, mute, keep awake, windows); archive and delete.
  * Several selected chats get `BulkMenu` instead. While it is open a letter runs its item (R, P, U,
  * A, ⌫), as the hints on the right say.
@@ -47,6 +47,7 @@ import { DeleteChats } from './DeleteChats'
 import { NameDialog } from './NameDialog'
 import { OpenInEditorItem } from './OpenInEditor'
 import { useSelection } from './selection'
+import { SnoozeItems } from './SnoozeItems'
 import { useSetup } from '../../stores/setup'
 import { useWindows } from '../../stores/windows'
 import { MoveItems } from '../windows/MoveItems'
@@ -166,6 +167,7 @@ export function ChatMenu({
               {session.unread ? t('chatMenu.markRead') : t('chatMenu.markUnread')}
               <ContextMenuShortcut>{KEY_LABEL.u}</ContextMenuShortcut>
             </ContextMenuItem>
+            <SnoozeItems session={session} />
             <ContextMenuSeparator />
             {terminal && (
               <ContextMenuItem disabled={running} onSelect={() => void app().openCli(session.id)}>

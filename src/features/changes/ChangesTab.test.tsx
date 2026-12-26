@@ -63,6 +63,7 @@ const session: Session = {
   pinned: false,
   unread: false,
   archivedAt: null,
+  snoozedUntil: null,
   sectionId: null,
   nestParentId: null,
   keepAwake: false,

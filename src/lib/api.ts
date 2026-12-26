@@ -490,7 +490,7 @@ export const ERROR_CODES = [
 
 /**
  * A chat-menu change (`sessions::SessionPatch`): absent keys stay as they
- * are; for `sectionId`, `nestParentId` and `activityClearedAt`, null clears.
+ * are; for `sectionId`, `nestParentId`, `snoozedUntil` and `activityClearedAt`, null clears.
  */
 export type SessionPatch = {
   title?: string
@@ -498,6 +498,8 @@ export type SessionPatch = {
   unread?: boolean
   /** True archives the chat now; false brings it back. */
   archived?: boolean
+  /** Puts the chat away until then (Unix ms); null wakes it. */
+  snoozedUntil?: number | null
   sectionId?: string | null
   nestParentId?: string | null
   keepAwake?: boolean

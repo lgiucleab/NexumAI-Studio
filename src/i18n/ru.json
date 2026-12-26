@@ -764,10 +764,10 @@
     "grid": "Сетка 2 × 2"
   },
   "sidebar": {
-    "settled_one": "Завершено: {{count}} ›",
-    "settled_few": "Завершено: {{count}} ›",
-    "settled_many": "Завершено: {{count}} ›",
-    "settled_other": "Завершено: {{count}} ›",
+    "settled_one": "Завершено: {{count}}",
+    "settled_few": "Завершено: {{count}}",
+    "settled_many": "Завершено: {{count}}",
+    "settled_other": "Завершено: {{count}}",
     "hide": "Скрыть боковую панель",
     "show": "Показать боковую панель",
     "search": "Поиск",
@@ -817,7 +817,10 @@
     "sideChats_few": "{{count}} боковых чата",
     "sideChats_many": "{{count}} боковых чатов",
     "sideChats_other": "{{count}} бокового чата",
-    "projects": "Проекты",
+    "view": {
+      "project": "По проектам",
+      "latest": "Сначала новые"
+    },
     "back": {
       "done": "завершено, пока вас не было",
       "waits": "ждёт вас",
@@ -827,7 +830,15 @@
     "needsAnswer": "Ждёт вашего ответа",
     "working": "Работает…",
     "workingOn": "Работает: {{what}}",
-    "failed": "Остановлен из-за ошибки"
+    "failed": "Остановлен из-за ошибки",
+    "workingFold_one": "В работе {{count}}",
+    "workingFold_few": "В работе {{count}}",
+    "workingFold_many": "В работе {{count}}",
+    "workingFold_other": "В работе {{count}}",
+    "snoozed_one": "Отложено {{count}}",
+    "snoozed_few": "Отложено {{count}}",
+    "snoozed_many": "Отложено {{count}}",
+    "snoozed_other": "Отложено {{count}}"
   },
   "shell": {
     "startupFailed": "NexumAI Studio не удалось запустить",
@@ -2217,7 +2228,8 @@
     "openTerminal": "Открыть терминал",
     "sound": "Звук",
     "soundEach": "Свой звук для каждого",
-    "soundMixed": "Разные звуки"
+    "soundMixed": "Разные звуки",
+    "snoozeOver": "Отложенный чат вернулся"
   },
   "agent": {
     "empty": "Выберите чат, чтобы увидеть его агента.",
@@ -2476,6 +2488,15 @@
     "unpin": "Открепить",
     "markUnread": "Отметить непрочитанным",
     "markRead": "Отметить прочитанным",
+    "snooze": "Отложить",
+    "unsnooze": "Вернуть сейчас",
+    "snoozeFor": {
+      "hour": "1 час",
+      "evening": "Сегодня вечером",
+      "tomorrow": "Завтра",
+      "nextWeek": "На следующей неделе",
+      "wake": "Пока не верну"
+    },
     "rename": "Переименовать",
     "renameTitle": "Переименовать чат",
     "fork": "Ответвить",

@@ -247,6 +247,7 @@ const session = (id: string, extra: Partial<Session> = {}): Session => ({
   pinned: false,
   unread: false,
   archivedAt: null,
+  snoozedUntil: null,
   sectionId: null,
   nestParentId: null,
   outside: false,
@@ -1813,6 +1814,34 @@ test('a failed turn notifies as a failure, not as a reply', async () => {
   await flush()
   expect(calls.notify).toHaveLength(1)
   expect(calls.notify[0][0]).toBe(i18n.t('notify.failedTitle', { account: 'Work' }))
+})
+
+test('a snoozed chat comes back unread when its time passes, told once', async () => {
+  await liveS1()
+  useApp.setState({ sessions: { p1: [session('s1'), session('s2', { snoozedUntil: 100 })] } })
+  await useApp.getState().wakeDue(99)
+  expect(calls.notify).toBeUndefined()
+  impl.sessionsList = () => [session('s1'), session('s2', { unread: true })]
+  await useApp.getState().wakeDue(100)
+  await useApp.getState().wakeDue(101)
+  expect(calls.sessionsUpdate.at(-1)).toEqual(['s2', { snoozedUntil: null, unread: true }])
+  await flush()
+  expect(calls.notify).toHaveLength(1)
+  expect(calls.notify[0][0]).toBe(i18n.t('notify.snoozeOver'))
+})
+
+test('an error wakes a snoozed chat, a finished reply does not', async () => {
+  await liveS1()
+  delete calls.sessionsUpdate
+  impl.sessionsList = () => [session('s1', { snoozedUntil: 8.64e15 })]
+  useApp.setState({ sessions: { p1: [session('s1', { snoozedUntil: 8.64e15 })] } })
+  const end = { type: 'turn_end', cost_usd: null, duration_ms: null, context_tokens: null } as const
+  channels[0].onmessage({ ...end, is_error: false, context_window: null })
+  await flush()
+  expect(JSON.stringify(calls.sessionsUpdate ?? [])).not.toContain('snoozedUntil')
+  channels[0].onmessage({ ...end, is_error: true, context_window: null })
+  await flush()
+  expect(calls.sessionsUpdate).toContainEqual(['s1', { snoozedUntil: null }])
 })
 
 test('a failed turn out of sight adds no unread mark', async () => {

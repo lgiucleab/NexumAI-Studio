@@ -762,8 +762,8 @@
     "grid": "2 × 2 격자"
   },
   "sidebar": {
-    "settled_one": "정리됨 {{count}} ›",
-    "settled_other": "정리됨 {{count}} ›",
+    "settled_one": "정리됨 {{count}}",
+    "settled_other": "정리됨 {{count}}",
     "hide": "사이드바 숨기기",
     "show": "사이드바 표시",
     "search": "검색",
@@ -803,7 +803,10 @@
     },
     "sideChats_one": "사이드 채팅 {{count}}개",
     "sideChats_other": "사이드 채팅 {{count}}개",
-    "projects": "프로젝트",
+    "view": {
+      "project": "프로젝트별",
+      "latest": "최신순"
+    },
     "back": {
       "done": "자리를 비운 사이 완료됨",
       "waits": "기다리는 중",
@@ -813,7 +816,11 @@
     "needsAnswer": "답변이 필요합니다",
     "working": "작업 중…",
     "workingOn": "작업 중: {{what}}",
-    "failed": "오류로 중지됨"
+    "failed": "오류로 중지됨",
+    "workingFold_one": "작업 중 {{count}}",
+    "workingFold_other": "작업 중 {{count}}",
+    "snoozed_one": "보류됨 {{count}}",
+    "snoozed_other": "보류됨 {{count}}"
   },
   "shell": {
     "startupFailed": "NexumAI Studio를 시작하지 못했습니다",
@@ -2158,7 +2165,8 @@
     "openTerminal": "터미널 열기",
     "sound": "소리",
     "soundEach": "알림마다 다른 소리",
-    "soundMixed": "서로 다름"
+    "soundMixed": "서로 다름",
+    "snoozeOver": "보류가 끝났습니다"
   },
   "agent": {
     "empty": "채팅에 포커스하면 해당 에이전트가 표시됩니다.",
@@ -2413,6 +2421,15 @@
     "unpin": "고정 해제",
     "markUnread": "읽지 않음으로 표시",
     "markRead": "읽음으로 표시",
+    "snooze": "보류",
+    "unsnooze": "지금 다시 표시",
+    "snoozeFor": {
+      "hour": "1시간",
+      "evening": "오늘 저녁",
+      "tomorrow": "내일",
+      "nextWeek": "다음 주",
+      "wake": "내가 다시 표시할 때까지"
+    },
     "rename": "이름 변경",
     "renameTitle": "채팅 이름 변경",
     "fork": "포크",
