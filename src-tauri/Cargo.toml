@@ -142,6 +142,11 @@ windows-core = "0.62"
 # The version reqwest brings: the organization's policy (policy.rs).
 windows-registry = "0.6"
 
+[target.'cfg(unix)'.dependencies]
+# Free disk space (room.rs), and on macOS `clonefile`, for instant copies into worktrees
+# (projects/worktree_files.rs).
+libc = "0.2"
+
 [target.'cfg(target_os = "linux")'.dependencies]
 # The version Tauri's web view uses: turns on the microphone for dictation (speech/mod.rs), and
 # the Browser's keys, sound and developer tools (browser/native/).
@@ -154,8 +159,6 @@ soup3 = "0.9"
 gtk = "0.19"
 
 [target.'cfg(target_os = "macos")'.dependencies]
-# `clonefile`, for instant copies into worktrees (projects/worktree_files.rs).
-libc = "0.2"
 # The Browser's Chromium engine (the `cef` feature). Pinned: the CEF version is part of the release.
 cef = { version = "=158.1.1", default-features = false, optional = true }
 # The versions Tauri's web view uses: the Browser's keys, sound and developer tools
