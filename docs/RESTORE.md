@@ -11,8 +11,8 @@ To go back:
 
 What you did after the update is lost.
 
-| System | Data folder |
-| --- | --- |
-| macOS | `~/Library/Application Support/io.github.lgiucleab.nexum` |
-| Windows | `%APPDATA%\io.github.lgiucleab.nexum` |
-| Linux | `~/.local/share/io.github.lgiucleab.nexum` |
+| System  | Data folder                                               |
+| ------- | --------------------------------------------------------- |
+| macOS   | `~/Library/Application Support/io.github.lgiucleab.nexum` |
+| Windows | `%APPDATA%\io.github.lgiucleab.nexum`                     |
+| Linux   | `~/.local/share/io.github.lgiucleab.nexum`                |
