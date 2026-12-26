@@ -415,6 +415,12 @@ export const diffLineSchema = z.object({
     text: z.string()
 });
 
+export const draftSchema = z.object({
+    id: z.string(),
+    text: z.string(),
+    files: z.array(z.string())
+});
+
 export const editorInfoSchema = z.object({
     id: z.string(),
     name: z.string()

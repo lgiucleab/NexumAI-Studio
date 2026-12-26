@@ -16,6 +16,7 @@ pub mod browser;
 pub mod cleanup;
 pub mod cli;
 pub mod commands;
+pub mod drafts;
 pub mod drops;
 pub mod editors;
 pub mod events;
@@ -497,6 +498,8 @@ pub fn run() {
             file_commands::files_format,
             file_commands::files_draft,
             file_commands::files_keep_draft,
+            drafts::drafts_list,
+            drafts::drafts_save,
             commands::files_read,
             commands::files_read_image,
             commands::files_read_pdf,

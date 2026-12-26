@@ -99,6 +99,8 @@ export type ComposerProps = {
   initialFiles?: string[]
   /** Told what the box holds as it changes (a chat being created keeps it). */
   onTyped?: (text: string, attachments: AttachmentSource[]) => void
+  /** Told what is unsent as it changes: not a waiting message being edited. */
+  onUnsent?: (text: string, attachments: AttachmentSource[]) => void
   /** Gets the unsent text and files when the composer goes away (another tab is shown). */
   onLeave?: (text: string, attachments: AttachmentSource[]) => void
   /** The box's hint, instead of the usual one. */
@@ -259,6 +261,15 @@ export function Composer(p: ComposerProps) {
       pending.map((a) => a.source)
     )
   }, [onTyped, text, pending])
+  const { onUnsent } = p
+  const unsent = edited?.text ?? text
+  const unsentFiles = edited?.pending ?? pending
+  useEffect(() => {
+    onUnsent?.(
+      unsent,
+      unsentFiles.map((a) => a.source)
+    )
+  }, [onUnsent, unsent, unsentFiles])
   // Read at unmount: what was being typed, not the waiting message being edited.
   const leave = useRef(() => {})
   leave.current = () => {

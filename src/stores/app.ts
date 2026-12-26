@@ -2012,6 +2012,7 @@ export const useApp = create<State & Actions>()((set, get) => {
       // Once: every sync loads anew, and by then this window has them.
       const starting = isMain && get().ready !== 'ok'
       const back = starting ? await askBack(hasPlace) : []
+      const unsent = (starting && (await attempt(() => api.draftsList()))) || []
       const shells = new Set([
         ...(back ?? []).map((b) => b.tab.id),
         ...Object.values(get().terminalsByProject).flatMap((all) => all.map((t) => t.id))
@@ -2064,6 +2065,12 @@ export const useApp = create<State & Actions>()((set, get) => {
         teams,
         sections,
         layouts,
+        // Before any message box is drawn: it starts with this.
+        prefill: { ...Object.fromEntries(unsent.map((d) => [d.id, d.text])), ...now.prefill },
+        prefillFiles: {
+          ...Object.fromEntries(unsent.map((d) => [d.id, d.files])),
+          ...now.prefillFiles
+        },
         // Tabs saved for a project that is gone go with it.
         panelTabs: Object.fromEntries(Object.entries(panels).filter(([id]) => has(id))),
         activeProject:

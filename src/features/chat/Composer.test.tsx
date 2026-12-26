@@ -572,6 +572,19 @@ test('an idle chat sends with Enter whatever the setting', async () => {
   expect(f.onQueue).not.toHaveBeenCalled()
 })
 
+test('what is unsent is told as it is typed, without a waiting message being edited', async () => {
+  const onUnsent = vi.fn()
+  const waiting = { id: 'f1', text: 'waits', attachments: [] } as unknown as FollowUp
+  const p = props({ onUnsent })
+  const { rerender } = render(<Composer {...p} />)
+  await userEvent.type(screen.getByRole('textbox'), 'hi')
+  expect(onUnsent).toHaveBeenLastCalledWith('hi', [])
+  rerender(<Composer {...p} followUps={followUps({ editing: waiting })} />)
+  expect(screen.getByRole('textbox')).toHaveValue('waits')
+  await userEvent.type(screen.getByRole('textbox'), '!')
+  expect(onUnsent).toHaveBeenLastCalledWith('hi', [])
+})
+
 test('editing a queued message borrows the box and gives back what was typed', async () => {
   const editing = {
     id: 'f1',

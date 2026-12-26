@@ -24,6 +24,7 @@ import {
 import { showNote, type Note } from '../notifications/note'
 import { runMenuAction } from '../appmenu/actions'
 import { intoComposer } from '../chat/addToChat'
+import { keepPrefills } from '../chat/unsent'
 import { terminals } from '../terminals/registry'
 import { saveLayouts, take, titleOf, type Cargo } from './moves'
 
@@ -185,6 +186,7 @@ export function startWindows(): () => void {
       ) {
         announce()
       }
+      keepPrefills(s, before)
       if (s.prefill !== before.prefill || s.prefillFiles !== before.prefillFiles) {
         forwardTyped()
       }

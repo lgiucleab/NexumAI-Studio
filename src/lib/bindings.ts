@@ -874,6 +874,14 @@ export type DiffLine = {
 	text: string,
 };
 
+/**  What one message box holds. */
+export type Draft = {
+	/**  The chat, or the project whose new chat it is. */
+	id: string,
+	text: string,
+	files: string[],
+};
+
 /**  A code editor installed on this machine, as the UI lists it. */
 export type EditorInfo = {
 	id: string,

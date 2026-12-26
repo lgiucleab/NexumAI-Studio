@@ -527,6 +527,15 @@ pub const MIGRATIONS: &[&str] = &[
         text TEXT NOT NULL
     );
     "#,
+    // 40: what is typed in a message box and not sent yet. Local only.
+    r#"
+    CREATE TABLE drafts (
+        session_id TEXT UNIQUE REFERENCES sessions(id) ON DELETE CASCADE,   -- one of the two is set
+        project_id TEXT UNIQUE REFERENCES projects(id) ON DELETE CASCADE,   -- its new chat's
+        text TEXT NOT NULL,
+        files TEXT NOT NULL             -- JSON: the paths attached
+    );
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

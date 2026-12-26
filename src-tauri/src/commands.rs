@@ -342,9 +342,9 @@ impl AppState {
 
     fn try_open(data_dir: PathBuf) -> Result<Ready, ApiError> {
         std::fs::create_dir_all(&data_dir)?;
-        // Pasted files staged by a past run and never sent.
-        let _ = std::fs::remove_dir_all(data_dir.join("attachments").join("staging"));
         let db = Arc::new(open_or_create(&data_dir.join("nexum.db"), &OsKeyStore)?);
+        // Pasted files staged by a past run and never sent.
+        crate::drafts::clear_staging(&db, &data_dir.join("attachments").join("staging"))?;
         // Attachments and profile files are encrypted at rest (older plain ones get sealed here).
         crate::sealed::init(&db, &data_dir)?;
         // What waited when the app closed goes on when the user (or a resumed chat) says so.

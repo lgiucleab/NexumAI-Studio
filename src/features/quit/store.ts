@@ -9,6 +9,7 @@ import { backgroundStop, backgroundWork, quitCompletely, type Work } from '../..
 import type { ApiError } from '../../lib/api'
 import { useKeepRunning } from '../../lib/terminal/keepRunning'
 import { toastError } from '../../lib/toast'
+import { saveUnsent } from '../chat/unsent'
 
 const TOLD = 'nexum.quitTold'
 
@@ -41,6 +42,7 @@ async function mustTell(): Promise<boolean> {
 /** Quits; what may go on without the app does. */
 export async function quit(): Promise<void> {
   if (!(await mustTell())) {
+    await saveUnsent()
     await exit(0)
   }
 }
@@ -49,11 +51,13 @@ export async function quit(): Promise<void> {
 export async function quitTold(): Promise<void> {
   localStorage.setItem(TOLD, 'yes')
   useQuit.setState({ told: true })
+  await saveUnsent()
   await exit(0)
 }
 
 /** Quit Completely: asks first when that ends something. */
 export async function askQuitAll(): Promise<void> {
+  await saveUnsent()
   const work = await backgroundWork().catch(() => null)
   if (work && some(work.all)) {
     useQuit.setState({ asked: { what: 'all', count: work.all } })
@@ -67,12 +71,10 @@ export async function confirmed(what: 'all' | 'stop'): Promise<void> {
   await (what === 'all' ? quitCompletely() : backgroundStop()).catch((e: ApiError) => toastError(e))
 }
 
-/** Closing the main window quits too: tells first, as `quit` does. Returns the stop. */
+/** Closing the main window quits too: keeps what is typed, and tells first, as `quit` does. Returns the stop. */
 export function startQuit(): () => void {
-  if (useQuit.getState().told) {
-    return () => {}
-  }
   const unlisten = getCurrentWindow().onCloseRequested(async (e) => {
+    await saveUnsent()
     if (await mustTell()) {
       e.preventDefault()
     }

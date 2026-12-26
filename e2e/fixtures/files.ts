@@ -127,6 +127,8 @@ export const fileReplies: Record<string, (args: Record<string, unknown>) => unkn
       : null,
   files_format: () => null,
   files_keep_draft: () => null,
+  drafts_list: () => [],
+  drafts_save: () => null,
   // A 1×1 PNG, for the Markdown view's project image.
   files_read_image: () => Uint8Array.from(atob(PIXEL), (c) => c.charCodeAt(0)).buffer,
   // A tenth of a second of silence: 8 kHz, 8 bits, one channel.
