@@ -77,11 +77,14 @@ export function nestTree(list: Session[], id: string): Set<string> {
 export function ChatMenu({
   session,
   more,
+  alone,
   children
 }: {
   session: Session
   /** Items of its own at the top of "More" (the chat header's). */
   more?: ReactNode
+  /** It is all its window has. */
+  alone?: boolean
   children: ReactNode
 }) {
   const { t } = useTranslation()
@@ -281,6 +284,7 @@ export function ChatMenu({
                 {!away && (
                   <MoveItems
                     icon
+                    alone={alone}
                     projectId={session.projectId}
                     disabled={!canMove({ kind: 'session', id: session.id, view: 'chat' })}
                     onMove={(to) => void moveWorktree(session.id, to)}

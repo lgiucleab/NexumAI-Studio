@@ -1,6 +1,6 @@
 /**
- * The faint line after each turn: cost, time and five-hour limit (missing parts left out), and
- * Try again when it failed.
+ * The faint line of each turn: cost, time and five-hour limit (missing parts left out), and Try
+ * again when it failed. It is inside the turn's fold, or after a turn that shows none.
  */
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui/button'

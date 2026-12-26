@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { IDLE_MINUTES, setChatPrefs, useChatPrefs } from '../../../lib/chat-prefs'
-import { MoreOptions, ROWS, SettingRow } from '../rows'
+import { MoreOptions, ROWS, Segmented, SettingRow } from '../rows'
 import { SpeechModels } from './SpeechModels'
 
 /** The Chat page. */
@@ -22,6 +22,22 @@ export function ChatSection() {
   return (
     <>
       <div className={ROWS}>
+        <SettingRow
+          id="toolDetail"
+          title={t('settings.chat.toolDetail')}
+          description={t('settings.chat.toolDetailDescription')}
+        >
+          <Segmented
+            label={t('settings.chat.toolDetail')}
+            value={prefs.toolDetail}
+            onChange={(toolDetail) => setChatPrefs({ toolDetail })}
+            options={[
+              { value: 'hidden', label: t('settings.chat.toolDetail_hidden') },
+              { value: 'folded', label: t('settings.chat.toolDetail_folded') },
+              { value: 'open', label: t('settings.chat.toolDetail_open') }
+            ]}
+          />
+        </SettingRow>
         <SettingRow
           id="queueFollowUps"
           title={t('settings.chat.queueFollowUps')}

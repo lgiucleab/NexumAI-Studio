@@ -47,6 +47,9 @@ test('Settings → Agents lists every agent with its next step', async ({ page }
 test('a chat tab offers to continue in the terminal, restart and fork', async ({ page }) => {
   await boot(page)
   await page.getByText(session.title).first().click()
+  // A chat alone has no tab row.
+  await page.getByRole('button', { name: en.tabs.new }).click()
+  await page.getByRole('menuitem', { name: en.tabs.newChat }).click()
   await page.getByRole('tab', { name: session.title }).click({ button: 'right' })
   await expect(page.getByRole('menuitem', { name: en.tabs.continueTerminal })).toBeVisible()
   await expect(page.getByRole('menuitem', { name: en.tabs.handOff })).toBeVisible()

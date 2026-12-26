@@ -1,6 +1,6 @@
 /**
- * How chats behave (Settings → Chat, Phase 4 §6.2): what Enter does while the agent works. Kept
- * on this device.
+ * How chats behave (Settings → Chat, Phase 4 §6.2): what Enter does while the agent works, how
+ * its steps show. Kept on this device.
  */
 import { create } from 'zustand'
 
@@ -8,6 +8,8 @@ import { create } from 'zustand'
 export type ChatPrefs = {
   /** Enter queues while the agent works; off, it sends into the running turn. */
   queueFollowUps: boolean
+  /** How a finished reply shows the agent's steps; what failed always shows. */
+  toolDetail: 'hidden' | 'folded' | 'open'
   /** A chat stopped by a usage limit goes on by itself once the limit resets. */
   continueAfterReset: boolean
   /** Chats cut off by the end of the app go on when it opens again. */
@@ -30,6 +32,7 @@ const KEY = 'nexum.chatPrefs'
 /** What nobody has changed yet. */
 const DEFAULTS: ChatPrefs = {
   queueFollowUps: true,
+  toolDetail: 'folded',
   continueAfterReset: true,
   resumeAfterRestart: true,
   stopIdleAfter: 30,

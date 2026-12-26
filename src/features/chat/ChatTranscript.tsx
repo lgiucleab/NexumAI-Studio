@@ -18,6 +18,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { VirtualizedList } from '../../components/ui/virtualized-list'
 import type { ClientKind, PermissionDecision } from '../../lib/api'
+import { useChatPrefs } from '../../lib/chat-prefs'
 import { cn } from '../../lib/cn'
 import { ChangedFiles } from './ChangedFiles'
 import { Divider, TerminalDivider } from './Dividers'
@@ -106,6 +107,7 @@ function Entry({
   retry?: () => void
 } & Omit<Props, 'items' | 'find' | 'onTryAgain'>) {
   const { t } = useTranslation()
+  const toolDetail = useChatPrefs((s) => s.toolDetail)
   switch (item.kind) {
     case 'user':
       if (item.text === RESTART_PROMPT) {
@@ -164,7 +166,13 @@ function Entry({
     case 'permission':
       return <PermissionCard item={item} client={client} onAnswer={onAnswer} />
     case 'turn':
-      return <TurnFooter item={item} onRetry={retry} />
+      // A fold has its own turn's line inside; a failed turn says so here too.
+      return item.folded && !item.isError && toolDetail !== 'hidden' ? null : (
+        <TurnFooter
+          item={toolDetail === 'hidden' ? { ...item, folded: false } : item}
+          onRetry={retry}
+        />
+      )
     case 'notice':
       return <div className="text-[13px] text-caution select-text">{item.text}</div>
     case 'resumed':

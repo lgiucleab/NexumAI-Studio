@@ -211,3 +211,15 @@ test('the groups hold no sidebar or panel button: those are fixed to the window'
   expect(screen.queryByRole('button', { name: /sidebar/i })).toBeNull()
   act(() => {})
 })
+
+test('a chat alone has one row: its header drags the window and has the new tab button', () => {
+  useApp.setState({ layouts: { p1: layoutOf(chat('s1')) } })
+  render(<PaneGrid />)
+  expect(screen.queryByRole('tablist')).toBeNull()
+  const header = screen.getByRole('banner')
+  expect(header).toHaveAttribute('data-tauri-drag-region')
+  expect(within(header).getByRole('button', { name: 'New tab' })).toBeInTheDocument()
+  act(() => useApp.setState({ layouts: { p1: layoutOf(chat('s1'), term('t1')) } }))
+  expect(screen.getAllByRole('tab')).toHaveLength(2)
+  expect(screen.getByRole('banner')).not.toHaveAttribute('data-tauri-drag-region')
+})

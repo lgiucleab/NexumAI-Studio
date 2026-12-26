@@ -84,10 +84,11 @@ test('the bar names Changes, Files and Browser, marks the one shown, and has the
   expect(tool(en.changes.files)).toHaveAttribute('aria-current', 'page')
   expect(tool(en.changes.changes)).not.toHaveAttribute('aria-current')
   await userEvent.click(tool(en.changes.moreTools))
+  // The tools that have keys say them.
   expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual([
-    en.changes.terminal,
+    `${en.changes.terminal}Ctrl+J`,
     en.changes.agent,
-    en.changes.sidechat,
+    `${en.changes.sidechat}Ctrl+;`,
     en.changes.tasks
   ])
 })

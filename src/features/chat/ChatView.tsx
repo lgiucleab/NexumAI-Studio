@@ -40,6 +40,7 @@ import { HandOverCard } from '../teams/HandOverCard'
 import { TerminalView } from '../terminals/TerminalView'
 import { ViewSwitch } from '../panes/ViewSwitch'
 import { ChatHeader } from './ChatHeader'
+import { SessionTabItems } from '../panes/SessionTabItems'
 import { useChatAppearance } from '../../lib/chat-appearance'
 import { useTerminalTheme } from '../../lib/terminal/colors'
 import { Composer, type Options } from './Composer'
@@ -135,10 +136,12 @@ type Props = {
     | { kind: 'creating'; id: string }
   /** In a split pane: no full header (the pane has its own header and footer). */
   compact: boolean
+  /** A chat alone: its header is the window's top bar. */
+  top?: boolean
 }
 
 /** The chat area for one session or draft. */
-export function ChatView({ content, compact }: Props) {
+export function ChatView({ content, compact, top }: Props) {
   const { t } = useTranslation()
   const state = useAppQuiet(content.kind === 'session' ? [content.id] : [])
   // A worktree chat still being made; it becomes a session in this same view.
@@ -455,9 +458,12 @@ export function ChatView({ content, compact }: Props) {
         <ChatHeader
           projectName={state.projects.find((p) => p.id === projectId)?.name ?? ''}
           title={made?.title ?? t('chat.newSession')}
+          top={top}
           session={session}
           more={
             <>
+              {/* Without a tab there is no tab menu: the terminal's items are here. */}
+              {top && cli && session && <SessionTabItems id={session.id} view="cli" />}
               {!remote && <CompareItem onOpen={() => setComparing(true)} />}
               <ContextMenuItem onSelect={() => useSettings.getState().show('appearance')}>
                 <ALargeSmallIcon aria-hidden />

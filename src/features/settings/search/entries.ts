@@ -121,6 +121,12 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
   ],
   chat: [
     {
+      id: 'toolDetail',
+      title: 'settings.chat.toolDetail',
+      description: 'settings.chat.toolDetailDescription',
+      keywords: ['steps', 'tools', 'hide']
+    },
+    {
       id: 'queueFollowUps',
       title: 'settings.chat.queueFollowUps',
       description: 'settings.chat.queueFollowUpsDescription',

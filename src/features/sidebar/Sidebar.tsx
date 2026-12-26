@@ -485,6 +485,7 @@ export function Sidebar() {
           <div className="px-2.5 pb-2 max-sm:pt-2.5">
             <Button
               size="sm"
+              variant="outline"
               className="w-full"
               data-tour="new-session"
               title={newKeys || undefined}

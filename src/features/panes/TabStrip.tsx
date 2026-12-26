@@ -303,7 +303,7 @@ function Tab({ content, group, index, active, focused, lifted, liftedFrom, onLif
 }
 
 /** The + menu: a new chat, shell or browser tab in this group (focused by the press). */
-function NewTab() {
+export function NewTab() {
   const { t } = useTranslation()
   const app = useApp.getState
   return (

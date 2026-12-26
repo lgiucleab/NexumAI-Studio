@@ -39,6 +39,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuShortcut,
   DropdownMenuTrigger
 } from '../../components/ui/dropdown-menu'
 import { Tip } from '../../components/ui/tooltip'
@@ -519,6 +520,7 @@ function ActivityBar() {
                   <DropdownMenuItem key={k} onClick={(e) => pickTool(k, e)}>
                     <Icon aria-hidden width={14} height={14} />
                     {t(`changes.${k}`)}
+                    <DropdownMenuShortcut aria-hidden>{toolKeys(k)}</DropdownMenuShortcut>
                   </DropdownMenuItem>
                 )
               })}
