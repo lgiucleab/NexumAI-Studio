@@ -210,6 +210,7 @@ impl Links {
     /// `link` dropped. Nothing changes when `id` has another one by now, or none.
     pub fn lost(&self, id: Uuid, link: &Arc<Link>) {
         if self.get(id).is_some_and(|l| Arc::ptr_eq(&l, link)) {
+            crate::app_log::note("ssh", "lost", None);
             self.set(id, LinkState::Lost, None);
         }
     }

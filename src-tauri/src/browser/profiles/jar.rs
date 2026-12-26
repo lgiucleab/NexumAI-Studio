@@ -119,7 +119,7 @@ fn fill(app: &AppHandle, profile: &str, mut cookies: Vec<Cookie>) -> bool {
         )
     });
     if done.is_none() {
-        eprintln!("browser: a profile's cookies were not put back in time");
+        crate::app_log::note("browser", "cookies_late", None);
     }
     done.is_some()
 }
@@ -261,7 +261,7 @@ fn sync(app: &AppHandle, jars: &Jars, profile: &str) -> bool {
                 return true;
             };
             if let Err(e) = kept::save(&ready.db, profile, &jar.saved, &cookies) {
-                eprintln!("browser: cookies not saved: {e}");
+                crate::app_log::note("browser cookies", e.code(), None);
                 return false;
             }
             jar.saved = cookies;

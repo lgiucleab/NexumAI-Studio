@@ -102,6 +102,7 @@ impl SyncSink for TauriSink {
     }
     /// `sync://error {code, message}`.
     fn error(&self, e: &SyncError) {
+        crate::app_log::note("sync", e.code(), None);
         let _ = self.0.emit("sync://error", ApiError::from_sync(e));
     }
     /// `sync://changed`: remote changes were applied.
@@ -170,7 +171,7 @@ pub fn start(app: &AppHandle) {
                             && let Some(p) = &ready.sync
                             && let Err(err) = forget_account_locally(p).await
                         {
-                            eprintln!("forgetting the deleted account failed: {err}");
+                            crate::app_log::note("sync forget", err.code(), None);
                         }
                         TauriSink(app.clone()).error(&e);
                     }
@@ -265,7 +266,7 @@ async fn checked<T>(p: &SyncParts, r: Result<T, SyncError>) -> Result<T, ApiErro
     if matches!(r, Err(SyncError::AccountDeleted))
         && let Err(e) = forget_account_locally(p).await
     {
-        eprintln!("forgetting the deleted account failed: {e}");
+        crate::app_log::note("sync forget", e.code(), None);
     }
     Ok(r?)
 }
@@ -343,7 +344,7 @@ async fn after_sign_in(state: State<'_, AppState>) -> Result<SyncStatus, ApiErro
             Ok(bytes) => {
                 let _ = crate::profile::store_synced(&state.ready()?.data_dir, &bytes);
             }
-            Err(e) => eprintln!("profile picture not saved: {e}"),
+            Err(e) => crate::app_log::note("profile picture", e.code(), None),
         }
     }
     parts(&state)?.signal(Signal::Start);

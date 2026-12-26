@@ -4,6 +4,7 @@
 
 pub mod accounts;
 pub mod adapters;
+pub mod app_log;
 pub mod app_menu;
 pub mod app_window;
 pub mod attachments;
@@ -127,6 +128,7 @@ pub fn run() {
         .setup(|app| {
             use tauri::{Emitter, Manager};
             let data_dir = app.path().app_data_dir()?;
+            app_log::start(&data_dir);
             telemetry::start(&data_dir);
             commands::open_on_click(app.handle());
             // Drops from the last run: their terminals are gone with it.

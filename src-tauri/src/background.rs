@@ -207,7 +207,7 @@ async fn keep_line(helper: Arc<Helper>, from: PathBuf, dir: PathBuf) {
                 pause = Duration::from_millis(250);
                 line.await;
             }
-            Err(e) => eprintln!("[background] {e}"),
+            Err(e) => crate::app_log::note("background", e.code(), None),
         }
         tokio::time::sleep(pause).await;
         pause = (pause * 2).min(LONGEST_PAUSE);

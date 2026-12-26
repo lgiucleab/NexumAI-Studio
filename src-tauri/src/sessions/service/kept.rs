@@ -201,7 +201,7 @@ impl SessionService {
                 Ok(false) => {}
                 // It can't be gone on with: its chat goes on with a new one.
                 Err(e) => {
-                    eprintln!("[background] {chat}: {e}");
+                    crate::app_log::note("background chat", e.code(), None);
                     helper.discard(&it.id);
                 }
             }

@@ -667,7 +667,7 @@ pub async fn sessions_back(
         }
         // The line to it dropped just now.
         Err(ServiceError::Adapter(e)) => {
-            eprintln!("[background] {e}");
+            crate::app_log::note("background", ServiceError::Adapter(e).code(), None);
             Ok(None)
         }
         Err(e) => Err(e.into()),
