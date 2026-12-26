@@ -5,7 +5,7 @@ default-members = [".", "helper"]
 
 [package]
 name = "nexum"
-version = "0.3.0"
+version = "1.0.0"
 description = "Desktop app for coding with several AI CLIs and accounts at once"
 authors = ["Nexum contributors"]
 license = "PolyForm-Noncommercial-1.0.0"
