@@ -5,7 +5,7 @@ pub mod key;
 pub mod migrations;
 
 use rusqlite::Connection;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicI64, Ordering};
 
@@ -46,6 +46,9 @@ pub struct Db {
     conn: Mutex<Connection>,
 }
 
+/// How long the copy made before an update stays.
+const COPY_KEPT: std::time::Duration = std::time::Duration::from_secs(30 * 24 * 60 * 60);
+
 impl Db {
     /// Opens (or creates) the database at `path` with `key` and migrates it.
     pub fn open(path: &Path, key: &[u8; 32]) -> Result<Db, StorageError> {
@@ -63,6 +66,8 @@ impl Db {
             });
         }
         conn.execute_batch("PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;")?;
+        remove_old_copies(path);
+        copy_before_update(&conn, path)?;
         migrate(&mut conn)?;
         Ok(Db {
             conn: Mutex::new(conn),
@@ -76,6 +81,46 @@ impl Db {
     ) -> Result<T, StorageError> {
         let conn = self.conn.lock().unwrap_or_else(|p| p.into_inner());
         Ok(f(&conn)?)
+    }
+}
+
+/// `path` with `suffix` after its whole name: `nexum.db` gives `nexum.db.v12`.
+fn beside(path: &Path, suffix: &str) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(suffix);
+    name.into()
+}
+
+/// Copies a database that is about to be migrated to `<name>.v<its version>`,
+/// encrypted with the same key, so the version before can be put back by hand.
+/// When it can't be copied (a full disk), nothing is migrated.
+fn copy_before_update(conn: &Connection, path: &Path) -> Result<(), StorageError> {
+    let current: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+    if current == 0 || current >= migrations::LATEST {
+        return Ok(());
+    }
+    // Under another name until it is whole: a copy that was cut off never looks like a good one.
+    let part = beside(path, &format!(".v{current}.part"));
+    if part.exists() {
+        std::fs::remove_file(&part)?;
+    }
+    conn.execute("VACUUM INTO ?1", [path_text(&part)?])?;
+    std::fs::rename(&part, beside(path, &format!(".v{current}")))?;
+    Ok(())
+}
+
+/// Removes the copies older than `COPY_KEPT`: they still hold chats deleted since.
+/// One that can't be removed now is tried again the next time.
+fn remove_old_copies(path: &Path) {
+    for version in 1..migrations::LATEST {
+        let copy = beside(path, &format!(".v{version}"));
+        let age = std::fs::metadata(&copy)
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|at| at.elapsed().ok());
+        if age.is_some_and(|age| age > COPY_KEPT) {
+            let _ = std::fs::remove_file(&copy);
+        }
     }
 }
 
@@ -320,6 +365,82 @@ mod tests {
             .with(|c| c.query_row("SELECT parent_session_id FROM sessions", [], |r| r.get(0)))
             .unwrap();
         assert_eq!(parent, None);
+    }
+
+    /// A database as version 12 left it (0.3.0), with one project.
+    fn version_12(p: &Path) {
+        let c = Connection::open(p).unwrap();
+        c.execute_batch(&format!("PRAGMA key = \"x'{}'\";", hex::encode(KEY)))
+            .unwrap();
+        for sql in &migrations::MIGRATIONS[..12] {
+            c.execute_batch(sql).unwrap();
+        }
+        c.execute_batch(
+            "INSERT INTO projects (id, name, path, created_at) VALUES ('p','p','/p',0);
+             PRAGMA user_version = 12;",
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn an_older_database_is_copied_before_it_changes() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("n.db");
+        version_12(&p);
+        // What a copy that was cut off, and an earlier one, leave behind.
+        std::fs::write(d.path().join("n.db.v12.part"), "cut").unwrap();
+        std::fs::write(d.path().join("n.db.v12"), "old").unwrap();
+        assert_eq!(version(&Db::open(&p, &KEY).unwrap()), migrations::LATEST);
+
+        let copy = d.path().join("n.db.v12");
+        assert_ne!(&std::fs::read(&copy).unwrap()[..16], b"SQLite format 3\0");
+        let c = Connection::open(&copy).unwrap();
+        c.execute_batch(&format!("PRAGMA key = \"x'{}'\";", hex::encode(KEY)))
+            .unwrap();
+        let kept: (i64, String) = c
+            .query_row(
+                "SELECT (SELECT user_version FROM pragma_user_version), name FROM projects",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(kept, (12, "p".into()));
+        assert!(!d.path().join("n.db.v12.part").exists());
+    }
+
+    #[test]
+    fn a_new_or_current_database_is_not_copied() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("n.db");
+        drop(Db::open(&p, &KEY).unwrap());
+        drop(Db::open(&p, &KEY).unwrap());
+        let names: Vec<_> = std::fs::read_dir(d.path())
+            .unwrap()
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .filter(|n| n.starts_with("n.db.v"))
+            .collect();
+        assert_eq!(names, Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_copy_goes_after_a_month_and_nothing_else_does() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("n.db");
+        let old = std::time::SystemTime::now() - COPY_KEPT - std::time::Duration::from_secs(60);
+        for (name, aged) in [
+            ("n.db.v12", true),
+            ("n.db.v20", false),
+            ("n.db.vault", true),
+        ] {
+            let f = std::fs::File::create(d.path().join(name)).unwrap();
+            if aged {
+                f.set_modified(old).unwrap();
+            }
+        }
+        drop(Db::open(&p, &KEY).unwrap());
+        assert!(!d.path().join("n.db.v12").exists());
+        assert!(d.path().join("n.db.v20").exists());
+        assert!(d.path().join("n.db.vault").exists());
     }
 
     #[test]
