@@ -278,6 +278,9 @@
     "project": {
       "name": "这不能用作文件夹名称。",
       "exists": "那里已有同名文件夹。"
+    },
+    "drafts": {
+      "full": "已有 100 份草稿。请先删除一份。"
     }
   },
   "clients": {
@@ -1134,7 +1137,24 @@
       "build": "构建",
       "read-only": "只读",
       "auto": "必要时询问",
-      "modelDefault": "默认模型"
+      "modelDefault": "默认模型",
+      "defaultNamed": "默认（{{name}}）",
+      "about": {
+        "claude": {
+          "own": "更改文件或运行命令前会先询问。",
+          "acceptEdits": "直接更改项目中的文件，运行命令前仍会询问。",
+          "plan": "只阅读并编写计划。在你批准前不做任何更改。"
+        },
+        "codex": {
+          "own": "按照你的 Codex 设置。",
+          "read-only": "只读取。其他操作前会先询问。",
+          "auto": "在项目内自主工作。涉及项目外的操作前会询问。"
+        },
+        "open_code": {
+          "build": "按你的 OpenCode 设置进行更改和运行命令。",
+          "plan": "阅读并规划，不更改文件。"
+        }
+      }
     },
     "confirmStop": {
       "title": "立即更改？",
@@ -1357,7 +1377,22 @@
       "browser": "打开浏览器"
     },
     "accountPill": "{{client}} · {{name}}",
-    "tryAgain": "重试"
+    "tryAgain": "重试",
+    "modelWindow": {
+      "account": "账户",
+      "search": "搜索模型",
+      "star": "优先显示 {{name}}",
+      "none": "没有这个名称的模型"
+    },
+    "drafts": {
+      "button": "草稿",
+      "title": "已保存的草稿",
+      "delete": "删除"
+    },
+    "pasted": {
+      "name": "粘贴的文本",
+      "use": "放入消息"
+    }
   },
   "panes": {
     "terminal": "终端",
@@ -4268,7 +4303,8 @@
       "findPrevious": "上一个匹配项",
       "reload": "重新加载网页",
       "hardReload": "不使用缓存重新加载",
-      "devtools": "开发者工具"
+      "devtools": "开发者工具",
+      "saveDraft": "将消息保存为草稿"
     },
     "file": "快捷键文件"
   },

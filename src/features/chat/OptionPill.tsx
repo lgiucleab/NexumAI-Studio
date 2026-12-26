@@ -3,26 +3,29 @@ import type { ReactNode } from 'react'
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger
 } from '../../components/ui/dropdown-menu'
 import { cn } from '../../lib/cn'
 
-/** One choice: its value (null = the CLI's default) and its label. */
-export type Choice<V> = { value: V; label: ReactNode }
+/** One choice: its value (null = the CLI's default), its label and what it does, in a sentence. */
+export type Choice<V> = { value: V; label: ReactNode; about?: string }
 
 /** Props: the pill's text, the menu heading, the choices, and what picking one calls. */
 type Props<V> = {
   label: ReactNode
   heading: ReactNode
   choices: Choice<V>[]
+  /** The choice in use, which the menu marks. */
+  value: V
   onPick: (value: V) => void
   attention?: boolean
 }
 
 /** The pill and its menu. */
-export function OptionPill<V>({ label, heading, choices, onPick, attention }: Props<V>) {
+export function OptionPill<V>({ label, heading, choices, value, onPick, attention }: Props<V>) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -38,11 +41,21 @@ export function OptionPill<V>({ label, heading, choices, onPick, attention }: Pr
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start">
         <DropdownMenuLabel>{heading}</DropdownMenuLabel>
-        {choices.map((c, i) => (
-          <DropdownMenuItem key={i} onSelect={() => onPick(c.value)}>
-            {c.label}
-          </DropdownMenuItem>
-        ))}
+        <DropdownMenuRadioGroup value={String(choices.findIndex((c) => c.value === value))}>
+          {choices.map((c, i) => (
+            <DropdownMenuRadioItem
+              key={i}
+              value={String(i)}
+              indicator="check"
+              onSelect={() => onPick(c.value)}
+            >
+              <span className="flex max-w-72 flex-col">
+                {c.label}
+                {c.about && <span className="text-xs text-muted-foreground">{c.about}</span>}
+              </span>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )

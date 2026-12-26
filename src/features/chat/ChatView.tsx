@@ -706,6 +706,7 @@ export function ChatView({ content, compact, top }: Props) {
           }
           cliOptions={account ? state.cliOptions[account.id] : undefined}
           reportedModel={reportedModel}
+          draftsFor={creation || phone ? undefined : (projectId ?? undefined)}
           targets={creation ? undefined : targets}
           onSwitch={onSwitch}
           handingOff={handingOff}

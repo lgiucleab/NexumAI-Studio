@@ -278,6 +278,9 @@
     "project": {
       "name": "Ese no puede ser el nombre de una carpeta.",
       "exists": "Ya hay una carpeta con ese nombre ahí."
+    },
+    "drafts": {
+      "full": "Ya hay 100 borradores guardados. Elimina uno primero."
     }
   },
   "clients": {
@@ -1134,7 +1137,24 @@
       "build": "Construir",
       "read-only": "Solo lectura",
       "auto": "Preguntar si hace falta",
-      "modelDefault": "Modelo predeterminado"
+      "modelDefault": "Modelo predeterminado",
+      "defaultNamed": "Predeterminado ({{name}})",
+      "about": {
+        "claude": {
+          "own": "Pregunta antes de cambiar un archivo o ejecutar un comando.",
+          "acceptEdits": "Cambia archivos del proyecto sin preguntar. Sigue preguntando antes de ejecutar comandos.",
+          "plan": "Lee y escribe un plan. No cambia nada hasta que lo apruebes."
+        },
+        "codex": {
+          "own": "Lo que digan tus ajustes de Codex.",
+          "read-only": "Solo lee. Pregunta antes de hacer algo más.",
+          "auto": "Trabaja por su cuenta dentro del proyecto. Pregunta antes de tocar algo fuera."
+        },
+        "open_code": {
+          "build": "Hace cambios y ejecuta comandos, según tus ajustes de OpenCode.",
+          "plan": "Lee y planifica, sin cambiar archivos."
+        }
+      }
     },
     "confirmStop": {
       "title": "¿Cambiarlo ahora?",
@@ -1357,7 +1377,22 @@
       "browser": "Abrir navegador"
     },
     "accountPill": "{{client}} · {{name}}",
-    "tryAgain": "Intentar de nuevo"
+    "tryAgain": "Intentar de nuevo",
+    "modelWindow": {
+      "account": "Cuenta",
+      "search": "Buscar modelos",
+      "star": "Mostrar {{name}} primero",
+      "none": "No hay ningún modelo con ese nombre"
+    },
+    "drafts": {
+      "button": "Borradores",
+      "title": "Borradores guardados",
+      "delete": "Eliminar"
+    },
+    "pasted": {
+      "name": "Texto pegado",
+      "use": "Ponerlo en el mensaje"
+    }
   },
   "panes": {
     "terminal": "Terminal",
@@ -4275,7 +4310,8 @@
       "findPrevious": "Coincidencia anterior",
       "reload": "Recargar la página",
       "hardReload": "Recargar la página sin caché",
-      "devtools": "Herramientas de desarrollo"
+      "devtools": "Herramientas de desarrollo",
+      "saveDraft": "Guardar el mensaje como borrador"
     },
     "file": "Archivo de atajos"
   },

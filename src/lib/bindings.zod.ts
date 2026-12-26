@@ -639,6 +639,14 @@ export const keptBranchSchema = z.object({
     committedAt: z.number()
 });
 
+export const keptDraftSchema = z.object({
+    id: z.number(),
+    projectId: z.string(),
+    text: z.string(),
+    files: z.array(z.string()),
+    savedAt: z.number()
+});
+
 export const keptTerminalSchema = z.object({
     id: z.string(),
     tab: z.string(),

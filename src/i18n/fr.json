@@ -278,6 +278,9 @@
     "project": {
       "name": "Ce n’est pas un nom de dossier possible.",
       "exists": "Il y a déjà un dossier de ce nom à cet endroit."
+    },
+    "drafts": {
+      "full": "Il y a déjà 100 brouillons enregistrés. Supprimez-en un d’abord."
     }
   },
   "clients": {
@@ -1134,7 +1137,24 @@
       "build": "Build",
       "read-only": "Lecture seule",
       "auto": "Demander si nécessaire",
-      "modelDefault": "Modèle par défaut"
+      "modelDefault": "Modèle par défaut",
+      "defaultNamed": "Par défaut ({{name}})",
+      "about": {
+        "claude": {
+          "own": "Demande avant de modifier un fichier ou de lancer une commande.",
+          "acceptEdits": "Modifie les fichiers du projet sans demander. Demande encore avant les commandes.",
+          "plan": "Lit et rédige un plan. Ne change rien avant votre accord."
+        },
+        "codex": {
+          "own": "Selon vos réglages Codex.",
+          "read-only": "Lit seulement. Demande avant toute autre action.",
+          "auto": "Travaille seul dans le projet. Demande avant toute action en dehors."
+        },
+        "open_code": {
+          "build": "Fait des modifications et lance des commandes, selon vos réglages OpenCode.",
+          "plan": "Lit et planifie, sans modifier de fichiers."
+        }
+      }
     },
     "confirmStop": {
       "title": "Changer maintenant ?",
@@ -1357,7 +1377,22 @@
       "browser": "Ouvrir le navigateur"
     },
     "accountPill": "{{client}} · {{name}}",
-    "tryAgain": "Réessayer"
+    "tryAgain": "Réessayer",
+    "modelWindow": {
+      "account": "Compte",
+      "search": "Rechercher un modèle",
+      "star": "Afficher {{name}} en premier",
+      "none": "Aucun modèle de ce nom"
+    },
+    "drafts": {
+      "button": "Brouillons",
+      "title": "Brouillons enregistrés",
+      "delete": "Supprimer"
+    },
+    "pasted": {
+      "name": "Texte collé",
+      "use": "Mettre dans le message"
+    }
   },
   "panes": {
     "terminal": "Terminal",
@@ -4276,7 +4311,8 @@
       "findPrevious": "Résultat précédent",
       "reload": "Recharger la page",
       "hardReload": "Recharger la page sans le cache",
-      "devtools": "Outils de développement"
+      "devtools": "Outils de développement",
+      "saveDraft": "Enregistrer le message comme brouillon"
     },
     "file": "Fichier des raccourcis"
   },

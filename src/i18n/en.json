@@ -278,6 +278,9 @@
     "project": {
       "name": "That can’t be the name of a folder.",
       "exists": "There is already a folder with that name there."
+    },
+    "drafts": {
+      "full": "There are 100 saved drafts already. Delete one first."
     }
   },
   "clients": {
@@ -1134,7 +1137,24 @@
       "build": "Build",
       "read-only": "Read only",
       "auto": "Ask when needed",
-      "modelDefault": "Default model"
+      "modelDefault": "Default model",
+      "defaultNamed": "Default ({{name}})",
+      "about": {
+        "claude": {
+          "own": "Asks before it changes a file or runs a command.",
+          "acceptEdits": "Changes files in the project without asking. Still asks before commands.",
+          "plan": "Reads and writes a plan. Changes nothing until you approve it."
+        },
+        "codex": {
+          "own": "What your Codex settings say.",
+          "read-only": "Only reads. Asks before anything more.",
+          "auto": "Works inside the project on its own. Asks before anything outside it."
+        },
+        "open_code": {
+          "build": "Makes changes and runs commands, as your OpenCode settings allow.",
+          "plan": "Reads and plans, without changing files."
+        }
+      }
     },
     "confirmStop": {
       "title": "Change it now?",
@@ -1357,7 +1377,22 @@
       "browser": "Open browser"
     },
     "accountPill": "{{client}} · {{name}}",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "modelWindow": {
+      "account": "Account",
+      "search": "Search models",
+      "star": "Show {{name}} first",
+      "none": "No model with that name"
+    },
+    "drafts": {
+      "button": "Drafts",
+      "title": "Saved drafts",
+      "delete": "Delete"
+    },
+    "pasted": {
+      "name": "Pasted text",
+      "use": "Put it in the message"
+    }
   },
   "panes": {
     "terminal": "Terminal",
@@ -4278,7 +4313,8 @@
       "findPrevious": "Previous match",
       "reload": "Reload the page",
       "hardReload": "Reload the page without the cache",
-      "devtools": "Developer tools"
+      "devtools": "Developer tools",
+      "saveDraft": "Save the message as a draft"
     },
     "file": "Shortcuts file"
   },

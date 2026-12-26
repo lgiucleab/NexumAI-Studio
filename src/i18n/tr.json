@@ -278,6 +278,9 @@
     "project": {
       "name": "Bu bir klasör adı olamaz.",
       "exists": "Orada bu adda bir klasör zaten var."
+    },
+    "drafts": {
+      "full": "Zaten 100 kayıtlı taslak var. Önce birini silin."
     }
   },
   "clients": {
@@ -1134,7 +1137,24 @@
       "build": "Geliştir",
       "read-only": "Salt okunur",
       "auto": "Gerektiğinde sor",
-      "modelDefault": "Varsayılan model"
+      "modelDefault": "Varsayılan model",
+      "defaultNamed": "Varsayılan ({{name}})",
+      "about": {
+        "claude": {
+          "own": "Dosya değiştirmeden veya komut çalıştırmadan önce sorar.",
+          "acceptEdits": "Projedeki dosyaları sormadan değiştirir. Komutlardan önce yine sorar.",
+          "plan": "Okur ve plan yazar. Siz onaylayana kadar hiçbir şeyi değiştirmez."
+        },
+        "codex": {
+          "own": "Codex ayarlarınız ne diyorsa.",
+          "read-only": "Yalnızca okur. Fazlası için sorar.",
+          "auto": "Proje içinde kendi başına çalışır. Dışındaki her şey için sorar."
+        },
+        "open_code": {
+          "build": "OpenCode ayarlarınızın izin verdiği şekilde değişiklik yapar ve komut çalıştırır.",
+          "plan": "Dosyaları değiştirmeden okur ve planlar."
+        }
+      }
     },
     "confirmStop": {
       "title": "Şimdi değiştirilsin mi?",
@@ -1357,7 +1377,22 @@
       "browser": "Tarayıcı aç"
     },
     "accountPill": "{{client}} · {{name}}",
-    "tryAgain": "Tekrar dene"
+    "tryAgain": "Tekrar dene",
+    "modelWindow": {
+      "account": "Hesap",
+      "search": "Model ara",
+      "star": "Önce {{name}} gösterilsin",
+      "none": "Bu adda model yok"
+    },
+    "drafts": {
+      "button": "Taslaklar",
+      "title": "Kayıtlı taslaklar",
+      "delete": "Sil"
+    },
+    "pasted": {
+      "name": "Yapıştırılan metin",
+      "use": "Mesaja ekle"
+    }
   },
   "panes": {
     "terminal": "Terminal",
@@ -4275,7 +4310,8 @@
       "findPrevious": "Önceki eşleşme",
       "reload": "Sayfayı yenile",
       "hardReload": "Sayfayı önbelleksiz yenile",
-      "devtools": "Geliştirici araçları"
+      "devtools": "Geliştirici araçları",
+      "saveDraft": "Mesajı taslak olarak kaydet"
     },
     "file": "Kısayol dosyası"
   },

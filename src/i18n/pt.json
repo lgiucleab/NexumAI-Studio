@@ -278,6 +278,9 @@
     "project": {
       "name": "Isso não pode ser o nome de uma pasta.",
       "exists": "Já existe uma pasta com esse nome ali."
+    },
+    "drafts": {
+      "full": "Já há 100 rascunhos salvos. Exclua um primeiro."
     }
   },
   "clients": {
@@ -1134,7 +1137,24 @@
       "build": "Build",
       "read-only": "Somente leitura",
       "auto": "Perguntar quando preciso",
-      "modelDefault": "Modelo padrão"
+      "modelDefault": "Modelo padrão",
+      "defaultNamed": "Padrão ({{name}})",
+      "about": {
+        "claude": {
+          "own": "Pergunta antes de alterar um arquivo ou executar um comando.",
+          "acceptEdits": "Altera arquivos do projeto sem perguntar. Ainda pergunta antes de comandos.",
+          "plan": "Lê e escreve um plano. Não altera nada até você aprovar."
+        },
+        "codex": {
+          "own": "O que disserem suas configurações do Codex.",
+          "read-only": "Só lê. Pergunta antes de qualquer outra coisa.",
+          "auto": "Trabalha sozinho dentro do projeto. Pergunta antes de mexer fora dele."
+        },
+        "open_code": {
+          "build": "Faz alterações e executa comandos, conforme suas configurações do OpenCode.",
+          "plan": "Lê e planeja, sem alterar arquivos."
+        }
+      }
     },
     "confirmStop": {
       "title": "Mudar agora?",
@@ -1357,7 +1377,22 @@
       "browser": "Abrir navegador"
     },
     "accountPill": "{{client}} · {{name}}",
-    "tryAgain": "Tentar novamente"
+    "tryAgain": "Tentar novamente",
+    "modelWindow": {
+      "account": "Conta",
+      "search": "Buscar modelos",
+      "star": "Mostrar {{name}} primeiro",
+      "none": "Nenhum modelo com esse nome"
+    },
+    "drafts": {
+      "button": "Rascunhos",
+      "title": "Rascunhos salvos",
+      "delete": "Excluir"
+    },
+    "pasted": {
+      "name": "Texto colado",
+      "use": "Colocar na mensagem"
+    }
   },
   "panes": {
     "terminal": "Terminal",
@@ -4275,7 +4310,8 @@
       "findPrevious": "Ocorrência anterior",
       "reload": "Recarregar a página",
       "hardReload": "Recarregar a página sem cache",
-      "devtools": "Ferramentas do desenvolvedor"
+      "devtools": "Ferramentas do desenvolvedor",
+      "saveDraft": "Salvar a mensagem como rascunho"
     },
     "file": "Arquivo de atalhos"
   },

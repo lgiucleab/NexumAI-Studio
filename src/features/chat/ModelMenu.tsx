@@ -1,5 +1,5 @@
 /**
- * The message box's model button and one menu for every AI: the newest models
+ * The message box's model button. It opens `ModelWindow`, or on a narrow window one menu for every AI: the newest models
  * of the AI this chat runs on (digits 1–9 pick one), then each other AI you
  * have an account for with its newest models (picking one hands the chat off
  * to it with that model), "Effort ›", "More models ›" (older models) and
@@ -13,8 +13,9 @@ import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/pop
 import { AccountListBox } from '../accounts/AccountListBox'
 import { cn } from '../../lib/cn'
 import type { EffortStops } from './effort'
-import { displayModel } from './modelName'
-import { modelsOf, useModels } from '../../stores/models'
+import { defaultModel, displayModel } from './modelName'
+import { ModelWindow } from './ModelWindow'
+import { modelsOf, useModels, useStars } from '../../stores/models'
 import { CLIENT_ORDER, type SwitchTarget } from './switchTargets'
 import { ClientBadge } from '../../components/ClientBadge'
 import type { ClientKind } from '../../lib/api'
@@ -34,6 +35,8 @@ export type ModelMenuProps = {
   /** Its older models, under "More models". */
   more?: string[]
   model: string | null
+  /** The model the CLI's default is, once it said so. */
+  reported?: string | null
   onModel: (m: string | null) => void
   /** The effort slider's stops; null hides the Effort row. */
   stops: EffortStops | null
@@ -66,10 +69,11 @@ export function ModelMenu(p: ModelMenuProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const lists = useModels()
+  const stars = useStars()
   const [pane, setPane] = useState<'effort' | 'more' | 'switch' | null>(null)
-  // The chip sits at the composer's right edge: panes open to its left, or above on narrow windows.
-  const narrow = window.innerWidth < 640
-  const paneAt = narrow ? 'bottom-full right-0 mb-1.5' : 'right-full bottom-0 mr-1.5'
+  // Below this the window's three columns don't fit.
+  const narrow = window.innerWidth < 720
+  const paneAt = 'bottom-full right-0 mb-1.5'
 
   const resting = useRef<ReturnType<typeof setTimeout>>(undefined)
   /** Keeps the open pane: the pointer reached it, or a click decided. */
@@ -114,7 +118,7 @@ export function ModelMenu(p: ModelMenuProps) {
       return []
     }
     const target = ts.find((x) => x.state === 'ok') ?? ts[0]
-    const list = modelsOf(client, lists[target.account.id])
+    const list = modelsOf(client, lists[target.account.id], stars)
     // Most CLIs list their models only once they run, so until then their default is offered.
     const main = list.main.length > 0 ? list.main : [null]
     return [{ client, target, main, more: list.more }]
@@ -147,20 +151,38 @@ export function ModelMenu(p: ModelMenuProps) {
     </div>
   )
 
+  const button = (
+    <PopoverTrigger asChild>
+      <button
+        type="button"
+        disabled={p.disabled}
+        className={cn(
+          'flex h-6 items-center gap-1.5 rounded-md px-2 text-[13px] whitespace-nowrap hover:bg-default disabled:opacity-50',
+          open && 'bg-default'
+        )}
+      >
+        {p.label}
+      </button>
+    </PopoverTrigger>
+  )
+  if (!narrow) {
+    return (
+      <Popover open={open} onOpenChange={show}>
+        {button}
+        <PopoverContent
+          side="top"
+          align="end"
+          aria-label={t('chat.options.model')}
+          className="w-auto overflow-hidden p-0"
+        >
+          <ModelWindow {...p} onClose={() => show(false)} />
+        </PopoverContent>
+      </Popover>
+    )
+  }
   return (
     <Popover open={open} onOpenChange={show}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          disabled={p.disabled}
-          className={cn(
-            'flex h-6 items-center gap-1.5 rounded-md px-2 text-[13px] whitespace-nowrap hover:bg-default disabled:opacity-50',
-            open && 'bg-default'
-          )}
-        >
-          {p.label}
-        </button>
-      </PopoverTrigger>
+      {button}
       <PopoverContent
         side="top"
         align="end"
@@ -186,7 +208,7 @@ export function ModelMenu(p: ModelMenuProps) {
                 onClick={() => pick(m)}
                 className={row}
               >
-                {displayModel(m)}
+                {m === null ? defaultModel(p.reported) : displayModel(m)}
                 <span aria-hidden="true" className="ml-auto text-[12px] text-faint">
                   {m === p.model ? CHECK : i < 9 ? i + 1 : ''}
                 </span>

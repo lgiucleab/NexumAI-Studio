@@ -33,6 +33,10 @@ const account: Account = {
   icon: null,
   createdAt: 1
 }
+/** The model window's row for `name`. */
+const modelRow = (name: string) =>
+  screen.getByRole('button', { name: new RegExp(`^${name.replace('.', '\\.')}`) })
+
 /** Composer props for an idle session, with overrides. */
 const props = (extra: Partial<ComposerProps> = {}): ComposerProps => ({
   account,
@@ -96,18 +100,15 @@ test('context use is shown as a ring labelled with the percentage', () => {
 test('the model button shows the reported model and effort; the menu sets both', async () => {
   const p = props({ options: { model: null, effort: 'high', permissionMode: null } })
   render(<Composer {...p} reportedModel="claude-opus-5-5" />)
-  const button = screen.getByRole('button', { name: /^Opus 5\.5\s*High$/ })
+  const button = screen.getByRole('button', { name: /^Default \(Opus 5\.5\)\s*High$/ })
   await userEvent.click(button)
   // The newest model of each family, by exact name.
   for (const name of ['Opus 5.6', 'Sonnet 5.6', 'Fable 5.2', 'Haiku 5.5']) {
-    expect(
-      screen.getByRole('menuitem', { name: new RegExp(name.replace('.', '\\.')) })
-    ).toBeInTheDocument()
+    expect(modelRow(name)).toBeInTheDocument()
   }
-  await userEvent.click(screen.getByRole('menuitem', { name: /Sonnet 5\.6/ }))
+  await userEvent.click(modelRow('Sonnet 5.6'))
   expect(p.onOptions).toHaveBeenCalledWith({ model: 'claude-sonnet-5-6' })
   await userEvent.click(button)
-  await userEvent.click(screen.getByRole('menuitem', { name: /Effort/ }))
   const slider = screen.getByRole('slider')
   slider.focus()
   fireEvent.keyDown(slider, { key: 'ArrowRight' })
@@ -287,14 +288,18 @@ test('an OpenCode account offers its own models and modes, and no effort', async
   })
   render(<Composer {...p} />)
   await userEvent.click(screen.getByRole('button', { name: en.chat.options.modelDefault }))
-  expect(screen.queryByRole('menuitem', { name: /Effort/ })).toBeNull()
-  expect(screen.getByRole('menuitem', { name: 'big-pickle' })).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('menuitem', { name: 'beam-free' }))
+  expect(screen.queryByRole('slider')).toBeNull()
+  expect(modelRow('big-pickle')).toBeInTheDocument()
+  await userEvent.click(modelRow('beam-free'))
   expect(p.onOptions).toHaveBeenCalledWith({ model: 'opencode/beam-free' })
   await userEvent.click(screen.getByRole('button', { name: en.chat.options.build }))
-  await userEvent.click(screen.getByRole('menuitem', { name: en.chat.options.plan }))
+  await userEvent.click(
+    screen.getByRole('menuitemradio', { name: new RegExp(en.chat.options.plan) })
+  )
   expect(p.onOptions).toHaveBeenCalledWith({ permissionMode: 'plan' })
-  expect(screen.queryByRole('menuitem', { name: en.chat.options.acceptEdits })).toBeNull()
+  expect(
+    screen.queryByRole('menuitemradio', { name: new RegExp(en.chat.options.acceptEdits) })
+  ).toBeNull()
 })
 
 test("an OpenCode pill shows the default for a value OpenCode doesn't offer", () => {
@@ -333,7 +338,7 @@ test('an agent that reports no modes has no mode pill, and modes that skip quest
   render(<Composer {...p} />)
   await userEvent.click(screen.getByRole('button', { name: en.chat.options.defaultModel }))
   expect(screen.queryByRole('menuitem', { name: /yolo/ })).toBeNull()
-  await userEvent.click(screen.getByRole('menuitem', { name: 'agent' }))
+  await userEvent.click(screen.getByRole('menuitemradio', { name: 'agent' }))
   expect(p.onOptions).toHaveBeenCalledWith({ permissionMode: url })
 })
 
@@ -390,7 +395,7 @@ test('a long pasted text becomes a file; a short one, or ⇧ with the keys, stay
   expect(await pasteText('x'.repeat(1024 * 1024 + 1))).toBe(true)
   expect(p.stageFile).not.toHaveBeenCalled()
   expect(await pasteText(long)).toBe(false)
-  expect(await screen.findByRole('button', { name: 'Remove pasted-text.md' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Remove Pasted text' })).toBeInTheDocument()
   expect(box).toHaveValue('')
 })
 
@@ -404,6 +409,43 @@ test('a long pasted text that cannot be a file goes where the caret was', async 
   await pasteText(long)
   await vi.waitFor(() => expect(box).toHaveValue(`a${long}b`))
   expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull()
+})
+
+test('the pasted text opens from its chip and goes back in the message', async () => {
+  render(<Composer {...props()} />)
+  const box = screen.getByRole('textbox')
+  await userEvent.type(box, 'Look:')
+  const long = 'x'.repeat(32 * 1024)
+  await pasteText(long)
+  vi.spyOn(api, 'attachmentsRead').mockResolvedValue(new TextEncoder().encode(long).buffer)
+  await userEvent.click(await screen.findByRole('button', { name: /^Pasted text 33 kB$/ }))
+  await userEvent.click(await screen.findByRole('button', { name: en.chat.pasted.use }))
+  expect(box).toHaveValue(`Look:\n\n${long}`)
+  expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull()
+})
+
+test('each permission mode says what it does, and the one in use is marked', async () => {
+  render(<Composer {...props()} />)
+  await userEvent.click(screen.getByRole('button', { name: en.chat.options.ask }))
+  const about = en.chat.options.about.claude
+  for (const text of [about.own, about.acceptEdits, about.plan]) {
+    expect(screen.getByText(text)).toBeInTheDocument()
+  }
+  const marked = screen.getAllByRole('menuitemradio', { checked: true })
+  expect(marked.map((x) => x.textContent)).toEqual([en.chat.options.ask + about.own])
+})
+
+test('back on the default, the model picked before is not called the default', async () => {
+  const at = (model: string | null) =>
+    props({
+      options: { model, effort: null, permissionMode: null },
+      reportedModel: 'claude-haiku-5-5'
+    })
+  const { rerender } = render(<Composer {...at('claude-haiku-5-5')} />)
+  await userEvent.click(screen.getByRole('button', { name: /^Haiku 5\.5/ }))
+  await userEvent.click(modelRow(en.chat.options.modelDefault))
+  rerender(<Composer {...at(null)} />)
+  expect(screen.getByRole('button', { name: /^Default model/ })).toBeInTheDocument()
 })
 
 test('a pasted TIFF attaches as a JPEG; a multi-page one is refused with the reason', async () => {
@@ -483,7 +525,6 @@ test('dragging the effort slider to a level saves it on release', async () => {
   const p = props({ options: { model: null, effort: 'high', permissionMode: null } })
   render(<Composer {...p} />)
   await userEvent.click(screen.getByRole('button', { name: /High/ }))
-  await userEvent.click(screen.getByRole('menuitem', { name: /Effort/ }))
   dragSlider(0)
   expect(p.onOptions).toHaveBeenCalledWith({ effort: 'low' })
 })
@@ -496,7 +537,6 @@ test.each([
     <Composer {...props({ account: { ...account, client }, accounts: [{ ...account, client }] })} />
   )
   await userEvent.click(screen.getByRole('button', { name: /Default.*Medium/ }))
-  await userEvent.click(screen.getByRole('menuitem', { name: /Effort/ }))
   const slider = document.querySelector<HTMLElement>('[data-slot="effort-slider"]')
   expect(slider?.style.getPropertyValue('--color-primary')).toBe(color)
 })
@@ -756,8 +796,8 @@ test('opening the model menu asks the CLI, and a new model appears by itself', a
       reportedModel="claude-opus-5-5"
     />
   )
-  await userEvent.click(screen.getByRole('button', { name: /^Opus 5\.5/ }))
-  expect(await screen.findByRole('menuitem', { name: /Opus 9\.1/ })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: /^Default \(Opus 5\.5/ }))
+  expect(await screen.findByRole('button', { name: /^Opus 9\.1/ })).toBeInTheDocument()
   expect(ask).toHaveBeenCalledWith('fresh')
 })
 

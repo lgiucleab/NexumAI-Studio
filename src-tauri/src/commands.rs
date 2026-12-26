@@ -203,6 +203,7 @@ pub const ERROR_CODES: &[&str] = &[
     "themes.none",
     "project.exists",
     "project.name",
+    "drafts.full",
     "storage.key_unavailable",
     "storage.wrong_key",
     "storage.newer",

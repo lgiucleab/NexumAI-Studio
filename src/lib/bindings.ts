@@ -1334,6 +1334,16 @@ export type KeptBranch = {
 	committedAt: number,
 };
 
+/**  A message put aside with ⌘S. */
+export type KeptDraft = {
+	id: number,
+	/**  Where it was written; it can be used anywhere. */
+	projectId: string,
+	text: string,
+	files: string[],
+	savedAt: number,
+};
+
 /**  A terminal an earlier run of the app left, as it is now. */
 export type KeptTerminal = {
 	id: string,

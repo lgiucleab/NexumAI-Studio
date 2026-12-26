@@ -538,6 +538,16 @@ pub const MIGRATIONS: &[&str] = &[
     "#,
     // 41: a chat put away until a time (Unix ms); NULL = not snoozed. Synced with it.
     "ALTER TABLE sessions ADD COLUMN snoozed_until INTEGER;",
+    // 42: messages the user put aside to send another day. Local only.
+    r#"
+    CREATE TABLE kept_drafts (
+        id INTEGER PRIMARY KEY,         -- in the order they were saved
+        project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        text TEXT NOT NULL,
+        files TEXT NOT NULL,            -- JSON: the paths attached
+        saved_at INTEGER NOT NULL       -- Unix ms
+    );
+    "#,
 ];
 
 /// The schema version a fully migrated database has.

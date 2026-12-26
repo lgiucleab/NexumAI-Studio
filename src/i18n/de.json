@@ -278,6 +278,9 @@
     "project": {
       "name": "Das kann kein Ordnername sein.",
       "exists": "Dort gibt es schon einen Ordner mit diesem Namen."
+    },
+    "drafts": {
+      "full": "Es gibt schon 100 gespeicherte Entwürfe. Lösche zuerst einen."
     }
   },
   "clients": {
@@ -1134,7 +1137,24 @@
       "build": "Bauen",
       "read-only": "Nur lesen",
       "auto": "Bei Bedarf fragen",
-      "modelDefault": "Standardmodell"
+      "modelDefault": "Standardmodell",
+      "defaultNamed": "Standard ({{name}})",
+      "about": {
+        "claude": {
+          "own": "Fragt, bevor eine Datei geändert oder ein Befehl ausgeführt wird.",
+          "acceptEdits": "Ändert Dateien im Projekt ohne Nachfrage. Fragt weiterhin vor Befehlen.",
+          "plan": "Liest und schreibt einen Plan. Ändert nichts, bis du zustimmst."
+        },
+        "codex": {
+          "own": "Wie in deinen Codex-Einstellungen.",
+          "read-only": "Liest nur. Fragt vor allem Weiteren.",
+          "auto": "Arbeitet im Projekt selbstständig. Fragt vor allem außerhalb."
+        },
+        "open_code": {
+          "build": "Ändert Dateien und führt Befehle aus, wie deine OpenCode-Einstellungen es erlauben.",
+          "plan": "Liest und plant, ohne Dateien zu ändern."
+        }
+      }
     },
     "confirmStop": {
       "title": "Jetzt ändern?",
@@ -1357,7 +1377,22 @@
       "browser": "Browser öffnen"
     },
     "accountPill": "{{client}} · {{name}}",
-    "tryAgain": "Erneut versuchen"
+    "tryAgain": "Erneut versuchen",
+    "modelWindow": {
+      "account": "Konto",
+      "search": "Modelle suchen",
+      "star": "{{name}} zuerst zeigen",
+      "none": "Kein Modell mit diesem Namen"
+    },
+    "drafts": {
+      "button": "Entwürfe",
+      "title": "Gespeicherte Entwürfe",
+      "delete": "Löschen"
+    },
+    "pasted": {
+      "name": "Eingefügter Text",
+      "use": "In die Nachricht einfügen"
+    }
   },
   "panes": {
     "terminal": "Terminal",
@@ -4275,7 +4310,8 @@
       "findPrevious": "Vorheriger Treffer",
       "reload": "Seite neu laden",
       "hardReload": "Seite ohne Cache neu laden",
-      "devtools": "Entwicklertools"
+      "devtools": "Entwicklertools",
+      "saveDraft": "Nachricht als Entwurf speichern"
     },
     "file": "Tastenkürzel-Datei"
   },

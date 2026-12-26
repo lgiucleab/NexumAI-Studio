@@ -7,8 +7,11 @@ import { Pencil } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FileIcon, XIcon } from '../../components/icons'
-import { Dialog, DialogContent, DialogTitle } from '../../components/ui/dialog'
+import { Button } from '../../components/ui/button'
+import { Dialog, DialogContent, DialogFooter, DialogTitle } from '../../components/ui/dialog'
 import * as api from '../../lib/api'
+import { fileSize } from '../../lib/format'
+import { toastError } from '../../lib/toast'
 
 const MB = 1024 * 1024
 /** Supported extensions with their type and size limit (as in `attachments.rs`). */
@@ -30,7 +33,12 @@ export type Pending = {
   mime: string
   source: api.AttachmentSource
   preview?: string
+  /** Its size in bytes, when it was pasted or dropped just now. */
+  size?: number
 }
+
+/** The file a long pasted text becomes. */
+export const PASTED = 'pasted-text.md'
 
 /** Lets go of the pictures shown for files the composer no longer holds. */
 export const freePreviews = (files: Pending[]) =>
@@ -77,7 +85,7 @@ export async function fromFile(
     return { error: code ? `errors.${code}` : 'chat.attach.type' }
   }
   const preview = kind.mime.startsWith('image/') ? URL.createObjectURL(file) : undefined
-  return { name: file.name, mime: kind.mime, source: { path }, preview }
+  return { name: file.name, mime: kind.mime, source: { path }, preview, size: file.size }
 }
 
 /** A picked file from disk (the backend checks its size on send). */
@@ -125,6 +133,10 @@ function Chip(p: {
   onRemove?: () => void
   /** Opens the picture to put notes on it. */
   onAnnotate?: () => void
+  /** Opens it. */
+  onOpen?: () => void
+  /** Beside the name: its size. */
+  note?: string
 }) {
   const { t } = useTranslation()
   const remove = p.onRemove && (
@@ -171,8 +183,21 @@ function Chip(p: {
   }
   return (
     <span className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-input bg-default px-2 py-1 text-[13px]">
-      <FileIcon className="shrink-0 text-muted-foreground" />
-      <span className="max-w-48 shrink-0 truncate">{p.name}</span>
+      {p.onOpen ? (
+        <button
+          type="button"
+          onClick={p.onOpen}
+          className="flex items-center gap-1.5 rounded outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <FileIcon className="shrink-0 text-muted-foreground" />
+          {p.name} {p.note && <span className="text-muted-foreground">{p.note}</span>}
+        </button>
+      ) : (
+        <>
+          <FileIcon className="shrink-0 text-muted-foreground" />
+          <span className="max-w-48 shrink-0 truncate">{p.name}</span>
+        </>
+      )}
       {p.elsewhere && <span className="truncate text-faint">{t('chat.attach.elsewhere')}</span>}
       {remove}
     </span>
@@ -212,6 +237,50 @@ function SavedChip({ a }: { a: api.AttachmentRef }) {
   )
 }
 
+/** A long pasted text: its chip, which opens the text to read it or put it back in the message. */
+function PastedChip(p: {
+  path: string
+  size?: number
+  onRemove: () => void
+  onText: (text: string) => void
+}) {
+  const { t } = useTranslation()
+  const [text, setText] = useState<string | null>(null)
+  const open = () =>
+    void api
+      .attachmentsRead(p.path)
+      .then((buf) => setText(new TextDecoder().decode(buf)), toastError)
+  return (
+    <>
+      <Chip
+        name={t('chat.pasted.name')}
+        mime="text/markdown"
+        note={p.size === undefined ? undefined : fileSize(p.size)}
+        onOpen={open}
+        onRemove={p.onRemove}
+      />
+      <Dialog open={text !== null} onOpenChange={(on) => !on && setText(null)}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogTitle>{t('chat.pasted.name')}</DialogTitle>
+          <pre className="max-h-[60vh] overflow-auto rounded-md bg-default p-3 font-mono text-[12px] whitespace-pre-wrap">
+            {text}
+          </pre>
+          <DialogFooter>
+            <Button
+              onClick={() => {
+                p.onText(text ?? '')
+                setText(null)
+              }}
+            >
+              {t('chat.pasted.use')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+}
+
 /** A pending file's chip; a picture that came without a preview is read from its file. */
 function PendingChip(p: { a: Pending; onRemove: () => void; onAnnotate: (url: string) => void }) {
   const { a } = p
@@ -232,6 +301,8 @@ function PendingChip(p: { a: Pending; onRemove: () => void; onAnnotate: (url: st
 export function PendingChips(p: {
   items: Pending[]
   onRemove: (index: number) => void
+  /** Puts a pasted text in the message, in place of its file. */
+  onText: (index: number, text: string) => void
   /** Opens a picture (its URL) to put notes on it. */
   onAnnotate: (index: number, url: string) => void
 }) {
@@ -240,14 +311,24 @@ export function PendingChips(p: {
   }
   return (
     <div className="flex flex-wrap gap-1.5 pb-1.5">
-      {p.items.map((a, i) => (
-        <PendingChip
-          key={`${i}-${a.name}`}
-          a={a}
-          onRemove={() => p.onRemove(i)}
-          onAnnotate={(url) => p.onAnnotate(i, url)}
-        />
-      ))}
+      {p.items.map((a, i) =>
+        a.name === PASTED && 'path' in a.source ? (
+          <PastedChip
+            key={`${i}-${a.name}`}
+            path={a.source.path}
+            size={a.size}
+            onRemove={() => p.onRemove(i)}
+            onText={(text) => p.onText(i, text)}
+          />
+        ) : (
+          <PendingChip
+            key={`${i}-${a.name}`}
+            a={a}
+            onRemove={() => p.onRemove(i)}
+            onAnnotate={(url) => p.onAnnotate(i, url)}
+          />
+        )
+      )}
     </div>
   )
 }

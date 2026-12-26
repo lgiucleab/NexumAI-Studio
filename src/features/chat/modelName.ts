@@ -8,6 +8,12 @@ import { catalogName } from './models'
 /** Upper-cases the first letter. */
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
+/** The CLI's default model, with its name once the CLI said it. */
+export const defaultModel = (reportedId?: string | null) =>
+  reportedId
+    ? i18n.t('chat.options.defaultNamed', { name: displayModel(null, reportedId) })
+    : i18n.t('chat.options.modelDefault')
+
 /** A readable model name from the picked alias and the id the CLI reported, if any. */
 export function displayModel(alias: string | null, reportedId?: string | null): string {
   // The reported id is exact, but an alias picked since then wins until the CLI reports it.

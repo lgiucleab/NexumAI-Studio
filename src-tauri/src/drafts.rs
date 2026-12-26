@@ -1,9 +1,9 @@
 //! What is typed in a chat's message box and not sent yet, kept so that closing the app never loses
-//! it. On this device only.
+//! it, and the messages the user put aside to send another day. On this device only.
 
 use crate::attachments::{AttachmentSource, Picked};
 use crate::commands::{ApiError, AppState};
-use crate::storage::{Db, StorageError};
+use crate::storage::{Db, StorageError, now_ms};
 use rusqlite::params;
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -17,6 +17,54 @@ pub struct Draft {
     pub id: String,
     pub text: String,
     pub files: Vec<PathBuf>,
+}
+
+/// A message put aside with ⌘S.
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct KeptDraft {
+    pub id: i64,
+    /// Where it was written; it can be used anywhere.
+    pub project_id: String,
+    pub text: String,
+    pub files: Vec<PathBuf>,
+    pub saved_at: i64,
+}
+
+/// The most messages put aside at once.
+const MOST_KEPT: i64 = 100;
+
+/// The messages put aside, the newest first. Their files may be sent, as when they were picked.
+#[tauri::command]
+pub fn drafts_kept(
+    state: State<'_, AppState>,
+    picked: State<'_, Picked>,
+) -> Result<Vec<KeptDraft>, ApiError> {
+    let all = kept(&state.ready()?.db)?;
+    picked.grant(all.iter().flat_map(|d| d.files.clone()).collect());
+    Ok(all)
+}
+
+/// Puts a message aside.
+#[tauri::command]
+pub fn drafts_keep(
+    state: State<'_, AppState>,
+    picked: State<'_, Picked>,
+    project_id: Uuid,
+    text: String,
+    files: Vec<PathBuf>,
+) -> Result<(), ApiError> {
+    check_picked(&picked, &files)?;
+    if !keep(&state.ready()?.db, project_id, &text, &files)? {
+        return Err(ApiError::new("drafts.full", MOST_KEPT));
+    }
+    Ok(())
+}
+
+/// Forgets a message put aside.
+#[tauri::command]
+pub fn drafts_forget(state: State<'_, AppState>, id: i64) -> Result<(), ApiError> {
+    Ok(forget(&state.ready()?.db, id)?)
 }
 
 /// Every kept draft. Its files may be sent again, as when they were picked.
@@ -40,12 +88,7 @@ pub fn drafts_save(
     text: String,
     files: Vec<PathBuf>,
 ) -> Result<(), ApiError> {
-    // `drafts_list` allows them in the next run: only what the user picked gets there.
-    let sources: Vec<_> = files
-        .iter()
-        .map(|path| AttachmentSource::Path { path: path.clone() })
-        .collect();
-    picked.check(&sources)?;
+    check_picked(&picked, &files)?;
     Ok(save(
         &state.ready()?.db,
         session_id,
@@ -55,16 +98,24 @@ pub fn drafts_save(
     )?)
 }
 
+/// Only files the user picked: the lists here allow them again in the next run.
+fn check_picked(picked: &Picked, files: &[PathBuf]) -> Result<(), ApiError> {
+    let sources: Vec<_> = files
+        .iter()
+        .map(|path| AttachmentSource::Path { path: path.clone() })
+        .collect();
+    Ok(picked.check(&sources)?)
+}
+
 /// Removes the pasted files in `staging` that no draft holds.
 pub fn clear_staging(db: &Db, staging: &Path) -> Result<(), StorageError> {
-    let kept = list(db)?;
+    let unsent = list(db)?.into_iter().flat_map(|d| d.files);
+    let held: Vec<_> = unsent
+        .chain(kept(db)?.into_iter().flat_map(|d| d.files))
+        .collect();
     for folder in std::fs::read_dir(staging).into_iter().flatten().flatten() {
         let folder = folder.path();
-        if !kept
-            .iter()
-            .flat_map(|d| &d.files)
-            .any(|f| f.starts_with(&folder))
-        {
+        if !held.iter().any(|f| f.starts_with(&folder)) {
             let _ = std::fs::remove_dir_all(folder);
         }
     }
@@ -104,15 +155,53 @@ fn save(
             params![session, project],
         )?;
         if !text.trim().is_empty() || !files.is_empty() {
-            let files = serde_json::to_string(files)
-                .map_err(|e| rusqlite::Error::ToSqlConversionFailure(e.into()))?;
             c.execute(
                 "INSERT INTO drafts (session_id, project_id, text, files) VALUES (?1, ?2, ?3, ?4)",
-                params![session, project, text, files],
+                params![session, project, text, json(files)?],
             )?;
         }
         Ok(())
     })
+}
+
+/// Paths as their column holds them.
+fn json(files: &[PathBuf]) -> rusqlite::Result<String> {
+    serde_json::to_string(files).map_err(|e| rusqlite::Error::ToSqlConversionFailure(e.into()))
+}
+
+/// Reads the messages put aside, the newest first.
+fn kept(db: &Db) -> Result<Vec<KeptDraft>, StorageError> {
+    db.with(|c| {
+        c.prepare("SELECT id, project_id, text, files, saved_at FROM kept_drafts ORDER BY id DESC")?
+            .query_map([], |r| {
+                Ok(KeptDraft {
+                    id: r.get(0)?,
+                    project_id: r.get(1)?,
+                    text: r.get(2)?,
+                    files: serde_json::from_str(&r.get::<_, String>(3)?).unwrap_or_default(),
+                    saved_at: r.get(4)?,
+                })
+            })?
+            .collect()
+    })
+}
+
+/// Saves a message put aside; false when there are `MOST_KEPT` already.
+fn keep(db: &Db, project: Uuid, text: &str, files: &[PathBuf]) -> Result<bool, StorageError> {
+    db.with(|c| {
+        let added = c.execute(
+            "INSERT INTO kept_drafts (project_id, text, files, saved_at)
+             SELECT ?1, ?2, ?3, ?4 WHERE (SELECT COUNT(*) FROM kept_drafts) < ?5",
+            params![project.to_string(), text, json(files)?, now_ms(), MOST_KEPT],
+        )?;
+        Ok(added == 1)
+    })
+}
+
+/// Deletes a message put aside.
+fn forget(db: &Db, id: i64) -> Result<(), StorageError> {
+    db.with(|c| c.execute("DELETE FROM kept_drafts WHERE id = ?1", [id]))?;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -148,6 +237,21 @@ mod tests {
     }
 
     #[test]
+    fn messages_put_aside_are_listed_newest_first_and_never_push_one_out() {
+        let (_d, db) = test_db();
+        let project = fixture::session(&db).project_id;
+        for i in 0..MOST_KEPT {
+            assert!(keep(&db, project, &i.to_string(), &["/a.png".into()]).unwrap());
+        }
+        assert!(!keep(&db, project, "one too many", &[]).unwrap());
+        let all = kept(&db).unwrap();
+        assert_eq!((all.len(), &*all[0].text, &*all[99].text), (100, "99", "0"));
+        assert_eq!(all[0].files, [PathBuf::from("/a.png")]);
+        forget(&db, all[0].id).unwrap();
+        assert_eq!(kept(&db).unwrap()[0].text, "98");
+    }
+
+    #[test]
     fn a_pasted_file_stays_while_a_draft_holds_it() {
         let (d, db) = test_db();
         let s = fixture::session(&db);
@@ -158,10 +262,11 @@ mod tests {
             std::fs::write(folder.join("a.png"), "x").unwrap();
             folder.join("a.png")
         };
-        let (held, left) = (file("1"), file("2"));
+        let (held, aside, left) = (file("1"), file("2"), file("3"));
         save(&db, Some(s.id), None, "", std::slice::from_ref(&held)).unwrap();
+        keep(&db, s.project_id, "", std::slice::from_ref(&aside)).unwrap();
         clear_staging(&db, &staging).unwrap();
-        assert!(held.exists() && !left.exists());
+        assert!(held.exists() && aside.exists() && !left.exists());
         clear_staging(&db, &d.path().join("none")).unwrap();
     }
 }

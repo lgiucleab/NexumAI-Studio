@@ -65,6 +65,7 @@ import type {
   Blame,
   Draft,
   FileDraft,
+  KeptDraft,
   KernelCommand,
   KernelFrame,
   KernelStart,
@@ -243,6 +244,7 @@ export type {
   AgentEdit,
   Blame,
   FileDraft,
+  KeptDraft,
   KernelCommand,
   KernelFrame,
   KernelStart,
@@ -422,6 +424,7 @@ export const ERROR_CODES = [
   'themes.none',
   'project.exists',
   'project.name',
+  'drafts.full',
   'storage.key_unavailable',
   'storage.wrong_key',
   'storage.newer',
@@ -1104,6 +1107,13 @@ export const draftsList = () => call<Draft[]>('drafts_list', z.array(s.draftSche
 /** Keeps what the box of a chat, or of a project's new chat, holds; nothing forgets it. */
 export const draftsSave = (target: GitTarget, text: string, files: string[]) =>
   call<void>('drafts_save', none, { ...target, text, files })
+/** The messages put aside with ⌘S, the newest first. */
+export const draftsKept = () => call<KeptDraft[]>('drafts_kept', z.array(s.keptDraftSchema))
+/** Puts a message aside; refused when there are too many. */
+export const draftsKeep = (projectId: string, text: string, files: string[]) =>
+  call<void>('drafts_keep', none, { projectId, text, files })
+/** Forgets a message put aside. */
+export const draftsForget = (id: number) => call<void>('drafts_forget', none, { id })
 /** A project image's bytes (for a Markdown preview); refused for any other file. */
 export const filesReadImage = (target: GitTarget, path: string) =>
   call<ArrayBuffer>('files_read_image', rawBytes, { ...target, path })

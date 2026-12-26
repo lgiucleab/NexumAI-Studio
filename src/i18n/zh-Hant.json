@@ -278,6 +278,9 @@
     "project": {
       "name": "這不能用作資料夾名稱。",
       "exists": "那裡已有同名資料夾。"
+    },
+    "drafts": {
+      "full": "已有 100 份草稿。請先刪除一份。"
     }
   },
   "clients": {
@@ -1134,7 +1137,24 @@
       "build": "建置",
       "read-only": "唯讀",
       "auto": "必要時詢問",
-      "modelDefault": "預設模型"
+      "modelDefault": "預設模型",
+      "defaultNamed": "預設（{{name}}）",
+      "about": {
+        "claude": {
+          "own": "變更檔案或執行指令前會先詢問。",
+          "acceptEdits": "直接變更專案中的檔案，執行指令前仍會詢問。",
+          "plan": "只閱讀並撰寫計畫。在你核准前不做任何變更。"
+        },
+        "codex": {
+          "own": "依照你的 Codex 設定。",
+          "read-only": "只讀取。其他操作前會先詢問。",
+          "auto": "在專案內自主工作。涉及專案外的操作前會詢問。"
+        },
+        "open_code": {
+          "build": "依你的 OpenCode 設定進行變更和執行指令。",
+          "plan": "閱讀並規劃，不變更檔案。"
+        }
+      }
     },
     "confirmStop": {
       "title": "現在變更嗎？",
@@ -1357,7 +1377,22 @@
       "browser": "開啟瀏覽器"
     },
     "accountPill": "{{client}} · {{name}}",
-    "tryAgain": "重試"
+    "tryAgain": "重試",
+    "modelWindow": {
+      "account": "帳號",
+      "search": "搜尋模型",
+      "star": "優先顯示 {{name}}",
+      "none": "沒有這個名稱的模型"
+    },
+    "drafts": {
+      "button": "草稿",
+      "title": "已儲存的草稿",
+      "delete": "刪除"
+    },
+    "pasted": {
+      "name": "貼上的文字",
+      "use": "放入訊息"
+    }
   },
   "panes": {
     "terminal": "終端機",
@@ -4268,7 +4303,8 @@
       "findPrevious": "上一個相符項目",
       "reload": "重新載入網頁",
       "hardReload": "不使用快取重新載入",
-      "devtools": "開發人員工具"
+      "devtools": "開發人員工具",
+      "saveDraft": "將訊息儲存為草稿"
     },
     "file": "快速鍵檔案"
   },

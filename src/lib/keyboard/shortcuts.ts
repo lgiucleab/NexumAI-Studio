@@ -43,6 +43,7 @@ const TABLE = [
   ['floatingTerminal', 'terminal', 'app', 'CmdOrCtrl+Alt+A'],
   ['allow', 'chats', 'card', 'CmdOrCtrl+Enter'],
   ['sendOther', 'chats', 'chat', 'CmdOrCtrl+Enter'],
+  ['saveDraft', 'chats', 'chat', 'CmdOrCtrl+S'],
   ['stopAgent', 'chats', 'app', null],
   ['commit', 'chats', 'changes', 'CmdOrCtrl+Enter'],
   ['findNext', 'terminal', 'terminal', 'CmdOrCtrl+G'],
