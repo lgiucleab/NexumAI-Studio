@@ -2106,7 +2106,12 @@
     "comments_one": "{{count}} 条评论",
     "comments_other": "{{count}} 条评论",
     "delete": "删除",
-    "oddText": "此文件的文本是较旧的格式（不是 UTF-8），因此只能保留或撤销整个文件。"
+    "oddText": "此文件的文本是较旧的格式（不是 UTF-8），因此只能保留或撤销整个文件。",
+    "split": "并排显示",
+    "hideTests": "隐藏测试文件",
+    "search": "搜索更改",
+    "testsHidden_other": "已隐藏 {{count}} 个测试文件",
+    "testsHidden_one": "已隐藏 {{count}} 个测试文件"
   },
   "compare": {
     "title": "向两个智能体提出同一个问题",

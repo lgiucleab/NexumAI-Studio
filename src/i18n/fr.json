@@ -2107,7 +2107,12 @@
     "comments_one": "{{count}} commentaire",
     "comments_other": "{{count}} commentaires",
     "delete": "Supprimer",
-    "oddText": "Le texte de ce fichier est dans un ancien format (pas UTF-8) : seul le fichier entier peut être gardé ou annulé."
+    "oddText": "Le texte de ce fichier est dans un ancien format (pas UTF-8) : seul le fichier entier peut être gardé ou annulé.",
+    "split": "Côte à côte",
+    "hideTests": "Masquer les fichiers de test",
+    "search": "Rechercher dans les changements",
+    "testsHidden_other": "{{count}} fichiers de test masqués",
+    "testsHidden_one": "{{count}} fichier de test masqué"
   },
   "compare": {
     "title": "Demandez la même chose à deux agents",

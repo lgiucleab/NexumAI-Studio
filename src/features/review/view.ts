@@ -13,9 +13,20 @@ export type ReviewView = {
   fold: boolean
   /** Lines agents wrote marked. */
   agents: boolean
+  /** Before and after next to each other, where there is room. */
+  split: boolean
+  /** Test files left out of the list. */
+  hideTests: boolean
 }
 
-const DEFAULTS: ReviewView = { spaces: false, ignoreSpace: false, fold: true, agents: true }
+const DEFAULTS: ReviewView = {
+  spaces: false,
+  ignoreSpace: false,
+  fold: true,
+  agents: true,
+  split: false,
+  hideTests: false
+}
 
 /** The saved choices, or the defaults when none or unreadable. */
 function load(): ReviewView {

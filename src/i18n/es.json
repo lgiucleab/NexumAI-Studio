@@ -2107,7 +2107,12 @@
     "comments_one": "{{count}} comentario",
     "comments_other": "{{count}} comentarios",
     "delete": "Eliminar",
-    "oddText": "El texto de este archivo está en un formato antiguo (no UTF-8), así que solo se puede conservar o deshacer el archivo entero."
+    "oddText": "El texto de este archivo está en un formato antiguo (no UTF-8), así que solo se puede conservar o deshacer el archivo entero.",
+    "split": "Lado a lado",
+    "hideTests": "Ocultar archivos de prueba",
+    "search": "Buscar en los cambios",
+    "testsHidden_other": "{{count}} archivos de prueba ocultos",
+    "testsHidden_one": "{{count}} archivo de prueba oculto"
   },
   "compare": {
     "title": "Pregunta lo mismo a dos agentes",

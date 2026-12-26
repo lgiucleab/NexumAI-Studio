@@ -2106,7 +2106,12 @@
     "comments_one": "コメント{{count}}件",
     "comments_other": "コメント{{count}}件",
     "delete": "削除",
-    "oddText": "このファイルのテキストは古い形式（UTF-8 以外）のため、保持や取り消しはファイル全体でのみ行えます。"
+    "oddText": "このファイルのテキストは古い形式（UTF-8 以外）のため、保持や取り消しはファイル全体でのみ行えます。",
+    "split": "左右に並べる",
+    "hideTests": "テストファイルを隠す",
+    "search": "変更内を検索",
+    "testsHidden_other": "{{count}} 個のテストファイルを非表示",
+    "testsHidden_one": "{{count}} 個のテストファイルを非表示"
   },
   "compare": {
     "title": "2つのエージェントに同じことを聞く",

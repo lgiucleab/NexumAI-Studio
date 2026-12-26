@@ -2106,7 +2106,12 @@
     "comments_one": "{{count}} 則留言",
     "comments_other": "{{count}} 則留言",
     "delete": "刪除",
-    "oddText": "此檔案的文字是較舊的格式（不是 UTF-8），因此只能保留或復原整個檔案。"
+    "oddText": "此檔案的文字是較舊的格式（不是 UTF-8），因此只能保留或復原整個檔案。",
+    "split": "並排顯示",
+    "hideTests": "隱藏測試檔案",
+    "search": "搜尋變更",
+    "testsHidden_other": "已隱藏 {{count}} 個測試檔案",
+    "testsHidden_one": "已隱藏 {{count}} 個測試檔案"
   },
   "compare": {
     "title": "向兩個代理提出同一個問題",

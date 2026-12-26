@@ -2106,7 +2106,12 @@
     "comments_one": "댓글 {{count}}개",
     "comments_other": "댓글 {{count}}개",
     "delete": "삭제",
-    "oddText": "이 파일의 텍스트는 오래된 형식(UTF-8 아님)이어서 파일 전체만 유지하거나 되돌릴 수 있습니다."
+    "oddText": "이 파일의 텍스트는 오래된 형식(UTF-8 아님)이어서 파일 전체만 유지하거나 되돌릴 수 있습니다.",
+    "split": "나란히 보기",
+    "hideTests": "테스트 파일 숨기기",
+    "search": "변경 내용 검색",
+    "testsHidden_other": "테스트 파일 {{count}}개 숨김",
+    "testsHidden_one": "테스트 파일 {{count}}개 숨김"
   },
   "compare": {
     "title": "두 에이전트에게 같은 것을 물어보세요",

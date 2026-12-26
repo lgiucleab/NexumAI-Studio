@@ -2107,7 +2107,12 @@
     "comments_one": "{{count}} comment",
     "comments_other": "{{count}} comments",
     "delete": "Delete",
-    "oddText": "This file's text is in an older format (not UTF-8), so only the whole file can be kept or undone."
+    "oddText": "This file's text is in an older format (not UTF-8), so only the whole file can be kept or undone.",
+    "split": "Side by side",
+    "hideTests": "Hide test files",
+    "search": "Search the changes",
+    "testsHidden_other": "{{count}} test files hidden",
+    "testsHidden_one": "{{count}} test file hidden"
   },
   "compare": {
     "title": "Ask two agents the same thing",

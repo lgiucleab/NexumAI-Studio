@@ -8,7 +8,8 @@ export const MARKS_CSS =
 export function markLines(root: ParentNode, marks: ReadonlyMap<number, string>): void {
   for (const cell of root.querySelectorAll<HTMLElement>('[data-column-number]')) {
     const label =
-      cell.dataset.lineType === 'change-deletion'
+      // Side by side, the lines on the left have their number before the change.
+      cell.dataset.lineType === 'change-deletion' || cell.closest('[data-deletions]')
         ? undefined
         : marks.get(Number(cell.dataset.columnNumber))
     if (label) {

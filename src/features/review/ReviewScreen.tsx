@@ -20,6 +20,7 @@ import { GitError, errorText } from '../changes/ChangesTab'
 import { ConflictView } from './ConflictView'
 import { OtherComments, SendComments } from './CommentsBar'
 import { CompareMenu } from './CompareMenu'
+import { DiffFind } from './DiffFind'
 import { FileChanges } from './FileChanges'
 import { ReviewFiles, isKept, type Listed } from './ReviewFiles'
 import { ViewMenu } from './ViewMenu'
@@ -191,6 +192,7 @@ export function ReviewScreen() {
               <div className="ml-auto flex items-center gap-2">
                 {diff && diff.hunks.length > 0 && (
                   <>
+                    <DiffFind key={diff.path} diff={diff} main={main} />
                     {([-1, 1] as const).map((by) => {
                       const label = t(by === 1 ? 'review.nextChange' : 'review.previousChange')
                       const Icon = by === 1 ? ArrowDownIcon : ArrowUpIcon

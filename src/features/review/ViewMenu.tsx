@@ -34,6 +34,18 @@ export function ViewMenu({ target }: { target: GitTarget }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuCheckboxItem
+          checked={view.split}
+          onCheckedChange={(split) => setReviewView({ split })}
+        >
+          {t('review.split')}
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem
+          checked={view.hideTests}
+          onCheckedChange={(hideTests) => setReviewView({ hideTests })}
+        >
+          {t('review.hideTests')}
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem
           checked={view.spaces}
           onCheckedChange={(spaces) => setReviewView({ spaces })}
         >

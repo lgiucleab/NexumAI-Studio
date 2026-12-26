@@ -2107,7 +2107,12 @@
     "comments_one": "{{count}} yorum",
     "comments_other": "{{count}} yorum",
     "delete": "Sil",
-    "oddText": "Bu dosyanın metni eski bir biçimde (UTF-8 değil), bu yüzden yalnızca dosyanın tamamı tutulabilir veya geri alınabilir."
+    "oddText": "Bu dosyanın metni eski bir biçimde (UTF-8 değil), bu yüzden yalnızca dosyanın tamamı tutulabilir veya geri alınabilir.",
+    "split": "Yan yana",
+    "hideTests": "Test dosyalarını gizle",
+    "search": "Değişikliklerde ara",
+    "testsHidden_other": "{{count}} test dosyası gizli",
+    "testsHidden_one": "{{count}} test dosyası gizli"
   },
   "compare": {
     "title": "İki ajana aynı şeyi sor",
