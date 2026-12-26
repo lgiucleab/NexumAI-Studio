@@ -34,6 +34,7 @@ import type {
   GitTarget,
   ProjectRepo,
   PermissionDecision,
+  PlanAnswer,
   ChunkAction,
   ComparedFile,
   ConflictFile,
@@ -393,6 +394,8 @@ export type Actions = {
     decision: PermissionDecision,
     answers?: string[][]
   ): Promise<void>
+  /** Answers the agent's plan. */
+  answerPlan(sessionId: string, requestId: string, answer: PlanAnswer): Promise<void>
   stop(sessionId: string): Promise<void>
   /** Changes a session's options, or the draft's when `sessionId` is null. */
   setOptions(sessionId: string | null, p: Partial<Draft>): Promise<void>
@@ -2635,6 +2638,15 @@ export const useApp = create<State & Actions>()((set, get) => {
           ? api.sessionsAnswerQuestion(sessionId, requestId, answers)
           : api.sessionsAnswerPermission(sessionId, requestId, decision)
       )
+    },
+
+    async answerPlan(sessionId, requestId, answer) {
+      await attempt(() => api.sessionsAnswerPlan(sessionId, requestId, answer))
+      const session = findSession(get(), sessionId)
+      if (session) {
+        // An approved plan changes the chat's mode.
+        await refreshSessions(session.projectId)
+      }
     },
 
     async sendFollowUps(sessionId, ids) {

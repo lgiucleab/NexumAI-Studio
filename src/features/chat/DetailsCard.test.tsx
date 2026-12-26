@@ -1,9 +1,10 @@
 /** Tests for the chat's details card: its own chat's branch, changes, pull request and workers. */
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
+import type * as Api from '../../lib/api'
 
 vi.mock('../../lib/api', async (original) => ({
-  ...(await original<typeof import('../../lib/api')>()),
+  ...(await original<typeof Api>()),
   listEditors: async () => [{ id: 'vscode', name: 'VS Code' }],
   crewWorkers: async () => []
 }))

@@ -12,7 +12,9 @@ use crate::adapters::mcp_apps::{self, McpAppRequest};
 use crate::adapters::{
     AdapterError, AgentAdapter, AgentSession, ClientKind, SpawnOptions, Spawned, Steer,
 };
-use crate::events::{AgentEvent, McpAppRef, PermissionDecision, QUESTION_TOOL};
+use crate::events::{
+    AgentEvent, McpAppRef, PLAN_TOOL, PermissionDecision, PlanAnswer, QUESTION_TOOL,
+};
 use crate::git::leftover::{self, KeptBranch};
 use crate::git::{self, worktree};
 use crate::mcp_frame;
@@ -1502,7 +1504,8 @@ impl SessionService {
         request_id: &str,
         decision: PermissionDecision,
     ) -> Result<(), ServiceError> {
-        self.settle(session_id, request_id, decision, vec![]).await
+        self.settle(session_id, request_id, decision, vec![], None)
+            .await
     }
 
     /// Answers a pending question (`QUESTION_TOOL`): one list per question, empty for a skipped one.
@@ -1512,7 +1515,26 @@ impl SessionService {
         request_id: &str,
         answers: Vec<Vec<String>>,
     ) -> Result<(), ServiceError> {
-        self.settle(session_id, request_id, PermissionDecision::Allow, answers)
+        let allow = PermissionDecision::Allow;
+        self.settle(session_id, request_id, allow, answers, None)
+            .await
+    }
+
+    /// Answers a pending plan (`PLAN_TOOL`).
+    pub async fn answer_plan(
+        &self,
+        session_id: Uuid,
+        request_id: &str,
+        answer: PlanAnswer,
+    ) -> Result<(), ServiceError> {
+        let (decision, words) = match &answer {
+            PlanAnswer::KeepPlanning { message } if !message.trim().is_empty() => {
+                (PermissionDecision::Deny, vec![vec![message.clone()]])
+            }
+            PlanAnswer::KeepPlanning { .. } => (PermissionDecision::Deny, vec![]),
+            _ => (PermissionDecision::Allow, vec![]),
+        };
+        self.settle(session_id, request_id, decision, words, Some(answer))
             .await
     }
 
@@ -1523,6 +1545,7 @@ impl SessionService {
         request_id: &str,
         decision: PermissionDecision,
         answers: Vec<Vec<String>>,
+        plan: Option<PlanAnswer>,
     ) -> Result<(), ServiceError> {
         let session =
             sessions::get(&self.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
@@ -1534,15 +1557,19 @@ impl SessionService {
                 .ok_or_else(|| ServiceError::NotPending(request_id.to_string()))?;
             // A question is answered or skipped: a plain "allow" would tell the agent nothing.
             let question = tool == QUESTION_TOOL && decision != PermissionDecision::Deny;
-            if question == answers.iter().all(Vec::is_empty) {
+            if plan.is_none() && question == answers.iter().all(Vec::is_empty) {
                 return Err(AdapterError::Protocol("a question needs answers".into()).into());
+            }
+            if plan.is_some() && tool != PLAN_TOOL {
+                return Err(AdapterError::Protocol("not a plan".into()).into());
             }
             pending
                 .remove(request_id)
                 .ok_or_else(|| ServiceError::NotPending(request_id.to_string()))?
         };
-        // What can only be allowed once shows no such button.
-        if decision == PermissionDecision::AlwaysAllow && input["once"] != true {
+        // What can only be allowed once shows no such button; each plan is read by the user.
+        if decision == PermissionDecision::AlwaysAllow && input["once"] != true && tool != PLAN_TOOL
+        {
             rules::add(
                 &self.db,
                 session.project_id,
@@ -1555,8 +1582,19 @@ impl SessionService {
         let p = process.as_mut().ok_or(ServiceError::NotFound(session_id))?;
         if tool == QUESTION_TOOL && decision == PermissionDecision::Allow {
             p.answer_question(request_id, &answers).await?;
+        } else if let Some(answer) = &plan {
+            p.answer_plan(request_id, answer).await?;
         } else {
             p.answer_permission(request_id, decision).await?;
+        }
+        // The CLI left plan mode: its next start must not be in it again.
+        if tool == PLAN_TOOL
+            && decision != PermissionDecision::Deny
+            && session.permission_mode.as_deref() == Some("plan")
+        {
+            let mode =
+                (plan == Some(PlanAnswer::StartAcceptingEdits)).then(|| "acceptEdits".to_string());
+            sessions::set_options(&self.db, session_id, session.model, session.effort, mode)?;
         }
         let answered = AgentEvent::PermissionAnswered {
             id: request_id.into(),
@@ -2183,8 +2221,9 @@ impl Pump {
                 tool,
                 input,
             } if self.current() => {
-                // No rule can answer a question.
+                // No rule can answer a question or approve a plan.
                 let allowed = tool != QUESTION_TOOL
+                    && tool != PLAN_TOOL
                     && rules::matches(
                         &self.db,
                         self.session.project_id,

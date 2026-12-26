@@ -1093,6 +1093,20 @@
       "more": "更多允许方式",
       "answered": "{{decision}}："
     },
+    "plan": {
+      "title": "计划",
+      "save": "保存为文件",
+      "start": "开始工作",
+      "startEdits": "开始并接受编辑",
+      "keep": "继续规划",
+      "keepMore": "继续规划…",
+      "change": "需要修改什么",
+      "send": "发送",
+      "approved": "计划已批准",
+      "changed": "你要求修改：{{message}}",
+      "kept": "你选择了继续规划",
+      "expired": "已过期：CLI 在回答前已停止"
+    },
     "options": {
       "model": "模型",
       "effort": "强度",

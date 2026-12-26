@@ -125,6 +125,12 @@ function fileName(path: string): string {
   return path.split(/[\\/]/).findLast(Boolean) ?? ''
 }
 
+/** The plan (Markdown) a request asks to approve (`PLAN_TOOL` in events.rs); null for any other. */
+export function planOf(tool: string, input: unknown): string | null {
+  const plan = tool === 'ExitPlanMode' && (input as { plan?: unknown } | null)?.plan
+  return typeof plan === 'string' ? plan : null
+}
+
 /** What a tool worked on, read from its input when the input says so. */
 export function toolSummary(input: unknown): string {
   if (typeof input !== 'object' || input === null) {
@@ -347,6 +353,10 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
         fold(key).diffs.push({ key, path: e.path, unified: e.unified })
         break
       case 'permission_request': {
+        // The plan's card says it all: no step for it in the fold.
+        if (planOf(e.tool, e.input) !== null && worked) {
+          worked.tools = worked.tools.filter((x) => x.name !== e.tool)
+        }
         const item = {
           kind: 'permission' as const,
           key,

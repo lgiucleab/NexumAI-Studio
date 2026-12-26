@@ -25,7 +25,7 @@ pub mod pty;
 pub mod update;
 
 use crate::accounts::claude::LaunchSpec;
-use crate::events::{AgentEvent, PermissionDecision, UsageInfo};
+use crate::events::{AgentEvent, PermissionDecision, PlanAnswer, UsageInfo};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use std::ffi::OsString;
@@ -275,6 +275,10 @@ pub trait AgentSession: Send {
         _answers: &[Vec<String>],
     ) -> Result<(), AdapterError> {
         Err(AdapterError::Protocol(format!("no open question {id}")))
+    }
+    /// Answers a `PermissionRequest` whose tool is `PLAN_TOOL`. Only Claude has it.
+    async fn answer_plan(&mut self, id: &str, _answer: &PlanAnswer) -> Result<(), AdapterError> {
+        Err(AdapterError::Protocol(format!("no open plan {id}")))
     }
     /// The CLI's MCP servers, for `/mcp`; `None` when it can't tell.
     fn mcp(&self) -> Option<mcp::McpHandle> {

@@ -1093,6 +1093,20 @@
       "more": "その他の許可方法",
       "answered": "{{decision}}:"
     },
+    "plan": {
+      "title": "プラン",
+      "save": "ファイルに保存",
+      "start": "作業を開始",
+      "startEdits": "開始して編集を許可",
+      "keep": "プランを続ける",
+      "keepMore": "プランを続ける…",
+      "change": "変更してほしい点",
+      "send": "送信",
+      "approved": "プランを承認しました",
+      "changed": "変更を依頼しました: {{message}}",
+      "kept": "プランを続けました",
+      "expired": "期限切れ: 回答の前に CLI が停止しました"
+    },
     "options": {
       "model": "モデル",
       "effort": "エフォート",

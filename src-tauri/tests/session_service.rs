@@ -5,7 +5,7 @@ mod common;
 
 use nexum_lib::adapters::claude::ClaudeAdapter;
 use nexum_lib::adapters::{AgentAdapter, ClientKind};
-use nexum_lib::events::{AgentEvent, PermissionDecision};
+use nexum_lib::events::{AgentEvent, PermissionDecision, PlanAnswer};
 use nexum_lib::projects::repos::RepoPick;
 use nexum_lib::sessions::fork::Fork;
 use nexum_lib::sessions::service::{CreationProgress, CreationStep, EventSink, SessionService};
@@ -1886,6 +1886,52 @@ async fn a_question_waits_for_answers_even_with_an_allow_rule() {
         std::fs::read_to_string(&e.stdin).is_ok_and(|sent| sent.contains(written))
     };
     assert!(wait_for(&got, 10, got_it).await);
+}
+
+#[tokio::test]
+async fn an_approved_plan_leaves_plan_mode_and_no_rule_approves_one() {
+    let e = env(&["@plan.jsonl"]);
+    let s = e.session();
+    let fixture = std::fs::read_to_string(common::claude_fixture("perm_allow.jsonl")).unwrap();
+    // The recording's request, with the input Claude Code 2.1.358 sent for a plan.
+    let lines: Vec<String> = fixture
+        .lines()
+        .map(|l| {
+            let mut v: serde_json::Value = serde_json::from_str(l).unwrap();
+            if v["type"] == "control_request" {
+                v["request"]["tool_name"] = "ExitPlanMode".into();
+                v["request"]["input"] = serde_json::json!({
+                    "plan": "1. Write hey.txt", "planFilePath": "/HOME/.claude/plans/p.md"});
+            }
+            v.to_string()
+        })
+        .collect();
+    std::fs::write(e._dir.path().join("plan.jsonl"), lines.join("\n") + "\n").unwrap();
+    sessions::set_options(&e.db, s.id, None, None, Some("plan".into())).unwrap();
+    rules::add(&e.db, s.project_id, ClientKind::Claude, "ExitPlanMode", "*").unwrap();
+    let (sink, got) = collector();
+    e.svc.send(s.id, "plan it", sink).await.unwrap();
+    let asked = |es: &[AgentEvent]| {
+        es.iter()
+            .any(|e| matches!(e, AgentEvent::PermissionRequest { .. }))
+    };
+    assert!(wait_for(&got, 10, asked).await);
+    assert!(e.svc.waiting(s.id));
+    let id = got
+        .lock()
+        .unwrap()
+        .iter()
+        .find_map(|e| match e {
+            AgentEvent::PermissionRequest { id, .. } => Some(id.clone()),
+            _ => None,
+        })
+        .unwrap();
+    e.svc
+        .answer_plan(s.id, &id, PlanAnswer::StartAcceptingEdits)
+        .await
+        .unwrap();
+    let now = sessions::get(&e.db, s.id).unwrap().unwrap();
+    assert_eq!(now.permission_mode.as_deref(), Some("acceptEdits"));
 }
 
 #[tokio::test]

@@ -115,6 +115,7 @@ import type {
   ModelList,
   PendingDevice,
   PermissionDecision,
+  PlanAnswer,
   PhoneStatus,
   PonytailBand,
   Profile,
@@ -311,6 +312,7 @@ export type {
   ModelList,
   PendingDevice,
   PermissionDecision,
+  PlanAnswer,
   PhoneInfo,
   PhoneStatus,
   PonytailBand,
@@ -820,6 +822,12 @@ export const sessionsAnswerPermission = (
 /** Answers what the agent asked: one list per question, empty for a skipped one. */
 export const sessionsAnswerQuestion = (id: string, requestId: string, answers: string[][]) =>
   call<void>('sessions_answer_question', none, { id, requestId, answers })
+/** Answers the agent's plan. */
+export const sessionsAnswerPlan = (id: string, requestId: string, answer: PlanAnswer) =>
+  call<void>('sessions_answer_plan', none, { id, requestId, answer })
+/** Lets the user save `text` as a Markdown file; false when they cancelled. */
+export const textSave = (name: string, text: string) =>
+  call<boolean>('text_save', z.boolean(), { name, text })
 export const sessionsStop = (id: string) => call<void>('sessions_stop', none, { id })
 /** Ends the agents idle for `minutes`; the next message to each starts it again. */
 export const sessionsStopIdle = (minutes: number) =>

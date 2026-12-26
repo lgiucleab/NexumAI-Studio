@@ -156,7 +156,8 @@ pub enum AgentEvent {
         id: String,
         decision: PermissionDecision,
         automatic: bool,
-        /// What the user picked or wrote, one list per question (`QUESTION_TOOL` only).
+        /// What the user picked or wrote, one list per question (`QUESTION_TOOL`), or what to
+        /// change in a plan (`PLAN_TOOL`).
         #[serde(default)]
         answers: Vec<Vec<String>>,
     },
@@ -225,6 +226,22 @@ pub enum BackgroundEnd {
 /// The tool name of a `PermissionRequest` that asks the user something. Its input is Claude's:
 /// `questions`, each with `question`, `header`, `multiSelect` and `options` (`label`, `description`).
 pub const QUESTION_TOOL: &str = "AskUserQuestion";
+
+/// The tool name of a `PermissionRequest` that shows a plan to approve. Its input has `plan`, the
+/// text as Markdown.
+pub const PLAN_TOOL: &str = "ExitPlanMode";
+
+/// The user's answer to a plan (`PLAN_TOOL`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum PlanAnswer {
+    /// Do it, asking before each edit.
+    Start,
+    /// Do it, edits allowed.
+    StartAcceptingEdits,
+    /// Not yet: `message` says what to change.
+    KeepPlanning { message: String },
+}
 
 /// The user's answer to a permission request.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]

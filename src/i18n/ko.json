@@ -1093,6 +1093,20 @@
       "more": "다른 허용 방법",
       "answered": "{{decision}}:"
     },
+    "plan": {
+      "title": "계획",
+      "save": "파일로 저장",
+      "start": "작업 시작",
+      "startEdits": "시작하고 편집 허용",
+      "keep": "계속 계획하기",
+      "keepMore": "계속 계획하기…",
+      "change": "무엇을 바꿀까요",
+      "send": "보내기",
+      "approved": "계획을 승인함",
+      "changed": "변경을 요청함: {{message}}",
+      "kept": "계속 계획함",
+      "expired": "만료됨: 답변 전에 CLI가 중지되었습니다"
+    },
     "options": {
       "model": "모델",
       "effort": "노력도",

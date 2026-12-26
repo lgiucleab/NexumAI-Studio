@@ -1093,6 +1093,20 @@
       "more": "Weitere Optionen zum Erlauben",
       "answered": "{{decision}}:"
     },
+    "plan": {
+      "title": "Plan",
+      "save": "Als Datei speichern",
+      "start": "Arbeit starten",
+      "startEdits": "Starten und Änderungen annehmen",
+      "keep": "Weiter planen",
+      "keepMore": "Weiter planen…",
+      "change": "Was soll sich ändern",
+      "send": "Senden",
+      "approved": "Plan genehmigt",
+      "changed": "Du hast Änderungen verlangt: {{message}}",
+      "kept": "Du hast weiter geplant",
+      "expired": "Abgelaufen: Die CLI wurde vor einer Antwort beendet"
+    },
     "options": {
       "model": "Modell",
       "effort": "Aufwand",

@@ -382,6 +382,8 @@ pub fn run() {
             commands::terminal_drop_stage,
             commands::sessions_answer_permission,
             commands::sessions_answer_question,
+            commands::sessions_answer_plan,
+            commands::text_save,
             commands::sessions_stop,
             commands::sessions_stop_idle,
             commands::sessions_set_options,

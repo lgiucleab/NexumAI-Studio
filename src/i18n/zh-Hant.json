@@ -1093,6 +1093,20 @@
       "more": "更多允許方式",
       "answered": "{{decision}}："
     },
+    "plan": {
+      "title": "計畫",
+      "save": "儲存為檔案",
+      "start": "開始工作",
+      "startEdits": "開始並接受編輯",
+      "keep": "繼續規劃",
+      "keepMore": "繼續規劃…",
+      "change": "需要修改什麼",
+      "send": "傳送",
+      "approved": "計畫已核准",
+      "changed": "你要求修改：{{message}}",
+      "kept": "你選擇了繼續規劃",
+      "expired": "已過期：CLI 在回答前已停止"
+    },
     "options": {
       "model": "模型",
       "effort": "強度",

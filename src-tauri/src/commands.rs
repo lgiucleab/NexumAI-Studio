@@ -2121,6 +2121,41 @@ pub async fn sessions_answer_question(
         .await?)
 }
 
+/// Answers the agent's plan.
+#[tauri::command]
+pub async fn sessions_answer_plan(
+    state: State<'_, AppState>,
+    id: Uuid,
+    request_id: String,
+    answer: crate::events::PlanAnswer,
+) -> Result<(), ApiError> {
+    Ok(state
+        .ready()?
+        .sessions
+        .answer_plan(id, &request_id, answer)
+        .await?)
+}
+
+/// Lets the user pick where `text` goes as a Markdown file called `name`. False: they cancelled.
+#[tauri::command]
+pub async fn text_save(
+    app: tauri::AppHandle,
+    name: String,
+    text: String,
+) -> Result<bool, ApiError> {
+    use tauri_plugin_dialog::DialogExt;
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let files = app.dialog().file().add_filter("Markdown", &["md"]);
+    files.set_file_name(name).save_file(move |f| {
+        let _ = tx.send(f);
+    });
+    let Some(path) = rx.await.ok().flatten().and_then(|f| f.into_path().ok()) else {
+        return Ok(false);
+    };
+    std::fs::write(&path, text).map_err(|e| ApiError::new("storage.io", e.to_string()))?;
+    Ok(true)
+}
+
 /// Ends a session's CLI process.
 #[tauri::command]
 pub async fn sessions_stop(state: State<'_, AppState>, id: Uuid) -> Result<(), ApiError> {

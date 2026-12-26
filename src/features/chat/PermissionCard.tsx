@@ -8,13 +8,14 @@ import { isTauri } from '@tauri-apps/api/core'
 import { useTranslation } from 'react-i18next'
 import { CheckIcon, XIcon } from '../../components/icons'
 import { Button } from '../../components/ui/button'
-import { openLink, type ClientKind, type PermissionDecision } from '../../lib/api'
+import { openLink, type ClientKind, type PermissionDecision, type PlanAnswer } from '../../lib/api'
 import { toastError } from '../../lib/toast'
 import { DOT } from './format'
 import { describePermission } from './permissionText'
+import { PlanCard } from './PlanCard'
 import { QuestionCard } from './QuestionCard'
 import { questionsOf } from './questions'
-import type { Item } from './transcript'
+import { planOf, type Item } from './transcript'
 
 /** Props: the permission item, the session's CLI, and what answering calls. */
 type Props = {
@@ -22,6 +23,8 @@ type Props = {
   client: ClientKind
   /** `answers`: what a question got, one list per question. */
   onAnswer: (requestId: string, decision: PermissionDecision, answers?: string[][]) => void
+  /** Answers a plan; without it a plan only gets a yes or a no. */
+  onPlan?: (requestId: string, answer: PlanAnswer) => void
 }
 
 /** The tool name of a request to open a connector's link (`LINK_TOOL` in codex.rs). */
@@ -40,8 +43,23 @@ const PLUS = '+'
 const MINUS = '−'
 
 /** The card, or the answered/expired line. */
-export function PermissionCard({ item, client, onAnswer }: Props) {
+export function PermissionCard({ item, client, onAnswer, onPlan }: Props) {
   const { t } = useTranslation()
+  const plan = planOf(item.tool, item.input)
+  if (plan !== null) {
+    return (
+      <PlanCard
+        item={item}
+        plan={plan}
+        plain={!onPlan}
+        onAnswer={(a) =>
+          onPlan
+            ? onPlan(item.id, a)
+            : onAnswer(item.id, a.kind === 'keepPlanning' ? 'deny' : 'allow')
+        }
+      />
+    )
+  }
   const questions = questionsOf(item.tool, item.input)
   if (questions) {
     return (

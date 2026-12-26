@@ -17,7 +17,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { VirtualizedList } from '../../components/ui/virtualized-list'
-import type { ClientKind, PermissionDecision } from '../../lib/api'
+import type { ClientKind } from '../../lib/api'
 import { useChatPrefs } from '../../lib/chat-prefs'
 import { cn } from '../../lib/cn'
 import { ChangedFiles } from './ChangedFiles'
@@ -50,7 +50,6 @@ const itemKey = (item: Item) => item.key
 type Props = {
   items: Item[]
   client: ClientKind
-  onAnswer: (requestId: string, decision: PermissionDecision, answers?: string[][]) => void
   /** An event index to scroll to and mark once it is shown (a search hit). */
   jumpTo?: number
   /** Called once the jump happened. */
@@ -79,13 +78,14 @@ type Props = {
   renderApp?: (app: Extract<Item, { kind: 'app' }>) => ReactNode
   /** Find in chat (⌘F); absent = this chat has none. */
   find?: Find
-}
+} & Pick<Parameters<typeof PermissionCard>[0], 'onAnswer' | 'onPlan'>
 
 /** One item. */
 function Entry({
   item,
   client,
   onAnswer,
+  onPlan,
   onOpenDiff,
   onSendText,
   onUndo,
@@ -164,7 +164,7 @@ function Entry({
     case 'changes':
       return <ChangedFiles item={item} onOpenDiff={onOpenDiff} onUndo={onUndo} />
     case 'permission':
-      return <PermissionCard item={item} client={client} onAnswer={onAnswer} />
+      return <PermissionCard item={item} client={client} onAnswer={onAnswer} onPlan={onPlan} />
     case 'turn':
       // A fold has its own turn's line inside; a failed turn says so here too.
       return item.folded && !item.isError && toolDetail !== 'hidden' ? null : (
@@ -201,6 +201,7 @@ export function ChatTranscript({
   items,
   client,
   onAnswer,
+  onPlan,
   jumpTo,
   onJumped,
   onOpenDiff,
@@ -436,6 +437,7 @@ export function ChatTranscript({
                   item={item}
                   client={client}
                   onAnswer={onAnswer}
+                  onPlan={onPlan}
                   onOpenDiff={onOpenDiff}
                   onSendText={onSendText}
                   onUndo={onUndo}

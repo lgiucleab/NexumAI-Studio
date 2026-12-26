@@ -950,6 +950,15 @@ export const phoneStatusSchema = z.object({
     phones: z.array(phoneInfoSchema)
 });
 
+export const planAnswerSchema = z.union([z.object({
+        kind: z.literal("start")
+    }), z.object({
+        kind: z.literal("startAcceptingEdits")
+    }), z.object({
+        kind: z.literal("keepPlanning"),
+        message: z.string()
+    })]);
+
 export const pluginFieldsSchema = z.object({
     client: clientKindSchema,
     item_id: z.string(),

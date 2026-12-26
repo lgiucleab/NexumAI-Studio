@@ -169,7 +169,10 @@ from?: TeamRole }) & { account?: never; answers?: never; app?: never; automatic?
  *  denied, for a request its CLI took back.
  */
 ({ type: "permission_answered"; id: string; decision: PermissionDecision; automatic: boolean; 
-/**  What the user picked or wrote, one list per question (`QUESTION_TOOL` only). */
+/**
+ *  What the user picked or wrote, one list per question (`QUESTION_TOOL`), or what to
+ *  change in a plan (`PLAN_TOOL`).
+ */
 answers: string[][] }) & { account?: never; app?: never; attachments?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; duration_ms?: never; event?: never; file?: never; from?: never; input?: never; is_error?: never; kind?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; parent?: never; path?: never; queued?: never; raw?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; skills?: never; state?: never; text?: never; title?: never; tool?: never; unified?: never } | 
 /**
  *  The session was opened in the CLI view: from here the conversation
@@ -1724,6 +1727,15 @@ export type PhoneStatus = {
 	number: string | null,
 	phones: PhoneInfo[],
 };
+
+/**  The user's answer to a plan (`PLAN_TOOL`). */
+export type PlanAnswer = 
+/**  Do it, asking before each edit. */
+{ kind: "start" } | 
+/**  Do it, edits allowed. */
+{ kind: "startAcceptingEdits" } | 
+/**  Not yet: `message` says what to change. */
+{ kind: "keepPlanning"; message: string };
 
 /**  Synced plugin body (`crate::market::synced`). */
 export type PluginFields = {

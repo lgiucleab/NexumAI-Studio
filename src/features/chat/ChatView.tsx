@@ -361,13 +361,17 @@ export function ChatView({ content, compact, top }: Props) {
     [beside.agents, sessionId]
   )
 
+  // The CLI view replaces the transcript and the composer alike.
+  const cli = content.kind === 'session' && content.view === 'cli'
+  // An agent's transcript and the terminal use the whole width.
+  const mayDetail = !compact && !cli && !agent
+  const replaced = useBeside(mayDetail ? session : undefined)
+
   if ((content.kind === 'session' && !session) || (content.kind === 'creating' && !creation)) {
     return <Empty text={t('chat.emptyPick')} />
   }
 
   const isDraft = content.kind === 'draft'
-  // The CLI view replaces the transcript and the composer alike.
-  const cli = content.kind === 'session' && content.view === 'cli'
   const made = session ?? creation?.request
   const host = draftProject ? draftHost(state, draftProject) : undefined
   const account =
@@ -388,9 +392,6 @@ export function ChatView({ content, compact, top }: Props) {
   const handingOff = !!session && state.continuing === session.id
   // Made on another device: read-only here, no CLI view.
   const remote = session?.originDevice ? session : null
-  // An agent's transcript and the terminal use the whole width.
-  const mayDetail = !compact && !cli && !agent
-  const replaced = useBeside(mayDetail ? session : undefined)
   const details = replaced ? session : undefined
   const onHost = session && !remote ? hostOfTarget(state, { sessionId: session.id }) : null
   const queued = session ? state.queue.filter((q) => q.sessionId === session.id) : []
@@ -576,6 +577,7 @@ export function ChatView({ content, compact, top }: Props) {
                 onTryAgain={waits ? undefined : sendAgain}
                 find={find}
                 onAnswer={(id, d, a) => session && void answer(session.id, id, d, a)}
+                onPlan={(id, a) => session && void state.answerPlan(session.id, id, a)}
                 // The right panel the diff opens in is not drawn at phone width.
                 onOpenDiff={phone ? undefined : () => useApp.getState().showChanges()}
               />

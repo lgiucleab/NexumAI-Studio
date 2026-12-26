@@ -1093,6 +1093,20 @@
       "more": "İzin vermenin diğer yolları",
       "answered": "{{decision}}:"
     },
+    "plan": {
+      "title": "Plan",
+      "save": "Dosya olarak kaydet",
+      "start": "İşe başla",
+      "startEdits": "Başla ve düzenlemeleri kabul et",
+      "keep": "Planlamaya devam et",
+      "keepMore": "Planlamaya devam et…",
+      "change": "Ne değişmeli",
+      "send": "Gönder",
+      "approved": "Plan onaylandı",
+      "changed": "Değişiklik istediniz: {{message}}",
+      "kept": "Planlamaya devam ettiniz",
+      "expired": "Süresi doldu: CLI yanıttan önce durdu"
+    },
     "options": {
       "model": "Model",
       "effort": "Efor",

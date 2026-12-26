@@ -127,6 +127,7 @@ function NeedsYou({ chat, client }: { chat: string; client: api.ClientKind }) {
   const { t } = useTranslation()
   const events = useApp((s) => s.events[chat])
   const answer = useApp((s) => s.answer)
+  const answerPlan = useApp((s) => s.answerPlan)
   const asked = buildTranscript(events ?? []).filter(
     (i) => i.kind === 'permission' && i.state === 'open'
   )
@@ -144,6 +145,7 @@ function NeedsYou({ chat, client }: { chat: string; client: api.ClientKind }) {
               item={item}
               client={client}
               onAnswer={(id, decision, answers) => void answer(chat, id, decision, answers)}
+              onPlan={(id, a) => void answerPlan(chat, id, a)}
             />
           )
       )}
