@@ -563,7 +563,12 @@
       "stopIdleNever": "Asla",
       "look": "Sohbet metni",
       "lookHint": "Yazı tipi, satır yüksekliği, genişlik ve kontrast.",
-      "size": "Sohbet metni boyutu"
+      "size": "Sohbet metni boyutu",
+      "writeTitles": "Sohbet başlıklarını yaz",
+      "writeTitlesDescription": "İlk yanıttan sonra sohbetin kendi ajanı kısa bir başlık yazar. Planınızdan biraz kullanır. Sizin yazdığınız başlık asla değişmez.",
+      "writer": "Yazma modeli",
+      "writerDescription": "Başlıkları, commit mesajlarını, pull request’leri ve özetleri yazar. Değişiklikler bu durumda o sağlayıcıya gönderilir.",
+      "writerOwn": "Sohbetin kendi modeli"
     },
     "pet": {
       "title": "Evcil hayvan",
@@ -1967,7 +1972,8 @@
       "hand_off": "Devret",
       "commit_message": "Commit mesajı yaz",
       "side_context": "Bu sohbet hakkında sor",
-      "pr_details": "Pull request yaz"
+      "pr_details": "Pull request yaz",
+      "title": "Sohbet başlığı yaz"
     },
     "shell": "Kabuk",
     "quoted": "“{{text}}”",
@@ -2495,7 +2501,8 @@
     "compare": "Başka bir hesapla karşılaştır…",
     "textSize": "Metin boyutu ve genişlik…",
     "loseTitle": "Bu ayrı kopyalarda başka hiçbir yerde olmayan çalışmalar var. Kaybolacaklar:",
-    "loseUnknown": "Değişiklikler denetlenemedi"
+    "loseUnknown": "Değişiklikler denetlenemedi",
+    "writeTitle": "Yeni başlık yaz"
   },
   "sectionMenu": {
     "title": "Yeni bölüm",

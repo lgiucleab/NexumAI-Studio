@@ -76,12 +76,13 @@ impl AgentAdapter for ClaudeAdapter {
         &self,
         account: &AccountRef,
         dir: &Path,
+        model: Option<&str>,
         prompt: &str,
         stdin: &str,
     ) -> Result<String, AdapterError> {
         let cli = discovery::cli_of(account, self.cli_override.as_deref())?;
         let mut cmd = tokio::process::Command::new(&cli);
-        cmd.args(one_shot_args(prompt))
+        cmd.args(one_shot_args(prompt, model))
             .current_dir(dir)
             .envs(child_env(&cli, account))
             .envs(self.extra_env.iter().map(|(k, v)| (k, v)));
@@ -415,11 +416,13 @@ impl AgentSession for ClaudeSession {
 /// How long a one-shot run may take.
 const ONE_SHOT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(120);
 
-/// Arguments for a one-shot run: print mode, plain text reply.
-pub fn one_shot_args(prompt: &str) -> Vec<OsString> {
+/// Arguments for a one-shot run: print mode, plain text reply, on `model` if given.
+pub fn one_shot_args(prompt: &str, model: Option<&str>) -> Vec<OsString> {
     ["-p", prompt, "--output-format", "text"]
+        .into_iter()
+        .chain(model.into_iter().flat_map(|m| ["--model", m]))
         .map(OsString::from)
-        .to_vec()
+        .collect()
 }
 
 /// Tells the chat's Claude how to show a chart; the shape is `src/features/chat/chart.ts`'s. The
@@ -1470,8 +1473,11 @@ mod tests {
     #[test]
     fn one_shot_args_use_print_mode_and_text() {
         assert_eq!(
-            one_shot_args("Write it"),
+            one_shot_args("Write it", None),
             ["-p", "Write it", "--output-format", "text"].map(OsString::from)
+        );
+        assert!(
+            one_shot_args("Write it", Some("haiku")).ends_with(&["--model".into(), "haiku".into()])
         );
     }
 

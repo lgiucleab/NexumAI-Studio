@@ -69,6 +69,7 @@ import type { TitleStatus } from '../lib/terminal/agentTitle'
 import { useSettings } from './settings'
 import { useCreating } from './creating'
 import { useFollowUps } from './followUps'
+import { useChatPrefs } from '../lib/chat-prefs'
 import { useLimits } from './limits'
 import { rememberModels } from './models'
 import { chatsBack, terminalEnded } from './restart'
@@ -447,6 +448,8 @@ export type Actions = {
   initGit(projectId: string): Promise<void>
   /** A commit message from the session's CLI; null when it failed. */
   writeMessage(sessionId: string, repo?: string): Promise<string | null>
+  /** Has a chat's title written by its CLI; `quiet` says nothing when that fails. */
+  writeTitle(sessionId: string, quiet?: boolean): Promise<void>
   /** `skipScript`: without the project's archive script, after it failed. */
   deleteWorktree(sessionId: string, skipScript?: boolean): Promise<void>
   /**
@@ -1578,6 +1581,18 @@ export const useApp = create<State & Actions>()((set, get) => {
     // own mark (Orca's rule).
     if (event.type === 'turn_end' && !event.is_error && session) {
       endedUnseen(session)
+      const asked = (get().events[sessionId] ?? []).flatMap(({ event: e }) =>
+        e.type === 'user_message' ? [e.text] : []
+      )
+      // Still called after its first message: nobody has named it.
+      if (
+        useChatPrefs.getState().writeTitles &&
+        asked.length === 1 &&
+        !session.parentSessionId &&
+        session.title === draftTitle(asked[0])
+      ) {
+        void get().writeTitle(sessionId, true)
+      }
     }
   }
 
@@ -3063,6 +3078,15 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     async initGit(projectId) {
       await gitAction({ projectId }, () => api.gitInit(projectId))
+    },
+
+    async writeTitle(sessionId, quiet) {
+      const write = () => api.sessionsWriteTitle(sessionId)
+      await (quiet ? write().catch(() => {}) : attempt(write))
+      const session = findSession(get(), sessionId)
+      if (session) {
+        await refreshSessions(session.projectId)
+      }
     },
 
     async writeMessage(sessionId, repo) {

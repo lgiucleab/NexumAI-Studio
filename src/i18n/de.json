@@ -563,7 +563,12 @@
       "stopIdleNever": "Nie",
       "look": "Chat-Text",
       "lookHint": "Schrift, Zeilenhöhe, Breite und Kontrast.",
-      "size": "Textgröße im Chat"
+      "size": "Textgröße im Chat",
+      "writeTitles": "Chat-Titel schreiben",
+      "writeTitlesDescription": "Nach der ersten Antwort schreibt der Agent des Chats einen kurzen Titel. Das verbraucht etwas von deinem Kontingent. Ein selbst getippter Titel wird nie geändert.",
+      "writer": "Schreibmodell",
+      "writerDescription": "Schreibt Titel, Commit-Nachrichten, Pull Requests und Zusammenfassungen. Die Änderungen werden dann an diesen Anbieter gesendet.",
+      "writerOwn": "Das des Chats"
     },
     "pet": {
       "title": "Haustier",
@@ -1967,7 +1972,8 @@
       "hand_off": "Übergeben",
       "commit_message": "Commit-Nachricht schreiben",
       "side_context": "Zu diesem Chat fragen",
-      "pr_details": "Einen Pull Request schreiben"
+      "pr_details": "Einen Pull Request schreiben",
+      "title": "Chat-Titel schreiben"
     },
     "shell": "Shell",
     "quoted": "„{{text}}“",
@@ -2495,7 +2501,8 @@
     "compare": "Mit einem anderen Konto vergleichen…",
     "textSize": "Textgröße und Breite…",
     "loseTitle": "Diese separaten Kopien enthalten Arbeit, die es sonst nirgends gibt. Sie geht verloren:",
-    "loseUnknown": "Änderungen konnten nicht geprüft werden"
+    "loseUnknown": "Änderungen konnten nicht geprüft werden",
+    "writeTitle": "Neuen Titel schreiben"
   },
   "sectionMenu": {
     "title": "Neuer Bereich",

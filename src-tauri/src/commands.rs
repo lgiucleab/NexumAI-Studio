@@ -1580,6 +1580,25 @@ pub async fn sessions_hand_off(
     Ok(Continued { session, text })
 }
 
+/// Has a chat's title written (see `SessionService::write_title`).
+#[tauri::command]
+pub async fn sessions_write_title(
+    state: State<'_, AppState>,
+    session_id: Uuid,
+) -> Result<(), ApiError> {
+    Ok(state.ready()?.sessions.write_title(session_id).await?)
+}
+
+/// Picks who writes titles, commit messages, pull requests and summaries (see `Writer`).
+#[tauri::command]
+pub fn sessions_set_writer(
+    state: State<'_, AppState>,
+    writer: Option<crate::sessions::service::Writer>,
+) -> Result<(), ApiError> {
+    state.ready()?.sessions.set_writer(writer);
+    Ok(())
+}
+
 /// "Ask about this chat" in a side chat (see `SessionService::side_context`).
 /// Uses `account_id`'s usage once.
 #[tauri::command]

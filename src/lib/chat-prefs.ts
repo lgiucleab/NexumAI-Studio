@@ -3,6 +3,7 @@
  * its steps show. Kept on this device.
  */
 import { create } from 'zustand'
+import type { Writer } from './api'
 
 /** The choices. */
 export type ChatPrefs = {
@@ -18,6 +19,10 @@ export type ChatPrefs = {
   resumeAfterRestart: boolean
   /** After how many idle minutes an agent is stopped; 0 = never. */
   stopIdleAfter: number
+  /** After its first reply a chat gets a title written by its agent. */
+  writeTitles: boolean
+  /** Who writes titles, commit messages, pull requests and summaries; null = the chat's own CLI. */
+  writer: Writer | null
   /** The speech model dictation uses, if downloaded; '' = the first that is. */
   speechModel: string
   /** The CLIs that move a chat to another account when a limit is reached. */
@@ -39,6 +44,8 @@ const DEFAULTS: ChatPrefs = {
   continueAfterReset: true,
   resumeAfterRestart: true,
   stopIdleAfter: 30,
+  writeTitles: true,
+  writer: null,
   speechModel: '',
   // Not Claude: Anthropic's terms don't say whether switching at a limit is fine, so the user decides.
   switches: ['codex'],

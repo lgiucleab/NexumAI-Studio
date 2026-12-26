@@ -239,11 +239,13 @@ pub trait AgentAdapter: Send + Sync {
         new_id: Option<&str>,
     ) -> Result<LaunchSpec, AdapterError>;
     /// Runs the CLI once, non-interactively, in `dir`: `prompt` as the
-    /// instruction, `stdin` as its input. Returns the reply text, trimmed.
+    /// instruction, `stdin` as its input, on `model` (None = the CLI's default).
+    /// Returns the reply text, trimmed.
     async fn one_shot(
         &self,
         account: &AccountRef,
         dir: &Path,
+        model: Option<&str>,
         prompt: &str,
         stdin: &str,
     ) -> Result<String, AdapterError>;

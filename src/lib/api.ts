@@ -66,6 +66,7 @@ import type {
   Draft,
   FileDraft,
   KeptDraft,
+  Writer,
   KernelCommand,
   KernelFrame,
   KernelStart,
@@ -245,6 +246,7 @@ export type {
   Blame,
   FileDraft,
   KeptDraft,
+  Writer,
   KernelCommand,
   KernelFrame,
   KernelStart,
@@ -913,6 +915,12 @@ export const sessionsHandOff = (sessionId: string, accountId: string) =>
 /** "Ask about this chat": a summary of main chat `sessionId` made by `accountId`'s CLI. */
 export const sessionsSideContext = (sessionId: string, accountId: string) =>
   call<string>('sessions_side_context', z.string(), { sessionId, accountId })
+/** Has the chat's title written from its messages, unless it is renamed meanwhile. */
+export const sessionsWriteTitle = (sessionId: string) =>
+  call<void>('sessions_write_title', none, { sessionId })
+/** Picks who writes titles, commit messages, pull requests and summaries; null = the chat's own CLI. */
+export const sessionsSetWriter = (writer: Writer | null) =>
+  call<void>('sessions_set_writer', none, { writer })
 /** "Open as chat": a side chat becomes an ordinary chat. */
 export const sessionsOpenAsChat = (id: string) => call<void>('sessions_open_as_chat', none, { id })
 /** A chat-menu change: rename, pin, unread, archive, section, nest, keep awake. */

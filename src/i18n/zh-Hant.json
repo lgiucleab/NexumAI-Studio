@@ -563,7 +563,12 @@
       "stopIdleNever": "永不",
       "look": "聊天文字",
       "lookHint": "字型、行高、寬度和對比度。",
-      "size": "聊天文字大小"
+      "size": "聊天文字大小",
+      "writeTitles": "撰寫對話標題",
+      "writeTitlesDescription": "首次回覆後，由該對話的代理撰寫簡短標題。會用掉少量方案用量。你自己輸入的標題不會被更改。",
+      "writer": "撰寫模型",
+      "writerDescription": "撰寫標題、提交訊息、拉取請求和摘要。變更內容會傳送給該供應商。",
+      "writerOwn": "對話自身的"
     },
     "pet": {
       "title": "寵物",
@@ -1966,7 +1971,8 @@
       "hand_off": "交接",
       "commit_message": "撰寫提交訊息",
       "side_context": "詢問關於此聊天的問題",
-      "pr_details": "撰寫拉取請求"
+      "pr_details": "撰寫拉取請求",
+      "title": "撰寫對話標題"
     },
     "shell": "Shell",
     "quoted": "「{{text}}」",
@@ -2494,7 +2500,8 @@
     "compare": "與另一個帳號比較…",
     "textSize": "文字大小與寬度…",
     "loseTitle": "這些獨立副本中有其他地方沒有的工作，將會遺失：",
-    "loseUnknown": "無法檢查變更"
+    "loseUnknown": "無法檢查變更",
+    "writeTitle": "撰寫新標題"
   },
   "sectionMenu": {
     "title": "新增區段",

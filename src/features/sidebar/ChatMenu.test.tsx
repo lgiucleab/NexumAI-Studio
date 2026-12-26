@@ -16,6 +16,7 @@ const { default: en } = await import('../../i18n/en.json')
 const updateSession = vi.fn(async () => {})
 const deleteSessions = vi.fn(async () => {})
 const sleep = vi.fn(async () => {})
+const writeTitle = vi.fn(async () => {})
 
 beforeEach(() => {
   updateSession.mockClear()
@@ -30,7 +31,8 @@ beforeEach(() => {
     sessions: { p1: [session('s1', { worktreePath: '/w' })] },
     updateSession,
     deleteSessions,
-    sleep
+    sleep,
+    writeTitle
   })
 })
 
@@ -71,6 +73,13 @@ test('the menu is short: ten items at most, the rest under Organize and More', (
   for (const name of [en.chatMenu.openPr, en.chatMenu.fork, en.chatMenu.keepAwake]) {
     expect(screen.getByRole('menuitem', { name })).toBeInTheDocument()
   }
+})
+
+test('More has a new title written by the agent', () => {
+  openMenu()
+  sub(en.chatMenu.more)
+  fireEvent.click(screen.getByRole('menuitem', { name: en.chatMenu.writeTitle }))
+  expect(writeTitle).toHaveBeenCalledWith('s1')
 })
 
 test('P pins the chat and closes the menu', () => {

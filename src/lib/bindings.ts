@@ -2542,6 +2542,8 @@ export type TaskKind =
 "commit_message" | 
 /**  Create PR's Generate: a pull request's title and description. */
 "pr_details" | 
+/**  A chat's title. */
+"title" | 
 /**  A side chat's "Ask about this chat": a summary of the main chat. */
 "side_context";
 
@@ -2798,6 +2800,13 @@ export type WorktreeSource =
 "claude" | 
 /**  `.gsd-workspaces/` in one. */
 "gsd" | "other";
+
+/**  The account and model that write titles, commit messages, pull requests and summaries. */
+export type Writer = {
+	accountId: string,
+	/**  None = its CLI's default. */
+	model: string | null,
+};
 
 /**  A distribution of this computer, as the window shows it. */
 export type WslDistro = {

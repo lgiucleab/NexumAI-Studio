@@ -30,6 +30,8 @@ pub enum TaskKind {
     CommitMessage,
     /// Create PR's Generate: a pull request's title and description.
     PrDetails,
+    /// A chat's title.
+    Title,
     /// A side chat's "Ask about this chat": a summary of the main chat.
     SideContext,
 }

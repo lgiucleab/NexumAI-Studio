@@ -563,7 +563,12 @@
       "stopIdleNever": "Nunca",
       "look": "Texto do chat",
       "lookHint": "Fonte, altura da linha, largura e contraste.",
-      "size": "Tamanho do texto do chat"
+      "size": "Tamanho do texto do chat",
+      "writeTitles": "Escrever títulos das conversas",
+      "writeTitlesDescription": "Depois da primeira resposta, o próprio agente da conversa escreve um título curto. Usa um pouco do seu plano. Um título que você digitou nunca é alterado.",
+      "writer": "Modelo de escrita",
+      "writerDescription": "Escreve títulos, mensagens de commit, pull requests e resumos. As alterações são então enviadas a esse provedor.",
+      "writerOwn": "O da própria conversa"
     },
     "pet": {
       "title": "Mascote",
@@ -1967,7 +1972,8 @@
       "hand_off": "Transferir",
       "commit_message": "Escrever uma mensagem de commit",
       "side_context": "Perguntar sobre este chat",
-      "pr_details": "Escrever um pull request"
+      "pr_details": "Escrever um pull request",
+      "title": "Escrever o título de uma conversa"
     },
     "shell": "Shell",
     "quoted": "“{{text}}”",
@@ -2495,7 +2501,8 @@
     "compare": "Comparar com outra conta…",
     "textSize": "Tamanho do texto e largura…",
     "loseTitle": "Estas cópias separadas têm trabalho que não existe em nenhum outro lugar. Ele será perdido:",
-    "loseUnknown": "Não foi possível verificar se há alterações"
+    "loseUnknown": "Não foi possível verificar se há alterações",
+    "writeTitle": "Escrever um novo título"
   },
   "sectionMenu": {
     "title": "Nova seção",

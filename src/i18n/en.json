@@ -563,7 +563,12 @@
       "stopIdleNever": "Never",
       "look": "Chat text",
       "lookHint": "Font, line height, width and contrast.",
-      "size": "Chat text size"
+      "size": "Chat text size",
+      "writeTitles": "Write chat titles",
+      "writeTitlesDescription": "After the first reply, the chat's own agent writes a short title. It uses a little of your plan. A title you typed is never changed.",
+      "writer": "Writing model",
+      "writerDescription": "Writes titles, commit messages, pull requests and summaries. The changes are then sent to that provider.",
+      "writerOwn": "The chat's own"
     },
     "pet": {
       "title": "Pet",
@@ -1967,7 +1972,8 @@
       "hand_off": "Hand off",
       "commit_message": "Write a commit message",
       "side_context": "Ask about this chat",
-      "pr_details": "Write a pull request"
+      "pr_details": "Write a pull request",
+      "title": "Write a chat title"
     },
     "shell": "Shell",
     "quoted": "“{{text}}”",
@@ -2495,7 +2501,8 @@
     "compare": "Compare with another account…",
     "textSize": "Text size and width…",
     "loseTitle": "These separate copies have work that exists nowhere else. It will be lost:",
-    "loseUnknown": "Couldn't check for changes"
+    "loseUnknown": "Couldn't check for changes",
+    "writeTitle": "Write a new title"
   },
   "sectionMenu": {
     "title": "New section",

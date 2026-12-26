@@ -88,10 +88,15 @@ impl AgentAdapter for PiAdapter {
         &self,
         account: &AccountRef,
         dir: &Path,
+        model: Option<&str>,
         prompt: &str,
         stdin: &str,
     ) -> Result<String, AdapterError> {
-        let spawned = self.spawn(account, dir, SpawnOptions::default()).await?;
+        let options = SpawnOptions {
+            model: model.map(Into::into),
+            ..Default::default()
+        };
+        let spawned = self.spawn(account, dir, options).await?;
         child::ask_once(spawned, prompt, stdin).await
     }
 

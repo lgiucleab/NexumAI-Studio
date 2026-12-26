@@ -1,7 +1,7 @@
 /**
  * The menu of a chat, on a right-click in the sidebar and under ⋯ in its header: rename, pin, mark
  * unread, snooze; open in a terminal, continue on another account; Organize (section, nesting) and More
- * (its PR, an editor, fork, child chats, link, mute, keep awake, windows); archive and delete.
+ * (its PR, an editor, fork, a new title, child chats, link, mute, keep awake, windows); archive and delete.
  * Several selected chats get `BulkMenu` instead. While it is open a letter runs its item (R, P, U,
  * A, ⌫), as the hints on the right say.
  */
@@ -19,6 +19,7 @@ import {
   GitPullRequestIcon,
   MailIcon,
   PencilIcon,
+  PencilLineIcon,
   PinIcon,
   SquareTerminalIcon,
   Trash2Icon,
@@ -274,6 +275,10 @@ export function ChatMenu({
                 >
                   <GitBranchIcon aria-hidden />
                   {t('chatMenu.fork')}
+                </ContextMenuItem>
+                <ContextMenuItem onSelect={() => void app().writeTitle(session.id)}>
+                  <PencilLineIcon aria-hidden />
+                  {t('chatMenu.writeTitle')}
                 </ContextMenuItem>
                 <ChildItems session={session} kids={kids} />
                 <LinkItems session={session} onEdit={() => setDialog('link')} />

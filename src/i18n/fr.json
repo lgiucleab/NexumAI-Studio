@@ -563,7 +563,12 @@
       "stopIdleNever": "Jamais",
       "look": "Texte du chat",
       "lookHint": "Police, interligne, largeur et contraste.",
-      "size": "Taille du texte du chat"
+      "size": "Taille du texte du chat",
+      "writeTitles": "Écrire les titres des chats",
+      "writeTitlesDescription": "Après la première réponse, l’agent du chat écrit un titre court. Cela utilise un peu de votre forfait. Un titre que vous avez saisi n’est jamais modifié.",
+      "writer": "Modèle de rédaction",
+      "writerDescription": "Écrit les titres, messages de commit, pull requests et résumés. Les modifications sont alors envoyées à ce fournisseur.",
+      "writerOwn": "Celui du chat"
     },
     "pet": {
       "title": "Compagnon",
@@ -1967,7 +1972,8 @@
       "hand_off": "Transmettre",
       "commit_message": "Rédiger un message de commit",
       "side_context": "Poser une question sur cette conversation",
-      "pr_details": "Rédiger une pull request"
+      "pr_details": "Rédiger une pull request",
+      "title": "Écrire le titre d’un chat"
     },
     "shell": "Shell",
     "quoted": "« {{text}} »",
@@ -2495,7 +2501,8 @@
     "compare": "Comparer avec un autre compte…",
     "textSize": "Taille du texte et largeur…",
     "loseTitle": "Ces copies séparées contiennent du travail qui n’existe nulle part ailleurs. Il sera perdu :",
-    "loseUnknown": "Impossible de vérifier les modifications"
+    "loseUnknown": "Impossible de vérifier les modifications",
+    "writeTitle": "Écrire un nouveau titre"
   },
   "sectionMenu": {
     "title": "Nouvelle section",

@@ -1357,7 +1357,7 @@ export const syncedPluginSchema = z.object({
     name: z.string()
 });
 
-export const taskKindSchema = z.union([z.literal("continue_here"), z.literal("hand_off"), z.literal("commit_message"), z.literal("pr_details"), z.literal("side_context")]);
+export const taskKindSchema = z.union([z.literal("continue_here"), z.literal("hand_off"), z.literal("commit_message"), z.literal("pr_details"), z.literal("title"), z.literal("side_context")]);
 
 export const taskStateSchema = z.union([z.literal("running"), z.literal("done"), z.literal("failed"), z.literal("stopped")]);
 
@@ -1482,6 +1482,11 @@ export const worktreeSchema = z.object({
     untouched: z.boolean(),
     inUse: z.boolean(),
     rules: z.array(ruleSchema)
+});
+
+export const writerSchema = z.object({
+    accountId: z.string(),
+    model: z.string().nullable()
 });
 
 export const wslDistroSchema = z.object({

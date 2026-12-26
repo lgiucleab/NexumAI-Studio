@@ -563,7 +563,12 @@
       "stopIdleNever": "从不",
       "look": "聊天文字",
       "lookHint": "字体、行高、宽度和对比度。",
-      "size": "聊天文字大小"
+      "size": "聊天文字大小",
+      "writeTitles": "编写对话标题",
+      "writeTitlesDescription": "首次回复后，由该对话的智能体编写一个简短标题。会用掉少量套餐用量。你自己输入的标题不会被更改。",
+      "writer": "写作模型",
+      "writerDescription": "编写标题、提交信息、拉取请求和摘要。更改内容会发送给该提供商。",
+      "writerOwn": "对话自身的"
     },
     "pet": {
       "title": "宠物",
@@ -1966,7 +1971,8 @@
       "hand_off": "移交",
       "commit_message": "撰写提交信息",
       "side_context": "询问此聊天",
-      "pr_details": "撰写拉取请求"
+      "pr_details": "撰写拉取请求",
+      "title": "编写对话标题"
     },
     "shell": "Shell",
     "quoted": "“{{text}}”",
@@ -2494,7 +2500,8 @@
     "compare": "与另一个账号比较…",
     "textSize": "文字大小和宽度…",
     "loseTitle": "这些独立副本中有其他地方没有的工作，将会丢失：",
-    "loseUnknown": "无法检查更改"
+    "loseUnknown": "无法检查更改",
+    "writeTitle": "编写新标题"
   },
   "sectionMenu": {
     "title": "新建分区",

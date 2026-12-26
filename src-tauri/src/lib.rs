@@ -396,6 +396,8 @@ pub fn run() {
             commands::sessions_continue_here,
             commands::sessions_hand_off,
             commands::sessions_side_context,
+            commands::sessions_write_title,
+            commands::sessions_set_writer,
             commands::sessions_open_as_chat,
             commands::sessions_update,
             commands::sessions_delete,

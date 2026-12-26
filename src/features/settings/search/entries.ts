@@ -145,6 +145,18 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
       keywords: ['crash', 'quit', 'continue']
     },
     {
+      id: 'writeTitles',
+      title: 'settings.chat.writeTitles',
+      description: 'settings.chat.writeTitlesDescription',
+      keywords: ['name', 'rename']
+    },
+    {
+      id: 'writer',
+      title: 'settings.chat.writer',
+      description: 'settings.chat.writerDescription',
+      keywords: ['commit message', 'pull request', 'summary', 'title']
+    },
+    {
       id: 'dictation',
       title: 'speech.title',
       description: 'speech.description',
