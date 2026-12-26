@@ -16,6 +16,9 @@ pub enum StorageError {
     KeyUnavailable(String),
     #[error("database key does not match")]
     WrongKey,
+    /// A newer version of the app has changed it.
+    #[error("the database has version {0}, and this app knows up to {latest}", latest = migrations::LATEST)]
+    Newer(i64),
     #[error("still in use: {0}")]
     InUse(&'static str),
     /// A change the data model does not allow; the code says which.
@@ -33,7 +36,12 @@ impl StorageError {
         match self {
             Self::KeyUnavailable(_) => "storage.key_unavailable",
             Self::WrongKey => "storage.wrong_key",
+            Self::Newer(_) => "storage.newer",
             Self::InUse(what) | Self::Refused(what) => what,
+            Self::Sql(e) if e.sqlite_error_code() == Some(rusqlite::ErrorCode::DiskFull) => {
+                "storage.full"
+            }
+            Self::Io(e) if e.kind() == std::io::ErrorKind::StorageFull => "storage.full",
             Self::Sql(_) => "storage.sql",
             Self::Io(_) => "storage.io",
         }
@@ -64,6 +72,11 @@ impl Db {
                 Some(rusqlite::ErrorCode::NotADatabase) => StorageError::WrongKey,
                 _ => e.into(),
             });
+        }
+        // Before anything is written: this version could spoil what it does not know.
+        let version = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+        if version > migrations::LATEST {
+            return Err(StorageError::Newer(version));
         }
         conn.execute_batch("PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;")?;
         remove_old_copies(path);
@@ -101,18 +114,17 @@ fn copy_before_update(conn: &Connection, path: &Path) -> Result<(), StorageError
     }
     // Under another name until it is whole: a copy that was cut off never looks like a good one.
     let part = beside(path, &format!(".v{current}.part"));
-    if part.exists() {
-        std::fs::remove_file(&part)?;
-    }
     conn.execute("VACUUM INTO ?1", [path_text(&part)?])?;
     std::fs::rename(&part, beside(path, &format!(".v{current}")))?;
     Ok(())
 }
 
-/// Removes the copies older than `COPY_KEPT`: they still hold chats deleted since.
+/// Removes the copies older than `COPY_KEPT` (they still hold chats deleted since) and those that
+/// were cut off.
 /// One that can't be removed now is tried again the next time.
 fn remove_old_copies(path: &Path) {
     for version in 1..migrations::LATEST {
+        let _ = std::fs::remove_file(beside(path, &format!(".v{version}.part")));
         let copy = beside(path, &format!(".v{version}"));
         let age = std::fs::metadata(&copy)
             .and_then(|m| m.modified())
@@ -409,6 +421,37 @@ mod tests {
     }
 
     #[test]
+    fn a_database_of_a_newer_version_is_refused_and_not_touched() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("n.db");
+        version_12(&p);
+        let c = Connection::open(&p).unwrap();
+        c.execute_batch(&format!(
+            "PRAGMA key = \"x'{}'\"; PRAGMA user_version = {};",
+            hex::encode(KEY),
+            migrations::LATEST + 1
+        ))
+        .unwrap();
+        drop(c);
+        let before = std::fs::read(&p).unwrap();
+        let e = Db::open(&p, &KEY).err().unwrap();
+        assert_eq!(e.code(), "storage.newer");
+        assert_eq!(std::fs::read(&p).unwrap(), before);
+        assert_eq!(std::fs::read_dir(d.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn a_full_disk_is_named() {
+        let sql = rusqlite::Error::SqliteFailure(
+            rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_FULL),
+            None,
+        );
+        assert_eq!(StorageError::from(sql).code(), "storage.full");
+        let io = std::io::Error::from(std::io::ErrorKind::StorageFull);
+        assert_eq!(StorageError::from(io).code(), "storage.full");
+    }
+
+    #[test]
     fn a_new_or_current_database_is_not_copied() {
         let d = tempfile::tempdir().unwrap();
         let p = d.path().join("n.db");
@@ -430,6 +473,7 @@ mod tests {
         for (name, aged) in [
             ("n.db.v12", true),
             ("n.db.v20", false),
+            ("n.db.v21.part", false),
             ("n.db.vault", true),
         ] {
             let f = std::fs::File::create(d.path().join(name)).unwrap();
@@ -440,6 +484,8 @@ mod tests {
         drop(Db::open(&p, &KEY).unwrap());
         assert!(!d.path().join("n.db.v12").exists());
         assert!(d.path().join("n.db.v20").exists());
+        // Cut off: never a whole copy, whatever its age.
+        assert!(!d.path().join("n.db.v21.part").exists());
         assert!(d.path().join("n.db.vault").exists());
     }
 

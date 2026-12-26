@@ -18,6 +18,8 @@
     "storage": {
       "key_unavailable": "NexumAI Studio 無法從系統的安全儲存區讀取資料庫金鑰。請解鎖（或允許存取）後重新啟動 NexumAI Studio。",
       "wrong_key": "NexumAI Studio 的資料庫金鑰與資料庫不符。你的資料未被更動。",
+      "newer": "較新版本的 NexumAI Studio 已更動這些資料，因此此版本無法開啟。請安裝最新版本。你的資料未被更動。",
+      "full": "磁碟可用空間不足。請釋出空間後再試一次。",
       "sql": "NexumAI Studio 無法讀取或儲存資料。",
       "io": "NexumAI Studio 無法開啟所需的檔案或資料夾。"
     },

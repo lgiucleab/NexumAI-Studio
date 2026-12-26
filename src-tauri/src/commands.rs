@@ -205,6 +205,8 @@ pub const ERROR_CODES: &[&str] = &[
     "project.name",
     "storage.key_unavailable",
     "storage.wrong_key",
+    "storage.newer",
+    "storage.full",
     "storage.sql",
     "storage.io",
     "account.in_use",

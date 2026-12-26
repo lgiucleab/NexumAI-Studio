@@ -18,6 +18,8 @@
     "storage": {
       "key_unavailable": "NexumAI Studio konnte den Datenbankschlüssel nicht aus dem sicheren Speicher des Systems lesen. Entsperre ihn (oder erlaube den Zugriff) und starte NexumAI Studio neu.",
       "wrong_key": "Der Datenbankschlüssel von NexumAI Studio passt nicht zur Datenbank. Deine Daten wurden nicht verändert.",
+      "newer": "Eine neuere Version von NexumAI Studio hat diese Daten bereits geändert, daher kann diese Version sie nicht öffnen. Installiere die neueste Version. Deine Daten wurden nicht verändert.",
+      "full": "Auf dem Datenträger ist nicht genug Speicherplatz frei. Gib Speicherplatz frei und versuche es erneut.",
       "sql": "NexumAI Studio konnte seine Daten nicht lesen oder speichern.",
       "io": "NexumAI Studio konnte eine benötigte Datei oder einen Ordner nicht öffnen."
     },

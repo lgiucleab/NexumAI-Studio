@@ -18,6 +18,8 @@
     "storage": {
       "key_unavailable": "NexumAI Studio veritabanı anahtarını sistemin güvenli deposundan okuyamadı. Kilidi açın (veya erişime izin verin) ve NexumAI Studio'yu yeniden başlatın.",
       "wrong_key": "NexumAI Studio'nun veritabanı anahtarı veritabanıyla eşleşmiyor. Verileriniz değiştirilmedi.",
+      "newer": "NexumAI Studio'nun daha yeni bir sürümü bu verileri zaten değiştirdi, bu yüzden bu sürüm onları açamıyor. En yeni sürümü yükleyin. Verileriniz değiştirilmedi.",
+      "full": "Diskte yeterli boş alan yok. Yer açıp yeniden deneyin.",
       "sql": "NexumAI Studio verilerini okuyamadı veya kaydedemedi.",
       "io": "NexumAI Studio ihtiyaç duyduğu bir dosyayı veya klasörü açamadı."
     },

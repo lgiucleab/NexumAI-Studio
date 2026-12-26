@@ -18,6 +18,8 @@
     "storage": {
       "key_unavailable": "NexumAI Studio가 시스템 보안 저장소에서 데이터베이스 키를 읽지 못했습니다. 잠금을 해제하거나 접근을 허용한 뒤 NexumAI Studio를 다시 시작하세요.",
       "wrong_key": "NexumAI Studio의 데이터베이스 키가 데이터베이스와 일치하지 않습니다. 데이터는 변경되지 않았습니다.",
+      "newer": "더 새로운 버전의 NexumAI Studio가 이미 이 데이터를 변경했기 때문에 이 버전에서는 열 수 없습니다. 최신 버전을 설치하세요. 데이터는 변경되지 않았습니다.",
+      "full": "디스크에 남은 공간이 부족합니다. 공간을 확보한 뒤 다시 시도하세요.",
       "sql": "NexumAI Studio가 데이터를 읽거나 저장하지 못했습니다.",
       "io": "NexumAI Studio가 필요한 파일 또는 폴더를 열지 못했습니다."
     },
