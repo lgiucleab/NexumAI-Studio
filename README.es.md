@@ -4,74 +4,114 @@
 
 # NexumAI Studio
 
-**Claude Code, Codex, Gemini CLI y OpenCode, con todas tus cuentas, en una sola app de escritorio.**
+**Todos tus agentes de programación y todas tus cuentas, en una sola app de escritorio.**
+
+Claude Code, Codex, Gemini CLI, OpenCode y 16 más. Gratis para uso no comercial.
 
 [![Última versión](https://img.shields.io/github/v/release/lgiucleab/NexumAI-Studio?label=versión)](https://github.com/lgiucleab/NexumAI-Studio/releases/latest)
+[![CI](https://github.com/lgiucleab/NexumAI-Studio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lgiucleab/NexumAI-Studio/actions/workflows/ci.yml)
 [![Licencia: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/licencia-PolyForm_Noncommercial_1.0.0-blue)](LICENSE)
 ![macOS · Windows · Linux](https://img.shields.io/badge/plataforma-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-lightgrey)
 
-[Descargar](https://github.com/lgiucleab/NexumAI-Studio/releases/latest) · [Privacidad](docs/PRIVACY.es.md) · [Contribuir](CONTRIBUTING.md) · [English](README.md)
+[Descargar](https://github.com/lgiucleab/NexumAI-Studio/releases/latest) · [Web](https://nexumai.dev) · [Privacidad](docs/PRIVACY.es.md) · [Contribuir](CONTRIBUTING.md) · [English](README.md)
 
-<img src="docs/images/chat.png" alt="NexumAI Studio: un chat con Claude Code, su diff y el control de código" width="860">
+<img src="docs/images/chat.png" alt="Un chat con Claude Code en NexumAI Studio, con el cambio que hizo y los archivos modificados al lado" width="900">
 
 </div>
 
 ## Qué es
 
-NexumAI Studio ejecuta las CLI oficiales de programación con IA que ya tienes instaladas y muestra cada una como un chat o una terminal. Cada cuenta tiene su propia carpeta de configuración, así que puedes usar varias cuentas a la vez, en proyectos distintos o en el mismo, cada sesión en su propio git worktree.
+NexumAI Studio ejecuta las CLI oficiales de programación con IA que ya tienes y muestra cada una como un chat o una terminal. Cada cuenta tiene su propia carpeta de configuración, así que puedes trabajar con varias a la vez, en proyectos distintos o en el mismo.
 
 Nunca llama a la API de un modelo ni te pide una clave de API. Tus inicios de sesión de las CLI se quedan donde las CLI los guardan.
 
+[Instalar](#instalar) · [Funciones](#funciones) · [Privacidad y principios](#privacidad-y-principios) · [Compilar desde el código](#compilar-desde-el-código) · [Licencia](#licencia)
+
 ## Funciones
 
-- **Todas las CLI, todas las cuentas.** Claude Code, Codex CLI, Gemini CLI y OpenCode, más otros 16 agentes en beta (Copilot, Cursor, Grok, Qwen Code…), con todas las cuentas que tengas. Cuando una llega a su límite, el chat puede pasar a la cuenta con más margen.
-- **Chat o terminal.** Un chat legible con diffs, Markdown y diagramas, o la terminal de la propia CLI, para la misma sesión. Lo que hablas con Claude Code o Codex en la terminal aparece en el chat cuando vuelves.
-- **Una terminal a tu gusto.** Comandos rápidos para un proyecto o para todos, una terminal flotante sobre cualquier pantalla, un historial de la shell por proyecto, rutas de archivos que se abren con ⌘-clic (Ctrl en los demás sistemas) y colores importados de Ghostty o Warp.
-- **El trabajo sigue cuando sales.** Cierra la app y tus agentes y terminales siguen en marcha, aquí y en tus hosts SSH; ábrela de nuevo y están donde los dejaste. Si se reinicia tu ordenador, los terminales vuelven con su último texto y una shell nueva. Un agente que necesita tu permiso te espera. **Salir por completo** lo detiene todo, y en Ajustes → General se desactiva. (Desactivado de entrada en Windows, donde es nuevo).
-- **Pestañas y divisiones.** Arrastra chats, terminales, archivos y el navegador a grupos lado a lado o apilados.
-- **Control de código.** Prepara, confirma y sube cambios sin salir de la app. **Crear PR** lo hace todo con un clic, con los textos ya escritos.
-- **Revisión.** Compara con cualquier rama o commit, comenta una o varias líneas y envía los comentarios a un agente, mira qué líneas escribieron los agentes y sigue las comprobaciones e hilos de un pull request en una pestaña. Un grafo de Git muestra el historial.
-- **Código y archivos.** Edita con guardado automático y un aviso cuando un agente cambia el mismo archivo, ve a las definiciones, encuentra cualquier archivo con ⌘P / Ctrl+P y gestiona los archivos desde el árbol. El Markdown se edita con formato, los CSV como tablas, y los cuadernos de Jupyter se ejecutan con tu propio Python. Visores de PDF, imágenes, sonido y vídeo.
-- **Un navegador integrado.** Páginas en pestañas, cada una con su historial, búsqueda en la página, zoom, descargas y tamaños de móvil, tableta y portátil. Con Anotar puedes elegir una parte de la página, o dibujar sobre ella, y pasarla a un chat con una nota. Los perfiles mantienen sesiones separadas, las cookies se importan de Chrome sitio a sitio y los accesos guardados solo se rellenan cuando eliges uno.
-- **Actividad y uso.** Mira qué agentes te necesitan y cuánto queda de cada límite, desde la barra lateral y la barra de estado. Activa el uso en vivo para preguntar directamente a cada proveedor.
-- **Notificaciones.** Solo cuando un agente te necesita o algo ha fallado; una respuesta terminada solo marca el chat como no leído. Mientras usas la app, los demás chats te avisan en su esquina. Un sonido para cada tipo, o tu propio archivo, y silencio para un chat o un worktree entero.
-- **Recursos.** El procesador y la memoria que usa cada chat y cada terminal, con un botón para terminarlos.
-- **Dictado.** Habla en vez de escribir. La voz se convierte en texto en tu ordenador, con un modelo que tú decides descargar.
-- **Equipos y colas.** Pasa trabajo entre agentes, deja que un coordinador ponga a trabajar a otros en worktrees separados y deja mensajes en cola para cuando se renueve un límite.
-- **Automatizaciones.** Mensajes que se ejecutan con un horario, cada uno como un chat normal, también con la app cerrada si lo marcas.
-- **Tareas.** Incidencias y pull requests de GitHub, GitLab, Linear y Jira, y un worktree a partir de cualquier incidencia.
-- **Servidores MCP y skills.** Una sola lista de servidores MCP para todos tus agentes, y skills que puedes compartir con un enlace.
-- **El comando `nexum`.** Crea worktrees y chats desde una terminal, o deja que lo haga un agente.
-- **Tu propio bot de Telegram.** Escríbele desde el móvil; el agente trabaja en tu ordenador y te pregunta antes de editar.
-- **Temas.** Colores de un repositorio de git o de una carpeta, en el formato de Orca, y tres iconos de la app.
-- **Tus propios atajos.** Cambia cualquiera en los ajustes o en `keybindings.json`.
-- **Agentes en otros ordenadores.** Ejecuta un chat o una terminal en un ordenador con Linux o macOS al que llegues por SSH, o en una distribución de Linux de WSL. Sus archivos, cambios, commits y puertos se ven aquí, y los agentes siguen trabajando si se corta la conexión. Ajustes → Cuentas y agentes muestra los de cada ordenador. La app instala allí un pequeño ayudante, solo si aceptas.
-- **Máquinas en la nube (experimental).** Las crean y las destruyen tus propios scripts: mira [Máquinas en la nube](#máquinas-en-la-nube).
-- **Ventanas.** Lleva un chat, una terminal o un archivo a su propia ventana.
-- **Sincronización y móvil.** Sincronización cifrada de extremo a extremo entre tus dispositivos, y control desde el móvil.
-- **Salta a cualquier sitio.** ⌘K / Ctrl+K encuentra cualquier chat, archivo o acción; los ajustes también se pueden buscar.
-- **11 idiomas.** Inglés y español revisados a mano; el resto, traducción automática.
+### Todos los agentes, todas las cuentas
+
+Claude Code, Codex CLI, Gemini CLI y OpenCode ya funcionan, y hay 16 más en beta: GitHub Copilot, Cursor, Grok, Factory Droid, Kiro, Antigravity, Kimi Code, Qwen Code, Kilo Code, Goose, Auggie, Hermes, MiMo Code, DeepSeek Harness, Pi y OMP.
+
+Añade todas las cuentas que tengas. Para entrar en Claude basta un clic y tu navegador. La barra de estado muestra cuánto queda de cada límite y, cuando una cuenta se agota, el chat puede pasar a la que tenga más margen. En Claude ese cambio está desactivado hasta que lo actives.
+
+<div align="center">
+<img src="docs/images/usage.png" alt="El menú de uso: cuándo se renuevan los límites de Claude, Codex y Gemini, y cuánto se ha gastado" width="452">
+</div>
+
+### Chats y terminales
+
+- La misma sesión es un chat legible, con diffs, Markdown y diagramas, o la terminal de la propia CLI. Lo que hablas con Claude Code o Codex en la terminal aparece en el chat cuando vuelves.
+- Cierra la app y tus agentes y terminales siguen en marcha. Un agente que necesita tu permiso te espera. (Desactivado de entrada en Windows, donde es nuevo. **Salir por completo** lo detiene todo).
+- Las terminales tienen comandos rápidos, un historial de la shell por proyecto, rutas de archivos en las que puedes hacer clic y una ventana flotante sobre cualquier pantalla. Los colores pueden venir de Ghostty o Warp.
+- Los chats, las terminales, los archivos y el navegador se colocan lado a lado, apilados o en su propia ventana.
+- Puedes dictar. La voz se convierte en texto en tu ordenador, con un modelo que tú decides descargar.
+- ⌘K / Ctrl+K encuentra cualquier chat, archivo o acción.
+
+### Código y revisión
+
+- Mira qué ha cambiado, prepara, confirma y sube. **Crear pull request** lo hace todo con un clic, con los textos ya escritos.
+- Compara con cualquier rama o commit, comenta las líneas que quieras cambiar y envía los comentarios a un agente. También puedes ver qué líneas escribieron los agentes y seguir las comprobaciones e hilos de un pull request en una pestaña.
+- Edita archivos con guardado automático y un aviso cuando un agente cambia el mismo. Ve a las definiciones, edita Markdown con formato y CSV como tablas, ejecuta cuadernos de Jupyter con tu propio Python y abre PDF, imágenes, sonido y vídeo.
+- El navegador integrado tiene pestañas, perfiles y tamaños de móvil, tableta y portátil. Elige una parte de la página, o dibuja sobre ella, y pásala a un chat con una nota.
+
+### Varios agentes a la vez
+
+<div align="center">
+<img src="docs/images/crew.png" alt="El chat de un coordinador con tres trabajadores: uno ha terminado, otro trabaja y otro hace una pregunta" width="760">
+</div>
+
+- Cada chat puede trabajar en su propio git worktree, así que los agentes no se pisan.
+- Un coordinador divide un objetivo y pone en marcha a sus propios trabajadores, y ves qué hace o pregunta cada uno.
+- **Comparar** pregunta lo mismo a dos agentes y te deja quedarte con la mejor respuesta.
+- Los mensajes esperan en cola hasta que se renueva un límite, y las automatizaciones ejecutan mensajes con un horario.
+- Las incidencias y pull requests de GitHub, GitLab, Linear y Jira están en un solo sitio, y cualquier incidencia puede iniciar un worktree.
+
+### Lejos de tu mesa
+
+<div align="center">
+<img src="docs/images/phone.png" alt="La página del móvil: la lista de chats y un chat en el que Claude pide ejecutar las pruebas" width="560">
+</div>
+
+- Responde a tus agentes desde el móvil. No hay que instalar nada: escaneas un código y se abre en el navegador. El ordenador tiene que estar encendido y con la app abierta, y cada lado muestra cuándo alguien escribe en el otro.
+- Sincroniza tus chats y ajustes entre ordenadores, con cifrado de extremo a extremo y gratis.
+- Ejecuta agentes en un ordenador con Linux o macOS al que llegues por SSH, o en WSL. Siguen trabajando si se corta la conexión. La app instala allí un pequeño ayudante, solo si aceptas.
+- Configura tu propio bot de Telegram y escríbele desde donde quieras. El agente trabaja en tu ordenador y te pregunta antes de editar.
+
+### A tu gusto
+
+- Una sola lista de servidores MCP para todos tus agentes, y skills que puedes compartir con un enlace.
+- El comando `nexum` crea worktrees y chats desde una terminal, y los agentes también pueden usarlo.
+- Temas de un repositorio de git o de una carpeta, en el formato de Orca, y atajos que cambias en los ajustes o en `keybindings.json`.
+- Notificaciones solo cuando un agente te necesita o algo ha fallado, con un sonido para cada tipo y silencio por chat.
+- Una lista del procesador y la memoria que usa cada chat y cada terminal, con un botón para terminarlos.
+- 11 idiomas. El inglés y el español están revisados a mano; el resto son traducciones automáticas.
 
 ## Instalar
 
 Descarga el instalador para tu sistema desde la [última versión](https://github.com/lgiucleab/NexumAI-Studio/releases/latest):
 
-| Sistema | Archivo              |
-| ------- | -------------------- |
-| macOS   | `.dmg`               |
-| Windows | `.msi` o `.exe`      |
-| Linux   | `.AppImage` o `.deb` |
+| Sistema | Archivo     |
+| ------- | ----------- |
+| macOS   | `.dmg`      |
+| Windows | `.exe`      |
+| Linux   | `.AppImage` |
 
 La app se actualiza sola: cuando sale una versión nueva, un aviso ofrece **Reiniciar para actualizar**. En **Ajustes → General** puedes hacer que solo te avise, que nunca busque por su cuenta o que espere unos días desde que sale una versión.
 
 Las versiones aún no están firmadas, así que la primera apertura necesita un paso más:
 
-- **macOS:** haz clic derecho en NexumAI Studio en Aplicaciones, elige **Abrir** y luego **Abrir** otra vez.
+- **macOS:** ábrela una vez y cierra el aviso. Después ve a **Ajustes del Sistema → Privacidad y seguridad** y haz clic en **Abrir igualmente**. En macOS 14 o anterior, haz clic derecho en la app y elige **Abrir**.
 - **Windows:** si aparece SmartScreen, haz clic en **Más información** y luego en **Ejecutar de todas formas**.
 
 También necesitas al menos una de las CLI. NexumAI Studio puede instalarlas desde **Ajustes → Cuentas y agentes**.
 
-## Máquinas en la nube
+## Avanzado
+
+### Máquinas en la nube
+
+<details>
+<summary>Máquinas que crean y eliminan tus propios scripts (experimental)</summary>
 
 Experimental. En el `nexum.yaml` del proyecto, da a cada máquina un script que la crea y otro que la elimina:
 
@@ -84,7 +124,12 @@ machines:
 
 Se ejecutan en tu ordenador, después de que la app te los muestre y los aceptes. `create` imprime cómo llegar a la máquina por SSH, por ejemplo `root@203.0.113.7`, en su última línea, cuando SSH ya responde. Si falla o lo detienes, también se ejecuta `destroy`. Ambos reciben `NEXUM_ROOT_PATH`, `NEXUM_MACHINE_ID` y `NEXUM_MACHINE_NAME`; `destroy` recibe además `NEXUM_MACHINE_ADDRESS`. Quitar el host de la lista no elimina la máquina: usa **Destruir la máquina**. Tu proveedor puede cobrarte mientras exista.
 
-## Política de empresa
+</details>
+
+### Política de empresa
+
+<details>
+<summary>Lo que un administrador puede decidir en un ordenador</summary>
 
 Un administrador puede decidir tres cosas en un ordenador:
 
@@ -103,6 +148,8 @@ Un administrador puede decidir tres cosas en un ordenador:
 | Linux   | `/etc/nexum/policy.json`, propiedad de root                                                        |
 
 Se lee al abrir la app. Si no se puede leer, se aplica lo más estricto: sin datos de uso, sin actualización automática y sin iniciar ninguna CLI, y la app dice por qué. No impide que alguien escriba el nombre de una CLI en un terminal.
+
+</details>
 
 ## Privacidad y principios
 
@@ -131,7 +178,7 @@ cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings &
 
 ## Contribuir
 
-Los issues y pull requests son bienvenidos. Consulta [CONTRIBUTING.md](CONTRIBUTING.md); las contribuciones requieren firmar el [CLA](CLA.md).
+Los issues y pull requests son bienvenidos. Consulta [CONTRIBUTING.md](CONTRIBUTING.md); las contribuciones requieren firmar el [CLA](CLA.md). ¿Has encontrado un problema de seguridad? Comunícalo en privado: mira [SECURITY.md](SECURITY.md).
 
 ## Agradecimientos
 
