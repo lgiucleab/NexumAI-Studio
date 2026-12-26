@@ -160,7 +160,8 @@ pub fn parse_connectors(text: &str) -> Vec<Item> {
             if name.is_empty() || name.contains(' ') {
                 return None;
             }
-            let target = rest.rsplit_once(" - ").map_or(rest, |(t, _)| t).trim();
+            let (target, status) = rest.rsplit_once(" - ").unwrap_or((rest, ""));
+            let target = target.trim();
             let (place, transport) = target
                 .rsplit_once(" (")
                 .map_or((target, "stdio"), |(p, t)| (p, t.trim_end_matches(')')));
@@ -179,6 +180,7 @@ pub fn parse_connectors(text: &str) -> Vec<Item> {
                 },
                 source: ext.unwrap_or("mcp").into(),
                 installed: true,
+                health: super::health(status),
                 verbs: if ext.is_some() {
                     vec![]
                 } else {

@@ -2,7 +2,7 @@
  * "Share config": copies one Claude account's own files (CLAUDE.md, settings,
  * skills…) to other Claude accounts. Shows how each account compares, warns
  * about hooks that name the source's folder, and backs up what it replaces.
- * The body is `SharedConfigPanel`, which Settings → Accounts also shows.
+ * The body is `SharedConfigPanel`, which Settings → Accounts and agents also shows.
  */
 import { toastError } from '../../lib/toast'
 import {
@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { TriangleAlertIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -31,22 +31,22 @@ const STATE_CLASS: Record<ItemState, string> = {
   missing: 'text-muted-foreground'
 }
 
-/** The dialog; `onClose` hides it. */
-export function SharedConfigDialog({ onClose }: { onClose: () => void }) {
+/** The dialog; `onClose` hides it, and `only` is the one item ticked at first. */
+export function SharedConfigDialog({ onClose, only }: { onClose: () => void; only?: string }) {
   const { t } = useTranslation()
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="w-[640px]">
         <DialogTitle>{t('shared.title')}</DialogTitle>
         <DialogDescription>{t('shared.body')}</DialogDescription>
-        <SharedConfigPanel onClose={onClose} />
+        <SharedConfigPanel onClose={onClose} only={only} />
       </DialogContent>
     </Dialog>
   )
 }
 
 /** The source picker, comparison table and copy button; without `onClose` there is no Cancel. */
-export function SharedConfigPanel({ onClose }: { onClose?: () => void }) {
+export function SharedConfigPanel({ onClose, only }: { onClose?: () => void; only?: string }) {
   const { t } = useTranslation()
   const accounts = useApp((s) => s.accounts)
   const claude = accounts.filter((a) => a.client === 'claude')
@@ -54,8 +54,8 @@ export function SharedConfigPanel({ onClose }: { onClose?: () => void }) {
     () => (claude.find((a) => a.configDir === null) ?? claude[0])?.id ?? ''
   )
   const [status, setStatus] = useState<SharedStatus | null>(null)
-  // Unticked items and accounts: every one the source can copy starts ticked.
-  const [offItems, setOffItems] = useState<Set<string>>(new Set())
+  // Items and accounts changed by hand: all (or only `only`) start ticked.
+  const [changedItems, setChangedItems] = useState<Set<string>>(new Set())
   const [offTargets, setOffTargets] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<number | null>(null)
@@ -76,8 +76,9 @@ export function SharedConfigPanel({ onClose }: { onClose?: () => void }) {
     }
   }, [source, reads])
 
+  const ticked = (item: string) => (!only || item === only) !== changedItems.has(item)
   const sourceName = claude.find((a) => a.id === source)?.name ?? ''
-  const items = (status?.items ?? []).filter((i) => i.count !== null && !offItems.has(i.name))
+  const items = (status?.items ?? []).filter((i) => i.count !== null && ticked(i.name))
   const targets = (status?.targets ?? []).filter((x) => !offTargets.has(x.accountId))
   // Whether some ticked cell is not already "same": otherwise a copy would do nothing.
   const changes = targets.some((x) =>
@@ -140,7 +141,7 @@ export function SharedConfigPanel({ onClose }: { onClose?: () => void }) {
         <p className="text-[13px] text-caution">{t('shared.noTargets')}</p>
       )}
       {status && status.targets.length > 0 && (
-        <table className="w-full border-collapse text-[13.5px]">
+        <table className="w-full border-collapse text-[14px]">
           <thead>
             <tr className="border-b border-border text-left text-[12px] text-faint">
               <th className="px-2 py-1.5 font-medium">{t('shared.item')}</th>
@@ -149,8 +150,7 @@ export function SharedConfigPanel({ onClose }: { onClose?: () => void }) {
                 return (
                   <th key={x.accountId} className="px-2 py-1.5 text-center font-medium">
                     <label className="inline-flex items-center gap-1.5">
-                      <Switch
-                        size="sm"
+                      <Checkbox
                         aria-label={a?.name}
                         checked={!offTargets.has(x.accountId)}
                         onCheckedChange={() => toggle(setOffTargets, x.accountId)}
@@ -171,12 +171,11 @@ export function SharedConfigPanel({ onClose }: { onClose?: () => void }) {
               >
                 <td className="px-2 py-1.5">
                   <label className="flex items-center gap-2">
-                    <Switch
-                      size="sm"
+                    <Checkbox
                       aria-label={item.name}
                       disabled={item.count === null}
-                      checked={item.count !== null && !offItems.has(item.name)}
-                      onCheckedChange={() => toggle(setOffItems, item.name)}
+                      checked={item.count !== null && ticked(item.name)}
+                      onCheckedChange={() => toggle(setChangedItems, item.name)}
                     />
                     <span className="font-mono">{item.name}</span>
                     <span className="text-faint">
@@ -216,7 +215,7 @@ export function SharedConfigPanel({ onClose }: { onClose?: () => void }) {
           {status.hooks.map((h) => (
             <div
               key={`${h.event} ${h.command}`}
-              className="col-start-2 flex gap-2 font-mono text-[12.5px]"
+              className="col-start-2 flex gap-2 font-mono text-[13px]"
             >
               <span className="text-faint">{h.event}</span>
               <span className="text-foreground">{h.command}</span>
@@ -231,22 +230,24 @@ export function SharedConfigPanel({ onClose }: { onClose?: () => void }) {
         <p className="text-[13px] text-green">{t('shared.done', { count: done })}</p>
       )}
       <div className="flex items-center gap-2 text-[13px] text-faint">
-        {t('shared.backupNote')}
+        {status?.targets.length !== 0 && t('shared.backupNote')}
         <div className="ml-auto flex gap-1.5">
           {onClose && (
-            <Button type="button" onClick={onClose} variant="outline">
+            <Button type="button" onClick={onClose} variant="ghost">
               {t(done === null ? 'shared.cancel' : 'shared.close')}
             </Button>
           )}
-          <Button
-            type="button"
-            disabled={busy || !changes}
-            onClick={() => void copy()}
-            variant="default"
-            className="whitespace-nowrap"
-          >
-            {t(busy ? 'shared.copying' : 'shared.copy', { count: targets.length })}
-          </Button>
+          {/* With no other account chosen there is nothing to copy to. */}
+          {targets.length > 0 && (
+            <Button
+              type="button"
+              disabled={busy || !changes}
+              onClick={() => void copy()}
+              className="whitespace-nowrap"
+            >
+              {t(busy ? 'shared.copying' : 'shared.copy', { count: targets.length })}
+            </Button>
+          )}
         </div>
       </div>
     </>

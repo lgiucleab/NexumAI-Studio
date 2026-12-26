@@ -1,44 +1,39 @@
-// Which right-panel tools fit in the activity bar beside the panel toggle, and which go under More.
-// Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
+// Which right-panel tools the bar shows by name, and which go under More.
+// After Orca's activity bar (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
 
-/** One tool button's width, px (Orca's TOP_ACTIVITY_BUTTON_WIDTH). */
-export const TOOL_WIDTH = 36
+/** The tools with a place of their own; another one takes a place only while it shows. */
+const NAMED = 3
 
 /** The More button's width, px. */
-export const MORE_WIDTH = 32
+export const MORE_WIDTH = 60
 
 /** The tools to draw in the bar, and the rest for the More menu, both in their given order. */
 export type ToolFit<T> = { visible: T[]; overflow: T[] }
 
 /**
- * Splits `items` by `available` (the strip's width, px, or null before it is measured) less its
- * horizontal `padding`. All show while they fit; otherwise More is reserved, the shown tool
- * (`active`) is pinned first, and the rest fill in order. Something always shows.
+ * Splits `items` by `available` (the strip's width, px, or null before it is measured): the shown
+ * tool (`active`) first, then the named ones in order while they fit beside More. Something
+ * always shows.
  */
 export function fitTools<T extends string>(
   items: readonly T[],
   available: number | null,
   active: string,
-  padding = 0
+  width: (item: T) => number
 ): ToolFit<T> {
-  if (!available || padding + items.length * TOOL_WIDTH <= available) {
-    return { visible: [...items], overflow: [] }
-  }
-  const shown = new Set<T>(items.filter((i) => i === active))
-  let used = padding + MORE_WIDTH + shown.size * TOOL_WIDTH
-  for (const item of items) {
-    if (item === active) {
+  const room = (available || Infinity) - MORE_WIDTH
+  // The menu tab shows no tool, so on a strip too narrow for any the first one still draws.
+  const shown = new Set<T>([items.find((i) => i === active) ?? items[0]])
+  let used = [...shown].reduce((sum, i) => sum + width(i), 0)
+  for (const item of items.slice(0, NAMED)) {
+    if (shown.has(item)) {
       continue
     }
-    used += TOOL_WIDTH
-    if (used > available) {
+    used += width(item)
+    if (used > room) {
       break
     }
     shown.add(item)
-  }
-  // The menu tab shows no tool, so on a strip too narrow for any the first one still draws.
-  if (shown.size === 0 && items.length > 0) {
-    shown.add(items[0])
   }
   return {
     visible: items.filter((i) => shown.has(i)),

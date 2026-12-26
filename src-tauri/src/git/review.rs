@@ -4,7 +4,9 @@
 //! (`git diff`). Each chunk carries its own patch, which `apply` hands back
 //! to `git apply`; a patch that no longer fits fails there, untouched.
 
-use super::{GIT, GitError, READ_TIMEOUT, WRITE_TIMEOUT, run, run_full};
+use super::{GIT, GitError, READ_TIMEOUT, WRITE_TIMEOUT, run, run_bytes, run_full};
+use crate::files::Op;
+use crate::ssh::place;
 use serde::{Deserialize, Serialize};
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
@@ -110,12 +112,9 @@ pub fn parse(out: &str, kept: bool) -> (bool, Vec<Hunk>) {
 }
 
 /// The repository's top folder: patches and status paths are relative to it.
-pub(super) async fn top(dir: &Path) -> Result<PathBuf, GitError> {
-    Ok(PathBuf::from(
-        run(dir, &["rev-parse", "--show-toplevel"], READ_TIMEOUT)
-            .await?
-            .trim(),
-    ))
+pub async fn top(dir: &Path) -> Result<PathBuf, GitError> {
+    let top = run(dir, &["rev-parse", "--show-toplevel"], READ_TIMEOUT).await?;
+    Ok(place::heard(dir, top.trim_end_matches(['\r', '\n'])))
 }
 
 /// A pathspec for exactly `path` (no globbing, from the top).
@@ -138,8 +137,15 @@ pub(super) async fn top_for(dir: &Path, path: &str) -> Result<PathBuf, GitError>
     top(dir).await
 }
 
-/// `git diff` of one file with fixed prefixes, so patches apply whatever the user's config.
-async fn diff(top: &Path, path: &str, cached: bool) -> Result<String, GitError> {
+/// `git diff` of one file (`extra` says between what), parsed, with fixed prefixes, so patches
+/// apply whatever the user's config. Chunks in another encoding than UTF-8 carry no patch: it
+/// would write what is shown in place of the bytes that can't be.
+async fn diff(
+    top: &Path,
+    path: &str,
+    extra: &[&str],
+    kept: bool,
+) -> Result<(bool, Vec<Hunk>), GitError> {
     let mut args = vec![
         "diff",
         "--no-color",
@@ -151,17 +157,29 @@ async fn diff(top: &Path, path: &str, cached: bool) -> Result<String, GitError> 
         "-U3",
         "--no-renames",
     ];
-    if cached {
-        args.push("--cached");
-    }
+    args.extend(extra);
     let spec = spec(path);
     args.extend(["--", spec.as_str()]);
-    run(top, &args, READ_TIMEOUT).await
+    let args: Vec<&OsStr> = args.iter().map(OsStr::new).collect();
+    let out = run_bytes(OsStr::new(GIT), top, &args, READ_TIMEOUT, None, None).await?;
+    let text = String::from_utf8_lossy(&out);
+    let (binary, mut hunks) = parse(&text, kept);
+    // Borrowed: every byte was valid.
+    if matches!(text, std::borrow::Cow::Owned(_)) {
+        hunks.iter_mut().for_each(|h| h.patch.clear());
+    }
+    Ok((binary, hunks))
 }
 
-/// One file's changes: kept chunks, then the rest. An untracked file is one
-/// added chunk made from its text.
-pub async fn file_diff(dir: &Path, path: &str) -> Result<FileDiff, GitError> {
+/// One file's changes: kept chunks, then the rest; with `base`, all of them since that commit.
+/// An untracked file is one added chunk made from its text. With a `base` or without space
+/// changes, or in another encoding, the chunks carry no patch: they can't be kept or undone.
+pub async fn file_diff(
+    dir: &Path,
+    path: &str,
+    base: Option<&str>,
+    ignore_space: bool,
+) -> Result<FileDiff, GitError> {
     let top = top_for(dir, path).await?;
     let st = run(
         &top,
@@ -169,12 +187,42 @@ pub async fn file_diff(dir: &Path, path: &str) -> Result<FileDiff, GitError> {
         READ_TIMEOUT,
     )
     .await?;
+    let space: &[&str] = if ignore_space { &["-w"] } else { &[] };
     if st.starts_with("??") {
-        return Ok(untracked(&top, path));
+        let snapshot = match base {
+            Some(base) => super::compare::tree(&top, base).await,
+            None => None,
+        };
+        let Some(before) = snapshot else {
+            return untracked(&top, path).await;
+        };
+        // `git diff` with one tree would leave out a file that is not in the index.
+        let now = super::snapshot::take(dir).await?;
+        let since = [&[before.as_str(), now.as_str()], space].concat();
+        let (binary, mut hunks) = diff(&top, path, &since, false).await?;
+        hunks.iter_mut().for_each(|h| h.patch.clear());
+        return Ok(FileDiff {
+            path: path.into(),
+            binary,
+            untracked: false,
+            hunks,
+        });
     }
-    let (b1, mut hunks) = parse(&diff(&top, path, true).await?, true);
-    let (b2, rest) = parse(&diff(&top, path, false).await?, false);
+    let (b1, mut hunks, b2, rest);
+    if let Some(base) = base {
+        let commit = super::compare::commit(&top, base).await?;
+        let since = [&[commit.as_str()], space].concat();
+        (b1, hunks) = diff(&top, path, &since, false).await?;
+        (b2, rest) = (false, vec![]);
+    } else {
+        let kept = [&["--cached"], space].concat();
+        (b1, hunks) = diff(&top, path, &kept, true).await?;
+        (b2, rest) = diff(&top, path, space, false).await?;
+    }
     hunks.extend(rest);
+    if base.is_some() || ignore_space {
+        hunks.iter_mut().for_each(|h| h.patch.clear());
+    }
     Ok(FileDiff {
         path: path.into(),
         binary: b1 || b2,
@@ -184,27 +232,11 @@ pub async fn file_diff(dir: &Path, path: &str) -> Result<FileDiff, GitError> {
 }
 
 /// An untracked file as one all-added chunk; binary when it isn't small text.
-fn untracked(top: &Path, path: &str) -> FileDiff {
-    let file = top.join(path);
-    // Never through a symlink (it could point at anything, credentials
-    // included) and only regular files: a FIFO or device would block or never end.
-    let meta = std::fs::symlink_metadata(&file)
-        .ok()
-        .filter(|m| m.is_file());
-    let text = meta
-        .as_ref()
-        .filter(|m| m.len() <= MAX_NEW_FILE)
-        .and_then(|_| {
-            use std::io::Read;
-            let mut b = Vec::new();
-            std::fs::File::open(&file)
-                .ok()?
-                .take(MAX_NEW_FILE)
-                .read_to_end(&mut b)
-                .ok()?;
-            Some(b)
-        })
-        .and_then(|b| String::from_utf8(b).ok())
+async fn untracked(top: &Path, path: &str) -> Result<FileDiff, GitError> {
+    let (size, bytes) = super::plain(top, path, MAX_NEW_FILE).await?;
+    let text = size
+        .filter(|s| *s <= MAX_NEW_FILE)
+        .and_then(|_| String::from_utf8(bytes).ok())
         .filter(|t| !t.contains('\0'));
     let hunks = text
         .map(|t| {
@@ -227,13 +259,13 @@ fn untracked(top: &Path, path: &str) -> FileDiff {
             }
         })
         .filter(|h| !h.lines.is_empty());
-    FileDiff {
+    Ok(FileDiff {
         path: path.into(),
         // No text to show for a file that has content: binary or too big.
-        binary: hunks.is_none() && meta.is_none_or(|m| m.len() > 0),
+        binary: hunks.is_none() && size.is_none_or(|s| s > 0),
         untracked: true,
         hunks: hunks.into_iter().collect(),
-    }
+    })
 }
 
 /// Keeps, unkeeps or undoes one chunk with its patch.
@@ -280,7 +312,8 @@ pub async fn undo_file(dir: &Path, path: &str) -> Result<(), GitError> {
     }
     // `rm --cached` fails for a file never staged; that is fine.
     let _ = run(&top, &["rm", "-q", "--cached", "--", &spec], WRITE_TIMEOUT).await;
-    std::fs::remove_file(top.join(path)).map_err(|e| GitError::Failed(e.to_string()))
+    let op = Op::Remove { path: path.into() };
+    super::on_file(&top, op, vec![]).await.map(|_| ())
 }
 
 /// Whether anything is kept (staged).
@@ -352,13 +385,13 @@ mod tests {
     #[tokio::test]
     async fn keeping_one_chunk_stages_only_that_chunk() {
         let d = two_edits();
-        let f = file_diff(d.path(), "n.txt").await.unwrap();
+        let f = file_diff(d.path(), "n.txt", None, false).await.unwrap();
         assert_eq!(f.hunks.len(), 2);
         assert!(f.hunks.iter().all(|h| !h.kept));
         apply(d.path(), &f.hunks[0].patch, Action::Keep)
             .await
             .unwrap();
-        let f = file_diff(d.path(), "n.txt").await.unwrap();
+        let f = file_diff(d.path(), "n.txt", None, false).await.unwrap();
         let kept: Vec<bool> = f.hunks.iter().map(|h| h.kept).collect();
         assert_eq!(kept, [true, false]);
         assert!(has_kept(d.path()).await.unwrap());
@@ -371,7 +404,7 @@ mod tests {
     #[tokio::test]
     async fn undo_reverts_one_chunk_in_the_file() {
         let d = two_edits();
-        let f = file_diff(d.path(), "n.txt").await.unwrap();
+        let f = file_diff(d.path(), "n.txt", None, false).await.unwrap();
         apply(d.path(), &f.hunks[1].patch, Action::Undo)
             .await
             .unwrap();
@@ -387,34 +420,59 @@ mod tests {
     async fn a_new_file_is_one_added_chunk_kept_or_deleted_whole() {
         let d = repo_with_commit();
         std::fs::write(d.path().join("new.rs"), "fn a() {}\nfn b() {}\n").unwrap();
-        let f = file_diff(d.path(), "new.rs").await.unwrap();
+        let f = file_diff(d.path(), "new.rs", None, false).await.unwrap();
         assert!(f.untracked);
         assert_eq!(f.hunks.len(), 1);
         let lines: Vec<_> = f.hunks[0].lines.iter().map(|l| (l.kind, l.new)).collect();
         assert_eq!(lines, [('+', Some(1)), ('+', Some(2))]);
         keep_file(d.path(), "new.rs").await.unwrap();
-        let f = file_diff(d.path(), "new.rs").await.unwrap();
+        let f = file_diff(d.path(), "new.rs", None, false).await.unwrap();
         assert!(!f.untracked && f.hunks.iter().all(|h| h.kept));
         undo_file(d.path(), "new.rs").await.unwrap();
         assert!(!d.path().join("new.rs").exists());
     }
 
     #[tokio::test]
+    async fn chunks_of_a_file_in_another_encoding_have_no_patch() {
+        let d = repo_with_commit();
+        // Latin-1's "é" is no UTF-8: a patch made of the shown text would write U+FFFD.
+        std::fs::write(d.path().join("a.txt"), b"caf\xe9\n").unwrap();
+        let f = file_diff(d.path(), "a.txt", None, false).await.unwrap();
+        assert!(!f.binary && !f.hunks.is_empty());
+        assert!(f.hunks.iter().all(|h| h.patch.is_empty()));
+        // A real U+FFFD in valid UTF-8 is a character like any other.
+        std::fs::write(d.path().join("a.txt"), "a\nb\n\u{fffd}\n").unwrap();
+        let f = file_diff(d.path(), "a.txt", None, false).await.unwrap();
+        apply(d.path(), &f.hunks[0].patch, Action::Undo)
+            .await
+            .unwrap();
+        let text = std::fs::read_to_string(d.path().join("a.txt")).unwrap();
+        // CRLF with `core.autocrlf=true` (Windows runners), as above.
+        assert_eq!(text.replace("\r\n", "\n"), "a\nb\n");
+    }
+
+    #[tokio::test]
     async fn undo_file_restores_the_committed_text() {
         let d = two_edits();
-        let f = file_diff(d.path(), "n.txt").await.unwrap();
+        let f = file_diff(d.path(), "n.txt", None, false).await.unwrap();
         apply(d.path(), &f.hunks[0].patch, Action::Keep)
             .await
             .unwrap();
         undo_file(d.path(), "n.txt").await.unwrap();
-        assert!(file_diff(d.path(), "n.txt").await.unwrap().hunks.is_empty());
+        assert!(
+            file_diff(d.path(), "n.txt", None, false)
+                .await
+                .unwrap()
+                .hunks
+                .is_empty()
+        );
         assert!(!has_kept(d.path()).await.unwrap());
     }
 
     #[tokio::test]
     async fn a_stale_patch_fails_and_changes_nothing() {
         let d = two_edits();
-        let f = file_diff(d.path(), "n.txt").await.unwrap();
+        let f = file_diff(d.path(), "n.txt", None, false).await.unwrap();
         std::fs::write(d.path().join("n.txt"), "rewritten\n").unwrap();
         assert!(
             apply(d.path(), &f.hunks[0].patch, Action::Undo)
@@ -430,13 +488,13 @@ mod tests {
     #[tokio::test]
     async fn commit_takes_only_kept_chunks_when_some_are_kept() {
         let d = two_edits();
-        let f = file_diff(d.path(), "n.txt").await.unwrap();
+        let f = file_diff(d.path(), "n.txt", None, false).await.unwrap();
         apply(d.path(), &f.hunks[0].patch, Action::Keep)
             .await
             .unwrap();
         super::super::commit_all(d.path(), "kept").await.unwrap();
         // The unkept edit is still waiting in the file.
-        let f = file_diff(d.path(), "n.txt").await.unwrap();
+        let f = file_diff(d.path(), "n.txt", None, false).await.unwrap();
         assert_eq!(f.hunks.len(), 1);
         assert!(f.hunks[0].lines.iter().any(|l| l.text == "twenty-five"));
     }
@@ -445,7 +503,7 @@ mod tests {
     async fn keep_works_with_zero_context_config() {
         let d = two_edits();
         git(d.path(), &["config", "diff.context", "0"]);
-        let f = file_diff(d.path(), "n.txt").await.unwrap();
+        let f = file_diff(d.path(), "n.txt", None, false).await.unwrap();
         apply(d.path(), &f.hunks[0].patch, Action::Keep)
             .await
             .unwrap();
@@ -455,7 +513,10 @@ mod tests {
     async fn paths_outside_the_repo_are_refused() {
         let d = repo_with_commit();
         for bad in ["../x", "/etc/hosts", "a/../../x"] {
-            assert!(file_diff(d.path(), bad).await.is_err(), "{bad}");
+            assert!(
+                file_diff(d.path(), bad, None, false).await.is_err(),
+                "{bad}"
+            );
             assert!(undo_file(d.path(), bad).await.is_err(), "{bad}");
             assert!(keep_file(d.path(), bad).await.is_err(), "{bad}");
         }
@@ -468,7 +529,7 @@ mod tests {
         let outside = tempfile::tempdir().unwrap();
         std::fs::write(outside.path().join("secret"), "token").unwrap();
         std::os::unix::fs::symlink(outside.path().join("secret"), d.path().join("link")).unwrap();
-        let f = file_diff(d.path(), "link").await.unwrap();
+        let f = file_diff(d.path(), "link", None, false).await.unwrap();
         assert!(
             f.hunks
                 .iter()
@@ -509,7 +570,7 @@ mod tests {
     async fn the_message_diff_covers_only_kept_changes_when_some_are_kept() {
         let d = two_edits();
         std::fs::write(d.path().join("other.txt"), "unkept\n").unwrap();
-        let f = file_diff(d.path(), "n.txt").await.unwrap();
+        let f = file_diff(d.path(), "n.txt", None, false).await.unwrap();
         apply(d.path(), &f.hunks[0].patch, Action::Keep)
             .await
             .unwrap();

@@ -1,0 +1,2 @@
+/* Why the system asks for the microphone (see Info.plist). */
+"NSMicrophoneUsageDescription" = "El dictado convierte lo que dices en texto en este Mac. El audio nunca sale de él.";

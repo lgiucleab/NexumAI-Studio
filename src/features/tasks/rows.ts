@@ -9,6 +9,7 @@ import type { QueueItem, Task, TeamRole } from '../../lib/api'
 import {
   activeLayout,
   activeTab,
+  commandName,
   findSession,
   shownSideChat,
   sideKey,
@@ -104,7 +105,11 @@ function turnStart(state: State, sessionId: string, fallback: number): number {
 function onScreen(state: State) {
   const panes = new Set(
     shownTabs(activeLayout(state)).flatMap((p) =>
-      p.kind === 'draft' || p.kind === 'browser' || p.kind === 'preview'
+      p.kind === 'draft' ||
+      p.kind === 'browser' ||
+      p.kind === 'preview' ||
+      p.kind === 'graph' ||
+      p.kind === 'pr'
         ? []
         : [`${p.kind}:${p.id}`]
     )
@@ -187,7 +192,7 @@ function terminalRows(state: State, shown: ReturnType<typeof onScreen>): Row[] {
         .flat()
         .find((x) => x.id === a)
       if (c && !shown.panes.has(key)) {
-        rows.push({ ...base, kind: 'command', title: c.command, projectId: c.projectId })
+        rows.push({ ...base, kind: 'command', title: commandName(c), projectId: c.projectId })
       }
     } else if (kind === 'terminal') {
       const p = Object.entries(state.terminalsByProject).find(([, l]) => l.some((t) => t.id === a))

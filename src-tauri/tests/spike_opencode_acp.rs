@@ -4,7 +4,7 @@
 //! It checks that OpenCode accepts the model and mode Nexum sets through
 //! `session/set_config_option`, and that a plain turn streams and ends.
 
-use nexum_lib::adapters::opencode::OpenCodeAdapter;
+use nexum_lib::adapters::acp_agent::AcpAdapter;
 use nexum_lib::adapters::{AccountRef, AgentAdapter, ClientKind, SpawnOptions};
 use nexum_lib::events::AgentEvent;
 use std::time::Duration;
@@ -25,7 +25,12 @@ async fn spike_opencode_acp_turn_with_model_and_mode() {
         permission_mode: Some("plan".into()),
         ..Default::default()
     };
-    let mut s = OpenCodeAdapter::default()
+    let adapter = AcpAdapter {
+        client: ClientKind::OpenCode,
+        cli_override: None,
+        extra_env: vec![],
+    };
+    let mut s = adapter
         .spawn(&account, project.path(), options)
         .await
         .expect("spawn");

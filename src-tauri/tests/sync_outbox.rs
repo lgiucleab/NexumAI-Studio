@@ -6,6 +6,7 @@
 use nexum_lib::adapters::ClientKind;
 use nexum_lib::events::AgentEvent;
 use nexum_lib::layouts::{self, Layout};
+use nexum_lib::projects::commands::CommandInput;
 use nexum_lib::sessions::{self, NewSession, SessionMode, SessionStatus, messages};
 use nexum_lib::storage::{Db, migrations};
 use nexum_lib::sync::outbox;
@@ -69,6 +70,7 @@ fn session(db: &Db) -> sessions::Session {
     sessions::create(
         db,
         NewSession {
+            repos: Vec::new(),
             project_id: p.id,
             account_id: a.id,
             client: ClientKind::Claude,
@@ -76,9 +78,13 @@ fn session(db: &Db) -> sessions::Session {
             model: None,
             worktree_path: None,
             branch: None,
+            base: None,
+            link: None,
+            nest_parent_id: None,
             effort: None,
             permission_mode: None,
             use_worktree: false,
+            host: None,
             parent_session_id: None,
         },
     )
@@ -99,13 +105,15 @@ fn each_synced_write_enqueues_once() {
     expect_one(&db, p.id, "project", false);
     assert!(updated_at(&db, "projects", p.id) > 0);
 
-    let c = projects::commands::add(&db, p.id, "cargo test").unwrap();
+    let c =
+        projects::commands::save(&db, None, &CommandInput::terminal(p.id, "cargo test")).unwrap();
     expect_one(&db, c.id, "command", false);
     assert!(updated_at(&db, "commands", c.id) > 0);
 
     let s = sessions::create(
         &db,
         NewSession {
+            repos: Vec::new(),
             project_id: p.id,
             account_id: a.id,
             client: ClientKind::Claude,
@@ -113,9 +121,13 @@ fn each_synced_write_enqueues_once() {
             model: None,
             worktree_path: None,
             branch: None,
+            base: None,
+            link: None,
+            nest_parent_id: None,
             effort: None,
             permission_mode: None,
             use_worktree: false,
+            host: None,
             parent_session_id: None,
         },
     )
@@ -170,7 +182,7 @@ fn each_synced_write_enqueues_once() {
 
     // Removing a project queues a deletion marker for it and every synced
     // child, whose ids the cascade would otherwise destroy.
-    let c2 = projects::commands::add(&db, p.id, "ls").unwrap();
+    let c2 = projects::commands::save(&db, None, &CommandInput::terminal(p.id, "ls")).unwrap();
     let message_id: String = db
         .with(|c| c.query_row("SELECT id FROM messages", [], |r| r.get(0)))
         .unwrap();
@@ -218,6 +230,38 @@ fn nothing_enqueues_while_sync_is_off() {
     projects::remove(&db, s.project_id).unwrap();
     assert!(queued(&db).is_empty());
     assert!(!db.with(outbox::is_enabled).unwrap());
+}
+
+/// A quick command the version before could not read is tried again after the update.
+#[test]
+fn migration_retries_parked_commands() {
+    let d = tempfile::tempdir().unwrap();
+    let path = d.path().join("n.db");
+    {
+        let c = Connection::open(&path).unwrap();
+        c.execute_batch(&format!("PRAGMA key = \"x'{}'\";", hex::encode(KEY)))
+            .unwrap();
+        for sql in &migrations::MIGRATIONS[..22] {
+            c.execute_batch(sql).unwrap();
+        }
+        c.execute_batch(
+            r#"PRAGMA user_version = 22;
+             INSERT INTO sync_state (key, value) VALUES
+                 ('unknown:c', '{"body":{"kind":"command"}}'),
+                 ('unknown:x', '{"body":{"kind":"later"}}'),
+                 ('unknown:y', 'not json');"#,
+        )
+        .unwrap();
+    }
+    let db = Db::open(&path, &KEY).unwrap();
+    let keys: Vec<String> = db
+        .with(|c| {
+            c.prepare("SELECT key FROM sync_state WHERE key LIKE '%:%' ORDER BY key")?
+                .query_map([], |r| r.get(0))?
+                .collect()
+        })
+        .unwrap();
+    assert_eq!(keys, ["orphan:c", "unknown:x", "unknown:y"]);
 }
 
 #[test]
@@ -288,4 +332,29 @@ fn migration_keeps_existing_projects() {
     db.with(|c| c.execute("DELETE FROM projects WHERE id = 'p'", []))
         .unwrap();
     assert_eq!(count("sessions"), 0);
+}
+
+#[test]
+fn what_is_on_a_host_stays_on_this_computer() {
+    let (_d, db) = db(true);
+    let folder = std::env::temp_dir().join(Uuid::now_v7().to_string());
+    let project = projects::add(&db, &folder).unwrap().id;
+    drain(&db);
+    let host = Uuid::now_v7();
+    let account = accounts::on_host(&db, host, ClientKind::Claude, "Box").unwrap();
+    let new = serde_json::json!({
+        "projectId": project, "accountId": account.id, "client": "claude", "title": "t",
+        "worktreePath": nexum_lib::ssh::place::at(host, "/home/me/w"),
+    });
+    let s = sessions::create(&db, serde_json::from_value(new).unwrap()).unwrap();
+    let said = AgentEvent::TextDelta { text: "hi".into() };
+    messages::append(&db, s.id, "assistant", &said).unwrap();
+    sessions::clear_worktree(&db, s.id).unwrap();
+    sessions::set_title(&db, s.id, "u").unwrap();
+    db.with(nexum_lib::sync::merge::enqueue_existing).unwrap();
+    let all = queued(&db);
+    assert!(all.iter().all(|(_, kind, _)| kind == "project"), "{all:?}");
+    drain(&db);
+    sessions::delete(&db, s.id).unwrap();
+    assert_eq!(queued(&db), vec![]);
 }

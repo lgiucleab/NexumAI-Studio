@@ -1,6 +1,7 @@
 //! The sync engine: pushes the outbox, pulls remote changes and applies them.
 //!
-//! - **Push** reads the outbox in batches of `PUSH_MAX`, encodes each record's
+//! - **Push** reads the outbox in batches of `PUSH_MAX`, deletions first and
+//!   apart (a full store takes nothing else, and they free space), encodes each record's
 //!   current state, seals it under the newest epoch key (so a queued change is
 //!   always re-encrypted under the newest key) and removes outbox rows only
 //!   for ids the server accepted. A refusal under an older epoch fetches this
@@ -154,7 +155,8 @@ pub struct PushReport {
 /// What `pull_once` did.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct PullReport {
-    /// Records applied (including unchanged and parked ones).
+    /// Records that changed local data: not unchanged ones (this device's own
+    /// coming back) nor parked ones.
     pub applied: usize,
     /// Pages read.
     pub pages: usize,
@@ -244,10 +246,7 @@ impl Engine {
                         return Err(e);
                     }
                     self.sink.error(&e);
-                    if matches!(
-                        e,
-                        SyncError::Wiped | SyncError::Removed | SyncError::ProRequired
-                    ) {
+                    if matches!(e, SyncError::Wiped | SyncError::Removed) {
                         return Err(e);
                     }
                 }
@@ -275,12 +274,12 @@ impl Engine {
         let generation = self.generation().await?;
         // Keyset position, so rows that stay queued (refused) are not re-read
         // forever within one call.
-        let mut after = (i64::MIN, String::new());
+        let mut after = (false, i64::MIN, String::new());
         let mut retried = false;
         loop {
             let rows = self.db.with(|c| read_outbox(c, &after))?;
             let Some(last) = rows.last() else { break };
-            let next = (last.queued_at, last.id.to_string());
+            let next = (!last.deleted, last.queued_at, last.id.to_string());
             let (epoch, sealed, nothing_to_send) = self.seal_batch(me, &rows)?;
             self.db.tx(|c| dequeue(c, &nothing_to_send))?;
             if sealed.is_empty() {
@@ -335,6 +334,7 @@ impl Engine {
         if self.device_id().is_none() {
             return Ok(PullReport::default());
         }
+        self.db.tx(records::reread_unknown)?;
         let mut report = PullReport::default();
         loop {
             let (stored, cursor) = self
@@ -348,8 +348,8 @@ impl Engine {
             let full = page.records.len() == PULL_MAX as usize;
             let opened = self.open_all(page.records).await?;
             report.applied += self.in_tx(|c| {
-                let n = self.apply_all(c, opened)?;
-                records::retry_orphans(c, &self.data_dir)?;
+                let mut n = self.apply_all(c, opened)?;
+                n += records::retry_orphans(c, &self.data_dir)?;
                 set_state(c, "cursor", page.cursor)?;
                 set_state(c, "generation", page.generation)?;
                 Ok(n)
@@ -555,7 +555,7 @@ impl Engine {
     /// `noepoch:<id>` (the record), unreadable ones as `unknown:<id>` (the
     /// record, still sealed, with a null body). A record `apply` refuses as
     /// invalid (a header that disagrees with its body) is skipped so one bad
-    /// row can't stall sync.
+    /// row can't stall sync. Returns how many changed local data.
     fn apply_all(
         &self,
         c: &Connection,
@@ -575,13 +575,12 @@ impl Engine {
                     c.execute("DELETE FROM sync_state WHERE key = ?1", [&key])?;
                     let value = serde_json::json!({ "remote": remote, "body": null });
                     put_state(c, &format!("unknown:{}", remote.id), &value.to_string())?;
-                    n += 1;
                     continue;
                 }
             };
             c.execute("DELETE FROM sync_state WHERE key = ?1", [&key])?;
             match records::apply(c, &self.data_dir, remote, body) {
-                Ok(_) => n += 1,
+                Ok(a) => n += usize::from(a.changed()),
                 Err(SyncError::Invalid(_)) => {}
                 Err(e) => return Err(e),
             }
@@ -610,11 +609,7 @@ impl Engine {
         if opened.is_empty() {
             return Ok(0);
         }
-        self.in_tx(|c| {
-            let n = self.apply_all(c, opened)?;
-            records::retry_orphans(c, &self.data_dir)?;
-            Ok(n)
-        })
+        self.in_tx(|c| Ok(self.apply_all(c, opened)? + records::retry_orphans(c, &self.data_dir)?))
     }
 
     /// Runs `f` in one transaction, rolled back if it fails.
@@ -653,22 +648,29 @@ impl Engine {
     }
 }
 
-/// Up to `PUSH_MAX` outbox rows after `after` (queued_at, record id).
-fn read_outbox(c: &Connection, after: &(i64, String)) -> rusqlite::Result<Vec<Queued>> {
+/// Up to `PUSH_MAX` outbox rows after `after` (whether it is live, queued_at,
+/// record id): deletions first, and never together with live rows, which a
+/// full store refuses with their whole batch.
+fn read_outbox(c: &Connection, after: &(bool, i64, String)) -> rusqlite::Result<Vec<Queued>> {
     let mut st = c.prepare(
         "SELECT record_id, kind, deleted, queued_at FROM sync_outbox
-         WHERE (queued_at, record_id) > (?1, ?2)
-         ORDER BY queued_at, record_id LIMIT ?3",
+         WHERE (NOT deleted, queued_at, record_id) > (?1, ?2, ?3)
+         ORDER BY NOT deleted, queued_at, record_id LIMIT ?4",
     )?;
-    st.query_map(params![after.0, after.1, PUSH_MAX as i64], |r| {
-        Ok(Queued {
-            id: storage::uuid_from(&r.get::<_, String>(0)?)?,
-            kind: enum_from(&r.get::<_, String>(1)?)?,
-            deleted: r.get(2)?,
-            queued_at: r.get(3)?,
-        })
-    })?
-    .collect()
+    let mut rows: Vec<Queued> = st
+        .query_map(params![after.0, after.1, after.2, PUSH_MAX as i64], |r| {
+            Ok(Queued {
+                id: storage::uuid_from(&r.get::<_, String>(0)?)?,
+                kind: enum_from(&r.get::<_, String>(1)?)?,
+                deleted: r.get(2)?,
+                queued_at: r.get(3)?,
+            })
+        })?
+        .collect::<rusqlite::Result<_>>()?;
+    if rows.first().is_some_and(|q| q.deleted) {
+        rows.truncate(rows.partition_point(|q| q.deleted));
+    }
+    Ok(rows)
 }
 
 /// Removes outbox rows, each only if it wasn't re-queued since it was read

@@ -1,0 +1,32 @@
+/* A notebook's HTML outputs (pandas tables mostly), drawn like Jupyter's in the app's colors. */
+.notebook-html {
+  /* What a cell puts out stays inside its own box, whatever its styles say. */
+  contain: layout paint;
+  overflow-x: auto;
+  font-size: 12.5px;
+}
+.notebook-html table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.notebook-html :is(th, td) {
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+}
+.notebook-html th {
+  font-weight: 600;
+}
+.notebook-html :is(img, svg) {
+  max-width: 100%;
+  height: auto;
+}
+.notebook-html a {
+  text-decoration: underline;
+}
+
+/* Cells far from view aren't laid out: a long notebook opens at once. */
+.notebook-cell {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 80px;
+}

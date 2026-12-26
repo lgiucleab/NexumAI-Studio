@@ -1,13 +1,15 @@
 /**
  * The app rail (spec steps 4.1 and 4.5; portions ported from Orca, https://github.com/stablyai/orca,
- * MIT, Copyright (c) 2026 Lovecast Inc., `components/app-rail/`): a 40 px column on the shell
- * frame at the window's left edge, below the header row the traffic lights use. Workspaces, the
- * pinned rail pages, then "…" for the others and Customize rail (pin or unpin a page); Settings
- * and the profile menu at the foot. Activity and Automations join when Phases 3 and 4 build them.
+ * MIT, Copyright (c) 2026 Lovecast Inc., `components/app-rail/`): a 68 px column on the shell
+ * frame at the window's left edge, below the header row the traffic lights use, each button with
+ * its name under the icon (approved UI audit). Chats, the pinned rail pages, then More for the
+ * others and Customize rail (pin or unpin a page); Settings and the profile menu at the foot.
  */
 import { DropdownMenu as M } from 'radix-ui'
 import {
   BlocksIcon,
+  BotIcon,
+  CalendarClockIcon,
   CheckIcon,
   ChevronRightIcon,
   EllipsisIcon,
@@ -32,15 +34,17 @@ import { ProfileMenu } from '../sidebar/ProfileMenu'
 import { useTour } from '../tours/useTour'
 import { ActivityRailIcon } from '../activity/ActivityHeader'
 
-/** Orca's rail icon size and stroke. */
-const ICON = { size: 15, strokeWidth: 1.75, 'aria-hidden': true } as const
+/** The rail icons' size and stroke. */
+const ICON = { size: 18, strokeWidth: 1.75, 'aria-hidden': true } as const
 
 /** Each page's icon. */
 const PAGE_ICON: Record<RailPageId, ReactNode> = {
   activity: <ActivityRailIcon {...ICON} />,
   tasks: <ListTodoIcon {...ICON} />,
+  automations: <CalendarClockIcon {...ICON} />,
   compare: <GitCompareArrowsIcon {...ICON} />,
   teams: <UsersRoundIcon {...ICON} />,
+  bots: <BotIcon {...ICON} />,
   usage: <GaugeIcon {...ICON} />,
   plugins: <BlocksIcon {...ICON} />,
   skills: <SparklesIcon {...ICON} />,
@@ -54,13 +58,19 @@ const ITEM =
 const SURFACE =
   'z-50 min-w-[200px] rounded-lg border border-floating-border bg-floating-surface p-1 shadow-floating'
 
-/** One 28 px rail button with its tooltip (Orca's AppRailButton). */
+/** One rail button: its icon and `text` under it, with the whole name in a tooltip. */
 function RailButton({
   label,
+  text = label,
   active = false,
   children,
   ...props
-}: { label: string; active?: boolean; children: ReactNode } & ComponentPropsWithoutRef<'button'>) {
+}: {
+  label: string
+  text?: string
+  active?: boolean
+  children: ReactNode
+} & ComponentPropsWithoutRef<'button'>) {
   return (
     // A menu trigger passes its props (and ref) through here onto the button.
     <Tooltip delayDuration={300}>
@@ -71,7 +81,7 @@ function RailButton({
           aria-label={label}
           aria-current={active ? 'page' : undefined}
           className={cn(
-            'flex size-7 shrink-0 items-center justify-center rounded-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-muted-foreground',
+            'flex w-16 shrink-0 flex-col items-center gap-0.5 rounded-lg pt-1.5 pb-1 text-[11px] leading-4 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
             // Svg opacity, not an alpha colour: per-stroke alpha brightens where strokes overlap.
             active
               ? 'bg-foreground/10 text-foreground'
@@ -79,6 +89,7 @@ function RailButton({
           )}
         >
           {children}
+          <span className="w-full truncate text-center">{text}</span>
         </button>
       </TooltipTrigger>
       <TooltipContent side="right" sideOffset={6}>
@@ -102,14 +113,17 @@ export function AppRail() {
     useApp.getState().setScreen('work')
   }
   const current = (page: string) => screen === page && !settingsOpen
-  // First-run installs meet the rail through its tour, on the workspaces.
-  useTour('rail', screen === 'work' && !settingsOpen)
+  // An open page has its own button, also when it lives under More.
+  const shown = RAIL_PAGES.filter((p) => pinned.includes(p) || current(p))
+  // First-run installs meet the rail through its tour, once the first questions are answered.
+  const started = useApp((s) => s.projects.length > 0)
+  useTour('rail', started && screen === 'work' && !settingsOpen)
   return (
     <nav
       aria-label={t('rail.label')}
-      className="flex w-10 flex-none flex-col items-center justify-between bg-shell-frame pt-[calc(var(--app-header-height)+0.5rem)] pb-1"
+      className="flex w-17 flex-none flex-col items-center justify-between gap-1 bg-shell-frame pt-[calc(var(--app-header-height)+0.5rem)] pb-1"
     >
-      <div className="flex flex-col items-center gap-3.5">
+      <div className="flex min-h-0 [scrollbar-width:none] flex-col items-center gap-1 overflow-y-auto">
         <RailButton
           label={t('rail.workspaces')}
           data-rail-item="work"
@@ -118,10 +132,11 @@ export function AppRail() {
         >
           <LayersIcon {...ICON} />
         </RailButton>
-        {pinned.map((page) => (
+        {shown.map((page) => (
           <RailButton
             key={page}
             label={t(`rail.pages.${page}`)}
+            text={page === 'usage' || page === 'automations' ? t(`rail.short.${page}`) : undefined}
             data-rail-item={page}
             active={current(page)}
             onClick={() => openRailPage(page)}
@@ -131,7 +146,7 @@ export function AppRail() {
         ))}
         <M.Root>
           <M.Trigger asChild>
-            <RailButton label={t('rail.more')} data-rail-item="more">
+            <RailButton label={t('rail.more')} text={t('rail.short.more')} data-rail-item="more">
               <EllipsisIcon {...ICON} />
             </RailButton>
           </M.Trigger>
@@ -190,7 +205,7 @@ export function AppRail() {
           </M.Portal>
         </M.Root>
       </div>
-      <div className="flex flex-col items-center gap-3.5">
+      <div className="flex flex-col items-center gap-1.5">
         <RailButton label={t('settings.title')} active={settingsOpen} onClick={() => show()}>
           <SettingsIcon {...ICON} />
         </RailButton>

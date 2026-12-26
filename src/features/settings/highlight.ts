@@ -10,6 +10,14 @@ const HIGHLIGHT_MS = 3000
 /** Lazy sections may take a few frames to show their rows. */
 const MAX_FRAMES = 60
 
+/** Opens every fold around `row`, and the one it is. */
+function openFolds(row: Element) {
+  for (let fold = row.closest('details'); fold;) {
+    fold.open = true
+    fold = fold.parentElement?.closest('details') ?? null
+  }
+}
+
 /** Returns `highlight(id)`: tints row `id` of the shown section, once it renders. */
 export function useTargetHighlight(): (id: string | null) => void {
   const [target, setTarget] = useState<{ id: string; n: number } | null>(null)
@@ -24,11 +32,16 @@ export function useTargetHighlight(): (id: string | null) => void {
     const find = () => {
       row = document.querySelector(`[data-setting="${CSS.escape(target.id)}"]`)
       if (!row) {
+        // A closed fold makes its rows when it opens; the next frame finds them.
+        document
+          .querySelector<HTMLDetailsElement>(`details[data-holds~="${CSS.escape(target.id)}"]`)
+          ?.setAttribute('open', '')
         if (++frame < MAX_FRAMES) {
           raf = requestAnimationFrame(find)
         }
         return
       }
+      openFolds(row)
       row.scrollIntoView?.({ block: 'center' })
       row.classList.add(HIGHLIGHT_CLASS)
       timer = setTimeout(() => row?.classList.remove(HIGHLIGHT_CLASS), HIGHLIGHT_MS)

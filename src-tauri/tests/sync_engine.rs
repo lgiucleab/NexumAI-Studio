@@ -14,7 +14,7 @@ use nexum_lib::adapters::ClientKind;
 use nexum_lib::events::AgentEvent;
 use nexum_lib::sessions::{self, NewSession, messages};
 use nexum_lib::sync::SyncError;
-use nexum_lib::sync::crypto::{SymKey, seal};
+use nexum_lib::sync::crypto::{SymKey, open, seal};
 use nexum_lib::sync::engine::{Signal, SinkEvent};
 use nexum_lib::sync::fake_server::FakeServer;
 use nexum_lib::sync::keys::EntryState;
@@ -161,6 +161,7 @@ async fn server_never_sees_plaintext() {
     let s = sessions::create(
         &a.db,
         NewSession {
+            repos: Vec::new(),
             project_id: p.id,
             account_id: acc.id,
             client: ClientKind::Claude,
@@ -168,9 +169,13 @@ async fn server_never_sees_plaintext() {
             model: None,
             worktree_path: None,
             branch: None,
+            base: None,
+            link: None,
+            nest_parent_id: None,
             effort: None,
             permission_mode: None,
             use_worktree: false,
+            host: None,
             parent_session_id: None,
         },
     )
@@ -375,21 +380,17 @@ async fn poison_outbox_row_does_not_block_others_or_pull() {
     assert!(projects::get(&a.db, from_b.id).unwrap().is_some());
 }
 
+/// The key of epoch 1, as `dev` holds it.
+fn epoch_1(dev: &Dev) -> SymKey {
+    let keys = dev.keys.read().unwrap();
+    SymKey(keys.as_ref().unwrap().epochs.get(1).unwrap().0)
+}
+
 #[tokio::test]
 async fn unreadable_body_is_parked_as_unknown() {
     let server = FakeServer::new();
     let (_a, b, _) = pair(&server, "u").await;
-    let key = SymKey(
-        b.keys
-            .read()
-            .unwrap()
-            .as_ref()
-            .unwrap()
-            .epochs
-            .get(1)
-            .unwrap()
-            .0,
-    );
+    let key = epoch_1(&b);
     let id = Uuid::now_v7();
     let record = RemoteRecord {
         id,
@@ -411,4 +412,85 @@ async fn unreadable_body_is_parked_as_unknown() {
         })
         .unwrap();
     assert_eq!(parked, 1);
+}
+
+/// A device's own records come back by pull; nothing changed, so the UI is
+/// not told to reload.
+#[tokio::test]
+async fn own_records_coming_back_are_not_a_change() {
+    let server = FakeServer::new();
+    let (a, _b, _) = pair(&server, "u").await;
+    a.session();
+    let gone = projects::add(&a.db, &tmp_path("gone")).unwrap();
+    a.engine.push_once().await.unwrap();
+    projects::remove(&a.db, gone.id).unwrap();
+    a.engine.push_once().await.unwrap();
+    assert_eq!(a.engine.pull_once().await.unwrap().applied, 0);
+    assert!(!a.events().contains(&SinkEvent::Changed));
+}
+
+/// A full store refuses new data but takes deletions, so they go out first
+/// and alone, and free the space.
+#[tokio::test]
+async fn deletions_go_out_first_when_the_store_is_full() {
+    let server = FakeServer::new();
+    let (a, _b, _) = pair(&server, "u").await;
+    let old = projects::add(&a.db, &tmp_path("old")).unwrap();
+    a.engine.push_once().await.unwrap();
+    projects::add(&a.db, &tmp_path("new")).unwrap();
+    projects::remove(&a.db, old.id).unwrap();
+    a.transport.mode.store(FULL, Ordering::SeqCst);
+    let err = a.engine.push_once().await.unwrap_err();
+    assert_eq!(err.code(), "sync.storage_full");
+    assert_eq!(a.queued(), 1, "only the new project still waits");
+    let page = server.user("u").pull(0, 500).await.unwrap();
+    assert!(page.records.iter().any(|r| r.id == old.id && r.deleted));
+}
+
+/// What an older version parked is read again after an update: known kinds
+/// with new values, and records whose body it couldn't read at all.
+#[tokio::test]
+async fn parked_unknown_records_are_read_again_after_an_update() {
+    let server = FakeServer::new();
+    let (a, b, _) = pair(&server, "u").await;
+    let s = a.session();
+    a.engine.push_once().await.unwrap();
+    let key = epoch_1(&b);
+    // As the older version left them: all pulled, none understood.
+    let sealed = server.user("u").pull(0, 500).await.unwrap();
+    b.engine.pull_once().await.unwrap();
+    b.db.tx(|c| {
+        for t in ["sessions", "projects", "accounts"] {
+            c.execute(&format!("DELETE FROM {t}"), [])?;
+        }
+        for r in &sealed.records {
+            let body = if r.id == s.id {
+                serde_json::Value::Null
+            } else {
+                let plain = open(&key, &record_aad(r.id, r.epoch), &r.sealed).unwrap();
+                serde_json::from_slice(&plain).unwrap()
+            };
+            let parked = serde_json::json!({ "remote": r, "body": body });
+            c.execute(
+                "INSERT INTO sync_state (key, value) VALUES (?1, ?2)",
+                [format!("unknown:{}", r.id), parked.to_string()],
+            )?;
+        }
+        Ok(())
+    })
+    .unwrap();
+    b.engine.pull_once().await.unwrap();
+    assert!(
+        sessions::get(&b.db, s.id).unwrap().is_none(),
+        "this version already read them once"
+    );
+    b.db.with(|c| {
+        c.execute(
+            "UPDATE sync_state SET value = '0.0.1' WHERE key = 'read_by'",
+            [],
+        )
+    })
+    .unwrap();
+    b.engine.pull_once().await.unwrap();
+    assert!(sessions::get(&b.db, s.id).unwrap().is_some());
 }

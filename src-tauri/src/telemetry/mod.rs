@@ -81,6 +81,8 @@ pub enum ErrorClass {
 #[serde(rename_all = "snake_case")]
 pub enum AddMethod {
     Folder,
+    Clone,
+    Empty,
 }
 
 /// A setting and its new value, for settings with fixed choices only.
@@ -177,10 +179,13 @@ pub struct Status {
     pub enabled: bool,
     /// Whether this build and this computer can send at all.
     pub available: bool,
-    /// The environment variable that turned it off on this computer, if one did.
+    /// The environment variable that turned it off on this computer, if one did, or `policy`.
     pub blocked_by: Option<String>,
     pub install_id: String,
 }
+
+/// `blocked_by` when the organization turned it off.
+const BY_POLICY: &str = "policy";
 
 /// The environment variable that turns telemetry off here, if any.
 pub fn blocked_by(env: impl Fn(&str) -> Option<String>) -> Option<&'static str> {
@@ -390,7 +395,11 @@ static GLOBAL: OnceLock<Telemetry> = OnceLock::new();
 pub fn start(data_dir: &Path) {
     // An empty variable at build time means no key, like an unset one.
     let key = option_env!("NEXUM_POSTHOG_KEY").filter(|k| !k.is_empty());
-    let blocked = blocked_by(|name| std::env::var(name).ok());
+    let blocked = if crate::policy::get().no_telemetry {
+        Some(BY_POLICY)
+    } else {
+        blocked_by(|name| std::env::var(name).ok())
+    };
     let t = GLOBAL.get_or_init(|| Telemetry::open(data_dir, key, blocked, Box::new(post)));
     t.track(Event::AppOpened);
 }

@@ -6,6 +6,7 @@ import type { Account } from '../../lib/api'
 const { default: en } = await import('../../i18n/en.json')
 const { useApp, initialState } = await import('../../stores/app')
 const { loadBar, useBar } = await import('./prefs')
+const { useAwake } = await import('./awake')
 const { BarSettings } = await import('./BarSettings')
 
 beforeEach(() => {
@@ -23,4 +24,7 @@ test('a switch hides the whole bar, and one per item hides that item', () => {
   expect(useBar.getState().items).not.toContain('claude')
   expect(screen.queryByRole('switch', { name: /Codex/ })).toBeNull()
   expect(screen.getByRole('switch', { name: en.statusBar.item.ports })).toBeChecked()
+  // The computer is kept awake from here; the bar only says so while it is on.
+  fireEvent.click(screen.getByRole('switch', { name: en.statusBar.awake.title }))
+  expect(useAwake.getState().mode).toBe('on')
 })

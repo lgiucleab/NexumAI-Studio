@@ -300,3 +300,41 @@ async fn claude_setup_runs_the_cli_directly_with_values_on_stdin() {
         ["plugin", "configure", "tool@market", "--values-stdin"]
     );
 }
+
+/// A switch or an update re-reads the list, but asks only about the plugins it does not know.
+#[tokio::test]
+async fn what_a_plugin_brings_is_asked_once() {
+    let d = tempfile::tempdir().unwrap();
+    let db = Db::open(&d.path().join("n.db"), &[7; 32]).unwrap();
+    let acc = account(ClientKind::Claude);
+    let f = |n: &str| common::fixture("claude", &format!("market/{n}"));
+    let (list, plain) = (f("installed.json"), f("details_plain.txt"));
+    let known = std::fs::read_to_string(&list).unwrap();
+    let count = serde_json::from_str::<Vec<serde_json::Value>>(&known)
+        .unwrap()
+        .len();
+    let mut answers = vec![list.clone()];
+    answers.extend(std::iter::repeat_n(plain, count));
+    answers.push(list);
+    let ctx = Ctx {
+        account: &acc,
+        cli: Some(common::fake_cli()),
+        db: &db,
+        data_dir: d.path(),
+        home: d.path(),
+        fetcher: &Gallery,
+        now: chrono::Utc::now(),
+        extra_env: fake_env(d.path(), &answers),
+    };
+    let state = MarketState::default();
+    let first = items(&ctx, &state, View::Installed, Section::Plugins, "", false)
+        .await
+        .unwrap();
+    assert_eq!(runs(d.path()), 1 + count);
+    state.invalidate(acc.id);
+    let again = items(&ctx, &state, View::Installed, Section::Plugins, "", false)
+        .await
+        .unwrap();
+    assert_eq!(runs(d.path()), 2 + count, "only the list is read again");
+    assert_eq!(first, again);
+}

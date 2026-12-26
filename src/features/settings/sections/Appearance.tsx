@@ -1,29 +1,12 @@
 /**
- * Settings → Appearance: the theme (match system, dark or light), the language and the UI zoom
- * (Orca's), all kept on this device.
+ * Settings → Appearance: the theme (match system, dark or light), the colors, the UI zoom (Orca's)
+ * and the chat's text size; then the rest of the chat's text, the terminal's colors, the app's
+ * icon, the status bar and the pet. All kept on this device.
  */
 import { MinusIcon, PlusIcon, RotateCcwIcon } from 'lucide-react'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
-import {
-  LANGUAGES,
-  NATIVE_NAMES,
-  detectLanguage,
-  isMachineTranslated,
-  languageChoice,
-  setLanguage,
-  type LanguageChoice
-} from '../../../i18n'
-import { track } from '../../../lib/telemetry'
-import { isMac, modLabel } from '../../../lib/platform'
+import { useKeyText } from '../../../lib/keyboard/shortcuts'
 import { setTheme, useThemePref, type ThemePref } from '../../../lib/theme'
 import {
   setZoom,
@@ -36,81 +19,80 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { setPet, usePet } from '../../pet/settings'
 import { BarSettings } from '../../statusbar/BarSettings'
-import { ROWS, Segmented, SettingRow } from '../rows'
+import { FoldRow, MoreOptions, ROWS, Segmented, SettingRow } from '../rows'
+import { AppColors } from './AppColors'
+import { AppIconRow } from './AppIconRow'
+import { CHAT_LOOK_ROWS, ChatLook, ChatTextSize } from './ChatLook'
+import { TerminalColors } from './TerminalColors'
 
-/** The Appearance section. */
+/** The Appearance page. */
 export function AppearanceSection() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  // An em dash stands for no keys.
+  const zoomIn = useKeyText('zoomIn') ?? '—'
+  const zoomOut = useKeyText('zoomOut') ?? '—'
   const theme = useThemePref()
-  // Kept here too: choosing System when it resolves to the shown language changes nothing i18next reports.
-  const [choice, setChoice] = useState(languageChoice)
-  /** Remembers and applies a language choice. */
-  const choose = (v: string) => {
-    setChoice(v as LanguageChoice)
-    void setLanguage(v as LanguageChoice)
-    track({
-      event: 'setting_changed',
-      properties: { setting: 'language', value: v as LanguageChoice }
-    })
-  }
   return (
-    <div className={ROWS}>
-      <SettingRow id="theme" title={t('settings.theme')}>
-        <Segmented
-          label={t('settings.theme')}
-          value={theme}
-          onChange={setTheme}
-          options={(['system', 'dark', 'light'] as ThemePref[]).map((v) => ({
-            value: v,
-            label: t(`settings.${v}`)
-          }))}
-        />
-      </SettingRow>
-      <SettingRow id="language" title={t('settings.language')}>
-        <div className="flex flex-col items-end gap-1.5">
-          <Select value={choice} onValueChange={choose}>
-            <SelectTrigger size="sm" aria-label={t('settings.language')} className="min-w-[190px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="system">
-                {t('settings.languageSystem')}
-                <span className="ml-2 text-muted-foreground">{NATIVE_NAMES[detectLanguage()]}</span>
-              </SelectItem>
-              {LANGUAGES.map((l) => (
-                <SelectItem key={l} value={l}>
-                  {NATIVE_NAMES[l]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {isMachineTranslated(i18n.language) && (
-            <p className="max-w-[260px] text-right text-[12.5px] text-muted-foreground">
-              {t('settings.machineTranslated')}
-            </p>
-          )}
-        </div>
-      </SettingRow>
-      <SettingRow
-        id="zoom"
-        title={t('settings.uiZoom.title')}
-        description={t('settings.uiZoom.description', {
-          // "⌘ =" on a Mac, "Ctrl+=" elsewhere (modLabel already ends in + there).
-          zoomIn: `${modLabel}${isMac ? ' ' : ''}=`,
-          zoomOut: `${modLabel}${isMac ? ' ' : ''}−`
-        })}
-      >
-        <ZoomControl />
-      </SettingRow>
-      <SettingRow
-        id="pet"
-        title={t('settings.pet.title')}
-        description={t('settings.pet.description')}
-      >
-        <PetSwitch />
-      </SettingRow>
-      <BarSettings />
-    </div>
+    <>
+      <div className={ROWS}>
+        <SettingRow id="theme" title={t('settings.theme')}>
+          <Segmented
+            label={t('settings.theme')}
+            value={theme}
+            onChange={setTheme}
+            options={(['system', 'dark', 'light'] as ThemePref[]).map((v) => ({
+              value: v,
+              label: t(`settings.${v}`)
+            }))}
+          />
+        </SettingRow>
+        <AppColors />
+        <SettingRow
+          id="zoom"
+          title={t('settings.uiZoom.title')}
+          description={t('settings.uiZoom.description', {
+            zoomIn,
+            zoomOut
+          })}
+        >
+          <ZoomControl />
+        </SettingRow>
+        <ChatTextSize />
+        <FoldRow
+          title={t('settings.chat.look')}
+          description={t('settings.chat.lookHint')}
+          holds={CHAT_LOOK_ROWS}
+        >
+          <ChatLook />
+        </FoldRow>
+        <FoldRow
+          title={t('settings.terminal.colorsTitle')}
+          description={t('settings.terminal.colorsDescription')}
+          holds={['terminalColors']}
+        >
+          <TerminalColors />
+        </FoldRow>
+        <FoldRow
+          title={t('statusBar.settings.title')}
+          description={t('statusBar.settings.description')}
+          holds={['statusBar']}
+        >
+          <div className={ROWS}>
+            <BarSettings />
+          </div>
+        </FoldRow>
+      </div>
+      <MoreOptions>
+        <AppIconRow />
+        <SettingRow
+          id="pet"
+          title={t('settings.pet.title')}
+          description={t('settings.pet.description')}
+        >
+          <PetSwitch />
+        </SettingRow>
+      </MoreOptions>
+    </>
   )
 }
 

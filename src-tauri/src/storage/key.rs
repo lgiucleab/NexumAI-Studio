@@ -1,6 +1,7 @@
 //! The database key: Nexum's OWN 32 random bytes, kept in the OS secret store
 //! (macOS Keychain, Windows Credential Manager, Linux Secret Service) through
-//! the `keyring` crate. This is never a CLI credential, and this is the only
+//! the `keyring` crate; beside it, the keys the user pasted for Linear and Jira
+//! (`issues`). None is ever a CLI credential, and this is the only
 //! file allowed to use the OS secret store (`tests/guard_credentials.rs`).
 
 use super::{Db, StorageError};
@@ -47,6 +48,33 @@ impl KeyStore for OsKeyStore {
 /// Nexum's entry in the OS secret store.
 fn entry() -> Result<keyring::Entry, StorageError> {
     keyring::Entry::new(SERVICE, ENTRY).map_err(unavailable)
+}
+
+/// A key the user pasted for Linear, Jira or a Telegram bot (CLAUDE.md, rule 1), under `name`.
+fn login_entry(name: &str) -> Result<keyring::Entry, StorageError> {
+    keyring::Entry::new(SERVICE, &format!("login-{name}")).map_err(unavailable)
+}
+
+/// The key kept for the service `name`; None when there is none.
+pub fn login(name: &str) -> Result<Option<String>, StorageError> {
+    match login_entry(name)?.get_password() {
+        Ok(secret) => Ok(Some(secret)),
+        Err(keyring::Error::NoEntry) => Ok(None),
+        Err(e) => Err(unavailable(e)),
+    }
+}
+
+/// Keeps `secret` for the service `name`, or forgets it.
+pub fn set_login(name: &str, secret: Option<&str>) -> Result<(), StorageError> {
+    let entry = login_entry(name)?;
+    let done = match secret {
+        Some(secret) => entry.set_password(secret),
+        None => entry.delete_credential(),
+    };
+    match done {
+        Err(keyring::Error::NoEntry) => Ok(()),
+        done => done.map_err(unavailable),
+    }
 }
 
 /// Wraps any secret-store failure as `KeyUnavailable`.

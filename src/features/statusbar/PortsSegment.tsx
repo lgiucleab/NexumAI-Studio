@@ -1,8 +1,8 @@
 /**
- * The 🔌 segment (Orca's `PortsStatusSegment`): the number of ports your
- * projects listen on; its popover lists them by project, then the rest under
+ * The 🔌 segment (Orca's `PortsStatusSegment`): how many servers your
+ * projects run, and nothing while there is none (nor a connected host); its popover lists them by project, then the rest under
  * a folded "External Ports". A row opens its address in a browser tab of the
- * active project, or copies it.
+ * active project, or copies it. Below them, the ports of the connected SSH hosts.
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
 import { ChevronDown, ChevronRight, Copy, ExternalLink, LoaderCircle, Plug } from 'lucide-react'
@@ -12,6 +12,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/pop
 import type { Port } from '../../lib/api'
 import { copyText } from '../../lib/toast'
 import { useApp } from '../../stores/app'
+import { isOn, useHosts } from '../../stores/hosts'
+import { HostPorts } from '../ssh/HostPorts'
 import { scanPorts, usePorts } from './portScan'
 
 /** The address without its scheme, as Orca shows and copies it. */
@@ -26,6 +28,7 @@ function openInBrowser(url: string) {
 export function PortsSegment() {
   const { t } = useTranslation()
   const { scan, busy } = usePorts()
+  const hosts = useHosts((s) => s.list)
   const [open, setOpen] = useState(false)
   const [external, setExternal] = useState(false)
   const ports = scan?.ports ?? []
@@ -40,6 +43,10 @@ export function PortsSegment() {
     n: mine.length,
     m: others.length
   })
+  // The hosts' ports are listed below, so a connected one keeps the way in.
+  if (!mine.length && !open && !hosts?.some(isOn)) {
+    return null
+  }
   /** One port's row, with Open and Copy on hover. */
   const row = (p: Port) => (
     <div key={p.id} className="group grid grid-cols-[56px_1fr_auto] items-center gap-2 px-3 py-1.5">
@@ -58,7 +65,7 @@ export function PortsSegment() {
           type="button"
           aria-label={t('statusBar.ports.open')}
           title={t('statusBar.ports.open')}
-          className="rounded p-1 hover:bg-accent"
+          className="grid size-6 place-items-center rounded hover:bg-accent"
           onClick={() => {
             openInBrowser(p.url)
             setOpen(false)
@@ -70,7 +77,7 @@ export function PortsSegment() {
           type="button"
           aria-label={t('statusBar.ports.copy')}
           title={t('statusBar.ports.copy')}
-          className="rounded p-1 hover:bg-accent"
+          className="grid size-6 place-items-center rounded hover:bg-accent"
           onClick={() => void copyText(address(p))}
         >
           <Copy className="size-3.5" />
@@ -92,16 +99,16 @@ export function PortsSegment() {
         data-bar-exempt
         aria-label={t('statusBar.ports.aria', { n: mine.length })}
         title={tooltip}
-        className="inline-flex cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 hover:bg-accent/70"
+        className="inline-flex h-6 cursor-pointer items-center gap-1.5 rounded px-1 hover:bg-accent/70"
       >
         {busy ? (
           <LoaderCircle className="size-3 animate-spin" />
         ) : (
           <Plug className="-mx-0.5 size-3" />
         )}
-        <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
-          {mine.length}
-        </span>
+        {mine.length
+          ? t('statusBar.ports.running', { count: mine.length })
+          : t('statusBar.ports.title')}
       </PopoverTrigger>
       <PopoverContent
         side="top"
@@ -142,7 +149,7 @@ export function PortsSegment() {
           <button
             type="button"
             onClick={() => setExternal(!external)}
-            className="sticky top-0 flex w-full items-center gap-1 border-t border-border bg-popover px-3 py-1.5 text-[11px] tracking-[0.05em] text-muted-foreground uppercase"
+            className="sticky top-0 flex w-full items-center gap-1 border-t border-border bg-popover px-3 py-1.5 text-[11px] text-muted-foreground"
           >
             {external ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
             {t('statusBar.ports.external')}
@@ -154,6 +161,16 @@ export function PortsSegment() {
             ) : (
               <p className="px-3 py-2 text-muted-foreground">{t('statusBar.ports.noExternal')}</p>
             ))}
+          {hosts?.filter(isOn).map((h) => (
+            <HostPorts
+              key={h.host.id}
+              host={h.host}
+              onOpen={(url) => {
+                openInBrowser(url)
+                setOpen(false)
+              }}
+            />
+          ))}
         </div>
       </PopoverContent>
     </Popover>

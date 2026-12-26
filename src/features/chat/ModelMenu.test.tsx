@@ -30,8 +30,8 @@ const signedIn = { signedIn: true, method: null }
 const props = (extra: Partial<ModelMenuProps> = {}): ModelMenuProps => ({
   label: 'Model',
   client: 'claude',
-  models: [null, ...MODELS.claude.main.map((m) => m.id)],
-  more: MODELS.claude.more.map((m) => m.id),
+  models: [null, ...MODELS.claude!.main.map((m) => m.id)],
+  more: MODELS.claude!.more.map((m) => m.id),
   model: null,
   onModel: vi.fn(),
   stops: effortStops('claude'),
@@ -48,7 +48,7 @@ test('picks by number', async () => {
   render(<ModelMenu {...p} />)
   await userEvent.click(screen.getByRole('button', { name: 'Model' }))
   await userEvent.keyboard('2')
-  expect(p.onModel).toHaveBeenCalledWith('claude-opus-5-5')
+  expect(p.onModel).toHaveBeenCalledWith('claude-opus-5-6')
 })
 
 test('effort row opens slider', async () => {
@@ -72,11 +72,6 @@ test('Switch account lists accounts by provider', async () => {
   const rows = screen.getAllByRole('option').map((r) => r.getAttribute('aria-label'))
   expect(rows).toEqual(['Claude · Work', 'Claude · Personal', 'Codex · Work', 'OpenCode · Home'])
   expect(screen.getByText('This chat')).toBeInTheDocument()
-  expect(screen.getByRole('option', { name: /Codex · Work/ })).toHaveTextContent('Chat coming soon')
-  expect(screen.getByRole('option', { name: /Codex · Work/ })).toHaveAttribute(
-    'aria-disabled',
-    'true'
-  )
 })
 
 test('picking an account hands off', async () => {
@@ -85,7 +80,6 @@ test('picking an account hands off', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Model' }))
   await userEvent.click(screen.getByRole('menuitem', { name: /Switch account/ }))
   await userEvent.click(screen.getByRole('option', { name: /Claude · Work/ }))
-  await userEvent.click(screen.getByRole('option', { name: /Codex · Work/ }))
   expect(p.onSwitch).not.toHaveBeenCalled()
   await userEvent.click(screen.getByRole('option', { name: /Claude · Personal/ }))
   expect(p.onSwitch).toHaveBeenCalledWith('cp')
@@ -95,7 +89,7 @@ test('the main rows are the newest models; More models lists the older ones', as
   const p = props()
   render(<ModelMenu {...p} />)
   await userEvent.click(screen.getByRole('button', { name: 'Model' }))
-  for (const name of ['Opus 5.5', 'Sonnet 5.5', 'Fable 5.2', 'Haiku 5.5']) {
+  for (const name of ['Opus 5.6', 'Sonnet 5.6', 'Fable 5.2', 'Haiku 5.5']) {
     expect(screen.getByRole('menuitem', { name: new RegExp(name) })).toBeInTheDocument()
   }
   expect(screen.queryByRole('menuitem', { name: /Opus 4\.8/ })).toBeNull()
@@ -113,14 +107,12 @@ test('other AIs show their newest models; picking one hands the chat off with th
   expect(p.onSwitch).toHaveBeenCalledWith('ow', null)
 })
 
-test('an AI without a chat yet shows its models greyed', async () => {
+test('Codex lists its models once it runs, so its default is offered', async () => {
   const p = props()
   render(<ModelMenu {...p} />)
   await userEvent.click(screen.getByRole('button', { name: 'Model' }))
-  const gpt = screen.getByRole('menuitem', { name: /GPT-5\.6$/ })
-  expect(gpt).toHaveAttribute('aria-disabled', 'true')
-  await userEvent.click(gpt)
-  expect(p.onSwitch).not.toHaveBeenCalled()
+  await userEvent.click(screen.getByRole('menuitem', { name: /Codex.*Default/ }))
+  expect(p.onSwitch).toHaveBeenCalledWith('xw', null)
 })
 
 test('signed_out_account_is_greyed', async () => {
@@ -200,5 +192,33 @@ test("the side panes sit outside any scrolling box, so they aren't clipped", asy
     for (let el = pane?.parentElement; el && el !== document.body; el = el.parentElement) {
       expect(el.className).not.toMatch(/overflow-(y-)?(auto|hidden|scroll)/)
     }
+  }
+})
+
+test('the More models panel stays while the pointer goes to it, over other rows too', async () => {
+  const all = [...accounts, acc('gw', 'gemini', 'Work')]
+  const targets = switchTargets(all, { cw: signedIn, gw: signedIn }, 'cw')
+  render(<ModelMenu {...props({ targets })} />)
+  await userEvent.click(screen.getByRole('button', { name: 'Model' }))
+  vi.useFakeTimers()
+  try {
+    fireEvent.mouseEnter(screen.getByRole('menuitem', { name: 'More models' }))
+    // The way there crosses the Effort row and the newest models.
+    fireEvent.mouseEnter(screen.getByRole('menuitem', { name: /Effort/ }))
+    fireEvent.mouseMove(screen.getByRole('menuitem', { name: /^Fable 5.2/ }))
+    const older = screen.getByRole('menuitem', { name: 'Opus 4.8' })
+    fireEvent.mouseEnter(older)
+    act(() => void vi.advanceTimersByTime(1000))
+    expect(screen.getByRole('menuitem', { name: 'Opus 4.8' })).toBeInTheDocument()
+    // Another AI's older models in the panel don't close it either.
+    fireEvent.mouseOver(screen.getByRole('menuitem', { name: /Gemini 3.8 Flash/ }))
+    act(() => void vi.advanceTimersByTime(1000))
+    expect(screen.getByRole('menuitem', { name: 'Opus 4.8' })).toBeInTheDocument()
+    // Resting on another row does.
+    fireEvent.mouseMove(screen.getByRole('menuitem', { name: /^Fable 5.2/ }))
+    act(() => void vi.advanceTimersByTime(1000))
+    expect(screen.queryByRole('menuitem', { name: 'Opus 4.8' })).toBeNull()
+  } finally {
+    vi.useRealTimers()
   }
 })

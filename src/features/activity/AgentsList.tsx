@@ -14,7 +14,8 @@ import { cn } from '../../lib/cn'
 import { isMac } from '../../lib/platform'
 import { markThreads, openThread } from './actions'
 import { AgentMenu } from './AgentMenu'
-import { ShortTime, StateGlyph, useThreads } from './parts'
+import { StatusGlyph } from '../../components/StatusGlyph'
+import { ShortTime, useThreads } from './parts'
 import { setActivityPrefs, useActivityPrefs } from './prefs'
 import { agentGroups, type Thread } from './threads'
 
@@ -59,7 +60,7 @@ function ThreadRow({
       )}
     >
       <span className="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center">
-        <StateGlyph status={thread.status} unread={thread.unread} />
+        <StatusGlyph status={thread.status} unread={thread.unread} />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex min-w-0 gap-1.5">
@@ -101,7 +102,7 @@ function ThreadRow({
                 e.stopPropagation()
                 markThreads([thread], false)
               }}
-              className="grid size-4 place-items-center rounded hover:bg-accent/80"
+              className="hit grid size-4 place-items-center rounded hover:bg-accent/80"
             >
               <Bell className="size-3 fill-current text-[#f59e0b] drop-shadow-sm" />
             </button>
@@ -115,7 +116,7 @@ function ThreadRow({
                   e.stopPropagation()
                   markThreads([thread], true)
                 }}
-                className="grid size-4 place-items-center rounded opacity-0 group-hover:opacity-100 hover:bg-accent/80"
+                className="hit grid size-4 place-items-center rounded opacity-0 group-hover:opacity-100 hover:bg-accent/80"
               >
                 <Bell className="size-2.75" />
               </button>
@@ -240,13 +241,13 @@ export function AgentsList() {
               >
                 {p.groupBy === 'status' && (
                   <span className="inline-flex size-4 items-center justify-center">
-                    <StateGlyph status={g.key as Thread['status']} unread={false} size="sm" />
+                    <StatusGlyph status={g.key as Thread['status']} unread={false} size="sm" />
                   </span>
                 )}
-                <span className="min-w-0 flex-1 truncate text-[11px] font-semibold tracking-[0.05em] text-foreground/80 uppercase group-hover:text-foreground">
+                <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-foreground/80 group-hover:text-foreground">
                   {groupLabel(g.key, g.threads)}
                 </span>
-                <span className="rounded-full border border-border/80 bg-muted/80 px-1.5 py-0.5 text-[10px] leading-none font-semibold text-foreground/80 tabular-nums shadow-xs">
+                <span className="rounded-full border border-border/80 bg-muted/80 px-1.5 py-0.5 text-[11px] leading-none font-semibold text-foreground/80 tabular-nums shadow-xs">
                   {g.threads.length}
                 </span>
                 <ChevronDown

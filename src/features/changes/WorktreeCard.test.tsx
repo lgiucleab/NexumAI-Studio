@@ -37,6 +37,10 @@ const session = (extra: Partial<Session>): Session => ({
   nestParentId: null,
   keepAwake: false,
   activityClearedAt: null,
+  base: null,
+  link: null,
+  repos: [],
+  outside: false,
   ...extra
 })
 let deleted: string[] = []
@@ -54,11 +58,11 @@ test('delete worktree asks first and is disabled while the session runs', async 
   useApp.setState({ sessions: { p1: [session({ status: 'running' })] } })
   const { unmount } = render(<WorktreeCard sessionId="s1" />)
   expect(screen.getByText('nexum/sidebar-layout')).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Delete worktree…' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Delete this copy…' })).toBeDisabled()
   unmount()
   useApp.setState({ sessions: { p1: [session({})] } })
   render(<WorktreeCard sessionId="s1" />)
-  fireEvent.click(screen.getByRole('button', { name: 'Delete worktree…' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Delete this copy…' }))
   expect(deleted).toEqual([]) // only asked so far
   fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
   expect(deleted).toEqual(['s1'])
@@ -128,4 +132,10 @@ test('merging waits while another chat works in the project folder', () => {
   })
   render(<WorktreeCard sessionId="s1" />)
   expect(screen.getByRole('button', { name: 'Merge into main' })).toBeDisabled()
+})
+
+test('an agent that only waits for the next message is no reason to keep the worktree', () => {
+  useApp.setState({ sessions: { p1: [session({ status: 'idle' })] } })
+  render(<WorktreeCard sessionId="s1" />)
+  expect(screen.getByRole('button', { name: /^Delete this copy/ })).toBeEnabled()
 })

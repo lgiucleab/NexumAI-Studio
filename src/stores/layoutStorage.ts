@@ -18,7 +18,22 @@ import {
 } from './layout'
 
 /** Ids a stored layout may point at. */
-export type Known = { sessions: Set<string>; commands: Set<string> }
+export type Known = {
+  sessions: Set<string>
+  commands: Set<string>
+  /** Those that went on while the app was closed; the others ended with it. */
+  terminals?: Set<string>
+}
+
+/** A stored tab's folder, or null when it is broken or gone. */
+function parseTarget(raw: unknown, projectId: string, known: Known): GitTarget | null {
+  const t = (typeof raw === 'object' && raw ? raw : {}) as Record<string, unknown>
+  const repo = typeof t.repo === 'string' ? { repo: t.repo } : {}
+  if (typeof t.sessionId === 'string' && known.sessions.has(t.sessionId)) {
+    return { sessionId: t.sessionId, ...repo }
+  }
+  return t.projectId === projectId ? { projectId, ...repo } : null
+}
 
 /** One stored tab, or null when it is broken or points at something gone. */
 function parseTab(raw: unknown, projectId: string, known: Known): TabContent | null {
@@ -33,35 +48,37 @@ function parseTab(raw: unknown, projectId: string, known: Known): TabContent | n
   if (p.kind === 'command' && str(p.id) && known.commands.has(p.id)) {
     return { kind: 'command', id: p.id }
   }
+  if (p.kind === 'terminal' && str(p.id) && known.terminals?.has(p.id)) {
+    return { kind: 'terminal', id: p.id }
+  }
   if (p.kind === 'draft' && p.projectId === projectId) {
     return { kind: 'draft', projectId }
   }
+  const target = parseTarget(p.target, projectId, known)
   if (p.kind === 'browser' && str(p.id) && (p.url === null || str(p.url))) {
-    return { kind: 'browser', id: p.id, url: p.url, title: str(p.title) ? p.title : null }
+    return {
+      kind: 'browser',
+      id: p.id,
+      url: p.url,
+      title: str(p.title) ? p.title : null,
+      ...(str(p.profile) && { profile: p.profile }),
+      ...(target && { target })
+    }
   }
-  if (
-    p.kind === 'preview' &&
-    str(p.id) &&
-    str(p.path) &&
-    typeof p.target === 'object' &&
-    p.target
-  ) {
-    const t = p.target as Record<string, unknown>
-    const target: GitTarget | null =
-      str(t.sessionId) && known.sessions.has(t.sessionId)
-        ? { sessionId: t.sessionId }
-        : t.projectId === projectId
-          ? { projectId }
-          : null
-    return target
-      ? {
-          kind: 'preview',
-          id: p.id,
-          target,
-          path: p.path,
-          ...(p.markdown === true && { markdown: true })
-        }
-      : null
+  if (p.kind === 'graph' && str(p.id) && target) {
+    return { kind: 'graph', id: p.id, target }
+  }
+  if (p.kind === 'pr' && str(p.id) && target && typeof p.number === 'number') {
+    return { kind: 'pr', id: p.id, target, number: p.number }
+  }
+  if (p.kind === 'preview' && str(p.id) && str(p.path) && target) {
+    return {
+      kind: 'preview',
+      id: p.id,
+      target,
+      path: p.path,
+      ...(p.markdown === true && { markdown: true })
+    }
   }
   return null
 }
@@ -131,12 +148,14 @@ export function parseLayout(raw: StoredLayout | null, known: Known): ProjectLayo
   }
 }
 
-/** What is saved: CLI views are saved as chat; terminals are left out (they don't survive a restart). */
+/** What is saved: CLI views are saved as chat; setup runs and chats being created are left out (they don't survive a restart). */
 export function toStored(l: ProjectLayout): { kind: 'tabs'; panes: StoredLayout['panes'] } {
   const groups = Object.values(l.groups).map((g) => ({
     id: g.id,
     tabs: g.tabs.flatMap((t) =>
-      t.kind === 'terminal' ? [] : [t.kind === 'session' ? { ...t, view: 'chat' } : t]
+      t.kind === 'setup' || t.kind === 'creating'
+        ? []
+        : [t.kind === 'session' ? { ...t, view: 'chat' } : t]
     ),
     active: g.active
   }))

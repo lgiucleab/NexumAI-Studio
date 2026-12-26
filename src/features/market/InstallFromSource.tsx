@@ -3,6 +3,7 @@
  * Gemini, an npm package name for OpenCode. It applies the backend's own
  * name rule first (the backend checks again).
  */
+import { Button } from '@/components/ui/button'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ClientKind } from '../../lib/api'
@@ -27,7 +28,7 @@ export function InstallFromSource({
   const gemini = client === 'gemini'
   return (
     <form
-      className="mx-6 mb-3 flex max-w-[560px] flex-col gap-1"
+      className="flex flex-col gap-1"
       onSubmit={(e) => {
         e.preventDefault()
         const s = value.trim()
@@ -47,15 +48,12 @@ export function InstallFromSource({
           placeholder={t(gemini ? 'market.urlPlaceholder' : 'market.packagePlaceholder')}
           className="min-w-0 flex-1 rounded-lg border border-input bg-transparent px-2.5 py-1.5 font-mono text-[13px] text-foreground outline-none placeholder:text-faint focus:border-faint"
         />
-        <button
-          type="submit"
-          className="rounded-[7px] border border-input bg-default px-3 py-1 text-[13px]"
-        >
+        <Button type="submit" variant="outline" size="sm">
           {t('market.install')}
-        </button>
+        </Button>
       </div>
       {invalid && (
-        <p role="alert" className="text-[12.5px] text-red">
+        <p role="alert" className="text-[13px] text-red">
           {t('market.invalidSource')}
         </p>
       )}

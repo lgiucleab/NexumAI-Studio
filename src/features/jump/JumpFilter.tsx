@@ -63,7 +63,7 @@ export function FilterMenu({
           <ListFilter className="size-3.5" />
           {t('jump.filter.button')}
           {filter.length > 0 && (
-            <span className="rounded-full bg-primary/85 px-1.5 text-[10px] font-semibold text-primary-foreground tabular-nums">
+            <span className="rounded-full bg-primary/85 px-1.5 text-[11px] font-semibold text-primary-foreground tabular-nums">
               {filter.length}
             </span>
           )}

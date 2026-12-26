@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { StoredLayout } from '../lib/api'
 import {
   activateTab,
+  addBehind,
   allTabs,
   closeGroup,
   closeTab,
@@ -18,6 +19,7 @@ import {
   sameThing,
   setRatio,
   splitWith,
+  swapTab,
   tabKey,
   type LayoutNode,
   type ProjectLayout,
@@ -162,15 +164,35 @@ it('sameThing counts a session once in either view', () => {
 })
 
 describe('saving and loading', () => {
-  it('round-trips, saving CLI views as chat and dropping terminals', () => {
+  it('round-trips, saving CLI views as chat and dropping terminals that ended and setup runs', () => {
     let l = columns(chat('a'), { kind: 'session', id: 'b', view: 'cli' })
     l = activateTab(l, 'session:b')
     l = openTab(l, term('t'))
+    // A setup run ends with the app: its tab is not saved either.
+    l = openTab(l, { kind: 'setup', id: 'b' })
     l = openTab(l, { kind: 'browser', id: 'w', url: 'http://localhost:5173/', title: 'App' })
     const stored = { projectId: 'p', ...toStored(l) }
     const back = parseLayout(stored, known)
     expect(shape(back)).toEqual([['session:a'], ['session:b', 'browser:w']])
+    // One that went on while the app was closed keeps its tab.
+    const kept = parseLayout(stored, { ...known, terminals: new Set(['t']) })
+    expect(shape(kept)).toEqual([['session:a'], ['session:b', 'terminal:t', 'browser:w']])
     expect(allTabs(back)[1]).toEqual(chat('b'))
+  })
+
+  it('keeps the worktree a browser tab belongs to, and the tab when that is gone', () => {
+    const page = (sessionId: string) =>
+      ({
+        kind: 'browser',
+        id: 'w',
+        url: 'https://a.com/',
+        title: null,
+        target: { sessionId }
+      }) as const
+    const back = (id: string) =>
+      allTabs(parseLayout({ projectId: 'p', ...toStored(columns(page(id))) }, known))
+    expect(back('a')).toEqual([page('a')])
+    expect(back('gone')).toEqual([{ kind: 'browser', id: 'w', url: 'https://a.com/', title: null }])
   })
 
   it('drops stale, foreign and broken tabs and never throws', () => {
@@ -227,5 +249,39 @@ describe('saving and loading', () => {
       panes: [chat('a'), null, { kind: 'command', id: 'k' }, chat('gone')]
     }
     expect(shape(parseLayout(raw, known))).toEqual([['session:a', 'command:k']])
+  })
+})
+
+describe('swapping a tab in place', () => {
+  const draft: TabContent = { kind: 'draft', projectId: 'p1' }
+  const making: TabContent = { kind: 'creating', id: 'c1' }
+  const chat: TabContent = { kind: 'session', id: 's1', view: 'chat' }
+  const shell: TabContent = { kind: 'terminal', id: 't1' }
+
+  it('keeps its place, whether it shows, and the focus', () => {
+    const shown = swapTab(layoutOf(making, shell), 'creating:c1', chat)
+    expect(allTabs(shown)).toEqual([chat, shell])
+    expect(focusedTab(shown)).toEqual(chat)
+    const hidden = swapTab(layoutOf(shell, making), 'creating:c1', chat)
+    expect(allTabs(hidden)).toEqual([shell, chat])
+    expect(focusedTab(hidden)).toEqual(shell)
+  })
+
+  it('goes to the tab already open instead of making a second one', () => {
+    const shown = swapTab(layoutOf(making, draft), 'creating:c1', draft)
+    expect(allTabs(shown)).toEqual([draft])
+    expect(focusedTab(shown)).toEqual(draft)
+    const hidden = swapTab(layoutOf(shell, making, draft), 'creating:c1', draft)
+    expect(focusedTab(hidden)).toEqual(shell)
+  })
+
+  it('adds a tab behind another without showing it', () => {
+    const l = addBehind(layoutOf(chat, shell), 'session:s1', { kind: 'setup', id: 's1' })
+    expect(allTabs(l)).toEqual([chat, { kind: 'setup', id: 's1' }, shell])
+    expect(focusedTab(l)).toEqual(chat)
+    // No such tab: nothing to add it behind.
+    expect(allTabs(addBehind(layoutOf(shell), 'session:s1', { kind: 'setup', id: 's1' }))).toEqual([
+      shell
+    ])
   })
 })

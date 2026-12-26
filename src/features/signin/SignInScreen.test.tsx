@@ -8,8 +8,8 @@ const signedOut: SyncStatus = {
   configured: true,
   signedIn: false,
   email: null,
-  enabled: false,
   deviceReady: false,
+  recoveryUnconfirmed: false,
   accountHasData: null,
   syncUrl: 'https://sync.example.dev'
 }
@@ -33,6 +33,7 @@ vi.mock('@tauri-apps/api/event', () => ({ listen: async () => () => {} }))
 
 const { useSync, initialSync } = await import('../../stores/sync')
 const { SignInScreen } = await import('./SignInScreen')
+const { SyncSettings } = await import('../sync/SyncSettings')
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -90,7 +91,7 @@ test("privacy link opens the sync server's /privacy", () => {
 test("a sign-in on a device that isn't set up opens the sync dialog", async () => {
   render(<SignInScreen />)
   fireEvent.click(screen.getByRole('button', { name: 'Continue with GitHub' }))
-  const signedIn = { ...signedOut, signedIn: true, enabled: true }
+  const signedIn = { ...signedOut, signedIn: true }
   api.syncStatus.mockImplementation(async () => signedIn)
   await act(async () => finish?.({ ok: signedIn }))
   expect(useSync.getState().dialogOpen).toBe(true)
@@ -142,4 +143,20 @@ test('the email button waits for something that looks like an address', () => {
     target: { value: 'me@x.io' }
   })
   expect(button.disabled).toBe(false)
+})
+
+test('Settings offers the same ways to sign in, without the start button', () => {
+  render(<SyncSettings />)
+  fireEvent.click(screen.getByRole('button', { name: 'Continue with GitHub' }))
+  expect(api.syncSignIn.mock.calls[0][0]).toMatchObject({ provider: 'github' })
+  expect(screen.queryByRole('button', { name: 'Start without an account' })).toBeNull()
+})
+
+test('signing in forgets the start without an account, so signing out shows this screen again', async () => {
+  useSync.getState().startLocal()
+  expect(useSync.getState().local).toBe(true)
+  api.syncEmailSignIn.mockResolvedValue({ ...signedOut, signedIn: true, deviceReady: true })
+  await useSync.getState().emailSignIn('a@b.co', '123456')
+  expect(useSync.getState().local).toBe(false)
+  expect(localStorage.getItem('nexum.local')).toBeNull()
 })

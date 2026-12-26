@@ -1,10 +1,13 @@
 /** Tests for the message composer. */
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render as mount, screen, within } from '@testing-library/react'
+import type { RenderOptions } from '@testing-library/react'
+import type { ReactElement } from 'react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import en from '../../i18n/en.json'
-import type { Account } from '../../lib/api'
+import type { Account, FollowUp } from '../../lib/api'
 import { TooltipProvider } from '../../components/ui/tooltip'
+import * as api from '../../lib/api'
 import { Composer, type ComposerProps } from './Composer'
 import { ConvertError } from './image-convert/convert'
 import type * as Convert from './image-convert/convert'
@@ -16,6 +19,10 @@ vi.mock('./image-convert/convert', async (orig) => {
   const real = await orig<typeof Convert>()
   return { ...real, convertForAgent: (f: File) => real.convertForAgent(f, (b) => convertBytes(b)) }
 })
+
+/** Renders inside the tooltips' provider, as the app does. */
+const render = (ui: ReactElement, options: RenderOptions = {}) =>
+  mount(ui, { wrapper: TooltipProvider, ...options })
 
 const account: Account = {
   id: 'a1',
@@ -92,13 +99,13 @@ test('the model button shows the reported model and effort; the menu sets both',
   const button = screen.getByRole('button', { name: /^Opus 5\.5\s*High$/ })
   await userEvent.click(button)
   // The newest model of each family, by exact name.
-  for (const name of ['Opus 5.5', 'Sonnet 5.5', 'Fable 5.2', 'Haiku 5.5']) {
+  for (const name of ['Opus 5.6', 'Sonnet 5.6', 'Fable 5.2', 'Haiku 5.5']) {
     expect(
       screen.getByRole('menuitem', { name: new RegExp(name.replace('.', '\\.')) })
     ).toBeInTheDocument()
   }
-  await userEvent.click(screen.getByRole('menuitem', { name: /Sonnet 5\.5/ }))
-  expect(p.onOptions).toHaveBeenCalledWith({ model: 'claude-sonnet-5-5' })
+  await userEvent.click(screen.getByRole('menuitem', { name: /Sonnet 5\.6/ }))
+  expect(p.onOptions).toHaveBeenCalledWith({ model: 'claude-sonnet-5-6' })
   await userEvent.click(button)
   await userEvent.click(screen.getByRole('menuitem', { name: /Effort/ }))
   const slider = screen.getByRole('slider')
@@ -130,6 +137,17 @@ test('the send-later menu lists the windows and disables one with no reading', a
   expect(items[0]).not.toHaveAttribute('aria-disabled')
   expect(items[1]).toHaveTextContent(en.queue.noReading)
   expect(items[1]).toHaveAttribute('aria-disabled', 'true')
+})
+
+test('the message box says which account answers, and Send later only with something to send', () => {
+  const p = props({ queue: { windows: [], onQueue: vi.fn() } })
+  render(<Composer {...p} />)
+  expect(screen.getByRole('button', { name: 'Claude · Work' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: en.queue.sendLater })).toBeNull()
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'later' } })
+  expect(screen.getByRole('button', { name: en.queue.sendLater })).toHaveTextContent(
+    en.queue.sendLater
+  )
 })
 
 test('queuing hands over the text and reset time, then clears the box', async () => {
@@ -178,7 +196,8 @@ test("/ lists the account's commands, marks skills, and arrows move the choice",
   const box = screen.getByRole('textbox')
   await userEvent.type(box, '/')
   expect(screen.getByRole('option', { name: /sp:review/ })).toHaveTextContent(en.chat.mention.skill)
-  await userEvent.type(box, '{ArrowDown}{Tab}')
+  // Nexum's own /plan comes first.
+  await userEvent.type(box, '{ArrowDown}{ArrowDown}{Tab}')
   expect(box).toHaveValue('/sp:review ')
 })
 
@@ -217,8 +236,10 @@ test('moving the caret into an @ word without typing still loads the files', asy
   expect(await screen.findByRole('option', { name: 'src/main.rs' })).toBeInTheDocument()
 })
 
-test("no / menu for accounts whose CLI doesn't report commands", async () => {
-  render(<Composer {...props({ commands: undefined })} />)
+test('no / menu where neither the CLI nor Nexum has commands', async () => {
+  // Without modes there is no plan mode either.
+  const pi: Account = { ...account, client: 'pi' }
+  render(<Composer {...props({ account: pi, accounts: [pi], commands: undefined })} />)
   await userEvent.type(screen.getByRole('textbox'), '/')
   expect(screen.queryByText(en.chat.mention.commands)).not.toBeInTheDocument()
 })
@@ -265,7 +286,7 @@ test('an OpenCode account offers its own models and modes, and no effort', async
     cliOptions: { models: ['opencode/big-pickle', 'opencode/beam-free'], modes: ['build', 'plan'] }
   })
   render(<Composer {...p} />)
-  await userEvent.click(screen.getByRole('button', { name: en.chat.options.defaultModel }))
+  await userEvent.click(screen.getByRole('button', { name: en.chat.options.modelDefault }))
   expect(screen.queryByRole('menuitem', { name: /Effort/ })).toBeNull()
   expect(screen.getByRole('menuitem', { name: 'big-pickle' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('menuitem', { name: 'beam-free' }))
@@ -289,8 +310,31 @@ test("an OpenCode pill shows the default for a value OpenCode doesn't offer", ()
       })}
     />
   )
-  expect(screen.getByRole('button', { name: en.chat.options.defaultModel })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: en.chat.options.modelDefault })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: en.chat.options.build })).toBeInTheDocument()
+})
+
+test('an agent that reports no modes has no mode pill, and modes that skip questions are left out', async () => {
+  const pi: Account = { ...account, client: 'pi' }
+  const { unmount } = render(
+    <Composer
+      {...props({ account: pi, accounts: [pi], cliOptions: { models: ['m'], modes: [] } })}
+    />
+  )
+  expect(screen.getAllByRole('button', { name: en.chat.options.modelDefault })).toHaveLength(1)
+  unmount()
+  const qwen: Account = { ...account, client: 'qwen' }
+  const url = 'https://agentclientprotocol.com/protocol/session-modes#agent'
+  const p = props({
+    account: qwen,
+    accounts: [qwen],
+    cliOptions: { models: [], modes: ['plan', 'yolo', url] }
+  })
+  render(<Composer {...p} />)
+  await userEvent.click(screen.getByRole('button', { name: en.chat.options.defaultModel }))
+  expect(screen.queryByRole('menuitem', { name: /yolo/ })).toBeNull()
+  await userEvent.click(screen.getByRole('menuitem', { name: 'agent' }))
+  expect(p.onOptions).toHaveBeenCalledWith({ permissionMode: url })
 })
 
 /** A file of `size` bytes whose contents start with `head`. */
@@ -412,7 +456,7 @@ test.each([
   render(
     <Composer {...props({ account: { ...account, client }, accounts: [{ ...account, client }] })} />
   )
-  await userEvent.click(screen.getByRole('button', { name: /Default/ }))
+  await userEvent.click(screen.getByRole('button', { name: /Default.*Medium/ }))
   await userEvent.click(screen.getByRole('menuitem', { name: /Effort/ }))
   const slider = document.querySelector<HTMLElement>('[data-slot="effort-slider"]')
   expect(slider?.style.getPropertyValue('--color-primary')).toBe(color)
@@ -437,7 +481,7 @@ test('the message box has an accessible name', () => {
   expect(screen.getByRole('textbox', { name: en.chat.placeholder })).toBeInTheDocument()
 })
 
-test("footer, as Orca's: attach and the permission pill left, the model pill and a round send right", () => {
+test("footer, as Orca's: attach, the account and the permission pill left, the model pill and a round send right", () => {
   render(
     <TooltipProvider>
       <Composer {...props({ pickFiles: vi.fn(async () => []) })} />
@@ -447,7 +491,8 @@ test("footer, as Orca's: attach and the permission pill left, the model pill and
   const box = screen.getByRole('textbox').closest<HTMLElement>('[data-composer-box]')!
   const buttons = within(box).getAllByRole('button')
   expect(buttons[0]).toHaveAccessibleName(en.chat.attach.button)
-  expect(buttons[1]).toHaveTextContent(en.chat.options.ask)
+  expect(buttons[1]).toHaveTextContent('Claude · Work')
+  expect(buttons[2]).toHaveTextContent(en.chat.options.ask)
   const send = buttons.at(-1)!
   expect(send).toHaveAccessibleName(en.chat.send)
   expect(send).toHaveClass('size-8', 'rounded-full')
@@ -464,4 +509,267 @@ test('under the box: the folder (a click copies its path) and the branch', async
   await userEvent.click(screen.getByRole('button', { name: 'demo-app' }))
   expect(writeText).toHaveBeenCalledWith('/repo/demo-app')
   expect(screen.getByText('nexum/login-fix')).toBeInTheDocument()
+})
+
+test('a new worktree with a setup script offers a Run setup script box', async () => {
+  const onToggle = vi.fn()
+  const p = props({ isDraft: true, setup: { on: true, onToggle } })
+  render(<Composer {...p} />)
+  const box = screen.getByRole('checkbox', { name: en.hooks.runSetup })
+  expect(box).toBeChecked()
+  await userEvent.click(box)
+  expect(onToggle).toHaveBeenCalled()
+  render(<Composer {...props({ isDraft: true })} />)
+  expect(screen.getAllByRole('checkbox', { name: en.hooks.runSetup })).toHaveLength(1)
+})
+
+/** What a saved chat's composer gets for its queue, with overrides. */
+const followUps = (extra: Partial<NonNullable<ComposerProps['followUps']>> = {}) => ({
+  queues: true,
+  steers: true,
+  editing: null,
+  onQueue: vi.fn(async () => true),
+  onSave: vi.fn(async () => true),
+  onCancelEdit: vi.fn(),
+  onSteerFirst: vi.fn(),
+  ...extra
+})
+
+test('while the agent works Enter queues, ⌘Enter steers, and both steer the first with nothing typed', async () => {
+  const f = followUps()
+  const p = props({ running: true, followUps: f })
+  render(<Composer {...p} />)
+  const box = screen.getByPlaceholderText(en.followUps.placeholder)
+  await userEvent.type(box, 'later{Enter}')
+  expect(f.onQueue).toHaveBeenCalledWith('later', [])
+  expect(box).toHaveValue('')
+  fireEvent.keyDown(box, { key: 'Enter', ctrlKey: true, metaKey: true })
+  expect(f.onSteerFirst).toHaveBeenCalledOnce()
+  await userEvent.type(box, 'now')
+  fireEvent.keyDown(box, { key: 'Enter', ctrlKey: true, metaKey: true })
+  expect(p.onSend).toHaveBeenCalledWith('now', [])
+  expect(f.onQueue).toHaveBeenCalledOnce()
+})
+
+test('with queueing off, Enter steers and ⌘Enter queues', async () => {
+  const f = followUps({ queues: false })
+  const p = props({ running: true, followUps: f })
+  render(<Composer {...p} />)
+  const box = screen.getByRole('textbox')
+  await userEvent.type(box, 'now{Enter}')
+  expect(p.onSend).toHaveBeenCalledWith('now', [])
+  await userEvent.type(box, 'later')
+  fireEvent.keyDown(box, { key: 'Enter', ctrlKey: true, metaKey: true })
+  expect(f.onQueue).toHaveBeenCalledWith('later', [])
+})
+
+test('an idle chat sends with Enter whatever the setting', async () => {
+  const f = followUps()
+  const p = props({ followUps: f })
+  render(<Composer {...p} />)
+  await userEvent.type(screen.getByRole('textbox'), 'hi{Enter}')
+  expect(p.onSend).toHaveBeenCalledWith('hi', [])
+  expect(f.onQueue).not.toHaveBeenCalled()
+})
+
+test('editing a queued message borrows the box and gives back what was typed', async () => {
+  const editing = {
+    id: 'f1',
+    sessionId: 's1',
+    text: 'queued',
+    attachments: [{ name: 'a.png', mime: 'image/png', path: '/a.png' }],
+    paused: false
+  }
+  const { rerender } = render(<Composer {...props({ running: true, followUps: followUps() })} />)
+  const box = screen.getByRole('textbox')
+  await userEvent.type(box, 'my draft')
+  const f = followUps({ editing })
+  const p = props({ running: true, followUps: f })
+  rerender(<Composer {...p} />)
+  expect(box).toHaveValue('queued')
+  expect(screen.getByText('a.png')).toBeInTheDocument()
+  await userEvent.type(box, ' twice{Enter}')
+  expect(f.onSave).toHaveBeenCalledWith('f1', 'queued twice', [{ path: '/a.png' }])
+  expect(f.onQueue).not.toHaveBeenCalled()
+  await userEvent.type(box, '{Escape}')
+  expect(f.onCancelEdit).toHaveBeenCalled()
+  rerender(<Composer {...props({ running: true, followUps: followUps() })} />)
+  expect(box).toHaveValue('my draft')
+  expect(screen.queryByText('a.png')).toBeNull()
+})
+
+test('/plan turns plan mode on and keeps the prompt; the chip goes back to the mode before', async () => {
+  const p = props({ options: { model: null, effort: null, permissionMode: 'acceptEdits' } })
+  const { rerender } = render(<Composer {...p} />, { wrapper: TooltipProvider })
+  const box = screen.getByRole('textbox')
+  await userEvent.type(box, '/plan Add a cache')
+  expect(p.onOptions).toHaveBeenCalledExactlyOnceWith({ permissionMode: 'plan' })
+  expect(box).toHaveValue('Add a cache')
+  rerender(<Composer {...p} options={{ ...p.options, permissionMode: 'plan' }} />)
+  // The permission pill keeps the mode that is waiting.
+  expect(screen.getByRole('button', { name: en.chat.options.acceptEdits })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: en.chat.own.planOff }))
+  expect(p.onOptions).toHaveBeenLastCalledWith({ permissionMode: 'acceptEdits' })
+})
+
+test('/btw sends to a side chat until its chip is closed; the chat gets nothing', async () => {
+  const onSide = vi.fn(async () => true)
+  const p = props({ onSide, running: true, commands: null })
+  render(<Composer {...p} />, { wrapper: TooltipProvider })
+  const box = screen.getByRole('textbox')
+  await userEvent.type(box, '/bt{Enter}')
+  expect(box).toHaveValue('')
+  expect(screen.getByText(en.chat.own.sideChip)).toBeInTheDocument()
+  await userEvent.type(box, 'Why?{Enter}')
+  expect(onSide).toHaveBeenCalledWith('Why?', [])
+  expect(p.onSend).not.toHaveBeenCalled()
+  expect(box).toHaveValue('')
+  expect(screen.queryByText(en.chat.own.sideChip)).toBeNull()
+  await userEvent.type(box, '/side ')
+  await userEvent.click(screen.getByRole('button', { name: en.chat.own.sideOff }))
+  await userEvent.type(box, '/side {Backspace}Go{Enter}')
+  expect(p.onSend).toHaveBeenCalledWith('Go', [])
+})
+
+test('/fork forks; where it cannot, it is the agent’s own', async () => {
+  const onFork = vi.fn()
+  const p = props({ onFork })
+  const { unmount } = render(<Composer {...p} />, { wrapper: TooltipProvider })
+  await userEvent.type(screen.getByRole('textbox'), '/fork{Enter}{Enter}')
+  expect(onFork).toHaveBeenCalledOnce()
+  expect(p.onSend).not.toHaveBeenCalled()
+  expect(screen.getByRole('textbox')).toHaveValue('')
+  unmount()
+  const q = props()
+  render(<Composer {...q} />, { wrapper: TooltipProvider })
+  await userEvent.type(screen.getByRole('textbox'), '/fork{Enter}')
+  expect(q.onSend).toHaveBeenCalledWith('/fork', [])
+})
+
+test('/mcp shows the servers instead of being sent', async () => {
+  const onMcp = vi.fn()
+  const p = props({ onMcp })
+  render(<Composer {...p} />, { wrapper: TooltipProvider })
+  await userEvent.type(screen.getByRole('textbox'), '/mcp{Enter}{Enter}')
+  expect(onMcp).toHaveBeenCalledOnce()
+  expect(p.onSend).not.toHaveBeenCalled()
+  expect(screen.getByRole('textbox')).toHaveValue('')
+})
+
+test('Up brings back earlier messages in an empty box, Down goes on to empty', async () => {
+  render(<Composer {...props({ sent: ['one', 'two', 'two', ''] })} />)
+  const box = screen.getByRole('textbox')
+  await userEvent.type(box, '{ArrowUp}')
+  expect(box).toHaveValue('two')
+  await userEvent.type(box, '{ArrowUp}{ArrowUp}')
+  expect(box).toHaveValue('one')
+  await userEvent.type(box, '{ArrowDown}{ArrowDown}')
+  expect(box).toHaveValue('')
+  // Text of the user's own is never replaced.
+  await userEvent.type(box, 'mine{ArrowUp}')
+  expect(box).toHaveValue('mine')
+})
+
+test('a reply shows what it answers, sends its quote, and Esc gives it up', async () => {
+  const onReplyDone = vi.fn()
+  const reply = { agent: 'Claude', text: '**The limiter** is in place' }
+  const p = props({ reply, onReplyDone, commands: { names: ['compact'], skills: [] } })
+  render(<Composer {...p} />)
+  const box = screen.getByRole('textbox')
+  expect(screen.getByText(/is in place/)).toBeInTheDocument()
+  await userEvent.type(box, 'Why?{Enter}')
+  expect(p.onSend).toHaveBeenCalledWith(
+    '> Replying to the earlier message from Claude:\n> The limiter is in place\n\nWhy?',
+    []
+  )
+  expect(onReplyDone).toHaveBeenCalledTimes(1)
+  // A CLI command must stay the first word.
+  await userEvent.type(box, '/compact now{Enter}')
+  expect(p.onSend).toHaveBeenLastCalledWith('/compact now', [])
+  await userEvent.type(box, '{Escape}')
+  expect(onReplyDone).toHaveBeenCalledTimes(3)
+})
+
+test('opening the model menu asks the CLI, and a new model appears by itself', async () => {
+  const ask = vi
+    .spyOn(api, 'accountsModels')
+    .mockResolvedValue({ main: ['claude-opus-9-1'], more: ['claude-opus-5-5'] })
+  render(
+    <Composer
+      {...props({
+        isDraft: true,
+        account: { ...account, id: 'fresh' },
+        accounts: [{ ...account, id: 'fresh' }]
+      })}
+      reportedModel="claude-opus-5-5"
+    />
+  )
+  await userEvent.click(screen.getByRole('button', { name: /^Opus 5\.5/ }))
+  expect(await screen.findByRole('menuitem', { name: /Opus 9\.1/ })).toBeInTheDocument()
+  expect(ask).toHaveBeenCalledWith('fresh')
+})
+
+/** An `onSend` whose answer the test gives. */
+const later = () => {
+  const answers: ((ok: boolean) => void)[] = []
+  const onSend = vi.fn(() => new Promise<boolean>((r) => answers.push(r)))
+  return { onSend, answer: (ok: boolean, n = 0) => act(async () => answers[n](ok)) }
+}
+
+test('the box is empty at once: a second Enter sends nothing, and what is typed next stays', async () => {
+  const { onSend, answer } = later()
+  render(<Composer {...props({ onSend })} />)
+  const box = screen.getByRole('textbox')
+  await userEvent.type(box, 'first{Enter}')
+  expect(box).toHaveValue('')
+  await userEvent.type(box, '{Enter}next')
+  expect(onSend).toHaveBeenCalledOnce()
+  await answer(true)
+  expect(box).toHaveValue('next')
+})
+
+test('a failed send comes back before what was typed since, its picture still shown', async () => {
+  URL.createObjectURL = vi.fn(() => 'blob:x')
+  URL.revokeObjectURL = vi.fn()
+  const { onSend, answer } = later()
+  const { unmount } = render(<Composer {...props({ onSend })} />)
+  const box = screen.getByRole('textbox')
+  await paste([file('shot.png', 'image/png', 10)])
+  await userEvent.type(box, 'first{Enter}')
+  expect(screen.queryByAltText('shot.png')).toBeNull()
+  await userEvent.type(box, 'next')
+  await answer(false)
+  expect(box).toHaveValue('first\n\nnext')
+  expect(screen.getByAltText('shot.png')).toHaveAttribute('src', 'blob:x')
+  expect(URL.revokeObjectURL).not.toHaveBeenCalled()
+  // Sent this time: the picture is let go.
+  await userEvent.type(box, '{Enter}')
+  await answer(true, 1)
+  expect(URL.revokeObjectURL).toHaveBeenCalledExactlyOnceWith('blob:x')
+  await paste([file('two.png', 'image/png', 10)])
+  unmount()
+  expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2)
+})
+
+test('a new chat is made once, however often Enter is pressed', async () => {
+  const { onSend, answer } = later()
+  const link = { current: { url: 'u', title: 'Bug' } as never, onPaste: () => false, onRemove() {} }
+  render(<Composer {...props({ onSend, isDraft: true, link })} />)
+  await userEvent.type(screen.getByRole('textbox'), 'go{Enter}{Enter}')
+  expect(onSend).toHaveBeenCalledOnce()
+  await answer(false)
+  expect(screen.getByRole('textbox')).toHaveValue('go')
+})
+
+test('a message that fails while a waiting one is edited goes to the box, not into that one', async () => {
+  const { onSend, answer } = later()
+  const waiting = { id: 'f1', text: 'waiting', attachments: [] } as unknown as FollowUp
+  const p = props({ onSend })
+  const { rerender } = render(<Composer {...p} />)
+  await userEvent.type(screen.getByRole('textbox'), 'mine{Enter}')
+  rerender(<Composer {...p} followUps={followUps({ editing: waiting })} />)
+  await answer(false)
+  expect(screen.getByRole('textbox')).toHaveValue('waiting')
+  rerender(<Composer {...p} followUps={followUps()} />)
+  expect(screen.getByRole('textbox')).toHaveValue('mine')
 })

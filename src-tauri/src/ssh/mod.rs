@@ -7,9 +7,18 @@
 //! `ssh` program ([`system`]), which the "Use system SSH" setting or the host itself picks.
 
 pub mod builtin;
+pub mod commands;
 pub mod config;
+pub mod helper;
 pub mod host_keys;
+pub mod hosts;
+pub mod install;
+pub mod link;
+pub mod machines;
+pub mod place;
+pub mod ports;
 pub mod system;
+pub mod wsl;
 
 use config::Resolved;
 
@@ -31,10 +40,61 @@ pub enum SshError {
     /// `ssh -G` refused the host (a bad alias or config).
     #[error("ssh config: {0}")]
     Config(String),
+    /// The user's `ssh` could not get there; what it said.
+    #[error("{0}")]
+    Unreachable(String),
+    /// A WSL distribution that is not running, and nobody asked to start.
+    #[error("the distribution is stopped")]
+    Stopped,
+    /// The helper there failed; what it said.
+    #[error("helper: {0}")]
+    Helper(String),
+    /// It is of another version, which this app can not talk to.
+    #[error("helper: version {0}")]
+    Version(u32),
+    /// No helper for this system.
+    #[error("no helper for {0}")]
+    Unsupported(String),
+    /// The helper could not be fetched, or its signature is wrong.
+    #[error("helper download: {0}")]
+    Download(String),
     #[error(transparent)]
     Ssh(#[from] russh::Error),
     #[error(transparent)]
     Io(#[from] std::io::Error),
+}
+
+impl SshError {
+    /// Whether trying again is of no use before the user does something.
+    pub fn needs_user(&self) -> bool {
+        matches!(
+            self,
+            Self::UnknownHost { .. }
+                | Self::HostKeyChanged { .. }
+                | Self::Auth
+                | Self::KeyLocked(_)
+                | Self::Config(_)
+                | Self::Stopped
+        )
+    }
+
+    /// The code the window has a text for.
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::UnknownHost { .. } => "ssh.unknown",
+            Self::HostKeyChanged { .. } => "ssh.changed",
+            Self::Auth => "ssh.auth",
+            Self::KeyLocked(_) => "ssh.locked",
+            Self::Config(_) => "ssh.config",
+            Self::Stopped => "ssh.stopped",
+            Self::Helper(_) | Self::Version(_) => "ssh.helper",
+            Self::Unsupported(_) => "ssh.unsupported",
+            Self::Download(_) => "ssh.download",
+            Self::Io(e) if e.kind() == std::io::ErrorKind::ConnectionRefused => "ssh.refused",
+            Self::Unreachable(said) if said.contains("Connection refused") => "ssh.refused",
+            Self::Unreachable(_) | Self::Ssh(_) | Self::Io(_) => "ssh.unreachable",
+        }
+    }
 }
 
 /// What a command printed and how it ended.
@@ -85,6 +145,7 @@ mod tests {
             port: 22,
             identity_files: vec![PathBuf::from("/k/id_ed25519")],
             identity_agent: None,
+            host_key_alias: None,
             known_hosts_files: vec![],
             strict_host_key_checking: "ask".into(),
             proxy_command: None,

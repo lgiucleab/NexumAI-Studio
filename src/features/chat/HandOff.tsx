@@ -5,7 +5,7 @@
  */
 import { useTranslation } from 'react-i18next'
 import type { Account, Session } from '../../lib/api'
-import { findSession, useAppQuiet } from '../../stores/app'
+import { findSession, useAppQuiet, accountOf } from '../../stores/app'
 import { accountMark } from '../accounts/mark'
 
 /** A small round mark in the account's color. */
@@ -25,7 +25,7 @@ export function HandedOffNote({ session }: { session: Session }) {
   const { t } = useTranslation()
   const state = useAppQuiet([])
   const next = session.handedTo ? findSession(state, session.handedTo) : undefined
-  const account = state.accounts.find((a) => a.id === next?.accountId)
+  const account = accountOf(state, next?.accountId)
   if (!next || !account) {
     return null
   }

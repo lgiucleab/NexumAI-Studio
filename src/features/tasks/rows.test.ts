@@ -73,7 +73,19 @@ test("a shell shown in its group is not listed; one in a group's hidden tab is",
 })
 
 test('commands and shells in a pane are not listed; off-screen ones are, with Stop', () => {
-  state.commands = { p1: [{ id: 'c1', projectId: 'p1', command: 'bun run dev', createdAt: 1 }] }
+  state.commands = {
+    p1: [
+      {
+        id: 'c1',
+        projectId: 'p1',
+        label: '',
+        agent: null,
+        appendEnter: true,
+        command: 'bun run dev',
+        createdAt: 1
+      }
+    ]
+  }
   state.terminalsByProject = { p1: [{ id: 't1' }, { id: 't2' }] }
   state.layouts.p1 = columns(pane('s1'), { kind: 'terminal', id: 't1' })
   state.running = { 'command:c1': true, 'terminal:t1': true, 'terminal:t2': true, 'cli:s9': false }

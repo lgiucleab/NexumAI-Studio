@@ -7,6 +7,7 @@ pub mod login;
 pub mod shared;
 
 use crate::adapters::{AccountRef, ClientKind};
+use crate::ssh::place;
 use crate::storage::{
     Db, StorageError, enum_from, enum_text, next_stamp, now_ms, path_text, uuid_from,
 };
@@ -32,6 +33,11 @@ pub struct Account {
 }
 
 impl Account {
+    /// The host it is signed in on; None for an account of this computer.
+    pub fn host(&self) -> Option<Uuid> {
+        self.config_dir.as_deref().and_then(place::host)
+    }
+
     /// What an adapter needs to launch the CLI for this account.
     pub fn to_ref(&self) -> AccountRef {
         AccountRef {
@@ -107,8 +113,52 @@ pub fn create(
     Ok(a)
 }
 
-/// Every account, oldest first.
+/// Every account of this computer, oldest first.
 pub fn list(db: &Db) -> Result<Vec<Account>, StorageError> {
+    Ok(all(db)?
+        .into_iter()
+        .filter(|a| a.host().is_none())
+        .collect())
+}
+
+/// The sign-ins on hosts that chats were started with (`ssh::place`).
+pub fn on_hosts(db: &Db) -> Result<Vec<Account>, StorageError> {
+    Ok(all(db)?
+        .into_iter()
+        .filter(|a| a.host().is_some())
+        .collect())
+}
+
+/// The CLI's own sign-in on `host`, under the name `name`: there is one of each CLI.
+pub fn on_host(
+    db: &Db,
+    host: Uuid,
+    client: ClientKind,
+    name: &str,
+) -> Result<Account, StorageError> {
+    let known = on_hosts(db)?;
+    let known = known
+        .into_iter()
+        .find(|a| a.host() == Some(host) && a.client == client);
+    match known {
+        // It goes by the name the host has now.
+        Some(a) if a.name != name => {
+            update(db, a.id, name, &a.color, a.icon.as_deref())?;
+            Ok(Account {
+                name: name.into(),
+                ..a
+            })
+        }
+        Some(a) => Ok(a),
+        None => create(db, client, name, HOST_COLOR, Some(place::root(host))),
+    }
+}
+
+/// The color of a sign-in on a host.
+const HOST_COLOR: &str = "#8b8b8b";
+
+/// Every account, wherever it is.
+fn all(db: &Db) -> Result<Vec<Account>, StorageError> {
     db.with(|c| {
         let mut st = c.prepare(&format!(
             "SELECT {COLUMNS} FROM accounts ORDER BY created_at, id"

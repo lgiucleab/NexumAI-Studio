@@ -1,12 +1,12 @@
 /**
  * New-device setup: for every account, is its CLI installed here and is it
- * signed in? Drives Settings → Accounts → "This device", the sidebar notice
+ * signed in? Drives Settings → Accounts and agents → "This device", the sidebar notice
  * (spec 3.8: Orca's non-blocking notices, never a modal) and the getting-started step.
  * Rows load after a join or recovery (once the merge is done) and on start.
  */
 import { create } from 'zustand'
 import * as api from '../lib/api'
-import type { Account, AccountStatus, ClientCheck, ClientKind } from '../lib/api'
+import type { Account, AccountStatus, AgentInfo, ClientCheck, ClientKind } from '../lib/api'
 import { useApp } from './app'
 import { useSettings } from './settings'
 
@@ -42,6 +42,10 @@ export function needsSetup(rows: SetupRow[]): boolean {
 /** The setup store's data and actions. */
 export type SetupStore = {
   rows: SetupRow[]
+  /** Every agent CLI and what this device has of it; empty until read. */
+  agents: Partial<Record<ClientKind, AgentInfo>>
+  /** Reads `agents` (at start, and after an install). */
+  loadAgents(): Promise<void>
   /** The sidebar notice was dismissed on this device. */
   dismissed: boolean
   /** Settings should scroll "This device" into view (set by `show`, cleared by the section). */
@@ -50,7 +54,7 @@ export type SetupStore = {
   load(): Promise<void>
   /** Loads the rows after a join, a recovery or a start; the notice shows itself if needed. */
   check(): Promise<void>
-  /** Opens Settings → Accounts at "This device". */
+  /** Opens Settings → Accounts and agents at "This device". */
   show(): void
   /** Hides the sidebar notice for good on this device. */
   dismiss(): void
@@ -58,6 +62,10 @@ export type SetupStore = {
   markSignedIn(accountId: string): void
   /** Re-checks one CLI (after an install ends) and updates its rows. */
   recheck(client: ClientKind): Promise<void>
+  /** Whether `client`'s CLI is installed here, asked now. */
+  hasCli(client: ClientKind): Promise<boolean>
+  /** A sign-in's window closed: a CLI that can't tell whether it worked counts as signed in. */
+  signInEnded(accountId: string): Promise<void>
   /**
    * Before a sign-in: true if `client`'s CLI is installed here. If not, opens
    * "This device" (where it can be installed) and returns false.
@@ -88,8 +96,19 @@ async function rowsFor(accounts: Account[], checks: Map<ClientKind, ClientCheck>
 
 export const useSetup = create<SetupStore>()((set, get) => ({
   rows: [],
+  agents: {},
   dismissed: localStorage.getItem(OFF_KEY) === '1',
   focus: false,
+
+  async loadAgents() {
+    // Unread, nothing is hidden: a failed read only keeps what was known.
+    try {
+      const list = await api.agentsList()
+      set({ agents: Object.fromEntries(list.map((a) => [a.client, a])) })
+    } catch {
+      // The Agents page reads them again when it opens.
+    }
+  },
 
   async load() {
     const accounts = useApp.getState().accounts
@@ -133,8 +152,19 @@ export const useSetup = create<SetupStore>()((set, get) => ({
     set({ rows: get().rows.map((r) => byId.get(r.account.id) ?? r) })
   },
 
+  async hasCli(client) {
+    return (await api.clientsCheck(client)).installed
+  },
+
+  async signInEnded(accountId) {
+    await get().load()
+    if (get().rows.some((r) => r.account.id === accountId && r.status === null)) {
+      get().markSignedIn(accountId)
+    }
+  },
+
   async readyToSignIn(client) {
-    if ((await api.clientsCheck(client)).installed) {
+    if (await get().hasCli(client)) {
       return true
     }
     get().show()

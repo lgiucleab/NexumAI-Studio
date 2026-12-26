@@ -2,10 +2,11 @@
  * The interface theme: dark (the default), light, or matching the system. The
  * choice stays on this device (localStorage, not synced). CSS switches on
  * `<html data-theme>`; the terminal and the code editor, which draw their own
- * colors, listen with `onThemeChange`.
+ * colors, listen with `onThemeChange`. A theme plugin's colors (lib/themes) go on top.
  */
 import { useSyncExternalStore } from 'react'
 import { track } from './telemetry'
+import { paintPage, useAppThemes } from './themes/store'
 
 /** What the user picked. */
 export type ThemePref = 'dark' | 'light' | 'system'
@@ -35,6 +36,7 @@ export function currentTheme(): Theme {
 export function applyTheme() {
   const theme = currentTheme()
   document.documentElement.dataset.theme = theme
+  paintPage(theme)
   listeners.forEach((l) => l(theme))
   // Only "Match system" follows the system's changes while the app runs.
   watching?.removeEventListener('change', applyTheme)
@@ -44,6 +46,9 @@ export function applyTheme() {
     watching.addEventListener('change', applyTheme)
   }
 }
+
+// Another theme plugin's colors for the same interface.
+useAppThemes.subscribe(applyTheme)
 
 /** Saves and applies a choice. */
 export function setTheme(pref: ThemePref) {
@@ -68,14 +73,18 @@ export function useTheme(): Theme {
   return useSyncExternalStore(onThemeChange, currentTheme)
 }
 
-/** xterm.js colors for a theme. */
-export function xtermTheme(theme: Theme) {
-  return theme === 'light'
-    ? {
-        background: '#fafafa',
-        foreground: '#27272a',
-        cursor: '#5f5f68',
-        selectionBackground: '#d4d4d8'
-      }
-    : { background: '#0b0b0c', foreground: '#d4d4d8', cursor: '#9a9aa2' }
-}
+/** Nexum's own terminal colors (lib/terminal/colors has the user's choice). */
+const XTERM_THEMES = {
+  light: {
+    background: '#fafafa',
+    foreground: '#27272a',
+    cursor: '#5f5f68',
+    selectionBackground: '#d4d4d8'
+  },
+  dark: { background: '#0b0b0c', foreground: '#d4d4d8', cursor: '#9a9aa2' }
+} satisfies Record<Theme, Record<string, string>>
+
+/** Nexum's own terminal colors for a theme; the same object each time. */
+export const xtermTheme = (
+  theme: Theme
+): { background: string; foreground: string } & Record<string, string> => XTERM_THEMES[theme]

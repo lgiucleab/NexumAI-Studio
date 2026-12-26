@@ -27,3 +27,6 @@ export const ACCOUNT_ICONS = [
 export function accountMark(account: Pick<Account, 'name' | 'icon'>): string {
   return account.icon ?? account.name.slice(0, 1).toUpperCase()
 }
+
+/** An account's color for its letter, moved toward the text's own so it reads on the background. */
+export const markColor = (color: string) => `color-mix(in srgb, ${color} 65%, var(--foreground))`

@@ -1,5 +1,5 @@
 /**
- * Switch: Orca's monochrome shadcn/ui new-york-v4 switch on Radix Switch.
+ * Switch: Orca's shadcn/ui new-york-v4 switch on Radix Switch.
  *
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
@@ -9,19 +9,19 @@ import { Loader2 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 
-/** The track: monochrome, the foreground colour when on (owner decision, 2.1 mockup). */
+/** The track: the accent when on (owner decision, UI audit 2026-12-24). */
 const trackClassName =
-  'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-transparent p-0.5 transition-colors data-[state=checked]:bg-foreground data-[state=unchecked]:bg-muted-foreground/30'
+  'relative inline-flex h-6 w-10 shrink-0 items-center rounded-full border border-transparent p-0.5 transition-colors data-[state=checked]:bg-attention data-[state=unchecked]:bg-muted-foreground/30'
 /** The sliding thumb. */
 const thumbClassName =
-  'pointer-events-none block size-3.5 translate-x-0 rounded-full bg-background shadow-sm transition-transform data-[state=checked]:translate-x-4'
+  'pointer-events-none block size-4.5 translate-x-0 rounded-full bg-background shadow-sm transition-transform data-[state=checked]:translate-x-4'
 const compactTrackClassName = 'h-3.5 w-6 border-0 p-0.5'
 const compactThumbClassName = 'size-2.5 data-[state=checked]:translate-x-2.5'
 
 /** Radix switch props plus size, thumb classes and a pending state. */
 type SwitchProps = React.ComponentProps<typeof SwitchPrimitive.Root> & {
-  /** `sm` is Nexum's slightly smaller switch for dense rows; `compact` is Orca's small one. */
-  size?: 'default' | 'sm' | 'compact'
+  /** `compact` is Orca's small one. */
+  size?: 'default' | 'compact'
   thumbClassName?: string
   /**
    * A change waiting to finish: a spinner in the thumb. `turning-on` also shows the track half on,
@@ -44,11 +44,10 @@ function Switch({
       className={cn(
         trackClassName,
         size === 'compact' && compactTrackClassName,
-        size === 'sm' && 'scale-90',
         'cursor-pointer outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed',
         // A pending switch is unavailable but stays at full strength; its spinner says why.
         !pending && 'aria-disabled:opacity-50',
-        pending === 'turning-on' && 'data-[state=checked]:bg-foreground/45',
+        pending === 'turning-on' && 'data-[state=checked]:bg-attention/45',
         className
       )}
       aria-busy={pending ? true : undefined}

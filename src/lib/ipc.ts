@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 import i18n from '../i18n'
 import type { ApiError } from './api'
+import { windowLabel } from './windowLabel'
 
 /** A command that returns nothing: Tauri sends `null` for Rust's `()`. */
 export const none = z
@@ -37,14 +38,17 @@ export function parsed<T>(source: string, schema: z.ZodType<T>, value: unknown):
   )
   if (!warned.has(source)) {
     warned.add(source)
-    toast.error(i18n.t('toast.ipcInvalid', { command: source }), { id: `ipc.invalid:${source}` })
+    toast.error(i18n.t('toast.ipcInvalid'), { id: `ipc.invalid:${source}` })
   }
   throw { code: 'ipc.invalid', message: source } satisfies ApiError
 }
 
-/** Listens to a backend event, handing on only payloads that match `schema`. */
+/**
+ * Listens to a backend event, handing on only payloads that match `schema`. What is sent to one
+ * window reaches that one alone; a plain `listen` would hear every window's.
+ */
 export function listenTo<T>(event: string, schema: z.ZodType<T>, handler: (payload: T) => void) {
-  return listen<unknown>(event, (e) => {
+  const heard = (e: { payload: unknown }) => {
     let payload: T
     try {
       payload = parsed(event, schema, e.payload)
@@ -53,5 +57,6 @@ export function listenTo<T>(event: string, schema: z.ZodType<T>, handler: (paylo
       return
     }
     handler(payload)
-  })
+  }
+  return listen<unknown>(event, heard, { target: windowLabel })
 }

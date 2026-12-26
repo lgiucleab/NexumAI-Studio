@@ -50,7 +50,7 @@ export function RailPageHeader({
       className="flex h-13 shrink-0 items-center gap-2.5 border-b border-border pr-[max(1.5rem,calc(var(--wc)+0.75rem))] pl-6"
     >
       <h2 className="truncate text-[15px] font-semibold">{title}</h2>
-      {count != null && (
+      {!!count && (
         <span className="rounded-full bg-default px-1.5 text-[12px] text-muted-foreground tabular-nums">
           {count}
         </span>
@@ -123,7 +123,7 @@ export function FilterPills<T extends string>({
           aria-checked={o.value === value}
           onClick={() => onChange(o.value)}
           className={cn(
-            'rounded-full border border-input px-2.5 py-0.5 text-[12px] text-muted-foreground hover:text-foreground',
+            'h-6 rounded-full border border-input px-2.5 text-[12px] text-muted-foreground hover:text-foreground',
             o.value === value && 'bg-default text-foreground'
           )}
         >
@@ -151,7 +151,7 @@ export function RailPageSearch({
       placeholder={label}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="h-7 w-56 rounded-md border border-input bg-transparent px-2 text-[12.5px] outline-none placeholder:text-faint focus:border-muted-foreground"
+      className="h-7 w-56 rounded-md border border-input bg-transparent px-2 text-[13px] outline-none placeholder:text-faint focus:border-muted-foreground"
     />
   )
 }

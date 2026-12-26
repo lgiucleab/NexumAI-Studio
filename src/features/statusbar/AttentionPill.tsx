@@ -9,16 +9,14 @@ import { AlertCircle, CheckCircle2, Download } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover'
 import { openLink } from '../../lib/api'
-import { useApp } from '../../stores/app'
-import { busy, RELEASES_URL, useUpdates } from '../updates/store'
+import { endsWork, RELEASES_URL, useUpdates } from '../updates/store'
 
 const ONE = 1
 
 /** The pill and its popover; nothing without update news. */
 export function AttentionPill() {
   const { t } = useTranslation()
-  const { phase, progress, install } = useUpdates()
-  const running = useApp(busy)
+  const { update, phase, progress, install } = useUpdates()
   if (phase !== 'found' && phase !== 'downloading' && phase !== 'failed') {
     return null
   }
@@ -29,8 +27,14 @@ export function AttentionPill() {
       : failed
         ? t('statusBar.attention.failed')
         : t('statusBar.attention.downloading', { pct: Math.round((progress ?? 0) * 100) })
-  /** Restarts into the update, or, with work running, shows the banner that asks first. */
-  const restart = () => (running ? useUpdates.setState({ hidden: false }) : void install())
+  /** Restarts into the update, or, when that ends something, shows the banner that asks first. */
+  const restart = async () => {
+    if (update && (await endsWork(update))) {
+      useUpdates.setState({ hidden: false })
+    } else {
+      await install()
+    }
+  }
   const action =
     'rounded-md border border-input bg-secondary px-2 py-0.5 text-[11px] hover:bg-accent'
   return (
@@ -41,7 +45,7 @@ export function AttentionPill() {
           failed ? t('statusBar.attention.needAttention') : t('statusBar.attention.updates')
         }
         title={t('statusBar.attention.updates')}
-        className="relative -ms-1 inline-flex h-[18px] shrink-0 cursor-pointer items-center gap-1 rounded-full bg-foreground/[0.06] px-1.5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground data-[state=open]:bg-foreground/10"
+        className="relative -ms-1 inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-foreground/[0.06] px-1.5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground data-[state=open]:bg-foreground/10"
       >
         <Download className="size-3" />
         {failed && (
@@ -56,7 +60,7 @@ export function AttentionPill() {
         className="w-[360px] p-0 text-xs"
         data-bar-exempt
       >
-        <div className="px-3 pt-2.5 pb-1 text-[11px] tracking-[0.05em] text-muted-foreground uppercase">
+        <div className="px-3 pt-2.5 pb-1 text-[11px] text-muted-foreground">
           {t('statusBar.attention.updates')}
         </div>
         <div className="flex items-center gap-2 px-3 pt-1 pb-3">
@@ -70,7 +74,7 @@ export function AttentionPill() {
           <span className="font-medium">{t('app.title')}</span>
           <span className="ml-auto text-muted-foreground">{status}</span>
           {phase === 'found' && (
-            <button type="button" className={action} onClick={restart}>
+            <button type="button" className={action} onClick={() => void restart()}>
               {t('statusBar.attention.restart')}
             </button>
           )}

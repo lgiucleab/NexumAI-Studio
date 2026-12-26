@@ -3,13 +3,13 @@
  * search, each team's roles, review round and state, Open, and New team. The sidebar's Teams
  * section stays as it is.
  */
+import { StatusGlyph } from '../../components/StatusGlyph'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
 import type { Team } from '../../lib/api'
-import { cn } from '../../lib/cn'
-import { chatAccounts, noRepo, useApp } from '../../stores/app'
+import { noRepo, useApp } from '../../stores/app'
 import { buildTranscript, sessionLine } from '../chat/transcript'
 import { NewTeamDialog } from '../teams/NewTeamDialog'
 import { RailPage, RailPageHeader, RailPageSearch, RailPageToolbar } from './RailPage'
@@ -36,36 +36,39 @@ export function TeamsPage() {
     }))
     .filter((g) => g.teams.length > 0)
   const total = projects.reduce((n, p) => n + (teams[p.id]?.length ?? 0), 0)
+  const empty = total === 0
+  // On an empty page the one button is in the middle, else in the header.
+  const add = (
+    <Button size="sm" disabled={!target} onClick={() => setCreating(true)}>
+      {t('teams.add')}
+    </Button>
+  )
   return (
     <RailPage
       label={t('rail.pages.teams')}
       header={
-        <RailPageHeader
-          title={t('rail.pages.teams')}
-          count={total}
-          actions={
-            <Button size="sm" disabled={!target} onClick={() => setCreating(true)}>
-              {t('teams.add')}
-            </Button>
-          }
-        />
+        <RailPageHeader title={t('rail.pages.teams')} count={total} actions={!empty && add} />
       }
       toolbar={
-        <RailPageToolbar>
-          <RailPageSearch label={t('rail.teams.search')} value={query} onChange={setQuery} />
-        </RailPageToolbar>
+        !empty && (
+          <RailPageToolbar>
+            <RailPageSearch label={t('rail.teams.search')} value={query} onChange={setQuery} />
+          </RailPageToolbar>
+        )
       }
     >
-      {total === 0 && (
+      {empty && (
         <EmptyState
           icon={UsersRound}
           title={t('rail.teams.emptyTitle')}
           description={t('rail.teams.empty')}
-        />
+        >
+          {add}
+        </EmptyState>
       )}
       {groups.map((g) => (
         <section key={g.project.id} aria-label={g.project.name}>
-          <h3 className="px-6 pt-3 pb-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+          <h3 className="px-6 pt-3 pb-1 text-[11px] font-medium text-muted-foreground">
             {g.project.name}
           </h3>
           <ul>
@@ -79,7 +82,7 @@ export function TeamsPage() {
         <NewTeamDialog
           projectId={target}
           noRepo={targetNoRepo}
-          accounts={chatAccounts(accounts)}
+          accounts={accounts}
           onCreate={createTeam}
           onClose={() => setCreating(false)}
         />
@@ -115,24 +118,13 @@ function TeamRow({ team }: { team: Team }) {
       aria-label={team.name}
       className="flex items-center gap-3 border-b border-border px-6 py-2.5"
     >
-      <span
-        aria-hidden
-        className={cn(
-          'size-[7px] flex-none rounded-full',
-          needs ? 'bg-warning' : running ? 'bg-accent' : 'bg-muted-foreground/40'
-        )}
-      />
+      <StatusGlyph status={needs ? 'permission' : running ? 'working' : 'idle'} />
       <div className="min-w-0 flex-1">
-        <div className="truncate text-[13.5px]">{team.name}</div>
+        <div className="truncate text-[14px]">{team.name}</div>
         <div className="truncate text-[12px] text-muted-foreground">
           {[roles, details].join(' — ')}
         </div>
       </div>
-      {needs && (
-        <span className="rounded bg-default px-1.5 text-[11px] text-muted-foreground">
-          {t('rail.teams.needsYou')}
-        </span>
-      )}
       <Button variant="outline" size="sm" onClick={() => openTeam(team)}>
         {t('rail.teams.open')}
       </Button>

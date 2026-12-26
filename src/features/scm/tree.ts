@@ -16,7 +16,8 @@ type Dir = Extract<ScmNode, { kind: 'dir' }>
 export function scmTree(paths: string[]): ScmNode[] {
   const root: Dir = { kind: 'dir', name: '', path: '', files: [], children: [] }
   for (const path of paths) {
-    const parts = path.split('/')
+    // Git lists a repository inside this one as "folder/": its row is that folder's name.
+    const parts = path.replace(/\/$/, '').split('/')
     let dir = root
     parts.slice(0, -1).forEach((name, i) => {
       dir.files.push(path)

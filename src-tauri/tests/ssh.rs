@@ -1,192 +1,18 @@
-//! The built-in SSH client (spec step 2.18) against an in-process russh server on
-//! localhost. Keys are made up per test and `known_hosts` is a temp file: the user's
-//! own `~/.ssh` and ssh-agent are never touched.
+//! The built-in SSH client (spec step 2.18) and the links to hosts over it (Phase 4 §6.8.2),
+//! against an SSH server inside the test.
+
+#[path = "common/ssh_server.rs"]
+mod ssh_server;
 
 use nexum_lib::ssh::builtin::{Connection, ShellEvent};
-use nexum_lib::ssh::config::Resolved;
+use nexum_lib::ssh::link::{LinkState, Links};
 use nexum_lib::ssh::{SshError, host_keys};
-use russh::keys::ssh_key::{LineEnding, private::Ed25519Keypair};
-use russh::keys::{HashAlg, PrivateKey, PublicKey};
-use russh::server::{self, Auth, Msg, Server as _, Session};
-use russh::{Channel, ChannelId};
-use std::path::{Path, PathBuf};
+use russh::keys::ssh_key::LineEnding;
+use ssh_server::{Fixture, key};
+use std::path::Path;
 use std::sync::Arc;
-use tempfile::TempDir;
-
-/// A deterministic Ed25519 key, so no random generator is needed.
-fn key(seed: u8) -> PrivateKey {
-    PrivateKey::from(Ed25519Keypair::from_seed(&[seed; 32]))
-}
-
-/// The test server: accepts only `client`'s key, echoes shell input, reports
-/// window changes, and answers `exec` with the command and exit status 3.
-#[derive(Clone)]
-struct TestServer {
-    client: PublicKey,
-}
-
-impl server::Server for TestServer {
-    type Handler = Self;
-    fn new_client(&mut self, _: Option<std::net::SocketAddr>) -> Self {
-        self.clone()
-    }
-}
-
-impl server::Handler for TestServer {
-    type Error = russh::Error;
-
-    async fn auth_publickey(
-        &mut self,
-        _: &str,
-        key: server::VerifiedPublicKey<'_>,
-    ) -> Result<Auth, Self::Error> {
-        Ok(if *key.public_key == self.client {
-            Auth::Accept
-        } else {
-            Auth::reject()
-        })
-    }
-
-    async fn channel_open_session(
-        &mut self,
-        _: Channel<Msg>,
-        reply: server::ChannelOpenHandle,
-        _: &mut Session,
-    ) -> Result<(), Self::Error> {
-        reply.accept().await;
-        Ok(())
-    }
-
-    async fn exec_request(
-        &mut self,
-        channel: ChannelId,
-        data: &[u8],
-        session: &mut Session,
-    ) -> Result<(), Self::Error> {
-        session.channel_success(channel)?;
-        let reply = format!("ran: {}", String::from_utf8_lossy(data));
-        session.data(channel, reply.into_bytes())?;
-        session.exit_status_request(channel, 3)?;
-        session.eof(channel)?;
-        session.close(channel)?;
-        Ok(())
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    async fn pty_request(
-        &mut self,
-        channel: ChannelId,
-        _: &str,
-        _: u32,
-        _: u32,
-        _: u32,
-        _: u32,
-        _: &[(russh::Pty, u32)],
-        session: &mut Session,
-    ) -> Result<(), Self::Error> {
-        session.channel_success(channel)?;
-        Ok(())
-    }
-
-    async fn shell_request(
-        &mut self,
-        channel: ChannelId,
-        session: &mut Session,
-    ) -> Result<(), Self::Error> {
-        session.channel_success(channel)?;
-        Ok(())
-    }
-
-    async fn data(
-        &mut self,
-        channel: ChannelId,
-        data: &[u8],
-        session: &mut Session,
-    ) -> Result<(), Self::Error> {
-        session.data(channel, data.to_vec())?;
-        Ok(())
-    }
-
-    async fn window_change_request(
-        &mut self,
-        channel: ChannelId,
-        cols: u32,
-        rows: u32,
-        _: u32,
-        _: u32,
-        session: &mut Session,
-    ) -> Result<(), Self::Error> {
-        session.data(channel, format!("size {cols}x{rows}").into_bytes())?;
-        Ok(())
-    }
-}
-
-/// A running test server and the client side's files.
-struct Fixture {
-    port: u16,
-    dir: TempDir,
-    host_key: PublicKey,
-}
-
-impl Fixture {
-    /// Starts a server with host key `host_seed` that trusts client key 1.
-    async fn start(host_seed: u8) -> Fixture {
-        let dir = tempfile::tempdir().unwrap();
-        let client = key(1);
-        std::fs::write(
-            dir.path().join("id_ed25519"),
-            client.to_openssh(LineEnding::LF).unwrap().as_bytes(),
-        )
-        .unwrap();
-        let host = key(host_seed);
-        let host_key = host.public_key().clone();
-        let config = Arc::new(server::Config {
-            keys: vec![host],
-            auth_rejection_time: std::time::Duration::from_millis(0),
-            auth_rejection_time_initial: Some(std::time::Duration::from_millis(0)),
-            ..Default::default()
-        });
-        let socket = tokio::net::TcpListener::bind(("127.0.0.1", 0))
-            .await
-            .unwrap();
-        let port = socket.local_addr().unwrap().port();
-        let mut server = TestServer {
-            client: client.public_key().clone(),
-        };
-        tokio::spawn(async move {
-            let _ = server.run_on_socket(config, &socket).await;
-        });
-        Fixture {
-            port,
-            dir,
-            host_key,
-        }
-    }
-
-    fn known_hosts(&self) -> PathBuf {
-        self.dir.path().join("known_hosts")
-    }
-
-    /// The host as `ssh -G` would resolve it: no agent, the test key, the temp known_hosts.
-    fn resolved(&self, strict: &str) -> Resolved {
-        Resolved {
-            host: "127.0.0.1".into(),
-            hostname: "127.0.0.1".into(),
-            user: "tester".into(),
-            port: self.port,
-            identity_files: vec![self.dir.path().join("id_ed25519")],
-            identity_agent: None,
-            known_hosts_files: vec![self.known_hosts()],
-            strict_host_key_checking: strict.into(),
-            proxy_command: None,
-            proxy_jump: None,
-        }
-    }
-
-    fn fingerprint(&self) -> String {
-        self.host_key.fingerprint(HashAlg::Sha256).to_string()
-    }
-}
+use std::time::Duration;
+use uuid::Uuid;
 
 /// Reads shell output until it contains `want` (or the shell ends).
 async fn read_until(shell: &mut nexum_lib::ssh::builtin::Shell, want: &str) -> String {
@@ -295,4 +121,49 @@ async fn a_key_the_server_does_not_know_fails_to_sign_in() {
     r.identity_files = vec![other, Path::new("/nonexistent/id").into()];
     let err = Connection::connect(&r, None).await.err().unwrap();
     assert!(matches!(err, SshError::Auth), "{err:?}");
+}
+
+/// Waits until the link of `id` stands at `want`.
+async fn stands(links: &Links, id: Uuid, want: LinkState) {
+    for _ in 0..200 {
+        if links.state(id) == want {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    panic!("still {:?}", links.state(id));
+}
+
+#[tokio::test]
+async fn a_link_connects_after_the_yes_and_ends_when_asked() {
+    let f = Fixture::start(17).await;
+    let (links, id) = (Arc::new(Links::default()), Uuid::now_v7());
+    let host = f.resolved("ask");
+    let err = links.connect(id, &host, false, None).await.unwrap_err();
+    assert!(matches!(err, SshError::UnknownHost { .. }));
+    assert_eq!(links.state(id), LinkState::Off);
+
+    let trust = f.fingerprint();
+    links.connect(id, &host, false, Some(&trust)).await.unwrap();
+    assert_eq!(links.state(id), LinkState::On);
+    let out = links.get(id).unwrap().exec("uname").await.unwrap();
+    assert_eq!(out.stdout, b"ran: uname");
+
+    links.disconnect(id).await;
+    assert_eq!(links.state(id), LinkState::Off);
+    assert!(links.get(id).is_none());
+}
+
+#[tokio::test]
+async fn a_link_that_drops_says_so_and_can_connect_again() {
+    let f = Fixture::start(18).await;
+    let (links, id) = (Arc::new(Links::default()), Uuid::now_v7());
+    let host = f.resolved("accept-new");
+    links.connect(id, &host, false, None).await.unwrap();
+    // The server ends the connection by itself.
+    let _ = links.get(id).unwrap().exec("drop").await;
+    stands(&links, id, LinkState::Lost).await;
+    assert!(links.get(id).is_none());
+    links.connect(id, &host, false, None).await.unwrap();
+    assert_eq!(links.state(id), LinkState::On);
 }

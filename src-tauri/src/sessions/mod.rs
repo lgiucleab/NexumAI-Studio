@@ -1,12 +1,20 @@
 //! Sessions: one conversation with one CLI, account and project. This module
 //! is the stored record; `service` runs the live CLI process behind it.
 
+pub mod edits;
+pub mod followups;
+pub mod fork;
+pub mod limits;
 pub mod messages;
+pub mod rewind;
 pub mod rules;
 pub mod sections;
 pub mod service;
+mod talk;
 
 use crate::adapters::ClientKind;
+use crate::projects::repos::RepoPick;
+use crate::ssh::place;
 use crate::storage::{
     Db, StorageError, enum_from, enum_text, next_stamp, now_ms, path_text, uuid_from,
 };
@@ -14,7 +22,7 @@ use crate::sync::outbox::{self, RecordKind};
 use crate::sync::records;
 use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
 /// Which view the session was last shown in.
@@ -84,6 +92,17 @@ pub struct Session {
     pub keep_awake: bool,
     /// Activity: what happened at or before this time (Unix ms) is cleared from the inbox. Synced.
     pub activity_cleared_at: Option<i64>,
+    /// What its worktree started from ("Branch from": a full ref or a commit id); None = the
+    /// branch the project had checked out. This device only.
+    pub base: Option<String>,
+    /// The issue or pull request it is about (a web address). This device only.
+    pub link: Option<String>,
+    /// The repositories of its task folder (a worktree of each); empty = an ordinary chat.
+    /// Computed on read. This device only.
+    pub repos: Vec<String>,
+    /// Its worktree was made by another tool, so Nexum never deletes it. Computed on read.
+    /// This device only.
+    pub outside: bool,
 }
 
 /// What the caller chooses when creating a session.
@@ -96,10 +115,26 @@ pub struct NewSession {
     pub client: ClientKind,
     pub title: String,
     pub model: Option<String>,
+    /// A worktree to work in that exists already: another chat's, or one made by another tool.
     #[serde(default)]
     pub worktree_path: Option<PathBuf>,
+    /// With `use_worktree`, the name its new branch should get; None = made from the title.
     #[serde(default)]
     pub branch: Option<String>,
+    /// With `use_worktree`, what the branch starts from: a full ref or a commit id; None =
+    /// the project's setting, else the branch checked out.
+    #[serde(default)]
+    pub base: Option<String>,
+    /// With `use_worktree`, in a folder of several repositories: those the chat needs, each of
+    /// which gets a worktree on the new branch.
+    #[serde(default)]
+    pub repos: Vec<RepoPick>,
+    /// The issue or pull request it is about.
+    #[serde(default)]
+    pub link: Option<String>,
+    /// The chat it starts nested under.
+    #[serde(default)]
+    pub nest_parent_id: Option<Uuid>,
     #[serde(default)]
     pub effort: Option<String>,
     #[serde(default)]
@@ -107,17 +142,20 @@ pub struct NewSession {
     /// Work in a new git worktree on its own `nexum/` branch.
     #[serde(default)]
     pub use_worktree: bool,
+    /// With `use_worktree`, the SSH host it works on, in the project's folder there.
+    #[serde(default)]
+    pub host: Option<Uuid>,
     /// Makes a side chat of this main chat (see `SessionService::create`).
     #[serde(default)]
     pub parent_session_id: Option<Uuid>,
 }
 
-const COLUMNS: &str = "id, project_id, account_id, client, title, model, mode, worktree_path, branch, cli_session_id, status, created_at, effort, permission_mode, origin_device, handed_to, parent_session_id, pinned, unread, archived_at, section_id, nest_parent_id, keep_awake, activity_cleared_at";
+const COLUMNS: &str = "id, project_id, account_id, client, title, model, mode, worktree_path, branch, cli_session_id, status, created_at, effort, permission_mode, origin_device, handed_to, parent_session_id, pinned, unread, archived_at, section_id, nest_parent_id, keep_awake, activity_cleared_at, base, link";
 
 /// `COLUMNS` plus the computed last-activity time, for reads (not for INSERT).
 /// The newest message by `seq` walks the UNIQUE(session_id, seq) index instead
 /// of scanning every message of the session.
-const SELECT: &str = "id, project_id, account_id, client, title, model, mode, worktree_path, branch, cli_session_id, status, created_at, effort, permission_mode, origin_device, handed_to, parent_session_id, pinned, unread, archived_at, section_id, nest_parent_id, keep_awake, activity_cleared_at, (SELECT created_at FROM messages WHERE session_id = sessions.id ORDER BY seq DESC LIMIT 1)";
+const SELECT: &str = "id, project_id, account_id, client, title, model, mode, worktree_path, branch, cli_session_id, status, created_at, effort, permission_mode, origin_device, handed_to, parent_session_id, pinned, unread, archived_at, section_id, nest_parent_id, keep_awake, activity_cleared_at, base, link, (SELECT created_at FROM messages WHERE session_id = sessions.id ORDER BY seq DESC LIMIT 1), (SELECT json_group_array(name) FROM (SELECT name FROM task_repos WHERE folder = sessions.worktree_path ORDER BY name)), EXISTS (SELECT 1 FROM outside_worktrees WHERE path = sessions.worktree_path)";
 
 /// Maps a row of `SELECT {SELECT}`.
 fn row(r: &rusqlite::Row) -> rusqlite::Result<Session> {
@@ -155,12 +193,16 @@ fn row(r: &rusqlite::Row) -> rusqlite::Result<Session> {
         nest_parent_id: opt_uuid(r, 21)?,
         keep_awake: r.get(22)?,
         activity_cleared_at: r.get(23)?,
-        last_activity_at: r.get(24)?,
+        base: r.get(24)?,
+        link: r.get(25)?,
+        last_activity_at: r.get(26)?,
+        repos: serde_json::from_str(&r.get::<_, String>(27)?).unwrap_or_default(),
+        outside: r.get(28)?,
     })
 }
 
 /// Reads a nullable UUID column.
-fn opt_uuid(r: &rusqlite::Row, i: usize) -> rusqlite::Result<Option<Uuid>> {
+pub(crate) fn opt_uuid(r: &rusqlite::Row, i: usize) -> rusqlite::Result<Option<Uuid>> {
     r.get::<_, Option<String>>(i)?
         .map(|t| uuid_from(&t))
         .transpose()
@@ -168,7 +210,7 @@ fn opt_uuid(r: &rusqlite::Row, i: usize) -> rusqlite::Result<Option<Uuid>> {
 
 /// Creates a session in chat mode, stopped (no process until the first message).
 pub fn create(db: &Db, new: NewSession) -> Result<Session, StorageError> {
-    let s = Session {
+    let mut s = Session {
         id: Uuid::now_v7(),
         project_id: new.project_id,
         account_id: new.account_id,
@@ -191,14 +233,33 @@ pub fn create(db: &Db, new: NewSession) -> Result<Session, StorageError> {
         unread: false,
         archived_at: None,
         section_id: None,
-        nest_parent_id: None,
+        nest_parent_id: new.nest_parent_id,
         keep_awake: false,
         activity_cleared_at: None,
+        base: new.base,
+        link: new.link,
+        repos: new.repos.into_iter().map(|r| r.name).collect(),
+        outside: false,
     };
+    if let Some(parent) = s.nest_parent_id {
+        nest_allowed(db, &s, parent)?;
+    }
+    check_link(s.link.as_deref())?;
+    // A sign-in on a host works only there, and one of this computer only here.
+    let account = crate::accounts::get(db, s.account_id)?;
+    let at = s.worktree_path.as_deref().and_then(place::host);
+    if account.is_some_and(|a| a.host() != at) {
+        return Err(StorageError::Refused("ssh.account"));
+    }
     db.tx(|c| {
         let wt = s.worktree_path.as_deref().map(path_text).transpose()?;
+        s.outside = c.query_row(
+            "SELECT EXISTS (SELECT 1 FROM outside_worktrees WHERE path = ?1)",
+            [&wt],
+            |r| r.get(0),
+        )?;
         c.execute(
-            &format!("INSERT INTO sessions ({COLUMNS}, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, NULL, NULL, ?15, 0, 0, NULL, NULL, NULL, 0, NULL, ?12)"),
+            &format!("INSERT INTO sessions ({COLUMNS}, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, NULL, NULL, ?15, 0, 0, NULL, NULL, ?17, 0, NULL, ?16, ?18, ?12)"),
             params![
                 s.id.to_string(),
                 s.project_id.to_string(),
@@ -214,12 +275,27 @@ pub fn create(db: &Db, new: NewSession) -> Result<Session, StorageError> {
                 s.created_at,
                 s.effort,
                 s.permission_mode,
-                s.parent_session_id.map(|u| u.to_string())
+                s.parent_session_id.map(|u| u.to_string()),
+                s.base,
+                s.nest_parent_id.map(|u| u.to_string()),
+                s.link
             ],
         )?;
         outbox::enqueue(c, s.id, RecordKind::Session, false)
     })?;
     Ok(s)
+}
+
+/// Remembers that the worktree at `path` was made by another tool.
+pub fn mark_outside(db: &Db, path: &Path) -> Result<(), StorageError> {
+    let path = path_text(path)?;
+    db.with(|c| {
+        c.execute(
+            "INSERT OR IGNORE INTO outside_worktrees (path) VALUES (?1)",
+            [path],
+        )
+    })?;
+    Ok(())
 }
 
 /// Deletes a session and its history, and tells sync it is gone (with its
@@ -270,6 +346,19 @@ pub struct SessionPatch {
     /// Activity's clear cutoff (Unix ms); an explicit `null` restores "nothing cleared".
     #[serde(default, deserialize_with = "present")]
     pub activity_cleared_at: Option<Option<i64>>,
+    /// The linked issue or pull request; an explicit `null` unlinks it.
+    #[serde(default, deserialize_with = "present")]
+    pub link: Option<Option<String>>,
+}
+
+/// Refuses a link that is not a web address: the row's chip opens it.
+fn check_link(link: Option<&str>) -> Result<(), StorageError> {
+    match link {
+        Some(l) if !crate::commands::link_allowed(l) => {
+            Err(StorageError::Refused("command.bad_link"))
+        }
+        _ => Ok(()),
+    }
 }
 
 /// Marks a key that is present (even as `null`) as `Some`, so a patch can
@@ -283,7 +372,7 @@ where
 }
 
 /// Applies a chat-menu change in one transaction. Synced fields stamp
-/// `updated_at` and queue the session; `keep_awake` stays here.
+/// `updated_at` and queue the session; `keep_awake` and `link` stay here.
 /// Nesting is refused under itself, under a chat of another project, or
 /// under one of its own nested chats (a cycle).
 pub fn update(db: &Db, id: Uuid, patch: SessionPatch) -> Result<(), StorageError> {
@@ -294,11 +383,18 @@ pub fn update(db: &Db, id: Uuid, patch: SessionPatch) -> Result<(), StorageError
     if let Some(Some(parent)) = patch.nest_parent_id {
         nest_allowed(db, &s, parent)?;
     }
+    check_link(patch.link.as_ref().and_then(|l| l.as_deref()))?;
     let key = id.to_string();
     db.tx(|c| {
         if let Some(v) = patch.keep_awake {
             c.execute(
                 "UPDATE sessions SET keep_awake = ?2 WHERE id = ?1",
+                params![key, v],
+            )?;
+        }
+        if let Some(v) = &patch.link {
+            c.execute(
+                "UPDATE sessions SET link = ?2 WHERE id = ?1",
                 params![key, v],
             )?;
         }
@@ -407,6 +503,49 @@ pub fn set_fork_from(db: &Db, id: Uuid, cli_id: Option<&str>) -> Result<(), Stor
     set(db, id, "fork_from", cli_id.map(str::to_string), false)
 }
 
+/// What this device keeps about a session's CLI conversation beside its id.
+#[derive(Debug, Clone, Copy)]
+pub enum Local {
+    /// Where the conversation stands after its last turn.
+    CliPoint,
+    /// Where the copy of `fork_from` ends; None = it is a full copy.
+    ForkAt,
+    /// Set: the next conversation starts with the chat's history as text.
+    Recap,
+    /// How to go on with its agent, which runs in the background program (`service::kept`).
+    Kept,
+}
+
+impl Local {
+    /// Its column.
+    fn column(self) -> &'static str {
+        match self {
+            Self::CliPoint => "cli_point",
+            Self::ForkAt => "fork_at",
+            Self::Recap => "recap",
+            Self::Kept => "kept",
+        }
+    }
+}
+
+/// Reads one of [`Local`]. This device only.
+pub fn local(db: &Db, id: Uuid, what: Local) -> Result<Option<String>, StorageError> {
+    db.with(|c| {
+        c.query_row(
+            &format!("SELECT {} FROM sessions WHERE id = ?1", what.column()),
+            [id.to_string()],
+            |r| r.get(0),
+        )
+        .optional()
+        .map(Option::flatten)
+    })
+}
+
+/// Records (or clears) one of [`Local`]. Never synced.
+pub fn set_local(db: &Db, id: Uuid, what: Local, value: Option<&str>) -> Result<(), StorageError> {
+    set(db, id, what.column(), value.map(str::to_string), false)
+}
+
 /// A project's sessions, oldest first.
 pub fn list(db: &Db, project_id: Uuid) -> Result<Vec<Session>, StorageError> {
     db.with(|c| {
@@ -434,6 +573,8 @@ pub fn get(db: &Db, id: Uuid) -> Result<Option<Session>, StorageError> {
 pub fn set_cli_session_id(db: &Db, id: Uuid, cli_id: Option<&str>) -> Result<(), StorageError> {
     if cli_id.is_some() {
         set_fork_from(db, id, None)?;
+        set_local(db, id, Local::ForkAt, None)?;
+        set_local(db, id, Local::Recap, None)?;
     }
     set(db, id, "cli_session_id", cli_id.map(str::to_string), false)
 }
@@ -448,6 +589,37 @@ pub fn set_mode(db: &Db, id: Uuid, mode: SessionMode) -> Result<(), StorageError
 /// Records the session's status. Local only: never synced.
 pub fn set_status(db: &Db, id: Uuid, status: SessionStatus) -> Result<(), StorageError> {
     set(db, id, "status", Some(enum_text(&status)), false)
+}
+
+/// The ids that `rest`, which goes behind "SELECT id FROM sessions", picks.
+fn ids(db: &Db, rest: &str) -> Result<Vec<Uuid>, StorageError> {
+    let ids = db.with(|c| {
+        c.prepare(&format!("SELECT id FROM sessions {rest}"))?
+            .query_map([], |r| r.get::<_, String>(0))?
+            .collect::<Result<Vec<_>, _>>()
+    })?;
+    Ok(ids.iter().filter_map(|id| id.parse().ok()).collect())
+}
+
+/// The chats whose agent may have gone on without the app.
+pub fn kept(db: &Db) -> Result<Vec<Uuid>, StorageError> {
+    ids(db, "WHERE kept IS NOT NULL")
+}
+
+/// The chats that were working when the app last ended (quit or crashed), which now count as
+/// failed. Only for the app's start: any other time, these are the ones working now. Those whose
+/// agent may have gone on are left as they are.
+pub fn take_cut_off(db: &Db) -> Result<Vec<Uuid>, StorageError> {
+    let ids = ids(db, "WHERE status = 'running' AND kept IS NULL ORDER BY id")?;
+    for id in &ids {
+        set_status(db, *id, SessionStatus::Error)?;
+    }
+    Ok(ids)
+}
+
+/// Records that another account of the same CLI goes on with the session. Synced.
+pub fn set_account(db: &Db, id: Uuid, account_id: Uuid) -> Result<(), StorageError> {
+    set(db, id, "account_id", Some(account_id.to_string()), true)
 }
 
 /// Records that the session was handed off to `to`. Synced.
@@ -498,7 +670,7 @@ pub fn set_options(
 pub fn clear_worktree(db: &Db, id: Uuid) -> Result<(), StorageError> {
     db.with(|c| {
         c.execute(
-            "UPDATE sessions SET worktree_path = NULL, branch = NULL, cli_session_id = NULL, fork_from = NULL WHERE id = ?1",
+            "UPDATE sessions SET worktree_path = NULL, branch = NULL, base = NULL, cli_session_id = NULL, fork_from = NULL WHERE id = ?1",
             [id.to_string()],
         )
     })?;
@@ -550,6 +722,7 @@ pub(crate) mod fixture {
         create(
             db,
             NewSession {
+                repos: Vec::new(),
                 project_id: p.id,
                 account_id: a.id,
                 client: ClientKind::Claude,
@@ -557,9 +730,13 @@ pub(crate) mod fixture {
                 model: None,
                 worktree_path: None,
                 branch: None,
+                base: None,
+                link: None,
+                nest_parent_id: None,
                 effort: None,
                 permission_mode: None,
                 use_worktree: false,
+                host: None,
                 parent_session_id: None,
             },
         )
@@ -622,6 +799,7 @@ mod tests {
         let side = create(
             &db,
             NewSession {
+                repos: Vec::new(),
                 project_id: main.project_id,
                 account_id: main.account_id,
                 client: ClientKind::Claude,
@@ -629,9 +807,13 @@ mod tests {
                 model: None,
                 worktree_path: None,
                 branch: None,
+                base: None,
+                link: None,
+                nest_parent_id: None,
                 effort: None,
                 permission_mode: None,
                 use_worktree: false,
+                host: None,
                 parent_session_id: Some(main.id),
             },
         )
@@ -650,6 +832,7 @@ mod tests {
         create(
             db,
             NewSession {
+                repos: Vec::new(),
                 project_id: s.project_id,
                 account_id: s.account_id,
                 client: ClientKind::Claude,
@@ -657,9 +840,13 @@ mod tests {
                 model: None,
                 worktree_path: None,
                 branch: None,
+                base: None,
+                link: None,
+                nest_parent_id: None,
                 effort: None,
                 permission_mode: None,
                 use_worktree: false,
+                host: None,
                 parent_session_id: None,
             },
         )
@@ -765,5 +952,67 @@ mod tests {
         assert_eq!(list(&db, s.project_id).unwrap(), vec![got]);
         set_cli_session_id(&db, s.id, None).unwrap();
         assert_eq!(get(&db, s.id).unwrap().unwrap().cli_session_id, None);
+    }
+
+    #[test]
+    fn chats_cut_off_by_the_end_of_the_app_are_told_once() {
+        let (_d, db) = test_db();
+        let a = fixture::session(&db);
+        let b = sibling(&db, &a);
+        set_status(&db, a.id, SessionStatus::Running).unwrap();
+        assert_eq!(take_cut_off(&db).unwrap(), vec![a.id]);
+        assert_eq!(
+            get(&db, a.id).unwrap().unwrap().status,
+            SessionStatus::Error
+        );
+        assert_eq!(
+            get(&db, b.id).unwrap().unwrap().status,
+            SessionStatus::Stopped
+        );
+        assert!(take_cut_off(&db).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_link_must_be_a_web_address_and_a_nested_chat_can_be_made() {
+        let (_d, db) = test_db();
+        let parent = fixture::session(&db);
+        let link = |l: Option<&str>| SessionPatch {
+            link: Some(l.map(Into::into)),
+            ..Default::default()
+        };
+        let url = "https://github.com/o/r/issues/4";
+        update(&db, parent.id, link(Some(url))).unwrap();
+        assert_eq!(get(&db, parent.id).unwrap().unwrap().link.unwrap(), url);
+        assert!(update(&db, parent.id, link(Some("file:///etc/passwd"))).is_err());
+        update(&db, parent.id, link(None)).unwrap();
+        assert_eq!(get(&db, parent.id).unwrap().unwrap().link, None);
+
+        let new = NewSession {
+            repos: Vec::new(),
+            project_id: parent.project_id,
+            account_id: parent.account_id,
+            client: parent.client,
+            title: "child".into(),
+            model: None,
+            worktree_path: None,
+            branch: None,
+            base: None,
+            link: Some(url.into()),
+            nest_parent_id: Some(parent.id),
+            effort: None,
+            permission_mode: None,
+            use_worktree: false,
+            host: None,
+            parent_session_id: None,
+        };
+        let child = create(&db, new.clone()).unwrap();
+        assert_eq!(get(&db, child.id).unwrap().unwrap(), child);
+        assert_eq!(child.nest_parent_id, Some(parent.id));
+        let stray = NewSession {
+            repos: Vec::new(),
+            nest_parent_id: Some(Uuid::now_v7()),
+            ..new
+        };
+        assert!(create(&db, stray).is_err());
     }
 }

@@ -13,11 +13,16 @@ export function displayModel(alias: string | null, reportedId?: string | null): 
   // The reported id is exact, but an alias picked since then wins until the CLI reports it.
   const id = reportedId && (!alias || reportedId.includes(alias)) ? reportedId : alias
   if (!id) {
-    return i18n.t('chat.options.defaultModel')
+    return i18n.t('chat.options.modelDefault')
   }
   const known = catalogName(id)
   if (known) {
     return known
+  }
+  // `gpt-5.6-sol` → "GPT-5.6 Sol".
+  const gpt = /^gpt-([\d.]+)(?:-(.+))?$/.exec(id)
+  if (gpt) {
+    return [`GPT-${gpt[1]}`, ...(gpt[2]?.split('-') ?? []).map(cap)].join(' ')
   }
   // OpenCode names models `provider/model`; the provider adds nothing here.
   const name = id.slice(id.indexOf('/') + 1)

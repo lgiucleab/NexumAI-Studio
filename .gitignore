@@ -41,3 +41,7 @@ docs/research/
 # Playwright output
 test-results/
 playwright-report/
+
+# The helper built for a release (scripts/sidecar.ts)
+src-tauri/binaries/
+*.tsbuildinfo

@@ -4,7 +4,7 @@
  * (401 "account deleted", never 410, which means "wiped" to the app).
  */
 import { env } from 'cloudflare:workers'
-import { SELF } from 'cloudflare:test'
+import { SELF, runInDurableObject } from 'cloudflare:test'
 import { describe, expect, it } from 'vitest'
 import { token, v1 } from './helpers'
 
@@ -104,6 +104,15 @@ describe('account_delete', () => {
       headers: { Upgrade: 'websocket', authorization: `Bearer ${tok}` }
     })
     expect(live.status).toBe(401)
+  })
+
+  it('forgets the enrolled devices too', async () => {
+    const stub = env.USER.get(env.USER.idFromName('del-devices'))
+    await runInDurableObject(stub, async (o, state) => {
+      state.storage.sql.exec("INSERT INTO device_secrets (device_id, hash) VALUES ('d', 'h')")
+      await o.erase()
+      expect(state.storage.sql.exec('SELECT * FROM device_secrets').toArray()).toEqual([])
+    })
   })
 
   it('account_delete can be retried', async () => {

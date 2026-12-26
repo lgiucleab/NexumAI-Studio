@@ -9,6 +9,8 @@ const calls = {
   term: [] as string[],
   links: [] as string[]
 }
+/** Gives the last terminal a title, as its program would. */
+let titled: (title: string) => void = () => {}
 /** The link handler the registry gave `setupTerminal`. */
 let linkHandler: ((e: MouseEvent, uri: string) => void) | undefined
 
@@ -23,6 +25,9 @@ vi.mock('@xterm/xterm', () => ({
     focus() {}
     paste(text: string) {
       calls.term.push(`paste ${text}`)
+    }
+    input(text: string) {
+      calls.term.push(`input ${text}`)
     }
     reset() {
       calls.term.push('reset')
@@ -39,6 +44,10 @@ vi.mock('@xterm/xterm', () => ({
     loadAddon() {}
     onData() {
       return { dispose() {} }
+    }
+    registerLinkProvider() {}
+    onTitleChange(fn: (title: string) => void) {
+      titled = fn
     }
     dispose() {}
   }
@@ -69,6 +78,7 @@ vi.mock('../../lib/api', () => ({
 }))
 
 const { terminals } = await import('./registry')
+const { agentTitles } = await import('./titles')
 
 /** An opener that counts its calls and keeps the last channel. */
 function opener() {
@@ -192,6 +202,17 @@ test("a terminal's actions reach its xterm; an unknown key is a no-op", async ()
   await vi.waitFor(() => expect(terminals.search('terminal:a')).toEqual({ tag: 'search' }))
 })
 
+test('tells when a search has loaded, until unsubscribed', async () => {
+  const heard = vi.fn()
+  const off = terminals.onSearch(heard)
+  await terminals.start('terminal:a', opener().open)
+  await vi.waitFor(() => expect(heard).toHaveBeenCalledTimes(1))
+  off()
+  await terminals.start('terminal:b', opener().open)
+  await vi.waitFor(() => expect(terminals.search('terminal:b')).not.toBeNull())
+  expect(heard).toHaveBeenCalledTimes(1)
+})
+
 test("a link click goes to the view's handler; with no view showing it, to the system browser", async () => {
   await terminals.start('terminal:a', opener().open)
   await vi.waitFor(() => expect(linkHandler).toBeDefined())
@@ -205,4 +226,39 @@ test("a link click goes to the view's handler; with no view showing it, to the s
   linkHandler!(click, 'https://c.dev/')
   expect(seen).toEqual(['https://b.dev/'])
   expect(calls.links).toEqual(['https://a.dev/', 'https://c.dev/'])
+})
+
+test('a command waits for a new shell to show its prompt, then is typed once', async () => {
+  vi.useFakeTimers()
+  const o = opener()
+  await terminals.start('terminal:q', o.open)
+  const typing = terminals.type('terminal:q', 'git pull', true)
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(calls.term).toEqual([])
+  o.channel!.onmessage({ kind: 'data', data: btoa('$ ') })
+  await vi.advanceTimersByTimeAsync(200)
+  await typing
+  expect(calls.term).toEqual(['paste git pull', 'input \r'])
+  // One that ended takes nothing.
+  o.channel!.onmessage({ kind: 'exit', code: 0 })
+  await terminals.type('terminal:q', 'ls', true)
+  expect(calls.term).toHaveLength(2)
+  vi.useRealTimers()
+})
+
+test('an agent says by its title what it does, until its program ends', async () => {
+  const o = opener()
+  const seen: unknown[] = []
+  const off = agentTitles.subscribe((...change) => seen.push(change))
+  await terminals.start('terminal:a', o.open)
+  titled('⠂ Fix it')
+  titled('⠐ Fix it')
+  titled('✳ Fix it')
+  o.channel!.onmessage({ kind: 'exit', code: 0 })
+  off()
+  expect(seen).toEqual([
+    ['terminal:a', 'working', null],
+    ['terminal:a', 'idle', 'working'],
+    ['terminal:a', null, 'idle']
+  ])
 })

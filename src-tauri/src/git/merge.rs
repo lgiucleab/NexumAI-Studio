@@ -5,12 +5,14 @@
 //! rewriting the file; a file with no markers left is staged.
 
 use super::review::{spec, top_for};
-use super::{GitError, READ_TIMEOUT, WRITE_TIMEOUT, run};
+use super::{GIT, GitError, READ_TIMEOUT, WRITE_TIMEOUT, run, run_full};
+use crate::files::Op;
 use serde::{Deserialize, Serialize};
+use std::ffi::OsStr;
 use std::path::Path;
 
 /// Merges started here write the common base into the markers.
-const DIFF3: &str = "merge.conflictStyle=diff3";
+pub(super) const DIFF3: &str = "merge.conflictStyle=diff3";
 /// The biggest file read for conflicts (bigger ones resolve whole).
 const MAX_FILE: u64 = 2_000_000;
 
@@ -147,23 +149,61 @@ fn segments(parts: &[Part]) -> Vec<Segment> {
 }
 
 /// The file's text when it is a small regular file (never through a symlink).
-fn read_text(file: &Path) -> Option<String> {
-    let meta = std::fs::symlink_metadata(file).ok()?;
-    if !meta.is_file() || meta.len() > MAX_FILE {
-        return None;
-    }
-    String::from_utf8(std::fs::read(file).ok()?).ok()
+async fn read_text(top: &Path, path: &str) -> Result<Option<String>, GitError> {
+    let (size, bytes) = super::plain(top, path, MAX_FILE).await?;
+    let text = size.filter(|s| *s <= MAX_FILE).map(|_| bytes);
+    Ok(text.and_then(|b| String::from_utf8(b).ok()))
 }
 
-/// The name of what is being merged in, when a merge is in progress.
+/// What git leaves behind while something waits for its conflicts.
+const UNFINISHED: [(&str, &str); 3] = [
+    ("MERGE_HEAD", "merge"),
+    ("CHERRY_PICK_HEAD", "cherry-pick"),
+    ("REVERT_HEAD", "revert"),
+];
+
+/// Which of git's own `names` (files or folders in its folder) are there.
+async fn in_git(dir: &Path, names: &[&str]) -> Result<Vec<bool>, GitError> {
+    let mut args = vec!["rev-parse"];
+    for name in names {
+        args.extend(["--git-path", name]);
+    }
+    let out = run(dir, &args, READ_TIMEOUT).await?;
+    let paths: Vec<String> = out.lines().map(Into::into).collect();
+    let op = Op::There {
+        paths: paths.clone(),
+    };
+    let there = super::on_file(dir, op, vec![]).await?.names;
+    Ok(paths.iter().map(|p| there.contains(p)).collect())
+}
+
+/// The merge, cherry-pick or revert in progress: its file and its command. Not a rebase's own
+/// picks, which only `git rebase` can end.
+async fn operation(dir: &Path) -> Option<(&'static str, &'static str)> {
+    let names = ["rebase-merge", "rebase-apply"];
+    let mut all = names.to_vec();
+    all.extend(UNFINISHED.map(|(file, _)| file));
+    let there = in_git(dir, &all).await.ok()?;
+    let (rebasing, there) = there.split_at_checked(names.len())?;
+    let found = UNFINISHED.iter().zip(there).find(|(_, t)| **t)?.0;
+    (found.0 == "MERGE_HEAD" || !rebasing.contains(&true)).then_some(*found)
+}
+
+/// Whether anything at all waits to be finished, a rebase included.
+pub(super) async fn unfinished(dir: &Path) -> Result<bool, GitError> {
+    let mut names = vec!["rebase-merge", "rebase-apply"];
+    names.extend(UNFINISHED.map(|(file, _)| file));
+    Ok(in_git(dir, &names).await?.contains(&true))
+}
+
+/// The name of what is being merged in, when a merge is in progress; a commit's short id while
+/// it is cherry-picked or reverted, whose conflicts are resolved the same way.
 pub async fn merging(dir: &Path) -> Option<String> {
-    run(
-        dir,
-        &["rev-parse", "-q", "--verify", "MERGE_HEAD"],
-        READ_TIMEOUT,
-    )
-    .await
-    .ok()?;
+    let (file, _) = operation(dir).await?;
+    if file != "MERGE_HEAD" {
+        let id = run(dir, &["rev-parse", "--short=7", file], READ_TIMEOUT).await;
+        return Some(id.ok()?.trim().into());
+    }
     let name = run(
         dir,
         &[
@@ -207,16 +247,27 @@ pub async fn merge(dir: &Path, branch: &str) -> Result<bool, GitError> {
     outcome(dir, r).await
 }
 
-/// Cancels the merge in progress, back to before it started.
+/// Cancels the merge, cherry-pick or revert in progress, back to before it started.
 pub async fn abort(dir: &Path) -> Result<(), GitError> {
-    run(dir, &["merge", "--abort"], WRITE_TIMEOUT)
-        .await
-        .map(|_| ())
+    let op = operation(dir).await.map_or("merge", |(_, op)| op);
+    run(dir, &[op, "--abort"], WRITE_TIMEOUT).await.map(|_| ())
 }
 
-/// Commits the merge once every conflict is resolved.
+/// Commits the merge, cherry-pick or revert once every conflict is resolved, with the message
+/// git prepared less its list of conflicts (which it only takes out in an editor).
 pub async fn finish(dir: &Path) -> Result<(), GitError> {
-    run(dir, &["commit", "-q", "--no-edit"], WRITE_TIMEOUT)
+    let file = run(dir, &["rev-parse", "--git-path", "MERGE_MSG"], READ_TIMEOUT).await?;
+    let (_, text) = super::plain(dir, file.trim_end(), MAX_FILE).await?;
+    let text = String::from_utf8_lossy(&text);
+    // Behind whatever the repository's comment character is.
+    let listed = |l: &str| {
+        l.strip_suffix(" Conflicts:")
+            .is_some_and(|c| c.chars().count() == 1)
+    };
+    let message: Vec<&str> = text.lines().take_while(|l| !listed(l)).collect();
+    let args = ["commit", "-q", "--cleanup=whitespace", "-F", "-"].map(OsStr::new);
+    let message = message.join("\n");
+    run_full(OsStr::new(GIT), dir, &args, WRITE_TIMEOUT, Some(&message))
         .await
         .map(|_| ())
 }
@@ -224,7 +275,8 @@ pub async fn finish(dir: &Path) -> Result<(), GitError> {
 /// One conflicted file's parts.
 pub async fn conflict_file(dir: &Path, path: &str) -> Result<ConflictFile, GitError> {
     let top = top_for(dir, path).await?;
-    let segments = read_text(&top.join(path))
+    let segments = read_text(&top, path)
+        .await?
         .and_then(|t| parse(&t).map(|p| segments(&p)))
         .filter(|s| s.iter().any(|x| matches!(x, Segment::Conflict { .. })))
         .unwrap_or_default();
@@ -249,8 +301,9 @@ pub async fn resolve(
     side: Side,
 ) -> Result<(), GitError> {
     let top = top_for(dir, path).await?;
-    let file = top.join(path);
-    let text = read_text(&file).ok_or_else(|| GitError::Failed("can't read the file".into()))?;
+    let text = read_text(&top, path)
+        .await?
+        .ok_or_else(|| GitError::Failed("can't read the file".into()))?;
     let parts = parse(&text)
         .ok_or_else(|| GitError::Failed("the conflict markers can't be read".into()))?;
     let mut n = 0;
@@ -284,7 +337,8 @@ pub async fn resolve(
     if index >= n {
         return Err(GitError::Failed("that conflict is gone; reload".into()));
     }
-    std::fs::write(&file, out).map_err(|e| GitError::Failed(e.to_string()))?;
+    let op = Op::Write { path: path.into() };
+    super::on_file(&top, op, out.into_bytes()).await?;
     if left == 0 {
         run(&top, &["add", "--", &spec(path)], WRITE_TIMEOUT).await?;
     }
@@ -296,15 +350,22 @@ pub async fn resolve(
 pub async fn resolve_file(dir: &Path, path: &str, side: Side) -> Result<(), GitError> {
     let top = top_for(dir, path).await?;
     let spec = spec(path);
-    let flag = if side == Side::Theirs {
-        "--theirs"
+    let (flag, stage) = if side == Side::Theirs {
+        ("--theirs", "3")
     } else {
-        "--ours"
+        ("--ours", "2")
     };
-    if run(&top, &["checkout", flag, "--", &spec], WRITE_TIMEOUT)
-        .await
-        .is_ok()
-    {
+    // "mode id stage\tpath" for each side that has the file: a checkout also fails for other
+    // reasons (a full disk, Git LFS), and those must not delete it.
+    let listed = run(&top, &["ls-files", "-u", "-z", "--", &spec], READ_TIMEOUT).await?;
+    let stages: Vec<&str> = listed
+        .split('\0')
+        .filter_map(|e| e.split_once('\t'))
+        .filter(|(_, p)| *p == path)
+        .filter_map(|(entry, _)| entry.rsplit(' ').next())
+        .collect();
+    if stages.is_empty() || stages.contains(&stage) {
+        run(&top, &["checkout", flag, "--", &spec], WRITE_TIMEOUT).await?;
         run(&top, &["add", "--", &spec], WRITE_TIMEOUT).await?;
     } else {
         run(&top, &["rm", "-q", "--", &spec], WRITE_TIMEOUT).await?;
@@ -497,6 +558,25 @@ mod tests {
         resolve_file(d.path(), "a.txt", Side::Theirs).await.unwrap();
         assert!(!d.path().join("a.txt").exists());
         finish(d.path()).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_failed_checkout_of_one_side_deletes_nothing() {
+        let d = diverged();
+        // A required filter that fails, as Git LFS does with its server away.
+        git(d.path(), &["config", "filter.bad.clean", "cat"]);
+        git(d.path(), &["config", "filter.bad.smudge", "cat"]);
+        git(d.path(), &["config", "filter.bad.required", "true"]);
+        std::fs::write(d.path().join(".git/info/attributes"), "*.txt filter=bad\n").unwrap();
+        assert!(merge(d.path(), "feature").await.unwrap());
+        git(d.path(), &["config", "filter.bad.smudge", "false"]);
+        assert!(resolve_file(d.path(), "a.txt", Side::Theirs).await.is_err());
+        // The conflict is as it was in git, so it works once the filter does.
+        let st = super::super::status(d.path()).await.unwrap().unwrap();
+        assert!(st.files.iter().any(|f| f.path == "a.txt" && f.code == 'U'));
+        git(d.path(), &["config", "filter.bad.smudge", "cat"]);
+        resolve_file(d.path(), "a.txt", Side::Theirs).await.unwrap();
+        assert!(d.path().join("a.txt").exists());
     }
 
     #[tokio::test]

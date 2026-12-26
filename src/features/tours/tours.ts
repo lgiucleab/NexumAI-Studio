@@ -25,7 +25,7 @@ export const TOURS = {
     { key: 'rail.customize', targets: ['[data-rail-item="more"]'], side: 'right' }
   ],
   workspace: [
-    { key: 'workspace.split', targets: ['[data-chat-root]'], side: 'left' },
+    { key: 'workspace.split', targets: ['[data-tour="chats"]'], side: 'right' },
     { key: 'workspace.parallel', targets: ['[data-tour="new-session"]'], side: 'right' }
   ],
   compare: [

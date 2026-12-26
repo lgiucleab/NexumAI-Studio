@@ -13,12 +13,17 @@ test('an alias is capitalised', () => {
 })
 
 test('no model and no reported id is the translated default', () => {
-  expect(displayModel(null)).toBe('Default')
+  expect(displayModel(null)).toBe('Default model')
 })
 
 test('a freshly picked alias wins over an older reported id', () => {
   expect(displayModel('sonnet', 'claude-opus-5-5')).toBe('Sonnet')
   expect(displayModel('opus', 'claude-opus-5-5')).toBe('Opus 5.5')
+})
+
+test('a GPT id reads as the provider writes it', () => {
+  expect(displayModel('gpt-5.6-sol')).toBe('GPT-5.6 Sol')
+  expect(displayModel('gpt-5.5')).toBe('GPT-5.5')
 })
 
 test('a dated id drops the date, and OpenCode drops the provider', () => {

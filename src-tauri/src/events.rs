@@ -6,6 +6,14 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
+/// The tool behind an MCP App and its page, as Codex names them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct McpAppRef {
+    pub server: String,
+    pub tool: String,
+    pub uri: String,
+}
+
 /// One thing that happened in an agent session, in CLI-independent form.
 /// Serialized with a `type` tag (e.g. `{"type":"text_delta","text":"hi"}`)
 /// because the frontend and the `messages` table consume it as JSON.
@@ -68,11 +76,68 @@ pub enum AgentEvent {
         #[serde(default)]
         context_window: Option<u64>,
     },
+    /// The CLI's own name for where the conversation stands, which a copy can
+    /// end at (`SpawnOptions::at`). Kept by the session, never shown.
+    Point { id: String },
+    /// Claude is done with everything it was sent. A message sent into a running
+    /// turn may join it or get a turn of its own; only this says which it was.
+    Idle,
+    /// Something a subagent did, in a conversation of its own.
+    Subagent {
+        /// The tool call that started it (Claude), or its own thread (Codex).
+        parent: String,
+        model: Option<String>,
+        event: Box<AgentEvent>,
+    },
+    /// Work that goes on beside the conversation started: a subagent, a shell or a monitor.
+    TaskStarted {
+        id: String,
+        /// The tool call that started it, when the CLI says.
+        tool: Option<String>,
+        kind: BackgroundKind,
+        title: String,
+    },
+    /// That work ended.
+    TaskEnded { id: String, state: BackgroundEnd },
+    /// All an MCP server answered to the call `id`, which its page may need; `ToolResult` follows
+    /// with what the chat shows. Kept by the session, never shown.
+    McpAnswer {
+        id: String,
+        result: serde_json::Value,
+        /// The tool's page, when the CLI names it (Codex).
+        app: Option<McpAppRef>,
+    },
+    /// The call `id` came with a page of its own (an MCP App), kept on this device as `file`.
+    McpApp {
+        id: String,
+        server: String,
+        file: String,
+    },
     /// The CLI process ended (crash, expired login, normal exit). No more
     /// events follow for this session.
     Exited { code: Option<i32> },
     /// Something went wrong (CLI stderr, crash, protocol problem).
     Error { message: String },
+    /// The turn ended because the account's usage limit is used up.
+    Limit {
+        message: String,
+        /// When it resets, if the CLI or its last usage reading says.
+        resets_at: Option<DateTime<Utc>>,
+    },
+    /// The chat went on with another account of the same CLI, by itself.
+    /// Produced by Nexum, stored in the history.
+    AccountSwitched {
+        account: String,
+        /// How much of that account's limit was left, in percent, when known.
+        left: Option<f64>,
+    },
+    /// Stop came before the agent read the last `count` messages the user sent. Produced by
+    /// Nexum, stored in the history.
+    NotRead {
+        count: u32,
+        /// They wait in the chat's queue again; false = the agent can't say if it read them.
+        queued: bool,
+    },
     /// What the user sent. Produced by Nexum (not the CLI) so the stored
     /// history holds both sides of the conversation.
     UserMessage {
@@ -85,16 +150,23 @@ pub enum AgentEvent {
         from: Option<crate::teams::Role>,
     },
     /// How a permission request was answered; `automatic` when an "always
-    /// allow" rule answered it. Produced by Nexum, stored in the history.
+    /// allow" rule answered it. Produced by Nexum, stored in the history. An adapter sends it,
+    /// denied, for a request its CLI took back.
     PermissionAnswered {
         id: String,
         decision: PermissionDecision,
         automatic: bool,
+        /// What the user picked or wrote, one list per question (`QUESTION_TOOL` only).
+        #[serde(default)]
+        answers: Vec<Vec<String>>,
     },
     /// The session was opened in the CLI view: from here the conversation
     /// goes on in the real CLI, so the chat shows a divider instead of turns.
     /// Produced by Nexum, stored in the history.
     CliView,
+    /// Its terminal closed: what was said there comes before this, when it could be read
+    /// (`shown`). `remembered`: the CLI goes on with it. Produced by Nexum, stored in the history.
+    CliClosed { shown: bool, remembered: bool },
     /// A line the adapter does not understand yet. Kept instead of dropped so a
     /// CLI upgrade that adds new event types never breaks a session.
     Unknown { raw: String },
@@ -108,7 +180,51 @@ pub struct UsageInfo {
     pub five_hour_resets_at: Option<DateTime<Utc>>,
     pub seven_day_pct: Option<f64>,
     pub seven_day_resets_at: Option<DateTime<Utc>>,
+    /// A day or a month, for the plans that count that way.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub long: Option<LongWindow>,
 }
+
+/// A limit that is neither the five hours nor the week.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+pub struct LongWindow {
+    pub kind: WindowKind,
+    pub pct: f64,
+    pub resets_at: Option<DateTime<Utc>>,
+}
+
+/// How long a [`LongWindow`] is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum WindowKind {
+    Day,
+    Month,
+}
+
+/// What a background task is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum BackgroundKind {
+    Agent,
+    Shell,
+    Monitor,
+    /// A kind this version does not know.
+    Other,
+}
+
+/// How a background task ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum BackgroundEnd {
+    Done,
+    Failed,
+    Stopped,
+}
+
+/// The tool name of a `PermissionRequest` that asks the user something. Its input is Claude's:
+/// `questions`, each with `question`, `header`, `multiSelect` and `options` (`label`, `description`).
+pub const QUESTION_TOOL: &str = "AskUserQuestion";
 
 /// The user's answer to a permission request.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]

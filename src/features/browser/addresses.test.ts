@@ -19,7 +19,19 @@ const { watchAddresses } = await import('./addresses')
 test("addresses printed by a project's saved commands, shells and panel shells become its chips", () => {
   useApp.setState({
     ...initialState,
-    commands: { p1: [{ id: 'c1', projectId: 'p1', command: 'bun run dev', createdAt: 1 }] },
+    commands: {
+      p1: [
+        {
+          id: 'c1',
+          projectId: 'p1',
+          label: '',
+          agent: null,
+          appendEnter: true,
+          command: 'bun run dev',
+          createdAt: 1
+        }
+      ]
+    },
     terminalsByProject: { p2: [{ id: 't1' }] },
     sessions: { p1: [{ id: 's1', projectId: 'p1' } as never] }
   })
@@ -38,7 +50,7 @@ test("addresses printed by a project's saved commands, shells and panel shells b
   const { addresses } = useApp.getState()
   expect(addresses.p1).toEqual([
     { url: 'http://localhost:5173/', source: 'bun run dev' },
-    { url: 'http://[::1]:6006/', source: null }
+    { url: 'http://[::1]:6006/', source: null, session: 's1' }
   ])
   expect(addresses.p2.map((a) => a.url)).toEqual([
     'http://localhost:4000/',

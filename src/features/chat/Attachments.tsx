@@ -3,6 +3,7 @@
  * against the same limits as the backend, so a refusal shows at once) and the
  * chips that show them, before sending and in sent messages.
  */
+import { Pencil } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FileIcon, XIcon } from '../../components/icons'
@@ -30,6 +31,10 @@ export type Pending = {
   source: api.AttachmentSource
   preview?: string
 }
+
+/** Lets go of the pictures shown for files the composer no longer holds. */
+export const freePreviews = (files: Pending[]) =>
+  files.forEach((a) => a.preview && URL.revokeObjectURL(a.preview))
 
 /** The file name at the end of a path (either separator). */
 export const baseName = (path: string) => path.split(/[\\/]/).pop() ?? path
@@ -118,6 +123,8 @@ function Chip(p: {
   /** Saved on another device: no local copy to show. */
   elsewhere?: boolean
   onRemove?: () => void
+  /** Opens the picture to put notes on it. */
+  onAnnotate?: () => void
 }) {
   const { t } = useTranslation()
   const remove = p.onRemove && (
@@ -125,20 +132,37 @@ function Chip(p: {
       type="button"
       aria-label={t('chat.attach.remove', { name: p.name })}
       onClick={p.onRemove}
-      className="ml-1 rounded text-faint hover:text-foreground"
+      className="-my-1 ml-0.5 -mr-1 grid size-6 flex-none place-items-center rounded text-faint hover:text-foreground"
     >
       <XIcon width={11} height={11} />
     </button>
   )
   if (p.image) {
+    const img = (
+      <img
+        src={p.image}
+        alt={p.name}
+        title={p.name}
+        className="h-16 w-16 rounded-md border border-input object-cover"
+      />
+    )
     return (
-      <span className="relative inline-flex">
-        <img
-          src={p.image}
-          alt={p.name}
-          title={p.name}
-          className="h-16 w-16 rounded-md border border-input object-cover"
-        />
+      <span className="group relative inline-flex">
+        {p.onAnnotate ? (
+          <button
+            type="button"
+            aria-label={t('chat.annotate.open', { name: p.name })}
+            onClick={p.onAnnotate}
+            className="relative rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {img}
+            <span className="absolute bottom-0.5 left-0.5 grid size-5 place-items-center rounded bg-surface/90 text-muted-foreground group-hover:text-foreground">
+              <Pencil aria-hidden className="size-3" />
+            </span>
+          </button>
+        ) : (
+          img
+        )}
         {remove && (
           <span className="absolute top-0.5 right-0.5 rounded bg-surface/90 px-0.5">{remove}</span>
         )}
@@ -188,20 +212,40 @@ function SavedChip({ a }: { a: api.AttachmentRef }) {
   )
 }
 
+/** A pending file's chip; a picture that came without a preview is read from its file. */
+function PendingChip(p: { a: Pending; onRemove: () => void; onAnnotate: (url: string) => void }) {
+  const { a } = p
+  const saved = useSavedImage(!a.preview && 'path' in a.source ? a.source.path : undefined, a.mime)
+  const image = a.preview ?? saved
+  return (
+    <Chip
+      name={a.name}
+      mime={a.mime}
+      image={image}
+      onRemove={p.onRemove}
+      onAnnotate={image ? () => p.onAnnotate(image) : undefined}
+    />
+  )
+}
+
 /** The chips of the composer's pending files. */
-export function PendingChips(p: { items: Pending[]; onRemove: (index: number) => void }) {
+export function PendingChips(p: {
+  items: Pending[]
+  onRemove: (index: number) => void
+  /** Opens a picture (its URL) to put notes on it. */
+  onAnnotate: (index: number, url: string) => void
+}) {
   if (p.items.length === 0) {
     return null
   }
   return (
     <div className="flex flex-wrap gap-1.5 pb-1.5">
       {p.items.map((a, i) => (
-        <Chip
+        <PendingChip
           key={`${i}-${a.name}`}
-          name={a.name}
-          mime={a.mime}
-          image={a.preview}
+          a={a}
           onRemove={() => p.onRemove(i)}
+          onAnnotate={(url) => p.onAnnotate(i, url)}
         />
       ))}
     </div>

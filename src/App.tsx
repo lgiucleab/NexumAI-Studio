@@ -6,25 +6,45 @@
  * all of it. A configured build that is signed out shows
  * only the sign-in screen; nothing shows until the first sync status is read.
  */
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { lazy, useEffect, useState, type ReactNode } from 'react'
 import { TooltipProvider } from './components/ui/tooltip'
+import { startAgentUpdates } from './features/updates/agentUpdates'
 import { PaneGrid } from './features/panes/PaneGrid'
 import { RailPages } from './features/rail/RailPages'
 import { Shell } from './features/shell/Shell'
+import { Part } from './components/Part'
 import { StartupError } from './features/shell/StartupError'
 import { cn } from './lib/cn'
 import { useQueueRunner } from './features/queue/useQueueRunner'
 import { watchAddresses } from './features/browser/addresses'
+import { watchDownloads } from './features/browser/downloads'
+import { watchLogins } from './features/browser/logins/store'
+import { useReadShown } from './features/chat/useReadShown'
+import { Links } from './features/weblinks/Links'
+import { watchPages } from './features/browser/pages'
+import { InstallDialog } from './features/ssh/InstallDialog'
+import { TrustDialog } from './features/ssh/TrustDialog'
+import { startQuit } from './features/quit/store'
+import { startWindows } from './features/windows/peers'
 import { useApp } from './stores/app'
+import { loadAllModels } from './stores/models'
+import { sendWhenBack } from './stores/followUps'
+import { useHosts } from './stores/hosts'
 import { useSync } from './stores/sync'
+import { useSetup } from './stores/setup'
 import { useSettings } from './stores/settings'
 import { SignInScreen } from './features/signin/SignInScreen'
 import { TourOverlay } from './features/tours/TourOverlay'
 import { decideEligibility } from './features/tours/store'
-import { trackReviewMilestone } from './features/onboarding/checklist'
 import { Pet } from './features/pet/Pet'
 import { DockBadge } from './features/activity/DockBadge'
+import { FloatingTerminal } from './features/floating/FloatingTerminal'
+import { QuickCommandDialog } from './features/quick/QuickCommandDialog'
+import { SendDialog } from './features/send/SendDialog'
 import { JumpPalette } from './features/jump/JumpPalette'
+import { QuickOpen } from './features/quickopen/QuickOpen'
+import { CleanupDialogs } from './features/cleanup/CleanupDialogs'
+import { HookTrustDialog } from './features/hooks/HookTrustDialog'
 
 // Screens opened now and then load the first time they are shown, so a start
 // only reads the code for the chats.
@@ -34,6 +54,22 @@ const ReviewScreen = lazy(() =>
 const SettingsWindow = lazy(() =>
   import('./features/settings/SettingsWindow').then((m) => ({ default: m.SettingsWindow }))
 )
+
+/** What floats over the window; each on its own, so one that crashes leaves the others. */
+const OVERLAYS = [
+  TourOverlay,
+  Pet,
+  DockBadge,
+  FloatingTerminal,
+  QuickCommandDialog,
+  SendDialog,
+  JumpPalette,
+  QuickOpen,
+  HookTrustDialog,
+  CleanupDialogs,
+  TrustDialog,
+  InstallDialog
+]
 
 /** Top-level application component. */
 export default function App() {
@@ -48,13 +84,29 @@ export default function App() {
   }
   const checked = useSync((s) => s.checked)
   // Decided locally (no server call), so an offline start still opens the app.
-  const signInGate = useSync((s) => !!s.status?.configured && !s.status.signedIn)
+  const signInGate = useSync((s) => !!s.status?.configured && !s.status.signedIn && !s.local)
   useEffect(() => void load(), [load])
   // Dev-server addresses are collected from the start, so the Browser has them when opened.
   useEffect(() => watchAddresses(), [])
+  // Browser pages live as long as their tabs, on screen or not.
+  useEffect(() => watchPages(), [])
+  useEffect(() => watchDownloads(), [])
+  useEffect(() => watchLogins(), [])
+  // The extra windows: what they show, and what they give back.
+  useEffect(startWindows, [])
+  useEffect(startQuit, [])
+  useReadShown()
   // Sync events and polling run once the backend is up.
   useEffect(() => (ready === 'ok' ? useSync.getState().init() : undefined), [ready])
-  useEffect(() => trackReviewMilestone(), [])
+  useEffect(() => sendWhenBack(), [])
+  // The SSH hosts that were in use when the app closed.
+  useEffect(() => void (ready === 'ok' && useHosts.getState().reconnect()), [ready])
+  // Which agents are installed: menus offer only those.
+  useEffect(() => void (ready === 'ok' && useSetup.getState().loadAgents()), [ready])
+  // Which models they offer, so the model menu has the newest ones before it opens.
+  useEffect(() => void (ready === 'ok' && loadAllModels(useApp.getState().accounts)), [ready])
+  // Claude Code and Codex stay current, so new models arrive by themselves.
+  useEffect(() => (ready === 'ok' ? startAgentUpdates() : undefined), [ready])
   // Tours show on their own only to first-run installs, decided once the projects are known.
   useEffect(() => {
     if (ready === 'ok') {
@@ -79,34 +131,37 @@ export default function App() {
   /** A screen, shown at once (no fade: Claude's app switches screens instantly). */
   const fade = (node: ReactNode) => (
     <div key={screen} className="flex min-h-0 flex-1 flex-col">
-      <Suspense fallback={null}>{node}</Suspense>
+      <Part>{node}</Part>
     </div>
   )
   return (
     <TooltipProvider>
-      <Shell
-        main={
-          <>
-            <div
-              data-testid="pane-grid"
-              className={cn('flex min-h-0 flex-1 flex-col', screen !== 'work' && 'hidden')}
-            >
-              <PaneGrid />
-            </div>
-            {screen === 'review' && fade(<ReviewScreen />)}
-            <RailPages />
-          </>
-        }
-      />
-      {settingsUsed && (
-        <Suspense fallback={null}>
-          <SettingsWindow />
-        </Suspense>
-      )}
-      <TourOverlay />
-      <Pet />
-      <DockBadge />
-      <JumpPalette />
+      <Links>
+        <Shell
+          main={
+            <>
+              <div
+                data-testid="pane-grid"
+                className={cn('flex min-h-0 flex-1 flex-col', screen !== 'work' && 'hidden')}
+              >
+                <PaneGrid />
+              </div>
+              {screen === 'review' && fade(<ReviewScreen />)}
+              <RailPages />
+            </>
+          }
+        />
+        {settingsUsed && (
+          <Part quiet>
+            <SettingsWindow />
+          </Part>
+        )}
+        {OVERLAYS.map((Overlay, i) => (
+          <Part key={i} quiet>
+            <Overlay />
+          </Part>
+        ))}
+      </Links>
     </TooltipProvider>
   )
 }

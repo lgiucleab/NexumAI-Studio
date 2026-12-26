@@ -29,6 +29,9 @@
 //!   or `error` but no `method`), with the reply's id set to the request's.
 //!   Replies and notifications from the client print nothing. A request
 //!   after the last block makes it exit with code 3 (a crash mid-turn).
+//!   A fixture with `---` lines is split there instead, for CLIs that go on
+//!   talking after their reply (Codex). Pi's RPC works the same way: its
+//!   requests have a `type` instead of a `method`, its replies `type: response`.
 //!
 //! `FAKE_CLI_FIXTURE` may list several fixtures separated by `;`: with
 //! `FAKE_CLI_COUNTER` set to a folder path, spawn N uses entry N (the last one
@@ -63,6 +66,15 @@ fn main() {
         // Other clients' isolation variables are logged only when set.
         let mut extra = String::new();
         for key in ["CODEX_HOME", "GEMINI_CLI_HOME", "XDG_CONFIG_HOME"] {
+            if let Ok(v) = std::env::var(key) {
+                extra.push_str(&format!(" {key}={v}"));
+            }
+        }
+        // Any other variable a test wants to see (`FAKE_CLI_LOG_ENV=A,B`).
+        for key in std::env::var("FAKE_CLI_LOG_ENV")
+            .unwrap_or_default()
+            .split(',')
+        {
             if let Ok(v) = std::env::var(key) {
                 extra.push_str(&format!(" {key}={v}"));
             }
@@ -145,10 +157,32 @@ fn main() {
     let mut delay: Option<u64> = std::env::var("FAKE_CLI_START_DELAY_MS")
         .ok()
         .and_then(|d| d.parse().ok());
+    let control: Option<serde_json::Value> = std::env::var_os("FAKE_CLI_CONTROL")
+        .map(|p| serde_json::from_slice(&std::fs::read(p).unwrap()).unwrap());
     for input in std::io::stdin().lock().lines() {
         let Ok(input) = input else { break };
         if let Some(ms) = delay.take() {
             std::thread::sleep(std::time::Duration::from_millis(ms));
+        }
+        // One of Nexum's own questions (`mcp_status`…), not a message: answered from the file
+        // `FAKE_CLI_CONTROL`, a JSON object from question to answer (`{"error": …}` = refused).
+        if let Some(answers) = &control
+            && input.contains(r#""type":"control_request""#)
+        {
+            let ask: serde_json::Value = serde_json::from_str(&input).unwrap();
+            let answer = &answers[ask["request"]["subtype"].as_str().unwrap()];
+            let reply = match answer.get("error") {
+                Some(e) => serde_json::json!({"subtype": "error", "error": e}),
+                None => serde_json::json!({"subtype": "success", "response": answer}),
+            };
+            let mut line = serde_json::json!({"type": "control_response", "response": reply});
+            line["response"]["request_id"] = ask["request_id"].clone();
+            writeln!(out, "{line}").unwrap();
+            out.flush().unwrap();
+            if let Some(f) = log.as_mut() {
+                writeln!(f, "{input}").unwrap();
+            }
+            continue;
         }
         if mode == "crash" {
             writeln!(out, "{}", lines.next().unwrap_or_default()).unwrap();
@@ -158,8 +192,16 @@ fn main() {
         if let Some(f) = log.as_mut() {
             writeln!(f, "{input}").unwrap();
         }
+        // `$UUID` in a fixture is the message's own id; a line `---` waits for the next message.
+        let id = serde_json::from_str::<serde_json::Value>(&input)
+            .ok()
+            .and_then(|v| v["uuid"].as_str().map(String::from))
+            .unwrap_or_default();
         for line in lines.by_ref() {
-            writeln!(out, "{line}").unwrap();
+            if line == "---" {
+                break;
+            }
+            writeln!(out, "{}", line.replace("$UUID", &id)).unwrap();
             if line.contains(r#""type":"result""#) {
                 break;
             }
@@ -197,16 +239,24 @@ fn pick_fixture() -> Option<String> {
 /// The `acp` mode: answers each JSON-RPC request with the fixture's next block.
 fn acp_replay(fixture: &str, out: &mut std::io::Stdout) {
     let is_reply = |v: &serde_json::Value| {
+        if v["type"] == "response" {
+            return true;
+        }
         v.get("method").is_none()
             && v.get("id").is_some()
             && (v.get("result").is_some() || v.get("error").is_some())
     };
     let mut blocks: Vec<Vec<serde_json::Value>> = vec![vec![]];
+    let split = fixture.lines().any(|l| l == "---");
     for line in fixture.lines().filter(|l| !l.trim().is_empty()) {
+        if line == "---" {
+            blocks.push(vec![]);
+            continue;
+        }
         let v: serde_json::Value = serde_json::from_str(line).expect("fixture line is JSON");
         let reply = is_reply(&v);
         blocks.last_mut().unwrap().push(v);
-        if reply {
+        if reply && !split {
             blocks.push(vec![]);
         }
     }
@@ -226,7 +276,11 @@ fn acp_replay(fixture: &str, out: &mut std::io::Stdout) {
         let Ok(msg) = serde_json::from_str::<serde_json::Value>(&line) else {
             continue;
         };
-        let (Some(_), Some(id)) = (msg.get("method"), msg.get("id")) else {
+        let request = msg.get("method").is_some()
+            || msg["type"]
+                .as_str()
+                .is_some_and(|t| t != "extension_ui_response");
+        let (true, Some(id)) = (request, msg.get("id")) else {
             continue;
         };
         // Out of recording: die like a CLI crashing mid-turn.

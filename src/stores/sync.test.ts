@@ -8,6 +8,8 @@ import type { Profile, SyncStatus } from '../lib/api'
 let profile: Profile
 /** Whether `syncStatus` answers signed in. */
 let backendSignedIn = false
+/** Whether the setup still waits for its recovery key to be confirmed. */
+let recoveryUnconfirmed = false
 /** The engine event handlers `init` registered, by event name. */
 const listeners: Record<string, (e: { payload: unknown }) => void> = {}
 
@@ -15,7 +17,6 @@ vi.mock('../lib/api', () => ({
   syncSignIn: async () => ({
     configured: true,
     signedIn: true,
-    enabled: false,
     deviceReady: false
   }),
   syncSignOut: async () => undefined,
@@ -23,8 +24,10 @@ vi.mock('../lib/api', () => ({
     configured: true,
     signedIn: backendSignedIn,
     enabled: backendSignedIn,
-    deviceReady: false
+    deviceReady: false,
+    recoveryUnconfirmed
   }),
+  syncSetup: async () => '7QKD-M2XA-GX4R',
   syncSignInCancel: async () => undefined,
   syncSetupConfirm: async () => undefined,
   syncPending: async () => {
@@ -61,6 +64,7 @@ const signedIn: Profile = {
 
 beforeEach(() => {
   backendSignedIn = false
+  recoveryUnconfirmed = false
   useSync.setState(initialSync)
 })
 
@@ -97,7 +101,7 @@ test('cancel after the browser answered re-reads the sign-in state', async () =>
     checked: true,
     signingIn: 'github',
     busy: true,
-    status: { configured: true, signedIn: false, enabled: false, deviceReady: false } as SyncStatus
+    status: { configured: true, signedIn: false, deviceReady: false } as SyncStatus
   })
   await useSync.getState().cancelSignIn()
   expect(useSync.getState().status?.signedIn).toBe(true)
@@ -107,11 +111,20 @@ test('cancel after the browser answered re-reads the sign-in state', async () =>
 test('a refused pending check shows the gate, not an error', async () => {
   useSync.setState({
     checked: true,
-    status: { configured: true, signedIn: true, enabled: true, deviceReady: true } as SyncStatus
+    status: { configured: true, signedIn: true, deviceReady: true } as SyncStatus
   })
   await useSync.getState().loadPending()
   await vi.waitFor(() => expect(useSync.getState().status?.signedIn).toBe(false))
   expect(errorToasts()).toEqual([])
+})
+
+test('after a restart, a recovery key nobody confirmed is shown again', async () => {
+  await useSync.getState().refresh()
+  expect(useSync.getState().recoveryKey).toBeNull()
+  backendSignedIn = true
+  recoveryUnconfirmed = true
+  await useSync.getState().refresh()
+  expect(useSync.getState().recoveryKey).toBe('7QKD-M2XA-GX4R')
 })
 
 test('finishing sync setup says sync is on', async () => {

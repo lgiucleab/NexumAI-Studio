@@ -1,5 +1,5 @@
 /** Tests for the scrolling transcript. */
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render as rtlRender, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import en from '../../i18n/en.json'
 import { expect, test, vi } from 'vitest'
@@ -7,7 +7,11 @@ import type { AgentEvent } from '../../lib/api'
 import { ensurePierreHighlightsLoaded } from '../../lib/syntax/pierre-loader'
 import { servePierreWasm } from '../../test/pierre'
 import { ChatTranscript } from './ChatTranscript'
-import { buildTranscript } from './transcript'
+import { buildTranscript, type Item } from './transcript'
+import { TooltipProvider } from '../../components/ui/tooltip'
+
+/** Renders with the app's tooltip provider around it. */
+const render = (ui: React.ReactElement) => rtlRender(ui, { wrapper: TooltipProvider })
 
 vi.mock('../../lib/api', () => ({
   attachmentsRead: vi.fn(async () => new Uint8Array([1, 2, 3]).buffer)
@@ -364,7 +368,7 @@ test('streaming into a long transcript keeps it at the bottom', () => {
     const { container, rerender } = render(
       <ChatTranscript items={first} client="claude" onAnswer={() => {}} running />
     )
-    const box = container.firstElementChild as HTMLElement
+    const box = container.querySelector('.overflow-y-auto') as HTMLElement
     box.scrollTop = 0
     rerender(<ChatTranscript items={longChat(5001)} client="claude" onAnswer={() => {}} running />)
     expect(box.scrollTop).toBe(100_000)
@@ -385,4 +389,66 @@ test('a jump to a message far above the window mounts and marks it', () => {
     )
     expect(screen.getByText('question 10').closest('[data-jumped]')).not.toBeNull()
   })
+})
+
+test('each finished turn’s last answer offers Fork, given its key', async () => {
+  const onFork = vi.fn()
+  const list = items('first', 'second')
+  const { rerender } = render(
+    <ChatTranscript items={list} client="claude" onAnswer={() => {}} onFork={onFork} />
+  )
+  const forks = screen.getAllByRole('button', { name: en.chat.fork })
+  expect(forks).toHaveLength(2)
+  await userEvent.click(forks[0])
+  expect(onFork).toHaveBeenCalledExactlyOnceWith(list.find((i) => i.kind === 'text')?.key)
+  // The answer being written can't be forked from yet.
+  rerender(
+    <ChatTranscript items={list} client="claude" onAnswer={() => {}} onFork={onFork} running />
+  )
+  expect(screen.getAllByRole('button', { name: en.chat.fork })).toHaveLength(1)
+})
+
+test('a message the agent may not have read can be sent again', async () => {
+  const onSendAgain = vi.fn()
+  const item: Item = { kind: 'user', key: '0', text: 'Use this', attachments: [], unread: true }
+  render(
+    <ChatTranscript items={[item]} client="codex" onAnswer={() => {}} onSendAgain={onSendAgain} />
+  )
+  expect(screen.getByText(/Maybe not read before Stop/)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Send again' }))
+  expect(onSendAgain).toHaveBeenCalledWith(item)
+})
+
+test('the last reply that failed has Try again beside it, which sends its message again', async () => {
+  const onTryAgain = vi.fn()
+  const turn = {
+    kind: 'turn',
+    costUsd: null,
+    durationMs: 1000,
+    fiveHourPct: null,
+    folded: false
+  } as const
+  const asked: Item = { kind: 'user', key: '2', text: 'Fix it', attachments: [] }
+  const items: Item[] = [
+    { kind: 'user', key: '0', text: 'Before', attachments: [] },
+    { ...turn, key: '1', isError: true },
+    asked,
+    { ...turn, key: '3', isError: true }
+  ]
+  const { rerender } = render(
+    <ChatTranscript items={items} client="codex" onAnswer={() => {}} onTryAgain={onTryAgain} />
+  )
+  // Only the last one: an older failure is behind the user.
+  await userEvent.click(screen.getByRole('button', { name: en.chat.tryAgain }))
+  expect(onTryAgain).toHaveBeenCalledExactlyOnceWith(asked)
+  rerender(
+    <ChatTranscript
+      items={items}
+      client="codex"
+      onAnswer={() => {}}
+      onTryAgain={onTryAgain}
+      running
+    />
+  )
+  expect(screen.queryByRole('button', { name: en.chat.tryAgain })).toBeNull()
 })

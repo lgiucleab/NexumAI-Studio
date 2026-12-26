@@ -5,6 +5,7 @@ import { expect, test, vi } from 'vitest'
 import en from '../../i18n/en.json'
 import '../../i18n'
 import type { Account, HandOver, Session, Team } from '../../lib/api'
+import { TooltipProvider } from '../../components/ui/tooltip'
 import { HandOverCard } from './HandOverCard'
 import { NewTeamDialog } from './NewTeamDialog'
 import { TeamsSection, teamSessionIds } from './TeamsSection'
@@ -50,7 +51,11 @@ const session = (id: string, status: Session['status'] = 'idle'): Session => ({
   sectionId: null,
   nestParentId: null,
   keepAwake: false,
-  activityClearedAt: null
+  activityClearedAt: null,
+  base: null,
+  link: null,
+  repos: [],
+  outside: false
 })
 const hand = (over: Partial<HandOver> = {}): HandOver => ({
   id: 'h1',
@@ -90,7 +95,6 @@ test('the sidebar shows the team, its agents and who needs the owner', async () 
       sessions={[session('t1'), session('t2'), session('t3', 'running')]}
       accounts={[claude]}
       needs={new Set()}
-      onNew={() => {}}
       onOpenTeam={onOpenTeam}
       onOpenAgent={onOpenAgent}
     />
@@ -116,6 +120,7 @@ test("New team defaults each role's mode, keeps automatic mode off, and submits"
       onClose={onClose}
     />
   )
+  await userEvent.click(screen.getByRole('radio', { name: en.teams.crew.roles }))
   const start = screen.getByRole('button', { name: en.teams.new.start })
   expect(start).toBeDisabled()
   await userEvent.type(screen.getByLabelText(en.teams.new.task), 'Voice input')
@@ -160,7 +165,8 @@ test('the hand-over card sends, edits, redirects and dismisses', async () => {
   await userEvent.click(screen.getByRole('button', { name: en.teams.card.send }))
   expect(onSend).toHaveBeenLastCalledWith(undefined, 'Only the mic button.')
 
-  await userEvent.selectOptions(screen.getByLabelText(en.teams.card.other), 'planner')
+  await userEvent.click(screen.getByRole('button', { name: en.teams.card.other }))
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Send to Planner' }))
   expect(onSend).toHaveBeenLastCalledWith('planner', undefined)
   await userEvent.click(screen.getByRole('button', { name: en.teams.card.dismiss }))
   expect(onDismiss).toHaveBeenCalled()
@@ -176,6 +182,8 @@ test('a handed-over message says which agent it came from', async () => {
     },
     { event: { type: 'user_message', text: 'mine', attachments: [] }, at: 2 }
   ])
-  render(<ChatTranscript items={items} client="claude" onAnswer={() => {}} />)
+  render(<ChatTranscript items={items} client="claude" onAnswer={() => {}} />, {
+    wrapper: TooltipProvider
+  })
   expect(screen.getAllByText('From Planner')).toHaveLength(1)
 })

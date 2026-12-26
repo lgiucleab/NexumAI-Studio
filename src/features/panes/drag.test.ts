@@ -12,6 +12,8 @@ const drop = (data: Record<string, string>) =>
 test('browser and preview tabs can be dropped on another group', () => {
   const page = { kind: 'browser', id: 'b1', url: 'https://example.com/', title: 'Ex' }
   expect(droppedContent(drop({ [PANE_MIME]: JSON.stringify(page) }))).toEqual(page)
+  const own = { ...page, target: { sessionId: 's1' }, profile: 'w1' }
+  expect(droppedContent(drop({ [PANE_MIME]: JSON.stringify(own) }))).toEqual(own)
   const file = {
     kind: 'preview',
     id: 'v1',

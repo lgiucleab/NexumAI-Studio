@@ -82,3 +82,9 @@ Animation.prototype.cancel = function (this: Animation) {
 // happy-dom's parser drops an <svg> root inside DOMPurify (Chromium keeps it), so diagrams would lose
 // their <svg>. Pass markup through here; the e2e tests run the real sanitizer in Chromium.
 vi.mock('dompurify', () => ({ default: { sanitize: (markup: string) => markup } }))
+
+// happy-dom calls any Alt key AltGr; a browser only the real one.
+const modifierState = KeyboardEvent.prototype.getModifierState
+KeyboardEvent.prototype.getModifierState = function (key) {
+  return key !== 'AltGraph' && modifierState.call(this, key)
+}

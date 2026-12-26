@@ -85,7 +85,19 @@ beforeEach(() => {
     },
     teams: { p1: [team] },
     events: { re: asking },
-    commands: { p1: [{ id: 'c1', projectId: 'p1', command: 'bun run dev', createdAt: 1 }] },
+    commands: {
+      p1: [
+        {
+          id: 'c1',
+          projectId: 'p1',
+          label: '',
+          agent: null,
+          appendEnter: true,
+          command: 'bun run dev',
+          createdAt: 1
+        }
+      ]
+    },
     running: { 'command:c1': true },
     queue: [item],
     tasks: [oneShot('t1', 'running'), oneShot('t2', 'done')],

@@ -3,6 +3,7 @@
  * terminal. Each run's exit code becomes that account's result; closing early
  * records the accounts that never ran.
  */
+import { Button } from '@/components/ui/button'
 import type { Channel } from '@tauri-apps/api/core'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -93,22 +94,19 @@ export function TerminalQueueDialog({
             <Terminal key={account.id} open={open} onExit={onExit} />
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={() => setStarted(true)}
-            className="self-start rounded-[7px] bg-primary px-3 py-1.5 font-semibold text-primary-foreground"
-          >
+          <Button type="button" onClick={() => setStarted(true)} size="sm" className="self-start">
             {t('market.start')}
-          </button>
+          </Button>
         )}
         {exited && (
-          <button
+          <Button
             type="button"
             onClick={() => (last ? finish() : setIndex(index + 1))}
-            className="self-end rounded-[7px] bg-primary px-3 py-1.5 font-semibold text-primary-foreground"
+            size="sm"
+            className="self-end"
           >
             {last ? t('market.done') : t('market.next', { name: accounts[index + 1].name })}
-          </button>
+          </Button>
         )}
       </DialogContent>
     </Dialog>

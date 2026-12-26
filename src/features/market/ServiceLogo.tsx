@@ -156,7 +156,7 @@ export function ServiceLogo({ name }: { name: string }) {
     <span
       aria-hidden
       className="grid size-[30px] flex-none place-items-center rounded-lg text-[14px] font-bold text-white"
-      style={{ background: `hsl(${hue(name)} 35% 38%)` }}
+      style={{ background: `hsl(${hue(name)} 35% 32%)` }}
     >
       {(name.match(/[\p{L}\p{N}]/u)?.[0] ?? '?').toUpperCase()}
     </span>

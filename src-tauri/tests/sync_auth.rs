@@ -362,7 +362,6 @@ async fn status_shows_email_and_signed_in_is_enabled() {
     .await;
     let s = auth.status().await.unwrap();
     assert!(s.signed_in);
-    assert!(s.enabled);
     assert_eq!(s.email.as_deref(), Some("user@example.com"));
 }
 
@@ -568,7 +567,6 @@ async fn sync_status_after_a_refused_refresh_is_signed_out() {
 
     let s = sync_status_of(&parts).await.unwrap();
     assert!(!s.auth.signed_in);
-    assert!(!s.auth.enabled);
     assert_eq!(s.account_has_data, None);
 }
 

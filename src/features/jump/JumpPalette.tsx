@@ -10,6 +10,7 @@ import { JUMP_EVENT } from '../appmenu/actions'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CommandDialog, CommandInput, CommandList } from '../../components/ui/command'
+import { pressed } from '../../lib/keyboard/shortcuts'
 import { modHeld } from '../../lib/platform'
 import { focusedContent, useApp } from '../../stores/app'
 import { FilterChips, FilterMenu } from './JumpFilter'
@@ -22,10 +23,10 @@ import { activate, collectItems, createWorktreeChat } from './sources'
 const NAV_KEYS = new Set(['ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'])
 
 /** A footer hint: its key and what it does. */
-function Hint({ k, label }: { k: string; label: string }) {
+export function Hint({ k, label }: { k: string; label: string }) {
   return (
     <span className="inline-flex items-center gap-[3px] whitespace-nowrap">
-      <span className="inline-flex h-[17px] min-w-4 items-center justify-center rounded-[4px] border border-border/60 bg-muted/35 px-[3.5px] text-[9.5px] leading-none font-medium text-foreground/85">
+      <span className="inline-flex h-[17px] min-w-4 items-center justify-center rounded-[4px] border border-border/60 bg-muted/35 px-[3.5px] text-[11px] leading-none font-medium text-foreground/85">
         {k}
       </span>
       {label}
@@ -176,7 +177,7 @@ function OpenPalette({ close }: { close: () => void }) {
       <div className="sr-only" aria-live="polite">
         {t('jump.results', { n: rows.filter((r) => r.type === 'item').length })}
       </div>
-      <div className="flex items-center justify-end gap-x-1.5 border-t border-border/60 py-2.5 pr-[25px] pl-[25px] text-[10px] text-muted-foreground/82">
+      <div className="flex items-center justify-end gap-x-1.5 border-t border-border/60 py-2.5 pr-[25px] pl-[25px] text-[11px] text-muted-foreground">
         <Hint k={t('jump.keys.enter')} label={t('jump.footer.open')} />
         <Hint k={t('jump.keys.esc')} label={t('jump.footer.close')} />
         <Hint k="↑↓" label={t('jump.footer.move')} />
@@ -192,7 +193,7 @@ export function JumpPalette() {
   useEffect(trackRecents, [])
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (modHeld(e) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
+      if (pressed('jump', e)) {
         e.preventDefault()
         setOpen((o) => !o)
       }

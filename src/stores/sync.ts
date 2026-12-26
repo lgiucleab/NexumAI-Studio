@@ -34,16 +34,18 @@ const POLL_MS = 5000
 /** The sync store's data. */
 export type SyncState = {
   dialogOpen: boolean
-  /** Settings → Sync and devices is on screen: it shows what the dialog would. */
+  /** Settings → Sync and privacy is on screen: it shows what the dialog would. */
   pageOpen: boolean
   status: SyncStatus | null
   /** The first status read finished (or failed): the sign-in gate can decide. */
   checked: boolean
+  /** The user started without an account: the sign-in screen stays away until they have one. */
+  local: boolean
   /** The provider whose browser sign-in is being waited for. */
   signingIn: 'github' | 'google' | null
   /** An error code the sign-in screen shows above its buttons. */
   signInNotice: string | null
-  /** Shown once right after setup, until the last group is typed back. */
+  /** Shown right after setup, and again after a restart, until the last group is typed back. */
   recoveryKey: string | null
   joinState: JoinState | null
   pending: PendingDevice[]
@@ -59,8 +61,6 @@ export type SyncState = {
   lastSync: number | null
   /** Sync stopped: the data was wiped elsewhere or this device was removed. */
   stopped: 'wiped' | 'removed' | null
-  /** Sync stopped because the account has no Nexum Pro; it starts again when it does. */
-  paused: boolean
   clockSkew: boolean
   busy: boolean
 }
@@ -68,7 +68,7 @@ export type SyncState = {
 /** The sync store's actions. */
 export type SyncActions = {
   setDialogOpen(open: boolean): void
-  /** Settings → Sync and devices shown or hidden; showing it refreshes, like the dialog. */
+  /** Settings → Sync and privacy shown or hidden; showing it refreshes, like the dialog. */
   setPageOpen(open: boolean): void
   /** Re-reads the status (and the device list when set up). */
   refresh(): Promise<void>
@@ -78,6 +78,8 @@ export type SyncActions = {
   cancelSignIn(): Promise<void>
   /** Signs in with an emailed code; throws the API error (e.g. `sync.bad_code`). */
   emailSignIn(email: string, code: string): Promise<void>
+  /** Uses the app on this computer only, without an account. */
+  startLocal(): void
   signOut(): Promise<void>
   /** Deletes the account on the server; the backend has already signed out here. Throws on failure. */
   deleteAccount(): Promise<void>
@@ -98,6 +100,8 @@ export type SyncActions = {
   wipe(): Promise<void>
   startAgain(): Promise<void>
   loadMerge(): Promise<void>
+  /** Syncs without waiting for the next change. */
+  syncNow(): Promise<void>
   /** After each successful sync: the merge first, then the new-device setup. */
   synced(): Promise<void>
   merge(picks: MergePair[]): Promise<void>
@@ -111,6 +115,7 @@ export const initialSync: SyncState = {
   pageOpen: false,
   status: null,
   checked: false,
+  local: false,
   signingIn: null,
   signInNotice: null,
   recoveryKey: null,
@@ -123,10 +128,14 @@ export const initialSync: SyncState = {
   progress: null,
   lastSync: null,
   stopped: null,
-  paused: false,
   clockSkew: false,
   busy: false
 }
+
+const LOCAL = 'nexum.local'
+
+/** Whether an earlier start was without an account. */
+export const startsLocal = () => localStorage.getItem(LOCAL) === '1'
 
 /** Error codes that stop sync; the dialog shows them instead of the error bar. */
 const STOPPING: Record<string, SyncState['stopped']> = {
@@ -145,7 +154,7 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
   const accountDeleted = async (notice = true) => {
     const s = get().status
     // Signed out at once, so the gate never flashes the app before the refresh answers.
-    const status = s && { ...s, signedIn: false, email: null, enabled: false, deviceReady: false }
+    const status = s && { ...s, signedIn: false, email: null, deviceReady: false }
     set({
       ...initialSync,
       status,
@@ -161,10 +170,6 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
     const stop = STOPPING[err.code]
     if (err.code === 'sync.account_deleted') {
       void accountDeleted()
-    }
-    // No Pro: Sync settings shows "paused", not an error.
-    else if (err.code === 'sync.pro_required') {
-      set({ paused: true })
     } else if (stop) {
       set({ stopped: stop })
     } else {
@@ -186,7 +191,8 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
   }
   /** After either sign-in: load the account's profile, then sync setup. */
   const signedIn = async (status: SyncStatus) => {
-    set({ status })
+    localStorage.removeItem(LOCAL)
+    set({ status, local: false })
     // The avatar and Profile switch to the synced name, email and photo.
     await useSettings.getState().loadProfile()
     await get().refresh()
@@ -197,11 +203,17 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
   }
   const ready = () => {
     const s = get().status
-    return !!s?.enabled && s.deviceReady && !get().stopped
+    return !!s?.signedIn && s.deviceReady && !get().stopped
   }
 
   return {
     ...initialSync,
+    local: startsLocal(),
+
+    startLocal() {
+      localStorage.setItem(LOCAL, '1')
+      set({ local: true })
+    },
 
     setDialogOpen(dialogOpen) {
       set({ dialogOpen })
@@ -221,7 +233,11 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
       try {
         const status = await api.syncStatus()
         set({ status })
-        if (status.enabled && status.deviceReady && !get().stopped) {
+        // Closed before confirming: the key is shown again, and sync isn't on yet.
+        if (status.signedIn && status.recoveryUnconfirmed && !get().recoveryKey) {
+          set({ recoveryKey: await api.syncSetup() })
+        }
+        if (status.signedIn && status.deviceReady && !get().stopped) {
           set({ devices: await api.syncDevices() })
           if (get().mergePairs === null) {
             const pairs = await api.syncMergeCandidates()
@@ -435,6 +451,10 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
       }
     },
 
+    async syncNow() {
+      await api.syncNow().catch(fail)
+    },
+
     async synced() {
       set({ lastSync: Date.now(), progress: null })
       if (get().mergeDue) {
@@ -470,10 +490,7 @@ export const useSync = create<SyncState & SyncActions>()((set, get) => {
           }
         }),
         listen('sync://changed', () => void useApp.getState().load()),
-        listen('sync://synced', () => {
-          set({ paused: false })
-          void get().synced()
-        })
+        listen('sync://synced', () => void get().synced())
       ]
       let tick = 0
       const timer = setInterval(() => {

@@ -1,28 +1,25 @@
 /**
  * A permission request: while open, a small card with one muted paragraph
- * saying exactly what the agent wants, one question, and Allow (with a ⌄ menu
- * for "Always allow in this project") and Deny. Once answered (here, from the
+ * saying exactly what the agent wants, one question, and Allow,
+ * Always allow in this project and Deny. Once answered (here, from the
  * phone or automatically) it shrinks to one dim line saying what was decided.
  */
 import { useTranslation } from 'react-i18next'
-import { CheckIcon, ChevronIcon, XIcon } from '../../components/icons'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger
-} from '../../components/ui/dropdown-menu'
-import { cn } from '../../lib/cn'
+import { CheckIcon, XIcon } from '../../components/icons'
+import { Button } from '../../components/ui/button'
 import type { ClientKind, PermissionDecision } from '../../lib/api'
 import { DOT } from './format'
 import { describePermission } from './permissionText'
+import { QuestionCard } from './QuestionCard'
+import { questionsOf } from './questions'
 import type { Item } from './transcript'
 
 /** Props: the permission item, the session's CLI, and what answering calls. */
 type Props = {
   item: Extract<Item, { kind: 'permission' }>
   client: ClientKind
-  onAnswer: (requestId: string, decision: PermissionDecision) => void
+  /** `answers`: what a question got, one list per question. */
+  onAnswer: (requestId: string, decision: PermissionDecision, answers?: string[][]) => void
 }
 
 /** The sentence start and question keys for each kind of request. */
@@ -37,13 +34,19 @@ const KEYS = {
 const PLUS = '+'
 const MINUS = '−'
 
-/** Shared look of the card's small buttons (about 30px tall, 13px text). */
-const BUTTON =
-  'inline-flex h-[30px] items-center text-[14px] outline-none focus-visible:ring-2 focus-visible:ring-ring'
-
 /** The card, or the answered/expired line. */
 export function PermissionCard({ item, client, onAnswer }: Props) {
   const { t } = useTranslation()
+  const questions = questionsOf(item.tool, item.input)
+  if (questions) {
+    return (
+      <QuestionCard
+        item={item}
+        questions={questions}
+        onAnswer={(a) => (a ? onAnswer(item.id, 'allow', a) : onAnswer(item.id, 'deny'))}
+      />
+    )
+  }
   const name = t(`clients.${client}`)
   const d = describePermission(name, item.tool, item.input)
   if (item.state === 'open') {
@@ -60,7 +63,7 @@ export function PermissionCard({ item, client, onAnswer }: Props) {
               title={d.detail ?? undefined}
               // Shown whole (an approval must not hide part of what it approves), but
               // a huge command scrolls inside its own box instead of stretching the card.
-              className="inline-block max-h-40 max-w-full overflow-auto rounded-[5px] bg-default px-1.5 py-0.5 align-bottom font-mono text-[13.5px] break-all whitespace-pre-wrap text-foreground"
+              className="inline-block max-h-40 max-w-full overflow-auto rounded-[5px] bg-default px-1.5 py-0.5 align-bottom font-mono text-[14px] break-all whitespace-pre-wrap text-foreground"
             >
               {d.subject}
             </code>
@@ -68,50 +71,23 @@ export function PermissionCard({ item, client, onAnswer }: Props) {
           {d.added !== undefined && (
             <>
               {' '}
-              <span className="font-mono text-[13.5px] text-green">{PLUS + d.added}</span>{' '}
-              <span className="font-mono text-[13.5px] text-red">{MINUS + (d.removed ?? 0)}</span>
+              <span className="font-mono text-[14px] text-green">{PLUS + d.added}</span>{' '}
+              <span className="font-mono text-[14px] text-red">{MINUS + (d.removed ?? 0)}</span>
             </>
           )}
           {d.reason && <> {t('chat.permission.reason', { reason: d.reason })}</>}
         </p>
-        <div className="my-3.5 text-[14.5px] text-foreground">{t(ask, vars)}</div>
-        <div className="flex gap-2">
-          {/* Allow and its ⌄ are two buttons joined into one split button. */}
-          <div className="flex">
-            <button
-              type="button"
-              onClick={() => onAnswer(item.id, 'allow')}
-              className={cn(BUTTON, 'rounded-l-lg bg-primary px-3 text-primary-foreground')}
-            >
-              {t('chat.permission.allow')}
-            </button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  aria-label={t('chat.permission.more')}
-                  className={cn(
-                    BUTTON,
-                    'rounded-r-lg border-l border-primary-foreground/20 bg-primary px-1.5 text-primary-foreground'
-                  )}
-                >
-                  <ChevronIcon className="rotate-90" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start">
-                <DropdownMenuItem onSelect={() => onAnswer(item.id, 'always_allow')}>
-                  {t('chat.permission.always')}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-          <button
-            type="button"
-            onClick={() => onAnswer(item.id, 'deny')}
-            className={cn(BUTTON, 'rounded-lg bg-secondary px-3 text-secondary-foreground')}
-          >
+        <div className="my-3.5 text-[14px] text-foreground">{t(ask, vars)}</div>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" onClick={() => onAnswer(item.id, 'allow')}>
+            {t('chat.permission.allow')}
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => onAnswer(item.id, 'always_allow')}>
+            {t('chat.permission.always')}
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => onAnswer(item.id, 'deny')}>
             {t('chat.permission.deny')}
-          </button>
+          </Button>
         </div>
       </div>
     )

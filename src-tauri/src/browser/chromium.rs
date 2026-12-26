@@ -1,4 +1,4 @@
-//! The Chromium engine (spec step 2.22, beta): the Browser as a CEF browser view
+//! The Chromium engine (spec step 2.22, beta): each page as a CEF browser view
 //! (cef-rs) inside the main window's content view, on macOS. Built only with the
 //! `cef` feature, which development builds use for now; release bundling, signing
 //! and the other systems are later steps.
@@ -11,21 +11,21 @@
 //!   small thread wakes when CEF asks and queues `do_message_loop_work` on the
 //!   main thread (queued, never called in place: that would run it re-entrantly).
 //! - Every browser call runs on the main thread (CEF's UI thread here), so the
-//!   one browser lives in a thread-local.
+//!   browsers live in a thread-local, by tab.
 
 use super::{
-    Action, BrowserEngine, LoadTag, Rect, TITLE_EVENT, URL_EVENT, allowed, app_url, failed,
-    navigable, report, title_report,
+    Action, Answer, BrowserEngine, Device, Rect, allowed, app_url, failed, navigable, views,
 };
 use crate::commands::ApiError;
 use cef::{
     App, Browser, BrowserProcessHandler, BrowserSettings, CefString, Client, DisplayHandler, Frame,
     ImplApp, ImplBrowser, ImplBrowserHost, ImplBrowserProcessHandler, ImplClient,
     ImplDisplayHandler, ImplFrame, ImplLifeSpanHandler, ImplRequest, ImplRequestHandler,
-    LifeSpanHandler, Request, RequestHandler, RuntimeStyle, Settings, WindowInfo, WrapApp,
-    WrapBrowserProcessHandler, WrapClient, WrapDisplayHandler, WrapLifeSpanHandler,
-    WrapRequestHandler, rc::Rc as _, wrap_app, wrap_browser_process_handler, wrap_client,
-    wrap_display_handler, wrap_life_span_handler, wrap_request_handler,
+    LifeSpanHandler, Request, RequestContext, RequestContextSettings, RequestHandler, RuntimeStyle,
+    Settings, WindowInfo, WrapApp, WrapBrowserProcessHandler, WrapClient, WrapDisplayHandler,
+    WrapLifeSpanHandler, WrapRequestHandler, rc::Rc as _, request_context_create_context, wrap_app,
+    wrap_browser_process_handler, wrap_client, wrap_display_handler, wrap_life_span_handler,
+    wrap_request_handler,
 };
 use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, AnyObject, AnyProtocol, Bool, Imp, Sel};
@@ -33,19 +33,54 @@ use objc2::{MainThreadMarker, sel};
 use objc2_app_kit::{NSApplication, NSView};
 use objc2_foundation::{NSPoint, NSRect, NSSize};
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Condvar, Mutex, OnceLock};
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Emitter, Manager, Url};
+use tauri::{AppHandle, Manager, Url};
 
 /// The Chromium engine.
 pub struct Chromium;
 
+/// A tab's browser, or where it goes once it exists (CEF creates it asynchronously).
+enum Slot {
+    /// Being created; shown there afterwards, or hidden with no place.
+    Creating(Option<Rect>),
+    Ready(Browser),
+}
+
 thread_local! {
-    /// The Browser's CEF browser, once created (main thread only).
-    static BROWSER: RefCell<Option<Browser>> = const { RefCell::new(None) };
-    /// Where the view goes once the browser exists (it is created asynchronously).
-    static PENDING_RECT: RefCell<Option<Rect>> = const { RefCell::new(None) };
+    /// Every tab's browser (main thread only).
+    static BROWSERS: RefCell<HashMap<String, Slot>> = RefCell::new(HashMap::new());
+    /// Every opened profile's site data (main thread only).
+    static CONTEXTS: RefCell<HashMap<String, RequestContext>> = RefCell::new(HashMap::new());
+}
+
+/// `tab`'s browser, once created (main thread).
+fn browser_of(tab: &str) -> Option<Browser> {
+    BROWSERS.with_borrow(|b| match b.get(tab) {
+        Some(Slot::Ready(browser)) => Some(browser.clone()),
+        _ => None,
+    })
+}
+
+/// Changes where `tab`'s browser goes while it is still being created (main thread).
+fn wait_at(tab: &str, rect: Option<Rect>) {
+    BROWSERS.with_borrow_mut(|b| {
+        if let Some(Slot::Creating(place)) = b.get_mut(tab) {
+            *place = rect;
+        }
+    });
+}
+
+/// Takes a closing browser's view out of the window and closes it (main thread).
+fn end(browser: &Browser) {
+    if let Some(view) = view_of(browser) {
+        view.removeFromSuperview();
+    }
+    if let Some(host) = browser.host() {
+        host.close_browser(1);
+    }
 }
 
 /// The app, for the handlers' reports.
@@ -70,79 +105,136 @@ fn on_main(app: &AppHandle, f: impl FnOnce() + Send + 'static) -> Result<(), Api
 }
 
 impl BrowserEngine for Chromium {
-    /// Starts CEF the first time, then loads `url` (creating the view over `rect`).
-    fn open(&self, app: &AppHandle, url: Url, rect: Rect) -> Result<(), ApiError> {
-        let handle = app.clone();
+    /// Starts CEF the first time, then loads `url` (creating the tab's view over `rect`).
+    // shortcut: `device` changes nothing in this beta engine, set CEF's user agent override before it ships.
+    fn open(
+        &self,
+        app: &AppHandle,
+        tab: &str,
+        profile: &str,
+        url: Url,
+        rect: Rect,
+        _device: Option<Device>,
+    ) -> Result<(), ApiError> {
+        let (handle, tab) = (app.clone(), tab.to_string());
+        let profile = profile.to_string();
         on_main(app, move || {
             if !start(&handle) {
                 return;
             }
-            let existing = BROWSER.with_borrow(|b| b.clone());
-            match existing {
+            match browser_of(&tab) {
                 Some(browser) => {
                     if let Some(frame) = browser.main_frame() {
                         frame.load_url(Some(&CefString::from(url.as_str())));
                     }
                     place(&browser, rect);
                 }
-                None => create(&handle, &url, rect),
+                None => create(&handle, &tab, &profile, &url, rect),
             }
         })
     }
 
+    /// Nothing yet: see `open`.
+    fn device(&self, _: &AppHandle, _: &str, _: Option<Device>) -> Result<(), ApiError> {
+        Ok(())
+    }
+
     /// Moves, sizes and shows the view.
-    fn bounds(&self, app: &AppHandle, rect: Rect) -> Result<(), ApiError> {
-        on_main(app, move || match BROWSER.with_borrow(|b| b.clone()) {
+    fn bounds(&self, app: &AppHandle, tab: &str, rect: Rect) -> Result<(), ApiError> {
+        let tab = tab.to_string();
+        on_main(app, move || match browser_of(&tab) {
             Some(browser) => place(&browser, rect),
-            None => PENDING_RECT.set(Some(rect)),
+            None => wait_at(&tab, Some(rect)),
         })
     }
 
     /// Hides the view (a hidden NSView takes no input, which is what we want here).
-    fn hide(&self, app: &AppHandle) -> Result<(), ApiError> {
-        on_main(app, || {
-            PENDING_RECT.set(None);
-            if let Some(view) = BROWSER.with_borrow(|b| b.as_ref().and_then(view_of)) {
+    fn hide(&self, app: &AppHandle, tab: &str) -> Result<(), ApiError> {
+        let tab = tab.to_string();
+        on_main(app, move || {
+            wait_at(&tab, None);
+            if let Some(view) = browser_of(&tab).as_ref().and_then(view_of) {
                 view.setHidden(true);
             }
         })
     }
 
-    /// Back, forward or reload.
-    fn go(&self, app: &AppHandle, action: Action) -> Result<(), ApiError> {
+    /// Back, forward or a reload.
+    // shortcut: no developer tools yet (CEF's need a window of their own), add before it ships.
+    fn go(&self, app: &AppHandle, tab: &str, action: Action) -> Result<(), ApiError> {
+        let tab = tab.to_string();
         on_main(app, move || {
-            if let Some(browser) = BROWSER.with_borrow(|b| b.clone()) {
+            if let Some(browser) = browser_of(&tab) {
                 match action {
                     Action::Back => browser.go_back(),
                     Action::Forward => browser.go_forward(),
                     Action::Reload => browser.reload(),
+                    Action::HardReload => browser.reload_ignore_cache(),
+                    Action::Devtools => {}
                 }
             }
         })
     }
 
-    /// Closes the browser and takes its view out of the window.
-    fn close(&self, app: &AppHandle) -> Result<(), ApiError> {
-        on_main(app, || {
-            if let Some(browser) = BROWSER.take() {
-                if let Some(view) = view_of(&browser) {
-                    view.removeFromSuperview();
-                }
-                if let Some(host) = browser.host() {
-                    host.close_browser(1);
-                }
+    /// Zooms the page; CEF counts in steps of 1.2.
+    fn zoom(&self, app: &AppHandle, tab: &str, factor: f64) -> Result<(), ApiError> {
+        let tab = tab.to_string();
+        on_main(app, move || {
+            if let Some(host) = browser_of(&tab).and_then(|b| b.host()) {
+                host.set_zoom_level(factor.log(1.2));
             }
         })
+    }
+
+    /// Closes the browser and takes its view out of the window.
+    fn close(&self, app: &AppHandle, tab: &str) -> Result<(), ApiError> {
+        let tab = tab.to_string();
+        on_main(app, move || {
+            // One still being created closes when it arrives: its slot is gone.
+            if let Some(Slot::Ready(browser)) = BROWSERS.with_borrow_mut(|b| b.remove(&tab)) {
+                end(&browser);
+            }
+        })
+    }
+
+    /// The main frame's address.
+    // shortcut: sound is not reported in this beta engine, add CEF's audio handler before it ships.
+    fn status(&self, app: &AppHandle, tab: &str) -> Option<(Url, bool)> {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let tab = tab.to_string();
+        on_main(app, move || {
+            let url = browser_of(&tab)
+                .and_then(|b| b.main_frame())
+                .map(|f| cef::CefStringUtf16::from(&f.url()).to_string());
+            let _ = tx.send(url);
+        })
+        .ok()?;
+        let url = rx.recv_timeout(Duration::from_secs(5)).ok()??;
+        Some((Url::parse(&url).ok()?, false))
+    }
+
+    /// CEF gives a script's result only through a message to its renderer process.
+    // shortcut: not built, so this beta engine never frees a page; needed before it ships.
+    fn eval(&self, _: &AppHandle, _: &str, _: &str, _: Answer) -> Result<(), ApiError> {
+        Err(failed("the Chromium engine can't answer scripts yet"))
+    }
+
+    /// Nothing yet: see `eval`, without which Design Mode has no use for a picture.
+    fn picture(&self, _: &AppHandle, _: &str, _: super::design::Picture) -> Result<(), ApiError> {
+        Err(failed("the Chromium engine can't take pictures yet"))
     }
 }
 
 /// Shuts CEF down on quit, if it started (main thread).
 pub fn shutdown() {
     if STARTED.get() == Some(&true) {
-        if let Some(browser) = BROWSER.take()
-            && let Some(host) = browser.host()
-        {
-            host.close_browser(1);
+        CONTEXTS.take();
+        for (_, slot) in BROWSERS.take() {
+            if let Slot::Ready(browser) = slot
+                && let Some(host) = browser.host()
+            {
+                host.close_browser(1);
+            }
         }
         cef::shutdown();
     }
@@ -187,8 +279,6 @@ fn start(app: &AppHandle) -> bool {
             no_sandbox: 1,
             external_message_pump: 1,
             root_cache_path: CefString::from(cache.to_string_lossy().as_ref()),
-            cache_path: CefString::from(cache.join("default").to_string_lossy().as_ref()),
-            persist_session_cookies: 1,
             ..Default::default()
         };
         let args = cef::args::Args::new();
@@ -208,12 +298,28 @@ fn start(app: &AppHandle) -> bool {
     })
 }
 
-/// Creates the browser as a child view of the main window's content view over `rect`.
-fn create(app: &AppHandle, url: &Url, rect: Rect) {
+/// `profile`'s site data, in memory only and shared by its tabs (main thread).
+// shortcut: cookies are not kept in this beta engine, so quitting signs out everywhere; give
+// `profiles/` a CEF store before it ships.
+fn context(profile: &str) -> Option<RequestContext> {
+    CONTEXTS.with_borrow_mut(|all| {
+        if !all.contains_key(profile) {
+            // No cache path: nothing of it reaches the disk.
+            let made =
+                request_context_create_context(Some(&RequestContextSettings::default()), None);
+            all.insert(profile.to_string(), made?);
+        }
+        all.get(profile).cloned()
+    })
+}
+
+/// Creates `tab`'s browser as a child view of the main window's content view over `rect`.
+fn create(app: &AppHandle, tab: &str, profile: &str, url: &Url, rect: Rect) {
     let Some(parent) = app.get_window("main").and_then(|w| w.ns_view().ok()) else {
         return;
     };
-    PENDING_RECT.set(Some(rect));
+    let slot = Slot::Creating(Some(rect));
+    BROWSERS.with_borrow_mut(|b| b.insert(tab.to_string(), slot));
     let bounds = cef::Rect {
         x: rect.x as i32,
         y: rect.y as i32,
@@ -225,14 +331,14 @@ fn create(app: &AppHandle, url: &Url, rect: Rect) {
         ..Default::default()
     }
     .set_as_child(parent.cast(), &bounds);
-    let mut client = NexumClient::new();
+    let mut client = NexumClient::new(tab.to_string());
     cef::browser_host_create_browser(
         Some(&info),
         Some(&mut client),
         Some(&CefString::from(url.as_str())),
         Some(&BrowserSettings::default()),
         None,
-        None,
+        context(profile).as_mut(),
     );
 }
 
@@ -375,13 +481,6 @@ unsafe fn make_app_cef_ready() {
     }
 }
 
-/// Emits `event` with `payload` to the main webview.
-fn emit<T: serde::Serialize + Clone>(event: &str, payload: T) {
-    if let Some(app) = APP.get() {
-        let _ = app.emit_to("main", event, payload);
-    }
-}
-
 wrap_app! {
     struct NexumApp;
 
@@ -410,15 +509,17 @@ wrap_browser_process_handler! {
 }
 
 wrap_client! {
-    struct NexumClient;
+    struct NexumClient {
+        tab: String,
+    }
 
     impl Client {
         fn display_handler(&self) -> Option<DisplayHandler> {
-            Some(NexumDisplay::new())
+            Some(NexumDisplay::new(self.tab.clone()))
         }
 
         fn life_span_handler(&self) -> Option<LifeSpanHandler> {
-            Some(NexumLifeSpan::new())
+            Some(NexumLifeSpan::new(self.tab.clone()))
         }
 
         fn request_handler(&self) -> Option<RequestHandler> {
@@ -428,7 +529,9 @@ wrap_client! {
 }
 
 wrap_display_handler! {
-    struct NexumDisplay;
+    struct NexumDisplay {
+        tab: String,
+    }
 
     impl DisplayHandler {
         /// The main frame's address goes to the address field.
@@ -444,24 +547,24 @@ wrap_display_handler! {
             let (Some(url), Some(app)) = (url, APP.get()) else {
                 return;
             };
-            if let Ok(url) = Url::parse(&url.to_string())
-                && let Some(r) = report(&url, &app.state::<LoadTag>())
-            {
-                emit(URL_EVENT, r);
+            if let Ok(url) = Url::parse(&url.to_string()) {
+                views::loading(app, &self.tab, &url);
             }
         }
 
         /// The page's title names the tab.
         fn on_title_change(&self, _browser: Option<&mut Browser>, title: Option<&CefString>) {
             if let (Some(title), Some(app)) = (title, APP.get()) {
-                emit(TITLE_EVENT, title_report(&title.to_string(), &app.state::<LoadTag>()));
+                views::titled(app, &self.tab, &title.to_string());
             }
         }
     }
 }
 
 wrap_life_span_handler! {
-    struct NexumLifeSpan;
+    struct NexumLifeSpan {
+        tab: String,
+    }
 
     impl LifeSpanHandler {
         /// Keeps the browser and moves it where the panel wants it.
@@ -469,14 +572,23 @@ wrap_life_span_handler! {
             let Some(browser) = browser.map(|b| b.clone()) else {
                 return;
             };
-            BROWSER.set(Some(browser.clone()));
-            match PENDING_RECT.take() {
-                Some(rect) => place(&browser, rect),
-                None => {
+            let ready = Slot::Ready(browser.clone());
+            // Its tab may have closed while CEF was creating it.
+            let place_at = BROWSERS.with_borrow_mut(|b| {
+                let slot = b.get_mut(&self.tab)?;
+                match std::mem::replace(slot, ready) {
+                    Slot::Creating(rect) => Some(rect),
+                    Slot::Ready(_) => Some(None),
+                }
+            });
+            match place_at {
+                Some(Some(rect)) => place(&browser, rect),
+                Some(None) => {
                     if let Some(view) = view_of(&browser) {
                         view.setHidden(true);
                     }
                 }
+                None => end(&browser),
             }
         }
 
@@ -485,11 +597,11 @@ wrap_life_span_handler! {
             1
         }
 
-        /// A link that opens a new window loads here instead.
+        /// A link that opens a new window opens a tab instead.
         #[allow(clippy::too_many_arguments)]
         fn on_before_popup(
             &self,
-            browser: Option<&mut Browser>,
+            _browser: Option<&mut Browser>,
             _frame: Option<&mut Frame>,
             _popup_id: i32,
             target_url: Option<&CefString>,
@@ -504,12 +616,11 @@ wrap_life_span_handler! {
             _no_javascript_access: Option<&mut i32>,
         ) -> i32 {
             let own = APP.get().and_then(app_url);
-            if let (Some(browser), Some(target)) = (browser, target_url)
+            if let (Some(app), Some(target)) = (APP.get(), target_url)
                 && let Ok(url) = Url::parse(&target.to_string())
                 && allowed(&url, own.as_ref())
-                && let Some(frame) = browser.main_frame()
             {
-                frame.load_url(Some(target));
+                views::popup(app, &self.tab, &url);
             }
             // Never a second window.
             1

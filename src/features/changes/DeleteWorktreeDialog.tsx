@@ -3,6 +3,7 @@
  * and unpushed work, the branch, resuming the conversation) before it goes.
  */
 import { useTranslation } from 'react-i18next'
+import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogClose,
@@ -30,19 +31,22 @@ export function DeleteWorktreeDialog({ sessionId, branch, open, onOpenChange }: 
         <DialogTitle>{t('changes.deleteTitle')}</DialogTitle>
         <DialogDescription>{t('changes.deleteText', { branch })}</DialogDescription>
         <div className="flex justify-end gap-2">
-          <DialogClose className="rounded-[7px] border border-input bg-default px-3 py-1 text-[13px]">
-            {t('changes.cancel')}
+          <DialogClose asChild>
+            <Button variant="ghost" size="sm">
+              {t('changes.cancel')}
+            </Button>
           </DialogClose>
-          <button
+          <Button
+            variant="destructive"
+            size="sm"
             type="button"
             onClick={() => {
               onOpenChange(false)
               void deleteWorktree(sessionId)
             }}
-            className="rounded-[7px] bg-red px-3 py-1 text-[13px] font-semibold text-background"
           >
             {t('changes.delete')}
-          </button>
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

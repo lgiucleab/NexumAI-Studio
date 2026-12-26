@@ -32,7 +32,7 @@ export function CodeBlock({ label, extra, copyText, children, pre = true }: Prop
             type="button"
             aria-label={t(copied ? 'chat.copied' : 'chat.copy')}
             onClick={() => void copy(copyText).then(() => setCopied(true))}
-            className="hover:text-foreground"
+            className="-my-1 -mr-1.5 grid size-6 place-items-center rounded hover:bg-default hover:text-foreground"
           >
             {copied ? <CheckIcon className="text-green" /> : <CopyIcon />}
           </button>

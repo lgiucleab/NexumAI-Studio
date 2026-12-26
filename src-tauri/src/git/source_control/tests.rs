@@ -48,6 +48,8 @@ async fn status_full_counts_lines_per_side() {
     let n = st.files.iter().find(|f| f.path == "new.txt").unwrap();
     assert_eq!((n.work, n.lines_work), (Some('?'), None));
     assert!(!st.head_pushed);
+    // Nowhere to send to.
+    assert!(st.no_remote);
 }
 
 #[tokio::test]
@@ -72,12 +74,41 @@ async fn stage_unstage_and_discard_chosen_files() {
     discard(d.path(), &paths(&["a.txt", "b c.txt"]))
         .await
         .unwrap();
-    assert_eq!(
-        fs::read_to_string(d.path().join("a.txt")).unwrap(),
-        "a\nb\n"
-    );
+    // With `core.autocrlf=true` (Windows runners) git writes CRLF back, as a checkout would.
+    let text = fs::read_to_string(d.path().join("a.txt")).unwrap();
+    assert_eq!(text.replace("\r\n", "\n"), "a\nb\n");
     assert!(!d.path().join("b c.txt").exists());
     assert!(discard(d.path(), &paths(&["../x"])).await.is_err());
+}
+
+#[tokio::test]
+async fn discard_leaves_nested_repositories_and_names_them() {
+    let d = repo_with_commit();
+    fs::write(d.path().join("a.txt"), "changed\n").unwrap();
+    fs::create_dir(d.path().join("new")).unwrap();
+    fs::write(d.path().join("new/f.txt"), "new\n").unwrap();
+    // One with a commit, one just made in a new folder, and a worktree (its `.git` is a file).
+    git(d.path(), &["worktree", "add", "-q", "wt", "-b", "x"]);
+    git(d.path(), &["clone", "-q", ".", "lib"]);
+    git(d.path(), &["init", "-q", "new/repo"]);
+    fs::write(d.path().join("new/repo/work.txt"), "work\n").unwrap();
+    let st = status(d.path()).await.unwrap().unwrap();
+    let all: Vec<String> = st.files.into_iter().map(|f| f.path).collect();
+    let err = discard(d.path(), &all).await.unwrap_err();
+    assert_eq!(err.code(), "git.nested_repo");
+    assert_eq!(err.to_string(), "lib, new/repo, wt");
+    for kept in [
+        "lib/a.txt",
+        "lib/.git/HEAD",
+        "new/repo/work.txt",
+        "wt/a.txt",
+    ] {
+        assert!(d.path().join(kept).exists(), "{kept}");
+    }
+    // The ordinary files are undone all the same.
+    assert!(!d.path().join("new/f.txt").exists());
+    let text = fs::read_to_string(d.path().join("a.txt")).unwrap();
+    assert_eq!(text.replace("\r\n", "\n"), "a\nb\n");
 }
 
 #[tokio::test]
@@ -114,6 +145,7 @@ async fn commit_takes_only_the_staged_side_and_amend_keeps_the_message() {
 #[tokio::test]
 async fn a_rewritten_pushed_commit_needs_force_with_lease() {
     let (d, _remote) = with_remote();
+    assert!(!status_full(d.path()).await.unwrap().unwrap().no_remote);
     fs::write(d.path().join("a.txt"), "1\n").unwrap();
     stage(d.path(), &paths(&["a.txt"])).await.unwrap();
     commit(d.path(), "one", false).await.unwrap();
@@ -130,34 +162,6 @@ async fn a_rewritten_pushed_commit_needs_force_with_lease() {
     push(d.path(), PushMode::ForceWithLease).await.unwrap();
     let st = status_full(d.path()).await.unwrap().unwrap();
     assert_eq!((st.ahead, st.behind), (0, 0));
-}
-
-#[test]
-fn pr_view_reads_state_and_rolls_up_checks() {
-    let pr = |state: &str, draft: bool, checks: &str| {
-        parse_pr(&format!(
-            r#"{{"number":42,"url":"https://github.com/o/r/pull/42","state":"{state}","isDraft":{draft},"statusCheckRollup":{checks}}}"#
-        ))
-        .unwrap()
-    };
-    let ok = r#"[{"status":"COMPLETED","conclusion":"SUCCESS"},{"state":"SUCCESS"}]"#;
-    assert_eq!(
-        pr("OPEN", false, ok),
-        PrInfo {
-            number: 42,
-            url: "https://github.com/o/r/pull/42".into(),
-            state: PrState::Open,
-            checks: Checks::Passing,
-        }
-    );
-    assert_eq!(pr("OPEN", true, "[]").state, PrState::Draft);
-    assert_eq!(pr("OPEN", true, "[]").checks, Checks::None);
-    assert_eq!(pr("MERGED", false, ok).state, PrState::Merged);
-    let running = r#"[{"status":"IN_PROGRESS","conclusion":""},{"status":"COMPLETED","conclusion":"SUCCESS"}]"#;
-    assert_eq!(pr("OPEN", false, running).checks, Checks::Pending);
-    let failed = r#"[{"status":"IN_PROGRESS","conclusion":""},{"status":"COMPLETED","conclusion":"FAILURE"}]"#;
-    assert_eq!(pr("OPEN", false, failed).checks, Checks::Failing);
-    assert!(parse_pr("no pull requests found").is_none());
 }
 
 #[tokio::test]
@@ -191,4 +195,16 @@ async fn pull_and_sync_reconcile_diverged_branches() {
     let st = status_full(d.path()).await.unwrap().unwrap();
     assert_eq!((st.ahead, st.behind), (0, 0));
     assert!(d.path().join("b.txt").exists());
+}
+
+#[tokio::test]
+async fn a_branch_is_pushed_again_only_when_its_remote_lacks_the_commit() {
+    let (d, _remote) = with_remote();
+    git(d.path(), &["checkout", "-q", "-b", "fix", "origin/main"]);
+    // Its commit is on the remote, but the branch itself is not.
+    assert!(!published(d.path()).await);
+    push(d.path(), PushMode::Plain).await.unwrap();
+    assert!(published(d.path()).await);
+    git(d.path(), &["commit", "-q", "--allow-empty", "-m", "more"]);
+    assert!(!published(d.path()).await);
 }

@@ -1,37 +1,77 @@
 //! Sign-in and status for every provider, always through the official CLI:
-//! the login runs in the built-in terminal, and the status comes from the
-//! CLI's own status command where it has one. Gemini and OpenCode have none,
-//! and Nexum never looks at where a CLI keeps its login (rule 2), so their
-//! status is unknown.
+//! the login runs in the built-in terminal, or hidden where it only opens the
+//! browser (Claude Code), and the status comes from the CLI's own status
+//! command where it has one. The others
+//! have none, and Nexum never looks at where a CLI keeps its login (rule 2), so
+//! their status is unknown.
 
 use super::claude::{self, AccountStatus, LaunchSpec};
+use crate::adapters::agents::spec;
 use crate::adapters::discovery::account_env;
 use crate::adapters::{AccountRef, AdapterError, ClientKind};
-use crate::process::{RunError, output_within};
+use crate::process::{StopSignal, raised, spawn_tree};
 use std::ffi::OsString;
 use std::path::Path;
+use std::process::Stdio;
 use std::time::Duration;
 
-/// How long a status command may take.
-const STATUS_TIMEOUT: Duration = Duration::from_secs(10);
-
-/// The command that signs `account` in, to run in the built-in terminal.
-/// Gemini has no login subcommand: it asks for auth on its first start.
+/// The command that signs `account` in.
+/// A CLI without a login subcommand asks when it starts.
 pub fn login_command(cli: &Path, account: &AccountRef) -> LaunchSpec {
-    let args: &[&str] = match account.client {
-        ClientKind::Claude | ClientKind::OpenCode => &["auth", "login"],
-        ClientKind::Codex => &["login"],
-        ClientKind::Gemini => &[],
-    };
     LaunchSpec {
         program: cli.to_path_buf(),
-        args: args.iter().map(OsString::from).collect(),
+        args: spec(account.client)
+            .login
+            .iter()
+            .map(OsString::from)
+            .collect(),
         env: account_env(account.client, cli, account.config_dir.as_deref()),
     }
 }
 
+/// How long a hidden sign-in waits for the user to finish in the browser.
+pub const SIGN_IN_LIMIT: Duration = Duration::from_secs(600);
+
+/// Runs a [`login_command`] with no window: the CLI opens the browser and keeps the login itself.
+/// True when it says it worked; false when it failed, took longer than `limit` or was stopped.
+/// What it prints (a sign-in link) is never read (rule 2).
+pub async fn sign_in(
+    spec: LaunchSpec,
+    stop: StopSignal,
+    limit: Duration,
+) -> Result<bool, AdapterError> {
+    let mut cmd = tokio::process::Command::new(&spec.program);
+    cmd.args(&spec.args)
+        .envs(spec.env)
+        .current_dir(crate::commands::home_dir())
+        // Held open below: a closed input can end the CLI before the browser answers.
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    let mut child = spawn_tree(cmd).map_err(AdapterError::spawn)?;
+    let _input = child.stdin().take();
+    let ended = tokio::select! {
+        status = child.wait() => Some(status.map_err(AdapterError::Io)?.success()),
+        () = tokio::time::sleep(limit) => None,
+        () = raised(stop) => None,
+    };
+    match ended {
+        Some(worked) => {
+            // The job would close with us, and with it a browser the CLI had to start.
+            #[cfg(windows)]
+            std::mem::forget(child);
+            Ok(worked)
+        }
+        None => {
+            let _ = child.start_kill();
+            let _ = child.wait().await;
+            Ok(false)
+        }
+    }
+}
+
 /// Asks the CLI whether `account` is signed in. `None` means the CLI cannot
-/// tell (Gemini, OpenCode). `extra_env` is for tests.
+/// tell (all but Claude Code and Codex). `extra_env` is for tests.
 pub async fn auth_status(
     cli: &Path,
     account: &AccountRef,
@@ -48,12 +88,7 @@ pub async fn auth_status(
                     account.config_dir.as_deref(),
                 ))
                 .envs(extra_env.iter().cloned());
-            let out = output_within(cmd, None, STATUS_TIMEOUT)
-                .await
-                .map_err(|e| match e {
-                    RunError::Timeout => AdapterError::Protocol("login status timed out".into()),
-                    RunError::Spawn(e) | RunError::Io(e) => AdapterError::Spawn(e.to_string()),
-                })?;
+            let out = claude::status_output(cmd, account).await?;
             // Codex prints its status on stderr; read both streams.
             let text = format!(
                 "{}{}",
@@ -62,7 +97,7 @@ pub async fn auth_status(
             );
             Ok(Some(parse_codex_status(&text, out.status.success())))
         }
-        ClientKind::Gemini | ClientKind::OpenCode => Ok(None),
+        _ => Ok(None),
     }
 }
 

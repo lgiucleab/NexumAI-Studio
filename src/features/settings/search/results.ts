@@ -1,11 +1,7 @@
 /** Settings search results: every section and searchable row, ranked for a query. */
 import type { TFunction } from 'i18next'
-import {
-  SECTION_KEYWORDS,
-  SETTING_ENTRIES,
-  type SearchableSection,
-  type SettingEntry
-} from './entries'
+import { SETTING_ENTRIES, type SearchableSection, type SettingEntry } from './entries'
+import { SECTION_KEYWORDS } from './keywords'
 import { rank, type SearchEntry } from './search'
 
 /** Enough to scan; past this the query is too broad to be useful (Orca's cap). */

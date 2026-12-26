@@ -124,6 +124,7 @@ pub async fn create(
     let request = |r: Role| {
         let a = agent(r);
         NewSession {
+            repos: Vec::new(),
             project_id: new.project_id,
             account_id: a.account_id,
             client: a.client,
@@ -131,16 +132,22 @@ pub async fn create(
             model: None,
             worktree_path: None,
             branch: None,
+            base: None,
+            link: None,
+            nest_parent_id: None,
             effort: new.effort.clone(),
             permission_mode: a.permission_mode.clone(),
             use_worktree: false,
+            host: None,
             parent_session_id: None,
         }
     };
     let planner = svc
         .create(
             NewSession {
+                repos: Vec::new(),
                 use_worktree: true,
+                host: None,
                 ..request(Role::Planner)
             },
             data_dir,
@@ -152,8 +159,12 @@ pub async fn create(
             made.push(sessions::create(
                 db,
                 NewSession {
+                    repos: Vec::new(),
                     worktree_path: planner.worktree_path.clone(),
                     branch: planner.branch.clone(),
+                    base: None,
+                    link: None,
+                    nest_parent_id: None,
                     ..request(r)
                 },
             )?);
@@ -181,7 +192,7 @@ pub async fn create(
     })();
     if result.is_err() {
         // Best effort: the worktree goes first (it checks the sessions are idle, and they are new).
-        let _ = svc.delete_worktree(planner.id).await;
+        let _ = svc.delete_worktree(planner.id, None).await;
         for s in &made {
             let _ = sessions::delete(db, s.id);
         }

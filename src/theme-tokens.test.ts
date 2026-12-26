@@ -22,7 +22,7 @@ const OLD_UTILITY =
   /\b(?:bg|text|border|ring|outline|fill|stroke|from|to|divide|placeholder|decoration|accent|shadow)-(?:panel2|line2?|amber(?:-bg)?|on-amber|dim|ink)\b/
 // `bg-bg` and `text-text` are the old background and text colours.
 const OLD_PLAIN = /\b(?:bg-bg|text-text|text-bg|border-bg|ring-text)\b/
-const OLD_VAR = /--color-(?:bg|panel2|line2?|text|dim|amber(?:-bg)?|on-amber|ink)\b/
+const OLD_VAR = /--color-(?:bg|panel2|line2?|text|dim|amber(?:-bg)?|on-amber|ink)\b(?!-)/
 
 test('no old theme token remains', () => {
   const hits: string[] = []
@@ -169,7 +169,15 @@ test('contrast meets AA', () => {
     ['faint', 'background-secondary', 3],
     ['muted-foreground', 'background-secondary', 4.5],
     ['faint', 'default', 3],
-    ['attention-text', 'attention-soft', 4.5]
+    ['attention-text', 'attention-soft', 4.5],
+    // Small words on every surface they sit on, chips included.
+    ...['faint', 'green', 'red', 'warning', 'danger', 'caution', 'success'].flatMap((fg) =>
+      ['background', 'background-secondary', 'default'].map((bg): [string, string, number] => [
+        fg,
+        bg,
+        4.5
+      ])
+    )
   ]
   const fails: string[] = []
   for (const [theme, decl] of Object.entries(themes)) {
@@ -237,7 +245,7 @@ test("the light theme is Orca's light", () => {
   expect(Object.fromEntries(Object.keys(want).map((k) => [k, resolve(lightDecl, k)]))).toEqual(want)
 })
 
-test("status colours are Orca's: amber waiting, green done, red failed", () => {
+test("status colours are Orca's, the light ones deep enough to read as words", () => {
   expect([
     resolve(darkDecl, 'warning'),
     resolve(darkDecl, 'success'),
@@ -247,7 +255,7 @@ test("status colours are Orca's: amber waiting, green done, red failed", () => {
     resolve(lightDecl, 'warning'),
     resolve(lightDecl, 'success'),
     resolve(lightDecl, 'danger')
-  ]).toEqual(['#ca8a04', '#147638', '#e40014'])
+  ]).toEqual(['#92600a', '#147638', '#b50010'])
 })
 
 test('text on every status fill clears AA (dark red takes dark ink, as Orca)', () => {

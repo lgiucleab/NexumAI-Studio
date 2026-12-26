@@ -1,15 +1,15 @@
 /**
  * The trusted devices of the account, by the name the user gave each one
  * (synced, sealed with the sync key) or else a short id, with Rename and,
- * for other devices, Remove.
+ * for other devices, Remove; and how to add one.
  */
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSync } from '../../stores/sync'
 import { DeviceIcon } from '../../components/icons'
-import { card } from './ui'
 
 /** The device list with a Remove button for every other device. */
 export function Devices() {
@@ -18,6 +18,8 @@ export function Devices() {
   const removeDevice = useSync((s) => s.removeDevice)
   const renameDevice = useSync((s) => s.renameDevice)
   const busy = useSync((s) => s.busy)
+  /** Whether how to add one is shown. */
+  const [adding, setAdding] = useState(false)
   // The device whose name is being edited, and the draft.
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null)
   /** Saves the draft name and leaves editing. */
@@ -31,8 +33,8 @@ export function Devices() {
   const fallback = (d: { id: string; thisDevice: boolean }) =>
     d.thisDevice ? t('sync.thisDevice') : t('sync.otherDevice', { id: d.id.slice(-6) })
   return (
-    <div className={card}>
-      <p className="mb-1 text-[13px] text-faint">{t('sync.devices')}</p>
+    <section aria-label={t('sync.devices')} className="mt-2">
+      <h3 className="py-1 text-sm font-semibold">{t('sync.devices')}</h3>
       {devices.map((d) => (
         <div
           key={d.id}
@@ -67,6 +69,7 @@ export function Devices() {
           )}
           <Button
             type="button"
+            size="sm"
             variant="ghost"
             className="ml-auto"
             aria-label={t('sync.rename', { name: d.name ?? fallback(d) })}
@@ -78,8 +81,8 @@ export function Devices() {
           {!d.thisDevice && (
             <Button
               type="button"
-              variant="ghost"
-              className="text-red hover:bg-red/10 hover:text-red"
+              size="sm"
+              variant="outline"
               disabled={busy}
               onClick={() => void removeDevice(d.id)}
             >
@@ -88,6 +91,23 @@ export function Devices() {
           )}
         </div>
       ))}
-    </div>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="mt-3"
+        aria-expanded={adding}
+        onClick={() => setAdding(!adding)}
+      >
+        <PlusIcon aria-hidden />
+        {t('sync.addDevice')}
+      </Button>
+      {adding && (
+        <p role="status" className="mt-2 text-[13px] text-muted-foreground">
+          {t('sync.addDeviceBody')}
+        </p>
+      )}
+      <p className="mt-2 text-[13px] text-muted-foreground">{t('sync.removeNote')}</p>
+    </section>
   )
 }

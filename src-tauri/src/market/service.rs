@@ -64,6 +64,8 @@ pub enum TerminalAction {
     AddConnector,
     /// The CLI's own `mcp add` for one of the built-in catalogue's connectors.
     AddKnownConnector { id: String },
+    /// The CLI's own sign-in to a connector the account has.
+    ConnectorSignIn { id: String },
     /// `opencode auth login` for one of the built-in AI providers.
     ProviderLogin { id: String },
 }
@@ -94,6 +96,17 @@ type Listing = (Vec<Item>, Option<CatalogInfo>);
 pub struct MarketState {
     /// Each account's lists, with when they were read.
     lists: Mutex<HashMap<(Uuid, List), (Instant, Listing)>>,
+    /// What each installed plugin brings. One run of the CLI each, so kept until it changes.
+    brings: Mutex<HashMap<Installed, claude::Inventory>>,
+}
+
+/// One copy of a plugin: its account, id, version and when it was last updated.
+type Installed = (Uuid, String, Option<String>, Option<String>);
+
+/// The copy `item` is in `account`.
+fn copy_of(account: Uuid, item: &Item) -> Installed {
+    let (version, updated) = (item.version.clone(), item.updated.clone());
+    (account, item.id.clone(), version, updated)
 }
 
 impl MarketState {
@@ -143,9 +156,11 @@ pub struct Ctx<'a> {
 impl Ctx<'_> {
     /// The CLI, or `cli.missing`.
     fn cli(&self) -> Result<&Path, MarketError> {
-        self.cli.as_deref().ok_or(MarketError::Adapter(
-            crate::adapters::AdapterError::CliNotFound(self.account.client),
-        ))
+        self.cli
+            .as_deref()
+            .ok_or(MarketError::Adapter(crate::adapters::discovery::missing(
+                self.account.client,
+            )))
     }
 
     /// Runs the CLI with `args` (strings) for this account.
@@ -184,7 +199,8 @@ pub fn install_flow(client: ClientKind) -> InstallFlow {
         ClientKind::Claude => InstallFlow::Direct,
         ClientKind::Codex => codex::install_flow(),
         ClientKind::Gemini => gemini::install_flow(),
-        ClientKind::OpenCode => opencode::install_flow(),
+        // No other agent has a catalog here, so nothing is ever installed.
+        _ => opencode::install_flow(),
     }
 }
 
@@ -194,7 +210,7 @@ async fn installed(
     state: &MarketState,
     refresh: bool,
 ) -> Result<Vec<Item>, MarketError> {
-    let load = async { Ok((load_installed(ctx).await?, None)) };
+    let load = async { Ok((load_installed(ctx, state).await?, None)) };
     Ok(
         cached(state, ctx.account.id, List::Installed, refresh, load)
             .await?
@@ -203,11 +219,11 @@ async fn installed(
 }
 
 /// How many `plugin details` runs go at once.
-const DETAILS_AT_ONCE: usize = 4;
+const DETAILS_AT_ONCE: usize = 8;
 
 /// Reads the installed plugins from the CLI. Claude plugins also get their
 /// hooks, skills and connector flags from `plugin details`.
-async fn load_installed(ctx: &Ctx<'_>) -> Result<Vec<Item>, MarketError> {
+async fn load_installed(ctx: &Ctx<'_>, state: &MarketState) -> Result<Vec<Item>, MarketError> {
     let id = ctx.account.id;
     let items = match ctx.account.client {
         ClientKind::Claude => {
@@ -218,6 +234,14 @@ async fn load_installed(ctx: &Ctx<'_>) -> Result<Vec<Item>, MarketError> {
             let slots = std::sync::Arc::new(tokio::sync::Semaphore::new(DETAILS_AT_ONCE));
             for (i, item) in items.iter().enumerate() {
                 validate_id(&item.id)?;
+                if state
+                    .brings
+                    .lock()
+                    .unwrap()
+                    .contains_key(&copy_of(id, item))
+                {
+                    continue;
+                }
                 let slots = slots.clone();
                 let (cli, account, env) = (
                     ctx.cli()?.to_path_buf(),
@@ -245,9 +269,16 @@ async fn load_installed(ctx: &Ctx<'_>) -> Result<Vec<Item>, MarketError> {
             while let Some(joined) = set.join_next().await {
                 // A plugin whose details fail still shows, without flags.
                 if let Ok((i, Ok(inv))) = joined {
-                    items[i].hooks = inv.hooks;
-                    items[i].kinds.skill = inv.skill;
-                    items[i].kinds.connector = inv.connector;
+                    let copy = copy_of(id, &items[i]);
+                    state.brings.lock().unwrap().insert(copy, inv);
+                }
+            }
+            let brings = state.brings.lock().unwrap();
+            for item in &mut items {
+                if let Some(inv) = brings.get(&copy_of(id, item)) {
+                    item.hooks = inv.hooks;
+                    item.kinds.skill = inv.skill;
+                    item.kinds.connector = inv.connector;
                 }
             }
             items
@@ -265,6 +296,7 @@ async fn load_installed(ctx: &Ctx<'_>) -> Result<Vec<Item>, MarketError> {
         ClientKind::OpenCode => {
             opencode::installed_items(ctx.db, id).map_err(|e| MarketError::Cli(e.to_string()))?
         }
+        _ => vec![],
     };
     Ok(items)
 }
@@ -312,6 +344,7 @@ async fn load_available(ctx: &Ctx<'_>, refresh: bool) -> Result<Listing, MarketE
                 catalog::load(id, ctx.data_dir, ctx.fetcher, refresh, ctx.now).await?;
             Ok((items, Some(info)))
         }
+        _ => Ok((vec![], None)),
     }
 }
 
@@ -375,19 +408,23 @@ async fn connectors(
 
 /// Reads the connectors through `<cli> mcp list` (which starts every server).
 async fn load_connectors(ctx: &Ctx<'_>) -> Result<Vec<Item>, MarketError> {
-    Ok(match ctx.account.client {
-        ClientKind::Claude => {
-            claude::parse_connectors(&ctx.run(&["mcp", "list"], LIST_TIMEOUT).await?)
-        }
-        ClientKind::Codex => {
-            codex::parse_connectors(&ctx.run(&["mcp", "list", "--json"], LIST_TIMEOUT).await?)?
-        }
-        ClientKind::Gemini => {
-            gemini::parse_connectors(&ctx.run(&["mcp", "list"], LIST_TIMEOUT).await?)
-        }
-        ClientKind::OpenCode => {
-            opencode::parse_connectors(&ctx.run(&["mcp", "list"], LIST_TIMEOUT).await?)
-        }
+    let client = ctx.account.client;
+    let args: &[&str] = match client {
+        ClientKind::Codex => &["mcp", "list", "--json"],
+        ClientKind::Claude | ClientKind::Gemini | ClientKind::OpenCode => &["mcp", "list"],
+        _ => return Ok(vec![]),
+    };
+    parse_connectors(client, &ctx.run(args, LIST_TIMEOUT).await?)
+}
+
+/// Reads what `client`'s `mcp list` printed.
+pub fn parse_connectors(client: ClientKind, text: &str) -> Result<Vec<Item>, MarketError> {
+    Ok(match client {
+        ClientKind::Claude => claude::parse_connectors(text),
+        ClientKind::Codex => codex::parse_connectors(text)?,
+        ClientKind::Gemini => gemini::parse_connectors(text),
+        ClientKind::OpenCode => opencode::parse_connectors(text),
+        _ => vec![],
     })
 }
 
@@ -531,7 +568,7 @@ pub async fn marketplaces(ctx: &Ctx<'_>) -> Result<Vec<Marketplace>, MarketError
             &ctx.run(&["plugin", "marketplace", "list", "--json"], LIST_TIMEOUT)
                 .await?,
         ),
-        ClientKind::Gemini | ClientKind::OpenCode => Err(MarketError::Unsupported),
+        _ => Err(MarketError::Unsupported),
     }
 }
 
@@ -549,11 +586,25 @@ fn timeout_for(action: &Action) -> Duration {
 /// Runs `action` in this account. A Claude result line is read for a
 /// refused declared command; an OpenCode install is recorded.
 pub async fn run(ctx: &Ctx<'_>, action: &Action) -> Result<(), MarketError> {
+    // No CLI switches a loose skill: its folder moves.
+    let (Action::Enable { id } | Action::Disable { id }) = action else {
+        return run_cli_action(ctx, action).await;
+    };
+    if id.starts_with("skill:") {
+        let on = matches!(action, Action::Enable { .. });
+        return skills::switch(&ctx.account.to_ref(), ctx.home, id, on);
+    }
+    run_cli_action(ctx, action).await
+}
+
+/// Has the account's CLI do `action`.
+async fn run_cli_action(ctx: &Ctx<'_>, action: &Action) -> Result<(), MarketError> {
     let args = match ctx.account.client {
         ClientKind::Claude => claude::action_args(action)?,
         ClientKind::Codex => codex::action_args(action)?,
         ClientKind::Gemini => gemini::action_args(action)?,
         ClientKind::OpenCode => opencode::action_args(action)?,
+        _ => return Err(MarketError::Unsupported),
     };
     let result = ctx.run_os(&args, timeout_for(action)).await;
     match ctx.account.client {
@@ -621,6 +672,9 @@ pub fn terminal_spec(
         (_, TerminalAction::AddConnector) => Ok(typed(format!("{name} mcp add "))),
         (_, TerminalAction::AddKnownConnector { id }) => {
             Ok(direct(known::connector_args(client, id)?))
+        }
+        (_, TerminalAction::ConnectorSignIn { id }) => {
+            Ok(direct(crate::mcp_servers::args::sign_in(client, id)?))
         }
         (_, TerminalAction::ProviderLogin { id }) => {
             Ok(direct(known::provider_login_args(client, id)?))

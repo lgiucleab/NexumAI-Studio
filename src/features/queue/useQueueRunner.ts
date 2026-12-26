@@ -1,9 +1,13 @@
 /**
- * Sends queued prompts when they are due: checks every 15 seconds while the
- * app is open, one item at a time. Mounted once, in `App`.
+ * Sends queued prompts when they are due, and goes on with chats whose usage
+ * limit reset; then stops agents idle for long. Checks every 15 seconds while the app is open, one
+ * at a time. Mounted once, in `App`.
  */
 import { useEffect } from 'react'
+import { sessionsStopIdle } from '../../lib/api'
+import { useChatPrefs } from '../../lib/chat-prefs'
 import { useApp } from '../../stores/app'
+import { useLimits } from '../../stores/limits'
 import { dueItems } from './due'
 
 /** How often the runner looks for due items. */
@@ -32,6 +36,12 @@ export function useQueueRunner(active: boolean) {
         }
         for (const item of dueItems(s.queue, ctx, Date.now())) {
           await s.sendQueued(item)
+        }
+        await useLimits.getState().tick(Date.now())
+        const { stopIdleAfter } = useChatPrefs.getState()
+        if (stopIdleAfter > 0) {
+          // Only saves memory: a failure is tried again on the next tick.
+          await sessionsStopIdle(stopIdleAfter).catch(() => {})
         }
       } finally {
         busy = false

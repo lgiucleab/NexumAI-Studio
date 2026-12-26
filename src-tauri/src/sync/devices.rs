@@ -12,10 +12,12 @@
 //! - Removal appends a signed "removed" entry and starts a new epoch whose
 //!   key goes to the remaining devices and recovery only.
 //!
-//! Device private keys and epoch keys live in `sync_secrets` (SQLCipher);
-//! the recovery key is never stored.
+//! Device private keys and epoch keys live in `sync_secrets` (SQLCipher). The
+//! recovery key is there only from the start of the first setup until the user
+//! confirms having saved it, so a setup that was cut off can be finished.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use rusqlite::{Connection, params};
@@ -38,14 +40,19 @@ use super::{merge, outbox};
 use crate::storage::Db;
 
 /// `sync_secrets` rows that hold this device's keys.
-const KEY_ROWS: [&str; 6] = [
+const KEY_ROWS: [&str; 7] = [
     "device_id",
     "device_kem",
     "device_sign",
     "epochs",
     "trust_list",
     DEVICE_SECRET,
+    RECOVERY_KEY,
 ];
+
+/// The `sync_secrets` row with the recovery key text while the first setup is
+/// unfinished: its presence is what marks it so.
+const RECOVERY_KEY: &str = "recovery_key";
 
 /// The `sync_secrets` row with this device's enrolled secret: the server
 /// accepts writes only with it, so a removed device can't wipe or delete.
@@ -104,8 +111,31 @@ struct Joining {
     kem: KemKeyPair,
     sign: SignKeyPair,
     nonce: PairingNonce,
-    /// The approver key the code was computed with, once revealed.
-    approver: Option<SignPublic>,
+    /// The approver key and nonce the code was computed with, once revealed.
+    approver: Option<(SignPublic, PairingNonce)>,
+}
+
+/// A first setup's device identity, key pairs and recovery key.
+type Begun = (DevicePublic, KemKeyPair, SignKeyPair, RecoveryKey);
+
+/// What this device answered a pairing request with, and to what.
+#[derive(Clone)]
+struct Answered {
+    /// The nonce it sent.
+    nonce: PairingNonce,
+    /// The joining device and its commitment, as they were before the nonce
+    /// went out. The server knows the nonce from then on and could look for
+    /// keys that give the same code, so nothing else is shown or approved.
+    device: DevicePublic,
+    commitment: [u8; 32],
+}
+
+impl Answered {
+    /// Whether `r` still is the request that was answered, with the revealed
+    /// nonce `n` it committed to.
+    fn is(&self, r: &DeviceRequest, n: &PairingNonce) -> bool {
+        r.device == self.device && check_commitment(&self.device, n, &self.commitment).is_ok()
+    }
 }
 
 /// Device flows for one local database and one signed-in user.
@@ -113,13 +143,15 @@ pub struct Devices {
     db: Arc<Db>,
     transport: Arc<dyn SyncTransport>,
     keys: KeyHandle,
-    /// The recovery key between `setup` and `setup_confirm`.
-    // shortcut: memory only, so a restart before confirming loses the chance
-    // to show it again; persist it encrypted if users hit that.
-    pending_recovery: Mutex<Option<RecoveryKey>>,
+    /// Held while `setup` runs, so a second call returns the first one's key.
+    setting_up: tokio::sync::Mutex<()>,
     joining: Mutex<Option<Joining>>,
-    /// Requests this device answered, with the nonce it sent.
-    answered: Mutex<HashMap<Uuid, PairingNonce>>,
+    /// Requests this device answered.
+    answered: Mutex<HashMap<Uuid, Answered>>,
+    /// A removal may lack its new epoch (see `finish_removals`).
+    unfinished: AtomicBool,
+    /// Held while a removal runs, so two don't start epochs against each other.
+    rotating: tokio::sync::Mutex<()>,
 }
 
 /// Locks a mutex, ignoring poisoning (the data stays usable).
@@ -208,9 +240,11 @@ impl Devices {
             db,
             transport,
             keys,
-            pending_recovery: Mutex::new(None),
+            setting_up: tokio::sync::Mutex::new(()),
             joining: Mutex::new(None),
             answered: Mutex::new(HashMap::new()),
+            unfinished: AtomicBool::new(true),
+            rotating: tokio::sync::Mutex::new(()),
         }
     }
 
@@ -311,6 +345,7 @@ impl Devices {
             Ok(())
         })?;
         *self.keys.write().unwrap_or_else(|p| p.into_inner()) = Some(keys);
+        self.unfinished.store(true, Ordering::SeqCst);
         Ok(())
     }
 
@@ -327,10 +362,12 @@ impl Devices {
 
     /// Turns change capture on. A first device queues all its data; a
     /// joining one remembers its own ids so the merge screen can pair them
-    /// with synced ones (its data uploads when the merge finishes).
+    /// with synced ones (its data uploads when the merge finishes). The first
+    /// setup, if one was begun here, is over either way.
     fn enable(&self, first_device: bool) -> Result<(), SyncError> {
         self.db.tx(|c| {
             outbox::set_enabled(c, true)?;
+            c.execute("DELETE FROM sync_secrets WHERE name = ?1", [RECOVERY_KEY])?;
             if first_device {
                 merge::enqueue_existing(c)
             } else {
@@ -358,34 +395,56 @@ impl Devices {
     /// First device of the account: makes the trust list, the recovery key and
     /// the first epoch, and returns the recovery key text (shown once). Sync
     /// starts after `setup_confirm`. `Conflict` if the account already has
-    /// sync data (the user joins or recovers instead).
+    /// sync data (the user joins or recovers instead). A setup that was cut
+    /// off is finished, with the same recovery key.
     pub async fn setup(&self) -> Result<String, SyncError> {
+        let _one = self.setting_up.lock().await;
+        if self.unconfirmed()? {
+            return self.recovery_text();
+        }
         self.require_unset()?;
         let st = self.transport.state().await?;
-        if self.transport.trust_get().await?.is_some() {
-            return Err(SyncError::Conflict(
-                "the account already has sync data".into(),
-            ));
-        }
-        let (public, kem, sign) = identity();
-        let rk = RecoveryKey::generate();
+        let stored = self.transport.trust_get().await?;
+        let taken = || SyncError::Conflict("the account already has sync data".into());
+        let (public, kem, sign, rk) = match self.begun()? {
+            Some(b) => b,
+            None if stored.is_some() => return Err(taken()),
+            None => self.begin()?,
+        };
+        let text = rk.encode();
         let (rkem, rsign) = rk.keys();
-        let list = TrustList::genesis(public.clone(), rkem.public.clone(), &rsign);
+        let list = match stored {
+            Some(l)
+                if l.verify(&rsign.public)
+                    .is_ok_and(|t| t.active() == [public.clone()]) =>
+            {
+                l
+            }
+            // Another computer set the account up since: this one joins instead.
+            Some(_) => {
+                self.forget()?;
+                return Err(taken());
+            }
+            None => {
+                let l = TrustList::genesis(public.clone(), rkem.public.clone(), &rsign);
+                self.transport.trust_put(0, &l).await?;
+                l
+            }
+        };
         let trust = list
             .verify(&rsign.public)
             .map_err(|_| SyncError::Untrusted)?;
-        self.transport.trust_put(0, &list).await?;
         // Enrolled before the writes that follow need it.
         self.enroll_as(public.id, &sign).await?;
         self.transport.recovery_put(trust.recovery()).await?;
-        // The epoch number continues after a wipe, so old writes stay refused.
+        // The epoch number continues after a wipe, so old writes stay refused,
+        // and after a setup cut off here (nothing was written in its epoch).
         let epoch = st.current_epoch + 1;
         let mut epochs = EpochKeys::default();
         epochs.insert(epoch, SymKey::generate());
         let mine = make_handout(&epochs, &public, &sign);
         let rec = make_handout(&epochs, trust.recovery(), &sign).remove(0);
         self.transport.rotate(epoch, &mine, &rec).await?;
-        let text = rk.encode();
         self.activate(
             DeviceKeys {
                 device_id: public.id,
@@ -398,22 +457,73 @@ impl Devices {
             &list,
             st.generation,
         )?;
-        *lock(&self.pending_recovery) = Some(rk);
         Ok(text)
+    }
+
+    /// Makes this device's keys and the recovery key for a first setup and
+    /// stores them, before the server hears of them: with the list there and
+    /// the keys lost, nothing could ever open the account's sync.
+    fn begin(&self) -> Result<Begun, SyncError> {
+        let (public, kem, sign) = identity();
+        let rk = RecoveryKey::generate();
+        self.db.tx(|c| {
+            put(c, "device_id", public.id.as_bytes())?;
+            put(c, "device_kem", &kem.to_bytes())?;
+            put(c, "device_sign", &sign.to_bytes())?;
+            put(c, RECOVERY_KEY, rk.encode().as_bytes())
+        })?;
+        Ok((public, kem, sign, rk))
+    }
+
+    /// What `begin` stored, if a first setup was begun and not confirmed.
+    fn begun(&self) -> Result<Option<Begun>, SyncError> {
+        let get = |n: &str| super::secret_get(&self.db, n);
+        let (Some(id), Some(kem), Some(sign), Some(_)) = (
+            get("device_id")?,
+            get("device_kem")?,
+            get("device_sign")?,
+            get(RECOVERY_KEY)?,
+        ) else {
+            return Ok(None);
+        };
+        let bad = || SyncError::Invalid("stored device keys are damaged".into());
+        let kem = KemKeyPair::from_bytes(&kem).map_err(|_| bad())?;
+        let sign = SignKeyPair::from_bytes(&sign).map_err(|_| bad())?;
+        let public = DevicePublic {
+            id: Uuid::from_slice(&id).map_err(|_| bad())?,
+            kem: kem.public.clone(),
+            sign: sign.public.clone(),
+        };
+        let rk = RecoveryKey::parse(&self.recovery_text()?).map_err(|_| bad())?;
+        Ok(Some((public, kem, sign, rk)))
+    }
+
+    /// The stored recovery key text of an unfinished first setup.
+    fn recovery_text(&self) -> Result<String, SyncError> {
+        super::secret_get(&self.db, RECOVERY_KEY)?
+            .and_then(|b| String::from_utf8(b).ok())
+            .ok_or_else(|| SyncError::Invalid("no recovery key to confirm".into()))
+    }
+
+    /// Whether a first setup was begun here and not finished: the account's
+    /// data on the server, if any, is this device's own.
+    pub fn setup_begun(&self) -> Result<bool, SyncError> {
+        Ok(super::secret_get(&self.db, RECOVERY_KEY)?.is_some())
+    }
+
+    /// Whether setup is done but for `setup_confirm`: sync is not on yet.
+    pub fn unconfirmed(&self) -> Result<bool, SyncError> {
+        Ok(self.with_keys(|_| ()).is_ok() && self.setup_begun()?)
     }
 
     /// The user typed the recovery key's last group back: sync starts.
     pub fn setup_confirm(&self, last_group: &str) -> Result<(), SyncError> {
-        let mut pending = lock(&self.pending_recovery);
-        let text = pending
-            .as_ref()
-            .ok_or_else(|| SyncError::Invalid("no recovery key to confirm".into()))?
-            .encode();
+        self.with_keys(|_| ())?;
+        let text = self.recovery_text()?;
         let last = text.rsplit('-').next().unwrap_or_default();
         if !last.eq_ignore_ascii_case(last_group.trim()) {
             return Err(SyncError::WrongRecoveryKey);
         }
-        *pending = None;
         self.enable(true)
     }
 
@@ -484,12 +594,15 @@ impl Devices {
             let j = j
                 .as_mut()
                 .ok_or_else(|| SyncError::Invalid("no join in progress".into()))?;
-            // The code binds the approver key we revealed to; a later swap is refused.
+            // The code binds the approver key and nonce we revealed to. The server
+            // knows our nonce from then on, so a later swap of either is refused.
             match &j.approver {
-                Some(a) if a != &approver => return Err(SyncError::Untrusted),
+                Some((a, n)) if a != &approver || n != &their => {
+                    return Err(SyncError::Untrusted);
+                }
                 Some(_) => (j.nonce.clone(), false),
                 None => {
-                    j.approver = Some(approver.clone());
+                    j.approver = Some((approver.clone(), their.clone()));
                     (j.nonce.clone(), true)
                 }
             }
@@ -513,7 +626,8 @@ impl Devices {
                 .ok_or_else(|| SyncError::Invalid("no join in progress".into()))?;
             (j.request, j.public.clone(), j.approver.clone())
         };
-        let approver = approver.ok_or_else(|| SyncError::Invalid("no code shown yet".into()))?;
+        let (approver, _) =
+            approver.ok_or_else(|| SyncError::Invalid("no code shown yet".into()))?;
         if self.request(id).await?.state != RequestState::Approved {
             return Err(SyncError::Conflict("not approved yet".into()));
         }
@@ -570,12 +684,20 @@ impl Devices {
         let me = self.with_keys(|k| k.sign.public.clone())?;
         let mut out = Vec::new();
         for r in self.transport.devices().await? {
+            let ours = lock(&self.answered).get(&r.id).cloned();
             match r.state {
-                RequestState::Pending => {
+                // Answered once only, whatever the server says: a second
+                // nonce would undo what the first one was given for.
+                RequestState::Pending if ours.is_none() => {
                     let nonce = PairingNonce::generate();
                     match self.transport.answer_device(r.id, &me, &nonce).await {
                         Ok(()) => {
-                            lock(&self.answered).insert(r.id, nonce);
+                            let answered = Answered {
+                                nonce,
+                                device: r.device,
+                                commitment: r.commitment,
+                            };
+                            lock(&self.answered).insert(r.id, answered);
                             out.push(Pending {
                                 id: r.id,
                                 code: None,
@@ -590,15 +712,16 @@ impl Devices {
                 RequestState::Answered | RequestState::Revealed
                     if r.approver.as_ref() == Some(&me) =>
                 {
-                    let Some(ours) = lock(&self.answered).get(&r.id).cloned() else {
+                    let Some(ours) = ours else {
                         continue; // answered before a restart: the joiner starts again
                     };
                     let (code, tampered) = match &r.revealed_nonce {
                         None => (None, false),
-                        Some(n) => match check_commitment(&r.device, n, &r.commitment) {
-                            Ok(()) => (Some(verification_code(&r.device, &me, n, &ours)), false),
-                            Err(_) => (None, true),
-                        },
+                        Some(n) if ours.is(&r, n) => (
+                            Some(verification_code(&ours.device, &me, n, &ours.nonce)),
+                            false,
+                        ),
+                        Some(_) => (None, true),
                     };
                     out.push(Pending {
                         id: r.id,
@@ -665,7 +788,8 @@ impl Devices {
 
     /// Approves request `id` after the user compared the codes: signs the
     /// device into the trust list and hands it every epoch key. Approving an
-    /// approved request does nothing.
+    /// approved request does nothing. Only the device whose code was shown is
+    /// signed: the server may have changed the request since.
     pub async fn approve(&self, id: Uuid) -> Result<(), SyncError> {
         let req = self.request(id).await?;
         if req.state == RequestState::Approved {
@@ -673,15 +797,17 @@ impl Devices {
         }
         let me = self.with_keys(|k| k.sign.public.clone())?;
         let ours = lock(&self.answered).get(&id).cloned();
-        let (Some(_), Some(n), RequestState::Revealed) = (ours, &req.revealed_nonce, req.state)
+        let (Some(ours), Some(n), RequestState::Revealed) = (ours, &req.revealed_nonce, req.state)
         else {
             return Err(SyncError::Conflict("no code to compare yet".into()));
         };
         if req.approver.as_ref() != Some(&me) {
             return Err(SyncError::Conflict("another device answered".into()));
         }
-        check_commitment(&req.device, n, &req.commitment).map_err(|_| SyncError::CodeMismatch)?;
-        let device = req.device.clone();
+        if !ours.is(&req, n) {
+            return Err(SyncError::CodeMismatch);
+        }
+        let device = ours.device;
         let (list, trust) = self
             .append_trust(|list, trust, k| {
                 if trust.active().iter().any(|d| d.id == device.id) {
@@ -782,16 +908,18 @@ impl Devices {
         Ok(out)
     }
 
-    /// Fetches handouts addressed to this device for epochs it lacks.
+    /// Fetches handouts addressed to this device for epochs it lacks. One that
+    /// fails its check (its signer was removed since) is left out, as in the
+    /// engine: it must not stop a removal.
     async fn catch_up(&self) -> Result<(), SyncError> {
         let me = self.with_keys(|k| k.device_id)?;
         let handouts = self.transport.handouts(me).await?;
         let mut g = self.keys.write().unwrap_or_else(|p| p.into_inner());
         let Some(k) = g.as_mut() else { return Ok(()) };
         for h in handouts {
-            if k.epochs.get(h.epoch).is_err() {
-                let (e, key) =
-                    accept_handout(&h, &k.trust, &k.kem).map_err(|_| SyncError::Untrusted)?;
+            if k.epochs.get(h.epoch).is_err()
+                && let Ok((e, key)) = accept_handout(&h, &k.trust, &k.kem)
+            {
                 k.epochs.insert(e, key);
             }
         }
@@ -800,34 +928,100 @@ impl Devices {
 
     /// Removes device `id`: a signed "removed" entry, then a new epoch whose
     /// key only the remaining devices and recovery get, so `id` can no longer
-    /// read new data or write.
+    /// read new data or write. One that is in the list as removed already
+    /// (the new epoch failed) only gets the new epoch.
     pub async fn remove(&self, id: Uuid) -> Result<(), SyncError> {
         if self.with_keys(|k| k.device_id)? == id {
             return Err(SyncError::Invalid("a device can't remove itself".into()));
         }
-        self.catch_up().await?;
-        let (list, trust) = self
-            .append_trust(|list, trust, k| {
-                let Some(d) = trust.active().iter().find(|d| d.id == id) else {
-                    return Err(SyncError::Invalid("unknown device".into()));
-                };
-                list.append(d.clone(), EntryState::Removed, &k.sign);
-                Ok(true)
-            })
-            .await?;
-        let (epochs, handouts) =
-            self.with_keys(|k| rotate(copy_epochs(&k.epochs), &trust, &k.sign))?;
-        let epoch = epochs.current().map(|(e, _)| e).unwrap_or(1);
-        let (devs, rec) = split_recovery(handouts)?;
-        self.transport.rotate(epoch, &devs, &rec).await?;
-        self.transport.remove_device(id).await?;
-        {
-            let mut g = self.keys.write().unwrap_or_else(|p| p.into_inner());
-            if let Some(k) = g.as_mut() {
-                k.epochs = epochs;
+        let _one = self.rotating.lock().await;
+        self.unfinished.store(true, Ordering::SeqCst);
+        self.append_trust(|list, trust, k| {
+            if trust.removed().iter().any(|d| d.id == id) {
+                return Ok(false);
+            }
+            let Some(d) = trust.active().iter().find(|d| d.id == id) else {
+                return Err(SyncError::Invalid("unknown device".into()));
+            };
+            list.append(d.clone(), EntryState::Removed, &k.sign);
+            Ok(true)
+        })
+        .await?;
+        self.rotate_out(&[id]).await
+    }
+
+    /// Starts a new epoch without the removed devices `gone`, then drops what
+    /// the server holds for them. Catches up and tries again when another
+    /// device started an epoch at the same moment.
+    async fn rotate_out(&self, gone: &[Uuid]) -> Result<(), SyncError> {
+        for attempt in 0..3 {
+            // Both before and after the list is refreshed: a handout may come
+            // from a device removed or added since this one last looked.
+            self.catch_up().await?;
+            let (list, trust) = self.fresh_trust().await?;
+            self.adopt(&list, trust.clone())?;
+            self.catch_up().await?;
+            let current = self.transport.state().await?.current_epoch;
+            let (epochs, handouts) =
+                self.with_keys(|k| rotate(copy_epochs(&k.epochs), current, &trust, &k.sign))?;
+            let (epoch, key) = epochs.current().expect("rotate adds an epoch");
+            let (devs, rec) = split_recovery(handouts)?;
+            match self.transport.rotate(epoch, &devs, &rec).await {
+                Err(SyncError::Conflict(_)) if attempt < 2 => continue,
+                r => r?,
+            }
+            if let Some(k) = self
+                .keys
+                .write()
+                .unwrap_or_else(|p| p.into_inner())
+                .as_mut()
+            {
+                k.epochs.insert(epoch, SymKey(key.0));
+            }
+            self.save(&list)?;
+            for id in gone {
+                self.transport.remove_device(*id).await?;
+            }
+            return Ok(());
+        }
+        unreachable!("the loop returns on its third attempt")
+    }
+
+    /// Finishes removals that got no new epoch, by any device: until then the
+    /// removed one still reads what is new. Asks the server once per start
+    /// and after a removal here failed; the background task calls it often.
+    pub async fn finish_removals(&self) -> Result<(), SyncError> {
+        if !self.unfinished.load(Ordering::SeqCst) || self.with_keys(|_| ()).is_err() {
+            return Ok(());
+        }
+        let _one = self.rotating.lock().await;
+        let r = self.finish_now().await;
+        // Wiped, removed or a bad list: asking again won't help.
+        let again = matches!(
+            r,
+            Err(SyncError::Network(_)
+                | SyncError::Server(_)
+                | SyncError::Conflict(_)
+                | SyncError::Unauthorized)
+        );
+        self.unfinished.store(again, Ordering::SeqCst);
+        r
+    }
+
+    /// `finish_removals` without the check. The server drops a removed
+    /// device's handouts last, so any still there mean it was cut off.
+    async fn finish_now(&self) -> Result<(), SyncError> {
+        let (_, trust) = self.fresh_trust().await?;
+        let mut gone = Vec::new();
+        for d in trust.removed() {
+            if !self.transport.handouts(d.id).await?.is_empty() {
+                gone.push(d.id);
             }
         }
-        self.adopt(&list, trust)
+        if gone.is_empty() {
+            return Ok(());
+        }
+        self.rotate_out(&gone).await
     }
 
     // ----------------------------------------------------------------- wipe
@@ -840,8 +1034,11 @@ impl Devices {
     }
 
     /// After a wipe seen elsewhere: forgets the old keys and sets up anew.
+    /// Tried again after a failure, it goes on with the setup it began.
     pub async fn start_again(&self) -> Result<String, SyncError> {
-        self.forget()?;
+        if self.with_keys(|_| ()).is_ok() {
+            self.forget()?;
+        }
         self.setup().await
     }
 
@@ -860,7 +1057,6 @@ impl Devices {
             outbox::set_enabled(c, false)
         })?;
         *self.keys.write().unwrap_or_else(|p| p.into_inner()) = None;
-        *lock(&self.pending_recovery) = None;
         self.transport.set_device(None);
         Ok(())
     }

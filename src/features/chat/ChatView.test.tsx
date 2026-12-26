@@ -3,6 +3,7 @@ import { act, fireEvent, render as rtlRender, screen } from '@testing-library/re
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { AgentEvent } from '../../lib/api'
 
+vi.mock('@tauri-apps/api/event', () => ({ listen: async () => () => {} }))
 vi.mock('../terminals/registry', () => ({
   terminals: { subscribe: () => () => {}, isRunning: () => false, attach() {}, detach() {} }
 }))
@@ -150,7 +151,13 @@ test('a second press does not answer the same card again or the older one', () =
         s1: [
           ...s.events.s1,
           {
-            event: { type: 'permission_answered', id: 'r2', decision: 'allow', automatic: false },
+            event: {
+              type: 'permission_answered',
+              id: 'r2',
+              decision: 'allow',
+              automatic: false,
+              answers: []
+            },
             at: 2
           }
         ]
@@ -224,10 +231,43 @@ test("a chat in a git repository shows no Git card (the right panel's Changes ha
   expect(screen.queryByRole('button', { name: 'Git actions' })).toBeNull()
 })
 
-test("a new chat shows Orca's empty state for the chosen account's CLI", () => {
-  useApp.setState({ draft: { ...useApp.getState().draft, accountId: 'a1' } })
-  render(<ChatView content={{ kind: 'draft', projectId: 'p1' }} compact={false} />)
-  expect(screen.getByText('Start a chat with Claude')).toBeTruthy()
+const start = <ChatView content={{ kind: 'draft', projectId: 'p1' }} compact={false} />
+
+test('a new chat asks what to work on, with the account of the last chat already chosen', () => {
+  const zen = { ...account, id: 'a2', name: 'Zen' }
+  useApp.setState({
+    accounts: [account, zen],
+    sessions: { p1: [session('s1'), session('s2', { accountId: 'a2', createdAt: 5 })] }
+  })
+  render(start)
+  expect(
+    screen.getByRole('heading', { name: 'What should we work on in nexum?' })
+  ).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Claude · Zen' })).toBeInTheDocument()
+  expect(screen.queryByText('Choose account')).toBeNull()
+})
+
+test('an option picked in a new chat keeps the account it was picked for', () => {
+  render(start)
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: '/plan Add a cache' } })
+  expect(useApp.getState().draft).toMatchObject({ permissionMode: 'plan', accountId: 'a1' })
+})
+
+test('the start screen opens a terminal, a browser or a project, and sets up git', () => {
+  const openPanelItem = vi.fn()
+  const openBrowser = vi.fn()
+  const addProject = vi.fn(async () => {})
+  const initGit = vi.fn(async () => {})
+  useApp.setState({ openPanelItem, openBrowser, addProject, initGit, git: { 'p:p1': null } })
+  render(start)
+  for (const name of ['Open terminal', 'Open browser', 'Add project', 'Set up git']) {
+    fireEvent.click(screen.getByRole('button', { name }))
+  }
+  expect(openPanelItem).toHaveBeenCalledWith('terminal')
+  expect(openBrowser).toHaveBeenCalled()
+  expect(addProject).toHaveBeenCalled()
+  expect(initGit).toHaveBeenCalledWith('p1')
+  expect(screen.getByText(/has no git yet/)).toBeInTheDocument()
 })
 
 test('a loaded chat with no messages shows the empty state; one with messages does not', () => {
@@ -238,4 +278,55 @@ test('a loaded chat with no messages shows the empty state; one with messages do
   useApp.setState({ events: { s1: [request('r1')] } })
   render(view)
   expect(screen.queryByText('Start a chat with Claude')).toBeNull()
+})
+
+test("a new chat's text is there after a look at another chat; once sent it isn't", async () => {
+  useApp.setState({ events: { s1: [] } })
+  const at = (draft: boolean) => (
+    <TooltipProvider>
+      <ChatView
+        content={
+          draft ? { kind: 'draft', projectId: 'p1' } : { kind: 'session', id: 's1', view: 'chat' }
+        }
+        compact={false}
+      />
+    </TooltipProvider>
+  )
+  const { rerender } = rtlRender(at(true))
+  const type = (value: string) =>
+    fireEvent.change(screen.getByRole('textbox'), { target: { value } })
+  type('a long prompt')
+  rerender(at(false))
+  expect(screen.getByRole('textbox')).toHaveValue('')
+  rerender(at(true))
+  expect(screen.getByRole('textbox')).toHaveValue('a long prompt')
+  await act(async () => void fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' }))
+  expect(send).toHaveBeenCalledWith({ draftProjectId: 'p1' }, 'a long prompt', [])
+  rerender(at(false))
+  rerender(at(true))
+  expect(screen.getByRole('textbox')).toHaveValue('')
+})
+
+test('a send that fails after a switch comes back in its own chat', async () => {
+  let answer: (sent: boolean) => void = () => {}
+  useApp.setState({
+    sessions: { p1: [session('s1'), session('s2')] },
+    events: { s1: [], s2: [] },
+    send: () => new Promise<boolean>((r) => (answer = r))
+  })
+  const at = (id: string) => (
+    <TooltipProvider>
+      <ChatView content={{ kind: 'session', id, view: 'chat' }} compact={false} />
+    </TooltipProvider>
+  )
+  const { rerender } = rtlRender(at('s1'))
+  const box = () => screen.getByRole('textbox')
+  fireEvent.change(box(), { target: { value: 'for one' } })
+  fireEvent.keyDown(box(), { key: 'Enter' })
+  fireEvent.change(box(), { target: { value: 'next' } })
+  rerender(at('s2'))
+  await act(async () => answer(false))
+  expect(box()).toHaveValue('')
+  rerender(at('s1'))
+  expect(box()).toHaveValue('for one\n\nnext')
 })

@@ -1,6 +1,6 @@
 /** Tests for the project heading's diff counts. */
 import { errorToasts } from '../../test/toasts'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render as rtlRender, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { columns, layoutOf } from '../../stores/layout'
 
@@ -24,6 +24,9 @@ const { ProjectGroup, SettledFold } = await import('./ProjectGroup')
 const { Sidebar } = await import('./Sidebar')
 const { TooltipProvider } = await import('../../components/ui/tooltip')
 const { forgetEditors } = await import('./OpenInEditor')
+
+/** Renders inside the tooltip provider, as the app does. */
+const render = (ui: React.ReactElement) => rtlRender(<TooltipProvider>{ui}</TooltipProvider>)
 
 const project = { id: 'p1', name: 'nexum', path: '/p', createdAt: 1 }
 const group = () => (
@@ -68,7 +71,7 @@ test('project_without_path_shows_choose_folder', () => {
   )
   expect(screen.getByText(/Not on this device/)).toBeInTheDocument()
   // No folder here, so no new session yet.
-  expect(screen.queryByRole('button', { name: /New session/ })).toBeNull()
+  expect(screen.queryByRole('button', { name: /New chat/ })).toBeNull()
   screen.getByRole('button', { name: 'Choose folder…' }).click()
   expect(chooseFolder).toHaveBeenCalledWith('p1')
 })
@@ -165,7 +168,11 @@ function seedSidebar(selectedId?: string, extra: Record<string, unknown> = {}) {
     sectionId: null,
     nestParentId: null,
     keepAwake: false,
-    activityClearedAt: null
+    activityClearedAt: null,
+    base: null,
+    link: null,
+    repos: [],
+    outside: false
   })
   const stopped = extra.stoppedS1
     ? { status: 'stopped' as const, lastActivityAt: Date.now() - 3_600_000 }
@@ -197,6 +204,24 @@ function seedSidebar(selectedId?: string, extra: Record<string, unknown> = {}) {
   )
 }
 
+test("New chat starts one in the project on screen, a project's + starts one there", () => {
+  const open = vi.fn(async () => {})
+  const other = { ...project, id: 'p2', name: 'website' }
+  seedSidebar(undefined, { activeProject: 'p1', projects: [project, other], open })
+  fireEvent.click(screen.getByRole('button', { name: 'New chat' }))
+  expect(open).toHaveBeenLastCalledWith({ kind: 'draft', projectId: 'p1' })
+  fireEvent.click(screen.getByRole('button', { name: 'New chat in website' }))
+  expect(open).toHaveBeenLastCalledWith({ kind: 'draft', projectId: 'p2' })
+})
+
+test('Teams has a heading only with a team; New team is in the project menu', async () => {
+  seedSidebar(undefined, { activeProject: 'p1' })
+  expect(screen.queryByText('Teams')).toBeNull()
+  rightClick()
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'New team' }))
+  expect(await screen.findByRole('dialog')).toBeInTheDocument()
+})
+
 test('sidebar folds old sessions and the click shows all three', () => {
   seedSidebar()
   expect(screen.getByText('fresh one')).toBeInTheDocument()
@@ -222,7 +247,7 @@ test('the selected session never folds', () => {
 
 test('a stopped session with no loaded history shows Done', () => {
   seedSidebar(undefined, { stoppedS1: true })
-  expect(screen.getByText('Done')).toBeInTheDocument()
+  expect(screen.getByRole('img', { name: 'Done' })).toBeInTheDocument()
 })
 
 test('a session open in an unfocused pane never folds', () => {
@@ -284,7 +309,11 @@ test('side chats get no row and no place in Settled; their main chat shows the m
     sectionId: null,
     nestParentId: null,
     keepAwake: false,
-    activityClearedAt: null
+    activityClearedAt: null,
+    base: null,
+    link: null,
+    repos: [],
+    outside: false
   })
   useApp.setState({
     projects: [project],

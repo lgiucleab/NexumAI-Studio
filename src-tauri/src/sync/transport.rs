@@ -331,7 +331,7 @@ impl CloudflareTransport {
 
     /// Calls server function `f` with named `args` and parses its JSON result
     /// (an empty body reads as `null`). Errors map from the HTTP status:
-    /// 400 `Invalid`, 401 `account deleted` `AccountDeleted` (the deleted
+    /// 400 `storage quota` `StorageFull`, other 400 `Invalid`, 401 `account deleted` `AccountDeleted` (the deleted
     /// account's tombstone), other 401/403 `Unauthorized`, 409 `Conflict`, 410 `Wiped`,
     /// anything else `Server`. That includes 429 and 5xx from Cloudflare when
     /// the free plan's daily limit is used up: the engine retries later and
@@ -363,12 +363,12 @@ impl CloudflareTransport {
                 .and_then(|v| v["message"].as_str().map(String::from))
                 .unwrap_or_else(|| String::from_utf8_lossy(&body).into_owned());
             return Err(match status.as_u16() {
+                400 if msg == "storage quota" => SyncError::StorageFull,
                 400 => SyncError::Invalid(format!("{f}: {msg}")),
                 401 if msg == "account deleted" => SyncError::AccountDeleted,
                 // The server's answer to a write from a device it doesn't know.
                 403 if msg == "device not enrolled" => SyncError::Removed,
                 401 | 403 => SyncError::Unauthorized,
-                402 => SyncError::ProRequired,
                 409 => SyncError::Conflict(msg),
                 410 => SyncError::Wiped,
                 _ => SyncError::Server(format!("{f}: {status}: {msg}")),
@@ -682,6 +682,13 @@ mod tests {
             transport(&url).wipe().await,
             Err(SyncError::Removed)
         ));
+    }
+
+    #[tokio::test]
+    async fn a_full_store_has_its_own_error() {
+        let (url, _) = fake_worker(400, r#"{"message":"storage quota"}"#).await;
+        let e = transport(&url).push(0, &[]).await.unwrap_err();
+        assert_eq!(e.code(), "sync.storage_full");
     }
 
     /// Empty values (the committed `sync.toml`) mean "not configured".

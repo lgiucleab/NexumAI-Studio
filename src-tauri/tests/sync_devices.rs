@@ -5,7 +5,7 @@
 mod sync_support;
 
 use std::path::PathBuf;
-use std::sync::atomic::AtomicU8;
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Arc, RwLock};
 
 use async_trait::async_trait;
@@ -13,7 +13,7 @@ use nexum_lib::projects;
 use nexum_lib::storage::Db;
 use nexum_lib::sync::auth::AppAuth;
 use nexum_lib::sync::commands::{
-    SyncParts, bind_signed_in, delete_account, forget_account_locally,
+    SyncParts, bind_signed_in, delete_account, forget_account_locally, status_of,
 };
 use nexum_lib::sync::crypto::{
     DevicePublic, KemKeyPair, PairingNonce, SignKeyPair, SignPublic, Signature, commitment,
@@ -26,8 +26,8 @@ use nexum_lib::sync::records::RemoteRecord;
 use nexum_lib::sync::transport::{
     DeviceRequest, PullPage, PushResult, SyncConfig, SyncState, SyncTransport,
 };
-use nexum_lib::sync::{SyncError, secret_put};
-use sync_support::{Flaky, KEY, NORMAL, SERVER_ERROR, tmp_path};
+use nexum_lib::sync::{SyncError, outbox, secret_get, secret_put};
+use sync_support::{Flaky, KEY, NORMAL, ROTATE_FAILS, ROTATE_RACE_ONCE, SERVER_ERROR, tmp_path};
 use uuid::Uuid;
 
 /// One device: its database, device flows and engine on a shared server.
@@ -42,6 +42,16 @@ struct Node {
 fn node_with(transport: Arc<dyn SyncTransport>) -> Node {
     let dir = tempfile::tempdir().unwrap();
     let db = Arc::new(Db::open(&dir.path().join("n.db"), &KEY).unwrap());
+    node_of(dir, db, transport)
+}
+
+/// `n`'s database after a restart, talking through `transport`.
+fn node_on(n: &Node, transport: Arc<dyn SyncTransport>) -> Node {
+    node_of(tempfile::tempdir().unwrap(), n.db.clone(), transport)
+}
+
+/// A device on `db`, with its files in `dir`.
+fn node_of(dir: tempfile::TempDir, db: Arc<Db>, transport: Arc<dyn SyncTransport>) -> Node {
     let keys: KeyHandle = Arc::new(RwLock::new(None));
     let devices = Devices::new(db.clone(), transport.clone(), keys.clone());
     let engine = Engine::new(
@@ -162,12 +172,102 @@ async fn setup_refuses_an_account_that_has_data_and_checks_the_last_group() {
     ));
 }
 
+/// `a` after a restart: the same database and server, nothing kept in memory.
+fn restarted(a: &Node, server: &Arc<FakeServer>) -> SyncParts {
+    parts_for(a, Arc::new(server.user("u")))
+}
+
+/// Closed on the recovery-key screen: the same key is shown again, sync is
+/// not reported as on, and confirming it turns sync on and forgets it.
+#[tokio::test]
+async fn setup_closed_before_confirming_shows_the_key_again() {
+    let server = FakeServer::strict();
+    let a = node(&server);
+    let text = a.devices.setup().await.unwrap();
+    store_sign_in(&a.db, "u");
+
+    let parts = restarted(&a, &server);
+    let st = status_of(&parts).await.unwrap();
+    assert!(st.recovery_unconfirmed && !st.device_ready);
+    assert_eq!(parts.devices.setup().await.unwrap(), text);
+    let last = text.rsplit('-').next().unwrap();
+    parts.devices.setup_confirm(last).unwrap();
+    let st = status_of(&parts).await.unwrap();
+    assert!(!st.recovery_unconfirmed && st.device_ready);
+    assert_eq!(secret_get(&a.db, "recovery_key").unwrap(), None);
+    assert!(a.db.with(outbox::is_enabled).unwrap());
+    assert!(matches!(
+        parts.devices.setup().await,
+        Err(SyncError::Conflict(_))
+    ));
+}
+
+/// Cut off with the list on the server and no keys here: setting up again
+/// finishes that setup, and its recovery key works.
+#[tokio::test]
+async fn setup_cut_off_halfway_is_finished_by_setting_up_again() {
+    let server = FakeServer::strict();
+    let flaky = Arc::new(Flaky {
+        inner: server.user("u"),
+        mode: AtomicU8::new(ROTATE_FAILS),
+    });
+    let a = node_with(flaky);
+    store_sign_in(&a.db, "u");
+    let name = add_project(&a.db, "mine");
+    assert!(a.devices.setup().await.is_err());
+
+    let parts = restarted(&a, &server);
+    let st = status_of(&parts).await.unwrap();
+    assert_eq!(st.account_has_data, Some(false), "offers to set up");
+    let text = parts.devices.setup().await.unwrap();
+    parts
+        .devices
+        .setup_confirm(text.rsplit('-').next().unwrap())
+        .unwrap();
+    let again = node_on(&a, Arc::new(server.user("u")));
+    assert!(again.devices.load().unwrap());
+    again.engine.push_once().await.unwrap();
+    let fresh = node(&server);
+    fresh.devices.recover(&text).await.unwrap();
+    fresh.engine.pull_once().await.unwrap();
+    assert!(project_names(&fresh.db).contains(&name));
+}
+
+/// Another computer set the account up in the meantime: this one's unfinished
+/// setup is dropped, so it can join.
+#[tokio::test]
+async fn an_unfinished_setup_gives_way_to_another_computers() {
+    let server = FakeServer::strict();
+    let a = node(&FakeServer::strict());
+    a.devices.setup().await.unwrap();
+    // As if cut off before anything reached the server.
+    a.db.with(|c| c.execute("DELETE FROM sync_secrets WHERE name = 'epochs'", []))
+        .unwrap();
+    let (b, _) = first(&server).await;
+    let late = node_on(&a, Arc::new(server.user("u")));
+    assert!(matches!(
+        late.devices.setup().await,
+        Err(SyncError::Conflict(_))
+    ));
+    assert_eq!(secret_get(&a.db, "recovery_key").unwrap(), None);
+    pair(&b, &late).await;
+}
+
+/// `Mitm` passes everything on as it is.
+const HONEST: u8 = 0;
+/// `Mitm` swaps the joining device.
+const DEVICE: u8 = 1;
+/// `Mitm` swaps the approver's nonce.
+const APPROVER_NONCE: u8 = 2;
+
 /// A server that swaps the joining device's keys (and commitment and
-/// revealed nonce, consistently) for its own when the approver reads them.
+/// revealed nonce, consistently) for its own when the approver reads them, or
+/// the approver's nonce when the joining device does.
 struct Mitm {
     inner: FakeUser,
     fake: DevicePublic,
     nonce: PairingNonce,
+    swap: AtomicU8,
 }
 
 impl Mitm {
@@ -182,7 +282,20 @@ impl Mitm {
                 sign: sign.public,
             },
             nonce: PairingNonce::generate(),
+            swap: AtomicU8::new(DEVICE),
         }
+    }
+
+    /// One that swaps nothing until told to.
+    fn honest(inner: FakeUser) -> Arc<Self> {
+        let m = Self::new(inner);
+        m.swap(HONEST);
+        Arc::new(m)
+    }
+
+    /// Changes what is swapped from now on.
+    fn swap(&self, what: u8) {
+        self.swap.store(what, Ordering::SeqCst);
     }
 }
 
@@ -190,7 +303,14 @@ impl Mitm {
 impl SyncTransport for Mitm {
     async fn devices(&self) -> Result<Vec<DeviceRequest>, SyncError> {
         let mut v = self.inner.devices().await?;
+        let swap = self.swap.load(Ordering::SeqCst);
         for r in &mut v {
+            if swap == APPROVER_NONCE {
+                r.approver_nonce = Some(self.nonce.clone());
+            }
+            if swap != DEVICE {
+                continue;
+            }
             r.device = DevicePublic {
                 id: r.device.id,
                 ..self.fake.clone()
@@ -289,6 +409,67 @@ async fn server_swapped_key_shows_different_codes() {
     let code_b = b.devices.join_poll().await.unwrap().code.unwrap();
     let code_a = a.devices.pending().await.unwrap()[0].code.clone().unwrap();
     assert_ne!(code_a, code_b, "a swapped key must show a different code");
+}
+
+/// The codes matched, then the server puts its own device in the request for
+/// the approval: nothing is signed and no key is handed out.
+#[tokio::test]
+async fn device_swapped_after_the_codes_matched_is_not_approved() {
+    let server = FakeServer::strict();
+    let evil = Mitm::honest(server.user("u"));
+    let (a, _) = set_up(node_with(evil.clone())).await;
+    let b = node(&server);
+    b.devices.join_request().await.unwrap();
+    a.devices.pending().await.unwrap();
+    let code_b = b.devices.join_poll().await.unwrap().code;
+    let shown = a.devices.pending().await.unwrap().remove(0);
+    assert_eq!(shown.code, code_b);
+    evil.swap(DEVICE);
+    assert!(matches!(
+        a.devices.approve(shown.id).await,
+        Err(SyncError::CodeMismatch)
+    ));
+    let list = server.user("u").trust_get().await.unwrap().unwrap();
+    assert_eq!(list.version, 2, "no new entry");
+    // The device whose code was shown can still be approved.
+    evil.swap(HONEST);
+    a.devices.approve(shown.id).await.unwrap();
+    b.devices.join_finish().await.unwrap();
+}
+
+/// Once the approver's nonce is out, a server could look for keys that give
+/// the code it wants: a commitment that changes after that shows no code.
+#[tokio::test]
+async fn commitment_changed_after_the_answer_is_tampering() {
+    let server = FakeServer::strict();
+    let evil = Mitm::honest(server.user("u"));
+    let (a, _) = set_up(node_with(evil.clone())).await;
+    let b = node(&server);
+    b.devices.join_request().await.unwrap();
+    a.devices.pending().await.unwrap();
+    b.devices.join_poll().await.unwrap();
+    evil.swap(DEVICE);
+    let seen = a.devices.pending().await.unwrap().remove(0);
+    assert!(seen.tampered);
+    assert_eq!(seen.code, None);
+}
+
+/// The same on the joining side: its own nonce is out after the first answer
+/// it saw, so the approver's nonce may not change any more.
+#[tokio::test]
+async fn approver_nonce_changed_after_the_reveal_is_refused() {
+    let server = FakeServer::strict();
+    let (a, _) = first(&server).await;
+    let evil = Mitm::honest(server.user("u"));
+    let b = node_with(evil.clone());
+    b.devices.join_request().await.unwrap();
+    a.devices.pending().await.unwrap();
+    b.devices.join_poll().await.unwrap();
+    evil.swap(APPROVER_NONCE);
+    assert!(matches!(
+        b.devices.join_poll().await,
+        Err(SyncError::Untrusted)
+    ));
 }
 
 #[tokio::test]
@@ -417,6 +598,84 @@ async fn removed_device_cannot_read_new_or_write() {
         b.engine.push_once().await,
         Err(SyncError::Removed)
     ));
+}
+
+/// Device A, whose transport can misbehave, with B and C paired.
+async fn three(server: &Arc<FakeServer>) -> (Node, Arc<Flaky>, Node, Node) {
+    let flaky = Arc::new(Flaky {
+        inner: server.user("u"),
+        mode: AtomicU8::new(NORMAL),
+    });
+    let (a, _) = set_up(node_with(flaky.clone())).await;
+    let (b, c) = (node(server), node(server));
+    pair(&a, &b).await;
+    pair(&a, &c).await;
+    (a, flaky, b, c)
+}
+
+/// The id of `n` in the trust list.
+async fn id_of(n: &Node) -> Uuid {
+    let list = n.devices.list().await.unwrap();
+    list.into_iter().find(|d| d.this_device).unwrap().id
+}
+
+/// `from` writes something new: `gone` can't read it, `kept` can.
+async fn assert_locked_out(from: &Node, gone: &Node, kept: &Node) {
+    let secret = add_project(&from.db, "after-removal");
+    from.engine.push_once().await.unwrap();
+    let _ = gone.engine.pull_once().await;
+    assert!(!project_names(&gone.db).contains(&secret));
+    kept.engine.pull_once().await.unwrap();
+    assert!(project_names(&kept.db).contains(&secret));
+}
+
+/// The removal is in the trust list but the key change failed: removing again
+/// changes the key.
+#[tokio::test]
+async fn a_removal_cut_off_before_the_new_key_can_be_retried() {
+    let server = FakeServer::strict();
+    let (a, flaky, b, c) = three(&server).await;
+    let b_id = id_of(&b).await;
+    flaky.mode.store(ROTATE_FAILS, Ordering::SeqCst);
+    assert!(a.devices.remove(b_id).await.is_err());
+    flaky.mode.store(NORMAL, Ordering::SeqCst);
+    a.devices.remove(b_id).await.unwrap();
+    assert_locked_out(&a, &b, &c).await;
+}
+
+/// Nobody has to remove it again: any remaining device finishes the removal
+/// when it next looks, and looks only once when there is nothing to finish.
+#[tokio::test]
+async fn a_removal_cut_off_is_finished_by_any_device() {
+    let server = FakeServer::strict();
+    let (a, flaky, b, c) = three(&server).await;
+    let b_id = id_of(&b).await;
+    a.devices.finish_removals().await.unwrap();
+    flaky.mode.store(ROTATE_FAILS, Ordering::SeqCst);
+    assert!(a.devices.remove(b_id).await.is_err());
+    assert!(a.devices.finish_removals().await.is_err(), "still offline");
+    c.devices.finish_removals().await.unwrap();
+    assert_locked_out(&c, &b, &a).await;
+
+    flaky.mode.store(NORMAL, Ordering::SeqCst);
+    a.devices.finish_removals().await.unwrap();
+    let calls = server.calls("trust_get");
+    a.devices.finish_removals().await.unwrap();
+    assert_eq!(server.calls("trust_get"), calls);
+    assert_eq!(server.calls("rotate"), 2, "setup's and one for the removal");
+}
+
+/// Another device started an epoch at the same moment: caught up, then one more.
+#[tokio::test]
+async fn a_removal_that_loses_the_race_for_the_epoch_takes_the_next() {
+    let server = FakeServer::strict();
+    let (a, flaky, b, c) = three(&server).await;
+    let b_id = id_of(&b).await;
+    flaky.mode.store(ROTATE_RACE_ONCE, Ordering::SeqCst);
+    a.devices.remove(b_id).await.unwrap();
+    let st = server.user("u").state().await.unwrap();
+    assert_eq!(st.current_epoch, 3);
+    assert_locked_out(&a, &b, &c).await;
 }
 
 #[tokio::test]
@@ -598,9 +857,7 @@ async fn delete_account_failure_changes_nothing() {
     assert_eq!(bound_account(&a.db).as_deref(), Some("u"));
 
     // Retried once the server is back: gone there, forgotten here.
-    flaky
-        .mode
-        .store(NORMAL, std::sync::atomic::Ordering::SeqCst);
+    flaky.mode.store(NORMAL, Ordering::SeqCst);
     delete_account(&parts).await.unwrap();
     assert!(!parts.auth.status().await.unwrap().signed_in);
     assert!(!has_keys(&a.db, &server));

@@ -177,6 +177,11 @@ impl VerifiedTrust {
         &self.active
     }
 
+    /// Devices removed so far.
+    pub fn removed(&self) -> &[DevicePublic] {
+        &self.removed
+    }
+
     /// The recovery publics, used to wrap epoch keys for recovery.
     pub fn recovery(&self) -> &DevicePublic {
         &self.recovery
@@ -407,15 +412,18 @@ pub fn accept_handout(
     Ok((h.epoch, SymKey::from_bytes(&key)?))
 }
 
-/// Starts a new epoch (newest + 1) with a fresh key, and hands that key to
+/// Starts a new epoch with a fresh key: one after the newest held here or on
+/// the server (`current`; this device may lack its key). Hands that key to
 /// every active device in `trust` (including `me`'s) and to recovery. Removed
 /// devices get nothing, which is what locks them out of new writes.
 pub fn rotate(
     mut keys: EpochKeys,
+    current: u32,
     trust: &VerifiedTrust,
     me: &SignKeyPair,
 ) -> (EpochKeys, Vec<Handout>) {
-    let epoch = keys.current().map_or(1, |(e, _)| e + 1);
+    let held = keys.current().map_or(0, |(e, _)| e);
+    let epoch = held.max(current).saturating_add(1);
     let key = SymKey::generate();
     let handouts = trust
         .active

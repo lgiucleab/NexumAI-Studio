@@ -35,12 +35,12 @@ export function ConnectorCatalog({ account, installed, onDone }: Props) {
             <ServiceLogo name={c.id} />
             <div className="min-w-0 flex-1">
               <div className="truncate text-[14px] font-medium">{c.name}</div>
-              <div className="text-[12.5px] text-muted-foreground">
+              <div className="text-[13px] text-muted-foreground">
                 {t(`market.catalog.about.${c.id}`)}
               </div>
             </div>
             {added.has(c.id) ? (
-              <span className="flex flex-none items-center gap-1.5 py-1 text-[12.5px] text-muted-foreground">
+              <span className="flex flex-none items-center gap-1.5 py-1 text-[13px] text-muted-foreground">
                 <span aria-hidden className="size-[7px] rounded-full bg-attention" />
                 {t('market.catalog.added')}
               </span>

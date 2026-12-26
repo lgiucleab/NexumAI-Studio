@@ -1,0 +1,2 @@
+/* Why the system asks for the microphone (see Info.plist). */
+"NSMicrophoneUsageDescription" = "La dictée transcrit ce que vous dites sur ce Mac. Le son n’en sort jamais.";

@@ -1,6 +1,6 @@
 /**
  * The sidebar: a top row that drags the window (with room for the macOS
- * traffic lights) and holds the panes and hide buttons, search (⌘K), a
+ * traffic lights) and holds the panes and hide buttons, New chat, search (⌘K), a
  * "Projects" heading with "+" to add one, projects with their teams,
  * sessions (laid out by `arrange`: pinned first, nested, in sections, with
  * Settled and Archived folds; side chats only while searching, their main
@@ -16,8 +16,10 @@ import { cn } from '../../lib/cn'
 import { useBreakpoint } from '../../lib/breakpoint'
 import { useSidebar } from '../../stores/sidebar'
 import { ProfileMenu } from './ProfileMenu'
+import { Button } from '../../components/ui/button'
 import { Tip } from '../../components/ui/tooltip'
-import { modHeld, searchShortcut } from '../../lib/platform'
+import { pressed, pressedDigit, useKeyText } from '../../lib/keyboard/shortcuts'
+import { isMac } from '../../lib/platform'
 import { Kbd } from '../../components/Kbd'
 import { PlusIcon, SearchIcon } from '../../components/icons'
 import {
@@ -27,17 +29,25 @@ import {
   type SidebarSection,
   type Team
 } from '../../lib/api'
-import { chatAccounts, focusedContent, noRepo, targetKey, useApp } from '../../stores/app'
+import { focusedContent, noRepo, runsAlone, useApp, accountOf } from '../../stores/app'
 import { allTabs } from '../../stores/layout'
 import { NewTeamDialog } from '../teams/NewTeamDialog'
 import { TeamsSection, teamSessionIds } from '../teams/TeamsSection'
 import { dragContent } from '../panes/drag'
+import { failed as turnFailed } from '../activity/threads'
+import { activity } from '../chat/activity'
+import { AgentRow, useAgentView } from '../chat/ActivityViews'
 import { buildTranscript, sessionLine, type TimedEvent } from '../chat/transcript'
+import { CreatingRows } from '../creating/CreatingRows'
 import { MessageHits } from './MessageHits'
+import { OtherWorktrees } from './OtherWorktrees'
 import { ProjectGroup, SettledFold } from './ProjectGroup'
 import { isSettled, useNow } from './settled'
+import { failedChecks, usePrs } from '../scm/prs'
 import { SessionRow } from './SessionRow'
-import { ChatMenu, SectionHeading } from './ChatMenu'
+import { ChatMenu } from './ChatMenu'
+import { SectionHeading } from './SectionHeading'
+import { useSelection } from './selection'
 import { arrange, type Entry } from './arrange'
 import { CommandRow, TerminalRow } from './TermRow'
 import { VirtualizedList } from '../../components/ui/virtualized-list'
@@ -46,6 +56,13 @@ import { GettingStartedRow } from '../onboarding/GettingStarted'
 import { ActivityBell, AgentsOptions } from '../activity/ActivityHeader'
 import { AgentsList } from '../activity/AgentsList'
 import { useActivityPrefs } from '../activity/prefs'
+
+/** Opens a new chat of the project. */
+function newChat(projectId: string) {
+  // A child chat's draft given up for a plain one.
+  useApp.getState().detachDraft()
+  void useApp.getState().open({ kind: 'draft', projectId })
+}
 
 /** What a ⌘n shortcut opens. */
 type Target =
@@ -88,10 +105,13 @@ function Row(props: {
   shortcut: number | null
   sideChats?: number
   depth?: number
+  kids?: number
 }) {
+  const selected = useSelection((s) => s.ids.includes(props.session.id))
+  const folded = useSelection((s) => s.folded.includes(props.session.id))
   // Narrow selectors: a row re-renders only when its own session's events change.
   const sessionEvents = useApp((s) => s.events[props.session.id])
-  const account = useApp((s) => s.accounts.find((a) => a.id === props.session.accountId))
+  const account = useApp((s) => accountOf(s, props.session.accountId))
   const active = useApp((s) => {
     const c = focusedContent(s)
     return c?.kind === 'session' && c.id === props.session.id
@@ -100,11 +120,17 @@ function Row(props: {
   // The queue is sorted by send time, so the first match is the earliest.
   const queuedAt = useApp((s) => s.queue.find((q) => q.sessionId === props.session.id)?.runAfter)
   const line = useLine(sessionEvents)
-  // The branch Nexum already reads for the project, for sessions in the main checkout.
-  const projectBranch = useApp((s) => {
-    const g = s.git[targetKey({ projectId: props.session.projectId })]
-    return g && g !== 'loading' ? g.branch : null
-  })
+  const alive = props.session.status === 'running' || props.session.status === 'idle'
+  const subagents = useMemo(
+    () =>
+      alive && sessionEvents
+        ? activity(sessionEvents).agents.filter((a) => a.state === 'running')
+        : [],
+    [alive, sessionEvents]
+  )
+  const failed = usePrs((s) =>
+    failedChecks(s.byProject[props.session.projectId]?.[props.session.branch ?? ''])
+  )
   // No loaded history: an idle session's last activity is the best end time we have.
   const endedAt =
     lastTurnEnd(sessionEvents) ??
@@ -120,11 +146,25 @@ function Row(props: {
           line={line}
           shortcut={props.shortcut}
           queuedAt={queuedAt}
-          projectBranch={projectBranch}
           lastTurnEndedAt={endedAt}
+          failed={turnFailed(props.session, sessionEvents)}
+          failedChecks={failed}
+          onChecks={() =>
+            void open({ kind: 'session', id: props.session.id, view: 'chat' }).then(() =>
+              useApp.getState().showPanelItem('changes')
+            )
+          }
           sideChats={props.sideChats}
           active={active}
-          onSelect={() => void open({ kind: 'session', id: props.session.id, view: 'chat' })}
+          kids={props.kids}
+          folded={folded}
+          onFold={() => useSelection.getState().toggleFold(props.session.id)}
+          selected={selected}
+          onSelect={(e) => {
+            if (!useSelection.getState().click(props.session.id, e)) {
+              void open({ kind: 'session', id: props.session.id, view: 'chat' })
+            }
+          }}
           // A side chat (listed by a search) opens in its main chat's panel, never in a pane.
           onDragStart={
             props.session.parentSessionId
@@ -132,6 +172,17 @@ function Row(props: {
               : (e) => dragContent(e, { kind: 'session', id: props.session.id, view: 'chat' })
           }
         />
+        {subagents.map((a) => (
+          <AgentRow
+            key={a.id}
+            agent={a}
+            className="mx-2 w-[calc(100%-16px)] pl-7 text-[13px]"
+            onOpen={() => {
+              useAgentView.getState().show(props.session.id, a.id)
+              void open({ kind: 'session', id: props.session.id, view: 'chat' })
+            }}
+          />
+        ))}
       </div>
     </ChatMenu>
   )
@@ -142,7 +193,7 @@ const NO_SESSIONS: Session[] = []
 const NO_SECTIONS: SidebarSection[] = []
 
 /** A project's teams, wired to the store; agents with an open permission question count as waiting. */
-function ProjectTeams({ projectId, onNew }: { projectId: string; onNew: () => void }) {
+function ProjectTeams({ projectId }: { projectId: string }) {
   const teams = useApp((s) => s.teams[projectId] ?? NO_TEAMS)
   const sessions = useApp((s) => s.sessions[projectId] ?? NO_SESSIONS)
   const accounts = useApp((s) => s.accounts)
@@ -167,7 +218,6 @@ function ProjectTeams({ projectId, onNew }: { projectId: string; onNew: () => vo
       sessions={sessions}
       accounts={accounts}
       needs={needs}
-      onNew={onNew}
       onOpenTeam={openTeam}
       onOpenAgent={(id) => void open({ kind: 'session', id, view: 'chat' })}
     />
@@ -177,7 +227,7 @@ function ProjectTeams({ projectId, onNew }: { projectId: string; onNew: () => vo
 /** A project's open terminals and saved commands; nothing when it has none (new ones start from the chat's options). */
 function TermsSection(props: {
   commands: SavedCommand[]
-  terminals: { id: string }[]
+  terminals: { id: string; name?: string }[]
   /** Every open terminal of the project, so numbering does not change while searching. */
   allTerminals: { id: string }[]
   shortcut: (kind: 'command' | 'terminal', id: string) => number | null
@@ -196,6 +246,7 @@ function TermsSection(props: {
         <TerminalRow
           key={x.id}
           id={x.id}
+          name={x.name}
           n={props.allTerminals.indexOf(x) + 1}
           shortcut={props.shortcut('terminal', x.id)}
         />
@@ -210,6 +261,7 @@ const entryRow = (r: Entry, sideCount: Map<string, number>) => (
     key={r.session.id}
     session={r.session}
     depth={r.depth}
+    kids={r.kids}
     shortcut={null}
     sideChats={sideCount.get(r.session.id)}
   />
@@ -240,6 +292,7 @@ function SessionRows(props: {
           key={r.session.id}
           session={r.session}
           depth={r.depth}
+          kids={r.kids}
           shortcut={props.shortcut(r.session.id)}
           sideChats={props.sideCount.get(r.session.id)}
         />
@@ -305,6 +358,7 @@ export function Sidebar() {
     }
   }, [projects])
 
+  const folded = useSelection((s) => s.folded)
   // Rows in the order shown, filtered by the search text (terminals have no text to match).
   // Old idle sessions fold into "Settled" unless searching or selected.
   const shown = useMemo(() => {
@@ -328,13 +382,27 @@ export function Sidebar() {
         !keep.includes(s.id) && isSettled(s, askingIds.includes(s.id), now)
       return {
         project: p,
-        ...arrange(all, sections[p.id] ?? NO_SECTIONS, !!q, folds),
+        ...arrange(all, sections[p.id] ?? NO_SECTIONS, !!q, folds, folded),
         sideCount,
-        commands: (commands[p.id] ?? []).filter((c) => !q || c.command.toLowerCase().includes(q)),
+        commands: (commands[p.id] ?? []).filter(
+          (c) => runsAlone(c) && (!q || [c.label, c.command].join('\n').toLowerCase().includes(q))
+        ),
         terminals: q ? [] : (terminals[p.id] ?? [])
       }
     })
-  }, [projects, sessions, sections, commands, terminals, teams, query, keep, askingIds, now])
+  }, [
+    projects,
+    sessions,
+    sections,
+    commands,
+    terminals,
+    teams,
+    query,
+    keep,
+    askingIds,
+    now,
+    folded
+  ])
   // ⌘1–9: every session shown first, then terminals and commands.
   const firstNine = useMemo<Target[]>(
     () =>
@@ -352,6 +420,16 @@ export function Sidebar() {
       ].slice(0, 9),
     [shown]
   )
+  // A Shift-click's range follows the rows on screen (not the closed folds).
+  useEffect(() => {
+    const order = shown.map((g) =>
+      [...g.rows, ...g.groups.flatMap((x) => x.rows)].map((r) => r.session.id)
+    )
+    useSelection.setState({ order })
+  }, [shown])
+  const searchKeys = useKeyText('jump')
+  const newKeys = useKeyText('newChat')
+  const here = useApp((s) => s.projects.find((p) => p.id === s.activeProject && p.path))
   /** The ⌘n number of a row, or null past the ninth. */
   const shortcut = (kind: Target['kind'], id: string) => {
     const n = firstNine.findIndex((x) => x.kind === kind && x.id === id)
@@ -359,14 +437,22 @@ export function Sidebar() {
   }
 
   useEffect(() => {
-    /** ⌘1–9 opens the nth session shown (⌘K is the Jump palette's). */
+    /** Esc clears the selection; ⌘N starts a chat, ⌘1–9 opens the nth session shown. */
     const onKey = (e: KeyboardEvent) => {
-      if (!modHeld(e)) {
-        return
+      // An open menu or dialog takes its own Esc.
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        useSelection.getState().clear()
       }
-      if (/^[1-9]$/.test(e.key) && firstNine[Number(e.key) - 1]) {
+      const project = useApp.getState().activeProject
+      // Off macOS a terminal's program has its own use for Ctrl and a letter.
+      const inShell = !isMac && (e.target as Element | null)?.closest?.('.xterm')
+      if (pressed('newChat', e) && project !== null && !inShell) {
         e.preventDefault()
-        const target = firstNine[Number(e.key) - 1]
+        newChat(project)
+      }
+      const target = firstNine[pressedDigit(e) - 1]
+      if (target) {
+        e.preventDefault()
         if (target.kind === 'session') {
           void open({ ...target, view: 'chat' })
         } else if (target.kind === 'command') {
@@ -394,6 +480,21 @@ export function Sidebar() {
         {/* No title strip: this row drags the window and holds the fixed window buttons
             (WindowButtons). Phone width has the strip instead. */}
         <div data-tauri-drag-region className="h-app-header flex-none max-sm:hidden" />
+        {/* The project on screen gets the chat; one without its folder here can't. */}
+        {here && (
+          <div className="px-2.5 pb-2 max-sm:pt-2.5">
+            <Button
+              size="sm"
+              className="w-full"
+              data-tour="new-session"
+              title={newKeys || undefined}
+              onClick={() => newChat(here.id)}
+            >
+              <PlusIcon aria-hidden />
+              {t('sidebar.newSession')}
+            </Button>
+          </div>
+        )}
         <div className="flex items-center px-2.5 pb-1 max-sm:pt-2.5">
           <label className="flex min-w-0 flex-1 items-center gap-2 rounded-[7px] border border-input px-2.5 py-1.5 text-faint focus-within:border-attention">
             <SearchIcon />
@@ -405,7 +506,7 @@ export function Sidebar() {
               aria-label={t('sidebar.search')}
               className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-faint"
             />
-            <Kbd>{searchShortcut}</Kbd>
+            {searchKeys && <Kbd>{searchKeys}</Kbd>}
           </label>
         </div>
         <SetupNotice />
@@ -428,6 +529,7 @@ export function Sidebar() {
         {/* Unselectable: a right-click would otherwise select the word under it. */}
         <div
           ref={setScroller}
+          data-tour="chats"
           className={cn('min-h-0 flex-1 overflow-y-auto pb-2 select-none', agents && 'hidden')}
         >
           <ProjectDragArea projects={projects} enabled={!query.trim()}>
@@ -446,17 +548,18 @@ export function Sidebar() {
                   key={project.id}
                   project={project}
                   drafting={selected?.kind === 'draft' && selected.projectId === project.id}
-                  onNewSession={() => void open({ kind: 'draft', projectId: project.id })}
+                  onNewSession={() => newChat(project.id)}
+                  onNewTeam={() => setTeaming(project.id)}
                 >
-                  {project.path && !query.trim() && (
-                    <ProjectTeams projectId={project.id} onNew={() => setTeaming(project.id)} />
-                  )}
+                  {project.path && !query.trim() && <ProjectTeams projectId={project.id} />}
+                  {!query.trim() && <CreatingRows projectId={project.id} />}
                   <SessionRows
                     rows={rows}
                     scroller={scroller}
                     sideCount={sideCount}
                     shortcut={(id) => shortcut('session', id)}
                   />
+                  {project.path && !query.trim() && <OtherWorktrees projectId={project.id} />}
                   <SettledFold rows={settled.map((r) => entryRow(r, sideCount))} />
                   {groups.map(({ section, rows: inSection }) => (
                     <div key={section.id}>
@@ -497,7 +600,7 @@ export function Sidebar() {
           <NewTeamDialog
             projectId={teaming}
             noRepo={teamingNoRepo}
-            accounts={chatAccounts(accounts)}
+            accounts={accounts}
             onCreate={createTeam}
             onClose={() => setTeaming(null)}
           />

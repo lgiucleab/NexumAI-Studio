@@ -7,9 +7,10 @@ use super::host_keys::{self, HostKey};
 use super::{Output, SshError};
 use russh::client::{self, Handle};
 use russh::keys::{HashAlg, PrivateKeyWithHashAlg, PublicKeyOrCertificate, load_secret_key};
-use russh::{ChannelMsg, Disconnect};
+use russh::{ChannelMsg, ChannelStream, Disconnect};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
+use tokio::sync::watch;
 
 /// How long reaching the host and its key exchange may take.
 const CONNECT_LIMIT: Duration = Duration::from_secs(20);
@@ -20,6 +21,8 @@ struct Checker {
     /// The fingerprint the user confirmed for a host `known_hosts` doesn't have yet.
     trust: Option<String>,
     refusal: Arc<Mutex<Option<SshError>>>,
+    /// Goes with the session, which tells `Connection::closed`.
+    _alive: watch::Sender<()>,
 }
 
 impl client::Handler for Checker {
@@ -35,7 +38,8 @@ impl client::Handler for Checker {
         };
         let h = &self.host;
         let fingerprint = key.fingerprint(HashAlg::Sha256).to_string();
-        let state = host_keys::check(&h.known_hosts_files, &h.host, h.port, &key)?;
+        let (name, port) = h.known_as();
+        let state = host_keys::check(&h.known_hosts_files, name, port, &key)?;
         let strict = h.strict_host_key_checking.as_str();
         let refusal = match state {
             HostKey::Known => None,
@@ -67,7 +71,8 @@ impl Checker {
     /// Records a newly trusted key in the user's first `known_hosts` file, as `ssh` does.
     fn learn(&self, key: &russh::keys::PublicKey) -> Result<(), russh::Error> {
         if let Some(file) = self.host.known_hosts_files.first() {
-            host_keys::learn(file, &self.host.host, self.host.port, key)?;
+            let (name, port) = self.host.known_as();
+            host_keys::learn(file, name, port, key)?;
         }
         Ok(())
     }
@@ -76,6 +81,7 @@ impl Checker {
 /// A signed-in connection to one host.
 pub struct Connection {
     handle: Handle<Checker>,
+    alive: watch::Receiver<()>,
 }
 
 impl Connection {
@@ -83,14 +89,16 @@ impl Connection {
     /// that isn't in `known_hosts` yet: it's learned only if the server presents that key.
     pub async fn connect(host: &Resolved, trust: Option<&str>) -> Result<Connection, SshError> {
         let refusal = Arc::new(Mutex::new(None));
+        let (_alive, alive) = watch::channel(());
         let checker = Checker {
             host: host.clone(),
             trust: trust.map(str::to_owned),
             refusal: refusal.clone(),
+            _alive,
         };
         let config = Arc::new(client::Config {
             // Keeps a quiet session (an idle shell) alive through NATs, and notices a dead host.
-            keepalive_interval: Some(Duration::from_secs(30)),
+            keepalive_interval: Some(Duration::from_secs(15)),
             ..Default::default()
         });
         let addr = (host.hostname.as_str(), host.port);
@@ -103,7 +111,12 @@ impl Connection {
             Err(e) => return Err(refusal.lock().unwrap().take().unwrap_or(SshError::Ssh(e))),
         };
         sign_in(&mut handle, host).await?;
-        Ok(Connection { handle })
+        Ok(Connection { handle, alive })
+    }
+
+    /// Resolves once the connection has ended, on purpose or not.
+    pub async fn closed(&self) {
+        let _ = self.alive.clone().changed().await;
     }
 
     /// Runs `command` (one string, as the remote shell reads it) and collects its output.
@@ -126,6 +139,13 @@ impl Connection {
         Ok(out)
     }
 
+    /// Starts `command` and joins its stdin and stdout, for as long as it runs.
+    pub async fn open(&self, command: &str) -> Result<ChannelStream<client::Msg>, SshError> {
+        let channel = self.handle.channel_open_session().await?;
+        channel.exec(true, command).await?;
+        Ok(channel.into_stream())
+    }
+
     /// Opens the user's login shell on a PTY of `cols` × `rows`.
     pub async fn shell(&self, cols: u32, rows: u32) -> Result<Shell, SshError> {
         let channel = self.handle.channel_open_session().await?;
@@ -137,7 +157,7 @@ impl Connection {
     }
 
     /// Says goodbye to the server.
-    pub async fn close(self) -> Result<(), SshError> {
+    pub async fn close(&self) -> Result<(), SshError> {
         self.handle
             .disconnect(Disconnect::ByApplication, "", "en")
             .await?;

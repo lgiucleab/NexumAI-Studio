@@ -16,29 +16,22 @@
 //!   `control_request` (`subtype: "can_use_tool"`) and are answered with a
 //!   `control_response` line on stdin.
 
+use super::child::{self, Next, Piped, SharedChild, Wire, exit_code, for_each_line};
+use super::mcp::McpHandle;
 use super::{
     AccountRef, AdapterError, AgentAdapter, AgentSession, Capabilities, ClientKind, SpawnOptions,
-    Spawned, discovery,
+    Spawned, Steer, discovery,
 };
-use crate::events::{AgentEvent, PermissionDecision, UsageInfo};
-use crate::process::{RunError, output_within, spawn_tree};
+use crate::events::{AgentEvent, BackgroundEnd, BackgroundKind, PermissionDecision, UsageInfo};
+use crate::process::{RunError, output_within};
 use async_trait::async_trait;
-use process_wrap::tokio::*;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
-use tokio::process::ChildStdin;
 use tokio::sync::mpsc;
-
-/// SIGTERM's number, without pulling in libc for one constant.
-#[cfg(unix)]
-fn libc_sigterm() -> i32 {
-    15
-}
 
 /// Launches Claude Code sessions.
 #[derive(Debug, Clone, Default)]
@@ -67,8 +60,7 @@ impl AgentAdapter for ClaudeAdapter {
         options: &SpawnOptions,
         new_id: Option<&str>,
     ) -> Result<crate::accounts::claude::LaunchSpec, AdapterError> {
-        let cli = discovery::find_cli(ClientKind::Claude, self.cli_override.as_deref())
-            .ok_or(AdapterError::CliNotFound(ClientKind::Claude))?;
+        let cli = discovery::cli_of(account, self.cli_override.as_deref())?;
         let mut env = child_env(&cli, account);
         env.extend(self.extra_env.iter().cloned());
         Ok(crate::accounts::claude::LaunchSpec {
@@ -85,8 +77,7 @@ impl AgentAdapter for ClaudeAdapter {
         prompt: &str,
         stdin: &str,
     ) -> Result<String, AdapterError> {
-        let cli = discovery::find_cli(ClientKind::Claude, self.cli_override.as_deref())
-            .ok_or(AdapterError::CliNotFound(ClientKind::Claude))?;
+        let cli = discovery::cli_of(account, self.cli_override.as_deref())?;
         let mut cmd = tokio::process::Command::new(&cli);
         cmd.args(one_shot_args(prompt))
             .current_dir(dir)
@@ -94,12 +85,12 @@ impl AgentAdapter for ClaudeAdapter {
             .envs(self.extra_env.iter().map(|(k, v)| (k, v)));
         // Past the limit the whole tree goes: on Windows the real CLI is a
         // grandchild of the npm shim, and would otherwise keep using the account.
-        let out = output_within(cmd, Some(stdin.to_string()), ONE_SHOT_TIMEOUT)
+        let out = output_within(cmd, Some(stdin.into()), ONE_SHOT_TIMEOUT)
             .await
             .map_err(|e| match e {
                 RunError::Io(e) => AdapterError::Io(e),
                 RunError::Timeout => AdapterError::Spawn("the CLI took too long".into()),
-                RunError::Spawn(e) => AdapterError::Spawn(e.to_string()),
+                RunError::Spawn(e) => AdapterError::spawn(e),
             })?;
         if !out.status.success() {
             let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
@@ -118,164 +109,214 @@ impl AgentAdapter for ClaudeAdapter {
         project_dir: &Path,
         options: SpawnOptions,
     ) -> Result<Spawned, AdapterError> {
-        let cli = discovery::find_cli(ClientKind::Claude, self.cli_override.as_deref())
-            .ok_or(AdapterError::CliNotFound(ClientKind::Claude))?;
+        let cli = discovery::cli_of(account, self.cli_override.as_deref())?;
         let mut cmd = build_command(&cli, account, project_dir, &options);
+        cmd.envs(options.extra_env.iter().map(|(k, v)| (k, v)));
         cmd.envs(self.extra_env.iter().map(|(k, v)| (k, v)));
-        let mut child = spawn_tree(cmd).map_err(|e| AdapterError::Spawn(e.to_string()))?;
-        let stdin = child.stdin().take();
-        let stdout = child.stdout().take().expect("stdout is piped");
-        let stderr = child.stderr().take().expect("stderr is piped");
-        let child: SharedChild = Arc::new(tokio::sync::Mutex::new(child));
+        let piped = child::start(cmd, options.keep).await?;
+        Ok(follow(piped, State::default(), false))
+    }
 
-        let (tx, rx) = mpsc::channel(256);
-        let usage = Arc::new(Mutex::new(None));
-        let pending: Arc<Mutex<HashMap<String, Value>>> = Arc::default();
-
-        // stdout → normalized events. Usage is cached so `usage()` can answer
-        // without the caller tracking events; permission inputs are kept because
-        // an "allow" reply must echo the tool input back to the CLI. When stdout
-        // closes, the CLI is gone: report its exit so the UI never waits forever.
-        let (out_tx, out_usage, out_pending, out_child) =
-            (tx.clone(), usage.clone(), pending.clone(), child.clone());
-        tokio::spawn(async move {
-            for_each_line(
-                stdout,
-                |line| {
-                    let events = parse_line(line);
-                    for event in &events {
-                        match event {
-                            AgentEvent::Usage(u) => *out_usage.lock().unwrap() = Some(u.clone()),
-                            AgentEvent::PermissionRequest { id, input, .. } => {
-                                out_pending
-                                    .lock()
-                                    .unwrap()
-                                    .insert(id.clone(), input.clone());
-                            }
-                            _ => {}
-                        }
-                    }
-                    events
-                },
-                &out_tx,
-            )
-            .await;
-            let code = exit_code(&out_child).await;
-            let _ = out_tx.send(AgentEvent::Exited { code }).await;
-        });
-        // stderr → Error events, so CLI warnings and crashes are visible.
-        tokio::spawn(async move {
-            for_each_line(
-                stderr,
-                |line| {
-                    if line.trim().is_empty() {
-                        vec![]
-                    } else {
-                        vec![AgentEvent::Error {
-                            message: line.to_string(),
-                        }]
-                    }
-                },
-                &tx,
-            )
-            .await;
-        });
-
-        Ok(Spawned {
-            session: Box::new(ClaudeSession {
-                child,
-                stdin,
-                usage,
-                pending,
-                next_request: 0,
-            }),
-            events: rx,
-        })
+    async fn rejoin(
+        &self,
+        piped: Piped,
+        _project_dir: &Path,
+        memory: Value,
+    ) -> Result<Spawned, AdapterError> {
+        Ok(follow(piped, child::recall(memory)?, true))
     }
 }
 
-/// The CLI process (and everything it starts), shared between the session
-/// and the task that reports its exit.
-type SharedChild = Arc<tokio::sync::Mutex<Box<dyn ChildWrapper>>>;
+/// What the reader keeps for the session.
+#[derive(Default, Serialize, Deserialize)]
+#[serde(default)]
+struct State {
+    /// Open permission requests: request id → tool input.
+    pending: HashMap<String, Value>,
+    /// The last message Claude itself wrote, which a rewound conversation can end at.
+    last: Option<String>,
+    /// Ids of the messages sent that Claude has not started on, in order.
+    unread: Vec<String>,
+    /// This Claude says when it starts on a message (older ones don't).
+    tells: bool,
+}
 
-/// Reads `pipe` line by line, maps each line to events and sends them.
-/// Invalid UTF-8 is replaced instead of ending the loop, and the pipe keeps
-/// being drained even when nobody listens, so the CLI never blocks on a full pipe.
-async fn for_each_line<R, F>(pipe: R, mut map: F, tx: &mpsc::Sender<AgentEvent>)
-where
-    R: tokio::io::AsyncRead + Unpin,
-    F: FnMut(&str) -> Vec<AgentEvent>,
-{
-    let mut reader = BufReader::new(pipe);
-    let mut buf = Vec::new();
-    let mut listening = true;
-    loop {
-        buf.clear();
-        match reader.read_until(b'\n', &mut buf).await {
-            Ok(0) | Err(_) => return,
-            Ok(_) => {}
+impl State {
+    /// Notes what Claude says about a message: anything but `queued` means it waits no more.
+    fn heard(&mut self, line: &str) {
+        // Most lines are streamed pieces: only the few that can match are parsed again.
+        if !line.contains(r#""command_lifecycle""#) {
+            return;
         }
-        if !listening {
-            continue;
-        }
-        let line = String::from_utf8_lossy(&buf);
-        for event in map(line.trim_end_matches(['\r', '\n'])) {
-            if tx.send(event).await.is_err() {
-                listening = false;
-                break;
+        let Ok(v) = serde_json::from_str::<Value>(line) else {
+            return;
+        };
+        if v["type"] == "command_lifecycle" {
+            self.tells = true;
+            if v["state"] != "queued" {
+                self.unread.retain(|id| v["command_uuid"] != id.as_str());
             }
         }
     }
 }
 
-/// Waits (up to 10 s) for the CLI to be reaped and returns its exit code.
-/// Polls so it never holds the lock that `shutdown` needs.
-async fn exit_code(child: &SharedChild) -> Option<i32> {
-    for _ in 0..200 {
-        match child.lock().await.try_wait() {
-            Ok(Some(status)) => return status.code(),
-            Ok(None) => {}
-            Err(_) => return None,
+/// Talks to a running CLI, which `again` says is one that ran without the app.
+fn follow(piped: Piped, state: State, again: bool) -> Spawned {
+    let Piped {
+        child,
+        stdin,
+        stdout,
+        stderr,
+    } = piped;
+    let wire = if again {
+        Wire::again(stdin)
+    } else {
+        Wire::new(stdin)
+    };
+    let (tx, rx) = mpsc::channel(256);
+    let usage = Arc::new(Mutex::new(None));
+    let state = Arc::new(Mutex::new(state));
+
+    // stdout → normalized events. Usage is cached so `usage()` can answer
+    // without the caller tracking events; permission inputs are kept because
+    // an "allow" reply must echo the tool input back to the CLI. When stdout
+    // closes, the CLI is gone: report its exit so the UI never waits forever.
+    let (out_tx, out_usage, out_state, out_child, out_wire) = (
+        tx.clone(),
+        usage.clone(),
+        state.clone(),
+        child.clone(),
+        wire.clone(),
+    );
+    tokio::spawn(async move {
+        let end = for_each_line(
+            stdout,
+            |line| {
+                settle(&out_wire, line);
+                let mut events = parse_line(line);
+                let mut state = out_state.lock().unwrap();
+                state.heard(line);
+                if let Some(id) = point(line) {
+                    state.last = Some(id);
+                }
+                // Known just before the turn ends, so the session keeps it with the turn.
+                if let (Some(id), Some(i)) = (
+                    &state.last,
+                    events
+                        .iter()
+                        .position(|e| matches!(e, AgentEvent::TurnEnd { .. })),
+                ) {
+                    events.insert(i, AgentEvent::Point { id: id.clone() });
+                }
+                for event in &events {
+                    match event {
+                        AgentEvent::Usage(u) => *out_usage.lock().unwrap() = Some(u.clone()),
+                        AgentEvent::PermissionRequest { id, input, .. } => {
+                            state.pending.insert(id.clone(), input.clone());
+                        }
+                        _ => {}
+                    }
+                }
+                events
+            },
+            &out_tx,
+        )
+        .await;
+        out_wire.end(&end);
+        if end == Next::Left {
+            return;
         }
-        tokio::time::sleep(Duration::from_millis(50)).await;
+        let code = exit_code(&out_child).await;
+        let _ = out_tx.send(AgentEvent::Exited { code }).await;
+    });
+    // stderr → Error events, so CLI warnings and crashes are visible.
+    tokio::spawn(async move {
+        for_each_line(
+            stderr,
+            |line| {
+                if line.trim().is_empty() {
+                    vec![]
+                } else {
+                    vec![AgentEvent::Error {
+                        message: line.to_string(),
+                    }]
+                }
+            },
+            &tx,
+        )
+        .await;
+    });
+
+    Spawned {
+        session: Box::new(ClaudeSession {
+            child,
+            wire,
+            usage,
+            state,
+            next_request: 0,
+        }),
+        events: rx,
     }
-    None
 }
 
 /// One running `claude -p` process.
 pub struct ClaudeSession {
     child: SharedChild,
-    /// `None` after shutdown started (closing stdin tells the CLI to finish).
-    stdin: Option<ChildStdin>,
+    wire: Wire,
     usage: Arc<Mutex<Option<UsageInfo>>>,
-    /// Open permission requests: request id → tool input.
-    pending: Arc<Mutex<HashMap<String, Value>>>,
-    /// Counter for control-request ids.
+    state: Arc<Mutex<State>>,
+    /// Counter for the ids of stop requests, which nothing waits for.
     next_request: u64,
 }
 
-impl ClaudeSession {
-    /// Writes one raw line to the CLI's stdin.
-    async fn write_line(&mut self, line: &str) -> Result<(), AdapterError> {
-        let stdin = self
-            .stdin
-            .as_mut()
-            .ok_or(AdapterError::Protocol("session is shut down".into()))?;
-        stdin.write_all(line.as_bytes()).await?;
-        stdin.flush().await?;
-        Ok(())
+/// Hands the reply to one of our control requests (`nexum-<id>`) to whoever waits for it.
+fn settle(wire: &Wire, line: &str) {
+    // Most lines are streamed pieces: only the few that can match are parsed again.
+    if !line.contains(r#""control_response""#) {
+        return;
+    }
+    let Ok(v) = serde_json::from_str::<Value>(line) else {
+        return;
+    };
+    let r = &v["response"];
+    let id = r["request_id"]
+        .as_str()
+        .and_then(|id| id.strip_prefix("nexum-")?.parse::<u64>().ok());
+    if let (true, Some(id)) = (v["type"] == "control_response", id) {
+        let result = match r["subtype"].as_str() {
+            Some("success") => Ok(r["response"].clone()),
+            _ => Err(AdapterError::Protocol(
+                r["error"].as_str().unwrap_or_default().into(),
+            )),
+        };
+        wire.settle(&id.into(), result);
     }
 }
 
 #[async_trait]
 impl AgentSession for ClaudeSession {
+    fn pid(&self) -> Option<u32> {
+        child::pid(&self.child)
+    }
+
     async fn send_message(
         &mut self,
         text: &str,
         attachments: &[PathBuf],
     ) -> Result<(), AdapterError> {
-        self.write_line(&encode_user_message_with(text, attachments)?)
-            .await
+        // With an id, Claude says when it starts on the message (`command_lifecycle`).
+        let id = uuid::Uuid::new_v4().to_string();
+        let line = encode_user_message_with(text, attachments)?;
+        let line = line.replacen('{', &format!(r#"{{"uuid":"{id}","#), 1);
+        self.state.lock().unwrap().unread.push(id);
+        self.wire.write_line(&line).await
+    }
+
+    /// Claude reads it at its next step, or after the turn if there is none:
+    /// `Idle` settles the count when it joined.
+    async fn steer(&mut self, text: &str, attachments: &[PathBuf]) -> Result<Steer, AdapterError> {
+        self.send_message(text, attachments).await?;
+        Ok(Steer::OwnTurn)
     }
 
     async fn answer_permission(
@@ -283,12 +324,51 @@ impl AgentSession for ClaudeSession {
         id: &str,
         decision: PermissionDecision,
     ) -> Result<(), AdapterError> {
-        let input =
-            self.pending.lock().unwrap().remove(id).ok_or_else(|| {
-                AdapterError::Protocol(format!("no open permission request {id}"))
-            })?;
-        self.write_line(&encode_permission_response(id, decision, &input))
+        let input = self
+            .state
+            .lock()
+            .unwrap()
+            .pending
+            .remove(id)
+            .ok_or_else(|| AdapterError::Protocol(format!("no open permission request {id}")))?;
+        self.wire
+            .write_line(&encode_permission_response(id, decision, &input))
             .await
+    }
+
+    async fn answer_question(
+        &mut self,
+        id: &str,
+        answers: &[Vec<String>],
+    ) -> Result<(), AdapterError> {
+        let input = self
+            .state
+            .lock()
+            .unwrap()
+            .pending
+            .remove(id)
+            .ok_or_else(|| AdapterError::Protocol(format!("no open question {id}")))?;
+        let input = with_answers(input, answers);
+        self.wire
+            .write_line(&encode_permission_response(
+                id,
+                PermissionDecision::Allow,
+                &input,
+            ))
+            .await
+    }
+
+    fn mcp(&self) -> Option<McpHandle> {
+        Some(McpHandle::Claude(self.wire.clone()))
+    }
+
+    fn memory(&self) -> Option<child::Memory> {
+        child::memory(&self.state)
+    }
+
+    fn unread(&self) -> Option<usize> {
+        let state = self.state.lock().unwrap();
+        state.tells.then_some(state.unread.len())
     }
 
     fn usage(&self) -> Option<UsageInfo> {
@@ -299,37 +379,20 @@ impl AgentSession for ClaudeSession {
         self.next_request += 1;
         let req = serde_json::json!({
             "type": "control_request",
-            "request_id": format!("nexum-{}", self.next_request),
-            "request": { "subtype": "interrupt" },
+            "request_id": format!("nexum-stop-{}", self.next_request),
+            // Waiting messages too, or it would start on the next one at once.
+            "request": { "subtype": "interrupt", "cancel_queued": true },
         });
-        self.write_line(&format!("{req}\n")).await
+        self.wire.write(&req).await
     }
 
     async fn shutdown(&mut self) -> Result<(), AdapterError> {
         // 1. Stop the current turn (closing stdin alone lets a running turn,
         //    tools included, carry on). Best effort: the CLI may be gone already.
         let _ = self.interrupt().await;
-        // 2. Closing stdin asks the CLI to exit; give it a second.
-        self.stdin.take();
-        let mut child = self.child.lock().await;
-        let exited = tokio::time::timeout(Duration::from_secs(1), child.wait())
-            .await
-            .is_ok();
-        // 3. On Unix, ask the whole group to terminate so tools the agent
-        //    started (dev servers, watchers) can clean up.
-        #[cfg(unix)]
-        if !exited {
-            let _ = child.signal(libc_sigterm());
-            let _ = tokio::time::timeout(Duration::from_millis(500), child.wait()).await;
-        }
-        // 4. Kill whatever is left of the tree, even after a clean exit:
-        //    grandchildren the agent started outlive their parent otherwise.
-        //    Errors here mean "nothing left to kill".
-        let _ = child.start_kill();
-        let _ = tokio::time::timeout(Duration::from_secs(1), child.wait()).await;
-        // Windows has no step 3: the Job Object kill in step 4 ends the tree.
-        #[cfg(windows)]
-        let _ = exited;
+        // 2. Closing stdin asks the CLI to exit; then the whole tree goes.
+        self.wire.close().await;
+        child::stop(&self.child).await;
         Ok(())
     }
 }
@@ -343,6 +406,10 @@ pub fn one_shot_args(prompt: &str) -> Vec<OsString> {
         .map(OsString::from)
         .to_vec()
 }
+
+/// Tells the chat's Claude how to show a chart; the shape is `src/features/chat/chart.ts`'s. The
+/// other CLIs have no way to add to their instructions without replacing the user's own.
+const CHART_NOTE: &str = r#"This chat can draw charts. When numbers over time or across categories are clearer as a chart, write a fenced code block with the language `chart` holding only JSON: {"type":"bar" or "line","title":"…","unit":"ms","x":["Mon","Tue"],"series":[{"name":"p50","data":[12,15]}]}. Each series has one number (or null) per x; at most 8 series. Mermaid blocks are drawn too."#;
 
 /// Arguments that put Claude Code in multi-turn stream-json mode.
 pub fn build_args(opts: &SpawnOptions) -> Vec<OsString> {
@@ -359,6 +426,8 @@ pub fn build_args(opts: &SpawnOptions) -> Vec<OsString> {
         // socket or extra process is needed.
         "--permission-prompt-tool",
         "stdio",
+        "--append-system-prompt",
+        CHART_NOTE,
     ]
     .into_iter()
     .map(OsString::from)
@@ -377,9 +446,27 @@ pub fn build_args(opts: &SpawnOptions) -> Vec<OsString> {
     flag("--effort", &Some(effort));
     if opts.fork && opts.resume.is_some() {
         args.push("--fork-session".into());
+        if let Some(at) = &opts.at {
+            args.push("--resume-session-at".into());
+            args.push(at.into());
+        }
     }
     args.extend(opts.extra_args.iter().map(OsString::from));
     args
+}
+
+/// The id of a message Claude itself wrote (not a subagent), which a rewound
+/// conversation can end at.
+fn point(line: &str) -> Option<String> {
+    // Most lines are streamed pieces: only the few that can match are parsed again.
+    if !line.contains(r#""assistant""#) {
+        return None;
+    }
+    let v: Value = serde_json::from_str(line).ok()?;
+    if v["type"] != "assistant" || !v["parent_tool_use_id"].is_null() {
+        return None;
+    }
+    v["uuid"].as_str().map(String::from)
 }
 
 /// Arguments for the interactive CLI (the CLI view, in a PTY): no print
@@ -405,6 +492,7 @@ pub fn interactive_args(opts: &SpawnOptions, new_id: Option<&str>) -> Vec<OsStri
         args.extend(["--fork-session", "--session-id", id].map(OsString::from));
     }
     args.extend(opts.extra_args.iter().map(OsString::from));
+    args.extend(opts.prompt.iter().map(OsString::from));
     args
 }
 
@@ -425,6 +513,10 @@ pub fn build_command(
         // If Nexum crashes or drops the session, the CLI must not outlive it.
         .kill_on_drop(true);
     cmd.envs(child_env(cli, account));
+    // Reports when it is done with every message, not only with each turn.
+    cmd.env("CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS", "1");
+    // A subagent's words, not only its tool calls (an older CLI ignores this).
+    cmd.env("CLAUDE_CODE_FORWARD_SUBAGENT_TEXT", "1");
     cmd
 }
 
@@ -477,6 +569,23 @@ pub fn encode_user_message_with(text: &str, attachments: &[PathBuf]) -> std::io:
     }
     let msg = serde_json::json!({"type": "user", "message": {"role": "user", "content": content}});
     Ok(format!("{msg}\n"))
+}
+
+/// The input of an `AskUserQuestion` call with the user's answers in it, as the tool reads them:
+/// question text → label, several joined with commas; a skipped question is left out.
+fn with_answers(mut input: Value, answers: &[Vec<String>]) -> Value {
+    let given: serde_json::Map<String, Value> = input["questions"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .zip(answers)
+        .filter(|(_, a)| !a.is_empty())
+        .filter_map(|(q, a)| Some((q["question"].as_str()?.to_string(), a.join(", ").into())))
+        .collect();
+    if let Some(o) = input.as_object_mut() {
+        o.insert("answers".into(), given.into());
+    }
+    input
 }
 
 /// Encodes the answer to a `can_use_tool` control request as a stdin line.
@@ -537,12 +646,19 @@ pub fn parse_line(line: &str) -> Vec<AgentEvent> {
                     modes: vec![],
                 }]
             }
+            Some("session_state_changed") if v["state"] == "idle" => vec![AgentEvent::Idle],
+            Some("task_started" | "task_updated" | "task_notification") => {
+                task_event(&v).into_iter().collect()
+            }
             // status, hooks, commands_changed, post_turn_summary: nothing for the UI yet.
             _ => vec![],
         },
         Some("stream_event") => {
             let delta = &v["event"]["delta"];
-            if v["event"]["type"] == "content_block_delta" && delta["type"] == "text_delta" {
+            // A subagent's words come whole, in its own messages.
+            if !v["parent_tool_use_id"].is_null() {
+                vec![]
+            } else if v["event"]["type"] == "content_block_delta" && delta["type"] == "text_delta" {
                 str_of(&delta["text"])
                     .map(|text| vec![AgentEvent::TextDelta { text }])
                     .unwrap_or_default()
@@ -550,23 +666,48 @@ pub fn parse_line(line: &str) -> Vec<AgentEvent> {
                 vec![]
             }
         }
-        Some("assistant") => content_blocks(&v)
-            .filter(|b| b["type"] == "tool_use")
-            .map(|b| AgentEvent::ToolCall {
-                id: str_of(&b["id"]).unwrap_or_default(),
-                name: str_of(&b["name"]).unwrap_or_default(),
-                input: b["input"].clone(),
-            })
-            .collect(),
+        Some("assistant") => {
+            let own = v["parent_tool_use_id"].is_null();
+            let events = content_blocks(&v).filter_map(|b| match b["type"].as_str() {
+                Some("tool_use") => Some(AgentEvent::ToolCall {
+                    id: str_of(&b["id"]).unwrap_or_default(),
+                    name: str_of(&b["name"]).unwrap_or_default(),
+                    input: b["input"].clone(),
+                }),
+                // The chat's own words were streamed already.
+                Some("text") if !own => {
+                    str_of(&b["text"]).map(|text| AgentEvent::TextDelta { text })
+                }
+                _ => None,
+            });
+            events.map(|e| placed(&v, e)).collect()
+        }
         Some("user") => {
-            let mut out: Vec<AgentEvent> = content_blocks(&v)
-                .filter(|b| b["type"] == "tool_result")
+            let results = content_blocks(&v).filter(|b| b["type"] == "tool_result");
+            let mut out: Vec<AgentEvent> = results
                 .map(|b| AgentEvent::ToolResult {
                     id: str_of(&b["tool_use_id"]).unwrap_or_default(),
                     output: b["content"].clone(),
                     is_error: b["is_error"].as_bool().unwrap_or(false),
                 })
+                .map(|e| placed(&v, e))
                 .collect();
+            // Only an MCP tool answers with more than what the chat shows.
+            let all = &v["tool_use_result"];
+            if let [AgentEvent::ToolResult { id, .. }] = out.as_slice()
+                && (all["structuredContent"].is_object() || all["_meta"].is_object())
+            {
+                let (id, result) = (id.clone(), all.clone());
+                out.insert(
+                    0,
+                    AgentEvent::McpAnswer {
+                        id,
+                        result,
+                        app: None,
+                    },
+                );
+            }
+            // A file a subagent changed is one the turn changed.
             out.extend(diff_from_tool_result(&v["tool_use_result"]));
             out
         }
@@ -600,7 +741,7 @@ pub fn parse_line(line: &str) -> Vec<AgentEvent> {
                 // Otherwise a failed turn's `result` is its reason (an API error,
                 // a limit); on success it is the reply, already shown.
                 if let Some(text) = str_of(&v["result"]).filter(|t| !t.trim().is_empty()) {
-                    events.push(AgentEvent::Error { message: text });
+                    events.push(super::limit::event(text, chrono::Utc::now()));
                 }
             }
             // Context use: everything the model saw plus what it wrote in the
@@ -647,6 +788,52 @@ pub fn parse_line(line: &str) -> Vec<AgentEvent> {
         }
         _ => unknown(),
     }
+}
+
+/// `event` as the chat's own, or inside the subagent whose message `v` is.
+fn placed(v: &Value, event: AgentEvent) -> AgentEvent {
+    match v["parent_tool_use_id"].as_str() {
+        Some(parent) => AgentEvent::Subagent {
+            parent: parent.into(),
+            model: v["message"]["model"].as_str().map(String::from),
+            event: Box::new(event),
+        },
+        None => event,
+    }
+}
+
+/// The start or end of a background task, from a `task_*` line.
+fn task_event(v: &Value) -> Option<AgentEvent> {
+    let id = v["task_id"].as_str()?.to_string();
+    if v["subtype"] == "task_started" {
+        // The CLI's own housekeeping, which it does not show either.
+        if v["ambient"] == true || v["skip_transcript"] == true {
+            return None;
+        }
+        let kind = match v["task_type"].as_str() {
+            Some("local_agent" | "local_subagent" | "subagent" | "teammate") => {
+                BackgroundKind::Agent
+            }
+            Some("local_bash" | "shell" | "background_shell") => BackgroundKind::Shell,
+            Some("monitor") => BackgroundKind::Monitor,
+            None if v["subagent_type"].is_string() => BackgroundKind::Agent,
+            _ => BackgroundKind::Other,
+        };
+        return Some(AgentEvent::TaskStarted {
+            id,
+            tool: v["tool_use_id"].as_str().map(String::from),
+            kind,
+            title: v["description"].as_str().unwrap_or_default().into(),
+        });
+    }
+    // `task_updated` carries what changed in `patch`, `task_notification` the end itself.
+    let state = match v["patch"]["status"].as_str().or(v["status"].as_str())? {
+        "completed" => BackgroundEnd::Done,
+        "failed" => BackgroundEnd::Failed,
+        "killed" | "stopped" => BackgroundEnd::Stopped,
+        _ => return None,
+    };
+    Some(AgentEvent::TaskEnded { id, state })
 }
 
 /// Iterates the content blocks of an `assistant`/`user` message (empty when
@@ -700,6 +887,7 @@ fn usage_from_rate_limit(info: &Value) -> UsageInfo {
         five_hour_resets_at,
         seven_day_pct,
         seven_day_resets_at,
+        long: None,
     }
 }
 
@@ -713,8 +901,10 @@ mod tests {
     const TOOL_USE: &str = include_str!("../../tests/fixtures/claude/tool_use.jsonl");
     const PERM_ALLOW: &str = include_str!("../../tests/fixtures/claude/perm_allow.jsonl");
     const PERM_DENY: &str = include_str!("../../tests/fixtures/claude/perm_deny.jsonl");
+    const SUBAGENTS: &str = include_str!("../../tests/fixtures/claude/subagents.jsonl");
     const RESUME_MISSING: &str = include_str!("../../tests/fixtures/claude/resume_missing.jsonl");
-    const ALL_FIXTURES: [(&str, &str); 6] = [
+    const ALL_FIXTURES: [(&str, &str); 7] = [
+        ("subagents", SUBAGENTS),
         ("multi_turn", MULTI_TURN),
         ("resume", RESUME),
         ("tool_use", TOOL_USE),
@@ -728,7 +918,7 @@ mod tests {
         let line = r#"{"type":"result","subtype":"success","is_error":true,"result":"Weekly limit reached","total_cost_usd":0}"#;
         let events = parse_line(line);
         assert!(
-            matches!(&events[0], AgentEvent::Error { message } if message == "Weekly limit reached"),
+            matches!(&events[0], AgentEvent::Limit { message, .. } if message == "Weekly limit reached"),
             "{events:?}"
         );
         // A successful result's text is the reply, already shown: no error.
@@ -886,6 +1076,96 @@ mod tests {
     }
 
     #[test]
+    fn a_subagents_work_is_told_apart_from_the_chats() {
+        let events = parse_all(SUBAGENTS);
+        let inner: Vec<(&str, &AgentEvent)> = events
+            .iter()
+            .filter_map(|e| match e {
+                AgentEvent::Subagent { parent, event, .. } => Some((parent.as_str(), &**event)),
+                _ => None,
+            })
+            .collect();
+        // Its reads are inside it, with the call that started it as the parent.
+        assert!(inner.iter().any(|(p, e)| *p == "toolu_7"
+            && matches!(e, AgentEvent::ToolCall { name, .. } if name == "Read")));
+        assert!(
+            inner
+                .iter()
+                .any(|(_, e)| matches!(e, AgentEvent::ToolResult { id, .. } if id == "toolu_9"))
+        );
+        assert!(inner.iter().any(|(p, e)| *p == "toolu_14"
+            && matches!(e, AgentEvent::TextDelta { text } if text == "Starting now.")));
+        // None of them is the chat's own.
+        assert!(
+            !events
+                .iter()
+                .any(|e| matches!(e, AgentEvent::ToolCall { name, .. } if name == "Read"))
+        );
+        assert!(events.iter().any(|e| matches!(e,
+            AgentEvent::Subagent { model: Some(m), .. } if m == "claude-haiku-5-5")));
+    }
+
+    #[test]
+    fn background_tasks_start_and_end() {
+        let events = parse_all(SUBAGENTS);
+        assert!(events.contains(&AgentEvent::TaskStarted {
+            id: "bpc16rg7e".into(),
+            tool: Some("toolu_8".into()),
+            kind: BackgroundKind::Shell,
+            title: "Sleep for 6 seconds in background".into(),
+        }));
+        assert!(events.iter().any(|e| matches!(e,
+            AgentEvent::TaskStarted { kind: BackgroundKind::Agent, tool: Some(t), .. } if t == "toolu_7")));
+        assert!(events.contains(&AgentEvent::TaskEnded {
+            id: "bpc16rg7e".into(),
+            state: BackgroundEnd::Done,
+        }));
+        let line = |extra: &str| {
+            parse_line(&format!(
+                r#"{{"type":"system","subtype":"task_started","task_id":"t","task_type":"monitor"{extra}}}"#
+            ))
+        };
+        assert!(matches!(
+            line("")[..],
+            [AgentEvent::TaskStarted {
+                kind: BackgroundKind::Monitor,
+                ..
+            }]
+        ));
+        // The CLI's own housekeeping is no work of the chat.
+        assert!(line(r#","ambient":true"#).is_empty());
+        let end =
+            r#"{"type":"system","subtype":"task_notification","task_id":"t","status":"killed"}"#;
+        assert_eq!(
+            parse_line(end),
+            vec![AgentEvent::TaskEnded {
+                id: "t".into(),
+                state: BackgroundEnd::Stopped
+            }]
+        );
+    }
+
+    #[test]
+    fn answers_go_back_inside_the_questions_input() {
+        let input = serde_json::json!({"questions": [
+            {"question": "Which database?", "options": [{"label": "SQLite"}]},
+            {"question": "Which extras?", "multiSelect": true},
+            {"question": "Anything else?"},
+        ]});
+        let answers = [
+            vec!["SQLite".to_string()],
+            vec!["Cache".into(), "Logs".into()],
+            vec![],
+        ];
+        let out = with_answers(input.clone(), &answers);
+        assert_eq!(out["questions"], input["questions"]);
+        assert_eq!(
+            out["answers"],
+            serde_json::json!({"Which database?": "SQLite", "Which extras?": "Cache, Logs"})
+        );
+    }
+
+    #[test]
     fn permission_responses_match_cli_protocol() {
         let input = serde_json::json!({"file_path": "/PROJECT/perm.txt", "content": "ok"});
         for decision in [PermissionDecision::Allow, PermissionDecision::AlwaysAllow] {
@@ -1030,6 +1310,32 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    #[test]
+    fn a_rewound_copy_ends_at_a_message_of_claudes_own() {
+        let opts = SpawnOptions {
+            resume: Some("c1".into()),
+            fork: true,
+            at: Some("m1".into()),
+            ..Default::default()
+        };
+        let args = build_args(&opts);
+        let i = args.iter().position(|a| a == "--resume-session-at");
+        assert_eq!(args[i.unwrap() + 1], "m1");
+        assert_eq!(
+            point(r#"{"type":"assistant","parent_tool_use_id":null,"uuid":"m1"}"#),
+            Some("m1".into())
+        );
+        // A subagent's message is not in the main conversation; a user's can't end it.
+        assert_eq!(
+            point(r#"{"type":"assistant","parent_tool_use_id":"t1","uuid":"m2"}"#),
+            None
+        );
+        assert_eq!(
+            point(r#"{"type":"user","uuid":"m3","x":"assistant"}"#),
+            None
+        );
     }
 
     #[test]

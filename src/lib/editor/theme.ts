@@ -5,6 +5,7 @@
  */
 import type { editor } from 'monaco-editor'
 import type { Theme } from '../theme'
+import { CODE_PARTS, codeVariable } from '../themes/page-colors'
 
 /** Monaco colour ids and the app token each one takes. */
 const FROM_TOKENS: [string, string][] = [
@@ -18,6 +19,15 @@ const FROM_TOKENS: [string, string][] = [
   ['editorWidget.background', '--background-secondary'],
   ['editorWidget.border', '--border'],
   ['editor.inactiveSelectionBackground', '--default'],
+  ['menu.background', '--overlay'],
+  ['menu.foreground', '--foreground'],
+  ['menu.border', '--border'],
+  ['menu.separatorBackground', '--border'],
+  ['menu.selectionBackground', '--default'],
+  ['menu.selectionForeground', '--foreground'],
+  ['quickInput.background', '--overlay'],
+  ['quickInputList.focusBackground', '--default'],
+  ['quickInputList.focusForeground', '--foreground'],
   ['scrollbar.shadow', '--background']
 ]
 
@@ -49,14 +59,26 @@ export function nexumTheme(
   theme: Theme,
   read: (name: string) => string
 ): editor.IStandaloneThemeData {
-  const colors: Record<string, string> = {}
+  // Monaco's light green and red brackets are under WCAG AA on white.
+  const colors: Record<string, string> =
+    theme === 'light'
+      ? {
+          'editorBracketHighlight.foreground2': '#267326',
+          'editorBracketHighlight.unexpectedBracket.foreground': '#c70012'
+        }
+      : {}
   for (const [id, token] of FROM_TOKENS) {
     const hex = toHex(read(token))
     if (hex) {
       colors[id] = hex
     }
   }
-  return { base: theme === 'light' ? 'vs' : 'vs-dark', inherit: true, rules: [], colors }
+  // A theme plugin's code colors, when one sets them.
+  const rules = CODE_PARTS.flatMap(([part, , tokens]) => {
+    const hex = toHex(read(codeVariable(part)))
+    return hex ? tokens.map((token) => ({ token, foreground: hex.slice(1) })) : []
+  })
+  return { base: theme === 'light' ? 'vs' : 'vs-dark', inherit: true, rules, colors }
 }
 
 /** Reads a design token from the page as it is now (after `<html data-theme>` changed). */

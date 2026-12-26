@@ -1,5 +1,6 @@
 //! Chat history: every normalized event of a session, in order. Append-only
-//! (sync groundwork): rows are never updated or renumbered.
+//! (sync groundwork): rows are never updated or renumbered; "Rewind to here"
+//! (`rewind`) only removes them, and their numbers are not used again.
 
 use crate::events::AgentEvent;
 use crate::storage::{Db, StorageError, now_ms};
@@ -26,6 +27,17 @@ pub fn append(
     role: &str,
     event: &AgentEvent,
 ) -> Result<i64, StorageError> {
+    append_at(db, session_id, role, event, now_ms())
+}
+
+/// [`append`] for something said at `at` (Unix ms), before it could be stored.
+pub fn append_at(
+    db: &Db,
+    session_id: Uuid,
+    role: &str,
+    event: &AgentEvent,
+    at: i64,
+) -> Result<i64, StorageError> {
     let payload = serde_json::to_value(event).expect("AgentEvent serializes");
     let kind = payload["type"].as_str().unwrap_or("unknown").to_string();
     let id = Uuid::now_v7();
@@ -33,13 +45,36 @@ pub fn append(
         // One statement, so the next seq is computed and taken atomically.
         let seq = c.query_row(
             "INSERT INTO messages (id, session_id, seq, role, kind, payload_json, created_at)
-             SELECT ?1, ?2, COALESCE(MAX(seq), 0) + 1, ?3, ?4, ?5, ?6 FROM messages WHERE session_id = ?2
+             SELECT ?1, ?2, MAX(COALESCE(MAX(seq), 0),
+                 COALESCE((SELECT last_seq FROM sessions WHERE id = ?2), 0)) + 1, ?3, ?4, ?5, ?6
+             FROM messages WHERE session_id = ?2
              RETURNING seq",
-            params![id.to_string(), session_id.to_string(), role, kind, payload.to_string(), now_ms()],
+            params![
+                id.to_string(),
+                session_id.to_string(),
+                role,
+                kind,
+                payload.to_string(),
+                at
+            ],
             |r| r.get(0),
         )?;
         outbox::enqueue(c, id, RecordKind::Message, false)?;
         Ok(seq)
+    })
+}
+
+/// Since when the session is open as a terminal (Unix ms); `None` once that was closed, or the
+/// chat went on.
+pub fn terminal_since(db: &Db, session_id: Uuid) -> Result<Option<i64>, StorageError> {
+    db.with(|c| {
+        c.query_row(
+            "SELECT MIN(created_at) FROM messages
+             WHERE session_id = ?1 AND kind = 'cli_view'
+               AND seq > COALESCE((SELECT MAX(seq) FROM messages WHERE session_id = ?1 AND kind IN ('cli_closed', 'user_message')), 0)",
+            [session_id.to_string()],
+            |r| r.get(0),
+        )
     })
 }
 
@@ -65,15 +100,16 @@ pub fn list(db: &Db, session_id: Uuid) -> Result<Vec<StoredMessage>, StorageErro
 }
 
 /// Copies every stored message of `from` into `to` under new ids (a fork's
-/// transcript), keeping their order and times. Each copy is synced.
-pub fn copy(db: &Db, from: Uuid, to: Uuid) -> Result<(), StorageError> {
+/// transcript), keeping their order and times; only those before seq `before`,
+/// if given. Each copy is synced.
+pub fn copy(db: &Db, from: Uuid, to: Uuid, before: Option<i64>) -> Result<(), StorageError> {
     db.tx(|c| {
         let rows: Vec<(i64, String, String, String, i64)> = c
             .prepare(
                 "SELECT seq, role, kind, payload_json, created_at FROM messages
-                 WHERE session_id = ?1 ORDER BY seq",
+                 WHERE session_id = ?1 AND seq < ?2 ORDER BY seq",
             )?
-            .query_map([from.to_string()], |r| {
+            .query_map(params![from.to_string(), before.unwrap_or(i64::MAX)], |r| {
                 Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
             })?
             .collect::<rusqlite::Result<_>>()?;
@@ -124,6 +160,33 @@ pub fn turn_reply(db: &Db, session_id: Uuid) -> Result<String, StorageError> {
         )?;
         let parts = st.query_map([session_id.to_string()], |r| r.get::<_, String>(0))?;
         parts.collect::<rusqlite::Result<String>>()
+    })
+}
+
+/// How the session's latest turn went wrong, if it did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Trouble {
+    /// The account reached its usage limit.
+    Limit,
+    Error,
+}
+
+/// What went wrong in the session's latest turn: a limit, or an end the CLI calls an error.
+pub fn turn_trouble(db: &Db, session_id: Uuid) -> Result<Option<Trouble>, StorageError> {
+    let kinds = db.with(|c| {
+        let mut st = c.prepare(
+            "SELECT kind FROM messages
+             WHERE session_id = ?1
+               AND (kind = 'limit' OR kind = 'turn_end' AND json_extract(payload_json, '$.is_error'))
+               AND seq > COALESCE((SELECT MAX(seq) FROM messages WHERE session_id = ?1 AND kind = 'user_message'), -1)",
+        )?;
+        let kinds = st.query_map([session_id.to_string()], |r| r.get::<_, String>(0))?;
+        kinds.collect::<rusqlite::Result<Vec<_>>>()
+    })?;
+    Ok(match kinds.as_slice() {
+        [] => None,
+        all if all.iter().any(|k| k == "limit") => Some(Trouble::Limit),
+        _ => Some(Trouble::Error),
     })
 }
 
@@ -242,6 +305,25 @@ mod tests {
 
     fn seqs(db: &Db, id: Uuid) -> Vec<i64> {
         list(db, id).unwrap().iter().map(|m| m.seq).collect()
+    }
+
+    #[test]
+    fn only_the_latest_turn_tells_what_went_wrong() {
+        let (_d, db) = test_db();
+        let id = fixture::session(&db).id;
+        let add = |event: serde_json::Value| {
+            append(&db, id, "x", &serde_json::from_value(event).unwrap()).unwrap();
+        };
+        let ask = || add(serde_json::json!({"type": "user_message", "text": "go"}));
+        ask();
+        assert_eq!(turn_trouble(&db, id).unwrap(), None);
+        add(serde_json::json!({"type": "turn_end", "cost_usd": null, "is_error": true}));
+        assert_eq!(turn_trouble(&db, id).unwrap(), Some(Trouble::Error));
+        ask();
+        add(serde_json::json!({"type": "turn_end", "cost_usd": null, "is_error": false}));
+        assert_eq!(turn_trouble(&db, id).unwrap(), None);
+        add(serde_json::json!({"type": "limit", "message": "used up"}));
+        assert_eq!(turn_trouble(&db, id).unwrap(), Some(Trouble::Limit));
     }
 
     #[test]

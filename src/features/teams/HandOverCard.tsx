@@ -3,8 +3,16 @@
  * whom, with Send, Edit, Another agent and Dismiss. The Builder's hand-over
  * also carries the worktree's changes, added when it is sent.
  */
+import { Button } from '@/components/ui/button'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ChevronDownIcon } from 'lucide-react'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from '../../components/ui/dropdown-menu'
 import type { HandOver, Team, TeamRole } from '../../lib/api'
 
 const ROLES: TeamRole[] = ['planner', 'builder', 'reviewer']
@@ -33,13 +41,12 @@ export function HandOverCard({ handOver, team, onSend, onDismiss }: Props) {
     onSend(to, text)
   }
 
-  const btn = 'rounded-[7px] border border-input bg-default px-2.5 py-1 text-[13px] text-foreground'
   return (
     <div className="mx-[18px] mb-2.5 rounded-[10px] border border-primary bg-primary-soft px-3 py-2.5">
       <div className="mb-1.5 flex items-center gap-2 font-semibold">
         <span className="flex-1">{t('teams.card.sendTo', { role: role(handOver.to) })}</span>
         {handOver.to === 'reviewer' && (
-          <span className="text-[12.5px] font-normal text-faint">
+          <span className="text-[13px] font-normal text-faint">
             {t('teams.card.round', { n: team.reviews + 1, max: team.maxRounds })}
           </span>
         )}
@@ -50,43 +57,41 @@ export function HandOverCard({ handOver, team, onSend, onDismiss }: Props) {
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           rows={5}
-          className="mb-1.5 w-full rounded-[7px] border border-border bg-background px-2 py-1.5 text-[13.5px] text-foreground outline-none focus:border-attention"
+          className="mb-1.5 w-full rounded-[7px] border border-border bg-background px-2 py-1.5 text-[14px] text-foreground outline-none focus:border-attention"
         />
       ) : (
-        <p className="mb-1.5 line-clamp-4 rounded-[7px] border border-border bg-background px-2 py-1.5 text-[13.5px] whitespace-pre-wrap text-muted-foreground">
+        <p className="mb-1.5 line-clamp-4 rounded-[7px] border border-border bg-background px-2 py-1.5 text-[14px] whitespace-pre-wrap text-muted-foreground">
           {handOver.text}
         </p>
       )}
       {handOver.withDiff && (
-        <p className="mb-2 text-[12.5px] text-muted-foreground">{t('teams.card.withDiff')}</p>
+        <p className="mb-2 text-[13px] text-muted-foreground">{t('teams.card.withDiff')}</p>
       )}
       <div className="flex flex-wrap gap-1.5">
-        <button
-          type="button"
-          onClick={() => send()}
-          className="rounded-[7px] bg-primary px-2.5 py-1 text-[13px] font-semibold text-primary-foreground"
-        >
+        <Button type="button" onClick={() => send()} size="toolbar">
           {t('teams.card.send')}
-        </button>
-        <button type="button" className={btn} onClick={() => setEditing(!editing)}>
+        </Button>
+        <Button type="button" variant="outline" size="toolbar" onClick={() => setEditing(!editing)}>
           {t(editing ? 'teams.card.done' : 'teams.card.edit')}
-        </button>
-        <select
-          aria-label={t('teams.card.other')}
-          value=""
-          onChange={(e) => e.target.value && send(e.target.value as TeamRole)}
-          className={btn}
-        >
-          <option value="">{t('teams.card.other')}</option>
-          {ROLES.filter((r) => r !== handOver.from && r !== handOver.to).map((r) => (
-            <option key={r} value={r}>
-              {t('teams.card.sendTo', { role: role(r) })}
-            </option>
-          ))}
-        </select>
-        <button type="button" className={btn} onClick={onDismiss}>
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="outline" size="toolbar">
+              {t('teams.card.other')}
+              <ChevronDownIcon className="size-3.5" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            {ROLES.filter((r) => r !== handOver.from && r !== handOver.to).map((r) => (
+              <DropdownMenuItem key={r} onSelect={() => send(r)}>
+                {t('teams.card.sendTo', { role: role(r) })}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <Button type="button" variant="outline" size="toolbar" onClick={onDismiss}>
           {t('teams.card.dismiss')}
-        </button>
+        </Button>
       </div>
     </div>
   )

@@ -1,16 +1,19 @@
 /**
  * One tab group of the main area: its strip and its shown tab (a chat or its
- * CLI view, a draft, a terminal, a command, a browser page or a file preview),
- * or Orca's empty-pane search when it has none. A press focuses it. Dropping a
+ * CLI view, a draft or a chat being created, a terminal, a command, a browser page or a file preview),
+ * or, when it has none, a new chat (in a split, Orca's empty-pane search). A press focuses it. Dropping a
  * tab or a sidebar row on its right half splits it side by side, on its bottom
  * half stacked, and anywhere else adds the tab to it.
  */
+import { Part } from '../../components/Part'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '../../lib/cn'
 import { activeLayout, findSession, panelTarget, targetKey, useApp } from '../../stores/app'
 import { activeOf, tabKey, type TabContent } from '../../stores/layout'
 import { BrowserTab } from '../browser/BrowserTab'
+import { GitGraph } from '../graph/GitGraph'
+import { PrTab } from '../pr/PrTab'
 import { FilePreview } from '../changes/FilePreview'
 import { ChatView } from '../chat/ChatView'
 import { TerminalView } from '../terminals/TerminalView'
@@ -41,6 +44,7 @@ export function Pane({ id, top, several }: Props) {
   const group = useApp((s) => activeLayout(s).groups[id])
   const focused = useApp((s) => activeLayout(s).focus === id)
   const focusGroup = useApp((s) => s.focusGroup)
+  const start = useApp((s) => (several ? null : s.activeProject))
   const [zone, setZone] = useState<Zone | null>(null)
   if (!group) {
     return null
@@ -81,7 +85,14 @@ export function Pane({ id, top, several }: Props) {
         }}
       >
         {shown ? (
-          <TabBody content={shown} compact={several} group={id} />
+          <Part of={tabKey(shown)}>
+            <TabBody content={shown} compact={several} group={id} />
+          </Part>
+        ) : start ? (
+          // Not a tab: the message box is the start screen, and sending opens the chat.
+          <Part key={start}>
+            <ChatView content={{ kind: 'draft', projectId: start }} compact={false} />
+          </Part>
         ) : (
           <EmptyGroup id={id} several={several} focused={focused} />
         )}
@@ -129,7 +140,20 @@ function TabBody({
     return <div className="grid flex-1 place-items-center text-faint">{t('chat.emptyPick')}</div>
   }
   if (content.kind === 'browser') {
-    return <BrowserTab tab={content} />
+    // Keyed: a tab's page, and what was typed in its bar, are its own.
+    return <BrowserTab key={content.id} tab={content} />
+  }
+  if (content.kind === 'graph') {
+    return <GitGraph key={targetKey(content.target)} target={content.target} />
+  }
+  if (content.kind === 'pr') {
+    return (
+      <PrTab
+        key={`${targetKey(content.target)}:${content.number}`}
+        target={content.target}
+        number={content.number}
+      />
+    )
   }
   if (content.kind === 'preview') {
     // Keyed, so another file starts from "loading" instead of the last one's text.
@@ -139,6 +163,7 @@ function TabBody({
         target={content.target}
         path={content.path}
         markdownPreview={content.markdown}
+        showChanges={content.changes}
       />
     )
   }
@@ -153,7 +178,11 @@ function TabBody({
   let body
   if (content.kind === 'session' && content.view === 'cli' && compact) {
     body = terminal(`cli:${content.id}`)
-  } else if (content.kind === 'session' || content.kind === 'draft') {
+  } else if (
+    content.kind === 'session' ||
+    content.kind === 'draft' ||
+    content.kind === 'creating'
+  ) {
     body = <ChatView content={content} compact={compact} />
   } else {
     body = terminal(`${content.kind}:${content.id}`)

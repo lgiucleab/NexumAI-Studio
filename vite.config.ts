@@ -42,6 +42,7 @@ export default defineConfig({
   optimizeDeps: {
     include: [
       '@vscode/tree-sitter-wasm',
+      'monaco-vim',
       'pdfjs-dist',
       'pdfjs-dist/web/pdf_viewer.mjs',
       'utif2',
@@ -78,6 +79,8 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
     // Components need a DOM; the plain-logic tests run in it just as well.
     environment: 'happy-dom',
+    // CI's machines are several times slower than a laptop.
+    testTimeout: 20_000,
     setupFiles: ['src/test/setup.ts']
   }
 })

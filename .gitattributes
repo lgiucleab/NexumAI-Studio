@@ -1,0 +1,4 @@
+# The same line endings on every computer: tests compare generated files and fixtures byte by byte.
+* text=auto eol=lf
+# Recorded CLI output, kept as it came: some of it has a terminal's own line endings.
+src-tauri/tests/fixtures/** -text

@@ -1,40 +1,54 @@
 /**
- * The Changes tab of the right panel: Orca's Source Control for the focused
- * session's folder (its worktree, else the project) or the active project.
- * Branch row with the PR, commit box with the adaptive button (or the Create
- * PR composer), the failure card, Changes and Staged, and the worktree card.
- * A non-repository gets the init offer.
+ * The Changes tab of the right panel, for the focused session's folder (its worktree, else the
+ * project) or the active project: the changed files with a check box each, what changed and one
+ * button for the next step (or the Create PR form), a failure's card, the pull request, and where
+ * the files are, folded. A non-repository gets the init offer.
  */
+import { Button } from '@/components/ui/button'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
 import { XIcon } from '../../components/icons'
 import type { TFunction } from 'i18next'
 import type { ApiError, GitTarget } from '../../lib/api'
-import { findSession, panelTarget, targetKey, useApp } from '../../stores/app'
+import { findSession, onNewChat, panelTarget, repoNames, targetKey, useApp } from '../../stores/app'
 import { TriangleAlertIcon } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '../../components/ui/alert'
-import { decide, menuItems, type ScmInput } from '../scm/decision'
-import { useScm } from '../scm/useScm'
+import { canCreatePr, createPrHint, decide, menuItems, type ScmInput } from '../scm/decision'
+import { hintText } from '../scm/labels'
+import { isOpen, useScm } from '../scm/useScm'
 import { CommitBox } from '../scm/CommitBox'
 import { ScmFiles } from '../scm/ScmFiles'
-import { BranchRow, FailureCard, PrComposer } from '../scm/ScmParts'
+import { Checks } from '../scm/Checks'
+import { PrComposer } from '../scm/PrComposer'
+import { FailureCard, PrCard, StepLine } from '../scm/ScmParts'
+import { StackMap } from '../scm/StackMap'
+import { RepoChanges } from '../scm/RepoChanges'
 import { ConfirmDialog } from '../scm/ConfirmDialog'
+import { FilesPlace } from './FilesPlace'
 import { WorktreeCard } from './WorktreeCard'
 import { DelayedLoadingStatus } from '../../components/ui/DelayedLoadingStatus'
 
-/** Small bordered button used for Init and Abort. */
-const BUTTON =
-  'rounded-[7px] border border-input bg-default px-2.5 py-1 text-[13px] text-foreground disabled:opacity-40'
+const NO_NAMES: string[] = []
 
 /** The tab for whatever the panel follows. */
 export function ChangesTab() {
   const target = useApp(useShallow(panelTarget))
+  const names = useApp(useShallow((s) => (target ? repoNames(s, target) : NO_NAMES)))
   if (!target) {
     return null
   }
   // Keyed, so the commit message belongs to one target.
-  return <Changes key={targetKey(target)} target={target} />
+  return names.length > 0 ? (
+    <RepoChanges
+      key={targetKey(target)}
+      target={target}
+      names={names}
+      one={(repo) => <Changes key={repo.repo} target={repo} />}
+    />
+  ) : (
+    <Changes key={targetKey(target)} target={target} />
+  )
 }
 
 /** The tab's content for one target. */
@@ -46,20 +60,21 @@ function Changes({ target }: { target: GitTarget }) {
   const sessionId = 'sessionId' in target ? target.sessionId : null
   const session = useApp((s) => (sessionId ? findSession(s, sessionId) : undefined))
   const projectId = session?.projectId ?? ('projectId' in target ? target.projectId : null)
-  const { refreshGit, initGit, openReview, openPreview, endMerge } = useApp(
+  const { refreshGit, initGit, openReview, openPreview, openGraph, showPr, endMerge } = useApp(
     useShallow((s) => ({
       refreshGit: s.refreshGit,
       initGit: s.initGit,
       openReview: s.openReview,
       openPreview: s.openPreview,
+      openGraph: s.openGraph,
+      showPr: s.showPr,
       endMerge: s.endMerge
     }))
   )
+  const besideNew = useApp(onNewChat)
   const [message, setMessage] = useState('')
   const repo = st === undefined || st === 'loading' ? null : st
-  const scm = useScm(target, repo, message, () => setMessage(''))
-  // The scroller as state: the windowed file list needs it once it is attached.
-  const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
+  const scm = useScm(target, repo, message, setMessage, session)
 
   useEffect(() => void refreshGit(target), [key]) // oxlint-disable-line react-hooks/exhaustive-deps
 
@@ -72,16 +87,19 @@ function Changes({ target }: { target: GitTarget }) {
   if (st === null) {
     return (
       <div className="m-3 flex flex-col gap-2.5 rounded-[10px] border border-dashed border-input p-3 text-[13px] text-muted-foreground">
-        {t('changes.notRepo')}
-        {projectId && (
-          <button
+        {/* A new chat beside it says so itself, with the button. */}
+        {t(besideNew ? 'changes.noGitHere' : 'changes.notRepo')}
+        {projectId && !target.repo && !besideNew && (
+          <Button
             type="button"
+            variant="outline"
+            size="toolbar"
+            className="self-start"
             disabled={scm.busy !== null}
             onClick={() => void scm.run('files', () => initGit(projectId))}
-            className={`${BUTTON} self-start`}
           >
             {t('changes.init')}
-          </button>
+          </Button>
         )}
       </div>
     )
@@ -89,8 +107,9 @@ function Changes({ target }: { target: GitTarget }) {
 
   const conflicts = st.files.filter((f) => f.code === 'U').length
   const input: ScmInput = {
-    staged: st.files.filter((f) => f.index).length,
-    stageable: st.files.some((f) => f.work),
+    ticked: scm.ticked,
+    unticked: st.files.length > 0 && scm.ticked === 0,
+    remote: !st.noRemote,
     conflicts: conflicts > 0,
     message: message.trim() !== '',
     busy: scm.busy === 'files' ? null : scm.busy,
@@ -103,12 +122,15 @@ function Changes({ target }: { target: GitTarget }) {
     prLoading: scm.prLoading,
     base: scm.base,
     headPushed: st.headPushed ?? false,
-    hasCommits: st.hasCommits
+    hasCommits: st.hasCommits,
+    canWrite: !!session && session.status !== 'running'
   }
   const decided = decide(input)
   // Staging or discarding files holds the button too, with its usual label.
-  const primary =
-    scm.busy === 'files' ? { ...decided, disabled: true, reason: 'inProgress' as const } : decided
+  const primary = scm.busy === 'files' ? { ...decided, disabled: true } : decided
+  const pr = scm.pr && isOpen(scm.pr) ? scm.pr : null
+  const hint = createPrHint(input)
+  const waits = scm.busy ? t('scm.reason.inProgress') : hint && hintText(t, hint)
   const dismiss = () =>
     useApp.setState((s) => {
       const rest = { ...s.gitOutput }
@@ -117,14 +139,9 @@ function Changes({ target }: { target: GitTarget }) {
     })
 
   return (
-    <div ref={setScroller} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <BranchRow
-        st={st}
-        pr={scm.pr}
-        onCreate={st.upstream && !scm.prLoading ? () => scm.setComposer(true) : undefined}
-      />
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       {st.merging && (
-        <Alert variant="warning" className="mx-3 my-1.5 w-auto gap-y-2 text-[13px]">
+        <Alert variant="warning" className="mx-3 my-1.5 w-auto flex-none gap-y-2 text-[13px]">
           <TriangleAlertIcon aria-hidden />
           <AlertTitle className="line-clamp-none">
             {t('changes.merging', {
@@ -139,24 +156,39 @@ function Changes({ target }: { target: GitTarget }) {
           )}
           <div className="col-start-2 flex gap-1.5">
             {conflicts > 0 && (
-              <button
-                type="button"
-                onClick={() => void openReview(target)}
-                className="rounded-[7px] bg-primary px-2.5 py-1 text-[13px] font-semibold text-primary-foreground"
-              >
+              <Button type="button" onClick={() => void openReview(target)} size="toolbar">
                 {t('changes.resolve')}
-              </button>
+              </Button>
             )}
-            <button
+            <Button
               type="button"
               disabled={scm.busy !== null}
               onClick={() => void scm.run('files', () => endMerge(target, true))}
-              className={BUTTON}
+              variant="outline"
+              size="toolbar"
             >
               {t('changes.abortMerge')}
-            </button>
+            </Button>
           </div>
         </Alert>
+      )}
+      {st.files.length > 0 ? (
+        <ScmFiles
+          files={st.files}
+          busy={scm.busy !== null}
+          tick={scm.tickFor}
+          onTick={scm.tick}
+          onDiscard={scm.discard}
+          onOpen={(f) =>
+            // A conflicted file opens the Review screen's conflict view; the rest preview here.
+            f.code === 'U'
+              ? void openReview(target, f.path)
+              : openPreview(target, f.path, { changes: true })
+          }
+          onReview={() => void openReview(target)}
+        />
+      ) : (
+        <p className="px-3 pt-2.5 pb-1 text-[13px] text-faint">{t('changes.noChanges')}</p>
       )}
       {scm.composer ? (
         <PrComposer target={target} st={st} session={session} scm={scm} />
@@ -165,33 +197,57 @@ function Changes({ target }: { target: GitTarget }) {
           message={message}
           setMessage={setMessage}
           session={session}
-          staged={input.staged}
+          ticked={scm.ticked}
+          canWrite={input.canWrite}
+          write={scm.write}
           upstream={st.upstream}
           primary={primary}
           items={menuItems(input, primary)}
           busy={scm.busy !== null}
           act={scm.act}
-        />
-      )}
-      {error && <FailureCard op={scm.lastOp} text={errorText(error, t)} onDismiss={dismiss} />}
-      {st.files.length > 0 ? (
-        <ScmFiles
-          files={st.files}
-          scrollElement={scroller}
-          busy={scm.busy !== null}
-          onOpen={(f) =>
-            // A conflicted file opens the Review screen's conflict view; the rest preview here.
-            f.code === 'U' ? void openReview(target, f.path) : openPreview(target, f.path)
+          onDiscardAll={
+            st.files.some((f) => f.work)
+              ? () =>
+                  scm.discard(
+                    st.files.map((f) => f.path),
+                    ''
+                  )
+              : undefined
           }
-          onPaths={scm.paths}
-          ask={scm.setConfirm}
-          onReview={() => void openReview(target)}
+          label={
+            primary.kind === 'commitPush' && pr ? t('scm.sendToPr', { n: pr.number }) : undefined
+          }
         />
-      ) : (
-        <p className="px-3.5 py-1 text-[13px] text-faint">{t('changes.noChanges')}</p>
       )}
+      <StepLine step={scm.step} />
+      {error && !scm.step && (
+        <FailureCard
+          op={scm.lastOp}
+          text={errorText(error, t)}
+          onDismiss={dismiss}
+          onRetry={scm.canRetry && !waits ? () => scm.act('createPr') : undefined}
+          fix={{ target, message }}
+        />
+      )}
+      <PrCard
+        pr={scm.pr}
+        onPr={(number) => showPr(target, number)}
+        onCreate={
+          canCreatePr(input) && !scm.prLoading && !scm.composer && primary.kind !== 'createPr'
+            ? () => scm.act('createPr')
+            : undefined
+        }
+        waits={waits}
+      />
+      {pr && (
+        <>
+          <Checks key={pr.number} target={target} pr={pr} onChange={() => void scm.loadPr()} />
+          <StackMap target={target} pr={pr} onChange={() => void scm.loadPr()} />
+        </>
+      )}
+      {session && !session.worktreePath && <WorktreeCard sessionId={session.id} />}
+      <FilesPlace st={st} session={session} onGraph={() => openGraph(target)} />
       <ConfirmDialog confirm={scm.confirm} onClose={() => scm.setConfirm(null)} />
-      {sessionId && <WorktreeCard sessionId={sessionId} />}
     </div>
   )
 }
@@ -219,7 +275,7 @@ export function GitError({ text, target }: { text: string; target: GitTarget }) 
             return { gitOutput: rest }
           })
         }
-        className="self-start text-faint hover:text-foreground"
+        className="-m-1 grid size-6 flex-none place-items-center rounded text-faint hover:text-foreground"
       >
         <XIcon />
       </button>

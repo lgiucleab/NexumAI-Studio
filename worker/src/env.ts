@@ -23,11 +23,6 @@ export type Env = {
   GOOGLE_CLIENT_SECRET: string
   /** Resend API key, for the sign-in code emails. */
   RESEND_API_KEY: string
-  /** Stripe price ids of Nexum Pro (public; empty until set up). */
-  STRIPE_PRICE_MONTHLY: string
-  STRIPE_PRICE_YEARLY: string
-  /** Stripe publishable key, for Stripe.js on the checkout page (set as a secret). */
-  STRIPE_PUBLISHABLE_KEY: string
   /** Stripe secret API key (secret). */
   STRIPE_SECRET_KEY: string
   /** Signing secret of the Stripe webhook endpoint (secret). */

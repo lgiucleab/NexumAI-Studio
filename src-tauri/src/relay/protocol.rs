@@ -8,6 +8,7 @@ use async_trait::async_trait;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
+use super::crypto::{Dir, RelayKey};
 use crate::events::{AgentEvent, PermissionDecision};
 
 /// Most history events sent when the phone opens a session.
@@ -16,9 +17,12 @@ pub const HISTORY_MAX: usize = 200;
 pub const OUTPUT_MAX: usize = 2000;
 /// Longest conversation text sent to the phone, in characters.
 pub const TEXT_MAX: usize = 8000;
-/// Most JSON bytes in one history reply: sealed and base64'd it stays under
-/// the relay's 256 KiB frame limit (base64 adds a third, the seal 28 bytes).
-pub const HISTORY_BYTES: usize = 150 * 1024;
+/// Most characters in one frame (`FRAME_MAX` in `worker/src/relay.ts`): the
+/// relay closes the link for a longer one.
+const FRAME_MAX: usize = 256 * 1024;
+/// Most JSON bytes in one history reply or session list: sealed and base64'd
+/// it stays under `FRAME_MAX` (base64 adds a third, the seal 28 bytes).
+pub const REPLY_BYTES: usize = 150 * 1024;
 /// Sessions whose live events go to the phones: the ones opened last.
 const WATCH_MAX: usize = 5;
 
@@ -44,6 +48,18 @@ impl Watch {
     }
 }
 
+/// The message that says whether session `id` is being written in. Both sides
+/// send it, and it never carries the text.
+pub fn typing(id: Uuid, on: bool) -> Value {
+    json!({"type": "typing", "id": id, "on": on})
+}
+
+/// What a `typing` message says; `None` when it is malformed.
+pub fn typing_of(msg: &Value) -> Option<(Uuid, bool)> {
+    let id = Uuid::parse_str(msg.get("id")?.as_str()?).ok()?;
+    Some((id, msg.get("on")?.as_bool()?))
+}
+
 /// The desktop as the phone sees it.
 #[async_trait]
 pub trait Desk: Send + Sync {
@@ -62,6 +78,39 @@ pub trait Desk: Send + Sync {
         request: String,
         decision: PermissionDecision,
     ) -> Result<(), String>;
+    /// Answers the question `request` of session `id`, one list per question.
+    async fn answer_question(
+        &self,
+        id: Uuid,
+        request: String,
+        answers: Vec<Vec<String>>,
+    ) -> Result<(), String>;
+}
+
+/// The `sessions` message: waiting ones first, then the newest, as the phone
+/// shows them, for as many as fit in one frame.
+pub fn session_list(mut all: Vec<Value>) -> Value {
+    all.sort_by_key(|s| (s["state"] != "waiting", -s["at"].as_i64().unwrap_or(0)));
+    json!({"type": "sessions", "sessions": fitting(all)})
+}
+
+/// The first of `items` that together fit in one frame.
+fn fitting(items: impl IntoIterator<Item = Value>) -> Vec<Value> {
+    let mut bytes = 0;
+    items
+        .into_iter()
+        .take_while(|v| {
+            bytes += serde_json::to_vec(v).map_or(0, |b| b.len() + 1);
+            bytes <= REPLY_BYTES - 256
+        })
+        .collect()
+}
+
+/// `msg` sealed for the phones, or `None` when the relay would close the
+/// link for its size: one event lost is better than the link.
+pub fn frame(key: &RelayKey, msg: &Value, now_ms: i64) -> Option<String> {
+    let sealed = key.seal(Dir::ToPhone, msg, now_ms);
+    (sealed.len() <= FRAME_MAX).then_some(sealed)
 }
 
 /// The replies to one phone message. Unknown or malformed messages get none.
@@ -79,22 +128,14 @@ pub async fn handle(desk: &dyn Desk, msg: &Value) -> Vec<Value> {
         return error("session.not_found".into());
     }
     match msg.get("type").and_then(Value::as_str) {
-        Some("sessions") => vec![json!({"type": "sessions", "sessions": desk.sessions()})],
+        Some("sessions") => vec![session_list(desk.sessions())],
         Some("history") => {
             let Some(id) = id() else { return vec![] };
-            let all = desk.history(id);
+            let mut all = desk.history(id);
+            all.retain(|e| !behind(e));
             let tail = &all[all.len().saturating_sub(HISTORY_MAX)..];
             // Newest first until the byte budget is spent, then back in order.
-            let mut events = Vec::new();
-            let mut bytes = 0;
-            for e in tail.iter().rev() {
-                let v = for_phone(e);
-                bytes += serde_json::to_vec(&v).map_or(0, |b| b.len() + 1);
-                if bytes > HISTORY_BYTES - 256 {
-                    break;
-                }
-                events.push(v);
-            }
+            let mut events = fitting(tail.iter().rev().map(for_phone));
             events.reverse();
             vec![json!({"type": "history", "id": id, "events": events})]
         }
@@ -115,13 +156,31 @@ pub async fn handle(desk: &dyn Desk, msg: &Value) -> Vec<Value> {
             let (Some(id), Some(request), Some(decision)) = (id(), request, decision) else {
                 return vec![];
             };
-            match desk.answer(id, request.to_string(), decision).await {
+            let answers = msg
+                .get("answers")
+                .and_then(|a| serde_json::from_value::<Vec<Vec<String>>>(a.clone()).ok());
+            let done = match answers {
+                Some(answers) => desk.answer_question(id, request.to_string(), answers).await,
+                None => desk.answer(id, request.to_string(), decision).await,
+            };
+            match done {
                 Ok(()) => vec![],
                 Err(code) => error(code),
             }
         }
         _ => vec![],
     }
+}
+
+/// Work beside the conversation, which the phone's page does not show.
+pub fn behind(event: &AgentEvent) -> bool {
+    matches!(
+        event,
+        AgentEvent::Subagent { .. }
+            | AgentEvent::TaskStarted { .. }
+            | AgentEvent::TaskEnded { .. }
+            | AgentEvent::McpApp { .. }
+    )
 }
 
 /// `event` as the phone gets it.
@@ -163,6 +222,7 @@ mod tests {
         history: Vec<AgentEvent>,
         sent: Mutex<Vec<(Uuid, String)>>,
         answered: Mutex<Vec<(Uuid, String, PermissionDecision)>>,
+        replied: Mutex<Vec<(String, Vec<Vec<String>>)>>,
         fail: Option<String>,
     }
 
@@ -181,6 +241,15 @@ mod tests {
             self.sent.lock().unwrap().push((id, text));
             self.fail.clone().map_or(Ok(()), Err)
         }
+        async fn answer_question(
+            &self,
+            _id: Uuid,
+            r: String,
+            a: Vec<Vec<String>>,
+        ) -> Result<(), String> {
+            self.replied.lock().unwrap().push((r, a));
+            Ok(())
+        }
         async fn answer(&self, id: Uuid, r: String, d: PermissionDecision) -> Result<(), String> {
             self.answered.lock().unwrap().push((id, r, d));
             self.fail.clone().map_or(Ok(()), Err)
@@ -190,6 +259,17 @@ mod tests {
     const ID: &str = "00000000-0000-0000-0000-0000000000aa";
     /// A session the list hides (handed off, or synced from another device).
     const HIDDEN: &str = "00000000-0000-0000-0000-0000000000bb";
+
+    #[test]
+    fn typing_names_a_session_and_carries_no_text() {
+        let id = Uuid::parse_str(ID).unwrap();
+        let sent = typing(id, true);
+        assert_eq!(sent, json!({"type": "typing", "id": ID, "on": true}));
+        assert_eq!(typing_of(&sent), Some((id, true)));
+        assert_eq!(typing_of(&typing(id, false)), Some((id, false)));
+        assert_eq!(typing_of(&json!({"id": "not an id", "on": true})), None);
+        assert_eq!(typing_of(&json!({"id": ID})), None);
+    }
 
     #[tokio::test]
     async fn hidden_sessions_cannot_be_read_or_driven() {
@@ -247,6 +327,17 @@ mod tests {
             (got[0].1.as_str(), got[0].2),
             ("r1", PermissionDecision::AlwaysAllow)
         );
+    }
+
+    #[tokio::test]
+    async fn a_questions_answers_are_passed_on() {
+        let f = Fake::default();
+        let msg = json!({"type": "answer", "id": ID, "requestId": "q1", "decision": "allow",
+            "answers": [["SQLite"], []]});
+        assert!(handle(&f, &msg).await.is_empty());
+        assert!(f.answered.lock().unwrap().is_empty());
+        let got = f.replied.lock().unwrap();
+        assert_eq!(got[0], ("q1".into(), vec![vec!["SQLite".into()], vec![]]));
     }
 
     #[tokio::test]
@@ -308,6 +399,34 @@ mod tests {
         );
     }
 
+    /// Hundreds of chats: the waiting and newest ones go, in one frame.
+    #[test]
+    fn the_session_list_fits_in_one_relay_frame() {
+        let row = |i: u64| {
+            json!({"id": Uuid::now_v7(), "title": "t".repeat(60), "project": "p", "state":
+                if i == 0 { "waiting" } else { "idle" }, "line": "l".repeat(80), "at": i})
+        };
+        let msg = session_list((0..2000).map(row).collect());
+        let list = msg["sessions"].as_array().unwrap();
+        assert!(list.len() > 400);
+        assert_eq!((&list[0]["at"], &list[1]["at"]), (&json!(0), &json!(1999)));
+        let key = RelayKey::generate();
+        assert!(frame(&key, &msg, 0).is_some());
+    }
+
+    /// One the relay would close the link for is never sent.
+    #[test]
+    fn a_frame_over_the_relays_limit_is_dropped() {
+        let edits: Vec<_> = (0..200).map(|_| "x".repeat(OUTPUT_MAX)).collect();
+        let e = AgentEvent::ToolCall {
+            id: "1".into(),
+            name: "MultiEdit".into(),
+            input: json!({ "edits": edits }),
+        };
+        let msg = json!({"type": "event", "id": ID, "event": for_phone(&e)});
+        assert!(frame(&RelayKey::generate(), &msg, 0).is_none());
+    }
+
     #[tokio::test]
     async fn history_fits_in_one_relay_frame() {
         let big = |i: usize| AgentEvent::ToolCall {
@@ -321,7 +440,7 @@ mod tests {
         };
         let out = handle(&f, &json!({"type": "history", "id": ID})).await;
         let bytes = serde_json::to_vec(&out[0]).unwrap().len();
-        assert!(bytes <= HISTORY_BYTES, "{bytes}");
+        assert!(bytes <= REPLY_BYTES, "{bytes}");
         // The newest events are the ones kept.
         let events = out[0]["events"].as_array().unwrap();
         assert_eq!(events.last().unwrap()["id"], "199");

@@ -10,7 +10,8 @@ use super::SyncError;
 use super::outbox::RecordKind;
 use crate::accounts;
 use crate::adapters::ClientKind;
-use crate::sessions::{SessionMode, SessionStatus};
+use crate::browser::logins::vault;
+use crate::sessions::{SessionMode, SessionStatus, opt_uuid};
 use crate::storage::{enum_from, enum_text, uuid_from};
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::de::DeserializeOwned;
@@ -78,6 +79,13 @@ pub enum Applied {
     Orphaned,
     /// Unknown kind or unreadable fields: parked as `unknown:<id>`.
     Unknown,
+}
+
+impl Applied {
+    /// Whether local data is different now, so the UI has something to reload.
+    pub fn changed(self) -> bool {
+        matches!(self, Self::Written | Self::Deleted | Self::Hidden)
+    }
 }
 
 /// Account body. `default_login` = the encoding device uses the CLI's own
@@ -179,8 +187,16 @@ struct MessageFields {
 /// Saved command body.
 #[derive(Serialize, Deserialize, specta::Type)]
 struct CommandFields {
-    project_id: Uuid,
-    command: String,
+    /// None = every project.
+    project_id: Option<Uuid>,
+    /// Only a command line an older version can run as it is (it runs whatever is here).
+    command: Option<String>,
+    /// Every other command line, and agent prompts.
+    text: Option<String>,
+    /// None from an older version, which knows no names.
+    label: Option<String>,
+    agent: Option<ClientKind>,
+    append_enter: Option<bool>,
     created_at: i64,
 }
 
@@ -344,6 +360,10 @@ pub fn encode(
             id,
             |r| Ok(DeviceNameFields { name: r.get(0)? }),
         )?,
+        RecordKind::Login => {
+            let fields = vault::fields(conn, &id.to_string())?.ok_or(SyncError::Missing(id))?;
+            serde_json::to_value(fields).expect("record fields serialize")
+        }
         RecordKind::Message => one(
             conn,
             "SELECT session_id, seq, role, kind, payload_json, created_at FROM messages WHERE id = ?1",
@@ -383,13 +403,28 @@ pub fn encode(
         )?,
         RecordKind::Command => one(
             conn,
-            "SELECT project_id, command, created_at FROM commands WHERE id = ?1",
+            "SELECT project_id, command, label, agent, append_enter, created_at
+             FROM commands WHERE id = ?1",
             id,
             |r| {
+                let project_id = opt_uuid(r, 0)?;
+                let agent: Option<String> = r.get(3)?;
+                let append_enter: bool = r.get(4)?;
+                let line: String = r.get(1)?;
+                let plain = project_id.is_some() && agent.is_none() && append_enter;
+                let (command, text) = if plain {
+                    (Some(line), None)
+                } else {
+                    (None, Some(line))
+                };
                 Ok(CommandFields {
-                    project_id: uuid_at(r, 0)?,
-                    command: r.get(1)?,
-                    created_at: r.get(2)?,
+                    project_id,
+                    command,
+                    text,
+                    label: r.get(2)?,
+                    agent: agent.map(|a| enum_from(&a)).transpose()?,
+                    append_enter: Some(append_enter),
+                    created_at: r.get(5)?,
                 })
             },
         )?,
@@ -460,6 +495,7 @@ pub fn version(conn: &Connection, id: Uuid, kind: RecordKind) -> rusqlite::Resul
         RecordKind::Section => ("sidebar_sections", "updated_at"),
         RecordKind::Plugin => ("synced_plugins", "updated_at"),
         RecordKind::DeviceName => ("device_names", "updated_at"),
+        RecordKind::Login => ("browser_logins", "updated_at"),
         RecordKind::TrustList | RecordKind::EpochKeys | RecordKind::Unknown => return Ok(None),
     };
     conn.query_row(
@@ -538,6 +574,10 @@ pub fn apply(
         [format!("orphan:{id}"), format!("unknown:{id}")],
     )?;
     if body.deleted {
+        // A device that stopped syncing logins keeps its own.
+        if body.kind == RecordKind::Login && !vault::syncs_in(conn)? {
+            return Ok(Applied::Unchanged);
+        }
         return delete(conn, id);
     }
     let t = body.updated_at;
@@ -555,6 +595,7 @@ pub fn apply(
             RecordKind::Section => fields(&body).map(|f| put_section(conn, id, t, f)),
             RecordKind::Plugin => fields(&body).map(|f| put_plugin(conn, id, t, f)),
             RecordKind::DeviceName => fields(&body).map(|f| put_device_name(conn, id, t, f)),
+            RecordKind::Login => fields(&body).map(|f| vault::receive(conn, id, t, f)),
             RecordKind::TrustList | RecordKind::EpochKeys => {
                 return Err(SyncError::Invalid(format!(
                     "{:?} is applied by sync::keys",
@@ -574,9 +615,33 @@ pub fn apply(
     Ok(result)
 }
 
+/// After an app update, takes back what the version before could not read
+/// (`unknown:<id>`): with a body, `retry_orphans` applies it again; without
+/// one, it waits as `noepoch:<id>` to be opened again. What is still unknown
+/// is parked again. Does nothing while the version stays the same.
+pub fn reread_unknown(conn: &Connection) -> rusqlite::Result<()> {
+    let news = conn.execute(
+        "INSERT INTO sync_state (key, value) VALUES ('read_by', ?1)
+         ON CONFLICT (key) DO UPDATE SET value = excluded.value WHERE value <> excluded.value",
+        [env!("CARGO_PKG_VERSION")],
+    )? > 0;
+    if news {
+        conn.execute_batch(
+            "UPDATE OR IGNORE sync_state SET key = 'orphan:' || substr(key, 9)
+                 WHERE key LIKE 'unknown:%' AND json_valid(value)
+                   AND json_type(value, '$.body') = 'object';
+             UPDATE OR IGNORE sync_state
+                 SET key = 'noepoch:' || substr(key, 9), value = json_extract(value, '$.remote')
+                 WHERE key LIKE 'unknown:%' AND json_valid(value)
+                   AND json_type(value, '$.body') = 'null';",
+        )?;
+    }
+    Ok(())
+}
+
 /// Re-applies parked orphans whose parent has since arrived, until a pass
 /// places nothing more (a parked session can unblock its parked messages).
-/// Returns how many were placed.
+/// Returns how many of them changed local data.
 pub fn retry_orphans(conn: &Connection, data_dir: &Path) -> Result<usize, SyncError> {
     let mut placed = 0;
     loop {
@@ -589,14 +654,13 @@ pub fn retry_orphans(conn: &Connection, data_dir: &Path) -> Result<usize, SyncEr
         for value in parked {
             let p: Parked = serde_json::from_str(&value)
                 .map_err(|e| SyncError::Invalid(format!("parked record: {e}")))?;
-            if apply(conn, data_dir, p.remote, p.body)? != Applied::Orphaned {
-                pass += 1;
-            }
+            let applied = apply(conn, data_dir, p.remote, p.body)?;
+            pass += usize::from(applied != Applied::Orphaned);
+            placed += usize::from(applied.changed());
         }
         if pass == 0 {
             return Ok(placed);
         }
-        placed += pass;
     }
 }
 
@@ -652,11 +716,15 @@ fn delete(conn: &Connection, id: Uuid) -> Result<Applied, SyncError> {
         |r| r.get(0),
     )?;
     if used {
-        conn.execute(
-            "UPDATE accounts SET hidden = 1 WHERE id = ?1",
+        let hid = conn.execute(
+            "UPDATE accounts SET hidden = 1 WHERE id = ?1 AND hidden = 0",
             [id.to_string()],
-        )?;
-        return Ok(Applied::Hidden);
+        )? > 0;
+        return Ok(if hid {
+            Applied::Hidden
+        } else {
+            Applied::Unchanged
+        });
     }
     for table in [
         "accounts",
@@ -669,6 +737,7 @@ fn delete(conn: &Connection, id: Uuid) -> Result<Applied, SyncError> {
         "sidebar_sections",
         "synced_plugins",
         "device_names",
+        "browser_logins",
     ] {
         if conn.execute(
             &format!("DELETE FROM {table} WHERE id = ?1"),
@@ -856,27 +925,36 @@ fn put_command(
     t: i64,
     f: CommandFields,
 ) -> Result<Applied, SyncError> {
-    if !exists(conn, "projects", f.project_id)? {
+    if let Some(p) = f.project_id
+        && !exists(conn, "projects", p)?
+    {
         return Ok(Applied::Orphaned);
     }
-    match local_stamp(conn, "commands", id)? {
-        Some(local) if local >= t => return Ok(Applied::Unchanged),
-        Some(_) => conn.execute(
-            "UPDATE commands SET project_id = ?2, command = ?3, updated_at = ?4 WHERE id = ?1",
-            params![id.to_string(), f.project_id.to_string(), f.command, t],
-        )?,
-        None => conn.execute(
-            "INSERT INTO commands (id, project_id, command, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![
-                id.to_string(),
-                f.project_id.to_string(),
-                f.command,
-                f.created_at,
-                t
-            ],
-        )?,
+    let Some(line) = f.text.or(f.command) else {
+        return Ok(Applied::Unknown);
     };
+    if local_stamp(conn, "commands", id)?.is_some_and(|local| local >= t) {
+        return Ok(Applied::Unchanged);
+    }
+    conn.execute(
+        "INSERT INTO commands
+             (id, project_id, command, label, agent, append_enter, created_at, updated_at)
+         VALUES (?1, ?2, ?3, COALESCE(?4, ''), ?5, ?6, ?7, ?8)
+         ON CONFLICT (id) DO UPDATE SET
+             project_id = excluded.project_id, command = excluded.command,
+             label = COALESCE(?4, label), agent = excluded.agent,
+             append_enter = excluded.append_enter, updated_at = excluded.updated_at",
+        params![
+            id.to_string(),
+            f.project_id.map(|p| p.to_string()),
+            line,
+            f.label,
+            f.agent.as_ref().map(enum_text),
+            f.append_enter.unwrap_or(true),
+            f.created_at,
+            t
+        ],
+    )?;
     Ok(Applied::Written)
 }
 

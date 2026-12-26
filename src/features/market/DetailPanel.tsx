@@ -2,6 +2,7 @@
  * The right-hand panel for the selected item: what it is, where a run goes,
  * one button per verb the backend allows, the consent box and the results.
  */
+import { Button } from '@/components/ui/button'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { XIcon } from '../../components/icons'
@@ -11,6 +12,7 @@ import { targetAccounts, useMarket } from '../../stores/market'
 import { ConsentDialog, type Consent } from './ConsentDialog'
 import { OpenCodeUninstallDialog } from './OpenCodeUninstallDialog'
 import { ResultsBar } from './ResultsBar'
+import { ShareSkillDialog } from './ShareSkillDialog'
 
 /** A pending consent and the run it confirms. */
 type Pending = { consent: Consent; action: MarketAction; accountIds?: string[] }
@@ -22,6 +24,7 @@ export function DetailPanel({ onTerminal }: { onTerminal: (action: TerminalActio
   const m = useMarket()
   const [pending, setPending] = useState<Pending | null>(null)
   const [ocUninstall, setOcUninstall] = useState(false)
+  const [sharing, setSharing] = useState(false)
   if (!m.selected) {
     return null
   }
@@ -59,6 +62,9 @@ export function DetailPanel({ onTerminal }: { onTerminal: (action: TerminalActio
         : null
     )
   }
+
+  // The list's check of the connector; the details come without one.
+  const health = m.page?.items.find((i) => i.id === item.id)?.health
 
   /** What one verb button does. */
   function act(verb: Verb) {
@@ -123,8 +129,8 @@ export function DetailPanel({ onTerminal }: { onTerminal: (action: TerminalActio
     <aside className="flex w-[340px] flex-none flex-col gap-3 overflow-y-auto border-l border-border bg-surface p-[18px]">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <h3 className="text-[16px] font-semibold break-words">{item.name}</h3>
-          <div className="font-mono text-[12.5px] break-all text-muted-foreground">
+          <h3 className="text-[15px] font-semibold break-words">{item.name}</h3>
+          <div className="font-mono text-[13px] break-all text-muted-foreground">
             {item.id}
             {item.version && ` · ${t('market.version', { version: item.version })}`}
           </div>
@@ -133,36 +139,40 @@ export function DetailPanel({ onTerminal }: { onTerminal: (action: TerminalActio
           type="button"
           aria-label={t('market.close')}
           onClick={() => void m.select(null)}
-          className="text-faint hover:text-foreground"
+          className="grid size-6 flex-none place-items-center rounded text-faint hover:text-foreground"
         >
           <XIcon />
         </button>
       </div>
-      {item.author && <div className="text-[13px] text-muted-foreground">{item.author}</div>}
-      {item.description && (
-        <p className="text-[13.5px] text-muted-foreground">{item.description}</p>
+      {(health === 'failed' || health === 'needsSignIn') && (
+        <p className="text-[13px] text-caution">{t(`market.why.${health}`)}</p>
       )}
+      {item.author && <div className="text-[13px] text-muted-foreground">{item.author}</div>}
+      {item.description && <p className="text-[14px] text-muted-foreground">{item.description}</p>}
       {item.url && <div className="font-mono text-[12px] break-all text-faint">{item.url}</div>}
-      {item.hooks && <p className="text-[12.5px] text-caution">{t('market.hooksTip')}</p>}
+      {item.hooks && <p className="text-[13px] text-caution">{t('market.hooksTip')}</p>}
       {targets.length > 0 && (
         <div className="text-[13px] text-muted-foreground">{t('market.into', { target })}</div>
       )}
       <div className="flex flex-wrap gap-2">
         {item.verbs.map((verb) => (
-          <button
+          <Button
             key={verb}
             type="button"
             disabled={m.busy || targets.length === 0}
             onClick={() => act(verb)}
-            className={
-              verb === 'install'
-                ? 'rounded-[7px] bg-primary px-3 py-1.5 text-[13.5px] font-semibold text-primary-foreground disabled:opacity-50'
-                : 'rounded-[7px] border border-input bg-default px-3 py-1.5 text-[13.5px] disabled:opacity-50'
-            }
+            variant={verb === 'install' ? 'default' : 'outline'}
+            size="sm"
           >
             {label(verb)}
-          </button>
+          </Button>
         ))}
+        {/* A skill in a folder of its own; one a plugin brought is the plugin's to share. */}
+        {item.id.startsWith('skill:') && targets[0] && (
+          <Button type="button" onClick={() => setSharing(true)} variant="outline" size="sm">
+            {t('market.share.button')}
+          </Button>
+        )}
       </div>
       {pending && (
         <ConsentDialog
@@ -173,6 +183,9 @@ export function DetailPanel({ onTerminal }: { onTerminal: (action: TerminalActio
         />
       )}
       {m.results && <ResultsBar results={m.results} accounts={accounts} />}
+      {sharing && targets[0] && (
+        <ShareSkillDialog accountId={targets[0].id} item={item} onClose={() => setSharing(false)} />
+      )}
       {ocUninstall && targets[0] && (
         <OpenCodeUninstallDialog
           accountId={targets[0].id}

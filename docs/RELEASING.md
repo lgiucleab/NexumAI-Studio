@@ -4,14 +4,15 @@ How to cut a release, the update key, and the secrets that turn on code signing.
 
 ## Cut a release
 
-1. Set `version` in `src-tauri/tauri.conf.json` (for example `0.2.0`) and commit it to `main`.
-2. Tag that commit and push the tag:
+1. Set `version` in `src-tauri/tauri.conf.json` (for example `0.2.0`) in a pull request and merge it: `main` takes no direct pushes.
+2. Tag the merge commit (only the owner can make or move `v*` tags) and push the tag:
    ```bash
    git tag v0.2.0
    git push origin v0.2.0
    ```
 3. The **Release** workflow checks that the tag matches the version (`scripts/check-version.ts`). It then builds every installer and the update files into a **draft** GitHub release.
-4. Open the draft on GitHub and check the files. `latest.json` must be there and list `darwin-aarch64`, `darwin-x86_64`, `windows-x86_64` and `linux-x86_64`; without it, installed copies won't see the release. Then write the notes and click **Publish**.
+4. Open the draft on GitHub and check the files. `latest.json` must be there and list `darwin-aarch64`, `darwin-x86_64`, `windows-x86_64` and `linux-x86_64`; without it, installed copies won't see the release. It must also have `background` (the `feed` job adds it): it tells installed copies whether this version restarts the program that keeps terminals running. Without it, they wait for a click whenever something runs. The four `nexum-helper-…` files and their `.sig` files must be there too: without them, nobody can install the helper on an SSH host. Then write the notes and click **Publish**.
+   - If `worker/` changed since the last release, deploy the server first (`cd worker && bun run deploy`). After 0.3.0 this is a must: the old server refuses sync to accounts without a subscription.
    - Publishing is what makes the release the "latest", and installed copies find it from there (`releases/latest/download/latest.json`). Nothing reaches users before you publish.
    - Releases are never marked "prerelease", because GitHub's latest link skips those.
 
@@ -49,6 +50,15 @@ Without these, macOS warns on first open: people right-click the app, choose **O
 | `APPLE_TEAM_ID`              | Your 10-character team ID                                                      |
 
 Setting `APPLE_CERTIFICATE` is what switches signing on. Set all six together.
+
+## The background program
+
+Agents and terminals go on after the app quits in `nexum-helper`, which ships inside the app. The workflow builds it first (`scripts/sidecar.ts`, for both Apple chips on macOS), and `tauri.release.conf.json` names it in `bundle.externalBin`.
+
+- **Signing.** Tauri signs and notarizes it with the app when the secrets above exist. The app runs a copy of it from its data folder, which keeps the signature. Once Windows signing is wired, check that `nexum-helper.exe` is signed as well.
+- **To check in a draft:** on macOS, `codesign --verify --deep --strict` on the app and `codesign -dv` on `Contents/MacOS/nexum-helper`. Then start a terminal, quit, and open the app again: the terminal must be there.
+- **Without the release config** (a plain `bun run tauri build`) the helper is not in the app. Terminals and agents then run in the app itself and end with it.
+- **A changed protocol** (`VERSION` in `src-tauri/helper/src/proto.rs`): the app still talks to the versions from `OLDEST` on. Raise `OLDEST` only when it can't: an update then ends what runs in the background.
 
 ## The Chromium Browser engine (beta, development builds only)
 

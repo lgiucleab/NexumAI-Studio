@@ -4,6 +4,7 @@
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
 import { create } from 'zustand'
+import { pinForNewInstall } from '../rail/pages'
 import { tourDecision } from './gate'
 import { findTarget, TOURS, type TourId } from './tours'
 
@@ -91,9 +92,12 @@ export const useTours = create<State>()((set, get) => ({
   }
 }))
 
-/** Decides once, when the app has loaded, whether this install is first-run (no projects yet). */
+/** Decides once, when the app has loaded, whether this install is first-run (no projects yet); one that is gets its rail. */
 export function decideEligibility(projectCount: number): void {
   if (localStorage.getItem(ELIGIBLE_KEY) === null) {
     localStorage.setItem(ELIGIBLE_KEY, projectCount === 0 ? '1' : '0')
+    if (projectCount === 0) {
+      pinForNewInstall()
+    }
   }
 }

@@ -73,8 +73,18 @@ export function mentionValue(path: string): string {
 /** Window event the Files tab sends to add a file to one composer. */
 export const MENTION_EVENT = 'nexum:mention'
 
-/** What a mention event carries: a file (`@path`) or plain text; the composer that takes it sets `received`. */
-export type MentionDetail = { id: string; path?: string; text?: string; received?: boolean }
+/** What a mention event carries: a file (`@path`), or plain text with files to attach; the composer that takes it sets `received`. */
+export type MentionDetail = {
+  id: string
+  path?: string
+  text?: string
+  attach?: string[]
+  /** Takes `text` and the `attach` files out again, if the box still holds just that text. */
+  drop?: boolean
+  /** Puts `text` and the files before what the box holds, without taking the focus. */
+  first?: boolean
+  received?: boolean
+}
 
 /** Asks the composer of `id` (a session id, or a draft's project id) to add
  * `@path`; false when no such composer is on screen. */
@@ -85,9 +95,16 @@ export function mention(id: string, path: string): boolean {
 }
 
 /** Adds `text` to the composer of `id` on its own paragraph and focuses it
- * (empty text only focuses it); never sends. False when no such composer is on screen. */
-export function fillComposer(id: string, text: string): boolean {
-  const detail: MentionDetail = { id, text }
+ * (empty text only focuses it); never sends. `first`: before what the box holds, without the
+ * focus. False when no such composer is on screen. */
+export function fillComposer(id: string, text: string, attach?: string[], first = false): boolean {
+  const detail: MentionDetail = { id, text, attach, first }
   window.dispatchEvent(new CustomEvent(MENTION_EVENT, { detail }))
   return !!detail.received
+}
+
+/** Takes back what `fillComposer` added, unless the user has changed the text since. */
+export function dropFromComposer(id: string, text: string, attach: string[]) {
+  const detail: MentionDetail = { id, text, attach, drop: true }
+  window.dispatchEvent(new CustomEvent(MENTION_EVENT, { detail }))
 }

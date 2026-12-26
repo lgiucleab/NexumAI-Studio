@@ -6,7 +6,7 @@
  * "Switch account ›" (the account switch pane).
  */
 import { ChevronRight } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EffortSlider } from '../../components/ui/effort-slider'
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover'
@@ -14,7 +14,7 @@ import { AccountListBox } from '../accounts/AccountListBox'
 import { cn } from '../../lib/cn'
 import type { EffortStops } from './effort'
 import { displayModel } from './modelName'
-import { MODELS } from './models'
+import { modelsOf, useModels } from '../../stores/models'
 import { CLIENT_ORDER, type SwitchTarget } from './switchTargets'
 import { ClientBadge } from '../../components/ClientBadge'
 import type { ClientKind } from '../../lib/api'
@@ -23,6 +23,8 @@ import type { ClientKind } from '../../lib/api'
 export type ModelMenuProps = {
   /** The button's content: the model name and effort level. */
   label: ReactNode
+  /** The menu opens. */
+  onOpen?: () => void
   /** Greys the button (a hand-off is being written). */
   disabled?: boolean
   /** The AI this chat runs on. */
@@ -48,28 +50,49 @@ export type ModelMenuProps = {
   onSwitch?: (accountId: string, model?: string | null) => void
 }
 
+/** How long the pointer rests on another row before the open pane changes, in ms: on its way to
+ * the pane it crosses rows. */
+const REST = 250
+
 /** The mark beside the model in use. */
 const CHECK = '✓'
 
 /** One menu row's look. */
 const row =
-  'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13.5px] outline-none hover:bg-default focus-visible:bg-default aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-transparent'
+  'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[14px] outline-none hover:bg-default focus-visible:bg-default aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-transparent'
 
 /** The model button and its menu. */
 export function ModelMenu(p: ModelMenuProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
+  const lists = useModels()
   const [pane, setPane] = useState<'effort' | 'more' | 'switch' | null>(null)
   // The chip sits at the composer's right edge: panes open to its left, or above on narrow windows.
   const narrow = window.innerWidth < 640
   const paneAt = narrow ? 'bottom-full right-0 mb-1.5' : 'right-full bottom-0 mr-1.5'
 
+  const resting = useRef<ReturnType<typeof setTimeout>>(undefined)
+  /** Keeps the open pane: the pointer reached it, or a click decided. */
+  const stay = () => clearTimeout(resting.current)
+  /** The pointer is on a row that has `next` as its pane (null = none). */
+  const lean = (next: typeof pane) => {
+    stay()
+    if (pane === null) {
+      setPane(next)
+    } else if (pane !== next) {
+      resting.current = setTimeout(() => setPane(next), REST)
+    }
+  }
+
   /** Opens or closes the menu; a closed menu forgets its open pane. */
   const show = (on: boolean) => {
     setOpen(on)
+    stay()
     if (!on) {
       setPane(null)
+      return
     }
+    p.onOpen?.()
   }
   /** Picks a model and closes the menu. */
   const pick = (m: string | null) => {
@@ -91,10 +114,10 @@ export function ModelMenu(p: ModelMenuProps) {
       return []
     }
     const target = ts.find((x) => x.state === 'ok') ?? ts[0]
-    // OpenCode lists its models only once it runs, so its default is offered.
-    const main = client === 'open_code' ? [null] : MODELS[client].main.map((m) => m.id)
-    const more = client === 'open_code' ? [] : MODELS[client].more.map((m) => m.id)
-    return [{ client, target, main, more }]
+    const list = modelsOf(client, lists[target.account.id])
+    // Most CLIs list their models only once they run, so until then their default is offered.
+    const main = list.main.length > 0 ? list.main : [null]
+    return [{ client, target, main, more: list.more }]
   })
   /** One other AI's model row: labelled "AI · model", greyed when it can't take the chat now. */
   const otherRow = (o: (typeof others)[number], m: string | null) => {
@@ -106,7 +129,6 @@ export function ModelMenu(p: ModelMenuProps) {
         role="menuitem"
         aria-label={`${t(`clients.${o.client}`)} · ${displayModel(m)}`}
         aria-disabled={off || undefined}
-        onMouseEnter={() => setPane(null)}
         onClick={() => handTo(o.target, m)}
         className={row}
       >
@@ -114,7 +136,7 @@ export function ModelMenu(p: ModelMenuProps) {
       </button>
     )
   }
-  /** An AI's heading inside the menu, with "Chat coming soon" when it has no chat yet. */
+  /** An AI's heading inside the menu. */
   const heading = (o: (typeof others)[number]) => (
     <div
       role="presentation"
@@ -122,9 +144,6 @@ export function ModelMenu(p: ModelMenuProps) {
     >
       <ClientBadge client={o.client} size={13} />
       {t(`clients.${o.client}`)}
-      {o.target.state === 'soon' && (
-        <span className="ml-auto text-[11.5px] text-faint">{t('chat.chatSoon')}</span>
-      )}
     </div>
   )
 
@@ -135,7 +154,7 @@ export function ModelMenu(p: ModelMenuProps) {
           type="button"
           disabled={p.disabled}
           className={cn(
-            'flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[12.5px] whitespace-nowrap hover:bg-default disabled:opacity-50',
+            'flex h-6 items-center gap-1.5 rounded-md px-2 text-[13px] whitespace-nowrap hover:bg-default disabled:opacity-50',
             open && 'bg-default'
           )}
         >
@@ -157,14 +176,13 @@ export function ModelMenu(p: ModelMenuProps) {
         <div role="menu" aria-label={t('chat.options.model')} className="relative">
           {/* Only the model rows scroll: the side panes open outside the menu box and a
               scrolling ancestor would clip them. */}
-          <div className="max-h-[55vh] overflow-y-auto">
+          <div className="max-h-[55vh] overflow-y-auto" onMouseMove={() => lean(null)}>
             {p.models.map((m, i) => (
               <button
                 key={m ?? ''}
                 type="button"
                 role="menuitem"
                 aria-keyshortcuts={i < 9 ? String(i + 1) : undefined}
-                onMouseEnter={() => setPane(null)}
                 onClick={() => pick(m)}
                 className={row}
               >
@@ -189,8 +207,11 @@ export function ModelMenu(p: ModelMenuProps) {
               role="menuitem"
               aria-haspopup="true"
               aria-expanded={pane === 'effort'}
-              onMouseEnter={() => setPane('effort')}
-              onClick={() => setPane('effort')}
+              onMouseEnter={() => lean('effort')}
+              onClick={() => {
+                stay()
+                setPane('effort')
+              }}
               className={cn(row, pane === 'effort' && 'bg-default')}
             >
               {t('chat.options.effort')}
@@ -206,8 +227,11 @@ export function ModelMenu(p: ModelMenuProps) {
               role="menuitem"
               aria-haspopup="true"
               aria-expanded={pane === 'more'}
-              onMouseEnter={() => setPane('more')}
-              onClick={() => setPane('more')}
+              onMouseEnter={() => lean('more')}
+              onClick={() => {
+                stay()
+                setPane('more')
+              }}
               className={cn(row, pane === 'more' && 'bg-default')}
             >
               {t('chat.moreModels')}
@@ -219,8 +243,11 @@ export function ModelMenu(p: ModelMenuProps) {
             role="menuitem"
             aria-haspopup="true"
             aria-expanded={pane === 'switch'}
-            onMouseEnter={() => setPane('switch')}
-            onClick={() => setPane('switch')}
+            onMouseEnter={() => lean('switch')}
+            onClick={() => {
+              stay()
+              setPane('switch')
+            }}
             className={cn(row, pane === 'switch' && 'bg-default')}
           >
             {t('chat.switchAccount')}
@@ -228,8 +255,9 @@ export function ModelMenu(p: ModelMenuProps) {
           </button>
           {pane === 'more' && (
             <div
+              onMouseEnter={stay}
               className={cn(
-                'absolute flex max-h-[60vh] w-[240px] flex-col gap-px overflow-y-auto rounded-xl border border-input bg-overlay p-1.5 text-[13.5px] text-overlay-foreground shadow-md',
+                'absolute flex max-h-[60vh] w-[240px] flex-col gap-px overflow-y-auto rounded-xl border border-input bg-overlay p-1.5 text-[14px] text-overlay-foreground shadow-md',
                 paneAt
               )}
             >
@@ -260,7 +288,7 @@ export function ModelMenu(p: ModelMenuProps) {
             </div>
           )}
           {pane === 'effort' && p.stops && (
-            <div className={cn('absolute', paneAt)}>
+            <div className={cn('absolute', paneAt)} onMouseEnter={stay}>
               <EffortSlider
                 accent={p.accent}
                 levels={p.stops.ids.map((id) => ({ id, label: t(`effort.levels.${id}`) }))}
@@ -274,6 +302,7 @@ export function ModelMenu(p: ModelMenuProps) {
           {pane === 'switch' && (
             <SwitchPane
               className={paneAt}
+              onEnter={stay}
               targets={p.targets}
               onSwitch={
                 p.onSwitch &&
@@ -293,14 +322,17 @@ export function ModelMenu(p: ModelMenuProps) {
 /** "Switch account or provider": one group per provider, then the hint. */
 function SwitchPane(p: {
   className: string
+  /** The pointer reached it. */
+  onEnter: () => void
   targets: SwitchTarget[]
   onSwitch?: (accountId: string) => void
 }) {
   const { t } = useTranslation()
   return (
     <div
+      onMouseEnter={p.onEnter}
       className={cn(
-        'absolute flex w-[260px] flex-col gap-px rounded-xl border border-input bg-overlay p-1.5 text-[13.5px] text-overlay-foreground shadow-md',
+        'absolute flex w-[260px] flex-col gap-px rounded-xl border border-input bg-overlay p-1.5 text-[14px] text-overlay-foreground shadow-md',
         p.className
       )}
     >

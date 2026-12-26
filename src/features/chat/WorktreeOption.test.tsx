@@ -6,6 +6,11 @@ import type { GitStatus, Session } from '../../lib/api'
 vi.mock('../terminals/registry', () => ({
   terminals: { subscribe: () => () => {}, isRunning: () => false, attach() {}, detach() {} }
 }))
+const titleOf = vi.fn()
+vi.mock('../../lib/api', async (original) => ({
+  ...(await original<object>()),
+  linkTitleOf: (...a: unknown[]) => titleOf(...a)
+}))
 const { useApp, initialState } = await import('../../stores/app')
 const { TooltipProvider } = await import('../../components/ui/tooltip')
 const { ChatView } = await import('./ChatView')
@@ -45,7 +50,11 @@ const running: Session = {
   sectionId: null,
   nestParentId: null,
   keepAwake: false,
-  activityClearedAt: null
+  activityClearedAt: null,
+  base: null,
+  link: null,
+  repos: [],
+  outside: false
 }
 const draft = <ChatView content={{ kind: 'draft', projectId: 'p1' }} compact={false} />
 let inits: string[] = []
@@ -64,13 +73,13 @@ beforeEach(() => {
 
 test('draft shows the worktree pill on by default when another session is active', () => {
   render(draft)
-  expect(screen.getByRole('button', { name: /New worktree/ })).toHaveClass('text-primary')
+  expect(screen.getByRole('button', { name: /New separate copy/ })).toHaveClass('text-primary')
   expect(screen.queryByText(/same files/)).toBeNull()
 })
 
 test('turning the worktree off while another session is active shows the warning', () => {
   render(draft)
-  fireEvent.click(screen.getByRole('button', { name: /New worktree/ }))
+  fireEvent.click(screen.getByRole('button', { name: /New separate copy/ }))
   expect(useApp.getState().draft.useWorktree).toBe(false)
   expect(screen.getByRole('button', { name: /Same folder/ })).toBeInTheDocument()
   expect(screen.getByText(/same files/)).toBeInTheDocument()
@@ -79,8 +88,8 @@ test('turning the worktree off while another session is active shows the warning
 test('not a repo shows the init notice and no pill', () => {
   useApp.setState({ git: { 'p:p1': null } })
   render(draft)
-  expect(screen.queryByRole('button', { name: /worktree|Same folder/ })).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Initialize git' }))
+  expect(screen.queryByRole('button', { name: /separate copy|Same folder/ })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Set up git' }))
   expect(inits).toEqual(['p1'])
 })
 
@@ -88,4 +97,18 @@ test('a repo without commits disables the pill', () => {
   useApp.setState({ git: { 'p:p1': { ...repo, hasCommits: false } } })
   render(draft)
   expect(screen.getByRole('button', { name: /Same folder/ })).toBeDisabled()
+})
+
+test('a pasted issue address becomes a chip, titled once gh answers', async () => {
+  const url = 'https://github.com/o/r/issues/482'
+  titleOf.mockResolvedValue('Login fails')
+  render(draft)
+  const box = screen.getByRole('textbox')
+  fireEvent.paste(box, { clipboardData: { files: [], getData: () => url } })
+  expect(screen.getByText('#482')).toBeInTheDocument()
+  expect(await screen.findByText('Login fails')).toBeInTheDocument()
+  expect(titleOf).toHaveBeenCalledWith('p1', url)
+  expect(box).toHaveValue('')
+  fireEvent.click(screen.getByRole('button', { name: 'Remove link' }))
+  expect(useApp.getState().draft.link).toBeNull()
 })

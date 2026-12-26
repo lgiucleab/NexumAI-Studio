@@ -95,10 +95,16 @@ test('permission states follow answers', () => {
       request('p2', 'Edit'),
       request('p3', 'Write'),
       request('p4', 'Read'),
-      { type: 'permission_answered', id: 'p1', decision: 'allow', automatic: false },
-      { type: 'permission_answered', id: 'p2', decision: 'always_allow', automatic: false },
-      { type: 'permission_answered', id: 'p3', decision: 'deny', automatic: false },
-      { type: 'permission_answered', id: 'p4', decision: 'allow', automatic: true }
+      { type: 'permission_answered', id: 'p1', decision: 'allow', automatic: false, answers: [] },
+      {
+        type: 'permission_answered',
+        id: 'p2',
+        decision: 'always_allow',
+        automatic: false,
+        answers: []
+      },
+      { type: 'permission_answered', id: 'p3', decision: 'deny', automatic: false, answers: [] },
+      { type: 'permission_answered', id: 'p4', decision: 'allow', automatic: true, answers: [] }
     )
   )
   expect(items.map((i) => i.kind === 'permission' && [i.state, i.automatic])).toEqual([
@@ -191,7 +197,8 @@ test('sessionLine prefers a pending permission', () => {
     sessionLine(buildTranscript(timed(delta('Tests green.\nMore'), request('p', 'Edit'))))
   ).toEqual({
     kind: 'needs',
-    tool: 'Edit'
+    tool: 'Edit',
+    asks: false
   })
   expect(sessionLine(buildTranscript(timed(delta('\n  Tests green.  \nMore'))))).toEqual({
     kind: 'text',
@@ -202,6 +209,18 @@ test('sessionLine prefers a pending permission', () => {
     text: 'x'.repeat(80)
   })
   expect(sessionLine([])).toBeNull()
+  // The list shows plain words, not Markdown's signs.
+  const line = (text: string) => sessionLine(buildTranscript(timed(delta(text))))
+  expect(line('## Done\nThe rest')).toEqual({ kind: 'text', text: 'Done' })
+  expect(line('- The **answer** to `79` is [here](https://a.b)')).toEqual({
+    kind: 'text',
+    text: 'The answer to 79 is here'
+  })
+  expect(line('```ts\nconst a_b = 2 * 3 * 4')).toEqual({
+    kind: 'text',
+    text: 'const a_b = 2 * 3 * 4'
+  })
+  expect(line('---')).toBeNull()
 })
 
 test('contextUse reads the last turn_end', () => {
@@ -399,4 +418,64 @@ test('back-to-back cli_view events with no message between them show one divider
     timed(user('hi'), { type: 'cli_view' }, started, { type: 'cli_view' }, { type: 'cli_view' })
   )
   expect(items.map((i) => i.kind)).toEqual(['user', 'cliView'])
+})
+
+test("a tool's page goes after its fold, even when it comes late", () => {
+  const app: AgentEvent = { type: 'mcp_app', id: 't1', server: 'charts', file: 'a/b' }
+  const base = [user('draw'), call('t1', 'mcp__charts__draw', {}), result('t1', 'ok')]
+  const kinds = (...events: AgentEvent[]) => buildTranscript(timed(...events)).map((i) => i.kind)
+  expect(kinds(...base, delta('He'), app, delta('re'))).toEqual(['user', 'worked', 'app', 'text'])
+  expect(kinds(...base, delta('Here'), turnEnd(), app).slice(0, 4)).toEqual([
+    'user',
+    'worked',
+    'app',
+    'text'
+  ])
+  expect(kinds(user('hi'), app)).toEqual(['user'])
+})
+
+test('a message stopped before it was read leaves the chat for the queue', () => {
+  const items = buildTranscript(
+    timed(user('one'), delta('Working'), user('two'), { type: 'not_read', count: 1, queued: true })
+  )
+  expect(items.map((i) => i.kind)).toEqual(['user', 'text', 'putBack'])
+  expect(items[0]).toMatchObject({ text: 'one' })
+})
+
+test('one the agent may not have read says so until the user goes on', () => {
+  const stopped = [user('one'), user('two'), { type: 'not_read', count: 1, queued: false } as const]
+  const unread = (events: AgentEvent[]) =>
+    buildTranscript(timed(...events)).flatMap((i) => (i.kind === 'user' ? [!!i.unread] : []))
+  expect(unread(stopped)).toEqual([false, true])
+  expect(unread([...stopped, user('three')])).toEqual([false, false, false])
+})
+
+/** The terminal closed; its talk could be read or not. */
+const closed = (shown: boolean): AgentEvent => ({ type: 'cli_closed', shown, remembered: true })
+
+test('what was said in the terminal stands between two dividers, with its times', () => {
+  const items = buildTranscript([
+    { event: { type: 'cli_view' }, at: 100 },
+    { event: user('Test it too'), at: 150 },
+    { event: { type: 'text_delta', text: 'Done.' }, at: 160 },
+    { event: closed(true), at: 200 },
+    { event: user('Thanks'), at: 300 }
+  ])
+  expect(items.map((i) => i.kind)).toEqual(['cliView', 'user', 'text', 'cliBack', 'user'])
+  expect(items[0]).toMatchObject({ from: 100, to: 200, missing: null })
+})
+
+test('a terminal where nothing was said, or whose talk is not here, needs one divider', () => {
+  const view = (at: number) => ({ event: { type: 'cli_view' } as AgentEvent, at })
+  const quiet = buildTranscript([view(1), { event: closed(true), at: 2 }])
+  expect(quiet).toMatchObject([{ kind: 'cliView', from: 1, to: 2, missing: null }])
+  const unread = buildTranscript([
+    view(1),
+    { event: closed(false), at: 2 },
+    view(3),
+    { event: closed(false), at: 4 }
+  ])
+  expect(unread).toMatchObject([{ kind: 'cliView', from: 1, to: 4, missing: { remembered: true } }])
+  // Still open.
+  expect(buildTranscript([view(1)])).toMatchObject([{ kind: 'cliView', to: null }])
 })

@@ -36,10 +36,7 @@ export default defineConfig(async () => ({
           GOOGLE_CLIENT_SECRET: 'google-test-secret',
           RESEND_API_KEY: 're_test',
           STRIPE_SECRET_KEY: 'sk_test_x',
-          STRIPE_WEBHOOK_SECRET: 'whsec_test',
-          STRIPE_PRICE_MONTHLY: 'price_m',
-          STRIPE_PRICE_YEARLY: 'price_y',
-          STRIPE_PUBLISHABLE_KEY: 'pk_test_x'
+          STRIPE_WEBHOOK_SECRET: 'whsec_test'
         }
       }
     })

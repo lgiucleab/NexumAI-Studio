@@ -4,6 +4,7 @@ import { afterEach, beforeAll, expect, test } from 'vitest'
 import { servePierreWasm } from '../../../test/pierre'
 import { markdownExtensions } from './extensions'
 import { imagePath } from './images'
+import { blocksIn, parseTree } from './mdast'
 
 let editor: Editor | null = null
 afterEach(() => editor?.destroy())
@@ -13,13 +14,13 @@ function types(node: JSONContent): string[] {
   return [node.type ?? '', ...(node.content ?? []).flatMap(types)]
 }
 
-/** Parses `md` read-only, as the view does. */
+/** An editor with `md` in it, as the view makes it. */
 function parse(md: string) {
+  editor?.destroy()
   editor = new Editor({
-    editable: false,
     extensions: markdownExtensions({ loadImage: async () => null }),
-    content: md,
-    contentType: 'markdown'
+    content: { type: 'doc', content: blocksIn(parseTree(md).children) },
+    enableContentCheck: true
   })
   return editor
 }
@@ -77,18 +78,6 @@ test('links and inline code stay marks, and the code block keeps its language', 
     .getJSON()
     .content!.find((n) => n.type === 'codeBlock')!
   expect(code.attrs?.language).toBe('ts')
-})
-
-test('the view is read-only', () => {
-  expect(parse(DOC).isEditable).toBe(false)
-})
-
-test('Markdown goes back out unchanged in substance', () => {
-  const out = parse(DOC).getMarkdown()
-  expect(out).toContain('# demo-app')
-  expect(out).toContain('- [x] Password hashing')
-  expect(out).toContain('| Command | What it does |')
-  expect(out).toContain('```ts')
 })
 
 test('image paths resolve inside the project; remote images are not fetched', () => {

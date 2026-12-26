@@ -115,8 +115,8 @@ test("a blank side chat preselects the main chat's account and Plan mode; Ask fi
   useApp.getState().newSideChat('s1')
   const { unlisten } = renderPanel()
   expect(screen.getByText(en.sidechat.empty)).toBeInTheDocument()
-  // The composer's mode pill says Plan.
-  expect(screen.getByText(en.chat.options.plan)).toBeInTheDocument()
+  // The composer's chip says Plan.
+  expect(screen.getByText(en.chat.own.planChip)).toBeInTheDocument()
   // The account pill shows the main chat's account (Home), picked by hand only.
   expect(screen.getAllByText('Home').length).toBeGreaterThan(0)
   await userEvent.click(screen.getByRole('button', { name: en.sidechat.ask }))
@@ -165,5 +165,18 @@ test("for a draft pane the tab offers to start in the project's folder", async (
   await userEvent.click(screen.getByRole('button', { name: en.sidechat.startInFolder }))
   expect(screen.getByText(en.sidechat.inFolder)).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: en.sidechat.ask })).toBeNull()
+  unlisten()
+})
+
+test("a side chat's unsent text waits while another main chat is shown", () => {
+  const { unlisten } = renderPanel()
+  const box = () => screen.getByPlaceholderText(en.chat.placeholder)
+  const focus = (n: number) =>
+    act(() => useApp.getState().focusGroup(groupOrder(useApp.getState().layouts.p1.root)[n]))
+  fireEvent.change(box(), { target: { value: 'half a question' } })
+  focus(1)
+  expect(box()).toHaveValue('')
+  focus(0)
+  expect(box()).toHaveValue('half a question')
   unlisten()
 })

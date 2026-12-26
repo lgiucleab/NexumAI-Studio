@@ -1,9 +1,14 @@
+# The helper that runs on SSH hosts (helper/) is a program of its own, with no Tauri in it.
+[workspace]
+members = [".", "helper"]
+default-members = [".", "helper"]
+
 [package]
 name = "nexum"
 version = "0.3.0"
 description = "Desktop app for coding with several AI CLIs and accounts at once"
 authors = ["Nexum contributors"]
-license = "FSL-1.1-ALv2"
+license = "PolyForm-Noncommercial-1.0.0"
 repository = "https://github.com/lgiucleab/NexumAI-Studio"
 edition = "2024"
 # Two binaries with the `cef` feature: `cargo run` (and `tauri dev`) start the app.
@@ -23,6 +28,9 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+# What the app and its helper on SSH hosts say to each other.
+nexum-helper = { path = "helper" }
+tempfile = "3.27.0"
 # `unstable`: multi-webview (`Window::add_child`) for the right panel's Browser.
 tauri = { version = "2", features = ["unstable", "macos-private-api"] }
 serde = { version = "1", features = ["derive"] }
@@ -35,6 +43,9 @@ uuid = { version = "1.29.3", features = ["v7", "serde"] }
 chrono = { version = "0.4.45", features = ["serde"] }
 portable-pty = "0.9.0"
 base64 = "0.23.1"
+regex = "1.13.2"
+# Splits an MCP server\'s command line without running a shell.
+shell-words = "1.1"
 process-wrap = { version = "11.0.0", features = ["tokio1"] }
 rusqlite = { version = "0.43.0", features = ["bundled-sqlcipher-vendored-openssl"] }
 hex = "0.4.3"
@@ -50,8 +61,12 @@ tauri-plugin-dialog = "2"
 qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 # Named directly only to pick its crypto provider at start-up (see `lib.rs`).
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs"] }
+# Checks the signature of the helper before it goes to a host; the updater uses the same.
+minisign-verify = "0.3.0"
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "gzip"] }
 tauri-plugin-opener = "2"
+# The Files tab deletes to the system's Trash, never for good.
+trash = "5"
 # Sync crypto: aws-lc-rs for the classical half and AES-GCM/HKDF, RustCrypto
 # for seeded ML-KEM-768 and ML-DSA-65 (aws-lc-rs has no seeded ML-KEM keygen).
 aws-lc-rs = "1.19.0"
@@ -80,6 +95,10 @@ specta = { version = "=2.0.0-rc.29", features = [
 ] }
 window-vibrancy = "0.8.1"
 fontdb = { version = "0.24.0", default-features = false, features = ["fs", "memmap"] }
+serde_yaml_ng = "0.10.0"
+# Dictation: speech to text on this computer (Parakeet, Whisper). Its build script fetches the
+# prebuilt static library of the same version from its GitHub release.
+sherpa-onnx = "2.0.4"
 
 # Smaller, faster release binaries (https://tauri.app/concept/size/).
 # Dev builds: file:line in backtraces is enough, and dependencies need no debug
@@ -102,10 +121,9 @@ strip = true
 # integration tests and later end-to-end tests of the sync engine.
 fake-sync = []
 # The Browser's Chromium engine (CEF), macOS development builds only for now (spec 2.22).
-cef = ["dep:cef", "dep:objc2", "dep:objc2-app-kit", "dep:objc2-foundation"]
+cef = ["dep:cef"]
 
 [dev-dependencies]
-tempfile = "3.27.0"
 # `start_paused` tests (the result-page wait).
 tokio = { version = "1.54.1", features = ["test-util"] }
 # Turns `fake-sync` on for this crate's own tests, so a plain `cargo test`
@@ -115,13 +133,59 @@ nexum = { path = ".", features = ["fake-sync"] }
 specta-typescript = "=0.0.16"
 specta-serde = "=0.0.16"
 
+[target.'cfg(windows)'.dependencies]
+# Links shared folders into worktrees without special rights (projects/worktree_files.rs).
+junction = "2.1.0"
+# The versions Tauri's web view uses: the Browser's keys, sound and developer tools (browser/native/).
+webview2-com = "0.39"
+windows-core = "0.62"
+# The version reqwest brings: the organization's policy (policy.rs).
+windows-registry = "0.6"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# The version Tauri's web view uses: turns on the microphone for dictation (speech/mod.rs), and
+# the Browser's keys, sound and developer tools (browser/native/).
+webkit2gtk = "3.1.0"
+# The key Chrome locks its cookies with, for importing them (browser/import/key.rs); the version
+# and crypto `keyring` already brings.
+dbus-secret-service = { version = "4", features = ["crypto-rust"] }
+# Its cookies (browser/profiles/linux.rs).
+soup3 = "0.9"
+gtk = "0.19"
+
 [target.'cfg(target_os = "macos")'.dependencies]
+# `clonefile`, for instant copies into worktrees (projects/worktree_files.rs).
+libc = "0.2"
 # The Browser's Chromium engine (the `cef` feature). Pinned: the CEF version is part of the release.
 cef = { version = "=158.1.1", default-features = false, optional = true }
-objc2 = { version = "0.6", optional = true }
-objc2-app-kit = { version = "0.3", optional = true, features = [
+# The versions Tauri's web view uses: the Browser's keys, sound and developer tools
+# (browser/native/); also the `cef` feature.
+block2 = "0.6"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", features = [
   "NSApplication",
+  "NSEvent",
+  "NSImage",
   "NSResponder",
-  "NSView"
+  "NSView",
+  "NSWindow",
+  "block2"
 ] }
-objc2-foundation = { version = "0.3", optional = true, features = ["NSGeometry"] }
+objc2-foundation = { version = "0.3", features = [
+  "NSArray",
+  "NSData",
+  "NSDate",
+  "NSDictionary",
+  "NSGeometry",
+  "NSHTTPCookie",
+  "NSSet",
+  "NSString"
+] }
+# One in-memory store per Browser profile (browser/profiles/macos.rs).
+objc2-web-kit = { version = "0.3", features = [
+  "WKHTTPCookieStore",
+  "WKWebViewConfiguration",
+  "WKWebsiteDataRecord",
+  "WKWebsiteDataStore",
+  "block2"
+] }

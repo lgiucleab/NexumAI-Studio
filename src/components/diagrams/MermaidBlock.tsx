@@ -130,7 +130,7 @@ function Expandable({ svg }: { svg: string }) {
           event.stopPropagation()
           expand()
         }}
-        className="absolute top-0 right-0 flex size-6 items-center justify-center rounded-md bg-background/80 text-muted opacity-0 transition-opacity group-hover/diagram:opacity-100 hover:bg-accent-soft hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+        className="absolute top-0 right-0 flex size-6 items-center justify-center rounded-md bg-background/80 text-muted-foreground opacity-0 transition-opacity group-hover/diagram:opacity-100 hover:bg-accent-soft hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
       >
         <Maximize2 className="size-3.5" />
       </button>

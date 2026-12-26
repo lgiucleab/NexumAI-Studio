@@ -260,12 +260,28 @@ pub fn remove(saved: &[AttachmentRef]) {
 /// Reads a saved attachment for display: only inside `<data_dir>/attachments`,
 /// checked on the canonical path so `..` and links can't leave it.
 pub fn read(data_dir: &Path, path: &Path) -> Result<Vec<u8>, AttachmentError> {
-    let root = data_dir.join("attachments").canonicalize()?;
+    // No folder yet: nothing in it either.
+    let root = data_dir
+        .join("attachments")
+        .canonicalize()
+        .map_err(|_| AttachmentError::Outside)?;
     let full = path.canonicalize().map_err(|_| AttachmentError::Outside)?;
     if !full.starts_with(&root) {
         return Err(AttachmentError::Outside);
     }
     Ok(crate::sealed::read(&full)?)
+}
+
+/// A picked image's bytes, for its thumbnail before it is sent. The caller checks it was picked.
+pub fn read_picked(path: &Path) -> Result<Vec<u8>, AttachmentError> {
+    let name = path.to_string_lossy();
+    if !mime_of(&name).is_some_and(|m| m.starts_with("image/")) {
+        return Err(AttachmentError::Type(name.into_owned()));
+    }
+    if fs::metadata(path)?.len() > MAX_IMAGE {
+        return Err(AttachmentError::TooBig(name.into_owned()));
+    }
+    Ok(fs::read(path)?)
 }
 
 #[cfg(test)]
@@ -283,6 +299,18 @@ mod tests {
         }
     }
     const OPEN: &dyn Fn(&Path) -> bool = &|_| false;
+
+    #[test]
+    fn only_a_picked_file_that_is_a_small_image_has_a_thumbnail() {
+        let d = tempfile::tempdir().unwrap();
+        let (png, md) = (d.path().join("a.png"), d.path().join("a.md"));
+        fs::write(&png, PNG).unwrap();
+        fs::write(&md, "# hi").unwrap();
+        assert_eq!(read_picked(&png).unwrap(), PNG);
+        assert!(matches!(read_picked(&md), Err(AttachmentError::Type(_))));
+        fs::write(&png, vec![0; MAX_IMAGE as usize + 1]).unwrap();
+        assert!(matches!(read_picked(&png), Err(AttachmentError::TooBig(_))));
+    }
 
     #[test]
     fn saves_paths_and_bytes_with_their_mime() {

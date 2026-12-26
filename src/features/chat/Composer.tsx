@@ -3,13 +3,14 @@
  * permission pill, then Nexum's account and worktree pills (new sessions only) and the clock
  * (send later, when a limit resets) left; the model button (model, effort, switching account),
  * the context ring and a round Send (or Stop while a reply is running) right. Under the box sit
- * the folder (a click copies its path) and the branch. `@` picks a project file and `/` a
+ * the folder (a click copies its path) and the branch. While the agent works, Enter queues the
+ * message and ⌘Enter sends it into the running turn (Settings → Chat swaps them). `@` picks a project file and `/` a
  * command; picking only inserts text.
  */
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CLIENT_ACCENT } from '../../components/ClientBadge'
-import { BranchIcon, ClockIcon, StopIcon } from '../../components/icons'
+import { clientAccent } from '../../components/ClientBadge'
+import { BranchIcon, StopIcon } from '../../components/icons'
 import {
   ArrowUp,
   ChevronDown,
@@ -19,9 +20,13 @@ import {
   GitBranch,
   Hammer,
   Hand,
+  Pencil,
   Plus,
+  Reply,
+  X,
   type LucideIcon
 } from 'lucide-react'
+import { pressed, useKeyText } from '../../lib/keyboard/shortcuts'
 import { copyText } from '../../lib/toast'
 import {
   DropdownMenu,
@@ -30,10 +35,28 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger
 } from '../../components/ui/dropdown-menu'
+import { Checkbox } from '../../components/ui/checkbox'
 import { Tip } from '../../components/ui/tooltip'
+import { LinkChip } from '../links/LinkMark'
+import type { DraftLink } from '../../stores/app'
+import { loadModels, modelsOf, useModels } from '../../stores/models'
+import { useSetup } from '../../stores/setup'
 import { cn } from '../../lib/cn'
-import type { Account, AttachmentSource, QueueWindow } from '../../lib/api'
-import { fromFile, fromPath, MAX_ATTACHMENTS, PendingChips, type Pending } from './Attachments'
+import { hostOf } from '../../lib/place'
+import type { Account, AttachmentSource, ClientKind, FollowUp, QueueWindow } from '../../lib/api'
+import {
+  fromFile,
+  freePreviews,
+  fromPath,
+  MAX_ATTACHMENTS,
+  PendingChips,
+  type Pending
+} from './Attachments'
+import { intoComposer } from './addToChat'
+import { AnnotateDialog } from './AnnotateDialog'
+import { DictationButton, DictationChip } from './dictation/DictationButton'
+import { insertSpoken } from './dictation/speech'
+import { useDictation } from './dictation/useDictation'
 import { effortStops, levelFromStored } from './effort'
 import { sendTime } from './format'
 import {
@@ -45,10 +68,11 @@ import {
   type MentionDetail,
   type Token
 } from './mentions'
-import { MODELS } from './models'
 import { ModelMenu } from './ModelMenu'
 import { displayModel } from './modelName'
 import { OptionPill, type Choice } from './OptionPill'
+import { planModeOf, takeCommand, type OwnCommand } from './ownCommands'
+import { excerptOf, withQuote, type ReplyTarget } from './reply'
 import type { SwitchTarget } from './switchTargets'
 import { AccountListBox } from '../accounts/AccountListBox'
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover'
@@ -71,9 +95,19 @@ export type ComposerProps = {
   context: number | null
   /** What the box starts with ("Continue here" puts its summary there). */
   initialText?: string
+  /** Files it starts with, attached. */
+  initialFiles?: string[]
+  /** Told what the box holds as it changes (a chat being created keeps it). */
+  onTyped?: (text: string, attachments: AttachmentSource[]) => void
+  /** Gets the unsent text and files when the composer goes away (another tab is shown). */
+  onLeave?: (text: string, attachments: AttachmentSource[]) => void
+  /** The box's hint, instead of the usual one. */
+  placeholder?: string
+  /** Nothing can be sent now (the hint says why); typing still works. */
+  blocked?: boolean
   /** The session id (or a draft's project id) the Files tab's `@` targets. */
   id?: string
-  /** Sends the text and attachments; resolves false when it failed (both are kept). */
+  /** Sends the text and attachments; resolves false when it failed (both come back to the box). */
   onSend: (text: string, attachments: AttachmentSource[]) => Promise<boolean>
   /** Saves pasted or dropped bytes for sending; returns their path. */
   stageFile?: (name: string, bytes: Uint8Array) => Promise<string>
@@ -83,7 +117,26 @@ export type ComposerProps = {
   onOptions: (p: Partial<Options>) => void
   onAccount: (id: string) => void
   /** New sessions in a git repository: whether to work in a new worktree. */
-  worktree?: { on: boolean; disabled: boolean; onToggle: () => void }
+  worktree?: {
+    on: boolean
+    disabled: boolean
+    onToggle: () => void
+    /** The "from main" button beside it, given what is typed. */
+    from: (message: string) => ReactNode
+  }
+  /** Shown above the text: what a draft belongs to. */
+  above?: ReactNode
+  /** Shown under the text: the repositories a draft's chat works in. */
+  below?: ReactNode
+  /** Drafts: the linked issue or pull request. */
+  link?: {
+    current: DraftLink | null
+    /** Offers pasted text; true = it was an address and became the link. */
+    onPaste: (text: string) => boolean
+    onRemove: () => void
+  }
+  /** A new worktree in a project with a setup script: whether to run it (Phase 4 §6.1.1). */
+  setup?: { on: boolean; onToggle: () => void }
   /** Lists the project's files for `@` (null: not a git repository). */
   files?: () => Promise<string[] | null>
   /** Models and modes the account's CLI offers (OpenCode); undefined = Claude's own lists. */
@@ -96,6 +149,34 @@ export type ComposerProps = {
     /** Queues the text; resolves false when it failed (the text is kept). */
     onQueue: (text: string, window: QueueWindow, runAfter: number) => Promise<boolean>
   }
+  /** Existing sessions: what Enter does while the agent works (Phase 4 §6.2.2). */
+  followUps?: {
+    /** Enter queues and ⌘Enter sends into the turn; off, the other way round. */
+    queues: boolean
+    /** The CLI takes a message into a running turn; the others are stopped first. */
+    steers: boolean
+    /** Its host is not connected: messages wait until it is. */
+    away?: boolean
+    /** The waiting message being edited here, if any. */
+    editing: FollowUp | null
+    onQueue: (text: string, attachments: AttachmentSource[]) => Promise<boolean>
+    onSave: (id: string, text: string, attachments: AttachmentSource[]) => Promise<boolean>
+    onCancelEdit: () => void
+    /** Sends the first waiting message now. */
+    onSteerFirst: () => void
+  }
+  /** `/fork`; absent = there is nothing to fork yet. */
+  onFork?: () => void
+  /** `/mcp`: shows the chat's MCP servers. */
+  onMcp?: () => void
+  /** `/btw` and `/side`: asks in a side chat; resolves false when it failed (the text is kept). */
+  onSide?: (text: string, attachments: AttachmentSource[]) => Promise<boolean>
+  /** The message being answered: its quote goes before the text (Phase 4 §6.2.7). */
+  reply?: ReplyTarget | null
+  /** The reply was sent or given up. */
+  onReplyDone?: () => void
+  /** What the user sent here, oldest first, for Up and Down in an empty box. */
+  sent?: string[]
   /** The model id the CLI last reported, if any ("claude-opus-5-5"). */
   reportedModel?: string | null
   /** The accounts "More models" offers. */
@@ -119,17 +200,109 @@ const MODE_ICONS: Record<string, LucideIcon> = {
 /** Permission modes offered; the modes that skip prompts are left out on purpose. */
 const MODES = [null, 'acceptEdits', 'plan'] as const
 
+/** The modes a CLI is known to offer, until it has reported its own. */
+const KNOWN_MODES: Partial<Record<ClientKind, string[]>> = {
+  open_code: ['build', 'plan'],
+  codex: ['read-only', 'auto']
+}
+
+/** CLI modes that skip every question, left out as Claude's is. */
+const SKIPS = /yolo|bypass|full.?access|autopilot|dont.?ask|danger/i
+
 /** The composer. */
 export function Composer(p: ComposerProps) {
   const { t } = useTranslation()
+  const otherKeys = useKeyText('sendOther')
   const [text, setText] = useState(p.initialText ?? '')
+  const box = useRef<HTMLTextAreaElement>(null)
   // One state for both, so a refusal decided while adding can't be lost.
   const [{ pending, attachError }, setAttached] = useState<{
     pending: Pending[]
     attachError: string | null
-  }>({ pending: [], attachError: null })
-  const canSend = (text.trim() !== '' || pending.length > 0) && !(p.isDraft && !p.account)
-  const box = useRef<HTMLTextAreaElement>(null)
+  }>(() => ({
+    pending: (p.initialFiles ?? []).map(fromPath).filter((f) => 'source' in f),
+    attachError: null
+  }))
+  const canSend =
+    !p.blocked &&
+    (text.trim() !== '' || pending.length > 0 || !!p.link?.current) &&
+    !(p.isDraft && !p.account)
+  // Editing a waiting message: it takes the box, and what was typed comes back afterwards.
+  const editing = p.followUps?.editing ?? null
+  const [edited, setEdited] = useState<{ id: string; text: string; pending: Pending[] } | null>(
+    null
+  )
+  if (editing && editing.id !== edited?.id) {
+    setEdited({ id: editing.id, text: edited?.text ?? text, pending: edited?.pending ?? pending })
+    setText(editing.text)
+    setAttached({
+      pending: editing.attachments.flatMap((a) =>
+        a.path ? [{ name: a.name, mime: a.mime, source: { path: a.path } }] : []
+      ),
+      attachError: null
+    })
+  } else if (!editing && edited) {
+    setEdited(null)
+    setText(edited.text)
+    setAttached({ pending: edited.pending, attachError: null })
+  }
+  const editingId = editing?.id
+  useEffect(() => {
+    if (editingId) {
+      box.current?.focus()
+    }
+  }, [editingId])
+  const { onTyped } = p
+  useEffect(() => {
+    onTyped?.(
+      text,
+      pending.map((a) => a.source)
+    )
+  }, [onTyped, text, pending])
+  // Read at unmount: what was being typed, not the waiting message being edited.
+  const leave = useRef(() => {})
+  leave.current = () => {
+    p.onLeave?.(
+      edited?.text ?? text,
+      (edited?.pending ?? pending).map((a) => a.source)
+    )
+    freePreviews([...pending, ...(edited?.pending ?? [])])
+  }
+  const onScreen = useRef(false)
+  useEffect(() => {
+    onScreen.current = true
+    return () => {
+      onScreen.current = false
+      leave.current()
+    }
+  }, [])
+  /** Puts a message that couldn't be sent before what was typed since. */
+  const putFirst = useRef((_text: string, _files: Pending[]) => {})
+  putFirst.current = (back, files) => {
+    const before = (now: string) => [back, now].filter((x) => x.trim()).join('\n\n')
+    if (edited) {
+      // The box holds a waiting message now: it goes with the text set aside for it.
+      setEdited({
+        ...edited,
+        text: before(edited.text),
+        pending: [...files, ...edited.pending]
+      })
+      return
+    }
+    setText(before)
+    setAttached((now) => ({ ...now, pending: [...files, ...now.pending] }))
+  }
+  /** What couldn't be sent goes back to its chat's box, on screen or not. */
+  function giveBack(back: string, files: Pending[]) {
+    if (onScreen.current) {
+      return putFirst.current(back, files)
+    }
+    freePreviews(files)
+    if (p.id) {
+      const paths = files.flatMap((a) => ('path' in a.source ? [a.source.path] : []))
+      intoComposer(p.id, back, paths, true)
+    }
+  }
   const listId = useId()
   const [caret, setCaret] = useState(text.length)
   // The menu only shows while the box has focus.
@@ -155,7 +328,20 @@ export function Composer(p: ComposerProps) {
         return
       }
       detail.received = true
-      const { path, text: added } = detail
+      const { path, text: added, attach: paths = [] } = detail
+      if (detail.drop) {
+        setText((t) => (t === added ? '' : t))
+        const gone = (a: Pending) => 'path' in a.source && paths.includes(a.source.path)
+        setAttached((now) => ({ ...now, pending: now.pending.filter((a) => !gone(a)) }))
+        return
+      }
+      const files = paths.map(fromPath).filter((f) => 'source' in f)
+      if (detail.first) {
+        return putFirst.current(added ?? '', files)
+      }
+      if (files.length > 0) {
+        setAttached((now) => ({ ...now, pending: [...now.pending, ...files] }))
+      }
       if (path !== undefined) {
         setText((t) => `${t}${t && !/\s$/.test(t) ? ' ' : ''}${mentionValue(path)} `)
       } else if (added) {
@@ -176,10 +362,79 @@ export function Composer(p: ComposerProps) {
     pendingCaret.current = null
   }, [text])
 
+  const client = p.account?.client ?? 'claude'
+  const known = useModels((s) => s[p.account?.id ?? ''])
+  // Claude's options are known here; every other CLI reports its own.
+  const fromCli = client !== 'claude'
+  const cliModes = (p.cliOptions?.modes ?? KNOWN_MODES[client] ?? []).filter((m) => !SKIPS.test(m))
+  const planMode = fromCli ? planModeOf(cliModes) : 'plan'
+  const planOn = !!planMode && p.options.permissionMode === planMode
+  // The mode plan mode was turned on from, which its chip goes back to.
+  const [beforePlan, setBeforePlan] = useState<string | null>(null)
+  /** Changes the permission mode, noting what plan mode replaces. */
+  function setMode(permissionMode: string | null) {
+    if (permissionMode === planMode && !planOn) {
+      setBeforePlan(p.options.permissionMode)
+    }
+    p.onOptions({ permissionMode })
+  }
+  // The next message goes to a side chat (`/btw`).
+  const [aside, setAside] = useState(false)
+  const reply = editing ? null : p.reply
+  useEffect(() => {
+    if (reply) {
+      box.current?.focus()
+    }
+  }, [reply])
+  // The earlier message Up brought back; editing it ends the walk.
+  const [recalled, setRecalled] = useState<{ index: number; text: string } | null>(null)
+  /** Brings back the message before or after the one shown; false leaves the key to the caret. */
+  function recall(by: 1 | -1, at: number): boolean {
+    const here = recalled && recalled.text === text ? recalled.index : null
+    const past = by < 0 ? !text.slice(0, at).includes('\n') : !text.slice(at).includes('\n')
+    if (editing || !p.sent || !past || (here === null && (text !== '' || by > 0))) {
+      return false
+    }
+    let index = (here ?? p.sent.length) + by
+    // Files sent without words leave nothing to bring back, and a repeat is one stop.
+    while (p.sent[index] !== undefined && (!p.sent[index].trim() || p.sent[index] === text)) {
+      index += by
+    }
+    if (index < 0) {
+      return here !== null
+    }
+    const back = p.sent[index] ?? ''
+    setRecalled(back ? { index, text: back } : null)
+    pendingCaret.current = back.length
+    setText(back)
+    setCaret(back.length)
+    // A brought-back `/command` opens no menu, which would take the arrows.
+    setDismissed(true)
+    return true
+  }
+  const own: OwnCommand[] = editing
+    ? []
+    : [
+        ...(planMode ? (['plan'] as const) : []),
+        ...(p.onFork ? (['fork'] as const) : []),
+        ...(p.onSide ? (['btw', 'side'] as const) : []),
+        ...(p.onMcp ? (['mcp'] as const) : [])
+      ]
+  const ownKey = own.join()
+
   const token = focused && !dismissed ? activeToken(text, caret) : null
   // `@` needs a file source; `/` a CLI that reports commands (undefined = it doesn't).
-  const menu = token && (token.kind === '@' ? p.files : p.commands !== undefined) ? token : null
-  const list = menu?.kind === '@' ? fileList : menu ? p.commands?.names : undefined
+  const menu =
+    token && (token.kind === '@' ? p.files : own.length > 0 || p.commands !== undefined)
+      ? token
+      : null
+  const names = p.commands?.names
+  // Nexum's own commands come first, instead of the CLI's of the same name.
+  const commands = useMemo(
+    () => [...new Set([...ownKey.split(',').filter(Boolean), ...(names ?? [])])],
+    [ownKey, names]
+  )
+  const list = menu?.kind === '@' ? fileList : menu ? commands : undefined
   const query = menu?.query
   // Ranking 20 000 paths is too slow to redo on every arrow press.
   const rows = useMemo(
@@ -214,8 +469,25 @@ export function Composer(p: ComposerProps) {
     }
   }
 
+  /** Runs the command of ours `next` starts with, and returns the text and caret without it. */
+  function command(next: string, at: number): { text: string; caret: number } {
+    const took = takeCommand(next, own)
+    if (!took) {
+      return { text: next, caret: at }
+    }
+    if (took.command !== 'plan') {
+      setAside(true)
+    } else if (!planOn && planMode) {
+      setMode(planMode)
+    }
+    const caret = Math.max(0, at - (next.length - took.rest.length))
+    pendingCaret.current = caret
+    return { text: took.rest, caret }
+  }
+
   /** Takes in typed text: a fresh menu (Esc undone, first row chosen). */
-  function edit(next: string, at: number) {
+  function edit(typed: string, end: number) {
+    const { text: next, caret: at } = command(typed, end)
     setText(next)
     setDismissed(false)
     setSelected(0)
@@ -224,12 +496,33 @@ export function Composer(p: ComposerProps) {
 
   /** Inserts the picked row in place of the token. */
   function pick(t: Token, value: string) {
-    const r = insertPick(text, caret, t, value)
+    const picked = insertPick(text, caret, t, value)
+    const r = command(picked.text, picked.caret)
     pendingCaret.current = r.caret
     setText(r.text)
     setCaret(r.caret)
     setFileList(undefined)
   }
+
+  const dictation = useDictation(p.id, (spoken) => {
+    // Where the caret is now, or in place of what is selected.
+    const { selectionStart = text.length, selectionEnd = text.length } = box.current ?? {}
+    setText((now) => {
+      const r = insertSpoken(now, selectionStart, selectionEnd, spoken)
+      pendingCaret.current = r.caret
+      return r.text
+    })
+  })
+  // Sending while dictating waits for the last words, then sends what the box holds by then.
+  const [sendNext, setSendNext] = useState<{ other: boolean } | null>(null)
+  const sendNow = useRef(send)
+  sendNow.current = send
+  useEffect(() => {
+    if (sendNext && dictation.state === 'idle') {
+      setSendNext(null)
+      void sendNow.current(sendNext.other)
+    }
+  }, [sendNext, dictation.state])
 
   /** Adds checked attachments; the last refusal (if any) is shown under the chips. */
   async function attach(
@@ -258,40 +551,152 @@ export function Composer(p: ComposerProps) {
   const stagedFrom = (file: File) =>
     fromFile(file, p.stageFile ?? (() => Promise.reject(new Error('no staging'))))
 
+  // The picture or video open for notes; `index`: the attachment the marked picture replaces.
+  const [annotating, setAnnotating] = useState<{
+    source: { name: string; url: string; video: boolean }
+    index?: number
+  } | null>(null)
+  /** Attaches files; a video can't be sent, so one opens for its frames to be annotated. */
+  function take(files: FileList) {
+    const all = Array.from(files)
+    const video = all.find((f) => f.type.startsWith('video/'))
+    if (video) {
+      setAnnotating({ source: { name: video.name, url: URL.createObjectURL(video), video: true } })
+    }
+    void attach(all.filter((f) => !f.type.startsWith('video/')).map(stagedFrom))
+  }
+  /** Closes the notes; a video's URL was made for them. */
+  function closeNotes() {
+    if (annotating?.source.video) {
+      URL.revokeObjectURL(annotating.source.url)
+    }
+    setAnnotating(null)
+  }
+  /** Puts the marked picture in the message (in place of the plain one) and its notes in the text. */
+  async function addNotes(picture: File, notes: string) {
+    const marked = await stagedFrom(picture)
+    if ('error' in marked) {
+      throw new Error(marked.error)
+    }
+    const index = annotating?.index
+    if (index === undefined) {
+      await attach([Promise.resolve(marked)])
+    } else {
+      setAttached(({ pending: now }) => ({
+        pending: now.map((a, i) => (i === index ? marked : a)),
+        attachError: null
+      }))
+    }
+    setText((now) => (now.trim() ? `${now.trimEnd()}\n\n${notes}\n` : `${notes}\n`))
+  }
+
   /** Removes one pending attachment. */
   function unattach(index: number) {
-    const gone = pending[index]
-    if (gone?.preview) {
-      URL.revokeObjectURL(gone.preview)
-    }
+    freePreviews(pending.slice(index, index + 1))
     setAttached({ pending: pending.filter((_, i) => i !== index), attachError: null })
   }
 
-  /** Sends and clears the box, unless sending failed. */
-  async function send() {
-    if (!canSend) {
+  // While the agent works, Enter queues or sends into the turn; ⌘Enter does the other.
+  const away = !aside && !!p.followUps?.away
+  const working = (p.running || away) && !aside ? p.followUps : undefined
+  const queues = away || !!working?.queues
+  // A new chat's message is on its way: another would make a second chat.
+  const making = useRef(false)
+  if (!p.isDraft) {
+    making.current = false
+  }
+  /** Queues, saves or sends, and clears the box; what fails comes back. `other`: ⌘Enter. */
+  async function send(other = false) {
+    if (dictation.state !== 'idle') {
+      if (await dictation.finish()) {
+        setSendNext({ other })
+      }
       return
     }
-    if (
-      await p.onSend(
-        text,
-        pending.map((a) => a.source)
-      )
-    ) {
+    if (p.isDraft && making.current) {
+      return
+    }
+    if (!canSend) {
+      if (other && text === '' && working && !away && !editing) {
+        working.onSteerFirst()
+      }
+      return
+    }
+    if (own.includes('fork') && text.trim() === '/fork') {
       setText('')
-      pending.forEach((a) => a.preview && URL.revokeObjectURL(a.preview))
-      setAttached({ pending: [], attachError: null })
+      p.onFork?.()
+      return
+    }
+    if (own.includes('mcp') && text.trim() === '/mcp') {
+      setText('')
+      p.onMcp?.()
+      return
+    }
+    const files = pending.map((a) => a.source)
+    if (editing) {
+      await p.followUps?.onSave(editing.id, text, files)
+      return
+    }
+    const go =
+      aside && p.onSide
+        ? p.onSide
+        : working && (away || queues !== other)
+          ? working.onQueue
+          : p.onSend
+    // A CLI command only works as the first word, so it goes without the quote.
+    const isCommand = names?.some((n) => text === `/${n}` || text.startsWith(`/${n} `))
+    const message = isCommand ? text : withQuote(text, reply)
+    // Emptied now: a start can take half a minute, and what is typed meanwhile is the next message.
+    setText('')
+    setAttached({ pending: [], attachError: null })
+    // A box that closes at once is never drawn empty: it must not leave the sent text behind.
+    leave.current = () => p.onLeave?.('', [])
+    setAside(false)
+    if (reply) {
+      p.onReplyDone?.()
+    }
+    let sent = false
+    making.current = p.isDraft
+    try {
+      sent = await go(message, files)
+    } finally {
+      making.current = false
+      if (sent) {
+        freePreviews(pending)
+      } else {
+        giveBack(message, pending)
+        if (aside) {
+          setAside(true)
+        }
+      }
     }
   }
 
+  const dictating = dictation.state !== 'idle' && !p.blocked
+  const placeholder =
+    p.placeholder ??
+    t(
+      aside
+        ? 'chat.own.sidePlaceholder'
+        : away
+          ? 'ssh.away.placeholder'
+          : queues
+            ? 'followUps.placeholder'
+            : 'chat.placeholder'
+    )
+  /** What ⌘Enter does now. */
+  const hint = !working?.queues ? 'hintQueue' : working.steers ? 'hintSteer' : 'hintInterrupt'
   const modeLabel = (m: string | null) => t(`chat.options.${m ?? 'ask'}`)
-  const client = p.account?.client ?? 'claude'
-  const opencode = client === 'open_code'
-  // OpenCode starts in `build`; its modes have no separate "ask" state.
-  const cliModeLabel = (m: string | null) => t(`chat.options.${m ?? 'build'}`, m ?? 'build')
+  // OpenCode starts in `build`; the others start as their own settings say.
+  const cliDefault = client === 'open_code' ? 'build' : 'defaultModel'
+  const cliModeLabel = (m: string | null) =>
+    // Some name a mode by a URL ending in `#name`.
+    t(`chat.options.${m ?? cliDefault}`, { defaultValue: m?.slice(m.lastIndexOf('#') + 1) })
+  // While planning, the pill shows the mode that comes back; the chip beside it says Plan.
+  const mode = planOn ? beforePlan : p.options.permissionMode
   /** The permission pill's face: the mode's icon, its name and a chevron. */
   const pillLabel = (mode: string | null, label: string) => {
-    const Icon = MODE_ICONS[mode ?? (opencode ? 'build' : 'ask')] ?? Hand
+    const Icon = MODE_ICONS[mode ?? (client === 'open_code' ? 'build' : 'ask')] ?? Hand
     return (
       <>
         <Icon aria-hidden className="size-3.5" />
@@ -300,16 +705,18 @@ export function Composer(p: ComposerProps) {
       </>
     )
   }
-  // A value OpenCode doesn't offer (kept from a Claude account) isn't sent, so show the default.
+  // A value the CLI doesn't offer (kept from another account) isn't sent, so show the default.
   const offered = (v: string | null, list: string[] | undefined) =>
     // Before the CLI has reported its list, trust the stored value.
     list === undefined || (v !== null && list.includes(v)) ? v : null
   /** Menu choices from a list of values. */
   const choices = <V,>(values: readonly V[], label: (v: V) => string): Choice<V>[] =>
     values.map((value) => ({ value, label: label(value) }))
-  const model = opencode ? offered(p.options.model, p.cliOptions?.models) : p.options.model
-  // OpenCode takes no effort: no slider.
+  const model = fromCli ? offered(p.options.model, p.cliOptions?.models) : p.options.model
   const stops = effortStops(client)
+  // Its CLI's own list; before that was asked, what this chat's CLI named, else the built-in one.
+  const named = fromCli ? p.cliOptions?.models : undefined
+  const modelList = modelsOf(client, known ?? (named && { main: named, more: [] }))
   const savedLevel = stops ? levelFromStored(stops, p.options.effort) : ''
   // The pill follows the drag; the slider gets only the saved level, or it would see the
   // dragged level as already committed and never report the release.
@@ -331,7 +738,7 @@ export function Composer(p: ComposerProps) {
         // Files are attachments here, not a pane being moved.
         e.preventDefault()
         e.stopPropagation()
-        void attach(Array.from(e.dataTransfer.files, stagedFrom))
+        take(e.dataTransfer.files)
       }}
     >
       {menu && (
@@ -339,6 +746,7 @@ export function Composer(p: ComposerProps) {
           kind={menu.kind}
           rows={rows}
           skills={p.commands?.skills ?? []}
+          own={menu.kind === '/' ? own : []}
           selected={current}
           empty={empty}
           id={listId}
@@ -347,9 +755,47 @@ export function Composer(p: ComposerProps) {
       )}
       <div
         data-composer-box
-        className="rounded-[14px] border border-input bg-background-secondary px-3 pt-2.5 pb-1.5 shadow-sm"
+        className="@container rounded-[14px] border border-input bg-background-secondary px-3 pt-2.5 pb-1.5 shadow-sm"
       >
-        <PendingChips items={pending} onRemove={unattach} />
+        {p.above}
+        {editing && (
+          <div className="flex items-center gap-2 pb-1 text-[13px] text-muted-foreground">
+            <Pencil aria-hidden className="size-3" />
+            {t('followUps.editing')}
+            <button
+              type="button"
+              onClick={p.followUps?.onCancelEdit}
+              className="ml-auto h-6 rounded px-1.5 hover:bg-default hover:text-foreground"
+            >
+              {t('queue.cancel')}
+            </button>
+          </div>
+        )}
+        {reply && (
+          <div className="mb-1 flex items-center gap-2 text-[13px] text-muted-foreground">
+            <Reply aria-hidden className="size-3.5 flex-none" />
+            <span className="min-w-0 flex-1 truncate">{excerptOf(reply.text)}</span>
+            <button
+              type="button"
+              aria-label={t('chat.reply.cancel')}
+              onClick={p.onReplyDone}
+              className="grid size-6 flex-none place-items-center rounded hover:bg-default hover:text-foreground"
+            >
+              <X aria-hidden className="size-3" />
+            </button>
+          </div>
+        )}
+        {p.link?.current && <LinkChip link={p.link.current} onRemove={p.link.onRemove} />}
+        <PendingChips
+          items={pending}
+          onRemove={unattach}
+          onAnnotate={(index, url) =>
+            setAnnotating({ source: { name: pending[index].name, url, video: false }, index })
+          }
+        />
+        {annotating && (
+          <AnnotateDialog source={annotating.source} onAdd={addNotes} onClose={closeNotes} />
+        )}
         {attachError && <p className="pb-1.5 text-[13px] text-red">{attachError}</p>}
         <textarea
           ref={box}
@@ -358,10 +804,13 @@ export function Composer(p: ComposerProps) {
           onPaste={(e) => {
             const files = e.clipboardData?.files
             if (!files || files.length === 0) {
+              if (p.link?.onPaste(e.clipboardData?.getData('text/plain') ?? '')) {
+                e.preventDefault()
+              }
               return
             }
             e.preventDefault()
-            void attach(Array.from(files, stagedFrom))
+            take(files)
           }}
           value={text}
           rows={Math.max(2, Math.min(8, text.split('\n').length))}
@@ -384,6 +833,21 @@ export function Composer(p: ComposerProps) {
               setDismissed(true)
               return
             }
+            if (editing && e.key === 'Escape') {
+              e.preventDefault()
+              p.followUps?.onCancelEdit()
+              return
+            }
+            if (reply && !aside && e.key === 'Escape') {
+              e.preventDefault()
+              p.onReplyDone?.()
+              return
+            }
+            if (aside && (e.key === 'Escape' || (e.key === 'Backspace' && text === ''))) {
+              e.preventDefault()
+              setAside(false)
+              return
+            }
             if (menu && rows.length > 0) {
               const move = { ArrowDown: 1, ArrowUp: -1 }[e.key]
               if (move) {
@@ -397,20 +861,30 @@ export function Composer(p: ComposerProps) {
                 return
               }
             }
+            if (
+              (e.key === 'ArrowUp' || e.key === 'ArrowDown') &&
+              !(e.shiftKey || e.altKey || e.metaKey || e.ctrlKey) &&
+              recall(e.key === 'ArrowUp' ? -1 : 1, e.currentTarget.selectionStart)
+            ) {
+              e.preventDefault()
+              return
+            }
             // A half-typed `@path` must not be sent while the list is still coming.
             if (loading && (e.key === 'Enter' || e.key === 'Tab') && !e.shiftKey) {
               e.preventDefault()
               return
             }
-            if (e.key === 'Enter' && !e.shiftKey) {
+            const other = pressed('sendOther', e.nativeEvent)
+            if (other || (e.key === 'Enter' && !e.shiftKey)) {
               e.preventDefault()
-              void send()
+              void send(other)
             }
           }}
-          placeholder={t('chat.placeholder')}
-          aria-label={t('chat.placeholder')}
+          placeholder={placeholder}
+          aria-label={placeholder}
           className="min-h-[3.25rem] w-full resize-none overflow-x-hidden bg-transparent px-0.5 py-1 font-(family-name:--chat-font-family) text-(length:--chat-font-size) leading-(--chat-line-height) outline-none placeholder:text-faint"
         />
+        {p.below}
         <div className="flex flex-wrap items-center gap-2 pt-0.5">
           <span className="flex min-w-0 flex-wrap items-center gap-0.5">
             {p.pickFiles && (
@@ -429,43 +903,71 @@ export function Composer(p: ComposerProps) {
                 </button>
               </Tip>
             )}
-            {opencode ? (
-              <OptionPill
-                label={pillLabel(
-                  p.options.permissionMode,
-                  cliModeLabel(
-                    offered(p.options.permissionMode, p.cliOptions?.modes ?? ['build', 'plan'])
-                  )
-                )}
-                heading={t('chat.options.opencodeMode')}
-                choices={choices(p.cliOptions?.modes ?? ['build', 'plan'], cliModeLabel)}
-                onPick={(permissionMode) => p.onOptions({ permissionMode })}
-              />
-            ) : (
-              <OptionPill
-                label={pillLabel(p.options.permissionMode, modeLabel(p.options.permissionMode))}
-                heading={t('chat.options.mode')}
-                choices={choices(MODES, modeLabel)}
-                onPick={(permissionMode) => p.onOptions({ permissionMode })}
-              />
-            )}
-            {p.isDraft && (
-              <DraftAccount
+            {(p.isDraft || p.account) && (
+              <AccountPill
                 account={p.account}
                 targets={p.targets ?? []}
                 accounts={p.accounts}
-                onPick={p.onAccount}
+                onPick={p.isDraft ? p.onAccount : p.onSwitch}
+              />
+            )}
+            {fromCli ? (
+              // An agent without modes has no pill.
+              cliModes.length > 0 && (
+                <OptionPill
+                  label={pillLabel(offered(mode, cliModes), cliModeLabel(offered(mode, cliModes)))}
+                  heading={t('chat.options.opencodeMode')}
+                  // OpenCode's default is one of its modes; the others can go back to their own.
+                  choices={choices(
+                    client === 'open_code' ? cliModes : [null, ...cliModes],
+                    cliModeLabel
+                  )}
+                  onPick={setMode}
+                />
+              )
+            ) : (
+              <OptionPill
+                label={pillLabel(mode, modeLabel(mode))}
+                heading={t('chat.options.mode')}
+                choices={choices(MODES, modeLabel)}
+                onPick={setMode}
+              />
+            )}
+            {planOn && (
+              <FooterChip
+                label={t('chat.own.planChip')}
+                icon={<ClipboardList aria-hidden className="size-3" />}
+                off={t('chat.own.planOff')}
+                onOff={() => setMode(beforePlan)}
+              />
+            )}
+            <DictationChip d={dictation} />
+            {aside && (
+              <FooterChip
+                label={t('chat.own.sideChip')}
+                off={t('chat.own.sideOff')}
+                onOff={() => {
+                  setAside(false)
+                  box.current?.focus()
+                }}
               />
             )}
             {p.worktree && <WorktreePill {...p.worktree} />}
-            {p.queue && (
+            {p.worktree?.on && p.worktree.from(text)}
+            {p.setup && (
+              <label className="flex items-center gap-1.5 text-[13px] whitespace-nowrap text-muted-foreground">
+                <Checkbox size="sm" checked={p.setup.on} onCheckedChange={p.setup.onToggle} />
+                {t('hooks.runSetup')}
+              </label>
+            )}
+            {p.queue && text.trim() !== '' && (
               <SendLater
                 {...p.queue}
                 account={p.account?.name ?? ''}
-                disabled={text.trim() === ''}
                 onPick={async (w, at) => {
-                  if (await p.queue?.onQueue(text, w, at)) {
-                    setText('')
+                  setText('')
+                  if (!(await p.queue?.onQueue(text, w, at))) {
+                    giveBack(text, [])
                   }
                 }}
               />
@@ -473,7 +975,9 @@ export function Composer(p: ComposerProps) {
           </span>
           <span className="ml-auto flex items-center gap-1.5">
             <ModelMenu
-              accent={CLIENT_ACCENT[client]}
+              // The last known lists show at once; what the CLIs answer replaces them.
+              onOpen={() => p.accounts.forEach((a) => void loadModels(a))}
+              accent={clientAccent(client)}
               label={
                 p.handingOff ? (
                   t('chat.handOff.working')
@@ -488,12 +992,8 @@ export function Composer(p: ComposerProps) {
               }
               disabled={p.handingOff}
               client={client}
-              models={
-                opencode
-                  ? [null, ...(p.cliOptions?.models ?? [])]
-                  : [null, ...MODELS[client].main.map((m) => m.id)]
-              }
-              more={opencode ? [] : MODELS[client].more.map((m) => m.id)}
+              models={[null, ...modelList.main]}
+              more={modelList.more}
               model={model}
               onModel={(m) => p.onOptions({ model: m })}
               stops={stops}
@@ -507,8 +1007,14 @@ export function Composer(p: ComposerProps) {
               onSwitch={p.onSwitch}
             />
             {p.context !== null && <ContextRing use={p.context} />}
-            <span className="pl-1.5">
-              {p.running ? (
+            {working && !away && !editing && otherKeys && (
+              <span className="hidden text-2xs text-faint @md:inline">
+                {t(`followUps.${hint}`, { key: otherKeys })}
+              </span>
+            )}
+            <span className="flex items-center gap-1.5 pl-1.5">
+              <DictationButton d={dictation} />
+              {p.running && !editing && (
                 <button
                   type="button"
                   onClick={p.onStop}
@@ -517,13 +1023,16 @@ export function Composer(p: ComposerProps) {
                 >
                   <StopIcon />
                 </button>
-              ) : (
+              )}
+              {(!p.running || editing || ((working || aside) && (canSend || dictating))) && (
                 <button
                   type="button"
                   onClick={() => void send()}
-                  disabled={!canSend}
-                  aria-label={t('chat.send')}
-                  className="grid size-8 flex-none place-items-center rounded-full bg-primary text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:bg-foreground/12 disabled:text-muted-foreground"
+                  disabled={!canSend && !dictating}
+                  aria-label={t(
+                    editing ? 'followUps.save' : queues ? 'followUps.queueButton' : 'chat.send'
+                  )}
+                  className="grid size-8 flex-none place-items-center rounded-full bg-theme-accent-fill text-theme-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:bg-foreground/12 disabled:text-muted-foreground"
                 >
                   <ArrowUp className="size-4" />
                 </button>
@@ -534,6 +1043,26 @@ export function Composer(p: ComposerProps) {
       </div>
       {p.place && <Place {...p.place} />}
     </div>
+  )
+}
+
+/** A chip in the footer for something the next message is sent with, and the × that takes it off. */
+function FooterChip(p: { label: string; icon?: ReactNode; off: string; onOff: () => void }) {
+  return (
+    <span className="inline-flex h-6 items-center gap-1 rounded-md bg-primary-soft pr-0.5 pl-2 text-xs whitespace-nowrap text-primary">
+      {p.icon}
+      {p.label}
+      <Tip label={p.off}>
+        <button
+          type="button"
+          aria-label={p.off}
+          onClick={p.onOff}
+          className="grid size-6 place-items-center rounded hover:bg-primary/15"
+        >
+          <X aria-hidden className="size-3" />
+        </button>
+      </Tip>
+    </span>
   )
 }
 
@@ -563,11 +1092,10 @@ function ContextRing({ use }: { use: number }) {
   )
 }
 
-/** The clock button and its "Send when <account>'s limit resets" menu. */
+/** Send later and its "Send when <account>'s limit resets" menu. */
 function SendLater(
   p: NonNullable<ComposerProps['queue']> & {
     account: string
-    disabled: boolean
     onPick: (window: QueueWindow, at: number) => void
   }
 ) {
@@ -579,11 +1107,9 @@ function SendLater(
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          disabled={p.disabled}
-          aria-label={t('queue.sendLater')}
-          className="grid h-7 w-7 place-items-center rounded-full text-muted-foreground hover:bg-default hover:text-foreground disabled:opacity-40"
+          className="h-7 rounded-md px-2 text-[13px] whitespace-nowrap text-muted-foreground hover:bg-default hover:text-foreground"
         >
-          <ClockIcon />
+          {t('queue.sendLater')}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="end">
@@ -619,7 +1145,7 @@ function WorktreePill({ on, disabled, onToggle }: NonNullable<ComposerProps['wor
       disabled={disabled}
       onClick={onToggle}
       className={cn(
-        'flex items-center gap-1 rounded-md px-2 py-0.5 text-[12.5px] whitespace-nowrap disabled:opacity-50',
+        'flex items-center gap-1 rounded-md px-2 py-0.5 text-[13px] whitespace-nowrap disabled:opacity-50',
         on
           ? 'bg-primary-soft text-primary'
           : 'bg-default text-muted-foreground hover:text-foreground'
@@ -645,8 +1171,10 @@ function MentionMenu(p: {
   kind: '@' | '/'
   rows: string[]
   skills: string[]
+  /** Nexum's own commands among the rows, shown with what they do. */
+  own: readonly string[]
   selected: number
-  /** Shown instead of rows (loading, no repository, no command list yet). */
+  /** Shown under the rows, if any (loading, no repository, no command list yet). */
   empty: string | null
   /** The listbox id; row `i` is `${id}-${i}` (the textarea points at it). */
   id: string
@@ -665,13 +1193,13 @@ function MentionMenu(p: {
   }
   return (
     <div className="absolute bottom-full left-0 mb-1.5 w-[420px] max-w-full overflow-hidden rounded-[10px] border border-input bg-surface shadow-[0_10px_30px_#0008]">
-      <div className="px-3 pt-2 pb-1 text-[11.5px] tracking-[.06em] text-faint uppercase">
+      <div className="px-3 pt-2 pb-1 text-[12px] text-faint">
         {t(p.kind === '@' ? 'chat.mention.files' : 'chat.mention.commands')}
       </div>
-      {p.empty ? (
-        <p className="px-3 py-2.5 text-[13px] text-faint">{p.empty}</p>
-      ) : p.rows.length === 0 ? (
-        <p className="px-3 py-2.5 text-[13px] text-faint">{t('chat.mention.noMatch')}</p>
+      {p.rows.length === 0 ? (
+        !p.empty && (
+          <p className="px-3 py-2.5 text-[13px] text-faint">{t('chat.mention.noMatch')}</p>
+        )
       ) : (
         <ul ref={list} id={p.id} role="listbox" className="max-h-[240px] overflow-y-auto">
           {p.rows.map((v, i) => {
@@ -697,7 +1225,12 @@ function MentionMenu(p: {
                   <span className="text-faint">{dim}</span>
                   {main}
                 </span>
-                {p.skills.includes(v) && (
+                {p.own.includes(v) && (
+                  <span className="ml-auto truncate font-sans text-[12px] text-faint">
+                    {t(`chat.own.${v}`)}
+                  </span>
+                )}
+                {!p.own.includes(v) && p.skills.includes(v) && (
                   <span className="ml-auto rounded border border-input px-1.5 font-sans text-[11px] text-muted-foreground">
                     {t('chat.mention.skill')}
                   </span>
@@ -707,42 +1240,56 @@ function MentionMenu(p: {
           })}
         </ul>
       )}
-      <div className="border-t border-border px-3 py-1.5 text-[11.5px] text-faint">
+      {p.empty && <p className="px-3 py-2.5 text-[13px] text-faint">{p.empty}</p>}
+      <div className="border-t border-border px-3 py-1.5 text-[12px] text-faint">
         {t('chat.mention.help')}
       </div>
     </div>
   )
 }
 
-/** A new chat's account: a pill that opens the accounts list box, grouped by provider. */
-function DraftAccount(p: {
+/** The account that answers: a pill that opens the accounts list, grouped by provider. */
+function AccountPill(p: {
   account?: Account
   targets: SwitchTarget[]
   accounts: Account[]
-  onPick: (id: string) => void
+  /** Absent while the chat can't change accounts (mid-reply). */
+  onPick?: (id: string) => void
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
-  // Only the accounts a chat can use are offered; the rest of `targets` isn't shown here.
-  const ids = new Set(p.accounts.map((a) => a.id))
+  const host = hostOf(p.account?.configDir)
+  // Only the accounts whose agent is installed here (until that is known, all); a host says its own.
+  const agents = useSetup((s) => s.agents)
+  const ids = new Set(
+    p.accounts
+      .filter((a) => hostOf(a.configDir) || agents[a.client]?.installed !== false)
+      .map((a) => a.id)
+  )
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
           type="button"
+          disabled={!p.onPick}
           className={cn(
-            'rounded-md bg-default px-2 py-0.5 text-[12.5px] whitespace-nowrap text-muted-foreground hover:text-foreground',
+            'h-6 max-w-[14rem] truncate rounded-md bg-default px-2 text-[13px] whitespace-nowrap text-muted-foreground hover:text-foreground',
             !p.account && 'bg-warn-bg text-warn-text'
           )}
         >
-          {p.account?.name ?? t('chat.pickAccount')}
+          {p.account
+            ? t(host ? 'ssh.accountOn' : 'chat.accountPill', {
+                client: t(`clients.${p.account.client}`),
+                name: p.account.name
+              })
+            : t('chat.pickAccount')}
         </button>
       </PopoverTrigger>
       <PopoverContent side="top" align="start" className="p-1">
         <AccountListBox
           targets={p.targets.filter((x) => ids.has(x.account.id))}
           onSelect={(id) => {
-            p.onPick(id)
+            p.onPick?.(id)
             setOpen(false)
           }}
         />
@@ -755,12 +1302,12 @@ function DraftAccount(p: {
 function Place({ path, branch }: { path: string; branch: string | null }) {
   const name = path.split(/[\\/]/).findLast(Boolean) ?? path
   return (
-    <div className="mt-1 flex h-5.5 min-w-0 items-center gap-3 px-3 text-2xs text-faint">
+    <div className="mt-1 flex h-6 min-w-0 items-center gap-3 px-3 text-2xs text-faint">
       <Tip label={path}>
         <button
           type="button"
           onClick={() => void copyText(path)}
-          className="flex min-w-0 items-center gap-1.5 hover:text-foreground"
+          className="flex h-6 min-w-0 items-center gap-1.5 hover:text-foreground"
         >
           <Folder aria-hidden className="size-3 flex-none" />
           <span className="truncate">{name}</span>

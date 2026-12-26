@@ -1,11 +1,22 @@
-/** The faint line after each turn: cost, time and five-hour limit (missing parts left out). */
+/**
+ * The faint line after each turn: cost, time and five-hour limit (missing parts left out), and
+ * Try again when it failed.
+ */
 import { useTranslation } from 'react-i18next'
+import { Button } from '../../components/ui/button'
+import { cn } from '../../lib/cn'
 import { money } from '../../lib/numbers'
 import { DOT } from './format'
 import type { Item } from './transcript'
 
 /** One turn's summary line; nothing when the CLI reported none of it. */
-export function TurnFooter({ item }: { item: Extract<Item, { kind: 'turn' }> }) {
+export function TurnFooter({
+  item,
+  onRetry
+}: {
+  item: Extract<Item, { kind: 'turn' }>
+  onRetry?: () => void
+}) {
   const { t, i18n } = useTranslation()
   const parts = [
     item.costUsd !== null && money(item.costUsd, 'USD', i18n.language),
@@ -23,11 +34,17 @@ export function TurnFooter({ item }: { item: Extract<Item, { kind: 'turn' }> }) 
   }
   return (
     <div
-      className={
-        item.isError ? 'font-mono text-[12px] text-red' : 'font-mono text-[12px] text-faint'
-      }
+      className={cn(
+        'flex flex-wrap items-center gap-2 font-mono text-[12px]',
+        item.isError ? 'text-red' : 'text-faint'
+      )}
     >
       {parts.join(DOT)}
+      {onRetry && (
+        <Button size="xs" variant="outline" className="font-sans text-foreground" onClick={onRetry}>
+          {t('chat.tryAgain')}
+        </Button>
+      )}
     </div>
   )
 }

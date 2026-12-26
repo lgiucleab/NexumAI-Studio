@@ -9,10 +9,13 @@ import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { ClientBadge } from '../components/ClientBadge'
 import { ArrowUpIcon, ChevronIcon } from '../components/icons'
+import { TooltipProvider } from '../components/ui/tooltip'
+import { WritingSign } from '../components/WritingSign'
 import { ChatTranscript } from '../features/chat/ChatTranscript'
 import { buildTranscript, type TimedEvent } from '../features/chat/transcript'
 import type { PermissionDecision } from '../lib/api'
 import { cn } from '../lib/cn'
+import { useWriting, writingSender } from '../lib/writing'
 import type { Connector, DeskMsg, Link, LinkState, SessionRow } from './link'
 
 /** How long an error toast stays. */
@@ -33,8 +36,8 @@ function ago(at: number, now: number, t: TFunction): string {
   return t('mobile.days', { n: Math.floor(m / 1440) })
 }
 
-/** The app; `connect` is null when the phone has no pairing key. */
-export function App({ connect }: { connect: Connector | null }) {
+/** The app; `connect` is null when the phone has no pairing key. `number` is on the computer too. */
+export function App({ connect, number }: { connect: Connector | null; number?: string }) {
   const { t } = useTranslation()
   const [state, setState] = useState<LinkState>(connect ? 'connecting' : 'unpaired')
   const [sessions, setSessions] = useState<SessionRow[]>([])
@@ -42,6 +45,7 @@ export function App({ connect }: { connect: Connector | null }) {
   // Events of the open session; null until its history arrives.
   const [events, setEvents] = useState<TimedEvent[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [writing, sayWriting] = useWriting()
   const link = useRef<Link | null>(null)
   const openRef = useRef<string | null>(null)
 
@@ -58,6 +62,8 @@ export function App({ connect }: { connect: Connector | null }) {
       // Before the history arrives, the history will hold this event.
       {
         setEvents((es) => (es ? [...es, { event: m.event, at: Date.now() }] : es))
+      } else if (m.type === 'typing' && m.id === openRef.current) {
+        sayWriting(m.on)
       } else if (m.type === 'error') {
         setError(m.code)
       }
@@ -77,7 +83,7 @@ export function App({ connect }: { connect: Connector | null }) {
     })
     link.current = l
     return () => l.close()
-  }, [connect])
+  }, [connect, sayWriting])
 
   useEffect(() => {
     if (!error) {
@@ -92,6 +98,7 @@ export function App({ connect }: { connect: Connector | null }) {
     openRef.current = id
     setOpenId(id)
     setEvents(null)
+    sayWriting(false)
     if (id) {
       link.current?.send({ type: 'history', id })
     }
@@ -100,7 +107,7 @@ export function App({ connect }: { connect: Connector | null }) {
   if (state === 'unpaired') {
     return (
       <main className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
-        <h1 className="text-[18px] font-semibold">{t('mobile.pairTitle')}</h1>
+        <h1 className="text-[20px] font-semibold">{t('mobile.pairTitle')}</h1>
         <p className="text-muted-foreground">{t('mobile.pairBody')}</p>
       </main>
     )
@@ -129,29 +136,33 @@ export function App({ connect }: { connect: Connector | null }) {
             <ChevronIcon className="rotate-180" />
           </button>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-[16px] font-semibold">{session?.title}</div>
-            <div className="truncate text-[12.5px] text-faint">
+            <div className="truncate text-[15px] font-semibold">{session?.title}</div>
+            <div className="truncate text-[12px] text-faint">
               {session && `${session.project} · ${t(`clients.${session.client}`)}`}
             </div>
           </div>
           <StatePill state={state} />
         </header>
         {events ? (
-          <ChatTranscript
-            items={buildTranscript(events)}
-            client={session?.client ?? 'claude'}
-            onAnswer={(requestId: string, decision: PermissionDecision) =>
-              link.current?.send({ type: 'answer', id: openId, requestId, decision })
-            }
-          />
+          <TooltipProvider>
+            <ChatTranscript
+              items={buildTranscript(events)}
+              client={session?.client ?? 'claude'}
+              onAnswer={(requestId: string, decision: PermissionDecision, answers?: string[][]) =>
+                link.current?.send({ type: 'answer', id: openId, requestId, decision, answers })
+              }
+            />
+          </TooltipProvider>
         ) : (
           <p className="flex-1 p-6 text-center text-faint">{t('mobile.loading')}</p>
         )}
+        <WritingSign text={writing && t('mobile.writing')} />
         <Composer
           disabled={state !== 'online'}
           placeholder={t('mobile.message', {
             client: t(`clients.${session?.client ?? 'claude'}`)
           })}
+          onWriting={(on) => link.current?.send({ type: 'typing', id: openId, on })}
           onSend={(text) => link.current?.send({ type: 'send', id: openId, text })}
         />
         {toast}
@@ -169,8 +180,10 @@ export function App({ connect }: { connect: Connector | null }) {
           {t('mobile.title').slice(0, 1)}
         </div>
         <div className="flex-1">
-          <div className="text-[16px] font-semibold">{t('mobile.title')}</div>
-          <div className="text-[12.5px] text-faint">{t('mobile.computer')}</div>
+          <div className="text-[15px] font-semibold">{t('mobile.title')}</div>
+          <div className="text-[12px] text-faint">
+            {number ? t('mobile.number', { n: number }) : t('mobile.computer')}
+          </div>
         </div>
         <StatePill state={state} />
       </header>
@@ -220,9 +233,7 @@ function SessionList({
     <div className="flex-1 overflow-y-auto py-1.5">
       {groups.map(([project, rows]) => (
         <section key={project}>
-          <h2 className="px-4 pt-3 pb-1 text-[12px] tracking-wide text-faint uppercase">
-            {project}
-          </h2>
+          <h2 className="px-4 pt-3 pb-1 text-[12px] text-faint">{project}</h2>
           {rows.map((s) => (
             <button
               key={s.id}
@@ -240,11 +251,11 @@ function SessionList({
               <span className="min-w-0 flex-1">
                 <span className="flex justify-between gap-2 text-[15px]">
                   <span className="truncate">{s.title}</span>
-                  <span className="flex-none text-[12.5px] text-faint">{ago(s.at, now, t)}</span>
+                  <span className="flex-none text-[12px] text-faint">{ago(s.at, now, t)}</span>
                 </span>
                 <span
                   className={cn(
-                    'block truncate text-[13.5px]',
+                    'block truncate text-[14px]',
                     s.state === 'waiting'
                       ? 'text-attention-text'
                       : s.state === 'working'
@@ -268,9 +279,19 @@ function SessionList({
 }
 
 /** A one-line growing text box and a send button. */
-function Composer(p: { disabled: boolean; placeholder: string; onSend: (text: string) => void }) {
+function Composer(p: {
+  disabled: boolean
+  placeholder: string
+  onSend: (text: string) => void
+  /** Told when writing starts, goes on, and ends. */
+  onWriting: (on: boolean) => void
+}) {
   const { t } = useTranslation()
   const [text, setText] = useState('')
+  const onWriting = useRef(p.onWriting)
+  onWriting.current = p.onWriting
+  const [typed] = useState(() => writingSender((on) => onWriting.current(on)))
+  useEffect(() => typed(text), [typed, text])
   const send = () => {
     const v = text.trim()
     if (!v || p.disabled) {
@@ -294,7 +315,7 @@ function Composer(p: { disabled: boolean; placeholder: string; onSend: (text: st
         aria-label={t('mobile.send')}
         disabled={p.disabled || !text.trim()}
         onClick={send}
-        className="grid h-[38px] w-[38px] flex-none place-items-center rounded-full bg-primary text-primary-foreground disabled:opacity-40"
+        className="grid h-[38px] w-[38px] flex-none place-items-center rounded-full bg-theme-accent-fill text-theme-accent-foreground disabled:opacity-40"
       >
         <ArrowUpIcon />
       </button>

@@ -5,7 +5,7 @@
 
 use crate::adapters::discovery::find_in;
 use crate::commands::ApiError;
-use crate::files;
+use crate::files::{self, Folder};
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
@@ -100,16 +100,10 @@ pub fn detect_here() -> Vec<Editor> {
 
 /// Starts editor `id` on `folder`, and on `file` (relative to it) when given;
 /// `editor.not_found` if it isn't installed. `file` passes the same guard as
-/// the preview's reads: inside the folder, private folders (`extra` and the
-/// CLIs' own under `home`) refused.
-pub fn open(
-    id: &str,
-    folder: &Path,
-    file: Option<&str>,
-    home: &Path,
-    extra: &[PathBuf],
-) -> Result<(), ApiError> {
-    open_with(detect_here(), id, folder, file, home, extra)
+/// the preview's reads: inside the folder, private folders refused.
+pub fn open(id: &str, at: &Folder, file: Option<&str>) -> Result<(), ApiError> {
+    let at = at.here()?;
+    open_with(detect_here(), id, &at.dir, file, &at.home, &at.extra)
 }
 
 /// Testable core of [`open`]: the detected editors are a parameter.

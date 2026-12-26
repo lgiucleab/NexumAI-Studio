@@ -7,14 +7,35 @@ import type { Account, AccountStatus, ClientKind, UsageSnapshot } from '../../li
 /** One row of the switch pane; only `"ok"` rows can be picked. `pct`: 5-hour usage, if known. */
 export type SwitchTarget = {
   account: Account
-  state: 'current' | 'ok' | 'signedOut' | 'soon'
+  state: 'current' | 'ok' | 'signedOut'
   pct: number | null
 }
 
-/** Provider order in the pane. */
-export const CLIENT_ORDER: ClientKind[] = ['claude', 'codex', 'gemini', 'open_code']
+/** Every agent, in the order lists show them. */
+export const CLIENT_ORDER: ClientKind[] = [
+  'claude',
+  'codex',
+  'gemini',
+  'open_code',
+  'grok',
+  'antigravity',
+  'copilot',
+  'cursor',
+  'kimi',
+  'qwen',
+  'kiro',
+  'goose',
+  'pi',
+  'omp',
+  'hermes',
+  'auggie',
+  'droid',
+  'kilo',
+  'mimo',
+  'dsh'
+]
 
-/** Every account as a switch target, ordered Claude, Codex, Gemini, OpenCode. */
+/** Every account as a switch target, in `CLIENT_ORDER`. */
 export function switchTargets(
   accounts: Account[],
   status: Record<string, AccountStatus | 'unknown'>,
@@ -29,13 +50,10 @@ export function switchTargets(
       state:
         account.id === currentId
           ? 'current'
-          : // Codex and Gemini have no chat adapter yet.
-            account.client === 'codex' || account.client === 'gemini'
-            ? 'soon'
-            : // Only a known sign-out greys a row; an unread status may well be fine.
-              st && st !== 'unknown' && !st.signedIn
-              ? 'signedOut'
-              : 'ok'
+          : // Only a known sign-out greys a row; an unread status may well be fine.
+            st && st !== 'unknown' && !st.signedIn
+            ? 'signedOut'
+            : 'ok'
     }
   })
 }

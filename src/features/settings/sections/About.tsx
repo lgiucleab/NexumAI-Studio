@@ -7,6 +7,8 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { openLink } from '../../../lib/api'
+import { FoldRow } from '../rows'
+import { CheckUpdates } from './Updates'
 
 /** Nexum's repository: the docs (README), the issue tracker and the releases. */
 const REPO = 'https://github.com/lgiucleab/NexumAI-Studio'
@@ -20,7 +22,7 @@ const LINKS = [
 ] as const
 
 /** Credit lines, in `settings.about`. */
-const CREDITS = ['lumesec', 'lobe', 'simpleIcons', 'magicUi', 'geist'] as const
+const CREDITS = ['lumesec', 'lobe', 'simpleIcons', 'omp', 'magicUi', 'geist'] as const
 
 /** The About section. */
 export function AboutSection() {
@@ -31,11 +33,11 @@ export function AboutSection() {
     getVersion().then(setVersion, () => {})
   }, [])
   return (
-    <div className="flex flex-col gap-2 text-[13.5px]">
+    <div className="flex flex-col gap-2 text-[14px]">
       {version && (
         <p className="text-[14px] font-medium">{t('settings.about.version', { version })}</p>
       )}
-      <p className="text-muted-foreground">{t('settings.about.body')}</p>
+      <CheckUpdates />
       <div className="flex flex-wrap gap-2">
         {LINKS.map(([key, url]) => (
           <Button
@@ -49,14 +51,14 @@ export function AboutSection() {
           </Button>
         ))}
       </div>
-      <h3 data-setting="credits" className="mt-2 text-[14px] font-medium">
-        {t('settings.about.credits')}
-      </h3>
-      <ul className="flex flex-col gap-1 text-muted-foreground">
-        {CREDITS.map((c) => (
-          <li key={c}>{t(`settings.about.${c}`)}</li>
-        ))}
-      </ul>
+      <p className="text-muted-foreground">{t('settings.about.body')}</p>
+      <FoldRow id="credits" title={t('settings.about.credits')}>
+        <ul className="flex flex-col gap-1 text-muted-foreground">
+          {CREDITS.map((c) => (
+            <li key={c}>{t(`settings.about.${c}`)}</li>
+          ))}
+        </ul>
+      </FoldRow>
     </div>
   )
 }

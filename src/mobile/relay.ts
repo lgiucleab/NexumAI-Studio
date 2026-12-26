@@ -64,6 +64,8 @@ export class Relay {
   private constructor(
     /** The relay channel id (32 lowercase hex characters). */
     readonly channel: string,
+    /** The number the computer shows too: `123 456`. */
+    readonly number: string,
     private readonly aead: CryptoKey
   ) {}
 
@@ -75,9 +77,12 @@ export class Relay {
     }
     const ch = await hkdf(k, 'nexum/v1/relay-channel', 128)
     const channel = [...ch].map((b) => b.toString(16).padStart(2, '0')).join('')
+    const four = await hkdf(k, 'nexum/v1/relay-number', 32)
+    const digits = String(new DataView(four.buffer).getUint32(0) % 1_000_000).padStart(6, '0')
+    const number = `${digits.slice(0, 3)} ${digits.slice(3)}`
     const raw = await hkdf(k, 'nexum/v1/relay-key', 256)
     const aead = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt'])
-    return new Relay(channel, aead)
+    return new Relay(channel, number, aead)
   }
 
   /** `"nexum/v1/relay" || channel || dir`. */

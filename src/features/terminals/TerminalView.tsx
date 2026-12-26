@@ -6,9 +6,11 @@
  * the file's quoted path at the prompt.
  */
 import {
+  useContext,
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ClipboardEvent,
   type DragEvent,
   type KeyboardEvent
@@ -23,72 +25,78 @@ import {
   ContextMenuShortcut,
   ContextMenuTrigger
 } from '../../components/ui/context-menu'
-import { openLink, terminalDropStage, type ApiError, type GitTarget } from '../../lib/api'
-import { isMac, isWindows } from '../../lib/platform'
-import { linkGesture } from '../../lib/terminal/links'
+import { terminalDropStage, type ApiError } from '../../lib/api'
+import { pressed, useKeyText } from '../../lib/keyboard/shortcuts'
+import { isWindows } from '../../lib/platform'
 import { absolutePath, quotePath } from '../../lib/terminal/paths'
 import { copyText, toastError } from '../../lib/toast'
-import { findSession, useApp } from '../../stores/app'
+import { ownPath } from '../../lib/place'
+import { folderOf, hostOfTarget, useApp } from '../../stores/app'
+import { addToChat } from '../chat/addToChat'
 import { FILE_MIME, droppedFile } from '../panes/drag'
+import { QuickCommandsSub } from '../quick/QuickCommandsSub'
 import { termImages } from './images'
-import { LinkPopover, type LinkClick } from './LinkPopover'
+import { FollowLink } from '../weblinks/follow'
+import { chatOf, pathTarget } from './paths'
+import { pathTargets } from '../../lib/terminal/pathLinks'
 import { terminals } from './registry'
 import { TerminalFind } from './TerminalFind'
-
-/** The folder a project file's path is relative to: the chat's worktree, else the project's. */
-function rootOf(target: GitTarget): string | null {
-  const s = useApp.getState()
-  const session = 'sessionId' in target ? findSession(s, target.sessionId) : undefined
-  const projectId = 'projectId' in target ? target.projectId : session?.projectId
-  return session?.worktreePath ?? s.projects.find((p) => p.id === projectId)?.path ?? null
-}
-
-/** Find's shortcut, as the menu shows it. */
-const FIND_KEY = isMac ? '⌘F' : 'Ctrl+F'
 
 /** Props: the terminal's key; split and close are offered when the tab can do them. */
 type Props = { termKey: string; onSplit?: (edge: 'right' | 'down') => void; onClose?: () => void }
 
+/** The name a pasted picture is saved under. */
+const pastedName = (image: File) =>
+  `pasted-${Date.now()}.${image.type.split('/')[1]?.replace('jpeg', 'jpg') ?? 'png'}`
+
 /** Shows the registry's terminal `termKey`. */
 export function TerminalView({ termKey, onSplit, onClose }: Props) {
   const { t } = useTranslation()
+  const findKeys = useKeyText('find')
   const box = useRef<HTMLDivElement>(null)
   const [find, setFind] = useState(false)
+  // Loads after the terminal shows, so find can be open before it.
+  const search = useSyncExternalStore(terminals.onSearch, () => terminals.search(termKey))
   const [step, setStep] = useState<{ dir: 1 | -1; n: number }>({ dir: 1, n: 0 })
-  const [link, setLink] = useState<LinkClick | null>(null)
+  const follow = useContext(FollowLink)
   const [selected, setSelected] = useState(false)
   const [dragging, setDragging] = useState(false)
 
   useEffect(() => {
     terminals.attach(termKey, box.current!)
-    // A plain click asks; ⌘-click opens here, ⇧⌘-click in the system browser.
-    const off = terminals.onLink(termKey, (event, uri) => {
-      const gesture = linkGesture(event, isMac)
-      if (gesture === 'builtin') {
-        useApp.getState().openBrowser(uri)
-      } else if (gesture === 'system') {
-        void openLink(uri)
-      } else if (gesture === 'popover') {
-        setLink({ uri, x: event.clientX, y: event.clientY })
-      }
-    })
+    const off = terminals.onLink(termKey, (event, uri) => follow?.(event, uri))
     return () => {
       off()
       terminals.detach(termKey)
     }
+  }, [termKey, follow])
+
+  /** The chat this terminal was opened in, if any. */
+  const chat = () => chatOf(termKey)
+
+  /** The host this terminal is on; null on this computer. */
+  const there = () => {
+    const sessionId = chat()
+    return sessionId ? hostOfTarget(useApp.getState(), { sessionId }) : null
+  }
+
+  useEffect(() => {
+    pathTargets.set(termKey, pathTarget(termKey))
+    return () => void pathTargets.delete(termKey)
   }, [termKey])
 
   /** Types `paths`, quoted, at the prompt (not run), and gives the terminal the keyboard. */
   const type = (paths: string[]) => {
     if (paths.length > 0) {
-      terminals.paste(termKey, `${paths.map((p) => quotePath(p, isWindows)).join(' ')} `)
+      const windows = isWindows && !there()
+      terminals.paste(termKey, `${paths.map((p) => quotePath(p, windows)).join(' ')} `)
       terminals.focus(termKey)
     }
   }
 
   /** Copies an outside file into the drop folder; an image also gets a chip. */
   const stage = async (file: File, name: string, pasted: boolean) => {
-    const path = await terminalDropStage(name, new Uint8Array(await file.arrayBuffer()))
+    const path = await terminalDropStage(name, new Uint8Array(await file.arrayBuffer()), chat())
     if (file.type.startsWith('image/')) {
       const url = URL.createObjectURL(file)
       termImages.add(termKey, { name, path, size: file.size, url, pasted })
@@ -100,8 +108,8 @@ export function TerminalView({ termKey, onSplit, onClose }: Props) {
   const onDrop = async (dt: DataTransfer) => {
     const file = droppedFile({ dataTransfer: dt } as DragEvent)
     if (file) {
-      const root = rootOf(file.target)
-      return type(root ? [absolutePath(root, file.path)] : [])
+      const root = folderOf(useApp.getState(), file.target)
+      return type(root ? [ownPath(absolutePath(root, file.path))] : [])
     }
     // A folder from outside has no bytes to copy.
     if (Array.from(dt.items ?? []).some((i) => i.webkitGetAsEntry?.()?.isDirectory)) {
@@ -114,35 +122,60 @@ export function TerminalView({ termKey, onSplit, onClose }: Props) {
     }
   }
 
-  /** A paste holding an image and no text: the image is saved and its path typed. */
-  const onPaste = (e: ClipboardEvent) => {
-    const image = Array.from(e.clipboardData.files).find((f) => f.type.startsWith('image/'))
-    if (!image || e.clipboardData.getData('text/plain')) {
-      return
-    }
-    e.preventDefault()
-    e.stopPropagation()
-    const ext = image.type.split('/')[1]?.replace('jpeg', 'jpg') ?? 'png'
-    stage(image, `pasted-${Date.now()}.${ext}`, true).then(
+  /** Saves a pasted image and types its path. */
+  const pasteImage = (image: File) => {
+    return stage(image, pastedName(image), true).then(
       (path) => type([path]),
       (err) => toastError(err as ApiError)
     )
   }
 
-  /** ⌘F (Ctrl+F elsewhere) opens find; ⌘G / ⇧⌘G step through matches while it is open. */
-  const onKeyDown = (e: KeyboardEvent) => {
-    const mod = isMac ? e.metaKey : e.ctrlKey
-    if (!mod || e.altKey) {
+  /** A paste of files: an image alone is saved as a picture, copied files keep their names. */
+  const onPaste = (e: ClipboardEvent) => {
+    const files = Array.from(e.clipboardData.files)
+    const picture = files.length === 1 && files[0].type.startsWith('image/')
+    // A picture that comes with text (from a web page or a sheet) is pasted as its text; a copied
+    // file's text is only its name.
+    const text = e.clipboardData.getData('text/plain')
+    if (files.length === 0 || (text && !files.some((f) => text.includes(f.name)))) {
       return
     }
-    if (e.code === 'KeyF' && !e.shiftKey) {
+    e.preventDefault()
+    e.stopPropagation()
+    if (picture && !text) {
+      return void pasteImage(files[0])
+    }
+    Promise.all(files.map((f) => stage(f, f.name, false))).then(type, (err) =>
+      toastError(err as ApiError)
+    )
+  }
+
+  /** Paste from the menu: the clipboard's text, or the picture it holds instead. */
+  const pasteFromMenu = async () => {
+    const text = await navigator.clipboard.readText().catch(() => '')
+    if (text) {
+      return terminals.paste(termKey, text)
+    }
+    const items = await navigator.clipboard.read().catch(() => [])
+    for (const item of items) {
+      const kind = item.types.find((x) => x.startsWith('image/'))
+      if (kind) {
+        return pasteImage(new File([await item.getType(kind)], 'image', { type: kind }))
+      }
+    }
+  }
+
+  /** ⌘F (Ctrl+F elsewhere) opens find; ⌘G / ⇧⌘G step through matches while it is open. */
+  const onKeyDown = (e: KeyboardEvent) => {
+    const back = pressed('findPrevious', e.nativeEvent)
+    if (pressed('find', e.nativeEvent)) {
       e.preventDefault()
       e.stopPropagation()
       setFind(true)
-    } else if (e.code === 'KeyG' && find) {
+    } else if (find && (back || pressed('findNext', e.nativeEvent))) {
       e.preventDefault()
       e.stopPropagation()
-      setStep((s) => ({ dir: e.shiftKey ? -1 : 1, n: s.n + 1 }))
+      setStep((s) => ({ dir: back ? -1 : 1, n: s.n + 1 }))
     }
   }
 
@@ -192,22 +225,23 @@ export function TerminalView({ termKey, onSplit, onClose }: Props) {
             {t('terminal.menu.copy')}
           </ContextMenuItem>
           <ContextMenuItem
-            onSelect={act(
-              () =>
-                void navigator.clipboard
-                  .readText()
-                  .then((text) => text && terminals.paste(termKey, text))
-            )}
+            disabled={!selected}
+            onSelect={() => addToChat('terminal', terminals.selection(termKey))}
           >
+            {t('chat.quote.add')}
+          </ContextMenuItem>
+          <ContextMenuItem onSelect={act(() => void pasteFromMenu())}>
             {t('terminal.menu.paste')}
           </ContextMenuItem>
           <ContextMenuItem onSelect={act(() => terminals.selectAll(termKey))}>
             {t('terminal.menu.selectAll')}
           </ContextMenuItem>
           <ContextMenuSeparator />
+          {/* A CLI view runs an agent, not a shell to type commands into. */}
+          {!termKey.startsWith('cli:') && <QuickCommandsSub termKey={termKey} />}
           <ContextMenuItem onSelect={() => setFind(true)}>
             {t('terminal.menu.find')}
-            <ContextMenuShortcut>{FIND_KEY}</ContextMenuShortcut>
+            {findKeys && <ContextMenuShortcut>{findKeys}</ContextMenuShortcut>}
           </ContextMenuItem>
           {onSplit && (
             <>
@@ -237,7 +271,7 @@ export function TerminalView({ termKey, onSplit, onClose }: Props) {
       </ContextMenu>
       {find && (
         <TerminalFind
-          search={terminals.search(termKey)}
+          search={search}
           step={step}
           onClose={() => {
             setFind(false)
@@ -250,13 +284,6 @@ export function TerminalView({ termKey, onSplit, onClose }: Props) {
           {t('terminal.drop.hint')}
         </div>
       )}
-      <LinkPopover
-        link={link}
-        onClose={() => setLink(null)}
-        onBuiltin={(uri) => useApp.getState().openBrowser(uri)}
-        onSystem={(uri) => void openLink(uri)}
-        onCopy={(uri) => void copyText(uri)}
-      />
     </div>
   )
 }

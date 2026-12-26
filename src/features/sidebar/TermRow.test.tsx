@@ -1,4 +1,4 @@
-/** Tests for the sidebar's command rows and the add-command dialog. */
+/** Tests for the sidebar's command rows. */
 import { fireEvent, render as rtlRender, screen } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 
@@ -9,11 +9,18 @@ vi.mock('../terminals/registry', () => ({
 const { useApp, initialState } = await import('../../stores/app')
 const { TooltipProvider } = await import('../../components/ui/tooltip')
 const { CommandRow } = await import('./TermRow')
-const { AddCommandDialog } = await import('./AddCommandDialog')
 
 /** Renders inside the tooltip provider, as the app does. */
 const render = (ui: React.ReactElement) => rtlRender(<TooltipProvider>{ui}</TooltipProvider>)
-const command = { id: 'c1', projectId: 'p1', command: 'bun run tauri dev', createdAt: 1 }
+const command = {
+  id: 'c1',
+  projectId: 'p1',
+  label: '',
+  agent: null,
+  appendEnter: true,
+  command: 'bun run tauri dev',
+  createdAt: 1
+}
 /** Calls to the stubbed store actions. */
 let calls: unknown[][] = []
 
@@ -22,11 +29,7 @@ beforeEach(() => {
   useApp.setState({
     ...initialState,
     commands: { p1: [command] },
-    runCommand: async (id) => void calls.push(['run', id]),
-    addCommand: async (projectId, text) => {
-      calls.push(['add', projectId, text])
-      return true
-    }
+    runCommand: async (id) => void calls.push(['run', id])
   })
 })
 
@@ -43,16 +46,4 @@ test('clicking a stopped command runs it', () => {
   render(<CommandRow command={command} shortcut={null} />)
   fireEvent.click(screen.getByText('bun run tauri dev'))
   expect(calls).toEqual([['run', 'c1']])
-})
-
-test('add command dialog trims and rejects empty input', async () => {
-  render(<AddCommandDialog projectId="p1" open onOpenChange={() => {}} />)
-  const input = screen.getByLabelText('Command')
-  const save = screen.getByRole('button', { name: 'Save' })
-  fireEvent.change(input, { target: { value: '   ' } })
-  expect(save).toBeDisabled()
-  fireEvent.change(input, { target: { value: '  cargo test  ' } })
-  fireEvent.click(save)
-  await Promise.resolve()
-  expect(calls).toEqual([['add', 'p1', 'cargo test']])
 })

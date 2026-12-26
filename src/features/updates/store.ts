@@ -1,20 +1,30 @@
 /**
  * In-app updates: asks GitHub's latest release (through Tauri's updater) for
- * a newer Nexum. At startup it installs and restarts by itself when nothing is
- * running; otherwise, and for later checks, it waits for "Restart to update".
+ * a newer Nexum. At startup it installs and restarts by itself when that ends
+ * nothing; otherwise, and for later checks, it waits for "Restart to update".
+ * What goes on in the background program ends only with a version that restarts
+ * that program, which each release says in its feed (`scripts/release-info.ts`).
+ * `prefs.ts` has the user's choices: less than that, and only after some days.
  * The update is signed with the owner's update key and checked before install.
  */
 import { toastError } from '../../lib/toast'
 import { check, type Update } from '@tauri-apps/plugin-updater'
 import { relaunch } from '@tauri-apps/plugin-process'
 import { create } from 'zustand'
-import { useApp } from '../../stores/app'
+import { z } from 'zod'
+import { backgroundWork, type Work } from '../../lib/api'
+import { some } from '../quit/store'
+import { policyRead } from '../../lib/policy'
+import { updateMode, useUpdatePrefs, waitsUntil } from './prefs'
 
 /** Where people download an installer by hand when an update can't install. */
 export const RELEASES_URL = 'https://github.com/lgiucleab/NexumAI-Studio/releases/latest'
 
-/** Where an update stands. `failed`: the install broke, offer the download page. */
-export type Phase = 'idle' | 'found' | 'downloading' | 'upToDate' | 'failed'
+/**
+ * Where an update stands. `held`: it has not been out as long as the user wants. `failed`: the
+ * install broke, offer the download page.
+ */
+export type Phase = 'idle' | 'held' | 'found' | 'downloading' | 'upToDate' | 'failed'
 
 /** The update state and its actions. */
 type Updates = {
@@ -26,9 +36,17 @@ type Updates = {
   hidden: boolean
   /** The install was started by `autoUpdate`, not by a click. */
   auto: boolean
+  /** When a `held` update stops waiting (ms). */
+  until: number | null
+  /** The version whose wait the user skipped. */
+  skipped: string | null
   checkNow: (manual: boolean) => Promise<void>
   install: () => Promise<void>
   autoUpdate: () => Promise<void>
+  /** The check of a window left open, unless the user turned updates off. */
+  lookAgain: () => Promise<void>
+  /** Offers a `held` update now. */
+  skipWait: () => void
   later: () => void
 }
 
@@ -38,15 +56,40 @@ export const initialUpdates = {
   phase: 'idle' as Phase,
   progress: null,
   hidden: false,
-  auto: false
+  auto: false,
+  until: null,
+  skipped: null
 }
 
-/** True while a chat turn, CLI view, terminal or command runs: a restart would kill it. */
-export function busy(s = useApp.getState()) {
-  return (
-    Object.values(s.running).some(Boolean) ||
-    Object.values(s.sessions).some((list) => list.some((x) => x.status === 'running'))
-  )
+/** Which background programs a version goes on with: from `oldest` to its own. */
+const feedSchema = z.object({ background: z.object({ version: z.number(), oldest: z.number() }) })
+
+/** Whether installing `update` leaves a background program of `version` running. */
+function goesOn(update: Update, version: number | null): boolean {
+  const feed = feedSchema.safeParse(update.rawJson)
+  if (!feed.success || version === null) {
+    return false
+  }
+  const { oldest, version: newest } = feed.data.background
+  return oldest <= version && version <= newest
+}
+
+/** How many agents and terminals restarting into `update` ends; null when that can't be told. */
+export async function whatEnds(update: Update): Promise<Work['all'] | null> {
+  const work = await backgroundWork().catch(() => null)
+  if (!work || !goesOn(update, work.version)) {
+    return work && work.all
+  }
+  return {
+    agents: work.all.agents - work.background.agents,
+    terminals: work.all.terminals - work.background.terminals
+  }
+}
+
+/** Whether installing `update` ends something, or might. */
+export async function endsWork(update: Update): Promise<boolean> {
+  const ends = await whatEnds(update)
+  return !ends || some(ends)
 }
 
 /** Puts an update failure in the window's error bar. */
@@ -62,7 +105,12 @@ export const useUpdates = create<Updates>()((set, get) => ({
     try {
       const update = await check()
       if (update) {
-        set({ update, phase: 'found', hidden: false })
+        const until =
+          update.version === get().skipped
+            ? null
+            : waitsUntil(update, useUpdatePrefs.getState().wait, Date.now())
+        // One that waits is only news to who asks.
+        set({ update, until, phase: until ? 'held' : 'found', hidden: !!until && !manual })
       } else if (manual) {
         set({ phase: 'upToDate' })
       }
@@ -95,7 +143,7 @@ export const useUpdates = create<Updates>()((set, get) => ({
       })
       // Work started during an automatic download: leave it to "Restart to update".
       // shortcut: that click downloads again; keep the bytes if updates get large.
-      if (get().auto && busy()) {
+      if (get().auto && (await endsWork(update))) {
         set({ phase: 'found', auto: false })
         return
       }
@@ -110,12 +158,25 @@ export const useUpdates = create<Updates>()((set, get) => ({
   },
 
   async autoUpdate() {
-    await get().checkNow(false)
-    if (!get().update || busy()) {
+    await get().lookAgain()
+    const { update, phase } = get()
+    if (phase !== 'found' || !update || updateMode() !== 'install' || (await endsWork(update))) {
       return
     }
     set({ auto: true })
     await get().install()
+  },
+
+  async lookAgain() {
+    // What the organization decided comes first.
+    await policyRead()
+    if (updateMode() !== 'off' && get().phase !== 'downloading') {
+      await get().checkNow(false)
+    }
+  },
+
+  skipWait() {
+    set({ phase: 'found', until: null, hidden: false, skipped: get().update?.version ?? null })
   },
 
   later() {

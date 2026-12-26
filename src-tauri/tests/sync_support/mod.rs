@@ -41,7 +41,14 @@ pub const INVALID: u8 = 2;
 /// Answer `account_delete` as an HTTP 500 does.
 pub const SERVER_ERROR: u8 = 3;
 
-/// A `FakeUser` whose `push` (or `account_delete`) can misbehave; every other call is forwarded.
+/// The store is full: refuse any batch that holds more than deletions.
+pub const FULL: u8 = 4;
+/// Fail `rotate` before it reaches the server, as a cut connection does.
+pub const ROTATE_FAILS: u8 = 5;
+/// Another device starts the same epoch just before: `rotate` conflicts, once.
+pub const ROTATE_RACE_ONCE: u8 = 6;
+
+/// A `FakeUser` whose `push`, `rotate` or `account_delete` can misbehave; every other call is forwarded.
 pub struct Flaky {
     pub inner: FakeUser,
     pub mode: AtomicU8,
@@ -61,6 +68,7 @@ impl SyncTransport for Flaky {
                 Err(SyncError::Network("connection reset".into()))
             }
             INVALID => Err(SyncError::Invalid("sync_push: bad batch".into())),
+            FULL if records.iter().any(|r| !r.deleted) => Err(SyncError::StorageFull),
             _ => self.inner.push(generation, records).await,
         }
     }
@@ -68,6 +76,14 @@ impl SyncTransport for Flaky {
         self.inner.pull(after, limit).await
     }
     async fn rotate(&self, epoch: u32, h: &[Handout], r: &Handout) -> Result<(), SyncError> {
+        match self.mode.load(Ordering::SeqCst) {
+            ROTATE_FAILS => return Err(SyncError::Network("connection reset".into())),
+            ROTATE_RACE_ONCE => {
+                self.mode.store(NORMAL, Ordering::SeqCst);
+                self.inner.rotate(epoch, h, r).await?;
+            }
+            _ => {}
+        }
         self.inner.rotate(epoch, h, r).await
     }
     async fn trust_get(&self) -> Result<Option<TrustList>, SyncError> {
@@ -177,6 +193,7 @@ impl Dev {
         sessions::create(
             &self.db,
             NewSession {
+                repos: Vec::new(),
                 project_id: p.id,
                 account_id: a.id,
                 client: ClientKind::Claude,
@@ -184,9 +201,13 @@ impl Dev {
                 model: None,
                 worktree_path: None,
                 branch: None,
+                base: None,
+                link: None,
+                nest_parent_id: None,
                 effort: None,
                 permission_mode: None,
                 use_worktree: false,
+                host: None,
                 parent_session_id: None,
             },
         )

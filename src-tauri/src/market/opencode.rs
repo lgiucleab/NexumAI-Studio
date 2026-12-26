@@ -106,9 +106,10 @@ pub fn parse_connectors(text: &str) -> Vec<Item> {
         if let Some(rest) = line.strip_prefix('●') {
             finish(&mut items, &mut target);
             let mut words = rest.split_whitespace().skip(1); // the status mark
-            let (Some(name), status) = (words.next(), words.next()) else {
+            let Some(name) = words.next() else {
                 continue;
             };
+            let status = words.collect::<Vec<_>>().join(" ");
             items.push(Item {
                 id: name.into(),
                 name: name.into(),
@@ -118,7 +119,8 @@ pub fn parse_connectors(text: &str) -> Vec<Item> {
                 },
                 source: "mcp".into(),
                 installed: true,
-                enabled: Some(status != Some("disabled")),
+                enabled: Some(status != "disabled"),
+                health: super::health(&status),
                 ..Item::default()
             });
         } else if let Some(detail) = line.strip_prefix('│') {
@@ -133,7 +135,7 @@ pub fn parse_connectors(text: &str) -> Vec<Item> {
 }
 
 /// `s` without ANSI color sequences (ESC `[` … letter).
-fn strip_ansi(s: &str) -> String {
+pub fn strip_ansi(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let mut chars = s.chars();
     while let Some(c) = chars.next() {

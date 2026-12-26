@@ -1,42 +1,36 @@
 /**
- * What a session card shows in its state slot, and when a session folds into
+ * The mark a session card shows, and when a session folds into
  * a project's "Settled" row. Both use the same 24-hour threshold.
  */
 import { useEffect, useState } from 'react'
+import type { Status } from '../../components/StatusGlyph'
 import type { Session } from '../../lib/api'
 import type { sessionLine } from '../chat/transcript'
 
-/** "Done" and "Settled" both turn into an age after this long. */
+/** A turn's mark goes, and a session settles, after this long. */
 export const DAY_MS = 86_400_000
 
-/** The card's state slot, in priority order. */
-export type CardState =
-  | { kind: 'approval' }
-  | { kind: 'running' }
-  | { kind: 'done' }
-  | { kind: 'age'; ms: number }
-
 /**
- * Picks the state slot: an open permission question, then running, then
- * "done" (last turn ended within 24 h), else the age of the last activity.
- * Stopped and failed sessions count as idle.
+ * The card's mark: an open permission question, then working, then how the last turn ended
+ * (within 24 h), else idle.
  */
 export function cardState(
   s: Session,
   line: ReturnType<typeof sessionLine>,
   lastTurnEndedAt: number | null,
+  failed: boolean,
   now: number
-): CardState {
+): Status {
   if (line?.kind === 'needs') {
-    return { kind: 'approval' }
+    return 'permission'
   }
   if (s.status === 'running') {
-    return { kind: 'running' }
+    return 'working'
   }
   if (lastTurnEndedAt !== null && now - lastTurnEndedAt < DAY_MS) {
-    return { kind: 'done' }
+    return failed ? 'failed' : 'done'
   }
-  return { kind: 'age', ms: Math.max(0, now - (s.lastActivityAt ?? s.createdAt)) }
+  return 'idle'
 }
 
 /** True when the session is idle, has no open question and its last activity is over 24 h old. */

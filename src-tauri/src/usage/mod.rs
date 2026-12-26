@@ -4,8 +4,9 @@
 //! summed per-turn cost of each account's sessions.
 
 pub mod probe;
+pub mod provider_usage;
 
-use crate::events::UsageInfo;
+use crate::events::{LongWindow, UsageInfo, WindowKind};
 use crate::storage::{Db, StorageError, now_ms};
 use chrono::{DateTime, TimeZone, Utc};
 use rusqlite::{OptionalExtension, params};
@@ -35,7 +36,8 @@ pub fn record(
     db.with(|c| {
         c.execute(
             "INSERT INTO usage_snapshots (account_id, ts, status, five_hour_pct, five_hour_resets_at,
-             seven_day_pct, seven_day_resets_at, cost_usd) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+             seven_day_pct, seven_day_resets_at, cost_usd, long_kind, long_pct, long_resets_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
             params![
                 account_id.to_string(),
                 now_ms(),
@@ -44,7 +46,13 @@ pub fn record(
                 ms(usage.five_hour_resets_at),
                 usage.seven_day_pct,
                 ms(usage.seven_day_resets_at),
-                cost_usd
+                cost_usd,
+                usage.long.as_ref().map(|l| match l.kind {
+                    WindowKind::Day => "day",
+                    WindowKind::Month => "month",
+                }),
+                usage.long.as_ref().map(|l| l.pct),
+                ms(usage.long.as_ref().and_then(|l| l.resets_at))
             ],
         )
     })?;
@@ -55,12 +63,20 @@ pub fn record(
 const DAY_MS: i64 = 86_400_000;
 
 /// The snapshot columns, in the order `snapshot` reads them.
-const COLUMNS: &str =
-    "ts, status, five_hour_pct, five_hour_resets_at, seven_day_pct, seven_day_resets_at, cost_usd";
+const COLUMNS: &str = "ts, status, five_hour_pct, five_hour_resets_at, seven_day_pct,
+     seven_day_resets_at, cost_usd, long_kind, long_pct, long_resets_at";
 
 /// Maps a row of `SELECT {COLUMNS}`.
 fn snapshot(r: &rusqlite::Row) -> rusqlite::Result<UsageSnapshot> {
     let time = |v: Option<i64>| v.and_then(|ms| Utc.timestamp_millis_opt(ms).single());
+    let kind: Option<String> = r.get(7)?;
+    let kind = kind.and_then(|k| match k.as_str() {
+        "day" => Some(WindowKind::Day),
+        "month" => Some(WindowKind::Month),
+        _ => None,
+    });
+    let long_pct: Option<f64> = r.get(8)?;
+    let long_at = time(r.get(9)?);
     Ok(UsageSnapshot {
         ts: r.get(0)?,
         status: r.get(1)?,
@@ -69,6 +85,11 @@ fn snapshot(r: &rusqlite::Row) -> rusqlite::Result<UsageSnapshot> {
             five_hour_resets_at: time(r.get(3)?),
             seven_day_pct: r.get(4)?,
             seven_day_resets_at: time(r.get(5)?),
+            long: kind.zip(long_pct).map(|(kind, pct)| LongWindow {
+                kind,
+                pct,
+                resets_at: long_at,
+            }),
         },
         cost_usd: r.get(6)?,
     })
@@ -151,6 +172,11 @@ mod tests {
         let new = UsageInfo {
             five_hour_pct: Some(31.0),
             five_hour_resets_at: Some(reset),
+            long: Some(LongWindow {
+                kind: WindowKind::Month,
+                pct: 57.0,
+                resets_at: Some(reset),
+            }),
             ..Default::default()
         };
         record(&db, a.id, &old, Some("allowed"), None).unwrap();

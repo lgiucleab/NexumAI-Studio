@@ -12,6 +12,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { cn } from '../../lib/cn'
 import { useTranslation } from 'react-i18next'
 import { Dialog, DialogSheetContent, DialogTitle } from '../../components/ui/dialog'
+import { Part } from '../../components/Part'
 import { useBreakpoint } from '../../lib/breakpoint'
 import { RightPanel } from '../changes/RightPanel'
 import { useGitRefresh } from '../changes/useGitRefresh'
@@ -22,16 +23,22 @@ import { useSidebar } from '../../stores/sidebar'
 import { Sidebar } from '../sidebar/Sidebar'
 import { ApproveDevice } from '../sync/ApproveDevice'
 import { SyncDialog } from '../sync/SyncSettings'
-import { UpgradeDialog } from '../pro/UpgradeDialog'
 import { Toaster } from '../../components/ui/sonner'
 import { AppRail } from './AppRail'
 import { isRailPage } from '../rail/pages'
 import { StatusBar } from './StatusBar'
 import { startAwake } from '../statusbar/awake'
 import { startPorts } from '../statusbar/portScan'
+import { startResources } from '../statusbar/resources'
+import { startLive } from '../statusbar/live'
 import { startAppMenu } from '../appmenu/native'
+import { startBots } from '../bots/says'
+import { startBuffers } from '../files/closing'
+import { UnsavedDialog } from '../files/UnsavedDialog'
+import { usePrRefresh } from '../scm/prs'
 import { Titlebar } from './Titlebar'
 import { WindowButtons } from './WindowButtons'
+import { QuitDialog } from '../quit/QuitDialog'
 import { UpdateBanner } from '../updates/UpdateBanner'
 import { useUpdates } from '../updates/store'
 
@@ -39,15 +46,20 @@ import { useUpdates } from '../updates/store'
 export function Shell({ main }: { main: ReactNode }) {
   const { t } = useTranslation()
   useGitRefresh()
+  usePrRefresh()
   // Update by itself shortly after launch, once startup work has settled; a window
   // left open for days looks again every 6 hours and offers the banner.
   // The keep-awake choice reaches the backend even with the status bar hidden.
   useEffect(startAwake, [])
   useEffect(startPorts, [])
+  useEffect(startResources, [])
+  useEffect(startLive, [])
   useEffect(startAppMenu, [])
+  useEffect(startBots, [])
+  useEffect(startBuffers, [])
   useEffect(() => {
     const id = setTimeout(() => void useUpdates.getState().autoUpdate(), 10_000)
-    const again = setInterval(() => void useUpdates.getState().checkNow(false), 6 * 60 * 60 * 1000)
+    const again = setInterval(() => void useUpdates.getState().lookAgain(), 6 * 60 * 60 * 1000)
     return () => {
       clearTimeout(id)
       clearInterval(again)
@@ -95,11 +107,17 @@ export function Shell({ main }: { main: ReactNode }) {
             <Dialog open={drawer} onOpenChange={setDrawer}>
               <DialogSheetContent aria-describedby={undefined}>
                 <DialogTitle className="sr-only">{t('shell.navigation')}</DialogTitle>
-                <Sidebar />
+                <Part>
+                  <Sidebar />
+                </Part>
               </DialogSheetContent>
             </Dialog>
           ) : (
-            !railPage && <Sidebar />
+            !railPage && (
+              <Part>
+                <Sidebar />
+              </Part>
+            )
           )}
           {/* The card: flush at the top, joined to the open right panel's seam, inset from
             the frame's left edge when no sidebar shows (Orca's [data-shell-card] rules). */}
@@ -123,12 +141,21 @@ export function Shell({ main }: { main: ReactNode }) {
             {main}
           </main>
           {/* Beside the main area it would leave ~75px at phone width. */}
-          {work && !phone && <RightPanel />}
+          {work && !phone && (
+            <Part>
+              <RightPanel />
+            </Part>
+          )}
         </div>
-        {!phone && <StatusBar />}
+        {!phone && (
+          <Part quiet>
+            <StatusBar />
+          </Part>
+        )}
       </div>
       <SyncDialog />
-      <UpgradeDialog />
+      <UnsavedDialog />
+      <QuitDialog />
       <ApproveDevice />
       <Toaster />
     </div>

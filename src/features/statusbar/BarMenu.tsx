@@ -4,7 +4,7 @@
  * CLIs that have an account. Keep-awake and the pet are not in it (as Orca).
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
-import { Cloud, Plug } from 'lucide-react'
+import { Activity, Cloud, Plug } from 'lucide-react'
 import type { TFunction } from 'i18next'
 import type { ClientKind } from '../../lib/api'
 import { useTranslation } from 'react-i18next'
@@ -25,20 +25,27 @@ export type MenuPoint = { x: number; y: number } | null
 export function useOfferedItems(): BarItem[] {
   const accounts = useApp((s) => s.accounts)
   return BAR_ITEMS.filter(
-    (id) => id === 'ports' || id === 'sync' || accounts.some((a) => a.client === id)
+    (id) =>
+      id === 'resources' || id === 'ports' || id === 'sync' || accounts.some((a) => a.client === id)
   )
 }
 
 /** An item's icon. */
 export function ItemIcon({ id }: { id: BarItem }) {
+  if (id === 'resources') {
+    return <Activity className="size-3.5" />
+  }
   if (id === 'ports') {
     return <Plug className="size-3.5" />
   }
   return id === 'sync' ? <Cloud className="size-3.5" /> : <ClientBadge client={id} size={14} />
 }
 
-/** An item's name: "Claude Usage", "Ports", "Sync". */
+/** An item's name: "Claude Usage", "Resources", "Ports", "Sync". */
 export function itemLabel(id: BarItem, t: TFunction): string {
+  if (id === 'resources') {
+    return t('statusBar.resources.title')
+  }
   if (id === 'ports') {
     return t('statusBar.item.ports')
   }

@@ -19,6 +19,19 @@ fn csp_blocks_objects_and_base() {
     }
 }
 
+/// A frame shows untrusted pages (MCP Apps): led to a web address, one could carry data out in
+/// its URL; led to Nexum's own page, it would run Nexum in a frame.
+#[test]
+fn csp_frames_show_only_the_sealed_scheme() {
+    let csp = csp();
+    let frames: Vec<&str> = csp
+        .split(';')
+        .map(str::trim)
+        .filter(|d| d.starts_with("frame-src"))
+        .collect();
+    assert_eq!(frames, ["frame-src mcpapp: http://mcpapp.localhost"]);
+}
+
 #[test]
 fn csp_scripts_allow_webassembly_but_never_eval_or_inline() {
     let csp = csp();

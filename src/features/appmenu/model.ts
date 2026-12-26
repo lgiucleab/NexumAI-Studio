@@ -1,15 +1,20 @@
 /**
  * The app menu (Orca's `register-app-menu.ts`), as data: one tree, drawn
  * natively on macOS and by the ≡ button on Windows and Linux. Only what
- * Nexum has: no Quit Completely (needs the nexumd daemon), Reload, DevTools
- * or Move to New Window.
+ * Nexum has: no Reload, DevTools or Move to New Window.
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
 import type { TFunction } from 'i18next'
 import type { MenuNode, NativeRole } from '../../lib/api'
+import { keysOf, useKeys, type KeyCommand } from '../../lib/keyboard/shortcuts'
 
 /** What the menu shows that can change while the app runs. */
-export type MenuState = { mac: boolean; statusBar: boolean }
+export type MenuState = {
+  mac: boolean
+  statusBar: boolean
+  /** Quitting may have to say something first (`quit/store.ts`). */
+  quitAsks?: boolean
+}
 
 /** An item of Nexum's; `checked` makes it a checkbox. */
 const item = (
@@ -34,11 +39,18 @@ const sub = (label: string, items: MenuNode[], window = false): MenuNode => ({
 const SEP: MenuNode = { kind: 'separator' }
 
 /** The whole menu bar, translated, for this OS and state. */
-export function buildMenu(t: TFunction, s: MenuState): MenuNode[] {
+export function buildMenu(
+  t: TFunction,
+  s: MenuState,
+  { changed, recording } = useKeys.getState()
+): MenuNode[] {
+  // While keys are recorded the menu must not take them.
+  const keys = (id: KeyCommand) => (recording ? null : keysOf(id, changed))
   const app = t('app.title')
   const about = item('about', t('appMenu.about', { app }))
   const updates = item('updates', t('appMenu.checkUpdates'))
-  const settings = item('settings', t('appMenu.settings'), 'CmdOrCtrl+,')
+  const quitAll = item('quitAll', t('quit.completely'))
+  const settings = item('settings', t('appMenu.settings'), keys('settings'))
   const appMenu = sub(app, [
     about,
     updates,
@@ -50,9 +62,13 @@ export function buildMenu(t: TFunction, s: MenuState): MenuNode[] {
     native('hideOthers', t('appMenu.hideOthers')),
     native('showAll', t('appMenu.showAll')),
     SEP,
-    native('quit', t('appMenu.quit', { app }))
+    // The system's own item quits even when the page hangs, but can't ask.
+    s.quitAsks
+      ? item('quit', t('appMenu.quit', { app }), 'CmdOrCtrl+Q')
+      : native('quit', t('appMenu.quit', { app })),
+    quitAll
   ])
-  const file = sub(t('appMenu.file'), [settings, SEP, native('quit', t('appMenu.exit'))])
+  const file = sub(t('appMenu.file'), [settings, SEP, native('quit', t('appMenu.exit')), quitAll])
   const edit = sub(t('appMenu.edit'), [
     native('undo', t('appMenu.undo')),
     native('redo', t('appMenu.redo')),
@@ -63,17 +79,18 @@ export function buildMenu(t: TFunction, s: MenuState): MenuNode[] {
     native('selectAll', t('appMenu.selectAll'))
   ])
   const view = sub(t('appMenu.view'), [
-    item('zoomReset', t('appMenu.resetSize'), 'CmdOrCtrl+0'),
-    item('zoomIn', t('appMenu.zoomIn'), 'CmdOrCtrl+='),
-    item('zoomOut', t('appMenu.zoomOut'), 'CmdOrCtrl+-'),
+    item('zoomReset', t('appMenu.resetSize'), keys('zoomReset')),
+    item('zoomIn', t('appMenu.zoomIn'), keys('zoomIn')),
+    item('zoomOut', t('appMenu.zoomOut'), keys('zoomOut')),
     SEP,
-    item('jump', t('appMenu.jump'), 'CmdOrCtrl+K'),
+    item('jump', t('appMenu.jump'), keys('jump')),
+    item('quickOpen', t('appMenu.quickOpen'), keys('quickOpen')),
     SEP,
     native('fullscreen', t('appMenu.fullscreen')),
     SEP,
     sub(t('appMenu.appearance'), [
-      item('sidebar', t('appMenu.leftSidebar'), 'CmdOrCtrl+B'),
-      item('rightPanel', t('appMenu.rightSidebar')),
+      item('sidebar', t('appMenu.leftSidebar'), keys('sidebar')),
+      item('rightPanel', t('appMenu.rightSidebar'), keys('rightPanel')),
       item('statusBar', t('appMenu.statusBar'), null, s.statusBar)
     ])
   ])
@@ -93,22 +110,4 @@ export function buildMenu(t: TFunction, s: MenuState): MenuNode[] {
     ...(s.mac ? [] : [SEP, about, updates])
   ])
   return s.mac ? [appMenu, edit, view, window, help] : [file, edit, view, window, help]
-}
-
-/** A Tauri accelerator as this OS writes it: ⇧⌘Z on macOS, Ctrl+Shift+Z elsewhere. */
-export function accelText(accel: string, mac: boolean): string {
-  if (!mac) {
-    return accel.replace('CmdOrCtrl', 'Ctrl')
-  }
-  const parts = accel.split('+')
-  const key = parts.pop() ?? ''
-  const glyph: Record<string, string> = { Shift: '⇧', Alt: '⌥', CmdOrCtrl: '⌘', Ctrl: '⌃' }
-  // macOS lists modifiers as ⌃⌥⇧⌘.
-  const order = ['Ctrl', 'Alt', 'Shift', 'CmdOrCtrl']
-  return (
-    order
-      .filter((m) => parts.includes(m))
-      .map((m) => glyph[m])
-      .join('') + key
-  )
 }

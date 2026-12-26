@@ -11,17 +11,19 @@ import { useTranslation } from 'react-i18next'
 import * as api from '../../lib/api'
 import {
   activeTab,
-  chatAccounts,
   findSession,
   focusedContent,
   shownSideChat,
   sideKey,
   useApp,
   useAppQuiet,
-  type State
+  type State,
+  accountsBeside,
+  accountOf
 } from '../../stores/app'
 import { ChatTranscript } from '../chat/ChatTranscript'
 import { ConfirmStop, Empty } from '../chat/ChatView'
+import { FollowUpList, useComposerQueue } from '../queue/FollowUps'
 import { Composer, type Options } from '../chat/Composer'
 import { fillComposer } from '../chat/mentions'
 import { buildTranscript, contextUse } from '../chat/transcript'
@@ -76,7 +78,8 @@ function SideChat({ mainKey }: { mainKey: string }) {
   const { stop, answer, setOptions, sendSide, newSideChat, openAsChat } = state
   const main = findSession(state, mainKey)
   const side = shownSideChat(state, mainKey)
-  const accounts = chatAccounts(state.accounts)
+  const followUps = useComposerQueue(side ?? undefined)
+  const accounts = accountsBeside(state, main?.accountId)
   // The blank side chat's picks: the main chat's account preselected (never switched by itself).
   const [draft, setDraft] = useState({
     accountId: main?.accountId ?? accounts[0]?.id ?? null,
@@ -108,12 +111,13 @@ function SideChat({ mainKey }: { mainKey: string }) {
     )
   }
 
-  const account = state.accounts.find((a) => a.id === (side ? side.accountId : draft.accountId))
+  const account = accountOf(state, side ? side.accountId : draft.accountId)
   const options: Options = side
     ? { model: side.model, effort: side.effort, permissionMode: side.permissionMode }
     : draft
   const running = side?.status === 'running'
-  const composerId = side?.id ?? `side:${mainKey}`
+  // One box for the main chat's side chats: its text stays when the first message makes one.
+  const composerId = `side:${mainKey}`
   const projectId = main?.projectId ?? mainKey.slice(2)
   const toMain = mainComposer(state)
 
@@ -163,7 +167,7 @@ function SideChat({ mainKey }: { mainKey: string }) {
           client={side.client}
           jumpTo={state.jump?.sessionId === side.id ? state.jump.index : undefined}
           onJumped={state.clearJump}
-          onAnswer={(id, d) => void answer(side.id, id, d)}
+          onAnswer={(id, d, a) => void answer(side.id, id, d, a)}
           onSendText={
             toMain
               ? (text) => {
@@ -179,7 +183,7 @@ function SideChat({ mainKey }: { mainKey: string }) {
         <Empty text={t('sidechat.empty')} />
       )}
       {options.permissionMode !== PLAN && (
-        <p className="mx-3 mb-2 text-[12.5px] text-caution">{t('sidechat.editsNote')}</p>
+        <p className="mx-3 mb-2 text-[13px] text-caution">{t('sidechat.editsNote')}</p>
       )}
       {main && (
         <div className="mx-3 mb-1.5">
@@ -187,12 +191,13 @@ function SideChat({ mainKey }: { mainKey: string }) {
             type="button"
             disabled={asking || !account}
             onClick={() => void ask()}
-            className="rounded-full border border-input px-2.5 py-0.5 text-[12.5px] text-muted-foreground hover:bg-default hover:text-foreground disabled:opacity-50"
+            className="rounded-full border border-input px-2.5 py-0.5 text-[13px] text-muted-foreground hover:bg-default hover:text-foreground disabled:opacity-50"
           >
             {asking ? t('sidechat.asking') : t('sidechat.ask')}
           </button>
         </div>
       )}
+      {side && <FollowUpList session={side} />}
       {/* Esc (unless the composer's own menu took it) goes back to the main chat. */}
       <div
         onKeyDown={(e) => {
@@ -202,10 +207,14 @@ function SideChat({ mainKey }: { mainKey: string }) {
         }}
       >
         <Composer
+          followUps={followUps}
           account={account}
           accounts={accounts}
           isDraft={!side}
           id={composerId}
+          initialText={state.prefill[composerId]}
+          initialFiles={state.prefillFiles[composerId]}
+          onLeave={(text, files) => state.keepTyped(composerId, text, files)}
           running={running}
           options={options}
           context={context}

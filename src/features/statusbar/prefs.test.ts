@@ -7,10 +7,10 @@ beforeEach(() => {
   useBar.setState(loadBar())
 })
 
-test('every item is on by default, the bar shows, and usage is compact and used', () => {
+test('every item but Resources is on by default, the bar shows, and usage is compact and used', () => {
   expect(useBar.getState()).toMatchObject({
     visible: true,
-    items: BAR_ITEMS,
+    items: BAR_ITEMS.filter((id) => id !== 'resources'),
     mode: 'compact',
     show: 'used'
   })
@@ -26,10 +26,21 @@ test('toggling an item hides it, toggling again brings it back, and it is saved'
 
 test('a broken saved value falls back to the defaults', () => {
   localStorage.setItem('nexum.statusBar', '{nope')
-  expect(loadBar().items).toEqual(BAR_ITEMS)
+  expect(loadBar().items).toEqual(BAR_ITEMS.filter((id) => id !== 'resources'))
 })
 
 test('other choices are saved too', () => {
   setBar({ visible: false, mode: 'detailed', show: 'left' })
   expect(loadBar()).toMatchObject({ visible: false, mode: 'detailed', show: 'left' })
+})
+
+test('items newer than the saved list show; hidden ones stay hidden', () => {
+  localStorage.setItem('nexum.statusBar', JSON.stringify({ items: ['claude', 'sync'] }))
+  const { items } = loadBar()
+  expect(items).toContain('cursor')
+  expect(items).not.toContain('codex')
+  expect(items).not.toContain('resources')
+  useBar.setState(loadBar())
+  toggleItem('cursor')
+  expect(loadBar().items).not.toContain('cursor')
 })

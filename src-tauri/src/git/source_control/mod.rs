@@ -9,7 +9,7 @@ use super::{
     GitError, GitStatus, NETWORK_TIMEOUT, READ_TIMEOUT, WRITE_TIMEOUT, review, run, run_full,
     status,
 };
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use std::collections::HashMap;
 use std::ffi::OsStr;
 use std::path::Path;
@@ -42,6 +42,9 @@ pub async fn status_full(dir: &Path) -> Result<Option<GitStatus>, GitError> {
     for f in &mut st.files {
         f.lines_staged = f.index.and(staged.get(&f.path).copied());
         f.lines_work = f.work.filter(|w| *w != '?').and(work.get(&f.path).copied());
+    }
+    if st.upstream.is_none() {
+        st.no_remote = run(dir, &["remote"], READ_TIMEOUT).await?.trim().is_empty();
     }
     if st.upstream.is_some() && st.has_commits {
         // Exit 0: HEAD is an ancestor of (or is) the upstream.
@@ -145,7 +148,8 @@ pub async fn unstage(dir: &Path, paths: &[String]) -> Result<(), GitError> {
 }
 
 /// Throws away the unstaged side of `paths`: tracked files go back to the
-/// staged version (`restore --worktree`), untracked ones are deleted (`clean`).
+/// staged version (`restore --worktree`), untracked ones are deleted (`clean`). A repository
+/// inside this one stays, its commits may be nowhere else: the error then names it.
 pub async fn discard(dir: &Path, paths: &[String]) -> Result<(), GitError> {
     checked(paths)?;
     let st = status(dir).await?.ok_or(GitError::NotRepo)?;
@@ -161,13 +165,18 @@ pub async fn discard(dir: &Path, paths: &[String]) -> Result<(), GitError> {
         .partition(|p| untracked.contains(p.as_str()));
     with_paths(dir, &["restore", "--worktree"], &tracked).await?;
     // `clean` takes no pathspec file: paths as arguments, in chunks under any OS's limit.
-    // -f twice also removes nested repositories' files; no -x: ignored files stay.
+    // -f only once: twice would also delete nested repositories. No -x: ignored files stay.
     let top = review::top(dir).await?;
     for chunk in new.chunks(200) {
         let specs: Vec<String> = chunk.iter().map(|p| format!(":(top,literal){p}")).collect();
-        let mut args = vec!["clean", "-f", "-f", "-q", "--"];
+        let mut args = vec!["clean", "-f", "-q", "--"];
         args.extend(specs.iter().map(String::as_str));
         run(&top, &args, WRITE_TIMEOUT).await?;
+    }
+    // Git lists each file of a new folder, but a repository or worktree as one "folder/".
+    let nested: Vec<&str> = new.iter().filter_map(|p| p.strip_suffix('/')).collect();
+    if !nested.is_empty() {
+        return Err(GitError::NestedRepo(nested.join(", ")));
     }
     Ok(())
 }
@@ -210,13 +219,24 @@ pub enum PushMode {
     ForceWithLease,
 }
 
-/// Pushes HEAD to origin, setting the upstream (Orca's push).
+/// The remote the branch is pushed to: its `pushRemote` (a task folder's repository can have
+/// one, and users set it for forks), else origin.
+pub(in crate::git) async fn push_remote(dir: &Path) -> String {
+    let branch = run(dir, &["symbolic-ref", "--short", "HEAD"], READ_TIMEOUT).await;
+    let key = format!("branch.{}.pushRemote", branch.unwrap_or_default().trim());
+    run(dir, &["config", "--get", &key], READ_TIMEOUT)
+        .await
+        .map_or_else(|_| "origin".into(), |r| r.trim().to_owned())
+}
+
+/// Pushes HEAD to its remote, setting the upstream (Orca's push).
 pub async fn push(dir: &Path, mode: PushMode) -> Result<(), GitError> {
     let mut args = vec!["push"];
     if mode == PushMode::ForceWithLease {
         args.push("--force-with-lease");
     }
-    args.extend(["--set-upstream", "origin", "HEAD"]);
+    let remote = push_remote(dir).await;
+    args.extend(["--set-upstream", &remote, "HEAD"]);
     run(dir, &args, NETWORK_TIMEOUT).await.map(|_| ())
 }
 
@@ -266,113 +286,19 @@ fn needs_reconcile_policy(msg: &str) -> bool {
     m.contains("need to specify how to reconcile") || m.contains("divergent branches")
 }
 
-/// A pull request's state as the panel shows it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub enum PrState {
-    Open,
-    Draft,
-    Merged,
-    Closed,
-}
-
-/// The rolled-up state of a PR's checks.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub enum Checks {
-    None,
-    Pending,
-    Passing,
-    Failing,
-}
-
-/// The branch's pull request.
-#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
-pub struct PrInfo {
-    pub number: u32,
-    pub url: String,
-    pub state: PrState,
-    pub checks: Checks,
-}
-
-/// `gh pr view --json number,url,state,isDraft,statusCheckRollup`, read.
-pub fn parse_pr(json: &str) -> Option<PrInfo> {
-    let v: serde_json::Value = serde_json::from_str(json).ok()?;
-    let state = match (
-        v["state"].as_str()?,
-        v["isDraft"].as_bool().unwrap_or(false),
-    ) {
-        ("MERGED", _) => PrState::Merged,
-        ("CLOSED", _) => PrState::Closed,
-        (_, true) => PrState::Draft,
-        _ => PrState::Open,
-    };
-    let runs = v["statusCheckRollup"]
-        .as_array()
-        .cloned()
-        .unwrap_or_default();
-    // A check run has status/conclusion; a commit status context has state.
-    let outcome = |c: &serde_json::Value| {
-        c["conclusion"]
-            .as_str()
-            .or(c["state"].as_str())
-            .unwrap_or("")
-            .to_string()
-    };
-    let failed = |o: &str| {
-        matches!(
-            o,
-            "FAILURE" | "ERROR" | "CANCELLED" | "TIMED_OUT" | "ACTION_REQUIRED" | "STARTUP_FAILURE"
-        )
-    };
-    let checks = if runs.iter().any(|c| failed(&outcome(c))) {
-        Checks::Failing
-    } else if runs.iter().any(|c| {
-        let o = outcome(c);
-        o.is_empty()
-            || matches!(o.as_str(), "PENDING" | "EXPECTED")
-            || c["status"].as_str().is_some_and(|s| s != "COMPLETED")
-    }) {
-        Checks::Pending
-    } else if runs.is_empty() {
-        Checks::None
-    } else {
-        Checks::Passing
-    };
-    Some(PrInfo {
-        number: v["number"].as_u64()? as u32,
-        url: v["url"].as_str()?.to_string(),
-        state,
-        checks,
-    })
-}
-
-/// The current branch's PR, if gh knows one; None also when gh is missing or signed out.
-pub async fn pr_info(dir: &Path) -> Option<PrInfo> {
-    let args = [
-        "pr",
-        "view",
-        "--json",
-        "number,url,state,isDraft,statusCheckRollup",
-    ];
-    let args: Vec<&OsStr> = args.iter().map(OsStr::new).collect();
-    let out = run_full(OsStr::new("gh"), dir, &args, NETWORK_TIMEOUT, None)
-        .await
-        .ok()?;
-    parse_pr(&out)
-}
-
-/// The branch a new PR goes into by default: origin's default branch, else `main`.
+/// The branch a new PR goes into by default: its remote's default branch, else `main`.
 pub async fn default_base(dir: &Path) -> String {
-    run(
-        dir,
-        &["symbolic-ref", "--short", "refs/remotes/origin/HEAD"],
-        READ_TIMEOUT,
-    )
-    .await
-    .ok()
-    .and_then(|r| r.trim().strip_prefix("origin/").map(str::to_string))
-    .unwrap_or_else(|| "main".into())
+    let remote = push_remote(dir).await;
+    let head = format!("refs/remotes/{remote}/HEAD");
+    run(dir, &["symbolic-ref", "--short", &head], READ_TIMEOUT)
+        .await
+        .ok()
+        .and_then(|r| {
+            r.trim()
+                .strip_prefix(&format!("{remote}/"))
+                .map(str::to_string)
+        })
+        .unwrap_or_else(|| "main".into())
 }
 
 /// What the Create PR composer sends.
@@ -384,7 +310,21 @@ pub struct NewPr {
     pub draft: bool,
 }
 
-/// Pushes the branch (setting its upstream) and opens a PR with gh; returns its URL.
+/// Whether the branch's own remote branch has its last commit, as of the last push or fetch.
+async fn published(dir: &Path) -> bool {
+    let branch = run(dir, &["symbolic-ref", "--short", "HEAD"], READ_TIMEOUT).await;
+    let name = format!(
+        "refs/remotes/{}/{}",
+        push_remote(dir).await,
+        branch.unwrap_or_default().trim()
+    );
+    let there = run(dir, &["rev-parse", "--verify", "-q", &name], READ_TIMEOUT).await;
+    let here = run(dir, &["rev-parse", "HEAD"], READ_TIMEOUT).await;
+    matches!((there, here), (Ok(there), Ok(here)) if there == here)
+}
+
+/// Pushes the branch (setting its upstream) if its remote lacks the last commit, so a push hook
+/// doesn't run twice, and opens a PR with gh; returns its URL.
 pub async fn pr_create(dir: &Path, pr: &NewPr) -> Result<String, GitError> {
     let gh = OsStr::new("gh");
     run_full(gh, dir, &[OsStr::new("--version")], READ_TIMEOUT, None)
@@ -396,7 +336,9 @@ pub async fn pr_create(dir: &Path, pr: &NewPr) -> Result<String, GitError> {
                 e
             }
         })?;
-    push(dir, PushMode::Plain).await?;
+    if !published(dir).await {
+        push(dir, PushMode::Plain).await?;
+    }
     let mut args = vec![
         "pr", "create", "--title", &pr.title, "--body", &pr.body, "--base", &pr.base,
     ];

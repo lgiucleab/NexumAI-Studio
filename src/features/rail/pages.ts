@@ -11,8 +11,10 @@ import { useApp } from '../../stores/app'
 export const RAIL_PAGES = [
   'activity',
   'tasks',
+  'automations',
   'compare',
   'teams',
+  'bots',
   'usage',
   'plugins',
   'skills',
@@ -21,11 +23,16 @@ export const RAIL_PAGES = [
 /** One rail page. */
 export type RailPageId = (typeof RAIL_PAGES)[number]
 
-/** Pinned until the user changes it: the spec's main pages. */
-const DEFAULT_PINNED: RailPageId[] = ['activity', 'tasks', 'compare', 'teams']
+/** Pinned until the user changes it, on installs from before the UI audit. */
+const DEFAULT_PINNED: RailPageId[] = ['activity', 'tasks', 'automations', 'compare', 'teams']
+/** What a new install starts with; the others are under More. */
+const NEW_PINNED: RailPageId[] = ['activity', 'tasks', 'usage', 'plugins']
 const STORAGE_KEY = 'nexum.railPinned'
-/** Set once the saved pins say whether Activity (added in Phase 3) is pinned. */
-const ACTIVITY_KNOWN_KEY = 'nexum.railActivityKnown'
+/** Pages added since pins are saved, and what is set once the saved pins say whether each is one. */
+const ADDED: [RailPageId, string][] = [
+  ['activity', 'nexum.railActivityKnown'],
+  ['automations', 'nexum.railAutomationsKnown']
+]
 const listeners = new Set<() => void>()
 
 /** Whether a screen name is a rail page. */
@@ -38,9 +45,9 @@ export function pinnedPages(): RailPageId[] {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')
     if (Array.isArray(saved)) {
-      // Pins saved before Activity existed get it pinned, as a new install does.
-      const activity = localStorage.getItem(ACTIVITY_KNOWN_KEY) !== '1'
-      return RAIL_PAGES.filter((p) => saved.includes(p) || (activity && p === 'activity'))
+      // Pins saved before a page existed get it pinned, as a new install does.
+      const added = ADDED.filter(([, key]) => localStorage.getItem(key) !== '1').map(([p]) => p)
+      return RAIL_PAGES.filter((p) => saved.includes(p) || added.includes(p))
     }
   } catch {
     // A damaged value falls back to the defaults.
@@ -56,14 +63,21 @@ export function setPinned(page: RailPageId, pinned: boolean) {
   } else {
     now.delete(page)
   }
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(RAIL_PAGES.filter((p) => now.has(p))))
-  localStorage.setItem(ACTIVITY_KNOWN_KEY, '1')
-  snapshot = null
+  save(RAIL_PAGES.filter((p) => now.has(p)))
+}
+
+/** Gives a new install its rail. */
+export const pinForNewInstall = () => save(NEW_PINNED)
+
+/** Keeps the pins and shows them. */
+function save(pages: RailPageId[]) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(pages))
+  ADDED.forEach(([, key]) => localStorage.setItem(key, '1'))
   listeners.forEach((l) => l())
 }
 
 // The same array until the pins change, as useSyncExternalStore needs.
-let snapshot: RailPageId[] | null = null
+let snapshot: RailPageId[] = []
 
 /** The pinned pages, re-rendering when they change. */
 export function usePinnedPages(): RailPageId[] {
@@ -72,7 +86,10 @@ export function usePinnedPages(): RailPageId[] {
       listeners.add(fn)
       return () => void listeners.delete(fn)
     },
-    () => (snapshot ??= pinnedPages())
+    () => {
+      const now = pinnedPages()
+      return now.join() === snapshot.join() ? snapshot : (snapshot = now)
+    }
   )
 }
 

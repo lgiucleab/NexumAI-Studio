@@ -15,7 +15,7 @@ use futures_util::{SinkExt, StreamExt};
 use serde::Serialize;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager};
-use tokio::sync::{broadcast, mpsc};
+use tokio::sync::{broadcast, mpsc, watch};
 use tokio_tungstenite::connect_async;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
@@ -112,6 +112,8 @@ impl Phones {
 pub struct PhoneControl {
     task: Mutex<Option<tauri::async_runtime::JoinHandle<()>>>,
     pub phones: Arc<Phones>,
+    /// The chat last written in here, and whether it still is, for the phones.
+    pub typing: watch::Sender<Option<(Uuid, bool)>>,
 }
 
 impl PhoneControl {
@@ -218,9 +220,10 @@ async fn connection(
     };
     let (mut tx, mut rx) = ws.split();
     let mut feed = ready.sessions.subscribe();
+    let mut typing = app.state::<PhoneControl>().typing.subscribe();
     let (replies, mut outbox) = mpsc::channel::<Value>(64);
     let reopen_at = refresh_deadline(lifetime(&token));
-    let send = |v: &Value| Message::text(key.seal(Dir::ToPhone, v, now_ms()));
+    let send = |v: &Value| protocol::frame(key, v, now_ms()).map(Message::text);
     // Phones ask for history again after a reconnect, which refills this.
     let mut watch = protocol::Watch::default();
     loop {
@@ -237,6 +240,11 @@ async fn connection(
                         Some("hello" | "ping") => {
                             if phones.note(&m, now_ms()) {
                                 let _ = app.emit("phone://changed", ());
+                            }
+                        }
+                        Some("typing") => {
+                            if let Some((id, on)) = protocol::typing_of(&m) {
+                                let _ = app.emit("phone://typing", json!({"id": id, "on": on}));
                             }
                         }
                         // Run off the loop: a send can take a while to start its CLI.
@@ -260,26 +268,36 @@ async fn connection(
                 Some(Ok(_)) => {}
             },
             Some(r) = outbox.recv() => {
-                if tx.send(send(&r)).await.is_err() { return Some(true) }
+                if let Some(m) = send(&r) && tx.send(m).await.is_err() { return Some(true) }
+            }
+            Ok(()) = typing.changed() => {
+                let said = *typing.borrow_and_update();
+                if let Some((id, on)) = said
+                    && watch.wants(id)
+                    && let Some(m) = send(&protocol::typing(id, on))
+                    && tx.send(m).await.is_err()
+                {
+                    return Some(true);
+                }
             }
             ev = feed.recv() => {
                 let frames = match ev {
                     Ok((id, e)) => {
                         let mut f = Vec::new();
-                        if watch.wants(id) {
+                        if watch.wants(id) && !protocol::behind(&e) {
                             f.push(json!({"type": "event", "id": id, "event": protocol::for_phone(&e)}));
                         }
                         if changes_state(&e) {
-                            f.push(json!({"type": "sessions", "sessions": desk.sessions()}));
+                            f.push(protocol::session_list(desk.sessions()));
                         }
                         f
                     }
                     // Missed events: the list is the part that must stay right.
-                    Err(broadcast::error::RecvError::Lagged(_)) => vec![json!({"type": "sessions", "sessions": desk.sessions()})],
+                    Err(broadcast::error::RecvError::Lagged(_)) => vec![protocol::session_list(desk.sessions())],
                     Err(broadcast::error::RecvError::Closed) => return Some(true),
                 };
                 for f in frames {
-                    if tx.send(send(&f)).await.is_err() { return Some(true) }
+                    if let Some(m) = send(&f) && tx.send(m).await.is_err() { return Some(true) }
                 }
             }
             _ = tokio::time::sleep_until(reopen_at) => {
@@ -299,6 +317,7 @@ fn changes_state(e: &AgentEvent) -> bool {
         e,
         AgentEvent::UserMessage { .. }
             | AgentEvent::TurnEnd { .. }
+            | AgentEvent::Idle
             | AgentEvent::PermissionRequest { .. }
             | AgentEvent::PermissionAnswered { .. }
             | AgentEvent::Exited { .. }
@@ -330,8 +349,10 @@ impl Desk for AppDesk {
             let mut out = Vec::new();
             for p in projects::list(&r.db).unwrap_or_default() {
                 for s in sessions::list(&r.db, p.id).unwrap_or_default() {
-                    // Handed-off and synced sessions can't be continued here.
-                    if s.handed_to.is_some() || s.origin_device.is_some() {
+                    // Handed-off and synced sessions can't be continued here;
+                    // archived ones the user put away.
+                    if s.handed_to.is_some() || s.origin_device.is_some() || s.archived_at.is_some()
+                    {
                         continue;
                     }
                     let state = if r.sessions.waiting(s.id) {
@@ -397,6 +418,20 @@ impl Desk for AppDesk {
         let r = state.0.as_ref().map_err(|e| e.code.clone())?;
         r.sessions
             .answer_permission(id, &request, decision)
+            .await
+            .map_err(|e| ApiError::from(e).code)
+    }
+
+    async fn answer_question(
+        &self,
+        id: Uuid,
+        request: String,
+        answers: Vec<Vec<String>>,
+    ) -> Result<(), String> {
+        let state = self.app.state::<AppState>();
+        let r = state.0.as_ref().map_err(|e| e.code.clone())?;
+        r.sessions
+            .answer_question(id, &request, answers)
             .await
             .map_err(|e| ApiError::from(e).code)
     }

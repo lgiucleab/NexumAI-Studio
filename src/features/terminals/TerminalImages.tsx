@@ -53,7 +53,7 @@ function Chip({ image, onOpen }: { image: TermImage; onOpen: () => void }) {
         <button
           type="button"
           onClick={onOpen}
-          className="flex h-5 max-w-32 min-w-0 items-center gap-1 rounded-[5px] bg-default px-1.5 text-[11.5px] text-foreground hover:bg-muted"
+          className="flex h-6 max-w-32 min-w-0 items-center gap-1 rounded-[5px] bg-default px-1.5 text-[12px] text-foreground hover:bg-muted"
         >
           <ImageIcon className="size-3 shrink-0" aria-hidden />
           <span className="truncate">{name}</span>

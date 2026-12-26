@@ -4,6 +4,7 @@
  * exactly like the live one did.
  */
 import type { AgentEvent, AttachmentRef, StoredMessage, TeamRole } from '../../lib/api'
+import { questionsOf } from './questions'
 
 /** An event with the time Nexum got it (stored createdAt, or Date.now() when live). */
 export type TimedEvent = { event: AgentEvent; at: number }
@@ -41,7 +42,11 @@ export type Item =
       attachments: AttachmentRef[]
       /** The team agent it was handed over from. */
       from?: TeamRole
+      /** Stop may have come before the agent read it. */
+      unread?: boolean
     }
+  /** Messages stopped before the agent read them: they wait in the queue again. */
+  | { kind: 'putBack'; key: string; count: number }
   | { kind: 'text'; key: string; text: string }
   /** All tool uses of one turn, in one fold; placed where the first one was. */
   | {
@@ -54,6 +59,8 @@ export type Item =
       tools: ToolEntry[]
       /** The files the turn's tools changed, one diff per edit, after the tool rows. */
       diffs: { key: string; path: string; unified: string }[]
+      /** The subagents it started, by id (`activity` has the rest). */
+      agents?: string[]
     }
   | {
       kind: 'permission'
@@ -63,6 +70,8 @@ export type Item =
       input: unknown
       state: PermissionState
       automatic: boolean
+      /** What a question was answered with, one list per question. */
+      answers: string[][]
       at: number
     }
   | {
@@ -75,6 +84,8 @@ export type Item =
       /** The turn has a "Worked for" fold, which already says how long it took. */
       folded: boolean
     }
+  /** The page a tool's result came with (an MCP App), after the fold with that tool. */
+  | { kind: 'app'; key: string; server: string; file: string }
   /** The files a turn changed, summed from its diffs; right after its answer. */
   | {
       kind: 'changes'
@@ -89,7 +100,18 @@ export type Item =
     }
   | { kind: 'notice'; key: string; text: string }
   | { kind: 'resumed'; key: string; model: string | null }
-  | { kind: 'cliView'; key: string }
+  /** Opened as a terminal from then to then (null: not closed). `missing`: its talk isn't here. */
+  | {
+      kind: 'cliView'
+      key: string
+      from: number
+      to: number | null
+      missing: { remembered: boolean } | null
+    }
+  /** The end of what was said in the terminal. */
+  | { kind: 'cliBack'; key: string }
+  /** Another account went on with the chat; `left`: percent of its limit left. */
+  | { kind: 'switched'; key: string; account: string; left: number | null }
 
 /** Stored history in the reducer's input shape. */
 export function fromStored(messages: StoredMessage[]): TimedEvent[] {
@@ -145,6 +167,8 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
   let fiveHourPct: number | null = null
   let exited = false
   const last = () => items.at(-1)
+  // Subagents already in a fold: by the call that started them and by their task.
+  const agents = new Set<string>()
 
   // The turn being built: where its items start, its fold, its diffs and its event times.
   let turnStart = 0
@@ -179,6 +203,15 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
       items.push(worked)
     }
     return worked
+  }
+
+  /** Notes a subagent in the current turn's fold, unless one of its `ids` is in one already. */
+  const addAgent = (key: string, ids: string[]) => {
+    if (!ids.some((id) => agents.has(id))) {
+      const f = fold(key)
+      f.agents = [...(f.agents ?? []), ids[0]]
+    }
+    ids.forEach((id) => agents.add(id))
   }
 
   /** Puts the turn's changed-files card right after its last text (or at its end). */
@@ -233,6 +266,8 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
     lastAt = at
     switch (e.type) {
       case 'user_message':
+        // The user went on: what was left unread is no question any more.
+        items.forEach((i) => i.kind === 'user' && delete i.unread)
         items.push({
           kind: 'user',
           key,
@@ -278,6 +313,33 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
         }
         break
       }
+      case 'mcp_app': {
+        // It may come late, in the middle of the answer or after the turn.
+        const owner = items.findIndex(
+          (i) => i.kind === 'worked' && i.tools.some((x) => x.id === e.id)
+        )
+        if (owner === -1) {
+          break
+        }
+        let place = owner + 1
+        while (items[place]?.kind === 'app') {
+          place++
+        }
+        const app = { server: e.server, file: e.file }
+        items.splice(place, 0, { kind: 'app', key: `${items[owner].key}-app-${e.id}`, ...app })
+        if (place < turnStart) {
+          turnStart++
+        }
+        break
+      }
+      case 'subagent':
+        addAgent(key, [e.parent])
+        break
+      case 'task_started':
+        if (e.kind === 'agent') {
+          addAgent(key, [e.tool ?? e.id, e.id])
+        }
+        break
       case 'diff':
         afterTool = true
         fold(key).diffs.push({ key, path: e.path, unified: e.unified })
@@ -291,6 +353,7 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
           input: e.input,
           state: 'open' as PermissionState,
           automatic: false,
+          answers: [],
           at
         }
         permissions.set(e.id, item)
@@ -302,6 +365,8 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
         if (item) {
           item.state = DECISION_STATE[e.decision]
           item.automatic = e.automatic
+          // The phone's page can hear from an older desktop, which sends none.
+          item.answers = e.answers ?? []
         }
         break
       }
@@ -324,6 +389,26 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
         })
         break
       }
+      case 'not_read': {
+        const left = items.filter((i) => i.kind === 'user').slice(-e.count)
+        if (!e.queued) {
+          left.forEach((i) => (i.unread = true))
+          break
+        }
+        for (const item of left) {
+          const n = items.indexOf(item)
+          items.splice(n, 1)
+          turnStart -= Number(n < turnStart)
+        }
+        items.push({ kind: 'putBack', key, count: left.length })
+        break
+      }
+      case 'account_switched':
+        items.push({ kind: 'switched', key, account: e.account, left: e.left })
+        // The stopped process is no news: the chat goes on.
+        exited = false
+        break
+      case 'limit':
       case 'error':
         items.push({ kind: 'notice', key, text: e.message })
         break
@@ -338,6 +423,10 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
         openTurns = 0
         exited = true
         break
+      case 'idle':
+        // A message that joined the running turn gets no end of its own.
+        openTurns = 0
+        break
       case 'cli_view':
         // The conversation goes on in the CLI; its turns are not redrawn here.
         for (const p of permissions.values()) {
@@ -349,16 +438,30 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
         openTurns = 0
         // Opening the CLI again with nothing said since adds no second divider.
         if (items.at(-1)?.kind !== 'cliView') {
-          items.push({ kind: 'cliView', key })
+          items.push({ kind: 'cliView', key, from: at, to: null, missing: null })
         }
         exited = false
         break
+      case 'cli_closed': {
+        endTurn(null)
+        openTurns = 0
+        const view = lastOf(items, (i) => i.kind === 'cliView')
+        if (view?.kind === 'cliView') {
+          view.to = at
+          view.missing = e.shown ? view.missing : { remembered: e.remembered }
+          if (view !== last()) {
+            items.push({ kind: 'cliBack', key })
+          }
+        }
+        break
+      }
       case 'session_started':
         if (exited) {
           items.push({ kind: 'resumed', key, model: e.model })
         }
         exited = false
         break
+      case 'task_ended':
       case 'unknown':
         break
     }
@@ -380,22 +483,31 @@ function lastOf<T>(list: T[], test: (t: T) => boolean): T | undefined {
   }
 }
 
+/** A Markdown line as plain words: no heading, list, quote or fence signs, no bold, code or link marks. */
+function plain(line: string): string {
+  return line
+    .trim()
+    .replace(/^(?:`{3}.*|[-*_]{3,})$/, '')
+    .replace(/^(?:#{1,6}|[-*+>])\s+/, '')
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .trim()
+}
+
 /** The sidebar's status line: a pending permission first, else the last reply's first line. */
 export function sessionLine(
   items: Item[]
-): { kind: 'needs'; tool: string } | { kind: 'text'; text: string } | null {
+): { kind: 'needs'; tool: string; asks: boolean } | { kind: 'text'; text: string } | null {
   const open = items.find((i) => i.kind === 'permission' && i.state === 'open')
   if (open?.kind === 'permission') {
-    return { kind: 'needs', tool: open.tool }
+    return { kind: 'needs', tool: open.tool, asks: !!questionsOf(open.tool, open.input) }
   }
   const text = lastOf(items, (i) => i.kind === 'text')
   if (text?.kind !== 'text') {
     return null
   }
-  const line = text.text
-    .split('\n')
-    .map((l) => l.trim())
-    .find(Boolean)
+  const line = text.text.split('\n').map(plain).find(Boolean)
   return line ? { kind: 'text', text: line.slice(0, 80) } : null
 }
 

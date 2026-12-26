@@ -56,6 +56,9 @@ pub struct GitStatus {
     /// rebase): Force Push with lease is the way on. Filled by `status_full`.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub behind_patch_equivalent: bool,
+    /// The folder has no remote, so there is nowhere to push. Filled by `status_full`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_remote: bool,
 }
 
 /// The letter shown for an entry's `XY` pair: the working-tree change if

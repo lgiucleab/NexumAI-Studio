@@ -1,7 +1,16 @@
 /** Tests for the limits screen's arithmetic: forecasts, stale windows, totals and the euro rate. */
 import { expect, test } from 'vitest'
 import type { UsageSnapshot } from '../../lib/api'
-import { accountUsed, parseRate, roomLeft, sinceFor, soonest, windowState } from './math'
+import {
+  accountUsed,
+  euroRate,
+  fromNow,
+  parseRate,
+  RATE_KEY,
+  resetDay,
+  sinceFor,
+  windowState
+} from './math'
 
 const H = 3_600_000
 const NOW = Date.parse('2026-12-08T12:00:00Z')
@@ -27,7 +36,6 @@ test('rising readings forecast when the limit runs out', () => {
   expect(s.pct).toBe(60)
   expect(s.stale).toBe(false)
   expect(s.runsOutAt).toBe(NOW + 2 * H)
-  expect(s.safe).toBe(false)
 })
 
 test('a projected run-out already past says it may be used up, not a time', () => {
@@ -40,14 +48,13 @@ test('a projected run-out already past says it may be used up, not a time', () =
   )
   expect(s.likelyOut).toBe(true)
   expect(s.runsOutAt).toBeNull()
-  expect(s.safe).toBe(false)
 })
 
-test('a projection past the reset is safe', () => {
+test('a projection past the reset says nothing', () => {
   const reset = NOW + H
   const s = windowState([snap(NOW - 2 * H, 20, reset), snap(NOW, 30, reset)], 'five_hour', NOW)
   expect(s.runsOutAt).toBeNull()
-  expect(s.safe).toBe(true)
+  expect(s.likelyOut).toBe(false)
 })
 
 test('a window that has reset counts as empty and has no forecast', () => {
@@ -57,7 +64,6 @@ test('a window that has reset counts as empty and has no forecast', () => {
   expect(s.stale).toBe(true)
   expect(s.used).toBe(0)
   expect(s.runsOutAt).toBeNull()
-  expect(s.safe).toBe(false)
 })
 
 test('readings before a drop are ignored, so the pace is never negative', () => {
@@ -68,14 +74,14 @@ test('readings before a drop are ignored, so the pace is never negative', () => 
     NOW
   )
   // 20% per hour from 15%: 100% in 4.25 h, after the reset.
-  expect(s.safe).toBe(true)
+  expect(s.runsOutAt).toBeNull()
+  expect(s.likelyOut).toBe(false)
 })
 
 test('one reading gives a percent but no forecast; none gives nothing', () => {
   const one = windowState([snap(NOW, 40, NOW + H)], 'five_hour', NOW)
   expect(one.pct).toBe(40)
   expect(one.runsOutAt).toBeNull()
-  expect(one.safe).toBe(false)
   const none = windowState([], 'five_hour', NOW)
   expect(none.pct).toBeNull()
   expect(none.used).toBeNull()
@@ -86,19 +92,12 @@ test('readings from before this window started are not used', () => {
   // The first reading is six hours old: a previous five-hour window.
   const s = windowState([snap(NOW - 6 * H, 10, NOW - H), snap(NOW, 50, reset)], 'five_hour', NOW)
   expect(s.runsOutAt).toBeNull()
-  expect(s.safe).toBe(false)
 })
 
-test('room left sums what each known window still has, in accounts', () => {
-  expect(roomLeft([40, 100, 0, null])).toBeCloseTo(0.6 + 0 + 1)
-})
-
-test('a window at 100% is out now, with no forecast', () => {
+test('a window at 100% is out now, until it resets', () => {
   const reset = NOW + 2 * H
-  const s = windowState([snap(NOW - H, 100, reset)], 'five_hour', NOW)
-  expect(s.out).toBe(true)
+  expect(windowState([snap(NOW - H, 100, reset)], 'five_hour', NOW).out).toBe(true)
   expect(windowState([snap(NOW - H, 99, reset)], 'five_hour', NOW).out).toBe(false)
-  // Once it resets, it isn't out any more.
   expect(windowState([snap(NOW - 3 * H, 100, NOW - H)], 'five_hour', NOW).out).toBe(false)
 })
 
@@ -108,15 +107,20 @@ test('an account has as much room as its fullest window leaves', () => {
   expect(accountUsed([null, null])).toBeNull()
 })
 
-test('soonest picks the earliest time and skips unknown ones', () => {
-  expect(
-    soonest([
-      { id: 'a', at: null },
-      { id: 'b', at: 5 },
-      { id: 'c', at: 3 }
-    ])?.id
-  ).toBe('c')
-  expect(soonest([{ id: 'a', at: null }])).toBeNull()
+test('times are said in words, never "in 0 minutes"', () => {
+  expect(fromNow(59 * 60_000, 'en')).toBe('in 59 minutes')
+  expect(fromNow(3 * H, 'en')).toBe('in 3 hours')
+  expect(fromNow(-3 * H, 'en')).toBe('3 hours ago')
+  expect(fromNow(1000, 'en')).toBe('in 1 minute')
+  expect(resetDay(Date.parse('2026-12-14T12:00:00Z'), 100 * H, 'en')).toBe('Monday')
+  expect(resetDay(Date.parse('2026-12-28T12:00:00Z'), 480 * H, 'en')).toBe('Dec 28')
+})
+
+test('without a good rate, the usual one is used', () => {
+  localStorage.setItem(RATE_KEY, '1,5')
+  expect(euroRate()).toBe(1.5)
+  localStorage.setItem(RATE_KEY, 'x')
+  expect(euroRate()).toBe(0.92)
 })
 
 test('a rate must be a positive number', () => {

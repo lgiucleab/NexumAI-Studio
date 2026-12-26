@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next'
 import { ContextMenuItem } from '../../components/ui/context-menu'
 import * as api from '../../lib/api'
 import { useEditorPref } from '../../lib/editor'
+import { hostOfTarget, useApp } from '../../stores/app'
 
 /** An installed code editor. */
 type Editor = { id: string; name: string }
@@ -66,7 +67,9 @@ export function useEditor(): {
 export function OpenInEditorItem({ target }: { target: api.GitTarget }) {
   const { t } = useTranslation()
   const { current, loaded, open } = useEditor()
-  if (!loaded) {
+  // An editor of this computer can't open a host's folder.
+  const there = useApp((s) => hostOfTarget(s, target))
+  if (!loaded || there) {
     return null
   }
   return (

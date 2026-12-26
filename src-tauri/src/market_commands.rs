@@ -12,9 +12,11 @@ use crate::commands::{
 use crate::market::catalog::HttpFetcher;
 use crate::market::runner::for_each;
 use crate::market::service::{self, Ctx, Details, ItemsPage, MarketState, TerminalAction};
+use crate::market::share::{self, SkillLink, SkillPreview};
 use crate::market::synced::{self, SyncedPlugin};
 use crate::market::{Action, MarketError, Marketplace, RunResult, Section, View, opencode};
-use std::path::Path;
+use crate::sync::commands::parts;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, State};
@@ -262,6 +264,75 @@ pub fn market_forget(
 ) -> Result<(), ApiError> {
     let r = state.ready()?;
     opencode::forget(&r.db, account_id, &package)?;
+    market.invalidate(account_id);
+    Ok(())
+}
+
+/// The folder of the skill `id` of an account.
+fn skill_dir(state: &State<'_, AppState>, account_id: Uuid, id: &str) -> Result<PathBuf, ApiError> {
+    let r = state.ready()?;
+    let (a, home) = (account(r, account_id)?, home_dir());
+    Ok(service::skill_folder(&ctx(r, &a, &home)?, id)?)
+}
+
+/// What sharing the skill `id` would send.
+#[tauri::command]
+pub async fn skill_preview(
+    state: State<'_, AppState>,
+    account_id: Uuid,
+    id: String,
+) -> Result<SkillPreview, ApiError> {
+    Ok(share::preview(&share::read(&skill_dir(
+        &state, account_id, &id,
+    )?)?)?)
+}
+
+/// Puts the skill `id`, as it was shown (`digest`), behind a new link.
+#[tauri::command]
+pub async fn skill_share(
+    state: State<'_, AppState>,
+    account_id: Uuid,
+    id: String,
+    digest: String,
+) -> Result<SkillLink, ApiError> {
+    let dir = skill_dir(&state, account_id, &id)?;
+    Ok(share::share(&parts(&state)?.auth, &dir, &digest).await?)
+}
+
+/// The signed-in user's links.
+#[tauri::command]
+pub async fn skill_links(state: State<'_, AppState>) -> Result<Vec<SkillLink>, ApiError> {
+    Ok(share::links(&parts(&state)?.auth).await?)
+}
+
+/// Takes one of the user's links back.
+#[tauri::command]
+pub async fn skill_unshare(state: State<'_, AppState>, id: String) -> Result<(), ApiError> {
+    Ok(share::unshare(&parts(&state)?.auth, &id).await?)
+}
+
+/// The skill behind a link, to look at before adding it.
+#[tauri::command]
+pub async fn skill_link_read(
+    state: State<'_, AppState>,
+    link: String,
+) -> Result<SkillPreview, ApiError> {
+    Ok(share::preview(
+        &share::fetch(&parts(&state)?.auth, &link).await?,
+    )?)
+}
+
+/// Adds the skill behind a link, as it was shown (`digest`), to an account.
+#[tauri::command]
+pub async fn skill_link_add(
+    state: State<'_, AppState>,
+    market: State<'_, MarketState>,
+    account_id: Uuid,
+    link: String,
+    digest: String,
+) -> Result<(), ApiError> {
+    let a = account(state.ready()?, account_id)?.to_ref();
+    share::add_link(&parts(&state)?.auth, &link, &digest, &a, &home_dir()).await?;
     market.invalidate(account_id);
     Ok(())
 }

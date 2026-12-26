@@ -1,4 +1,4 @@
-/** Tests for the rail pages (spec 4.5): Teams, Compare and Tasks in Orca's page frame, and Esc. */
+/** Tests for the rail pages (spec 4.5): Teams, Compare and Activity in Orca's page frame, and Esc. */
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import type { Team } from '../../lib/api'
@@ -71,6 +71,27 @@ test("Teams: Orca's frame with a count, every team with its round, Open and New 
   expect(screen.getByRole('dialog', { name: en.teams.new.title })).toBeInTheDocument()
 })
 
+test('an empty page has its one button in the middle, and no search', () => {
+  useApp.setState({ teams: {} })
+  show('teams')
+  expect(screen.queryByRole('searchbox')).toBeNull()
+  const add = screen.getByRole('button', { name: en.teams.add })
+  expect(screen.getByRole('banner')).not.toContainElement(add)
+})
+
+test("Compare: the page uses the app's own menus, and asks for a project only with several", () => {
+  const only = show('compare')
+  expect(screen.queryByRole('combobox', { name: en.rail.compare.project })).toBeNull()
+  only.unmount()
+  useApp.setState({ projects: [project, { ...project, id: 'p2', name: 'other' }] })
+  show('compare')
+  // Radix keeps a hidden one inside a form.
+  expect(document.querySelector('select:not([aria-hidden])')).toBeNull()
+  expect(screen.getByRole('combobox', { name: en.rail.compare.project })).toHaveTextContent(
+    project.name
+  )
+})
+
 test('Teams: search narrows the list', () => {
   show('teams')
   fireEvent.change(screen.getByRole('searchbox', { name: en.rail.teams.search }), {
@@ -84,7 +105,7 @@ test('Teams: search narrows the list', () => {
 test('Compare: the open comparison, and a new one started from the page', async () => {
   useApp.setState({ compare: { projectId: 'p1', ids: ['s1', 's2'] } })
   show('compare')
-  expect(screen.getByRole('heading', { name: en.rail.compare.openNow })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: en.rail.compare.show })).toBeInTheDocument()
   fireEvent.change(screen.getByRole('textbox', { name: en.compare.prompt }), {
     target: { value: 'Which is faster?' }
   })
@@ -92,10 +113,8 @@ test('Compare: the open comparison, and a new one started from the page', async 
   expect(startCompare).toHaveBeenCalledWith('p1', ['a1', 'a2'], 'Which is faster?')
 })
 
-test('Tasks: the background tasks, with a Running filter', () => {
-  show('tasks')
-  expect(screen.getByRole('listitem', { name: 'Add tests' })).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('radio', { name: en.rail.filters.needs }))
+test('Activity: the background work is in its Running tab', () => {
+  show('activity')
   expect(screen.queryByRole('listitem', { name: 'Add tests' })).toBeNull()
   fireEvent.click(screen.getByRole('radio', { name: en.rail.filters.running }))
   expect(screen.getByRole('listitem', { name: 'Add tests' })).toBeInTheDocument()

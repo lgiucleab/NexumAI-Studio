@@ -1,0 +1,4 @@
+# sherpa-onnx's prebuilt Windows library (dictation) uses the static C runtime. Everything linked
+# with it has to use the same one, or the linker refuses the mix.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]

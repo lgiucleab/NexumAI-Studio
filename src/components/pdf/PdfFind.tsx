@@ -70,7 +70,8 @@ export function PdfFind({
   if (!open) {
     return null
   }
-  const button = 'rounded p-1 text-muted hover:bg-accent-soft hover:text-foreground'
+  const button =
+    'grid size-6 flex-none place-items-center rounded text-muted-foreground hover:bg-accent-soft hover:text-foreground'
   return (
     <div
       className="absolute top-2 right-2 z-10 flex w-[300px] max-w-[calc(100%-16px)] items-center gap-1 rounded-lg border bg-background/95 px-2 py-1 text-[13px] shadow-lg backdrop-blur-sm"
@@ -92,7 +93,7 @@ export function PdfFind({
         className="min-w-0 flex-1 bg-transparent outline-none"
       />
       {text && (
-        <span className="shrink-0 text-[12px] text-muted tabular-nums">
+        <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums">
           {matches.total > 0 ? t('pdf.matches', matches) : t('pdf.noMatches')}
         </span>
       )}

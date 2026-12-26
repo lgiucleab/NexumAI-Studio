@@ -1,7 +1,6 @@
 /**
  * The Rich Editor's code block: Tiptap's, with code coloured by the shared highlighter as
- * ProseMirror decorations (redrawn when the WASM loads and as blocks change), and Orca's fixes for
- * indented fences and fence length when writing Markdown back.
+ * ProseMirror decorations (redrawn when the WASM loads and as blocks change).
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
 import { getChangedRanges, getExtensionField } from '@tiptap/core'
@@ -26,7 +25,9 @@ function highlightBlock(
   block: CodeBlockAt,
   defaultLanguage: string | null | undefined
 ): Decoration[] {
-  const language = (block.node.attrs.language as string | null | undefined) || defaultLanguage
+  // What a fence says after its language isn't part of it.
+  const language =
+    (block.node.attrs.language as string | null | undefined)?.split(' ')[0] || defaultLanguage
   // Why: unlabeled fences stay plain, matching preview.
   if (!language) {
     return []
@@ -191,49 +192,8 @@ function createRichMarkdownHighlightPlugin({
   })
 }
 
-// CommonMark lets a fence sit up to three spaces in, e.g. a list item's 4-space fence; Tiptap's parser drops those.
-// Marked 17 strips the fence indent from code text for ``` fences, but not for ~~~ fences, so dedent ~~~ lines here.
-const INDENTED_FENCE_START = /^( {1,3})(```|~~~)/
-
-function normalizeIndentedFenceToken<T extends { raw?: string; text?: string }>(token: T): T {
-  const match = token.raw ? INDENTED_FENCE_START.exec(token.raw) : null
-  if (!match || !token.raw) {
-    return token
-  }
-  const [, indent, fence] = match
-  const raw = token.raw.slice(indent.length)
-  if (fence !== '~~~' || typeof token.text !== 'string' || token.text.length === 0) {
-    return { ...token, raw }
-  }
-  const lineIndent = new RegExp(`^ {1,${indent.length}}`, 'gm')
-  return { ...token, raw, text: token.text.replace(lineIndent, '') }
-}
-
-const BACKTICK_CLOSER_LINE = /^ {0,3}(`{3,})(?!`)[`~]*[ \t]*$/gm
-const TILDE_CLOSER_LINE = /^ {0,3}(~{3,})(?!~)[`~]*[ \t]*$/gm
-
-// Why: the fence must outgrow every code line that could close it, or the block ends early on reopen.
-function chooseFence(text: string, language: string, minLength: number): string {
-  const fenceChar = language.includes('`') ? '~' : '`'
-  const innerPattern = fenceChar === '~' ? TILDE_CLOSER_LINE : BACKTICK_CLOSER_LINE
-  let length = minLength
-  for (const match of text.matchAll(innerPattern)) {
-    length = Math.max(length, match[1].length + 1)
-  }
-  return fenceChar.repeat(length)
-}
-
-/** Tiptap's code block with Orca's highlighting plugin and Markdown fixes. */
+/** Tiptap's code block with Orca's highlighting plugin. */
 export const RichMarkdownCodeBlockLowlight = CodeBlock.extend<RichMarkdownCodeBlockOptions>({
-  parseMarkdown(token, helpers) {
-    return CodeBlock.config.parseMarkdown?.(normalizeIndentedFenceToken(token), helpers) ?? []
-  },
-  renderMarkdown(node, helpers) {
-    const language = typeof node.attrs?.language === 'string' ? node.attrs.language : ''
-    const text = node.content ? helpers.renderChildren(node.content) : ''
-    const fence = chooseFence(text, language, 3)
-    return [`${fence}${language}`, text, fence].join('\n')
-  },
   addOptions() {
     return {
       ...CodeBlock.options,

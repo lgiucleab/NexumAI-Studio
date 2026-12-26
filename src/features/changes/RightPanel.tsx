@@ -1,7 +1,7 @@
 /**
  * The right panel beside the pane grid, resizable by its left edge, laid out
- * as Orca's right sidebar (spec 4.1): an activity bar of the tools (Changes,
- * Browser, Files, Terminal, Agent, Side chat, Background tasks) where a click
+ * as Orca's right sidebar (spec 4.1): a bar that names the tools (Changes, Files,
+ * Browser; Terminal, Agent, Side chat and Background tasks under More) where a click
  * shows that tool's tab (opening one if none is open) and a Ctrl/⌘-click opens
  * another; Browser and Terminal open tabs in the main area instead (Orca's tab
  * model, spec 3.11), as do file previews. A slim row of tabs shows while more
@@ -12,7 +12,7 @@
 import {
   ActivityIcon,
   BotIcon,
-  EllipsisIcon,
+  ChevronDownIcon,
   FileDiffIcon,
   FolderIcon,
   GlobeIcon,
@@ -29,6 +29,7 @@ import {
   useSyncExternalStore,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
+  type ReactNode,
   type RefObject
 } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -42,8 +43,9 @@ import {
 } from '../../components/ui/dropdown-menu'
 import { Tip } from '../../components/ui/tooltip'
 import { cn } from '../../lib/cn'
-import { isMac, modHeld, modLabel } from '../../lib/platform'
-import { activeTab, panelTarget, tabsOf, useApp } from '../../stores/app'
+import { accelText, keysOf, pressed, useKeys } from '../../lib/keyboard/shortcuts'
+import { isMac, modLabel } from '../../lib/platform'
+import { activeTab, panelTarget, tabsOf, targetKey, useApp } from '../../stores/app'
 import { clampWidth, MIN_WIDTH, usePanel } from '../../stores/panel'
 import type { ItemKind, PanelTab } from '../../stores/tabs'
 import { fitTools } from './activity-bar-overflow'
@@ -52,6 +54,7 @@ import { AgentTab } from './AgentTab'
 import { ChangesTab } from './ChangesTab'
 import { FilesTab } from './FilesTab'
 import { SideChatTab, sideChatShortcut } from './SideChatTab'
+import { OnceConnected } from '../ssh/AwayBar'
 import { TasksBadge, TasksTab } from '../tasks/TasksTab'
 import { InsertionBar, TabDragArea, useTabDrag } from './TabDrag'
 import { TabHoverCard } from '../../components/ui/tab-hover-card'
@@ -59,28 +62,18 @@ import { TabHoverCard } from '../../components/ui/tab-hover-card'
 type Tab = ItemKind
 
 /** How Shift is written before a shortcut's key on this OS (keyboard glyphs, not language). */
-const SHIFT = isMac ? '⇧' : 'Shift+'
 
-/** Each item's key and whether it takes Shift; Agent and Background tasks have no shortcut. */
-const KEYS: Partial<Record<Tab, { key: string; shift: boolean }>> = {
-  changes: { key: 'd', shift: true },
-  browser: { key: 'b', shift: true },
-  files: { key: 'f', shift: true },
-  terminal: { key: 'j', shift: false },
-  sidechat: { key: ';', shift: false }
-}
+/** The items with a shortcut; Agent and Background tasks have none. */
+const KEYED = ['changes', 'browser', 'files', 'terminal', 'sidechat'] as const satisfies Tab[]
 
-/** A shortcut as written on this OS: ⇧⌘D on macOS, Ctrl+Shift+D elsewhere. */
-function shortcutLabel(tab: Tab): string | null {
-  const k = KEYS[tab]
-  if (!k) {
-    return null
+/** The keys that open an item, as text. */
+function useToolKeys(): (tab: Tab) => string | null {
+  const changed = useKeys((s) => s.changed)
+  return (tab) => {
+    const id = KEYED.find((k) => k === tab)
+    const keys = id && keysOf(id, changed)
+    return keys ? accelText(keys) : null
   }
-  const key = k.key.toUpperCase()
-  if (!k.shift) {
-    return modLabel + key
-  }
-  return isMac ? SHIFT + modLabel + key : modLabel + SHIFT + key
 }
 
 /** Signs before the line counts: punctuation, not translatable strings. */
@@ -104,7 +97,7 @@ const ICONS: Record<ItemKind | 'menu', LucideIcon | typeof TerminalIcon> = {
 
 /** The tools, top to bottom in the menu tab and left to right in the activity bar; `BELOW`
  * follows them below a divider in the menu tab. */
-const ITEMS: Tab[] = ['changes', 'browser', 'files', 'terminal', 'agent']
+const ITEMS: Tab[] = ['changes', 'files', 'browser', 'terminal', 'agent']
 
 /** The tools after the divider. */
 const BELOW: Tab[] = ['sidechat', 'tasks']
@@ -244,7 +237,7 @@ export function RightPanel() {
                     type="button"
                     onClick={() => openItem(k)}
                     className={cn(
-                      'flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13.5px] text-muted-foreground hover:bg-default/60 hover:text-foreground',
+                      'flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-[14px] text-muted-foreground hover:bg-default/60 hover:text-foreground',
                       // The divider above Side chat, as in the + card.
                       k === 'sidechat' && 'mt-1 border-t border-border pt-2'
                     )}
@@ -257,17 +250,33 @@ export function RightPanel() {
           ) : tab.kind === 'agent' ? (
             <AgentTab />
           ) : tab.kind === 'changes' ? (
-            <ChangesTab />
+            <Files>
+              <ChangesTab />
+            </Files>
           ) : tab.kind === 'sidechat' ? (
             <SideChatTab />
           ) : tab.kind === 'tasks' ? (
             <TasksTab />
           ) : (
-            <FilesTab />
+            <Files>
+              <FilesTab />
+            </Files>
           )}
         </div>
       )}
     </aside>
+  )
+}
+
+/** A tab that reads the shown target's files, which a host has to be connected for. */
+function Files({ children }: { children: ReactNode }) {
+  const target = useApp(useShallow(panelTarget))
+  return target ? (
+    <OnceConnected key={targetKey(target)} target={target}>
+      {children}
+    </OnceConnected>
+  ) : (
+    children
   )
 }
 
@@ -284,7 +293,7 @@ function ItemRow({
 }) {
   const { t } = useTranslation()
   const Icon = ICONS[kind]
-  const shortcut = shortcutLabel(kind)
+  const shortcut = useToolKeys()(kind)
   return (
     <>
       <Icon aria-hidden width={size} height={size} className="flex-none" />
@@ -388,7 +397,7 @@ function TabButton({ tab, active }: { tab: PanelTab; active: boolean }) {
             closePanelTab(tab.id)
           }}
           className={cn(
-            'grid h-4 w-4 flex-none place-items-center rounded text-faint hover:bg-default hover:text-foreground focus-visible:opacity-100',
+            'hit grid h-4 w-4 flex-none place-items-center rounded text-faint hover:bg-default hover:text-foreground focus-visible:opacity-100',
             !active && 'opacity-0 group-hover:opacity-100'
           )}
         >
@@ -426,75 +435,81 @@ function useWidth(el: RefObject<HTMLElement | null>): number {
   return width
 }
 
+/** About how wide a tab with this name is, px (13 px text and its padding). */
+// shortcut: estimated, not measured; measure the buttons if a name gets cut.
+const nameWidth = (name: string) =>
+  16 + [...name].reduce((sum, c) => sum + (c > '\u2e80' ? 13 : 7.2), 0)
+
+/** The bar's buttons, on or off. */
+const BAR_TAB =
+  'inline-flex h-7 flex-none items-center gap-1 rounded-md px-2 text-[13px] whitespace-nowrap outline-none focus-visible:ring-1 focus-visible:ring-ring'
+
 /**
- * Orca's top activity bar: one 36 px button per tool, the shown tool's marked; tools that don't
- * fit beside the panel button go under More (the shown one always stays). A click shows that
- * tool's tab (opening one if none is open); a Ctrl/⌘-click opens another. (A title, not a Tip:
- * a tooltip over the Browser's webview would hide the page.)
+ * The tools by name, the shown one marked; the rest, and what doesn't fit beside the panel button,
+ * under More. A click shows that tool's tab (opening one if none is open); a Ctrl/⌘-click opens
+ * another. (A title, not a Tip: a tooltip over the Browser's webview would hide the page.)
  */
 function ActivityBar() {
   const { t } = useTranslation()
   const shown = useApp((s) => activeTab(s).kind)
-  const counts = useTargetCounts(useApp(useShallow(panelTarget)))
   const another = t('changes.openAnother', { key: modLabel })
+  const toolKeys = useToolKeys()
   const strip = useRef<HTMLDivElement>(null)
-  const { visible, overflow } = fitTools([...ITEMS, ...BELOW], useWidth(strip), shown)
+  const { visible, overflow } = fitTools([...ITEMS, ...BELOW], useWidth(strip), shown, (k) =>
+    nameWidth(t(`changes.${k}`))
+  )
   return (
-    // As tall as the chat header; the right end leaves room for the fixed panel button.
-    <div
-      role="toolbar"
-      aria-label={t('changes.tools')}
-      className="flex h-app-header flex-none items-center border-b border-border pr-[calc(var(--wc)+2.75rem)] pl-1"
-    >
-      <div ref={strip} data-tool-strip="" className="flex min-w-0 flex-1 items-center">
-        {visible.map((k) => {
-          const Icon = ICONS[k]
-          const label = t(`changes.${k}`)
-          const shortcut = shortcutLabel(k)
-          const active = k === shown
-          return (
-            <button
-              key={k}
-              type="button"
-              aria-label={label}
-              aria-current={active ? 'page' : undefined}
-              title={[shortcut ? `${label} (${shortcut})` : label, another].join('\n')}
-              onClick={(e) => pickTool(k, e)}
-              className={cn(
-                'group relative grid h-app-header w-9 flex-none place-items-center outline-none',
-                active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              {/* The hit area keeps the strip's full size; the pill inside it marks the shown tool. */}
-              <span
+    <>
+      {/* Windows and Linux: the window's own buttons fill the top row, so the tabs go below it. */}
+      {!isMac && <div data-tauri-drag-region className="h-app-header flex-none" />}
+      <div
+        role="toolbar"
+        aria-label={t('changes.tools')}
+        className={cn(
+          'flex h-app-header flex-none items-center border-b border-border px-1.5',
+          // Room for the fixed panel button.
+          isMac && 'pr-11'
+        )}
+      >
+        <div ref={strip} data-tool-strip="" className="flex min-w-0 flex-1 items-center">
+          {visible.map((k) => {
+            const label = t(`changes.${k}`)
+            const shortcut = toolKeys(k)
+            const active = k === shown
+            return (
+              <button
+                key={k}
+                type="button"
+                aria-label={label}
+                aria-current={active ? 'page' : undefined}
+                title={[shortcut ? `${label} (${shortcut})` : label, another].join('\n')}
+                onClick={(e) => pickTool(k, e)}
                 className={cn(
-                  'grid size-7 place-items-center rounded-md group-focus-visible:ring-1 group-focus-visible:ring-ring',
-                  active ? 'bg-default' : 'group-hover:bg-default/60'
+                  BAR_TAB,
+                  active
+                    ? 'bg-default text-foreground'
+                    : 'text-muted-foreground hover:bg-default/60 hover:text-foreground'
                 )}
               >
-                <Icon aria-hidden width={14} height={14} />
-              </span>
-              {k === 'changes' && counts && counts.added + counts.removed > 0 && (
-                <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-muted-foreground" />
-              )}
-              {k === 'tasks' && (
-                <span className="absolute top-0.5 right-0 scale-75">
-                  <TasksBadge />
-                </span>
-              )}
-            </button>
-          )
-        })}
-        {overflow.length > 0 && (
+                {label}
+                {k === 'tasks' && <TasksBadge />}
+              </button>
+            )
+          })}
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
                 aria-label={t('changes.moreTools')}
                 title={t('changes.moreTools')}
-                className="grid h-app-header w-8 flex-none place-items-center text-muted-foreground outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
+                className={cn(
+                  BAR_TAB,
+                  'text-muted-foreground hover:bg-default/60 hover:text-foreground'
+                )}
               >
-                <EllipsisIcon aria-hidden width={14} height={14} />
+                {t('chatMenu.more')}
+                {overflow.includes('tasks') && <TasksBadge />}
+                <ChevronDownIcon aria-hidden size={12} />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-44">
@@ -509,13 +524,16 @@ function ActivityBar() {
               })}
             </DropdownMenuContent>
           </DropdownMenu>
-        )}
+        </div>
       </div>
-    </div>
+    </>
   )
 }
 
-/** The active project's tabs while more than one is open, scrolling sideways when they overflow. */
+/**
+ * The active project's tabs while a tool is open more than once (else the bar above already has
+ * them all), scrolling sideways when they overflow.
+ */
 function TabRow() {
   const { t } = useTranslation()
   const { tabs, active } = useApp((s) => tabsOf(s, s.activeProject))
@@ -526,7 +544,7 @@ function TabRow() {
       ?.querySelector('[role="tab"][aria-selected="true"]')
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [active, tabs.length])
-  if (tabs.length < 2) {
+  if (new Set(tabs.map((tab) => tab.kind)).size === tabs.length) {
     return null
   }
   return (
@@ -555,16 +573,7 @@ function TabRow() {
 function usePanelShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!modHeld(e) || e.altKey) {
-        return
-      }
-      // A punctuation key takes Shift on some layouts (";" on Spanish ones), so Shift is
-      // only checked for letters.
-      const tab = (Object.keys(KEYS) as Tab[]).find(
-        (k) =>
-          KEYS[k]!.key === e.key.toLowerCase() &&
-          (KEYS[k]!.shift === e.shiftKey || !/[a-z]/.test(KEYS[k]!.key))
-      )
+      const tab = KEYED.find((k) => pressed(k, e))
       if (!tab || useApp.getState().activeProject === null) {
         return
       }

@@ -17,7 +17,7 @@ test('a first-run install gets the rail tour once', async ({ page }) => {
   const r = en.tours.rail
   const tour = page.getByRole('dialog', { name: r.workspaces.title })
   await expect(tour).toBeVisible()
-  // Beside the rail's Workspaces button, not over it.
+  // Beside the rail's Chats button, not over it.
   const button = await page.locator('[data-rail-item="work"]').boundingBox()
   const panel = await tour.boundingBox()
   expect(panel!.x).toBeGreaterThan(button!.x + button!.width)

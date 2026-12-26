@@ -1,12 +1,17 @@
-/** What a click on a link in a terminal does (Orca's gestures, spec Phase 3 item 12). */
+/** What a click on a link does (Orca's gestures, spec Phase 3 item 12, Phase 4 §6.6). */
+import type { BrowserPrefs } from '../browserPrefs'
 
 /** Built-in browser, system browser, ask with the popover, or nothing. */
 export type LinkGesture = 'builtin' | 'system' | 'popover' | null
 
-/** The gesture a click makes: ⌘ (Ctrl off the Mac) opens in Nexum, with ⇧ in the system browser. */
+/**
+ * The gesture a click makes: plain, what Settings → Browser and passwords says (`links`); with ⌘ (Ctrl off the
+ * Mac) the same without asking; with ⇧ too, the other place.
+ */
 export function linkGesture(
   e: Pick<MouseEvent, 'button' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'>,
-  mac: boolean
+  mac: boolean,
+  links: BrowserPrefs['links']
 ): LinkGesture {
   if (e.button !== 0 || e.altKey) {
     return null
@@ -18,7 +23,10 @@ export function linkGesture(
     return null
   }
   if (mod) {
-    return e.shiftKey ? 'system' : 'builtin'
+    return e.shiftKey === (links === 'system') ? 'builtin' : 'system'
   }
-  return e.shiftKey ? null : 'popover'
+  if (e.shiftKey) {
+    return null
+  }
+  return links === 'ask' ? 'popover' : links
 }

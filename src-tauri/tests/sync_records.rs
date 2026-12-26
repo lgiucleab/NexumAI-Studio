@@ -6,6 +6,7 @@
 use nexum_lib::adapters::ClientKind;
 use nexum_lib::events::AgentEvent;
 use nexum_lib::layouts::{self, Layout};
+use nexum_lib::projects::commands::CommandInput;
 use nexum_lib::sessions::{self, NewSession, SessionStatus, messages};
 use nexum_lib::storage::Db;
 use nexum_lib::sync::SyncError;
@@ -109,6 +110,7 @@ impl Device {
         sessions::create(
             &self.db,
             NewSession {
+                repos: Vec::new(),
                 project_id: p.id,
                 account_id: a.id,
                 client: ClientKind::Claude,
@@ -116,9 +118,13 @@ impl Device {
                 model: None,
                 worktree_path: Some(self.dir.path().join("secret-worktree")),
                 branch: None,
+                base: None,
+                link: None,
+                nest_parent_id: None,
                 effort: None,
                 permission_mode: None,
                 use_worktree: false,
+                host: None,
                 parent_session_id: None,
             },
         )
@@ -323,6 +329,7 @@ fn remote_account_delete_hides_when_in_use() {
         })
         .unwrap();
     assert!(hidden);
+    assert_eq!(b.delete(s.account_id), Applied::Unchanged, "hidden already");
     let unused = accounts::create(&b.db, ClientKind::Claude, "Spare", "#000", None).unwrap();
     assert_eq!(b.delete(unused.id), Applied::Deleted);
     assert!(accounts::get(&b.db, unused.id).unwrap().is_none());
@@ -366,7 +373,8 @@ fn project_delete_lists_all_children() {
     )
     .unwrap();
     let m = first_message_id(&a, s.id);
-    let c = projects::commands::add(&a.db, p, "cargo test").unwrap();
+    let c =
+        projects::commands::save(&a.db, None, &CommandInput::terminal(p, "cargo test")).unwrap();
     layouts::save(
         &a.db,
         &Layout {
@@ -411,7 +419,12 @@ fn apply_never_enqueues() {
     )
     .unwrap();
     let m = first_message_id(&a, s.id);
-    let c = projects::commands::add(&a.db, s.project_id, "cargo test").unwrap();
+    let c = projects::commands::save(
+        &a.db,
+        None,
+        &CommandInput::terminal(s.project_id, "cargo test"),
+    )
+    .unwrap();
     layouts::save(
         &a.db,
         &Layout {
@@ -486,6 +499,61 @@ fn apply_never_enqueues() {
     assert_eq!(b.delete(s.project_id), Applied::Deleted);
     assert!(sessions::get(&b.db, s.id).unwrap().is_none());
     assert_eq!(b.queued(), 0);
+}
+
+/// An older version runs whatever `command` holds, so only what it can run as it is goes there.
+#[test]
+fn quick_commands_travel_and_stay_harmless_on_older_versions() {
+    let (a, b) = (Device::new(), Device::new());
+    let p = projects::add(&a.db, &a.dir.path().join("work")).unwrap();
+    a.ship(&b, p.id, RecordKind::Project);
+    let plain = CommandInput {
+        label: "Tests".into(),
+        ..CommandInput::terminal(p.id, "cargo test")
+    };
+    let typed = CommandInput {
+        append_enter: false,
+        ..plain.clone()
+    };
+    let everywhere = CommandInput {
+        project_id: None,
+        ..plain.clone()
+    };
+    let prompt = CommandInput {
+        agent: Some(ClientKind::Codex),
+        command: "Review my changes".into(),
+        ..plain.clone()
+    };
+    for (input, old_runs_it) in [
+        (&plain, true),
+        (&typed, false),
+        (&everywhere, false),
+        (&prompt, false),
+    ] {
+        let c = projects::commands::save(&a.db, None, input).unwrap();
+        let body = a.encode(c.id, RecordKind::Command);
+        assert_eq!(body.fields["command"].is_string(), old_runs_it, "{input:?}");
+        assert_eq!(a.ship(&b, c.id, RecordKind::Command), Applied::Written);
+        assert_eq!(projects::commands::get(&b.db, c.id).unwrap(), Some(c));
+    }
+
+    // An older version's copy knows no name: the one here stays.
+    let c = projects::commands::save(&a.db, None, &plain).unwrap();
+    a.ship(&b, c.id, RecordKind::Command);
+    let mut body = a.encode(c.id, RecordKind::Command);
+    body.updated_at += 1;
+    body.fields = serde_json::json!({
+        "project_id": p.id, "command": "cargo test --lib", "created_at": c.created_at
+    });
+    assert_eq!(
+        b.apply(remote(c.id, body.updated_at), body),
+        Applied::Written
+    );
+    let got = projects::commands::get(&b.db, c.id).unwrap().unwrap();
+    assert_eq!(
+        (got.label.as_str(), got.command.as_str()),
+        ("Tests", "cargo test --lib")
+    );
 }
 
 #[test]
@@ -604,6 +672,7 @@ fn account_icon_and_hand_off_link_travel() {
     let next = sessions::create(
         &a.db,
         NewSession {
+            repos: Vec::new(),
             project_id: s.project_id,
             account_id: s.account_id,
             client: ClientKind::Claude,
@@ -611,9 +680,13 @@ fn account_icon_and_hand_off_link_travel() {
             model: None,
             worktree_path: None,
             branch: None,
+            base: None,
+            link: None,
+            nest_parent_id: None,
             effort: None,
             permission_mode: None,
             use_worktree: false,
+            host: None,
             parent_session_id: None,
         },
     )
@@ -694,6 +767,7 @@ fn a_side_chats_link_travels_and_its_clearing_too() {
     let side = sessions::create(
         &a.db,
         NewSession {
+            repos: Vec::new(),
             project_id: main.project_id,
             account_id: main.account_id,
             client: ClientKind::Claude,
@@ -701,9 +775,13 @@ fn a_side_chats_link_travels_and_its_clearing_too() {
             model: None,
             worktree_path: None,
             branch: None,
+            base: None,
+            link: None,
+            nest_parent_id: None,
             effort: None,
             permission_mode: None,
             use_worktree: false,
+            host: None,
             parent_session_id: Some(main.id),
         },
     )

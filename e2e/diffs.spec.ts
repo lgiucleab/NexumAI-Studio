@@ -2,6 +2,7 @@
 import { expect, test } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import { session } from './fixtures/data'
+import { openTool } from './fixtures/panel'
 
 test('an edit in the chat shows its diff, coloured, with counts', async ({ page }) => {
   const errors: string[] = []
@@ -35,6 +36,8 @@ test('an edit in the chat shows its diff, coloured, with counts', async ({ page 
   await expect(rows.nth(1)).toContainText('return hash(password)')
   // The shared highlighter coloured the code.
   await expect(rows.nth(1).locator('span[style*="--diffs-token"]').first()).toBeAttached()
+  // A theme plugin's colours reach it through these.
+  await expect(rows.nth(1).locator('span[style*="--code-"]').first()).toBeAttached()
   expect(errors).toEqual([])
 })
 
@@ -46,6 +49,7 @@ test('Review: a click on a line number opens a comment that shows under the line
   })
   await page.goto('/e2e/index.html')
   await page.getByText(session.title).first().click()
+  await openTool(page, en.changes.changes)
   await page.getByRole('button', { name: en.review.open }).click()
   await page
     .getByRole('button', { name: /login\.ts/ })
@@ -64,6 +68,41 @@ test('Review: a click on a line number opens a comment that shows under the line
   await expect(page.getByText(en.review.yourComment.replace('{{line}}', '5'))).toBeVisible()
 })
 
+test('Review: a drag over line numbers, or a Shift-click, comments on all of them', async ({
+  page
+}) => {
+  await page.addInitScript(() => {
+    window.__loginChanged = true
+  })
+  await page.goto('/e2e/index.html')
+  await page.getByText(session.title).first().click()
+  await openTool(page, en.changes.changes)
+  await page.getByRole('button', { name: en.review.open }).click()
+  await page
+    .getByRole('button', { name: /login\.ts/ })
+    .first()
+    .click()
+  const number = (n: number) =>
+    page.locator(`diffs-container [data-column-number="${n}"]:not([data-line-type*="deletion"])`)
+  const box = page.getByPlaceholder(en.review.commentPlaceholder)
+  const title = (from: number, to: number) =>
+    page.locator('diffs-container').getByText(`Lines ${from}–${to}`, { exact: true })
+  await number(4).hover()
+  await page.mouse.down()
+  await number(6).hover()
+  await page.mouse.up()
+  await expect(title(4, 6)).toBeVisible()
+  await box.press('Escape')
+  await expect(box).toBeHidden()
+  await number(4).click()
+  await expect(box).toBeFocused()
+  await number(5).click({ modifiers: ['Shift'] })
+  await expect(title(4, 5)).toBeVisible()
+  await box.fill('Return a 401')
+  await box.press('Enter')
+  await expect(page.getByText('Your comment · lines 4–5')).toBeVisible()
+})
+
 test('Review: the keyboard reaches a comment button per line, shown while it has focus', async ({
   page
 }) => {
@@ -72,6 +111,7 @@ test('Review: the keyboard reaches a comment button per line, shown while it has
   })
   await page.goto('/e2e/index.html')
   await page.getByText(session.title).first().click()
+  await openTool(page, en.changes.changes)
   await page.getByRole('button', { name: en.review.open }).click()
   await page
     .getByRole('button', { name: /login\.ts/ })

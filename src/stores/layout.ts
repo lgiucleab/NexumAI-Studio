@@ -10,11 +10,35 @@ import type { GitTarget } from '../lib/api'
 export type TabContent =
   | { kind: 'session'; id: string; view: 'chat' | 'cli' }
   | { kind: 'draft'; projectId: string }
+  // A worktree chat being created (Phase 4 §6.1.3), until it becomes its session's tab.
+  | { kind: 'creating'; id: string }
   | { kind: 'terminal'; id: string }
   | { kind: 'command'; id: string }
-  | { kind: 'browser'; id: string; url: string | null; title?: string | null }
+  // A new worktree's setup script (Phase 4 §6.1.1), keyed by its session.
+  | { kind: 'setup'; id: string }
+  // `target`: the worktree it was opened from. `profile`: whose sign-ins its page has (none: the default).
+  | {
+      kind: 'browser'
+      id: string
+      url: string | null
+      title?: string | null
+      target?: GitTarget
+      profile?: string
+    }
   // `markdown`: the file drawn as a Markdown preview (Orca's "Open Markdown Preview").
-  | { kind: 'preview'; id: string; target: GitTarget; path: string; markdown?: boolean }
+  // `changes`: its diff instead of its text.
+  | {
+      kind: 'preview'
+      id: string
+      target: GitTarget
+      path: string
+      markdown?: boolean
+      changes?: boolean
+    }
+  // The Git graph of a folder (Phase 4 §6.4.6).
+  | { kind: 'graph'; id: string; target: GitTarget }
+  // A pull request (Phase 4 §6.4.7).
+  | { kind: 'pr'; id: string; target: GitTarget; number: number }
 
 /** A tab's content, or null where nothing shows (an empty group). */
 export type PaneContent = TabContent | null
@@ -193,6 +217,38 @@ export function closeTab(l: ProjectLayout, key: string): ProjectLayout {
   return next.tabs.length === 0 && Object.keys(l.groups).length > 1
     ? dropGroup(l, g.id)
     : put(l, next)
+}
+
+/**
+ * Turns tab `key` into `content` where it is, shown or not as it was, without moving the
+ * focus. When `content` is already open, tab `key` closes and, if it was showing, that one shows.
+ */
+export function swapTab(l: ProjectLayout, key: string, content: TabContent): ProjectLayout {
+  const g = groupOf(l, key)
+  const to = tabKey(content)
+  if (!g) {
+    return l
+  }
+  if (groupOf(l, to)) {
+    const closed = closeTab(l, key)
+    return g.active === key && l.focus === g.id ? activateTab(closed, to) : closed
+  }
+  return put(l, {
+    ...g,
+    tabs: g.tabs.map((t) => (tabKey(t) === key ? content : t)),
+    active: g.active === key ? to : g.active,
+    recent: g.recent.map((k) => (k === key ? to : k))
+  })
+}
+
+/** Adds `content` right after tab `key` without showing it; nothing when `key` is not open. */
+export function addBehind(l: ProjectLayout, key: string, content: TabContent): ProjectLayout {
+  const g = groupOf(l, key)
+  if (!g || groupOf(l, tabKey(content))) {
+    return l
+  }
+  const at = g.tabs.findIndex((t) => tabKey(t) === key) + 1
+  return put(l, { ...g, tabs: [...g.tabs.slice(0, at), content, ...g.tabs.slice(at)] })
 }
 
 /** Closes group `id` and its tabs ("Close split pane"); the last group stays. */

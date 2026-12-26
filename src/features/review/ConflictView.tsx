@@ -61,7 +61,7 @@ export function ConflictView({ conflict, ours, theirs, busy, onResolve }: Props)
 
   if (conflict.segments.length === 0) {
     return (
-      <div className="flex flex-col gap-3 text-[13.5px] text-muted-foreground">
+      <div className="flex flex-col gap-3 text-[14px] text-muted-foreground">
         <p>{t('review.wholeFile')}</p>
         <div className="flex">{choices(null)}</div>
       </div>
@@ -96,7 +96,7 @@ export function ConflictView({ conflict, ours, theirs, busy, onResolve }: Props)
         return (
           <section key={i} className="overflow-hidden rounded-[9px] border border-caution/40">
             <div className="flex items-center gap-2 border-b border-border bg-default px-3 py-1 font-sans">
-              <span className="text-[12.5px] text-caution">{t('review.conflict')}</span>
+              <span className="text-[13px] text-caution">{t('review.conflict')}</span>
               {choices(n)}
             </div>
             <div

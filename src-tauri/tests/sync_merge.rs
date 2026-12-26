@@ -46,6 +46,7 @@ fn joined() -> Joined {
     let s = sessions::create(
         &db,
         NewSession {
+            repos: Vec::new(),
             project_id: p.id,
             account_id: a.id,
             client: ClientKind::Claude,
@@ -53,9 +54,13 @@ fn joined() -> Joined {
             model: None,
             worktree_path: None,
             branch: None,
+            base: None,
+            link: None,
+            nest_parent_id: None,
             effort: None,
             permission_mode: None,
             use_worktree: false,
+            host: None,
             parent_session_id: None,
         },
     )
@@ -191,6 +196,32 @@ fn merge_moves_sessions_and_messages() {
     assert_eq!(queued_session, 1);
     // Done: no candidates are offered again.
     assert!(j.db.with(merge::candidates).unwrap().is_empty());
+}
+
+#[test]
+fn an_automation_follows_the_merge() {
+    use nexum_lib::automations::{self, AutomationSetup};
+    let j = joined();
+    let setup = AutomationSetup {
+        name: "Audit".into(),
+        prompt: "Look".into(),
+        project_id: j.local_project,
+        account_id: Some(j.local_account),
+        permission_mode: None,
+        worktree: false,
+        precheck: None,
+        schedule: "0 9 * * *".into(),
+        enabled: true,
+        while_closed: false,
+        grace_minutes: 30,
+    };
+    automations::save(&j.db, None, setup, 0).unwrap().unwrap();
+    merge::merge(&j.db, &picks(&j)).unwrap();
+    let kept = automations::list(&j.db).unwrap().remove(0).setup;
+    assert_eq!(
+        (kept.project_id, kept.account_id),
+        (j.remote_project, Some(j.remote_account))
+    );
 }
 
 #[test]

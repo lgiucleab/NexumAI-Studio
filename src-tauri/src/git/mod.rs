@@ -3,18 +3,27 @@
 //! and has a timeout, so a missing login or a dead remote fails instead of
 //! hanging.
 
+pub mod blame;
+pub mod branches;
+pub mod compare;
+pub mod graph;
+pub mod leftover;
+pub mod links;
 pub mod merge;
+pub mod others;
 pub mod pr;
 pub mod review;
+pub mod snapshot;
 pub mod source_control;
 pub mod status;
 pub mod worktree;
 
-use crate::process::{RunError, output_within};
+use crate::files::{Answer, FileError, Folder, Op};
+use crate::process::{RunError, Watch, output_watched};
 use serde::Serialize;
 pub use status::{ChangedFile, GitStatus};
 use std::ffi::OsStr;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// How long a local read may take.
@@ -39,6 +48,20 @@ pub enum GitError {
     Timeout,
     #[error("nothing to commit")]
     NoChanges,
+    /// The branch or commit a worktree should start from is not there.
+    #[error("not found: {0}")]
+    NoBase(String),
+    /// Something that could lose work was asked for over it.
+    #[error("there are uncommitted changes")]
+    Uncommitted,
+    #[error("not a valid branch name")]
+    BranchName,
+    /// Repositories inside this one, which are never deleted: their paths.
+    #[error("{0}")]
+    NestedRepo(String),
+    /// The folder is on a host that is not connected.
+    #[error("the host is not connected")]
+    HostAway,
     #[error("the GitHub CLI (gh) is not installed or not on PATH")]
     GhMissing,
 }
@@ -52,6 +75,11 @@ impl GitError {
             Self::Failed(_) => "git.failed",
             Self::Timeout => "git.timeout",
             Self::NoChanges => "git.no_changes",
+            Self::NoBase(_) => "git.no_base",
+            Self::Uncommitted => "git.uncommitted",
+            Self::BranchName => "git.branch_name",
+            Self::NestedRepo(_) => "git.nested_repo",
+            Self::HostAway => "ssh.away",
             Self::GhMissing => "gh.missing",
         }
     }
@@ -65,8 +93,29 @@ pub struct DiffCounts {
     pub untracked: u32,
 }
 
+/// Works on a file that git named, by its path from `dir`, wherever that is.
+async fn on_file(dir: &Path, op: Op, bytes: Vec<u8>) -> Result<Answer, GitError> {
+    let folder = Folder {
+        dir: dir.into(),
+        home: PathBuf::new(),
+        extra: vec![],
+    };
+    folder.run(op, bytes).await.map_err(|e| match e {
+        FileError::Io(e) if e.kind() == std::io::ErrorKind::NotConnected => GitError::HostAway,
+        e => GitError::Failed(e.to_string()),
+    })
+}
+
+/// A regular file's size, and its bytes unless it is bigger than `max`; no size for anything
+/// else, a link included: it could point at anything.
+async fn plain(dir: &Path, path: &str, max: u64) -> Result<(Option<u64>, Vec<u8>), GitError> {
+    let path = path.into();
+    let file = on_file(dir, Op::Plain { path, max }, vec![]).await?;
+    Ok((file.size, file.bytes))
+}
+
 /// The git executable, looked up on PATH.
-const GIT: &str = "git";
+pub(crate) const GIT: &str = "git";
 
 /// `git <args>` in `dir`, set up never to ask for input.
 pub fn command<I, S>(dir: &Path, args: I) -> tokio::process::Command
@@ -106,15 +155,41 @@ where
 }
 
 /// Runs `program` (git) and returns stdout; `stdin` is written to it when given.
-pub(super) async fn run_full(
+pub(crate) async fn run_full(
     program: &OsStr,
     dir: &Path,
     args: &[&OsStr],
     timeout: Duration,
     stdin: Option<&str>,
 ) -> Result<String, GitError> {
+    run_watched(program, dir, args, timeout, stdin, None).await
+}
+
+/// [`run_full`], followed by `watch` when given (stopped by it, it ends as a `Timeout`).
+pub(crate) async fn run_watched(
+    program: &OsStr,
+    dir: &Path,
+    args: &[&OsStr],
+    timeout: Duration,
+    stdin: Option<&str>,
+    watch: Option<Watch<'_>>,
+) -> Result<String, GitError> {
+    let out = run_bytes(program, dir, args, timeout, stdin, watch).await?;
+    Ok(String::from_utf8_lossy(&out).into_owned())
+}
+
+/// [`run_watched`] with stdout as it came (a picture is no text).
+async fn run_bytes(
+    program: &OsStr,
+    dir: &Path,
+    args: &[&OsStr],
+    timeout: Duration,
+    stdin: Option<&str>,
+    watch: Option<Watch<'_>>,
+) -> Result<Vec<u8>, GitError> {
     // Spawning in a missing folder also fails with NotFound: not "git is missing".
-    if !dir.is_dir() {
+    // (On a host, the helper says so itself.)
+    if crate::ssh::place::host(dir).is_none() && !dir.is_dir() {
         return Err(GitError::Failed(format!(
             "folder not found: {}",
             dir.display()
@@ -123,15 +198,18 @@ pub(super) async fn run_full(
     // As a process tree, so a timeout also stops git's ssh/https helpers and
     // hooks, which could otherwise keep holding locks.
     let cmd = command_for(program, dir, args);
-    let out = output_within(cmd, stdin.map(str::to_string), timeout)
+    let out = output_watched(cmd, stdin.map(Into::into), timeout, watch)
         .await
         .map_err(|e| match e {
             RunError::Spawn(e) if e.kind() == std::io::ErrorKind::NotFound => GitError::Missing,
+            RunError::Spawn(e) if e.kind() == std::io::ErrorKind::NotConnected => {
+                GitError::HostAway
+            }
             RunError::Spawn(e) | RunError::Io(e) => GitError::Failed(e.to_string()),
             RunError::Timeout => GitError::Timeout,
         })?;
     if out.status.success() {
-        return Ok(String::from_utf8_lossy(&out.stdout).into_owned());
+        return Ok(out.stdout);
     }
     let mut err = String::from_utf8_lossy(&out.stderr).trim().to_string();
     // Some hooks and `git commit` itself ("nothing to commit") speak on stdout.
@@ -191,6 +269,27 @@ pub async fn files(dir: &Path) -> Result<Option<Vec<String>>, GitError> {
     ))
 }
 
+/// Folders of installed or built things, left out of the ignored files: nobody opens them by name.
+const HEAVY: [&str; 5] = ["node_modules", "target", ".venv", "venv", "__pycache__"];
+
+/// The files git ignores in `dir`, but for those in [`HEAVY`] folders. Empty outside git.
+pub async fn ignored_files(dir: &Path) -> Result<Vec<String>, GitError> {
+    let mut args: Vec<String> = ["ls-files", "-oi", "--exclude-standard", "-z", "--", "."]
+        .map(String::from)
+        .into();
+    args.extend(HEAVY.map(|h| format!(":(exclude,glob)**/{h}/**")));
+    match run(dir, &args, READ_TIMEOUT).await {
+        Ok(out) => Ok(out
+            .split('\0')
+            .filter(|p| !p.is_empty())
+            .take(MAX_FILES)
+            .map(str::to_string)
+            .collect()),
+        Err(GitError::NotRepo) => Ok(Vec::new()),
+        Err(e) => Err(e),
+    }
+}
+
 /// The most matches `grep` returns.
 pub const MAX_MATCHES: usize = 500;
 
@@ -203,33 +302,54 @@ pub struct Match {
     pub text: String,
 }
 
-/// Lines containing `query` (any case, as plain text) in tracked files and new
-/// files that aren't ignored, binary files skipped. None when `dir` is not a
-/// repository. `exclude` are pathspecs git must not search at all.
+/// How to search a project's files. The default is any case, as plain text, everywhere.
+#[derive(Debug, Clone, Default, serde::Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SearchHow {
+    /// Upper and lower case differ.
+    pub case: bool,
+    /// Whole words only.
+    pub word: bool,
+    /// `query` is an (extended) regular expression.
+    pub regex: bool,
+    /// Only the first match of each file.
+    pub first: bool,
+    /// Only this folder.
+    pub folder: Option<String>,
+    /// Only files of these globs (`**/*.ts`); not used with `folder`.
+    pub globs: Vec<String>,
+}
+
+/// Lines containing `query` in tracked files and new files that aren't
+/// ignored, binary files skipped. None when `dir` is not a repository.
+/// `exclude` are pathspecs git must not search at all.
 pub async fn grep(
     dir: &Path,
     query: &str,
+    how: &SearchHow,
     exclude: &[String],
 ) -> Result<Option<Vec<Match>>, GitError> {
     // shortcut: git still prints every match before the cut (20 per file);
     // stream and stop at MAX_MATCHES if huge repos make searches slow.
-    let args = vec![
-        "grep",
-        "-n",
-        "-I",
-        "-i",
-        "-F",
-        "-z",
-        "--untracked",
-        "--max-count=20",
-        "-e",
-        query,
-        "--",
-    ];
-    let args: Vec<&str> = args
-        .into_iter()
-        .chain(exclude.iter().map(String::as_str))
-        .collect();
+    let mut args = vec!["grep", "-n", "-I", "-z", "--untracked"];
+    args.push(if how.regex { "-E" } else { "-F" });
+    args.push(if how.first {
+        "--max-count=1"
+    } else {
+        "--max-count=20"
+    });
+    if !how.case {
+        args.push("-i");
+    }
+    if how.word {
+        args.push("-w");
+    }
+    args.extend(["-e", query, "--"]);
+    let only: Vec<String> = match &how.folder {
+        Some(folder) => vec![format!(":(literal){folder}")],
+        None => how.globs.iter().map(|g| format!(":(glob){g}")).collect(),
+    };
+    args.extend(only.iter().chain(exclude).map(String::as_str));
     let out = match run(dir, &args, READ_TIMEOUT).await {
         Ok(out) => out,
         Err(GitError::NotRepo) => return Ok(None),
@@ -281,6 +401,15 @@ pub async fn status(dir: &Path) -> Result<Option<GitStatus>, GitError> {
         })),
         Err(GitError::NotRepo) => Ok(None),
         Err(e) => Err(e),
+    }
+}
+
+impl DiffCounts {
+    /// Adds another folder's counts to these.
+    pub fn add(&mut self, other: &DiffCounts) {
+        self.added += other.added;
+        self.removed += other.removed;
+        self.untracked += other.untracked;
     }
 }
 
@@ -449,6 +578,32 @@ mod tests {
     /// reads its status on its own (the sidebar counts run for every project).
     #[cfg(unix)]
     #[tokio::test]
+    async fn ignored_files_leave_out_installed_and_built_folders() {
+        let d = repo();
+        for f in [
+            "dist/a b.js",
+            "sub/node_modules/x/i.js",
+            "target/o",
+            "kept.txt",
+            ".env",
+        ] {
+            let path = d.path().join(f);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, "x").unwrap();
+        }
+        std::fs::write(
+            d.path().join(".gitignore"),
+            "dist\nnode_modules\ntarget\n.env\n",
+        )
+        .unwrap();
+        let mut found = ignored_files(d.path()).await.unwrap();
+        found.sort();
+        assert_eq!(found, [".env", "dist/a b.js"]);
+        let plain = tempfile::tempdir().unwrap();
+        assert!(ignored_files(plain.path()).await.unwrap().is_empty());
+    }
+
+    #[tokio::test]
     async fn status_never_runs_the_repos_fsmonitor() {
         let d = repo_with_commit();
         let marker = d.path().join("fsmonitor-ran");
@@ -487,10 +642,15 @@ mod tests {
         std::fs::write(d.path().join("new.ts"), "x\nconst ok = verify(a);\n").unwrap();
         std::fs::create_dir_all(d.path().join("secret")).unwrap();
         std::fs::write(d.path().join("secret/k.txt"), "verify\n").unwrap();
-        let got = grep(d.path(), "VERIFY", &[":(exclude)secret".into()])
-            .await
-            .unwrap()
-            .unwrap();
+        let got = grep(
+            d.path(),
+            "VERIFY",
+            &SearchHow::default(),
+            &[":(exclude)secret".into()],
+        )
+        .await
+        .unwrap()
+        .unwrap();
         assert_eq!(
             got,
             [Match {
@@ -500,14 +660,67 @@ mod tests {
             }]
         );
         assert!(
-            grep(d.path(), "nothing-like-this", &[])
+            grep(d.path(), "nothing-like-this", &SearchHow::default(), &[])
                 .await
                 .unwrap()
                 .unwrap()
                 .is_empty()
         );
         let plain = tempfile::tempdir().unwrap();
-        assert_eq!(grep(plain.path(), "x", &[]).await.unwrap(), None);
+        assert_eq!(
+            grep(plain.path(), "x", &SearchHow::default(), &[])
+                .await
+                .unwrap(),
+            None
+        );
+    }
+
+    #[tokio::test]
+    async fn grep_can_ask_for_words_case_expressions_folders_and_kinds() {
+        let d = repo_with_commit();
+        for (path, text) in [
+            ("a.ts", "login\nlogin again\n"),
+            ("lib/b.ts", "loginUser\nLogin\n"),
+            ("lib/c.py", "login\n"),
+        ] {
+            let path = d.path().join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        }
+        let found = async |query: &str, how: SearchHow| {
+            grep(d.path(), query, &how, &[]).await.map(|m| {
+                m.unwrap()
+                    .into_iter()
+                    .map(|m| (m.path, m.line))
+                    .collect::<Vec<_>>()
+            })
+        };
+        let at = |p: &str, l: u32| (p.to_string(), l);
+        let word = SearchHow {
+            case: true,
+            word: true,
+            first: true,
+            globs: vec!["**/*.ts".into()],
+            ..Default::default()
+        };
+        assert_eq!(found("login", word).await.unwrap(), [at("a.ts", 1)]);
+        let regex = SearchHow {
+            regex: true,
+            folder: Some("lib".into()),
+            ..Default::default()
+        };
+        assert_eq!(
+            found("^login(User)?$", regex.clone()).await.unwrap(),
+            [at("lib/b.ts", 1), at("lib/b.ts", 2), at("lib/c.py", 1)]
+        );
+        // A broken expression is an error, not "nothing found".
+        assert!(found("(", regex).await.is_err());
+        // A folder outside the repository is refused by git.
+        let out = SearchHow {
+            folder: Some("../".into()),
+            ..Default::default()
+        };
+        assert!(found("login", out).await.is_err());
     }
 
     #[tokio::test]

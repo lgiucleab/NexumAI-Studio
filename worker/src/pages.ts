@@ -9,7 +9,9 @@
  * back to it, which resumes the authorize flow.
  */
 
+import { fromB64 } from './errors'
 import { PRIVACY_HTML } from './privacy'
+import type { SharedSkill } from './skills'
 
 /** Supported page languages. */
 export type Lang = 'en' | 'es'
@@ -27,11 +29,13 @@ const TEXT = {
     allow: 'Allow',
     cancel: 'Cancel',
     failed: 'Something went wrong. Close this tab and try again from NexumAI Studio.',
-    proTitle: 'Welcome to Studio Pro',
-    proBody: 'You can close this tab. NexumAI Studio turns on sync within a few seconds.',
     backTitle: 'Back to NexumAI Studio',
-    checkoutTitle: 'Studio Pro checkout',
-    backBody: 'You can close this tab. NexumAI Studio shows your plan as it is now.'
+    backBody: 'You can close this tab.',
+    skillAdd: 'To add it, copy this page’s address and paste it in NexumAI Studio: Skills, Links.',
+    skillFrom: 'Shared by a user, not made or checked by NexumAI. Read it before you add it.',
+    skillGone: 'This link doesn’t work',
+    skillGoneBody: 'The skill was taken back, or the address is incomplete.',
+    binary: 'Not text'
   },
   es: {
     title: 'Inicia sesión en NexumAI Studio',
@@ -45,12 +49,15 @@ const TEXT = {
     allow: 'Permitir',
     cancel: 'Cancelar',
     failed: 'Algo salió mal. Cierra esta pestaña y vuelve a intentarlo desde NexumAI Studio.',
-    proTitle: 'Bienvenido a Studio Pro',
-    proBody:
-      'Ya puedes cerrar esta pestaña. NexumAI Studio activa la sincronización en unos segundos.',
     backTitle: 'Vuelve a NexumAI Studio',
-    checkoutTitle: 'Pago de Studio Pro',
-    backBody: 'Ya puedes cerrar esta pestaña. NexumAI Studio muestra tu plan tal como está ahora.'
+    backBody: 'Ya puedes cerrar esta pestaña.',
+    skillAdd:
+      'Para añadirla, copia la dirección de esta página y pégala en NexumAI Studio: Skills, Enlaces.',
+    skillFrom:
+      'Compartida por un usuario; NexumAI no la ha hecho ni revisado. Léela antes de añadirla.',
+    skillGone: 'Este enlace no funciona',
+    skillGoneBody: 'La skill se retiró, o la dirección está incompleta.',
+    binary: 'No es texto'
   }
 } as const
 
@@ -79,7 +86,8 @@ button{display:flex;align-items:center;justify-content:center;gap:8px;font:inher
 button:hover{border-color:var(--dim)}button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 button.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
 main:has(.doc){width:min(640px,calc(100% - 32px));margin:24px 0;text-align:left;align-items:stretch}
-.doc h1{font-size:20px}.doc h2{margin:14px 0 0;font-size:15px;font-weight:500}.doc p,.doc li{color:var(--dim)}.doc ul{margin:0;padding-left:20px}.doc a,a.small{color:var(--link)}
+.doc h1{font-size:20px}.doc h2{margin:14px 0 0;font-size:15px;font-weight:500}.doc p,.doc li{color:var(--dim)}.doc ul{margin:0;padding-left:20px}.doc a,a.small{color:var(--link)}.doc h1,.doc p,summary{overflow-wrap:anywhere}
+summary{cursor:pointer;padding:6px 0;font-family:ui-monospace,monospace;font-size:13px}pre{margin:0;padding:12px;max-height:60vh;overflow:auto;border-radius:7px;background:var(--bg);font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
 a.small{font-size:12px}
 svg{width:15px;height:15px;flex:none;fill:currentColor}#err{color:var(--red)}`
 
@@ -101,13 +109,7 @@ export function pickLang(accept: string | null): Lang {
  * A page with `body` and `script`; the CSP allows only that script, by nonce,
  * plus the outside sources in `allow` (only the checkout page has any).
  */
-function page(
-  lang: Lang,
-  title: string,
-  body: string,
-  script: string,
-  allow: { script: string; connect: string; frame: string; img: string } | null = null
-): Response {
+function page(lang: Lang, title: string, body: string, script: string): Response {
   const nonce = crypto.randomUUID()
   const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
@@ -130,10 +132,8 @@ ${script}
     headers: {
       'content-type': 'text/html; charset=utf-8',
       'content-security-policy':
-        `default-src 'none'; script-src 'nonce-${nonce}'${allow ? ` ${allow.script}` : ''}; ` +
-        `style-src 'unsafe-inline'; connect-src 'self'${allow ? ` ${allow.connect}` : ''}; ${
-          allow ? `frame-src ${allow.frame}; img-src ${allow.img}; ` : ''
-        }form-action 'none'; frame-ancestors 'none'`,
+        `default-src 'none'; script-src 'nonce-${nonce}'; ` +
+        `style-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'`,
       'referrer-policy': 'no-referrer'
     }
   })
@@ -183,46 +183,50 @@ export function privacyPage(lang: Lang): Response {
   return page(lang, TEXT[lang].privacy, `<div class="doc">${PRIVACY_HTML[lang]}</div>`, '')
 }
 
-/** Where the Stripe checkout and portal return after paying (or starting the trial). */
-export function billingDonePage(lang: Lang): Response {
-  const t = TEXT[lang]
-  return page(lang, t.proTitle, `${LOGO}<h1>${t.proTitle}</h1><p>${t.proBody}</p>`, '')
-}
-
-/** Where a closed checkout and the subscription page return: no promise of Pro. */
+/** Where Stripe's subscription page returns. */
 export function billingBackPage(lang: Lang): Response {
   const t = TEXT[lang]
   return page(lang, t.backTitle, `${LOGO}<h1>${t.backTitle}</h1><p>${t.backBody}</p>`, '')
 }
 
-/** What Stripe.js and its embedded checkout load (Stripe's published CSP list). */
-const STRIPE_CSP = {
-  script: 'https://js.stripe.com https://*.js.stripe.com',
-  connect: 'https://api.stripe.com https://*.stripe.com',
-  frame:
-    'https://js.stripe.com https://*.js.stripe.com https://checkout.stripe.com https://hooks.stripe.com',
-  img: 'https://*.stripe.com data:'
+/** `text` as HTML that shows exactly it. */
+const escaped = (text: string) =>
+  text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+
+/** A file's base64 as text, or null when it isn't text. */
+function textOf(data: string): string | null {
+  try {
+    const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(
+      fromB64(data, 'file')
+    )
+    return text.includes('\0') ? null : text
+  } catch {
+    return null
+  }
 }
 
-/**
- * Stripe's embedded checkout, shown in NexumAI Studio's own small checkout window. The
- * session's client secret comes in the URL fragment, which never reaches this
- * server or its logs, and is removed from the address once read.
- */
-export function billingCheckoutPage(lang: Lang, publishableKey: string): Response {
+/** A shared skill: what it says it does and every file as plain text; or that the link is gone. */
+export function skillPage(lang: Lang, skill: SharedSkill | null): Response {
   const t = TEXT[lang]
-  return page(
-    lang,
-    t.checkoutTitle,
-    `<div id="checkout"></div><script src="https://js.stripe.com/v3/"></script>`,
-    `const secret = location.hash.slice(1);
-history.replaceState(null, "", location.pathname);
-try {
-  Stripe(${JSON.stringify(publishableKey)}, { locale: ${JSON.stringify(lang)} })
-    .initEmbeddedCheckout({ fetchClientSecret: async () => secret })
-    .then((c) => c.mount("#checkout"))
-    .catch(() => { document.getElementById("err").hidden = false; });
-} catch { document.getElementById("err").hidden = false; }`,
-    STRIPE_CSP
-  )
+  const r = skill
+    ? page(
+        lang,
+        escaped(skill.name),
+        `<div class="doc"><h1>${escaped(skill.name)}</h1><p>${escaped(skill.description)}</p>` +
+          `<p>${t.skillAdd}</p><p>${t.skillFrom}</p>${skill.files
+            .map(
+              (f) =>
+                `<details><summary>${escaped(f.path)}</summary><pre>${escaped(textOf(f.data) ?? t.binary)}</pre></details>`
+            )
+            .join('')}</div>`,
+        ''
+      )
+    : page(lang, t.skillGone, `${LOGO}<h1>${t.skillGone}</h1><p>${t.skillGoneBody}</p>`, '')
+  const headers = new Headers(r.headers)
+  headers.set('x-robots-tag', 'noindex')
+  return new Response(r.body, { status: skill ? 200 : 404, headers })
 }

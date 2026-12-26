@@ -22,9 +22,14 @@ function targetOf(t: unknown): GitTarget | null {
   return typeof o.projectId === 'string' ? { projectId: o.projectId } : null
 }
 
-/** Starts dragging a Files-tool row: a preview tab for groups, the file for terminals. */
-export function dragFile(e: DragEvent, file: DraggedFile) {
-  dragContent(e, { kind: 'preview', id: crypto.randomUUID(), ...file })
+/**
+ * Starts dragging a Files-tool row: a preview tab for groups (not a folder), the path for terminals
+ * and the tool's own folders.
+ */
+export function dragFile(e: DragEvent, file: DraggedFile, folder = false) {
+  if (!folder) {
+    dragContent(e, { kind: 'preview', id: crypto.randomUUID(), ...file })
+  }
   e.dataTransfer.setData(FILE_MIME, JSON.stringify(file))
   e.dataTransfer.effectAllowed = 'copyMove'
 }
@@ -69,12 +74,16 @@ export function droppedContent(e: DragEvent): PaneContent | undefined {
     ) {
       return { kind: 'session', id: c.id, view: c.view }
     }
-    if ((c.kind === 'terminal' || c.kind === 'command') && typeof c.id === 'string') {
+    if (
+      (c.kind === 'terminal' || c.kind === 'command' || c.kind === 'creating') &&
+      typeof c.id === 'string'
+    ) {
       return { kind: c.kind, id: c.id }
     }
     if (c.kind === 'draft' && typeof c.projectId === 'string') {
       return { kind: 'draft', projectId: c.projectId }
     }
+    const target = targetOf(c.target)
     if (
       c.kind === 'browser' &&
       typeof c.id === 'string' &&
@@ -84,10 +93,17 @@ export function droppedContent(e: DragEvent): PaneContent | undefined {
         kind: 'browser',
         id: c.id,
         url: c.url,
-        title: typeof c.title === 'string' ? c.title : null
+        title: typeof c.title === 'string' ? c.title : null,
+        ...(typeof c.profile === 'string' && { profile: c.profile }),
+        ...(target && { target })
       }
     }
-    const target = targetOf(c.target)
+    if (c.kind === 'graph' && typeof c.id === 'string' && target) {
+      return { kind: 'graph', id: c.id, target }
+    }
+    if (c.kind === 'pr' && typeof c.id === 'string' && typeof c.number === 'number' && target) {
+      return { kind: 'pr', id: c.id, target, number: c.number }
+    }
     if (c.kind === 'preview' && typeof c.id === 'string' && typeof c.path === 'string' && target) {
       return {
         kind: 'preview',

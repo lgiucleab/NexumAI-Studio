@@ -3,6 +3,7 @@
 //! record is queued if and only if its change was committed.
 
 use super::records;
+use crate::ssh::place;
 use crate::storage::{enum_text, now_ms, stamp_after};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
@@ -24,6 +25,8 @@ pub enum RecordKind {
     Section,
     /// A plugin installed on one of the user's computers (`crate::market::synced`).
     Plugin,
+    /// A login saved in the Browser (`crate::browser::logins::vault`).
+    Login,
     /// A device's name (`sync::names`).
     DeviceName,
     /// The signed device trust list.
@@ -50,7 +53,7 @@ pub fn enqueue(
     kind: RecordKind,
     deleted: bool,
 ) -> rusqlite::Result<()> {
-    if !is_enabled(conn)? {
+    if !is_enabled(conn)? || on_host(conn, id, kind)? {
         return Ok(());
     }
     let queued_at = if deleted {
@@ -68,6 +71,33 @@ pub fn enqueue(
         params![id.to_string(), enum_text(&kind), deleted, queued_at],
     )?;
     Ok(())
+}
+
+/// Whether a record belongs to a chat or a sign-in on a host. Those stay on this computer: the
+/// others may not reach the host, and don't have its folders.
+fn on_host(conn: &Connection, id: Uuid, kind: RecordKind) -> rusqlite::Result<bool> {
+    let sql = match kind {
+        RecordKind::Account => "SELECT config_dir FROM accounts WHERE id = ?1",
+        RecordKind::Session => {
+            "SELECT config_dir FROM accounts WHERE id =
+                 (SELECT account_id FROM sessions WHERE id = ?1)"
+        }
+        RecordKind::Message => {
+            "SELECT config_dir FROM accounts WHERE id = (SELECT account_id FROM sessions
+                 WHERE id = (SELECT session_id FROM messages WHERE id = ?1))"
+        }
+        RecordKind::QueueItem => {
+            "SELECT config_dir FROM accounts WHERE id = (SELECT account_id FROM sessions
+                 WHERE id = (SELECT session_id FROM queue_items WHERE id = ?1))"
+        }
+        _ => return Ok(false),
+    };
+    let path: Option<Option<String>> = conn
+        .query_row(sql, [id.to_string()], |r| r.get(0))
+        .optional()?;
+    Ok(path
+        .flatten()
+        .is_some_and(|p| place::host(p.as_ref()).is_some()))
 }
 
 /// Whether sync is on (`sync_state` key `enabled` is `1`).

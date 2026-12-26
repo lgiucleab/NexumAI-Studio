@@ -43,11 +43,11 @@ test('components.json pins shadcn new-york-v4 on a neutral base', () => {
 })
 
 // Owner decision (2.1 mockup): Orca's monochrome switch, white when on.
-test('the switch is a Radix switch that turns the foreground colour when on', () => {
+test('the switch is a Radix switch that turns the accent when on', () => {
   render(<Switch checked aria-label="Wrap lines" />)
   const sw = screen.getByRole('switch', { name: 'Wrap lines' })
   expect(sw).toHaveAttribute('data-state', 'checked')
-  expect(sw.className).toContain('data-[state=checked]:bg-foreground')
+  expect(sw.className).toContain('data-[state=checked]:bg-attention')
 })
 
 // Every control shows Orca's 3 px ring on keyboard focus (a11y audit, don't regress).

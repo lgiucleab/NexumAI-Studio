@@ -45,7 +45,19 @@ export type Account = {
 };
 
 /**  How a project was added. */
-export type AddMethod = "folder";
+export type AddMethod = "folder" | "clone" | "empty";
+
+/**  One change to a file, by an agent. */
+export type AgentEdit = {
+	/**  The chat it was made in. */
+	sessionId: string,
+	client: ClientKind,
+	/**  The chat's title. */
+	title: string,
+	/**  When, in milliseconds. */
+	at: number,
+	unified: string,
+};
 
 /**
  *  One thing that happened in an agent session, in CLI-independent form.
@@ -62,17 +74,17 @@ skills: string[];
 /**  Models the CLI offers for this session (OpenCode); empty = Nexum's own list. */
 models: string[]; 
 /**  The CLI's own modes, such as OpenCode's `build` and `plan`. */
-modes: string[] }) & { attachments?: never; automatic?: never; code?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; id?: never; input?: never; is_error?: never; message?: never; name?: never; output?: never; path?: never; raw?: never; text?: never; tool?: never; unified?: never } | 
+modes: string[] }) & { account?: never; answers?: never; app?: never; attachments?: never; automatic?: never; code?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; decision?: never; duration_ms?: never; event?: never; file?: never; from?: never; id?: never; input?: never; is_error?: never; kind?: never; left?: never; message?: never; name?: never; output?: never; parent?: never; path?: never; queued?: never; raw?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; state?: never; text?: never; title?: never; tool?: never; unified?: never } | 
 /**  A chunk of assistant text, streamed as it is generated. */
-({ type: "text_delta"; text: string }) & { attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; id?: never; input?: never; is_error?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; skills?: never; tool?: never; unified?: never } | 
+({ type: "text_delta"; text: string }) & { account?: never; answers?: never; app?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; decision?: never; duration_ms?: never; event?: never; file?: never; from?: never; id?: never; input?: never; is_error?: never; kind?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; parent?: never; path?: never; queued?: never; raw?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; skills?: never; state?: never; title?: never; tool?: never; unified?: never } | 
 /**  The agent decided to call a tool. */
-({ type: "tool_call"; id: string; name: string; input: Value }) & { attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; is_error?: never; message?: never; model?: never; models?: never; modes?: never; output?: never; path?: never; raw?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
+({ type: "tool_call"; id: string; name: string; input: Value }) & { account?: never; answers?: never; app?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; decision?: never; duration_ms?: never; event?: never; file?: never; from?: never; is_error?: never; kind?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; output?: never; parent?: never; path?: never; queued?: never; raw?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; skills?: never; state?: never; text?: never; title?: never; tool?: never; unified?: never } | 
 /**  The result of an earlier tool call (matched by `id`). */
-({ type: "tool_result"; id: string; output: Value; is_error: boolean }) & { attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; input?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; path?: never; raw?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
+({ type: "tool_result"; id: string; output: Value; is_error: boolean }) & { account?: never; answers?: never; app?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; decision?: never; duration_ms?: never; event?: never; file?: never; from?: never; input?: never; kind?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; parent?: never; path?: never; queued?: never; raw?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; skills?: never; state?: never; text?: never; title?: never; tool?: never; unified?: never } | 
 /**  A file change, as a unified diff. */
-({ type: "diff"; path: string; unified: string }) & { attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; id?: never; input?: never; is_error?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; raw?: never; skills?: never; text?: never; tool?: never } | 
+({ type: "diff"; path: string; unified: string }) & { account?: never; answers?: never; app?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; decision?: never; duration_ms?: never; event?: never; file?: never; from?: never; id?: never; input?: never; is_error?: never; kind?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; parent?: never; queued?: never; raw?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; skills?: never; state?: never; text?: never; title?: never; tool?: never } | 
 /**  The CLI asks whether a tool may run; answered with `AgentSession::answer_permission`. */
-({ type: "permission_request"; id: string; tool: string; input: Value }) & { attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; is_error?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; skills?: never; text?: never; unified?: never } | 
+({ type: "permission_request"; id: string; tool: string; input: Value }) & { account?: never; answers?: never; app?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; decision?: never; duration_ms?: never; event?: never; file?: never; from?: never; is_error?: never; kind?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; parent?: never; path?: never; queued?: never; raw?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; skills?: never; state?: never; text?: never; title?: never; unified?: never } | 
 /**  Latest known limits for the account. */
 {
 	type: "usage",
@@ -87,14 +99,61 @@ duration_ms: number | null;
 /**  Tokens the conversation now fills in the model's context window. */
 context_tokens: number | null; 
 /**  The model's context window size. */
-context_window: number | null }) & { attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; decision?: never; from?: never; id?: never; input?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
+context_window: number | null }) & { account?: never; answers?: never; app?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; count?: never; decision?: never; event?: never; file?: never; from?: never; id?: never; input?: never; kind?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; parent?: never; path?: never; queued?: never; raw?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; skills?: never; state?: never; text?: never; title?: never; tool?: never; unified?: never } | 
+/**
+ *  The CLI's own name for where the conversation stands, which a copy can
+ *  end at (`SpawnOptions::at`). Kept by the session, never shown.
+ */
+({ type: "point"; id: string }) & { account?: never; answers?: never; app?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; decision?: never; duration_ms?: never; event?: never; file?: never; from?: never; input?: never; is_error?: never; kind?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; parent?: never; path?: never; queued?: never; raw?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; skills?: never; state?: never; text?: never; title?: never; tool?: never; unified?: never } | 
+/**
+ *  Claude is done with everything it was sent. A message sent into a running
+ *  turn may join it or get a turn of its own; only this says which it was.
+ */
+({ type: "idle" }) & { account?: never; answers?: never; app?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; decision?: never; duration_ms?: never; event?: never; file?: never; from?: never; id?: never; input?: never; is_error?: never; kind?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; parent?: never; path?: never; queued?: never; raw?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; skills?: never; state?: never; text?: never; title?: never; tool?: never; unified?: never } | 
+/**  Something a subagent did, in a conversation of its own. */
+({ type: "subagent"; 
+/**  The tool call that started it (Claude), or its own thread (Codex). */
+parent: string; model: string | null; event: AgentEvent }) & { account?: never; answers?: never; app?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; decision?: never; duration_ms?: never; file?: never; from?: never; id?: never; input?: never; is_error?: never; kind?: never; left?: never; message?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; queued?: never; raw?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; skills?: never; state?: never; text?: never; title?: never; tool?: never; unified?: never } | 
+/**  Work that goes on beside the conversation started: a subagent, a shell or a monitor. */
+({ type: "task_started"; id: string; 
+/**  The tool call that started it, when the CLI says. */
+tool: string | null; kind: BackgroundKind; title: string }) & { account?: never; answers?: never; app?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; decision?: never; duration_ms?: never; event?: never; file?: never; from?: never; input?: never; is_error?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; parent?: never; path?: never; queued?: never; raw?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; skills?: never; state?: never; text?: never; unified?: never } | 
+/**  That work ended. */
+({ type: "task_ended"; id: string; state: BackgroundEnd }) & { account?: never; answers?: never; app?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; decision?: never; duration_ms?: never; event?: never; file?: never; from?: never; input?: never; is_error?: never; kind?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; parent?: never; path?: never; queued?: never; raw?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; skills?: never; text?: never; title?: never; tool?: never; unified?: never } | 
+/**
+ *  All an MCP server answered to the call `id`, which its page may need; `ToolResult` follows
+ *  with what the chat shows. Kept by the session, never shown.
+ */
+({ type: "mcp_answer"; id: string; result: Value; 
+/**  The tool's page, when the CLI names it (Codex). */
+app: McpAppRef | null }) & { account?: never; answers?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; decision?: never; duration_ms?: never; event?: never; file?: never; from?: never; input?: never; is_error?: never; kind?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; parent?: never; path?: never; queued?: never; raw?: never; remembered?: never; resets_at?: never; server?: never; shown?: never; skills?: never; state?: never; text?: never; title?: never; tool?: never; unified?: never } | 
+/**  The call `id` came with a page of its own (an MCP App), kept on this device as `file`. */
+({ type: "mcp_app"; id: string; server: string; file: string }) & { account?: never; answers?: never; app?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; decision?: never; duration_ms?: never; event?: never; from?: never; input?: never; is_error?: never; kind?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; parent?: never; path?: never; queued?: never; raw?: never; remembered?: never; resets_at?: never; result?: never; shown?: never; skills?: never; state?: never; text?: never; title?: never; tool?: never; unified?: never } | 
 /**
  *  The CLI process ended (crash, expired login, normal exit). No more
  *  events follow for this session.
  */
-({ type: "exited"; code: number | null }) & { attachments?: never; automatic?: never; cli_session_id?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; id?: never; input?: never; is_error?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
+({ type: "exited"; code: number | null }) & { account?: never; answers?: never; app?: never; attachments?: never; automatic?: never; cli_session_id?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; decision?: never; duration_ms?: never; event?: never; file?: never; from?: never; id?: never; input?: never; is_error?: never; kind?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; parent?: never; path?: never; queued?: never; raw?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; skills?: never; state?: never; text?: never; title?: never; tool?: never; unified?: never } | 
 /**  Something went wrong (CLI stderr, crash, protocol problem). */
-({ type: "error"; message: string }) & { attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; id?: never; input?: never; is_error?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
+({ type: "error"; message: string }) & { account?: never; answers?: never; app?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; decision?: never; duration_ms?: never; event?: never; file?: never; from?: never; id?: never; input?: never; is_error?: never; kind?: never; left?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; parent?: never; path?: never; queued?: never; raw?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; skills?: never; state?: never; text?: never; title?: never; tool?: never; unified?: never } | 
+/**  The turn ended because the account's usage limit is used up. */
+({ type: "limit"; message: string; 
+/**  When it resets, if the CLI or its last usage reading says. */
+resets_at: string | null }) & { account?: never; answers?: never; app?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; decision?: never; duration_ms?: never; event?: never; file?: never; from?: never; id?: never; input?: never; is_error?: never; kind?: never; left?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; parent?: never; path?: never; queued?: never; raw?: never; remembered?: never; result?: never; server?: never; shown?: never; skills?: never; state?: never; text?: never; title?: never; tool?: never; unified?: never } | 
+/**
+ *  The chat went on with another account of the same CLI, by itself.
+ *  Produced by Nexum, stored in the history.
+ */
+({ type: "account_switched"; account: string; 
+/**  How much of that account's limit was left, in percent, when known. */
+left: number | null }) & { answers?: never; app?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; decision?: never; duration_ms?: never; event?: never; file?: never; from?: never; id?: never; input?: never; is_error?: never; kind?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; parent?: never; path?: never; queued?: never; raw?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; skills?: never; state?: never; text?: never; title?: never; tool?: never; unified?: never } | 
+/**
+ *  Stop came before the agent read the last `count` messages the user sent. Produced by
+ *  Nexum, stored in the history.
+ */
+({ type: "not_read"; count: number; 
+/**  They wait in the chat's queue again; false = the agent can't say if it read them. */
+queued: boolean }) & { account?: never; answers?: never; app?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; event?: never; file?: never; from?: never; id?: never; input?: never; is_error?: never; kind?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; parent?: never; path?: never; raw?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; skills?: never; state?: never; text?: never; title?: never; tool?: never; unified?: never } | 
 /**
  *  What the user sent. Produced by Nexum (not the CLI) so the stored
  *  history holds both sides of the conversation.
@@ -103,29 +162,58 @@ context_window: number | null }) & { attachments?: never; automatic?: never; cli
 /**  Files sent with it (copies in Nexum's data folder). */
 attachments: AttachmentRef[]; 
 /**  The team agent it was handed over from; `None` = the owner wrote it. */
-from?: TeamRole }) & { automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; id?: never; input?: never; is_error?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; skills?: never; tool?: never; unified?: never } | 
+from?: TeamRole }) & { account?: never; answers?: never; app?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; decision?: never; duration_ms?: never; event?: never; file?: never; id?: never; input?: never; is_error?: never; kind?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; parent?: never; path?: never; queued?: never; raw?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; skills?: never; state?: never; title?: never; tool?: never; unified?: never } | 
 /**
  *  How a permission request was answered; `automatic` when an "always
- *  allow" rule answered it. Produced by Nexum, stored in the history.
+ *  allow" rule answered it. Produced by Nexum, stored in the history. An adapter sends it,
+ *  denied, for a request its CLI took back.
  */
-({ type: "permission_answered"; id: string; decision: PermissionDecision; automatic: boolean }) & { attachments?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; duration_ms?: never; from?: never; input?: never; is_error?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
+({ type: "permission_answered"; id: string; decision: PermissionDecision; automatic: boolean; 
+/**  What the user picked or wrote, one list per question (`QUESTION_TOOL` only). */
+answers: string[][] }) & { account?: never; app?: never; attachments?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; duration_ms?: never; event?: never; file?: never; from?: never; input?: never; is_error?: never; kind?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; parent?: never; path?: never; queued?: never; raw?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; skills?: never; state?: never; text?: never; title?: never; tool?: never; unified?: never } | 
 /**
  *  The session was opened in the CLI view: from here the conversation
  *  goes on in the real CLI, so the chat shows a divider instead of turns.
  *  Produced by Nexum, stored in the history.
  */
-({ type: "cli_view" }) & { attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; id?: never; input?: never; is_error?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; raw?: never; skills?: never; text?: never; tool?: never; unified?: never } | 
+({ type: "cli_view" }) & { account?: never; answers?: never; app?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; decision?: never; duration_ms?: never; event?: never; file?: never; from?: never; id?: never; input?: never; is_error?: never; kind?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; parent?: never; path?: never; queued?: never; raw?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; skills?: never; state?: never; text?: never; title?: never; tool?: never; unified?: never } | 
+/**
+ *  Its terminal closed: what was said there comes before this, when it could be read
+ *  (`shown`). `remembered`: the CLI goes on with it. Produced by Nexum, stored in the history.
+ */
+({ type: "cli_closed"; shown: boolean; remembered: boolean }) & { account?: never; answers?: never; app?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; decision?: never; duration_ms?: never; event?: never; file?: never; from?: never; id?: never; input?: never; is_error?: never; kind?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; parent?: never; path?: never; queued?: never; raw?: never; resets_at?: never; result?: never; server?: never; skills?: never; state?: never; text?: never; title?: never; tool?: never; unified?: never } | 
 /**
  *  A line the adapter does not understand yet. Kept instead of dropped so a
  *  CLI upgrade that adds new event types never breaks a session.
  */
-({ type: "unknown"; raw: string }) & { attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; decision?: never; duration_ms?: never; from?: never; id?: never; input?: never; is_error?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; path?: never; skills?: never; text?: never; tool?: never; unified?: never };
+({ type: "unknown"; raw: string }) & { account?: never; answers?: never; app?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; decision?: never; duration_ms?: never; event?: never; file?: never; from?: never; id?: never; input?: never; is_error?: never; kind?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; parent?: never; path?: never; queued?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; skills?: never; state?: never; text?: never; title?: never; tool?: never; unified?: never };
+
+/**  One agent as Settings › Accounts and agents and the chat menus show it. */
+export type AgentInfo = {
+	client: ClientKind,
+	installed: boolean,
+	version: string | null,
+	/**  The version its chat needs, when the installed one is older. */
+	needs: string | null,
+	/**  Can hold several accounts, each with its own folder. */
+	severalAccounts: boolean,
+	/**  What to type in the CLI to sign in, when opening it isn't enough. */
+	loginSlash: string | null,
+	/**  Takes a message into a running turn; the others stop the turn first. */
+	steers: boolean,
+	/**  A chat can go on in the CLI's own terminal. */
+	terminal: boolean,
+	docs: string,
+};
 
 /**  An error as the frontend receives it. */
 export type ApiError = {
 	code: string,
 	message: string,
 };
+
+/**  The icons there are. */
+export type AppIcon = "default" | "mono" | "light";
 
 /**
  *  A saved attachment, as stored on the user message. `path` is the copy in
@@ -141,8 +229,62 @@ export type AttachmentRef = {
 export type AuthStatus = {
 	signedIn: boolean,
 	email: string | null,
-	/**  Sync may run: signed in. (Kept separate so a billing gate can join it.) */
+};
+
+/**  How a run stands. */
+export type AutomationRunStatus = "running" | 
+/**  Its agent asks something. Stored only when the app was closed; else worked out on read. */
+"waiting" | "done" | "failed" | 
+/**  The check said no, or the last run was still going. */
+"skipped" | 
+/**  The computer was off, or the app closed, for too long. */
+"missed";
+
+/**  One run. */
+export type AutomationRun = {
+	id: string,
+	automationId: string,
+	dueAt: number,
+	endedAt: number | null,
+	/**  Started with Run now. */
+	manual: boolean,
+	status: AutomationRunStatus,
+	/**  Why it failed or was skipped: an error code, or one of `REASONS`. */
+	reason: string | null,
+	/**  What the check or the setup script printed. */
+	output: string | null,
+	/**  Its chat; None before there is one, or once deleted. */
+	sessionId: string | null,
+};
+
+/**  What the user chooses. */
+export type AutomationSetup = {
+	name: string,
+	prompt: string,
+	projectId: string,
+	/**  None = its account was removed: it cannot run until another is picked. */
+	accountId: string | null,
+	permissionMode: string | null,
+	/**  Each run gets a new worktree; otherwise it works in the project's folder. */
+	worktree: boolean,
+	/**  A command that must end well for a run to go on. */
+	precheck: string | null,
+	/**  A cron line or an RRULE. */
+	schedule: string,
 	enabled: boolean,
+	/**  It also runs while the app is closed. */
+	whileClosed: boolean,
+	/**  How late a run may still start. */
+	graceMinutes: number,
+};
+
+/**  One automation. */
+export type Automation = {
+	id: string,
+	setup: AutomationSetup,
+	nextRunAt: number,
+	/**  Its newest run. */
+	lastRun: AutomationRun | null,
 };
 
 /**  When the computer is kept awake. Off by default (as Orca). */
@@ -153,6 +295,56 @@ export type AwakeStatus = {
 	mode: AwakeMode,
 	screen: boolean,
 	active: boolean,
+};
+
+/**  A chat whose agent went on without the app. */
+export type BackChat = {
+	id: string,
+	state: Meanwhile,
+};
+
+/**  How a background task ended. */
+export type BackgroundEnd = "done" | "failed" | "stopped";
+
+/**  What a background task is. */
+export type BackgroundKind = "agent" | "shell" | "monitor" | 
+/**  A kind this version does not know. */
+"other";
+
+/**  A file's commits, and for each of its lines the index of its commit. */
+export type Blame = {
+	commits: BlameCommit[],
+	lines: number[],
+};
+
+/**  A commit that left lines in the file. */
+export type BlameCommit = {
+	/**  Empty for lines that aren't committed yet. */
+	hash: string,
+	author: string,
+	/**  When it was written, in Unix milliseconds. */
+	time: number,
+	summary: string,
+};
+
+/**  One card. */
+export type BoardCard = {
+	id: string,
+	title: string,
+	/**  Its column's name; None = no status. */
+	column: string | null,
+	/**  `#482`; None for a draft. */
+	label: string | null,
+	url: string | null,
+};
+
+/**  A project's board: a column for each choice of its Status field. */
+export type Board = {
+	/**  What moving a card needs. */
+	id: string,
+	field: string,
+	columns: IssueChoice[],
+	cards: BoardCard[],
 };
 
 /**
@@ -176,6 +368,122 @@ export type Body = {
 	fields: Value,
 };
 
+/**  What a bot's owner-to-be sends, and the address that sends it for them. */
+export type BotCode = {
+	text: string,
+	link: string,
+};
+
+/**  A bot as the window shows it. */
+export type BotRow = {
+	bot: Bot,
+	state: BotState,
+};
+
+/**  What the user chooses. */
+export type BotSetup = {
+	name: string,
+	projectId: string,
+	/**  None once its account was removed. */
+	accountId: string | null,
+	/**  The mode its chats start in; None is the CLI's own. */
+	permissionMode: string | null,
+};
+
+/**  How a bot's line to Telegram stands. */
+export type BotState = "connecting" | "on" | "offline" | 
+/**  Another program reads its messages. */
+"elsewhere" | 
+/**  Its token is gone or no longer works. */
+"token" | 
+/**  The user switched it off. */
+"paused";
+
+/**  What the bot itself says, translated by the window. */
+export type BotTexts = {
+	/**  To its new owner. */
+	hello: string,
+	/**  The next message starts a new chat. */
+	fresh: string,
+	stopped: string,
+	/**  It can't read pictures or files. */
+	textOnly: string,
+	/**  The app has to be used for this one. */
+	inApp: string,
+	/**  Before what the agent wants to do. */
+	allow: string,
+	yes: string,
+	no: string,
+	/**  The agent ended with an error, or could not start. */
+	failed: string,
+	/**  The account's usage limit. */
+	limit: string,
+	/**  The question was answered already. */
+	answered: string,
+	/**  What /new and /stop do, in Telegram's menu. */
+	menuNew: string,
+	menuStop: string,
+};
+
+/**  A bot as it is kept. Its token is not here: that is in the system's secret store. */
+export type Bot = {
+	id: string,
+	setup: BotSetup,
+	/**  Its name in Telegram, without the @. */
+	username: string,
+	/**  The Telegram name of the only person it hears; None until they sent the code. */
+	owner: string | null,
+	/**  The chat that the next message goes to; None starts a new one. */
+	sessionId: string | null,
+};
+
+/**  One branch a worktree can start from. */
+export type Branch = {
+	/**  The full ref, which is never ambiguous: `refs/heads/main`, `refs/remotes/origin/main`. */
+	full: string,
+	/**  As people say it: `main`, `origin/main`. */
+	name: string,
+	remote: boolean,
+};
+
+/**  A branch and its open pull request. */
+export type BranchPr = {
+	branch: string,
+	pr: PrInfo,
+};
+
+/**
+ *  A device a page can be tried as (the page menu's Screen size): it gets that device's
+ *  browser introduction. Nothing else of the device is imitated.
+ */
+export type BrowserDevice = "iphone" | "pixel" | "ipad";
+
+/**  What the user can do with a listed download. */
+export type BrowserDownloadAction = "cancel" | 
+/**  Opens the file with the system's app for it. */
+"open" | 
+/**  Shows it in the file manager. */
+"show" | 
+/**  Takes it off the list; the file stays. */
+"dismiss";
+
+/**  How a download stands. */
+export type BrowserDownloadState = "running" | "done" | "failed" | "canceled" | 
+/**  Never started: the page has too many listed. */
+"refused";
+
+/**  A download as the main webview receives it. */
+export type BrowserDownload = {
+	id: number,
+	name: string,
+	/**  The site it comes from. */
+	from: string,
+	received: number,
+	/**  The whole size, when the site says it. */
+	total: number | null,
+	state: BrowserDownloadState,
+} & BrowserTag;
+
 /**  Which engine draws the Browser's pages. */
 export type BrowserEngine = 
 /**  The system's own webview (WKWebView, WebView2, WebKitGTK). */
@@ -183,12 +491,79 @@ export type BrowserEngine =
 /**  Chromium through CEF (beta). */
 "chromium";
 
-/**  The page's address as the main webview receives it. */
+/**  Where find in a page stands: hit `at` (from 0) of `total`. */
+export type BrowserFound = {
+	at: number,
+	total: number,
+};
+
+/**  Where cookies were last imported from, and which sites'. */
+export type BrowserImported = {
+	/**  The Chrome profile's folder; none for a file. */
+	chrome: string | null,
+	/**  The Chrome profile's or the file's name. */
+	name: string,
+	sites: string[],
+	/**  When, in milliseconds since 1970. */
+	at: number,
+};
+
+/**  A shortcut of the Browser's, pressed while a page has the keyboard: the page never sees it. */
+export type BrowserKey = "find" | "zoom_in" | "zoom_out" | "zoom_reset" | "reload" | "hard_reload" | "devtools";
+
+/**  A shortcut pressed in a page. */
+export type BrowserKeyReport = {
+	key: BrowserKey,
+} & BrowserTag;
+
+/**  A saved login as the interface lists it: never its password. */
+export type BrowserLogin = {
+	id: string,
+	profile: string,
+	/**  Scheme, host and port: the only place it fills. */
+	origin: string,
+	/**  Empty when the site asked for none. */
+	username: string,
+};
+
+/**  A login to save, or a change to `id`. */
+export type BrowserLoginInput = {
+	id: string | null,
+	profile: string,
+	url: string,
+	username: string,
+	/**  None leaves the one it has. */
+	password: string | null,
+};
+
+/**  The keys of one of the Browser's shortcuts, as the UI has them now. */
+export type BrowserPageKey = {
+	key: BrowserKey,
+	/**  As Tauri writes them (`CmdOrCtrl+Shift+R`); none turns the shortcut off. */
+	accel: string | null,
+};
+
+/**  A profile: a set of sign-ins of its own. */
+export type BrowserProfile = {
+	id: string,
+	/**  Empty for the default one, which the interface names. */
+	name: string,
+	/**  What was last imported into it. */
+	imported: BrowserImported | null,
+};
+
+/**  A page's address as the main webview receives it (also a wanted new window's). */
 export type BrowserReport = {
 	url: string,
 } & BrowserTag;
 
-/**  The project and right panel tab a load was started for. */
+/**  The page's current address and whether it plays sound. */
+export type BrowserStatus = {
+	url: string,
+	audible: boolean,
+} & BrowserTag;
+
+/**  The project and tab a page belongs to. */
 export type BrowserTag = {
 	project: string,
 	tab: string,
@@ -245,8 +620,56 @@ export type ChangedFile = {
 	linesWork?: LineCount,
 };
 
-/**  The rolled-up state of a PR's checks. */
-export type Checks = "none" | "pending" | "passing" | "failing";
+/**  A chat's agent. */
+export type ChatLoad = {
+	sessionId: string,
+	/**  Minutes with nothing to do; none while it works or waits for an answer. */
+	idle: number | null,
+	load: Load,
+};
+
+/**  One check of a pull request. */
+export type CheckRun = {
+	name: string,
+	workflow: string | null,
+	state: Checks,
+	/**  Its page: a GitHub Actions job, or another service's. */
+	url: string | null,
+	/**  Whether it is a GitHub Actions job, which has a log and can run again. */
+	job: boolean,
+	/**  RFC 3339, when it ended. */
+	startedAt: string | null,
+	completedAt: string | null,
+};
+
+/**  The state of one check, or of all of them together. */
+export type Checks = 
+/**  There are none; for a single check, it was skipped. */
+"none" | "pending" | "passing" | "failing";
+
+/**  A profile of the user's Chrome. */
+export type ChromeProfile = {
+	/**  Its folder in Chrome's. */
+	dir: string,
+	name: string,
+};
+
+/**  Which worktrees are removed automatically. */
+export type CleanupRules = {
+	merged: boolean,
+	unchanged: boolean,
+	unchangedDays: number,
+	inactive: boolean,
+	inactiveDays: number,
+	/**  Also keep a worktree that has files git ignores. */
+	keepIgnored: boolean,
+};
+
+/**  Settings → Worktree cleanup: the app's rules and what they removed. */
+export type CleanupView = {
+	rules: CleanupRules,
+	log: Removal[],
+};
 
 /**  What the setup dialog needs to know about one CLI on this device. */
 export type ClientCheck = {
@@ -259,13 +682,60 @@ export type ClientCheck = {
 };
 
 /**  Which official CLI a session uses. */
-export type ClientKind = "claude" | "codex" | "gemini" | "open_code";
+export type ClientKind = "claude" | "codex" | "gemini" | "open_code" | "copilot" | "cursor" | "grok" | "droid" | "kiro" | "antigravity" | "kimi" | "qwen" | "kilo" | "goose" | "auggie" | "hermes" | "mimo" | "dsh" | "pi" | "omp";
+
+/**  The color of the code parts some scopes (TextMate's names) match. */
+export type CodeColor = {
+	scopes: string[],
+	color: string,
+};
 
 /**  Saved command body. */
 export type CommandFields = {
-	project_id: string,
-	command: string,
+	/**  None = every project. */
+	project_id: string | null,
+	/**  Only a command line an older version can run as it is (it runs whatever is here). */
+	command: string | null,
+	/**  Every other command line, and agent prompts. */
+	text: string | null,
+	/**  None from an older version, which knows no names. */
+	label: string | null,
+	agent: ClientKind | null,
+	append_enter: boolean | null,
 	created_at: number,
+};
+
+/**  What the user fills in to save a command. */
+export type CommandInput = {
+	projectId: string | null,
+	label: string,
+	command: string,
+	agent: ClientKind | null,
+	appendEnter: boolean,
+};
+
+/**  Which scripts run when both the repo file and a local script exist. */
+export type CommandSource = "file" | "local" | "both";
+
+/**  Whether the user's own terminals have the command. */
+export type CommandStatus = {
+	installed: boolean,
+	/**  The folder it goes in. */
+	folder: string,
+	/**  Whether the user's terminals look in that folder. */
+	onPath: boolean,
+};
+
+/**  One commit's whole message and files (a merge's, against its first parent). */
+export type CommitDetails = {
+	message: string,
+	files: ComparedFile[],
+};
+
+/**  A file that differs, with git's letter for how (`?` when git doesn't know it yet). */
+export type ComparedFile = {
+	path: string,
+	code: string,
 };
 
 /**
@@ -277,10 +747,93 @@ export type ConflictFile = {
 	segments: Segment[],
 };
 
+/**  How a connector stands, as far as its CLI tells. */
+export type ConnectorHealth = 
+/**  It answered, so it is signed in where it has to be. */
+"works" | "signedIn" | 
+/**  It has no sign-in. */
+"open" | "needsSignIn" | "failed";
+
 /**  What `sessions_continue_here` returns: the new session and its first message. */
 export type Continued = {
 	session: Session,
 	text: string,
+};
+
+/**  How many agents work and how many terminals are open. */
+export type Count = {
+	agents: number,
+	terminals: number,
+};
+
+/**  How far a worktree's creation is. */
+export type CreationProgress = {
+	step: CreationStep,
+	/**  Git's checkout percentage; None before it says one (a small project never does). */
+	percent: number | null,
+};
+
+/**  What a worktree's creation is doing. */
+export type CreationStep = 
+/**  Git writes the new checkout. */
+"worktree" | 
+/**  The ignored files the project lists are brought over. */
+"files";
+
+/**  An element the user picked, as its page describes it. */
+export type DesignElement = {
+	tag: string,
+	/**  Finds it again; ">>>" goes into a web component. */
+	selector: string,
+	/**  What a screen reader calls it. */
+	name: string,
+	text: string,
+	html: string,
+	/**  The React components around it, outermost first. */
+	components: string,
+	/**  Its file, and line when known, on a dev server. */
+	source: string,
+	styles: ([string, string])[],
+	nearby: string[],
+	rect: DesignRect,
+};
+
+/**  Where an element is in the visible part of its page, in the page's own points. */
+export type DesignRect = {
+	x: number,
+	y: number,
+	width: number,
+	height: number,
+};
+
+/**  What Design Mode does next in a page. */
+export type DesignStep = 
+/**  Says what is picked, starting Design Mode if it is off. */
+"look" | 
+/**  Picks the last element's parent instead, or goes back down. */
+"parent" | "child" | 
+/**  The next click adds to what is picked. */
+"more" | 
+/**  Picks nothing. */
+"clear" | 
+/**  Takes the outlines off for a picture, and puts them back. */
+"hide" | "show" | 
+/**  Turns Design Mode off and removes everything of it from the page. */
+"stop";
+
+/**  Where Design Mode stands in a page. */
+export type DesignView = {
+	/**  The page's address without its query, which may hold a token. */
+	url: string,
+	/**  Changes with what is picked. */
+	seq: number,
+	/**  Whether Esc was pressed in the page since the last step. */
+	escaped: boolean,
+	/**  The visible part of the page, in its own points. */
+	width: number,
+	height: number,
+	/**  What is picked; none when it hasn't changed since the `seen` one. */
+	elements: DesignElement[] | null,
 };
 
 /**  A trusted device. */
@@ -345,6 +898,57 @@ export type FileDiff = {
 	hunks: Hunk[],
 };
 
+/**  Text typed in the editor that isn't in its file yet. */
+export type FileDraft = {
+	text: string,
+	/**  What the file held when the typing began. */
+	base: string,
+};
+
+/**  A file or folder of a listed folder. */
+export type FileEntry = {
+	name: string,
+	isFolder: boolean,
+	/**  Git doesn't follow it. */
+	ignored: boolean,
+};
+
+/**  Why a chat's files can't go back with it. */
+export type FilesKept = 
+/**  The folder is not a git repository. */
+"not_git" | 
+/**  Another chat is working in the folder. */
+"busy" | 
+/**  No snapshot was made for this message, or git has cleared it away. */
+"no_snapshot";
+
+/**  How much of a login went into the page. */
+export type Filled = "all" | 
+/**  Only the name: the page asks for the password on its next step. */
+"username" | 
+/**  There is no form to fill, or the user can't see it. */
+"none";
+
+/**  One waiting message. */
+export type FollowUp = {
+	id: string,
+	sessionId: string,
+	text: string,
+	/**  Files sent with it (copies in Nexum's data folder). */
+	attachments: AttachmentRef[],
+	/**  Held until the user resumes the queue. */
+	paused: boolean,
+};
+
+/**  A project's formatter. */
+export type FormatSettings = {
+	on: boolean,
+	/**  The program and its arguments; `${file}` is the file's full path. */
+	command: string,
+	/**  Which files, as names split by commas (`*.ts, *.tsx`); empty means every file. */
+	files: string,
+};
+
 /**  A working folder's git state. */
 export type GitStatus = {
 	/**  None when HEAD is detached. */
@@ -364,6 +968,53 @@ export type GitStatus = {
 	 *  rebase): Force Push with lease is the way on. Filled by `status_full`.
 	 */
 	behindPatchEquivalent?: boolean,
+	/**  The folder has no remote, so there is nowhere to push. Filled by `status_full`. */
+	noRemote?: boolean,
+};
+
+/**  What to do from a commit. */
+export type GraphAction = { kind: "checkOut" } | 
+/**  Checks out a branch that is there. */
+{ kind: "switch"; name: string } | 
+/**  A new branch there, not checked out. */
+{ kind: "branch"; name: string } | { kind: "cherryPick" } | { kind: "revert" };
+
+/**  One commit. */
+export type GraphCommit = {
+	id: string,
+	parents: string[],
+	refs: GraphRef[],
+	author: string,
+	/**  Unix milliseconds. */
+	at: number,
+	subject: string,
+};
+
+/**  How it ended. */
+export type GraphOutcome = "done" | 
+/**  The branch has those changes already (or they are undone already). */
+"empty" | 
+/**  Stopped on conflicts, to resolve in Review. */
+"conflicts";
+
+/**  A branch or tag on a commit. */
+export type GraphRef = {
+	name: string,
+	kind: GraphRefKind,
+};
+
+/**  What a name on a commit is. */
+export type GraphRefKind = 
+/**  The branch checked out. */
+"current" | "branch" | "remote" | "tag";
+
+/**  The commits, children before their parents. */
+export type Graph = {
+	commits: GraphCommit[],
+	/**  The commit checked out; None before the first one. */
+	head: string | null,
+	/**  Older ones were left out. */
+	more: boolean,
 };
 
 /**  Work waiting to go from one agent to the next. */
@@ -392,10 +1043,120 @@ export type Handout = {
 	sig: string,
 };
 
+/**  How the helper on a connected host stands. */
+export type HelperState = "missing" | 
+/**  Of another version of the app. */
+"old" | "on";
+
+/**  Which hook. */
+export type HookKind = "setup" | "archive";
+
+/**  A hook ready to run: the whole script, and the repo-file part that needs approval. */
+export type HookPlan = {
+	script: string,
+	/**  The repo file's script when it is part of `script`; it runs only once approved. */
+	fileScript: string | null,
+	/**  [`content_hash`] of `file_script`, the value an approval names. */
+	hash: string | null,
+};
+
+/**  A project's hook settings on this device (never synced: local scripts stay here). */
+export type HookSettings = {
+	setupPolicy: SetupPolicy,
+	/**  `None` follows the repo file (else don't wait); a value here wins, as in Orca. */
+	waitForSetup: boolean | null,
+	/**  `None` = Orca's default: local scripts when one exists, else the repo file. */
+	source: CommandSource | null,
+	localSetup: string | null,
+	localArchive: string | null,
+	/**  "Always trust": run any content of this project's repo file without asking. */
+	alwaysTrust: boolean,
+	/**  Hashes of repo-file scripts the user approved ("Always trust" for one content). */
+	approved: string[],
+	/**
+	 *  "Shared paths": files and folders new worktrees get from the main checkout, relative
+	 *  to its root.
+	 */
+	sharedPaths: string[],
+	/**  What new worktrees start from: a branch's full ref; `None` = the branch checked out. */
+	baseRef: string | null,
+	/**  Worktree cleanup: the app's rules, none, or the project's own (`cleanup_rules`). */
+	cleanup: ProjectCleanup,
+	cleanupRules: CleanupRules,
+	/**
+	 *  Choices for the repositories of a folder that holds several; one not listed has the
+	 *  defaults.
+	 */
+	repos: RepoSettings[],
+	/**  Format on save: only what the user typed here, never a command from the repository. */
+	format: FormatSettings,
+};
+
 /**  A hook command that names the source account's own folder. */
 export type HookWarning = {
 	event: string,
 	command: string,
+};
+
+/**  A project's hooks as Settings shows them. */
+export type HooksView = {
+	settings: HookSettings,
+	/**  `nexum.yaml` or `orca.yaml` when the project's checkout has one. */
+	fileName: string | null,
+	file: RepoHooks | null,
+	/**  Why the repo file could not be read (not YAML, too large). */
+	fileError: string | null,
+	/**  Whether the file's setup / archive script may run without asking (true when it has none). */
+	setupTrusted: boolean,
+	archiveTrusted: boolean,
+	/**  Hashes of the file's scripts, for "Approve". */
+	setupHash: string | null,
+	archiveHash: string | null,
+	/**  What is at the top of the repository, offered as shared paths. */
+	entries: TopEntry[],
+};
+
+/**  A host as the user added it. */
+export type Host = {
+	id: string,
+	/**  What `ssh` is given: a name from the user's config, or an address. */
+	host: string,
+	name: string,
+	/**  Connected when the app last closed. */
+	inUse: boolean,
+};
+
+/**  A CLI on a host, and the sign-in it has there. */
+export type HostAccount = {
+	account: Account,
+	/**  None: the CLI cannot tell. */
+	status: AccountStatus | null,
+};
+
+/**  A port of a host, as the window shows it. */
+export type HostPort = {
+	there: number,
+	/**  What listens on it; None when nothing does, or the user can't see it. */
+	program: string | null,
+	/**  Where it is open on this computer. */
+	here: number | null,
+};
+
+/**  A host as the window shows it. */
+export type HostRow = {
+	host: Host,
+	/**  `user@address`; None when the SSH config can't be read for it. */
+	address: string | null,
+	/**  The host it goes through. */
+	through: string | null,
+	state: LinkState,
+	/**  None while not connected, or not known yet. */
+	helper: HelperState | null,
+	/**  How many programs run there. */
+	running: number,
+	/**  The cloud machine of a repo file it is, when a script made it. */
+	machine: string | null,
+	error: ApiError | null,
 };
 
 /**
@@ -408,6 +1169,32 @@ export type Hunk = {
 	kept: boolean,
 	patch: string,
 };
+
+/**  A picked cookie file and its sites. */
+export type ImportFile = {
+	name: string,
+	sites: ImportSite[],
+};
+
+/**  How an import went. */
+export type ImportReport = {
+	imported: number,
+	/**  Cookies of the picked sites that Chrome locked in a way that can't be read. */
+	unread: number,
+};
+
+/**  A site that has cookies to import. */
+export type ImportSite = {
+	site: string,
+	cookies: number,
+};
+
+/**  Where to import from. */
+export type ImportSource = 
+/**  The Chrome profile in folder `dir`. */
+{ kind: "chrome"; dir: string } | 
+/**  The file the user picked. */
+{ kind: "file" };
 
 /**  How an install gets the user's consent, per provider. */
 export type InstallFlow = 
@@ -427,6 +1214,68 @@ export type InstallMethod =
 { kind: "script"; command: string } | 
 /**  `npm install -g <package>`; `command` is that text. */
 { kind: "npm"; package: string; command: string };
+
+/**  How a service stands. */
+export type IntegrationState = "connected" | "signed_out" | 
+/**  Its CLI is not installed. */
+"missing" | 
+/**  It could not be asked just now. */
+"unknown";
+
+/**  A service in Settings → Integrations. */
+export type Integration = {
+	source: IssueSource,
+	state: IntegrationState,
+	/**  Who is signed in. */
+	who: string | null,
+};
+
+/**  Something to pick: a state, a priority, a person, a team or a project. */
+export type IssueChoice = {
+	id: string,
+	name: string,
+};
+
+/**  One comment. */
+export type IssueComment = {
+	author: string,
+	at: number,
+	/**  Markdown. */
+	body: string,
+};
+
+/**  An issue with what its panel shows and offers. */
+export type IssuePage = {
+	issue: Issue,
+	/**  Markdown. */
+	body: string,
+	comments: IssueComment[],
+	/**  The states it can go to, its own among them (by name). */
+	states: IssueChoice[],
+	/**  Empty where the service has none. */
+	priorities: IssueChoice[],
+	people: IssueChoice[],
+};
+
+/**  Where issues come from. */
+export type IssueSource = "github" | "gitlab" | "linear" | "jira";
+
+/**  One issue or pull request, as a row shows it. */
+export type Issue = {
+	/**  What its service calls it: a number, a Jira key or a Linear id. */
+	id: string,
+	/**  `#482`, `!9` or `ENG-214`. */
+	label: string,
+	title: string,
+	url: string,
+	/**  `open`, `closed`, `merged` or `draft` on GitHub and GitLab; else the service's own word. */
+	state: string,
+	labels: string[],
+	/**  Who has it. */
+	assignee: string | null,
+	priority: string | null,
+	updatedAt: number,
+};
 
 /**  How a target's copy of an item compares with the source's. */
 export type ItemState = "same" | "differs" | "missing";
@@ -459,6 +1308,58 @@ export type JoinStep =
 /**  The existing device rejected the request. */
 "rejected";
 
+/**  A branch kept after its worktree was removed: it has commits its base lacks. */
+export type KeptBranch = {
+	/**  The repository it is in. */
+	repo: string,
+	name: string,
+	/**  Its commit when it was listed: a branch that moved since is not deleted. */
+	commit: string,
+	/**  How many commits the base lacks. */
+	commits: number,
+	/**  The base, as people say it. */
+	base: string,
+	/**  When its last commit was made (Unix ms). */
+	committedAt: number,
+};
+
+/**  A terminal an earlier run of the app left, as it is now. */
+export type KeptTerminal = {
+	id: string,
+	/**  The tab that showed it, as the interface wrote it down. */
+	tab: string,
+	/**  What it shows. */
+	text: string,
+	cols: number,
+	rows: number,
+	/**  The computer restarted meanwhile: only the text is left, and nothing runs. */
+	lost: boolean,
+};
+
+/**  What the frontend asks of a running kernel. */
+export type KernelCommand = { op: "execute"; code: string } | { op: "interrupt" };
+
+/**  What a running kernel tells. */
+export type KernelFrame = 
+/**  A piece of the running cell's output: a Jupyter message's type and content. */
+{ type: "output"; kind: string; content: Value } | 
+/**  The cell ended. */
+{ type: "done"; status: string; count: number | null } | 
+/**  The kernel died. */
+{ type: "exit"; detail: string };
+
+/**  How starting a kernel went. */
+export type KernelStart = { status: "ready"; id: string } | 
+/**  This Python has no `ipykernel`; `managed` when pip may not install into it either. */
+{ status: "missing"; managed: boolean } | { status: "failed"; detail: string };
+
+/**  What the file says. */
+export type KeysFile = {
+	keys: { [key in string]: string | null },
+	/**  It is there, but it is not a list of shortcuts. */
+	broken: boolean,
+};
+
 /**  Which sections an item shows up in. */
 export type Kinds = {
 	plugin: boolean,
@@ -480,6 +1381,82 @@ export type LayoutFields = {
 export type LineCount = {
 	added: number,
 	removed: number,
+};
+
+/**  How the link to a host stands. */
+export type LinkState = "off" | "connecting" | "on" | 
+/**  It dropped by itself, and is tried again until it is back ([`Links::again`]). */
+"lost";
+
+/**  How asking an account's provider went the last time. */
+export type LiveState = "ok" | "signed_out" | "old" | "refused" | "no_limits" | "busy" | "failed";
+
+/**  What a tree of processes uses. */
+export type Load = {
+	/**  Percent of one core; above 100 when it keeps several busy. */
+	cpu: number,
+	/**  Bytes. */
+	memory: number,
+	programs: number,
+};
+
+/**  The user's answer to that question. */
+export type LoginAnswer = { kind: "save"; username: string } | 
+/**  Not on this site, now or later. */
+{ kind: "never" } | { kind: "notNow" };
+
+/**  A login's body in sync. The profile goes by name: its id is this device's own. */
+export type LoginFields = {
+	profile_name: string,
+	origin: string,
+	username: string,
+	password: string,
+	created_at: number,
+};
+
+/**  The question to the interface: save this login? */
+export type LoginOffer = {
+	origin: string,
+	username: string,
+	profile: string,
+	/**  Whether it is saved already, with another password. */
+	update: boolean,
+} & BrowserTag;
+
+/**  The settings of saved logins. */
+export type LoginSettings = {
+	/**  Whether to offer saving at all. */
+	offer: boolean,
+	/**  The sites left alone. */
+	never: string[],
+	/**  Whether logins go to the user's other devices. */
+	sync: boolean,
+};
+
+/**  What an import did: conflicts have another password here, which stays. */
+export type LoginsImported = {
+	imported: number,
+	duplicates: number,
+	conflicts: number,
+	invalid: number,
+};
+
+/**  A limit that is neither the five hours nor the week. */
+export type LongWindow = {
+	kind: WindowKind,
+	pct: number,
+	resets_at: string | null,
+};
+
+/**  A machine a project can have, and what the user has to approve first. */
+export type MachinePlan = {
+	name: string,
+	/**  Both commands, as they are shown. */
+	plan: HookPlan,
+	trusted: boolean,
+	/**  Untrusted, though something of the file was approved before. */
+	changed: boolean,
+	fileName: string,
 };
 
 /**  A write the user asked for. It runs in one account, or once per account. */
@@ -524,6 +1501,8 @@ export type MarketItem = {
 	installed: boolean,
 	/**  Enabled or disabled, for installed items whose CLI reports it. */
 	enabled: boolean | null,
+	/**  Connectors only; absent when the CLI did not check it. */
+	health?: ConnectorHealth,
 	verbs: Verb[],
 };
 
@@ -533,6 +1512,81 @@ export type Marketplace = {
 	source: string,
 	updated: string | null,
 };
+
+/**  What to do before listing the servers. */
+export type McpAction = { type: "list" } | { type: "sign_in"; server: string } | { type: "reconnect"; server: string } | { type: "toggle"; server: string; enabled: boolean };
+
+/**  The tool behind an MCP App and its page, as Codex names them. */
+export type McpAppRef = {
+	server: string,
+	tool: string,
+	uri: string,
+};
+
+/**  What a page asks of the server it came from. */
+export type McpAppRequest = { type: "call_tool"; tool: string; arguments: Value } | { type: "read_resource"; uri: string };
+
+/**  A page ready to be shown. */
+export type McpAppView = {
+	/**  Works once. */
+	url: string,
+	server: string,
+	/**  The tool as MCP defines it. */
+	definition: Value,
+	input: Value,
+	result: Value,
+	/**  The page asks for a border around it. */
+	border: boolean,
+};
+
+/**  One account a server is on for: everywhere, or in one project. */
+export type McpPlace = {
+	accountId: string,
+	projectId: string | null,
+};
+
+/**  One MCP server of a chat. Its configuration is left out: it can hold secrets. */
+export type McpServer = {
+	name: string,
+	status: McpStatus,
+	/**  How many tools it has, once connected. */
+	tools: number | null,
+	error: string | null,
+	can_sign_in: boolean,
+	can_reconnect: boolean,
+	can_toggle: boolean,
+};
+
+/**  The servers after the action. */
+export type McpServers = {
+	servers: McpServer[],
+	/**  The page to sign in on, after `SignIn`. */
+	url: string | null,
+};
+
+/**  What a server is, as the user typed it. */
+export type McpSetup = {
+	/**  What the CLIs call it. */
+	name: string,
+	/**  An https address, or a command line that starts it on this computer. */
+	target: string,
+	/**  Names of the environment variables with its keys, never the keys. An address takes one. */
+	keys: string[],
+};
+
+/**  How a server is doing. */
+export type McpStatus = "connected" | "needs_auth" | "failed" | 
+/**  Connecting now. */
+"pending" | "disabled";
+
+/**  How a chat is whose agent went on without the app. */
+export type Meanwhile = 
+/**  It still works. */
+"working" | 
+/**  It waits for an answer. */
+"waits" | 
+/**  It finished. */
+"done";
 
 /**  One entry of the menu. */
 export type MenuNode = 
@@ -545,6 +1599,9 @@ export type MenuNode =
 
 /**  What a merge pair joins. */
 export type MergeKind = "project" | "account";
+
+/**  How a merge joins the branches. */
+export type MergeMethod = "merge" | "squash" | "rebase";
 
 /**  A local record and the synced record it probably duplicates. */
 export type MergePair = {
@@ -565,6 +1622,17 @@ export type MessageFields = {
 	kind: string,
 	payload: Value,
 	created_at: number,
+};
+
+/**  The interface a theme is for. */
+export type Mode = "dark" | "light";
+
+/**  Model ids, as the CLI's `--model` takes them, in the CLI's own order. */
+export type ModelList = {
+	/**  The newest of each kind: the menu's main rows. */
+	main: string[],
+	/**  Older ones, under "More models". */
+	more: string[],
 };
 
 /**  The full name and alias the user typed; each wins over the sign-in name. */
@@ -590,6 +1658,19 @@ export type NodeState = "ok" | "missing" |
 "old" | 
 /**  The global npm folder needs admin rights. */
 "not-writable";
+
+/**  A worktree made outside Nexum. */
+export type OtherWorktree = {
+	/**  Where a chat works in it: the project's own subfolder, when it has one. */
+	path: string,
+	/**  Its folder's name. */
+	name: string,
+	/**  Its folder as shown: from the main checkout when it is in or beside it. */
+	place: string,
+	/**  The branch checked out; `None` when detached. */
+	branch: string | null,
+	source: WorktreeSource,
+};
 
 /**  A parked record, kept in `sync_state` as JSON. */
 export type Parked = {
@@ -631,21 +1712,9 @@ export type PhoneStatus = {
 	link: string | null,
 	/**  The link as an SVG QR code. */
 	qrSvg: string | null,
+	/**  What the phone shows too, once it is paired. */
+	number: string | null,
 	phones: PhoneInfo[],
-};
-
-/**  The caller's plan (the server's `/v1/plan`). */
-export type Plan = {
-	/**  Sync may run: on trial, paid, or cancelled but not yet ended. */
-	pro: boolean,
-	/**  Stripe's status (`trialing`, `active`, `past_due`, `canceled`…); `None` with no subscription. */
-	status: string | null,
-	/**  `monthly` or `yearly`. */
-	plan: string | null,
-	renewsAt: string | null,
-	/**  Set when cancelled: Pro stays until then. */
-	endsAt: string | null,
-	trialEndsAt: string | null,
 };
 
 /**  Synced plugin body (`crate::market::synced`). */
@@ -654,6 +1723,30 @@ export type PluginFields = {
 	item_id: string,
 	name: string,
 	created_at: number,
+};
+
+/**  One theme. The colors are CSS colors as written; the interface keeps those it can draw. */
+export type PluginTheme = {
+	name: string,
+	mode: Mode,
+	/**  By Orca's token names, without the dashes (`background`, `muted-foreground`…). */
+	colors: { [key in string]: string },
+	code: CodeColor[],
+	/**  By xterm.js's names; empty when the plugin has none for this theme. */
+	terminal: { [key in string]: string },
+};
+
+/**  What is decided; a field that is not leaves the choice to the user. */
+export type Policy = {
+	/**
+	 *  No usage data leaves this computer. (`telemetry: true` decides nothing: only the user can
+	 *  turn it on.)
+	 */
+	noTelemetry: boolean,
+	updates: UpdateMode | null,
+	/**  The only CLIs that may start. */
+	allowed: ClientKind[] | null,
+	problem: Problem | null,
 };
 
 /**  One task's numbers, as ponytail's ledger row has them. */
@@ -702,16 +1795,121 @@ export type Port = {
 	owner: PortOwner | null,
 };
 
+/**  Something the user does to a pull request. */
+export type PrAction = { kind: "comment"; id: string; text: string } | { kind: "reply"; thread: string; text: string } | { kind: "resolve"; thread: string; resolved: boolean } | { kind: "react"; id: string; reaction: Reaction; on: boolean } | 
+/**  Now, or by itself once it can. Without a way for a merge queue. */
+{ kind: "merge"; method: MergeMethod | null; automatic: boolean; head: string } | { kind: "stopAutomatic" };
+
+/**  Something a person wrote: the description, a comment, an answer, or a review. */
+export type PrComment = {
+	/**  GitHub's id, to react to it. */
+	id: string,
+	author: string,
+	/**  Markdown. */
+	body: string,
+	/**  ISO 8601. */
+	at: string,
+	reactions: Reacted[],
+	/**  Set for a review. */
+	verdict: PrVerdict | null,
+};
+
+/**  A file of the change. */
+export type PrFile = {
+	path: string,
+	added: number,
+	removed: number,
+};
+
 /**  The branch's pull request. */
 export type PrInfo = {
 	number: number,
 	url: string,
+	title: string,
+	/**  The branch it goes into. */
+	base: string,
 	state: PrState,
 	checks: Checks,
+	runs: CheckRun[],
+};
+
+/**  How it can be merged now. */
+export type PrMerge = {
+	/**  The ways the repository allows, the one GitHub proposes to this user first. */
+	methods: MergeMethod[],
+	/**  Nothing stops it. */
+	ready: boolean,
+	conflicts: boolean,
+	/**  It goes through a merge queue, which picks the way. */
+	queue: boolean,
+	/**  Already in the queue. */
+	queued: boolean,
+	/**  Set to merge by itself once it can. */
+	automatic: boolean,
+	/**  The user may set that. */
+	canAutomatic: boolean,
+	/**  The commit seen here: a later one isn't merged unseen. */
+	head: string,
+};
+
+/**  All of it. */
+export type PrPage = {
+	pr: PrInfo,
+	/**  GitHub's id, to comment on it. */
+	id: string,
+	/**  The branch it comes from. */
+	branch: string,
+	description: PrComment,
+	/**  Comments and reviews, the oldest first. */
+	comments: PrComment[],
+	threads: PrThread[],
+	files: PrFile[],
+	/**  How many files there are; `files` has the first 100. */
+	fileCount: number,
+	merge: PrMerge,
+};
+
+/**  A stack, the pull request nearest the base first. */
+export type PrStack = {
+	number: number,
+	/**  The branch the lowest one goes into. */
+	base: string,
+	entries: StackEntry[],
+	/**  Merging goes through the repository's merge queue, which picks the method. */
+	queue: boolean,
+	/**  The method GitHub proposes to this user. */
+	method: MergeMethod,
 };
 
 /**  A pull request's state as the panel shows it. */
 export type PrState = "open" | "draft" | "merged" | "closed";
+
+/**  A conversation on a line of the change. */
+export type PrThread = {
+	id: string,
+	path: string,
+	line: number | null,
+	/**  The lines it is about, as a diff. */
+	hunk: string,
+	resolved: boolean,
+	/**  The code changed since. */
+	outdated: boolean,
+	canReply: boolean,
+	/**  Whether the user may resolve it, or open it again. */
+	canResolve: boolean,
+	comments: PrComment[],
+};
+
+/**  What a review decided. */
+export type PrVerdict = "approved" | "changesRequested" | "commented";
+
+/**  A policy that can't be used. */
+export type Problem = {
+	/**  Where it is. */
+	place: string,
+	/**  What is wrong, in English, for the administrator. */
+	reason: string,
+};
 
 /**  What the profile shows. */
 export type Profile = {
@@ -728,12 +1926,33 @@ export type Profile = {
 	needsSignInAgain: boolean,
 };
 
+/**  Which rules a project follows. */
+export type ProjectCleanup = 
+/**  The app's. */
+"follow" | "off" | 
+/**  Its own. */
+"custom";
+
 /**  Project body: name and sidebar position; the folder is per device. */
 export type ProjectFields = {
 	name: string,
 	created_at: number,
 	/**  Absent in bodies from builds before project ordering: those read as 0. */
 	position: number,
+};
+
+/**  One of a project's repositories, as the UI lists it. */
+export type ProjectRepo = {
+	name: string,
+	/**  The branch checked out. */
+	branch: string | null,
+	hasCommits: boolean,
+	/**
+	 *  What new worktrees start from by the project's settings (a full ref); `None` = the branch
+	 *  checked out.
+	 */
+	base: string | null,
+	remotes: string[],
 };
 
 /**  A project as the UI sees it. */
@@ -749,10 +1968,22 @@ export type Project = {
  *  A message on a PTY channel. Bytes are base64 because terminal output is
  *  not guaranteed to be valid UTF-8 at chunk boundaries.
  */
-export type PtyMessage = { kind: "data"; data: string } | { kind: "exit"; code: number | null };
+export type PtyMessage = { kind: "data"; data: string } | { kind: "exit"; code: number | null } | 
+/**  The terminal is going to another window: nothing more comes here. */
+{ kind: "moved" };
 
 /**  How a push goes: plain, or replacing the upstream with `--force-with-lease`. */
 export type PushMode = "plain" | "forceWithLease";
+
+/**  A Python that can run a notebook. */
+export type Python = {
+	path: string,
+	/**  Its environment's folder, or the program's name. */
+	name: string,
+	version: string | null,
+	/**  It is in the project's folder. */
+	project: boolean,
+};
 
 /**
  *  Queued prompt body. `origin_device` is the device that queued it, which
@@ -781,6 +2012,16 @@ export type QueueItem = {
 	createdAt: number,
 };
 
+/**  How many people left one, and whether the user did. */
+export type Reacted = {
+	reaction: Reaction,
+	count: number,
+	mine: boolean,
+};
+
+/**  GitHub's eight reactions. */
+export type Reaction = "THUMBS_UP" | "THUMBS_DOWN" | "LAUGH" | "HOORAY" | "CONFUSED" | "HEART" | "ROCKET" | "EYES";
+
 /**  What kind of record an outbox entry points at. Stored as snake_case text. */
 export type RecordKind = "account" | "project" | "session" | "message" | "command" | "layout" | 
 /**  A prompt queued until a limit resets (`crate::queue`). */
@@ -789,6 +2030,8 @@ export type RecordKind = "account" | "project" | "session" | "message" | "comman
 "section" | 
 /**  A plugin installed on one of the user's computers (`crate::market::synced`). */
 "plugin" | 
+/**  A login saved in the Browser (`crate::browser::logins::vault`). */
+"login" | 
 /**  A device's name (`sync::names`). */
 "device_name" | 
 /**  The signed device trust list. */
@@ -797,6 +2040,20 @@ export type RecordKind = "account" | "project" | "session" | "message" | "comman
 "epoch_keys" | 
 /**  A kind from a newer Nexum, read from a remote body. Never queued. */
 "unknown";
+
+/**  Something to compare with. */
+export type RefHit = {
+	/**  What git is given: a full ref or a commit id. */
+	full: string,
+	/**  What people call it. */
+	name: string,
+	kind: RefKind,
+	/**  A commit's subject. */
+	subject: string,
+};
+
+/**  What a ref is. */
+export type RefKind = "branch" | "tag" | "commit";
 
 /**  The remote operations of the button's menu. */
 export type Remote = 
@@ -819,6 +2076,72 @@ export type RemoteRecord = {
 	sealed: number[],
 };
 
+/**  Removals a rule made in one run. */
+export type Removal = {
+	at: number,
+	rule: Rule,
+	removed: number,
+	bytes: number,
+};
+
+/**  What the repo file says. Every field is optional; an invalid one is skipped. */
+export type RepoHooks = {
+	setup: string | null,
+	archive: string | null,
+	/**  `setupAgentStartupPolicy`: `wait-for-setup` is true, `start-immediately` false. */
+	waitForSetup: boolean | null,
+};
+
+/**  What the user chose for one of a project's repositories. This device only. */
+export type RepoSettings = {
+	/**  Its folder, relative to the project's, with `/`. */
+	name: string,
+	/**  New chats start without it. */
+	unticked: boolean,
+	/**  The remote its branches are pushed to; `None` = origin. */
+	remote: string | null,
+	/**
+	 *  What its worktrees start from (a full ref); `None` = the remote's default branch when a
+	 *  remote was chosen, else the branch checked out.
+	 */
+	baseRef: string | null,
+};
+
+/**  Everything Nexum runs on this computer. */
+export type Resources = {
+	app: Load,
+	chats: ChatLoad[],
+	terminals: TerminalLoad[],
+};
+
+/**  What rewinding to a message would do to the files. */
+export type RewindCheck = {
+	/**  How many files would change; None when they can't go back. */
+	files: number | null,
+	kept: FilesKept | null,
+};
+
+/**  Why a rule removes a worktree. */
+export type Rule = 
+/**  Its branch is already in the base branch. */
+"merged" | 
+/**  No commits or edits since it was made. */
+"unchanged" | 
+/**  No activity for a while. */
+"inactive";
+
+/**  A hook about to run for a session, and how. */
+export type RunPlan = {
+	plan: HookPlan,
+	trusted: boolean,
+	/**  Untrusted, though an earlier content of the file was approved: "changed — run the new version?" */
+	changed: boolean,
+	policy: SetupPolicy,
+	wait: boolean,
+	/**  `nexum.yaml` or `orca.yaml`, for the approval prompt. */
+	fileName: string | null,
+};
+
 /**  How one account's run of an action went. */
 export type RunResult = {
 	accountId: string,
@@ -829,11 +2152,19 @@ export type RunResult = {
 	shownCommand: ShownCommand | null,
 };
 
-/**  A command line saved in a project. */
+/**  A saved command line or agent prompt. */
 export type SavedCommand = {
 	id: string,
-	projectId: string,
+	/**  None = shown in every project. */
+	projectId: string | null,
+	/**  Empty = named after its command. */
+	label: string,
+	/**  The command line, or what to ask the agent. */
 	command: string,
+	/**  The CLI a prompt goes to; None = a command line for the terminal. */
+	agent: ClientKind | null,
+	/**  Whether Enter is pressed after typing it in a terminal. */
+	appendEnter: boolean,
 	createdAt: number,
 };
 
@@ -848,6 +2179,22 @@ export type SearchHit = {
 	snippet: string,
 	/**  That message's place in the session (to jump to it). */
 	seq: number,
+};
+
+/**  How to search a project's files. The default is any case, as plain text, everywhere. */
+export type SearchHow = {
+	/**  Upper and lower case differ. */
+	case: boolean,
+	/**  Whole words only. */
+	word: boolean,
+	/**  `query` is an (extended) regular expression. */
+	regex: boolean,
+	/**  Only the first match of each file. */
+	first: boolean,
+	/**  Only this folder. */
+	folder: string | null,
+	/**  Only files of these globs (`**\/*.ts`); not used with `folder`. */
+	globs: string[],
 };
 
 /**  One line that matched a search, with its 1-based line number. */
@@ -963,10 +2310,30 @@ export type Session = {
 	keepAwake: boolean,
 	/**  Activity: what happened at or before this time (Unix ms) is cleared from the inbox. Synced. */
 	activityClearedAt: number | null,
+	/**
+	 *  What its worktree started from ("Branch from": a full ref or a commit id); None = the
+	 *  branch the project had checked out. This device only.
+	 */
+	base: string | null,
+	/**  The issue or pull request it is about (a web address). This device only. */
+	link: string | null,
+	/**
+	 *  The repositories of its task folder (a worktree of each); empty = an ordinary chat.
+	 *  Computed on read. This device only.
+	 */
+	repos: string[],
+	/**
+	 *  Its worktree was made by another tool, so Nexum never deletes it. Computed on read.
+	 *  This device only.
+	 */
+	outside: boolean,
 };
 
 /**  A setting and its new value, for settings with fixed choices only. */
 export type SettingChange = { setting: "theme"; value: ThemeChoice } | { setting: "language"; value: LanguageChoice } | { setting: "use_system_ssh"; value: boolean };
+
+/**  When a new worktree runs setup by default. */
+export type SetupPolicy = "ask" | "run" | "skip";
 
 /**  How a copy went: how many replaced items were backed up. */
 export type SharedCopied = {
@@ -980,6 +2347,14 @@ export type SharedCopied = {
 export type SharedItem = {
 	name: string,
 	count: number | null,
+};
+
+/**  One server of the list. */
+export type SharedServer = {
+	setup: McpSetup,
+	places: McpPlace[],
+	/**  Those of its keys' variables that are set nowhere Nexum can see. */
+	missing: string[],
 };
 
 /**  What the "Share config" dialog shows for one source account. */
@@ -1019,6 +2394,58 @@ export type SidebarSection = {
 	createdAt: number,
 };
 
+/**  One file as shown before sharing or adding. */
+export type SkillFile = {
+	path: string,
+	/**  An agent may run it. */
+	script: boolean,
+	/**  None when it isn't text. */
+	text: string | null,
+};
+
+/**  A link of the user's. */
+export type SkillLink = {
+	id: string,
+	name: string,
+	url: string,
+	createdAt: number,
+};
+
+/**  A skill as shown before sharing or adding. */
+export type SkillPreview = {
+	name: string,
+	description: string,
+	files: SkillFile[],
+	/**  What the answer is about: sharing or adding anything else is refused. */
+	digest: string,
+};
+
+/**  A model as Settings shows it. */
+export type SpeechModel = {
+	/**  Its id; the name and description are `speech.models.<id>` texts. */
+	id: string,
+	/**  The size of the download. */
+	bytes: number,
+	downloaded: boolean,
+};
+
+/**  One pull request of a stack. */
+export type StackEntry = {
+	number: number,
+	title: string,
+	url: string,
+	status: StackStatus,
+};
+
+/**  The open pull request a new one can be stacked on. */
+export type StackParent = {
+	number: number,
+	title: string,
+};
+
+/**  What matters most about one pull request of a stack. */
+export type StackStatus = "merged" | "closed" | "draft" | "conflicts" | "checksFailed" | "checksPending" | "changesRequested" | "reviewNeeded" | "approved" | "open";
+
 /**
  *  A project's split grid: the layout kind (e.g. "one", "two", "grid") and
  *  the pane contents, which only the frontend interprets.
@@ -1045,8 +2472,13 @@ export type Surface = "chat" | "terminal";
 export type SyncStatus = {
 	/**  This build has a sync server configured (`sync.toml`). */
 	configured: boolean,
-	/**  This device holds sync keys. */
+	/**  This device holds sync keys and its setup is finished. */
 	deviceReady: boolean,
+	/**
+	 *  The first setup here waits for the user to confirm the recovery key:
+	 *  `sync_setup` returns it again.
+	 */
+	recoveryUnconfirmed: boolean,
 	/**
 	 *  Signed in and not set up here: whether the account already syncs
 	 *  elsewhere (join or recover) or not (set up as the first device).
@@ -1149,7 +2581,7 @@ export type TelemetryStatus = {
 	enabled: boolean,
 	/**  Whether this build and this computer can send at all. */
 	available: boolean,
-	/**  The environment variable that turned it off on this computer, if one did. */
+	/**  The environment variable that turned it off on this computer, if one did, or `policy`. */
 	blockedBy: string | null,
 	installId: string,
 };
@@ -1164,11 +2596,50 @@ export type TerminalAction =
 { kind: "addConnector" } | 
 /**  The CLI's own `mcp add` for one of the built-in catalogue's connectors. */
 { kind: "addKnownConnector"; id: string } | 
+/**  The CLI's own sign-in to a connector the account has. */
+{ kind: "connectorSignIn"; id: string } | 
 /**  `opencode auth login` for one of the built-in AI providers. */
 { kind: "providerLogin"; id: string };
 
+/**  A terminal, by the id its view knows it by. */
+export type TerminalLoad = {
+	id: string,
+	/**  The name of the folder it was opened in. */
+	folder: string,
+	load: Load,
+};
+
+/**  A theme's colors under xterm.js's names (`background`, `red`, `brightRed`…), as `#rrggbb`. */
+export type TerminalTheme = {
+	name: string,
+	source: ThemeSource,
+	colors: { [key in string]: string },
+};
+
 /**  The theme choices. */
 export type ThemeChoice = "system" | "dark" | "light";
+
+/**  What a plugin offers. */
+export type ThemePlugin = {
+	name: string,
+	/**
+	 *  The repository's owner, from its address (what a plugin says of itself proves nothing);
+	 *  None for a folder.
+	 */
+	author: string | null,
+	/**  The address or folder it was read from. */
+	source: string,
+	themes: PluginTheme[],
+};
+
+/**  Where a theme came from. */
+export type ThemeSource = "ghostty" | "warp" | "file";
+
+/**  An entry at the top of a project's checkout, offered as a shared path. */
+export type TopEntry = {
+	name: string,
+	isFolder: boolean,
+};
 
 /**
  *  One signed, appended change to the trust list. The recovery entry is an
@@ -1208,6 +2679,9 @@ export type TrustPin = {
 	head: [number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number],
 };
 
+/**  How the app updates, as in Settings › General. */
+export type UpdateMode = "off" | "check" | "install";
+
 /**
  *  Rate-limit windows reported by the CLI. Every field is optional because
  *  not every client (or every CLI version) reports every window.
@@ -1217,6 +2691,8 @@ export type UsageInfo = {
 	five_hour_resets_at: string | null,
 	seven_day_pct: number | null,
 	seven_day_resets_at: string | null,
+	/**  A day or a month, for the plans that count that way. */
+	long?: LongWindow,
 };
 
 /**  One stored reading. */
@@ -1235,3 +2711,64 @@ export type Verb = "install" | "uninstall" | "enable" | "disable" | "update" | "
 
 /**  What can be installed, or what the account already has. */
 export type View = "discover" | "installed";
+
+/**  How long a [`LongWindow`] is. */
+export type WindowKind = "day" | "month";
+
+/**  What runs now: all of it, and the part that goes on when the app quits. */
+export type Work = {
+	all: Count,
+	background: Count,
+	/**  The version of the program it goes on in; None when there is none. */
+	version: number | null,
+};
+
+/**  What a worker is doing. */
+export type WorkerState = "working" | 
+/**  A question for the coordinator, or a permission for the user. */
+"asks" | "done" | "failed";
+
+/**  A worker, as its coordinator's chat shows it. */
+export type Worker = {
+	sessionId: string,
+	state: WorkerState,
+	/**  What it asks the coordinator; None = nothing, or it asks the user for a permission. */
+	question: string | null,
+};
+
+/**  A chat's worktree and what cleaning it up would mean. */
+export type Worktree = {
+	/**  The newest chat that works in it. */
+	sessionId: string,
+	projectId: string,
+	title: string,
+	/**  The newest activity of its chats (Unix ms). */
+	activeAt: number,
+	/**  Changes that exist nowhere else: files not committed, and commits on no branch. */
+	changes: number,
+	/**  Commits neither pushed nor in the base. */
+	unpushed: number,
+	/**  It had commits, and they are all in the base. */
+	merged: boolean,
+	/**  No commits and no edits. */
+	untouched: boolean,
+	/**  A pinned chat, a running agent or a terminal is in it. */
+	inUse: boolean,
+	/**  The rules, of those asked about, that would remove it. */
+	rules: Rule[],
+};
+
+/**  Which tool made a worktree, told by the folder it is in. */
+export type WorktreeSource = 
+/**  `.claude/worktrees/` in a checkout of the repository. */
+"claude" | 
+/**  `.gsd-workspaces/` in one. */
+"gsd" | "other";
+
+/**  A distribution of this computer, as the window shows it. */
+export type WslDistro = {
+	name: string,
+	/**  What it is as a host. */
+	host: string,
+	running: boolean,
+};

@@ -3,12 +3,11 @@
  * and ×, a hover card when the name is cut off, and a menu (close, rename,
  * move to a split, split a terminal). Tabs drag to reorder, onto another
  * strip to move, or onto a group's edge to split; from the keyboard Space
- * picks one up, arrows move it and Space drops it. The + opens a new tab.
+ * picks one up, arrows move it and Space drops it. The + opens a new tab; the ▶ at the right
+ * lists the quick commands.
  */
-import { FileTextIcon, GlobeIcon, PlayIcon, SquareTerminalIcon } from 'lucide-react'
-import { useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { useState, type DragEvent, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ClientBadge } from '../../components/ClientBadge'
 import { PlusIcon, XIcon } from '../../components/icons'
 import {
   ContextMenu,
@@ -28,67 +27,15 @@ import {
 } from '../../components/ui/dropdown-menu'
 import { TabHoverCard } from '../../components/ui/tab-hover-card'
 import { cn } from '../../lib/cn'
-import { isMac } from '../../lib/platform'
-import { findSession, panelTarget, shownAddress, useApp } from '../../stores/app'
+import { panelTarget, useApp } from '../../stores/app'
 import { tabKey, type Edge, type TabContent, type TabGroup } from '../../stores/layout'
-import { useSidebar } from '../../stores/sidebar'
+import { QuickCommandsMenu } from '../quick/QuickCommandsMenu'
+import { SessionTabItems } from './SessionTabItems'
 import { dragContent, droppedContent, isPaneDrag } from './drag'
-
-/** A tab's name, its icon, and what kind of thing it is (for the hover card). */
-function useTabLabel(c: TabContent): { label: string; icon: ReactNode; kind: string } {
-  const { t } = useTranslation()
-  const session = useApp((s) => (c.kind === 'session' ? findSession(s, c.id) : undefined))
-  const command = useApp((s) =>
-    c.kind === 'command'
-      ? Object.values(s.commands)
-          .flat()
-          .find((x) => x.id === c.id)?.command
-      : undefined
-  )
-  const address = useApp((s) =>
-    c.kind === 'browser' ? shownAddress(s, s.activeProject ?? '', c.url) : null
-  )
-  const small = { width: 13, height: 13, 'aria-hidden': true, className: 'flex-none text-faint' }
-  switch (c.kind) {
-    case 'session':
-      return {
-        label: session?.title ?? '',
-        icon: session ? <ClientBadge client={session.client} size={14} /> : null,
-        kind: session ? t(`clients.${session.client}`) : ''
-      }
-    case 'draft':
-      return { label: t('chat.newSession'), icon: null, kind: t('chat.newSession') }
-    case 'terminal':
-      return {
-        label: t('panes.terminal'),
-        icon: <SquareTerminalIcon {...small} />,
-        kind: t('panes.terminal')
-      }
-    case 'command':
-      return { label: command ?? '', icon: <PlayIcon {...small} />, kind: t('panes.terminal') }
-    case 'browser': {
-      let host = ''
-      try {
-        host = address ? new URL(address).host : ''
-      } catch {
-        // Not a URL yet: the tab's generic name stands.
-      }
-      return {
-        label: c.title || host || t('changes.browser'),
-        icon: <GlobeIcon {...small} />,
-        kind: t('changes.browser')
-      }
-    }
-    case 'preview': {
-      const name = c.path.split('/').pop() ?? c.path
-      return {
-        label: c.markdown ? t('changes.previewOf', { name }) : name,
-        icon: <FileTextIcon {...small} />,
-        kind: t('tabs.file')
-      }
-    }
-  }
-}
+import { useTabLabel } from './useTabLabel'
+import { useTopRoom } from './topRoom'
+import { MoveItems } from '../windows/MoveItems'
+import { canMove, moveTabs } from '../windows/moves'
 
 /** Where a drop on the strip lands: before the first tab whose middle is right of the pointer. */
 function dropIndex(e: DragEvent<HTMLElement>): number {
@@ -106,62 +53,66 @@ type Props = { group: TabGroup; focused: boolean; top: boolean }
 export function TabStrip({ group, focused, top }: Props) {
   const { t } = useTranslation()
   const moveTab = useApp((s) => s.moveTab)
-  const collapsed = useSidebar((s) => s.collapsed)
-  const panelHidden = useApp((s) => !s.rightPanel)
+  const room = useTopRoom()
   // The tab picked up from the keyboard, and where it started.
   const [lifted, setLifted] = useState<{ key: string; from: number } | null>(null)
 
   return (
     <div
-      role="tablist"
-      aria-label={t('tabs.strip')}
       // As the window's top bar it drags the window and leaves room for the fixed buttons.
       data-tauri-drag-region={top || undefined}
-      onDragOver={(e) => {
-        if (isPaneDrag(e)) {
-          e.preventDefault()
-        }
-      }}
-      onDrop={(e) => {
-        const content = droppedContent(e)
-        if (!content) {
-          return
-        }
-        e.preventDefault()
-        let index = dropIndex(e)
-        // Moving right along its own strip, the tab's old place no longer counts.
-        const from = group.tabs.findIndex((x) => tabKey(x) === tabKey(content))
-        if (from !== -1 && from < index) {
-          index -= 1
-        }
-        moveTab(content, group.id, index)
-      }}
       className={cn(
-        'flex flex-none items-center gap-0.5 overflow-x-auto border-b border-border px-1.5 whitespace-nowrap',
+        'flex flex-none items-center gap-0.5 border-b border-border px-1.5',
         top ? 'h-app-header' : 'h-9',
-        top && collapsed && (isMac ? 'pl-[120px]' : 'pl-[48px]'),
-        top && panelHidden && 'pr-[calc(var(--wc)+3rem)]'
+        top && room
       )}
     >
-      {group.tabs.map((c, i) => (
-        <Tab
-          key={tabKey(c)}
-          content={c}
-          group={group}
-          index={i}
-          active={group.active === tabKey(c)}
-          focused={focused}
-          lifted={lifted?.key === tabKey(c)}
-          onLift={(on) => setLifted(on ? { key: tabKey(c), from: i } : null)}
-          liftedFrom={lifted?.from ?? i}
-        />
-      ))}
-      <NewTab />
-      {lifted && (
-        <span role="status" className="sr-only">
-          {t('tabs.lifted')}
-        </span>
-      )}
+      <div
+        role="tablist"
+        aria-label={t('tabs.strip')}
+        data-tauri-drag-region={top || undefined}
+        onDragOver={(e) => {
+          if (isPaneDrag(e)) {
+            e.preventDefault()
+          }
+        }}
+        onDrop={(e) => {
+          const content = droppedContent(e)
+          if (!content) {
+            return
+          }
+          e.preventDefault()
+          let index = dropIndex(e)
+          // Moving right along its own strip, the tab's old place no longer counts.
+          const from = group.tabs.findIndex((x) => tabKey(x) === tabKey(content))
+          if (from !== -1 && from < index) {
+            index -= 1
+          }
+          moveTab(content, group.id, index)
+        }}
+        className="flex min-w-0 flex-1 items-center gap-0.5 self-stretch overflow-x-auto whitespace-nowrap"
+      >
+        {group.tabs.map((c, i) => (
+          <Tab
+            key={tabKey(c)}
+            content={c}
+            group={group}
+            index={i}
+            active={group.active === tabKey(c)}
+            focused={focused}
+            lifted={lifted?.key === tabKey(c)}
+            onLift={(on) => setLifted(on ? { key: tabKey(c), from: i } : null)}
+            liftedFrom={lifted?.from ?? i}
+          />
+        ))}
+        <NewTab />
+        {lifted && (
+          <span role="status" className="sr-only">
+            {t('tabs.lifted')}
+          </span>
+        )}
+      </div>
+      <QuickCommandsMenu />
     </div>
   )
 }
@@ -181,7 +132,7 @@ type TabProps = {
 /** One tab pill. */
 function Tab({ content, group, index, active, focused, lifted, liftedFrom, onLift }: TabProps) {
   const { t } = useTranslation()
-  const { label, icon, kind } = useTabLabel(content)
+  const { label, icon, kind, note } = useTabLabel(content)
   const key = tabKey(content)
   const app = useApp.getState
   const [renaming, setRenaming] = useState(false)
@@ -221,6 +172,7 @@ function Tab({ content, group, index, active, focused, lifted, liftedFrom, onLif
     }
   }
   const alone = group.tabs.length === 1
+  const projectId = useApp((s) => s.activeProject ?? '')
   const several = useApp(
     (s) => Object.keys(s.layouts[s.activeProject ?? '']?.groups ?? {}).length > 1
   )
@@ -281,6 +233,7 @@ function Tab({ content, group, index, active, focused, lifted, liftedFrom, onLif
             ) : (
               <span className="tab-label min-w-0 truncate">{label}</span>
             )}
+            {note}
             <button
               type="button"
               tabIndex={-1}
@@ -290,7 +243,7 @@ function Tab({ content, group, index, active, focused, lifted, liftedFrom, onLif
                 app().closeTab(key)
               }}
               className={cn(
-                'grid h-4 w-4 flex-none place-items-center rounded text-faint hover:bg-default hover:text-foreground',
+                'hit grid h-4 w-4 flex-none place-items-center rounded text-faint hover:bg-default hover:text-foreground',
                 !active && 'opacity-0 group-hover:opacity-100'
               )}
             >
@@ -299,13 +252,16 @@ function Tab({ content, group, index, active, focused, lifted, liftedFrom, onLif
           </div>
         </ContextMenuTrigger>
       </TabHoverCard>
-      <ContextMenuContent className="w-56">
+      <ContextMenuContent className="w-68">
         <ContextMenuItem onSelect={() => app().closeTab(key)}>{t('tabs.close')}</ContextMenuItem>
         <ContextMenuItem disabled={alone} onSelect={() => app().closeOtherTabs(key)}>
           {t('tabs.closeOthers')}
         </ContextMenuItem>
         {content.kind === 'session' && (
-          <ContextMenuItem onSelect={() => setRenaming(true)}>{t('tabs.rename')}</ContextMenuItem>
+          <>
+            <ContextMenuItem onSelect={() => setRenaming(true)}>{t('tabs.rename')}</ContextMenuItem>
+            <SessionTabItems id={content.id} view={content.view} />
+          </>
         )}
         <ContextMenuSeparator />
         <ContextMenuSub>
@@ -316,6 +272,12 @@ function Tab({ content, group, index, active, focused, lifted, liftedFrom, onLif
             <ContextMenuItem onSelect={() => split('down')}>{t('tabs.down')}</ContextMenuItem>
           </ContextMenuSubContent>
         </ContextMenuSub>
+        <MoveItems
+          projectId={projectId}
+          disabled={!canMove(content)}
+          alone={alone && !several}
+          onMove={(to) => void moveTabs(projectId, [content], to)}
+        />
         {content.kind === 'terminal' && (
           <>
             <ContextMenuSeparator />

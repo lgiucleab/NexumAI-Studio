@@ -1,9 +1,19 @@
 /** Tests for the app store, with the backend API mocked. */
+import { toast } from 'sonner'
 import { errorToasts, successToasts } from '../test/toasts'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import i18n from '../i18n'
-import type { Account, AgentEvent, GitStatus, Project, Session, StoredLayout } from '../lib/api'
+import type {
+  Account,
+  AgentEvent,
+  GitStatus,
+  HostRow,
+  Project,
+  SavedCommand,
+  Session,
+  StoredLayout
+} from '../lib/api'
 import { allTabs, columns, groupOrder, layoutOf } from './layout'
 import { parseLayout } from './layoutStorage'
 
@@ -14,6 +24,7 @@ let impl: Record<string, (...args: unknown[]) => unknown> = {}
 const NAMES = [
   'appStatus',
   'accountsList',
+  'sshKnownAccounts',
   'accountsAdd',
   'accountsUpdate',
   'accountsRemove',
@@ -32,8 +43,10 @@ const NAMES = [
   'sessionsOpenCli',
   'sessionsCloseCli',
   'ptyOpenShell',
+  'ptyKill',
+  'terminalsKept',
   'commandsList',
-  'commandsAdd',
+  'commandsSave',
   'commandsRemove',
   'commandsRun',
   'layoutsGet',
@@ -57,12 +70,21 @@ const NAMES = [
   'sectionsCreate',
   'sectionsRename',
   'sectionsDelete',
+  'followUpsList',
+  'sessionsCutOff',
+  'sessionsBack',
+  'sessionsCliBack',
+  'followUpsPause',
+  'followUpsSend',
   'queueList',
   'queueAdd',
   'queueRemove',
   'queueClaim',
   'notify',
   'reviewDiff',
+  'reviewFiles',
+  'reviewStart',
+  'reviewLastReply',
   'reviewApply',
   'reviewFile',
   'gitMergeWorktree',
@@ -77,7 +99,9 @@ const NAMES = [
   'teamCreate',
   'teamSendHandover',
   'teamDismissHandover',
-  'telemetryTrack'
+  'telemetryTrack',
+  'hooksSetupPlan',
+  'hooksArchivePlan'
 ]
 vi.mock('../lib/api', () =>
   Object.fromEntries(
@@ -85,7 +109,11 @@ vi.mock('../lib/api', () =>
       name,
       async (...args: unknown[]) => {
         ;(calls[name] ??= []).push(args)
-        return impl[name]?.(...args)
+        return name in impl
+          ? impl[name](...args)
+          : ['followUpsList', 'sessionsBack', 'sessionsCutOff', 'terminalsKept'].includes(name)
+            ? []
+            : undefined
       }
     ])
   )
@@ -113,17 +141,28 @@ vi.mock('@tauri-apps/api/event', () => ({
 /** The fake terminal registry: what started, what is live, and its subscriber. */
 const term = {
   started: [] as string[],
+  typed: [] as unknown[][],
+  adopted: [] as [string, string][],
+  /** What was shown over a program that started. */
+  from: {} as Record<string, string>,
   killed: [] as string[],
   live: new Set<string>(),
   listener: (() => {}) as (key: string, running: boolean, code?: number | null) => void
 }
 vi.mock('../features/terminals/registry', () => ({
   terminals: {
-    start: async (key: string, open: (c: number, r: number, ch: unknown) => Promise<string>) => {
+    start: async (
+      key: string,
+      open: (c: number, r: number, ch: unknown) => Promise<string>,
+      from?: { text: string }
+    ) => {
       if (term.live.has(key)) {
         return
       }
       term.started.push(key)
+      if (from) {
+        term.from[key] = from.text
+      }
       term.live.add(key)
       await open(80, 24, {})
     },
@@ -131,6 +170,11 @@ vi.mock('../features/terminals/registry', () => ({
       term.killed.push(key)
       term.live.delete(key)
     },
+    adopt: async (key: string, from: { text: string }) => {
+      term.adopted.push([key, from.text])
+      term.live.add(key)
+    },
+    type: async (...args: unknown[]) => void term.typed.push(args),
     isRunning: (key: string) => term.live.has(key),
     subscribe: (fn: typeof term.listener) => {
       term.listener = fn
@@ -146,13 +190,16 @@ const {
   focusedContent,
   panelTarget,
   worktreeDefault,
-  chatAccounts,
-  claudeAccounts,
   compareOpen,
   sideKey,
   shownSideChat,
   activeLayout
 } = await import('./app')
+const { useCrashed } = await import('./restart')
+const { useCreating } = await import('./creating')
+const { agentTitles } = await import('../features/terminals/titles')
+const { useHosts } = await import('./hosts')
+const { useFloating } = await import('../features/floating/store')
 
 /** Project `id`'s groups' tabs, in tree order. */
 const groupsOf = (id: string) => {
@@ -195,8 +242,12 @@ const session = (id: string, extra: Partial<Session> = {}): Session => ({
   archivedAt: null,
   sectionId: null,
   nestParentId: null,
+  outside: false,
   keepAwake: false,
   activityClearedAt: null,
+  base: null,
+  link: null,
+  repos: [],
   ...extra
 })
 const delta = (text: string): AgentEvent => ({ type: 'text_delta', text })
@@ -211,10 +262,12 @@ beforeEach(() => {
   }
   channels.length = 0
   term.started = []
+  term.typed = []
   term.killed = []
   term.live.clear()
   impl = {
     accountsList: () => [account],
+    sshKnownAccounts: () => [],
     accountsStatus: () => ({ signedIn: true, method: 'claude.ai' }),
     usageLatest: () => null,
     projectsList: () => [project],
@@ -273,6 +326,8 @@ test('send from a draft creates the session titled by the first line', async () 
     model: 'opus',
     effort: null,
     permissionMode: null,
+    link: null,
+    nestParentId: null,
     useWorktree: false
   })
   expect(focusedContent(useApp.getState())).toEqual({ kind: 'session', id: 's3', view: 'chat' })
@@ -331,6 +386,83 @@ test('send_during_running_turn_appends_in_order', async () => {
   ])
 })
 
+test('a worktree chat gets the name, branch and start chosen in its project', async () => {
+  const started = vi.spyOn(useCreating.getState(), 'start').mockReturnValue('c1')
+  const worktree = { projectId: 'p1', name: '🚀 Launch', branch: '', base: 'refs/heads/dev' }
+  const git = { branch: 'main', hasCommits: true } as GitStatus
+  useApp.setState((s) => ({
+    accounts: [account],
+    git: { 'p:p1': git, 'p:p2': git },
+    draft: { ...s.draft, accountId: 'a1', useWorktree: true, worktree }
+  }))
+  // Chosen for another project: this one gets its defaults.
+  await useApp.getState().send({ draftProjectId: 'p2' }, 'Fix it')
+  expect(started.mock.lastCall?.[0]).toMatchObject({ branch: 'nexum/fix-it', base: null })
+  useApp.setState((s) => ({ draft: { ...s.draft, worktree } }))
+  await useApp.getState().send({ draftProjectId: 'p1' }, 'Fix it')
+  expect(started.mock.lastCall?.[0]).toMatchObject({
+    title: '🚀 Launch',
+    branch: 'nexum/rocket-launch',
+    base: 'refs/heads/dev'
+  })
+  expect(useApp.getState().draft.worktree).toBeNull()
+  started.mockRestore()
+})
+
+test('a linked issue names the chat and its branch, and its address goes with the message', async () => {
+  const started = vi.spyOn(useCreating.getState(), 'start').mockReturnValue('c1')
+  const url = 'https://github.com/o/r/issues/482'
+  const link = { projectId: 'p1', url, title: 'Login fails' }
+  useApp.setState((s) => ({
+    accounts: [account],
+    git: { 'p:p1': { branch: 'main', hasCommits: true } as GitStatus },
+    draft: { ...s.draft, accountId: 'a1', useWorktree: true, link }
+  }))
+  await useApp.getState().send({ draftProjectId: 'p1' }, 'Fix this')
+  const [request, , first] = started.mock.lastCall!
+  expect(request).toMatchObject({
+    title: 'Login fails',
+    branch: 'nexum/482-login-fails',
+    link: url
+  })
+  expect(first.text).toBe(`Fix this\n\n${url}`)
+  expect(useApp.getState().draft.link).toBeNull()
+
+  // No title: the message names the chat, and the number still starts the branch.
+  useApp.setState((s) => ({ draft: { ...s.draft, link: { ...link, title: null } } }))
+  await useApp.getState().send({ draftProjectId: 'p1' }, 'Fix this')
+  expect(started.mock.lastCall?.[0]).toMatchObject({
+    title: 'Fix this',
+    branch: 'nexum/482-fix-this'
+  })
+  started.mockRestore()
+})
+
+test('a child chat starts from its parent’s branch, nested under it', async () => {
+  const started = vi.spyOn(useCreating.getState(), 'start').mockReturnValue('c1')
+  useApp.setState((s) => ({
+    accounts: [account],
+    git: { 'p:p1': { branch: 'main', hasCommits: true } as GitStatus },
+    sessions: { p1: [session('s9', { branch: 'nexum/parent' })] },
+    draft: { ...s.draft, accountId: 'a1' }
+  }))
+  await useApp.getState().newChildChat('s9')
+  expect(useApp.getState().draft.parent).toEqual({ projectId: 'p1', sessionId: 's9' })
+  await useApp.getState().send({ draftProjectId: 'p1' }, 'Payment form')
+  expect(started.mock.lastCall?.[0]).toMatchObject({
+    nestParentId: 's9',
+    base: 'refs/heads/nexum/parent',
+    branch: 'nexum/payment-form',
+    useWorktree: true
+  })
+  expect(useApp.getState().draft.parent).toBeNull()
+
+  await useApp.getState().newChildChat('s9')
+  useApp.getState().detachDraft()
+  expect(useApp.getState().draft).toMatchObject({ parent: null, worktree: null, useWorktree: null })
+  started.mockRestore()
+})
+
 test('failed_send_shows_error_and_keeps_draft', async () => {
   await useApp.getState().load()
   await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
@@ -341,6 +473,7 @@ test('failed_send_shows_error_and_keeps_draft', async () => {
 })
 
 test('turn_end refreshes sessions and account usage', async () => {
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
   await useApp.getState().load()
   await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
   await useApp.getState().send({ sessionId: 's1' }, 'hi')
@@ -460,7 +593,17 @@ test('cli_exit_returns_pane_to_chat', async () => {
 })
 
 test('runCommand starts once and opens the pane', async () => {
-  impl.commandsList = () => [{ id: 'c1', projectId: 'p1', command: 'bun run dev', createdAt: 1 }]
+  impl.commandsList = () => [
+    {
+      id: 'c1',
+      projectId: 'p1',
+      label: '',
+      agent: null,
+      appendEnter: true,
+      command: 'bun run dev',
+      createdAt: 1
+    }
+  ]
   await useApp.getState().load()
   await useApp.getState().runCommand('c1')
   await useApp.getState().runCommand('c1')
@@ -470,6 +613,175 @@ test('runCommand starts once and opens the pane', async () => {
   expect(useApp.getState().running['command:c1']).toBeUndefined() // only the registry's events set it
   term.listener('command:c1', true)
   expect(useApp.getState().running['command:c1']).toBe(true)
+})
+
+/** A terminal that went on while the app was closed, shown by `tab`. */
+const keptTerminal = (id: string, tab: object) => ({
+  id,
+  tab: JSON.stringify(tab),
+  text: `${id} was here`,
+  lost: false,
+  cols: 80,
+  rows: 24
+})
+
+test('terminals that went on without the app are back where they were', async () => {
+  term.adopted = []
+  await useApp.getState().load()
+  await useApp.getState().openTerminal('p1', { sessionId: 's1' })
+  const { id } = useApp.getState().terminalsByProject.p1[0]
+  // What it says about its tab when it starts is what comes back.
+  const said = JSON.parse(calls.ptyOpenShell?.[0]?.[5] as string) as object
+  const saved = calls.layoutsSave?.at(-1)?.[0]
+  useApp.setState(initialState)
+  term.live.clear()
+
+  impl.layoutsGet = () => saved
+  impl.commandsList = (p) => (p === 'p1' ? [quick({ id: 'c1', projectId: 'p1' })] : [])
+  impl.terminalsKept = () => [
+    keptTerminal('pty-1', said),
+    keptTerminal('pty-2', { kind: 'command', projectId: 'p1', id: 'c1' }),
+    keptTerminal('pty-3', { kind: 'command', projectId: 'p1', id: 'gone' }),
+    keptTerminal('pty-4', { kind: 'terminal', projectId: 'gone', id: 't' }),
+    keptTerminal('pty-5', { kind: 'floating', id: 'f', n: 2 }),
+    { ...keptTerminal('pty-6', {}), tab: 'not json' },
+    keptTerminal('pty-7', { kind: 'cli', projectId: 'p1', id: 's1' }),
+    keptTerminal('pty-8', { kind: 'cli', projectId: 'p1', id: 'gone' })
+  ]
+  await useApp.getState().load()
+  expect(calls.terminalsKept?.at(-1)).toEqual([true, null])
+  expect(focusedContent(useApp.getState())).toEqual({ kind: 'terminal', id })
+  expect(useApp.getState().terminalsByProject.p1).toEqual([{ id, session: 's1' }])
+  // One whose tab was lost gets one.
+  expect(groupsOf('p1').flat()).toContainEqual({ kind: 'command', id: 'c1' })
+  expect(term.adopted).toEqual([
+    [`terminal:${id}`, 'pty-1 was here'],
+    ['command:c1', 'pty-2 was here'],
+    ['floating:f', 'pty-5 was here'],
+    ['cli:s1', 'pty-7 was here']
+  ])
+  expect(useFloating.getState().tabs).toEqual([{ id: 'f', n: 2 }])
+  // Nothing shows these any more: they end.
+  expect(calls.ptyKill?.map(([x]) => x)).toEqual(['pty-3', 'pty-4', 'pty-6', 'pty-8'])
+  // The chat can't send while its terminal is open.
+  expect(calls.sessionsCliBack).toEqual([['s1', 'pty-7']])
+
+  // A sync loads everything again: the terminals stay as they are.
+  const asked = calls.terminalsKept?.length
+  await useApp.getState().load()
+  expect(calls.terminalsKept).toHaveLength(asked!)
+  expect(groupsOf('p1').flat()).toContainEqual({ kind: 'terminal', id })
+  expect(term.adopted).toHaveLength(4)
+})
+
+test('after the computer restarted, terminals show their last text over a new shell', async () => {
+  term.adopted = []
+  impl.terminalsKept = () =>
+    [
+      keptTerminal('lost-1', { kind: 'terminal', projectId: 'p1', id: 't1', session: 's1' }),
+      keptTerminal('lost-2', { kind: 'floating', id: 'f1', n: 1 }),
+      keptTerminal('lost-3', { kind: 'cli', projectId: 'p1', id: 's1' })
+    ].map((t) => ({ ...t, lost: true }))
+  await useApp.getState().load()
+  await flush()
+  expect(term.adopted).toEqual([])
+  expect(term.from).toEqual({
+    'terminal:t1': 'lost-1 was here',
+    'floating:f1': 'lost-2 was here'
+  })
+  // The same note as before, so that the background program knows whose text it was.
+  const note = JSON.stringify({ kind: 'terminal', projectId: 'p1', id: 't1', session: 's1' })
+  expect(calls.ptyOpenShell?.find(([target]) => target)).toEqual([
+    { sessionId: 's1' },
+    80,
+    24,
+    expect.anything(),
+    true,
+    note
+  ])
+  expect(calls.ptyKill?.map(([x]) => x)).toEqual(['lost-1', 'lost-2', 'lost-3'])
+  // An agent's terminal is not started unasked: its chat offers Restart.
+  expect(calls.sessionsCliBack ?? []).toEqual([])
+  expect(useCrashed.getState().s1).toBe(true)
+})
+
+test('what went on at a host comes back once, when that is connected', async () => {
+  term.adopted.length = 0
+  await useApp.getState().load()
+  const row = (state: 'on' | 'off') => ({ host: { id: 'h1' }, state, helper: 'on' }) as HostRow
+  const connected = async () => {
+    useHosts.setState({ list: [row('off')] })
+    useHosts.setState({ list: [row('on')] })
+    await new Promise((r) => setTimeout(r, 0))
+  }
+  impl.terminalsKept = () => null
+  await connected()
+  // The line dropped before it could answer: it is asked again.
+  impl.terminalsKept = () => [
+    keptTerminal('host-1', { kind: 'cli', projectId: 'p1', id: 's1' }),
+    keptTerminal('host-2', { kind: 'cli', projectId: 'p1', id: 'gone' })
+  ]
+  await connected()
+  await connected()
+  expect(calls.terminalsKept?.filter(([, host]) => host === 'h1')).toHaveLength(2)
+  expect(term.adopted).toEqual([['cli:s1', 'host-1 was here']])
+  expect(calls.ptyKill?.map(([x]) => x)).toEqual(['host-2'])
+  expect(calls.sessionsBack?.filter(([, host]) => host === 'h1')).toHaveLength(1)
+})
+
+/** A quick command with the fields a test does not care about. */
+const quick = (p: Partial<SavedCommand>): SavedCommand => ({
+  id: 'q1',
+  projectId: null,
+  label: 'Pull',
+  command: 'git pull',
+  agent: null,
+  appendEnter: false,
+  createdAt: 1,
+  ...p
+})
+
+test("a command of every project is typed in a new terminal of the active one's", async () => {
+  impl.commandsList = (project) => (project === null ? [quick({})] : [])
+  await useApp.getState().load()
+  await useApp.getState().runCommand('q1')
+  const [shell] = useApp.getState().terminalsByProject.p1
+  expect(shell.name).toBe('Pull')
+  expect(focusedContent(useApp.getState())).toEqual({ kind: 'terminal', id: shell.id })
+  expect(term.typed).toEqual([[`terminal:${shell.id}`, 'git pull', false]])
+  expect(calls.commandsRun).toBeUndefined()
+})
+
+test('an agent prompt opens a chat with that agent and leaves the draft alone', async () => {
+  impl.commandsList = (project) =>
+    project === null ? [quick({ agent: 'claude', command: 'Review it' })] : []
+  impl.sessionsCreate = () => session('new')
+  await useApp.getState().load()
+  const draft = { ...useApp.getState().draft, accountId: null, model: 'other-cli-model' }
+  useApp.setState({ draft })
+  await useApp.getState().runCommand('q1')
+  expect(calls.sessionsCreate[0][0]).toMatchObject({
+    projectId: 'p1',
+    client: 'claude',
+    model: null,
+    title: 'Review it'
+  })
+  expect(calls.sessionsSend[0].slice(0, 2)).toEqual(['new', 'Review it'])
+  expect(useApp.getState().draft).toEqual(draft)
+})
+
+test('a saved command moves between its project and every project', async () => {
+  const own = quick({ projectId: 'p1', appendEnter: true })
+  impl.commandsList = (project) => (project === 'p1' ? [own] : [])
+  await useApp.getState().load()
+  impl.commandsSave = (id, input) => ({ ...own, ...(input as object), id })
+  const { id: _i, createdAt: _c, ...input } = own
+  await useApp.getState().saveCommand({ ...input, label: 'Fetch' }, 'q1')
+  expect(useApp.getState().commands.p1[0].label).toBe('Fetch')
+  await useApp.getState().saveCommand({ ...input, projectId: null }, 'q1')
+  expect(useApp.getState().commands).toMatchObject({ p1: [], '': [{ id: 'q1' }] })
+  // It has no tab of its own any more, so what ran in it ends.
+  expect(term.killed).toEqual(['command:q1'])
 })
 
 test('every layout change is saved', async () => {
@@ -599,6 +911,14 @@ test('worktree is pre-selected only when another session is active in a repo wit
     running: { 'cli:s1': true }
   })
   expect(worktreeDefault(s(), 'p1')).toBe(true) // a CLI view counts as active
+  // The project's own choice decides instead, where a worktree can be made.
+  useApp.setState({ projectPrefs: { p1: { chats: 'folder' } } })
+  expect(worktreeDefault(s(), 'p1')).toBe(false)
+  useApp.setState({ projectPrefs: { p1: { chats: 'copy' } }, running: {} })
+  expect(worktreeDefault(s(), 'p1')).toBe(true)
+  useApp.setState({ git: { 'p:p1': null } })
+  expect(worktreeDefault(s(), 'p1')).toBe(false)
+  useApp.setState({ projectPrefs: {} })
 })
 
 test('draft sends its explicit worktree choice over the default', async () => {
@@ -681,7 +1001,7 @@ test("refreshing a worktree session's git also reads its counts vs base", async 
   expect(calls.gitWorktreeCounts).toEqual([['s1']])
 })
 
-test('refreshAccount maps a null status to unknown and does not ask usage for a gemini account', async () => {
+test('refreshAccount maps a null status to unknown and reads the usage of every CLI', async () => {
   const gemini: Account = { ...account, id: 'g1', client: 'gemini' }
   impl.accountsList = () => [gemini]
   impl.accountsStatus = () => null
@@ -689,18 +1009,7 @@ test('refreshAccount maps a null status to unknown and does not ask usage for a 
   const before = calls.usageLatest?.length ?? 0
   await useApp.getState().refreshAccount('g1')
   expect(useApp.getState().status.g1).toBe('unknown')
-  expect(calls.usageLatest?.length ?? 0).toBe(before)
-})
-
-test('new-session account choices list Claude and OpenCode accounts', () => {
-  const codex: Account = { ...account, id: 'x1', client: 'codex' }
-  const opencode: Account = { ...account, id: 'o1', client: 'open_code' }
-  expect(chatAccounts([account, codex, opencode])).toEqual([account, opencode])
-})
-
-test('Compare and Hand off keep to Claude accounts', () => {
-  const opencode: Account = { ...account, id: 'o1', client: 'open_code' }
-  expect(claudeAccounts([account, opencode])).toEqual([account])
+  expect(calls.usageLatest?.length ?? 0).toBe(before + 1)
 })
 
 test('addAccount sends the chosen provider', async () => {
@@ -837,7 +1146,29 @@ test("openReview shows the review screen with the file's chunks", async () => {
   expect(s.screen).toBe('review')
   expect(s.review?.path).toBe('src/a.rs')
   expect(s.review?.diff?.hunks).toHaveLength(1)
-  expect(calls.reviewDiff).toEqual([[{ sessionId: 's1' }, 'src/a.rs']])
+  expect(calls.reviewDiff).toEqual([[{ sessionId: 's1' }, 'src/a.rs', undefined, false]])
+})
+
+test('a comparison lists what differs, reads it from there, and goes back', async () => {
+  impl.reviewDiff = (_t: unknown, path: unknown) => fileDiff(path as string)
+  impl.reviewStart = () => 'abc'
+  impl.reviewLastReply = () => 'tree1'
+  impl.reviewFiles = () => [
+    { path: 'src/a.rs', code: 'M' },
+    { path: 'src/b.rs', code: 'A' }
+  ]
+  await useApp.getState().load()
+  await useApp.getState().openReview({ sessionId: 's1' }, 'src/b.rs')
+  await useApp.getState().compareReview('start')
+  const { review } = useApp.getState()
+  expect(review?.compare).toMatchObject({ base: 'abc', name: null })
+  expect(review?.path).toBe('src/b.rs')
+  expect(calls.reviewDiff?.at(-1)).toEqual([{ sessionId: 's1' }, 'src/b.rs', 'abc', false])
+  await useApp.getState().compareReview('reply')
+  expect(calls.reviewLastReply?.at(-1)).toEqual([{ sessionId: 's1' }])
+  expect(useApp.getState().review?.compare).toMatchObject({ base: 'tree1', reply: true })
+  await useApp.getState().compareReview(null)
+  expect(useApp.getState().review?.compare).toBeUndefined()
 })
 
 test('keeping a chunk applies its patch and reloads the file', async () => {
@@ -850,22 +1181,16 @@ test('keeping a chunk applies its patch and reloads the file', async () => {
   expect(useApp.getState().review?.diff?.hunks[0].kept).toBe(true)
 })
 
-test('sending review comments makes one prompt for the chat and clears them', async () => {
+test('a reload shows what changed, and touches nothing when nothing did', async () => {
   impl.reviewDiff = (_t: unknown, path: unknown) => fileDiff(path as string)
   await useApp.getState().load()
   await useApp.getState().openReview({ sessionId: 's1' }, 'src/a.rs')
-  useApp
-    .getState()
-    .addComment({ path: 'src/a.rs', line: 3, code: 'let t = 1;', text: 'Use a const' })
-  useApp.getState().addComment({ path: 'src/b.rs', line: 9, code: 'x()', text: 'Why?' })
-  await useApp.getState().sendComments()
-  const [sessionId, prompt] = calls.sessionsSend?.[0] ?? []
-  expect(sessionId).toBe('s1')
-  expect(prompt).toContain('src/a.rs:3')
-  expect(prompt).toContain('let t = 1;')
-  expect(prompt).toContain('Use a const')
-  expect(prompt).toContain('src/b.rs:9')
-  expect(useApp.getState().reviewComments['s:s1'] ?? []).toEqual([])
+  const before = useApp.getState().review?.diff
+  await useApp.getState().reloadReview()
+  expect(useApp.getState().review?.diff).toBe(before)
+  impl.reviewDiff = (_t: unknown, path: unknown) => fileDiff(path as string, true)
+  await useApp.getState().reloadReview()
+  expect(useApp.getState().review?.diff?.hunks[0].kept).toBe(true)
 })
 
 /** The project folder mid-merge, with one conflicted file. */
@@ -989,6 +1314,97 @@ test('forkSession opens the fork; only a chat without a Claude conversation is b
   expect(useApp.getState().prefill.f2).toBe('summary')
 })
 
+test('forkSession does not brief a copy the CLI made itself', async () => {
+  impl.sessionsList = () => [session('s1', { client: 'codex', cliSessionId: 'c-1' })]
+  impl.sessionsFork = () => session('f1', { client: 'codex', cliSessionId: 'c-2' })
+  await useApp.getState().load()
+  await useApp.getState().forkSession('s1')
+  expect(calls.sessionsSideContext).toBeUndefined()
+})
+
+test('a fork from an answer ends before the next message and is not briefed', async () => {
+  impl.sessionsList = () => [session('s1')]
+  impl.sessionsFork = () => session('f1')
+  await useApp.getState().load()
+  await useApp.getState().forkSession('s1', [1, 'second'])
+  expect(calls.sessionsFork.at(-1)).toEqual(['s1', false, [1, 'second']])
+  expect(calls.sessionsSideContext).toBeUndefined()
+})
+
+test('a side question opens a side chat that knows the chat, up to the turn in progress', async () => {
+  impl.sessionsList = () => [session('s1', { status: 'running' })]
+  impl.sessionsFork = () => session('x1', { parentSessionId: 's1' })
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  const sent = (text: string, at: number) => ({
+    event: { type: 'user_message' as const, text, attachments: [] },
+    at
+  })
+  useApp.setState({ events: { s1: [sent('one', 1), sent('two', 2)] } })
+  expect(await useApp.getState().askSide('s1', 'Why?\nReally', [])).toBe(true)
+  expect(calls.sessionsFork.at(-1)).toEqual(['s1', false, [1, 'two'], 'Why?'])
+  expect(calls.sessionsSend.at(-1)?.slice(0, 2)).toEqual(['x1', 'Why?\nReally'])
+  const s = useApp.getState()
+  expect(s.sideChats.s1).toBe('x1')
+  expect(s.rightPanel).toBe(true)
+  expect(activeTab()!.kind).toBe('sidechat')
+})
+
+test('Continue in terminal opens an exact copy in its CLI, and in chat in a chat', async () => {
+  impl.sessionsList = () => [session('s1', { cliSessionId: 'c-1' })]
+  impl.sessionsFork = () => session('f1')
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  await useApp.getState().continueIn('s1', 'cli')
+  expect(calls.sessionsFork.at(-1)).toEqual(['s1', true])
+  expect(focusedContent(useApp.getState())).toEqual({ kind: 'session', id: 'f1', view: 'cli' })
+  impl.sessionsFork = () => session('f2')
+  await useApp.getState().continueIn('f1', 'chat')
+  expect(focusedContent(useApp.getState())).toEqual({ kind: 'session', id: 'f2', view: 'chat' })
+  // The original's tab is still there.
+  const tabs = Object.values(activeLayout(useApp.getState()).groups).flatMap((g) => g.tabs)
+  expect(tabs).toContainEqual({ kind: 'session', id: 's1', view: 'chat' })
+})
+
+test('a copy the CLI cannot make opens nothing', async () => {
+  impl.sessionsList = () => [session('s1')]
+  impl.sessionsFork = () => Promise.reject({ code: 'session.no_copy', message: '' })
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  await useApp.getState().continueIn('s1', 'cli')
+  expect(focusedContent(useApp.getState())).toEqual({ kind: 'session', id: 's1', view: 'chat' })
+})
+
+test('what was said in the terminal shows in the chat once it closed, by hand or by itself', async () => {
+  impl.sessionsList = () => [session('s1', { cliSessionId: 'c-1' })]
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  const types = () => useApp.getState().events.s1.map((e) => e.event.type)
+  const stored = (text: string) => [
+    { seq: 1, role: 'user', event: { type: 'user_message', text, attachments: [] }, createdAt: 5 }
+  ]
+  await useApp.getState().openCli('s1')
+  expect(types()).toEqual(['cli_view'])
+  impl.sessionsMessages = () => stored('said there')
+  await useApp.getState().closeCli('s1')
+  expect(types()).toEqual(['user_message'])
+  await useApp.getState().openCli('s1')
+  term.live.delete('cli:s1')
+  term.listener('cli:s1', false, 0)
+  await vi.waitFor(() => expect(types()).toEqual(['user_message']))
+  expect(calls.sessionsCloseCli).toEqual([['s1'], ['s1']])
+})
+
+test('Restart agent closes the terminal and opens it again on the same chat', async () => {
+  impl.sessionsList = () => [session('s1', { cliSessionId: 'c-1' })]
+  await useApp.getState().load()
+  await useApp.getState().openCli('s1')
+  await useApp.getState().restartAgent('s1')
+  expect(calls.sessionsCloseCli).toEqual([['s1']])
+  expect(calls.sessionsOpenCli).toHaveLength(2)
+  expect(focusedContent(useApp.getState())).toEqual({ kind: 'session', id: 's1', view: 'cli' })
+})
+
 test('deleteSection reloads the sections and the chats it held', async () => {
   await useApp.getState().load()
   const before = calls.sessionsList.length
@@ -1018,7 +1434,82 @@ test('a reply that ends out of sight marks the chat unread; opening it reads it'
   expect(calls.sessionsUpdate.at(-1)).toEqual(['s1', { unread: false }])
 })
 
+/** A turn that ended well. */
+const ended: AgentEvent = {
+  type: 'turn_end',
+  cost_usd: null,
+  is_error: false,
+  duration_ms: null,
+  context_tokens: null,
+  context_window: null
+}
+
+test('a reply that ends while the user is in another app marks the open chat unread', async () => {
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  await useApp.getState().send({ sessionId: 's1' }, 'hi')
+  channels[0].onmessage(ended)
+  await flush()
+  expect(calls.sessionsUpdate).toEqual([['s1', { unread: true }]])
+  // Back in front, the chat on screen is read.
+  useApp.setState({ sessions: { p1: [session('s1', { unread: true }), session('s2')] } })
+  useApp.getState().readShown()
+  expect(calls.sessionsUpdate).toHaveLength(1)
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  useApp.setState({ screen: 'tasks' })
+  useApp.getState().readShown()
+  expect(calls.sessionsUpdate).toHaveLength(1)
+  useApp.setState({ screen: 'work' })
+  useApp.getState().readShown()
+  expect(calls.sessionsUpdate.at(-1)).toEqual(['s1', { unread: false }])
+})
+
+test('an agent in a terminal: its state shows, an ask notifies, and an end out of sight is unread', async () => {
+  await useApp.getState().load()
+  agentTitles.heard('cli:s1', '⠂ Fix it')
+  expect(useApp.getState().titles).toEqual({ 'cli:s1': 'working' })
+  agentTitles.heard('cli:s1', '✋  Action Required')
+  expect(calls.notify).toHaveLength(1)
+  expect(calls.notify[0][0]).toContain('Permission needed')
+  agentTitles.heard('cli:s1', '⠂ Fix it')
+  agentTitles.heard('cli:s1', '✳ Fix it')
+  await flush()
+  expect(calls.sessionsUpdate).toEqual([['s1', { unread: true }]])
+  // A finished reply is quiet unless the user turned it on.
+  expect(calls.notify).toHaveLength(1)
+  agentTitles.gone('cli:s1')
+  expect(useApp.getState().titles).toEqual({})
+})
+
+test('in front, only a chat out of sight says it needs you, and its message opens it', async () => {
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  const corner = vi.spyOn(toast, 'message').mockReturnValue(1)
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  await useApp.getState().send({ sessionId: 's1' }, 'hi')
+  const ask = { type: 'permission_request', id: 'r1', tool: 'Bash', input: {} } as const
+  vi.useFakeTimers()
+  try {
+    channels[0].onmessage(ask)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(corner).not.toHaveBeenCalled()
+    await useApp.getState().open({ kind: 'session', id: 's2', view: 'chat' })
+    channels[0].onmessage({ ...ask, id: 'r2' })
+    await vi.advanceTimersByTimeAsync(2000)
+  } finally {
+    vi.useRealTimers()
+  }
+  expect(calls.notify).toBeUndefined()
+  expect(corner).toHaveBeenCalledTimes(1)
+  const { action } = corner.mock.calls[0][1] as unknown as { action: { onClick(): void } }
+  action.onClick()
+  await flush()
+  expect(focusedContent(useApp.getState())).toMatchObject({ id: 's1' })
+  corner.mockRestore()
+})
+
 test('a reply that ends in the chat on screen leaves it read', async () => {
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
   await useApp.getState().load()
   await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
   await useApp.getState().send({ sessionId: 's1' }, 'hi')
@@ -1034,12 +1525,65 @@ test('a reply that ends in the chat on screen leaves it read', async () => {
   expect(calls.sessionsUpdate).toBeUndefined()
 })
 
+test('a worktree that could not be deleted says which, and can be deleted without its script', async () => {
+  await useApp.getState().load()
+  useApp.setState({ sessions: { p1: [session('s1', { branch: 'nexum/x', worktreePath: '/w' })] } })
+  const shown = vi.spyOn(toast, 'error').mockReturnValue('')
+  impl.sessionsDeleteWorktree = () => {
+    expect(useApp.getState().deleting).toEqual({ s1: true })
+    return Promise.reject({ code: 'hooks.archive_failed', message: 'exit 1' })
+  }
+  await useApp.getState().deleteWorktree('s1')
+  expect(useApp.getState().deleting).toEqual({})
+  const [title, options] = shown.mock.calls[0]
+  expect(title).toContain('nexum/x')
+  expect(options).toMatchObject({ description: 'exit 1' })
+  impl.sessionsDeleteWorktree = () => []
+  ;(options!.action as unknown as { onClick: () => void }).onClick()
+  await flush()
+  expect(calls.sessionsDeleteWorktree.at(-1)).toEqual([
+    's1',
+    { runArchive: false, approvedOnce: null }
+  ])
+  shown.mockRestore()
+})
+
 test('deleting a chat empties the pane that showed it', async () => {
   await useApp.getState().load()
   await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  impl.sessionsDelete = async () => []
   await useApp.getState().deleteSession('s1', false)
-  expect(calls.sessionsDelete).toEqual([['s1', false]])
+  expect(calls.sessionsDelete).toEqual([['s1', false, { runArchive: false, approvedOnce: null }]])
   expect(focusedContent(useApp.getState())).toBeNull()
+})
+
+test("a browser tab belongs to the focused chat's worktree and goes with it", async () => {
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  useApp.getState().openBrowser('https://a.com/')
+  const page = () => allTabs(activeLayout(useApp.getState())).find((c) => c.kind === 'browser')
+  expect(page()).toMatchObject({ target: { sessionId: 's1' } })
+  // The right panel stays on the worktree while its page is in front.
+  expect(panelTarget(useApp.getState())).toEqual({ sessionId: 's1' })
+  // A link that wanted a new window opens beside its page, in the same worktree.
+  const from = page()
+  useApp.getState().openBrowser('https://b.com/', from?.kind === 'browser' ? from.id : '')
+  expect(focusedContent(useApp.getState())).toMatchObject({
+    url: 'https://b.com/',
+    target: { sessionId: 's1' }
+  })
+  impl.sessionsDelete = async () => []
+  await useApp.getState().deleteSession('s1', false)
+  expect(page()).toMatchObject({ url: 'https://a.com/', target: { projectId: 'p1' } })
+})
+
+test("deleting a chat with its worktree closes that worktree's browser tabs", async () => {
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  useApp.getState().openBrowser('https://a.com/')
+  impl.sessionsDelete = async () => []
+  await useApp.getState().deleteSession('s1', true)
+  expect(allTabs(activeLayout(useApp.getState()))).toEqual([])
 })
 
 test('removing a project forgets it and its chats', async () => {
@@ -1105,6 +1649,20 @@ test('sendBoth and stopBoth reach both compared chats; closeCompare ends it', as
   await useApp.getState().stopBoth()
   expect(calls.sessionsStop).toEqual([['s1'], ['s2']])
   useApp.getState().closeCompare()
+  expect(useApp.getState().compare).toBeNull()
+})
+
+test('keeping one compared chat archives the other and leaves the kept one alone', async () => {
+  await useApp.getState().load()
+  const pane = (id: string) => ({ kind: 'session' as const, id, view: 'chat' as const })
+  useApp.setState({
+    compare: { projectId: 'p1', ids: ['s1', 's2'] },
+    activeProject: 'p1',
+    layouts: { p1: columns(pane('s1'), pane('s2')) }
+  })
+  await useApp.getState().keepCompared('s2')
+  expect(calls.sessionsUpdate).toEqual([['s1', { archived: true }]])
+  expect(groupsOf('p1')).toEqual([[pane('s2')]])
   expect(useApp.getState().compare).toBeNull()
 })
 
@@ -1223,7 +1781,8 @@ test('a permission request notifies after a moment, unless it was answered autom
       type: 'permission_answered',
       id: 'r2',
       decision: 'allow',
-      automatic: true
+      automatic: true,
+      answers: []
     })
     await vi.advanceTimersByTimeAsync(2000)
   } finally {
@@ -1249,6 +1808,23 @@ test('a failed turn notifies as a failure, not as a reply', async () => {
   expect(calls.notify[0][0]).toBe(i18n.t('notify.failedTitle', { account: 'Work' }))
 })
 
+test('a failed turn out of sight adds no unread mark', async () => {
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  await useApp.getState().send({ sessionId: 's1' }, 'hi')
+  await useApp.getState().open({ kind: 'session', id: 's2', view: 'chat' })
+  channels[0].onmessage({
+    type: 'turn_end',
+    cost_usd: null,
+    is_error: true,
+    duration_ms: null,
+    context_tokens: null,
+    context_window: null
+  })
+  await flush()
+  expect(calls.sessionsUpdate).toBeUndefined()
+})
+
 test('a limit at 100% notifies once per window', async () => {
   await liveS1()
   const usage: AgentEvent = {
@@ -1264,8 +1840,38 @@ test('a limit at 100% notifies once per window', async () => {
   expect(calls.notify[0][0]).toBe(i18n.t('notify.limitTitle', { account: 'Work' }))
 })
 
+test('a limit at 80% warns once if that is on, and not again at 100%', async () => {
+  await liveS1()
+  localStorage.setItem('nexum.notifications', JSON.stringify({ near: true }))
+  const at = (five_hour_pct: number): AgentEvent => ({
+    type: 'usage',
+    five_hour_pct,
+    five_hour_resets_at: 'near-1',
+    seven_day_pct: 10,
+    seven_day_resets_at: null
+  })
+  for (const pct of [79, 81, 90, 100]) {
+    channels[0].onmessage(at(pct))
+  }
+  localStorage.removeItem('nexum.notifications')
+  expect(calls.notify.map((c) => c[0])).toEqual([
+    i18n.t('notify.nearTitle', { account: 'Work' }),
+    i18n.t('notify.limitTitle', { account: 'Work' })
+  ])
+})
+
 test("a saved command that exits notifies with its exit code; a closed shell doesn't", async () => {
-  impl.commandsList = () => [{ id: 'c1', projectId: 'p1', command: 'bun run test', createdAt: 1 }]
+  impl.commandsList = () => [
+    {
+      id: 'c1',
+      projectId: 'p1',
+      label: '',
+      agent: null,
+      appendEnter: true,
+      command: 'bun run test',
+      createdAt: 1
+    }
+  ]
   await liveS1()
   term.listener('command:c1', false, 1)
   term.listener('terminal:t9', false, undefined)
@@ -1338,8 +1944,25 @@ test('opening a search hit opens the chat and asks it to jump to that message', 
   expect(useApp.getState().jump).toBeNull()
 })
 
+test('a turn from the phone in a chat not opened yet reads its history first', async () => {
+  const said = { type: 'user_message', text: 'from the phone', attachments: [] }
+  impl.sessionsMessages = () => [
+    { seq: 1, event: { type: 'text_delta', text: 'earlier' }, createdAt: 1 },
+    { seq: 2, event: said, createdAt: 2 }
+  ]
+  await useApp.getState().load()
+  listeners.get('session://event')?.({ payload: { sessionId: 's1', event: said } })
+  await vi.waitFor(() =>
+    expect(useApp.getState().events['s1']?.map((e) => e.event)).toEqual([
+      { type: 'text_delta', text: 'earlier' },
+      said
+    ])
+  )
+})
+
 test("session events from the phone land in that session's chat", async () => {
   await useApp.getState().load()
+  useApp.setState({ events: { s1: [] } })
   listeners.get('session://event')?.({
     payload: {
       sessionId: 's1',
@@ -1438,12 +2061,12 @@ test('a file click opens a preview tab in the main area, and reuses it when that
 test('a Markdown preview gets its own tab beside the file tab, and is reused', () => {
   useApp.setState({ activeProject: 'p1' })
   useApp.getState().openPreview({ sessionId: 's1' }, 'README.md')
-  useApp.getState().openPreview({ sessionId: 's1' }, 'README.md', true)
+  useApp.getState().openPreview({ sessionId: 's1' }, 'README.md', { markdown: true })
   expect(shownTab()).toMatchObject({ kind: 'preview', path: 'README.md', markdown: true })
   const md = shownTab()!.id
   useApp.getState().openPreview({ sessionId: 's1' }, 'README.md')
   expect(shownTab()!.id).not.toBe(md)
-  useApp.getState().openPreview({ sessionId: 's1' }, 'README.md', true)
+  useApp.getState().openPreview({ sessionId: 's1' }, 'README.md', { markdown: true })
   expect(shownTab()!.id).toBe(md)
   expect(mainTabs()).toHaveLength(2)
 })
@@ -1470,6 +2093,39 @@ test('a shortcut switches to an open tab of its kind, else opens one; a repeat c
   useApp.getState().panelShortcut('agent')
   expect(tabKinds()).toEqual(['changes', 'files', 'agent'])
   expect(useApp.getState().rightPanel).toBe(true)
+})
+
+test('the panel opens by itself when the shown chat gets a changed file, unless the user closed it', async () => {
+  localStorage.clear()
+  const files = (...paths: string[]) =>
+    paths.map((path) => ({ path, code: 'M', work: 'M' })) as ReturnType<typeof status>['files']
+  const refresh = async (...paths: string[]) => {
+    impl.gitStatus = () => ({ ...status(), files: files(...paths) })
+    await useApp.getState().refreshGit({ sessionId: 's1' })
+  }
+  impl.sessionsList = () => [session('s1')]
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  useApp.setState({ rightPanel: false, git: {} })
+  // What was changed before is no news.
+  await refresh('a.ts')
+  expect(useApp.getState().rightPanel).toBe(false)
+  await refresh('a.ts', 'b.ts')
+  expect(useApp.getState().rightPanel).toBe(true)
+  expect(activeTab()!.kind).toBe('changes')
+  useApp.getState().toggleRightPanel()
+  await refresh('a.ts', 'b.ts', 'c.ts')
+  expect(useApp.getState().rightPanel).toBe(false)
+})
+
+test('a new chat starts with the panel closed, and the choice of the others is kept', async () => {
+  localStorage.clear()
+  await useApp.getState().load()
+  useApp.setState({ rightPanel: false })
+  useApp.getState().toggleRightPanel()
+  await useApp.getState().open({ kind: 'draft', projectId: 'p1' })
+  expect(useApp.getState().rightPanel).toBe(false)
+  expect(localStorage.getItem('nexum.rightPanel')).toBe('true')
 })
 
 test('showChanges switches to the Changes tab, opening one if it was closed', () => {
@@ -1509,6 +2165,8 @@ test("the Terminal tool opens a shell tab in the focused chat's folder", async (
   expect(shown?.kind).toBe('terminal')
   expect(term.started).toEqual([`terminal:${(shown as { id: string }).id}`])
   expect(calls.ptyOpenShell?.[0]?.[0]).toEqual({ sessionId: 's1' })
+  // With its own history, the setting's default.
+  expect(calls.ptyOpenShell?.[0]?.[4]).toBe(true)
   expect(useApp.getState().panelTabs).toBe(panel)
 })
 
@@ -1669,4 +2327,135 @@ test('a panel tab moves to a new place and the order is kept', () => {
       (t: { kind: string }) => t.kind
     )
   ).toEqual(['changes', 'agent', 'files'])
+})
+
+test('a browser tab opens in the profile new tabs use, or the one of the page that opened it', async () => {
+  const { setBrowserPrefs } = await import('../lib/browserPrefs')
+  useApp.setState({
+    ...initialState,
+    activeProject: 'p1',
+    layouts: { p1: layoutOf({ kind: 'browser', id: 'b0', url: 'https://a.com/' }) }
+  })
+  const opened = (url: string) =>
+    allTabs(activeLayout(useApp.getState())).find((c) => c.kind === 'browser' && c.url === url)
+  setBrowserPrefs({ profile: 'w1' })
+  useApp.getState().openBrowser('https://b.com/')
+  const made = opened('https://b.com/')
+  expect(made).toMatchObject({ profile: 'w1' })
+  setBrowserPrefs({ profile: 'default' })
+  useApp.getState().openBrowser('https://c.com/', made?.kind === 'browser' ? made.id : '')
+  expect(opened('https://c.com/')).toMatchObject({ profile: 'w1' })
+  setBrowserPrefs({ profile: 'w1' })
+  useApp.getState().openBrowser('https://d.com/', 'b0')
+  expect(opened('https://d.com/')).not.toHaveProperty('profile')
+  setBrowserPrefs({ profile: 'default' })
+})
+
+test('loading again keeps where the user is: project, statuses, live and unfinished tabs', async () => {
+  const other: Project = { id: 'p2', name: 'site', path: '/q', createdAt: 2 }
+  const lists: Record<string, Session[]> = {
+    p1: [session('s1'), session('s2')],
+    p2: [session('s9', { projectId: 'p2' }), session('s8', { projectId: 'p2' })]
+  }
+  impl.projectsList = () => [project, other]
+  impl.sessionsList = (id) => lists[id as string]
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's8', view: 'chat' })
+  await useApp.getState().open({ kind: 'session', id: 's9', view: 'chat' })
+  await useApp.getState().openCli('s9')
+  useCreating.setState({ list: { c1: { request: { projectId: 'p2' } } as never } })
+  await useApp.getState().open({ kind: 'creating', id: 'c1' })
+  await useApp.getState().open({ kind: 'setup', id: 's9' })
+  const panelTabs = { p2: { tabs: [{ id: 't', kind: 'changes' as const }], active: 't' } }
+  useApp.setState({ panelTabs })
+  impl.accountsStatus = () => new Promise(() => {})
+  lists.p2 = [session('s9', { projectId: 'p2', title: 'renamed' })]
+  let shown = 0
+  const stop = useApp.subscribe((s) => (shown += s.activeProject === 'p2' ? 0 : 1))
+
+  void useApp.getState().load()
+  await flush()
+  stop()
+  const s = useApp.getState()
+  expect(shown).toBe(0)
+  expect(s.sessions.p2.map((x) => x.title)).toEqual(['renamed'])
+  // Only the tab of the chat that is gone went.
+  expect(allTabs(s.layouts.p2)).toEqual([
+    { kind: 'session', id: 's9', view: 'cli' },
+    { kind: 'creating', id: 'c1' },
+    { kind: 'setup', id: 's9' }
+  ])
+  expect(s.panelTabs).toEqual(panelTabs)
+  expect(s.status.a1).toEqual({ signedIn: true, method: 'claude.ai' })
+
+  // The project shown is gone: the first one takes its place.
+  impl.projectsList = () => [project]
+  void useApp.getState().load()
+  await flush()
+  expect(useApp.getState().activeProject).toBe('p1')
+  expect(useApp.getState().layouts.p2).toBeUndefined()
+  useCreating.setState({ list: {} })
+})
+
+test('what is made or opened while the lists are read stays', async () => {
+  await useApp.getState().load()
+  let answer: (list: unknown) => void = () => {}
+  impl.sectionsList = () => new Promise((r) => (answer = r))
+  const again = useApp.getState().load()
+  await flush()
+  useApp.getState().addSession(session('s3'))
+  await useApp.getState().open({ kind: 'session', id: 's3', view: 'chat' })
+  answer([])
+  await again
+  const s = useApp.getState()
+  expect(s.sessions.p1.map((x) => x.id)).toEqual(['s1', 's2', 's3'])
+  expect(allTabs(s.layouts.p1)).toEqual([{ kind: 'session', id: 's3', view: 'chat' }])
+})
+
+test("a list that can't be read again leaves the chats and their tabs", async () => {
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  impl.sessionsList = () => Promise.reject({ code: 'storage.failed', message: '' })
+  await useApp.getState().load()
+  const s = useApp.getState()
+  expect(s.sessions.p1.map((x) => x.id)).toEqual(['s1', 's2'])
+  expect(allTabs(s.layouts.p1)).toHaveLength(1)
+})
+
+test("a sync brings an open chat of another computer its new messages, and leaves this one's", async () => {
+  const said = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      sessionId: 's1',
+      seq: i,
+      role: 'user',
+      event: { type: 'user_message', text: `m${i}`, attachments: [] },
+      createdAt: i
+    }))
+  impl.sessionsList = () => [session('s1', { originDevice: 'laptop' }), session('s2')]
+  impl.sessionsMessages = () => said(1)
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  await useApp.getState().open({ kind: 'session', id: 's2', view: 'chat' })
+  const before = useApp.getState().events
+  await useApp.getState().load()
+  await flush()
+  // Nothing new: the transcript is not drawn again.
+  expect(useApp.getState().events.s1).toBe(before.s1)
+  impl.sessionsMessages = () => said(3)
+  await useApp.getState().load()
+  await flush()
+  const { events } = useApp.getState()
+  expect(events.s1).toHaveLength(3)
+  expect(events.s2).toBe(before.s2)
+})
+
+test("a new chat whose first message can't be sent gives it back in that chat", async () => {
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'draft', projectId: 'p1' })
+  impl.sessionsCreate = () => session('s3')
+  impl.sessionsSend = () => Promise.reject({ code: 'attachment.too_big', message: '' })
+  await useApp.getState().send({ draftProjectId: 'p1' }, 'a long prompt', [{ path: '/big.png' }])
+  const s = useApp.getState()
+  expect(s.prefill).toEqual({ s3: 'a long prompt' })
+  expect(s.prefillFiles).toEqual({ s3: ['/big.png'] })
 })

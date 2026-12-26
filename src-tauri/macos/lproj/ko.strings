@@ -1,0 +1,2 @@
+/* Why the system asks for the microphone (see Info.plist). */
+"NSMicrophoneUsageDescription" = "받아쓰기는 말한 내용을 이 Mac에서 텍스트로 변환합니다. 오디오는 밖으로 나가지 않습니다.";

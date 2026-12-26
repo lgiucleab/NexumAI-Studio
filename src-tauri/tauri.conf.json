@@ -4,7 +4,7 @@
   "version": "0.3.0",
   "identifier": "io.github.lgiucleab.nexum",
   "build": {
-    "beforeDevCommand": "bun run dev",
+    "beforeDevCommand": "cargo build --manifest-path src-tauri/Cargo.toml -p nexum-helper && bun run dev",
     "devUrl": "http://localhost:1420",
     "beforeBuildCommand": "bun run build",
     "frontendDist": "../dist"
@@ -28,7 +28,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost; worker-src 'self' blob:; font-src 'self' data:; object-src 'none'; base-uri 'none'"
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost; worker-src 'self' blob:; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-src mcpapp: http://mcpapp.localhost"
     }
   },
   "bundle": {
@@ -42,10 +42,24 @@
       "icons/icon.ico"
     ],
     "shortDescription": "Several AI coding CLIs and accounts in one app",
-    "license": "FSL-1.1-ALv2",
+    "license": "PolyForm-Noncommercial-1.0.0",
     "publisher": "NexumAI",
     "copyright": "© 2026 NexumAI",
     "macOS": {
+      "entitlements": "macos/entitlements.plist",
+      "files": {
+        "Resources/es.lproj/InfoPlist.strings": "macos/lproj/es.strings",
+        "Resources/fr.lproj/InfoPlist.strings": "macos/lproj/fr.strings",
+        "Resources/de.lproj/InfoPlist.strings": "macos/lproj/de.strings",
+        "Resources/pt.lproj/InfoPlist.strings": "macos/lproj/pt.strings",
+        "Resources/ru.lproj/InfoPlist.strings": "macos/lproj/ru.strings",
+        "Resources/tr.lproj/InfoPlist.strings": "macos/lproj/tr.strings",
+        "Resources/ja.lproj/InfoPlist.strings": "macos/lproj/ja.strings",
+        "Resources/ko.lproj/InfoPlist.strings": "macos/lproj/ko.strings",
+        "Resources/zh-Hans.lproj/InfoPlist.strings": "macos/lproj/zh-Hans.strings",
+        "Resources/zh-Hant.lproj/InfoPlist.strings": "macos/lproj/zh-Hant.strings",
+        "Resources/en.lproj/InfoPlist.strings": "macos/lproj/en.strings"
+      },
       "dmg": {
         "background": "macos/dmg-background.png",
         "windowSize": {

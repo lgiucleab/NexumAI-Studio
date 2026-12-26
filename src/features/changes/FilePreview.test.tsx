@@ -14,6 +14,7 @@ let diff: (path: string) => Promise<FileDiff> = async () => {
 }
 const opened: unknown[][] = []
 const pdfReads: string[] = []
+const saves: unknown[][] = []
 vi.mock('../../lib/api', async (orig) => ({
   ...(await orig<object>()),
   filesRead: (_t: unknown, path: string) => read(path),
@@ -21,16 +22,24 @@ vi.mock('../../lib/api', async (orig) => ({
     pdfReads.push(path)
     return new Uint8Array([37, 80, 68, 70]).buffer
   },
+  // "é" as Windows writes it: no UTF-8.
+  filesReadData: async () => new Uint8Array([97, 44, 0xe9, 10, 49, 44, 50]).buffer,
+  filesDraft: async () => null,
+  filesKeepDraft: async () => undefined,
+  filesSave: async (...args: unknown[]) => void saves.push(args),
   reviewDiff: (_t: unknown, path: string) => diff(path),
   listEditors: async () => [{ id: 'cursor', name: 'Cursor' }],
   openInEditor: async (...args: unknown[]) => void opened.push(args)
 }))
 // Monaco needs a real browser (e2e/file-view.spec.ts); here the editor shows its props.
 vi.mock('../../components/editor/CodeEditor', () => ({
-  default: ({ path, value }: { path: string; value: string }) => (
-    <pre data-testid="code-editor" data-path={path}>
-      {value}
-    </pre>
+  default: (p: { path: string; value: string; onChange: (text: string) => void }) => (
+    <>
+      <pre data-testid="code-editor" data-path={p.path}>
+        {p.value}
+      </pre>
+      <textarea aria-label="type" value={p.value} onChange={(e) => p.onChange(e.target.value)} />
+    </>
   )
 }))
 vi.mock('../../components/editor/MarkdownView', () => ({
@@ -51,6 +60,7 @@ vi.mock('../terminals/registry', () => ({
 }))
 const { useApp, initialState, focusedContent } = await import('../../stores/app')
 const { FilePreview } = await import('./FilePreview')
+const { useBuffers } = await import('../files/buffers')
 const { TooltipProvider } = await import('../../components/ui/tooltip')
 /** Renders inside the app's tooltip provider, as App does. */
 const render = (ui: ReactElement) => rtlRender(<TooltipProvider>{ui}</TooltipProvider>)
@@ -59,6 +69,8 @@ const target = { projectId: 'p1' }
 
 beforeEach(() => {
   opened.length = 0
+  saves.length = 0
+  useBuffers.setState({ files: {}, closing: null })
   useApp.setState({
     ...initialState,
     activeProject: 'p1',
@@ -85,7 +97,13 @@ test('a file without changes opens in the code editor with its text', async () =
   expect(code).toHaveTextContent('one two')
 })
 
-test('a changed file shows its diff', async () => {
+test('a changed file opens as text, and Changes shows its diff', async () => {
+  read = async () => 'new line'
+  const text = render(<FilePreview target={target} path="src/changed.ts" />)
+  expect(await screen.findByTestId('code-editor')).toHaveTextContent('new line')
+  fireEvent.click(screen.getByRole('radio', { name: en.changes.changes }))
+  expect(focusedContent(useApp.getState())).toMatchObject({ path: 'src/changed.ts', changes: true })
+  text.unmount()
   diff = async (path) => ({
     path,
     binary: false,
@@ -104,17 +122,30 @@ test('a changed file shows its diff', async () => {
   })
   servePierreWasm()
   await ensurePierreHighlightsLoaded()
-  render(<FilePreview target={target} path="src/changed.ts" />)
+  render(<FilePreview target={target} path="src/changed.ts" showChanges />)
   // Drawn by @pierre/diffs, in its shadow root.
-  await waitFor(() => {
-    const root = document.querySelector('diffs-container')?.shadowRoot
-    expect(root?.querySelector('[data-line][data-line-type="change-addition"]')).toHaveTextContent(
-      'new line'
-    )
-    expect(root?.querySelector('[data-line][data-line-type="change-deletion"]')).toHaveTextContent(
-      'old line'
-    )
-  })
+  await waitFor(
+    () => {
+      const root = document.querySelector('diffs-container')?.shadowRoot
+      expect(
+        root?.querySelector('[data-line][data-line-type="change-addition"]')
+      ).toHaveTextContent('new line')
+      expect(
+        root?.querySelector('[data-line][data-line-type="change-deletion"]')
+      ).toHaveTextContent('old line')
+    },
+    { timeout: 5000 }
+  )
+})
+
+test('typing shows that the text is not in the file yet', async () => {
+  read = async () => 'one'
+  render(<FilePreview target={target} path="src/a.ts" />)
+  expect(await screen.findByText(en.editor.saved)).toBeInTheDocument()
+  fireEvent.change(await screen.findByLabelText('type'), { target: { value: 'two' } })
+  expect(screen.getByText(en.editor.saving)).toBeInTheDocument()
+  expect(await screen.findByText(en.editor.saved, {}, { timeout: 3000 })).toBeInTheDocument()
+  expect(saves).toEqual([[target, 'src/a.ts', 'two', 'one']])
 })
 
 test("a file that can't be read says so and still offers the editor on that file", async () => {
@@ -176,4 +207,15 @@ test('a PDF is read as bytes and opens in the PDF viewer', async () => {
   expect(viewer).toHaveAttribute('data-size', '4')
   expect(pdfReads).toEqual(['docs/spec.pdf'])
   expect(screen.queryByTestId('code-editor')).toBeNull()
+})
+
+test('a table that is not UTF-8 opens read-only, and says why', async () => {
+  read = async () => {
+    throw { code: 'file.no_preview', message: '' }
+  }
+  render(<FilePreview target={target} path="old.csv" />)
+  const grid = await screen.findByRole('grid', { name: 'old.csv' })
+  expect(grid.getAttribute('aria-readonly')).toBe('true')
+  expect(screen.getByRole('status').textContent).toBe(`${en.csv.encoding} · Rows: 1`)
+  expect(screen.queryByRole('button', { name: en.csv.row })).toBeNull()
 })

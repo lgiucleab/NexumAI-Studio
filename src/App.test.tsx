@@ -17,6 +17,9 @@ vi.mock('./features/changes/RightPanel', () => ({
 vi.mock('./features/changes/useGitRefresh', () => ({ useGitRefresh: () => {} }))
 // No Tauri runtime in the test DOM: the sync store subscribes to backend events on mount.
 vi.mock('@tauri-apps/api/event', () => ({ listen: async () => () => {} }))
+vi.mock('@tauri-apps/api/window', () => ({
+  getCurrentWindow: () => ({ onCloseRequested: async () => () => {} })
+}))
 // The sync commands the gate's store calls; the rest of the API stays real.
 const api = vi.hoisted(() => ({
   syncStatus: vi.fn(),
@@ -27,7 +30,7 @@ vi.mock('./lib/api', async (real) => ({ ...(await real<object>()), ...api }))
 
 const { useApp, initialState } = await import('./stores/app')
 const { useMarket, initialMarket } = await import('./stores/market')
-const { useSync, initialSync } = await import('./stores/sync')
+const { useSync, initialSync, startsLocal } = await import('./stores/sync')
 const { useSettings } = await import('./stores/settings')
 const { default: App } = await import('./App')
 
@@ -36,8 +39,8 @@ const status = (signedIn: boolean): SyncStatus => ({
   configured: true,
   signedIn,
   email: null,
-  enabled: signedIn,
   deviceReady: signedIn,
+  recoveryUnconfirmed: false,
   accountHasData: null,
   syncUrl: 'https://sync.example.dev'
 })
@@ -53,7 +56,7 @@ beforeEach(() => {
 test('gate shows the sign-in screen when signed out', () => {
   useSync.setState({ status: status(false) })
   render(<App />)
-  expect(screen.getByRole('heading', { level: 1, name: 'Every agent, one place' })).toBeVisible()
+  expect(screen.getByRole('heading', { level: 1, name: 'Welcome to NexumAI Studio' })).toBeVisible()
   expect(screen.queryByTestId('pane-grid')).toBeNull()
 })
 
@@ -79,6 +82,16 @@ test('gate shows the app when the first status check fails', () => {
   useSync.setState({ status: null, checked: true })
   render(<App />)
   expect(screen.getByTestId('pane-grid')).toBeInTheDocument()
+})
+
+test('the app opens without an account, and again after a restart', async () => {
+  useSync.setState({ status: status(false) })
+  const { unmount } = render(<App />)
+  act(() => screen.getByRole('button', { name: 'Start without an account' }).click())
+  expect(screen.getByTestId('pane-grid')).toBeInTheDocument()
+  unmount()
+  expect(startsLocal()).toBe(true)
+  localStorage.clear()
 })
 
 test('gate returns after sign-out', async () => {

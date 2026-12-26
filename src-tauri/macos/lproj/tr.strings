@@ -1,0 +1,2 @@
+/* Why the system asks for the microphone (see Info.plist). */
+"NSMicrophoneUsageDescription" = "Dikte, söylediklerinizi bu Mac’te metne çevirir. Ses asla dışarı çıkmaz.";

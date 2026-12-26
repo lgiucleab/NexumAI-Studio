@@ -24,7 +24,7 @@ fn check_reports_installed_when_cli_on_path() {
     .unwrap();
     // SAFETY: the only test in this binary, so no other thread reads the environment.
     unsafe { std::env::set_var("PATH", path) };
-    let c = clients_check(ClientKind::Gemini);
+    let c = clients_check(ClientKind::Gemini, false);
     assert!(c.installed);
     assert_eq!(c.method, None);
 }

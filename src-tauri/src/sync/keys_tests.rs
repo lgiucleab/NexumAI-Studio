@@ -98,7 +98,7 @@ fn rotation_excludes_removed_device() {
     list.append(b.public.clone(), EntryState::Removed, &a.sign);
     let trust = list.verify(&rsign.public).unwrap();
 
-    let (new_ring, handouts) = rotate(ring(1), &trust, &a.sign);
+    let (new_ring, handouts) = rotate(ring(1), 1, &trust, &a.sign);
     assert_eq!(new_ring.current().unwrap().0, 2);
     let mut to: Vec<Uuid> = handouts.iter().map(|h| h.device).collect();
     to.sort();
@@ -116,6 +116,17 @@ fn rotation_excludes_removed_device() {
     }
 }
 
+/// Another device started epochs whose keys this one never got: the next one is still the server's next.
+#[test]
+fn rotation_goes_past_the_servers_epoch() {
+    let a = dev();
+    let (_, rsign, list) = setup(&a);
+    let trust = list.verify(&rsign.public).unwrap();
+    let (keys, handouts) = rotate(ring(1), 3, &trust, &a.sign);
+    assert_eq!(keys.current().unwrap().0, 4);
+    assert!(handouts.iter().all(|h| h.epoch == 4));
+}
+
 /// After rotation the epoch keys still open old records, and a newly paired
 /// device gets every epoch through its handouts.
 #[test]
@@ -125,7 +136,7 @@ fn new_epoch_keys_opens_old_epochs() {
     let old = ring(1);
     let record = seal(old.get(1).unwrap(), b"nexum/v1/record", b"old row");
 
-    let (keys, _) = rotate(old, &list.verify(&rsign.public).unwrap(), &a.sign);
+    let (keys, _) = rotate(old, 1, &list.verify(&rsign.public).unwrap(), &a.sign);
     let opened = open(keys.get(1).unwrap(), b"nexum/v1/record", &record).unwrap();
     assert_eq!(opened.as_slice(), b"old row");
     assert!(matches!(keys.get(3), Err(KeyError::UnknownEpoch)));

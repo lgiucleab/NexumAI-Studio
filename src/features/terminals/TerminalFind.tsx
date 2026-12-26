@@ -1,11 +1,18 @@
 /**
  * A terminal's find bar (Orca's terminal search, spec Phase 3 item 12): floats
- * top-right over the terminal, searches the scrollback as you type, with case
- * and regex toggles and the match position.
+ * top-right over the terminal, searches the scrollback as you type, with case,
+ * whole-word and regex toggles and the match position.
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
 import type { SearchAddon } from '@xterm/addon-search'
-import { CaseSensitiveIcon, ChevronDownIcon, ChevronUpIcon, RegexIcon, XIcon } from 'lucide-react'
+import {
+  CaseSensitiveIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  RegexIcon,
+  WholeWordIcon,
+  XIcon
+} from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui/button'
@@ -28,6 +35,7 @@ export function TerminalFind({ search, onClose, step }: Props) {
   const { t } = useTranslation()
   const [query, setQuery] = useState('')
   const [caseSensitive, setCaseSensitive] = useState(false)
+  const [wholeWord, setWholeWord] = useState(false)
   const [regex, setRegex] = useState(false)
   const [results, setResults] = useState(NO_RESULTS)
   const searched = useRef(false)
@@ -36,10 +44,10 @@ export function TerminalFind({ search, onClose, step }: Props) {
     (dir: 1 | -1) => {
       if (search && query) {
         const run = dir === 1 ? search.findNext.bind(search) : search.findPrevious.bind(search)
-        safeFind(run, query, searchOptions({ caseSensitive, regex }))
+        safeFind(run, query, searchOptions({ caseSensitive, wholeWord, regex }))
       }
     },
-    [search, query, caseSensitive, regex]
+    [search, query, caseSensitive, wholeWord, regex]
   )
 
   // The addon reports the count and position after each search; closing clears the highlights.
@@ -73,9 +81,9 @@ export function TerminalFind({ search, onClose, step }: Props) {
     safeFind(
       search.findNext.bind(search),
       query,
-      searchOptions({ caseSensitive, regex, incremental: true })
+      searchOptions({ caseSensitive, wholeWord, regex, incremental: true })
     )
-  }, [search, query, caseSensitive, regex])
+  }, [search, query, caseSensitive, wholeWord, regex])
 
   // ⌘G / ⇧⌘G from the terminal.
   const goRef = useRef(go)
@@ -129,6 +137,16 @@ export function TerminalFind({ search, onClose, step }: Props) {
         onClick={() => setCaseSensitive((v) => !v)}
       >
         <CaseSensitiveIcon size={14} />
+      </Button>
+      <Button
+        variant={wholeWord ? 'secondary' : 'ghost'}
+        size="icon-xs"
+        aria-pressed={wholeWord}
+        aria-label={t('terminal.find.wholeWord')}
+        title={t('terminal.find.wholeWord')}
+        onClick={() => setWholeWord((v) => !v)}
+      >
+        <WholeWordIcon size={14} />
       </Button>
       <Button
         variant={regex ? 'secondary' : 'ghost'}

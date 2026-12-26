@@ -7,6 +7,7 @@
 
 use serde::Serialize;
 use tauri::{AppHandle, State};
+use uuid::Uuid;
 
 use super::client::{KEY_SECRET, PhoneControl, PhoneInfo, saved_key};
 use super::crypto::RelayKey;
@@ -25,6 +26,8 @@ pub struct PhoneStatus {
     pub link: Option<String>,
     /// The link as an SVG QR code.
     pub qr_svg: Option<String>,
+    /// What the phone shows too, once it is paired.
+    pub number: Option<String>,
     pub phones: Vec<PhoneInfo>,
 }
 
@@ -90,6 +93,7 @@ async fn status(r: &Ready, control: &PhoneControl) -> PhoneStatus {
         enabled: key.is_some(),
         signed_in,
         qr_svg: link.as_deref().and_then(qr),
+        number: key.as_ref().map(RelayKey::number),
         link,
         phones: control.phones.list(crate::storage::now_ms()),
     }
@@ -153,4 +157,11 @@ pub async fn phone_disable(
     crate::sync::secret_delete(&r.db, KEY_SECRET).map_err(|e| ApiError::from_sync(&e))?;
     control.phones.clear();
     Ok(status(r, &control).await)
+}
+
+/// Tells the phones that have session `id` open whether it is being written
+/// in here. Does nothing while phone control is off.
+#[tauri::command]
+pub fn phone_typing(control: State<'_, PhoneControl>, id: Uuid, on: bool) {
+    control.typing.send_replace(Some((id, on)));
 }

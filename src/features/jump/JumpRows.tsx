@@ -4,19 +4,19 @@
  *
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
+import { StatusGlyph } from '../../components/StatusGlyph'
 import type { TFunction } from 'i18next'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Compass, FolderTree, Plus, Settings, SquareTerminal } from 'lucide-react'
 import { ClientBadge } from '../../components/ClientBadge'
 import { CommandItem } from '../../components/ui/command'
-import { cn } from '../../lib/cn'
 import { modLabel } from '../../lib/platform'
-import type { Item, Pip, Row } from './model'
+import type { Item, Row } from './model'
 
 /** Orca's small badge ("Current", "Project", "Settings"). */
 const BADGE =
-  'shrink-0 self-center rounded-[6px] border border-border/60 bg-background/45 px-1.5 py-px text-[9px] leading-normal font-medium text-muted-foreground/88'
+  'shrink-0 self-center rounded-[6px] border border-border/60 bg-background/45 px-1.5 py-px text-[11px] leading-normal font-medium text-muted-foreground'
 /** The location chip on the right. */
 const CHIP =
   'inline-flex max-w-[260px] items-center gap-1.5 truncate rounded-md border border-border bg-muted px-2 py-1 text-[11px] leading-none font-semibold'
@@ -24,7 +24,7 @@ const CHIP =
 const SEP = '·'
 /** A key cap. */
 const CAP =
-  'rounded-[4px] border border-border/60 bg-background/45 px-1 py-px text-[9px] text-muted-foreground/88'
+  'rounded-[4px] border border-border/60 bg-background/45 px-1 py-px text-[11px] text-muted-foreground'
 
 /** Orca's age token: <1m, Nm, Nh under two days, else Nd. */
 export function ageText(at: number, t: TFunction): string | null {
@@ -45,7 +45,7 @@ export function ageText(at: number, t: TFunction): string | null {
 }
 
 /** The title with its matched words marked. */
-function Marked({ text, ranges }: { text: string; ranges: [number, number][] }) {
+export function Marked({ text, ranges }: { text: string; ranges: [number, number][] }) {
   const out: ReactNode[] = []
   let at = 0
   for (const [a, b] of ranges) {
@@ -62,36 +62,6 @@ function Marked({ text, ranges }: { text: string; ranges: [number, number][] }) 
   }
   out.push(text.slice(at))
   return <>{out}</>
-}
-
-/** The live dot on a chat's icon. */
-function PipDot({ pip }: { pip: Pip }) {
-  const { t } = useTranslation()
-  if (!pip) {
-    return null
-  }
-  return (
-    <span
-      aria-label={t(`activity.status.${pip}`)}
-      title={t(`activity.status.${pip}`)}
-      className="absolute -right-0.5 -bottom-0.5 rounded-full bg-popover ring-2 ring-popover"
-    >
-      {pip === 'working' ? (
-        <span className="block size-2 animate-spin rounded-full border-[1.5px] border-yellow-500 border-r-transparent" />
-      ) : (
-        <span
-          className={cn(
-            'block size-2 rounded-full',
-            pip === 'permission'
-              ? 'bg-orange-500'
-              : pip === 'failed'
-                ? 'bg-[#ff6568]'
-                : 'bg-emerald-500'
-          )}
-        />
-      )}
-    </span>
-  )
 }
 
 /** A row's icon. */
@@ -111,7 +81,11 @@ function Lead({ item }: { item: Item }) {
   return (
     <span className="relative flex h-5 w-4 shrink-0 items-center justify-center self-start text-muted-foreground">
       {icon}
-      {item.kind === 'chat' && <PipDot pip={item.pip} />}
+      {item.kind === 'chat' && item.pip && (
+        <span className="absolute -right-1 -bottom-1 grid rounded-full bg-popover ring-1 ring-popover">
+          <StatusGlyph status={item.pip} size="sm" />
+        </span>
+      )}
     </span>
   )
 }
@@ -145,7 +119,7 @@ function ItemRow({ row, onSelect }: { row: Extract<Row, { type: 'item' }>; onSel
           {age && (
             <span
               aria-label={t('jump.lastActive', { age })}
-              className="shrink-0 text-[11px] font-medium text-muted-foreground/70 tabular-nums"
+              className="shrink-0 text-[11px] font-medium text-muted-foreground tabular-nums"
             >
               {age}
             </span>
@@ -155,7 +129,7 @@ function ItemRow({ row, onSelect }: { row: Extract<Row, { type: 'item' }>; onSel
           {item.kind === 'action' && <span className={BADGE}>{t(`jump.badge.${item.badge}`)}</span>}
         </span>
         {item.kind === 'action' && item.description && (
-          <span className="mt-1 block truncate text-[12px] leading-5 text-muted-foreground/88">
+          <span className="mt-1 block truncate text-[12px] leading-5 text-muted-foreground">
             {item.description}
           </span>
         )}
@@ -188,7 +162,7 @@ export function JumpRow({
   const { t } = useTranslation()
   if (row.type === 'header') {
     return (
-      <div className="mx-0.5 mt-2.5 mb-1 h-4 truncate px-3 text-[11px] leading-4 font-medium tracking-wider text-muted-foreground/70 uppercase first:mt-0.5">
+      <div className="mx-0.5 mt-2.5 mb-1 h-4 truncate px-3 text-[11px] leading-4 font-medium text-muted-foreground first:mt-0.5">
         {t(`jump.sections.${row.label}`)}
       </div>
     )

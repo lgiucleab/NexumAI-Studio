@@ -3,6 +3,7 @@
  * their own config file: Nexum opens the file and, once the user says it is
  * done, forgets the package it recorded at install.
  */
+import { Button } from '@/components/ui/button'
 import { toastError } from '../../lib/toast'
 import { useTranslation } from 'react-i18next'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog'
@@ -38,24 +39,25 @@ export function OpenCodeUninstallDialog({
           {pkg}
         </code>
         <div className="flex justify-end gap-2">
-          <button
+          <Button
             type="button"
             onClick={() => void attempt(() => marketOpenOpencodeConfig(accountId))}
-            className="rounded-[7px] border border-input bg-default px-3 py-1.5"
+            variant="outline"
+            size="sm"
           >
             {t('market.openConfig')}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={async () => {
               if (await attempt(() => marketForget(accountId, pkg))) {
                 onClose()
               }
             }}
-            className="rounded-[7px] bg-primary px-3 py-1.5 font-semibold text-primary-foreground"
+            size="sm"
           >
             {t('market.iRemovedIt')}
-          </button>
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

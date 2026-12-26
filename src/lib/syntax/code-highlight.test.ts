@@ -16,7 +16,10 @@ test('code is split into spans that rebuild it exactly, with light and dark colo
   expect(spans.map((s) => s.text).join('')).toBe(code)
   const styled = spans.filter((s) => s.style)
   expect(styled.length).toBeGreaterThan(1)
-  expect(styled[0]!.style).toMatch(/--hl-light:#[0-9a-f]+;--hl-dark:#[0-9a-f]+/i)
+  // Light+ and Dark+, unless a theme plugin sets the variable.
+  expect(styled[0]!.style).toMatch(
+    /^--hl-light:var\(--code-keyword, #[0-9a-f]+\);--hl-dark:var\(--code-keyword, #[0-9a-f]+\)/i
+  )
 })
 
 test('plain text, unknown languages and empty code stay plain', () => {

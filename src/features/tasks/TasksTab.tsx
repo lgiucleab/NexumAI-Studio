@@ -8,22 +8,23 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
+import { StatusGlyph, type Status } from '../../components/StatusGlyph'
 import { cn } from '../../lib/cn'
-import { useApp, useAppQuiet } from '../../stores/app'
+import { useApp, useAppQuiet, accountOf } from '../../stores/app'
 import { sendTime } from '../chat/format'
 import { formatAge, useNow } from '../sidebar/settled'
 import { backgroundTasks, badge, type Row, type RowAction, type RowState } from './rows'
 import { ListTodo } from 'lucide-react'
 import { EmptyState } from '../../components/ui/empty-state'
 
-/** The dot's and the state's colour: teal only for Running and Needs you. */
-const TONE: Record<RowState, { dot: string; text: string }> = {
-  running: { dot: 'bg-attention', text: 'text-attention-text' },
-  needs: { dot: 'bg-attention', text: 'text-attention-text' },
-  done: { dot: 'bg-green', text: 'text-green' },
-  failed: { dot: 'bg-red', text: 'text-red' },
-  queued: { dot: 'bg-faint', text: 'text-faint' },
-  stopped: { dot: 'bg-faint', text: 'text-faint' }
+/** Each state's mark, and its words' colour: teal only for Running and Needs you. */
+const LOOK: Record<RowState, { mark: Status; text: string }> = {
+  running: { mark: 'working', text: 'text-attention-text' },
+  needs: { mark: 'permission', text: 'text-attention-text' },
+  done: { mark: 'done', text: 'text-green' },
+  failed: { mark: 'failed', text: 'text-red' },
+  queued: { mark: 'idle', text: 'text-faint' },
+  stopped: { mark: 'idle', text: 'text-faint' }
 }
 
 /** The count of rows that run or need you, as a small pill; nothing at zero. */
@@ -39,7 +40,7 @@ export function TasksBadge() {
       aria-label={t('tasks.badge', { count })}
       data-needs={needs || undefined}
       className={cn(
-        'grid h-4 min-w-4 flex-none place-items-center rounded-full px-1 text-[11.5px] font-semibold',
+        'grid h-4 min-w-4 flex-none place-items-center rounded-full px-1 text-[12px] font-semibold',
         needs ? 'bg-attention text-background' : 'bg-default text-muted-foreground'
       )}
     >
@@ -48,19 +49,16 @@ export function TasksBadge() {
   )
 }
 
-/** The tab: the groups, or one line when nothing runs in the background. */
-export function TasksTab({ filter = 'all', page = false }: TasksTabProps = {}) {
+/**
+ * The tab: the groups, or one line when nothing runs in the background. `page` is Activity's
+ * Running tab, with a wider gutter.
+ */
+export function TasksTab({ page = false }: { page?: boolean } = {}) {
   const { t } = useTranslation()
   // The whole state: the rows read most of it, and new row objects would defeat a shallow compare.
   // Streamed text changes no row: rows show state and time, not reply text.
   const state = useAppQuiet([])
-  const groups = useMemo(
-    () =>
-      backgroundTasks(state)
-        .map((g) => ({ ...g, rows: g.rows.filter((r) => filter === 'all' || r.state === filter) }))
-        .filter((g) => g.rows.length > 0),
-    [state, filter]
-  )
+  const groups = useMemo(() => backgroundTasks(state), [state])
   const { projects, activeProject: active } = state
   if (groups.length === 0) {
     return (
@@ -77,7 +75,7 @@ export function TasksTab({ filter = 'all', page = false }: TasksTabProps = {}) {
             <div
               className={cn(
                 'flex justify-between pt-2.5 pb-1 text-[12px] text-faint',
-                // On the Tasks page rows line up with Orca's 24 px gutter.
+                // On the Activity page rows line up with Orca's 24 px gutter.
                 page ? 'px-6' : 'px-3'
               )}
             >
@@ -95,12 +93,6 @@ export function TasksTab({ filter = 'all', page = false }: TasksTabProps = {}) {
     </div>
   )
 }
-
-/** Which rows show: all of them, or one state (the Tasks page's filter pills). */
-export type TaskFilter = 'all' | 'needs' | 'running'
-
-/** Props: the filter, and whether this is the Tasks page (wider gutter) or the panel tool. */
-type TasksTabProps = { filter?: TaskFilter; page?: boolean }
 
 /** A row's title: the user's own text when it has one, else what the tab calls it. */
 function useTitle(row: Row): string {
@@ -124,7 +116,7 @@ function useTitle(row: Row): string {
 function useMeta(row: Row): string {
   const { t, i18n } = useTranslation()
   const now = useNow()
-  const account = useApp((s) => s.accounts.find((a) => a.id === row.accountId)?.name)
+  const account = useApp((s) => accountOf(s, row.accountId)?.name)
   const chat = useApp((s) =>
     row.kind === 'oneShot' && row.sessionId
       ? Object.values(s.sessions)
@@ -219,19 +211,21 @@ function TaskRow({ row }: { row: Row }) {
   const { t } = useTranslation()
   const title = useTitle(row)
   const meta = useMeta(row)
-  const tone = TONE[row.state]
   const state = t(`tasks.state.${row.state}`)
   return (
     <li
       aria-label={title}
       className="mx-1.5 grid grid-cols-[10px_1fr_auto] gap-x-2 rounded-lg px-1.5 py-2 hover:bg-default/60"
     >
-      <span aria-hidden className={cn('mt-1.5 h-[7px] w-[7px] rounded-full', tone.dot)} />
-      <span className="truncate text-[13.5px]" title={title}>
+      {/* The words beside it say the same. */}
+      <span aria-hidden className="mt-1 grid">
+        <StatusGlyph status={LOOK[row.state].mark} size="sm" />
+      </span>
+      <span className="truncate text-[14px]" title={title}>
         {title}
       </span>
-      <span className={cn('text-[12.5px] whitespace-nowrap', tone.text)}>{state}</span>
-      <span className="col-start-2 truncate text-[12.5px] text-faint" title={meta}>
+      <span className={cn('text-[13px] whitespace-nowrap', LOOK[row.state].text)}>{state}</span>
+      <span className="col-start-2 truncate text-[13px] text-faint" title={meta}>
         {meta}
       </span>
       <span className="col-start-3 flex justify-end gap-1">
@@ -241,7 +235,7 @@ function TaskRow({ row }: { row: Row }) {
             type="button"
             variant="outline"
             size="xs"
-            className="h-5 px-2 text-[12.5px] font-normal"
+            className="h-5 px-2 text-[13px] font-normal"
             onClick={() => void run(row, a)}
           >
             {t(`tasks.actions.${a}`)}

@@ -18,6 +18,7 @@ use uuid::Uuid;
 
 use super::SyncError;
 use super::outbox::{self, RecordKind};
+use crate::browser::logins::vault;
 use crate::storage::{Db, now_ms};
 
 /// `sync_state` key holding the ids that were local when the device joined.
@@ -193,10 +194,12 @@ fn merge_project(c: &Connection, local: Uuid, remote: Uuid) -> rusqlite::Result<
             params![l, r, now],
         )?;
     }
-    c.execute(
-        "UPDATE permission_rules SET project_id = ?2 WHERE project_id = ?1",
-        params![l, r],
-    )?;
+    for table in ["permission_rules", "automations"] {
+        c.execute(
+            &format!("UPDATE {table} SET project_id = ?2 WHERE project_id = ?1"),
+            params![l, r],
+        )?;
+    }
     outbox::enqueue(c, local, RecordKind::Project, true)?;
     c.execute("DELETE FROM projects WHERE id = ?1", [&l])?;
     // After the delete: `path` is UNIQUE, and the local row held it.
@@ -225,6 +228,10 @@ fn merge_account(c: &Connection, local: Uuid, remote: Uuid) -> rusqlite::Result<
     )?;
     c.execute(
         "UPDATE usage_snapshots SET account_id = ?2 WHERE account_id = ?1",
+        params![l, r],
+    )?;
+    c.execute(
+        "UPDATE automations SET account_id = ?2 WHERE account_id = ?1",
         params![l, r],
     )?;
     // A package installed on both stays once; the leftover goes with `local`.
@@ -257,7 +264,11 @@ pub fn enqueue_existing(c: &Connection) -> rusqlite::Result<()> {
         ("sidebar_sections", RecordKind::Section),
         ("synced_plugins", RecordKind::Plugin),
         ("device_names", RecordKind::DeviceName),
+        ("browser_logins", RecordKind::Login),
     ] {
+        if kind == RecordKind::Login && !vault::syncs_in(c)? {
+            continue; // Logins leave this device only when the user asked for it.
+        }
         let ids: Vec<String> = c
             .prepare(&format!("SELECT id FROM {table}"))?
             .query_map([], |r| r.get(0))?

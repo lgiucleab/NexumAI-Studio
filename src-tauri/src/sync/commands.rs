@@ -16,9 +16,8 @@ use super::auth::{
     AppAuth, AuthStatus, Provider, REDIRECT_PORTS, ResultTexts, await_callback, clear_if_closed,
     listen_once, pkce, random_state, sign_in_url,
 };
-use super::billing;
 use super::devices::{DeviceInfo, Devices, JoinState, Pending, bind_account};
-use super::engine::{Engine, KeyHandle, Signal, SyncSink, Warning};
+use super::engine::{Engine, KeyHandle, POLL, Signal, SyncSink, Warning};
 use super::merge::{self, MergePair};
 use super::realtime::realtime;
 use super::transport::{CloudflareTransport, SyncConfig, SyncTransport, TokenSource};
@@ -146,6 +145,14 @@ pub fn start(app: &AppHandle) {
     parts.signal(Signal::Start);
     let app = app.clone();
     let devices = parts.devices.clone();
+    let removals = devices.clone();
+    tauri::async_runtime::spawn(async move {
+        loop {
+            // Beside the engine, so it can't hold sync up; a failure is tried again.
+            let _ = removals.finish_removals().await;
+            tokio::time::sleep(POLL).await;
+        }
+    });
     tauri::async_runtime::spawn(async move {
         loop {
             // A device set up before writes were bound to devices enrolls
@@ -188,8 +195,11 @@ pub struct SyncStatus {
     pub configured: bool,
     #[serde(flatten)]
     pub auth: AuthStatus,
-    /// This device holds sync keys.
+    /// This device holds sync keys and its setup is finished.
     pub device_ready: bool,
+    /// The first setup here waits for the user to confirm the recovery key:
+    /// `sync_setup` returns it again.
+    pub recovery_unconfirmed: bool,
     /// Signed in and not set up here: whether the account already syncs
     /// elsewhere (join or recover) or not (set up as the first device).
     pub account_has_data: Option<bool>,
@@ -199,7 +209,7 @@ pub struct SyncStatus {
 }
 
 /// The sync parts, or `sync.disabled` when this build has no sync config.
-fn parts<'a>(state: &'a State<'_, AppState>) -> Result<&'a SyncParts, ApiError> {
+pub(crate) fn parts<'a>(state: &'a State<'_, AppState>) -> Result<&'a SyncParts, ApiError> {
     Ok(state
         .ready()?
         .sync
@@ -413,9 +423,9 @@ pub async fn sync_status(state: State<'_, AppState>) -> Result<SyncStatus, ApiEr
             auth: AuthStatus {
                 signed_in: false,
                 email: None,
-                enabled: false,
             },
             device_ready: false,
+            recovery_unconfirmed: false,
             account_has_data: None,
             sync_url: None,
         });
@@ -447,8 +457,14 @@ const STATUS_CHECK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs
 /// without the server; a refusal (signed out, account deleted) is an error.
 pub async fn status_of(p: &SyncParts) -> Result<SyncStatus, SyncError> {
     let auth = p.auth.status().await?;
-    let device_ready = p.keys.read().unwrap_or_else(|e| e.into_inner()).is_some();
-    let account_has_data = if auth.enabled && !device_ready {
+    let recovery_unconfirmed = p.devices.unconfirmed()?;
+    let has_keys = p.keys.read().unwrap_or_else(|e| e.into_inner()).is_some();
+    let device_ready = has_keys && !recovery_unconfirmed;
+    let account_has_data = if p.devices.setup_begun()? {
+        // What the server may hold is this device's own unfinished setup,
+        // which setting up again finishes: nothing to join.
+        Some(false)
+    } else if auth.signed_in && !device_ready {
         // Bounded: the window waits for this answer, and a hanging network
         // would otherwise hold it for the refresh's and the call's timeouts.
         // Spawned, so the deadline only stops the waiting: a token refresh in
@@ -468,6 +484,7 @@ pub async fn status_of(p: &SyncParts) -> Result<SyncStatus, SyncError> {
         configured: true,
         auth,
         device_ready,
+        recovery_unconfirmed,
         account_has_data,
         sync_url: Some(p.auth.config().base().to_string()),
     })
@@ -484,7 +501,14 @@ async fn then_sync<T>(
     Ok(v)
 }
 
-/// First device: returns the recovery key text, shown once.
+/// Syncs now instead of at the next change or poll; `sync://synced` tells when it is done.
+#[tauri::command]
+pub fn sync_now(state: State<'_, AppState>) -> Result<(), ApiError> {
+    parts(&state)?.signal(Signal::Focus);
+    Ok(())
+}
+
+/// First device: returns the recovery key text, again until it is confirmed.
 #[tauri::command]
 pub async fn sync_setup(state: State<'_, AppState>) -> Result<String, ApiError> {
     let p = parts(&state)?;
@@ -632,76 +656,6 @@ pub async fn sync_merge_candidates(state: State<'_, AppState>) -> Result<Vec<Mer
 #[tauri::command]
 pub async fn sync_merge(state: State<'_, AppState>, picks: Vec<MergePair>) -> Result<(), ApiError> {
     merge::merge(&state.ready()?.db, &picks)?;
-    parts(&state)?.signal(Signal::Start);
-    Ok(())
-}
-
-/// Opens an https link from the server in the default browser.
-fn open_in_browser(app: &AppHandle, url: &str) -> Result<(), ApiError> {
-    app.opener()
-        .open_url(url, None::<&str>)
-        .map_err(|e| SyncError::Server(format!("could not open the browser: {e}")).into())
-}
-
-/// The signed-in user's Nexum Pro plan.
-#[tauri::command]
-pub async fn sync_plan(state: State<'_, AppState>) -> Result<billing::Plan, ApiError> {
-    Ok(billing::plan(&parts(&state)?.auth).await?)
-}
-
-/// The label of the small checkout window.
-const CHECKOUT_WINDOW: &str = "checkout";
-
-/// Opens Stripe's checkout for `plan` (`monthly` or `yearly`) in a small
-/// Nexum window. It shows a page from the sync server and has no
-/// capabilities (only the `main` webview has any, and remote pages get no
-/// IPC), so Stripe's script there can't call Nexum's commands.
-#[tauri::command]
-pub async fn sync_checkout(
-    app: AppHandle,
-    state: State<'_, AppState>,
-    plan: String,
-) -> Result<(), ApiError> {
-    let url = billing::checkout_url(&parts(&state)?.auth, &plan).await?;
-    let url: tauri::Url = url
-        .parse()
-        .map_err(|e| SyncError::Server(format!("bad checkout link: {e}")))?;
-    let fail = |e: tauri::Error| ApiError::from(SyncError::Server(format!("checkout window: {e}")));
-    if let Some(old) = app.get_webview_window(CHECKOUT_WINDOW) {
-        old.close().map_err(fail)?;
-    }
-    tauri::WebviewWindowBuilder::new(&app, CHECKOUT_WINDOW, tauri::WebviewUrl::External(url))
-        .title("Nexum Pro")
-        .inner_size(520.0, 760.0)
-        .min_inner_size(400.0, 560.0)
-        // Stripe's pages and bank checks are all https; nothing else may load here.
-        .on_navigation(|u| u.scheme() == "https")
-        .build()
-        .map_err(fail)?;
-    Ok(())
-}
-
-/// Closes the checkout window, if open (after the upgrade, or on Cancel).
-#[tauri::command]
-pub fn sync_checkout_close(app: AppHandle) {
-    if let Some(w) = app.get_webview_window(CHECKOUT_WINDOW) {
-        let _ = w.close();
-    }
-}
-
-/// Opens the subscription's management page (change plan, cancel) in the browser.
-#[tauri::command]
-pub async fn sync_billing_portal(
-    app: AppHandle,
-    state: State<'_, AppState>,
-) -> Result<(), ApiError> {
-    let url = billing::portal_url(&parts(&state)?.auth).await?;
-    open_in_browser(&app, &url)
-}
-
-/// After the plan turned Pro: starts the sync loop again (it stops on a 402).
-#[tauri::command]
-pub fn sync_resume(state: State<'_, AppState>) -> Result<(), ApiError> {
     parts(&state)?.signal(Signal::Start);
     Ok(())
 }

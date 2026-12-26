@@ -95,6 +95,8 @@ struct Server {
     name: String,
     #[serde(default)]
     enabled: Option<bool>,
+    #[serde(default)]
+    auth_status: Option<String>,
     transport: Transport,
 }
 
@@ -133,6 +135,15 @@ pub fn parse_connectors(json: &str) -> Result<Vec<Item>, MarketError> {
                 source: "mcp".into(),
                 installed: true,
                 enabled: s.enabled,
+                // Codex tells the sign-in only; it does not try the server.
+                health: match s.auth_status.as_deref() {
+                    Some("not_logged_in") => Some(super::ConnectorHealth::NeedsSignIn),
+                    Some("bearer_token" | "oauth" | "o_auth") => {
+                        Some(super::ConnectorHealth::SignedIn)
+                    }
+                    Some("unsupported") => Some(super::ConnectorHealth::Open),
+                    _ => None,
+                },
                 verbs: vec![Verb::Remove],
                 ..Item::default()
             }

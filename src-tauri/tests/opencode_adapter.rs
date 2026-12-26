@@ -2,7 +2,7 @@
 //! `fake_cli` example replaying redacted ACP recordings from OpenCode 1.19.6
 //! (free model, no account), so they work in CI without the real CLI.
 
-use nexum_lib::adapters::opencode::OpenCodeAdapter;
+use nexum_lib::adapters::acp_agent::AcpAdapter;
 use nexum_lib::adapters::{AccountRef, AgentAdapter, ClientKind, SpawnOptions, Spawned};
 use nexum_lib::events::{AgentEvent, PermissionDecision};
 use std::path::{Path, PathBuf};
@@ -35,11 +35,12 @@ fn account() -> AccountRef {
 }
 
 /// Adapter replaying `fixture` in `mode`, logging stdin to `log`.
-fn adapter(mode: &str, fixture: &str, log: &Path) -> OpenCodeAdapter {
+fn adapter(mode: &str, fixture: &str, log: &Path) -> AcpAdapter {
     let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/opencode")
         .join(fixture);
-    OpenCodeAdapter {
+    AcpAdapter {
+        client: ClientKind::OpenCode,
         cli_override: Some(fake_cli()),
         extra_env: vec![
             ("FAKE_CLI_MODE".into(), mode.into()),
@@ -301,7 +302,8 @@ async fn one_shot_joins_text_parts() {
 #[tokio::test]
 async fn missing_cli_is_reported() {
     let dir = tempfile::tempdir().unwrap();
-    let adapter = OpenCodeAdapter {
+    let adapter = AcpAdapter {
+        client: ClientKind::OpenCode,
         cli_override: Some(dir.path().join("no-such-opencode")),
         extra_env: vec![],
     };

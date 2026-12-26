@@ -118,13 +118,11 @@ export function AccountListBox({ targets, onSelect, className }: Props) {
                     >
                       {state === 'current'
                         ? t('chat.thisChat')
-                        : state === 'soon'
-                          ? t('chat.chatSoon')
-                          : state === 'signedOut'
-                            ? t('accounts.signedOut')
-                            : pct != null
-                              ? t('chat.switchUsed', { pct: Math.round(pct) })
-                              : t('accounts.signedIn')}
+                        : state === 'signedOut'
+                          ? t('accounts.signedOut')
+                          : pct != null
+                            ? t('chat.switchUsed', { pct: Math.round(pct) })
+                            : t('accounts.signedIn')}
                     </span>
                   </div>
                   {account.id === current && <CheckIcon aria-hidden className="size-4 flex-none" />}

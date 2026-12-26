@@ -38,3 +38,11 @@ export function duration(ms: number): string {
 
 /** Separator between the parts of a one-line summary. */
 export const DOT = ' · '
+
+/** A running clock like "0:42" or "1:03:20". */
+export function minutes(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000))
+  const two = (n: number) => String(n).padStart(2, '0')
+  const rest = `${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`
+  return s >= 3600 ? `${Math.floor(s / 3600)}:${rest}` : rest.replace(/^0/, '')
+}

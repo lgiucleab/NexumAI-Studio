@@ -211,7 +211,8 @@ pub fn parse_connectors(text: &str) -> Vec<Item> {
             if name.is_empty() || name.contains(' ') {
                 return None; // "Checking MCP server health…" and the like
             }
-            let target = rest.rsplit_once(" - ").map_or(rest, |(t, _)| t).trim();
+            let (target, status) = rest.rsplit_once(" - ").unwrap_or((rest, ""));
+            let target = target.trim();
             let (transport, place) = match target.rsplit_once(" (") {
                 Some((url, t)) if t.ends_with(')') => {
                     (t.trim_end_matches(')').to_string(), super::url_origin(url))
@@ -231,6 +232,7 @@ pub fn parse_connectors(text: &str) -> Vec<Item> {
                 },
                 source: "mcp".into(),
                 installed: true,
+                health: super::health(status),
                 // A plugin's own server goes away with its plugin.
                 verbs: if name.starts_with("plugin:") {
                     vec![]

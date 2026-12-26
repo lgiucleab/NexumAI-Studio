@@ -8,6 +8,7 @@ import { codeToTokens, isSupportedLanguage } from '@pierre/highlights/core'
 import darkPlus from '@pierre/highlights/themes/dark-plus'
 import lightPlus from '@pierre/highlights/themes/light-plus'
 import type { Element, ElementContent, Root } from 'hast'
+import { withPluginColors } from '../themes/highlighter'
 import { ensurePierreHighlightsLoaded, isPierreHighlightsReady } from './pierre-loader'
 
 /** A run of code with its colours (`--hl-light`/`--hl-dark`), or plain when `style` is absent. */
@@ -41,7 +42,10 @@ function cacheSet(key: string, spans: readonly MarkdownCodeSpan[]): void {
   }
 }
 
-const DUAL_THEMES = { light: lightPlus, dark: darkPlus } as const
+const DUAL_THEMES = {
+  light: withPluginColors(lightPlus),
+  dark: withPluginColors(darkPlus)
+} as const
 
 function buildTokenStyle(
   htmlStyle: Record<string, string> | undefined,

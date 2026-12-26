@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- An MCP App for the tests (Phase 4 §6.2.12): says what it was given and asks for a tool. -->
+<meta name="color-scheme" content="dark" />
+<body style="margin: 12px; font: 14px sans-serif">
+  <p id="given">waiting</p>
+  <p id="sealed"></p>
+  <button id="run">Refresh</button>
+  <button id="leave">Leave</button>
+  <script>
+    const say = (id, text) => (document.getElementById(id).textContent = text)
+    const send = (message) => parent.postMessage({ jsonrpc: '2.0', ...message }, '*')
+    try {
+      say('sealed', parent.document.title)
+    } catch {
+      say('sealed', 'sealed')
+    }
+    addEventListener('message', ({ data }) => {
+      if (data.id === 1) {
+        document.body.style.color = data.result.hostContext.styles.variables['--color-text-primary']
+        send({ method: 'ui/notifications/initialized' })
+        send({ method: 'ui/notifications/size-changed', params: { height: 150 } })
+      } else if (data.method === 'ui/notifications/tool-result') {
+        say('given', `rows: ${data.params.structuredContent.rows}`)
+      } else if (data.id === 2) {
+        say('given', data.error ? data.error.message : data.result.content[0].text)
+      }
+    })
+    document.getElementById('run').onclick = () =>
+      send({ id: 2, method: 'tools/call', params: { name: 'draw', arguments: { days: 30 } } })
+    document.getElementById('leave').onclick = () => (location.href = 'about:blank')
+    send({ id: 1, method: 'ui/initialize', params: {} })
+  </script>
+</body>

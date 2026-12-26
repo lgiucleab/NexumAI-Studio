@@ -4,47 +4,44 @@
  * highlighter with VS Code's Light+ / Dark+. Review comments ride on its line annotations.
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
-import { registerCustomTheme, type AnnotationSide, type DiffLineAnnotation } from '@pierre/diffs'
+import {
+  registerCustomTheme,
+  type AnnotationSide,
+  type DiffLineAnnotation,
+  type SelectedLineRange
+} from '@pierre/diffs'
 import { FileDiff, type FileDiffOptions } from '@pierre/diffs/react'
-import type { Theme as PierreTheme } from '@pierre/highlights/core'
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { PlusIcon } from 'lucide-react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode
+} from 'react'
 import {
   ensurePierreHighlightsLoaded,
   isPierreHighlightsReady,
   subscribePierreHighlightsReady
 } from '../../lib/syntax/pierre-loader'
 import { currentTheme, onThemeChange } from '../../lib/theme'
+import { withAppColors } from '../../lib/themes/highlighter'
 import { PlainPatch } from './PlainPatch'
 import { toFileDiff } from './file-diff'
+import { MARKS_CSS, markLines } from './marks'
+import { SPACES_CSS, markSpaces } from './spaces'
 
 const LIGHT_THEME = 'nexum-light-plus'
 const DARK_THEME = 'nexum-dark-plus'
 const FOREGROUND = 'var(--foreground)'
 
-/** Light+/Dark+, with default-coloured text left to the app's own foreground (Orca's chat themes). */
-function withAppForeground(theme: PierreTheme): PierreTheme {
-  const text = theme.style.text
-  const syntax = Object.fromEntries(
-    Object.entries(theme.style.syntax ?? {}).map(([scope, style]) => [
-      scope,
-      style === text
-        ? FOREGROUND
-        : typeof style !== 'string' && style.color === text
-          ? { ...style, color: FOREGROUND }
-          : style
-    ])
-  )
-  return {
-    ...theme,
-    style: { ...theme.style, text: FOREGROUND, 'editor.foreground': FOREGROUND, syntax }
-  }
-}
-
 for (const [name, load] of [
   [LIGHT_THEME, () => import('@pierre/highlights/themes/light-plus')],
   [DARK_THEME, () => import('@pierre/highlights/themes/dark-plus')]
 ] as const) {
-  registerCustomTheme(name, async () => withAppForeground((await load()).default), 'zed')
+  registerCustomTheme(name, async () => withAppColors((await load()).default), 'zed')
 }
 
 /** Orca's chat diff options; Nexum's are the same but for file headers, drawn by the callers. */
@@ -62,6 +59,11 @@ const OPTIONS = {
   unsafeCSS:
     '[data-line],[data-no-newline],[data-gutter-buffer],[data-column-number]{--mix-light:0%;--mix-dark:0%}'
 } as const satisfies FileDiffOptions<undefined, undefined>
+
+const CSS = OPTIONS.unsafeCSS + MARKS_CSS
+
+/** No line has a bar. */
+const NO_MARKS: ReadonlyMap<number, string> = new Map()
 
 /** `color` at `percent` over the surface, for the row tints. */
 const tint = (color: string, percent: number) =>
@@ -86,6 +88,7 @@ const STYLE: React.CSSProperties & Record<`--${string}`, string> = {
   '--diffs-fg-number-override': 'var(--faint)',
   '--diffs-addition-color-override': 'var(--green)',
   '--diffs-deletion-color-override': 'var(--red)',
+  '--diffs-modified-color-override': 'var(--accent)',
   '--diffs-bg-addition-override': tint('--green', 12),
   '--diffs-bg-deletion-override': tint('--red', 12),
   '--diffs-bg-addition-number-override': tint('--green', 20),
@@ -97,6 +100,9 @@ const STYLE: React.CSSProperties & Record<`--${string}`, string> = {
 /** A clicked line: its number on that side, and the side (removed lines are on `deletions`). */
 export type DiffLineTarget = { lineNumber: number; side: AnnotationSide }
 
+/** From the line a range was begun on to the one it was ended on. */
+export type DiffRange = { from: DiffLineTarget; to: DiffLineTarget }
+
 /** Props: the file's path (its language), the patch, and optional notes under lines. */
 export type DiffViewProps<A> = {
   path: string
@@ -104,8 +110,39 @@ export type DiffViewProps<A> = {
   annotations?: DiffLineAnnotation<A>[]
   renderAnnotation?: (annotation: DiffLineAnnotation<A>) => ReactNode
   onLineNumberClick?: (line: DiffLineTarget) => void
+  onLineClick?: (line: DiffLineTarget) => void
+  /** Numbers dragged over, or a second one clicked with Shift. */
+  onRange?: (range: DiffRange) => void
+  /** The lines drawn as picked. */
+  picked?: DiffRange
+  /** Lines (by their number now) with a bar beside them, and what hovering it says. */
+  marks?: ReadonlyMap<number, string>
+  /** Spaces and tabs drawn as marks. */
+  spaces?: boolean
   className?: string
 }
+
+/** The + on a line's number, and part of it. The keyboard has buttons of its own. */
+const plus = () => (
+  <span
+    aria-hidden
+    className="-me-3 grid size-[1.65em] cursor-pointer place-items-center rounded bg-theme-accent-fill text-theme-accent-foreground"
+  >
+    <PlusIcon className="size-3.5" />
+  </span>
+)
+
+/** The library's range as the app's; it names the end's side only when it is another. */
+const rangeOf = (r: SelectedLineRange): DiffRange => {
+  const side = r.side ?? 'additions'
+  return {
+    from: { lineNumber: r.start, side },
+    to: { lineNumber: r.end, side: r.endSide ?? side }
+  }
+}
+
+/** Whether a range is one line. */
+const isLine = (r: SelectedLineRange) => r.start === r.end && (r.endSide ?? r.side) === r.side
 
 /** The app theme, following its changes. */
 function useAppTheme() {
@@ -121,22 +158,55 @@ export default function DiffView<A>({
   annotations,
   renderAnnotation,
   onLineNumberClick,
+  onLineClick,
+  onRange,
+  picked,
+  marks,
+  spaces = false,
   className
 }: DiffViewProps<A>) {
   const ready = useSyncExternalStore(subscribePierreHighlightsReady, isPierreHighlightsReady)
   const theme = useAppTheme()
   const fileDiff = useMemo(() => toFileDiff(path, patch), [path, patch])
-  const options = useMemo(
-    () => ({
+  // Marks can come after the lines are drawn, and are put on again with every drawing.
+  const drawn = useRef<HTMLElement>(null)
+  const latest = useRef(marks)
+  latest.current = marks
+  const mark = useCallback((node: HTMLElement | null) => {
+    if (node) {
+      markLines(node.shadowRoot ?? node, latest.current ?? NO_MARKS)
+    }
+  }, [])
+  useEffect(() => mark(drawn.current), [marks, mark])
+  const options = useMemo(() => {
+    const ranged = onRange && ((r: SelectedLineRange) => onRange(rangeOf(r)))
+    return {
       ...OPTIONS,
       themeType: theme,
+      unsafeCSS: spaces ? CSS + SPACES_CSS : CSS,
+      onPostRender: (node: HTMLElement) => {
+        drawn.current = node
+        mark(node)
+        if (spaces) {
+          markSpaces(node.shadowRoot ?? node)
+        }
+      },
+      enableLineSelection: !!onRange,
+      enableGutterUtility: !!onRange,
+      // One line is a click, which comes by itself.
+      onLineSelectionEnd: ranged && ((r: SelectedLineRange | null) => r && !isLine(r) && ranged(r)),
       onLineNumberClick: onLineNumberClick
-        ? (p: { lineNumber: number; annotationSide: AnnotationSide }) =>
+        ? (p: { lineNumber: number; annotationSide: AnnotationSide; event: MouseEvent }) =>
+            // With Shift it is the end of a range.
+            (onRange && p.event.shiftKey) ||
             onLineNumberClick({ lineNumber: p.lineNumber, side: p.annotationSide })
+        : undefined,
+      onLineClick: onLineClick
+        ? (p: { lineNumber: number; annotationSide: AnnotationSide }) =>
+            onLineClick({ lineNumber: p.lineNumber, side: p.annotationSide })
         : undefined
-    }),
-    [theme, onLineNumberClick]
-  )
+    }
+  }, [theme, spaces, mark, onLineNumberClick, onLineClick, onRange])
   // Diffs tokenize only once the shared highlighter is up (the library uses its module).
   useEffect(() => void ensurePierreHighlightsLoaded().catch(() => {}), [])
   if (!fileDiff || !ready) {
@@ -144,12 +214,25 @@ export default function DiffView<A>({
   }
   return (
     <FileDiff<A, undefined>
+      // Its marks go only with the drawn lines themselves.
+      key={String(spaces)}
       fileDiff={fileDiff}
       options={options}
       style={STYLE}
       className={className}
       lineAnnotations={annotations}
+      selectedLines={
+        picked
+          ? {
+              start: picked.from.lineNumber,
+              side: picked.from.side,
+              end: picked.to.lineNumber,
+              endSide: picked.to.side
+            }
+          : null
+      }
       renderAnnotation={renderAnnotation}
+      renderGutterUtility={onRange && plus}
     />
   )
 }

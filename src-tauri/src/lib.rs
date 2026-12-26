@@ -7,20 +7,36 @@ pub mod adapters;
 pub mod app_menu;
 pub mod app_window;
 pub mod attachments;
+pub mod automations;
+pub mod background;
 #[cfg(test)]
 mod bindings;
+pub mod bots;
 pub mod browser;
+pub mod cleanup;
+pub mod cli;
 pub mod commands;
 pub mod drops;
 pub mod editors;
 pub mod events;
+mod file_commands;
 pub mod files;
 pub mod fonts;
+pub mod formatter;
 pub mod git;
+pub mod github;
+pub mod graph_commands;
+pub mod hooks_commands;
+pub mod issues;
 pub mod keep_awake;
+mod keys;
 pub mod layouts;
 pub mod market;
 pub mod market_commands;
+pub mod mcp_frame;
+pub mod mcp_servers;
+pub mod notebook;
+pub mod policy;
 pub mod ponytail;
 pub mod ports;
 pub mod process;
@@ -28,17 +44,24 @@ pub mod profile;
 pub mod projects;
 pub mod queue;
 pub mod relay;
-pub mod scm_commands;
+pub mod resources;
+pub mod review_commands;
+mod scm_commands;
 pub mod sealed;
 pub mod sessions;
+pub mod shell_history;
+pub mod sounds;
+pub mod speech;
 pub mod ssh;
 pub mod storage;
 pub mod sync;
 pub mod tasks;
 pub mod teams;
 pub mod telemetry;
-pub mod undo;
+pub mod terminal_themes;
+pub mod theme_plugins;
 pub mod usage;
+pub mod windows;
 
 /// Builds and runs the Tauri application. Called from `main.rs`, and as the
 /// mobile entry point (unused today, kept because Tauri expects it).
@@ -54,6 +77,7 @@ pub fn install_tls_provider() {
 pub fn run() {
     // Before anything else: Finder and desktop launchers give a bare PATH.
     adapters::discovery::adopt_login_shell_path();
+    cli::offer();
     install_tls_provider();
     tauri::Builder::default()
         // Only Rust calls it (`projects_pick_folder`); no JS permission is granted.
@@ -63,40 +87,162 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        // An MCP App's page, in its sealed frame.
+        .register_uri_scheme_protocol(mcp_frame::SCHEME, |_, request| {
+            mcp_frame::serve(request.uri().path())
+        })
+        .plugin(
+            tauri::plugin::Builder::<tauri::Wry>::new("sealed-frames")
+                .js_init_script_on_all_frames(mcp_frame::NO_WEBRTC)
+                .build(),
+        )
+        // The interface starting over (a reload) forgets its browser tabs' pages: close them.
+        .on_page_load(|view, load| {
+            use tauri::{Manager, webview::PageLoadEvent};
+            if view.label() == "main" && load.event() == PageLoadEvent::Started {
+                let app = view.app_handle().clone();
+                std::thread::spawn(move || browser::close_all(&app));
+            }
+        })
+        // Dictation needs the microphone in Nexum's own window; a website in the Browser asks.
+        .on_permission_request(|view, kind| speech::permission(view.label(), &kind))
         // Clicks on Nexum's own menu items go to the frontend (macOS menu bar).
         .on_menu_event(app_menu::on_event)
+        .on_window_event(windows::on_event)
+        .manage(windows::Starts::default())
         .manage(adapters::pty::PtyService::default())
+        .manage(background::Background::default())
         .manage(market::service::MarketState::default())
         .manage(attachments::Picked::default())
         .manage(relay::client::PhoneControl::default())
-        .manage(browser::LoadTag::default())
-        .manage(browser::Current::default())
+        .manage(speech::commands::SpeechState::default())
+        .manage(notebook::commands::Kernels::default())
+        .manage(browser::Views::default())
+        .manage(browser::Downloads::default())
+        .manage(browser::Jars::default())
+        .manage(browser::import::PickedFile::default())
+        .manage(browser::logins::Logins::default())
         .setup(|app| {
             use tauri::{Emitter, Manager};
             let data_dir = app.path().app_data_dir()?;
             telemetry::start(&data_dir);
+            commands::open_on_click(app.handle());
             // Drops from the last run: their terminals are gone with it.
             drops::clear(&drops::root());
+            // A run with the app closed gives way first: the app goes on with its chats.
+            automations::closed::take_over(&data_dir);
             app.manage(commands::AppState::open(data_dir));
+            if let Ok(ready) = &app.state::<commands::AppState>().0 {
+                let handle = app.handle().clone();
+                let helper = move || handle.state::<background::Background>().helper();
+                let _ = ready.sessions.background.set(Box::new(helper));
+            }
+            app.manage(issues::commands::Logins::default());
+            app.manage(bots::commands::Bots::default());
+            app.manage(ssh::commands::Hosts::default());
+            app.manage(ssh::machines::Making::default());
+            app.manage(commands::SignIns::default());
             if let Ok(r) = &app.state::<commands::AppState>().0 {
                 let handle = app.handle().clone();
                 r.sessions.tasks.set_listener(Box::new(move |list| {
                     let _ = handle.emit("tasks://changed", list);
                 }));
+                let handle = app.handle().clone();
+                let _ = r.sessions.on_left_out.set(Box::new(move |paths| {
+                    let _ = handle.emit("worktree://left-out", paths);
+                }));
             }
+            #[cfg(target_os = "linux")]
+            speech::enable_microphone(app.handle());
             sync::commands::start(app.handle());
             relay::client::start_saved(app.handle());
             teams::commands::start_watcher(app.handle());
+            automations::commands::start(app.handle());
+            mcp_servers::commands::start(app.handle());
             usage::probe::start(app.handle());
             keep_awake::start(app.handle());
+            cleanup::commands::start(app.handle());
+            cli::server::start(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             commands::app_status,
+            cli::commands::cli_status,
+            cli::commands::cli_set,
+            automations::commands::automations_list,
+            automations::commands::automations_runs,
+            automations::commands::automations_next,
+            automations::commands::automations_save,
+            automations::commands::automations_set_enabled,
+            automations::commands::automations_remove,
+            automations::commands::automations_run,
+            bots::commands::bots_start,
+            bots::commands::bots_list,
+            bots::commands::bots_add,
+            bots::commands::bots_save,
+            bots::commands::bots_remove,
+            bots::commands::bots_pause,
+            bots::commands::bots_code,
+            ssh::commands::ssh_hosts,
+            ssh::commands::ssh_config_hosts,
+            ssh::commands::ssh_wsl,
+            ssh::commands::ssh_add,
+            ssh::commands::ssh_rename,
+            ssh::commands::ssh_remove,
+            ssh::commands::ssh_connect,
+            ssh::commands::ssh_reconnect,
+            ssh::commands::ssh_ports,
+            ssh::commands::ssh_forward,
+            ssh::commands::ssh_unforward,
+            ssh::machines::machines_list,
+            ssh::machines::machine_create,
+            ssh::machines::machine_stop,
+            ssh::machines::machine_destroy,
+            ssh::commands::ssh_disconnect,
+            ssh::commands::ssh_install,
+            ssh::commands::ssh_uninstall,
+            ssh::commands::ssh_accounts,
+            ssh::commands::ssh_known_accounts,
+            ssh::commands::ssh_folder,
+            ssh::commands::ssh_set_folder,
+            issues::commands::issues_list,
+            issues::commands::issues_page,
+            issues::commands::issues_edit,
+            issues::commands::issues_spaces,
+            issues::commands::issues_create,
+            issues::commands::issues_boards,
+            issues::commands::issues_board,
+            issues::commands::issues_board_move,
+            issues::commands::integrations_status,
+            issues::commands::integration_connect,
+            issues::commands::integration_disconnect,
             app_window::app_set_badge,
+            app_window::icon::app_set_icon,
             keep_awake::keep_awake_set,
             ports::scan::ports_scan,
+            resources::resources_read,
+            policy::policy_get,
             app_menu::app_menu_set,
+            keys::keys_read,
+            keys::keys_write,
+            keys::keys_open,
+            browser::browser_keys,
+            cleanup::commands::cleanup_get,
+            cleanup::commands::cleanup_save,
+            cleanup::commands::cleanup_scan,
+            cleanup::commands::cleanup_size,
+            cleanup::commands::cleanup_remove,
+            cleanup::commands::cleanup_losing,
+            cleanup::commands::cleanup_run,
+            cleanup::commands::branches_delete,
+            hooks_commands::hooks_get,
+            hooks_commands::hooks_save,
+            hooks_commands::hooks_approve,
+            hooks_commands::hooks_revoke,
+            hooks_commands::hooks_share,
+            hooks_commands::hooks_setup_plan,
+            hooks_commands::hooks_archive_plan,
+            hooks_commands::hooks_run_setup,
             scm_commands::scm_stage,
             scm_commands::scm_unstage,
             scm_commands::scm_discard,
@@ -104,23 +250,34 @@ pub fn run() {
             scm_commands::scm_push,
             scm_commands::scm_remote,
             scm_commands::scm_pr_info,
+            scm_commands::scm_pr_page,
+            scm_commands::scm_pr_act,
+            scm_commands::scm_open_prs,
+            scm_commands::scm_check_log,
+            scm_commands::scm_check_rerun,
+            scm_commands::scm_stack,
+            scm_commands::scm_stack_parent,
+            scm_commands::scm_stack_add,
+            scm_commands::scm_stack_merge,
             scm_commands::scm_pr_base,
             scm_commands::scm_pr_create,
             scm_commands::scm_write_pr,
             app_window::ui_set_zoom,
+            windows::window_open,
+            windows::window_start,
+            windows::window_show,
             telemetry::commands::telemetry_status,
             telemetry::commands::telemetry_set,
             telemetry::commands::telemetry_reset_id,
             telemetry::commands::telemetry_track,
+            mcp_servers::commands::mcp_servers_list,
+            mcp_servers::commands::mcp_servers_known,
+            mcp_servers::commands::mcp_servers_save,
+            mcp_servers::commands::mcp_servers_remove,
             market_commands::market_items,
             market_commands::market_details,
             market_commands::market_marketplaces,
             market_commands::market_run,
-            sync::commands::sync_plan,
-            sync::commands::sync_checkout,
-            sync::commands::sync_checkout_close,
-            sync::commands::sync_billing_portal,
-            sync::commands::sync_resume,
             market_commands::market_sync_get,
             market_commands::market_sync_set,
             market_commands::market_synced,
@@ -128,10 +285,23 @@ pub fn run() {
             market_commands::market_open_folder,
             market_commands::market_open_opencode_config,
             market_commands::market_forget,
+            market_commands::skill_preview,
+            market_commands::skill_share,
+            market_commands::skill_links,
+            market_commands::skill_unshare,
+            market_commands::skill_link_read,
+            market_commands::skill_link_add,
             commands::pty_open_shell,
             commands::pty_write,
             commands::pty_resize,
             commands::pty_kill,
+            commands::pty_hold,
+            commands::pty_attach,
+            commands::terminals_kept,
+            commands::background_set,
+            commands::background_work,
+            commands::background_stop,
+            commands::quit_completely,
             commands::tasks_list,
             commands::tasks_stop,
             commands::tasks_dismiss,
@@ -142,12 +312,22 @@ pub fn run() {
             commands::shared_config_copy,
             commands::accounts_remove,
             commands::accounts_status,
+            commands::accounts_models,
+            commands::agents_list,
+            commands::agents_update,
             commands::clients_check,
             commands::clients_install,
             commands::accounts_login,
+            commands::accounts_sign_in,
+            commands::accounts_sign_in_stop,
             commands::projects_list,
             commands::projects_add,
+            commands::projects_clone,
+            commands::projects_create,
             commands::projects_reorder,
+            commands::projects_rename,
+            commands::projects_repos,
+            commands::projects_other_worktrees,
             commands::projects_remove,
             commands::editors_list,
             commands::editor_open,
@@ -156,14 +336,40 @@ pub fn run() {
             commands::queue_remove,
             sync::commands::queue_claim,
             commands::notify,
+            sounds::sound_pick,
+            sounds::sound_read,
             commands::sessions_list,
             commands::sessions_create,
+            commands::sessions_create_worktree,
+            commands::sessions_create_cancel,
             commands::sessions_messages,
             commands::sessions_send,
+            commands::sessions_cut_off,
+            commands::sessions_back,
+            commands::sessions_cli_back,
+            commands::sessions_mcp,
+            commands::sessions_mcp_app,
+            commands::mcp_app_open,
+            commands::follow_ups_list,
+            commands::follow_ups_add,
+            commands::follow_ups_update,
+            commands::follow_ups_remove,
+            commands::follow_ups_reorder,
+            commands::follow_ups_pause,
+            commands::follow_ups_send,
             commands::messages_search,
             relay::commands::phone_status,
+            relay::commands::phone_typing,
+            speech::commands::speech_models,
+            speech::commands::speech_download,
+            speech::commands::speech_stop,
+            speech::commands::speech_delete,
+            speech::commands::speech_load,
+            speech::commands::speech_transcribe,
             teams::commands::teams_list,
             teams::commands::team_create,
+            teams::commands::coordinator_create,
+            teams::commands::crew_workers,
             teams::commands::team_set_auto,
             teams::commands::team_send_handover,
             teams::commands::team_dismiss_handover,
@@ -174,10 +380,14 @@ pub fn run() {
             commands::attachments_stage,
             commands::terminal_drop_stage,
             commands::sessions_answer_permission,
+            commands::sessions_answer_question,
             commands::sessions_stop,
+            commands::sessions_stop_idle,
             commands::sessions_set_options,
             commands::usage_latest,
             commands::usage_history,
+            commands::usage_live,
+            commands::usage_live_forget,
             commands::projects_pick_folder,
             commands::projects_set_path,
             commands::sessions_continue_here,
@@ -187,28 +397,45 @@ pub fn run() {
             commands::sessions_update,
             commands::sessions_delete,
             commands::sessions_fork,
+            commands::rewind_check,
+            commands::rewind_run,
+            commands::rewind_undo,
             commands::sections_list,
             commands::sections_create,
             commands::sections_rename,
             commands::sections_delete,
             commands::sessions_open_cli,
+            commands::sessions_switch_account,
+            commands::sessions_cli_limit,
             commands::sessions_close_cli,
             commands::commands_list,
-            commands::commands_add,
+            commands::commands_save,
             commands::commands_remove,
             commands::commands_run,
             commands::layouts_get,
             commands::layouts_save,
             commands::sessions_delete_worktree,
             commands::git_status,
+            commands::git_branches,
+            commands::link_title,
             commands::git_files,
             commands::git_counts,
             commands::git_worktree_counts,
             commands::git_init,
             commands::git_write_message,
-            commands::review_diff,
-            commands::review_apply,
-            commands::review_file,
+            review_commands::review_diff,
+            review_commands::review_apply,
+            review_commands::review_file,
+            review_commands::review_start,
+            review_commands::review_edits,
+            review_commands::review_refs,
+            review_commands::review_last_reply,
+            review_commands::review_files,
+            review_commands::review_text,
+            review_commands::review_picture,
+            graph_commands::graph_log,
+            graph_commands::graph_details,
+            graph_commands::graph_act,
             commands::git_merge_worktree,
             commands::git_open_pr,
             commands::git_merge_end,
@@ -219,17 +446,68 @@ pub fn run() {
             commands::open_link,
             browser::browser_engines,
             fonts::system_fonts,
+            terminal_themes::terminal_themes_find,
+            terminal_themes::terminal_themes_read,
+            theme_plugins::theme_plugin_read,
             browser::browser_open,
             browser::browser_bounds,
             browser::browser_hide,
             browser::browser_go,
+            browser::browser_close,
+            browser::browser_device,
+            browser::downloads::browser_download,
+            browser::browser_find,
+            browser::profiles::browser_profiles,
+            browser::profiles::browser_profile_add,
+            browser::profiles::browser_profile_remove,
+            browser::profiles::browser_profile_clear,
+            browser::import::browser_import_sources,
+            browser::import::browser_import_sites,
+            browser::import::browser_import_file,
+            browser::import::browser_import,
+            browser::logins::browser_logins,
+            browser::logins::browser_login_password,
+            browser::logins::browser_login_save,
+            browser::logins::browser_logins_remove,
+            browser::logins::browser_login_fill,
+            browser::logins::browser_login_offered,
+            browser::logins::browser_login_answer,
+            browser::logins::browser_logins_import,
+            browser::logins::browser_logins_export,
+            browser::logins::browser_login_settings,
+            browser::logins::browser_logins_offer,
+            browser::logins::browser_logins_sync,
+            browser::design::browser_design,
+            browser::design::browser_picture,
+            browser::browser_zoom,
+            browser::browser_sleep,
             commands::open_project_file,
             commands::ponytail_band,
             commands::chat_undo,
             commands::ponytail_board,
+            file_commands::files_save,
+            file_commands::files_list,
+            file_commands::files_create,
+            file_commands::files_rename,
+            file_commands::files_duplicate,
+            file_commands::files_trash,
+            file_commands::files_import,
+            file_commands::files_reveal,
+            file_commands::files_blame,
+            file_commands::files_format,
+            file_commands::files_draft,
+            file_commands::files_keep_draft,
             commands::files_read,
             commands::files_read_image,
             commands::files_read_pdf,
+            commands::files_read_data,
+            notebook::commands::notebook_pythons,
+            notebook::commands::notebook_pick_python,
+            notebook::commands::notebook_install,
+            notebook::commands::notebook_make_env,
+            notebook::commands::notebook_start,
+            notebook::commands::notebook_send,
+            notebook::commands::notebook_stop,
             commands::search_project,
             sync::commands::sync_sign_in,
             sync::commands::sync_sign_out,
@@ -237,6 +515,7 @@ pub fn run() {
             sync::commands::sync_email_send,
             sync::commands::sync_email_sign_in,
             sync::commands::sync_status,
+            sync::commands::sync_now,
             sync::commands::sync_setup,
             sync::commands::sync_setup_confirm,
             sync::commands::sync_join_request,
@@ -273,15 +552,29 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app, event| {
-            // Stop every CLI and shell before the process exits, so none is orphaned.
+            // Stop every CLI and shell before the process exits, so none is orphaned; those of
+            // the background program go on, unless the user turned that off.
             if let tauri::RunEvent::Exit = event {
                 use tauri::Manager;
-                app.state::<adapters::pty::PtyService>().kill_all();
+                let pty = app.state::<adapters::pty::PtyService>();
+                if !app.state::<background::Background>().on() {
+                    // Those on hosts: here the background program ends its own.
+                    for id in pty.open_now().1 {
+                        let _ = pty.kill(&id);
+                    }
+                }
+                pty.kill_all();
                 keep_awake::release();
                 browser::shutdown();
                 if let Ok(ready) = &app.state::<commands::AppState>().0 {
-                    tauri::async_runtime::block_on(ready.sessions.shutdown_all());
+                    tauri::async_runtime::block_on(async {
+                        ready.sessions.shutdown_all().await;
+                        ssh::place::flush().await;
+                    });
                 }
+                // Last: the chats that go on there still had something to say to it.
+                let background = app.state::<background::Background>();
+                tauri::async_runtime::block_on(background.leave());
             }
         });
 }

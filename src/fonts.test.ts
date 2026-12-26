@@ -4,7 +4,7 @@
  * replaced (Instrument Sans, JetBrains Mono).
  */
 /// <reference types="node" />
-import { readFileSync } from 'node:fs'
+import { globSync, readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import en from './i18n/en.json'
 
@@ -36,17 +36,33 @@ test('the interface uses Geist and code uses Orca’s mono stack', () => {
   expect(editor).toContain("fontFamily: readToken('--font-mono')")
 })
 
-test('sizes follow Orca: 13 px interface, 12 px / 1.5 code, its settings text tokens', () => {
+test('sizes follow Orca: 13 px interface, 12 px / 1.5 code, its settings text tokens (page title 20 px)', () => {
   expect(css).toMatch(/body \{[^}]*font-size: 13px;/)
   expect(editor).toMatch(/fontSize: 12,\s+lineHeight: 18,/)
-  expect(css).toContain('--text-settings-detail: 0.78125rem;')
+  expect(css).toContain('--text-settings-detail: 0.8125rem;')
   expect(css).toContain('--text-settings-detail--line-height: 1.35;')
-  expect(css).toContain('--text-settings-heading: 0.9375rem;')
+  expect(css).toContain('--text-settings-heading: 1.25rem;')
   expect(css).toContain('--text-settings-heading--line-height: 1.4;')
   const rows = readFileSync('src/features/settings/rows.tsx', 'utf8')
   const window = readFileSync('src/features/settings/SettingsWindow.tsx', 'utf8')
   expect(rows).toContain('text-settings-detail text-muted-foreground')
   expect(window).toContain('text-settings-heading font-semibold')
+})
+
+test('the interface has six text sizes: 11, 12, 13, 14, 15 and 20 px', () => {
+  // Tailwind's own names land on the same six; `text-xs` is 12, `text-sm` 14 and `text-xl` 20.
+  expect(css).toContain('--text-base: 15px;')
+  expect(css).toContain('--text-lg: 15px;')
+  expect(css).toContain('--text-2xl: 20px;')
+  /** Titles and codes made to be seen from afar, and the phone's page (16 px fields stop its zoom). */
+  const large = /src\/mobile\/|SignInScreen|EmailSignIn|JoinOrRecover|SetupRecovery|ApproveDevice/
+  const odd = globSync('src/**/*.{ts,tsx}')
+    .filter((f) => !f.includes('.test.') && !large.test(f.replaceAll('\\', '/')))
+    .flatMap((f) =>
+      (readFileSync(f, 'utf8').match(/text-\[[\d.]+(px|rem)\]/g) ?? []).map((c) => `${f}: ${c}`)
+    )
+    .filter((use) => !/\[(11|12|13|14|15|20)px\]/.test(use))
+  expect(odd).toEqual([])
 })
 
 test('the replaced fonts are gone and Geist is credited', () => {

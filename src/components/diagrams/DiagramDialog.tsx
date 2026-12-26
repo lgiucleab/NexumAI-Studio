@@ -39,12 +39,15 @@ export function DiagramDialog({
   const image = useMemo(() => svgImage(diagram.svg), [diagram.svg])
   const [step, setStep] = useState(STEPS.indexOf(1))
   const scale = STEPS[step]!
-  const button = 'rounded p-1 hover:bg-accent-soft hover:text-foreground disabled:opacity-50'
+  const button =
+    'grid size-6 flex-none place-items-center rounded hover:bg-accent-soft hover:text-foreground disabled:opacity-50'
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent size="flush" className="h-[85vh] w-[90vw] max-w-[90vw] grid-rows-[auto_1fr]">
-        <div className="flex items-center gap-1 border-b px-4 py-2 text-xs text-muted">
-          <DialogTitle className="mr-auto text-sm">{t('diagrams.title')}</DialogTitle>
+        <div className="flex items-center gap-1 border-b px-4 py-2 text-xs text-muted-foreground">
+          <DialogTitle className="mr-auto text-sm text-foreground">
+            {t('diagrams.title')}
+          </DialogTitle>
           <button
             type="button"
             className={button}

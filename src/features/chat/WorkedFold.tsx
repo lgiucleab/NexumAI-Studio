@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronIcon } from '../../components/icons'
 import { cn } from '../../lib/cn'
+import { AgentRows } from './ActivityViews'
 import { DiffCard } from './CodeBlock'
 import { duration } from './format'
 import { ToolRow } from './ToolRow'
@@ -46,7 +47,7 @@ export function WorkedFold({ item }: { item: Extract<Item, { kind: 'worked' }> }
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="flex max-w-full items-center gap-1.5 text-[14px] text-muted-foreground hover:text-foreground"
+        className="flex min-h-6 max-w-full items-center gap-1.5 text-[14px] text-muted-foreground hover:text-foreground"
       >
         {item.running ? (
           <span className="shimmer truncate">
@@ -71,6 +72,7 @@ export function WorkedFold({ item }: { item: Extract<Item, { kind: 'worked' }> }
           ))}
         </div>
       )}
+      {item.agents && <AgentRows ids={item.agents} />}
     </div>
   )
 }

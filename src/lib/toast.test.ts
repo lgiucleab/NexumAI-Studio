@@ -1,8 +1,8 @@
 /** Tests for error toasts: translated by code, the tool's own words only where they help. */
 import { toast } from 'sonner'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import en from '../i18n/en.json'
-import { toastError } from './toast'
+import { errorText, toastError, toastLeftOut } from './toast'
 
 /** The one toast on screen, as sonner holds it. */
 const only = () => {
@@ -37,8 +37,32 @@ test('an unknown code falls back to the generic text', () => {
   expect(only().title).toBe(en.errors.unknown)
 })
 
-test('errors stay until dismissed, and the same error replaces itself', () => {
+test('paths a new worktree did not get are named, five at most', () => {
+  toastLeftOut(['datasets', 'b', 'c', 'd', 'e', 'f', 'g'])
+  expect(only()).toMatchObject({
+    type: 'warning',
+    title: en.hooks.leftOut.title,
+    description: en.hooks.leftOut.body.replace('{{paths}}', 'datasets, b, c, d, e +2')
+  })
+})
+
+test('errors leave after 8 seconds, and the same error replaces itself', () => {
   toastError({ code: 'cli.failed', message: '' })
   toastError({ code: 'cli.failed', message: '' })
-  expect(only().duration).toBe(Infinity)
+  expect(only().duration).toBe(8000)
+})
+
+test('an error that can be tried again has a button for it', () => {
+  const again = vi.fn()
+  toastError({ code: 'cli.failed', message: '' }, again)
+  const { action } = only() as unknown as { action: { label: string; onClick: () => void } }
+  expect(action.label).toBe(en.part.retry)
+  action.onClick()
+  expect(again).toHaveBeenCalled()
+})
+
+test('a nested repository that was left alone is named', () => {
+  expect(errorText({ code: 'git.nested_repo', message: 'lib, new/repo' })).toContain(
+    'lib, new/repo'
+  )
 })

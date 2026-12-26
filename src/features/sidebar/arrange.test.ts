@@ -72,3 +72,17 @@ test('a search lists every match flat, archived ones too', () => {
   )
   expect(ids(a.rows)).toEqual(['a@0', 'b@0'])
 })
+
+test('a folded parent hides its children but still counts them', () => {
+  const list = [
+    chat('a'),
+    chat('b', { nestParentId: 'a' }),
+    chat('c', { nestParentId: 'b' }),
+    chat('d')
+  ]
+  const open = arrange(list, [], false, never)
+  expect(open.rows.map((r) => r.kids)).toEqual([2, 1, 0, 0])
+  const a = arrange(list, [], false, never, ['a'])
+  expect(ids(a.rows)).toEqual(['a@0', 'd@0'])
+  expect(a.rows[0].kids).toBe(2)
+})

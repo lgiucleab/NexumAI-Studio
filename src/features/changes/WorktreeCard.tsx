@@ -1,14 +1,15 @@
 /**
- * The card at the bottom of the Changes tab: for a session in its own
- * worktree, where it works and a way to delete it; for a session sharing the
- * project folder with another active one, a warning. Nothing otherwise.
+ * Where a chat works: for one in its own worktree, its branch, landing it and a way to delete it;
+ * for one sharing the project folder with another active chat, a warning. Nothing otherwise.
  * `useLanding` holds its landing rules.
  */
+import { Button } from '@/components/ui/button'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Tip } from '../../components/ui/tooltip'
+import { cn } from '../../lib/cn'
 import { openLink } from '../../lib/api'
-import { anotherActive, findSession, isBusy, useApp } from '../../stores/app'
+import { anotherActive, findSession, isBusy, isWorking, useApp } from '../../stores/app'
 import { DeleteWorktreeDialog } from './DeleteWorktreeDialog'
 
 /**
@@ -37,6 +38,9 @@ export function WorktreeCard({ sessionId }: { sessionId: string }) {
   const session = useApp((s) => findSession(s, sessionId))
   const { busy, dirty, pending } = useLanding(sessionId)
   const shared = useApp((s) => (session ? anotherActive(s, session.projectId, sessionId) : false))
+  // An agent that only waits for the next message stops with the worktree.
+  const working = useApp((s) => !!session && isWorking(s, session))
+  const deleting = useApp((s) => !!s.deleting[sessionId])
   const [asking, setAsking] = useState(false)
   const projectId = session?.projectId
   // The branch the worktree started from: the project folder's own.
@@ -64,30 +68,28 @@ export function WorktreeCard({ sessionId }: { sessionId: string }) {
   if (!session) {
     return null
   }
-  const card =
-    'mx-3 mt-auto mb-3 rounded-[10px] border border-input p-[11px] text-[13px] text-muted-foreground'
+  const card = 'text-[13px] text-muted-foreground'
   if (session.worktreePath && session.branch) {
     const button = (
-      <button
+      <Button
         type="button"
-        disabled={busy}
+        variant="destructive-chip"
+        size="toolbar"
+        className="mt-2.5"
+        disabled={working || deleting}
         onClick={() => setAsking(true)}
-        className="mt-2.5 rounded-[7px] border border-red/40 px-2.5 py-1 text-[13px] text-red disabled:opacity-40"
       >
         {t('changes.deleteWorktree')}
-      </button>
+      </Button>
     )
     // A chat working in the project folder would have files rewritten under it.
     const off = busy || dirty || pending !== null
     const offMerge = off || projectBusy
-    const small =
-      'rounded-[7px] border border-input bg-default px-2.5 py-1 text-[13px] text-foreground disabled:opacity-40'
     return (
       <div className={card}>
-        <b className="mb-1 block text-foreground">{t('changes.worktreeTitle')}</b>
         {t('changes.worktreeBefore')}{' '}
         <span className="font-mono text-foreground">{session.branch}</span>
-        {t('changes.worktreeAfter')}
+        {session.outside ? t('otherWorktrees.after') : t('changes.worktreeAfter')}
         {prUrl && (
           <button
             type="button"
@@ -97,32 +99,34 @@ export function WorktreeCard({ sessionId }: { sessionId: string }) {
             {t('changes.prOpen')}
           </button>
         )}
-        <div className="mt-2.5 flex flex-wrap gap-1.5">
+        {/* Several repositories: their pull requests are in the list above. */}
+        <div className={cn('mt-2.5 flex flex-wrap gap-1.5', session.repos.length > 0 && 'hidden')}>
           {!prUrl && (
-            <button
+            <Button
               type="button"
               disabled={off}
               title={dirty ? t('changes.commitFirst') : undefined}
               onClick={() => void openPr(session.id)}
-              className="rounded-[7px] bg-primary px-2.5 py-1 text-[13px] font-semibold text-primary-foreground disabled:opacity-40"
+              size="toolbar"
             >
               {pending === 'pr' ? t('changes.opening') : t('changes.openPr')}
-            </button>
+            </Button>
           )}
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="toolbar"
             disabled={offMerge}
             title={
               dirty ? t('changes.commitFirst') : projectBusy ? t('changes.projectBusy') : undefined
             }
             onClick={() => void mergeWorktree(session.id)}
-            className={small}
           >
             {base ? t('changes.mergeInto', { branch: base }) : t('changes.mergeIntoProject')}
-          </button>
+          </Button>
         </div>
-        <div>
-          {busy ? (
+        <div className={cn(session.outside && 'hidden')}>
+          {working ? (
             <Tip label={t('changes.stopFirst')}>
               {/* A disabled button gets no hover events, so the tip sits on a wrapper. */}
               <span className="inline-block">{button}</span>
@@ -140,11 +144,11 @@ export function WorktreeCard({ sessionId }: { sessionId: string }) {
       </div>
     )
   }
-  if (!shared) {
+  if (!shared || session.worktreePath) {
     return null
   }
   return (
-    <div className={card}>
+    <div className={cn(card, 'mx-3 my-1.5 flex-none rounded-lg border border-input p-2.5')}>
       <b className="mb-1 block text-foreground">{t('changes.sharedTitle')}</b>
       {t('changes.sharedText')}
     </div>

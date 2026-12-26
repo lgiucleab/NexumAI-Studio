@@ -1,147 +1,84 @@
 /**
- * The Limits screen: each account's 5-hour and weekly windows with a forecast,
- * totals across accounts, and the API cost equivalent in euros at a rate the
- * user sets. Readings only arrive with chat turns (the CLI reports them then),
- * so every number says how old it is; nothing here switches accounts.
+ * The Usage page (approved UI audit 2): one line that says what matters now, each account's limits,
+ * and last what the same work would cost without a plan. Readings come with chat turns, or from
+ * the provider when live usage is on, so the page says how old they are.
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { TFunction } from 'i18next'
-import { usageHistory, type Account, type AccountUsage } from '../../lib/api'
+import { Gauge } from 'lucide-react'
+import { ClientBadge } from '../../components/ClientBadge'
+import { EmptyState } from '../../components/ui/empty-state'
+import { usageHistory, type Account, type AccountUsage, type WindowKind } from '../../lib/api'
 import { cn } from '../../lib/cn'
 import { useApp } from '../../stores/app'
+import { useSettings } from '../../stores/settings'
+import { RailPageHeader } from '../rail/RailPage'
+import { USAGE_WARNING } from '../statusbar/roster'
+import { CostSection } from './CostSection'
 import {
-  DEFAULT_RATE,
-  RATE_KEY,
-  parseRate,
-  accountUsed,
   barColor,
-  roomLeft,
+  fromNow,
+  resetDay,
   sinceFor,
-  soonest,
   windowState,
   type Period,
   type WindowKey,
   type WindowState
 } from './math'
 
-const WINDOWS: WindowKey[] = ['five_hour', 'seven_day']
-const PERIODS: Period[] = ['today', 'week', 'month']
+/** One limit of an account and how it stands. */
+type Limit = { k: WindowKey | WindowKind; s: WindowState }
+/** One account's limits, the fullest one, and the time of its last reading. */
+type Row = { account: Account; limits: Limit[]; fullest: Limit | null; lastTs: number | null }
 
-/** "2h 5m", or "3d 4h" past a day. */
-function duration(t: TFunction, ms: number): string {
-  const h = Math.floor(Math.max(0, ms) / 3_600_000)
-  const m = Math.floor((Math.max(0, ms) % 3_600_000) / 60_000)
-  return h >= 24
-    ? t('limits.durationDays', { d: Math.floor(h / 24), h: h % 24 })
-    : t('limits.duration', { h, m })
+/** `account`'s row from its readings (oldest first). */
+function rowOf(account: Account, data: AccountUsage | undefined, now: number): Row {
+  const snaps = data?.snapshots ?? []
+  const long = snaps.findLast((s) => s.usage.long)?.usage.long
+  const limits: Limit[] = (['five_hour', 'seven_day'] as const).map((k) => ({
+    k,
+    s: windowState(snaps, k, now)
+  }))
+  if (long) {
+    const resetsAt = long.resets_at ? Date.parse(long.resets_at) : null
+    const stale = resetsAt != null && resetsAt <= now
+    limits.push({
+      k: long.kind,
+      // shortcut: no forecast for a day or a month; add it to math.ts when asked for.
+      s: {
+        pct: long.pct,
+        used: stale ? 0 : long.pct,
+        resetsAt,
+        stale,
+        runsOutAt: null,
+        likelyOut: false,
+        out: !stale && long.pct >= 100
+      }
+    })
+  }
+  const known = limits.filter((l) => l.s.pct != null)
+  return {
+    account,
+    limits: known,
+    fullest: known.reduce<Limit | null>(
+      (best, l) => (best && (best.s.used ?? 0) >= (l.s.used ?? 0) ? best : l),
+      null
+    ),
+    // Only readings with a percent count: a bare status says nothing to show.
+    lastTs:
+      snaps.findLast(
+        (s) => s.usage.five_hour_pct != null || s.usage.seven_day_pct != null || s.usage.long
+      )?.ts ?? null
+  }
 }
 
-/** "just now", "3 min ago", "2 h ago" or "4 d ago". */
-function ago(t: TFunction, ms: number): string {
-  const min = Math.floor(ms / 60_000)
-  if (min < 1) {
-    return t('limits.ago.now')
-  }
-  if (min < 60) {
-    return t('limits.ago.min', { n: min })
-  }
-  if (min < 1440) {
-    return t('limits.ago.hours', { n: Math.floor(min / 60) })
-  }
-  return t('limits.ago.days', { n: Math.floor(min / 1440) })
-}
-
-/** One window's label, bar and forecast line. */
-function WindowBar({ k, s, now }: { k: WindowKey; s: WindowState; now: number }) {
-  const { t, i18n } = useTranslation()
-  if (s.pct == null) {
-    return <div />
-  }
-  let reset: string | null = null
-  if (s.resetsAt != null) {
-    if (s.stale) {
-      reset = t('limits.resetAgo', { ago: ago(t, now - s.resetsAt) })
-    } else if (k === 'five_hour') {
-      reset = t('limits.resetsIn', { in: duration(t, s.resetsAt - now) })
-    } else {
-      const when = new Intl.DateTimeFormat(i18n.language, {
-        weekday: 'short',
-        hour: 'numeric',
-        minute: '2-digit'
-      }).format(s.resetsAt)
-      reset = t('limits.resetsAt', { when })
-    }
-  }
-  const pct = Math.round(s.pct)
-  let note: { text: string; tone?: string } | null = null
-  if (s.stale) {
-    note = { text: t('limits.stale') }
-  } else if (pct >= 100) {
-    note = { text: t('limits.usedUp'), tone: 'text-red' }
-  } else if (s.likelyOut) {
-    note = { text: t('limits.likelyOut'), tone: 'text-red' }
-  } else if (s.runsOutAt != null) {
-    note = {
-      text: t('limits.runsOut', { in: duration(t, s.runsOutAt - now) }),
-      tone: 'text-caution'
-    }
-  } else if (s.safe) {
-    note = { text: t('limits.safe') }
-  } else if (pct >= 90) {
-    note = { text: t('limits.nearly'), tone: 'text-red' }
-  }
-  return (
-    <div className="min-w-0">
-      <div className="mb-1 flex justify-between gap-2 text-[13px] text-muted-foreground">
-        <span>{t(`limits.window.${k}`)}</span>
-        <span className="truncate">
-          <b className="font-semibold text-foreground tabular-nums">
-            {t('limits.percent', { pct })}
-          </b>
-          {reset && ` · ${reset}`}
-        </span>
-      </div>
-      <div className="h-1.5 overflow-hidden rounded-sm bg-input">
-        <div
-          className={cn('h-full rounded-sm', s.stale ? 'bg-faint/40' : barColor(pct))}
-          style={{ width: `${Math.min(pct, 100)}%` }}
-        />
-      </div>
-      {note && <div className={cn('mt-1 text-[13px] text-faint', note.tone)}>{note.text}</div>}
-    </div>
-  )
-}
-
-/** One summary tile. */
-function Tile({
-  label,
-  value,
-  sub,
-  tone
-}: {
-  label: string
-  value: string
-  sub: string
-  tone?: string
-}) {
-  return (
-    <div className="rounded-[10px] border border-border bg-surface px-3.5 py-3">
-      <div className="text-[12px] tracking-wide text-faint uppercase">{label}</div>
-      <div className={cn('mt-0.5 text-[22px] font-semibold tabular-nums', tone)}>{value}</div>
-      <div className="text-[13px] text-muted-foreground">{sub}</div>
-    </div>
-  )
-}
-
-/** The whole screen (the Usage rail page). */
+/** The whole page. */
 export function LimitsScreen() {
   const { t, i18n } = useTranslation()
   const accounts = useApp((s) => s.accounts)
   // The app refreshes an account's latest reading after each turn: reload then.
   const latest = useApp((s) => s.usage)
   const [period, setPeriod] = useState<Period>('week')
-  const [rateText, setRateText] = useState(() => localStorage.getItem(RATE_KEY) ?? DEFAULT_RATE)
   const [data, setData] = useState<AccountUsage[]>([])
   const [now, setNow] = useState(() => Date.now())
 
@@ -159,231 +96,171 @@ export function LimitsScreen() {
     }
   }, [period, latest])
 
-  const rate = parseRate(rateText)
-  const euro = (usd: number) =>
-    rate == null
-      ? t('limits.none')
-      : new Intl.NumberFormat(i18n.language, { style: 'currency', currency: 'EUR' }).format(
-          usd * rate
-        )
-
   const rows = useMemo(
     () =>
-      accounts.map((a) => {
-        const u = data.find((d) => d.accountId === a.id)
-        const snaps = u?.snapshots ?? []
-        return {
-          account: a,
-          cost: u?.costUsd ?? 0,
-          // Only readings with a percent count: a bare status says nothing to show.
-          lastTs:
-            snaps.findLast((s) => s.usage.five_hour_pct != null || s.usage.seven_day_pct != null)
-              ?.ts ?? null,
-          windows: Object.fromEntries(
-            WINDOWS.map((k) => [k, windowState(snaps, k, now)])
-          ) as Record<WindowKey, WindowState>
-        }
-      }),
+      accounts.map((a) =>
+        rowOf(
+          a,
+          data.find((d) => d.accountId === a.id),
+          now
+        )
+      ),
     [accounts, data, now]
   )
-  const claude = rows.filter((r) => r.account.client === 'claude')
-  const total = rows.reduce((sum, r) => sum + r.cost, 0)
-  const known = claude
-    .map((r) => accountUsed(WINDOWS.map((k) => r.windows[k].used)))
-    .filter((u) => u != null)
-  const pairs = claude.flatMap((r) => WINDOWS.map((k) => ({ r, k, s: r.windows[k] })))
-  // A window that is (or has likely) run out already comes first.
-  const first = soonest(
-    pairs.map((p) => ({ ...p, at: p.s.out || p.s.likelyOut ? 0 : p.s.runsOutAt }))
-  )
-  const reset = soonest(pairs.map((p) => ({ ...p, at: p.s.stale ? null : p.s.resetsAt })))
   const lastTs = Math.max(0, ...rows.map((r) => r.lastTs ?? 0))
+  // Claude and Codex tell with the next message; the others may never.
+  const tells = (r: Row) =>
+    r.limits.length > 0 || r.account.client === 'claude' || r.account.client === 'codex'
+  const silent = [
+    ...new Set(rows.filter((r) => !tells(r)).map((r) => t(`clients.${r.account.client}`)))
+  ]
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {/* Orca's rail page band (spec 4.5): 52 px, 24 px gutter, room for the window controls. */}
-      <header className="flex h-13 shrink-0 items-center gap-3 border-b border-border pr-[max(1.5rem,calc(var(--wc)+0.75rem))] pl-6">
-        <h2 className="text-[15px] font-semibold">{t('rail.pages.usage')}</h2>
-        <span className="text-[13px] text-faint">
-          {t('limits.updated')}
-          {lastTs > 0 && ` · ${t('limits.lastReading', { ago: ago(t, now - lastTs) })}`}
-        </span>
-        <label className="ml-auto flex items-center gap-1.5 text-[13px] text-muted-foreground">
-          {t('limits.rateLabel')}
-          <input
-            aria-label={t('limits.rate')}
-            value={rateText}
-            onChange={(e) => {
-              setRateText(e.target.value)
-              localStorage.setItem(RATE_KEY, e.target.value)
-            }}
-            className={cn(
-              'w-16 rounded-md border bg-background px-2 py-0.5 font-mono text-foreground',
-              rate == null ? 'border-red' : 'border-input'
+      <RailPageHeader
+        title={t('rail.pages.usage')}
+        meta={
+          lastTs > 0 &&
+          (now - lastTs < 60_000
+            ? t('limits.updatedNow')
+            : t('limits.updated', { ago: fromNow(lastTs - now, i18n.language) }))
+        }
+      />
+      {accounts.length === 0 ? (
+        <EmptyState
+          icon={Gauge}
+          title={t('limits.empty.title')}
+          description={t('limits.empty.body')}
+          action={{
+            label: t('limits.empty.add'),
+            run: () => useSettings.getState().show('accounts')
+          }}
+        />
+      ) : (
+        <div className="min-h-0 flex-1 overflow-auto px-6 py-5">
+          <div className="mx-auto flex max-w-[860px] flex-col gap-2.5">
+            <Headline rows={rows} now={now} />
+            <ul aria-label={t('limits.title')} className="flex flex-col gap-2.5">
+              {rows.filter(tells).map((r) => (
+                <AccountCard key={r.account.id} row={r} now={now} />
+              ))}
+            </ul>
+            {silent.length > 0 && (
+              <p className="text-[13px] text-muted-foreground">
+                {t('limits.notShared', {
+                  count: silent.length,
+                  names: new Intl.ListFormat(i18n.language).format(silent)
+                })}
+              </p>
             )}
-          />
-          {t('limits.rate')}
-        </label>
-        <div
-          role="radiogroup"
-          aria-label={t('limits.periodLabel')}
-          className="flex rounded-lg border border-input p-0.5"
-        >
-          {PERIODS.map((p) => (
-            <button
-              key={p}
-              type="button"
-              role="radio"
-              aria-checked={p === period}
-              onClick={() => setPeriod(p)}
-              className={cn(
-                'rounded-md px-3 py-0.5 text-[13px]',
-                p === period
-                  ? 'text-foreground shadow-[inset_0_0_0_1.5px_var(--color-primary)]'
-                  : 'text-muted-foreground'
-              )}
-            >
-              {t(`limits.period.${p}`)}
-            </button>
-          ))}
+            <CostSection accounts={accounts} data={data} period={period} onPeriod={setPeriod} />
+          </div>
         </div>
-      </header>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-6 py-5">
-        <div className="grid grid-cols-4 gap-3">
-          <Tile
-            label={t('limits.cost')}
-            value={euro(total)}
-            sub={t('limits.costSub', { period: t(`limits.period.${period}`) })}
-          />
-          <Tile
-            label={t('limits.room')}
-            value={
-              known.length
-                ? `${new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(roomLeft(known))} ${t('limits.roomUnit')}`
-                : t('limits.none')
-            }
-            sub={t('limits.roomSub')}
-          />
-          {first ? (
-            <Tile
-              label={t('limits.first')}
-              value={first.r.account.name}
-              tone="text-primary"
-              sub={
-                first.s.out
-                  ? t('limits.firstUsedUp', { window: t(`limits.window.${first.k}`) })
-                  : first.s.likelyOut
-                    ? t('limits.firstOut', { window: t(`limits.window.${first.k}`) })
-                    : t('limits.firstSub', {
-                        window: t(`limits.window.${first.k}`),
-                        in: duration(t, (first.at as number) - now)
-                      })
-              }
-            />
-          ) : (
-            <Tile
-              label={t('limits.first')}
-              value={t('limits.firstNone')}
-              sub={t('limits.firstNoneSub')}
-            />
-          )}
-          <Tile
-            label={t('limits.nextReset')}
-            value={reset ? duration(t, (reset.at as number) - now) : t('limits.none')}
-            sub={
-              reset
-                ? t('limits.nextResetSub', {
-                    name: reset.r.account.name,
-                    window: t(`limits.window.${reset.k}`)
-                  })
-                : ''
-            }
-          />
-        </div>
-        <h3 className="text-[13px] font-medium tracking-wide text-faint uppercase">
-          {t('limits.accounts')}
-        </h3>
-        <ul className="flex flex-col gap-2.5">
-          {rows.map((r) => (
-            <AccountRow
-              key={r.account.id}
-              account={r.account}
-              row={r}
-              now={now}
-              cost={euro(r.cost)}
-            />
-          ))}
-        </ul>
-        <div className="flex gap-4 text-[13px] text-faint">
-          <span>{t('limits.legend')}</span>
-          <span>{t('limits.legendForecast')}</span>
-        </div>
-      </div>
+      )}
     </div>
   )
 }
 
-/** One account: who it is, its two windows and its cost for the period. */
-function AccountRow({
-  account,
-  row,
-  now,
-  cost
-}: {
-  account: Account
-  row: { lastTs: number | null; windows: Record<WindowKey, WindowState> }
-  now: number
-  cost: string
-}) {
+/** "Claude · Work", or only the agent when the account is called the same. */
+export function useAccountName() {
   const { t } = useTranslation()
-  const reports = account.client === 'claude'
-  // OpenCode reports no limits but does report each turn's cost.
-  const costs = account.client === 'open_code'
-  const sub = [t(`clients.${account.client}`), row.lastTs != null && ago(t, now - row.lastTs)]
-    .filter(Boolean)
-    .join(' · ')
+  return (a: Account) => {
+    const client = t(`clients.${a.client}`)
+    return a.name === client ? client : `${client} · ${a.name}`
+  }
+}
+
+/** What matters now: the fullest account, when it resets, and who has the most room. */
+function Headline({ rows, now }: { rows: Row[]; now: number }) {
+  const { t, i18n } = useTranslation()
+  const nameOf = useAccountName()
+  const known = rows
+    .flatMap((r) => (r.fullest ? [{ ...r, at: r.fullest.s, used: r.fullest.s.used ?? 0 }] : []))
+    .toSorted((a, b) => b.used - a.used)
+  const worst = known[0]
+  if (!worst) {
+    return null
+  }
+  const state = worst.used >= 100 ? 'out' : worst.used >= USAGE_WARNING ? 'near' : 'fine'
+  const best = known.at(-1)
+  const room = best && best !== worst && best.used < worst.used
+  const lines = [
+    state !== 'fine' &&
+      worst.at.resetsAt != null &&
+      t('limits.head.resets', { when: fromNow(worst.at.resetsAt - now, i18n.language) }),
+    room && t('limits.head.room', { name: nameOf(best.account) })
+  ].filter(Boolean)
   return (
-    <li
-      className={cn(
-        'grid items-center gap-5 rounded-[10px] border border-border bg-surface px-4 py-3.5',
-        reports && row.lastTs != null
-          ? 'grid-cols-[200px_1fr_1fr_110px]'
-          : costs
-            ? 'grid-cols-[200px_1fr_110px]'
-            : 'grid-cols-[200px_1fr]'
+    <section className="mb-2 rounded-lg border border-border bg-surface px-4 py-3.5">
+      <h3 className="text-[15px] font-medium">
+        {t(`limits.head.${state}`, { name: nameOf(worst.account) })}
+      </h3>
+      {lines.length > 0 && (
+        <p className="mt-0.5 text-[13px] text-muted-foreground">{lines.join(' ')}</p>
       )}
-    >
-      <div className="flex min-w-0 items-center gap-2.5">
-        <span
-          className="h-2.5 w-2.5 flex-none rounded-full"
-          style={{ background: account.color }}
-        />
-        <div className="min-w-0">
-          <div className="truncate font-semibold">{account.name}</div>
-          <div className="text-[12px] text-faint">{sub}</div>
-        </div>
+    </section>
+  )
+}
+
+/** One account: its limits as bars, and a warning only when one runs out before it resets. */
+function AccountCard({ row, now }: { row: Row; now: number }) {
+  const { t, i18n } = useTranslation()
+  const { account, limits } = row
+  const soon = limits.flatMap((l) => l.s.runsOutAt ?? []).toSorted((a, b) => a - b)[0]
+  const warning = limits.some((l) => l.s.likelyOut)
+    ? t('limits.likelyOut')
+    : soon && t('limits.runsOut', { when: fromNow(soon - now, i18n.language) })
+  return (
+    <li className="rounded-lg border border-border bg-surface px-4 py-3.5">
+      <div className="flex items-center gap-2">
+        <ClientBadge client={account.client} size={16} />
+        <span className="truncate text-sm font-medium">{account.name}</span>
+        {account.name !== t(`clients.${account.client}`) && (
+          <span className="text-[13px] text-muted-foreground">
+            {t(`clients.${account.client}`)}
+          </span>
+        )}
       </div>
-      {!reports ? (
-        <>
-          <p className="text-[13px] text-faint">{t('limits.notReported')}</p>
-          {costs && (
-            <div className="text-right">
-              <b className="text-[15px] tabular-nums">{cost}</b>
-            </div>
-          )}
-        </>
-      ) : row.lastTs == null ? (
-        <p className="text-[13px] text-faint">{t('limits.noReadings')}</p>
+      {limits.length === 0 ? (
+        <p className="mt-1 text-[13px] text-muted-foreground">{t('limits.noReadings')}</p>
       ) : (
-        <>
-          {WINDOWS.map((k) => (
-            <WindowBar key={k} k={k} s={row.windows[k]} now={now} />
+        <div className="mt-2 grid auto-cols-fr grid-flow-col gap-5">
+          {limits.map((l) => (
+            <LimitBar key={l.k} limit={l} now={now} />
           ))}
-          <div className="text-right">
-            <b className="text-[15px] tabular-nums">{cost}</b>
-          </div>
-        </>
+        </div>
       )}
+      {warning && <p className="mt-2 text-[13px] text-caution">{warning}</p>}
     </li>
+  )
+}
+
+/** One limit: its name, how much is used, the bar, and when it starts again. */
+function LimitBar({ limit: { k, s }, now }: { limit: Limit; now: number }) {
+  const { t, i18n } = useTranslation()
+  const pct = Math.round(s.pct ?? 0)
+  const until = s.resetsAt == null ? null : s.resetsAt - now
+  return (
+    <div className="min-w-0">
+      <div className="flex justify-between gap-2 text-[13px]">
+        <span className="truncate">{t(`limits.window.${k}`)}</span>
+        <span className="tabular-nums">{t('limits.used', { pct })}</span>
+      </div>
+      <div className="my-1.5 h-1.5 overflow-hidden rounded-sm bg-input">
+        <div
+          className={cn('h-full rounded-sm', s.stale ? 'bg-faint/40' : barColor(pct))}
+          style={{ width: `${Math.min(pct, 100)}%` }}
+        />
+      </div>
+      {until != null && s.resetsAt != null && (
+        <div className="text-[12px] text-muted-foreground">
+          {s.stale
+            ? t('limits.stale')
+            : until < 86_400_000
+              ? t('limits.resetsIn', { when: fromNow(until, i18n.language) })
+              : t('limits.resetsOn', { day: resetDay(s.resetsAt, until, i18n.language) })}
+        </div>
+      )}
+    </div>
   )
 }

@@ -4,34 +4,48 @@
 //! is only for logs.
 
 use crate::accounts::claude::AccountStatus;
-use crate::accounts::login::{auth_status, login_command};
+use crate::accounts::login::{SIGN_IN_LIMIT, auth_status, login_command, sign_in};
 use crate::accounts::{self, Account, shared};
+use crate::adapters::acp_agent::AcpAdapter;
 use crate::adapters::claude::ClaudeAdapter;
-use crate::adapters::discovery::find_cli;
-use crate::adapters::install;
-use crate::adapters::pty::{PtyEvent, PtyService, command_args};
-use crate::adapters::{AdapterError, AgentAdapter, ClientKind};
+use crate::adapters::codex::CodexAdapter;
+use crate::adapters::discovery::{account_env, cli_of, find_cli};
+use crate::adapters::mcp::{McpAction, McpServers};
+use crate::adapters::mcp_apps::McpAppRequest;
+use crate::adapters::models::{self, ModelList};
+use crate::adapters::pi::PiAdapter;
+use crate::adapters::pty::{KeptTerminal, PtyEvent, PtyService, command_args};
+use crate::adapters::{AdapterError, AgentAdapter, ClientKind, agents, child, install};
+use crate::background::{Background, Count, Work};
 use crate::events::{AgentEvent, PermissionDecision};
-use crate::files;
-use crate::git;
+use crate::files::{self, Folder, Kind, Op};
+use crate::git::{self, leftover::KeptBranch};
 use crate::layouts::{self, Layout};
-use crate::projects::commands::{self as saved, SavedCommand};
-use crate::projects::{self, Project};
+use crate::mcp_frame::McpAppView;
+use crate::projects::commands::{self as saved, CommandInput, SavedCommand};
+use crate::projects::{self, Project, repos};
 use crate::queue;
+use crate::sessions::followups::{self, FollowUp};
+use crate::sessions::fork::Fork;
 use crate::sessions::messages::{self, StoredMessage};
-use crate::sessions::service::{ServiceError, SessionService};
-use crate::sessions::{self, NewSession, Session, sections};
+use crate::sessions::service::kept::BackChat;
+use crate::sessions::service::{CreationProgress, ServiceError, SessionService};
+use crate::sessions::{self, NewSession, Session, rewind, sections};
+use crate::ssh::place;
 use crate::storage::key::{OsKeyStore, open_or_create};
 use crate::storage::{Db, StorageError};
 use crate::sync::commands::SyncParts;
+use crate::usage::provider_usage::{self, LiveState, World};
 use crate::usage::{self, AccountUsage, UsageSnapshot};
 use base64::Engine;
 use serde::Serialize;
+use std::collections::HashMap;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use tauri::State;
 use tauri::ipc::Channel;
+use tokio::sync::watch;
 use uuid::Uuid;
 
 /// An error as the frontend receives it.
@@ -57,6 +71,12 @@ impl From<StorageError> for ApiError {
     }
 }
 
+impl From<crate::issues::IssueError> for ApiError {
+    fn from(e: crate::issues::IssueError) -> Self {
+        Self::new(e.code(), e)
+    }
+}
+
 impl From<ServiceError> for ApiError {
     fn from(e: ServiceError) -> Self {
         Self::new(e.code(), e)
@@ -65,10 +85,11 @@ impl From<ServiceError> for ApiError {
 
 impl From<AdapterError> for ApiError {
     fn from(e: AdapterError) -> Self {
-        let code = if matches!(e, AdapterError::CliNotFound(_)) {
-            "cli.missing"
-        } else {
-            "cli.failed"
+        let code = match e {
+            AdapterError::CliNotFound(_) => "cli.missing",
+            AdapterError::NotAllowed(_) => "cli.not_allowed",
+            AdapterError::TooOld { .. } => "cli.too_old",
+            _ => "cli.failed",
         };
         Self::new(code, e)
     }
@@ -77,12 +98,19 @@ impl From<AdapterError> for ApiError {
 impl From<files::FileError> for ApiError {
     fn from(e: files::FileError) -> Self {
         let code = match e {
+            files::FileError::Edited(ref name) => return Self::new("undo.changed", name),
+            files::FileError::Io(ref e) if e.kind() == std::io::ErrorKind::NotConnected => {
+                "ssh.away"
+            }
             files::FileError::Outside => "command.bad_path",
             files::FileError::Private => "file.private",
+            files::FileError::TooBig => "file.too_big",
+            files::FileError::Changed => "file.changed",
+            files::FileError::Exists => "file.exists",
             files::FileError::TooLarge
             | files::FileError::NotText
             | files::FileError::NotImage
-            | files::FileError::NotPdf => "file.no_preview",
+            | files::FileError::WrongKind => "file.no_preview",
             files::FileError::Io(_) => "file.failed",
         };
         Self::new(code, e)
@@ -128,10 +156,53 @@ impl From<std::io::Error> for ApiError {
 
 /// Every error code the backend can send (each needs `errors.<code>` text).
 pub const ERROR_CODES: &[&str] = &[
+    "keys.failed",
+    "resources.failed",
+    "window.open",
+    "window.icon",
+    "ssh.address",
+    "ssh.exists",
+    "ssh.unknown",
+    "ssh.changed",
+    "ssh.auth",
+    "ssh.locked",
+    "ssh.config",
+    "ssh.refused",
+    "ssh.unreachable",
+    "ssh.helper",
+    "ssh.unsupported",
+    "ssh.download",
+    "ssh.away",
+    "ssh.folder",
+    "ssh.account",
+    "ssh.in_use",
+    "ssh.port",
+    "ssh.stopped",
+    "ssh.machine",
+    "ssh.machine_left",
+    "sound.failed",
+    "speech.download",
+    "speech.corrupt",
+    "speech.not_downloaded",
+    "speech.failed",
     "session.already_answered",
     "phone.sign_in",
     "phone.unreachable",
     "teams.invalid",
+    "skills.changed",
+    "skills.exists",
+    "skills.files",
+    "skills.gone",
+    "skills.link",
+    "skills.sign_in",
+    "skills.too_big",
+    "skills.too_many",
+    "skills.unfit",
+    "themes.address",
+    "themes.fetch",
+    "themes.none",
+    "project.exists",
+    "project.name",
     "storage.key_unavailable",
     "storage.wrong_key",
     "storage.sql",
@@ -139,14 +210,32 @@ pub const ERROR_CODES: &[&str] = &[
     "account.in_use",
     "session.not_found",
     "session.busy",
+    "session.no_copy",
+    "rewind.working",
+    "rewind.changed",
+    "rewind.files_failed",
+    "rewind.send_first",
+    "review.no_copy",
+    "worktree.gone",
+    "worktree.outside",
+    "hooks.untrusted",
+    "cleanup.changed",
+    "hooks.archive_failed",
+    "mcp.failed",
+    "hooks.bad_path",
     "cli.missing",
     "cli.failed",
+    "cli.too_old",
+    "cli.not_allowed",
     "git.missing",
     "git.not_repo",
     "git.failed",
     "git.timeout",
     "git.empty_message",
     "git.no_changes",
+    "git.no_base",
+    "git.uncommitted",
+    "git.branch_name",
     "market.invalid_id",
     "market.unsupported",
     "market.command_changed",
@@ -161,13 +250,12 @@ pub const ERROR_CODES: &[&str] = &[
     "sync.wiped",
     "sync.removed",
     "sync.server",
+    "sync.storage_full",
     "sync.sign_in_failed",
     "sync.cancelled",
     "sync.account_deleted",
     "sync.wrong_recovery_key",
     "sync.code_mismatch",
-    "sync.pro_required",
-    "sync.billing_not_set_up",
     "sync.bad_code",
     "sync.code_expired",
     "sync.too_many_tries",
@@ -184,6 +272,20 @@ pub const ERROR_CODES: &[&str] = &[
     "editor.not_found",
     "editor.failed",
     "task.stopped",
+    "automation.invalid",
+    "automation.timer",
+    "bot.invalid",
+    "bot.offline",
+    "bot.refused",
+    "bot.taken",
+    "bot.token",
+    "bot.webhook",
+    "cli.install",
+    "issues.no_glab",
+    "issues.signed_out",
+    "issues.refused",
+    "issues.offline",
+    "issues.address",
 ];
 
 /// What the commands work with once the database is open.
@@ -192,6 +294,8 @@ pub struct Ready {
     /// Nexum's data folder (database, account folders).
     pub data_dir: PathBuf,
     pub sessions: SessionService,
+    /// The chats the last run of the app cut off, until the window asks for them.
+    pub cut_off: std::sync::Mutex<Vec<Uuid>>,
     /// The Nexum account for sync; `None` when this build has no `sync.toml` values.
     /// Sync; `None` when this build has no `sync.toml` values.
     pub sync: Option<SyncParts>,
@@ -200,6 +304,33 @@ pub struct Ready {
 /// App state. A startup failure (e.g. the OS secret store refused) is kept
 /// and returned by every command, so the window can show it translated.
 pub struct AppState(pub Result<Ready, ApiError>);
+
+impl Ready {
+    /// What a run with the app closed works with (`automations::closed`): no window, no sync,
+    /// and nothing of what the app does with its last run when it starts.
+    pub fn open_closed(data_dir: &Path) -> Result<Self, ApiError> {
+        let db = Arc::new(open_or_create(&data_dir.join("nexum.db"), &OsKeyStore)?);
+        crate::sealed::init(&db, data_dir)?;
+        Ok(Self::over(db, data_dir, Arc::new(adapter_for)))
+    }
+
+    /// The same over an open database, starting CLIs with `adapters`.
+    pub fn over(
+        db: Arc<Db>,
+        data_dir: &Path,
+        adapters: crate::sessions::service::AdapterFactory,
+    ) -> Self {
+        let sessions = SessionService::new(db.clone(), adapters);
+        let _ = sessions.attachments.set(data_dir.join("attachments"));
+        Self {
+            db,
+            data_dir: data_dir.into(),
+            sessions,
+            cut_off: Default::default(),
+            sync: None,
+        }
+    }
+}
 
 impl AppState {
     /// Opens (or creates) the database in `data_dir`.
@@ -214,12 +345,17 @@ impl AppState {
         let db = Arc::new(open_or_create(&data_dir.join("nexum.db"), &OsKeyStore)?);
         // Attachments and profile files are encrypted at rest (older plain ones get sealed here).
         crate::sealed::init(&db, &data_dir)?;
+        // What waited when the app closed goes on when the user (or a resumed chat) says so.
+        crate::sessions::followups::set_paused(&db, None, true)?;
+        let cut_off = std::sync::Mutex::new(crate::sessions::take_cut_off(&db)?);
         let sessions = SessionService::new(db.clone(), Arc::new(adapter_for));
+        let _ = sessions.attachments.set(data_dir.join("attachments"));
         let sync = SyncParts::new(db.clone(), data_dir.clone());
         Ok(Ready {
             db,
             data_dir,
             sessions,
+            cut_off,
             sync,
         })
     }
@@ -230,17 +366,18 @@ impl AppState {
     }
 }
 
-/// The adapter for a client: Claude Code and OpenCode have chat adapters.
+/// The adapter for a client.
 fn adapter_for(client: ClientKind) -> Result<Box<dyn AgentAdapter>, AdapterError> {
-    match client {
-        ClientKind::Claude => Ok(Box::new(ClaudeAdapter::default())),
-        ClientKind::OpenCode => Ok(Box::new(
-            crate::adapters::opencode::OpenCodeAdapter::default(),
-        )),
-        _ => Err(AdapterError::Unsupported(
-            "chat needs Claude Code or OpenCode",
-        )),
-    }
+    Ok(match agents::spec(client).chat {
+        agents::Chat::Claude => Box::new(ClaudeAdapter::default()),
+        agents::Chat::Codex => Box::new(CodexAdapter::default()),
+        agents::Chat::Pi => Box::new(PiAdapter::default()),
+        agents::Chat::Acp(_) => Box::new(AcpAdapter {
+            client,
+            cli_override: None,
+            extra_env: Vec::new(),
+        }),
+    })
 }
 
 /// Adds an account. `use_default_login` = the CLI's existing login (no
@@ -253,7 +390,9 @@ pub fn add_account(
     color: &str,
     use_default_login: bool,
 ) -> Result<Account, ApiError> {
-    let dir = accounts::new_config_dir(data_dir, use_default_login)?;
+    // A CLI with one sign-in per computer has nowhere else to keep a second.
+    let single = agents::spec(client).home.is_empty();
+    let dir = accounts::new_config_dir(data_dir, use_default_login || single)?;
     Ok(accounts::create(db, client, name, color, dir)?)
 }
 
@@ -262,8 +401,26 @@ pub fn add_account(
 #[derive(Clone, Serialize, specta::Type)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum PtyMessage {
-    Data { data: String },
-    Exit { code: Option<u32> },
+    Data {
+        data: String,
+    },
+    Exit {
+        code: Option<u32>,
+    },
+    /// The terminal is going to another window: nothing more comes here.
+    Moved,
+}
+
+impl From<PtyEvent> for PtyMessage {
+    fn from(event: PtyEvent) -> Self {
+        match event {
+            PtyEvent::Data(d) => PtyMessage::Data {
+                data: base64::engine::general_purpose::STANDARD.encode(d),
+            },
+            PtyEvent::Exit(code) => PtyMessage::Exit { code },
+            PtyEvent::Moved => PtyMessage::Moved,
+        }
+    }
 }
 
 /// The user's default shell: `$SHELL` on macOS/Linux, `%COMSPEC%` on Windows.
@@ -308,19 +465,225 @@ pub(crate) fn open_pty(
         rows,
         Box::new(move |event| {
             let exited = matches!(event, PtyEvent::Exit(_));
-            let msg = match event {
-                PtyEvent::Data(d) => PtyMessage::Data {
-                    data: base64::engine::general_purpose::STANDARD.encode(d),
-                },
-                PtyEvent::Exit(code) => PtyMessage::Exit { code },
-            };
-            let _ = on_output.send(msg);
+            let _ = on_output.send(event.into());
             if exited && let Some(f) = &on_exit {
                 f();
             }
         }),
     )
     .map_err(ApiError::from)
+}
+
+/// [`open_pty`], in the background program when programs go on without the app and the interface
+/// says which tab shows it (`tab`, given back by [`terminals_kept`]).
+#[allow(clippy::too_many_arguments)]
+fn open_lasting(
+    background: &Background,
+    tab: Option<String>,
+    pty: &PtyService,
+    program: &Path,
+    args: &[OsString],
+    env: &[(OsString, OsString)],
+    cwd: &Path,
+    cols: u16,
+    rows: u16,
+    on_output: Channel<PtyMessage>,
+    on_exit: Option<Box<dyn Fn() + Send + Sync>>,
+) -> Result<String, ApiError> {
+    let helper = match place::host(cwd) {
+        Some(host) => place::helper(host).ok().filter(|_| background.on()),
+        None => background.helper(),
+    };
+    let Some((tab, helper)) = tab.zip(helper) else {
+        return open_pty(pty, program, args, env, cwd, cols, rows, on_output, on_exit);
+    };
+    let mut env = env.to_vec();
+    env.push(("TERM".into(), "xterm-256color".into()));
+    let sink = Box::new(move |event: PtyEvent| {
+        let _ = on_output.send(event.into());
+    });
+    let id = pty.open_kept(helper, tab, program, args, cwd, &env, cols, rows, sink);
+    if let Some(hook) = on_exit {
+        pty.when_over(&id, hook);
+    }
+    Ok(id)
+}
+
+/// Sets whether terminals go on while the app is closed, and returns those that did; null while
+/// the background program is slow to start: worth asking again. With `host`, those on that host;
+/// null when it is not connected.
+#[tauri::command]
+pub async fn terminals_kept(
+    state: State<'_, AppState>,
+    pty: State<'_, PtyService>,
+    background: State<'_, Background>,
+    on: bool,
+    host: Option<Uuid>,
+) -> Result<Option<Vec<KeptTerminal>>, ApiError> {
+    if let Some(host) = host {
+        return match place::helper(host) {
+            Ok(helper) if place::keeps() => Ok(pty.kept(&helper).await.ok()),
+            Ok(helper) => {
+                helper.sweep();
+                Ok(Some(vec![]))
+            }
+            Err(_) => Ok(None),
+        };
+    }
+    background.start(&state.ready()?.data_dir, on).await;
+    match background.helper() {
+        Some(helper) => Ok(Some(pty.kept(&helper).await?)),
+        None if on && background.starting() => Ok(None),
+        None => Ok(Some(vec![])),
+    }
+}
+
+/// Sets whether agents and terminals go on while the app is closed, for those started from now on.
+#[tauri::command]
+pub async fn background_set(
+    state: State<'_, AppState>,
+    background: State<'_, Background>,
+    on: bool,
+) -> Result<(), ApiError> {
+    background.start(&state.ready()?.data_dir, on).await;
+    Ok(())
+}
+
+/// What runs now, and what of it goes on when the app quits.
+#[tauri::command]
+pub fn background_work(
+    state: State<'_, AppState>,
+    pty: State<'_, PtyService>,
+    background: State<'_, Background>,
+) -> Result<Work, ApiError> {
+    let (agents, kept_agents, as_terminals) = state.ready()?.sessions.at_work();
+    let (terminals, kept) = pty.open_now();
+    // A chat open as a terminal is an agent.
+    let count = |agents: usize, terminals: usize| {
+        let clis = as_terminals.min(terminals);
+        Count {
+            agents: (agents + clis) as u32,
+            terminals: (terminals - clis) as u32,
+        }
+    };
+    Ok(Work {
+        all: count(agents, terminals),
+        background: match background.on() {
+            true => count(kept_agents, kept.len()),
+            false => Count::default(),
+        },
+        version: background.version(),
+    })
+}
+
+/// Ends the agents and terminals that would go on while the app is closed.
+#[tauri::command]
+pub async fn background_stop(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    pty: State<'_, PtyService>,
+) -> Result<(), ApiError> {
+    let ready = state.ready()?;
+    for id in pty.open_now().1 {
+        // One that ended meanwhile is gone already.
+        let _ = pty.kill(&id);
+    }
+    for id in ready.sessions.stop_kept().await? {
+        if let Some(chat) = sessions::get(&ready.db, id)? {
+            let _ = tauri::Emitter::emit(&app, "sessions://changed", chat.project_id);
+        }
+    }
+    Ok(())
+}
+
+/// Quits, and ends every agent and terminal: none goes on, now or at the next start.
+#[tauri::command]
+pub fn quit_completely(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    background: State<'_, Background>,
+) {
+    if let Ok(ready) = state.ready() {
+        ready
+            .sessions
+            .for_good
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+    }
+    background.end();
+    app.exit(0);
+}
+
+/// Takes up the chats whose agent went on while the app was closed, and returns them; null while
+/// the background program is slow to start: worth asking again. `on` and `host` as in
+/// [`terminals_kept`].
+#[tauri::command]
+pub async fn sessions_back(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    background: State<'_, Background>,
+    on: bool,
+    host: Option<Uuid>,
+) -> Result<Option<Vec<BackChat>>, ApiError> {
+    let ready = state.ready()?;
+    let helper = match host {
+        Some(host) => match place::helper(host) {
+            Ok(helper) => place::keeps().then_some(helper),
+            Err(_) => return Ok(None),
+        },
+        None => {
+            background.start(&ready.data_dir, on).await;
+            background.helper()
+        }
+    };
+    if host.is_none() && helper.is_none() && on && background.starting() {
+        return Ok(None);
+    }
+    let sink = |id| crate::relay::client::remote_sink(app.clone(), id);
+    match ready.sessions.take_up(host, helper.as_ref(), sink).await {
+        Ok(taken) => {
+            // They count as failed from now on.
+            for id in &taken.cut_off {
+                if let Ok(Some(chat)) = sessions::get(&ready.db, *id) {
+                    let _ = tauri::Emitter::emit(&app, "sessions://changed", chat.project_id);
+                }
+            }
+            ready.cut_off.lock().unwrap().extend(taken.cut_off);
+            Ok(Some(taken.back))
+        }
+        // The line to it dropped just now.
+        Err(ServiceError::Adapter(e)) => {
+            eprintln!("[background] {e}");
+            Ok(None)
+        }
+        Err(e) => Err(e.into()),
+    }
+}
+
+/// The CLI view of a chat went on while the app was closed: `pty` is its terminal.
+#[tauri::command]
+pub fn sessions_cli_back(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    pty: State<'_, PtyService>,
+    id: Uuid,
+    pty_id: String,
+) -> Result<(), ApiError> {
+    let token = state.ready()?.sessions.cli_back(id)?;
+    pty.when_over(&pty_id, close_view(app, id, token));
+    Ok(())
+}
+
+/// Closes this one CLI view of the chat `id`: a newer one may be open by then.
+fn close_view(app: tauri::AppHandle, id: Uuid, token: u64) -> Box<dyn Fn() + Send + Sync> {
+    Box::new(move || {
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move {
+            use tauri::Manager;
+            if let Ok(ready) = &app.state::<AppState>().0 {
+                let _ = ready.sessions.close_cli(id, Some(token), &home_dir()).await;
+            }
+        });
+    })
 }
 
 /// Fails early if the app could not open its database.
@@ -338,26 +701,51 @@ pub(crate) fn project_dir(ready: &Ready, id: Uuid) -> Result<PathBuf, ApiError> 
 
 /// Opens the user's shell in a PTY: in a session's worktree (else its
 /// project's folder), in a project's folder, else in the home folder.
+/// `own_history`: it remembers only what is typed in that folder (not the home folder). `tab`:
+/// what shows it, when it shall go on without the app.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub fn pty_open_shell(
     state: State<'_, AppState>,
     pty: State<'_, PtyService>,
+    background: State<'_, Background>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    own_history: bool,
+    tab: Option<String>,
     cols: u16,
     rows: u16,
     on_output: Channel<PtyMessage>,
 ) -> Result<String, ApiError> {
-    let cwd = if session_id.is_some() || project_id.is_some() {
-        git_dir(state.ready()?, session_id, project_id)?
+    if let Some(id) = session_id {
+        let dir = git_dir(state.ready()?, Some(id), None, None)?;
+        if place::host(&dir).is_some() {
+            let (shell, args) = place::shell(None);
+            return open_pty(&pty, &shell, &args, &[], &dir, cols, rows, on_output, None);
+        }
+    }
+    let shell = default_shell();
+    let (cwd, env) = if session_id.is_some() || project_id.is_some() {
+        let ready = state.ready()?;
+        let dir = git_dir(ready, session_id, project_id, None)?;
+        let env = if own_history {
+            crate::shell_history::env(&ready.data_dir, &shell, &dir)
+        } else {
+            Vec::new()
+        };
+        (dir, env)
     } else {
-        home_dir()
+        (home_dir(), Vec::new())
     };
-    open_pty(
+    let mut env = env;
+    env.extend(session_id.map(crate::cli::chat_env));
+    open_lasting(
+        &background,
+        tab,
         &pty,
-        &default_shell(),
+        &shell,
         &[],
-        &[],
+        &env,
         &cwd,
         cols,
         rows,
@@ -383,10 +771,31 @@ pub fn pty_resize(
     Ok(pty.resize(&id, cols, rows)?)
 }
 
-/// Kills a PTY's program.
-#[tauri::command]
+/// Ends a PTY's program. Off the main thread: it gets a moment to end by itself.
+#[tauri::command(async)]
 pub fn pty_kill(pty: State<'_, PtyService>, id: String) -> Result<(), ApiError> {
     Ok(pty.kill(&id)?)
+}
+
+/// Lets go of a terminal that is going to another window: its output waits for `pty_attach`.
+#[tauri::command]
+pub fn pty_hold(pty: State<'_, PtyService>, id: String) -> Result<(), ApiError> {
+    Ok(pty.hold(&id)?)
+}
+
+/// Shows a terminal another window let go of.
+#[tauri::command]
+pub fn pty_attach(
+    pty: State<'_, PtyService>,
+    id: String,
+    on_output: Channel<PtyMessage>,
+) -> Result<(), ApiError> {
+    Ok(pty.attach(
+        &id,
+        Box::new(move |event| {
+            let _ = on_output.send(event.into());
+        }),
+    )?)
 }
 
 /// Every account.
@@ -575,12 +984,87 @@ pub async fn accounts_status(
     id: Uuid,
 ) -> Result<Option<AccountStatus>, ApiError> {
     let a = account(state.ready()?, id)?;
-    // Gemini and OpenCode have no status command: unknown, CLI or not.
-    if matches!(a.client, ClientKind::Gemini | ClientKind::OpenCode) {
+    // The others have no status command: unknown, CLI or not.
+    if !matches!(a.client, ClientKind::Claude | ClientKind::Codex) {
         return Ok(None);
     }
-    let cli = find_cli(a.client, None).ok_or(AdapterError::CliNotFound(a.client))?;
+    let cli = cli_of(&a.to_ref(), None)?;
     Ok(auth_status(&cli, &a.to_ref(), &[]).await?)
+}
+
+/// The models `id`'s CLI offers now; None when it only says so in a chat.
+#[tauri::command]
+pub async fn accounts_models(
+    state: State<'_, AppState>,
+    id: Uuid,
+) -> Result<Option<ModelList>, ApiError> {
+    let a = account(state.ready()?, id)?.to_ref();
+    Ok(models::list(&a, None, &[]).await?)
+}
+
+/// One agent as Settings › Accounts and agents and the chat menus show it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentInfo {
+    pub client: ClientKind,
+    pub installed: bool,
+    pub version: Option<String>,
+    /// The version its chat needs, when the installed one is older.
+    pub needs: Option<String>,
+    /// Can hold several accounts, each with its own folder.
+    pub several_accounts: bool,
+    /// What to type in the CLI to sign in, when opening it isn't enough.
+    pub login_slash: Option<String>,
+    /// Takes a message into a running turn; the others stop the turn first.
+    pub steers: bool,
+    /// A chat can go on in the CLI's own terminal.
+    pub terminal: bool,
+    pub docs: String,
+}
+
+/// Every agent, whether it is on this device and in which version. Each CLI is
+/// asked its version at the same time as the others.
+#[tauri::command]
+pub async fn agents_list() -> Vec<AgentInfo> {
+    let asked = agents::AGENTS.iter().map(|a| async move {
+        let cli = find_cli(a.client, None);
+        let version = match &cli {
+            Some(cli) => {
+                let env = account_env(a.client, cli, None);
+                child::version(a.client, cli, &env).await
+            }
+            None => None,
+        };
+        AgentInfo {
+            client: a.client,
+            installed: cli.is_some(),
+            needs: version
+                .as_deref()
+                .and_then(|v| agents::needs(a.client, v))
+                .map(String::from),
+            version,
+            several_accounts: !a.home.is_empty(),
+            login_slash: a.login_slash.map(String::from),
+            steers: !matches!(a.chat, agents::Chat::Acp(_)),
+            terminal: a.resume.is_some(),
+            docs: a.docs.into(),
+        }
+    });
+    futures_util::future::join_all(asked).await
+}
+
+/// Updates Claude Code and Codex with their own command, each only when nothing runs it; returns
+/// those whose version changed.
+#[tauri::command]
+pub async fn agents_update(state: State<'_, AppState>) -> Result<Vec<ClientKind>, ApiError> {
+    let ready = state.ready()?;
+    let busy: Vec<_> = ready
+        .sessions
+        .agents()
+        .into_iter()
+        .filter_map(|(id, ..)| Some(sessions::get(&ready.db, id).ok()??.client))
+        .collect();
+    Ok(crate::adapters::update::update_all(&busy).await)
 }
 
 /// What the setup dialog needs to know about one CLI on this device.
@@ -596,11 +1080,14 @@ pub struct ClientCheck {
 }
 
 /// Is `client` installed, and if not, which install method works here?
+/// With `update`, an installed CLI also gets its method: running it again
+/// installs the newest version.
 /// Runs off the main thread (`async`): the probe can take a few seconds.
 // shortcut: no cache, since probe runs only for missing CLIs on an explicit dialog open; add one if the dialog ever re-checks in a loop.
 #[tauri::command(async)]
-pub fn clients_check(client: ClientKind) -> ClientCheck {
-    if find_cli(client, None).is_some() {
+pub fn clients_check(client: ClientKind, update: bool) -> ClientCheck {
+    let installed = find_cli(client, None).is_some();
+    if installed && !update {
         return ClientCheck {
             installed: true,
             method: None,
@@ -610,7 +1097,7 @@ pub fn clients_check(client: ClientKind) -> ClientCheck {
     }
     let (method, node) = install::pick(client, &install::probe());
     ClientCheck {
-        installed: false,
+        installed,
         method,
         node,
         commands: install::methods(client, cfg!(windows))
@@ -631,6 +1118,7 @@ pub fn clients_install(
     rows: u16,
     on_output: Channel<PtyMessage>,
 ) -> Result<String, ApiError> {
+    crate::policy::check(client)?;
     let no_method = || ApiError::new("clients.no_method", "no install method without admin");
     let method = install::pick(client, &install::probe())
         .0
@@ -676,19 +1164,61 @@ pub fn accounts_login(
     on_output: Channel<PtyMessage>,
 ) -> Result<String, ApiError> {
     let a = account(state.ready()?, id)?;
-    let cli = find_cli(a.client, None).ok_or(AdapterError::CliNotFound(a.client))?;
+    let cli = cli_of(&a.to_ref(), None)?;
     let spec = login_command(&cli, &a.to_ref());
+    let home = a.host().map_or_else(home_dir, place::root);
     open_pty(
         &pty,
         &spec.program,
         &spec.args,
         &spec.env,
-        &home_dir(),
+        &home,
         cols,
         rows,
         on_output,
         None,
     )
+}
+
+/// The hidden sign-ins that wait for the browser, by account, and how each is stopped.
+#[derive(Default)]
+pub struct SignIns(Mutex<HashMap<Uuid, watch::Sender<bool>>>);
+
+/// Signs a Claude account of this computer in with no terminal: the CLI opens the browser.
+/// False when it did not finish. Starting again stops the one before.
+#[tauri::command]
+pub async fn accounts_sign_in(
+    state: State<'_, AppState>,
+    sign_ins: State<'_, SignIns>,
+    id: Uuid,
+) -> Result<bool, ApiError> {
+    let a = account(state.ready()?, id)?.to_ref();
+    // The others ask in the terminal, and a host would open the browser over there.
+    if a.client != ClientKind::Claude || a.host().is_some() {
+        return Err(ApiError::new(
+            "unknown",
+            "this account signs in in a terminal",
+        ));
+    }
+    let spec = login_command(&cli_of(&a, None)?, &a);
+    let (stop, stopped) = watch::channel(false);
+    if let Some(before) = sign_ins.0.lock().unwrap().insert(id, stop.clone()) {
+        before.send_replace(true);
+    }
+    let done = sign_in(spec, stopped, SIGN_IN_LIMIT).await;
+    let mut all = sign_ins.0.lock().unwrap();
+    if all.get(&id).is_some_and(|s| s.same_channel(&stop)) {
+        all.remove(&id);
+    }
+    Ok(done?)
+}
+
+/// Stops an account's hidden sign-in, if one waits.
+#[tauri::command]
+pub fn accounts_sign_in_stop(sign_ins: State<'_, SignIns>, id: Uuid) {
+    if let Some(stop) = sign_ins.0.lock().unwrap().remove(&id) {
+        stop.send_replace(true);
+    }
 }
 
 /// Every project.
@@ -703,6 +1233,16 @@ pub fn projects_reorder(state: State<'_, AppState>, ids: Vec<Uuid>) -> Result<()
     Ok(projects::reorder(&state.ready()?.db, &ids)?)
 }
 
+/// Calls a project something else; a blank name is refused.
+#[tauri::command]
+pub fn projects_rename(state: State<'_, AppState>, id: Uuid, name: String) -> Result<(), ApiError> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err(ApiError::new("project.no_name", "a project needs a name"));
+    }
+    Ok(projects::rename(&state.ready()?.db, id, name)?)
+}
+
 /// Adds a project folder.
 #[tauri::command]
 pub fn projects_add(state: State<'_, AppState>, path: PathBuf) -> Result<Project, ApiError> {
@@ -712,9 +1252,40 @@ pub fn projects_add(state: State<'_, AppState>, path: PathBuf) -> Result<Project
             format!("not a folder: {}", path.display()),
         ));
     }
-    let project = projects::add(&state.ready()?.db, &path)?;
+    add_project(&state, &path, crate::telemetry::AddMethod::Folder)
+}
+
+/// Copies a repository into a new folder of `parent` and adds it.
+#[tauri::command]
+pub async fn projects_clone(
+    state: State<'_, AppState>,
+    parent: PathBuf,
+    link: String,
+) -> Result<Project, ApiError> {
+    let path = projects::start::clone(&parent, &link).await?;
+    add_project(&state, &path, crate::telemetry::AddMethod::Clone)
+}
+
+/// Makes an empty folder in `parent` and adds it.
+#[tauri::command]
+pub async fn projects_create(
+    state: State<'_, AppState>,
+    parent: PathBuf,
+    name: String,
+) -> Result<Project, ApiError> {
+    let path = projects::start::empty(&parent, &name).await?;
+    add_project(&state, &path, crate::telemetry::AddMethod::Empty)
+}
+
+/// Adds the folder at `path`, and counts how it came.
+fn add_project(
+    state: &AppState,
+    path: &Path,
+    method: crate::telemetry::AddMethod,
+) -> Result<Project, ApiError> {
+    let project = projects::add(&state.ready()?.db, path)?;
     crate::telemetry::track(crate::telemetry::Event::ProjectAdded {
-        method: crate::telemetry::AddMethod::Folder,
+        method,
         // The folder or one above it holds the repository (a project may be a subfolder).
         is_git_repo: path.ancestors().any(|a| a.join(".git").exists()),
     });
@@ -748,12 +1319,13 @@ pub fn editor_open(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     editor_id: String,
     path: Option<String>,
 ) -> Result<(), ApiError> {
     // Same folder the git commands use: a session's worktree, else the project's folder.
-    let (dir, extra) = project_folder(state.ready()?, session_id, project_id)?;
-    crate::editors::open(&editor_id, &dir, path.as_deref(), &home_dir(), &extra)
+    let at = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    crate::editors::open(&editor_id, &at, path.as_deref())
 }
 
 /// Forgets a project (the folder is untouched).
@@ -794,15 +1366,55 @@ pub fn queue_remove(state: State<'_, AppState>, id: Uuid) -> Result<(), ApiError
 
 /// Shows an OS notification (texts come translated from the UI). Runs on the
 /// Rust side so the webview needs no notification permission. Failures are
-/// ignored: a missed notification must never break a send.
+/// ignored: a missed notification must never break a send. `open` is the tab a click shows.
 #[tauri::command]
-pub fn notify(app: tauri::AppHandle, title: String, body: String) {
+pub fn notify(
+    app: tauri::AppHandle,
+    title: String,
+    body: String,
+    sound: bool,
+    open: serde_json::Value,
+) {
     use tauri_plugin_notification::NotificationExt;
-    let _ = app.notification().builder().title(title).body(body).show();
+    let mut note = app
+        .notification()
+        .builder()
+        .title(title)
+        .body(body)
+        .extra(OPEN, open);
+    if sound {
+        note = note.sound(crate::sounds::SYSTEM);
+    }
+    let _ = note.show();
+}
+
+/// The name a notification keeps its tab under.
+const OPEN: &str = "open";
+
+/// Shows the tab a clicked notification is about. Registered at start: only notifications sent
+/// after that report clicks.
+pub fn open_on_click(app: &tauri::AppHandle) {
+    use tauri::Emitter;
+    use tauri_plugin_notification::NotificationExt;
+    let handle = app.clone();
+    let _ = app.notification().on_action(move |click| {
+        let Some(tab) = clicked(click) else { return };
+        // The main window knows which window has the tab.
+        let main = crate::windows::MAIN;
+        let _ = crate::windows::window_show(handle.clone(), main.into());
+        let ask = serde_json::json!({ "action": "open", "args": [tab] });
+        let _ = handle.emit_to(main, "windows://do", ask);
+    });
+}
+
+/// The tab a click asks for, if its notification is about one.
+fn clicked(click: &tauri_plugin_notification::ActionPerformed) -> Option<serde_json::Value> {
+    let tab = click.notification()?.extra().get(OPEN)?;
+    (!tab.is_null()).then(|| tab.clone())
 }
 
 /// Pushes a local change soon, so other devices see it without waiting for a poll.
-fn local_change(ready: &Ready) {
+pub(crate) fn local_change(ready: &Ready) {
     if let Some(p) = &ready.sync {
         p.signal(crate::sync::engine::Signal::LocalChange);
     }
@@ -872,13 +1484,49 @@ pub async fn sessions_create(
     Ok(r.sessions.create(new, &r.data_dir).await?)
 }
 
-/// Removes a session's worktree and branch (refused while it runs).
+/// Creates a session with a new worktree, telling `on_progress` how far it is.
+/// `sessions_create_cancel` with the same `key` stops it.
+#[tauri::command]
+pub async fn sessions_create_worktree(
+    state: State<'_, AppState>,
+    new: NewSession,
+    key: String,
+    on_progress: Channel<CreationProgress>,
+) -> Result<Session, ApiError> {
+    let r = state.ready()?;
+    // A closed window no longer listens; the creation goes on.
+    let tell = move |p| {
+        let _ = on_progress.send(p);
+    };
+    Ok(r.sessions
+        .create_watched(new, &r.data_dir, &key, tell)
+        .await?)
+}
+
+/// Stops the creation `key` and clears away what it made.
+#[tauri::command]
+pub fn sessions_create_cancel(state: State<'_, AppState>, key: String) -> Result<(), ApiError> {
+    state.ready()?.sessions.cancel_create(&key);
+    Ok(())
+}
+
+/// Removes a session's worktree and branch (refused while it runs), after the project's
+/// archive script when `run_archive` (`approved_once`: a "Run once" approval's hash).
 #[tauri::command]
 pub async fn sessions_delete_worktree(
     state: State<'_, AppState>,
     id: Uuid,
-) -> Result<(), ApiError> {
-    Ok(state.ready()?.sessions.delete_worktree(id).await?)
+    run_archive: bool,
+    approved_once: Option<String>,
+) -> Result<Vec<KeptBranch>, ApiError> {
+    let archive =
+        crate::hooks_commands::archive_script(&state, id, run_archive, approved_once.as_deref())
+            .await?;
+    Ok(state
+        .ready()?
+        .sessions
+        .delete_worktree(id, archive.as_deref())
+        .await?)
 }
 
 /// What `sessions_continue_here` returns: the new session and its first message.
@@ -962,20 +1610,90 @@ pub async fn sessions_delete(
     state: State<'_, AppState>,
     id: Uuid,
     remove_worktree: bool,
-) -> Result<(), ApiError> {
+    run_archive: bool,
+    approved_once: Option<String>,
+) -> Result<Vec<KeptBranch>, ApiError> {
+    let archive = if remove_worktree {
+        crate::hooks_commands::archive_script(&state, id, run_archive, approved_once.as_deref())
+            .await?
+    } else {
+        None
+    };
     let ready = state.ready()?;
-    ready.sessions.delete(id, remove_worktree).await?;
+    let kept = ready
+        .sessions
+        .delete(id, remove_worktree, archive.as_deref())
+        .await?;
     local_change(ready);
-    Ok(())
+    Ok(kept)
 }
 
-/// "Fork": a new chat that starts with this chat's conversation.
+/// "Fork": a new chat that starts with this chat's conversation. `exact`:
+/// fail when the CLI can't copy it (Continue in terminal / in chat). `before`:
+/// only up to that sent message (its number and text). `side`: a side chat
+/// with that title, for a question about this one.
 #[tauri::command]
-pub async fn sessions_fork(state: State<'_, AppState>, id: Uuid) -> Result<Session, ApiError> {
+pub async fn sessions_fork(
+    state: State<'_, AppState>,
+    id: Uuid,
+    exact: bool,
+    before: Option<(usize, String)>,
+    side: Option<String>,
+) -> Result<Session, ApiError> {
     let ready = state.ready()?;
-    let session = ready.sessions.fork(id).await?;
+    let how = Fork {
+        exact,
+        before,
+        side,
+    };
+    let session = ready.sessions.fork(id, how).await?;
     local_change(ready);
     Ok(session)
+}
+
+/// What "Rewind to here" on the chat's sent message number `index` (its text
+/// is `text`) would do to the files.
+#[tauri::command]
+pub async fn rewind_check(
+    state: State<'_, AppState>,
+    session_id: Uuid,
+    index: u32,
+    text: String,
+) -> Result<rewind::RewindCheck, ApiError> {
+    let sessions = &state.ready()?.sessions;
+    Ok(sessions
+        .rewind_check(session_id, index as usize, &text)
+        .await?)
+}
+
+/// Takes the chat back to just before that message, with its files when
+/// `files`. Returns the paths of what was attached to it, which may be sent again.
+#[tauri::command]
+pub async fn rewind_run(
+    state: State<'_, AppState>,
+    picked: State<'_, crate::attachments::Picked>,
+    session_id: Uuid,
+    index: u32,
+    text: String,
+    files: bool,
+) -> Result<Vec<PathBuf>, ApiError> {
+    let ready = state.ready()?;
+    let attached = ready
+        .sessions
+        .rewind(session_id, index as usize, &text, files)
+        .await?;
+    picked.grant(attached.clone());
+    local_change(ready);
+    Ok(attached)
+}
+
+/// Undoes the chat's last rewind, until another message is sent.
+#[tauri::command]
+pub async fn rewind_undo(state: State<'_, AppState>, session_id: Uuid) -> Result<(), ApiError> {
+    let ready = state.ready()?;
+    ready.sessions.rewind_undo(session_id).await?;
+    local_change(ready);
+    Ok(())
 }
 
 /// A project's sidebar sections, in order.
@@ -1042,6 +1760,60 @@ pub fn sessions_messages(
     Ok(messages::list(&state.ready()?.db, id)?)
 }
 
+/// The chats that were working when the app last ended. Told once, so a reload of the window
+/// does not go on with them again.
+#[tauri::command]
+pub fn sessions_cut_off(state: State<'_, AppState>) -> Result<Vec<Uuid>, ApiError> {
+    Ok(std::mem::take(&mut *state.ready()?.cut_off.lock().unwrap()))
+}
+
+/// Runs `action` on a chat's MCP servers (`/mcp`) and lists them; `None` = its CLI isn't running.
+#[tauri::command]
+pub async fn sessions_mcp(
+    state: State<'_, AppState>,
+    id: Uuid,
+    action: McpAction,
+) -> Result<Option<McpServers>, ApiError> {
+    match state.ready()?.sessions.mcp(id, &action).await {
+        // The CLI's own words say what is wrong with the server.
+        Err(ServiceError::Adapter(AdapterError::Protocol(m))) => {
+            Err(ApiError::new("mcp.failed", m))
+        }
+        other => Ok(other?),
+    }
+}
+
+/// Makes an MCP App's page ready for its frame; `None` = it isn't on this device.
+#[tauri::command]
+pub async fn mcp_app_open(
+    state: State<'_, AppState>,
+    file: String,
+    dark: bool,
+) -> Result<Option<McpAppView>, ApiError> {
+    let folder = state.ready()?.data_dir.join("attachments");
+    Ok(crate::mcp_frame::open(&folder, &file, dark))
+}
+
+/// Runs what an MCP App asked of its server, once the user allowed it.
+#[tauri::command]
+pub async fn sessions_mcp_app(
+    state: State<'_, AppState>,
+    id: Uuid,
+    server: String,
+    request: McpAppRequest,
+) -> Result<serde_json::Value, ApiError> {
+    let r = state.ready()?;
+    match r.sessions.mcp_app(id, &server, &request).await {
+        Ok(Some(answer)) => Ok(answer),
+        // The page gets these words, not the user.
+        Ok(None) => Err(ApiError::new("mcp.failed", "The agent is not running.")),
+        Err(ServiceError::Adapter(AdapterError::Protocol(m))) => {
+            Err(ApiError::new("mcp.failed", m))
+        }
+        Err(e) => Err(e.into()),
+    }
+}
+
 /// Sends a message; the session's events stream to `on_event`.
 #[tauri::command]
 pub async fn sessions_send(
@@ -1051,22 +1823,172 @@ pub async fn sessions_send(
     attachments: Option<Vec<crate::attachments::AttachmentSource>>,
     picked: State<'_, crate::attachments::Picked>,
     on_event: Channel<AgentEvent>,
+    view: tauri::Webview,
 ) -> Result<(), ApiError> {
     let r = state.ready()?;
-    let attachments = attachments.unwrap_or_default();
-    picked.check(&attachments)?;
-    let sink = Arc::new(move |e: &AgentEvent| {
-        let _ = on_event.send(e.clone());
-    });
+    let sink = crate::windows::sink(&view, id, on_event);
+    // A message sent again names the chat's own copies, which are already in place.
+    let (mut saved, new) = own_copies(r, id, attachments.unwrap_or_default())?;
     // Copied before sending, so the stored message points at files that exist.
-    let (home, extra) = (home_dir(), [r.data_dir.clone()]);
-    let saved = crate::attachments::save(
-        &r.data_dir.join("attachments").join(id.to_string()),
-        &attachments,
-        &|p| files::is_private(p, &home, &extra),
-    )?;
+    saved.extend(save_attachments(r, &picked, id, new)?);
     // A failed send keeps its copies: the user message is already stored and shows them.
     Ok(r.sessions.send_with(id, &text, saved, sink).await?)
+}
+
+/// Splits a message's files into those this chat already sent (its own copies) and the others.
+fn own_copies(
+    r: &Ready,
+    session_id: Uuid,
+    sources: Vec<crate::attachments::AttachmentSource>,
+) -> Result<
+    (
+        Vec<crate::attachments::AttachmentRef>,
+        Vec<crate::attachments::AttachmentSource>,
+    ),
+    ApiError,
+> {
+    let dir = r.data_dir.join("attachments").join(session_id.to_string());
+    let own = |s: &crate::attachments::AttachmentSource| matches!(s, crate::attachments::AttachmentSource::Path { path } if path.starts_with(&dir));
+    let (mut found, mut others) = (Vec::new(), Vec::new());
+    if !sources.iter().any(own) {
+        return Ok((found, sources));
+    }
+    // Only what a stored message names: a path alone proves nothing.
+    let sent: Vec<_> = sessions::messages::list(&r.db, session_id)?
+        .into_iter()
+        .filter_map(|m| match m.event {
+            AgentEvent::UserMessage { attachments, .. } => Some(attachments),
+            _ => None,
+        })
+        .flatten()
+        .collect();
+    for source in sources {
+        let known = match &source {
+            crate::attachments::AttachmentSource::Path { path } => {
+                sent.iter().find(|a| a.path.as_ref() == Some(path))
+            }
+            crate::attachments::AttachmentSource::Bytes { .. } => None,
+        };
+        match known {
+            Some(a) => found.push(a.clone()),
+            None => others.push(source),
+        }
+    }
+    Ok((found, others))
+}
+
+/// Copies a message's files into the chat's own folder, after checking the user picked them.
+fn save_attachments(
+    r: &Ready,
+    picked: &crate::attachments::Picked,
+    session_id: Uuid,
+    sources: Vec<crate::attachments::AttachmentSource>,
+) -> Result<Vec<crate::attachments::AttachmentRef>, ApiError> {
+    picked.check(&sources)?;
+    let (home, extra) = (home_dir(), [r.data_dir.clone()]);
+    Ok(crate::attachments::save(
+        &r.data_dir.join("attachments").join(session_id.to_string()),
+        &sources,
+        &|p| files::is_private(p, &home, &extra),
+    )?)
+}
+
+/// Every follow-up waiting in a chat's queue.
+#[tauri::command]
+pub fn follow_ups_list(state: State<'_, AppState>) -> Result<Vec<FollowUp>, ApiError> {
+    Ok(followups::list(&state.ready()?.db)?)
+}
+
+/// Queues a message until the chat's turn ends.
+#[tauri::command]
+pub fn follow_ups_add(
+    state: State<'_, AppState>,
+    session_id: Uuid,
+    text: String,
+    attachments: Vec<crate::attachments::AttachmentSource>,
+    picked: State<'_, crate::attachments::Picked>,
+) -> Result<FollowUp, ApiError> {
+    let r = state.ready()?;
+    let saved = save_attachments(r, &picked, session_id, attachments)?;
+    Ok(followups::add(&r.db, session_id, &text, saved)?)
+}
+
+/// Changes a waiting message. A file it already had is named by its copy's path.
+#[tauri::command]
+pub fn follow_ups_update(
+    state: State<'_, AppState>,
+    id: Uuid,
+    text: String,
+    attachments: Vec<crate::attachments::AttachmentSource>,
+    picked: State<'_, crate::attachments::Picked>,
+) -> Result<(), ApiError> {
+    let r = state.ready()?;
+    // Sent or deleted meanwhile: said, or the edit would be lost without a word.
+    let Some(old) = followups::get(&r.db, id)? else {
+        return Err(ServiceError::NotFound(id).into());
+    };
+    let mut files = Vec::new();
+    for source in attachments {
+        let kept = match &source {
+            crate::attachments::AttachmentSource::Path { path } => old
+                .attachments
+                .iter()
+                .find(|a| a.path.as_ref() == Some(path)),
+            crate::attachments::AttachmentSource::Bytes { .. } => None,
+        };
+        match kept {
+            Some(a) => files.push(a.clone()),
+            None => files.extend(save_attachments(r, &picked, old.session_id, vec![source])?),
+        }
+    }
+    if files.len() > crate::attachments::MAX_COUNT {
+        return Err(crate::attachments::AttachmentError::TooMany.into());
+    }
+    Ok(followups::update(&r.db, id, &text, &files)?)
+}
+
+/// Deletes a waiting message.
+#[tauri::command]
+pub fn follow_ups_remove(state: State<'_, AppState>, id: Uuid) -> Result<(), ApiError> {
+    Ok(followups::remove(&state.ready()?.db, &[id])?)
+}
+
+/// Puts a chat's waiting messages in the order of `ids`.
+#[tauri::command]
+pub fn follow_ups_reorder(
+    state: State<'_, AppState>,
+    session_id: Uuid,
+    ids: Vec<Uuid>,
+) -> Result<(), ApiError> {
+    Ok(followups::reorder(&state.ready()?.db, session_id, &ids)?)
+}
+
+/// Holds or releases a chat's queue.
+#[tauri::command]
+pub fn follow_ups_pause(
+    state: State<'_, AppState>,
+    session_id: Uuid,
+    paused: bool,
+) -> Result<(), ApiError> {
+    Ok(followups::set_paused(
+        &state.ready()?.db,
+        Some(session_id),
+        paused,
+    )?)
+}
+
+/// Sends waiting messages as one, into the running turn if there is one.
+#[tauri::command]
+pub async fn follow_ups_send(
+    state: State<'_, AppState>,
+    session_id: Uuid,
+    ids: Vec<Uuid>,
+    on_event: Channel<AgentEvent>,
+    view: tauri::Webview,
+) -> Result<(), ApiError> {
+    let sink = crate::windows::sink(&view, session_id, on_event);
+    let r = state.ready()?;
+    Ok(r.sessions.send_follow_ups(session_id, &ids, sink).await?)
 }
 
 /// Saves a pasted or dropped file for sending. The bytes come as the raw
@@ -1100,9 +2022,13 @@ pub async fn attachments_stage(
 /// Copies a file dropped or pasted on a terminal from outside Nexum into the
 /// drop folder (the webview has its bytes, not its path) and returns the copy's
 /// path, which the terminal types at the prompt. Bytes and name come as in
-/// [`attachments_stage`]; any type, up to [`crate::drops::MAX_DROP`].
+/// [`attachments_stage`]; any type, up to [`crate::drops::MAX_DROP`]. For the terminal of a chat
+/// on a host, the copy is made there.
 #[tauri::command]
-pub async fn terminal_drop_stage(request: tauri::ipc::Request<'_>) -> Result<PathBuf, ApiError> {
+pub async fn terminal_drop_stage(
+    request: tauri::ipc::Request<'_>,
+    state: State<'_, AppState>,
+) -> Result<PathBuf, ApiError> {
     let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
         return Err(ApiError::new(
             "command.bad_path",
@@ -1118,18 +2044,39 @@ pub async fn terminal_drop_stage(request: tauri::ipc::Request<'_>) -> Result<Pat
         .and_then(|v| v.to_str().ok())
         .map(crate::attachments::percent_decode)
         .unwrap_or_default();
+    let chat = request.headers().get("x-session");
+    let chat = chat.and_then(|v| v.to_str().ok()?.parse::<Uuid>().ok());
+    if chat.is_some() {
+        let at = project_folder(state.ready()?, chat, None, None)?;
+        if place::host(&at.dir).is_some() {
+            let done = at.run(Op::Drop { name }, bytes.clone()).await?;
+            return Ok(done.path.into());
+        }
+    }
     crate::drops::stage(&crate::drops::root(), &name, bytes)
         .map_err(|e| ApiError::new("drop.failed", e.to_string()))
 }
 
 /// An attachment's bytes, for showing it in the chat. Only files in Nexum's
-/// attachments folder can be read.
+/// attachments folder, and images the user picked, can be read.
 #[tauri::command]
 pub async fn attachments_read(
     state: State<'_, AppState>,
+    picked: State<'_, crate::attachments::Picked>,
     path: PathBuf,
 ) -> Result<tauri::ipc::Response, ApiError> {
-    let bytes = crate::attachments::read(&state.ready()?.data_dir, &path)?;
+    let data_dir = &state.ready()?.data_dir;
+    let bytes = match crate::attachments::read(data_dir, &path) {
+        // The user picked this one from disk: its thumbnail, before it is sent.
+        Err(crate::attachments::AttachmentError::Outside)
+            if picked
+                .check(&[crate::attachments::AttachmentSource::Path { path: path.clone() }])
+                .is_ok() =>
+        {
+            crate::attachments::read_picked(&path)?
+        }
+        read => read?,
+    };
     Ok(tauri::ipc::Response::new(bytes))
 }
 
@@ -1148,38 +2095,58 @@ pub async fn sessions_answer_permission(
         .await?)
 }
 
+/// Answers what the agent asked: one list per question, empty for a skipped one.
+#[tauri::command]
+pub async fn sessions_answer_question(
+    state: State<'_, AppState>,
+    id: Uuid,
+    request_id: String,
+    answers: Vec<Vec<String>>,
+) -> Result<(), ApiError> {
+    Ok(state
+        .ready()?
+        .sessions
+        .answer_question(id, &request_id, answers)
+        .await?)
+}
+
 /// Ends a session's CLI process.
 #[tauri::command]
 pub async fn sessions_stop(state: State<'_, AppState>, id: Uuid) -> Result<(), ApiError> {
     Ok(state.ready()?.sessions.stop(id).await?)
 }
 
+/// Ends the agents idle for `minutes`; the next message to each starts it again.
+#[tauri::command]
+pub async fn sessions_stop_idle(state: State<'_, AppState>, minutes: u32) -> Result<(), ApiError> {
+    let limit = std::time::Duration::from_secs(u64::from(minutes) * 60);
+    state.ready()?.sessions.stop_idle(limit).await;
+    Ok(())
+}
+
 /// Opens a session in the CLI view: the real CLI, interactive, in a PTY,
-/// resuming the chat's conversation. When it exits the chat may send again.
+/// resuming the chat's conversation. When it exits the chat may send again. `tab` as in
+/// [`pty_open_shell`].
+#[allow(clippy::too_many_arguments)]
 #[tauri::command]
 pub async fn sessions_open_cli(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
     pty: State<'_, PtyService>,
+    background: State<'_, Background>,
     id: Uuid,
+    prompt: Option<String>,
+    tab: Option<String>,
     cols: u16,
     rows: u16,
     on_output: Channel<PtyMessage>,
 ) -> Result<String, ApiError> {
     let sessions = &state.ready()?.sessions;
-    let launch = sessions.open_cli(id).await?;
+    let launch = sessions.open_cli(id, prompt).await?;
     let token = launch.token;
-    let on_exit = Box::new(move || {
-        let app = app.clone();
-        tauri::async_runtime::spawn(async move {
-            use tauri::Manager;
-            if let Ok(ready) = &app.state::<AppState>().0 {
-                // Only this view's exit: a newer view of the session may be open.
-                let _ = ready.sessions.close_cli(id, Some(token)).await;
-            }
-        });
-    });
-    let opened = open_pty(
+    let opened = open_lasting(
+        &background,
+        tab,
         &pty,
         &launch.spec.program,
         &launch.spec.args,
@@ -1188,19 +2155,48 @@ pub async fn sessions_open_cli(
         cols,
         rows,
         on_output,
-        Some(on_exit),
+        Some(close_view(app, id, token)),
     );
     if opened.is_err() {
         // No terminal means no CLI view: don't leave the chat blocked.
-        sessions.close_cli(id, Some(token)).await?;
+        sessions.close_cli(id, Some(token), &home_dir()).await?;
     }
     opened
 }
 
-/// Marks the CLI view closed (the frontend killed its terminal).
+/// Goes on with another account of the same CLI (its usage limit is used up); `left` is how much
+/// of that account's limit is left, for the note in the chat.
+#[tauri::command]
+pub async fn sessions_switch_account(
+    state: State<'_, AppState>,
+    id: Uuid,
+    account_id: Uuid,
+    left: Option<f64>,
+) -> Result<(), ApiError> {
+    let sessions = &state.ready()?.sessions;
+    Ok(sessions
+        .switch_account(id, account_id, left, &home_dir())
+        .await?)
+}
+
+/// The usage limit a chat open as a terminal stopped at since then (Unix ms), if it did.
+#[tauri::command]
+pub async fn sessions_cli_limit(
+    state: State<'_, AppState>,
+    id: Uuid,
+    since: f64,
+) -> Result<Option<AgentEvent>, ApiError> {
+    Ok(state.ready()?.sessions.cli_limit(id, since, &home_dir())?)
+}
+
+/// Marks the CLI view closed (the frontend killed its terminal, or it ended).
 #[tauri::command]
 pub async fn sessions_close_cli(state: State<'_, AppState>, id: Uuid) -> Result<(), ApiError> {
-    Ok(state.ready()?.sessions.close_cli(id, None).await?)
+    Ok(state
+        .ready()?
+        .sessions
+        .close_cli(id, None, &home_dir())
+        .await?)
 }
 
 /// The folder a git command works in: the session's (its worktree, else
@@ -1209,13 +2205,52 @@ pub(crate) fn git_dir(
     ready: &Ready,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<&str>,
 ) -> Result<PathBuf, ApiError> {
-    if let Some(id) = session_id {
+    let dir = if let Some(id) = session_id {
         let session = sessions::get(&ready.db, id)?.ok_or(ServiceError::NotFound(id))?;
-        return Ok(ready.sessions.work_dir(&session)?);
+        ready.sessions.work_dir(&session)?
+    } else {
+        let id = project_id.ok_or_else(|| ApiError::new("session.not_found", "no target"))?;
+        project_dir(ready, id)?
+    };
+    match repo {
+        Some(name) => Ok(repos::inside(&dir, name).ok_or(git::GitError::NotRepo)?),
+        None => Ok(dir),
     }
-    let id = project_id.ok_or_else(|| ApiError::new("session.not_found", "no target"))?;
-    project_dir(ready, id)
+}
+
+/// The repositories in a folder that is not one: a task folder's, or a project folder's.
+fn repos_in(ready: &Ready, session_id: Option<Uuid>, dir: &Path) -> Result<Vec<String>, ApiError> {
+    if let Some(id) = session_id
+        && let Some(s) = sessions::get(&ready.db, id)?
+        && !s.repos.is_empty()
+    {
+        return Ok(s.repos);
+    }
+    Ok(repos::find(dir))
+}
+
+/// The repositories in a project's folder; none when it is a repository itself.
+#[tauri::command]
+pub async fn projects_repos(
+    state: State<'_, AppState>,
+    project_id: Uuid,
+) -> Result<Vec<repos::ProjectRepo>, ApiError> {
+    let ready = state.ready()?;
+    let chosen = projects::hooks::settings(&ready.db, project_id)?.repos;
+    Ok(repos::list(&project_dir(ready, project_id)?, &chosen).await)
+}
+
+/// The project's worktrees that Nexum didn't make.
+#[tauri::command]
+pub async fn projects_other_worktrees(
+    state: State<'_, AppState>,
+    project_id: Uuid,
+) -> Result<Vec<git::others::OtherWorktree>, ApiError> {
+    let ready = state.ready()?;
+    let own = ready.data_dir.join("worktrees");
+    Ok(git::others::list(&project_dir(ready, project_id)?, &own).await?)
 }
 
 /// The git state of a session's or a project's folder; None if not a repo.
@@ -1224,20 +2259,47 @@ pub async fn git_status(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
 ) -> Result<Option<git::GitStatus>, ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
     Ok(git::source_control::status_full(&dir).await?)
 }
 
 /// The project files the composer's `@` picker offers; None if not a repo.
+/// With `ignored`, the files git ignores instead.
 #[tauri::command]
 pub async fn git_files(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
+    ignored: Option<bool>,
 ) -> Result<Option<Vec<String>>, ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
-    Ok(git::files(&dir).await?)
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
+    let ignored = ignored.unwrap_or_default();
+    if let Some(found) = git::files(&dir).await? {
+        return Ok(Some(if ignored {
+            git::ignored_files(&dir).await?
+        } else {
+            found
+        }));
+    }
+    let names = repos_in(state.ready()?, session_id, &dir)?;
+    if names.is_empty() {
+        return Ok(None);
+    }
+    let mut all = Vec::new();
+    for name in names {
+        let sub = dir.join(&name);
+        let found = if ignored {
+            git::ignored_files(&sub).await?
+        } else {
+            git::files(&sub).await?.unwrap_or_default()
+        };
+        all.extend(found.into_iter().map(|f| format!("{name}/{f}")));
+    }
+    all.truncate(git::MAX_FILES);
+    Ok(Some(all))
 }
 
 /// Lines changed in a project's own folder, for the sidebar.
@@ -1247,7 +2309,17 @@ pub async fn git_counts(
     project_id: Uuid,
 ) -> Result<Option<git::DiffCounts>, ApiError> {
     let dir = project_dir(state.ready()?, project_id)?;
-    Ok(git::diff_counts(&dir, None).await?)
+    if let Some(counts) = git::diff_counts(&dir, None).await? {
+        return Ok(Some(counts));
+    }
+    let names = repos::find(&dir);
+    let mut all = git::DiffCounts::default();
+    for name in &names {
+        if let Some(one) = git::diff_counts(&dir.join(name), None).await? {
+            all.add(&one);
+        }
+    }
+    Ok((!names.is_empty()).then_some(all))
 }
 
 /// Lines changed in a session's worktree since it left the project folder's
@@ -1260,12 +2332,30 @@ pub async fn git_worktree_counts(
     let ready = state.ready()?;
     let session =
         sessions::get(&ready.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
+    if !session.repos.is_empty() {
+        let mut all = git::DiffCounts::default();
+        let project = project_dir(ready, session.project_id)?;
+        for c in repos::checkouts(&ready.db, &session, &project)? {
+            let base = match c.base {
+                Some(b) => Some(b),
+                None => git::status(&c.repo).await?.and_then(|s| s.branch),
+            };
+            if let Some(one) = git::diff_counts(&c.path, base.as_deref()).await? {
+                all.add(&one);
+            }
+        }
+        return Ok(Some(all));
+    }
     let dir = ready.sessions.work_dir(&session)?;
-    // The base is the project folder's branch, as for Open PR and Merge. Detached (no branch):
-    // the worktree's own HEAD counts instead, so only uncommitted work shows.
-    let base = git::status(&project_dir(ready, session.project_id)?)
-        .await?
-        .and_then(|s| s.branch);
+    // What the worktree started from, while that is still there; else the project folder's
+    // branch, as for Open PR and Merge. Detached (no branch): the worktree's own HEAD counts
+    // instead, so only uncommitted work shows.
+    let base = match &session.base {
+        Some(b) if git::branches::commit_of(&dir, b).await.is_some() => Some(b.clone()),
+        _ => git::status(&project_dir(ready, session.project_id)?)
+            .await?
+            .and_then(|s| s.branch),
+    };
     Ok(git::diff_counts(&dir, base.as_deref()).await?)
 }
 
@@ -1274,11 +2364,12 @@ pub async fn git_worktree_counts(
 pub async fn git_write_message(
     state: State<'_, AppState>,
     session_id: Uuid,
+    repo: Option<String>,
 ) -> Result<String, ApiError> {
     Ok(state
         .ready()?
         .sessions
-        .write_commit_message(session_id)
+        .write_commit_message(session_id, repo.as_deref())
         .await?)
 }
 
@@ -1299,49 +2390,6 @@ pub fn tasks_stop(state: State<'_, AppState>, id: Uuid) -> Result<(), ApiError> 
 #[tauri::command]
 pub fn tasks_dismiss(state: State<'_, AppState>, id: Uuid) -> Result<(), ApiError> {
     state.ready()?.sessions.tasks.dismiss(id);
-    Ok(())
-}
-
-/// One changed file's chunks in the target folder, for the Review screen.
-#[tauri::command]
-pub async fn review_diff(
-    state: State<'_, AppState>,
-    session_id: Option<Uuid>,
-    project_id: Option<Uuid>,
-    path: String,
-) -> Result<git::review::FileDiff, ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
-    Ok(git::review::file_diff(&dir, &path).await?)
-}
-
-/// Keeps, unkeeps or undoes one chunk with the patch `review_diff` gave it.
-#[tauri::command]
-pub async fn review_apply(
-    state: State<'_, AppState>,
-    session_id: Option<Uuid>,
-    project_id: Option<Uuid>,
-    patch: String,
-    action: git::review::Action,
-) -> Result<(), ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
-    Ok(git::review::apply(&dir, &patch, action).await?)
-}
-
-/// Keeps (`undo` false) or undoes a whole file.
-#[tauri::command]
-pub async fn review_file(
-    state: State<'_, AppState>,
-    session_id: Option<Uuid>,
-    project_id: Option<Uuid>,
-    path: String,
-    undo: bool,
-) -> Result<(), ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
-    if undo {
-        git::review::undo_file(&dir, &path).await?;
-    } else {
-        git::review::keep_file(&dir, &path).await?;
-    }
     Ok(())
 }
 
@@ -1382,20 +2430,60 @@ pub async fn git_merge_worktree(
     Ok(git::merge::merge(&project, &branch).await?)
 }
 
-/// Pushes a session's worktree branch and opens a PR into the project
-/// folder's branch with gh; returns the PR's URL.
+/// The branch a worktree session's pull request goes into: the one it was made from, else the
+/// project folder's; None when neither is a branch.
+pub(crate) async fn pr_base(
+    ready: &Ready,
+    session_id: Uuid,
+    project: &Path,
+) -> Result<Option<String>, ApiError> {
+    let made_from = sessions::get(&ready.db, session_id)?.and_then(|s| s.base);
+    if let Some(branch) = made_from.as_deref().and_then(git::branches::branch_of) {
+        return Ok(Some(branch.to_owned()));
+    }
+    Ok(git::status(project).await?.and_then(|s| s.branch))
+}
+
+/// The branches a new worktree of the project can start from, newest first.
+#[tauri::command]
+pub async fn git_branches(
+    state: State<'_, AppState>,
+    project_id: Uuid,
+    repo: Option<String>,
+    host: Option<Uuid>,
+) -> Result<Vec<git::branches::Branch>, ApiError> {
+    let ready = state.ready()?;
+    let dir = match host {
+        Some(host) => ready.sessions.repo(project_id, Some(host))?,
+        None => git_dir(ready, None, Some(project_id), repo.as_deref())?,
+    };
+    Ok(git::branches::list(&dir).await?)
+}
+
+/// The title of the issue or pull request at `url`, from the user's gh or glab; None when
+/// they can't tell.
+#[tauri::command]
+pub async fn link_title(
+    state: State<'_, AppState>,
+    project_id: Uuid,
+    url: String,
+) -> Result<Option<String>, ApiError> {
+    let dir = project_dir(state.ready()?, project_id)?;
+    Ok(git::links::title(&dir, &url).await)
+}
+
+/// Pushes a session's worktree branch and opens a PR into the branch it was made from, or
+/// the project folder's, with gh; returns the PR's URL.
 #[tauri::command]
 pub async fn git_open_pr(state: State<'_, AppState>, session_id: Uuid) -> Result<String, ApiError> {
-    let (branch, path, project) = worktree_parts(state.ready()?, session_id).await?;
-    let base = git::status(&project)
-        .await?
-        .and_then(|s| s.branch)
-        .ok_or_else(|| {
-            ApiError::new(
-                "git.detached",
-                "the project folder has no branch checked out",
-            )
-        })?;
+    let ready = state.ready()?;
+    let (branch, path, project) = worktree_parts(ready, session_id).await?;
+    let base = pr_base(ready, session_id, &project).await?.ok_or_else(|| {
+        ApiError::new(
+            "git.detached",
+            "the project folder has no branch checked out",
+        )
+    })?;
     Ok(git::pr::open(&path, &branch, &base).await?)
 }
 
@@ -1405,9 +2493,10 @@ pub async fn git_merge_end(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     abort: bool,
 ) -> Result<(), ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
     if abort {
         git::merge::abort(&dir).await?;
     } else {
@@ -1422,25 +2511,28 @@ pub async fn conflict_file(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     path: String,
 ) -> Result<git::merge::ConflictFile, ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
     Ok(git::merge::conflict_file(&dir, &path).await?)
 }
 
 /// Resolves conflict `index` of a file (or, with no index, the whole file)
 /// with one side.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn conflict_resolve(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     path: String,
     index: Option<usize>,
     seen: Option<git::merge::Seen>,
     side: git::merge::Side,
 ) -> Result<(), ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
     match index {
         Some(i) => git::merge::resolve(&dir, &path, i, seen, side).await?,
         None => git::merge::resolve_file(&dir, &path, side).await?,
@@ -1450,7 +2542,7 @@ pub async fn conflict_resolve(
 
 /// Whether `url` may be opened: a web address (http or https with a host),
 /// never `file:`, `javascript:` or another app's scheme.
-fn link_allowed(url: &str) -> bool {
+pub(crate) fn link_allowed(url: &str) -> bool {
     tauri::Url::parse(url)
         .map(|u| matches!(u.scheme(), "http" | "https") && u.host().is_some())
         .unwrap_or(false)
@@ -1472,33 +2564,26 @@ pub fn open_link(app: tauri::AppHandle, url: String) -> Result<(), ApiError> {
         .map_err(|e| ApiError::new("unknown", e.to_string()))
 }
 
-/// The project file `path` of the target, refusing files outside it or in a
-/// CLI's private folders.
-fn project_file(
+/// A session's or project's folder, with the private folders `files` must refuse besides the
+/// CLIs' own: Nexum's data folder and every account's.
+pub(crate) fn project_folder(
     r: &Ready,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
-    path: &str,
-) -> Result<PathBuf, ApiError> {
-    let (dir, extra) = project_folder(r, session_id, project_id)?;
-    Ok(files::resolve(&dir, path, &home_dir(), &extra)?)
-}
-
-/// A session's or project's folder, and the private folders `files` must
-/// refuse besides the CLIs' own: Nexum's data folder and every account's.
-fn project_folder(
-    r: &Ready,
-    session_id: Option<Uuid>,
-    project_id: Option<Uuid>,
-) -> Result<(PathBuf, Vec<PathBuf>), ApiError> {
-    let dir = git_dir(r, session_id, project_id)?;
+    repo: Option<&str>,
+) -> Result<Folder, ApiError> {
+    let dir = git_dir(r, session_id, project_id, repo)?;
     let mut extra = vec![r.data_dir.clone()];
     extra.extend(
         accounts::list(&r.db)?
             .into_iter()
             .filter_map(|a| a.config_dir),
     );
-    Ok((dir, extra))
+    Ok(Folder {
+        dir,
+        home: home_dir(),
+        extra,
+    })
 }
 
 /// Lines containing `query` in a session's or project's files (not in private
@@ -1508,83 +2593,140 @@ pub async fn search_project(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     query: String,
+    how: Option<git::SearchHow>,
 ) -> Result<Option<Vec<git::Match>>, ApiError> {
-    let (dir, extra) = project_folder(state.ready()?, session_id, project_id)?;
+    let mut how = how.unwrap_or_default();
+    let at = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    let dir = &at.dir;
     if query.trim().is_empty() {
         return Ok(Some(Vec::new()));
     }
-    let home = home_dir();
-    if files::is_private(&dir, &home, &extra) {
-        return Ok(Some(Vec::new()));
-    }
     // git never opens a CLI's folder; the filter below is a second guard (rule 2).
-    let exclude = files::private_within(&dir, &home, &extra);
-    let Some(found) = git::grep(&dir, &query, &exclude).await? else {
-        return Ok(None);
+    let exclude = match at.run(Op::Closed, vec![]).await {
+        Err(files::FileError::Private) => return Ok(Some(Vec::new())),
+        other => other?.names,
     };
-    let mut private = std::collections::HashMap::new();
-    Ok(Some(
-        found
-            .into_iter()
-            .filter(|m| {
-                !*private
-                    .entry(m.path.clone())
-                    .or_insert_with(|| files::is_private(&dir.join(&m.path), &home, &extra))
-            })
-            .collect(),
-    ))
+    let found = match git::grep(dir, &query, &how, &exclude).await? {
+        Some(found) => found,
+        None => {
+            let names = repos_in(state.ready()?, session_id, dir)?;
+            if names.is_empty() {
+                return Ok(None);
+            }
+            let mut all = Vec::new();
+            // A folder's path starts with its repository's name here.
+            let folder = how.folder.take();
+            for name in names {
+                how.folder = match folder
+                    .as_deref()
+                    .map(|f| f.split_once('/').unwrap_or((f, "")))
+                {
+                    Some((repo, _)) if repo != name => continue,
+                    Some((_, rest)) if !rest.is_empty() => Some(rest.to_string()),
+                    _ => None,
+                };
+                let repo = Folder {
+                    dir: dir.join(&name),
+                    ..at.clone()
+                };
+                let exclude = match repo.run(Op::Closed, vec![]).await {
+                    Err(files::FileError::Private) => continue,
+                    other => other?.names,
+                };
+                let found = git::grep(&repo.dir, &query, &how, &exclude)
+                    .await?
+                    .unwrap_or_default();
+                all.extend(found.into_iter().map(|m| git::Match {
+                    path: format!("{name}/{}", m.path),
+                    ..m
+                }));
+            }
+            all.truncate(git::MAX_MATCHES);
+            all
+        }
+    };
+    let mut paths: Vec<String> = found.iter().map(|m| m.path.clone()).collect();
+    paths.dedup();
+    let private = at.run(Op::Private { paths }, vec![]).await?.names;
+    let open = |m: &git::Match| !private.contains(&m.path);
+    Ok(Some(found.into_iter().filter(open).collect()))
 }
 
 /// One of a session's or project's files as text, for the right panel's preview.
 #[tauri::command]
-pub fn files_read(
+pub async fn files_read(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     path: String,
 ) -> Result<String, ApiError> {
-    let (dir, extra) = project_folder(state.ready()?, session_id, project_id)?;
-    Ok(files::read_text(&dir, &path, &home_dir(), &extra)?)
+    let at = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    let kind = Kind::Text;
+    let bytes = at.run(Op::Read { path, kind }, vec![]).await?.bytes;
+    Ok(String::from_utf8(bytes).map_err(|_| files::FileError::NotText)?)
 }
 
 /// One of a session's or project's images as raw bytes, for a Markdown preview.
 #[tauri::command]
-pub fn files_read_image(
+pub async fn files_read_image(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     path: String,
 ) -> Result<tauri::ipc::Response, ApiError> {
-    let (dir, extra) = project_folder(state.ready()?, session_id, project_id)?;
-    let bytes = files::read_image(&dir, &path, &home_dir(), &extra)?;
-    Ok(tauri::ipc::Response::new(bytes))
+    let at = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    let kind = Kind::Image;
+    let done = at.run(Op::Read { path, kind }, vec![]).await?;
+    Ok(tauri::ipc::Response::new(done.bytes))
 }
 
 /// A project PDF's bytes for the file panel's viewer (as raw bytes, not JSON).
 #[tauri::command]
-pub fn files_read_pdf(
+pub async fn files_read_pdf(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     path: String,
 ) -> Result<tauri::ipc::Response, ApiError> {
-    let (dir, extra) = project_folder(state.ready()?, session_id, project_id)?;
-    let bytes = files::read_pdf(&dir, &path, &home_dir(), &extra)?;
-    Ok(tauri::ipc::Response::new(bytes))
+    let at = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    let kind = Kind::Pdf;
+    let done = at.run(Op::Read { path, kind }, vec![]).await?;
+    Ok(tauri::ipc::Response::new(done.bytes))
+}
+
+/// A sound, a video or a big table as raw bytes, for the file panel.
+#[tauri::command]
+pub async fn files_read_data(
+    state: State<'_, AppState>,
+    session_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+    repo: Option<String>,
+    path: String,
+) -> Result<tauri::ipc::Response, ApiError> {
+    let at = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    let kind = Kind::Data;
+    let done = at.run(Op::Read { path, kind }, vec![]).await?;
+    Ok(tauri::ipc::Response::new(done.bytes))
 }
 
 /// Opens one of a session's or project's files in the OS default app.
 #[tauri::command]
-pub fn open_project_file(
+pub async fn open_project_file(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     path: String,
 ) -> Result<(), ApiError> {
     use tauri_plugin_opener::OpenerExt;
-    let file = project_file(state.ready()?, session_id, project_id, &path)?;
+    let at = project_folder(state.ready()?, session_id, project_id, repo.as_deref())?;
+    let file = at.here()?.file(&path).await?;
     app.opener()
         .open_path(file.to_string_lossy(), None::<&str>)
         .map_err(|e| ApiError::new("unknown", e.to_string()))
@@ -1636,31 +2778,15 @@ pub struct UndoDiff {
 /// reports absolute paths; each must be a file inside the chat's folder that
 /// is not private, and nothing is written unless every file still matches.
 #[tauri::command]
-pub fn chat_undo(
+pub async fn chat_undo(
     state: State<'_, AppState>,
     session_id: Uuid,
     diffs: Vec<UndoDiff>,
 ) -> Result<(), ApiError> {
-    let r = state.ready()?;
-    let (dir, extra) = project_folder(r, Some(session_id), None)?;
-    let root = dir.canonicalize().map_err(|_| files::FileError::Outside)?;
-    let home = home_dir();
-    let mut checked = Vec::new();
-    for d in diffs {
-        // Canonical on both sides, so a folder behind a link (macOS /var) still matches.
-        let full = std::path::Path::new(&d.path)
-            .canonicalize()
-            .map_err(|_| files::FileError::Outside)?;
-        let rel = full
-            .strip_prefix(&root)
-            .map_err(|_| files::FileError::Outside)?;
-        let path = files::resolve(&dir, &rel.to_string_lossy(), &home, &extra)?;
-        checked.push((path, d.unified));
-    }
-    crate::undo::undo(&checked).map_err(|e| match e {
-        crate::undo::UndoError::Changed(name) => ApiError::new("undo.changed", name),
-        e => ApiError::new("unknown", e.to_string()),
-    })
+    let at = project_folder(state.ready()?, Some(session_id), None, None)?;
+    let diffs = diffs.into_iter().map(|d| (d.path, d.unified)).collect();
+    at.run(Op::Undo { diffs }, vec![]).await?;
+    Ok(())
 }
 
 /// Marks a conflicted file resolved as it is now.
@@ -1669,9 +2795,10 @@ pub async fn conflict_mark_resolved(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     path: String,
 ) -> Result<(), ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
     Ok(git::merge::mark_resolved(&dir, &path).await?)
 }
 
@@ -1681,9 +2808,10 @@ pub async fn conflict_restart(
     state: State<'_, AppState>,
     session_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    repo: Option<String>,
     path: String,
 ) -> Result<(), ApiError> {
-    let dir = git_dir(state.ready()?, session_id, project_id)?;
+    let dir = git_dir(state.ready()?, session_id, project_id, repo.as_deref())?;
     Ok(git::merge::restart(&dir, &path).await?)
 }
 
@@ -1694,27 +2822,28 @@ pub async fn git_init(state: State<'_, AppState>, project_id: Uuid) -> Result<()
     Ok(git::init(&dir).await?)
 }
 
-/// A project's saved commands.
+/// A project's saved commands, or those of every project (None).
 #[tauri::command]
 pub fn commands_list(
     state: State<'_, AppState>,
-    project_id: Uuid,
+    project_id: Option<Uuid>,
 ) -> Result<Vec<SavedCommand>, ApiError> {
     Ok(saved::list(&state.ready()?.db, project_id)?)
 }
 
-/// Saves a command line in a project.
+/// Saves a new quick command, or changes command `id`.
 #[tauri::command]
-pub fn commands_add(
+pub fn commands_save(
     state: State<'_, AppState>,
-    project_id: Uuid,
-    command: String,
+    id: Option<Uuid>,
+    mut input: CommandInput,
 ) -> Result<SavedCommand, ApiError> {
-    let command = command.trim();
-    if command.is_empty() {
+    input.command = input.command.trim().to_string();
+    input.label = input.label.trim().to_string();
+    if input.command.is_empty() {
         return Err(ApiError::new("command.empty", "empty command"));
     }
-    Ok(saved::add(&state.ready()?.db, project_id, command)?)
+    Ok(saved::save(&state.ready()?.db, id, &input)?)
 }
 
 /// Forgets a saved command.
@@ -1723,26 +2852,35 @@ pub fn commands_remove(state: State<'_, AppState>, id: Uuid) -> Result<(), ApiEr
     Ok(saved::remove(&state.ready()?.db, id)?)
 }
 
-/// Runs a saved command through the user's shell, in its project's folder.
+/// Runs a project's command line through the user's shell, in the project's folder. Prompts and
+/// commands of every project never come here: a prompt is not for a shell.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub fn commands_run(
     state: State<'_, AppState>,
     pty: State<'_, PtyService>,
+    background: State<'_, Background>,
     id: Uuid,
+    tab: Option<String>,
     cols: u16,
     rows: u16,
     on_output: Channel<PtyMessage>,
 ) -> Result<String, ApiError> {
     let ready = state.ready()?;
-    let c = saved::get(&ready.db, id)?.ok_or(ServiceError::NotFound(id))?;
+    let c = saved::get(&ready.db, id)?
+        .filter(|c| c.agent.is_none())
+        .ok_or(ServiceError::NotFound(id))?;
+    let project = c.project_id.ok_or(ServiceError::NotFound(id))?;
     let shell = default_shell();
-    open_pty(
+    open_lasting(
+        &background,
+        tab,
         &pty,
         &shell,
         &command_args(&shell, &c.command, &std::env::temp_dir())
             .map_err(|e| ApiError::new("storage.io", e))?,
         &[],
-        &project_dir(ready, c.project_id)?,
+        &project_dir(ready, project)?,
         cols,
         rows,
         on_output,
@@ -1791,6 +2929,34 @@ pub fn usage_latest(
     Ok(usage::latest(&state.ready()?.db, account_id)?)
 }
 
+/// Asks the account's provider for its limits, with the sign-in its CLI has; the user turned this
+/// on. `force`: they clicked just now.
+#[tauri::command]
+pub async fn usage_live(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    account_id: Uuid,
+    force: bool,
+) -> Result<LiveState, ApiError> {
+    let db = &state.ready()?.db;
+    let Some(account) = accounts::get(db, account_id)? else {
+        return Ok(LiveState::NoLimits);
+    };
+    let world = World::real();
+    let found =
+        provider_usage::refresh(db, &account, force, crate::storage::now_ms(), &world).await;
+    if found == LiveState::Ok {
+        let _ = tauri::Emitter::emit(&app, "usage://updated", account_id);
+    }
+    Ok(found)
+}
+
+/// Live usage was turned off: forgets what was read for it.
+#[tauri::command]
+pub fn usage_live_forget() {
+    provider_usage::forget();
+}
+
 /// Every account's last week of readings and its turn cost since `since` (ms).
 #[tauri::command]
 pub fn usage_history(
@@ -1804,6 +2970,19 @@ pub fn usage_history(
 mod tests {
     use super::*;
     use crate::storage::test_db;
+
+    #[test]
+    fn a_clicked_notification_opens_its_tab() {
+        let click = |extra: serde_json::Value| {
+            let note = serde_json::json!({ "id": 1, "title": "Reply ready", "extra": extra });
+            let click = serde_json::json!({ "actionId": "tap", "notification": note });
+            clicked(&serde_json::from_value(click).unwrap())
+        };
+        let tab = serde_json::json!({ "kind": "session", "id": "s1", "view": "chat" });
+        assert_eq!(click(serde_json::json!({ "open": tab })), Some(tab));
+        assert_eq!(click(serde_json::json!({ "open": null })), None);
+        assert_eq!(click(serde_json::json!({})), None);
+    }
 
     #[test]
     fn links_open_for_web_addresses_only() {

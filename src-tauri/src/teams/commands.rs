@@ -2,11 +2,13 @@
 //! watcher that turns each team agent's finished turn into a hand-over.
 //! `team://changed` tells the window to reload a project's teams.
 
+use super::crew::{self, NewCoordinator, Worker};
 use super::service::{self, NewTeam, TeamError};
 use super::{Role, Team};
 use crate::commands::{ApiError, AppState};
 use crate::events::AgentEvent;
 use crate::relay::client::remote_sink;
+use crate::sessions::Session;
 use crate::sessions::service::ServiceError;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::sync::broadcast::error::RecvError;
@@ -44,6 +46,25 @@ pub async fn team_create(
     let team = service::create(&r.sessions, &r.db, &r.data_dir, sink, new).await?;
     changed(&app);
     Ok(team)
+}
+
+/// Makes a coordinator in its own worktree and sends it the goal.
+#[tauri::command]
+pub async fn coordinator_create(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    new: NewCoordinator,
+) -> Result<Session, ApiError> {
+    let r = state.ready()?;
+    let sink = |sid: Uuid| remote_sink(app.clone(), sid);
+    Ok(crew::create(&r.sessions, &r.db, &r.data_dir, &sink, new).await?)
+}
+
+/// The workers of a chat, and what each is doing.
+#[tauri::command]
+pub fn crew_workers(state: State<'_, AppState>, id: Uuid) -> Result<Vec<Worker>, ApiError> {
+    let r = state.ready()?;
+    Ok(crew::list(&r.sessions, &r.db, id)?)
 }
 
 /// Turns a team's automatic mode on or off.
@@ -98,8 +119,13 @@ pub fn start_watcher(app: &AppHandle) {
         let Ok(r) = &state.0 else { return };
         let mut feed = r.sessions.subscribe();
         loop {
-            let (id, is_error) = match feed.recv().await {
+            let heard = feed.recv().await;
+            if let Ok((id, event)) = &heard {
+                crew_heard(&app, *id, event);
+            }
+            let (id, is_error) = match heard {
                 Ok((id, AgentEvent::TurnEnd { is_error, .. })) => (id, is_error),
+                Ok((id, AgentEvent::Idle)) => (id, false),
                 Ok(_) | Err(RecvError::Lagged(_)) => continue,
                 Err(RecvError::Closed) => return,
             };
@@ -109,4 +135,37 @@ pub fn start_watcher(app: &AppHandle) {
             }
         }
     });
+}
+
+/// One event of a worker's chat: `crew://changed` names its coordinator to the window, and the
+/// end of a turn reports to it. Beside the watcher, which a slow send must not hold up.
+fn crew_heard(app: &AppHandle, id: Uuid, event: &AgentEvent) {
+    let ended = matches!(
+        event,
+        AgentEvent::TurnEnd { .. } | AgentEvent::Idle | AgentEvent::Exited { .. }
+    );
+    let shows = matches!(
+        event,
+        AgentEvent::UserMessage { .. }
+            | AgentEvent::PermissionRequest { .. }
+            | AgentEvent::PermissionAnswered { .. }
+    );
+    let state = app.state::<AppState>();
+    let Ok(r) = &state.0 else { return };
+    if !(ended || shows) {
+        return;
+    }
+    let Ok(Some(Some(coordinator))) = crew::place(&r.db, id) else {
+        return;
+    };
+    let _ = app.emit("crew://changed", coordinator);
+    if ended {
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move {
+            let state = app.state::<AppState>();
+            let Ok(r) = &state.0 else { return };
+            let sink = |sid: Uuid| remote_sink(app.clone(), sid);
+            let _ = crew::report(&r.sessions, &r.db, &sink, id).await;
+        });
+    }
 }

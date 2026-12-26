@@ -82,3 +82,18 @@ test('reset text follows Orca: minutes, hours and minutes, days and hours, now',
   expect(resetParts(98 * h)).toEqual({ key: 'dh', v: { d: 4, h: 2 } })
   expect(resetParts(48 * h)).toEqual({ key: 'd', v: { d: 2 } })
 })
+
+test('a month counts, and CLIs that only their provider tells about show while live usage may be on', () => {
+  const month = snap(null, null)
+  month.usage.long = { kind: 'month', pct: 57, resets_at: null }
+  expect(headline(month)).toBe(57)
+  const state = {
+    accounts: [acc('u1', 'cursor'), acc('k1', 'kimi')],
+    draft: { accountId: null },
+    sessions: {},
+    usage: { u1: month }
+  }
+  expect(rosterRows(state)).toEqual([])
+  const rows = rosterRows(state, { on: true, off: ['kimi'] })
+  expect(rows.map((r) => [r.client, r.pct])).toEqual([['cursor', 57]])
+})

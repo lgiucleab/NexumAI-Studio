@@ -1,8 +1,10 @@
 /** Tests for a session row in the sidebar. */
-import { act, render, screen } from '@testing-library/react'
-import { afterEach, expect, test } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, expect, test, vi } from 'vitest'
 import i18n from '../../i18n'
+import en from '../../i18n/en.json'
 import type { Account, Session } from '../../lib/api'
+import { useBack } from '../../stores/restart'
 import { SessionRow } from './SessionRow'
 
 const account: Account = {
@@ -39,7 +41,11 @@ const session: Session = {
   sectionId: null,
   nestParentId: null,
   keepAwake: false,
-  activityClearedAt: null
+  activityClearedAt: null,
+  base: null,
+  link: null,
+  repos: [],
+  outside: false
 }
 
 afterEach(() => act(() => void i18n.changeLanguage('en')))
@@ -68,13 +74,13 @@ test('session row shows the attention line when a permission is pending', () => 
     <SessionRow
       session={session}
       account={account}
-      line={{ kind: 'needs', tool: 'Edit' }}
+      line={{ kind: 'needs', tool: 'Edit', asks: false }}
       shortcut={null}
       active={false}
       onSelect={() => {}}
     />
   )
-  const line = screen.getByText(i18n.t('sidebar.wantsToUse', { tool: 'Edit' }))
+  const line = screen.getByText(en.sidebar.needsAnswer)
   expect(line).toHaveClass('text-attention-text')
 })
 
@@ -89,32 +95,53 @@ test('session row shows the last reply line otherwise', () => {
       onSelect={() => {}}
     />
   )
-  expect(screen.getByText('Tests green.')).toHaveClass('text-muted-foreground')
+  expect(screen.getByText('Tests green.')).not.toHaveClass('text-attention-text')
 })
 
-test('session row shows the shortcut for the first nine rows only', () => {
-  const { rerender } = render(
+test('the number that opens a chat shows only while the shortcut key is held', () => {
+  vi.useFakeTimers()
+  const row = (shortcut: number | null) => (
     <SessionRow
       session={session}
       account={account}
       line={null}
-      shortcut={3}
+      shortcut={shortcut}
       active={false}
       onSelect={() => {}}
     />
   )
+  const { rerender } = render(row(3))
+  expect(screen.queryByText(/3$/)).toBeNull()
+  fireEvent.keyDown(window, { key: 'Control', ctrlKey: true })
+  act(() => void vi.advanceTimersByTime(500))
   expect(screen.getByText(/3$/)).toBeInTheDocument()
-  rerender(
+  rerender(row(null))
+  expect(screen.queryByText(/3$/)).toBeNull()
+  rerender(row(3))
+  fireEvent.keyUp(window, { key: 'Control' })
+  expect(screen.queryByText(/3$/)).toBeNull()
+  vi.useRealTimers()
+})
+
+test('one plain line says what the chat is doing', () => {
+  const row = (more: object, text: string | null = 'Tests green.', failed = false) => (
     <SessionRow
-      session={session}
+      session={{ ...session, ...more }}
       account={account}
-      line={null}
+      line={text === null ? null : { kind: 'text', text }}
       shortcut={null}
       active={false}
       onSelect={() => {}}
+      lastTurnEndedAt={Date.now()}
+      failed={failed}
     />
   )
-  expect(screen.queryByText(/\d$/)).toBeNull()
+  const { rerender } = render(row({ status: 'running' }))
+  expect(screen.getByText('Working: Tests green.')).toBeInTheDocument()
+  rerender(row({ status: 'running' }, null))
+  expect(screen.getByText(en.sidebar.working)).toBeInTheDocument()
+  rerender(row({}, 'Tests green.', true))
+  expect(screen.getByText(en.sidebar.failed)).toHaveClass('text-red-text')
 })
 
 test('session row shows a clock badge with the earliest send time', () => {
@@ -133,7 +160,7 @@ test('session row shows a clock badge with the earliest send time', () => {
   expect(screen.getByLabelText(/^Queued, sends at (14|2):05/)).toBeInTheDocument()
 })
 
-test('card shows title, state, branch and agent on two lines', () => {
+test('the agent, account and branch are said on hover, not in a line of their own', () => {
   const now = 100 * 3_600_000
   render(
     <SessionRow
@@ -148,11 +175,16 @@ test('card shows title, state, branch and agent on two lines', () => {
     />
   )
   expect(screen.getByText('Fix PATH on Finder launch')).toBeInTheDocument()
-  expect(screen.getByText('Done')).toHaveClass('text-green')
-  expect(screen.getByText('nexum/fix · Claude')).toHaveClass('text-faint')
+  expect(screen.getByRole('img', { name: 'Done' })).toBeInTheDocument()
+  // The age stays beside every state.
+  expect(screen.getByText('1h')).toBeInTheDocument()
+  expect(screen.queryByText('Claude · Work · nexum/fix')).toBeNull()
+  expect(screen.getByRole('button')).toHaveAttribute('title', 'Claude · Work · nexum/fix')
 })
 
-test('main-checkout session shows the project branch', () => {
+test('failed checks are a red chip that opens them, not the chat', () => {
+  const onChecks = vi.fn()
+  const onSelect = vi.fn()
   render(
     <SessionRow
       session={session}
@@ -160,9 +192,38 @@ test('main-checkout session shows the project branch', () => {
       line={null}
       shortcut={null}
       active={false}
-      onSelect={() => {}}
-      projectBranch="main"
+      onSelect={onSelect}
+      failedChecks={2}
+      onChecks={onChecks}
     />
   )
-  expect(screen.getByText('main · Claude')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('img', { name: 'Failed checks: 2' }))
+  expect(onChecks).toHaveBeenCalled()
+  expect(onSelect).not.toHaveBeenCalled()
+})
+
+test('a chat that went on without the app says so until it is opened', () => {
+  useBack.setState({ s1: 'working' })
+  const row = (more: object, active = false) => (
+    <SessionRow
+      session={{ ...session, id: 's1', status: 'running', ...more }}
+      now={5 * 60_000}
+      lastTurnEndedAt={1}
+      account={account}
+      line={null}
+      shortcut={null}
+      active={active}
+      onSelect={() => {}}
+    />
+  )
+  const { rerender } = render(row({}))
+  expect(screen.getByText(en.sidebar.back.working)).toBeInTheDocument()
+  // It finished just now, not while the user was away.
+  rerender(row({ status: 'idle' }))
+  expect(screen.queryByText(en.sidebar.back.done)).toBeNull()
+  act(() => useBack.setState({ s1: 'done' }))
+  expect(screen.getByText(en.sidebar.back.done)).toBeInTheDocument()
+  rerender(row({ status: 'idle' }, true))
+  expect(screen.queryByText(en.sidebar.back.done)).toBeNull()
+  expect(useBack.getState().s1).toBeUndefined()
 })

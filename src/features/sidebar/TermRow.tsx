@@ -14,10 +14,12 @@ import {
 } from '../../components/ui/dropdown-menu'
 import type { SavedCommand } from '../../lib/api'
 import { cn } from '../../lib/cn'
-import { modLabel } from '../../lib/platform'
-import { focusedContent, useApp } from '../../stores/app'
+import { useDigitText } from '../../lib/keyboard/shortcuts'
+import { useModDown } from '../../lib/platform'
+import { commandName, focusedContent, useApp } from '../../stores/app'
 import type { PaneContent } from '../../stores/layout'
 import { sameThing } from '../../stores/layout'
+import { openQuickDialog } from '../quick/dialog'
 import { dragContent } from '../panes/drag'
 
 /** Props of the shared row. */
@@ -45,6 +47,8 @@ export function TermRow({
   onDragStart,
   menu
 }: Props) {
+  const digit = useDigitText(shortcut)
+  const keys = useModDown() && digit
   const { t } = useTranslation()
   return (
     <div
@@ -68,7 +72,7 @@ export function TermRow({
         </span>
         <span className={cn('truncate', mono && 'font-mono text-[13px]')}>{label}</span>
       </button>
-      {shortcut !== null && <Kbd>{modLabel + shortcut}</Kbd>}
+      {keys && <Kbd>{keys}</Kbd>}
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label={t('sidebar.rowMenu')}
@@ -104,8 +108,8 @@ export function CommandRow({
   const removeCommand = useApp((s) => s.removeCommand)
   return (
     <TermRow
-      label={command.command}
-      mono
+      label={commandName(command)}
+      mono={!command.label}
       running={running}
       shortcut={shortcut}
       active={active}
@@ -119,6 +123,9 @@ export function CommandRow({
           <DropdownMenuItem disabled={!running} onSelect={() => void stopCommand(command.id)}>
             {t('panes.stop')}
           </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => openQuickDialog(command)}>
+            {t('quick.edit')}
+          </DropdownMenuItem>
           <DropdownMenuItem className="text-red" onSelect={() => void removeCommand(command.id)}>
             {t('sidebar.removeCommand')}
           </DropdownMenuItem>
@@ -131,10 +138,13 @@ export function CommandRow({
 /** An open shell, titled "Terminal n". */
 export function TerminalRow({
   id,
+  name,
   n,
   shortcut
 }: {
   id: string
+  /** What it was opened with, when a quick command opened it. */
+  name?: string
   n: number
   shortcut: number | null
 }) {
@@ -146,7 +156,7 @@ export function TerminalRow({
   const closeTerminal = useApp((s) => s.closeTerminal)
   return (
     <TermRow
-      label={t('sidebar.terminalN', { n })}
+      label={name ?? t('sidebar.terminalN', { n })}
       mono={false}
       running={running}
       shortcut={shortcut}

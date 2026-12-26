@@ -50,3 +50,12 @@ test('CLI opens the CLI view; Chat goes back from it', () => {
     ['closeCli', 's1']
   ])
 })
+
+test('an agent at work in the terminal is not stopped without asking', () => {
+  useApp.setState({ titles: { 'cli:s1': 'working' } })
+  show('cli')
+  fireEvent.click(screen.getByRole('button', { name: 'Chat' }))
+  expect(calls).toEqual([])
+  fireEvent.click(screen.getByRole('button', { name: 'Stop and go' }))
+  expect(calls).toEqual([['closeCli', 's1']])
+})

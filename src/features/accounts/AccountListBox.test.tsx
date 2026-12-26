@@ -17,7 +17,7 @@ const acc = (id: string, client: Account['client'], name: string): Account => ({
   createdAt: 1
 })
 const signedIn = { signedIn: true, method: null }
-// Claude · Work is this chat, Codex can't chat yet, Claude · Personal and OpenCode can take it.
+// Claude · Work is this chat, Codex is signed out, Claude · Personal and OpenCode can take it.
 const targets = switchTargets(
   [
     acc('cw', 'claude', 'Work'),
@@ -25,7 +25,7 @@ const targets = switchTargets(
     acc('xw', 'codex', 'Work'),
     acc('ow', 'open_code', 'Home')
   ],
-  { cw: signedIn, cp: signedIn, ow: 'unknown' },
+  { cw: signedIn, cp: signedIn, xw: { signedIn: false, method: null }, ow: 'unknown' },
   'cw'
 )
 

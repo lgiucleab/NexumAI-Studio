@@ -2,42 +2,37 @@
  * Starts a compare: two accounts and one prompt. Start opens two new chats
  * side by side and sends the prompt to both (see `startCompare`).
  */
-import { useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { ColumnsIcon } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ContextMenuItem } from '../../components/ui/context-menu'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog'
-import { Tip } from '../../components/ui/tooltip'
 import { cn } from '../../lib/cn'
-import { claudeAccounts, useApp } from '../../stores/app'
+import { Choice } from '../automations/Choice'
+import { noRepo, useApp } from '../../stores/app'
+import { useAccountLabel } from './useAccountLabel'
 
-/** Chat accounts that aren't known to be signed out. */
+/** The accounts that aren't known to be signed out. */
 function useUsable() {
   const accounts = useApp((s) => s.accounts)
   const status = useApp((s) => s.status)
-  return claudeAccounts(accounts).filter((a) => {
+  return accounts.filter((a) => {
     const st = status[a.id]
     return !(st && st !== 'unknown' && !st.signedIn)
   })
 }
 
-/** The header's Compare button; greyed out, with the reason, until two accounts can answer. */
-export function CompareButton({ onOpen }: { onOpen: () => void }) {
+/** Compare in a chat's menu; greyed out, with the reason, until two accounts can answer. */
+export function CompareItem({ onOpen }: { onOpen: () => void }) {
   const { t } = useTranslation()
   const ready = useUsable().length >= 2
-  const button = (
-    <button
-      type="button"
-      // aria-disabled, not disabled: the tooltip still shows on hover.
-      aria-disabled={!ready || undefined}
-      onClick={() => ready && onOpen()}
-      className={cn(
-        'rounded-[7px] border border-input bg-default px-2.5 py-0.5 text-[13px]',
-        !ready && 'cursor-default opacity-50'
-      )}
-    >
-      {t('compare.button')}
-    </button>
+  return (
+    <ContextMenuItem disabled={!ready} onSelect={onOpen}>
+      <ColumnsIcon aria-hidden />
+      {t(ready ? 'chatMenu.compare' : 'compare.needTwo')}
+    </ContextMenuItem>
   )
-  return ready ? button : <Tip label={t('compare.needTwo')}>{button}</Tip>
 }
 
 /** Props: the project and the account chat A starts on; `onStarted` runs once both chats are open. */
@@ -52,6 +47,11 @@ type FormProps = {
 export function CompareForm({ projectId, accountId, onStarted, autoFocus = false }: FormProps) {
   const { t } = useTranslation()
   const startCompare = useApp((s) => s.startCompare)
+  const refreshGit = useApp((s) => s.refreshGit)
+  const shared = useApp((s) => noRepo(s, projectId))
+  const label = useAccountLabel()
+  // Says whether each gets a copy; the project may not be the open one.
+  useEffect(() => void refreshGit({ projectId }), [refreshGit, projectId])
   // An account known to be signed out can't answer.
   const usable = useUsable()
   const first = usable.find((x) => x.id === accountId)?.id ?? usable[0]?.id ?? ''
@@ -75,22 +75,13 @@ export function CompareForm({ projectId, accountId, onStarted, autoFocus = false
     }
   }
 
-  const picker = (label: string, value: string, set: (v: string) => void) => (
-    <label className="flex flex-1 flex-col gap-1 text-[13px] text-muted-foreground">
-      {label}
-      <select
-        aria-label={label}
-        value={value}
-        onChange={(e) => set(e.target.value)}
-        className="rounded-md border border-input bg-default px-2 py-1.5 text-[14px] text-foreground"
-      >
-        {usable.map((x) => (
-          <option key={x.id} value={x.id}>
-            {x.name}
-          </option>
-        ))}
-      </select>
-    </label>
+  const picker = (title: string, value: string, set: (v: string) => void) => (
+    <Choice
+      label={title}
+      value={value}
+      options={usable.map((x) => ({ value: x.id, label: label(x) }))}
+      onChange={set}
+    />
   )
 
   return (
@@ -105,7 +96,11 @@ export function CompareForm({ projectId, accountId, onStarted, autoFocus = false
         {picker(t('compare.a'), a, setA)}
         {picker(t('compare.b'), b, setB)}
       </div>
-      {same && <p className="text-[13px] text-caution">{t('compare.same')}</p>}
+      {same && (
+        <p className="text-[13px] text-caution">
+          {t(usable.length < 2 ? 'compare.needTwo' : 'compare.same')}
+        </p>
+      )}
       <label className="flex flex-col gap-1 text-[13px] text-muted-foreground">
         {t('compare.prompt')}
         <textarea
@@ -118,13 +113,17 @@ export function CompareForm({ projectId, accountId, onStarted, autoFocus = false
           className="resize-none rounded-md border border-input bg-background px-2 py-1.5 text-[14px] text-foreground outline-none focus:border-attention"
         />
       </label>
-      <button
+      <p className={cn('text-[12px]', shared ? 'text-caution' : 'text-muted-foreground')}>
+        {t(shared ? 'compare.noCopies' : 'compare.copies')}
+      </p>
+      <Button
         type="submit"
         disabled={busy || same || !a || !b || !text.trim()}
-        className="self-end rounded-[7px] bg-primary px-3 py-1 text-[13px] font-semibold text-primary-foreground disabled:opacity-40"
+        size="sm"
+        className="self-end"
       >
         {t(busy ? 'compare.starting' : 'compare.start')}
-      </button>
+      </Button>
     </form>
   )
 }

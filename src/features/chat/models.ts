@@ -1,8 +1,8 @@
 /**
  * The model catalogue the model menu offers, per AI: its newest models (the
  * menu's main rows) and older ones (under "More models"). Ids are what each
- * CLI's `--model` takes; names are as the provider writes them. OpenCode's
- * models come live from the CLI instead, so it has no fixed list here.
+ * CLI's `--model` takes; names are as the provider writes them. The other
+ * CLIs list their own models once they run, so they have no fixed list here.
  */
 import type { ClientKind } from '../../lib/api'
 
@@ -10,15 +10,17 @@ import type { ClientKind } from '../../lib/api'
 export type Model = { id: string; name: string }
 
 /** Newest (`main`) and older (`more`) models for each AI with a fixed list. */
-export const MODELS: Record<Exclude<ClientKind, 'open_code'>, { main: Model[]; more: Model[] }> = {
+export const MODELS: Partial<Record<ClientKind, { main: Model[]; more: Model[] }>> = {
   claude: {
     main: [
-      { id: 'claude-opus-5-5', name: 'Opus 5.5' },
-      { id: 'claude-sonnet-5-5', name: 'Sonnet 5.5' },
+      { id: 'claude-opus-5-6', name: 'Opus 5.6' },
+      { id: 'claude-sonnet-5-6', name: 'Sonnet 5.6' },
       { id: 'claude-fable-5-2', name: 'Fable 5.2' },
       { id: 'claude-haiku-5-5', name: 'Haiku 5.5' }
     ],
     more: [
+      { id: 'claude-opus-5-5', name: 'Opus 5.5' },
+      { id: 'claude-sonnet-5-5', name: 'Sonnet 5.5' },
       { id: 'claude-fable-5-1', name: 'Fable 5.1' },
       { id: 'claude-haiku-4-5', name: 'Haiku 4.5' },
       { id: 'claude-sonnet-5', name: 'Sonnet 5' },
@@ -27,20 +29,6 @@ export const MODELS: Record<Exclude<ClientKind, 'open_code'>, { main: Model[]; m
       { id: 'claude-opus-4-8', name: 'Opus 4.8' },
       { id: 'claude-opus-4-7', name: 'Opus 4.7' },
       { id: 'claude-opus-4-6', name: 'Opus 4.6' }
-    ]
-  },
-  codex: {
-    main: [
-      { id: 'gpt-5.6', name: 'GPT-5.6' },
-      { id: 'gpt-5.6-sol', name: 'GPT-5.6 Sol' },
-      { id: 'gpt-5.6-terra', name: 'GPT-5.6 Terra' },
-      { id: 'gpt-5.6-luna', name: 'GPT-5.6 Luna' }
-    ],
-    more: [
-      { id: 'gpt-5.5', name: 'GPT-5.5' },
-      { id: 'gpt-5.4', name: 'GPT-5.4' },
-      { id: 'gpt-5.4-mini', name: 'GPT-5.4 mini' },
-      { id: 'gpt-5.3-codex', name: 'GPT-5.3 Codex' }
     ]
   },
   gemini: {

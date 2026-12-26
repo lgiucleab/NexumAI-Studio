@@ -1,7 +1,7 @@
 /** Tests for the panel's flat row list and the failure card's kind. */
 import { expect, test } from 'vitest'
 import type { ChangedFile } from '../../lib/api'
-import { failureKind, scmRows } from './rows'
+import { failureKind, scmRows, tickOf } from './rows'
 
 const f = (path: string, index: string | undefined, work: string | undefined): ChangedFile => ({
   path,
@@ -13,41 +13,42 @@ const f = (path: string, index: string | undefined, work: string | undefined): C
 })
 const files = [f('src/a.ts', 'M', 'M'), f('src/b/c.ts', undefined, '?'), f('z.md', 'A', undefined)]
 const brief = (rows: ReturnType<typeof scmRows>) =>
-  rows.map((r) =>
-    r.kind === 'header'
-      ? `# ${r.section} ${r.paths.length}`
-      : `${'.'.repeat(r.depth)}${r.kind === 'dir' ? `${r.name}/` : r.name} ${r.section}`
-  )
+  rows.map((r) => `${'.'.repeat(r.depth)}${r.kind === 'dir' ? `${r.name}/` : r.name}`)
 
-test('list view: Changes (working side, untracked included) then Staged', () => {
-  expect(brief(scmRows(files, 'list', new Set()))).toEqual([
-    '# changes 2',
-    'a.ts changes',
-    'c.ts changes',
-    '# staged 2',
-    'a.ts staged',
-    'z.md staged'
+test('a list has every file once, whichever side changed', () => {
+  expect(brief(scmRows(files, 'list', new Set()))).toEqual(['a.ts', 'c.ts', 'z.md'])
+})
+
+test('a repository inside this one, which git lists as a folder, has its name', () => {
+  const nested = [f('new/lib/', undefined, '?')]
+  expect(brief(scmRows(nested, 'list', new Set()))).toEqual(['lib'])
+  expect(brief(scmRows(nested, 'tree', new Set()))).toEqual(['new/', '.lib'])
+})
+
+test('a tree has its folders, and a folded one hides what is in it', () => {
+  expect(brief(scmRows(files, 'tree', new Set()))).toEqual([
+    'src/',
+    '.b/',
+    '..c.ts',
+    '.a.ts',
+    'z.md'
+  ])
+  expect(brief(scmRows(files, 'tree', new Set(['src/b'])))).toEqual([
+    'src/',
+    '.b/',
+    '.a.ts',
+    'z.md'
   ])
 })
 
-test('tree view: folders, with collapsed folders and sections hiding their rows', () => {
-  expect(brief(scmRows(files, 'tree', new Set(['staged'])))).toEqual([
-    '# changes 2',
-    'src/ changes',
-    '.b/ changes',
-    '..c.ts changes',
-    '.a.ts changes',
-    '# staged 2'
-  ])
-  expect(brief(scmRows(files, 'tree', new Set(['changes:src/b'])))).toContain('.b/ changes')
-  expect(brief(scmRows(files, 'tree', new Set(['changes:src/b'])))).not.toContain('..c.ts changes')
-})
-
-test('an empty section has no header', () => {
-  expect(brief(scmRows([f('a', 'M', undefined)], 'list', new Set()))).toEqual([
-    '# staged 1',
-    'a staged'
-  ])
+test('every file goes in until one is unticked; once git has some staged, those do', () => {
+  const [both, fresh, added] = files
+  expect(tickOf(fresh, false, new Set())).toBe(true)
+  expect(tickOf(fresh, false, new Set(['src/b/c.ts']))).toBe(false)
+  expect(tickOf(added, true, new Set())).toBe(true)
+  expect(tickOf(fresh, true, new Set())).toBe(false)
+  // Staged, then edited again: only its older half goes in.
+  expect(tickOf(both, true, new Set())).toBe('indeterminate')
 })
 
 test('failure kind: lint tools first, then hooks', () => {

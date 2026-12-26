@@ -24,6 +24,8 @@ const chat = (id: string, unread: boolean) =>
     parentSessionId: null,
     lastActivityAt: 1,
     activityClearedAt: null,
+    base: null,
+    link: null,
     createdAt: 0
   }) as Session
 

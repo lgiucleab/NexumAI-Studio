@@ -4,9 +4,12 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 
 const openLink = vi.fn()
+const none = { agents: 0, terminals: 0 }
+let agents = 0
 vi.mock('../../lib/api', async (orig) => ({
   ...(await orig<object>()),
-  openLink: (u: string) => openLink(u)
+  openLink: (u: string) => openLink(u),
+  backgroundWork: async () => ({ all: { agents, terminals: 0 }, background: none, version: null })
 }))
 
 const { default: en } = await import('../../i18n/en.json')
@@ -19,6 +22,7 @@ beforeEach(() => {
   useApp.setState(initialState)
   useUpdates.setState({ ...initialUpdates, install })
   install.mockClear()
+  agents = 0
 })
 
 test('nothing shows without update news', () => {
@@ -38,7 +42,7 @@ test('a found update shows "Update ready", and Restart installs it when nothing 
 
 test('with a chat running, Restart brings back the banner, which asks first', async () => {
   useUpdates.setState({ phase: 'found', update: { version: '0.4.0' } as never, hidden: true })
-  useApp.setState({ running: { s1: true } as never })
+  agents = 1
   const user = userEvent.setup()
   render(<AttentionPill />)
   await user.click(screen.getByRole('button', { name: en.statusBar.attention.updates }))

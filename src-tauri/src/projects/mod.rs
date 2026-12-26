@@ -1,6 +1,11 @@
 //! Projects: folders the user works on. One row per folder.
 
 pub mod commands;
+pub mod hooks;
+pub mod repos;
+pub mod share;
+pub mod start;
+pub mod worktree_files;
 
 use crate::storage::{Db, StorageError, now_ms, path_text, uuid_from};
 use crate::sync::outbox::{self, RecordKind};
@@ -99,6 +104,23 @@ pub fn reorder(db: &Db, ids: &[Uuid]) -> Result<(), StorageError> {
     Ok(())
 }
 
+/// Calls a project `name` on every device; the folder keeps its own name.
+pub fn rename(db: &Db, id: Uuid, name: &str) -> Result<(), StorageError> {
+    db.tx(|c| {
+        // The stamp always moves forward (see `reorder`).
+        let changed = c.execute(
+            "UPDATE projects SET name = ?2, updated_at = MAX(?3, updated_at + 1)
+             WHERE id = ?1 AND name != ?2",
+            params![id.to_string(), name, now_ms()],
+        )?;
+        if changed > 0 {
+            outbox::enqueue(c, id, RecordKind::Project, false)?;
+        }
+        Ok(())
+    })?;
+    Ok(())
+}
+
 /// Sets this device's folder for a project. The path never syncs, so
 /// nothing is queued.
 pub fn set_path(db: &Db, id: Uuid, path: &Path) -> Result<(), StorageError> {
@@ -184,6 +206,26 @@ mod tests {
             .with(|c| c.query_row("SELECT count(*) FROM sync_outbox", [], |r| r.get(0)))
             .unwrap();
         assert_eq!(queued, 2);
+    }
+
+    #[test]
+    fn rename_changes_the_name_and_queues_it_once() {
+        let (_d, db) = test_db();
+        db.with(|c| crate::sync::outbox::set_enabled(c, true))
+            .unwrap();
+        let p = add(&db, Path::new("/code/a")).unwrap();
+        db.with(|c| c.execute("DELETE FROM sync_outbox", []))
+            .unwrap();
+        let queued = || -> i64 {
+            db.with(|c| c.query_row("SELECT count(*) FROM sync_outbox", [], |r| r.get(0)))
+                .unwrap()
+        };
+        rename(&db, p.id, "a").unwrap();
+        assert_eq!(queued(), 0);
+        rename(&db, p.id, "My shop").unwrap();
+        let now = get(&db, p.id).unwrap().unwrap();
+        assert_eq!((now.name.as_str(), &now.path), ("My shop", &p.path));
+        assert_eq!(queued(), 1);
     }
 
     #[test]

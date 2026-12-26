@@ -1,12 +1,13 @@
 /**
- * Nexum Pro through Stripe: who counts as Pro, the signed webhook, sync
- * refused without Pro, the checkout request, and cancelling on account
- * deletion. Stripe's API is stubbed; nothing leaves the test.
+ * What is left of the paid plan: sync is free for everyone, nothing can be
+ * bought, and a subscription from before is kept true by Stripe's signed
+ * webhook and cancelled with the account. Stripe's API is stubbed; nothing
+ * leaves the test.
  */
 import { env } from 'cloudflare:workers'
 import { SELF } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { isPro, verifySignature } from '../src/billing'
+import { verifySignature } from '../src/billing'
 import { token, v1 } from './helpers'
 
 const BASE = env.BASE_URL
@@ -85,31 +86,6 @@ async function plan(user: string) {
   return (await r.json()) as { pro: boolean; status: string | null; plan: string | null }
 }
 
-describe('isPro', () => {
-  const row = (status: string, endsAt: string | null = null) => ({
-    stripeId: 'sub_1',
-    customerId: null,
-    status,
-    priceId: null,
-    renewsAt: null,
-    endsAt,
-    trialEndsAt: null
-  })
-  it("trial, paid and retrying count; ended, unpaid and paused don't", () => {
-    for (const s of ['trialing', 'active', 'past_due']) {
-      expect(isPro(row(s))).toBe(true)
-    }
-    for (const s of ['canceled', 'unpaid', 'paused', 'incomplete']) {
-      expect(isPro(row(s))).toBe(false)
-    }
-    expect(isPro(null)).toBe(false)
-  })
-  it('cancelled stays Pro until its end date', () => {
-    expect(isPro(row('active', '2030-01-01T00:00:00Z'), Date.parse('2029-12-31'))).toBe(true)
-    expect(isPro(row('active', '2030-01-01T00:00:00Z'), Date.parse('2030-01-02'))).toBe(false)
-  })
-})
-
 describe('verifySignature', () => {
   it('refuses an old timestamp even with the right MAC', async () => {
     const old = Math.floor(Date.now() / 1000) - 3600
@@ -120,19 +96,14 @@ describe('verifySignature', () => {
 })
 
 describe('webhook and plan', () => {
-  it('a signed event makes the user Pro, with the plan from the price', async () => {
+  it('a signed event is stored; everyone has everything with or without it', async () => {
     await addUser('bill-1')
-    expect((await plan('bill-1')).pro).toBe(false)
-    const r = await hook('bill-1', {
-      status: 'trialing',
-      trial_end: 1_800_100_000,
-      items: items('price_m')
-    })
+    expect(await plan('bill-1')).toMatchObject({ pro: true, status: null })
+    const r = await hook('bill-1', { status: 'trialing', trial_end: 1_800_100_000 })
     expect(r.status).toBe(204)
     expect(await plan('bill-1')).toMatchObject({
       pro: true,
       status: 'trialing',
-      plan: 'monthly',
       trialEndsAt: new Date(1_800_100_000_000).toISOString()
     })
   })
@@ -141,7 +112,7 @@ describe('webhook and plan', () => {
     await addUser('bill-2')
     const r = await hook('bill-2', { status: 'active' }, undefined, 't=1,v1=00')
     expect(r.status).toBe(401)
-    expect((await plan('bill-2')).pro).toBe(false)
+    expect((await plan('bill-2')).status).toBeNull()
   })
 
   it("an older event doesn't undo a newer one", async () => {
@@ -166,23 +137,19 @@ describe('webhook and plan', () => {
     await addUser('bill-7')
     await hook('bill-7', { status: 'active', cancel_at: 1_900_000_000, items: items('price_y') })
     expect(await plan('bill-7')).toMatchObject({
-      pro: true,
-      plan: 'yearly',
       renewsAt: null,
       endsAt: new Date(1_900_000_000_000).toISOString()
     })
   })
 })
 
-describe('sync needs Pro', () => {
-  it('without Pro sync is refused with 402; with it, it runs', async () => {
+describe('sync is free', () => {
+  it('runs without a subscription, and nothing can be bought', async () => {
     await addUser('bill-4')
     const tok = await token({ sub: 'bill-4' })
-    const before = await v1('trust_get', {}, tok)
-    expect(before.status).toBe(402)
-    expect(await before.json()).toEqual({ message: 'pro_required' })
-    await hook('bill-4', { status: 'active' })
     expect((await v1('trust_get', {}, tok)).status).toBe(200)
+    expect((await v1('checkout', { plan: 'yearly' }, tok)).ok).toBe(false)
+    expect((await SELF.fetch(`${BASE}/billing/checkout`)).status).toBe(404)
   })
 })
 
@@ -205,55 +172,18 @@ describe('Stripe calls', () => {
         return Response.json({ customer: `cus_${req.url.split('/charges/ch_')[1]}` })
       }
       return Response.json({
-        url: 'https://billing.stripe.com/p/session/1',
-        client_secret: 'cs_1_secret_x'
+        url: 'https://billing.stripe.com/p/session/1'
       })
     })
   })
   afterEach(() => vi.restoreAllMocks())
 
-  /** Asks for a checkout as `user`. */
-  async function buy(user: string, plan: string) {
-    return SELF.fetch(`${BASE}/v1/checkout`, {
-      method: 'POST',
-      headers: { authorization: `Bearer ${await token({ sub: user })}` },
-      body: JSON.stringify({ plan })
-    })
-  }
-
-  it('a first checkout has the price, the user id, Managed Payments and the trial', async () => {
+  it('someone who still pays can open the page to cancel', async () => {
     await addUser('bill-5')
-    const r = await buy('bill-5', 'yearly')
-    expect(await r.json()).toEqual({ url: `${BASE}/billing/checkout#cs_1_secret_x` })
-    expect(calls[0].url).toBe('https://api.stripe.com/v1/checkout/sessions')
-    expect(calls[0].form).toMatchObject({
-      mode: 'subscription',
-      'managed_payments[enabled]': 'true',
-      'line_items[0][price]': 'price_y',
-      'subscription_data[metadata][user_id]': 'bill-5',
-      'subscription_data[trial_period_days]': '14',
-      customer_email: 'bill-5@example.com',
-      ui_mode: 'embedded_page',
-      return_url: `${BASE}/billing/done`,
-      'branding_settings[background_color]': '#1a1a1a'
-    })
-    // Dynamic payment methods: Stripe picks them from the Dashboard.
-    expect(calls[0].form).not.toHaveProperty('payment_method_types[0]')
-  })
-
-  it('someone who had a subscription gets no second trial and keeps their customer', async () => {
-    await addUser('bill-8')
-    await hook('bill-8', { status: 'canceled' })
-    await buy('bill-8', 'monthly')
-    expect(calls[0].form['subscription_data[trial_period_days]']).toBeUndefined()
-    expect(calls[0].form.customer).toBe('cus_bill-8')
-  })
-
-  it("a Pro user can't start a second subscription", async () => {
-    await addUser('bill-9')
-    await hook('bill-9', { status: 'active' })
-    expect((await buy('bill-9', 'monthly')).status).toBe(409)
-    expect(calls).toEqual([])
+    await hook('bill-5', { status: 'active' })
+    const r = await v1('billing_portal', {}, await token({ sub: 'bill-5' }))
+    expect(await r.json()).toEqual({ url: 'https://billing.stripe.com/p/session/1' })
+    expect(calls[0].form.customer).toBe('cus_bill-5')
   })
 
   it('deleting the account cancels a running subscription first', async () => {
@@ -266,7 +196,7 @@ describe('Stripe calls', () => {
     ])
   })
 
-  it('a full refund, a dispute or a fraud warning ends Pro at once', async () => {
+  it('a full refund, a dispute or a fraud warning ends the subscription at once', async () => {
     for (const [user, send] of [
       [
         'risk-1',
@@ -282,37 +212,15 @@ describe('Stripe calls', () => {
         url: `https://api.stripe.com/v1/subscriptions/sub_${user}`,
         method: 'DELETE'
       })
-      expect((await plan(user)).pro).toBe(false)
+      expect((await plan(user)).status).toBe('canceled')
     }
   })
 
-  it('a partial refund keeps Pro', async () => {
+  it('a partial refund changes nothing', async () => {
     await addUser('risk-4')
     await hook('risk-4', { status: 'active' })
     await event('charge.refunded', { object: 'charge', refunded: false, customer: 'cus_risk-4' })
     expect(calls).toEqual([])
-    expect((await plan('risk-4')).pro).toBe(true)
-  })
-})
-
-describe('checkout page', () => {
-  it('loads Stripe.js under a CSP that allows only Stripe besides its own script', async () => {
-    const r = await SELF.fetch(`${BASE}/billing/checkout`)
-    const csp = r.headers.get('content-security-policy') ?? ''
-    expect(csp).toMatch(/script-src 'nonce-[^']+' https:\/\/js\.stripe\.com /)
-    expect(csp).toContain("frame-ancestors 'none'")
-    const html = await r.text()
-    expect(html).toContain('src="https://js.stripe.com/v3/"')
-    expect(html).toContain('"pk_test_x"')
-  })
-
-  it('never puts a secret key into the page', async () => {
-    const { default: worker } = await import('../src/index')
-    const r = await worker.fetch(new Request(`${BASE}/billing/checkout`), {
-      ...env,
-      STRIPE_PUBLISHABLE_KEY: 'sk_test_oops'
-    })
-    expect(r.status).toBe(503)
-    expect(await r.text()).not.toContain('sk_test_oops')
+    expect((await plan('risk-4')).status).toBe('active')
   })
 })

@@ -67,7 +67,7 @@ export function InboxToolbar({
                 variant="outline"
                 size="icon-xs"
                 aria-label={t('activity.selectBy')}
-                className="h-6 w-5 rounded-l-none border-l-0"
+                className="size-6 rounded-l-none border-l-0"
               >
                 <ChevronDown className="size-3" />
               </Button>
@@ -216,7 +216,7 @@ export function InboxToolbar({
               type="button"
               aria-label={t('activity.clearSearch')}
               onClick={() => setQuery('')}
-              className="absolute top-1/2 right-1.5 grid size-4 -translate-y-1/2 place-items-center rounded text-muted-foreground hover:text-foreground"
+              className="absolute top-1/2 right-0.5 grid size-6 -translate-y-1/2 place-items-center rounded text-muted-foreground hover:text-foreground"
             >
               <X className="size-3" />
             </button>

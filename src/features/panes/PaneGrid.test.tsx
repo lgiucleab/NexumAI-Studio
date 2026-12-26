@@ -10,9 +10,11 @@ import {
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 
+vi.mock('@tauri-apps/api/event', () => ({ listen: async () => () => {} }))
 vi.mock('../terminals/registry', () => ({
   terminals: {
     onLink: () => () => {},
+    onSearch: () => () => {},
     search: () => null,
     subscribe: () => () => {},
     attach() {},
@@ -166,7 +168,19 @@ test('the divider resizes a split from the keyboard', () => {
   expect(layout().root).toMatchObject({ ratio: 0.55 })
 })
 
-test('an empty group searches agents and files: / focuses the search, Enter opens the pick', async () => {
+test('with nothing open the project starts at a new chat', () => {
+  render(<PaneGrid />)
+  expect(
+    screen.getByRole('heading', { name: 'What should we work on in nexum?' })
+  ).toBeInTheDocument()
+  expect(screen.queryByPlaceholderText('Search agents and files')).toBeNull()
+})
+
+test('an empty side of a split searches agents and files: / focuses the search, Enter opens the pick', async () => {
+  const split = columns(chat('s2'), chat('s1'))
+  const [first] = groupOrder(split.root)
+  split.groups[first] = { ...split.groups[first], tabs: [] }
+  useApp.setState({ layouts: { p1: split } })
   render(<PaneGrid />)
   const search = screen.getByPlaceholderText('Search agents and files')
   fireEvent.keyDown(window, { key: '/' })
@@ -175,17 +189,18 @@ test('an empty group searches agents and files: / focuses the search, Enter open
   expect(focusedTab(layout())).toEqual(chat('s2'))
 })
 
-test('a single group with a chat keeps the full chat header and its Chat / CLI switch', () => {
-  useApp.setState({ layouts: { p1: layoutOf(chat('s1')) } })
+test('a single group with a chat keeps the full chat header, with the way back while the chat is in its terminal', () => {
+  const cli = { ...chat('s1'), view: 'cli' as const }
+  useApp.setState({ layouts: { p1: layoutOf(cli) } })
   render(
     <>
       <WindowButtons work />
       <PaneGrid />
     </>
   )
-  expect(screen.getAllByRole('group', { name: 'Chat or CLI' })).toHaveLength(1)
+  expect(screen.getAllByRole('group', { name: 'Chat or terminal' })).toHaveLength(1)
   expect(screen.getByRole('banner')).toContainElement(
-    screen.getByRole('group', { name: 'Chat or CLI' })
+    screen.getByRole('group', { name: 'Chat or terminal' })
   )
 })
 
