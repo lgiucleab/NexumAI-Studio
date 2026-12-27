@@ -1,18 +1,18 @@
-//! The desktop's link to its phones. While phone control is on, one task
-//! keeps a WebSocket open to the channel's relay object (with the Nexum
+//! The desktop's links to its phones. For each paired phone one task
+//! keeps a WebSocket open to its channel's relay object (with the Nexum
 //! account's access token), opens each phone frame, runs it through
 //! `protocol::handle` against the real session service, and seals the
-//! replies. Every live session event goes to the phones too, followed by a
-//! fresh session list whenever a session's state may have changed. Phones
-//! say `hello` and `ping`; the desktop remembers them in memory to show which
-//! are connected. The reconnect rules follow `sync::realtime`.
+//! replies. Every live session event goes to the phone too, followed by a
+//! fresh session list whenever a session's state may have changed. A phone the
+//! user has not allowed yet only hears that it waits. Phones say `hello` and
+//! `ping`; the desktop remembers when, to show which are connected. The
+//! reconnect rules follow `sync::realtime`.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
 use futures_util::{SinkExt, StreamExt};
-use serde::Serialize;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::{broadcast, mpsc, watch};
@@ -24,6 +24,7 @@ use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
 use uuid::Uuid;
 
 use super::crypto::{Dir, RelayKey, Replay};
+use super::phones;
 use super::protocol::{self, Desk};
 use crate::commands::{ApiError, AppState};
 use crate::events::{AgentEvent, PermissionDecision};
@@ -32,11 +33,6 @@ use crate::sync::realtime::{MAX_BACKOFF, MIN_BACKOFF, lifetime, refresh_deadline
 use crate::sync::transport::TokenSource;
 use crate::{accounts, projects};
 
-/// The `sync_secrets` name of the pairing key.
-pub const KEY_SECRET: &str = "relay_key";
-/// The newest phone frame time opened (8 bytes, little endian): after a
-/// restart, frames up to it stay refused though their nonces are forgotten.
-const REPLAY_SECRET: &str = "relay_replay_newest";
 /// A phone is shown as connected this long after its last frame (it pings every 25 s).
 const CONNECTED_MS: i64 = 60_000;
 /// Close code the relay uses for a forgotten channel.
@@ -44,115 +40,63 @@ const FORGOTTEN: u16 = 4003;
 /// Longest session line sent to the phone, in characters.
 const LINE_MAX: usize = 80;
 
-/// A phone that said hello.
-#[derive(Debug, Clone)]
-struct Phone {
-    name: String,
-    seen: i64,
-}
-
-/// A phone as the desktop's settings show it.
-#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct PhoneInfo {
-    pub name: String,
-    pub connected: bool,
-}
-
-/// Phones seen since phone control started, by the id each phone made up.
+/// When each phone was last heard, by its row in `phones`.
 #[derive(Default)]
-pub struct Phones(Mutex<HashMap<String, Phone>>);
+pub struct Phones(Mutex<HashMap<i64, i64>>);
 
 impl Phones {
-    /// Records a `hello` or `ping` from a phone. Returns whether what the
-    /// settings show changed (a new phone, or one that reconnected).
-    fn note(&self, msg: &Value, now: i64) -> bool {
-        let Some(id) = msg.get("phone").and_then(Value::as_str) else {
-            return false;
-        };
-        let name = msg.get("name").and_then(Value::as_str);
-        let mut map = self.0.lock().unwrap();
-        let before = map.get(id).cloned();
-        let entry = map.entry(id.to_string()).or_insert_with(|| Phone {
-            name: String::new(),
-            seen: now,
-        });
-        if let Some(n) = name {
-            // A phone-chosen label: keep it short and on one line.
-            entry.name = n.chars().filter(|c| !c.is_control()).take(40).collect();
-        }
-        entry.seen = now;
-        before.is_none_or(|b| now - b.seen >= CONNECTED_MS || b.name != entry.name)
+    /// Records that phone `id` said something. Returns whether that made it connected.
+    fn note(&self, id: i64, now: i64) -> bool {
+        let before = self.0.lock().unwrap().insert(id, now);
+        before.is_none_or(|b| now - b >= CONNECTED_MS)
     }
 
-    /// The phones, connected ones first.
-    pub fn list(&self, now: i64) -> Vec<PhoneInfo> {
-        let mut out: Vec<PhoneInfo> = self
-            .0
-            .lock()
-            .unwrap()
-            .values()
-            .map(|p| PhoneInfo {
-                name: p.name.clone(),
-                connected: now - p.seen < CONNECTED_MS,
-            })
-            .collect();
-        out.sort_by_key(|p| !p.connected);
-        out
-    }
-
-    /// Forgets every phone.
-    pub fn clear(&self) {
-        self.0.lock().unwrap().clear();
+    /// Whether phone `id` is connected.
+    pub fn connected(&self, id: i64, now: i64) -> bool {
+        let heard = self.0.lock().unwrap().get(&id).copied();
+        heard.is_some_and(|at| now - at < CONNECTED_MS)
     }
 }
 
 /// Phone control's running state, managed by Tauri.
 #[derive(Default)]
 pub struct PhoneControl {
-    task: Mutex<Option<tauri::async_runtime::JoinHandle<()>>>,
+    /// The link of each phone, by its row in `phones`.
+    tasks: Mutex<HashMap<i64, tauri::async_runtime::JoinHandle<()>>>,
     pub phones: Arc<Phones>,
     /// The chat last written in here, and whether it still is, for the phones.
     pub typing: watch::Sender<Option<(Uuid, bool)>>,
 }
 
 impl PhoneControl {
-    /// Starts (or restarts) the link with `key`.
-    pub fn start(&self, app: AppHandle, key: RelayKey) {
-        self.stop();
-        let phones = self.phones.clone();
-        let task = tauri::async_runtime::spawn(run(app, key, phones));
-        *self.task.lock().unwrap() = Some(task);
+    /// Starts (or restarts) the link of `phone`. The relay tells the phone, which then says hello.
+    pub fn start(&self, app: AppHandle, phone: &phones::Row) {
+        self.stop(phone.id);
+        let Some(key) = phone.relay_key() else { return };
+        let task = tauri::async_runtime::spawn(run(app, key, phone.clone(), self.phones.clone()));
+        self.tasks.lock().unwrap().insert(phone.id, task);
     }
 
-    /// Stops the link, if running.
-    pub fn stop(&self) {
-        if let Some(t) = self.task.lock().unwrap().take() {
+    /// Stops the link of phone `id`, if running.
+    pub fn stop(&self, id: i64) {
+        if let Some(t) = self.tasks.lock().unwrap().remove(&id) {
             t.abort();
         }
     }
 }
 
-/// Starts phone control at launch when it was on.
+/// Starts the links of the paired phones at launch. A code nobody scanned is void by then.
 pub fn start_saved(app: &AppHandle) {
     let state = app.state::<AppState>();
     let Ok(ready) = &state.0 else { return };
-    if let Some(key) = saved_key(&ready.db) {
-        app.state::<PhoneControl>().start(app.clone(), key);
-    }
-    let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        let state = app.state::<AppState>();
-        if let Ok(r) = &state.0 {
-            super::commands::retry_forget(r).await;
+    for phone in phones::list(&ready.db).unwrap_or_default() {
+        if phone.state == "open" {
+            let _ = phones::remove(&ready.db, phone.id);
+        } else {
+            app.state::<PhoneControl>().start(app.clone(), &phone);
         }
-    });
-}
-
-/// The stored pairing key, if phone control is on.
-pub fn saved_key(db: &crate::storage::Db) -> Option<RelayKey> {
-    let bytes = crate::sync::secret_get(db, KEY_SECRET).ok()??;
-    RelayKey::from_b64(std::str::from_utf8(&bytes).ok()?)
+    }
+    super::commands::forget_soon(app.clone());
 }
 
 /// Milliseconds since the epoch.
@@ -161,23 +105,15 @@ fn now_ms() -> i64 {
 }
 
 /// Reconnects forever (with backoff) until the channel is forgotten or the task is stopped.
-async fn run(app: AppHandle, key: RelayKey, phones: Arc<Phones>) {
+async fn run(app: AppHandle, key: RelayKey, phone: phones::Row, heard: Arc<Phones>) {
     let desk = Arc::new(AppDesk { app: app.clone() });
     // Kept across reconnects: a fresh one would let the relay replay a frame
     // it recorded before dropping the connection. Across restarts the saved
     // high-water mark does the same.
-    let state = app.state::<AppState>();
-    let newest = state
-        .0
-        .as_ref()
-        .ok()
-        .and_then(|r| crate::sync::secret_get(&r.db, REPLAY_SECRET).ok().flatten())
-        .and_then(|b| <[u8; 8]>::try_from(b).ok())
-        .map_or(0, i64::from_le_bytes);
-    let mut replay = Replay::after(newest);
+    let mut replay = Replay::after(phone.newest);
     let mut backoff = MIN_BACKOFF;
     loop {
-        match connection(&app, &key, &phones, desk.clone(), &mut replay).await {
+        match connection(&app, &key, phone.id, &heard, desk.clone(), &mut replay).await {
             Some(true) => {
                 crate::app_log::note("phone relay", "lost", None);
                 backoff = MIN_BACKOFF;
@@ -197,7 +133,8 @@ async fn run(app: AppHandle, key: RelayKey, phones: Arc<Phones>) {
 async fn connection(
     app: &AppHandle,
     key: &RelayKey,
-    phones: &Phones,
+    id: i64,
+    heard: &Phones,
     desk: Arc<AppDesk>,
     replay: &mut Replay,
 ) -> Option<bool> {
@@ -227,6 +164,8 @@ async fn connection(
     let (replies, mut outbox) = mpsc::channel::<Value>(64);
     let reopen_at = refresh_deadline(lifetime(&token));
     let send = |v: &Value| protocol::frame(key, v, now_ms()).map(Message::text);
+    // Closed unless the row says otherwise: also when it can't be read.
+    let mut trusted = matches!(phones::get(&ready.db, id), Ok(Some(p)) if p.trusted());
     // Phones ask for history again after a reconnect, which refills this.
     let mut watch = protocol::Watch::default();
     loop {
@@ -237,29 +176,40 @@ async fn connection(
                     let Some(m) = replay.open(key, Dir::ToDesktop, t.as_str(), now_ms()) else { continue };
                     // Saved before acting, so a crash right after can't reopen it.
                     if replay.newest() != before {
-                        let _ = crate::sync::secret_put(&ready.db, REPLAY_SECRET, &replay.newest().to_le_bytes());
+                        let _ = phones::saw(&ready.db, id, replay.newest());
                     }
                     match m.get("type").and_then(Value::as_str) {
                         Some("hello" | "ping") => {
-                            if phones.note(&m, now_ms()) {
+                            let Some(phone) = m.get("phone").and_then(Value::as_str) else { continue };
+                            let name = m.get("name").and_then(Value::as_str);
+                            let before = phones::get(&ready.db, id).ok().flatten();
+                            trusted = phones::greet(&ready.db, id, phone, name).unwrap_or(false);
+                            let changed = phones::get(&ready.db, id).ok().flatten() != before;
+                            if heard.note(id, now_ms()) || changed {
                                 let _ = app.emit("phone://changed", ());
                             }
+                            if !trusted
+                                && let Some(m) = send(&protocol::waiting())
+                                && tx.send(m).await.is_err()
+                            {
+                                return Some(true);
+                            }
                         }
-                        Some("typing") => {
+                        Some("typing") if trusted => {
                             if let Some((id, on)) = protocol::typing_of(&m) {
                                 let _ = app.emit("phone://typing", json!({"id": id, "on": on}));
                             }
                         }
                         // Run off the loop: a send can take a while to start its CLI.
                         kind => {
-                            if kind == Some("history")
+                            if trusted && kind == Some("history")
                                 && let Some(id) = m.get("id").and_then(Value::as_str).and_then(|s| Uuid::parse_str(s).ok())
                             {
                                 watch.open(id);
                             }
                             let (desk, replies) = (desk.clone(), replies.clone());
                             tokio::spawn(async move {
-                                for r in protocol::handle(desk.as_ref(), &m).await {
+                                for r in protocol::handle(desk.as_ref(), trusted, &m).await {
                                     let _ = replies.send(r).await;
                                 }
                             });
@@ -285,6 +235,8 @@ async fn connection(
             }
             ev = feed.recv() => {
                 let frames = match ev {
+                    Err(broadcast::error::RecvError::Closed) => return Some(true),
+                    _ if !trusted => vec![],
                     Ok((id, e)) => {
                         let mut f = Vec::new();
                         if watch.wants(id) && !protocol::behind(&e) {
@@ -297,7 +249,6 @@ async fn connection(
                     }
                     // Missed events: the list is the part that must stay right.
                     Err(broadcast::error::RecvError::Lagged(_)) => vec![protocol::session_list(desk.sessions())],
-                    Err(broadcast::error::RecvError::Closed) => return Some(true),
                 };
                 for f in frames {
                     if let Some(m) = send(&f) && tx.send(m).await.is_err() { return Some(true) }
@@ -453,26 +404,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn phones_are_listed_with_their_connection() {
+    fn a_phone_is_connected_while_it_is_heard() {
         let p = Phones::default();
-        assert!(p.note(
-            &json!({"type": "hello", "phone": "a", "name": "iPhone · Safari"}),
-            0
-        ));
+        assert!(p.note(1, 0));
         // A ping from a connected phone changes nothing on screen.
-        assert!(!p.note(&json!({"type": "ping", "phone": "a"}), 20_000));
-        assert!(!p.note(&json!({"type": "ping"}), 20_000));
-        assert_eq!(
-            p.list(30_000),
-            vec![PhoneInfo {
-                name: "iPhone · Safari".into(),
-                connected: true
-            }]
-        );
-        assert!(!p.list(90_000)[0].connected);
+        assert!(!p.note(1, 20_000));
+        assert!(p.connected(1, 30_000) && !p.connected(2, 30_000));
+        assert!(!p.connected(1, 90_000));
         // Coming back after a gap shows it connected again.
-        assert!(p.note(&json!({"type": "ping", "phone": "a"}), 200_000));
-        p.clear();
-        assert!(p.list(0).is_empty());
+        assert!(p.note(1, 200_000));
     }
 }

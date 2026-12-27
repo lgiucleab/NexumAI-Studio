@@ -138,7 +138,8 @@
     },
     "phone": {
       "sign_in": "Primero inicia sesión en tu cuenta de NexumAI.",
-      "unreachable": "NexumAI Studio no ha podido conectar con su servidor. Comprueba la conexión y vuelve a intentarlo."
+      "unreachable": "NexumAI Studio no ha podido conectar con su servidor. Comprueba la conexión y vuelve a intentarlo.",
+      "too_many": "Cinco teléfonos es el máximo. Quita uno primero."
     },
     "teams": {
       "invalid": "Un equipo necesita un nombre, una cuenta por rol y de 1 a 10 rondas."
@@ -2361,24 +2362,27 @@
   },
   "phone": {
     "qr": "Código QR para emparejar",
-    "how": "Abre NexumAI Studio en el navegador. Añádelo a la pantalla de inicio para tenerlo a un toque.",
-    "phones": "Teléfonos emparejados",
-    "none": "Todavía no se ha conectado ningún teléfono.",
+    "phones": "Tus teléfonos",
+    "none": "Aún no hay ningún teléfono.",
     "connected": "Conectado ahora",
     "notConnected": "Sin conexión",
-    "forget": "Olvidar teléfonos",
-    "forgetHint": "Desconecta todos los teléfonos emparejados y muestra un código QR nuevo.",
     "signInBody": "El control desde el teléfono usa tu cuenta de NexumAI, la misma que la sincronización.",
     "signIn": "Iniciar sesión",
     "heading": "Responde a tus agentes desde el teléfono",
     "lead": "Sin instalar ninguna app. Este ordenador debe estar encendido, con NexumAI Studio abierto.",
-    "step1": "1. Actívalo",
-    "step1Hint": "Solo pueden conectarse los teléfonos que emparejes. Los mensajes van cifrados.",
-    "turnOn": "Activar",
-    "turnOff": "Desactivar",
-    "step2": "2. Escanea el código con la cámara",
-    "step3": "3. Comprueba que las dos pantallas muestran el mismo número",
-    "writing": "Escribiendo en tu teléfono…"
+    "writing": "Escribiendo en tu teléfono…",
+    "wants": "{{name}} quiere conectarse",
+    "wantsHint": "Permítelo solo si el teléfono muestra el mismo número.",
+    "allow": "Permitir",
+    "deny": "No permitir",
+    "shared": "Teléfonos vinculados antes",
+    "sharedHint": "Comparten una clave, así que se quitan juntos.",
+    "seen": "Visto por última vez {{when}}",
+    "alertsOn": "Avisos activados",
+    "add": "Añadir un teléfono",
+    "scan": "Escanéalo con la cámara del teléfono",
+    "scanHint": "El código sirve para un teléfono. El siguiente tendrá el suyo.",
+    "copyLink": "Copiar el enlace"
   },
   "mobile": {
     "title": "NexumAI Studio",
@@ -2386,8 +2390,8 @@
     "online": "Conectado",
     "offline": "Ordenador sin conexión",
     "connecting": "Conectando…",
-    "pairTitle": "Empareja este teléfono",
-    "pairBody": "En tu ordenador, abre NexumAI Studio → Teléfono, activa el control desde el teléfono y escanea el código QR con la cámara de este teléfono.",
+    "pairTitle": "Conéctate a tu ordenador",
+    "pairBody": "Abre la página Teléfono en tu ordenador y escanea el código. Si abriste esto desde la pantalla de inicio, pega aquí el enlace.",
     "noSessions": "No hay sesiones abiertas en tu ordenador.",
     "waiting": "Esperando tu respuesta",
     "working": "Trabajando…",
@@ -2401,7 +2405,12 @@
     "send": "Enviar",
     "failed": "No ha funcionado. Inténtalo de nuevo.",
     "number": "Número {{n}}",
-    "writing": "Escribiendo en tu ordenador…"
+    "writing": "Escribiendo en tu ordenador…",
+    "link": "Enlace de vinculación",
+    "connect": "Conectar",
+    "badLink": "Esto no es un enlace de vinculación. Cópialo otra vez desde la página Teléfono.",
+    "waitTitle": "Permite este teléfono en tu ordenador",
+    "waitBody": "El ordenador muestra el mismo número. Pulsa Permitir allí."
   },
   "teams": {
     "title": "Equipos",

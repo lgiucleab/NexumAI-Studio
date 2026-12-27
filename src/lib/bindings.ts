@@ -1754,24 +1754,36 @@ export type PermissionDecision = "allow" | "deny" |
 /**  Allow now and remember it for this project (persistence arrives in phase 1). */
 "always_allow";
 
-/**  A phone as the desktop's settings show it. */
-export type PhoneInfo = {
-	name: string,
-	connected: boolean,
+/**  The code that pairs the next phone. */
+export type PhoneCode = {
+	id: number,
+	/**  The pairing link. Holds the key. */
+	link: string,
+	/**  The link as an SVG QR code. */
+	qrSvg: string,
 };
 
-/**  What the Phone settings show. */
-export type PhoneStatus = {
-	/**  Whether phone control is on. */
-	enabled: boolean,
-	/**  Whether the Nexum account is signed in (needed to turn it on). */
-	signedIn: boolean,
-	/**  The pairing link, while on. Holds the key: shown only as the QR code. */
-	link: string | null,
-	/**  The link as an SVG QR code. */
-	qrSvg: string | null,
-	/**  What the phone shows too, once it is paired. */
+/**  A phone that used its code. */
+export type PhoneInfo = {
+	id: number,
+	name: string,
+	/**  The number to compare, while it waits for the user's word; the phone shows it too. */
 	number: string | null,
+	/**  Several phones paired before each one had its own key. */
+	shared: boolean,
+	connected: boolean,
+	/**  When it was last heard (Unix ms); 0 = not known. */
+	seen: number,
+	/**  Whether it gets alerts. */
+	alerts: boolean,
+};
+
+/**  What the Phone page shows. */
+export type PhoneStatus = {
+	/**  Whether the Nexum account is signed in (needed to add a phone). */
+	signedIn: boolean,
+	/**  The code on screen, until a phone uses it. */
+	code: PhoneCode | null,
 	phones: PhoneInfo[],
 };
 

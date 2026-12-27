@@ -1,7 +1,7 @@
 /** Tests for the phone app's screens, driven through a fake link to the desktop. */
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import en from '../i18n/en.json'
 import { App } from './App'
 import type { Handlers, SessionRow } from './link'
@@ -35,9 +35,31 @@ test('no key shows pairing help', () => {
   expect(screen.getByText(en.mobile.pairTitle)).toBeInTheDocument()
 })
 
-test('the number of the pairing is on the list, to compare with the computer', () => {
-  render(<App connect={fake().connect} number="123 456" />)
-  expect(screen.getByText(/123 456/)).toBeInTheDocument()
+test('a pasted pairing link pairs the phone, and a wrong one says so', async () => {
+  const pair = vi.fn(async (link: string) => link.endsWith('#good'))
+  render(<App connect={null} onPair={pair} />)
+  const box = screen.getByRole('textbox', { name: en.mobile.link })
+  await userEvent.type(box, 'https://x/m/#bad')
+  await userEvent.click(screen.getByRole('button', { name: en.mobile.connect }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(en.mobile.badLink)
+  await userEvent.clear(box)
+  await userEvent.type(box, 'https://x/m/#good')
+  await userEvent.click(screen.getByRole('button', { name: en.mobile.connect }))
+  expect(pair).toHaveBeenLastCalledWith('https://x/m/#good')
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('a phone that is not allowed yet shows only the number to compare', async () => {
+  const f = fake()
+  render(<App connect={f.connect} number="123 456" />)
+  await f.state('online')
+  await f.say({ type: 'waiting' })
+  expect(screen.getByText(en.mobile.waitTitle)).toBeInTheDocument()
+  expect(screen.getByText('123 456')).toBeInTheDocument()
+  // Allowed: the computer answers with the chats.
+  await f.say({ type: 'sessions', sessions: [row('a', 'idle', 1)] })
+  expect(screen.queryByText(en.mobile.waitTitle)).toBeNull()
+  expect(screen.getByText('Session a')).toBeInTheDocument()
 })
 
 test('the sessions list puts waiting ones first', async () => {

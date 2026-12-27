@@ -16,6 +16,7 @@ import { buildTranscript, type TimedEvent } from '../features/chat/transcript'
 import type { PermissionDecision } from '../lib/api'
 import { cn } from '../lib/cn'
 import { useWriting, writingSender } from '../lib/writing'
+import { Unpaired, Waiting } from './Pairing'
 import type { Connector, DeskMsg, Link, LinkState, SessionRow } from './link'
 
 /** How long an error toast stays. */
@@ -36,10 +37,23 @@ function ago(at: number, now: number, t: TFunction): string {
   return t('mobile.days', { n: Math.floor(m / 1440) })
 }
 
-/** The app; `connect` is null when the phone has no pairing key. `number` is on the computer too. */
-export function App({ connect, number }: { connect: Connector | null; number?: string }) {
+/**
+ * The app; `connect` is null when the phone has no pairing key. `number` is on the computer too,
+ * and `onPair` takes a pasted pairing link.
+ */
+export function App({
+  connect,
+  number,
+  onPair
+}: {
+  connect: Connector | null
+  number?: string
+  onPair?: (link: string) => Promise<boolean>
+}) {
   const { t } = useTranslation()
   const [state, setState] = useState<LinkState>(connect ? 'connecting' : 'unpaired')
+  // Whether the computer has still to allow this phone.
+  const [waits, setWaits] = useState(false)
   const [sessions, setSessions] = useState<SessionRow[]>([])
   const [openId, setOpenId] = useState<string | null>(null)
   // Events of the open session; null until its history arrives.
@@ -54,7 +68,10 @@ export function App({ connect, number }: { connect: Connector | null; number?: s
       return
     }
     const onMessage = (m: DeskMsg) => {
-      if (m.type === 'sessions') {
+      if (m.type === 'waiting') {
+        setWaits(true)
+      } else if (m.type === 'sessions') {
+        setWaits(false)
         setSessions(m.sessions)
       } else if (m.type === 'history' && m.id === openRef.current) {
         setEvents(m.events.map((event) => ({ event, at: 0 })))
@@ -105,12 +122,10 @@ export function App({ connect, number }: { connect: Connector | null; number?: s
   }
 
   if (state === 'unpaired') {
-    return (
-      <main className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
-        <h1 className="text-[20px] font-semibold">{t('mobile.pairTitle')}</h1>
-        <p className="text-muted-foreground">{t('mobile.pairBody')}</p>
-      </main>
-    )
+    return <Unpaired onPair={onPair} />
+  }
+  if (waits) {
+    return <Waiting number={number} />
   }
 
   const session = sessions.find((s) => s.id === openId)

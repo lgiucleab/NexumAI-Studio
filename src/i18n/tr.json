@@ -138,7 +138,8 @@
     },
     "phone": {
       "sign_in": "Önce NexumAI hesabınıza giriş yapın.",
-      "unreachable": "NexumAI Studio sunucusuna ulaşamadı. Bağlantınızı kontrol edip tekrar deneyin."
+      "unreachable": "NexumAI Studio sunucusuna ulaşamadı. Bağlantınızı kontrol edip tekrar deneyin.",
+      "too_many": "En fazla beş telefon olabilir. Önce birini kaldırın."
     },
     "teams": {
       "invalid": "Bir ekip için ad, rol başına bir hesap ve 1 ile 10 arasında tur gerekir."
@@ -2361,24 +2362,27 @@
   },
   "phone": {
     "qr": "Eşleştirme QR kodu",
-    "how": "NexumAI Studio'yu tarayıcıda açar. Tek dokunuşla ulaşmak için ana ekrana ekleyin.",
-    "phones": "Eşleştirilmiş telefonlar",
-    "none": "Henüz bağlanan telefon yok.",
+    "phones": "Telefonlarınız",
+    "none": "Henüz telefon yok.",
     "connected": "Şu an bağlı",
     "notConnected": "Bağlı değil",
-    "forget": "Telefonları unut",
-    "forgetHint": "Eşleştirilmiş tüm telefonların bağlantısını keser ve yeni bir QR kodu gösterir.",
     "signInBody": "Telefondan denetim, eşitlemenin kullandığı NexumAI hesabınızı kullanır.",
     "signIn": "Giriş yap",
     "heading": "Ajanlarını telefonundan yanıtla",
     "lead": "Uygulama kurman gerekmez. Bu bilgisayar açık olmalı ve NexumAI Studio çalışmalı.",
-    "step1": "1. Aç",
-    "step1Hint": "Yalnızca eşleştirdiğin telefonlar bağlanabilir. Mesajlar şifrelidir.",
-    "turnOn": "Aç",
-    "turnOff": "Kapat",
-    "step2": "2. Kodu kameranla tara",
-    "step3": "3. İki ekranda da aynı numaranın göründüğünü kontrol et",
-    "writing": "Telefonunuzda yazılıyor…"
+    "writing": "Telefonunuzda yazılıyor…",
+    "wants": "{{name}} bağlanmak istiyor",
+    "wantsHint": "Yalnızca telefon aynı numarayı gösteriyorsa izin verin.",
+    "allow": "İzin ver",
+    "deny": "İzin verme",
+    "shared": "Önceden eşlenen telefonlar",
+    "sharedHint": "Aynı anahtarı paylaştıkları için birlikte kaldırılırlar.",
+    "seen": "Son görülme: {{when}}",
+    "alertsOn": "Bildirimler açık",
+    "add": "Telefon ekle",
+    "scan": "Bunu telefonun kamerasıyla tarayın",
+    "scanHint": "Kod tek bir telefon içindir. Sonraki telefon kendi kodunu alır.",
+    "copyLink": "Bağlantıyı kopyala"
   },
   "mobile": {
     "title": "NexumAI Studio",
@@ -2386,8 +2390,8 @@
     "online": "Bağlı",
     "offline": "Bilgisayar çevrimdışı",
     "connecting": "Bağlanıyor…",
-    "pairTitle": "Bu telefonu eşleştir",
-    "pairBody": "Bilgisayarınızda NexumAI Studio → Telefon bölümünü açın, telefondan denetimi etkinleştirin ve QR kodunu bu telefonun kamerasıyla tarayın.",
+    "pairTitle": "Bilgisayarınıza bağlanın",
+    "pairBody": "Bilgisayarınızda Telefon sayfasını açın ve kodu tarayın. Bunu ana ekrandan açtıysanız bağlantıyı buraya yapıştırın.",
     "noSessions": "Bilgisayarınızda açık oturum yok.",
     "waiting": "Sizi bekliyor",
     "working": "Çalışıyor…",
@@ -2401,7 +2405,12 @@
     "send": "Gönder",
     "failed": "Olmadı. Tekrar deneyin.",
     "number": "Numara {{n}}",
-    "writing": "Bilgisayarınızda yazılıyor…"
+    "writing": "Bilgisayarınızda yazılıyor…",
+    "link": "Eşleme bağlantısı",
+    "connect": "Bağlan",
+    "badLink": "Bu bir eşleme bağlantısı değil. Telefon sayfasından yeniden kopyalayın.",
+    "waitTitle": "Bu telefona bilgisayarınızda izin verin",
+    "waitBody": "Bilgisayar aynı numarayı gösteriyor. Orada İzin ver'e basın."
   },
   "teams": {
     "title": "Ekipler",

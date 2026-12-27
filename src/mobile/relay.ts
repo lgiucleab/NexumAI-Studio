@@ -140,21 +140,27 @@ export class Relay {
   }
 }
 
-/**
- * The relay for this phone: a key in `hash` (a fresh scan) replaces the
- * stored one; otherwise the stored key is used. Null when unpaired.
- */
+/** The relay of a pairing `link`, whose key replaces the stored one; null when it has none. */
+export async function keyFromLink(
+  link: string,
+  storage: KeyStorage = localStorage
+): Promise<Relay | null> {
+  const key = link.trim().split('#').at(-1) ?? ''
+  const relay = await Relay.fromKey(key)
+  if (relay) {
+    storage.setItem(KEY_STORE, key)
+  }
+  return relay
+}
+
+/** The relay for this phone: a key in `hash` (a fresh scan), else the stored one, else null. */
 export async function keyFromFragment(
   hash: string,
   storage: KeyStorage = localStorage
 ): Promise<Relay | null> {
-  const fresh = hash.replace(/^#/, '')
+  const fresh = hash && (await keyFromLink(hash, storage))
   if (fresh) {
-    const r = await Relay.fromKey(fresh)
-    if (r) {
-      storage.setItem(KEY_STORE, fresh)
-      return r
-    }
+    return fresh
   }
   const saved = storage.getItem(KEY_STORE)
   return saved ? Relay.fromKey(saved) : null

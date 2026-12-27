@@ -138,7 +138,8 @@
     },
     "phone": {
       "sign_in": "請先登入你的 NexumAI 帳號。",
-      "unreachable": "NexumAI Studio 無法連線到伺服器。請檢查網路連線後再試一次。"
+      "unreachable": "NexumAI Studio 無法連線到伺服器。請檢查網路連線後再試一次。",
+      "too_many": "最多五部手機。請先移除一部。"
     },
     "teams": {
       "invalid": "團隊需要名稱、每個角色一個帳號，以及 1 到 10 輪。"
@@ -2360,24 +2361,27 @@
   },
   "phone": {
     "qr": "配對 QR code",
-    "how": "它會在瀏覽器中開啟 NexumAI Studio。將它加到主畫面，隨時一點即開。",
-    "phones": "已配對的手機",
-    "none": "尚無手機連線過。",
+    "phones": "你的手機",
+    "none": "還沒有手機。",
     "connected": "目前已連線",
     "notConnected": "未連線",
-    "forget": "忘記手機",
-    "forgetHint": "中斷所有已配對的手機，並顯示新的 QR code。",
     "signInBody": "手機控制使用你的 NexumAI 帳號，與同步使用的是同一個。",
     "signIn": "登入",
     "heading": "用手機回覆你的代理",
     "lead": "不需安裝 App。這台電腦必須開著，並開啟 NexumAI Studio。",
-    "step1": "1. 開啟",
-    "step1Hint": "只有你配對的手機才能連線。訊息已加密。",
-    "turnOn": "開啟",
-    "turnOff": "關閉",
-    "step2": "2. 用相機掃描代碼",
-    "step3": "3. 確認兩個螢幕顯示相同的數字",
-    "writing": "正在手機上輸入…"
+    "writing": "正在手機上輸入…",
+    "wants": "{{name}} 想要連線",
+    "wantsHint": "僅當手機顯示相同的數字時才允許。",
+    "allow": "允許",
+    "deny": "不允許",
+    "shared": "先前配對的手機",
+    "sharedHint": "它們共用一個金鑰，因此會一起移除。",
+    "seen": "上次上線：{{when}}",
+    "alertsOn": "提醒已開啟",
+    "add": "新增手機",
+    "scan": "用手機相機掃描",
+    "scanHint": "此代碼只適用於一部手機。下一部手機會有自己的代碼。",
+    "copyLink": "複製連結"
   },
   "mobile": {
     "title": "NexumAI Studio",
@@ -2385,8 +2389,8 @@
     "online": "已連線",
     "offline": "電腦離線",
     "connecting": "連線中…",
-    "pairTitle": "配對此手機",
-    "pairBody": "在你的電腦上開啟 NexumAI Studio → 手機，開啟手機控制，並用此手機的相機掃描 QR code。",
+    "pairTitle": "連線到你的電腦",
+    "pairBody": "在電腦上開啟「手機」頁面並掃描代碼。如果你是從主畫面開啟的，請在此貼上連結。",
     "noSessions": "你的電腦上沒有開啟的工作階段。",
     "waiting": "等待你處理",
     "working": "處理中…",
@@ -2400,7 +2404,12 @@
     "send": "傳送",
     "failed": "操作失敗。請再試一次。",
     "number": "數字 {{n}}",
-    "writing": "正在電腦上輸入…"
+    "writing": "正在電腦上輸入…",
+    "link": "配對連結",
+    "connect": "連線",
+    "badLink": "這不是配對連結。請從「手機」頁面重新複製。",
+    "waitTitle": "在電腦上允許此手機",
+    "waitBody": "電腦顯示相同的數字。請在電腦上點選「允許」。"
   },
   "teams": {
     "title": "團隊",

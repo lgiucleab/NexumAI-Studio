@@ -960,17 +960,25 @@ export const pendingDeviceSchema = z.object({
     tampered: z.boolean()
 });
 
+export const phoneCodeSchema = z.object({
+    id: z.number(),
+    link: z.string(),
+    qrSvg: z.string()
+});
+
 export const phoneInfoSchema = z.object({
+    id: z.number(),
     name: z.string(),
-    connected: z.boolean()
+    number: z.string().nullable(),
+    shared: z.boolean(),
+    connected: z.boolean(),
+    seen: z.number(),
+    alerts: z.boolean()
 });
 
 export const phoneStatusSchema = z.object({
-    enabled: z.boolean(),
     signedIn: z.boolean(),
-    link: z.string().nullable(),
-    qrSvg: z.string().nullable(),
-    number: z.string().nullable(),
+    code: phoneCodeSchema.nullable(),
     phones: z.array(phoneInfoSchema)
 });
 

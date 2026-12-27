@@ -1,30 +1,34 @@
-/** Tests for the Phone page's steps: turning phone control on and off, and pairing. */
-import { render, screen, waitFor } from '@testing-library/react'
+/** Tests for the Phone page: adding a phone, allowing it by its number, and removing it. */
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 import en from '../../i18n/en.json'
 import type { PhoneStatus } from '../../lib/api'
 
-const off: PhoneStatus = {
-  enabled: false,
-  signedIn: true,
-  link: null,
-  qrSvg: null,
+const off: PhoneStatus = { signedIn: true, code: null, phones: [] }
+const code: PhoneStatus = {
+  ...off,
+  code: { id: 7, link: 'https://x/m/#k', qrSvg: '<svg></svg>' }
+}
+const phone = {
+  id: 1,
+  name: 'iPhone · Safari',
   number: null,
-  phones: []
+  shared: false,
+  connected: true,
+  seen: 0,
+  alerts: false
 }
-const on: PhoneStatus = {
-  enabled: true,
-  signedIn: true,
-  link: 'https://x/m/#k',
-  qrSvg: '<svg></svg>',
-  number: '123 456',
-  phones: [{ name: 'iPhone · Safari', connected: true }]
+const waits: PhoneStatus = {
+  ...off,
+  phones: [{ ...phone, id: 7, name: 'Android · Chrome', number: '123 456' }]
 }
+const on: PhoneStatus = { ...off, phones: [phone] }
 const api = {
   phoneStatus: vi.fn(async () => off),
-  phoneEnable: vi.fn(async () => on),
-  phoneDisable: vi.fn(async () => off)
+  phoneAdd: vi.fn(async () => code),
+  phoneAllow: vi.fn(async (_id: number) => on),
+  phoneRemove: vi.fn(async (_id: number) => off)
 }
 vi.mock('../../lib/api', async (orig) => ({ ...(await orig<object>()), ...api }))
 vi.mock('@tauri-apps/api/event', () => ({ listen: async () => () => {} }))
@@ -33,22 +37,54 @@ const { PhonePanel } = await import('./PhonePanel')
 
 beforeEach(() => vi.clearAllMocks())
 
-test('off shows the steps, without a code or a number', async () => {
+test('adding a phone shows its code, and closing it voids the code', async () => {
   render(<PhonePanel onSignIn={() => {}} />)
-  expect(await screen.findByRole('button', { name: en.phone.turnOn })).toBeEnabled()
-  expect(screen.getByText(en.phone.step3)).toBeInTheDocument()
-  expect(screen.queryByRole('status')).toBeNull()
-  expect(screen.queryByRole('img', { name: en.phone.qr })).toBeNull()
+  await userEvent.click(await screen.findByRole('button', { name: en.phone.add }))
+  expect(await screen.findByRole('img', { name: en.phone.qr })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: en.phone.add })).toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: en.common.close }))
+  expect(api.phoneRemove).toHaveBeenCalledWith(7)
 })
 
-test('turning on shows the QR, the number and the phones', async () => {
+test('a phone that waits is allowed or refused next to its number', async () => {
+  api.phoneStatus.mockResolvedValue(waits)
   render(<PhonePanel onSignIn={() => {}} />)
-  await userEvent.click(await screen.findByRole('button', { name: en.phone.turnOn }))
-  expect(api.phoneEnable).toHaveBeenCalled()
-  expect(await screen.findByRole('img', { name: en.phone.qr })).toBeInTheDocument()
-  expect(screen.getByRole('status')).toHaveTextContent('123 456')
-  expect(screen.getByText('iPhone · Safari')).toBeInTheDocument()
-  expect(screen.getByText(en.phone.connected)).toBeInTheDocument()
+  const card = await screen.findByRole('alert')
+  expect(card).toHaveTextContent('Android · Chrome')
+  expect(card).toHaveTextContent('123 456')
+  await userEvent.click(screen.getByRole('button', { name: en.phone.deny }))
+  expect(api.phoneRemove).toHaveBeenCalledWith(7)
+  api.phoneRemove.mockClear()
+  api.phoneStatus.mockResolvedValue(off)
+})
+
+test('allowing a phone puts it in the list', async () => {
+  api.phoneStatus.mockResolvedValueOnce(waits)
+  render(<PhonePanel onSignIn={() => {}} />)
+  await userEvent.click(await screen.findByRole('button', { name: en.phone.allow }))
+  expect(api.phoneAllow).toHaveBeenCalledWith(7)
+  expect(await screen.findByText('iPhone · Safari')).toBeInTheDocument()
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('one phone is removed by its own button', async () => {
+  api.phoneStatus.mockResolvedValueOnce({
+    ...off,
+    phones: [phone, { ...phone, id: 2, name: '', shared: true }]
+  })
+  render(<PhonePanel onSignIn={() => {}} />)
+  expect(await screen.findByText(en.phone.shared)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: `${en.common.remove} iPhone · Safari` }))
+  expect(api.phoneRemove).toHaveBeenCalledWith(1)
+})
+
+test('five phones are the most', async () => {
+  api.phoneStatus.mockResolvedValueOnce({
+    ...off,
+    phones: [1, 2, 3, 4, 5].map((id) => ({ ...phone, id }))
+  })
+  render(<PhonePanel onSignIn={() => {}} />)
+  expect(await screen.findByRole('button', { name: en.phone.add })).toBeDisabled()
 })
 
 test('a phone that goes quiet stops showing as connected', async () => {
@@ -56,22 +92,11 @@ test('a phone that goes quiet stops showing as connected', async () => {
   api.phoneStatus.mockResolvedValueOnce(on)
   render(<PhonePanel onSignIn={() => {}} />)
   expect(await screen.findByText(en.phone.connected)).toBeInTheDocument()
-  // No event says a phone left: the open dialog looks again by itself.
-  api.phoneStatus.mockResolvedValueOnce({
-    ...on,
-    phones: [{ name: 'iPhone · Safari', connected: false }]
-  })
+  // No event says a phone left: the open page looks again by itself.
+  api.phoneStatus.mockResolvedValueOnce({ ...off, phones: [{ ...phone, connected: false }] })
   await vi.advanceTimersByTimeAsync(16_000)
   expect(await screen.findByText(en.phone.notConnected)).toBeInTheDocument()
   vi.useRealTimers()
-})
-
-test('forget asks the backend to pair again', async () => {
-  api.phoneStatus.mockResolvedValueOnce(on)
-  render(<PhonePanel onSignIn={() => {}} />)
-  await userEvent.click(await screen.findByRole('button', { name: en.phone.forget }))
-  await waitFor(() => expect(api.phoneEnable).toHaveBeenCalled())
-  expect(api.phoneDisable).toHaveBeenCalled()
 })
 
 test('not signed in offers sign-in', async () => {
@@ -80,5 +105,5 @@ test('not signed in offers sign-in', async () => {
   render(<PhonePanel onSignIn={onSignIn} />)
   await userEvent.click(await screen.findByRole('button', { name: en.phone.signIn }))
   expect(onSignIn).toHaveBeenCalled()
-  expect(screen.queryByRole('button', { name: en.phone.turnOn })).toBeNull()
+  expect(screen.queryByRole('button', { name: en.phone.add })).toBeNull()
 })

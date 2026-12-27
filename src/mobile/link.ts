@@ -23,6 +23,7 @@ export type SessionRow = {
 
 /** What the desktop sends. */
 export type DeskMsg =
+  | { type: 'waiting' }
   | { type: 'sessions'; sessions: SessionRow[] }
   | { type: 'history'; id: string; events: AgentEvent[] }
   | { type: 'event'; id: string; event: AgentEvent }

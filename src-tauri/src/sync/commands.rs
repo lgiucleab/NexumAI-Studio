@@ -411,7 +411,7 @@ pub async fn sync_delete_account(
     control: State<'_, PhoneControl>,
 ) -> Result<(), ApiError> {
     let p = parts(&state)?;
-    let _ = crate::relay::commands::phone_disable(state.clone(), control).await;
+    let _ = crate::relay::commands::remove_all(state.ready()?, &control).await;
     Ok(delete_account(p).await?)
 }
 

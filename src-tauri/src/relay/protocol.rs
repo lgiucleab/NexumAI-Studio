@@ -54,6 +54,11 @@ pub fn typing(id: Uuid, on: bool) -> Value {
     json!({"type": "typing", "id": id, "on": on})
 }
 
+/// All a phone hears before the user allowed it on this computer.
+pub fn waiting() -> Value {
+    json!({"type": "waiting"})
+}
+
 /// What a `typing` message says; `None` when it is malformed.
 pub fn typing_of(msg: &Value) -> Option<(Uuid, bool)> {
     let id = Uuid::parse_str(msg.get("id")?.as_str()?).ok()?;
@@ -113,8 +118,12 @@ pub fn frame(key: &RelayKey, msg: &Value, now_ms: i64) -> Option<String> {
     (sealed.len() <= FRAME_MAX).then_some(sealed)
 }
 
-/// The replies to one phone message. Unknown or malformed messages get none.
-pub async fn handle(desk: &dyn Desk, msg: &Value) -> Vec<Value> {
+/// The replies to one phone message. Unknown or malformed messages get none, and a phone that is
+/// not `trusted` yet only hears that it waits.
+pub async fn handle(desk: &dyn Desk, trusted: bool, msg: &Value) -> Vec<Value> {
+    if !trusted {
+        return vec![waiting()];
+    }
     let id = || {
         msg.get("id")?
             .as_str()
@@ -285,14 +294,29 @@ mod tests {
             json!({"type": "send", "id": HIDDEN, "text": "x"}),
             json!({"type": "answer", "id": HIDDEN, "requestId": "r", "decision": "allow"}),
         ] {
-            assert_eq!(handle(&f, &m).await, no, "{m}");
+            assert_eq!(handle(&f, true, &m).await, no, "{m}");
+        }
+        assert!(f.sent.lock().unwrap().is_empty() && f.answered.lock().unwrap().is_empty());
+    }
+
+    /// Before "Allow" on the computer, nothing goes out and nothing is done.
+    #[tokio::test]
+    async fn a_phone_that_waits_can_read_and_do_nothing() {
+        let f = Fake::default();
+        for m in [
+            json!({"type": "sessions"}),
+            json!({"type": "history", "id": ID}),
+            json!({"type": "send", "id": ID, "text": "x"}),
+            json!({"type": "answer", "id": ID, "requestId": "r", "decision": "allow"}),
+        ] {
+            assert_eq!(handle(&f, false, &m).await, vec![waiting()], "{m}");
         }
         assert!(f.sent.lock().unwrap().is_empty() && f.answered.lock().unwrap().is_empty());
     }
 
     #[tokio::test]
     async fn sessions_request_lists_sessions() {
-        let out = handle(&Fake::default(), &json!({"type": "sessions"})).await;
+        let out = handle(&Fake::default(), true, &json!({"type": "sessions"})).await;
         assert_eq!(
             out,
             vec![json!({"type": "sessions", "sessions": [{"id": "x", "title": "T"}]})]
@@ -303,7 +327,7 @@ mod tests {
     async fn send_runs_and_errors_come_back_as_codes() {
         let ok = Fake::default();
         assert!(
-            handle(&ok, &json!({"type": "send", "id": ID, "text": "hi"}))
+            handle(&ok, true, &json!({"type": "send", "id": ID, "text": "hi"}))
                 .await
                 .is_empty()
         );
@@ -312,7 +336,12 @@ mod tests {
             fail: Some("session.busy".into()),
             ..Default::default()
         };
-        let out = handle(&busy, &json!({"type": "send", "id": ID, "text": "hi"})).await;
+        let out = handle(
+            &busy,
+            true,
+            &json!({"type": "send", "id": ID, "text": "hi"}),
+        )
+        .await;
         assert_eq!(out, vec![json!({"type": "error", "code": "session.busy"})]);
     }
 
@@ -321,7 +350,7 @@ mod tests {
         let f = Fake::default();
         let msg =
             json!({"type": "answer", "id": ID, "requestId": "r1", "decision": "always_allow"});
-        assert!(handle(&f, &msg).await.is_empty());
+        assert!(handle(&f, true, &msg).await.is_empty());
         let got = f.answered.lock().unwrap();
         assert_eq!(
             (got[0].1.as_str(), got[0].2),
@@ -334,7 +363,7 @@ mod tests {
         let f = Fake::default();
         let msg = json!({"type": "answer", "id": ID, "requestId": "q1", "decision": "allow",
             "answers": [["SQLite"], []]});
-        assert!(handle(&f, &msg).await.is_empty());
+        assert!(handle(&f, true, &msg).await.is_empty());
         assert!(f.answered.lock().unwrap().is_empty());
         let got = f.replied.lock().unwrap();
         assert_eq!(got[0], ("q1".into(), vec![vec!["SQLite".into()], vec![]]));
@@ -349,7 +378,7 @@ mod tests {
             json!({"type": "answer", "id": ID, "requestId": "r", "decision": "maybe"}),
             json!(7),
         ] {
-            assert!(handle(&f, &m).await.is_empty(), "{m}");
+            assert!(handle(&f, true, &m).await.is_empty(), "{m}");
         }
         assert!(f.sent.lock().unwrap().is_empty() && f.answered.lock().unwrap().is_empty());
     }
@@ -438,7 +467,7 @@ mod tests {
             history: (0..200).map(big).collect(),
             ..Default::default()
         };
-        let out = handle(&f, &json!({"type": "history", "id": ID})).await;
+        let out = handle(&f, true, &json!({"type": "history", "id": ID})).await;
         let bytes = serde_json::to_vec(&out[0]).unwrap().len();
         assert!(bytes <= REPLY_BYTES, "{bytes}");
         // The newest events are the ones kept.
@@ -472,7 +501,7 @@ mod tests {
                 .collect(),
             ..Default::default()
         };
-        let out = handle(&f, &json!({"type": "history", "id": ID})).await;
+        let out = handle(&f, true, &json!({"type": "history", "id": ID})).await;
         let events = out[0]["events"].as_array().unwrap();
         assert_eq!(events.len(), HISTORY_MAX);
         assert_eq!(events[0]["text"], "50");

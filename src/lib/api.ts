@@ -783,10 +783,14 @@ export const sessionsMessages = (id: string) =>
 /** Sends a message; the session's live events arrive on `onEvent`. */
 /** Phone control's state. */
 export const phoneStatus = () => call<PhoneStatus>('phone_status', s.phoneStatusSchema)
-/** Turns phone control on with a fresh pairing key (needs the Nexum account). */
-export const phoneEnable = () => call<PhoneStatus>('phone_enable', s.phoneStatusSchema)
-/** Turns phone control off; paired phones must pair again. */
-export const phoneDisable = () => call<PhoneStatus>('phone_disable', s.phoneStatusSchema)
+/** Shows a code that pairs the next phone (needs the Nexum account). */
+export const phoneAdd = () => call<PhoneStatus>('phone_add', s.phoneStatusSchema)
+/** Lets the phone that waits on `id` read and answer the chats. */
+export const phoneAllow = (id: number) =>
+  call<PhoneStatus>('phone_allow', s.phoneStatusSchema, { id })
+/** Removes phone `id`, or voids the code on screen; that phone must pair again. */
+export const phoneRemove = (id: number) =>
+  call<PhoneStatus>('phone_remove', s.phoneStatusSchema, { id })
 /** Tells the phones that have this chat open whether it is being written in here. */
 export const phoneTyping = (id: string, on: boolean) => call<void>('phone_typing', none, { id, on })
 

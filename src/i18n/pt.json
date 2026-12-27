@@ -138,7 +138,8 @@
     },
     "phone": {
       "sign_in": "Entre primeiro na sua conta NexumAI.",
-      "unreachable": "O NexumAI Studio não conseguiu acessar o servidor. Verifique sua conexão e tente de novo."
+      "unreachable": "O NexumAI Studio não conseguiu acessar o servidor. Verifique sua conexão e tente de novo.",
+      "too_many": "O máximo são cinco celulares. Remova um primeiro."
     },
     "teams": {
       "invalid": "Uma equipe precisa de um nome, uma conta por função e de 1 a 10 rodadas."
@@ -2361,24 +2362,27 @@
   },
   "phone": {
     "qr": "QR code de pareamento",
-    "how": "Abre o NexumAI Studio no navegador. Adicione à tela inicial para tê-lo a um toque.",
-    "phones": "Celulares pareados",
-    "none": "Nenhum celular conectou ainda.",
+    "phones": "Seus celulares",
+    "none": "Nenhum celular ainda.",
     "connected": "Conectado agora",
     "notConnected": "Não conectado",
-    "forget": "Esquecer celulares",
-    "forgetHint": "Desconecta todos os celulares pareados e mostra um novo QR code.",
     "signInBody": "O controle pelo celular usa sua conta NexumAI, a mesma da sincronização.",
     "signIn": "Entrar",
     "heading": "Responda aos seus agentes pelo celular",
     "lead": "Nenhum app para instalar. Este computador precisa estar ligado, com o NexumAI Studio aberto.",
-    "step1": "1. Ative",
-    "step1Hint": "Só os celulares que você parear podem se conectar. As mensagens são criptografadas.",
-    "turnOn": "Ativar",
-    "turnOff": "Desativar",
-    "step2": "2. Escaneie o código com a câmera",
-    "step3": "3. Confira se as duas telas mostram o mesmo número",
-    "writing": "Escrevendo no seu celular…"
+    "writing": "Escrevendo no seu celular…",
+    "wants": "{{name}} quer se conectar",
+    "wantsHint": "Permita somente se o celular mostrar o mesmo número.",
+    "allow": "Permitir",
+    "deny": "Não permitir",
+    "shared": "Celulares pareados antes",
+    "sharedHint": "Eles compartilham uma chave e são removidos juntos.",
+    "seen": "Visto pela última vez {{when}}",
+    "alertsOn": "Alertas ativados",
+    "add": "Adicionar um celular",
+    "scan": "Escaneie com a câmera do celular",
+    "scanHint": "O código vale para um celular. O próximo terá o seu.",
+    "copyLink": "Copiar o link"
   },
   "mobile": {
     "title": "NexumAI Studio",
@@ -2386,8 +2390,8 @@
     "online": "Conectado",
     "offline": "Computador offline",
     "connecting": "Conectando…",
-    "pairTitle": "Parear este celular",
-    "pairBody": "No computador, abra NexumAI Studio → Celular, ative o controle pelo celular e escaneie o QR code com a câmera deste celular.",
+    "pairTitle": "Conecte-se ao seu computador",
+    "pairBody": "Abra a página Celular no computador e escaneie o código. Se você abriu isto pela tela inicial, cole o link aqui.",
     "noSessions": "Nenhuma sessão aberta no seu computador.",
     "waiting": "Esperando você",
     "working": "Trabalhando…",
@@ -2401,7 +2405,12 @@
     "send": "Enviar",
     "failed": "Não funcionou. Tente de novo.",
     "number": "Número {{n}}",
-    "writing": "Escrevendo no seu computador…"
+    "writing": "Escrevendo no seu computador…",
+    "link": "Link de pareamento",
+    "connect": "Conectar",
+    "badLink": "Este não é um link de pareamento. Copie de novo na página Celular.",
+    "waitTitle": "Permita este celular no seu computador",
+    "waitBody": "O computador mostra o mesmo número. Clique em Permitir lá."
   },
   "teams": {
     "title": "Equipes",

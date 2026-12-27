@@ -138,7 +138,8 @@
     },
     "phone": {
       "sign_in": "Sign in to your NexumAI account first.",
-      "unreachable": "NexumAI Studio couldn't reach its server. Check your connection and try again."
+      "unreachable": "NexumAI Studio couldn't reach its server. Check your connection and try again.",
+      "too_many": "Five phones are the most. Remove one first."
     },
     "teams": {
       "invalid": "A team needs a name, one account per role and 1 to 10 rounds."
@@ -2361,24 +2362,27 @@
   },
   "phone": {
     "qr": "Pairing QR code",
-    "how": "It opens NexumAI Studio in the browser. Add it to your home screen to keep it one tap away.",
-    "phones": "Paired phones",
-    "none": "No phone has connected yet.",
+    "phones": "Your phones",
+    "none": "No phone yet.",
     "connected": "Connected now",
     "notConnected": "Not connected",
-    "forget": "Forget phones",
-    "forgetHint": "Cuts every paired phone off and shows a new QR code.",
     "signInBody": "Phone control uses your NexumAI account, the same one sync uses.",
     "signIn": "Sign in",
     "heading": "Answer your agents from your phone",
     "lead": "No app to install. This computer must be on, with NexumAI Studio open.",
-    "step1": "1. Turn it on",
-    "step1Hint": "Only the phones you pair can connect. Messages are encrypted.",
-    "turnOn": "Turn on",
-    "turnOff": "Turn off",
-    "step2": "2. Scan the code with your camera",
-    "step3": "3. Check that both screens show the same number",
-    "writing": "Writing on your phone…"
+    "writing": "Writing on your phone…",
+    "wants": "{{name}} wants to connect",
+    "wantsHint": "Allow it only if the phone shows the same number.",
+    "allow": "Allow",
+    "deny": "Don't allow",
+    "shared": "Phones paired before",
+    "sharedHint": "They share one key, so they are removed together.",
+    "seen": "Last seen {{when}}",
+    "alertsOn": "Alerts on",
+    "add": "Add a phone",
+    "scan": "Scan this with the phone's camera",
+    "scanHint": "The code works for one phone. The next phone gets its own.",
+    "copyLink": "Copy the link"
   },
   "mobile": {
     "title": "NexumAI Studio",
@@ -2386,8 +2390,8 @@
     "online": "Connected",
     "offline": "Computer offline",
     "connecting": "Connecting…",
-    "pairTitle": "Pair this phone",
-    "pairBody": "On your computer, open NexumAI Studio → Phone, turn on phone control and scan the QR code with this phone's camera.",
+    "pairTitle": "Connect to your computer",
+    "pairBody": "Open the Phone page on your computer and scan the code. If you opened this from the Home Screen, paste the link here instead.",
     "noSessions": "No sessions open on your computer.",
     "waiting": "Waiting for you",
     "working": "Working…",
@@ -2401,7 +2405,12 @@
     "send": "Send",
     "failed": "That didn't work. Try again.",
     "number": "Number {{n}}",
-    "writing": "Writing on your computer…"
+    "writing": "Writing on your computer…",
+    "link": "Pairing link",
+    "connect": "Connect",
+    "badLink": "This is not a pairing link. Copy it again from the Phone page.",
+    "waitTitle": "Allow this phone on your computer",
+    "waitBody": "The computer shows the same number. Press Allow there."
   },
   "teams": {
     "title": "Teams",

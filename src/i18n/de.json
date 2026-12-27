@@ -138,7 +138,8 @@
     },
     "phone": {
       "sign_in": "Melde dich zuerst bei deinem NexumAI-Konto an.",
-      "unreachable": "NexumAI Studio konnte seinen Server nicht erreichen. Prüfe deine Verbindung und versuche es erneut."
+      "unreachable": "NexumAI Studio konnte seinen Server nicht erreichen. Prüfe deine Verbindung und versuche es erneut.",
+      "too_many": "Mehr als fünf Telefone gehen nicht. Entferne zuerst eines."
     },
     "teams": {
       "invalid": "Ein Team braucht einen Namen, ein Konto pro Rolle und 1 bis 10 Runden."
@@ -2361,24 +2362,27 @@
   },
   "phone": {
     "qr": "Kopplungs-QR-Code",
-    "how": "Es öffnet NexumAI Studio im Browser. Füge es zum Home-Bildschirm hinzu, um es mit einem Tipp zur Hand zu haben.",
-    "phones": "Gekoppelte Smartphones",
-    "none": "Es hat sich noch kein Smartphone verbunden.",
+    "phones": "Deine Telefone",
+    "none": "Noch kein Telefon.",
     "connected": "Jetzt verbunden",
     "notConnected": "Nicht verbunden",
-    "forget": "Smartphones vergessen",
-    "forgetHint": "Trennt jedes gekoppelte Smartphone und zeigt einen neuen QR-Code.",
     "signInBody": "Die Smartphone-Steuerung nutzt dein NexumAI-Konto, dasselbe wie die Synchronisierung.",
     "signIn": "Anmelden",
     "heading": "Antworte deinen Agenten vom Handy aus",
     "lead": "Keine App nötig. Dieser Computer muss an sein und NexumAI Studio offen.",
-    "step1": "1. Schalte es ein",
-    "step1Hint": "Nur Handys, die du koppelst, können sich verbinden. Nachrichten sind verschlüsselt.",
-    "turnOn": "Einschalten",
-    "turnOff": "Ausschalten",
-    "step2": "2. Scanne den Code mit der Kamera",
-    "step3": "3. Prüfe, dass beide Bildschirme dieselbe Nummer zeigen",
-    "writing": "Auf deinem Handy wird geschrieben…"
+    "writing": "Auf deinem Handy wird geschrieben…",
+    "wants": "{{name}} möchte sich verbinden",
+    "wantsHint": "Erlaube es nur, wenn das Telefon dieselbe Nummer zeigt.",
+    "allow": "Erlauben",
+    "deny": "Nicht erlauben",
+    "shared": "Früher gekoppelte Telefone",
+    "sharedHint": "Sie teilen sich einen Schlüssel und werden zusammen entfernt.",
+    "seen": "Zuletzt gesehen {{when}}",
+    "alertsOn": "Hinweise an",
+    "add": "Telefon hinzufügen",
+    "scan": "Scanne das mit der Kamera des Telefons",
+    "scanHint": "Der Code gilt für ein Telefon. Das nächste bekommt einen eigenen.",
+    "copyLink": "Link kopieren"
   },
   "mobile": {
     "title": "NexumAI Studio",
@@ -2386,8 +2390,8 @@
     "online": "Verbunden",
     "offline": "Computer offline",
     "connecting": "Verbindet…",
-    "pairTitle": "Dieses Smartphone koppeln",
-    "pairBody": "Öffne auf deinem Computer NexumAI Studio → Smartphone, aktiviere die Smartphone-Steuerung und scanne den QR-Code mit der Kamera dieses Smartphones.",
+    "pairTitle": "Mit deinem Computer verbinden",
+    "pairBody": "Öffne auf deinem Computer die Seite Telefon und scanne den Code. Wenn du das vom Home-Bildschirm geöffnet hast, füge stattdessen hier den Link ein.",
     "noSessions": "Auf deinem Computer sind keine Sitzungen geöffnet.",
     "waiting": "Wartet auf dich",
     "working": "Arbeitet…",
@@ -2401,7 +2405,12 @@
     "send": "Senden",
     "failed": "Das hat nicht geklappt. Versuche es erneut.",
     "number": "Nummer {{n}}",
-    "writing": "Auf deinem Computer wird geschrieben…"
+    "writing": "Auf deinem Computer wird geschrieben…",
+    "link": "Kopplungslink",
+    "connect": "Verbinden",
+    "badLink": "Das ist kein Kopplungslink. Kopiere ihn noch einmal von der Seite Telefon.",
+    "waitTitle": "Erlaube dieses Telefon auf deinem Computer",
+    "waitBody": "Der Computer zeigt dieselbe Nummer. Klicke dort auf Erlauben."
   },
   "teams": {
     "title": "Teams",

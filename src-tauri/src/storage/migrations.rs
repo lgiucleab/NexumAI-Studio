@@ -548,6 +548,22 @@ pub const MIGRATIONS: &[&str] = &[
         saved_at INTEGER NOT NULL       -- Unix ms
     );
     "#,
+    // 43: one row, with its own key, for each paired phone. The one key all phones shared
+    // until now becomes a row of its own. Local only.
+    r#"
+    CREATE TABLE phones (
+        id INTEGER PRIMARY KEY,         -- in the order they were added
+        key TEXT NOT NULL,              -- base64url pairing key; of a 'gone' phone, its channel
+        state TEXT NOT NULL,            -- 'open', 'waiting', 'allowed', 'shared' or 'gone'
+        phone TEXT NOT NULL DEFAULT '', -- the id the phone made up for itself
+        name TEXT NOT NULL DEFAULT '',
+        newest INTEGER NOT NULL DEFAULT 0, -- time of the newest frame opened (Unix ms)
+        push TEXT                       -- JSON: where its alerts go; NULL = none
+    );
+    INSERT INTO phones (key, state)
+        SELECT CAST(value AS TEXT), 'shared' FROM sync_secrets WHERE name = 'relay_key';
+    DELETE FROM sync_secrets WHERE name IN ('relay_key', 'relay_replay_newest', 'relay_forget');
+    "#,
 ];
 
 /// The schema version a fully migrated database has.
