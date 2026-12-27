@@ -139,7 +139,8 @@
     "phone": {
       "sign_in": "Primero inicia sesión en tu cuenta de NexumAI.",
       "unreachable": "NexumAI Studio no ha podido conectar con su servidor. Comprueba la conexión y vuelve a intentarlo.",
-      "too_many": "Cinco teléfonos es el máximo. Quita uno primero."
+      "too_many": "Cinco teléfonos es el máximo. Quita uno primero.",
+      "alerts": "Los avisos no funcionan con este navegador."
     },
     "teams": {
       "invalid": "Un equipo necesita un nombre, una cuenta por rol y de 1 a 10 rondas."
@@ -2410,7 +2411,12 @@
     "connect": "Conectar",
     "badLink": "Esto no es un enlace de vinculación. Cópialo otra vez desde la página Teléfono.",
     "waitTitle": "Permite este teléfono en tu ordenador",
-    "waitBody": "El ordenador muestra el mismo número. Pulsa Permitir allí."
+    "waitBody": "El ordenador muestra el mismo número. Pulsa Permitir allí.",
+    "alerts": "Activar avisos",
+    "alertsHome": "Primero añade esta página a la pantalla de inicio, ábrela desde ahí y activa los avisos.",
+    "alertsBlocked": "Los avisos están bloqueados para esta página. Permítelos en los ajustes del navegador.",
+    "finished": "Ha terminado",
+    "ended": "Terminó con un error"
   },
   "teams": {
     "title": "Equipos",

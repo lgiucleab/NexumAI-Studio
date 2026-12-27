@@ -139,7 +139,8 @@
     "phone": {
       "sign_in": "Melde dich zuerst bei deinem NexumAI-Konto an.",
       "unreachable": "NexumAI Studio konnte seinen Server nicht erreichen. Prüfe deine Verbindung und versuche es erneut.",
-      "too_many": "Mehr als fünf Telefone gehen nicht. Entferne zuerst eines."
+      "too_many": "Mehr als fünf Telefone gehen nicht. Entferne zuerst eines.",
+      "alerts": "Hinweise funktionieren mit diesem Browser nicht."
     },
     "teams": {
       "invalid": "Ein Team braucht einen Namen, ein Konto pro Rolle und 1 bis 10 Runden."
@@ -2410,7 +2411,12 @@
     "connect": "Verbinden",
     "badLink": "Das ist kein Kopplungslink. Kopiere ihn noch einmal von der Seite Telefon.",
     "waitTitle": "Erlaube dieses Telefon auf deinem Computer",
-    "waitBody": "Der Computer zeigt dieselbe Nummer. Klicke dort auf Erlauben."
+    "waitBody": "Der Computer zeigt dieselbe Nummer. Klicke dort auf Erlauben.",
+    "alerts": "Hinweise einschalten",
+    "alertsHome": "Füge diese Seite zuerst zum Home-Bildschirm hinzu, öffne sie dort und schalte die Hinweise ein.",
+    "alertsBlocked": "Hinweise sind für diese Seite blockiert. Erlaube sie in den Browser-Einstellungen.",
+    "finished": "Fertig",
+    "ended": "Mit einem Fehler beendet"
   },
   "teams": {
     "title": "Teams",

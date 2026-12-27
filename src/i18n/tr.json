@@ -139,7 +139,8 @@
     "phone": {
       "sign_in": "Önce NexumAI hesabınıza giriş yapın.",
       "unreachable": "NexumAI Studio sunucusuna ulaşamadı. Bağlantınızı kontrol edip tekrar deneyin.",
-      "too_many": "En fazla beş telefon olabilir. Önce birini kaldırın."
+      "too_many": "En fazla beş telefon olabilir. Önce birini kaldırın.",
+      "alerts": "Bildirimler bu tarayıcıda çalışmıyor."
     },
     "teams": {
       "invalid": "Bir ekip için ad, rol başına bir hesap ve 1 ile 10 arasında tur gerekir."
@@ -2410,7 +2411,12 @@
     "connect": "Bağlan",
     "badLink": "Bu bir eşleme bağlantısı değil. Telefon sayfasından yeniden kopyalayın.",
     "waitTitle": "Bu telefona bilgisayarınızda izin verin",
-    "waitBody": "Bilgisayar aynı numarayı gösteriyor. Orada İzin ver'e basın."
+    "waitBody": "Bilgisayar aynı numarayı gösteriyor. Orada İzin ver'e basın.",
+    "alerts": "Bildirimleri aç",
+    "alertsHome": "Önce bu sayfayı ana ekrana ekleyin, oradan açın ve bildirimleri açın.",
+    "alertsBlocked": "Bu sayfa için bildirimler engellenmiş. Tarayıcı ayarlarından izin verin.",
+    "finished": "Bitti",
+    "ended": "Hatayla sona erdi"
   },
   "teams": {
     "title": "Ekipler",

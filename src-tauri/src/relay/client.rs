@@ -35,20 +35,36 @@ use crate::{accounts, projects};
 
 /// A phone is shown as connected this long after its last frame (it pings every 25 s).
 const CONNECTED_MS: i64 = 60_000;
+/// A page counts as on screen this long after it last said so (with each ping).
+const ON_SCREEN_MS: i64 = 30_000;
 /// Close code the relay uses for a forgotten channel.
 const FORGOTTEN: u16 = 4003;
 /// Longest session line sent to the phone, in characters.
 const LINE_MAX: usize = 80;
 
-/// When each phone was last heard, by its row in `phones`.
+/// When each phone was last heard, and last had its page on screen, by its row in `phones`.
 #[derive(Default)]
-pub struct Phones(Mutex<HashMap<i64, i64>>);
+pub struct Phones(Mutex<HashMap<i64, i64>>, Mutex<HashMap<i64, i64>>);
 
 impl Phones {
     /// Records that phone `id` said something. Returns whether that made it connected.
     fn note(&self, id: i64, now: i64) -> bool {
         let before = self.0.lock().unwrap().insert(id, now);
         before.is_none_or(|b| now - b >= CONNECTED_MS)
+    }
+
+    /// Records whether phone `id` has its page on screen.
+    fn look(&self, id: i64, visible: bool, now: i64) {
+        self.1
+            .lock()
+            .unwrap()
+            .insert(id, if visible { now } else { 0 });
+    }
+
+    /// Whether phone `id` has its page on screen, so it needs no alert.
+    pub fn on_screen(&self, id: i64, now: i64) -> bool {
+        let looked = self.1.lock().unwrap().get(&id).copied();
+        looked.is_some_and(|at| now - at < ON_SCREEN_MS)
     }
 
     /// Whether phone `id` is connected.
@@ -96,6 +112,7 @@ pub fn start_saved(app: &AppHandle) {
             app.state::<PhoneControl>().start(app.clone(), &phone);
         }
     }
+    super::push::start(app.clone());
     super::commands::forget_soon(app.clone());
 }
 
@@ -188,12 +205,28 @@ async fn connection(
                             if heard.note(id, now_ms()) || changed {
                                 let _ = app.emit("phone://changed", ());
                             }
-                            if !trusted
-                                && let Some(m) = send(&protocol::waiting())
+                            // A page from before this says nothing: no alerts were asked for either.
+                            heard.look(id, m.get("visible") == Some(&json!(true)), now_ms());
+                            let hello = m.get("type") == Some(&json!("hello"));
+                            let answer = match trusted {
+                                false => protocol::waiting(),
+                                true if hello => protocol::welcome(&ready.db, id),
+                                true => continue,
+                            };
+                            if let Some(m) = send(&answer)
                                 && tx.send(m).await.is_err()
                             {
                                 return Some(true);
                             }
+                        }
+                        Some("push") if trusted => {
+                            let Some(target) = protocol::push_of(&m) else {
+                                let refused = send(&json!({"type": "error", "code": "phone.alerts"}));
+                                if let Some(m) = refused && tx.send(m).await.is_err() { return Some(true) }
+                                continue;
+                            };
+                            let _ = phones::set_push(&ready.db, id, Some(&target));
+                            let _ = app.emit("phone://changed", ());
                         }
                         Some("typing") if trusted => {
                             if let Some((id, on)) = protocol::typing_of(&m) {
@@ -413,5 +446,16 @@ mod tests {
         assert!(!p.connected(1, 90_000));
         // Coming back after a gap shows it connected again.
         assert!(p.note(1, 200_000));
+    }
+
+    #[test]
+    fn a_page_on_screen_needs_no_alert_until_it_is_put_away() {
+        let p = Phones::default();
+        assert!(!p.on_screen(1, 0));
+        p.look(1, true, 100_000);
+        assert!(p.on_screen(1, 120_000) && !p.on_screen(1, 131_000));
+        p.look(1, true, 140_000);
+        p.look(1, false, 141_000);
+        assert!(!p.on_screen(1, 141_000));
     }
 }

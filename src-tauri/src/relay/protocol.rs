@@ -59,6 +59,22 @@ pub fn waiting() -> Value {
     json!({"type": "waiting"})
 }
 
+/// The answer to a trusted phone's hello: the key it needs to ask for alerts, and whether this
+/// computer already has an address for them.
+pub fn welcome(db: &crate::storage::Db, phone: i64) -> Value {
+    let alerts = matches!(super::phones::get(db, phone), Ok(Some(p)) if p.push.is_some());
+    json!({"type": "welcome", "pushKey": super::push::public_key(db), "alerts": alerts})
+}
+
+/// Where a `push` message says alerts go, as it is kept; `None` when it is malformed or not a
+/// push service.
+pub fn push_of(msg: &Value) -> Option<String> {
+    let target: super::push::Target = serde_json::from_value(msg.clone()).ok()?;
+    super::push::accepted(&target)
+        .then(|| serde_json::to_string(&target).ok())
+        .flatten()
+}
+
 /// What a `typing` message says; `None` when it is malformed.
 pub fn typing_of(msg: &Value) -> Option<(Uuid, bool)> {
     let id = Uuid::parse_str(msg.get("id")?.as_str()?).ok()?;

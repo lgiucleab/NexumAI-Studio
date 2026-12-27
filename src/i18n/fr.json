@@ -139,7 +139,8 @@
     "phone": {
       "sign_in": "Connectez-vous d'abord à votre compte NexumAI.",
       "unreachable": "NexumAI Studio n'a pas pu joindre son serveur. Vérifiez votre connexion et réessayez.",
-      "too_many": "Cinq téléphones au maximum. Retirez-en un d'abord."
+      "too_many": "Cinq téléphones au maximum. Retirez-en un d'abord.",
+      "alerts": "Les alertes ne fonctionnent pas avec ce navigateur."
     },
     "teams": {
       "invalid": "Une équipe a besoin d'un nom, d'un compte par rôle et de 1 à 10 tours."
@@ -2410,7 +2411,12 @@
     "connect": "Se connecter",
     "badLink": "Ce n'est pas un lien d'association. Copiez-le à nouveau depuis la page Téléphone.",
     "waitTitle": "Autorisez ce téléphone sur votre ordinateur",
-    "waitBody": "L'ordinateur affiche le même numéro. Appuyez sur Autoriser."
+    "waitBody": "L'ordinateur affiche le même numéro. Appuyez sur Autoriser.",
+    "alerts": "Activer les alertes",
+    "alertsHome": "Ajoutez d'abord cette page à l'écran d'accueil, ouvrez-la depuis là, puis activez les alertes.",
+    "alertsBlocked": "Les alertes sont bloquées pour cette page. Autorisez-les dans les réglages du navigateur.",
+    "finished": "Terminé",
+    "ended": "Terminé avec une erreur"
   },
   "teams": {
     "title": "Équipes",

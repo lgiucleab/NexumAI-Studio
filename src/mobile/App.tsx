@@ -1,41 +1,20 @@
 /**
- * The phone app: pairing help when there is no key, the desktop's sessions
- * (waiting ones first, grouped by project), and one session's live chat with
- * its permission cards and a composer. Everything goes through a `Connector`,
- * so tests drive it with a fake desktop.
+ * The phone app: what the computer told it, and which screen is open: pairing help when there is
+ * no key, the list of chats, or one chat. Everything goes through a `Connector`, so tests drive it
+ * with a fake desktop.
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { TFunction } from 'i18next'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ClientBadge } from '../components/ClientBadge'
-import { ArrowUpIcon, ChevronIcon } from '../components/icons'
-import { TooltipProvider } from '../components/ui/tooltip'
-import { WritingSign } from '../components/WritingSign'
-import { ChatTranscript } from '../features/chat/ChatTranscript'
-import { buildTranscript, type TimedEvent } from '../features/chat/transcript'
-import type { PermissionDecision } from '../lib/api'
-import { cn } from '../lib/cn'
-import { useWriting, writingSender } from '../lib/writing'
+import type { TimedEvent } from '../features/chat/transcript'
+import { useWriting } from '../lib/writing'
+import { askAlerts as askBrowser } from './alerts'
+import { ChatScreen } from './ChatScreen'
+import { ListScreen } from './ListScreen'
 import { Unpaired, Waiting } from './Pairing'
 import type { Connector, DeskMsg, Link, LinkState, SessionRow } from './link'
 
 /** How long an error toast stays. */
 const TOAST_MS = 5000
-
-/** "now", "5m", "3h", "2d" since `at`. */
-function ago(at: number, now: number, t: TFunction): string {
-  const m = Math.floor((now - at) / 60_000)
-  if (m < 1) {
-    return t('mobile.now')
-  }
-  if (m < 60) {
-    return t('mobile.minutes', { n: m })
-  }
-  if (m < 60 * 24) {
-    return t('mobile.hours', { n: Math.floor(m / 60) })
-  }
-  return t('mobile.days', { n: Math.floor(m / 1440) })
-}
 
 /**
  * The app; `connect` is null when the phone has no pairing key. `number` is on the computer too,
@@ -44,24 +23,31 @@ function ago(at: number, now: number, t: TFunction): string {
 export function App({
   connect,
   number,
-  onPair
+  onPair,
+  chat = null,
+  askAlerts = askBrowser
 }: {
   connect: Connector | null
   number?: string
   onPair?: (link: string) => Promise<boolean>
+  /** The chat to open first: the one of an alert that was tapped. */
+  chat?: string | null
+  askAlerts?: typeof askBrowser
 }) {
   const { t } = useTranslation()
   const [state, setState] = useState<LinkState>(connect ? 'connecting' : 'unpaired')
   // Whether the computer has still to allow this phone.
   const [waits, setWaits] = useState(false)
   const [sessions, setSessions] = useState<SessionRow[]>([])
-  const [openId, setOpenId] = useState<string | null>(null)
+  const [openId, setOpenId] = useState(chat)
   // Events of the open session; null until its history arrives.
   const [events, setEvents] = useState<TimedEvent[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // The key to ask for alerts with, until the computer knows where they go.
+  const [pushKey, setPushKey] = useState<string | null>(null)
   const [writing, sayWriting] = useWriting()
   const link = useRef<Link | null>(null)
-  const openRef = useRef<string | null>(null)
+  const openRef = useRef(chat)
 
   useEffect(() => {
     if (!connect) {
@@ -73,6 +59,8 @@ export function App({
       } else if (m.type === 'sessions') {
         setWaits(false)
         setSessions(m.sessions)
+      } else if (m.type === 'welcome') {
+        setPushKey(m.alerts ? null : m.pushKey)
       } else if (m.type === 'history' && m.id === openRef.current) {
         setEvents(m.events.map((event) => ({ event, at: 0 })))
       } else if (m.type === 'event' && m.id === openRef.current)
@@ -121,6 +109,16 @@ export function App({
     }
   }
 
+  // An alert tapped while the page is open.
+  const showRef = useRef(show)
+  showRef.current = show
+  useEffect(() => {
+    const onTap = (e: MessageEvent<{ chat?: string }>) =>
+      e.data.chat && showRef.current(e.data.chat)
+    navigator.serviceWorker?.addEventListener('message', onTap)
+    return () => navigator.serviceWorker?.removeEventListener('message', onTap)
+  }, [])
+
   if (state === 'unpaired') {
     return <Unpaired onPair={onPair} />
   }
@@ -128,212 +126,52 @@ export function App({
     return <Waiting number={number} />
   }
 
-  const session = sessions.find((s) => s.id === openId)
-  const toast = error && (
-    <div
-      role="alert"
-      className="fixed inset-x-3 bottom-24 rounded-xl border border-warn-line bg-warn-bg px-3 py-2 text-warn-text"
-    >
-      {t(`errors.${error}`, { defaultValue: t('mobile.failed') })}
-    </div>
-  )
-
-  if (openId) {
-    return (
-      <main className="flex h-full flex-col">
-        <header className="flex items-center gap-2.5 border-b border-border px-3.5 pt-3 pb-2.5">
-          <button
-            type="button"
-            aria-label={t('mobile.back')}
-            onClick={() => show(null)}
-            className="grid h-8 w-6 place-items-center text-primary"
-          >
-            <ChevronIcon className="rotate-180" />
-          </button>
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-[15px] font-semibold">{session?.title}</div>
-            <div className="truncate text-[12px] text-faint">
-              {session && `${session.project} · ${t(`clients.${session.client}`)}`}
-            </div>
-          </div>
-          <StatePill state={state} />
-        </header>
-        {events ? (
-          <TooltipProvider>
-            <ChatTranscript
-              items={buildTranscript(events)}
-              client={session?.client ?? 'claude'}
-              onAnswer={(requestId: string, decision: PermissionDecision, answers?: string[][]) =>
-                link.current?.send({ type: 'answer', id: openId, requestId, decision, answers })
-              }
-            />
-          </TooltipProvider>
-        ) : (
-          <p className="flex-1 p-6 text-center text-faint">{t('mobile.loading')}</p>
-        )}
-        <WritingSign text={writing && t('mobile.writing')} />
-        <Composer
-          disabled={state !== 'online'}
-          placeholder={t('mobile.message', {
-            client: t(`clients.${session?.client ?? 'claude'}`)
-          })}
-          onWriting={(on) => link.current?.send({ type: 'typing', id: openId, on })}
-          onSend={(text) => link.current?.send({ type: 'send', id: openId, text })}
-        />
-        {toast}
-      </main>
-    )
+  /** Asks this phone for alerts and tells the computer where they go. */
+  const alerts = async (key: string) => {
+    const target = await askAlerts(key).catch(() => 'alertsBlocked' as const)
+    if (typeof target === 'string') {
+      setError(target)
+      return
+    }
+    setError(null)
+    setPushKey(null)
+    const texts = {
+      ask: t('mobile.waiting'),
+      done: t('mobile.finished'),
+      failed: t('mobile.ended')
+    }
+    link.current?.send({ type: 'push', ...target, texts })
   }
 
   return (
     <main className="flex h-full flex-col">
-      <header className="flex items-center gap-2.5 border-b border-border px-[18px] pt-4 pb-2.5">
+      {openId ? (
+        <ChatScreen
+          key={openId}
+          id={openId}
+          session={sessions.find((s) => s.id === openId)}
+          events={events}
+          state={state}
+          writing={writing}
+          send={(m) => link.current?.send(m)}
+          onBack={() => show(null)}
+        />
+      ) : (
+        <ListScreen
+          state={state}
+          sessions={sessions}
+          onOpen={show}
+          onAlerts={pushKey ? () => void alerts(pushKey) : undefined}
+        />
+      )}
+      {error && (
         <div
-          aria-hidden
-          className="grid h-[26px] w-[26px] flex-none place-items-center border-[1.5px] border-foreground text-[14px] font-semibold"
+          role="alert"
+          className="fixed inset-x-3 bottom-24 rounded-xl border border-warn-line bg-warn-bg px-3 py-2 text-warn-text"
         >
-          {t('mobile.title').slice(0, 1)}
+          {t([`errors.${error}`, `mobile.${error}`, 'mobile.failed'])}
         </div>
-        <div className="flex-1">
-          <div className="text-[15px] font-semibold">{t('mobile.title')}</div>
-          <div className="text-[12px] text-faint">
-            {number ? t('mobile.number', { n: number }) : t('mobile.computer')}
-          </div>
-        </div>
-        <StatePill state={state} />
-      </header>
-      <SessionList sessions={sessions} onOpen={show} />
-      {toast}
+      )}
     </main>
-  )
-}
-
-/** "Connected" / "Computer offline" / "Connecting…". */
-function StatePill({ state }: { state: LinkState }) {
-  const { t } = useTranslation()
-  const on = state === 'online'
-  return (
-    <span className="flex items-center gap-1.5 text-[12px] text-faint">
-      <span className={cn('h-[7px] w-[7px] rounded-full', on ? 'bg-green' : 'bg-input')} />
-      {t(on ? 'mobile.online' : state === 'offline' ? 'mobile.offline' : 'mobile.connecting')}
-    </span>
-  )
-}
-
-/** Sessions by project, waiting ones first, then the most recent. */
-function SessionList({
-  sessions,
-  onOpen
-}: {
-  sessions: SessionRow[]
-  onOpen: (id: string) => void
-}) {
-  const { t } = useTranslation()
-  // Read once per mount: the list re-renders on every update from the desktop anyway.
-  const [now] = useState(Date.now)
-  const groups = useMemo(() => {
-    const sorted = [...sessions].sort(
-      (a, b) => Number(b.state === 'waiting') - Number(a.state === 'waiting') || b.at - a.at
-    )
-    const by = new Map<string, SessionRow[]>()
-    for (const s of sorted) {
-      by.set(s.project, [...(by.get(s.project) ?? []), s])
-    }
-    return [...by]
-  }, [sessions])
-  if (sessions.length === 0) {
-    return <p className="p-6 text-center text-faint">{t('mobile.noSessions')}</p>
-  }
-  return (
-    <div className="flex-1 overflow-y-auto py-1.5">
-      {groups.map(([project, rows]) => (
-        <section key={project}>
-          <h2 className="px-4 pt-3 pb-1 text-[12px] text-faint">{project}</h2>
-          {rows.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => onOpen(s.id)}
-              className="flex w-full items-center gap-2.5 border-b border-border px-4 py-2.5 text-left active:bg-default"
-            >
-              {/* The logo inside a ring in the account's color, as in the desktop sidebar. */}
-              <span
-                className="grid h-[30px] w-[30px] flex-none place-items-center rounded-full bg-default"
-                style={{ boxShadow: `0 0 0 1.5px ${s.color}` }}
-              >
-                <ClientBadge client={s.client} size={16} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex justify-between gap-2 text-[15px]">
-                  <span className="truncate">{s.title}</span>
-                  <span className="flex-none text-[12px] text-faint">{ago(s.at, now, t)}</span>
-                </span>
-                <span
-                  className={cn(
-                    'block truncate text-[14px]',
-                    s.state === 'waiting'
-                      ? 'text-attention-text'
-                      : s.state === 'working'
-                        ? 'text-green'
-                        : 'text-muted-foreground'
-                  )}
-                >
-                  {s.state === 'waiting'
-                    ? t('mobile.waiting')
-                    : s.state === 'working'
-                      ? t('mobile.working')
-                      : s.line}
-                </span>
-              </span>
-            </button>
-          ))}
-        </section>
-      ))}
-    </div>
-  )
-}
-
-/** A one-line growing text box and a send button. */
-function Composer(p: {
-  disabled: boolean
-  placeholder: string
-  onSend: (text: string) => void
-  /** Told when writing starts, goes on, and ends. */
-  onWriting: (on: boolean) => void
-}) {
-  const { t } = useTranslation()
-  const [text, setText] = useState('')
-  const onWriting = useRef(p.onWriting)
-  onWriting.current = p.onWriting
-  const [typed] = useState(() => writingSender((on) => onWriting.current(on)))
-  useEffect(() => typed(text), [typed, text])
-  const send = () => {
-    const v = text.trim()
-    if (!v || p.disabled) {
-      return
-    }
-    p.onSend(v)
-    setText('')
-  }
-  return (
-    <div className="flex items-end gap-2 border-t border-border px-3 pt-2.5 pb-[max(env(safe-area-inset-bottom),14px)]">
-      <textarea
-        rows={1}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder={p.placeholder}
-        aria-label={p.placeholder}
-        className="max-h-32 min-h-[38px] flex-1 resize-none rounded-[19px] border border-input bg-transparent px-3.5 py-2 text-[16px] outline-none placeholder:text-faint focus:border-attention"
-      />
-      <button
-        type="button"
-        aria-label={t('mobile.send')}
-        disabled={p.disabled || !text.trim()}
-        onClick={send}
-        className="grid h-[38px] w-[38px] flex-none place-items-center rounded-full bg-theme-accent-fill text-theme-accent-foreground disabled:opacity-40"
-      >
-        <ArrowUpIcon />
-      </button>
-    </div>
   )
 }

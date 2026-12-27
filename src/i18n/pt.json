@@ -139,7 +139,8 @@
     "phone": {
       "sign_in": "Entre primeiro na sua conta NexumAI.",
       "unreachable": "O NexumAI Studio não conseguiu acessar o servidor. Verifique sua conexão e tente de novo.",
-      "too_many": "O máximo são cinco celulares. Remova um primeiro."
+      "too_many": "O máximo são cinco celulares. Remova um primeiro.",
+      "alerts": "Os alertas não funcionam neste navegador."
     },
     "teams": {
       "invalid": "Uma equipe precisa de um nome, uma conta por função e de 1 a 10 rodadas."
@@ -2410,7 +2411,12 @@
     "connect": "Conectar",
     "badLink": "Este não é um link de pareamento. Copie de novo na página Celular.",
     "waitTitle": "Permita este celular no seu computador",
-    "waitBody": "O computador mostra o mesmo número. Clique em Permitir lá."
+    "waitBody": "O computador mostra o mesmo número. Clique em Permitir lá.",
+    "alerts": "Ativar alertas",
+    "alertsHome": "Primeiro adicione esta página à tela inicial, abra por lá e ative os alertas.",
+    "alertsBlocked": "Os alertas estão bloqueados para esta página. Permita nas configurações do navegador.",
+    "finished": "Terminou",
+    "ended": "Terminou com um erro"
   },
   "teams": {
     "title": "Equipes",

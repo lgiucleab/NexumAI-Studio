@@ -24,6 +24,7 @@ export type SessionRow = {
 /** What the desktop sends. */
 export type DeskMsg =
   | { type: 'waiting' }
+  | { type: 'welcome'; pushKey: string | null; alerts: boolean }
   | { type: 'sessions'; sessions: SessionRow[] }
   | { type: 'history'; id: string; events: AgentEvent[] }
   | { type: 'event'; id: string; event: AgentEvent }
@@ -84,6 +85,8 @@ export function relayConnector(relay: Relay, origin = location.origin): Connecto
   return (h) => {
     const url = `${origin}/v1/relay/phone?channel=${relay.channel}`
     const me = { phone: phoneId(), name: deviceName(navigator.userAgent) }
+    /** Tells the computer whether this page is on screen: it sends no alerts then. */
+    const visible = () => ({ visible: document.visibilityState === 'visible' })
     let ws: WebSocket | null = null
     let closed = false
     let backoff = 1000
@@ -114,8 +117,11 @@ export function relayConnector(relay: Relay, origin = location.origin): Connecto
       ws.onopen = () => {
         backoff = 1000
         clearInterval(ping)
-        void sendRaw({ type: 'hello', ...me })
-        ping = setInterval(() => void sendRaw({ type: 'ping', phone: me.phone }), PING_MS)
+        void sendRaw({ type: 'hello', ...me, ...visible() })
+        ping = setInterval(
+          () => void sendRaw({ type: 'ping', phone: me.phone, ...visible() }),
+          PING_MS
+        )
       }
       ws.onmessage = async (e) => {
         const text = String(e.data)
@@ -123,7 +129,7 @@ export function relayConnector(relay: Relay, origin = location.origin): Connecto
           h.onState(text)
           // The desktop may have restarted: say hello again so it lists this phone.
           if (text === 'online') {
-            void sendRaw({ type: 'hello', ...me })
+            void sendRaw({ type: 'hello', ...me, ...visible() })
           }
           return
         }
@@ -157,6 +163,7 @@ export function relayConnector(relay: Relay, origin = location.origin): Connecto
     open()
     // Coming back to the tab: reconnect at once instead of waiting out the backoff.
     const wake = () => {
+      void sendRaw({ type: 'ping', phone: me.phone, ...visible() })
       if (document.visibilityState === 'visible' && ws?.readyState === WebSocket.CLOSED) {
         clearTimeout(retry)
         open()

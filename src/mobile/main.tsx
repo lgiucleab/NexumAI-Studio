@@ -20,6 +20,8 @@ applyScheme()
 light.addEventListener('change', applyScheme)
 
 const first = await keyFromFragment(location.hash)
+// An alert that was tapped names its chat.
+const chat = /^#chat=([0-9a-f-]{36})$/.exec(location.hash)?.[1]
 if (location.hash) {
   history.replaceState(null, '', location.pathname)
 }
@@ -35,8 +37,10 @@ function Root() {
     }
     return next !== null
   }
-  return <App connect={connect} number={relay?.number} onPair={pair} />
+  return <App connect={connect} number={relay?.number} onPair={pair} chat={chat} />
 }
+
+void navigator.serviceWorker?.register('sw.js')
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>

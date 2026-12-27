@@ -3,6 +3,7 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import en from '../i18n/en.json'
+import type { NoAlerts, PushTarget } from './alerts'
 import { App } from './App'
 import type { Handlers, SessionRow } from './link'
 
@@ -102,6 +103,38 @@ test('offline and unpaired states are shown', async () => {
   expect(screen.getByText(en.mobile.offline)).toBeInTheDocument()
   await f.state('unpaired')
   expect(screen.getByText(en.mobile.pairTitle)).toBeInTheDocument()
+})
+
+test('the bell asks for alerts and sends where they go, until the computer has it', async () => {
+  const f = fake()
+  const target = { endpoint: 'https://web.push.apple.com/a', p256dh: 'k', auth: 's' }
+  const alerts = vi.fn(async (_key: string): Promise<PushTarget | NoAlerts> => target)
+  render(<App connect={f.connect} askAlerts={alerts} />)
+  await f.state('online')
+  // An older computer knows nothing about alerts.
+  expect(screen.queryByRole('button', { name: en.mobile.alerts })).toBeNull()
+  await f.say({ type: 'welcome', pushKey: 'PUB', alerts: false })
+  alerts.mockResolvedValueOnce('alertsHome')
+  await userEvent.click(screen.getByRole('button', { name: en.mobile.alerts }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(en.mobile.alertsHome)
+  await userEvent.click(screen.getByRole('button', { name: en.mobile.alerts }))
+  expect(alerts).toHaveBeenLastCalledWith('PUB')
+  expect(f.sent.at(-1)).toEqual({
+    type: 'push',
+    ...target,
+    texts: { ask: en.mobile.waiting, done: en.mobile.finished, failed: en.mobile.ended }
+  })
+  expect(screen.queryByRole('button', { name: en.mobile.alerts })).toBeNull()
+})
+
+test('an alert that was tapped opens its chat', async () => {
+  const f = fake()
+  render(<App connect={f.connect} chat="b" />)
+  await f.state('online')
+  await f.say({ type: 'sessions', sessions: [row('b', 'waiting', 1)] })
+  expect(f.sent).toContainEqual({ type: 'history', id: 'b' })
+  expect(screen.getByText('Session b')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: en.mobile.back })).toBeInTheDocument()
 })
 
 test('errors from the desktop show translated', async () => {

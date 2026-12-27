@@ -96,6 +96,7 @@ pub fn greet(db: &Db, id: i64, phone: &str, name: Option<&str>) -> Result<bool, 
             "UPDATE phones SET
                 state = CASE WHEN state = 'shared' OR phone = ?2 AND state <> 'open'
                     THEN state ELSE 'waiting' END,
+                push = CASE WHEN state = 'shared' OR phone = ?2 THEN push END,
                 phone = ?2, name = coalesce(?3, name)
              WHERE id = ?1 AND state <> 'gone'",
             params![id, phone, name],
@@ -110,6 +111,19 @@ pub fn allow(db: &Db, id: i64) -> Result<(), StorageError> {
         c.execute(
             "UPDATE phones SET state = 'allowed' WHERE id = ?1 AND state = 'waiting'",
             [id],
+        )
+    })?;
+    Ok(())
+}
+
+/// Keeps where phone `id` gets its alerts, as JSON; `None` ends them.
+/// shortcut: the phones of a `shared` row have one place for all, so the last one that asked gets
+/// the alerts; pairing them again gives each its own.
+pub fn set_push(db: &Db, id: i64, push: Option<&str>) -> Result<(), StorageError> {
+    db.with(|c| {
+        c.execute(
+            "UPDATE phones SET push = ?2 WHERE id = ?1 AND state <> 'gone'",
+            params![id, push],
         )
     })?;
     Ok(())
@@ -195,9 +209,11 @@ mod tests {
         let id = added(&db);
         greet(&db, id, "a", Some("iPhone")).unwrap();
         allow(&db, id).unwrap();
+        set_push(&db, id, Some("{}")).unwrap();
         assert!(!greet(&db, id, "b", Some("Android")).unwrap());
         let row = get(&db, id).unwrap().unwrap();
         assert_eq!((row.trusted(), row.name.as_str()), (false, "Android"));
+        assert_eq!(row.push, None);
     }
 
     #[test]
