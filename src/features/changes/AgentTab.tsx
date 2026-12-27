@@ -6,6 +6,7 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ClientBadge } from '../../components/ClientBadge'
+import { kTokens } from '../chat/format'
 import { contextUse } from '../chat/transcript'
 import { cn } from '../../lib/cn'
 import { money, percent } from '../../lib/numbers'
@@ -47,9 +48,6 @@ function Bar({ pct }: { pct: number }) {
   )
 }
 
-/** 50000 → "50k". */
-const kTokens = (n: number) => `${Math.round(n / 1000)}k`
-
 /** The tab, for the focused session; an empty state otherwise. */
 export function AgentTab() {
   const { t, i18n } = useTranslation()
@@ -71,8 +69,7 @@ export function AgentTab() {
     return <EmptyState icon={Bot} title={t('agent.empty')} />
   }
 
-  const last = (events ?? []).findLast((e) => e.event.type === 'turn_end')?.event
-  const used = contextUse(events ?? [])
+  const context = contextUse(events ?? [])
   const rate = parseRate(localStorage.getItem(RATE_KEY) ?? DEFAULT_RATE) ?? Number(DEFAULT_RATE)
   const option = (v: string) => t(`chat.options.${v}`)
   const limits = (
@@ -103,14 +100,14 @@ export function AgentTab() {
         <Row label={t('agent.branch')} value={session.branch ?? gitBranch ?? '—'} mono />
       </Section>
       <Section title={t('agent.context')}>
-        {used != null && last?.type === 'turn_end' && last.context_tokens && last.context_window ? (
+        {context ? (
           <>
-            <Bar pct={used * 100} />
+            <Bar pct={(context.used / context.total) * 100} />
             <p className="text-[13px] text-faint">
               {t('agent.contextValue', {
-                used: kTokens(last.context_tokens),
-                total: kTokens(last.context_window),
-                pct: Math.round(used * 100)
+                used: kTokens(context.used),
+                total: kTokens(context.total),
+                pct: Math.round((context.used / context.total) * 100)
               })}
             </p>
           </>

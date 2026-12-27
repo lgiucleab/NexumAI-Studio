@@ -223,8 +223,32 @@ test('sessionLine prefers a pending permission', () => {
   expect(line('---')).toBeNull()
 })
 
+test('thinking is a timed step of the fold, and the answer after it is one text', () => {
+  const at = (event: AgentEvent, ms: number) => ({ event, at: ms })
+  const thinking = (text: string): AgentEvent => ({ type: 'thinking', text })
+  const events = [
+    at(user('hi'), 1000),
+    at(thinking('I '), 3000),
+    at(usage(3), 3500),
+    at(thinking('see.'), 4000),
+    at(call('t1', 'Read', { file_path: '/p/a.rs' }), 5000),
+    at(result('t1', 'x'), 9000),
+    at(thinking('\n'), 9100)
+  ]
+  const live = workedOf(buildTranscript(events.slice(0, 4)))
+  expect(live.thoughts).toEqual([{ key: '1', text: 'I see.', ms: 2500, after: 0, live: true }])
+  const items = buildTranscript([...events, at(delta('Do'), 9200), at(delta('ne'), 9300)])
+  expect(items.map((i) => i.kind)).toEqual(['user', 'worked', 'text'])
+  expect(items[2]).toMatchObject({ text: 'Done' })
+  expect(workedOf(items).thoughts).toMatchObject([{ live: false }])
+  expect(workedOf(items).tools[0].ms).toBe(4000)
+})
+
 test('contextUse reads the last turn_end', () => {
-  expect(contextUse(timed(turnEnd({ context_tokens: 220000, context_window: 1000000 })))).toBe(0.22)
+  expect(contextUse(timed(turnEnd({ context_tokens: 220000, context_window: 1000000 })))).toEqual({
+    used: 220000,
+    total: 1000000
+  })
   expect(
     contextUse(
       timed(turnEnd({ context_tokens: 1, context_window: 10 }), turnEnd({ context_tokens: 5 }))

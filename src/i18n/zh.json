@@ -1131,17 +1131,11 @@
       "denied": "你已拒绝",
       "automatic": "已自动允许",
       "expired": "已过期：CLI 在收到回答前已停止",
-      "run": "{{client}} 想运行",
-      "edit": "{{client}} 想编辑",
-      "open": "{{client}} 想打开",
-      "use": "{{client}} 想使用 {{tool}}",
-      "askRun": "允许 {{client}} 运行此命令吗？",
-      "askEdit": "允许 {{client}} 进行此编辑吗？",
-      "askOpen": "允许 {{client}} 打开此页面吗？",
-      "askUse": "允许 {{client}} 使用 {{tool}} 吗？",
-      "reason": "— {{reason}}",
-      "more": "更多允许方式",
-      "answered": "{{decision}}："
+      "run": "运行 <c/>？",
+      "edit": "编辑 <c/>？",
+      "open": "打开 <c/>？",
+      "use": "使用 {{tool}}？",
+      "more": "更多允许方式"
     },
     "plan": {
       "title": "计划",
@@ -1155,7 +1149,8 @@
       "approved": "计划已批准",
       "changed": "你要求修改：{{message}}",
       "kept": "你选择了继续规划",
-      "expired": "已过期：CLI 在回答前已停止"
+      "expired": "已过期：CLI 在回答前已停止",
+      "done": "已完成 {{done}}/{{total}}"
     },
     "options": {
       "model": "模型",
@@ -1262,7 +1257,8 @@
       "search": "搜索中…",
       "web": "正在搜索网络…",
       "agent": "正在运行代理…",
-      "other": "处理中…"
+      "other": "处理中…",
+      "page": "正在打开 {{name}}…"
     },
     "undo": {
       "button": "撤销",
@@ -1337,7 +1333,6 @@
     },
     "activity": {
       "progress": "进度",
-      "of": "{{done}} / {{total}}",
       "pending": "待处理",
       "running": "运行中",
       "done": "完成",
@@ -1359,7 +1354,9 @@
         "shell": "Shell",
         "monitor": "监视器",
         "other": "任务"
-      }
+      },
+      "toDo": "{{n}} 项待办",
+      "completed": "{{n}} 项已完成"
     },
     "mcp": {
       "title": "MCP 服务器",
@@ -1432,7 +1429,41 @@
     "pasted": {
       "name": "粘贴的文本",
       "use": "放入消息"
-    }
+    },
+    "did": {
+      "read": "已读取 {{name}}",
+      "edit": "已编辑 {{name}}",
+      "write": "已写入 {{name}}",
+      "run": "已运行 {{name}}",
+      "search": "已搜索 {{name}}",
+      "web": "已在网上搜索 {{name}}",
+      "page": "已打开 {{name}}",
+      "agent": "代理：{{name}}",
+      "look": "已浏览项目",
+      "failed": "失败：{{error}}",
+      "other": "已使用 {{name}}"
+    },
+    "thoughtFor": "思考了 {{duration}}",
+    "thought": "思考",
+    "failedCount": "{{n}} 个失败",
+    "skippedCount": "{{n}} 个跳过",
+    "contextTitle": "上下文",
+    "contextLeft": "剩余",
+    "suggest": {
+      "label": "建议",
+      "review": "检查这些更改",
+      "tests": "再运行一次测试",
+      "commit": "提交更改",
+      "pr": "创建拉取请求"
+    },
+    "steps_one": "{{count}} 步",
+    "steps_other": "{{count}} 步",
+    "testsRan_one": "已运行 {{count}} 个测试",
+    "testsRan_other": "已运行 {{count}} 个测试",
+    "libraryFrames_one": "{{count}} 行来自库",
+    "libraryFrames_other": "{{count}} 行来自库",
+    "sources_one": "使用了 {{count}} 个来源",
+    "sources_other": "使用了 {{count}} 个来源"
   },
   "panes": {
     "terminal": "终端",

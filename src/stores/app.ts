@@ -1546,7 +1546,8 @@ export const useApp = create<State & Actions>()((set, get) => {
       // the list stays short (the transcript joins them the same way, and
       // stored history already has them joined).
       const next =
-        event.type === 'text_delta' && last?.event.type === 'text_delta'
+        (event.type === 'text_delta' && last?.event.type === 'text_delta') ||
+        (event.type === 'thinking' && last?.event.type === 'thinking')
           ? [...list.slice(0, -1), { event: { ...event, text: last.event.text + event.text }, at }]
           : [...list, { event, at }]
       return { events: { ...s.events, [sessionId]: next } }
@@ -3846,8 +3847,8 @@ function onlyTextGrew(a: TimedEvent[] | undefined, b: TimedEvent[] | undefined):
   const n = a.length
   // The store joins pieces in place, so every earlier entry is the same object.
   return (
-    a[n - 1].event.type === 'text_delta' &&
-    b[n - 1].event.type === 'text_delta' &&
+    ['text_delta', 'thinking'].includes(a[n - 1].event.type) &&
+    a[n - 1].event.type === b[n - 1].event.type &&
     (n < 2 || a[n - 2] === b[n - 2])
   )
 }

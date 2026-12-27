@@ -4,15 +4,16 @@
  * chat as one line that opens to the plan again.
  */
 import { isTauri } from '@tauri-apps/api/core'
-import { useState } from 'react'
+import { Route } from 'lucide-react'
+import { useContext, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronIcon } from '../../components/icons'
 import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
 import { textSave, type PlanAnswer } from '../../lib/api'
-import { cn } from '../../lib/cn'
 import { copyText, toastError } from '../../lib/toast'
+import { ChatAgents, StepMarks } from './ActivityViews'
 import { Markdown } from './Markdown'
+import { StepRow } from './StepRow'
 import type { Item } from './transcript'
 
 /** Props: the request, its plan, and what answering calls. */
@@ -106,10 +107,10 @@ export function PlanCard({ item, plan, onAnswer, plain }: Props) {
   )
 }
 
-/** What was decided, in one line that opens to the plan. */
+/** What was decided and how much of it is done, in one line that opens to the steps and the plan. */
 function Answered({ item, plan }: Pick<Props, 'item' | 'plan'>) {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
+  const steps = useContext(ChatAgents).plans[item.id] ?? []
   const said = item.answers[0]?.[0]
   const label =
     item.state === 'expired'
@@ -120,21 +121,22 @@ function Answered({ item, plan }: Pick<Props, 'item' | 'plan'>) {
           ? t('chat.plan.changed', { message: said })
           : t('chat.plan.kept')
   return (
-    <div>
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-        className="flex min-h-6 max-w-full items-center gap-1.5 text-left text-[14px] text-muted-foreground hover:text-foreground"
-      >
-        <span className="min-w-0 truncate">{label}</span>
-        <ChevronIcon className={cn('text-faint transition-transform', open && 'rotate-90')} />
-      </button>
-      {open && (
-        <div className="mt-1.5 rounded-[14px] border border-border bg-surface px-4 py-3">
-          <Markdown text={plan} />
-        </div>
-      )}
-    </div>
+    <StepRow
+      icon={Route}
+      title={label}
+      strong
+      detail={
+        steps.length > 0 &&
+        t('chat.plan.done', {
+          done: steps.filter((s) => s.state === 'done').length,
+          total: steps.length
+        })
+      }
+    >
+      {steps.length > 0 && <StepMarks steps={steps} />}
+      <div className="mt-1 rounded-[14px] border border-border bg-surface px-4 py-3">
+        <Markdown text={plan} />
+      </div>
+    </StepRow>
   )
 }

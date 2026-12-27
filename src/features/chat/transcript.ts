@@ -18,6 +18,20 @@ export type ToolEntry = {
   input: unknown
   output: string | null
   isError: boolean
+  /** How long it took, once it is over. */
+  ms?: number
+}
+
+/** What the agent thought before its next step. */
+export type Thought = {
+  key: string
+  text: string
+  /** Null when the time before it is not known. */
+  ms: number | null
+  /** How many tools the turn had used before it. */
+  after: number
+  /** Still coming. */
+  live: boolean
 }
 
 /** One file a turn changed, for the changed-files card. */
@@ -57,8 +71,9 @@ export type Item =
       /** The turn has not ended yet. */
       running: boolean
       tools: ToolEntry[]
-      /** The files the turn's tools changed, one diff per edit, after the tool rows. */
-      diffs: { key: string; path: string; unified: string }[]
+      thoughts?: Thought[]
+      /** The files the turn's tools changed, one diff per edit; `tool`: the one that made it. */
+      diffs: { key: string; path: string; unified: string; tool?: string }[]
       /** How the turn ended: its cost shows inside the fold. */
       end?: Extract<Item, { kind: 'turn' }>
       /** The subagents it started, by id (`activity` has the rest). */
@@ -131,18 +146,28 @@ export function planOf(tool: string, input: unknown): string | null {
   return typeof plan === 'string' ? plan : null
 }
 
+/** The file or folder a tool's input names, as it was sent; "" when none. */
+export function pathOf(input: unknown): string {
+  const i = (input ?? {}) as Record<string, unknown>
+  return [i.file_path, i.filePath, i.notebook_path, i.path].find((x) => typeof x === 'string') ?? ''
+}
+
 /** What a tool worked on, read from its input when the input says so. */
 export function toolSummary(input: unknown): string {
   if (typeof input !== 'object' || input === null) {
     return ''
   }
   const i = input as Record<string, unknown>
-  for (const field of ['file_path', 'notebook_path', 'path']) {
-    if (typeof i[field] === 'string') {
-      return fileName(i[field])
-    }
+  // What is looked for says more than where.
+  const words = i.pattern ?? i.query ?? i.url
+  if (typeof words === 'string') {
+    return words
   }
-  return typeof i.command === 'string' ? i.command : ''
+  const path = pathOf(input)
+  if (path) {
+    return fileName(path)
+  }
+  return [i.command, i.description].find((x) => typeof x === 'string') ?? ''
 }
 
 /** Added and removed lines of a unified diff; `+++`/`---` file headers are not counted. */
@@ -171,6 +196,7 @@ const DECISION_STATE = { allow: 'allowed', always_allow: 'always', deny: 'denied
 export function buildTranscript(events: TimedEvent[]): Item[] {
   const items: Item[] = []
   const tools = new Map<string, ToolEntry>()
+  const begun = new Map<string, number>()
   const permissions = new Map<string, Extract<Item, { kind: 'permission' }>>()
   let fiveHourPct: number | null = null
   let exited = false
@@ -187,6 +213,8 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
   let lastAt: number | null = null
   // A tool call since the last text: the next text starts a new paragraph item.
   let afterTool = false
+  // The thought still coming.
+  let thought: Thought | null = null
 
   /** Ends the current turn: settles its fold and adds its changed-files card. Returns the fold. */
   const endTurn = (durationMs: number | null) => {
@@ -270,8 +298,13 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
     if (e.type === 'user_message' && openTurns++ === 0) {
       endTurn(null)
     }
+    const before = lastAt
     firstAt ??= at
     lastAt = at
+    if (thought && e.type !== 'thinking' && e.type !== 'usage') {
+      thought.live = false
+      thought = null
+    }
     switch (e.type) {
       case 'user_message':
         // The user went on: what was left unread is no question any more.
@@ -297,6 +330,24 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
         afterTool = false
         break
       }
+      case 'thinking': {
+        if (thought) {
+          thought.text += e.text
+          thought.ms = (thought.ms ?? 0) + at - (before ?? at)
+        } else if (e.text.trim()) {
+          const f = fold(key)
+          thought = {
+            key,
+            text: e.text,
+            ms: before === null ? null : at - before,
+            after: f.tools.length,
+            live: true
+          }
+          f.thoughts = [...(f.thoughts ?? []), thought]
+          afterTool = true
+        }
+        break
+      }
       case 'tool_call': {
         const entry: ToolEntry = {
           id: e.id,
@@ -307,6 +358,7 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
           isError: false
         }
         tools.set(e.id, entry)
+        begun.set(e.id, at)
         afterTool = true
         fold(key).tools.push(entry)
         break
@@ -318,6 +370,7 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
           entry.output =
             typeof e.output === 'string' || e.output === null ? e.output : JSON.stringify(e.output)
           entry.isError = e.is_error
+          entry.ms = at - (begun.get(e.id) ?? at)
         }
         break
       }
@@ -348,10 +401,18 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
           addAgent(key, [e.tool ?? e.id, e.id])
         }
         break
-      case 'diff':
+      case 'diff': {
         afterTool = true
-        fold(key).diffs.push({ key, path: e.path, unified: e.unified })
+        const f = fold(key)
+        const tool = lastOf(f.tools, (x) => pathOf(x.input) === e.path) ?? f.tools.at(-1)
+        f.diffs.push({
+          key,
+          path: e.path,
+          unified: e.unified,
+          ...(tool && { tool: tool.id })
+        })
         break
+      }
       case 'permission_request': {
         // The plan's card says it all: no step for it in the fold.
         if (planOf(e.tool, e.input) !== null && worked) {
@@ -527,11 +588,14 @@ export function sessionLine(
   return line ? { kind: 'text', text: line.slice(0, 80) } : null
 }
 
-/** How full the context window is after the last turn, 0..1; null when the CLI did not say. */
-export function contextUse(events: TimedEvent[]): number | null {
+/** The tokens a chat's context holds, and how many it can. */
+export type ContextUse = { used: number; total: number }
+
+/** How full the context window is after the last turn; null when the CLI did not say. */
+export function contextUse(events: TimedEvent[]): ContextUse | null {
   const last = lastOf(events, (t) => t.event.type === 'turn_end')?.event
   if (last?.type !== 'turn_end' || !last.context_tokens || !last.context_window) {
     return null
   }
-  return last.context_tokens / last.context_window
+  return { used: last.context_tokens, total: last.context_window }
 }

@@ -1131,17 +1131,11 @@
       "denied": "拒否しました",
       "automatic": "自動で許可されました",
       "expired": "期限切れ: 回答前に CLI が停止しました",
-      "run": "{{client}} が実行しようとしています",
-      "edit": "{{client}} が編集しようとしています",
-      "open": "{{client}} が開こうとしています",
-      "use": "{{client}} が {{tool}} を使用しようとしています",
-      "askRun": "{{client}} にこのコマンドの実行を許可しますか?",
-      "askEdit": "{{client}} にこの編集を許可しますか?",
-      "askOpen": "{{client}} にこのページを開くことを許可しますか?",
-      "askUse": "{{client}} に {{tool}} の使用を許可しますか?",
-      "reason": "— {{reason}}",
-      "more": "その他の許可方法",
-      "answered": "{{decision}}:"
+      "run": "<c/> を実行しますか？",
+      "edit": "<c/> を編集しますか？",
+      "open": "<c/> を開きますか？",
+      "use": "{{tool}} を使いますか？",
+      "more": "その他の許可方法"
     },
     "plan": {
       "title": "プラン",
@@ -1155,7 +1149,8 @@
       "approved": "プランを承認しました",
       "changed": "変更を依頼しました: {{message}}",
       "kept": "プランを続けました",
-      "expired": "期限切れ: 回答の前に CLI が停止しました"
+      "expired": "期限切れ: 回答の前に CLI が停止しました",
+      "done": "{{total}} 件中 {{done}} 件完了"
     },
     "options": {
       "model": "モデル",
@@ -1262,7 +1257,8 @@
       "search": "検索中…",
       "web": "ウェブを検索中…",
       "agent": "エージェントを実行中…",
-      "other": "作業中…"
+      "other": "作業中…",
+      "page": "{{name}} を開いています…"
     },
     "undo": {
       "button": "元に戻す",
@@ -1337,7 +1333,6 @@
     },
     "activity": {
       "progress": "進捗",
-      "of": "{{done}} / {{total}}",
       "pending": "未着手",
       "running": "実行中",
       "done": "完了",
@@ -1359,7 +1354,9 @@
         "shell": "シェル",
         "monitor": "モニター",
         "other": "タスク"
-      }
+      },
+      "toDo": "残り {{n}} 件",
+      "completed": "{{n}} 件完了"
     },
     "mcp": {
       "title": "MCP サーバー",
@@ -1432,7 +1429,41 @@
     "pasted": {
       "name": "貼り付けたテキスト",
       "use": "メッセージに入れる"
-    }
+    },
+    "did": {
+      "read": "{{name}} を読みました",
+      "edit": "{{name}} を編集しました",
+      "write": "{{name}} を書き込みました",
+      "run": "{{name}} を実行しました",
+      "search": "{{name}} を検索しました",
+      "web": "ウェブで {{name}} を検索しました",
+      "page": "{{name}} を開きました",
+      "agent": "エージェント: {{name}}",
+      "look": "プロジェクトを調べました",
+      "failed": "失敗: {{error}}",
+      "other": "{{name}} を使いました"
+    },
+    "thoughtFor": "{{duration}} 考えました",
+    "thought": "考えました",
+    "failedCount": "{{n}} 件失敗",
+    "skippedCount": "{{n}} 件スキップ",
+    "contextTitle": "コンテキスト",
+    "contextLeft": "残り",
+    "suggest": {
+      "label": "提案",
+      "review": "変更を見直して",
+      "tests": "テストをもう一度実行して",
+      "commit": "コミットして",
+      "pr": "プルリクエストを作成して"
+    },
+    "steps_one": "{{count}} ステップ",
+    "steps_other": "{{count}} ステップ",
+    "testsRan_one": "テストを {{count}} 件実行しました",
+    "testsRan_other": "テストを {{count}} 件実行しました",
+    "libraryFrames_one": "ライブラリの {{count}} 行",
+    "libraryFrames_other": "ライブラリの {{count}} 行",
+    "sources_one": "{{count}} 件の情報源を使用",
+    "sources_other": "{{count}} 件の情報源を使用"
   },
   "panes": {
     "terminal": "ターミナル",

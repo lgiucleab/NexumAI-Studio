@@ -46,3 +46,6 @@ export function minutes(ms: number): string {
   const rest = `${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`
   return s >= 3600 ? `${Math.floor(s / 3600)}:${rest}` : rest.replace(/^0/, '')
 }
+
+/** Tokens in thousands: "84k". */
+export const kTokens = (n: number) => `${Math.round(n / 1000)}k`

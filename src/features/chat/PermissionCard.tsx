@@ -1,12 +1,11 @@
 /**
- * A permission request: while open, a small card with one muted paragraph
- * saying exactly what the agent wants, one question, and Allow,
- * Always allow in this project and Deny. Once answered (here, from the
+ * A permission request: while open, a small card that asks for exactly what
+ * the agent wants to do, with its reason, and Allow, Always allow in this
+ * project and Deny beside it. Once answered (here, from the
  * phone or automatically) it shrinks to one dim line saying what was decided.
  */
 import { isTauri } from '@tauri-apps/api/core'
-import { useTranslation } from 'react-i18next'
-import { CheckIcon, XIcon } from '../../components/icons'
+import { Trans, useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui/button'
 import { openLink, type ClientKind, type PermissionDecision, type PlanAnswer } from '../../lib/api'
 import { toastError } from '../../lib/toast'
@@ -15,6 +14,8 @@ import { describePermission } from './permissionText'
 import { PlanCard } from './PlanCard'
 import { QuestionCard } from './QuestionCard'
 import { questionsOf } from './questions'
+import { StepRow } from './StepRow'
+import { STEP_ICONS } from './ToolRow'
 import { planOf, type Item } from './transcript'
 
 /** Props: the permission item, the session's CLI, and what answering calls. */
@@ -30,12 +31,12 @@ type Props = {
 /** The tool name of a request to open a connector's link (`LINK_TOOL` in codex.rs). */
 const LINK_TOOL = 'OpenLink'
 
-/** The sentence start and question keys for each kind of request. */
+/** The question and the icon for each kind of request. */
 const KEYS = {
-  command: ['chat.permission.run', 'chat.permission.askRun'],
-  edit: ['chat.permission.edit', 'chat.permission.askEdit'],
-  web: ['chat.permission.open', 'chat.permission.askOpen'],
-  other: ['chat.permission.use', 'chat.permission.askUse']
+  command: ['chat.permission.run', 'run'],
+  edit: ['chat.permission.edit', 'edit'],
+  web: ['chat.permission.open', 'page'],
+  other: ['chat.permission.use', 'other']
 } as const
 
 /** Signs before an edit's line counts (symbols, not words). */
@@ -75,35 +76,42 @@ export function PermissionCard({ item, client, onAnswer, onPlan }: Props) {
   // `once`: there is no "always" for it. A connector's link opens when it is allowed.
   const { once, url } = (item.input ?? {}) as { once?: unknown; url?: string }
   const link = item.tool === LINK_TOOL ? url : undefined
+  const [ask, kind] = KEYS[d.kind]
+  const Icon = STEP_ICONS[kind]
   if (item.state === 'open') {
-    const [said, ask] = KEYS[d.kind]
-    const vars = { client: name, tool: item.tool }
-    // "Use {tool}" with no telling field already names the tool: no code after it.
-    const showSubject = !(d.kind === 'other' && d.subject === item.tool)
+    // "Use {tool}?" names the tool; what it is used on comes after, unless that is all there is.
+    const subject = (d.kind !== 'other' || d.subject !== item.tool) && (
+      <code
+        title={d.detail ?? undefined}
+        // Shown whole (an approval must not hide part of what it approves), but
+        // a huge command scrolls inside its own box instead of stretching the card.
+        className="inline-block max-h-40 max-w-full overflow-auto rounded-[5px] bg-default px-1.5 py-0.5 align-bottom font-mono text-[13px] break-all whitespace-pre-wrap"
+      >
+        {d.subject}
+      </code>
+    )
     return (
-      <div className="max-w-[520px] rounded-[14px] border border-border bg-surface px-4 py-3.5 focus-within:border-attention/60">
-        <p className="text-[15px] leading-[1.55] text-muted-foreground select-text">
-          {t(said, vars)}{' '}
-          {showSubject && (
-            <code
-              title={d.detail ?? undefined}
-              // Shown whole (an approval must not hide part of what it approves), but
-              // a huge command scrolls inside its own box instead of stretching the card.
-              className="inline-block max-h-40 max-w-full overflow-auto rounded-[5px] bg-default px-1.5 py-0.5 align-bottom font-mono text-[14px] break-all whitespace-pre-wrap text-foreground"
-            >
-              {d.subject}
-            </code>
-          )}
-          {d.added !== undefined && (
-            <>
-              {' '}
-              <span className="font-mono text-[14px] text-green">{PLUS + d.added}</span>{' '}
-              <span className="font-mono text-[14px] text-red">{MINUS + (d.removed ?? 0)}</span>
-            </>
-          )}
-          {d.reason && <> {t('chat.permission.reason', { reason: d.reason })}</>}
-        </p>
-        <div className="my-3.5 text-[14px] text-foreground">{t(ask, vars)}</div>
+      <div className="flex max-w-[640px] flex-wrap items-center gap-x-3 gap-y-2.5 rounded-[14px] border border-input bg-surface px-4 py-3 focus-within:border-attention/60">
+        <Icon aria-hidden className="size-4 flex-none text-muted-foreground" />
+        <div className="min-w-[210px] flex-1 text-[14px] leading-[1.55] select-text">
+          <p>
+            {d.kind === 'other' ? (
+              <>
+                {t(ask, { tool: item.tool })} {subject}
+              </>
+            ) : (
+              <Trans i18nKey={ask} components={{ c: subject || <span /> }} />
+            )}
+            {d.added !== undefined && (
+              <>
+                {' '}
+                <span className="font-mono text-green">{PLUS + d.added}</span>{' '}
+                <span className="font-mono text-red">{MINUS + (d.removed ?? 0)}</span>
+              </>
+            )}
+          </p>
+          {d.reason && <p className="text-[13px] text-muted-foreground">{d.reason}</p>}
+        </div>
         <div className="flex flex-wrap gap-2">
           <Button
             size="sm"
@@ -146,18 +154,11 @@ export function PermissionCard({ item, client, onAnswer, onPlan }: Props) {
   const what =
     d.kind !== 'other' || d.subject === item.tool ? d.subject : item.tool + DOT + d.subject
   return (
-    <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
-      {item.state === 'denied' ? (
-        <XIcon className="text-red" />
-      ) : (
-        <CheckIcon className="text-green" />
-      )}
-      <span className="min-w-0 truncate">
-        {t('chat.permission.answered', { decision: t(label) })}{' '}
-        <code title={d.detail ?? what} className="font-mono text-foreground">
-          {what}
-        </code>
-      </span>
-    </div>
+    <StepRow
+      icon={Icon}
+      title={<code className="font-mono text-foreground">{what}</code>}
+      hint={d.detail ?? what}
+      detail={<span className={item.state === 'denied' ? 'text-red' : undefined}>{t(label)}</span>}
+    />
   )
 }

@@ -1131,17 +1131,11 @@
       "denied": "Vous avez refusé",
       "automatic": "Autorisé automatiquement",
       "expired": "Expiré : le CLI s'est arrêté avant une réponse",
-      "run": "{{client}} veut exécuter",
-      "edit": "{{client}} veut modifier",
-      "open": "{{client}} veut ouvrir",
-      "use": "{{client}} veut utiliser {{tool}}",
-      "askRun": "Autoriser {{client}} à exécuter cette commande ?",
-      "askEdit": "Autoriser {{client}} à faire cette modification ?",
-      "askOpen": "Autoriser {{client}} à ouvrir cette page ?",
-      "askUse": "Autoriser {{client}} à utiliser {{tool}} ?",
-      "reason": "— {{reason}}",
-      "more": "Autres façons d'autoriser",
-      "answered": "{{decision}} :"
+      "run": "Exécuter <c/> ?",
+      "edit": "Modifier <c/> ?",
+      "open": "Ouvrir <c/> ?",
+      "use": "Utiliser {{tool}} ?",
+      "more": "Autres façons d'autoriser"
     },
     "plan": {
       "title": "Plan",
@@ -1155,7 +1149,8 @@
       "approved": "Plan approuvé",
       "changed": "Vous avez demandé des changements : {{message}}",
       "kept": "Vous avez continué à planifier",
-      "expired": "Expiré : la CLI s’est arrêtée avant une réponse"
+      "expired": "Expiré : la CLI s’est arrêtée avant une réponse",
+      "done": "{{done}} sur {{total}} terminés"
     },
     "options": {
       "model": "Modèle",
@@ -1262,7 +1257,8 @@
       "search": "Recherche…",
       "web": "Recherche sur le web…",
       "agent": "Exécution d'un agent…",
-      "other": "En cours…"
+      "other": "En cours…",
+      "page": "Ouverture de {{name}}…"
     },
     "undo": {
       "button": "Annuler",
@@ -1337,7 +1333,6 @@
     },
     "activity": {
       "progress": "Progression",
-      "of": "{{done}} sur {{total}}",
       "pending": "En attente",
       "running": "En cours",
       "done": "Terminé",
@@ -1359,7 +1354,9 @@
         "shell": "Shell",
         "monitor": "Moniteur",
         "other": "Tâche"
-      }
+      },
+      "toDo": "{{n}} à faire",
+      "completed": "{{n}} terminés"
     },
     "mcp": {
       "title": "Serveurs MCP",
@@ -1432,7 +1429,41 @@
     "pasted": {
       "name": "Texte collé",
       "use": "Mettre dans le message"
-    }
+    },
+    "did": {
+      "read": "{{name}} lu",
+      "edit": "{{name}} modifié",
+      "write": "{{name}} écrit",
+      "run": "{{name}} exécuté",
+      "search": "Recherche de {{name}}",
+      "web": "Recherche sur le web : {{name}}",
+      "page": "{{name}} ouvert",
+      "agent": "Agent : {{name}}",
+      "look": "Projet parcouru",
+      "failed": "Échec : {{error}}",
+      "other": "{{name}} utilisé"
+    },
+    "thoughtFor": "A réfléchi pendant {{duration}}",
+    "thought": "Réflexion",
+    "failedCount": "{{n}} en échec",
+    "skippedCount": "{{n}} ignorés",
+    "contextTitle": "Contexte",
+    "contextLeft": "Restant",
+    "suggest": {
+      "label": "Suggestions",
+      "review": "Relis les modifications",
+      "tests": "Relance les tests",
+      "commit": "Fais un commit",
+      "pr": "Ouvre une pull request"
+    },
+    "steps_one": "{{count}} étape",
+    "steps_other": "{{count}} étapes",
+    "testsRan_one": "{{count}} test exécuté",
+    "testsRan_other": "{{count}} tests exécutés",
+    "libraryFrames_one": "{{count}} ligne de bibliothèques",
+    "libraryFrames_other": "{{count}} lignes de bibliothèques",
+    "sources_one": "{{count}} source utilisée",
+    "sources_other": "{{count}} sources utilisées"
   },
   "panes": {
     "terminal": "Terminal",

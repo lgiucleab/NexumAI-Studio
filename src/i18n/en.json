@@ -1131,17 +1131,11 @@
       "denied": "You denied",
       "automatic": "Allowed automatically",
       "expired": "Expired: the CLI stopped before an answer",
-      "run": "{{client}} wants to run",
-      "edit": "{{client}} wants to edit",
-      "open": "{{client}} wants to open",
-      "use": "{{client}} wants to use {{tool}}",
-      "askRun": "Allow {{client}} to run this command?",
-      "askEdit": "Allow {{client}} to make this edit?",
-      "askOpen": "Allow {{client}} to open this page?",
-      "askUse": "Allow {{client}} to use {{tool}}?",
-      "reason": "— {{reason}}",
-      "more": "More ways to allow",
-      "answered": "{{decision}}:"
+      "run": "Run <c/>?",
+      "edit": "Edit <c/>?",
+      "open": "Open <c/>?",
+      "use": "Use {{tool}}?",
+      "more": "More ways to allow"
     },
     "plan": {
       "title": "Plan",
@@ -1155,7 +1149,8 @@
       "approved": "Plan approved",
       "changed": "You asked for changes: {{message}}",
       "kept": "You kept planning",
-      "expired": "Expired: the CLI stopped before an answer"
+      "expired": "Expired: the CLI stopped before an answer",
+      "done": "{{done}} of {{total}} done"
     },
     "options": {
       "model": "Model",
@@ -1262,7 +1257,8 @@
       "search": "Searching…",
       "web": "Searching the web…",
       "agent": "Running an agent…",
-      "other": "Working…"
+      "other": "Working…",
+      "page": "Opening {{name}}…"
     },
     "undo": {
       "button": "Undo",
@@ -1337,7 +1333,6 @@
     },
     "activity": {
       "progress": "Progress",
-      "of": "{{done}} of {{total}}",
       "pending": "Pending",
       "running": "Running",
       "done": "Done",
@@ -1359,7 +1354,9 @@
         "shell": "Shell",
         "monitor": "Monitor",
         "other": "Task"
-      }
+      },
+      "toDo": "{{n}} to do",
+      "completed": "{{n}} completed"
     },
     "mcp": {
       "title": "MCP servers",
@@ -1432,7 +1429,41 @@
     "pasted": {
       "name": "Pasted text",
       "use": "Put it in the message"
-    }
+    },
+    "did": {
+      "read": "Read {{name}}",
+      "edit": "Edited {{name}}",
+      "write": "Wrote {{name}}",
+      "run": "Ran {{name}}",
+      "search": "Searched for {{name}}",
+      "web": "Searched the web for {{name}}",
+      "page": "Opened {{name}}",
+      "agent": "Agent: {{name}}",
+      "look": "Looked through the project",
+      "failed": "Failed: {{error}}",
+      "other": "Used {{name}}"
+    },
+    "thoughtFor": "Thought for {{duration}}",
+    "thought": "Thought",
+    "failedCount": "{{n}} failed",
+    "skippedCount": "{{n}} skipped",
+    "contextTitle": "Context",
+    "contextLeft": "Left",
+    "suggest": {
+      "label": "Suggestions",
+      "review": "Review the changes",
+      "tests": "Run the tests again",
+      "commit": "Commit",
+      "pr": "Open a pull request"
+    },
+    "steps_one": "{{count}} step",
+    "steps_other": "{{count}} steps",
+    "testsRan_one": "Ran {{count}} test",
+    "testsRan_other": "Ran {{count}} tests",
+    "libraryFrames_one": "{{count}} frame from libraries",
+    "libraryFrames_other": "{{count}} frames from libraries",
+    "sources_one": "Used {{count}} source",
+    "sources_other": "Used {{count}} sources"
   },
   "panes": {
     "terminal": "Terminal",

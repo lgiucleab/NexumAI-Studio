@@ -7,7 +7,7 @@ import { SEARCH, useBrowserPrefs } from '../../lib/browserPrefs'
 
 // Color and cursor codes, which dev servers put even inside the URL.
 // oxlint-disable-next-line no-control-regex
-const ANSI = /\x1b\[[0-9;?]*[A-Za-z]/g
+export const ANSI = /\x1b\[[0-9;?]*[A-Za-z]/g
 // A port is required and only http: what dev servers print.
 const LOCAL = /http:\/\/(?:localhost|127\.0\.0\.1|\[::1\]):\d+(?:\/[^\s,'")]*)?/g
 /** A local address typed without its scheme ("localhost:5173"): dev servers speak http. */

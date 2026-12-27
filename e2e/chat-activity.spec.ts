@@ -38,7 +38,7 @@ test('the checklist, the strip and a subagent’s own transcript', async ({ page
   await page.getByText(session.title).first().click()
 
   const progress = page.getByRole('region', { name: 'Progress' })
-  await expect(progress).toContainText('1 of 3')
+  await expect(progress).toContainText('2 to do')
   await expect(progress.getByText('Write the tests')).toBeVisible()
   await progress.getByRole('button').click()
   await expect(progress.getByText('Write the tests')).toBeHidden()
@@ -55,6 +55,7 @@ test('the checklist, the strip and a subagent’s own transcript', async ({ page
     .first()
     .click()
   await expect(main.getByText('Found two callers.')).toBeVisible()
+  await main.getByRole('button', { name: 'Read its transcript' }).click()
   await expect(main.getByText('Find each call of login()')).toBeVisible()
   if (process.env.SHOT) {
     await page.screenshot({ path: `${process.env.SHOT}/agent.png` })

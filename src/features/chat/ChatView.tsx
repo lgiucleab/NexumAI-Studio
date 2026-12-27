@@ -57,6 +57,8 @@ import { questionsOf } from './questions'
 import type { RewindTarget } from './rewind'
 import { RewindDialog } from './RewindDialog'
 import { CompareDialog, CompareItem } from '../compare/CompareDialog'
+import { ChatFiles } from './chatFiles'
+import { openAt } from '../files/open'
 import { HandedOffNote } from './HandOff'
 import { LimitBar } from './LimitBar'
 import { McpApp } from './mcp-app/McpApp'
@@ -65,12 +67,15 @@ import { RestartBar } from './RestartBar'
 import { RESTART_PROMPT } from './restartPrompt'
 import { switchTargets } from './switchTargets'
 import { quoteOf, type ReplyTarget } from './reply'
+import { suggestionsFor } from './suggestions'
+import { SuggestionChips } from './SuggestionChips'
 import { buildTranscript, contextUse, type Item } from './transcript'
 import { useFindKey } from './useFindKey'
 import { cn } from '../../lib/cn'
 import { useTour } from '../tours/useTour'
 import { SetupNotice } from '../hooks/SetupNotice'
 import { CreatingBody } from '../creating/CreatingBody'
+import { useFollowUps, waiting } from '../../stores/followUps'
 import { useLimits } from '../../stores/limits'
 import { useCreating } from '../../stores/creating'
 import { useHooks } from '../../stores/hooks'
@@ -356,10 +361,30 @@ export function ChatView({ content, compact, top }: Props) {
   const chatAgents = useMemo(
     () => ({
       agents: beside.agents,
+      plans: beside.plans,
       onOpen: (id: string) => sessionId && useAgentView.getState().show(sessionId, id)
     }),
-    [beside.agents, sessionId]
+    [beside.agents, beside.plans, sessionId]
   )
+
+  // The files its steps name open beside the chat; the panel they open in is not on a phone.
+  const chatFiles = useMemo(
+    () =>
+      sessionId && placePath && !phone
+        ? {
+            root: ownPath(placePath),
+            open: (path: string, line?: number) => openAt({ sessionId }, path, line)
+          }
+        : null,
+    [sessionId, placePath, phone]
+  )
+
+  const idle = !!session && session.status !== 'running'
+  const ideas = useMemo(
+    () => (idle ? suggestionsFor(items, !!placeBranch) : []),
+    [idle, items, placeBranch]
+  )
+  const unsent = useFollowUps((s) => !!session && waiting(s.list, session.id).length > 0)
 
   // The CLI view replaces the transcript and the composer alike.
   const cli = content.kind === 'session' && content.view === 'cli'
@@ -411,6 +436,11 @@ export function ChatView({ content, compact, top }: Props) {
   }
   // A compared chat sends from the compare bar while it is open.
   const inCompare = !!session && compareOpen(state) && !!state.compare?.ids.includes(session.id)
+  // Nothing to suggest where nothing can be sent, or something already waits to be.
+  const suggested =
+    cli || agent || remote || inCompare || waits || unsent || handingOff || steps.length > 0
+      ? []
+      : ideas
   const projectId = made?.projectId ?? draftProject
   const { model, effort, permissionMode } = made ?? draft
   const options: Options = { model, effort, permissionMode }
@@ -506,83 +536,87 @@ export function ChatView({ content, compact, top }: Props) {
         <ChatEmpty client={session?.client} />
       ) : (
         <ChatAgents value={chatAgents}>
-          {agent && session && !cli && agentItems ? (
-            <div className="flex min-h-0 flex-1 flex-col">
-              <AgentBar
-                agent={agent}
-                onBack={() => useAgentView.getState().show(session.id, null)}
-              />
-              <div className="flex min-h-0 flex-1">
+          <ChatFiles value={chatFiles}>
+            {agent && session && !cli && agentItems ? (
+              <div className="flex min-h-0 flex-1 flex-col">
+                <AgentBar
+                  agent={agent}
+                  onBack={() => useAgentView.getState().show(session.id, null)}
+                />
+                <div className="flex min-h-0 flex-1">
+                  <ChatTranscript
+                    key={agent.id}
+                    items={agentItems}
+                    client={session.client}
+                    running={agent.state === 'running'}
+                    find={find}
+                    onAnswer={() => {}}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className={cn('flex min-h-0 flex-1', details && '@[900px]/chat:pr-[272px]')}>
                 <ChatTranscript
-                  key={agent.id}
-                  items={agentItems}
-                  client={session.client}
-                  running={agent.state === 'running'}
+                  items={items}
+                  jumpTo={jump?.sessionId === content.id ? jump.index : undefined}
+                  onJumped={clearJump}
+                  client={session?.client ?? 'claude'}
+                  running={running}
+                  onUndo={
+                    session && !remote
+                      ? async (diffs) => {
+                          await api.chatUndo(session.id, diffs)
+                          void refreshGit({ sessionId: session.id })
+                        }
+                      : undefined
+                  }
+                  renderApp={
+                    session && !remote
+                      ? (app) => (
+                          <McpApp sessionId={session.id} server={app.server} file={app.file} />
+                        )
+                      : undefined
+                  }
+                  onRewind={
+                    session && !remote && !handingOff
+                      ? (key) => {
+                          // Counted in the history: one that went back to the queue isn't drawn.
+                          const index = sentBefore(key)
+                          const [, text] = sentMessages(sessionEvents)[index]
+                          setRewinding({ sessionId: session.id, index, text })
+                        }
+                      : undefined
+                  }
+                  onFork={
+                    session && !remote && !phone
+                      ? (key) => {
+                          // The copy ends at this answer: just before the next message, if there is one.
+                          const next = sentMessages(sessionEvents)[sentBefore(key)]
+                          void state.forkSession(session.id, next)
+                        }
+                      : undefined
+                  }
+                  onReply={
+                    session && !remote && !inCompare
+                      ? ({ own, text }) =>
+                          setReply({
+                            sessionId: session.id,
+                            target: { agent: own ? null : t(`clients.${session.client}`), text }
+                          })
+                      : undefined
+                  }
+                  onSendAgain={sendAgain}
+                  // A chat at its limit has its own bar, with what can be done.
+                  onTryAgain={waits ? undefined : sendAgain}
                   find={find}
-                  onAnswer={() => {}}
+                  onAnswer={(id, d, a) => session && void answer(session.id, id, d, a)}
+                  onPlan={(id, a) => session && void state.answerPlan(session.id, id, a)}
+                  // The right panel the diff opens in is not drawn at phone width.
+                  onOpenDiff={phone ? undefined : () => useApp.getState().showChanges()}
                 />
               </div>
-            </div>
-          ) : (
-            <div className={cn('flex min-h-0 flex-1', details && '@[900px]/chat:pr-[272px]')}>
-              <ChatTranscript
-                items={items}
-                jumpTo={jump?.sessionId === content.id ? jump.index : undefined}
-                onJumped={clearJump}
-                client={session?.client ?? 'claude'}
-                running={running}
-                onUndo={
-                  session && !remote
-                    ? async (diffs) => {
-                        await api.chatUndo(session.id, diffs)
-                        void refreshGit({ sessionId: session.id })
-                      }
-                    : undefined
-                }
-                renderApp={
-                  session && !remote
-                    ? (app) => <McpApp sessionId={session.id} server={app.server} file={app.file} />
-                    : undefined
-                }
-                onRewind={
-                  session && !remote && !handingOff
-                    ? (key) => {
-                        // Counted in the history: one that went back to the queue isn't drawn.
-                        const index = sentBefore(key)
-                        const [, text] = sentMessages(sessionEvents)[index]
-                        setRewinding({ sessionId: session.id, index, text })
-                      }
-                    : undefined
-                }
-                onFork={
-                  session && !remote && !phone
-                    ? (key) => {
-                        // The copy ends at this answer: just before the next message, if there is one.
-                        const next = sentMessages(sessionEvents)[sentBefore(key)]
-                        void state.forkSession(session.id, next)
-                      }
-                    : undefined
-                }
-                onReply={
-                  session && !remote && !inCompare
-                    ? ({ own, text }) =>
-                        setReply({
-                          sessionId: session.id,
-                          target: { agent: own ? null : t(`clients.${session.client}`), text }
-                        })
-                    : undefined
-                }
-                onSendAgain={sendAgain}
-                // A chat at its limit has its own bar, with what can be done.
-                onTryAgain={waits ? undefined : sendAgain}
-                find={find}
-                onAnswer={(id, d, a) => session && void answer(session.id, id, d, a)}
-                onPlan={(id, a) => session && void state.answerPlan(session.id, id, a)}
-                // The right panel the diff opens in is not drawn at phone width.
-                onOpenDiff={phone ? undefined : () => useApp.getState().showChanges()}
-              />
-            </div>
-          )}
+            )}
+          </ChatFiles>
         </ChatAgents>
       )}
       {session && !cli && !remote && (
@@ -648,6 +682,12 @@ export function ChatView({ content, compact, top }: Props) {
         <BackgroundStrip tasks={tasks} agents={beside.agents} onOpen={chatAgents.onOpen} />
       )}
       {session && !cli && !remote && !inCompare && <FollowUpList session={session} />}
+      {session && suggested.length > 0 && (
+        <SuggestionChips
+          items={suggested}
+          onSend={(text) => void send({ sessionId: session.id }, text, [])}
+        />
+      )}
       {!cli && !remote && !inCompare && (
         <Composer
           followUps={followUps}

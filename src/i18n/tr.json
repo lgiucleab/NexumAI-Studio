@@ -1131,17 +1131,11 @@
       "denied": "Reddettiniz",
       "automatic": "Otomatik olarak izin verildi",
       "expired": "Süresi doldu: CLI yanıttan önce durdu",
-      "run": "{{client}} şunu çalıştırmak istiyor",
-      "edit": "{{client}} şunu düzenlemek istiyor",
-      "open": "{{client}} şunu açmak istiyor",
-      "use": "{{client}} {{tool}} kullanmak istiyor",
-      "askRun": "{{client}} bu komutu çalıştırabilsin mi?",
-      "askEdit": "{{client}} bu düzenlemeyi yapabilsin mi?",
-      "askOpen": "{{client}} bu sayfayı açabilsin mi?",
-      "askUse": "{{client}} {{tool}} kullanabilsin mi?",
-      "reason": "— {{reason}}",
-      "more": "İzin vermenin diğer yolları",
-      "answered": "{{decision}}:"
+      "run": "<c/> çalıştırılsın mı?",
+      "edit": "<c/> düzenlensin mi?",
+      "open": "<c/> açılsın mı?",
+      "use": "{{tool}} kullanılsın mı?",
+      "more": "İzin vermenin diğer yolları"
     },
     "plan": {
       "title": "Plan",
@@ -1155,7 +1149,8 @@
       "approved": "Plan onaylandı",
       "changed": "Değişiklik istediniz: {{message}}",
       "kept": "Planlamaya devam ettiniz",
-      "expired": "Süresi doldu: CLI yanıttan önce durdu"
+      "expired": "Süresi doldu: CLI yanıttan önce durdu",
+      "done": "{{total}} adımdan {{done}} tamam"
     },
     "options": {
       "model": "Model",
@@ -1262,7 +1257,8 @@
       "search": "Aranıyor…",
       "web": "Web'de aranıyor…",
       "agent": "Bir ajan çalıştırılıyor…",
-      "other": "Çalışıyor…"
+      "other": "Çalışıyor…",
+      "page": "{{name}} açılıyor…"
     },
     "undo": {
       "button": "Geri al",
@@ -1337,7 +1333,6 @@
     },
     "activity": {
       "progress": "İlerleme",
-      "of": "{{done}} / {{total}}",
       "pending": "Bekliyor",
       "running": "Çalışıyor",
       "done": "Bitti",
@@ -1359,7 +1354,9 @@
         "shell": "Kabuk",
         "monitor": "İzleyici",
         "other": "Görev"
-      }
+      },
+      "toDo": "{{n}} yapılacak",
+      "completed": "{{n}} tamamlandı"
     },
     "mcp": {
       "title": "MCP sunucuları",
@@ -1432,7 +1429,41 @@
     "pasted": {
       "name": "Yapıştırılan metin",
       "use": "Mesaja ekle"
-    }
+    },
+    "did": {
+      "read": "{{name}} okundu",
+      "edit": "{{name}} düzenlendi",
+      "write": "{{name}} yazıldı",
+      "run": "{{name}} çalıştırıldı",
+      "search": "{{name}} arandı",
+      "web": "Web’de arandı: {{name}}",
+      "page": "{{name}} açıldı",
+      "agent": "Ajan: {{name}}",
+      "look": "Projeye göz atıldı",
+      "failed": "Başarısız: {{error}}",
+      "other": "{{name}} kullanıldı"
+    },
+    "thoughtFor": "{{duration}} düşündü",
+    "thought": "Düşündü",
+    "failedCount": "{{n}} başarısız",
+    "skippedCount": "{{n}} atlandı",
+    "contextTitle": "Bağlam",
+    "contextLeft": "Kalan",
+    "suggest": {
+      "label": "Öneriler",
+      "review": "Değişiklikleri gözden geçir",
+      "tests": "Testleri yeniden çalıştır",
+      "commit": "Commit yap",
+      "pr": "Pull request aç"
+    },
+    "steps_one": "{{count}} adım",
+    "steps_other": "{{count}} adım",
+    "testsRan_one": "{{count}} test çalıştırıldı",
+    "testsRan_other": "{{count}} test çalıştırıldı",
+    "libraryFrames_one": "Kitaplıklardan {{count}} satır",
+    "libraryFrames_other": "Kitaplıklardan {{count}} satır",
+    "sources_one": "{{count}} kaynak kullanıldı",
+    "sources_other": "{{count}} kaynak kullanıldı"
   },
   "panes": {
     "terminal": "Terminal",

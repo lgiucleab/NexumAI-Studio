@@ -1131,17 +1131,11 @@
       "denied": "거부함",
       "automatic": "자동으로 허용됨",
       "expired": "만료됨: 응답 전에 CLI가 중지되었습니다",
-      "run": "{{client}}이(가) 실행하려 합니다",
-      "edit": "{{client}}이(가) 편집하려 합니다",
-      "open": "{{client}}이(가) 열려 합니다",
-      "use": "{{client}}이(가) {{tool}}을(를) 사용하려 합니다",
-      "askRun": "{{client}}이(가) 이 명령을 실행하도록 허용할까요?",
-      "askEdit": "{{client}}이(가) 이 편집을 하도록 허용할까요?",
-      "askOpen": "{{client}}이(가) 이 페이지를 열도록 허용할까요?",
-      "askUse": "{{client}}이(가) {{tool}}을(를) 사용하도록 허용할까요?",
-      "reason": "— {{reason}}",
-      "more": "다른 허용 방법",
-      "answered": "{{decision}}:"
+      "run": "<c/> 실행할까요?",
+      "edit": "<c/> 편집할까요?",
+      "open": "<c/> 열까요?",
+      "use": "{{tool}} 사용할까요?",
+      "more": "다른 허용 방법"
     },
     "plan": {
       "title": "계획",
@@ -1155,7 +1149,8 @@
       "approved": "계획을 승인함",
       "changed": "변경을 요청함: {{message}}",
       "kept": "계속 계획함",
-      "expired": "만료됨: 답변 전에 CLI가 중지되었습니다"
+      "expired": "만료됨: 답변 전에 CLI가 중지되었습니다",
+      "done": "{{total}}개 중 {{done}}개 완료"
     },
     "options": {
       "model": "모델",
@@ -1262,7 +1257,8 @@
       "search": "검색 중…",
       "web": "웹 검색 중…",
       "agent": "에이전트 실행 중…",
-      "other": "작업 중…"
+      "other": "작업 중…",
+      "page": "{{name}} 여는 중…"
     },
     "undo": {
       "button": "실행 취소",
@@ -1337,7 +1333,6 @@
     },
     "activity": {
       "progress": "진행 상황",
-      "of": "{{done}} / {{total}}",
       "pending": "대기 중",
       "running": "실행 중",
       "done": "완료",
@@ -1359,7 +1354,9 @@
         "shell": "셸",
         "monitor": "모니터",
         "other": "작업"
-      }
+      },
+      "toDo": "할 일 {{n}}개",
+      "completed": "{{n}}개 완료"
     },
     "mcp": {
       "title": "MCP 서버",
@@ -1432,7 +1429,41 @@
     "pasted": {
       "name": "붙여넣은 텍스트",
       "use": "메시지에 넣기"
-    }
+    },
+    "did": {
+      "read": "{{name}} 읽음",
+      "edit": "{{name}} 편집함",
+      "write": "{{name}} 작성함",
+      "run": "{{name}} 실행함",
+      "search": "{{name}} 검색함",
+      "web": "웹에서 {{name}} 검색함",
+      "page": "{{name}} 열람함",
+      "agent": "에이전트: {{name}}",
+      "look": "프로젝트를 살펴봄",
+      "failed": "실패: {{error}}",
+      "other": "{{name}} 사용함"
+    },
+    "thoughtFor": "{{duration}} 동안 생각함",
+    "thought": "생각함",
+    "failedCount": "{{n}}개 실패",
+    "skippedCount": "{{n}}개 건너뜀",
+    "contextTitle": "컨텍스트",
+    "contextLeft": "남음",
+    "suggest": {
+      "label": "제안",
+      "review": "변경 사항을 검토해 줘",
+      "tests": "테스트를 다시 실행해 줘",
+      "commit": "커밋해 줘",
+      "pr": "풀 리퀘스트를 열어 줘"
+    },
+    "steps_one": "{{count}}단계",
+    "steps_other": "{{count}}단계",
+    "testsRan_one": "테스트 {{count}}개 실행함",
+    "testsRan_other": "테스트 {{count}}개 실행함",
+    "libraryFrames_one": "라이브러리 {{count}}줄",
+    "libraryFrames_other": "라이브러리 {{count}}줄",
+    "sources_one": "출처 {{count}}개 사용",
+    "sources_other": "출처 {{count}}개 사용"
   },
   "panes": {
     "terminal": "터미널",

@@ -1131,17 +1131,11 @@
       "denied": "你已拒絕",
       "automatic": "已自動允許",
       "expired": "已過期：CLI 在回應前已停止",
-      "run": "{{client}} 想要執行",
-      "edit": "{{client}} 想要編輯",
-      "open": "{{client}} 想要開啟",
-      "use": "{{client}} 想要使用 {{tool}}",
-      "askRun": "允許 {{client}} 執行此指令嗎？",
-      "askEdit": "允許 {{client}} 進行此編輯嗎？",
-      "askOpen": "允許 {{client}} 開啟此頁面嗎？",
-      "askUse": "允許 {{client}} 使用 {{tool}} 嗎？",
-      "reason": "— {{reason}}",
-      "more": "更多允許方式",
-      "answered": "{{decision}}："
+      "run": "執行 <c/>？",
+      "edit": "編輯 <c/>？",
+      "open": "開啟 <c/>？",
+      "use": "使用 {{tool}}？",
+      "more": "更多允許方式"
     },
     "plan": {
       "title": "計畫",
@@ -1155,7 +1149,8 @@
       "approved": "計畫已核准",
       "changed": "你要求修改：{{message}}",
       "kept": "你選擇了繼續規劃",
-      "expired": "已過期：CLI 在回答前已停止"
+      "expired": "已過期：CLI 在回答前已停止",
+      "done": "已完成 {{done}}/{{total}}"
     },
     "options": {
       "model": "模型",
@@ -1262,7 +1257,8 @@
       "search": "搜尋中…",
       "web": "正在搜尋網路…",
       "agent": "正在執行代理…",
-      "other": "處理中…"
+      "other": "處理中…",
+      "page": "正在開啟 {{name}}…"
     },
     "undo": {
       "button": "復原",
@@ -1337,7 +1333,6 @@
     },
     "activity": {
       "progress": "進度",
-      "of": "{{done}} / {{total}}",
       "pending": "待處理",
       "running": "執行中",
       "done": "完成",
@@ -1359,7 +1354,9 @@
         "shell": "Shell",
         "monitor": "監視器",
         "other": "工作"
-      }
+      },
+      "toDo": "{{n}} 項待辦",
+      "completed": "{{n}} 項已完成"
     },
     "mcp": {
       "title": "MCP 伺服器",
@@ -1432,7 +1429,41 @@
     "pasted": {
       "name": "貼上的文字",
       "use": "放入訊息"
-    }
+    },
+    "did": {
+      "read": "已讀取 {{name}}",
+      "edit": "已編輯 {{name}}",
+      "write": "已寫入 {{name}}",
+      "run": "已執行 {{name}}",
+      "search": "已搜尋 {{name}}",
+      "web": "已在網路上搜尋 {{name}}",
+      "page": "已開啟 {{name}}",
+      "agent": "代理：{{name}}",
+      "look": "已瀏覽專案",
+      "failed": "失敗：{{error}}",
+      "other": "已使用 {{name}}"
+    },
+    "thoughtFor": "思考了 {{duration}}",
+    "thought": "思考",
+    "failedCount": "{{n}} 個失敗",
+    "skippedCount": "{{n}} 個略過",
+    "contextTitle": "上下文",
+    "contextLeft": "剩餘",
+    "suggest": {
+      "label": "建議",
+      "review": "檢查這些變更",
+      "tests": "再執行一次測試",
+      "commit": "提交變更",
+      "pr": "建立拉取請求"
+    },
+    "steps_one": "{{count}} 步",
+    "steps_other": "{{count}} 步",
+    "testsRan_one": "已執行 {{count}} 個測試",
+    "testsRan_other": "已執行 {{count}} 個測試",
+    "libraryFrames_one": "{{count}} 行來自函式庫",
+    "libraryFrames_other": "{{count}} 行來自函式庫",
+    "sources_one": "使用了 {{count}} 個來源",
+    "sources_other": "使用了 {{count}} 個來源"
   },
   "panes": {
     "terminal": "終端機",

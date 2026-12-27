@@ -27,6 +27,8 @@ import { Answer, AnswerActions, MaybeUnread } from './MessageParts'
 import { MessageRail } from './MessageRail'
 import { PermissionCard } from './PermissionCard'
 import { RESTART_PROMPT } from './restartPrompt'
+import { Sources } from './Sources'
+import { turnsOf, type Ended } from './turns'
 import { TurnFooter } from './TurnFooter'
 import type { Item } from './transcript'
 import type { Find } from './useFindKey'
@@ -101,7 +103,8 @@ function Entry({
 }: {
   item: Item
   live: boolean
-  last: boolean
+  /** On a finished turn's last answer: how long the turn took and the pages it opened. */
+  last?: Ended
   rise: boolean
   /** On the failed reply that can be asked for again. */
   retry?: () => void
@@ -148,9 +151,11 @@ function Entry({
               {t('sidechat.sendToMain')}
             </button>
           )}
+          {last && last.sources.length > 0 && <Sources pages={last.sources} />}
           {last && (
             <AnswerActions
               text={item.text}
+              ms={last.ms}
               onReply={onReply && (() => onReply({ own: false, text: item.text }))}
               onFork={onFork && (() => onFork(item.key))}
             />
@@ -363,39 +368,7 @@ export function ChatTranscript({
   const end = items.findLast((i) => i.kind === 'turn' || i.kind === 'user')
   const failed = !running && onTryAgain && end?.kind === 'turn' && end.isError ? end : undefined
   const asked = failed && items.findLast((i) => i.kind === 'user')
-  const { shown, liveKey, last } = useMemo(() => {
-    let lastUser = -1
-    let lastText = -1
-    // Each finished turn's last answer: the ones with actions under them.
-    const ends = new Set<string>()
-    let answer: string | undefined
-    items.forEach((i, n) => {
-      if (i.kind === 'user') {
-        lastUser = n
-      }
-      if (i.kind === 'text') {
-        answer = i.key
-      } else if (answer && (i.kind === 'user' || i.kind === 'turn')) {
-        ends.add(answer)
-        answer = undefined
-      }
-      if (running && i.kind === 'text') {
-        lastText = n
-      }
-    })
-    const now = running ? items[lastText]?.key : undefined
-    if (answer && !running) {
-      ends.add(answer)
-    }
-    if (now && lastText > lastUser) {
-      ends.delete(now)
-    }
-    return {
-      last: ends,
-      shown: items.filter((i, n) => !(running && i.kind === 'changes' && n > lastUser)),
-      liveKey: lastText > lastUser ? now : undefined
-    }
-  }, [items, running])
+  const { shown, liveKey, last } = useMemo(() => turnsOf(items, running), [items, running])
   const tail = items.at(-1)
   const thinking = running && (!tail || tail.kind === 'user')
 
@@ -452,7 +425,7 @@ export function ChatTranscript({
                   }
                   renderApp={renderApp}
                   live={item.key === liveKey}
-                  last={last.has(item.key)}
+                  last={last.get(item.key)}
                   rise={item.key === risen}
                 />
               </div>

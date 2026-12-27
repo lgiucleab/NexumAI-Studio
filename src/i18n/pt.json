@@ -1131,17 +1131,11 @@
       "denied": "Você negou",
       "automatic": "Permitido automaticamente",
       "expired": "Expirou: a CLI parou antes de uma resposta",
-      "run": "{{client}} quer executar",
-      "edit": "{{client}} quer editar",
-      "open": "{{client}} quer abrir",
-      "use": "{{client}} quer usar {{tool}}",
-      "askRun": "Permitir que {{client}} execute este comando?",
-      "askEdit": "Permitir que {{client}} faça esta edição?",
-      "askOpen": "Permitir que {{client}} abra esta página?",
-      "askUse": "Permitir que {{client}} use {{tool}}?",
-      "reason": "— {{reason}}",
-      "more": "Mais formas de permitir",
-      "answered": "{{decision}}:"
+      "run": "Executar <c/>?",
+      "edit": "Editar <c/>?",
+      "open": "Abrir <c/>?",
+      "use": "Usar {{tool}}?",
+      "more": "Mais formas de permitir"
     },
     "plan": {
       "title": "Plano",
@@ -1155,7 +1149,8 @@
       "approved": "Plano aprovado",
       "changed": "Você pediu mudanças: {{message}}",
       "kept": "Você continuou planejando",
-      "expired": "Expirado: a CLI parou antes de uma resposta"
+      "expired": "Expirado: a CLI parou antes de uma resposta",
+      "done": "{{done}} de {{total}} concluídas"
     },
     "options": {
       "model": "Modelo",
@@ -1262,7 +1257,8 @@
       "search": "Buscando…",
       "web": "Buscando na web…",
       "agent": "Executando um agente…",
-      "other": "Trabalhando…"
+      "other": "Trabalhando…",
+      "page": "Abrindo {{name}}…"
     },
     "undo": {
       "button": "Desfazer",
@@ -1337,7 +1333,6 @@
     },
     "activity": {
       "progress": "Progresso",
-      "of": "{{done}} de {{total}}",
       "pending": "Pendente",
       "running": "Em andamento",
       "done": "Concluído",
@@ -1359,7 +1354,9 @@
         "shell": "Shell",
         "monitor": "Monitor",
         "other": "Tarefa"
-      }
+      },
+      "toDo": "{{n}} a fazer",
+      "completed": "{{n}} concluídas"
     },
     "mcp": {
       "title": "Servidores MCP",
@@ -1432,7 +1429,41 @@
     "pasted": {
       "name": "Texto colado",
       "use": "Colocar na mensagem"
-    }
+    },
+    "did": {
+      "read": "Leu {{name}}",
+      "edit": "Editou {{name}}",
+      "write": "Escreveu {{name}}",
+      "run": "Executou {{name}}",
+      "search": "Procurou {{name}}",
+      "web": "Pesquisou na web: {{name}}",
+      "page": "Abriu {{name}}",
+      "agent": "Agente: {{name}}",
+      "look": "Examinou o projeto",
+      "failed": "Falhou: {{error}}",
+      "other": "Usou {{name}}"
+    },
+    "thoughtFor": "Pensou por {{duration}}",
+    "thought": "Pensou",
+    "failedCount": "{{n}} com falha",
+    "skippedCount": "{{n}} ignorados",
+    "contextTitle": "Contexto",
+    "contextLeft": "Restante",
+    "suggest": {
+      "label": "Sugestões",
+      "review": "Revise as alterações",
+      "tests": "Execute os testes de novo",
+      "commit": "Faça um commit",
+      "pr": "Abra um pull request"
+    },
+    "steps_one": "{{count}} passo",
+    "steps_other": "{{count}} passos",
+    "testsRan_one": "Executou {{count}} teste",
+    "testsRan_other": "Executou {{count}} testes",
+    "libraryFrames_one": "{{count}} linha de bibliotecas",
+    "libraryFrames_other": "{{count}} linhas de bibliotecas",
+    "sources_one": "Usou {{count}} fonte",
+    "sources_other": "Usou {{count}} fontes"
   },
   "panes": {
     "terminal": "Terminal",
