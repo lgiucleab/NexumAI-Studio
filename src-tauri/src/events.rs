@@ -39,6 +39,8 @@ pub enum AgentEvent {
     },
     /// A chunk of assistant text, streamed as it is generated.
     TextDelta { text: String },
+    /// A chunk of what the agent thinks before it acts or answers, as its CLI sums it up.
+    Thinking { text: String },
     /// The agent decided to call a tool.
     ToolCall {
         id: String,

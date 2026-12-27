@@ -455,6 +455,45 @@ fn word(text: &str) -> String {
     .to_string()
 }
 
+#[tokio::test]
+async fn thinking_is_stored_as_one_row_before_the_answer() {
+    let e = env(&["@think.jsonl"]);
+    let thought = |t: &str| {
+        serde_json::json!({"type": "stream_event", "parent_tool_use_id": null, "event":
+            {"type": "content_block_delta", "delta": {"type": "thinking_delta", "thinking": t}}})
+        .to_string()
+    };
+    let end = r#"{"type":"result","subtype":"success","is_error":false}"#.to_string();
+    let lines = [thought("I "), thought("see."), word("Done"), end].join("\n");
+    std::fs::write(e._dir.path().join("think.jsonl"), lines).unwrap();
+    let s = e.session();
+    let (sink, got) = collector();
+    e.svc.send(s.id, "hi", sink).await.unwrap();
+    assert!(wait_for(&got, 10, turn_ended(1)).await, "no TurnEnd");
+    let stored: Vec<AgentEvent> = messages::list(&e.db, s.id)
+        .unwrap()
+        .into_iter()
+        .map(|m| m.event)
+        .filter(|e| {
+            matches!(
+                e,
+                AgentEvent::Thinking { .. } | AgentEvent::TextDelta { .. }
+            )
+        })
+        .collect();
+    assert_eq!(
+        stored,
+        [
+            AgentEvent::Thinking {
+                text: "I see.".into()
+            },
+            AgentEvent::TextDelta {
+                text: "Done".into()
+            }
+        ]
+    );
+}
+
 /// Claude saying where the message just sent is.
 fn lifecycle(state: &str) -> String {
     format!(r#"{{"type":"command_lifecycle","command_uuid":"$UUID","state":"{state}"}}"#)

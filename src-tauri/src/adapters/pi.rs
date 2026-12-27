@@ -273,6 +273,9 @@ fn route(wire: &Wire, turn: &mut Turn, msg: &Value) -> Vec<AgentEvent> {
                 Some(text) if event["type"] == "text_delta" && !text.is_empty() => {
                     vec![AgentEvent::TextDelta { text: text.into() }]
                 }
+                Some(text) if event["type"] == "thinking_delta" && !text.is_empty() => {
+                    vec![AgentEvent::Thinking { text: text.into() }]
+                }
                 _ => vec![],
             }
         }

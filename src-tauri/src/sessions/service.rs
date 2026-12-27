@@ -1420,7 +1420,7 @@ impl SessionService {
             live: live.clone(),
             generation,
             root,
-            text: String::new(),
+            text: None,
             attachments: self.attachments.get().cloned(),
             mcp_calls: HashMap::new(),
             mcp_answer: None,
@@ -2101,8 +2101,8 @@ struct Pump {
     generation: u64,
     /// The folder the session works in; "always allow" file rules stop at it.
     root: PathBuf,
-    /// Streamed text not stored yet.
-    text: String,
+    /// The streamed answer or thinking not stored yet, its pieces joined.
+    text: Option<AgentEvent>,
     /// Where an MCP App's page is kept.
     attachments: Option<PathBuf>,
     /// The MCP tools running: call id -> (name, input).
@@ -2227,12 +2227,9 @@ impl Pump {
         });
     }
 
-    /// Stores the pending text as one `TextDelta` row.
+    /// Stores what streamed so far as one row.
     fn flush_text(&mut self) {
-        if !self.text.is_empty() {
-            let e = AgentEvent::TextDelta {
-                text: std::mem::take(&mut self.text),
-            };
+        if let Some(e) = self.text.take() {
             let _ = messages::append(&self.db, self.session.id, "assistant", &e);
         }
     }
@@ -2251,15 +2248,27 @@ impl Pump {
             let mut steered = self.live.steered.lock().unwrap();
             match &e {
                 AgentEvent::ToolResult { .. } => steered.iter_mut().for_each(|s| s.step = true),
-                AgentEvent::TextDelta { .. } | AgentEvent::ToolCall { .. } => {
-                    steered.iter_mut().for_each(|s| s.read |= s.step)
-                }
+                AgentEvent::TextDelta { .. }
+                | AgentEvent::Thinking { .. }
+                | AgentEvent::ToolCall { .. } => steered.iter_mut().for_each(|s| s.read |= s.step),
                 AgentEvent::Idle | AgentEvent::Exited { .. } => steered.clear(),
                 _ => {}
             }
         }
-        if let AgentEvent::TextDelta { text } = &e {
-            self.text.push_str(text);
+        if let AgentEvent::TextDelta { .. } | AgentEvent::Thinking { .. } = &e {
+            match (&mut self.text, &e) {
+                (
+                    Some(AgentEvent::TextDelta { text: all }),
+                    AgentEvent::TextDelta { text: more },
+                )
+                | (Some(AgentEvent::Thinking { text: all }), AgentEvent::Thinking { text: more }) => {
+                    all.push_str(more)
+                }
+                _ => {
+                    self.flush_text();
+                    self.text = Some(e.clone());
+                }
+            }
             self.emit(&e);
             return true;
         }

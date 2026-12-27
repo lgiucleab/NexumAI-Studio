@@ -474,11 +474,17 @@ impl AcpClient {
 }
 
 /// The events one `session/update` produces (pure, so it can be tested alone).
-/// Thinking, user echoes and bookkeeping updates produce none, like the Claude adapter.
+/// User echoes and bookkeeping updates produce none, like the Claude adapter.
 pub fn map_update(update: &SessionUpdate) -> Vec<AgentEvent> {
     match update {
         SessionUpdate::AgentMessageChunk(chunk) => match &chunk.content {
             ContentBlock::Text(t) if !t.text.is_empty() => vec![AgentEvent::TextDelta {
+                text: t.text.clone(),
+            }],
+            _ => vec![],
+        },
+        SessionUpdate::AgentThoughtChunk(chunk) => match &chunk.content {
+            ContentBlock::Text(t) if !t.text.is_empty() => vec![AgentEvent::Thinking {
                 text: t.text.clone(),
             }],
             _ => vec![],
@@ -630,10 +636,16 @@ mod tests {
     }
 
     #[test]
-    fn thoughts_commands_and_user_chunks_are_dropped() {
+    fn thoughts_come_as_thinking() {
+        let u = update(json!({"sessionUpdate": "agent_thought_chunk",
+            "content": {"type": "text", "text": "hm"}}));
+        assert_eq!(map_update(&u), [AgentEvent::Thinking { text: "hm".into() }]);
+    }
+
+    #[test]
+    fn commands_and_user_chunks_are_dropped() {
         let text = json!({"type": "text", "text": "x"});
         for u in [
-            json!({"sessionUpdate": "agent_thought_chunk", "content": text}),
             json!({"sessionUpdate": "user_message_chunk", "content": text}),
             json!({"sessionUpdate": "available_commands_update", "availableCommands": []}),
             json!({"sessionUpdate": "usage_update", "used": 1, "size": 2}),

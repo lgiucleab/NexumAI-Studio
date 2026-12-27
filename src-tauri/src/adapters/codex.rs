@@ -308,10 +308,9 @@ fn route(wire: &Wire, state: &Mutex<State>, msg: &Value) -> Vec<AgentEvent> {
         return ask(wire, &mut s, method, id, params);
     }
     match method {
-        "item/agentMessage/delta" => match params["delta"].as_str() {
-            Some(text) if !text.is_empty() => vec![AgentEvent::TextDelta { text: text.into() }],
-            _ => vec![],
-        },
+        "item/agentMessage/delta"
+        | "item/reasoning/summaryTextDelta"
+        | "item/reasoning/summaryPartAdded" => words(method, params),
         "item/started" => {
             let mut events: Vec<_> = tool_call(&params["item"]).into_iter().collect();
             events.extend(started_agents(&params["item"]));
@@ -382,6 +381,22 @@ fn route(wire: &Wire, state: &Mutex<State>, msg: &Value) -> Vec<AgentEvent> {
             events
         }
         _ => vec![],
+    }
+}
+
+/// What a piece of an answer or of a thinking summary says.
+fn words(method: &str, params: &Value) -> Vec<AgentEvent> {
+    let text = match method {
+        // The first part needs no space before it.
+        "item/reasoning/summaryPartAdded" if params["summaryIndex"] != 0 => "\n\n",
+        _ => params["delta"].as_str().unwrap_or_default(),
+    };
+    match text {
+        "" => vec![],
+        text if method == "item/agentMessage/delta" => {
+            vec![AgentEvent::TextDelta { text: text.into() }]
+        }
+        text => vec![AgentEvent::Thinking { text: text.into() }],
     }
 }
 
@@ -608,10 +623,9 @@ fn elicited(params: &Value, answers: &[Vec<String>]) -> Value {
 /// What a subagent's own `thread` says, told as its work and not the chat's.
 fn subagent(thread: &str, method: &str, params: &Value) -> Vec<AgentEvent> {
     let events = match method {
-        "item/agentMessage/delta" => match params["delta"].as_str() {
-            Some(text) if !text.is_empty() => vec![AgentEvent::TextDelta { text: text.into() }],
-            _ => vec![],
-        },
+        "item/agentMessage/delta"
+        | "item/reasoning/summaryTextDelta"
+        | "item/reasoning/summaryPartAdded" => words(method, params),
         "item/started" => tool_call(&params["item"]).into_iter().collect(),
         "item/completed" => tool_result(&params["item"]),
         "turn/completed" => {
@@ -1089,6 +1103,27 @@ mod tests {
             None
         );
         assert_eq!(elicitation(&asked(json!({"mode": "openaiForm"}))), None);
+    }
+
+    #[test]
+    fn a_thinking_summary_keeps_its_parts_apart() {
+        let part = |n| {
+            words(
+                "item/reasoning/summaryPartAdded",
+                &json!({"summaryIndex": n}),
+            )
+        };
+        assert_eq!(part(0), []);
+        assert_eq!(
+            part(1),
+            [AgentEvent::Thinking {
+                text: "\n\n".into()
+            }]
+        );
+        assert_eq!(
+            words("item/reasoning/summaryTextDelta", &json!({"delta": "hm"})),
+            [AgentEvent::Thinking { text: "hm".into() }]
+        );
     }
 
     #[test]
