@@ -102,12 +102,10 @@ impl Server {
                 }
             }
         });
-        while let Ok(Some((Numbered { n, ask }, bytes))) = proto::read(&mut from).await {
-            let last = ask == Ask::Quit;
+        let mut last = false;
+        while !last && let Ok(Some((Numbered { n, ask }, bytes))) = proto::read(&mut from).await {
+            last = ask == Ask::Quit;
             self.answer(me, n, ask, &bytes, &say).await;
-            if last {
-                break;
-            }
         }
         for p in self.programs.lock().unwrap().values() {
             p.detach(me);
@@ -116,6 +114,10 @@ impl Server {
         // What was said last still goes out, unless nobody reads it any more.
         let _ = tokio::time::timeout(Duration::from_secs(1), writer).await;
         self.open.fetch_sub(1, Ordering::SeqCst);
+        // Only now: the helper's end cuts off what is still on its way out.
+        if last {
+            self.quit.notify_one();
+        }
     }
 
     /// Does what the app asks. Only what can fail or tells something is answered.
@@ -230,7 +232,6 @@ impl Server {
                     let _ = std::fs::remove_file(self.kept_file(&p.id));
                 }
                 tell(Say::Done { re });
-                self.quit.notify_one();
             }
         }
     }
@@ -556,4 +557,31 @@ pub async fn stop(dir: &Path) -> Result<()> {
     // It closes the line when it is done.
     let _ = tokio::io::copy(&mut from, &mut tokio::io::sink()).await;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn the_answer_to_quit_goes_out_before_the_helper_ends() {
+        let dir = tempfile::tempdir().unwrap();
+        let server = Server::new(dir.path(), HashMap::new());
+        // So small that nothing goes out until the app reads.
+        let (mut app, line) = tokio::io::duplex(1);
+        let (from, to) = tokio::io::split(line);
+        let talk = tokio::spawn(server.clone().talk(from, to));
+        let quit = Numbered {
+            n: 1,
+            ask: Ask::Quit,
+        };
+        proto::write(&mut app, &quit, b"").await.unwrap();
+        let early = tokio::time::timeout(Duration::from_millis(200), server.quit.notified());
+        assert!(early.await.is_err(), "it ended without an answer");
+        let _hello = proto::read::<Say>(&mut app).await.unwrap();
+        let (done, _) = proto::read::<Say>(&mut app).await.unwrap().unwrap();
+        assert_eq!(done, Say::Done { re: 1 });
+        server.quit.notified().await;
+        talk.await.unwrap();
+    }
 }
