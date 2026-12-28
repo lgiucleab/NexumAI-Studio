@@ -1932,7 +1932,7 @@ fn save_attachments(
     Ok(crate::attachments::save(
         &r.data_dir.join("attachments").join(session_id.to_string()),
         &sources,
-        &|p| files::is_private(p, &home, &extra),
+        &|p| crate::attachments::blocked(p, &r.data_dir, &home, &extra),
     )?)
 }
 
