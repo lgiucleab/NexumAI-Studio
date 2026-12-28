@@ -9,7 +9,7 @@ import type { DiffLine, FileDiff, GitTarget, Hunk } from '../../lib/api'
 import { targetKey, useApp } from '../../stores/app'
 import { askToSend } from '../send/send'
 import { anchorAt, locateRange, type Anchor } from './anchor'
-import { commentsPrompt } from './prompt'
+import { codeOf, commentsPrompt } from './prompt'
 
 /** A comment on a line of a changed file, or on several: it sits on the last one. */
 export type ReviewComment = Anchor & {
@@ -158,9 +158,6 @@ export function discardComments(target: GitTarget): void {
 /** Whether `comment` is on `line`. */
 export const isOn = (comment: ReviewComment, line: DiffLine) =>
   comment.side === sideOf(line) && comment.line === lineNo(line) && comment.code === line.text
-
-/** The code of every line `c` is on. */
-export const codeOf = (c: ReviewComment): string[] => c.lines ?? [c.code]
 
 /** Every line `c` is on, each with what it remembers. */
 const anchorsOf = (c: ReviewComment): Anchor[] =>

@@ -1,33 +1,49 @@
 /**
- * The phone app: what the computer told it, and which screen is open: pairing help when there is
- * no key, the list of chats, or one chat. Everything goes through a `Connector`, so tests drive it
- * with a fake desktop.
+ * The phone app: which screen is open. Pairing help when there is no key, then the list of chats,
+ * one chat, or a new one; from a tablet's width the list stays beside them. Everything goes through
+ * a `Connector`, so tests drive it with a fake desktop.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { TimedEvent } from '../features/chat/transcript'
-import { useWriting } from '../lib/writing'
 import { askAlerts as askBrowser } from './alerts'
 import { ChatScreen } from './ChatScreen'
+import { useComputer } from './computer'
+import type { Keep } from './keep'
+import type { Connector } from './link'
 import { ListScreen } from './ListScreen'
+import { NewChatScreen } from './NewChatScreen'
 import { Unpaired, Waiting } from './Pairing'
-import type { Connector, DeskMsg, Link, LinkState, SessionRow } from './link'
 
 /** How long an error toast stays. */
 const TOAST_MS = 5000
+/** From here the list and the chat fit side by side. */
+const WIDE = '(min-width: 768px)'
+
+/** Whether there is room for both. */
+const useWide = () =>
+  useSyncExternalStore(
+    (onChange) => {
+      const wide = window.matchMedia(WIDE)
+      wide.addEventListener('change', onChange)
+      return () => wide.removeEventListener('change', onChange)
+    },
+    () => window.matchMedia(WIDE).matches
+  )
 
 /**
  * The app; `connect` is null when the phone has no pairing key. `number` is on the computer too,
- * and `onPair` takes a pasted pairing link.
+ * and `onPair` takes a pasted pairing link. `keep` is what stays on the phone.
  */
 export function App({
   connect,
+  keep = null,
   number,
   onPair,
   chat = null,
   askAlerts = askBrowser
 }: {
   connect: Connector | null
+  keep?: Keep | null
   number?: string
   onPair?: (link: string) => Promise<boolean>
   /** The chat to open first: the one of an alert that was tapped. */
@@ -35,60 +51,10 @@ export function App({
   askAlerts?: typeof askBrowser
 }) {
   const { t } = useTranslation()
-  const [state, setState] = useState<LinkState>(connect ? 'connecting' : 'unpaired')
-  // Whether the computer has still to allow this phone.
-  const [waits, setWaits] = useState(false)
-  const [sessions, setSessions] = useState<SessionRow[]>([])
-  const [openId, setOpenId] = useState(chat)
-  // Events of the open session; null until its history arrives.
-  const [events, setEvents] = useState<TimedEvent[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  // The key to ask for alerts with, until the computer knows where they go.
-  const [pushKey, setPushKey] = useState<string | null>(null)
-  const [writing, sayWriting] = useWriting()
-  const link = useRef<Link | null>(null)
-  const openRef = useRef(chat)
-
-  useEffect(() => {
-    if (!connect) {
-      return
-    }
-    const onMessage = (m: DeskMsg) => {
-      if (m.type === 'waiting') {
-        setWaits(true)
-      } else if (m.type === 'sessions') {
-        setWaits(false)
-        setSessions(m.sessions)
-      } else if (m.type === 'welcome') {
-        setPushKey(m.alerts ? null : m.pushKey)
-      } else if (m.type === 'history' && m.id === openRef.current) {
-        setEvents(m.events.map((event) => ({ event, at: 0 })))
-      } else if (m.type === 'event' && m.id === openRef.current)
-      // Before the history arrives, the history will hold this event.
-      {
-        setEvents((es) => (es ? [...es, { event: m.event, at: Date.now() }] : es))
-      } else if (m.type === 'typing' && m.id === openRef.current) {
-        sayWriting(m.on)
-      } else if (m.type === 'error') {
-        setError(m.code)
-      }
-    }
-    const l = connect({
-      onMessage,
-      onState: (s) => {
-        setState(s)
-        if (s === 'online') {
-          l.send({ type: 'sessions' })
-          // Reconnected inside a chat: reload it, events may have been missed.
-          if (openRef.current) {
-            l.send({ type: 'history', id: openRef.current })
-          }
-        }
-      }
-    })
-    link.current = l
-    return () => l.close()
-  }, [connect, sayWriting])
+  const pc = useComputer(connect, keep, chat)
+  const { error, setError, show, openId } = pc
+  const [creating, setCreating] = useState(false)
+  const wide = useWide()
 
   useEffect(() => {
     if (!error) {
@@ -96,33 +62,28 @@ export function App({
     }
     const timer = setTimeout(() => setError(null), TOAST_MS)
     return () => clearTimeout(timer)
-  }, [error])
+  }, [error, setError])
 
-  /** Opens session `id` (or the list, for null). */
-  const show = (id: string | null) => {
-    openRef.current = id
-    setOpenId(id)
-    setEvents(null)
-    sayWriting(false)
-    if (id) {
-      link.current?.send({ type: 'history', id })
-    }
+  /** Opens chat `id`, wherever the app is. */
+  const open = (id: string | null) => {
+    setCreating(false)
+    show(id)
   }
 
   // An alert tapped while the page is open.
-  const showRef = useRef(show)
-  showRef.current = show
+  const openRef = useRef(open)
+  openRef.current = open
   useEffect(() => {
     const onTap = (e: MessageEvent<{ chat?: string }>) =>
-      e.data.chat && showRef.current(e.data.chat)
+      e.data.chat && openRef.current(e.data.chat)
     navigator.serviceWorker?.addEventListener('message', onTap)
     return () => navigator.serviceWorker?.removeEventListener('message', onTap)
   }, [])
 
-  if (state === 'unpaired') {
+  if (pc.state === 'unpaired') {
     return <Unpaired onPair={onPair} />
   }
-  if (waits) {
+  if (pc.waits) {
     return <Waiting number={number} />
   }
 
@@ -134,40 +95,60 @@ export function App({
       return
     }
     setError(null)
-    setPushKey(null)
+    pc.setPushKey(null)
     const texts = {
       ask: t('mobile.waiting'),
       done: t('mobile.finished'),
       failed: t('mobile.ended')
     }
-    link.current?.send({ type: 'push', ...target, texts })
+    pc.send({ type: 'push', ...target, texts })
   }
 
+  const { pushKey } = pc
+  const list = (
+    <ListScreen
+      state={pc.state}
+      computer={pc.computer}
+      at={pc.at}
+      sessions={pc.sessions}
+      openId={wide && !creating ? openId : null}
+      onOpen={open}
+      onNew={pc.computer === null ? undefined : () => setCreating(true)}
+      onAlerts={pushKey ? () => void alerts(pushKey) : undefined}
+    />
+  )
+  const main = creating ? (
+    <NewChatScreen
+      state={pc.state}
+      computer={pc.computer}
+      ask={pc.ask}
+      onBack={() => setCreating(false)}
+      onError={setError}
+      onStarted={(id) => {
+        pc.send({ type: 'sessions' })
+        open(id)
+      }}
+    />
+  ) : openId ? (
+    <ChatScreen key={openId} id={openId} pc={pc} onBack={wide ? undefined : () => show(null)} />
+  ) : null
+
   return (
-    <main className="flex h-full flex-col">
-      {openId ? (
-        <ChatScreen
-          key={openId}
-          id={openId}
-          session={sessions.find((s) => s.id === openId)}
-          events={events}
-          state={state}
-          writing={writing}
-          send={(m) => link.current?.send(m)}
-          onBack={() => show(null)}
-        />
-      ) : (
-        <ListScreen
-          state={state}
-          sessions={sessions}
-          onOpen={show}
-          onAlerts={pushKey ? () => void alerts(pushKey) : undefined}
-        />
+    <main className="flex h-full">
+      {(wide || !main) && (
+        <div className="flex min-w-0 flex-1 flex-col md:max-w-[320px] md:border-r md:border-border">
+          {list}
+        </div>
+      )}
+      {(wide || main) && (
+        <div className="flex min-w-0 flex-1 flex-col">
+          {main ?? <p className="m-auto text-faint">{t('mobile.pick')}</p>}
+        </div>
       )}
       {error && (
         <div
           role="alert"
-          className="fixed inset-x-3 bottom-24 rounded-xl border border-warn-line bg-warn-bg px-3 py-2 text-warn-text"
+          className="fixed inset-x-3 bottom-24 z-[70] mx-auto max-w-[560px] rounded-xl border border-warn-line bg-warn-bg px-3 py-2 text-warn-text"
         >
           {t([`errors.${error}`, `mobile.${error}`, 'mobile.failed'])}
         </div>

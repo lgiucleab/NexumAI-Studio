@@ -9,8 +9,9 @@ import ReactDOM from 'react-dom/client'
 import '../i18n'
 import './mobile.css'
 import { App } from './App'
+import { browserRaw, openKeep } from './keep'
 import { relayConnector } from './link'
-import { keyFromFragment, keyFromLink } from './relay'
+import { keyFromFragment, keyFromLink, type Relay } from './relay'
 
 // The phone has no Settings page: the theme follows the system, live.
 const light = window.matchMedia('(prefers-color-scheme: light)')
@@ -19,7 +20,16 @@ const applyScheme = () =>
 applyScheme()
 light.addEventListener('change', applyScheme)
 
-const first = await keyFromFragment(location.hash)
+/** A pairing with what is kept for it; a private window may keep nothing. */
+const paired = async (relay: Relay | null) =>
+  relay && {
+    relay,
+    keep: await browserRaw()
+      .then((raw) => openKeep(relay, raw))
+      .catch(() => null)
+  }
+
+const first = await paired(await keyFromFragment(location.hash))
 // An alert that was tapped names its chat.
 const chat = /^#chat=([0-9a-f-]{36})$/.exec(location.hash)?.[1]
 if (location.hash) {
@@ -28,16 +38,18 @@ if (location.hash) {
 
 /** The app with the pairing it has now; a pasted link replaces it. */
 function Root() {
-  const [relay, setRelay] = useState(first)
-  const connect = useMemo(() => relay && relayConnector(relay), [relay])
+  const [now, setNow] = useState(first)
+  const connect = useMemo(() => now && relayConnector(now.relay), [now])
   const pair = async (link: string) => {
-    const next = await keyFromLink(link)
+    const next = await paired(await keyFromLink(link))
     if (next) {
-      setRelay(next)
+      setNow(next)
     }
     return next !== null
   }
-  return <App connect={connect} number={relay?.number} onPair={pair} chat={chat} />
+  return (
+    <App connect={connect} keep={now?.keep} number={now?.relay.number} onPair={pair} chat={chat} />
+  )
 }
 
 void navigator.serviceWorker?.register('sw.js')

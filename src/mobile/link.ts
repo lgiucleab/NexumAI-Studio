@@ -7,6 +7,7 @@
  * channel (close 4003, or 404 on a plain request) means "pair again".
  */
 import type { AgentEvent, ClientKind } from '../lib/api'
+import type { Reply } from './ask'
 import { KEY_STORE, type Relay } from './relay'
 
 /** One session in the phone's list. */
@@ -24,7 +25,9 @@ export type SessionRow = {
 /** What the desktop sends. */
 export type DeskMsg =
   | { type: 'waiting' }
-  | { type: 'welcome'; pushKey: string | null; alerts: boolean }
+  /** `computer` is its name; older computers send none, and answer no `ask`. */
+  | { type: 'welcome'; pushKey: string | null; alerts: boolean; computer?: string }
+  | Reply
   | { type: 'sessions'; sessions: SessionRow[] }
   | { type: 'history'; id: string; events: AgentEvent[] }
   | { type: 'event'; id: string; event: AgentEvent }

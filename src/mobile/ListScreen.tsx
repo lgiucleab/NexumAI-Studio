@@ -1,12 +1,12 @@
 /** The phone app's first screen: the computer's chats by project, the ones that wait first. */
 import { useMemo, useState } from 'react'
 import type { TFunction } from 'i18next'
-import { BellIcon } from 'lucide-react'
+import { BellIcon, PlusIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ClientBadge } from '../components/ClientBadge'
 import { cn } from '../lib/cn'
 import type { LinkState, SessionRow } from './link'
-import { Header, IconButton } from './ui'
+import { Banner, clock, Connection, Header, IconButton, useGone } from './ui'
 
 /** "now", "5m", "3h", "2d" since `at`. */
 function ago(at: number, now: number, t: TFunction): string {
@@ -23,46 +23,56 @@ function ago(at: number, now: number, t: TFunction): string {
   return t('mobile.days', { n: Math.floor(m / 1440) })
 }
 
-/** The list. `onAlerts` is there while this phone can still ask for alerts. */
+/** The list. `onAlerts` is there while this phone can still ask for alerts, `onNew` when the
+ * computer can start a chat for it. */
 export function ListScreen(p: {
   state: LinkState
+  /** The computer's name, when it said it. */
+  computer: string | null
+  /** When the computer last told its chats (Unix ms); 0 for never. */
+  at: number
+  /** The chat shown beside the list. */
+  openId: string | null
+  onNew?: () => void
   sessions: SessionRow[]
   onOpen: (id: string) => void
   onAlerts?: () => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const gone = useGone(p.state)
   return (
     <>
-      <Header title={t('mobile.title')} sub={<Connection state={p.state} />}>
+      <Header title={t('mobile.title')} sub={<Connection state={p.state} computer={p.computer} />}>
         {p.onAlerts && (
           <IconButton label={t('mobile.alerts')} onClick={p.onAlerts}>
             <BellIcon />
           </IconButton>
         )}
+        {p.onNew && (
+          <IconButton label={t('mobile.newChat')} onClick={p.onNew} className="text-attention-text">
+            <PlusIcon />
+          </IconButton>
+        )}
       </Header>
-      <SessionList sessions={p.sessions} onOpen={p.onOpen} />
+      {gone && p.at > 0 && (
+        <Banner>{t('mobile.listFrom', { time: clock(p.at, i18n.language) })}</Banner>
+      )}
+      <SessionList sessions={p.sessions} openId={p.openId} live={!gone} onOpen={p.onOpen} />
     </>
-  )
-}
-
-/** "Connected" / "Computer offline" / "Connecting…". */
-export function Connection({ state }: { state: LinkState }) {
-  const { t } = useTranslation()
-  const on = state === 'online'
-  return (
-    <span className="flex items-center gap-1.5">
-      <span className={cn('h-[7px] w-[7px] rounded-full', on ? 'bg-green' : 'bg-input')} />
-      {t(on ? 'mobile.online' : state === 'offline' ? 'mobile.offline' : 'mobile.connecting')}
-    </span>
   )
 }
 
 /** Sessions by project, waiting ones first, then the most recent. */
 function SessionList({
   sessions,
+  openId,
+  live,
   onOpen
 }: {
   sessions: SessionRow[]
+  openId: string | null
+  /** Whether "Working…" and "Waiting for you" are true now. */
+  live: boolean
   onOpen: (id: string) => void
 }) {
   const { t } = useTranslation()
@@ -91,7 +101,11 @@ function SessionList({
               key={s.id}
               type="button"
               onClick={() => onOpen(s.id)}
-              className="flex w-full items-center gap-2.5 border-b border-border px-4 py-2.5 text-left active:bg-default"
+              aria-current={s.id === openId || undefined}
+              className={cn(
+                'flex w-full items-center gap-2.5 border-b border-border px-4 py-2.5 text-left active:bg-default',
+                s.id === openId && 'bg-default'
+              )}
             >
               {/* The logo inside a ring in the account's color, as in the desktop sidebar. */}
               <span
@@ -108,18 +122,22 @@ function SessionList({
                 <span
                   className={cn(
                     'block truncate text-[14px]',
-                    s.state === 'waiting'
-                      ? 'text-attention-text'
-                      : s.state === 'working'
-                        ? 'text-green'
-                        : 'text-muted-foreground'
+                    !live
+                      ? 'text-muted-foreground'
+                      : s.state === 'waiting'
+                        ? 'text-attention-text'
+                        : s.state === 'working'
+                          ? 'text-green'
+                          : 'text-muted-foreground'
                   )}
                 >
-                  {s.state === 'waiting'
-                    ? t('mobile.waiting')
-                    : s.state === 'working'
-                      ? t('mobile.working')
-                      : s.line}
+                  {!live
+                    ? s.line
+                    : s.state === 'waiting'
+                      ? t('mobile.waiting')
+                      : s.state === 'working'
+                        ? t('mobile.working')
+                        : s.line}
                 </span>
               </span>
             </button>

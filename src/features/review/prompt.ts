@@ -1,6 +1,9 @@
 /** The prompt that sends review comments back to the agent. */
 import type { TFunction } from 'i18next'
-import { codeOf, type ReviewComment } from './comments'
+import type { ReviewComment } from './comments'
+
+/** The code of every line `c` is on. */
+export const codeOf = (c: ReviewComment): string[] => c.lines ?? [c.code]
 
 /** A comment's code: one line as it reads, several without the indent they share. */
 function code(c: ReviewComment): string {
