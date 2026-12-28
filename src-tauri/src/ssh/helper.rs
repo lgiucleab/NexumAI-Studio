@@ -19,6 +19,9 @@ use uuid::Uuid;
 /// How long the helper may take to say hello: it may have to start first.
 const HELLO_LIMIT: Duration = Duration::from_secs(30);
 
+/// How long a line is still read once nothing can be said over it.
+const LAST_WORDS: Duration = Duration::from_secs(1);
+
 /// A piece of output, and where in the whole it ends.
 type Piece = (u64, Vec<u8>);
 
@@ -177,7 +180,8 @@ impl Helper {
             let write = async {
                 while let Some((ask, bytes)) = queue.recv().await {
                     if proto::write(&mut to, &ask, &bytes).await.is_err() {
-                        return;
+                        // The other side ended: what it said last may still be on its way here.
+                        return tokio::time::sleep(LAST_WORDS).await;
                     }
                 }
             };
@@ -653,5 +657,48 @@ impl AsyncWrite for Control {
     fn poll_shutdown(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<std::io::Result<()>> {
         self.end_input();
         Poll::Ready(Ok(()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tokio::io::AsyncWriteExt;
+
+    #[tokio::test]
+    async fn an_answer_is_heard_when_the_other_side_stopped_listening() {
+        let (from, mut say) = tokio::io::duplex(1024);
+        let (to, mut asked) = tokio::io::duplex(1024);
+        say.write_all(proto::GREETING).await.unwrap();
+        let hello = Say::Hello {
+            version: VERSION,
+            home: String::new(),
+        };
+        proto::write(&mut say, &hello, b"").await.unwrap();
+        let helper = Arc::new(Helper::here());
+        let line = Line {
+            from: Box::new(from),
+            to: Box::new(to),
+            ssh: None,
+        };
+        tokio::spawn(helper.join(line).await.unwrap());
+        let quit = tokio::spawn({
+            let helper = helper.clone();
+            async move { helper.quit().await }
+        });
+        let re = loop {
+            let (Numbered { n, ask }, _) = proto::read(&mut asked).await.unwrap().unwrap();
+            if ask == Ask::Quit {
+                break n;
+            }
+        };
+        // It ends: what the app still asks fails, and its answer comes a moment later.
+        drop(asked);
+        helper.discard("gone");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        proto::write(&mut say, &Say::Done { re }, b"")
+            .await
+            .unwrap();
+        quit.await.unwrap().unwrap();
     }
 }

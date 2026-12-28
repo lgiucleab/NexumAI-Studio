@@ -114,8 +114,12 @@ impl Server {
         // What was said last still goes out, unless nobody reads it any more.
         let _ = tokio::time::timeout(Duration::from_secs(1), writer).await;
         self.open.fetch_sub(1, Ordering::SeqCst);
-        // Only now: the helper's end cuts off what is still on its way out.
+        // Only now: the helper's end cuts off what is still on its way out. The app may still speak
+        // until it has read the answer; an end that nobody reads any more would cut that off too.
         if last {
+            let mut nowhere = tokio::io::sink();
+            let rest = tokio::io::copy(&mut from, &mut nowhere);
+            let _ = tokio::time::timeout(Duration::from_secs(1), rest).await;
             self.quit.notify_one();
         }
     }
@@ -581,6 +585,13 @@ mod tests {
         let _hello = proto::read::<Say>(&mut app).await.unwrap();
         let (done, _) = proto::read::<Say>(&mut app).await.unwrap().unwrap();
         assert_eq!(done, Say::Done { re: 1 });
+        // The app speaks until it has read the answer, as it does when a program ended.
+        let forget = Numbered {
+            n: 2,
+            ask: Ask::Forget { id: "gone".into() },
+        };
+        proto::write(&mut app, &forget, b"").await.unwrap();
+        drop(app);
         server.quit.notified().await;
         talk.await.unwrap();
     }
