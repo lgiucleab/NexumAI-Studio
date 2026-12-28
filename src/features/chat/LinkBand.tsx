@@ -14,7 +14,7 @@ export function LinkBand({ projectId }: { projectId: string }) {
   return (
     <div
       role="status"
-      className="mx-[18px] mb-2 flex items-start gap-2 rounded-lg border px-3 py-1.5 text-[13px]"
+      className="mx-auto mb-2 flex w-[calc(100%-36px)] max-w-(--chat-content-max-width) items-start gap-2 rounded-lg border px-3 py-1.5 text-[13px]"
     >
       <Link2 aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
       <div className="min-w-0 flex-1">

@@ -37,7 +37,7 @@ export function LimitBar({ session }: { session: Session }) {
   }
   const client = t(`clients.${session.client}`)
   const shell =
-    'mx-[18px] mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-input px-3 py-1.5 text-[13px] text-muted-foreground'
+    'mx-auto mb-2 flex w-[calc(100%-36px)] max-w-(--chat-content-max-width) flex-wrap items-center gap-2 rounded-lg border border-input px-3 py-1.5 text-[13px] text-muted-foreground'
   if (switching) {
     return (
       <div role="status" className={shell}>

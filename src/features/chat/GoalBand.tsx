@@ -36,7 +36,7 @@ export function GoalBand({
     <div
       role="group"
       aria-label={t('chat.goal.label')}
-      className="mx-[18px] mb-2 flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[13px]"
+      className="mx-auto mb-2 flex w-[calc(100%-36px)] max-w-(--chat-content-max-width) items-center gap-2 rounded-lg border px-3 py-1.5 text-[13px]"
     >
       <Target aria-hidden className="size-4 shrink-0 text-muted-foreground" />
       <div className="min-w-0 flex-1">

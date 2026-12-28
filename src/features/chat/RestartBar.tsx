@@ -25,7 +25,7 @@ export function RestartBar({ session }: { session: Session }) {
   return (
     <div
       role="status"
-      className="mx-[18px] mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-1.5 text-[13px]"
+      className="mx-auto mb-2 flex w-[calc(100%-36px)] max-w-(--chat-content-max-width) flex-wrap items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-1.5 text-[13px]"
     >
       <span className="min-w-0 flex-1 basis-60">
         {t(crashed ? 'restart.terminal' : 'restart.stopped', { client })}

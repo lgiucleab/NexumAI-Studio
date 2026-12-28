@@ -30,7 +30,7 @@ export function HandedOffNote({ session }: { session: Session }) {
     return null
   }
   return (
-    <div className="mx-[18px] mb-2 flex items-center gap-2 rounded-lg border border-input px-3 py-1.5 text-[13px] text-muted-foreground">
+    <div className="mx-auto mb-2 flex w-[calc(100%-36px)] max-w-(--chat-content-max-width) items-center gap-2 rounded-lg border border-input px-3 py-1.5 text-[13px] text-muted-foreground">
       <AccountDot account={account} />
       {t('chat.handOff.note', { account: account.name })}
       <button
