@@ -306,6 +306,9 @@
     },
     "login": {
       "failed": "L'ouverture à la connexion n'a pas pu être modifiée : {{message}}"
+    },
+    "policy": {
+      "denied": "Votre organisation ne le permet pas."
     }
   },
   "clients": {
@@ -4531,7 +4534,11 @@
     "set": "Défini par votre organisation",
     "notAllowed": "Non autorisé par votre organisation",
     "broken": "Impossible de lire les réglages de votre organisation",
-    "brokenBody": "Tant qu’ils ne sont pas corrigés, aucun client d’IA ne démarre, aucune donnée d’utilisation n’est envoyée et rien ne se met à jour tout seul. Montrez ceci à votre administrateur, puis redémarrez l’app. {{place}} : {{reason}}"
+    "brokenBody": "Tant qu’ils ne sont pas corrigés, aucun client d’IA ne démarre, aucune donnée d’utilisation n’est envoyée, rien ne se met à jour tout seul, et le contrôle par téléphone, la synchronisation, les bots, l’import de cookies et le changement automatique de compte sont désactivés. Montrez ceci à votre administrateur, puis redémarrez l’app. {{place}} : {{reason}}",
+    "setBy": "Défini par {{name}}",
+    "off": "Non",
+    "phone": "Contrôle par téléphone",
+    "phoneAccount": "Le contrôle par téléphone utilise toujours votre compte NexumAI."
   },
   "quit": {
     "agents_one": "{{count}} agent",

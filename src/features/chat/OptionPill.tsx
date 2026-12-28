@@ -22,10 +22,13 @@ type Props<V> = {
   value: V
   onPick: (value: V) => void
   attention?: boolean
+  /** Why some choices are missing. */
+  note?: string
 }
 
 /** The pill and its menu. */
-export function OptionPill<V>({ label, heading, choices, value, onPick, attention }: Props<V>) {
+export function OptionPill<V>(p: Props<V>) {
+  const { label, heading, choices, value, onPick, attention, note } = p
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -56,6 +59,7 @@ export function OptionPill<V>({ label, heading, choices, value, onPick, attentio
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
+        {note && <p className="px-2 py-1.5 text-xs text-warning">{note}</p>}
       </DropdownMenuContent>
     </DropdownMenu>
   )

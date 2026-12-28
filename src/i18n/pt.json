@@ -306,6 +306,9 @@
     },
     "login": {
       "failed": "Não foi possível mudar a abertura ao entrar: {{message}}"
+    },
+    "policy": {
+      "denied": "Sua organização não permite isso."
     }
   },
   "clients": {
@@ -4530,7 +4533,11 @@
     "set": "Definido pela sua organização",
     "notAllowed": "Não permitido pela sua organização",
     "broken": "Não é possível ler as configurações da sua organização",
-    "brokenBody": "Até serem corrigidas, nenhum cliente de IA inicia, nenhum dado de uso é enviado e nada se atualiza sozinho. Mostre isto ao seu administrador e reinicie o app. {{place}}: {{reason}}"
+    "brokenBody": "Até serem corrigidas, nenhum cliente de IA inicia, nenhum dado de uso é enviado, nada se atualiza sozinho, e o controle pelo celular, a sincronização, os bots, a importação de cookies e a troca automática de conta ficam desativados. Mostre isto ao seu administrador e reinicie o app. {{place}}: {{reason}}",
+    "setBy": "Definido por {{name}}",
+    "off": "Não",
+    "phone": "Controle pelo celular",
+    "phoneAccount": "O controle pelo celular ainda usa sua conta NexumAI."
   },
   "quit": {
     "agents_one": "{{count}} agente",

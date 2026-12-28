@@ -92,6 +92,7 @@ pub async fn browser_import_sites(
     state: State<'_, AppState>,
     dir: String,
 ) -> Result<Vec<ImportSite>, ApiError> {
+    crate::policy::permit(crate::policy::Feature::CookieImport)?;
     let data = state.ready()?.data_dir.clone();
     blocking(move || {
         Ok(sites::count(&chrome::hosts(
@@ -145,6 +146,7 @@ pub async fn browser_import(
     source: ImportSource,
     sites: Vec<String>,
 ) -> Result<ImportReport, ApiError> {
+    crate::policy::permit(crate::policy::Feature::CookieImport)?;
     blocking(move || {
         let state = app.state::<AppState>();
         let ready = state.ready()?;

@@ -10,6 +10,7 @@ import i18n from '../i18n'
 import * as api from '../lib/api'
 import type { Account, AgentEvent, ApiError, ClientKind, UsageSnapshot } from '../lib/api'
 import { useChatPrefs } from '../lib/chat-prefs'
+import { usePolicy } from '../lib/policy'
 import { toastError } from '../lib/toast'
 import { findSession, useApp } from './app'
 
@@ -78,6 +79,12 @@ export function percentLeft(snapshot: UsageSnapshot | null | undefined, now: num
   return used === null ? null : Math.max(0, 100 - used)
 }
 
+/** Whether this CLI's chats move to another account: the user's choice, unless a policy forbids it. */
+const moves = (client: ClientKind) =>
+  SWITCHES.includes(client) &&
+  useChatPrefs.getState().switches.includes(client) &&
+  !usePolicy.getState().denied.includes('autoAccountSwitch')
+
 /** The account a chat of `account` moves to: the signed-in one with the most limit left. */
 export function nextAccount(
   account: Account,
@@ -85,8 +92,7 @@ export function nextAccount(
 ): { to: Account; left: number | null } | null {
   const { accounts, status, usage } = useApp.getState()
   const { usedUp } = useLimits.getState()
-  const { switches } = useChatPrefs.getState()
-  if (!SWITCHES.includes(account.client) || !switches.includes(account.client)) {
+  if (!moves(account.client)) {
     return null
   }
   const free = others(accounts, account)
@@ -105,8 +111,7 @@ export function nextAccount(
 export function whyNone(account: Account, now: number): 'signedOut' | 'usedUp' | null {
   const { accounts, status } = useApp.getState()
   const rest = others(accounts, account)
-  const off = !useChatPrefs.getState().switches.includes(account.client)
-  if (off || !SWITCHES.includes(account.client) || rest.length === 0 || nextAccount(account, now)) {
+  if (!moves(account.client) || rest.length === 0 || nextAccount(account, now)) {
     return null
   }
   const known = rest.map((a) => status[a.id]).filter((s) => s && s !== 'unknown')
@@ -159,10 +164,7 @@ export const useLimits = create<Limits>()((set, get) => {
     // Unknown: an hour, so chats are not sent back and forth.
     const usedUp = { ...get().usedUp, [account.id]: own ?? now + HOUR }
     set({ usedUp })
-    if (
-      !SWITCHES.includes(account.client) ||
-      !useChatPrefs.getState().switches.includes(account.client)
-    ) {
+    if (!moves(account.client)) {
       return own
     }
     // Another account may be free sooner.

@@ -2256,6 +2256,8 @@ pub async fn sessions_switch_account(
     account_id: Uuid,
     left: Option<f64>,
 ) -> Result<(), ApiError> {
+    // Only the automatic switch calls this.
+    crate::policy::permit(crate::policy::Feature::AutoAccountSwitch)?;
     let sessions = &state.ready()?.sessions;
     Ok(sessions
         .switch_account(id, account_id, left, &home_dir())

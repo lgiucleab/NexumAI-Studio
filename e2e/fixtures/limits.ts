@@ -55,6 +55,9 @@ export const accountReplies: Record<string, (args: Record<string, unknown>) => u
     noTelemetry: false,
     updates: null,
     allowed: null,
+    denied: [],
+    modes: [],
+    organization: null,
     problem: null,
     ...window.__policy
   }),

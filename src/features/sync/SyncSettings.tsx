@@ -12,8 +12,10 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Private } from '../../components/Private'
 import { Dialog, DialogContent, DialogTitle } from '../../components/ui/dialog'
+import { usePolicy } from '../../lib/policy'
 import { useSetup } from '../../stores/setup'
 import { useSync } from '../../stores/sync'
+import { LockedRow } from '../settings/LockedRow'
 import { MoreOptions, SettingRow } from '../settings/rows'
 import { SignInOptions } from '../signin/SignInScreen'
 import { Devices } from './Devices'
@@ -42,8 +44,12 @@ export function SyncSettings({ onClose }: { onClose?: () => void }) {
   const { t } = useTranslation()
   const s = useSync()
   const status = s.status
+  const off = usePolicy((p) => p.denied.includes('sync'))
   if (!status) {
     return null
+  }
+  if (off) {
+    return <Off signedIn={status.signedIn} />
   }
   if (!status.configured) {
     return <p className="text-muted-foreground">{t('sync.notConfigured')}</p>
@@ -68,6 +74,36 @@ export function SyncSettings({ onClose }: { onClose?: () => void }) {
     )
   }
   return <Synced onClose={onClose} />
+}
+
+/** Sync is off by policy. The account stays: the phone uses it, and it can be signed out of. */
+function Off({ signedIn }: { signedIn: boolean }) {
+  const { t } = useTranslation()
+  const signOut = useSync((s) => s.signOut)
+  const phone = usePolicy((p) => !p.denied.includes('phone'))
+  return (
+    <div className="flex flex-col gap-3">
+      <LockedRow title={t('sync.title')} />
+      {signedIn ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="self-start"
+          onClick={() => void signOut()}
+        >
+          {t('sync.signOut')}
+        </Button>
+      ) : (
+        phone && (
+          <div className="flex w-[340px] max-w-full flex-col gap-3">
+            <p className="text-muted-foreground">{t('policy.phoneAccount')}</p>
+            <SignInOptions />
+          </div>
+        )
+      )}
+    </div>
+  )
 }
 
 /** Signed out: what sync is, and the ways to sign in. */

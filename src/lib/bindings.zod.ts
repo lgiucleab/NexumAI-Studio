@@ -439,6 +439,8 @@ export const entryStateSchema = z.union([z.literal("Active"), z.literal("Removed
 
 export const errorClassSchema = z.union([z.literal("sign_in"), z.literal("limit"), z.literal("network"), z.literal("crash"), z.literal("other")]);
 
+export const featureSchema = z.union([z.literal("phone"), z.literal("sync"), z.literal("bots"), z.literal("cookieImport"), z.literal("autoAccountSwitch")]);
+
 export const hunkSchema = z.object({
     header: z.string(),
     lines: z.array(diffLineSchema),
@@ -918,6 +920,11 @@ export const messageFieldsSchema = z.object({
 });
 
 export const modeSchema = z.union([z.literal("dark"), z.literal("light")]);
+
+export const modeLimitSchema = z.object({
+    client: clientKindSchema,
+    modes: z.array(z.string().nullable())
+});
 
 export const modelListSchema = z.object({
     main: z.array(z.string()),
@@ -2913,6 +2920,9 @@ export const policySchema = z.object({
     noTelemetry: z.boolean(),
     updates: updateModeSchema.nullable(),
     allowed: z.array(clientKindSchema).nullable(),
+    denied: z.array(featureSchema),
+    modes: z.array(modeLimitSchema),
+    organization: z.string().nullable(),
     problem: problemSchema.nullable()
 });
 

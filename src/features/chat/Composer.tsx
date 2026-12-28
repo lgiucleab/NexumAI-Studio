@@ -76,6 +76,7 @@ import {
 import { ModelMenu } from './ModelMenu'
 import { defaultModel, displayModel } from './modelName'
 import { OptionPill, type Choice } from './OptionPill'
+import { limitMode, modeAllowed, usePolicy, usePolicyText } from '../../lib/policy'
 import { planModeOf, takeCommand, type OwnCommand } from './ownCommands'
 import { excerptOf, withQuote, type ReplyTarget } from './reply'
 import type { SwitchTarget } from './switchTargets'
@@ -409,17 +410,23 @@ export function Composer(p: ComposerProps) {
   const [outdated, setOutdated] = useState<string | null>(null)
   // Claude's options are known here; every other CLI reports its own.
   const fromCli = client !== 'claude'
-  const cliModes = (p.cliOptions?.modes ?? KNOWN_MODES[client] ?? []).filter((m) => !SKIPS.test(m))
+  const cliModes = (p.cliOptions?.modes ?? KNOWN_MODES[client] ?? []).filter(
+    (m) => !SKIPS.test(m) && modeAllowed(client, m)
+  )
   const planMode = fromCli ? planModeOf(cliModes) : 'plan'
-  const planOn = !!planMode && p.options.permissionMode === planMode
+  // What the chat really gets where a policy decides.
+  const permissionMode = limitMode(client, p.options.permissionMode)
+  const setBy = usePolicyText()
+  const modeNote = usePolicy((s) => s.modes.length > 0) ? setBy : undefined
+  const planOn = !!planMode && permissionMode === planMode
   // The mode plan mode was turned on from, which its chip goes back to.
   const [beforePlan, setBeforePlan] = useState<string | null>(null)
   /** Changes the permission mode, noting what plan mode replaces. */
-  function setMode(permissionMode: string | null) {
-    if (permissionMode === planMode && !planOn) {
-      setBeforePlan(p.options.permissionMode)
+  function setMode(next: string | null) {
+    if (next === planMode && !planOn) {
+      setBeforePlan(permissionMode)
     }
-    p.onOptions({ permissionMode })
+    p.onOptions({ permissionMode: next })
   }
   // The next message goes to a side chat (`/btw`).
   const [aside, setAside] = useState(false)
@@ -753,7 +760,8 @@ export function Composer(p: ComposerProps) {
     // Some name a mode by a URL ending in `#name`.
     t(`chat.options.${m ?? cliDefault}`, { defaultValue: m?.slice(m.lastIndexOf('#') + 1) })
   // While planning, the pill shows the mode that comes back; the chip beside it says Plan.
-  const mode = planOn ? beforePlan : p.options.permissionMode
+  const planChip = planOn && modeAllowed(client, beforePlan)
+  const mode = planChip ? beforePlan : permissionMode
   /** The permission pill's face: the mode's icon, its name and a chevron. */
   const pillLabel = (mode: string | null, label: string) => {
     const Icon = MODE_ICONS[mode ?? (client === 'open_code' ? 'build' : 'ask')] ?? Hand
@@ -1004,23 +1012,30 @@ export function Composer(p: ComposerProps) {
                   heading={t('chat.options.opencodeMode')}
                   // OpenCode's default is one of its modes; the others can go back to their own.
                   choices={choices(
-                    client === 'open_code' ? cliModes : [null, ...cliModes],
+                    client === 'open_code' || !modeAllowed(client, null)
+                      ? cliModes
+                      : [null, ...cliModes],
                     cliModeLabel
                   )}
                   value={offered(mode, cliModes) ?? (client === 'open_code' ? 'build' : null)}
                   onPick={setMode}
+                  note={modeNote}
                 />
               )
             ) : (
               <OptionPill
                 label={pillLabel(mode, modeLabel(mode))}
                 heading={t('chat.options.mode')}
-                choices={choices(MODES, modeLabel)}
-                value={p.options.permissionMode as (typeof MODES)[number]}
+                choices={choices(
+                  MODES.filter((m) => modeAllowed(client, m)),
+                  modeLabel
+                )}
+                value={permissionMode as (typeof MODES)[number]}
                 onPick={setMode}
+                note={modeNote}
               />
             )}
-            {planOn && (
+            {planChip && (
               <FooterChip
                 label={t('chat.own.planChip')}
                 icon={<ClipboardList aria-hidden className="size-3" />}

@@ -4,6 +4,7 @@ import { beforeEach, expect, test } from 'vitest'
 import '../../../i18n'
 import en from '../../../i18n/en.json'
 import type { Account } from '../../../lib/api'
+import { usePolicy } from '../../../lib/policy'
 import { saved, useChatPrefs } from '../../../lib/chat-prefs'
 import { CanBeUsed, SwitchAccounts } from './AccountSwitching'
 
@@ -44,4 +45,14 @@ test('chats move by themselves only between Codex accounts until the user says s
   expect(saved().switches).toEqual([])
   localStorage.setItem('nexum.chatPrefs', '{"noSwitch":["codex"],"switches":["claude"]}')
   expect(saved().switches).toEqual(['claude'])
+})
+
+test('off and locked when the organization forbids it, saying who did', () => {
+  usePolicy.setState({ denied: ['autoAccountSwitch'], organization: 'Acme' })
+  render(<SwitchAccounts client="claude" />)
+  const all = screen.getByRole('switch', { name: `Claude: ${a.switch}` })
+  expect(all).toBeDisabled()
+  expect(all).not.toBeChecked()
+  expect(screen.getByText('Set by Acme')).toBeInTheDocument()
+  usePolicy.setState({ denied: [], organization: null })
 })

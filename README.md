@@ -131,23 +131,37 @@ They run on your computer, after the app has shown them to you and you have said
 <details>
 <summary>What an administrator can decide for a computer</summary>
 
-An administrator can decide three things for a computer:
+An administrator can decide these things for a computer. Each one is optional:
 
 ```json
-{ "telemetry": false, "updates": "check", "allowedClis": ["claude", "codex"] }
+{
+  "organization": "Acme",
+  "telemetry": false,
+  "updates": "check",
+  "allowedClis": ["claude", "codex"],
+  "maxPermissionMode": "ask",
+  "phone": false,
+  "sync": false,
+  "bots": false,
+  "cookieImport": false,
+  "autoAccountSwitch": false
+}
 ```
 
 - `telemetry`: `false` keeps anonymous usage data off.
 - `updates`: `off`, `check` or `install`. With `off` the app never looks by itself; the button in the settings still works.
 - `allowedClis`: the only CLIs the app may start.
+- `maxPermissionMode`: how little a chat may ask. `plan` only plans, `ask` asks before edits, `acceptEdits` edits files without asking. It covers Claude Code, Codex and OpenCode; every other CLI keeps its own default. Codex and OpenCode have no mode that asks before each edit, so `ask` leaves them read-only.
+- `phone`, `sync`, `bots`, `cookieImport`, `autoAccountSwitch`: `false` turns that off: phone control, sync between computers, chat bots, importing cookies, and moving to another account when a limit is reached.
+- `organization`: the name the settings show, as in "Set by Acme".
 
-| System  | Where                                                                                              |
-| ------- | -------------------------------------------------------------------------------------------------- |
-| macOS   | Managed preferences for `io.github.lgiucleab.nexum`                                                |
-| Windows | `HKLM\SOFTWARE\Policies\NexumAI\Studio` (`telemetry` as 0, `allowedClis` with commas or as a list) |
-| Linux   | `/etc/nexum/policy.json`, owned by root                                                            |
+| System  | Where                                                                                                           |
+| ------- | --------------------------------------------------------------------------------------------------------------- |
+| macOS   | Managed preferences for `io.github.lgiucleab.nexum`                                                             |
+| Windows | `HKLM\SOFTWARE\Policies\NexumAI\Studio` (`true` and `false` as 1 and 0, `allowedClis` with commas or as a list) |
+| Linux   | `/etc/nexum/policy.json`, owned by root                                                                         |
 
-It is read when the app starts. If it can't be read, the strictest applies: no usage data, no automatic update and no CLI starts, and the app says why. It does not stop someone from typing a CLI's name in a terminal.
+It is read when the app starts. If it can't be read, the strictest applies: no usage data, no automatic update, no CLI starts and everything above is off, and the app says why. It does not stop someone from typing a CLI's name in a terminal, or changing the CLI's own settings there.
 
 </details>
 

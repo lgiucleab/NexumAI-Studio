@@ -152,6 +152,9 @@ async fn read(app: AppHandle, line: Arc<Line>) {
 
 /// Puts a bot to work.
 fn start(app: &AppHandle, r: &Ready, id: Uuid, api: Telegram) {
+    if crate::policy::denied(crate::policy::Feature::Bots) {
+        return;
+    }
     let line = Arc::new(Line::new(id, api));
     // Kept in a queue of their own: a message waiting for the network must not lose events.
     let (put, mut queue) = tokio::sync::mpsc::unbounded_channel();
@@ -224,9 +227,10 @@ pub fn bots_list(
 ) -> Result<Vec<BotRow>, ApiError> {
     let all = super::list(&state.ready()?.db)?;
     let running = bots.running.lock().unwrap();
+    let off = crate::policy::denied(crate::policy::Feature::Bots);
     let row = |bot: Bot| BotRow {
         state: match running.get(&bot.id) {
-            _ if bot.paused => BotState::Paused,
+            _ if bot.paused || off => BotState::Paused,
             Some(r) => r.state,
             None => BotState::Token,
         },
@@ -258,6 +262,7 @@ pub async fn bots_add(
     token: String,
     take_over: bool,
 ) -> Result<Uuid, ApiError> {
+    crate::policy::permit(crate::policy::Feature::Bots)?;
     let r = state.ready()?;
     check(r, &setup)?;
     let api = Telegram::new(telegram::API, &token)?;

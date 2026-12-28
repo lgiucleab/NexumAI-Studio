@@ -131,23 +131,37 @@ Se ejecutan en tu ordenador, después de que la app te los muestre y los aceptes
 <details>
 <summary>Lo que un administrador puede decidir en un ordenador</summary>
 
-Un administrador puede decidir tres cosas en un ordenador:
+Un administrador puede decidir estas cosas en un ordenador. Todas son opcionales:
 
 ```json
-{ "telemetry": false, "updates": "check", "allowedClis": ["claude", "codex"] }
+{
+  "organization": "Acme",
+  "telemetry": false,
+  "updates": "check",
+  "allowedClis": ["claude", "codex"],
+  "maxPermissionMode": "ask",
+  "phone": false,
+  "sync": false,
+  "bots": false,
+  "cookieImport": false,
+  "autoAccountSwitch": false
+}
 ```
 
 - `telemetry`: `false` mantiene desactivados los datos de uso anónimos.
 - `updates`: `off`, `check` o `install`. Con `off` la app nunca busca por su cuenta; el botón de los ajustes sigue funcionando.
 - `allowedClis`: las únicas CLI que la app puede iniciar.
+- `maxPermissionMode`: lo poco que puede preguntar un chat. `plan` solo planifica, `ask` pregunta antes de editar, `acceptEdits` edita archivos sin preguntar. Vale para Claude Code, Codex y OpenCode; las demás CLI se quedan con su modo por defecto. Codex y OpenCode no tienen un modo que pregunte antes de cada edición, así que con `ask` solo leen.
+- `phone`, `sync`, `bots`, `cookieImport`, `autoAccountSwitch`: `false` lo desactiva: el control desde el teléfono, la sincronización entre ordenadores, los bots, la importación de cookies y el paso a otra cuenta al llegar a un límite.
+- `organization`: el nombre que muestran los ajustes, como en «Definido por Acme».
 
-| Sistema | Dónde                                                                                              |
-| ------- | -------------------------------------------------------------------------------------------------- |
-| macOS   | Preferencias gestionadas de `io.github.lgiucleab.nexum`                                            |
-| Windows | `HKLM\SOFTWARE\Policies\NexumAI\Studio` (`telemetry` como 0, `allowedClis` con comas o como lista) |
-| Linux   | `/etc/nexum/policy.json`, propiedad de root                                                        |
+| Sistema | Dónde                                                                                                       |
+| ------- | ----------------------------------------------------------------------------------------------------------- |
+| macOS   | Preferencias gestionadas de `io.github.lgiucleab.nexum`                                                     |
+| Windows | `HKLM\SOFTWARE\Policies\NexumAI\Studio` (`true` y `false` como 1 y 0, `allowedClis` con comas o como lista) |
+| Linux   | `/etc/nexum/policy.json`, propiedad de root                                                                 |
 
-Se lee al abrir la app. Si no se puede leer, se aplica lo más estricto: sin datos de uso, sin actualización automática y sin iniciar ninguna CLI, y la app dice por qué. No impide que alguien escriba el nombre de una CLI en un terminal.
+Se lee al abrir la app. Si no se puede leer, se aplica lo más estricto: sin datos de uso, sin actualización automática, sin iniciar ninguna CLI y con todo lo anterior desactivado, y la app dice por qué. No impide que alguien escriba el nombre de una CLI en un terminal ni que cambie allí los ajustes de la propia CLI.
 
 </details>
 

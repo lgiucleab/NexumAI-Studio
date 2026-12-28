@@ -306,6 +306,9 @@
     },
     "login": {
       "failed": "Das Öffnen beim Anmelden ließ sich nicht ändern: {{message}}"
+    },
+    "policy": {
+      "denied": "Deine Organisation erlaubt das nicht."
     }
   },
   "clients": {
@@ -4530,7 +4533,11 @@
     "set": "Von deiner Organisation festgelegt",
     "notAllowed": "Von deiner Organisation nicht erlaubt",
     "broken": "Die Einstellungen deiner Organisation sind nicht lesbar",
-    "brokenBody": "Bis sie repariert sind, startet kein KI-Client, es werden keine Nutzungsdaten gesendet und nichts aktualisiert sich von selbst. Zeig dies deiner Administration und starte die App danach neu. {{place}}: {{reason}}"
+    "brokenBody": "Bis sie repariert sind, startet kein KI-Client, es werden keine Nutzungsdaten gesendet, nichts aktualisiert sich von selbst, und Handysteuerung, Sync, Chatbots, Cookie-Import und automatischer Kontowechsel sind aus. Zeig dies deiner Administration und starte die App danach neu. {{place}}: {{reason}}",
+    "setBy": "Von {{name}} festgelegt",
+    "off": "Aus",
+    "phone": "Handysteuerung",
+    "phoneAccount": "Die Handysteuerung nutzt weiterhin dein NexumAI-Konto."
   },
   "quit": {
     "agents_one": "{{count}} Agent",

@@ -22,6 +22,7 @@ import { openLink, type ApiError, type BrowserKey } from '../../lib/api'
 import { accelText, keysOf, useKeys } from '../../lib/keyboard/shortcuts'
 import { toastError } from '../../lib/toast'
 import { useSettings } from '../../stores/settings'
+import { usePolicy } from '../../lib/policy'
 import { ImportDialog } from './ImportDialog'
 import { resizePage, runPageKey } from './pages'
 import { usePages } from './pageState'
@@ -49,6 +50,7 @@ export function PageMenu(props: {
   const profiles = useProfiles((s) => s.list)
   const profile = profileOf(profiles, props.profile)
   const [importing, setImporting] = useState(false)
+  const noImport = usePolicy((p) => p.denied.includes('cookieImport'))
   /** Set by an item that opens a field: the closing menu must not pull the focus back. */
   const toField = useRef(false)
 
@@ -171,6 +173,7 @@ export function PageMenu(props: {
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <DropdownMenuItem
+          disabled={noImport}
           onSelect={() => {
             toField.current = true
             setImporting(true)

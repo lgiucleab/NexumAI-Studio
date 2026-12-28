@@ -1554,7 +1554,7 @@ impl SessionService {
             fork,
             at: at.map(String::from),
             effort: session.effort.clone(),
-            permission_mode: session.permission_mode.clone(),
+            permission_mode: crate::policy::mode(session.client, session.permission_mode.clone()),
             extra_env: vec![crate::cli::chat_env(session.id)],
             keep,
             ..Default::default()
@@ -1632,6 +1632,17 @@ impl SessionService {
             let (tool, _) = pending
                 .get(request_id)
                 .ok_or_else(|| ServiceError::NotPending(request_id.to_string()))?;
+            // Carrying a plan out takes the CLI out of plan mode, the only one some policies leave.
+            let mode = match &plan {
+                Some(PlanAnswer::StartAcceptingEdits) => Some("acceptEdits".to_string()),
+                _ => None,
+            };
+            if tool == PLAN_TOOL
+                && decision != PermissionDecision::Deny
+                && crate::policy::mode(session.client, mode.clone()) != mode
+            {
+                return Err(StorageError::Refused("policy.denied").into());
+            }
             // A question is answered or skipped: a plain "allow" would tell the agent nothing.
             let question = tool == QUESTION_TOOL && decision != PermissionDecision::Deny;
             if plan.is_none() && question == answers.iter().all(Vec::is_empty) {
@@ -1759,7 +1770,7 @@ impl SessionService {
             fork: fork_from.is_some(),
             resume: session.cli_session_id.clone().or(fork_from),
             effort: session.effort.clone(),
-            permission_mode: session.permission_mode.clone(),
+            permission_mode: crate::policy::mode(session.client, session.permission_mode.clone()),
             prompt,
             ..Default::default()
         };
@@ -1946,7 +1957,9 @@ impl SessionService {
         effort: Option<String>,
         permission_mode: Option<String>,
     ) -> Result<(), ServiceError> {
-        sessions::get(&self.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
+        let session =
+            sessions::get(&self.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
+        let permission_mode = crate::policy::mode(session.client, permission_mode);
         let live = self.live(session_id);
         let running = live.process.lock().await.is_some();
         if running {

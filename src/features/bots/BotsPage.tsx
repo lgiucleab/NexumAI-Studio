@@ -9,11 +9,13 @@ import { BotIcon, PlusIcon } from 'lucide-react'
 import { Button } from '../../components/ui/button'
 import { EmptyState } from '../../components/ui/empty-state'
 import { botsRemove, type ApiError, type BotRow } from '../../lib/api'
+import { usePolicy } from '../../lib/policy'
 import { toastError } from '../../lib/toast'
 import { useApp } from '../../stores/app'
 import { useBots } from '../../stores/bots'
 import { RailPage, RailPageHeader } from '../rail/RailPage'
 import { AskDialog, type Ask } from '../settings/AskDialog'
+import { LockedRow } from '../settings/LockedRow'
 import { BotCard } from './BotCard'
 import { BotDialog } from './BotDialog'
 
@@ -35,10 +37,11 @@ export function BotsPage() {
       yes: t('common.remove'),
       run: () => botsRemove(id).catch((e: ApiError) => toastError(e))
     })
+  const off = usePolicy((p) => p.denied.includes('bots'))
   const empty = list?.length === 0
   // On an empty page the one button is in the middle, else in the header.
   const add = (
-    <Button size="sm" disabled={!ready} onClick={() => setEditing(null)}>
+    <Button size="sm" disabled={!ready || off} onClick={() => setEditing(null)}>
       {!empty && <PlusIcon aria-hidden />}
       {t('bots.new')}
     </Button>
@@ -47,10 +50,19 @@ export function BotsPage() {
     <RailPage
       label={t('rail.pages.bots')}
       header={
-        <RailPageHeader title={t('rail.pages.bots')} count={list?.length} actions={!empty && add} />
+        <RailPageHeader
+          title={t('rail.pages.bots')}
+          count={list?.length}
+          actions={!empty && !off && add}
+        />
       }
     >
-      {empty && (
+      {off && (
+        <div className="w-full max-w-[640px] px-6 pt-2">
+          <LockedRow title={t('rail.pages.bots')} />
+        </div>
+      )}
+      {empty && !off && (
         <EmptyState icon={BotIcon} title={t('bots.empty')} description={t('bots.about')}>
           {add}
         </EmptyState>

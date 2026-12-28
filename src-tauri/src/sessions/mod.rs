@@ -227,7 +227,7 @@ pub fn create(db: &Db, new: NewSession) -> Result<Session, StorageError> {
         status: SessionStatus::Stopped,
         created_at: now_ms(),
         effort: new.effort,
-        permission_mode: new.permission_mode,
+        permission_mode: crate::policy::mode(new.client, new.permission_mode),
         origin_device: None,
         handed_to: None,
         parent_session_id: new.parent_session_id,

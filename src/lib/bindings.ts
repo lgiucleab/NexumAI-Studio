@@ -921,6 +921,9 @@ export type EntryState =
 /**  What kind of error an agent hit; never its message. */
 export type ErrorClass = "sign_in" | "limit" | "network" | "crash" | "other";
 
+/**  What an organization can switch off. */
+export type Feature = "phone" | "sync" | "bots" | "cookieImport" | "autoAccountSwitch";
+
 /**  One file's changes, kept chunks first. `binary` files have no chunks. */
 export type FileDiff = {
 	path: string,
@@ -1678,6 +1681,12 @@ export type MessageFields = {
 /**  The interface a theme is for. */
 export type Mode = "dark" | "light";
 
+/**  The modes a CLI's chats may have, from the strictest; None is the CLI's own default. */
+export type ModeLimit = {
+	client: ClientKind,
+	modes: (string | null)[],
+};
+
 /**  Model ids, as the CLI's `--model` takes them, in the CLI's own order. */
 export type ModelList = {
 	/**  The newest of each kind: the menu's main rows. */
@@ -1825,6 +1834,15 @@ export type Policy = {
 	updates: UpdateMode | null,
 	/**  The only CLIs that may start. */
 	allowed: ClientKind[] | null,
+	/**  What is off. */
+	denied: Feature[],
+	/**
+	 *  The modes chats may have; empty leaves them to the user. A CLI that is not in it only has
+	 *  its own default.
+	 */
+	modes: ModeLimit[],
+	/**  The organization's name, to show. */
+	organization: string | null,
 	problem: Problem | null,
 };
 

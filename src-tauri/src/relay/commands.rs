@@ -164,6 +164,7 @@ pub async fn phone_add(
     state: State<'_, AppState>,
     control: State<'_, PhoneControl>,
 ) -> Result<PhoneStatus, ApiError> {
+    crate::policy::permit(crate::policy::Feature::Phone)?;
     let r = state.ready()?;
     let now = status(r, &control).await?;
     if now.code.is_some() {
@@ -204,6 +205,7 @@ pub async fn phone_allow(
     control: State<'_, PhoneControl>,
     id: i64,
 ) -> Result<PhoneStatus, ApiError> {
+    crate::policy::permit(crate::policy::Feature::Phone)?;
     let r = state.ready()?;
     phones::allow(&r.db, id)?;
     if let Some(phone) = phones::get(&r.db, id)? {

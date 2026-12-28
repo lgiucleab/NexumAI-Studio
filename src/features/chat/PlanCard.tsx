@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
 import { textSave, type PlanAnswer } from '../../lib/api'
+import { modeAllowed, usePolicyText } from '../../lib/policy'
 import { copyText, toastError } from '../../lib/toast'
 import { ChatAgents, StepMarks } from './ActivityViews'
 import { Markdown } from './Markdown'
@@ -30,6 +31,9 @@ export function PlanCard({ item, plan, onAnswer, plain }: Props) {
   const { t } = useTranslation()
   const [changing, setChanging] = useState(false)
   const [message, setMessage] = useState('')
+  const setBy = usePolicyText()
+  // Only Claude sends plans; carrying one out takes it out of plan mode.
+  const mayStart = modeAllowed('claude', null)
   if (item.state !== 'open') {
     return <Answered item={item} plan={plan} />
   }
@@ -58,10 +62,10 @@ export function PlanCard({ item, plan, onAnswer, plain }: Props) {
       </div>
       <footer className="border-t border-border px-4 py-3">
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={() => onAnswer({ kind: 'start' })}>
+          <Button size="sm" disabled={!mayStart} onClick={() => onAnswer({ kind: 'start' })}>
             {t('chat.plan.start')}
           </Button>
-          {!plain && (
+          {!plain && modeAllowed('claude', 'acceptEdits') && (
             <Button
               variant="outline"
               size="sm"
@@ -81,6 +85,7 @@ export function PlanCard({ item, plan, onAnswer, plain }: Props) {
             {t(plain ? 'chat.plan.keep' : 'chat.plan.keepMore')}
           </Button>
         </div>
+        {!mayStart && <p className="mt-2 text-xs text-warning">{setBy}</p>}
         {changing && (
           <form
             className="mt-2.5 flex gap-2"

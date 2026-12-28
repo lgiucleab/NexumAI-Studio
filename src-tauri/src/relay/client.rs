@@ -90,6 +90,9 @@ impl PhoneControl {
     /// Starts (or restarts) the link of `phone`. The relay tells the phone, which then says hello.
     pub fn start(&self, app: AppHandle, phone: &phones::Row) {
         self.stop(phone.id);
+        if crate::policy::denied(crate::policy::Feature::Phone) {
+            return;
+        }
         let Some(key) = phone.relay_key() else { return };
         let task = tauri::async_runtime::spawn(run(app, key, phone.clone(), self.phones.clone()));
         self.tasks.lock().unwrap().insert(phone.id, task);

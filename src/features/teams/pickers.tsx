@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/select'
 import { useTranslation } from 'react-i18next'
 import type { Account, ClientKind } from '../../lib/api'
+import { limitMode, modeAllowed } from '../../lib/policy'
 import { modeKey, modes } from '../chat/modes'
 
 /** Select item value standing for "default mode" (Radix Select forbids empty values). */
@@ -47,18 +48,20 @@ export function ModeSelect(p: {
   const { t } = useTranslation()
   return (
     <Select
-      value={p.value ?? DEFAULT_MODE}
+      value={limitMode(p.client, p.value) ?? DEFAULT_MODE}
       onValueChange={(v) => p.onChange(v === DEFAULT_MODE ? null : v)}
     >
       <SelectTrigger size="sm" className="w-full" aria-label={p.label}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {modes(p.client).map((m) => (
-          <SelectItem key={m ?? DEFAULT_MODE} value={m ?? DEFAULT_MODE}>
-            {t(modeKey(m, p.client))}
-          </SelectItem>
-        ))}
+        {modes(p.client)
+          .filter((m) => modeAllowed(p.client, m))
+          .map((m) => (
+            <SelectItem key={m ?? DEFAULT_MODE} value={m ?? DEFAULT_MODE}>
+              {t(modeKey(m, p.client))}
+            </SelectItem>
+          ))}
       </SelectContent>
     </Select>
   )

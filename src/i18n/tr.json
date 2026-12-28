@@ -306,6 +306,9 @@
     },
     "login": {
       "failed": "Oturum açınca açılma ayarı değiştirilemedi: {{message}}"
+    },
+    "policy": {
+      "denied": "Kuruluşunuz buna izin vermiyor."
     }
   },
   "clients": {
@@ -4530,7 +4533,11 @@
     "set": "Kuruluşunuz tarafından ayarlandı",
     "notAllowed": "Kuruluşunuz izin vermiyor",
     "broken": "Kuruluşunuzun ayarları okunamıyor",
-    "brokenBody": "Düzeltilene kadar hiçbir yapay zekâ istemcisi başlamaz, kullanım verisi gönderilmez ve hiçbir şey kendiliğinden güncellenmez. Bunu yöneticinize gösterin, sonra uygulamayı yeniden başlatın. {{place}}: {{reason}}"
+    "brokenBody": "Düzeltilene kadar hiçbir yapay zekâ istemcisi başlamaz, kullanım verisi gönderilmez, hiçbir şey kendiliğinden güncellenmez; telefonla kontrol, eşitleme, sohbet botları, çerez içe aktarma ve otomatik hesap değiştirme kapalıdır. Bunu yöneticinize gösterin, sonra uygulamayı yeniden başlatın. {{place}}: {{reason}}",
+    "setBy": "{{name}} tarafından ayarlandı",
+    "off": "Kapalı",
+    "phone": "Telefonla kontrol",
+    "phoneAccount": "Telefonla kontrol yine de NexumAI hesabınızı kullanır."
   },
   "quit": {
     "agents_one": "{{count}} ajan",

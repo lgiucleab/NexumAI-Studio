@@ -273,13 +273,14 @@ pub fn give_up(db: &Db) -> Result<(), StorageError> {
 /// The modes a phone may choose for a chat of `client` that is in `now`: that one, and those that
 /// ask more. `None` is the CLI's own default. An agent whose modes are not known here keeps its own.
 fn modes(client: ClientKind, now: Option<&str>) -> Vec<Option<&str>> {
-    // From the one that asks most.
-    let order: &[Option<&str>] = match client {
-        ClientKind::Claude => &[Some("plan"), None, Some("acceptEdits")],
-        ClientKind::OpenCode => &[Some("plan"), Some("build")],
-        ClientKind::Codex => &[Some("read-only"), Some("auto")],
-        _ => &[],
-    };
+    let order: Vec<_> = crate::policy::known_modes(client)
+        .iter()
+        .map(|(mode, _)| *mode)
+        .filter(|m| {
+            let mode = m.map(String::from);
+            crate::policy::mode(client, mode.clone()) == mode
+        })
+        .collect();
     match order.iter().position(|m| *m == now) {
         Some(at) => order[..=at].to_vec(),
         None => order.first().copied().into_iter().chain([now]).collect(),

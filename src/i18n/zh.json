@@ -306,6 +306,9 @@
     },
     "login": {
       "failed": "无法更改登录时打开的设置：{{message}}"
+    },
+    "policy": {
+      "denied": "你的组织不允许此操作。"
     }
   },
   "clients": {
@@ -4523,7 +4526,11 @@
     "set": "由你的组织设置",
     "notAllowed": "你的组织不允许",
     "broken": "无法读取你的组织的设置",
-    "brokenBody": "修复之前，不会启动任何 AI 客户端，不会发送使用数据，也不会自动更新。请将此信息交给管理员，然后重启应用。{{place}}：{{reason}}"
+    "brokenBody": "修复之前，不会启动任何 AI 客户端，不会发送使用数据，也不会自动更新；手机控制、同步、聊天机器人、Cookie 导入和自动切换账户也会关闭。请将此信息交给管理员，然后重启应用。{{place}}：{{reason}}",
+    "setBy": "由 {{name}} 设置",
+    "off": "关闭",
+    "phone": "手机控制",
+    "phoneAccount": "手机控制仍会使用你的 NexumAI 账户。"
   },
   "quit": {
     "agents_one": "{{count}} 个代理",
