@@ -4,10 +4,19 @@
  * (send later, when a limit resets) left; the model button (model, effort, switching account),
  * the context ring and a round Send (or Stop while a reply is running) right. Under the box sit
  * the folder (a click copies its path) and the branch. While the agent works, Enter queues the
- * message and ⌘Enter sends it into the running turn (Settings → Chat swaps them). `@` picks a project file and `/` a
- * command; picking only inserts text.
+ * message and ⌘Enter sends it into the running turn (Settings → Chat swaps them). `@` picks a project file, `#`
+ * a chat or pull request and `/` a command; picking only inserts text.
  */
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { clientAccent } from '../../components/ClientBadge'
 import { BranchIcon, StopIcon } from '../../components/icons'
@@ -70,6 +79,8 @@ import {
   insertPick,
   mentionValue,
   rank,
+  withChats,
+  type HashRow,
   type MentionDetail,
   type Token
 } from './mentions'
@@ -148,6 +159,10 @@ export type ComposerProps = {
   setup?: { on: boolean; onToggle: () => void }
   /** Lists the project's files for `@` (null: not a git repository). */
   files?: () => Promise<string[] | null>
+  /** What `#` offers. */
+  hash?: HashRow[]
+  /** `#` was typed: what it offers may have to be read. */
+  onHash?: () => void
   /** Models and modes the account's CLI offers (OpenCode); undefined = Claude's own lists. */
   cliOptions?: { models: string[]; modes: string[] }
   /** The account's `/` commands, as its CLI last reported them; null before it has run. */
@@ -237,7 +252,7 @@ export function Composer(p: ComposerProps) {
     pending: Pending[]
     attachError: string | null
   }>(() => ({
-    pending: (p.initialFiles ?? []).map(fromPath).filter((f) => 'source' in f),
+    pending: (p.initialFiles ?? []).map(fromPath),
     attachError: null
   }))
   const canSend =
@@ -376,7 +391,7 @@ export function Composer(p: ComposerProps) {
         setAttached((now) => ({ ...now, pending: now.pending.filter((a) => !gone(a)) }))
         return
       }
-      const files = paths.map(fromPath).filter((f) => 'source' in f)
+      const files = paths.map(fromPath)
       if (detail.first) {
         return putFirst.current(added ?? '', files)
       }
@@ -477,23 +492,34 @@ export function Composer(p: ComposerProps) {
 
   const token = focused && !dismissed ? activeToken(text, caret) : null
   // `@` needs a file source; `/` a CLI that reports commands (undefined = it doesn't).
-  const menu =
-    token && (token.kind === '@' ? p.files : own.length > 0 || p.commands !== undefined)
-      ? token
-      : null
+  const opens = {
+    '@': !!p.files,
+    '#': !!p.hash,
+    '/': own.length > 0 || p.commands !== undefined
+  }
+  const menu = token && opens[token.kind] ? token : null
   const names = p.commands?.names
   // Nexum's own commands come first, instead of the CLI's of the same name.
   const commands = useMemo(
     () => [...new Set([...ownKey.split(',').filter(Boolean), ...(names ?? [])])],
     [ownKey, names]
   )
-  const list = menu?.kind === '@' ? fileList : menu ? commands : undefined
+  const list = menu?.kind === '@' ? fileList : menu?.kind === '/' ? commands : undefined
   const query = menu?.query
   // Ranking 20 000 paths is too slow to redo on every arrow press.
-  const rows = useMemo(
-    () => (Array.isArray(list) && query !== undefined ? rank(list, query) : []),
-    [list, query]
-  )
+  const { hash } = p
+  const hashed = menu?.kind === '#'
+  const rows = useMemo(() => {
+    if (query === undefined) {
+      return []
+    }
+    if (hashed) {
+      const of = (chats: boolean) =>
+        (hash ?? []).filter((r) => !!r.chat === chats).map((r) => r.label)
+      return [...rank(of(true), query), ...rank(of(false), query)]
+    }
+    return Array.isArray(list) ? rank(list, query) : []
+  }, [list, query, hashed, hash])
   const loading = menu?.kind === '@' && fileList === 'loading'
   const empty = !menu
     ? null
@@ -509,7 +535,11 @@ export function Composer(p: ComposerProps) {
   /** Tracks the caret; reads the files when it reaches an `@` word, forgets them when it leaves. */
   function follow(next: string, at: number) {
     setCaret(at)
-    if (activeToken(next, at)?.kind !== '@') {
+    const kind = activeToken(next, at)?.kind
+    if (kind === '#') {
+      p.onHash?.()
+    }
+    if (kind !== '@') {
       if (!reading.current) {
         setFileList(undefined)
       }
@@ -549,7 +579,8 @@ export function Composer(p: ComposerProps) {
 
   /** Inserts the picked row in place of the token. */
   function pick(t: Token, value: string) {
-    const picked = insertPick(text, caret, t, value)
+    const row = t.kind === '#' ? hash?.find((r) => r.label === value) : undefined
+    const picked = insertPick(text, caret, t, row?.insert ?? value)
     const r = command(picked.text, picked.caret)
     pendingCaret.current = r.caret
     setText(r.text)
@@ -709,7 +740,7 @@ export function Composer(p: ComposerProps) {
     }
     const files = pending.map((a) => a.source)
     if (editing) {
-      await p.followUps?.onSave(editing.id, text, files)
+      await p.followUps?.onSave(editing.id, withChats(text, hash ?? []), files)
       return
     }
     const go =
@@ -720,7 +751,7 @@ export function Composer(p: ComposerProps) {
           : p.onSend
     // A CLI command only works as the first word, so it goes without the quote.
     const isCommand = names?.some((n) => text === `/${n}` || text.startsWith(`/${n} `))
-    const message = isCommand ? text : withQuote(text, reply)
+    const message = isCommand ? text : withQuote(withChats(text, hash ?? []), reply)
     // Emptied now: a start can take half a minute, and what is typed meanwhile is the next message.
     setText('')
     setAttached({ pending: [], attachError: null })
@@ -826,10 +857,12 @@ export function Composer(p: ComposerProps) {
         take(e.dataTransfer.files)
       }}
     >
-      {menu && (
+      {/* A `#` that matches nothing is just text: a color, say. */}
+      {menu && !(hashed && rows.length === 0) && (
         <MentionMenu
           kind={menu.kind}
           rows={rows}
+          hash={hash ?? []}
           skills={p.commands?.skills ?? []}
           own={menu.kind === '/' ? own : []}
           selected={current}
@@ -1060,7 +1093,7 @@ export function Composer(p: ComposerProps) {
                   if (await putAside()) {
                     setText(d.text)
                     setAttached({
-                      pending: d.files.map(fromPath).filter((f) => 'source' in f),
+                      pending: d.files.map(fromPath),
                       attachError: null
                     })
                     void useKeptDrafts.getState().forget(d.id)
@@ -1274,10 +1307,12 @@ function WorktreePill({ on, disabled, onToggle }: NonNullable<ComposerProps['wor
   )
 }
 
-/** The popover above the composer listing files (`@`) or commands (`/`). */
+/** The popover above the composer listing files (`@`), chats and pull requests (`#`) or commands (`/`). */
 function MentionMenu(p: {
-  kind: '@' | '/'
+  kind: Token['kind']
   rows: string[]
+  /** What the rows of `#` are, by label. */
+  hash: readonly HashRow[]
   skills: string[]
   /** Nexum's own commands among the rows, shown with what they do. */
   own: readonly string[]
@@ -1289,61 +1324,74 @@ function MentionMenu(p: {
   onPick: (value: string) => void
 }) {
   const { t } = useTranslation()
-  const list = useRef<HTMLUListElement>(null)
   // Arrows can move the choice past the visible rows: keep it in view.
   useEffect(() => {
-    list.current?.children[p.selected]?.scrollIntoView?.({ block: 'nearest' })
-  }, [p.selected])
+    document.getElementById(`${p.id}-${p.selected}`)?.scrollIntoView?.({ block: 'nearest' })
+  }, [p.id, p.selected])
+  const refs = p.kind === '#' ? p.rows.map((v) => p.hash.find((r) => r.label === v)) : []
+  // Where the pull requests start, under a heading of their own.
+  const firstPr = refs.findIndex((r) => r && !r.chat)
+  const title = { '@': 'files', '#': firstPr === 0 ? 'prs' : 'chats', '/': 'commands' }[p.kind]
   // The dimmed part: a file's folder, or a command's plugin.
   const split = (v: string) => {
-    const at = p.kind === '@' ? v.lastIndexOf('/') + 1 : v.indexOf(':') + 1
+    const at = { '@': v.lastIndexOf('/') + 1, '#': 0, '/': v.indexOf(':') + 1 }[p.kind]
     return [v.slice(0, at), v.slice(at)]
   }
   return (
     <div className="absolute bottom-full left-0 mb-1.5 w-[420px] max-w-full overflow-hidden rounded-[10px] border border-input bg-surface shadow-[0_10px_30px_#0008]">
-      <div className="px-3 pt-2 pb-1 text-[12px] text-faint">
-        {t(p.kind === '@' ? 'chat.mention.files' : 'chat.mention.commands')}
-      </div>
+      <div className="px-3 pt-2 pb-1 text-[12px] text-faint">{t(`chat.mention.${title}`)}</div>
       {p.rows.length === 0 ? (
         !p.empty && (
           <p className="px-3 py-2.5 text-[13px] text-faint">{t('chat.mention.noMatch')}</p>
         )
       ) : (
-        <ul ref={list} id={p.id} role="listbox" className="max-h-[240px] overflow-y-auto">
+        <ul id={p.id} role="listbox" className="max-h-[240px] overflow-y-auto">
           {p.rows.map((v, i) => {
             const [dim, main] = split(v)
             return (
-              <li
-                key={v}
-                id={`${p.id}-${i}`}
-                role="option"
-                aria-selected={i === p.selected}
-                // mousedown, not click: the textarea keeps its focus and caret.
-                onMouseDown={(e) => {
-                  e.preventDefault()
-                  p.onPick(v)
-                }}
-                className={cn(
-                  'flex cursor-pointer items-baseline gap-2 px-3 py-[5px] font-mono text-[13px]',
-                  i === p.selected && 'bg-default shadow-[inset_2px_0_var(--color-primary)]'
+              <Fragment key={v}>
+                {i === firstPr && i > 0 && (
+                  <li role="presentation" className="px-3 pt-2 pb-1 text-[12px] text-faint">
+                    {t('chat.mention.prs')}
+                  </li>
                 )}
-              >
-                <span className="truncate">
-                  {p.kind === '/' && '/'}
-                  <span className="text-faint">{dim}</span>
-                  {main}
-                </span>
-                {p.own.includes(v) && (
-                  <span className="ml-auto truncate font-sans text-[12px] text-faint">
-                    {t(`chat.own.${v}`)}
+                <li
+                  id={`${p.id}-${i}`}
+                  role="option"
+                  aria-selected={i === p.selected}
+                  // mousedown, not click: the textarea keeps its focus and caret.
+                  onMouseDown={(e) => {
+                    e.preventDefault()
+                    p.onPick(v)
+                  }}
+                  className={cn(
+                    'flex cursor-pointer items-baseline gap-2 px-3 py-[5px] text-[13px]',
+                    p.kind !== '#' && 'font-mono',
+                    i === p.selected && 'bg-default shadow-[inset_2px_0_var(--color-primary)]'
+                  )}
+                >
+                  <span className="truncate">
+                    {p.kind === '/' && '/'}
+                    <span className="text-faint">{dim}</span>
+                    {main}
                   </span>
-                )}
-                {!p.own.includes(v) && p.skills.includes(v) && (
-                  <span className="ml-auto rounded border border-input px-1.5 font-sans text-[11px] text-muted-foreground">
-                    {t('chat.mention.skill')}
-                  </span>
-                )}
-              </li>
+                  {refs[i] && (
+                    <span className="ml-auto flex-none text-[12px] text-faint">
+                      {refs[i].detail}
+                    </span>
+                  )}
+                  {p.own.includes(v) && (
+                    <span className="ml-auto truncate font-sans text-[12px] text-faint">
+                      {t(`chat.own.${v}`)}
+                    </span>
+                  )}
+                  {!p.own.includes(v) && p.skills.includes(v) && (
+                    <span className="ml-auto rounded border border-input px-1.5 font-sans text-[11px] text-muted-foreground">
+                      {t('chat.mention.skill')}
+                    </span>
+                  )}
+                </li>
+              </Fragment>
             )
           })}
         </ul>

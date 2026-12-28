@@ -1467,7 +1467,7 @@ pub async fn projects_pick_folder(app: tauri::AppHandle) -> Option<PathBuf> {
     rx.await.ok().flatten().and_then(|f| f.into_path().ok())
 }
 
-/// Opens the OS file picker for chat attachments (images, Markdown, PDF).
+/// Opens the OS file picker for chat attachments.
 /// Rust side, like [`projects_pick_folder`]. Empty = the user cancelled.
 #[tauri::command]
 pub async fn attachments_pick(
@@ -1476,12 +1476,9 @@ pub async fn attachments_pick(
 ) -> Result<Vec<PathBuf>, ApiError> {
     use tauri_plugin_dialog::DialogExt;
     let (tx, rx) = tokio::sync::oneshot::channel();
-    app.dialog()
-        .file()
-        .add_filter("", &["png", "jpg", "jpeg", "gif", "webp", "md", "pdf"])
-        .pick_files(move |files| {
-            let _ = tx.send(files);
-        });
+    app.dialog().file().pick_files(move |files| {
+        let _ = tx.send(files);
+    });
     let files = rx.await.ok().flatten().unwrap_or_default();
     let paths: Vec<PathBuf> = files
         .into_iter()
@@ -1489,6 +1486,16 @@ pub async fn attachments_pick(
         .collect();
     picked.grant(paths.clone());
     Ok(paths)
+}
+
+/// Whether a picked file will be left where it is, for the agent to open there.
+#[tauri::command]
+pub async fn attachments_in_place(
+    picked: State<'_, crate::attachments::Picked>,
+    path: PathBuf,
+) -> Result<bool, ApiError> {
+    picked.check(&[crate::attachments::AttachmentSource::Path { path: path.clone() }])?;
+    Ok(crate::attachments::in_place(&path)?)
 }
 
 /// Sessions whose conversation text mentions `query` (sidebar search).
@@ -1873,7 +1880,7 @@ pub async fn sessions_mcp_app(
 pub async fn sessions_send(
     state: State<'_, AppState>,
     id: Uuid,
-    text: String,
+    mut text: String,
     attachments: Option<Vec<crate::attachments::AttachmentSource>>,
     picked: State<'_, crate::attachments::Picked>,
     on_event: Channel<AgentEvent>,
@@ -1884,7 +1891,7 @@ pub async fn sessions_send(
     // A message sent again names the chat's own copies, which are already in place.
     let (mut saved, new) = own_copies(r, id, attachments.unwrap_or_default())?;
     // Copied before sending, so the stored message points at files that exist.
-    saved.extend(save_attachments(r, &picked, id, new)?);
+    saved.extend(save_attachments(r, &picked, id, new, &mut text)?);
     // A failed send keeps its copies: the user message is already stored and shows them.
     Ok(r.sessions.send_with(id, &text, saved, sink).await?)
 }
@@ -1931,20 +1938,36 @@ fn own_copies(
     Ok((found, others))
 }
 
-/// Copies a message's files into the chat's own folder, after checking the user picked them.
+/// The folders that belong to this app and to its accounts' CLIs.
+fn private_dirs(r: &Ready) -> Result<Vec<PathBuf>, ApiError> {
+    let accounts = accounts::list(&r.db)?.into_iter();
+    let dirs = accounts.filter_map(|a| a.config_dir);
+    Ok(std::iter::once(r.data_dir.clone()).chain(dirs).collect())
+}
+
+/// Copies a message's files into the chat's own folder, after checking the user picked them. The
+/// path of a file that is left where it is goes at the end of `text`.
 fn save_attachments(
     r: &Ready,
     picked: &crate::attachments::Picked,
     session_id: Uuid,
     sources: Vec<crate::attachments::AttachmentSource>,
+    text: &mut String,
 ) -> Result<Vec<crate::attachments::AttachmentRef>, ApiError> {
+    if sources.is_empty() {
+        return Ok(Vec::new());
+    }
     picked.check(&sources)?;
-    let (home, extra) = (home_dir(), [r.data_dir.clone()]);
-    Ok(crate::attachments::save(
-        &r.data_dir.join("attachments").join(session_id.to_string()),
-        &sources,
-        &|p| files::is_private(p, &home, &extra),
-    )?)
+    let (home, private) = (home_dir(), private_dirs(r)?);
+    let blocked = |p: &Path| crate::attachments::blocked(p, &r.data_dir, &home, &private);
+    let remote = git_dir(r, Some(session_id), None, None).is_ok_and(|d| place::host(&d).is_some());
+    let (sources, left) = crate::attachments::split(sources, remote, &blocked)?;
+    let dir = r.data_dir.join("attachments").join(session_id.to_string());
+    let saved = crate::attachments::save(&dir, &sources, &blocked)?;
+    let parts = std::iter::once(text.clone()).filter(|t| !t.is_empty());
+    let left = left.iter().map(|p| p.display().to_string());
+    *text = parts.chain(left).collect::<Vec<_>>().join("\n\n");
+    Ok(saved)
 }
 
 /// Every follow-up waiting in a chat's queue.
@@ -1958,12 +1981,12 @@ pub fn follow_ups_list(state: State<'_, AppState>) -> Result<Vec<FollowUp>, ApiE
 pub fn follow_ups_add(
     state: State<'_, AppState>,
     session_id: Uuid,
-    text: String,
+    mut text: String,
     attachments: Vec<crate::attachments::AttachmentSource>,
     picked: State<'_, crate::attachments::Picked>,
 ) -> Result<FollowUp, ApiError> {
     let r = state.ready()?;
-    let saved = save_attachments(r, &picked, session_id, attachments)?;
+    let saved = save_attachments(r, &picked, session_id, attachments, &mut text)?;
     Ok(followups::add(&r.db, session_id, &text, saved)?)
 }
 
@@ -1972,7 +1995,7 @@ pub fn follow_ups_add(
 pub fn follow_ups_update(
     state: State<'_, AppState>,
     id: Uuid,
-    text: String,
+    mut text: String,
     attachments: Vec<crate::attachments::AttachmentSource>,
     picked: State<'_, crate::attachments::Picked>,
 ) -> Result<(), ApiError> {
@@ -1992,7 +2015,10 @@ pub fn follow_ups_update(
         };
         match kept {
             Some(a) => files.push(a.clone()),
-            None => files.extend(save_attachments(r, &picked, old.session_id, vec![source])?),
+            None => {
+                let more = save_attachments(r, &picked, old.session_id, vec![source], &mut text)?;
+                files.extend(more);
+            }
         }
     }
     if files.len() > crate::attachments::MAX_COUNT {
@@ -2727,16 +2753,10 @@ pub(crate) fn project_folder(
     repo: Option<&str>,
 ) -> Result<Folder, ApiError> {
     let dir = git_dir(r, session_id, project_id, repo)?;
-    let mut extra = vec![r.data_dir.clone()];
-    extra.extend(
-        accounts::list(&r.db)?
-            .into_iter()
-            .filter_map(|a| a.config_dir),
-    );
     Ok(Folder {
         dir,
         home: home_dir(),
-        extra,
+        extra: private_dirs(r)?,
     })
 }
 

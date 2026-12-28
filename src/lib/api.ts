@@ -859,6 +859,9 @@ export const terminalDropStage = (name: string, bytes: Uint8Array, sessionId?: s
   })
 /** Opens the OS file picker for attachments; empty when cancelled. */
 export const attachmentsPick = () => call<string[]>('attachments_pick', z.array(z.string()))
+/** Whether a picked file stays where it is, for the agent to open there. */
+export const attachmentsInPlace = (path: string) =>
+  call<boolean>('attachments_in_place', z.boolean(), { path })
 /** A saved attachment's bytes (only files in Nexum's attachments folder). */
 export const attachmentsRead = (path: string) =>
   call<ArrayBuffer>('attachments_read', rawBytes, { path })

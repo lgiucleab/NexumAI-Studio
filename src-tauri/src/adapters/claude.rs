@@ -573,12 +573,12 @@ pub fn encode_user_message_with(text: &str, attachments: &[PathBuf]) -> std::io:
             .file_name()
             .and_then(|n| n.to_str())
             .unwrap_or_default();
-        let mime = crate::attachments::mime_of(name).unwrap_or("application/octet-stream");
+        let mime = crate::attachments::mime_of(name).unwrap_or("text/plain");
         let bytes = crate::sealed::read(path)?;
         content.push(match mime {
             "application/pdf" => serde_json::json!({"type": "document",
                 "source": {"type": "base64", "media_type": mime, "data": b64(&bytes)}}),
-            "text/markdown" => serde_json::json!({"type": "document",
+            m if m.starts_with("text/") => serde_json::json!({"type": "document",
                 "source": {"type": "text", "media_type": "text/plain",
                     "data": String::from_utf8_lossy(&bytes)}, "title": name}),
             _ => serde_json::json!({"type": "image",
@@ -1631,6 +1631,11 @@ mod tests {
                 {"type": "text", "text": "look"}
             ])
         );
+        // A CSV is text, not a picture.
+        let csv = t.path().join("d.csv");
+        std::fs::write(&csv, "a,b").unwrap();
+        let line = encode_user_message_with("", &[csv]).unwrap();
+        assert!(line.contains(r#""media_type":"text/plain""#), "{line}");
         // Attachments alone: no empty text block (the API refuses one).
         let line = encode_user_message_with("", &[t.path().join("c.md")]).unwrap();
         let v: serde_json::Value = serde_json::from_str(line.trim_end()).unwrap();

@@ -131,12 +131,14 @@
       "package": "Actualízala con tu gestor de paquetes."
     },
     "attachment": {
-      "type": "Solo se pueden adjuntar imágenes, .md y PDF.",
-      "too_big": "Un archivo adjunto supera el tamaño máximo (imágenes 5 MB, PDF 32 MB, .md 1 MB).",
-      "too_many": "Hasta 10 archivos por mensaje.",
-      "outside": "NexumAI Studio no adjunta archivos de la carpeta de configuración de una CLI.",
+      "type": "Aquí solo se pueden adjuntar imágenes, PDF y archivos de texto, y el archivo debe ser lo que dice su nombre.",
+      "too_big": "Un adjunto supera el límite de tamaño (imágenes 5 MB, PDF 32 MB, texto 1 MB).",
+      "too_many": "Son demasiados archivos para un solo mensaje.",
+      "outside": "NexumAI Studio no adjunta archivos que puedan contener contraseñas o claves, como los .env o los ajustes propios de un CLI.",
       "failed": "No se pudo guardar el archivo adjunto.",
-      "missing": "Un archivo adjunto se movió o se borró. Adjúntalo de nuevo."
+      "missing": "Un archivo adjunto se movió o se borró. Adjúntalo de nuevo.",
+      "too_much": "Las imágenes de un mensaje pueden sumar 80 MB como máximo.",
+      "remote": "Este chat se ejecuta en otro ordenador, así que solo se pueden adjuntar imágenes, PDF y archivos de texto de hasta 1 MB."
     },
     "phone": {
       "sign_in": "Primero inicia sesión en tu cuenta de NexumAI.",
@@ -1267,19 +1269,25 @@
       "notRepo": "Los archivos aparecen aquí cuando el proyecto es un repositorio git.",
       "noMatch": "No hay coincidencias.",
       "skill": "skill",
-      "loading": "Cargando archivos…"
+      "loading": "Cargando archivos…",
+      "chats": "Chats",
+      "prs": "Pull requests",
+      "prOpen": "Abierta"
     },
     "attach": {
       "button": "Adjuntar archivos",
       "remove": "Quitar {{name}}",
-      "type": "Solo se pueden adjuntar imágenes, .md y PDF",
+      "type": "Solo se pueden pegar o soltar imágenes, PDF y archivos de texto. Añade otros archivos con el botón Adjuntar archivos.",
       "tooBig": "{{name}} pesa más de {{limit}}",
-      "tooMany": "Hasta 10 archivos por mensaje",
+      "tooMany": "Hasta 100 archivos por mensaje",
       "elsewhere": "adjuntado en otro dispositivo",
       "open": "Abrir imagen",
       "pages": "{{name}} tiene varias páginas, así que no se puede enviar como una sola imagen",
       "convertFailed": "{{name}} no se pudo convertir a JPEG. Puede que la imagen esté dañada",
-      "convertTooBig": "{{name}} es demasiado grande para convertirla (más de 64 MB)"
+      "convertTooBig": "{{name}} es demasiado grande para convertirla (más de 64 MB)",
+      "inPlace": "se abre desde su carpeta",
+      "inPlaceHint": "El agente lo abre donde está",
+      "more": "y {{n}} más"
     },
     "moreModels": "Más modelos",
     "switchTitle": "Cambiar de cuenta o proveedor",

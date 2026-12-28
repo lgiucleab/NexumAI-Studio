@@ -1,15 +1,18 @@
 /**
- * Helpers for the composer's `@` file picker and `/` command menu: which token
+ * Helpers for the composer's `@` file picker, `#` menu (chats and pull requests) and `/` command menu: which token
  * the caret is in, how the list is filtered and ordered, and what a pick inserts.
  */
 
-/** The token being typed: `@` (a file) or `/` (a command), its text after the sign, and where it starts. */
-export type Token = { kind: '@' | '/'; query: string; start: number }
+/** A row of the `#` menu. `chat`: the id of a chat; without it, a pull request. */
+export type HashRow = { label: string; insert: string; detail: string; chat?: string }
+
+/** The token being typed: `@` (a file), `#` (a chat or pull request) or `/` (a command), its text after the sign, and where it starts. */
+export type Token = { kind: '@' | '#' | '/'; query: string; start: number }
 
 /** Most rows the menu shows. */
 export const MAX_ROWS = 50
 
-/** The `@`/`/` token that ends at `caret`, or null when there is none. */
+/** The `@`, `#` or `/` token that ends at `caret`, or null when there is none. */
 export function activeToken(text: string, caret: number): Token | null {
   const before = text.slice(0, caret)
   // The word the caret is in: everything after the last whitespace.
@@ -18,6 +21,10 @@ export function activeToken(text: string, caret: number): Token | null {
   const word = before.slice(start)
   if (word.startsWith('@')) {
     return { kind: '@', query: word.slice(1), start }
+  }
+  // `##` is a heading.
+  if (/^#[^#]*$/.test(word)) {
+    return { kind: '#', query: word.slice(1), start }
   }
   // Commands only make sense as the whole message's first word.
   if (word.startsWith('/') && start === 0) {
@@ -57,12 +64,32 @@ export function rank(items: string[], query: string): string[] {
 
 /** Replaces the token (up to `caret`) with the pick and a space; returns the new text and caret. */
 export function insertPick(text: string, caret: number, token: Token, pick: string) {
-  const value = token.kind === '@' ? mentionValue(pick) : `/${pick}`
+  const value = { '@': mentionValue(pick), '#': pick, '/': `/${pick}` }[token.kind]
   const inserted = `${value} `
   return {
     text: text.slice(0, token.start) + inserted + text.slice(caret),
     caret: token.start + inserted.length
   }
+}
+
+/** `text` with a line at the end for each chat it names (`#title`): how its agent reads that chat. */
+export function withChats(text: string, rows: readonly HashRow[]): string {
+  let left = text
+  const lines: string[] = []
+  // The longest first: `#Fast search` is not the chat "Fast".
+  for (const r of [...rows].sort((a, b) => b.insert.length - a.insert.length)) {
+    const at = r.chat ? left.indexOf(r.insert) : -1
+    if (at < 0 || /[\p{L}\p{N}]/u.test(left[at + r.insert.length] ?? '')) {
+      continue
+    }
+    left = left.replaceAll(r.insert, '')
+    const read = `nexum chat read ${r.chat}`
+    // One that came back unsent has its line already.
+    if (!text.includes(read)) {
+      lines.push(`${r.insert}: ${read}`)
+    }
+  }
+  return lines.length > 0 ? `${text.trimEnd()}\n\n${lines.join('\n')}` : text
 }
 
 /** `@path` as Claude reads it: quoted when the path has a space, which would end it. */

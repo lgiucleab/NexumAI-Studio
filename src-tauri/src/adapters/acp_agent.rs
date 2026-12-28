@@ -393,7 +393,7 @@ fn percent_encode(name: &str) -> String {
         .collect()
 }
 
-/// ACP prompt blocks for attachments: images as `image`, Markdown as an
+/// ACP prompt blocks for attachments: images as `image`, text as an
 /// embedded text `resource`, PDFs as a `resource` blob. Whether the model can
 /// read an image or PDF is up to the model; it says so when it can't.
 fn prompt_blocks(attachments: &[PathBuf]) -> std::io::Result<Vec<ContentBlock>> {
@@ -406,15 +406,18 @@ fn prompt_blocks(attachments: &[PathBuf]) -> std::io::Result<Vec<ContentBlock>> 
                 .file_name()
                 .and_then(|n| n.to_str())
                 .unwrap_or_default();
-            let mime = crate::attachments::mime_of(name).unwrap_or("application/octet-stream");
+            let mime = crate::attachments::mime_of(name).unwrap_or("text/plain");
             let bytes = crate::sealed::read(path)?;
             // Only the name goes in the uri: the copy's local path means nothing to the model.
             let uri = format!("file:///{}", percent_encode(name));
             let resource = |r| ContentBlock::Resource(EmbeddedResource::new(r));
             Ok(match mime {
-                "text/markdown" => resource(EmbeddedResourceResource::TextResourceContents(
-                    TextResourceContents::new(String::from_utf8_lossy(&bytes), uri).mime_type(mime),
-                )),
+                m if m.starts_with("text/") => {
+                    resource(EmbeddedResourceResource::TextResourceContents(
+                        TextResourceContents::new(String::from_utf8_lossy(&bytes), uri)
+                            .mime_type(mime),
+                    ))
+                }
                 "application/pdf" => resource(EmbeddedResourceResource::BlobResourceContents(
                     BlobResourceContents::new(b64(&bytes), uri).mime_type(mime),
                 )),

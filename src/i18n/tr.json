@@ -131,12 +131,14 @@
       "package": "Paket yöneticinle güncelle."
     },
     "attachment": {
-      "type": "Yalnızca görseller, .md ve PDF eklenebilir.",
-      "too_big": "Bir ek boyut sınırını aşıyor (görseller 5 MB, PDF 32 MB, .md 1 MB).",
-      "too_many": "Mesaj başına en fazla 10 dosya.",
-      "outside": "NexumAI Studio, bir CLI'ın kendi ayar klasöründeki dosyaları eklemez.",
+      "type": "Buraya yalnızca resim, PDF ve metin dosyaları eklenebilir; dosya, adının belirttiği türde olmalıdır.",
+      "too_big": "Bir ek boyut sınırını aşıyor (resim 5 MB, PDF 32 MB, metin 1 MB).",
+      "too_many": "Tek bir ileti için çok fazla dosya var.",
+      "outside": "NexumAI Studio, .env dosyaları veya bir CLI’nin kendi ayarları gibi parola ya da anahtar içerebilecek dosyaları eklemez.",
       "failed": "Ek kaydedilemedi.",
-      "missing": "Eklenen bir dosya taşındı veya silindi. Yeniden ekleyin."
+      "missing": "Eklenen bir dosya taşındı veya silindi. Yeniden ekleyin.",
+      "too_much": "Bir iletideki resimler toplam en fazla 80 MB olabilir.",
+      "remote": "Bu sohbet başka bir bilgisayarda çalışıyor; yalnızca resim, PDF ve 1 MB’a kadar metin dosyaları eklenebilir."
     },
     "phone": {
       "sign_in": "Önce NexumAI hesabınıza giriş yapın.",
@@ -1267,19 +1269,25 @@
       "notRepo": "Proje bir git deposuysa dosyalar burada görünür.",
       "noMatch": "Eşleşen yok.",
       "skill": "beceri",
-      "loading": "Dosyalar yükleniyor…"
+      "loading": "Dosyalar yükleniyor…",
+      "chats": "Sohbetler",
+      "prs": "Pull request’ler",
+      "prOpen": "Açık"
     },
     "attach": {
       "button": "Dosya ekle",
       "remove": "{{name}} dosyasını kaldır",
-      "type": "Yalnızca görseller, .md ve PDF eklenebilir",
+      "type": "Yalnızca resim, PDF ve metin dosyaları yapıştırılabilir veya bırakılabilir. Diğer dosyaları dosya ekleme düğmesiyle ekleyin.",
       "tooBig": "{{name}}, {{limit}} sınırından büyük",
-      "tooMany": "Mesaj başına en fazla 10 dosya",
+      "tooMany": "İleti başına en fazla 100 dosya",
       "elsewhere": "başka bir cihazda eklendi",
       "open": "Görseli aç",
       "pages": "{{name}} birden çok sayfalı, bu yüzden tek görsel olarak gönderilemez",
       "convertFailed": "{{name}} JPEG'e dönüştürülemedi. Görsel bozuk olabilir",
-      "convertTooBig": "{{name}} dönüştürülemeyecek kadar büyük (64 MB üzeri)"
+      "convertTooBig": "{{name}} dönüştürülemeyecek kadar büyük (64 MB üzeri)",
+      "inPlace": "kendi klasöründen açılır",
+      "inPlaceHint": "Ajan dosyayı bulunduğu yerde açar",
+      "more": "ve {{n}} tane daha"
     },
     "moreModels": "Daha fazla model",
     "switchTitle": "Hesap veya sağlayıcı değiştir",

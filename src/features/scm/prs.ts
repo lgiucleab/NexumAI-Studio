@@ -26,17 +26,27 @@ export async function refreshPrs(): Promise<void> {
     .filter(([, list]) => list.some((s) => s.branch && s.archivedAt === null))
     .map(([id]) => id)
     .filter((id) => (wait.get(id) ?? 0) <= Date.now())
-  await Promise.all(
-    projects.map(async (id) => {
-      try {
-        const list = await api.scmOpenPrs({ projectId: id })
-        const prs = Object.fromEntries(list.map((x) => [x.branch, x.pr]))
-        usePrs.setState((s) => ({ byProject: { ...s.byProject, [id]: prs } }))
-      } catch {
-        wait.set(id, Date.now() + AFTER_ERROR_MS)
-      }
-    })
-  )
+  await Promise.all(projects.map(readPrs))
+}
+
+/** Reads one project's. */
+async function readPrs(id: string): Promise<void> {
+  try {
+    const list = await api.scmOpenPrs({ projectId: id })
+    const prs = Object.fromEntries(list.map((x) => [x.branch, x.pr]))
+    usePrs.setState((s) => ({ byProject: { ...s.byProject, [id]: prs } }))
+  } catch {
+    wait.set(id, Date.now() + AFTER_ERROR_MS)
+  }
+}
+
+/** Reads a project's if they never were: one without a chat on a branch is not refreshed. */
+export function needPrs(id: string): void {
+  if (!usePrs.getState().byProject[id] && (wait.get(id) ?? 0) <= Date.now()) {
+    // Not asked again while this is on its way.
+    wait.set(id, Date.now() + EVERY_MS)
+    void readPrs(id)
+  }
 }
 
 /** Keeps them fresh. Mounted once, in the shell. */

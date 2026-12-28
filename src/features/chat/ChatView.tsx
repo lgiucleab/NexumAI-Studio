@@ -44,6 +44,8 @@ import { DetailsCard, useBeside } from './DetailsCard'
 import { SessionTabItems } from '../panes/SessionTabItems'
 import { useChatAppearance } from '../../lib/chat-appearance'
 import { useTerminalTheme } from '../../lib/terminal/colors'
+import { useHashRows } from './hashRows'
+import { needPrs } from '../scm/prs'
 import { Composer, type Options } from './Composer'
 import { ChatTranscript } from './ChatTranscript'
 import { ALargeSmallIcon, MessageSquare } from 'lucide-react'
@@ -255,6 +257,7 @@ export function ChatView({ content, compact, top }: Props) {
   // In a split, only the focused pane's chat takes the shortcuts.
   const focused = focusedContent(state)
   const takesKeys = !compact || (focused?.kind === 'session' && focused.id === sessionId)
+  const hashRows = useHashRows(session?.projectId ?? draftProject, session?.id)
   const root = useRef<HTMLDivElement>(null)
   const find = useFindKey(root, takesKeys && !!sessionId)
   // The message being answered; it belongs to one chat.
@@ -755,6 +758,8 @@ export function ChatView({ content, compact, top }: Props) {
           files={() =>
             api.gitFiles(session ? { sessionId: session.id } : { projectId: projectId ?? '' })
           }
+          hash={phone ? undefined : hashRows}
+          onHash={() => projectId && needPrs(projectId)}
           // Claude and OpenCode always report commands; another CLI has a `/` menu once it does.
           commands={
             account &&

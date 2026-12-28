@@ -406,6 +406,7 @@ pub fn run() {
             relay::commands::phone_remove,
             commands::attachments_read,
             commands::attachments_pick,
+            commands::attachments_in_place,
             commands::attachments_stage,
             commands::terminal_drop_stage,
             commands::sessions_answer_permission,

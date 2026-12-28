@@ -342,7 +342,7 @@ fn end_turn(turn: &mut Turn) -> Option<AgentEvent> {
     })
 }
 
-/// A `prompt` command. Pi reads images; Markdown goes in as text.
+/// A `prompt` command. Pi reads images; text goes in as text.
 fn prompt(text: &str, attachments: &[PathBuf]) -> Result<Value, AdapterError> {
     use base64::Engine;
     let (mut texts, mut images) = (Vec::new(), Vec::new());
@@ -351,10 +351,10 @@ fn prompt(text: &str, attachments: &[PathBuf]) -> Result<Value, AdapterError> {
             .file_name()
             .and_then(|n| n.to_str())
             .unwrap_or_default();
-        let mime = crate::attachments::mime_of(name).unwrap_or("application/octet-stream");
+        let mime = crate::attachments::mime_of(name).unwrap_or("text/plain");
         let bytes = crate::sealed::read(path)?;
         match mime {
-            "text/markdown" => {
+            m if m.starts_with("text/") => {
                 texts.push(format!("{name}:\n\n{}", String::from_utf8_lossy(&bytes)));
             }
             m if m.starts_with("image/") => images.push(json!({"type": "image", "mimeType": m,

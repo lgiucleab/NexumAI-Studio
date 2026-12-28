@@ -131,12 +131,14 @@
       "package": "请用你的包管理器更新。"
     },
     "attachment": {
-      "type": "只能附加图片、.md 和 PDF。",
-      "too_big": "附件超过大小限制（图片 5 MB，PDF 32 MB，.md 1 MB）。",
-      "too_many": "每条消息最多 10 个文件。",
-      "outside": "NexumAI Studio 不会附加 CLI 自身设置文件夹中的文件。",
+      "type": "这里只能附加图片、PDF 和文本文件，且文件内容须与其名称相符。",
+      "too_big": "附件超过大小限制（图片 5 MB、PDF 32 MB、文本 1 MB）。",
+      "too_many": "一条消息中的文件太多。",
+      "outside": "NexumAI Studio 不会附加可能包含密码或密钥的文件，例如 .env 文件或 CLI 自身的设置。",
       "failed": "无法保存附件。",
-      "missing": "附加的文件已被移动或删除。请重新附加。"
+      "missing": "附加的文件已被移动或删除。请重新附加。",
+      "too_much": "一条消息中的图片总共不能超过 80 MB。",
+      "remote": "此聊天在另一台电脑上运行，因此只能附加图片、PDF 和不超过 1 MB 的文本文件。"
     },
     "phone": {
       "sign_in": "请先登录你的 NexumAI 账户。",
@@ -1267,19 +1269,25 @@
       "notRepo": "项目是 git 仓库时，文件会显示在这里。",
       "noMatch": "没有匹配项。",
       "skill": "技能",
-      "loading": "正在加载文件…"
+      "loading": "正在加载文件…",
+      "chats": "聊天",
+      "prs": "拉取请求",
+      "prOpen": "打开"
     },
     "attach": {
       "button": "附加文件",
       "remove": "移除 {{name}}",
-      "type": "只能附加图片、.md 和 PDF",
+      "type": "只能粘贴或拖放图片、PDF 和文本文件。其他文件请用附加文件按钮添加。",
       "tooBig": "{{name}} 大于 {{limit}}",
-      "tooMany": "每条消息最多 10 个文件",
+      "tooMany": "每条消息最多 100 个文件",
       "elsewhere": "在另一台设备上附加",
       "open": "打开图片",
       "pages": "{{name}} 有多页，无法作为单张图片发送",
       "convertFailed": "{{name}} 无法转换为 JPEG。图片可能已损坏",
-      "convertTooBig": "{{name}} 太大，无法转换（超过 64 MB）"
+      "convertTooBig": "{{name}} 太大，无法转换（超过 64 MB）",
+      "inPlace": "从所在文件夹打开",
+      "inPlaceHint": "智能体会在原位置打开它",
+      "more": "还有 {{n}} 个"
     },
     "moreModels": "更多模型",
     "switchTitle": "切换账户或提供商",

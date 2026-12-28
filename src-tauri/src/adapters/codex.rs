@@ -812,7 +812,7 @@ fn limits(snapshot: &Value) -> Option<UsageInfo> {
     (usage != UsageInfo::default()).then_some(usage)
 }
 
-/// The message as Codex takes it. It reads images; Markdown goes in as text.
+/// The message as Codex takes it. It reads images; text goes in as text.
 fn input(text: &str, attachments: &[PathBuf]) -> Result<Vec<Value>, AdapterError> {
     use base64::Engine;
     let as_text = |t: &str| json!({"type": "text", "text": t, "text_elements": []});
@@ -822,10 +822,12 @@ fn input(text: &str, attachments: &[PathBuf]) -> Result<Vec<Value>, AdapterError
             .file_name()
             .and_then(|n| n.to_str())
             .unwrap_or_default();
-        let mime = crate::attachments::mime_of(name).unwrap_or("application/octet-stream");
+        let mime = crate::attachments::mime_of(name).unwrap_or("text/plain");
         let bytes = crate::sealed::read(path)?;
         items.push(match mime {
-            "text/markdown" => as_text(&format!("{name}:\n\n{}", String::from_utf8_lossy(&bytes))),
+            m if m.starts_with("text/") => {
+                as_text(&format!("{name}:\n\n{}", String::from_utf8_lossy(&bytes)))
+            }
             m if m.starts_with("image/") => {
                 let data = base64::engine::general_purpose::STANDARD.encode(&bytes);
                 json!({"type": "image", "url": format!("data:{m};base64,{data}")})

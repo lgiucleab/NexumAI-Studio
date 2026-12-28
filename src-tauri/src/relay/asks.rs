@@ -40,6 +40,8 @@ const PATIENCE: Duration = Duration::from_secs(10 * 60);
 const FRESH_MS: i64 = 10 * 60 * 1000;
 /// Most pieces of one photo.
 const PIECES_MAX: usize = 64;
+/// Most photos kept while they arrive; also the most in one message from the phone.
+const PHOTOS_MAX: usize = 10;
 /// Longest name of a new chat, in characters (as the window names them).
 const TITLE_MAX: usize = 60;
 /// Longest line of a diff, in characters.
@@ -176,7 +178,7 @@ impl Kept {
         if size as u64 > attachments::MAX_IMAGE {
             return Err(AttachmentError::TooBig("photo.jpg".into()).into());
         }
-        if all.len() == attachments::MAX_COUNT {
+        if all.len() == PHOTOS_MAX {
             all.remove(0);
         }
         all.push(photo);

@@ -367,7 +367,7 @@ test('too big and unsupported files are refused with the reason', async () => {
   render(<Composer {...props()} />)
   await paste([file('big.png', 'image/png', 6 * 1024 * 1024)])
   expect(await screen.findByText('big.png is larger than 5 MB')).toBeInTheDocument()
-  await paste([file('a.docx', 'application/msword', 10, 'PK')])
+  await paste([file('a.docx', 'application/msword', 2 * 1024 * 1024)])
   expect(await screen.findByText(en.chat.attach.type)).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull()
 })
@@ -486,14 +486,16 @@ test('sending passes the attachments and clears them; a failed send keeps them',
   expect(screen.queryByRole('button', { name: 'Remove notes.md' })).toBeNull()
 })
 
-test('files past the limit of 10 are refused with the reason', async () => {
+test('files past the limit are refused with the reason', async () => {
   URL.createObjectURL = vi.fn(() => 'blob:x')
   URL.revokeObjectURL = vi.fn()
   render(<Composer {...props()} />)
-  await paste(Array.from({ length: 8 }, (_, i) => file(`${i}.png`, 'image/png', 10)))
+  await paste(Array.from({ length: 98 }, (_, i) => file(`${i}.png`, 'image/png', 10)))
   await paste(Array.from({ length: 4 }, (_, i) => file(`x${i}.png`, 'image/png', 10)))
   expect(await screen.findByText(en.chat.attach.tooMany)).toBeInTheDocument()
-  expect(screen.getAllByRole('button', { name: /^Remove/ })).toHaveLength(10)
+  expect(screen.getAllByRole('button', { name: /^Remove/ })).toHaveLength(8)
+  await userEvent.click(screen.getByRole('button', { name: 'and 92 more' }))
+  expect(screen.getAllByRole('button', { name: /^Remove/ })).toHaveLength(100)
 })
 
 test('attachments can be sent without text', async () => {

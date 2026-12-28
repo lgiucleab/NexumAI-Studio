@@ -131,12 +131,14 @@
       "package": "Atualize com o seu gerenciador de pacotes."
     },
     "attachment": {
-      "type": "Só é possível anexar imagens, .md e PDF.",
-      "too_big": "Um anexo excede o limite de tamanho (imagens 5 MB, PDF 32 MB, .md 1 MB).",
-      "too_many": "Até 10 arquivos por mensagem.",
-      "outside": "O NexumAI Studio não anexa arquivos da pasta de configurações de uma CLI.",
+      "type": "Aqui só é possível anexar imagens, PDF e arquivos de texto, e o arquivo deve ser o que o nome diz.",
+      "too_big": "Um anexo passa do limite de tamanho (imagens 5 MB, PDF 32 MB, texto 1 MB).",
+      "too_many": "São arquivos demais para uma mensagem.",
+      "outside": "O NexumAI Studio não anexa arquivos que possam conter senhas ou chaves, como arquivos .env ou as configurações de um CLI.",
       "failed": "Não foi possível salvar o anexo.",
-      "missing": "Um arquivo anexado foi movido ou excluído. Anexe-o de novo."
+      "missing": "Um arquivo anexado foi movido ou excluído. Anexe-o de novo.",
+      "too_much": "As imagens de uma mensagem podem somar no máximo 80 MB.",
+      "remote": "Este chat roda em outro computador, então só é possível anexar imagens, PDF e arquivos de texto de até 1 MB."
     },
     "phone": {
       "sign_in": "Entre primeiro na sua conta NexumAI.",
@@ -1267,19 +1269,25 @@
       "notRepo": "Os arquivos aparecem aqui quando o projeto é um repositório git.",
       "noMatch": "Nada corresponde.",
       "skill": "skill",
-      "loading": "Carregando arquivos…"
+      "loading": "Carregando arquivos…",
+      "chats": "Chats",
+      "prs": "Pull requests",
+      "prOpen": "Aberto"
     },
     "attach": {
       "button": "Anexar arquivos",
       "remove": "Remover {{name}}",
-      "type": "Só é possível anexar imagens, .md e PDF",
+      "type": "Só é possível colar ou soltar imagens, PDF e arquivos de texto. Adicione outros arquivos com o botão de anexar.",
       "tooBig": "{{name}} é maior que {{limit}}",
-      "tooMany": "Até 10 arquivos por mensagem",
+      "tooMany": "Até 100 arquivos por mensagem",
       "elsewhere": "anexado em outro dispositivo",
       "open": "Abrir imagem",
       "pages": "{{name}} tem várias páginas, então não pode ser enviado como uma imagem",
       "convertFailed": "{{name}} não pôde ser convertido para JPEG. A imagem pode estar danificada",
-      "convertTooBig": "{{name}} é grande demais para converter (mais de 64 MB)"
+      "convertTooBig": "{{name}} é grande demais para converter (mais de 64 MB)",
+      "inPlace": "aberto da própria pasta",
+      "inPlaceHint": "O agente o abre onde está",
+      "more": "e mais {{n}}"
     },
     "moreModels": "Mais modelos",
     "switchTitle": "Trocar de conta ou provedor",

@@ -1,4 +1,5 @@
-//! Chat attachments: images, Markdown and PDF the user attaches to a message.
+//! Chat attachments: images, PDF and text files the user attaches to a message. Any other file is
+//! not copied: the message says where it is, and the agent opens it there.
 //! On send they are checked (type, size, count) and copied into Nexum's data
 //! folder, so the chat keeps showing them and pasted images get a file. Only
 //! files inside that folder can be read back for display.
@@ -9,11 +10,15 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 /// Most attachments in one message.
-pub const MAX_COUNT: usize = 10;
+pub const MAX_COUNT: usize = 100;
 /// Size limits in bytes, from Claude's own limits.
 pub const MAX_IMAGE: u64 = 5 * 1024 * 1024;
 pub const MAX_PDF: u64 = 32 * 1024 * 1024;
-pub const MAX_MD: u64 = 1024 * 1024;
+pub const MAX_TEXT: u64 = 1024 * 1024;
+/// All the images of one message together.
+const MAX_IMAGES: usize = 80 * 1024 * 1024;
+/// What sealing adds to a staged file, at most.
+const SEAL: u64 = 64;
 
 /// Where an attachment comes from: a file the user picked or dropped, or
 /// bytes they pasted (a screenshot has no file).
@@ -38,12 +43,16 @@ pub struct AttachmentRef {
 /// Why an attachment can't be used.
 #[derive(Debug, thiserror::Error)]
 pub enum AttachmentError {
-    #[error("only images, .md and PDF can be attached: {0}")]
+    #[error("not a picture, PDF or text file: {0}")]
     Type(String),
     #[error("{0} is too big")]
     TooBig(String),
     #[error("at most {MAX_COUNT} files per message")]
     TooMany,
+    #[error("the images are over 80 MB together")]
+    TooMuch,
+    #[error("only images, PDF and text can go to an SSH host: {0}")]
+    Remote(String),
     #[error("not an attachment of Nexum")]
     Outside,
     #[error("{0} was moved or deleted")]
@@ -59,6 +68,8 @@ impl AttachmentError {
             Self::Type(_) => "attachment.type",
             Self::TooBig(_) => "attachment.too_big",
             Self::TooMany => "attachment.too_many",
+            Self::TooMuch => "attachment.too_much",
+            Self::Remote(_) => "attachment.remote",
             Self::Outside => "attachment.outside",
             Self::Missing(_) => "attachment.missing",
             Self::Io(_) => "attachment.failed",
@@ -96,7 +107,8 @@ impl Picked {
     }
 }
 
-/// The MIME type for a supported file name, by extension.
+/// The MIME type for a file name with a type of its own, by extension. The others are plain text or
+/// opened where they are (see [`split`]).
 pub fn mime_of(name: &str) -> Option<&'static str> {
     let ext = Path::new(name).extension()?.to_str()?.to_ascii_lowercase();
     Some(match ext.as_str() {
@@ -114,7 +126,7 @@ pub fn mime_of(name: &str) -> Option<&'static str> {
 fn limit(mime: &str) -> u64 {
     match mime {
         "application/pdf" => MAX_PDF,
-        "text/markdown" => MAX_MD,
+        "text/markdown" => MAX_TEXT,
         _ => MAX_IMAGE,
     }
 }
@@ -133,6 +145,102 @@ fn contents_match(mime: &str, b: &[u8]) -> bool {
     }
 }
 
+/// Whether the contents are text an agent can read in the message.
+fn is_text(b: &[u8]) -> bool {
+    !b.contains(&0) && std::str::from_utf8(b).is_ok()
+}
+
+/// Whether a file of this name is known to hold passwords or keys.
+fn holds_secrets(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    let sample = ["example", "sample", "template"];
+    let ext = Path::new(&name).extension().and_then(|e| e.to_str());
+    (name.starts_with(".env") && !sample.iter().any(|s| name.ends_with(s)))
+        || (name.starts_with("id_") && ext.is_none())
+        || [".netrc", "_netrc", ".npmrc", ".pypirc", ".pgpass"].contains(&name.as_str())
+        || name.contains("credentials")
+        || ext.is_some_and(|e| {
+            ["pem", "key", "ppk", "p12", "pfx", "jks", "keystore", "kdbx"].contains(&e)
+        })
+}
+
+/// Whether a file may never be sent or named to an agent (rule 2): one in a CLI's or this app's own
+/// folder (`private`), one that holds passwords or keys, or one of a program's hidden folder in the
+/// home folder, where the other CLIs keep their sign-in. What the user pasted is staged in the
+/// app's folder and may go.
+pub fn blocked(path: &Path, data_dir: &Path, home: &Path, private: &[PathBuf]) -> bool {
+    if path.starts_with(data_dir.join("attachments").join("staging")) {
+        return false;
+    }
+    let Ok(full) = path.canonicalize() else {
+        return true;
+    };
+    let name = full.file_name().unwrap_or_default().to_string_lossy();
+    if crate::files::is_private(path, home, private) || holds_secrets(&name) {
+        return true;
+    }
+    // Pictures, PDF and Markdown hold no sign-in, and could always be sent.
+    let hidden = |p: &Path| {
+        let first = p
+            .components()
+            .next()
+            .map(|c| c.as_os_str().to_string_lossy());
+        first.is_some_and(|f| f.starts_with('.') || f == "AppData")
+    };
+    let home = home.canonicalize().unwrap_or_else(|_| home.to_path_buf());
+    mime_of(&name).is_none() && full.strip_prefix(&home).is_ok_and(hidden)
+}
+
+/// Whether a file is left where it is: one that is neither a picture, a PDF nor a short text.
+pub fn in_place(path: &Path) -> Result<bool, AttachmentError> {
+    let name = path.to_string_lossy();
+    if mime_of(&name).is_some() {
+        return Ok(false);
+    }
+    let meta = fs::metadata(path)?;
+    if !meta.is_file() {
+        return Err(AttachmentError::Type(name.into_owned()));
+    }
+    // Size first, so a huge file is never read into memory.
+    if meta.len() > MAX_TEXT + SEAL {
+        return Ok(true);
+    }
+    let bytes = crate::sealed::read(path)?;
+    Ok(bytes.len() as u64 > MAX_TEXT || !is_text(&bytes))
+}
+
+/// Takes the files that are left where they are out of `sources`, checked like the others. They can
+/// not go to an agent on another computer (`remote`).
+pub fn split(
+    sources: Vec<AttachmentSource>,
+    remote: bool,
+    blocked: &dyn Fn(&Path) -> bool,
+) -> Result<(Vec<AttachmentSource>, Vec<PathBuf>), AttachmentError> {
+    if sources.len() > MAX_COUNT {
+        return Err(AttachmentError::TooMany);
+    }
+    let (mut copied, mut left) = (Vec::new(), Vec::new());
+    for source in sources {
+        match source {
+            AttachmentSource::Path { path } if path.exists() => {
+                if blocked(&path) {
+                    return Err(AttachmentError::Outside);
+                }
+                if !in_place(&path)? {
+                    copied.push(AttachmentSource::Path { path });
+                } else if remote {
+                    return Err(AttachmentError::Remote(path.to_string_lossy().into_owned()));
+                } else {
+                    left.push(path);
+                }
+            }
+            // A missing one: `save` says so.
+            other => copied.push(other),
+        }
+    }
+    Ok((copied, left))
+}
+
 /// Checks a file's name, size and contents; returns its bare file name (a
 /// pasted name can't point elsewhere) and its type.
 fn check(name: &str, bytes: &[u8]) -> Result<(String, &'static str), AttachmentError> {
@@ -141,7 +249,16 @@ fn check(name: &str, bytes: &[u8]) -> Result<(String, &'static str), AttachmentE
         .and_then(|n| n.to_str())
         .unwrap_or_default()
         .to_string();
-    let mime = mime_of(&name).ok_or_else(|| AttachmentError::Type(name.clone()))?;
+    if holds_secrets(&name) {
+        return Err(AttachmentError::Outside);
+    }
+    let Some(mime) = mime_of(&name) else {
+        let fits = bytes.len() as u64 <= MAX_TEXT && is_text(bytes);
+        return match fits {
+            true => Ok((name, "text/plain")),
+            false => Err(AttachmentError::Type(name)),
+        };
+    };
     if bytes.len() as u64 > limit(mime) {
         return Err(AttachmentError::TooBig(name));
     }
@@ -207,7 +324,6 @@ pub fn save(
                     .and_then(|n| n.to_str())
                     .unwrap_or_default()
                     .to_string();
-                let mime = mime_of(&name).ok_or_else(|| AttachmentError::Type(name.clone()))?;
                 // Checked first: a missing file would otherwise look "blocked".
                 if !path.exists() {
                     return Err(AttachmentError::Missing(name));
@@ -216,7 +332,7 @@ pub fn save(
                     return Err(AttachmentError::Outside);
                 }
                 // Size first, so a huge file is never read into memory.
-                if fs::metadata(path)?.len() > limit(mime) {
+                if fs::metadata(path)?.len() > mime_of(&name).map_or(MAX_TEXT, limit) + SEAL {
                     return Err(AttachmentError::TooBig(name));
                 }
                 // A staged paste is sealed; a file the user picked is plain.
@@ -226,6 +342,10 @@ pub fn save(
         };
         let (name, mime) = check(&name, &bytes)?;
         checked.push((name, mime, bytes));
+    }
+    let images = checked.iter().filter(|(_, m, _)| m.starts_with("image/"));
+    if images.map(|(_, _, b)| b.len()).sum::<usize>() > MAX_IMAGES {
+        return Err(AttachmentError::TooMuch);
     }
     fs::create_dir_all(dir)?;
     let mut saved = Vec::with_capacity(checked.len());
@@ -343,7 +463,7 @@ mod tests {
     fn refuses_wrong_type_too_big_and_too_many() {
         let t = tempfile::tempdir().unwrap();
         let code = |s: &[AttachmentSource]| save(t.path(), s, OPEN).unwrap_err().code();
-        assert_eq!(code(&[bytes("a.docx", b"PK")]), "attachment.type");
+        assert_eq!(code(&[bytes("a.docx", b"PK\x03\0")]), "attachment.type");
         // A PNG name with other contents is refused too.
         assert_eq!(code(&[bytes("a.png", b"not an image")]), "attachment.type");
         let big = [PNG, &vec![0; MAX_IMAGE as usize][..]].concat();
@@ -364,10 +484,86 @@ mod tests {
         assert_ne!(fs::read(&path).unwrap(), PNG);
         assert_eq!(crate::sealed::read(&path).unwrap(), PNG);
         let code = |name: &str, b: &[u8]| stage(t.path(), name, b).unwrap_err().code();
-        assert_eq!(code("a.docx", b"PK"), "attachment.type");
+        assert_eq!(code("a.docx", b"PK\x03\0"), "attachment.type");
         assert_eq!(code("a.png", b"not png"), "attachment.type");
         let big = [PNG, &vec![0; MAX_IMAGE as usize][..]].concat();
         assert_eq!(code("big.png", &big), "attachment.too_big");
+    }
+
+    #[test]
+    fn a_pasted_file_can_be_sent_though_the_data_folder_is_private() {
+        let t = tempfile::tempdir().unwrap();
+        let data = t.path().join("data");
+        let staged = stage(&data.join("attachments/staging"), "shot.png", PNG).unwrap();
+        let source = [AttachmentSource::Path { path: staged }];
+        let private = |p: &Path| blocked(p, &data, t.path(), std::slice::from_ref(&data));
+        save(&data.join("attachments/c1"), &source, &private).unwrap();
+    }
+
+    #[test]
+    fn text_goes_in_the_message_and_other_files_stay_where_they_are() {
+        let t = tempfile::tempdir().unwrap();
+        let put = |name: &str, b: &[u8]| {
+            let path = t.path().join(name);
+            fs::write(&path, b).unwrap();
+            AttachmentSource::Path { path }
+        };
+        let long = vec![b'a'; MAX_TEXT as usize + 1];
+        let files = || {
+            vec![
+                put("orders.csv", b"a,b"),
+                put("Makefile", b"all:"),
+                put("report.xlsx", b"PK\x03\x04\0"),
+                put("server.log", &long),
+            ]
+        };
+        let (copied, left) = split(files(), false, OPEN).unwrap();
+        let names: Vec<_> = left.iter().map(|p| p.file_name().unwrap()).collect();
+        assert_eq!(names, ["report.xlsx", "server.log"]);
+        let saved = save(&t.path().join("att"), &copied, OPEN).unwrap();
+        assert!(saved.iter().all(|a| a.mime == "text/plain"));
+        assert_eq!(saved.len(), 2);
+        let code = |r: Result<(Vec<AttachmentSource>, Vec<PathBuf>), AttachmentError>| {
+            r.err().unwrap().code()
+        };
+        assert_eq!(code(split(files(), true, OPEN)), "attachment.remote");
+        assert_eq!(code(split(files(), false, &|_| true)), "attachment.outside");
+    }
+
+    #[test]
+    fn a_file_with_passwords_or_keys_is_blocked() {
+        let t = tempfile::tempdir().unwrap();
+        let (home, data, account) = (
+            t.path().join("home"),
+            t.path().join("data"),
+            t.path().join("work-account"),
+        );
+        let no = |rel: &str| {
+            let path = t.path().join(rel);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(&path, "x").unwrap();
+            blocked(&path, &data, &home, &[data.clone(), account.clone()])
+        };
+        for rel in [
+            "home/.ssh/config",
+            "home/.some-cli/sign-in",
+            "home/web/.env.local",
+            "home/web/server.pem",
+            "home/web/id_ed25519",
+            "work-account/settings",
+            "data/app.db",
+        ] {
+            assert!(no(rel), "{rel}");
+        }
+        for rel in [
+            "home/web/a.csv",
+            "home/web/.env.example",
+            "home/.pics/a.png",
+        ] {
+            assert!(!no(rel), "{rel}");
+        }
+        let pasted = stage(t.path(), ".env", b"KEY=1").unwrap_err();
+        assert_eq!(pasted.code(), "attachment.outside");
     }
 
     #[test]

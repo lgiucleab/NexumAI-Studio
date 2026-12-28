@@ -131,12 +131,14 @@
       "package": "Aktualisiere sie mit deinem Paketmanager."
     },
     "attachment": {
-      "type": "Nur Bilder, .md und PDF können angehängt werden.",
-      "too_big": "Ein Anhang überschreitet das Größenlimit (Bilder 5 MB, PDF 32 MB, .md 1 MB).",
-      "too_many": "Bis zu 10 Dateien pro Nachricht.",
-      "outside": "NexumAI Studio hängt keine Dateien aus dem eigenen Einstellungsordner einer CLI an.",
+      "type": "Hier lassen sich nur Bilder, PDF und Textdateien anhängen, und eine Datei muss sein, was ihr Name sagt.",
+      "too_big": "Ein Anhang ist zu groß (Bilder 5 MB, PDF 32 MB, Text 1 MB).",
+      "too_many": "Das sind zu viele Dateien für eine Nachricht.",
+      "outside": "NexumAI Studio hängt keine Dateien an, die Passwörter oder Schlüssel enthalten können, etwa .env-Dateien oder die eigenen Einstellungen eines CLI.",
       "failed": "Der Anhang konnte nicht gespeichert werden.",
-      "missing": "Eine angehängte Datei wurde verschoben oder gelöscht. Hänge sie erneut an."
+      "missing": "Eine angehängte Datei wurde verschoben oder gelöscht. Hänge sie erneut an.",
+      "too_much": "Die Bilder einer Nachricht dürfen zusammen höchstens 80 MB groß sein.",
+      "remote": "Dieser Chat läuft auf einem anderen Computer, daher lassen sich nur Bilder, PDF und Textdateien bis 1 MB anhängen."
     },
     "phone": {
       "sign_in": "Melde dich zuerst bei deinem NexumAI-Konto an.",
@@ -1267,19 +1269,25 @@
       "notRepo": "Dateien erscheinen hier, wenn das Projekt ein Git-Repository ist.",
       "noMatch": "Nichts passt.",
       "skill": "Skill",
-      "loading": "Dateien werden geladen…"
+      "loading": "Dateien werden geladen…",
+      "chats": "Chats",
+      "prs": "Pull Requests",
+      "prOpen": "Offen"
     },
     "attach": {
       "button": "Dateien anhängen",
       "remove": "{{name}} entfernen",
-      "type": "Nur Bilder, .md und PDF können angehängt werden",
+      "type": "Nur Bilder, PDF und Textdateien lassen sich einfügen oder ablegen. Füge andere Dateien mit der Schaltfläche zum Anhängen hinzu.",
       "tooBig": "{{name}} ist größer als {{limit}}",
-      "tooMany": "Bis zu 10 Dateien pro Nachricht",
+      "tooMany": "Bis zu 100 Dateien pro Nachricht",
       "elsewhere": "auf einem anderen Gerät angehängt",
       "open": "Bild öffnen",
       "pages": "{{name}} hat mehrere Seiten und kann nicht als ein Bild gesendet werden",
       "convertFailed": "{{name}} konnte nicht in JPEG umgewandelt werden. Das Bild ist möglicherweise beschädigt",
-      "convertTooBig": "{{name}} ist zu groß zum Umwandeln (über 64 MB)"
+      "convertTooBig": "{{name}} ist zu groß zum Umwandeln (über 64 MB)",
+      "inPlace": "wird aus seinem Ordner geöffnet",
+      "inPlaceHint": "Der Agent öffnet die Datei dort, wo sie liegt",
+      "more": "und {{n}} weitere"
     },
     "moreModels": "Weitere Modelle",
     "switchTitle": "Konto oder Anbieter wechseln",

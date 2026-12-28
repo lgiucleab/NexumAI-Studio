@@ -131,12 +131,14 @@
       "package": "Mettez-la à jour avec votre gestionnaire de paquets."
     },
     "attachment": {
-      "type": "Seuls les images, les .md et les PDF peuvent être joints.",
-      "too_big": "Une pièce jointe dépasse la limite de taille (images 5 Mo, PDF 32 Mo, .md 1 Mo).",
-      "too_many": "Jusqu'à 10 fichiers par message.",
-      "outside": "NexumAI Studio ne joint pas les fichiers du dossier de réglages propre à un CLI.",
+      "type": "Seuls les images, PDF et fichiers texte peuvent être joints ici, et un fichier doit correspondre à son nom.",
+      "too_big": "Une pièce jointe dépasse la taille maximale (images 5 Mo, PDF 32 Mo, texte 1 Mo).",
+      "too_many": "Cela fait trop de fichiers pour un seul message.",
+      "outside": "NexumAI Studio ne joint pas les fichiers pouvant contenir des mots de passe ou des clés, comme les fichiers .env ou les réglages d’un CLI.",
       "failed": "La pièce jointe n'a pas pu être enregistrée.",
-      "missing": "Un fichier joint a été déplacé ou supprimé. Joignez-le à nouveau."
+      "missing": "Un fichier joint a été déplacé ou supprimé. Joignez-le à nouveau.",
+      "too_much": "Les images d’un message peuvent faire 80 Mo au total au maximum.",
+      "remote": "Cette conversation s’exécute sur un autre ordinateur : seuls les images, PDF et fichiers texte jusqu’à 1 Mo peuvent être joints."
     },
     "phone": {
       "sign_in": "Connectez-vous d'abord à votre compte NexumAI.",
@@ -1267,19 +1269,25 @@
       "notRepo": "Les fichiers apparaissent ici quand le projet est un dépôt git.",
       "noMatch": "Aucun résultat.",
       "skill": "skill",
-      "loading": "Chargement des fichiers…"
+      "loading": "Chargement des fichiers…",
+      "chats": "Conversations",
+      "prs": "Pull requests",
+      "prOpen": "Ouverte"
     },
     "attach": {
       "button": "Joindre des fichiers",
       "remove": "Retirer {{name}}",
-      "type": "Seuls les images, les .md et les PDF peuvent être joints",
+      "type": "Seuls les images, PDF et fichiers texte peuvent être collés ou déposés. Ajoutez les autres fichiers avec le bouton pour joindre des fichiers.",
       "tooBig": "{{name}} dépasse {{limit}}",
-      "tooMany": "Jusqu'à 10 fichiers par message",
+      "tooMany": "Jusqu’à 100 fichiers par message",
       "elsewhere": "joint sur un autre appareil",
       "open": "Ouvrir l'image",
       "pages": "{{name}} a plusieurs pages, il ne peut donc pas être envoyé comme une seule image",
       "convertFailed": "{{name}} n'a pas pu être converti en JPEG. L'image est peut-être endommagée",
-      "convertTooBig": "{{name}} est trop volumineux pour être converti (plus de 64 Mo)"
+      "convertTooBig": "{{name}} est trop volumineux pour être converti (plus de 64 Mo)",
+      "inPlace": "ouvert depuis son dossier",
+      "inPlaceHint": "L’agent l’ouvre là où il se trouve",
+      "more": "et {{n}} de plus"
     },
     "moreModels": "Plus de modèles",
     "switchTitle": "Changer de compte ou de fournisseur",

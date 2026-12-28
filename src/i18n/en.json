@@ -131,12 +131,14 @@
       "package": "Update it with your package manager."
     },
     "attachment": {
-      "type": "Only images, .md and PDF can be attached.",
-      "too_big": "An attachment is over the size limit (images 5 MB, PDF 32 MB, .md 1 MB).",
-      "too_many": "Up to 10 files per message.",
-      "outside": "NexumAI Studio doesn't attach files from a CLI's own settings folder.",
+      "type": "Only pictures, PDF and text files can be attached here, and a file must be what its name says.",
+      "too_big": "An attachment is over the size limit (images 5 MB, PDF 32 MB, text 1 MB).",
+      "too_many": "These are too many files for one message.",
+      "outside": "NexumAI Studio doesn’t attach files that can hold passwords or keys, such as .env files or a CLI’s own settings.",
       "failed": "The attachment couldn't be saved.",
-      "missing": "An attached file was moved or deleted. Attach it again."
+      "missing": "An attached file was moved or deleted. Attach it again.",
+      "too_much": "The pictures of one message can be 80 MB together at most.",
+      "remote": "This chat runs on another computer, so only pictures, PDF and text files up to 1 MB can be attached."
     },
     "phone": {
       "sign_in": "Sign in to your NexumAI account first.",
@@ -1267,19 +1269,25 @@
       "notRepo": "Files appear here when the project is a git repository.",
       "noMatch": "Nothing matches.",
       "skill": "skill",
-      "loading": "Loading files…"
+      "loading": "Loading files…",
+      "chats": "Chats",
+      "prs": "Pull requests",
+      "prOpen": "Open"
     },
     "attach": {
       "button": "Attach files",
       "remove": "Remove {{name}}",
-      "type": "Only images, .md and PDF can be attached",
+      "type": "Only pictures, PDF and text files can be pasted or dropped. Add other files with the Attach files button.",
       "tooBig": "{{name}} is larger than {{limit}}",
-      "tooMany": "Up to 10 files per message",
+      "tooMany": "Up to 100 files per message",
       "elsewhere": "attached on another device",
       "open": "Open image",
       "pages": "{{name}} has several pages, so it can't be sent as one image",
       "convertFailed": "{{name}} couldn't be converted to JPEG. The image may be damaged",
-      "convertTooBig": "{{name}} is too large to convert (over 64 MB)"
+      "convertTooBig": "{{name}} is too large to convert (over 64 MB)",
+      "inPlace": "opened from its folder",
+      "inPlaceHint": "The agent opens it where it is",
+      "more": "and {{n}} more"
     },
     "moreModels": "More models",
     "switchTitle": "Switch account or provider",

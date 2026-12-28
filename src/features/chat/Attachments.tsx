@@ -14,7 +14,8 @@ import { fileSize } from '../../lib/format'
 import { toastError } from '../../lib/toast'
 
 const MB = 1024 * 1024
-/** Supported extensions with their type and size limit (as in `attachments.rs`). */
+/** Files with a type of their own and its size limit (as in `attachments.rs`); any other is text, or
+ * stays where it is for the agent to open. */
 const KINDS: Record<string, { mime: string; limit: number; label: string }> = {
   png: { mime: 'image/png', limit: 5 * MB, label: '5 MB' },
   jpg: { mime: 'image/jpeg', limit: 5 * MB, label: '5 MB' },
@@ -25,7 +26,11 @@ const KINDS: Record<string, { mime: string; limit: number; label: string }> = {
   pdf: { mime: 'application/pdf', limit: 32 * MB, label: '32 MB' }
 }
 /** Most attachments in one message. */
-export const MAX_ATTACHMENTS = 10
+export const MAX_ATTACHMENTS = 100
+/** Chips shown before "and N more". */
+const FIRST = 8
+/** What a file without a type of its own is called until the backend looks at it. */
+const TEXT = { mime: 'text/plain', limit: MB }
 
 /** A file waiting in the composer. `preview` is an object URL for pasted or dropped images. */
 export type Pending = {
@@ -47,8 +52,9 @@ export const freePreviews = (files: Pending[]) =>
 /** The file name at the end of a path (either separator). */
 export const baseName = (path: string) => path.split(/[\\/]/).pop() ?? path
 
-/** The kind of a file name, or undefined when it can't be attached. */
-const kindOf = (name: string) => KINDS[name.split('.').pop()?.toLowerCase() ?? '']
+/** The kind of a file name, if it has one of its own. */
+const kindOf = (name: string): { mime: string; limit: number; label: string } | undefined =>
+  KINDS[name.split('.').pop()?.toLowerCase() ?? '']
 
 /**
  * Turns a pasted or dropped file into a pending attachment (a HEIC/HEIF or TIFF
@@ -69,12 +75,13 @@ export async function fromFile(
     const key = { pages: 'pages', tooBig: 'convertTooBig', failed: 'convertFailed' }[reason]
     return { error: `chat.attach.${key}`, values: { name: file.name } }
   }
-  const kind = kindOf(file.name)
-  if (!kind) {
-    return { error: 'chat.attach.type' }
-  }
+  const own = kindOf(file.name)
+  const kind = own ?? TEXT
   if (file.size > kind.limit) {
-    return { error: 'chat.attach.tooBig', values: { name: file.name, limit: kind.label } }
+    // Only its bytes came, not where it is: one that is no text can't be opened there.
+    return own
+      ? { error: 'chat.attach.tooBig', values: { name: file.name, limit: own.label } }
+      : { error: 'chat.attach.type' }
   }
   let path: string
   try {
@@ -88,11 +95,10 @@ export async function fromFile(
   return { name: file.name, mime: kind.mime, source: { path }, preview, size: file.size }
 }
 
-/** A picked file from disk (the backend checks its size on send). */
-export function fromPath(path: string): Pending | { error: string } {
+/** A picked file from disk (the backend checks it on send). */
+export function fromPath(path: string): Pending {
   const name = baseName(path)
-  const kind = kindOf(name)
-  return kind ? { name, mime: kind.mime, source: { path } } : { error: 'chat.attach.type' }
+  return { name, mime: (kindOf(name) ?? TEXT).mime, source: { path } }
 }
 
 /** Loads a saved image for display; undefined until loaded or when it can't be read. */
@@ -135,7 +141,7 @@ function Chip(p: {
   onAnnotate?: () => void
   /** Opens it. */
   onOpen?: () => void
-  /** Beside the name: its size. */
+  /** Beside the name: its size, or that it stays where it is. */
   note?: string
 }) {
   const { t } = useTranslation()
@@ -196,6 +202,11 @@ function Chip(p: {
         <>
           <FileIcon className="shrink-0 text-muted-foreground" />
           <span className="max-w-48 shrink-0 truncate">{p.name}</span>
+          {p.note && (
+            <span title={t('chat.attach.inPlaceHint')} className="truncate text-muted-foreground">
+              {p.note}
+            </span>
+          )}
         </>
       )}
       {p.elsewhere && <span className="truncate text-faint">{t('chat.attach.elsewhere')}</span>}
@@ -283,7 +294,16 @@ function PastedChip(p: {
 
 /** A pending file's chip; a picture that came without a preview is read from its file. */
 function PendingChip(p: { a: Pending; onRemove: () => void; onAnnotate: (url: string) => void }) {
+  const { t } = useTranslation()
   const { a } = p
+  const path = 'path' in a.source && a.mime === TEXT.mime ? a.source.path : undefined
+  const [inPlace, setInPlace] = useState(false)
+  useEffect(() => {
+    if (path) {
+      // One that can't be read says so when it is sent.
+      api.attachmentsInPlace(path).then(setInPlace, () => {})
+    }
+  }, [path])
   const saved = useSavedImage(!a.preview && 'path' in a.source ? a.source.path : undefined, a.mime)
   const image = a.preview ?? saved
   return (
@@ -291,6 +311,7 @@ function PendingChip(p: { a: Pending; onRemove: () => void; onAnnotate: (url: st
       name={a.name}
       mime={a.mime}
       image={image}
+      note={inPlace ? t('chat.attach.inPlace') : undefined}
       onRemove={p.onRemove}
       onAnnotate={image ? () => p.onAnnotate(image) : undefined}
     />
@@ -306,12 +327,15 @@ export function PendingChips(p: {
   /** Opens a picture (its URL) to put notes on it. */
   onAnnotate: (index: number, url: string) => void
 }) {
+  const { t } = useTranslation()
+  const [all, setAll] = useState(false)
   if (p.items.length === 0) {
     return null
   }
+  const shown = all ? p.items : p.items.slice(0, FIRST)
   return (
-    <div className="flex flex-wrap gap-1.5 pb-1.5">
-      {p.items.map((a, i) =>
+    <div className="flex max-h-48 flex-wrap gap-1.5 overflow-y-auto pb-1.5">
+      {shown.map((a, i) =>
         a.name === PASTED && 'path' in a.source ? (
           <PastedChip
             key={`${i}-${a.name}`}
@@ -328,6 +352,11 @@ export function PendingChips(p: {
             onAnnotate={(url) => p.onAnnotate(i, url)}
           />
         )
+      )}
+      {p.items.length > shown.length && (
+        <Button size="sm" variant="ghost" onClick={() => setAll(true)}>
+          {t('chat.attach.more', { n: p.items.length - shown.length })}
+        </Button>
       )}
     </div>
   )
