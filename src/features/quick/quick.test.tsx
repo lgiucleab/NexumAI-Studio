@@ -9,6 +9,7 @@ vi.mock('../terminals/registry', () => ({
   terminals: { subscribe: () => () => {}, type: typed, focus: vi.fn(), isRunning: () => false }
 }))
 
+const { useKeys } = await import('../../lib/keyboard/shortcuts')
 const { default: en } = await import('../../i18n/en.json')
 const { useApp, initialState } = await import('../../stores/app')
 const { TooltipProvider } = await import('../../components/ui/tooltip')
@@ -148,4 +149,15 @@ test("in a terminal's menu a command is typed there and a prompt opens its chat"
   runInTerminal('terminal:t1', review)
   expect(runCommand).toHaveBeenCalledWith('c2')
   expect(typed).toHaveBeenCalledTimes(1)
+})
+
+test("a command's key runs it once, and never one of another project", async () => {
+  useKeys.setState({ changed: { 'quick:c1': 'CmdOrCtrl+Alt+T', 'quick:c9': 'CmdOrCtrl+Alt+U' } })
+  render(<QuickCommandDialog />)
+  const held = { ctrlKey: true, altKey: true }
+  fireEvent.keyDown(window, { key: 't', code: 'KeyT', ...held })
+  fireEvent.keyDown(window, { key: 't', code: 'KeyT', repeat: true, ...held })
+  fireEvent.keyDown(window, { key: 'u', code: 'KeyU', ...held })
+  expect(runCommand.mock.calls).toEqual([['c1']])
+  useKeys.setState({ changed: {} })
 })

@@ -39,7 +39,10 @@ import { Checkbox } from '../../components/ui/checkbox'
 import { Tip } from '../../components/ui/tooltip'
 import { LinkChip } from '../links/LinkMark'
 import type { DraftLink } from '../../stores/app'
-import { loadModels, modelsOf, useModels } from '../../stores/models'
+import type { KeptDraft } from '../../lib/api'
+import { useKeptDrafts } from '../../stores/keptDrafts'
+import { loadModels, modelsOf, useModelNames, useModels, useStars } from '../../stores/models'
+import { KeptDrafts } from './KeptDrafts'
 import { useSetup } from '../../stores/setup'
 import { cn } from '../../lib/cn'
 import { hostOf } from '../../lib/place'
@@ -49,6 +52,7 @@ import {
   freePreviews,
   fromPath,
   MAX_ATTACHMENTS,
+  PASTED,
   PendingChips,
   type Pending
 } from './Attachments'
@@ -69,7 +73,7 @@ import {
   type Token
 } from './mentions'
 import { ModelMenu } from './ModelMenu'
-import { displayModel } from './modelName'
+import { defaultModel, displayModel } from './modelName'
 import { OptionPill, type Choice } from './OptionPill'
 import { planModeOf, takeCommand, type OwnCommand } from './ownCommands'
 import { excerptOf, withQuote, type ReplyTarget } from './reply'
@@ -181,6 +185,8 @@ export type ComposerProps = {
   sent?: string[]
   /** The model id the CLI last reported, if any ("claude-opus-5-5"). */
   reportedModel?: string | null
+  /** The project whose saved drafts ⌘S adds to; without it the box has none. */
+  draftsFor?: string
   /** The accounts "More models" offers. */
   targets?: SwitchTarget[]
   /** Hands to one of `targets`, with a model if picked; absent = none can be picked now. */
@@ -211,11 +217,15 @@ const KNOWN_MODES: Partial<Record<ClientKind, string[]>> = {
 /** CLI modes that skip every question, left out as Claude's is. */
 const SKIPS = /yolo|bypass|full.?access|autopilot|dont.?ask|danger/i
 
+/** From this many bytes on, pasted text becomes a file. */
+const LONG_PASTE = 32 * 1024
+
 /** The composer. */
 export function Composer(p: ComposerProps) {
   const { t } = useTranslation()
   const otherKeys = useKeyText('sendOther')
   const [text, setText] = useState(p.initialText ?? '')
+  const [draftsOpen, setDraftsOpen] = useState(false)
   const box = useRef<HTMLTextAreaElement>(null)
   // One state for both, so a refusal decided while adding can't be lost.
   const [{ pending, attachError }, setAttached] = useState<{
@@ -247,6 +257,21 @@ export function Composer(p: ComposerProps) {
     setEdited(null)
     setText(edited.text)
     setAttached({ pending: edited.pending, attachError: null })
+  }
+  /** Puts what the box holds aside; false when it couldn't be saved, and the box keeps it. */
+  async function putAside(): Promise<boolean> {
+    if (text.trim() === '' && pending.length === 0) {
+      return true
+    }
+    const files = pending.flatMap((a) => ('path' in a.source ? [a.source.path] : []))
+    if (!(await useKeptDrafts.getState().keep(p.draftsFor!, text, files))) {
+      return false
+    }
+    // What was typed or attached while it was saved stays.
+    setText((now) => (now === text ? '' : now))
+    setAttached((now) => ({ ...now, pending: now.pending.filter((a) => !pending.includes(a)) }))
+    freePreviews(pending)
+    return true
   }
   const editingId = editing?.id
   useEffect(() => {
@@ -375,6 +400,11 @@ export function Composer(p: ComposerProps) {
 
   const client = p.account?.client ?? 'claude'
   const known = useModels((s) => s[p.account?.id ?? ''])
+  const stars = useStars()
+  // The button shows a new name at once.
+  useModelNames()
+  // Back on the default, what the CLI reported last is still the model picked before.
+  const [outdated, setOutdated] = useState<string | null>(null)
   // Claude's options are known here; every other CLI reports its own.
   const fromCli = client !== 'claude'
   const cliModes = (p.cliOptions?.modes ?? KNOWN_MODES[client] ?? []).filter((m) => !SKIPS.test(m))
@@ -576,6 +606,23 @@ export function Composer(p: ComposerProps) {
     }
     void attach(all.filter((f) => !f.type.startsWith('video/')).map(stagedFrom))
   }
+  // ⇧ held with V: that paste stays text.
+  const asText = useRef(false)
+  /** Turns a long pasted text into a file; false leaves the paste to the box. */
+  function takeText(said: string, at: { selectionStart: number; selectionEnd: number }): boolean {
+    const file = new File([said], PASTED, { type: 'text/markdown' })
+    const fits = file.size >= LONG_PASTE && file.size <= 1024 * 1024
+    if (asText.current || !fits || pending.length >= MAX_ATTACHMENTS) {
+      return false
+    }
+    const { selectionStart: from, selectionEnd: to } = at
+    void stagedFrom(file).then((made) =>
+      'error' in made
+        ? setText((now) => now.slice(0, from) + said + now.slice(to))
+        : attach([Promise.resolve(made)])
+    )
+    return true
+  }
   /** Closes the notes; a video's URL was made for them. */
   function closeNotes() {
     if (annotating?.source.video) {
@@ -721,13 +768,22 @@ export function Composer(p: ComposerProps) {
     // Before the CLI has reported its list, trust the stored value.
     list === undefined || (v !== null && list.includes(v)) ? v : null
   /** Menu choices from a list of values. */
-  const choices = <V,>(values: readonly V[], label: (v: V) => string): Choice<V>[] =>
-    values.map((value) => ({ value, label: label(value) }))
+  const choices = <V extends string | null>(
+    values: readonly V[],
+    label: (v: V) => string
+  ): Choice<V>[] =>
+    values.map((value) => ({
+      value,
+      label: label(value),
+      // An agent's own modes have no sentence of ours.
+      about: t(`chat.options.about.${client}.${value ?? 'own'}`, { defaultValue: '' })
+    }))
   const model = fromCli ? offered(p.options.model, p.cliOptions?.models) : p.options.model
+  const reported = model === null && p.reportedModel === outdated ? null : p.reportedModel
   const stops = effortStops(client)
   // Its CLI's own list; before that was asked, what this chat's CLI named, else the built-in one.
   const named = fromCli ? p.cliOptions?.models : undefined
-  const modelList = modelsOf(client, known ?? (named && { main: named, more: [] }))
+  const modelList = modelsOf(client, known ?? (named && { main: named, more: [] }), stars)
   const savedLevel = stops ? levelFromStored(stops, p.options.effort) : ''
   // The pill follows the drag; the slider gets only the saved level, or it would see the
   // dragged level as already committed and never report the release.
@@ -800,6 +856,11 @@ export function Composer(p: ComposerProps) {
         <PendingChips
           items={pending}
           onRemove={unattach}
+          onText={(index, said) => {
+            unattach(index)
+            setText((now) => [now.trimEnd(), said].filter(Boolean).join('\n\n'))
+            box.current?.focus()
+          }}
           onAnnotate={(index, url) =>
             setAnnotating({ source: { name: pending[index].name, url, video: false }, index })
           }
@@ -815,7 +876,8 @@ export function Composer(p: ComposerProps) {
           onPaste={(e) => {
             const files = e.clipboardData?.files
             if (!files || files.length === 0) {
-              if (p.link?.onPaste(e.clipboardData?.getData('text/plain') ?? '')) {
+              const said = e.clipboardData?.getData('text/plain') ?? ''
+              if (p.link?.onPaste(said) || takeText(said, e.currentTarget)) {
                 e.preventDefault()
               }
               return
@@ -835,8 +897,18 @@ export function Composer(p: ComposerProps) {
           }}
           onBlur={() => setFocused(false)}
           onKeyDown={(e) => {
+            asText.current = e.shiftKey && e.key.toLowerCase() === 'v'
             // Keys inside an IME composition belong to the IME (picking a candidate).
             if (e.nativeEvent.isComposing) {
+              return
+            }
+            if (p.draftsFor && !editing && pressed('saveDraft', e.nativeEvent)) {
+              e.preventDefault()
+              if (canSend) {
+                void putAside()
+              } else {
+                setDraftsOpen(true)
+              }
               return
             }
             if (menu && e.key === 'Escape') {
@@ -933,6 +1005,7 @@ export function Composer(p: ComposerProps) {
                     client === 'open_code' ? cliModes : [null, ...cliModes],
                     cliModeLabel
                   )}
+                  value={offered(mode, cliModes) ?? (client === 'open_code' ? 'build' : null)}
                   onPick={setMode}
                 />
               )
@@ -941,6 +1014,7 @@ export function Composer(p: ComposerProps) {
                 label={pillLabel(mode, modeLabel(mode))}
                 heading={t('chat.options.mode')}
                 choices={choices(MODES, modeLabel)}
+                value={p.options.permissionMode as (typeof MODES)[number]}
                 onPick={setMode}
               />
             )}
@@ -950,6 +1024,24 @@ export function Composer(p: ComposerProps) {
                 icon={<ClipboardList aria-hidden className="size-3" />}
                 off={t('chat.own.planOff')}
                 onOff={() => setMode(beforePlan)}
+              />
+            )}
+            {p.draftsFor && !editing && (
+              <KeptDrafts
+                open={draftsOpen}
+                onOpenChange={setDraftsOpen}
+                onUse={async (d: KeptDraft) => {
+                  setDraftsOpen(false)
+                  if (await putAside()) {
+                    setText(d.text)
+                    setAttached({
+                      pending: d.files.map(fromPath).filter((f) => 'source' in f),
+                      attachError: null
+                    })
+                    void useKeptDrafts.getState().forget(d.id)
+                    box.current?.focus()
+                  }
+                }}
               />
             )}
             <DictationChip d={dictation} />
@@ -994,7 +1086,7 @@ export function Composer(p: ComposerProps) {
                   t('chat.handOff.working')
                 ) : (
                   <>
-                    {displayModel(model, p.reportedModel)}
+                    {model === null ? defaultModel(reported) : displayModel(model, reported)}
                     {stops && (
                       <span className="text-muted-foreground">{t(`effort.levels.${level}`)}</span>
                     )}
@@ -1006,7 +1098,13 @@ export function Composer(p: ComposerProps) {
               models={[null, ...modelList.main]}
               more={modelList.more}
               model={model}
-              onModel={(m) => p.onOptions({ model: m })}
+              reported={model === null ? reported : null}
+              onModel={(m) => {
+                if (model !== null) {
+                  setOutdated(p.reportedModel ?? null)
+                }
+                p.onOptions({ model: m })
+              }}
               stops={stops}
               effort={savedLevel}
               onEffortInput={setLiveEffort}

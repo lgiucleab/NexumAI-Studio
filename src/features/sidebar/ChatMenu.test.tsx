@@ -1,5 +1,5 @@
 /** Tests for the chat right-click menu: its items, its letter keys and the delete question. */
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 
 vi.mock('../terminals/registry', () => ({
@@ -16,6 +16,7 @@ const { default: en } = await import('../../i18n/en.json')
 const updateSession = vi.fn(async () => {})
 const deleteSessions = vi.fn(async () => {})
 const sleep = vi.fn(async () => {})
+const writeTitle = vi.fn(async () => {})
 
 beforeEach(() => {
   updateSession.mockClear()
@@ -30,7 +31,8 @@ beforeEach(() => {
     sessions: { p1: [session('s1', { worktreePath: '/w' })] },
     updateSession,
     deleteSessions,
-    sleep
+    sleep,
+    writeTitle
   })
 })
 
@@ -71,6 +73,13 @@ test('the menu is short: ten items at most, the rest under Organize and More', (
   for (const name of [en.chatMenu.openPr, en.chatMenu.fork, en.chatMenu.keepAwake]) {
     expect(screen.getByRole('menuitem', { name })).toBeInTheDocument()
   }
+})
+
+test('More has a new title written by the agent', () => {
+  openMenu()
+  sub(en.chatMenu.more)
+  fireEvent.click(screen.getByRole('menuitem', { name: en.chatMenu.writeTitle }))
+  expect(writeTitle).toHaveBeenCalledWith('s1')
 })
 
 test('P pins the chat and closes the menu', () => {
@@ -188,4 +197,15 @@ test('several selected chats share one menu, and an action ends the selection', 
     ['s2', { pinned: true }]
   ])
   expect(useSelection.getState().ids).toEqual([])
+})
+
+test('Snooze puts the chat away for the time picked; a snoozed one can be woken', () => {
+  openMenu()
+  sub(en.chatMenu.snooze)
+  fireEvent.click(screen.getByRole('menuitem', { name: en.chatMenu.snoozeFor.wake }))
+  expect(updateSession).toHaveBeenLastCalledWith('s1', { snoozedUntil: 8.64e15 })
+  cleanup()
+  openMenu({ snoozedUntil: 8.64e15 })
+  fireEvent.click(screen.getByRole('menuitem', { name: en.chatMenu.unsnooze }))
+  expect(updateSession).toHaveBeenLastCalledWith('s1', { snoozedUntil: null })
 })

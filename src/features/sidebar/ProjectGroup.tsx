@@ -170,13 +170,14 @@ function Counts({ projectId }: { projectId: string }) {
 }
 
 /**
- * The "Settled N ›" row that folds a project's old sessions (or, with
- * `label`, its archived ones). Clicking it shows them; they stay open until
+ * The "Settled N" row that folds a project's old sessions (or, with
+ * `label`, others). Clicking it shows them; they stay open until
  * clicked again.
  */
-export function SettledFold({ rows, label }: { rows: ReactNode[]; label?: string }) {
+export function SettledFold(props: { rows: ReactNode[]; label?: string; open?: boolean }) {
+  const { rows, label } = props
   const { t } = useTranslation()
-  const [shown, setShown] = useState(false)
+  const [shown, setShown] = useState(!!props.open)
   if (rows.length === 0) {
     return null
   }
@@ -186,8 +187,9 @@ export function SettledFold({ rows, label }: { rows: ReactNode[]; label?: string
         type="button"
         onClick={() => setShown(!shown)}
         aria-expanded={shown}
-        className="mx-2 my-px flex w-[calc(100%-16px)] items-center rounded-[7px] px-2.5 py-1 text-left text-[13px] text-faint hover:bg-default/60"
+        className="mx-2 my-px flex w-[calc(100%-16px)] items-center gap-1 rounded-[7px] px-1.5 py-1 text-left text-[13px] text-faint hover:bg-default/60"
       >
+        <ChevronIcon className={cn('transition-transform', shown && 'rotate-90')} />
         {label ?? t('sidebar.settled', { count: rows.length })}
       </button>
       {shown && rows}

@@ -142,6 +142,8 @@ enum Place {
     Folder(PathBuf),
     /// A repository without any checked-out file, and the plugin's folder in it.
     Repo(tempfile::TempDir, PathBuf),
+    /// One file with everything in it, as the app saves a theme.
+    File(String),
 }
 
 impl Place {
@@ -149,6 +151,7 @@ impl Place {
     async fn read(&self, file: &str) -> Option<String> {
         let file = inside(file)?;
         match self {
+            Self::File(text) => (file.as_os_str() == MANIFESTS[0]).then(|| text.clone()),
             Self::Folder(root) => {
                 let root = root.canonicalize().ok()?;
                 let path = root.join(file).canonicalize().ok()?;
@@ -257,6 +260,120 @@ async fn json(place: &Place, file: &str) -> Option<Value> {
     serde_json::from_str(&place.read(file).await?).ok()
 }
 
+/// JSON with VS Code's comments and commas at the end of a list, as plain JSON.
+fn plain(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text.trim_start_matches('\u{feff}').chars().peekable();
+    let mut quoted = false;
+    while let Some(c) = rest.next() {
+        match (c, rest.peek()) {
+            ('\\', Some(_)) if quoted => {
+                out.push(c);
+                out.extend(rest.next());
+                continue;
+            }
+            ('"', _) => quoted = !quoted,
+            ('/', Some('/')) if !quoted => {
+                while rest.next_if(|c| *c != '\n').is_some() {}
+                continue;
+            }
+            ('/', Some('*')) if !quoted => {
+                rest.next();
+                let mut last = ' ';
+                for c in rest.by_ref() {
+                    if last == '*' && c == '/' {
+                        break;
+                    }
+                    last = c;
+                }
+                continue;
+            }
+            (']' | '}', _) if !quoted => {
+                let end = out.trim_end().len();
+                if out[..end].ends_with(',') {
+                    out.truncate(end - 1);
+                }
+            }
+            _ => {}
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// VS Code's names for the colors we use, the best first.
+const VS_CODE: [(&str, &[&str]); 11] = [
+    ("background", &["editor.background"]),
+    ("foreground", &["editor.foreground", "foreground"]),
+    ("card", &["sideBar.background", "editorWidget.background"]),
+    ("sidebar", &["sideBar.background"]),
+    ("popover", &["menu.background", "editorWidget.background"]),
+    (
+        "muted-foreground",
+        &["descriptionForeground", "tab.inactiveForeground"],
+    ),
+    ("border", &["panel.border", "sideBar.border"]),
+    ("primary", &["button.background", "focusBorder"]),
+    ("primary-foreground", &["button.foreground"]),
+    ("ring", &["focusBorder"]),
+    ("text-link", &["textLink.foreground"]),
+];
+
+/// A VS Code theme file as one of ours; what it leaves out is as in the app's own.
+fn vs_code(file: &str, v: &Value) -> Option<PluginTheme> {
+    if !v["colors"].is_object() && !v["tokenColors"].is_array() {
+        return None;
+    }
+    let light = v["type"] == "light" || v["type"] == "hcLight";
+    let (mode, background, foreground) = match light {
+        true => (Mode::Light, "#ffffff", "#0a0a0a"),
+        false => (Mode::Dark, "#0c0b0a", "#f0f0f0"),
+    };
+    let mut own = BTreeMap::from([
+        ("background".to_string(), background.to_string()),
+        ("foreground".to_string(), foreground.to_string()),
+    ]);
+    own.extend(VS_CODE.iter().filter_map(|(name, theirs)| {
+        let found = theirs.iter().find_map(|t| color(&v["colors"][*t]))?;
+        Some((name.to_string(), found))
+    }));
+    let terminal = v["colors"].as_object().into_iter().flatten();
+    let terminal = terminal.filter_map(|(name, v)| {
+        // `terminal.ansiBrightRed` is `brightRed`.
+        let name = name.strip_prefix("terminal.ansi")?;
+        let first = name.chars().next()?.to_ascii_lowercase();
+        let fine = name.chars().all(|c| c.is_ascii_alphabetic());
+        fine.then_some((format!("{first}{}", &name[1..]), color(v)?))
+    });
+    Some(PluginTheme {
+        name: line(&v["name"]).or_else(|| line(&file.into()))?,
+        mode,
+        colors: own,
+        code: code(&v["tokenColors"]),
+        terminal: terminal.collect(),
+    })
+}
+
+/// The themes in a file the user picked: one the app saved, or a VS Code theme.
+#[tauri::command]
+pub async fn theme_file_read(name: String, text: String) -> Result<ThemePlugin, ApiError> {
+    if text.len() as u64 > MAX_BYTES {
+        return Err(ThemeError::NoTheme.into());
+    }
+    let text = plain(&text);
+    let v: Value = serde_json::from_str(&text).map_err(|_| ThemeError::NoTheme)?;
+    if v["contributes"].is_object() {
+        return Ok(read(&Place::File(text), name, None).await?);
+    }
+    let theme = vs_code(&name, &v).ok_or(ThemeError::NoTheme)?;
+    Ok(ThemePlugin {
+        name: theme.name.clone(),
+        author: None,
+        source: name,
+        themes: vec![theme],
+    })
+}
+
 /// Reads the themes of the plugin in `place`.
 async fn read(
     place: &Place,
@@ -280,10 +397,15 @@ async fn read(
         .flatten()
         .take(MAX_THEMES)
     {
-        let (Some(name), Some(file)) = (line(&entry["title"]), entry["path"].as_str()) else {
+        let Some(name) = line(&entry["title"]) else {
             continue;
         };
-        let Some(theme) = json(place, file).await else {
+        // A theme is a file of its own, or all in the manifest.
+        let theme = match entry["path"].as_str() {
+            Some(file) => json(place, file).await,
+            None => Some(entry.clone()),
+        };
+        let Some(theme) = theme else {
             continue;
         };
         let mode = match theme["base"].as_str() {
@@ -299,7 +421,7 @@ async fn read(
         let twin = terminals.and_then(|all| all.iter().find(|t| t["id"] == entry["id"]));
         let terminal = match twin.and_then(|t| t["path"].as_str()) {
             Some(file) => json(place, file).await.map(|t| colors(&t["terminal"])),
-            None => None,
+            None => Some(colors(&theme["terminal"])),
         };
         themes.push(PluginTheme {
             name,
@@ -412,6 +534,52 @@ mod tests {
             .await
             .unwrap_err();
         assert_eq!(e.code, "themes.none");
+    }
+
+    #[tokio::test]
+    async fn a_vs_code_file_with_comments_and_few_colors_is_a_whole_theme() {
+        let text = r##"{
+            // A comment, and "quotes" in it.
+            "name": "Night /* not a comment */ // nor this",
+            "type": "dark", /* more */
+            "colors": {
+                "editor.background": "#101418",
+                "terminal.ansiBrightRed": "#ff6666",
+                "terminal.ansiBad.x": "#ff6666",
+                "button.background": "url(https://x.y)",
+            },
+            "tokenColors": [{"scope": "comment", "settings": {"foreground": "#777777"}},],
+        }"##;
+        let found = theme_file_read("night.json".into(), text.into());
+        let found = found.await.unwrap();
+        let theme = &found.themes[0];
+        assert_eq!(theme.name, "Night /* not a comment */ // nor this");
+        assert_eq!(theme.colors["background"], "#101418");
+        assert_eq!(theme.colors["foreground"], "#f0f0f0");
+        assert!(!theme.colors.contains_key("primary"));
+        assert_eq!(theme.terminal.len(), 1);
+        assert_eq!(theme.terminal["brightRed"], "#ff6666");
+        assert_eq!(theme.code[0].color, "#777777");
+        for bad in ["", "[]", "{}", "{\"contributes\": {}}", "{\"a\": \"b"] {
+            let e = theme_file_read("x.json".into(), bad.into()).await;
+            assert_eq!(e.unwrap_err().code, "themes.none", "{bad}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_theme_the_app_saved_is_read_again() {
+        let text = json!({"name": "Mine", "contributes": {"themes": [{
+            "title": "Mine", "base": "light",
+            "tokens": {"background": "#ffffff", "foreground": "#000000"},
+            "tokenColors": [{"scope": ["comment"], "settings": {"foreground": "#777777"}}],
+            "terminal": {"red": "#aa0000"}
+        }]}});
+        let found = theme_file_read("mine.json".into(), text.to_string());
+        let theme = found.await.unwrap().themes.remove(0);
+        assert_eq!((theme.name.as_str(), theme.mode), ("Mine", Mode::Light));
+        assert_eq!(theme.colors["background"], "#ffffff");
+        assert_eq!(theme.terminal["red"], "#aa0000");
+        assert_eq!(theme.code.len(), 1);
     }
 
     #[tokio::test]

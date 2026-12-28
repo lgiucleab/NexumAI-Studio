@@ -55,3 +55,18 @@ test('a click on a line number reports the line and its side', async () => {
   added.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, button: 0 }))
   await waitFor(() => expect(onLine).toHaveBeenCalledWith({ lineNumber: 2, side: 'additions' }))
 })
+
+test('side by side, before and after have a column each, and agent bars stay on the right', async () => {
+  const marks = new Map([[1, 'Written by Claude']])
+  const { container } = render(<DiffView path="a.ts" patch={PATCH} marks={marks} split />)
+  const root = await waitFor(() => {
+    const found = container.querySelector('diffs-container')?.shadowRoot
+    // The unchanged line is there twice.
+    expect(found?.querySelectorAll('[data-line]')).toHaveLength(4)
+    return found!
+  })
+  expect(root.querySelector('[data-diff-type="split"]')).not.toBeNull()
+  const bars = [...root.querySelectorAll('[data-agent-line]')]
+  expect(bars).toHaveLength(1)
+  expect(bars[0]!.closest('[data-deletions]')).toBeNull()
+})

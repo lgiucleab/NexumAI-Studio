@@ -24,6 +24,8 @@ import {
 import { DropdownMenu as M } from 'radix-ui'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Private } from '../../components/Private'
+import { usePrivacy } from '../../lib/privacy'
 import {
   LANGUAGES,
   NATIVE_NAMES,
@@ -77,7 +79,9 @@ export function ProfileMenu({ compact = false }: { compact?: boolean }) {
   const signedIn = useSync((s) => !!s.status?.signedIn)
   useEffect(() => void loadProfile(), [loadProfile])
   useSettingsShortcut()
-  const name = profile?.alias || profile?.name || profile?.email || t('settings.profile.noName')
+  const hide = usePrivacy((s) => s.hide)
+  const name =
+    profile?.alias || profile?.name || (!hide && profile?.email) || t('settings.profile.noName')
   return (
     <M.Root>
       <M.Trigger asChild>
@@ -110,7 +114,9 @@ export function ProfileMenu({ compact = false }: { compact?: boolean }) {
           className={`${LIST} w-[260px]`}
         >
           {profile?.email && (
-            <M.Label className="truncate px-2 py-1 text-[12px] text-faint">{profile.email}</M.Label>
+            <M.Label className="truncate px-2 py-1 text-[12px] text-faint">
+              <Private>{profile.email}</Private>
+            </M.Label>
           )}
           <M.Item className={ITEM} onSelect={() => show()}>
             <SettingsIcon aria-hidden />

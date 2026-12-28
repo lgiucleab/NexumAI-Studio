@@ -29,28 +29,37 @@ const LABEL = 'mb-1 block text-[13px] text-muted-foreground'
 /** The first entry of the known servers: the user types the address. */
 const CUSTOM = 'custom'
 
+/** A server the agents have and Nexum's list doesn't: what they tell of it, and where it is on. */
+export type Found = { name: string; shows: string; on: string[] }
+
 /** The dialog. `server` null adds a new one; `taken` are the names in use. */
 export function McpServerDialog({
   server,
+  found,
   taken,
   onClose,
   onSaved
 }: {
   server: SharedServer | null
+  /** One the user set up in the agents themselves, to be managed here from now on. */
+  found?: Found
   taken: string[]
   onClose: () => void
-  onSaved: () => void
+  /** `added`: the accounts whose agent got the server just now. */
+  onSaved: (name: string, added: string[]) => void
 }) {
   const { t } = useTranslation()
   const accounts = useApp((s) => s.accounts)
   const projects = useApp((s) => s.projects)
-  const [name, setName] = useState(server?.setup.name ?? '')
+  const [name, setName] = useState(server?.setup.name ?? found?.name ?? '')
   const [target, setTarget] = useState(server?.setup.target ?? '')
   const [keys, setKeys] = useState(server?.setup.keys.join(' ') ?? '')
   const [on, setOn] = useState<string[]>(() =>
     server
       ? [...new Set(server.places.map((p) => p.accountId))]
-      : accounts.filter((a) => MCP_CLIENTS.includes(a.client)).map((a) => a.id)
+      : found
+        ? found.on
+        : accounts.filter((a) => MCP_CLIENTS.includes(a.client)).map((a) => a.id)
   )
   // null: every project.
   const [only, setOnly] = useState<string[] | null>(() => {
@@ -65,9 +74,12 @@ export function McpServerDialog({
     target: target.trim(),
     keys: keys.split(/[\s,]+/).filter(Boolean)
   }
+  const has = (id: string) => !!found?.on.includes(id)
   const used = !server && taken.includes(setup.name)
   const ready = setup.name && setup.target && !used && only?.length !== 0
-  const chosen = accounts.filter((a) => on.includes(a.id) && !limitOf(a.client, setup, !!only))
+  const chosen = accounts.filter(
+    (a) => has(a.id) || (on.includes(a.id) && !limitOf(a.client, setup, !!only))
+  )
 
   /** Saves; what a CLI refused is told here, and the rest is kept. */
   const save = async () => {
@@ -77,8 +89,13 @@ export function McpServerDialog({
         chosen.map((a) => a.id),
         only
       )
-      const failed = (await mcpServersSave(setup, places)).filter((r) => !r.ok)
-      onSaved()
+      const results = await mcpServersSave(setup, places, found?.on)
+      const failed = results.filter((r) => !r.ok)
+      const added = chosen.filter((a) => results.some((r) => r.ok && r.accountId === a.id))
+      onSaved(
+        setup.name,
+        added.map((a) => a.id)
+      )
       if (failed.length === 0) {
         onClose()
         return
@@ -98,7 +115,13 @@ export function McpServerDialog({
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent aria-describedby={undefined} className="max-h-[85vh] w-[520px] overflow-auto">
-        <DialogTitle>{server ? setup.name : t('mcp.addTitle')}</DialogTitle>
+        <DialogTitle>
+          {server
+            ? setup.name
+            : found
+              ? t('mcp.manageTitle', { name: found.name })
+              : t('mcp.addTitle')}
+        </DialogTitle>
         <form
           className="flex flex-col gap-4"
           onSubmit={(e) => {
@@ -110,23 +133,30 @@ export function McpServerDialog({
             <p className="font-mono text-[13px] break-all text-muted-foreground">{setup.target}</p>
           ) : (
             <>
-              <Known
-                onPick={(id, url) => {
-                  setName(id)
-                  setTarget(url)
-                }}
-              />
-              <Field
-                label={t('mcp.name')}
-                value={name}
-                onChange={setName}
-                error={used && t('mcp.nameUsed')}
-              />
+              {found ? (
+                <p className="text-[13px] text-muted-foreground">{t('mcp.manageText')}</p>
+              ) : (
+                <>
+                  <Known
+                    onPick={(id, url) => {
+                      setName(id)
+                      setTarget(url)
+                    }}
+                  />
+                  <Field
+                    label={t('mcp.name')}
+                    value={name}
+                    onChange={setName}
+                    error={used && t('mcp.nameUsed')}
+                  />
+                </>
+              )}
               <Field
                 label={t('mcp.target')}
                 value={target}
                 onChange={setTarget}
                 hint={t('mcp.targetHint')}
+                placeholder={found?.shows}
                 code
               />
               <Field
@@ -138,7 +168,8 @@ export function McpServerDialog({
               />
             </>
           )}
-          <fieldset>
+          {/* The agents that have it have it everywhere. */}
+          <fieldset hidden={!!found}>
             <legend className={LABEL}>{t('mcp.projects')}</legend>
             <Tick checked={!only} onChange={(all) => setOnly(all ? null : [])}>
               {t('mcp.allProjects')}
@@ -165,6 +196,7 @@ export function McpServerDialog({
                 setup={setup}
                 someProjects={!!only}
                 checked={on.includes(a.id)}
+                has={has(a.id)}
                 wasOn={!!server?.places.some((p) => p.accountId === a.id)}
                 onChange={(yes) => setOn(yes ? [...on, a.id] : on.filter((id) => id !== a.id))}
               />
@@ -198,6 +230,7 @@ function Field(p: {
   value: string
   onChange: (value: string) => void
   hint?: string
+  placeholder?: string
   error?: string | false
   code?: boolean
 }) {
@@ -212,6 +245,7 @@ function Field(p: {
         id={id}
         className={p.code ? 'font-mono' : undefined}
         value={p.value}
+        placeholder={p.placeholder}
         aria-invalid={!!p.error}
         aria-describedby={note ? `${id}-note` : undefined}
         onChange={(e) => p.onChange(e.target.value)}
@@ -284,6 +318,7 @@ function AccountRow({
   setup,
   someProjects,
   checked,
+  has,
   wasOn,
   onChange
 }: {
@@ -291,18 +326,21 @@ function AccountRow({
   setup: McpSetup
   someProjects: boolean
   checked: boolean
+  /** The user set it up there: it stays as it is. */
+  has: boolean
   wasOn: boolean
   onChange: (yes: boolean) => void
 }) {
   const { t } = useTranslation()
-  const limit = limitOf(account.client, setup, someProjects)
+  const limit = has ? null : limitOf(account.client, setup, someProjects)
   const client = t(`clients.${account.client}`)
   const on = checked && !limit
   return (
     <div>
-      <Tick checked={on} disabled={!!limit} onChange={onChange}>
+      <Tick checked={on} disabled={!!limit || has} onChange={onChange}>
         <span>{client}</span>
         <span className="text-muted-foreground">{account.name}</span>
+        {has && <span className="text-[13px] text-faint">{t('mcp.hasIt')}</span>}
       </Tick>
       {limit === 'noProjects' && (
         <p className="pl-6 text-[13px] text-faint">{t('mcp.noProjects', { client })}</p>

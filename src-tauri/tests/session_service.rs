@@ -5,10 +5,12 @@ mod common;
 
 use nexum_lib::adapters::claude::ClaudeAdapter;
 use nexum_lib::adapters::{AgentAdapter, ClientKind};
-use nexum_lib::events::{AgentEvent, PermissionDecision};
+use nexum_lib::events::{AgentEvent, PermissionDecision, PlanAnswer};
 use nexum_lib::projects::repos::RepoPick;
 use nexum_lib::sessions::fork::Fork;
-use nexum_lib::sessions::service::{CreationProgress, CreationStep, EventSink, SessionService};
+use nexum_lib::sessions::service::{
+    CreationProgress, CreationStep, EventSink, SessionService, Writer,
+};
 use nexum_lib::sessions::{self, NewSession, Session, messages, rules};
 use nexum_lib::storage::Db;
 use nexum_lib::tasks::{TaskKind, TaskState};
@@ -1540,6 +1542,87 @@ async fn stop_cancels_a_one_shot() {
     assert_eq!(e.svc.tasks.list()[0].state, TaskState::Stopped);
 }
 
+/// A chat with one question and its answer, and `title.txt` as what the CLI writes.
+fn titled(e: &Env, title: &str) -> Session {
+    std::fs::write(e._dir.path().join("title.txt"), title).unwrap();
+    let s = e.session();
+    for event in [
+        AgentEvent::UserMessage {
+            text: "the token expires early".into(),
+            attachments: Vec::new(),
+            from: None,
+        },
+        AgentEvent::TextDelta {
+            text: "It is the clock.".into(),
+        },
+    ] {
+        messages::append(&e.db, s.id, "test", &event).unwrap();
+    }
+    s
+}
+
+#[tokio::test]
+async fn write_title_names_the_chat_from_its_messages() {
+    let e = env(&["@title.txt"]);
+    let s = titled(&e, "\n\"Token expires too early\"\nBecause of the clock");
+    e.svc.write_title(s.id).await.unwrap();
+    let title = |id| sessions::get(&e.db, id).unwrap().unwrap().title;
+    assert_eq!(title(s.id), "Token expires too early");
+    let stdin = std::fs::read_to_string(&e.stdin).unwrap();
+    assert!(
+        stdin.contains("the token expires early") && stdin.contains("It is the clock."),
+        "{stdin}"
+    );
+    // A title is a small job: Claude's small model does it.
+    let argv = std::fs::read_to_string(&e.argv).unwrap();
+    assert!(argv.contains("--model haiku"), "{argv}");
+    assert_eq!(e.svc.tasks.list()[0].kind, TaskKind::Title);
+}
+
+#[tokio::test]
+async fn a_title_the_user_typed_meanwhile_stays() {
+    let e = env(&["@title.txt"]);
+    let s = titled(&e, "Written");
+    let rename = async {
+        while e.svc.tasks.list().is_empty() {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        sessions::set_title(&e.db, s.id, "Mine").unwrap();
+    };
+    let (done, ()) = tokio::join!(e.svc.write_title(s.id), rename);
+    done.unwrap();
+    assert_eq!(sessions::get(&e.db, s.id).unwrap().unwrap().title, "Mine");
+}
+
+#[tokio::test]
+async fn the_writing_model_writes_and_the_chats_own_stands_in() {
+    let e = env(&["@title.txt", "@missing.txt", "@title.txt", "@title.txt"]);
+    let s = titled(&e, "Written");
+    let other = accounts::create(&e.db, ClientKind::Claude, "Other", "#fff", None).unwrap();
+    e.svc.set_writer(Some(Writer {
+        account_id: other.id,
+        model: Some("claude-sonnet-5-6".into()),
+    }));
+    e.svc.write_title(s.id).await.unwrap();
+    let argv = std::fs::read_to_string(&e.argv).unwrap();
+    assert!(argv.contains("--model claude-sonnet-5-6"), "{argv}");
+    assert_eq!(e.svc.tasks.list()[0].account_id, Some(other.id));
+
+    // It fails (its fixture is missing), then its account is gone: the chat's own both times.
+    for gone in [false, true] {
+        if gone {
+            accounts::remove(&e.db, other.id).unwrap();
+        }
+        std::fs::write(e._dir.path().join("title.txt"), format!("Own {gone}")).unwrap();
+        std::fs::remove_file(&e.argv).unwrap();
+        e.svc.write_title(s.id).await.unwrap();
+        let argv = std::fs::read_to_string(&e.argv).unwrap();
+        assert!(argv.contains("--model haiku"), "{argv}");
+        let title = sessions::get(&e.db, s.id).unwrap().unwrap().title;
+        assert_eq!(title, format!("Own {gone}"));
+    }
+}
+
 #[tokio::test]
 async fn write_commit_message_without_changes() {
     let e = env(&["commit_message.txt"]);
@@ -1886,6 +1969,52 @@ async fn a_question_waits_for_answers_even_with_an_allow_rule() {
         std::fs::read_to_string(&e.stdin).is_ok_and(|sent| sent.contains(written))
     };
     assert!(wait_for(&got, 10, got_it).await);
+}
+
+#[tokio::test]
+async fn an_approved_plan_leaves_plan_mode_and_no_rule_approves_one() {
+    let e = env(&["@plan.jsonl"]);
+    let s = e.session();
+    let fixture = std::fs::read_to_string(common::claude_fixture("perm_allow.jsonl")).unwrap();
+    // The recording's request, with the input Claude Code 2.1.358 sent for a plan.
+    let lines: Vec<String> = fixture
+        .lines()
+        .map(|l| {
+            let mut v: serde_json::Value = serde_json::from_str(l).unwrap();
+            if v["type"] == "control_request" {
+                v["request"]["tool_name"] = "ExitPlanMode".into();
+                v["request"]["input"] = serde_json::json!({
+                    "plan": "1. Write hey.txt", "planFilePath": "/HOME/.claude/plans/p.md"});
+            }
+            v.to_string()
+        })
+        .collect();
+    std::fs::write(e._dir.path().join("plan.jsonl"), lines.join("\n") + "\n").unwrap();
+    sessions::set_options(&e.db, s.id, None, None, Some("plan".into())).unwrap();
+    rules::add(&e.db, s.project_id, ClientKind::Claude, "ExitPlanMode", "*").unwrap();
+    let (sink, got) = collector();
+    e.svc.send(s.id, "plan it", sink).await.unwrap();
+    let asked = |es: &[AgentEvent]| {
+        es.iter()
+            .any(|e| matches!(e, AgentEvent::PermissionRequest { .. }))
+    };
+    assert!(wait_for(&got, 10, asked).await);
+    assert!(e.svc.waiting(s.id));
+    let id = got
+        .lock()
+        .unwrap()
+        .iter()
+        .find_map(|e| match e {
+            AgentEvent::PermissionRequest { id, .. } => Some(id.clone()),
+            _ => None,
+        })
+        .unwrap();
+    e.svc
+        .answer_plan(s.id, &id, PlanAnswer::StartAcceptingEdits)
+        .await
+        .unwrap();
+    let now = sessions::get(&e.db, s.id).unwrap().unwrap();
+    assert_eq!(now.permission_mode.as_deref(), Some("acceptEdits"));
 }
 
 #[tokio::test]

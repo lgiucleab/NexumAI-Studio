@@ -97,7 +97,9 @@
       "no_method": "管理者権限なしで使えるインストール方法がありません。代わりに手順に従ってください。"
     },
     "gh": {
-      "missing": "GitHub CLI (gh) がインストールされていないか、NexumAI Studio が見つけられません。インストールしてから、NexumAI Studio のターミナルで gh auth login を実行してください。"
+      "missing": "GitHub CLI (gh) がインストールされていないか、NexumAI Studio が見つけられません。インストールしてから、NexumAI Studio のターミナルで gh auth login を実行してください。",
+      "repo_name": "その名前は GitHub で使えません。文字、数字、ハイフン、ピリオド、アンダースコアを使ってください。",
+      "not_pushed": "リポジトリは GitHub に作成されましたが、コミットを送信できませんでした。もう一度送信してください。"
     },
     "profile": {
       "invalid_photo": "そのファイルは NexumAI Studio で使える画像ではありません。"
@@ -216,7 +218,8 @@
     "themes": {
       "address": "https:// で始まり、サインイン情報を含まないアドレスを使ってください。",
       "fetch": "そのリポジトリを読み込めませんでした。アドレスと、git で開けるかを確認してください。",
-      "none": "そこにテーマは見つかりませんでした。"
+      "none": "そこにテーマは見つかりませんでした。",
+      "unreadable": "背景の上で文字が読めないため、追加しませんでした。"
     },
     "skills": {
       "changed": "確認後にスキルが変更されました。もう一度開いてください。",
@@ -278,6 +281,12 @@
     "project": {
       "name": "フォルダー名には使えません。",
       "exists": "そこには同じ名前のフォルダーがすでにあります。"
+    },
+    "drafts": {
+      "full": "保存できる下書きは 100 件までです。先に 1 件削除してください。"
+    },
+    "ports": {
+      "changed": "そのサーバーは一覧のものと変わっています。一覧をもう一度確認してください。"
     }
   },
   "clients": {
@@ -358,7 +367,7 @@
     "back": "戻る",
     "title": "設定",
     "language": "言語",
-    "theme": "テーマ",
+    "theme": "モード",
     "system": "システムに合わせる",
     "dark": "ダーク",
     "light": "ライト",
@@ -465,7 +474,10 @@
         "paneSplit": "ペイン分割：開いているペインの数",
         "settingChanged": "設定の変更：どの設定か（テーマ、言語、システムの SSH を使う）と新しい値",
         "optedIn": "使用状況データをオンにした"
-      }
+      },
+      "hide": "個人情報を隠す",
+      "hideBody": "メール、ペアリングコード、デバイス名、SSH アドレスをクリックするまで隠します。チャットとターミナルは対象外です。",
+      "reveal": "非表示。クリックで表示"
     },
     "browser": {
       "engine": "ブラウザーエンジン",
@@ -543,6 +555,11 @@
       "increase": "文字を大きく",
       "decrease": "文字を小さく",
       "behavior": "エージェントの作業中",
+      "toolDetail": "エージェントの作業内容",
+      "toolDetailDescription": "メッセージから返信までの手順です。エラー、質問、ファイルの変更は常に表示されます。",
+      "toolDetail_hidden": "非表示",
+      "toolDetail_folded": "折りたたむ",
+      "toolDetail_open": "開く",
       "queueFollowUps": "続きのメッセージをキューに入れる",
       "queueFollowUpsDescription": "エージェントの作業中、Enter でメッセージをキューに入れます。オフにすると、実行中のターンに送信します。",
       "continueAfterReset": "使用量の上限がリセットされたらチャットを再開",
@@ -555,7 +572,19 @@
       "stopIdleNever": "しない",
       "look": "チャットの文字",
       "lookHint": "フォント、行の高さ、幅、コントラスト。",
-      "size": "チャットの文字サイズ"
+      "size": "チャットの文字サイズ",
+      "writeTitles": "チャットのタイトルを自動で書く",
+      "writeTitlesDescription": "最初の返答のあと、そのチャットのエージェントが短いタイトルを書きます。プランの使用量を少し使います。自分で入力したタイトルは変わりません。",
+      "writer": "文章用モデル",
+      "writerDescription": "タイトル、コミットメッセージ、プルリクエスト、要約を書きます。変更内容はそのプロバイダーに送信されます。",
+      "writerOwn": "チャットと同じ",
+      "stars": "スター付きモデル",
+      "starsHint": "モデルウィンドウで最初に表示されます。そこでモデルのスターをクリックすると、ここに追加されます。",
+      "starName": "モデル名",
+      "starRename": "名前を変更",
+      "starRenameOf": "{{name}} の名前を変更",
+      "starUp": "{{name}} を上へ",
+      "starDown": "{{name}} を下へ"
     },
     "pet": {
       "title": "ペット",
@@ -679,7 +708,7 @@
       "newKey": "別のキーを使う"
     },
     "themes": {
-      "title": "配色",
+      "title": "テーマ",
       "description": "アプリ、コード、ターミナルのテーマです。",
       "add": "テーマを追加",
       "addDescription": "git リポジトリのアドレス、またはフォルダー。Orca 用のテーマも使えます。",
@@ -695,7 +724,21 @@
       "cannot": "ファイル、チャット、アカウントを読んだり、ネットワークを使ったりはできません。",
       "confirm": "追加",
       "unreadable": "背景の上で文字が読めないため、追加しませんでした。",
-      "hard": "小さい文字の一部が読みにくいテーマです。"
+      "hard": "小さい文字の一部が読みにくいテーマです。",
+      "contrast": "アプリ全体の補助テキストと線のコントラストです。",
+      "mine": "マイテーマ",
+      "mineHint": "変更はすぐに反映されます。「読み込む」は VS Code のテーマファイルにも対応しています。",
+      "import": "読み込む",
+      "export": "書き出す",
+      "weak": "この背景ではこの文字は読みにくいです。",
+      "tooWeak": "この背景ではこの文字を読めません。アプリは最後に読めた配色のままです。",
+      "color": {
+        "background": "背景",
+        "panels": "パネル",
+        "text": "文字",
+        "quiet": "補助テキスト",
+        "accent": "アクセント"
+      }
     },
     "appIcon": {
       "title": "アプリのアイコン",
@@ -757,8 +800,8 @@
     "grid": "2 × 2 グリッド"
   },
   "sidebar": {
-    "settled_one": "整理済み {{count}} ›",
-    "settled_other": "整理済み {{count}} ›",
+    "settled_one": "整理済み {{count}}",
+    "settled_other": "整理済み {{count}}",
     "hide": "サイドバーを隠す",
     "show": "サイドバーを表示",
     "search": "検索",
@@ -798,7 +841,10 @@
     },
     "sideChats_one": "サイドチャット {{count}} 件",
     "sideChats_other": "サイドチャット {{count}} 件",
-    "projects": "プロジェクト",
+    "view": {
+      "project": "プロジェクト別",
+      "latest": "新しい順"
+    },
     "back": {
       "done": "離席中に完了",
       "waits": "あなたを待っています",
@@ -808,7 +854,11 @@
     "needsAnswer": "回答が必要です",
     "working": "作業中…",
     "workingOn": "作業中: {{what}}",
-    "failed": "エラーで停止しました"
+    "failed": "エラーで停止しました",
+    "workingFold_one": "作業中 {{count}}",
+    "workingFold_other": "作業中 {{count}}",
+    "snoozed_one": "スヌーズ中 {{count}}",
+    "snoozed_other": "スヌーズ中 {{count}}"
   },
   "shell": {
     "startupFailed": "NexumAI Studio を起動できませんでした",
@@ -912,7 +962,12 @@
       "timeout": "ポートのスキャンを一時停止しました。スキャンに時間がかかりすぎました。まもなく再試行します。",
       "failed": "このコンピューターではポートのスキャンを利用できません。",
       "running_one": "{{count}} 個のサーバーが稼働中",
-      "running_other": "{{count}} 個のサーバーが稼働中"
+      "running_other": "{{count}} 個のサーバーが稼働中",
+      "stop": "停止",
+      "stopNow": "停止する",
+      "stopCancel": "キャンセル",
+      "stopTitle": "ポート {{port}} の {{name}} を停止しますか？",
+      "stopNote": "実行中の処理はすぐに終了します。"
     },
     "attention": {
       "updates": "アップデート",
@@ -1031,6 +1086,12 @@
     }
   },
   "chat": {
+    "details": {
+      "title": "チャットの詳細",
+      "copyBranch": "ブランチ名をコピー",
+      "commit": "コミット…",
+      "pr": "プルリクエスト {{n}}"
+    },
     "placeholder": "何でも質問できます。@ でファイルを指定、/ でコマンド",
     "send": "送信",
     "stop": "停止",
@@ -1082,6 +1143,20 @@
       "more": "その他の許可方法",
       "answered": "{{decision}}:"
     },
+    "plan": {
+      "title": "プラン",
+      "save": "ファイルに保存",
+      "start": "作業を開始",
+      "startEdits": "開始して編集を許可",
+      "keep": "プランを続ける",
+      "keepMore": "プランを続ける…",
+      "change": "変更してほしい点",
+      "send": "送信",
+      "approved": "プランを承認しました",
+      "changed": "変更を依頼しました: {{message}}",
+      "kept": "プランを続けました",
+      "expired": "期限切れ: 回答の前に CLI が停止しました"
+    },
     "options": {
       "model": "モデル",
       "effort": "エフォート",
@@ -1102,7 +1177,24 @@
       "build": "ビルド",
       "read-only": "読み取り専用",
       "auto": "必要なときに確認",
-      "modelDefault": "既定のモデル"
+      "modelDefault": "既定のモデル",
+      "defaultNamed": "デフォルト ({{name}})",
+      "about": {
+        "claude": {
+          "own": "ファイルの変更やコマンドの実行の前に確認します。",
+          "acceptEdits": "プロジェクト内のファイルは確認なしで変更します。コマンドの前には確認します。",
+          "plan": "読み取りと計画の作成だけを行います。承認するまで何も変更しません。"
+        },
+        "codex": {
+          "own": "Codex の設定に従います。",
+          "read-only": "読み取りのみ。それ以上のことは事前に確認します。",
+          "auto": "プロジェクト内では自動で作業します。外部に触れる前に確認します。"
+        },
+        "open_code": {
+          "build": "OpenCode の設定で許可された範囲で変更とコマンド実行を行います。",
+          "plan": "ファイルを変更せずに読み取りと計画を行います。"
+        }
+      }
     },
     "confirmStop": {
       "title": "今すぐ変更しますか?",
@@ -1325,7 +1417,22 @@
       "browser": "ブラウザを開く"
     },
     "accountPill": "{{client}} · {{name}}",
-    "tryAgain": "もう一度試す"
+    "tryAgain": "もう一度試す",
+    "modelWindow": {
+      "account": "アカウント",
+      "search": "モデルを検索",
+      "star": "{{name}} を先頭に表示",
+      "none": "その名前のモデルはありません"
+    },
+    "drafts": {
+      "button": "下書き",
+      "title": "保存した下書き",
+      "delete": "削除"
+    },
+    "pasted": {
+      "name": "貼り付けたテキスト",
+      "use": "メッセージに入れる"
+    }
   },
   "panes": {
     "terminal": "ターミナル",
@@ -1899,7 +2006,8 @@
       "hand_off": "引き継ぐ",
       "commit_message": "コミットメッセージを作成",
       "side_context": "このチャットについて質問",
-      "pr_details": "プルリクエストを作成"
+      "pr_details": "プルリクエストを作成",
+      "title": "チャットのタイトルを書く"
     },
     "shell": "シェル",
     "quoted": "「{{text}}」",
@@ -2025,7 +2133,12 @@
     "comments_one": "コメント{{count}}件",
     "comments_other": "コメント{{count}}件",
     "delete": "削除",
-    "oddText": "このファイルのテキストは古い形式（UTF-8 以外）のため、保持や取り消しはファイル全体でのみ行えます。"
+    "oddText": "このファイルのテキストは古い形式（UTF-8 以外）のため、保持や取り消しはファイル全体でのみ行えます。",
+    "split": "左右に並べる",
+    "hideTests": "テストファイルを隠す",
+    "search": "変更内を検索",
+    "testsHidden_other": "{{count}} 個のテストファイルを非表示",
+    "testsHidden_one": "{{count}} 個のテストファイルを非表示"
   },
   "compare": {
     "title": "2つのエージェントに同じことを聞く",
@@ -2133,7 +2246,8 @@
     "openTerminal": "ターミナルを開く",
     "sound": "サウンド",
     "soundEach": "通知ごとに別のサウンド",
-    "soundMixed": "それぞれ別"
+    "soundMixed": "それぞれ別",
+    "snoozeOver": "スヌーズが終了しました"
   },
   "agent": {
     "empty": "チャットにフォーカスすると、そのエージェントが表示されます。",
@@ -2388,6 +2502,15 @@
     "unpin": "ピン留めを解除",
     "markUnread": "未読にする",
     "markRead": "既読にする",
+    "snooze": "スヌーズ",
+    "unsnooze": "今すぐ戻す",
+    "snoozeFor": {
+      "hour": "1時間",
+      "evening": "今日の夕方",
+      "tomorrow": "明日",
+      "nextWeek": "来週",
+      "wake": "自分で戻すまで"
+    },
     "rename": "名前を変更",
     "renameTitle": "チャット名を変更",
     "fork": "フォーク",
@@ -2417,7 +2540,8 @@
     "compare": "別のアカウントと比較…",
     "textSize": "文字サイズと幅…",
     "loseTitle": "これらの個別コピーには、ほかのどこにもない作業があります。失われます:",
-    "loseUnknown": "変更を確認できませんでした"
+    "loseUnknown": "変更を確認できませんでした",
+    "writeTitle": "新しいタイトルを書く"
   },
   "sectionMenu": {
     "title": "新規セクション",
@@ -2799,6 +2923,16 @@
         "title": "プルリクエストを開く",
         "description": "このチャットのブランチを送ってプルリクエストを開きます。",
         "keywords": "プルリクエスト, pull request, PRを開く, PR作成"
+      },
+      "searchFiles": {
+        "title": "ファイル内を検索",
+        "description": "プロジェクトのファイルからテキストを探します。",
+        "keywords": "テキスト検索, grep, ファイル検索"
+      },
+      "settings": {
+        "title": "設定",
+        "description": "アプリの動作と見た目を変更します。",
+        "keywords": "設定, 環境設定, オプション"
       }
     },
     "footer": {
@@ -2903,7 +3037,8 @@
       "commitSync": "保存、取得して送る (sync)",
       "amend": "前回の保存に追加 (amend)",
       "commitForcePush": "保存して送った内容を置き換える (force push)",
-      "createPrDetails": "詳細を入力してプルリクエストを作成…"
+      "createPrDetails": "詳細を入力してプルリクエストを作成…",
+      "publishRepo": "GitHub に公開…"
     },
     "reason": {
       "committing": "保存中…",
@@ -2925,7 +3060,8 @@
       "tickFiles": "保存するファイルを選んでください",
       "forcePush_one": "{{upstream}}には{{count}}件のコミットの古いコピーしかありません。置き換えます。",
       "pullCount_one": "取得するコミット: {{count}}",
-      "pushCount_one": "送るコミット: {{count}}"
+      "pushCount_one": "送るコミット: {{count}}",
+      "publishRepo": "このプロジェクトのコピーを GitHub に作成します"
     },
     "hint": {
       "nothingStaged": "ファイル未選択",
@@ -3027,6 +3163,12 @@
       "projectTitle": "このプロジェクトのファイル",
       "chat": "このチャットはプロジェクトフォルダーの{{branch}}で作業しています。",
       "project": "プロジェクトフォルダーは{{branch}}にあります。"
+    },
+    "publish": {
+      "text": "このプロジェクトのコピーはまだ GitHub にありません。作成してコミットを送信します。",
+      "name": "名前",
+      "private": "非公開: 自分と招待した人だけが見られます",
+      "confirm": "公開"
     }
   },
   "tabs": {
@@ -3953,7 +4095,7 @@
     "removeBody": "有効なすべてのエージェントとプロジェクトから削除されます。",
     "removeOpenCode": "OpenCode にはサーバーを削除するコマンドがありません。opencode.json から「{{name}}」を自分で削除してください。",
     "others": "NexumAI Studio の外で設定したもの",
-    "othersHint": "エージェント側で追加したものです。変更はそちらかプラグインで行います。",
+    "othersHint": "エージェント側で追加したものです。そちらで変更するか、ここで管理できます。",
     "allProjects": "すべてのプロジェクト",
     "offEverywhere": "すべてオフ",
     "missing": "このコンピューターで未設定: {{names}}",
@@ -3986,7 +4128,12 @@
     "noProjects": "{{client}} はサーバーを一部のプロジェクトだけに限定できません。",
     "byHand": "{{client}} にはこのためのコマンドがありません。手動で追加",
     "fix": "修正",
-    "noneHint": "書類やデータベースなどをエージェントで使えるようにします。"
+    "noneHint": "書類やデータベースなどをエージェントで使えるようにします。",
+    "manage": "ここで管理",
+    "manageTitle": "「{{name}}」をここで管理",
+    "manageText": "アドレスまたはコマンドを入力してください。すでにあるエージェントは変更されません。",
+    "hasIt": "設定済み",
+    "signInEach": "エージェントごとにサインインを保持するため、それぞれ確認します。"
   },
   "bots": {
     "new": "新しいボット",
@@ -4192,7 +4339,8 @@
       "most": "よく使うもの",
       "panels": "パネルとタブ",
       "terminal": "ターミナルとブラウザー",
-      "window": "設定、検索、ズーム"
+      "window": "設定、検索、ズーム",
+      "quick": "クイックコマンド"
     },
     "name": {
       "newChat": "新しいチャット",
@@ -4226,9 +4374,12 @@
       "findPrevious": "前の一致",
       "reload": "ページを再読み込み",
       "hardReload": "キャッシュなしで再読み込み",
-      "devtools": "開発者ツール"
+      "devtools": "開発者ツール",
+      "saveDraft": "メッセージを下書きとして保存",
+      "hidePersonal": "個人情報を隠す/表示する"
     },
-    "file": "ショートカットファイル"
+    "file": "ショートカットファイル",
+    "add": "キーを追加"
   },
   "policy": {
     "set": "組織によって設定されています",
@@ -4265,5 +4416,13 @@
     "retry": "もう一度試す",
     "copy": "詳細をコピー",
     "loading": "読み込み中…"
+  },
+  "room": {
+    "disk": "このディスクの残りは {{left}} です",
+    "diskHint": "エージェントやビルドが失敗する可能性があります。古いワークツリーが容量を使っているかもしれません。",
+    "cleanUp": "整理",
+    "memory": "メモリがほとんど残っていません",
+    "memoryHint": "エージェントやビルドが止まる可能性があります。",
+    "see": "使用状況を見る"
   }
 }

@@ -36,7 +36,7 @@ beforeEach(async () => {
       p1: [{ id: 's1', projectId: 'p1', title: 'Fix the login bug', client: 'claude' } as never]
     }
   })
-  useResources.setState({ now: null, error: null })
+  useResources.setState({ now: null, error: null, open: false })
   await measure()
 })
 

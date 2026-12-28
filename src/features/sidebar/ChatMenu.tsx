@@ -1,7 +1,7 @@
 /**
  * The menu of a chat, on a right-click in the sidebar and under ⋯ in its header: rename, pin, mark
- * unread; open in a terminal, continue on another account; Organize (section, nesting) and More
- * (its PR, an editor, fork, child chats, link, mute, keep awake, windows); archive and delete.
+ * unread, snooze; open in a terminal, continue on another account; Organize (section, nesting) and More
+ * (its PR, an editor, fork, a new title, child chats, link, mute, keep awake, windows); archive and delete.
  * Several selected chats get `BulkMenu` instead. While it is open a letter runs its item (R, P, U,
  * A, ⌫), as the hints on the right say.
  */
@@ -19,6 +19,7 @@ import {
   GitPullRequestIcon,
   MailIcon,
   PencilIcon,
+  PencilLineIcon,
   PinIcon,
   SquareTerminalIcon,
   Trash2Icon,
@@ -47,6 +48,7 @@ import { DeleteChats } from './DeleteChats'
 import { NameDialog } from './NameDialog'
 import { OpenInEditorItem } from './OpenInEditor'
 import { useSelection } from './selection'
+import { SnoozeItems } from './SnoozeItems'
 import { useSetup } from '../../stores/setup'
 import { useWindows } from '../../stores/windows'
 import { MoveItems } from '../windows/MoveItems'
@@ -77,11 +79,14 @@ export function nestTree(list: Session[], id: string): Set<string> {
 export function ChatMenu({
   session,
   more,
+  alone,
   children
 }: {
   session: Session
   /** Items of its own at the top of "More" (the chat header's). */
   more?: ReactNode
+  /** It is all its window has. */
+  alone?: boolean
   children: ReactNode
 }) {
   const { t } = useTranslation()
@@ -163,6 +168,7 @@ export function ChatMenu({
               {session.unread ? t('chatMenu.markRead') : t('chatMenu.markUnread')}
               <ContextMenuShortcut>{KEY_LABEL.u}</ContextMenuShortcut>
             </ContextMenuItem>
+            <SnoozeItems session={session} />
             <ContextMenuSeparator />
             {terminal && (
               <ContextMenuItem disabled={running} onSelect={() => void app().openCli(session.id)}>
@@ -270,6 +276,10 @@ export function ChatMenu({
                   <GitBranchIcon aria-hidden />
                   {t('chatMenu.fork')}
                 </ContextMenuItem>
+                <ContextMenuItem onSelect={() => void app().writeTitle(session.id)}>
+                  <PencilLineIcon aria-hidden />
+                  {t('chatMenu.writeTitle')}
+                </ContextMenuItem>
                 <ChildItems session={session} kids={kids} />
                 <LinkItems session={session} onEdit={() => setDialog('link')} />
                 <MuteItems chat={session} />
@@ -281,6 +291,7 @@ export function ChatMenu({
                 {!away && (
                   <MoveItems
                     icon
+                    alone={alone}
                     projectId={session.projectId}
                     disabled={!canMove({ kind: 'session', id: session.id, view: 'chat' })}
                     onMove={(to) => void moveWorktree(session.id, to)}

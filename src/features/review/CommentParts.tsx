@@ -7,6 +7,7 @@ import { hunkPatch } from '../../components/diff/patch'
 import { Button } from '../../components/ui/button'
 import { Textarea } from '../../components/ui/textarea'
 import type { DiffLine, GitTarget, Hunk } from '../../lib/api'
+import { useBreakpoint } from '../../lib/breakpoint'
 import { cn } from '../../lib/cn'
 import { useApp } from '../../stores/app'
 import { DOT } from '../chat/format'
@@ -55,6 +56,8 @@ export function HunkLines({ hunk, path, comments }: Props) {
   const agents = useContext(AgentLinesContext)
   const marks = hunk.kept ? agents.kept : agents.now
   const spaces = useReviewView((s) => s.spaces)
+  const split = useReviewView((s) => s.split)
+  const wide = useBreakpoint() === 'desktop'
   const target = useApp((s) => s.review?.target)
   const [open, setOpen] = useState<DiffLine[] | null>(null)
   const picked = usePicked((s) => (s.line && hunk.lines.includes(s.line) ? s.line : null))
@@ -62,9 +65,8 @@ export function HunkLines({ hunk, path, comments }: Props) {
   const find = useCallback(
     ({ lineNumber, side }: DiffLineTarget) =>
       hunk.lines.find((l) =>
-        side === 'deletions'
-          ? l.kind === '-' && l.old === lineNumber
-          : l.kind !== '-' && l.new === lineNumber
+        // Side by side, an unchanged line can be picked on the left too.
+        side === 'deletions' ? l.old === lineNumber : l.kind !== '-' && l.new === lineNumber
       ) ?? null,
     [hunk]
   )
@@ -145,6 +147,7 @@ export function HunkLines({ hunk, path, comments }: Props) {
         path={path}
         patch={patch}
         spaces={spaces}
+        split={split && wide}
         marks={marks}
         annotations={annotations}
         picked={open ? span(open) : picked ? span([picked]) : undefined}

@@ -71,6 +71,9 @@ function move(from: string, to: string | null) {
   }
 }
 
+/** The messages put aside. */
+const kept: Record<string, unknown>[] = []
+
 /** The commands about files, by name. */
 export const fileReplies: Record<string, (args: Record<string, unknown>) => unknown> = {
   // One project file, for the Files tab and the code editor.
@@ -129,6 +132,18 @@ export const fileReplies: Record<string, (args: Record<string, unknown>) => unkn
   files_keep_draft: () => null,
   drafts_list: () => [],
   drafts_save: () => null,
+  drafts_kept: () => kept,
+  drafts_keep: ({ projectId, text, files }) => {
+    kept.unshift({ id: Date.now(), projectId, text, files, savedAt: Date.now() })
+    return null
+  },
+  drafts_forget: ({ id }) => {
+    kept.splice(
+      kept.findIndex((d) => d.id === id),
+      1
+    )
+    return null
+  },
   // A 1×1 PNG, for the Markdown view's project image.
   files_read_image: () => Uint8Array.from(atob(PIXEL), (c) => c.charCodeAt(0)).buffer,
   // A tenth of a second of silence: 8 kHz, 8 bits, one channel.

@@ -821,6 +821,7 @@ fn activity_read_and_cleared_state_travels() {
         sessions::SessionPatch {
             unread: Some(true),
             activity_cleared_at: Some(Some(1_234)),
+            snoozed_until: Some(Some(5_678)),
             ..Default::default()
         },
     )
@@ -828,6 +829,7 @@ fn activity_read_and_cleared_state_travels() {
     assert_eq!(a.ship(&b, s.id, RecordKind::Session), Applied::Written);
     assert!(got(&b).unread);
     assert_eq!(got(&b).activity_cleared_at, Some(1_234));
+    assert_eq!(got(&b).snoozed_until, Some(5_678));
     // Undo of "Clear completed" sends the old cutoff back (here: none).
     sessions::update(
         &a.db,

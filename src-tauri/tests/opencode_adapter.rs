@@ -293,7 +293,7 @@ async fn one_shot_joins_text_parts() {
     let dir = tempfile::tempdir().unwrap();
     let log = dir.path().join("stdin.log");
     let out = adapter("print", "turn1.jsonl", &log)
-        .one_shot(&account(), dir.path(), "Reply with exactly: one", "")
+        .one_shot(&account(), dir.path(), None, "Reply with exactly: one", "")
         .await
         .unwrap();
     assert!(!out.is_empty() && !out.contains('{'), "{out}");

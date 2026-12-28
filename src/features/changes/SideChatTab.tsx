@@ -168,6 +168,7 @@ function SideChat({ mainKey }: { mainKey: string }) {
           jumpTo={state.jump?.sessionId === side.id ? state.jump.index : undefined}
           onJumped={state.clearJump}
           onAnswer={(id, d, a) => void answer(side.id, id, d, a)}
+          onPlan={(id, a) => void state.answerPlan(side.id, id, a)}
           onSendText={
             toMain
               ? (text) => {

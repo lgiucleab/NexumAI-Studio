@@ -30,6 +30,7 @@ import { currentTheme, onThemeChange } from '../../lib/theme'
 import { withAppColors } from '../../lib/themes/highlighter'
 import { PlainPatch } from './PlainPatch'
 import { toFileDiff } from './file-diff'
+import { FIND_CSS } from './find'
 import { MARKS_CSS, markLines } from './marks'
 import { SPACES_CSS, markSpaces } from './spaces'
 
@@ -60,7 +61,7 @@ const OPTIONS = {
     '[data-line],[data-no-newline],[data-gutter-buffer],[data-column-number]{--mix-light:0%;--mix-dark:0%}'
 } as const satisfies FileDiffOptions<undefined, undefined>
 
-const CSS = OPTIONS.unsafeCSS + MARKS_CSS
+const CSS = OPTIONS.unsafeCSS + MARKS_CSS + FIND_CSS
 
 /** No line has a bar. */
 const NO_MARKS: ReadonlyMap<number, string> = new Map()
@@ -119,6 +120,8 @@ export type DiffViewProps<A> = {
   marks?: ReadonlyMap<number, string>
   /** Spaces and tabs drawn as marks. */
   spaces?: boolean
+  /** Before and after next to each other. */
+  split?: boolean
   className?: string
 }
 
@@ -163,6 +166,7 @@ export default function DiffView<A>({
   picked,
   marks,
   spaces = false,
+  split = false,
   className
 }: DiffViewProps<A>) {
   const ready = useSyncExternalStore(subscribePierreHighlightsReady, isPierreHighlightsReady)
@@ -183,6 +187,7 @@ export default function DiffView<A>({
     return {
       ...OPTIONS,
       themeType: theme,
+      diffStyle: split ? ('split' as const) : OPTIONS.diffStyle,
       unsafeCSS: spaces ? CSS + SPACES_CSS : CSS,
       onPostRender: (node: HTMLElement) => {
         drawn.current = node
@@ -206,7 +211,7 @@ export default function DiffView<A>({
             onLineClick({ lineNumber: p.lineNumber, side: p.annotationSide })
         : undefined
     }
-  }, [theme, spaces, mark, onLineNumberClick, onLineClick, onRange])
+  }, [theme, spaces, split, mark, onLineNumberClick, onLineClick, onRange])
   // Diffs tokenize only once the shared highlighter is up (the library uses its module).
   useEffect(() => void ensurePierreHighlightsLoaded().catch(() => {}), [])
   if (!fileDiff || !ready) {
@@ -215,7 +220,7 @@ export default function DiffView<A>({
   return (
     <FileDiff<A, undefined>
       // Its marks go only with the drawn lines themselves.
-      key={String(spaces)}
+      key={`${spaces} ${split}`}
       fileDiff={fileDiff}
       options={options}
       style={STYLE}

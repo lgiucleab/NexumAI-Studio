@@ -147,6 +147,9 @@ struct SessionFields {
     unread: bool,
     #[serde(default)]
     activity_cleared_at: Option<i64>,
+    /// Missing in records from before snoozing.
+    #[serde(default)]
+    snoozed_until: Option<i64>,
 }
 
 /// Sidebar section body.
@@ -286,7 +289,8 @@ pub fn encode(
             conn,
             "SELECT project_id, account_id, client, title, model, mode, branch, effort,
                     permission_mode, created_at, origin_device, handed_to, parent_session_id,
-                    pinned, archived_at, section_id, nest_parent_id, unread, activity_cleared_at
+                    pinned, archived_at, section_id, nest_parent_id, unread, activity_cleared_at,
+                    snoozed_until
              FROM sessions WHERE id = ?1",
             id,
             |r| {
@@ -325,6 +329,7 @@ pub fn encode(
                         .transpose()?,
                     unread: r.get(17)?,
                     activity_cleared_at: r.get(18)?,
+                    snoozed_until: r.get(19)?,
                 })
             },
         )?,
@@ -833,7 +838,7 @@ fn put_session(
                  model = ?6, mode = ?7, branch = ?8, effort = ?9, permission_mode = ?10,
                  updated_at = ?11, handed_to = ?12, parent_session_id = ?13, pinned = ?14,
                  archived_at = ?15, section_id = ?16, nest_parent_id = ?17, unread = ?18,
-                 activity_cleared_at = ?19 WHERE id = ?1",
+                 activity_cleared_at = ?19, snoozed_until = ?20 WHERE id = ?1",
             params![
                 id.to_string(),
                 f.project_id.to_string(),
@@ -853,16 +858,18 @@ fn put_session(
                 f.section_id.map(|u| u.to_string()),
                 f.nest_parent_id.map(|u| u.to_string()),
                 f.unread,
-                f.activity_cleared_at
+                f.activity_cleared_at,
+                f.snoozed_until
             ],
         )?,
         None => conn.execute(
             "INSERT INTO sessions (id, project_id, account_id, client, title, model, mode,
                  worktree_path, branch, cli_session_id, status, created_at, effort,
                  permission_mode, updated_at, origin_device, handed_to, parent_session_id,
-                 pinned, archived_at, section_id, nest_parent_id, unread, activity_cleared_at)
+                 pinned, archived_at, section_id, nest_parent_id, unread, activity_cleared_at,
+                 snoozed_until)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, NULL, ?8, NULL, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                 ?17, ?18, ?19, ?20, ?21, ?22)",
+                 ?17, ?18, ?19, ?20, ?21, ?22, ?23)",
             params![
                 id.to_string(),
                 f.project_id.to_string(),
@@ -885,7 +892,8 @@ fn put_session(
                 f.section_id.map(|u| u.to_string()),
                 f.nest_parent_id.map(|u| u.to_string()),
                 f.unread,
-                f.activity_cleared_at
+                f.activity_cleared_at,
+                f.snoozed_until
             ],
         )?,
     };

@@ -231,3 +231,25 @@ async fn real_clis_add_find_and_remove_a_server() {
         println!("{client:?}: ok");
     }
 }
+
+#[test]
+fn a_server_the_agents_have_is_written_down_and_added_only_where_it_is_not() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = Db::open(&dir.path().join("db"), &[7; 32]).unwrap();
+    db.with(|c| c.execute_batch("PRAGMA foreign_keys = OFF;"))
+        .unwrap();
+    let (has, new) = (Uuid::now_v7(), Uuid::now_v7());
+    let everywhere = |account_id| Place {
+        account_id,
+        project_id: None,
+    };
+    let s = server("https://x.dev/mcp", &[]);
+    let now = adopt(&db, &s, &[has]).unwrap();
+    assert_eq!(list(&db).unwrap(), [(s.clone(), vec![everywhere(has)])]);
+    assert_eq!(
+        changes(&now, &[everywhere(has), everywhere(new)]),
+        (vec![], vec![everywhere(new)])
+    );
+    // One in the list keeps its own places, whatever the window says.
+    assert_eq!(adopt(&db, &s, &[new]).unwrap(), [everywhere(has)]);
+}

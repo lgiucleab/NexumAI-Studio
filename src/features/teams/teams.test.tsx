@@ -48,6 +48,7 @@ const session = (id: string, status: Session['status'] = 'idle'): Session => ({
   pinned: false,
   unread: false,
   archivedAt: null,
+  snoozedUntil: null,
   sectionId: null,
   nestParentId: null,
   keepAwake: false,

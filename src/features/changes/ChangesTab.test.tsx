@@ -2,6 +2,7 @@
 import { act, fireEvent, render as rtlRender, screen, waitFor } from '@testing-library/react'
 import { toast } from 'sonner'
 import { beforeEach, expect, test, vi } from 'vitest'
+import en from '../../i18n/en.json'
 import type { ChangedFile, GitStatus, Session } from '../../lib/api'
 import { layoutOf } from '../../stores/layout'
 
@@ -12,6 +13,7 @@ const scm = vi.hoisted(() => ({
   scmCommit: vi.fn(async (..._a: unknown[]) => {}),
   scmPaths: vi.fn(async (..._a: unknown[]) => {}),
   scmPush: vi.fn(async (..._a: unknown[]) => {}),
+  scmPublish: vi.fn(async (..._a: unknown[]) => {}),
   scmPrInfo: vi.fn(async (..._a: unknown[]): Promise<unknown> => null),
   scmPrBase: vi.fn(async (..._a: unknown[]) => 'main'),
   gitWriteMessage: vi.fn(async (..._a: unknown[]) => 'fix: written')
@@ -63,6 +65,7 @@ const session: Session = {
   pinned: false,
   unread: false,
   archivedAt: null,
+  snoozedUntil: null,
   sectionId: null,
   nestParentId: null,
   keepAwake: false,
@@ -383,4 +386,23 @@ test('a blocked commit can go to an agent, with its message and output', async (
   expect(request.target).toEqual({ projectId: 'p1' })
   expect(request.text).toContain('feat: x')
   expect(request.text).toContain('<output>\noxlint: no-unused-vars\n</output>')
+})
+
+test('a project with no copy on GitHub is published there, private unless told', async () => {
+  useApp.setState({
+    projects: [{ id: 'p1', name: 'My app!', path: '/x' }] as never,
+    git: { 'p:p1': status({ upstream: null, noRemote: true }) }
+  })
+  render(<ChangesTab />)
+  fireEvent.click(await screen.findByRole('button', { name: en.scm.action.publishRepo }))
+  const name = screen.getByLabelText(en.scm.publish.name)
+  expect(name).toHaveValue('My-app')
+  const go = screen.getByRole('button', { name: en.scm.publish.confirm })
+  fireEvent.change(name, { target: { value: '--public' } })
+  expect(go).toBeDisabled()
+  fireEvent.change(name, { target: { value: 'my-app' } })
+  fireEvent.click(go)
+  await waitFor(() =>
+    expect(scm.scmPublish).toHaveBeenCalledWith({ projectId: 'p1' }, 'my-app', true)
+  )
 })

@@ -97,7 +97,9 @@
       "no_method": "没有无需管理员权限即可使用的安装方式。请按步骤操作。"
     },
     "gh": {
-      "missing": "未安装 GitHub CLI (gh)，或 NexumAI Studio 找不到它。请安装后，在 NexumAI Studio 终端中运行 gh auth login。"
+      "missing": "未安装 GitHub CLI (gh)，或 NexumAI Studio 找不到它。请安装后，在 NexumAI Studio 终端中运行 gh auth login。",
+      "repo_name": "该名称无法在 GitHub 上使用。请使用字母、数字、短横线、点和下划线。",
+      "not_pushed": "仓库已在 GitHub 上创建，但提交未能发送。请重新发送。"
     },
     "profile": {
       "invalid_photo": "该文件不是 NexumAI Studio 可使用的图片。"
@@ -216,7 +218,8 @@
     "themes": {
       "address": "请使用以 https:// 开头且不含登录信息的地址。",
       "fetch": "无法读取该仓库。请检查地址以及 git 能否打开它。",
-      "none": "那里没有找到主题。"
+      "none": "那里没有找到主题。",
+      "unreadable": "文字在其背景上无法阅读，因此未添加。"
     },
     "skills": {
       "changed": "你查看后该技能已更改。请重新打开。",
@@ -278,6 +281,12 @@
     "project": {
       "name": "这不能用作文件夹名称。",
       "exists": "那里已有同名文件夹。"
+    },
+    "drafts": {
+      "full": "已有 100 份草稿。请先删除一份。"
+    },
+    "ports": {
+      "changed": "该服务器已不是列表中的那个。请重新查看列表。"
     }
   },
   "clients": {
@@ -358,7 +367,7 @@
     "back": "返回",
     "title": "设置",
     "language": "语言",
-    "theme": "主题",
+    "theme": "模式",
     "system": "跟随系统",
     "dark": "深色",
     "light": "浅色",
@@ -465,7 +474,10 @@
         "paneSplit": "拆分窗格：打开了几个窗格",
         "settingChanged": "更改设置：哪个设置（主题、语言、使用系统 SSH）及其新值",
         "optedIn": "开启使用数据"
-      }
+      },
+      "hide": "隐藏个人信息",
+      "hideBody": "在你点击之前隐藏邮箱、配对码、设备名称和 SSH 地址。聊天和终端不包括在内。",
+      "reveal": "已隐藏。点击显示"
     },
     "browser": {
       "engine": "浏览器引擎",
@@ -543,6 +555,11 @@
       "increase": "增大字号",
       "decrease": "减小字号",
       "behavior": "代理工作时",
+      "toolDetail": "代理做了什么",
+      "toolDetailDescription": "从您的消息到回复之间的步骤。错误、问题和文件更改始终显示。",
+      "toolDetail_hidden": "隐藏",
+      "toolDetail_folded": "折叠",
+      "toolDetail_open": "展开",
       "queueFollowUps": "后续消息排队",
       "queueFollowUpsDescription": "代理工作时，按 Enter 会将消息加入队列。关闭后，Enter 会直接发送到正在进行的回合。",
       "continueAfterReset": "用量上限重置后继续聊天",
@@ -555,7 +572,19 @@
       "stopIdleNever": "从不",
       "look": "聊天文字",
       "lookHint": "字体、行高、宽度和对比度。",
-      "size": "聊天文字大小"
+      "size": "聊天文字大小",
+      "writeTitles": "编写对话标题",
+      "writeTitlesDescription": "首次回复后，由该对话的智能体编写一个简短标题。会用掉少量套餐用量。你自己输入的标题不会被更改。",
+      "writer": "写作模型",
+      "writerDescription": "编写标题、提交信息、拉取请求和摘要。更改内容会发送给该提供商。",
+      "writerOwn": "对话自身的",
+      "stars": "星标模型",
+      "starsHint": "它们在模型窗口中排在最前。在那里点击模型的星标即可添加到这里。",
+      "starName": "模型名称",
+      "starRename": "重命名",
+      "starRenameOf": "重命名 {{name}}",
+      "starUp": "上移 {{name}}",
+      "starDown": "下移 {{name}}"
     },
     "pet": {
       "title": "宠物",
@@ -679,7 +708,7 @@
       "newKey": "使用其他密钥"
     },
     "themes": {
-      "title": "配色",
+      "title": "主题",
       "description": "用于应用、代码和终端的主题。",
       "add": "添加主题",
       "addDescription": "其 git 仓库的地址，或一个文件夹。为 Orca 制作的主题也可用。",
@@ -695,7 +724,21 @@
       "cannot": "它不能读取你的文件、聊天或账号，也不能使用网络。",
       "confirm": "添加",
       "unreadable": "其文字在背景上无法看清，因此未添加。",
-      "hard": "部分小字难以看清。"
+      "hard": "部分小字难以看清。",
+      "contrast": "整个应用中次要文字和线条的对比度。",
+      "mine": "我的主题",
+      "mineHint": "更改会立即显示。“导入”也支持 VS Code 主题文件。",
+      "import": "导入",
+      "export": "导出",
+      "weak": "此文字在此背景上难以阅读。",
+      "tooWeak": "此文字在此背景上无法阅读。应用会保留上一组可读的颜色。",
+      "color": {
+        "background": "背景",
+        "panels": "面板",
+        "text": "文字",
+        "quiet": "次要文字",
+        "accent": "强调色"
+      }
     },
     "appIcon": {
       "title": "应用图标",
@@ -757,8 +800,8 @@
     "grid": "2 × 2 网格"
   },
   "sidebar": {
-    "settled_one": "已归档 {{count}} ›",
-    "settled_other": "已归档 {{count}} ›",
+    "settled_one": "已归档 {{count}}",
+    "settled_other": "已归档 {{count}}",
     "hide": "隐藏侧边栏",
     "show": "显示侧边栏",
     "search": "搜索",
@@ -798,7 +841,10 @@
     },
     "sideChats_one": "{{count}} 个侧边聊天",
     "sideChats_other": "{{count}} 个侧边聊天",
-    "projects": "项目",
+    "view": {
+      "project": "按项目",
+      "latest": "最新优先"
+    },
     "back": {
       "done": "在你离开时已完成",
       "waits": "正在等你",
@@ -808,7 +854,11 @@
     "needsAnswer": "需要你的回答",
     "working": "正在工作…",
     "workingOn": "正在工作：{{what}}",
-    "failed": "因错误停止"
+    "failed": "因错误停止",
+    "workingFold_one": "进行中 {{count}}",
+    "workingFold_other": "进行中 {{count}}",
+    "snoozed_one": "已暂缓 {{count}}",
+    "snoozed_other": "已暂缓 {{count}}"
   },
   "shell": {
     "startupFailed": "NexumAI Studio 无法启动",
@@ -912,7 +962,12 @@
       "timeout": "端口扫描已暂停：一次扫描耗时过长。稍后将重试。",
       "failed": "此电脑无法使用端口扫描。",
       "running_one": "{{count}} 个服务器正在运行",
-      "running_other": "{{count}} 个服务器正在运行"
+      "running_other": "{{count}} 个服务器正在运行",
+      "stop": "停止",
+      "stopNow": "确认停止",
+      "stopCancel": "取消",
+      "stopTitle": "停止端口 {{port}} 上的 {{name}}？",
+      "stopNote": "它正在做的事会立即结束。"
     },
     "attention": {
       "updates": "更新",
@@ -1031,6 +1086,12 @@
     }
   },
   "chat": {
+    "details": {
+      "title": "聊天详情",
+      "copyBranch": "复制分支名称",
+      "commit": "提交…",
+      "pr": "拉取请求 {{n}}"
+    },
     "placeholder": "随便问，@ 提及文件，/ 使用命令",
     "send": "发送",
     "stop": "停止",
@@ -1082,6 +1143,20 @@
       "more": "更多允许方式",
       "answered": "{{decision}}："
     },
+    "plan": {
+      "title": "计划",
+      "save": "保存为文件",
+      "start": "开始工作",
+      "startEdits": "开始并接受编辑",
+      "keep": "继续规划",
+      "keepMore": "继续规划…",
+      "change": "需要修改什么",
+      "send": "发送",
+      "approved": "计划已批准",
+      "changed": "你要求修改：{{message}}",
+      "kept": "你选择了继续规划",
+      "expired": "已过期：CLI 在回答前已停止"
+    },
     "options": {
       "model": "模型",
       "effort": "强度",
@@ -1102,7 +1177,24 @@
       "build": "构建",
       "read-only": "只读",
       "auto": "必要时询问",
-      "modelDefault": "默认模型"
+      "modelDefault": "默认模型",
+      "defaultNamed": "默认（{{name}}）",
+      "about": {
+        "claude": {
+          "own": "更改文件或运行命令前会先询问。",
+          "acceptEdits": "直接更改项目中的文件，运行命令前仍会询问。",
+          "plan": "只阅读并编写计划。在你批准前不做任何更改。"
+        },
+        "codex": {
+          "own": "按照你的 Codex 设置。",
+          "read-only": "只读取。其他操作前会先询问。",
+          "auto": "在项目内自主工作。涉及项目外的操作前会询问。"
+        },
+        "open_code": {
+          "build": "按你的 OpenCode 设置进行更改和运行命令。",
+          "plan": "阅读并规划，不更改文件。"
+        }
+      }
     },
     "confirmStop": {
       "title": "立即更改？",
@@ -1325,7 +1417,22 @@
       "browser": "打开浏览器"
     },
     "accountPill": "{{client}} · {{name}}",
-    "tryAgain": "重试"
+    "tryAgain": "重试",
+    "modelWindow": {
+      "account": "账户",
+      "search": "搜索模型",
+      "star": "优先显示 {{name}}",
+      "none": "没有这个名称的模型"
+    },
+    "drafts": {
+      "button": "草稿",
+      "title": "已保存的草稿",
+      "delete": "删除"
+    },
+    "pasted": {
+      "name": "粘贴的文本",
+      "use": "放入消息"
+    }
   },
   "panes": {
     "terminal": "终端",
@@ -1899,7 +2006,8 @@
       "hand_off": "移交",
       "commit_message": "撰写提交信息",
       "side_context": "询问此聊天",
-      "pr_details": "撰写拉取请求"
+      "pr_details": "撰写拉取请求",
+      "title": "编写对话标题"
     },
     "shell": "Shell",
     "quoted": "“{{text}}”",
@@ -2025,7 +2133,12 @@
     "comments_one": "{{count}} 条评论",
     "comments_other": "{{count}} 条评论",
     "delete": "删除",
-    "oddText": "此文件的文本是较旧的格式（不是 UTF-8），因此只能保留或撤销整个文件。"
+    "oddText": "此文件的文本是较旧的格式（不是 UTF-8），因此只能保留或撤销整个文件。",
+    "split": "并排显示",
+    "hideTests": "隐藏测试文件",
+    "search": "搜索更改",
+    "testsHidden_other": "已隐藏 {{count}} 个测试文件",
+    "testsHidden_one": "已隐藏 {{count}} 个测试文件"
   },
   "compare": {
     "title": "向两个智能体提出同一个问题",
@@ -2133,7 +2246,8 @@
     "openTerminal": "打开终端",
     "sound": "声音",
     "soundEach": "每种通知使用不同声音",
-    "soundMixed": "各不相同"
+    "soundMixed": "各不相同",
+    "snoozeOver": "暂缓已结束"
   },
   "agent": {
     "empty": "聚焦一个聊天以查看其代理。",
@@ -2388,6 +2502,15 @@
     "unpin": "取消置顶",
     "markUnread": "标为未读",
     "markRead": "标为已读",
+    "snooze": "暂缓",
+    "unsnooze": "立即恢复",
+    "snoozeFor": {
+      "hour": "1 小时",
+      "evening": "今天傍晚",
+      "tomorrow": "明天",
+      "nextWeek": "下周",
+      "wake": "直到我恢复"
+    },
     "rename": "重命名",
     "renameTitle": "重命名聊天",
     "fork": "分叉",
@@ -2417,7 +2540,8 @@
     "compare": "与另一个账号比较…",
     "textSize": "文字大小和宽度…",
     "loseTitle": "这些独立副本中有其他地方没有的工作，将会丢失：",
-    "loseUnknown": "无法检查更改"
+    "loseUnknown": "无法检查更改",
+    "writeTitle": "编写新标题"
   },
   "sectionMenu": {
     "title": "新建分区",
@@ -2799,6 +2923,16 @@
         "title": "打开拉取请求",
         "description": "发送此聊天的分支并打开拉取请求。",
         "keywords": "拉取请求, pull request, 打开 PR, 创建 PR"
+      },
+      "searchFiles": {
+        "title": "在文件中搜索",
+        "description": "在项目文件中查找文本。",
+        "keywords": "文本搜索, grep, 在文件中查找"
+      },
+      "settings": {
+        "title": "设置",
+        "description": "更改应用的行为和外观。",
+        "keywords": "设置, 偏好, 选项"
       }
     },
     "footer": {
@@ -2903,7 +3037,8 @@
       "commitSync": "保存、获取并发送 (sync)",
       "amend": "加入上次保存 (amend)",
       "commitForcePush": "保存并替换已发送的内容 (force push)",
-      "createPrDetails": "填写详情并创建拉取请求…"
+      "createPrDetails": "填写详情并创建拉取请求…",
+      "publishRepo": "发布到 GitHub…"
     },
     "reason": {
       "committing": "正在保存…",
@@ -2925,7 +3060,8 @@
       "tickFiles": "勾选文件以保存",
       "forcePush_one": "{{upstream}} 只有 {{count}} 个提交的旧副本，将替换它。",
       "pullCount_one": "{{count}} 个提交待获取",
-      "pushCount_one": "{{count}} 个提交待发送"
+      "pushCount_one": "{{count}} 个提交待发送",
+      "publishRepo": "在 GitHub 上创建此项目的副本"
     },
     "hint": {
       "nothingStaged": "未勾选文件",
@@ -3027,6 +3163,12 @@
       "projectTitle": "此项目的文件",
       "chat": "此聊天在项目文件夹中工作，位于 {{branch}}。",
       "project": "项目文件夹位于 {{branch}}。"
+    },
+    "publish": {
+      "text": "此项目在 GitHub 上还没有副本。这将创建一个并推送你的提交。",
+      "name": "名称",
+      "private": "私有：只有你和你邀请的人可以看到",
+      "confirm": "发布"
     }
   },
   "tabs": {
@@ -3953,7 +4095,7 @@
     "removeBody": "将从所有启用它的代理和项目中移除。",
     "removeOpenCode": "OpenCode 没有移除服务器的命令。请自行从 opencode.json 中删除“{{name}}”。",
     "others": "在 NexumAI Studio 之外设置",
-    "othersHint": "这些是在代理中添加的。请在代理或插件中更改。",
+    "othersHint": "这些是你在代理中添加的。可在那里更改，或在此管理。",
     "allProjects": "所有项目",
     "offEverywhere": "全部关闭",
     "missing": "此电脑上未设置：{{names}}",
@@ -3986,7 +4128,12 @@
     "noProjects": "{{client}} 无法将服务器限制在部分项目。",
     "byHand": "{{client}} 没有对应命令。请手动添加",
     "fix": "修复",
-    "noneHint": "让智能体使用你的文档或数据库等。"
+    "noneHint": "让智能体使用你的文档或数据库等。",
+    "manage": "在此管理",
+    "manageTitle": "在此管理“{{name}}”",
+    "manageText": "补全地址或命令。已有它的代理不会改变。",
+    "hasIt": "已有",
+    "signInEach": "每个代理各自保存登录，因此都会询问。"
   },
   "bots": {
     "new": "新建机器人",
@@ -4192,7 +4339,8 @@
       "most": "最常用",
       "panels": "面板和标签页",
       "terminal": "终端和浏览器",
-      "window": "设置、搜索和缩放"
+      "window": "设置、搜索和缩放",
+      "quick": "快捷命令"
     },
     "name": {
       "newChat": "新建聊天",
@@ -4226,9 +4374,12 @@
       "findPrevious": "上一个匹配项",
       "reload": "重新加载网页",
       "hardReload": "不使用缓存重新加载",
-      "devtools": "开发者工具"
+      "devtools": "开发者工具",
+      "saveDraft": "将消息保存为草稿",
+      "hidePersonal": "隐藏或显示个人信息"
     },
-    "file": "快捷键文件"
+    "file": "快捷键文件",
+    "add": "添加快捷键"
   },
   "policy": {
     "set": "由你的组织设置",
@@ -4265,5 +4416,13 @@
     "retry": "重试",
     "copy": "复制详细信息",
     "loading": "正在加载…"
+  },
+  "room": {
+    "disk": "此磁盘剩余 {{left}}",
+    "diskHint": "代理和构建可能会失败。旧的工作树可能占用空间。",
+    "cleanUp": "清理",
+    "memory": "内存几乎用完",
+    "memoryHint": "代理和构建可能会停止。",
+    "see": "查看占用情况"
   }
 }

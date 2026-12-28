@@ -2,11 +2,12 @@
 //! `main/ports/`, Phase 3 item 3): every listening TCP port on this computer,
 //! each given to the project whose folder (or a worktree's) its process runs
 //! in, else whose folder its command line names; the rest are external.
-//! Read-only: socket tables and process names, folders and command lines;
+//! The scan is read-only: socket tables and process names, folders and command lines;
 //! never process memory, environment or any credential file.
 //! Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
 
 pub mod scan;
+pub mod stop;
 
 pub use nexum_helper::ports::*;
 use serde::Serialize;

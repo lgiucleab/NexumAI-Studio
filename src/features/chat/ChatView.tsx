@@ -40,6 +40,8 @@ import { HandOverCard } from '../teams/HandOverCard'
 import { TerminalView } from '../terminals/TerminalView'
 import { ViewSwitch } from '../panes/ViewSwitch'
 import { ChatHeader } from './ChatHeader'
+import { DetailsCard, useBeside } from './DetailsCard'
+import { SessionTabItems } from '../panes/SessionTabItems'
 import { useChatAppearance } from '../../lib/chat-appearance'
 import { useTerminalTheme } from '../../lib/terminal/colors'
 import { Composer, type Options } from './Composer'
@@ -65,6 +67,7 @@ import { switchTargets } from './switchTargets'
 import { quoteOf, type ReplyTarget } from './reply'
 import { buildTranscript, contextUse, type Item } from './transcript'
 import { useFindKey } from './useFindKey'
+import { cn } from '../../lib/cn'
 import { useTour } from '../tours/useTour'
 import { SetupNotice } from '../hooks/SetupNotice'
 import { CreatingBody } from '../creating/CreatingBody'
@@ -135,10 +138,12 @@ type Props = {
     | { kind: 'creating'; id: string }
   /** In a split pane: no full header (the pane has its own header and footer). */
   compact: boolean
+  /** A chat alone: its header is the window's top bar. */
+  top?: boolean
 }
 
 /** The chat area for one session or draft. */
-export function ChatView({ content, compact }: Props) {
+export function ChatView({ content, compact, top }: Props) {
   const { t } = useTranslation()
   const state = useAppQuiet(content.kind === 'session' ? [content.id] : [])
   // A worktree chat still being made; it becomes a session in this same view.
@@ -356,13 +361,17 @@ export function ChatView({ content, compact }: Props) {
     [beside.agents, sessionId]
   )
 
+  // The CLI view replaces the transcript and the composer alike.
+  const cli = content.kind === 'session' && content.view === 'cli'
+  // An agent's transcript and the terminal use the whole width.
+  const mayDetail = !compact && !cli && !agent
+  const replaced = useBeside(mayDetail ? session : undefined)
+
   if ((content.kind === 'session' && !session) || (content.kind === 'creating' && !creation)) {
     return <Empty text={t('chat.emptyPick')} />
   }
 
   const isDraft = content.kind === 'draft'
-  // The CLI view replaces the transcript and the composer alike.
-  const cli = content.kind === 'session' && content.view === 'cli'
   const made = session ?? creation?.request
   const host = draftProject ? draftHost(state, draftProject) : undefined
   const account =
@@ -383,6 +392,7 @@ export function ChatView({ content, compact }: Props) {
   const handingOff = !!session && state.continuing === session.id
   // Made on another device: read-only here, no CLI view.
   const remote = session?.originDevice ? session : null
+  const details = replaced ? session : undefined
   const onHost = session && !remote ? hostOfTarget(state, { sessionId: session.id }) : null
   const queued = session ? state.queue.filter((q) => q.sessionId === session.id) : []
   // A team agent's pending hand-over shows as a card under its chat.
@@ -447,7 +457,7 @@ export function ChatView({ content, compact }: Props) {
       ref={root}
       // The zoom keys size the chat's text while focus is in here (lib/zoom).
       data-chat-root=""
-      className="flex min-h-0 flex-1 flex-col"
+      className="@container/chat flex min-h-0 flex-1 flex-col"
       style={terminalColors}
     >
       {/* A new chat has only its question and the message box. */}
@@ -455,9 +465,13 @@ export function ChatView({ content, compact }: Props) {
         <ChatHeader
           projectName={state.projects.find((p) => p.id === projectId)?.name ?? ''}
           title={made?.title ?? t('chat.newSession')}
+          top={top}
+          mayDetail={mayDetail}
           session={session}
           more={
             <>
+              {/* Without a tab there is no tab menu: the terminal's items are here. */}
+              {top && cli && session && <SessionTabItems id={session.id} view="cli" />}
               {!remote && <CompareItem onOpen={() => setComparing(true)} />}
               <ContextMenuItem onSelect={() => useSettings.getState().show('appearance')}>
                 <ALargeSmallIcon aria-hidden />
@@ -477,6 +491,11 @@ export function ChatView({ content, compact }: Props) {
         </ChatHeader>
       )}
       <AwayBar host={onHost} running={running} />
+      {details && (
+        <div className="relative">
+          <DetailsCard session={details} />
+        </div>
+      )}
       {cli ? (
         <TerminalView termKey={`cli:${content.id}`} />
       ) : creation ? (
@@ -505,7 +524,7 @@ export function ChatView({ content, compact }: Props) {
               </div>
             </div>
           ) : (
-            <div className="flex min-h-0 flex-1">
+            <div className={cn('flex min-h-0 flex-1', details && '@[900px]/chat:pr-[272px]')}>
               <ChatTranscript
                 items={items}
                 jumpTo={jump?.sessionId === content.id ? jump.index : undefined}
@@ -558,6 +577,7 @@ export function ChatView({ content, compact }: Props) {
                 onTryAgain={waits ? undefined : sendAgain}
                 find={find}
                 onAnswer={(id, d, a) => session && void answer(session.id, id, d, a)}
+                onPlan={(id, a) => session && void state.answerPlan(session.id, id, a)}
                 // The right panel the diff opens in is not drawn at phone width.
                 onOpenDiff={phone ? undefined : () => useApp.getState().showChanges()}
               />
@@ -570,7 +590,7 @@ export function ChatView({ content, compact }: Props) {
       )}
       {running && !cli && <MissedNote host={onHost} />}
       {session && <SetupNotice sessionId={session.id} />}
-      {session && <CrewCard session={session} />}
+      {session && <CrewCard session={session} className={replaced} />}
       {!cli && team && handOver && (
         <HandOverCard
           key={handOver.id}
@@ -686,6 +706,7 @@ export function ChatView({ content, compact }: Props) {
           }
           cliOptions={account ? state.cliOptions[account.id] : undefined}
           reportedModel={reportedModel}
+          draftsFor={creation || phone ? undefined : (projectId ?? undefined)}
           targets={creation ? undefined : targets}
           onSwitch={onSwitch}
           handingOff={handingOff}

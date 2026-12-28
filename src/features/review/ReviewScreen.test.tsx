@@ -102,7 +102,13 @@ function clickLineNumber(root: ShadowRoot, n: number, type: 'change-addition' | 
 beforeEach(() => {
   vi.clearAllMocks()
   useComments.setState({ all: {} })
-  setReviewView({ spaces: false, ignoreSpace: false, fold: true })
+  setReviewView({
+    spaces: false,
+    ignoreSpace: false,
+    fold: true,
+    split: false,
+    hideTests: false
+  })
   useApp.setState({
     ...initialState,
     ...actions,
@@ -462,4 +468,53 @@ test('the list counts the comments of a file; those of files without changes sta
   expect(within(row).getByText('1 comment')).toBeInTheDocument()
   const rest = screen.getByRole('region', { name: 'src/gone.rs' })
   expect(within(rest).getByText('Why?')).toBeInTheDocument()
+})
+
+test('test files can be hidden, and the list says how many are', async () => {
+  const git = useApp.getState().git['p:p1'] as { files: object[] }
+  const more = ['src/a.test.ts', 'tests/b.rs', 'src/latest.ts'].map((path) => ({
+    path,
+    code: 'M',
+    staged: false,
+    unstaged: true
+  }))
+  useApp.setState({ git: { 'p:p1': { ...git, files: [...git.files, ...more] } as never } })
+  render(<ReviewScreen />)
+  const list = within(screen.getByRole('navigation', { name: en.review.files }))
+  expect(list.getByText('a.test.ts')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: en.review.viewOptions }))
+  await userEvent.click(screen.getByRole('menuitemcheckbox', { name: en.review.hideTests }))
+  expect(list.queryByText('a.test.ts')).toBeNull()
+  expect(list.queryByText('b.rs')).toBeNull()
+  expect(list.getByText('latest.ts')).toBeInTheDocument()
+  expect(list.getByText('2 test files hidden')).toBeInTheDocument()
+})
+
+test('search counts the hits in the changes and steps round them', async () => {
+  render(<ReviewScreen />)
+  const field = screen.getByRole('textbox', { name: en.review.search })
+  fireEvent.keyDown(window, { key: 'f', ctrlKey: true })
+  expect(field).toHaveFocus()
+  // "use x;" is unchanged but part of a change; "old();" and "new();" are the change.
+  await userEvent.type(field, ';')
+  expect(screen.getByText('1 / 3')).toBeInTheDocument()
+  await userEvent.keyboard('{Shift>}{Enter}{/Shift}')
+  expect(screen.getByText('3 / 3')).toBeInTheDocument()
+  await userEvent.clear(field)
+  await userEvent.type(field, 'nothing like it')
+  expect(screen.getByText(en.chat.find.none)).toBeInTheDocument()
+  await userEvent.keyboard('{Escape}')
+  expect(field).toHaveValue('')
+})
+
+test('side by side, an unchanged line takes a comment from the left too', async () => {
+  setReviewView({ split: true })
+  render(<ReviewScreen />)
+  const [first] = await chunkDiffs()
+  const cell = first!.querySelector('[data-deletions] [data-column-number="1"]')!
+  for (const e of ['pointerdown', 'pointerup']) {
+    cell.dispatchEvent(new PointerEvent(e, { bubbles: true, composed: true, button: 0 }))
+  }
+  cell.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, button: 0 }))
+  expect(await screen.findByLabelText(en.review.commentPlaceholder)).toBeInTheDocument()
 })

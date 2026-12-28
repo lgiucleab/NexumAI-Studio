@@ -114,11 +114,13 @@ impl AgentAdapter for CodexAdapter {
         &self,
         account: &AccountRef,
         dir: &Path,
+        model: Option<&str>,
         prompt: &str,
         stdin: &str,
     ) -> Result<String, AdapterError> {
         let options = SpawnOptions {
             permission_mode: Some("read-only".into()),
+            model: model.map(Into::into),
             ..Default::default()
         };
         child::ask_once(self.spawn(account, dir, options).await?, prompt, stdin).await

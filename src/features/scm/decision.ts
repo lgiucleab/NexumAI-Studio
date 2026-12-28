@@ -10,6 +10,7 @@ import type { PrInfo } from '../../lib/api'
 export type ScmOp =
   | 'commit'
   | 'publish'
+  | 'publishRepo'
   | 'push'
   | 'pull'
   | 'sync'
@@ -57,6 +58,7 @@ export type Reason =
   | 'checkingPr'
   | 'merged'
   | 'publish'
+  | 'publishRepo'
   | 'forcePush'
   | 'syncCounts'
   | 'pullCount'
@@ -111,7 +113,7 @@ export function decide(s: ScmInput): Primary {
   }
   const done = off('commit', s.unticked ? 'tickFiles' : 'upToDate')
   if (!s.upstream && !s.remote) {
-    return done
+    return s.branch && s.hasCommits ? on('publishRepo', 'publishRepo') : done
   }
   if (!s.upstream) {
     if (!s.branch) {

@@ -23,6 +23,7 @@ const chat = (id: string, at: number, extra: Partial<Session> = {}) =>
     status: 'stopped',
     unread: false,
     archivedAt: null,
+    snoozedUntil: null,
     parentSessionId: null,
     lastActivityAt: at,
     activityClearedAt: null,
@@ -84,7 +85,18 @@ test('⌘K opens it on recent chats, newest first, then projects; ⌘K again clo
   press('k')
   expect(screen.getByRole('combobox', { name: j.placeholder })).toBeInTheDocument()
   expect(screen.getByText(j.sections.recent)).toBeInTheDocument()
-  expect(items()).toEqual(['session:d', 'session:a', 'session:b', 'session:c', 'project:p2'])
+  expect(items()).toEqual([
+    'session:d',
+    'session:a',
+    'session:b',
+    'session:c',
+    'project:p2',
+    'action:new-chat',
+    'action:new-terminal',
+    'action:add-project',
+    'action:search-files',
+    'action:settings'
+  ])
   press('k')
   expect(screen.queryByRole('combobox', { name: j.placeholder })).toBeNull()
 })
@@ -127,7 +139,7 @@ test('Tab opens the project filter; picking a project scopes the list and shows 
   await userEvent.keyboard('{Tab}')
   await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'api' }))
   await userEvent.keyboard('{Escape}')
-  expect(items()).toEqual(['session:d', 'project:p2'])
+  expect(items().slice(0, 3)).toEqual(['session:d', 'project:p2', 'action:new-chat'])
   expect(
     screen.getByRole('button', { name: j.filter.remove.replace('{{name}}', 'api') })
   ).toBeInTheDocument()

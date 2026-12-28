@@ -10,13 +10,13 @@ import type { Item } from './transcript'
 export type Match = { key: string; nth: number }
 
 /** Lower case, letter by letter, keeping every position (İ becomes two letters otherwise). */
-const fold = (text: string) =>
+export const fold = (text: string) =>
   text.toLowerCase().length === text.length
     ? text.toLowerCase()
     : Array.from(text, (c) => (c.toLowerCase().length === c.length ? c.toLowerCase() : c)).join('')
 
 /** Where `query` (folded) is in `text`. */
-function positions(text: string, query: string): number[] {
+export function positions(text: string, query: string): number[] {
   const found: number[] = []
   const folded = fold(text)
   for (let at = folded.indexOf(query); at !== -1; at = folded.indexOf(query, at + query.length)) {

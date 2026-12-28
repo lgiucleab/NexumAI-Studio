@@ -14,7 +14,7 @@ const channels = (hex: string) =>
   [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)) as [number, number, number]
 
 /** `percent` of `over` on `under`. */
-function mix(under: string, over: string, percent: number): string {
+export function mix(under: string, over: string, percent: number): string {
   const top = channels(over)
   const all = channels(under).map((v, i) => Math.round(v + ((top[i]! - v) * percent) / 100))
   return `#${all.map((v) => v.toString(16).padStart(2, '0')).join('')}`

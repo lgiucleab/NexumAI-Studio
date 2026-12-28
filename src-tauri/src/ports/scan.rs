@@ -11,9 +11,14 @@ use tauri::State;
 #[tauri::command]
 pub async fn ports_scan(state: State<'_, AppState>) -> Result<PortScan, ApiError> {
     let roots = roots(&state.ready()?.db)?;
-    Ok(match list().await {
+    Ok(scan_now(&roots).await)
+}
+
+/// The ports now, each given to the project of `roots` it belongs to.
+pub(super) async fn scan_now(roots: &[Root]) -> PortScan {
+    match list().await {
         Ok(raws) => PortScan {
-            ports: attribute(raws, &roots),
+            ports: attribute(raws, roots),
             unavailable: None,
         },
         Err(f) => PortScan {
@@ -27,12 +32,12 @@ pub async fn ports_scan(state: State<'_, AppState>) -> Result<PortScan, ApiError
                 .into(),
             ),
         },
-    })
+    }
 }
 
 /// Every project folder and live worktree, each also under its real path
 /// (macOS `/tmp` is `/private/tmp`; a symlinked repo).
-fn roots(db: &Db) -> Result<Vec<Root>, StorageError> {
+pub(super) fn roots(db: &Db) -> Result<Vec<Root>, StorageError> {
     let projects = crate::projects::list(db)?;
     let name = |id| projects.iter().find(|p| p.id == id).map(|p| p.name.clone());
     let mut found: Vec<(uuid::Uuid, String, std::path::PathBuf)> = projects

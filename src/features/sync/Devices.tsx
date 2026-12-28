@@ -8,6 +8,8 @@ import { Input } from '@/components/ui/input'
 import { PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Private } from '../../components/Private'
+import { usePrivacy } from '../../lib/privacy'
 import { useSync } from '../../stores/sync'
 import { DeviceIcon } from '../../components/icons'
 
@@ -18,6 +20,7 @@ export function Devices() {
   const removeDevice = useSync((s) => s.removeDevice)
   const renameDevice = useSync((s) => s.renameDevice)
   const busy = useSync((s) => s.busy)
+  const hide = usePrivacy((s) => s.hide)
   /** Whether how to add one is shown. */
   const [adding, setAdding] = useState(false)
   // The device whose name is being edited, and the draft.
@@ -63,7 +66,7 @@ export function Devices() {
             />
           ) : (
             <span className="flex min-w-0 flex-col">
-              <b className="truncate">{d.name ?? fallback(d)}</b>
+              <b className="truncate">{d.name ? <Private>{d.name}</Private> : fallback(d)}</b>
               {d.name && <span className="text-[12px] text-faint">{fallback(d)}</span>}
             </span>
           )}
@@ -72,7 +75,7 @@ export function Devices() {
             size="sm"
             variant="ghost"
             className="ml-auto"
-            aria-label={t('sync.rename', { name: d.name ?? fallback(d) })}
+            aria-label={t('sync.rename', { name: (!hide && d.name) || fallback(d) })}
             disabled={busy || editing?.id === d.id}
             onClick={() => setEditing({ id: d.id, name: d.name ?? '' })}
           >

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { listen } from '@tauri-apps/api/event'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Private } from '../../components/Private'
 import * as api from '../../lib/api'
 import type { ApiError, PhoneStatus } from '../../lib/api'
 import { cn } from '../../lib/cn'
@@ -79,16 +80,20 @@ export function PhonePanel({ onSignIn }: { onSignIn: () => void }) {
               description={status.enabled && t('phone.how')}
             >
               {status.qrSvg && (
-                <img
-                  alt={t('phone.qr')}
-                  src={`data:image/svg+xml;utf8,${encodeURIComponent(status.qrSvg)}`}
-                  className="size-[132px] flex-none rounded-lg bg-white"
-                />
+                <Private>
+                  <img
+                    alt={t('phone.qr')}
+                    src={`data:image/svg+xml;utf8,${encodeURIComponent(status.qrSvg)}`}
+                    className="size-[132px] flex-none rounded-lg bg-white"
+                  />
+                </Private>
               )}
             </SettingRow>
             <SettingRow title={<Step on={status.enabled}>{t('phone.step3')}</Step>}>
               {status.number && (
-                <output className="font-mono text-[20px] tabular-nums">{status.number}</output>
+                <output className="font-mono text-[20px] tabular-nums">
+                  <Private>{status.number}</Private>
+                </output>
               )}
             </SettingRow>
           </div>
@@ -106,7 +111,9 @@ export function PhonePanel({ onSignIn }: { onSignIn: () => void }) {
                         p.connected ? 'bg-green' : 'bg-input'
                       )}
                     />
-                    <span className="flex-1">{p.name}</span>
+                    <span className="flex-1">
+                      <Private>{p.name}</Private>
+                    </span>
                     <span className="text-[13px] text-faint">
                       {t(p.connected ? 'phone.connected' : 'phone.notConnected')}
                     </span>

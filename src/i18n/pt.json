@@ -97,7 +97,9 @@
       "no_method": "Nenhum método de instalação funciona aqui sem direitos de administrador. Siga os passos."
     },
     "gh": {
-      "missing": "A CLI do GitHub (gh) não está instalada ou o NexumAI Studio não consegue encontrá-la. Instale-a e execute gh auth login em um terminal do NexumAI Studio."
+      "missing": "A CLI do GitHub (gh) não está instalada ou o NexumAI Studio não consegue encontrá-la. Instale-a e execute gh auth login em um terminal do NexumAI Studio.",
+      "repo_name": "Esse nome não pode ser usado no GitHub. Use letras, números, hífens, pontos e sublinhados.",
+      "not_pushed": "O repositório já está no GitHub, mas seus commits não puderam ser enviados. Envie-os de novo."
     },
     "profile": {
       "invalid_photo": "Esse arquivo não é uma imagem que o NexumAI Studio possa usar."
@@ -216,7 +218,8 @@
     "themes": {
       "address": "Use um endereço que comece com https://, sem credenciais.",
       "fetch": "Não foi possível ler esse repositório. Verifique o endereço e se o git consegue abri-lo.",
-      "none": "Nenhum tema foi encontrado lá."
+      "none": "Nenhum tema foi encontrado lá.",
+      "unreadable": "O texto não seria legível no fundo, por isso não foi adicionado."
     },
     "skills": {
       "changed": "A skill mudou desde que você a viu. Abra de novo.",
@@ -278,6 +281,12 @@
     "project": {
       "name": "Isso não pode ser o nome de uma pasta.",
       "exists": "Já existe uma pasta com esse nome ali."
+    },
+    "drafts": {
+      "full": "Já há 100 rascunhos salvos. Exclua um primeiro."
+    },
+    "ports": {
+      "changed": "Esse servidor não é mais o da lista. Veja a lista de novo."
     }
   },
   "clients": {
@@ -358,7 +367,7 @@
     "back": "Voltar",
     "title": "Configurações",
     "language": "Idioma",
-    "theme": "Tema",
+    "theme": "Modo",
     "system": "Seguir o sistema",
     "dark": "Escuro",
     "light": "Claro",
@@ -465,7 +474,10 @@
         "paneSplit": "Painel dividido: quantos painéis estão abertos",
         "settingChanged": "Configuração alterada: qual configuração (tema, idioma, Usar o SSH do sistema) e seu novo valor",
         "optedIn": "Dados de uso ativados"
-      }
+      },
+      "hide": "Ocultar dados pessoais",
+      "hideBody": "Oculta e-mails, códigos de pareamento, nomes de dispositivos e endereços SSH até você clicar neles. Chats e terminais não são cobertos.",
+      "reveal": "Oculto. Clique para mostrar"
     },
     "browser": {
       "engine": "Motor do navegador",
@@ -543,6 +555,11 @@
       "increase": "Aumentar a fonte",
       "decrease": "Diminuir a fonte",
       "behavior": "Enquanto o agente trabalha",
+      "toolDetail": "O que o agente fez",
+      "toolDetailDescription": "Os passos entre a sua mensagem e a resposta. Os erros, as perguntas e as alterações de ficheiros aparecem sempre.",
+      "toolDetail_hidden": "Ocultos",
+      "toolDetail_folded": "Recolhidos",
+      "toolDetail_open": "Abertos",
       "queueFollowUps": "Colocar mensagens na fila",
       "queueFollowUpsDescription": "Enter coloca a mensagem na fila enquanto o agente trabalha. Desativado, Enter envia-a para o turno em curso.",
       "continueAfterReset": "Continuar os chats quando um limite de uso é reiniciado",
@@ -555,7 +572,19 @@
       "stopIdleNever": "Nunca",
       "look": "Texto do chat",
       "lookHint": "Fonte, altura da linha, largura e contraste.",
-      "size": "Tamanho do texto do chat"
+      "size": "Tamanho do texto do chat",
+      "writeTitles": "Escrever títulos das conversas",
+      "writeTitlesDescription": "Depois da primeira resposta, o próprio agente da conversa escreve um título curto. Usa um pouco do seu plano. Um título que você digitou nunca é alterado.",
+      "writer": "Modelo de escrita",
+      "writerDescription": "Escreve títulos, mensagens de commit, pull requests e resumos. As alterações são então enviadas a esse provedor.",
+      "writerOwn": "O da própria conversa",
+      "stars": "Modelos com estrela",
+      "starsHint": "Aparecem primeiro na janela de modelos. Clique na estrela de um modelo para adicioná-lo aqui.",
+      "starName": "Nome do modelo",
+      "starRename": "Renomear",
+      "starRenameOf": "Renomear {{name}}",
+      "starUp": "Mover {{name}} para cima",
+      "starDown": "Mover {{name}} para baixo"
     },
     "pet": {
       "title": "Mascote",
@@ -679,7 +708,7 @@
       "newKey": "Usar outra chave"
     },
     "themes": {
-      "title": "Cores",
+      "title": "Tema",
       "description": "Temas para o app, o código e os terminais.",
       "add": "Adicionar um tema",
       "addDescription": "O endereço do repositório git ou uma pasta. Temas feitos para o Orca também funcionam.",
@@ -695,7 +724,21 @@
       "cannot": "Ele não pode ler seus arquivos, chats ou contas, nem usar a rede.",
       "confirm": "Adicionar",
       "unreadable": "O texto não seria legível sobre o fundo, por isso não foi adicionado.",
-      "hard": "Parte do texto pequeno é difícil de ler."
+      "hard": "Parte do texto pequeno é difícil de ler.",
+      "contrast": "Do texto secundário e das linhas, em todo o app.",
+      "mine": "Meu tema",
+      "mineHint": "As mudanças aparecem na hora. “Importar” também aceita um arquivo de tema do VS Code.",
+      "import": "Importar",
+      "export": "Exportar",
+      "weak": "Este texto é difícil de ler neste fundo.",
+      "tooWeak": "Este texto não pode ser lido neste fundo. O app mantém as últimas cores legíveis.",
+      "color": {
+        "background": "Fundo",
+        "panels": "Painéis",
+        "text": "Texto",
+        "quiet": "Texto secundário",
+        "accent": "Destaque"
+      }
     },
     "appIcon": {
       "title": "Ícone do app",
@@ -757,8 +800,8 @@
     "grid": "Grade 2 × 2"
   },
   "sidebar": {
-    "settled_one": "Resolvidos {{count}} ›",
-    "settled_other": "Resolvidos {{count}} ›",
+    "settled_one": "Resolvidos {{count}}",
+    "settled_other": "Resolvidos {{count}}",
     "hide": "Ocultar barra lateral",
     "show": "Mostrar barra lateral",
     "search": "Buscar",
@@ -798,7 +841,10 @@
     },
     "sideChats_one": "{{count}} chat lateral",
     "sideChats_other": "{{count}} chats laterais",
-    "projects": "Projetos",
+    "view": {
+      "project": "Por projeto",
+      "latest": "Mais recentes primeiro"
+    },
     "back": {
       "done": "terminou enquanto você estava fora",
       "waits": "espera por você",
@@ -808,7 +854,11 @@
     "needsAnswer": "Precisa da sua resposta",
     "working": "Trabalhando…",
     "workingOn": "Trabalhando: {{what}}",
-    "failed": "Parou com um erro"
+    "failed": "Parou com um erro",
+    "workingFold_one": "Trabalhando {{count}}",
+    "workingFold_other": "Trabalhando {{count}}",
+    "snoozed_one": "Adiados {{count}}",
+    "snoozed_other": "Adiados {{count}}"
   },
   "shell": {
     "startupFailed": "O NexumAI Studio não conseguiu iniciar",
@@ -912,7 +962,12 @@
       "timeout": "A busca de portas está pausada: uma busca demorou demais. Ela tentará de novo em breve.",
       "failed": "A busca de portas não está disponível neste computador.",
       "running_one": "{{count}} servidor ativo",
-      "running_other": "{{count}} servidores ativos"
+      "running_other": "{{count}} servidores ativos",
+      "stop": "Parar",
+      "stopNow": "Sim, parar",
+      "stopCancel": "Cancelar",
+      "stopTitle": "Parar {{name}} na porta {{port}}?",
+      "stopNote": "O que estava fazendo termina agora."
     },
     "attention": {
       "updates": "Atualizações",
@@ -1031,6 +1086,12 @@
     }
   },
   "chat": {
+    "details": {
+      "title": "Detalhes da conversa",
+      "copyBranch": "Copiar o nome do ramo",
+      "commit": "Commit…",
+      "pr": "Pull request {{n}}"
+    },
     "placeholder": "Pergunte qualquer coisa, @ para mencionar arquivos, / para comandos",
     "send": "Enviar",
     "stop": "Parar",
@@ -1082,6 +1143,20 @@
       "more": "Mais formas de permitir",
       "answered": "{{decision}}:"
     },
+    "plan": {
+      "title": "Plano",
+      "save": "Salvar como arquivo",
+      "start": "Começar o trabalho",
+      "startEdits": "Começar e aceitar edições",
+      "keep": "Continuar planejando",
+      "keepMore": "Continuar planejando…",
+      "change": "O que deve mudar",
+      "send": "Enviar",
+      "approved": "Plano aprovado",
+      "changed": "Você pediu mudanças: {{message}}",
+      "kept": "Você continuou planejando",
+      "expired": "Expirado: a CLI parou antes de uma resposta"
+    },
     "options": {
       "model": "Modelo",
       "effort": "Esforço",
@@ -1102,7 +1177,24 @@
       "build": "Build",
       "read-only": "Somente leitura",
       "auto": "Perguntar quando preciso",
-      "modelDefault": "Modelo padrão"
+      "modelDefault": "Modelo padrão",
+      "defaultNamed": "Padrão ({{name}})",
+      "about": {
+        "claude": {
+          "own": "Pergunta antes de alterar um arquivo ou executar um comando.",
+          "acceptEdits": "Altera arquivos do projeto sem perguntar. Ainda pergunta antes de comandos.",
+          "plan": "Lê e escreve um plano. Não altera nada até você aprovar."
+        },
+        "codex": {
+          "own": "O que disserem suas configurações do Codex.",
+          "read-only": "Só lê. Pergunta antes de qualquer outra coisa.",
+          "auto": "Trabalha sozinho dentro do projeto. Pergunta antes de mexer fora dele."
+        },
+        "open_code": {
+          "build": "Faz alterações e executa comandos, conforme suas configurações do OpenCode.",
+          "plan": "Lê e planeja, sem alterar arquivos."
+        }
+      }
     },
     "confirmStop": {
       "title": "Mudar agora?",
@@ -1325,7 +1417,22 @@
       "browser": "Abrir navegador"
     },
     "accountPill": "{{client}} · {{name}}",
-    "tryAgain": "Tentar novamente"
+    "tryAgain": "Tentar novamente",
+    "modelWindow": {
+      "account": "Conta",
+      "search": "Buscar modelos",
+      "star": "Mostrar {{name}} primeiro",
+      "none": "Nenhum modelo com esse nome"
+    },
+    "drafts": {
+      "button": "Rascunhos",
+      "title": "Rascunhos salvos",
+      "delete": "Excluir"
+    },
+    "pasted": {
+      "name": "Texto colado",
+      "use": "Colocar na mensagem"
+    }
   },
   "panes": {
     "terminal": "Terminal",
@@ -1900,7 +2007,8 @@
       "hand_off": "Transferir",
       "commit_message": "Escrever uma mensagem de commit",
       "side_context": "Perguntar sobre este chat",
-      "pr_details": "Escrever um pull request"
+      "pr_details": "Escrever um pull request",
+      "title": "Escrever o título de uma conversa"
     },
     "shell": "Shell",
     "quoted": "“{{text}}”",
@@ -2026,7 +2134,12 @@
     "comments_one": "{{count}} comentário",
     "comments_other": "{{count}} comentários",
     "delete": "Excluir",
-    "oddText": "O texto deste arquivo está em um formato antigo (não UTF-8), então só dá para manter ou desfazer o arquivo inteiro."
+    "oddText": "O texto deste arquivo está em um formato antigo (não UTF-8), então só dá para manter ou desfazer o arquivo inteiro.",
+    "split": "Lado a lado",
+    "hideTests": "Ocultar arquivos de teste",
+    "search": "Buscar nas mudanças",
+    "testsHidden_other": "{{count}} arquivos de teste ocultos",
+    "testsHidden_one": "{{count}} arquivo de teste oculto"
   },
   "compare": {
     "title": "Pergunte a mesma coisa a dois agentes",
@@ -2134,7 +2247,8 @@
     "openTerminal": "Abrir terminal",
     "sound": "Som",
     "soundEach": "Um som diferente para cada",
-    "soundMixed": "Sons diferentes"
+    "soundMixed": "Sons diferentes",
+    "snoozeOver": "O adiamento terminou"
   },
   "agent": {
     "empty": "Foque um chat para ver seu agente.",
@@ -2389,6 +2503,15 @@
     "unpin": "Desafixar",
     "markUnread": "Marcar como não lido",
     "markRead": "Marcar como lido",
+    "snooze": "Adiar",
+    "unsnooze": "Reativar agora",
+    "snoozeFor": {
+      "hour": "1 hora",
+      "evening": "Esta noite",
+      "tomorrow": "Amanhã",
+      "nextWeek": "Próxima semana",
+      "wake": "Até eu reativar"
+    },
     "rename": "Renomear",
     "renameTitle": "Renomear chat",
     "fork": "Bifurcar",
@@ -2418,7 +2541,8 @@
     "compare": "Comparar com outra conta…",
     "textSize": "Tamanho do texto e largura…",
     "loseTitle": "Estas cópias separadas têm trabalho que não existe em nenhum outro lugar. Ele será perdido:",
-    "loseUnknown": "Não foi possível verificar se há alterações"
+    "loseUnknown": "Não foi possível verificar se há alterações",
+    "writeTitle": "Escrever um novo título"
   },
   "sectionMenu": {
     "title": "Nova seção",
@@ -2806,6 +2930,16 @@
         "title": "Abrir pull request",
         "description": "Enviar a branch deste chat e abrir um pull request.",
         "keywords": "pull request, abrir pr, criar pr"
+      },
+      "searchFiles": {
+        "title": "Buscar nos arquivos",
+        "description": "Encontre texto nos arquivos do projeto.",
+        "keywords": "buscar texto, grep, encontrar nos arquivos"
+      },
+      "settings": {
+        "title": "Configurações",
+        "description": "Mude como o app funciona e aparece.",
+        "keywords": "configurações, preferências, opções"
       }
     },
     "footer": {
@@ -2910,7 +3044,8 @@
       "commitSync": "Salvar, buscar e enviar (sync)",
       "amend": "Adicionar ao último salvamento (amend)",
       "commitForcePush": "Salvar e substituir o que foi enviado (force push)",
-      "createPrDetails": "Criar pull request com detalhes…"
+      "createPrDetails": "Criar pull request com detalhes…",
+      "publishRepo": "Publicar no GitHub…"
     },
     "reason": {
       "committing": "Salvando…",
@@ -2932,7 +3067,8 @@
       "createPr": "Criar um pull request para esta branch",
       "upToDate": "Tudo está salvo",
       "commitPush": "Salva os arquivos marcados em um commit e o envia",
-      "tickFiles": "Marque um arquivo para salvá-lo"
+      "tickFiles": "Marque um arquivo para salvá-lo",
+      "publishRepo": "Cria uma cópia deste projeto no GitHub"
     },
     "hint": {
       "nothingStaged": "Nenhum arquivo marcado",
@@ -3034,6 +3170,12 @@
       "projectTitle": "Arquivos deste projeto",
       "chat": "Este chat trabalha na pasta do projeto, em {{branch}}.",
       "project": "A pasta do projeto está em {{branch}}."
+    },
+    "publish": {
+      "text": "Este projeto ainda não tem cópia no GitHub. Isto cria uma e envia seus commits.",
+      "name": "Nome",
+      "private": "Privado: só você e quem você convidar podem ver",
+      "confirm": "Publicar"
     }
   },
   "tabs": {
@@ -3960,7 +4102,7 @@
     "removeBody": "É removido de todos os agentes e projetos que o têm.",
     "removeOpenCode": "O OpenCode não tem um comando para remover servidores. Apague você mesmo \"{{name}}\" do opencode.json.",
     "others": "Configurados fora do NexumAI Studio",
-    "othersHint": "Adicionou-os no próprio agente. Altere-os lá ou em Plugins.",
+    "othersHint": "Você os adicionou no próprio agente. Altere-os lá ou gerencie-os aqui.",
     "allProjects": "Todos os projetos",
     "offEverywhere": "Desligado em todo o lado",
     "missing": "Não definido neste computador: {{names}}",
@@ -3993,7 +4135,12 @@
     "noProjects": "O {{client}} não consegue limitar um servidor a alguns projetos.",
     "byHand": "O {{client}} não tem um comando para isto. Adicione à mão",
     "fix": "Corrigir",
-    "noneHint": "Dê aos seus agentes coisas como seus documentos ou um banco de dados."
+    "noneHint": "Dê aos seus agentes coisas como seus documentos ou um banco de dados.",
+    "manage": "Gerenciar aqui",
+    "manageTitle": "Gerenciar \"{{name}}\" aqui",
+    "manageText": "Complete o endereço ou o comando. Os agentes que já o têm não mudam.",
+    "hasIt": "já tem",
+    "signInEach": "Cada agente guarda o próprio login, por isso cada um pede."
   },
   "bots": {
     "new": "Novo bot",
@@ -4199,7 +4346,8 @@
       "most": "Mais usados",
       "panels": "Painéis e abas",
       "terminal": "Terminal e navegador",
-      "window": "Configurações, busca e zoom"
+      "window": "Configurações, busca e zoom",
+      "quick": "Comandos rápidos"
     },
     "name": {
       "newChat": "Novo chat",
@@ -4233,9 +4381,12 @@
       "findPrevious": "Ocorrência anterior",
       "reload": "Recarregar a página",
       "hardReload": "Recarregar a página sem cache",
-      "devtools": "Ferramentas do desenvolvedor"
+      "devtools": "Ferramentas do desenvolvedor",
+      "saveDraft": "Salvar a mensagem como rascunho",
+      "hidePersonal": "Ocultar ou mostrar dados pessoais"
     },
-    "file": "Arquivo de atalhos"
+    "file": "Arquivo de atalhos",
+    "add": "Adicionar uma tecla"
   },
   "policy": {
     "set": "Definido pela sua organização",
@@ -4272,5 +4423,13 @@
     "retry": "Tentar de novo",
     "copy": "Copiar detalhes",
     "loading": "Carregando…"
+  },
+  "room": {
+    "disk": "Restam {{left}} neste disco",
+    "diskHint": "Agentes e builds podem falhar. Worktrees antigos podem ocupar espaço.",
+    "cleanUp": "Limpar",
+    "memory": "Quase sem memória",
+    "memoryHint": "Agentes e builds podem parar.",
+    "see": "Ver o que a usa"
   }
 }

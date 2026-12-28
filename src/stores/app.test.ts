@@ -56,6 +56,7 @@ const NAMES = [
   'scmCommit',
   'gitInit',
   'gitWriteMessage',
+  'sessionsWriteTitle',
   'sessionsDeleteWorktree',
   'sessionsContinueHere',
   'sessionsHandOff',
@@ -202,6 +203,7 @@ const {
   shownSideChat,
   activeLayout
 } = await import('./app')
+const { setChatPrefs } = await import('../lib/chat-prefs')
 const { useCrashed } = await import('./restart')
 const { useCreating } = await import('./creating')
 const { agentTitles } = await import('../features/terminals/titles')
@@ -247,6 +249,7 @@ const session = (id: string, extra: Partial<Session> = {}): Session => ({
   pinned: false,
   unread: false,
   archivedAt: null,
+  snoozedUntil: null,
   sectionId: null,
   nestParentId: null,
   outside: false,
@@ -500,6 +503,47 @@ test('turn_end refreshes sessions and account usage', async () => {
   expect(calls.usageLatest.length).toBe(before.usage + 1)
   expect(useApp.getState().sessions.p1[0].status).toBe('idle')
   expect(useApp.getState().usage.a1?.costUsd).toBe(0.04)
+})
+
+test('a chat still called after its first message gets a written title, once', async () => {
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  await useApp.getState().send({ sessionId: 's1' }, 'hi')
+  const say = (text: string) =>
+    channels[0].onmessage({ type: 'user_message', text, attachments: [] })
+  const end = async (is_error: boolean) => {
+    channels[0].onmessage({
+      type: 'turn_end',
+      cost_usd: null,
+      is_error,
+      duration_ms: null,
+      context_tokens: null,
+      context_window: null
+    })
+    await flush()
+  }
+  const named = (title: string) =>
+    useApp.setState((s) => ({
+      sessions: { p1: s.sessions.p1.map((x) => (x.id === 's1' ? { ...x, title } : x)) }
+    }))
+  impl.sessionsList = () => useApp.getState().sessions.p1
+  useApp.setState({ events: {} })
+  say('Fix the login\nIt fails')
+  // Named by the user, then failed: no title.
+  named('Mine')
+  await end(false)
+  named('Fix the login')
+  await end(true)
+  expect(calls.sessionsWriteTitle).toBeUndefined()
+  await end(false)
+  expect(calls.sessionsWriteTitle).toEqual([['s1']])
+  // Off, and later in the chat: none either.
+  setChatPrefs({ writeTitles: false })
+  await end(false)
+  setChatPrefs({ writeTitles: true })
+  say('And this')
+  await end(false)
+  expect(calls.sessionsWriteTitle).toHaveLength(1)
 })
 
 test('history is loaded once per session', async () => {
@@ -1813,6 +1857,34 @@ test('a failed turn notifies as a failure, not as a reply', async () => {
   await flush()
   expect(calls.notify).toHaveLength(1)
   expect(calls.notify[0][0]).toBe(i18n.t('notify.failedTitle', { account: 'Work' }))
+})
+
+test('a snoozed chat comes back unread when its time passes, told once', async () => {
+  await liveS1()
+  useApp.setState({ sessions: { p1: [session('s1'), session('s2', { snoozedUntil: 100 })] } })
+  await useApp.getState().wakeDue(99)
+  expect(calls.notify).toBeUndefined()
+  impl.sessionsList = () => [session('s1'), session('s2', { unread: true })]
+  await useApp.getState().wakeDue(100)
+  await useApp.getState().wakeDue(101)
+  expect(calls.sessionsUpdate.at(-1)).toEqual(['s2', { snoozedUntil: null, unread: true }])
+  await flush()
+  expect(calls.notify).toHaveLength(1)
+  expect(calls.notify[0][0]).toBe(i18n.t('notify.snoozeOver'))
+})
+
+test('an error wakes a snoozed chat, a finished reply does not', async () => {
+  await liveS1()
+  delete calls.sessionsUpdate
+  impl.sessionsList = () => [session('s1', { snoozedUntil: 8.64e15 })]
+  useApp.setState({ sessions: { p1: [session('s1', { snoozedUntil: 8.64e15 })] } })
+  const end = { type: 'turn_end', cost_usd: null, duration_ms: null, context_tokens: null } as const
+  channels[0].onmessage({ ...end, is_error: false, context_window: null })
+  await flush()
+  expect(JSON.stringify(calls.sessionsUpdate ?? [])).not.toContain('snoozedUntil')
+  channels[0].onmessage({ ...end, is_error: true, context_window: null })
+  await flush()
+  expect(calls.sessionsUpdate).toContainEqual(['s1', { snoozedUntil: null }])
 })
 
 test('a failed turn out of sight adds no unread mark', async () => {

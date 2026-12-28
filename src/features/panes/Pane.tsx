@@ -1,5 +1,6 @@
 /**
- * One tab group of the main area: its strip and its shown tab (a chat or its
+ * One tab group of the main area: its strip (none over a chat alone: the chat's header has the
+ * title already) and its shown tab (a chat or its
  * CLI view, a draft or a chat being created, a terminal, a command, a browser page or a file preview),
  * or, when it has none, a new chat (in a split, Orca's empty-pane search). A press focuses it. Dropping a
  * tab or a sidebar row on its right half splits it side by side, on its bottom
@@ -50,6 +51,7 @@ export function Pane({ id, top, several }: Props) {
     return null
   }
   const shown = activeOf(group)
+  const alone = top && group.tabs.length === 1 && shown?.kind === 'session'
 
   return (
     <section
@@ -57,7 +59,7 @@ export function Pane({ id, top, several }: Props) {
       onPointerDownCapture={() => !focused && focusGroup(id)}
       className="flex min-h-0 min-w-0 flex-1 flex-col bg-background"
     >
-      <TabStrip group={group} focused={focused} top={top} />
+      {!alone && <TabStrip group={group} focused={focused} top={top} />}
       <div
         data-testid="pane"
         className="relative flex min-h-0 flex-1 flex-col"
@@ -86,7 +88,7 @@ export function Pane({ id, top, several }: Props) {
       >
         {shown ? (
           <Part of={tabKey(shown)}>
-            <TabBody content={shown} compact={several} group={id} />
+            <TabBody content={shown} compact={several} top={alone} group={id} />
           </Part>
         ) : start ? (
           // Not a tab: the message box is the start screen, and sending opens the chat.
@@ -126,10 +128,13 @@ function splitShell(group: string, edge: 'right' | 'down') {
 function TabBody({
   content,
   compact,
+  top,
   group
 }: {
   content: TabContent
   compact: boolean
+  /** Its header is the window's top bar. */
+  top: boolean
   group: string
 }) {
   const { t } = useTranslation()
@@ -183,7 +188,7 @@ function TabBody({
     content.kind === 'draft' ||
     content.kind === 'creating'
   ) {
-    body = <ChatView content={content} compact={compact} />
+    body = <ChatView content={content} compact={compact} top={top} />
   } else {
     body = terminal(`${content.kind}:${content.id}`)
   }

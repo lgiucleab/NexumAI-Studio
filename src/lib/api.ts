@@ -60,11 +60,14 @@ import type {
   Policy,
   PortScan,
   Resources,
+  Room,
   AccountUsage,
   AgentEdit,
   Blame,
   Draft,
   FileDraft,
+  KeptDraft,
+  Writer,
   KernelCommand,
   KernelFrame,
   KernelStart,
@@ -115,6 +118,7 @@ import type {
   ModelList,
   PendingDevice,
   PermissionDecision,
+  PlanAnswer,
   PhoneStatus,
   PonytailBand,
   Profile,
@@ -236,12 +240,15 @@ export type {
   Policy,
   PortScan,
   Resources,
+  Room,
   AccountStatus,
   AgentInfo,
   AccountUsage,
   AgentEdit,
   Blame,
   FileDraft,
+  KeptDraft,
+  Writer,
   KernelCommand,
   KernelFrame,
   KernelStart,
@@ -311,6 +318,7 @@ export type {
   ModelList,
   PendingDevice,
   PermissionDecision,
+  PlanAnswer,
   PhoneInfo,
   PhoneStatus,
   PonytailBand,
@@ -378,6 +386,7 @@ export type {
 /** Every code the backend sends (mirrors `ERROR_CODES` in commands.rs). */
 export const ERROR_CODES = [
   'keys.failed',
+  'ports.changed',
   'resources.failed',
   'window.open',
   'window.icon',
@@ -420,6 +429,7 @@ export const ERROR_CODES = [
   'themes.none',
   'project.exists',
   'project.name',
+  'drafts.full',
   'storage.key_unavailable',
   'storage.wrong_key',
   'storage.newer',
@@ -488,7 +498,7 @@ export const ERROR_CODES = [
 
 /**
  * A chat-menu change (`sessions::SessionPatch`): absent keys stay as they
- * are; for `sectionId`, `nestParentId` and `activityClearedAt`, null clears.
+ * are; for `sectionId`, `nestParentId`, `snoozedUntil` and `activityClearedAt`, null clears.
  */
 export type SessionPatch = {
   title?: string
@@ -496,6 +506,8 @@ export type SessionPatch = {
   unread?: boolean
   /** True archives the chat now; false brings it back. */
   archived?: boolean
+  /** Puts the chat away until then (Unix ms); null wakes it. */
+  snoozedUntil?: number | null
   sectionId?: string | null
   nestParentId?: string | null
   keepAwake?: boolean
@@ -641,9 +653,15 @@ export const appMenuSet = (menu: MenuNode[]) => call<null>('app_menu_set', z.nul
 export const policyGet = () => call<Policy>('policy_get', s.policySchema)
 /** What the app, each chat and each terminal use of this computer. */
 export const resourcesRead = () => call<Resources>('resources_read', s.resourcesSchema)
+/** What disk and memory have left; `target`: the folder in use. */
+export const resourcesRoom = (target: GitTarget | null) =>
+  call<Room>('resources_room', s.roomSchema, { ...target })
 
 /** Every listening TCP port on this computer, each with its project when it has one. */
 export const portsScan = () => call<PortScan>('ports_scan', s.portScanSchema)
+/** Ends the project's program `pid` that listens on `port`, with everything it started. */
+export const portsStop = (port: number, pid: number) =>
+  call<void>('ports_stop', none, { port, pid })
 /** Zooms the interface to Orca's zoom `level` (-3 to 5, 0 is 100%); returns the level used. */
 export const uiSetZoom = (level: number) => call<number>('ui_set_zoom', z.number(), { level })
 
@@ -820,6 +838,12 @@ export const sessionsAnswerPermission = (
 /** Answers what the agent asked: one list per question, empty for a skipped one. */
 export const sessionsAnswerQuestion = (id: string, requestId: string, answers: string[][]) =>
   call<void>('sessions_answer_question', none, { id, requestId, answers })
+/** Answers the agent's plan. */
+export const sessionsAnswerPlan = (id: string, requestId: string, answer: PlanAnswer) =>
+  call<void>('sessions_answer_plan', none, { id, requestId, answer })
+/** Lets the user save `text` as a Markdown file; false when they cancelled. */
+export const textSave = (name: string, text: string) =>
+  call<boolean>('text_save', z.boolean(), { name, text })
 export const sessionsStop = (id: string) => call<void>('sessions_stop', none, { id })
 /** Ends the agents idle for `minutes`; the next message to each starts it again. */
 export const sessionsStopIdle = (minutes: number) =>
@@ -900,6 +924,12 @@ export const sessionsHandOff = (sessionId: string, accountId: string) =>
 /** "Ask about this chat": a summary of main chat `sessionId` made by `accountId`'s CLI. */
 export const sessionsSideContext = (sessionId: string, accountId: string) =>
   call<string>('sessions_side_context', z.string(), { sessionId, accountId })
+/** Has the chat's title written from its messages, unless it is renamed meanwhile. */
+export const sessionsWriteTitle = (sessionId: string) =>
+  call<void>('sessions_write_title', none, { sessionId })
+/** Picks who writes titles, commit messages, pull requests and summaries; null = the chat's own CLI. */
+export const sessionsSetWriter = (writer: Writer | null) =>
+  call<void>('sessions_set_writer', none, { writer })
 /** "Open as chat": a side chat becomes an ordinary chat. */
 export const sessionsOpenAsChat = (id: string) => call<void>('sessions_open_as_chat', none, { id })
 /** A chat-menu change: rename, pin, unread, archive, section, nest, keep awake. */
@@ -1094,6 +1124,13 @@ export const draftsList = () => call<Draft[]>('drafts_list', z.array(s.draftSche
 /** Keeps what the box of a chat, or of a project's new chat, holds; nothing forgets it. */
 export const draftsSave = (target: GitTarget, text: string, files: string[]) =>
   call<void>('drafts_save', none, { ...target, text, files })
+/** The messages put aside with ⌘S, the newest first. */
+export const draftsKept = () => call<KeptDraft[]>('drafts_kept', z.array(s.keptDraftSchema))
+/** Puts a message aside; refused when there are too many. */
+export const draftsKeep = (projectId: string, text: string, files: string[]) =>
+  call<void>('drafts_keep', none, { projectId, text, files })
+/** Forgets a message put aside. */
+export const draftsForget = (id: number) => call<void>('drafts_forget', none, { id })
 /** A project image's bytes (for a Markdown preview); refused for any other file. */
 export const filesReadImage = (target: GitTarget, path: string) =>
   call<ArrayBuffer>('files_read_image', rawBytes, { ...target, path })
@@ -1188,6 +1225,9 @@ export const scmCommit = (target: GitTarget, message: string, amend: boolean) =>
   call<void>('scm_commit', none, { ...target, message, amend })
 export const scmPush = (target: GitTarget, mode: PushMode) =>
   call<void>('scm_push', none, { ...target, mode })
+/** Makes a repository on GitHub for a project without a remote, and pushes to it. */
+export const scmPublish = (target: GitTarget, name: string, isPrivate: boolean) =>
+  call<void>('scm_publish', none, { ...target, name, private: isPrivate })
 /** Pull, fast-forward, fetch or sync (fetch, pull, push). */
 export const scmRemote = (target: GitTarget, op: Remote) =>
   call<void>('scm_remote', none, { ...target, op })
@@ -1298,6 +1338,9 @@ export const skillLinkAdd = (accountId: string, link: string, digest: string) =>
 /** The themes of the plugin at an https address or in a folder; only its colors are read. */
 export const themePluginRead = (source: string) =>
   call<ThemePlugin>('theme_plugin_read', s.themePluginSchema, { source })
+/** The themes in a file the user picked: one the app saved, or a VS Code theme. */
+export const themeFileRead = (name: string, text: string) =>
+  call<ThemePlugin>('theme_file_read', s.themePluginSchema, { name, text })
 /** The colors in a file the user picked; null when it has none. */
 export const terminalThemesRead = (name: string, text: string) =>
   call<TerminalTheme | null>('terminal_themes_read', s.terminalThemeSchema.nullable(), {
@@ -1499,9 +1542,9 @@ export const mcpServersList = () =>
 /** Well-known MCP servers: name and address. */
 export const mcpServersKnown = () =>
   call<[string, string][]>('mcp_servers_known', z.array(z.tuple([z.string(), z.string()])))
-/** Turns a server on in `places` and off elsewhere; one result for each change. */
-export const mcpServersSave = (setup: McpSetup, places: McpPlace[]) =>
-  call<RunResult[]>('mcp_servers_save', z.array(s.runResultSchema), { setup, places })
+/** Turns a server on in `places` and off elsewhere; one result for each change. `had`: accounts whose CLI has it. */
+export const mcpServersSave = (setup: McpSetup, places: McpPlace[], had: string[] = []) =>
+  call<RunResult[]>('mcp_servers_save', z.array(s.runResultSchema), { setup, places, had })
 /** Turns a server off everywhere and forgets it. */
 export const mcpServersRemove = (name: string) =>
   call<RunResult[]>('mcp_servers_remove', z.array(s.runResultSchema), { name })

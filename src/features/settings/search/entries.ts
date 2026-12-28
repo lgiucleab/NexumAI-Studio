@@ -5,6 +5,7 @@
  * language as in Orca; they are search terms, never shown.
  */
 import type { SectionId } from '../../../stores/settings'
+import { APPEARANCE_ENTRIES } from './appearanceEntries'
 import { CODE_ENTRIES } from './codeEntries'
 
 /** One searchable setting: its row id, title and description keys, and extra words. */
@@ -46,67 +47,7 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
       keywords: ['cli', 'path', 'install', 'script']
     }
   ],
-  appearance: [
-    { id: 'theme', title: 'settings.theme', keywords: ['dark mode', 'light mode', 'colors'] },
-    {
-      id: 'appColors',
-      title: 'settings.themes.title',
-      description: 'settings.themes.description',
-      keywords: ['theme', 'plugin', 'palette', 'syntax', 'orca']
-    },
-    { id: 'zoom', title: 'settings.uiZoom.title', keywords: ['scale', 'size'] },
-    { id: 'textSize', title: 'settings.chat.size', keywords: ['font size'] },
-    {
-      id: 'matchTerminal',
-      title: 'settings.chat.matchTerminal',
-      description: 'settings.chat.matchTerminalDescription'
-    },
-    {
-      id: 'contrast',
-      title: 'settings.chat.contrast',
-      description: 'settings.chat.contrastDescription'
-    },
-    {
-      id: 'fontFamily',
-      title: 'settings.chat.fontFamily',
-      description: 'settings.chat.fontFamilyDescription',
-      keywords: ['typeface']
-    },
-    {
-      id: 'codeTextSize',
-      title: 'settings.chat.codeTextSize',
-      description: 'settings.chat.codeTextSizeDescription'
-    },
-    {
-      id: 'lineHeight',
-      title: 'settings.chat.lineHeight',
-      description: 'settings.chat.lineHeightDescription'
-    },
-    { id: 'width', title: 'settings.chat.width', description: 'settings.chat.widthDescription' },
-    {
-      id: 'reset',
-      title: 'settings.chat.resetTitle',
-      description: 'settings.chat.resetDescription'
-    },
-    {
-      id: 'terminalColors',
-      title: 'settings.terminal.colorsTitle',
-      description: 'settings.terminal.colorsDescription',
-      keywords: ['theme', 'palette', 'ansi', 'ghostty', 'warp', 'import']
-    },
-    {
-      id: 'appIcon',
-      title: 'settings.appIcon.title',
-      description: 'settings.appIcon.description',
-      keywords: ['dock', 'taskbar', 'logo']
-    },
-    {
-      id: 'statusBar',
-      title: 'statusBar.settings.title',
-      description: 'statusBar.settings.description'
-    },
-    { id: 'pet', title: 'settings.pet.title', description: 'settings.pet.description' }
-  ],
+  appearance: APPEARANCE_ENTRIES,
   accounts: [
     { id: 'addAccount', title: 'accounts.add' },
     {
@@ -120,6 +61,12 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
     { id: 'sharedConfig', title: 'shared.title' }
   ],
   chat: [
+    {
+      id: 'toolDetail',
+      title: 'settings.chat.toolDetail',
+      description: 'settings.chat.toolDetailDescription',
+      keywords: ['steps', 'tools', 'hide']
+    },
     {
       id: 'queueFollowUps',
       title: 'settings.chat.queueFollowUps',
@@ -137,6 +84,24 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
       title: 'settings.chat.resumeAfterRestart',
       description: 'settings.chat.resumeAfterRestartDescription',
       keywords: ['crash', 'quit', 'continue']
+    },
+    {
+      id: 'writeTitles',
+      title: 'settings.chat.writeTitles',
+      description: 'settings.chat.writeTitlesDescription',
+      keywords: ['name', 'rename']
+    },
+    {
+      id: 'writer',
+      title: 'settings.chat.writer',
+      description: 'settings.chat.writerDescription',
+      keywords: ['commit message', 'pull request', 'summary', 'title']
+    },
+    {
+      id: 'starredModels',
+      title: 'settings.chat.stars',
+      description: 'settings.chat.starsHint',
+      keywords: ['rename', 'favorite', 'order']
     },
     {
       id: 'dictation',
@@ -262,6 +227,11 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
       title: 'settings.phone.title',
       description: 'settings.phone.hint',
       keywords: ['mobile', 'telegram']
+    },
+    {
+      id: 'hidePersonal',
+      title: 'settings.privacy.hide',
+      description: 'settings.privacy.hideBody'
     },
     { id: 'share', title: 'settings.privacy.share', description: 'settings.privacy.shareBody' },
     { id: 'installId', title: 'settings.privacy.id' },

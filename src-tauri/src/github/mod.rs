@@ -4,10 +4,12 @@
 
 mod checks;
 mod page;
+mod publish;
 mod stacks;
 
 pub use checks::{CheckRun, Checks, log, rerun};
 pub use page::{PrAction, PrPage, act, page};
+pub use publish::publish;
 pub use stacks::{MergeMethod, PrStack, StackParent, add, merge_through, parent, stack};
 
 use crate::git::{GitError, NETWORK_TIMEOUT, run_full};

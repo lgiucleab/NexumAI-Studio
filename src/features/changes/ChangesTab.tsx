@@ -21,6 +21,7 @@ import { CommitBox } from '../scm/CommitBox'
 import { ScmFiles } from '../scm/ScmFiles'
 import { Checks } from '../scm/Checks'
 import { PrComposer } from '../scm/PrComposer'
+import { PublishDialog } from '../scm/PublishDialog'
 import { FailureCard, PrCard, StepLine } from '../scm/ScmParts'
 import { StackMap } from '../scm/StackMap'
 import { RepoChanges } from '../scm/RepoChanges'
@@ -60,6 +61,7 @@ function Changes({ target }: { target: GitTarget }) {
   const sessionId = 'sessionId' in target ? target.sessionId : null
   const session = useApp((s) => (sessionId ? findSession(s, sessionId) : undefined))
   const projectId = session?.projectId ?? ('projectId' in target ? target.projectId : null)
+  const projectName = useApp((s) => s.projects.find((p) => p.id === projectId)?.name ?? '')
   const { refreshGit, initGit, openReview, openPreview, openGraph, showPr, endMerge } = useApp(
     useShallow((s) => ({
       refreshGit: s.refreshGit,
@@ -247,6 +249,14 @@ function Changes({ target }: { target: GitTarget }) {
       )}
       {session && !session.worktreePath && <WorktreeCard sessionId={session.id} />}
       <FilesPlace st={st} session={session} onGraph={() => openGraph(target)} />
+      {scm.publishing && (
+        <PublishDialog
+          target={target}
+          project={projectName}
+          run={scm.run}
+          onClose={() => scm.setPublishing(false)}
+        />
+      )}
       <ConfirmDialog confirm={scm.confirm} onClose={() => scm.setConfirm(null)} />
     </div>
   )

@@ -1,16 +1,19 @@
 /**
  * A turn's tool uses folded into one line. While the turn runs, the line
  * shimmers with the current step ("Editing a.ts…"); once it ended it reads
- * "Worked for 2m 14s ›". A click opens it to every tool row and edit diff.
+ * "Worked for 2m 14s ›". A click opens it to every tool row and edit diff, and what the turn
+ * cost. Settings → Chat can start it open, or leave only the steps that failed.
  */
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronIcon } from '../../components/icons'
+import { useChatPrefs } from '../../lib/chat-prefs'
 import { cn } from '../../lib/cn'
 import { AgentRows } from './ActivityViews'
 import { DiffCard } from './CodeBlock'
 import { duration } from './format'
 import { ToolRow } from './ToolRow'
+import { TurnFooter } from './TurnFooter'
 import type { Item, ToolEntry } from './transcript'
 
 /** Which step label a tool gets. */
@@ -36,11 +39,26 @@ export function stepOf(tool: ToolEntry | undefined): { key: string; name: string
   return { key: (tool && STEP[tool.name]) ?? 'other', name: tool?.summary ?? '' }
 }
 
-/** The fold; it follows the turn (open while running) until the user toggles it. */
+/** The fold, as the user's setting has it until they toggle it. */
 export function WorkedFold({ item }: { item: Extract<Item, { kind: 'worked' }> }) {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
+  const detail = useChatPrefs((s) => s.toolDetail)
+  const [toggled, setOpen] = useState<boolean | null>(null)
+  const open = toggled ?? detail === 'open'
   const step = stepOf(item.tools.at(-1))
+  // While it runs the line stays, so there is a sign of work.
+  if (detail === 'hidden' && !item.running) {
+    return (
+      <div>
+        {item.tools
+          .filter((tool) => tool.isError)
+          .map((tool) => (
+            <ToolRow key={tool.id} tool={tool} />
+          ))}
+        {item.agents && <AgentRows ids={item.agents} />}
+      </div>
+    )
+  }
   return (
     <div>
       <button
@@ -70,6 +88,7 @@ export function WorkedFold({ item }: { item: Extract<Item, { kind: 'worked' }> }
               <DiffCard path={d.path} unified={d.unified} />
             </div>
           ))}
+          {item.end && !item.end.isError && <TurnFooter item={item.end} />}
         </div>
       )}
       {item.agents && <AgentRows ids={item.agents} />}

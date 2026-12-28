@@ -1,6 +1,7 @@
 /** The SSH hosts in Settings (Phase 4 §6.8.2): how each stands, and what can be done with it. */
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Private } from '../../components/Private'
 import { Button } from '../../components/ui/button'
 import { DropdownMenuItem } from '../../components/ui/dropdown-menu'
 import * as api from '../../lib/api'
@@ -99,7 +100,9 @@ function Row(p: {
       <div className="min-w-40 flex-1">
         <div className="truncate text-sm">{host.name}</div>
         <div className="truncate text-[13px] text-muted-foreground">
-          {through ? t('ssh.through', { host: through }) : (address ?? host.host)}
+          <Private>
+            {through ? t('ssh.through', { host: through }) : (address ?? host.host)}
+          </Private>
         </div>
       </div>
       <div className="text-[13px]">

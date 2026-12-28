@@ -6,7 +6,7 @@
  */
 import { useSyncExternalStore } from 'react'
 import { track } from './telemetry'
-import { paintPage, useAppThemes } from './themes/store'
+import { addAppThemes, paintPage, useAppThemes, useContrast, type AppTheme } from './themes/store'
 
 /** What the user picked. */
 export type ThemePref = 'dark' | 'light' | 'system'
@@ -49,12 +49,21 @@ export function applyTheme() {
 
 // Another theme plugin's colors for the same interface.
 useAppThemes.subscribe(applyTheme)
+useContrast.subscribe(applyTheme)
 
 /** Saves and applies a choice. */
 export function setTheme(pref: ThemePref) {
   localStorage.setItem(STORAGE_KEY, pref)
   applyTheme()
   track({ event: 'setting_changed', properties: { setting: 'theme', value: pref } })
+}
+
+/** Adds themes and shows them: ones only for the other interface switch to it. */
+export function showAppThemes(themes: AppTheme[]) {
+  addAppThemes(themes)
+  if (!themes.some((theme) => theme.mode === currentTheme())) {
+    setTheme(themes[0]!.mode)
+  }
 }
 
 /** Calls `fn` with each new theme; returns the unsubscribe. */

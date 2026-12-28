@@ -21,6 +21,7 @@ const chat = (id: string, unread: boolean) =>
     status: 'stopped',
     unread,
     archivedAt: null,
+    snoozedUntil: null,
     parentSessionId: null,
     lastActivityAt: 1,
     activityClearedAt: null,

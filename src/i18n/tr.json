@@ -97,7 +97,9 @@
       "no_method": "Burada yönetici hakkı olmadan çalışan bir kurulum yöntemi yok. Bunun yerine adımları izleyin."
     },
     "gh": {
-      "missing": "GitHub CLI (gh) yüklü değil veya NexumAI Studio onu bulamıyor. Yükleyin, ardından bir NexumAI Studio terminalinde gh auth login çalıştırın."
+      "missing": "GitHub CLI (gh) yüklü değil veya NexumAI Studio onu bulamıyor. Yükleyin, ardından bir NexumAI Studio terminalinde gh auth login çalıştırın.",
+      "repo_name": "Bu ad GitHub'da kullanılamaz. Harf, rakam, tire, nokta ve alt çizgi kullanın.",
+      "not_pushed": "Depo artık GitHub'da, ancak commit'leriniz gönderilemedi. Yeniden gönderin."
     },
     "profile": {
       "invalid_photo": "Bu dosya NexumAI Studio'nun kullanabileceği bir resim değil."
@@ -216,7 +218,8 @@
     "themes": {
       "address": "https:// ile başlayan, içinde oturum bilgisi olmayan bir adres kullanın.",
       "fetch": "Bu depo okunamadı. Adresi ve git’in açabildiğini kontrol edin.",
-      "none": "Orada tema bulunamadı."
+      "none": "Orada tema bulunamadı.",
+      "unreadable": "Metni arka planında okunamadığı için eklenmedi."
     },
     "skills": {
       "changed": "Beceri, baktığınızdan beri değişti. Yeniden açın.",
@@ -278,6 +281,12 @@
     "project": {
       "name": "Bu bir klasör adı olamaz.",
       "exists": "Orada bu adda bir klasör zaten var."
+    },
+    "drafts": {
+      "full": "Zaten 100 kayıtlı taslak var. Önce birini silin."
+    },
+    "ports": {
+      "changed": "Bu sunucu artık listedeki sunucu değil. Listeye yeniden bak."
     }
   },
   "clients": {
@@ -358,7 +367,7 @@
     "back": "Geri",
     "title": "Ayarlar",
     "language": "Dil",
-    "theme": "Tema",
+    "theme": "Mod",
     "system": "Sisteme uy",
     "dark": "Koyu",
     "light": "Açık",
@@ -465,7 +474,10 @@
         "paneSplit": "Bölme ayrıldı: kaç bölme açık",
         "settingChanged": "Ayar değişti: hangi ayar (tema, dil, Sistem SSH'ını kullan) ve yeni değeri",
         "optedIn": "Kullanım verileri açıldı"
-      }
+      },
+      "hide": "Kişisel bilgileri gizle",
+      "hideBody": "E-postaları, eşleştirme kodlarını, cihaz adlarını ve SSH adreslerini tıklayana kadar gizler. Sohbetler ve terminaller kapsam dışıdır.",
+      "reveal": "Gizli. Göstermek için tıklayın"
     },
     "browser": {
       "engine": "Tarayıcı motoru",
@@ -543,6 +555,11 @@
       "increase": "Yazıyı büyüt",
       "decrease": "Yazıyı küçült",
       "behavior": "Ajan çalışırken",
+      "toolDetail": "Ajanın yaptıkları",
+      "toolDetailDescription": "Mesajınız ile yanıt arasındaki adımlar. Hatalar, sorular ve dosya değişiklikleri her zaman görünür.",
+      "toolDetail_hidden": "Gizli",
+      "toolDetail_folded": "Katlı",
+      "toolDetail_open": "Açık",
       "queueFollowUps": "Mesajları sıraya al",
       "queueFollowUpsDescription": "Ajan çalışırken Enter mesajınızı sıraya alır. Kapalıyken Enter onu süren tura gönderir.",
       "continueAfterReset": "Kullanım sınırı sıfırlanınca sohbetlere devam et",
@@ -555,7 +572,19 @@
       "stopIdleNever": "Asla",
       "look": "Sohbet metni",
       "lookHint": "Yazı tipi, satır yüksekliği, genişlik ve kontrast.",
-      "size": "Sohbet metni boyutu"
+      "size": "Sohbet metni boyutu",
+      "writeTitles": "Sohbet başlıklarını yaz",
+      "writeTitlesDescription": "İlk yanıttan sonra sohbetin kendi ajanı kısa bir başlık yazar. Planınızdan biraz kullanır. Sizin yazdığınız başlık asla değişmez.",
+      "writer": "Yazma modeli",
+      "writerDescription": "Başlıkları, commit mesajlarını, pull request’leri ve özetleri yazar. Değişiklikler bu durumda o sağlayıcıya gönderilir.",
+      "writerOwn": "Sohbetin kendi modeli",
+      "stars": "Yıldızlı modeller",
+      "starsHint": "Model penceresinde önce gelirler. Buraya eklemek için orada bir modelin yıldızına tıklayın.",
+      "starName": "Model adı",
+      "starRename": "Yeniden adlandır",
+      "starRenameOf": "{{name}} adını değiştir",
+      "starUp": "{{name}} yukarı taşı",
+      "starDown": "{{name}} aşağı taşı"
     },
     "pet": {
       "title": "Evcil hayvan",
@@ -679,7 +708,7 @@
       "newKey": "Başka bir anahtar kullan"
     },
     "themes": {
-      "title": "Renkler",
+      "title": "Tema",
       "description": "Uygulama, kod ve terminaller için temalar.",
       "add": "Tema ekle",
       "addDescription": "Git deposunun adresi veya bir klasör. Orca için yapılmış temalar da çalışır.",
@@ -695,7 +724,21 @@
       "cannot": "Dosyalarınızı, sohbetlerinizi veya hesaplarınızı okuyamaz, ağı kullanamaz.",
       "confirm": "Ekle",
       "unreadable": "Metni arka planında okunamayacağı için eklenmedi.",
-      "hard": "Küçük yazıların bir kısmı zor okunuyor."
+      "hard": "Küçük yazıların bir kısmı zor okunuyor.",
+      "contrast": "Tüm uygulamadaki ikincil metin ve çizgiler için.",
+      "mine": "Temam",
+      "mineHint": "Değişiklikler hemen görünür. “İçe aktar” VS Code tema dosyasını da alır.",
+      "import": "İçe aktar",
+      "export": "Dışa aktar",
+      "weak": "Bu metin bu arka planda zor okunuyor.",
+      "tooWeak": "Bu metin bu arka planda okunamıyor. Uygulama okunabilen son renkleri korur.",
+      "color": {
+        "background": "Arka plan",
+        "panels": "Paneller",
+        "text": "Metin",
+        "quiet": "İkincil metin",
+        "accent": "Vurgu"
+      }
     },
     "appIcon": {
       "title": "Uygulama simgesi",
@@ -757,8 +800,8 @@
     "grid": "2 × 2 ızgara"
   },
   "sidebar": {
-    "settled_one": "Tamamlanan {{count}} ›",
-    "settled_other": "Tamamlanan {{count}} ›",
+    "settled_one": "Tamamlanan {{count}}",
+    "settled_other": "Tamamlanan {{count}}",
     "hide": "Kenar çubuğunu gizle",
     "show": "Kenar çubuğunu göster",
     "search": "Ara",
@@ -798,7 +841,10 @@
     },
     "sideChats_one": "{{count}} yan sohbet",
     "sideChats_other": "{{count}} yan sohbet",
-    "projects": "Projeler",
+    "view": {
+      "project": "Projeye göre",
+      "latest": "Önce en yeniler"
+    },
     "back": {
       "done": "siz yokken bitti",
       "waits": "sizi bekliyor",
@@ -808,7 +854,11 @@
     "needsAnswer": "Yanıtını bekliyor",
     "working": "Çalışıyor…",
     "workingOn": "Çalışıyor: {{what}}",
-    "failed": "Bir hatayla durdu"
+    "failed": "Bir hatayla durdu",
+    "workingFold_one": "Çalışıyor {{count}}",
+    "workingFold_other": "Çalışıyor {{count}}",
+    "snoozed_one": "Ertelenen {{count}}",
+    "snoozed_other": "Ertelenen {{count}}"
   },
   "shell": {
     "startupFailed": "NexumAI Studio başlatılamadı",
@@ -912,7 +962,12 @@
       "timeout": "Port taraması duraklatıldı: bir tarama çok uzun sürdü. Yakında yeniden denenecek.",
       "failed": "Port taraması bu bilgisayarda kullanılamıyor.",
       "running_one": "{{count}} sunucu çalışıyor",
-      "running_other": "{{count}} sunucu çalışıyor"
+      "running_other": "{{count}} sunucu çalışıyor",
+      "stop": "Durdur",
+      "stopNow": "Evet, durdur",
+      "stopCancel": "İptal",
+      "stopTitle": "{{port}} portundaki {{name}} durdurulsun mu?",
+      "stopNote": "Yaptığı iş hemen sona erer."
     },
     "attention": {
       "updates": "Güncellemeler",
@@ -1031,6 +1086,12 @@
     }
   },
   "chat": {
+    "details": {
+      "title": "Sohbet ayrıntıları",
+      "copyBranch": "Dal adını kopyala",
+      "commit": "Commit…",
+      "pr": "Pull request {{n}}"
+    },
     "placeholder": "Her şeyi sorun; dosyalardan bahsetmek için @, komutlar için /",
     "send": "Gönder",
     "stop": "Durdur",
@@ -1082,6 +1143,20 @@
       "more": "İzin vermenin diğer yolları",
       "answered": "{{decision}}:"
     },
+    "plan": {
+      "title": "Plan",
+      "save": "Dosya olarak kaydet",
+      "start": "İşe başla",
+      "startEdits": "Başla ve düzenlemeleri kabul et",
+      "keep": "Planlamaya devam et",
+      "keepMore": "Planlamaya devam et…",
+      "change": "Ne değişmeli",
+      "send": "Gönder",
+      "approved": "Plan onaylandı",
+      "changed": "Değişiklik istediniz: {{message}}",
+      "kept": "Planlamaya devam ettiniz",
+      "expired": "Süresi doldu: CLI yanıttan önce durdu"
+    },
     "options": {
       "model": "Model",
       "effort": "Efor",
@@ -1102,7 +1177,24 @@
       "build": "Geliştir",
       "read-only": "Salt okunur",
       "auto": "Gerektiğinde sor",
-      "modelDefault": "Varsayılan model"
+      "modelDefault": "Varsayılan model",
+      "defaultNamed": "Varsayılan ({{name}})",
+      "about": {
+        "claude": {
+          "own": "Dosya değiştirmeden veya komut çalıştırmadan önce sorar.",
+          "acceptEdits": "Projedeki dosyaları sormadan değiştirir. Komutlardan önce yine sorar.",
+          "plan": "Okur ve plan yazar. Siz onaylayana kadar hiçbir şeyi değiştirmez."
+        },
+        "codex": {
+          "own": "Codex ayarlarınız ne diyorsa.",
+          "read-only": "Yalnızca okur. Fazlası için sorar.",
+          "auto": "Proje içinde kendi başına çalışır. Dışındaki her şey için sorar."
+        },
+        "open_code": {
+          "build": "OpenCode ayarlarınızın izin verdiği şekilde değişiklik yapar ve komut çalıştırır.",
+          "plan": "Dosyaları değiştirmeden okur ve planlar."
+        }
+      }
     },
     "confirmStop": {
       "title": "Şimdi değiştirilsin mi?",
@@ -1325,7 +1417,22 @@
       "browser": "Tarayıcı aç"
     },
     "accountPill": "{{client}} · {{name}}",
-    "tryAgain": "Tekrar dene"
+    "tryAgain": "Tekrar dene",
+    "modelWindow": {
+      "account": "Hesap",
+      "search": "Model ara",
+      "star": "Önce {{name}} gösterilsin",
+      "none": "Bu adda model yok"
+    },
+    "drafts": {
+      "button": "Taslaklar",
+      "title": "Kayıtlı taslaklar",
+      "delete": "Sil"
+    },
+    "pasted": {
+      "name": "Yapıştırılan metin",
+      "use": "Mesaja ekle"
+    }
   },
   "panes": {
     "terminal": "Terminal",
@@ -1900,7 +2007,8 @@
       "hand_off": "Devret",
       "commit_message": "Commit mesajı yaz",
       "side_context": "Bu sohbet hakkında sor",
-      "pr_details": "Pull request yaz"
+      "pr_details": "Pull request yaz",
+      "title": "Sohbet başlığı yaz"
     },
     "shell": "Kabuk",
     "quoted": "“{{text}}”",
@@ -2026,7 +2134,12 @@
     "comments_one": "{{count}} yorum",
     "comments_other": "{{count}} yorum",
     "delete": "Sil",
-    "oddText": "Bu dosyanın metni eski bir biçimde (UTF-8 değil), bu yüzden yalnızca dosyanın tamamı tutulabilir veya geri alınabilir."
+    "oddText": "Bu dosyanın metni eski bir biçimde (UTF-8 değil), bu yüzden yalnızca dosyanın tamamı tutulabilir veya geri alınabilir.",
+    "split": "Yan yana",
+    "hideTests": "Test dosyalarını gizle",
+    "search": "Değişikliklerde ara",
+    "testsHidden_other": "{{count}} test dosyası gizli",
+    "testsHidden_one": "{{count}} test dosyası gizli"
   },
   "compare": {
     "title": "İki ajana aynı şeyi sor",
@@ -2134,7 +2247,8 @@
     "openTerminal": "Terminali aç",
     "sound": "Ses",
     "soundEach": "Her biri için farklı ses",
-    "soundMixed": "Farklı sesler"
+    "soundMixed": "Farklı sesler",
+    "snoozeOver": "Erteleme bitti"
   },
   "agent": {
     "empty": "Ajanını görmek için bir sohbete odaklanın.",
@@ -2389,6 +2503,15 @@
     "unpin": "Sabitlemeyi kaldır",
     "markUnread": "Okunmadı olarak işaretle",
     "markRead": "Okundu olarak işaretle",
+    "snooze": "Ertele",
+    "unsnooze": "Şimdi geri getir",
+    "snoozeFor": {
+      "hour": "1 saat",
+      "evening": "Bu akşam",
+      "tomorrow": "Yarın",
+      "nextWeek": "Gelecek hafta",
+      "wake": "Ben geri getirene kadar"
+    },
     "rename": "Yeniden adlandır",
     "renameTitle": "Sohbeti yeniden adlandır",
     "fork": "Çatalla",
@@ -2418,7 +2541,8 @@
     "compare": "Başka bir hesapla karşılaştır…",
     "textSize": "Metin boyutu ve genişlik…",
     "loseTitle": "Bu ayrı kopyalarda başka hiçbir yerde olmayan çalışmalar var. Kaybolacaklar:",
-    "loseUnknown": "Değişiklikler denetlenemedi"
+    "loseUnknown": "Değişiklikler denetlenemedi",
+    "writeTitle": "Yeni başlık yaz"
   },
   "sectionMenu": {
     "title": "Yeni bölüm",
@@ -2806,6 +2930,16 @@
         "title": "Pull request aç",
         "description": "Bu sohbetin dalını gönder ve bir pull request aç.",
         "keywords": "pull request, pr aç, pr oluştur"
+      },
+      "searchFiles": {
+        "title": "Dosyalarda ara",
+        "description": "Projenin dosyalarında metin bul.",
+        "keywords": "metin ara, grep, dosyalarda bul"
+      },
+      "settings": {
+        "title": "Ayarlar",
+        "description": "Uygulamanın çalışmasını ve görünümünü değiştir.",
+        "keywords": "ayarlar, tercihler, seçenekler"
       }
     },
     "footer": {
@@ -2910,7 +3044,8 @@
       "commitSync": "Kaydet, al ve gönder (sync)",
       "amend": "Son kayda ekle (amend)",
       "commitForcePush": "Kaydet ve gönderileni değiştir (force push)",
-      "createPrDetails": "Ayrıntılarla pull request oluştur…"
+      "createPrDetails": "Ayrıntılarla pull request oluştur…",
+      "publishRepo": "GitHub'da yayımla…"
     },
     "reason": {
       "committing": "Kaydediliyor…",
@@ -2932,7 +3067,8 @@
       "createPr": "Bu dal için bir pull request oluştur",
       "upToDate": "Her şey kaydedildi",
       "commitPush": "İşaretli dosyaları bir commit olarak kaydedip gönderir",
-      "tickFiles": "Kaydetmek için bir dosya işaretleyin"
+      "tickFiles": "Kaydetmek için bir dosya işaretleyin",
+      "publishRepo": "Bu projenin GitHub'da bir kopyasını oluşturur"
     },
     "hint": {
       "nothingStaged": "İşaretli dosya yok",
@@ -3034,6 +3170,12 @@
       "projectTitle": "Bu projenin dosyaları",
       "chat": "Bu sohbet proje klasöründe, {{branch}} üzerinde çalışıyor.",
       "project": "Proje klasörü {{branch}} üzerinde."
+    },
+    "publish": {
+      "text": "Bu projenin henüz GitHub'da kopyası yok. Bu işlem bir kopya oluşturur ve commit'lerinizi gönderir.",
+      "name": "Ad",
+      "private": "Özel: yalnızca siz ve davet ettikleriniz görebilir",
+      "confirm": "Yayımla"
     }
   },
   "tabs": {
@@ -3960,7 +4102,7 @@
     "removeBody": "Açık olduğu tüm ajan ve projelerden kaldırılır.",
     "removeOpenCode": "OpenCode’da sunucu kaldırma komutu yok. \"{{name}}\" öğesini opencode.json dosyasından kendin sil.",
     "others": "NexumAI Studio dışında kurulanlar",
-    "othersHint": "Bunları ajanın kendisinde ekledin. Orada ya da Eklentiler’de değiştir.",
+    "othersHint": "Bunları ajanın kendisinde eklediniz. Orada değiştirin veya buradan yönetin.",
     "allProjects": "Tüm projeler",
     "offEverywhere": "Her yerde kapalı",
     "missing": "Bu bilgisayarda tanımlı değil: {{names}}",
@@ -3993,7 +4135,12 @@
     "noProjects": "{{client}} bir sunucuyu yalnızca bazı projelerle sınırlayamaz.",
     "byHand": "{{client}} için bunun komutu yok. Elle ekle",
     "fix": "Düzelt",
-    "noneHint": "Ajanlarına belgelerin veya bir veritabanı gibi şeyler ver."
+    "noneHint": "Ajanlarına belgelerin veya bir veritabanı gibi şeyler ver.",
+    "manage": "Buradan yönet",
+    "manageTitle": "\"{{name}}\" sunucusunu buradan yönet",
+    "manageText": "Adresi veya komutu tamamlayın. Zaten sahip olan ajanlar değişmez.",
+    "hasIt": "zaten var",
+    "signInEach": "Her ajan kendi oturumunu tutar, bu yüzden her biri sorar."
   },
   "bots": {
     "new": "Yeni bot",
@@ -4199,7 +4346,8 @@
       "most": "En çok kullanılanlar",
       "panels": "Paneller ve sekmeler",
       "terminal": "Terminal ve tarayıcı",
-      "window": "Ayarlar, arama ve yakınlaştırma"
+      "window": "Ayarlar, arama ve yakınlaştırma",
+      "quick": "Hızlı komutlar"
     },
     "name": {
       "newChat": "Yeni sohbet",
@@ -4233,9 +4381,12 @@
       "findPrevious": "Önceki eşleşme",
       "reload": "Sayfayı yenile",
       "hardReload": "Sayfayı önbelleksiz yenile",
-      "devtools": "Geliştirici araçları"
+      "devtools": "Geliştirici araçları",
+      "saveDraft": "Mesajı taslak olarak kaydet",
+      "hidePersonal": "Kişisel bilgileri gizle veya göster"
     },
-    "file": "Kısayol dosyası"
+    "file": "Kısayol dosyası",
+    "add": "Tuş ekle"
   },
   "policy": {
     "set": "Kuruluşunuz tarafından ayarlandı",
@@ -4272,5 +4423,13 @@
     "retry": "Yeniden dene",
     "copy": "Ayrıntıları kopyala",
     "loading": "Yükleniyor…"
+  },
+  "room": {
+    "disk": "Bu diskte {{left}} kaldı",
+    "diskHint": "Ajanlar ve derlemeler başarısız olabilir. Eski çalışma ağaçları yer kaplıyor olabilir.",
+    "cleanUp": "Temizle",
+    "memory": "Neredeyse hiç bellek kalmadı",
+    "memoryHint": "Ajanlar ve derlemeler durabilir.",
+    "see": "Neyin kullandığını gör"
   }
 }

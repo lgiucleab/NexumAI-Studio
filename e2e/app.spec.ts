@@ -28,7 +28,7 @@ async function typeInChat(page: Page, text: string) {
 
 test('the app boots and the sidebar lists the project and its chat', async ({ page }) => {
   await boot(page)
-  await expect(page.getByText(en.sidebar.projects, { exact: true })).toBeVisible()
+  await expect(page.getByText(en.sidebar.view.project, { exact: true })).toBeVisible()
   // The empty tab group lists the chat too; this checks the sidebar's row.
   await expect(page.getByRole('complementary').getByText(session.title)).toBeVisible()
 })

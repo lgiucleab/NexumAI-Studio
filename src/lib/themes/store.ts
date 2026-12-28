@@ -5,7 +5,8 @@
  */
 import { create } from 'zustand'
 import type { PluginTheme, ThemePlugin } from '../api'
-import { codeColors, isReadable, pageColors } from './page-colors'
+import { BUILT_IN, themeOf, weakest, type Five } from './five'
+import { codeColors, isReadable, mix, pageColors } from './page-colors'
 
 /** An added theme, with every color as `#rrggbb`. */
 export type AppTheme = {
@@ -116,7 +117,7 @@ function saved(): State {
         t.code.every((r) => Array.isArray(r?.scopes) && HEX.test(r.color))
     )
     const pick = (mode: 'dark' | 'light') =>
-      themes.find((t) => t.id === v[mode] && t.mode === mode)?.id ?? ''
+      [...BUILT_IN, ...themes].find((t) => t.id === v[mode] && t.mode === mode)?.id ?? ''
     return { themes, dark: pick('dark'), light: pick('light') }
   } catch {
     return { themes: [], dark: '', light: '' }
@@ -161,7 +162,88 @@ export function removeAppTheme(id: string) {
 
 /** The theme used while the interface is dark or light; undefined for the app's own. */
 export const usedTheme = (state: State, mode: 'dark' | 'light') =>
-  state.themes.find((t) => t.id === state[mode])
+  [...BUILT_IN, ...state.themes].find((t) => t.id === state[mode])
+
+/** The id of the user's own theme for the dark or the light interface. */
+export const mineId = (mode: 'dark' | 'light') => `mine:${mode}`
+
+/**
+ * Makes the user's own theme of these colors and uses it. False: its text couldn't be read, so
+ * nothing changed. The first time it takes the code's and the terminals' colors of the one in use.
+ */
+export function setMine(mode: 'dark' | 'light', name: string, colors: Five): boolean {
+  if (weakest(colors, 'text') < 4) {
+    return false
+  }
+  const state = useAppThemes.getState()
+  const from = state.themes.find((t) => t.id === mineId(mode)) ?? usedTheme(state, mode)
+  const theme = themeOf(mineId(mode), name, mode, colors)
+  addAppThemes([
+    { ...theme, code: from?.code ?? [], terminal: { ...from?.terminal, ...theme.terminal } }
+  ])
+  return true
+}
+
+/** A theme as the file `theme_file_read` and `theme_plugin_read` know. */
+export const themeFile = (theme: AppTheme) =>
+  JSON.stringify(
+    {
+      name: theme.name,
+      contributes: {
+        themes: [
+          {
+            title: theme.name,
+            base: theme.mode,
+            tokens: theme.colors,
+            tokenColors: theme.code.map(({ scopes, color }) => ({
+              scope: scopes,
+              settings: { foreground: color }
+            })),
+            terminal: theme.terminal
+          }
+        ]
+      }
+    },
+    null,
+    2
+  )
+
+const CONTRAST = 'nexum.contrast'
+/** The middle of the contrast setting: every color as the theme has it. */
+export const PLAIN = 50
+
+/** How strong quiet text and lines are, 0 to 100. */
+export const useContrast = create<number>()(() => {
+  const v = Number(localStorage.getItem(CONTRAST) ?? PLAIN)
+  return v >= 0 && v <= 100 ? v : PLAIN
+})
+
+/** Sets and keeps the contrast. */
+export function setContrast(value: number) {
+  localStorage.setItem(CONTRAST, String(value))
+  useContrast.setState(value, true)
+}
+
+/** The quiet text and the lines of the page as it is now, stronger or softer. */
+function withContrast(): Record<string, string> {
+  const by = useContrast.getState() - PLAIN
+  if (by === 0) {
+    return {}
+  }
+  const css = getComputedStyle(document.documentElement)
+  const read = (name: string) => css.getPropertyValue(name).trim()
+  const toward = read(by > 0 ? '--foreground' : '--background')
+  const words = ['--muted', '--faint', '--field-placeholder'].flatMap((name) => {
+    const own = toHex(read(name), read('--background'))
+    // Softer goes less far, so it can still be read.
+    return own ? [[name, mix(own, toward, by > 0 ? by * 1.2 : by * -0.5)]] : []
+  })
+  const lines = ['--border', '--separator', '--input'].flatMap((name) => {
+    const [over, share] = by > 0 ? ['var(--foreground)', by * 0.5] : ['transparent', by * -1.2]
+    return read(name) ? [[name, `color-mix(in srgb, ${over} ${share}%, ${read(name)})`]] : []
+  })
+  return Object.fromEntries([...words, ...lines])
+}
 
 let painted: string[] = []
 
@@ -173,6 +255,10 @@ export function paintPage(mode: 'dark' | 'light') {
   const all = theme
     ? { ...pageColors(theme.colors), ...codeColors(theme.code, theme.colors.foreground!) }
     : {}
-  Object.entries(all).forEach(([name, color]) => style.setProperty(name, color))
-  painted = Object.keys(all)
+  const set = (colors: Record<string, string>) =>
+    Object.entries(colors).forEach(([name, color]) => style.setProperty(name, color))
+  set(all)
+  const quiet = withContrast()
+  set(quiet)
+  painted = Object.keys({ ...all, ...quiet })
 }

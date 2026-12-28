@@ -157,6 +157,7 @@ impl From<std::io::Error> for ApiError {
 /// Every error code the backend can send (each needs `errors.<code>` text).
 pub const ERROR_CODES: &[&str] = &[
     "keys.failed",
+    "ports.changed",
     "resources.failed",
     "window.open",
     "window.icon",
@@ -203,6 +204,7 @@ pub const ERROR_CODES: &[&str] = &[
     "themes.none",
     "project.exists",
     "project.name",
+    "drafts.full",
     "storage.key_unavailable",
     "storage.wrong_key",
     "storage.newer",
@@ -236,6 +238,9 @@ pub const ERROR_CODES: &[&str] = &[
     "git.empty_message",
     "git.no_changes",
     "git.no_base",
+    "gh.missing",
+    "gh.repo_name",
+    "gh.not_pushed",
     "git.uncommitted",
     "git.branch_name",
     "market.invalid_id",
@@ -1579,6 +1584,25 @@ pub async fn sessions_hand_off(
     Ok(Continued { session, text })
 }
 
+/// Has a chat's title written (see `SessionService::write_title`).
+#[tauri::command]
+pub async fn sessions_write_title(
+    state: State<'_, AppState>,
+    session_id: Uuid,
+) -> Result<(), ApiError> {
+    Ok(state.ready()?.sessions.write_title(session_id).await?)
+}
+
+/// Picks who writes titles, commit messages, pull requests and summaries (see `Writer`).
+#[tauri::command]
+pub fn sessions_set_writer(
+    state: State<'_, AppState>,
+    writer: Option<crate::sessions::service::Writer>,
+) -> Result<(), ApiError> {
+    state.ready()?.sessions.set_writer(writer);
+    Ok(())
+}
+
 /// "Ask about this chat" in a side chat (see `SessionService::side_context`).
 /// Uses `account_id`'s usage once.
 #[tauri::command]
@@ -2119,6 +2143,46 @@ pub async fn sessions_answer_question(
         .sessions
         .answer_question(id, &request_id, answers)
         .await?)
+}
+
+/// Answers the agent's plan.
+#[tauri::command]
+pub async fn sessions_answer_plan(
+    state: State<'_, AppState>,
+    id: Uuid,
+    request_id: String,
+    answer: crate::events::PlanAnswer,
+) -> Result<(), ApiError> {
+    Ok(state
+        .ready()?
+        .sessions
+        .answer_plan(id, &request_id, answer)
+        .await?)
+}
+
+/// Lets the user pick where `text` goes as a file called `name`: Markdown, or JSON when the name
+/// says so. False: they cancelled.
+#[tauri::command]
+pub async fn text_save(
+    app: tauri::AppHandle,
+    name: String,
+    text: String,
+) -> Result<bool, ApiError> {
+    use tauri_plugin_dialog::DialogExt;
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let (kind, ending) = match name.ends_with(".json") {
+        true => ("JSON", "json"),
+        false => ("Markdown", "md"),
+    };
+    let files = app.dialog().file().add_filter(kind, &[ending]);
+    files.set_file_name(name).save_file(move |f| {
+        let _ = tx.send(f);
+    });
+    let Some(path) = rx.await.ok().flatten().and_then(|f| f.into_path().ok()) else {
+        return Ok(false);
+    };
+    std::fs::write(&path, text).map_err(|e| ApiError::new("storage.io", e.to_string()))?;
+    Ok(true)
 }
 
 /// Ends a session's CLI process.

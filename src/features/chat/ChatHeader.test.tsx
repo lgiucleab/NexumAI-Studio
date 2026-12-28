@@ -27,11 +27,11 @@ beforeEach(() =>
 const setup = (projectName = 'nexum', title = 'Fix sign-in gate') =>
   render(<ChatHeader projectName={projectName} title={title} session={chat} />)
 
-test('the title comes first and is never squeezed out by the project', () => {
+test('the title follows its project and is never squeezed out by it', () => {
   setup()
   const title = screen.getByRole('heading', { name: 'Fix sign-in gate' })
   const place = screen.getByText('nexum')
-  expect(title.compareDocumentPosition(place) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(title.compareDocumentPosition(place) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
   expect(title).toHaveClass('truncate')
   expect(place).toHaveClass('shrink-[4]')
 })

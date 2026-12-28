@@ -22,7 +22,9 @@ use super::{
     AccountRef, AdapterError, AgentAdapter, AgentSession, Capabilities, ClientKind, SpawnOptions,
     Spawned, Steer, discovery,
 };
-use crate::events::{AgentEvent, BackgroundEnd, BackgroundKind, PermissionDecision, UsageInfo};
+use crate::events::{
+    AgentEvent, BackgroundEnd, BackgroundKind, PermissionDecision, PlanAnswer, UsageInfo,
+};
 use crate::process::{RunError, output_within};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
@@ -74,12 +76,13 @@ impl AgentAdapter for ClaudeAdapter {
         &self,
         account: &AccountRef,
         dir: &Path,
+        model: Option<&str>,
         prompt: &str,
         stdin: &str,
     ) -> Result<String, AdapterError> {
         let cli = discovery::cli_of(account, self.cli_override.as_deref())?;
         let mut cmd = tokio::process::Command::new(&cli);
-        cmd.args(one_shot_args(prompt))
+        cmd.args(one_shot_args(prompt, model))
             .current_dir(dir)
             .envs(child_env(&cli, account))
             .envs(self.extra_env.iter().map(|(k, v)| (k, v)));
@@ -358,6 +361,19 @@ impl AgentSession for ClaudeSession {
             .await
     }
 
+    async fn answer_plan(&mut self, id: &str, answer: &PlanAnswer) -> Result<(), AdapterError> {
+        let input = self
+            .state
+            .lock()
+            .unwrap()
+            .pending
+            .remove(id)
+            .ok_or_else(|| AdapterError::Protocol(format!("no open plan {id}")))?;
+        self.wire
+            .write_line(&encode_plan_response(id, answer, &input))
+            .await
+    }
+
     fn mcp(&self) -> Option<McpHandle> {
         Some(McpHandle::Claude(self.wire.clone()))
     }
@@ -400,11 +416,13 @@ impl AgentSession for ClaudeSession {
 /// How long a one-shot run may take.
 const ONE_SHOT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(120);
 
-/// Arguments for a one-shot run: print mode, plain text reply.
-pub fn one_shot_args(prompt: &str) -> Vec<OsString> {
+/// Arguments for a one-shot run: print mode, plain text reply, on `model` if given.
+pub fn one_shot_args(prompt: &str, model: Option<&str>) -> Vec<OsString> {
     ["-p", prompt, "--output-format", "text"]
+        .into_iter()
+        .chain(model.into_iter().flat_map(|m| ["--model", m]))
         .map(OsString::from)
-        .to_vec()
+        .collect()
 }
 
 /// Tells the chat's Claude how to show a chart; the shape is `src/features/chat/chart.ts`'s. The
@@ -605,6 +623,31 @@ pub fn encode_permission_response(
             serde_json::json!({ "behavior": "deny", "message": "Denied by the user in Nexum" })
         }
     };
+    control_response(request_id, response)
+}
+
+/// Encodes the answer to a plan. Allowing it takes the CLI out of plan mode by itself.
+fn encode_plan_response(request_id: &str, answer: &PlanAnswer, input: &Value) -> String {
+    let mut response = match answer {
+        PlanAnswer::KeepPlanning { message } if !message.trim().is_empty() => {
+            serde_json::json!({ "behavior": "deny", "message": message })
+        }
+        PlanAnswer::KeepPlanning { .. } => serde_json::json!({
+            "behavior": "deny",
+            "message": "The user wants to keep planning. Ask what to change.",
+        }),
+        _ => serde_json::json!({ "behavior": "allow", "updatedInput": input }),
+    };
+    if *answer == PlanAnswer::StartAcceptingEdits {
+        response["updatedPermissions"] = serde_json::json!([
+            { "type": "setMode", "mode": "acceptEdits", "destination": "session" }
+        ]);
+    }
+    control_response(request_id, response)
+}
+
+/// A stdin line that answers the CLI's request `request_id`.
+fn control_response(request_id: &str, response: Value) -> String {
     let line = serde_json::json!({
         "type": "control_response",
         "response": { "subtype": "success", "request_id": request_id, "response": response },
@@ -1191,6 +1234,36 @@ mod tests {
     }
 
     #[test]
+    fn plan_responses_match_what_claude_took() {
+        // Claude Code 2.1.358 took these three from a plan it asked about.
+        let input = serde_json::json!({"plan": "1. Write hey.txt", "planFilePath": "/HOME/p.md"});
+        let sent = |answer: PlanAnswer| -> Value {
+            let line = encode_plan_response("r1", &answer, &input);
+            let v: Value = serde_json::from_str(line.trim_end()).unwrap();
+            assert_eq!(v["response"]["request_id"], "r1");
+            v["response"]["response"].clone()
+        };
+        let start = serde_json::json!({"behavior": "allow", "updatedInput": input});
+        assert_eq!(sent(PlanAnswer::Start), start);
+        let edits = sent(PlanAnswer::StartAcceptingEdits);
+        assert_eq!(edits["behavior"], "allow");
+        assert_eq!(
+            edits["updatedPermissions"],
+            serde_json::json!([{"type": "setMode", "mode": "acceptEdits", "destination": "session"}])
+        );
+        let keep = |message: &str| {
+            sent(PlanAnswer::KeepPlanning {
+                message: message.into(),
+            })
+        };
+        assert_eq!(
+            keep("Name it hey.txt"),
+            serde_json::json!({"behavior": "deny", "message": "Name it hey.txt"})
+        );
+        assert!(!keep(" ")["message"].as_str().unwrap().trim().is_empty());
+    }
+
+    #[test]
     fn deny_fixture_records_the_denial() {
         // After a deny, the turn still ends normally (the agent explains it could not proceed).
         let events = parse_all(PERM_DENY);
@@ -1400,8 +1473,11 @@ mod tests {
     #[test]
     fn one_shot_args_use_print_mode_and_text() {
         assert_eq!(
-            one_shot_args("Write it"),
+            one_shot_args("Write it", None),
             ["-p", "Write it", "--output-format", "text"].map(OsString::from)
+        );
+        assert!(
+            one_shot_args("Write it", Some("haiku")).ends_with(&["--model".into(), "haiku".into()])
         );
     }
 

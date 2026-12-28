@@ -59,6 +59,8 @@ export type Item =
       tools: ToolEntry[]
       /** The files the turn's tools changed, one diff per edit, after the tool rows. */
       diffs: { key: string; path: string; unified: string }[]
+      /** How the turn ended: its cost shows inside the fold. */
+      end?: Extract<Item, { kind: 'turn' }>
       /** The subagents it started, by id (`activity` has the rest). */
       agents?: string[]
     }
@@ -123,6 +125,12 @@ function fileName(path: string): string {
   return path.split(/[\\/]/).findLast(Boolean) ?? ''
 }
 
+/** The plan (Markdown) a request asks to approve (`PLAN_TOOL` in events.rs); null for any other. */
+export function planOf(tool: string, input: unknown): string | null {
+  const plan = tool === 'ExitPlanMode' && (input as { plan?: unknown } | null)?.plan
+  return typeof plan === 'string' ? plan : null
+}
+
 /** What a tool worked on, read from its input when the input says so. */
 export function toolSummary(input: unknown): string {
   if (typeof input !== 'object' || input === null) {
@@ -180,9 +188,9 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
   // A tool call since the last text: the next text starts a new paragraph item.
   let afterTool = false
 
-  /** Ends the current turn: settles its fold and adds its changed-files card. Says if it had a fold. */
-  const endTurn = (durationMs: number | null): boolean => {
-    const folded = worked !== null
+  /** Ends the current turn: settles its fold and adds its changed-files card. Returns the fold. */
+  const endTurn = (durationMs: number | null) => {
+    const fold = worked
     if (worked) {
       worked.running = false
       worked.durationMs =
@@ -193,7 +201,7 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
     turnStart = items.length
     worked = null
     firstAt = lastAt = null
-    return folded
+    return fold
   }
 
   /** The current turn's fold, made where the turn's first tool use or diff shows up. */
@@ -345,6 +353,10 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
         fold(key).diffs.push({ key, path: e.path, unified: e.unified })
         break
       case 'permission_request': {
+        // The plan's card says it all: no step for it in the fold.
+        if (planOf(e.tool, e.input) !== null && worked) {
+          worked.tools = worked.tools.filter((x) => x.name !== e.tool)
+        }
         const item = {
           kind: 'permission' as const,
           key,
@@ -377,16 +389,20 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
         break
       case 'turn_end': {
         openTurns = Math.max(0, openTurns - 1)
-        const folded = endTurn(e.duration_ms ?? null)
-        items.push({
+        const fold = endTurn(e.duration_ms ?? null)
+        const end: Extract<Item, { kind: 'turn' }> = {
           kind: 'turn',
           key,
           costUsd: e.cost_usd,
           durationMs: e.duration_ms ?? null,
           fiveHourPct,
           isError: e.is_error,
-          folded
-        })
+          folded: fold !== null
+        }
+        if (fold) {
+          fold.end = end
+        }
+        items.push(end)
         break
       }
       case 'not_read': {

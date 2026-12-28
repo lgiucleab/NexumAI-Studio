@@ -56,6 +56,6 @@ test('a theme is added after its question, colors the page and code, and is remo
   await expect(word).toHaveCSS('color', 'rgb(133, 153, 0)')
   await page.screenshot({ path: 'test-results/theme-chat.png' })
   await settings()
-  await list.getByRole('button', { name: en.settings.terminal.remove }).click()
+  await list.getByRole('button', { name: /Solarized Dark/ }).click()
   expect(await background()).toBe('#0c0b0a')
 })

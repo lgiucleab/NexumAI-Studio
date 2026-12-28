@@ -15,9 +15,9 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { projectsPickFolder, themePluginRead, type ApiError } from '../../../lib/api'
-import { currentTheme, setTheme } from '../../../lib/theme'
+import { showAppThemes } from '../../../lib/theme'
 import { isHardToRead } from '../../../lib/themes/page-colors'
-import { addAppThemes, usable, type AppTheme } from '../../../lib/themes/store'
+import { usable, type AppTheme } from '../../../lib/themes/store'
 import { errorText } from '../../../lib/toast'
 import { Swatches } from './ThemeRow'
 
@@ -96,11 +96,7 @@ export function AddTheme({ onClose }: { onClose: () => void }) {
               </Button>
               <Button
                 onClick={() => {
-                  addAppThemes(found.themes)
-                  // One that is only for the other interface shows it.
-                  if (!found.themes.some((theme) => theme.mode === currentTheme())) {
-                    setTheme(found.themes[0]!.mode)
-                  }
+                  showAppThemes(found.themes)
                   onClose()
                 }}
               >

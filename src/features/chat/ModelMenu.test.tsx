@@ -1,7 +1,7 @@
 /** Tests for the model menu: newest models, older ones, other AIs, the effort pane and the account switch pane. */
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test, vi } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 import '../../i18n'
 import type { Account } from '../../lib/api'
 import { effortStops } from './effort'
@@ -42,6 +42,9 @@ const props = (extra: Partial<ModelMenuProps> = {}): ModelMenuProps => ({
   onSwitch: vi.fn(),
   ...extra
 })
+
+// A narrow window has the menu; `ModelWindow.test.tsx` has the wide one's.
+beforeEach(() => void (window.innerWidth = 500))
 
 test('picks by number', async () => {
   const p = props()
@@ -144,13 +147,11 @@ test('without onSwitch (mid-reply) every account row is greyed', async () => {
   )
 })
 
-test('the panes open above the menu on a narrow window', async () => {
-  act(() => void (window.innerWidth = 500))
+test('the panes open above the menu', async () => {
   render(<ModelMenu {...props()} />)
   await userEvent.click(screen.getByRole('button', { name: 'Model' }))
   fireEvent.mouseEnter(screen.getByRole('menuitem', { name: /Switch account/ }))
   expect(screen.getByText('Switch account or provider').parentElement).toHaveClass('bottom-full')
-  act(() => void (window.innerWidth = 1024))
 })
 
 test('available accounts show their 5-hour usage, highlighted from 90 %', async () => {
@@ -171,14 +172,6 @@ test('available accounts show their 5-hour usage, highlighted from 90 %', async 
   expect(screen.getByRole('option', { name: /Claude · Personal/ })).toContainElement(high)
   expect(high).toHaveClass('text-warn-text')
   expect(screen.getByText('40% used')).not.toHaveClass('text-warn-text')
-})
-
-test('on a wide window the panes open to the left, toward the composer, not off-screen', async () => {
-  // The model chip sits at the composer's right edge, so a pane to its right would leave the window.
-  render(<ModelMenu {...props()} />)
-  await userEvent.click(screen.getByRole('button', { name: 'Model' }))
-  fireEvent.mouseEnter(screen.getByRole('menuitem', { name: /Switch account/ }))
-  expect(screen.getByText('Switch account or provider').parentElement).toHaveClass('right-full')
 })
 
 test("the side panes sit outside any scrolling box, so they aren't clipped", async () => {

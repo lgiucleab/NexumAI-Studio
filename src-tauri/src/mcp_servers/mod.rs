@@ -165,6 +165,26 @@ pub fn keep(db: &Db, s: &Setup) -> Result<(), StorageError> {
     })
 }
 
+/// Takes over a server the user set up in the CLIs themselves: `had` are the accounts that have
+/// it, which are only written down here. Nothing for one that is in the list already.
+pub fn adopt(db: &Db, s: &Setup, had: &[Uuid]) -> Result<Vec<Place>, StorageError> {
+    if let Some((_, places)) = list(db)?.into_iter().find(|(x, _)| x.name == s.name) {
+        return Ok(places);
+    }
+    keep(db, s)?;
+    let places: Vec<Place> = had
+        .iter()
+        .map(|id| Place {
+            account_id: *id,
+            project_id: None,
+        })
+        .collect();
+    for place in &places {
+        set_place(db, &s.name, *place, true)?;
+    }
+    Ok(places)
+}
+
 /// Forgets a server and where it was.
 pub fn forget(db: &Db, name: &str) -> Result<(), StorageError> {
     db.with(|c| {

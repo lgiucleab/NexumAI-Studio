@@ -28,6 +28,7 @@ const TABLE = [
   ['zoomIn', 'window', 'app', 'CmdOrCtrl+='],
   ['zoomOut', 'window', 'app', 'CmdOrCtrl+-'],
   ['zoomReset', 'window', 'app', 'CmdOrCtrl+0'],
+  ['hidePersonal', 'window', 'app', 'CmdOrCtrl+Shift+H'],
   ['openChat', 'chats', 'app', 'CmdOrCtrl+1'],
   ['nextTab', 'panels', 'app', 'CmdOrCtrl+Shift+]'],
   ['previousTab', 'panels', 'app', 'CmdOrCtrl+Shift+['],
@@ -43,6 +44,7 @@ const TABLE = [
   ['floatingTerminal', 'terminal', 'app', 'CmdOrCtrl+Alt+A'],
   ['allow', 'chats', 'card', 'CmdOrCtrl+Enter'],
   ['sendOther', 'chats', 'chat', 'CmdOrCtrl+Enter'],
+  ['saveDraft', 'chats', 'chat', 'CmdOrCtrl+S'],
   ['stopAgent', 'chats', 'app', null],
   ['commit', 'chats', 'changes', 'CmdOrCtrl+Enter'],
   ['findNext', 'terminal', 'terminal', 'CmdOrCtrl+G'],
@@ -53,6 +55,10 @@ const TABLE = [
 ] as const satisfies readonly (readonly [string, KeyGroup, Where, string | null])[]
 
 export type KeyCommand = (typeof TABLE)[number][0]
+/** A quick command's place in the file: only the user gives it keys. */
+export type QuickKey = `quick:${string}`
+/** Anything that can have keys. */
+export type KeyId = KeyCommand | QuickKey
 /** One shortcut. */
 type Shortcut = { id: KeyCommand; group: KeyGroup; where: Where; keys: string | null }
 /** All of them, in the order that settles which one wins. */
@@ -131,26 +137,28 @@ function named(key: string): string {
   )
 }
 
+/** The keys `id` has until the user changes them. */
+const standardOf = (id: KeyId) => SHORTCUTS.find((s) => s.id === id)?.keys ?? null
+
 /** The keys of `id` now, or null when it has none. */
-export function keysOf(id: KeyCommand, changed = useKeys.getState().changed): string | null {
+export function keysOf(id: KeyId, changed = useKeys.getState().changed): string | null {
   const mine = changed[id]
   // Keys the file gets wrong are as good as not there.
   const own = typeof mine === 'string' ? tidyKeys(mine) : mine
-  return own === undefined || (own === null && mine !== null)
-    ? SHORTCUTS.find((s) => s.id === id)!.keys
-    : own
+  return own === undefined || (own === null && mine !== null) ? standardOf(id) : own
 }
 
 /** The other shortcuts that the keys of `id` would run too. */
-export function sameKeys(id: KeyCommand, changed = useKeys.getState().changed): KeyCommand[] {
+export function sameKeys(id: KeyId, changed = useKeys.getState().changed): KeyCommand[] {
   const keys = keysOf(id, changed)
-  const { where } = SHORTCUTS.find((s) => s.id === id)!
+  const where = SHORTCUTS.find((s) => s.id === id)?.where ?? 'app'
   return SHORTCUTS.filter(
     (s) =>
       keys !== null &&
       s.id !== id &&
       (s.where === where || s.where === 'app' || where === 'app') &&
-      keysOf(s.id, changed) === keys
+      // Any digit opens its chat.
+      keysOf(s.id, changed) === (s.id === 'openChat' ? keys.replace(/[1-9]$/, '1') : keys)
   ).map((s) => s.id)
 }
 
@@ -209,6 +217,20 @@ export function pressed(id: KeyCommand, e: KeyboardEvent): boolean {
   }
   const order = (x: KeyCommand) => SHORTCUTS.findIndex((s) => s.id === x)
   return !sameKeys(id, changed).some((other) => order(other) < order(id))
+}
+
+/** Which of the quick commands `ids` `e` runs, if any: a fixed shortcut with the same keys wins. */
+export function quickPressed(e: KeyboardEvent, ids: string[]): string | undefined {
+  const { changed, recording } = useKeys.getState()
+  return ids.find((id) => {
+    const keys = keysOf(`quick:${id}`, changed)
+    return (
+      !recording &&
+      keys !== null &&
+      hits(keys, e, false) &&
+      !sameKeys(`quick:${id}`, changed).length
+    )
+  })
 }
 
 /** Which chat `e` opens (1 to 9), or 0. */
@@ -311,9 +333,9 @@ export async function loadKeys() {
 const tellPages = () => browserKeys(PAGE_KEYS.map(([key, id]) => ({ key, accel: keysOf(id) })))
 
 /** Gives `id` new keys (null: none; undefined: its standard ones), and saves the file. */
-export function setKeys(id: KeyCommand, keys: string | null | undefined): Promise<void> {
+export function setKeys(id: KeyId, keys: string | null | undefined): Promise<void> {
   const { [id]: _, ...rest } = useKeys.getState().changed
-  const standard = SHORTCUTS.find((s) => s.id === id)!.keys
+  const standard = standardOf(id)
   return saveKeys(keys === undefined || keys === standard ? rest : { ...rest, [id]: keys })
 }
 

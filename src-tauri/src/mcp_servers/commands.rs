@@ -1,6 +1,6 @@
 //! What Settings → Connections calls: the list, a change to where a server is on, its removal.
 
-use super::{Place, Setup, SharedServer, args, changes, forget, keep, list, set_place};
+use super::{Place, Setup, SharedServer, adopt, args, changes, forget, list, set_place};
 use crate::accounts::Account;
 use crate::adapters::ClientKind;
 use crate::adapters::discovery::{find_cli, forget_keys, keys_missing, learn_keys};
@@ -12,6 +12,7 @@ use crate::projects;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager, State};
+use uuid::Uuid;
 
 /// The servers of the list.
 #[tauri::command]
@@ -36,13 +37,15 @@ pub fn mcp_servers_known() -> Vec<(String, String)> {
 }
 
 /// Turns the server on in `places` and off everywhere else. One result for each change; what
-/// failed stays as it was, and the rest is kept.
+/// failed stays as it was, and the rest is kept. `had`: accounts whose CLI has it already, when
+/// the user hands over a server they set up there.
 #[tauri::command]
 pub async fn mcp_servers_save(
     state: State<'_, AppState>,
     market: State<'_, MarketState>,
     setup: Setup,
     places: Vec<Place>,
+    had: Vec<Uuid>,
 ) -> Result<Vec<RunResult>, ApiError> {
     let r = state.ready()?;
     setup.check()?;
@@ -51,9 +54,8 @@ pub async fn mcp_servers_save(
     if known.as_ref().is_some_and(|(s, _)| *s != setup) {
         return Err(MarketError::InvalidId(setup.name).into());
     }
-    keep(&r.db, &setup)?;
+    let now = adopt(&r.db, &setup, &had)?;
     learn_keys_of(&r.db).await?;
-    let now = known.map(|(_, p)| p).unwrap_or_default();
     let (off, on) = changes(&now, &places);
     let work = off.into_iter().map(|p| (p, false));
     let mut results = Vec::new();
@@ -84,7 +86,7 @@ pub async fn mcp_servers_remove(
     let Some((setup, _)) = list(&r.db)?.into_iter().find(|(s, _)| s.name == name) else {
         return Ok(vec![]);
     };
-    let results = mcp_servers_save(state.clone(), market, setup, vec![]).await?;
+    let results = mcp_servers_save(state.clone(), market, setup, vec![], vec![]).await?;
     if results.iter().all(|x| x.ok) {
         forget(&r.db, &name)?;
         learn_keys_of(&r.db).await?;

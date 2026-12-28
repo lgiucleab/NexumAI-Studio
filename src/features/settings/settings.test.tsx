@@ -178,7 +178,7 @@ test('arrows move through results; Enter opens the setting and tints its row', a
   fireEvent.keyDown(box, { key: 'Enter' })
   expect(useSettings.getState().section).toBe('appearance')
   await waitFor(() =>
-    expect(document.querySelector('[data-setting="theme"]')).toHaveClass(
+    expect(document.querySelector('[data-setting="appColors"]')).toHaveClass(
       'settings-target-highlight'
     )
   )
@@ -273,7 +273,7 @@ test('avatar falls back to initials', async () => {
   expect(initials('  ', null)).toBe('')
 })
 
-test('theme section offers system dark light', () => {
+test('theme section offers system light dark', () => {
   localStorage.removeItem('nexum.theme')
   page('appearance')
   const group = screen.getByRole('radiogroup', { name: en.settings.theme })
@@ -281,7 +281,7 @@ test('theme section offers system dark light', () => {
     within(group)
       .getAllByRole('radio')
       .map((r) => r.textContent)
-  ).toEqual([en.settings.system, en.settings.dark, en.settings.light])
+  ).toEqual([en.settings.system, en.settings.light, en.settings.dark])
   // Dark is the default; picking Light applies it and moves the mark.
   expect(within(group).getByRole('radio', { name: en.settings.dark })).toHaveAttribute(
     'aria-checked',

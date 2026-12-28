@@ -97,7 +97,9 @@
       "no_method": "No install method works here without admin rights. Follow the steps instead."
     },
     "gh": {
-      "missing": "The GitHub CLI (gh) isn't installed, or NexumAI Studio can't find it. Install it, then run gh auth login in a NexumAI Studio terminal."
+      "missing": "The GitHub CLI (gh) isn't installed, or NexumAI Studio can't find it. Install it, then run gh auth login in a NexumAI Studio terminal.",
+      "repo_name": "That name can't be used on GitHub. Use letters, numbers, dashes, dots and underscores.",
+      "not_pushed": "The repository is on GitHub now, but your commits could not be sent. Send them again."
     },
     "profile": {
       "invalid_photo": "That file isn't a picture NexumAI Studio can use."
@@ -216,7 +218,8 @@
     "themes": {
       "address": "Use an address that starts with https://, without a sign-in in it.",
       "fetch": "That repository couldn’t be read. Check the address, and that git can open it.",
-      "none": "No theme was found there."
+      "none": "No theme was found there.",
+      "unreadable": "Its text couldn’t be read on its background, so it wasn’t added."
     },
     "skills": {
       "changed": "The skill changed since you looked at it. Open it again.",
@@ -278,6 +281,12 @@
     "project": {
       "name": "That can’t be the name of a folder.",
       "exists": "There is already a folder with that name there."
+    },
+    "drafts": {
+      "full": "There are 100 saved drafts already. Delete one first."
+    },
+    "ports": {
+      "changed": "That server is no longer the one in the list. Look at the list again."
     }
   },
   "clients": {
@@ -358,7 +367,7 @@
     "back": "Back",
     "title": "Settings",
     "language": "Language",
-    "theme": "Theme",
+    "theme": "Mode",
     "system": "Match system",
     "dark": "Dark",
     "light": "Light",
@@ -465,7 +474,10 @@
         "paneSplit": "Pane split: how many panes are open",
         "settingChanged": "Setting changed: which setting (theme, language, Use system SSH) and its new value",
         "optedIn": "Usage data turned on"
-      }
+      },
+      "hide": "Hide personal details",
+      "hideBody": "Hides emails, pairing codes, device names and SSH addresses until you click them. Chats and terminals are not covered.",
+      "reveal": "Hidden. Click to show"
     },
     "browser": {
       "engine": "Browser engine",
@@ -543,6 +555,11 @@
       "increase": "Increase font size",
       "decrease": "Decrease font size",
       "behavior": "While the agent works",
+      "toolDetail": "What the agent did",
+      "toolDetailDescription": "The steps between your message and the reply. Errors, questions and file changes always show.",
+      "toolDetail_hidden": "Hidden",
+      "toolDetail_folded": "Folded",
+      "toolDetail_open": "Open",
       "queueFollowUps": "Queue my messages",
       "queueFollowUpsDescription": "Enter waits for the reply to end. When off, Enter sends your message right away.",
       "continueAfterReset": "Continue when a limit resets",
@@ -555,7 +572,19 @@
       "stopIdleNever": "Never",
       "look": "Chat text",
       "lookHint": "Font, line height, width and contrast.",
-      "size": "Chat text size"
+      "size": "Chat text size",
+      "writeTitles": "Write chat titles",
+      "writeTitlesDescription": "After the first reply, the chat's own agent writes a short title. It uses a little of your plan. A title you typed is never changed.",
+      "writer": "Writing model",
+      "writerDescription": "Writes titles, commit messages, pull requests and summaries. The changes are then sent to that provider.",
+      "writerOwn": "The chat's own",
+      "stars": "Starred models",
+      "starsHint": "They come first in the model window. Click a model's star there to add it here.",
+      "starName": "Model name",
+      "starRename": "Rename",
+      "starRenameOf": "Rename {{name}}",
+      "starUp": "Move {{name}} up",
+      "starDown": "Move {{name}} down"
     },
     "pet": {
       "title": "Pet",
@@ -679,7 +708,7 @@
       "newKey": "Use another key"
     },
     "themes": {
-      "title": "Colors",
+      "title": "Theme",
       "description": "Themes for the app, its code and its terminals.",
       "add": "Add a theme",
       "addDescription": "The address of its git repository, or a folder. Themes made for Orca work too.",
@@ -695,7 +724,21 @@
       "cannot": "It can’t read your files, chats or accounts, or use the network.",
       "confirm": "Add",
       "unreadable": "Its text couldn’t be read on its background, so it wasn’t added.",
-      "hard": "Some of its small text is hard to read."
+      "hard": "Some of its small text is hard to read.",
+      "contrast": "Of secondary text and lines, in the whole app.",
+      "mine": "My theme",
+      "mineHint": "Changes show at once. “Import” also takes a VS Code theme file.",
+      "import": "Import",
+      "export": "Export",
+      "weak": "This text is hard to read on this background.",
+      "tooWeak": "This text can’t be read on this background. The app keeps the last colors that can.",
+      "color": {
+        "background": "Background",
+        "panels": "Panels",
+        "text": "Text",
+        "quiet": "Quiet text",
+        "accent": "Accent"
+      }
     },
     "appIcon": {
       "title": "App icon",
@@ -757,8 +800,8 @@
     "grid": "2 × 2 grid"
   },
   "sidebar": {
-    "settled_one": "Settled {{count}} ›",
-    "settled_other": "Settled {{count}} ›",
+    "settled_one": "Settled {{count}}",
+    "settled_other": "Settled {{count}}",
     "hide": "Hide sidebar",
     "show": "Show sidebar",
     "search": "Search",
@@ -798,7 +841,10 @@
     },
     "sideChats_one": "{{count}} side chat",
     "sideChats_other": "{{count}} side chats",
-    "projects": "Projects",
+    "view": {
+      "project": "By project",
+      "latest": "Latest first"
+    },
     "back": {
       "done": "finished while you were away",
       "waits": "waits for you",
@@ -808,7 +854,11 @@
     "needsAnswer": "Needs your answer",
     "working": "Working…",
     "workingOn": "Working: {{what}}",
-    "failed": "Stopped with an error"
+    "failed": "Stopped with an error",
+    "workingFold_one": "Working {{count}}",
+    "workingFold_other": "Working {{count}}",
+    "snoozed_one": "Snoozed {{count}}",
+    "snoozed_other": "Snoozed {{count}}"
   },
   "shell": {
     "startupFailed": "NexumAI Studio could not start",
@@ -912,7 +962,12 @@
       "timeout": "Port scanning is paused: a scan took too long. It will try again soon.",
       "failed": "Port scanning is unavailable on this computer.",
       "running_one": "{{count}} server running",
-      "running_other": "{{count}} servers running"
+      "running_other": "{{count}} servers running",
+      "stop": "Stop",
+      "stopNow": "Stop it",
+      "stopCancel": "Cancel",
+      "stopTitle": "Stop {{name}} on port {{port}}?",
+      "stopNote": "What it was doing ends now."
     },
     "attention": {
       "updates": "Updates",
@@ -1031,6 +1086,12 @@
     }
   },
   "chat": {
+    "details": {
+      "title": "Chat details",
+      "copyBranch": "Copy the branch name",
+      "commit": "Commit…",
+      "pr": "Pull request {{n}}"
+    },
     "placeholder": "Ask anything, @ to mention files, / for commands",
     "send": "Send",
     "stop": "Stop",
@@ -1082,6 +1143,20 @@
       "more": "More ways to allow",
       "answered": "{{decision}}:"
     },
+    "plan": {
+      "title": "Plan",
+      "save": "Save as file",
+      "start": "Start the work",
+      "startEdits": "Start and accept edits",
+      "keep": "Keep planning",
+      "keepMore": "Keep planning…",
+      "change": "What should change",
+      "send": "Send",
+      "approved": "Plan approved",
+      "changed": "You asked for changes: {{message}}",
+      "kept": "You kept planning",
+      "expired": "Expired: the CLI stopped before an answer"
+    },
     "options": {
       "model": "Model",
       "effort": "Effort",
@@ -1102,7 +1177,24 @@
       "build": "Build",
       "read-only": "Read only",
       "auto": "Ask when needed",
-      "modelDefault": "Default model"
+      "modelDefault": "Default model",
+      "defaultNamed": "Default ({{name}})",
+      "about": {
+        "claude": {
+          "own": "Asks before it changes a file or runs a command.",
+          "acceptEdits": "Changes files in the project without asking. Still asks before commands.",
+          "plan": "Reads and writes a plan. Changes nothing until you approve it."
+        },
+        "codex": {
+          "own": "What your Codex settings say.",
+          "read-only": "Only reads. Asks before anything more.",
+          "auto": "Works inside the project on its own. Asks before anything outside it."
+        },
+        "open_code": {
+          "build": "Makes changes and runs commands, as your OpenCode settings allow.",
+          "plan": "Reads and plans, without changing files."
+        }
+      }
     },
     "confirmStop": {
       "title": "Change it now?",
@@ -1325,7 +1417,22 @@
       "browser": "Open browser"
     },
     "accountPill": "{{client}} · {{name}}",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "modelWindow": {
+      "account": "Account",
+      "search": "Search models",
+      "star": "Show {{name}} first",
+      "none": "No model with that name"
+    },
+    "drafts": {
+      "button": "Drafts",
+      "title": "Saved drafts",
+      "delete": "Delete"
+    },
+    "pasted": {
+      "name": "Pasted text",
+      "use": "Put it in the message"
+    }
   },
   "panes": {
     "terminal": "Terminal",
@@ -1900,7 +2007,8 @@
       "hand_off": "Hand off",
       "commit_message": "Write a commit message",
       "side_context": "Ask about this chat",
-      "pr_details": "Write a pull request"
+      "pr_details": "Write a pull request",
+      "title": "Write a chat title"
     },
     "shell": "Shell",
     "quoted": "“{{text}}”",
@@ -2026,7 +2134,12 @@
     "comments_one": "{{count}} comment",
     "comments_other": "{{count}} comments",
     "delete": "Delete",
-    "oddText": "This file's text is in an older format (not UTF-8), so only the whole file can be kept or undone."
+    "oddText": "This file's text is in an older format (not UTF-8), so only the whole file can be kept or undone.",
+    "split": "Side by side",
+    "hideTests": "Hide test files",
+    "search": "Search the changes",
+    "testsHidden_other": "{{count}} test files hidden",
+    "testsHidden_one": "{{count}} test file hidden"
   },
   "compare": {
     "title": "Ask two agents the same thing",
@@ -2134,7 +2247,8 @@
     "openTerminal": "Open terminal",
     "sound": "Sound",
     "soundEach": "A different sound for each",
-    "soundMixed": "Different sounds"
+    "soundMixed": "Different sounds",
+    "snoozeOver": "Snooze ended"
   },
   "agent": {
     "empty": "Focus a chat to see its agent.",
@@ -2389,6 +2503,15 @@
     "unpin": "Unpin",
     "markUnread": "Mark as unread",
     "markRead": "Mark as read",
+    "snooze": "Snooze",
+    "unsnooze": "Wake it now",
+    "snoozeFor": {
+      "hour": "1 hour",
+      "evening": "This evening",
+      "tomorrow": "Tomorrow",
+      "nextWeek": "Next week",
+      "wake": "Until I wake it"
+    },
     "rename": "Rename",
     "renameTitle": "Rename chat",
     "fork": "Fork",
@@ -2418,7 +2541,8 @@
     "compare": "Compare with another account…",
     "textSize": "Text size and width…",
     "loseTitle": "These separate copies have work that exists nowhere else. It will be lost:",
-    "loseUnknown": "Couldn't check for changes"
+    "loseUnknown": "Couldn't check for changes",
+    "writeTitle": "Write a new title"
   },
   "sectionMenu": {
     "title": "New section",
@@ -2806,6 +2930,16 @@
         "title": "Open pull request",
         "description": "Send this chat's branch and open a pull request.",
         "keywords": "pull request, open pr, create pr"
+      },
+      "searchFiles": {
+        "title": "Search in files",
+        "description": "Find text in the project's files.",
+        "keywords": "find in files, grep, text search"
+      },
+      "settings": {
+        "title": "Settings",
+        "description": "Change how the app works and looks.",
+        "keywords": "settings, preferences, options"
       }
     },
     "footer": {
@@ -2910,7 +3044,8 @@
       "commitSync": "Save, get and send (sync)",
       "amend": "Add to the last save (amend)",
       "commitForcePush": "Save and replace what was sent (force push)",
-      "createPrDetails": "Create pull request with details…"
+      "createPrDetails": "Create pull request with details…",
+      "publishRepo": "Publish to GitHub…"
     },
     "reason": {
       "committing": "Saving…",
@@ -2932,7 +3067,8 @@
       "createPr": "Create a pull request for this branch",
       "upToDate": "Everything is saved",
       "commitPush": "Saves the ticked files as a commit and sends it",
-      "tickFiles": "Tick a file to save it"
+      "tickFiles": "Tick a file to save it",
+      "publishRepo": "Makes a copy of this project on GitHub"
     },
     "hint": {
       "nothingStaged": "No files ticked",
@@ -3034,6 +3170,12 @@
       "projectTitle": "Files of this project",
       "chat": "This chat works in the project folder, on {{branch}}.",
       "project": "The project folder is on {{branch}}."
+    },
+    "publish": {
+      "text": "This project has no copy on GitHub yet. This makes one and pushes your commits.",
+      "name": "Name",
+      "private": "Private: only you and people you invite can see it",
+      "confirm": "Publish"
     }
   },
   "tabs": {
@@ -3963,7 +4105,7 @@
     "removeBody": "It is taken out of every agent and project it is on for.",
     "removeOpenCode": "OpenCode has no command to remove a server. Delete \"{{name}}\" from its opencode.json yourself.",
     "others": "Set up outside NexumAI Studio",
-    "othersHint": "You added these in the agent itself. Change them there or in Plugins.",
+    "othersHint": "You added these in the agent itself. Change them there, or manage them here.",
     "allProjects": "All projects",
     "offEverywhere": "Off everywhere",
     "missing": "Not set on this computer: {{names}}",
@@ -3996,7 +4138,12 @@
     "noProjects": "{{client}} can't keep a server to some projects only.",
     "byHand": "{{client}} has no command for this. Add it by hand",
     "fix": "Fix",
-    "noneHint": "Give your agents things like your documents or a database."
+    "noneHint": "Give your agents things like your documents or a database.",
+    "manage": "Manage here",
+    "manageTitle": "Manage \"{{name}}\" here",
+    "manageText": "Complete the address or command. The agents that already have it are not changed.",
+    "hasIt": "has it",
+    "signInEach": "Each agent keeps its own sign-in, so each one asks."
   },
   "bots": {
     "new": "New bot",
@@ -4202,7 +4349,8 @@
       "most": "Most used",
       "panels": "Panels and tabs",
       "terminal": "Terminal and browser",
-      "window": "Settings, search and zoom"
+      "window": "Settings, search and zoom",
+      "quick": "Quick commands"
     },
     "name": {
       "newChat": "New chat",
@@ -4236,9 +4384,12 @@
       "findPrevious": "Previous match",
       "reload": "Reload the page",
       "hardReload": "Reload the page without the cache",
-      "devtools": "Developer tools"
+      "devtools": "Developer tools",
+      "saveDraft": "Save the message as a draft",
+      "hidePersonal": "Hide or show personal details"
     },
-    "file": "Shortcuts file"
+    "file": "Shortcuts file",
+    "add": "Add a key"
   },
   "policy": {
     "set": "Set by your organization",
@@ -4275,5 +4426,13 @@
     "retry": "Try again",
     "copy": "Copy details",
     "loading": "Loading…"
+  },
+  "room": {
+    "disk": "{{left}} left on this disk",
+    "diskHint": "Agents and builds may fail. Old worktrees may take up space.",
+    "cleanUp": "Clean up",
+    "memory": "Almost no memory left",
+    "memoryHint": "Agents and builds may stop.",
+    "see": "See what uses it"
   }
 }

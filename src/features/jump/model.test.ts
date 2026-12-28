@@ -131,3 +131,20 @@ test('the filter keeps chats and projects of the chosen projects; actions stay',
   const out = labels(layout(items, { ...base, query: 'chat', filter: ['p2'] }))
   expect(out).toEqual(['# chats', 'session:b', '# actions', 'action:x', 'create'])
 })
+
+test('empty query: the quick actions follow the chats and projects, and only those', () => {
+  const items = [
+    action('new-chat', 'New chat'),
+    action('settings', 'Settings'),
+    action('settings:chat', 'Chat')
+  ]
+  expect(labels(layout([chat('a', 1), project('p1', 1), ...items], base))).toEqual([
+    '# recent',
+    'session:a',
+    '# recentProjects',
+    'project:p1',
+    '# actions',
+    'action:new-chat',
+    'action:settings'
+  ])
+})

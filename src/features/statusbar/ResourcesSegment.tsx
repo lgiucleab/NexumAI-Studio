@@ -204,7 +204,8 @@ function Panel({ total, onEnd }: { total: string; onEnd: (c: Confirm) => void })
 export function ResourcesSegment() {
   const { t } = useTranslation()
   const now = useResources((s) => s.now)
-  const [open, setOpen] = useState(false)
+  const open = useResources((s) => s.open)
+  const setOpen = (o: boolean) => useResources.setState({ open: o })
   const [confirm, setConfirm] = useState<Confirm | null>(null)
   const loads = now
     ? [now.app, ...now.chats.map((c) => c.load), ...now.terminals.map((x) => x.load)]

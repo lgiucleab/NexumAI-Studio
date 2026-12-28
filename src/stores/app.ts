@@ -34,6 +34,7 @@ import type {
   GitTarget,
   ProjectRepo,
   PermissionDecision,
+  PlanAnswer,
   ChunkAction,
   ComparedFile,
   ConflictFile,
@@ -68,6 +69,7 @@ import type { TitleStatus } from '../lib/terminal/agentTitle'
 import { useSettings } from './settings'
 import { useCreating } from './creating'
 import { useFollowUps } from './followUps'
+import { useChatPrefs } from '../lib/chat-prefs'
 import { useLimits } from './limits'
 import { rememberModels } from './models'
 import { chatsBack, terminalEnded } from './restart'
@@ -393,6 +395,8 @@ export type Actions = {
     decision: PermissionDecision,
     answers?: string[][]
   ): Promise<void>
+  /** Answers the agent's plan. */
+  answerPlan(sessionId: string, requestId: string, answer: PlanAnswer): Promise<void>
   stop(sessionId: string): Promise<void>
   /** Changes a session's options, or the draft's when `sessionId` is null. */
   setOptions(sessionId: string | null, p: Partial<Draft>): Promise<void>
@@ -444,6 +448,8 @@ export type Actions = {
   initGit(projectId: string): Promise<void>
   /** A commit message from the session's CLI; null when it failed. */
   writeMessage(sessionId: string, repo?: string): Promise<string | null>
+  /** Has a chat's title written by its CLI; `quiet` says nothing when that fails. */
+  writeTitle(sessionId: string, quiet?: boolean): Promise<void>
   /** `skipScript`: without the project's archive script, after it failed. */
   deleteWorktree(sessionId: string, skipScript?: boolean): Promise<void>
   /**
@@ -491,6 +497,8 @@ export type Actions = {
   openAsChat(sessionId: string): Promise<void>
   /** A chat-menu change (rename, pin, unread, archive, section, nest, keep awake). */
   updateSession(sessionId: string, patch: SessionPatch): Promise<void>
+  /** Brings back the chats whose snooze ended by `now`: unread, with one notification each. */
+  wakeDue(now: number): Promise<void>
   /** Deletes a chat and its messages; `removeWorktree` also removes its own worktree. */
   deleteSession(sessionId: string, removeWorktree: boolean): Promise<KeptBranch[]>
   /** Deletes several chats, one after the other. */
@@ -1401,6 +1409,7 @@ export const useApp = create<State & Actions>()((set, get) => {
               t.event.type === 'exited'
           )
         if (!settled) {
+          wake(sessionId)
           notify(
             'permission',
             i18n.t('notify.permissionTitle', { account }),
@@ -1544,9 +1553,24 @@ export const useApp = create<State & Actions>()((set, get) => {
     })
   }
 
+  /** Ends a chat's snooze early: something in it needs the user. */
+  function wake(sessionId: string) {
+    if (findSession(get(), sessionId)?.snoozedUntil) {
+      void get().updateSession(sessionId, { snoozedUntil: null })
+    }
+  }
+
   /** What an event calls for once, whichever windows are open: the main one does it. */
   function sideEffects(sessionId: string, event: AgentEvent) {
     notifyFor(sessionId, event)
+    if (
+      event.type === 'user_message' ||
+      event.type === 'error' ||
+      event.type === 'limit' ||
+      (event.type === 'turn_end' && event.is_error)
+    ) {
+      wake(sessionId)
+    }
     if (event.type === 'limit') {
       useLimits.getState().hit(sessionId, event)
     } else if (event.type === 'user_message') {
@@ -1557,6 +1581,18 @@ export const useApp = create<State & Actions>()((set, get) => {
     // own mark (Orca's rule).
     if (event.type === 'turn_end' && !event.is_error && session) {
       endedUnseen(session)
+      const asked = (get().events[sessionId] ?? []).flatMap(({ event: e }) =>
+        e.type === 'user_message' ? [e.text] : []
+      )
+      // Still called after its first message: nobody has named it.
+      if (
+        useChatPrefs.getState().writeTitles &&
+        asked.length === 1 &&
+        !session.parentSessionId &&
+        session.title === draftTitle(asked[0])
+      ) {
+        void get().writeTitle(sessionId, true)
+      }
     }
   }
 
@@ -2637,6 +2673,15 @@ export const useApp = create<State & Actions>()((set, get) => {
       )
     },
 
+    async answerPlan(sessionId, requestId, answer) {
+      await attempt(() => api.sessionsAnswerPlan(sessionId, requestId, answer))
+      const session = findSession(get(), sessionId)
+      if (session) {
+        // An approved plan changes the chat's mode.
+        await refreshSessions(session.projectId)
+      }
+    },
+
     async sendFollowUps(sessionId, ids) {
       const channel = new Channel<AgentEvent>()
       channel.onmessage = (event) => onEvent(sessionId, event)
@@ -3035,6 +3080,15 @@ export const useApp = create<State & Actions>()((set, get) => {
       await gitAction({ projectId }, () => api.gitInit(projectId))
     },
 
+    async writeTitle(sessionId, quiet) {
+      const write = () => api.sessionsWriteTitle(sessionId)
+      await (quiet ? write().catch(() => {}) : attempt(write))
+      const session = findSession(get(), sessionId)
+      if (session) {
+        await refreshSessions(session.projectId)
+      }
+    },
+
     async writeMessage(sessionId, repo) {
       try {
         return await api.gitWriteMessage(sessionId, repo)
@@ -3217,6 +3271,19 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     sideContext(sessionId, accountId) {
       return attempt(() => api.sessionsSideContext(sessionId, accountId))
+    },
+
+    async wakeDue(now) {
+      const due = Object.values(get().sessions)
+        .flat()
+        .filter((s) => s.snoozedUntil !== null && s.snoozedUntil <= now)
+      for (const s of due) {
+        await get().updateSession(s.id, { snoozedUntil: null, unread: true })
+        // Not saved: tried again on the next round, and told only then.
+        if (findSession(get(), s.id)?.snoozedUntil === null) {
+          notify('queued', i18n.t('notify.snoozeOver'), s.title, s)
+        }
+      }
     },
 
     async updateSession(sessionId, patch) {

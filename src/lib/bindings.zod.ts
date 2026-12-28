@@ -639,6 +639,14 @@ export const keptBranchSchema = z.object({
     committedAt: z.number()
 });
 
+export const keptDraftSchema = z.object({
+    id: z.number(),
+    projectId: z.string(),
+    text: z.string(),
+    files: z.array(z.string()),
+    savedAt: z.number()
+});
+
 export const keptTerminalSchema = z.object({
     id: z.string(),
     tab: z.string(),
@@ -950,6 +958,15 @@ export const phoneStatusSchema = z.object({
     phones: z.array(phoneInfoSchema)
 });
 
+export const planAnswerSchema = z.union([z.object({
+        kind: z.literal("start")
+    }), z.object({
+        kind: z.literal("startAcceptingEdits")
+    }), z.object({
+        kind: z.literal("keepPlanning"),
+        message: z.string()
+    })]);
+
 export const pluginFieldsSchema = z.object({
     client: clientKindSchema,
     item_id: z.string(),
@@ -1160,6 +1177,11 @@ export const rewindCheckSchema = z.object({
     kept: filesKeptSchema.nullable()
 });
 
+export const roomSchema = z.object({
+    disk: z.number().nullable(),
+    memory: z.number().nullable()
+});
+
 export const runPlanSchema = z.object({
     plan: hookPlanSchema,
     trusted: z.boolean(),
@@ -1245,6 +1267,7 @@ export const sessionSchema = z.object({
     pinned: z.boolean(),
     unread: z.boolean(),
     archivedAt: z.number().nullable(),
+    snoozedUntil: z.number().nullable(),
     sectionId: z.string().nullable(),
     nestParentId: z.string().nullable(),
     keepAwake: z.boolean(),
@@ -1339,7 +1362,7 @@ export const syncedPluginSchema = z.object({
     name: z.string()
 });
 
-export const taskKindSchema = z.union([z.literal("continue_here"), z.literal("hand_off"), z.literal("commit_message"), z.literal("pr_details"), z.literal("side_context")]);
+export const taskKindSchema = z.union([z.literal("continue_here"), z.literal("hand_off"), z.literal("commit_message"), z.literal("pr_details"), z.literal("title"), z.literal("side_context")]);
 
 export const taskStateSchema = z.union([z.literal("running"), z.literal("done"), z.literal("failed"), z.literal("stopped")]);
 
@@ -1464,6 +1487,11 @@ export const worktreeSchema = z.object({
     untouched: z.boolean(),
     inUse: z.boolean(),
     rules: z.array(ruleSchema)
+});
+
+export const writerSchema = z.object({
+    accountId: z.string(),
+    model: z.string().nullable()
 });
 
 export const wslDistroSchema = z.object({
@@ -2902,7 +2930,8 @@ export const sessionFieldsSchema = z.object({
     section_id: z.string().nullable(),
     nest_parent_id: z.string().nullable(),
     unread: z.boolean(),
-    activity_cleared_at: z.number().nullable()
+    activity_cleared_at: z.number().nullable(),
+    snoozed_until: z.number().nullable()
 });
 
 export const sharedStatusSchema = z.object({

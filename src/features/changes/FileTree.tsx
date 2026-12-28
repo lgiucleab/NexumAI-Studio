@@ -3,7 +3,7 @@
  * folders are made, renamed, moved by dragging, copied in from outside and put in the Trash here;
  * a folder can be searched. A row also drags as a preview tab, or onto a terminal as its path.
  */
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FilePlusIcon, FolderPlusIcon } from 'lucide-react'
 import { SearchIcon } from '../../components/icons'
@@ -24,6 +24,7 @@ import { discardConfirm } from '../scm/discard'
 import { FileMenu, keyAction, type FileAction } from './FileMenu'
 import { FileRow, NameRow } from './FileRow'
 import { FindInFolder } from './FindInFolder'
+import { useFindFiles } from './findFiles'
 import { importFiles, moveInto, renameFile, trashFile } from './fileActions'
 import { statusLetters } from './tree'
 import { useFileList } from './useFileList'
@@ -68,6 +69,13 @@ export function FileTree({ target, onPick, onMention, note }: Props) {
   const [menu, setMenu] = useState<TreeRow | null>(null)
   const [naming, setNaming] = useState<Naming | null>(null)
   const [finding, setFinding] = useState<string | null>(null)
+  const asked = useFindFiles((s) => s.asked)
+  useEffect(() => {
+    if (asked) {
+      setFinding('')
+      useFindFiles.setState({ asked: false })
+    }
+  }, [asked])
   const [confirm, setConfirm] = useState<Confirm | null>(null)
   // The folder a drag is over; null when none is.
   const [over, setOver] = useState<string | null>(null)

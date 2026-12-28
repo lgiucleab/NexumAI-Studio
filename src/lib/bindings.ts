@@ -169,7 +169,10 @@ from?: TeamRole }) & { account?: never; answers?: never; app?: never; automatic?
  *  denied, for a request its CLI took back.
  */
 ({ type: "permission_answered"; id: string; decision: PermissionDecision; automatic: boolean; 
-/**  What the user picked or wrote, one list per question (`QUESTION_TOOL` only). */
+/**
+ *  What the user picked or wrote, one list per question (`QUESTION_TOOL`), or what to
+ *  change in a plan (`PLAN_TOOL`).
+ */
 answers: string[][] }) & { account?: never; app?: never; attachments?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; duration_ms?: never; event?: never; file?: never; from?: never; input?: never; is_error?: never; kind?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; parent?: never; path?: never; queued?: never; raw?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; skills?: never; state?: never; text?: never; title?: never; tool?: never; unified?: never } | 
 /**
  *  The session was opened in the CLI view: from here the conversation
@@ -1331,6 +1334,16 @@ export type KeptBranch = {
 	committedAt: number,
 };
 
+/**  A message put aside with ⌘S. */
+export type KeptDraft = {
+	id: number,
+	/**  Where it was written; it can be used anywhere. */
+	projectId: string,
+	text: string,
+	files: string[],
+	savedAt: number,
+};
+
 /**  A terminal an earlier run of the app left, as it is now. */
 export type KeptTerminal = {
 	id: string,
@@ -1724,6 +1737,15 @@ export type PhoneStatus = {
 	number: string | null,
 	phones: PhoneInfo[],
 };
+
+/**  The user's answer to a plan (`PLAN_TOOL`). */
+export type PlanAnswer = 
+/**  Do it, asking before each edit. */
+{ kind: "start" } | 
+/**  Do it, edits allowed. */
+{ kind: "startAcceptingEdits" } | 
+/**  Not yet: `message` says what to change. */
+{ kind: "keepPlanning"; message: string };
 
 /**  Synced plugin body (`crate::market::synced`). */
 export type PluginFields = {
@@ -2129,6 +2151,14 @@ export type RewindCheck = {
 	kept: FilesKept | null,
 };
 
+/**  What is left; none where the system doesn't say. */
+export type Room = {
+	/**  Bytes left on the fuller of the two disks: the app's data and the folder in use. */
+	disk: number | null,
+	/**  Percent of memory programs can still get, with what the system can take back. */
+	memory: number | null,
+};
+
 /**  Why a rule removes a worktree. */
 export type Rule = 
 /**  Its branch is already in the base branch. */
@@ -2255,6 +2285,8 @@ export type SessionFields = {
 	/**  Activity's read state and clear cutoff; missing in records from before Activity. */
 	unread: boolean,
 	activity_cleared_at: number | null,
+	/**  Missing in records from before snoozing. */
+	snoozed_until: number | null,
 };
 
 /**  Which view the session was last shown in. */
@@ -2310,6 +2342,8 @@ export type Session = {
 	unread: boolean,
 	/**  When the chat was archived (Unix ms); None = not archived. Synced. */
 	archivedAt: number | null,
+	/**  Put away in "Snoozed" until then (Unix ms); None = not snoozed. Synced. */
+	snoozedUntil: number | null,
 	/**  The sidebar section it is in; None = the project itself. Synced. */
 	sectionId: string | null,
 	/**  The chat it is shown nested under (not a side chat's parent). Synced. */
@@ -2516,6 +2550,8 @@ export type TaskKind =
 "commit_message" | 
 /**  Create PR's Generate: a pull request's title and description. */
 "pr_details" | 
+/**  A chat's title. */
+"title" | 
 /**  A side chat's "Ask about this chat": a summary of the main chat. */
 "side_context";
 
@@ -2772,6 +2808,13 @@ export type WorktreeSource =
 "claude" | 
 /**  `.gsd-workspaces/` in one. */
 "gsd" | "other";
+
+/**  The account and model that write titles, commit messages, pull requests and summaries. */
+export type Writer = {
+	accountId: string,
+	/**  None = its CLI's default. */
+	model: string | null,
+};
 
 /**  A distribution of this computer, as the window shows it. */
 export type WslDistro = {

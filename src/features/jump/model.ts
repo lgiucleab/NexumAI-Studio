@@ -97,6 +97,14 @@ const STEP = 20
 const LEAD_PREVIEW = 6
 const TRAIL_FLOOR = 3
 const DIGITS = 9
+/** The actions listed before anything is typed. */
+const FIRST_ACTIONS = new Set([
+  'new-chat',
+  'new-terminal',
+  'add-project',
+  'search-files',
+  'settings'
+])
 
 type Hit = { item: Item; quality: number; ranges: [number, number][] }
 
@@ -179,7 +187,12 @@ function emptyLayout(items: Item[], o: LayoutOptions): Row[] {
     .toSorted(byRecency(o.recents))
   return [
     ...rows,
-    ...section('recentProjects', projects.map(plain), cap + STEP * (o.expand.recentProjects ?? 0))
+    ...section('recentProjects', projects.map(plain), cap + STEP * (o.expand.recentProjects ?? 0)),
+    ...section(
+      'actions',
+      items.filter((i) => i.kind === 'action' && FIRST_ACTIONS.has(i.id)).map(plain),
+      FIRST_ACTIONS.size
+    )
   ]
 }
 

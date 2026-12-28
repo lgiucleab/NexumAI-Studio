@@ -44,6 +44,8 @@ export function useScm(
   const [base, setBase] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<Confirm | null>(null)
   const [composer, setComposer] = useState(false)
+  /** The Publish to GitHub dialog is open. */
+  const [publishing, setPublishing] = useState(false)
   /** What Create PR is doing. */
   const [step, setStep] = useState<PrStep | null>(null)
   /** The files left out while git has nothing staged. */
@@ -235,6 +237,8 @@ export function useScm(
       case 'publish':
       case 'push':
         return void push('plain')
+      case 'publishRepo':
+        return setPublishing(true)
       case 'forcePush':
         return forcePush()
       case 'pull':
@@ -319,6 +323,8 @@ export function useScm(
     setConfirm,
     composer,
     setComposer,
+    publishing,
+    setPublishing,
     step,
     /** Whether what failed was Create PR, which can go on. */
     canRetry: failedAttempt(target) !== undefined,

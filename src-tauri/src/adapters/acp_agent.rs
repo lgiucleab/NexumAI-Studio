@@ -142,11 +142,16 @@ impl AgentAdapter for AcpAdapter {
         &self,
         account: &AccountRef,
         dir: &Path,
+        model: Option<&str>,
         prompt: &str,
         stdin: &str,
     ) -> Result<String, AdapterError> {
         if self.client != ClientKind::OpenCode {
-            let spawned = self.spawn(account, dir, SpawnOptions::default()).await?;
+            let options = SpawnOptions {
+                model: model.map(Into::into),
+                ..Default::default()
+            };
+            let spawned = self.spawn(account, dir, options).await?;
             return child::ask_once(spawned, prompt, stdin).await;
         }
         let (cli, env) = child::cli_and_env(
@@ -156,7 +161,9 @@ impl AgentAdapter for AcpAdapter {
             &self.extra_env,
         )?;
         let mut cmd = tokio::process::Command::new(&cli);
-        cmd.args(["run", "--format", "json", prompt])
+        cmd.args(["run", "--format", "json"])
+            .args(model.into_iter().flat_map(|m| ["--model", m]))
+            .arg(prompt)
             .current_dir(dir)
             .envs(env);
         let out = output_within(cmd, Some(stdin.into()), ONE_SHOT_TIMEOUT)

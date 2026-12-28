@@ -84,6 +84,8 @@ pub struct Session {
     pub unread: bool,
     /// When the chat was archived (Unix ms); None = not archived. Synced.
     pub archived_at: Option<i64>,
+    /// Put away in "Snoozed" until then (Unix ms); None = not snoozed. Synced.
+    pub snoozed_until: Option<i64>,
     /// The sidebar section it is in; None = the project itself. Synced.
     pub section_id: Option<Uuid>,
     /// The chat it is shown nested under (not a side chat's parent). Synced.
@@ -155,7 +157,7 @@ const COLUMNS: &str = "id, project_id, account_id, client, title, model, mode, w
 /// `COLUMNS` plus the computed last-activity time, for reads (not for INSERT).
 /// The newest message by `seq` walks the UNIQUE(session_id, seq) index instead
 /// of scanning every message of the session.
-const SELECT: &str = "id, project_id, account_id, client, title, model, mode, worktree_path, branch, cli_session_id, status, created_at, effort, permission_mode, origin_device, handed_to, parent_session_id, pinned, unread, archived_at, section_id, nest_parent_id, keep_awake, activity_cleared_at, base, link, (SELECT created_at FROM messages WHERE session_id = sessions.id ORDER BY seq DESC LIMIT 1), (SELECT json_group_array(name) FROM (SELECT name FROM task_repos WHERE folder = sessions.worktree_path ORDER BY name)), EXISTS (SELECT 1 FROM outside_worktrees WHERE path = sessions.worktree_path)";
+const SELECT: &str = "id, project_id, account_id, client, title, model, mode, worktree_path, branch, cli_session_id, status, created_at, effort, permission_mode, origin_device, handed_to, parent_session_id, pinned, unread, archived_at, section_id, nest_parent_id, keep_awake, activity_cleared_at, base, link, (SELECT created_at FROM messages WHERE session_id = sessions.id ORDER BY seq DESC LIMIT 1), (SELECT json_group_array(name) FROM (SELECT name FROM task_repos WHERE folder = sessions.worktree_path ORDER BY name)), EXISTS (SELECT 1 FROM outside_worktrees WHERE path = sessions.worktree_path), snoozed_until";
 
 /// Maps a row of `SELECT {SELECT}`.
 fn row(r: &rusqlite::Row) -> rusqlite::Result<Session> {
@@ -198,6 +200,7 @@ fn row(r: &rusqlite::Row) -> rusqlite::Result<Session> {
         last_activity_at: r.get(26)?,
         repos: serde_json::from_str(&r.get::<_, String>(27)?).unwrap_or_default(),
         outside: r.get(28)?,
+        snoozed_until: r.get(29)?,
     })
 }
 
@@ -232,6 +235,7 @@ pub fn create(db: &Db, new: NewSession) -> Result<Session, StorageError> {
         pinned: false,
         unread: false,
         archived_at: None,
+        snoozed_until: None,
         section_id: None,
         nest_parent_id: new.nest_parent_id,
         keep_awake: false,
@@ -338,6 +342,9 @@ pub struct SessionPatch {
     pub unread: Option<bool>,
     /// True archives now; false brings the chat back.
     pub archived: Option<bool>,
+    /// Snoozes until then (Unix ms); an explicit `null` wakes the chat.
+    #[serde(default, deserialize_with = "present")]
+    pub snoozed_until: Option<Option<i64>>,
     #[serde(default, deserialize_with = "present")]
     pub section_id: Option<Option<Uuid>>,
     #[serde(default, deserialize_with = "present")]
@@ -403,6 +410,7 @@ pub fn update(db: &Db, id: Uuid, patch: SessionPatch) -> Result<(), StorageError
             || patch.activity_cleared_at.is_some()
             || patch.pinned.is_some()
             || patch.archived.is_some()
+            || patch.snoozed_until.is_some()
             || patch.section_id.is_some()
             || patch.nest_parent_id.is_some();
         if !synced {
@@ -416,7 +424,8 @@ pub fn update(db: &Db, id: Uuid, patch: SessionPatch) -> Result<(), StorageError
         let text = |u: Option<Uuid>| u.map(|u| u.to_string());
         c.execute(
             "UPDATE sessions SET title = ?2, pinned = ?3, archived_at = ?4, section_id = ?5,
-                 nest_parent_id = ?6, updated_at = ?7, unread = ?8, activity_cleared_at = ?9
+                 nest_parent_id = ?6, updated_at = ?7, unread = ?8, activity_cleared_at = ?9,
+                 snoozed_until = ?10
              WHERE id = ?1",
             params![
                 key,
@@ -427,7 +436,8 @@ pub fn update(db: &Db, id: Uuid, patch: SessionPatch) -> Result<(), StorageError
                 text(patch.nest_parent_id.unwrap_or(s.nest_parent_id)),
                 next_stamp(c, "sessions", "id", &key)?,
                 patch.unread.unwrap_or(s.unread),
-                patch.activity_cleared_at.unwrap_or(s.activity_cleared_at)
+                patch.activity_cleared_at.unwrap_or(s.activity_cleared_at),
+                patch.snoozed_until.unwrap_or(s.snoozed_until)
             ],
         )?;
         outbox::enqueue(c, id, RecordKind::Session, false)
@@ -874,6 +884,7 @@ mod tests {
                 pinned: Some(true),
                 unread: Some(true),
                 archived: Some(true),
+                snoozed_until: Some(Some(5)),
                 keep_awake: Some(true),
                 ..Default::default()
             },
@@ -883,6 +894,7 @@ mod tests {
         assert_eq!(got.title, "New");
         assert!(got.pinned && got.unread && got.keep_awake);
         assert!(got.archived_at.is_some());
+        assert_eq!(got.snoozed_until, Some(5));
         update(&db, b.id, nest(Some(a.id))).unwrap();
         assert_eq!(get(&db, b.id).unwrap().unwrap().nest_parent_id, Some(a.id));
         // Under itself, and a cycle (a under b, which is under a).

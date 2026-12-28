@@ -47,6 +47,7 @@ pub mod queue;
 pub mod relay;
 pub mod resources;
 pub mod review_commands;
+pub mod room;
 mod scm_commands;
 pub mod sealed;
 pub mod sessions;
@@ -221,7 +222,9 @@ pub fn run() {
             app_window::icon::app_set_icon,
             keep_awake::keep_awake_set,
             ports::scan::ports_scan,
+            ports::stop::ports_stop,
             resources::resources_read,
+            room::resources_room,
             policy::policy_get,
             app_menu::app_menu_set,
             keys::keys_read,
@@ -249,6 +252,7 @@ pub fn run() {
             scm_commands::scm_discard,
             scm_commands::scm_commit,
             scm_commands::scm_push,
+            scm_commands::scm_publish,
             scm_commands::scm_remote,
             scm_commands::scm_pr_info,
             scm_commands::scm_pr_page,
@@ -382,6 +386,8 @@ pub fn run() {
             commands::terminal_drop_stage,
             commands::sessions_answer_permission,
             commands::sessions_answer_question,
+            commands::sessions_answer_plan,
+            commands::text_save,
             commands::sessions_stop,
             commands::sessions_stop_idle,
             commands::sessions_set_options,
@@ -394,6 +400,8 @@ pub fn run() {
             commands::sessions_continue_here,
             commands::sessions_hand_off,
             commands::sessions_side_context,
+            commands::sessions_write_title,
+            commands::sessions_set_writer,
             commands::sessions_open_as_chat,
             commands::sessions_update,
             commands::sessions_delete,
@@ -450,6 +458,7 @@ pub fn run() {
             terminal_themes::terminal_themes_find,
             terminal_themes::terminal_themes_read,
             theme_plugins::theme_plugin_read,
+            theme_plugins::theme_file_read,
             browser::browser_open,
             browser::browser_bounds,
             browser::browser_hide,
@@ -500,6 +509,9 @@ pub fn run() {
             file_commands::files_keep_draft,
             drafts::drafts_list,
             drafts::drafts_save,
+            drafts::drafts_kept,
+            drafts::drafts_keep,
+            drafts::drafts_forget,
             commands::files_read,
             commands::files_read_image,
             commands::files_read_pdf,
