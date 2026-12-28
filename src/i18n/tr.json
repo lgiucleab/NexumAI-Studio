@@ -2250,26 +2250,31 @@
     "testsHidden_one": "{{count}} test dosyası gizli"
   },
   "compare": {
-    "title": "İki ajana aynı şeyi sor",
-    "body": "İki yanıtı yan yana gör ve iyi olanı tut.",
-    "a": "Birinci",
-    "b": "İkinci",
+    "title": "Birden çok ajana aynı şeyi sor",
+    "body": "Yanıtları yan yana gör ve en iyisini tut.",
     "prompt": "Soru",
     "placeholder": "Örneğin: aramayı hızlandır",
     "start": "Karşılaştır",
     "starting": "Başlatılıyor…",
-    "sendBoth": "İkisine de gönder",
-    "stopBoth": "İkisini de durdur",
     "close": "Karşılaştırmayı bitir",
-    "same": "İki farklı hesap seçin",
-    "needTwo": "Giriş yapılmış iki hesap gerekir",
     "copies": "Her biri kendi kopyasında çalışır, dosyaların değişmez.",
     "noCopies": "Bu projede Git yok, ikisi de aynı dosyaları değiştirir. Hiçbir şeyi değiştirmeyen bir şey sor.",
-    "write": "İkisine de yaz",
+    "write": "Hepsine yaz",
     "changes": "Değişiklikleri gör",
     "keep": "Bunu tut",
-    "kept": "Tutuldu. Diğer sohbet Arşivlenenler’de.",
-    "noFiles": "Dosya değişmedi"
+    "noFiles": "Dosya değişmedi",
+    "agent": "Ajan {{n}}",
+    "model": "{{n}}. ajanın modeli",
+    "remove": "{{n}}. ajanı kaldır",
+    "add": "Bir tane daha ekle",
+    "same": "İkisi aynı. Başka bir hesap veya model seç.",
+    "needOne": "Oturum açılmış bir hesap gerekir",
+    "sendAll": "Hepsine gönder",
+    "stopAll": "Hepsini durdur",
+    "cost_one": "{{count}} ajan, planlarını yaklaşık {{count}} kat fazla kullanır.",
+    "cost_other": "{{count}} ajan, planlarını yaklaşık {{count}} kat fazla kullanır.",
+    "kept_one": "Tutuldu. Diğer sohbet Arşivlenenler'de.",
+    "kept_other": "Tutuldu. Diğer {{count}} sohbet Arşivlenenler'de."
   },
   "shared": {
     "title": "Hesaplar arasında yapılandırma paylaş",
@@ -2733,7 +2738,7 @@
     "openTerminal": "Terminalde aç",
     "organize": "Düzenle",
     "more": "Daha fazla",
-    "compare": "Başka bir hesapla karşılaştır…",
+    "compare": "Birden çok ajana sor…",
     "textSize": "Metin boyutu ve genişlik…",
     "loseTitle": "Bu ayrı kopyalarda başka hiçbir yerde olmayan çalışmalar var. Kaybolacaklar:",
     "loseUnknown": "Değişiklikler denetlenemedi",
@@ -2886,12 +2891,12 @@
     },
     "compare": {
       "accounts": {
-        "title": "İki hesaba aynı anda sorun",
-        "body": "Aynı soruyu yanıtlamaları için hesaplarınızdan iki sohbet seçin."
+        "title": "Aynı anda birden çok ajana sor",
+        "body": "Aynı soruyu yanıtlaması için hesaplarından iki veya daha çok ajan seç."
       },
       "prompt": {
-        "title": "Tek kutu ikisine de gönderir",
-        "body": "İki yanıt yan yana açılır; daha iyisini tutabilirsiniz."
+        "title": "Tek kutu hepsine gönderir",
+        "body": "Yanıtlar yan yana açılır, en iyisini tutabilirsin."
       }
     }
   },

@@ -2250,26 +2250,31 @@
     "testsHidden_one": "{{count}} fichier de test masqué"
   },
   "compare": {
-    "title": "Demandez la même chose à deux agents",
-    "body": "Voyez les deux réponses côte à côte et gardez la meilleure.",
-    "a": "Premier",
-    "b": "Second",
+    "title": "Demandez la même chose à plusieurs agents",
+    "body": "Voyez les réponses côte à côte et gardez la meilleure.",
     "prompt": "Question",
     "placeholder": "Par exemple : accélère la recherche",
     "start": "Comparer",
     "starting": "Démarrage…",
-    "sendBoth": "Envoyer aux deux",
-    "stopBoth": "Arrêter les deux",
     "close": "Terminer la comparaison",
-    "same": "Choisissez deux comptes différents",
-    "needTwo": "Nécessite deux comptes connectés",
     "copies": "Chacun travaille dans sa propre copie, vos fichiers ne changent donc pas.",
     "noCopies": "Ce projet n’a pas de Git, les deux modifient donc les mêmes fichiers. Demandez quelque chose qui ne change rien.",
-    "write": "Écrivez aux deux",
+    "write": "Écrire à tous",
     "changes": "Voir les modifications",
     "keep": "Garder celui-ci",
-    "kept": "C’est gardé. L’autre chat est dans Archivées.",
-    "noFiles": "Aucun fichier modifié"
+    "noFiles": "Aucun fichier modifié",
+    "agent": "Agent {{n}}",
+    "model": "Modèle de l'agent {{n}}",
+    "remove": "Retirer l'agent {{n}}",
+    "add": "En ajouter un",
+    "same": "Deux sont identiques. Choisissez un autre compte ou modèle.",
+    "needOne": "Il faut un compte connecté",
+    "sendAll": "Envoyer à tous",
+    "stopAll": "Tout arrêter",
+    "cost_one": "{{count}} agents utilisent environ {{count}} fois plus vos forfaits.",
+    "cost_other": "{{count}} agents utilisent environ {{count}} fois plus vos forfaits.",
+    "kept_one": "Gardé. L'autre chat est dans Archivés.",
+    "kept_other": "Gardé. Les {{count}} autres chats sont dans Archivés."
   },
   "shared": {
     "title": "Partager la configuration entre comptes",
@@ -2733,7 +2738,7 @@
     "openTerminal": "Ouvrir dans le terminal",
     "organize": "Organiser",
     "more": "Plus",
-    "compare": "Comparer avec un autre compte…",
+    "compare": "Demander à plusieurs agents…",
     "textSize": "Taille du texte et largeur…",
     "loseTitle": "Ces copies séparées contiennent du travail qui n’existe nulle part ailleurs. Il sera perdu :",
     "loseUnknown": "Impossible de vérifier les modifications",
@@ -2886,12 +2891,12 @@
     },
     "compare": {
       "accounts": {
-        "title": "Interrogez deux comptes à la fois",
-        "body": "Choisissez deux discussions, de n’importe lequel de vos comptes, pour répondre à la même question."
+        "title": "Demandez à plusieurs agents à la fois",
+        "body": "Choisissez deux agents ou plus, de n'importe lequel de vos comptes, pour répondre à la même question."
       },
       "prompt": {
-        "title": "Une seule zone pour les deux",
-        "body": "Les deux réponses s’ouvrent côte à côte : gardez la meilleure."
+        "title": "Une seule zone envoie à tous",
+        "body": "Les réponses s'ouvrent côte à côte pour que vous gardiez la meilleure."
       }
     }
   },

@@ -110,7 +110,14 @@ test('Compare: the open comparison, and a new one started from the page', async 
     target: { value: 'Which is faster?' }
   })
   await act(async () => fireEvent.click(screen.getByRole('button', { name: en.compare.start })))
-  expect(startCompare).toHaveBeenCalledWith('p1', ['a1', 'a2'], 'Which is faster?')
+  expect(startCompare).toHaveBeenCalledWith(
+    'p1',
+    [
+      { accountId: 'a1', model: null },
+      { accountId: 'a2', model: null }
+    ],
+    'Which is faster?'
+  )
 })
 
 test('Activity: the background work is in its Running tab', () => {

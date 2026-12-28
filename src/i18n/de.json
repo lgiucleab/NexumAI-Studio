@@ -2250,26 +2250,31 @@
     "testsHidden_one": "{{count}} Testdatei ausgeblendet"
   },
   "compare": {
-    "title": "Zwei Agenten dasselbe fragen",
-    "body": "Sieh beide Antworten nebeneinander und behalte die bessere.",
-    "a": "Erster",
-    "b": "Zweiter",
+    "title": "Mehrere Agenten dasselbe fragen",
+    "body": "Sieh die Antworten nebeneinander und behalte die beste.",
     "prompt": "Frage",
     "placeholder": "Zum Beispiel: Mach die Suche schneller",
     "start": "Vergleichen",
     "starting": "Startet…",
-    "sendBoth": "An beide senden",
-    "stopBoth": "Beide stoppen",
     "close": "Vergleich beenden",
-    "same": "Wähle zwei verschiedene Konten",
-    "needTwo": "Braucht zwei angemeldete Konten",
     "copies": "Jeder arbeitet in seiner eigenen Kopie, deine Dateien ändern sich also nicht.",
     "noCopies": "Dieses Projekt hat kein Git, beide ändern also dieselben Dateien. Frag etwas, das nichts ändert.",
-    "write": "An beide schreiben",
+    "write": "An alle schreiben",
     "changes": "Änderungen ansehen",
     "keep": "Diesen behalten",
-    "kept": "Behalten. Der andere Chat liegt unter Archiviert.",
-    "noFiles": "Keine Dateien geändert"
+    "noFiles": "Keine Dateien geändert",
+    "agent": "Agent {{n}}",
+    "model": "Modell von Agent {{n}}",
+    "remove": "Agent {{n}} entfernen",
+    "add": "Weiteren hinzufügen",
+    "same": "Zwei davon sind gleich. Wähle ein anderes Konto oder Modell.",
+    "needOne": "Braucht ein angemeldetes Konto",
+    "sendAll": "An alle senden",
+    "stopAll": "Alle stoppen",
+    "cost_one": "{{count}} Agenten verbrauchen etwa {{count}}-mal so viel von deinen Plänen.",
+    "cost_other": "{{count}} Agenten verbrauchen etwa {{count}}-mal so viel von deinen Plänen.",
+    "kept_one": "Behalten. Der andere Chat liegt unter Archiviert.",
+    "kept_other": "Behalten. Die anderen {{count}} Chats liegen unter Archiviert."
   },
   "shared": {
     "title": "Konfiguration zwischen Konten teilen",
@@ -2733,7 +2738,7 @@
     "openTerminal": "Im Terminal öffnen",
     "organize": "Ordnen",
     "more": "Mehr",
-    "compare": "Mit einem anderen Konto vergleichen…",
+    "compare": "Mehrere Agenten fragen…",
     "textSize": "Textgröße und Breite…",
     "loseTitle": "Diese separaten Kopien enthalten Arbeit, die es sonst nirgends gibt. Sie geht verloren:",
     "loseUnknown": "Änderungen konnten nicht geprüft werden",
@@ -2886,12 +2891,12 @@
     },
     "compare": {
       "accounts": {
-        "title": "Frag zwei Konten gleichzeitig",
-        "body": "Wähle zwei Chats aus beliebigen Konten, die dieselbe Frage beantworten."
+        "title": "Frag mehrere Agenten gleichzeitig",
+        "body": "Wähle zwei oder mehr Agenten aus beliebigen Konten, die dieselbe Frage beantworten."
       },
       "prompt": {
-        "title": "Ein Feld sendet an beide",
-        "body": "Beide Antworten öffnen sich nebeneinander, damit du die bessere behalten kannst."
+        "title": "Ein Feld sendet an alle",
+        "body": "Die Antworten öffnen sich nebeneinander, damit du die beste behalten kannst."
       }
     }
   },

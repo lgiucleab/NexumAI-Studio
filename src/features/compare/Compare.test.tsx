@@ -35,10 +35,10 @@ beforeEach(() => {
       log.push(['start', ...args])
       return true
     },
-    sendBoth: async (text: string) => {
+    sendAll: async (text: string) => {
       log.push(['send', text])
     },
-    stopBoth: async () => {
+    stopAll: async () => {
       log.push(['stop'])
     },
     closeCompare: () => log.push(['close'])
@@ -50,12 +50,22 @@ test('the dialog starts a compare on two accounts with the prompt', async () => 
   // Any two agents, not only Claude.
   useApp.setState({ accounts: [acc('a1', 'Work'), { ...acc('a2', 'Personal'), client: 'codex' }] })
   render(<CompareDialog projectId="p1" accountId="a1" onClose={close} />)
-  expect(screen.getByRole('combobox', { name: en.compare.a })).toHaveTextContent('Claude · Work')
-  expect(screen.getByRole('combobox', { name: en.compare.b })).toHaveTextContent('Codex · Personal')
+  expect(screen.getByRole('combobox', { name: 'Agent 1' })).toHaveTextContent('Claude · Work')
+  expect(screen.getByRole('combobox', { name: 'Agent 2' })).toHaveTextContent('Codex · Personal')
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Add rate limiting' } })
   fireEvent.click(screen.getByRole('button', { name: en.compare.start }))
   await vi.waitFor(() => expect(close).toHaveBeenCalled())
-  expect(log).toEqual([['start', 'p1', ['a1', 'a2'], 'Add rate limiting']])
+  expect(log).toEqual([
+    [
+      'start',
+      'p1',
+      [
+        { accountId: 'a1', model: null },
+        { accountId: 'a2', model: null }
+      ],
+      'Add rate limiting'
+    ]
+  ])
 })
 
 test('the bar on top names the question, stops both and ends the comparison', () => {
@@ -68,7 +78,7 @@ test('the bar on top names the question, stops both and ends the comparison', ()
   useApp.setState({ sessions: { p1: [running] } })
   render(<CompareHead />)
   expect(screen.getByRole('heading', { name: 'Faster search' })).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: en.compare.stopBoth }))
+  fireEvent.click(screen.getByRole('button', { name: en.compare.stopAll }))
   fireEvent.click(screen.getByRole('button', { name: en.compare.close }))
   expect(log).toEqual([['stop'], ['close']])
 })
@@ -106,7 +116,7 @@ test('under the panes: what each did, keep one, and a box for both', () => {
   fireEvent.change(screen.getByRole('textbox', { name: en.compare.write }), {
     target: { value: 'again' }
   })
-  fireEvent.click(screen.getByRole('button', { name: en.compare.sendBoth }))
+  fireEvent.click(screen.getByRole('button', { name: en.compare.sendAll }))
   expect(log).toEqual([
     ['review', { sessionId: 'c1' }],
     ['keep', 'c1'],
@@ -114,7 +124,7 @@ test('under the panes: what each did, keep one, and a box for both', () => {
   ])
 })
 
-test('the menu offers Compare with two usable accounts, and says so without them', () => {
+test('the menu offers Compare with a usable account, and says so without one', () => {
   const opened = vi.fn()
   const open = () => {
     const view = render(
@@ -132,20 +142,49 @@ test('the menu offers Compare with two usable accounts, and says so without them
   fireEvent.click(screen.getByRole('menuitem', { name: en.chatMenu.compare }))
   expect(opened).toHaveBeenCalledTimes(1)
   view.unmount()
-  // One known to be signed out doesn't count.
+  // Those known to be signed out don't count.
   useApp.setState({
-    status: { a1: { signedIn: true, method: null }, a2: { signedIn: false, method: null } }
+    status: { a1: { signedIn: false, method: null }, a2: { signedIn: false, method: null } }
   })
   open()
-  expect(screen.getByRole('menuitem', { name: en.compare.needTwo })).toHaveAttribute(
+  expect(screen.getByRole('menuitem', { name: en.compare.needOne })).toHaveAttribute(
     'aria-disabled',
     'true'
   )
 })
 
-test('with one account the dialog says a second one is needed', () => {
+test('up to six agents, also one account with several models, but no two the same', async () => {
   useApp.setState({ accounts: [acc('a1', 'Work')] })
   render(<CompareDialog projectId="p1" accountId="a1" onClose={() => {}} />)
-  expect(screen.getByText(en.compare.needTwo)).toBeInTheDocument()
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'go' } })
+  const models = () =>
+    screen.getAllByRole('combobox', { name: /^Model of/ }).map((x) => x.textContent)
+  // One account: the second agent takes another model.
+  expect(new Set(models()).size).toBe(2)
+  expect(screen.getByRole('button', { name: 'Remove agent 1' })).toBeDisabled()
+  const add = () => screen.queryByRole('button', { name: en.compare.add })
+  while (add()) {
+    fireEvent.click(add()!)
+  }
+  expect(models()).toHaveLength(6)
+  expect(screen.getByText(/^6 agents use about 6 times/)).toBeInTheDocument()
+  while (screen.queryByText(en.compare.same) === null && models().length > 2) {
+    fireEvent.click(screen.getByRole('button', { name: 'Remove agent 1' }))
+  }
+  fireEvent.click(screen.getByRole('button', { name: en.compare.start }))
+  await vi.waitFor(() => expect(log).toHaveLength(1))
+})
+
+test('a project without Git takes two at most', () => {
+  useApp.setState({ git: { 'p:p1': null } as never })
+  render(<CompareDialog projectId="p1" accountId="a1" onClose={() => {}} />)
+  expect(screen.queryByRole('button', { name: en.compare.add })).toBeNull()
+  expect(screen.getByText(new RegExp(en.compare.noCopies.slice(0, 20)))).toBeInTheDocument()
+})
+
+test('without a usable account the dialog says so', () => {
+  useApp.setState({ accounts: [] })
+  render(<CompareDialog projectId="p1" accountId="a1" onClose={() => {}} />)
+  expect(screen.getByText(en.compare.needOne)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: en.compare.start })).toBeDisabled()
 })

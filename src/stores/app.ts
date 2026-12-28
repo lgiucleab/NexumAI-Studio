@@ -111,6 +111,7 @@ import * as tabs from './layout'
 import {
   allTabs,
   columns,
+  layoutOf,
   EMPTY_LAYOUT,
   focusedTab,
   groupOf,
@@ -204,6 +205,9 @@ export type WorktreeChoice = {
 /** A repository in the draft: whether the chat gets a worktree of it, and its base. */
 export type RepoChoice = { on: boolean; base: string | null }
 
+/** One agent of a compare: its account and model (null = the CLI's default). */
+export type CompareTarget = { accountId: string; model: string | null }
+
 /** The store's data. */
 export type State = {
   /** Whether the backend opened its database. */
@@ -274,8 +278,8 @@ export type State = {
    * or null for a blank one ("New side chat"). Missing = the newest one.
    */
   sideChats: Record<string, string | null>
-  /** The two chats a compare sends to, while its bar is open. In memory only. */
-  compare: { projectId: string; ids: [string, string] } | null
+  /** The chats a compare sends to, while its bar is open. In memory only. */
+  compare: { projectId: string; ids: string[] } | null
   /** Queued prompts on every device, soonest first. */
   queue: QueueItem[]
   /**
@@ -430,12 +434,12 @@ export type Actions = {
   /** Opens a new chat without a project. */
   newLooseChat(): Promise<void>
   /** Opens two new chats side by side, one per account, and sends `text` to both. */
-  startCompare(projectId: string, accountIds: [string, string], text: string): Promise<boolean>
-  /** Sends `text` to both compared chats. */
-  sendBoth(text: string): Promise<void>
-  /** Stops both compared chats. */
-  stopBoth(): Promise<void>
-  /** Closes the compare bar; the two chats stay as ordinary chats. */
+  startCompare(projectId: string, targets: CompareTarget[], text: string): Promise<boolean>
+  /** Sends `text` to every compared chat. */
+  sendAll(text: string): Promise<void>
+  /** Stops every compared chat. */
+  stopAll(): Promise<void>
+  /** Closes the compare bar; the chats stay as ordinary chats. */
   closeCompare(): void
   /** Ends the comparison with chat `id`: the other one stops, leaves the panes and is archived. */
   keepCompared(id: string): Promise<void>
@@ -676,7 +680,7 @@ const RETRY_MS = 5 * 60_000
 /** Extra wait after a reset, so a send doesn't race the provider's own reset or clock skew. */
 const RESET_MARGIN_MS = 60_000
 
-/** Whether the compare bar shows: a compare is open and both its chats are
+/** Whether the compare bar shows: a compare is open and all its chats are
  * in the active project's panes. Its chats then send from the bar. */
 export function compareOpen(state: State): boolean {
   const c = state.compare
@@ -2941,64 +2945,63 @@ export const useApp = create<State & Actions>()((set, get) => {
       }
     },
 
-    async startCompare(projectId, accountIds, text) {
+    async startCompare(projectId, targets, text) {
       const title = (text.split('\n').find((l) => l.trim()) ?? '').trim().slice(0, 60)
       const made: Session[] = []
       // Another project's state may not be read yet, and without it nobody gets a copy.
       if (!get().git[targetKey({ projectId })]) {
         await get().refreshGit({ projectId })
       }
-      for (const id of accountIds) {
-        const account = get().accounts.find((a) => a.id === id)
+      for (const { accountId, model } of targets) {
+        const account = get().accounts.find((a) => a.id === accountId)
         if (!account) {
-          return false
+          continue
         }
         const session = await attempt(() =>
           api.sessionsCreate({
             projectId,
-            accountId: id,
+            accountId,
             client: account.client,
             title,
-            model: null,
+            model,
             effort: null,
             permissionMode: null,
-            // Two agents editing one folder would overwrite each other.
+            // Agents editing one folder would overwrite each other.
             useWorktree: canWorktree(get(), projectId)
           })
         )
-        if (!session) {
-          // The first chat (and its worktree) exists: show it in the list.
-          if (made.length > 0) {
-            await refreshSessions(projectId)
-          }
-          return false
+        // One that can't start leaves the others to be compared.
+        if (session) {
+          made.push(session)
         }
-        made.push(session)
       }
-      const [a, b] = made
+      if (made.length < 2) {
+        // The first chat (and its worktree) may exist: show it in the list.
+        await refreshSessions(projectId)
+        return false
+      }
+      const panes = made.map((x) => ({ kind: 'session' as const, id: x.id, view: 'chat' as const }))
       set((s) => ({
-        sessions: { ...s.sessions, [projectId]: [...(s.sessions[projectId] ?? []), a, b] },
-        events: { ...s.events, [a.id]: [], [b.id]: [] },
-        compare: { projectId, ids: [a.id, b.id] },
+        sessions: { ...s.sessions, [projectId]: [...(s.sessions[projectId] ?? []), ...made] },
+        events: { ...s.events, ...Object.fromEntries(made.map((x) => [x.id, []])) },
+        compare: { projectId, ids: made.map((x) => x.id) },
         activeProject: projectId,
         screen: 'work'
       }))
       setLayout(projectId, () =>
-        columns(
-          { kind: 'session', id: a.id, view: 'chat' },
-          { kind: 'session', id: b.id, view: 'chat' }
-        )
+        // More than three beside each other are too narrow to read.
+        panes.length > 3 ? layoutOf(...panes) : columns(...panes)
       )
-      await get().sendBoth(text)
+      await get().sendAll(text)
       return true
     },
 
-    async sendBoth(text) {
+    async sendAll(text) {
       const ids = get().compare?.ids ?? []
       await Promise.all(ids.map((id) => get().send({ sessionId: id }, text)))
     },
 
-    async stopBoth() {
+    async stopAll() {
       const ids = get().compare?.ids ?? []
       await Promise.all(ids.map((id) => get().stop(id)))
     },
@@ -3009,19 +3012,23 @@ export const useApp = create<State & Actions>()((set, get) => {
 
     async keepCompared(id) {
       const { compare } = get()
-      const other = compare?.ids.find((x) => x !== id)
-      if (!compare || !other) {
+      if (!compare) {
         return
       }
-      const session = findSession(get(), other)
-      if (session && isBusy(get(), session)) {
-        await get().stop(other)
+      const others = compare.ids.filter((x) => x !== id)
+      for (const other of others) {
+        const session = findSession(get(), other)
+        if (session && isBusy(get(), session)) {
+          await get().stop(other)
+        }
       }
       set({ compare: null })
-      setLayout(compare.projectId, (l) => tabs.closeTab(l, `session:${other}`))
-      await get().updateSession(other, { archived: true })
-      if (findSession(get(), other)?.archivedAt) {
-        toast.success(i18n.t('compare.kept'))
+      for (const other of others) {
+        setLayout(compare.projectId, (l) => tabs.closeTab(l, `session:${other}`))
+        await get().updateSession(other, { archived: true })
+      }
+      if (others.every((x) => findSession(get(), x)?.archivedAt)) {
+        toast.success(i18n.t('compare.kept', { count: others.length }))
       }
     },
 

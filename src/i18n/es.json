@@ -2250,26 +2250,31 @@
     "testsHidden_one": "{{count}} archivo de prueba oculto"
   },
   "compare": {
-    "title": "Pregunta lo mismo a dos agentes",
-    "body": "Mira las dos respuestas lado a lado y quédate con la mejor.",
-    "a": "Primero",
-    "b": "Segundo",
+    "title": "Pregunta lo mismo a varios agentes",
+    "body": "Mira las respuestas lado a lado y quédate con la mejor.",
     "prompt": "Pregunta",
     "placeholder": "Por ejemplo: haz la búsqueda más rápida",
     "start": "Comparar",
     "starting": "Empezando…",
-    "sendBoth": "Enviar a los dos",
-    "stopBoth": "Detener los dos",
     "close": "Terminar la comparación",
-    "same": "Elige dos cuentas distintas",
-    "needTwo": "Necesita dos cuentas con sesión iniciada",
     "copies": "Cada uno trabaja en su propia copia, así que tus archivos no cambian.",
     "noCopies": "Este proyecto no tiene Git, así que los dos cambian los mismos archivos. Pregunta algo que no cambie nada.",
-    "write": "Escribe a los dos",
+    "write": "Escribe a todos",
     "changes": "Ver cambios",
     "keep": "Quedarme con este",
-    "kept": "Listo. El otro chat está en Archivados.",
-    "noFiles": "Ningún archivo cambiado"
+    "noFiles": "Ningún archivo cambiado",
+    "agent": "Agente {{n}}",
+    "model": "Modelo del agente {{n}}",
+    "remove": "Quitar el agente {{n}}",
+    "add": "Añadir otro",
+    "same": "Dos son iguales. Elige otra cuenta u otro modelo.",
+    "needOne": "Hace falta una cuenta con sesión iniciada",
+    "sendAll": "Enviar a todos",
+    "stopAll": "Parar todos",
+    "cost_one": "{{count}} agentes usan unas {{count}} veces más de tus planes.",
+    "cost_other": "{{count}} agentes usan unas {{count}} veces más de tus planes.",
+    "kept_one": "Listo. El otro chat está en Archivados.",
+    "kept_other": "Listo. Los otros {{count}} chats están en Archivados."
   },
   "shared": {
     "title": "Copiar ajustes entre cuentas",
@@ -2733,7 +2738,7 @@
     "openTerminal": "Abrir en la terminal",
     "organize": "Organizar",
     "more": "Más",
-    "compare": "Comparar con otra cuenta…",
+    "compare": "Preguntar a varios agentes…",
     "textSize": "Tamaño del texto y ancho…",
     "loseTitle": "Estas copias separadas tienen trabajo que no está en ningún otro sitio. Se perderá:",
     "loseUnknown": "No se pudo comprobar si hay cambios",
@@ -2886,12 +2891,12 @@
     },
     "compare": {
       "accounts": {
-        "title": "Pregunta a dos cuentas a la vez",
-        "body": "Elige dos chats, de cualquiera de tus cuentas, para responder la misma pregunta."
+        "title": "Pregunta a varios agentes a la vez",
+        "body": "Elige dos o más agentes, de cualquiera de tus cuentas, para responder la misma pregunta."
       },
       "prompt": {
-        "title": "Un cuadro envía a los dos",
-        "body": "Las dos respuestas se abren lado a lado para que te quedes con la mejor."
+        "title": "Un cuadro envía a todos",
+        "body": "Las respuestas se abren lado a lado para que te quedes con la mejor."
       }
     }
   },

@@ -1,17 +1,22 @@
 /**
- * Starts a compare: two accounts and one prompt. Start opens two new chats
- * side by side and sends the prompt to both (see `startCompare`).
+ * Starts a compare: two to six agents, each an account and a model, and one prompt. Start opens a
+ * new chat for each and sends the prompt to all (see `startCompare`).
  */
 import { Button } from '@/components/ui/button'
-import { ColumnsIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { ColumnsIcon, Plus, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ContextMenuItem } from '../../components/ui/context-menu'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog'
 import { cn } from '../../lib/cn'
 import { Choice } from '../automations/Choice'
-import { noRepo, useApp } from '../../stores/app'
+import { noRepo, useApp, type CompareTarget } from '../../stores/app'
+import { loadAllModels, modelsOf, useModels, useStars } from '../../stores/models'
+import { displayModel } from '../chat/modelName'
 import { useAccountLabel } from './useAccountLabel'
+
+/** The CLI's own model, in a list whose values can't be empty. */
+const DEFAULT = 'default'
 
 /** The accounts that aren't known to be signed out. */
 function useUsable() {
@@ -23,19 +28,19 @@ function useUsable() {
   })
 }
 
-/** Compare in a chat's menu; greyed out, with the reason, until two accounts can answer. */
+/** Compare in a chat's menu; greyed out, with the reason, until an account can answer. */
 export function CompareItem({ onOpen }: { onOpen: () => void }) {
   const { t } = useTranslation()
-  const ready = useUsable().length >= 2
+  const ready = useUsable().length > 0
   return (
     <ContextMenuItem disabled={!ready} onSelect={onOpen}>
       <ColumnsIcon aria-hidden />
-      {t(ready ? 'chatMenu.compare' : 'compare.needTwo')}
+      {t(ready ? 'chatMenu.compare' : 'compare.needOne')}
     </ContextMenuItem>
   )
 }
 
-/** Props: the project and the account chat A starts on; `onStarted` runs once both chats are open. */
+/** Props: the project and the account the first agent starts on; `onStarted` runs once the chats are open. */
 type FormProps = {
   projectId: string
   accountId: string | undefined
@@ -43,7 +48,7 @@ type FormProps = {
   autoFocus?: boolean
 }
 
-/** The compare form: two accounts and one prompt (in the dialog and on the Compare page). */
+/** The compare form: the agents and one prompt (in the dialog and on the Compare page). */
 export function CompareForm({ projectId, accountId, onStarted, autoFocus = false }: FormProps) {
   const { t } = useTranslation()
   const startCompare = useApp((s) => s.startCompare)
@@ -54,35 +59,51 @@ export function CompareForm({ projectId, accountId, onStarted, autoFocus = false
   useEffect(() => void refreshGit({ projectId }), [refreshGit, projectId])
   // An account known to be signed out can't answer.
   const usable = useUsable()
-  const first = usable.find((x) => x.id === accountId)?.id ?? usable[0]?.id ?? ''
-  const [a, setA] = useState(first)
-  const [b, setB] = useState(usable.find((x) => x.id !== first)?.id ?? '')
+  const lists = useModels()
+  const stars = useStars()
+  const modelsFor = (id: string) => {
+    const client = usable.find((x) => x.id === id)?.client
+    const { main, more } = client ? modelsOf(client, lists[id], stars) : { main: [], more: [] }
+    return [null, ...main, ...more]
+  }
+  /** One more agent: an account not asked yet, else the first model not asked of the first one. */
+  const another = (rows: CompareTarget[]): CompareTarget => {
+    const free = usable.find((x) => !rows.some((r) => r.accountId === x.id))
+    const accountId = free?.id ?? rows[0]?.accountId ?? ''
+    const taken = rows.filter((r) => r.accountId === accountId).map((r) => r.model)
+    return { accountId, model: modelsFor(accountId).find((m) => !taken.includes(m)) ?? null }
+  }
+  const [rows, setRows] = useState<CompareTarget[]>(() => {
+    const first = {
+      accountId: usable.find((x) => x.id === accountId)?.id ?? usable[0]?.id ?? '',
+      model: null
+    }
+    return [first, another([first])]
+  })
+  // Without Git they share the files: two are the most.
+  const most = shared ? 2 : 6
+  const asked = rows.slice(0, most)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
-  // With one usable account there is no second one to pick.
-  const same = !b || a === b
+  const same = new Set(asked.map((r) => `${r.accountId} ${r.model ?? ''}`)).size < asked.length
+  const ready = usable.length > 0 && !same && !!text.trim()
+  // What each account can answer with, as its CLI says now.
+  const accounts = useRef(usable)
+  useEffect(() => void loadAllModels(accounts.current), [])
 
-  /** Starts both chats; `onStarted` runs once they are open. */
+  /** Starts the chats; `onStarted` runs once they are open. */
   async function start() {
-    if (!a || !b || same || !text.trim()) {
+    if (!ready) {
       return
     }
     setBusy(true)
-    const ok = await startCompare(projectId, [a, b], text.trim())
+    const ok = await startCompare(projectId, asked, text.trim())
     setBusy(false)
     if (ok) {
       onStarted()
     }
   }
-
-  const picker = (title: string, value: string, set: (v: string) => void) => (
-    <Choice
-      label={title}
-      value={value}
-      options={usable.map((x) => ({ value: x.id, label: label(x) }))}
-      onChange={set}
-    />
-  )
+  const change = (at: number, to: CompareTarget) => setRows(rows.map((r, i) => (i === at ? to : r)))
 
   return (
     <form
@@ -92,13 +113,55 @@ export function CompareForm({ projectId, accountId, onStarted, autoFocus = false
         void start()
       }}
     >
-      <div data-tour="compare-accounts" className="flex gap-3">
-        {picker(t('compare.a'), a, setA)}
-        {picker(t('compare.b'), b, setB)}
+      <div data-tour="compare-accounts" className="flex flex-col gap-2">
+        {asked.map((r, i) => (
+          // The rows have no identity of their own: their place is what the labels say.
+          <div key={i} className="flex items-center gap-2">
+            <Choice
+              hideLabel
+              label={t('compare.agent', { n: i + 1 })}
+              value={r.accountId}
+              options={usable.map((x) => ({ value: x.id, label: label(x) }))}
+              onChange={(id) => change(i, { accountId: id, model: null })}
+            />
+            <Choice
+              hideLabel
+              label={t('compare.model', { n: i + 1 })}
+              value={r.model ?? DEFAULT}
+              options={modelsFor(r.accountId).map((m) => ({
+                value: m ?? DEFAULT,
+                label: displayModel(m)
+              }))}
+              onChange={(m) => change(i, { ...r, model: m === DEFAULT ? null : m })}
+            />
+            <Button
+              type="button"
+              size="icon-xs"
+              variant="ghost"
+              disabled={asked.length <= 2}
+              aria-label={t('compare.remove', { n: i + 1 })}
+              onClick={() => setRows(asked.filter((_, at) => at !== i))}
+            >
+              <X aria-hidden />
+            </Button>
+          </div>
+        ))}
+        {asked.length < most && usable.length > 0 && (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="self-start"
+            onClick={() => setRows([...asked, another(asked)])}
+          >
+            <Plus aria-hidden />
+            {t('compare.add')}
+          </Button>
+        )}
       </div>
-      {same && (
+      {(usable.length === 0 || same) && (
         <p className="text-[13px] text-caution">
-          {t(usable.length < 2 ? 'compare.needTwo' : 'compare.same')}
+          {t(usable.length === 0 ? 'compare.needOne' : 'compare.same')}
         </p>
       )}
       <label className="flex flex-col gap-1 text-[13px] text-muted-foreground">
@@ -114,21 +177,17 @@ export function CompareForm({ projectId, accountId, onStarted, autoFocus = false
         />
       </label>
       <p className={cn('text-[12px]', shared ? 'text-caution' : 'text-muted-foreground')}>
+        {t('compare.cost', { count: asked.length })}{' '}
         {t(shared ? 'compare.noCopies' : 'compare.copies')}
       </p>
-      <Button
-        type="submit"
-        disabled={busy || same || !a || !b || !text.trim()}
-        size="sm"
-        className="self-end"
-      >
+      <Button type="submit" disabled={busy || !ready} size="sm" className="self-end">
         {t(busy ? 'compare.starting' : 'compare.start')}
       </Button>
     </form>
   )
 }
 
-/** Props: the project and the account chat A starts on; `onClose` hides the dialog. */
+/** Props: the project and the account the first agent starts on; `onClose` hides the dialog. */
 type Props = { projectId: string; accountId: string | undefined; onClose: () => void }
 
 /** The compare dialog. */

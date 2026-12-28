@@ -1,14 +1,15 @@
 /**
- * What a comparison adds around its two panes: the bar on top (the question, Stop both, End
+ * What a comparison adds around its panes: the bar on top (the question, Stop all, End
  * compare), and under them what each chat did (files, time, See changes, Keep this one) and one
- * box that writes to both. Ending it gives each pane its own box back.
+ * box that writes to all. Ending it gives each pane its own box back.
  */
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { cn } from '../../lib/cn'
 import { accountOf, findSession, useApp, useAppQuiet } from '../../stores/app'
-import { duration } from '../chat/format'
+import { DOT, duration } from '../chat/format'
+import { displayModel } from '../chat/modelName'
 import { buildTranscript } from '../chat/transcript'
 import { useTopRoom } from '../panes/topRoom'
 import { useAccountLabel } from './useAccountLabel'
@@ -32,13 +33,8 @@ export function CompareHead() {
         {findSession(state, ids[0] ?? '')?.title}
       </h2>
       {running && (
-        <Button
-          type="button"
-          variant="outline"
-          size="toolbar"
-          onClick={() => void state.stopBoth()}
-        >
-          {t('compare.stopBoth')}
+        <Button type="button" variant="outline" size="toolbar" onClick={() => void state.stopAll()}>
+          {t('compare.stopAll')}
         </Button>
       )}
       <Button type="button" variant="ghost" size="toolbar" onClick={state.closeCompare}>
@@ -48,25 +44,25 @@ export function CompareHead() {
   )
 }
 
-/** What both chats did, and the box that writes to both. */
+/** What each chat did, and the box that writes to all. */
 export function CompareBar() {
   const { t } = useTranslation()
   const ids = useApp((s) => s.compare?.ids)
-  const sendBoth = useApp((s) => s.sendBoth)
+  const sendAll = useApp((s) => s.sendAll)
   const [text, setText] = useState('')
 
-  /** Sends the text to both chats and clears the box. */
+  /** Sends the text to every chat and clears the box. */
   function send() {
     if (!text.trim()) {
       return
     }
-    void sendBoth(text.trim())
+    void sendAll(text.trim())
     setText('')
   }
 
   return (
     <div className="flex flex-none flex-col gap-3 border-t border-border p-3">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid max-h-[30vh] grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-3 overflow-y-auto">
         {ids?.map((id) => (
           <Result key={id} id={id} />
         ))}
@@ -88,7 +84,7 @@ export function CompareBar() {
         />
         <div className="flex justify-end">
           <Button type="button" disabled={!text.trim()} onClick={send} size="toolbar">
-            {t('compare.sendBoth')}
+            {t('compare.sendAll')}
           </Button>
         </div>
       </div>
@@ -113,7 +109,10 @@ function Result({ id }: { id: string }) {
       ms: items.reduce((n, i) => n + (i.kind === 'turn' ? (i.durationMs ?? 0) : 0), 0)
     }
   }, [events])
-  const name = account ? label(account) : ''
+  // The same account may answer with several models.
+  const name = [account && label(account), session?.model && displayModel(session.model)]
+    .filter(Boolean)
+    .join(DOT)
   const working = session?.status === 'running'
   return (
     <section

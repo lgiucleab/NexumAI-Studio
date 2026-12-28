@@ -58,10 +58,8 @@ function OpenComparison() {
       return null
     }
     const project = s.projects.find((p) => p.id === s.compare!.projectId)?.name ?? ''
-    const [a, b] = s.compare.ids.map(
-      (id) => accountOf(s, findSession(s, id)?.accountId)?.name ?? ''
-    )
-    return `${project} · ${t('rail.compare.versus', { a, b })}`
+    const names = s.compare.ids.map((id) => accountOf(s, findSession(s, id)?.accountId)?.name ?? '')
+    return `${project} · ${names.reduce((a, b) => t('rail.compare.versus', { a, b }))}`
   })
   if (!line) {
     return null

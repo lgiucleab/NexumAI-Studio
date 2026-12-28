@@ -2250,26 +2250,31 @@
     "testsHidden_one": "{{count}} test file hidden"
   },
   "compare": {
-    "title": "Ask two agents the same thing",
-    "body": "See both answers side by side and keep the better one.",
-    "a": "First",
-    "b": "Second",
+    "title": "Ask several agents the same thing",
+    "body": "See the answers side by side and keep the best one.",
     "prompt": "Question",
     "placeholder": "For example: make the search faster",
     "start": "Compare",
     "starting": "Starting…",
-    "sendBoth": "Send to both",
-    "stopBoth": "Stop both",
     "close": "End compare",
-    "same": "Pick two different accounts",
-    "needTwo": "Needs two signed-in accounts",
     "copies": "Each works in its own copy, so your files don’t change.",
     "noCopies": "This project has no Git, so both change the same files. Ask something that changes nothing.",
-    "write": "Write to both",
+    "write": "Write to all",
     "changes": "See changes",
     "keep": "Keep this one",
-    "kept": "Kept. The other chat is in Archived.",
-    "noFiles": "No files changed"
+    "noFiles": "No files changed",
+    "agent": "Agent {{n}}",
+    "model": "Model of agent {{n}}",
+    "remove": "Remove agent {{n}}",
+    "add": "Add another",
+    "same": "Two of them are the same. Pick another account or model.",
+    "needOne": "Needs a signed-in account",
+    "sendAll": "Send to all",
+    "stopAll": "Stop all",
+    "cost_one": "{{count}} agents use about {{count}} times as much of your plans.",
+    "cost_other": "{{count}} agents use about {{count}} times as much of your plans.",
+    "kept_one": "Kept. The other chat is in Archived.",
+    "kept_other": "Kept. The other {{count}} chats are in Archived."
   },
   "shared": {
     "title": "Copy settings between accounts",
@@ -2733,7 +2738,7 @@
     "openTerminal": "Open in terminal",
     "organize": "Organize",
     "more": "More",
-    "compare": "Compare with another account…",
+    "compare": "Ask several agents…",
     "textSize": "Text size and width…",
     "loseTitle": "These separate copies have work that exists nowhere else. It will be lost:",
     "loseUnknown": "Couldn't check for changes",
@@ -2886,12 +2891,12 @@
     },
     "compare": {
       "accounts": {
-        "title": "Ask two accounts at once",
-        "body": "Pick two chats, from any of your accounts, to answer the same question."
+        "title": "Ask several agents at once",
+        "body": "Pick two or more agents, from any of your accounts, to answer the same question."
       },
       "prompt": {
-        "title": "One box sends to both",
-        "body": "Both replies open side by side, so you can keep the better one."
+        "title": "One box sends to all",
+        "body": "The replies open side by side, so you can keep the best one."
       }
     }
   },

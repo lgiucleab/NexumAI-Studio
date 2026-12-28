@@ -1669,18 +1669,28 @@ test('a failed project move puts the old order back and says so', async () => {
   expect(errorToasts()).toHaveLength(1)
 })
 
-test('startCompare opens two new chats side by side and sends to both', async () => {
+/** An agent to compare. */
+const target = (accountId: string, model: string | null = null) => ({ accountId, model })
+
+test('startCompare opens the new chats side by side and sends to all', async () => {
   const made = [session('c1'), session('c2', { accountId: 'a2' })]
   impl.sessionsCreate = () => made.shift()
   impl.accountsList = () => [account, { ...account, id: 'a2', client: 'codex' }]
   await useApp.getState().load()
-  expect(await useApp.getState().startCompare('p1', ['a1', 'a2'], 'Add rate limiting')).toBe(true)
+  expect(
+    await useApp
+      .getState()
+      .startCompare('p1', [target('a1'), target('a2', 'gpt-5.5')], 'Add rate limiting')
+  ).toBe(true)
   const s = useApp.getState()
   expect(calls.sessionsCreate?.map((c) => (c[0] as { accountId: string }).accountId)).toEqual([
     'a1',
     'a2'
   ])
-  expect((calls.sessionsCreate![0]![0] as { title: string }).title).toBe('Add rate limiting')
+  expect(calls.sessionsCreate?.map((c) => c[0])).toMatchObject([
+    { title: 'Add rate limiting', model: null },
+    { title: 'Add rate limiting', model: 'gpt-5.5' }
+  ])
   expect(groupsOf('p1')).toEqual([
     [{ kind: 'session', id: 'c1', view: 'chat' }],
     [{ kind: 'session', id: 'c2', view: 'chat' }]
@@ -1692,15 +1702,33 @@ test('startCompare opens two new chats side by side and sends to both', async ()
   ])
 })
 
-test('sendBoth and stopBoth reach both compared chats; closeCompare ends it', async () => {
+test('more than three compared chats open as tabs, without the one that fails; keeping one archives the rest', async () => {
+  const ids = ['c1', 'c2', 'c3', 'c4']
+  const made = [...ids]
+  let n = 0
+  impl.sessionsCreate = () =>
+    ++n === 2 ? Promise.reject({ code: 'x', message: 'no' }) : session(made.shift()!)
+  impl.sessionsUpdate = (id) => session(id as string, { archivedAt: 1 })
+  await useApp.getState().load()
+  const targets = ['m1', 'm2', 'm3', 'm4', 'm5'].map((m) => target('a1', m))
+  expect(await useApp.getState().startCompare('p1', targets, 'go')).toBe(true)
+  expect(useApp.getState().compare?.ids).toEqual(ids)
+  expect(groupsOf('p1')).toHaveLength(1)
+  expect(compareOpen(useApp.getState())).toBe(true)
+  await useApp.getState().keepCompared('c3')
+  expect(calls.sessionsUpdate?.map((c) => c[0])).toEqual(['c1', 'c2', 'c4'])
+  expect(groupsOf('p1')).toEqual([[{ kind: 'session', id: 'c3', view: 'chat' }]])
+})
+
+test('sendAll and stopAll reach both compared chats; closeCompare ends it', async () => {
   await useApp.getState().load()
   useApp.setState({ compare: { projectId: 'p1', ids: ['s1', 's2'] } })
-  await useApp.getState().sendBoth('again')
+  await useApp.getState().sendAll('again')
   expect(calls.sessionsSend?.map((c) => c.slice(0, 2))).toEqual([
     ['s1', 'again'],
     ['s2', 'again']
   ])
-  await useApp.getState().stopBoth()
+  await useApp.getState().stopAll()
   expect(calls.sessionsStop).toEqual([['s1'], ['s2']])
   useApp.getState().closeCompare()
   expect(useApp.getState().compare).toBeNull()
@@ -1742,7 +1770,7 @@ test("startCompare keeps the first chat in the list when the second can't be mad
   impl.accountsList = () => [account, { ...account, id: 'a2' }]
   await useApp.getState().load()
   impl.sessionsList = () => [session('s1'), session('s2'), session('c1')]
-  expect(await useApp.getState().startCompare('p1', ['a1', 'a2'], 'go')).toBe(false)
+  expect(await useApp.getState().startCompare('p1', [target('a1'), target('a2')], 'go')).toBe(false)
   expect(useApp.getState().sessions.p1.map((x) => x.id)).toContain('c1')
   expect(useApp.getState().compare).toBeNull()
 })
@@ -1982,8 +2010,9 @@ test('a turn that fails right after a limit is reached sends one notification, n
   expect(calls.notify).toHaveLength(1)
 })
 
-test("a chat working towards a goal tells of its reply only when it is reached", async () => {
+test('a chat working towards a goal tells of its reply only when it is reached', async () => {
   await liveS1()
+  localStorage.setItem('nexum.notifications', JSON.stringify({ reply: true }))
   const goal = (status: 'active' | 'complete') =>
     channels[0].onmessage({
       type: 'goal',
